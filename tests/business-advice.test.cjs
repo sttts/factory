@@ -129,6 +129,9 @@ test('Hilde keeps bills and one payroll in cash before suggesting research in ev
       if(!constrained.some(c=>c.topic==='invoice')||forecastCash(s).next<200) throw Error('Expected outstanding payment')
       if(constrained.some(c=>c.topic==='research'||c.parallel||c.upgrade||c.plant)) throw Error('Premature investment '+id)
       s.money=500
+      if(project()) throw Error('No positive operating history')
+      s.month=3
+      s.history=[2,1,0].map(month=>({month,operating:10}))
       const {cost,tech}=project()
       s.researchGoal=tech
       const wages=payroll(s)
@@ -147,6 +150,9 @@ test('Hilde keeps bills and one payroll in cash before suggesting research in ev
 test('old research calls lose their action when the balance can no longer cover the project',()=>{
   const flags=run(`
     const s=startShift()
+    s.month=3
+    s.time=3*MONTH
+    s.history=[2,1,0].map(month=>({month,operating:10}))
     dispatch(s)
     s.money=500
     s.guidance=newGuidance()
@@ -175,6 +181,7 @@ test('investment advice respects the chosen ambition and free knowledge is not o
     chooseAmbition(s,'parallel')
     if(offers().some(item=>item.parallel)) throw Error('A pinned goal does not prove a profitable first line')
     s.mainMargins=[12,15]
+    s.history=[0,1,2].map(i=>({month:s.month-1-i,operating:10}))
     s.money=1000
     for(let i=0;i<3;i++) hire(s,0)
     const parallel=offers().find(item=>item.parallel)
@@ -186,6 +193,9 @@ test('investment advice respects the chosen ambition and free knowledge is not o
 test('the desk carries a read research proposal across old and new saves while its budget is still safe',()=>{
   const flags=run(`
     const s=startShift()
+    s.month=3
+    s.time=3*MONTH
+    s.history=[2,1,0].map(month=>({month,operating:10}))
     dispatch(s)
     s.money=500
     s.guidance=newGuidance()
@@ -215,6 +225,8 @@ test('applications survive acknowledgement and explicit reminders, and disappear
       manualRoutine(s,role)
       manualRoutine(s,role)
     }
+    s.purchasesLearned=3
+    careerFirst(s,'buying',{qty:3})
     const before=serialize(s)
     const cards=pendingDecisions(s)
     if(before!==serialize(s)) throw Error('Unsolicited save')

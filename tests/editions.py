@@ -57,6 +57,7 @@ def exercise(browser, touch):
     delivered, first, free, elapsed, visit = js(opening)
     assert delivered and first and free and visit, (delivered, first, free, elapsed, visit, errors)
     assert paper.is_visible() and not page.locator('#paperDrop, [data-news=open]').count()
+    assert page.locator('#party').is_hidden() and js('!parties.get(state)?.events.some(e=>e.key==="product")')
     assert js('panels.childElementCount===1 && issue===0 && unreadExtra===null && speed===1')
     assert paper.locator('h2').inner_text() == 'Blechstädter Tageblatt'
     assert paper.locator('.news-columns').count() == 1

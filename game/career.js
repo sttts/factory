@@ -3,12 +3,45 @@
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const careerTitles={
+  buying:'Dreimal selbst eingekauft',quarter:'Kein Zufallstreffer',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
+  punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
+  gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
+  parallel:'Zweite Fertigung',third:'Dritte Fertigung',invention:'Eigene Forschung',retrofit:'Erste Aufrüstung',
+  link:'Werke verbinden',series:'Erste neue Serie',branch:'Erstes Zweigwerk',estate:'Anwesen',
   regular:'Erster Stammkunde',profit:'Erster Gewinnmonat',brand:'Erste Eigenmarke',
   automatic:'Automatische Verpackung',duo:'Zwei Produkte gleichzeitig',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
   control:'Erste Mehrheit',director:'Erste Werksleitung',magnate:'Industriemagnat'
 }
 function careerDone(s,key) {
   return !!s.achievements?.[key]||!!s.earlierFirsts?.includes(key)
+}
+
+// Each window ends with the most recently closed month. Missing records in older books
+// cannot turn a single payment into three months of proven cash flow.
+function tradingWindow(s,n,field) {
+  let total=0
+  for(let i=0;i<n;i++) {
+    const entry=s.history?.[i]
+    if(entry?.month!==s.month-i-1||!Number.isFinite(entry[field])) return
+    total+=entry[field]
+  }
+  return bankAmount(total)
+}
+function operatingQuarter(s) {
+  return tradingWindow(s,3,'operating')
+}
+function operatingReserve(s) {
+  return cashNeededUntil(s,s.month+3,purchaseBudget(s).committed)
+}
+function provenPair(s) {
+  return s.mainMargins?.[0]>0&&s.lines.some(l=>l.done&&l.paidMargin>0)
+}
+
+// Only a settled sale can prove a side line. A removed line cannot pass its record on.
+function paidSideLot(s,id,margin) {
+  if(margin===undefined) return
+  const line=s.lines.find(l=>l.id===id)
+  if(line) line.paidMargin=margin
 }
 
 // A completed lot at the main works and real output at separate packing tables count once each.
@@ -30,7 +63,7 @@ function researchEvidence(s) {
 
 // The ambition belongs to the company's book. Never persist a translated title, quote or window.
 function knownAmbition(key) {
-  return typeof key==='string'&&(['estate','link','series','parallel','third','invention','retrofit'].includes(key)||Object.hasOwn(careerTitles,key)&&key!=='magnate')
+  return typeof key==='string'&&Object.hasOwn(careerTitles,key)&&key!=='magnate'
 }
 function chooseAmbition(s,key,product=s.product) {
   if(key!=='auto'&&!knownAmbition(key)) return
@@ -44,15 +77,15 @@ function chooseAmbition(s,key,product=s.product) {
     if(key==='lead') s.ambitionAt=product
   }
 }
-function careerFirst(s,key,facts) {
+function careerFirst(s,key,facts={}) {
   // A later takeover or appointment can complete a new choice without earning a second certificate.
   if(s.ambition===key&&(key!=='lead'||s.ambitionAt===facts.product)) chooseAmbition(s,'auto')
   if(careerDone(s,key)) return
   const event=noteAchievement(s,key,{customer:'',...facts})
-  if(!event||['regular','stake','control'].includes(key)) return
+  if(!event||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
   const subject=key==='duo'?event.packs.map(p=>products[p.product].name).join(' · '):
-    key==='profit'?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
-    event.works||products[event.product].name
+    event.amount!=null?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
+    event.works||event.customer||products[event.product].name
   celebrate(s,careerTitles[key]+' · '+subject,'career','career:'+key,event.month)
 }
 
@@ -61,6 +94,23 @@ function careerFirst(s,key,facts) {
 function careerProfit(s,entry,m) {
   if(Math.round(entry.profit*100)>0) careerFirst(s,'profit',{month:entry.month,
     amount:entry.profit,income:m.income,expenses:m.expenses,qty:entry.units})
+
+  // The financial desk dates payments on the first of the new month. Use its operating
+  // ledger for cash and keep the plant's own six-month profit comparison separate.
+  const from=entry.month*MONTH
+  if(s.cashBook?.since<=from) entry.operating=cashTotals(s,{from,end:from+MONTH}).operating/100
+  entry.satisfaction=s.workers.reduce((sum,w)=>sum+workerMood(s,w),0)/s.workers.length
+  const quarter=operatingQuarter(s),half=tradingWindow(s,6,'profit')
+  const mood=tradingWindow(s,3,'satisfaction')
+  if(quarter>0) {
+    careerFirst(s,'quarter',{month:entry.month,amount:quarter})
+    if(!careerDone(s,'reserve')) {
+      const required=operatingReserve(s)
+      if(s.money>=required) careerFirst(s,'reserve',{amount:s.money,required})
+    }
+  }
+  if(half>0) careerFirst(s,'stable',{month:entry.month,amount:half})
+  if(mood>=240) careerFirst(s,'employer',{month:entry.month,percent:Math.round(mood/3)})
 }
 
 // Record the actual printer's mark when a unit leaves the bench, not when a design
@@ -121,7 +171,9 @@ function careerPack(s,lot,worker) {
   }
 
   // Do not advance to the next line until the packer has handled a real item.
-  if(lineGoalMet(s,s.ambition)) chooseAmbition(s,'auto')
+  if(s.lines.length) for(const key of ['parallel','third']) {
+    if((!careerDone(s,key)||s.ambition===key)&&lineGoalMet(s,key)) careerFirst(s,key,{product:lot.product})
+  }
 
   // The installed conveyor and robotics affect the main packing rate only.
   if(lot!==s.job||careerDone(s,'automatic')) return
@@ -233,7 +285,7 @@ function restoreCareer(s,fail) {
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
      lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
-     ['regular','profit','brand','automatic','duo','stake'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
+     !['lead','director','link','control','parallel','third','estate'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   if(key!=='estate'&&key!=='lead') delete s.ambitionAt
 }
 
@@ -243,6 +295,16 @@ function recordEarlierFirsts(s) {
   const evidence=researchEvidence(s)
   if(evidence!=null) s.firstResearch=evidence
   const prior=new Set(Array.isArray(s.earlierFirsts)?s.earlierFirsts:[])
+  if(evidence!=null) prior.add('invention')
+  if(s.firstRetrofit) prior.add('retrofit')
+  if(s.runNotes?.paid) prior.add('series')
+  if(s.network.routes.length) prior.add('link')
+  if(s.network.branches?.some(p=>p.owned)) prior.add('branch')
+  if(s.estate?.level) prior.add('estate')
+  for(const key of ['parallel','third']) if(lineGoalMet(s,key)) prior.add(key)
+  if(s.wealthGoals?.first.car1!=null) prior.add('car')
+  if(s.foundingWealth==null&&earnedWealth(s)>=1000) prior.add('capital')
+  if(Object.values(s.network.clients).some(c=>c.orders>=4)) prior.add('loyal')
   if(Object.values(s.network.clients).some(c=>c.orders>=2||c.contract)) prior.add('regular')
   if(s.history?.some(m=>Math.round(m.profit*100)>0)) prior.add('profit')
 

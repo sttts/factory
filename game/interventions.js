@@ -124,6 +124,7 @@ function finishFollowup(s,f,result,ranked) {
   }
   noteAchievement(s,'relief',{action:f.action,stage:f.stage,before:f.before,after:f.after,span:f.span,
     product:f.product,line:f.line,queue:f.queue})
+  if(f.before>0&&f.after>=1.2*f.before) careerFirst(s,'gain',{product:f.product,before:f.before,after:f.after})
   const next=ranked.find(r=>r.level==='fault')
   const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
   const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')

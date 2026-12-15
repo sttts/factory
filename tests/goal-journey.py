@@ -153,7 +153,9 @@ def play(browser, touch):
     close_windows()
     assert js('state.achievements.invoice.amount===360 && !state.achievements.receipt')
     if touch:
-        goal('research', 'panel:cash')
+        # The free staggered breaks already earned a profit month from the rush order.
+        assert js("!!state.achievements.profit")
+        goal('quarter', 'panel:cash')
     else:
         assert js('state.money===-13.8')
         goal('problem', 'panel:bank')
@@ -170,9 +172,13 @@ def play(browser, touch):
     advance(421)
     assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
+    if touch:
+        assert js("nextGuideGoal(state).key==='quarter'"), js("nextGuideGoal(state).key")
     capture('receipt')
     if touch:
-        advance(480)
+        # The receipt is in the new ledger period. Let that full month close before investing.
+        advance(481)
+        assert js("state.achievements.quarter.amount>0 && state.achievements.reserve.required>0")
         goal('research', 'followGoal:lab')
         research()
         advance(605)
@@ -285,7 +291,9 @@ def play(browser, touch):
         close_windows()
         advance(900)
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
-        goal('research', 'followGoal:lab')
+        goal('regular')
+        career('invention')
+        goal('invention', 'upgradePath:1')
         capture('waiting')
         click(primary)
         assert page.locator('#win-lab .press-pick[data-action="research:1"]').is_enabled()
@@ -356,12 +364,17 @@ def play(browser, touch):
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
     next_goal = 'parallel'
+    if touch:
+        # A repeat buyer takes priority over investment. The owner can still inspect a side line.
+        goal('regular')
+        career('parallel')
     active = js('!!state.job || !!state.orderQueue.length')
     goal(next_goal, 'panel:order' if active else 'followGoal:compare')
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
-            (q.wins<2?g.title==='Hauptlinie rentabel machen':g.title.startsWith('Sparen · ')) &&
+            (state.ambition==='parallel'?g.title==='Zweite Fertigung'&&g.need===(q.wins<2?'proof':q.proof||'cash'):
+              q.wins<2?g.title==='Hauptlinie rentabel machen':g.title.startsWith('Sparen · ')) &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')

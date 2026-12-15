@@ -210,6 +210,7 @@ function advanceRetrofits(s,seconds) {
     keys.splice(i,1)
     if(!keys.length) delete s.fittingKeys
     invalidateRetrofit(s)
+    if(!s.firstRetrofit) careerFirst(s,'retrofit',{upgrade:part.part})
     s.firstRetrofit??={month:s.month,key:work.key,part:part.id}
     if(s.ambition==='retrofit') chooseAmbition(s,'auto')
 

@@ -99,7 +99,12 @@ function selectedGoal(s,problem,choices) {
     if(choices.has(s.ambition)) return choices.get(s.ambition)
   }
   if(!controlledPlants(s)) {
-    if(first) return {key:holiday?'premium':'delivery',title:holiday?'Weihnachtsprämie':'Erste Lieferung',score:loaded}
+    if(first) return {key:holiday?'premium':'delivery',title:holiday?'Weihnachts-Eilauftrag':'Erste Lieferung',score:loaded}
+    if(s.deliveries&&!s.research&&!s.lines.length&&!s.runNotes?.sample) {
+      choices??=careerOptions(s)
+      const step=choices.values().next().value
+      if(['profit','regular','quarter','reserve','buying'].includes(step.key)) return step
+    }
     if(secondProduct(s)===undefined) {
       if(!s.deliveries&&!s.job&&!s.orderQueue.length&&!s.autoOrder) return {key:'orders',title:'Aufträge',score:''}
       const progress=s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
@@ -120,6 +125,7 @@ function nextGuideGoal(s,problem=guideProblem(s),choices) {
   // A deliberately pinned counter stays legible while the card explains the missing funds.
   const waiting=(need,title,score)=>({...goal,...(s.ambition===goal.key?{}:{title,score}),aim:goal.title,need,funding})
   if(line&&line.wins<2) return waiting('proof','Hauptlinie rentabel machen',line.wins+' / 2')
+  if(line?.proof) return waiting(line.proof,expansionChecks[line.proof][0],goal.score)
   if(funding.profit<=0) return waiting('profit','Rentables Angebot finden',unitMark(funding.profit))
   if(s.money<required) {
     const cash=Math.round(s.money)<required?Math.round(s.money).toLocaleString('de-DE'):cents.format(s.money)
@@ -285,6 +291,11 @@ function guideAdvice(s,goal,card) {
   if(!funding) return guideContents(s,goal,card)
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     let rows=fundingRows(s,goal)
+    if(Object.hasOwn(expansionChecks,need)) {
+      const [label,reason]=expansionChecks[need]
+      return card(icon,headline,reason,[incomeStep(s).action,link('Produktion','production'),...actions],
+        row('Voraussetzungen',label),panelFold('funding-'+goal.key,'Details zum Ziel',rows+details))
+    }
     if(need==='proof'||need==='profit'||need==='cash') {
       const step=incomeStep(s)
       tip=need==='proof'?'Schließe zwei Aufträge der Hauptlinie nacheinander mit Gewinn ab. Erst der Zahlungseingang zählt.':

@@ -1,8 +1,12 @@
 # Sound effects for Factory
 
-All 23 recordings are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [recordings.js](recordings.js) stores the clips as Base64-encoded mono MP3s. Both the local `index.html` and the packaged offline game work without a web server or a connection to the sound archives. The browser decodes the clips when you turn on sound.
+All 24 recordings are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [recordings.js](recordings.js) stores the clips as Base64-encoded mono MP3s. Both the local `index.html` and the packaged offline game work without a web server or a connection to the sound archives. The browser decodes the clips when you turn on sound.
 
 The [mixer](../sound.js) controls volume, stereo position and treble. [Game events](../soundscape.js) determine which recording plays. The mixer triggers sounds that are independent of the camera, such as the cash register, directly.
+
+### Workshop celebrations
+
+- `cheers.mp3` · [Crowd cheering and applauding](https://freesound.org/people/HowardV/sounds/264377/) by HowardV. First 3 seconds, 100 Hz high-pass filter, 1.02 s fade-out, mono 32 kHz MP3.
 
 ### Shop floor and receiving
 

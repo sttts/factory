@@ -2,10 +2,10 @@
 
 // One immutable snapshot per first, local to this company. A forecast never earns a souvenir.
 const achievementKeys=new Set(['product','pallet','invoice','receipt','premium','missed','door','stagger','relief',
-  'regular','profit','brand','automatic','duo','lead','stake','control','director','magnate','thousand','anniversary'])
+  'thousand','anniversary'])
 let onAchievement
 function noteAchievement(s,key,facts={}) {
-  if(s.trial||s.design||s.lost||!achievementKeys.has(key)||s.achievements?.[key]) return
+  if(s.trial||s.design||s.lost||!knownAchievement(key)||s.achievements?.[key]) return
   const event={key,time:s.time,month:s.month,site:0,companyName:s.identity?.companyName||'FACTORY AG',
     directorName:s.identity?.directorName,product:s.product,customer:s.job?.name||'',...facts}
   const events=s.achievements??={}
@@ -59,6 +59,10 @@ function validDuoEvent(e) {
     a.product===e.product&&a.time>=b.started&&b.time===e.time
 }
 
+function knownAchievement(key) {
+  return achievementKeys.has(key)||Object.hasOwn(careerTitles,key)
+}
+
 // Accept only known, dated events and an optional bounded snapshot from the local canvas.
 function restoreAchievements(s) {
   const events=s.achievements
@@ -67,7 +71,7 @@ function restoreAchievements(s) {
     return
   }
   for(const [key,e] of Object.entries(events)) {
-    if(!achievementKeys.has(key)||e?.key!==key||!Number.isFinite(e.time)||e.time<0||e.time>s.time||
+    if(!knownAchievement(key)||e?.key!==key||!Number.isFinite(e.time)||e.time<0||e.time>s.time||
       !Number.isSafeInteger(e.month)||e.month<0||e.month>s.month||!validName('companyName',e.companyName)||
       e.directorName!==undefined&&!validName('directorName',e.directorName)||
       !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string'||key==='duo'&&!validDuoEvent(e)) {

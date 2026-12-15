@@ -47,7 +47,7 @@ function businessFacts(s,item) {
     line(salesExplanation(s))
     return lines.map(text=>'<div>'+text+'</div>').join('')+panelFold('first-route',crew[0][0]+' · Der Weg zum Versand',machineRoute(s))
   } else if(item.topic==='premium') {
-    line('Weihnachtsprämie','+32 M',dealClock(motionSeconds(item.left)))
+    line('Weihnachts-Eilauftrag','+32 M',dealClock(motionSeconds(item.left)))
     line('Verpackt',s.packed,'Verladen',s.delivered+' / 24')
   } else if(urgent) {
     lot(urgent.order)
@@ -101,7 +101,11 @@ function businessFacts(s,item) {
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
     if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
-    else line('Geschäftsführung',executiveNames[role][0])
+    else if(role==='buying') {
+      const salaries=executiveNames.buying.slice(1).map(person=>mark(person[3])).join(' / ')
+      line('Einkaufsleitung',executive(s,role)?mark(executive(s,role)[3]):salaries,'Monat')
+      line('In Grenzen ausführen','Monatsbudget','Preisgrenze')
+    } else line('Geschäftsführung',executiveNames[role][0])
   } else if(plant) {
     line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))
     balance()
@@ -168,7 +172,7 @@ function businessChoices(s,item) {
     add('Fertigungslinie planen','parallel')
     add('Angebote vergleichen','alternatives')
   } else if(role) {
-    add(role==='director'?'Werksleitung':'Geschäftsführung','manage')
+    add(role==='director'?'Werksleitung':role==='buying'?'Einkaufsleitung':'Geschäftsführung','manage')
     calendar()
   } else if(plant) {
     add('Beteiligung','stake')
@@ -239,7 +243,7 @@ function decisionView(s,item) {
     } else {
       const pay=executiveNames[role].slice(1).map(person=>person[3]).sort((a,b)=>a-b)
       details=pay.map(n=>mark(n)).join(' – ')+' / Monat'
-      quip=role==='buying'?'Zwei Bewerbungen für den Einkauf. Die dritte hat der Bewerber selbst zurückgekauft.':
+      quip=role==='buying'?'Drei Lieferungen, Chef. Sie sind überqualifiziert. Stellen Sie eine Einkaufsleitung ein und wählen Sie „In Grenzen ausführen“.':
         'Beide wollen Ihnen Arbeit abnehmen. Das Gehalt würden sie Ihnen ebenfalls abnehmen.'
       label='Bewerbungen ansehen'
     }
@@ -249,7 +253,7 @@ function decisionView(s,item) {
     if(stock) title=products[item.id].material
     if(urgent||order) title=(urgent?.order||order).name||'Auftrag'
     if(upgrade) title=upgrade.name
-    if(item.topic==='premium') title='Weihnachtsprämie'
+    if(item.topic==='premium') title='Weihnachts-Eilauftrag'
     details=businessFacts(s,item)
   }
   const g=s.guidance

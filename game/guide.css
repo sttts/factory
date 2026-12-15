@@ -222,3 +222,8 @@ footer [data-panel=help]:hover { background:#ffdf75 }
 .trial-facts { margin-bottom:5px; line-height:1.35 }
 .opening-actions { display:grid; grid-template-columns:2fr 3fr; gap:6px; margin:1px 2px 3px }
 #planner .opening-actions button { min-height:40px; margin:0; padding:3px 5px; font-size:13px }
+
+/* Preserve the primary button above the customer's letter on small screens. */
+.holiday-letter { margin-block:8px; padding:7px 10px; background:#fff8df; border-left:4px solid #197a71 }
+.holiday-letter q,.holiday-letter small { display:block; margin-top:4px }
+.holiday-letter q { font:italic 16px/1.25 Georgia,serif }

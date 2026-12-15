@@ -126,8 +126,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
-                  star.dataset.score==='0 / 24' && star.lastElementChild.textContent===tr('Weihnachtsprämie') &&
-                  star.getAttribute('aria-label').includes(tr('Weihnachtsprämie'))
+                  star.dataset.score==='0 / 24' && star.lastElementChild.textContent===tr('Weihnachts-Eilauftrag') &&
+                  star.getAttribute('aria-label').includes(tr('Weihnachts-Eilauftrag'))
             }"""), (width, height, lang)
             assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
             translated = js(help_texts)
@@ -186,6 +186,9 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert career.locator('.scene-receipt').is_visible()
     assert not career.locator('.ambition [data-fold^=goal-]').evaluate('el=>el.open')
     career.locator('.title [data-action=close]').first.click()
+    assert goal.get_attribute('data-goal') == 'quarter'
+    js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
+    assert js('state.achievements.quarter.amount>0 && state.achievements.reserve.required>0')
     assert primary.get_attribute('data-action') == 'followGoal:lab'
     before = js('state.money')
     primary.click()
@@ -334,6 +337,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         panels.replaceChildren()
         const s=state=startShift(state.identity,1,1)
         s.deliveries=2
+        s.earlierFirsts=['profit','regular','quarter','reserve']
         s.network.holiday='geliefert'
         s.money=94
         s.month=16

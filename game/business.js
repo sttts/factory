@@ -299,7 +299,7 @@ function businessItems(s,entries=orderEntries(s)) {
     else if(p.counter) next(key,'Gegenangebot',mark(p.counter)+' · '+name,'plant',p.id)
     else next(key,'Verwalten',name,'plant',p.id)
   }
-  if(n.holiday==='offen') add('holiday','Weihnachtsprämie',Math.min(s.delivered,24)+' / 24 · +32 M','order',2*MONTH,0)
+  if(n.holiday==='offen') add('holiday','Weihnachts-Eilauftrag',Math.min(s.delivered,24)+' / 24 · +32 M','order',2*MONTH,0)
 
   // Offers remain available even with binding orders on the books.
   const offer=s.contracts[s.skills[0]]

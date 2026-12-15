@@ -24,7 +24,7 @@ function routineOffer(s,role) {
   const wage=director?directorSalary(p):executive(s,team)?.[3]??Math.min(mandates[team][1][3],mandates[team][2][3])
   const pay=(director||executive(s,team)?'':'Ab ')+mark(wage)+' / Monat'
   const label=director?siteFor(p).name:executiveNames[role][0]
-  const count=director?'Übernahme':s.routines.counts[role]+' × · Selbst entschieden'
+  const count=director?'Übernahme':role==='buying'?'3 / 3 · '+tr('Einkauf'):s.routines.counts[role]+' × · Selbst entschieden'
   const action=director?'visit:'+p.id:'routineDesk:'+role
   return '<div class="treeIntro"><small>'+count+'</small>'+paragraph(routineDescriptions[role])+
     group(button(label+' · '+pay,action),button('Nicht mehr vorschlagen','muteRoutine:'+role))+'</div>'
@@ -58,7 +58,8 @@ function reorderPanel(s,id) {
     (mode?'':row('Zahlungsgrenze',unitMark(available))+
       row('Preisgrenze',Number.isFinite(price)?unitMark(price):'—')+
       (issue?'<b class="loss">'+issue+'</b>':''))+
-    group(controls,link('Lager','storage'))+routineOffer(s,'buying')
+    group(controls,link('Lager','storage'))+
+    (!mode&&!careerDone(s,'buying')?row(careerTitles.buying,(s.purchasesLearned||0)+' / 3'):'')+routineOffer(s,'buying')
 }
 
 function maintenanceControls(s,drive) {

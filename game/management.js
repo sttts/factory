@@ -48,7 +48,39 @@ function routineSuggested(s,role) {
     const p=plantAt(s,s.routines.takeover.id)
     return !!p?.owned&&!p.director
   }
-  return s.routines.counts[role]>=2&&!supervision(s,0,role)
+  const ready=role==='buying'?careerDone(s,'buying'):s.routines.counts[role]>=2
+  return ready&&!supervision(s,0,role)
+}
+
+// Reserve at most one lesson per order. A truck can arrive after this lot has shipped.
+// The next order counts when all remaining stock is already needed by the running one.
+function markManualSupply(s,id) {
+  if(careerDone(s,'buying')||s.trial||s.design) return false
+  const {needed,qty}=stockForecast(s,id)
+  const free=qty+inbound(s,0,id)-needed
+  let lot
+  if(free<0) {
+    const main=s.job?.product===id&&activeStations(s).every(p=>p.made<s.job.qty)
+    lot=main?s.job:s.lines.find(l=>l.product===id&&l.remaining>0)
+  } else {
+    lot=s.orderQueue[0]
+    if(!lot) {
+      const auto=s.autoOrder&&!supervision(s,0,'sales')&&s.product===id
+      const next=savedProposal(s,id)||(auto&&automaticOrder(s,id))
+      if(!next||free>=next.qty||s.manualFollowOn===id) return false
+      s.manualFollowOn=id
+      return true
+    }
+    if(lot.product!==id||free>=lot.qty) return false
+  }
+  if(!lot||lot.manualSupply===lot.since) return false
+  lot.manualSupply=lot.since
+  return true
+}
+function receivePractice(s,p) {
+  if(p.practice!==true||s.trial||s.design||s.lost||careerDone(s,'buying')) return
+  s.purchasesLearned=(s.purchasesLearned||0)+1
+  if(s.purchasesLearned===3) careerFirst(s,'buying',{product:p.product,qty:3})
 }
 
 function executive(s,role) {

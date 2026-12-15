@@ -5,6 +5,14 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const run=code=>model(code,['business-advice','guide','guide-stages','career-ui','series-goal','exchange-ui'])
 
+// These funding scenarios start after a profitable quarter, with all earlier goals proven.
+const quarter=`
+  s.month=3
+  s.time=3*MONTH
+  s.history=[2,1,0].map(month=>({month,profit:10,operating:10}))
+  s.earlierFirsts=['profit','regular','quarter','reserve']
+`
+
 test('two paid main-line lots have to cover their measured costs, including after reload',()=>{
   const results=run(`
     let s=startShift()
@@ -56,6 +64,7 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     s.money=10000
     const early=offer()
     s.mainMargins=[23,40]
+    ${quarter}
     const unstaffed=offer()
     for(let i=0;i<3;i++) hire(s,0)
     const q=parallelBudget(s)
@@ -83,6 +92,7 @@ test('the automatic next step changes from profitable work to capital, people an
     s.firstResearch=1
     s.runNotes={paid:{product:1}}
     dispatch(s)
+    ${quarter}
     const next=()=>nextGuideGoal(s,null)
     s.money=100
     const prove=next()
@@ -108,6 +118,7 @@ test('all founders can staff the line at the saved target, including the cost of
       arrangeWorkshop(s,0)
       dispatch(s)
       s.mainMargins=[12,15]
+      ${quarter}
       const q=parallelBudget(s)
       s.money=q.required
       for(let i=0;i<3;i++) hire(s,0)
@@ -125,6 +136,7 @@ test('even a wealthy company with two profitable receipts should avoid a loss on
     dispatch(s)
     s.money=10000
     s.mainMargins=[20,21]
+    ${quarter}
     for(let i=0;i<3;i++) hire(s,0)
     chooseAmbition(s,'parallel')
     const advice=()=>businessAdvice(s).some(c=>c.parallel)

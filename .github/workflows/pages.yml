@@ -190,6 +190,7 @@ jobs:
           python tests/estate.py
           python tests/wealth.py
           python tests/scenes.py
+          python tests/celebrations.py
           python tests/opening.py
           python tests/visits.py
           python tests/signals.py
