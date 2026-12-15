@@ -636,7 +636,7 @@ function passageChoices({choices,result:q,base}) {
   const edit=planControl('adjust','Bauplan bearbeiten')
   const confirm=picked===1?planControl('order','Tür bauen · '+mark(q.cost)):
     picked===2?planControl('stagger',options[2]):planControl('wait','Ohne Änderung zurück')
-  const remark=passageRemark(base,choices,q.cost)
+  const remark=passageRemark(choices,q.cost)
   return '<section class="holiday-trial">'+cols+rows.join('')+
     '<div class="trial-result" aria-live="polite">'+due+gain+reward+'</div>'+
     '<div class="opening-actions">'+edit+confirm+'</div>'+remark+'</section>'
@@ -702,7 +702,11 @@ function comparisonSummary(s) {
   const m=refitResult(s)
   if(!m) return ''
   const trend=m.reason||((m.percent>0?'+':'')+m.percent+' % · '+products[s.product].name+' / Monat')
-  const title=s.lineLog.refit.passage==='stagger'?'Seit dem Pausenwechsel':'Seit dem Umbau'
-  return '<section class="refit-result">'+row(title,trend)+
+  const refit=s.lineLog.refit
+  const title=refit.passage==='stagger'?'Seit dem Pausenwechsel':'Seit dem Umbau'
+  const rate=(qty,days)=>(qty*MONTH/days).toLocaleString(languageTags[language],{maximumFractionDigits:1})
+  const basis=m.reason?'':'<small>'+tr('Verladen je 30 Tage (hochgerechnet)')+' · '+
+    rate(refit.baseline,refit.prior)+' → '+rate(m.loaded,m.days)+'</small><br>'
+  return '<section class="refit-result">'+row(title,trend)+basis+
     '<small>'+['Stammwerk','Verladen',m.loaded,'Wartezeit',Math.round(m.waits)+' s'].join(' · ')+'</small>'+passageFollowup(s,m)+'</section>'
 }

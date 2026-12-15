@@ -314,6 +314,34 @@ def try_views(browser, width):
         setLanguage('de')
         return Object.keys(deskReplies).length===16
     }""")
+    # Every topic draws from its own pool. A redraw does not advance the comment or the simulation.
+    assert js("""()=>{
+        const snapshot=serialize(state)
+        if(Object.values(passageLines).flat().length<60) return false
+        for(const [key,lines] of Object.entries(passageLines)){
+            if(lines.length<3) return false
+            const last=[]
+            for(let i=0;i<10;i++){
+                const page={}
+                const caption=()=>passageLine(page,key,'listen',[37,'25 M'])
+                const text=caption()
+                if(caption()!==text||last.includes(text)) return false
+                last.unshift(text)
+                last.length=Math.min(last.length,3,lines.length-1)
+            }
+        }
+        for(const code of Object.keys(languageNames)){
+            setLanguage(code)
+            for(const lines of Object.values(passageLines)){
+                if(new Set(lines.map(tr)).size!==lines.length) return false
+                if(code!=='de'&&lines.some(line=>tr(line)===line)) return false
+                const slots=line=>[...line.matchAll(/[{][0-9][}]/g)].map(m=>m[0]).sort().join()
+                if(lines.some(line=>slots(line)!==slots(tr(line)))) return false
+            }
+        }
+        setLanguage('de')
+        return snapshot===serialize(state)
+    }""")
     # A proposal on today's drawing can still be reconsidered. No expense before commissioning.
     choose('#win-constraints .title [data-hint=recall]')
     choose('#coach [data-hint=ask]')
@@ -364,7 +392,9 @@ def try_views(browser, width):
         for(let i=0;i<60*60;i++) tick(copy,step/secondsPerDay)
         const result=refitResult(copy)
         const remark=passageFollowup(copy,result)
-        return copy.doors.has(6)&&!copy.remodel&&result.loaded===22&&result.percent>0&&
+        const caption=comparisonSummary(copy)
+        return caption.includes('Verladen je 30 Tage (hochgerechnet)')&&caption.includes(' → 22')&&
+            copy.doors.has(6)&&!copy.remodel&&result.loaded===22&&result.percent>0&&
             remark.includes('Hilde Band')&&remark.includes('22')&&remark.includes('data-line="built"')
     }""")
     assert not js("Object.keys(window.localStorage)"), 'preview touched real slot storage'

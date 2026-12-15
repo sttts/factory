@@ -53,6 +53,17 @@ function topicForScene(scene) {
   return scene.cause==='pace'?'pace':'again'
 }
 
+// Randomise only the dialogue. Recent choices stay in this tab, outside the game's random stream.
+const recentHildeLines=new WeakMap()
+function hildeChoice(pool,skip) {
+  const recent=recentHildeLines.get(pool)||[]
+  const avoid=[...new Set([skip,...recent].filter(Number.isInteger))].slice(0,Math.min(3,pool.length-1))
+  const candidates=pool.map((_,i)=>i).filter(i=>!avoid.includes(i))
+  const index=candidates[Math.floor(Math.random()*candidates.length)]
+  recentHildeLines.set(pool,[index,...recent.slice(0,2)])
+  return index
+}
+
 function hildeReply(s,key,follow=false,fromNote=false) {
   const pool=deskReplies[key]
   if(!hintBook.questions||typeof hintBook.questions!=='object'||Array.isArray(hintBook.questions)) hintBook.questions={}
@@ -63,9 +74,8 @@ function hildeReply(s,key,follow=false,fromNote=false) {
   const aside=again?(key==='cart'?'Die beiden kennen wir doch. Der Wagen und die Warteschlange.':
     'Im Monatsrückblick steht wieder derselbe Engpass.'):follow&&prior?.index===pool.length-1&&stamp?
     'Der Engpass hat seine eigene Akte. Ich brauchte einen dickeren Ordner.':''
-  const first=readingTips[key]&&s.hilde?.reading?.some(n=>n.key===key)?1:0
-  const next=Number.isSafeInteger(prior?.index)&&prior.index>=0?(prior.index+1)%pool.length:first
-  const index=fromNote&&!next?1:next
+  const archived=readingTips[key]&&s.hilde?.reading?.some(n=>n.key===key)
+  const index=hildeChoice(pool,fromNote||!prior&&archived?0:prior?.index)
   seen[key]={index,stamp,start:scene?.start,month:s.month}
   storeHints()
   return {key,aside,index,face:['listen','brow','proud','laugh'][index]}

@@ -113,6 +113,8 @@ def play(browser, choice, width, height):
     # The summary compares the same month. December figures live in the detailed calculation.
     assert not page.locator('.trial-details').evaluate('el=>el.open')
     assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['6', '16', '18']
+    note = page.locator('#planner .passage-note')
+    assert note.get_attribute('data-line') == 'betterBreaks' and '2' in note.inner_text()
     activate(page.locator('.trial-details summary'))
     activate(page.locator('[data-edit=pickStagger]'))
     activate(page.locator('#planner [data-edit=fold]'))
