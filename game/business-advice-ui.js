@@ -108,9 +108,11 @@ function businessFacts(s,item) {
   } else if(role) {
     if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
     else if(role==='buying') {
-      const salaries=executiveNames.buying.slice(1).map(person=>mark(person[3])).join(' / ')
-      line('Einkaufsleitung',executive(s,role)?mark(executive(s,role)[3]):salaries,'Monat')
-      line('In Grenzen ausführen','Monatsbudget','Preisgrenze')
+      const {price,budget}=managementPolicy(s,0)
+      for(const q of buyerQuotes(s)) {
+        line(q.name,mark(q.salary)+' / Monat','Nach Rücklage',unitMark(q.left))
+      }
+      line('In Grenzen ausführen','Monatsbudget',mark(budget),'Preisgrenze',unitMark(price))
     } else line('Geschäftsführung',executiveNames[role][0])
   } else if(plant) {
     line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))

@@ -367,7 +367,7 @@ def check_old_mill(browser, origin, errors):
         page.goto(origin + '/factory/')
         choose(page, 'main')
         assert js('gameId==="main" && !speed')
-        assert js('JSON.parse(readSlot("resume")).version') == 5
+        assert js('JSON.parse(readSlot("resume")).version') == 6
         assert js('readSlot("autosave")') == checkpoint
         assert js('[state.money,state.assetValue,state.stock[24]]') == [mill['money'], mill['assetValue'], 10]
         assert js('activeStations(state).map(p=>[p.made,p.buffer])') == [[2, 1], [1, 1]]
@@ -440,7 +440,7 @@ def check(engine, origin):
         choose(page, 'main')
         assert js('registry.open && registry.mode==="legacy"')
         assert js('speed===0 && state.debt===100 && state.doors.has(6)')
-        assert js('JSON.parse(readSlot("resume")).version') == 5
+        assert js('JSON.parse(readSlot("resume")).version') == 6
         assert js('readSlot("autosave")') == legacy
         old = json.loads(legacy)['state']
         for i, press in enumerate(old['presses']):
@@ -511,7 +511,7 @@ def check(engine, origin):
             assert js('readSlot("resume")') == broken
             page.locator('#win-welcome [data-action=autosave]').click()
             assert js('readSlot("recovery")') == broken
-            assert js('JSON.parse(readSlot("resume")).version===5')
+            assert js('JSON.parse(readSlot("resume")).version===6')
             page.goto(origin + '/previous')
 
         # A freshly started firm replaces the session, while the named monthly slot survives.

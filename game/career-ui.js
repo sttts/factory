@@ -6,27 +6,6 @@ function raceRows(r) {
   return row(products[r.product].name+' · '+shareText(r.percent),dateAt(r.from)+' – '+dateAt(r.through))+
     (r.units?row(r.rival,r.units+' Stück'):'')+row(title,r.total?Math.abs(r.gap)+' Stück':'—')
 }
-function marketChallenge(s) {
-  const ids=new Set([s.product,...s.skills])
-  for(const p of allPlants(s)) if(p.owned&&siteFor(p).product!==undefined) ids.add(siteFor(p).product)
-  if(s.ambition==='lead'&&ids.has(s.ambitionAt)) return marketRace(s,s.ambitionAt)
-  const races=[...ids].map(id=>marketRace(s,id))
-  return races.filter(r=>!r.lead).sort((a,b)=>Number(!a.total)-Number(!b.total)||b.gap-a.gap)[0]||races.sort((a,b)=>a.gap-b.gap)[0]
-}
-
-// A useful link has priority over distance alone. A quoted price only covers the missing shares.
-function linkedPlant(s) {
-  const options=[]
-  for(const p of s.network.plants) {
-    if(p.owned||p.offer) continue
-    const site=siteFor(p),route=groupSupply(s,p)
-    const price=stakeValue(p,51-holding(p))
-    const local=route?.to===0&&route.material===s.product
-    const fit=local?3:route?2:site.product!==undefined&&!s.skills.includes(site.product)?1:0
-    options.push({p,site,price,fit})
-  }
-  return options.sort((a,b)=>Number(a.price>s.money)-Number(b.price>s.money)||b.fit-a.fit||a.price-b.price)[0]
-}
 function plantContribution(s,p) {
   const site=siteFor(p)
   const result=p.bought!=null&&p.bought<s.month&&p.profit!=null
@@ -61,32 +40,6 @@ function houseLabel(s,id,withButton=true) {
       withButton?imprintButton(id):'')
 }
 
-// The contract book takes precedence over another quote for the same buyer.
-function repeatCustomer(s) {
-  const knows=o=>o&&!o.spot&&!o.internal&&s.network.clients[o.name]?.orders
-  const signed=[s.job,...s.orderQueue].find(knows)
-  const repeat=s.skills.map(id=>s.contracts[id]).find(o=>knows(o)&&!o.declined&&!quoteTaken(s,o))
-  const customer=signed?.name||repeat?.name||Object.keys(s.network.clients).find(name=>s.network.clients[name].orders)||s.job?.name
-  return {customer,signed,repeat}
-}
-
-// Use the freight desk's proposed pair of gates. A scheduled line already connects those works.
-function missingConnection(s,owned) {
-  for(const p of owned) {
-    const route=groupSupply(s,p)
-    if(!route||s.network.routes.some(r=>r.from===route.from&&r.to===route.to)) continue
-    if([route.from,route.to].every(id=>!id||plantAt(s,id).open)) return {p,route}
-  }
-}
-
-// Suggest a real first project even if someone else has already published the original plan.
-function workshopResearch(s) {
-  if(s.research) return s.research.id
-  const goals=[s.researchGoal,productTech(startingIndustries[s.foundingProduct??0].next),9,...techniques.keys()]
-  const possible=id=>id!==undefined&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
-  return goals.find(id=>possible(id)&&!techIssue(s,id))??goals.find(possible)
-}
-
 const expansionChecks={
   quarter:['Kein Zufallstreffer','Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
   stable:['Der Laden läuft','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
@@ -95,9 +48,9 @@ const expansionChecks={
   improve:['Mehr aus zwei Linien','Verpacke zwei Produkte gleichzeitig. Beseitige einen Engpass oder rüste eine Maschine auf.']
 }
 const careerStages=[
-  ['Erste Werkstatt','product','pallet','premium','invoice','receipt'],
+  ['Erste Werkstatt','layout','choice','paidStreak','product','pallet','premium','invoice','receipt'],
   ['Auf eigenen Beinen','profit','regular','quarter','reserve'],
-  ['Ein solides Unternehmen','relief','buying','loyal','punctual','employer','gain','stable','invention','retrofit','capital','car'],
+  ['Ein solides Unternehmen','paidDuo','relief','buying','loyal','punctual','employer','gain','stable','invention','retrofit','capital','car'],
   ['Der Mittelständler','series','parallel','duo','brand','automatic','lead','estate'],
   ['Das Industrieimperium','third','branch','stake','control','director','link','magnate']
 ]
@@ -123,8 +76,13 @@ function careerOptions(s) {
   const investor=ready&&expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
   const goals=new Map()
   const add=(key,score,fields={})=>{
-    if(!goals.has(key)) goals.set(key,{key,title:careerTitles[key],score,...fields})
+    if(!goals.has(key)) goals.set(key,{key,title:guideTitles[key],score,...fields})
   }
+
+  if(!s.careerChoices?.layout&&s.talks&&s.doors.size===1) add('layout','0 / 1')
+  if(!s.careerChoice) add('choice','0 / 1')
+  if(!careerDone(s,'paidStreak')) add('paidStreak','0 / 3')
+  if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo','0 / 2')
 
   // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
   const race=marketChallenge(s)
@@ -154,7 +112,7 @@ function careerOptions(s) {
   if(!careerDone(s,'buying')&&s.purchasesLearned&&!s.autoBuy&&!supervision(s,0,'buying')) add('buying',s.purchasesLearned+' / 3')
 
   // Learning by doing comes before financial expansion. A standard design is free to use.
-  if(!developed&&s.deliveries&&!count) {
+  if(!developed) {
     const tech=workshopResearch(s)
     if(tech!==undefined) add('invention',s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1',
       {tech,title:'Eigene Forschung'})
@@ -166,7 +124,7 @@ function careerOptions(s) {
   if(lines>=2&&!careerDone(s,'duo')) add('duo',duoProgress(s)+' / 2')
 
   // A drawing is only the beginning of a series. Follow it through its first receipt.
-  if(series) goals.set(series.key,series)
+  if(series) goals.set(series.key,{...series,title:guideTitles.series})
   const parallel=()=>add('parallel',lines+' / 2',{title:'Zweite Fertigung'})
   if(!count&&s.deliveries&&lines<2) parallel()
   if(!early) foundation()
@@ -181,7 +139,7 @@ function careerOptions(s) {
   if(lines===2&&!expansionProof(s,true)) add('third','2 / 3')
   if(!careerDone(s,'stable')) add('stable',Math.min(6,s.history?.length||0)+' / 6')
   if(!careerDone(s,'punctual')) add('punctual',(s.onTime||0)+' / 5')
-  if(!careerDone(s,'loyal')) add('loyal',Math.max(0,...Object.values(s.network.clients).map(c=>c.orders-1))+' / 3')
+  if(!careerDone(s,'loyal')&&contract.customer) add('loyal',Math.max(0,(s.network.clients[contract.customer]?.orders||0)-1)+' / 3',contract)
   if(!careerDone(s,'employer')) {
     const mood=tradingWindow(s,3,'satisfaction')
     add('employer',mood==null?'— / 80 %':Math.floor(mood/3)+' / 80 %')
@@ -253,7 +211,7 @@ function parallelAdvice(s,goal,card) {
   const {minimum,due,room}=goal.funding.line
   const info=row('Nach Ausbau ohne Einnahmen bis '+dateAt(due),'≈&nbsp;'+profitLabel(minimum))
   if(s.remodel) return card('machines',title,'Erst den laufenden Umbau abschließen.',[shop],info)
-  const issue=parallelPlan(s).issue
+  const issue=parallelPlan(s,goal.id).issue
   if(issue&&issue!=='Zu wenig Geld') return card('machines',title,issue,[link('Bauland','land'),shop],info)
   const plan=button('Fertigungslinie planen','followGoal:parallel')
   const team=room?crew:shop
@@ -315,10 +273,10 @@ function careerAdvice(s,goal,card) {
   if(key==='gain') return card('machines',title,'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
     [link('Engpässe','constraints'),link('Produktion','production')])
   if(key==='retrofit') {
-    const best=goal.funding?.upgrade
+    const best=goal.upgrade
     return card('machines',title,'Wähle eine Maschine. Erst der fertige Einbau zählt.',
       [best?button(best.name,'inspectRetrofit:'+best.key):'',link('Maschinen aufrüsten','labMachines')],
-      best?row(best.next,mark(best.price)+' · '+best.seconds+' s'):'')
+      best?row(best.next,best.status==='working'?'Im Bau · '+Math.ceil(best.remaining)+' s':mark(best.price)+' · '+best.seconds+' s'):'')
   }
   if(key==='duo') return duoAdvice(s,goal,card)
   if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
@@ -393,8 +351,8 @@ function careerAdvice(s,goal,card) {
 
 function careerAmbition(s) {
   const choices=careerOptions(s)
-  const goal=nextGuideGoal(s,guideProblem(s),choices)
-  const selected=choices.has(s.ambition)?s.ambition:'auto'
+  const goal=nextGuideGoal(s,choices)
+  const selected=goal.key
   const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===selected)+'">'+label+'</button>'
   const stages=careerStages.map(([name,...keys])=>{
     const list=keys.map(k=>choices.get(k)).filter(Boolean)
@@ -402,12 +360,12 @@ function careerAmbition(s) {
     return '<div class="career-stage"><b>'+name+'</b> · ✓ '+done+
       group(...list.map(g=>option(g.key,g.title)))+'</div>'
   }).join('')
-  const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+(choices.get(selected)?.title||'Automatik')+
+  const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+goal.title+
     '</summary>'+group(option('auto','Automatik'))+stages+'</details>'
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     const sheet=details+more+groupAlternatives(s,goal)
     return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
-      paragraph(tip)+group(...actions)+pick+(sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):'')+'</section>'
+      paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+(sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):'')+'</section>'
   })
 }
 
@@ -476,7 +434,7 @@ function careerAction(s,command,arg,win) {
   if(command==='imprint') setHouseMark(s,+arg)
   else if(command==='ambition') {
     const choice=careerOptions(s).get(arg)
-    if(arg==='auto'||choice) chooseAmbition(s,arg,choice?.comparison?.race.product)
+    if(arg==='auto'||choice) chooseAmbition(s,arg,choice?.comparison?.race.product,choice)
     saveLocal('resume')
     refreshPanel(win)
     win.querySelector('.ambition')?.scrollIntoView({block:'start'})

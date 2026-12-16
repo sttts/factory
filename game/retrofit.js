@@ -210,9 +210,8 @@ function advanceRetrofits(s,seconds) {
     keys.splice(i,1)
     if(!keys.length) delete s.fittingKeys
     invalidateRetrofit(s)
-    if(!s.firstRetrofit) careerFirst(s,'retrofit',{upgrade:part.part})
     s.firstRetrofit??={month:s.month,key:work.key,part:part.id}
-    if(s.ambition==='retrofit') chooseAmbition(s,'auto')
+    careerFirst(s,'retrofit',{upgrade:part.part,machine:work.key,stage:work.stage})
 
     // A previous series still belongs in the comparison, never in the new delivery estimate.
     if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample

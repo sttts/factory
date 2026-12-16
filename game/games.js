@@ -258,6 +258,7 @@ function foundCompany(identity,product,layout=0) {
 
   // Only a new save slot draws a district. Loading, switching tabs and previewing saves never reroll it.
   const game={state:startShift(identity,product,parseInt(id.slice(0,8),16)),session:{...startingView,speed:1}}
+  game.state.settlements.company=id
   arrangeWorkshop(game.state,layout)
 
   // The opening delivery is prepaid. Only a new registration starts with owner-managed restocking.

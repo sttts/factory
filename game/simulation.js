@@ -34,11 +34,13 @@ function startShift(identity,product=0,districtSeed) {
     s.workers.push({...candidate(s),job:'Fertigung',wage:2})
   }
   refreshMarket(s)
+  ensureLot(s,s.job,'opening')
   labelOrder(s,s.job)
   updateVolumes(s)
   s.foundingWealth=wealth(s)
   labourMonth(s)
   publish(s)
+  syncCareerGoal(s)
   return s
 }
 
@@ -483,6 +485,9 @@ function tick(s, dt = step, observe=true) {
     if(s.network.plants.some(p=>p.offer)||s.incident) advanceChronicle(s,true)
     else closeTales(s)
   }
+
+  // Settle all costs of this tick before testing the reserve.
+  checkChapters(s)
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.

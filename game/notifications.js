@@ -195,6 +195,7 @@ function emergencyNotices(s) {
     const end=event.until,start=event.start??end-(event.kind==='Sabotage'?2*MONTH:24)
     const detail='Stillstand · noch '+countdown(end-s.time)+' s'
     if(event.victim!==undefined) add('accident',event.kind+' · '+event.name,detail,'safety','Erste Hilfe',{start,end})
+    else if(s.money<event.cost) add('incident',event.kind,detail+' · '+mark(event.cost),'bank','Hausbank',{start,end})
     else add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
       detail,null,'Soforthilfe · '+mark(event.cost),{start,end})
   }
@@ -299,8 +300,8 @@ function outstandingNotices(s,report) {
   if(problem&&problem.action!=='find'&&problem.action!=='panel:crew'&&
      !(problem.action==='panel:bank'&&s.money<0)&&!(problem.action==='followGoal:market'&&s.embargo===s.vendor)) {
     const [command,target]=problem.action.split(':')
-    const panel=command==='panel'||target==='market'?target:'guide'
-    add('production','critical',problem.title,problem.tip,panel,panel==='guide'?'Hilfe':problem.label)
+    add('production','critical',problem.title,problem.tip,command==='panel'?target:null,problem.label)
+    if(command!=='panel') actions.at(-1).action=problem.action
     if(report?.primary) actions.at(-1).point=problemPoint(s,report.primary)
   }
   if(s.vacancies) add('vacancy','warning','Personal fehlt',s.vacancies,'crew','Belegschaft')
@@ -323,11 +324,24 @@ function showAlarm(card,item,s) {
   setLabel(action,tr(caption))
   const description=tr(title)+' · '+tr(detail)
   if(action.getAttribute('aria-description')!==description) action.setAttribute('aria-description',description)
-  if(panel) {
+  // A persistent alarm can change from the bank route to affordable aid and back.
+  if(panel||item.action) {
+    if(card.event) {
+      action.onclick=null
+      card.event=null
+    }
+    if(item.action) {
+      delete action.dataset.panel
+      action.dataset.action=item.action
+      return
+    }
+    delete action.dataset.action
     if(item.key==='approach'&&!action.onclick) action.onclick=()=>{personIndex=state.workers.indexOf(approachedWorker(state))}
     if(action.dataset.panel!==panel) action.dataset.panel=panel
     return
   }
+
+  delete action.dataset.panel
 
   // A stale gesture must not pay for a different emergency.
   const event=s.incident
@@ -527,7 +541,7 @@ function scheduleNotices(next,now) {
 
 function updateNotices(s,report) {
   if(hintBook.off&&!inboxes.has(s)&&!s.messages.length&&s.time<2) {
-    onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','guide','intro')
+    onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','order','intro')
   }
   const box=inbox(s)
   const {notes:items,live,muted}=box
@@ -556,7 +570,7 @@ function updateNotices(s,report) {
     if(saveWarning) open.push({key:'save',level:'critical',text:saveWarning})
     if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
       items.delete('cart')
-      open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',panel:'guide'})
+      open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',panel:s.job?'order':'production'})
     }
     const front=innerHeight<=420&&panels.lastElementChild?.dataset.kind
     for(const key of live.keys()) if(!open.some(a=>a.key===key)) {
@@ -656,7 +670,9 @@ function renderNotices(s,cards) {
     nextNotice.setAttribute('aria-label',actionHelp('nextNotice'))
   }
   if(cards.length>1) setLabel(nextNotice,'+'+(cards.length-1))
-  const critical=cards.findIndex(c=>c.level==='critical')
+  // Keep the first-aid route within reach even if newer alerts fill a phone screen.
+  const emergency=cards.findIndex(c=>['accident','incident','strike'].includes(c.key))
+  const critical=emergency<0?cards.findIndex(c=>c.level==='critical'):emergency
   const urgent=critical>=0?cards[critical].key:cards.find(c=>c.plantId)?.key
   for(const card of shelf.children) card.classList.toggle('urgent',card===shelf.children[critical])
   if(urgent&&shelf.urgent!==urgent) shelf.scrollTop=0

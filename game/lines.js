@@ -82,7 +82,10 @@ function holdLine(line,until) {
 
 function retireLine(s,id) {
   const line=s.lines.find(l=>l.id===id)
-  if(line?.remaining) buyerResult(s,{...line,price:line.rate},'failed')
+  if(line?.remaining) {
+    buyerResult(s,{...line,price:line.rate},'failed')
+    cancelLot(s,line)
+  }
   s.lines=s.lines.filter(l=>l.id!==id)
   releaseInputs(s,id)
   for(const o of s.objects) if(o.lineId===id) {
@@ -238,6 +241,7 @@ function operateLines(s,dt) {
       l.estimate=signedOrder(s,bid).estimate
       l.accepted=s.month
       delete l.duoPack
+      ensureLot(s,l,'auto')
       l.since=s.time
       l.remaining=bid.qty
       l.customer=bid.name
@@ -305,12 +309,16 @@ function operateLines(s,dt) {
         if (!l.remaining) {
           delete l.legacyFinish
           s.freight??=[]
-          s.freight.push({...modelFields(l),line:l.id,product:l.product,qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,
+          s.freight.push({...modelFields(l),lotId:l.lotId,source:l.source,line:l.id,product:l.product,
+            qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,incompleteCost:l.incompleteCost,
             since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
           if(l.imprint) {
             s.freight.at(-1).imprint=l.imprint
             delete l.imprint
           }
+          delete l.incompleteCost
+          delete l.lotId
+          delete l.source
           delete l.modelKey
           delete l.requestKey
           announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
@@ -330,22 +338,13 @@ function handlePickups(s,dt) {
   if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
-  const {late,income:amount,payment:due,penalty}=settlement(s,cargo,s.month*MONTH)
-  const lineMargin=cargo.actual>0&&cargo.charges?.materials>0?bankAmount(amount-cargo.actual-(cargo.spot?0:3)):undefined
-  if(cargo.spot) {
-    book(s,amount,cargo.customer,'sale',sideGate)
-    paidSideLot(s,cargo.line,lineMargin)
-  } else {
-    customerResult(s,{...cargo,name:cargo.customer},late)
-    s.accounts.push({amount,name:cargo.customer,month:due,since:s.time,product:cargo.product,qty:cargo.qty,line:cargo.line,lineMargin,...modelFields(cargo)})
-  }
+  const {late,income:amount,payment:due,penalty}=invoiceCustomer(s,cargo,sideGate)
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
   soldAtHome(s,cargo.qty,cargo.product,cargo)
   recordSales(s,cargo.product,cargo.qty)
   s.freight.shift()
-  if(!cargo.spot) book(s,-3,'Fracht · Linie '+cargo.line,'freight',sideGate)
   announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),
     late?'warning':'success',first?'account':'cash',first?'invoice':'line:'+cargo.line,s.month)
 }

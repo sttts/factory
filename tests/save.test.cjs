@@ -10,10 +10,13 @@ test('the first release migrates without rerolling the market, workers, position
   const text=model(`serialize(deserialize(${JSON.stringify(first)}))`)
   const copy=JSON.parse(text)
   assert.equal(copy.format,'factory')
-  assert.equal(copy.version,5)
+  assert.equal(copy.version,6)
   const {credit,...old}=JSON.parse(first).state
   const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
-  assert.deepEqual(copy.state,{...old,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
+  const job={...old.job,lotId:1,source:'legacy',incompleteCost:true}
+  const settlements={company:null,since:old.time,serial:1,open:{1:true},sequence:0,operating:0,siteIncome:0,rows:[],links:[],current:[]}
+  const guideTarget={key:'choice',unit:'result',condition:'choice',chosen:old.time,decision:'any'}
+  assert.deepEqual(copy.state,{...old,job,settlements,guideTarget,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
     finance:{surplus:0,equity:0,clearMonths:0,observed:1},runningMonth:{...old.runningMonth,incomplete:true},
     lastLoan:1,overdraft:{limit:0,used:0}})
   assert.equal(copy.state.debt,100)
@@ -32,7 +35,8 @@ test('version two upgrades its signed reservation in place with its original pri
     const copy=deserialize(JSON.stringify(save))
     selectOrder(copy,marketLot(copy,0))
     const again=deserialize(serialize(copy))
-    ;[again.orderQueue.length,JSON.stringify(again.orderQueue[0])===JSON.stringify(s.nextOrder),
+    const expected={...s.nextOrder,lotId:2,source:'legacy'}
+    ;[again.orderQueue.length,JSON.stringify(again.orderQueue[0])===JSON.stringify(expected),
       again.orderQueue[1].spot,!('nextOrder' in again),!('nextProduct' in again)]
   `)
   assert.deepEqual([...result],[2,true,true,true,true])

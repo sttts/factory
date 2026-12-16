@@ -3,7 +3,7 @@
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const careerTitles={
-  buying:'Dreimal selbst eingekauft',quarter:'Kein Zufallstreffer',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
+  buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
   parallel:'Zweite Fertigung',third:'Dritte Fertigung',invention:'Eigene Forschung',retrofit:'Erste Aufrüstung',
@@ -34,14 +34,15 @@ function operatingReserve(s) {
   return cashNeededUntil(s,s.month+3,purchaseBudget(s).committed)
 }
 function provenPair(s) {
-  return s.mainMargins?.[0]>0&&s.lines.some(l=>l.done&&l.paidMargin>0)
+  return !!paidPair(s,true)
 }
 
 // Only a settled sale can prove a side line. A removed line cannot pass its record on.
 function paidSideLot(s,id,margin) {
-  if(margin===undefined) return
   const line=s.lines.find(l=>l.id===id)
-  if(line) line.paidMargin=margin
+  if(!line) return
+  if(margin===undefined) delete line.paidMargin
+  else line.paidMargin=margin
 }
 
 // A completed lot at the main works and real output at separate packing tables count once each.
@@ -61,28 +62,195 @@ function researchEvidence(s) {
   return product!==undefined?productTech(product):s.network.upgrades.find(id=>!standardTechnology(s,id))
 }
 
-// The ambition belongs to the company's book. Never persist a translated title, quote or window.
-function knownAmbition(key) {
-  return typeof key==='string'&&Object.hasOwn(careerTitles,key)&&key!=='magnate'
+function marketChallenge(s) {
+  const ids=new Set([s.product,...s.skills])
+  for(const p of allPlants(s)) if(p.owned&&siteFor(p).product!==undefined) ids.add(siteFor(p).product)
+  if(s.ambition==='lead'&&ids.has(s.ambitionAt)) return marketRace(s,s.ambitionAt)
+  const races=[...ids].map(id=>marketRace(s,id))
+  return races.filter(r=>!r.lead).sort((a,b)=>Number(!a.total)-Number(!b.total)||b.gap-a.gap)[0]||races.sort((a,b)=>a.gap-b.gap)[0]
 }
-function chooseAmbition(s,key,product=s.product) {
-  if(key!=='auto'&&!knownAmbition(key)) return
-  delete s.ambitionAt
-  if(key==='auto') delete s.ambition
-  else {
-    s.ambition=key
 
-    // A different product or a downturn must not move a goal the player deliberately picked.
-    if(key==='estate') s.ambitionAt=estateThresholds[estateStage(s)]
-    if(key==='lead') s.ambitionAt=product
+// A useful link has priority over distance alone. A quoted price only covers the missing shares.
+function linkedPlant(s) {
+  const options=[]
+  for(const p of s.network.plants) {
+    if(p.owned||p.offer) continue
+    const site=siteFor(p),route=groupSupply(s,p)
+    const price=stakeValue(p,51-holding(p))
+    const local=route?.to===0&&route.material===s.product
+    const fit=local?3:route?2:site.product!==undefined&&!s.skills.includes(site.product)?1:0
+    options.push({p,site,price,fit})
+  }
+  return options.sort((a,b)=>Number(a.price>s.money)-Number(b.price>s.money)||b.fit-a.fit||a.price-b.price)[0]
+}
+// The contract book takes precedence over another quote for the same buyer.
+function repeatCustomer(s) {
+  const knows=o=>o&&!o.spot&&!o.internal&&s.network.clients[o.name]?.orders
+  const signed=[s.job,...s.orderQueue].find(knows)
+  const repeat=s.skills.map(id=>s.contracts[id]).find(o=>knows(o)&&!o.declined&&!quoteTaken(s,o))
+  const customer=signed?.name||repeat?.name||Object.keys(s.network.clients).find(name=>s.network.clients[name].orders)||s.job?.name
+  return {customer,signed,repeat}
+}
+
+// Use the freight desk's proposed pair of gates. A scheduled line already connects those works.
+function missingConnection(s,owned) {
+  for(const p of owned) {
+    const route=groupSupply(s,p)
+    if(!route||s.network.routes.some(r=>r.from===route.from&&r.to===route.to)) continue
+    if([route.from,route.to].every(id=>!id||plantAt(s,id).open)) return {p,route}
   }
 }
+
+// Suggest a real first project even if someone else has already published the original plan.
+function workshopResearch(s) {
+  if(s.research) return s.research.id
+  const goals=[s.researchGoal,productTech(startingIndustries[s.foundingProduct??0].next),9,...techniques.keys()]
+  const possible=id=>id!==undefined&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
+  return goals.find(id=>possible(id)&&!techIssue(s,id))??goals.find(possible)
+}
+
+// Extra founding products and the standard tin are known on the first day.
+function secondProduct(s) {
+  return s.skills.find(id=>id!==0&&id!==s.foundingProduct)
+}
+
+// Quote only the missing shares. A pending bid blocks trading at that plant.
+function guidePlant(s) {
+  let best
+  for(const p of s.network.plants) {
+    if(p.owned||p.offer) continue
+    const price=stakeValue(p,51-holding(p))
+    if(!best||price<best.price) best={p,price}
+  }
+  return best
+}
+
+// Save identifiers, never the translated headline, current quote or an object reference.
+// An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
+// in the legacy ambition field, which is still read by older versions and business advice.
+const guideTitles={
+  ...careerTitles,layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
+  paidDuo:'Zwei rentable Linien',record:'Ziele & Erinnerungen'
+}
+const goalUnits={
+  lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
+  estate:'percent',employer:'percent',control:'percent',stake:'percent',invention:'percent',gain:'percent',
+  buying:'receipts',regular:'orders',loyal:'orders',punctual:'orders',paidStreak:'orders',parallel:'lines',
+  third:'lines',duo:'products',stable:'months',record:'chapters'
+}
+function knownAmbition(key) {
+  return typeof key==='string'&&Object.hasOwn(guideTitles,key)&&key!=='magnate'
+}
+function upgradeCandidate(s) {
+  return activeMachines(s).map(o=>retrofitQuote(s,o,true)).filter(q=>q?.price&&!q.reason)
+    .sort((a,b)=>a.missing.length-b.missing.length||a.price-b.price)[0]
+}
+function seriesProduct(s) {
+  const other=o=>o&&!o.internal&&o.product!==(s.foundingProduct??0)
+  return s.runNotes?.sold?.product??[s.job,...s.orderQueue,...(s.proposals||[])].find(other)?.product??secondProduct(s)
+}
+function suggestedKey(s) {
+  if(!s.careerChoice&&!s.deliveries&&s.job&&s.talks&&(s.doors.size??s.doors.length)===1) return 'layout'
+  if(!s.careerChoice) return 'choice'
+  if(!careerDone(s,'paidStreak')) return 'paidStreak'
+  for(const key of ['profit','reserve']) if(!careerDone(s,key)) return key
+  if(!careerDone(s,'paidDuo')&&!provenPair(s)) {
+    if(!s.runNotes?.paid&&seriesProduct(s)!=null) return 'series'
+    if(s.firstResearch==null&&workshopResearch(s)!=null&&secondProduct(s)==null) return 'invention'
+    if(productiveLines(s)<2) return 'parallel'
+    return 'paidDuo'
+  }
+  for(const key of ['stable','capital']) if(!careerDone(s,key)) return key
+  return 'record'
+}
+function chooseAmbition(s,key,product=s.product,choice) {
+  const manual=key!=='auto'
+  if(!manual) key=suggestedKey(s)
+  if(!knownAmbition(key)) return
+  const target={key,unit:goalUnits[key]||'result',condition:key,chosen:s.time}
+  if(key==='lead') target.product=product
+  if(key==='estate') target.threshold=estateThresholds[estateStage(s)]
+  if(key==='layout') target.decision='layout'
+  if(key==='choice') target.decision='any'
+  if(key==='invention') target.tech=choice?.tech??workshopResearch(s)
+  if(key==='series') target.product=choice?.id??seriesProduct(s)
+  if(key==='brand') target.product=choice?.id??s.houseMark?.product??s.product
+  if(key==='parallel'||key==='third') target.product=choice?.id??s.lines.find(l=>!l.done)?.product??s.product
+  if(key==='regular'||key==='loyal') {
+    const {customer,signed,repeat}=choice||repeatCustomer(s)
+    target.customer=customer
+    if(signed?.lotId) target.lotId=signed.lotId
+    if(repeat&&!signed) target.offer={month:s.month,product:repeat.product}
+  }
+  if(key==='retrofit') {
+    const quote=upgradeCandidate(s)
+    if(quote) {
+      target.machine=quote.key
+      target.stage=quote.stage+1
+    }
+  }
+  if(key==='stake'||key==='control') {
+    const expansion=choice?.expansion||(controlledPlants(s)?linkedPlant(s):guidePlant(s))
+    target.site=expansion?.p.id
+    if(controlledPlants(s)) target.next=true
+  }
+  if(key==='director'||key==='link') {
+    const owned=allPlants(s).filter(p=>p.owned)
+    if(key==='director') target.site=(choice?.comparison?.personal||owned.find(p=>!p.director))?.id
+    else {
+      const pair=choice?.comparison?.connection||missingConnection(s,owned)
+      if(pair) {
+        target.site=pair.p.id
+        target.from=pair.route.from
+        target.to=pair.route.to
+        target.material=pair.route.material
+      }
+    }
+  }
+
+  // A new choice alone does not count as evidence for a chapter.
+  s.guideTarget=target
+  delete s.ambitionAt
+  if(manual) s.ambition=key
+  else delete s.ambition
+  if(key==='estate') s.ambitionAt=target.threshold
+  if(key==='lead') s.ambitionAt=target.product
+}
+function syncCareerGoal(s) {
+  const goal=s.guideTarget
+  if(!goal||goal.key==='choice'&&s.careerChoice||
+    goal.key==='layout'&&s.careerChoices?.layout||goal.key==='paidDuo'&&careerDone(s,'paidDuo')) chooseAmbition(s,'auto')
+}
+function matchesGoal(s,key,facts) {
+  const goal=s.guideTarget
+  if(goal?.key!==key) return false
+  if(key==='estate') return facts.amount>=goal.threshold
+  if(key==='invention') return facts.tech===goal.tech
+  if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
+  if(key==='regular'||key==='loyal') return facts.customer===goal.customer
+  if(key==='link') return facts.from===goal.from&&facts.to===goal.to&&facts.material===goal.material
+  if(goal.site!=null&&goal.site!==facts.site) return false
+  if(key==='parallel'||key==='third') return s.lines.some(l=>l.product===goal.product&&l.done)
+  return goal.product==null||goal.product===facts.product
+}
+function validCareerTarget(s,natural) {
+  const g=s.guideTarget
+  if(!g||!knownAmbition(g.key)||g.condition!==g.key||g.unit!==(goalUnits[g.key]||'result')||
+     !Number.isFinite(g.chosen)||g.chosen<0||g.chosen>s.time||s.ambition!=null&&s.ambition!==g.key||
+     g.product!=null&&(!natural(g.product)||!products[g.product])||
+     g.tech!=null&&(!natural(g.tech)||!techniques[g.tech])||
+     g.customer!=null&&!validName('companyName',g.customer)||
+     g.machine!=null&&(!validMachineKey(s,g.machine)||!natural(g.stage))||
+     g.site!=null&&!natural(g.site)||g.threshold!=null&&!estateThresholds.includes(g.threshold)) return false
+  if(g.key==='lead') return s.ambitionAt===g.product&&natural(g.product)
+  if(g.key==='estate') return s.ambitionAt===g.threshold&&natural(g.threshold)
+  return true
+}
 function careerFirst(s,key,facts={}) {
-  // A later takeover or appointment can complete a new choice without earning a second certificate.
-  if(s.ambition===key&&(key!=='lead'||s.ambitionAt===facts.product)) chooseAmbition(s,'auto')
-  if(careerDone(s,key)) return
-  const event=noteAchievement(s,key,{customer:'',...facts})
-  if(!event||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
+  // The certificate may predate this choice. Check the actual subject even on a repeat.
+  const event=careerDone(s,key)?null:noteAchievement(s,key,{customer:'',...facts})
+  if(matchesGoal(s,key,facts)) chooseAmbition(s,'auto')
+  if(!event||Object.hasOwn(chapterTitles,key)||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
   const subject=key==='duo'?event.packs.map(p=>products[p.product].name).join(' · '):
     event.amount!=null?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
     event.works||event.customer||products[event.product].name
@@ -145,9 +313,10 @@ function duoProgress(s) {
   return duoWitness(s,s.job)||s.lines.some(l=>duoWitness(s,l))?1:0
 }
 function noteDuoPack(s,lot,worker) {
-  if(careerDone(s,'duo')||!worker||lot!==s.job&&!s.lines.includes(lot)) return
+  if(!worker||lot!==s.job&&!s.lines.includes(lot)) return
   const pack=duoWitness(s,lot,worker)
   if(!pack) return
+  pack.lotId=ensureLot(s,lot)
   lot.duoPack=pack
   if(!s.lines.length) return
 
@@ -157,9 +326,8 @@ function noteDuoPack(s,lot,worker) {
     if(!other||other.product===pack.product) continue
     const first=duoWitness(s,other)
     if(!first||first.line===pack.line||first.time<pack.started) continue
-    careerFirst(s,'duo',{product:first.product,packs:[first,pack]})
-    for(const run of runs) if(run) delete run.duoPack
-    break
+    linkLots(s,first.lotId,pack.lotId)
+    if(!careerDone(s,'duo')) careerFirst(s,'duo',{product:first.product,packs:[first,pack]})
   }
 }
 const automaticLot=12
@@ -281,14 +449,20 @@ function restoreCareer(s,fail) {
       !['express','sell','kit','produce'].includes(item.action))) fail()
   }
 
-  // Older saves have no pin. Ignore an unknown preference without losing the company.
+  // Preserve the selected subject even if a different buyer earned the first certificate.
   recordEarlierFirsts(s)
+  if(validCareerTarget(s,natural)) return
+
+  // Older saves have no pin. Ignore an unknown preference without losing the company.
   const key=s.ambition,at=s.ambitionAt
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
      lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
      !['lead','director','link','control','parallel','third','estate'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
-  if(key!=='estate'&&key!=='lead') delete s.ambitionAt
+  else {
+    chooseAmbition(s,key,at)
+    if(key==='estate') s.guideTarget.threshold=s.ambitionAt=at
+  }
 }
 
 // A checkpoint and its resumed copy need the same undated certificates, including for

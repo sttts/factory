@@ -330,6 +330,7 @@ function extendedOrder(o) {
 // Keep the estimate at signing. A later change of price or operator cannot rewrite it.
 function signedOrder(s,order) {
   const {income,net}=orderCost(s,order)
+  if(order.lessonId) order={...order,manualSupply:s.time}
   return labelOrder(s,{...order,since:s.time,estimate:{income,cost:income-net}})
 }
 
@@ -345,6 +346,10 @@ function rememberOffer(s,id) {
   const {product,qty,price,due,name}=quote
   const item=savedProposal(s,id)
   const snapshot={product,qty,price,due,name}
+  if(item&&proposalChanged(s,id)) {
+    delete item.lessonId
+    delete item.manualSupply
+  }
   if(item) Object.assign(item,snapshot)
   else (s.proposals??=[]).push(snapshot)
 }

@@ -1,0 +1,199 @@
+'use strict'
+
+// A customer order makes one production lot. Its serial stays unique inside the company's save slot.
+const lotSources=['opening','manual','hilde','manager','standing','auto','legacy']
+function settlementBook(company=null,since=0) {
+  return {company,since,serial:0,open:{},sequence:0,operating:0,siteIncome:0,rows:[],links:[],current:[]}
+}
+function ensureLot(s,lot,source='legacy') {
+  if(!lot||lot.internal) return
+  if(lot.lotId===undefined) {
+    const ledger=s.settlements
+    lot.lotId=++ledger.serial
+    lot.source=source
+    ledger.open[lot.lotId]=true
+  }
+  return lot.lotId
+}
+function cancelLot(s,lot) {
+  if(!lot?.lotId) return
+  const {lotId}=lot,b=s.settlements
+  delete b.open[lotId]
+  b.links=b.links.filter(link=>!link.ids.includes(lotId))
+}
+
+// Use the cash book's actual cent delta. A daily sum cannot place payroll between two receipts.
+function recordOperatingPosting(s,delta,type,site) {
+  const b=s.settlements
+  b.sequence++
+  if(type==='expense'||type==='sale') b.operating+=delta
+  if(site&&type==='sale') b.siteIncome+=delta
+}
+
+// Carriage belongs to the lot once. Late penalties have already been taken out of net proceeds.
+function invoiceCustomer(s,lot,point) {
+  const result=settlement(s,lot,s.month*MONTH)
+  const {income:amount,payment:month,penalty,late}=result
+  const {product,qty,line,spot,standing}=lot
+  const lotId=ensureLot(s,lot)
+  const name=lot.customer||lot.name
+  const freight=spot?0:3
+  const cost=!lot.incompleteCost&&lot.actual>0&&lot.charges?.materials>0?Math.round((lot.actual+freight)*100):null
+  const margin=cost===null?undefined:(Math.round(amount*100)-cost)/100
+  const account={lotId,source:lot.source,name,product,qty,since:s.time,amount,month,spot:!!spot,standing:!!standing,
+    penalty:penalty*100,...modelFields(lot),...(line?{line,lineMargin:margin}:{mainMargin:margin})}
+  if(spot) settleCustomer(s,account,point)
+  else {
+    customerResult(s,{...lot,name},late)
+    book(s,-freight,line?'Fracht · Linie '+line:'Fracht','freight',point)
+    s.accounts.push(account)
+  }
+  return result
+}
+
+// Claim the open serial before booking. A stale copy of a paid invoice cannot pay again, even after 24 newer ones.
+function settleCustomer(s,account,point) {
+  const b=s.settlements,lotId=ensureLot(s,account)
+  if(!b.open[lotId]) return
+  delete b.open[lotId]
+  const {line=0,source,name,amount,qty,product}=account
+  const sequence=b.sequence+1,prior=b.operating
+  book(s,amount,name,'sale',point)
+  const proceeds=b.operating-prior
+  const result=line?account.lineMargin:account.mainMargin
+  const margin=Number.isFinite(result)?Math.round(result*100):null
+  const previous=b.rows[0]
+  const row={company:b.company,site:0,line,lotId,source,product:product??null,customer:name??null,qty:qty??null,
+    spot:account.spot??null,standing:account.standing??null,shipped:account.since??null,paid:s.time,sequence,
+    proceeds,cost:margin===null?null:proceeds-margin,penalty:account.penalty??null,margin,
+    operating:b.operating,before:previous?.operating??0,siteIncome:b.siteIncome,beforeSiteIncome:previous?.siteIncome??0}
+  b.rows.unshift(row)
+  if(b.rows.length>24) b.rows.pop()
+  if(line) paidSideLot(s,line,result)
+  else paidMainLot(s,result)
+  if(!row.spot) receiptForInvoice(s,account)
+  settleLinks(s,row)
+  if(source==='manual'&&margin>0&&typeof noteCareerChoice==='function') {
+    noteCareerChoice(s,'order',{lotId,product,customer:name,amount:margin/100})
+  }
+  if(typeof onCareerSettlement==='function') onCareerSettlement(s,row)
+  return row
+}
+
+function positiveStreak(s) {
+  let wins=0
+  for(const row of s.settlements.rows) {
+    if(!(row.margin>0)||wins===3) break
+    wins++
+  }
+  return wins
+}
+function paidWindow(s) {
+  const rows=s.settlements.rows
+  if(rows.length>=3) return rows[0].operating-rows[2].before
+}
+
+// Repeated packing on the same pair only needs one link. Other pairs can overlap either lot.
+function linkLots(s,a,b) {
+  const {open,links}=s.settlements
+  if(!open[a]||!open[b]||a===b||links.some(l=>l.ids.includes(a)&&l.ids.includes(b))) return
+  links.push({ids:[a,b]})
+}
+function settleLinks(s,row) {
+  const b=s.settlements
+  b.current=b.current.filter(pair=>pair.every(p=>p.line!==row.line))
+  b.links=b.links.filter(link=>{
+    if(link.first?.line===row.line) link.superseded=true
+    if(!link.ids.includes(row.lotId)) return true
+    if(!(row.margin>0)) return false
+    if(!link.first) {
+      link.first=row
+      return true
+    }
+    const first=link.first
+    if(first.line!==row.line&&first.product!==row.product) {
+      const pair=[first,row]
+      b.pair??=pair
+      if(!link.superseded) b.current.push(pair)
+    }
+    return false
+  })
+}
+
+// The certificate keeps the first winning pair. Expansion advice needs the latest results on the installed lines.
+function paidPair(s,current=false) {
+  const b=s.settlements
+  if(!current) return b.pair
+  return b.current.find(pair=>pair.every(p=>
+    p.product===(p.line?s.lines.find(l=>l.id===p.line)?.product:s.product)))
+}
+
+// Older saves have outstanding invoices but no reliable order of payments. Begin the cash clock at takeover.
+function restoreSettlements(s,fail) {
+  if(s.settlements===undefined) {
+    s.settlements=settlementBook(null,s.time)
+
+    // Future material purchases cannot restore the missing costs of an already started batch.
+    if(s.job&&!s.job.charges?.materials&&(s.delivered||s.presses.some(p=>p.made))) s.job.incompleteCost=true
+    for(const l of s.lines) {
+      if(l.remaining&&!l.charges?.materials&&(l.remaining<l.qty||l.parts||l.transit||l.packed)) l.incompleteCost=true
+    }
+  }
+  const b=s.settlements
+  const cents=Number.isSafeInteger
+  const natural=n=>cents(n)&&n>=0
+  const day=t=>Number.isFinite(t)&&t>=0&&t<=s.time
+  const id=n=>natural(n)&&n>0&&n<=b.serial
+  if(!b||!natural(b.serial)||!natural(b.sequence)||!cents(b.operating)||!cents(b.siteIncome)||!day(b.since)||
+     b.company!==null&&typeof b.company!=='string'||!b.open||typeof b.open!=='object'||Array.isArray(b.open)||
+     !Array.isArray(b.rows)||b.rows.length>24||!Array.isArray(b.links)||!Array.isArray(b.current)) fail()
+
+  // One run is in exactly one place, from the signed queue to the outstanding receivables.
+  const active=new Set()
+  const lots=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[]),...s.accounts]
+  for(const lot of lots) {
+    if(!lot||lot.internal) continue
+    const n=ensureLot(s,lot)
+    if(!id(n)||active.has(n)||b.open[n]!==true||!lotSources.includes(lot.source)) fail()
+    if(lot.duoPack) lot.duoPack.lotId=n
+    active.add(n)
+  }
+  for(const n of Object.keys(b.open)) if(!active.has(+n)) delete b.open[n]
+  for(const a of s.accounts) {
+    if(a.penalty!==undefined&&!natural(a.penalty)||a.since!==undefined&&!day(a.since)||
+       a.spot!==undefined&&a.spot!==false||a.standing!==undefined&&typeof a.standing!=='boolean') fail()
+  }
+
+  // Every cent in each visible window must refer to the end of the preceding settlement.
+  function valid(r) {
+    return r&&id(r.lotId)&&!active.has(r.lotId)&&lotSources.includes(r.source)&&r.company===b.company&&
+      r.site===0&&natural(r.line)&&(r.product===null||natural(r.product)&&products[r.product])&&
+      (r.qty===null||natural(r.qty))&&(r.customer===null||typeof r.customer==='string')&&
+      (r.spot===null||typeof r.spot==='boolean')&&(r.standing===null||typeof r.standing==='boolean')&&
+      day(r.paid)&&r.paid>=b.since&&(r.shipped===null||day(r.shipped)&&r.shipped<=r.paid)&&
+      natural(r.sequence)&&r.sequence>0&&r.sequence<=b.sequence&&natural(r.proceeds)&&
+      (r.penalty===null||natural(r.penalty))&&(r.margin===null?r.cost===null:
+        cents(r.margin)&&natural(r.cost)&&r.margin===r.proceeds-r.cost)&&
+      [r.operating,r.before,r.siteIncome,r.beforeSiteIncome].every(cents)
+  }
+  const paid=new Set()
+  let next
+  for(const r of b.rows) {
+    if(!valid(r)||paid.has(r.lotId)||next&&(r.paid>next.paid||r.sequence>=next.sequence||
+       r.operating!==next.before||r.siteIncome!==next.beforeSiteIncome)) fail()
+    paid.add(r.lotId)
+    next=r
+  }
+
+  // A link may outlive both a line and the 24-entry history, but must have at least one unpaid partner.
+  for(const link of b.links) {
+    if(!Array.isArray(link?.ids)||link.ids.length!==2||link.ids[0]===link.ids[1]||
+       link.first!==undefined&&(!valid(link.first)||!(link.first.margin>0)||!link.ids.includes(link.first.lotId))||
+       !link.ids.every(n=>active.has(n)||n===link.first?.lotId)||
+       link.superseded!==undefined&&link.superseded!==true) fail()
+  }
+  for(const pair of b.pair===undefined?b.current:[b.pair,...b.current]) {
+    if(!Array.isArray(pair)||pair.length!==2||!pair.every(r=>valid(r)&&r.margin>0)||
+       pair[0].sequence>=pair[1].sequence||pair[0].line===pair[1].line||pair[0].product===pair[1].product) fail()
+  }
+}

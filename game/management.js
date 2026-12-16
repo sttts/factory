@@ -55,7 +55,7 @@ function routineSuggested(s,role) {
 // Reserve at most one lesson per order. A truck can arrive after this lot has shipped.
 // The next order counts when all remaining stock is already needed by the running one.
 function markManualSupply(s,id) {
-  if(careerDone(s,'buying')||s.trial||s.design) return false
+  if(careerDone(s,'buying')||s.trial||s.design) return
   const {needed,qty}=stockForecast(s,id)
   const free=qty+inbound(s,0,id)-needed
   let lot
@@ -63,29 +63,67 @@ function markManualSupply(s,id) {
     const main=s.job?.product===id&&activeStations(s).every(p=>p.made<s.job.qty)
     lot=main?s.job:s.lines.find(l=>l.product===id&&l.remaining>0)
   } else {
-    lot=s.orderQueue[0]
+    lot=s.orderQueue[0]||savedProposal(s,id)
     if(!lot) {
-      const auto=s.autoOrder&&!supervision(s,0,'sales')&&s.product===id
-      const next=savedProposal(s,id)||(auto&&automaticOrder(s,id))
-      if(!next||free>=next.qty||s.manualFollowOn===id) return false
-      s.manualFollowOn=id
-      return true
+      if(!s.autoOrder||supervision(s,0,'sales')||s.product!==id||s.autoSupply===id||
+         free>=automaticOrder(s,id).qty) return
+      s.autoSupply=id
+      return {auto:true}
     }
-    if(lot.product!==id||free>=lot.qty) return false
+    if(lot.product!==id||free>=lot.qty) return
   }
-  if(!lot||lot.manualSupply===lot.since) return false
-  lot.manualSupply=lot.since
-  return true
+  if(!lot||lot.internal||lot.manualSupply!==undefined&&lot.manualSupply===(lot.since??-1)) return
+
+  // Keep the reservation on the actual run or saved quote. Removing it also cancels the lesson.
+  lot.manualSupply=lot.since??-1
+  lot.lessonId=s.lessonSerial=(s.lessonSerial||0)+1
+  return {id:lot.lessonId}
+}
+
+// Transfer a reserved purchase to the accepted lot without mutating the market's quote.
+function practiceOrder(s,order,source) {
+  const saved=savedProposal(s,order.product)
+  if(saved?.lessonId&&order===s.contracts[order.product]&&!proposalChanged(s,order.product))
+    return {...order,lessonId:saved.lessonId}
+  if(s.autoSupply===order.product&&source==='hilde') {
+    delete s.autoSupply
+    const lessonId=s.lessonSerial=(s.lessonSerial||0)+1
+    if(s.purchase?.lesson?.auto&&s.purchase.product===order.product) s.purchase.lesson={id:lessonId}
+    return {...order,lessonId}
+  }
+  return order
 }
 function receivePractice(s,p) {
   if(p.practice!==true||s.trial||s.design||s.lost||careerDone(s,'buying')) return
+  const {product,lesson}=p
+  if(lesson?.auto) {
+    if(!s.autoOrder||s.autoSupply!==product||supervision(s,0,'sales')) return
+  } else if(lesson&&!lesson.finished) {
+    const saved=savedProposal(s,product)
+    const lot=[s.job,...s.lines,...s.orderQueue,saved].find(l=>l?.lessonId===lesson.id)
+    if(!lot||lot.product!==product||lot===saved&&proposalChanged(s,product)) return
+  }
   s.purchasesLearned=(s.purchasesLearned||0)+1
-  if(s.purchasesLearned===3) careerFirst(s,'buying',{product:p.product,qty:3})
+  noteCareerChoice(s,'supply',{product,qty:p.qty||1,lessonId:lesson?.id})
+  if(s.purchasesLearned===3) careerFirst(s,'buying',{product,qty:3})
+}
+
+function recordDelegation(s,id) {
+  if(supervision(s,id,'buying')!==2) return
+  const {budget,price}=managementPolicy(s,id)
+  if(budget>0&&price>0) careerFirst(s,'delegated',{site:id,name:executive(s,'buying')[0],budget,price})
 }
 
 function executive(s,role) {
   const index=s.management?.team[role==='staff'?'production':role]
   if(index) return executiveNames[role][index]
+}
+function buyerQuotes(s) {
+  const current=executive(s,'buying')
+  const reserve=operatingReserve(s)
+  return (current?[current]:mandates.buying.slice(1)).map(([name,,,salary])=>({
+    name,salary,left:bankAmount(s.money-reserve-(current?0:3*salary))
+  }))
 }
 function managementSalary(s) {
   return Object.entries(s.management?.team||{}).reduce((sum,[role,i])=>sum+mandates[role][i][3],0)
@@ -127,6 +165,7 @@ function setMandate(s,id,role,mode) {
      !executive(s,role)) return false
   const unit=managementUnit(s,id)
   unit.modes[role]=mode
+  if(role==='buying') recordDelegation(s,id)
   if(mode!==2) {
     if(role==='buying') delete unit.batch
     if(role==='production') delete unit.target
@@ -153,6 +192,10 @@ function changeLimit(s,id,key,delta) {
   const steps=policySteps[key]
   const next=steps.indexOf(managementPolicy(s,id)[key])+delta
   if(next>0&&next<steps.length) policy[key]=steps[next]
+  if(key==='budget'||key==='price') {
+    if(id===-1) for(const unit of Object.keys(s.management.units)) recordDelegation(s,+unit)
+    else recordDelegation(s,id)
+  }
 }
 
 // While customers owe money, protect payroll and power through the first collection plus one repair.
