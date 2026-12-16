@@ -64,6 +64,85 @@ test('two extra crews pack and ship the founding product after reload without st
   assert.deepEqual([...results],['press+press','finish-metal+finish-metal','finish-wood+finish-wood','finish-textile+finish-textile'])
 })
 
+test('a folded toolbox survives reload and riveting never consumes a second sheet',()=>{
+  const result=model(`
+    let s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    s.money=3000
+    s.stock[1]=160
+    s.autoOrder=false
+    for(let i=0;i<3;i++) hire(s,0)
+    if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+    for(let i=0;i<5000&&s.lines[0].phase<.35;i++) tick(s)
+
+    // Older saves can have a late stroke but no charged workpiece in the fixture.
+    const old=deserialize(serialize(s)),sheets=old.stock[1]
+    old.lines[0].phase=.73
+    const resumed=deserialize(serialize(old))
+    for(let i=0;i<600&&!resumed.lines[0].parts;i++) tick(resumed)
+    if(resumed.lines[0].parts!==1||resumed.stock[1]!==sheets-1) throw Error('legacy charge')
+    for(let i=0;i<600&&!s.lines[0].formed;i++) tick(s)
+    const l=s.lines[0],stock=s.stock[1],cost=l.charges.materials
+    if(!(l.formed&&l.phase>=.5&&cost>0&&lineRawNeed(l)===l.qty-1)) throw Error('fold')
+    s=deserialize(serialize(s))
+    for(let i=0;i<600&&s.lines[0].formed;i++) tick(s)
+    const finished=s.lines[0]
+    ;[lineToolName(lineMachine(s,l.id).type,1),l.parts,finished.parts,!!finished.formed,
+      s.stock[1]===stock,finished.charges.materials===cost,lineRawNeed(finished)===l.qty-1]
+  `)
+  assert.deepEqual([...result],['Abkantbank → Nietbank',0,1,false,true,true,true])
+})
+
+test('spare tools and crew lower the actual quote, preview does not commission the line',()=>{
+  const result=model(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    s.money=3000
+    const [machine,bench]=parallelPlan(s,1).added
+    delete machine.lineId
+    delete bench.lineId
+    addBuilding(s,machine)
+    for(let i=0;i<5000&&s.objects.some(o=>o.buildUntil>s.time);i++) tick(s)
+    const candidate=s.applicants[0]
+    candidate.job='Transport'
+    hire(s,0)
+    const single=parallelPlan(s,1)
+    const estimate=buildEstimate(s,single.added,single.lines)
+    addBuilding(s,bench)
+    for(let i=0;i<5000&&s.objects.some(o=>o.buildUntil>s.time);i++) tick(s)
+    const before=serialize(s),budget=parallelBudget(s,1),q=parallelPlan(s,1)
+    const preview=buildEstimate(s,q.added,q.lines)
+    if(before!==serialize(s)||q.added.length||q.issue) throw Error('preview')
+    const money=s.money,asset=parallelEquipment(s,1).machine.assetId
+    if(!orderRemodel(s,q.plan)||money!==s.money) throw Error('link')
+    const line=s.lines[0]
+    for(let i=0;i<500&&line.buildUntil>s.time;i++) tick(s)
+    const copy=deserialize(serialize(s)),crew=copy.lines[0]
+    if(crew.crew[2]!==candidate.serial||lineHeadcount(crew)!==1||missingLineJob(crew)!=='Fertigung'||
+      crew.state!=='Personal fehlt'||candidate.station!==2) throw Error('unfilled stations')
+    ;[single.cost,estimate.support,estimate.staff,q.cost,budget.cost,budget.crew[2]===candidate.serial,
+      preview.staff,lineMachine(copy,line.id).assetId===asset,!!line.buildUntil,!!line.inauguration]
+  `)
+  assert.deepEqual([...result],[70,0,2,0,0,true,2,true,false,false])
+})
+
+test('the next signed main contract keeps its drive even before work starts',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.skills.push(1)
+    s.money=3000
+    const machine=parallelPlan(s,1).added[0]
+    delete machine.lineId
+    addBuilding(s,machine)
+    for(let i=0;i<5000&&s.objects.some(o=>o.buildUntil>s.time);i++) tick(s)
+    const before=parallelPlan(s,1).cost
+    s.orderQueue.push({...s.contracts[1]})
+    ;[before,parallelBudget(s,1).cost,parallelPlan(s,1).cost]
+  `)
+  assert.deepEqual([...result],[70,165,165])
+})
+
 test('only an unassigned extra table can be reused and only the new machine joins it',()=>{
   const results=model(`
     const s=startShift(null,9,1)

@@ -458,7 +458,7 @@ function partsTarget(s,type) {
     }
   }
   if(s.job) request(s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
-  for(const l of s.lines) request(l.product,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
+  for(const l of s.lines) request(l.product,lineRawNeed(l),l.id)
   const required=k=>{
     let n=demand[k]||0
     for(const child in departments) if(departments[child][5]===k)
@@ -545,7 +545,7 @@ function updateDowntime(s,m) {
     if(o.operator!==undefined) tools.set(o.operator,o)
     if(o.type!=='bench'&&o.lineId) {
       const line=s.lines.find(l=>l.id===o.lineId)
-      if(line?.crew.length) tools.set(line.crew[0],o)
+      if(line?.crew[0]!=null) tools.set(line.crew[0],o)
     }
   }
   for(const w of m.roster) {

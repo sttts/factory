@@ -124,11 +124,13 @@ function partsRun(s,w,m) {
     types=partLists[product]
   } else if(w.station===0&&w.lineId) {
     const l=s.lines.find(line=>line.id===w.lineId)
-    if(!l?.remaining||!l.points[0]||l.buildUntil>s.time) return
+
+    // Finish the clamped part before leaving the station to replenish the next batch.
+    if(!l?.remaining||l.formed||!l.points[0]||l.buildUntil>s.time) return
     to=l.id
     product=l.product
     drop=l.points[0]
-    wanted=l.remaining-l.parts-l.packed-(l.transit||0)
+    wanted=lineRawNeed(l)
     types=['blank',...partLists[product]]
   } else if(w.department) {
     const {type,spot,receiver}=w.department

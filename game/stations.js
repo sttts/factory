@@ -38,7 +38,7 @@ function stationAction(s,d) {
     button('Wartung · '+mark(SERVICE_COST),part?'machineCare':line?'lineMaintain':'service',!!serviceIssue(s,drive))
   if(status==='Baudock fehlt') return button('Baudock','followGoal:dock')
   if(status==='Durchgang blockiert') return passageAction(s)
-  if(cause==='staff') return staffingAction(s,line&&line.crew.length<3?lineJobs[line.crew.length]:crew.job)
+  if(cause==='staff') return staffingAction(s,line&&missingLineJob(line)||crew.job)
   if(cause==='warehouse'||cause==='receive') return staffingAction(s,cause==='warehouse'?'Lager':'Anlieferung')
   if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')
   if(d.reason==='Zu wenig Lagerplatz') return link('Lager','storage')

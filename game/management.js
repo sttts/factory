@@ -341,7 +341,11 @@ function openTrade(s) {
 
   // Extra lines can use any spare hand. Never recruit for an inaccessible machine or a shift change.
   const places=s.lines.filter(l=>l.points?.every(Boolean)).length*lineJobs.length
-  if(pool.length<places) return lineJobs[pool.length%lineJobs.length]
+  if(pool.length<places) {
+    const spare=pool.map(job=>({job}))
+    while(spare.length>=lineJobs.length) takeLineCrew(spare)
+    return lineJobs[takeLineCrew(spare).findIndex(w=>!w)]
+  }
   const operators=s.objects.filter(o=>departments[o.type]&&!o.stopped&&!(o.buildUntil>s.time)).length
   if(operators>pool.filter(job=>job==='Fertigung').length&&pool.length<places+operators) return 'Fertigung'
 }

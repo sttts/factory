@@ -30,7 +30,7 @@ function purchaseBudget(s,lot) {
   }
   for(const line of s.lines) {
     if(line.remaining&&!line.spot) total+=3
-    const qty=line.remaining-line.parts-(line.transit||0)-line.packed
+    const qty=lineRawNeed(line)
     if(qty<=0) continue
     const id=line.product
     const inputs=quoteInputs(s,id,qty,slot.parts,line.id)
@@ -75,15 +75,15 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
 }
 
 function parallelBudget(s,product=s.product) {
-  const type=parallelTool(s,product),reuse=s.objects.some(looseTable)
-  const cost=buildables[type][1]+(reuse?0:buildables.bench[1])
-  const staff=Math.min(lineJobs.length,freeLineStaff(s))
+  const {type,machine,bench,cost}=parallelEquipment(s,product)
+  const crew=nextLineCrew(s)
+  const staff=crew.filter(serial=>serial!=null).length
   const vacancies=lineJobs.length-staff
 
   // Price the available applicants before falling back to an estimate for unfilled positions.
   const applicants=s.applicants.slice(0,vacancies)
   const wages=payroll({...s,workers:applicants})+(vacancies-applicants.length)*estimatedWage(s)
-  const energy=costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
+  const energy=machine?0:costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
   const [last,prior]=s.mainMargins||[]
   const wins=last>0?1+Number(prior>0):0
   const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
@@ -92,7 +92,7 @@ function parallelBudget(s,product=s.product) {
   const market=marketShare(s,budget.lot.product)
   const demand=!budget.lot.spot||market.outside>0||!market.total
   const proof=expansionProof(s,demand)
-  return {type,cost,reuse,staff,wages,wins,room,land,proof,...budget}
+  return {type,cost,reuse:!!bench,reuseMachine:!!machine,crew,staff,wages,wins,room,land,proof,...budget}
 }
 
 // Physical expansion stays optional. Only recommend extra capacity against real sales.
@@ -111,22 +111,24 @@ function parallelReady(s,q=parallelBudget(s)) {
 }
 
 // Only incremental electricity and grid peaks count. An installed machine is sunk capital.
-function buildEstimate(s,added) {
+function buildEstimate(s,added,lines=[]) {
   const types=added.filter(o=>!reliefTable(o)).map(o=>o.type)
   const lineTools=added.filter(o=>o.type==='press'||o.lineId&&isFinisher(o.type)).length
+  const paired=lines.length||added.some(o=>o.type==='bench'&&o.lineId)
   const missing=new Set()
   const available=type=>types.includes(type)||count(s,type)
   for(const type of types) {
     if(departments[type]) for(const part of machineChain(type)) if(!available(part)) missing.add(part)
     if(type==='press'&&!types.includes('bench')&&!s.objects.some(looseTable)) missing.add('bench')
-    if(type==='bench'&&!lineTools&&!s.objects.some(o=>o.type==='press'&&!o.lineId)) missing.add('press')
+    if(type==='bench'&&!lineTools&&!paired&&!s.objects.some(o=>o.type==='press'&&!o.lineId)) missing.add('press')
   }
   const equipment=[...missing].map(type=>({type,cost:buildables[type][1]}))
   const machines=added.concat(equipment)
-  const cells=Math.max(lineTools,types.filter(t=>t==='bench').length)
+  const cells=Math.max(lines.length,lineTools,types.filter(t=>t==='bench').length)
+  const availableHands=lines.length?Math.min(freeLineStaff(s),lines.length*lineJobs.length):0
   const extra=added.filter(reliefTable).length
   const helpers=extra?Math.max(0,reservePackers(s).length-s.objects.filter(reliefTable).length):0
-  const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length+Math.max(0,extra-helpers)
+  const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length-availableHands+Math.max(0,extra-helpers)
   const support=equipment.reduce((n,o)=>n+o.cost,0)
   const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
   return {staff,support,energy,equipment,wages:staff*estimatedWage(s)}
@@ -152,7 +154,7 @@ function payback(s,id,type,order=s.contracts[id]) {
   // Let the dispatch queue reserve kits and incoming loads before quoting a running order.
   const current=order===s.job||s.lines.includes(order)
   const unstarted=order===s.job?order.qty-Math.max(...activeStations(s).map(p=>p.made)):
-    current?order.remaining-order.parts-(order.transit||0)-order.packed:order.qty
+    current?lineRawNeed(order):order.qty
   const lot=current?partCommitments(s,type).orders.find(entry=>entry.lot===order)?.qty||0:
     Math.max(0,order.qty-partAvailability(s,id,type))
   const stocked=Math.max(0,unstarted-lot)

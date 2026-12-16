@@ -474,6 +474,7 @@ function validateState(s,fail) {
   }
   for(const l of s.lines) {
     const machine=lineMachine(s,l.id)
+    if(l.formed!==undefined&&(l.formed!==true||!cellTooling(l.product)||!(l.phase>=.5&&l.phase<1)||!l.remaining||lineRawNeed(l)<0)) fail()
     if(!product(l.product)||!machine||machine.type!=='press'&&!isFinisher(machine.type)||
        !s.objects.some(o=>o.type==='bench'&&o.lineId===l.id)||l.legacyFinish&&!l.remaining||
        l.setup!==undefined&&!(l.setup>0&&l.setup<=productionRecipe(l.product).setup)) fail()

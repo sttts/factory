@@ -137,7 +137,7 @@ function stockForecast(s,id) {
   for(const l of s.lines) {
     if(l.product!==id||!l.remaining) continue
     if(rawSlots[id]) qty+=stagedInputs(s,id,rawSlots[id],l.id)
-    const blanks=l.remaining-l.parts-(l.transit||0)-l.packed
+    const blanks=lineRawNeed(l)
     if(blanks<=0) continue
     const operator=s.workers.find(w=>w.serial===l.crew[0])
     if(!operator) continue

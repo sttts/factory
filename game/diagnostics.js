@@ -58,8 +58,8 @@ function stationData(s,o) {
   const crew=idle?{post:-1}:operatorSlot(s,o,line)
   const press=line?lineMachine(s,line.id):o
   const drive=line||o
-  const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+buildables[type][0]+(o.fixture?' '+o.fixture:'')
   const product=part?null:line?.product??(main?s.product:null)
+  const name=cart?'Teilewagen':o.name||(line?'Linie '+line.id+' · ':'')+lineToolName(type,product)+(o.fixture?' '+o.fixture:'')
   const intermediate=main&&o===s.presses[0]&&finishingLine(s)?.item
   const output=intermediate||(part?part[3]:product!=null?products[product].name:'')
   const usage=cart?stageUsage(s,'cart'):utilization(o)
@@ -81,7 +81,7 @@ function stationData(s,o) {
   else if(cart) status=blocked?.[1]||(o.next||o.handoff?'Unterwegs':'Bereit')
   else if(o.fixture||reliefTable(o)) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
     atWork(crew.worker,o.fixture?'pack':'assist')?'Läuft':'Bedienung unterwegs'
-  else if(line&&type==='bench'&&line.remaining&&line.crew.length===3&&line.points?.every(Boolean))
+  else if(line&&type==='bench'&&line.remaining&&!missingLineJob(line)&&line.points?.every(Boolean))
     status=line.packed?'Läuft':'Wartet auf Teile'
 
   status||='Bereit'

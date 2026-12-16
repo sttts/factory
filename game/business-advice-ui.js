@@ -101,7 +101,7 @@ function businessFacts(s,item) {
     line(upgrade.name,upgrade.next,mark(upgrade.price),upgrade.seconds+' s')
     balance()
   } else if(item.parallel) {
-    line('Fertigungslinie planen',products[item.parallel.lot.product].name,buildables[item.parallel.type][0],mark(cost))
+    line('Fertigungslinie planen',products[item.parallel.lot.product].name,lineToolName(item.parallel.type,item.parallel.lot.product),mark(cost))
     line('Je Linie drei Beschäftigte und ein eigener Packtisch.')
     line('Finanzbedarf',mark(item.parallel.required))
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))

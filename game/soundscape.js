@@ -64,9 +64,9 @@ function workshopSounds(s,previous) {
         impact('clank',equipmentPoint(o),.16,1.28,.75)
         continue
       }
-      const tools=finishingArt[o.type.slice(7)]
+      const tools=cellTooling(line?.product??(main?s.product:o.tooling))?.tools||finishingArt[o.type.slice(7)]
       for(const [i,p] of jobs.entries()) if(p.state==='Läuft') {
-        const tool=tools[i]||tools[0]
+        const tool=tools[line?.formed?1:i]||tools[0]
         machineSound(p,equipmentPoint(o),p.phase,o.health,machineSounds[tool]||['workshop',.12],toolHits[tool],o)
       }
     } else if(o.type==='press'&&o.lineId!=null) {

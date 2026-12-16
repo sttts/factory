@@ -22,7 +22,28 @@ function cellWork(s,o) {
   const running=work?.state==='Läuft'&&!o.fitting&&!setup&&!o.stopped&&!(service>0)&&o.health>0
   const id=line?.product??(main&&!setup?s.product:o.tooling)??finishFamilies[family].products[0]
   const phase=work?.phase||0
-  return {family,id,setup,service,running,phase,second:!!work&&steps[1]===work,p:motionPhase(phase),era:machineEra(o)}
+  const second=line?!!line.formed:!!work&&steps[1]===work
+  return {family,id,setup,service,running,phase,second,p:motionPhase(phase),era:machineEra(o)}
+}
+
+// Mount the same two illustrated tools as the founding stations on a compact common bed.
+function tandemTooling(job,tools) {
+  const {p,second,running,era}=job
+  for(const [i,key] of tools.entries()) {
+    const [paint,draw]=finishingTools[key]
+    const engaged=second===!!i
+    const x=.02+i
+    block(x,.1,.66,.96,.78,.065,darkSteel)
+    at(x,.23,.39,()=>{
+      ctx.scale(.51,.51)
+      draw(key,engaged?p:0,paint,running&&engaged,engaged?p:0,era)
+    })
+    face(x+.06,.89,.73,1,()=>{
+      rect(0,0,38,7,steel[2],ink,1.15,2)
+      for(let j=0;j<3;j++) rect(4+j*5,2,2,3,steel[0],null)
+      dot(32,3.5,2.4,running&&engaged?'#80ffb3':paint[1],ink,.85)
+    })
+  }
 }
 
 // A brass job plate stays with the original casting even when a new set of tools is fitted.
@@ -236,6 +257,8 @@ function drawFinishCell(s,o) {
     else {
       cached('cabinet-'+c[1]+era,-46,-42,136,124,()=>stationCabinet(c,era))
       const tool=()=>{
+        const paired=cellTooling(id)
+        if(paired) return tandemTooling(job,paired.tools)
         switch(family) {
           case 'press':return twinDie(job)
           case 'furniture':return cabinetJig(job)

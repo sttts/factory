@@ -67,7 +67,10 @@ function commission(s,press,partner,product=s.product,handover=0) {
   if(until>s.time) {
     holdLine(line,until)
     line.inauguration=true
-  } else printLine(s,line)
+
+    // Coupling two existing machines has a handover but no separate construction site.
+    s.nextWork=Math.min(s.nextWork??Infinity,until)
+  } else if(!s.design) printLine(s,line)
   s.lines.push(line)
   table.lineId=press.lineId=id
   s.revision++
@@ -132,8 +135,34 @@ function lineStaff(s) {
     return false
   })
 }
+
 function freeLineStaff(s) {
   return Math.max(0,lineStaff(s).length-s.lines.length*lineJobs.length)
+}
+
+// Forecast and actual assignment must prefer the same trained people, including substitutes.
+function takeLineCrew(pool) {
+  const crew=lineJobs.map(job=>{
+    const index=pool.findIndex(w=>w.job===job)
+    if(index>=0) return pool.splice(index,1)[0]
+  })
+  return crew.map(worker=>worker||pool.shift())
+}
+function nextLineCrew(s,target) {
+  const pool=lineStaff(s)
+  for(const line of s.lines) {
+    if(line===target) break
+    takeLineCrew(pool)
+  }
+  return takeLineCrew(pool).map(w=>w?.serial)
+}
+
+// Keep the role index even when only the runner has signed. Older crews may end before slot three.
+function missingLineJob(line) {
+  return lineJobs.find((job,i)=>line.crew[i]==null)
+}
+function lineHeadcount(line) {
+  return line.crew.filter(serial=>serial!=null).length
 }
 
 function assignLines(s,m) {
@@ -149,14 +178,12 @@ function assignLines(s,m) {
     l.points=lineWorkplaces(m,press,bench,reserved)
     l.crew=[]
     if(!l.points.every(Boolean)) continue
-    for(const job of lineJobs) {
-      const w=pool.find(w=>w.job===job)||pool[0]
-      if (!w) break
+    l.crew=takeLineCrew(pool).map((w,station)=>{
+      if(!w) return null
       w.lineId=l.id
-      w.station=l.crew.length
-      l.crew.push(w.serial)
-      pool.splice(pool.indexOf(w),1)
-    }
+      w.station=station
+      return w.serial
+    })
   }
 }
 
@@ -168,6 +195,19 @@ function lineGoal(s,w) {
   const [x,y]=l.points[carrying?3:i]
   const task=i===2?carrying?'Teile zum Packtisch':'Teile abholen':lineJobs[i]
   return {x,y,task,action:i===2?'idle':'work',cargo:carrying?'goods':undefined,face:1}
+}
+
+// The compact cell carries two tools on one drive. A formed piece stays in the jig across stops.
+function cellTooling(id) {
+  const pair=finishing[id]
+  return pair?.tools?.every(key=>Object.hasOwn(founderValues,key))?pair:null
+}
+function lineToolName(type,id) {
+  const tooling=isFinisher(type)&&cellTooling(id)
+  return tooling?tooling.names.join(' → '):buildables[type][0]
+}
+function lineRawNeed(l) {
+  return l.remaining-l.parts-(l.transit||0)-l.packed-(l.formed?1:0)
 }
 
 // Each additional press draws its own blanks at its operator's pace.
@@ -199,7 +239,7 @@ function operateLines(s,dt) {
     }
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
     const people=l.crew.map(n=>employees.get(n))
-    if (people.length<3||people.some(w=>!w)) {l.state='Personal fehlt'; continue}
+    if (people.length<lineJobs.length||people.some(w=>!w)) {l.state='Personal fehlt'; continue}
     if (s.incident||s.strike) {l.state='Stillstand';continue}
     if (s.fumes>90) {l.state='Abgase';continue}
     const [operator,packer,runner]=people
@@ -269,14 +309,19 @@ function operateLines(s,dt) {
     else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
     else if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
       (!l.releaseMode&&useJit(s)&&inProcess>=limit)) l.state='Wartet auf Freigabe'
-    else if(stock<=0) l.state='Material fehlt'
-    else if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
-    else if(processReady(s,l,true,l.product,l.id)) {
+    else if(!l.formed&&stock<=0) l.state='Material fehlt'
+    else if(!l.formed&&!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
+    else if(l.formed||processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
       l.phase+=lineAdvance(s,l,operator,dt,press)
+      if(!l.formed&&l.phase>=.5&&cellTooling(l.product)) {
+        consumeInputs(s,l.product,press,l.id)
+        l.formed=true
+      }
       if(l.phase>=1) {
         l.phase--
-        consumeInputs(s,l.product,press,l.id)
+        if(l.formed) delete l.formed
+        else consumeInputs(s,l.product,press,l.id)
         l.worked=true
         l.parts++
         if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
@@ -357,7 +402,10 @@ function lineInfo(s,o) {
     return o.type==='bench'?paragraph('Ordne die zusätzliche Presse diesem Packtisch zu.'):''
   }
   const press=lineMachine(s,l.id)
-  return row('Linie '+l.id,l.state)+row('Besetzung',l.crew.length+' / 3')+
+  const tools=cellTooling(l.product)
+  const stroke=tools&&o===press?row(tools.names[l.formed?1:0],l.formed?tools.item:products[l.product].material)+meter(100*l.phase):''
+  return row('Linie '+l.id,l.state)+row('Besetzung',lineHeadcount(l)+' / 3')+
+    stroke+
     row('Vor dem Packtisch',queueStock(s,'line-'+l.id)+' / '+bufferLimit(s,'line-'+l.id))+
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
     maintenanceControls(s,l)+row('Nächstes Los',products[l.nextProduct??l.product].name)+

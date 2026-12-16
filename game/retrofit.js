@@ -122,12 +122,12 @@ const hardwareLabels=new WeakMap()
 function retrofitLabel(s,o) {
   const prior=hardwareLabels.get(o)
   const issue=retrofitIssue(s,o)
-  if(prior&&prior.company===s&&prior.revision===s.revision&&prior.installed===o.retrofit&&
+  if(prior&&prior.company===s&&prior.revision===s.revision&&prior.installed===o.retrofit&&prior.tooling===o.tooling&&
     prior.month===s.month&&prior.skills===s.skills.length&&prior.processes===s.network.upgrades.length&&
     prior.ahead===s.patents?.ahead&&prior.cash===s.money&&prior.issue===issue&&prior.remaining===o.fitting?.remaining)
     return prior.q
   const q=retrofitQuote(s,o,true)
-  hardwareLabels.set(o,{company:s,revision:s.revision,installed:o.retrofit,month:s.month,skills:s.skills.length,
+  hardwareLabels.set(o,{company:s,revision:s.revision,installed:o.retrofit,tooling:o.tooling,month:s.month,skills:s.skills.length,
     processes:s.network.upgrades.length,ahead:s.patents?.ahead,cash:s.money,issue,remaining:o.fitting?.remaining,q})
   return q
 }
@@ -135,7 +135,8 @@ function retrofitQuote(s,o,quick=false) {
   const path=retrofitPath(s,o)
   if(!path.length) return null
   const key=machineKey(o),stage=o.retrofit?.stage||1,installed=path[stage-1],target=path[stage]
-  const name=(o.name||buildables[o.type][0])+(o.worksId?' '+(o.slot+1):o.fixture?' '+o.fixture:o.lineId?' · Linie '+o.lineId:'')
+  const product=o.lineId?s.lines.find(l=>l.id===o.lineId)?.product:o.tooling
+  const name=(o.name||lineToolName(o.type,product))+(o.worksId?' '+(o.slot+1):o.fixture?' '+o.fixture:o.lineId?' · Linie '+o.lineId:'')
   const q={key,name,stage,max:path.length,part:installed.part,rate:installed.rate,wear:installed.wear,
     score:0,gain:0,payback:null,pairPrice:null,requirements:[],missing:[],reason:'',status:'max'}
   if(!target) return q

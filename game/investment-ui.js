@@ -90,7 +90,7 @@ function investmentPanel(s) {
 
 // Construction previews use the actual itemised quote. Trial gains are measured on both copies.
 function investmentPreview(s,added,q,results) {
-  const {staff,support,energy,equipment,wages}=buildEstimate(s,added)
+  const {staff,support,energy,equipment,wages}=buildEstimate(s,added,q.lines)
   const total=q.cost+support
   const recurring=energy+wages
   const pair=(label,value)=>'<span>'+tr(label)+'<b>'+tr(value)+'</b></span>'

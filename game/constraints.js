@@ -35,7 +35,7 @@ function partCommitments(s,type) {
     needed+=n
   }
   if(s.job) request(s.job,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
-  for(const l of s.lines) request(l,l.remaining-l.parts-l.packed-(l.transit||0),l.id)
+  for(const l of s.lines) request(l,lineRawNeed(l),l.id)
   for(const lot of s.orderQueue) request(lot,lot.qty)
   return {orders,needed,capacity,staffed}
 }
@@ -245,7 +245,7 @@ function problemCauses(s,capacity) {
       if(!gap) continue
       const risk=line=>Object.assign(add(line,key,'feed','Wartet auf Lieferung','delivery',key,'risk'),gap)
       if(s.job?.product===id&&steps.some(p=>p.made<s.job.qty)&&!holdRelease(s)) risk()
-      for(const l of s.lines) if(l.product===id&&l.remaining>l.parts+l.packed+(l.transit||0)&&l.state!=='Wartet auf Freigabe') risk(l)
+      for(const l of s.lines) if(l.product===id&&lineRawNeed(l)>0&&l.state!=='Wartet auf Freigabe') risk(l)
     }
   }
   return causes

@@ -29,7 +29,7 @@ function retrofitForecast(s,o,q) {
   const index=main?main.tools.indexOf(o):-1
   if(!side&&!component&&!pack&&index<0||!side&&pack&&!o.fixture&&!reliefTable(o)) return idle('Kein Auftrag')
   if(s.fumes>90) return idle('Abgase')
-  if(side?side.crew.length<3:[0,1,2,6,7].some(i=>!employee(s,i))||!employee(s,5)&&!s.feeder.qty&&needsBlank(s,id,0))
+  if(side?missingLineJob(side):[0,1,2,6,7].some(i=>!employee(s,i))||!employee(s,5)&&!s.feeder.qty&&needsBlank(s,id,0))
     return idle('Personal')
   if(!side) {
     const block=blockedTransfer(s)

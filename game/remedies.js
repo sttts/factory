@@ -199,7 +199,7 @@ function remedyOffers(s,cause) {
   else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
   else if(kind==='staff'||kind==='overload') {
     const line=target?.lineId&&s.lines.find(l=>l.id===target.lineId)
-    const job=line?lineJobs[line.crew.length]||'Fertigung':stage==='lift'&&!employee(s,6)?'Versand':
+    const job=line?missingLineJob(line)||'Fertigung':stage==='lift'&&!employee(s,6)?'Versand':
       ['lift','cart'].includes(stage)?'Transport':!employee(s,8)?'Anlieferung':!employee(s,5)?'Lager':'Fertigung'
     staffProposal(s,rows,job)
   }

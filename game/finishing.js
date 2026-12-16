@@ -80,25 +80,38 @@ function* finishSites(s,type) {
 function parallelTool(s,product=s.foundingProduct??0) {
   return productionRecipe(product).paired?'press':finishType(product)
 }
+
+// Spare equipment can be linked without buying it twice. Keep the drive for a signed main order.
+function parallelEquipment(s,product) {
+  const type=parallelTool(s,product)
+  const reserved=[s.job,...s.orderQueue].some(o=>o&&!usesFoundingLine(s,o.product)&&finishType(o.product)===type)
+  const keep=reserved&&installedFinish(s,product)
+  const machine=s.objects.find(o=>o.type===type&&o!==keep&&!o.lineId&&!o.stopped&&!o.fitting&&
+    o.health>0&&!(o.buildUntil>s.time)&&availableForLine(s,o)&&lineSupports(o,product))
+  const bench=s.objects.find(looseTable)
+  const cost=(machine?0:buildables[type][1])+(bench?0:buildables.bench[1])
+  return {type,machine,bench,cost}
+}
+
 function parallelPlan(s,product=s.foundingProduct??0) {
   const plan=newRemodel(s),d=plan.draft
   const fail=issue=>({...reviewRemodel(plan),plan,issue})
   if(s.remodel||s.lost) return fail('Nicht verfügbar')
   if(!s.skills.includes(product)) return fail('Forschung fehlt')
-  const type=parallelTool(s,product)
+  const {type,machine}=parallelEquipment(d,product)
   if(!lineSupports({type},product)) return fail('Nicht verfügbar')
   const desks=d.objects.filter(looseTable)
-  if(d.objects.length+(desks.length?1:2)>800) return fail('Kein Platz im Werk.')
+  if(d.objects.length+Number(!machine)+Number(!desks.length)>800) return fail('Kein Platz im Werk.')
 
-  // Use a new machine and, where possible, a spare table. Prefer the open rear hall near receiving.
+  // Prefer existing equipment, then the open rear hall near receiving.
   const available=type=>[...finishSites(d,type)].filter(o=>!buildingIssue(d,o))
   const near=([x,y])=>(a,b)=>Math.abs(a.x-x)+Math.abs(a.y-y)-Math.abs(b.x-x)-Math.abs(b.y-y)
-  const machines=available(type).sort(near([stockPoint(d)[0],hallBack(d)+2]))
+  const machines=machine?[machine]:available(type).sort(near([stockPoint(d)[0],hallBack(d)+2]))
   const tables=desks.length?desks:available('bench')
   for(const press of machines) {
     for(const bench of tables.sort(near(equipmentPoint(press)))) {
       if(press.x<bench.x+bench.w&&bench.x<press.x+press.w&&press.y<bench.y+bench.d&&bench.y<press.y+press.d) continue
-      const items=desks.length?[press]:[press,bench]
+      const items=[press,bench].filter(o=>o.lot===undefined)
       const issue=editRemodel(plan,{kind:'pair',quote:{press,bench,items,product}})
       if(issue) return fail(issue)
       const q=reviewRemodel(plan)
