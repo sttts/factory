@@ -453,9 +453,8 @@ function monthEnd(s) {
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?'research:'+completed:'launch:'+product)
 
     // Opening the lab clears its notification. The workshop keeps credit for doing the research.
-    if(s.firstResearch==null) careerFirst(s,'invention',{tech:completed})
     s.firstResearch??=completed
-    if(s.ambition==='invention') chooseAmbition(s,'auto')
+    careerFirst(s,'invention',{tech:completed})
     s.completedResearch=completed
     s.research=null
   }

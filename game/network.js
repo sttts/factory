@@ -707,7 +707,7 @@ function setService(s,r) {
     routes.push({...r,next:s.month+(r.interval||1)})
 
     // One new scheduled connection completes the ambition, even if the first truck waits for stock.
-    careerFirst(s,'link')
+    careerFirst(s,'link',{from:r.from,to:r.to,material:r.material})
     const issue=sendShipment(s,r)
     if(issue&&issue!=='busy') routes.at(-1).missed=issue
   }

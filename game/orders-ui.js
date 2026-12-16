@@ -518,7 +518,10 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
   if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
 
-  const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+
+  // The optional rush fee expires independently of the signed order and its payment.
+  const bonus=s.deliveries?'':openingOutcome(s)+(s.network.holiday==='offen'?
+    panelFold('rush-fee','Weihnachtsprämie',holidayRequest(s)):'')
+  const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
     (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
   const logistics=row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
     row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+

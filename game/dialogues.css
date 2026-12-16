@@ -173,7 +173,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice-link { max-width:min(100px,43%) }
 .notice-link i { font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 /* Use the small, bold arrow from the game's own button typeface on every window link. */
-.notice-link::after,.alarm button[data-panel]::after { content:"↗"; flex:none; font-weight:700 }
+.notice-link::after,.alarm button:is([data-panel],[data-action])::after { content:"↗"; flex:none; font-weight:700 }
 
 /* Keep the firm and our trading relationship on their own line below the warning. */
 .notice:has([data-panel=plant]) span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }

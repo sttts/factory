@@ -80,7 +80,7 @@ function checkChapters(s) {
       careerFirst(s,c.key,{amount:net/100,required,cash:s.money,payments:careerPayments(s.settlements.rows.slice(0,3))})
     } else careerFirst(s,c.key)
   }
-  if(typeof syncCareerGoal==='function') syncCareerGoal(s)
+  syncCareerGoal(s)
 }
 
 function validateChapters(s,fail) {

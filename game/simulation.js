@@ -40,6 +40,7 @@ function startShift(identity,product=0,districtSeed) {
   s.foundingWealth=wealth(s)
   labourMonth(s)
   publish(s)
+  syncCareerGoal(s)
   return s
 }
 
