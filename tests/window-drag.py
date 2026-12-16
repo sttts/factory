@@ -66,6 +66,7 @@ def check(browser, touch):
     assert js('floorPlan.folded') != touch
     click('[data-edit=palette]')
     click('[data-category=utilities]')
+    assert js("$('#catalogue').classList.contains('raised') && !$('#planner').classList.contains('raised')")
     click('[data-plan=fan]')
     move('#project', -24, -45, 'b')
     assert js('!project.positions.length && !state.remodel && floorPlan.result.empty && state.money') == cash

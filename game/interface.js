@@ -38,9 +38,6 @@ function dragTitle(e) {
       if(Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)<5) return
       title.moved=true
       win.style.margin='0'
-      if(planWindows.includes(win)) {
-        for(const other of planWindows) other.classList.toggle('raised',other===win)
-      }
       win.classList.remove('cascade')
       win.style.bottom=win.style.right='auto'
     }

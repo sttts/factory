@@ -417,6 +417,13 @@ function switchPlannerTool(key) {
 function installPlanner() {
   addHintButton($('#project'))
 
+  // A moved quote may overlap the tiles revealed by a category change.
+  for(const panel of planWindows) {
+    const raise=()=>{for(const other of planWindows) other.classList.toggle('raised',other===panel)}
+    panel.addEventListener('pointerdown',raise)
+    panel.addEventListener('focusin',raise)
+  }
+
   // Pointer events handle the map. A native click can hit a dialog opened by the same tap.
   for(const surface of [world,moveHandle]) surface.addEventListener('touchstart',e=>{
     if(e.cancelable) e.preventDefault()
