@@ -439,11 +439,13 @@ function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
+
+  // Work handed over on the first day belongs to the new month.
+  if(s.time>=(s.month+1)*MONTH) monthEnd(s)
   finishWork(s)
   if(s.fittingKeys) advanceRetrofits(s,seconds)
   if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
-  if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if(s.mayor?.pondUntil) checkPond(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null

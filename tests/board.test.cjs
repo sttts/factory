@@ -45,7 +45,8 @@ test('quarterly dividends on actual profits, penalties for uncovered bribes and 
     const b=deserialize(serialize(s)).listing
     ;[b.last,b.trust,b.dividend,b.result,s.money===before,s.ledger[0].reason]
   `)
-  assert.deepEqual([...results],[300,70,60,0,true,'Aktionärsdividende'])
+  // The first quarter contains the founding month and two payrolls. The third is due next quarter.
+  assert.deepEqual([...results],[321,70,64.2,0,true,'Aktionärsdividende'])
 })
 
 test('losses lead to a warning, then dismissal even with cash left, preserved on reload',()=>{

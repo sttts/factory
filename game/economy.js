@@ -165,9 +165,12 @@ function officeDesk(s) {
 let onPayment
 function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
   const type=cashKinds[kind][0]
-  recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
   const delta=balance-Math.round(s.money*100)
+
+  // The till, report and tax declaration must all see the same booked cents.
+  amount=delta/100
+  recordPosting(s,amount,type)
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
   postCashItem(s,kind,reason,delta)
@@ -422,8 +425,12 @@ function invoiceTotal(bills) {
 
 function monthEnd(s) {
   // Lock the closing balances before new receipts or payroll change the revolving line.
-  const creditDue=bankBill(s)
+  const creditDue=bankBill(s),taxDue=s.taxesDue
   s.month++
+
+  // Freeze the old year and report before the first receipt or payment of the new month.
+  const closed=closePlantMonth(s,true)
+  if((10+s.month)%12===0) taxYear(s)
   hildeDeadline(s)
   const paid=s.accounts.filter(a=>a.month<=s.month)
   for(const account of paid) {
@@ -445,12 +452,11 @@ function monthEnd(s) {
     book(s,-s.liabilities,'Offene Rechnungen','capital')
     s.liabilities=0
   }
-  if (s.taxesDue) {
-    book(s,-s.taxesDue,'Steuern','tax')
-    announce(s,'Steuern · '+unitMark(s.taxesDue),'info','tax')
-    s.taxesDue=0
+  if(taxDue) {
+    book(s,-taxDue,'Steuern','tax')
+    announce(s,'Steuern · '+unitMark(taxDue),'info','tax')
+    s.taxesDue-=taxDue
   }
-  if ((10+s.month)%12===0) taxYear(s)
   if(s.research) {
     const scientists=labTeam(s)
     s.research.remaining-=labSpeed(scientists)
@@ -487,7 +493,8 @@ function monthEnd(s) {
   standingMonth(s)
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
-  factoryMonth(s,completed)
+  factoryMonth(s,completed,closed)
+  checkReserve(s)
 
   // Close the countdown after the routine monthly notices so the receipt is visible on a one-row shelf.
   if(paid.length) {

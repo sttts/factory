@@ -89,6 +89,13 @@ function careerFirst(s,key,facts={}) {
   celebrate(s,careerTitles[key]+' · '+subject,'career','career:'+key,event.month)
 }
 
+// Liquidity is independent of past profit. Test only after all bills due today have cleared.
+function checkReserve(s) {
+  if(careerDone(s,'reserve')||s.lost) return
+  const required=operatingReserve(s)
+  if(s.money>=required) careerFirst(s,'reserve',{amount:s.money,required})
+}
+
 // The monthly report is denominated in booked receipts and expenses. A draw, share issue
 // or change in stock value can move the balance without improving the operating result.
 function careerProfit(s,entry,m) {
@@ -102,13 +109,7 @@ function careerProfit(s,entry,m) {
   entry.satisfaction=s.workers.reduce((sum,w)=>sum+workerMood(s,w),0)/s.workers.length
   const quarter=operatingQuarter(s),half=tradingWindow(s,6,'profit')
   const mood=tradingWindow(s,3,'satisfaction')
-  if(quarter>0) {
-    careerFirst(s,'quarter',{month:entry.month,amount:quarter})
-    if(!careerDone(s,'reserve')) {
-      const required=operatingReserve(s)
-      if(s.money>=required) careerFirst(s,'reserve',{amount:s.money,required})
-    }
-  }
+  if(quarter>0) careerFirst(s,'quarter',{month:entry.month,amount:quarter})
   if(half>0) careerFirst(s,'stable',{month:entry.month,amount:half})
   if(mood>=240) careerFirst(s,'employer',{month:entry.month,percent:Math.round(mood/3)})
 }

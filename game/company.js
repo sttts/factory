@@ -735,7 +735,7 @@ function disaster(s,kind) {
   const panel=kind==='Lieferengpass'?'market':kind==='Wirtschaftskrise'?'paper':null
   announce(s,kind+'! Einzelheiten in der Zeitung.',s.incident?.kind===kind?'critical':'warning',panel)
 }
-function factoryMonth(s,completed) {
+function factoryMonth(s,completed,closed) {
   labourMonth(s)
   const air=exhaustMap(s,climateSources(s,true))
   const leaks=air.leaks.length
@@ -774,11 +774,10 @@ function factoryMonth(s,completed) {
   rememberWorkshop(s)
   inviteOwner(s)
   advanceChronicle(s)
-  publish(s,completed)
+  publish(s,completed,closed)
 }
-function publish(s,completed) {
-  closePlantMonth(s)
-  boardMonth(s)
+function publish(s,completed,closed=closePlantMonth(s)) {
+  boardMonth(s,closed)
   s.milestones??=[]
   const issue=frontPage(s,completed)
   const column=pressColumn(s)
