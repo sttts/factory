@@ -5,10 +5,23 @@ const printRuns=[1,100,1000]
 function editionBook(legacy=false) {
   return {legacy,first:{},made:{},pages:[]}
 }
+// A print and its achievement may arrive in either order. The subject identifies the occasion.
+function occasionId(kind,event) {
+  switch(kind) {
+    case 'product':return 'product:'+event.product+':'+event.qty
+    case 'invention':case 'research':return 'research:'+event.tech
+    case 'branch':return 'branch:'+event.site
+    case 'parallel':case 'third':case 'line':return event.line?'line:'+event.line:undefined
+    case 'retrofit':case 'upgrade':
+      if(event.machine&&(event.stage||event.months)) return 'upgrade:'+event.machine+':'+(event.stage??event.months.length+1)
+  }
+}
 let onEdition
 function printExtra(s,kind,details) {
   if(s.trial||s.design||s.lost) return
   const page={kind,month:s.month,companyName:s.identity?.companyName??'FACTORY AG',...details}
+  const id=occasionId(kind,page)
+  if(id) page.eventId=id
   if(page.product!=null) page.model??=modelFor(s,page.product)
   const b=s.editions??=editionBook(true)
   b.pages.push(page)
@@ -39,6 +52,7 @@ function printMachine(s,o) {
   const seat=s.presses.indexOf(o)
   const tool=seat<0?{type:o.type}:{founder:s.foundingProduct??0,seat}
   const months=o.retrofit?.months
+  if(months) tool.machine=machineKey(o)
   printExtra(s,months?'upgrade':'machine',{...tool,age:o.age??0,site:o.worksId??0,months})
 }
 function printedTool(e) {

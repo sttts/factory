@@ -5,14 +5,14 @@ const chapters=[
   {title:'Die erste Werkstatt',needs:['profit','paidStreak','choice'],
     goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
-    goals:['quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
+    goals:['paidCash','quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate','third']},
   {title:'Der Fabrikbesitzer',needs:['operated'],goals:['branch','stake','control','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={
-  paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:'Die Werkstatt trägt sich',
+  paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
   paidDuo:'Zusammen rentabel',choice:'Eine eigene Entscheidung mit Wirkung',course:'Lehrgang abgeschlossen',
   delegated:'Einkauf in guten Händen',operated:'Das zweite Werk arbeitet',selfFunded:'Aus eigener Kraft',
   noOverdraft:'Liebling der Hausbank',resilient:'Krisenfest'
@@ -64,23 +64,86 @@ function operatingSite(s,p,action,qty) {
   if(!p?.owned||holding(p)<51||!qty||s.trial||s.design||s.lost) return
   const facts={action,qty,directed:!!p.director}
   p.firstOperation??={...facts,month:s.month}
-  careerFirst(s,'operated',{...careerSite(p),...facts})
+  const site=careerSite(p)
+  if(action==='produce'&&!site.raw) facts.eventId=occasionId('product',{
+    product:site.product,qty:(s.editions?.made[site.product]||0)+1
+  })
+  careerFirst(s,'operated',{...site,...facts})
+}
+
+// Re-evaluate the cost calendar on a new posting or commitment, once a day for changing stock.
+const closingChecks=new WeakMap()
+function closingChanged(s) {
+  const prior=closingChecks.get(s),day=Math.floor(s.time)
+  const sequence=s.settlements.sequence
+  if(prior&&prior.sequence===sequence&&prior.day===day&&prior.revision===s.revision&&prior.money===s.money&&
+     prior.job===s.job&&prior.queue===s.orderQueue.length&&prior.lines===s.lines.length) return false
+  closingChecks.set(s,{day,sequence,revision:s.revision,money:s.money,job:s.job,queue:s.orderQueue.length,lines:s.lines.length})
+  return true
 }
 
 // Only the fully posted balance may certify the cash chapter. The other chapters refer to lasting firsts.
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
+  const assess=!careerDone(s,'chapter2')&&closingChanged(s)
+  if(assess&&!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
     if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
     if(c.key==='chapter2') {
+      if(!assess) continue
       const net=paidWindow(s)
       if(!(net>0)) continue
       const required=operatingReserve(s)
       if(s.money<required) continue
       careerFirst(s,c.key,{amount:net/100,required,cash:s.money,payments:careerPayments(s.settlements.rows.slice(0,3))})
-    } else careerFirst(s,c.key)
+    } else {
+      const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
+      careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
+    }
   }
   syncCareerGoal(s)
+}
+
+// A paid invoice is cash. A margin includes costs which may have left the till much earlier.
+// Project only the next receipt, using the same dated operating bills as the investment quote.
+function paymentOutlook(s) {
+  const b=s.settlements
+  const paid=b.rows.slice(0,2)
+  const prior=paid.at(-1)?.before??0
+  const invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)
+  const order=s.job||s.orderQueue[0]||automaticOrder(s,s.product)
+  let due,direct,customer,product
+  if(invoice) {
+    due=invoice.month
+    direct=invoice.amount
+    customer=invoice.name
+    product=invoice.product
+  } else {
+    if(order.internal) return
+    const {plan,income,transport,upkeep}=orderCost(s,order)
+    if(plan.issue||plan.payment==null) return
+    due=plan.payment
+    direct=income-openingInputs(s,order.product,plan)-transport-upkeep
+    customer=order.name
+    product=order.product
+  }
+
+  // Invoices settle at opening before payroll. A spot sale occurs after the opening bills.
+  const calendar=runway(s,null,{plan:{payment:due},materials:0,transport:0,upkeep:0})
+  const after=invoice||!order.spot?calendar.lastBills:0
+  const bills=calendar.bills-after
+  const incoming=Math.round(direct*100)
+  const posted=b.operating-prior
+  return {due,product,customer,posted,incoming,bills,after,net:posted+incoming-bills,count:paid.length+1,invoice:!!invoice}
+}
+
+// The closed-period view has a signed shortfall. Six statements alone cannot imply success.
+function periodBalance(s,n,field) {
+  const amount=tradingWindow(s,n,field)
+  if(amount!=null) return (amount>0?'+':'')+unitMark(amount)
+  const closed=Array.from({length:n},(_,i)=>s.history?.[i]).filter((item,i)=>
+    item?.month===s.month-i-1&&!item.incomplete&&Number.isFinite(item[field])).length
+  return closed+' / '+n+' · —'
 }
 
 function validateChapters(s,fail) {

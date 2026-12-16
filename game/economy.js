@@ -70,7 +70,7 @@ function company(product=0) {
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
     settlements:settlementBook(),contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
     sales:[], ledger:[], money:foundingCash, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,
-    cashflow:{since:0,days:[]},cashBook:{since:0,months:[]},
+    cashflow:{since:0,days:[]},cashBook:{since:0,months:[]},finance:newFinance(),
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
     embargo:-1, shortage:0, crisis:0, deposits:0, research:null, skills:product?[product,0]:[0],
     news:[], messages:[], taxes:[], declaration:100, liabilities:0, unpaidSince:null,
@@ -171,6 +171,7 @@ function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
   // The till, report and tax declaration must all see the same booked cents.
   amount=delta/100
   recordPosting(s,amount,type)
+  financePosting(s,delta,type)
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
   postCashItem(s,kind,reason,delta)
@@ -464,7 +465,10 @@ function monthEnd(s) {
   if(added.length) announce(s,'Neu als Standard · '+added.map(id=>techniques[id][0]).join(' · '),'success','lab','standards')
   if(discovery!==null||added.length) noteMachineUnlocks(s,discovery,added)
   if (s.shortage>0) s.shortage--
-  if (s.crisis>0) s.crisis--
+  if(s.crisis>0) {
+    s.crisis--
+    if(!s.crisis) finishCrisis(s)
+  }
   if(s.embargo>=0&&s.month%vendorReviewMonths===0) {
     s.embargo=-1
     delete s.embargoStart
@@ -498,10 +502,11 @@ function recurringPayments(s,wages=payroll(s)) {
 function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
   const receipts=invoiceTotal(s.accounts.filter(a=>a.month===s.month+1))
-  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)
+  const dividend=s.listing?accrueDividend({...s.listing},s.month+1,openProfit(s))||0:0
+  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)+dividend
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
-  return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}
+  return {interest,installment,dividend,receipts,payments,movement,next:bankAmount(cash+movement)}
 }
 
 // Cash sales are smaller lots without a deadline or contract premium.

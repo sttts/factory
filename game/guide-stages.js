@@ -1,13 +1,9 @@
 'use strict'
 
 // These are suggested pages, never unlocks. A saved company needs no tutorial history.
-const guideStages=['Werkstatt','Fabrik','Industriebetrieb','Konzern','Industrieimperium']
+const guideStages=chapters.map(c=>c.title)
 function currentGuideStage(s) {
-  const count=controlledPlants(s)
-  if(count>1) return 4
-  if(count) return 3
-  if(!s.deliveries) return 0
-  return secondProduct(s)===undefined?1:2
+  return activeChapter(s)
 }
 
 // Additional links stay below the action that can restart the line.
@@ -118,7 +114,7 @@ function guidePages(s,win,goal) {
   const page=[workshopGuide,changeoverGuide,industryGuide,siteGuide,empireGuide][step]
   const auto=win?.guideStep===undefined
   const tabs=guideStages.map((title,i)=>'<button data-action="guideStep:'+i+'" aria-pressed="'+(step===i)+'">'+title+'</button>')
-  const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
+  const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+chapterChecklist(s,chapters[step])+page(s)+
     '<nav>'+tabs.join('')+button('Automatik','guideStep:auto',auto)+'</nav></section>'
   return panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
     chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')

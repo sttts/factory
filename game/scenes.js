@@ -9,7 +9,7 @@ onAchievement=(s,event)=>{
     if(photo) event.photo=photo
   }
   if(document.hidden||!focused||s.lost) return
-  if(keepsakeTitles[event.key]) celebrateGoal(s,event)
+  if(keepsakeTitles[event.key]||chapters.some(c=>c.key===event.key)) celebrateGoal(s,event)
   if(event.key==='product'||event.key==='pallet') sceneStarts.set(event,visualSessions.get(s)?.time??0)
 
   // Immediate sales share the shipment celebration. Credit sales get their receipt at month end.
@@ -25,7 +25,7 @@ function partyPicture(s,event) {
   const used=new Set()
   let last
   for(const e of Object.values(s.achievements)) {
-    if(!keepsakeTitles[e.key]||decade(e)!==period) continue
+    if(!albumTitles[e.key]||decade(e)!==period) continue
     let slot=['invoice','pallet','regular','loyal','punctual','brand','thousand','link'].includes(e.key)?1:
       ['profit','quarter','reserve','receipt','capital','stable','stake','control','car'].includes(e.key)?2:
       ['director','employer','lead','magnate','anniversary'].includes(e.key)?3:0
@@ -45,25 +45,27 @@ function coveredGoal(s,e) {
     case 'pallet':return e.month<2&&automaticPaper&&!!s.achievements.product
     case 'invoice':return true
     case 'receipt':return e.time===s.achievements.invoice?.time
-    case 'parallel':case 'third':
-      return pages.some(p=>p.kind==='line'&&s.lines.some(l=>l.id===p.line&&l.done>0&&l.product===e.product))
-    case 'product':return pages.some(p=>p.kind==='product'&&p.product===e.product&&p.qty===1&&p.month===e.month)
-    case 'invention':return pages.some(p=>p.kind==='research'&&p.tech===e.tech&&p.month===e.month)
-    case 'retrofit':return pages.some(p=>p.kind==='upgrade'&&p.month===e.month)
-    case 'branch':return pages.some(p=>p.kind==='branch'&&p.site===e.site)
-    default:return false
+    default:return !!e.eventId&&pages.some(page=>page.eventId===e.eventId)
   }
 }
 
 // Keep the party out of saved games. Applause belongs to the shift, not a particular window.
 const parties=new WeakMap()
-function celebrateGoal(s,event) {
+function cheerOnce(s,event) {
   let party=parties.get(s)
-  if(!party) parties.set(s,party={events:[]})
+  if(!party) parties.set(s,party={events:[],heard:new Set()})
+  const id=event.eventId||event.key
+  if(!party.heard.has(id)) {
+    party.heard.add(id)
+    party.start=visualSessions.get(s)?.time??0
+    cue('cheers',.38,0,1,3)
+  }
+  return party
+}
+function celebrateGoal(s,event) {
+  const party=cheerOnce(s,event)
   party.events.unshift(event)
   party.changed=true
-  party.start=visualSessions.get(s)?.time??0
-  cue('cheers',.38,0,1,3)
   if(event.key==='pallet') {
     onAnnouncement(s,keepsakeTitles[event.key]+' · '+products[event.product].name,'success','career','career:'+event.key,event.month)
   }
@@ -100,7 +102,7 @@ function fitParty() {
 
 // Pick one toast when the desk clears. Keep it still while the player reads or visits the album.
 function partyHighlight(events) {
-  for(const key of ['magnate','control','lead','duo','parallel','third','profit','premium','employer','stable']) {
+  for(const key of ['chapter5','chapter4','chapter3','chapter2','chapter1','magnate','control','lead','duo','parallel','third','profit','premium','employer','stable']) {
     const event=events.find(e=>e.key===key)
     if(event) return event
   }
@@ -111,7 +113,9 @@ function partyHighlight(events) {
 // independently of the save and the simulation's random stream.
 const partyReadings=new Map()
 function drawPartyStory(key) {
-  const stories=partyStories[key],slot='factory-party-'+key
+  const chapter=chapters.findIndex(c=>c.key===key)
+  const stories=chapter<0?partyStories[key]:chapterToasts.map(toast=>[chapterStories[chapter],toast])
+  const slot='factory-party-'+key
   let seen=partyReadings.get(key)
   if(!seen) {
     try { seen=JSON.parse(localStorage.getItem(slot)) } catch { /* Session only. */ }
@@ -161,8 +165,9 @@ function updateParty(s) {
 function renderParty(s,event,[story,toast]) {
   const item=['product','pallet','series'].includes(event.key)?' · '+products[event.product].name:''
   const body=partyCard.querySelector('.party-body')
+  partyCard.classList.toggle('chapter-win',chapters.some(c=>c.key===event.key))
   body.innerHTML=partyPicture(s,event)+'<section><small>'+companyLabel(event)+'</small>'+
-    '<strong>'+keepsakeTitles[event.key]+item+'</strong><p>'+story+'</p><q>'+toast+'</q></section>'
+    '<strong>'+albumTitles[event.key]+item+'</strong><p>'+story+'</p><q>'+toast+'</q></section>'
   translateTree(partyCard,true)
   body.scrollTop=0
 }

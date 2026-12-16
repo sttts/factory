@@ -127,6 +127,9 @@ test('a third line needs net receipts on both lines, demand and an improvement, 
     settleCustomer(s,main)
     settleCustomer(s,side)
     const idle=expansionProof(s,false)
+
+    // A fitted part alone is not evidence that the actual bottleneck improved.
+    s.firstRetrofit={month:1}
     const improve=expansionProof(s,true)
     s.achievements={duo:{},relief:{}}
     const ready=expansionProof(s,true)

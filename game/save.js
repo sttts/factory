@@ -260,6 +260,7 @@ function decodeSave(text) {
   restoreWealthGoals(data.state)
   validateRetrofits(data.state,fail)
   restoreSettlements(data.state,fail)
+  restoreFinance(data.state,fail,version)
   restorePassageCheck(data.state)
   restoreCareer(data.state,fail)
   validateChapters(data.state,fail)

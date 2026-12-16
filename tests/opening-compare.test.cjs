@@ -55,5 +55,5 @@ test('handover keeps one first bill and only a matching payment creates a receip
     JSON.stringify([events,before,name===buyer,invoice.companyName,invoice.amount,receipt.month,
       receipt.amount===amount,receipt.customer===buyer,s.network.reputation])
   `)
-  assert.deepEqual(JSON.parse(results),[['premium','lead','invoice','receipt','profit'],[329,false],true,"O'Neil & Co.",360,1,true,true,47])
+  assert.deepEqual(JSON.parse(results),[['premium','lead','invoice','profit','receipt','reserve'],[329,false],true,"O'Neil & Co.",360,1,true,true,47])
 })

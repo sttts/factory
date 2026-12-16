@@ -45,8 +45,10 @@ def check_priorities(browser):
     page.touchscreen.tap(*press)
     page.locator('#win-press0 .title [data-action=close]').tap()
     star.tap()
-    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:truck'
-    primary.tap()
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'compareDoor'
+    truck = guide.locator('[data-action="followGoal:truck"]').first
+    assert visible_action(truck)
+    truck.tap()
     js("""()=>{
         for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay)
         updateUI(true)

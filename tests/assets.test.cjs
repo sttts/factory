@@ -38,7 +38,10 @@ test('old saves keep staff, paid shipments, standing terms, research, negotiatio
     const copy=JSON.parse(text)
     assert.equal(copy.version,6)
     assert.equal(model(`serialize(deserialize(${JSON.stringify(text)}))`),text,name)
-    const s=copy.state,original=save.state
+    const s=copy.state,original=structuredClone(save.state)
+
+    // The opening run receives ID 1. Invoices from the old book remain separate, in their original order.
+    original.accounts.forEach((a,i)=>Object.assign(a,{lotId:i+2,source:'legacy'}))
     for(const key of ['money','assetValue','purchase','accounts','stock','workers','lines','union','research',
       'cart','packed','packing','waiting','lift','partLoads','feeder','remodel']) {
       assert.deepEqual(s[key],original[key],name+' '+key)

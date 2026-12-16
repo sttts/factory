@@ -41,20 +41,12 @@ function houseLabel(s,id,withButton=true) {
 }
 
 const expansionChecks={
-  quarter:['Kein Zufallstreffer','Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
+  quarter:[careerTitles.quarter,'Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
   stable:['Der Laden läuft','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
   demand:['Nachfrage prüfen','Der Absatz reicht noch nicht für eine weitere Linie. Prüfe neue Aufträge.'],
   pair:['Zwei rentable Linien','Die Hauptlinie und eine weitere Linie brauchen je einen bezahlten Auftrag mit Gewinn.'],
   improve:['Mehr aus zwei Linien','Verpacke zwei Produkte gleichzeitig. Beseitige einen Engpass oder rüste eine Maschine auf.']
 }
-const careerStages=[
-  ['Erste Werkstatt','layout','choice','paidStreak','product','pallet','premium','invoice','receipt'],
-  ['Auf eigenen Beinen','profit','regular','quarter','reserve'],
-  ['Ein solides Unternehmen','paidDuo','relief','buying','loyal','punctual','employer','gain','stable','invention','retrofit','capital','car'],
-  ['Der Mittelständler','series','parallel','duo','brand','automatic','lead','estate'],
-  ['Das Industrieimperium','third','branch','stake','control','director','link','magnate']
-]
-
 // Show the rolling result while it can change and the number of statements while the book fills up.
 function foundationOptions(s,add) {
   const result=operatingQuarter(s)
@@ -81,7 +73,8 @@ function careerOptions(s) {
 
   if(!s.careerChoices?.layout&&s.talks&&s.doors.size===1) add('layout','0 / 1')
   if(!s.careerChoice) add('choice','0 / 1')
-  if(!careerDone(s,'paidStreak')) add('paidStreak','0 / 3')
+  if(!careerDone(s,'paidStreak')) add('paidStreak',positiveStreak(s)+' / 3')
+  if(!careerDone(s,'chapter2')) add('paidCash',signedCents(paidWindow(s)))
   if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo','0 / 2')
 
   // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
@@ -137,7 +130,7 @@ function careerOptions(s) {
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
   if(!s.firstRetrofit) add('retrofit','0 / 1')
   if(lines===2&&!expansionProof(s,true)) add('third','2 / 3')
-  if(!careerDone(s,'stable')) add('stable',Math.min(6,s.history?.length||0)+' / 6')
+  if(!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
   if(!careerDone(s,'punctual')) add('punctual',(s.onTime||0)+' / 5')
   if(!careerDone(s,'loyal')&&contract.customer) add('loyal',Math.max(0,(s.network.clients[contract.customer]?.orders||0)-1)+' / 3',contract)
   if(!careerDone(s,'employer')) {
@@ -354,7 +347,7 @@ function careerAmbition(s) {
   const goal=nextGuideGoal(s,choices)
   const selected=goal.key
   const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===selected)+'">'+label+'</button>'
-  const stages=careerStages.map(([name,...keys])=>{
+  const stages=chapters.map(({title:name,goals:keys})=>{
     const list=keys.map(k=>choices.get(k)).filter(Boolean)
     const done=keys.filter(k=>careerDone(s,k)).length
     return '<div class="career-stage"><b>'+name+'</b> · ✓ '+done+
@@ -372,7 +365,9 @@ function careerAmbition(s) {
 const keepsakeTitles={product:'Erstes Produkt',pallet:'Erste Palette',relief:'Engpass behoben',
   invoice:'Erste Rechnung',receipt:'Erste Rechnung beglichen',premium:'Weihnachts-Eilauftrag',
   thousand:'Tausend Stück verkauft',anniversary:'Zwanzig Jahre',...careerTitles}
+const albumTitles={...keepsakeTitles,...chapterTitles}
 function keepsakeDetail(s,e) {
+  if(Object.hasOwn(chapterTitles,e.key)) return certificateDetail(s,e)
   const {key,product,customer,qty,companyName,amount}=e
   if(['product','invoice','receipt','premium'].includes(key)&&typeof sceneKeepsake==='function') return sceneKeepsake(s,e)
   const item=e.raw?products[product].material:products[product].name
@@ -409,9 +404,9 @@ function keepsakeDetail(s,e) {
     case 'magnate':return row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
   }
 }
-// Feature the latest real milestone above the goal and keep the original papers accessible below it.
+// Land on the active goal unless the party explicitly opens the album.
 function careerPanel(s,win) {
-  const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(keepsakeTitles,e.key))
+  const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(albumTitles,e.key))
     .reverse().sort((a,b)=>b.time-a.time||Number(b.key==='receipt')-Number(a.key==='receipt'))
   const old=s.earlierFirsts?.map(key=>row(careerTitles[key],'✓')).join('')||''
   const cards=events.map(e=>{
@@ -419,13 +414,14 @@ function careerPanel(s,win) {
     const art=key==='product'?'sample':['invoice','receipt','lead','magnate'].includes(key)?'clipping':'certificate'
     const paid=key==='receipt'?'<small>'+properName(tr(e.customer))+' · +'+unitMark(e.amount)+'</small>':''
     return '<details data-fold="keepsake-'+key+'" class="'+art+'"><summary>'+
-      sampleImage(product,e.raw)+'<span>'+keepsakeTitles[key]+'<small>'+dateAt(month)+'</small>'+paid+'</span></summary>'+
+      sampleImage(product,e.raw)+'<span>'+albumTitles[key]+'<small>'+dateAt(month)+'</small>'+paid+'</span></summary>'+
       '<section><b>'+companyLabel(e)+'</b>'+(directorName?' · '+properName(directorName):'')+
       (name?'<div>'+name+'</div>':'')+partyPicture(s,e)+keepsakeDetail(s,e)+'</section></details>'
   })
   const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
-  const album=win?.albumFirst?papers(cards.join('')+old)+careerAmbition(s):
-    papers(cards.shift())+careerAmbition(s)+papers(cards.join('')+old)
+  const progress=careerAmbition(s)+chapterBook(s)
+  const album=win?.albumFirst?papers(cards.join('')+old)+progress:
+    progress+papers(cards.join('')+old)
   return album+
     group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
@@ -440,4 +436,122 @@ function careerAction(s,command,arg,win) {
     win.querySelector('.ambition')?.scrollIntoView({block:'start'})
   } else return false
   return true
+}
+
+// Receipts use the date of the actual payment, even if an older delivery is paid later.
+const choiceLabels={layout:'Durchgang verbessern',order:'Folgeauftrag',supply:'Material bestellen'}
+const signedCents=n=>Number.isSafeInteger(n)?(n>0?'+':'')+unitMark(n===0?0:n/100):'—'
+function receiptSummary(r) {
+  const product=products[r.product]?.name
+  return [r.customer,product,'#'+r.lotId].filter(Boolean).join(' · ')
+}
+function paymentEvidence(r,full=false) {
+  const date=cashDate(Math.floor(r.paid),3)
+  const margin=row(date+' · Marge',signedCents(r.margin))
+  if(!full) return '<b>'+receiptSummary(r)+'</b>'+margin
+  const movement=r.operating-r.before
+  const sites=r.siteIncome-r.beforeSiteIncome
+  const source=r.spot?'Freier Markt':r.standing?'Dauerauftrag':'Auftrag'
+  const context=r.spot&&r.margin!=null&&r.margin<=0?
+    paragraph(r.source==='manual'?'Der Verkauf deckte die Kosten nicht.':'Automatisch verkauft. Der Erlös deckte die Kosten nicht.'):''
+  return panelFold('paid-'+r.lotId,date+' · '+receiptSummary(r)+' · '+signedCents(r.margin),
+    row(source,r.qty??'—')+(r.shipped!=null?row('Verladen',cashDate(Math.floor(r.shipped),3)):'')+
+    row('Zahlungseingang',signedCents(r.proceeds))+row('Kosten',r.cost==null?'—':signedCents(-r.cost))+
+    (r.penalty?row('Bereits abgezogen',signedCents(-r.penalty)):'')+margin+context+
+    row('Betrieb seit voriger Zahlung',signedCents(movement))+(sites?row('Davon Zweigwerke',signedCents(sites)):''))
+}
+
+function certificateDetail(s,e) {
+  const c=chapters.find(c=>c.key===e.key)
+  let detail=''
+  if(c) detail=c.needs.map(k=>row(albumTitles[k],s.achievements[k]?dateAt(s.achievements[k].month):'✓')).join('')
+  if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
+  if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
+  if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
+  if(e.decision) detail=row(choiceLabels[e.decision],products[e.product].name)+
+    (e.decision==='layout'?row('Stück',e.before+' → '+e.after):row(e.customer||'Menge',e.qty??'#'+e.lotId))
+  if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
+  if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
+  if(e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
+  if(e.key==='noOverdraft') detail+=row('Ohne Dispo','6 / 6')
+  return detail
+}
+
+function paymentReport(s) {
+  const b=s.settlements,rows=b.rows.slice(0,3)
+  const settled=paidWindow(s)
+  const current=rows[0]
+  const later=b.operating-(current?.operating??0)
+  const outlook=paymentOutlook(s)
+  const forecast=outlook?panelFold('career-forecast','Prognose · '+dateAt(outlook.due)+' · '+signedCents(outlook.net),
+    paragraph('Schätzung bis zur nächsten Zahlung. Sie zählt erst bei Geldeingang.')+
+    row('Bereits gebucht',signedCents(outlook.posted))+
+    row((outlook.customer||'Auftrag')+' · '+(outlook.invoice?'Rechnung':'Nach direkten Kosten'),signedCents(outlook.incoming))+
+    row('Weitere Betriebsausgaben',signedCents(-outlook.bills))+
+    row('Prognose · '+outlook.count+' / 3',signedCents(outlook.net))+
+    (outlook.after?row('Danach fällig',signedCents(-outlook.after)):'')+
+    group(outlook.invoice||s.job||s.orderQueue.length?link('Auftragsbuch','order'):
+      button('Angebot ansehen','reviewOffer:'+outlook.product),link('Zahlungskalender','cash'))):''
+  const guide=settled<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
+    'Die Marge gehört zum Auftrag. Beim Betrieb zählen alle Ein- und Auszahlungen aus dem laufenden Geschäft.'
+  const body=paragraph(guide)+row('In Folge mit Gewinn',positiveStreak(s)+' / 3')+
+    (rows.length?rows.map(r=>paymentEvidence(r,true)).join(''):paragraph('Noch keine bezahlten Aufträge.'))+
+    row('Betrieb über drei Zahlungen',signedCents(settled))+
+    (later?row('Seit der letzten Zahlung',signedCents(later)):'')+forecast+
+    (b.rows.length>3?panelFold('older-payments','Frühere Zahlungen',b.rows.slice(3).map(r=>paymentEvidence(r,true)).join('')):'')+
+    group(link('Kassenbuch','account'),link('Auftragsbuch','order'),link('Kundenanfragen','product'))
+  return panelFold('career-payments','Bezahlte Aufträge · '+rows.length+' / 3',body)
+}
+
+function requirementValue(s,key) {
+  const e=s.achievements?.[key]
+  if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
+  switch(key) {
+    case 'paidStreak':return positiveStreak(s)+' / 3'
+    case 'profit':return '—'
+    case 'paidCash':return signedCents(paidWindow(s))
+    case 'reserve':return mark(s.money)+' / '+mark(operatingReserve(s))
+    case 'capital':return mark(earnedWealth(s))+' / 1.000 M'
+    case 'stable':return periodBalance(s,6,'profit')
+    case 'magnate':return controlledPlants(s)+' / '+magnateGoal
+    default:return '0 / 1'
+  }
+}
+function chapterChecklist(s,c) {
+  const win=s.achievements?.[c.key]
+  const rows=c.needs.map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
+  if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win)+'</div>'
+  if(c.key==='chapter1') {
+    const choice=s.careerChoice
+    return rows+(choice?row(choiceLabels[choice.key],products[choice.product].name):
+      paragraph('Erziele mehr Durchsatz, bestelle fehlendes Material selbst oder wähle einen rentablen Folgeauftrag.'))
+  }
+  if(c.key==='chapter2') return rows+paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+
+    row('Betrieb über drei Zahlungen',signedCents(paidWindow(s)))+reserveRows(s)
+  if(c.key==='chapter3') {
+    const amount=tradingWindow(s,6,'profit')
+    return rows+(amount<=0?row('Fehlbetrag',unitMark(.01-amount)):'')+
+      paragraph('Zwei verschiedene Produkte gleichzeitig fertigen und beide mit Gewinn bezahlt bekommen.')
+  }
+  if(c.key==='chapter4') return rows+paragraph('Im eigenen Zweigwerk produzieren, versenden oder verkaufen. Auch die Werksleitung kann das.')+
+    group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
+  return rows+group(link('Konzernübersicht','groupDesk'),careerHome())
+}
+function reserveRows(s) {
+  const reserve=operatingReserve(s)
+  return row('Kasse',unitMark(s.money))+row('Rücklage für drei Monate',unitMark(reserve))+
+    row('Fehlbetrag',unitMark(Math.max(0,reserve-s.money)))
+}
+function chapterBook(s) {
+  const current=activeChapter(s),c=chapters[current],last=s.finance?.lastDraw
+  const periods=row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating'))+
+    row('Gewinn · 6 Monate',periodBalance(s,6,'profit'))+reserveRows(s)+
+    row('Ohne Dispo',Math.min(6,s.finance?.clearMonths||0)+' / 6')+
+    (last!=null?row('Zuletzt im Dispo',dateAt(last)):'')+
+    group(link('Kassenbuch','account'),link('Betriebsstatistik','stats'))
+  const others=chapters.map((item,i)=>i===current?'':panelFold(item.key,(careerDone(s,item.key)?'✓ ':'')+
+    (i+1)+' · '+item.title,chapterChecklist(s,item))).join('')
+  return '<section class="chapter-book"><h4>'+(current+1)+' / 5 · '+c.title+'</h4>'+chapterChecklist(s,c)+
+    paymentReport(s)+panelFold('career-bills','Ergebnis und Rücklage',periods)+
+    panelFold('career-pages','Alle Kapitel',others)+'</section>'
 }

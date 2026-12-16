@@ -219,6 +219,7 @@ onEdition=(s,page)=>{
   if(s!==state||!hasControl) return
   bookmarkPaper(page.month)
   if(!focused||document.hidden) return
+  if(page.eventId) cheerOnce(s,page)
   if(page.kind==='product'&&!page.product&&page.qty===1&&!page.site) startTasting(s,page)
   if(!automaticPaper||panels.childElementCount) return
 

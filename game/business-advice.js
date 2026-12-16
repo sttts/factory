@@ -134,12 +134,15 @@ function followOnCall(s,add,budget,committed) {
 
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
 function investmentCalls(s,add,budget) {
+  const target=s.guideTarget
+  if(target?.key==='paidCash') return
   const goal=s.ambition,developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&
     (goal||developed||operatingQuarter(s)>0&&s.money>=operatingReserve(s))) {
-    const target=productTech(startingIndustries[s.foundingProduct??0].next)
-    const options=[s.researchGoal,target]
-    if(!developed) options.push(9,...techniques.keys())
+    const firstTech=productTech(startingIndustries[s.foundingProduct??0].next)
+    const pinned=target?.key==='invention'&&target.tech!=null
+    const options=pinned?[target.tech]:[s.researchGoal,firstTech]
+    if(!developed&&!pinned) options.push(9,...techniques.keys())
     const tech=options.find(id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&
       requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
     if(tech!==undefined) {
@@ -165,7 +168,7 @@ function investmentCalls(s,add,budget) {
   const lines=productiveLines(s)
   if(!s.remodel&&s.lastBill&&lines&&s.lines.length===lines-1&&
     ((!goal||goal==='parallel')&&lines===1||goal==='third'&&lines===2)) {
-    const q=parallelBudget(s)
+    const q=parallelBudget(s,target?.key==='parallel'||target?.key==='third'?target.product:s.product)
     if(parallelReady(s,q)) {
       add('expansion','parallel.'+lines,46,'proud',{parallel:q,cost:q.cost})
     }
@@ -173,13 +176,14 @@ function investmentCalls(s,add,budget) {
   if(goal==='retrofit'||!goal&&!s.firstRetrofit) {
     for(const machine of activeMachines(s)) {
       const upgrade=retrofitQuote(s,machine,true)
+      if(goal==='retrofit'&&target?.machine&&upgrade?.key!==target.machine) continue
       if(upgrade?.status!=='ready'||upgrade.price>budget) continue
       add('expansion','upgrade.'+upgrade.key+'.'+upgrade.stage,44,'listen',{upgrade})
       break
     }
   }
   if((goal==='stake'||goal==='control'||!goal&&!controlledPlants(s))&&developed&&provenPair(s)&&operatingQuarter(s)>0) {
-    const candidates=s.network.plants.filter(p=>p.open&&!p.owned&&!p.offer)
+    const candidates=s.network.plants.filter(p=>p.open&&!p.owned&&!p.offer&&(!target?.site||target.site===p.id))
     const plant=candidates.sort((a,b)=>stakeValue(a,51-holding(a))-stakeValue(b,51-holding(b)))[0]
     if(plant) {
       const points=goal==='control'?51-holding(plant):1

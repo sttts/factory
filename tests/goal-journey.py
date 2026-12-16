@@ -11,6 +11,96 @@ from founding import found_workshop
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 
 
+def check_injury(browser, touch):
+    """Keep the saved target and the order's own counter separate during an emergency and a tab handover."""
+    width, height = (390, 844) if touch else (1366, 830)
+    context = browser.new_context(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch)
+    errors = []
+    context.on('page', lambda p: p.on('pageerror', lambda error: errors.append(error.stack)))
+    page = context.new_page()
+    page.goto(game, timeout=60000)
+    page.set_default_timeout(7000)
+    found_workshop(page, company='Zink & Co.')
+    slot = page.evaluate('gameId')
+
+    def activate(selector, tab=page):
+        button = tab.locator(selector).first
+        (button.tap if touch else button.click)()
+        assert not errors, errors[:2]
+
+    signature = """[state.guideTarget,$('#guide').dataset.goal,$('#guide').dataset.score,$('#guide').getAttribute('aria-label')]"""
+    for key, score in (('automatic', '4 / 12'), ('buying', '2 / 3'), ('layout', '0 / 1')):
+        before = page.evaluate("""key=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,1,1)
+            arrangeWorkshop(s,0)
+            s.settlements.company=gameId
+            s.job.qty=60
+            for(const press of s.presses) press.made=60
+            s.delivered=54
+            s.lift.load=6
+            s.job.autoPacks=4
+            s.purchasesLearned=2
+            s.network.holiday='offen'
+            if(key!=='layout') chooseAmbition(s,key)
+            updateUI(true)
+            return """ + signature + "}", key)
+        assert before[1:3] == [key, score], before
+        assert page.evaluate("""()=>{
+            const s=state
+            s.workers[0].name='Horst Zink'
+            workplaceAccident(s,'Schnittverletzung',s.workers[0])
+            render(s)
+            updateUI(true)
+            return saveLocal('resume')&&!speed&&s.incident.name==='Horst Zink'
+        }""")
+        assert page.evaluate(signature) == before
+        page.reload(timeout=60000)
+        page.wait_for_function('hasControl && !games.open && !speed')
+        assert page.evaluate(signature) == before
+        accident = page.locator('#notifications [data-event=accident]')
+        assert 'Horst Zink' in accident.inner_text()
+        assert accident.evaluate("a=>[...a.querySelectorAll('strong,span')].every(e=>e.scrollWidth<=e.clientWidth+1)")
+        assert page.evaluate('state.delivered===54 && state.lift.load===6 && state.job.qty===60')
+        activate('#guide')
+        assert page.locator('.guide-head').get_attribute('data-score') == score
+        if '--capture' in sys.argv and key == 'automatic':
+            page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-horst.png')
+        activate('#counter')
+        activate('#win-order .order-slip')
+        assert page.locator('#win-order .order-steps b').all_text_contents() == ['60', '60', '54']
+        assert '54 / 24' not in page.locator('body').inner_text()
+
+        # The second window gets the actual paused save and its emergency, including on mobile.
+        other = context.new_page()
+        other.goto(game, timeout=60000)
+        activate(f'#gameList [data-game="{slot}"]', other)
+        other.wait_for_function('hasControl && !games.open && !speed')
+        page.wait_for_function('!hasControl')
+        assert other.evaluate(signature) == before and other.evaluate("state.incident.name==='Horst Zink'")
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        page.wait_for_function('hasControl && !speed')
+        other.close()
+        assert page.evaluate(signature) == before
+        if touch:
+            page.evaluate("while(state.incident) tick(state,step/secondsPerDay);updateUI(true)")
+        else:
+            cost, money = page.evaluate('[state.incident.cost,state.money]')
+            activate('#notifications [data-event=accident] button')
+            activate('#win-safety [data-action=releaseFloor]')
+            assert page.evaluate('state.money') == money - cost
+        assert page.evaluate(signature) == before
+        assert not page.locator('#notifications [data-event=accident]').count()
+
+        # Add demand before testing a broken press. A completed lot needs no more press strokes.
+        page.evaluate("""panels.replaceChildren();state.job.qty=72;state.presses[0].health=0;state.revision++;updateUI(true)""")
+        activate('#notifications [data-event=production] button')
+        assert page.locator('#win-press0').is_visible() and page.evaluate(signature) == before
+        assert not errors, errors[:2]
+    print(width, 'injury, reload, handover, recovery and press failure preserve all three targets', flush=True)
+    context.close()
+
+
 def play(browser, touch):
     width, height = (390, 844) if touch else (1366, 830)
     context = browser.new_context(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch)
@@ -113,7 +203,7 @@ def play(browser, touch):
         js("state.money=200;state.autoBuy=true;delete state.startingCash;state=deserialize(serialize(state));updateUI(true)")
         assert js("state.money===200 && state.startingCash==null && state.autoBuy")
         advance(22)
-        goal('problem', 'compareDoor')
+        goal('layout', 'compareDoor')
         click(primary)
         page.locator('.holiday-trial').wait_for(timeout=45000)
         if touch:
@@ -124,11 +214,11 @@ def play(browser, touch):
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
         assert js('state.achievements.premium.amount===32')
-        goal('delivery', 'followGoal:shipping')
+        goal('paidStreak', 'followGoal:compare')
 
     def research():
         before = js('state.money')
-        click('#win-guide [data-action="followGoal:lab"]')
+        click('#win-guide [data-action="followGoal:lab"], #win-guide [data-action="upgradePath:1"]')
         assert js('state.money') == before and not js('state.research')
         click('#win-lab .press-pick[data-action="research:1"]')
         assert js('state.money') == round(before - 90, 2) and js('state.research.id===1')
@@ -143,7 +233,7 @@ def play(browser, touch):
     assert js('openingInvestment(state).budget.minimum<0')
     assert budget.locator('.loss').inner_text() == js('unitMark(openingInvestment(state).budget.minimum)')
     capture('budget')
-    click(primary)
+    click('#win-guide [data-action="followGoal:shipping"]')
     assert guide.is_visible() and js('!speed && !state.research')
     if not touch:
         research()
@@ -155,11 +245,12 @@ def play(browser, touch):
     if touch:
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
-        goal('quarter', 'panel:cash')
+        goal('paidStreak', 'followGoal:compare')
+        click('#win-guide [data-action="panel:cash"]')
     else:
-        assert js('state.money===-13.8')
-        goal('problem', 'panel:bank')
-    click(primary)
+        assert js('state.money<0 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))'), js('[state.money,state.ledger]')
+        goal('paidStreak', 'followGoal:compare')
+        click('#notifications [data-event=debit] button')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
     click(panel + ' [data-action=close]')
@@ -173,13 +264,14 @@ def play(browser, touch):
     assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
     if touch:
-        assert js("nextGuideGoal(state).key==='quarter'"), js("nextGuideGoal(state).key")
+        assert js("nextGuideGoal(state).key==='paidStreak' && positiveStreak(state)===1")
     capture('receipt')
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
         advance(481)
         assert js("state.achievements.quarter.amount>0 && state.achievements.reserve.required>0")
-        goal('research', 'followGoal:lab')
+        career('invention')
+        goal('invention', 'upgradePath:1')
         research()
         advance(605)
     else:
@@ -190,6 +282,8 @@ def play(browser, touch):
 
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
+    goal('paidStreak')
+    career('series')
     first = goal('series')
     if touch:
         assert '95 M' not in guide.inner_text()
@@ -197,14 +291,14 @@ def play(browser, touch):
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
     assert js("nextSeriesGoal(state).score==='95 M'")
     if touch:
-        assert first == 'panel:order' and js('!!state.job')
-        assert 'Sparen · Werkzeugkästen' in guide.inner_text()
+        assert first == 'followGoal:compare' and js('!!state.job')
+        assert 'Erste neue Serie' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
         assert js("""(()=>{
             const g=nextGuideGoal(state),q=g.funding
             const spot=orderCost(state,marketLot(state,1)),contract=orderCost(state,state.contracts[1])
             return g.need==='cash' && spot.net<0 && contract.net>0 && q.profit===contract.net &&
                 q.required>state.money && q.payment===contract.plan.payment &&
-                $('#guide').dataset.score===Math.round(state.money)+' / '+mark(q.required)
+                $('#guide').dataset.score==='0 / 1' && g.id===1
         })()""")
         spot = guide.locator('[data-fold=series-spot]')
         click('#win-guide [data-fold=series-spot] summary')
@@ -212,7 +306,7 @@ def play(browser, touch):
             'unitMark(orderCost(state,marketLot(state,1)).net)')
         assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('[data-action="spot:1"]').count()
     else:
-        assert js("$('#guide').dataset.score==='95 M'")
+        assert js("$('#guide').dataset.score==='0 / 1'")
     capture('guide')
     if first != 'finishPlan:1':
         panel = {'panel:cash': 'cash', 'panel:order': 'order', 'reviewOffer:0': 'product', 'followGoal:compare': 'product'}[first]
@@ -291,7 +385,8 @@ def play(browser, touch):
         close_windows()
         advance(900)
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
-        goal('regular')
+        assert js("careerDone(state,'paidStreak') && !!state.careerChoices.layout")
+        goal('invention', 'upgradePath:1')
         career('invention')
         goal('invention', 'upgradePath:1')
         capture('waiting')
@@ -305,14 +400,14 @@ def play(browser, touch):
     goal('automatic', 'upgradePath:9')
     close_windows()
 
-    # The unmodified simulation produces a shop-floor accident. Pay for immediate help via the star.
+    # The unmodified simulation produces a shop-floor accident. Pay for immediate help via its alert.
     advance(750, 'incident')
     cost = js('state.incident.cost')
     cash = js('state.money')
-    goal('problem', 'panel:safety')
+    goal('automatic', 'upgradePath:9')
     career()
     capture('incident')
-    click(primary)
+    click('#notifications [data-event=accident] button')
     click('#win-safety .primary-action[data-action=releaseFloor]')
     assert js('!state.incident') and js('state.money') == round(cash - cost, 2)
     click('#win-safety [data-action=close]')
@@ -322,7 +417,7 @@ def play(browser, touch):
 
     # A house label is earned on shipment. A sample or a signed order alone cannot clear the goal.
     if touch:
-        career('auto')
+        career('series')
         goal('series', 'panel:order')
     else:
         career('brand')
@@ -332,12 +427,12 @@ def play(browser, touch):
     advance(790)
     assert js("""state.job?.product===1 && state.runNotes?.sample?.product===1 && !state.runNotes.sold &&
         installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty"""), js(
-        '[state.time,state.job?.product,state.runNotes,state.delivered,state.packed,state.money,guideProblem(state)?.title]'
+        '[state.time,state.job?.product,state.runNotes,state.delivered,state.packed,state.money,workProblem(state)?.title]'
     )
     if not touch:
         assert js('state.job.imprint.qty>0 && !state.achievements.brand')
     goal('series' if touch else 'brand', 'panel:order')
-    assert js("$('#guide').dataset.score===state.delivered+' / '+state.job.qty")
+    assert js("$('#guide').dataset.score==='0 / 1' && state.guideTarget.product===1")
     capture('running')
     click(primary)
     assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=active]').inner_text()
@@ -350,8 +445,10 @@ def play(browser, touch):
     if not touch:
         assert js("""!state.ambition && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
             state.achievements.regular.customer===state.lastBill.name""")
+        goal('paidStreak')
+        career('series')
     goal('series', 'panel:cash')
-    assert js("$('#guide').dataset.score===mark(state.lastBill.income)")
+    assert js("$('#guide').dataset.score==='0 / 1' && nextGuideGoal(state).sold.amount===state.lastBill.income")
     capture('invoice')
     click(primary)
     assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
@@ -364,17 +461,13 @@ def play(browser, touch):
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
     next_goal = 'parallel'
-    if touch:
-        # A repeat buyer takes priority over investment. The owner can still inspect a side line.
-        goal('regular')
-        career('parallel')
-    active = js('!!state.job || !!state.orderQueue.length')
-    goal(next_goal, 'panel:order' if active else 'followGoal:compare')
+    goal(js('state.guideTarget.key'))
+    career('parallel')
+    goal(next_goal, 'followGoal:compare')
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
-            (state.ambition==='parallel'?g.title==='Zweite Fertigung'&&g.need===(q.wins<2?'proof':q.proof||'cash'):
-              q.wins<2?g.title==='Hauptlinie rentabel machen':g.title.startsWith('Sparen · ')) &&
+            state.ambition==='parallel' && g.title==='Zweite Fertigung' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
@@ -385,7 +478,7 @@ def play(browser, touch):
     capture('paid')
     before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)
-    target = '#win-order' if active else '#win-product'
+    target = '#win-product'
     assert page.locator(target).is_visible()
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
@@ -400,8 +493,9 @@ def play(browser, touch):
     if guide.locator('[data-action="followGoal:parallel"]').is_hidden():
         click('#win-guide [data-fold=more-parallel] > summary')
     click('#win-guide [data-action="followGoal:parallel"]')
-    assert js("""floorPlan.result.cost===230 && floorPlan.result.lines.length===1 &&
-        floorPlan.result.added.some(o=>o.type==='bench') && floorPlan.result.added.some(o=>o.type==='press')""")
+    assert js("""floorPlan.result.cost===parallelBudget(state,state.guideTarget.product).cost && floorPlan.result.lines.length===1 &&
+        floorPlan.result.added.some(o=>o.type==='bench') &&
+        floorPlan.result.added.some(o=>o.type===parallelTool(state,state.guideTarget.product))""")
     assert js('[state.money,state.lines.length,state.objects.length]') == before
     capture('parallel')
     receipt = js('[state.lastBill.qty,state.lastBill.name,state.lastBill.income]')
@@ -413,3 +507,5 @@ def play(browser, touch):
 with sync_playwright() as pw, pw.chromium.launch() as browser:
     play(browser, False)
     play(browser, True)
+    check_injury(browser, False)
+    check_injury(browser, True)

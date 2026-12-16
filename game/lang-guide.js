@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.|No measurable gain. Check the next bottleneck or choose a different goal.|Aucun gain mesurable. Examinez le prochain goulot ou changez d’objectif.|Nessun vantaggio misurabile. Verifica il prossimo collo di bottiglia o cambia obiettivo.|No hay una mejora medible. Revisa el siguiente cuello de botella o cambia de objetivo.|測定できる改善がありません。次のボトルネックを調べるか、別の目標を選びましょう。|未测出改善。请检查下一个瓶颈或改选目标。
 Durchgang verbessern|Improve cart access|Faciliter le passage|Migliora il passaggio|Mejora el paso|台車の通路を改善|改善推车通道
 Drei Aufträge mit Gewinn|Three profitable orders|Trois commandes rentables|Tre ordini redditizi|Tres pedidos rentables|黒字の注文を3件|连续三笔盈利订单
 Dieses Angebot ist abgelaufen. Das Ziel bleibt gespeichert.|This offer expired. Your goal is still saved.|Cette offre a expiré. Votre objectif reste enregistré.|Offerta scaduta. L’obiettivo resta salvato.|La oferta caducó. Tu objetivo sigue guardado.|この見積もりは期限切れです。目標は保存されています。|报价已过期。目标仍然保留。

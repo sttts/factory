@@ -120,12 +120,21 @@ def play(engine):
         js('state.money=200;updateUI(true)')
         capture('quote')
 
+        # A paused quote can still be refunded. After the mechanic starts it is binding.
+        buy.click()
+        cancel = offer.locator('button[data-action^="cancelRetrofit:"]')
+        assert cancel.is_visible() and cancel.get_attribute('data-intent') == 'decline'
+        assert '24 M' in cancel.inner_text()
+        cancel.click()
+        assert buy.is_visible() and js('state.money===200&&!state.fittingKeys')
+
         # One press pays for one part. The old name survives a save in the middle of the work.
         buy.click()
         assert js('state.money===176&&state.fittingKeys.length===1')
         assert 'Stufe I von VI' in head.inner_text() and 'noch 6 s' in offer.inner_text()
         assert not buy.count()
         js('advanceRetrofits(state,2);updateUI(true)')
+        assert not cancel.count()
         capture('working')
         close()
         js('state=deserialize(serialize(state));render(state);updateUI(true)')
@@ -298,6 +307,9 @@ def play(engine):
         assert js('state.money===200&&!state.fittingKeys')
         page.locator('#win-press1 .retrofit-offer button').tap()
         assert js("state.money===176&&state.fittingKeys.length===1")
+        page.locator('#win-press1 [data-action^="cancelRetrofit:"]').tap()
+        assert js("state.money===200&&!state.fittingKeys")
+        page.locator('#win-press1 [data-action^="orderRetrofit:"]').tap()
         js("""()=>{
             advanceRetrofits(state,6)
             grantTechnology(state,9)

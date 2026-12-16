@@ -29,6 +29,7 @@ function updateVolumes(s) {
 function recordSales(s,id,qty,plant=0) {
   if(!qty||!products[id]) return
   const report=updateVolumes(s)
+  if(s.finance.crisis&&!s.trial&&!s.design) s.finance.crisis.traded=true
   const book=plant?report.branches:report.main
   book[id]=(book[id]||0)+qty
   checkLead(s,id,plant)

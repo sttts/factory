@@ -725,8 +725,10 @@ function disaster(s,kind) {
   } else if(kind==='Lieferengpass') {
     s.shortage=shortageMonths
     s.available.fill(18)
-  } else if(kind==='Wirtschaftskrise') s.crisis=8
-  else {
+  } else if(kind==='Wirtschaftskrise') {
+    if(!s.crisis) s.finance.crisis={start:s.time,operating:0,traded:false}
+    s.crisis=8
+  } else {
     if(s.incident) return
     if(kind==='Stromausfall'&&count(s,'gen')) return announce(s,'Stromausfall. Das Notstromaggregat springt an.')
     s.revision++

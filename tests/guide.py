@@ -126,10 +126,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
-                  star.dataset.score==='0 / 24' && star.lastElementChild.textContent===tr('Weihnachts-Eilauftrag') &&
-                  star.getAttribute('aria-label').includes(tr('Weihnachts-Eilauftrag'))
+                  star.dataset.score==='0 / 1' && star.lastElementChild.textContent===tr('Durchgang verbessern') &&
+                  star.getAttribute('aria-label').includes(tr('Durchgang verbessern'))
             }"""), (width, height, lang)
-            assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
+            assert primary.inner_text() == js("tr('Tür und Pausen vergleichen')"), (width, lang)
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
@@ -137,43 +137,40 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Follow the inbound material at no cost. Only confirming the preview builds a door.
     assert js('state.money===foundingCash&&state.doors.size===1')
-    primary.click()
+    panel.locator('[data-action="followGoal:truck"]').first.click()
     assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
-    panel.locator('[data-action=compareDoor]').click()
+    primary.click()
     assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()
     assert js('state.money===foundingCash-25&&state.doors.has(6)&&state.remodel')
-    assert primary.get_attribute('data-action') == 'followGoal:truck'
+    assert primary.get_attribute('data-action') == 'panel:constraints'
     assert primary.get_attribute('data-intent') == 'view'
 
     # When supplies run out, both the guide and the market must point at the running product.
     js("""window.guidePurchase=state.purchase;state.purchase=null;
           state.presses[0].state='Material fehlt';marketIndex=2;updateUI(true)""")
-    assert 'Material fehlt' in goal.get_attribute('aria-label')
-    primary.click()
+    assert 'Durchgang verbessern' in goal.get_attribute('aria-label')
+    alert = page.locator('#notifications [data-event=production] button')
+    assert alert.get_attribute('data-action') == 'followGoal:market'
+    alert.click()
     assert page.locator('#win-market').is_visible() and js('marketIndex===state.product')
     js("state.presses[0].state='Läuft';state.purchase=window.guidePurchase;updateUI(true)")
-    goal.click()
-    js("state.network.holiday='verpasst';updateUI(true)")
-    assert 'Erste Lieferung' in panel.inner_text() and '32 M' not in panel.inner_text()
+    js("panels.replaceChildren();state.network.holiday='verpasst';openPanel('order');updateUI(true)")
+    page.locator('#win-order .order-slip').first.click()
+    assert '32 M' not in page.locator('#win-order').inner_text()
 
     # Follow the normal delivery and deferred payment without fabricating a sale.
     assert js("""()=>{
         state.network.holiday='offen'
         for(let i=0;i<60*60&&state.network.holiday==='offen';i++) tick(state)
         updateUI(true)
-        const star=$('#guide svg')
-        const animations=star.getAnimations()
-        if(animations.length!==1) return false
-        animations[0].cancel()
-        updateUI(true)
-        return !star.getAnimations().length
+        return !$('#guide svg').getAnimations().length
     }""")
-    goal.click()
-    assert '✓ Weihnachtsprämie' in panel.inner_text() and '+32 M' in panel.inner_text()
+    assert '✓ Weihnachtsprämie' in page.locator('#win-order').inner_text()
+    assert '+32 M' in page.locator('#win-order').inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
     goal.click()
-    assert 'Zahlungseingang' in panel.inner_text() and '+360,00' in panel.inner_text()
+    assert js("state.accounts.some(a=>a.amount===360) && !careerDone(state,'receipt')")
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
     assert js('state.achievements.receipt.amount===360') and '+360' not in panel.inner_text()
@@ -181,15 +178,21 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     career = page.locator('#win-career')
     newest = career.locator('.keepsakes summary').first
     assert 'Erste Rechnung beglichen' in newest.inner_text() and '+360,00' in newest.inner_text()
+    # The current decision now precedes the album. Preserve a clear route to the last receipt.
+    assert career.locator('.ambition strong').first.evaluate(
+        "el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
+    newest.scroll_into_view_if_needed()
     assert newest.evaluate("el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
     newest.click()
     assert career.locator('.scene-receipt').is_visible()
-    assert not career.locator('.ambition [data-fold^=goal-]').evaluate('el=>el.open')
+    assert not career.locator('.ambition [data-fold^=goal-][open]').count()
     career.locator('.title [data-action=close]').first.click()
-    assert goal.get_attribute('data-goal') == 'quarter'
+    assert goal.get_attribute('data-goal') == js('state.guideTarget.key')
     js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
     assert js('state.achievements.quarter.amount>0 && state.achievements.reserve.required>0')
-    assert primary.get_attribute('data-action') == 'followGoal:lab'
+    js("chooseAmbition(state,'invention');updateUI(true)")
+    assert primary.get_attribute('data-action') == 'upgradePath:1'
+
     before = js('state.money')
     primary.click()
     research = page.locator('#win-lab [data-action="research:1"].press-pick')
@@ -204,6 +207,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
     goal.click()
     assert js('guidePlant(state).p.id!==1')
+    assert js("careerOptions(state).has('series')")
+    js("chooseAmbition(state,'series');updateUI(true)")
     assert goal.get_attribute('data-goal') == 'series'
     js("plantAt(state,1).offer=null;chooseAmbition(state,'control');updateUI(true)")
     assert js('guidePlant(state).price===stakeValue(plantAt(state,1),41)')
@@ -214,6 +219,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.locator('#win-plant [data-action="shares:41"]').click()
     goal.click()
     # The first takeover unlocks delegation. Further takeovers remain an explicit choice.
+    js("chooseAmbition(state,'director');updateUI(true)")
     panel.locator('[data-fold=guide-stages] > summary').click()
     assert goal.get_attribute('data-goal') == 'director' and '1 / 7' in panel.inner_text()
     assert primary.get_attribute('data-action') == 'visit:1'
@@ -223,19 +229,18 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
           updateUI(true)""")
     assert 'Industriemagnat' in panel.inner_text() and '7 / 7' in panel.inner_text()
+    js("chooseAmbition(state,'lead',marketChallenge(state).product);updateUI(true)")
     primary.click()
     assert page.locator('#win-volumes').is_visible()
     # A real jam must go away as soon as the cart moves again.
     page.set_viewport_size({'width': 390, 'height': 844})
-    notice = page.locator('#notifications [data-panel=guide]').first
+    notice = page.locator('#notifications .jam [data-panel=order]').first
     js("""panels.replaceChildren();state=startShift(state.identity);
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
-    assert js('state.cart.stopped') and 'Hilfe' in notice.inner_text()
+    assert js('state.cart.stopped') and notice.is_visible()
     notice.click()
-    assert primary.get_attribute('data-action') == 'compareDoor'
-    assert all(w in panel.inner_text() for w in js('[employee(state,5).name,employee(state,6).name]'))
-    page.locator('#counter').click()
-    page.locator('#win-order .order-slip').click()
+    page.locator('#win-order .order-slip').first.click()
+    assert goal.get_attribute('data-goal') == 'layout'
     assert page.locator('#win-order [data-action=compareDoor]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
     receipt = page.locator('#notifications div.notice[data-level=success]').filter(has_text='rollt wieder')
@@ -252,9 +257,11 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
     assert js('state.cart.stopped && controlledPlants(state)===3')
     notice.click()
-    assert primary.get_attribute('data-action') == 'compareDoor'
+    page.locator('#win-order .order-slip').first.click()
+    compare = page.locator('#win-order [data-action=compareDoor]')
+    assert compare.is_visible()
     js('state.deliveries=2;updateUI(true)')
-    assert primary.get_attribute('data-action') == 'compareDoor'
+    assert compare.is_visible()
 
     # The next majority is affordable today, but payroll would take us into the red.
     js("""panels.replaceChildren();state=startShift(state.identity);
@@ -262,8 +269,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           chooseAmbition(state,'control');updateUI(true)""")
     goal.click()
     before = js('state.money')
-    assert primary.get_attribute('data-action') == 'panel:order'
-    assert panel.locator('[data-action="followGoal:compare"]').count() == 0
+    assert primary.get_attribute('data-action') == 'followGoal:compare'
     panel.locator('[data-fold=funding-control] > summary').click()
     assert panel.locator('.loss').is_visible()
     js("state.job=null;updateUI(true)")
@@ -272,22 +278,23 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert page.locator('#win-product [data-action="offerSort:profit"]').get_attribute('aria-pressed') == 'true'
     assert js('state.money') == before and not js('state.orderQueue.length')
 
-    # A missing dock overrides growth advice. All entry points lead to the same remedy.
+    # A missing dock leads to the same remedy from both problem views and the alert.
     js("""panels.replaceChildren();state.skills.push(14);state.job=state.contracts[14];
           state.product=14;state.purchase=null;state.money=1200;updateUI(true)""")
-    for kind in ('order', 'production', 'guide'):
+    for kind in ('order', 'production'):
         assert js("id=>{openPanel(id);return coach.hidden||!coach.tip.anchor}", kind)
         if kind == 'order':
             page.locator('#win-order .order-slip').click()
         assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
-    primary.click()
+    assert goal.get_attribute('data-goal') == 'control'
+    assert alert.get_attribute('data-action') == 'followGoal:dock'
+    alert.click()
     assert page.locator('#win-water [data-action="buildDock"]').is_enabled() and js('state.money===1200')
 
     # Buying the last affordable units must work at the displayed price.
     js("""panels.replaceChildren();state=startShift(state.identity);state.purchase=null;
           state.money=10.80;state.materials[0]=1.33;state.presses[0].state='Material fehlt';updateUI(true)""")
-    goal.click()
-    primary.click()
+    alert.click()
     buy = page.locator('#win-market [data-action="buy:7"]')
     assert '10 M' in buy.inner_text() and buy.is_enabled()
     assert buy.get_attribute('data-intent') == 'accept' and buy.is_visible()
@@ -297,14 +304,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Navigate to the faulty press or the smog source, without paying for a repair.
     js("""panels.replaceChildren();state.presses[0].health=0;updateUI(true)""")
-    goal.click()
-    assert primary.get_attribute('data-action') == 'panel:press0'
-    assert primary.evaluate("e=>!!buttonHelp(e)")
-    primary.click()
+    assert alert.get_attribute('data-panel') == 'press0'
+    assert alert.evaluate("e=>!!buttonHelp(e)")
+    alert.click()
     assert page.locator('#win-press0').is_visible()
     js("state.presses[0].health=100;state.fumes=91;updateUI(true)")
-    goal.click()
-    primary.click()
+    alert.click()
     assert js("overlay==='Abluft' && state.money===0.80") and page.locator('#win-overlays').is_visible()
     # One real second moves the trolley and the lift at full speed, at two seconds per day.
     assert js("""()=>{
@@ -347,6 +352,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         for(const station of activeStations(s)) station.made=38
         s.packed=2
         s.stock[1]=100
+        chooseAmbition(s,'invention',s.product,{tech:guideResearch(s)})
         s.purchase=null
         updateUI(true)
     }""")
@@ -355,22 +361,22 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert target_cash == 124 and 'Es fehlen noch 30 M' in panel.inner_text()
     assert abs(panel.locator('.goal-saving i').evaluate('e=>parseFloat(e.style.width)') - 9400 / target_cash) < 0.01
     assert '24 × Werkzeugkästen' in panel.inner_text() and 'Schnittholz' in panel.inner_text()
-    assert not any(term in panel.inner_text() for term in ('Angebote vergleichen', 'Tiefster Kontostand', 'Holzlinie'))
-    assert primary.get_attribute('data-action') == 'panel:order'
-    calculation = panel.locator('[data-fold=funding-research]')
+    assert not any(term in panel.inner_text() for term in ('Tiefster Kontostand', 'Holzlinie'))
+    assert primary.get_attribute('data-action') == 'followGoal:compare'
+    calculation = panel.locator('[data-fold=funding-invention]')
     assert not calculation.evaluate('e=>e.open')
     calculation.locator('summary').click()
     assert 'Fehlbetrag' in calculation.inner_text()
     primary.click()
-    assert page.locator('#win-order').is_visible()
+    assert page.locator('#win-product').is_visible()
     page.keyboard.press('Escape')
     assert panel.is_visible() and calculation.evaluate('e=>e.open') and js('state.money===94')
     js("state.job=null;state.delivered=state.packed=0;state.accounts=[{month:17,amount:154,name:'Eil'}];updateUI(true)")
-    assert primary.get_attribute('data-action') == 'panel:cash' and '+154,00' in panel.inner_text()
+    assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154,00' in panel.inner_text()
     js("state.accounts=[];updateUI(true)")
     assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154' not in panel.inner_text()
     js('state.money=nextGuideGoal(state).funding.required;updateUI(true)')
-    assert primary.get_attribute('data-action') == 'followGoal:lab' and not panel.locator('.goal-saving').count()
+    assert primary.get_attribute('data-action') == 'upgradePath:19' and not panel.locator('.goal-saving').count()
 
     # After the free solution, help and the replayed tour must not sell a second intervention.
     js("""panels.replaceChildren();state=startShift(state.identity);sharedBreaks(state,false)
@@ -381,5 +387,31 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert all(text in page.locator('#coach').inner_text() for text in ['120', '24', 'Packtisch'])
     assert js('state.money===foundingCash&&!state.talks')
 
+    # A previous change without measured gain must offer a deliberate switch.
+    js('''()=>{
+        setHints('off')
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.talks=false
+        openPanel('guide')
+        updateUI(true)
+    }''')
+    before = js('JSON.stringify(state.guideTarget)')
+    panel.locator('[data-action=guidePick]').click()
+    assert page.locator('#win-career [data-fold=ambitions]').evaluate('e=>e.open')
+    assert js('JSON.stringify(state.guideTarget)') == before
+    page.locator('#win-career [data-action="ambition:automatic"]').click()
+    assert goal.get_attribute('data-goal') == 'automatic'
+
+    # Only new progress on this goal animates the star once.
+    assert js("""()=>{
+        state.job.autoPacks=4
+        updateUI(true)
+        const star=$('#guide svg'), animations=star.getAnimations()
+        if(animations.length!==1||$('#guide').dataset.score!=='4 / 12') return false
+        animations[0].cancel()
+        updateUI(true)
+        return !star.getAnimations().length
+    }""")
     assert not errors, errors
     print(f'Guide passed with seven languages, {len(viewports)} viewports, delivery, lab, takeovers and production stops.')

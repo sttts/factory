@@ -35,7 +35,7 @@ def play(engine, width, height):
                 page.locator(scope).screenshot(path=Path(gettempdir()) / f'factory-rise-{width}-{tag}.png')
 
         def act(panel, action):
-            selector = f'#win-{panel} [data-action="{action}"]'
+            selector = f'#win-{panel} [data-action="{action}"]:visible'
             assert page.locator(selector).first.evaluate('b=>!!buttonHelp(b)'), action
             open_item(selector)
 
@@ -96,6 +96,9 @@ def play(engine, width, height):
         open_item('#guide')
         capture('guide', '#win-guide')
         open_item('#win-guide [data-fold=guide-stages] > summary')
+        pinned = js('JSON.stringify(state.guideTarget)')
+        act('guide', 'guideStep:4')
+        assert js('JSON.stringify(state.guideTarget)') == pinned
         act('guide', 'volumes:0')
         assert 'Vorsprung' in page.locator('#win-volumes').inner_text()
         capture('volumes', '#win-volumes')

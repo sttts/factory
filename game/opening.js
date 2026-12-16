@@ -183,17 +183,21 @@ function openingInvestment(s) {
 
 function openingGuide(s,goal,card) {
   const jam=openingJam(s),quote=openingChoice(s)?openingDoor(s):null
-  const compare=quote&&!quote.issue?button('Tür und Pausen vergleichen','compareDoor'):''
+  const compare=quote&&!quote.issue&&canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor'):''
+  const stagger=quote&&!compare?button('Pausen versetzen · 0 M','talks'):''
   const focus=(label,key)=>button(label,'followGoal:'+key)
   const cart=focus('Wagen zeigen','cart')
   const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
     focus('Packtisch','table'),focus('Versand','shipping'))
   const status=passageProgress(s)
-  const tip=jam||(!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
+  const pending=s.remodel||s.doorWork?.length||s.problemFollowup&&!s.problemFollowup.result
+  const switchGoal=!quote&&!pending
+  const tip=switchGoal?'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.':
+    jam||(!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
     'Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.')
-  const head=status?row('Durchgang',status):''
+  const head=status?row('Durchgang',status):stagger?openingAlternatives(quote):''
   const view=s.purchase?focus('Anlieferung','truck'):s.time<10&&!jam?focus('Maschinen','machine'):cart
-  const actions=[compare||link('Engpässe','constraints'),view,
+  const actions=[compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
     s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
   const details=s.job?
     '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+openingOrder(s)+'</details>':''

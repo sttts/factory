@@ -8,6 +8,8 @@ function noteAchievement(s,key,facts={}) {
   if(s.trial||s.design||s.lost||!knownAchievement(key)||s.achievements?.[key]) return
   const event={key,time:s.time,month:s.month,site:0,companyName:s.identity?.companyName||'FACTORY AG',
     directorName:s.identity?.directorName,product:s.product,customer:s.job?.name||'',...facts}
+  const id=occasionId(key,event)
+  if(id) event.eventId=id
   const events=s.achievements??={}
   events[key]=event
   onAchievement?.(s,event)

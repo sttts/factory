@@ -186,15 +186,15 @@ function noticePoint(s,item) {
   }
 }
 
-// The alarm shelf and the optional guide offer the same immediate aid.
+// The emergency owns its deadline and action. Leave the star on the company's chosen task.
 function emergencyNotices(s) {
   const actions=[]
   const add=(key,title,detail,panel,caption,period)=>actions.push({key,level:'critical',title,detail,panel,caption,period})
   const event=s.incident
   if(event) {
     const end=event.until,start=event.start??end-(event.kind==='Sabotage'?2*MONTH:24)
-    const detail='Stillstand · noch '+countdown(end-s.time)+' s'
-    if(event.victim!==undefined) add('accident',event.kind+' · '+event.name,detail,'safety','Erste Hilfe',{start,end})
+    const detail=(event.victim===undefined?'Stillstand':event.name)+' · noch '+countdown(end-s.time)+' s'
+    if(event.victim!==undefined) add('accident',event.kind,detail,'safety','Erste Hilfe',{start,end})
     else if(s.money<event.cost) add('incident',event.kind,detail+' · '+mark(event.cost),'bank','Hausbank',{start,end})
     else add('incident',event.kind+(event.kind==='Feuer'?' · '+s.presses[0].name:''),
       detail,null,'Soforthilfe · '+mark(event.cost),{start,end})
@@ -513,11 +513,16 @@ notificationShelf.addEventListener('click',e=>{
   if(panel==='land'&&state.network.auction) selectedLot=state.network.auction.id
   if(panel==='market') marketIndex=state.product
   if(panel==='management') deskRole='report'
-  if(item&&button.dataset.action) {
+  if(button.dataset.action) {
     e.stopPropagation()
     buttonSound()
     const [command,arg]=button.dataset.action.split(':')
-    return industryAction(state,command,arg)
+    if(item) return industryAction(state,command,arg)
+
+    // Shelf shortcuts have no parent window. Only dispatch remedies that need no window state.
+    if(command==='problem') return showProblem(button.dataset.action.slice(8))
+    if(command==='finishPlan') return proposeFinish(state,+arg)
+    if(command==='followGoal') return guideAction(state,command,arg)
   }
 })
 
@@ -670,6 +675,7 @@ function renderNotices(s,cards) {
     nextNotice.setAttribute('aria-label',actionHelp('nextNotice'))
   }
   if(cards.length>1) setLabel(nextNotice,'+'+(cards.length-1))
+
   // Keep the first-aid route within reach even if newer alerts fill a phone screen.
   const emergency=cards.findIndex(c=>['accident','incident','strike'].includes(c.key))
   const critical=emergency<0?cards.findIndex(c=>c.level==='critical'):emergency

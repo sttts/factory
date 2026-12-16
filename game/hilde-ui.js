@@ -60,8 +60,10 @@ function receptionMessage(s,win={}) {
   const archive=history.length>1||history.length&&!line?
     '<div class="hilde-pages">'+button('← Frühere Notiz','hilde:older',!!line&&index===history.length-1)+
     button('→ Neuere Notiz','hilde:newer',!index)+'</div>':''
+  const goal=nextGuideGoal(s)
+  const target=link('★ '+goal.title+(goal.score?' · '+goal.score:''),'career')
   return '<section class="hilde-note">'+heading+'<div class="hilde-speech">'+stamp+paragraph(copy)+
-    (controls.length?'<div class="hilde-actions">'+controls.join('')+'</div>':'')+'</div>'+archive+'</section>'
+    (controls.length?'<div class="hilde-actions">'+controls.join('')+'</div>':'')+'</div>'+archive+group(target)+'</section>'
 }
 
 // Revalidate after deliveries, staff changes or a takeover between paint and click.

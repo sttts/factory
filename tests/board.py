@@ -33,6 +33,21 @@ def check(engine):
                 }
             }""", months)
 
+        # The next dividend appears once in the calendar and agrees with the actual board payment.
+        js("""()=>{
+            replaceGame(startShift(state.identity),null,0)
+            tradeEquity(state,40)
+            book(state,363,'Customer','sale')
+        }""")
+        advance(2)
+        js("openPanel('cash');updateUI(true)")
+        calendar = page.locator('#win-cash')
+        assert 'Aktionärsdividende' in calendar.inner_text() and '64,20' in calendar.inner_text()
+        expected = js('forecastCash(state).next')
+        advance(1)
+        assert js('state.money') == expected
+        assert 'Aktionärsdividende' not in calendar.inner_text()
+
         js('replaceGame(startShift(state.identity),null,0);openPanel("bank");updateUI(true)')
         click('panel:exchange')
         click('equity:51')
