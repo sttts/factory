@@ -120,6 +120,7 @@ jobs:
           python tests/bank.py --packed
           python tests/cash-book.py
           python tests/touch.py
+          python tests/window-drag.py
       - name: Check characters, visits and the seven localisations
         if: matrix.suite == 'opening'
         run: |

@@ -611,9 +611,10 @@ function positionDealMenu() {
   if(!activeMenu) return
   restoreHeight(activeMenu)
   const top=$('#business').getBoundingClientRect().top
+  activeMenu.style.maxHeight=Math.max(0,top-10)+'px'
+  if(activeMenu.style.top) return refitWindow(activeMenu)
   const left=activeMenu.trigger.getBoundingClientRect().left
   activeMenu.style.bottom=(innerHeight-top+4)+'px'
-  activeMenu.style.maxHeight=Math.max(0,top-10)+'px'
   activeMenu.style.left=Math.max(5,Math.min(left,innerWidth-activeMenu.offsetWidth-5))+'px'
 }
 
@@ -623,6 +624,7 @@ function closeDealMenu(restore=false) {
   activeMenu=null
   sceneDirty=true
   menu.hidden=true
+  resetDialogPosition(menu)
   if(menu.classList.contains('reading-large')) expandReading(menu,false)
   menu.game=null
   menu.trigger.setAttribute('aria-expanded','false')

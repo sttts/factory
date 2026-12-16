@@ -9,32 +9,43 @@ panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window
 for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 
 function titleHandle(target) {
-  return !target.closest('button,select,input,a')&&target.closest('.title,#boxArt')
+  return target.closest('#catalogue [data-edit=palette]')||
+    !target.closest('button,select,input,a')&&target.closest('.title,#boxArt,.plan-head,#project>b,#planner>strong')
 }
 
 // A visitor's window can move from the desk into a native modal. Drag its current container.
 function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
-  const title=titleHandle(e.target)
-  if(!title) return
-  const floating=title.closest('dialog,#officeCall,#party,.lost.paper'),panel=title.closest('.window')
-  const win=floating||panel
-  if((!floating&&panel?.parentElement!==panels)||win.classList.contains('reading-large')) return
+
+  // A phone can retarget the first few pixels of a heading to the neighbouring Back button.
+  const hit=e.pointerType==='touch'&&e.target.closest('button')?document.elementFromPoint(e.clientX,e.clientY):e.target
+  const title=hit&&titleHandle(hit)
+  if(!title||!title.contains(e.target)) return
+  const win=e.currentTarget===panels?title.closest('.window'):e.currentTarget
+  if(!win||win.classList.contains('reading-large')) return
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
-  if(!floating&&panels.lastElementChild!==panel) {
-    panels.append(panel)
+  if(win.parentElement===panels&&panels.lastElementChild!==win) {
+    panels.append(win)
     sceneDirty=true
   }
+  title.moved=false
   title.setPointerCapture(e.pointerId)
   title.onpointermove=event=>{
     if(event.pointerId!==e.pointerId) return
-    if(floating) floating.style.margin='0'
-    else panel.classList.remove('cascade')
-    win.style.bottom=win.style.right='auto'
+    if(!title.moved) {
+      if(Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)<5) return
+      title.moved=true
+      win.style.margin='0'
+      if(planWindows.includes(win)) {
+        for(const other of planWindows) other.classList.toggle('raised',other===win)
+      }
+      win.classList.remove('cascade')
+      win.style.bottom=win.style.right='auto'
+    }
     moveWindow(win,event.clientX-x,event.clientY-y)
-    if(coach.tip?.host===panel) placeHint()
+    if(coach.tip?.host===win) placeHint()
   }
   title.onlostpointercapture=event=>{
     if(event.pointerId===e.pointerId) title.onpointermove=title.onlostpointercapture=null
@@ -47,6 +58,8 @@ function resetDialogPosition(dialog) {
 
 // Keep a dragged dialog on screen after rotation, language changes and growing lists.
 const deskDialogs=document.querySelectorAll('dialog')
+const planWindows=[$('#planner'),$('#catalogue'),$('#project')]
+const toolWindows=[...planWindows,layerMenu,supplierMenu]
 const partyCard=document.getElementById('party')
 for(const btn of partyCard.querySelectorAll('button:not([data-panel])')) btn.onclick=dismissParty
 const dialogLayout=new ResizeObserver(()=>{
@@ -55,6 +68,7 @@ const dialogLayout=new ResizeObserver(()=>{
   for(const dialog of deskDialogs) {
     if(dialog.open&&dialog.style.left) moveWindow(dialog,dialog.offsetLeft,dialog.offsetTop)
   }
+  for(const tool of toolWindows) if(!tool.hidden) refitWindow(tool)
 })
 dialogLayout.observe(document.body)
 dialogLayout.observe(officeCard)
@@ -62,12 +76,13 @@ dialogLayout.observe(partyCard)
 dialogLayout.observe(notificationShelf)
 
 // A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
-for(const host of [panels,officeCard,partyCard,...deskDialogs]) {
+for(const host of [panels,officeCard,partyCard,...deskDialogs,...toolWindows]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
-    if(e.cancelable&&e.target!==boxArt&&titleHandle(e.target)) e.preventDefault()
+    if(e.cancelable&&e.target!==boxArt&&!e.target.closest('button')&&titleHandle(e.target)) e.preventDefault()
   },{passive:false})
 }
+for(const host of toolWindows) dialogLayout.observe(host)
 for(const dialog of deskDialogs) {
   dialogLayout.observe(dialog)
   dialog.addEventListener('close',()=>resetDialogPosition(dialog))

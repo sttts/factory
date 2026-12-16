@@ -121,6 +121,7 @@ function installLayerMenu() {
 }
 
 function closeLayerMenu() {
+  resetDialogPosition(layerMenu)
   layerMenuOpen=false
   layerPreview=null
   layerMenu.hidden=true

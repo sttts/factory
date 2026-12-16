@@ -5,6 +5,10 @@ function worksite() { return floorPlan?.draft||state }
 function initPlan() {
   // The planner skips the usual office refresh. Give it the map without answering the call.
   hideCall()
+  for(const panel of planWindows) {
+    resetDialogPosition(panel)
+    panel.classList.remove('raised')
+  }
   floorPlan={...newRemodel(state),catalogue:true,category:camera.width>=800?'all':null,
     folded:camera.width<800&&camera.height>camera.width}
   document.body.classList.add('planning')
@@ -432,6 +436,7 @@ function installPlanner() {
     const {edit,category,plan,prerequisite,tech}=b.dataset
     if(prerequisite) return visitFromPlan(prerequisite,tech)
     if(category) return showCategory(category,e.detail>0)
+    if(edit==='palette'&&e.detail&&b.moved) return
     if(edit==='palette') floorPlan.catalogue=!floorPlan.catalogue
     else if(edit==='matrix') return showCategory('all',e.detail>0)
     else if(edit) planFixed(edit)

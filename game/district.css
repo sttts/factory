@@ -78,7 +78,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 
 /* Keep the first installation in view and avoid rewrapping the whole sheet on a map preview. */
 @media (max-width:479px) {
-  #windows .window.parts.map-preview:last-child { left:8px !important; right:7px; max-height:50% !important }
+  #windows .window.parts.map-preview:last-child { left:8px; width:calc(100% - 15px); max-height:50% !important }
   .part-chain.part-focus { margin-top:0 }
   .part-note { font-size:13px; line-height:1.2; margin-block:3px; gap:6px }
   .part-note .mug { width:40px; height:42px }
@@ -283,8 +283,8 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 @media (max-width:760px) {
   main[aria-modal] #windows .window,
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
-    left:60px !important; right:6px; top:auto !important; bottom:calc(54px - var(--zoom-gain)) !important;
-    width:auto; max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
+    left:60px; right:6px; top:auto; bottom:calc(54px - var(--zoom-gain));
+    width:calc(100% - 66px); max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
   }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
 }
@@ -303,7 +303,7 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 @media (min-width:480px) and (max-width:760px) and (max-height:490px) {
   main[aria-modal] #windows .window,
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
-    left:auto !important; bottom:4px !important; width:min(54vw,364px);
+    left:auto; bottom:4px; width:min(54vw,364px);
     max-height:calc(100% - var(--map-inset,8px)) !important;
   }
 

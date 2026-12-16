@@ -1,0 +1,128 @@
+"""Move map tools, construction and reports by their titles in the packed game."""
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_workshop
+
+
+game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def check(browser, touch):
+    page = browser.new_page(viewport={'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 820},
+                            locale='de-DE', has_touch=touch, is_mobile=touch)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(game.as_uri(), timeout=30000)
+    found_workshop(page)
+    js = page.evaluate
+    js("setHints('off');updateUI(true);render(state)")
+    if touch:
+        cdp = page.context.new_cdp_session(page)
+
+    def click(selector):
+        item = page.locator(selector).first
+        (item.tap if touch else item.click)()
+
+    def move(selector, dx, dy, handle='.title'):
+        # Opening a map tool can move the camera on its first paint.
+        page.wait_for_function('!sceneDirty')
+        win = page.locator(selector)
+        title = win.locator(handle).first
+        box, head = win.bounding_box(), title.bounding_box()
+        x, y = head['x'] + 50, head['y'] + head['height'] / 2
+        camera = js('cameraPosition()')
+        assert title.evaluate('(el,p)=>el.contains(document.elementFromPoint(...p))', [x, y]), selector
+        if touch:
+            for event, fraction in [('touchStart', 0), ('touchMove', .5), ('touchMove', 1), ('touchEnd', None)]:
+                points = [] if fraction is None else [{'x': x + fraction * dx, 'y': y + fraction * dy}]
+                cdp.send('Input.dispatchTouchEvent', {'type': event, 'touchPoints': points})
+        else:
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + dx, y + dy, steps=3)
+            page.mouse.up()
+
+        # Let both the live update and the resize observer run before checking the final location.
+        js('updateUI(true);new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
+        after = win.bounding_box()
+        assert after and abs(after['x'] - box['x'] - dx) <= 1, (selector, box, after)
+        assert abs(after['y'] - box['y'] - dy) <= 1 and after['width'] == box['width'], (selector, box, after)
+        assert camera == js('cameraPosition()'), (selector, camera, js('cameraPosition()'))
+        assert js('!drag && !pinch && !fingers.size'), selector
+        assert title.evaluate('(el,p)=>el.contains(document.elementFromPoint(...p))', [x + dx, y + dy]), selector
+
+    # A title drag must never collapse the catalogue, choose a tile or confirm a purchase.
+    cash = js('state.money')
+    click('#planToggle')
+    move('#catalogue', -25, 30, '[data-edit=palette]')
+    assert js('floorPlan.catalogue && !building')
+    click('[data-edit=palette]')
+    assert js('!floorPlan.catalogue')
+    move('#planner', -25, -75 if touch else 65, '.plan-head')
+    click('#planner [data-edit=fold]')
+    assert js('floorPlan.folded') != touch
+    click('[data-edit=palette]')
+    click('[data-category=utilities]')
+    click('[data-plan=fan]')
+    move('#project', -24, -45, 'b')
+    assert js('!project.positions.length && !state.remodel && floorPlan.result.empty && state.money') == cash
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    assert js('!floorPlan')
+
+    # Horizontal movement also works on a short landscape phone.
+    if touch:
+        page.set_viewport_size({'width': 667, 'height': 375})
+        page.wait_for_function('camera.width===667')
+    for tool in ['region', 'fleet', 'constraints']:
+        click(f'[data-tool={tool}]')
+        move('#win-' + tool, -90, 0)
+        click('#win-' + tool + ' .title [data-action=close]')
+        assert js('!toolView')
+    if touch:
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_function('camera.width===390')
+    click('[data-tool=region]')
+    move('#win-region', -20, -90 if touch else 40)
+    atlas = page.locator('#win-region .title').bounding_box()
+    click('[data-action="atlasTab:land"]')
+    click('[data-action="panel:district"]')
+    move('#win-district', -20, -90 if touch else 40)
+    click('#win-district .return-atlas')
+    assert page.locator('#win-region .title').bounding_box() == atlas
+    click('#win-region .title [data-action=close]')
+    click('[data-tool=overlays]')
+    move('#layerMenu', -24, 54)
+    click('[data-layer-close]')
+    click('[data-deal=purchase]')
+    move('#supplierMenu', 0, -72)
+    if touch:
+        page.set_viewport_size({'width': 667, 'height': 375})
+        page.wait_for_function('camera.width===667 && supplierMenu.offsetTop+supplierMenu.offsetHeight<=innerHeight')
+        click('#supplierMenu [data-action=readingSize]')
+        click('#supplierMenu [data-action=readingSize]')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_function('camera.width===390')
+    click('#supplierMenu [data-queue=close]')
+
+    # Tall reports can slide down to uncover the map and return without losing the reading position.
+    js("openPanel('bank');updateUI(true)")
+    body = page.locator('#win-bank .content')
+    scroll = body.evaluate('el=>{el.scrollTop=20;return el.scrollTop}')
+    assert scroll > 0
+    move('#win-bank', 0, 98 if touch else 40)
+    move('#win-bank', 0, -98 if touch else -40)
+    assert body.evaluate('el=>el.scrollTop') == scroll
+    click('#win-bank .title [data-action=close]')
+    assert js('!panels.childElementCount && !activeMenu && layerMenu.hidden')
+    assert not errors, errors[:2]
+    page.close()
+    print('Window dragging and subsequent actions OK', 'touch' if touch else 'mouse')
+
+
+with sync_playwright() as pw, pw.chromium.launch() as browser:
+    check(browser, True)
+    check(browser, False)

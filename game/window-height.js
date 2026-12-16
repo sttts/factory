@@ -64,8 +64,9 @@ function stretchReading(win,grip,e) {
     if(!changed&&Math.abs(delta)<3) return
     changed=true
     const h=Math.round(Math.max(minimum,Math.min(limit,height+(top?-delta:delta))))
+    if(win.parentElement===panels) win.style.maxHeight=''
     setReadingHeight(win,h)
-    if(win.parentElement===panels) {
+    if(win.parentElement===panels||win.style.top) {
       win.classList.remove('cascade')
       win.style.margin='0'
       win.style.bottom=win.style.right='auto'
@@ -101,7 +102,7 @@ function installReadingWindow(win) {
     toggle()
   }
 
-  // The supplier list stays attached to its button on the business strip.
+  // The supplier list opens right above the business strip and grows upwards.
   for(const edge of supplier?['upper']:['upper','lower']) {
     const grip=document.createElement('div')
     grip.className='height-grip '+edge

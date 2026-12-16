@@ -1012,16 +1012,29 @@ function deskX(left,room,preferred=left) {
 
 // Clamp dragged windows to the same pixel bounds when the desktop changes size.
 function moveWindow(win,x,y) {
-  const modal=win.matches('dialog,.lost.paper')
-  const right=(modal?innerWidth:deskWidth())-win.offsetWidth
-  const bottom=(modal?innerHeight:world.parentElement.clientHeight)-win.offsetHeight
+  const fixed=win.matches('dialog,.lost.paper,#supplierMenu')
+  const right=(fixed?innerWidth:deskWidth())-win.offsetWidth
+  const height=fixed?innerHeight:world.parentElement.clientHeight
+  const limit=fixed?0:deskTop(),top=Math.max(limit,Math.round(y))
+
+  // On a phone a report can fill the whole desk. Let its body scroll as the title moves down.
+  if(!fixed&&win.parentElement===panels) {
+    if(!win.refit) {
+      win.refit=new ResizeObserver(()=>refitWindow(win))
+      win.refit.observe(win)
+    }
+    win.style.maxHeight=''
+    if((innerWidth<=760||innerHeight<=500)&&win.offsetHeight>height-top) {
+      win.style.maxHeight=Math.max(180,height-top)+'px'
+    }
+  }
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
-  win.style.top=Math.max(modal?0:deskTop(),Math.min(bottom,Math.round(y)))+'px'
+  win.style.top=Math.max(limit,Math.min(height-win.offsetHeight,top))+'px'
 }
 
 // Don't overwrite the saved location with the bounds of a maximised window.
 function refitWindow(win) {
-  if(win.style.top&&!win.classList.contains('reading-large')) moveWindow(win,win.offsetLeft,win.offsetTop)
+  if(win.style.top&&!win.classList.contains('reading-large')&&win.offsetWidth) moveWindow(win,win.offsetLeft,win.offsetTop)
 }
 
 // The first window leaves three steps free on its left. Older titles stay within reach.
@@ -1042,7 +1055,7 @@ function cascadeWindows(wins,left,width,height) {
     const win=wins[i]
     if(!win.style.top) {
       x=deskX(left,width-win.offsetWidth,x)
-      win.style.left=x+'px'
+      win.style.setProperty('--desk-x',x+'px')
       win.style.setProperty('--desk-y',y+'px')
       win.classList.add('cascade')
     } else x=win.offsetLeft
@@ -1062,7 +1075,7 @@ function compareWindows(wins,left,width) {
   let count=0
   for(const win of wins) {
     if(count&&(!win.pinned||left+win.offsetWidth+148>width)) break
-    if(!win.style.top) win.style.left=deskX(left,width-win.offsetWidth)+'px'
+    if(!win.style.top) win.style.setProperty('--desk-x',deskX(left,width-win.offsetWidth)+'px')
     left=win.offsetLeft+win.offsetWidth+9
     count++
   }
