@@ -62,20 +62,26 @@ test('relief offers are negotiable, dated and cannot be accepted twice',()=>{
 test('capital calls stay in the paper while stale catch-all warnings retire on reload',()=>{
   const flags=model(`
     let s=startShift()
-    const first=plantAt(s,1),next=plantAt(s,2)
+    const first=plantAt(s,1)
     const extra=s.news[0].extra
     rescueCall(s,first)
     const quiet=!s.noticeBoard?.length&&!s.messages.length&&s.news[0].extra===extra
     const strip=businessItems(s).some(t=>t.key.startsWith('rival:'))
     announce(s,siteFor(first).name+' · Kapital gesucht','warning','region','rival-help')
     announce(s,'Vertragsende','warning','clients','renew:1')
-    s.month++
-    s.time=s.month*MONTH
-    rescueCall(s,next)
     s=deserialize(serialize(s))
-    publish(s)
+    const restored=s.noticeBoard.length===1&&s.noticeBoard[0].key==='renew:1'&&!Object.keys(s.achievements||{}).length
+
+    // The first real close earns the reserve certificate. A second call and reload must add no further alerts.
+    s.time=MONTH
+    monthEnd(s)
+    rescueCall(s,plantAt(s,2))
+    const text=serialize(s)
+    s=deserialize(text)
     const p=plantAt(s,1)
-    ;[quiet,!strip,s.noticeBoard.length===1,s.noticeBoard[0].key==='renew:1',s.messages.some(m=>m.text.includes('Kapital gesucht')),
+    ;[quiet,!strip,restored,serialize(s)===text,s.noticeBoard.map(n=>n.key).join()==='renew:1,career:reserve',
+      s.achievements.reserve.amount===279,s.achievements.reserve.month===1,s.history[0].month===0,s.history[0].profit===0,
+      s.messages.some(m=>m.text.includes('Kapital gesucht')),
       s.news[0].industry[0].id===2,s.news[1].industry[0].id===1,!rescueRisk(s,p),!rescueRisk(s,plantAt(s,2)),
       tradeShares(s,p,1),holding(p)===1,rescueRisk(s,p)==='Beteiligung · 1 %',tradeShares(s,p,-1),!rescueRisk(s,p)]
   `)

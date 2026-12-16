@@ -12,14 +12,24 @@ test('pre-retrofit companies keep their obligations and receive neither parts no
       const s=deserialize(JSON.stringify(file))
       if(machineAssets(s).some(o=>o.fitting||o.retrofit||hardwareRate(s,o)!==1)||s.firstRetrofit||s.fittingKeys)
         throw Error('Unexpected hardware in '+name)
-      return [name,serialize(s)]
+      const text=serialize(s)
+      if(serialize(deserialize(text))!==text) throw Error('Unstable migration in '+name)
+      return [name,text]
     }))
   `)
   const deadlines=s=>[s.job,...(s.orderQueue||[])].map(o=>o.due)
   for(const [name,{state:old}] of Object.entries(saves)) {
-    const s=JSON.parse(copies[name]).state
+    const s=JSON.parse(copies[name]).state,expected=structuredClone(old)
+
+    // Existing invoices gain stable identities, but no payment or career credit.
+    assert.equal(s.job.lotId,1,name)
+    assert.equal(s.job.source,'legacy',name)
+    expected.accounts.forEach((a,i)=>Object.assign(a,{lotId:i+2,source:'legacy'}))
+    assert.deepEqual(s.settlements.rows,[],name)
+    assert.equal(s.settlements.since,old.time,name)
+    assert.ok(!s.earlierFirsts?.includes('reserve'),name)
     for(const key of ['money','assetValue','ledger','accounts','stock','skills','contracts','patents','research',
-      'messages','checks','completedResearch']) assert.deepEqual(s[key],old[key],name+' '+key)
+      'messages','checks','completedResearch','achievements']) assert.deepEqual(s[key],expected[key],name+' '+key)
     assert.deepEqual(s.network.upgrades,old.network.upgrades,name)
     assert.deepEqual(deadlines(s),deadlines(old),name)
   }

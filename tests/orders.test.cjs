@@ -327,20 +327,29 @@ test('only information expires, and accepting an offer clears only the matching 
 })
 
 test('one tick can announce last month’s profit and this month’s gifts without redating an old notice',()=>{
-  const results=model(`
+  const [before,after]=model(`
     const s=startShift()
     s.noticeBoard=[{key:'career',text:'Marktführer',level:'success',panel:'career'}]
-    s.time=MONTH
-    s.month=1
     s.money=100000
-    recordPosting(s,42.58,'sale')
-    publish(s)
-    const copy=deserialize(serialize(s))
-    const [old,profit,extra,gift]=copy.noticeBoard
-    ;[old.time,old.month,profit.time===extra.time&&gift.time===profit.time,profit.month,extra.month,gift.month,
-      copy.achievements.profit.amount,copy.achievements.profit.month,copy.noticeBoard.length]
+    book(s,42.58,'Auftrag','sale')
+    s.time=MONTH
+    monthEnd(s)
+    const saved=serialize(s)
+    ;[JSON.parse(saved).state,deserialize(saved)]
   `)
-  assert.deepEqual([...results],[undefined,undefined,true,0,1,1,42.58,0,4])
+  assert.deepEqual(after.noticeBoard,before.noticeBoard)
+  assert.deepEqual(after.achievements,before.achievements)
+  assert.deepEqual(Array.from(after.noticeBoard,n=>[n.key,n.time,n.month]),[
+    ['career',undefined,undefined],['career:profit',30,0],['extra:Gold',30,1],
+    ['tribute:chef-stein',30,1],['career:reserve',30,1]
+  ])
+
+  // The reserve is measured after this month's payroll and utilities, separately from last month's profit.
+  assert.equal(after.history[0].operating,42.58)
+  assert.equal(after.achievements.profit.amount,42.58)
+  assert.equal(after.achievements.profit.month,0)
+  assert.equal(after.money,100021.58)
+  assert.equal(after.achievements.reserve.amount,after.money)
 })
 
 test('reject invalid dates, dated warnings and synthetic celebration cards on reload',()=>{
