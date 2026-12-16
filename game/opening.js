@@ -66,7 +66,7 @@ function openingDoor(s) {
 }
 function openingAlternatives(quote) {
   const cost=quote.issue||mark(quote.cost)+' · '+countdown(quote.duration)+' s'
-  return '<section class="opening-choice">'+row('Abwarten','0 M · Prämie in Gefahr')+
+  return '<section class="opening-choice">'+row('Abwarten','0 M · Eilauftrag in Gefahr')+
     row('Durchgang planen',cost)+row('Pausen versetzen','0 M · Stimmung kann sinken')+'</section>'
 }
 function holidayRequest(s) {
@@ -80,9 +80,9 @@ function holidayRequest(s) {
     '<small>Der Restauftrag läuft weiter. Bei Verspätung entfällt nur der Zuschlag.</small></aside>'
 }
 function openingOutcome(s) {
-  if(s.network.holiday==='geliefert') return row('✓ Weihnachtsprämie','+32 M')
+  if(s.network.holiday==='geliefert') return row('✓ Weihnachts-Eilauftrag','+32 M')
   if(s.network.holiday==='verpasst'&&s.month===2) return paragraph(s.foundingProduct?
-    'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.':
+    'Der Eilzuschlag entfällt. Der Restauftrag bleibt bestehen.':
     'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
   if(s.network.holiday!=='offen') return ''
   return row('Bis Ende Dezember · +32 M',Math.min(24,s.delivered)+' / 24 · '+clockText(countdown(2*MONTH-s.time)))+meter(100*Math.min(24,s.delivered)/24)

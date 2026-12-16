@@ -12,7 +12,7 @@ Zeigt den Verladeplatz.|Show where the truck is loaded.|Montre où le camion est
 {0} und {1} plaudern im Durchgang. Der Wagen kommt nicht zum Packtisch.|{0} and {1} are chatting in the doorway. The cart can’t reach the packing table.|{0} et {1} bavardent dans le passage. Le chariot ne peut pas atteindre la table d’emballage.|{0} e {1} chiacchierano nel passaggio. Il carrello non arriva al banco di imballaggio.|{0} y {1} charlan en el paso. La carretilla no llega a la mesa de embalaje.|{0}と{1}が通路で立ち話中。台車が梱包台に行けません。|{0}和{1}在门口聊天，推车到不了包装台。
 Bis Ende Dezember|By the end of December|Avant fin décembre|Entro fine dicembre|Hasta finales de diciembre|12月末まで|12月底前
 Abwarten|Wait|Attendre|Aspetta|Esperar|様子を見る|等一等
-Prämie in Gefahr|Bonus at risk|Prime en danger|Premio a rischio|Prima en riesgo|ボーナスが危うい|奖金可能泡汤
+Eilauftrag in Gefahr|Rush order at risk|Commande express en danger|Ordine urgente a rischio|Pedido urgente en riesgo|特急注文が危ない|加急订单面临风险
 Stimmung kann sinken|Morale may drop|Le moral peut baisser|Il morale può calare|Puede bajar el ánimo|士気が下がる可能性あり|士气可能下降
 Pausen versetzt|Breaks staggered|Pauses décalées|Pause scaglionate|Pausas escalonadas|休憩を時差制に変更|已错峰休息
 Zweiter Durchgang|Second door|Second passage|Secondo varco|Segundo paso|2本目の通路|第二条通道

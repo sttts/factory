@@ -409,6 +409,7 @@ def check_deal_diagrams(page):
     page.mouse.move(5, 5)
     forecast = page.locator('#win-order .order-forecast')
     assert forecast.locator('.race-track').evaluate(percent) == 50
+    assert 'Weihnachts-Eilauftrag' in forecast.inner_text()
     assert '12 / 24 verladen' in forecast.inner_text() and '30. Dez 1950' in forecast.inner_text()
     assert page.locator('#win-order .order-money b').inner_text() == holiday.locator('b').inner_text()
     before = js('serialize(state)')

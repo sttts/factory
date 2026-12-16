@@ -1,7 +1,7 @@
 'use strict'
 
 registerLocale(`
-Die ersten 24 von {0} zählen für die Prämie.|The first 24 of {0} count toward the bonus.|Les 24 premières unités sur {0} comptent pour la prime.|I primi 24 pezzi su {0} contano per il premio.|Las primeras 24 de {0} unidades cuentan para la prima.|全{0}個のうち最初の24個がボーナスの対象です。|订单共{0}件，前24件计入奖金目标。
+Die ersten 24 von {0} zählen für den Eilauftrag.|The first 24 of {0} count toward the rush order.|Les 24 premières unités sur {0} comptent pour la prime.|I primi 24 pezzi su {0} contano per il premio.|Las primeras 24 de {0} unidades cuentan para la prima.|全{0}個のうち最初の24個がボーナスの対象です。|订单共{0}件，前24件计入奖金目标。
 Die erste Lieferung ist bezahlt. Du musst nichts bestellen.|The first delivery is paid for. No need to order anything.|La première livraison est payée. Rien à commander.|La prima consegna è pagata. Non devi ordinare nulla.|La primera entrega está pagada. No tienes que pedir nada.|最初の納品分は支払い済みです。発注は不要です。|首批货款已付，无需下单。
 Der Weg zum Versand|The route to dispatch|Le trajet vers l’expédition|Il percorso verso la spedizione|El camino hasta el envío|出荷までの流れ|发货流程
 Auftrag zeigen|Show order|Voir la commande|Mostra ordine|Ver pedido|受注を見る|查看订单
@@ -38,7 +38,7 @@ function businessFacts(s,item) {
     lot(job)
     line('Lieferfrist',dateAt(job.due),'Startkapital',mark(s.startingCash??200))
     if(s.network.holiday==='offen') {
-      lines.push('<div class="call-bonus"><b>Die ersten 24 von '+job.qty+' zählen für die Prämie.</b>'+
+      lines.push('<div class="call-bonus"><b>Die ersten 24 von '+job.qty+' zählen für den Eilauftrag.</b>'+
         row('Bis Ende Dezember · +32 M',s.delivered+' / 24')+meter(100*s.delivered/24)+'</div>')
     }
     if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))

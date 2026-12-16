@@ -308,7 +308,7 @@ function sceneKeepsake(s,e) {
   if(e.key==='premium') {
     const note=thanksFromBuyer[e.product]
     const address=tr('An die Belegschaft von {0}').replace('{0}',()=>firm)
-    return '<section class="scene-letter"><small>'+date+' · Weihnachtsprämie · +'+mark(e.amount)+'</small>'+
+    return '<section class="scene-letter"><small>'+date+' · Weihnachts-Eilauftrag · +'+mark(e.amount)+'</small>'+
       '<b translate="no">'+address+'</b>'+paragraph(note)+
       '<div class="scene-sign">'+buyer+'</div><small>'+lot+'</small></section>'
   }

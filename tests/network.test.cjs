@@ -136,6 +136,28 @@ test('dependent technologies require both parents, further automation leaves the
   assert.deepEqual([...r],[true,3,4,true,true,10,true,true,true])
 })
 
+test('Christmas rush fee is immediate, once only and separate from the full order and its payment',()=>{
+  const states=model(`
+    Object.keys(startingIndustries).map(Number).map(id=>{
+      const s=startShift(null,id,112350),order=s.job,qty=order.qty,due=order.due,initial=s.money
+      s.delivered=23
+      holidayDelivery(s)
+      if(s.money!==initial||s.network.holiday!=='offen') throw Error('early')
+      s.delivered=24
+      holidayDelivery(s)
+      holidayDelivery(s)
+      if(s.job!==order||order.qty!==qty||order.due!==due||s.settlements.rows.length) throw Error('receipt')
+      const late=startShift(null,id,112350)
+      late.month=2
+      late.delivered=24
+      holidayDelivery(late)
+      return s.money===initial+32&&s.ledger[0].reason.startsWith('Weihnachts-Eilauftrag · ')&&
+        late.network.holiday==='verpasst'&&late.money===initial&&late.job.qty===qty
+    })
+  `)
+  assert.deepEqual([...states],[true,true,true,true])
+})
+
 test('Christmas premium, tender and reputation depend on actual deliveries and player choices',()=>{
   const r=model(`
     const a=startShift(),b=startShift()
@@ -147,7 +169,7 @@ test('Christmas premium, tender and reputation depend on actual deliveries and p
     submitTender(b,10)
     const name=b.orderQueue[0].name
     selectOrder(b,marketLot(b,0))
-    ;[a.network.holiday,b.network.holiday,b.ledger.filter(l=>l.reason.includes('Weihnachtsprämie')).length,
+    ;[a.network.holiday,b.network.holiday,b.ledger.filter(l=>l.reason.includes('Weihnachts-Eilauftrag')).length,
       !!a.orderQueue.length,b.orderQueue[0].tender,b.orderQueue[0].name===name,b.orderQueue[1].spot]
   `)
   assert.deepEqual([...r],['verpasst','geliefert',1,false,true,true,true])

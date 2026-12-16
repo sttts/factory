@@ -640,7 +640,7 @@ function passageChoices({choices,result:q,base}) {
   const impossible=holiday&&!holiday.some(p=>p.earned)
   const reward=!bonus?'':impossible?'<div class="plan-error">'+tr('Prämie für keine Option erreichbar.')+'</div>':
     '<div class="trial-bonus">'+tr('Bis Ende Dezember')+' · '+bonus.shipped+' / 24 <b>'+
-    (bonus.earned?'✓ +32 M':tr('Prämie in Gefahr'))+'</b></div>'
+    (bonus.earned?'✓ +32 M':tr('Eilauftrag in Gefahr'))+'</b></div>'
   const {race}=current
   const due=race?'<div class="trial-date"><span>'+tr('Verladung')+' '+(race.load==null?tr('Prognose offen'):'≈ '+shipmentStamp(race.load))+
     '</span><span>'+(race.risk==='early'?'✓ ':race.risk==='late'||race.risk==='tight'?'⚠ ':'')+tr('Frist')+' '+shipmentStamp(race.due)+'</span></div>':''

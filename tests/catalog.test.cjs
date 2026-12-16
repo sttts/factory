@@ -100,7 +100,7 @@ test('one company can fund research, manufacture and sell all 62 products from t
 
     // Observe real sales and correlate the ledger entry with the customer's unpaid invoice.
     onPayment=(state,amount,reason,point,type)=>{
-      if(type!=='sale'||state!==s||reason.startsWith('Weihnachtsprämie · ')) return
+      if(type!=='sale'||state!==s||reason.startsWith('Weihnachts-Eilauftrag · ')) return
       const i=unpaid.findIndex(item=>item.customer===reason&&item.income===amount&&item.due===s.month)
       audit(i>=0&&s.ledger[0].amount===amount&&s.ledger[0].reason===reason,'duplicate or unrecognised receipt')
       const [paid]=unpaid.splice(i,1)

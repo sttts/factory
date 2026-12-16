@@ -7,7 +7,7 @@ const receipts=new WeakMap()
 onPayment=(s,amount,reason,point,type)=>{
   const cents=Math.round(amount*100)
   if(!cents||s.trial||document.hidden||!focused) return
-  if(cents>0&&type==='sale') cashSound(s,reason.startsWith('Weihnachtsprämie · '))
+  if(cents>0&&type==='sale') cashSound(s,reason.startsWith('Weihnachts-Eilauftrag · '))
   const [u,v]=iso(...point)
   if(!receipts.has(s)) receipts.set(s,[])
   const list=receipts.get(s)

@@ -266,14 +266,14 @@ function orderDiagram(s,item) {
     const result=margin<=0?'! '+tr('Verzug')+' '+clock:
       race.risk==='tight'?'! '+tr('Frist gefährdet'):'✓ '+tr('Zeitpuffer')+' '+clock
     const progress=lotProgress(entry.order,entry.done,!!entry.line)
-    const title=item.key==='holiday'?'★ '+tr('Weihnachtsprämie')+' · +32 M':tr(products[product].name)
+    const title=item.key==='holiday'?'★ '+tr('Weihnachts-Eilauftrag')+' · +32 M':tr(products[product].name)
     const heading=race.start>race.now?entry.order.qty+' × '+title:title
     return '<section class="load-race '+race.risk+'"><strong>'+heading+'</strong>'+raceHeading(race,progress)+
       loadingTrack(product,race,progress.percent)+
       '<b class="race-margin">'+result+'</b></section>'
   }
 
-  if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachtsprämie'),tr('Prognose offen'))
+  if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachts-Eilauftrag'),tr('Prognose offen'))
 
   // Open-market sales have no deadline. A blocked job has no credible finish date.
   const offer=entry?.order||s.proposals?.[0]
@@ -457,7 +457,7 @@ function renderDealLabel(btn,item,clock) {
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
   if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
     btn.lang=language
-    const label={auction:'Auktion',holiday:'Prämie',tender:'Ausschreibung',cash:'Zahlungen'}[key]||title
+    const label={auction:'Auktion',holiday:'Eilauftrag',tender:'Ausschreibung',cash:'Zahlungen'}[key]||title
     const brief=['offers','tender','auction'].includes(key)?detail.replace(/ · [^·]+$/,''):detail
     setLabel(btn.querySelector('strong'),tr(label))
     setLabel(btn.querySelector('small'),(item.ready?'→ ':'')+tr(brief))
@@ -899,7 +899,7 @@ function showOrderForecast(win,s,row,entry,plan,bonus,n,swaps) {
   if(choices) choices.hidden=s.network.holiday!=='offen'||order.qty<24||done>=24
   if(choices&&!choices.hidden) {
     setLabel(choices.firstElementChild,tr('Auftrag'))
-    setLabel(choices.lastElementChild,'★ '+tr('Weihnachtsprämie')+' · +32 M')
+    setLabel(choices.lastElementChild,'★ '+tr('Weihnachts-Eilauftrag')+' · +32 M')
     choices.firstElementChild.setAttribute('aria-pressed',String(!bonus))
     choices.lastElementChild.setAttribute('aria-pressed',String(!!bonus))
   }
@@ -920,7 +920,7 @@ function renderOrderRow(row,entry,n,plan,figures,forecast,bonus) {
   const target=bonus?.order||order
   const due=target.spot?'':' · '+tr(dateAt(target.due))
   const left=bonus?.left??entry.left
-  const label=bonus?'Prämie':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
+  const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
   const risk=plan?.issue||plan?.late
   setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)

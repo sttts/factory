@@ -122,7 +122,7 @@ function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) 
 // An outdated note stays readable, but has no prices, expired shortcuts or reminder.
 const filedLines={
   first:'Der erste Auftrag ist vom Tisch. Ich habe ihn gerade erst aufgeräumt.',
-  premium:'Die Prämienfrist ist um. Der Kalender lässt nicht mit sich handeln.',
+  premium:'Die Frist für den Eilauftrag ist um. Der Kalender lässt nicht mit sich handeln.',
   order:'Die Auftragslage hat sich geändert. Lassen Sie den Füller noch zu.',
   supply:'Der Materialbedarf hat sich geändert. Der alte Bestellzettel kommt ins Altpapier.',
   invoice:'Die Rechnung steht nicht mehr auf der offenen Liste. Ein Platz weniger zum Staubwischen.',

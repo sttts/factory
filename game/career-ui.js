@@ -402,7 +402,7 @@ function keepsakeDetail(s,e) {
   switch(key) {
     case 'product':return label+row(item,customer)
     case 'invoice':return row(customer,qty+' × '+item)+row('Rechnungsbetrag',cost)+row('Zahlungskalender',dateAt(e.due))
-    case 'premium':return row(customer,qty+' × '+item)+row('Weihnachtsprämie',cost)
+    case 'premium':return row(customer,qty+' × '+item)+row('Weihnachts-Eilauftrag',cost)
     case 'regular':return row(customer,qty+' × Aufträge')+row(item,cost)
     case 'pallet':return row(item,qty+' Stück')
     case 'buying':return row('Einkauf','3 / 3')

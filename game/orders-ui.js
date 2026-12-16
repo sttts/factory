@@ -521,7 +521,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
 
   // The optional rush fee expires independently of the signed order and its payment.
   const bonus=s.deliveries?'':s.network.holiday==='offen'?
-    panelFold('rush-fee','Weihnachtsprämie',holidayRequest(s)):openingOutcome(s)
+    panelFold('rush-fee','Weihnachts-Eilauftrag',holidayRequest(s)):openingOutcome(s)
   const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
     (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
   const logistics=row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+

@@ -166,7 +166,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         updateUI(true)
         return !$('#guide svg').getAnimations().length
     }""")
-    assert '✓ Weihnachtsprämie' in page.locator('#win-order').inner_text()
+    assert '✓ Weihnachts-Eilauftrag' in page.locator('#win-order').inner_text()
     assert '+32 M' in page.locator('#win-order').inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
     goal.click()

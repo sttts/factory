@@ -228,7 +228,7 @@ function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}=
   const {due,load,gap,risk}=race
   const progress=lotProgress(o,done,packed)
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
-  const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Prämienfrist':'Lieferfrist',shipmentStamp(due))
+  const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 

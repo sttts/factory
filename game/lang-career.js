@@ -26,6 +26,7 @@ Erste neue Serie|First new series|Première nouvelle série|Prima nuova serie|Pr
 Dreimal selbst eingekauft|Three manual purchases|Trois achats manuels|Tre acquisti manuali|Tres compras manuales|自分で3回仕入れる|三次手动采购
 Erste Palette|First pallet|Première palette|Primo pallet|Primer palé|最初のパレット|首托货物
 Engpass behoben|Bottleneck cleared|Goulot résolu|Collo di bottiglia risolto|Cuello de botella resuelto|ボトルネック解消|瓶颈已消除
+Eilauftrag|Rush order|Commande express|Ordine urgente|Pedido urgente|特急注文|加急订单
 Weihnachts-Eilauftrag|Christmas rush order|Commande express de Noël|Urgenza di Natale|Pedido exprés de Navidad|クリスマス特急注文|圣诞急单
 Auf eigenen Beinen|Standing on our own|Voler de ses propres ailes|Sulle nostre gambe|Por cuenta propia|独り立ち|自力更生
 Ein solides Unternehmen|A solid business|Une entreprise solide|Un’impresa solida|Una empresa sólida|堅実な会社|稳健经营
