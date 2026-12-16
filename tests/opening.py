@@ -66,6 +66,7 @@ def play(browser, choice, width, height):
     page.wait_for_timeout(200)
     capture('welcome')
     activate(page.locator('#guide'))
+    activate(page.locator('#deskMenu [data-destination=guide]'))
     js("window.startGuide=$('#win-guide')")
     assert primary.get_attribute('data-action') == 'compareDoor'
     activate(guide.locator('[data-action="followGoal:truck"]').first)
@@ -251,7 +252,6 @@ def play(browser, choice, width, height):
         # A player can still reinvest the receipt immediately by pinning research.
         activate(guide.locator('[data-action="panel:career"]').first)
         career = page.locator('#win-career')
-        activate(career.locator('.ambition [data-fold=ambitions] > summary'))
         if not page.locator('#win-career [data-action="ambition:invention"]').is_visible():
             activate(page.locator('#win-career [data-fold=all-goals] > summary'))
         activate(career.locator('[data-action="ambition:invention"]'))

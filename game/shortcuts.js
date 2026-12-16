@@ -15,6 +15,7 @@ function objectWindow(o) {
   return match||document.getElementById('win-object')
 }
 function bookmarkTarget(s,win) {
+  if(win.proposal) return
   const id=win.dataset.kind
   if(id==='plant') return plantAt(s,siteIndex)
   if(shortcutPanels.includes(id)) return id

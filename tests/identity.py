@@ -374,6 +374,7 @@ def check(engine):
         page.reload(timeout=30000)
         assert js('state.product===16 && state.foundingProduct===16 && state.objects[0].type==="loom"')
         page.locator('#guide').click()
+        page.locator('#deskMenu [data-destination=guide]').click()
         assert js("$('#win-guide').innerText.includes(tr('Stoffballen'))")
         assert 'Krümel' not in page.locator('#win-guide').inner_text()
         page.locator('header [data-panel=clock]').click()

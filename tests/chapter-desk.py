@@ -39,6 +39,94 @@ def play(engine, width, height):
             assert not errors, errors
             assert content.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 
+        # A preview never changes the goal. Checking the card geometry before any subsequent click
+        # catches WebKit moving a just-selected card out of sight when an open list is rebuilt.
+        js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
+        act(page.locator('#guide'))
+        assert page.locator('#deskMenu [role=menuitem]').all_text_contents() == ['Aktuelles Ziel', 'Karriere']
+        act(page.locator('#deskMenu [data-destination=career]'))
+        assert panel.locator('[role=tab]').count() == 5
+        assert panel.locator('[role=tab][aria-disabled=true]').count() == 4
+        assert not panel.locator('[data-action="ambition:auto"]').count()
+        assert not panel.locator('.goal-list > [data-goal=punctual]').count()
+        assert not panel.locator('.last-party:visible').count()
+        assert not js('state.ambition')
+        act(fold('all-goals').locator(':scope > summary'))
+        order = panel.locator('.goal-card').evaluate_all('cards=>cards.map(c=>c.dataset.goal)')
+        for key in ('automatic', 'capital'):
+            card = panel.locator(f'.goal-card[data-goal="{key}"]')
+            card.evaluate("e=>e.scrollIntoView({block:'center'})")
+            top = card.bounding_box()['y']
+            previous = js('JSON.stringify(state.guideTarget)')
+            if key == 'automatic':
+                act(card.locator('.card-read'))
+                assert page.locator('#win-goalPreview .title span').first.inner_text() == 'Zielvorschau'
+                assert js('JSON.stringify(state.guideTarget)') == previous
+                assert not page.locator('#win-goalPreview .title [data-action=panelStar]').count()
+                act(page.locator('#win-goalPreview [data-action=goalBack]'))
+                assert abs(card.bounding_box()['y'] - top) < 4
+                act(card.locator('.card-read'))
+                act(page.locator('#win-goalPreview .goal-select button').first)
+            else:
+                act(card.locator('button:last-child'))
+            assert js('state.guideTarget.key') == key
+            assert panel.locator('.goal-card').evaluate_all('cards=>cards.map(c=>c.dataset.goal)') == order
+            assert panel.locator('.goal-star').count() == 1 and card.locator('.goal-star').count() == 1
+            assert not panel.locator('button .goal-star').count()
+            assert abs(card.bounding_box()['y'] - top) < 4, (key, top, card.bounding_box())
+        act(card.locator('button:last-child'))
+        assert page.locator('#win-guide .guide-head').get_attribute('data-goal') == 'capital'
+        assert page.locator('#win-guide .goal-voice').is_visible()
+        aside = page.locator('#win-guide .goal-voice.beside')
+        assert aside.count() == int(not mobile)
+        if not mobile:
+            win = page.locator('#win-guide')
+            assert aside.bounding_box()['x'] + aside.bounding_box()['width'] < win.bounding_box()['x']
+            pos = win.bounding_box()
+            js("moveWindow($('#win-guide'),120,20)")
+            assert aside.bounding_box()['x'] > win.bounding_box()['x'] + pos['width']
+            js("moveWindow($('#win-guide'),400,20)")
+            assert aside.bounding_box()['x'] + aside.bounding_box()['width'] < win.bounding_box()['x']
+        act(page.locator('#win-guide [data-action=close]'))
+        assert abs(card.bounding_box()['y'] - top) < 4
+        js("""()=>{
+            state.earlierFirsts=['chapter1','chapter2']
+            updateUI(true)
+        }""")
+        assert panel.locator('[aria-selected=true]').get_attribute('id') == 'chapter-2'
+        assert panel.locator('[role=tab][aria-disabled=true]').count() == 2
+        assert panel.locator('.chapter-checks .meter').count() == 1
+        act(panel.locator('#chapter-0'))
+        assert panel.locator('#chapter-0').get_attribute('aria-selected') == 'true'
+        assert not panel.locator('.goal-list').count()
+        act(panel.locator('#chapter-2'))
+        assert panel.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'capital'
+        capture('chapters')
+
+        # Inspect another goal from the career page without consuming the original details window.
+        act(card.locator('button:last-child'))
+        guide = page.locator('#win-guide')
+        stage = guide.locator('[data-fold=guide-stages]')
+        act(stage.locator(':scope > summary'))
+        career_link = guide.locator('[data-action="panel:career"]').first
+        career_link.evaluate("e=>e.scrollIntoView({block:'center'})")
+        origin = guide.locator('.content').evaluate('e=>e.scrollTop')
+        act(career_link)
+        for how in ('goalBack', 'close', 'Escape'):
+            act(panel.locator('.chapter-checks [data-action="goalPreview:stable"]'))
+            assert page.locator('#win-goalPreview .guide-head').get_attribute('data-goal') == 'stable'
+            if how == 'Escape':
+                page.keyboard.press('Escape')
+            else:
+                act(page.locator(f'#win-goalPreview [data-action={how}]'))
+            assert js('[...panels.children].map(w=>w.id)') == ['win-guide', 'win-career']
+        act(panel.locator('.title [data-action=close]'))
+        assert stage.evaluate('e=>e.open') and guide.is_visible()
+        # A taller returning window can show more at the end of the document.
+        assert guide.locator('.content').evaluate(
+            '(e,y)=>Math.abs(e.scrollTop-Math.min(y,e.scrollHeight-e.clientHeight))<4', origin)
+        assert js('state.guideTarget.key') == 'capital'
+
         # Use the actual posting callbacks. Keep the third invoice open across a save while viewing an unrelated goal.
         js("""()=>{
             setSpeed(0)
@@ -64,6 +152,7 @@ def play(engine, width, height):
             openPanel('career')
         }""")
         capture('goal')
+        act(fold('career-finances').locator(':scope > summary'))
         act(fold('career-payments').locator(':scope > summary'))
         act(fold('career-forecast').locator(':scope > summary'))
         capture('forecast', fold('career-forecast'))
@@ -85,6 +174,7 @@ def play(engine, width, height):
         }""")
         assert js('paidWindow(state)===2700&&positiveStreak(state)===3')
         capture('settled', fold('career-payments'))
+        act(fold('memories').locator(':scope > summary'))
         act(fold('keepsake-chapter1').locator(':scope > summary'))
         capture('certificate', fold('keepsake-chapter1'))
         certificate = fold('keepsake-chapter1')
@@ -139,9 +229,11 @@ def play(engine, width, height):
         assert star.get_attribute('data-goal') == 'paidCash'
         if mobile:
             act(star)
+            act(page.locator('#deskMenu [data-destination=guide]'))
         else:
             star.focus()
             page.keyboard.press('Enter')
+            page.locator('#deskMenu [data-destination=guide]').press('Enter')
         guide = page.locator('#win-guide')
         guide.wait_for()
         text = guide.inner_text()

@@ -38,6 +38,9 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(cmd==='careerTab') return 'filter'
+  if(['goalPreview','goalBack','goalOpen','goalMemory','goalProof'].includes(cmd)) return 'view'
+  if(cmd==='ambition') return 'recommend'
   if(action==='pace:cancel') return 'decline'
   if(cmd==='pace'&&btn.closest('.drum-sheet')) return 'filter'
   if(action==='deskBook:closed') return 'accept'
@@ -90,8 +93,8 @@ function dialogIntent(btn,kind) {
 // A recommendation belongs to the current task. The same product appears in several different windows.
 const dialogSteps={
   lost:'[data-action="readVerdict"], .inside-page + .group [data-action="reset"]',
-  career:'.ambition > button:enabled, .ambition > .group > button:first-child',
-  guide:'.guide-head ~ p + .group > button:first-child',
+  career:'.goal-card[aria-current] [data-action=goalOpen]:last-child',
+  guide:'.goal-select [data-action^="ambition:"], .guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
   prepare:'.proposal-next button:enabled',
   visit:'[data-action="appointment:resume"]',

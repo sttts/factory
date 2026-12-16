@@ -47,12 +47,13 @@ def play(engine, width, height):
             updateUI(true)
         }""")
         open_item('#guide')
+        open_item('#deskMenu [data-destination=guide]')
         act('guide', 'panel:career')
-        open_item('.ambition summary')
         if not page.locator('#win-career [data-action="ambition:brand"]').is_visible():
             open_item('#win-career [data-fold=all-goals] > summary')
         act('career', 'ambition:brand')
-        act('career', 'imprint:0')
+        open_item('#win-career .goal-card[aria-current] button:last-child')
+        act('guide', 'imprint:0')
         assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")
         js("""()=>{
             const s=state
@@ -96,6 +97,7 @@ def play(engine, width, height):
             render(state)
         }""")
         open_item('#guide')
+        open_item('#deskMenu [data-destination=guide]')
         capture('guide', '#win-guide')
         open_item('#win-guide [data-fold=guide-stages] > summary')
         pinned = js('JSON.stringify(state.guideTarget)')
@@ -108,7 +110,9 @@ def play(engine, width, height):
         capture('office', '#win-office')
         act('office', 'panel:career')
         career = page.locator('#win-career')
+        open_item('#win-career [data-fold=career-more] > summary')
         assert '7 / 7' in career.inner_text()
+        open_item('#win-career [data-fold=memories] > summary')
         assert career.locator('.keepsakes details').count() >= 9
         open_item('#win-career [data-fold="keepsake-brand"] summary')
         assert 'Tomatissimo 50' in career.inner_text()

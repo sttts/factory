@@ -269,3 +269,50 @@ test('the next suggestion reacts to an actual supply gap or low morale, never to
   `)
   assert.deepEqual([...result],[true,true,true,false,false,true,true])
 })
+
+test('the purchasing mandate is its own saved target with a real buyer and both limits',()=>{
+  const results=run(`
+    let s=startShift()
+    const before=careerOptions(s).has('delegated')
+    s.purchasesLearned=3
+    careerFirst(s,'buying',{product:0,qty:3})
+    const offered=careerOptions(s).has('delegated')
+    chooseAmbition(s,'delegated')
+    s=deserialize(serialize(s))
+    const afterLoad=[s.ambition,s.guideTarget.site]
+    appointExecutive(s,0,'buying',1)
+    const unit=managementUnit(s,0)
+    unit.policy.price=0
+    setMandate(s,0,'buying',2)
+    const empty=[nextGuideGoal(s).score,careerDone(s,'delegated')]
+    unit.policy.budget=0
+    changeLimit(s,0,'price',0)
+    if(careerDone(s,'delegated')) throw Error('no budget')
+    const restored=deserialize(serialize(s))
+    if(restored.ambition!=='delegated'||nextGuideGoal(restored).score!=='2 / 3') throw Error('lost mandate')
+    changeLimit(s,0,'budget',0)
+    const after=deserialize(serialize(s))
+    ;[before,offered,...afterLoad,...empty,after.achievements.delegated.site,!!after.ambition,
+        careerOptions(after).has('delegated'),after.purchasesLearned]
+  `)
+  assert.deepEqual([...results],[false,true,'delegated',0,'2 / 3',false,0,false,false,3])
+})
+
+test('browsing a proposal is read only and a distant July order is not urgent in November',()=>{
+  const result=run(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    const view=serialize(s)
+    const offers=careerOptions(s)
+    const urgent=()=>careerSuggestions(s,offers,s.guideTarget.key).has('punctual')
+    const before=urgent()
+    const offer=offers.get('regular')
+    const target=ambitionSubject(s,'regular',s.product,offer)
+    const readOnly=view===serialize(s)
+    s.job.due=s.month
+    const now=urgent()
+    chooseAmbition(s,'regular',s.product,offer)
+    ;[before,now,readOnly,target.customer===s.job.name,JSON.stringify(target)===JSON.stringify(s.guideTarget)]
+  `)
+  assert.deepEqual([...result],[false,true,true,true,true])
+})

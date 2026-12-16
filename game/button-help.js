@@ -22,6 +22,12 @@ function buttonHelp(btn) {
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
+  if(command==='careerTab') return chapterHelp(state,+arg)
+  if(command==='goalPreview') return tr('Zielvorschau')+' · '+tr(guideTitles[arg])
+  if(command==='goalOpen') return goalHelp()
+  if(command==='goalBack') return tr('Zurück')+' · '+tr('Karriere')
+  if(command==='goalMemory'||command==='goalProof') return tr(command==='goalMemory'?'Erinnerungen':'Abrechnung zeigen')+' · '+tr(albumTitles[arg])
+  if(command==='ambition') return tr('Ziel wählen')+' · '+tr(guideTitles[arg])
   if(btn.id==='clearLayer') return actionHelp('overlay','Keine')
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)
@@ -212,6 +218,9 @@ function previewDeal(button,rect) {
 }
 
 function fillHelpBubble(current) {
+  if(current.id==='guide'||current.closest('.goal-card')||current.dataset.destination==='guide') {
+    return showGoalHint(current,helpBubble)
+  }
   if(current.deal?.stock) {
     supplyDiagram(state,current.deal,helpBubble)
     return true

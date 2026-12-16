@@ -2,9 +2,9 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
-  constraints:'Engpässe',labMachines:'Maschinen aufrüsten',career:'Ziele & Erinnerungen',
+  constraints:'Engpässe',labMachines:'Maschinen aufrüsten',career:'Karriere',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
-  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Weg zum Industriemagnaten',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
+  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Aktuelles Ziel',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
@@ -1038,6 +1038,7 @@ function moveWindow(win,x,y) {
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
   win.style.top=Math.max(limit,Math.min(height-win.offsetHeight,top))+'px'
   if(win.id==='win-plant') placeGateNote()
+  if(win.dataset.kind==='guide') placeCareerVoice(win)
 }
 
 // Don't overwrite the saved location with the bounds of a maximised window.
@@ -1064,7 +1065,9 @@ function cascadeWindows(wins,left,width,height) {
     if(!win.style.top) {
       const roomForGate=!i&&win.id==='win-plant'&&width-left-win.offsetWidth>=240&&
         win.querySelector('.visitor-pass.locked')
-      x=deskX(left,width-win.offsetWidth,roomForGate?Math.max(x,left+240):x)
+      const roomForAdvice=!i&&win.dataset.kind==='guide'&&width-left-win.offsetWidth>=280
+      const gutter=roomForGate?240:roomForAdvice?280:0
+      x=deskX(left,width-win.offsetWidth,Math.max(x,left+gutter))
       win.style.setProperty('--desk-x',x+'px')
       win.style.setProperty('--desk-y',y+'px')
       win.classList.add('cascade')
@@ -1153,6 +1156,7 @@ function arrangeDesk() {
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
   if(wins.some(win=>win.id==='win-plant')) placeGateNote()
+  if(current.dataset.kind==='guide') placeCareerVoice(current)
   if(count===wins.length||current.id==='win-labTree') return
 
   // Only pinned comparisons and product history need controls beyond the title bar.
@@ -1223,6 +1227,7 @@ function refreshPanel(win) {
     win.objectTarget=selected
   }
   updateWindowControls(state,win)
+  if(win.dataset.kind==='guide') setLabel(win.querySelector('.title span'),tr(win.proposal?'Zielvorschau':titles.guide))
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
   if(win.id==='win-worker') setLabel(win.querySelector('.title span'),tr(inWorkerTalk(win)?'Gespräch':titles.worker))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
@@ -1233,6 +1238,8 @@ function refreshPanel(win) {
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   if(text===win.lastText) return
   const content=win.querySelector('.content')
+  // WebKit can reset the reading position while replacing open lists.
+  const careerTop=win.id==='win-career'?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
   const folds=new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
@@ -1242,13 +1249,6 @@ function refreshPanel(win) {
   // Preserve deliberate opens and closes, but honour the initial state of a new section.
   for(const el of content.querySelectorAll('details[data-fold]')) {
     if(folds.has(el.dataset.fold)) el.open=folds.get(el.dataset.fold)
-
-    // Reveal the choices below a long goal card only on a deliberate open.
-    if(el.dataset.fold==='ambitions'||el.dataset.fold==='all-goals') {
-      el.querySelector('summary').onclick=()=>requestAnimationFrame(()=>{
-        if(el.open&&el.isConnected) el.scrollIntoView({block:'start'})
-      })
-    }
   }
   if(win.id==='win-prepare') setLabel(win.querySelector('.title span'),tr(win.preparedLot?'Produktion vorbereiten':titles.prepare))
   if(win.id==='win-press0'||win.id==='win-press1') win.querySelector('.title span').textContent=tr(titles[win.dataset.kind])
@@ -1266,6 +1266,7 @@ function refreshPanel(win) {
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   const expansion=content.querySelector('.line-plan')
   if(expansion) drawExpansionPicture(state,expansion)
+  if(win.dataset.kind==='guide') placeCareerVoice(win)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
   if(portraitCanvas) {
@@ -1285,5 +1286,6 @@ function refreshPanel(win) {
     setup(prior)
   }
   win.lastText=text
+  if(careerTop!=null) content.scrollTop=careerTop
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }

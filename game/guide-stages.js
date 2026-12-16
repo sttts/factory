@@ -115,7 +115,7 @@ function guidePages(s,win,goal) {
   const auto=win?.guideStep===undefined
   const tabs=guideStages.map((title,i)=>'<button data-action="guideStep:'+i+'" aria-pressed="'+(step===i)+'">'+title+'</button>')
   const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+chapterChecklist(s,chapters[step])+page(s)+
-    '<nav>'+tabs.join('')+button('Automatik','guideStep:auto',auto)+'</nav></section>'
+    '<nav>'+tabs.join('')+button('Aktuelles Kapitel','guideStep:auto',auto)+'</nav></section>'
   return panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
     chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
 }
@@ -137,11 +137,7 @@ function openAutomation(s,role,id=s.product) {
 
 function guidePageAction(s,command,arg,win) {
   if(command==='guidePick') {
-    openPanel('career')
-    const picker=$('#win-career [data-fold=ambitions]')
-    picker.open=true
-    picker.querySelector('summary').focus()
-    picker.scrollIntoView({block:'start'})
+    openPanel('career','pick')
   } else if(command==='guideStep') {
     win.guideStep=guideStages[+arg]?+arg:undefined
     refreshPanel(win)

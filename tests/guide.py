@@ -96,11 +96,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     primary = panel.locator('.primary-action')
     goal.hover()
     page.locator('#buttonHelp').wait_for()
-    assert page.locator('#buttonHelp').inner_text() == js('goalHelp()')
+    assert js("tr(nextGuideGoal(state).title)") in page.locator('#buttonHelp .goal-hint').inner_text()
     help_texts = "() => ['','truck','market','lab','site-1'].map(key=>goalHelp(key))"
     german = js(help_texts)
     assert all(german) and len(set(german)) == 5
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
 
     # The goal stays between News and the clock. Research and Help remain in the business strip.
     viewports = [(1920, 1080), (1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]
@@ -124,7 +125,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   star.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
                   r.height>=40 && content.scrollWidth<=content.clientWidth+1 &&
                   r.width>=40 && $('#counter').getBoundingClientRect().width>=(innerWidth<600?40:80) &&
-                  $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
+                  $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Karriere') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
                   star.dataset.score==='0 / 1' && star.lastElementChild.textContent===tr('Durchgang verbessern') &&
@@ -171,22 +172,25 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert '+32 M' in page.locator('#win-order').inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     assert js("state.accounts.some(a=>a.amount===360) && !careerDone(state,'receipt')")
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     assert js('state.achievements.receipt.amount===360') and '+360' not in panel.inner_text()
     panel.locator('[data-action="panel:career"]').first.click()
     career = page.locator('#win-career')
+    career.locator('[data-fold=memories] > summary').click()
     newest = career.locator('.keepsakes summary').first
     assert 'Erste Rechnung beglichen' in newest.inner_text() and '+360,00' in newest.inner_text()
     # The current decision now precedes the album. Preserve a clear route to the last receipt.
-    assert career.locator('.ambition strong').first.evaluate(
+    assert career.locator('.goal-card[aria-current] strong').first.evaluate(
         "el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
-    newest.scroll_into_view_if_needed()
+    newest.evaluate("el=>el.scrollIntoView({block:'center'})")
     assert newest.evaluate("el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
     newest.click()
     assert career.locator('.scene-receipt').is_visible()
-    assert not career.locator('.ambition [data-fold^=goal-][open]').count()
+    assert not career.locator('.goal-list [data-fold=all-goals][open]').count()
     career.locator('.title [data-action=close]').first.click()
     assert goal.get_attribute('data-goal') == js('state.guideTarget.key')
     js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
@@ -207,6 +211,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("""state.money=10000;tradeShares(state,plantAt(state,1),10);
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     assert js('guidePlant(state).p.id!==1')
     assert js("careerOptions(state).has('series')")
     js("chooseAmbition(state,'series');updateUI(true)")
@@ -219,6 +224,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('state.money') == before and panel.count() == 1
     page.locator('#win-plant [data-action="shares:41"]').click()
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     # The first takeover unlocks delegation. Further takeovers remain an explicit choice.
     js("chooseAmbition(state,'director');updateUI(true)")
     panel.locator('[data-fold=guide-stages] > summary').click()
@@ -271,6 +277,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;
           chooseAmbition(state,'control');updateUI(true)""")
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     before = js('state.money')
     assert primary.get_attribute('data-action') == 'followGoal:order-1'
     panel.locator('[data-fold=funding-control] > summary').click()
@@ -360,6 +367,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         updateUI(true)
     }""")
     goal.click()
+    page.locator('#deskMenu [data-destination=guide]').click()
     target_cash = js('nextGuideGoal(state).funding.required')
     assert target_cash == 124 and 'Es fehlen noch 30 M' in panel.inner_text()
     assert abs(panel.locator('.goal-saving i').evaluate('e=>parseFloat(e.style.width)') - 9400 / target_cash) < 0.01
@@ -402,7 +410,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     }''')
     before = js('JSON.stringify(state.guideTarget)')
     panel.locator('[data-action=guidePick]').click()
-    assert page.locator('#win-career [data-fold=ambitions]').evaluate('e=>e.open')
+    assert page.locator('#win-career .goal-list').is_visible()
     assert js('JSON.stringify(state.guideTarget)') == before
     if not page.locator('#win-career [data-action="ambition:automatic"]').is_visible():
         page.locator('#win-career [data-fold=all-goals] > summary').click()

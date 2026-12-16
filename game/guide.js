@@ -97,7 +97,8 @@ function selectedGoal(s,choices) {
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
   if(key==='layout'||key==='choice') return goal
-  if(key==='gain'&&!s.ambition) return {...goal,title:'Engpass beheben'}
+  if(key==='duo'&&productiveLines(s)<2) return gone()
+  if(key==='gain'&&!s.ambition) return {...goal,title:'Engpass beheben',anyGain:true}
   if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
   if(key==='operated') {
     const plant=plantAt(s,site)
@@ -160,6 +161,7 @@ function selectedGoal(s,choices) {
     const race=key==='lead'?marketRace(s,product):marketChallenge(s)
     const owned=allPlants(s).filter(p=>p.owned)
     const personal=key==='director'?p:owned.find(p=>!p.director)
+    if(key==='director'&&p.director) return gone()
     const connection=missingConnection(s,key==='link'?[p]:owned)
     if(key==='link'&&(!connection||['from','to','material'].some(k=>connection.route[k]!==saved[k]))) return gone()
     const score=key==='lead'?race.qty+' / '+(race.units+1):goal.score
@@ -412,7 +414,7 @@ function guideGoal(s) {
 
 function updateGuide(s) {
   const el=$('#guide')
-  if(!el.firstElementChild) el.innerHTML=skillStar+'<span></span>'
+  if(!el.firstElementChild) el.innerHTML=skillStar+'<i class="menu-corner" aria-hidden="true"></i><span></span>'
   const goal=selectedGoal(s)
 
   // A new suggestion, a language switch or an unrelated award earns no pulse.
@@ -428,7 +430,7 @@ function updateGuide(s) {
   el.progress=progress
 
   const score=tr(goal.score)
-  const label=tr('Nächstes Ziel')+' · '+tr(goal.title)+(score?' · '+score:'')
+  const label=tr('Karriere')+' · '+tr('Aktuelles Ziel')+' · '+tr(goal.title)+(score?' · '+score:'')
   if(el.getAttribute('aria-label')===label&&el.dataset.goal===goal.key) return
   el.dataset.goal=goal.key
   el.dataset.score=score
@@ -527,17 +529,25 @@ function expansionView(s,goal,win) {
   const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
   return goal.funding?.line||current?expansionPicture(s,goal,win,current):''
 }
-function guidePanel(s,win) {
-  const goal=nextGuideGoal(s)
+function guidePanel(s,win={}) {
+  const proposal=win.proposal
+  const goal=proposal?proposalGoal(s,proposal):nextGuideGoal(s)
+  if(proposal&&!sameProposal(proposal,goalCandidate(s,goal.key))) {
+    goal.missing='Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'
+    delete goal.funding
+  }
   const expansion=expansionView(s,goal,win)
-  const investment=!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
+  const investment=!proposal&&!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
+    const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
+      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion?'':goalScene(goal.key))+
+      (more.includes('passage-note')?'':careerRemark(s,goal))
+    if(proposal) return header+goalPreview(s,goal,expansion+details,more,tip)
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
-    return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
-      expansion+details+paragraph(tip)+group(...choices.slice(0,2))+
+    return header+expansion+details+paragraph(tip)+group(...choices.slice(0,2))+
       more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }

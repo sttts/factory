@@ -6,7 +6,7 @@ const careerTitles={
   buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
-  parallel:'Zweite Fertigung',third:'Dritte Fertigung',invention:'Eigene Forschung',retrofit:'Erste Aufrüstung',
+  parallel:'Zweite Fertigungslinie',third:'Dritte Fertigungslinie',invention:'Eigene Forschung',retrofit:'Erste Aufrüstung',
   link:'Werke verbinden',series:'Erste neue Serie',branch:'Erstes Zweigwerk',estate:'Anwesen',
   regular:'Erster Stammkunde',profit:'Erster Gewinnmonat',brand:'Erste Eigenmarke',
   automatic:'Automatische Verpackung',duo:'Zwei Produkte gleichzeitig',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
@@ -133,7 +133,7 @@ function guidePlant(s) {
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
   ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
-  paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen'
+  paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
   paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
@@ -218,7 +218,9 @@ function automaticGoal(s) {
   if(!careerDone(s,'third')&&thirdLineReady(s)) return {key:'third'}
   return groupGoal(s,careerFunds(s))
 }
-function chooseAmbition(s,key,product=s.product,choice) {
+
+// Resolve a proposal without writing the pin. The preview and the decision share the exact same subject.
+function ambitionSubject(s,key,product=s.product,choice) {
   const manual=key!=='auto'
   if(!manual) {
     choice??=automaticGoal(s)
@@ -232,6 +234,7 @@ function chooseAmbition(s,key,product=s.product,choice) {
   if(key==='estate') target.threshold=estateThresholds[estateStage(s)]
   if(key==='layout') target.decision='layout'
   if(key==='choice') target.decision='any'
+  if(key==='delegated') target.site=0
   if(key==='invention') target.tech=choice?.tech??workshopResearch(s)
   if(key==='series') target.product=choice?.id??seriesProduct(s)
   if(key==='brand') target.product=choice?.id??s.houseMark?.product??s.product
@@ -269,7 +272,15 @@ function chooseAmbition(s,key,product=s.product,choice) {
     }
   }
 
+  return target
+}
+function chooseAmbition(s,key,product,choice) {
+  const manual=key!=='auto'
+  const target=ambitionSubject(s,key,product,choice)
+  if(!target) return
+
   // A new choice alone does not count as evidence for a chapter.
+  key=target.key
   s.guideTarget=target
   delete s.ambitionAt
   if(manual) s.ambition=key
@@ -546,7 +557,7 @@ function restoreCareer(s,fail) {
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
      key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
      lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
-     !['lead','director','link','control','parallel','third','estate'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
+     !['lead','director','link','control','parallel','third','estate','delegated'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   else {
     chooseAmbition(s,key,at)
     if(key==='estate') s.guideTarget.threshold=s.ambitionAt=at

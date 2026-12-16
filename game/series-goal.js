@@ -64,7 +64,7 @@ function seriesGuide(s,goal,card) {
   if(plan&&short&&!order&&!goal.need) actions.push(incomeStep(s).action)
   if(canSpot&&spot.affordable&&spot.net>0&&!goal.need) actions.push(button('Tagespreis · 24 Stück','followGoal:spot'))
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
-  if(plan&&!s.remodel&&!s.lines.length&&parallelReady(s)) actions.push(button('Zweite Fertigung','followGoal:parallel'))
+  if(plan&&!s.remodel&&!s.lines.length&&parallelReady(s)) actions.push(button(guideTitles.parallel,'followGoal:parallel'))
   actions.push(button('Vorhaben ansehen','prepare:'+id))
   const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
     spot?.affordable&&spot.net>0?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':

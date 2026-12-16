@@ -44,6 +44,7 @@ def play(engine, width, height):
 
         def guide(browse=False):
             page.locator('#guide').click()
+            page.locator('#deskMenu [data-destination=guide]').click()
             assert js("panels.lastElementChild.id==='win-guide'")
             if browse:
                 chapters()
@@ -60,7 +61,7 @@ def play(engine, width, height):
         chapter = page.locator('#win-guide .guide-page')
         assert chapter.is_hidden()
         chapters()
-        assert 'Werkstatt' in chapter.locator('h4').inner_text()
+        assert 'Die ersten Gewinne' in chapter.locator('h4').inner_text()
         assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
         capture('workshop')
 
@@ -164,7 +165,9 @@ def play(engine, width, height):
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             act('panel:career')
             select_language(page, code)
-            assert page.locator('#win-career .ambition').evaluate(check_plan), code
+            card = page.locator('#win-career .goal-card[aria-current]')
+            assert card.get_attribute('data-goal') == 'series' and card.get_attribute('data-score') == '0 / 1'
+            assert js("tr('Erste neue Serie')") in card.inner_text(), code
             if mobile:
                 assert page.locator('#win-career .desk-nav').is_hidden()
                 page.locator('#win-career .title [data-action=close]').tap()

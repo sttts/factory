@@ -38,8 +38,8 @@ def exercise(browser, mobile):
         updateUI(true)
     }""")
     choose('#guide')
+    choose('#deskMenu [data-destination=guide]')
     choose('#win-guide [data-action="panel:career"]')
-    choose('#win-career [data-fold=ambitions] summary')
     if not page.locator('#win-career [data-action="ambition:retrofit"]').is_visible():
         choose('#win-career [data-fold=all-goals] > summary')
     choose('#win-career [data-action="ambition:retrofit"]')
@@ -52,13 +52,16 @@ def exercise(browser, mobile):
     js("delete state.incident;updateUI(true)")
     assert 'Erste Aufrüstung' in page.locator('#guide').inner_text()
     capture('goal')
-    choose('#win-career .ambition [data-action^="inspectRetrofit:"]')
+    choose('#win-career .goal-card[aria-current] button:last-child')
+    choose('#win-guide [data-action^="inspectRetrofit:"]')
     choose('.retrofit-offer [data-action^="orderRetrofit:"]')
     assert js("state.ambition==='retrofit' && state.money===foundingCash-24 && !state.firstRetrofit")
     js('advanceRetrofits(state,6);updateUI(true)')
     assert js("""!state.ambition && state.firstRetrofit.part==='drive' && !careerOptions(state).has('retrofit') &&
         state.firstResearch==null && !productiveLines(state) && state.money===foundingCash-24""")
     choose('[data-action=stationBack]')
+    assert page.locator('#win-guide').is_visible()
+    choose('#win-guide [data-action=close]')
     assert page.locator('#win-career').is_visible()
 
     # A shared conveyor has its own footprint, price, crew and editable site.

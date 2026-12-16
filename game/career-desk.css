@@ -1,0 +1,145 @@
+/* A chapter tab browses its record. Only a card with the star tracks the selected goal. */
+#win-career,:is(#win-guide,#win-goalPreview) { width:min(440px,96vw) }
+#win-career .content { padding:9px 10px 12px }
+#win-career .chapter-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; border-bottom:2px solid #47665f }
+#win-career .chapter-tabs button {
+  position:relative; border:1px solid #7c826c; border-radius:8px 8px 0 0; border-bottom:none;
+  background:linear-gradient(#eef7e5,#b9ceb5); display:grid; justify-items:center; box-shadow:none;
+  padding:4px 1px 3px; color:var(--ink); font-size:12px
+}
+#win-career .chapter-tabs button[aria-selected=true] {
+  border:2px solid #166960; border-bottom:3px solid #fff8df; background:#fff8df;
+  margin-bottom:-2px; padding:2px 0; box-shadow:inset 0 3px #23aa93
+}
+#win-career .chapter-tabs [aria-disabled=true] {
+  color:#505956; background:#d8d6ca; border-color:#999a91; cursor:help
+}
+.chapter-tabs .factory { width:min(86%,52px); height:41px }
+.chapter-tabs [aria-disabled=true] .factory { filter:grayscale(1); opacity:.52 }
+.chapter-tabs i {
+  position:absolute; display:grid; place-items:center; top:3px; right:3px; height:18px; width:18px;
+  color:#fff; font:bold 14px/1 system-ui; border-radius:50%
+}
+.chapter-tabs i svg { width:16px }
+.chapter-tabs i:not(:empty,:has(svg)),.chapter-checks i.passed {
+  background:#217a53; box-shadow:0 0 0 1px #fff9db
+}
+.chapter-line { color:#7e4c25; font-size:13px; margin-top:9px }
+.chapter-line strong { float:right; color:#14625b }
+#win-career h3 { margin:2px 0 7px; color:var(--ink); font:800 21px/1.12 "Trebuchet MS",system-ui,sans-serif }
+.chapter-checks { border:1px solid #ba9044; background:#fffcf0; border-radius:8px; padding:0 8px }
+#win-career .chapter-checks button {
+  display:flex; align-items:center; gap:7px; text-align:left; color:var(--ink); line-height:1.16;
+  border:none; background:none; padding:6px 1px; border-radius:0; width:100%; min-height:33px; box-shadow:none
+}
+#win-career .chapter-checks button+button { border-top:1px solid #dac495 }
+#win-career .chapter-checks button:hover { color:#0d605c; background:#fff1b7 }
+.chapter-checks i {
+  flex:none; width:17px; height:17px; display:grid; place-items:center; color:white; font:800 13px/1 system-ui;
+  border-radius:50%; background:conic-gradient(#eba428 var(--part),#fff6dd 0)
+}
+.chapter-checks i.pending { border:1.6px solid #b96914 }
+.chapter-checks span { flex:1; min-width:0 }
+.chapter-checks b { color:#136359; max-width:42%; font-size:13px }
+#win-career .chapter-checks .meter { flex:0 1 54px; margin:0; height:9px }
+.chapter-checks em { font:800 18px/1 system-ui; color:#137365 }
+#win-career .goal-list h4 {
+  margin:10px 0 7px; display:flex; align-items:center; gap:7px; color:#714727;
+  font:700 14px/1.16 "Trebuchet MS",system-ui,sans-serif
+}
+.goal-list h4::after { content:""; height:1px; background:#ccae76; flex:1 }
+
+/* The same workshop illustration is framed on the relevant workstation at both sizes. */
+.goal-photo { display:block; background:#eacb97 url(career-hall.webp) no-repeat var(--place) / cover; --place:50% 50% }
+.goal-photo[data-place=line] { --place:45% 36% }
+.goal-photo[data-place=machine] { --place:35% 46% }
+.goal-photo[data-place=delivery] { --place:15% 77% }
+.goal-photo[data-place=door] { --place:43% 55% }
+.goal-photo[data-place=pack] { --place:65% 79% }
+.goal-photo[data-place=hand] { --place:28% 71% }
+.goal-photo[data-place=stock] { --place:91% 56% }
+.goal-photo[data-place=cash],.goal-photo[data-place=office] { --place:98% 5% }
+.goal-photo[data-place=car] { --place:85% 98% }
+.goal-photo[data-place=land] { --place:0% 6% }
+.goal-photo[data-place=yard] { --place:8% 20% }
+.goal-card {
+  --image:31%; position:relative; display:grid; grid-template-columns:var(--image) minmax(0,1fr);
+  border:1px solid #94713b; background:#fff9e9; margin:0 0 9px; box-shadow:0 1px #b79661;
+  border-radius:9px; min-height:116px; overflow:hidden; align-items:end
+}
+.goal-card[aria-current] { border-color:#217667; background:linear-gradient(115deg,#def9ed,#b2edda); box-shadow:inset 0 2px #fff9 }
+#win-career .goal-card .card-read {
+  display:block; grid-column:2; justify-self:stretch; align-self:stretch; text-align:left; padding:8px 10px 6px;
+  box-shadow:none; border:none; border-radius:0; color:var(--ink); background:transparent; transform:none
+}
+.card-read .goal-photo { position:absolute; inset:0 auto 0 0; width:var(--image); background-size:auto 239%; border-right:1px solid #927952 }
+.goal-star { position:absolute; top:4px; left:4px; width:min(13%,50px); filter:drop-shadow(1px 2px 1px #311b08ae); pointer-events:none }
+.card-read strong { display:block; font-size:17px; font-weight:800; line-height:1.12; margin:0 0 4px }
+.card-why { font-weight:500; line-height:1.21; color:#263642 }
+.card-read i {
+  width:29px; height:29px; display:grid; place-items:center; position:absolute; left:calc(var(--image) - 35px); bottom:6px;
+  border-radius:6px; border:2px solid; background:linear-gradient(#f3fcff,#a6d9eb); box-shadow:0 1px 2px #223a4166
+}
+.card-read svg { width:21px }
+.card-read:is(:hover,:focus-visible) i { background:#ffed93 }
+.card-read:is(:hover,:focus-visible) strong { color:#13635e; text-decoration:underline }
+#win-career .goal-card > button:last-child {
+  grid-column:2; align-self:end; margin:0 10px 9px; font-size:15px; min-height:37px
+}
+.window:is(.career,.guide) .content button[data-intent=recommend] {
+  background:linear-gradient(#fff5b4,#ffc44e); border:2px solid var(--ink); box-shadow:inset 0 -3px #e4952144,0 1px var(--ink)
+}
+#win-career .desk-fold>summary { color:#105854; font-weight:700; border-top:1px solid #bd9966 }
+.last-party { display:flex; align-items:center; overflow:hidden; border:1px solid #a87a31; border-radius:8px; background:#fff2c2; color:#256046; font-weight:bold }
+#win-career .last-party .party-picture { margin:0 9px 0 0; flex:0 0 30%; border:0; border-radius:0 }
+.last-party strong { display:block; color:var(--ink) }
+:is(#win-guide,#win-goalPreview) .guide-head svg { width:33px }
+:is(#win-guide,#win-goalPreview) .goal-photo { margin:0 0 9px; width:100%; height:clamp(74px,14vh,117px); border:1px solid #8e6d44; border-radius:7px; background-size:cover }
+:is(#win-guide,#win-goalPreview) .goal-photo[data-place=door] { background-position:50% 52% }
+:is(#win-guide,#win-goalPreview) .goal-photo[data-place=delivery] { background-position:0 78% }
+:is(#win-guide,#win-goalPreview) .goal-photo:is([data-place=office],[data-place=cash],[data-place=car]) { background-size:155% auto }
+:is(#win-guide,#win-goalPreview) .goal-photo[data-place=pack] { background-position:64% 77% }
+:is(#win-guide,#win-goalPreview) .goal-voice {
+  padding:6px 9px; border-radius:8px; border:1px solid #b99559; background:#fffaf0;
+  display:flex; gap:9px; align-items:center; margin-bottom:9px; font-size:14px
+}
+.goal-voice .hilde-portrait,.goal-voice .mug { width:58px; height:58px; flex:none; object-fit:contain; align-self:flex-end }
+:is(#win-guide,#win-goalPreview) .goal-voice p { margin:2px 0; font:italic 600 15px/1.23 Georgia,serif }
+.goal-voice b { color:#833d20 }
+:is(#win-guide,#win-goalPreview):has(.beside):last-child { overflow:visible }
+:is(#win-guide,#win-goalPreview):has(.beside) .title { border-radius:7px 7px 0 0 }
+:is(#win-guide,#win-goalPreview) .goal-voice.beside {
+  pointer-events:none; position:absolute; right:calc(100% + 15px); top:50%; transform:translateY(-46%);
+  margin:0; padding:0; width:248px; flex-direction:column-reverse; gap:19px;
+  border:none; background:none; filter:drop-shadow(2px 4px 2px #16283475)
+}
+:is(#win-guide,#win-goalPreview) .goal-voice.beside.on-right { right:auto; left:calc(100% + 15px) }
+:is(#win-guide,#win-goalPreview):not(:last-child) .goal-voice.beside { display:none }
+.goal-voice.beside .hilde-portrait { width:96px; height:96px; align-self:start; margin-left:10px; border:2px solid var(--ink) }
+.goal-voice.beside div { border:2px solid var(--ink); background:#fffaf0; padding:12px; border-radius:20px; position:relative }
+.goal-voice.beside div::after {
+  content:""; position:absolute; bottom:-12px; left:64px; width:19px; height:19px;
+  transform:skew(-20deg) rotate(45deg); background:#fffaf0; border-right:2px solid; border-bottom:2px solid
+}
+:is(#win-guide,#win-goalPreview) .goal-voice.beside p { font-size:17px }
+:is(#win-guide,#win-goalPreview).map-preview :is(.goal-voice,.goal-photo) { display:none }
+#buttonHelp:has(.goal-hint) { padding:9px 11px; font-size:14px }
+#buttonHelp:has(.goal-hint)::before { display:none }
+.goal-hint>div:first-child { display:flex; align-items:center; gap:8px }
+.goal-hint>div>svg { width:39px; flex:none }
+.goal-hint p { margin:6px 0 0 }
+.goal-hint p+p { color:#125f5b; border-top:1px solid #bd9966; padding-top:5px }
+.goal-hint .meter { margin:6px 0 1px; height:10px }
+@media (max-width:500px),(max-height:490px) {
+  #win-career .content { padding:7px }
+  .chapter-tabs .factory { height:32px }
+  #win-career h3 { font-size:19px }
+  .goal-card { --image:29% }
+  #win-career .goal-card .card-read { padding:7px 7px 5px }
+  #win-career .goal-card > button:last-child { margin:0 7px 7px }
+  .card-read strong { font-size:16px }
+  :is(#win-guide,#win-goalPreview) .goal-photo { height:76px }
+}
+@media (pointer:coarse) {
+  #win-career .goal-card > button:last-child,#win-career .chapter-checks button { min-height:44px }
+}

@@ -108,6 +108,7 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
     if action != 'ignore':
         choice = 'door' if layout == 2 else action
         page.locator('#guide').click()
+        page.locator('#deskMenu [data-destination=guide]').click()
         page.locator('#win-guide [data-action=compareDoor]').first.click()
         if choice == 'stagger':
             page.locator('#planner [data-edit=pickStagger]').click()

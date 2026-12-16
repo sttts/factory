@@ -15,6 +15,7 @@ Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach me
 Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.|Change ordered. Compare loading before and after while production is running.|Modification demandée. Comparez le chargement avant et après en cours de production.|Modifica richiesta. Confronta il carico prima e dopo durante la produzione.|Cambio encargado. Compara la carga antes y después con la producción en marcha.|変更を手配しました。稼働時に変更前と変更後の積み込み量を比較してください。|调整已安排。请在生产时比较调整前后的装货量。
 Nächstes Ziel|Next goal|Objectif suivant|Prossimo obiettivo|Próximo objetivo|次の目標|下一目标
 Weg zum Industriemagnaten|Becoming an industrial tycoon|Devenir magnat de l’industrie|Diventare magnate industriale|Cómo ser magnate industrial|産業王への道|工业巨头之路
+Karriere|Career|Carrière|Carriera|Carrera|キャリア|生涯
 Erste Lieferung|First delivery|Première livraison|Prima consegna|Primera entrega|初出荷|首次交货
 Zweites Produkt|Second product|Deuxième produit|Secondo prodotto|Segundo producto|2つ目の製品|第二种产品
 Erste Mehrheit|First takeover|Première prise de contrôle|Prima maggioranza|Primera mayoría|初の経営権獲得|首次控股

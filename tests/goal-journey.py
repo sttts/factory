@@ -68,6 +68,7 @@ def check_injury(browser, touch):
         assert accident.evaluate("a=>[...a.querySelectorAll('strong,span')].every(e=>e.scrollWidth<=e.clientWidth+1)")
         assert page.evaluate('state.delivered===54 && state.lift.load===6 && state.job.qty===60')
         activate('#guide')
+        activate('#deskMenu [data-destination=guide]')
         assert page.locator('.guide-head').get_attribute('data-score') == score
         if '--capture' in sys.argv and key == 'automatic':
             page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-horst.png')
@@ -129,7 +130,7 @@ def play(browser, touch):
     js = page.evaluate
     guide = page.locator('#win-guide')
     primary = '#win-guide .primary-action'
-    automatic = 'Nächstes Ziel · Automatische Verpackung · 0 / 12'
+    automatic = 'Karriere · Aktuelles Ziel · Automatische Verpackung · 0 / 12'
 
     def click(selector, tab=page):
         button = tab.locator(selector).first
@@ -167,6 +168,7 @@ def play(browser, touch):
     def goal(key, action=None):
         if not guide.is_visible():
             click('#guide')
+            click('#deskMenu [data-destination=guide]')
         label = page.locator('#guide').get_attribute('aria-label')
         assert 'Erste Mehrheit' not in label and '0 / 7' not in label, label
         assert '0 / 7' in guide.locator('[data-fold=guide-stages] .magnate').text_content()
@@ -185,34 +187,41 @@ def play(browser, touch):
 
     def career(choice=None, photo=None):
         click('#win-guide [data-action="panel:career"]')
+        cards = page.locator('#win-career .goal-list > .goal-card')
+        order = cards.evaluate_all('cards=>cards.map(c=>c.dataset.goal)')
+        assert 1 <= len(order) <= 3
         if choice:
-            click('.ambition summary')
-            assert page.locator('#win-career .career-choice').count() <= 3
+            # Exercise manual selection even when the automatic suggestion was already right.
+            if js("state.guideTarget.key") == choice:
+                click('#win-career .goal-list > .goal-card:not([aria-current]) button:last-child')
             if not page.locator(f'#win-career [data-action="ambition:{choice}"]').is_visible():
                 click('#win-career [data-fold=all-goals] > summary')
+            if choice == 'parallel':
+                click('.goal-card[data-goal=parallel] .card-read')
+                quote = page.locator('#win-goalPreview .line-plan').text_content()
+                click('#win-goalPreview [data-action=goalBack]')
             click(f'#win-career [data-action="ambition:{choice}"]')
-            assert page.locator(f'[data-action="ambition:{choice}"]').get_attribute('aria-pressed') == 'true'
+            assert page.locator('.goal-card[aria-current]').get_attribute('data-goal') == choice
+            assert cards.evaluate_all('cards=>cards.map(c=>c.dataset.goal)') == order
         assert js("""()=>{
-            const star=$('#guide'),card=$('#win-career .ambition')
+            const star=$('#guide'),card=$('#win-career .goal-card[aria-current]')
             return card.dataset.goal===star.dataset.goal && card.dataset.score===star.dataset.score &&
                 card.querySelector('strong').innerText===star.lastElementChild.textContent
-        }"""), page.locator('.ambition').inner_text()
+        }"""), page.locator('.goal-card[aria-current]').inner_text()
         if photo:
             capture(photo)
 
-        # Both views must quote the same crew, tools and cash. Inspecting the plan is free.
+        # The preview and the working view must quote the same crew, tools and cash.
+        click('#win-career .goal-card[aria-current] button:last-child')
+        action = page.locator(primary).get_attribute('data-action')
         if choice == 'parallel':
-            kit = page.locator('#win-career .line-plan')
-            assert kit.text_content() == guide.locator('.line-plan').text_content()
+            kit = guide.locator('.line-plan')
+            assert quote == kit.text_content()
             before = js('[state.money, state.lines.length]')
-            click('#win-career .line-tools [data-tooling=bench]')
-            assert js("floorPlan.returnDesk.win.id==='win-career'")
+            click('#win-guide .line-tools [data-tooling=bench]')
+            assert js("floorPlan.returnDesk.win.id==='win-guide'")
             click('[data-edit=discard]')
             assert kit.is_visible() and before == js('[state.money, state.lines.length]')
-            assert page.locator('#win-career [data-fold=ambitions]').evaluate('e=>e.open')
-
-        action = page.locator('#win-career .ambition .primary-action').get_attribute('data-action')
-        click('#win-career [data-action=close]')
         assert page.locator(primary).get_attribute('data-action') == action
 
     def start(company):
@@ -400,6 +409,7 @@ def play(browser, touch):
     page.wait_for_function('!hasControl')
     assert other.locator('#guide').get_attribute('aria-label') == automatic
     click('#guide', other)
+    click('#deskMenu [data-destination=guide]', other)
     assert other.locator(primary).get_attribute('data-action') == 'upgradePath:9'
     js("window.dispatchEvent(new Event('focus'))")
     page.wait_for_function('hasControl')
@@ -493,7 +503,7 @@ def play(browser, touch):
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
-            state.ambition==='parallel' && g.title==='Zweite Fertigung' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
+            state.ambition==='parallel' && g.title==='Zweite Fertigungslinie' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')

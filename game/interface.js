@@ -251,9 +251,13 @@ function openPanel(id,subject) {
     readPaper(Number.isInteger(subject)?subject:subject?.month??unreadExtra??state.month,true)
   }
   const previous=panels.lastElementChild
-  let win=id==='object'?objectWindow(selected):document.getElementById('win-'+id)
+
+  // A read-only preview uses the same detail view without moving the open goal out of its stack.
+  const panelId=id==='guide'&&subject?.target?'win-goalPreview':'win-'+id
+  let win=id==='object'?objectWindow(selected):document.getElementById(panelId)
   if(!win) {
     win=createPanel(id)
+    win.id=panelId
     installReadingWindow(win)
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
@@ -270,7 +274,14 @@ function openPanel(id,subject) {
   delete win.fileView
   delete win.raiseQuote
   if(id==='worker') win.talking=subject==='talk'
-  if(id==='career') win.albumFirst=subject==='album'
+  if(id==='career') {
+    win.albumFirst=subject==='album'
+    if(subject!=='album') delete win.careerChapter
+  }
+  if(id==='guide') {
+    win.proposal=subject?.target
+    delete win.lineVacancy
+  }
   if(id==='hire') {
     delete win.hireQuote
     delete win.hireReceipt
@@ -346,6 +357,7 @@ function openPanel(id,subject) {
   sceneDirty=true
   arrangeDesk()
   refreshPanel(win)
+  if(id==='career') revealCareer(win,subject)
 }
 
 function act(win,action) {

@@ -276,9 +276,9 @@ def check(engine):
         page.locator('header [data-panel=bank]').dispatch_event('pointerover', {'pointerType': 'mouse'})
         bubble.wait_for()
 
-        # WebKit normalizes a visible pre-line break to a space in innerText.
-        assert js("document.activeElement===$('#guide')") and bubble.text_content() == js("goalHelp()")
-        assert bubble.evaluate("el=>getComputedStyle(el).whiteSpace") == 'pre-line'
+        # The same rich goal hint is available on keyboard focus and hover.
+        assert js("document.activeElement===$('#guide')")
+        assert js("tr(nextGuideGoal(state).title)") in bubble.locator('.goal-hint').inner_text()
         page.keyboard.press('Escape')
         page.locator('#business [data-deal=lab]').focus()
         page.keyboard.press('Tab')

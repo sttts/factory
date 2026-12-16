@@ -118,7 +118,7 @@ main { --zoom-gain:0px }
 #coach.tucked button { padding-inline:5px }
 
 /* Keep the first action directly below the heading, including after a map focus or an alarm. */
-@media (min-width:480px) and (max-height:420px) {
+@media (max-height:560px) {
   #win-guide.map-preview .title { font-size:14px; line-height:1.04 }
   #win-guide .content { display:grid; grid-template-columns:100%; grid-auto-rows:max-content; align-content:start }
   #win-guide .content>.group:has(>.primary-action) { grid-row:2; margin-block:3px 6px }

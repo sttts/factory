@@ -6,17 +6,6 @@
 .career .content button,.career summary { min-height:40px }
 .career summary { cursor:pointer; padding:9px 5px }
 .career summary:focus-visible { outline:3px solid #0074b6; outline-offset:1px }
-.ambition { padding:10px 11px 2px; margin:9px 0; border:1px solid #ba975a; border-left:5px solid #0e726c; background:#fff8dc }
-.ambition strong { font:700 21px Georgia,serif; color:#134f51 }
-.ambition p { margin:5px 0 }
-.career-choice { display:grid; grid-template-columns:1fr 1.1fr; align-items:center; gap:9px; margin:7px 0 }
-.career-choice span { font-size:.92em; line-height:1.17 }
-.ambition .line-caption strong { font:inherit; font-weight:700 }
-.ambition .line-tools canvas { height:38px }
-.ambition .line-crew .mug { height:30px }
-.ambition .line-plan :is(.line-tools,.line-crew) button { padding:3px; font-size:.96em }
-.ambition details { margin-top:7px; border-top:1px solid #bdab85 }
-.ambition summary { font-weight:700; color:#255a6a }
 .keepsakes > details {
   margin:7px 0; padding:3px 9px; border:3px double #9b7234; color:#523919;
   background:linear-gradient(112deg,#f6dfad,#fffef0 42%,#fff5cd); box-shadow:0 1px 2px #4e320d42;

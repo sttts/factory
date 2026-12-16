@@ -23,7 +23,7 @@ function careerHome() {
   return button('Erste Werkstatt','locate:0')
 }
 function careerLink() {
-  return link('Ziele & Erinnerungen','career')
+  return link('Karriere','career')
 }
 function houseMarkActive(s,id) {
   return s.houseMark?.product===id&&s.houseMark.companyName===(s.identity?.companyName||'FACTORY AG')
@@ -105,6 +105,11 @@ function careerOptions(s) {
   const early=!count&&s.deliveries&&!s.research&&!s.lines.length&&!(series&&developed)
   if(early) foundation()
   if(!careerDone(s,'buying')&&s.purchasesLearned&&!s.autoBuy&&!supervision(s,0,'buying')) add('buying',s.purchasesLearned+' / 3')
+  if(careerDone(s,'buying')&&(!careerDone(s,'delegated')||s.ambition==='delegated')) {
+    const policy=managementPolicy(s,0)
+    const steps=Number(!!executive(s,'buying'))+Number(supervision(s,0,'buying')===2)+Number(policy.budget>0&&policy.price>0)
+    add('delegated',steps+' / 3')
+  }
 
   // Learning by doing comes before financial expansion. A standard design is free to use.
   if(!developed) {
@@ -120,7 +125,7 @@ function careerOptions(s) {
 
   // A drawing is only the beginning of a series. Follow it through its first receipt.
   if(series) goals.set(series.key,{...series,title:guideTitles.series})
-  const parallel=()=>add('parallel',lines+' / 2',{title:'Zweite Fertigung'})
+  const parallel=()=>add('parallel',lines+' / 2')
   if(!count&&s.deliveries&&lines<2) parallel()
   if(!early) foundation()
   if(!careerDone(s,'brand')) {
@@ -267,6 +272,19 @@ function duoAdvice(s,goal,card) {
 
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
+  if(key==='delegated') {
+    const lead=executive(s,'buying'),policy=managementPolicy(s,0)
+    const gap=buyerShortfall(s)
+    const budget=policy.price>0&&policy.budget>0
+    const hire=button('Einkaufsleitung','routineDesk:buying')
+    const next=gap>0?incomeStep(s).action:!budget?button('Vorgaben','routineDesk:limits'):hire
+    const pay=buyerQuotes(s).map(q=>row(q.name,mark(q.salary)+' / Monat')).join('')
+    const terms=row('Monatsbudget',mark(policy.budget))+row('Preisgrenze',mark(policy.price))+
+      row('Einkauf',lead?mandateModes[supervision(s,0,'buying')]:'Unbesetzt')
+    return card('cargo',title,gap>0?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
+      'Stelle eine Einkaufsleitung ein. Wähle „In Grenzen ausführen“ und setze Monatsbudget und Preisgrenze.',
+      [next,hire],pay+terms+(gap>0?row('Fehlbetrag',unitMark(gap)):''))
+  }
   if(key==='operated') {
     const p=goal.plant
     return card('hall',title,'Lass das Werk produzieren oder liefern. Du kannst es selbst führen oder eine Werksleitung einsetzen.',
@@ -296,8 +314,8 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='employer') return card('hall',title,'Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.',
     [link('Belegschaft','crew'),link('Pausen regeln','shift')],row('Stimmung',score))
-  if(key==='gain') return card('machines',title,s.ambition?
-    'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.':expansionChecks.improve[1],
+  if(key==='gain') return card('machines',title,goal.anyGain?expansionChecks.improve[1]:
+    'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
     [link('Engpässe','constraints'),link('Produktion','production')])
   if(key==='retrofit') {
     const best=goal.upgrade
@@ -382,12 +400,14 @@ function careerSuggestions(s,choices,selected) {
     suggestions.set(key,why)
   }
   const problem=productionDiagnosis(s).primary
+  if(choices.has('delegated')&&!buyerShortfall(s)) offer('delegated','Einkauf abgeben')
   if(choices.has('buying')&&!s.autoBuy&&!s.purchase&&s.available[s.product]&&storage(s).free&&s.money>=blankCost(s,s.product,1)&&
     purchaseNeeds(s).some(n=>n.stock.id===s.product&&!n.pending)) offer('buying','Material für den Auftrag fehlt.')
-  if(problem?.kind==='delivery'&&s.job&&!s.job.spot&&!s.job.internal) offer('punctual',problem.reason)
-  else if(problem&&problem.kind!=='stock') offer('gain',problem.reason)
+  const due=s.job&&!s.job.internal&&!s.job.spot&&s.job.due!=null&&s.job.due<=s.month+1
+  if(problem?.kind==='delivery'&&due) offer('punctual',problem.reason)
+  else if(problem&&!['delivery','stock'].includes(problem.kind)) offer('gain',problem.reason)
   if(s.history?.[0]?.satisfaction<80) offer('employer','Die Stimmung liegt unter 80 %.')
-  if(s.job&&!s.job.internal&&!s.job.spot&&s.job.due!=null) offer('punctual','Der Kunde wartet auf die Lieferung.')
+  if(due) offer('punctual','Der Kunde wartet auf die Lieferung.')
   if(choices.get('regular')?.signed) offer('regular','Ein Stammkunde hat wieder bestellt.')
   if(choices.has('operated')) offer('operated','Das neue Werk wartet auf dich.')
   if(choices.has('duo')&&s.skills.length>1&&!fundedGoal(s,choices.get('duo')).need)
@@ -405,31 +425,6 @@ function careerSuggestions(s,choices,selected) {
      study.tech===workshopResearch(s,careerFunds(s)))
     offer('invention','Das Labor ist frei und die Reserve gesichert.')
   return suggestions
-}
-
-function careerAmbition(s,win) {
-  const choices=careerOptions(s)
-  const goal=nextGuideGoal(s,choices)
-  const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===(s.ambition||'auto'))+'">'+label+'</button>'
-  const suggestions=careerSuggestions(s,choices,goal.key)
-  const quick=Array.from(suggestions,([key,why])=>'<div class="career-choice">'+
-    option(key,choices.get(key).title)+'<span>'+why+'</span></div>').join('')
-  const stages=chapters.map(({title:name,goals:keys})=>{
-    const list=keys.filter(k=>!suggestions.has(k)).map(k=>choices.get(k)).filter(Boolean)
-    if(!list.length) return ''
-    const done=keys.filter(k=>careerDone(s,k)).length
-    return '<div class="career-stage"><b>'+name+'</b> · ✓ '+done+
-      group(...list.map(g=>option(g.key,g.title)))+'</div>'
-  }).join('')
-  const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+goal.title+
-    '</summary>'+group(option('auto','Automatik'))+quick+panelFold('all-goals','Alle Ziele',stages)+'</details>'
-  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const cash=goal.key==='paidCash'
-    const sheet=cash?'':details+groupAlternatives(s,goal)
-    const evidence=sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):''
-    return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
-      expansionView(s,goal,win)+(cash?details:'')+paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+evidence+more+'</section>'
-  })
 }
 
 const keepsakeTitles={product:'Erstes Produkt',pallet:'Erste Palette',relief:'Engpass behoben',
@@ -474,8 +469,8 @@ function keepsakeDetail(s,e) {
     case 'magnate':return row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
   }
 }
-// Land on the active goal unless the party explicitly opens the album.
-function careerPanel(s,win) {
+// Keep original receipts together with the most recently celebrated event.
+function careerPanel(s,win={}) {
   const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(albumTitles,e.key))
     .reverse().sort((a,b)=>b.time-a.time||Number(b.key==='receipt')-Number(a.key==='receipt'))
   const old=s.earlierFirsts?.map(key=>row(careerTitles[key],'✓')).join('')||''
@@ -488,23 +483,27 @@ function careerPanel(s,win) {
       '<section><b>'+companyLabel(e)+'</b>'+(directorName?' · '+properName(directorName):'')+
       (name?'<div>'+name+'</div>':'')+partyPicture(s,e)+keepsakeDetail(s,e)+'</section></details>'
   })
-  const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
-  const progress=careerAmbition(s,win)+chapterBook(s)
-  const album=win?.albumFirst?papers(cards.join('')+old)+progress:
-    progress+papers(cards.join('')+old)
-  return album+
-    group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
+  const latest=events[0]
+  const last=latest?'<div class="last-party">'+partyPicture(s,latest)+'<span>✓ '+tr('Zuletzt gefeiert')+
+    '<strong>'+albumTitles[latest.key]+'</strong></span></div>':''
+  const papers=last+'<div class="keepsakes">'+cards.join('')+old+'</div>'
+  const album=panelFold('memories','Erinnerungen',latest||old?papers:paragraph('Noch keine Erfolge.'),win.albumFirst)
+  const index=win.careerChapter??activeChapter(s),selected=chapters[index]
+  const choices=careerOptions(s),goal=selectedGoal(s,choices)
+  if(choices.has('retrofit')&&!upgradeCandidate(s)) choices.delete('retrofit')
+  const heading=careerTabs(s,index)+
+    '<section class="chapter-sheet" id="chapter-sheet" role="tabpanel" aria-labelledby="chapter-'+index+'">'+
+    careerMilestones(s,index,choices)
+  const proof=panelFold('proof-'+selected.key,'Abrechnung zeigen',chapterChecklist(s,selected))
+  const picking=index===activeChapter(s)?careerDeck(s,win,choices,goal):''
+  const ledger=panelFold('career-finances','Ergebnis und Rücklage',chapterBook(s))
+  const links=group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
+  return heading+picking+proof+'</section>'+album+ledger+panelFold('career-more','Weitere Möglichkeiten',links)
 }
 function careerAction(s,command,arg,win) {
-  if(command==='imprint') setHouseMark(s,+arg)
-  else if(command==='ambition') {
-    const choice=careerOptions(s).get(arg)
-    if(arg==='auto'||choice) chooseAmbition(s,arg,choice?.comparison?.race.product,choice)
-    saveLocal('resume')
-    refreshPanel(win)
-    win.querySelector('.ambition')?.scrollIntoView({block:'start'})
-  } else return false
+  if(command!=='imprint') return deskGoalAction(s,command,arg,win)
+  setHouseMark(s,+arg)
   return true
 }
 
@@ -709,15 +708,11 @@ function reserveRows(s) {
     (reserve>s.money?row('Fehlbetrag',unitMark(reserve-s.money)):'')
 }
 function chapterBook(s) {
-  const current=activeChapter(s),c=chapters[current],last=s.finance?.lastDraw
+  const last=s.finance?.lastDraw
   const periods=row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating'))+
     row('Gewinn · 6 Monate',periodBalance(s,6,'profit'))+reserveRows(s)+
     row('Ohne Dispo',Math.min(6,s.finance?.clearMonths||0)+' / 6')+
     (last!=null?row('Zuletzt im Dispo',dateAt(last)):'')+
     group(link('Kassenbuch','account'),link('Betriebsstatistik','stats'))
-  const others=chapters.map((item,i)=>i===current?'':panelFold(item.key,(careerDone(s,item.key)?'✓ ':'')+
-    (i+1)+' · '+item.title,chapterChecklist(s,item))).join('')
-  return '<section class="chapter-book"><h4>'+(current+1)+' / 5 · '+c.title+'</h4>'+chapterChecklist(s,c)+
-    paymentReport(s)+panelFold('career-bills','Ergebnis und Rücklage',periods)+
-    panelFold('career-pages','Alle Kapitel',others)+'</section>'
+  return '<section class="chapter-book">'+paymentReport(s)+panelFold('career-bills','Ergebnis und Rücklage',periods)+'</section>'
 }

@@ -6,9 +6,10 @@ const deskMenus={
   order:['order','product','clients','tender','estimate','production'],
   market:['market','buying','storage','catalog','volumes'],
   bank:['bank','account','cash','exchange','tax','stats'],
-  paper:['paper','staffLetter','archive','kiosk']
+  paper:['paper','staffLetter','archive','kiosk'],
+  guide:['guide','career']
 }
-const deskLabels={crew:'Mitarbeiter',hire:'Bewerbungen',market:'Marktübersicht',
+const deskLabels={guide:'Aktuelles Ziel',career:'Karriere',crew:'Mitarbeiter',hire:'Bewerbungen',market:'Marktübersicht',
   buying:'Einkauf',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
 const deskSymbols={safety:'safe',production:'machines',storage:'cargo',catalog:'overlays'}
 const deskMenu=document.getElementById('deskMenu')
@@ -221,7 +222,7 @@ function installDeskMenus() {
   const header=document.querySelector('header')
   for(const button of header.querySelectorAll('[data-panel]')) {
     if(!Object.hasOwn(deskMenus,button.dataset.panel)) continue
-    button.id='desk-'+button.dataset.panel
+    button.id||='desk-'+button.dataset.panel
     button.setAttribute('aria-controls','deskMenu')
     button.setAttribute('aria-haspopup','menu')
     button.setAttribute('aria-expanded','false')

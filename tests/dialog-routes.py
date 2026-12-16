@@ -185,6 +185,8 @@ def check(engine, touch=False):
             ('[data-deal=lab]', 'lab'), ('[data-tool=constraints]', 'constraints'), ('[data-tool=fleet]', 'fleet')
         ]:
             click(selector)
+            if name == 'guide':
+                click('#deskMenu [data-destination=guide]')
             expect(name)
             if name == 'help':
                 action('panel:parts', 'parts')

@@ -2,10 +2,10 @@
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const chapters=[
-  {title:'Die erste Werkstatt',needs:['profit','paidStreak','choice'],
+  {title:'Die ersten Gewinne',needs:['profit','paidStreak','choice'],
     goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
-    goals:['paidCash','quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
+    goals:['paidCash','quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
   {title:'Der Fabrikbesitzer',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},

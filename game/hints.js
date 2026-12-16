@@ -77,7 +77,8 @@ function nextHint() {
 function panelAdvice(id,s) {
   switch(id) {
     case 'constraints': return tr('Wähle einen Eintrag oder eine Markierung in der Halle. Das Ausrufezeichen zeigt die Ursache, die Pfeile zeigen die Folgen.')
-    case 'guide': return tr('Der Stern öffnet dein nächstes Ziel. Dort siehst du den Fortschritt und die nächsten Schritte.')
+    case 'guide': return tr('Der Stern öffnet dein aktuelles Ziel und die Karriere. In der Karriere kannst du dein Ziel wechseln.')
+    case 'career': return tr('Bild und Titel zeigen die Details. Dein Ziel bleibt, bis du es erreichst oder ein anderes wählst. Danach folgt automatisch das nächste.')
     case 'order': return actionHelp('orderList')+' '+actionHelp('queue','details')
     case 'help': return tr('Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.')
     case 'account': return tr('Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.')

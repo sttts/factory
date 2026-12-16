@@ -197,6 +197,7 @@ def check(browser, touch):
     js("state=deserialize(serialize(state));updateUI(true)")
     assert party.is_hidden() and not js("lastCue.has('cheers')")
     js("openPanel('career')")
+    click('[data-fold=memories] > summary')
     click('[data-fold="keepsake-product"] summary')
     assert page.locator('[data-fold="keepsake-product"] .party-picture').get_attribute('data-decade') == '1950'
 

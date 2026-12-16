@@ -104,7 +104,7 @@ test('a fixed second line keeps its subject and units while its funding and staf
     for(let i=0;i<3;i++) hire(s,0)
     const ready=next()
     ;[prove.need,cash.need,crew.need,ready.need,!!businessAdvice(s).find(c=>c.parallel),
-      [prove,cash,crew,ready].every(g=>g.id===0&&g.title==='Zweite Fertigung'&&g.score==='1 / 2')]
+      [prove,cash,crew,ready].every(g=>g.id===0&&g.title==='Zweite Fertigungslinie'&&g.score==='1 / 2')]
   `)
   assert.deepEqual([...flags],['proof','cash','staff',undefined,true,true])
 })
