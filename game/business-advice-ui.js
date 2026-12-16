@@ -101,16 +101,18 @@ function businessFacts(s,item) {
     line(upgrade.name,upgrade.next,mark(upgrade.price),upgrade.seconds+' s')
     balance()
   } else if(item.parallel) {
-    line('Fertigungslinie planen',buildables[parallelTool(s)][0],mark(cost))
+    line('Fertigungslinie planen',products[item.parallel.lot.product].name,buildables[item.parallel.type][0],mark(cost))
     line('Je Linie drei Beschäftigte und ein eigener Packtisch.')
     line('Finanzbedarf',mark(item.parallel.required))
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
     if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
     else if(role==='buying') {
-      const salaries=executiveNames.buying.slice(1).map(person=>mark(person[3])).join(' / ')
-      line('Einkaufsleitung',executive(s,role)?mark(executive(s,role)[3]):salaries,'Monat')
-      line('In Grenzen ausführen','Monatsbudget','Preisgrenze')
+      const {price,budget}=managementPolicy(s,0)
+      for(const q of buyerQuotes(s)) {
+        line(q.name,mark(q.salary)+' / Monat','Nach Rücklage',unitMark(q.left))
+      }
+      line('In Grenzen ausführen','Monatsbudget',mark(budget),'Preisgrenze',unitMark(price))
     } else line('Geschäftsführung',executiveNames[role][0])
   } else if(plant) {
     line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))
@@ -220,7 +222,7 @@ function performBusinessChoice(s,item,id,win) {
       if(!executive(s,live.role)) $('#win-management .manager')?.closest('.siteLine')?.scrollIntoView({block:'nearest'})
     }
   } else if(id==='parallel') {
-    proposeParallel(s)
+    proposeParallel(s,live.parallel.lot.product)
     return !!floorPlan
   } else openPanel(id)
   return true

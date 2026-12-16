@@ -6,8 +6,8 @@ function plantMonth(s) {
 }
 function recordPosting(s,amount,type) {
   const m=plantMonth(s)
-  if(type==='expense') m.expenses-=amount
-  if(type==='sale') m.income+=amount
+  if(type==='expense') m.expenses=bankAmount(m.expenses-amount)
+  if(type==='sale') m.income=bankAmount(m.income+amount)
 }
 function samplePlant(s,dt) {
   const m=plantMonth(s)
@@ -22,12 +22,13 @@ function packedLifetime(s) {
   const pending=(s.freight||[]).reduce((sum,f)=>sum+f.qty,0)
   return s.totalSales+main+pending+s.lines.reduce((sum,l)=>sum+(l.remaining?l.qty-l.remaining:0),0)
 }
-function closePlantMonth(s) {
+function closePlantMonth(s,billsPending=false) {
+  if(s.history?.[0]?.month===s.month-1) return s.history[0]
   const m=plantMonth(s)
   const packed=packedLifetime(s)
   const units=Math.max(0,packed-(s.lastPacked??0))
   s.history??=[]
-  if(s.month>0&&s.history[0]?.month!==s.month-1) {
+  if(s.month>0) {
     const staff=m.elapsed?m.staffTime/m.elapsed:s.workers.length
 
     // The payroll and invoices posted today already belong to the next 30-day window.
@@ -36,13 +37,15 @@ function closePlantMonth(s) {
     const days=Math.min(MONTH,end-(s.cashflow?.since??end))
     const dailyCash=days>0&&Math.floor(s.time)===end?trend.series.slice(MONTH-days,-1):undefined
     const cash=trend.partial?undefined:trend.series.at(-2)
-    s.history.unshift({month:s.month-1,cash,dailyCash,units,profit:m.income-m.expenses,down:m.down,
+    s.history.unshift({month:s.month-1,cash,dailyCash,units,profit:bankAmount(m.income-m.expenses),down:m.down,
       unitCost:units?m.expenses/units:null,productivity:units/staff})
     careerProfit(s,s.history[0],m)
+    if(!billsPending) checkReserve(s)
     s.history.length=Math.min(statementMonths,s.history.length)
   }
   s.lastPacked=packed
   delete s.runningMonth
+  return s.history[0]
 }
 
 // An open tray keeps the actual applications in place. It never advances the random sequence.

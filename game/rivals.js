@@ -294,6 +294,8 @@ function takeGroup(s,p,amount) {
     other.offer=null
     other.counter=0
     other.owned=true
+    delete other.firstDecision
+    delete other.firstOperation
     other.shares=100
     other.bought=s.month
     other.net=other.produced=0

@@ -165,9 +165,12 @@ function officeDesk(s) {
 let onPayment
 function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
   const type=cashKinds[kind][0]
-  recordPosting(s,amount,type)
   const balance=Math.round((s.money+amount)*100)
   const delta=balance-Math.round(s.money*100)
+
+  // The till, report and tax declaration must all see the same booked cents.
+  amount=delta/100
+  recordPosting(s,amount,type)
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
   postCashItem(s,kind,reason,delta)
@@ -304,7 +307,7 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   const practice=!automatic&&markManualSupply(s,product)
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
-  if(practice) s.purchase.practice=practice
+  if(practice) Object.assign(s.purchase,{practice:true,lesson:practice})
   if(!automatic) manualRoutine(s,'buying')
   return true
 }
@@ -319,10 +322,7 @@ function startJob(s,job,quiet=false) {
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
   ensureLot(s,s.job)
-  if(s.manualFollowOn===s.product) {
-    s.job.manualSupply=s.job.since
-    delete s.manualFollowOn
-  }
+  if(s.job.lessonId) s.job.manualSupply=s.job.since
   s.delivered=0
   startStations(s,changed)
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
@@ -335,6 +335,7 @@ function paidMainLot(s,margin) {
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
+  if(j.lessonId&&s.purchase?.lesson?.id===j.lessonId) s.purchase.lesson.finished=true
   delete s.setup
   if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
@@ -413,8 +414,12 @@ function invoiceTotal(bills) {
 
 function monthEnd(s) {
   // Lock the closing balances before new receipts or payroll change the revolving line.
-  const creditDue=bankBill(s)
+  const creditDue=bankBill(s),taxDue=s.taxesDue
   s.month++
+
+  // Freeze the old year and report before the first receipt or payment of the new month.
+  const closed=closePlantMonth(s,true)
+  if((10+s.month)%12===0) taxYear(s)
   hildeDeadline(s)
   const paid=s.accounts.filter(a=>a.month<=s.month)
   for(const account of paid) settleCustomer(s,account)
@@ -430,12 +435,11 @@ function monthEnd(s) {
     book(s,-s.liabilities,'Offene Rechnungen','capital')
     s.liabilities=0
   }
-  if (s.taxesDue) {
-    book(s,-s.taxesDue,'Steuern','tax')
-    announce(s,'Steuern · '+unitMark(s.taxesDue),'info','tax')
-    s.taxesDue=0
+  if(taxDue) {
+    book(s,-taxDue,'Steuern','tax')
+    announce(s,'Steuern · '+unitMark(taxDue),'info','tax')
+    s.taxesDue-=taxDue
   }
-  if ((10+s.month)%12===0) taxYear(s)
   if(s.research) {
     const scientists=labTeam(s)
     s.research.remaining-=labSpeed(scientists)
@@ -449,9 +453,8 @@ function monthEnd(s) {
     announce(s,techniques[completed][0]+' ist serienreif.','success','lab',product===null?'research:'+completed:'launch:'+product)
 
     // Opening the lab clears its notification. The workshop keeps credit for doing the research.
-    if(s.firstResearch==null) careerFirst(s,'invention',{tech:completed})
     s.firstResearch??=completed
-    if(s.ambition==='invention') chooseAmbition(s,'auto')
+    careerFirst(s,'invention',{tech:completed})
     s.completedResearch=completed
     s.research=null
   }
@@ -472,7 +475,8 @@ function monthEnd(s) {
   standingMonth(s)
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
-  factoryMonth(s,completed)
+  factoryMonth(s,completed,closed)
+  checkReserve(s)
 
   // Close the countdown after the routine monthly notices so the receipt is visible on a one-row shelf.
   if(paid.length) {
@@ -487,10 +491,14 @@ function monthEnd(s) {
   }
 }
 
+function recurringPayments(s,wages=payroll(s)) {
+  return (s.lottery?.auto?lottoPrice:0)+wages+directorPayroll(s)+managementSalary(s)+
+    (s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)
+}
 function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
   const receipts=invoiceTotal(s.accounts.filter(a=>a.month===s.month+1))
-  const payments=(s.lottery?.auto?lottoPrice:0)+waterCost(s.water.current,year(s))+wages+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
   return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}
@@ -552,7 +560,9 @@ function bindingOrder(o) {
 function selectOrder(s,order,source='manual') {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
-  if(order===s.contracts[order.product]) {
+  const quote=order===s.contracts[order.product]
+  order=practiceOrder(s,order,source)
+  if(quote) {
     forgetOffer(s,order.product)
     dismissNotice(s,'launch:'+order.product)
   }

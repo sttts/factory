@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=5
+const saveVersion=6
 const factoryLogLimit=120
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
@@ -201,7 +201,13 @@ function validateAssetRegister(s,fail) {
   }
 }
 
-const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition}
+// Old pending lessons are trustworthy only for an identified order. Never infer settlements from margins.
+function migrateFifthEdition(s) {
+  delete s.manualFollowOn
+  if(s.purchase?.practice===true&&!s.purchase.lesson) delete s.purchase.practice
+}
+
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition,5:migrateFifthEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -254,6 +260,7 @@ function decodeSave(text) {
   validateRetrofits(data.state,fail)
   restoreSettlements(data.state,fail)
   restoreCareer(data.state,fail)
+  validateChapters(data.state,fail)
   adoptStandards(data.state)
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.

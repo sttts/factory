@@ -40,6 +40,7 @@ function startShift(identity,product=0,districtSeed) {
   s.foundingWealth=wealth(s)
   labourMonth(s)
   publish(s)
+  syncCareerGoal(s)
   return s
 }
 
@@ -440,11 +441,13 @@ function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
   s.time+=dt
+
+  // Work handed over on the first day belongs to the new month.
+  if(s.time>=(s.month+1)*MONTH) monthEnd(s)
   finishWork(s)
   if(s.fittingKeys) advanceRetrofits(s,seconds)
   if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
   if(s.drill&&s.time>=s.drill.until) finishDrill(s)
-  if (s.time>=(s.month+1)*MONTH) monthEnd(s)
   if(s.mayor?.pondUntil) checkPond(s)
   if (s.incident&&s.incident.until<=s.time) {
     s.incident=null
@@ -482,6 +485,9 @@ function tick(s, dt = step, observe=true) {
     if(s.network.plants.some(p=>p.offer)||s.incident) advanceChronicle(s,true)
     else closeTales(s)
   }
+
+  // Settle all costs of this tick before testing the reserve.
+  checkChapters(s)
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.

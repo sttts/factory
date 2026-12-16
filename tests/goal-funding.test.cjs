@@ -85,7 +85,7 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
   assert.ok(flags.every(Boolean))
 })
 
-test('the automatic next step changes from profitable work to capital, people and a buildable plan',()=>{
+test('a fixed second line keeps its subject and units while its funding and staff needs change',()=>{
   const flags=run(`
     const s=startShift()
     s.skills.push(1)
@@ -93,7 +93,8 @@ test('the automatic next step changes from profitable work to capital, people an
     s.runNotes={paid:{product:1}}
     dispatch(s)
     ${quarter}
-    const next=()=>nextGuideGoal(s,null)
+    chooseAmbition(s,'parallel')
+    const next=()=>nextGuideGoal(s)
     s.money=100
     const prove=next()
     s.mainMargins=[23,40]
@@ -102,11 +103,10 @@ test('the automatic next step changes from profitable work to capital, people an
     const crew=next()
     for(let i=0;i<3;i++) hire(s,0)
     const ready=next()
-    ;[prove.title,prove.score,cash.title,cash.score==='100 / '+mark(cash.funding.required),
-      crew.title,ready.title,ready.score,!!businessAdvice(s).find(c=>c.parallel)]
+    ;[prove.need,cash.need,crew.need,ready.need,!!businessAdvice(s).find(c=>c.parallel),
+      [prove,cash,crew,ready].every(g=>g.id===0&&g.title==='Zweite Fertigung'&&g.score==='1 / 2')]
   `)
-  assert.deepEqual([...flags],['Hauptlinie rentabel machen','0 / 2','Sparen · Zweite Fertigung',true,
-    'Team zusammenstellen','Zweite Fertigung','1 / 2',true])
+  assert.deepEqual([...flags],['proof','cash','staff',undefined,true,true])
 })
 
 test('all founders can staff the line at the saved target, including the cost of land in smaller workshops',()=>{
@@ -156,7 +156,7 @@ test('a running side order consumes paid stock once before the next proposal',()
     const lot=marketLot(s,0)
     const need=()=>purchaseBudget(s,lot)
     const initial=need()
-    s.lines.push({id:1,product:0,remaining:20,parts:3,transit:2,packed:1})
+    s.lines.push({id:1,product:0,remaining:20,parts:3,transit:2,packed:1,spot:true})
     const shared=need()
     s.lines[0].remaining+=30
     const short=need()
@@ -195,8 +195,7 @@ test('paid goals keep a reserve for running orders, wages and bills and resume a
     const comparison={personal:p,connection:{p}}
     const check=(key,extra={})=>{
       const goal={key,score:'0 / 1',title:key,expansion,comparison,...extra}
-      const get=()=>nextGuideGoal(s,null,new Map([[key,goal]]))
-      s.ambition=key
+      const get=()=>fundedGoal(s,goal)
       s.money=10000
       const {required}=get().funding
       s.money=required-1

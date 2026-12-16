@@ -1,0 +1,123 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('a restock belongs to its run through reload, acceptance, cancellation and same-product replacement',()=>{
+  const results=model(`
+    ['active','queued','removed','saved','forgotten','accepted','changed','manual-off','auto','split'].map(mode=>{
+      let s=startShift(undefined,1)
+      s.autoBuy=false
+      s.autoOrder=['manual-off','auto'].includes(mode)
+      s.purchase=null
+      s.stock[1]=s.feeder.qty=18
+      for(const p of activeStations(s)) p.made=s.job.qty-(mode==='active'?25:18)
+      if(['queued','removed','split'].includes(mode)) selectOrder(s,marketLot(s,1))
+      if(['saved','forgotten','accepted','changed'].includes(mode)) rememberOffer(s,1)
+      if(!orderMaterials(s,6)) throw Error('purchase rejected')
+      if(s.careerChoice) throw Error('award before receipt')
+      s=deserialize(serialize(s))
+      if(mode==='removed') {
+        editOrder(s,s.orderQueue[0],'remove')
+        selectOrder(s,marketLot(s,1))
+      }
+      if(mode==='forgotten') {
+        forgetOffer(s,1)
+        rememberOffer(s,1)
+      }
+      if(mode==='accepted') selectOrder(s,s.contracts[1])
+      if(mode==='changed') s.contracts[1].price++
+      if(mode==='manual-off') s.autoOrder=false
+      const receive=()=>{
+        s.purchase.arrives=s.time
+        for(let i=0;i<2400&&s.purchase;i++) tick(s)
+        if(s.purchase) throw Error('goods not received')
+      }
+      receive()
+      if(mode==='split') {
+        orderMaterials(s,6)
+        receive()
+      }
+      return deserialize(serialize(s)).purchasesLearned||0
+    })
+  `)
+  assert.deepEqual([...results],[1,1,0,1,0,1,0,0,1,1])
+})
+
+test('abandoning automatic sales releases only the pending lesson and never a completed one',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,112350)
+    arrangeWorkshop(s,0)
+    s.autoBuy=false
+    s.autoOrder=true
+    s.purchase=null
+    s.stock[1]=s.feeder.qty=18
+    for(const p of activeStations(s)) p.made=s.job.qty-18
+    const counts=[]
+    for(let i=0;i<3;i++) {
+      s.autoOrder=true
+      if(!orderMaterials(s,3)) throw Error('purchase rejected')
+      if(i===0) s.autoOrder=false
+      s=deserialize(serialize(s))
+      for(let j=0;j<2400&&s.purchase;j++) tick(s,step/secondsPerDay,true)
+      counts.push(s.purchasesLearned||0)
+    }
+    counts
+  `)
+  assert.deepEqual([...results],[0,1,1])
+})
+
+test('authority needs an appointed buyer, execution mode and a positive budget',()=>{
+  const result=model(`
+    const s=startShift()
+    appointExecutive(s,0,'buying',1)
+    const unit=managementUnit(s,0),quotes=buyerQuotes(s)
+    const salary=quotes[0].salary
+    unit.policy.budget=0
+    setMandate(s,0,'buying',2)
+    const empty=careerDone(s,'delegated')
+    changeLimit(s,0,'budget',1)
+    const e=deserialize(serialize(s)).achievements.delegated
+    ;[salary,empty,e.budget,e.price,s.purchasesLearned||0,!!s.careerChoice]
+  `)
+  assert.deepEqual([...result],[5,false,10,100,0,false])
+})
+
+test('an assigned course counts at completion, experience and free knowledge confer no credit',()=>{
+  const result=model(`
+    const s=startShift(),w=s.workers[4]
+    while(s.month<24) {s.month++;labourMonth(s)}
+    adoptStandards(s)
+    train(s,w)
+    const pending=careerDone(s,'course')
+    s.month++
+    labourMonth(s)
+    ;[pending,s.achievements.course.serial===w.serial,careerDone(s,'invention'),!!s.careerChoice]
+  `)
+  assert.deepEqual([...result],[false,true,false,false])
+})
+
+test('production or dispatch under current control qualifies with or without a director, appointment alone does not',()=>{
+  const result=model(`
+    [false,true].map(director=>{
+      const s=startShift()
+      s.money=100000
+      const p=s.network.plants[0]
+      tradeShares(s,p,50)
+      const minority=controlledPlants(s)
+      p.firstDecision={action:'sell',month:0,qty:1,amount:10}
+      tradeShares(s,p,1)
+      if(director) setPlantDirector(s,p,true)
+      checkChapters(s)
+      if(p.firstDecision||careerDone(s,'chapter4')) throw Error('stale proof')
+      const m=siteFor(p).material
+      p.stock[m]=12
+      sellDepot(s,p.id,m,6)
+      checkChapters(s)
+      const copy=deserialize(serialize(s))
+      return [minority,controlledPlants(s),copy.achievements.operated.directed,careerDone(copy,'chapter4'),activeChapter(copy)]
+    }).flat()
+  `)
+  assert.deepEqual([...result],[0,1,false,true,0,0,1,true,true,0])
+})

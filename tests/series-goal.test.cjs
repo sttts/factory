@@ -17,7 +17,7 @@ test('each founding trade can commission or reuse its own line, then pack, ship 
       if(nextSeriesGoal(s)) throw Error('No first delivery yet')
       s.deliveries=1
       s.lastBill={product:founder}
-      s.ambition='series'
+      chooseAmbition(s,'series')
       const phases=new Set()
       function observe() {
         const goal=nextSeriesGoal(s)

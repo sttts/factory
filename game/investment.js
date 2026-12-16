@@ -20,13 +20,16 @@ function openingInputs(s,id,{buy,vendor,inputs}) {
 // Allocate paid stock only once. Side lines use their own tools and gate but share the shelves.
 function purchaseBudget(s,lot) {
   const slot=orderSlot(s)
-  let total=0
+
+  // Freight is paid at pickup, even when the last unit is already boxed.
+  let total=3*(s.freight||[]).filter(load=>!load.spot).length
   for(const job of [s.job,...s.orderQueue]) {
     if(!job) continue
     const plan=scheduleLot(s,job,slot)
     total+=plan.investment+openingInputs(s,job.product,plan)+(job.spot||job.internal?0:3)
   }
   for(const line of s.lines) {
+    if(line.remaining&&!line.spot) total+=3
     const qty=line.remaining-line.parts-(line.transit||0)-line.packed
     if(qty<=0) continue
     const id=line.product
@@ -45,15 +48,14 @@ function investmentReserve(s,cash=forecastCash(s),wages=payroll(s),committed=pur
 }
 
 // Test the cash low point before collection, without relying on credit or other customers paying on time.
-function cashNeededUntil(s,payment,spending) {
-  const funded={...s,money:s.money-s.overdraft.used,accounts:[],overdraft:{...s.overdraft,limit:0,used:0}}
-  const cash=runway(funded,null,{plan:{payment},materials:spending,transport:0,upkeep:0})
+function cashNeededUntil(s,payment,spending,recurring=0) {
+  const funded={...s,accounts:[],overdraft:{...s.overdraft,limit:s.overdraft.used}}
+  const cash=runway(funded,null,{plan:{payment},materials:spending,transport:0,upkeep:0,recurring})
   return Math.ceil(bankAmount(s.money-cash.minimum))
 }
 
 // Give the new line three months without a sale. Its own first lot comes after signed commitments.
-function parallelReserve(s,cost,monthlyWages,extraEnergy=0) {
-  const product=s.foundingProduct??0
+function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
   const lot=automaticOrder(s,product)
   const {committed,plan}=purchaseBudget(s,lot)
   const firstLot=openingInputs(s,product,plan)
@@ -66,14 +68,14 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0) {
   const profit=bankAmount(costs.net+plan.penalty-months*overhead)
 
   // Do not pay for equipment with expected receipts or an unused credit line.
-  const spending=cost+committed+firstLot+3*(monthlyWages+extraEnergy)+transport+upkeep
+  const spending=cost+committed+firstLot+transport+upkeep
   const due=s.month+3
-  const required=cashNeededUntil(s,due,spending)
+  const required=cashNeededUntil(s,due,spending,monthlyWages+extraEnergy)
   return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
-function parallelBudget(s) {
-  const type=parallelTool(s),reuse=s.objects.some(looseTable)
+function parallelBudget(s,product=s.product) {
+  const type=parallelTool(s,product),reuse=s.objects.some(looseTable)
   const cost=buildables[type][1]+(reuse?0:buildables.bench[1])
   const staff=Math.min(lineJobs.length,freeLineStaff(s))
   const vacancies=lineJobs.length-staff
@@ -86,7 +88,7 @@ function parallelBudget(s) {
   const wins=last>0?1+Number(prior>0):0
   const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
   const land=!room&&limit<2000?plotPrice(s):0
-  const budget=parallelReserve(s,cost+land,wages,energy)
+  const budget=parallelReserve(s,cost+land,wages,energy,product)
   const market=marketShare(s,budget.lot.product)
   const demand=!budget.lot.spot||market.outside>0||!market.total
   const proof=expansionProof(s,demand)
@@ -100,12 +102,12 @@ function expansionProof(s,demand) {
   if(!s.lines.length) return
   if(!provenPair(s)) return 'pair'
   if(!(tradingWindow(s,6,'profit')>0)) return 'stable'
-  if(!careerDone(s,'duo')||!s.firstRetrofit&&!careerDone(s,'relief')) return 'improve'
+  if(!careerDone(s,'relief')&&!careerDone(s,'gain')) return 'improve'
 }
 
 function parallelReady(s,q=parallelBudget(s)) {
   return !q.proof&&q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
-    !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s).issue
+    !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s,q.lot.product).issue
 }
 
 // Only incremental electricity and grid peaks count. An installed machine is sunk capital.
@@ -183,7 +185,7 @@ function runway(s,order,cost) {
   const months=Math.max(0,due-s.month)
 
   // Project next quarter's rating from the declining balances without posting to any live ledger.
-  const projected={...s,loans:s.loans.map(c=>({...c})),overdraft:{...s.overdraft}}
+  const projected={...s,taxes:[],loans:s.loans.map(c=>({...c})),overdraft:{...s.overdraft}}
   function projectBalance(amount) {
     const cash=bankAmount(projected.money+amount)
     const draw=overdraftMovement(cash,projected.overdraft)
@@ -193,17 +195,25 @@ function runway(s,order,cost) {
     return projected.money
   }
   let minimum=projectBalance(-cost.materials-cost.transport-cost.upkeep)
-  const fixed=forecastCash(s)
-  const monthly=fixed.payments-fixed.interest-fixed.installment-s.taxesDue-(s.liabilities||0)
+  const monthly=recurringPayments(s)+(cost.recurring||0)
   for(let m=s.month+1;m<=due;m++) {
-    const payment=bankBill(projected,m)
+    // Match monthEnd: pay the previous assessment, declare the old year before today's receipts.
+    const payment=bankBill(projected,m),taxDue=projected.taxesDue
+    projected.month=m
+    projected.taxesDue=0
+    if((10+m)%12===0) taxYear(projected)
     for(const {c,apr,pay} of payment.items) {
       c.balance=bankAmount(c.balance-pay)
       c.rate=apr
     }
-    let net=-monthly-payment.total-projected.taxesDue-(projected.liabilities||0)
-    projected.taxesDue=projected.liabilities=0
-    for(const bill of projected.accounts) if(bill.month===m) net+=bill.amount
+
+    // Only the water already metered and open bills are known. They do not recur each month.
+    const expenses=monthly+payment.interest+(m===s.month+1?waterCost(s.water.current,year(s)):0)
+    const receipts=invoiceTotal(projected.accounts.filter(b=>b.month===m))
+    projected.expenses+=expenses
+    projected.revenue+=receipts
+    const net=receipts-expenses-payment.installment-taxDue-(projected.liabilities||0)
+    projected.liabilities=0
     projected.accounts=projected.accounts.filter(b=>b.month>m)
     minimum=Math.min(minimum,projectBalance(net))
   }

@@ -159,7 +159,7 @@ function investmentCalls(s,add,budget) {
     if(!goal) for(const role of Object.keys(executiveNames)) {
       if(!routineSuggested(s,role)) continue
       const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
-      if(3*wage<=budget) add('expansion','manage.'+role,role==='buying'?57:51,'listen',{role})
+      if(role==='buying'?buyerQuotes(s).some(q=>q.left>=0):3*wage<=budget) add('expansion','manage.'+role,role==='buying'?57:51,'listen',{role})
     }
   }
   const lines=productiveLines(s)

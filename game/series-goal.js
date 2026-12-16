@@ -1,21 +1,21 @@
 'use strict'
 
 // A licence is a starting point. Follow the first different lot at the home factory to its receipt.
-function nextSeriesGoal(s) {
+function nextSeriesGoal(s,target) {
   const notes=s.runNotes
-  if(!s.deliveries||notes?.paid) return null
+  if(!s.deliveries||notes?.paid&&target==null) return null
   const sold=notes?.sold
-  if(sold) return {key:'series',id:sold.product,phase:'payment',title:'Zahlungseingang',score:mark(sold.amount),sold}
+  if(sold&&!notes.paid&&(target==null||sold.product===target)) return {key:'series',id:sold.product,phase:'payment',title:'Zahlungseingang',score:mark(sold.amount),sold}
 
   // Older saves and extra lines can already have sold a second product before a first-run diary existed.
   const founder=s.foundingProduct??0
-  if((s.lastBill&&s.lastBill.product!==founder)||
-    s.volumes?.some(m=>Object.keys(m.main).some(id=>+id!==founder&&m.main[id]>0))) return null
+  if(target==null&&((s.lastBill&&s.lastBill.product!==founder)||
+    s.volumes?.some(m=>Object.keys(m.main).some(id=>+id!==founder&&m.main[id]>0)))) return null
 
   // A signed order takes precedence over a saved quote or a suggestion. Internal lots are supplies.
-  const different=o=>!o.internal&&o.product!==founder
+  const different=o=>!o.internal&&o.product!==founder&&(target==null||o.product===target)
   const order=s.job&&different(s.job)?s.job:s.orderQueue.find(different)
-  const id=order?.product??s.proposals?.find(different)?.product??secondProduct(s)
+  const id=target??order?.product??s.proposals?.find(different)?.product??secondProduct(s)
   if(id===undefined) return null
   const goal=(phase,title,score)=>({key:'series',id,phase,title,score,order})
   const investment=order?.legacyFinish?0:finishBudget(s,id)
@@ -46,7 +46,7 @@ function seriesGuide(s,goal,card) {
   if(order&&phase!=='plan') {
     const lot=row(properName(tr(order.name)),order.qty+' Stück')
     if(phase==='queue') return card('cargo',title,'Die Serie wartet auf die laufenden Aufträge.',
-      [book],badge+lot+row('Warteliste',goal.score))
+      [book],badge+lot+row('Warteliste',goal.stepScore))
     const tip=phase==='sample'?'Am Packtisch erkennst du das erste fertige Stück.':
       order.spot?'Zahlung bei Abholung.':'Mit der letzten Lieferung geht die Rechnung raus.'
     return card('cargo',title,tip,[book,link('Materialfluss & Engpässe','production')],

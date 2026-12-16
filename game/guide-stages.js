@@ -10,15 +10,6 @@ function currentGuideStage(s) {
   return secondProduct(s)===undefined?1:2
 }
 
-// The guide follows the same emergency card as the notification shelf, even without an open order.
-function guideProblem(s,report) {
-  if(!s.incident&&!s.strike) return workProblem(s,report)
-  const alert=emergencyNotices(s)[0]
-  const bank=alert.key==='incident'&&s.money<s.incident.cost
-  const action=bank?'panel:bank':alert.panel?'panel:'+alert.panel:'repair'
-  return {title:alert.title,tip:alert.detail,label:bank?'Hausbank':alert.caption,action}
-}
-
 // Additional links stay below the action that can restart the line.
 function otherStops(s,problem) {
   const hints=[],seen=new Set([problem?.action])
@@ -129,7 +120,7 @@ function guidePages(s,win,goal) {
   const tabs=guideStages.map((title,i)=>'<button data-action="guideStep:'+i+'" aria-pressed="'+(step===i)+'">'+title+'</button>')
   const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+page(s)+
     '<nav>'+tabs.join('')+button('Automatik','guideStep:auto',auto)+'</nav></section>'
-  return otherStops(s,goal.problem)+panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
+  return panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
     chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
 }
 
@@ -149,7 +140,13 @@ function openAutomation(s,role,id=s.product) {
 }
 
 function guidePageAction(s,command,arg,win) {
-  if(command==='guideStep') {
+  if(command==='guidePick') {
+    openPanel('career')
+    const picker=$('#win-career [data-fold=ambitions]')
+    picker.open=true
+    picker.querySelector('summary').focus()
+    picker.scrollIntoView({block:'start'})
+  } else if(command==='guideStep') {
     win.guideStep=guideStages[+arg]?+arg:undefined
     refreshPanel(win)
     win.querySelector('.guide-page')?.scrollIntoView({block:'start'})

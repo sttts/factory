@@ -1,0 +1,167 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+// Exercise the real ordering in tick, including work due exactly at the boundary.
+const boundary=`
+  const roll=()=>{
+    s.time=(s.month+1)*MONTH-step
+    tick(s)
+    return s.history[0]
+  }
+`
+function check(src,expected) {
+  assert.deepEqual([...model(boundary+src)],expected)
+}
+
+test('the first day pays the new month, including the first day of a new tax year',()=>{
+  check(`
+    let s=startShift()
+    s.accounts=[{amount:120,month:1,name:'Customer'}]
+    const first=roll(),trend=cashTrend(s)
+    const early=careerDone(s,'profit')
+    const open=s.runningMonth.income-s.runningMonth.expenses
+    closePlantMonth(s)
+    s=deserialize(serialize(s))
+    const second=roll(),annual=s.taxesDue
+    const third=roll(),fourth=roll()
+    ;[first.profit,first.operating,first.cash,early,open,trend.current,
+      second.profit,second.operating,second.cash,s.achievements.profit.month,annual,
+      third.profit,third.cash,fourth.profit,fourth.cash,s.taxesDue,s.history.length]
+  `,[0,0,0,false,99,99,99,99,9900,1,18,-21,-2100,-21,-3900,0,4])
+})
+
+test('an installed drive and loan service belong to the day of handover, not the previous report',()=>{
+  check(`
+    const s=startShift()
+    s.autoBuy=s.autoOrder=false
+    borrow(s,120,true,12)
+    grantTechnology(s,1)
+    const p=s.presses[0]
+    orderRetrofit(s,retrofitQuote(s,p).token)
+    p.fitting.remaining=motionSeconds(step)
+    const a=roll(),b=roll(),c=roll()
+    ;[p.retrofit.months[0],s.firstRetrofit.month,s.achievements.retrofit.month,
+      a.profit,a.operating,a.cash,b.profit,b.operating,b.cash,c.profit,c.cash]
+  `,[1,1,1,0,0,-2400,-21.5,-21.5,-3150,-21.46,-3146])
+})
+
+test('the board distributes the three closed results, the new quarter reports the distribution in cash',()=>{
+  check(`
+    const s=startShift()
+    s.autoBuy=s.autoOrder=false
+    tradeEquity(s,40)
+    book(s,363,'Customer','sale')
+    roll()
+    roll()
+    roll()
+    const result=s.listing.last,dividend=s.listing.dividend
+    const next=roll()
+    ;[result,dividend,s.achievements.quarter.amount,next.profit,next.operating,next.cash,s.listing.result]
+  `,[321,64.2,321,-21,-21,-14720,-21])
+})
+
+test('sub-cent differences never produce a fictional profitable month or a complete period from gaps',()=>{
+  check(`
+    const s=startShift()
+    book(s,.004,'A','sale')
+    book(s,.004,'B','sale')
+    const a=roll()
+    const incomplete=operatingQuarter(s)
+    s.month=5
+    s.history=[{month:4,operating:90},{month:2,operating:90},{month:1,operating:90}]
+    ;[a.profit,a.operating,a.cash,careerDone(s,'profit'),incomplete,operatingQuarter(s),tradingWindow(s,6,'profit')]
+  `,[0,0,0,false,undefined,undefined,undefined])
+})
+
+test('three months without receipts cover the last instalment, tax declaration and water bill exactly once',()=>{
+  check(`
+    const s=startShift()
+    s.autoBuy=s.autoOrder=false
+    s.job=s.purchase=null
+    s.accounts=[{amount:500,month:1,name:'Customer'}]
+    book(s,300,'Lot','sale')
+    s.taxesDue=11
+    s.liabilities=7
+    s.water.current.city=10
+    borrow(s,120,true,12)
+    settleDebt(s,110)
+    setOverdraft(s,100)
+    const before=s.money,unchanged=serialize(s)
+    const required=operatingReserve(s)
+    const same=serialize(s)===unchanged
+    s.accounts=[]
+    s.overdraft.limit=0
+    const noCredit=operatingReserve(s)
+    roll()
+    const first=bankAmount(before-s.money)
+    roll()
+    const assessment=s.taxesDue
+    roll()
+    ;[required,same,noCredit,first,assessment,bankAmount(before-s.money)]
+  `,[142,true,142,49.64,50,141.64])
+})
+
+test('today’s receipts cannot earn a reserve before payroll, an unused credit line cannot fill the gap',()=>{
+  check(`
+    const s=startShift()
+    s.autoBuy=s.autoOrder=false
+    s.job=s.purchase=null
+    setOverdraft(s,100)
+    s.money=45
+    s.accounts=[{amount:20,month:1,name:'Customer'}]
+    roll()
+    const afterPayday=[s.money,operatingReserve(s),careerDone(s,'reserve')]
+    borrow(s,120,true,12)
+    checkReserve(s)
+    ;[...afterPayday,careerDone(s,'reserve'),careerDone(s,'quarter')]
+  `,[44,63,false,true,false])
+})
+
+test('freight stays reserved until side-gate pickup and is never charged in advance for spot sales',()=>{
+  check(`
+    const s=startShift()
+    const reserve=()=>purchaseBudget(s).committed
+    const initial=reserve()
+    s.lines.push({id:1,product:9,remaining:8,parts:8,packed:0,spot:false})
+    const boxed=reserve()
+    s.lines[0].remaining=s.lines[0].parts=0
+    s.freight=[{line:1,product:9,qty:8,spot:false}]
+    const waiting=reserve()
+    s.freight[0].spot=true
+    ;[initial,boxed,waiting,reserve()]
+  `,[3,6,6,3])
+})
+
+test('the chosen product determines the quoted lot, tool, floor plan and installation',()=>{
+  check(`
+    const s=startShift()
+    const early=parallelPlan(s,9)
+    s.skills.push(9,13)
+    const cans=parallelBudget(s),wood=parallelBudget(s,9)
+    const q=parallelPlan(s,wood.lot.product)
+    const air=parallelPlan(s,13)
+    const order=orderRemodel(s,q.plan)
+    ;[early.issue,cans.type,wood.type,wood.lot.product,wood.cost,q.cost,wood.firstLot!==cans.firstLot,
+      q.added[0].type,air.issue,order,s.lines[0].product]
+  `,['Forschung fehlt','press','finish-wood',9,200,200,true,'finish-wood','Nicht verfügbar',true,9])
+})
+
+test('an unmeasured retrofit cannot qualify an otherwise profitable pair for advice on a third line',()=>{
+  check(`
+    const s=startShift()
+    s.lines=[{id:2,product:9,done:1}]
+    s.month=6
+    s.history=[5,4,3,2,1,0].map(month=>({month,profit:1,operating:5}))
+    s.firstRetrofit={month:1}
+    s.achievements={duo:{}}
+
+    // Keep the paid pair fixed to isolate the improvement criterion.
+    provenPair=()=>true
+    const first=expansionProof(s,true)
+    s.achievements.relief={before:10,after:19}
+    ;[first,expansionProof(s,true)]
+  `,['improve',undefined])
+})

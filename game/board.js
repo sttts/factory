@@ -50,12 +50,12 @@ function tradeEquity(s,points,openingPrice) {
 }
 
 // Judge an entire quarter, including paid invoices. Neither loans nor stock sales can turn a loss into profit.
-function boardMonth(s) {
+function boardMonth(s,closed=s.history[0]) {
   const b=s.listing
   if(!b||s.lost||b.reviewed===s.month||s.month<=b.since) return
   b.reviewed=s.month
   b.previous=b.price
-  b.result=Math.round((b.result+(s.history[0]?.profit||0))*100)/100
+  b.result=bankAmount(b.result+(closed?.profit||0))
   const rules=boardRules(b.outside)
   if((s.month-b.since)%3===0) {
     const scandals=s.visits?.scandals||0
