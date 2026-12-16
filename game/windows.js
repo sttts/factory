@@ -1062,7 +1062,8 @@ function cascadeWindows(wins,left,width,height) {
   for(let i=gaps.length-1;i>=0;i--) {
     const win=wins[i]
     if(!win.style.top) {
-      const roomForGate=win.id==='win-plant'&&i===0&&width-left-win.offsetWidth>=240
+      const roomForGate=!i&&win.id==='win-plant'&&width-left-win.offsetWidth>=240&&
+        win.querySelector('.visitor-pass.locked')
       x=deskX(left,width-win.offsetWidth,roomForGate?Math.max(x,left+240):x)
       win.style.setProperty('--desk-x',x+'px')
       win.style.setProperty('--desk-y',y+'px')
