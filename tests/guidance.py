@@ -164,6 +164,23 @@ def check_reading_time(browser, errors):
         assert js('officeCard.scrollWidth<=officeCard.clientWidth+1 && !speed')
     ok.tap()
     assert js("!speed && !state.guidance.call && state.guidance.history.map(n=>n.topic).join()==='first,cash'")
+
+    # A grouped success notice delays the welcome while an overdue order still interrupts.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        s.time=2
+        advanceWindowClock(s,90)
+        celebrate(s,'Erste Palette','archive','pallet')
+        celebrate(s,'Erster Gewinnmonat','archive','profit')
+        setSpeed(1)
+        updateUI(true)
+        setSpeed(0)
+    }""")
+    assert page.locator('#notifications [data-view^="moment:"]').is_visible()
+    assert card.is_hidden() and js('!state.guidance.call')
+    js("""state.month=state.job.due+1;state.time=state.month*MONTH
+        setSpeed(1);updateUI(true);setSpeed(0)""")
+    assert js("state.guidance.call.topic==='order' && !officeCard.hidden && !callPause.hidden && partyCard.hidden")
     page.close()
 
 

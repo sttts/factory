@@ -242,7 +242,7 @@ function callsBlocked(s) {
   const reading=officeCard.owner===s&&!officeCard.hidden&&officeCard.token===s.guidance?.call
   return !focused||document.hidden||protectedSlot||!activeGame()||s.lost||
     s.visit&&!(v?.urgent&&v.remote)||s.incident||s.strike||briefingBusy(s,reading)||occupiedDesk(reading)||
-    briefingShelf.childElementCount||hintBook.replay||!reading&&!v?.urgent&&notificationShelf.querySelector('[data-view^="moment:"]')
+    briefingShelf.childElementCount||hintBook.replay
 }
 
 // A returning reader should find the same part of the call open after an interruption.
@@ -285,6 +285,10 @@ function updateGuidance(s,force=false) {
   if(!knock||!v.urgent) {
     const level=knock?3:guidanceLevel(s,hintBook.off)
     const items=businessAdvice(s)
+
+    // A group of successes may defer routine advice, never a deadline or an open conversation.
+    if(!g.call&&notificationShelf.querySelector('[data-view^="moment:"]')&&
+       !items.some(item=>urgentCall(item)&&eligibleCall(s,item,level))) return hideCall()
     const note=readingCall(s)
     if(note) items.push(note)
     officeCard.offer=chooseCall(s,items,level)
