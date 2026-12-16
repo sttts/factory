@@ -3,6 +3,13 @@
 // Progress belongs to one company. Existing factories start with contextual tips and can replay the tour.
 const coach=document.getElementById('coach')
 
+registerLocale(`
+Bedienhilfe|Control help|Aide à l’utilisation|Guida ai comandi|Ayuda de controles|操作ガイド|操作提示
+Der Stern öffnet dein nächstes Ziel. Dort siehst du den Fortschritt und die nächsten Schritte.|Select the star to see your next goal, progress and next steps.|L’étoile affiche ton prochain objectif, ta progression et les étapes à suivre.|La stella mostra il prossimo obiettivo, i progressi e i passi successivi.|La estrella muestra tu próximo objetivo, el progreso y los pasos siguientes.|星を押すと、次の目標、進捗、次の手順が表示されます。|点按星标可查看下一个目标、进度和后续步骤。
+Die Balken zeigen Zustand und Auslastung. Unter „Ausbau“ findest du die nächste Stufe.|The bars show condition and utilisation. Open Upgrades for the next level.|Les barres indiquent l’état et l’utilisation. Ouvre Améliorations pour voir le niveau suivant.|Le barre indicano lo stato e l’utilizzo. Apri Migliorie per vedere il prossimo livello.|Las barras indican el estado y el uso. Abre Mejoras para ver el siguiente nivel.|バーは状態と稼働率を示します。「改良」で次の段階を確認できます。|进度条显示设备状况和利用率。打开“升级”可查看下一级。
+Hier siehst du den Stand. Tippe auf den Eintrag, um die Details zu öffnen.|This shows the current status. Select the entry for details.|Tu vois ici l’avancement. Touche l’entrée pour ouvrir les détails.|Qui vedi lo stato attuale. Tocca la voce per aprire i dettagli.|Aquí ves el estado actual. Toca la entrada para abrir los detalles.|ここで進捗を確認できます。項目をタップすると詳細が開きます。|这里显示当前进度。点按条目可查看详情。
+`)
+
 // Moving a tip into a narrow window changes the height of the observed window itself.
 const hintLayout=new ResizeObserver(()=>requestAnimationFrame(placeHint))
 function newHints(step=0) {
@@ -70,10 +77,9 @@ function nextHint() {
 function panelAdvice(id,s) {
   switch(id) {
     case 'constraints': return tr('Wähle einen Eintrag oder eine Markierung in der Halle. Das Ausrufezeichen zeigt die Ursache, die Pfeile zeigen die Folgen.')
-    case 'guide': return goalHelp()
+    case 'guide': return tr('Der Stern öffnet dein nächstes Ziel. Dort siehst du den Fortschritt und die nächsten Schritte.')
     case 'order': return actionHelp('orderList')+' '+actionHelp('queue','details')
     case 'help': return tr('Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.')
-    case 'crew': return tr('Wer fehlt an der Maschine? Hier besetzt du Stellen. Sprich auch mal mit uns in der Halle, wir kennen die Engpässe.')
     case 'account': return tr('Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.')
     case 'winter': return actionHelp('lotto','winter')
     case 'street': return actionHelp('askStreet','brand')
@@ -86,9 +92,7 @@ function panelAdvice(id,s) {
     case 'patents': return actionHelp('patentOffice')+' '+actionHelp('patentFile')
     case 'plant': return plantAt(s,siteIndex)?.owned?actionHelp('panel','fleet'):actionHelp('visit')
     case 'estate': return actionHelp('focusEstate')
-    case 'table0': case 'table1': return tr('Der Packtisch braucht beide Teile und jemanden zum Verpacken. Prüfe bei Stillstand zuerst den Weg des Wagens.')
-    case 'cart': return s.cart.stopped?tr('Der Wagen steht im Stau. Ein zweiter Durchgang oder versetzte Pausen können helfen.'):actionHelp('overlay','Verkehr')
-    case 'press0': case 'press1': return tr('Der obere Balken zeigt den Zustand, der blaue die Auslastung. Wartung kostet Zeit, ein Ausfall meist mehr.')
+    case 'press0': case 'press1': return tr('Die Balken zeigen Zustand und Auslastung. Unter „Ausbau“ findest du die nächste Stufe.')
     case 'product': return tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.')
     case 'lab': return tr(s.research?'Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.':
       'Gelbe Felder kannst du erforschen. Folge den Linien zu den Voraussetzungen. Geld und Zeit stehen am Projekt.')
@@ -99,14 +103,14 @@ function panelAdvice(id,s) {
 }
 
 function windowHint(win,s) {
-  if(inWorkerTalk(win)) return {key:'panel:worker:talk',host:win,who:3,
+  if(inWorkerTalk(win)) return {key:'panel:worker:talk',host:win,
     text:actionHelp('interview','company')+' '+actionHelp('interview','idea')}
   const id=productionDesk(win)?win.deskTab==='issues'?'constraints':'production':win.dataset.kind
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')
   const text=id==='overlays'&&overlay!=='Keine'?actionHelp('overlay',overlay.split('+')[0]):panelAdvice(id,s)
-  return {key,host:win,text,who:['crew','hire','worker','shift','pay','union'].includes(id)?3:0}
+  return {key,host:win,text}
 }
 
 // The founding tip expires when the material has reached the trolley. A replay uses today's goal.
@@ -122,29 +126,28 @@ function foundingHint(s) {
   // Hilde introduces the running shift. Keep the route available before play and on explicit replay.
   if(!hintBook.replay&&(speed||!s.guidance?.welcome)) return
   const title=opening?openingCaption(s.job):guideGoal(s)
-  const text=first||opening&&hintBook.replay?tr('24 Stück bis Ende Dezember bringen 32 M extra.')+' '+tr(machineRoute(s)):
-    openingJam(s)?tr(openingJam(s)):goalHelp()
-  return {key:'tour:0',anchor:$('#guide'),title:tr(title),text,who:0,tour:true}
+  const text=panelAdvice('guide',s)+(opening?'\n'+tr('24 Stück bis Ende Dezember bringen 32 M extra.')+' '+tr(machineRoute(s)):'')
+  return {key:'tour:0',anchor:$('#guide'),title:tr(title),text,tour:true}
 }
 
 function surfaceHint(s) {
   if(decisionDesk.open) return windowHint(decisionDesk.querySelector('.window'),s)
-  if(activeMenu) return {key:'supplierList',host:activeMenu,text:actionHelp('supplierList'),who:8}
+  if(activeMenu) return {key:'supplierList',host:activeMenu,text:actionHelp('supplierList')}
   if(floorPlan?.visit) return windowHint(panels.lastElementChild,s)
   if(floorPlan&&!project) {
     if(floorPlan.confirmExit) return
 
     // Introduce rotation before the first drag, including in companies that already saw selection help.
     if((floorPlan.selection||floorPlan.target)&&canRotate()) {
-      return {key:'plan:rotate',host:$('#planner'),text:moveHelp(),who:1}
+      return {key:'plan:rotate',host:$('#planner'),text:moveHelp()}
     }
     const text=floorPlan.target?actionHelp('relocate'):building==='plot'?actionHelp('mapLots'):building?constructionHelp(building):actionHelp('edit',floorPlan.mode)
-    return {key:'plan:'+(building||floorPlan.mode),host:$('#planner'),text,who:1}
+    return {key:'plan:'+(building||floorPlan.mode),host:$('#planner'),text}
   }
   if(building) {
     const anchor=floorPlan?$('#project'):$('#tools button.active')||$('#tools')
-    if(building==='plot') return {key:'build:plot',anchor,title:tr('Bauland'),text:actionHelp('mapLots'),who:1}
-    return {key:'build:'+building,anchor,title:tr(buildables[building][0]),text:constructionHelp(building),who:1}
+    if(building==='plot') return {key:'build:plot',anchor,title:tr('Bauland'),text:actionHelp('mapLots')}
+    return {key:'build:'+building,anchor,title:tr(buildables[building][0]),text:constructionHelp(building)}
   }
   if(coach.tip?.replay&&panels.lastElementChild===coach.tip.host) return replayEvent(s,coach.tip.key)
   if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
@@ -157,7 +160,7 @@ function surfaceHint(s) {
   if(coach.tip?.event||s.time>=hintBook.after) return eventHint(s)
 }
 
-// Give the current problem priority. Never press a paid emergency or purchasing button on the player's behalf.
+// Explain the control at its first appearance. Decisions belong in the office or on the floor.
 function eventHint(s) {
   // The first batch already has a goal and live notices. Leave the floor clear until dispatch.
   if(!s.deliveries&&s.job) return
@@ -184,51 +187,51 @@ function eventButtons(s) {
 
 function* availableEvents(s,include) {
   const fresh=key=>include('event:'+key)
-  const tip=(id,anchor,title,text,who=2)=>({key:'event:'+id,event:true,anchor,title:tr(title),text,who})
+  const tip=(id,anchor,title,text)=>({key:'event:'+id,event:true,anchor,title:tr(title),text})
+
   // Production, finance and suppliers already have advice anchored to their own controls.
   for(const band of notificationShelf.querySelectorAll('.alarm')) {
     const [event,authority]=band.dataset.event.split(':')
     if(!['incident','accident','strike','vacancy','audit'].includes(event)) continue
+
     // The shelf leads with the repair. Keep its issuing authority searchable in Help.
     const task=band.querySelector('strong').textContent
     const title=event==='audit'&&inspectionTasks[authority]?tr(authority)+' · '+task:task
     const id=event==='incident'||event==='accident'?s.incident?.kind:event
     if(id&&fresh(id)) yield tip(id,band,title,buttonHelp(band.querySelector('button')))
   }
-  if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',
-    tr('Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.'),6)
-  if(s.cart.stopped&&fresh('jam')) yield tip('jam',$('#guide'),'Durchgang blockiert',panelAdvice('cart',s))
-  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferantenpleite',
-    tr('Wechsle zu einem anderen Lieferanten.'),8)
+  if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',actionHelp('panel','bank'))
+  if(s.cart.stopped&&fresh('jam')) yield tip('jam',toolButton('constraints'),'Durchgang blockiert',panelAdvice('constraints',s))
+  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferantenpleite',actionHelp('supplierList'))
   if(s.completedResearch!=null&&fresh('invention')) yield tip('invention',$('[data-deal=lab]'),'Serienreif',
-    tr('Der grüne Haken führt direkt zum neuen Produkt, zur Bauvorschau oder zum verbesserten Verfahren.'),0)
+    tr('Der grüne Haken führt direkt zum neuen Produkt, zur Bauvorschau oder zum verbesserten Verfahren.'))
   if(s.lastBill&&s.lastBill.due>s.month&&fresh('invoice')) yield tip('invoice',$('#account'),'Letzte Lieferung',
-    tr('Die Ware ist raus. Viele Kunden zahlen erst später. Hier siehst du, wann das Geld kommt.'),6)
+    tr('Die Ware ist raus. Viele Kunden zahlen erst später. Hier siehst du, wann das Geld kommt.'))
   if(s.orderQueue.length&&fresh('queue')) yield tip('queue',$('#counter'),'Vorgemerkt',
-    tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.'),6)
+    tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.'))
   if(s.reorderProduct!=null&&s.time-s.lastReceipt<8&&fresh('receipt')) yield tip('receipt',$('[data-deal=purchase]'),'Anlieferung',
-    tr('Das Material ist da! Vergleiche hier Preis und Lieferzeit. Erst wenn du eine Menge wählst, kaufst du ein.'),8)
+    tr('Das Material ist da! Vergleiche hier Preis und Lieferzeit. Erst wenn du eine Menge wählst, kaufst du ein.'))
   if(s.research&&fresh('research')) yield tip('research',$('[data-deal=lab]'),'Forschung',
-    tr('Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.'),0)
-  if(s.presses.some(p=>p.service>0)&&fresh('service')) yield tip('service',$('#guide'),'Wartung',panelAdvice('press0',s),1)
+    tr('Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.'))
+  if(s.presses.some(p=>p.service>0)&&fresh('service')) yield tip('service',toolButton('overlays'),'Wartung',actionHelp('panel','overlays'))
   if(s.air) {
     if(fresh('smog')&&s.workers.some(w=>workerAir(s,w)[0]>=coughLevel))
-      yield tip('smog',$('[data-tool=overlays]'),'Abgase',actionHelp('overlay','Abluft'),1)
+      yield tip('smog',$('[data-tool=overlays]'),'Abgase',actionHelp('overlay','Abluft'))
     if(fresh('heat')&&s.workers.some(w=>workerAir(s,w)[1]>=sweatLevel))
-      yield tip('heat',$('[data-tool=overlays]'),'Hitze',actionHelp('overlay','Hitze'),1)
+      yield tip('heat',$('[data-tool=overlays]'),'Hitze',actionHelp('overlay','Hitze'))
   }
-  if(s.water.pollution>0&&fresh('water')) yield tip('water',toolButton('safe'),'Abwasser',actionHelp('panel','water'),1)
-  if(s.taxesDue&&fresh('tax')) yield tip('tax',$('#account'),'Steuern',actionHelp('panel','tax'),6)
-  if(s.listing&&fresh('board')) yield tip('board',$('#account'),'Aufsichtsrat',actionHelp('panel','exchange'),6)
+  if(s.water.pollution>0&&fresh('water')) yield tip('water',toolButton('overlays'),'Abwasser',actionHelp('panel','water'))
+  if(s.taxesDue&&fresh('tax')) yield tip('tax',$('#account'),'Steuern',actionHelp('panel','tax'))
+  if(s.listing&&fresh('board')) yield tip('board',$('#account'),'Aufsichtsrat',actionHelp('panel','exchange'))
   if(s.patents&&Object.keys(s.patents.cases).length&&fresh('patent'))
-    yield tip('patent',$('[data-deal=lab]'),'Patentbüro',actionHelp('patentCase'),0)
-  if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'),6)
-  if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',toolButton('hall'),'Halle',actionHelp('construct','hall'),1)
-  if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'),1)
-  if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'),3)
-  if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','union'),3)
-  if(s.crisis&&fresh('crisis')) yield tip('crisis',$('header [data-panel=paper]'),'Wirtschaftskrise',actionHelp('panel','paper'),6)
-  if(s.shortage&&fresh('shortage')) yield tip('shortage',$('header [data-panel=market]'),'Lieferengpass',actionHelp('supplierList'),8)
+    yield tip('patent',$('[data-deal=lab]'),'Patentbüro',actionHelp('patentCase'))
+  if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'))
+  if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',toolButton('hall'),'Halle',actionHelp('construct','hall'))
+  if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'))
+  if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'))
+  if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','union'))
+  if(s.crisis&&fresh('crisis')) yield tip('crisis',$('header [data-panel=paper]'),'Wirtschaftskrise',actionHelp('panel','paper'))
+  if(s.shortage&&fresh('shortage')) yield tip('shortage',$('header [data-panel=market]'),'Lieferengpass',actionHelp('supplierList'))
 
   // A new kind of business or a changed decision gets one introduction, independent of company and route IDs.
   for(const btn of $('#deals').children) {
@@ -237,23 +240,7 @@ function* availableEvents(s,include) {
     const type=item.key.split(':')[0]
     const key=type+':'+item.title
     if(!fresh(key)) continue
-    const text=type==='holiday'?tr('24 Stück bis Ende Dezember bringen 32 M extra.'):buttonHelp(btn)
-    yield tip(key,btn,item.title,text,6)
-  }
-
-  // Three early reading breaks at most. Existing warnings and commercial decisions go first.
-  if(s.month>0&&s.month<=12&&s.job) {
-    const period=s.month<=3?0:s.month<=6?1:2
-    const id='hilde-reading-'+period
-    if(!fresh(id)) return
-    const scene=floorReview(s,null,true)[0]?.scene
-    if(scene) {
-      const reading=topicForScene(scene)
-      const intro=['Ich lese gerade »Das Ziel«. Den Engpass aus dem Buch haben wir schon. Jetzt fehlt uns noch die Lösung.',
-        'Ich habe die nächste Stelle im Buch angestrichen. Diesmal betrifft sie uns.',
-        'Ich bin beim letzten Kapitel. Bevor Sie mir Prokura geben, sehen Sie sich bitte noch diese Stelle an.']
-      yield {...tip(id,$('#guide'),deskHeading(reading),tr(intro[period])),reading}
-    }
+    yield tip(key,btn,item.title,tr('Hier siehst du den Stand. Tippe auf den Eintrag, um die Details zu öffnen.'))
   }
 }
 
@@ -429,17 +416,11 @@ function showHint(s,tip) {
     head.after(coach)
     hintLayout.observe(tip.host)
   }
-  const who=tip.who??1
   const ask=coach.querySelector('[data-hint=ask]')
-  const show=!!tip.reading||tip.host?.parentElement===panels&&!tip.host.handbook&&tip.host.dataset.kind!=='lost'
+  const show=tip.host?.parentElement===panels&&!tip.host.handbook&&tip.host.dataset.kind!=='lost'
   ask.hidden=!show
-  if(show) setLabel(ask,tr(tip.reading||questionAt(s,tip.host)?'Frag Hilde':'Nachschlagen'))
-  const reader=coach.querySelector('.hilde-portrait')
-  if(tip.reading&&!reader) coach.querySelector('.advice').insertAdjacentHTML('afterbegin',hildePortrait('proud'))
-  if(!tip.reading) reader?.remove()
-  coach.dataset.reader=String(!!tip.reading)
-  coach.querySelector('img').src=portrait(who,who)
-  setLabel(coach.querySelector('small'),tip.reading?tr('Hilde Band'):tr('Hilfe')+' · '+crew[who][0])
+  if(show) setLabel(ask,tr(questionAt(s,tip.host)?'Frag Hilde':'Nachschlagen'))
+  setLabel(coach.querySelector('small'),tr('Bedienhilfe'))
   setLabel($('#coachTitle'),tip.title||'')
   setLabel(coach.querySelector('p'),tip.text)
   const dismiss=coach.querySelector('.dismiss')
@@ -462,7 +443,9 @@ function updateHints(s,manual=false) {
 
   // Preserve the current tip under the modal so it can reappear in the newly selected language.
   if(games.open&&!coach.tip) return
-  if(!manual&&hintBook.off&&!coach.tip) return
+
+  // A file opened from Hilde's call already has an introduction. Its question mark still works.
+  if(!manual&&!coach.tip&&(hintBook.off||s.guidance?.call)) return
   const tip=surfaceHint(s)
   if(!tip?.text||tip.anchor?.hidden) return hideHint()
   if(!manual) {
@@ -524,8 +507,8 @@ function installHints() {
     const action=e.target.closest('button')?.dataset.hint
     if(!action||!hasControl||coach.game!==state) return
     if(action==='ask') {
-      const {host,reading}=coach.tip
-      const topic=reading||questionAt(state,host)
+      const {host}=coach.tip
+      const topic=questionAt(state,host)
       nextHint()
       return askAtDesk(state,host,topic)
     }
@@ -538,7 +521,7 @@ function installHints() {
     if(!hintBook.off&&!hintBook.seen.includes('controls')&&e.target.closest('[data-speed="0"]')&&hasControl&&
        !panels.childElementCount&&!building&&!activeMenu&&!decisionDesk.open) {
       nextHint()
-      showHint(state,{key:'controls',anchor:$('.speeds'),title:tr('Zeitsteuerung'),text:panelAdvice('help',state),who:2})
+      showHint(state,{key:'controls',anchor:$('.speeds'),title:tr('Zeitsteuerung'),text:panelAdvice('help',state)})
     }
   },true)
   $('#deals').addEventListener('scroll',placeHint)

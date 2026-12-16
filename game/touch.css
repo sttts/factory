@@ -113,7 +113,7 @@ main { --zoom-gain:0px }
 
 /* The starting presses and the trolley occupy the middle of a short landscape screen. */
 #coach.tucked { max-width:47vw; font-size:12px }
-#coach.tucked img,#coach.tucked::before,#coach.tucked::after { display:none; height:0 }
+#coach.tucked::before,#coach.tucked::after { display:none; height:0 }
 #coach.tucked strong { font-size:13px }
 #coach.tucked button { padding-inline:5px }
 

@@ -1,7 +1,7 @@
 'use strict'
 
 // A new deed is the only source of a welcome call. Legacy saves may still have a live visit.
-const officeSubjects=['first','premium','order','supply','invoice','payment','cash','recovery','research','expansion','board']
+const officeSubjects=['first','premium','order','supply','invoice','payment','cash','recovery','research','expansion','board','reading']
 const officeMinimum=[0,40,70,90]
 const reminderMinutes=[2,5,10]
 const purchasingCall='expansion.manage.buying'
@@ -193,7 +193,13 @@ function officeCandidate(s,items,level) {
   const available=new Map(offers.filter(item=>!urgentCall(item)).map(item=>[item.key,item]))
   const queue=new Set(g.waiting?.filter(key=>available.has(key)))
   for(const key of available.keys()) queue.add(key)
-  const first=available.get(queue.values().next().value)
+
+  // An optional book note may wait for a contract, but never the other way round.
+  let first
+  for(const key of queue) {
+    first=available.get(key)
+    if(first.topic!=='reading') break
+  }
   const ready=first&&!g.quiet&&(s.time>=g.next||requestedReminder(g,first,level))
   const next=urgent??(ready?first:undefined)
   if(next) queue.delete(next.key)

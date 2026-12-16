@@ -191,6 +191,24 @@ test('opening queue survives a reload, refreshes current terms and drops a resol
   assert.deepEqual([...result],['first.0,invoice.1,research.9','first','research.9',85,'expansion.2'])
 })
 
+test('a queued reading suggestion yields to a new business decision and stays out of the decision tray',()=>{
+  const result=run(`
+    const s=startShift()
+    s.guidance={...newGuidance(),quiet:60}
+    const book={topic:'reading',key:'reading.0.cart.traffic.0',rank:30}
+    const project={topic:'research',key:'research.9',rank:48,cost:120}
+    chooseCall(s,[book],0)
+    const c=deserialize(serialize(s))
+    advanceWindowClock(c,60)
+    const first=chooseCall(c,[book,project],0)
+    finishCall(c,'read')
+    c.time+=6
+    const next=chooseCall(c,[book],0)
+    ;[first.topic,next.topic,c.guidance.decisions[book.key],deserialize(serialize(c)).guidance.call.key]
+  `)
+  assert.deepEqual([...result],['research','reading',undefined,'reading.0.cart.traffic.0'])
+})
+
 test('a binding deadline takes priority without cutting the break short or reviving a completed introduction',()=>{
   assert.equal(run(`
     const s=startShift()

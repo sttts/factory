@@ -133,11 +133,6 @@
 #coach[data-edge=right]::before,#coach[data-edge=right]::after {
   top:calc(var(--point) - 8px); left:auto; right:-25px; rotate:-90deg;
 }
-#coach .advice { display:flex; align-items:flex-start; gap:10px }
-#coach img {
-  flex:none; width:56px; height:63px; object-fit:cover; background:repeating-linear-gradient(130deg,#b6ede2 0 4px,#98ddcd 4px 7px);
-  border:2px solid var(--ink); border-radius:50% 50% 10px 10px; box-shadow:0 2px #d6ad66;
-}
 #coach small,#coach strong { display:block; padding-right:25px }
 #coach small { color:#136359; font:800 12px/1.35 "Trebuchet MS",system-ui,sans-serif }
 #coach strong { font-size:17px; margin:2px 0 4px }
@@ -161,9 +156,6 @@
 #coach.inline::before,#coach.inline::after { left:clamp(7px,var(--point) - 13px,100% - 29px); top:auto; bottom:100%; width:22px; height:12px; rotate:180deg }
 #coach.panel-hint .hint-actions,#coach[data-topic^="build:"] .hint-actions { display:none }
 #coach[data-topic^="build:"],#coach[data-edge=left] { width:min(322px,100vw - 79px) }
-#coach.panel-hint .advice { gap:7px }
-#coach.panel-hint img { width:37px; height:41px }
-#coach.panel-hint .advice div { flex:1 }
 #coach.panel-hint p { padding-right:18px }
 .title button[data-hint=recall],#planner [data-hint=recall],#decisionDesk .title [data-hint=recall],#win-lost .title [data-hint=recall] {
   flex:none; display:flex; margin-left:auto; background:#fff0ac; color:var(--ink); font:bold 17px/1 Arial;
@@ -181,10 +173,8 @@ footer [data-panel=help]:hover { background:#ffdf75 }
 @keyframes hint-in { from { opacity:.2; transform:translateY(3px) } }
 @media (max-width:480px),(max-height:490px) {
   #coach { font-size:13px; padding:8px }
-  #coach img { width:43px; height:49px }
   #coach strong { font-size:15px }
   #coach.inline { font-size:12px; margin:10px 4px 4px; padding:5px 6px; max-height:27dvh }
-  #coach.inline img { display:none }
   #coach.inline p { max-height:calc(27dvh - 34px); overflow:auto }
 }
 @media (prefers-reduced-motion:reduce) { #coach { animation:none } }

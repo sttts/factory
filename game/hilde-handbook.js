@@ -53,6 +53,47 @@ function topicForScene(scene) {
   return scene.cause==='pace'?'pace':'again'
 }
 
+// Offer a single observation per chapter. A reminder follows the original bottleneck across months.
+function readingCall(s) {
+  const g=s.guidance
+  if(!s.job||!s.deliveries||s.design||s.trial||s.month<1||g.muted.includes('reading')) return
+  const pending=[g.call?.key,g.interrupted?.key,...Object.keys(g.reminders||{})].find(key=>key?.startsWith('reading.'))
+  const chapter=pending?Number(pending.split('.')[1]):s.month<=3?0:s.month<=6?1:2
+  const prefix='reading.'+chapter+'.'
+  if(!pending&&(s.month>12||guidanceLevel(s,hintBook.off)>0||hintBook.seen.includes('event:hilde-reading-'+chapter)||
+    g.history.some(n=>n.key.startsWith(prefix)))) return
+
+  // Use the same main line and 30-day evidence as the linked report. Ignore brief handovers.
+  const row=floorReview(s,null,true)[0]
+  if(!row||row.time<secondsPerDay||row.scene.product!==s.product) return
+  const key=prefix+row.key.replace(/[:/]/g,'.')
+  if(pending&&pending!==key) return
+  return {key,topic:'reading',rank:30,face:'proud',chapter,row,lesson:topicForScene(row.scene)}
+}
+
+// Put the measured delay and a practical next step ahead of the joke.
+function readingContent(s,item) {
+  const {row,chapter,lesson}=item
+  const heading=tr(reviewSubject(s,row.scene))+' · '+tr('Letzte 30 Tage')
+  const days=row.time===secondsPerDay?tr('1 Tag'):deskDays(row.time)
+  const delay=tr('Hier hat die Linie {0} verloren.').replace('{0}',days)
+  const advice=readingSteps[lesson]||readingSteps.again
+  const aside='<div class="call-status">'+bookRemarks[chapter]+'</div>'
+  const actions=[guidanceButton('do-review','Engpass zeigen','view',true),guidanceButton('do-book','Frag Hilde')]
+  return callBody(hildePortrait(item.face),heading,delay+' '+tr(advice),aside,actions)
+}
+
+function openReadingCall(s,item,id) {
+  const live=readingCall(s)
+  if(live?.key!==item.key) return false
+  if(id==='book') askAtDesk(s,null,live.lesson)
+  else if(id==='review') {
+    openPanel('constraints')
+    turnDesk(s,panels.lastElementChild,'issues',0,MONTH)
+  } else return false
+  return true
+}
+
 // Randomise only the dialogue. Recent choices stay in this tab, outside the game's random stream.
 const recentHildeLines=new WeakMap()
 function hildeChoice(pool,skip) {
@@ -185,20 +226,27 @@ document.addEventListener('input',e=>{
   if(e.target.matches('.book-search')) searchDesk(e.target)
 })
 
-// The first reply to a lesson is also the text kept on its original page.
-function registerHandbookReplies(rows) {
+// Register each subject and its translations together, keeping automatic suggestions out of the reply pool.
+function registerHandbookLines(rows,add) {
   const translated=[]
   for(const row of rows.trim().split('\n')) {
     const [key,de,...rest]=row.split('|')
-    deskReplies[key].push(de)
+    add(key,de)
     translated.push([de,...rest].join('|'))
   }
   registerLocale(translated.join('\n'))
 }
 
+const bookRemarks=registerLocale(`
+In »Das Ziel« habe ich den Engpass unterstrichen. Für die Halle war der Stift zu klein.|I underlined the bottleneck in The Goal. My pen was too small for the factory.|J’ai souligné le goulot dans Le But. Pour l’atelier, mon stylo était trop petit.|Ho sottolineato il collo di bottiglia in L’obiettivo. Per lo stabilimento la penna era troppo piccola.|Subrayé el cuello de botella en La meta. Para la fábrica me faltó rotulador.|『ザ・ゴール』のボトルネックに線を引きました。工場にはペンが小さすぎました。|我在《目标》里给瓶颈画了下划线。到了车间，这支笔就太小了。
+Im Buch »Das Ziel« blättere ich einfach weiter. Hier brauchen wir dafür Sie.|In The Goal I just turn the page. Here we need you for that.|Dans Le But, il me suffit de tourner la page. Ici, on a besoin de vous.|In L’obiettivo mi basta voltare pagina. Qui serve lei.|En La meta me basta con pasar página. Aquí necesitamos que lo haga usted.|『ザ・ゴール』ならページをめくるだけですが、ここでは社長の出番です。|读《目标》时我可以直接翻页。在这里，得请您来翻了。
+»Das Ziel« habe ich durch. Beim Kapitel über Engpässe ist der Rücken gebrochen. Der vom Buch.|I finished The Goal. The chapter on bottlenecks broke the spine. The book’s.|J’ai fini Le But. Le chapitre sur les goulots a cassé le dos. Celui du livre.|Ho finito L’obiettivo. Il capitolo sui colli di bottiglia ha spezzato il dorso. Del libro.|Terminé La meta. El capítulo de los cuellos de botella acabó con el lomo. El del libro.|『ザ・ゴール』を読み終えました。ボトルネックの章で背が折れました。本のですよ。|《目标》读完了。读到瓶颈那一章，脊背都断了。我说的是书脊。
+`)
+
 registerLocale(`
-Ich lese gerade »Das Ziel«. Den Engpass aus dem Buch haben wir schon. Jetzt fehlt uns noch die Lösung.|I’m reading The Goal. We already have the bottleneck. All we need now is the solution.|Je lis Le But. On a déjà le goulot. Il ne manque que la solution.|Sto leggendo L’obiettivo. Abbiamo già il collo di bottiglia. Manca solo la soluzione.|Estoy leyendo La meta. Ya tenemos el cuello de botella. Solo falta la solución.|『ザ・ゴール』を読んでいます。ボトルネックはもうあります。あとは解決策です。|我在读《目标》。瓶颈咱们已经有了。就差解决办法。
-Ich bin beim letzten Kapitel. Bevor Sie mir Prokura geben, sehen Sie sich bitte noch diese Stelle an.|I’m on the last chapter. Before you make me a director, take a look at this passage.|Dernier chapitre. Avant de me nommer directrice, lisez encore ceci.|Sono all’ultimo capitolo. Prima di nominarmi direttrice, legga questo.|Último capítulo. Antes de nombrarme directora, lea esto.|最終章です。私を役員にする前に、ここもお読みください。|读到最后一章了。任命我当经理之前，您再看看这一段。
+Engpass zeigen|Show bottleneck|Voir le goulot|Mostra il collo di bottiglia|Ver cuello de botella|ボトルネックを表示|查看瓶颈
+Öffnet den Rückblick an der Stelle, die Hilde meint.|Open the review at the station Hilde is referring to.|Ouvre le bilan au poste dont parle Hilde.|Apre il riepilogo alla postazione indicata da Hilde.|Abre el informe en el puesto que indica Hilde.|ヒルデが指摘した工程の振り返りを開きます。|打开希尔德所指工位的回顾。
+Hier hat die Linie {0} verloren.|The line lost {0} here.|La ligne a perdu {0} ici.|Qui la linea ha perso {0}.|Aquí la línea perdió {0}.|この工程でラインに{0}の遅れが出ました。|生产线在这里耽搁了{0}。
 Frag Hilde|Ask Hilde|Demander à Hilde|Chiedi a Hilde|Pregunta a Hilde|ヒルデに聞く|问希尔德
 Noch ein Tipp|Another tip|Un autre conseil|Altro consiglio|Otro consejo|別のヒント|再来一条
 Nachschlagen|Look it up|Consulter|Consulta|Consultar|調べる|查阅
@@ -206,10 +254,22 @@ Hildes Handbuch|Hilde’s handbook|Manuel d’Hilde|Manuale di Hilde|Manual de H
 Die beiden kennen wir doch. Der Wagen und die Warteschlange.|We know those two. The cart and the queue.|On les connaît, ces deux-là. Le chariot et la file.|Li conosciamo già. Il carrello e la coda.|Ya los conocemos. El carro y la cola.|おなじみの二人組です。台車と行列。|这两位是老熟人了。推车和长队。
 Der Engpass hat seine eigene Akte. Ich brauchte einen dickeren Ordner.|This bottleneck has its own file. I had to get a thicker binder.|Ce goulot a son propre dossier. Il m’a fallu un classeur plus épais.|Questo collo ha un fascicolo tutto suo. Ho preso un raccoglitore più grande.|Este cuello tiene su propio expediente. He comprado una carpeta más gruesa.|この制約には専用ファイルがあります。もっと厚いのを買いました。|这个瓶颈有自己的档案。我换了个更厚的文件夹。
 Im Monatsrückblick steht wieder derselbe Engpass.|The same bottleneck shows up again in the monthly review.|Le même goulot revient dans le bilan du mois.|Nel riepilogo mensile ricompare lo stesso collo.|El mismo cuello reaparece en el resumen mensual.|月報にまた同じ制約工程が出ています。|月报里又是同一个瓶颈。
-Ich habe die nächste Stelle im Buch angestrichen. Diesmal betrifft sie uns.|I marked the next passage. This one’s about us.|J’ai souligné le passage suivant. Il nous concerne.|Ho sottolineato il passo successivo. Ci riguarda.|Subrayé el pasaje siguiente. Va por nosotros.|次に線を引いた箇所は、うちの話です。|我又画了一段重点。这回说的是咱们。
 `)
 
-registerHandbookReplies(`
+const readingSteps={}
+registerHandbookLines(`
+cart|Prüfen Sie die Wartezeit am Durchgang und den Weg zum Packtisch.|Check the wait at the passage and the route to the packing table.|Vérifiez l’attente au passage et le trajet jusqu’à la table d’emballage.|Controlli l’attesa al varco e il percorso fino al banco d’imballaggio.|Revise la espera en el paso y el trayecto hasta la mesa de embalaje.|通路での待ち時間と梱包台までの経路を確認してください。|请检查通道处的等待时间和前往包装台的路线。
+door|Prüfen Sie den Pausenplan. Versetzte Pausen entlasten die Tür, kosten aber Stimmung.|Check the break schedule. Staggered breaks ease congestion at the door but lower morale.|Vérifiez les pauses. Les décaler désengorge la porte, mais le moral en pâtit.|Controlli le pause. Scaglionarle libera il passaggio, ma abbassa il morale.|Revise las pausas. Escalonarlas despeja la puerta, pero baja la moral.|休憩の予定を確認してください。時間をずらすと出入口の混雑は減りますが、士気も下がります。|查看休息安排。错峰休息能缓解门口拥堵，但会降低士气。
+people|Schauen Sie unter „Belegschaft“ nach, wer diese Station besetzt und wer einspringen kann.|Check Staff to see who works at this station and who can fill in.|Vérifiez dans le personnel qui occupe ce poste et qui peut prendre le relais.|Controlli nel personale chi copre questa postazione e chi può dare il cambio.|Mire en Personal quién cubre este puesto y quién puede sustituirle.|従業員の一覧でこの工程の担当者と交代要員を確認してください。|在人事页面查一下谁负责这个工位，谁能替班。
+wear|Öffnen Sie die Maschine und vergleichen Sie den Verschleiß bei normalem und erhöhtem Tempo.|Open the machine details and compare wear at normal and increased speed.|Ouvrez la fiche de la machine et comparez l’usure à vitesse normale et accélérée.|Apra la scheda della macchina e confronti l’usura a velocità normale e aumentata.|Abra la ficha de la máquina y compare el desgaste a velocidad normal y alta.|機械の詳細を開いて、通常運転と高速運転の摩耗を比べてください。|打开机器详情，比较正常运转和加速运转时的磨损。
+shipping|Vergleichen Sie die verpackte Menge mit der verladenen. Dazwischen liegt der Weg des Staplers.|Compare the quantities packed and loaded. The forklift covers the distance between them.|Comparez les quantités emballées et chargées. Entre les deux, il y a le trajet du chariot élévateur.|Confronti le quantità imballate e caricate. In mezzo c’è il tragitto del muletto.|Compare la cantidad embalada con la cargada. Entre ambas está el trayecto de la carretilla.|梱包数と積込数を比べてください。その間をつなぐのがフォークリフトです。|比较已包装和已装车的数量。中间这段路靠叉车。
+parts|Prüfen Sie in der Vorfertigung, welches Teil fehlt und woher es kommen soll.|Check which component is missing in pre-production and where it should come from.|Vérifiez en préfabrication quelle pièce manque et d’où elle doit venir.|Controlli nella prefabbricazione quale pezzo manca e da dove dovrebbe arrivare.|Revise en la prefabricación qué pieza falta y de dónde debe llegar.|前工程でどの部品が不足しているか、どこから届く予定かを確認してください。|查看预制环节缺哪个零件，应该从哪里供货。
+stock|Vergleichen Sie im Einkauf die Reichweite des Vorrats mit dem nächsten Liefertermin.|In Purchasing, check if stock will last until the next delivery.|Aux achats, vérifiez si le stock tiendra jusqu’à la prochaine livraison.|Negli acquisti controlli se le scorte basteranno fino alla prossima consegna.|En Compras, compruebe si hay existencias hasta la próxima entrega.|仕入れ画面で、次の納品まで在庫が持つか確認してください。|在采购页面看看库存能否撑到下次到货。
+pace|Prüfen Sie im Rückblick, wo sich Teile stauten und wer auf Nachschub wartete.|Check the review for parts piling up and stations waiting for more.|Dans le bilan, repérez où les pièces s’accumulaient et qui attendait d’être livré.|Nel riepilogo verifichi dove si accumulavano i pezzi e chi aspettava i rifornimenti.|En el informe, mire dónde se acumularon piezas y quién esperaba más.|振り返りで、部品が滞った場所と補給を待っていた工程を確認してください。|查看回顾，找出零件堆积的位置和等待补料的工位。
+again|Öffnen Sie den Rückblick und vergleichen Sie die Wartezeiten, bevor Sie etwas umbauen.|Open the review and compare waiting times before changing the layout.|Ouvrez le bilan et comparez les temps d’attente avant de réaménager l’atelier.|Apra il riepilogo e confronti i tempi di attesa prima di fare modifiche.|Abra el informe y compare los tiempos de espera antes de hacer reformas.|配置を変える前に、振り返りで待ち時間を比べてください。|改造之前，请打开回顾，比较一下各处的等待时间。
+`,(key,de)=>{readingSteps[key]=de})
+
+registerHandbookLines(`
 cart|Messen Sie mal die Fahrzeit. Wenn der Wagen länger unterwegs ist als die Ware in Arbeit, betreiben wir eine Spedition.|Time a round trip. If the cart travels longer than we work on the goods, we’re in haulage.|Chronométrez un tour. Si le trajet dure plus que la fabrication, on fait du transport.|Cronometri un giro. Se il viaggio dura più della lavorazione, siamo trasportatori.|Cronometre una vuelta. Si el viaje dura más que la fabricación, somos transportistas.|台車の一往復を計ってください。加工より長ければ、うちは運送屋です。|给推车跑一圈计个时。路上比加工还久，咱就是运输公司了。
 cart|Rücken Sie Abholung und Packtisch näher zusammen. Der Fahrer wird’s verschmerzen. Er kennt die Aussicht.|Move pickup closer to packing. The driver won’t miss the view. He knows it by heart.|Rapprochez le retrait de l’emballage. Le conducteur connaît déjà le paysage.|Avvicini il ritiro al banco. Il carrellista conosce già il panorama.|Acerque la recogida al embalaje. El conductor ya se sabe el paisaje.|集荷場所と梱包台を近づけましょう。運転手も景色は見飽きています。|让取货点离包装台近些吧。沿途的风景，推车工早背下来了。
 cart|Sehen Sie auf die Rückfahrt. Für den Hinweg haben wir einen Kunden. Für den leeren Wagen noch keinen.|Watch the return trip. We have a buyer for the load. Still looking for one for the empty cart.|Regardez le retour. On a un client pour la cargaison. Pour le chariot vide, on cherche encore.|Guardi il ritorno. Il carico ha un cliente. Per il carrello vuoto lo stiamo ancora cercando.|Fíjese en la vuelta. La carga tiene cliente. El carro vacío sigue sin encontrarlo.|帰り道も見てください。荷物には買い手がいます。空の台車にはまだいません。|看看回程。满车货有人买，空车跑一趟还没找到买家。
@@ -262,4 +322,4 @@ rivals|Rechnen Sie nach, was nach dem Anteilskauf für den Betrieb bleibt. Eine 
 rivals|Ein Anteil öffnet Türen. Für die Schlüssel brauchen Sie 51 Prozent.|A stake opens doors. The keys take 51 percent.|Une part ouvre des portes. Pour les clés, il faut 51 %.|Una quota apre porte. Per le chiavi serve il 51%.|Una participación abre puertas. Para las llaves hace falta el 51 %.|持ち株で扉は開きます。鍵は51％からです。|持股能敲开门。想拿钥匙得有51%。
 rivals|Prüfen Sie, was der Nachbar herstellt. Für eine fehlende Schraube kann man auch erst einmal beim Einkauf klingeln.|Check what the neighbour makes. For one missing screw you could try procurement first.|Que fabrique le voisin ? Pour une vis, sonnez d’abord aux achats.|Cosa produce il vicino? Per una vite provi prima gli acquisti.|¿Qué fabrica el vecino? Por un tornillo pruebe primero con compras.|隣の製品を確認。ねじ一本ならまず購買に相談を。|看邻厂生产什么。缺一颗螺丝可以先去敲采购部的门。
 rivals|Planen Sie vor der Übernahme, wer das zweite Werk führt. Ich kann schlecht an zwei Schreibtischen gleichzeitig Ihre Arbeit machen.|Before taking over, choose who runs the second plant. I can hardly do your job at two desks at once.|Avant le rachat, choisissez un directeur. Je ne peux pas faire votre travail à deux bureaux à la fois.|Prima di comprare scelga un direttore. Non posso fare il suo lavoro a due scrivanie insieme.|Antes de comprar elija director. No puedo hacer su trabajo en dos mesas a la vez.|買収前に次の工場長を。私も机二つで同時に社長の仕事はできません。|收购前先选好第二座厂的厂长。我可没法同时坐两张桌子替您干活。
-`)
+`,(key,de)=>deskReplies[key].push(de))

@@ -111,8 +111,6 @@
 #coach button[data-hint=ask] { display:block; margin:6px 0 0 auto; color:#103e52; background:linear-gradient(#e2f8ff,#a5dcee); border:2px solid #264154 }
 #coach button[data-hint=ask][hidden],.book-index button[hidden] { display:none!important }
 #coach button[data-hint=ask]::after { content:' ›'; font-size:16px }
-#coach .hilde-portrait { flex:none; width:48px }
-#coach[data-reader=true] img,#coach:not([data-reader=true]) .hilde-portrait { display:none }
 .window .book-bar { display:flex; gap:5px; margin:7px 0 }
 .window .book-bar button { flex:auto; line-height:1.15; padding:3px 6px }
 .window .book-bar .reading-invite { margin:0; width:auto }

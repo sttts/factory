@@ -146,6 +146,8 @@ def check(engine):
         found_company(page)
         js('setSpeed(0);updateUI(true)')
         topic('tour:0')
+        assert bubble.locator('small').inner_text() == 'Bedienhilfe'
+        assert 'Stern' in bubble.inner_text()
         assert all(text in bubble.inner_text() for text in js("""[state.job.name,products[state.product].name,
             modelCards.get(state.job.modelKey).model,products[state.product].material,state.presses[0].name,'24','32 M']"""))
         assert js("coach.anchor===$('#guide') && !coach.innerText.includes(' / 7')")
@@ -261,7 +263,8 @@ def check(engine):
         assert js("coach.dataset.topic!=='event:receipt' && !state.purchase")
         js("state.cart.stopped=true;updateUI(true)")
         topic('event:jam')
-        assert js("coach.anchor===$('#guide')")
+        assert js("coach.anchor===toolButton('constraints')")
+        assert 'Markierung' in bubble.inner_text() and 'Pausen' not in bubble.inner_text()
         page.locator('#coach .dismiss').click()
         page.locator('footer [data-panel=help]').click()
         jam = page.locator('#win-help [data-action^="recall:"]').filter(has_text="Durchgang blockiert")

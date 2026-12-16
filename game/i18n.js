@@ -73,11 +73,11 @@ function translateMessage(text) {
   const entry=messages.get(text)
   if(entry) return entry[language]
   if(/^-?\d+(?:\.\d{3})*(?:,\d+)?$/.test(text)&&/[.,]/.test(text)) return formatNumber(text)
-  if(!/[a-zA-ZäöüÄÖÜß]/.test(text)||/^[+−-]?[\d.,]+\s+M$/.test(text)) return formatValues(text)
   if(text.startsWith('„')&&text.endsWith('“')) {
     const [start,end]=({en:['“','”'],fr:['« ',' »'],it:['«','»'],es:['«','»'],ja:['「','」'],zh:['“','”']})[language]
     return start+tr(text.slice(1,-1))+end
   }
+  if(!/[a-zA-ZäöüÄÖÜß]/.test(text)||/^[+−-]?[\d.,]+\s+M$/.test(text)) return formatValues(text)
   const badge=text.match(/^[·✓◆★⚠⚙●▶←→+−]\s+/)
   if(badge) return badge[0]+tr(text.slice(badge[0].length))
 

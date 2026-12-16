@@ -86,6 +86,8 @@ function guidanceHelp(btn) {
   if(code==='restore') return tr('Hilde darf auch zu stummgeschalteten Themen wieder anrufen.')
   if(code.startsWith('do-')) {
     const id=code.split('-')[1]
+    if(id==='review') return tr('Öffnet den Rückblick an der Stelle, die Hilde meint.')
+    if(id==='book') return tr('Hildes Handbuch')+' · '+tr(deskHeading(officeCard.offer.lesson))
     if(id==='accept'||id==='buy') return actionHelp(id)
     if(id==='track') return actionHelp('supplyFor')
     if(id==='manage') return actionHelp('routineDesk')
@@ -137,6 +139,7 @@ function officeContent(s,item) {
     return callBody(hildePortrait(won?'joy':'listen'),'Deine Chefsekretärin',quip,
       '<div class="call-filed">Dieser Hinweis ist nicht mehr aktuell.</div>',[],{later:false,opening:true})
   }
+  if(topic==='reading') return readingContent(s,item)
   const quip=officeLine(s,topic,line,item)
 
   // The opening order is already signed. Only the acknowledgment needs emphasis.
@@ -281,7 +284,10 @@ function updateGuidance(s,force=false) {
   // An overdraft or a board ultimatum cannot wait behind a routine knock.
   if(!knock||!v.urgent) {
     const level=knock?3:guidanceLevel(s,hintBook.off)
-    officeCard.offer=chooseCall(s,businessAdvice(s),level)
+    const items=businessAdvice(s)
+    const note=readingCall(s)
+    if(note) items.push(note)
+    officeCard.offer=chooseCall(s,items,level)
     if(knock&&officeCard.offer) {
       knock=false
       officeCard.last=null
@@ -395,7 +401,8 @@ function handleCall(btn,keyboard) {
         }
       } else if(code.startsWith('do-')) {
         const item=officeCard.offer,id=code.slice(3)
-        if(item.key!==g.call.key||!performBusinessChoice(s,item,id,null)) {
+        const perform=item.topic==='reading'?openReadingCall:performBusinessChoice
+        if(item.key!==g.call.key||!perform(s,item,id,null)) {
           officeCard.check=-1
           return announce(s,'Die Zahlen haben sich geändert. Bitte erneut prüfen.','info')
         }

@@ -54,6 +54,14 @@ Acceptance checklist for the production desk. Delivery, financial and inventory 
 - [x] F2 Exercise the packed preview with mouse, touch and keyboard. Inspect desktop and narrow phone layouts, back navigation, cancelled plans, active overlays, all seven languages and all three browser engines.
 - [x] F3 Check the existing packaged help, reception, production and relevant navigation tests. Document test scope, outstanding issues and how to open the prototype. Keep preview storage independent of real games.
 
+## Control help and advice
+
+Speech bubbles explain how to use the control they point to. The question mark brings that help back. Players can ask Hilde for a fuller explanation from a window.
+
+Hilde uses her usual office window for unsolicited reading suggestions. In the first year, each of the three chapters can introduce one main-line bottleneck after the first delivery. The top entry in the 30-day review must account for at least one lost day on the current product. The call gives the loss and a concrete check before the book joke. Its links open that review or the matching handbook entry. Returning restores the call.
+
+These suggestions wait behind business decisions and respect the normal quiet period, guidance level and topic settings. A snoozed suggestion expires when the leading cause or product changes. Chapters seen as bubbles in older games count as read. Opening a suggestion does not turn a page in the player's book.
+
 ## Reproducing the review
 
 For an isolated review build, run `node tools/pack.mjs`, then `node tools/review-demo.mjs`. Open `dist/Werkblick.html` to see the order overview. The fragment identifiers `#issues`, `#control`, `#flow` and `#machine` select the other entry points. The demo uses a temporary in-memory company. Reloading it recreates the example. `dist/Factory.html` is the ordinary build with the game's own save mechanism.

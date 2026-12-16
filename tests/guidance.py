@@ -167,6 +167,80 @@ def check_reading_time(browser, errors):
     page.close()
 
 
+def check_book_advice(browser, errors, touch):
+    viewport = {'width': 390, 'height': 844} if touch else {'width': 1280, 'height': 900}
+    page = browser.new_page(locale='de-DE', viewport=viewport, has_touch=touch)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(game.as_uri(), timeout=30000)
+    page.set_default_timeout(6000)
+    found_workshop(page)
+    js = page.evaluate
+    card = page.locator('#officeCall')
+
+    def press(selector):
+        button = page.locator(selector).first
+        if touch:
+            button.tap()
+        else:
+            button.click()
+
+    # A legacy bubble counts as read. New readers get an ordinary, deferrable call after the quiet period.
+    js("""()=>{
+        const s=state
+        s.month=7
+        s.time=7*MONTH
+        s.deliveries=1
+        s.job.due=12
+        s.network.holiday='geliefert'
+        const tick=Math.floor(s.time*secondsPerDay)
+        s.problemHistory={tick,since:tick-59,rows:[],scenes:[{start:tick-7,end:tick,id:'cart',cause:'traffic',
+            product:s.product,places:[['cart','cause',4,4],['table:0','waiting',8,5]]}]}
+        s.guidance=newGuidance()
+        s.guidance.muted=['supply']
+        s.guidance.quiet=60
+        hintBook.seen.push('event:hilde-reading-2')
+        if(readingCall(s)) throw Error('Repeated a chapter from an older game')
+        hintBook.seen.pop()
+        setSpeed(1)
+        updateUI(true)
+        setSpeed(0)
+    }""")
+    assert js("""officeCard.hidden && state.guidance.waiting.includes('reading.2.cart.traffic.0') &&
+        ![...availableEvents(state,()=>true)].some(t=>t.key.includes('hilde-reading'))""")
+    js("advanceWindowClock(state,60);setSpeed(1);updateUI(true);setSpeed(0)")
+    assert card.is_visible() and js("coach.hidden && state.guidance.call.topic==='reading'")
+    assert js("saveLocal('resume')")
+    page.reload(timeout=30000)
+    page.wait_for_function('hasControl && !officeCard.hidden')
+    for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+        js('l=>{setLanguage(l);updateUI(true)}', language)
+        assert card.locator('[data-call=do-review]').inner_text() == js("tr('Engpass zeigen')")
+        assert js("officeCard.scrollWidth<=officeCard.clientWidth+1")
+        if language != 'de':
+            assert js("Object.values(readingSteps).every(step=>tr(step)!==step)")
+            assert '„' not in card.locator('.call-heading p').inner_text()
+    assert card.locator('.call-heading strong').inner_text() == 'Teilewagen · Letzte 30 Tage'
+    assert all(t in card.locator('.call-heading p').inner_text() for t in ['4 Tage', 'Packtisch'])
+    assert card.inner_text().index('Packtisch') < card.inner_text().index('»Das Ziel«')
+
+    # Both links preserve the call on return. A cleared diagnosis cannot reappear after snoozing.
+    press('[data-call=do-review]')
+    assert js("""()=>{const win=panels.lastElementChild,r=win.review
+        return coach.hidden && officeCard.hidden && win.id==='win-constraints' &&
+            r.days===MONTH && r.rows[r.index].key==='cart/traffic/0'}""")
+    press('#win-constraints .title [data-action=close]')
+    press('[data-call=do-book]')
+    assert js("coach.hidden && officeCard.hidden && panels.lastElementChild.handbook.answer.key==='cart'")
+    press('#win-reception .title [data-action=close]')
+    press('#callClock')
+    press('[data-call=remind-2]')
+    assert js("officeCard.hidden && state.guidance.reminders['reading.2.cart.traffic.0']===120")
+    js("""state.problemHistory.scenes=[];advanceReminders(state,120);advanceWindowClock(state,60)
+        state.time+=6;setSpeed(1);updateUI(true);setSpeed(0)""")
+    assert js("officeCard.hidden && !state.guidance.reminders")
+    page.close()
+
+
 def run(engine):
     errors = []
     with engine.launch() as browser, browser.new_context(locale='de-DE', has_touch=True) as context:
@@ -420,6 +494,8 @@ def run(engine):
         assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
         check_desktop(browser, errors)
         check_reading_time(browser, errors)
+        check_book_advice(browser, errors, touch=False)
+        check_book_advice(browser, errors, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'non-modal calls, seven languages, settings, reload, handover OK', flush=True)
 
