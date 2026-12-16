@@ -148,6 +148,7 @@ function retrofitQuote(s,o,quick=false) {
   Object.assign(q,{status,tech,requirements:target.requirements,missing,reason,next:target.part,
     price:target.price,seconds:target.seconds,nextRate:target.rate,nextWear:target.wear,
     remaining:o.fitting?.remaining,token:retrofitToken(s,key,target)})
+  if(o.fitting&&o.fitting.remaining===o.fitting.duration) q.cancelToken=q.token+'-'+s.revision
   if(!quick&&q.status!=='working') Object.assign(q,retrofitForecast(s,o,q))
   return q
 }
@@ -169,7 +170,8 @@ function orderRetrofit(s,token) {
   if(q?.status!=='ready'||q.token!==token) return false
 
   // Keep the paid quote, including the duration, independent of later market changes.
-  o.fitting={key:q.key,stage:q.stage+1,id:retrofitPath(s,o)[q.stage].id,price:q.price,
+  const retained=Math.min(q.price*100,Math.max(0,s.finance.surplus))
+  o.fitting={key:q.key,stage:q.stage+1,id:retrofitPath(s,o)[q.stage].id,price:q.price,retained,
     duration:q.seconds,remaining:q.seconds,start:s.time}
   if(o.worksId) {
     const p=plantAt(s,o.worksId)
@@ -181,6 +183,35 @@ function orderRetrofit(s,token) {
   invalidateRetrofit(s)
   return true
 }
+
+function clearFitting(s,o,index) {
+  delete o.fitting
+  s.fittingKeys.splice(index,1)
+  if(!s.fittingKeys.length) delete s.fittingKeys
+  invalidateRetrofit(s)
+}
+
+// Only an unstarted installation can be reversed. Return its actual retained share exactly once.
+function cancelRetrofit(s,token) {
+  if(typeof token!=='string'||s.design||s.trial||s.lost) return false
+  const o=machineByKey(s,token.split('-')[0])
+  if(!o?.fitting) return false
+  const q=retrofitQuote(s,o,true)
+  if(q.cancelToken!==token) return false
+  const work=o.fitting
+  clearFitting(s,o,s.fittingKeys.indexOf(work.key))
+  if(o.worksId&&!o.retrofit) {
+    const p=plantAt(s,o.worksId)
+    delete p.equipment[o.slot]
+    if(!Object.keys(p.equipment).length) delete p.equipment
+  }
+  if(s.lineLog?.hardware?.key===work.key) delete s.lineLog.hardware
+  s.assetValue-=work.price
+  s.finance.surplus+=work.retained||0
+  book(s,work.price,q.next,'investment',retrofitPoint(s,o),o.worksId||0)
+  return true
+}
+
 // Samples belong to a route. A different line or another plant cannot invalidate them.
 function feedsMainLine(s,o,id,line) {
   if(!o||o.lineId||o.worksId) return false
@@ -205,13 +236,12 @@ function advanceRetrofits(s,seconds) {
     // Only the handover changes the installed stage. A second tick cannot complete it again.
     const path=retrofitPath(s,o),part=path[work.stage-1],previous=path[work.stage-2]
     o.retrofit={stage:work.stage,id:work.id,cost:retrofitValue(o),months:[...(o.retrofit?.months||[]),s.month]}
-    delete o.fitting
+    clearFitting(s,o,i)
     beginHardwareMonth(s,o)
-    keys.splice(i,1)
-    if(!keys.length) delete s.fittingKeys
-    invalidateRetrofit(s)
     s.firstRetrofit??={month:s.month,key:work.key,part:part.id}
-    careerFirst(s,'retrofit',{upgrade:part.part,machine:work.key,stage:work.stage})
+    const upgrade={upgrade:part.part,machine:work.key,stage:work.stage}
+    careerFirst(s,'retrofit',upgrade)
+    if(work.retained===work.price*100) careerFirst(s,'selfFunded',{...upgrade,amount:work.price})
 
     // A previous series still belongs in the comparison, never in the new delivery estimate.
     if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample
@@ -257,6 +287,7 @@ function validateRetrofits(s,fail) {
     if(f) {
       const expected=path[r?.stage||1]
       if(!expected||f.id!==expected.id||f.stage!==expected.stage||f.price!==expected.price||
+        f.retained!==undefined&&(!Number.isSafeInteger(f.retained)||f.retained<0||f.retained>f.price*100)||
         f.duration!==expected.seconds||!Number.isFinite(f.remaining)||f.remaining<=0||f.remaining>f.duration||
         !Number.isFinite(f.start)||f.start<0||f.start>s.time||o.service>0||o.buildUntil>s.time||
         f.key!==machineKey(o)||keys.has(f.key)) fail()

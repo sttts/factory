@@ -288,10 +288,14 @@ function stationCommand(s,win,command,arg) {
     inspectRetrofit(s,machineByKey(s,arg))
     return true
   }
-  if(command==='orderRetrofit') {
+  if(command==='orderRetrofit'||command==='cancelRetrofit') {
     const o=win.dataset.kind==='plant'?branchTool(plantAt(s,siteIndex),siteTool):inspectedMachine(s,win)
     if(o) {
       const current=retrofitQuote(s,o,true)
+      if(command==='cancelRetrofit') {
+        if(current?.cancelToken===arg) cancelRetrofit(s,arg)
+        return true
+      }
       if(current?.status==='working'||current?.status==='max') return true
       if(current?.token===arg&&orderRetrofit(s,arg)) delete win.changedRetrofit
       else win.changedRetrofit=machineKey(o)

@@ -9,7 +9,7 @@ const confirmations=new Set([
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
 ])
-const refusals=new Set(['forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const refusals=new Set(['cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
   'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1','unstar'

@@ -69,6 +69,13 @@ def check(engine):
         assert js('state.money') == before
         plant.locator('[data-action^="orderRetrofit:w4t0-"]').tap()
         assert js('state.money') == before - 24
+
+        # A cancelled fitting restores the original branch equipment and the whole price.
+        plant.locator('[data-action^="cancelRetrofit:w4t0-"]').tap()
+        assert js('state.money') == before
+        assert js("!machineByKey(deserialize(serialize(state)),'w4t0').fitting")
+        plant.locator('[data-action^="orderRetrofit:w4t0-"]').tap()
+        assert js('state.money') == before - 24
         assert 'Umbau' in plant.locator('.retrofit-offer').inner_text()
         js("advanceRetrofits(state,3);render(state);updateUI(true)")
         assert js("!state.presses.some(p=>p.fitting||p.retrofit)")

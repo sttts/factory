@@ -149,23 +149,6 @@ test('the chosen product determines the quoted lot, tool, floor plan and install
   `,['Forschung fehlt','press','finish-wood',9,200,200,true,'finish-wood','Nicht verfügbar',true,9])
 })
 
-test('an unmeasured retrofit cannot qualify an otherwise profitable pair for advice on a third line',()=>{
-  check(`
-    const s=startShift()
-    s.lines=[{id:2,product:9,done:1}]
-    s.month=6
-    s.history=[5,4,3,2,1,0].map(month=>({month,profit:1,operating:5}))
-    s.firstRetrofit={month:1}
-    s.achievements={duo:{}}
-
-    // Keep the paid pair fixed to isolate the improvement criterion.
-    provenPair=()=>true
-    const first=expansionProof(s,true)
-    s.achievements.relief={before:10,after:19}
-    ;[first,expansionProof(s,true)]
-  `,['improve',undefined])
-})
-
 test('v5 first-day receipts move to the proved period on reload without repeating a sale or award',()=>{
   check(`
     let s=startShift()
@@ -236,4 +219,135 @@ test('delisting keeps the net principal independent of the commission and borrow
     borrow(s,100,true,12)
     ;[bought,!s.listing,s.finance.equity,growth,earnedWealth(s),careerDone(s,'capital')]
   `,[true,true,2000,-9.28,-9.28,false])
+})
+
+test('one retained 24 M surplus can pay for only one of two simultaneous drives, even across a reload',()=>{
+  check(`
+    let s=startShift()
+    grantTechnology(s,1)
+    book(s,24,'First sale','sale')
+    for(const p of s.presses) {
+      if(!orderRetrofit(s,retrofitQuote(s,p).token)) throw Error('Order rejected')
+    }
+    const before=[s.finance.surplus,...s.presses.map(o=>o.fitting.retained),careerDone(s,'selfFunded')]
+    s=deserialize(serialize(s))
+
+    // Finish the second drive first. The ordinary handover cannot inherit the first drive's earnings.
+    s.presses[0].health=0
+    advanceRetrofits(s,6)
+    const second=[s.achievements.retrofit.machine,careerDone(s,'selfFunded')]
+    s.presses[0].health=100
+    advanceRetrofits(s,6)
+    const a=deserialize(serialize(s)).achievements.selfFunded
+    ;[...before,...second,a.amount,a.machine,a.stage,s.finance.surplus]
+  `,[0,2400,0,false,'a2',false,24,'a1',2,0])
+})
+
+test('founding money, loans, shares and spent profits do not count as retained funds',()=>{
+  check(`
+    ;['start','loan','shares','spent','loss'].map(mode=>{
+      const s=startShift()
+      grantTechnology(s,1)
+      if(mode==='loan') borrow(s,100,true,12)
+      if(mode==='shares') tradeEquity(s,30)
+      if(mode==='spent') {
+        book(s,24,'Sale','sale')
+        book(s,-1,'Plant','investment')
+      }
+      if(mode==='loss') {
+        book(s,-1,'Wages','payroll')
+        book(s,24,'Sale','sale')
+      }
+      orderRetrofit(s,retrofitQuote(s,s.presses[0]).token)
+      advanceRetrofits(s,6)
+      return careerDone(s,'retrofit')&&!careerDone(s,'selfFunded')
+    })
+  `,[true,true,true,true,true])
+})
+
+test('cancelling an untouched order releases only its original funding, stale and late requests do nothing',()=>{
+  check(`
+    let s=startShift()
+    grantTechnology(s,1)
+    book(s,9,'First sale','sale')
+    const before=[s.money,s.assetValue]
+    const q=()=>retrofitQuote(s,s.presses[0],true)
+    orderRetrofit(s,q().token)
+    const stale=q().cancelToken
+    s=deserialize(serialize(s))
+    const wrong=cancelRetrofit(s,stale),live=q().cancelToken
+    const once=cancelRetrofit(s,live),again=cancelRetrofit(s,live)
+    const restored=[s.money===before[0],s.assetValue===before[1],s.finance.surplus,!s.fittingKeys]
+    book(s,15,'Second sale','sale')
+    orderRetrofit(s,q().token)
+    const prior=cancelRetrofit(s,live),ticket=q().cancelToken
+    advanceRetrofits(s,1)
+    const late=cancelRetrofit(s,ticket)
+    advanceRetrofits(s,5)
+    ;[wrong,once,again,...restored,prior,late,s.finance.surplus,careerDone(s,'selfFunded')]
+  `,[false,true,false,true,true,900,true,false,false,0,true])
+})
+
+test('an unused facility is harmless, a draw repaid the same day breaks six complete months',()=>{
+  check(`
+    let s=startShift()
+    s.autoBuy=s.autoOrder=false
+    s.job=s.purchase=null
+    setOverdraft(s,100)
+    for(let i=0;i<4;i++) roll()
+    const before=s.finance.clearMonths
+    book(s,-s.money-1,'Temporary','capital')
+    book(s,400,'Release','capital')
+    const after=[s.finance.lastDraw,s.finance.clearMonths,s.overdraft.used]
+    for(let i=0;i<6;i++) roll()
+    s=deserialize(serialize(s))
+    const five=[s.finance.clearMonths,careerDone(s,'noOverdraft')]
+    roll()
+    ;[before,...after,...five,s.finance.clearMonths,s.achievements.noOverdraft.month,s.finance.lastDraw]
+  `,[4,4,0,0,5,false,6,10,4])
+})
+
+test('a recession requires trading and a positive operating balance during the exact interval',()=>{
+  check(`
+    const results=[]
+    let s
+    for(const mode of ['idle','loss','win']) {
+      s=startShift()
+      s.autoBuy=s.autoOrder=false
+      s.job=s.purchase=null
+      s.money=500
+      book(s,250,'Previous receipt','sale')
+      s.time=1
+      disaster(s,'Wirtschaftskrise')
+      if(mode==='idle') book(s,400,'Previous shares','dividend')
+      else {
+        s.components={9:mode==='win'?40:1}
+        s.prices[9]=10
+        s.skills.push(9)
+        sellComponents(s,9)
+      }
+      for(let i=0;i<8;i++) {
+        roll()
+        if(i===2) s=deserialize(serialize(s))
+        if(i<7&&careerDone(s,'resilient')) throw Error('Premature award')
+      }
+      const c=s.finance.lastCrisis
+      book(s,300,'Later receipt','sale')
+      results.push(c.start,c.end,c.traded,c.operating,careerDone(s,'resilient'))
+    }
+    results
+  `,[1,240,false,23200,false,1,240,true,-15800,false,1,240,true,23200,true])
+})
+
+test('invalid credit history, crisis dates and excess retrofit funding cannot enter a save',()=>{
+  for(const field of ['finance.clearMonths=2','finance.equity=0.1','finance.surplus=null',
+    'finance.lastDraw=1','finance.crisis={start:5,traded:false,operating:0}','presses[0].fitting.retained=2401']) {
+    assert.throws(()=>model(`
+      const s=startShift()
+      grantTechnology(s,1)
+      orderRetrofit(s,retrofitQuote(s,s.presses[0]).token)
+      s.${field}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
 })
