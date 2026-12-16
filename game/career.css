@@ -11,7 +11,7 @@
 .ambition p { margin:5px 0 }
 .ambition details { margin-top:7px; border-top:1px solid #bdab85 }
 .ambition summary { font-weight:700; color:#255a6a }
-.keepsakes details {
+.keepsakes > details {
   margin:7px 0; padding:3px 9px; border:3px double #9b7234; color:#523919;
   background:linear-gradient(112deg,#f6dfad,#fffef0 42%,#fff5cd); box-shadow:0 1px 2px #4e320d42;
 }
@@ -21,14 +21,15 @@
 .keepsakes .sample {
   border:5px ridge #bb7e3d; background:radial-gradient(ellipse at 30% 10%,#23756d,#164c48); color:#fff3ca;
 }
-.keepsakes summary { position:relative; font:bold 17px Georgia,serif; padding:3px 0 }
+.keepsakes > details > summary { position:relative; font:bold 17px Georgia,serif; padding:3px 0 }
 .keepsakes summary img { object-fit:contain; height:48px; width:48px; vertical-align:middle; margin-right:7px }
-.keepsakes summary span { display:inline-block; width:calc(100% - 94px); vertical-align:middle }
+.keepsakes > details > summary span { display:inline-block; width:calc(100% - 94px); vertical-align:middle }
 .keepsakes summary small { display:block; font:600 13px system-ui }
 .keepsakes section { padding:7px; margin-bottom:5px; background:#fffbec; color:#32271c }
-.keepsakes .certificate summary::after { content:'✦'; position:absolute; right:0; top:12px; color:#973f25 }
+.keepsakes .certificate > summary::after { content:'✦'; position:absolute; right:0; top:12px; color:#973f25 }
 .first-decision { margin:8px 0; border-top:3px double #ad873c; padding:4px; background:#fff6ce }
 
+.keepsakes .desk-fold { margin-top:8px }
 .chapter-book {
   margin-block: .7em;
   padding: .65em .75em;
@@ -44,3 +45,43 @@
 #party.chapter-win { border-color:#975817; box-shadow:0 0 0 4px #ffc852, 0 8px 25px #13273988 }
 #party.chapter-win strong { color:#8a410f }
 .chapter-proof { background: #e2f6de; padding: .45em }
+
+/* Desktop and phone use the same machine and product artwork as the floor. */
+.line-plan,.receipt-pictures div { display:flex; align-items:center; justify-content:center; gap:8px }
+.line-plan { color:#16585c; align-items:stretch; margin:9px 0 }
+.line-plan > b { align-self:center; font-size:1.55em }
+.line-mini { flex:1; min-width:0; text-align:center; margin:0; padding:3px; border:1px solid #85af9a;
+  border-radius:9px; background:linear-gradient(#fffbeb,#d4efe2); overflow-wrap:anywhere }
+.line-mini[data-slot=plan] { background:#edf7f8; border:2px dashed #408398; padding:2px }
+.line-mini div { display:flex; align-items:end; justify-content:center; height:65px }
+.line-mini canvas { width:73%; height:100%; object-fit:contain; object-position:bottom }
+.line-mini img { width:36%; margin:0 0 2px -10%; max-height:50px; object-fit:contain }
+.line-mini[data-slot=plan] div { opacity:.62; filter:saturate(.55) }
+.line-mini figcaption,.receipt-pictures figcaption { font-weight:700; font-size:.94em }
+.line-mini small { color:#29495b }
+.line-funds { margin:.6em 0; padding:.45em .55em; background:#fffdf0; border:1px solid #ab946e; border-radius:7px }
+.line-funds figcaption { display:flex; justify-content:space-between; gap:.3em }
+.funds-track { margin:.35em 0; background:repeating-linear-gradient(130deg,#ffe4a0 0 5px,#ffeebf 5px 9px);
+  height:16px; border:2px solid #163d49; border-right-width:5px; border-radius:5px; overflow:hidden }
+.funds-track i { display:block; height:100%; background:linear-gradient(#60dabc,#27a68c) }
+.line-funds small { display:grid; grid-template-columns:1fr 1fr; column-gap:.4em }
+.line-funds strong { grid-row:2; color:#155153; font:inherit; font-weight:700 }
+.line-funds :is(strong,span):nth-of-type(2) { text-align:right }
+.receipt-pictures { margin:.6em 0; color:#16585c; text-align:center }
+.receipt-pictures div { margin-bottom:.45em; gap:12px }
+.receipt-pictures div > span { position:relative; background:#fffdf3; border:1px solid #a87d45;
+  border-radius:5px; box-shadow:0 2px #c5aa70; padding:3px 6px; transform:rotate(-4deg) }
+.receipt-pictures div > span:nth-child(2) { transform:translateY(-2px) }
+.receipt-pictures div > span:last-child { transform:rotate(4deg) }
+.receipt-pictures div > .unpaid { width:56px; height:44px; border:2px dashed #99784b; box-shadow:none; background:none }
+.receipt-pictures :is(img,svg) { display:block; height:36px; width:42px; object-fit:contain }
+.receipt-pictures span > i { position:absolute; bottom:-3px; right:-6px; border-radius:50%; background:#147257;
+  color:#fff; font:bold 13px/18px system-ui; width:18px; border:1px solid #fffeed }
+.receipt-pictures figcaption small { display:block; font-size:.94em; font-weight:400 }
+.receipt-pictures .loss { color:#98301b }
+.receipt-pictures .receipt-bars { position:relative; height:56px; gap:0; width:204px; margin:.4em auto }
+.receipt-bars::before { content:""; position:absolute; width:100%; height:2px; background:#795d3a }
+.receipt-bars::after { content:"0"; position:absolute; right:calc(100% + 5px); font-size:.88em }
+.receipt-bars i { position:relative; width:40px; margin-inline:14px; background:linear-gradient(#1b8468,#61ccb0) }
+.receipt-bars .positive { transform:translateY(-50%); border-radius:4px 4px 0 0 }
+.receipt-bars .negative { transform:translateY(50%); background:linear-gradient(#f0956b,#b63a23); border-radius:0 0 4px 4px }

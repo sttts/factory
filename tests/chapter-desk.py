@@ -87,8 +87,19 @@ def play(engine, width, height):
         capture('settled', fold('career-payments'))
         act(fold('keepsake-chapter1').locator(':scope > summary'))
         capture('certificate', fold('keepsake-chapter1'))
-        certificate = fold('keepsake-chapter1').inner_text()
-        assert 'Blechmann' in certificate and '+14,00' in certificate and '+5,00' in certificate, certificate
+        certificate = fold('keepsake-chapter1')
+        text = certificate.inner_text()
+        assert 'Blechmann' in text and '14 M' in text and 'Werkzeugkästen' in text and '+5,00' not in text, text
+        assert certificate.locator('.receipt-pictures img').count() == 3
+        act(fold('album-proof-chapter1').locator(':scope > summary'))
+        assert '+14,00' in certificate.inner_text() and '+5,00' in certificate.inner_text()
+        capture('certificate-details', fold('album-proof-chapter1'))
+        act(fold('album-proof-chapter1').locator(':scope > summary'))
+        # The second certificate also has a readable story without unfolding the accounts.
+        second = fold('keepsake-chapter2')
+        act(second.locator(':scope > summary'))
+        assert 'Drei Zahlungen' in second.inner_text() and not fold('album-proof-chapter2').evaluate('el=>el.open')
+        act(second.locator(':scope > summary'))
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert js("""()=>Object.values(chapterTitles).every(t=>language==='de'||messages.has(t))""")
@@ -96,7 +107,8 @@ def play(engine, width, height):
             if lang != 'de':
                 text = content.inner_text()
                 assert not any(key in text for key in ['Erinnerungen', 'Erster Gewinnmonat', 'Kein Zufallstreffer',
-                                                        'Folgeauftrag', 'Drei Aufträge mit Gewinn']), (lang, text)
+                                                        'Folgeauftrag', 'Drei Aufträge mit Gewinn', 'Dein Gewinn mit',
+                                                        'Drei Aufträge in Folge', 'Abrechnung zeigen']), (lang, text)
 
         # The star must point to the missing cash, even if an earlier period already earned the reserve.
         js("""()=>{
@@ -132,13 +144,104 @@ def play(engine, width, height):
         guide = page.locator('#win-guide')
         guide.wait_for()
         text = guide.inner_text()
-        assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00')) and 'Fehlbetrag' not in text, text
+        assert '41,01' in text and all(n not in text for n in ('-16,00', '-41,00', '83,00')), text
+        assert guide.locator('.receipt-pictures img').count() == 3
+        bars = guide.locator('.receipt-bars')
+        assert bars.locator('.positive').count() == 2 and bars.locator('.negative').count() == 1
+
+        # The checkmark offsets on the tickets must never shift the bars away from zero.
+        assert bars.evaluate('''root=>{
+            const frame=root.getBoundingClientRect()
+            const zero=frame.y+frame.height/2
+            const tickets=root.previousElementSibling.children
+            return Array.from(root.children).every((bar,i)=>{
+                const r=bar.getBoundingClientRect(),t=tickets[i].getBoundingClientRect()
+                const origin=bar.classList.contains('negative')?r.top:r.bottom
+                return Math.abs(origin-zero)<1 && Math.abs(r.x+r.width/2-t.x-t.width/2)<1
+            })
+        }''')
+        assert all(n in bars.get_attribute('aria-label') for n in ('+25,00', '+24,00', '-65,00'))
         assert guide.locator('[data-action="followGoal:compare"]').first.is_visible()
         if '--capture' in sys.argv:
             page.screenshot(path=Path(gettempdir()) / f'factory-career-shortfall-{width}.png')
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+            if lang != 'de':
+                text = guide.inner_text()
+                assert all(n not in text for n in ['Vom nächsten Auftrag', 'Betrieb im Minus', 'Abrechnung zeigen']), text
+        proof = guide.locator('[data-fold=guide-cash-proof] > summary')
+        if mobile:
+            act(proof)
+        else:
+            proof.focus()
+            page.keyboard.press('Enter')
+        text = guide.inner_text()
+        assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00', '63,00')) and 'Fehlbetrag' not in text, text
         act(guide.locator('[data-action="followGoal:compare"]').first)
         page.locator('#win-product').wait_for()
         assert js("state.money===83 && state.guideTarget.key==='paidCash' && !state.job")
+
+        # A receivable is conditional. The same three actual receipts remain in the picture.
+        js('''()=>{
+            const s=state
+            const bill={name:'Z',product:1,amount:42,month:1,mainMargin:2,qty:1}
+            ensureLot(s,bill,'manual')
+            s.accounts.push(bill)
+            panels.replaceChildren()
+            openPanel('guide')
+        }''')
+        assert 'Zahlt der Kunde wie erwartet' in guide.inner_text()
+        assert '41,01' not in guide.inner_text()
+        assert guide.locator('.receipt-pictures img').count() == 3
+        assert not errors, errors
+        # Incomplete windows have real empty places. One invoice cannot finish three payments.
+        for paid in range(3):
+            js('''n=>{
+                const s=state=startShift(state.identity)
+                chooseAmbition(s,'paidCash')
+                for(let i=0;i<n;i++) {
+                    const a={name:'Z',product:1,amount:42,month:0,mainMargin:2,qty:1,spot:true}
+                    ensureLot(s,a,'manual')
+                    settleCustomer(s,a)
+                }
+                const bill={name:'Z',product:1,amount:42,month:1,mainMargin:2,qty:1}
+                ensureLot(s,bill,'manual')
+                s.accounts.push(bill)
+                panels.replaceChildren()
+                updateUI(true)
+                openPanel('guide')
+            }''', paid)
+            assert guide.locator('.receipt-pictures .unpaid').count() == 3 - paid
+            assert guide.locator('.receipt-bars').count() == 0
+            assert ('Zahlt der Kunde wie erwartet' in guide.inner_text()) == (paid == 2)
+            action = 'panel:cash' if paid == 2 else 'followGoal:compare'
+            assert guide.locator('.primary-action').first.get_attribute('data-action') == action
+
+        # Cash can cover the entire quote even when the quarter prevents a recommendation.
+        js('''()=>{
+            const s=state
+            s.lastBill={name:'Z',product:s.product,qty:24,due:0}
+            s.deliveries=2
+            s.mainMargins=[12,13]
+            s.money=860
+            s.month=3
+            s.history=[0,1,2].map((n)=>({month:2-n,operating:n===0?-91.25:0}))
+            chooseAmbition(s,'parallel')
+            panels.replaceChildren()
+            updateUI(true)
+            openPanel('guide')
+        }''')
+        assert js("nextGuideGoal(state).need==='quarter' && state.money>nextGuideGoal(state).funding.required")
+        act(guide.locator('[data-fold=funding-parallel] > summary'))
+        assert 'Finanzierung gesichert' in guide.inner_text() and 'Ziel erreicht' not in guide.inner_text()
+        assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            text = guide.inner_text()
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+            if lang != 'de':
+                assert all(n not in text for n in ('Finanzierung gesichert', 'mehr ausgegeben', 'In Planung')), text
         assert not errors, errors
         print(engine.name, width, 'chapter evidence, back, payment dates and seven languages passed', flush=True)
 

@@ -44,7 +44,7 @@ const expansionChecks={
   quarter:[careerTitles.quarter,'Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
   stable:['Der Laden läuft','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
   demand:['Nachfrage prüfen','Der Absatz reicht noch nicht für eine weitere Linie. Prüfe neue Aufträge.'],
-  pair:['Zwei rentable Linien','Die Hauptlinie und eine weitere Linie brauchen je einen bezahlten Auftrag mit Gewinn.'],
+  pair:['Zwei rentable Linien','Fertige auf zwei Linien gleichzeitig verschiedene Produkte. Beide Aufträge müssen bezahlt sein und Gewinn bringen.'],
   improve:['Mehr aus zwei Linien','Verpacke zwei Produkte gleichzeitig. Beseitige einen Engpass oder rüste eine Maschine auf.']
 }
 // Show the rolling result while it can change and the number of statements while the book fills up.
@@ -357,9 +357,11 @@ function careerAmbition(s) {
   const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+goal.title+
     '</summary>'+group(option('auto','Automatik'))+stages+'</details>'
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const sheet=details+more+groupAlternatives(s,goal)
+    const cash=goal.key==='paidCash'
+    const sheet=cash?'':details+groupAlternatives(s,goal)
+    const evidence=sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):''
     return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
-      paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+(sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):'')+'</section>'
+      (cash?details:'')+paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+evidence+more+'</section>'
   })
 }
 
@@ -461,36 +463,67 @@ function paymentEvidence(r,full=false) {
     row('Betrieb seit voriger Zahlung',signedCents(movement))+(sites?row('Davon Zweigwerke',signedCents(sites)):''))
 }
 
+// A keepsake tells the owner what paid off, even after the underlying order has left the book.
 function decisionResult(e) {
-  const product=products[e.product].name
+  const product=products[e.product]
   if(e.decision==='layout') {
-    const label={door:'Zweiter Durchgang',stagger:'Pausen versetzt'}[e.action]||'Durchgang verbessern'
-    return row(label+' · '+product,e.before+' → '+e.after+' Stück')
+    const action={door:'Du hast einen zweiten Durchgang gebaut.',stagger:'Du hast die Pausen versetzt.'}
+    return paragraph((action[e.action]||'Du hast den Transportweg verbessert.')+
+      ' In derselben Zeit wurden '+e.after+' statt '+e.before+' Stück verladen.')
   }
-  if(e.decision==='supply') return row('Material bestellen',e.qty+' × '+products[e.product].material)
-  return row('Folgeauftrag',e.customer)+row(product+' · Marge',signedCents(Math.round(e.amount*100)))
+  if(e.decision==='supply') return paragraph('Du hast den Nachschub selbst bestellt. Angekommen sind '+e.qty+' × '+product.material+'.')
+  const buyer=tr('Du hast den Folgeauftrag von {0} angenommen.').replace('{0}',()=>properName(tr(e.customer)))
+  return paragraph(buyer+' <span>Dein Gewinn mit '+product.name+' betrug '+bankMark(e.amount)+'.</span>')
 }
 
-function certificateDetail(s,e) {
+// Each ticket represents one real receipt. A tick means paid, even on a loss-making lot.
+function receiptPictures(rows,label,showCash=false) {
+  const paid=rows.slice(0,3).reverse()
+  const pictures=paid.map(r=>{
+    const item=products[r.product]?sampleImage(r.product,false):toolMark('cargo')
+    return '<span>'+item+'<i aria-hidden="true">✓</i></span>'
+  }).join('')
+  const empty='<span class="unpaid" aria-hidden="true"></span>'.repeat(3-paid.length)
+  const chart=showCash?receiptBars(paid):''
+  return '<figure class="receipt-pictures"><div>'+pictures+empty+'</div>'+chart+'<figcaption>'+label+'</figcaption></figure>'
+}
+
+// Each column ends at one payment. Equal height above and below zero means equal operating cash.
+function receiptBars(paid) {
+  const values=paid.map(r=>r.operating-r.before)
+  const scale=Math.max(1,...values.map(Math.abs))
+  const label=tr('Betrieb seit voriger Zahlung')+' · '+values.map(n=>tr(signedCents(n))).join(', ')
+  const bars=values.map(n=>'<i class="'+(n<0?'negative':'positive')+'" style="height:'+
+    49*Math.abs(n)/scale+'%"></i>').join('')
+  return '<div class="receipt-bars" role="img" aria-label="'+label+'">'+bars+'</div>'
+}
+function certificateDetail(s,e,scope='album') {
+  if(e.decision) return decisionResult(e)
   const c=chapters.find(c=>c.key===e.key)
-  let detail=''
+  let detail='',story=''
   if(c) detail=c.needs.map(k=>row(albumTitles[k],s.achievements[k]?dateAt(s.achievements[k].month):'✓')).join('')
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
   if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
   if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
-  if(e.decision) return decisionResult(e)
   if(e.key==='chapter1') {
     const choice=s.achievements.choice
-    if(choice) detail+=decisionResult(choice)
+    if(choice) story=decisionResult(choice)
     const wins=s.achievements.paidStreak?.payments
-    if(wins) detail+=row('Drei Aufträge mit Gewinn',wins.map(r=>signedCents(r.margin)).join(' · '))
+    if(wins) {
+      story+=receiptPictures(wins,'Drei Aufträge in Folge mit Gewinn.')
+      detail+=wins.map(r=>paymentEvidence(r)).join('')
+    }
   }
   if(e.key==='chapter4'&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
   if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
   if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
   if(e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
   if(e.key==='noOverdraft') detail+=row('Ohne Dispo','6 / 6')
-  return detail
+  if(!c) return detail
+
+  // Reuse the printed chapter story without advancing the random party reading.
+  const summary=story||paragraph(chapterStories[chapters.indexOf(c)])
+  return summary+panelFold(scope+'-proof-'+e.key,'Abrechnung zeigen',detail)
 }
 
 function paymentReport(s) {
@@ -535,10 +568,11 @@ function requirementValue(s,key) {
 }
 function chapterChecklist(s,c) {
   const win=s.achievements?.[c.key]
-  if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win)+'</div>'
+  if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win,'chapter')+'</div>'
 
   // Two past certificates can predate each other. Only the live pair qualifies together.
-  if(c.key==='chapter2') return paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+cashProof(s)
+  if(c.key==='chapter2') return paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+
+    (s.guideTarget?.key==='paidCash'?'':cashProof(s,'chapter'))
   const rows=c.needs.map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(c.key==='chapter1') {
     const choice=s.careerChoice
@@ -554,20 +588,51 @@ function chapterChecklist(s,c) {
     group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
   return rows+group(link('Konzernübersicht','groupDesk'),careerHome())
 }
-function cashProof(s) {
+
+// The oldest contribution drops out. A receipt due at opening comes before that month's payroll.
+function nextCashTarget(s) {
+  const bill=s.accounts.length?paymentOutlook(s):null
+  const base=carriedOperating(s),costs=bill?.bills||0
+  return {bill,base,costs,needed:Math.max(1,1-base+costs)/100}
+}
+function cashAdvice(s,card,title) {
+  const step=incomeStep(s),net=paidWindow(s)
+  const target=nextCashTarget(s)
+  let action=step.action
+  let tip='Die ersten drei Zahlungen zeigen, ob der Betrieb seine Kosten deckt.'
+  if(net>0) {
+    const gap=bankAmount(operatingReserve(s)-s.money)
+    tip=gap>0?'Für die Rücklage fehlen noch '+bankMark(gap)+'.':'Überschuss und Rücklage müssen gleichzeitig reichen.'
+  } else if(target.bill?.count===3) {
+    if(target.bill.net>0) {
+      tip='Zahlt der Kunde wie erwartet, reicht es fürs Plus. Prüfe den Zahlungstermin.'
+      action=link('Zahlungskalender','cash')
+    } else tip='Auch wenn der Kunde pünktlich zahlt, reicht es noch nicht fürs Plus. Vergleiche die nächsten Aufträge.'
+  } else if(net!=null) {
+    tip='Vom nächsten Auftrag müssen nach Kosten mindestens '+unitMark(target.needed)+' übrig bleiben.'
+  }
+  const status=net<0?'Betrieb im Minus':net>0?'Betrieb im Plus':'Betrieb ausgeglichen'
+  const label=net==null?'Zahlungseingänge · '+s.settlements.rows.length+' / 3':
+    '<small>Betrieb seit voriger Zahlung</small><b class="'+(net<0?'loss':'')+'">'+status+'</b>'
+  const paid=receiptPictures(s.settlements.rows,label,net!=null)
+  return card('cargo',title,tip,[action,link('Kassenbuch','account'),link('Lieferanten','market')],
+    paid,cashProof(s,'guide',target))
+}
+function cashProof(s,scope,{bill,base,costs,needed}=nextCashTarget(s)) {
   const net=paidWindow(s)
   const score=net==null?s.settlements.rows.length+' / 3':signedCents(net)
   let next=''
-  if(net<=0) {
-    const bill=s.accounts.length?paymentOutlook(s):null
-    const base=carriedOperating(s)
-    const costs=bill?.bills||0
-    next=row('Letzte zwei Zahlungen inkl. Kosten',signedCents(base))+
+  if(net!=null&&net<=0) {
+    next=paragraph('Die älteste Zahlung fällt heraus. Vergleiche, was vom nächsten Auftrag nach Kosten bleibt.')+
+      row('Letzte zwei Zahlungen inkl. Kosten',signedCents(base))+
       (costs?row('Weitere Betriebsausgaben',signedCents(-costs)):'')+
-      row('Fürs nächste Plus',unitMark(Math.max(1,1-base+costs)/100))+
+      row('Fürs nächste Plus',unitMark(needed))+
       (bill?row((bill.customer||'Rechnung')+' · '+dateAt(bill.due),signedCents(bill.incoming)):'')
   }
-  return row('Betrieb über drei Zahlungen',score)+next+reserveRows(s)
+  const movements=s.settlements.rows.slice(0,3).reverse().map(r=>
+    row(cashDate(Math.floor(r.paid),3)+' · '+(r.customer||'Zahlung erhalten'),signedCents(r.operating-r.before))).join('')
+  const flow=movements?'<b>Betrieb seit voriger Zahlung</b>'+movements:''
+  return panelFold(scope+'-cash-proof','Abrechnung zeigen',flow+row('Betrieb über drei Zahlungen',score)+next+reserveRows(s))
 }
 function reserveRows(s) {
   const reserve=operatingReserve(s)

@@ -481,10 +481,19 @@ def play(browser, touch):
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
     assert not requirements.evaluate('e=>e.open')
+    assert guide.locator('.line-plan canvas').count() == 2
+    assert guide.locator('.line-plan [data-slot=plan]').is_visible()
+    if js('operatingQuarter(state)<0') and js("nextGuideGoal(state).need==='quarter'"):
+        assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
+    capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
     assert 'Fehlbetrag' in requirements.inner_text()
     assert guide.locator('.row .loss').first.evaluate('e=>e.getClientRects().length===1')
-    capture('paid')
+    assert requirements.locator('.funds-track').is_visible()
+    capture('paid-details')
+    click('#win-guide [data-fold=budget-parallel] > summary')
+    assert 'Betriebsreserve' in requirements.inner_text() and 'Löhne' in requirements.inner_text()
+    click('#win-guide [data-fold=budget-parallel] > summary')
     before = js('[state.money,state.lines.length,state.objects.length]')
     click(primary)
     target = '#win-product'

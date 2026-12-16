@@ -251,10 +251,10 @@ function goalFunding(s,goal) {
 
 function fundingRows(s,goal) {
   const {price,required,line}=goal.funding
-  const short=required-s.money
-  const sum=row('Finanzbedarf',mark(required))+row('Verfügbar',unitMark(s.money))+
-    (short>0?row('Fehlbetrag',unitMark(short)):'')
   if(!line) {
+    const short=required-s.money
+    const sum=row('Finanzbedarf',mark(required))+row('Verfügbar',unitMark(s.money))+
+      (short>0?row('Fehlbetrag',unitMark(short)):'')
     const {research,studies,committed,payment}=goal.funding
     const projects=studies.map(id=>{
       const yearNeeded=researchYear(s,id)
@@ -271,16 +271,19 @@ function fundingRows(s,goal) {
   }
   const {type,reuse,firstLot,lot,committed,wages,wins,staff,land}=line
   const parts=tr(buildables[type][0])+(reuse?'':' + '+tr('Packtisch'))
-  const proof=row('Laufende Fertigungen',goal.score)+
-    row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating'))+
-    row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+
-    row('Hauptlinie',(s.mainMargins||[]).map(profitLabel).join(' · ')||'—')
-  return proof+(land?row('Bauland',mark(land)):'')+row(parts,mark(price))+row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
+  const quarter=operatingQuarter(s)
+  const proof=row('Operativer Cashflow · 3 Monate',quarter==null?periodBalance(s,3,'operating'):profitLabel(quarter))+
+    row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+row('Besetzung',staff+' / '+lineJobs.length)+
+    (goal.need==='cash'?'':fundingPicture(s,goal))
+  const investment=(land?row('Bauland',mark(land)):'')+row(parts,mark(price))+
+    row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
     (committed?row('Laufende Aufträge',unitMark(committed)):'')+
     row('Zusätzliche Löhne · 3 Monate',unitMark(3*wages))+
-    row('Betriebsreserve · 3 Monate',unitMark(required-price-land-firstLot-committed-3*wages))+sum+
-    row('Besetzung',staff+' / '+lineJobs.length)+
+    row('Betriebsreserve · 3 Monate',unitMark(required-price-land-firstLot-committed-3*wages))
+  const results=row('Hauptlinie',(s.mainMargins||[]).map(profitLabel).join(' · ')||'—')+
     row('Gewinn · '+products[lot.product].name,'≈&nbsp;'+profitLabel(line.profit))
+  return proof+panelFold('budget-'+goal.key,'Finanzbedarf · Schätzung',investment)+
+    panelFold('results-'+goal.key,'Aufträge im Vergleich',results)
 }
 
 // Check the next receipt before suggesting work. A follow-up job can already be running on autopilot.
@@ -346,10 +349,12 @@ function guideAdvice(s,goal,card) {
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     let rows=fundingRows(s,goal)
     if(Object.hasOwn(expansionChecks,need)) {
-      const [label,reason]=expansionChecks[need]
-      return card(icon,headline,reason,[incomeStep(s).action,link('Produktion','production'),...actions],
-        row('Voraussetzungen',label)+(need==='quarter'?row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating')):''),
-        panelFold('funding-'+goal.key,'Details zum Ziel',rows+details))
+      const loss=need==='quarter'&&operatingQuarter(s)<0
+      const reason=loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Vergleiche die nächsten Aufträge.':
+        expansionChecks[need][1]
+      const compare=button('Angebote vergleichen','followGoal:compare')
+      return card(icon,headline,reason,[compare,link('Produktion','production'),...actions],'',
+        panelFold('funding-'+goal.key,'Was fehlt noch?',rows))
     }
     if(need==='proof'||need==='profit'||need==='cash') {
       const step=incomeStep(s)
@@ -358,11 +363,16 @@ function guideAdvice(s,goal,card) {
 
       // Let the player inspect the eventual investment without recommending a premature purchase.
       const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
-      if(!pinnedPath) actions=[step.action,...actions.filter(a=>a&&a!==step.action)]
-      rows+=details
-      details=(need==='cash'?savingProgress(s,goal):'')+step.detail
+      if(!pinnedPath) {
+        const first=[step.action]
+        if(funding.line) first.push(link('Produktion','production'))
+        actions=[...new Set([...first,...actions.filter(Boolean)])]
+      }
+      if(!funding.line) rows+=details
+      details=step.detail
+      if(need==='cash') details=funding.line?fundingPicture(s,goal):savingProgress(s,goal)+step.detail
     }
-    const target=need==='cash'?row('Finanzbedarf',mark(funding.required)):''
+    const target=need==='cash'&&!funding.line?row('Finanzbedarf',mark(funding.required)):''
     return card(icon,headline,tip,actions,target+details,panelFold('funding-'+goal.key,'Voraussetzungen',rows)+more)
   })
 }
@@ -401,9 +411,42 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score) return ''
+  if(!goal.score||goal.key==='paidCash') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
+}
+
+// The existing workshop and its proposed neighbor use the same illustrations as the machine inspector.
+function expansionPicture(s,goal) {
+  const {line}=goal.funding
+  const scene=(id,slot,label)=>'<figure class="line-mini" data-slot="'+slot+'">'+
+    '<div><canvas aria-hidden="true"></canvas>'+sampleImage(id,false)+'</div>'+
+    '<figcaption>'+label+'</figcaption><small>'+products[id].name+'</small></figure>'
+  const main=scene(s.product,'main','Hauptlinie')
+  const other=goal.key==='third'?s.lines.find(l=>l.done):null
+  const side=other?scene(other.product,other.id,'Linie '+other.id):''
+  const future=scene(line.lot.product,'plan','In Planung')
+  return '<div class="line-plan" data-type="'+line.type+'">'+main+side+'<b aria-hidden="true">+</b>'+future+'</div>'
+}
+function drawExpansionPicture(s,plan) {
+  for(const canvas of plan.querySelectorAll('canvas')) {
+    const slot=canvas.closest('figure').dataset.slot
+    let o
+    if(slot==='main') o=usesFoundingLine(s)?s.presses[0]:installedFinish(s)
+    else if(slot==='plan') o={...footprint(plan.dataset.type,0,0,0),age:s.month}
+    else o=s.objects.find(p=>p.lineId===Number(slot)&&p.type!=='bench')
+    if(o) stationPortrait(canvas,s,o)
+  }
+}
+
+// Show how much of the full quote is funded. The remaining hatched part is the gap.
+function fundingPicture(s,goal) {
+  const {required}=goal.funding
+  const covered=Math.max(0,Math.min(1,s.money/required))
+  const caption=covered<1?'<span>Fehlbetrag</span> <b>'+unitMark(required-s.money)+'</b>':'✓ Finanzierung gesichert'
+  return '<figure class="line-funds"><figcaption>'+caption+'</figcaption>'+
+    '<div class="funds-track" aria-hidden="true"><i style="width:'+100*covered+'%"></i></div>'+
+    '<small><span>Verfügbar</span><strong>'+bankMark(s.money)+'</strong><span>Finanzbedarf</span><strong>'+bankMark(required)+'</strong></small></figure>'
 }
 
 function guidePanel(s,win) {
@@ -415,20 +458,15 @@ function guidePanel(s,win) {
     const choices=actions.filter(Boolean).slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
     return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
-      details+paragraph(tip)+group(...choices.slice(0,2))+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
+      (goal.funding?.line?expansionPicture(s,goal):'')+details+paragraph(tip)+group(...choices.slice(0,2))+
+      more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
 
 function guideContents(s,goal,card) {
   const {key,title}=goal
   if(key==='layout') return openingGuide(s,title,card)
-  if(key==='paidCash') {
-    const step=incomeStep(s),net=paidWindow(s)
-    const tip=net<=0?'Die älteste Zahlung fällt heraus. Vergleiche, was vom nächsten Auftrag nach Kosten bleibt.':
-      'Überschuss und Rücklage müssen gleichzeitig reichen.'
-    return card('cargo',title,tip,[step.action,link('Kassenbuch','account'),link('Lieferanten','market')],
-      (net<=0&&s.accounts.length?'':step.detail)+cashProof(s))
-  }
+  if(key==='paidCash') return cashAdvice(s,card,title)
   if(key==='choice'||key==='paidStreak') {
     const step=incomeStep(s)
     const tip=key==='choice'?'Wähle einen rentablen Folgeauftrag, beschaffe fehlendes Material oder verbessere den Durchgang. Erst das Ergebnis zählt.':

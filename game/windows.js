@@ -1255,6 +1255,8 @@ function refreshPanel(win) {
   else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  const expansion=content.querySelector('.line-plan')
+  if(expansion) drawExpansionPicture(state,expansion)
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
   if(portraitCanvas) {
