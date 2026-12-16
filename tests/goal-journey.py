@@ -219,7 +219,7 @@ def play(browser, touch):
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
         assert js('state.achievements.premium.amount===32')
-        goal('paidStreak', 'followGoal:compare')
+        goal('paidStreak', 'followGoal:order-1')
 
     def research():
         before = js('state.money')
@@ -250,11 +250,11 @@ def play(browser, touch):
     if touch:
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
-        goal('paidStreak', 'followGoal:compare')
+        goal('paidStreak', 'panel:cash')
         click('#win-guide [data-action="panel:cash"]')
     else:
         assert js('state.money<0 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))'), js('[state.money,state.ledger]')
-        goal('paidStreak', 'followGoal:compare')
+        goal('paidStreak', 'panel:cash')
         click('#notifications [data-event=debit] button')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
@@ -296,7 +296,7 @@ def play(browser, touch):
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
     assert js("nextSeriesGoal(state).score==='95 M'")
     if touch:
-        assert first == 'followGoal:compare' and js('!!state.job')
+        assert first == 'finishPlan:1' and js('!!state.job')
         assert 'Erste neue Serie' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
         assert js("""(()=>{
             const g=nextGuideGoal(state),q=g.funding
@@ -313,11 +313,12 @@ def play(browser, touch):
     else:
         assert js("$('#guide').dataset.score==='0 / 1'")
     capture('guide')
-    if first != 'finishPlan:1':
-        panel = {'panel:cash': 'cash', 'panel:order': 'order', 'reviewOffer:0': 'product', 'followGoal:compare': 'product'}[first]
-        click(primary)
-        assert page.locator(f'#win-{panel}').is_visible()
-        click(f'#win-{panel} [data-action=close]')
+    assert first == 'finishPlan:1'
+    if touch:
+        click('#win-guide [data-action="followGoal:order-' + str(js('state.job.lotId')) + '"]')
+        assert js("$('#win-order').expandedOrder===state.job")
+        click('#win-order [data-action=back]')
+        assert guide.locator('[data-fold=funding-series]').evaluate('e=>e.open')
     click('#win-guide [data-action="finishPlan:1"]')
     assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95') and js('state.money') == cash
     click('#planner [data-edit=order]')
@@ -353,8 +354,9 @@ def play(browser, touch):
     assert js('state.orderQueue.map(o=>[o.product,o.name,o.qty])') == [[1, buyer, qty]]
     close_windows()
     advance(605)
-    goal('series', 'panel:order')
+    goal('series', 'followGoal:order-' + str(js('state.orderQueue[0].lotId')))
     click(primary)
+    assert js("$('#win-order').expandedOrder===state.orderQueue[0]")
     assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=queued]').inner_text()
     click('#win-order [data-action=close]')
 
@@ -427,7 +429,7 @@ def play(browser, touch):
     # A house label is earned on shipment. A sample or a signed order alone cannot clear the goal.
     if touch:
         career('series')
-        goal('series', 'panel:order')
+        goal('series', 'followGoal:order-' + str(js('nextSeriesGoal(state).order.lotId')))
     else:
         career('brand')
         goal('brand', 'imprint:1')
@@ -440,7 +442,7 @@ def play(browser, touch):
     )
     if not touch:
         assert js('state.job.imprint.qty>0 && !state.achievements.brand')
-    goal('series' if touch else 'brand', 'panel:order')
+    goal('series' if touch else 'brand', 'followGoal:order-' + str(js('state.job.lotId')))
     assert js("$('#guide').dataset.score==='0 / 1' && state.guideTarget.product===1")
     capture('running')
     click(primary)
@@ -472,7 +474,7 @@ def play(browser, touch):
     next_goal = 'parallel'
     goal(js('state.guideTarget.key'))
     career('parallel')
-    goal(next_goal, 'followGoal:compare')
+    goal(next_goal, 'followGoal:parallel')
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
@@ -495,8 +497,11 @@ def play(browser, touch):
     assert 'Betriebsreserve' in requirements.inner_text() and 'Löhne' in requirements.inner_text()
     click('#win-guide [data-fold=budget-parallel] > summary')
     before = js('[state.money,state.lines.length,state.objects.length]')
-    click(primary)
-    target = '#win-product'
+    # Check the companion action without losing the free preview or the open budget.
+    secondary = '#win-guide .primary-action + button'
+    action = page.locator(secondary).get_attribute('data-action')
+    target = '#win-order' if action.startswith('followGoal:order-') else '#win-product'
+    click(secondary)
     assert page.locator(target).is_visible()
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
@@ -507,10 +512,8 @@ def play(browser, touch):
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
     assert js('[state.money,state.lines.length,state.objects.length]') == before
 
-    # A product change is still a single line. The free manual preview remains a secondary action.
-    if guide.locator('[data-action="followGoal:parallel"]').is_hidden():
-        click('#win-guide [data-fold=more-parallel] > summary')
-    click('#win-guide [data-action="followGoal:parallel"]')
+    # A product change is still a single line. The primary action opens the free preview directly.
+    click(primary)
     assert js("""floorPlan.result.cost===parallelBudget(state,state.guideTarget.product).cost && floorPlan.result.lines.length===1 &&
         floorPlan.result.added.some(o=>o.type==='bench') &&
         floorPlan.result.added.some(o=>o.type===parallelTool(state,state.guideTarget.product))""")

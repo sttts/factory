@@ -49,6 +49,7 @@ The reserve is tested after all currently due postings, including payroll. A mid
 
 ### Durable improvements and expansion · CRE and CRF
 
+- The [chapter desk](../tests/chapter-desk.py) starts with 48 of 60 toolboxes left to load. The second-line plan is free to preview even before the two profitable receipts. Discarding it keeps the original goal, open requirements, cash and equipment. The companion button opens the exact lot. On a working line the three-order goal follows loading progress. It sends a material shortage to purchasing, avoids a second order while a delivery is in transit, and opens the affected machine in the bottleneck view after a breakdown.
 - [Finance tests](../tests/finance.test.cjs) exercise two 24 M retrofits against 24 M retained earnings, cancellation, same-day overdraft use, a trading crisis and financing through debt and equity. Issuing 51% and then 49% does not earn the 1,000 M growth award. A buyback retains the basis.
 - A profitable pair requires overlapping runs on separate lines, different products and both paid margins. The third chapter additionally needs six closed months with a positive total and adjusted growth. A loss on the first pair leaves later pairs eligible.
 - [Expansion checks](../tests/goal-funding.test.cjs) separate the two paid main-line margins from the three-payment chapter rule. They account for the selected equipment, stock, staffing, land, running orders, three months of bills and a positive quarter. Capital alone cannot authorize an investment.

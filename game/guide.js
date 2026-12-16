@@ -193,7 +193,7 @@ function goalFunding(s,goal) {
   }
   let price=0,lot,upgrade
   if(key==='parallel'||key==='third') {
-    if(!s.lastBill||s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
+    if(s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
     const line=parallelBudget(s,goal.id)
     return {line,required:line.required,price:line.cost,profit:line.profit}
   }
@@ -286,23 +286,60 @@ function fundingRows(s,goal) {
     panelFold('results-'+goal.key,'Aufträge im Vergleich',results)
 }
 
-// Check the next receipt before suggesting work. A follow-up job can already be running on autopilot.
-function incomeStep(s) {
-  const offers=button('Angebote vergleichen','followGoal:compare')
-  if(s.accounts.length) {
-    const due=Math.min(...s.accounts.map(a=>a.month))
-    const amount=invoiceTotal(s.accounts.filter(a=>a.month===due))
-    return {action:offers,tip:'Vergleiche den nächsten Auftrag. Offene Rechnungen sind noch kein Geld.',
+// Match the exact order, including a second line making the same product.
+function showGoalOrder(lotId) {
+  const entry=orderEntries(state).find(e=>e.order.lotId===lotId)
+  openPanel('order','all')
+  const win=$('#win-order')
+  if(!entry||!win) return
+  win.expandedOrder=entry.order
+  refreshPanel(win)
+  const slip=win.querySelector('.order-slip[aria-expanded=true]')
+  slip?.focus({preventScroll:true})
+  slip?.scrollIntoView({block:'start'})
+}
+function signedOrderStep(s,order) {
+  return orderStep(s,orderEntries(s).find(e=>e.order===order))
+}
+function orderStep(s,entry) {
+  const {order,stage,done,line}=entry
+  const id=order.product
+  const label=stage==='queued'?'Warteliste':'Auftrag zeigen'
+  const action=order.lotId?button(label,'followGoal:order-'+order.lotId):link(label,'order')
+  if(stage==='queued') return {action,tip:'Die Serie wartet auf die laufenden Aufträge.',detail:row('Warteliste',products[id].name)}
+  if(stage==='pickup') return {action,tip:'Wartet auf Abholung',detail:row('Verladen',done+' × '+products[id].name)}
+  const detail=row('Noch zu verladen',(order.qty-done)+' × '+products[id].name)+meter(100*done/order.qty)
+
+  // Only surface a current obstruction on this line. High utilisation alone is not a stop.
+  const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(line||0)&&
+    r.kind!=='busy'&&r.kind!=='overload')
+  if(root?.kind==='delivery') return {action,detail,tip:'Wartet auf Lieferung'}
+  if(root) {
+    const fix=remedyFor(s,root.reason)
+    if(root.key==='stock:'+id&&['Rohmaterial fehlt','Material fehlt','Lieferant gesperrt'].includes(root.reason))
+      return {action:button('Material bestellen','supplyFor:'+id),tip:fix?.tip||root.reason,detail,blocked:true}
+    if(fix?.action==='panel:crew') return {action:button(fix.label,fix.action),tip:fix.tip,detail,blocked:true}
+    return {action:button('Engpass beheben','problem:'+root.id),tip:root.reason,detail,blocked:true}
+  }
+  return {action,detail,tip:'Deine Mannschaft arbeitet daran.'}
+}
+
+// Until the last invoice is paid there is useful work besides looking for a new customer.
+function incomeStep(s,{mainOnly=false,shipment=false,preferWork=false}={}) {
+  const entry=orderEntries(s).find(e=>(!mainOnly||!e.line)&&(!shipment||!e.order.spot&&!e.order.internal))
+  const work=entry&&orderStep(s,entry)
+  if(work&&(work.blocked||shipment||preferWork)) return work
+  const bills=mainOnly?s.accounts.filter(a=>!a.line):s.accounts
+  if(!shipment&&bills.length) {
+    const due=Math.min(...bills.map(a=>a.month))
+    const amount=invoiceTotal(bills.filter(a=>a.month===due))
+    return {action:link('Zahlungskalender','cash'),tip:'Die Ware ist beim Kunden. Die Rechnung ist noch offen.',
       detail:row('Zahlungseingang · '+dateAt(due),'+'+unitMark(amount))}
   }
-  if(s.job||s.orderQueue.length) {
-    const active=s.job&&!s.job.internal
-    return {action:offers,tip:'Prüfe, was nach Material, Löhnen und Transport übrig bleibt.',
-      detail:active?row('Noch zu verladen',(s.job.qty-s.delivered)+' × '+products[s.job.product].name):''}
-  }
-  if(s.lines.some(line=>line.remaining)) return {action:link('Produktion','production'),
-    tip:'Schließe zuerst den laufenden Auftrag ab.',detail:''}
-  return {action:offers,
+  if(work) return work
+  if(pendingPurchase(s,s.product)) return {action:button('Material bestellen','supplyFor:'+s.product),
+    tip:'Für den Folgeauftrag fehlt Material.',detail:''}
+  return {action:button('Auftrag auswählen','followGoal:compare'),
     tip:'Wähle einen Auftrag, der nach allen Kosten Gewinn bringt.',detail:''}
 }
 
@@ -345,34 +382,24 @@ function guideAdvice(s,goal,card) {
   }
   if(goal.key==='research'||goal.key==='invention') return researchGuide(s,goal,card)
   const {funding,need}=goal
-  if(!funding) return guideContents(s,goal,card)
+  if(!funding||funding.line) return guideContents(s,goal,card)
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     let rows=fundingRows(s,goal)
-    if(Object.hasOwn(expansionChecks,need)) {
-      const loss=need==='quarter'&&operatingQuarter(s)<0
-      const reason=loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Vergleiche die nächsten Aufträge.':
-        expansionChecks[need][1]
-      const compare=button('Angebote vergleichen','followGoal:compare')
-      return card(icon,headline,reason,[compare,link('Produktion','production'),...actions],'',
-        panelFold('funding-'+goal.key,'Was fehlt noch?',rows))
-    }
-    if(need==='proof'||need==='profit'||need==='cash') {
+    if(need==='profit'||need==='cash') {
       const step=incomeStep(s)
-      tip=need==='proof'?'Schließe zwei Aufträge der Hauptlinie nacheinander mit Gewinn ab. Erst der Zahlungseingang zählt.':
-        need==='profit'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':step.tip
 
       // Let the player inspect the eventual investment without recommending a premature purchase.
       const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
-      if(!pinnedPath) {
-        const first=[step.action]
-        if(funding.line) first.push(link('Produktion','production'))
-        actions=[...new Set([...first,...actions.filter(Boolean)])]
-      }
-      if(!funding.line) rows+=details
-      details=step.detail
-      if(need==='cash') details=funding.line?fundingPicture(s,goal):savingProgress(s,goal)+step.detail
+      const planning=goal.key==='series'&&goal.phase==='plan'&&!s.remodel
+      if(planning||pinnedPath) actions.splice(1,0,step.action)
+      else actions.unshift(step.action)
+      if(need==='profit') tip='Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.'
+      else if(planning) tip='Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.'
+      else tip=step.tip
+      rows+=details
+      details=(need==='cash'?savingProgress(s,goal):'')+step.detail
     }
-    const target=need==='cash'&&!funding.line?row('Finanzbedarf',mark(funding.required)):''
+    const target=need==='cash'?row('Finanzbedarf',mark(funding.required)):''
     return card(icon,headline,tip,actions,target+details,panelFold('funding-'+goal.key,'Voraussetzungen',rows)+more)
   })
 }
@@ -455,7 +482,7 @@ function guidePanel(s,win) {
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const choices=actions.filter(Boolean).slice(0,3)
+    const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
     return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
       (goal.funding?.line?expansionPicture(s,goal):'')+details+paragraph(tip)+group(...choices.slice(0,2))+
@@ -466,15 +493,18 @@ function guidePanel(s,win) {
 function guideContents(s,goal,card) {
   const {key,title}=goal
   if(key==='layout') return openingGuide(s,title,card)
-  if(key==='paidCash') return cashAdvice(s,card,title)
+  if(key==='paidCash') return operatingCashAdvice(s,card,title)
   if(key==='choice'||key==='paidStreak') {
     const step=incomeStep(s)
     const tip=key==='choice'?'Wähle einen rentablen Folgeauftrag, beschaffe fehlendes Material oder verbessere den Durchgang. Erst das Ergebnis zählt.':
       'Drei Kundenaufträge in Folge müssen bezahlt sein und Gewinn bringen. Ein Verlust unterbricht die Serie.'
-    return card('cargo',title,tip,[step.action,link('Zahlungskalender','cash'),link('Engpässe','constraints')],step.detail)
+    const actions=[step.action,link('Zahlungskalender','cash'),link('Engpässe','constraints')]
+    if(key==='choice'&&s.job&&!step.blocked&&!s.passageCheck&&openingChoice(s)&&canAddDoor(s)&&!openingDoor(s).issue)
+      actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
+    return card('cargo',title,tip,actions,step.detail+paragraph(step.tip))
   }
   if(key==='paidDuo') return card('machines',title,expansionChecks.pair[1],
-    [link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
+    [pairedOrderAction(s),link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
   if(key==='series') return seriesGuide(s,goal,card)
   return careerAdvice(s,goal,card)
 }
@@ -520,7 +550,12 @@ function guideAction(s,command,arg,win) {
     openingFocus(s,win,arg)
     return true
   }
-  if(arg==='parallel') proposeParallel(s,s.guideTarget?.product)
+  if(arg==='parallel'&&!floorPlan) {
+    const scroll=win?.querySelector('.content')?.scrollTop
+    proposeParallel(s,s.guideTarget?.product)
+    if(floorPlan&&win) floorPlan.returnDesk={win,scroll}
+  }
+  if(arg.startsWith('order-')) showGoalOrder(Number(arg.slice(6)))
   if(arg.startsWith('line-')) {
     const machine=lineMachine(s,Number(arg.slice(5)))
     if(machine) {
@@ -568,6 +603,7 @@ function goalHelp(arg='') {
   if(openingHelp(arg)) return tr(openingHelp(arg))
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
   if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
+  if(arg.startsWith('order-')) return actionHelp('panel','order')
   if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')

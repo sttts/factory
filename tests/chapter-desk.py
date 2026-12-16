@@ -225,12 +225,80 @@ def play(engine, width, height):
             assert marks.all_text_contents() == list(expected)
             assert guide.locator('.receipt-bars').count() == 0
             assert ('Zahlt der Kunde wie erwartet' in guide.inner_text()) == (paid == 2)
-            action = 'panel:cash' if paid == 2 else 'followGoal:compare'
+            action = 'panel:cash' if paid == 2 else 'followGoal:order-1'
             assert guide.locator('.primary-action').first.get_attribute('data-action') == action
+
+        # A pinned second line can be planned for free while the main order is still in progress.
+        js('''()=>{
+            const s=state=startShift(state.identity,1,112350)
+            arrangeWorkshop(s,0)
+            s.deliveries=2
+            s.lastBill={name:'Z',product:1,qty:24,due:0}
+            s.mainMargins=[12,-1]
+            s.job.qty=60
+            s.delivered=12
+            s.money=83
+            s.stock[1]=100
+            s.purchase=null
+            chooseAmbition(s,'parallel')
+            panels.replaceChildren()
+            updateUI(true)
+            openPanel('guide')
+        }''')
+        primary = guide.locator('.primary-action')
+        assert '48 × Werkzeugkästen' in guide.inner_text()
+        assert primary.get_attribute('data-action') == 'followGoal:parallel'
+        assert guide.locator('.meter i').first.evaluate('e=>parseFloat(e.style.width)') == 20
+        assert not guide.locator('[data-action="followGoal:compare"]').count()
+        act(guide.locator('[data-action="followGoal:order-1"]'))
+        assert js("$('#win-order').expandedOrder===state.job")
+        act(page.locator('#win-order [data-action=back]' if mobile else '#win-order [data-action=close]'))
+        act(guide.locator('[data-fold=funding-parallel] > summary'))
+        act(primary)
+        assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===1 && !state.lines.length")
+        act(page.locator('#planner [data-edit=discard]'))
+        assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
+        assert js("!floorPlan && state.money===83 && !state.lines.length && !state.remodel && state.guideTarget.key==='parallel'")
+
+        # The same order should lead to its missing supplies, not a new order or a duplicate purchase.
+        js("""chooseAmbition(state,'paidStreak');updateUI(true)""")
+        assert 'Deine Mannschaft arbeitet daran.' in guide.inner_text()
+        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        js("""state.stock[1]=0;for(const p of state.presses) p.state='Material fehlt';updateUI(true)""")
+        assert primary.get_attribute('data-action') == 'supplyFor:1'
+        act(primary)
+        assert page.locator('#win-market').is_visible() and js('marketIndex===1 && !state.purchase')
+        act(page.locator('#win-market [data-action=close]'))
+        assert guide.is_visible() and primary.get_attribute('data-action') == 'supplyFor:1'
+        js("""state.purchase=startShift(state.identity,1,112350).purchase;updateUI(true)""")
+        assert js('state.purchase.product===1')
+        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        assert 'Wartet auf Lieferung' in guide.inner_text()
+        js("""state.purchase=null;state.stock[1]=100;state.presses[0].health=0;updateUI(true)""")
+        assert primary.get_attribute('data-action') == 'problem:press:0'
+        act(primary)
+        assert js("toolView.problemId==='press:0'") and page.locator('#win-constraints').is_visible()
+        act(page.locator('#win-constraints [data-action=close]'))
+        assert guide.is_visible() and js("state.guideTarget.key==='paidStreak' && state.money===83")
+
+        # A paid partner on another line should point to this order and then to this invoice.
+        js('''()=>{
+            const s=state=startShift(state.identity)
+            const side={name:'Z',line:1,product:1,qty:12,amount:42,month:0,lineMargin:12}
+            ensureLot(s,side,'manual')
+            linkLots(s,side.lotId,s.job.lotId)
+            settleCustomer(s,side)
+            chooseAmbition(s,'paidDuo')
+            updateUI(true)
+        }''')
+        assert js("paidDuoProgress(state)===1")
+        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        js("""state.accounts.push({...state.job,amount:55,month:1});state.job=null;updateUI(true)""")
+        assert primary.get_attribute('data-action') == 'panel:cash'
 
         # Cash can cover the entire quote even when the quarter prevents a recommendation.
         js('''()=>{
-            const s=state
+            const s=state=startShift(state.identity)
             s.lastBill={name:'Z',product:s.product,qty:24,due:0}
             s.deliveries=2
             s.mainMargins=[12,13]

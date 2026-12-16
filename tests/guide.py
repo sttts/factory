@@ -271,7 +271,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           chooseAmbition(state,'control');updateUI(true)""")
     goal.click()
     before = js('state.money')
-    assert primary.get_attribute('data-action') == 'followGoal:compare'
+    assert primary.get_attribute('data-action') == 'followGoal:order-1'
     panel.locator('[data-fold=funding-control] > summary').click()
     assert panel.locator('.loss').is_visible()
     js("state.job=null;updateUI(true)")
@@ -364,17 +364,18 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert abs(panel.locator('.goal-saving i').evaluate('e=>parseFloat(e.style.width)') - 9400 / target_cash) < 0.01
     assert '24 × Werkzeugkästen' in panel.inner_text() and 'Schnittholz' in panel.inner_text()
     assert not any(term in panel.inner_text() for term in ('Tiefster Kontostand', 'Holzlinie'))
-    assert primary.get_attribute('data-action') == 'followGoal:compare'
+    assert primary.get_attribute('data-action') == 'followGoal:order-1'
     calculation = panel.locator('[data-fold=funding-invention]')
     assert not calculation.evaluate('e=>e.open')
     calculation.locator('summary').click()
     assert 'Fehlbetrag' in calculation.inner_text()
     primary.click()
-    assert page.locator('#win-product').is_visible()
+    assert page.locator('#win-order .order-slip[aria-expanded=true]').is_visible()
+    assert js("$('#win-order').expandedOrder===state.job")
     page.keyboard.press('Escape')
     assert panel.is_visible() and calculation.evaluate('e=>e.open') and js('state.money===94')
     js("state.job=null;state.delivered=state.packed=0;state.accounts=[{month:17,amount:154,name:'Eil'}];updateUI(true)")
-    assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154,00' in panel.inner_text()
+    assert primary.get_attribute('data-action') == 'panel:cash' and '+154,00' in panel.inner_text()
     js("state.accounts=[];updateUI(true)")
     assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154' not in panel.inner_text()
     js('state.money=nextGuideGoal(state).funding.required;updateUI(true)')

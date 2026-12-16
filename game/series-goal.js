@@ -44,12 +44,13 @@ function seriesGuide(s,goal,card) {
 
   // Show the real queue, operations and invoice terms. Only a shipment can start a receivable.
   if(order&&phase!=='plan') {
+    const step=signedOrderStep(s,order)
     const lot=row(properName(tr(order.name)),order.qty+' Stück')
     if(phase==='queue') return card('cargo',title,'Die Serie wartet auf die laufenden Aufträge.',
-      [book],badge+lot+row('Warteliste',goal.stepScore))
+      [step.action],badge+lot+row('Warteliste',goal.stepScore))
     const tip=phase==='sample'?'Am Packtisch erkennst du das erste fertige Stück.':
       order.spot?'Zahlung bei Abholung.':'Mit der letzten Lieferung geht die Rechnung raus.'
-    return card('cargo',title,tip,[book,link('Materialfluss & Engpässe','production')],
+    return card('cargo',title,step.blocked?step.tip:tip,[step.action,link('Materialfluss & Engpässe','production')],
       badge+lot+orderSteps(s))
   }
 
@@ -59,8 +60,8 @@ function seriesGuide(s,goal,card) {
   const plan=phase==='plan',short=!quote.affordable&&!spot?.affordable
   const canSpot=spot&&!plan&&currentTerms(s,id)
   const actions=[]
-  if(plan&&short&&!order&&!goal.need) actions.push(incomeStep(s).action)
   if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
+  if(plan&&short&&!order&&!goal.need) actions.push(incomeStep(s).action)
   if(canSpot&&spot.affordable&&spot.net>0&&!goal.need) actions.push(button('Tagespreis · 24 Stück','followGoal:spot'))
   if(!order) actions.push(button('Angebot ansehen','reviewOffer:'+id))
   if(plan&&!s.remodel&&!s.lines.length&&parallelReady(s)) actions.push(button('Zweite Fertigung','followGoal:parallel'))

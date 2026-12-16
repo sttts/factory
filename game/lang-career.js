@@ -1,6 +1,13 @@
 'use strict'
 
 registerLocale(`
+Auftrag auswählen|Choose order|Choisir une commande|Scegli ordine|Elegir pedido|受注を選ぶ|选择订单
+Engpass beheben|Resolve bottleneck|Résoudre le blocage|Risolvi il blocco|Resolver el atasco|ボトルネックを解消|解决瓶颈
+Deine Mannschaft arbeitet daran.|Your crew is on it.|Ton équipe s’en occupe.|La tua squadra è al lavoro.|Tu equipo está en ello.|作業員が対応中です。|工人们正在赶工。
+Für den Folgeauftrag fehlt Material.|The next order needs more material.|Il manque des matières pour la prochaine commande.|Manca materiale per il prossimo ordine.|Falta material para el siguiente pedido.|次の受注分の材料が不足しています。|后续订单缺少原料。
+Planen ist kostenlos. Warte mit dem Bau, bis zwei Aufträge der Hauptlinie in Folge bezahlt sind und Gewinn bringen.|Planning is free. Before you build, wait for two profitable main line orders in a row to be paid.|Le plan est gratuit. Avant de construire, encaisse deux commandes rentables de suite sur la ligne principale.|Progetta gratis. Prima di costruire, incassa due ordini redditizi consecutivi sulla linea principale.|Planifica gratis. Antes de construir, cobra dos pedidos rentables seguidos de la línea principal.|計画は無料です。着工前に主ラインで2件連続の黒字受注と入金を目指しましょう。|现在可免费规划。建议等到主线连续两笔订单收款并盈利后再施工。
+Du kannst schon planen. Für den Bau fehlt noch Geld.|You can plan now. You still need funds to build.|Tu peux déjà préparer le plan. Il manque encore des fonds pour les travaux.|Puoi già progettare. Per costruire mancano ancora fondi.|Ya puedes planificar. Aún falta dinero para construir.|計画は立てられますが、着工資金がまだ足りません。|可以先规划，施工资金还不够。
+Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.|Your workshop spent more than it earned over the last three months. Plan now, build later.|Ces trois derniers mois, ton atelier a dépensé plus qu’il n’a encaissé. Prépare le plan et attends pour construire.|Negli ultimi tre mesi hai speso più di quanto hai incassato. Progetta ora, costruisci più avanti.|En los últimos tres meses gastaste más de lo que ingresaste. Planifica ahora y construye después.|直近3か月は支出が収入を上回っています。今は計画だけ立て、着工は後にしましょう。|过去三个月工厂支出高于收入。先规划，稍后再建。
 Operativer Cashflow · 3 Monate|Operating cash flow · 3 months|Flux d’exploitation · 3 mois|Flusso operativo · 3 mesi|Flujo operativo · 3 meses|営業キャッシュフロー · 3か月|经营现金流 · 3个月
 Erstes Zweigwerk|First branch plant|Première usine annexe|Prima filiale|Primera fábrica filial|最初の分工場|首家分厂
 Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.|Check land and running costs. The plant counts on opening day.|Vérifie le terrain et les frais courants. L’usine compte à son ouverture.|Verifica terreno e costi correnti. Lo stabilimento conta all’apertura.|Revisa los terrenos y gastos. La fábrica cuenta al abrir.|土地と運営費を確認。開業日に達成。|查看地块和运营成本。开业当天计入。

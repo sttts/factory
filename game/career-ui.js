@@ -197,26 +197,54 @@ function parallelAdvice(s,goal,card) {
     const actions=line.crew.length<3?[crew,inspect,shop]:[inspect,shop]
     return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
   }
-  if(!s.lastBill) return card('cargo',title,'Mit der letzten Lieferung geht die Rechnung raus. Plane schon den nächsten Auftrag.',
-    [link('Auftragsbuch','order'),link('Kundenanfragen','product')])
   const removed=s.presses.findIndex(p=>p.removed)
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
-  const {minimum,due,room}=goal.funding.line
-  const info=row('Nach Ausbau ohne Einnahmen bis '+dateAt(due),'≈&nbsp;'+profitLabel(minimum))
-  if(s.remodel) return card('machines',title,'Erst den laufenden Umbau abschließen.',[shop],info)
+  const {need,funding}=goal
+  const {minimum,due,room}=funding.line
+  const more=panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
+  const show=(tip,actions,details='')=>card('machines',title,tip,actions,details,more)
+  if(s.remodel) return show('Erst den laufenden Umbau abschließen.',[link('Produktion','production')])
   const issue=parallelPlan(s,goal.id).issue
-  if(issue&&issue!=='Zu wenig Geld') return card('machines',title,issue,[link('Bauland','land'),shop],info)
+  if(issue&&issue!=='Zu wenig Geld') return show(issue,[link('Bauland','land'),shop])
+
+  // Planning is free. A financial warning changes the companion action, never the chosen product.
   const plan=button('Fertigungslinie planen','followGoal:parallel')
   const team=room?crew:shop
-  const actions=goal.need==='land'?[link('Bauland','land'),plan]:goal.need==='staff'?[team,plan]:[plan,team]
-  const tip=goal.need==='land'?'Für drei weitere Arbeitsplätze brauchst du mehr Platz.':
-    'Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.'
-  return card('machines',title,tip,[...actions,link('Zahlungskalender','cash')],info)
+  if(need==='land') return show('Für drei weitere Arbeitsplätze brauchst du mehr Platz.',[link('Bauland','land'),plan])
+  if(need==='staff') return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
+    [team,plan],row('Besetzung',funding.line.staff+' / '+lineJobs.length))
+  if(need==='pair'||need==='improve') return show(expansionChecks[need][1],
+    [plan,need==='pair'?pairedOrderAction(s):link('Engpässe','constraints')])
+  if(need==='demand'||need==='profit') return show(need==='demand'?expansionChecks.demand[1]:
+    'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.',
+    [plan,button('Angebot ansehen','reviewOffer:'+goal.id)])
+  if(need) {
+    const step=incomeStep(s,{mainOnly:need==='proof'})
+    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',
+      [plan,step.action],fundingPicture(s,goal))
+    if(need==='proof') return show('Planen ist kostenlos. Warte mit dem Bau, bis zwei Aufträge der Hauptlinie in Folge bezahlt sind und Gewinn bringen.',
+      [plan,step.action],step.detail+(step.blocked?paragraph(step.tip):''))
+    const loss=need==='quarter'&&operatingQuarter(s)<0
+    return show(loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.':
+      expansionChecks[need][1],[plan,step.action])
+  }
+  return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
+    [plan,team,link('Zahlungskalender','cash')],row('Nach Ausbau ohne Einnahmen bis '+dateAt(due),'≈&nbsp;'+profitLabel(minimum)))
 }
 
 function otherLineProduct(s,side) {
   const options=s.skills.filter(id=>id!==side.product)
   return options.find(i=>!finishBudget(s,i))??options.find(i=>i!==0)??options[0]
+}
+
+// Follow the partner of a paid lot before suggesting a fresh pair or an unrelated receipt.
+function pairedOrderAction(s) {
+  const links=s.settlements.links
+  const pair=links.find(l=>l.first)||links[0]
+  if(!pair) return link('Produktion','production')
+  const entry=orderEntries(s).find(e=>pair.ids.includes(e.order.lotId))
+  if(entry) return orderStep(s,entry).action
+  return link('Zahlungskalender','cash')
 }
 
 // Prefer a live pair over a queued order. Two extra lines can also work without the main table.
@@ -239,7 +267,6 @@ function duoAdvice(s,goal,card) {
 
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
-  const compare=button('Angebote vergleichen','followGoal:compare')
   if(key==='branch') return card('region',title,'Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.',
     [link('Bauland','land'),link('Zahlungskalender','cash')])
   if(key==='buying') return card('cargo',title,'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.',
@@ -257,10 +284,10 @@ function careerAdvice(s,goal,card) {
     const result=key==='reserve'?reserveRows(s):months+row(label,score)
     return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result+step.detail)
   }
-  if(key==='loyal'||key==='punctual') {
-    const tip=key==='loyal'?'Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.':
-      'Liefere fünf Kundenaufträge in Folge pünktlich. Sofortverkäufe zählen nicht.'
-    return card('cargo',title,tip,[link('Auftragsbuch','order'),link('Kundenkartei','clients')],row('Aufträge',score))
+  if(key==='punctual') {
+    const step=incomeStep(s,{shipment:true})
+    return card('cargo',title,'Liefere fünf Kundenaufträge in Folge pünktlich. Sofortverkäufe zählen nicht.',
+      [step.action,link('Kundenkartei','clients')],step.detail)
   }
   if(key==='employer') return card('hall',title,'Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.',
     [link('Belegschaft','crew'),link('Pausen regeln','shift')],row('Stimmung',score))
@@ -274,26 +301,24 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='duo') return duoAdvice(s,goal,card)
   if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
-  if(key==='regular') {
+  if(key==='regular'||key==='loyal') {
     const {customer,signed,repeat}=goal
-    const order=signed?link('Auftragsbuch','order'):repeat?
+    const order=signed?signedOrderStep(s,signed).action:repeat?
       button('Kundenanfragen · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Kundenanfragen','product')
-    return card('cargo',title,'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.',
+    const tip=key==='loyal'?'Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.':
+      'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.'
+    return card('cargo',title,tip,
       [order,link('Kundenkartei','clients')],row(customer||'Aufträge',score))
   }
   if(key==='profit') {
-    if(s.accounts.length) {
-      const step=incomeStep(s)
-      return card('hall',title,step.tip,[step.action,compare],step.detail)
-    }
-    return card('hall',title,'Mehr einnehmen als ausgeben. Die Bank leiht uns Geld, aber keinen Gewinn.',
-      [compare,link('Betriebsstatistik','stats')],row('Gewinn vor Steuern · '+dateAt(s.month),score)+
-      row('Zahlungskalender · '+dateAt(s.month+1),unitMark(forecastCash(s).next)))
+    const step=incomeStep(s)
+    return card('hall',title,step.tip,[step.action,link('Betriebsstatistik','stats')],
+      row('Gewinn vor Steuern · '+dateAt(s.month),score)+step.detail)
   }
   if(key==='brand') {
     const {id}=goal
     const active=houseMarkActive(s,id)
-    const order=s.job?.product===id&&active?link('Auftragsbuch','order'):button('Kundenanfragen','reviewOffer:'+id)
+    const order=s.job?.product===id&&active?signedOrderStep(s,s.job).action:button('Kundenanfragen','reviewOffer:'+id)
     const actions=active?[order]:[imprintButton(id),order]
     return card('cargo',title,'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
       [...actions,button('Produktkatalog','catalog:'+id)],houseLabel(s,id,false))
@@ -597,8 +622,8 @@ function nextCashTarget(s) {
   const base=carriedOperating(s),costs=bill?.bills||0
   return {bill,base,costs,needed:Math.max(1,1-base+costs)/100}
 }
-function cashAdvice(s,card,title) {
-  const step=incomeStep(s),net=paidWindow(s)
+function operatingCashAdvice(s,card,title) {
+  const step=incomeStep(s,{preferWork:true}),net=paidWindow(s)
   const target=nextCashTarget(s)
   let action=step.action
   let tip='Die ersten drei Zahlungen zeigen, ob der Betrieb seine Kosten deckt.'
@@ -608,7 +633,7 @@ function cashAdvice(s,card,title) {
   } else if(target.bill?.count===3) {
     if(target.bill.net>0) {
       tip='Zahlt der Kunde wie erwartet, reicht es fürs Plus. Prüfe den Zahlungstermin.'
-      action=link('Zahlungskalender','cash')
+      if(!step.blocked) action=link('Zahlungskalender','cash')
     } else tip='Auch wenn der Kunde pünktlich zahlt, reicht es noch nicht fürs Plus. Vergleiche die nächsten Aufträge.'
   } else if(net!=null) {
     tip='Vom nächsten Auftrag müssen nach Kosten mindestens '+unitMark(target.needed)+' übrig bleiben.'
