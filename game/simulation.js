@@ -34,6 +34,7 @@ function startShift(identity,product=0,districtSeed) {
     s.workers.push({...candidate(s),job:'Fertigung',wage:2})
   }
   refreshMarket(s)
+  ensureLot(s,s.job,'opening')
   labelOrder(s,s.job)
   updateVolumes(s)
   s.foundingWealth=wealth(s)

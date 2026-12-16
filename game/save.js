@@ -252,6 +252,7 @@ function decodeSave(text) {
   restoreAchievements(data.state)
   restoreWealthGoals(data.state)
   validateRetrofits(data.state,fail)
+  restoreSettlements(data.state,fail)
   restoreCareer(data.state,fail)
   adoptStandards(data.state)
 

@@ -38,7 +38,7 @@ function rememberSale(s,order,bill) {
   const {income,due}=bill
   const notes=s.runNotes
   if(!order.line&&notes?.sample?.product===product&&!notes.sold) {
-    runScene(s,'sold',product,{customer:order.name,qty:order.qty,amount:income,due})
+    runScene(s,'sold',product,{lotId:order.lotId,customer:order.name,qty:order.qty,amount:income,due})
     if(order.spot) runScene(s,'paid',product)
   }
 

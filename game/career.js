@@ -34,14 +34,15 @@ function operatingReserve(s) {
   return cashNeededUntil(s,s.month+3,purchaseBudget(s).committed)
 }
 function provenPair(s) {
-  return s.mainMargins?.[0]>0&&s.lines.some(l=>l.done&&l.paidMargin>0)
+  return !!paidPair(s,true)
 }
 
 // Only a settled sale can prove a side line. A removed line cannot pass its record on.
 function paidSideLot(s,id,margin) {
-  if(margin===undefined) return
   const line=s.lines.find(l=>l.id===id)
-  if(line) line.paidMargin=margin
+  if(!line) return
+  if(margin===undefined) delete line.paidMargin
+  else line.paidMargin=margin
 }
 
 // A completed lot at the main works and real output at separate packing tables count once each.
@@ -143,9 +144,10 @@ function duoProgress(s) {
   return duoWitness(s,s.job)||s.lines.some(l=>duoWitness(s,l))?1:0
 }
 function noteDuoPack(s,lot,worker) {
-  if(careerDone(s,'duo')||!worker||lot!==s.job&&!s.lines.includes(lot)) return
+  if(!worker||lot!==s.job&&!s.lines.includes(lot)) return
   const pack=duoWitness(s,lot,worker)
   if(!pack) return
+  pack.lotId=ensureLot(s,lot)
   lot.duoPack=pack
   if(!s.lines.length) return
 
@@ -155,9 +157,8 @@ function noteDuoPack(s,lot,worker) {
     if(!other||other.product===pack.product) continue
     const first=duoWitness(s,other)
     if(!first||first.line===pack.line||first.time<pack.started) continue
-    careerFirst(s,'duo',{product:first.product,packs:[first,pack]})
-    for(const run of runs) if(run) delete run.duoPack
-    break
+    linkLots(s,first.lotId,pack.lotId)
+    if(!careerDone(s,'duo')) careerFirst(s,'duo',{product:first.product,packs:[first,pack]})
   }
 }
 const automaticLot=12

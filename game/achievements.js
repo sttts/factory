@@ -30,17 +30,18 @@ function firstPallet(s,qty) {
 // Match the first invoice to the actual receivable, even when two customers pay in the same month.
 function firstInvoice(s,order,amount,due) {
   if(s.deliveries||s.totalSales) return
-  const invoice=noteAchievement(s,'invoice',{...modelFields(order),customer:order.customer||order.name,
+  const invoice=noteAchievement(s,'invoice',{...modelFields(order),lotId:order.lotId,customer:order.customer||order.name,
     product:order.product,qty:order.qty,line:order.line||0,amount,due})
   if(invoice&&order.spot) firstPayment(s,invoice)
   return invoice
 }
 function firstPayment(s,invoice) {
-  noteAchievement(s,'receipt',{...modelFields(invoice),product:invoice.product,customer:invoice.customer,qty:invoice.qty,
+  noteAchievement(s,'receipt',{...modelFields(invoice),lotId:invoice.lotId,product:invoice.product,customer:invoice.customer,qty:invoice.qty,
     amount:invoice.amount,due:invoice.due,invoiceMonth:invoice.month,line:invoice.line})
 }
 function receiptForInvoice(s,a) {
-  const matches=e=>e&&e.time===a.since&&e.customer===a.name&&e.product===a.product&&e.due===a.month&&e.amount===a.amount
+  const same=(e,r)=>e.time===r.since&&e.customer===r.name&&e.product===r.product&&e.due===r.month&&e.amount===r.amount
+  const matches=e=>e&&same(e,a)&&(e.lotId?e.lotId===a.lotId:s.accounts.filter(r=>same(e,r)).length<=1)
   const invoice=s.achievements?.invoice
   if(matches(invoice)) firstPayment(s,invoice)
   if(matches(s.runNotes?.sold)) runScene(s,'paid',a.product)
@@ -75,6 +76,7 @@ function restoreAchievements(s) {
       !Number.isSafeInteger(e.month)||e.month<0||e.month>s.month||!validName('companyName',e.companyName)||
       e.directorName!==undefined&&!validName('directorName',e.directorName)||
       !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string'||key==='duo'&&!validDuoEvent(e)) {
+      if(key==='duo') for(const lot of [s.job,...s.lines]) if(lot) delete lot.duoPack
       delete events[key]
       continue
     }

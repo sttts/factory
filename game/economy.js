@@ -68,7 +68,7 @@ function company(product=0) {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
     product, foundingProduct:product, startingCash:foundingCash, stock:products.map(()=>0), autoBuy:true,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
-    contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
+    settlements:settlementBook(),contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
     sales:[], ledger:[], money:foundingCash, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,
     cashflow:{since:0,days:[]},cashBook:{since:0,months:[]},
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
@@ -171,6 +171,7 @@ function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
   postCashItem(s,kind,reason,delta)
+  recordOperatingPosting(s,delta,type,site)
   s.money=balance/100
   if (type==='expense') {
     s.expenses-=amount
@@ -317,6 +318,7 @@ function startJob(s,job,quiet=false) {
     releaseInputs(s,0)
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
+  ensureLot(s,s.job)
   if(s.manualFollowOn===s.product) {
     s.job.manualSupply=s.job.since
     delete s.manualFollowOn
@@ -328,7 +330,7 @@ function startJob(s,job,quiet=false) {
 
 // Only paid main-line lots prove a margin. Keep the two most recent settlements, not the entire ledger.
 function paidMainLot(s,margin) {
-  if(margin!==undefined) s.mainMargins=[margin,...(s.mainMargins||[]).slice(0,1)]
+  s.mainMargins=margin===undefined?[]:[margin,...(s.mainMargins||[]).slice(0,1)]
 }
 function dispatch(s) {
   accountLotTime(s)
@@ -336,21 +338,9 @@ function dispatch(s) {
   delete s.setup
   if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
-  const {late,income,payment:due,penalty}=settlement(s,j,s.month*MONTH)
-  customerResult(s,j,late)
+  const {income,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
   recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
-
-  // Old jobs may lack cost attribution. Neither a sale price nor a quote proves a profit.
-  const freight=j.spot?0:3
-  const mainMargin=j.actual>0&&j.charges?.materials>0?bankAmount(income-j.actual-freight):undefined
-  if(j.spot) {
-    book(s,income,j.name,'sale',shippingBay(s))
-    paidMainLot(s,mainMargin)
-  } else {
-    book(s,-freight,'Fracht','freight',shippingBay(s))
-    s.accounts.push({amount:income,month:due,name:j.name,since:s.time,product:j.product,qty:j.qty,mainMargin,...modelFields(j)})
-  }
   s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   const first=firstInvoice(s,j,income,due)
@@ -426,12 +416,7 @@ function monthEnd(s) {
   s.month++
   hildeDeadline(s)
   const paid=s.accounts.filter(a=>a.month<=s.month)
-  for(const account of paid) {
-    book(s,account.amount,account.name,'sale')
-    paidMainLot(s,account.mainMargin)
-    paidSideLot(s,account.line,account.lineMargin)
-    receiptForInvoice(s,account)
-  }
+  for(const account of paid) settleCustomer(s,account)
   s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
@@ -572,10 +557,12 @@ function selectOrder(s,order,source='manual') {
     dismissNotice(s,'launch:'+order.product)
   }
   if(source==='manual'&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
-  if(!s.job&&!s.orderQueue.length) return startJob(s,order,source==='manager')
 
-  // Keep the agreed price and deadline even across a market refresh or a loading break.
-  s.orderQueue.push(signedOrder(s,order))
+  // Only acceptance assigns a serial. Previewing a quote must leave both the offer and the company alone.
+  const signed={...order}
+  ensureLot(s,signed,source)
+  if(!s.job&&!s.orderQueue.length) return startJob(s,signed,source==='manager')
+  s.orderQueue.push(signedOrder(s,signed))
   announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length,'info','order','queue')
 }
 
@@ -586,6 +573,7 @@ function editOrder(s,order,action) {
   if(action==='remove') {
     if(!bindingOrder(order)) {
       buyerResult(s,order,'failed')
+      cancelLot(s,order)
       queue.splice(i,1)
     }
     return

@@ -91,7 +91,7 @@ function releaseStanding(s,c) {
   if(c.next>s.month||c.next>=c.end) return
   const order=standingLot(c,c.next)
   c.next+=c.interval
-  selectOrder(s,order)
+  selectOrder(s,order,'standing')
 }
 
 function standingMonth(s) {
