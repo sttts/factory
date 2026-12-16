@@ -27,6 +27,12 @@ function officeDraw(lines,seed,index) {
 
 // A newline lets the existing translator resolve both sentences inside a single quotation.
 function officeLine(s,topic,index,item) {
+  if(topic==='supply'&&item?.follow) {
+    if(item.pending) return tr('Die nächste Anfrage rechnet sich. Ohne Material rechnet sich das Team schon mal die Pause aus. Bitte Einkauf prüfen.')
+    if(item.faster!=null) return tr('Der Lieferant wäre pünktlich, wenn wir gestern bestellt hätten. Vergleichen Sie die schnelleren Angebote.')
+    if(item.margin<0) return tr('Der Folgeauftrag hat schon eine Pause eingeplant. Bestellen Sie jetzt, bevor es ein Urlaub wird.')
+    return tr('Für diesen Auftrag reicht es genau. Für den nächsten genau gar nicht. Jetzt die Lieferzeiten vergleichen!')
+  }
   const subject=item?officeSubject(s,item):topic
   const lines=officeLines[subject],moves=officeProposals[subject]
   if(!lines?.length) return callFallback

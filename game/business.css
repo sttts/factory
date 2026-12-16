@@ -21,7 +21,7 @@
 #business strong,#business small { display:block; overflow:hidden; text-overflow:ellipsis }
 #business strong { font-size:var(--bar-label) }
 #business small { margin-top:2px; font-size:12px; font-weight:650; color:#4e412e }
-#business b { float:right; margin-left:3px; font-size:13px; color:var(--label) }
+#business b { flex:none; align-self:flex-start; margin-top:4px; line-height:1; font-size:13px; color:var(--label) }
 #business i,.order-slip i {
   position:absolute; bottom:4px; left:7px; right:7px; height:5px; border-radius:3px;
   background:linear-gradient(to right,var(--bar) var(--left),#d4c199 var(--left)); box-shadow:inset 0 1px #452f2440;
@@ -55,10 +55,10 @@
 }
 #business [data-deal=lab]:not(:hover,[data-tone=ready]) { background:linear-gradient(#f4fff8,#d1ece3) }
 @media (min-width:360px) and (max-width:429px) {
-  #business [data-deal=lab] { flex-basis:56px; padding:1px 3px 8px; flex-direction:column; gap:0 }
-  #business [data-deal=lab] span { flex:none }
-  #business [data-deal=lab] b { float:none; margin:0; line-height:1 }
-  #business [data-deal=lab] :is(strong,small) { position:absolute; clip-path:inset(50%); width:1px; height:1px }
+  #business [data-deal=lab] { flex-direction:column; flex-basis:56px; padding:1px 1px 8px; gap:0 }
+  #business [data-deal=lab] span { position:absolute; clip-path:inset(50%); width:1px; height:1px }
+  #business [data-deal=lab] canvas { width:22px }
+  #business [data-deal=lab] b { align-self:center; margin:0; font-size:10px }
 }
 /* Only very narrow phones need a second row to fit research beside Help. */
 @media (max-width:359px) {
@@ -69,16 +69,16 @@
   footer [data-panel=help] { position:absolute; right:0; bottom:2px; height:36px }
 }
 
-/* Stock runs down towards the blue truck marker. A striped gap also reads without colour. */
+/* Only one clock on the tile. The full breakdown is available on focus, hover and touch. */
 #deals [data-supply-tone] {
-  --bar:#168977; --label:#155951; padding-bottom:9px; background:linear-gradient(#fffdf1,#ffedc5)
+  --bar:#168977; --label:#155951; padding:3px 5px 9px; background:linear-gradient(#fffdf1,#ffedc5)
 }
-#deals [data-supply-tone] b { font-size:13px; color:#155887 }
-#deals [data-supply-tone] small { display:flex; align-items:center; gap:4px }
-#deals [data-supply-tone] em { font-style:normal; overflow:hidden; text-overflow:ellipsis }
-#deals [data-supply-tone] time { margin-left:auto; color:var(--label); font-weight:800 }
-#deals [data-supply-tone] mark { flex:none; border-radius:4px; background:var(--label); padding:1px 4px; color:white; font-weight:800 }
-#deals [data-supply-tone] mark:empty { display:none }
+#deals [data-supply-tone] em { font-style:normal }
+#deals [data-supply-tone] b {
+  border-radius:4px; background:var(--label); margin-top:3px; padding:2px 5px; font-size:13px; color:white; font-weight:800
+}
+#business b:empty { display:none }
+#deals [data-arrival] b { background:#1b678e }
 #deals [data-supply-tone] i {
   display:block; background:linear-gradient(to right,var(--bar) var(--stock),#d4c199 var(--stock))
 }
@@ -87,18 +87,107 @@
 #deals [data-supply-tone=safe] { --bar:#229251; --label:#116334 }
 #deals :is([data-supply-tone=soon],[data-supply-tone=low]) { --bar:#df8508; --label:#924800 }
 #deals :is([data-supply-tone=late],[data-supply-tone=blocked]) { --bar:#cf432e; --label:#a62718 }
-#deals :is([data-supply-tone=blocked],[data-supply-tone=low]) :is(strong,b) { color:var(--label) }
-#deals [data-supply-tone=late] i::before {
-  content:""; position:absolute; inset:0 calc(100% - var(--arrival)) 0 var(--stock);
-  background:repeating-linear-gradient(-50deg,#ffdac2 0 3px,#c23721 3px 6px)
+#deals [data-supply-tone=low] strong { color:var(--label) }
+#deals [data-sign=alert][data-supply-tone] strong { color:#9e291c }
+#business [data-tone=passive]:not([data-supply-tone]) { --bar:#287baf; --label:#155887 }
+#business [data-tone=safe] { --bar:#229251; --label:#116334 }
+
+/* Quiet automatic work yields immediately to a warning, focus or the open menu. */
+#business [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) {
+  background:linear-gradient(#f7f8f2,#e3e7e4); color:#626e70; --bar:#72988b; --label:#335e56;
 }
-#deals :is([data-supply-tone=late],[data-supply-tone=soon],[data-supply-tone=safe]) i::after {
-  content:""; position:absolute; left:var(--arrival); top:-2px; width:3px; height:calc(100% + 4px);
-  transform:translateX(-50%); background:#155887; box-shadow:0 0 0 1px #fff9db; border-radius:1px
+#business [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) :is(strong,small) { color:#606b6e; font-weight:600 }
+#business [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) :is(canvas,svg:not(i svg)) { opacity:.42; filter:grayscale(.85) }
+#business [data-quiet][data-supply-tone]:not(:hover,:focus-visible,[aria-expanded=true]) b { color:#30534b; background:#d0dfd9 }
+#business [data-quiet][data-arrival]:not(:hover,:focus-visible,[aria-expanded=true]) b { color:#174e68; background:#d2e5ed }
+
+/* Keep the centre of the sign on the timing scale, even at either end of the bar. */
+#business [data-deal][data-point] { padding-block:1px 12px }
+#business [data-point] i { bottom:7px; height:5px }
+#business [data-deal] i svg { display:none }
+#business [data-point] i svg {
+  display:block; position:absolute; top:50%; left:clamp(3px,var(--point),100% - 3px);
+  width:15px; height:15px; transform:translate(-50%,calc(-50% - 1.25px)); pointer-events:none;
+  --disc:#142e45; --symbol:#fffcef
 }
+#business [data-sign=watch] i svg { --disc:#ee9614; --symbol:#442307 }
+#business [data-sign=alert] i svg { --disc:#c13220; --symbol:#fffdf0 }
+#business [data-sign=gear] i svg {
+  transform:translate(-50%,-50%); filter:drop-shadow(0 1px 0 #fffde8) drop-shadow(0 -1px 0 #fffde8)
+}
+#business [data-sign=gear] i .deadline,#business [data-deal]:not([data-sign=gear]) i .gear { display:none }
+@media (min-width:520px) and (max-height:490px) {
+  #business [data-point] i svg { width:13px; height:13px }
+  #business [data-point] i { bottom:5px }
+  #business [data-deal][data-point] { padding-block:0 10px }
+}
+
+/* One pulse per new warning. The frame stays inside the tile and never covers a label. */
+#business [data-pulse=watch] { --hot:#f78000; --light:#ffd430; --flash:#ffba1894; --glow:#ffa70097 }
+#business [data-pulse=alert] { --hot:#c52315; --light:#ff7251; --flash:#ff503485; --glow:#ff3b1491 }
+#business [data-pulse]::before {
+  content:""; position:absolute; pointer-events:none; inset:0; z-index:1; opacity:0;
+  border-radius:4px;
+  box-shadow:inset 0 0 0 3px var(--hot), inset 0 0 0 4px var(--light), inset 0 0 13px 2px var(--glow);
+}
+#business [data-pulse] i { z-index:2 }
+@media(prefers-reduced-motion:no-preference) {
+  #business [data-pulse] { animation:tile-light 720ms ease-out 1 }
+  #business [data-pulse]::before { animation:tile-rim 720ms ease-out 1 }
+  #business [data-pulse] i svg { animation:tile-pop 720ms ease-out 1 }
+}
+@keyframes tile-light {
+  0%,100% { box-shadow:inset 0 0 0 50px #ffffff00 }
+  13% { box-shadow:inset 0 0 0 50px var(--flash) }
+  42% { box-shadow:inset 0 0 0 50px var(--glow) }
+}
+@keyframes tile-rim { 0%,100% { opacity:0 } 12%,43% { opacity:1 } }
+@keyframes tile-pop {
+  18%,32% { width:19px; height:19px }
+}
+
+/* A non-interactive sketch above the tile, with the occupied stops in full colour. */
+#buttonHelp:has(.stock-route) { width:min(294px,100vw - 10px); padding:3px 8px 6px; white-space:normal }
+#buttonHelp:has(.stock-route)::before { content:none }
+.stock-route { display:grid; grid-template-columns:1fr 22px 1fr 22px 1fr; align-items:start;
+  text-align:center; font-size:12px; line-height:1.12; font-weight:800; color:#00594d }
+.stock-stop { position:relative; min-width:0; overflow-wrap:anywhere }
+.stock-stop canvas { display:block; height:63px; width:100%; object-fit:contain; margin:0 auto }
+.stock-stop.empty { color:#675b43; font-weight:600 }
+.stock-stop.empty canvas { filter:grayscale(.85); opacity:.45 }
+.stock-route b { position:absolute; top:2px; right:0; border-radius:6px; border:1.5px solid #fff9dc;
+  background:#036654; color:white; font-size:14px; line-height:18px; min-width:21px; padding:0 4px; font-weight:800 }
+.stock-stop:first-child b { background:#17628a }
+.stock-stop.empty b { background:#e4d9b8; color:#675b43 }
+.stock-arrow { position:relative; color:#b79c62; font-size:22px; line-height:63px }
+.stock-arrow.moving { color:#007865 }
+.stock-arrow b { left:50%; right:auto; transform:translateX(-50%) }
+.stock-mode { display:flex; justify-content:space-between; flex-wrap:wrap; gap:0 6px; margin-top:6px; font-size:13px }
+.stock-mode span { color:#645337; margin-left:auto }
+.stock-mode strong { color:#154052 }
+.stock-mode strong.timely { color:#096359 }
+.stock-mode strong.loss { color:#a32916 }
+
+/* Incoming lots stay below the total until the receiver signs for them. */
+.buying-mode:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 6px;
+  padding:4px 0; border-bottom:1px solid #b5965b; font-size:12px; font-weight:700; color:#61431e }
+#supplySettings { display:flex; align-items:center; gap:7px; background:linear-gradient(#e7f8ff,#a6d9ee);
+  min-height:32px; padding:2px 9px; font-size:14px; color:#17374e }
+#supplySettings svg { width:19px; height:19px }
+#supplySettings .deadline { display:none }
+#supplySettings::after { content:'›'; font-size:20px; line-height:1 }
+#supplySettings:hover { background:#a6d9ee }
+.stock-ledger { font-variant-numeric:tabular-nums }
+.stock-ledger div { display:flex; justify-content:space-between; align-items:baseline; gap:7px; padding:2px 0; text-align:left }
+.stock-ledger b { white-space:nowrap; font-weight:800 }
+.stock-ledger div:nth-last-child(2) { border-top:1px solid #99754c; color:#11604e; font-weight:800; margin-top:3px }
+.stock-ledger div:last-child { color:#155887 }
+#supplyLocations { background:#fff9e2; border:1px solid #b5965b; border-radius:5px; padding:3px 8px; margin-top:5px }
+#supplyLocations .stock-ledger div { font-size:13px; padding-block:1px }
+#supplyLocations .stock-ledger div:nth-last-child(2) { margin-top:1px }
 @container (max-width:180px) {
-  #deals [data-supply-tone] small { font-size:11px; gap:2px }
-  #deals [data-supply-tone] mark { padding-inline:2px }
+  #deals [data-supply-tone] small { font-size:11px }
+  #deals [data-supply-tone] b { padding-inline:2px }
 }
 
 /* A compact stack of illustrated order slips above the clocks. */
@@ -174,6 +263,10 @@
 #suppliers button { min-height:36px }
 #supplyTerms strong,#suppliers strong { text-align:left }
 #suppliers [aria-pressed=false] b { color:#155951 }
+#suppliers [data-late] b,#inbound.late button { color:#a32916 }
+#suppliers button[data-late][aria-pressed=true] {
+  background:#ffdcd0; border-color:#a32916; color:#92251a; box-shadow:inset 0 2px 3px #8f2d1466
+}
 #purchaseLots button:enabled:hover { background:#ffda84 }
 #inbound { margin-top:7px; font-weight:bold }
 #inbound button { min-height:36px; width:100%; overflow-wrap:anywhere }

@@ -133,6 +133,21 @@ function guidePages(s,win,goal) {
     chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
 }
 
+// The guide and the supplier menu must land on the effective control without changing it.
+function openAutomation(s,role,id=s.product) {
+  if(supervision(s,0,role)) return managementAction(s,'routineDesk',role)
+  const buy=role==='buying'
+  if(buy) marketIndex=id
+  const panel=buy?'market':'product'
+  openPanel(panel)
+  const toggle=$('#win-'+panel+' [data-action='+(buy?'autoBuy':'autoOrder')+']')
+  if(!toggle) return
+  const fold=toggle.closest('details')
+  if(fold) fold.open=true
+  toggle.scrollIntoView({block:'center'})
+  toggle.focus({preventScroll:true})
+}
+
 function guidePageAction(s,command,arg,win) {
   if(command==='guideStep') {
     win.guideStep=guideStages[+arg]?+arg:undefined
@@ -141,17 +156,7 @@ function guidePageAction(s,command,arg,win) {
   } else if(command==='guideView') {
     focusInspection(s,arg,true)
     openPanel('overlays')
-  } else if(command==='guideAuto') {
-    if(supervision(s,0,arg)) {
-      deskRole=arg
-      managementAction(s,'manageSite','0',win)
-    } else {
-      const buy=arg==='buying'
-      if(buy) marketIndex=s.product
-      const panel=buy?'market':'product'
-      openPanel(panel)
-      $('#win-'+panel+' [data-action='+(buy?'autoBuy':'autoOrder')+']')?.scrollIntoView({block:'center'})
-    }
-  } else return false
+  } else if(command==='guideAuto') openAutomation(s,arg)
+  else return false
   return true
 }

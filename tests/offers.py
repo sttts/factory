@@ -276,25 +276,27 @@ def check_supply_clocks(page):
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)""")
     supply = page.locator('[data-deal=purchase]')
     assert supply.get_attribute('data-supply-tone') == 'transit'
-    assert '0 auf Lager' in supply.inner_text() and not supply.locator('mark').inner_text()
+    assert '0 auf Lager' in supply.inner_text() and supply.locator('b').inner_text() == '0:04'
 
     # The lorry is not part of stock. Both clocks, the difference and the marker agree at every speed.
     js("""state.lastReceipt=0;state.purchase={qty:24,product:0,vendor:0,arrives:9}
           state.stock[0]=6;updateUI(true)""")
     assert supply.get_attribute('data-supply-tone') == 'late'
     assert 'Lieferlücke 0:08' in supply.get_attribute('aria-description')
-    assert supply.evaluate("b=>buttonHelp(b).includes('schraffiert')")
+    assert supply.evaluate("b=>buttonHelp(b).includes('Lieferlücke')")
     assert supply.evaluate("""b=>parseFloat(b.style.getPropertyValue('--stock'))<
-                                parseFloat(b.style.getPropertyValue('--arrival'))""")
+                                parseFloat(b.style.getPropertyValue('--point'))""")
     assert js("""()=>{
         const samples=[],b=document.querySelector('[data-deal=purchase]')
         for(const rate of [1,4,0]) {
             setSpeed(rate);updateUI(true)
-            samples.push(['b','em','time','mark'].map(tag=>b.querySelector(tag).textContent))
+            const description=b.getAttribute('aria-description')
+            samples.push([b.querySelector('b').textContent,b.querySelector('em').textContent,
+                ...description.match(/[0-9]+:[0-9]+/g)])
         }
         return samples
-    }""") == [['0:18', '6 auf Lager', '≈0:10', '−0:08'], ['0:05', '6 auf Lager', '≈0:03', '−0:02'],
-              ['0:18', '6 auf Lager', '≈0:10', '−0:08']]
+    }""") == [['−0:08', '6 auf Lager', '0:10', '0:18', '0:08'], ['−0:02', '6 auf Lager', '0:03', '0:05', '0:02'],
+              ['−0:08', '6 auf Lager', '0:10', '0:18', '0:08']]
     js("state.stock[0]=11;updateUI(true)")
     assert supply.get_attribute('data-supply-tone') == 'soon'
     js("state.stock[0]=18;updateUI(true)")
@@ -302,7 +304,7 @@ def check_supply_clocks(page):
     assert 'Zeitpuffer 0:12' in supply.get_attribute('aria-description')
     js("state.time=9;updateUI(true)")
     assert supply.get_attribute('data-supply-tone') == 'blocked'
-    assert 'Anlieferung prüfen' in supply.inner_text() and not supply.locator('mark').inner_text()
+    assert 'Anlieferung prüfen' in supply.inner_text() and supply.locator('b').inner_text() == '!'
 
     # After receipt the stock level continues to fall even with the supplier menu closed.
     js("""state=startShift(state.identity)

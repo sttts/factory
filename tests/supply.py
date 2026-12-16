@@ -1,0 +1,298 @@
+"""Inspect a live stock ledger, lead-time markers and touch purchasing in the portable game."""
+from pathlib import Path
+import re
+import sys
+
+from playwright.sync_api import sync_playwright
+from founding import found_company
+
+
+dist = Path(__file__).resolve().parents[1] / 'dist'
+
+
+def check(engine):
+    with engine.launch() as browser:
+        errors = []
+        page = browser.new_page(viewport={'width': 1420, 'height': 820}, locale='de-DE')
+        page.on('pageerror', lambda e: errors.append(str(e.stack)))
+        page.set_default_timeout(5000)
+        page.goto((dist / 'Factory.html').as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+
+        def capture(name, clip=None):
+            if '--capture' in sys.argv and engine.name == 'chromium':
+                page.screenshot(path=dist / (name + '.png'), clip=clip)
+
+        # Only a new registration starts manual. The opening delivery has already been paid for.
+        assert js("!state.autoBuy")
+        js("""()=>{
+            setSpeed(0)
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,1)
+            arrangeWorkshop(s,0)
+            s.autoBuy=false
+            s.guidance={...newGuidance(),level:3}
+            for(let i=0;i<20000&&s.stock[1]!==18;i++) tick(s,step/secondsPerDay)
+            if(s.feeder.qty!==18||s.stock[1]!==18) throw Error('A pallet vanished')
+            // Reopen the running company, as the player would after a break.
+            state=deserialize(serialize(s))
+            hintBook.off=true
+            hideHint()
+            focusMap(-212,181,1.48/baseScale(),false)
+            updateUI(true)
+            render(state)
+        }""")
+        supply = page.locator('[data-deal=purchase]')
+        tip = page.locator('#buttonHelp')
+        supply.hover()
+        tip.wait_for()
+        counts = tip.locator('.stock-stop b')
+        assert counts.all_inner_texts() == ['0', '0', '18']
+        assert tip.locator('.stock-stop canvas').count() == 3
+        assert not re.search(r'\d+:\d+|Stahlblech|Lieferanten vergleichen', tip.inner_text())
+        assert not tip.locator('button, a, .stock-ledger').count()
+        assert js("hits.some(h=>h.summary==='An den Maschinen'&&h.detail.includes('18 × Stahlblech'))")
+        assert supply.get_attribute('data-supply-tone') == 'safe'
+        assert 'Automatik' not in tip.inner_text()
+        assert supply.get_attribute('data-responsibility') == 'owner'
+        assert js("""[...document.querySelectorAll('#business [data-deal]')].every(b=>
+          b.dataset.responsibility&&b.getAttribute('aria-description')&&
+          (!b.hasAttribute('data-point')||b.querySelector('i svg').clientWidth===15))""")
+        assert page.locator('#counter').get_attribute('data-responsibility') == 'auto'
+        assert page.locator('[data-deal=lab]').get_attribute('data-responsibility') == 'owner'
+        js('state.autoOrder=false;updateUI(true)')
+        assert page.locator('#counter').get_attribute('data-responsibility') == 'owner'
+        js('state.autoOrder=true;updateUI(true)')
+        assert supply.get_attribute('data-sign') == 'manual'
+        assert re.findall(r'−?\d+:\d+', supply.inner_text()) == ['0:12']
+        assert 'Für den Folgeauftrag' not in tip.inner_text()
+        assert all(t in supply.get_attribute('aria-description') for t in ['0:30', '0:18', '0:12'])
+        capture('stock')
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.locator('#business').screenshot(path=dist / 'strip.png')
+        capture('stock-detail', {'x': 113, 'y': 222, 'width': 958, 'height': 598})
+        capture('stock-hint', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
+
+        # Split the existing stock. The loaded truck has not added anything yet.
+        js("state.feeder.qty=6;state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-stop:first-child b')?.textContent==='24'")
+        assert counts.all_inner_texts() == ['24', '12', '6']
+        assert tip.locator('.stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
+        assert 'Meyer' not in tip.inner_text() and js('state.vendor===0')
+        capture('split-hint', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
+        js("state.feeder.qty=18;state.purchase=null;updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-stop:last-child b')?.textContent==='18'")
+
+        # A click opens the interactive ledger. The note itself has no controls.
+        supply.click()
+        page.locator('#supplyLocations').wait_for()
+        assert page.locator('#supplyLocations .stock-ledger b').all_inner_texts() == ['0', '18', '18', '0']
+        timing = page.locator('#supplyTiming').inner_text()
+        assert all(t in timing for t in ['0:30', '0:18', '0:12']), timing
+        page.mouse.move(40, 100)
+        assert page.locator('#supplySettings').is_hidden()
+        assert 'Automatik' not in page.locator('#supplierMenu').inner_text()
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.locator('#supplierMenu').screenshot(path=dist / 'early-settings.png')
+
+        # The deep control is available even before Hilde introduces the direct route.
+        page.locator('#supplierMenu [data-supply=market]').click()
+        market = page.locator('#win-market')
+        market.locator('[data-fold=reorder] summary').click()
+        assert market.locator('[data-action=autoBuy]').is_visible()
+        assert 'Dreimal selbst eingekauft' not in market.inner_text()
+        market.locator('.title [data-action=close]').click()
+
+        # Resume the same distribution after Hilde has introduced purchasing.
+        js("state.guidance.buyingIntroduced=true;state=deserialize(serialize(state));updateUI(true)")
+        supply.click()
+        page.mouse.move(40, 100)
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            page.locator('#supplierMenu').screenshot(path=dist / 'settings.png')
+        page.locator('#supplySettings').click()
+        toggle = page.locator('#win-market [data-fold=reorder][open] [data-action=autoBuy]')
+        toggle.wait_for()
+        assert js('marketIndex===1 && !state.autoBuy && !state.purchase')
+        assert toggle.evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
+        toggle.click()
+        assert js('state.autoBuy')
+        toggle.click()
+        assert not js('state.autoBuy')
+        page.locator('#win-market .title [data-action=close]').click()
+        page.mouse.move(40, 100)
+        supply.hover()
+        tip.wait_for()
+
+        assert 'Automatik aus' in tip.inner_text()
+        js("state.feeder.qty=6;state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-stop:first-child b')?.textContent==='24'")
+        assert tip.evaluate("t=>t.querySelector('.stock-mode strong').offsetLeft<t.querySelector('.stock-mode span').offsetLeft")
+        capture('split-automatic', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
+        js("state.feeder.qty=18;state.purchase=null;updateUI(true)")
+
+        # A live hover must change at both boundaries without leaving the button.
+        for qty, tone in [(13, 'low'), (8, 'late')]:
+            js(f'''for(let i=0;i<6000&&state.stock[1]>{qty};i++) tick(state,step/secondsPerDay)
+                   updateUI(true);render(state)''')
+            assert supply.get_attribute('data-supply-tone') == tone
+            assert supply.get_attribute('data-sign') == ('watch' if qty == 13 else 'alert')
+            assert re.findall(r'−?\d+:\d+', supply.inner_text()) == ['0:04' if qty == 13 else '−0:04']
+            page.wait_for_function(f"document.querySelector('.stock-stop:last-child b')?.textContent==='{qty}'")
+            assert counts.all_inner_texts() == ['0', '0', str(qty)]
+            assert not re.search(r'\d+:\d+', tip.inner_text())
+            capture(tone, {'x': 115, 'y': 374, 'width': 600, 'height': 446})
+        assert tip.locator('.stock-mode .loss').inner_text() == '! Meyer & Söhne'
+        assert 'Fa. Mittelmaß' not in tip.inner_text()
+        assert 'Lieferlücke 0:04' in supply.get_attribute('aria-description')
+        assert js("businessAdvice(state).some(a=>a.topic==='supply'&&a.faster!=null)")
+        page.mouse.move(40, 100)
+        page.keyboard.press('Tab')
+        supply.focus()
+        tip.wait_for()
+        assert 'Meyer & Söhne' in tip.inner_text()
+
+        saved = js("serialize(state)")
+
+        # Changing the next supplier never relabels a truck already on its way.
+        js("chooseVendor(state,1);state.stock[1]=state.feeder.qty=5;updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-mode .loss')?.textContent.includes('Mittelmaß')")
+        assert tip.locator('.stock-mode .loss').evaluate("e=>getComputedStyle(e).color") == 'rgb(163, 41, 22)'
+        assert 'Eil & Teuer' not in tip.inner_text()
+        capture('late-middle', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
+        js("state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};chooseVendor(state,2);updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-stop:first-child b')?.textContent==='24'")
+        assert 'Fa. Mittelmaß' in tip.inner_text() and 'Eil & Teuer' not in tip.inner_text()
+        js("save=>{state=deserialize(save);updateUI(true)}", saved)
+
+        # The stock should follow the relocated input machine even when the stand used to disappear.
+        js("""()=>{
+            const s=state
+            Object.assign(s.presses[0],{x:2,y:1,rot:1,access:[4,1]})
+            render(s)
+        }""")
+        assert js("""()=>{
+            const h=hits.find(h=>h.summary==='An den Maschinen')
+            return h&&h.detail.includes('8 × Stahlblech')&&Math.abs(h.u+h.w/2-iso(2.5,2.89)[0])<1
+        }""")
+        capture('moved')
+
+        # Hilde must take the player to the supplier comparison without signing or spending money.
+        page.mouse.move(110, 110)
+        js("""()=>{
+            document.activeElement.blur()
+            hideHint()
+            state.guidance=newGuidance()
+            setSpeed(1)
+            updateUI(true)
+            setSpeed(0)
+        }""")
+        call = page.locator('#officeCall')
+        call.wait_for()
+        assert 'Lieferlücke' in call.inner_text() and 'Fa. Mittelmaß' in call.inner_text(), call.inner_text()
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            call.screenshot(path=dist / 'hilde.png')
+        money = js('state.money')
+        call.locator('[data-call=do-suppliers]').click()
+        assert page.locator('#win-market').is_visible() and js('!state.purchase&&state.money') == money
+        assert not errors, errors[:2]
+
+        # Escalate immediately, even when the previous pulse has not finished. Reloading is silent.
+        for reduced in (False, True):
+            page.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
+            pulses = js("""()=>{
+                const tile=document.querySelector('[data-deal=purchase]')
+                const flashes=()=>tile.getAnimations().filter(a=>a.animationName==='tile-light')
+                const inspect=()=>{
+                    updateDeals(state)
+                    const before=flashes()
+                    for(let i=0;i<5;i++) updateDeals(state)
+                    if(flashes().some(a=>!before.includes(a))) throw Error('Countdown repeated the warning')
+                    return [tile.dataset.sign,before.length]
+                }
+                const s=state=startShift(state.identity)
+                s.autoBuy=false
+                s.lastReceipt=0
+                s.purchase=null
+                const samples=[]
+                for(const n of [18,13,8]) {
+                    s.stock[0]=n
+                    samples.push(inspect())
+                }
+                state=deserialize(serialize(s))
+                samples.push(inspect())
+                state.autoBuy=true
+                for(const n of [18,13]) {
+                    state.stock[0]=n
+                    samples.push(inspect())
+                }
+                checkSupplies(state)
+                samples.push(inspect())
+                state.purchase.arrives+=5
+                samples.push(inspect())
+                return samples
+            }""")
+            count = 0 if reduced else 1
+            assert pulses == [['manual', 0], ['watch', count], ['alert', count], ['alert', 0],
+                              ['gear', 0], ['gear', 0], ['gear', 0], ['alert', count]], pulses
+            assert supply.locator('b').inner_text().startswith('−')
+
+        # A buyer without permission to spend needs attention even before the deadline.
+        js('state.purchase=null;state.available[0]=100;state.money=0;updateUI(true)')
+        assert supply.get_attribute('data-supply-tone') == 'blocked'
+        assert 'Zu wenig Geld' in supply.inner_text()
+        assert 'Automatik an' in supply.get_attribute('aria-description')
+
+        # Mouse and touch need separate browser contexts in Firefox.
+        page.close()
+        page = browser.new_page(viewport={'width': 390, 'height': 780}, locale='de-DE', has_touch=True)
+        page.on('pageerror', lambda e: errors.append(str(e.stack)))
+        page.set_default_timeout(5000)
+        page.goto((dist / 'Factory.html').as_uri(), timeout=30000)
+        found_company(page)
+        js = page.evaluate
+        js("save=>{setSpeed(0);state=deserialize(save);updateUI(true);render(state)}", saved)
+        supply = page.locator('[data-deal=purchase]')
+        supply.tap()
+        menu = page.locator('#supplierMenu')
+        menu.wait_for()
+        assert menu.locator('.stock-ledger b').all_inner_texts() == ['0', '8', '8', '0']
+        assert 'Automatik aus' in menu.inner_text()
+        assert menu.locator('#suppliers [data-late] strong').all_inner_texts() == ['Meyer & Söhne']
+        assert menu.locator('#suppliers [aria-pressed=true]').get_attribute('data-late') is not None
+        capture('touch')
+        js('state.autoBuy=true;updateUI(true)')
+        assert 'Automatik an' in menu.inner_text()
+        js("appointExecutive(state,0,'buying',1);updateUI(true)")
+        assert 'Automatik aus' in menu.inner_text() and 'Nur Vorschläge' in menu.inner_text()
+        assert supply.get_attribute('data-responsibility') == 'owner'
+        js("setMandate(state,0,'buying',2);updateUI(true)")
+        assert 'Automatik an' in menu.inner_text() and 'Rosa Vorrat' in menu.inner_text()
+        assert supply.get_attribute('data-responsibility') == 'auto'
+        capture('buyer')
+        js("appointExecutive(state,0,'buying',0);state.autoBuy=false;updateUI(true)")
+        for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
+            js(f"setLanguage('{lang}');updateUI(true)")
+            assert menu.evaluate('m=>m.scrollWidth<=m.clientWidth+1&&m.querySelector(".deal-rows").scrollWidth<=m.clientWidth+1')
+            assert ('An den Maschinen' in menu.inner_text()) == (lang == 'de')
+        menu.locator('#suppliers button').last.tap()
+        assert js('state.vendor===2&&!state.purchase')
+        assert menu.locator('#suppliers [aria-pressed=true]').get_attribute('data-late') is None
+        assert supply.get_attribute('data-supply-tone') in ['low', 'safe']
+        menu.locator('#purchaseLots button').first.tap()
+        assert js('state.purchase.vendor===2&&state.stock[1]===8')
+        assert int(menu.locator('.stock-ledger b').last.inner_text()) > 0
+        assert menu.is_visible()
+        js("appointExecutive(state,0,'buying',1);updateUI(true)")
+        menu.locator('#supplySettings').tap()
+        assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
+        assert js("state.purchase.vendor===2 && !state.autoBuy")
+        assert not errors, errors[:2]
+        print(engine.name, 'stock ledger OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for engine in (pw.chromium, pw.webkit, pw.firefox):
+            if '--all' in sys.argv or engine.name == (sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'chromium'):
+                check(engine)

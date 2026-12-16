@@ -43,7 +43,8 @@ function businessFacts(s,item) {
     }
     if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))
     else line('Vorrat',s.stock[job.product]+' × '+products[job.product].material)
-    if(s.lastReceipt<0&&s.purchase?.product===job.product) line('Die erste Lieferung ist bezahlt. Du musst nichts bestellen.')
+    if(s.lastReceipt<0&&s.purchase?.product===job.product) line(s.autoBuy?'Die erste Lieferung ist bezahlt. Du musst nichts bestellen.':
+      'Die erste Lieferung ist bezahlt. Danach kaufen Sie selbst ein.')
     line(salesExplanation(s))
     return lines.map(text=>'<div>'+text+'</div>').join('')+panelFold('first-route',crew[0][0]+' · Der Weg zum Versand',machineRoute(s))
   } else if(item.topic==='premium') {
@@ -62,11 +63,16 @@ function businessFacts(s,item) {
     if(!order.spot) line('Lieferfrist',dateAt(order.due),'Marge',Math.round(100*estimate.net/p.gross)+' %')
     if(p.risk) line('Liefervertrag',p.risk.name)
   } else if(stock) {
-    line('Vorrat',stock.qty+' × '+products[id].material,'Bedarf',stock.needed)
+    line('Vorrat',stock.qty+' × '+products[id].material,'Bedarf',item.pending||stock.needed)
     if(stock.cover!==null) line('Vorratsdauer','≈ '+dealClock(stock.cover))
     if(next) timetable(next)
     if(truck) line(vendors[truck.vendor]||'Einkauf',truck.qty+' × '+products[id].material,mark(truck.cost))
     if(item.qty) line(vendors[item.vendor],'Lieferzeit',dealClock(item.lead),mark(cost))
+    else if(item.lead) line(vendors[item.vendor],'Lieferzeit',dealClock(item.lead))
+    if(item.follow) line('Für den Folgeauftrag')
+    if(item.margin!=null) line(item.margin<0?'Lieferlücke':'Bestellen binnen',supplyDifference(item.lead+item.margin,item.lead))
+    if(item.faster!=null) line('Schneller lieferbar',vendors[item.faster],
+      dealClock(motionSeconds(deliveryDays(item.faster,activeDock(s,'Eingang')))))
     if(item.gap) line('Lieferlücke',dealClock(item.gap.incoming.left-item.gap.cover))
   } else if(invoice||receipt) {
     const bill=invoice||receipt
@@ -145,11 +151,12 @@ function businessChoices(s,item) {
     add('Kalkulation zeigen','quote')
     add('Angebote vergleichen','alternatives')
   } else if(stock) {
+    if(item.faster!=null) add('Lieferanten vergleichen','suppliers')
     if(qty) add('Bestellen · '+qty+' × '+products[id].material+' · '+mark(item.cost),
       ['buy',id,item.vendor,qty,item.cost,blankRate(s,id)].join('-'),'accept')
     if(next) track(id)
-    add('Lieferanten vergleichen','suppliers')
-    if(!next&&!qty) bank()
+    if(item.faster==null) add('Lieferanten vergleichen','suppliers')
+    if(!next&&!qty&&item.faster==null&&!item.follow) bank()
   } else if(item.invoice||item.receipt) {
     calendar()
     add('Firmenkasse','account')

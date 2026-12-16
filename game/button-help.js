@@ -87,6 +87,7 @@ function buttonHelp(btn) {
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
     const key=btn.dataset.supply
+    if(key==='automation') return actionHelp('guideAuto')
     return key==='vendor'||key==='buy'?actionHelp(key):actionHelp('panel',key)
   }
   if(btn.deal?.panel==='plant'&&btn.deal.ready) return actionHelp('visit')
@@ -177,6 +178,11 @@ function refreshButtonHelp(button) {
 }
 
 function fillHelpBubble(current) {
+  if(current.deal?.stock) {
+    supplyHint(state,current.deal,helpBubble)
+    return true
+  }
+
   // A click or tap pins the legend in the disclosure instead of showing it twice.
   if(current.matches('.work-slices > summary')) {
     if(current.parentElement.open) return false

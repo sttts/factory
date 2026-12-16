@@ -52,14 +52,22 @@ function clockText(seconds) {
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
 
+// A single marker sits at the deadline, clear of the clock and the tile's main illustration.
+const dealMarker='<svg viewBox="0 0 32 32">'+
+  '<g class="deadline"><circle cx="16" cy="16" r="15" fill="var(--disc)" stroke="#fff9df" stroke-width="2"/>'+
+  '<path fill="var(--symbol)" d="M13 5.6h6l-1 13h-4Z"/><circle fill="var(--symbol)" cx="16" cy="23.1" r="2.65"/></g>'+
+  '<g class="gear" stroke="#283f49" stroke-linejoin="round" stroke-width="2.3">'+
+  '<path fill="#94acaf" d="M13 2h6l.8 4 2 .9 3.5-2.2 4 4.8-2.7 3.2.7 2.4 3.2 1.7-1.6 5.4-3.8-.2-1.6 1.8.4 3.9-5.3 2.4-2.2-3.1h-2.5l-2.4 3-5-3 1-3.7-1.8-1.9-3.8-.1L1 15.6l3.6-1.4.8-2.3-2.3-3.2L7.6 4l3.5 2.3 1.5-.6Z"/>'+
+  '<circle cx="16" cy="16" r="5.6" fill="#fff9e2"/></g></svg>'
+
 function initDeal(btn,item) {
   btn.dataset.deal=item.key
-  btn.innerHTML='<span><b></b><strong></strong><small></small></span><i aria-hidden="true"></i>'
+  btn.innerHTML='<span><strong></strong><small></small></span><b></b><i aria-hidden="true">'+dealMarker+'</i>'
   const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',production:'machines',visit:'region',rail:'cargo'}[item.panel]
   if(item.key==='pond') btn.prepend(pondIcon())
   else if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
-  if(item.stock) btn.querySelector('small').innerHTML='<em></em><time></time><mark></mark>'
+  if(item.stock) btn.querySelector('small').innerHTML='<em></em>'
 
   // Keep the press in place as the live diagnosis changes under the pointer.
   if(item.key==='production') btn.firstElementChild.insertAdjacentHTML('beforeend',
@@ -81,27 +89,176 @@ function initDeal(btn,item) {
 }
 
 // Deadlines run down. Deliveries and research fill up, then lead to the next action.
-function dealProgress(btn,{left,duration,progress,filling,ready,waiting,tone='normal'}) {
+function dealProgress(btn,item) {
+  const {key='',left,duration,progress,filling,ready,waiting,work,margin,uncertain}=item
+  let {tone='normal'}=item
+  const passive=filling||['cash','rail','visit','lab'].includes(key)||key.startsWith('trip:')||key.startsWith('plant:')
   const fraction=duration?Math.min(1,left/duration):0
-  const fill=ready?1:progress??(filling?1-fraction:fraction)
+  const fill=ready?1:progress??(passive?1-fraction:fraction)
   const width=Math.ceil(fill*1000)/10+'%'
   if(ready) tone='ready'
   else if(waiting) tone='waiting'
-  else if(progress==null&&!filling) tone=left===null?'open':!left||fraction<=.1?'late':fraction<=.25?'soon':'normal'
+  else if(work!=null) tone=margin<=0?'late':uncertain||margin<=motionSeconds(3)?'soon':'safe'
+  else if(item.issue) tone=left===0?'late':'soon'
+  else if(progress==null&&left===null) tone='open'
+  else if(passive) tone='passive'
+  else if(progress==null) tone=!left?'late':fraction<=.25?'soon':'normal'
+
+  // Deadlines count down towards the required work. Passive events advance to the finish.
+  if(key&&!item.stock) {
+    const marker=ready||waiting||tone==='open'||item.issue?null:work!=null?work/duration:passive?1:progress==null?0:null
+    setDealPoint(btn,marker)
+  }
   if(btn.dataset.tone!==tone) btn.dataset.tone=tone
   if(btn.style.getPropertyValue('--left')!==width) btn.style.setProperty('--left',width)
 }
 
+function setDealPoint(btn,ratio) {
+  const pos=ratio==null?'':Math.max(0,Math.min(100,ratio*100)).toFixed(2)+'%'
+  if(btn.style.getPropertyValue('--point')!==pos) btn.style.setProperty('--point',pos)
+  btn.toggleAttribute('data-point',!!pos)
+}
+
+// A mandate supersedes the stored switch. An adviser cannot sign for the player.
+function taskStatus(s,role,enabled) {
+  const mode=supervision(s,0,role)
+  const active=mode?mode===2:enabled
+  const label=tr(active?'Automatik an':'Automatik aus')
+  const owner=mode?executive(s,role)[0]+(active?'':' · '+tr('Nur Vorschläge')):active?'':tr(role==='buying'?'Du bestellst selbst':'Chefsache')
+  return {active,label,owner}
+}
+
+function buyingStatus(s) {
+  return taskStatus(s,'buying',s.autoBuy)
+}
+
+// The mark refers to the decision on this card, not to the entire factory.
+function dealResponsibility(s,item) {
+  const {key,service}=item
+  if(item.stock) return buyingStatus(s)
+  if(key==='order'||key==='offers') return {...taskStatus(s,'sales',s.autoOrder),scope:tr('Folgeaufträge')}
+  if(key==='production') {
+    if(service) {
+      if(service.auto===false) return {active:false,label:tr('Automatik aus'),scope:tr('Wartung')}
+      return {...taskStatus(s,'technical',true),scope:tr('Wartung')}
+    }
+    return {...taskStatus(s,'production',false),scope:tr('Produktionsleitung')}
+  }
+
+  // A running project needs no approval. Choosing what to research next is always the owner's job.
+  const active=!!(item.filling||item.atPond||!item.ready&&(
+    ['cash','credit','rail','visit','holiday'].includes(key)||key.startsWith('trip:')||
+    key.startsWith('plant:')||key==='lab'&&s.research))
+  return {active,label:tr(active?'Läuft automatisch':'Chefsache')}
+}
+
+// Keep the detailed ledger in the supplier menu and accessible description.
+function stockLedger(s,stock) {
+  const {yard,unloading,moving,machines,substitutes,inbound}=stockLocations(s,stock)
+  const lines=[['Anlieferungslager',yard],['An den Maschinen',machines]]
+  if(unloading) lines.push(['Wird entladen',unloading])
+  if(moving) lines.push(['Im Werk unterwegs',moving])
+  if(substitutes) lines.push(['Passende Vorprodukte',substitutes])
+  lines.push(['Unterwegs',inbound])
+  return lines
+}
+
+function stockBreakdown(s,stock) {
+  const entries=stockLedger(s,stock)
+  const line=([place,n])=>'<div><span>'+tr(place)+'</span><b>'+n+'</b></div>'
+  return '<div class="stock-ledger">'+entries.slice(0,-1).map(line).join('')+
+    line(['Verfügbar',stock.qty])+line(entries.at(-1))+'</div>'
+}
+
+function supplyDifference(cover,lead) {
+  return clockText(Math.abs(secondsLeft(cover)-secondsLeft(lead)))
+}
+
+// The first short delivery may cover only part of the wait for the next truck.
+function supplyMargin({stock:{gap,lead,cover},left}) {
+  const available=gap?.cover??cover
+  const required=gap?.incoming.left??left??lead
+  if(available==null||required==null) return
+  const margin=available-required
+  return {margin,name:margin<0?'Lieferlücke':lead?'Bestellen binnen':'Zeitpuffer',time:supplyDifference(available,required)}
+}
+
+// Place a real pallet in front of the matching vehicle and machine, as on the shop floor.
+function supplyPictures(s,item,canvases,quantities) {
+  const id=item.stock.id
+  const side=s.lines.find(l=>l.product===id&&l.remaining)
+  const machine=id===s.product?activeFinisher(s)||s.presses[0]:side&&lineMachine(s,side.id)
+  const prior=ctx
+  try {
+    for(const [i,canvas] of canvases.entries()) {
+      const n=quantities[i]
+      canvas.width=166
+      canvas.height=142
+      setup(canvas.getContext('2d'))
+      if(i===0) local(n?63:85,n?85:98,()=>{
+        ctx.scale(-.51,.51)
+        if(item.source==='Güterzug') sprite('rangierlok',0,0,244,.71)
+        else deliveryTruck(0,0,year(s))
+      })
+      if(i===2&&machine&&!machine.removed) {
+        const portrait=document.createElement('canvas')
+        stationPortrait(portrait,s,machine)
+        ctx.drawImage(portrait,n?-6:4,1,145,124)
+      }
+      if(i===1||n) local(i===1?83:107,i===1?94:104,()=>{
+        ctx.scale(1.62,1.62)
+        inputPallet(id,n)
+      })
+    }
+  } finally {
+    setup(prior)
+  }
+}
+
+// Count freight separately from stock. Goods being carried are between the two piles.
+function supplyHint(s,item,tip) {
+  const {stock,left}=item
+  const {id}=stock
+  const {yard,unloading,moving,machines,substitutes,inbound}=stockLocations(s,stock)
+  const stored=yard+unloading+substitutes
+  const mode=s.guidance?.buyingIntroduced?buyingStatus(s).label:''
+  const margin=supplyMargin(item)?.margin
+
+  // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
+  const source=stock.gap?.incoming.source??item.source
+  const supplier=source&&source!=='Lieferant'?tr(source):s.purchase?.product===id?
+    vendors[s.purchase.vendor]||tr('Nachbarwerk'):vendors[s.vendor]
+  const late=margin<0
+  const timely=left!==null&&margin>=0
+  const status=late?'! '+supplier:timely?'✓ '+tr('Pünktlich')+' · '+supplier:supplier
+  const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
+  const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
+  const card='<div class="stock-route">'+node('Unterwegs',inbound)+arrow(0)+
+    node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
+    '</div><div class="stock-mode"><strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong><span>'+mode+'</span></div>'
+  const key=[card,id,year(s),item.source].join('|')
+  if(hint.route===key) return
+  tip.innerHTML=card
+  supplyPictures(s,item,tip.querySelectorAll('canvas'),[inbound,stored,machines])
+  hint.route=key
+}
+
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
-function supplyBar(btn,{stock:{qty,lot,cover,orderLead,gap},left,duration,waiting}) {
+function supplyBar(btn,{stock:{qty,lot,cover,lead,gap,rate},left,duration,waiting,blocked}) {
   if(gap) {
     cover=gap.cover
     left=gap.incoming.left
     duration=gap.incoming.duration
   }
-  let tone=waiting?'blocked':orderLead?'low':'idle'
-  let fill=Math.min(1,qty/lot),marker=0
-  if(left!==null) {
+  let tone=waiting?'blocked':'idle'
+  let fill=Math.min(1,qty/lot),marker=null
+  if(lead!=null) {
+    // Keep the ordering point fixed as the lot runs down.
+    const span=Math.max(lead*1.35,cover,motionSeconds(lot/rate))
+    fill=cover/span
+    marker=lead/span
+    tone=cover<lead?'late':cover-lead<=motionSeconds(3)?'low':'safe'
+  } else if(left!==null) {
     if(cover===null) tone='transit'
     else {
       const span=Math.max(duration,cover+duration-left)
@@ -110,37 +267,41 @@ function supplyBar(btn,{stock:{qty,lot,cover,orderLead,gap},left,duration,waitin
       tone=cover<left?'late':cover-left<motionSeconds(1)?'soon':'safe'
     }
   }
+  if(blocked) tone='blocked'
+  setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
-  for(const [key,value] of [['--stock',fill],['--arrival',marker]]) {
-    const width=Math.round(value*1000)/10+'%'
-    if(btn.style.getPropertyValue(key)!==width) btn.style.setProperty(key,width)
-  }
+  const width=Math.round(fill*1000)/10+'%'
+  if(btn.style.getPropertyValue('--stock')!==width) btn.style.setProperty('--stock',width)
 }
 
-function renderSupply(btn,item,clock) {
-  const {stock:{id,qty,cover,orderLead,gap:risk},incoming,left,waiting}=item
+function renderSupply(btn,item,clock,{active,label,owner}) {
+  const {stock:{id,qty,cover,lead,gap,follow},incoming,left,waiting}=item
   const material=tr(products[id].material)
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
+  if(state.guidance?.buyingIntroduced||active) summary.push(label,owner)
+  if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
+  else if(follow) summary.push(tr('Für den Folgeauftrag'))
   if(incoming) summary.push(tr(item.source)+' +'+incoming)
-  if(left!==null||orderLead) summary.push(tr('Lieferzeit')+' '+(orderLead?dealClock(orderLead):clock))
+  if(left!==null||lead) summary.push(tr('Lieferzeit')+' '+(lead?dealClock(lead):clock))
   else summary.push(tr(item.detail))
+  if(gap&&gap.incoming.left>left) summary.push(tr(gap.incoming.source)+' · '+dealClock(gap.incoming.left))
 
-  // Subtract the displayed clocks so rounding never adds an extra second to a gap.
-  let delta=''
-  if(left!==null&&cover!==null) {
-    const margin=secondsLeft(risk?.cover??cover)-secondsLeft(risk?.incoming.left??left)
-    if(risk&&risk.incoming.left>left) summary.push(tr(risk.incoming.source)+' · '+dealClock(risk.incoming.left))
-    const gap=clockText(Math.abs(margin))
-    delta=(margin===0?'±':margin<0?'−':'+')+gap
-    summary.push(tr(risk||cover<left?'Lieferlücke':'Zeitpuffer')+' '+gap)
-  }
-  const title=waiting?tr(item.detail):orderLead?tr('Bestellen'):incoming?'+'+incoming+' '+material:tr(item.title)
+  // One clock gives the decision window, then arrival, or the shortage if delivery will be late.
+  const timing=supplyMargin(item)
+  if(timing) summary.push(tr(timing.name)+' '+timing.time)
+  const late=timing?.margin<0
+  const arriving=left!==null&&!waiting&&!late
+  const value=late?(timing.time==='0:00'?'':'−')+timing.time:arriving?clock:lead?timing.time:waiting?'!':''
+  const title=item.blocked?tr(item.blocked):waiting?tr(item.detail):lead&&(!active||late)?tr('Bestellen'):
+    incoming?'+'+incoming+' '+material:tr(item.title)
+  if(item.blocked) summary.push(tr(item.blocked))
+  btn.toggleAttribute('data-arrival',arriving)
   setLabel(btn.querySelector('strong'),title)
   setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
-  setLabel(btn.querySelector('time'),estimate||(!waiting&&incoming?tr('Unterwegs'):''))
-  setLabel(btn.querySelector('mark'),delta)
+  setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
+  for(const [place,n] of stockLedger(state,item.stock)) summary.push(tr(place)+' '+n)
   return summary.filter(Boolean).join(' · ')
 }
 
@@ -155,16 +316,56 @@ function renderDealLabel(btn,item,clock) {
     setLabel(btn.querySelector('strong'),tr(label))
     setLabel(btn.querySelector('small'),(item.ready?'→ ':'')+tr(brief))
   }
-  const timing=left===null?clock:left?tr('Restzeit')+' '+clock:tr('Abgelaufen')
-  return tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
+  const passive=btn.dataset.tone==='passive'
+  const deadline=key==='auction'?'Letztes Gebot in':['offers','tender'].includes(key)?'Annahmefrist':passive?'Fertig in':'Restzeit'
+  const timing=left===null?clock:left?tr(deadline)+' '+clock:tr('Abgelaufen')
+  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
+  if(item.issue) return summary+'\n'+tr(item.issue)
+  if(item.work==null) return summary
+  return summary+'\n'+tr(products[item.product].name)+' · '+tr('Zeit bis zur Verladung')+' ≈ '+dealClock(item.work)+
+    '\n'+tr(item.margin<=0?'Frist überschritten um':'Zeitpuffer')+' '+dealClock(Math.abs(item.margin))+
+    '\n'+tr('Die Markierung zeigt die benötigte Zeit bis zur Verladung.')
+}
+
+const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
+
+// Keep warnings local to the current game and material. A clock refresh must never replay a pulse.
+function dealSignal(btn,item,active) {
+  const tone=item.stock?btn.dataset.supplyTone:btn.dataset.tone
+  const alert=tone==='late'||tone==='blocked'
+  const watch=tone==='low'||tone==='soon'
+  const danger=alert?'alert':watch?'watch':''
+  const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
+  const source=item.stock?.id??item.id??item.key
+  const fresh=btn.dealGame!==state||btn.dealSource!==source
+  if(fresh||btn.danger!==danger) {
+    // Separate consecutive threshold crossings, even within one animation.
+    if(btn.hasAttribute('data-pulse')) {
+      delete btn.dataset.pulse
+      if(!fresh) void btn.offsetWidth
+    }
+    const warn=alert||watch&&!active
+    if(!fresh&&warn&&(item.stock||item.left!==null)&&!reducedDeals.matches) btn.dataset.pulse=danger
+    btn.danger=danger
+    btn.dealGame=state
+    btn.dealSource=source
+  }
+  if(btn.dataset.sign!==sign) btn.dataset.sign=sign
+  btn.toggleAttribute('data-quiet',!!active&&!alert&&!watch&&(!item.ready||!!item.stock)&&!item.waiting)
 }
 
 function renderDeal(btn,item) {
-  const clock=item.waiting||item.stock?.orderLead?'!':item.ready?'✓':item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left)
+  const clock=item.waiting?'!':item.ready?'✓':
+    item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left)
   dealProgress(btn,item)
-  setLabel(btn.querySelector('b'),clock)
-  const summary=item.stock?renderSupply(btn,item,clock):renderDealLabel(btn,item,clock)
+  if(!item.stock) setLabel(btn.querySelector('b'),clock)
+  const mode=dealResponsibility(state,item)
+  const key=mode.active?'auto':'owner'
+  if(btn.dataset.responsibility!==key) btn.dataset.responsibility=key
+  const summary=item.stock?renderSupply(btn,item,clock,mode):renderDealLabel(btn,item,clock)+'\n'+
+    [mode.scope,mode.label,mode.owner].filter(Boolean).join(' · ')
   if(btn.getAttribute('aria-description')!==summary) btn.setAttribute('aria-description',summary)
+  dealSignal(btn,item,mode.active)
   btn.deal=item
 }
 
@@ -185,6 +386,9 @@ function dealArrows() {
 }
 function installDeals() {
   installDealMenus()
+  $('#business').addEventListener('animationend',event=>{
+    if(event.animationName==='tile-light') delete event.target.dataset.pulse
+  })
   const list=$('#deals')
   list.onscroll=()=>{
     dealArrows()
@@ -499,6 +703,7 @@ function refreshOrders(win,s) {
 // Compare suppliers without changing the order in transit. Only a priced lot spends money.
 function installSuppliers() {
   const product=$('#supplyProduct')
+  $('#supplySettings').insertAdjacentHTML('afterbegin',dealMarker)
   product.onchange=()=>{
     supplierMenu.product=+product.value
     refreshSuppliers(state)
@@ -521,6 +726,7 @@ function installSuppliers() {
     } else {
       closeDealMenu()
       if(action==='fleet') return openSupply(btn.closest('#inbound')?state.purchase?.product??id:id)
+      if(action==='automation') return openAutomation(state,'buying',id)
       if(action==='market') marketIndex=id
       openPanel(action)
     }
@@ -531,7 +737,20 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
   const free=storage(s).free
-  const {timing,gap,lots:qty,suggested,limit,issue}=supplyAdvice(s,id)
+  const {stock,next,timing,gap,lots:qty,suggested,limit,issue}=supplyAdvice(s,id)
+  const showSettings=!!s.guidance?.buyingIntroduced
+  $('#supplySettings').parentElement.hidden=!showSettings
+  if(showSettings) {
+    const mode=buyingStatus(s)
+    setLabel($('#supplySettings span'),mode.label)
+    setLabel($('#supplyOwner'),supervision(s,0,'buying')?mode.owner:'')
+  }
+  const places=stockBreakdown(s,stock)
+  const ledger=$('#supplyBreakdown')
+  if(ledger.markup!==places) {
+    ledger.innerHTML=places
+    ledger.markup=places
+  }
   setLabel($('#supplyTiming'),timing)
   $('#supplyTiming').classList.toggle('loss',gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))
@@ -542,17 +761,22 @@ function refreshSuppliers(s) {
     product.replaceChildren(...ids.map(i=>new Option(tr(products[i].material)+' · '+tr(products[i].name),i)))
     product.value=id
   }
-  setLabel($('#supplyStock'),tr('Vorrat')+' '+s.stock[id]+' · '+tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
+  setLabel($('#supplyStock'),tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
   setLabel($('#supplyScope'),tr(supplierScope))
   setLabel($('#supplyTerms strong'),tr('Lieferant'))
   setLabel($('#supplyTerms span'),tr('Stückpreis'))
   setLabel($('#supplyTerms b'),tr('Lieferzeit'))
   for(const btn of $('#suppliers').children) {
     const k=+btn.value
+    const lead=motionSeconds(deliveryDays(k,dock))
     btn.disabled=s.embargo===k
     btn.setAttribute('aria-pressed',s.vendor===k)
     setLabel(btn.querySelector('span'),btn.disabled?tr('pleite'):tr(unitMark(offer(s,id,k))))
-    setLabel(btn.querySelector('b'),btn.disabled?'—':dealClock(motionSeconds(deliveryDays(k,dock))))
+
+    // These quotes apply only to new orders. Keep delays on a paid shipment with its own carrier.
+    const late=!btn.disabled&&!s.purchase&&!next&&gap!==null&&stock.cover<lead
+    btn.toggleAttribute('data-late',late)
+    setLabel(btn.querySelector('b'),btn.disabled?'—':(late?'! ':'')+dealClock(lead))
   }
   setLabel(supplierMenu.querySelector('[data-supply=fleet]'),tr('Transport'))
   setLabel(supplierMenu.querySelector('[data-supply=market]'),tr('Markt'))
@@ -561,6 +785,7 @@ function refreshSuppliers(s) {
   // Keep the arrival clock and disabled lots current without interrupting taps or keyboard focus.
   const inbound=$('#inbound'),lots=$('#purchaseLots'),p=s.purchase
   lots.hidden=!!p
+  inbound.classList.toggle('late',p?.product===id&&next?.source==='Lieferant'&&gap<0)
   if(p) {
     const name=tr(shipmentTerms(s,p))
     const waiting=p.arrives<=s.time
