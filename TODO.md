@@ -77,3 +77,32 @@ See the [verification record](docs/career-verification.md) for the model checks,
 - [x] CRH05 Exercise an older save with two margins, missing costs, open invoices, automation and existing certificates. Verify two receipts separated by same-day payroll, a spot sale paid ahead of an older invoice, the 25th settlement, an overlapping run paid after its partner has left the visible history, separate companies, focus handover and repeated loading. Compare balances and awards with uninterrupted play. Retain the existing long campaign and all-product checks.
 - [x] CRH06 In the packaged game compare desktop and phone playthroughs. Capture the injury, three-order breakdown, shortfall, revised offer, chapter certificate and newspaper outcome. Ask players to identify their decision, what changed and why expansion is or is not advisable. Record results and remaining issues in the verification notes before checking off the affected items.
 <!-- end-factory-career-progression -->
+
+<!-- factory-guided-goals -->
+# Guided career and workshop decisions
+
+A player who never opens the picker gets a useful next step. A player who chooses another target keeps it. Awards and newspaper stories still recognise success outside that path. The earlier CR checks and the separate statistics proposal are independent.
+
+## GD-A · One direction and a short choice
+
+- [ ] GDA01 Select the next goal in the model on founding, completion or a deliberate return to automatic guidance. Preserve the subject through price changes, injury, reload and a manual detour. A finished automatic path may resume when a new opportunity appears. Keep an explicit pin and never grant an achievement for opening a window.
+- [ ] GDA02 Recommend at most three alternative actions relevant to the workshop, with a separate expandable list for free choice. Use real signals such as a late delivery, an idle packing station, a bottleneck, morale and an affordable installation. Show why the recommendation matters and route to the decision.
+- [ ] GDA03 Keep recognitions such as the first paid profit, a self-financed upgrade, a finished course, delegation, surviving a crisis and staying out of overdraft in the album. Avoid a separate compulsory goal for every trophy.
+- [ ] GDA04 Document concrete workshop scenarios with a trigger, action, measurable outcome and reason to skip. Include preventive maintenance, a useful course, a cheaper reliable supplier, safer crossings, bottleneck buffers and patent opportunities. Use existing decisions and evidence wherever possible.
+
+## GD-B · Grow without rushing the third line
+
+- [ ] GDB01 After line two, prefer a different product running concurrently, payment at a profit on both lines, an actual throughput improvement and financial stability. Recognise earlier work. Offer a third line only with a proven pair, positive quarter and half-year, improvement and a viable next order. Preserve existing pins, approved plans and the freedom to build directly.
+- [ ] GDB02 Continue guidance beyond the first factory. If affordable, suggest research before investment, a branch or majority, productive use of an owned works, a real supply connection or a market lead and further majorities toward seven. Avoid forcing an unrelated purchase. Explain why a direct purchase should wait and allow optional free play after the title.
+- [ ] GDB03 Keep the distinction between closed months, received payments and historic trophies visible. Present only actionable suggestions on the short list. Leave requirements and records available on demand.
+
+## GD-C · Quote and language fixes
+
+- [ ] GDC01 Use a consistent customer Christmas rush order in the strip, timeline, order detail, outcomes, celebration, help and album in all seven languages. Keep the 24-unit loading target, December deadline, immediate 32 M fee and the full contract intact. Preserve old ledger entries, sounds and saved games.
+- [ ] GDC02 Estimate wages from the same applicants that the role cards open. Exclude filled positions, count nobody twice and estimate only the unmatched posts. Reconcile the quote before and after hiring. Reproduce the 11 M versus 10 M first-month discrepancy in the toolbox workshop and test a missing applicant.
+
+## GD-D · Visual comparison and acceptance
+
+- [ ] GDD01 Produce two narrow and desktop design examples for the same expansion decision. Compare the illustrated star checklist with a compact career summary. Share the underlying product, eligibility and costs. Preserve the free planning route, check marks and partial rings. Keep receipts and loading in their own tasks.
+- [ ] GDD02 Exercise passive and pinned guidance, the second-line interval, mature companies, old saves, holiday sales, applicant matching and navigation in the packaged game with mouse, touch and all seven languages. Review the changes with the main thread.
+<!-- end-factory-guided-goals -->
