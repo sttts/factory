@@ -444,12 +444,14 @@ function updateHints(s,manual=false) {
   // Preserve the current tip under the modal so it can reappear in the newly selected language.
   if(games.open&&!coach.tip) return
 
-  // A file opened from Hilde's call already has an introduction. Its question mark still works.
-  if(!manual&&!coach.tip&&(hintBook.off||s.guidance?.call)) return
+  if(!manual&&!coach.tip&&hintBook.off) return
   const tip=surfaceHint(s)
   if(!tip?.text||tip.anchor?.hidden) return hideHint()
   if(!manual) {
     const current=coach.tip
+
+    // Only the linked review already has an introduction. A parked call must not suppress tool help.
+    if(!current&&tip.key==='panel:constraints'&&s.guidance?.call?.topic==='reading') return
 
     // Never let the automatic welcome obscure an alarm or the place the player just located.
     if(tip.tour&&!hintBook.replay&&(notificationShelf.urgent||!inDistrictView(6,5,0))) return hideHint()

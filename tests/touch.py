@@ -123,6 +123,9 @@ def check(engine):
             assert js("playMenu.hidden && playMode==='visible' && !speed")
             tap('#playButton')
             assert js("speed===1 && playMenu.hidden")
+
+            # Park a real call behind the planner even on fast browsers. Rotation help must still appear.
+            page.wait_for_function("state.guidance?.call && !officeCard.hidden")
             tap('[data-speed="0"]')
             page.wait_for_function('!sceneDirty')
 
