@@ -29,6 +29,13 @@ def check(browser, touch):
         else:
             target.click()
 
+    def resume_for_party():
+        # A queued celebration starts on play and stays readable if the player pauses again.
+        js('updateUI(true)')
+        assert party.is_hidden()
+        js('setSpeed(1);updateUI(true);setSpeed(0);updateUI(true)')
+        party.wait_for()
+
     def photograph(name):
         # Allow the resize observer to reframe the card after a device rotation.
         js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
@@ -89,8 +96,8 @@ def check(browser, touch):
         updateUI(true)
     }""")
     assert party.is_hidden() and js('!!state.achievements.pallet')
-    js('advanceWindowClock(state,90);updateUI(true)')
-    party.wait_for()
+    js('advanceWindowClock(state,90)')
+    resume_for_party()
     assert 'Erste Palette' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
     assert party.locator('strong').count() == 1
     photograph('pallet')
@@ -138,6 +145,7 @@ def check(browser, touch):
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
+    resume_for_party()
     assert party.locator('strong').count() == 1 and not js("lastCue.has('cheers')")
     assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
     assert party.locator('.party-picture').get_attribute('data-decade') == '2020'
@@ -175,7 +183,7 @@ def check(browser, touch):
     }""")
     assert party.is_hidden()
     click('#win-career [data-action=close]')
-    party.wait_for()
+    resume_for_party()
     assert page.locator('#notifications').is_visible()
     assert party.locator('strong').all_text_contents() == ['Erster Gewinnmonat']
     reading = [party.locator(tag).inner_text() for tag in ('p', 'q')]
@@ -217,6 +225,7 @@ def check(browser, touch):
     assert js("""()=>{
         localStorage.removeItem('factory-party-profit')
         partyReadings.clear()
+        setSpeed(1)
         const pictures=new Set(),variants=partyStories.profit
         let last
         for(let round=0;round<2;round++) {

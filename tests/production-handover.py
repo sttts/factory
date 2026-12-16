@@ -90,6 +90,10 @@ def check(engine):
             event, snapshot = owner.evaluate(advance, seen)
             before = json.loads(snapshot)['state']
             seen.append(event)
+            if event == 'building':
+                # Exercise a paused redraw between the snapshot and the outgoing lock release.
+                owner.evaluate('render(state);updateUI(true)')
+                assert owner.locator('#party').is_hidden()
             if event == 'research':
                 assert owner.locator('#win-patents').count(), owner.evaluate('[decisionDesk.open,state.patents.popup]')
                 assert owner.evaluate("state.messages.filter(m=>m.text===techniques[1][0]+' ist serienreif.').length===1")

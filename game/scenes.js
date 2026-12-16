@@ -144,7 +144,8 @@ function updateParty(s) {
     return setPartyHidden(true)
   }
   if(!party.highlight) {
-    if(waitForWindow(s)) return setPartyHidden(true)
+    // A redraw during a paused handover must not start a celebration or reserve the next minute.
+    if(!speed||waitForWindow(s)) return setPartyHidden(true)
     reserveWindow(s)
     party.highlight=partyHighlight(party.events)
     party.story=drawPartyStory(party.highlight.key)
