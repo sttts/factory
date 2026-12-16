@@ -40,7 +40,8 @@ function invoiceCustomer(s,lot,point) {
   const freight=spot?0:3
   const cost=!lot.incompleteCost&&lot.actual>0&&lot.charges?.materials>0?Math.round((lot.actual+freight)*100):null
   const margin=cost===null?undefined:(Math.round(amount*100)-cost)/100
-  const account={lotId,source:lot.source,name,product,qty,since:s.time,amount,month,spot:!!spot,standing:!!standing,
+  const account={company:s.settlements.company,lotId,source:lot.source,name,product,qty,
+    since:s.time,amount,month,spot:!!spot,standing:!!standing,
     penalty:penalty*100,...modelFields(lot),...(line?{line,lineMargin:margin}:{mainMargin:margin})}
   if(spot) settleCustomer(s,account,point)
   else {
@@ -53,12 +54,14 @@ function invoiceCustomer(s,lot,point) {
 
 // Claim the open serial before booking. A stale copy of a paid invoice cannot pay again, even after 24 newer ones.
 function settleCustomer(s,account,point) {
-  const b=s.settlements,lotId=ensureLot(s,account)
+  const b=s.settlements
+  if(account.company!=null&&account.company!==b.company) return
+  const lotId=ensureLot(s,account)
   if(!b.open[lotId]) return
   delete b.open[lotId]
   const {line=0,source,name,amount,qty,product}=account
   const sequence=b.sequence+1,prior=b.operating
-  book(s,amount,name,'sale',point)
+  book(s,amount,name||'Zahlungseingang','sale',point)
   const proceeds=b.operating-prior
   const result=line?account.lineMargin:account.mainMargin
   const margin=Number.isFinite(result)?Math.round(result*100):null
@@ -71,7 +74,13 @@ function settleCustomer(s,account,point) {
   if(b.rows.length>24) b.rows.pop()
   if(line) paidSideLot(s,line,result)
   else paidMainLot(s,result)
-  if(!row.spot) receiptForInvoice(s,account)
+  if(!row.spot) {
+    receiptForInvoice(s,account)
+
+    // Drop the receivable before the career desk reads wealth or forecasts even the next same-day receipt.
+    const index=s.accounts.findIndex(a=>a.lotId===lotId)
+    if(index>=0) s.accounts.splice(index,1)
+  }
   settleLinks(s,row)
   if(source==='manual'&&margin>0&&typeof noteCareerChoice==='function') {
     noteCareerChoice(s,'order',{lotId,product,customer:name,amount:margin/100})
@@ -155,12 +164,19 @@ function restoreSettlements(s,fail) {
     if(!lot||lot.internal) continue
     const n=ensureLot(s,lot)
     if(!id(n)||active.has(n)||b.open[n]!==true||!lotSources.includes(lot.source)) fail()
-    if(lot.duoPack) lot.duoPack.lotId=n
+    if(lot.duoPack) {
+      if(lot.duoPack.lotId!==undefined&&lot.duoPack.lotId!==n) delete lot.duoPack
+      else lot.duoPack.lotId=n
+    }
     active.add(n)
   }
-  for(const n of Object.keys(b.open)) if(!active.has(+n)) delete b.open[n]
+  for(const n of Object.keys(b.open)) {
+    if(n!==String(+n)||!id(+n)||b.open[n]!==true) fail()
+    if(!active.has(+n)) delete b.open[n]
+  }
   for(const a of s.accounts) {
-    if(a.penalty!==undefined&&!natural(a.penalty)||a.since!==undefined&&!day(a.since)||
+    if(a.company!=null&&a.company!==b.company||
+       a.penalty!==undefined&&!natural(a.penalty)||a.since!==undefined&&!day(a.since)||
        a.spot!==undefined&&a.spot!==false||a.standing!==undefined&&typeof a.standing!=='boolean') fail()
   }
 
@@ -184,6 +200,8 @@ function restoreSettlements(s,fail) {
     paid.add(r.lotId)
     next=r
   }
+
+  if(next&&b.rows.length<24&&(next.before!==0||next.beforeSiteIncome!==0)) fail()
 
   // A link may outlive both a line and the 24-entry history, but must have at least one unpaid partner.
   for(const link of b.links) {
