@@ -85,12 +85,12 @@ function closingChanged(s) {
 // Only the fully posted balance may certify the cash chapter. The other chapters refer to lasting firsts.
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
-  const assess=!careerDone(s,'chapter2')&&closingChanged(s)
-  if(assess&&!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
+  syncCareerGoal(s)
+  if(!closingChanged(s)) return
+  if(!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
     if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
     if(c.key==='chapter2') {
-      if(!assess) continue
       const net=paidWindow(s)
       if(!(net>0)) continue
       const required=operatingReserve(s)
@@ -101,7 +101,6 @@ function checkChapters(s) {
       careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
     }
   }
-  syncCareerGoal(s)
 }
 
 // A paid invoice is cash. A margin includes costs which may have left the till much earlier.

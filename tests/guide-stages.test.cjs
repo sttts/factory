@@ -3,7 +3,7 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const guide=code=>model(code,['guide','guide-stages'])
 
-test('optional chapters follow real milestones, including a reloaded company',()=>{
+test('the guide uses the first unfinished chapter across reload and an early takeover',()=>{
   const results=guide(`
     const s=startShift(),stages=[]
     const sample=()=>stages.push(currentGuideStage(deserialize(serialize(s))))
@@ -13,13 +13,19 @@ test('optional chapters follow real milestones, including a reloaded company',()
     s.skills.push(1)
     sample()
     s.money=100000
-    for(let i=1;i<=magnateGoal;i++) {
-      tradeShares(s,plantAt(s,i),51)
-      if(i<=2||i===magnateGoal) sample()
+    for(let i=1;i<=magnateGoal;i++) tradeShares(s,plantAt(s,i),51)
+    checkChapters(s)
+    if(!careerDone(s,'chapter5')) throw Error('Early control must count')
+    sample()
+
+    // Earlier production, knowledge and control cannot fill missing workshop evidence.
+    for(const c of chapters.slice(0,4)) {
+      noteAchievement(s,c.key)
+      sample()
     }
     stages
   `)
-  assert.deepEqual([...results],[0,1,2,3,4,4])
+  assert.deepEqual([...results],[0,0,0,0,1,2,3,4])
 })
 
 test('the first changeover fits the era, budget and founding industry',()=>{

@@ -12,6 +12,7 @@ function noteAchievement(s,key,facts={}) {
   if(id) event.eventId=id
   const events=s.achievements??={}
   events[key]=event
+  closingChecks.delete(s)
   onAchievement?.(s,event)
   return event
 }

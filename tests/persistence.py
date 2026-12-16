@@ -446,6 +446,14 @@ def check(engine, origin):
         for i, press in enumerate(old['presses']):
             press.update(assetId=i+1, kind='dieLid' if i else 'dieBase', age=0, w=2, d=2, cost=160)
         old['assetSerial'] = 2
+
+        # The old job keeps its terms. Missing costs and an incomplete month prove no profit.
+        old['job'].update(lotId=1, source='legacy', incompleteCost=True)
+        old['runningMonth']['incomplete'] = True
+        old['settlements'] = dict(company='main', since=old['time'], serial=1, open={'1': True}, sequence=0,
+                                  operating=0, siteIncome=0, rows=[], links=[], current=[])
+        old['finance'] = dict(surplus=0, equity=0, clearMonths=0, observed=1)
+        old['guideTarget'] = dict(key='choice', unit='result', condition='choice', chosen=old['time'], decision='any')
         loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
         assert js('JSON.parse(serialize(state)).state') == {
             **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}

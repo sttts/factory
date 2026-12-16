@@ -78,9 +78,29 @@ def check(browser, touch):
     assert js("lastCue.has('cheers') && soundBuffers.get('cheers').duration>2")
     department(page, 'paper', touch=touch)
     assert 'Frosch & Söhne' in page.locator('#win-paper .extra-story').inner_text()
+    if '--capture' in sys.argv:
+        page.screenshot(path=Path(gettempdir()) / f'factory-career-paper-{width}.png')
     click('#win-paper [data-action=close]')
     js('updateUI(true)')
     assert party.is_hidden()
+
+    # Match the exact plate on the machine, even if a different upgrade prints in the same month.
+    assert js("""()=>{
+        const s=startShift()
+        const upgrade={key:'retrofit',machine:'p1',stage:2}
+        upgrade.eventId=occasionId(upgrade.key,upgrade)
+        printExtra(s,'upgrade',{machine:'p2',months:[0]})
+        if(coveredGoal(s,upgrade)) return false
+        printExtra(s,'upgrade',{machine:'p1',months:[0]})
+        const page=s.editions.pages.at(-1)
+        const party=cheerOnce(s,page)
+        celebrateGoal(s,upgrade)
+        if(!coveredGoal(s,upgrade)||party.heard.size!==1) return false
+        celebrateGoal(s,{key:'profit'})
+        celebrateGoal(s,{key:'chapter1'})
+        const remaining=party.events.filter(e=>!coveredGoal(s,e))
+        return remaining.length===2&&party.heard.size===3&&partyHighlight(remaining).key==='chapter1'
+    }""")
 
     # Every milestone has at least five distinct scenes paired with their own toasts.
     assert js("""()=>{
