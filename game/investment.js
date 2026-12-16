@@ -108,7 +108,6 @@ function expansionProof(s,demand) {
   if(!s.lines.length) return
   if(!provenPair(s)) return 'pair'
   if(!(tradingWindow(s,6,'profit')>0)) return 'stable'
-  if(!careerDone(s,'relief')&&!careerDone(s,'gain')) return 'improve'
 }
 
 function parallelReady(s,q=parallelBudget(s)) {

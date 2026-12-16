@@ -8,7 +8,7 @@ const chapters=[
     goals:['paidCash','quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
-  {title:'Der Fabrikbesitzer',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
+  {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={

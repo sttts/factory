@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const test=require('node:test')
 const model=require('./model.cjs')
-const run=code=>model(code,['business-advice','guide','guide-stages','career-ui','series-goal','exchange-ui'])
+const run=code=>model(code,['business-advice','guide','guide-stages','career-ui','series-goal','exchange-ui','career-desk'])
 
 // Commission a real line before isolating the closing history and approved order pair.
 const workshop=`
@@ -75,7 +75,7 @@ test('a changeover invalidates the open partner before collection without losing
   }
 })
 
-test('demonstrate concurrent products, throughput, quarter and half-year before a third line',()=>{
+test('demonstrate concurrent products, quarter and half-year without requiring an artificial bottleneck',()=>{
   const results=run(workshop+`
     s.earlierFirsts=s.earlierFirsts.filter(k=>k!=='duo'&&k!=='relief')
     const start=automaticGoal(s).key
@@ -107,7 +107,7 @@ test('demonstrate concurrent products, throughput, quarter and half-year before 
     const kept=nextGuideGoal(s)
     ;[start,unpaid,improve,red,loss,staff,weak,short,ready,selected,kept.key,kept.need]
   `)
-  assert.deepEqual([...results],['duo','paidDuo','gain','quarter','stable',false,false,false,true,'third','third','cash'])
+  assert.deepEqual([...results],['duo','paidDuo','invention','quarter','stable',false,false,false,true,'third','third','cash'])
 })
 
 test('use the acquired plant and real route, then offer a further majority until seven',()=>{
@@ -139,12 +139,12 @@ test('use the acquired plant and real route, then offer a further majority until
   assert.deepEqual([...results],['invention','branch','control','operated',true,'link',true,'control',true,true,true,'record','record'])
 })
 
-test('a ten percent improvement unlocks growth while the optional twenty percent goal stays open',()=>{
+test('the automatic path ignores a disruption while a pinned twenty percent record stays open',()=>{
   const result=run(workshop+`
     pair()
     s.earlierFirsts=s.earlierFirsts.filter(x=>x!=='relief')
     chooseAmbition(s,'auto')
-    const title=nextGuideGoal(s).title
+    const title=nextGuideGoal(s).key
     const change={action:'door',product:s.product,lotId:4,before:10,after:11,stage:'cart',span:30}
     creditImprovement(s,change)
     syncCareerGoal(s)
@@ -155,7 +155,7 @@ test('a ten percent improvement unlocks growth while the optional twenty percent
     creditImprovement(s,{...change,after:12})
     ;[title,advanced,pinned,careerDone(s,'gain'),s.ambition]
   `)
-  assert.deepEqual([...result],['Engpass beheben','invention','+20 %',true,undefined])
+  assert.deepEqual([...result],['invention','invention','+20 %',true,undefined])
 })
 
 test('automatic research follows public release on the first day and after reload, manual research remains inspectable',()=>{
@@ -298,7 +298,7 @@ test('the purchasing mandate is its own saved target with a real buyer and both 
   assert.deepEqual([...results],[false,true,'delegated',0,'2 / 3',false,0,false,false,3])
 })
 
-test('browsing a proposal is read only and a distant July order is not urgent in November',()=>{
+test('a distant order and an impossible deadline offer no rescue and previewing is read only',()=>{
   const result=run(`
     const s=startShift()
     arrangeWorkshop(s,0)
@@ -314,5 +314,71 @@ test('browsing a proposal is read only and a distant July order is not urgent in
     chooseAmbition(s,'regular',s.product,offer)
     ;[before,now,readOnly,target.customer===s.job.name,JSON.stringify(target)===JSON.stringify(s.guideTarget)]
   `)
-  assert.deepEqual([...result],[false,true,true,true,true])
+  assert.deepEqual([...result],[false,false,true,true,true])
+})
+
+test('only feasible decisions appear on either list and emergency visits never replace the chosen subject',()=>{
+  const results=run(`
+    [0,1,9,16].map(id=>{
+      const s=startShift(null,id,1)
+      arrangeWorkshop(s,0)
+      const choices=()=>careerOptions(s)
+      const page=()=>[...careerSuggestions(s,choices(),s.guideTarget.key).keys()]
+      const offered=()=>!!goalCandidate(s,'punctual')
+      const start=[page().length,offered(),choices().has('gain'),choices().has('crossing')]
+      const snapshot=JSON.stringify(s.guideTarget)
+      s.purchase=null
+      s.stock[id]=0
+      s.job.due=1
+      s.job.qty=12
+      s.time=id===0?32:16
+      s.month=Math.floor(s.time/MONTH)
+      const rescue=[page().join(','),offered()]
+      s.history=[{satisfaction:62}]
+      const two=page()
+      s.time=59
+      s.month=1
+      const late=[offered(),page().includes('punctual')]
+      s.closeCalls=12
+      syncCareerGoal(s)
+      return [...start,...rescue,two.length,...late,snapshot===JSON.stringify(s.guideTarget)]
+    })
+  `)
+  for(const row of results) assert.deepEqual([...row],[0,false,false,false,'punctual',true,2,false,false,true])
+})
+
+test('an earned reserve is kept as a certificate after a withdrawal, never offered as a dead-end goal',()=>{
+  const results=run(`
+    [0,1,9,16].map(id=>{
+      const s=startShift(undefined,id,112350)
+      arrangeWorkshop(s,0)
+      for(let i=0;i<3601;i++) tick(s,step/secondsPerDay)
+      book(s,-(s.money-operatingReserve(s)+5),'fixed','payroll')
+      const offered=!!goalCandidate(s,'reserve')
+      book(s,10,'sale','sale')
+      return [careerDone(s,'reserve'),offered,careerOptions(deserialize(serialize(s))).has('reserve')]
+    })
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,false,false])
+})
+
+test('only an invoice that can complete the three receipts sends the chapter straight to a date',()=>{
+  const results=run(`
+    const s=startShift()
+    s.accounts=[{month:1,name:'K',product:0,amount:110,mainMargin:11}]
+    ensureLot(s,s.accounts[0])
+    const datesForChapter=()=>{
+      const choices=careerOptions(s)
+      return ['paidCash','paidStreak'].map(key=>milestoneRoute(s,key,choices).date===dateAt(1))
+    }
+    const checks=datesForChapter()
+    for(let i=0;i<2;i++) {
+      settleCustomer(s,{name:'K',product:0,amount:110,mainMargin:11})
+      checks.push(...datesForChapter())
+    }
+    s.accounts[0].mainMargin=-1
+    checks.push(...datesForChapter())
+    checks
+  `)
+  assert.deepEqual([...results],[false,false,false,false,true,true,true,false])
 })

@@ -33,6 +33,26 @@ function careerTabs(s,index) {
   return '<nav class="chapter-tabs" role="tablist" aria-label="'+tr('Karriere')+'">'+tabs.join('')+'</nav>'
 }
 
+// Point to the live prerequisite. Only an invoice for the relevant run belongs here.
+function milestoneRoute(s,key,choices) {
+  const pair=key==='paidDuo'?currentLotLinks(s):[]
+  const bill=key==='paidCash'&&s.accounts.length&&paymentOutlook(s)
+  const nextBill=s.accounts.reduce((a,b)=>!a||b.month<a.month?b:a,null)
+  const profit=a=>(a.line?a.lineMargin:a.mainMargin)>0
+  if(bill?.count===3&&bill.net>0||key==='paidStreak'&&nextBill&&positiveStreak(s)===2&&profit(nextBill))
+    return {action:'panel:cash',date:dateAt(nextBill.month)}
+  if(pair.length) {
+    const due=s.accounts.filter(a=>profit(a)&&pair.some(l=>l.ids.includes(a.lotId)))
+    if(due.length) return {action:'panel:cash',date:dateAt(Math.min(...due.map(a=>a.month)))}
+  }
+  const next=key==='paidDuo'&&!choices.has(key)?'parallel':key==='operated'&&!choices.has(key)?'branch':
+    key==='magnate'?'control':key
+  if(next===s.guideTarget.key) return {action:'goalOpen'}
+  if(choices.has(next)) return {action:'goalPreview:'+next}
+  if(next==='reserve'||next==='paidCash') return {action:'panel:cash'}
+  return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
+}
+
 // A live reserve and three payments must qualify together. Frozen chapters keep their certificates.
 function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
@@ -49,8 +69,8 @@ function careerMilestones(s,index,choices) {
     const part=key==='paidStreak'?positiveStreak(s)/3:key==='paidDuo'?paidDuoProgress(s)/2:
       key==='reserve'?s.money/amount:key==='capital'?earnedWealth(s)/1000:0
     const check=done?'<i class="passed">✓</i>':'<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
-    const action=done&&s.achievements?.[key]?'goalMemory:'+key:
-      !done&&key===s.guideTarget.key?'goalOpen':!done&&choices.has(key)?'goalPreview:'+key:'goalProof:'+c.key
+    const {action,date}=done?{action:s.achievements?.[key]?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
+    if(date) value=date
     const progress=!done&&key==='capital'?meter(100*part):''
     const score=done||value==='0 / 1'||value==='—'?'':'<b>'+value+'</b>'
     return button(check+'<span>'+(captions[key]||albumTitles[key])+'</span>'+progress+score+'<em>›</em>',action)
@@ -100,12 +120,12 @@ const goalStories={
 function goalScene(key) {
   return '<span class="goal-photo" aria-hidden="true" data-place="'+goalStories[key][0]+'"></span>'
 }
-function careerCard(goal,active) {
+function careerCard(goal,active,reason) {
   const {key,title}=goal
   const label=active?'Aktuelles Ziel':'Zielvorschau'
   const view=active?'goalOpen':'goalPreview:'+key
   const read='<button class="card-read" data-action="'+view+'" aria-label="'+tr(label)+' · '+tr(title)+'">'+
-    goalScene(key)+'<strong>'+title+'</strong><span class="card-why">'+(goal.missing||goalStories[key][1])+
+    goalScene(key)+'<strong>'+title+'</strong><span class="card-why">'+(goal.missing||reason||goalStories[key][1])+
     '</span><i>'+goalLens+'</i></button>'
   const action=active?button('Ziel ansehen','goalOpen'):button('Ziel wählen','ambition:'+key)
   return '<article class="goal-card" '+goalAttributes(goal)+(active?' aria-current="true"':'')+'>'+
@@ -116,17 +136,14 @@ function careerCard(goal,active) {
 function careerDeck(s,win,choices,selected) {
   const main=selected.key
   const cards=win.goalCards??=[]
-  if(!cards.length) {
-    cards.push(main)
-    for(const [key] of careerSuggestions(s,choices,main)) if(cards.length<3) cards.push(key)
-    for(const key of choices.keys()) if(cards.length<3&&!cards.includes(key)) cards.push(key)
-  }
+  const suggestions=careerSuggestions(s,choices,main)
+  if(!cards.length) cards.push(main,...suggestions.keys())
   const available=k=>k===main||choices.has(k)
   if(!cards.includes(main)&&cards.some(k=>!available(k))) cards[cards.findIndex(k=>!available(k))]=main
   const short=cards.filter(available)
   const remaining=chapters.flatMap(c=>c.goals.filter(k=>choices.has(k)&&!short.includes(k)))
   if(!short.includes(main)&&!remaining.includes(main)) remaining.push(main)
-  const render=k=>careerCard(k===main?selected:choices.get(k),k===main)
+  const render=k=>careerCard(k===main?selected:choices.get(k),k===main,suggestions.get(k))
   const more=remaining.length?panelFold('all-goals','Alle Ziele',remaining.map(render).join(''),remaining.includes(main)):''
   return '<section class="goal-list" aria-label="'+tr('Zielauswahl')+'"><h4>Zielauswahl</h4>'+short.map(render).join('')+more+'</section>'
 }
@@ -200,8 +217,8 @@ function careerRemark(s,goal) {
     third:'„Die dritte Linie hätte Platz im Briefkopf. In der Halle messen wir lieber nach.“',
     buying:'„Beim dritten Wareneingang dürfen Sie sich zum Einkaufsexperten erklären. Ich zähle mit.“',
     delegated:'„Dreimal haben Sie selbst bestellt. Sie wollten sicher nur wissen, worauf es beim Bewerbungsgespräch ankommt.“',
-    paidStreak:'„Drei Rechnungen mit Gewinn. Ich habe sie schon gelocht. Jetzt fehlen bloß noch die Zahlungen.“',
-    paidCash:'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“',
+    paidStreak:'„Drei Plätze im Ordner, Chef. Für bezahlte Rechnungen mit Gewinn. Optimistische Kostenvoranschläge stehen nebenan.“',
+    paidCash:s.settlements.rows.length?'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“':'',
     brand:'„Ihr Name auf der Ware, Chef. Die Reklamationen finden uns dann auch ohne Briefkopf.“',
     invention:'„Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.“',
     control:'„Mit 51 Prozent dürften Sie dort sogar das letzte Wort haben. Ich meine, nach mir.“',

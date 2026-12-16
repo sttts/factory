@@ -28,7 +28,7 @@ Erste Palette|First pallet|Première palette|Primo pallet|Primer palé|最初の
 Engpass behoben|Bottleneck cleared|Goulot résolu|Collo di bottiglia risolto|Cuello de botella resuelto|ボトルネック解消|瓶颈已消除
 Eilauftrag|Rush order|Commande express|Ordine urgente|Pedido urgente|特急注文|加急订单
 Weihnachts-Eilauftrag|Christmas rush order|Commande express de Noël|Urgenza di Natale|Pedido exprés de Navidad|クリスマス特急注文|圣诞急单
-Auf eigenen Beinen|Standing on our own|Voler de ses propres ailes|Sulle nostre gambe|Por cuenta propia|独り立ち|自力更生
+Auf eigenen Beinen|Standing on our own feet|Voler de ses propres ailes|Sulle nostre gambe|Por cuenta propia|独り立ち|自力更生
 Ein solides Unternehmen|A solid business|Une entreprise solide|Un’impresa solida|Una empresa sólida|堅実な会社|稳健经营
 Der Mittelständler|A growing firm|Une PME en plein essor|La media impresa|La mediana empresa|中堅企業|中型企业
 Das Industrieimperium|The industrial empire|L’empire industriel|L’impero industriale|El imperio industrial|産業帝国|工业帝国
@@ -72,7 +72,7 @@ Die Belegschaft feiert!|The crew celebrates!|L’équipe fait la fête !|La squa
 ✓ Prost!|✓ Cheers!|✓ Santé !|✓ Salute!|✓ ¡Salud!|✓ 乾杯！|✓ 干杯！
 Zum Album|View album|Voir l’album|Apri l’album|Ver álbum|アルバムへ|查看相册
 Sekt und Schnittchen für die Belegschaft|Bubbly and canapés for the crew|Bulles et petits fours pour l’équipe|Spumante e tartine per tutti|Cava y canapés para la plantilla|社員にスパークリングワインとカナッペ|员工共饮气泡酒，共享小点心
-Feier schließen. Das Bild bleibt unter Ziele & Erinnerungen.|Close the party. Find the picture under Goals & keepsakes.|Fermer la fête. La photo reste dans Objectifs et souvenirs.|Chiudi la festa. La foto resta in Obiettivi e ricordi.|Cerrar la fiesta. La foto queda en Metas y recuerdos.|閉じても写真は「目標と思い出」に残ります。|关闭庆祝窗口。照片保存在“目标与纪念品”。
+Feier schließen. Das Bild bleibt unter Karriere → Erinnerungen.|Close the party. Find the picture under Career → Keepsakes.|Fermer la fête. Retrouvez la photo dans Carrière → Souvenirs.|Chiudi la festa. La foto resta in Carriera → Ricordi.|Cerrar la fiesta. La foto queda en Carrera → Recuerdos.|お祝いを閉じます。写真は「キャリア」→「思い出」に残ります。|关闭庆祝活动。照片保存在「生涯」→「纪念册」中。
 Details zum Ziel|Goal details|Détails de l’objectif|Dettagli obiettivo|Detalles del objetivo|目標の詳細|目标详情
 Ziele & Erinnerungen|Goals & keepsakes|Objectifs et souvenirs|Obiettivi e ricordi|Metas y recuerdos|目標と思い出|目标与纪念品
 Erste Werkstatt|First workshop|Premier atelier|Prima officina|Primer taller|最初の工房|最初的车间
@@ -127,8 +127,8 @@ imprint|Beschriftet die nächsten Packungen dieses Produkts mit dem Firmennamen.
 
 registerLocale(`
 Die erste Werkstatt|The first workshop|Le premier atelier|La prima officina|El primer taller|最初の工房|第一间车间
-Der wachsende Betrieb|The growing manufacturer|L’usine grandit|L’azienda cresce|La fábrica crece|成長する工場|工厂壮大
-Der Fabrikbesitzer|The factory owner|À la tête des usines|Il proprietario delle fabbriche|El dueño de las fábricas|工場主|工厂主
+Der wachsende Betrieb|The growing business|L’usine grandit|L’azienda cresce|La fábrica crece|成長する工場|工厂壮大
+Der Konzernchef|The group CEO|À la tête du groupe|A capo del gruppo|Al frente del grupo|企業グループの総帥|集团掌门人
 Der Industriemagnat|The industrial tycoon|Le magnat de l’industrie|Il magnate industriale|El magnate industrial|産業王への道|工业巨头
 Zurück im Plus|Back in the black|Retour aux bénéfices|Di nuovo in attivo|De nuevo en positivo|黒字転換|扭亏为盈
 Positives Geschäftsquartal|Positive operating quarter|Trimestre d’exploitation positif|Trimestre operativo in attivo|Trimestre operativo positivo|営業収支が黒字の四半期|季度经营净流入

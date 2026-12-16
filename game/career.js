@@ -191,10 +191,18 @@ function groupGoal(s,funds) {
   return {key:'record'}
 }
 
+function singlePassage(s) {
+  const doors=s.doors
+  return !s.gaps?.length&&(doors.size===1&&doors.has(5)||doors.length===1&&doors[0]===5)
+}
+function foundingPassage(s) {
+  return !s.deliveries&&s.job&&s.talks&&singlePassage(s)
+}
+
 // Keep the opening and every chosen subject steady until the player earns or changes it.
 function automaticGoal(s) {
   if(controlledPlants(s)>=magnateGoal) return {key:'record'}
-  if(!s.careerChoice&&!s.deliveries&&s.job&&s.talks&&(s.doors.size??s.doors.length)===1) return {key:'layout'}
+  if(!s.careerChoice&&foundingPassage(s)) return {key:'layout'}
   if(!s.careerChoice) return {key:'choice'}
   if(!careerDone(s,'paidStreak')) return {key:'paidStreak'}
   if(!careerDone(s,'profit')) return {key:'profit'}
@@ -211,7 +219,6 @@ function automaticGoal(s) {
 
   // A second table needs useful work before the owner can sensibly open another.
   if(!provenPair(s)) return {key:careerDone(s,'duo')?'paidDuo':'duo'}
-  if(!careerDone(s,'gain')&&!careerDone(s,'relief')) return {key:'gain'}
   if(!(operatingQuarter(s)>0)) return {key:'quarter'}
   if(!(tradingWindow(s,6,'profit')>0)) return {key:'stable'}
   if(!careerDone(s,'capital')) return {key:'capital'}
@@ -292,7 +299,8 @@ function chooseAmbition(s,key,product,choice) {
 // An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
 function automaticStepOver(s,goal) {
   if(!goal||s.ambition) return false
-  if(goal.key==='gain') return careerDone(s,'relief')
+  // Older saves could require an incident before expansion. Continue along the business path.
+  if(goal.key==='gain') return true
   if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech)
     return hasTech(s,goal.tech)||waitForStandard(s,goal.tech)
   return false
@@ -302,6 +310,7 @@ function automaticStepOver(s,goal) {
 function syncCareerGoal(s) {
   const goal=s.guideTarget
   if(!goal||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&s.careerChoices?.layout||
+    goal.key==='reserve'&&careerDone(s,'reserve')&&s.money>=operatingReserve(s)||
     goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return

@@ -212,7 +212,7 @@ def play(engine, width, height):
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
         guide(browse=True)
         act('guideStep:3')
-        assert 'Der Fabrikbesitzer' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
+        assert 'Der Konzernchef' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
@@ -227,7 +227,7 @@ def play(engine, width, height):
             close.click()
         assert js("!toolView && panels.lastElementChild.id==='win-guide' && !document.querySelector('footer').inert")
         assert js('[state.money,camera.u,camera.v,camera.zoom]') == before
-        assert 'Der Fabrikbesitzer' in chapter.locator('h4').inner_text()
+        assert 'Der Konzernchef' in chapter.locator('h4').inner_text()
         act('groupView:bids')
         assert js("$('#win-groupDesk').groupPage==='bids'")
 

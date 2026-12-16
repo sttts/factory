@@ -44,8 +44,7 @@ const expansionChecks={
   quarter:[careerTitles.quarter,'Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
   stable:['Der Laden läuft','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
   demand:['Nachfrage prüfen','Der Absatz reicht noch nicht für eine weitere Linie. Prüfe neue Aufträge.'],
-  pair:['Zwei rentable Linien','Fertige auf zwei Linien gleichzeitig verschiedene Produkte. Beide Aufträge müssen bezahlt sein und Gewinn bringen.'],
-  improve:['Mehr aus zwei Linien','Behebe einen Engpass. Erst die gemessene Verbesserung zählt.']
+  pair:['Zwei rentable Linien','Fertige auf zwei Linien gleichzeitig verschiedene Produkte. Beide Aufträge müssen bezahlt sein und Gewinn bringen.']
 }
 // Show the rolling result while it can change and the number of statements while the book fills up.
 function foundationOptions(s,add) {
@@ -71,7 +70,7 @@ function careerOptions(s) {
     if(!goals.has(key)) goals.set(key,{key,title:guideTitles[key],score,...fields})
   }
 
-  if(!s.careerChoices?.layout&&s.talks&&s.doors.size===1) add('layout','0 / 1')
+  if(!s.careerChoices?.layout&&foundingPassage(s)&&!s.remodel) add('layout','0 / 1')
   if(!s.careerChoice) add('choice','0 / 1')
   if(!careerDone(s,'paidStreak')) add('paidStreak',positiveStreak(s)+' / 3')
   if(!careerDone(s,'chapter2')) add('paidCash',signedCents(paidWindow(s)))
@@ -135,16 +134,24 @@ function careerOptions(s) {
   }
   const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
-  if(!s.firstRetrofit) add('retrofit','0 / 1')
+  if(!s.firstRetrofit&&upgradeCandidate(s)) add('retrofit','0 / 1')
   if(thirdLineReady(s)) add('third','2 / 3')
   if(!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
-  if(!careerDone(s,'punctual')) add('punctual',(s.onTime||0)+' / 5')
+  if(!careerDone(s,'punctual')) {
+    const rescue=deliveryRescue(s)
+    if(rescue) add('punctual',(s.onTime||0)+' / 5',{rescue})
+  }
   if(!careerDone(s,'loyal')&&contract.customer) add('loyal',Math.max(0,(s.network.clients[contract.customer]?.orders||0)-1)+' / 3',contract)
-  if(!careerDone(s,'employer')) {
+  if(!careerDone(s,'employer')&&(s.ambition==='employer'||s.history?.[0]?.satisfaction<80)) {
     const mood=tradingWindow(s,3,'satisfaction')
     add('employer',mood==null?'— / 80 %':Math.floor(mood/3)+' / 80 %')
   }
-  if(!careerDone(s,'gain')) add('gain','+20 %')
+  if(!careerDone(s,'gain')&&s.job&&!s.job.internal&&!s.remodel&&!s.incident&&!s.strike) {
+    const fault=productionDiagnosis(s).primary
+    if(fault?.level==='fault'&&['busy','overload','road','traffic'].includes(fault.kind)&&
+      !fault.line&&remedyOffers(s,fault).some(o=>!o.blocked&&['door','assign','buffer','stagger'].includes(o.key)))
+      add('gain','+20 %')
+  }
   if(!careerDone(s,'capital')) add('capital',mark(earnedWealth(s))+' / 1.000 M')
   if(!careerDone(s,'car')) add('car',mark(wealth(s))+' / '+mark(directorCars[1].at))
   if(!race.lead) lead()
@@ -157,7 +164,7 @@ function careerOptions(s) {
     if(!careerDone(s,'stake')) add('stake','0 / 1 %',{expansion})
     control()
   }
-  if(!careerDone(s,'regular')) regular()
+  if(!careerDone(s,'regular')&&contract.customer) regular()
   if(!careerDone(s,'automatic')) belt()
   const stage=s.ambition==='estate'?estateThresholds.indexOf(s.ambitionAt):estateStage(s)
   if(stage<estateThresholds.length) {
@@ -219,8 +226,7 @@ function parallelAdvice(s,goal,card) {
   if(need==='land') return show('Für drei weitere Arbeitsplätze brauchst du mehr Platz.',[link('Bauland','land'),plan])
   if(need==='staff') return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
     [team,plan])
-  if(need==='pair'||need==='improve') return show(expansionChecks[need][1],
-    [plan,need==='pair'?pairedOrderAction(s):link('Engpässe','constraints')])
+  if(need==='pair') return show(expansionChecks.pair[1],[plan,pairedOrderAction(s)])
   if(need==='demand'||need==='profit') return show(need==='demand'?expansionChecks.demand[1]:
     'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.',
     [plan,button('Angebot ansehen','reviewOffer:'+goal.id)])
@@ -292,8 +298,15 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='branch') return card('region',title,'Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.',
     [link('Bauland','land'),link('Zahlungskalender','cash')])
-  if(key==='buying') return card('cargo',title,'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.',
-    [link('Einkauf','market')],row('Einkauf',score))
+  if(key==='buying') {
+    const ordered=s.purchase?.product===s.product||inbound(s,0,s.product)>0
+    const covered=s.autoBuy||supervision(s,0,'buying')
+    const action=covered?button('Einkaufsautomatik','followGoal:reorder'):
+      ordered?button('Einkauf','followGoal:market'):button('Lieferanten vergleichen','followGoal:vendors')
+    const tip=ordered?'Diese Ladung ist schon bestellt. Den nächsten Auftrag kannst du selbst versorgen.':
+      'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.'
+    return card('cargo',title,tip,[action],row('Einkauf',score))
+  }
   if(key==='quarter'||key==='stable'||key==='reserve'||key==='capital'||key==='car') {
     const step=incomeStep(s)
     const tip=expansionChecks[key]?.[1]||{
@@ -310,14 +323,17 @@ function careerAdvice(s,goal,card) {
     return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result)
   }
   if(key==='punctual') {
+    const rescue=deliveryRescue(s)
+    if(rescue) return card('cargo',title,'Lieferanten vergleichen',
+      [button('Lieferanten vergleichen','followGoal:vendors'),link('Auftrag zeigen','order')],
+      row(s.job.name,dateAt(s.job.due))+row(rescue.name,rescue.qty+' × '+products[rescue.id].material+' · '+mark(rescue.cost)))
     const step=incomeStep(s,{shipment:true})
     return card('cargo',title,'Liefere fünf Kundenaufträge in Folge pünktlich. Sofortverkäufe zählen nicht.',
       [step.action,link('Kundenkartei','clients')],step.detail)
   }
   if(key==='employer') return card('hall',title,'Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.',
     [link('Belegschaft','crew'),link('Pausen regeln','shift')],row('Stimmung',score))
-  if(key==='gain') return card('machines',title,goal.anyGain?expansionChecks.improve[1]:
-    'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
+  if(key==='gain') return card('machines',title,'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
     [link('Engpässe','constraints'),link('Produktion','production')])
   if(key==='retrofit') {
     const best=goal.upgrade
@@ -397,25 +413,26 @@ function careerAdvice(s,goal,card) {
 // Offer a small set of decisions tied to the current workshop. Incidents keep their own alerts.
 function careerSuggestions(s,choices,selected) {
   const suggestions=new Map()
+  const cause=key=>({buying:'supply',punctual:'supply',duo:'pair',paidDuo:'pair',layout:'flow',gain:'flow'})[key]||key
+  const seen=new Set([cause(selected)])
   const offer=(key,why)=>{
-    if(suggestions.size===3||!choices.has(key)||key===selected||suggestions.has(key)) return
+    const id=cause(key)
+    if(suggestions.size>=2||!choices.has(key)||key===selected||seen.has(id)) return
+    seen.add(id)
     suggestions.set(key,why)
   }
-  const problem=productionDiagnosis(s).primary
+  const rescue=choices.get('punctual')?.rescue
+  if(rescue&&s.job) offer('punctual',s.job.name+' · '+products[rescue.id].material+' → '+rescue.name)
   if(choices.has('delegated')&&!buyerShortfall(s)) offer('delegated','Einkauf abgeben')
-  if(choices.has('buying')&&!s.autoBuy&&!s.purchase&&s.available[s.product]&&storage(s).free&&s.money>=blankCost(s,s.product,1)&&
+  if(!s.autoBuy&&choices.has('buying')&&materialQuotes(s,s.product)&&
     purchaseNeeds(s).some(n=>n.stock.id===s.product&&!n.pending)) offer('buying','Material für den Auftrag fehlt.')
-  const due=s.job&&!s.job.internal&&!s.job.spot&&s.job.due!=null&&s.job.due<=s.month+1
-  if(problem?.kind==='delivery'&&due) offer('punctual',problem.reason)
-  else if(problem&&!['delivery','stock'].includes(problem.kind)) offer('gain',problem.reason)
   if(s.history?.[0]?.satisfaction<80) offer('employer','Die Stimmung liegt unter 80 %.')
-  if(due) offer('punctual','Der Kunde wartet auf die Lieferung.')
-  if(choices.get('regular')?.signed) offer('regular','Ein Stammkunde hat wieder bestellt.')
+  if(choices.get('regular')?.signed&&s.network.clients[choices.get('regular').customer]?.orders) offer('regular','Ein Stammkunde hat wieder bestellt.')
   if(choices.has('operated')) offer('operated','Das neue Werk wartet auf dich.')
   if(choices.has('duo')&&s.skills.length>1&&!fundedGoal(s,choices.get('duo')).need)
     offer('duo','Zwei Linien können gleichzeitig arbeiten.')
   if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
-  if(suggestions.size===3) return suggestions
+  if(suggestions.size===2) return suggestions
   if(choices.has('retrofit')&&s.deliveries) {
     const quote=upgradeCandidate(s)
     if(quote?.status==='ready'&&quote.price<=careerFunds(s))
@@ -492,7 +509,6 @@ function careerPanel(s,win={}) {
   const album=panelFold('memories','Erinnerungen',latest||old?papers:paragraph('Noch keine Erfolge.'),win.albumFirst)
   const index=win.careerChapter??activeChapter(s),selected=chapters[index]
   const choices=careerOptions(s),goal=selectedGoal(s,choices)
-  if(choices.has('retrofit')&&!upgradeCandidate(s)) choices.delete('retrofit')
   const heading=careerTabs(s,index)+
     '<section class="chapter-sheet" id="chapter-sheet" role="tabpanel" aria-labelledby="chapter-'+index+'">'+
     careerMilestones(s,index,choices)

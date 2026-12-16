@@ -78,9 +78,6 @@ function orderSteps(s) {
     '<div><small>'+label+'</small><b>'+qty+'</b>'+meter(100*qty/s.job.qty)+'</div>').join('')+'</div>'
 }
 
-function singlePassage(s) {
-  return s.doors.size===1&&s.doors.has(5)&&!s.gaps?.length
-}
 function canAddDoor(s) {
   return singlePassage(s)&&s.money>=DOOR_COST
 }
@@ -98,7 +95,8 @@ function selectedGoal(s,choices) {
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
   if(key==='layout'||key==='choice') return goal
   if(key==='duo'&&productiveLines(s)<2) return gone()
-  if(key==='gain'&&!s.ambition) return {...goal,title:'Engpass beheben',anyGain:true}
+  if(key==='gain') return {...goal,score:'+20 %'}
+  if(key==='punctual') return count(s.onTime||0,5)
   if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
   if(key==='operated') {
     const plant=plantAt(s,site)
@@ -649,10 +647,7 @@ function guideAction(s,command,arg,win) {
     $('#win-water :is([data-action="buildDock"],[data-action="catalog:14"])')?.scrollIntoView({block:'center'})
   }
   if(arg==='lab') readTechnology(guideResearch(s))
-  if(arg==='market') {
-    marketIndex=s.product
-    openPanel('market')
-  }
+  if(['market','vendors','reorder'].includes(arg)) openSupplySection(s.product,arg)
   if(arg.startsWith('site-')) {
     const id=Number(arg.slice(5))
     switchWorks(s,id)
@@ -674,6 +669,8 @@ function goalHelp(arg='') {
   if(arg.startsWith('job-')) return tr('Stelle ausschreiben')+' · '+tr(lineJobs[Number(arg.slice(4))])
   if(arg.startsWith('bench-')) return tr('Packtisch')+' · '+actionHelp('panel','object')
   if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')
+  if(arg==='reorder') return tr('Einkaufsautomatik')
+  if(arg==='vendors') return tr('Lieferanten vergleichen')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')
 

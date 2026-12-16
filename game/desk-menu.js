@@ -128,6 +128,11 @@ function updateDeskMenu(s,force=false) {
   const day=Math.floor(s.time)
   if(!force&&day===deskMenu.checkedAt) return
   deskMenu.checkedAt=day
+  const chapter=deskMenu.querySelector('.menu-chapter')
+  if(chapter) {
+    const i=activeChapter(s)
+    setLabel(chapter,tr('Kapitel')+' '+(i+1)+' · '+tr(chapters[i].title))
+  }
   const badges=deskBadges(deskMenu.dataset.department,s)
   for(const badge of deskMenu.querySelectorAll('small')) {
     const [label='',level='']=badges[badge.parentNode.dataset.destination]||[]
@@ -163,7 +168,15 @@ function showDeskMenu(trigger,focus=false) {
     else if(deskArt[id]) button.innerHTML=deskIcon(id)
     else button.append(panelIcon(id))
     button.firstElementChild.setAttribute('aria-hidden','true')
-    button.append(tr(deskLabels[id]||titles[id]),document.createElement('small'))
+    const label=tr(deskLabels[id]||titles[id])
+    if(id==='career') {
+      const title=document.createElement('span')
+      const chapter=document.createElement('span')
+      chapter.className='menu-chapter'
+      title.append(label,chapter)
+      button.append(title)
+    } else button.append(label)
+    button.append(document.createElement('small'))
     deskMenu.append(button)
   }
   updateDeskMenu(state,true)

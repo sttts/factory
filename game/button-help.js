@@ -13,7 +13,7 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
-  if(btn.closest('#party')&&!btn.dataset.panel) return tr('Feier schließen. Das Bild bleibt unter Ziele & Erinnerungen.')
+  if(btn.closest('#party')&&!btn.dataset.panel) return tr('Feier schließen. Das Bild bleibt unter Karriere → Erinnerungen.')
   if(btn.dataset.action==='readingSize') return actionHelp('readingSize',btn.getAttribute('aria-pressed')==='true'?'restore':'open')
   if(btn.dataset.news) return actionHelp(btn.dataset.news==='open'?'extraPage':'close')
   if(btn.dataset.call) return guidanceHelp(btn)
@@ -311,10 +311,12 @@ function slideDealHelp(e) {
 }
 
 function installButtonHelp() {
+  // Mobile WebKit can synthesize a mouse hover over tools revealed by a tap.
+  let touchUntil=0
   $('#deals').addEventListener('touchmove',slideDealHelp,{passive:false})
   document.addEventListener('pointerover',e=>{
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
-    if(e.pointerType!=='touch'&&!e.buttons&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
+    if(e.pointerType!=='touch'&&!e.buttons&&performance.now()>=touchUntil&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
   },true)
   document.addEventListener('pointerout',e=>{
     if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
@@ -346,7 +348,8 @@ function installButtonHelp() {
       if(!hint.button.deal||!$('#deals').icons||!held&&!$('#earlierDeals').hidden) dismissButtonHelp()
     }
   },true)
-  document.addEventListener('pointerup',()=>{
+  document.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch') touchUntil=performance.now()+500
     if(hint?.mode!=='touch') return
     if(!held||hint.tile) dismissButtonHelp()
   },true)

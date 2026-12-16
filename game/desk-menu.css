@@ -38,6 +38,7 @@ header [aria-controls=deskMenu][aria-expanded=true]:not(#guide)::before,#guide[a
   border-radius:4px; border-color:transparent; color:var(--ink);
   background:linear-gradient(to right,#c9e6e5 51px,#84aeaf 51px 52px,#e6f4f4 52px)
 }
+#deskMenu .menu-chapter { display:block; font-size:13px; font-weight:normal; margin-top:2px; color:#245659 }
 #deskMenu button+button { margin-top:2px }
 #deskMenu svg,#deskMenu canvas { width:40px; height:auto; pointer-events:none }
 #deskMenu button:is(:hover,:focus) { background:#90dfcf; outline:none; border-color:var(--ink) }

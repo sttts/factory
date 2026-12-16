@@ -109,7 +109,7 @@ test('18 sheets committed to the last 18 boxes leave no stock for a confirmed or
   assert.deepEqual([...results],[0,1,1,1])
 })
 
-test('a third line needs net receipts on both lines, demand and an improvement, without blocking manual plans',()=>{
+test('a third line requires earned receipts and demand without manufacturing a problem first',()=>{
   const proof=model(`
     const s=startShift()
     s.lines=[{id:2,done:1,product:9}]
@@ -128,7 +128,7 @@ test('a third line needs net receipts on both lines, demand and an improvement, 
     settleCustomer(s,side)
     const idle=expansionProof(s,false)
 
-    // A fitted part alone is not evidence that the actual bottleneck improved.
+    // Solving an incidental problem does not decide the owner’s next investment.
     s.firstRetrofit={month:1}
     const improve=expansionProof(s,true)
     s.achievements={duo:{},relief:{}}
@@ -138,7 +138,7 @@ test('a third line needs net receipts on both lines, demand and an improvement, 
     s.history[0].operating=-10
     ;[pending,loss,unrelated,idle,improve,ready,weak,expansionProof(s,true)]
   `)
-  assert.deepEqual([...proof],['pair','pair','pair','demand','improve',undefined,'stable','quarter'])
+  assert.deepEqual([...proof],['pair','pair','pair','demand',undefined,undefined,'stable','quarter'])
 })
 
 test('a late shipment resets the chain, a repeat customer is counted separately',()=>{

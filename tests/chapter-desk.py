@@ -43,12 +43,15 @@ def play(engine, width, height):
         # catches WebKit moving a just-selected card out of sight when an open list is rebuilt.
         js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
         act(page.locator('#guide'))
-        assert page.locator('#deskMenu [role=menuitem]').all_text_contents() == ['Aktuelles Ziel', 'Karriere']
+        entries = page.locator('#deskMenu [role=menuitem]').all_text_contents()
+        assert entries == ['Aktuelles Ziel', 'KarriereKapitel 1 · Die ersten Gewinne'], entries
         act(page.locator('#deskMenu [data-destination=career]'))
         assert panel.locator('[role=tab]').count() == 5
         assert panel.locator('[role=tab][aria-disabled=true]').count() == 4
         assert not panel.locator('[data-action="ambition:auto"]').count()
-        assert not panel.locator('.goal-list > [data-goal=punctual]').count()
+        # A healthy opening never offers emergency work, even in the full manual list.
+        for key in ('punctual', 'gain', 'crossing', 'wear', 'repair'):
+            assert not panel.locator(f'.goal-list [data-goal="{key}"]').count(), key
         assert not panel.locator('.last-party:visible').count()
         assert not js('state.ambition')
         act(fold('all-goals').locator(':scope > summary'))
