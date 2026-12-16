@@ -504,7 +504,7 @@ function paymentReport(s) {
     row('Bereits gebucht',signedCents(outlook.posted))+
     row((outlook.customer||'Auftrag')+' · '+(outlook.invoice?'Rechnung':'Nach direkten Kosten'),signedCents(outlook.incoming))+
     row('Weitere Betriebsausgaben',signedCents(-outlook.bills))+
-    row('Prognose · '+outlook.count+' / 3',signedCents(outlook.net))+
+    row('Prognose · Zahlungen · '+outlook.count+' / 3',signedCents(outlook.net))+
     (outlook.after?row('Danach fällig',signedCents(-outlook.after))+
       row('Nach diesen Rechnungen',signedCents(outlook.net-outlook.after)):'')+
     group(outlook.invoice||s.job||s.orderQueue.length?link('Auftragsbuch','order'):
@@ -561,7 +561,7 @@ function cashProof(s) {
     const bill=s.accounts.length?paymentOutlook(s):null
     const base=carriedOperating(s)
     const costs=bill?.bills||0
-    next=row('Letzte zwei samt Kosten',signedCents(base))+
+    next=row('Letzte zwei Zahlungen inkl. Kosten',signedCents(base))+
       (costs?row('Weitere Betriebsausgaben',signedCents(-costs)):'')+
       row('Fürs nächste Plus',unitMark(Math.max(1,1-base+costs)/100))+
       (bill?row((bill.customer||'Rechnung')+' · '+dateAt(bill.due),signedCents(bill.incoming)):'')

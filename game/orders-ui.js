@@ -435,8 +435,8 @@ function currentTerms(s,id) {
   if(!seen.has(id)) seen.set(id,s.contracts[id])
   return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
-function spotOrderButton(s,id) {
-  return button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
+function spotOrderButton(s,id,label='Tagespreis') {
+  return button(label+' · 24 × '+unitMark(s.prices[id]),'spot:'+id)
 }
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length

@@ -76,7 +76,8 @@ function seriesGuide(s,goal,card) {
   const lot=row(properName(tr(quote.order.name)),quote.order.qty+' Stück')
   const low=!quote.affordable&&quote.minimum!=null?row('Tiefster Kontostand bis '+dateAt(quote.due),profitLabel(quote.minimum)):''
   const estimate=panelFold('series-budget','Finanzbedarf · Schätzung',row('Gewinn',profitLabel(quote.net))+openingBudgetRows(s,quote))
+  const accept=s.job||s.orderQueue.length?'In Warteliste aufnehmen':'Jetzt annehmen'
   const alternative=spot?panelFold('series-spot','Tagespreis · 24 Stück · Zahlung bei Abholung.',
-    row('Gewinn',profitLabel(spot.net))+openingBudgetRows(s,spot)+(canSpot?group(spotOrderButton(s,id)):'')):''
+    row('Gewinn',profitLabel(spot.net))+openingBudgetRows(s,spot)+(canSpot?group(spotOrderButton(s,id,accept)):'')):''
   return card('machines',title,tip,actions,badge+openingEquipment(s,quote)+lot+low,alternative+estimate)
 }

@@ -39,7 +39,12 @@ def check_injury(browser, touch):
             for(const press of s.presses) press.made=60
             s.delivered=54
             s.lift.load=6
-            s.job.autoPacks=4
+            if(key==='automatic') {
+                grantTechnology(s,9)
+                installBuilding(s,remedySite(s,'conveyor','pack',[9,7]).cells[0])
+                if(!packingMachine(s)) throw Error('missing conveyor')
+                s.job.autoPacks=4
+            }
             s.purchasesLearned=2
             s.network.holiday='offen'
             if(key!=='layout') chooseAmbition(s,key)
@@ -333,6 +338,7 @@ def play(browser, touch):
     assert spot.locator('.row').filter(has_text='Gewinn').locator('.gain').inner_text() == js(
         'unitMark(orderCost(state,marketLot(state,1)).net)')
     assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
+    assert 'In Warteliste aufnehmen' in spot.locator('[data-action="spot:1"]').inner_text()
     capture('alternative')
     assert js('!state.orderQueue.length')
 

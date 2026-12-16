@@ -152,7 +152,7 @@ Gewinn · 6 Monate|Profit · 6 months|Bénéfice · 6 mois|Utile · 6 mesi|Benef
 Zuletzt im Dispo|Last overdraft use|Dernier découvert|Ultimo scoperto|Último descubierto|直近の当座貸越|上次透支
 Ergebnis und Rücklage|Results and reserve|Résultats et réserve|Risultati e riserva|Resultados y reserva|成績と準備金|业绩与储备金
 Alle Kapitel|All chapters|Tous les chapitres|Tutti i capitoli|Todos los capítulos|全章|所有章节
-Letzte zwei samt Kosten|Last two including costs|Deux derniers paiements, frais inclus|Ultimi due incassi, costi inclusi|Dos últimos cobros con gastos|直近2件の入金と費用|最近两笔收款扣除成本
+Letzte zwei Zahlungen inkl. Kosten|Last two payments including costs|Deux derniers paiements, frais inclus|Ultimi due incassi, costi inclusi|Dos últimos cobros con gastos|直近2件の入金と費用|最近两笔收款扣除成本
 Fürs nächste Plus|Needed to turn positive|Pour repasser en positif|Per tornare in attivo|Para volver a positivo|黒字化に必要な額|下次转正所需
 Die älteste Zahlung fällt heraus. Vergleiche, was vom nächsten Auftrag nach Kosten bleibt.|The oldest payment drops out. Compare what the next order brings in after costs.|Le paiement le plus ancien sort du calcul. Compare ce que rapporte la prochaine commande après déduction des frais.|Il pagamento più vecchio esce dal calcolo. Confronta quanto resta del prossimo ordine al netto dei costi.|Se descarta el cobro más antiguo. Compara cuánto queda del próximo pedido tras descontar los gastos.|一番古い入金は集計から外れます。次の注文で費用を引いた後にいくら残るか比べましょう。|最早一笔收款将不再计入。比较下个订单扣除成本后能留下多少钱。
 Laufende Fertigungen|Lines in operation|Lignes en activité|Linee operative|Líneas en marcha|稼働ライン|运行中的生产线
