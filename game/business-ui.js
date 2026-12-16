@@ -217,7 +217,7 @@ function supplyPictures(s,item,canvases,quantities) {
 
 // Count freight separately from stock. Goods being carried are between the two piles.
 function supplyHint(s,item,tip) {
-  const {stock,left}=item
+  const {stock,left,failedVendor}=item
   const {id}=stock
   const {yard,unloading,moving,machines,substitutes,inbound}=stockLocations(s,stock)
   const stored=yard+unloading+substitutes
@@ -231,11 +231,13 @@ function supplyHint(s,item,tip) {
   const late=margin<0
   const timely=left!==null&&margin>=0
   const status=late?'! '+supplier:timely?'✓ '+tr('Pünktlich')+' · '+supplier:supplier
+  const failure=failedVendor?'<strong class="loss"><s>'+failedVendor+'</s> · '+tr('pleite')+'</strong>':''
+  const carrier=failedVendor&&!source?'':'<strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong>'
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
   const card='<div class="stock-route">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div><div class="stock-mode"><strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong><span>'+mode+'</span></div>'
+    '</div><div class="stock-mode">'+carrier+failure+'<span>'+mode+'</span></div>'
   const key=[card,id,year(s),item.source].join('|')
   if(hint.route===key) return
   tip.innerHTML=card
@@ -280,6 +282,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
   if(state.guidance?.buyingIntroduced||active) summary.push(label,owner)
+  if(item.failedVendor) summary.push(item.failedVendor+' · '+tr('pleite'))
   if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
   else if(follow) summary.push(tr('Für den Folgeauftrag'))
   if(incoming) summary.push(tr(item.source)+' +'+incoming)
@@ -296,6 +299,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   const title=item.blocked?tr(item.blocked):waiting?tr(item.detail):lead&&(!active||late)?tr('Bestellen'):
     incoming?'+'+incoming+' '+material:tr(item.title)
   if(item.blocked) summary.push(tr(item.blocked))
+  btn.toggleAttribute('data-supplier-failed',!!item.failedVendor)
   btn.toggleAttribute('data-arrival',arriving)
   setLabel(btn.querySelector('strong'),title)
   setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
@@ -332,7 +336,7 @@ const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
 // Keep warnings local to the current game and material. A clock refresh must never replay a pulse.
 function dealSignal(btn,item,active) {
   const tone=item.stock?btn.dataset.supplyTone:btn.dataset.tone
-  const alert=tone==='late'||tone==='blocked'
+  const alert=tone==='late'||tone==='blocked'||!!item.failedVendor
   const watch=tone==='low'||tone==='soon'
   const danger=alert?'alert':watch?'watch':''
   const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
@@ -737,7 +741,8 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
   const free=storage(s).free
-  const {stock,next,timing,gap,lots:qty,suggested,limit,issue}=supplyAdvice(s,id)
+  const {stock,next,timing,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id)
+  const failed=s.vendor===s.embargo
   const showSettings=!!s.guidance?.buyingIntroduced
   $('#supplySettings').parentElement.hidden=!showSettings
   if(showSettings) {
@@ -762,7 +767,9 @@ function refreshSuppliers(s) {
     product.value=id
   }
   setLabel($('#supplyStock'),tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
-  setLabel($('#supplyScope'),tr(supplierScope))
+  const scope=$('#supplyScope')
+  setLabel(scope,tr(failed?'Wechsle zu einem anderen Lieferanten.':supplierScope))
+  scope.classList.toggle('loss',failed)
   setLabel($('#supplyTerms strong'),tr('Lieferant'))
   setLabel($('#supplyTerms span'),tr('Stückpreis'))
   setLabel($('#supplyTerms b'),tr('Lieferzeit'))
@@ -774,7 +781,7 @@ function refreshSuppliers(s) {
     setLabel(btn.querySelector('span'),btn.disabled?tr('pleite'):tr(unitMark(offer(s,id,k))))
 
     // These quotes apply only to new orders. Keep delays on a paid shipment with its own carrier.
-    const late=!btn.disabled&&!s.purchase&&!next&&gap!==null&&stock.cover<lead
+    const late=!btn.disabled&&compare&&stock.cover<lead
     btn.toggleAttribute('data-late',late)
     setLabel(btn.querySelector('b'),btn.disabled?'—':(late?'! ':'')+dealClock(lead))
   }
@@ -784,7 +791,7 @@ function refreshSuppliers(s) {
 
   // Keep the arrival clock and disabled lots current without interrupting taps or keyboard focus.
   const inbound=$('#inbound'),lots=$('#purchaseLots'),p=s.purchase
-  lots.hidden=!!p
+  lots.hidden=!!p||failed
   inbound.classList.toggle('late',p?.product===id&&next?.source==='Lieferant'&&gap<0)
   if(p) {
     const name=tr(shipmentTerms(s,p))
@@ -795,6 +802,7 @@ function refreshSuppliers(s) {
     inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }
+  if(failed) return setLabel(inbound,'')
   setLabel(inbound,limit?tr('Bestellen')+' · '+tr(products[id].material)+' · '+vendors[s.vendor]:tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{

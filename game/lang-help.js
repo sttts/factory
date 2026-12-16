@@ -9,6 +9,7 @@ Angenommen|Accepted|Acceptée|Accettato|Aceptado|受注済み|已接受
 {0} vorgemerkt|{0} queued|{0} en attente|{0} in coda|{0} en cola|予約 {0}|待生产 {0}
 In Produktion|In production|En production|In produzione|En producción|生産中|生产中
 Verbindlich|Binding|Ferme|Vincolante|En firme|確定済み|已签约
+Lieferant wechseln|Switch supplier|Changer de fournisseur|Cambia fornitore|Cambiar proveedor|仕入先を変更|更换供应商
 Lieferanten|Suppliers|Fournisseurs|Fornitori|Proveedores|仕入先|供应商
 Automatik an|Automation on|Mode auto activé|Automazione attiva|Automatización activa|自動モードオン|自动模式已开启
 Automatik aus|Automation off|Mode auto désactivé|Automazione disattivata|Automatización desactivada|自動モードオフ|自动模式已关闭

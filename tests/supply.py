@@ -165,6 +165,34 @@ def check(engine):
         assert 'Fa. Mittelmaß' in tip.inner_text() and 'Eil & Teuer' not in tip.inner_text()
         js("save=>{state=deserialize(save);updateUI(true)}", saved)
 
+        # A vendor failure cannot cancel or cross out another carrier's paid lorry.
+        js("state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};disaster(state,'Lieferantenpleite');updateUI(true)")
+        tip.locator('.stock-mode s').wait_for()
+        assert tip.locator('.stock-mode s').inner_text() == 'Meyer & Söhne'
+        assert 'Fa. Mittelmaß' in tip.inner_text() and js('state.purchase.vendor===1')
+        js("chooseVendor(state,1);disaster(state,'Lieferantenpleite');state=deserialize(serialize(state));updateUI(true)")
+        page.wait_for_function("document.querySelector('.stock-mode s')?.textContent==='Fa. Mittelmaß'")
+        assert not js("state.purchase") and 'pleite' in tip.inner_text()
+        assert 'Lieferant wechseln' in supply.inner_text()
+        assert supply.evaluate("b=>b.hasAttribute('data-supplier-failed')&&!b.hasAttribute('data-quiet')")
+        assert tip.locator('.stock-mode s').evaluate("e=>getComputedStyle(e).textDecorationLine==='line-through'")
+        assert not js("businessAdvice(state).some(a=>a.topic==='supply'&&a.vendor===state.embargo)")
+        capture('failed-vendor', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
+        supply.click()
+        menu = page.locator('#supplierMenu')
+        assert 'Wechsle zu einem anderen Lieferanten.' in menu.inner_text()
+        assert menu.locator('#purchaseLots').is_hidden()
+        assert menu.locator('#suppliers button').nth(1).is_disabled()
+        if '--capture' in sys.argv and engine.name == 'chromium':
+            menu.screenshot(path=dist / 'failed-menu.png')
+        cash = js('state.money')
+        menu.locator('#suppliers button').last.click()
+        assert js('state.vendor===2&&!state.purchase&&state.money') == cash
+        assert menu.locator('#purchaseLots').is_visible()
+        assert not supply.evaluate("b=>b.hasAttribute('data-supplier-failed')")
+        page.keyboard.press('Escape')
+        js("save=>{state=deserialize(save);updateUI(true)}", saved)
+
         # The stock should follow the relocated input machine even when the stand used to disappear.
         js("""()=>{
             const s=state

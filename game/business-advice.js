@@ -63,6 +63,9 @@ function supplyCall(s,add) {
     if(id==null||dockMissing(s,id)) continue
     const stock=stockForecast(s,id)
     const loads=incomingSupplies(s,id),next=loads[0]
+
+    // The persistent failure alert already links to the comparison. Do not quote the bankrupt supplier.
+    if(!next&&s.vendor===s.embargo) continue
     const truck=s.purchase?.product===id?s.purchase:null
     const gap=supplyGap(stock,loads)
     const {lead,missing,margin,preview,planned,pending}=purchaseWindow(s,stock,loads)

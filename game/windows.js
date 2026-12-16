@@ -203,7 +203,8 @@ function supplyAdvice(s,id) {
     cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
     arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
   const balance=gap===null?'':'\n'+tr(cover<arrival?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
-  return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')+balance}
+  const compare=!p&&!next&&margin!==null
+  return {stock,next,limit,waiting,issue,suggested,lots,gap,compare,timing:times.filter(Boolean).join(' · ')+balance}
 }
 
 const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
@@ -234,12 +235,15 @@ function marketPanel(s) {
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
   const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
     row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase'))+'</div>':''
-  const action=!limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
+  const failed=s.embargo===s.vendor
+  const action=failed?'':!limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))
   const dock=activeDock(s,'Eingang')
-  const suppliers=vendors.map((v,k)=>button('<span>'+v+'</span><b>'+(k===s.embargo?'Lieferant gesperrt':
+  const suppliers=vendors.map((v,k)=>button('<span>'+(k===s.embargo?'<s>'+v+'</s>':v)+'</span><b>'+(k===s.embargo?'pleite':
     unitMark(offer(s,i,k))+' · '+dealClock(motionSeconds(deliveryDays(k,dock))))+'</b>','vendor:'+k,k===s.embargo||k===s.vendor))
   const compare='<div class="vendor-options">'+suppliers.join('')+'</div>'
+  const supplier=failed?'<small class="loss">Wechsle zu einem anderen Lieferanten.</small>'+compare:
+    row('Lieferant',vendors[s.vendor]+' · '+unitMark(offer(s,i)))+panelFold('vendors','Lieferanten vergleichen',compare)
   return buyingChoice(s,i)+'<section class="desk-focus">'+
     row('<strong>'+p.material+'</strong>',button('Produktkatalog','catalog:'+i))+
     row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+
@@ -248,8 +252,7 @@ function marketPanel(s) {
     (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
     (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
     incoming+'<small class="vendor-scope">'+supplierScope+'</small>'+
-    row('Lieferant',vendors[s.vendor]+' · '+unitMark(offer(s,i)))+
-    (s.embargo===s.vendor?compare:panelFold('vendors','Lieferanten vergleichen',compare))+
+    supplier+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
       row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+

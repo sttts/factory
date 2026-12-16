@@ -190,6 +190,17 @@
   #deals [data-supply-tone] b { padding-inline:2px }
 }
 
+/* An unavailable supplier needs a replacement even after the initial flash has faded. */
+#deals [data-supplier-failed] {
+  background:linear-gradient(#ffddd1,#ffa996); box-shadow:inset 0 0 0 2px #b23122
+}
+#deals [data-supplier-failed] strong { font-size:clamp(12px,7cqw,15px); color:#831711 }
+.stock-mode s,#suppliers button:disabled strong,.vendor-options s {
+  text-decoration:line-through 2px #a32916; color:#92251a
+}
+#supplyScope.loss { color:#a32916 }
+#suppliers button:disabled { filter:none; opacity:1; background:#e9dfcf; color:#92251a }
+
 /* A compact stack of illustrated order slips above the clocks. */
 #deals [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
 #deals [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }

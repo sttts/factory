@@ -275,7 +275,7 @@ function outstandingNotices(s,report) {
   if(s.embargo===s.vendor) {
     const period=monthWindow(s.month-s.month%vendorReviewMonths,vendorReviewMonths)
     if(Number.isFinite(s.embargoStart)&&s.embargoStart>period.start) period.start=s.embargoStart
-    add('supplier','critical','Lieferant gesperrt',vendors[s.vendor],'market','Einkauf',period)
+    add('supplier','critical','Lieferantenpleite',vendors[s.vendor],'market','Ersetzen',period)
   }
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
     add('board','critical','Letzte Warnung des Aufsichtsrats','Vertrauen · '+s.listing.trust+' %','exchange','Börse')

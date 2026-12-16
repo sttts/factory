@@ -195,7 +195,7 @@ function* availableEvents(s,include) {
   if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',
     tr('Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.'),6)
   if(s.cart.stopped&&fresh('jam')) yield tip('jam',$('#guide'),'Durchgang blockiert',panelAdvice('cart',s))
-  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferant gesperrt',
+  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferantenpleite',
     tr('Wechsle zu einem anderen Lieferanten.'),8)
   if(s.completedResearch!=null&&fresh('invention')) yield tip('invention',$('[data-deal=lab]'),'Serienreif',
     tr('Der grüne Haken führt direkt zum neuen Produkt, zur Bauvorschau oder zum verbesserten Verfahren.'),0)
