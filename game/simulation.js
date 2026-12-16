@@ -483,6 +483,9 @@ function tick(s, dt = step, observe=true) {
     if(s.network.plants.some(p=>p.offer)||s.incident) advanceChronicle(s,true)
     else closeTales(s)
   }
+
+  // Settle all costs of this tick before testing the reserve.
+  checkChapters(s)
 }
 
 // Both original presses retain their assigned foundations and can be replaced at the same spot.

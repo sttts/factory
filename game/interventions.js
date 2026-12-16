@@ -122,6 +122,8 @@ function finishFollowup(s,f,result,ranked) {
     if(remark) announce(s,remark,'info','constraints','floor-result')
     return
   }
+  if(['door','route','stagger'].includes(f.action))
+    noteCareerChoice(s,'layout',{action:f.action,product:f.product,before:f.before,after:f.after,span:f.span})
   noteAchievement(s,'relief',{action:f.action,stage:f.stage,before:f.before,after:f.after,span:f.span,
     product:f.product,line:f.line,queue:f.queue})
   if(f.before>0&&f.after>=1.2*f.before) careerFirst(s,'gain',{product:f.product,before:f.before,after:f.after})

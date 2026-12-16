@@ -306,7 +306,7 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   const practice=!automatic&&markManualSupply(s,product)
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
-  if(practice) s.purchase.practice=practice
+  if(practice) Object.assign(s.purchase,{practice:true,lesson:practice})
   if(!automatic) manualRoutine(s,'buying')
   return true
 }
@@ -320,10 +320,7 @@ function startJob(s,job,quiet=false) {
     releaseInputs(s,0)
   }
   s.job={...(job.estimate?job:signedOrder(s,job)),started:s.time}
-  if(s.manualFollowOn===s.product) {
-    s.job.manualSupply=s.job.since
-    delete s.manualFollowOn
-  }
+  if(s.job.lessonId) s.job.manualSupply=s.job.since
   s.delivered=0
   startStations(s,changed)
   if(!quiet) announce(s,job.name+' bestellt '+job.qty+' '+products[job.product].name+'.','info','order','order')
@@ -336,6 +333,7 @@ function paidMainLot(s,margin) {
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
+  if(j.lessonId&&s.purchase?.lesson?.id===j.lessonId) s.purchase.lesson.finished=true
   delete s.setup
   if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
@@ -574,7 +572,9 @@ function bindingOrder(o) {
 function selectOrder(s,order,source='manual') {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
-  if(order===s.contracts[order.product]) {
+  const quote=order===s.contracts[order.product]
+  order=practiceOrder(s,order,source)
+  if(quote) {
     forgetOffer(s,order.product)
     dismissNotice(s,'launch:'+order.product)
   }

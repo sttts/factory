@@ -182,6 +182,7 @@ function sellDepot(s,id,m,qty) {
   if(!p?.owned||!Number.isInteger(qty)||qty<1||!products[m]||p.stock[m]<qty) return
   const revenue=depotProceeds(s,m,qty)
   p.stock[m]-=qty
+  operatingSite(s,p,'sell',qty)
   p.net+=revenue
   book(s,revenue,siteFor(p).name+' · '+products[m].material,'sale',addresses[id].gate,id)
 }
@@ -294,6 +295,7 @@ function sellFinished(s,p,reserve=0) {
   if(!qty) return
   p.finished-=qty
   p.sold+=qty
+  operatingSite(s,p,'sell',qty)
   recordSales(s,site.product,qty,p.id)
   p.nextSales-=qty
   p.net+=revenue
@@ -414,6 +416,7 @@ function runNeighbour(s,p,site,dt) {
     if(amount===undefined) return
     p.started=false
     p.finished++
+    operatingSite(s,p,'produce',1)
     p.completed++
     p.produced++
     editionOutput(s,site.product,p)
@@ -476,6 +479,7 @@ function operatePlant(s,p) {
   if(s.money<costs+fee) qty=0
   p.output=qty
   p.produced+=qty
+  operatingSite(s,p,'produce',qty)
   if(qty) {
     recordWaste(s,m,qty)
     p.stock[0]-=metal
@@ -554,6 +558,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
+  if(from) operatingSite(s,source,'dispatch',qty)
   announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
   return true
 }

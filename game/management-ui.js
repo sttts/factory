@@ -26,6 +26,9 @@ function routineOffer(s,role) {
   const label=director?siteFor(p).name:executiveNames[role][0]
   const count=director?'Übernahme':role==='buying'?'':s.routines.counts[role]+' × · Selbst entschieden'
   const action=director?'visit:'+p.id:'routineDesk:'+role
+  if(role==='buying'&&!buyerQuotes(s).some(q=>q.left>=0)) {
+    return paragraph('Erst die Lohnreserve sichern.')+group(link('Angebote vergleichen','order'),link('Kassenbuch','cash'))
+  }
   return '<div class="treeIntro">'+(count?'<small>'+count+'</small>':'')+paragraph(routineDescriptions[role])+
     group(button(label+' · '+pay,action),button('Nicht mehr vorschlagen','muteRoutine:'+role))+'</div>'
 }

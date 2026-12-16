@@ -36,7 +36,7 @@ test('old saves keep staff, paid shipments, standing terms, research, negotiatio
   for(const [name,save] of Object.entries(fixtures)) {
     const text=model(`serialize(deserialize(${JSON.stringify(JSON.stringify(save))}))`)
     const copy=JSON.parse(text)
-    assert.equal(copy.version,5)
+    assert.equal(copy.version,6)
     assert.equal(model(`serialize(deserialize(${JSON.stringify(text)}))`),text,name)
     const s=copy.state,original=save.state
     for(const key of ['money','assetValue','purchase','accounts','stock','workers','lines','union','research',

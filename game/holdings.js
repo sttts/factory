@@ -101,6 +101,8 @@ function takeShares(s,p,points,amount) {
   else if(p.shares>=51) {
     hildeTakeover(s,p)
     p.owned=true
+    delete p.firstDecision
+    delete p.firstOperation
     p.bought=s.month
     takeoverWork(s,p)
     p.net=p.produced=0

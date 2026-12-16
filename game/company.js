@@ -292,6 +292,7 @@ function labourMonth(s) {
     if(w.training) {
       // Record the first advancement by course even after a later transfer or further training.
       w.advancement??={month:s.month,level:w.ability}
+      careerFirst(s,'course',{name:w.name,serial:w.serial,level:w.ability})
       w.training=0
       delete w.absentPost
       delete w.lastStation

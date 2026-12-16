@@ -3,7 +3,7 @@
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const careerTitles={
-  buying:'Dreimal selbst eingekauft',quarter:'Kein Zufallstreffer',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
+  buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
   parallel:'Zweite Fertigung',third:'Dritte Fertigung',invention:'Eigene Forschung',retrofit:'Erste Aufrüstung',
@@ -82,7 +82,7 @@ function careerFirst(s,key,facts={}) {
   if(s.ambition===key&&(key!=='lead'||s.ambitionAt===facts.product)) chooseAmbition(s,'auto')
   if(careerDone(s,key)) return
   const event=noteAchievement(s,key,{customer:'',...facts})
-  if(!event||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
+  if(!event||Object.hasOwn(chapterTitles,key)||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
   const subject=key==='duo'?event.packs.map(p=>products[p.product].name).join(' · '):
     event.amount!=null?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
     event.works||event.customer||products[event.product].name
