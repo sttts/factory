@@ -3,6 +3,7 @@
 registerLocale(`
 Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.|Founding price through the second delivery, for up to one year.|Tarif de départ jusqu’à la deuxième livraison, un an maximum.|Prezzo di avvio fino alla seconda consegna, per un anno al massimo.|Precio inicial hasta la segunda entrega, durante un año como máximo.|創業価格は2回目の納品まで、最長1年間。|创业保底价持续至第二次交货，最长一年。
 Mindestpreis pro Stück|Minimum unit price|Prix unitaire minimum|Prezzo minimo unitario|Precio mínimo por unidad|最低単価|最低单价
+Nötiger Umsatz vor Abzügen|Sales needed before deductions|Ventes nécessaires avant déductions|Ricavi necessari prima delle trattenute|Ventas necesarias antes de deducciones|控除前の必要売上高|扣除前所需销售额
 Vorfinanzierung fehlt|Not enough cash until payment|Trésorerie insuffisante avant l’encaissement|Liquidità insufficiente fino all’incasso|Falta liquidez hasta el cobro|入金までの資金が不足|回款前资金不足
 Kundenanfragen|Customer enquiries|Demandes clients|Richieste clienti|Peticiones de clientes|取引先からの引き合い|客户询单
 Vertrieb automatisch|Automatic sales|Ventes automatiques|Vendite automatiche|Ventas automáticas|自動受注|自动接单

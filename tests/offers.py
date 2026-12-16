@@ -55,7 +55,15 @@ def check_deals(page):
     assert 'Automatisch vorgesehen' in preview.inner_text() and '36 × Blechdosen' in preview.inner_text()
     assert js('state.contracts[0].name') in preview.inner_text()
     assert js('flowAmount(automaticFollowUp(state).estimate.net,true)') in preview.inner_text()
-    js("state.contracts[0].price=.1;updateUI(true)")
+
+    # The shortfall is net cash. A sale may also trigger a tax bill before collection.
+    js("state.money=25;Object.assign(state.contracts[0],{price:8,qty:48});updateUI(true)")
+    for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        select_language(page, lang)
+        expected = js('[124.3,147.3].map(n=>tr(unitMark(n)))')
+        assert preview.locator('.row b').all_text_contents()[:2] == expected, (lang, preview.inner_text(), expected)
+        assert ('Nötiger Umsatz vor Abzügen' in preview.inner_text()) == (lang == 'de')
+    js("state.money=foundingCash;Object.assign(state.contracts[0],{price:.1,qty:36});updateUI(true)")
     assert 'Voraussichtlich unrentabel' in preview.inner_text()
     assert 'Empfohlen' not in book.inner_text() and js('!state.job && !state.orderQueue.length')
     book.locator('[data-action="accept:0"]').click()

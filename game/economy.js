@@ -543,24 +543,26 @@ function salesIssue(estimate) {
 }
 
 // This preview never reserves an offer. Check the current terms again after the loading break.
-function automaticFollowUp(s) {
+function automaticFollowUp(s,quoteSales=false) {
   if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
   const order=automaticOrder(s,s.product)
   const estimate=orderCost(s,order)
   let issue=dockMissing(s,s.product)?'Baudock fehlt':salesIssue(estimate)
 
   // Pending invoices already limit automatic purchases. Without one, this lot must carry itself.
-  let shortfall=0
+  let cashGap=0,shortfall=0
   if(!issue&&!s.job&&!s.accounts.length) {
     const {plan,transport,upkeep}=estimate
     const materials=openingInputs(s,order.product,plan)
-    const low=runway(s,order,{plan,transport,upkeep,materials}).minimum
+    const cost={plan,transport,upkeep,materials}
+    const low=runway(s,order,cost).minimum
     if(low<0) {
-      shortfall=-low
+      cashGap=-low
+      if(quoteSales) shortfall=salesToCover(s,order,cost,cashGap)
       issue='Vorfinanzierung fehlt'
     }
   }
-  return {order,estimate,issue,shortfall}
+  return {order,estimate,issue,cashGap,shortfall}
 }
 
 function bindingOrder(o) {

@@ -179,7 +179,7 @@ function scrapQuote(s) {
 }
 
 // Cash obligations through the payment date are different from costs allocated to one order.
-function runway(s,order,cost) {
+function runway(s,order,cost,receipt=0) {
   const due=cost.plan?cost.plan.payment:s.month+cost.months+(order.spot?0:s.crisis?2:1)
   if(due===null||!Number.isFinite(due)) return null
   const months=Math.max(0,due-s.month)
@@ -194,11 +194,12 @@ function runway(s,order,cost) {
     updateDebt(projected)
     return projected.money
   }
-  let minimum=projectBalance(-cost.materials-cost.transport-cost.upkeep)
+  projected.revenue+=receipt
+  let minimum=projectBalance(receipt-cost.materials-cost.transport-cost.upkeep)
   let bills=0,lastBills=0
   const monthly=recurringPayments(s)+(cost.recurring||0)
   const board=s.listing&&{...s.listing}
-  let profit=openProfit(s)
+  let profit=bankAmount(openProfit(s)+receipt)
   for(let m=s.month+1;m<=due;m++) {
     // Match monthEnd: pay the previous assessment, declare the old year before today's receipts.
     const payment=bankBill(projected,m),taxDue=projected.taxesDue
@@ -227,6 +228,21 @@ function runway(s,order,cost) {
     minimum=Math.min(minimum,projectBalance(net))
   }
   return {months,due,minimum,bills,lastBills}
+}
+
+// A taxable sale can change the next assessment and shareholder payout. Requote the whole
+// payment from the same books each time, so neither obligation is deducted twice.
+function salesToCover(s,order,cost,cashGap) {
+  let receipt=cashGap
+  for(let i=0;i<512;i++) {
+    const {minimum}=runway(s,order,cost,receipt)
+    if(minimum>=0) return receipt
+    receipt=bankAmount(receipt-minimum)
+  }
+
+  // At most 18% tax and 75% distributions leave at least 7% per step. Corrupt rates
+  // in an older save must not stall the UI. Show only the verified cash gap then.
+  return cashGap
 }
 
 // Keep products and independently saleable components on one comparable monthly scale.

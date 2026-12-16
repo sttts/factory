@@ -67,6 +67,32 @@ test('an otherwise profitable order waits for financing while an explicit manual
   assert.deepEqual([...result],[true,true,true,'fundingGap',true,true,true])
 })
 
+test('a cash injection and taxable sales cover the same gap before and after the January assessment',()=>{
+  const results=model(`
+    [[0,0],[2,0],[0,40]].flatMap(([month,shares])=>{
+      const s=startShift()
+      if(shares) tradeEquity(s,shares)
+      s.job=s.purchase=null
+      s.money=25
+      s.deliveries=2
+      s.month=month
+      s.time=month*MONTH
+      Object.assign(s.contracts[0],{qty:48,price:8,due:10})
+      const before=serialize(s)
+      const {cashGap,shortfall}=businessAdvice(s).find(i=>i.shortfall)
+      if(before!==serialize(s)) throw Error('A quote changed the books')
+      function missing(amount,kind) {
+        const copy=deserialize(before)
+        book(copy,amount,'Zahlung',kind)
+        return automaticFollowUp(copy).cashGap
+      }
+      return [cashGap,shortfall,missing(cashGap,'capital'),missing(cashGap,'sale'),
+        missing(shortfall,'sale'),missing(shortfall-.01,'sale')]
+    })
+  `,['business-advice'])
+  assert.deepEqual([...results],[103.3,121.3,0,15,0,.01,103.3,103.3,0,0,0,.01,103.3,147.37,0,27.26,0,.01])
+})
+
 test('every unpaid shipment protects the next payroll, energy and a repair without blocking a manual purchase',()=>{
   const result=model(`
     const s=startShift()
