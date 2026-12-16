@@ -112,7 +112,7 @@ test('18 sheets committed to the last 18 boxes leave no stock for a confirmed or
 test('a third line needs net receipts on both lines, demand and an improvement, without blocking manual plans',()=>{
   const proof=model(`
     const s=startShift()
-    s.lines=[{id:2,done:1}]
+    s.lines=[{id:2,done:1,product:9}]
     s.mainMargins=[50,40]
     s.month=6
     s.history=[5,4,3,2,1,0].map(month=>({month,profit:1,operating:5}))
@@ -120,6 +120,12 @@ test('a third line needs net receipts on both lines, demand and an improvement, 
     paidSideLot(s,2,-5)
     const loss=expansionProof(s,true)
     paidSideLot(s,2,30)
+    const unrelated=expansionProof(s,true)
+    const main={name:'A',product:s.product,qty:12,amount:20,mainMargin:11}
+    const side={name:'B',line:2,product:9,qty:12,amount:40,lineMargin:30}
+    linkLots(s,ensureLot(s,main),ensureLot(s,side))
+    settleCustomer(s,main)
+    settleCustomer(s,side)
     const idle=expansionProof(s,false)
     const improve=expansionProof(s,true)
     s.achievements={duo:{},relief:{}}
@@ -127,9 +133,9 @@ test('a third line needs net receipts on both lines, demand and an improvement, 
     s.history[4].profit=-6
     const weak=expansionProof(s,true)
     s.history[0].operating=-10
-    ;[pending,loss,idle,improve,ready,weak,expansionProof(s,true)]
+    ;[pending,loss,unrelated,idle,improve,ready,weak,expansionProof(s,true)]
   `)
-  assert.deepEqual([...proof],['pair','pair','demand','improve',undefined,'stable','quarter'])
+  assert.deepEqual([...proof],['pair','pair','pair','demand','improve',undefined,'stable','quarter'])
 })
 
 test('a late shipment resets the chain, a repeat customer is counted separately',()=>{

@@ -58,6 +58,9 @@ function saveLocal(key) {
 function enterGame(next,session,tempo) {
   leaveTool(false)
   state=next
+
+  // Older saves receive their immutable slot identity on entry, before the next receipt.
+  if(!state.settlements.rows.length) state.settlements.company??=gameId
   updateCompanyTitle()
   clearPlanTool()
   const view=session??startingView
