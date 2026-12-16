@@ -45,6 +45,30 @@ test('a restock belongs to its run through reload, acceptance, cancellation and 
   assert.deepEqual([...results],[1,1,0,1,0,1,0,0,1,1])
 })
 
+test('a pending v5 purchase credits only an unambiguous signed lot after the truck arrives',()=>{
+  const results=model(`
+    [true,false].map(known=>{
+      const s=startShift(undefined,1)
+      s.autoBuy=s.autoOrder=false
+      s.purchase=null
+      if(!orderMaterials(s,6)) throw Error('purchase rejected')
+      const data=JSON.parse(serialize(s)),old=data.state
+      data.version=5
+      delete old.lessonSerial
+      delete old.job.lessonId
+      delete old.purchase.lesson
+      if(!known) delete old.job.manualSupply
+      const loaded=deserialize(JSON.stringify(data))
+      if(loaded.purchasesLearned||loaded.careerChoice) throw Error('premature credit')
+      const copy=deserialize(serialize(loaded))
+      for(let i=0;i<2400&&copy.purchase;i++) tick(copy)
+      if(copy.purchase) throw Error('missing truck')
+      return [copy.purchasesLearned||0,copy.careerChoice?.qty]
+    }).flat()
+  `)
+  assert.deepEqual([...results],[1,6,0,undefined])
+})
+
 test('abandoning automatic sales releases only the pending lesson and never a completed one',()=>{
   const results=model(`
     let s=startShift(undefined,1,112350)

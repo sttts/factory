@@ -149,9 +149,10 @@ function validateChapters(s,fail) {
   if(s.lessonSerial!==undefined&&(!Number.isSafeInteger(s.lessonSerial)||s.lessonSerial<1)) fail()
   if(s.autoSupply!==undefined&&(!Number.isSafeInteger(s.autoSupply)||!products[s.autoSupply])) fail()
   const validLesson=id=>Number.isSafeInteger(id)&&id>0&&id<=s.lessonSerial
-  if(s.purchase?.lesson!==undefined) {
+  if(s.purchase?.practice===true||s.purchase?.lesson!==undefined) {
     const lesson=s.purchase.lesson
-    if(s.purchase.practice!==true||!lesson||lesson.auto!==true&&!validLesson(lesson.id)) fail()
+    if(s.purchase.practice!==true||!lesson||lesson.auto!==true&&!validLesson(lesson.id)||
+       lesson.finished!==undefined&&lesson.finished!==true) fail()
   }
   for(const order of [s.job,...s.orderQueue,...s.lines,...s.proposals||[]]) {
     if(order?.lessonId!==undefined&&!validLesson(order.lessonId)) fail()

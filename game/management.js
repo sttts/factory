@@ -76,6 +76,9 @@ function markManualSupply(s,id) {
 
   // Keep the reservation on the actual run or saved quote. Removing it also cancels the lesson.
   lot.manualSupply=lot.since??-1
+  return reserveLesson(s,lot)
+}
+function reserveLesson(s,lot) {
   lot.lessonId=s.lessonSerial=(s.lessonSerial||0)+1
   return {id:lot.lessonId}
 }

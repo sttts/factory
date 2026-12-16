@@ -210,8 +210,16 @@ function validateAssetRegister(s,fail) {
 
 // Old pending lessons are trustworthy only for an identified order. Never infer settlements from margins.
 function migrateFifthEdition(s) {
+  const next=s.manualFollowOn
   delete s.manualFollowOn
-  if(s.purchase?.practice===true&&!s.purchase.lesson) delete s.purchase.practice
+  const p=s.purchase
+  if(p?.practice!==true||p.lesson) return
+
+  // Version five stamped the intended lot with its start time. A product alone can match a replacement.
+  const lots=[s.job,...s.orderQueue,...s.lines].filter(l=>l?.product===p.product&&
+    Number.isFinite(l.since)&&l.manualSupply===l.since)
+  if(lots.length===1&&next!==p.product) p.lesson=reserveLesson(s,lots[0])
+  else delete p.practice
 }
 
 const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition,5:migrateFifthEdition}
