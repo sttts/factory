@@ -196,6 +196,8 @@ function runway(s,order,cost) {
   }
   let minimum=projectBalance(-cost.materials-cost.transport-cost.upkeep)
   const monthly=recurringPayments(s)+(cost.recurring||0)
+  const board=s.listing&&{...s.listing}
+  let profit=openProfit(s)
   for(let m=s.month+1;m<=due;m++) {
     // Match monthEnd: pay the previous assessment, declare the old year before today's receipts.
     const payment=bankBill(projected,m),taxDue=projected.taxesDue
@@ -212,7 +214,11 @@ function runway(s,order,cost) {
     const receipts=invoiceTotal(projected.accounts.filter(b=>b.month===m))
     projected.expenses+=expenses
     projected.revenue+=receipts
-    const net=receipts-expenses-payment.installment-taxDue-(projected.liabilities||0)
+
+    // The distribution uses the outgoing result. Today's payroll starts the next period.
+    const dividend=board?accrueDividend(board,m,profit)||0:0
+    profit=bankAmount(receipts-expenses)
+    const net=profit-payment.installment-taxDue-(projected.liabilities||0)-dividend
     projected.liabilities=0
     projected.accounts=projected.accounts.filter(b=>b.month>m)
     minimum=Math.min(minimum,projectBalance(net))

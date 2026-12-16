@@ -929,6 +929,7 @@ function panelText(id,s,win) {
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
         (s.lottery?.auto?row('6 aus 49 · Abo',mark(-lottoPrice)):'')+
         row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
+        (c.dividend?row('Aktionärsdividende',unitMark(-c.dividend)):'')+
         (c.movement?row(c.movement>0?'Dispo abgerufen':'Dispo getilgt',unitMark(c.movement)):'')+
         '<hr>'+row('Voraussichtlich verfügbar',bankMark(c.next))+paragraph('Vor weiteren Einkäufen und laufenden Aufträgen.')+
         group(link('Kasse','account'),link('Bank','bank'))

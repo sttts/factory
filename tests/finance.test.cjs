@@ -54,13 +54,16 @@ test('the board distributes the three closed results, the new quarter reports th
     s.autoBuy=s.autoOrder=false
     tradeEquity(s,40)
     book(s,363,'Customer','sale')
+    const before=s.money,reserve=operatingReserve(s),committed=purchaseBudget(s).committed
     roll()
     roll()
+    const forecast=forecastCash(s)
     roll()
     const result=s.listing.last,dividend=s.listing.dividend
+    const paid=[reserve,committed,Math.ceil(before-s.money),forecast.next===s.money,forecast.dividend]
     const next=roll()
-    ;[result,dividend,s.achievements.quarter.amount,next.profit,next.operating,next.cash,s.listing.result]
-  `,[321,64.2,321,-21,-21,-14720,-21])
+    ;[...paid,result,dividend,s.achievements.quarter.amount,next.profit,next.operating,next.cash,s.listing.result]
+  `,[193,3,190,true,64.2,321,64.2,321,-21,-21,-14720,-21])
 })
 
 test('sub-cent differences never produce a fictional profitable month or a complete period from gaps',()=>{
