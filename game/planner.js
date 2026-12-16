@@ -74,9 +74,9 @@ function proposeFinish(s,id) {
 }
 
 // Open a reversible, connected machine and table. The construction desk owns confirmation.
-function proposeParallel(s) {
+function proposeParallel(s,product=s.product) {
   if(floorPlan||s.remodel) return
-  const q=parallelPlan(s)
+  const q=parallelPlan(s,product)
   if(q.issue&&q.issue!=='Zu wenig Geld') {
     beginConstruction('hall')
     placementError=q.issue

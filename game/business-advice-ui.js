@@ -101,7 +101,7 @@ function businessFacts(s,item) {
     line(upgrade.name,upgrade.next,mark(upgrade.price),upgrade.seconds+' s')
     balance()
   } else if(item.parallel) {
-    line('Fertigungslinie planen',buildables[parallelTool(s)][0],mark(cost))
+    line('Fertigungslinie planen',products[item.parallel.lot.product].name,buildables[item.parallel.type][0],mark(cost))
     line('Je Linie drei Beschäftigte und ein eigener Packtisch.')
     line('Finanzbedarf',mark(item.parallel.required))
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
@@ -220,7 +220,7 @@ function performBusinessChoice(s,item,id,win) {
       if(!executive(s,live.role)) $('#win-management .manager')?.closest('.siteLine')?.scrollIntoView({block:'nearest'})
     }
   } else if(id==='parallel') {
-    proposeParallel(s)
+    proposeParallel(s,live.parallel.lot.product)
     return !!floorPlan
   } else openPanel(id)
   return true
