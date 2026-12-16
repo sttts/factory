@@ -491,6 +491,8 @@ def check(engine):
                       (!b.querySelector('b').textContent||box.querySelector('b').offsetWidth>1)&&
                       box.inert&&helpBubble.isConnected&&!panels.childElementCount
                 }"""), key
+                mode = page.locator('#buttonHelp .stock-mode span, #buttonHelp .task-mode')
+                assert mode.is_visible() and mode.inner_text().strip(), key
                 if key == 'purchase':
                     assert page.locator('#buttonHelp .stock-stop canvas').count() == 3
                 if key == 'production':

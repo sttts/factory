@@ -55,6 +55,7 @@ def check(engine):
         assert js("hits.some(h=>h.summary==='An den Maschinen'&&h.detail.includes('18 × Stahlblech'))")
         assert supply.get_attribute('data-supply-tone') == 'safe'
         assert 'Automatik' not in tip.inner_text()
+        assert tip.locator('.stock-mode span').inner_text() == 'Du bestellst selbst'
         assert supply.get_attribute('data-responsibility') == 'owner'
         assert js("""[...document.querySelectorAll('#business [data-deal]')].every(b=>
           b.dataset.responsibility&&b.getAttribute('aria-description')&&
