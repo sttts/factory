@@ -137,6 +137,12 @@ function paidPair(s,current=false) {
     p.product===(p.line?s.lines.find(l=>l.id===p.line)?.product:s.product)))
 }
 
+// Count the best overlapping pair. Two independent first payments still need a profitable partner.
+function paidDuoProgress(s) {
+  if(paidPair(s)) return 2
+  return s.settlements.links.some(link=>link.first)?1:0
+}
+
 // Older saves have outstanding invoices but no reliable order of payments. Begin the cash clock at takeover.
 function restoreSettlements(s,fail) {
   if(s.settlements===undefined) {

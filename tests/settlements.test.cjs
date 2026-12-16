@@ -152,6 +152,65 @@ test('the 25th payment cannot forget a pending pair, its baseline, or the identi
   assert.deepEqual([...results],[24,1900,6900,false,true,true,6800,0,2,3,false])
 })
 
+test('the guide, goal menu and chapter track the same paid pair across losses, competing overlaps and reloads',()=>{
+  const results=model(`
+    let s=startShift(undefined,0,112350)
+    s.money=1000
+    s.skills.push(2)
+    for(const product of [0,2]) {
+      const x=product?4:8
+      const press=installBuilding(s,footprint('press',x,8,0))
+      const table=installBuilding(s,footprint('bench',x+1,5,0))
+      if(!commission(s,press,table,product)) throw Error('Missing second line')
+      s.lines.at(-1).done=1
+    }
+    chooseAmbition(s,'paidDuo')
+    const invoice=(line,margin=5)=>{
+      const a={name:'Z',qty:12,since:s.time,amount:20,month:1,product:line===2?2:0,
+        ...(line?{line,lineMargin:margin}:{mainMargin:margin})}
+      s.accounts.push(a)
+      return ensureLot(s,a)
+    }
+    const pay=id=>settleCustomer(s,s.accounts.find(a=>a.lotId===id))
+    const check=progress=>{
+      const score=progress+' / 2'
+      const guide=nextGuideGoal(s)
+      const readings=[guide.score,careerOptions(s).get('paidDuo')?.score,requirementValue(s,'paidDuo')]
+      if(guide.key!=='paidDuo'||guide.progress!==progress||readings.some(value=>value!==score))
+        throw Error(score+' expected, got '+readings)
+    }
+
+    // Earlier profitable jobs on the same lines are unrelated. Neither can start a paid pair.
+    pay(invoice(1))
+    pay(invoice(2))
+    const main=invoice(0),side=invoice(1),loss=invoice(2,-1)
+    linkLots(s,main,loss)
+    linkLots(s,side,loss)
+    check(0)
+    pay(side)
+    check(1)
+    pay(main)
+    s=deserialize(serialize(s))
+    check(1)
+    pay(loss)
+    check(0)
+
+    // One bad partner leaves the other overlap alive. Both winning receipts belong to side lines.
+    const a=invoice(1),b=invoice(2),c=invoice(0,-2)
+    linkLots(s,a,b)
+    linkLots(s,b,c)
+    pay(b)
+    pay(c)
+    s=deserialize(serialize(s))
+    check(1)
+    pay(a)
+    s=deserialize(serialize(s))
+    ;[paidDuoProgress(s),...s.achievements.paidDuo.payments.map(p=>p.line),
+      requirementValue(s,'paidDuo'),careerOptions(s).has('paidDuo'),nextGuideGoal(s).key!=='paidDuo']
+  `,['guide','guide-stages','series-goal','career-ui','exchange-ui'])
+  assert.deepEqual([...results],[2,2,1,'✓ Nov 1950',false,true])
+})
+
 // Use both real packers, the side gate and the main dispatch. Fail on the founding lot and keep measuring.
 test('a loss on the first overlapping pair does not hide a later profitable one, including reload at the gate',()=>{
   const result=model(`

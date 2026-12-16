@@ -75,7 +75,7 @@ function careerOptions(s) {
   if(!s.careerChoice) add('choice','0 / 1')
   if(!careerDone(s,'paidStreak')) add('paidStreak',positiveStreak(s)+' / 3')
   if(!careerDone(s,'chapter2')) add('paidCash',signedCents(paidWindow(s)))
-  if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo','0 / 2')
+  if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo',requirementValue(s,'paidDuo'))
 
   // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
   const race=marketChallenge(s)
@@ -525,6 +525,7 @@ function requirementValue(s,key) {
   if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
     case 'paidStreak':return positiveStreak(s)+' / 3'
+    case 'paidDuo':return paidDuoProgress(s)+' / 2'
     case 'profit':return '—'
     case 'capital':return mark(earnedWealth(s))+' / 1.000 M'
     case 'stable':return periodBalance(s,6,'profit')

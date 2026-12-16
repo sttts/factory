@@ -96,7 +96,8 @@ function selectedGoal(s,choices) {
   const gone=()=>missing('Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.')
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
-  if(key==='layout'||key==='choice'||key==='paidDuo') return goal
+  if(key==='layout'||key==='choice') return goal
+  if(key==='paidDuo') return count(paidDuoProgress(s),2)
   if(key==='record') return {...goal,score:''}
   if(key==='paidCash') {
     const amount=paidWindow(s)
