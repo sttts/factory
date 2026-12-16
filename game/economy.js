@@ -502,10 +502,11 @@ function recurringPayments(s,wages=payroll(s)) {
 function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
   const receipts=invoiceTotal(s.accounts.filter(a=>a.month===s.month+1))
-  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)
+  const dividend=s.listing?accrueDividend({...s.listing},s.month+1,openProfit(s))||0:0
+  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)+dividend
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
-  return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}
+  return {interest,installment,dividend,receipts,payments,movement,next:bankAmount(cash+movement)}
 }
 
 // Cash sales are smaller lots without a deadline or contract premium.

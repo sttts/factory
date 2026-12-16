@@ -50,22 +50,28 @@ function tradeEquity(s,points,openingPrice) {
   return true
 }
 
+// Forecasts close a copy of the same profit accumulator as the board, without casting votes.
+function accrueDividend(b,month,profit) {
+  b.result=bankAmount(b.result+profit)
+  if((month-b.since)%3) return
+  b.last=b.result
+  b.result=0
+  b.dividend=Math.round(Math.max(0,b.last)*b.outside*boardRules(b.outside).distribution/100)/100
+  return b.dividend
+}
+
 // Judge an entire quarter, including paid invoices. Neither loans nor stock sales can turn a loss into profit.
 function boardMonth(s,closed=s.history[0]) {
   const b=s.listing
   if(!b||s.lost||b.reviewed===s.month||s.month<=b.since) return
   b.reviewed=s.month
   b.previous=b.price
-  b.result=bankAmount(b.result+(closed?.profit||0))
-  const rules=boardRules(b.outside)
-  if((s.month-b.since)%3===0) {
+  if(accrueDividend(b,s.month,closed?.profit||0)!==undefined) {
+    const rules=boardRules(b.outside)
     const scandals=s.visits?.scandals||0
-    const votes=b.result>0?15:b.result<0?-rules.penalty:0
+    const votes=b.last>0?15:b.last<0?-rules.penalty:0
     b.trust=Math.max(0,Math.min(100,b.trust+votes-20*(scandals-b.scandals)))
     b.scandals=scandals
-    b.last=b.result
-    b.result=0
-    b.dividend=Math.round(Math.max(0,b.last)*b.outside*rules.distribution/100)/100
     if(b.dividend) book(s,-b.dividend,'Aktionärsdividende','equity')
     if(!b.trust) {
       s.lost=true
