@@ -25,7 +25,7 @@ function partyPicture(s,event) {
   const used=new Set()
   let last
   for(const e of Object.values(s.achievements)) {
-    if(!keepsakeTitles[e.key]||decade(e)!==period) continue
+    if(!albumTitles[e.key]||decade(e)!==period) continue
     let slot=['invoice','pallet','regular','loyal','punctual','brand','thousand','link'].includes(e.key)?1:
       ['profit','quarter','reserve','receipt','capital','stable','stake','control','car'].includes(e.key)?2:
       ['director','employer','lead','magnate','anniversary'].includes(e.key)?3:0

@@ -67,12 +67,26 @@ function operatingSite(s,p,action,qty) {
   careerFirst(s,'operated',{...careerSite(p),...facts})
 }
 
+// Re-evaluate the cost calendar on a new posting or commitment, once a day for changing stock.
+const closingChecks=new WeakMap()
+function closingChanged(s) {
+  const prior=closingChecks.get(s),day=Math.floor(s.time)
+  const sequence=s.settlements.sequence
+  if(prior&&prior.sequence===sequence&&prior.day===day&&prior.revision===s.revision&&prior.money===s.money&&
+     prior.job===s.job&&prior.queue===s.orderQueue.length&&prior.lines===s.lines.length) return false
+  closingChecks.set(s,{day,sequence,revision:s.revision,money:s.money,job:s.job,queue:s.orderQueue.length,lines:s.lines.length})
+  return true
+}
+
 // Only the fully posted balance may certify the cash chapter. The other chapters refer to lasting firsts.
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
+  const assess=!careerDone(s,'chapter2')&&closingChanged(s)
+  if(assess&&!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
     if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
     if(c.key==='chapter2') {
+      if(!assess) continue
       const net=paidWindow(s)
       if(!(net>0)) continue
       const required=operatingReserve(s)
@@ -81,6 +95,44 @@ function checkChapters(s) {
     } else careerFirst(s,c.key)
   }
   syncCareerGoal(s)
+}
+
+// A paid invoice is cash. A margin includes costs which may have left the till much earlier.
+// Project only the next receipt, using the same dated operating bills as the investment quote.
+function paymentOutlook(s) {
+  const b=s.settlements
+  const paid=b.rows.slice(0,2)
+  const prior=paid.at(-1)?.before??0
+  const invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)
+  const order=s.job||s.orderQueue[0]||automaticOrder(s,s.product)
+  let due,direct,customer,product
+  if(invoice) {
+    due=invoice.month
+    direct=invoice.amount
+    customer=invoice.name
+    product=invoice.product
+  } else {
+    if(order.internal) return
+    const {plan,income,transport,upkeep}=orderCost(s,order)
+    if(plan.issue||plan.payment==null) return
+    due=plan.payment
+    direct=income-openingInputs(s,order.product,plan)-transport-upkeep
+    customer=order.name
+    product=order.product
+  }
+  const {bills}=runway(s,null,{plan:{payment:due},materials:0,transport:0,upkeep:0})
+  const incoming=Math.round(direct*100)
+  const posted=b.operating-prior
+  return {due,product,customer,posted,incoming,bills,net:posted+incoming-bills,count:paid.length+1,invoice:!!invoice}
+}
+
+// The closed-period view has a signed shortfall. Six statements alone cannot imply success.
+function periodBalance(s,n,field) {
+  const amount=tradingWindow(s,n,field)
+  if(amount!=null) return (amount>0?'+':'')+unitMark(amount)
+  const closed=Array.from({length:n},(_,i)=>s.history?.[i]).filter((item,i)=>
+    item?.month===s.month-i-1&&!item.incomplete&&Number.isFinite(item[field])).length
+  return closed+' / '+n+' · —'
 }
 
 function validateChapters(s,fail) {
