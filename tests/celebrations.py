@@ -29,6 +29,14 @@ def check(browser, touch):
         else:
             target.click()
 
+    def acknowledge_order():
+        # Both calendar jumps leave the founding order due. Its warning has priority over the toast.
+        js('setSpeed(1);updateUI(true);setSpeed(0)')
+        assert js("state.guidance.call?.topic==='order' && !callPause.hidden") and party.is_hidden()
+        click('#officeCall [data-call=read]')
+        assert js('!state.guidance.call && partyCard.hidden')
+        js('advanceWindowClock(state,60)')
+
     def resume_for_party():
         # A queued celebration starts on play and stays readable if the player pauses again.
         js('updateUI(true)')
@@ -121,6 +129,13 @@ def check(browser, touch):
     assert 'Erste Palette' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
     assert party.locator('strong').count() == 1
     photograph('pallet')
+
+    # Planning borrows the map without dismissing or redrawing the current celebration.
+    story = party.inner_text()
+    click('#planToggle')
+    assert js('!!floorPlan') and party.is_hidden()
+    click('#planToggle')
+    assert js('!floorPlan') and party.is_visible() and party.inner_text() == story
     click('#party .primary-action')
     js('updateUI(true)')
     assert party.is_hidden()
@@ -165,6 +180,7 @@ def check(browser, touch):
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
+    acknowledge_order()
     resume_for_party()
     assert party.locator('strong').count() == 1 and not js("lastCue.has('cheers')")
     assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
@@ -203,6 +219,7 @@ def check(browser, touch):
     }""")
     assert party.is_hidden()
     click('#win-career [data-action=close]')
+    acknowledge_order()
     resume_for_party()
     assert page.locator('#notifications').is_visible()
     assert party.locator('strong').all_text_contents() == ['Erster Gewinnmonat']
