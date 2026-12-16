@@ -177,6 +177,9 @@ function eligibleCall(s,item,level) {
   if(requestedReminder(g,item,level)) return true
   if(rank<officeMinimum[level]||topic==='first'&&(!g.welcome||level>0)) return false
 
+  // A past expansion, even a takeover, teaches nothing about purchasing. Respect explicit reminders and quiet settings.
+  if(key===purchasingCall) return !g.buyingIntroduced
+
   // The welcome covers the bonus. Its live target stays on the business strip through December.
   if(topic==='premium'&&(g.welcome&&!level||g.history.some(n=>n.topic==='first'))) return false
   if(g.history.some(n=>n.key===key)||rank<70&&reminder!==0&&familiarBusiness(s,topic)) return false

@@ -27,6 +27,10 @@ function officeDraw(lines,seed,index) {
 
 // A newline lets the existing translator resolve both sentences inside a single quotation.
 function officeLine(s,topic,index,item) {
+  if(item?.role==='buying') {
+    if(item.buyerGap) return tr('Drei Lieferungen, Chef. Für die Einkaufsleitung reicht die Lohnreserve noch nicht. Die Einkaufsautomatik verlangt kein Gehalt.')
+    if(!executive(s,'buying')) return tr('Drei Lieferungen, Chef. Sie sind überqualifiziert. Stellen Sie eine Einkaufsleitung ein und wählen Sie „In Grenzen ausführen“.')
+  }
   if(topic==='supply'&&item?.follow) {
     if(item.pending) return tr('Die nächste Anfrage rechnet sich. Ohne Material rechnet sich das Team schon mal die Pause aus. Bitte Einkauf prüfen.')
     if(item.faster!=null) return tr('Der Lieferant wäre pünktlich, wenn wir gestern bestellt hätten. Vergleichen Sie die schnelleren Angebote.')

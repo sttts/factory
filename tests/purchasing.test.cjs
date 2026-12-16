@@ -166,6 +166,33 @@ test('the shortcut follows Hilde’s actual introduction and outlives the short 
   assert.deepEqual([...results],[1,false,false,true,true,false,true])
 })
 
+test('another ambition and a recent expansion do not swallow the three-receipt lesson',()=>{
+  const results=advise(`
+    const s=startShift()
+    s.autoBuy=false
+    s.guidance=newGuidance()
+    s.money=500
+    chooseAmbition(s,'invention')
+    const target=JSON.stringify(s.guideTarget)
+    s.guidance.history.push({key:'expansion.manage.sales',topic:'expansion',line:0,at:s.time})
+    const offers=()=>businessAdvice(s).filter(a=>a.key===purchasingCall)
+    for(let i=0;i<3;i++) {
+      if(offers().length) throw Error('Premature introduction')
+      manualRoutine(s,'buying')
+      receivePractice(s,{product:0,practice:true})
+    }
+    const intro=chooseCall(s,offers(),0)
+    finishCall(s,'read')
+    s.guidance.history=[]
+    s.time+=3*MONTH
+    const copy=deserialize(serialize(s))
+    const again=chooseCall(copy,businessAdvice(copy).filter(a=>a.key===purchasingCall),0)
+    ;[intro?.role,intro?.buyerGap,copy.guidance.buyingIntroduced,!!again,copy.autoBuy,
+      JSON.stringify(copy.guideTarget)===target,copy.ambition,copy.money]
+  `)
+  assert.deepEqual([...results],['buying',0,true,false,false,true,'invention',500])
+})
+
 test('automatic purchasing reports blocked limits and does not spend the operating reserve',()=>{
   const rows=model(`
     const s=startShift()

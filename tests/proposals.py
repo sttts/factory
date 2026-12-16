@@ -124,19 +124,26 @@ def check(browser, width, height, touch):
     def prepare_lot(position):
         ticket = queued.nth(position-1)
         comparison = ticket.locator('.deadline-comparison').inner_text()
-        expected = js('''n=>{
+        chart_date, label, detail_date, *totals = js('''n=>{
             const o=state.orderQueue[n-1]
             const {net,plan}=orderCost(state,o)
             const delta=settlement(state,extendedOrder(o),plan.load).income-plan.income
-            return [orderLabel(o),dateAt(Math.floor(plan.load/MONTH))+' · Tag '+(1+Math.floor(plan.load%MONTH)),
+            const month=dateAt(Math.floor(plan.load/MONTH)),day=1+Math.floor(plan.load%MONTH)
+            return [day+'. '+month,orderLabel(o),month+' · Tag '+day,
                     dateAt(plan.payment),flowAmount(net,true),flowAmount(net+delta,true),flowAmount(delta)]
         }''', position)
-        assert all(t in ticket.inner_text() for t in expected[1:]), (ticket.inner_text(), expected)
+
+        # The timeline owns the last loading date. The preparation sheet still uses the accounting format.
+        load = ticket.locator('.race-caption').first
+        assert load.is_visible() and 'Letzte Verladung erwartet' in load.inner_text()
+        assert load.locator('strong').inner_text() == chart_date
+        assert all(t in ticket.inner_text() for t in totals), (ticket.inner_text(), totals)
         before = js('serialize(state)')
         action(ticket, 'prepare:lot')
         assert js('n=>document.getElementById("win-prepare").preparedLot===state.orderQueue[n-1]', position)
         assert 'Warteliste · '+str(position) in plan.inner_text()
         assert plan.locator('.deadline-comparison').inner_text() == comparison
+        expected = [label, detail_date, *totals]
         assert all(t in plan.inner_text() for t in expected), (plan.inner_text(), expected)
         assert not plan.locator('[data-action^="accept:"]').count()
         assert js('serialize(state)') == before
