@@ -93,7 +93,12 @@ def check(browser, touch):
     atlas = page.locator('#win-region .title').bounding_box()
     click('[data-action="atlasTab:land"]')
     click('[data-action="panel:district"]')
+    if touch:
+        # Chromium can target Back even though the finger lands just beyond its right edge.
+        js("window.addEventListener('touchstart',e=>window.titleDrag=e.defaultPrevented,{once:true})")
     move('#win-district', -20, -90 if touch else 40)
+    if touch:
+        assert js('window.titleDrag'), 'A native fling can swallow the following Back tap'
     click('#win-district .return-atlas')
     assert page.locator('#win-region .title').bounding_box() == atlas
     click('#win-region .title [data-action=close]')

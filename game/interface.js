@@ -13,14 +13,19 @@ function titleHandle(target) {
     !target.closest('button,select,input,a')&&target.closest('.title,#boxArt,.plan-head,#project>b,#planner>strong')
 }
 
+// Phones can retarget a heading to the adjacent Back button. Both events need the same hit test.
+function titleAt(e) {
+  const finger=e.changedTouches?.[0]||(e.pointerType==='touch'&&e)
+  const hit=finger&&e.target.closest('button')?document.elementFromPoint(finger.clientX,finger.clientY):e.target
+  const title=hit&&titleHandle(hit)
+  if(title&&title.contains(e.target)) return title
+}
+
 // A visitor's window can move from the desk into a native modal. Drag its current container.
 function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
-
-  // A phone can retarget the first few pixels of a heading to the neighbouring Back button.
-  const hit=e.pointerType==='touch'&&e.target.closest('button')?document.elementFromPoint(e.clientX,e.clientY):e.target
-  const title=hit&&titleHandle(hit)
-  if(!title||!title.contains(e.target)) return
+  const title=titleAt(e)
+  if(!title) return
   const win=e.currentTarget===panels?title.closest('.window'):e.currentTarget
   if(!win||win.classList.contains('reading-large')) return
 
@@ -79,7 +84,8 @@ dialogLayout.observe(notificationShelf)
 for(const host of [panels,officeCard,partyCard,...deskDialogs,...toolWindows]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
-    if(e.cancelable&&e.target!==boxArt&&!e.target.closest('button')&&titleHandle(e.target)) e.preventDefault()
+    const title=titleAt(e)
+    if(e.cancelable&&title&&!title.matches('button,#boxArt')) e.preventDefault()
   },{passive:false})
 }
 for(const host of toolWindows) dialogLayout.observe(host)
