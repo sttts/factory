@@ -87,6 +87,7 @@ function buildDoor(s,y,seconds=6) {
   const visitor=s.briefings?.current
   const cause=visitor?.phase==='advice'&&visitor.key==='shortcut-'+y?
     {id:'cart',stage:'cart',stock:queueStock(s,'cart')}:manualCause(s,'door')
+  startPassageCheck(s,'door',y)
   s.doors.add(y)
   noteAchievement(s,'door',{y})
   if(seconds) {

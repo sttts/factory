@@ -492,7 +492,7 @@ function commitProposal(s,q,once=false) {
     case 'buffer':unit.target=qty;break
     case 'sort':s.orderQueue.unshift(...s.orderQueue.splice(q.at,1));break
     case 'pace':s.productionMode='rope';break
-    case 'stagger':sharedBreaks(s,false);break
+    case 'stagger':sharedBreaks(s,false,once);break
     case 'hours':s.hours=qty;break
     case 'service': {
       const drive=proposedDrive(s,q)
