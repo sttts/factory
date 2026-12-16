@@ -269,13 +269,10 @@ function fundingRows(s,goal) {
     return projects+purchase+orders+row('Betriebsreserve',unitMark(required-price-research-committed))+sum+
       '<small>'+note+'</small>'
   }
-  const {type,reuse,firstLot,lot,committed,wages,wins,staff,land}=line
-  const parts=tr(buildables[type][0])+(reuse?'':' + '+tr('Packtisch'))
-  const quarter=operatingQuarter(s)
-  const proof=row('Operativer Cashflow · 3 Monate',quarter==null?periodBalance(s,3,'operating'):profitLabel(quarter))+
-    row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+row('Besetzung',staff+' / '+lineJobs.length)+
-    (goal.need==='cash'?'':fundingPicture(s,goal))
-  const investment=(land?row('Bauland',mark(land)):'')+row(parts,mark(price))+
+  const {firstLot,lot,committed,wages,staff,land}=line
+  const proof=row('Besetzung',staff+' / '+lineJobs.length)+row('Verfügbar',bankMark(s.money))+
+    row('Finanzbedarf',bankMark(required))+(s.money<required?row('Fehlbetrag',unitMark(required-s.money)):'')
+  const investment=(land?row('Bauland',mark(land)):'')+row('Baukosten',mark(price))+
     row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
     (committed?row('Laufende Aufträge',unitMark(committed)):'')+
     row('Zusätzliche Löhne · 3 Monate',unitMark(3*wages))+
@@ -443,49 +440,90 @@ function goalScore(goal) {
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
 
-// The existing workshop and its proposed neighbor use the same illustrations as the machine inspector.
-function expansionPicture(s,goal) {
-  const {line}=goal.funding
-  const scene=(id,slot,label)=>'<figure class="line-mini" data-slot="'+slot+'">'+
-    '<div><canvas aria-hidden="true"></canvas>'+sampleImage(id,false)+'</div>'+
-    '<figcaption>'+label+'</figcaption><small>'+products[id].name+'</small></figure>'
-  const main=scene(s.product,'main','Hauptlinie')
-  const other=goal.key==='third'?s.lines.find(l=>l.done):null
-  const side=other?scene(other.product,other.id,'Linie '+other.id):''
-  const future=scene(line.lot.product,'plan','In Planung')
-  return '<div class="line-plan" data-type="'+line.type+'">'+main+side+'<b aria-hidden="true">+</b>'+future+'</div>'
+// The quoted drive, packing table and new shift reflect the equipment the plan will actually use.
+function expansionPicture(s,goal,win,current) {
+  const line=goal.funding?.line
+  const {type,crew,reuse,reuseMachine,cost,wins}=line||{type:lineMachine(s,current.id).type,
+    crew:nextLineCrew(s,current),reuse:true,reuseMachine:true}
+  const id=goal.id,tools=cellTooling(id)
+
+  // Open requirements are still attainable. Fill the ring only for proven progress.
+  const ready=(ok,progress=0)=>ok?'<i class="line-mark present" role="img" aria-label="'+tr('Abgeschlossen')+'">✓</i>':
+    '<i class="line-mark missing" role="img" aria-label="'+tr('Offen')+'" style="--progress:'+100*progress+'%"></i>'
+  const gear=(kind,present)=>{
+    const plan=current?'followGoal:'+(kind==='bench'?'bench-':'line-')+current.id:
+      s.remodel?'panel:production':'followGoal:parallel'
+    const building=current?.buildUntil>s.time
+    const price=building?'Im Bau':present?'Vorhanden':mark(buildables[kind][1])
+    const name=kind===type&&tools?tools.names.map(t=>'<span>'+t+'</span>').join('<span aria-hidden="true">→</span>'):
+      '<span>'+buildables[kind][0]+'</span>'
+    return '<button data-action="'+plan+'" data-tooling="'+kind+'">'+ready(present&&!building)+
+      '<canvas aria-hidden="true"></canvas><b>'+name+'</b><small>'+price+'</small></button>'
+  }
+
+  // A candidate is a suggestion, never a hire. A free hand is the same person the scheduler would pick.
+  const team=lineJobs.map((job,i)=>{
+    const worker=s.workers.find(w=>w.serial===crew[i])
+    const candidate=s.applicants.find(w=>w.job===job)
+    const full=s.workers.length>=staffLimit(s)
+    const action=worker?'staffFile:'+worker.serial:full?'panel:land':candidate?'showApplicant:'+candidate.serial:'followGoal:job-'+i
+    const face=worker||candidate||{look:[1,3,6][i],serial:i}
+    return '<button data-action="'+action+'" data-job="'+i+'">'+ready(!!worker)+personnelFace(face)+
+      '<b>'+job+'</b><small>'+(worker?properName(worker.name):full?'Bauland':candidate?'Bewerbung ansehen':
+        s.jobAds?.includes(job)?'Bewerbungen':'Unbesetzt')+'</small></button>'
+  }).join('')
+  const job=lineJobs[win?.lineVacancy]
+  const opening=job&&crew[win.lineVacancy]==null?staffingAction(s,job,job):''
+  const budget=current?'<b>Linie '+current.id+'</b>':'<span>Baukosten</span><b>'+mark(cost)+'</b>'
+  const kit='<section class="line-plan" data-product="'+id+'" data-line="'+(current?.id||0)+'">'+
+    '<div class="line-caption">'+sampleImage(id,false)+'<strong>'+products[id].name+'</strong>'+
+      budget+'</div>'+
+    '<div class="line-tools">'+gear(type,reuseMachine)+gear('bench',reuse)+'</div>'+
+    '<div class="line-crew">'+team+'</div>'+opening
+  if(current) return kit+'</section>'
+
+  // Only consecutive closed months qualify. A full but negative quarter stays open.
+  const quarter=operatingQuarter(s)
+  const months=quarter==null?[2,1].find(n=>tradingWindow(s,n,'operating')!=null)||0:0
+  const milestone=(text,icon,value)=>'<div>'+icon+'<span>'+text+'</span><b>'+value+'</b></div>'
+  return kit+'<div class="line-checks">'+milestone('Bezahlte Aufträge mit Gewinn',ready(wins===2,wins/2),wins+' / 2')+
+    milestone('Operativer Cashflow · 3 Monate',ready(quarter>0,months/3),quarter==null?months+' / 3':profitLabel(quarter))+
+    '</div>'+fundingPicture(s,goal)+'</section>'
 }
 function drawExpansionPicture(s,plan) {
+  const product=Number(plan.dataset.product)
+  const id=Number(plan.dataset.line)
+  const {machine,bench}=id?{machine:lineMachine(s,id),bench:lineBench(s,id)}:parallelEquipment(s,product)
   for(const canvas of plan.querySelectorAll('canvas')) {
-    const slot=canvas.closest('figure').dataset.slot
-    let o
-    if(slot==='main') o=usesFoundingLine(s)?s.presses[0]:installedFinish(s)
-    else if(slot==='plan') o={...footprint(plan.dataset.type,0,0,0),age:s.month}
-    else o=s.objects.find(p=>p.lineId===Number(slot)&&p.type!=='bench')
-    if(o) stationPortrait(canvas,s,o)
+    const type=canvas.parentElement.dataset.tooling
+    const existing=type==='bench'?bench:machine
+    const o=existing||{...footprint(type,0,0,0),age:s.month,health:100}
+    stationPortrait(canvas,s,{...o,tooling:product})
   }
 }
 
 // Show how much of the full quote is funded. The remaining hatched part is the gap.
 function fundingPicture(s,goal) {
   const {required}=goal.funding
-  const covered=Math.max(0,Math.min(1,s.money/required))
+  const covered=required>0?Math.max(0,Math.min(1,s.money/required)):1
   const caption=covered<1?'<span>Fehlbetrag</span> <b>'+unitMark(required-s.money)+'</b>':'✓ Finanzierung gesichert'
   return '<figure class="line-funds"><figcaption>'+caption+'</figcaption>'+
     '<div class="funds-track" aria-hidden="true"><i style="width:'+100*covered+'%"></i></div>'+
-    '<small><span>Verfügbar</span><strong>'+bankMark(s.money)+'</strong><span>Finanzbedarf</span><strong>'+bankMark(required)+'</strong></small></figure>'
+    '<small><span>Mit Betriebsreserve</span><b>'+bankMark(s.money)+' / '+mark(required)+'</b></small></figure>'
 }
 
 function guidePanel(s,win) {
   const goal=nextGuideGoal(s)
-  const investment=!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
+  const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
+  const expansion=goal.funding?.line||current
+  const investment=!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
     return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
-      (goal.funding?.line?expansionPicture(s,goal):'')+details+paragraph(tip)+group(...choices.slice(0,2))+
+      (expansion?expansionPicture(s,goal,win,current):'')+details+paragraph(tip)+group(...choices.slice(0,2))+
       more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
@@ -556,8 +594,12 @@ function guideAction(s,command,arg,win) {
     if(floorPlan&&win) floorPlan.returnDesk={win,scroll}
   }
   if(arg.startsWith('order-')) showGoalOrder(Number(arg.slice(6)))
-  if(arg.startsWith('line-')) {
-    const machine=lineMachine(s,Number(arg.slice(5)))
+  if(arg.startsWith('job-')) {
+    const role=Number(arg.slice(4))
+    win.lineVacancy=win.lineVacancy===role?null:role
+  }
+  if(arg.startsWith('line-')||arg.startsWith('bench-')) {
+    const machine=arg.startsWith('bench-')?lineBench(s,Number(arg.slice(6))):lineMachine(s,Number(arg.slice(5)))
     if(machine) {
       selected=machine
       openPanel('object')
@@ -604,6 +646,8 @@ function goalHelp(arg='') {
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
   if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(arg.startsWith('order-')) return actionHelp('panel','order')
+  if(arg.startsWith('job-')) return tr('Stelle ausschreiben')+' · '+tr(lineJobs[Number(arg.slice(4))])
+  if(arg.startsWith('bench-')) return tr('Packtisch')+' · '+actionHelp('panel','object')
   if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')
   if(arg==='market') return tr('Zeigt die Lieferangebote für das fehlende Material.')
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')

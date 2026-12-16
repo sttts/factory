@@ -246,9 +246,19 @@ def play(engine, width, height):
             openPanel('guide')
         }''')
         primary = guide.locator('.primary-action')
-        assert '48 × Werkzeugkästen' in guide.inner_text()
+        plan = guide.locator('.line-plan')
+        assert 'Noch zu verladen' not in guide.inner_text() and '48 ×' not in guide.inner_text()
         assert primary.get_attribute('data-action') == 'followGoal:parallel'
-        assert guide.locator('.meter i').first.evaluate('e=>parseFloat(e.style.width)') == 20
+        assert all(t in plan.inner_text() for t in ('Abkantbank', 'Nietbank', 'Packtisch', '165 M', '95 M', '70 M'))
+        assert plan.locator('.line-tools canvas').count() == 2
+        assert plan.locator('.line-crew img').count() == plan.locator('.line-crew .missing').count() == 3
+        assert plan.locator('.line-checks b').all_text_contents() == ['1 / 2', '0 / 3']
+        assert plan.locator('.line-mark.missing').all_text_contents() == [''] * 7
+        assert plan.locator('.line-checks i').evaluate_all(
+            "els=>els.map(e=>e.style.getPropertyValue('--progress'))") == ['50%', '0%']
+        progress = plan.locator('.funds-track i').evaluate('e=>parseFloat(e.style.width)')
+        assert abs(progress - js('100*state.money/parallelBudget(state).required')) < .01
+        assert js("goalHelp().includes('Fertigungslinie planen')")
         assert not guide.locator('[data-action="followGoal:compare"]').count()
         act(guide.locator('[data-action="followGoal:order-1"]'))
         assert js("$('#win-order').expandedOrder===state.job")
@@ -260,8 +270,33 @@ def play(engine, width, height):
         assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
         assert js("!floorPlan && state.money===83 && !state.lines.length && !state.remodel && state.guideTarget.key==='parallel'")
 
+        # Both drawings open one complete plan. Viewing an application or posting a vacancy never signs a contract.
+        for gear in ['finish-metal', 'bench']:
+            act(plan.locator(f'[data-tooling="{gear}"]'))
+            assert js("floorPlan.result.cost===165 && floorPlan.result.lines.length===1 && state.money===83")
+            act(page.locator('#planner [data-edit=discard]'))
+            assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
+        act(plan.locator('[data-job="0"]'))
+        act(plan.locator('[data-action="advertiseJob:Fertigung"]'))
+        assert js("state.jobAds.includes('Fertigung') && state.money===83")
+        js("state.applicants[0].job='Transport';updateUI(true)")
+        serial = js('state.applicants[0].serial')
+        act(plan.locator('[data-job="2"]'))
+        assert js('state.applicants[0].serial') == serial
+        act(page.locator('#win-hire [data-action="hire:0"]'))
+        act(page.locator('#win-hire [data-action=close]'))
+        assert plan.locator('[data-job="2"] .present').is_visible()
+        assert plan.locator('[data-job="2"]').get_attribute('data-action') == f'staffFile:{serial}'
+        assert plan.locator('.line-crew .missing').count() == 2
+        act(plan.locator('[data-job="2"]'))
+        assert page.locator('#win-worker').is_visible() and js('state.workers[personIndex].serial') == serial
+        act(page.locator('#win-worker [data-action=close]'))
+        assert plan.is_visible()
+
         # The same order should lead to its missing supplies, not a new order or a duplicate purchase.
         js("""chooseAmbition(state,'paidStreak');updateUI(true)""")
+        assert '48 × Werkzeugkästen' in guide.inner_text()
+        assert guide.locator('.meter i').first.evaluate('e=>parseFloat(e.style.width)') == 20
         assert 'Deine Mannschaft arbeitet daran.' in guide.inner_text()
         assert primary.get_attribute('data-action') == 'followGoal:order-1'
         js("""state.stock[1]=0;for(const p of state.presses) p.state='Material fehlt';updateUI(true)""")
@@ -280,6 +315,26 @@ def play(engine, width, height):
         assert js("toolView.problemId==='press:0'") and page.locator('#win-constraints').is_visible()
         act(page.locator('#win-constraints [data-action=close]'))
         assert guide.is_visible() and js("state.guideTarget.key==='paidStreak' && state.money===83")
+
+        # A commissioned machine and table each lead to their own inspector. Tick only on completion.
+        js('''()=>{
+            const s=state
+            s.presses[0].health=100
+            s.money=1500
+            chooseAmbition(s,'parallel')
+            if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+            updateUI(true)
+        }''')
+        assert plan.locator('.line-tools .missing').count() == 2
+        assert plan.locator('.line-tools small').all_text_contents() == ['Im Bau', 'Im Bau']
+        for gear, label in [('bench', 'Packtisch'), ('finish-metal', 'Abkantbank → Nietbank')]:
+            act(plan.locator(f'[data-tooling="{gear}"]'))
+            assert js('selected.type') == gear and label in page.locator('#win-object .machine-head').inner_text()
+            act(page.locator('#win-object [data-action=close]'))
+            assert plan.is_visible()
+        js("for(let i=0;i<1000&&state.lines[0].buildUntil;i++) tick(state);updateUI(true)")
+        assert plan.locator('.line-tools .present').all_text_contents() == ['✓', '✓']
+        assert plan.locator('[data-job="2"] .present').is_visible()
 
         # A paid partner on another line should point to this order and then to this invoice.
         js('''()=>{
@@ -314,6 +369,9 @@ def play(engine, width, height):
         act(guide.locator('[data-fold=funding-parallel] > summary'))
         assert 'Finanzierung gesichert' in guide.inner_text() and 'Ziel erreicht' not in guide.inner_text()
         assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
+        assert plan.locator('.line-checks .present').all_text_contents() == ['✓']
+        assert plan.locator('.line-checks .missing').all_text_contents() == ['']
+        assert plan.locator('.line-checks .loss').is_visible()
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             text = guide.inner_text()

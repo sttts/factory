@@ -47,26 +47,42 @@
 .chapter-proof { background: #e2f6de; padding: .45em }
 
 /* Desktop and phone use the same machine and product artwork as the floor. */
-.line-plan,.receipt-pictures div { display:flex; align-items:center; justify-content:center; gap:8px }
-.line-plan { color:#16585c; align-items:stretch; margin:9px 0 }
-.line-plan > b { align-self:center; font-size:1.55em }
-.line-mini { flex:1; min-width:0; text-align:center; margin:0; padding:3px; border:1px solid #85af9a;
-  border-radius:9px; background:linear-gradient(#fffbeb,#d4efe2); overflow-wrap:anywhere }
-.line-mini[data-slot=plan] { background:#edf7f8; border:2px dashed #408398; padding:2px }
-.line-mini div { display:flex; align-items:end; justify-content:center; height:65px }
-.line-mini canvas { width:73%; height:100%; object-fit:contain; object-position:bottom }
-.line-mini img { width:36%; margin:0 0 2px -10%; max-height:50px; object-fit:contain }
-.line-mini[data-slot=plan] div { opacity:.62; filter:saturate(.55) }
-.line-mini figcaption,.receipt-pictures figcaption { font-weight:700; font-size:.94em }
-.line-mini small { color:#29495b }
+.receipt-pictures div { display:flex; align-items:center; justify-content:center; gap:8px }
+.receipt-pictures figcaption { font-weight:700; font-size:.94em }
+.line-plan { color:#15394a; font-size:.93em; margin:.25em 0; overflow-wrap:anywhere }
+.line-caption,.line-checks > div,.line-funds small { display:flex; align-items:center; gap:5px }
+.line-caption img { object-fit:contain; width:34px; height:29px }
+.line-caption strong,.line-checks span,.line-funds small span { flex:1 }
+.line-caption > b,.line-checks b,.line-funds small b { white-space:nowrap; color:#155153 }
+.line-tools,.line-crew { display:grid; gap:6px; margin:5px 0 }
+.line-tools { grid-template-columns:1.55fr 1fr }
+.line-crew { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.line-plan :is(.line-tools,.line-crew) button {
+  position:relative; display:flex; flex-direction:column; justify-content:start; align-items:center;
+  gap:2px; min-width:0; padding:3px; white-space:normal; font-size:.92em; line-height:1.1;
+  background:linear-gradient(#fffdf3,#e5f2f6); border:1px solid #55818a; border-bottom-width:2px;
+  box-shadow:inset 0 1px #fff; border-radius:7px; color:#163e52; overflow-wrap:anywhere
+}
+.line-plan button:has(.line-mark.present) { background:linear-gradient(#f4fff5,#c6f0dc); border-color:#47866f }
+.line-plan button:has(.line-mark):hover { outline:2px solid #167687; outline-offset:-2px }
+.line-mark { display:inline-grid; flex:none; place-items:center; width:1.24em; height:1.24em; box-sizing:border-box;
+  background:#26765e; color:white; border:1px solid #fffae5; border-radius:50%; font:bold 13px/1 system-ui }
+.line-mark.missing { background:#fff9e6; border:2px solid #aa741e; padding:1px }
+.line-mark.missing::before { content:""; width:100%; height:100%; border-radius:50%;
+  background:conic-gradient(#db9016 var(--progress),transparent 0) }
+.line-plan button .line-mark { position:absolute; right:3px; top:3px; font-size:14px; z-index:1 }
+.line-tools canvas { width:100%; height:58px; object-fit:contain }
+.line-tools b { display:flex; flex-wrap:wrap; gap:0 4px; justify-content:center }
+.line-crew .mug { width:38px; height:41px; margin:0; object-fit:contain; background:none; border:none; float:none }
+.line-plan .missing ~ :is(canvas,img) { filter:grayscale(.72); opacity:.77 }
+.line-plan button small { margin-top:auto; color:#18596c; font-size:.94em; font-weight:600 }
+.line-checks { display:grid; gap:3px; margin:7px 0 }
 .line-funds { margin:.6em 0; padding:.45em .55em; background:#fffdf0; border:1px solid #ab946e; border-radius:7px }
 .line-funds figcaption { display:flex; justify-content:space-between; gap:.3em }
 .funds-track { margin:.35em 0; background:repeating-linear-gradient(130deg,#ffe4a0 0 5px,#ffeebf 5px 9px);
   height:16px; border:2px solid #163d49; border-right-width:5px; border-radius:5px; overflow:hidden }
 .funds-track i { display:block; height:100%; background:linear-gradient(#60dabc,#27a68c) }
-.line-funds small { display:grid; grid-template-columns:1fr 1fr; column-gap:.4em }
-.line-funds strong { grid-row:2; color:#155153; font:inherit; font-weight:700 }
-.line-funds :is(strong,span):nth-of-type(2) { text-align:right }
+.line-funds small { font-size:.95em }
 .receipt-pictures { margin:.6em 0; color:#16585c; text-align:center }
 .receipt-pictures div { margin-bottom:.45em; gap:12px }
 .receipt-pictures div > span { position:relative; background:#fffdf3; border:1px solid #a87d45;

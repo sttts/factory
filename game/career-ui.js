@@ -193,14 +193,14 @@ function parallelAdvice(s,goal,card) {
     const inspect=button('Linie '+line.id,'followGoal:line-'+line.id)
     const building=line.buildUntil>s.time
     const status=building?'Im Bau · '+countdown(line.buildUntil-s.time)+' s':line.state
-    const info=row(products[line.product].name,status)+row('Besetzung',line.crew.length+' / 3')
-    const actions=line.crew.length<3?[crew,inspect,shop]:[inspect,shop]
+    const info=row(products[line.product].name,status)+row('Besetzung',lineHeadcount(line)+' / 3')
+    const actions=missingLineJob(line)?[crew,inspect,shop]:[inspect,shop]
     return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
   }
   const removed=s.presses.findIndex(p=>p.removed)
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
   const {need,funding}=goal
-  const {minimum,due,room}=funding.line
+  const {room}=funding.line
   const more=panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
   const show=(tip,actions,details='')=>card('machines',title,tip,actions,details,more)
   if(s.remodel) return show('Erst den laufenden Umbau abschließen.',[link('Produktion','production')])
@@ -212,7 +212,7 @@ function parallelAdvice(s,goal,card) {
   const team=room?crew:shop
   if(need==='land') return show('Für drei weitere Arbeitsplätze brauchst du mehr Platz.',[link('Bauland','land'),plan])
   if(need==='staff') return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
-    [team,plan],row('Besetzung',funding.line.staff+' / '+lineJobs.length))
+    [team,plan])
   if(need==='pair'||need==='improve') return show(expansionChecks[need][1],
     [plan,need==='pair'?pairedOrderAction(s):link('Engpässe','constraints')])
   if(need==='demand'||need==='profit') return show(need==='demand'?expansionChecks.demand[1]:
@@ -220,16 +220,14 @@ function parallelAdvice(s,goal,card) {
     [plan,button('Angebot ansehen','reviewOffer:'+goal.id)])
   if(need) {
     const step=incomeStep(s,{mainOnly:need==='proof'})
-    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',
-      [plan,step.action],fundingPicture(s,goal))
-    if(need==='proof') return show('Planen ist kostenlos. Warte mit dem Bau, bis zwei Aufträge der Hauptlinie in Folge bezahlt sind und Gewinn bringen.',
-      [plan,step.action],step.detail+(step.blocked?paragraph(step.tip):''))
+    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',[plan,step.action])
+    if(need==='proof') return show('Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.',[plan,step.action])
     const loss=need==='quarter'&&operatingQuarter(s)<0
     return show(loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.':
       expansionChecks[need][1],[plan,step.action])
   }
   return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
-    [plan,team,link('Zahlungskalender','cash')],row('Nach Ausbau ohne Einnahmen bis '+dateAt(due),'≈&nbsp;'+profitLabel(minimum)))
+    [plan,team,link('Zahlungskalender','cash')])
 }
 
 function otherLineProduct(s,side) {

@@ -484,14 +484,19 @@ def play(browser, touch):
     requirements = guide.locator('[data-fold=funding-parallel]')
     assert not requirements.evaluate('e=>e.open')
     assert guide.locator('.line-plan canvas').count() == 2
-    assert guide.locator('.line-plan [data-slot=plan]').is_visible()
+    assert guide.locator('.line-plan [data-tooling="finish-metal"]').is_visible()
+    assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
+    assert guide.locator('.line-crew [data-job]').count() == 3
+    assert 'Noch zu verladen' not in guide.inner_text()
     if js('operatingQuarter(state)<0') and js("nextGuideGoal(state).need==='quarter'"):
         assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
     capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
     assert 'Fehlbetrag' in requirements.inner_text()
-    assert guide.locator('.row .loss').first.evaluate('e=>e.getClientRects().length===1')
-    assert requirements.locator('.funds-track').is_visible()
+    quarter = guide.locator('.line-checks > div').last
+    assert quarter.locator('.loss' if js('operatingQuarter(state)<0') else '.gain').is_visible()
+    assert quarter.locator('.present' if js('operatingQuarter(state)>0') else '.missing').is_visible()
+    assert guide.locator('.line-plan .funds-track').is_visible()
     capture('paid-details')
     click('#win-guide [data-fold=budget-parallel] > summary')
     assert 'Betriebsreserve' in requirements.inner_text() and 'Löhne' in requirements.inner_text()
