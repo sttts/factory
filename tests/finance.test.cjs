@@ -165,3 +165,75 @@ test('an unmeasured retrofit cannot qualify an otherwise profitable pair for adv
     ;[first,expansionProof(s,true)]
   `,['improve',undefined])
 })
+
+test('v5 first-day receipts move to the proved period on reload without repeating a sale or award',()=>{
+  check(`
+    let s=startShift()
+    s.accounts=[{amount:120,month:1,name:'Customer'}]
+    roll()
+    const old=JSON.parse(serialize(s))
+    old.version=5
+    delete old.state.finance
+    old.state.history[0].profit=99
+    old.state.runningMonth.income=old.state.runningMonth.expenses=0
+    const saved=old.state
+    s=deserialize(JSON.stringify(old))
+    const a=s.history[0],opening=s.runningMonth.income-s.runningMonth.expenses
+    const same=['money','ledger','accounts','achievements','news','cashBook'].every(k=>JSON.stringify(s[k])===JSON.stringify(saved[k]))
+    const b=roll()
+    const copy=deserialize(serialize(s))
+    ;[a.month,a.profit,a.operating,opening,same,b.month,b.profit,b.operating,copy.history.length,copy.history[1].profit]
+  `,[0,0,0,99,true,1,99,99,2,0])
+})
+
+test('incomplete v5 cash records preserve the figures but cannot prove a positive half-year',()=>{
+  check(`
+    const s=startShift()
+    s.month=6
+    s.time=MONTH*6
+    s.history=[5,4,3,2,1,0].map(month=>({month,profit:99,operating:99}))
+    const old=JSON.parse(serialize(s))
+    old.version=5
+    delete old.state.finance
+    delete old.state.cashBook
+    const copy=deserialize(JSON.stringify(old))
+    ;[copy.history[0].profit,operatingQuarter(copy),tradingWindow(copy,6,'profit'),copy.finance.clearMonths]
+  `,[99,undefined,undefined,0])
+})
+
+test('share issues at 51% and 49% do not earn a thousand even though cash and company value rise',()=>{
+  check(`
+    let s=startShift()
+    const first=tradeEquity(s,51)
+    for(let i=0;i<3601;i++) tick(s,step/secondsPerDay)
+    const second=tradeEquity(s,49)
+    updateWealthGoals(s)
+    const gross=bankAmount(wealth(s)-s.foundingWealth)
+    const adjusted=earnedWealth(s)
+    const empty=!careerDone(s,'capital')
+    s=deserialize(serialize(s))
+    const principal=s.finance.equity
+    const old=JSON.parse(serialize(s))
+    old.version=5
+    delete old.state.finance
+    const migrated=deserialize(JSON.stringify(old))
+    book(s,1100,'Customer','sale')
+    updateWealthGoals(s)
+    ;[first,second,gross,adjusted,empty,principal,earnedWealth(migrated),careerDone(s,'capital')]
+  `,[true,true,1149.71,-45.1,true,119481,-45.1,true])
+})
+
+test('delisting keeps the net principal independent of the commission and borrowing',()=>{
+  check(`
+    let s=startShift()
+    tradeEquity(s,20)
+    const price=s.listing.price
+    s.month++
+    s.listing.price=price-1
+    const bought=tradeEquity(s,-20)
+    s=deserialize(serialize(s))
+    const growth=earnedWealth(s)
+    borrow(s,100,true,12)
+    ;[bought,!s.listing,s.finance.equity,growth,earnedWealth(s),careerDone(s,'capital')]
+  `,[true,true,2000,-9.28,-9.28,false])
+})

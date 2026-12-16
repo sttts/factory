@@ -14,6 +14,7 @@ test('the first release migrates without rerolling the market, workers, position
   const {credit,...old}=JSON.parse(first).state
   const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
   assert.deepEqual(copy.state,{...old,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
+    finance:{surplus:0,equity:0,clearMonths:0,observed:1},runningMonth:{...old.runningMonth,incomplete:true},
     lastLoan:1,overdraft:{limit:0,used:0}})
   assert.equal(copy.state.debt,100)
   assert.deepEqual(copy.state.doors,[5,6])

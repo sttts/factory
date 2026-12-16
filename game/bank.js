@@ -131,6 +131,7 @@ function overdraftMovement(cash,{limit,used}) {
 function balanceOverdraft(s) {
   const amount=overdraftMovement(s.money,s.overdraft)
   if(!amount) return
+  recordOverdraft(s)
   s.overdraft.used=bankAmount(s.overdraft.used+amount)
   updateDebt(s)
   book(s,amount,amount>0?'Dispo abgerufen':'Dispo getilgt',amount>0?'loan':'repayment')

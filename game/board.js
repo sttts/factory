@@ -33,6 +33,7 @@ function tradeEquity(s,points,openingPrice) {
   const b=s.listing??={price,previous:price,outside:0,capital:0,trust:75,result:0,dividend:0,
     since:s.month,scandals:s.visits?.scandals||0}
   const action=listing?'Börsengang':points>0?'Aktienausgabe':'Aktienrückkauf'
+  s.finance.equity+=Math.round(price*points*100)
   b.capital=points>0?b.capital+amount:b.capital*after/b.outside
 
   // Retire personal exchanges when the controlling majority changes. All contracts remain binding.
