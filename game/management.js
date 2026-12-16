@@ -202,10 +202,14 @@ function changeLimit(s,id,key,delta) {
   if(s.lost||!Object.hasOwn(policySteps,key)||id!==-1&&!siteOwned(s,id)) return
   const m=managementUnit(s,id===-1?0:id)
   const policy=id===-1?s.management.policy:m.policy
-  if(!delta) {delete policy[key];return}
-  const steps=policySteps[key]
-  const next=steps.indexOf(managementPolicy(s,id)[key])+delta
-  if(next>0&&next<steps.length) policy[key]=steps[next]
+  if(!delta) delete policy[key]
+  else {
+    const steps=policySteps[key]
+    const next=steps.indexOf(managementPolicy(s,id)[key])+delta
+    if(next>0&&next<steps.length) policy[key]=steps[next]
+  }
+
+  // Restoring an inherited limit can also put a purchasing mandate into effect.
   if(key==='budget'||key==='price') {
     if(id===-1) for(const unit of Object.keys(s.management.units)) recordDelegation(s,+unit)
     else recordDelegation(s,id)

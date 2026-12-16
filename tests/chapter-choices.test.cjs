@@ -108,6 +108,22 @@ test('authority needs an appointed buyer, execution mode and a positive budget',
   assert.deepEqual([...result],[5,false,10,100,0,false])
 })
 
+test('restoring the factory budget can activate the purchasing mandate once',()=>{
+  const amounts=model(`
+    const s=startShift()
+    appointExecutive(s,0,'buying',1)
+    const unit=managementUnit(s,0)
+    unit.policy.budget=0
+    setMandate(s,0,'buying',2)
+    if(careerDone(s,'delegated')) throw Error('unfunded')
+    changeLimit(s,0,'budget',0)
+    const limit=managementPolicy(s,0).budget
+    changeLimit(s,0,'budget',1)
+    ;[s.achievements.delegated.budget,limit,managementPolicy(s,0).budget]
+  `)
+  assert.ok(amounts[0]>0 && amounts[0]===amounts[1] && amounts[2]>amounts[1])
+})
+
 test('an assigned course counts at completion, experience and free knowledge confer no credit',()=>{
   const result=model(`
     const s=startShift(),w=s.workers[4]
