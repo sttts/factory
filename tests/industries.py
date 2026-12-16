@@ -18,6 +18,19 @@ shops = {
 }
 
 
+def order_inputs(page, product):
+    """Buy the actual shortfall for the signed spot order through the supplier menu."""
+    js = page.evaluate
+    js('panels.replaceChildren();updateUI(true)')
+    assert js('!state.autoBuy && !state.purchase && state.job.qty===24')
+    page.locator('[data-deal=purchase]').click()
+    lot = page.locator('#purchaseLots button.primary-action')
+    assert lot.is_visible(), js('[state.product, state.money, supplyAdvice(state,state.product).plan]')
+    lot.click()
+    assert js('[state.purchase.product,state.purchase.qty]') == [product, 24]
+    page.keyboard.press('Escape')
+
+
 def resume_sawmill(page, errors):
     """Regression fixture for an existing mill that has already learned how to make wardrobes."""
     js = page.evaluate
@@ -107,6 +120,7 @@ def resume_sawmill(page, errors):
     resume()
     assert stocktake() == mid
     check_mill()
+    order_inputs(page, 24)
 
     # Observe the actual furniture bench before letting the rest of the shipment through.
     js('for(let i=0;i<60*4*MONTH*secondsPerDay&&state.job&&activeStations(state)[1].made<3;i++) tick(state,step/secondsPerDay)')
@@ -118,6 +132,7 @@ def resume_sawmill(page, errors):
     check_mill()
     sell(9)
     resume()
+    order_inputs(page, 9)
     deliver(9)
     capture('timber')
     final = stocktake()
@@ -246,6 +261,7 @@ def play(browser, branch, layout, wardrobes=False):
         js("id=>{panels.replaceChildren();showOffer(id);updateUI(true)}", next_product)
     page.locator(f'#win-product [data-action="spot:{next_product}"]').click()
     assert js('state.job.product') == next_product
+    order_inputs(page, next_product)
     sale = js("""()=>{
         panels.replaceChildren()
         setSpeed(0)

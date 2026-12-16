@@ -221,7 +221,7 @@ def check_production_card(page):
 
     # Keep one button and one press while a warning becomes a stoppage and clears.
     card.focus()
-    press = card.locator('svg').element_handle()
+    press = card.locator('svg:has(.production-warning)').element_handle()
     for health, tone in [(18, 'soon'), (0, 'late'), (98, 'normal')]:
         js('h=>{state.presses[0].health=h;updateUI(true)}', health)
         assert card.get_attribute('data-tone') == tone

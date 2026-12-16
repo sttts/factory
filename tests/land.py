@@ -270,7 +270,7 @@ def check(engine):
         advance(12)
         reload()
         assert js('state.network.land[103].plan.product===0')
-        assert lot.get_attribute('data-tone') == 'normal'
+        assert lot.get_attribute('data-tone') == 'passive' and lot.get_attribute('data-point') is not None
         assert lot.evaluate("b=>b.deal.filling && b.deal.duration>b.deal.left && b.deal.left>0")
         advance(80)
         assert js('plantAt(state,103).sold>0')
