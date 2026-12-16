@@ -492,10 +492,14 @@ function monthEnd(s) {
   }
 }
 
+function recurringPayments(s,wages=payroll(s)) {
+  return (s.lottery?.auto?lottoPrice:0)+wages+directorPayroll(s)+managementSalary(s)+
+    (s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)
+}
 function forecastCash(s,wages=payroll(s)) {
   const {interest,installment}=bankBill(s)
   const receipts=invoiceTotal(s.accounts.filter(a=>a.month===s.month+1))
-  const payments=(s.lottery?.auto?lottoPrice:0)+waterCost(s.water.current,year(s))+wages+directorPayroll(s)+managementSalary(s)+(s.brigade?brigadeFee:0)+patentPayroll(s)+costOfEnergy(s)+installment+interest+s.taxesDue+(s.liabilities||0)
+  const payments=recurringPayments(s,wages)+waterCost(s.water.current,year(s))+installment+interest+s.taxesDue+(s.liabilities||0)
   const cash=s.money+receipts-payments
   const movement=overdraftMovement(cash,s.overdraft)
   return {interest,installment,receipts,payments,movement,next:bankAmount(cash+movement)}

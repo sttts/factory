@@ -156,7 +156,7 @@ test('a running side order consumes paid stock once before the next proposal',()
     const lot=marketLot(s,0)
     const need=()=>purchaseBudget(s,lot)
     const initial=need()
-    s.lines.push({id:1,product:0,remaining:20,parts:3,transit:2,packed:1})
+    s.lines.push({id:1,product:0,remaining:20,parts:3,transit:2,packed:1,spot:true})
     const shared=need()
     s.lines[0].remaining+=30
     const short=need()
