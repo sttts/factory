@@ -134,6 +134,66 @@ def check(engine):
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=Path(gettempdir()) / f'factory-lab-{label}.png')
 
+        # Both routes share the same dimensions, also when a translation wraps on a phone.
+        def check_routes():
+            assert lab.locator('.lab-modes button').evaluate_all("""buttons=>{
+                const [a,b]=buttons.map(button=>button.getBoundingClientRect())
+                return buttons.length===2 && a.width>0 && Math.abs(a.width-b.width)<1 &&
+                    Math.abs(a.height-b.height)<1 && (a.right<=b.left || a.bottom<=b.top) &&
+                    buttons.every(button=>button.scrollWidth<=button.clientWidth+1)
+            }""")
+
+        check_routes()
+
+        # Verify the graphic itself, including every extra parent in a multi-input project.
+        assert not lab.locator('.lab-viewport').count()
+        tree = page.locator('#win-labTree')
+        js("window.savedLab=$('#win-lab');window.savedProject=window.savedLab.lab.id")
+        saved_top = cards.evaluate('e=>{e.scrollTop=122;return e.scrollTop}')
+        assert saved_top > 0
+        act(lab, 'labView:tree').click()
+        assert js("""()=>{
+            const links=[...document.querySelectorAll('.lab-arrows [data-source]')]
+            return document.querySelectorAll('.lab-drawing .tech').length===techniques.length &&
+              links.length===techniques.reduce((n,_,id)=>n+requirements(id).length,0) &&
+              techniques.every((_,id)=>requirements(id).every(k=>links.some(edge=>
+                +edge.dataset.source===k&&+edge.dataset.target===id&&edge.getTotalLength()>0)))
+        }""")
+        view = tree.locator('.lab-viewport')
+        start = js("$('#win-labTree').lab.scale")
+        act(tree, 'labZoom:in').click()
+        assert js("$('#win-labTree').lab.scale") > start
+        act(tree, 'labZoom:out').click()
+        box = view.bounding_box()
+        left = view.evaluate('v=>v.scrollLeft')
+        page.mouse.move(box['x'] + 160, box['y'] + 90)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 70, box['y'] + 90, steps=6)
+        page.mouse.up()
+        assert view.evaluate('v=>v.scrollLeft') > left + 60
+        act(tree, 'labZoom:focus').click()
+        act(tree.locator('.lab-stack'), 'labPick:22').click()
+        assert 'Fahrzeugmontage' in tree.locator('.lab-sheet').inner_text()
+        assert js('state.money') == cash and js('!state.research')
+        picture('tree')
+        act(tree, 'close').click()
+        assert not tree.count() and lab.is_visible()
+        assert js("$('#win-lab')===window.savedLab && window.savedLab.lab.id===window.savedProject")
+        assert cards.evaluate('e=>e.scrollTop') == saved_top
+
+        # The named return and Escape both close only the tree, including while searching.
+        search.fill('Schnittholz')
+        for close in ('list', 'escape'):
+            act(lab, 'labView:tree').click()
+            if close == 'list':
+                act(tree, 'labView:list').click()
+            else:
+                page.keyboard.press('Escape')
+            assert not tree.count() and lab.is_visible() and search.input_value() == 'Schnittholz'
+        search.fill('')
+        act(cards, 'labClear').click()
+        act(cards, 'labPick:1').click()
+
         # Use the actual paged register. It must include the process IDs and all later products exactly once.
         ids = []
         while True:
@@ -231,6 +291,7 @@ def check(engine):
         act(cards, 'labClear').tap()
         for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
             select_language(page, lang)
+            check_routes()
             search.fill(js('tr(products[10].name)'))
             act(cards, 'labPick:20').tap()
             assert sheet.is_visible() and act(sheet, 'research:20').is_disabled()
@@ -242,6 +303,13 @@ def check(engine):
                 picture('phone')
             act(sheet, 'labList').tap()
             assert search.input_value() == js('tr(products[10].name)')
+
+        # A tapped branch uses its own detail sheet. Returning keeps the mobile search.
+        act(lab, 'labView:tree').tap()
+        act(tree.locator('.lab-drawing'), 'labPick:22').tap()
+        assert tree.locator('.lab-sheet').is_visible()
+        act(tree, 'close').tap()
+        assert not tree.count() and lab.is_visible() and search.input_value() == js('tr(products[10].name)')
 
         # Only the named, priced order starts a project. No click on a requirement may pay for it.
         act(cards, 'labPick:20').tap()

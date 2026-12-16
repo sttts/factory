@@ -65,11 +65,11 @@ function labMatches(s,b,t) {
   }
 }
 function labBook(id) {
-  return {id,query:'',match:null,sector:'all',period:'all',filter:'all',page:0}
+  return {id,query:'',match:null,sector:'all',period:'all',filter:'all',page:0,list:true}
 }
 function labPanel(s) {
   const b=labBook(guideResearch(s))
-  return labIntro(s)+labTools()+labFilters(b)+labList(s,b)+labDetail(s,b)+labLinks(s)
+  return labIntro(s,b)+labTools()+labFilters(b)+labList(s,b)+labDetail(s,b)+labLinks(s)
 }
 function labTools() {
   const option=([key,name])=>'<option value="'+key+'">'+name+'</option>'
@@ -93,6 +93,11 @@ function labCard(s,b,t) {
 }
 function labList(s,b) {
   const results=labByDate.filter(t=>labMatches(s,b,t))
+  const first=b.filter==='all'&&!b.query&&b.sector==='all'&&b.period==='all'
+
+  // Price each candidate once when grouping the unfiltered catalogue.
+  const ready=first?new Set(results.filter(t=>!techIssue(s,t.id))):null
+  if(ready) results.sort((a,b)=>Number(ready.has(b))-Number(ready.has(a)))
   const pages=Math.ceil(results.length/labSize)
   if(b.locate) {
     b.page=Math.floor(results.findIndex(t=>t.id===b.id)/labSize)
@@ -104,7 +109,11 @@ function labList(s,b) {
   const count=results.length+' / '+labIndex.length
   const empty=paragraph(b.filter==='goal'&&s.researchGoal==null?'Noch kein Forschungsziel. Wähle ein Projekt aus und merke es vor.':'Keine Treffer')
   return '<div class="lab-pages">'+count+button('Filter zurücksetzen','labClear')+'</div>'+
-    (rows.length?rows.map(t=>labCard(s,b,t)).join(''):empty)+'<div class="lab-pages">'+pager+'</div>'
+    (rows.length?rows.map((t,i)=>{
+      const heading=ready?.size&&!b.page&&(!i||i===ready.size)?
+        '<strong class="lab-section">'+(i?'Weitere Themen':'Jetzt möglich')+'</strong>':''
+      return heading+labCard(s,b,t)
+    }).join(''):empty)+'<div class="lab-pages">'+pager+'</div>'
 }
 
 function labProject(s,id) {
@@ -200,32 +209,40 @@ function labDetail(s,b) {
     labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
     labRetrofitUses(s,id)+labConnections(s,t)+'<hr>'+labWorkshop(s,t)
 }
-function labIntro(s) {
+function labIntro(s,b) {
   const goal=s.researchGoal
   const active=s.research
   return '<div class="treeIntro"><b>Entwicklungsbüro · '+year(s)+'</b>'+
-    link('Maschinen aufrüsten','labMachines')+
+    '<div class="lab-modes">'+link('Maschinen aufrüsten','labMachines')+labViewControls(b)+'</div>'+
     (active?button(techniques[active.id][0]+' · '+researchTerms(s,active.id),'labPick:'+active.id):'')+
     (goal!=null?button('★ '+techniques[goal][0]+' · '+researchGoalPlan(s).total+' Mon.','labPick:'+goal):'')+
     (active?meter(Math.floor(researchProgress(s)*100)):'')+'</div>'
 }
 
+function defaultLabProject(s) {
+  return s.research?.id??s.researchGoal??guideResearch(s)
+}
+
 // Keep the search and both scroll positions stable while hands are typing or the simulation is ticking.
 function refreshLab(win,s,route) {
-  const b=win.lab??={...labBook(s.research?.id??s.researchGoal??guideResearch(s)),locate:true}
+  const b=win.lab??={...labBook(defaultLabProject(s)),locate:true}
   const content=win.querySelector('.content')
-  if(!content.querySelector('.lab-tools')||win.labLanguage!==language) {
-    content.innerHTML='<div class="lab-route"></div><div class="lab-header"></div>'+
-      labTools()+'<div class="lab-switches"></div><div class="tree">'+
-      '<div class="lab-stack"></div><aside class="lab-sheet" tabindex="-1"></aside></div><div class="lab-footer"></div>'
-    const tools=content.querySelector('.lab-tools')
-    translateTree(tools)
-    tools.querySelector('input').placeholder=tr('Produkte und Technik suchen')
+  if(!content.querySelector('.lab-stack')||win.labLanguage!==language) {
+    const tools=b.list?'<div class="lab-route"></div><div class="lab-header"></div>'+labTools()+'<div class="lab-switches"></div>':'<div class="lab-modes"></div>'
+    content.innerHTML=tools+'<div class="tree">'+
+      '<div class="lab-stack"></div><aside class="lab-sheet" tabindex="-1"></aside></div>'+(b.list?'<div class="lab-footer"></div>':'')
+    content.classList.toggle('lab-graph',!b.list)
+    if(b.list) {
+      translateTree(content.querySelector('.lab-tools'))
+      content.querySelector('input').placeholder=tr('Produkte und Technik suchen')
+    }
     win.labLanguage=language
   }
-  const input=content.querySelector('.lab-tools input')
-  if(input.value!==b.query) input.value=b.query
-  for(const select of content.querySelectorAll('.lab-tools select')) select.value=b[select.name]
+  if(b.list) {
+    const input=content.querySelector('.lab-tools input')
+    if(input.value!==b.query) input.value=b.query
+    for(const select of content.querySelectorAll('.lab-tools select')) select.value=b[select.name]
+  }
   const focus=content.contains(document.activeElement)?document.activeElement?.dataset.action:null
   content.classList.toggle('lab-detail',!!b.detail)
   function update(selector,text) {
@@ -241,12 +258,17 @@ function refreshLab(win,s,route) {
     target.scrollTop=saved
     target.fragment=text
   }
-  update('.lab-route',route)
-  update('.lab-header',labIntro(s)+machineInvitation(s))
-  update('.lab-switches',labFilters(b))
-  update('.lab-stack',labList(s,b))
+  if(b.list) {
+    update('.lab-route',route)
+    update('.lab-header',labIntro(s,b)+machineInvitation(s))
+    update('.lab-switches',labFilters(b))
+    update('.lab-stack',labList(s,b))
+    update('.lab-footer',labLinks(s)+group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product')))
+  } else {
+    update('.lab-modes',labViewControls(b))
+    refreshLabMap(s,b,content.querySelector('.lab-stack'))
+  }
   update('.lab-sheet',labDetail(s,b))
-  update('.lab-footer',labLinks(s)+group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product')))
   if(focus&&!content.contains(document.activeElement)) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }
 
@@ -254,12 +276,29 @@ function labAction(win,command,arg) {
   const b=win.lab
   const keyboard=document.activeElement.matches('.tech:focus-visible')
   const content=win.querySelector('.content')
+  if(command==='labZoom') {
+    const view=content.querySelector('.lab-viewport')
+    if(arg==='all') {
+      sizeLabMap(view,b.scale=Math.min(view.clientWidth/labMap.width,view.clientHeight/labMap.height))
+      view.scrollTo(0,0)
+    } else if(arg==='focus') {
+      sizeLabMap(view,b.scale=view.clientWidth<390 ? .75 : .92)
+      centreLabMap(view,b)
+    }
+    else zoomLabMap(view,b.scale*(arg==='in'?1.25:.8))
+    return
+  }
+  if(command==='labView') {
+    content.querySelector('.lab-preview')?.remove()
+    if(arg==='tree') return openPanel('labTree',b.id)
+    return act(win,'close')
+  }
   if(command==='labPick') {
     if(!b.detail) b.beforePick=content.scrollTop
     b.id=+arg
     if(win.upgradeGoal!==undefined&&!researchPath(state,win.upgradeGoal).steps.includes(b.id)) delete win.upgradeGoal
     b.detail=true
-    b.locate=labMatches(state,b,labIndex[b.id])
+    b.locate=!b.list||labMatches(state,b,labIndex[b.id])
   } else if(command==='labList') b.detail=false
   else if(command==='labPage') b.page+=Number(arg)
   else if(command==='labClear') Object.assign(b,labBook(b.id),{detail:false})
@@ -299,7 +338,7 @@ document.addEventListener('input',e=>{
 function previewProject(e) {
   if(e.sourceCapabilities?.firesTouchEvents) return
   const card=e.target.closest('#win-lab .tech')
-  if(!card||card.contains(e.relatedTarget)) return
+  if(!card||card.contains(e.relatedTarget)||card.closest('.lab-viewport')) return
   const id=Number(card.dataset.action.split(':')[1])
   const tree=card.closest('.tree')
   tree.querySelector('.lab-preview')?.remove()

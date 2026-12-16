@@ -1,5 +1,5 @@
 /* The pinned sheet and the card list share a drafting pad. The map never inherits the path shading. */
-.window.lab { width:min(798px,97vw) }
+.window.lab { width:min(824px,97vw) }
 .window.lab .content { background:linear-gradient(90deg,#bd9a5322 1px,transparent 1px),linear-gradient(#bd9a5322 1px,transparent 1px),#f7eac8; background-size:16px 16px; container-type:inline-size }
 .lab .treeIntro,.lab-pages,.lab-filters,.lab-tools,.lab-project,.lab-cost { display:flex; align-items:center; gap:5px; flex-wrap:wrap }
 .lab .treeIntro { padding:5px 8px; border-left:4px solid #238a78; background:#fff6da; font-size:14px }
@@ -84,3 +84,109 @@
 .lab-machine small { margin:3px 0; font-weight:500; line-height:1.2 }
 .lab-priority { display:block; padding:4px; margin-bottom:4px; background:#ffe180; border-radius:4px }
 .lab-machine .group { padding:0; margin:3px 0 0; justify-content:flex-end }
+
+/* The research map is an independent scrollport. Only its diagram scales. */
+.lab-graph :is(.lab-tools select,.lab-switches) { display:none }
+.lab .lab-graph .lab-header { margin-bottom:4px }
+.lab .lab-graph .treeIntro { margin-bottom:0 }
+.lab-modes,.lab-modes div { display:flex; align-items:center; gap:5px; flex-wrap:wrap }
+.lab-modes { margin-top:5px }
+.lab-modes div { margin-left:auto }
+.lab .lab-modes button { font-size:14px; padding:5px 8px; line-height:1.1 }
+.lab .lab-modes div button { width:32px; height:32px; font-size:20px; padding:0 }
+.lab .lab-graph .tree { grid-template-columns:minmax(0,59%) minmax(0,1fr) }
+.lab .lab-graph .lab-stack { padding:0; max-height:none; overflow:hidden }
+.lab .lab-graph .lab-preview { width:calc(41% - 5px) }
+.lab .lab-graph .lab-sheet { max-height:clamp(310px,54vh,625px) }
+.lab-viewport {
+  position:relative; height:clamp(310px,54vh,625px); overflow:auto; overscroll-behavior:contain; touch-action:none;
+  border:2px solid #816331; border-radius:7px; cursor:grab; user-select:none;
+  background:linear-gradient(90deg,#bd9a5320 1px,transparent 1px),linear-gradient(#bd9a5320 1px,transparent 1px),#f6edd1;
+  background-size:16px 16px; box-shadow:inset 0 2px 6px #64441b30; scrollbar-width:thin; scrollbar-color:#a38559 #f3deaf
+}
+.lab-extent { position:relative; overflow:clip }
+.lab-drawing { position:absolute; transform-origin:0 0 }
+.lab-arrows { position:absolute; inset:0; pointer-events:none }
+.lab-arrows [data-source] { stroke:#967955; stroke-width:1.8; fill:none; opacity:.5; marker-end:url(#lab-arrow); stroke-linejoin:round }
+.lab-arrows [data-source]:not([class=""]) { opacity:1; stroke-width:3.5 }
+.lab-arrows .known { stroke:#157656 }
+.lab-arrows .required { stroke:#bc5b12 }
+.lab-arrows .direct { stroke:#197ba7 }
+.lab-arrows .later { stroke:#9867a9; stroke-dasharray:6 5 }
+.lab .lab-drawing button.tech {
+  position:absolute; width:174px; height:78px; padding:5px; gap:5px; margin:0; font-size:15px;
+  line-height:1.02; box-shadow:0 3px #55391538,inset 0 2px #fff9
+}
+.lab-drawing .tech strong { display:block; font-size:14px; hyphens:auto; text-wrap:balance }
+.lab-drawing .tech small { font-size:13px; font-variant-numeric:tabular-nums }
+.lab .lab-drawing .tech.learned { background:#bcf1d4; color:#175239; border-color:#19765a; opacity:1 }
+.lab .lab-drawing .tech.possible { background:#ffe496; border-color:#b77120; color:#523510; opacity:1 }
+.lab .lab-drawing .tech.studying { background:#a1e5eb; border-color:#1b6270; opacity:1 }
+.lab .lab-drawing .tech.on-goal { border-style:dashed; opacity:1 }
+.lab .lab-drawing .tech.selected { outline:3px solid #103e51; outline-offset:2px }
+.lab .lab-drawing .tech:focus-visible { outline:4px solid #0086b5; outline-offset:2px }
+.lab-viewport.panning,.lab-viewport.panning button { cursor:grabbing }
+@container (max-width:620px) {
+  .lab .lab-detail .lab-modes,.lab-graph .treeIntro>b { display:none }
+  .lab-graph .treeIntro { justify-content:center }
+  .lab-graph .lab-modes { justify-content:center }
+  .lab-graph .lab-modes div { margin-left:0 }
+  .lab-graph .lab-modes button[data-action="labView:tree"] { display:none }
+  .lab .lab-graph .lab-sheet { max-height:none }
+  .lab .lab-modes { gap:3px }
+  .lab .lab-modes button { font-size:13px; padding:5px }
+  .lab-modes div { gap:2px }
+  .lab .lab-modes div button { width:30px }
+}
+
+/* Keep both routes together in the list. The separate map uses the full desk. */
+#win-lab .content { display:flex; flex-direction:column; gap:0 }
+#win-lab .content>* { flex:none }
+#win-lab .content .treeIntro { min-height:46px; margin-bottom:0 }
+#win-lab .lab-modes {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(34px,1fr);
+  align-items:stretch; max-width:100%; min-width:0; margin:0
+}
+#win-lab .lab-modes button { min-width:0; overflow-wrap:anywhere; line-height:1.1 }
+#win-lab .lab-modes svg { flex:none }
+.window.lab .lab-modes button { display:inline-flex; align-items:center; justify-content:center; gap:5px }
+#win-lab .lab-modes button[data-action="labView:tree"] { color:#10496a; background:linear-gradient(#e3f9ff,#a7dcf3); border-color:#205976 }
+#win-lab .lab-section { display:block; font-size:14px; padding:4px 0 6px; color:#13604f }
+#win-lab .lab-section~.lab-section { color:#705131; margin-top:5px }
+#win-lab .lab-section+.tech { margin-top:1px }
+.window.lab .lab-stack .tech small { line-height:1.04 }
+.window.lab .lab-stack .tech { user-select:none }
+#windows #win-labTree { top:4px!important; left:4px !important; height:calc(100% - 8px)!important; max-height:calc(100% - 8px)!important; width:calc(100% - 8px); max-width:none!important; bottom:auto }
+#win-labTree .lab-graph { display:flex; flex-direction:column; flex:1; min-height:0; padding:6px 10px 8px }
+#win-labTree .lab-graph .tree { flex:1; grid-template-columns:minmax(0,1fr) clamp(322px,32%,420px); min-height:0; grid-template-rows:minmax(0,1fr); margin:7px 0 0 }
+#win-labTree .lab-graph :is(.lab-sheet,.lab-stack,.lab-viewport) { height:100%; min-height:0; max-height:none }
+#win-labTree .lab-graph .lab-sheet { overflow:auto }
+#win-labTree .lab-graph .lab-modes { flex:none; margin:0; justify-content:space-between }
+#win-labTree .lab-graph .lab-modes div { margin-left:0 }
+#win-labTree .lab-graph .lab-modes div button { width:36px; height:35px }
+.lab-legend { display:flex; gap:10px; align-items:center; font-size:13px }
+.lab-legend b { padding:5px 10px; border-radius:4px; background:#bcf1d4; color:#175239 }
+.lab-legend b:nth-child(2) { background:#ffe595; color:#643700 }
+.lab-legend b:nth-child(3) { background:#b7e5ff; color:#113d59 }
+#win-labTree .lab-drawing img { -webkit-user-drag:none; pointer-events:none }
+#win-labTree .lab-arrows .later { opacity:.4; stroke-width:1.8 }
+#win-labTree .lab-arrows [class=""] { opacity:.35 }
+#win-labTree .lab-drawing .tech.later { background:#f7ecd6; color:#543b25; border-color:#998572 }
+@container (max-width:760px) {
+  #win-labTree .lab-graph .lab-legend { display:none }
+}
+@container (max-width:620px) {
+  #win-lab .lab-modes { width:100% }
+  #win-lab .lab-filters { flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px }
+  #win-lab .lab-filters button { flex-shrink:0; white-space:nowrap }
+  #win-lab .content .lab-tools { order:1 }
+  #win-lab .content .lab-switches { order:2 }
+  #win-lab .content .tree { order:3 }
+  #win-lab .content .lab-footer { order:4 }
+  #win-labTree .lab-graph .lab-modes { display:flex }
+  #win-labTree .lab-graph.lab-detail .lab-modes div { display:none }
+  #win-labTree .lab-graph .lab-modes div button { width:32px }
+}
+@container (max-width:340px) {
+  #win-lab .lab-modes { grid-template-columns:minmax(0,1fr) }
+}

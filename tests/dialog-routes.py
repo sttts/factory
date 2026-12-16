@@ -193,6 +193,10 @@ def check(engine, touch=False):
             elif name == 'guide':
                 action('panel:career', 'career')
             elif name == 'lab':
+                action('labView:tree', 'labTree')
+                assert page.locator('#win-lab').count() == 1
+                click('#win-labTree [data-action=close]')
+                expect('lab')
                 action('panel:labMachines', 'labMachines')
                 click('#win-labMachines [data-action=close]')
                 action('patentOffice', 'patents')

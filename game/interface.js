@@ -293,6 +293,12 @@ function openPanel(id,subject) {
     win.machineOffer=subject
     win.machineFilter=subject?'fresh':'all'
   }
+
+  // The tree owns its selection and viewport. Direct opens use the same starting project as the list.
+  if(id==='labTree') {
+    win.classList.add('lab')
+    win.lab={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
+  }
   if(id==='lab') {
     win.upgradeGoal=subject
     if(subject!==undefined) {
@@ -360,7 +366,11 @@ function act(win,action) {
     else if(command==='closeAll') panels.replaceChildren()
     else win.remove()
     if(id==='order'&&win.fromCounter) $('#counter').focus({preventScroll:true})
-    return updateUI(true)
+    updateUI(true)
+    if(id==='labTree'&&panels.lastElementChild?.id==='win-lab') {
+      $('#win-lab [data-action="labView:tree"]')?.focus({preventScroll:true})
+    }
+    return
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
   if(id==='lost'&&['readVerdict','returnVerdict','compareVerdict','ledgerStep'].includes(command)) {
@@ -474,7 +484,7 @@ function act(win,action) {
       if(o) focusLocation(win,...iso(...retrofitPoint(s,o)),1.6,240,170)
       break
     }
-    case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
+    case 'labView':case 'labZoom':case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
       labAction(win,command,arg)
       break
     case 'readTech': readTechnology(n); break

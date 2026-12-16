@@ -9,7 +9,7 @@ const titles = {
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',labTree:'Forschungsbaum',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Kundenanfragen',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
@@ -1152,7 +1152,7 @@ function arrangeDesk() {
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
   if(wins.some(win=>win.id==='win-plant')) placeGateNote()
-  if(count===wins.length) return
+  if(count===wins.length||current.id==='win-labTree') return
 
   // Keep the way back in the current window, above the scrolling content.
   const nav=document.createElement('nav')
@@ -1171,7 +1171,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
+    labTree:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
@@ -1226,7 +1226,7 @@ function refreshPanel(win) {
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
   if(win.id==='win-worker') setLabel(win.querySelector('.title span'),tr(inWorkerTalk(win)?'Gespräch':titles.worker))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
-  if(win.id==='win-lab') return refreshLab(win,state,route)
+  if(win.id==='win-lab'||win.id==='win-labTree') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)

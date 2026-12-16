@@ -17,7 +17,7 @@ const riskyActions=new Set([
 const viewCommands=new Set([
   'readingSize',
   'readVerdict','returnVerdict','ledgerStep',
-  'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
+  'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
