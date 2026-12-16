@@ -7,7 +7,7 @@ function recordInvoice(s,client,j,late) {
   const {income,penalty}=settlement(s,j,s.month*MONTH)
   buyerResult(s,j,late?'late':'met')
   const history=client.history??=[]
-  history.unshift({month:s.month,product,qty,price,income,penalty,late,...modelFields(j)})
+  history.unshift({month:s.month,lotId:j.lotId,product,qty,price,income,penalty,late,...modelFields(j)})
   if(history.length>8) history.pop()
   s.onTime=late?0:Math.min(5,(s.onTime||0)+1)
   if(s.onTime===5) careerFirst(s,'punctual',{product,customer:j.name,qty:5})

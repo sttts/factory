@@ -341,7 +341,8 @@ function dispatch(s) {
   const {income,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
   recordSales(s,j.product,j.qty)
   s.lastShipment=s.time
-  s.lastBill={...modelFields(j),delivery:productionRecipe(j.product).delivery,month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
+  s.lastBill={...modelFields(j),lotId:j.lotId,source:j.source,delivery:productionRecipe(j.product).delivery,
+    month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
   const first=firstInvoice(s,j,income,due)
   s.deliveries++
@@ -417,7 +418,6 @@ function monthEnd(s) {
   hildeDeadline(s)
   const paid=s.accounts.filter(a=>a.month<=s.month)
   for(const account of paid) settleCustomer(s,account)
-  s.accounts=s.accounts.filter(a=>a.month>s.month)
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
   book(s,-wages,'Löhne','payroll')

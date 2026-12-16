@@ -14,9 +14,11 @@ url = 'https://factory.test/'
 # Start with the necessary skills and cash. Pay for the real bench, two works, stock and research.
 setup = """()=>{
     const s=state=startShift(state.identity,9)
+    s.settlements.company=gameId
     arrangeWorkshop(s,0)
     s.autoOrder=false
     s.money=10000
+    cancelLot(s,s.job)
     s.job=s.purchase=null
     s.skills.push(24,23)
     setResearchGoal(s,productTech(12))
@@ -131,12 +133,20 @@ def check(engine):
         # The newest posting comes first. Check each payment against the preceding cash balance.
         days = owner.evaluate('MONTH')
         ledger = after['ledger']
-        for bill in bills:
+        receipts = after['settlements']['rows']
+        assert len(receipts) == len(bills) and not after['settlements']['open']
+        assert receipts[0]['sequence'] > receipts[1]['sequence']
+        for bill, receipt in zip(bills, reversed(receipts), strict=True):
+            assert receipt['company'] == slot and receipt['source'] == 'manual'
+            assert receipt['lotId'] == bill['lotId'] and receipt['product'] == bill['product']
+            assert receipt['proceeds'] == round(bill['income'] * 100)
+            assert receipt['margin'] == receipt['proceeds'] - receipt['cost']
             matches = [i for i, row in enumerate(ledger) if row['reason'] == bill['name']]
             assert len(matches) == 1, (bill, matches)
             index = matches[0]
             row = ledger[index]
             assert row['amount'] == bill['income'] and row['month'] == bill['due'], row
+            assert row['time'] == receipt['paid'] >= receipt['shipped']
             assert int((row['time'] + 1e-7) / days) == bill['due'], row
             assert row['balance'] == round(ledger[index + 1]['balance'] + bill['income'], 2), row
         assert not errors, errors[:2]
