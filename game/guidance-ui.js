@@ -90,6 +90,7 @@ function guidanceHelp(btn) {
     if(id==='book') return tr('Hildes Handbuch')+' · '+tr(deskHeading(officeCard.offer.lesson))
     if(id==='accept'||id==='buy') return actionHelp(id)
     if(id==='track') return actionHelp('supplyFor')
+    if(id==='automation') return actionHelp('guideAuto')
     if(id==='manage') return actionHelp('routineDesk')
     if(id==='compare') return tr('Vergleiche Baukosten und Pausen, bevor du dich entscheidest.')
     if(id==='upgrade') return tr('Zeigt die Maschine und die Kosten der nächsten Ausbaustufe.')

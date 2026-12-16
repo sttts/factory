@@ -340,8 +340,51 @@ def check(engine):
         menu.locator('#supplySettings').tap()
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
+        check_buyer_call(page)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
+
+
+def check_buyer_call(page):
+    # The third delivery teaches automation even with a research goal and no spare payroll.
+    js = page.evaluate
+    cash = js("""()=>{
+        setSpeed(0)
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.autoBuy=false
+        s.time=5
+        s.guidance={...newGuidance(),level:0}
+        s.money=operatingReserve(s)
+        chooseAmbition(s,'invention')
+        for(let i=0;i<3;i++) {
+            manualRoutine(s,'buying')
+            receivePractice(s,{product:0,practice:true})
+        }
+        setSpeed(1);updateUI(true);setSpeed(0)
+        return s.money
+    }""")
+    call = page.locator('#officeCall')
+    assert js('state.guidance.call?.key===purchasingCall && state.guidance.buyingIntroduced')
+    assert 'Fehlbetrag · 9,00' in call.inner_text() and not call.locator('[data-call=do-manage]').count()
+    for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        js('lang=>{setLanguage(lang);updateUI(true)}', lang)
+        assert ('Lohnreserve' in call.inner_text()) == (lang == 'de'), lang
+        assert call.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+    automation = call.locator('[data-call=do-automation]')
+    assert automation.evaluate('b=>!!buttonHelp(b)')
+    automation.tap()
+    assert page.locator('#win-market [data-action=autoBuy]').is_visible()
+    assert js('[state.money,state.autoBuy,state.ambition]') == [cash, False, 'invention']
+
+    # Funding the cheapest candidate changes the same live offer without signing a contract.
+    js('state.money+=9;updateUI(true)')
+    page.locator('#win-market .title [data-action=close]').tap()
+    call.locator('[data-call=do-manage]').wait_for()
+    assert 'In Grenzen ausführen' in call.inner_text() and 'Fehlbetrag' not in call.inner_text()
+    call.locator('[data-call=do-manage]').tap()
+    assert page.locator('#win-management [data-action="officer:buying-2"]').is_visible()
+    assert js('[state.money,state.autoBuy,state.ambition,!!executive(state,"buying")]') == [cash+9, False, 'invention', False]
 
 
 if __name__ == '__main__':

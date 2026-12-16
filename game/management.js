@@ -132,6 +132,13 @@ function buyerQuotes(s) {
     name,salary,left:bankAmount(s.money-reserve-(current?0:3*salary))
   }))
 }
+
+// Keep the least expensive buyer's first three salaries clear of the operating reserve.
+function buyerShortfall(s) {
+  if(executive(s,'buying')) return 0
+  const best=Math.max(...buyerQuotes(s).map(q=>q.left))
+  return Math.max(0,-best)
+}
 function managementSalary(s) {
   return Object.entries(s.management?.team||{}).reduce((sum,[role,i])=>sum+mandates[role][i][3],0)
 }
