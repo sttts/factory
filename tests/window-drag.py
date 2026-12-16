@@ -74,15 +74,17 @@ def check(browser, touch):
     page.keyboard.press('Escape')
     assert js('!floorPlan')
 
-    # Horizontal movement also works on a short landscape phone.
-    if touch:
-        page.set_viewport_size({'width': 667, 'height': 375})
-        page.wait_for_function('camera.width===667')
-    for tool in ['region', 'fleet', 'constraints']:
-        click(f'[data-tool={tool}]')
-        move('#win-' + tool, -90, 0)
-        click('#win-' + tool + ' .title [data-action=close]')
-        assert js('!toolView')
+    # Even on the shortest landscape phone the title must stay below the toolbar.
+    for width, height in ([(667, 375), (568, 320)] if touch else [(1366, 820)]):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_function('w=>camera.width===w', arg=width)
+        for tool in ['region', 'fleet', 'constraints']:
+            click(f'[data-tool={tool}]')
+            win = '#win-' + tool
+            assert page.locator(win).bounding_box()['y'] >= page.locator('main').bounding_box()['y'], (width, tool)
+            move(win, -90, 0)
+            click(win + ' .title [data-action=close]')
+            assert js('!toolView')
     if touch:
         page.set_viewport_size({'width': 390, 'height': 844})
         page.wait_for_function('camera.width===390')

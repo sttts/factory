@@ -1,7 +1,9 @@
 /* Keep the map and all zoom keys accessible beside the diagnosis on landscape phones. */
 @media (min-width:520px) and (max-height:490px) {
+  /* Let the full-height map sheet on narrow phones set its own bottom gap. */
+  #windows .window.constraints { bottom:57px }
   #windows #win-constraints:last-child {
-    width:clamp(244px,43vw,356px); bottom:57px; max-height:calc(100% - 63px)
+    width:clamp(244px,43vw,356px); max-height:calc(100% - 63px)
   }
   #windows.under-notices #win-constraints:last-child { max-height:calc(100% - 124px) }
 }
