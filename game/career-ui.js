@@ -476,21 +476,23 @@ function decisionResult(e) {
   return paragraph(buyer+' <span>Dein Gewinn mit '+product.name+' betrug '+bankMark(e.amount)+'.</span>')
 }
 
-// Each ticket represents one real receipt. A tick means paid, even on a loss-making lot.
-function receiptPictures(rows,label,showCash=false) {
+// The certificate tests each order's margin. The cash goal tests the same intervals as its bars.
+function receiptPictures(rows,label,cash=false) {
   const paid=rows.slice(0,3).reverse()
-  const pictures=paid.map(r=>{
+  const values=paid.map(r=>cash?r.operating-r.before:r.margin)
+  const pictures=paid.map((r,i)=>{
     const item=products[r.product]?sampleImage(r.product,false):toolMark('cargo')
-    return '<span>'+item+'<i aria-hidden="true">✓</i></span>'
+    const hint=tr(cash?'Betrieb seit voriger Zahlung':'Marge')+' · '+tr(signedCents(values[i]))
+    const mark=values[i]>0?'<i aria-hidden="true">✓</i>':'<i class="missed" aria-hidden="true">✕</i>'
+    return '<span role="img" aria-label="'+hint+'" title="'+hint+'">'+item+mark+'</span>'
   }).join('')
   const empty='<span class="unpaid" aria-hidden="true"></span>'.repeat(3-paid.length)
-  const chart=showCash?receiptBars(paid):''
+  const chart=cash&&paid.length===3?receiptBars(values):''
   return '<figure class="receipt-pictures"><div>'+pictures+empty+'</div>'+chart+'<figcaption>'+label+'</figcaption></figure>'
 }
 
 // Each column ends at one payment. Equal height above and below zero means equal operating cash.
-function receiptBars(paid) {
-  const values=paid.map(r=>r.operating-r.before)
+function receiptBars(values) {
   const scale=Math.max(1,...values.map(Math.abs))
   const label=tr('Betrieb seit voriger Zahlung')+' · '+values.map(n=>tr(signedCents(n))).join(', ')
   const bars=values.map(n=>'<i class="'+(n<0?'negative':'positive')+'" style="height:'+
@@ -614,7 +616,7 @@ function cashAdvice(s,card,title) {
   const status=net<0?'Betrieb im Minus':net>0?'Betrieb im Plus':'Betrieb ausgeglichen'
   const label=net==null?'Zahlungseingänge · '+s.settlements.rows.length+' / 3':
     '<small>Betrieb seit voriger Zahlung</small><b class="'+(net<0?'loss':'')+'">'+status+'</b>'
-  const paid=receiptPictures(s.settlements.rows,label,net!=null)
+  const paid=receiptPictures(s.settlements.rows,label,true)
   return card('cargo',title,tip,[action,link('Kassenbuch','account'),link('Lieferanten','market')],
     paid,cashProof(s,'guide',target))
 }

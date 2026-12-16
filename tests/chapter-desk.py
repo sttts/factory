@@ -91,6 +91,7 @@ def play(engine, width, height):
         text = certificate.inner_text()
         assert 'Blechmann' in text and '14 M' in text and 'Werkzeugkästen' in text and '+5,00' not in text, text
         assert certificate.locator('.receipt-pictures img').count() == 3
+        assert certificate.locator('.receipt-pictures span > i').all_text_contents() == ['✓', '✓', '✓']
         act(fold('album-proof-chapter1').locator(':scope > summary'))
         assert '+14,00' in certificate.inner_text() and '+5,00' in certificate.inner_text()
         capture('certificate-details', fold('album-proof-chapter1'))
@@ -146,6 +147,12 @@ def play(engine, width, height):
         text = guide.inner_text()
         assert '41,01' in text and all(n not in text for n in ('-16,00', '-41,00', '83,00')), text
         assert guide.locator('.receipt-pictures img').count() == 3
+
+        # All three orders had positive margins. Only the first two intervals grew the till.
+        marks = guide.locator('.receipt-pictures span > i')
+        assert marks.all_text_contents() == ['✓', '✓', '✕']
+        colors = marks.evaluate_all('els=>els.map(el=>getComputedStyle(el).backgroundColor)')
+        assert colors[0] == colors[1] != colors[2]
         bars = guide.locator('.receipt-bars')
         assert bars.locator('.positive').count() == 2 and bars.locator('.negative').count() == 1
 
@@ -195,11 +202,13 @@ def play(engine, width, height):
         assert '41,01' not in guide.inner_text()
         assert guide.locator('.receipt-pictures img').count() == 3
         assert not errors, errors
-        # Incomplete windows have real empty places. One invoice cannot finish three payments.
-        for paid in range(3):
-            js('''n=>{
+
+        # A break-even interval misses the target. Unpaid slots carry neither a tick nor a cross.
+        for paid, wages, expected in [(0, 0, ''), (1, 0, '✓'), (1, 42, '✕'), (2, 0, '✓✓')]:
+            js('''([n,wages])=>{
                 const s=state=startShift(state.identity)
                 chooseAmbition(s,'paidCash')
+                if(wages) book(s,-wages,'Löhne','payroll')
                 for(let i=0;i<n;i++) {
                     const a={name:'Z',product:1,amount:42,month:0,mainMargin:2,qty:1,spot:true}
                     ensureLot(s,a,'manual')
@@ -211,8 +220,9 @@ def play(engine, width, height):
                 panels.replaceChildren()
                 updateUI(true)
                 openPanel('guide')
-            }''', paid)
+            }''', [paid, wages])
             assert guide.locator('.receipt-pictures .unpaid').count() == 3 - paid
+            assert marks.all_text_contents() == list(expected)
             assert guide.locator('.receipt-bars').count() == 0
             assert ('Zahlt der Kunde wie erwartet' in guide.inner_text()) == (paid == 2)
             action = 'panel:cash' if paid == 2 else 'followGoal:compare'

@@ -77,6 +77,7 @@
 .receipt-pictures :is(img,svg) { display:block; height:36px; width:42px; object-fit:contain }
 .receipt-pictures span > i { position:absolute; bottom:-3px; right:-6px; border-radius:50%; background:#147257;
   color:#fff; font:bold 13px/18px system-ui; width:18px; border:1px solid #fffeed }
+.receipt-pictures span > i.missed { background:#b72b20 }
 .receipt-pictures figcaption small { display:block; font-size:.94em; font-weight:400 }
 .receipt-pictures .loss { color:#98301b }
 .receipt-pictures .receipt-bars { position:relative; height:56px; gap:0; width:204px; margin:.4em auto }
