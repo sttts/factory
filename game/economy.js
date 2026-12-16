@@ -379,9 +379,17 @@ function handleMarket(s) {
       if(next&&!next.issue) selectOrder(s,next.order,'hilde')
     }
   }
-  if (s.job) {
-    const stock=unassigned(s,'blank',s.product,s.stock[s.product])+substitutesOnHand(s,s.product,0)
-    if(useJit(s)||stock<16) replenish(s,s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),stock)
+  checkSupplies(s)
+}
+
+// Recheck all lines on the market clock, even when a machine is still drawing blanks.
+function checkSupplies(s) {
+  if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
+  for(const {stock,margin,planned} of purchaseNeeds(s)) {
+    // Preserve the workshop's 16-unit restocking rule. Fast lines need an earlier order plus a day's slack.
+    if(!useJit(s)&&stock.qty>=16&&(margin===null||margin>motionSeconds(1))) continue
+    replenish(s,stock.id,stock.needed+planned,stock.qty)
+    if(s.purchase) break
   }
 }
 

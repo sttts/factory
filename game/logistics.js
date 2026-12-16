@@ -119,13 +119,20 @@ function receivingGoal(s) {
   return [...stationPoint(s,8),s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
 }
 
+// A shared shelf must leave surplus blanks available to the other line after the final stroke.
+function feederAllocation(s) {
+  if(!s.lines.some(l=>l.product===s.product&&l.remaining)) return Infinity
+  if(!s.job) return 0
+  return Math.max(0,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)))
+}
+
 function warehouseGoal(s) {
   if(s.restock) return [...feederPoint(s),finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
 
   // A small pull buffer cannot free ten places. Refill it at half capacity instead.
   const target=feederTarget(s)
   const refill=target<=10?Math.floor(target/2):target-10
-  if(s.job&&s.feeder.qty<=refill&&availableBlanks(s,s.product)>s.feeder.qty) {
+  if(s.job&&s.feeder.qty<=refill&&s.feeder.qty<feederAllocation(s)&&availableBlanks(s,s.product)>s.feeder.qty) {
     return [...stockPoint(s),'Rohmaterial abholen','fetch']
   }
   return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
@@ -160,6 +167,7 @@ function handovers(s) {
     s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
     s.restock=false
   }
+  if(s.feeder.qty&&s.lines.length) s.feeder.qty=Math.min(s.feeder.qty,feederAllocation(s))
 
   // Empty cartons travel from the shelf with the second packer.
   const packer=employee(s,4)

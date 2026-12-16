@@ -222,7 +222,7 @@ function scheduleLot(s,o,slot) {
   }
   const buy=Math.max(0,inputs.raw-available)
   stock[id]=Math.max(0,available-inputs.raw)
-  let vendor=s.vendor
+  let vendor=s.vendor,prefetch=false
   if(buy) {
     const mode=supervision(s,0,'buying')
     if(mode) {
@@ -230,14 +230,19 @@ function scheduleLot(s,o,slot) {
       const terms=purchaseTerms(s,id,buy,room,stockForecast(s,id).cover)
       vendor=terms.vendor
       slot.blocked||=limitIssue(s,0,terms)||(mode===1?'Einkaufsleitung · Vorschläge':'')
-    } else if(!s.autoBuy) slot.blocked||='Einkaufsautomatik aus'
+    } else if(!s.autoBuy) slot.blocked||=s.guidance?.buyingIntroduced?'Einkaufsautomatik aus':'Material fehlt'
     else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
     else slot.blocked||=reorderIssue(s,id)
     if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
     else if(!slot.room&&!available) slot.blocked||='Zu wenig Lagerplatz'
     else if(s.money<blankCost(s,id,1,100,vendor)) slot.blocked||='Zu wenig Geld'
     const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
-    const earliest=s.available[id]?start:Math.max(start,(s.month+1)*MONTH)
+
+    // A signed repeat can share the previous lot's delivery and already be staged at changeover.
+    const automatic=mode?mode===2:s.autoBuy
+    prefetch=automatic&&slot.previous===id&&s.orderQueue.includes(o)&&s.available[id]>=buy&&slot.room>=buy
+    const orderAt=prefetch?slot.previousStart:start
+    const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
   }
@@ -262,7 +267,7 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=smallBatchDelay(s,o,line,slot,pace,buy,blanks)
+  const handover=smallBatchDelay(s,o,line,slot,pace,prefetch?0:buy,blanks)
   const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
@@ -271,6 +276,8 @@ function scheduleLot(s,o,slot) {
   const wait=(start-s.time)/MONTH
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
+  slot.previous=id
+  slot.previousStart=start
   slot.next=load+5
   return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }

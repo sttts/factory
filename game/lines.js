@@ -247,14 +247,13 @@ function operateLines(s,dt) {
       l.spot=!!bid.spot
       l.modelKey=bid.modelKey
       l.requestKey=bid.requestKey
+
+      // Opening a line can create new demand between two market checks.
+      if(s.autoBuy&&!s.purchase&&!s.job) checkSupplies(s)
     }
     const blanks=inputLoad(s,l.id,'blank')
     const stock=availableInputs(s,l.product,l.id)
     const inProcess=l.parts+(l.transit||0)+l.packed
-    if(stock<=0||useJit(s)) {
-      const unloading=s.receipt?.product===l.product?s.receipt.qty:0
-      replenish(s,l.product,l.remaining-inProcess,stock+unloading)
-    }
     const onSite=w=>atStation(w.agent)&&w.agent.activity!=='smoke'
     const limit=bufferLimit(s,'line-'+l.id)
     if(press.fitting) l.state='Umbau'
