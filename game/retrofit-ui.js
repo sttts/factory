@@ -51,6 +51,7 @@ function retrofitOffer(s,q,win) {
   let action='',detail=''
   if(q.status==='working') {
     detail=meter(100*(1-q.remaining/q.seconds))
+    if(q.cancelToken) action=button('Einbau stornieren · +'+mark(q.price),'cancelRetrofit:'+q.cancelToken)
   } else if(q.status!=='max') {
     const ready=q.status==='ready'
     const issue=retrofitNotice(s,q)
