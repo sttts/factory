@@ -133,7 +133,8 @@
   header { --bar-height:44px }
 }
 
-/* Show the full-sized desktop card below its usual hover help. It has no separate actions. */
+/* The footer owns a stacking context below the windows. Lift it only while previewing a tile. */
+footer:has(#dealPreview) { z-index:199 }
 #business #dealPreview {
   position:fixed; z-index:1; pointer-events:none; width:min(294px,100vw - 10px); height:54px;
   font-size:15px; border:2px solid var(--ink); border-radius:6px; box-shadow:2px 3px #172b3b66
@@ -188,8 +189,33 @@
 }
 
 /* The tooltip and the supplier dialog share the same piles and location labels. */
-#buttonHelp:has(.stock-route) { width:min(294px,100vw - 10px); padding:3px 8px 6px; white-space:normal }
-#buttonHelp:has(.stock-route)::before { content:none }
+#buttonHelp:has(.stock-route,.task-diagram) { width:min(294px,100vw - 10px); padding:3px 8px 6px; white-space:normal }
+#buttonHelp:has(.stock-route,.task-diagram)::before { content:none }
+
+/* Keep the pictures and the result centred above the full card, including on the phone. */
+.task-diagram { text-align:center; font-size:14px; line-height:1.15; padding-top:4px; overflow-wrap:anywhere }
+.task-diagram .load-race { margin:0; border:0; padding:0; background:none }
+.task-diagram .race-now { justify-content:center; font-size:14px }
+.task-diagram .race-track { margin:23px 23px 33px }
+.task-diagram .race-margin { padding:0; border:0; font-size:15px }
+.task-mode { margin-top:4px; color:#644f2c; font-size:13px }
+.task-flow,.task-samples { display:flex; justify-content:center; align-items:start; gap:5px; margin:3px 0 }
+.task-samples>b { color:#b79c62; font-size:23px; line-height:55px }
+.task-figure,.task-flow>span { display:block; min-width:0; flex:1; color:#00594d; font-size:13px }
+.task-figure { flex-basis:auto; hyphens:auto }
+.task-samples:has(>b) .task-figure { flex-basis:0 }
+.task-figure :is(img,svg,canvas) { display:block; margin:0 auto 3px; width:64px; max-width:100%; height:53px; object-fit:contain }
+.task-figure small { display:block; margin-top:2px; color:#644f2c; font-size:13px }
+.task-flow>span { font-size:12px; font-weight:bold }
+.task-flow canvas { display:block; width:100%; height:51px; object-fit:contain }
+.task-flow i { display:block; height:7px; border-radius:4px; background:#e7d8b2; overflow:hidden }
+.task-flow i>i { background:#229e89 }
+.task-flow>span>i { margin:4px 0 }
+.task-flow .soon { color:#9a5000 }
+.task-flow .soon i>i { background:#ee9100 }
+.task-flow .late { color:#aa2115 }
+.task-flow .late>i { box-shadow:inset 0 0 0 2px #c43316 }
+.task-flow .late i>i { background:#c43316 }
 .stock-route { display:grid; grid-template-columns:1fr 22px 1fr 22px 1fr; align-items:start;
   text-align:center; font-size:12px; line-height:1.12; font-weight:800; color:#00594d }
 .stock-stop { position:relative; min-width:0; width:min(100%,90px); justify-self:center; overflow-wrap:anywhere }

@@ -179,32 +179,41 @@ function packedTrend(s,id,product) {
 function shipmentStamp(day) {
   return language==='de'?(day%MONTH+1)+'. '+dateAt(Math.floor(day/MONTH)):tr(cashDate(day,0))
 }
+
+function loadingWork(o,done) {
+  const remaining=Math.max(0,o.qty-done)
+  return remaining?tr('Noch '+remaining+' zu verladen'):tr('Wartet auf Abholung')
+}
+
+// The production window and its compact forecast use the same positions and product artwork.
+function loadingTrack(product,{due,now,load}) {
+  const days=Math.max(1,Math.max(due,load)-now)
+  const at=d=>100*Math.max(0,d-now)/days
+  const flag='<svg aria-hidden="true" viewBox="0 0 24 30"><path d="M2 28V2h20v14H2" fill="#fffbed" stroke="currentColor" stroke-width="2.5"/>'+
+    '<path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v7H9z" fill="currentColor"/></svg>'
+  const lineEnd=at(Math.min(load,due))
+  return '<div class="race-track" aria-hidden="true"><i class="race-work" style="width:'+lineEnd+'%"></i>'+
+    '<i class="race-gap" style="left:'+lineEnd+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
+    '<i class="race-flag" style="left:'+at(due)+'%">'+flag+'</i>'+
+    '<i class="race-load" style="left:'+at(load)+'%">'+sampleImage(product,false)+'</i></div>'
+}
+
 function loadingRace(s,o,plan,done) {
   const race=deliveryRace(s,o,plan)
   if(!race) return ''
-  const {due,now,load,gap,risk}=race
-  const days=Math.max(1,Math.max(due,load)-now)
-  const at=d=>100*Math.max(0,d-now)/days
+  const {due,load,gap,risk}=race
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=row('Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
-  const flag='<svg aria-hidden="true" viewBox="0 0 24 30"><path d="M2 28V2h20v14H2" fill="#fffbed" stroke="currentColor" stroke-width="2.5"/>'+
-    '<path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v7H9z" fill="currentColor"/></svg>'
-  const remaining=Math.max(0,o.qty-done)
-  const work=remaining?tr('Noch '+remaining+' zu verladen'):tr('Wartet auf Abholung')
+  const work=loadingWork(o,done)
   const daysText=Math.abs(gap)+(Math.abs(gap)===1?' Tag':' Tage')
   const outcome=tr(gap===0?'Am letzten Tag':daysText+(gap>0?' vor der Frist':' zu spät'))
   const badge=gap===0?outcome:tr('Voraussichtlich {0}').replace('{0}',outcome)
   const caution=risk==='tight'&&gap>0?'<small>'+tr('Frist gefährdet')+'</small>':''
-  const lineEnd=at(Math.min(load,due))
-  const road='<div class="race-track" aria-hidden="true"><i class="race-work" style="width:'+lineEnd+'%"></i>'+
-    '<i class="race-gap" style="left:'+lineEnd+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
-    '<i class="race-flag" style="left:'+at(due)+'%">'+flag+'</i>'+
-    '<i class="race-load" style="left:'+at(load)+'%">'+sampleImage(o.product,false)+'</i></div>'
   return '<section class="load-race '+risk+'"><div class="race-now"><b>'+tr('Heute')+'</b><span>'+work+'</span></div>'+
-    road+row('Letzte Verladung (Prognose)',shipmentStamp(load))+deadline+
+    loadingTrack(o.product,race)+row('Letzte Verladung (Prognose)',shipmentStamp(load))+deadline+
     '<b class="race-margin">'+(risk==='early'?'✓ ':risk==='late'?'! ':'')+badge+'</b>'+caution+'</section>'
 }
 

@@ -82,7 +82,7 @@ function orderClock(s,entry,plan) {
   const race=deliveryRace(s,entry.order,plan)
   const work=race?.load==null?null:motionSeconds(Math.max(0,plan.load-s.time))
   const margin=work==null?null:entry.left-work
-  return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,
+  return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,race,
     uncertain:race?.risk==='tight',issue:plan.issue}
 }
 
@@ -110,10 +110,10 @@ function orderSummary(s,entries) {
     const clock=orderClock(s,entry,plan)
 
     // When multiple deliveries will miss, rescue the one whose contract expires first.
-    if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first=clock
+    if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first={...clock,entry}
   }
   const queued=s.orderQueue.length
-  return {...item,...first,
+  return {...item,entry:entries[0],...first,
     detail:(entries.length-queued)+' aktiv · '+(!queued&&saved?saved+' Vorhaben':queued+' vorgemerkt')}
 }
 

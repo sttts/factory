@@ -356,11 +356,54 @@ def check_supply_clocks(page):
     assert supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
 
 
+def check_deal_diagrams(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js("panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)")
+    bubble = page.locator('#buttonHelp')
+    page.locator('#counter').hover()
+    bubble.locator('.load-race.early').wait_for()
+    assert 'Zeitpuffer' in bubble.inner_text() and '9:00' not in bubble.inner_text()
+
+    # Changing the live forecast while the pointer stays put must move the shipment past the flag.
+    js("state.job.due=0;updateUI(true)")
+    bubble.locator('.load-race.late').wait_for()
+    assert js("parseFloat($('.race-load').style.left)>parseFloat($('.race-flag').style.left)")
+    js("state.strike=1;updateUI(true)")
+    bubble.get_by_text('Streik').wait_for()
+    assert not bubble.locator('.race-track').count()
+
+    # A plant-wide stoppage is not a slow station. The live bars explain potential monthly capacity.
+    page.locator('[data-deal=production]').hover()
+    bubble.get_by_text('Möglicher Durchsatz pro Monat').wait_for()
+    assert 'Flaschenhals' not in bubble.inner_text()
+    assert bubble.locator('.task-flow i i').evaluate_all("bars=>bars.length===4&&bars.every(b=>b.style.width==='0%')")
+    js("state.strike=0;updateUI(true)")
+    bubble.get_by_text('Flaschenhals Teilewagen', exact=False).wait_for()
+
+    # The second machine, not its healthy twin, is responsible for a service warning.
+    js("state.presses[1].health=6;updateUI(true)")
+    bubble.locator('.task-flow .soon [data-stop="press:1"]').wait_for()
+    assert 'Wartung nötig' not in bubble.inner_text()
+    assert bubble.locator('.task-flow canvas').evaluate_all("""nodes=>nodes.length===4&&nodes.every(c=>
+        c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean))""")
+    page.mouse.move(5, 5)
+
+
 def check_research(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 768})
     js("""panels.replaceChildren();state=startShift(state.identity);updateUI(true)""")
     lab = page.locator('[data-deal=lab]')
+    lab.hover()
+    bubble = page.locator('#buttonHelp')
+    bubble.get_by_text('Jetzt möglich').wait_for()
+    assert bubble.locator('.task-figure').count() == 3
+    assert 'Projekt wählen' not in bubble.inner_text()
+    js("state.money=0;updateUI(true)")
+    bubble.get_by_text('Es fehlen', exact=False).wait_for()
+    assert 'Jetzt möglich' not in bubble.inner_text()
+    js("state.money=foundingCash;updateUI(true)")
     lab.click()
     assert lab.locator('canvas').evaluate("""icon=>{
         const art=icon.toDataURL()
@@ -371,6 +414,10 @@ def check_research(page):
     js("panels.replaceChildren();state.time=15;updateUI(true)")
     assert lab.locator('b').inner_text() == '25 %'
     assert lab.evaluate("b=>b.style.getPropertyValue('--left')") == '25%'
+    lab.hover()
+    bubble.get_by_text('Stahlblech').wait_for()
+    assert 'Werkzeugkästen' in bubble.inner_text() and 'Jan 1951' in bubble.inner_text()
+    assert '25 %' not in bubble.inner_text()
     lab.click()
     assert page.locator('#win-lab [data-action="research:1"].press-pick').is_visible()
 
@@ -380,6 +427,10 @@ def check_research(page):
     js("""panels.replaceChildren();state.time=MONTH;monthEnd(state);state.time=2*MONTH;monthEnd(state)
           state=deserialize(serialize(state));updateUI(true)""")
     assert lab.get_attribute('data-tone') == 'ready' and 'Werkzeugkästen' in lab.inner_text()
+    page.mouse.move(5, 5)
+    lab.hover()
+    bubble.locator('[data-plan="finish-metal"] canvas').wait_for()
+    assert js("helpBubble.innerText.includes(mark(finishBudget(state,1)))")
     before = js('state.money')
     lab.click()
     assert page.locator('#win-product [data-offer]').first.get_attribute('data-offer') == '1'
@@ -512,6 +563,7 @@ def check(engine):
         check_order_menu(page)
         check_suppliers(page)
         check_supply_clocks(page)
+        check_deal_diagrams(page)
         check_research(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')

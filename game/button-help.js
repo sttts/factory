@@ -200,12 +200,8 @@ function previewDeal(button,rect) {
   hint.tile=tile
   button.dataset.preview=''
 
-  // Keep the two boxes centred over the same tab, clamping each to the screen on its own.
-  const x=rect.left+rect.width/2
-  for(const node of [tile,helpBubble]) {
-    const w=node.offsetWidth
-    node.style.left=hintClamp(x-w/2,5,innerWidth-w-5)+'px'
-  }
+  // Keep both boxes steady while a finger moves between icons, including the first and last.
+  for(const node of [tile,helpBubble]) node.style.left=(innerWidth-node.offsetWidth)/2+'px'
   const top=rect.top-tile.offsetHeight-7
   tile.style.top=top+'px'
   helpBubble.style.top=Math.max(5,top-helpBubble.offsetHeight-7)+'px'
@@ -216,6 +212,8 @@ function fillHelpBubble(current) {
     supplyDiagram(state,current.deal,helpBubble)
     return true
   }
+
+  if(current.deal&&dealDiagram(state,current.deal,helpBubble)) return true
 
   // A click or tap pins the legend in the disclosure instead of showing it twice.
   if(current.matches('.work-slices > summary')) {

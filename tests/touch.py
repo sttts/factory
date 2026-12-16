@@ -467,17 +467,40 @@ def check(engine):
                     const tile=box.getBoundingClientRect(),help=helpBubble.getBoundingClientRect()
                     return tile.bottom<b.getBoundingClientRect().top&&help.bottom<tile.top&&help.top>=0&&
                       tile.width>235&&tile.right<=innerWidth&&tile.left>=0&&b.textContent===box.textContent&&
+                      [tile,help].every(r=>Math.abs(r.left+r.right-innerWidth)<=1)&&
                       (!b.querySelector('b').textContent||box.querySelector('b').offsetWidth>1)&&
                       box.inert&&helpBubble.isConnected&&!panels.childElementCount
                 }"""), key
                 if key == 'purchase':
                     assert page.locator('#buttonHelp .stock-stop canvas').count() == 3
+                if key == 'production':
+                    assert page.locator('#buttonHelp .task-flow canvas').count() == 4
+                if key == 'lab':
+                    assert page.locator('#buttonHelp .task-samples img').count() == 3
                 if key == 'order':
+                    assert page.locator('#buttonHelp .race-track').is_visible()
                     assert page.locator('#dealPreview b').inner_text() == '9:00'
                     assert page.locator('#dealPreview i svg').is_visible()
             touch('touchEnd', [])
             assert js("!$('#dealPreview')&&!helpBubble.isConnected&&!panels.childElementCount")
             tap('#counter')
+            assert page.locator('#win-order').is_visible()
+
+            # An open window must not cover the full tile while the separate tooltip floats above it.
+            touch('touchStart', point('order'))
+            touch('touchMove', point('lab'))
+            page.wait_for_selector('#dealPreview[data-preview=lab]')
+            assert js("""()=>{
+                const tile=$('#dealPreview')
+                const {left,top,width,height}=tile.getBoundingClientRect()
+                tile.inert=false
+                tile.style.pointerEvents='auto'
+                const hit=document.elementFromPoint(left+width/2,top+height/2)
+                tile.style.removeProperty('pointer-events')
+                tile.inert=true
+                return tile.contains(hit)
+            }""")
+            touch('touchEnd', [])
             assert page.locator('#win-order').is_visible()
             tap('#counter')
             assert page.locator('#deskMenu [data-destination=order]').is_visible()
@@ -492,11 +515,13 @@ def check(engine):
             page.wait_for_function("$('#dealPreview')?.dataset.preview==='production'")
             touch('touchEnd', [])
             assert js("$('#deals').scrollLeft===0 && !$('#dealPreview')")
+            # Let the native fling snap to a slot before tapping the arrow. A tap during a fling brakes it.
+            js("$('#deals').addEventListener('scrollend',()=>window.stripSettled=true,{once:true})")
             touch('touchStart', [(272, 765)])
             for x in range(255, 75, -15):
                 touch('touchMove', [(x, 765)])
             touch('touchEnd', [])
-            page.wait_for_function("$('#earlierDeals').hasAttribute('data-alert')")
+            page.wait_for_function("window.stripSettled && $('#earlierDeals').hasAttribute('data-alert')")
             assert js("!$('#dealPreview') && !helpBubble.isConnected && !panels.childElementCount")
             tap('#earlierDeals')
             page.wait_for_function("!$('#earlierDeals').hasAttribute('data-alert') && $('#deals').scrollLeft===0")

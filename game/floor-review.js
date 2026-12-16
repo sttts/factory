@@ -121,8 +121,8 @@ function reviewPath(s,review) {
 }
 
 function paintReviewPath(s,content) {
-  for(const canvas of content.querySelectorAll('.review-path canvas')) {
-    const id=canvas.parentElement.dataset.action.slice(11)
+  for(const canvas of content.querySelectorAll('.review-path canvas,.task-flow canvas')) {
+    const id=canvas.dataset.stop||canvas.parentElement.dataset.action.slice(11)
     const o=reviewEquipment(s,id)
     if(o&&o!==s.cart) {
       stationPortrait(canvas,s,o)

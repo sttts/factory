@@ -40,6 +40,9 @@ Die Markierung zeigt die benötigte Zeit bis zur Verladung.|The marker shows the
 Schneller lieferbar|Faster delivery|Livraison plus rapide|Consegna più rapida|Entrega más rápida|短納期の仕入先|可更快送达
 {0} auf Lager|{0} in stock|{0} en stock|{0} in scorta|{0} en stock|在庫 {0}|库存 {0}
 Lieferlücke|Supply gap|Rupture de stock|Mancanza di scorte|Falta de suministro|在庫切れの時間|缺料时间
+Verzug|Delay|Retard|Ritardo|Retraso|遅れ|延迟
+Möglicher Durchsatz pro Monat|Monthly throughput capacity|Débit mensuel possible|Capacità produttiva mensile|Capacidad de producción mensual|月間の生産能力|每月产能
+Flaschenhals {0}|Bottleneck · {0}|Goulot · {0}|Collo di bottiglia · {0}|Cuello de botella · {0}|ボトルネック・{0}|瓶颈 · {0}
 Zeitpuffer|Time to spare|Marge de temps|Margine di tempo|Margen de tiempo|余裕時間|缓冲时间
 Nachbestellen|Reorder|Recommander|Riordina|Volver a pedir|再発注|再次订购
 Projekt wählen|Choose a project|Choisir un projet|Scegli un progetto|Elegir proyecto|研究を選択|选择项目

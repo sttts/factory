@@ -32,6 +32,8 @@ function productionItem(s,report=readPressure(s)) {
   if(root?.kind==='overload') detail='Personal am Limit'
   if(root?.kind==='busy') detail=stages[root.stage].name+' · Engpass'
   return {key:'production',title:'Produktion',panel:'production',id:root?.id,detail,left:null,progress:report.ratio,
+    flow:{steps:root?.steps||report.steps,rates:root?.level==='risk'?root.capacity:report.rates,
+      line:root?.line||report.line,stage:root?.stage},
     service:['wear','repair'].includes(root?.kind)?root.line||root.target:null,
     tone:stopped?'late':root?'soon':'normal'}
 }

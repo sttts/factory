@@ -245,6 +245,123 @@ function supplyDiagram(s,item,host) {
   host.firstElementChild.stockKey=key
 }
 
+// Use the very order that won the urgency comparison, even if it is waiting on a different line.
+function orderDiagram(s,item) {
+  const {entry,race,margin,product}=item
+  if(race?.load!=null) {
+    const clock=dealClock(Math.abs(margin))
+    const result=margin<=0?'! '+tr('Verzug')+' '+clock:
+      race.risk==='tight'?'! '+tr('Frist gefährdet'):'✓ '+tr('Zeitpuffer')+' '+clock
+    return '<section class="load-race '+race.risk+'"><div class="race-now"><b>'+tr(products[product].name)+
+      '</b><span>'+loadingWork(entry.order,entry.done)+'</span></div>'+loadingTrack(product,race)+
+      '<b class="race-margin">'+result+'</b></section>'
+  }
+
+  // Open-market sales have no deadline. A blocked job has no credible finish date.
+  const offer=entry?.order||s.proposals?.[0]
+  if(!offer) return dealFigure(toolMark('fleet'),tr('Keine Aufträge'))
+  const id=offer.product
+  const status=entry?.stage==='pickup'?'Wartet auf Abholung':offer.spot?'Freier Markt':'Prognose offen'
+  const reason=entry?item.issue||status:'Unverbindlich'
+  return dealFigure(sampleImage(id,false),tr(products[id].name),tr(reason))
+}
+
+function dealFigure(art,name,note='') {
+  return '<span class="task-figure">'+art+'<strong>'+name+'</strong>'+(note?'<small>'+note+'</small>':'')+'</span>'
+}
+
+// The bar lengths compare the same monthly capacities as the production desk, with a single line total.
+function productionDiagram(s,item) {
+  const {steps,rates,line,stage}=item.flow
+  const lot=line||s.job
+  if(!lot) return dealFigure(sampleImage(s.product,false),tr(products[s.product].name))
+  const machines={feed:line?lineMachine(s,line.id):activeFinisher(s)||s.presses.find(p=>!p.removed),
+    pack:line?lineBench(s,line.id):mainTables(s).find(t=>!t.removed)}
+  const halted=item.id==='plant'
+  const values=steps.map(k=>halted?0:rates[k])
+  const max=Math.max(1,...values)
+  const min=Math.min(...values)
+  const slowest=steps.filter(k=>rates[k]===min)
+  const stations=steps.map((k,i)=>{
+    const issue=!halted&&stage===k
+    const machine=machines[k]
+    const stop=issue&&item.id?.startsWith('press:')?item.id:machine?floorKey(s,machine):k
+    const width=Math.round(100*values[i]/max)
+    return '<span class="'+(issue?item.tone:'')+'"><canvas data-stop="'+stop+'" aria-hidden="true"></canvas>'+
+      '<i><i style="width:'+width+'%"></i></i>'+(issue?'! ':'')+tr(stages[k].name)+'</span>'
+  })
+  const amount=Math.floor(min)+' '+tr(products[lot.product].name)
+  const bottleneck=min>0&&slowest.length===1?tr('Flaschenhals {0}').replace('{0}',tr(stages[slowest[0]].name))+' · ':''
+  return '<strong>'+tr('Möglicher Durchsatz pro Monat')+'</strong><div class="task-flow">'+stations.join('')+
+    '</div><strong>'+bottleneck+amount+'</strong>'
+}
+
+// Reuse the construction catalogue for a process or finishing line the player can now build.
+function labEquipment(type) {
+  return '<span data-plan="'+type+'"><canvas aria-hidden="true"></canvas></span>'
+}
+
+function labDiagram(s,item) {
+  const {id,ready}=item
+  if(id==null) return labChoices(s)
+  const {product,outcome,tools}=labIndex[id]
+  const date=ready?'':'≈ '+tr(dateAt(s.month+labDuration(s,id)))
+  if(product==null) {
+    const type=item.device||tools.find(t=>devices[t])
+    const price=type&&ready?tr(mark(buildables[type][1])):date
+    return dealFigure(type?labEquipment(type):researchSample(id),tr(outcome),price)
+  }
+
+  // Once the tile names the product, show the materials and equipment needed to launch it.
+  const raw=dealFigure(sampleImage(product,true),tr(products[product].material))
+  const equipment=item.detail===outcome
+  const type=finishType(product)
+  const result=equipment?dealFigure(labEquipment(type),tr(buildables[type][0])):dealFigure(researchSample(id),tr(outcome))
+  const cost=ready&&finishBudget(s,product)
+  const caption=date||(cost?tr('Investition')+' · '+tr(mark(cost)):'✓ '+tr('Vorhanden'))
+  return '<div class="task-samples">'+raw+'<b>'+(equipment?'+':'➜')+'</b>'+result+'</div><strong>'+caption+'</strong>'
+}
+
+// Only projects that can actually start now appear under the availability heading.
+function labChoices(s) {
+  const goal=researchGoalPlan(s)?.next??guideResearch(s)
+  const candidates=[labIndex[goal],...labByDate.filter(t=>t.id!==goal)]
+  const options=[]
+  for(const t of candidates) {
+    if(!techIssue(s,t.id)) options.push(t)
+    if(options.length===3) break
+  }
+  if(!options.length) {
+    const next=candidates.find(t=>!hasTech(s,t.id)&&requirements(t.id).every(k=>hasTech(s,k)))
+    if(!next) return dealFigure(toolMark('machines'),'✓ '+tr('Serienreif'))
+    return dealFigure(researchSample(next.id),tr(next.outcome),tr(techIssue(s,next.id)))
+  }
+  const projects=options.map(t=>dealFigure(researchSample(t.id),tr(t.product===null?t.name:t.outcome),
+    tr(mark(researchQuote(s,t.id).cost))))
+  return '<strong>'+tr('Jetzt möglich')+'</strong><div class="task-samples">'+projects.join('')+'</div>'
+}
+
+function dealDiagram(s,item,host) {
+  let card
+  if(item.key==='order') card=orderDiagram(s,item)
+  else if(item.key==='production') card=productionDiagram(s,item)
+  else if(item.key==='lab') card=labDiagram(s,item)
+  else return false
+  if(item.key!=='lab') {
+    const {scope,label}=dealResponsibility(s,item)
+    const prefix=item.key==='production'&&!item.service?'':scope+' · '
+    card+='<div class="task-mode">'+prefix+label+'</div>'
+  }
+
+  // Keep the illustrated strips in place between clock ticks.
+  if(host.firstElementChild?.taskCard===card) return true
+  host.innerHTML='<div class="task-diagram">'+card+'</div>'
+  if(item.key==='production') paintReviewPath(s,host)
+  if(item.key==='lab') drawBuildSamples(host,s)
+  host.firstElementChild.taskCard=card
+  return true
+}
+
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
 function supplyBar(btn,{stock:{qty,lot,cover,lead,gap,rate},left,duration,waiting,blocked}) {
   if(gap) {
