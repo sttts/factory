@@ -6,7 +6,7 @@ The [career checklist](../TODO.md#factory-career-progression) covers the five ch
 
 ### One star, independent alarms · CRA and CRH01–03
 
-The starting point was a cut that replaced Automatic packing at 4/12 with Horst's name and a loaded count of 54 against a holiday target of 24. In the revised exercise 60 toolboxes are ready, 54 have been loaded and six are on the forklift. The order shows 54/60. Only the alarm offers treatment. Paying for first aid reduces cash once. A pinned retrofit remains at 4/12 through the injury, reload, tab handover and recovery. The same check covers a purchasing goal at 2/3, a default suggestion and a press failure.
+The starting point was a cut that replaced Automatic packing at 4/12 with Horst's name and a loaded count of 54 against a holiday target of 24. In the revised exercise 60 toolboxes are ready, 54 have been loaded and six are on the forklift. The order shows 54/60. Only the alarm offers treatment. Paying for first aid reduces cash once. The pinned Automatic packing goal remains at 4/12 through the injury, reload, tab handover and recovery. The same check covers a purchasing goal at 2/3, a default suggestion and a press failure.
 
 For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It samples every half second for 15 minutes and checks the boundary after tick 54,000. The separate inherited-automation run continues to three receipts.
 
@@ -80,6 +80,6 @@ The player's first reaction to the certificate and the second-line screen was th
 
 ## Test coverage
 
-The complete local Node run on the intermediate build passed 909 of 910 cases. The remaining follow-up financing case reproduced a difference between the cash shortfall and the taxable sale needed to cover it. The correction in `bef6a85` passed that case and the related regression tests. Counting each test name once across the full run and targeted reruns gives 915 passing checks, including five additions. No case was skipped. The combined total includes results from several revisions.
+The complete local Node run on the intermediate build passed 909 of 910 cases. The remaining follow-up financing case reproduced a difference between the cash shortfall and the taxable sale needed to cover it. The correction in `bef6a85` passed that case and the related regression tests. Counting each test name once across the full run and targeted reruns gives 915 passing checks, including five additions. The final focused run passed 195 checks. No case was skipped. The combined total includes results from several revisions.
 
 The campaign checks include 75 years, the 62-product production campaign with 200 M starting capital and all 744 combinations of four founders, three layouts and 62 products. A separate reachability run passed 127 checks. The browser probes above ran against the packaged game. The independent reviewer also verified the tax and distribution thresholds in 72 combinations and the receipt chart at 360, 390 and 1366 px.
