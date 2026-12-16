@@ -56,6 +56,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.set_viewport_size({'width': 320, 'height': 480})
     close = page.locator('#windows .window:last-child .title [data-action=close]')
     close.wait_for()
+    page.locator('#win-account').wait_for(state='hidden')
     assert 'Firmenkasse' in close.evaluate('b=>buttonHelp(b)')
     page.locator('#win-bank [data-action="panel:exchange"]').click()
     for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
