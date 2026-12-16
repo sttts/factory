@@ -241,3 +241,62 @@ test('the named witness follows the measured change across reload, including the
     assert.deepEqual([...flags],[true,true,'gain',true,true,action==='wait'?0:1,true])
   }
 })
+
+test('the observation clock distinguishes ten percent relief from a twenty percent record',()=>{
+  for(const [n,outcome,credited,goal] of [[10,'quiet',false,false],[11,'gain',true,false],[12,'gain',true,true]]) {
+    const result=model(shop+`
+      packing(0)
+      for(let i=0;i<24;i++) {
+        if(i<10) s.packed++
+        advance(1)
+      }
+      const root=productionDiagnosis(s).primary
+      relieve()
+      recordIntervention(s,root,'assign')
+      for(let i=0;i<24;i++) {
+        if(i<${n}) s.packed++
+        advance(1)
+      }
+      const f=s.problemFollowup
+      ;[f.before,f.after,f.result,careerDone(s,'relief'),careerDone(s,'gain')]
+    `)
+    assert.deepEqual([...result],[10,n,outcome,credited,goal])
+  }
+})
+
+test('repeated pressure needs demand and parts, and the loading comparison rejects a changed team',()=>{
+  for(const changed of [false,true]) {
+    const result=model(shop+`
+      const first=bufferChoice(s,packing(12))
+      relieve()
+      advance(3)
+      const r=packing(8)
+      const offered=bufferChoice(s,r)
+      const steps=remedyOffers(s,r).map(o=>o.key)
+      const old=s.demand
+      s.demand=0
+      const noDemand=bufferChoice(s,r)
+      s.demand=old
+      s.stock[0]=0
+      const empty=bufferChoice(s,r)
+      s.stock[0]=100
+      for(let i=0;i<24;i++) {
+        if(i<10) s.delivered++
+        advance(1,3)
+      }
+      recordIntervention(s,r,'buffer')
+      s.packSpeed=1
+      s.waiting=s.cart.load=0
+      if(${changed}) s.posts[4]=4
+      for(const p of s.presses) p.state='Läuft'
+      for(let i=0;i<24;i++) {
+        if(i<11) s.delivered++
+        advance(1,2)
+      }
+      const f=s.problemFollowup
+      ;[first,offered,steps.includes('buffer'),steps.includes('route'),noDemand,empty,
+        f.loaded,f.before,f.after,f.result,careerDone(s,'relief')]
+    `)
+    assert.deepEqual([...result],[false,true,true,true,false,false,true,10,11,changed?'changed':'gain',!changed])
+  }
+})

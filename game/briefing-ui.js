@@ -115,7 +115,7 @@ function briefingFacts(s,topic) {
   if(type) facts+=row('Produkt',products[topic.product].name)+row('Bauteile',recipeInputName(topic.product,type))+
     row('Freier Bestand',freeParts(s,type)+' Stück')
   if(kind==='shift') facts+=row('Schicht',s.hours+' h')+row('Lohnniveau',s.wage+' %')
-  if(kind==='crossing') facts+=row('Sicherheit',protection(s)+' / 3')
+  if(topic.fence) facts+=row('Beinaheunfall',topic.fence.spot.hits+' ×')
   if(kind==='air') facts+=row('Abgase',smogPercent(airPeak(s,0).peak)+' %')
   if(kind==='heat') facts+=row('Hitze',degrees(airPeak(s,1).peak)+' °C')
   return '<div class="briefing-facts">'+facts+'</div>'
@@ -141,6 +141,7 @@ function officeRemedy(s,t) {
   const root=t.report?.primary
   if(t.kind==='heat'||t.kind==='air') return {id:'open',label:'Abluft',vent:true}
   const press=t.press||root?.target
+  if(t.drive&&(t.drive!==press||press.health>=20)) return {id:'open',label:'Wartung',machine:press}
   if(activeMachines(s).includes(press)&&!serviceIssue(s,press)&&['wear','repair'].includes(t.kind)) {
     return {id:'service',label:'Wartung · '+mark(SERVICE_COST),press}
   }
@@ -150,11 +151,7 @@ function officeRemedy(s,t) {
     const site=t.shortcut||remedySite(s,'door','',[wallX,nextPassage(s)])
     if(site) return {id:'door',label:'Eine zweite Tür planen · '+mark(DOOR_COST),site}
   }
-  if(t.kind==='crossing') {
-    const fence=safetyFence(s)
-    if(fence) return {id:'open',label:'Zaun planen · '+mark(fence.cost),fence}
-    return {id:'open',label:'Zaun planen',plan:true,fenceTool:true}
-  }
+  if(t.fence) return {id:'open',label:'Zaun planen · '+mark(t.fence.cost),fence:t.fence}
   if(t.blocked||t.kind==='road') {
     const target=s.objects.includes(press)||s.presses.includes(press)?press:undefined
     return {id:'open',label:'Weg planen',plan:true,target}
@@ -270,8 +267,12 @@ function knockSubject(v,file,key) {
 function visitOptions(s,t,fix) {
   const root=t.report?.primary
   if(!root||t.blocked||['credit','make','wear','delivery','material'].includes(t.kind)) return ''
-  const choices=remedyOffers(s,root).filter(o=>!o.blocked&&o.tech===undefined&&o.vendor===undefined&&
-    !['route','watch','shipbuilding','union','exhaust','parts'].includes(o.key)&&o.key!==fix.id)
+  const compare=bufferChoice(s,root)
+  const options=remedyOffers(s,root).filter(o=>!o.blocked&&o.tech===undefined&&o.vendor===undefined&&
+    !['watch','shipbuilding','union','exhaust','parts'].includes(o.key)&&o.key!==fix.id)
+  const staff=options.find(o=>o.key==='assign'&&o.table)
+  const choices=staff?[staff]:compare?options.filter(o=>['buffer','route'].includes(o.key)):
+    options.filter(o=>o.key!=='route'&&o.key!=='buffer')
   if(!choices.length) return ''
   return '<div class="fix-options">'+choices.slice(0,2).map((o,i)=>remedyCard(s,root,o,!i&&fix.id==='open')).join('')+'</div>'
 }
@@ -391,7 +392,7 @@ function visitRemedy(s,win,action) {
   const o=ticket?.serial===Number(id)&&checkedRemedy(s,live,ticket)
   if(!o) return staleVisit(win)
   delete win.visitWarning
-  if(o.build) {
+  if(o.build||key==='route') {
     shelveVisit(win)
     openRemedyPlan(s,live,ticket,o)
     if(floorPlan) floorPlan.visitor=v
@@ -408,7 +409,8 @@ function followBriefing(s,v,win,action) {
   const note=officeNote(s,v)
   if(!note||note.patent||v.ordered||v.phase!=='advice'||floorPlan) return
   const t=briefingTopics(s).find(t=>t.key===v.key)
-  if(!t||t.press!==note.press||t.report?.primary.target!==note.report?.primary.target) return staleVisit(win)
+  if(!t||t.press!==note.press||t.report?.primary.target!==note.report?.primary.target||
+    t.fence&&t.fence.spot!==note.fence?.spot) return staleVisit(win)
   const fix=officeRemedy(s,t)
   if(!fix) return staleVisit(win)
   if(action!==fix.id&&!(action==='bank'&&t.kind==='credit'&&t.blocked)) return staleVisit(win)
@@ -427,9 +429,27 @@ function followBriefing(s,v,win,action) {
     proposeWork(fix.site,[wallX+.5,y+.5,.4])
     if(floorPlan) floorPlan.visitDoor=y
   } else if(action==='bank') openPanel('bank')
-  else if(fix.fence) {
+  else if(fix.machine) {
+    openStation(s,fix.machine)
+    const panel=panels.lastElementChild
+    if(panel.stationTab!=='run') {
+      panel.stationTab='run'
+      refreshPanel(panel)
+    }
+    panel.querySelector('[data-action="service"],[data-action="lineMaintain"]')?.scrollIntoView({block:'center'})
+  } else if(fix.fence) {
     const {cells}=fix.fence
-    proposeWork({kind:'add',cells},equipmentPoint(cells[0]))
+    const center=cells[Math.floor(cells.length/2)]
+    const point=[center.x+.5,center.y+.5,.4]
+    proposeWork({kind:'add',cells},point)
+
+    // The pinned conversation and the planner share the phone screen after the canvas resizes.
+    const plan=floorPlan
+    requestAnimationFrame(()=>{
+      if(!plan||floorPlan!==plan||plan.visit) return
+      fit()
+      focusPlan(point)
+    })
   } else if(fix.vent) {
     const source=t.kind==='heat'?climateSources(s,true).find(o=>o.fast)?.p:leakingMachine(s)
     inspectExhaust(s,source,undefined,v)
@@ -446,7 +466,8 @@ function followBriefing(s,v,win,action) {
       const type=t.type||root?.part
       const text=t.kind==='make'?makeLine(s,t,1):root.reason
       openPanel('parts',{order,id:order?.product,type,worker:briefingWorker(s,v),text})
-    } else openPanel(fix.panel)
+    } else if(fix.panel==='market') openSupplySection(marketIndex,'vendors')
+    else openPanel(fix.panel)
     if(site) {
       following=null
       focusMap(...iso(...site.point),1.5)
@@ -536,7 +557,7 @@ function briefingSite(s,v,t) {
   }
 
   // Use the active station and entrance after moves and on alternate founding layouts.
-  if(t.kind==='crossing') return {point:[...(s.crossingPoint||[7.5,10]),.5]}
+  if(t.fence) return {point:[t.fence.spot.x+.5,t.fence.spot.y+.5,.5]}
   if(t.press) return station(t.press)
   if(t.kind==='mentor'||t.kind==='relief') return station(t.post<2?activeFinisher(s)||s.presses[t.post]:s.fittings[t.post-2])
   if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}

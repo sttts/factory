@@ -241,6 +241,56 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id)) {
   return {lead,cover,missing,margin,preview,planned,pending}
 }
 
+// Compare a fixed basket. Switching supplier may change affordability, never the number of units.
+function comparisonLot(s,id,missing,limit=72) {
+  const size=purchaseLot(s,id,missing)
+  if(!size) return 0
+  // A pull order compares a single refill. The supplier's lead affects when to order.
+  const room=Math.min(size,storage(s).free,s.available[id],useJit(s)?jitRefill:limit)
+  const budget=Math.floor(Math.max(0,s.money))*10000
+  const limits=vendors.map((_,k)=>k===s.embargo?0:Math.floor(budget/blankRate(s,id,k)))
+  return Math.min(room,Math.max(...limits))
+}
+
+// Compare the same committed quantity at the receiving dock, including already booked loads.
+function materialQuotes(s,id,quantity) {
+  if(s.purchase||s.lost||!employee(s,8)||s.receipt?.product===id) return
+  const stock=stockForecast(s,id)
+  const {cover,missing}=purchaseWindow(s,stock)
+  const qty=quantity??comparisonLot(s,id,missing)
+  if(cover==null||!(qty>0)||qty>missing||qty>storage(s).free||qty>s.available[id]) return
+  const dock=activeDock(s,'Eingang')
+  const rows=vendors.map((name,vendor)=>{
+    const cost=blankCost(s,id,qty,100,vendor)
+    const days=deliveryDays(vendor,dock)
+    const usable=vendor!==s.embargo&&cost<=s.money
+    return {name,vendor,cost,days,usable,late:motionSeconds(days)>cover}
+  })
+  const onTime=rows.filter(q=>q.usable&&!q.late).sort((a,b)=>a.cost-b.cost)
+  return {id,qty,cover,rows,onTime}
+}
+
+// A deadline is actionable when an affordable truck can still rescue a late loading forecast.
+function deliveryRescue(s) {
+  const o=s.job
+  if(!o||o.spot||o.internal||!Number.isInteger(o.due)||s.purchase||supervision(s,0,'buying')===2) return
+  const id=o.product
+  const quotes=materialQuotes(s,id)
+  if(!quotes) return
+  const baseline={...s,autoBuy:true}
+  const plan=scheduleLot(baseline,o,orderSlot(baseline))
+  if(plan.buy>quotes.qty||!plan.buy||deliveryRace(s,o,plan)?.risk!=='late') return
+  for(const q of quotes.rows) {
+    if(!q.usable||q.days>=quotes.rows[s.vendor].days) continue
+    const test={...s,vendor:q.vendor,purchase:{product:id,qty:quotes.qty,vendor:q.vendor,arrives:s.time+q.days}}
+    const slot=orderSlot(test)
+    const stock=stockForecast(s,id)
+    if(stock.cover!=null) slot.next+=Math.max(0,q.days-stock.cover/secondsPerDay)
+    const fixed=scheduleLot(test,o,slot)
+    if(deliveryRace(test,o,fixed)?.gap>=0&&fixed.load!=null) return {...q,qty:quotes.qty,id}
+  }
+}
+
 // Only name a faster supplier if a real, affordable order can close the gap.
 function timelyVendor(s,stock) {
   if(s.purchase||!s.available[stock.id]||!storage(s).free||stock.cover===null) return

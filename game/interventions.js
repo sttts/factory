@@ -14,16 +14,21 @@ function packedOnLine(s,lot) {
 
 function samplePacking(s,samples,lot,second) {
   const stock=s.stock[lot.product]
+  const team=shiftCrew(s,lot)
   let sample=samples.get(lot)
-  if(!sample||sample.second!==second-1||stock>sample.stock||s.lastReceipt!==sample.receipt||
+  if(!sample||sample.second!==second-1||sample.team!==team||stock>sample.stock||s.lastReceipt!==sample.receipt||
      lot.product!==sample.product||lot.qty!==sample.qty) {
-    sample={counts:[],product:lot.product,qty:lot.qty,receipt:s.lastReceipt}
+    sample={counts:[],loads:[],team,product:lot.product,qty:lot.qty,receipt:s.lastReceipt}
     samples.set(lot,sample)
   }
   sample.second=second
   sample.stock=stock
   sample.counts.push(packedOnLine(s,lot))
-  if(sample.counts.length>followupWindow+1) sample.counts.shift()
+  sample.loads.push(s.delivered)
+  if(sample.counts.length>followupWindow+1) {
+    sample.counts.shift()
+    sample.loads.shift()
+  }
 }
 
 function followupQueue(s,f) {
@@ -46,13 +51,15 @@ function recordIntervention(s,cause,action) {
   if(!lot?.qty) return
   const sample=followupSamples.get(s)?.lots.get(lot)
   const second=problemSecond(s.time)
-  const made=packedOnLine(s,lot)
-  const measured=sample?.second===second&&sample.counts.length>followupWindow/2
+  const loaded=lot===s.job&&(['buffer','reuse'].includes(action)||action==='route'&&['busy','overload','out'].includes(cause.kind))
+  const made=loaded?s.delivered:packedOnLine(s,lot)
+  const team=shiftCrew(s,lot)
+  const measured=sample?.second===second&&sample.counts.length>followupWindow/2&&(!loaded||sample.team===team)
   const f=s.problemFollowup={
     action,second,id:cause.id,stage:cause.stage,line:cause.line?.id||0,lotId:lot.lotId,
     product:lot.product,qty:lot.qty,started:lot.started??lot.since??0,
     demand:s.demand,receipt:s.lastReceipt,stock:s.stock[lot.product],
-    before:measured?made-sample.counts[0]:null,span:measured?sample.counts.length-1:followupWindow,
+    loaded,team,before:measured?made-(loaded?sample.loads:sample.counts)[0]:null,span:measured?sample.counts.length-1:followupWindow,
     last:made,elapsed:0,after:0,clear:0,queue:cause.stock
   }
 
@@ -106,7 +113,8 @@ function witnessRemark(s,f) {
   const worker=f.witness!==undefined&&s.workers.find(w=>w.serial===f.witness)
   if(!worker||!f.result) return ''
   const waiting=f.action==='wait'
-  const line=f.result==='blocked'?(waiting?'Der Stau hat jetzt Stammgäste.':'Die Schlange steht noch. Wir haben nur die Plätze getauscht.'):
+  const line=f.loaded&&f.result==='gain'?'Mehr verladen. Auf dem Hof gibt es wieder Parkplätze.':
+    f.result==='blocked'?(waiting?'Der Stau hat jetzt Stammgäste.':'Die Schlange steht noch. Wir haben nur die Plätze getauscht.'):
     f.result==='quiet'?'Es läuft wieder. Für einen Rekord reicht es noch nicht.':
     f.result==='gain'?(waiting?'Es ging von allein weiter. Ich gebe den Schraubenschlüssel zurück.':
       f.action==='door'?'Seit die Tür da ist, verpasse ich die Pointe. Die Kisten kommen durch.':
@@ -150,7 +158,8 @@ function advanceFollowup(s,f,observe) {
   if(!lot||f.lotId!==undefined&&f.lotId!==lot.lotId||lot.product!==f.product||lot.qty!==f.qty||
     (lot.started??lot.since??0)!==f.started)
     return finishFollowup(s,f,'order')
-  const made=packedOnLine(s,lot)
+  const made=f.loaded?s.delivered:packedOnLine(s,lot)
+  if(observe&&f.team&&(f.loaded||f.action==='assign')&&f.team!==shiftCrew(s,lot)) f.changed=true
   if(made<f.last||made>=f.qty) return finishFollowup(s,f,'order')
   if(s.demand!==f.demand||f.action==='stagger'&&s.talks) f.changed=true
   if(f.expected&&!s.purchase) {
@@ -182,7 +191,7 @@ function advanceFollowup(s,f,observe) {
   if(f.before===null) return finishFollowup(s,f,'short')
   const {ranked}=productionDiagnosis(s)
   if(f.clear<6||ranked.some(r=>r.id===f.id)) return finishFollowup(s,f,'blocked')
-  const gain=f.action!=='advert'&&f.after>=f.before+2
+  const gain=f.action!=='advert'&&f.after>f.before
   finishFollowup(s,f,gain?'gain':'quiet',ranked)
 }
 
@@ -230,7 +239,7 @@ function problemFollowup(s,ranked) {
     }
   } else if(f.elapsed===f.span&&!f.changed) {
     const old=f.before===null?'':followupRate(f,f.before)+' → '
-    evidence='Stück pro Monat · '+old+followupRate(f,f.after)+' · Messdauer '+f.span+' s'
+    evidence=(f.loaded?'Verladen':'Verpackt')+' · Stück pro Monat · '+old+followupRate(f,f.after)+' · Messdauer '+f.span+' s'
   }
   if(pending&&f.until>s.time) evidence+=' · noch '+Math.ceil(motionSeconds(f.until-s.time))+' s'
   else if(pending&&f.action==='exhaust') evidence=s.fumes+' % · noch '+Math.ceil(motionSeconds((s.month+1)*MONTH-s.time))+' s'

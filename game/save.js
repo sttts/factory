@@ -269,6 +269,7 @@ function decodeSave(text) {
   const history=restoreProblemHistory(data.state.problemHistory,data.state.time)
   if(history) data.state.problemHistory=history
   else delete data.state.problemHistory
+  restoreFloorAdvice(data.state)
   restoreIntervention(data.state)
   restoreAchievements(data.state)
   restoreWealthGoals(data.state)

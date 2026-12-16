@@ -212,13 +212,17 @@ function briefingTopics(s) {
   if(shortcut) add('shortcut',shortcut.y,{shortcut})
 
   // Keep the witness tied to the actual incident, not merely an unbuilt fence.
-  if(s.closeCalls&&protection(s)<3) add('crossing','',{urgent:true})
+  const fence=crossingPlan(s)
+  if(fence) add('crossing','',{urgent:true,fence})
   const demand=staffDemand(s)
   if(demand) topics.unshift(demand)
-  for(const [i,p] of activeMachines(s).entries()) {
-    if(!p.removed&&!p.service&&p.health>0&&p.health<25&&(!p.auto||p.health<=p.threshold)) {
-      add('wear',isFinisher(p.type)?'a'+p.assetId:i,{press:p,urgent:p.health<=10})
-    }
+  const drive=preventiveDrive(s,report)
+  if(drive) {
+    const press=serviceMachine(s,drive)
+
+    // Preserve reminders from the two original presses. Replacement assets have their own serials.
+    const id=s.presses.includes(press)&&press.assetId<=2?press.assetId-1:machineKey(press)
+    add('wear',id,{press,drive,urgent:press.health<=10})
   }
   if(airPeak(s,0).peak>=coughLevel) add('air','',{urgent:true})
   if(airPeak(s,1).peak>=sweatLevel) add('heat','',{urgent:true})
@@ -226,7 +230,7 @@ function briefingTopics(s) {
 
   // Let the inventor knock when free. A colleague can bring the named file from a staffed line.
   for(const [patent,c] of Object.entries(s.patents?.cases||{})) {
-    if(patentState(s,c)!=='idea') continue
+    if(!patentUse(s,patent)) continue
     const author=c.author&&s.workers.find(w=>w.serial===c.author.serial)
     add('patent',patent,{patent,speaker:author&&canReport(s,author)?author.serial:undefined})
   }
@@ -259,7 +263,7 @@ function briefingCandidate(s,b,topic) {
     const remote=!distance||distance[cell(a.x,a.y)]===65535||!canReport(s,w)
     if(remote&&(topic.speaker!=null||topic.kind==='patent'||s.visit&&!topic.urgent)) continue
     const {trust,mood}=rapport(s,w)
-    const direct=operator===w.serial||topic.kind==='crossing'&&w.serial===s.endangered||
+    const direct=operator===w.serial||topic.kind==='crossing'&&w.serial===topic.fence?.spot.witness||
       w.lineId&&root?.line?.id===w.lineId||
       topic.press&&w.job==='Instandhaltung'||topic.kind==='delivery'&&w.post===8||
       topic.kind==='material'&&w.post===5||topic.kind==='out'&&w.post===6||

@@ -32,6 +32,13 @@ function accidentReport(s,event) {
     (absence?row('Krankgeschrieben',absence===1?'1 Monat':absence+' Monate'):'')+
     (active?button('Halle freigeben · '+mark(event.cost),'releaseFloor',s.money<event.cost):'')+'</section>'
 }
+function crossingReview(s) {
+  const r=s.lastCrossingCheck
+  if(!r) return ''
+  const count=t=>t.hits+' / '+t.traffic
+  return row('Begegnungen pro Durchfahrt',dateAt(r.month))+row('Stapler · '+r.x+', '+r.y,count(r.before)+' → '+count(r.after))
+}
+
 function safetyPanel(s) {
   const staff=s.workers.filter(fitForDuty)
   const qualified=kind=>staff.filter(w=>w[kind]).length
@@ -44,7 +51,7 @@ function safetyPanel(s) {
       (protection.length?paragraph('✓ '+protection.join(' · ')):'')+
       button('Soforthilfe · '+mark(fire.cost),'repair',s.money<fire.cost)+'</section>':
     s.lastAccident?accidentReport(s,s.lastAccident):'')+
-    row('Unfallrisiko',risk>1.3?'Erhöht':risk<.7?'Gering':'Normal')+
+    crossingReview(s)+row('Unfallrisiko',risk>1.3?'Erhöht':risk<.7?'Gering':'Normal')+
     paragraph('Lange Schichten, Hitze, Abgase und verschlissene Pressen erhöhen das Risiko.')+
     group(link('Schicht & Pausen','shift'),link('Betriebsansichten','overlays'))+
     '<section class="finding">'+row('Sicherheitsunterweisung',qualified('induction')+' / '+staff.length)+

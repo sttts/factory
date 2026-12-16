@@ -30,6 +30,12 @@ def check(page):
             s.feeder.qty=10
             return s
         }
+        window.wornDrive=(level=3)=>{
+            const s=resetCase(level)
+            s.purchase=null
+            Object.assign(s.presses[0],{state:'Läuft',speed:.5})
+            return s
+        }
         window.report=()=>{
             const s=state
             for(let i=0;i<16&&!s.briefings?.current;i++){
@@ -60,7 +66,7 @@ def check(page):
         assert js('!decisionDesk.open')
 
     # The 22-second scale follows running time. Hover, keyboard focus and the orange clock stop it.
-    js("Object.assign(resetCase(0).presses[0],{health:18,auto:false})")
+    js("Object.assign(wornDrive(0).presses[0],{health:18,auto:false})")
     assert js("report().key==='wear-0' && !callTimer.hidden")
     page.mouse.move(1, 1)
     js("""()=>{
@@ -91,7 +97,7 @@ def check(page):
     js("delete performance.now")
 
     # The orange clock defers only this worker's report, even after the ordinary rest period.
-    js("Object.assign(resetCase().presses[0],{health:6,auto:false})")
+    js("Object.assign(wornDrive().presses[0],{health:6,auto:false})")
     assert js("report().key==='wear-0'")
     tap('#callClock')
     tap('[data-call=remind-5]')
@@ -104,7 +110,7 @@ def check(page):
 
     # Reading an order neither summons a worker away from the floor nor keeps one waiting after a fix.
     assert js("""()=>{
-        const s=resetCase()
+        const s=wornDrive()
         Object.assign(s.presses[0],{health:6,auto:false})
         openPanel('order','all')
         return !report() && s.briefings.evidence['wear-0']!==undefined
@@ -123,29 +129,44 @@ def check(page):
 
     # An urgent near miss interrupts a routine walk even though the stairs are now closed.
     js("""()=>{
-        const s=resetCase(0)
+        const s=wornDrive(0)
         s.fittings[0].buildUntil=0
         Object.assign(s.presses[0],{health:18,auto:false})
     }""")
     assert js("report().phase==='walk' && state.briefings.current.key==='wear-0'")
     js("""()=>{
         const s=state
-        s.closeCalls=1
-        s.endangered=3
+        const w=employee(s,3)
+        for(const y of [10,4,10]) {
+            Object.assign(w.agent,{x:5,y,dx:0,dy:0,frac:0})
+            crossing(s)
+        }
         s.time+=2
         advanceFloorVisits(s)
         s.fittings[0].buildUntil=70
     }""")
+    page.set_viewport_size({'width': 360, 'height': 780})
     assert listen('crossing-') == 3
+    previous_goal = js('state.guideTarget')
     tap('[data-action="briefing:open"]')
+    page.wait_for_function("""()=>{
+        const box=world.getBoundingClientRect()
+        return floorPlan.result.added.every(({x,y})=>{
+            const [u,v]=iso(x+.5,y+.5,.4)
+            const a=box.left+camera.x+u*camera.scale,b=box.top+camera.y+v*camera.scale
+            return document.elementFromPoint(a,b)===world
+        })
+    }""")
     assert js('floorPlan.result.cost===9 && protection(state)===0 && state.money===foundingCash')
     tap('#planner [data-edit=order]')
     thanks()
     assert js('protection(state)===3 && state.money===foundingCash-9 && !briefingTopics(state).some(t=>t.kind==="crossing")')
+    assert js('state.guideTarget') == previous_goal
+    page.set_viewport_size({'width': 390, 'height': 844})
 
     # Notice invalidates the current speaker. An urgent fault still gets a second witness at low trust.
     js("""()=>{
-        const s=resetCase()
+        const s=wornDrive()
         Object.assign(s.presses[0],{health:6,auto:false})
         for(const w of s.workers) w.goodwill=-28
     }""")

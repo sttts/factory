@@ -300,6 +300,7 @@ function encounters(s,workers) {
 
 // A crossing worker has priority. Keep the actual near miss for the safety report.
 function crossing(s,vehicle=liftPosition(s),ahead) {
+  crossingPass(s,vehicle)
   for(const w of mapOf(s).roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
@@ -311,6 +312,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     if(s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
+      noteCrossing(s,body,w)
       s.crossingPoint=[body.x,body.y]
       s.closeCalls=(s.closeCalls||0)+1
       if(s.closeCalls===1&&protection(s)<3) announce(s,'Beinaheunfall · '+w.name+' kreuzt die Staplerspur. Schutzzaun bauen!','warning','overlays')

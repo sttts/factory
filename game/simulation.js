@@ -474,6 +474,11 @@ function tick(s, dt = step, observe=true) {
     }
   }
 
+  if(s.job&&!s.trial&&!s.design) {
+    for(const o of s.finishRun?[activeFinisher(s)]:s.presses) {
+      if(o&&!o.removed&&(o.service>0||o.health<=0)) driveStopped(s,o,s.job,dt,o.service>0)
+    }
+  }
   operateLines(s,dt)
   samplePlant(s,dt)
   runMainLine(s,dt)
@@ -484,6 +489,7 @@ function tick(s, dt = step, observe=true) {
   observeIntervention(s,observe)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
   if(Math.floor(s.time)!==Math.floor(before)) {
+    observeCrossings(s)
     measureLine(s)
     if(s.management) runExecutives(s)
     checkLandmarks(s)

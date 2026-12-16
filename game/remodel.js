@@ -457,6 +457,7 @@ function orderRemodel(s,plan) {
   const q=reviewRemodel(plan)
   if(q.issue||q.empty) return false
   startComparison(s)
+  startCrossingCheck(s,q)
   applyRemodel(s,plan.draft,q)
   return true
 }

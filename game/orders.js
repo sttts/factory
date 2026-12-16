@@ -420,6 +420,8 @@ function consumeOrderInput(s,id,to,fee,water) {
 }
 
 function recordFirstDelivery(s,order,bill) {
+  recordExclusiveDelivery(s,order)
+  completeDriveRun(s,order)
   careerSale(s,order,bill.income)
   rememberSale(s,order,bill)
   if(order.product!==2||s.firstDecorated) return

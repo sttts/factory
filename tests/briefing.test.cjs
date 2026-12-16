@@ -355,8 +355,11 @@ test('the office remembers independent problems, yields to danger and never inte
     const restored=deserialize(serialize(s)).briefings
     const result=[restored.evidence[wear.key][0]===since]
     b.current={key:'wear-0',phase:'walk',serial:0,start:s.time}
-    s.closeCalls=1
-    s.endangered=3
+    const witness=employee(s,3)
+    for(const y of [10,4,10]) {
+      Object.assign(witness.agent,{x:5,y,dx:0,dy:0,frac:0})
+      crossing(s,{x:5.5,y:10.5,angle:0})
+    }
     advanceBriefings(s)
     result.push(!b.current)
     b.restUntil=s.time+60

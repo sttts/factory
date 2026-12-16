@@ -17,6 +17,9 @@ function ensureLot(s,lot,source='legacy') {
 }
 function cancelLot(s,lot) {
   if(!lot?.lotId) return
+  if(s.driveStops) for(const [key,entry] of Object.entries(s.driveStops)) {
+    if(entry.lot===lot.lotId||entry.previous&&entry.line===(lot.line||0)) delete s.driveStops[key]
+  }
   const {lotId}=lot,b=s.settlements
   delete b.open[lotId]
   b.links=b.links.filter(link=>!link.ids.includes(lotId))

@@ -277,7 +277,10 @@ def check(engine):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity)
-            Object.assign(s.presses[0],{health:17,auto:false})
+            s.purchase=null
+            s.stock[0]=100
+            s.feeder.qty=10
+            Object.assign(s.presses[0],{health:17,auto:false,state:'Läuft',speed:.5})
             const issue=briefingTopics(s).find(t=>t.kind==='wear')
             s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'advice',start:s.time,serial:3}}
             window.balance=s.money
@@ -304,7 +307,10 @@ def check(engine):
         page.set_viewport_size({'width': 844, 'height': 390})
         js("""()=>{
             const s=state=startShift(state.identity)
-            Object.assign(s.presses[1],{health:17,auto:false})
+            s.purchase=null
+            s.stock[0]=100
+            s.feeder.qty=10
+            Object.assign(s.presses[1],{health:17,auto:false,state:'Läuft',speed:.5})
             const issue=briefingTopics(s).find(t=>t.kind==='wear')
             s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:issue.key,phase:'advice',start:s.time,serial:3}}
             focusMap(...iso(-5,21),.8,false)
@@ -547,7 +553,10 @@ def check(engine):
         page.set_viewport_size({'width': 390, 'height': 844})
         js("""()=>{
             const s=state=startShift(state.identity)
-            Object.assign(s.presses[0],{health:6,auto:false})
+            s.purchase=null
+            s.stock[0]=100
+            s.feeder.qty=10
+            Object.assign(s.presses[0],{health:6,auto:false,state:'Läuft',speed:.5})
             const key=briefingTopics(s).find(t=>t.kind==='wear').key
             s.fittings[0].buildUntil=s.time+6
             s.briefings={count:0,bonuses:0,heard:[],next:0,current:{

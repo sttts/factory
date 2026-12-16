@@ -305,9 +305,14 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   const cost=blankCost(s,product,n)
   if (cost>s.money) return false
   const dock=activeDock(s,'Eingang')
+  const comparison=!automatic&&materialQuotes(s,product,n)
+  const comparisonOffer=comparison&&comparison.onTime.find(q=>q.vendor!==s.vendor)
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   const practice=!automatic&&markManualSupply(s,product)
   scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
+  if(comparisonOffer&&!comparison.rows[s.vendor].late&&comparisonOffer.cost>cost) {
+    s.purchase.alternative={cost:comparisonOffer.cost,vendor:comparisonOffer.vendor,until:s.time+comparison.cover/secondsPerDay}
+  }
   if(practice) Object.assign(s.purchase,{practice:true,lesson:practice})
   if(!automatic) manualRoutine(s,'buying')
   return true
@@ -362,6 +367,10 @@ function handleMarket(s) {
     s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null
+    const quote=p.alternative
+    if(quote&&quote.until>=s.time&&Number.isSafeInteger(quote.cost)&&quote.cost>p.cost&&vendors[quote.vendor]) {
+      s.supplySaving={id:p.product,qty:p.qty,cost:p.cost,other:quote.cost,month:s.month}
+    }
     receivePractice(s,p)
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
   }

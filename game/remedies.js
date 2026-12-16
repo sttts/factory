@@ -88,14 +88,26 @@ function packingProposal(s,cause,rows) {
 
 // Never pull a driver from a moving vehicle or take the last worker from an active process.
 function staffProposal(s,rows,job,vacant=true) {
-  const available=s.workers.find(w=>w.job!==job&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&
+  const free=w=>w.job!==job&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&
     !(w.job==='Verpackung'&&mapOf(s).relief?.has(w.serial))&&
     !w.sick&&!w.training&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
-    !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service)))
+    !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service))
+  const packing=job==='Verpackung'
+  const table=packing&&[3,4].find(post=>!employee(s,post)&&!(s.fittings[post-2].buildUntil>s.time))
+  const allowed=table&&s.waiting>0&&canPack(s)&&s.job&&s.job.qty>packedOnLine(s,s.job)
+  const stars=w=>practiceLevel(w,jobPractice(s,w,'Verpackung'))
+  const available=packing?(allowed?s.workers.filter(w=>free(w)&&stars(w)>0).sort((a,b)=>stars(b)-stars(a))[0]:null):
+    s.workers.find(free)
   const second=vacant&&job!=='Verpackung'&&employee(s,3)&&employee(s,4)
   const worker=available||(second&&!second.notice?second:null)
   const assign={key:'assign',person:worker,job,blocked:worker?'':'Keine freie Kraft',
     note:available?'Die Reserve hat keinen festen Arbeitsplatz.':worker?'Ein Packplatz bleibt frei.':''}
+  if(packing&&available) {
+    assign.table=table
+    assign.stars=stars(available)
+    assign.note='Packtisch '+(table-2)+' · '+'★'.repeat(assign.stars)
+    assign.preferred=true
+  }
   if(!available&&worker) assign.sacrifice=Math.ceil(stageCapacity(s,s.product).pack/2)
   rows.push(assign)
   const applicant=s.applicants.find(w=>w.job===job)
@@ -111,14 +123,17 @@ function staffProposal(s,rows,job,vacant=true) {
 
 function materialProposals(s,cause,rows) {
   const id=cause.product
-  const {qty,cover,needed}=stockForecast(s,id)
+  const stock=stockForecast(s,id)
+  const {qty,needed}=stock
+  const {cover}=purchaseWindow(s,stock)
   const incoming=cause.incoming||nextSupply(s,id)
   const free=storage(s).free
   const purchase=s.purchase?.product===id?s.purchase.qty:0
   const missing=Math.max(0,needed-qty-inbound(s,0,id)-purchase)
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
-  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:!missing&&cause.level!=='risk'?
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:incoming.left<=stock.cover?
+    missing?'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.':
     'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
     qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
@@ -131,12 +146,13 @@ function materialProposals(s,cause,rows) {
 
   // Cover this lot only. Choose the cheapest timely truck, then the fastest affordable fallback.
   const dock=activeDock(s,'Eingang')
+  const amount=comparisonLot(s,id,missing,missing)
+  if(!amount&&useJit(s)&&!purchaseLot(s,id,missing)) return
   const choices=vendors.map((name,vendor)=>{
-    const amount=Math.max(0,Math.min(missing,s.available[id],free,Math.floor(Math.floor(s.money)*10000/blankRate(s,id,vendor))))
     const cost=blankCost(s,id,amount,100,vendor)
     const arrival=motionSeconds(deliveryDays(vendor,dock))
     const late=arrival>(cover??0)
-    const blocked=s.embargo===vendor?'Lieferant gesperrt':!s.available[id]?'Liefermenge zu klein':!amount?'Zu wenig Geld':''
+    const blocked=s.embargo===vendor?'Lieferant gesperrt':!s.available[id]?'Liefermenge zu klein':!amount||cost>s.money?'Zu wenig Geld':''
     return {key:'buy'+vendor,vendor,name,cost,amount,arrival,late,blocked,rate:blankRate(s,id,vendor),
       note:late?'Bis zur Ankunft reicht der Vorrat nicht.':'Lieferung vor dem letzten Rohling.'}
   })
@@ -208,7 +224,8 @@ function remedyOffers(s,cause) {
       preferred:stage==='pack'&&!packingGain(s,cause,1)&&!!employee(s,3)&&!!employee(s,4),
       blocked:s.productionMode==='rope'&&paceSetter(s)===stage?'Bereits aktiv':'',
       note:'Weniger Umlaufbestand. Engere Freigabe erhöht den Durchsatz nicht.'})
-    bufferProposals(s,cause,rows)
+    if(bufferChoice(s,cause)) rows.push({key:'route',note:'Weg des Teilewagens verkürzen.'})
+    if(!cause.line||cause.part) bufferProposals(s,cause,rows)
   }
 
   // Use current construction and energy prices. A disabled option must explain its prerequisite.
@@ -232,7 +249,7 @@ function remedyOffers(s,cause) {
 const remedyTickets=new WeakMap()
 let remedySerial=0
 function sameRemedy(a,b) {
-  return ['key','cost','monthly','drive','person','job','rack','station','amount','rate','perUnit','tech','blocked','site']
+  return ['key','cost','monthly','drive','person','job','table','stars','rack','station','amount','rate','late','arrival','perUnit','tech','blocked','site']
     .every(field=>a[field]===b[field])
 }
 function remedyTicket(s,cause,item) {
@@ -277,6 +294,11 @@ function enactRemedy(s,cause,ticket) {
     if(!bought) return false
   } else switch(key) {
     case 'assign':
+      if(item.table) {
+        const trial={workers:s.workers.map(w=>({...w,job:w===person?job:w.job}))}
+        assignPosts(trial)
+        if(trial.posts[item.table]!==person.serial||s.posts.some((n,i)=>n!=null&&trial.posts[i]!==n)) return false
+      }
       if(!assignJob(s,person,job)) return false
       roster(s,mapOf(s))
       break

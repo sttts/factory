@@ -227,6 +227,15 @@ function stationStaffSheet(s,d) {
     (vacancy||mismatch?staffingAction(s,job):'')+assign
 }
 
+function serviceReview(s,o) {
+  const d=s.lastDriveCheck
+  if(!d||machineKey(o)!==d.key) return ''
+  const duration=(v,k)=>dealClock(motionSeconds(v[k]))
+  const compare=k=>duration(d.before,k)+' → '+duration(d.after,k)
+  return panelFold('service-review','Vorherige und nächste Charge',
+    row('Wartung',compare('service'))+row('Defekt',compare('failure')))
+}
+
 function machineWindow(s,o,win) {
   if(win) delete win.stationStops
   const d=stationData(s,o)
@@ -245,7 +254,7 @@ function machineWindow(s,o,win) {
   else if(tab==='staff') body=stationStaffSheet(s,d)
   else {
     const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s,o):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
-    body=speedSheet(s,d)+station
+    body=speedSheet(s,d)+station+serviceReview(s,o)
     if(d.cause!=='exhaust'&&d.health!==null) body+=row('Abluft',button('Leitung prüfen','traceAir'))
   }
   const overview=win&&tab==='run'?stationFlow(s,d,win):''

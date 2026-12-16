@@ -228,6 +228,7 @@ function operateLines(s,dt) {
     if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
     if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&l.auto!==false&&press.health<serviceThreshold(s,l)&&!l.service) service(s,l,true)
+    if(l.remaining&&(l.service>0||press.health<=0)) driveStopped(s,press,l,dt,l.service>0)
     if (l.service>0) {
       l.state='Wartung'
       l.service=Math.max(0,l.service-dt)

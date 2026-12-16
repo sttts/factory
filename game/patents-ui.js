@@ -86,13 +86,20 @@ function patentEffect(key) {
 function patentApplication(s,key,c,visit) {
   const cost=patentCost(key),busy=patentWorkload(s)>=(s.patents?.lawyers||0)
   const issue=busy?'Kein Anwalt frei':cost>s.money?'Es fehlen '+mark(cost-s.money):''
-  const dates=row('Anmeldefrist',dateAt(c.created+patentWindow-1))+row('Prüfdauer',patentReview+' Monate')
-  if(visit?.phase==='talk') return dates+row('Anmeldegebühr',mark(cost))
+  const deadline=row('Anmeldefrist',dateAt(c.created+patentWindow-1))
+  const review=row('Prüfdauer',patentReview+' Monate')
+  if(visit?.phase==='talk') return deadline+review+row('Anmeldegebühr',mark(cost))
 
   // Hiring and filing are separate decisions. Never charge for both on one click.
   const hire=visit&&busy&&s.patents.lawyers<lawyers.length
   const lawyer=hire?row(lawyers[s.patents.lawyers],mark(lawyerWage)+' / Monat'):''
-  return dates+lawyer+
+  const plan=patentUse(s,key)
+  const outlook=plan?row('Schutz endet',dateAt(plan.expiry))+
+    row(products[plan.id].name,'≈ '+plan.capacity+' '+tr('Stück pro Monat'))+
+    row('Kosten bis zur Entscheidung',mark(plan.cost))+
+    row('Nach Rücklage',bankMark(plan.left)):''
+  const budget=visit&&plan?panelFold('patent-budget',tr('Kosten bis zur Entscheidung')+' · '+mark(plan.cost),review+outlook):review+outlook
+  return deadline+lawyer+budget+
     group(hire?button('Patentanwalt einstellen · '+mark(lawyerFee),'lawyers:1',s.money<lawyerFee):'',
       button('Patent anmelden · '+mark(cost),'patentFile:'+key,!!issue),visit?'':button('Später','close'))+
     (issue?'<strong class="lawIssue">'+issue+'</strong>':'')
@@ -129,7 +136,8 @@ function patentFile(s,key,visit) {
     row('Antrag eingereicht',dateAt(c.filed))+
     (state==='pending'?meter((s.month-c.filed)*100/patentReview)+row('Entscheidung',dateAt(since)):
       row('Patent erteilt',dateAt(since)))+
-    row('Schutz endet',dateAt(since+patentTerm))
+    row('Schutz endet',dateAt(since+patentTerm))+
+    (c.firstDelivery?row('Erste geschützte Lieferung',dateAt(c.firstDelivery.month)+' · '+c.firstDelivery.qty+' ×'):'')
   const more=visit?'':key[0]==='p'?button('Produktkatalog','catalog:'+key.slice(1)):key[0]==='t'?link('Forschung','lab'):
     departments[key.slice(1)]?button('Vorfertigung','component:'+key.slice(1)):link('Materialfluss','production')
   const description='<div class="patentHeading"><div>'+subject+'</div><div><small>'+label+

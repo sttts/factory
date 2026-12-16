@@ -194,7 +194,7 @@ function supplyAdvice(s,id) {
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
   const plan=purchaseWindow(s,stock,loads)
   const {missing,lead,margin,pending}=plan
-  const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,72)
+  const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,useJit(s)?jitRefill:72)
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
   const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead:null)
@@ -219,6 +219,17 @@ function supplyTermsKey(s,id) {
   return [id,s.vendor,blankRate(s,id)].join('-')
 }
 
+// A comparison or an automation setting should land on the requested controls.
+function openSupplySection(id,fold) {
+  marketIndex=id
+  openPanel('market')
+  const panel=$('#win-market')
+  const section=panel?.querySelector('[data-fold="'+fold+'"]')
+  if(section) section.open=true
+  const target=section||(fold==='vendors'&&panel?.querySelector('.vendor-options'))
+  if(target) target.scrollIntoView({block:'center'})
+}
+
 function marketPanel(s) {
   const i=marketIndex??s.product,p=products[i],delivery=s.purchase
   if(!marketListed(s,i)) {
@@ -240,12 +251,19 @@ function marketPanel(s) {
   const action=failed?'':!limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))
   const dock=activeDock(s,'Eingang')
+  const comparison=materialQuotes(s,i)
   const suppliers=vendors.map((v,k)=>button('<span>'+(k===s.embargo?'<s>'+v+'</s>':v)+'</span><b>'+(k===s.embargo?'pleite':
-    unitMark(offer(s,i,k))+' · '+dealClock(motionSeconds(deliveryDays(k,dock))))+'</b>','vendor:'+k,k===s.embargo||k===s.vendor))
-  const compare='<div class="vendor-options">'+suppliers.join('')+'</div>'
+    (comparison?mark(comparison.rows[k].cost):unitMark(offer(s,i,k)))+' · '+dealClock(motionSeconds(deliveryDays(k,dock)))+
+    (comparison&&!comparison.rows[k].usable?' · '+tr('Zu wenig Geld'):'')+
+    (comparison&&comparison.rows[k].late?' · '+tr('Lieferlücke'):''))+'</b>','vendor:'+k,k===s.embargo||k===s.vendor))
+  const compare=(comparison?row(comparison.qty+' × '+p.material,tr('Vorratsdauer')+' '+dealClock(comparison.cover)):'')+
+    '<div class="vendor-options">'+suppliers.join('')+'</div>'
   const supplier=failed?'<small class="loss">Wechsle zu einem anderen Lieferanten.</small>'+compare:
     row('Lieferant',vendors[s.vendor]+' · '+unitMark(offer(s,i)))+panelFold('vendors','Lieferanten vergleichen',compare)
-  return buyingChoice(s,i)+'<section class="desk-focus">'+
+  const saved=s.supplySaving
+  const receipt=saved?.id===i&&saved.month>=s.month-1?
+    row('✓ '+saved.qty+' × '+p.material,mark(saved.other)+' → '+mark(saved.cost)+' · +'+mark(saved.other-saved.cost)):''
+  return buyingChoice(s,i)+receipt+'<section class="desk-focus">'+
     row('<strong>'+p.material+'</strong>',button('Produktkatalog','catalog:'+i))+
     row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+
     (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
