@@ -15,7 +15,8 @@ test('the first release migrates without rerolling the market, workers, position
   const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
   const job={...old.job,lotId:1,source:'legacy',incompleteCost:true}
   const settlements={company:null,since:old.time,serial:1,open:{1:true},sequence:0,operating:0,siteIncome:0,rows:[],links:[],current:[]}
-  assert.deepEqual(copy.state,{...old,job,settlements,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
+  const guideTarget={key:'choice',unit:'result',condition:'choice',chosen:old.time,decision:'any'}
+  assert.deepEqual(copy.state,{...old,job,settlements,guideTarget,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
     lastLoan:1,overdraft:{limit:0,used:0}})
   assert.equal(copy.state.debt,100)
   assert.deepEqual(copy.state.doors,[5,6])

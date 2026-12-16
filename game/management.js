@@ -97,7 +97,11 @@ function receivePractice(s,p) {
   if(p.practice!==true||s.trial||s.design||s.lost||careerDone(s,'buying')) return
   const {product,lesson}=p
   if(lesson?.auto) {
-    if(!s.autoOrder||s.autoSupply!==product||supervision(s,0,'sales')) return
+    if(s.autoSupply!==product) return
+    if(!s.autoOrder||supervision(s,0,'sales')) {
+      delete s.autoSupply
+      return
+    }
   } else if(lesson&&!lesson.finished) {
     const saved=savedProposal(s,product)
     const lot=[s.job,...s.lines,...s.orderQueue,saved].find(l=>l?.lessonId===lesson.id)

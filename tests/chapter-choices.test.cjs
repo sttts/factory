@@ -45,6 +45,29 @@ test('a restock belongs to its run through reload, acceptance, cancellation and 
   assert.deepEqual([...results],[1,1,0,1,0,1,0,0,1,1])
 })
 
+test('abandoning automatic sales releases only the pending lesson and never a completed one',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,112350)
+    arrangeWorkshop(s,0)
+    s.autoBuy=false
+    s.autoOrder=true
+    s.purchase=null
+    s.stock[1]=s.feeder.qty=18
+    for(const p of activeStations(s)) p.made=s.job.qty-18
+    const counts=[]
+    for(let i=0;i<3;i++) {
+      s.autoOrder=true
+      if(!orderMaterials(s,3)) throw Error('purchase rejected')
+      if(i===0) s.autoOrder=false
+      s=deserialize(serialize(s))
+      for(let j=0;j<2400&&s.purchase;j++) tick(s,step/secondsPerDay,true)
+      counts.push(s.purchasesLearned||0)
+    }
+    counts
+  `)
+  assert.deepEqual([...results],[0,1,1])
+})
+
 test('authority needs an appointed buyer, execution mode and a positive budget',()=>{
   const result=model(`
     const s=startShift()
