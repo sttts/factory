@@ -790,8 +790,17 @@ function submitTender(s,discount) {
   announce(s,n.decision,score<threshold?'warning':'success','tender')
 }
 
+// An owned workshop can straddle payroll. Split its working time without advancing freight twice.
+function advanceOwnedWorks(s,dt,plants=allPlants(s)) {
+  for(const p of plants) if(p.owned) {
+    p.opening??=p.net+plantInventory(p)
+    const site=siteFor(p)
+    if(site.product!==undefined) runWorkshop(s,p,site,dt)
+  }
+}
+
 // Workshop output is budgeted per month. Freight runs at the vehicle's speed in tiles per second.
-function advanceNetwork(s,dt) {
+function advanceNetwork(s,dt,ownedDays=dt) {
   const n=s.network
   if(n.holiday==='offen') holidayDelivery(s)
   if(n.auction) advanceAuction(s)
@@ -807,12 +816,12 @@ function advanceNetwork(s,dt) {
   }
   for(const p of plants) {
     if(p.offer&&p.offer.reply<=s.time) answerOffer(s,p)
-    const site=siteFor(p)
-    if(p.owned) {
-      p.opening??=p.net+plantInventory(p)
-      if(site.product!==undefined) runWorkshop(s,p,site,dt)
-    } else if(batch&&site.product!==undefined) runNeighbour(s,p,site,batch)
+    if(batch&&!p.owned) {
+      const site=siteFor(p)
+      if(site.product!==undefined) runNeighbour(s,p,site,batch)
+    }
   }
+  if(ownedDays) advanceOwnedWorks(s,ownedDays,plants)
   if(closing) {
     n.lastMonth=s.month
     for(const p of plants) operatePlant(s,p)

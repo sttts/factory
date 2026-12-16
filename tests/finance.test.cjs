@@ -33,6 +33,30 @@ test('the first day pays the new month, including the first day of a new tax yea
   `,[0,0,0,false,99,99,99,99,9900,1,18,-21,-2100,-21,-3900,0,4])
 })
 
+test('a branch finishes the old shift before payroll and its sales can avert insolvency on the last day',()=>{
+  check(`
+    [true,false].flatMap(wholesale=>{
+      const s=startShift(null,1,35)
+      s.money=10000
+      const p=s.network.plants.find(p=>siteFor(p).product===17)
+      tradeShares(s,p,100)
+      s.job=s.purchase=null
+      s.autoOrder=s.autoBuy=false
+
+      // Three days of work precede payroll, two follow it. Only the old shift can be sold today.
+      s.month=s.network.lastMonth=3
+      s.time=4*MONTH-3
+      s.money=16
+      s.unpaidSince=0
+      p.finished=p.produced=p.completed=10
+      p.wholesale=wholesale
+      tick(s,5,false)
+      const m=s.history[0]
+      return [m.profit,m.operating,p.output,p.sold,p.completed,s.money>0,s.unpaidSince,s.lost]
+    })
+  `,[-1.34,-1.34,11,11,2,true,null,false,-1.34,-1.34,11,0,1,false,0,true])
+})
+
 test('an installed drive and loan service belong to the day of handover, not the previous report',()=>{
   check(`
     const s=startShift()
