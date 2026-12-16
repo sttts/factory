@@ -104,7 +104,7 @@ function openingPayment(s) {
     row(paid?'Zahlung erhalten':'Eingang '+dateAt(invoice.due),'+'+mark(invoice.amount??invoice.income))
 }
 
-// Research and construction can overlap the current order. Only invoices already issued count as receipts.
+// Research and construction can overlap the current order. Include open invoices on their expected payment dates.
 function openingBudget(s,id,order=automaticOrder(s,id)) {
   const tech=productTech(id),ready=hasTech(s,tech),running=s.research?.id===tech
   const research=ready||running?0:researchQuote(s,tech).cost
@@ -145,13 +145,14 @@ function openingEquipment(s,{id,equipment,build,pending}) {
 function openingBudgetRows(s,q) {
   const {id,order,research,months,materials,wages,due,income,minimum,issue}=q
   const project=months?(research?mark(research):'In Arbeit')+' · '+months+' Mon.':'✓ Serienreif'
+  const payment=order.spot?'Der Käufer zahlt bei Abholung.':'Offene Rechnungen zählen erst am erwarteten Zahlungstag.'
   return row(products[id].name,project)+openingEquipment(s,q)+
     row('Material für '+order.qty+' Stück',unitMark(materials))+
     (due===null?row('Termin offen',issue):row('Löhne bis zur Zahlung',unitMark(wages))+
       row(order.name,'≈ '+mark(income)+' · '+dateAt(due))+
       row('Tiefster Kontostand bis '+dateAt(due),profitLabel(minimum)))+
     (due!==null&&issue?paragraph(issue):'')+
-    '<small>Schätzung zu heutigen Preisen. Käufe sind sofort abgezogen, Einnahmen zählen erst ab Rechnungsstellung.</small>'
+    '<small>Schätzung zu heutigen Preisen. Käufe sind sofort abgezogen. <span>'+payment+'</span></small>'
 }
 
 // Today's contract will expire while the lab works. The smaller open-market lot stays available.

@@ -338,6 +338,9 @@ def play(browser, touch):
     assert spot.locator('.row').filter(has_text='Gewinn').locator('.gain').inner_text() == js(
         'unitMark(orderCost(state,marketLot(state,1)).net)')
     assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
+    assert 'Der Käufer zahlt bei Abholung.' in spot.inner_text()
+    budget = guide.locator('[data-fold=series-budget]')
+    assert 'Offene Rechnungen zählen erst am erwarteten Zahlungstag.' in budget.text_content()
     assert 'In Warteliste aufnehmen' in spot.locator('[data-action="spot:1"]').inner_text()
     capture('alternative')
     assert js('!state.orderQueue.length')
