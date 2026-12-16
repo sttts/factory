@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [product-smoke, catalog, endless, simulation, reachability, sourcing, model]
+        suite: [product-smoke, catalog, endless, simulation, reachability, sourcing, guide-choice, model]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +30,7 @@ jobs:
           files=()
           for file in tests/*.test.cjs; do
             case "$file" in
-              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs|tests/reachability.test.cjs|tests/sourcing.test.cjs)
+              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs|tests/reachability.test.cjs|tests/sourcing.test.cjs|tests/guide-choice.test.cjs)
                 suite=$(basename "$file" .test.cjs) ;;
               *) suite=model ;;
             esac
@@ -141,6 +141,7 @@ jobs:
           python tests/guide.py --packed
           python tests/goal-journey.py
           python tests/guide-stages.py
+          python tests/chapter-desk.py
           python tests/career.py
           python tests/career-goals.py
           python tests/memories.py
