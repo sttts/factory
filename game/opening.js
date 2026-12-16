@@ -85,7 +85,7 @@ function openingOutcome(s) {
     'Die Weihnachtsprämie ist weg. Der Auftrag bleibt bestehen.':
     'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
   if(s.network.holiday!=='offen') return ''
-  return row('Bis Ende Dezember · +32 M',s.delivered+' / 24 · '+clockText(countdown(2*MONTH-s.time)))+meter(100*s.delivered/24)
+  return row('Bis Ende Dezember · +32 M',Math.min(24,s.delivered)+' / 24 · '+clockText(countdown(2*MONTH-s.time)))+meter(100*Math.min(24,s.delivered)/24)
 }
 
 // Cash is only due on the full consignment. A forecast may change after a repair or a faster run.
@@ -182,38 +182,20 @@ function openingInvestment(s) {
 }
 
 function openingGuide(s,goal,card) {
-  const open=s.network.holiday==='offen'
-  const next=open?null:openingInvestment(s)
-  const jam=openingJam(s),quote=jam&&openingChoice(s)?openingDoor(s):null
+  const jam=openingJam(s),quote=openingChoice(s)?openingDoor(s):null
   const compare=quote&&!quote.issue?button('Tür und Pausen vergleichen','compareDoor'):''
   const focus=(label,key)=>button(label,'followGoal:'+key)
   const cart=focus('Wagen zeigen','cart')
-  const head=row(s.job.name,s.job.qty+' × '+products[s.product].name)+openingOutcome(s)
   const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
     focus('Packtisch','table'),focus('Versand','shipping'))
-  let tip,actions,details=''
-  if(jam&&quote) {
-    tip=jam
-    actions=[compare,cart,compare?'':button('Pausen versetzen · 0 M','talks')]
-    details=open?openingAlternatives(quote):''
-  } else if(s.cart.stopped&&!s.chatting&&!s.doorWork?.length) {
-    tip='Transportweg zum Packtisch blockiert.'
-    actions=[link('Engpässe','constraints'),cart]
-  } else {
-    const shipping=!open||s.packed+s.lift.load+s.delivered
-    const action=s.purchase&&s.lastReceipt<0?focus('Anlieferung','truck'):s.cart.load||s.waiting?cart:focus('Maschinen','machine')
-    const preview=!shipping&&openingChoice(s)&&canAddDoor(s)
-    tip=passageProgress(s)||(shipping?'Mit der letzten Lieferung geht die Rechnung raus.':
-      'Folge dem Wagen von der Fertigung zum Packtisch.')
-    actions=[shipping?focus('Versand','shipping'):action,
-      preview?button('Tür und Pausen vergleichen','compareDoor'):link('Auftrag','order')]
-  }
-  if(open) {
-    details=paragraph(tip)+holidayRequest(s)+details
-    tip='Verladet bis Ende Dezember 24 Stück. Wir zahlen sofort 32 M extra.'
-  }
-  details+=problemFollowup(s)+openingOrder(s)+brandHint(s.job.modelKey)+
-    '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+'</details>'
-  if(next) details+=panelFold('next-investment','Finanzbedarf · Schätzung',next.details+group(...next.actions))
+  const status=passageProgress(s)
+  const tip=jam||(!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
+    'Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.')
+  const head=status?row('Durchgang',status):''
+  const view=s.purchase?focus('Anlieferung','truck'):s.time<10&&!jam?focus('Maschinen','machine'):cart
+  const actions=[compare||link('Engpässe','constraints'),view,
+    s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
+  const details=s.job?
+    '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+openingOrder(s)+'</details>':''
   return card('fleet',goal,tip,actions,head,details)
 }

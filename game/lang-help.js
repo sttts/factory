@@ -188,6 +188,7 @@ hints:close|Schließt diesen Tipp. Das Fragezeichen holt ihn zurück.|Dismiss th
 `)
 
 registerDialogHelp(`
+guidePick|Öffnet die Zielauswahl. Dein jetziges Ziel bleibt bis zur Wahl erhalten.|Open the goal picker. Your current goal stays until you choose another.|Affiche les objectifs sans changer le vôtre.|Apri gli obiettivi senza cambiare quello attuale.|Abre los objetivos sin cambiar el actual.|目標を選び直すまで現在の目標を維持します。|打开目标列表，选择前保留当前目标。
 guideStep|Öffnet einen Tipp. Automatik folgt dem Stand deines Betriebs.|Open a tip. Automatic follows your company’s progress.|Affiche un conseil. Le mode auto suit les progrès de l’entreprise.|Apri un consiglio. La modalità automatica segue i progressi dell’azienda.|Abre un consejo. El modo automático sigue el progreso de tu empresa.|ヒントを表示。自動では会社の成長に合わせて切り替わります。|查看提示。自动模式会跟随公司进展切换。
 guideView|Zeigt die passende Betriebsansicht auf der Karte.|Show the relevant map overlay.|Affiche la vue adaptée sur la carte.|Mostra la vista adatta sulla mappa.|Muestra la capa adecuada del mapa.|地図に関連する情報を表示します。|在地图上显示相应的视图。
 guideAuto|Öffnet die zuständige Automatik oder Leitung. Die Einstellungen bleiben unverändert.|Open automation or the responsible manager. Settings stay unchanged.|Ouvre les réglages automatiques ou le responsable. Aucun réglage ne change.|Apri gli automatismi o il responsabile senza modificare le impostazioni.|Abre la automatización o el responsable sin cambiar los ajustes.|該当の自動設定または担当者を表示。設定は変更しません。|打开自动设置或主管页面。不会更改设置。

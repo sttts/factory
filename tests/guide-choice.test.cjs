@@ -3,7 +3,7 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const run=code=>model(code,['guide','guide-stages','series-goal','career-ui','exchange-ui'])
 
-test('an ambition follows one company, pauses for a broken press and resumes at its actual count',()=>{
+test('an ambition follows one company, keeps its count through a breakdown and offers repairs separately',()=>{
   const results=run(`
     let s=startShift()
     const other=deserialize(serialize(s))
@@ -14,16 +14,16 @@ test('an ambition follows one company, pauses for a broken press and resumes at 
     const goal=nextGuideGoal(s)
     const stable=before===serialize(s)
     s.presses[0].health=0
-    const blocked=nextGuideGoal(s)
+    const blocked=nextGuideGoal(s),problem=workProblem(s)
     s=deserialize(serialize(s))
     s.presses[0].health=100
     s.job.autoPacks=7
     const back=nextGuideGoal(s)
     chooseAmbition(s,'auto')
-    ;[goal.key,goal.score,stable,blocked.key,blocked.problem.action,back.key,back.score,
+    ;[goal.key,goal.score,stable,blocked.key,blocked.score,problem.action,back.key,back.score,
       nextGuideGoal(deserialize(serialize(s))).key,other.ambition,nextGuideGoal(other).key]
   `)
-  assert.deepEqual([...results],['automatic','4 / 12',true,'problem','panel:press0','automatic','7 / 12','premium',undefined,'premium'])
+  assert.deepEqual([...results],['automatic','4 / 12',true,'automatic','4 / 12','panel:press0','automatic','7 / 12','layout',undefined,'layout'])
 })
 
 test('only a real labelled shipment retires a pinned house brand',()=>{
@@ -39,7 +39,7 @@ test('only a real labelled shipment retires a pinned house brand',()=>{
     const after=deserialize(serialize(s))
     ;[before.key,labelled,after.achievements.brand.qty,after.ambition,nextGuideGoal(after,null).key]
   `)
-  assert.deepEqual([...results],['brand',1,120,undefined,'profit'])
+  assert.deepEqual([...results],['brand',1,120,undefined,'choice'])
 })
 
 test('an eligible repeat quote or a signed order points to a specific buyer',()=>{
@@ -76,17 +76,19 @@ test('even a known product and a minority do not recommend control at the expens
     s.money=10000
     const investor=sample()
     tradeShares(s,plantAt(s,1),41)
+    const fixed=sample().key===investor.key
+    chooseAmbition(s,'director')
     const director=sample()
     setPlantDirector(s,plantAt(s,1),true)
-    const line=sample()
     chooseAmbition(s,'link')
+    const line=sample()
     const route=line.comparison.connection.route
     setService(s,{...route,type:1})
     const after=sample()
-    ;[initial.key!=='control',tight.key!=='control',explicit.key,explicit.score,investor.key,
+    ;[initial.key!=='control',tight.key!=='control',explicit.key,explicit.score,fixed,
       director.key,line.key,route.from,route.to,s.ambition,after.key!=='link']
   `)
-  assert.deepEqual([...results],[true,true,'control','10 / 51 %','series','director','link',1,0,undefined,true])
+  assert.deepEqual([...results],[true,true,'control','10 / 51 %',true,'director','link',1,0,undefined,true])
 })
 
 test('a standard is not research and a new product is not an extra production line',()=>{
@@ -101,6 +103,7 @@ test('a standard is not research and a new product is not an extra production li
     adoptStandards(s)
     s.earlierFirsts=['profit','quarter','reserve']
     const choice=()=>nextGuideGoal(s,null).key
+    chooseAmbition(s,'invention')
     const passive=choice()
     const blocked=!careerOptions(s).has('stake')&&!careerOptions(s).has('control')
     const tech=workshopResearch(s)
@@ -109,6 +112,7 @@ test('a standard is not research and a new product is not an extra production li
     for(let i=0;i<60*360&&s.research;i++) tick(s)
     delete s.completedResearch
     const developed=researchEvidence(s)===tech
+    chooseAmbition(s,'parallel')
     const one=choice()
     const press=installBuilding(s,footprint('press',8,8,0))
     const table=installBuilding(s,footprint('bench',9,5,0))
@@ -117,6 +121,8 @@ test('a standard is not research and a new product is not an extra production li
     const waiting=choice()
     line.done++
     const options=careerOptions(s)
+    if(choice()!=='parallel') throw Error('A repaint changed the target')
+    chooseAmbition(s,'duo')
     const duo=choice()
     const two=options.get('third').score
     if(options.has('stake')||options.has('control')) throw Error('A single sample is not a profitable line')
@@ -125,6 +131,8 @@ test('a standard is not research and a new product is not an extra production li
     s.history=[0,1,2].map(i=>({month:s.month-i-1,operating:5}))
     const equity=careerOptions(s).has('stake')&&careerOptions(s).has('control')
     tradeShares(s,plantAt(s,1),10)
+    if(choice()!=='duo') throw Error('A minority changed the goal')
+    chooseAmbition(s,'control')
     const investor=choice()
     ;[passive,blocked,running,developed,one,waiting,duo,two,equity,investor]
   `)
@@ -136,7 +144,7 @@ test('the magnate can chase an actual market gap, then receives the next live op
     let s=startShift()
     s.money=100000
     for(let id=1;id<=magnateGoal;id++) tradeShares(s,plantAt(s,id),51)
-    const goal=nextGuideGoal(s)
+    const goal=careerOptions(s).get('lead')
     const race=goal.comparison.race
     chooseAmbition(s,'lead',race.product)
     s=deserialize(serialize(s))
@@ -166,4 +174,120 @@ test('company preferences survive a downturn and ignore invalid or retired choic
     ;[active,retired,ignored.every(value=>value===undefined)]
   `)
   assert.deepEqual([...results],['estate',undefined,true])
+})
+
+test('a cut, treatment and natural recovery never lend their order counters to the star',()=>{
+  const results=run(`
+    [true,false].flatMap(holiday=>['automatic','buying','auto'].flatMap(key=>[true,false].map(treat=>{
+      let s=startShift(undefined,1)
+      s.network.holiday=holiday?'offen':'verpasst'
+      s.job.qty=60
+      for(const p of s.presses) p.made=60
+      s.delivered=54
+      s.lift.load=6
+      s.purchasesLearned=2
+      s.job.autoPacks=4
+      if(key!=='auto') chooseAmbition(s,key)
+      const title=()=>JSON.stringify([s.guideTarget,nextGuideGoal(s).title,nextGuideGoal(s).score])
+      const before=title(),victim=s.workers[0]
+      victim.name='Horst Zink'
+      workplaceAccident(s,'Schnittverletzung',victim)
+      if(!s.incident||before!==title()) return false
+      s=deserialize(serialize(s))
+      if(before!==title()||s.incident.name!=='Horst Zink'||s.delivered!==54||s.lift.load!==6) return false
+      if(treat) respondToIncident(s)
+      else {
+        s.time=s.incident.until-step
+        tick(s)
+      }
+      return before===title()&&!s.incident&&!before.includes('54 /')&&
+        before.includes(key==='automatic'?'4 / 12':key==='buying'?'2 / 3':'0 / 1')
+    })))
+  `)
+  assert.ok(results.every(Boolean),JSON.stringify(results))
+})
+
+test('a different plant, project or machine can earn a certificate without retiring the chosen subject',()=>{
+  const results=run(`
+    let s=startShift()
+    s.money=10000
+    chooseAmbition(s,'control')
+    const id=s.guideTarget.site
+    tradeShares(s,plantAt(s,id===1?2:1),51)
+    s=deserialize(serialize(s))
+    const same=nextGuideGoal(s).expansion.p.id===id
+    tradeShares(s,plantAt(s,id),51)
+    const met=!s.ambition
+    chooseAmbition(s,'retrofit')
+    const target=s.guideTarget
+    careerFirst(s,'retrofit',{machine:'f1',stage:target.stage})
+    const retained=s.guideTarget===target
+    careerFirst(s,'retrofit',{machine:target.machine,stage:target.stage})
+    const installed=!s.ambition
+    chooseAmbition(s,'invention')
+    const tech=s.guideTarget.tech
+    careerFirst(s,'invention',{tech:tech+1})
+    const lab=nextGuideGoal(s).tech===tech
+    careerFirst(s,'invention',{tech})
+    ;[same,met,retained,installed,lab,!s.ambition]
+  `)
+  assert.ok(results.every(Boolean),JSON.stringify(results))
+})
+
+test('an expired offer does not silently transfer the goal to a different customer',()=>{
+  const results=run(`
+    let s=startShift()
+    s.month=2
+    s.time=2*MONTH
+    refreshMarket(s)
+    const order=s.contracts[0]
+    s.network.clients[order.name]={orders:1,late:0}
+    chooseAmbition(s,'regular')
+    const target=s.guideTarget.customer
+    s.month++
+    s.time+=MONTH
+    refreshMarket(s)
+    s=deserialize(serialize(s))
+    const saved=serialize(s)
+    const expired=nextGuideGoal(s)
+    ;[target===order.name,s.guideTarget.customer===target,!!expired.missing,expired.key,serialize(s)===saved]
+  `)
+  assert.deepEqual([...results],[true,true,true,'regular',true])
+})
+
+// Sample the toolbar's actual selector at the cadence of the interface. One extra
+// frame crosses the final floating-point month boundary on all four layouts.
+for(const product of [0,1,9,16]) test('15 quiet minutes do not change the founding goal for product '+product,()=>{
+  const results=run(`
+    const s=startShift(undefined,${product})
+    arrangeWorkshop(s,0)
+    s.autoBuy=false
+    s.guidance={...newGuidance(true),quiet:explorationSeconds}
+    const snapshot=()=>JSON.stringify([s.guideTarget,selectedGoal(s).title,selectedGoal(s).score])
+    const before=snapshot()
+    let changes=0
+    for(let i=1;i<=54001;i++) {
+      tick(s,step/secondsPerDay)
+      if((i%30===0||i===54001)&&snapshot()!==before) changes++
+    }
+    ;[changes,s.month,s.deliveries,s.purchasesLearned||0,!!s.careerChoice,careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
+  `)
+  assert.deepEqual([...results],[0,15,1,0,false,false,false])
+})
+
+test('inherited automation can collect three payments but cannot make the owner’s decision',()=>{
+  const results=run(`
+    let s=startShift()
+    arrangeWorkshop(s,0)
+    s.autoBuy=s.autoOrder=true
+    const initial=JSON.stringify(s.guideTarget)
+    for(let i=1;i<=60*2700&&!s.lost;i++) {
+      tick(s,step/secondsPerDay)
+      if(i===54001) s=deserialize(serialize(s))
+      if(s.deliveries>=3&&!s.accounts.length) break
+    }
+    ;[s.deliveries>=3&&!s.accounts.length,s.purchasesLearned||0,!!s.careerChoice,
+      careerDone(s,'chapter1'),initial===JSON.stringify(s.guideTarget)]
+  `)
+  assert.deepEqual([...results],[true,0,false,false,true])
 })
