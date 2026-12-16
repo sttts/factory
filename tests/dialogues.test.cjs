@@ -146,7 +146,14 @@ test('new quotes never replace the displayed reservation at the turn of the mont
     s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
     productPanel(s)
   `)
-  assert.match(text,/Vorgemerkt[^]*84 × 4,43[^]*Kundenanfragen[^]*72 × 4,59[^]*data-action="accept:0" >In Warteliste aufnehmen/)
+
+  // The pending order keeps last month's price, separate from the new quote for the same product.
+  const [reservation,requests]=text.split('Anfragen gültig bis')
+  assert.match(reservation,/Vorgemerkt · 1[^]*84 × 4,43\sM/)
+  assert.doesNotMatch(reservation,/72 × Blechdosen|4,59\sM/)
+  const quote=requests.split('</article>')[0]
+  assert.match(quote,/data-offer="0"[^]*72 × Blechdosen[^]*4,59\sM je Stück[^]*data-action="accept:0" >In Warteliste aufnehmen/)
+  assert.doesNotMatch(quote,/4,43\sM/)
 })
 test('retirement cannot silently switch the open personnel record to the replacement',()=>{
   const text=model(windows+`
