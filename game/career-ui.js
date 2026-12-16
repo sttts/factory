@@ -303,9 +303,11 @@ function careerAdvice(s,goal,card) {
     }[key]
     const months=key==='quarter'?(s.history||[]).slice(0,3).reverse()
       .map(m=>row(dateAt(m.month),Number.isFinite(m.operating)?profitLabel(m.operating):'—')).join(''):''
-    const label=key==='quarter'?'Operativer Cashflow · 3 Monate':key==='stable'?'Gewinn · 6 Monate':title
-    const result=key==='reserve'?reserveRows(s):months+row(label,score)
-    return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result+step.detail)
+    // A shipment advances the order. The progress here is measured in money.
+    const period=key==='quarter'||key==='stable'
+    const label=key==='quarter'?'Operativer Cashflow · 3 Monate':'Gewinn · 6 Monate'
+    const result=period?months+row(label,score):careerProgress(s,goal)+(key==='reserve'?reserveRows(s):'')
+    return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result)
   }
   if(key==='punctual') {
     const step=incomeStep(s,{shipment:true})

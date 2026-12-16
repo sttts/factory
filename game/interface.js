@@ -262,8 +262,8 @@ function openPanel(id,subject) {
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
 
-  // Remember scroll before hiding the machine changes its available space.
-  if(previous!==win&&previous?.classList.contains('flow-view')) {
+  // A phone can change the width of a hidden window and clamp its previous scroll position.
+  if(previous!==win&&previous?.matches('.flow-view,.guide,.career')) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
   }
 
@@ -274,6 +274,7 @@ function openPanel(id,subject) {
   delete win.fileView
   delete win.raiseQuote
   if(id==='worker') win.talking=subject==='talk'
+  if(id==='career'||id==='guide') delete win.inspectionTop
   if(id==='career') {
     win.albumFirst=subject==='album'
     if(subject!=='album') delete win.careerChapter

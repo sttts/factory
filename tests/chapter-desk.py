@@ -77,6 +77,8 @@ def play(engine, width, height):
         act(card.locator('button:last-child'))
         assert page.locator('#win-guide .guide-head').get_attribute('data-goal') == 'capital'
         assert page.locator('#win-guide .goal-voice').is_visible()
+        assert 'Noch zu verladen' not in page.locator('#win-guide').inner_text()
+        assert page.locator('#win-guide .content > .meter').count() == 1
         aside = page.locator('#win-guide .goal-voice.beside')
         assert aside.count() == int(not mobile)
         if not mobile:

@@ -94,6 +94,8 @@
 #win-career .last-party .party-picture { margin:0 9px 0 0; flex:0 0 30%; border:0; border-radius:0 }
 .last-party strong { display:block; color:var(--ink) }
 :is(#win-guide,#win-goalPreview) .guide-head svg { width:33px }
+.window.guide .guide-head .goal-score { text-wrap:balance }
+.window.guide .guide-head:is([data-goal=capital],[data-goal=car],[data-goal=reserve]) .goal-score { max-width:48% }
 :is(#win-guide,#win-goalPreview) .goal-photo { margin:0 0 9px; width:100%; height:clamp(74px,14vh,117px); border:1px solid #8e6d44; border-radius:7px; background-size:cover }
 :is(#win-guide,#win-goalPreview) .goal-photo[data-place=door] { background-position:50% 52% }
 :is(#win-guide,#win-goalPreview) .goal-photo[data-place=delivery] { background-position:0 78% }
