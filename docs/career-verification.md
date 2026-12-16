@@ -1,0 +1,85 @@
+# Career progression verification
+
+The [career checklist](../TODO.md#factory-career-progression) covers the five chapters, the selected goal, company finances and the player's decisions. This record distinguishes model fixtures from actions exercised in a packaged game. The earlier [motivation playthrough](motivation-verification.md) describes the previous rules.
+
+## What changed in play
+
+### One star, independent alarms · CRA and CRH01–03
+
+The starting point was a cut that replaced Automatic packing at 4/12 with Horst's name and a loaded count of 54 against a holiday target of 24. In the revised exercise 60 toolboxes are ready, 54 have been loaded and six are on the forklift. The order shows 54/60. Only the alarm offers treatment. Paying for first aid reduces cash once. A pinned retrofit remains at 4/12 through the injury, reload, tab handover and recovery. The same check covers a purchasing goal at 2/3, a default suggestion and a press failure.
+
+For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It samples every half second for 15 minutes and checks the boundary after tick 54,000. The separate inherited-automation run continues to three receipts.
+
+| Founding product ID | Unrequested changes before | Unrequested changes after |
+| --- | ---: | ---: |
+| 0 | 22 | 0 |
+| 1 | 14 | 0 |
+| 9 | 15 | 0 |
+| 16 | 14 | 0 |
+
+One starting order provides one payment. Inherited automation can also earn financial distinctions. Neither supplies the owner's first effective decision. See [goal selection](../tests/guide-choice.test.cjs) and the [packaged journey](../tests/goal-journey.py).
+
+### A decision needs a result · CRB and CRH04
+
+At 121 seconds the can factory loaded 12 units without intervention. Adding a door at second 22 raised that to 28. Staggering breaks at the same time reached 24. Both earned the optional 32 M fee. The intervention also earned credit when made immediately or at second 32, before a suggestion or after a delay. A comparison uses the same order, a real baseline and the observed outcome. Inspecting the quote earns nothing.
+
+[Choice tests](../tests/chapter-choices.test.cjs) cover delivery against the intended run, cancellation, split purchases, automatic replenishment, a signed replacement for the same product and appointment with buying authority. A delivery for a cancelled automatic follow-up releases its reservation so the next needed purchase can count. A change of goal preserves pending evidence. Courses require completion, research requires a commission and an upgrade requires handover.
+
+### Accounting boundary and durable evidence · CRC and CRH05
+
+- A receipt of 120 M followed by 18 M payroll and 3 M energy on the first day leaves the previous month at 0 M profit and 0 M operating cash. The new month shows 99 M for both. The independent model check covered 72 monthly closes across four founding trades. Branch receipts due in the same period post before the insolvency decision.
+- The version 6 reader can repair a misplaced version 5 close when the cash book covers both periods. Incomplete history stays unproven. Old awards keep their dates. Older invoices settle once. Real earlier saves and repeated saves were exercised alongside the [migration fixtures](../tests/save.test.cjs).
+- [Settlement tests](../tests/settlements.test.cjs) cover identical invoices, collections out of shipping order, same-day wages between payments, automatic spot losses, transfers, contract releases and the 25th settlement. A late partner can complete an overlap after the first receipt has left the 24-entry history. The independent replay also checked 40 payments with reloads and a duplicate receipt.
+- [Browser handover](../tests/production-handover.py) exercised 13 handovers, one transfer, one research completion and two paid orders in Chromium, Firefox and WebKit. Opening different companies preserves separate goals and payment histories.
+
+### What the next payment must cover · CRD
+
+The [chapter desk](../tests/chapter-desk.py) uses a controlled set of invoices posted by the game. The [chapter result tests](../tests/chapter-results.test.cjs) cover the corresponding signs and payment order.
+
+| Case | Expected and observed |
+| --- | --- |
+| 38 M and 24 M received, 52 M of bills, 17 M still open | Two paid orders, forecast +27 M |
+| 17 M received before the next payroll | Three profitable payments, +27 M operating cash |
+| A further 30 M payroll before receipt | Three profitable payments, −3 M operating cash, even after borrowing |
+| Next projected receipt immediately before month-end bills | The three-payment figure matches the posted +27 M or +6 M depending on the payment month |
+| Current result −16 M, oldest contribution +25 M | The remaining two contribute −41 M. Next positive result requires 41.01 M after costs |
+| Next payment of 40.99 M, 41 M, 41.01 M or 42 M | Results −0.01 M, zero, +0.01 M and +1 M respectively. Only the last two are positive |
+
+The reserve is tested after all currently due postings, including payroll. A mid-month spot receipt can complete the chapter. The quarter and half-year require closed months. A spot buyer pays at pickup. The forecast includes issued invoices on their expected payment dates. [Financing tests](../tests/follow-ups.test.cjs) distinguish the net cash gap from the sales required after taxes and distributions.
+
+### Durable improvements and expansion · CRE and CRF
+
+- [Finance tests](../tests/finance.test.cjs) exercise two 24 M retrofits against 24 M retained earnings, cancellation, same-day overdraft use, a trading crisis and financing through debt and equity. Issuing 51% and then 49% does not earn the 1,000 M growth award. A buyback retains the basis.
+- A profitable pair requires overlapping runs on separate lines, different products and both paid margins. The third chapter additionally needs six closed months with a positive total and adjusted growth. A loss on the first pair leaves later pairs eligible.
+- [Expansion checks](../tests/goal-funding.test.cjs) separate the two paid main-line margins from the three-payment chapter rule. They account for the selected equipment, stock, staffing, land, running orders, three months of bills and a positive quarter. Capital alone cannot authorize an investment.
+- Company control and actual work during that ownership period are separate. Either the owner or a director may operate the site. [Career navigation](../tests/career-goals.py) checks seven controlled neighbors, market share and the route back to the original workshop.
+
+## Packaged navigation and readability · CRG and CRH06
+
+The packaged tests use real mouse, keyboard and touch actions. The guide runs at six viewport sizes in German, English, French, Italian, Spanish, Japanese and Chinese. The chapter desk exercises 1366 px Chromium and 360 px WebKit. The order journey also covers 390 px touch. Following a receipt into the order book and returning keeps the relevant section open. Previewing a spot offer leaves the queue and balance unchanged. The newspaper and party share event identity so another achievement in the same month remains eligible.
+
+To regenerate the screenshots, run the following from the repository with Playwright available. The capture scripts write to the system temporary directory.
+
+```sh
+node tools/pack.mjs
+python tests/goal-journey.py --capture
+python tests/chapter-desk.py --capture
+python tests/celebrations.py --capture
+```
+
+The comparison set includes the injury, small spot offer, second-line decision, payment forecast, three paid orders, cash shortfall, dated certificate and newspaper. In the two independent agent readings, the readers identified the 17.41 M expected profit, the 43.73 M cash low and the reason to wait on expansion. Two profitable main orders still left a negative quarter, a 189.50 M funding gap and three unfilled positions. Review also exposed unclear wording about the queue, the already posted expenses, the running-line count, the certificate's original decision and when cash arrives. The revised captions distinguish those cases.
+
+### Player review and corrections
+
+The player's first reaction to the certificate and the second-line screen was that there were far too many numbers. The revised set received a positive response after a review of the certificate, the second line and its expanded requirements. This was feedback on readability. The player did not independently report every value or describe a complete unassisted playthrough.
+
+- The first certificate leads with an illustration and the specific decision. The sample follow-up from Blechmann earned 14 M on toolboxes. Three illustrated receipts replace the repeated margins. Dates and individual receipts are available in the closed breakdown.
+- The second-line screen contrasts a working machine with the proposed machine and names the main blocker in plain language. The funding bar compares cash with the required investment and reserve. Full funding leaves the goal open if staffing or the quarter fails. Opening the comparison and returning preserves the expanded section without buying.
+- The cash screen shows one actionable threshold. The checkmarks denote payments. Three columns use the actual operating changes between receipts, including expenses. In the example they are +25 M, +24 M and −65 M. The test checks their centers and zero baseline. Unpaid positions are empty. The calendar is the primary action only if the expected receipt can complete a positive three-payment window.
+- A separate test checks the paired goal at 0/2 and 1/2 across the star, picker and chapter, including reload, two side lines and a loss on the partner lot. Unrelated receipts cannot complete the pair.
+
+## Test coverage
+
+The complete local Node run on the intermediate build passed 909 of 910 cases. The remaining follow-up financing case reproduced a difference between the cash shortfall and the taxable sale needed to cover it. The correction in `bef6a85` passed that case and the related regression tests. Counting each test name once across the full run and targeted reruns gives 915 passing checks, including five additions. No case was skipped. The combined total includes results from several revisions.
+
+The campaign checks include 75 years, the 62-product production campaign with 200 M starting capital and all 744 combinations of four founders, three layouts and 62 products. A separate reachability run passed 127 checks. The browser probes above ran against the packaged game. The independent reviewer also verified the tax and distribution thresholds in 72 combinations and the receipt chart at 360, 390 and 1366 px.

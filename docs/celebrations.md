@@ -49,7 +49,7 @@ For the first chapter, keep one explicit record of a player decision with a succ
 
 ## Acceptance cases for the revised guide
 
-These are design checks for the next implementation. Earlier [playthroughs](motivation-verification.md) document a different rule. The interruption expectations in [goal selection](../tests/guide-choice.test.cjs) and the [browser journey](../tests/goal-journey.py) currently assert a temporary replacement. Preserve their coverage of the emergency action and recovery while testing the star independently.
+The [career verification record](career-verification.md) covers these cases. Earlier [playthroughs](motivation-verification.md) document the previous behavior. The [goal selection](../tests/guide-choice.test.cjs) and [browser journey](../tests/goal-journey.py) tests now exercise emergency treatment and recovery while preserving the original goal.
 
 - **Horst Zink’s injury.** Select manual purchasing at 2 of 3. With 54 of 60 toolboxes loaded and the last six on the forklift, trigger a cut. The alert names Horst and opens first aid. The order shows 54 of 60. The star stays at 2 of 3 before, during and after the stoppage, whether the player intervenes or waits. Reload during the incident and repeat on touch.
 - **Hands off.** Let a new company run with routine automation. Workers can produce, the press can report a first and the accounts can turn positive. No manual goal completes without evidence of an earlier player decision. Neither the star nor its counter jumps to a new topic at month-end.

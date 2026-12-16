@@ -46,7 +46,7 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 ## From workshop owner to industrial tycoon
 
-This is the intended progression. The [implementation checklist](TODO.md#factory-career-progression) tracks the gaps in the current game.
+The [career checklist](TODO.md#factory-career-progression) and [playthroughs](docs/career-verification.md) describe the five chapters and the evidence behind each decision.
 
 **The gold star remembers what you set out to do.** At the start of a shift you might decide to get Karl’s cart through the packing room door. You can spend 25 M on a second passage, stagger the breaks or change the route yourself. Watch the queue drain and compare how many boxes reach the truck. If Karl’s colleagues finish their chat of their own accord, the warning clears. You haven’t redesigned the workshop.
 
