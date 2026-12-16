@@ -3,7 +3,7 @@
 function briefingBusy(s,allowPan=false) {
   // Hints do not block urgent news. A real decision or an active edit still owns the screen.
   return toolView||building||floorPlan||drag&&!allowPan||registry.open||games.open||
-    pendingInspection(s)||s.patents?.popup||$('#win-paper.delivered')
+    pendingInspection(s)||$('#win-paper.delivered')
 }
 function pendingBriefing(s) {
   const v=s.briefings?.current

@@ -68,6 +68,7 @@ def play(engine):
             window.walkToMeeting=until=>{
                 for(let i=0;i<6800&&!until();i++) {
                     tick(state,step/secondsPerDay)
+                    advanceWindowClock(state,step)
                     advanceBriefings(state)
                 }
                 if(!until()) throw Error(JSON.stringify(state.briefings))

@@ -56,6 +56,7 @@ function updateDecision(s) {
     decisionDesk.setAttribute('aria-labelledby',title.id)
     decisionDesk.append(win)
     decisionDesk.showModal()
+    if(id!=='visit') reserveWindow(s)
     if(id==='briefing'&&request.phase==='knock'&&hasControl) cue('knock',.85)
     title.focus({preventScroll:true})
   }

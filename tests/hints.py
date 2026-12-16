@@ -313,6 +313,8 @@ def check(engine):
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
         found_company(page, 'Ida Kurz', 'Idas Fabrik')
+        assert js('speed===1 && coach.hidden')
+        help_action('tour')
         topic('tour:0')
         assert js("!hintBook.off && !hintBook.seen.includes('panel:lab')")
         js("id=>selectGame(id)", first)

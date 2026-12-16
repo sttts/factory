@@ -137,7 +137,7 @@ def run(engine):
         js = page.evaluate
         page.wait_for_function('typeof state !== "undefined" && !!state')
         js('setSpeed(0);state.money=10000;state.nextIncident=1000')
-        step = 'months=>{for(let i=0;i<months;i++)monthEnd(state); updateUI(true)}'
+        step = 'months=>{for(let i=0;i<months;i++)monthEnd(state); advanceWindowClock(state,months*60);updateUI(true)}'
 
         # The early quote must change the actual cost and unlock a future process immediately.
         page.locator('#business [data-deal=lab]').click()

@@ -761,6 +761,9 @@ function render(s,now=performance.now()) {
 function advanceClock(elapsed) {
   const month=state.month
   if(speed) advanceReminders(state,elapsed)
+  if(speed&&state.guidance?.quiet&&focused&&!document.hidden&&partyCard.hidden&&!panels.querySelector('.automatic-window')) {
+    advanceWindowClock(state,elapsed)
+  }
   remaining+=elapsed*speed
   while(remaining>=step) {
     const before=state.time

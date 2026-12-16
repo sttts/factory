@@ -37,11 +37,12 @@ function partyPicture(s,event) {
   }
 }
 
-// The first shipment has a fixed column in the next issue. Match other stories by
-// their subject, even when automatic delivery is off or another story leads the issue.
-function printedGoal(s,e) {
+// The first shipment has a fixed column in the next issue. Match other stories by their subject.
+function coveredGoal(s,e) {
   const pages=s.editions?.pages||[]
   switch(e.key) {
+    // During the opening rush the first product gets the front page. The pallet still gets cheers and a notice.
+    case 'pallet':return e.month<2&&automaticPaper&&!!s.achievements.product
     case 'invoice':return true
     case 'receipt':return e.time===s.achievements.invoice?.time
     case 'parallel':case 'third':
@@ -135,7 +136,7 @@ function updateParty(s) {
 
   // Packing and fitting print after recording the goal, but before the next UI frame.
   if(party?.changed) {
-    party.events=party.events.filter(e=>!printedGoal(s,e))
+    party.events=party.events.filter(e=>!coveredGoal(s,e))
     party.changed=false
   }
   if(!party?.events.length||s.lost||!hasControl||s.incident||s.strike||building||floorPlan||panels.childElementCount||
@@ -143,6 +144,8 @@ function updateParty(s) {
     return setPartyHidden(true)
   }
   if(!party.highlight) {
+    if(waitForWindow(s)) return setPartyHidden(true)
+    reserveWindow(s)
     party.highlight=partyHighlight(party.events)
     party.story=drawPartyStory(party.highlight.key)
     resetDialogPosition(partyCard)

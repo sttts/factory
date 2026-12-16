@@ -102,6 +102,20 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
     js = page.evaluate
     actions = []
 
+    # An owner exploring the guide can act on the real jam without waiting for a visit.
+    result = js('end=>playUntil(end,false)', 22 + delay)
+    assert not result['calls'] and not result['windows'] and js('partyCard.hidden && !decisionDesk.open'), result
+    if action != 'ignore':
+        choice = 'door' if layout == 2 else action
+        page.locator('#guide').click()
+        page.locator('#win-guide [data-action=compareDoor]').first.click()
+        if choice == 'stagger':
+            page.locator('#planner [data-edit=pickStagger]').click()
+        command = 'order' if choice == 'door' else 'stagger'
+        page.locator(f'#planner [data-edit={command}]').click()
+        page.locator('#win-guide [data-action=close]').first.click()
+        actions.append(choice)
+
     # Use the normal buttons even when an interruption is unrelated to the first order.
     for _ in range(60):
         page.mouse.move(1, 1)
@@ -162,8 +176,8 @@ def compare(browser, game, delay):
     # At the same intervention time, door construction trades cash for morale.
     for hints in (True, False):
         reports = [play(browser, game, 0, 0, choice, 121, hints, delay) for choice in ('ignore', 'door', 'stagger')]
-        times = [[t for t, _, key in r['calls'] if key.startswith('chat-')] for r in reports]
-        assert len(times[0]) == 1 and times[0][0] < 60 and times[0] == times[1] == times[2], times
+        for report in reports:
+            assert all(t>=90 and not key.startswith('chat-') for t, _, key in report['calls']), report
         wait, door, stagger = [r['christmas'] for r in reports]
         assert wait['loaded'] < 24 and not wait['premium']
         for route in (door, stagger):
@@ -171,26 +185,22 @@ def compare(browser, game, delay):
         assert len(door['doors']) == 2 and len(stagger['doors']) == len(wait['doors']) == 1
         assert door['cash'] < stagger['cash'] and door['mood'] > stagger['mood']
 
-    # An owner who fixes the passage in the guide before the knock should not be told to solve it again.
+    # Leaving the welcome unanswered must not stack a queued newspaper or celebration on top.
     page = company(browser, game, 0, 0, True)
-    page.evaluate('playUntil(22,false)')
-    page.locator('#guide').click()
-    page.locator('#win-guide [data-action=compareDoor]').first.click()
-    page.locator('#planner [data-edit=order]').click()
-    page.locator('#win-guide [data-action=close]').first.click()
-    page.mouse.move(1, 1)
+    greeting = page.evaluate('playUntil(121,false)')
+    assert 90 <= greeting['seconds'] < 93 and greeting['calls'][0][1] == 'first', greeting
     result = page.evaluate('playUntil(121,false)')
+    assert page.evaluate('partyCard.hidden && !officeCard.hidden && !panels.childElementCount')
     page.close()
-    assert result['seconds'] == 121 and result['christmas']['premium'] == 32, result
-    assert not any(key.startswith('chat-') for _, _, key in result['calls']), result
-    print(json.dumps(dict(result, response='guide')), flush=True)
+    assert result['seconds'] == 121 and result['calls'] == greeting['calls'], result
+    print(json.dumps(dict(result, response='reading')), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', type=Path, default=Path(__file__).resolve().parents[1] / 'dist/Factory.html')
     parser.add_argument('--matrix', action='store_true')
-    parser.add_argument('--delay', type=float, default=0, help='Seconds to wait before acting on the packaging report')
+    parser.add_argument('--delay', type=float, default=0, help='Extra reading time before acting on the blockage')
     args = parser.parse_args()
     game = args.game.resolve()
     with sync_playwright() as pw, pw.chromium.launch() as browser:

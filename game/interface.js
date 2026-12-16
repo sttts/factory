@@ -178,11 +178,11 @@ function deliverPaper(page) {
     if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
   }
   if(!automaticPaper||paperDeskBusy()||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
-  if(!officeCard.hidden) {
+  if(waitForWindow(state)) {
     if(!editionDesks.has(state)) editionDesks.set(state,{month:state.month,ready:performance.now()})
     return
   }
-  openPanel('paper',page)
+  automaticWindow(state,'paper',page)
   $('#win-paper').classList.add('delivered')
 }
 

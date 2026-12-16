@@ -233,10 +233,10 @@ function deliverIllustratedPaper(s) {
   if(!desk) return
   const age=performance.now()-desk.ready
 
-  // Keep the front page in the tray while the player is still reading a call.
-  if(age<0||age<=30000&&!officeCard.hidden) return
+  // An illustrated issue keeps its place while someone else has the floor.
+  if(age<0||waitForWindow(s)) return
   editionDesks.delete(s)
-  if(age>30000||!hasControl||!focused||registry.open||games.open||s.lost||s.incident||s.strike||
+  if(!hasControl||!focused||registry.open||games.open||s.lost||s.incident||s.strike||
     s.briefings?.current||activeMenu) return
   if(desk.page) {
     if(!s.editions?.pages.includes(desk.page)) return

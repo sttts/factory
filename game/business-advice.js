@@ -23,7 +23,9 @@ function businessAdvice(s) {
   const job=s.job,opening=job&&!s.deliveries&&job.since===0&&job.product===s.foundingProduct
   const reminder=opening?s.guidance?.reminders?.['first.'+job.product]:undefined
   const reading=s.guidance?.call?.topic==='first'||s.guidance?.interrupted?.topic==='first'
-  if(opening&&(s.month===0||reading||reminder!==undefined)) add('first',job.product,69,'listen',{job})
+  if(opening&&(s.month===0||s.guidance?.welcome&&job.due>=s.month||reading||reminder!==undefined)) {
+    add('first',job.product,69,'listen',{job})
+  }
   if(opening&&reminder===undefined&&s.network.holiday==='offen'&&s.time>=3&&s.time<2*MONTH&&s.delivered<24) {
     add('premium',job.product,62,'brow',{job,left:2*MONTH-s.time})
   }

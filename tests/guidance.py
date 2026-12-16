@@ -28,7 +28,7 @@ def check_desktop(browser, errors):
     page.goto(game.as_uri())
     found_workshop(page)
     js = page.evaluate
-    js("setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
+    js("advanceWindowClock(state,90);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)")
     card = page.locator('#officeCall')
     title = card.locator('.title')
 
@@ -90,7 +90,8 @@ def check_desktop(browser, errors):
         setSpeed(0)
     }""")
     assert js("!callsBlocked(state) && !state.guidance.call")
-    js("""state.month=3;state.time=3*MONTH;state.history=[2,1,0].map(month=>({month,operating:10}))
+    js("""state.month=3;state.time=3*MONTH;advanceWindowClock(state,180)
+       state.history=[2,1,0].map(month=>({month,operating:10}))
        book(state,100,'Kunde','sale');setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)""")
     assert js("state.guidance.call.topic==='research'")
     assert 'Frei nach Forschung und Rücklagen' in card.inner_text()
@@ -109,7 +110,7 @@ def check_reading_time(browser, errors):
     card = page.locator('#officeCall')
     ok = card.locator('[data-call=read]')
 
-    # Allow a full month of live production at 4×. The worker keeps working until the desk is free.
+    # A full month at 4× uses just 16.5 seconds of exploration. Pause and a reload preserve the rest.
     js("""()=>{
         setSpeed(4)
         for(let i=0;i<165&&clockRunning();i++) {
@@ -118,7 +119,23 @@ def check_reading_time(browser, errors):
         }
         setSpeed(0)
     }""")
-    assert js("""state.time>30 && !officeCard.hidden && officeCard.dataset.subject==='first' &&
+    assert js("""state.time>30 && officeCard.hidden && !panels.childElementCount && partyCard.hidden &&
+        state.guidance.waiting.includes('first.0') && Math.abs(state.guidance.quiet-73.5)<.001 && saveLocal('resume')""")
+    page.reload()
+    page.wait_for_function('hasControl')
+    assert js('!speed && Math.abs(state.guidance.quiet-73.5)<.001 && officeCard.hidden')
+    js("""()=>{
+        setSpeed(1)
+        for(let i=0;i<730;i++){
+            advanceClock(.1)
+            if(i%5===0) updateUI(true)
+            if(!officeCard.hidden||!partyCard.hidden||panels.childElementCount) throw Error('Early interruption')
+        }
+        advanceClock(.6)
+        updateUI(true)
+        setSpeed(0)
+    }""")
+    assert js("""state.time>60 && !officeCard.hidden && officeCard.dataset.subject==='first' &&
         state.guidance.history.length===0 && !state.briefings.current && callTimer.hidden && callPause.hidden""")
     welcome = js('state.guidance.call')
 
@@ -162,7 +179,8 @@ def run(engine):
         js = page.evaluate
         slot = js('gameId')
         card = page.locator('#officeCall')
-        js('setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
+        # Exercise the prepaid shipment before it arrives, with the independent reading clock advanced.
+        js('advanceWindowClock(state,90);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         call = js('state.guidance.call')
         assert call['topic'] == 'first' and card.is_visible()
         assert '120 × Blechdosen' in card.inner_text() and '300 M' in card.inner_text()
@@ -172,7 +190,10 @@ def run(engine):
         assert 'rentable Folgeaufträge' in card.inner_text() and 'Kundenanfragen' in card.inner_text()
         assert 'Auftrag angenommen.' in card.inner_text()
         assert 'Die ersten 24 von 120' in card.inner_text() and '32 M' in card.inner_text()
+        assert 'Die erste Lieferung ist bezahlt. Danach kaufen Sie selbst ein.' in card.inner_text()
+        js('state.autoBuy=true;updateUI(true)')
         assert 'Du musst nichts bestellen' in card.inner_text()
+        js('state.autoBuy=false;updateUI(true)')
         assert card.locator('.group button[data-intent=view]:visible').all_text_contents() == [
             'Auftrag zeigen', 'Lieferung verfolgen', 'Kundenanfragen'
         ]
@@ -343,7 +364,7 @@ def run(engine):
         })""") == [120, 119, 118, 117]
         js('setSpeed(1);advanceClock(9.2);updateUI(true);setSpeed(0)')
         assert card.is_hidden()
-        js('advanceReminders(state,108);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
+        js('advanceReminders(state,108);advanceWindowClock(state,108);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         assert js('state.guidance.call.key') == call['key']
         assert card.locator('[data-call=mute]').is_hidden()
         gear.tap()
@@ -389,7 +410,7 @@ def run(engine):
         found_workshop(other, company='Zweitwerk', layout=2)
         assert other.evaluate('gameId') != slot
         assert other.evaluate('state.guidance.welcome && !state.guidance.history.length && state.money===foundingCash')
-        other.evaluate('setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
+        other.evaluate('advanceWindowClock(state,90);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         other.locator('#officeCall .title [data-call=close]').tap()
         assert other.evaluate("officeCard.hidden && state.guidance.history[0].topic==='first' && state.money===foundingCash")
         other.locator('#gameMenu').click()

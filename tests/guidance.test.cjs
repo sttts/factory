@@ -159,10 +159,63 @@ test('emergencies return to the same unread call after a reload and never revive
   assert.deepEqual([...flags],['cash',true,'first,cash',false])
 })
 
+test('opening queue survives a reload, refreshes current terms and drops a resolved topic',()=>{
+  const result=run(`
+    const s=startShift()
+    s.guidance={...newGuidance(true),quiet:explorationSeconds}
+    const project={topic:'research',key:'research.9',rank:48,cost:120}
+    const stale={topic:'invoice',key:'invoice.1',rank:60}
+    const later={topic:'expansion',key:'expansion.2',rank:66}
+    const first=businessAdvice(s).find(t=>t.topic==='first')
+    for(let i=0;i<5;i++) {
+      if(chooseCall(s,[first,stale,project],0)) throw Error('Interrupted exploration')
+    }
+    advanceWindowClock(s,89)
+    const c=deserialize(serialize(s)),queue=c.guidance.waiting.join()
+    c.time=45
+    c.month=1
+    const items=[...businessAdvice(c).filter(t=>t.topic==='first'),later,{...project,cost:85}]
+    if(chooseCall(c,items,0)) throw Error('Lost quiet time on reload')
+    advanceWindowClock(c,1)
+    const greeting=chooseCall(c,items,0)
+    reserveWindow(c)
+    advanceWindowClock(c,80)
+    finishCall(c,'read')
+    c.time+=30
+    advanceWindowClock(c,59)
+    if(chooseCall(c,items,0)) throw Error('Interrupted reading break')
+    advanceWindowClock(c,1)
+    const offer=chooseCall(c,items,0)
+    ;[queue,greeting.topic,offer.key,offer.cost,c.guidance.waiting.join()]
+  `)
+  assert.deepEqual([...result],['first.0,invoice.1,research.9','first','research.9',85,'expansion.2'])
+})
+
+test('a binding deadline takes priority without cutting the break short or reviving a completed introduction',()=>{
+  assert.equal(run(`
+    const s=startShift()
+    s.guidance={...newGuidance(true),quiet:explorationSeconds}
+    const calls=()=>chooseCall(s,businessAdvice(s),0)
+    if(calls()) throw Error('Early introduction')
+    s.job.due=0
+    const deadline=calls()
+    reserveWindow(s)
+    finishCall(s,'read')
+    const remaining=s.guidance.quiet
+    dispatch(s)
+    advanceWindowClock(s,90)
+    const topics=businessAdvice(s)
+    chooseCall(s,topics,0)
+    deadline.topic==='order'&&deadline.urgent.left>0&&remaining===90&&
+      !topics.some(i=>i.topic==='first')&&!s.guidance.waiting?.includes('first.0')
+  `),true)
+})
+
 test('preferences and saved knock metadata reject broken records without changing older snapshots',()=>{
   for(const change of ['g.level=4','g.muted=["unknown"]','g.call={topic:"first"}',
     'g.interrupted={topic:"first"}','g.call={key:"first.0",topic:"first",at:0,line:0,outdated:"yes"}',
     'g.history=[{topic:"supply",key:"x",line:2,at:s.time+1}]',
+    'g.quiet=-1','g.quiet=91','g.waiting=[1]','g.waiting=["first.0","first.0"]',
     'g.reminders={"first.0":-1}','g.reminders={"first.0":601}',
     's.briefings={next:3,count:0,bonuses:0,heard:[],reminders:{"wear-0":"no"}}',
     's.briefings={next:3,count:0,bonuses:0,heard:[],voices:{air:256}}']) {

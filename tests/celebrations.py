@@ -88,6 +88,8 @@ def check(browser, touch):
         for(let i=0;i<60*90&&!state.achievements.pallet;i++) tick(state)
         updateUI(true)
     }""")
+    assert party.is_hidden() and js('!!state.achievements.pallet')
+    js('advanceWindowClock(state,90);updateUI(true)')
     party.wait_for()
     assert 'Erste Palette' in party.inner_text() and 'Frosch & Söhne' in party.inner_text()
     assert party.locator('strong').count() == 1
@@ -129,6 +131,7 @@ def check(browser, touch):
     js("""()=>{
         state.month=840
         state.time=state.month*MONTH
+        advanceWindowClock(state,60)
         printExtra(state,'research',{tech:9})
         careerFirst(state,'invention',{tech:9})
         careerFirst(state,'quarter',{amount:200})

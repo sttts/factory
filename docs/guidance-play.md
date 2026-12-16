@@ -4,11 +4,15 @@ Build the game with `node tools/pack.mjs`, then run `python tests/guidance-play.
 
 ## Reading and interruptions
 
+New companies get 90 seconds of active exploration before the first optional window. After an automatic window closes, the next one waits at least 60 seconds. Pausing, leaving the foreground and reloading preserve the remaining time. Changing the simulation speed never shortens it. Player actions and the notification shelf stay available throughout.
+
+Hilde queues topic IDs and reads the current terms when her turn arrives. The floor keeps evidence of unresolved problems while staff work. A completed order or a cleared passage removes the corresponding introduction. Urgent safety issues, binding deadlines and financial emergencies take precedence. An optional bonus stays visible on the business strip.
+
 Hilde waits for a reply. If the underlying offer expires, the same card explains the change and removes its actions. An emergency may interrupt a call. Acknowledging the emergency returns to the previous note, even after reloading the game. Routine floor reports keep gathering evidence while the employee works. Only a problem that still exists needs a visit.
 
 Important calls (rank 70 or higher) and urgent floor reports pause the clock and show a pause badge. Following a link to a decision window preserves the pause. The selected speed, including manual pause, survives the conversation. Routine knocks have a 22-second bar that stops during pause, hover, keyboard focus or an open reminder menu. The clock uses real playing time at every speed.
 
-For the current comparison, even the passive owner acknowledges the welcome and any blocking alerts without acting on the advice. This lets all three owners hear the packaging report. A separate 4× run in `tests/guidance.py` leaves the welcome unanswered for a full month and follows a bank warning back to the original open route.
+In the current comparison the active owners open the guide at 22 seconds. The owner who waits loads 12 tins by 121 seconds, the second door allows 28 and staggered breaks allow 24. Both interventions earn the 32 M bonus. The 4× check in `tests/guidance.py` reloads during exploration and follows a bank warning back to the original open route.
 
 ## Historical measurement
 

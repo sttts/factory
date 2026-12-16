@@ -133,6 +133,8 @@ def check(engine):
         # A monthly headline waits behind the now outdated Christmas note.
         assert not paper.count() and js("unreadExtra===2 && state.guidance.call.topic==='premium'")
         page.locator('#officeCall [data-call=read]').click()
+        assert not paper.count()
+        js("advanceWindowClock(state,60);updateUI(true)")
         assert paper.locator('h3').inner_text() == 'Die Dose lernt Farbe'
         wire = paper.locator('.world-wire')
         assert 'Genf' in wire.inner_text() and wire.locator('time').inner_text() == 'Jan 1951'
@@ -185,6 +187,8 @@ def check(engine):
         assert js('issue===2 && unreadExtra===3 && state.patents.popup==="p1"')
         assert 'Genf' in wire.inner_text()
         page.keyboard.press('Escape')
+        assert not page.locator('#win-patents').count()
+        js('advanceWindowClock(state,60);updateUI(true)')
         page.locator('#win-patents [data-action=close]').first.click()
         js('state.crisis=8;nextIssue()')
         assert not paper.count() and js('unreadExtra===4')
@@ -221,6 +225,8 @@ def check(engine):
         js('alertIssue()')
         assert js("!callPause.hidden && state.guidance.call.topic==='order' && !$('#win-winter')")
         page.locator('#officeCall [data-call=read]').click()
+        assert not paper.count()
+        js("advanceWindowClock(state,60);updateUI(true)")
         assert paper.count() and js('issue===11 && unreadExtra===null')
         paper.locator('[data-action=paperMode]').click()
         page.keyboard.press('Escape')

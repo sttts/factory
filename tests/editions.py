@@ -13,20 +13,25 @@ url = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 # Reproduce the normal opening at 60 Hz with the desk, movement, guidance and the real help settings.
 opening = """()=>{
     frame=()=>{}
-    let now=performance.now(),visit=false
+    let now=performance.now(),visit=false,acknowledged
     performance.now=()=>now
     setSpeed(1)
-    for(let i=0;i<90*60&&!$('#win-paper');i++) {
+    for(let i=0;i<180*60&&!$('#win-paper');i++) {
         now+=1000/60
         advanceClock(step)
         if(!visit&&state.editions.made[0]) visit=!!currentTasting(state)
         if(i%6===0) {
             updateUI(true)
-            // Leave the welcome on screen through the first printing. The newspaper must wait its turn.
-            if(officeCard.dataset.subject==='first'&&!officeCard.hidden&&editionDesks.get(state)?.ready<=now) {
-                if($('#win-paper')) throw Error('Newspaper interrupted Hilde')
+            const elapsed=(i+1)/60
+            if(elapsed<90&&(!officeCard.hidden||!partyCard.hidden||panels.childElementCount||decisionDesk.open))
+                throw Error('Window interrupted exploration at '+elapsed)
+            // The first product is already in print. Hilde was first in line and must keep the desk.
+            if(officeCard.dataset.subject==='first'&&!officeCard.hidden&&elapsed>=94) {
+                if($('#win-paper')||!editionDesks.get(state)?.page) throw Error('Newspaper interrupted Hilde')
+                acknowledged=elapsed
                 officeCard.querySelector('[data-call=read]').click()
             }
+            if($('#win-paper')&&(!acknowledged||elapsed-acknowledged<60)) throw Error('Missing reading break')
         }
     }
     render(state)
@@ -55,10 +60,11 @@ def exercise(browser, touch):
             page.screenshot(path='/tmp/ed-' + name + ('-phone' if touch else '') + '.png')
 
     delivered, first, free, elapsed, visit = js(opening)
-    assert delivered and first and free and visit, (delivered, first, free, elapsed, visit, errors)
+    assert delivered and first and free and visit and elapsed >= 75, (delivered, first, free, elapsed, visit, errors)
     assert paper.is_visible() and not page.locator('#paperDrop, [data-news=open]').count()
     assert page.locator('#party').is_hidden() and js('!parties.get(state)?.events.some(e=>e.key==="product")')
-    assert js('panels.childElementCount===1 && issue===0 && unreadExtra===null && speed===1')
+    # The January headline stays bookmarked while the original November front page is open.
+    assert js('panels.childElementCount===1 && issue===0 && unreadExtra===2 && speed===1'), js('[issue,unreadExtra,state.month,speed]')
     assert paper.locator('h2').inner_text() == 'Blechstädter Tageblatt'
     assert paper.locator('.news-columns').count() == 1
     assert 'Bruno Stempel' in paper.inner_text() and 'Mirakuli' in paper.inner_text()
@@ -158,6 +164,7 @@ def exercise(browser, touch):
     hit(paper.locator('[data-action=paperMode]'))
     hit(paper.locator('[data-action=close]').first)
     js("""()=>{
+        advanceWindowClock(state,60)
         printExtra(state,'research',{tech:9})
         performance.now=()=>editionDesks.get(state)?.ready??0
         deliverIllustratedPaper(state)

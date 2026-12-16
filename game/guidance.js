@@ -5,6 +5,25 @@ const officeSubjects=['first','premium','order','supply','invoice','payment','ca
 const officeMinimum=[0,40,70,90]
 const reminderMinutes=[2,5,10]
 const purchasingCall='expansion.manage.buying'
+const explorationSeconds=90,windowSpacing=60
+
+// Count active play independently of the calendar. A warning cannot cut the first break short.
+function reserveWindow(s) {
+  const g=s.guidance??=newGuidance()
+  g.quiet=Math.max(g.quiet||0,windowSpacing)
+}
+
+function advanceWindowClock(s,elapsed) {
+  const g=s.guidance
+  if(!g?.quiet||g.call||s.briefings?.current?.phase==='knock') return
+  g.quiet=Math.max(0,g.quiet-elapsed)
+}
+
+// Signed orders, imminent payroll and a shortfall on an active lot can require action before the next slot.
+function urgentCall(item) {
+  return item.rank>=90||!!item.urgent||item.risk==='forecast'||
+    item.topic==='supply'&&!item.follow&&(item.gap||item.margin!=null&&item.margin<=0)
+}
 
 // Store seconds of running play, independent of the calendar and the wall clock between sessions.
 function postponeReminder(owner,key,minutes) {
@@ -50,6 +69,8 @@ function checkGuidance(s,fail) {
     (n.outdated===undefined||n.outdated===true)&&
     Number.isFinite(n.at)&&n.at>=0&&n.at<=s.time
   if(!g||typeof g.welcome!=='boolean'||g.buyingIntroduced!==undefined&&g.buyingIntroduced!==true||
+    g.quiet!==undefined&&(!Number.isFinite(g.quiet)||g.quiet<0||g.quiet>explorationSeconds)||
+    g.waiting!==undefined&&(!Array.isArray(g.waiting)||!g.waiting.every(key)||new Set(g.waiting).size!==g.waiting.length)||
     g.level!==undefined&&(!natural(g.level)||g.level>3)||
     !Number.isFinite(g.next)||g.next<0||!Array.isArray(g.history)||g.history.length>48||
     !g.history.every(note)||!Array.isArray(g.muted)||g.muted.length>officeSubjects.length||
@@ -145,33 +166,40 @@ function requestedReminder(g,item,level) {
   return level<3&&item.topic!=='first'&&g.reminders?.[item.key]===0
 }
 
+function eligibleCall(s,item,level) {
+  const g=s.guidance
+  const {topic,key,rank}=item
+  const reminder=g.reminders?.[key]
+  if(!officeSubjects.includes(topic)||reminder>0||g.decisions?.[key]==='declined'||
+    rank<90&&g.muted.includes(topic)) return false
+
+  // An explicit reminder can revisit an acknowledged proposal, never a muted subject.
+  if(requestedReminder(g,item,level)) return true
+  if(rank<officeMinimum[level]||topic==='first'&&(!g.welcome||level>0)) return false
+
+  // The welcome covers the bonus. Its live target stays on the business strip through December.
+  if(topic==='premium'&&(g.welcome&&!level||g.history.some(n=>n.topic==='first'))) return false
+  if(g.history.some(n=>n.key===key)||rank<70&&reminder!==0&&familiarBusiness(s,topic)) return false
+  const last=g.history.find(n=>n.topic===topic)
+  return !last||s.time-last.at>=(rank>=90?8:rank>=70?24:MONTH*3)
+}
+
+// Keep only keys in arrival order. Rebuild terms from the current books and drop obsolete proposals.
 function officeCandidate(s,items,level) {
   const g=s.guidance
-  let best
-  for(const item of items) {
-    const {topic,key,rank}=item
-    const reminder=g.reminders?.[key]
-    if(!officeSubjects.includes(topic)||best&&best.rank>=rank||reminder>0||
-      g.decisions?.[key]==='declined'||rank<90&&g.muted.includes(topic)) continue
-
-    // An explicit reminder can revisit an acknowledged proposal, never a muted subject.
-    if(requestedReminder(g,item,level)) {
-      best=item
-      continue
-    }
-    if(rank<officeMinimum[level]) continue
-    if(topic==='first'&&(!g.welcome||level>0||s.time>22&&reminder!==0)) continue
-
-    // The welcome already explains the bonus. Leave November free for the first floor report.
-    if(topic==='premium'&&!s.month&&g.history.some(n=>n.topic==='first')) continue
-    if(g.history.some(n=>n.key===key)) continue
-    if(rank<70&&reminder!==0&&familiarBusiness(s,topic)) continue
-    const last=g.history.find(n=>n.topic===topic)
-    if(last&&s.time-last.at<(rank>=90?8:rank>=70?24:MONTH*3)) continue
-    if(rank<90&&s.time<g.next) continue
-    best=item
-  }
-  return best
+  const offers=items.filter(item=>eligibleCall(s,item,level)).sort((a,b)=>b.rank-a.rank)
+  const urgent=offers.find(urgentCall)
+  if(g.call) return urgent
+  const available=new Map(offers.filter(item=>!urgentCall(item)).map(item=>[item.key,item]))
+  const queue=new Set(g.waiting?.filter(key=>available.has(key)))
+  for(const key of available.keys()) queue.add(key)
+  const first=available.get(queue.values().next().value)
+  const ready=first&&!g.quiet&&(s.time>=g.next||requestedReminder(g,first,level))
+  const next=urgent??(ready?first:undefined)
+  if(next) queue.delete(next.key)
+  if(queue.size) g.waiting=[...queue]
+  else delete g.waiting
+  return next
 }
 
 function pauseCalls(s) {
@@ -216,7 +244,7 @@ function officeSubject(s,item) {
   return item.topic
 }
 
-// Only an actual emergency may interrupt a conversation. Keep the original note across saves.
+// Only an emergency or an urgent commitment may interrupt. Keep the original note across saves.
 function chooseCall(s,items,level) {
   const g=s.guidance
   pruneReminders(g,key=>items.some(item=>item.key===key))
@@ -227,8 +255,8 @@ function chooseCall(s,items,level) {
     const live=g.call.outdated?undefined:items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
     if(!live) g.call.outdated=true
     if(!g.interrupted) {
-      const urgent=items.filter(i=>i.rank>=90&&i.rank>(live?.rank||0)&&i.key!==g.call.key)
-      item=officeCandidate(s,urgent,level)
+      const higher=items.filter(i=>i.rank>(live?.rank||0)&&i.key!==g.call.key)
+      item=officeCandidate(s,higher,level)
     }
     if(!item) return live
     g.interrupted=g.call

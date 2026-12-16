@@ -25,6 +25,18 @@ function occupiedDesk(allowFiles=false) {
   return !allowFiles&&(panels.childElementCount||deskTrigger||activeMenu)||document.activeElement?.closest('dialog[open]')
 }
 
+// Only unsolicited windows share this clock. Map notices and player-initiated actions stay independent.
+function waitForWindow(s) {
+  return s.guidance?.quiet>0||!!s.guidance?.call||!officeCard.hidden||!partyCard.hidden||
+    !!s.briefings?.current||!!panels.querySelector('.automatic-window')
+}
+
+function automaticWindow(s,id,subject) {
+  openPanel(id,subject)
+  $('#win-'+id).classList.add('automatic-window')
+  reserveWindow(s)
+}
+
 // Only new observations get an invitation. Saved visits, inventions and demands keep their decisions.
 function advanceFloorVisits(s) {
   const before=s.briefings?.current
@@ -261,7 +273,7 @@ function updateGuidance(s,force=false) {
 
   // Recheck paused decisions after the player changes the books, even on the same day.
   if(!force&&s.time<officeCard.check&&officeCard.token===token&&officeCard.lang===language&&!officeCard.hidden) return
-  if(!token&&officeCard.check>s.time&&officeCard.token===token) return hideCall()
+  if(!token&&officeCard.check>s.time&&officeCard.token===token&&(g.quiet||!g.waiting)) return hideCall()
   officeCard.check=s.time+1
   officeCard.lang=language
   let html,subject
@@ -299,6 +311,7 @@ function updateGuidance(s,force=false) {
   if(live.outdated) closeCallOptions()
   const place=officeCard.token!==live&&readingPlaces.get(live)
   if(officeCard.token!==live) {
+    reserveWindow(s)
     if(officeCard.token) readingPlaces.set(officeCard.token,{
       scroll:callContent.scrollTop,route:callContent.querySelector('[data-fold=first-route]')?.open
     })

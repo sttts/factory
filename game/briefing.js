@@ -330,6 +330,7 @@ function nextFloorReport(s,b,topics) {
   for(const t of topics.sort((a,b)=>rank(a)-rank(b))) {
     // Queue the evidence, not the worker. They can keep producing until the desk is free.
     if(s.guidance?.call&&!t.urgent) continue
+    if(!t.urgent&&s.guidance?.quiet>0) continue
 
     // Hilde initiates pure cash calls. A blocked machine and old visits still have a floor witness.
     if(t.kind==='credit'&&!t.blocked) continue

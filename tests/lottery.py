@@ -69,13 +69,16 @@ def check(engine):
 
         # An October decline never spends cash or nags. The November counter still sells one ticket.
         october = """state.month=releaseMonth(1951,10);state.time=state.month*MONTH
-            setSpeed(1);updateUI(true);setSpeed(0)"""
+            advanceWindowClock(state,12*60);setSpeed(1);updateUI(true);setSpeed(0)"""
         before = js('state.money')
         js(october)
         invite.locator('[data-action="lotto:pass"]').click()
         js(october)
         assert not invite.count() and js('state.money') == before
         assert js('deserialize(readSlot("resume")).lottery.invited===state.month')
+        # A binding order is overdue in this time jump. Acknowledge it before the next annual offer.
+        assert js("state.guidance.call.topic==='order' && !callPause.hidden")
+        page.locator('#officeCall [data-call=read]').click()
         page.set_viewport_size({'width': 390, 'height': 844})
         js("state.month++;state.time=state.month*MONTH;publish(state);openPanel('kiosk');updateUI(true)")
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):

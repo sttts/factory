@@ -118,6 +118,9 @@ function foundingHint(s) {
     storeHints()
     return
   }
+
+  // Hilde introduces the running shift. Keep the route available before play and on explicit replay.
+  if(!hintBook.replay&&(speed||!s.guidance?.welcome)) return
   const title=opening?openingCaption(s.job):guideGoal(s)
   const text=first||opening&&hintBook.replay?tr('24 Stück bis Ende Dezember bringen 32 M extra.')+' '+tr(machineRoute(s)):
     openingJam(s)?tr(openingJam(s)):goalHelp()
