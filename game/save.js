@@ -28,12 +28,18 @@ function validateIdentity(identity,fail) {
   if(!identity||!Object.keys(nameLimits).every(key=>validName(key,identity[key]))) fail()
 }
 
-function serialize(s,session) {
+function snapshotState(s) {
   // Original fixtures were implicit in the first two editions.
   const snapshot={...s,doors:Array.from(s.doors)}
-  if(s.passageCheck?.control) snapshot.passageCheck=passageSnapshot(s.passageCheck)
   recordEarlierFirsts(snapshot)
   if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
+  return snapshot
+}
+
+function serialize(s,session) {
+  // The comparison workshop needs the same door, furniture and career conversions as the live one.
+  const snapshot=snapshotState(s),p=s.passageCheck
+  if(p?.control) snapshot.passageCheck={...p,control:snapshotState(p.control)}
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
 }
 

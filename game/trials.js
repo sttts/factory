@@ -200,15 +200,12 @@ function observePassageCheck(s) {
   creditImprovement(s,{action:p.action,lotId:p.lotId,product:p.product,before,after,span:motionSeconds(MONTH),stage:'cart',line:0})
 }
 
-// The short-lived control uses the same save rules as the live workshop, including its set of doors.
 // A damaged comparison drops just this reading, never the player's order or the committed building work.
-function passageSnapshot(p) {
-  return {...p,control:{...p.control,doors:Array.from(p.control.doors)}}
-}
 function restorePassageCheck(s) {
   const p=s.passageCheck
-  if(p===undefined) return
-  delete s.passageCheck
+  if(p!==undefined&&!restorePassageControl(s,p)) delete s.passageCheck
+}
+function restorePassageControl(s,p) {
   if(!p||p.action!=='stagger'&&!(p.action==='door'&&doors.includes(p.y))||
      !Number.isFinite(p.time)||p.time<0||p.time>s.time||s.time-p.time>MONTH||
      !s.job||p.lotId!==s.job.lotId||p.qty!==s.job.qty||p.product!==s.product||
@@ -222,5 +219,5 @@ function restorePassageCheck(s) {
       p.control=deserialize(JSON.stringify({version:saveVersion,format:'factory',state:c}))
     } catch {return}
   } else if(!Number.isSafeInteger(p.before)||p.before<0||!Number.isFinite(p.receipt)||!Number.isFinite(p.demand)) return
-  s.passageCheck=p
+  return true
 }
