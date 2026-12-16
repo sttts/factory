@@ -109,6 +109,27 @@ test('a fixed second line keeps its subject and units while its funding and staf
   assert.deepEqual([...flags],['proof','cash','staff',undefined,true,true])
 })
 
+test('expansion, plan and payroll price the same three application letters, including partial hiring',()=>{
+  const result=run(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    for(const job of lineJobs) advertiseJob(s,job)
+    for(let i=0;i<3800&&!s.month;i++) tick(s)
+    const before=payroll(s),budget=parallelBudget(s,1),q=parallelPlan(s,1)
+    const plan=buildEstimate(s,q.added,q.lines)
+    const quotes=[]
+    for(const role of ['Transport','Fertigung','Verpackung']){
+      const i=s.applicants.findIndex(w=>w.job===role)
+      if(i<0||!hire(s,i)) throw Error(role)
+      const next=parallelBudget(s,1)
+      quotes.push(next.required===budget.required&&next.wages+payroll(s)-before===budget.wages)
+    }
+    const empty=lineHiring({...s,applicants:[]},[null,1,2])
+    ;[plan.wages,budget.wages,payroll(s)-before,...quotes,empty.wages===estimatedWage(s)]
+  `)
+  assert.deepEqual([...result],[10,10,10,true,true,true,true])
+})
+
 test('all founders can staff the line at the saved target, including the cost of land in smaller workshops',()=>{
   const flags=run(`
     Object.keys(startingIndustries).map(id=>{

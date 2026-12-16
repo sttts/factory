@@ -141,8 +141,8 @@ function freeLineStaff(s) {
 }
 
 // Forecast and actual assignment must prefer the same trained people, including substitutes.
-function takeLineCrew(pool) {
-  const crew=lineJobs.map(job=>{
+function takeLineCrew(pool,jobs=lineJobs) {
+  const crew=jobs.map(job=>{
     const index=pool.findIndex(w=>w.job===job)
     if(index>=0) return pool.splice(index,1)[0]
   })

@@ -74,15 +74,19 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
   return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
+// Reserve matching letters first. An unmatched vacancy uses a spare applicant's rate or the plant average.
+function lineHiring(s,crew) {
+  const roles=lineJobs.filter((job,i)=>crew[i]==null)
+  const candidates=takeLineCrew(s.applicants.slice(),roles).filter(Boolean)
+  const wages=payroll({...s,workers:candidates})+(roles.length-candidates.length)*estimatedWage(s)
+  return {wages,candidates,staff:lineJobs.length-roles.length}
+}
+
 function parallelBudget(s,product=s.product) {
   const {type,machine,bench,cost}=parallelEquipment(s,product)
   const crew=nextLineCrew(s)
-  const staff=crew.filter(serial=>serial!=null).length
+  const {staff,wages}=lineHiring(s,crew)
   const vacancies=lineJobs.length-staff
-
-  // Price the available applicants before falling back to an estimate for unfilled positions.
-  const applicants=s.applicants.slice(0,vacancies)
-  const wages=payroll({...s,workers:applicants})+(vacancies-applicants.length)*estimatedWage(s)
   const energy=machine?0:costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
   const [last,prior]=s.mainMargins||[]
   const wins=last>0?1+Number(prior>0):0
@@ -131,7 +135,9 @@ function buildEstimate(s,added,lines=[]) {
   const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length-availableHands+Math.max(0,extra-helpers)
   const support=equipment.reduce((n,o)=>n+o.cost,0)
   const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
-  return {staff,support,energy,equipment,wages:staff*estimatedWage(s)}
+  const wages=lines.length===1&&cells===1?lineHiring(s,nextLineCrew(s)).wages+
+    (staff-lineJobs.length+availableHands)*estimatedWage(s):staff*estimatedWage(s)
+  return {staff,support,energy,equipment,wages}
 }
 
 function competingRuns(s,id,chain) {

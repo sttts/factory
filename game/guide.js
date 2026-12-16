@@ -462,9 +462,10 @@ function expansionPicture(s,goal,win,current) {
   }
 
   // A candidate is a suggestion, never a hire. A free hand is the same person the scheduler would pick.
+  const {candidates}=lineHiring(s,crew)
   const team=lineJobs.map((job,i)=>{
     const worker=s.workers.find(w=>w.serial===crew[i])
-    const candidate=s.applicants.find(w=>w.job===job)
+    const candidate=candidates.find(w=>w.job===job)
     const full=s.workers.length>=staffLimit(s)
     const action=worker?'staffFile:'+worker.serial:full?'panel:land':candidate?'showApplicant:'+candidate.serial:'followGoal:job-'+i
     const face=worker||candidate||{look:[1,3,6][i],serial:i}
