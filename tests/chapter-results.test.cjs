@@ -144,6 +144,41 @@ test('the last payroll follows an invoice on the due date and is kept out of the
   assert.deepEqual([...results],[2700,2700,2100,600,600,2100])
 })
 
+test('growth requires a paid overlap, retained wealth and all six closing statements',()=>{
+  const results=model(`
+    ['no-pair','no-growth','complete'].flatMap(mode=>{
+      const s=startShift()
+      s.autoBuy=s.autoOrder=false
+      s.time=12
+      chooseAmbition(s,'automatic')
+      const receipts=[
+        {product:0,mainMargin:50,amount:200},
+        {product:0,mainMargin:450,amount:700},
+        {product:1,line:1,lineMargin:400,amount:800}
+      ].map(a=>({...a,name:'Klara',month:0,qty:12,spot:true}))
+      for(const a of receipts) ensureLot(s,a,'manual')
+      if(mode!=='no-pair') linkLots(s,receipts[1].lotId,receipts[2].lotId)
+      for(const a of receipts) settleCustomer(s,a)
+      if(mode==='no-growth') book(s,-900,'Werkzeuge','investment')
+      updateWealthGoals(s)
+      checkChapters(s)
+      const result=[careerDone(s,'paidDuo'),careerDone(s,'capital')]
+      for(let i=1;i<=6;i++) {
+        s.time=i*MONTH-step
+        tick(s)
+        if(i===5) result.push(careerDone(s,'chapter3'))
+      }
+      const copy=deserialize(serialize(s))
+      return [...result,copy.guideTarget.key,activeChapter(copy),copy.achievements.chapter3?.month]
+    })
+  `)
+  assert.deepEqual([...results],[
+    false,true,false,'automatic',2,undefined,
+    true,false,false,'automatic',2,undefined,
+    true,true,false,'automatic',3,6
+  ])
+})
+
 test('one chapter can be earned ahead of the others without a fabricated award date',()=>{
   const result=model(workshop+`
     s.money=1e6
