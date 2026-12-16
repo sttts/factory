@@ -85,24 +85,26 @@ A player who never opens the picker gets a useful next step. A player who choose
 
 ## GD-A · One direction and a short choice
 
-- [ ] GDA01 Select the next goal in the model on founding, completion or a deliberate return to automatic guidance. Preserve the subject through price changes, injury, reload and a manual detour. A finished automatic path may resume when a new opportunity appears. Keep an explicit pin and never grant an achievement for opening a window.
-- [ ] GDA02 Recommend at most three alternative actions relevant to the workshop, with a separate expandable list for free choice. Use real signals such as a late delivery, an idle packing station, a bottleneck, morale and an affordable installation. Show why the recommendation matters and route to the decision.
-- [ ] GDA03 Keep recognitions such as the first paid profit, a self-financed upgrade, a finished course, delegation, surviving a crisis and staying out of overdraft in the album. Avoid a separate compulsory goal for every trophy.
-- [ ] GDA04 Document concrete workshop scenarios with a trigger, action, measurable outcome and reason to skip. Include preventive maintenance, a useful course, a cheaper reliable supplier, safer crossings, bottleneck buffers and patent opportunities. Use existing decisions and evidence wherever possible.
+- [x] GDA01 Select the next goal in the model on founding, completion or a deliberate return to automatic guidance. Preserve the subject through price changes, injury, reload and a manual detour. A finished automatic path may resume when a new opportunity appears. Keep an explicit pin and never grant an achievement for opening a window.
+- [x] GDA02 Recommend at most three alternative actions relevant to the workshop, with a separate expandable list for free choice. Use real signals such as a late delivery, an idle packing station, a bottleneck, morale and an affordable installation. Show why the recommendation matters and route to the decision.
+- [x] GDA03 Keep recognitions such as the first paid profit, a self-financed upgrade, a finished course, delegation, surviving a crisis and staying out of overdraft in the album. Avoid a separate compulsory goal for every trophy.
+- [x] GDA04 Document concrete workshop scenarios with a trigger, action, measurable outcome and reason to skip. Include preventive maintenance, a useful course, a cheaper reliable supplier, safer crossings, bottleneck buffers and patent opportunities. Use existing decisions and evidence wherever possible.
 
 ## GD-B · Grow without rushing the third line
 
-- [ ] GDB01 After line two, prefer a different product running concurrently, payment at a profit on both lines, an actual throughput improvement and financial stability. Recognise earlier work. Offer a third line only with a proven pair, positive quarter and half-year, improvement and a viable next order. Preserve existing pins, approved plans and the freedom to build directly.
-- [ ] GDB02 Continue guidance beyond the first factory. If affordable, suggest research before investment, a branch or majority, productive use of an owned works, a real supply connection or a market lead and further majorities toward seven. Avoid forcing an unrelated purchase. Explain why a direct purchase should wait and allow optional free play after the title.
-- [ ] GDB03 Keep the distinction between closed months, received payments and historic trophies visible. Present only actionable suggestions on the short list. Leave requirements and records available on demand.
+- [x] GDB01 After line two, prefer a different product running concurrently, payment at a profit on both lines, an actual throughput improvement and financial stability. Recognise earlier work. Offer a third line only with a proven pair, positive quarter and half-year, improvement and a viable next order. Preserve existing pins, approved plans and the freedom to build directly.
+- [x] GDB02 Continue guidance beyond the first factory. If affordable, suggest research before investment, a branch or majority, productive use of an owned works, a real supply connection or a market lead and further majorities toward seven. Avoid forcing an unrelated purchase. Explain why a direct purchase should wait and allow optional free play after the title.
+- [x] GDB03 Keep the distinction between closed months, received payments and historic trophies visible. Present only actionable suggestions on the short list. Leave requirements and records available on demand.
 
 ## GD-C · Quote and language fixes
 
-- [ ] GDC01 Use a consistent customer Christmas rush order in the strip, timeline, order detail, outcomes, celebration, help and album in all seven languages. Keep the 24-unit loading target, December deadline, immediate 32 M fee and the full contract intact. Preserve old ledger entries, sounds and saved games.
-- [ ] GDC02 Estimate wages from the same applicants that the role cards open. Exclude filled positions, count nobody twice and estimate only the unmatched posts. Reconcile the quote before and after hiring. Reproduce the 11 M versus 10 M first-month discrepancy in the toolbox workshop and test a missing applicant.
+- [x] GDC01 Use a consistent customer Christmas rush order in the strip, timeline, order detail, outcomes, celebration, help and album in all seven languages. Keep the 24-unit loading target, December deadline, immediate 32 M fee and the full contract intact. Preserve old ledger entries, sounds and saved games.
+- [x] GDC02 Estimate wages from the same applicants that the role cards open. Exclude filled positions, count nobody twice and estimate only the unmatched posts. Reconcile the quote before and after hiring. Reproduce the 11 M versus 10 M first-month discrepancy in the toolbox workshop and test a missing applicant.
 
 ## GD-D · Visual comparison and acceptance
 
-- [ ] GDD01 Produce two narrow and desktop design examples for the same expansion decision. Compare the illustrated star checklist with a compact career summary. Share the underlying product, eligibility and costs. Preserve the free planning route, check marks and partial rings. Keep receipts and loading in their own tasks.
-- [ ] GDD02 Exercise passive and pinned guidance, the second-line interval, mature companies, old saves, holiday sales, applicant matching and navigation in the packaged game with mouse, touch and all seven languages. Review the changes with the main thread.
+- [x] GDD01 Produce two narrow and desktop design examples for the same expansion decision. Compare the illustrated star checklist with a compact career summary. Share the underlying product, eligibility and costs. Preserve the free planning route, check marks and partial rings. Keep receipts and loading in their own tasks.
+- [x] GDD02 Exercise passive and pinned guidance, the second-line interval, mature companies, old saves, holiday sales, applicant matching and navigation in the packaged game with mouse, touch and all seven languages. Review the changes with the main thread.
+See [Guiding an industrial career](docs/guided-career.md) for the six optional workshop designs and the progression rules. The independent main-thread review covered historic pairs, public releases, partial improvements, late payments and 144 hiring combinations. The packaged-game check covered a return from both expansion views, all seven languages and mobile controls.
+
 <!-- end-factory-guided-goals -->

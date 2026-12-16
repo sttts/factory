@@ -1,0 +1,35 @@
+# Guiding an industrial career
+
+## What earns the star
+
+Every company starts in automatic mode. A player can keep following the star without ever opening the picker. It points to one decision with a testable result, or to an operating target that several decisions contribute to. The chosen company, product, customer or specific machine stays attached to it. Finishing the task advances the suggestion. Selecting a different goal or returning to automatic mode is always voluntary.
+
+The career window offers up to three relevant alternatives. A real shortfall can prompt a manual purchase, a struggling shift can prompt work on morale, and an installation needs enough cash after commitments. The full list stays available by chapter. Forecasts and interventions can change while the objective stays put. An expired buyer or a design that has become public has an explanation and a route back to the picker.
+
+A late lorry belongs with supply alerts. A successful course, a first self-funded retrofit, a good delegation, staying out of overdraft or surviving a crisis belongs in the album. A newspaper story can still celebrate the same event. Keep only the decisions that help direct the next phase of the business in the short list.
+
+## The second line and what follows
+
+1. **Open the workshop.** Improve the route or make a consequential commercial decision. Earn a profitable month and a streak of three paid profitable orders. Work completed before the prompt counts. The Christmas customer pays a one-off 32 M as soon as the 24th unit is loaded by the end of December. The full delivery is still due. The extra fee never creates another qualifying customer receipt.
+2. **Stand on your own.** Cover running costs across three actual customer settlements and hold the operating reserve at the same closing. A healthy quarter uses three closed calendar months. Neither a loan nor a sale of shares pays for this achievement.
+3. **Run two useful lines.** Follow a different series through to payment, learn an applicable technique when feasible and plan the second line for free. Show the machine, packing table, three distinct posts, paid main orders, last quarter and cash gap in both views. The star shows full illustrations. The album compresses them and keeps the chapter and earlier awards below. Empty and partly filled rings show open work. A check marks a satisfied condition.
+4. **Get a return on the investment.** Pack different products during overlapping runs. Settle both lots with a positive margin. Relieve a measured bottleneck, cover a full quarter of operating costs, finish a profitable half-year and grow earned wealth. Already proven improvements count. The optional throughput goal requires a 20% gain. Earlier measured relief can qualify the plant for expansion even if it was smaller.
+5. **Choose the next investment.** Offer the third line only with a current paid pair, a proven improvement and a viable next order. The same calculation used at the planning desk checks two profitable main receipts, market demand, equipment, sites, staff, reserve and spatial fit. Losing the pair after a sale or a product change preserves the first certificate. The active counter follows the current lots. Direct planning and previously pinned plans remain accessible.
+6. **Develop a group.** Give an affordable project at an existing machine or in the founding industry a head start. Free standard knowledge never earns private research credit. Choose land for a branch, or a majority covering just the missing shares. Start real production or a delivery at an owned site, personally or under a director. Connect compatible sites. Another profitable market and further majorities are opportunities. Seven controlled neighbours earn the title. Play continues. An automatic album can resume at a new month or settlement. An explicitly pinned album stays put.
+
+## Workshop designs
+
+These are candidate encounters for the existing tools. They are design proposals, not six extra compulsory achievements. Each has a moment to offer help, a choice, an observed result and a reason for keeping quiet.
+
+| Situation | Decision on the floor | How to recognise the result | When to stay quiet |
+| --- | --- | --- | --- |
+| The press that sets the pace is deteriorating | Use the machine window to schedule service between lots or keep going for a delivery | On the same machine, finish service and complete the next lot without a breakdown. Compare downtime with the preceding lot. | Already in service, covered by maintenance or no upcoming production |
+| Packers are the bottleneck and someone can cover the shift | Send one named worker to a packing course, or lend the station an experienced colleague | A completed course stays in the album. Compare packed units over an equivalent staffed run before offering any productivity credit. | Nobody can cover the post or the line is actually starved of parts |
+| Two suppliers can cover the same shortfall | Compare landed cost for the needed quantity and guaranteed arrival before the last safe day | Confirm an on-time delivery, then show actual savings against the recorded comparable quote. Count the purchase once toward the existing three manual receipts. | An inbound load covers the shortage, a supplier is barred or only a cheaper late offer exists |
+| People and forklifts repeatedly cross at one spot | Mark the crossing and offer a protective fence or a separate pedestrian route | Inspect the completed route and its next staffed shift. Show whether conflicts fell and access remained open. | A plan is pending, the crossing is already separated or a mandatory inspection has its own instructions |
+| A busy press repeatedly finds the output full while packing goes idle | Try a buffer at the constrained station or shorten the trolley route | Show the previous and new shipping rates with matching products, run lengths and staffing. Reuse the measured improvement and 20% awards. | The missing input is outside the factory, demand is exhausted or the comparison would mix products |
+| An early discovery still has a useful exclusive window | Review counsel and filing expenses, apply now or wait for publication | Record filing, grant and first successful exclusive delivery separately. Recognise an actual grant in the newspaper. | Already public, pending, unaffordable or unlikely to pay back before expiry |
+
+## Verification
+
+The model probes in `tests/guided-career.test.cjs` exercise a sold line, a changed product, current overlapping payments, hiring after the first crew, growth with and without a lab, a dormant album, live alternatives and the route to seven. They use a real commissioned line with controlled payment and closing histories. They do not measure an entire unassisted campaign. The browser probes exercise a packaged game and the visible controls. For each screenshot compare the product and forecast first, then open a vacancy, inspect a free plan, discard it and check the same vacancy, budget and scroll position.
