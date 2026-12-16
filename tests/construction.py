@@ -112,6 +112,9 @@ def check(engine):
         # Open the machine on the map. Inspecting its prerequisites must never place a paid order.
         # A long introduction must leave the first press clickable even with larger browser fonts.
         large = page.add_style_tag(content='#coach p { font-size: 22px !important }')
+        page.locator('footer [data-panel=help]').click()
+        page.locator('#win-help [data-action="hints:tour"]').click()
+        page.locator('#coach[data-topic="tour:0"]').wait_for()
         js('render(state);placeHint()')
         center = js("""()=>{
             const h=hits.find(item=>item.id==='press0'),r=world.getBoundingClientRect()
