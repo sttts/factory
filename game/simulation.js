@@ -441,10 +441,13 @@ function runMainLine(s,dt) {
 function tick(s, dt = step, observe=true) {
   if (s.lost) return
   const before=s.time,seconds=motionSeconds(dt)
-  s.time+=dt
+  const boundary=(s.month+1)*MONTH
+  const closing=before+dt>=boundary
 
-  // Work handed over on the first day belongs to the new month.
-  if(s.time>=(s.month+1)*MONTH) monthEnd(s)
+  // Settle work already performed under yesterday's prices, stock and cash balance.
+  if(closing) advanceOwnedWorks(s,boundary-before)
+  s.time+=dt
+  if(closing) monthEnd(s,true)
   finishWork(s)
   if(s.fittingKeys) advanceRetrofits(s,seconds)
   if(s.finishRun&&!s.finishRun.legacy&&s.finishRun.revision!==s.revision) bindFinisher(s)
@@ -456,7 +459,8 @@ function tick(s, dt = step, observe=true) {
     announce(s,'Die Störung ist behoben. Die Produktion läuft wieder an.','success')
   }
   advanceRail(s,seconds)
-  advanceNetwork(s,dt)
+  advanceNetwork(s,dt,closing?0:dt)
+  if(closing&&s.time>boundary) advanceOwnedWorks(s,s.time-boundary)
   if(s.visit) advanceVisits(s,seconds)
   advanceStaff(s,dt)
   if(s.departments) runDepartments(s,dt)
@@ -487,7 +491,8 @@ function tick(s, dt = step, observe=true) {
     else closeTales(s)
   }
 
-  // Settle all costs of this tick before testing the reserve.
+  // Settle all costs of this tick before testing solvency and the reserve.
+  if(closing) closeCashDay(s)
   checkChapters(s)
 }
 

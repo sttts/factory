@@ -413,7 +413,7 @@ function invoiceTotal(bills) {
   return bills.reduce((sum,bill)=>sum+bill.amount,0)
 }
 
-function monthEnd(s) {
+function monthEnd(s,networkPending=false) {
   // Lock the closing balances before new receipts or payroll change the revolving line.
   const creditDue=bankBill(s),taxDue=s.taxesDue
   s.month++
@@ -480,13 +480,18 @@ function monthEnd(s) {
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed,closed)
-  checkReserve(s)
 
   // Close the countdown after the routine monthly notices so the receipt is visible on a one-row shelf.
   if(paid.length) {
     const payer=paid.length===1?paid[0].name+' hat bezahlt.':paid.length+' Rechnungen bezahlt'
     announce(s,'+'+mark(invoiceTotal(paid))+' eingegangen\n'+payer,'success','account','settled')
   }
+  if(!networkPending) closeCashDay(s)
+}
+
+// A subsidiary may cover today's wages with a sale, or consume the remaining cash in fees.
+function closeCashDay(s) {
+  checkReserve(s)
   if (s.money>=0) s.unpaidSince=null
   else {
     if (s.unpaidSince===null) s.unpaidSince=s.month
