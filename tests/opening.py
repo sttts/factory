@@ -226,6 +226,13 @@ def play(browser, choice, width, height):
         assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
         assert 'Zahlungseingang' in guide.inner_text() and '+360,00' in guide.inner_text()
         capture('invoice')
+
+        # New founders handle their own replenishment. Buy stock before automatic sales can sign a second lot.
+        assert js('!state.autoBuy && !state.job')
+        activate(page.locator('[data-deal=purchase]'))
+        activate(page.locator('#purchaseLots button[value="72"]'))
+        assert js('state.purchase?.product===0 && state.purchase.qty===72')
+        page.keyboard.press('Escape')
         js("""()=>{
             const s=state
             for(let i=0;i<60*120&&!s.achievements.receipt;i++) tick(s,step/secondsPerDay)
