@@ -771,6 +771,7 @@ function tenderFor(s) {
   return {round,name,qty,price,product:m,due:s.month+Math.ceil(qty/20)+2,tender:true}
 }
 
+function tenderPrice(t,discount) { return Math.round(t.price*(100-discount))/100 }
 function submitTender(s,discount) {
   const n=s.network,t=tenderFor(s)
   if(n.round===t.round||s.lost) return
@@ -783,7 +784,7 @@ function submitTender(s,discount) {
   if(score<threshold) {
     n.decision='Zuschlag an '+(opponent?siteFor(opponent).name:'einen auswärtigen Anbieter')+'.'
   } else {
-    t.price=Math.round(t.price*(100-discount))/100
+    t.price=tenderPrice(t,discount)
     selectOrder(s,t)
     n.decision=t.name+' nimmt unser Angebot über '+unitMark(t.price)+' je Stück an.'
   }

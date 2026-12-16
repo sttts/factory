@@ -50,10 +50,12 @@ function worksAccessPanel(s,p) {
   }
   if(!p.open) return row('Kein Zutritt','Ruht')
   const host=plantAt(s,tourHost(p)),site=siteFor(p)
-  return '<section class="visitor-pass locked">'+row('Kein Zutritt',siteOutput(site))+
-    '<small>Besteche jemanden am Tor oder bitte die Direktion ab Vertrauen '+tourTrust+' persönlich um eine Führung.</small>'+
-    (site.product===undefined?'':group(button('Marktübersicht','boardOpen:'+site.product),button('Produktkatalog','catalog:'+site.product)))+
-    (p.founder?row(button('Direktion · '+siteFor(host).name,'visit:'+host.id),'Vertrauen · '+(host.rival?.trust||0)+' / 10'):'')+'</section>'
+  return (site.product===undefined?row('Lieferant',siteOutput(site)):
+      group(button('Marktübersicht','boardOpen:'+site.product),button('Produktkatalog','catalog:'+site.product)))+
+    (p.founder?row(button('Direktion · '+siteFor(host).name,'visit:'+host.id),'Vertrauen · '+(host.rival?.trust||0)+' / 10'):'')+
+    '<aside class="visitor-pass locked"><b>Kein Zutritt zur Halle</b><small>'+
+    (offersTour(s,p,host.id)?'Bitte die Direktion um eine Werksführung.':
+      'Die Direktion zeigt dir die Halle ab Vertrauen '+tourTrust+'. Am Tor zählt manchmal auch Bargeld.')+'</small></aside>'
 }
 
 function visitorQuestion(s,question) {
@@ -172,9 +174,9 @@ function visitPanel(s) {
     const {total,toDoor,toCar,road}=v.trip
     const start=back?toDoor:toCar
     const step=v.elapsed<start?'Zum Wagen':v.elapsed<start+road?directorBadge(directorCars[v.car],directorEra(s,v)).name:back?'Zum Büro':'Zum Empfang'
-    return row(back?'Rückfahrt':'Hinfahrt',step)+meter(v.elapsed/total*100)+
-      paragraph(back?site.name+' → Stammwerk':'Stammwerk → '+site.name)+
-      row(visitRoles[v.kind],v.waiting?'Wartet auf freien Weg':secondsLeft(total-v.elapsed)+' s')+
+    return row('<span>'+(back?'Rückfahrt':'Hinfahrt')+'</span> · <span>'+step+'</span>',
+      v.waiting?'Wartet auf freien Weg':dealClock(total-v.elapsed))+visitRoute(s,v)+
+      '<div class="visit-appointment"><span>Termin</span> · <b>'+visitRoles[v.kind]+'</b></div>'+
       group(speed?'':button('Normaltempo','appointment:resume'),following===v?'':button('Mitfahren','appointment:follow'))
   }
   const terms=visitTerms(s)
@@ -206,3 +208,24 @@ function visitAction(s,action) {
   } else directVisit(s,cmd)
   return true
 }
+
+// Keep the note in reading order. Float it only where there is room beside the current window.
+function placeGateNote() {
+  const hint=document.querySelector('#win-plant .visitor-pass.locked')
+  if(!hint) return
+  const win=hint.closest('.window'),content=hint.closest('.content')
+  const box=content.getBoundingClientRect()
+  const aside=win===panels.lastElementChild&&box.left>312&&innerWidth>760&&innerHeight>500
+  hint.classList.toggle('beside',aside)
+  if(!aside) return
+  const contact=content.querySelector('[data-action^="meetHand:"],[data-action="diplomacy"]')
+  const target=contact?.getBoundingClientRect()||box
+  const y=target.top+target.height/2
+  hint.classList.toggle('away',y<box.top||y>box.bottom)
+  hint.style.top=Math.min(innerHeight-hint.offsetHeight-12,Math.max(8,y-hint.offsetHeight/2))+'px'
+  hint.style.left=box.left-hint.offsetWidth-18+'px'
+}
+document.addEventListener('scroll',event=>{
+  if(event.target.matches?.('#win-plant .content')) placeGateNote()
+},true)
+window.addEventListener('resize',placeGateNote)

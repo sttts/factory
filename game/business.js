@@ -66,15 +66,18 @@ function sideLoadPlan(s,line) {
 }
 
 // Settlement grants the entire promised month, including its last day.
-function deliveryRace(s,o,plan) {
-  if(o.spot||o.internal||!Number.isInteger(o.due)) return
-  const due=(o.due+1)*MONTH-1
+function deliveryRace(s,o,plan,openEnded=false) {
+  const due=o.spot||o.internal||!Number.isInteger(o.due)?null:(o.due+1)*MONTH-1
+  if(due===null&&!openEnded) return
   const now=Math.floor(s.time)
   const load=plan.issue||!Number.isFinite(plan.load)?null:Math.floor(plan.load)
   const last=load!==null&&plan.range?Math.floor(plan.range[1]):load
-  const gap=load===null?null:due-load
+  const gap=load===null||due===null?null:due-load
   const risk=gap===null?'unknown':gap<0?'late':last>due||!gap?'tight':'early'
-  return {due,now,load,gap,risk}
+
+  // A queued lot waits for the line, its materials and any required equipment.
+  const start=load!==null&&plan.start>now&&s.orderQueue.includes(o)?Math.min(load,Math.floor(plan.start)):now
+  return {due,now,start,load,gap,risk}
 }
 
 // Use the same loading forecast as the production desk. Missing measurements are not a zero-day promise.
@@ -86,13 +89,18 @@ function orderClock(s,entry,plan) {
     uncertain:race?.risk==='tight',issue:plan.issue}
 }
 
-// The first 24 shipments have a separate deadline. Estimate that lot alone, preserving actual work.
+// Estimate the first 24 units against the Christmas deadline, without changing the signed order.
+function holidayLot(s) {
+  if(s.network.holiday!=='offen'||!s.job||s.job.qty<24||s.delivered>=24) return
+  const order={...s.job,qty:24,due:1}
+  const partial={...s,job:order}
+  return {order,done:s.delivered,plan:scheduleLot(partial,order,orderSlot(partial)),
+    ...dealTiming(s,(order.due+1)*MONTH,0)}
+}
+
 function bonusClock(s,item) {
-  if(!s.job||s.job.qty<24||s.delivered>=24) return
-  const job={...s.job,qty:24,due:1}
-  const partial={...s,job}
-  const plan=scheduleLot(partial,job,orderSlot(partial))
-  Object.assign(item,orderClock(s,{...item,order:job},plan))
+  const entry=holidayLot(s)
+  if(entry) Object.assign(item,{entry},orderClock(s,entry,entry.plan))
 }
 
 // Rank actionable work by spare time. Keep a clock for jobs with no measurement yet.

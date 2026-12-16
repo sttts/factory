@@ -73,10 +73,11 @@ function arrivalRisk(s,material,left) {
 }
 function activeShipments(s,win) {
   const list=[]
-  function load(key,route,cargo,timing,info,actions) {
+  function load(key,route,cargo,timing,info,actions,trip) {
     const picked=win.shipment===key
     const text='<section class="shipment'+(picked?' picked':'')+'" data-shipment="'+key+'">'+
-      '<b>'+cargo+'</b><small>'+route+'</small>'+row(timing,info)+actions+'</section>'
+      (picked&&trip?tripFigure(s,trip)+(info?'<small>'+info+'</small>':''):
+        '<b>'+cargo+'</b><small>'+route+'</small>'+row(timing,info))+actions+'</section>'
     if(picked) list.unshift(text)
     else list.push(text)
   }
@@ -99,7 +100,7 @@ function activeShipments(s,win) {
     const risk=t.returning?'':t.to?worksLimit(s,plantAt(s,t.to)):arrivalRisk(s,t.material,left)
     load(routeKey(t),route+' · '+vehicles[t.type].name+price,cargo,t.queued?'Wartet auf freien Weg':'Lieferzeit · ≈ '+dealClock(left),risk,
       group(button(following===t?'Folge Fahrt':'Mitfahren','track:'+routeKey(t),false,'trip:'+i),
-        button('Fahrplan','editRoute:'+routeKey(t))))
+        button('Fahrplan','editRoute:'+routeKey(t))),t)
   }
   const train=s.rail?.train
   if(train) {

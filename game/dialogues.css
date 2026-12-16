@@ -257,13 +257,13 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   margin-bottom: 12px;
   line-height: 20px;
 }
-.window .letter img {
+.window .letter > .mug {
   background: #b2d8d1;
   box-shadow: 0 0 0 3px #fff,2px 3px 0 3px #754c3366;
   margin: 2px 4px 6px 9px;
   transform: rotate(3deg);
 }
-.window .letter:nth-child(odd) img { transform: rotate(-3deg) }
+.window .letter:nth-child(odd) > .mug { transform: rotate(-3deg) }
 .window .letter .row { clear: both }
 .window .letter .group { margin-bottom: 0 }
 .window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
@@ -277,7 +277,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter.dossier { margin-top: 5px; background: #eddaaa; border-left: 10px solid #b7844a }
 .dossier h3 { margin: 5px 0 0; font-size: 1.35em }
 .dossier small { font: 700 12px monospace; color: #995030 }
-.window .letter.dossier img { width: 78px }
+.window .letter.dossier > .mug { width: 78px }
 .window .filters { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px }
 .window .filters button { font-size: 12px; padding: 4px 1px; min-height: 25px }
 

@@ -133,7 +133,7 @@ test('a rush job sees the same loading delay, penalty and profit before and afte
     const preview=before===serialize(s)
     const queued=orderCost(s,second)
     editOrder(s,second,'up')
-    const actual=orderPlan(s,promise)
+    const actual=orderPlan(s,promise),advanced=orderPlan(s,second)
     editOrder(s,promise,'remove')
     s.month++
     s.time+=MONTH
@@ -141,9 +141,10 @@ test('a rush job sees the same loading delay, penalty and profit before and afte
     const copy=deserialize(serialize(s))
     ;[preview,quote.plan.start>prior.load,quote.plan.penalty,quote.income,quote.net===queued.net,
       after.load>prior.load,after.load===actual.load,after.penalty===actual.penalty,
+      after.earlier.load===advanced.load,after.earlier.start===advanced.start,
       copy.orderQueue.length,copy.orderQueue[0].price,copy.orderQueue[0].due,copy.orderQueue[1].tender]
   `)
-  assert.deepEqual([...result],[true,true,120,480,true,true,true,true,2,6,3,true])
+  assert.deepEqual([...result],[true,true,120,480,true,true,true,true,true,true,2,6,3,true])
 })
 
 test('actuals split wages and energy by runtime, charging each concurrent lot exactly once',()=>{

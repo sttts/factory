@@ -47,7 +47,7 @@ def check(engine):
         assert js("visitWhere(state).stage==='toCar' && hits.some(h=>h.id==='visit')")
         assert js("""()=>{
             const v=state.visit,remaining=v.trip.total-v.elapsed
-            return Math.abs(v.elapsed-1.3)<1e-6 && $('#win-visit').innerText.includes(Math.ceil(remaining)+' s') &&
+            return Math.abs(v.elapsed-1.3)<1e-6 && $('#win-visit').innerText.includes(dealClock(remaining)) &&
               $('[data-deal="visit"] b').innerText===dealClock(remaining)
         }""")
         capture('treppe')

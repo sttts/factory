@@ -304,27 +304,26 @@ function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
-  const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
   const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
   const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken)
   const full=picked||!compact
   const floor=!taken&&!order.declined&&openingPrice(s,id)
   return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
-    '<div class="offer-heading">'+productChip(id)+'<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    status+
-    row(order.name,orderLabel(order))+facts+
+    '<div class="offer-heading">'+productChip(id,'<b>'+order.qty+' × '+products[id].name+'</b><small>'+order.name+'</small>')+
+    '<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
+    row(unitMark(order.price)+' je Stück',order.spot?'Tagespreis':'Bis '+dateAt(order.due))+facts+
     (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')+
     finishAdvice(s,order,e,!full)+dockAdvice(s,id)+
-    (!full&&warning?'<div class="loss">⚠ '+warning+'</div>':'')+standingImpact(s,plan,id)+
-    (full?details:'')+(actions.main||'')+
+    standingImpact(s,plan,id)+
+    (full?details:'')+status+(!full&&plan.issue?'<div class="loss quote-risk">⚠ '+plan.issue+'</div>':'')+(actions.main||'')+
     (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'
 }
 function offerHeader(s,book) {
   const date=dateAt(s.month)
-  if(book.count<=offersPerPage) return row('Kundenanfragen',date)
+  if(book.count<=offersPerPage) return row('Anfragen gültig bis','Ende '+date)
   const label=sectors[book.filter]||'Alle Branchen'
-  const title=row('Kundenanfragen<br><small>'+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
+  const title=row('Anfragen gültig bis<br><small>Ende '+date+'</small>',button('<span>'+label+'</span> ▾','offerFilter'))
   if(!book.filterOpen) return title
   const available=new Set(s.skills.map(id=>products[id].sector||'classic'))
   return title+group(button('Alle Branchen','offerSector:all',book.filter==='all'),
@@ -365,6 +364,7 @@ function offerStatus(s,e,next,best) {
   if(order.declined||quoteTaken(s,order)) return ''
   const flags=[]
   if(plan.late||plan.risk) flags.push('<b class="loss">⚠ Liefertermin gefährdet</b>')
+  if(plan.late&&plan.penalty) flags.push('<b class="loss"><span>Verzugsabzug</span> −'+mark(plan.penalty)+'</b>')
   if(!plan.issue&&bankAmount(net)<=0) flags.push('<b class="loss">⚠ Voraussichtlich unrentabel</b>')
   if(next?.order===order&&!next.issue) flags.push('<b>✓ Automatisch vorgesehen</b>')
   else if(e===best) flags.push('<b>★ Empfohlen</b>')
@@ -955,9 +955,8 @@ function panelText(id,s,win) {
     }
     case 'order': return orderBook()
     case 'account':
-      return row('Verfügbar',unitMark(s.money))+sceneLedger(s)+cashReport(s,win)+flowPanel(s)+row('Monatliche Löhne',unitMark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
-        group(link('Statistik','stats'),link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
-        s.accounts.map((a,i)=>'<div data-receipt="'+i+'">'+row(a.name+' · '+dateAt(a.month),unitMark(a.amount))+'</div>').join('')+
+      return row('Verfügbar',unitMark(s.money))+receiptCards(s)+sceneLedger(s)+cashReport(s,win)+flowPanel(s)+row('Monatliche Löhne',unitMark(payroll(s)))+row('Energie und Unterhalt',mark(costOfEnergy(s)))+
+        group(link('Statistik','stats'),s.accounts.length?'':link('Zahlungskalender','cash'),link('Bank','bank'),link('Börse','exchange'),link('Steuern','tax'),link('Prüfbericht','audit'))+'<hr>'+
         (s.ledger.length?panelFold('cashJournal','Kassenbuch · Letzte Buchungen',
           s.ledger.slice(0,10).map(a=>row(dateAt(a.month)+' · '+a.reason,flowAmount(a.amount,true))).join('')):'')
     case 'estate': return estatePanel(s)
@@ -1038,6 +1037,7 @@ function moveWindow(win,x,y) {
   }
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
   win.style.top=Math.max(limit,Math.min(height-win.offsetHeight,top))+'px'
+  if(win.id==='win-plant') placeGateNote()
 }
 
 // Don't overwrite the saved location with the bounds of a maximised window.
@@ -1062,7 +1062,8 @@ function cascadeWindows(wins,left,width,height) {
   for(let i=gaps.length-1;i>=0;i--) {
     const win=wins[i]
     if(!win.style.top) {
-      x=deskX(left,width-win.offsetWidth,x)
+      const roomForGate=win.id==='win-plant'&&i===0&&width-left-win.offsetWidth>=240
+      x=deskX(left,width-win.offsetWidth,roomForGate?Math.max(x,left+240):x)
       win.style.setProperty('--desk-x',x+'px')
       win.style.setProperty('--desk-y',y+'px')
       win.classList.add('cascade')
@@ -1150,6 +1151,7 @@ function arrangeDesk() {
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
+  if(wins.some(win=>win.id==='win-plant')) placeGateNote()
   if(count===wins.length) return
 
   // Keep the way back in the current window, above the scrolling content.
@@ -1252,7 +1254,7 @@ function refreshPanel(win) {
   if(win.id==='win-office') drawWealthPreview(content)
   if(win.id==='win-paper') developPhoto(content,state)
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
-  else if(win.review?.flow) paintReviewPath(state,content)
+  else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   const expansion=content.querySelector('.line-plan')
@@ -1265,6 +1267,8 @@ function refreshPanel(win) {
     for(const canvas of content.querySelectorAll('.retrofit-stage canvas')) retrofitPreview(canvas,state,o,+canvas.dataset.stage)
   }
   if(win.id==='win-labMachines') drawLabMachines(content,state)
+  if(win.id==='win-plant') placeGateNote()
+  if(['fleet','mayor','rail'].includes(win.dataset.kind)) paintBusinessArt(content)
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

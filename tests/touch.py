@@ -428,11 +428,28 @@ def check(engine):
                 window.originalQueue=state.orderQueue.slice();updateUI(true)""")
             tap('#counter')
             grips = page.locator('#orderRows [data-queue=move]')
+
+            # Opening the time bar must not expand the accounts or start a drag.
+            times = page.locator('#orderRows [data-stage=queued] [data-queue=forecast]')
+            times.first.tap()
+            assert times.first.get_attribute('aria-expanded') == 'true'
+            assert page.locator('#orderRows .queue-warning:visible').count() == 1
+            assert not page.locator('#orderRows .order-detail:visible').count()
+            times.first.tap()
+            assert times.first.get_attribute('aria-expanded') == 'false'
+            assert grips.first.evaluate("""b=>{
+                const hit=b.getBoundingClientRect(),handle=b.firstElementChild.getBoundingClientRect()
+                return hit.width>handle.width && hit.height>handle.height && hit.height>=44
+            }""")
             js("""window.ticketClicks=0;window.orderDrags=[]
                   $('#orderRows').addEventListener('click',e=>{
                     if(e.isTrusted&&e.target.closest('.order-slip')) ticketClicks++
                   })""")
+            # The active schedule can fill the phone. Bring all three grips above the fixed footer.
+            grips.nth(1).evaluate("g=>g.scrollIntoView({block:'center'})")
             a, b = [grips.nth(i).bounding_box() for i in (0, 2)]
+            assert a['y'] >= page.locator('#win-order .content').bounding_box()['y']
+            assert b['y'] + 30 < page.locator('#win-order .order-new').bounding_box()['y']
             for end, index in [('touchCancel', 0), ('touchEnd', 2)]:
                 grips.first.evaluate("""grip=>grip.addEventListener('touchmove',
                     e=>orderDrags.push(e.defaultPrevented),{once:true,passive:true})""")

@@ -51,6 +51,12 @@ Kalkulation und Alternativen|Costs and alternatives|Calcul et alternatives|Calco
 Neue Aufträge|New orders|Nouvelles commandes|Nuovi ordini|Nuevos pedidos|新しい注文|新订单
 Kunden und Abrechnung|Customers and billing|Clients et facturation|Clienti e fatture|Clientes y facturación|顧客と請求|客户与账单
 Kunde oder Produkt|Customer or product|Client ou produit|Cliente o prodotto|Cliente o producto|顧客または製品|客户或产品
+Vorziehen|Move up|Avancer|Anticipa|Adelantar|順番を早める|提前
+{0} dann zu spät|{0} would be late|{0} serait en retard|{0} in ritardo|{0} se retrasaría|{0}は納期遅れ|{0} 将逾期
+Bleibt pünktlich|Still on time|Toujours à temps|Ancora in tempo|Sigue a tiempo|納期に間に合う|仍能按时交付
+Ohne Lieferfrist|No deadline|Sans délai imposé|Nessuna scadenza|Sin fecha límite|納期なし|无交付期限
+Bereits als Nächstes geplant|Already next in line|Déjà en tête de file|Già in cima alla coda|Ya es el siguiente|すでに次の順番です|已排在下一位
+Kein Zeitgewinn durch Vorziehen|Moving up saves no time|Avancer ne fait pas gagner de temps|Anticipare non fa guadagnare tempo|Adelantar no ahorra tiempo|順番を早めても短縮できません|提前排产也无法节省时间
 Vormerkung entfernen|Remove from queue|Retirer de la file|Rimuovi dalla coda|Quitar de la cola|待機列から外す|移出队列
 Warteliste|Queue|File d’attente|Coda|Cola|待機中|等候队列
 Warteliste zeigen|Show queue|Voir la file|Mostra coda|Ver cola|待機一覧|查看队列
@@ -100,7 +106,9 @@ returnProduct|Öffnet die vorherige Auswahl mit ihren Filtern und ihrem Kartenau
 reviewTerms|Prüfe Preis, Menge und Frist des neuen Monats. Erst der nächste Klick nimmt den Auftrag an.|Review this month’s price, volume and deadline before accepting.|Vérifiez le prix, le volume et le délai du mois avant d’accepter.|Verifica prezzo, quantità e scadenza del mese prima di accettare.|Revisa el precio, la cantidad y el plazo del mes antes de aceptar.|受注前に今月の単価、数量と納期を確認します。|接单前请检查本月的价格、数量和期限。
 planAir|Zeigt die Quelle und öffnet die Abluftplanung. Vor dem Kauf erscheint der Gesamtpreis.|Locate the source and plan extraction. Review the total before paying.|Localisez la source et planifiez l’extraction. Le total est affiché avant achat.|Individua la fonte e pianifica lo scarico. Verifica il totale prima di pagare.|Localiza el origen y planifica la extracción. Verás el total antes de pagar.|発生源を確認し、排気を計画します。購入前に総額が表示されます。|定位源头并规划排风。购买前显示总价。
 locateTool|Zeigt genau diese Maschine in der Halle.|Inspect this machine in the hall.|Affiche cette machine dans l’atelier.|Mostra questa macchina in officina.|Muestra esta máquina en la nave.|工場でこの機械を確認します。|查看车间里的这台机器。
+queue:promote|Tauscht diesen Auftrag mit dem direkt davor. Die laufende Produktion geht weiter.|Swap with the previous order. The current batch keeps running.|Échange la place avec la commande précédente. La production en cours continue.|Scambia con l’ordine precedente. La produzione in corso continua.|Intercambia el pedido con el anterior. La producción en curso continúa.|直前の注文と入れ替えます。生産中の注文はそのままです。|与前一笔订单互换位置，不会中断当前生产。
 queue:move|Zum Umsortieren ziehen oder die Pfeiltasten verwenden.|Drag to reorder or use the arrow keys.|Faites glisser ou utilisez les flèches pour changer l’ordre.|Trascina o usa i tasti freccia per riordinare.|Arrastra o usa las flechas para cambiar el orden.|ドラッグまたは矢印キーで順番を変更します。|拖动或按方向键重新排序。
+queue:forecast|Zeitplan für diesen Auftrag ein- oder ausblenden.|Show or hide the timeline for this order.|Afficher ou masquer le calendrier de cette commande.|Mostra o nascondi il calendario di questo ordine.|Mostrar u ocultar el calendario de este pedido.|この注文の予定を表示・非表示。|显示或隐藏此订单的时间表。
 queue:details|Wähle einen Auftrag, um seine Details ein- oder auszublenden.|Select an order to show or hide its details.|Sélectionnez une commande pour afficher ou masquer ses détails.|Seleziona un ordine per mostrare o nascondere i dettagli.|Selecciona un pedido para mostrar u ocultar sus detalles.|注文を選ぶと詳細を開閉できます。|选择订单即可展开或收起详情。
 queue:all queue:active queue:queued|Filtert das Auftragsbuch nach Produktionsstand.|Filter accepted orders by production stage.|Filtre les commandes selon l’avancement.|Filtra gli ordini per fase.|Filtra los pedidos por fase.|製造段階で受注を絞り込みます。|按生产阶段筛选订单。
 `)

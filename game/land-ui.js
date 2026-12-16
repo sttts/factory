@@ -38,11 +38,9 @@ function lotSummary(s,lot) {
   return [p?products[p.product].name:title.plan?'Im Bau':'Eigener Bauplatz',title.price]
 }
 function auctionPanel(s,a) {
-  const leader=a.leader?siteAt(s,a.leader).name:companyLabel(s.identity)
   const left=Math.max(0,a.ends-s.time)
-  const offers=raises.map(n=>button('+'+mark(n),'raiseLot:'+n,s.money<a.price+n))
-  return '<div class="bid">'+row(a.leader?'Überboten':'Führend',leader)+
-    row('Höchstgebot',mark(a.price))+row('Zuschlag in',countdown(left)+' s')+meter(left*100/bidWindow)+
+  const offers=raises.map(n=>button('+'+mark(n)+'<small>auf '+mark(a.price+n)+'</small>','raiseLot:'+n,s.money<a.price+n))
+  return '<div class="bid">'+auctionFigure(s,a)+row('Zuschlag in',dealClock(motionSeconds(left)))+meter(left*100/bidWindow)+
     (speed?'':button('Auktion fortsetzen','resumeLot'))+
     (a.leader?group(...offers,button('Aussteigen','passLot')):s.money<a.price?row('Geld fehlt',mark(a.price-s.money)):'')+
     paragraph('Jedes Gebot startet die Uhr neu. Erst beim Zuschlag wird bezahlt.')+'</div>'
@@ -52,8 +50,8 @@ function branchPlan(s,lot) {
   const id=list.includes(branchProduct)?branchProduct:list[0]
   const site=branchSpec(lot.id,id)
   const margin=s.prices[id]-s.materials[id]-plantUnitFee(id)
-  return row('Produkt',products[id].name)+
-    '<div class="branchChoices">'+group(...list.map(i=>button(products[i].name,'lotProduct:'+i,i===id)))+'</div>'+
+  return '<b>Produkt wählen</b><div class="branchChoices">'+group(...list.map(i=>
+    button(sampleImage(i,false)+'<span>'+products[i].name+'</span>','lotProduct:'+i,i===id)))+'</div>'+
     row('Monatliche Kapazität',site.lot+' Stück')+row('Marge je Stück',unitMark(margin))+
     row('Fixkosten',mark(site.fee)+' / Monat')+row('Eröffnung',dateAt(s.month+mayorMood(s).build))+
     group(button('Werk bauen · '+mark(site.base),'buildBranch:'+id,s.money<site.base),link('Forschung','lab'))+
@@ -74,7 +72,7 @@ function landPanel(s) {
   let detail=''
   if(title) {
     const owned=siteOwned(s,title.owner)
-    detail=row('Zuschlag',owned?companyLabel(s.identity):siteAt(s,title.owner).name)+row('Kaufpreis',mark(title.price))
+    detail=lotFigure(s,lot,title)
     if(p) detail+=row('Produkt',products[p.product].name)+button(owned?'Verwalten':'Verhandeln','visit:'+p.id)
     else if(title.plan) {
       const {product,opening}=title.plan
@@ -96,7 +94,7 @@ function landPanel(s) {
     }
   }
   return group(button('Alle Bauplätze','lot:0'),button('Zeigen','locate:'+lot.id))+
-    '<div class="maphead">'+toolMark('district')+'<b>'+lot.town+'</b></div>'+detail+
+    (title?'':'<div class="maphead">'+toolMark('district')+'<b>'+lot.town+'</b></div>')+detail+
     group(link('Rathaus','mayor'),link('Hausbank','bank'),link('Werkskarte','region'))
 }
 function landAction(s,command,arg) {

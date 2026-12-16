@@ -80,6 +80,24 @@ def play(engine):
         click('bid')
         run(days=5)
         assert js('!state.network.plants[0].owned && state.network.plants[0].counter') == counter
+
+        # One confirmation follows the edited amount, even when the reply arrived in this window.
+        confirm = page.locator('#win-plant .bid :is([data-action=counterBid],[data-action=bid])')
+        assert confirm.count() == 1 and confirm.get_attribute('data-action') == 'counterBid'
+        assert js("tr('Gegenangebot annehmen')") in confirm.inner_text()
+        assert page.locator('#win-plant .bid [data-action="adjust:10"]').is_disabled()
+        money = js('state.money')
+        click('adjust:-10')
+        js('updateUI(true)')
+        assert js("tr('Verbindlich bieten')") in confirm.inner_text()
+        assert confirm.count() == 1 and confirm.get_attribute('data-action') == 'bid'
+        assert str(counter-10) in confirm.inner_text() and js('state.money') == money
+        assert js("document.querySelector('#win-plant').innerText.includes(bankMark(state.money-offerValue))")
+        click('adjust:10')
+        assert confirm.get_attribute('data-action') == 'counterBid'
+        click('adjust:-50')
+        click('restoreBid')
+        assert confirm.get_attribute('data-action') == 'counterBid' and js('offerValue') == counter
         shot('offer')
         click('counterBid')
         run(days=5)

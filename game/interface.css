@@ -100,7 +100,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .content .row b { text-align: right }
 .title + .content { min-height: 0 }
 .letter { background:#fffaf0; border: 1px solid #b89a64; margin-bottom:8px; padding: 9px; font: 15px/1.26 Georgia,serif }
-.letter img { float: right; width: 58px; border: 1px solid var(--ink); margin-left:6px; background:#abcccd }
+.letter > .mug { float: right; width: 58px; border: 1px solid var(--ink); margin-left:6px; background:#abcccd }
 .letter p { margin-top: 10px }
 /* Wide fallback fonts need more space for labels. Let the icons shrink before the cash chart. */
 @media (min-width:1121px) {

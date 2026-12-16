@@ -123,12 +123,10 @@ function railPanel(s) {
       link('Gleisanschluss · Labor ab 1960','lab'))+view
   const t=r.train
   const stock=storage(s)
-  const details=t?row(products[t.product].material,railInbound(s)+' im Zug')+
-    row('Entladen',t.unloaded+' / '+t.cars)+meter(t.elapsed/railDuration(t)*100)+
-    row('Gleis frei in',secondsLeft(railDuration(t)-t.elapsed)+' s'):''
+  const details=t?railFigure(s,t):row('Güterbahnhof',r.buildUntil>s.time?workDetails(s,r):railStage(s,t))
   const {qty,cost,saving,issue}=railQuote(s)
   const choices=s.skills.map(i=>button(products[i].material,'railMaterial:'+i,r.product===i))
-  return row('Güterbahnhof',r.buildUntil>s.time?workDetails(s,r):railStage(s,t))+details+view+'<hr>'+
+  return details+view+'<hr>'+
     row(vendors[s.vendor],s.available[r.product]+' × '+products[r.product].material)+
     group(...choices)+row('Freie Lagerplätze',stock.free+' / '+stock.capacity)+
     group(...[1,2,3].map(n=>button(n+' × '+railLoad,'railCars:'+n,r.cars===n)))+

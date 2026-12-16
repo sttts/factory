@@ -1,6 +1,22 @@
 'use strict'
 
 registerLocale(`
+Umschuldung prüfen|Compare refinancing|Comparer un refinancement|Confronta rifinanziamento|Comparar refinanciación|借り換えを比較|比较再融资
+Spendenfrist|Donation deadline|Fin de la collecte|Scadenza raccolta|Fin de la colecta|寄付期限|捐款截止
+Produkt wählen|Choose product|Choisir un produit|Scegli prodotto|Elegir producto|製品を選択|选择产品
+Restkasse|Cash left|Solde restant|Cassa residua|Caja restante|支払い後の残金|剩余现金
+Schutzgeld|Protection money|Racket|Pizzo|Extorsión|みかじめ料|保护费
+Anfragen gültig bis|Quotes valid until|Offres valables jusqu’à|Offerte valide fino a|Ofertas válidas hasta|見積有効期限|报价截止
+Ende {0}|End of {0}|Fin {0}|Fine {0}|Fin de {0}|{0}末|{0}末
+auf {0}|to {0}|à {0}|a {0}|a {0}|{0}まで|至{0}
+Erwartet im {0}|Expected in {0}|Prévu en {0}|Previsto per {0}|Previsto en {0}|{0}入金予定|预计{0}到账
+Entladen in|Unloaded in|Déchargé dans|Scarico tra|Descarga en|荷下ろし完了まで|卸完还需
+Termin|Meeting|Rendez-vous|Appuntamento|Cita|面会|会面
+{0} bestellen|Order {0}|Commander {0}|Ordina {0}|Pedir {0}|{0}を発注|订购{0}
+Kein Zutritt zur Halle|Shop floor off limits|Accès à l’atelier interdit|Reparto non accessibile|Sin acceso al taller|工場内立入禁止|车间禁止入内
+Bitte die Direktion um eine Werksführung.|Ask the boss for a tour.|Demande une visite à la direction.|Chiedi una visita alla direzione.|Pide una visita a la dirección.|社長に見学を頼みましょう。|请经理带你参观。
+Die Direktion zeigt dir die Halle ab Vertrauen {0}. Am Tor zählt manchmal auch Bargeld.|The boss gives tours at trust {0}. At the gate, cash sometimes works too.|Visite avec la direction dès {0} de confiance. À l’entrée, les billets passent parfois aussi.|Visita con la direzione da fiducia {0}. Al cancello a volte basta qualche banconota.|Visita con la dirección a partir de confianza {0}. En la puerta a veces aceptan efectivo.|信頼度{0}から社長が案内します。門では現金が物を言うことも。|信任度达到{0}后经理会带你参观。门口有时现金也管用。
+Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.|Deliver on time and you’ll be welcome at the next tender.|Livrez à temps et vous serez les bienvenus au prochain appel d’offres.|Chi consegna puntuale è benvenuto alla prossima gara.|Si entregas a tiempo, contaremos contigo en la próxima licitación.|納期を守ってくだされば次の入札でも歓迎します。|按时交货，下次招标我们还欢迎你。
 {0} neue Bewerbungen|{0} new applications|{0} nouvelles candidatures|{0} nuove candidature|{0} solicitudes nuevas|新しい応募が{0}件|{0}份新申请
 Bau abgeschlossen|Construction complete|Travaux terminés|Lavori terminati|Obra terminada|工事完了|施工完成
 Betriebsmeldungen|Factory notifications|Notifications de l’usine|Notifiche della fabbrica|Avisos de la fábrica|工場のお知らせ|工厂通知
@@ -55,6 +71,7 @@ Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.|New
 Restzeit|Time left|Temps restant|Tempo rimasto|Tiempo restante|残り時間|剩余时间
 Auktion|Auction|Enchères|Asta|Subasta|競売|竞拍
 Prämie|Bonus|Prime|Premio|Prima|ボーナス|奖金
+Prämienfrist|Bonus deadline|Date limite de la prime|Scadenza del premio|Plazo de la prima|ボーナス期限|奖金截止日
 Ausschreibung|Tender|Appel d’offres|Gara|Licitación|入札|招标
 Zahlungen|Payments|Paiements|Pagamenti|Pagos|入金|收款
 Laufende Geschäfte|Active deals|Affaires en cours|Operazioni in corso|Operaciones en curso|進行中の取引|进行中的交易
@@ -64,6 +81,8 @@ Spiel pausiert|Game paused|Jeu en pause|Gioco in pausa|Juego en pausa|一時停�
 `)
 
 registerDialogHelp(`
+queue:contract|Zeigt Fortschritt und Lieferfrist des gesamten Auftrags.|Show progress and the deadline for the whole order.|Affiche l’avancement et la date limite de toute la commande.|Mostra l’avanzamento e la scadenza dell’intero ordine.|Muestra el progreso y el plazo del pedido completo.|注文全体の進捗と納期を表示します。|查看整笔订单的进度和交货期限。
+queue:holiday|Zeigt, ob die ersten 24 Stück bis Ende Dezember verladen sind.|See whether the first 24 units will be loaded by the end of December.|Vérifie si les 24 premières unités seront chargées avant la fin décembre.|Verifica se i primi 24 pezzi saranno caricati entro fine dicembre.|Comprueba si se cargarán las primeras 24 unidades antes de que termine diciembre.|12月末までに最初の24個を積み込めるか確認します。|查看首批24件能否在12月底前装车。
 clearNotice|Blendet diese Meldung aus.|Dismiss this notification.|Masquer cette notification.|Nascondi questo avviso.|Oculta este aviso.|この通知を閉じます。|关闭此通知。
 nextNotice|Zeigt die nächste Meldung.|Show the next notification.|Voir la notification suivante.|Mostra il prossimo avviso.|Muestra el siguiente aviso.|次の通知を表示します。|查看下一条通知。
 stockClock|Der Balken zeigt die Vorratsdauer. Die blaue Zeit zählt bis zur Ankunft. Eine rote Minuszeit zeigt die Lieferlücke.|The bar shows how long stock will last. Blue counts down to arrival. A red negative time shows a supply gap.|La barre indique la durée du stock. Le temps en bleu indique l’arrivée et le délai négatif en rouge la rupture.|La barra indica la durata delle scorte. Il tempo blu indica l’arrivo, quello negativo in rosso il periodo senza scorte.|La barra indica cuánto duran las existencias. El tiempo azul indica la llegada y el tiempo negativo rojo indica cuánto faltará material.|バーは在庫がもつ時間です。青は到着までの時間、赤のマイナス表示は材料が切れる時間です。|横条表示库存还能维持多久。蓝色时间表示距离到货还有多久，红色负数表示缺料时长。

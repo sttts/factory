@@ -57,17 +57,18 @@ function refinanceComparison(s,items) {
 
 function bankContracts(s,bill,free) {
   if(!s.loans.length) return paragraph('Keine laufenden Ratenkredite.')
-  return bill.items.map(({c,pay,cost})=>{
+  return bill.items.map(({c,pay,cost,apr})=>{
     const payments=[...new Set([Math.min(50,c.balance),c.balance])]
-    return '<div class="bank-contract">'+row('<strong>Kredit '+c.id+'</strong>',bankMark(c.balance))+
-      row(c.fixed?'Festzins':'Variabler Zins',c.rate+' %')+
+    const term=remainingPayments(c.balance,c.installment)
+    const terms='<span>'+(c.fixed?'Festzins':'Variabler Zins')+'</span> '+apr+' % · <span>'+term+' Monate</span>'
+    return '<div class="bank-contract" data-loan="'+c.id+'">'+
+      row('<strong>Kredit '+c.id+'</strong> · '+terms,bankMark(c.balance))+
       row('Rate im '+dateAt(s.month+1),unitMark(pay+cost))+
-      row('Davon Zinsen',unitMark(cost))+
-      row('Restlaufzeit',remainingPayments(c.balance,c.installment)+' Monate')+
+      '<small>'+row('Davon Zinsen',unitMark(cost))+'</small>'+
       (c.fixed?'':'<small>Nächste Anpassung im '+dateAt(s.month+3-s.month%3)+'. Die Rate ist bis dahin eine Schätzung.</small>')+
       group(button('Aufstocken','reviewLoan:'+c.id,!free),
         ...payments.map(n=>button('Tilgen · '+bankMark(n),'pay:'+n+':'+c.id,s.money<n)))+'</div>'
-  }).join('')+refinanceComparison(s,bill.items)
+  }).join('')+panelFold('refinance','Umschuldung prüfen',refinanceComparison(s,bill.items))
 }
 
 function overdraftPanel(s,free,rate) {

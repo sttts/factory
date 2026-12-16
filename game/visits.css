@@ -1,7 +1,6 @@
 .window.visit { width:min(392px,96vw) }
 .visit-links { margin:7px 0; border-top:2px solid #aa8055; padding-top:7px }
 .visitor-pass { margin:2px 0 9px; padding:6px 9px; border:3px double #267361; border-radius:5px; background:#daf2da }
-.visitor-pass.locked { background:#fbe8c7; border-color:#a2602e }
 .visitor-pass .row { margin:0 }
 .visitor-pass .row span:first-child { font-weight:bold; color:#146356 }
 .visitor-pass.locked .row span:first-child { color:#983d22 }
@@ -19,3 +18,16 @@
 .visit-sheet.denied strong { color:#a8321e }
 .visit-risk { display:flex; align-items:center; gap:9px; margin:11px 0; color:#8a341f }
 .visit-risk button { flex-direction:column; flex-shrink:0; max-width:47%; color:#812f1f }
+
+/* The gatekeeper points at the contact, leaving the visit and the offer controls in the window. */
+.visitor-pass.locked { background:#fff5da; border:2px solid #774c2c; padding:8px 10px; border-radius:10px; text-align:left }
+.visitor-pass.locked>b { color:#863418 }
+.visitor-pass.beside {
+  position:fixed; z-index:2; width:217px; box-shadow:2px 3px #1528334d; pointer-events:none; font-size:14px
+}
+.visitor-pass.beside::before,.visitor-pass.beside::after {
+  content:""; position:absolute; top:calc(50% - 9px); left:100%;
+  border:9px solid transparent; border-left:14px solid #774c2c
+}
+.visitor-pass.beside::after { margin-left:-4px; border-left-color:#fff5da }
+.visitor-pass.beside.away { visibility:hidden }

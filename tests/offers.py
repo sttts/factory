@@ -174,7 +174,7 @@ def check_order_menu(page):
     # The only clock outside the menu follows the nearest deadline, even when it is queued.
     counter.click()
     assert counter.get_attribute('aria-expanded') == 'true' and queued.count() == 4
-    assert counter.locator('b').inner_text() == queued.first.locator('b').inner_text()
+    assert counter.locator('b').inner_text() == queued.first.locator('.order-money b').inner_text()
     assert 'Vorgemerkt' in queued.first.inner_text() and 'Verbindlich' in queued.last.inner_text()
     assert not queued.last.locator('[data-queue=remove]').count()
     assert menu.evaluate('m=>[...m.querySelectorAll("button")].every(b=>buttonHelp(b))')
@@ -193,7 +193,8 @@ def check_order_menu(page):
     assert not menu.locator('[data-stage=active]').count()
     queued.first.locator('.order-slip').click()
     detail = queued.first.locator('.order-detail')
-    assert all(t in detail.inner_text() for t in ['Lieferfrist', 'Zahlungseingang'])
+    assert 'Lieferfrist' in queued.first.locator('.queue-warning').inner_text()
+    assert 'Zahlungseingang' in detail.inner_text()
     detail.locator('[data-action="catalog:1"]').click()
     page.locator('#win-catalog [data-action=returnProduct]').click()
     assert detail.is_visible() and not menu.locator('[data-stage=active]').count()
@@ -397,6 +398,128 @@ def check_deal_diagrams(page):
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean))""")
     page.mouse.move(5, 5)
 
+    # The same twelve shipped cans count towards two different targets and deadlines.
+    js("state=startShift(state.identity);state.delivered=12;updateUI(true)")
+    holiday = page.locator('[data-deal="holiday"]')
+    holiday.hover()
+    bubble.locator('.race-count').wait_for()
+    percent = "e=>parseFloat(e.style.getPropertyValue('--done'))"
+    assert bubble.locator('.race-track').evaluate(percent) == 50
+    holiday.click()
+    page.mouse.move(5, 5)
+    forecast = page.locator('#win-order .order-forecast')
+    assert forecast.locator('.race-track').evaluate(percent) == 50
+    assert '12 / 24 verladen' in forecast.inner_text() and '30. Dez 1950' in forecast.inner_text()
+    assert page.locator('#win-order .order-money b').inner_text() == holiday.locator('b').inner_text()
+    before = js('serialize(state)')
+    forecast.locator('[data-queue=contract]').click()
+    assert forecast.locator('.race-track').evaluate(percent) == 10
+    assert '12 / 120 verladen' in forecast.inner_text() and '30. Jul 1951' in forecast.inner_text()
+    assert js('serialize(state)') == before
+    forecast.locator('[data-queue=holiday]').click()
+    js("state.time=2*MONTH;state.month=2;holidayDelivery(state);updateUI(true)")
+    assert forecast.locator('.lot-choice').is_hidden()
+    assert forecast.locator('.race-track').evaluate(percent) == 10
+    assert js("state.job.qty===120 && state.network.holiday==='verpasst'")
+
+
+def check_queue_forecast(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 850})
+    js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
+        state.delivered=24;state.job.qty=124;state.network.holiday='geliefert'
+        selectOrder(state,{...state.contracts[0],name:'Konserven Müller',qty:48,due:11,tender:true})
+        selectOrder(state,{...state.contracts[0],name:'Kaufhaus Soll & Haben',qty:96,due:8,tender:true})
+        updateUI(true)""")
+    before = js('serialize(state)')
+    page.locator('#counter').click()
+    menu = page.locator('#win-order')
+    queued = menu.locator('[data-stage=queued]')
+    assert queued.count() == 2 and menu.locator('.load-race:visible').count() == 2
+    assert queued.first.locator('.load-race:visible').count() == 0
+
+    # Each timeline can be folded independently of the account and keeps its state on refresh.
+    toggles = menu.locator('article [data-queue=forecast]')
+    assert toggles.evaluate_all('buttons=>buttons.length===3&&buttons.every(b=>buttonHelp(b)&&b.ariaLabel)')
+    toggles.nth(1).click()
+    assert menu.locator('.load-race:visible').count() == 3 and not menu.locator('.order-detail:visible').count()
+    toggles.first.click()
+    toggles.last.press('Space')
+    js('updateUI(true)')
+    assert toggles.first.get_attribute('aria-expanded') == 'false' and toggles.last.get_attribute('aria-expanded') == 'false'
+    assert queued.first.locator('.race-wait').is_visible() and menu.locator('.load-race:visible').count() == 1
+    toggles.nth(1).click()
+    toggles.first.click()
+    toggles.last.press('Enter')
+    assert menu.locator('.load-race:visible').count() == 2
+    warning = queued.last.locator('.queue-warning')
+    promote = warning.locator('[data-queue=promote]')
+    assert promote.is_visible() and promote.evaluate('b=>!!buttonHelp(b)')
+    assert 'Müller · Bleibt pünktlich' in warning.inner_text()
+    assert js("""()=>{
+        const [first,second]=state.orderQueue
+        const plan=scheduleOrders(state)
+        const wait=$('#win-order .race-wait'),work=wait.nextElementSibling
+        const start=Math.floor(plan.get(second).start)
+        return plan.get(second).start>=plan.get(first).load && start>0 &&
+          Math.abs(parseFloat(wait.style.width)-100*start/Math.floor(plan.get(second).load))<.001 &&
+          work.style.left===wait.style.width && getComputedStyle(work,'::after').animationName==='none'
+    }""")
+    queued.last.locator('.order-slip').click()
+    assert queued.last.locator('.load-race:visible').count() == 1
+    assert queued.last.locator('[data-queue=up]').is_hidden()
+    queued.last.locator('.order-slip').click()
+    assert js('serialize(state)') == before
+
+    # Show the other customer's missed deadline before committing the change.
+    js("state.orderQueue[0].due=8;updateUI(true)")
+    assert warning.locator('.conflict').is_visible() and '⚠ Konserven Müller' in warning.inner_text()
+    assert '−' in warning.locator('.conflict').inner_text() and 'primary-action' not in promote.get_attribute('class')
+    assert warning.inner_text().count('65 Tage zu spät') == 1 and 'Danach 4 Tage Puffer' in warning.inner_text()
+    assert 'Müller dann zu spät' in warning.inner_text()
+    queued.last.locator('.order-slip').click()
+    assert '65 Tage zu spät' in queued.last.locator('.order-effect').inner_text()
+    queued.last.locator('.order-slip').click()
+    js("state.orderQueue[0].due=11;updateUI(true)")
+    assert 'primary-action' in promote.get_attribute('class')
+    page.set_viewport_size({'width': 360, 'height': 740})
+    assert menu.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    promote.click()
+    assert js("state.delivered===24 && state.job.qty===124 && state.orderQueue[0].qty===96 && state.orderQueue[1].qty===48")
+    assert js("[...scheduleOrders(state).values()].every(plan=>!plan.late)")
+    assert menu.is_visible() and queued.count() == 2 and queued.locator('.queue-warning:visible').count() == 0
+    queued.first.locator('.order-slip').click()
+    assert queued.first.locator('.race-wait').is_visible()
+    queued.first.locator('.order-slip').click()
+
+    # Even an expired deadline cannot move the first queued lot ahead of work in progress.
+    js("state.orderQueue[0].due=0;updateUI(true)")
+    assert queued.first.locator('.queue-warning').is_visible()
+    assert queued.first.locator('[data-queue=promote]').is_hidden()
+    assert queued.first.locator('.race-wait').is_visible()
+    js("state.strike=1;updateUI(true)")
+    assert queued.locator('.queue-warning:visible').count() == 0
+
+    # A spot lot can be inspected without manufacturing a customer deadline.
+    js("state.strike=0;selectOrder(state,marketLot(state,0));updateUI(true)")
+    queued.last.locator('[data-queue=forecast]').click()
+    assert queued.last.locator('.race-wait').is_visible() and not queued.last.locator('.race-flag').count()
+    assert 'Offen' in queued.last.locator('.load-race').inner_text()
+
+
+def check_tender_card(page):
+    # The product shares a letter with the bid. Only staff portraits get a tilted photo frame.
+    page.evaluate("panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)")
+    page.locator('[data-deal="tender"]').click()
+    card = page.locator('#win-tender .letter .business-card')
+    for width, height in [(1366, 768), (360, 740), (320, 480)]:
+        page.set_viewport_size({'width': width, 'height': height})
+        assert card.evaluate("""card=>{
+            const icon=card.querySelector('.business-art img')
+            const picture=icon.getBoundingClientRect(),label=card.querySelector('b').getBoundingClientRect()
+            return picture.width>0 && picture.right+4<=label.left && getComputedStyle(icon).boxShadow==='none'
+        }"""), width
+
 
 def check_research(page):
     js = page.evaluate
@@ -572,6 +695,8 @@ def check(engine):
         check_suppliers(page)
         check_supply_clocks(page)
         check_deal_diagrams(page)
+        check_queue_forecast(page)
+        check_tender_card(page)
         check_research(page)
         assert not errors, errors[:2]
         print(engine.name, 'offers OK')

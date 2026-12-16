@@ -100,7 +100,9 @@ def check_rush(page, click):
     preview = todo.last.locator('.order-effect').inner_text()
     assert '↑' in preview and js('state.orderQueue[0].name') in preview and 'Verbindlich' in preview
     assert not todo.first.locator('[data-queue=remove]').count()
-    todo.last.locator('[data-queue=up]').click()
+    # A threatened lot exposes the same move directly beside the consequences for the other customer.
+    assert todo.last.locator('[data-queue=up]').is_hidden()
+    todo.last.locator('[data-queue=promote]').click()
     assert js('state.orderQueue[0].product===2 && state.orderQueue[1].tender')
     page.keyboard.press('Escape')
 

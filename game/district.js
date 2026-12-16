@@ -238,7 +238,7 @@ function visitSite(id,index=-1,slot=null) {
   const visible=canSeeWorks(state,p)
   privateTalk=slot!==null&&(visible||gateSlots(state,p).includes(slot))?{p,slot}:null
   siteTool=visible?index:-1
-  offerValue=p.counter||remainingPrice(p)
+  offerValue=p.offer?null:p.counter||remainingPrice(p)
   openPanel('plant')
 }
 
@@ -571,7 +571,7 @@ function directorPanel(s,p,site) {
     directorReceipt(p)+row(button('Selbst leiten','managePlant:off'),salary)+'</section>'
 }
 
-function plantIntro(s,p,site) {
+function plantIntro(s,p,site,bid='') {
   const director=p.owned?directorPanel(s,p,site):''
   if(!sites[p.id]&&!p.founder) return '<div class="maphead">'+toolMark('region')+'<div><b>'+site.name+'</b><br>'+companyLabel(s.identity)+'</div></div>'+
     director+row('Betriebsrendite p. a.',returnLabel(s,p))
@@ -579,15 +579,18 @@ function plantIntro(s,p,site) {
     speech('<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">',site.owner+' · '+site.name,
       p.offer?'Ich rechne das kurz nach. Hat jemand den Bleistift gesehen?':
       p.counter?'Für '+mark(p.counter)+' gehört Ihnen die ganze Firma. Den Bleistift behalte ich.':site.greeting)
-  return acquisitionNote(s,p)+greeting+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
+  return acquisitionNote(s,p)+greeting+bid+producerLine(s,p)+rivalPanel(s,p)+(sites[p.id]?visitLinks(s,p.id):'')+stakePanel(s,p)
 }
 
 function plantPanel(s,p) {
   if(privateTalk?.p===p&&!p.owned) return insiderPanel(s,p,privateTalk)
   const site=siteFor(p),m=site.material
   const final=site.product!==undefined
-  const access=boycottPanel(s,p)+worksAccessPanel(s,p),overview=plantIntro(s,p,site)+(s.chronicle?diaryAside(s,e=>e.site===p.id):'')
-  if(!canSeeWorks(s,p)) return access+overview+plantBidPanel(s,p,site)
+  const access=boycottPanel(s,p)
+  const upfront=!p.owned&&p.counter&&sites[p.id]
+  const overview=plantIntro(s,p,site,upfront?plantBidPanel(s,p,site):'')+(s.chronicle?diaryAside(s,e=>e.site===p.id):'')
+  const later=()=>upfront?'':plantBidPanel(s,p,site)
+  if(!canSeeWorks(s,p)) return access+overview+later()
 
   // Only a visitor or owner can see work in progress, costs and the layout.
   const stations=worksPlan(site).stations
@@ -602,7 +605,7 @@ function plantPanel(s,p) {
   const info=row('Produkt',final?products[m].name:products[m].material)+row('Monatliche Kapazität',site.lot*activeHalls(s,p)+' Stück')+
     row('Fixkosten',mark(p.open?site.fee*activeHalls(s,p):1)+' / Monat')
   if(!p.owned) return intro+info+chain+row('Materialkosten pro Stück',unitMark(final?s.materials[m]:products[m].cost*.56))+
-    (final?row('Bearbeitung',unitMark(plantUnitFee(m))):'')+plantBidPanel(s,p,site)
+    (final?row('Bearbeitung',unitMark(plantUnitFee(m))):'')+later()
 
   // Production and dispatch controls require a majority stake.
   const inventory=p.stock.map((qty,i)=>qty?row(products[i].material+' × '+qty,button('Verkaufen · '+mark(depotProceeds(s,i,qty)),'depotSale:'+i)):'').join('')
@@ -639,14 +642,21 @@ function plantPanel(s,p) {
 }
 
 function plantBidPanel(s,p,site) {
-  return row(holding(p)?'Restanteile':'Richtpreis',mark(remainingPrice(p)))+
+  // A new reply resets the amount once. Subsequent refreshes preserve the player's edits.
+  if(!p.offer&&offerValue==null) offerValue=p.counter||remainingPrice(p)
+  const accept=p.counter&&offerValue===p.counter
+  const label=holding(p)?'Restanteile':'Richtpreis'
+  return (p.counter?row('<span>'+label+'</span> '+mark(remainingPrice(p)),'<span>Restkasse</span> '+bankMark(s.money-offerValue)):
+    row(label,mark(remainingPrice(p))))+
     (site.product!==undefined?row('Verkaufspreis',unitMark(s.prices[site.product])):'')+
     (p.offer?row('Angebot liegt vor',mark(p.offer.amount)+' · '+countdown(p.offer.reply-s.time)+' s'):
       '<div class="bid">'+row('Dein Angebot',mark(offerValue))+
-      group(...[-50,-10,10,50].map(n=>button((n<0?'−':'+')+Math.abs(n),'adjust:'+n,offerValue+n<10)),button('Richtpreis','ask'))+
-      (p.counter?button('Gegenangebot annehmen · '+mark(p.counter),'counterBid',s.money<p.counter):'')+
-      button('Verbindlich bieten · '+mark(offerValue),'bid',s.money<offerValue)+
-      paragraph('Bei Zusage gehen Kaufpreis und Werk sofort über. Die Antwort kommt nach vier Spielsekunden.')+'</div>')+
+      group(...[-50,-10,10,50].map(n=>button((n<0?'−':'+')+Math.abs(n),'adjust:'+n,
+        offerValue+n<10||!!p.counter&&offerValue+n>p.counter)),
+        p.counter?button('Gegenangebot','restoreBid',accept):button('Richtpreis','ask'))+
+      button((accept?'Gegenangebot annehmen':'Verbindlich bieten')+' · '+mark(offerValue),
+        accept?'counterBid':'bid',s.money<offerValue)+
+      paragraph('Bei Zusage gehen Kaufpreis und Werk sofort über. Die Antwort kommt nach vier Spieltagen.')+'</div>')+
     group(link('Bank','bank'),button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))
 }
 
@@ -661,8 +671,11 @@ function tenderPanel(s) {
   const clients=Object.entries(n.clients).map(([name,c])=>row(clientLabel(name),(c.orders-c.late)+' von '+c.orders+' pünktlich'))
   return row('Firmenruf',n.reputation+' / 100')+
     (n.round===t.round?paragraph(n.decision+' Nächste Ausschreibung im '+dateAt(3*(t.round+1))+'.'):
-      '<div class="letter"><b>'+t.name+'</b>'+paragraph('Wir benötigen '+t.qty+' '+products[t.product].name+' bis '+dateAt(t.due)+'. Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
-      row('Preis pro Stück',unitMark(t.price))+standingImpact(s,orderPlan(s,t))+group(...[0,5,10].map(v=>button(v?v+' % Nachlass':'Voller Preis','tenderBid:'+v)))+'</div>'+
+      '<div class="letter"><b>'+t.name+'</b>'+businessCard(sampleImage(t.product,false),t.qty+' × '+products[t.product].name,
+        '<span>Lieferfrist</span> · '+dateAt(t.due),unitMark(t.price)+' je Stück')+
+      paragraph('Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
+      standingImpact(s,orderPlan(s,t))+group(...[0,5,10].map(v=>button('<span>'+(v?v+' % Nachlass':'Voller Preis')+
+        '</span><strong>'+unitMark(tenderPrice(t,v))+'</strong>','tenderBid:'+v)))+'</div>'+
       paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
     '<hr>'+link('Kundenkartei','clients')+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
 }
@@ -886,6 +899,7 @@ function networkAction(s,command,arg,win) {
       return false
     case 'adjust': offerValue=Math.max(10,offerValue+i);break
     case 'ask': offerValue=remainingPrice(p);break
+    case 'restoreBid': if(p.counter) offerValue=p.counter;break
     case 'shares': {
       const controlled=p.owned
       if(tradeShares(s,p,i)) {
@@ -894,7 +908,9 @@ function networkAction(s,command,arg,win) {
       }
       break
     }
-    case 'bid': case 'counterBid': bidForPlant(s,p.id,command==='bid'?offerValue:p.counter);break
+    case 'bid': case 'counterBid':
+      if(bidForPlant(s,p.id,command==='bid'?offerValue:p.counter)) offerValue=null
+      break
     case 'finishedSale': {
       const sold=p.sold
       sellFinished(s,p)

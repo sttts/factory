@@ -133,7 +133,9 @@
 .window.production-desk .desk-tabs { display:grid; grid-template-columns:1fr 1fr 1.24fr 1fr; gap:3px }
 .window.production-desk .desk-tabs button { font-size:13px; padding:4px 2px; min-width:0; min-height:35px; overflow-wrap:anywhere; line-height:1.04 }
 .desk-scope,.desk-interval { display:flex; align-items:center; gap:5px; font-size:13px; margin:6px 0 }
-.desk-scope b { margin-left:auto; text-align:right }
+.desk-scope b { margin-left:auto; min-width:0; text-align:right; display:flex; align-items:center; gap:7px }
+.desk-scope button { flex-shrink:0 }
+.desk-scope img { width:30px; height:31px; object-fit:contain }
 .window .desk-scope button,.desk-lines { font-size:13px; padding:3px 6px; min-height:29px; line-height:1.08 }
 .desk-lines { background:#fff9e6; border:1.5px solid #6c552c; font-weight:bold; color:#173347; min-width:0; flex:auto; border-radius:5px }
 .desk-interval .floor-period { flex:auto; margin:0 }
@@ -143,6 +145,17 @@
 .desk-product img { object-fit:contain; height:56px; width:65px }
 .desk-product small { display:block; font-size:13px; color:#7f3b1a }
 .desk-product b { font:bold 21px/1.1 Georgia,serif }
+.desk-throughput { padding:4px 0 6px; text-align:center; font-size:14px; font-weight:700; line-height:1.14 }
+.desk-throughput .task-flow { align-items:stretch; margin:6px auto }
+.window .desk-throughput .task-flow button {
+  display:flex; flex:1; min-width:0; flex-direction:column; justify-content:start; align-items:center;
+  padding:4px 3px 5px; gap:0; font-size:13px; letter-spacing:-.3px; line-height:1.15;
+  border:1px solid #67949e; border-radius:6px; overflow-wrap:anywhere; hyphens:auto
+}
+.desk-throughput .task-flow button>i { width:100%; margin:4px 0 }
+.window .desk-throughput .task-flow button.soon { color:#8d4600; background:#ffedc3; border-color:#ad6d23 }
+.window .desk-throughput .task-flow button.late { color:#aa2115; background:#ffe3d8; border-color:#aa2115 }
+.window .desk-throughput .task-flow button:is(:hover,:focus-visible) { outline:2px solid #2e7d90 }
 .window .desk-card>button { margin-top:8px; width:100%; min-height:34px; font-size:14px }
 .desk-meter,.desk-trend,.window .desk-loss button { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px }
 .desk-meter span,.desk-trend span { min-width:23% }
@@ -202,29 +215,63 @@
   .desk-product b { font-size:17px }
 }
 
-/* This is a time axis, separate from the quantity meter above it. */
-.load-race { margin:8px 0; padding:7px 10px; border:1px solid #aa9464; background:#fff4d7; border-radius:6px; --race:#106953; --fill:#54bc8f }
+/* A single quantity and deadline scale for production, the order book and both previews. */
+.load-race {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px 5px; padding:4px 7px;
+  margin:8px 0; border:1px solid #aa9464; background:#fff4d7; border-radius:6px; --race:#106953; --fill:#54bc8f
+}
 .load-race.tight { --race:#8e4a06; --fill:#ffc05a }
 .load-race.late { --race:#9b2717; --fill:#ee7651 }
 .load-race.unknown { --race:#59381a }
-.race-caption,.race-now { display:flex; align-items:baseline; justify-content:space-between; gap:7px; font-size:13px }
-.race-caption { margin:3px 0 }
-.race-caption strong { text-align:right; white-space:nowrap }
-.race-now { justify-content:flex-start; color:#155273; font-weight:bold; margin-bottom:3px }
-.race-now span { border-left:1px solid #906740; padding-left:7px }
-.race-track { height:6px; margin:23px 20px 29px 11px; position:relative }
+.load-race>:not(.race-caption),.load-race.unknown .race-caption { grid-column:1/-1 }
+.race-margin { text-align:center; font-size:16px; color:var(--race); margin-top:5px; padding-top:4px; border-top:1px dashed #c3a97e }
+.race-count { display:flex; align-items:center; gap:8px; min-height:39px; margin-right:28px; font-size:16px }
+.race-count span { position:relative; flex:none; width:53px; height:40px }
+.race-count span:not(:empty)::before {
+  content:''; position:absolute; left:1px; bottom:2px; width:50px; height:6px; border-radius:50%; background:#70482235
+}
+.race-count i { position:absolute; display:block; width:24px; height:24px }
+.race-count img { display:block; width:100%; height:100%; object-fit:contain }
+.race-caption { display:flex; font-size:13px; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; gap:2px; margin:1px 0 0 }
+.race-caption strong { font-size:15px; text-align:center; white-space:normal }
+.lot-progress { height:8px; border-radius:5px; background:#e7d8b2; overflow:hidden; margin:0 6px 6px }
+.race-start { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; padding:6px 3px; font-size:14px; color:#445566 }
+.race-start::before { content:""; width:13px; height:9px; border:1px solid #536576; background:#bbc6cd; border-radius:2px }
+.race-track { position:relative; height:8px; margin:5px 22px 30px 9px }
+.load-race.late .race-track { margin-top:21px }
+.race-track .race-wait { z-index:1; background:#bbc6cd; border:1px solid #536576; border-right:2px solid #233849; border-radius:5px 0 0 5px }
+.race-track:has(.race-wait)::before { display:none }
 .race-track>* { display:block; position:absolute; height:100% }
-.race-track::before,.race-load:after { content:''; position:absolute; top:-4px; width:10px; height:10px; border:2px solid #113149; border-radius:50%; background:#fffefa; z-index:1 }
-.race-track::before { left:-6px; background:#34799e }
-.race-work { background:#34799e; border-block:1px solid #113149 }
-.race-work:after { content:''; display:block; height:12px; margin-top:-4px; background:center repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 12'%3E%3Cpath d='M13 1L19 6L13 11' fill='none' stroke='%23193b50' stroke-width='3'/%3E%3Cpath d='M12 3L16 6L12 9' fill='none' stroke='%23fff7df' stroke-width='1.5'/%3E%3C/svg%3E") }
+.lot-progress::before,.race-track::after {
+  content:''; display:block; width:var(--done); height:100%; border-radius:8px 0 0 8px;
+  background:linear-gradient(#64dca6,#21b373 40%,#18a567); box-shadow:inset 0 0 0 1px #155d4b
+}
+.race-track::before {
+  content:''; position:absolute; border:2px solid #142d41; border-radius:50%;
+  left:var(--done); top:50%; transform:translate(-50%,-50%); height:15px; width:15px; box-sizing:border-box;
+  box-shadow:inset 0 0 0 1.5px #fff4d7; background:#21b678; z-index:3
+}
+
+/* Keep whole, static arrows. At the final few units the flag and the product still fit on opposite sides. */
+.race-work { container-type:inline-size; background:#4288ad; border-block:1px solid #113149 }
+.race-work::after { position:relative; z-index:1; content:''; display:block; height:12px; margin-top:-3px; background:center space no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 12'%3E%3Cpath d='M13 1L19 6L13 11' fill='none' stroke='%23193b50' stroke-width='3'/%3E%3Cpath d='M12 3L16 6L12 9' fill='none' stroke='%23fff7df' stroke-width='1.5'/%3E%3C/svg%3E") }
+@container (max-width:26px) { .race-work::after { display:none } }
 .race-gap { background:var(--fill); border-block:1px solid var(--race) }
-.race-load { width:32px; height:29px; top:5px; transform:translateX(-50%); display:flex; justify-content:center }
-.race-load img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px 0 white) }
-.race-load:after { top:-9px; border-color:var(--race); background:var(--fill) }
-.race-flag { bottom:2px; width:23px; height:25px; margin-left:-2px; color:#152836 }
+.early .race-gap { background:#a5dabb; border-color:#488f77 }
+.race-flag { bottom:4px; height:29px; width:23px; margin-left:-2px; color:#152836; z-index:2 }
 .race-flag svg { width:100%; height:100% }
-.race-margin { display:block; text-align:center; font-size:16px; color:var(--race); margin-top:5px; padding-top:4px; border-top:1px dashed #c3a97e }
+.race-load { top:9px; height:28px; width:32px; z-index:2; transform:translateX(-50%) }
+.race-load img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px 0 white) }
+.race-load::before {
+  content:''; position:absolute; top:-3px; left:calc(50% - 1px); width:2px; height:9px; background:var(--race); z-index:-1
+}
+@media (max-width:402px) {
+  .window .desk-throughput .task-flow button,.race-caption { font-size:12px }
+  .desk-throughput .task-flow { gap:3px }
+  .window .desk-throughput .task-flow button { padding-inline:1px }
+  .window .desk-throughput .task-flow button:has([data-stop=cart]) { flex-grow:1.18 }
+  .race-margin,.race-caption strong { font-size:14px }
+}
 /* Only stock uses colour. The rule and hollow dot always mark the live reading. */
 .stock-history { color:#142f42; padding:5px 0 2px; font-size:13px }
 .stock-head,.stock-keyline { display:flex; gap:4px 10px; align-items:center; justify-content:space-between }

@@ -76,7 +76,7 @@ function appealPanel(s,m,location) {
   const pond=a.kind==='pond',funded=a.aeration!==undefined
   const director=s.identity?properName(s.identity.directorName):companyLabel(s.identity)
   const own=a.answer>0?mark(a.answer):a.answer<0?'Abgesagt':funded?'–':'Offen'
-  const deadline=collecting?row('Frist bis '+dateAt(due-1),gap?'Fehlbetrag · '+mark(gap):'Finanziert'):''
+  const deadline=collecting?row('Spendenfrist',dateAt(due-1)):''
   const choice=collecting?appealChoices(s,a,gap,location):location
   let status
   if(funded&&m.pondUntil) {
@@ -86,8 +86,10 @@ function appealPanel(s,m,location) {
   } else if(!collecting) status=paragraph(gap?cause.failure:cause.success)
   else if(pond) status='<small>Die Sanierung beginnt, sobald das Spendenziel erreicht ist.</small>'
   else status='<small>Bei Erfolg · '+cause.success+'</small>'
-  return '<div class="town-docket appeal">'+row(cause.title,mark(raised)+' / '+mark(target))+
-    (funded?'':meter(100*raised/target))+deadline+(pond&&a.answer>0?row('Dein Beitrag',own):row('Persönlich an',director))+choice+
+  const progress=pond&&collecting?pondFigure(a):row(cause.title,mark(raised)+' / '+mark(target))+
+    (funded?'':meter(100*raised/target))+(collecting&&gap?row('Fehlbetrag',mark(gap)):'')
+  return '<div class="town-docket appeal">'+progress+deadline+
+    (pond&&a.answer>0?row('Dein Beitrag',own):row('Persönlich an',director))+choice+
     status+
     '<details data-fold="appeal"><summary>Antworten der Firmenchefs · '+(a.replies.length+1)+'</summary>'+
     row(director,own)+replies+'</details></div>'+effects

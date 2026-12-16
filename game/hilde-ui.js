@@ -90,6 +90,8 @@ function hildeAction(s,win,action) {
       if(item.topic.key==='orders.invoice') {
         const receipt=document.querySelector('#win-account [data-receipt="'+s.accounts.findIndex(a=>String(a.since)===item.ref)+'"]')
         if(receipt) {
+          const fold=receipt.closest('details')
+          if(fold) fold.open=true
           receipt.classList.add('hilde-receipt')
           receipt.scrollIntoView({block:'center',inline:'nearest'})
         }

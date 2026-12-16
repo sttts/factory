@@ -37,7 +37,7 @@ function boardScope(s,win) {
       (product!=null?' · '+tr(products[product].name):'')+'</option>'
   })
   const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
-    '<b>'+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
+    '<b>'+(win.deskTab==='summary'?sampleImage(s.product,false):'')+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
   return '<div class="desk-scope">'+button('Stammwerk','panel:groupDesk')+select+'</div>'
 }
 
@@ -69,7 +69,8 @@ function setDeskPage(s,win,tab,scope=win.scope,period) {
     const network=tab==='flow'
     const v=win.review=drumView(s,0,network,win.scope)
     if(network&&win.flowFocus?.scope===win.scope) {
-      v.node=v.graph.nodes.get(win.flowFocus.id)||v.node
+      const {id,machine}=win.flowFocus
+      v.node=v.graph.nodes.get(id)||(machine&&[...v.graph.nodes.values()].find(n=>n.machine===machine))||v.node
       v.all=win.flowFocus.all
     }
   }
@@ -180,41 +181,65 @@ function shipmentStamp(day) {
   return language==='de'?(day%MONTH+1)+'. '+dateAt(Math.floor(day/MONTH)):tr(cashDate(day,0))
 }
 
-function loadingWork(o,done) {
-  const remaining=Math.max(0,o.qty-done)
-  return remaining?tr('Noch '+remaining+' zu verladen'):tr('Wartet auf Abholung')
+function deliveryFlag() {
+  return '<svg aria-hidden="true" viewBox="0 0 24 30"><path d="M2 28V2h20v14H2" fill="#fffbed" stroke="currentColor" stroke-width="2.5"/>'+
+    '<path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v7H9z" fill="currentColor"/></svg>'
 }
 
-// The production window and its compact forecast use the same positions and product artwork.
-function loadingTrack(product,{due,now,load}) {
-  const days=Math.max(1,Math.max(due,load)-now)
-  const at=d=>100*Math.max(0,d-now)/days
-  const flag='<svg aria-hidden="true" viewBox="0 0 24 30"><path d="M2 28V2h20v14H2" fill="#fffbed" stroke="currentColor" stroke-width="2.5"/>'+
-    '<path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v7H9z" fill="currentColor"/></svg>'
-  const lineEnd=at(Math.min(load,due))
-  return '<div class="race-track" aria-hidden="true"><i class="race-work" style="width:'+lineEnd+'%"></i>'+
-    '<i class="race-gap" style="left:'+lineEnd+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
-    '<i class="race-flag" style="left:'+at(due)+'%">'+flag+'</i>'+
+// Only the remaining portion measures time, on the desk, in the order book and in both previews.
+function loadingTrack(product,{due,now,start=now,load},progress=0) {
+  const end=Math.max(due??load,load)
+  const at=d=>d===end?100:progress+(100-progress)*Math.max(0,d-now)/Math.max(1,end-now)
+
+  // Keep the full wait visible even when the deadline falls before production starts.
+  const begin=at(start)
+  const wait=begin>progress?'<i class="race-wait" style="left:'+progress+'%;width:'+(begin-progress)+'%"></i>':''
+  const deadline=due==null?'':'<i class="race-gap" style="left:'+at(Math.min(load,due))+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
+    '<i class="race-flag" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
+  return '<div class="race-track" aria-hidden="true" style="--done:'+progress+'%">'+wait+
+    '<i class="race-work" style="left:'+begin+'%;width:'+(at(load)-begin)+'%"></i>'+deadline+
     '<i class="race-load" style="left:'+at(load)+'%">'+sampleImage(product,false)+'</i></div>'
 }
 
-function loadingRace(s,o,plan,done) {
-  const race=deliveryRace(s,o,plan)
+// A stack illustrates the share already handled. Other products fan out instead of stacking like cans.
+function lotProgress(o,done,packed) {
+  const percent=o.qty?Math.max(0,Math.min(100,100*done/o.qty)):0
+  const count=Math.ceil(percent*(o.product===0?12:3)/100)
+  const art=count?sampleImage(o.product,false):''
+  const pile=Array.from({length:count},(_,i)=>
+    '<i style="left:'+i%3*15+'px;bottom:'+Math.floor(i/3)*7+'px;z-index:'+(12-i)+'">'+art+'</i>').join('')
+  const label=tr(packed?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+o.qty)
+  const head='<div class="race-count"><span aria-hidden="true">'+pile+'</span><b>'+label+'</b></div>'
+  return {percent,head,plain:head+'<div class="lot-progress" style="--done:'+percent+'%" aria-hidden="true"></div>'}
+}
+
+function raceHeading(race,progress) {
+  return race.start>race.now?'<div class="race-start">'+tr('Produktionsbeginn')+' <b>'+shipmentStamp(race.start)+'</b></div>':progress.head
+}
+
+function raceOutcome(gap) {
+  const daysText=Math.abs(gap)+(Math.abs(gap)===1?' Tag':' Tage')
+  return tr(gap===0?'Am letzten Tag · kein Puffer':daysText+(gap>0?' Puffer':' zu spät'))
+}
+
+function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}={}) {
+  const race=deliveryRace(s,o,plan,openEnded)
   if(!race) return ''
   const {due,load,gap,risk}=race
+  const progress=lotProgress(o,done,packed)
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
-  const deadline=row('Lieferfrist',shipmentStamp(due))
-  if(load===null) return '<section class="load-race unknown">'+deadline+
+  const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Prämienfrist':'Lieferfrist',shipmentStamp(due))
+  if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
-  const work=loadingWork(o,done)
-  const daysText=Math.abs(gap)+(Math.abs(gap)===1?' Tag':' Tage')
-  const outcome=tr(gap===0?'Am letzten Tag':daysText+(gap>0?' vor der Frist':' zu spät'))
-  const badge=gap===0?outcome:tr('Voraussichtlich {0}').replace('{0}',outcome)
-  const caution=risk==='tight'&&gap>0?'<small>'+tr('Frist gefährdet')+'</small>':''
-  return '<section class="load-race '+risk+'"><div class="race-now"><b>'+tr('Heute')+'</b><span>'+work+'</span></div>'+
-    loadingTrack(o.product,race)+row('Letzte Verladung (Prognose)',shipmentStamp(load))+deadline+
-    '<b class="race-margin">'+(risk==='early'?'✓ ':risk==='late'?'! ':'')+badge+'</b>'+caution+'</section>'
+  // Open-market orders have an estimated completion date but no deadline or buffer.
+  const chart=raceHeading(race,progress)+loadingTrack(o.product,race,progress.percent)+
+    row('Letzte Verladung erwartet',shipmentStamp(load))+deadline
+  if(due===null) return '<section class="load-race">'+chart+'</section>'
+  const caution=risk==='tight'&&gap>0?' · '+tr('Frist gefährdet'):''
+  const sign=risk==='early'?'✓ ':risk==='late'?'! ':'⚠ '
+  return '<section class="load-race '+risk+'">'+chart+
+    '<b class="race-margin">'+sign+raceOutcome(gap)+caution+'</b></section>'
 }
 
 function deskEstimate(s,job,plan) {
@@ -232,22 +257,34 @@ function deskEstimate(s,job,plan) {
 function deskSummary(s,win) {
   const orders=new Map(orderEntries(s).filter(e=>e.stage!=='queued').map(e=>[e.line||0,e]))
   const report=productionDiagnosis(s)
+  const main=report.line?mainCapacity(s):report.capacity
   const cards=[null,...s.lines].filter(line=>win.scope<0||win.scope===(line?.id||0)).map(line=>{
     const id=line?.id||0,p=line?.product??s.product
     const entry=orders.get(id)
     const job=entry?.order
     const waiting=entry?.stage==='pickup'
-    const live=report.ranked.find(r=>r.level==='fault'&&r.lines.has(id))
+    const root=report.ranked.find(r=>r.level!=='opportunity'&&r.lines.has(id))
+    const live=root?.level==='fault'?root:null
     const recent=floorReview(s,null,false,MONTH,id).find(row=>row.scene.product===p)
     const issue=live?problemName(s,live):recent?tr(reviewSubject(s,recent.scene)):''
-    const delivery=job?boardMeter(line?'Verpackt':'Verladen',entry.done,job.qty,entry.done+' / '+job.qty):''
+
+    // Keep each lot's stations and service warnings in sync with its preview, even in the all-lines view.
+    let throughput=''
+    if(job&&!waiting) {
+      const {steps,capacity}=problemRates(s,line,main)
+      const {rates}=problemReport(s,live,capacity,steps,line)
+      const flow={steps,rates,line,stage:root?.stage}
+      const tone=live&&!['busy','overload'].includes(live.kind)?'late':'soon'
+      throughput='<div class="desk-throughput">'+productionDiagram(s,{flow,id:root?.id,tone},true)+'</div>'
+    }
     const plan=job&&(line?sideLoadPlan(s,line):orderPlan(s,job))
-    const time=job?loadingRace(s,job,plan,entry.done):''
+    const time=job?loadingRace(s,job,plan,entry.done,!!line)||lotProgress(job,entry.done,!!line).plain:''
     const remedy=!line&&plan?.issue&&remedyFor(s,plan.issue)
     const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
       line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
-    return '<section class="desk-card"><div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
-      tr(products[p].name)+'</b></div></div>'+delivery+time+packedTrend(s,id,p)+
+    const header=win.scope<0?'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
+      tr(products[p].name)+'</b></div></div>':''
+    return '<section class="desk-card">'+header+throughput+time+packedTrend(s,id,p)+
       (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'
   })
   return cards.join('')+comparisonSummary(s)+deskServices(s,win)+routineOffer(s,'production')
@@ -500,7 +537,11 @@ Wenn der gewählte Taktgeber Teile abnimmt, darf vorne nachgelegt werden. Das Se
 Rückstau dieser Maschine|Backlog at this machine|Blocage de cette machine|Blocco della macchina|Atasco en esta máquina|この機械の滞留|本机积压
 Zeitverlust der Linie|Line delay|Temps perdu sur la ligne|Ritardo della linea|Demora de la línea|ラインの遅れ|产线延误
 Noch {0} zu verladen|{0} still to load|{0} pièces à charger|{0} da caricare|Faltan {0} por cargar|残り{0}個を積み込み|还需装货{0}件
-Letzte Verladung (Prognose)|Last load (forecast)|Dernier chargement prévu|Ultimo carico previsto|Última carga prevista|最終積込予定日|预计最后装货日
+Letzte Verladung erwartet|Last load expected|Dernier chargement prévu|Ultimo carico previsto|Última carga prevista|最終積込予定日|预计最后装货日
+{0} verpackt|{0} packed|{0} emballés|{0} imballati|{0} embalados|{0}個梱包済み|已包装 {0} 件
+{0} Tage Puffer|{0} days to spare|{0} jours de marge|{0} giorni di margine|{0} días de margen|余裕{0}日|余量 {0} 天
+1 Tag Puffer|1 day to spare|1 jour de marge|1 giorno di margine|1 día de margen|余裕1日|余量 1 天
+Am letzten Tag · kein Puffer|Last day · no time to spare|Dernier jour · aucune marge|Ultimo giorno · nessun margine|Último día · sin margen|最終日 · 余裕なし|最后一天 · 无余量
 {0} Tage vor der Frist|{0} days before deadline|{0} jours avant l’échéance|{0} giorni prima della scadenza|{0} días antes del plazo|納期の{0}日前|提前{0}天
 1 Tag vor der Frist|1 day before deadline|1 jour avant l’échéance|1 giorno prima della scadenza|1 día antes del plazo|納期の1日前|提前1天
 Voraussichtlich {0}|Expected {0}|Prévision : {0}|Previsione {0}|Previsión de {0}|予測では{0}|预计{0}

@@ -42,20 +42,19 @@ function boycottPanel(s,p,decision=false) {
   const d=boycottAt(s,p)
   if(!d) return ''
   const threat=d.kind==='pressure',ally=p.rival?.ally
-  const heading=threat?'Lieferboykott angedroht':'Lieferboykott gegen dich'
   const deadline=threat?'Zahlungsfrist':'Letzter Boykottmonat'
   const due=threat?boycottAudit(s,p):Infinity
   const investigate=decision&&!p.rival.audit&&(s.network.reportAfter??0)<=s.month&&rivalAuditMonth(s)<d.until
   const choices=threat?group(button('Zahlen · '+mark(d.amount),'aid:pay',!!p.offer||d.amount>s.money),
     button('Ablehnen · Boykott beginnt','aid:decline',!!p.offer)):''
-  return '<section class="bid boycott-case">'+row(siteFor(p).name,boycottTrade(s,p))+
-    (threat&&ally?.until>s.month?row('Verbündet mit',siteAt(s,ally.id).name):'')+
-    row(heading,products[d.product].material)+(threat?row('Geforderter Betrag',mark(d.amount)):'')+
-    row(deadline,dateAt(d.until-1))+
+  const allyName=threat&&ally?.until>s.month?siteAt(s,ally.id).name:''
+  return '<section class="bid boycott-case">'+boycottFigure(p,d)+
+    (allyName?row('Verbündet mit',allyName):'')+row(deadline,dateAt(d.until-1))+
     meter((d.until*MONTH-s.time)*100/(MONTH*(threat?2:3)))+
     paragraph(threat?'Wenn du ablehnst oder die Frist verpasst, kannst du drei Monate lang nur ein Viertel der freien Ware kaufen.':
       'Du kannst nur ein Viertel der freien Ware kaufen.')+
     '<small>Dein Lager und bestätigte Lieferungen bleiben unangetastet.</small>'+
+    '<small>'+boycottTrade(s,p)+'</small>'+
     (threat&&p.offer?paragraph('Prüft Gebot'):'')+choices+
     (due<d.until?row('Prüfung',dateAt(due)):'')+
     (investigate?row(reportButton(s,p),dateAt(rivalAuditMonth(s)))+
@@ -113,7 +112,7 @@ function rivalPanel(s,p) {
   const inside=canSeeWorks(s,p)||r.intelUntil>s.month
   const product=siteFor(p).product
   const lead=product==null?'':row('Produkt',button(products[product].name,'readTech:'+productTech(product)))
-  const header=stop+lead+contact+parent+children+rescuePanel(s,p)+style+insiderLink(s,p)+
+  const header=stop+lead+contact+parent+children+rescuePanel(s,p)+style+worksAccessPanel(s,p)+insiderLink(s,p)+
     (r.insight>s.month?row('Verhandlungslimit · 1 %',dateAt(r.insight)):'')+
     (inside&&r.study?.copied?row('Fremde Pläne',products[r.study.product].name+' · '+dateAt(r.study.until)):'')+
     (r.loan?row('Rückzahlung · '+dateAt(r.loan.due),mark(Math.ceil(r.loan.amount*1.08))):'')+

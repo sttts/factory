@@ -3,12 +3,17 @@
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
 function openDeal(item) {
   const {key,panel,id}=item
-  if(key==='order') {
+  if(key==='order'||key==='holiday') {
     openPanel('order','all')
     const win=$('#win-order')
     if(win) {
-      win.fromCounter=true
-      win.querySelector('.proposals button,.order-slip,.order-new button').focus({preventScroll:true})
+      win.fromCounter=key==='order'
+      win.bonusOrder=key==='holiday'?state.job:null
+      refreshOrders(win,state)
+      const target=key==='holiday'&&win.querySelector('.lot-choice:not([hidden]) [data-queue=holiday]')
+      if(target) target.closest('article').scrollIntoView({block:'start'})
+      const focus=target||win.querySelector('.proposals button,.order-slip,.order-new button')
+      focus.focus({preventScroll:true})
     }
     return
   }
@@ -27,6 +32,14 @@ function openDeal(item) {
     if(id) return showProblem(id)
     if(!productionDesk(panels.lastElementChild)) openPanel('production')
     return turnDesk(state,panels.lastElementChild,'summary',-1)
+  }
+  if(key==='credit') {
+    openPanel('bank')
+    const win=$('#win-bank')
+    win.bankPage=state.loans.length?'loans':'line'
+    delete win.bankTarget
+    refreshPanel(win)
+    return
   }
   if(panel==='product') return showOffer()
   if(panel==='land') return showLot(id)
@@ -252,10 +265,15 @@ function orderDiagram(s,item) {
     const clock=dealClock(Math.abs(margin))
     const result=margin<=0?'! '+tr('Verzug')+' '+clock:
       race.risk==='tight'?'! '+tr('Frist gefährdet'):'✓ '+tr('Zeitpuffer')+' '+clock
-    return '<section class="load-race '+race.risk+'"><div class="race-now"><b>'+tr(products[product].name)+
-      '</b><span>'+loadingWork(entry.order,entry.done)+'</span></div>'+loadingTrack(product,race)+
+    const progress=lotProgress(entry.order,entry.done,!!entry.line)
+    const title=item.key==='holiday'?'★ '+tr('Weihnachtsprämie')+' · +32 M':tr(products[product].name)
+    const heading=race.start>race.now?entry.order.qty+' × '+title:title
+    return '<section class="load-race '+race.risk+'"><strong>'+heading+'</strong>'+raceHeading(race,progress)+
+      loadingTrack(product,race,progress.percent)+
       '<b class="race-margin">'+result+'</b></section>'
   }
+
+  if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachtsprämie'),tr('Prognose offen'))
 
   // Open-market sales have no deadline. A blocked job has no credible finish date.
   const offer=entry?.order||s.proposals?.[0]
@@ -271,7 +289,7 @@ function dealFigure(art,name,note='') {
 }
 
 // The bar lengths compare the same monthly capacities as the production desk, with a single line total.
-function productionDiagram(s,item) {
+function productionDiagram(s,item,desk=false) {
   const {steps,rates,line,stage}=item.flow
   const lot=line||s.job
   if(!lot) return dealFigure(sampleImage(s.product,false),tr(products[s.product].name))
@@ -284,11 +302,15 @@ function productionDiagram(s,item) {
   const slowest=steps.filter(k=>rates[k]===min)
   const stations=steps.map((k,i)=>{
     const issue=!halted&&stage===k
+    const limit=desk&&min>0&&slowest.length===1&&slowest[0]===k
     const machine=machines[k]
     const stop=issue&&item.id?.startsWith('press:')?item.id:machine?floorKey(s,machine):k
     const width=Math.round(100*values[i]/max)
-    return '<span class="'+(issue?item.tone:'')+'"><canvas data-stop="'+stop+'" aria-hidden="true"></canvas>'+
-      '<i><i style="width:'+width+'%"></i></i>'+(issue?'! ':'')+tr(stages[k].name)+'</span>'
+    const art='<canvas data-stop="'+stop+'" aria-hidden="true"></canvas><i><i style="width:'+width+'%"></i></i>'
+    const label=(issue?'! ':'')+tr(stages[k].name)
+    const tone=issue?item.tone:limit?'soon':''
+    if(desk) return '<button data-action="drumNode:'+stop+'" class="'+tone+'">'+art+label+'</button>'
+    return '<span class="'+tone+'">'+art+label+'</span>'
   })
   const amount=Math.floor(min)+' '+tr(products[lot.product].name)
   const bottleneck=min>0&&slowest.length===1?tr('Flaschenhals {0}').replace('{0}',tr(stages[slowest[0]].name))+' · ':''
@@ -343,11 +365,12 @@ function labChoices(s) {
 
 function dealDiagram(s,item,host) {
   let card
-  if(item.key==='order') card=orderDiagram(s,item)
+  if(item.key==='order'||item.key==='holiday') card=orderDiagram(s,item)
   else if(item.key==='production') card=productionDiagram(s,item)
   else if(item.key==='lab') card=labDiagram(s,item)
-  else return false
-  if(item.key!=='lab') {
+  else card=businessPreview(s,item)
+  if(!card) return false
+  if(item.key==='order'||item.key==='production'||item.key==='offers') {
     const {scope,label}=dealResponsibility(s,item)
     const prefix=item.key==='production'&&!item.service?'':scope+' · '
     card+='<div class="task-mode">'+prefix+label+'</div>'
@@ -356,6 +379,8 @@ function dealDiagram(s,item,host) {
   // Keep the illustrated strips in place between clock ticks.
   if(host.firstElementChild?.taskCard===card) return true
   host.innerHTML='<div class="task-diagram">'+card+'</div>'
+  if(!['order','production','holiday','lab'].includes(item.key)) translateTree(host)
+  paintBusinessArt(host)
   if(item.key==='production') paintReviewPath(s,host)
   if(item.key==='lab') drawBuildSamples(host,s)
   host.firstElementChild.taskCard=card
@@ -682,14 +707,29 @@ function installDealMenus() {
     } else {
       const {order,line}=btn.closest('article').entry
       if(action==='move'&&btn.dragged&&e.detail) return
-      if(action==='details'||action==='move') win.expandedOrder=win.expandedOrder===order?null:order
+      if(action==='forecast') {
+        win.chartChoices??=new WeakMap()
+        win.chartChoices.set(order,{mode:btn.mode,open:btn.getAttribute('aria-expanded')!=='true'})
+      } else if(action==='holiday'||action==='contract') win.bonusOrder=action==='holiday'?order:null
+      else if(action==='details'||action==='move') win.expandedOrder=win.expandedOrder===order?null:order
       else if(action==='line') return openDeal({panel:'object',id:line})
-      else editOrder(state,order,action)
+      else if(action==='promote') {
+        // Never displace a different customer if the current batch finished during a tap.
+        const index=state.orderQueue.indexOf(order)
+        if(index>0&&state.orderQueue[index-1]===btn.previousLot) editOrder(state,order,'up')
+        updateUI(true)
+        const slip=[...win.querySelectorAll('#orderRows article')].find(row=>row.entry.order===order)?.firstElementChild
+        slip?.focus({preventScroll:true})
+        slip?.scrollIntoView({block:'nearest'})
+        return
+      } else editOrder(state,order,action)
     }
     updateUI(true)
     if(!btn.isConnected) return
     const slip=btn.closest('article')?.firstElementChild
-    if(slip&&(action==='details'||action==='move')&&slip.getAttribute('aria-expanded')==='true') {
+    if(action==='forecast'&&btn.getAttribute('aria-expanded')==='true') {
+      btn.closest('article').querySelector('.order-forecast').scrollIntoView({block:'nearest'})
+    } else if(slip&&(action==='details'||action==='move')&&slip.getAttribute('aria-expanded')==='true') {
       slip.scrollIntoView({block:'start'})
     } else btn.scrollIntoView({block:'nearest'})
   })
@@ -699,7 +739,7 @@ function installDealMenus() {
 function beginOrderMove(e) {
   if(!e.isPrimary||e.button!==0) return
   const grip=e.currentTarget,source=grip.closest('article'),list=source.parentElement
-  const scroller=list.closest('.content'),game=state
+  const scroller=list.closest('.content'),game=state,startScroll=scroller.scrollTop
   grip.dragged=false
   grip.setPointerCapture(e.pointerId)
   let target,frame,y=e.clientY
@@ -736,9 +776,15 @@ function beginOrderMove(e) {
     const bounds=scroller.getBoundingClientRect()
     if(target&&event.clientX>=bounds.left&&event.clientX<=bounds.right) moveOrder(game,source.entry.order,target.entry.order)
   }
+  grip.onpointercancel=()=>{
+    // A system gesture cancels the tentative move and any automatic scrolling along with it.
+    cancelAnimationFrame(frame)
+    if(game===state) scroller.scrollTop=startScroll
+    grip.dragged=false
+  }
   grip.onlostpointercapture=()=>{
     cancelAnimationFrame(frame)
-    grip.onpointermove=grip.onpointerup=grip.onlostpointercapture=null
+    grip.onpointermove=grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=null
     target?.removeAttribute('data-drop')
     source.classList.remove('moving')
     if(grip.dragged&&game===state) {
@@ -748,17 +794,26 @@ function beginOrderMove(e) {
   }
 }
 
-function orderRow({order,stage}) {
+function orderRow({order,stage,line}) {
   const row=document.createElement('article')
   row.dataset.stage=stage
   row.innerHTML='<button class="order-slip" data-queue="details">'+researchSample(productTech(order.product))+
-    '<span><strong></strong><small></small><small></small></span><span class="order-money"><b></b><small></small></span><i></i></button>'
+    '<span><strong></strong><small></small><small></small></span><span class="order-money"><b></b><small></small></span><i></i></button>'+
+    '<button data-queue="forecast" data-intent="view"><svg aria-hidden="true" viewBox="0 0 22 8">'+
+    '<path d="M2 1.5 11 6.5 20 1.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
   const detail=document.createElement('div')
   detail.className='order-detail'
+  if(stage!=='queued') {
+    const block=document.createElement('div')
+    block.className='order-forecast'
+    block.innerHTML=line?'<div></div>':'<div class="lot-choice"><button data-queue="contract" data-intent="filter"></button>'+
+      '<button data-queue="holiday" data-intent="filter"></button></div><div></div>'
+    row.append(block)
+  }
   if(stage==='queued') {
     const grip=document.createElement('button')
     grip.dataset.queue='move'
-    grip.textContent='↕'
+    grip.innerHTML='<span aria-hidden="true">↕</span>'
     grip.onpointerdown=beginOrderMove
 
     // A native fling can swallow the next tap. Keep taps and long presses on the grip itself.
@@ -774,6 +829,12 @@ function orderRow({order,stage}) {
       grip.focus()
     }
     row.append(grip)
+
+    // Keep a late delivery and its remedy in view without expanding the full account.
+    const warning=document.createElement('div')
+    warning.className='order-forecast queue-warning'
+    warning.innerHTML='<div></div><div class="queue-rescue"><button data-queue="promote"></button><span><b></b><small></small></span></div>'
+    row.append(warning)
     const remove=bindingOrder(order)?'':'<button data-queue="remove">'+tr('Vormerkung entfernen')+'</button>'
     detail.innerHTML='<div class="order-controls"><button data-queue="up">↑</button><button data-queue="down">↓</button>'+remove+
       '</div><small class="order-effect"></small>'
@@ -783,8 +844,70 @@ function orderRow({order,stage}) {
   return row
 }
 
-function renderOrderRow(row,entry,n,plan,figures) {
-  const {order,stage,line,left,done}=entry
+// The swap was priced on the same schedule as both order slips. Name the customer who must wait.
+function showQueueRescue(s,rescue,order,index,plan,swaps) {
+  const btn=rescue.firstElementChild
+  const previous=s.orderQueue[index-1],after=swaps?.get(previous)
+  const gain=after&&!after.issue?Math.floor(plan.load)-Math.floor(after.earlier.load):0
+  btn.hidden=gain<=0
+  btn.previousLot=previous
+  rescue.classList.remove('conflict')
+  let effect=tr(after?.issue?'Termin offen':previous?'Kein Zeitgewinn durch Vorziehen':'Bereits als Nächstes geplant')
+  let impact=''
+  if(gain>0) {
+    const next=deliveryRace(s,order,after.earlier)
+    effect=tr('Danach')+' '+(next.risk==='tight'?tr('Frist gefährdet'):raceOutcome(next.gap))
+    const delay=deliveryRace(s,previous,after)
+    const customer=tr(previous.name||previous.customer||products[previous.product].name)
+    const cost=after.penalty?' · −'+tr(mark(after.penalty)):''
+    const safe=!delay||delay.risk==='early'
+    impact=delay?.gap<0?'⚠ '+tr('{0} dann zu spät').replace('{0}',customer)+cost:
+      (safe?'':'⚠ ')+customer+' · '+tr(!delay?'Ohne Lieferfrist':safe?'Bleibt pünktlich':'Frist gefährdet')
+    btn.classList.toggle('primary-action',safe)
+    rescue.classList.toggle('conflict',!safe)
+    setLabel(btn,'↑ '+tr('Vorziehen'))
+  }
+  setLabel(rescue.querySelector('b'),effect)
+  setLabel(rescue.querySelector('small'),impact)
+}
+
+// Each chevron toggles just one timeline. New delays and production starts override a manual fold.
+function showOrderForecast(win,s,row,entry,plan,bonus,n,swaps) {
+  const {order,stage,line,done}=entry
+  const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
+  const selected=bonus||{order,plan,done}
+  const late=selected.plan&&deliveryRace(s,selected.order,selected.plan)?.risk==='late'
+  const mode=stage+(bonus?'-bonus':'')+(late?'-late':'')
+  const choice=win.chartChoices?.get(order)
+  if(choice&&choice.mode!==mode) win.chartChoices.delete(order)
+  const open=choice?.mode===mode?choice.open:order===s.job||late||order===win.expandedOrder
+  const chart=open&&plan?loadingRace(s,selected.order,selected.plan,selected.done,!!line,{holiday:!!bonus,openEnded:true}):''
+  toggle.mode=mode
+  toggle.hidden=!plan
+  toggle.setAttribute('aria-expanded',String(!!chart))
+  toggle.setAttribute('aria-label',actionHelp('queue','forecast')+' '+tr(order.name||order.customer||products[order.product].name))
+  block.hidden=!chart
+  updateOrderSection(n?block.firstElementChild:block.lastElementChild,chart)
+  if(!chart) return false
+  if(n) {
+    const rescue=block.lastElementChild
+    rescue.hidden=!late
+    if(late) showQueueRescue(s,rescue,order,n-1,plan,swaps)
+    return true
+  }
+  const choices=block.querySelector('.lot-choice')
+  if(choices) choices.hidden=s.network.holiday!=='offen'||order.qty<24||done>=24
+  if(choices&&!choices.hidden) {
+    setLabel(choices.firstElementChild,tr('Auftrag'))
+    setLabel(choices.lastElementChild,'★ '+tr('Weihnachtsprämie')+' · +32 M')
+    choices.firstElementChild.setAttribute('aria-pressed',String(!bonus))
+    choices.lastElementChild.setAttribute('aria-pressed',String(!!bonus))
+  }
+  return true
+}
+
+function renderOrderRow(row,entry,n,plan,figures,forecast,bonus) {
+  const {order,stage,line,done}=entry
   row.entry=entry
   const slip=row.firstElementChild
   const queued=stage==='queued'
@@ -793,10 +916,13 @@ function renderOrderRow(row,entry,n,plan,figures) {
   const product=tr(products[order.product].name)+(model?' · '+tr(model.model):'')
   const customer=tr(order.name||order.customer)
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))
-  const due=order.spot?'':' · '+tr(dateAt(order.due))
-  const label=queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
+  // The clock, month and warning must all refer to the displayed deadline.
+  const target=bonus?.order||order
+  const due=target.spot?'':' · '+tr(dateAt(target.due))
+  const left=bonus?.left??entry.left
+  const label=bonus?'Prämie':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
   const risk=plan?.issue||plan?.late
-  setLabel(slip.querySelector('strong'),title+(queued?'':done+' / ')+order.qty+' × '+product)
+  setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)
   setLabel(slip.querySelector('span small:last-child'),(risk?'⚠ ':'')+tr(label)+due)
   slip.classList.toggle('at-risk',!!risk)
@@ -809,9 +935,10 @@ function renderOrderRow(row,entry,n,plan,figures) {
     const grip=row.querySelector('[data-queue=move]')
     grip.hidden=state.orderQueue.length<2
     grip.setAttribute('aria-label',actionHelp('queue','move')+' '+product)
+    const promoted=forecast&&plan.late&&!row.querySelector('[data-queue=promote]').hidden
     for(const btn of row.querySelector('.order-controls').children) {
       const key=btn.dataset.queue
-      btn.hidden=grip.hidden&&key!=='remove'
+      btn.hidden=grip.hidden&&key!=='remove'||key==='up'&&promoted
       btn.disabled=key==='up'&&n===1||key==='down'&&n===state.orderQueue.length
       btn.setAttribute('aria-label',actionHelp('queue',key)+' '+product)
     }
@@ -848,22 +975,30 @@ function refreshOrders(win,s) {
   updateOrderSection(win.querySelector('.order-history'),orderHistory(s))
 
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
-  const swaps=s.orderQueue.includes(win.expandedOrder)?new Map():null
+  const swaps=s.orderQueue.length>1?new Map():null
   const plans=scheduleOrders(s,s.orderQueue,swaps)
   for(const [index,entry] of visible.entries()) {
-    const row=prior.get(entry.order)||orderRow(entry)
+    let row=prior.get(entry.order)
+    if(row&&row.dataset.stage!==entry.stage) {
+      row.remove()
+      row=null
+    }
+    row??=orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
     const plan=plans.get(entry.order),figures=orderFigures(s,entry.order,plan)
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
-    renderOrderRow(row,entry,n,plan,figures)
+    const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const expanded=win.expandedOrder===entry.order
+    const side=entry.line&&s.lines.find(l=>l.id===entry.line)
+    const forecast=showOrderForecast(win,s,row,entry,side?sideLoadPlan(s,side):plan,bonus,n,swaps)
+    renderOrderRow(row,entry,n,bonus?.plan||plan,figures,forecast,bonus)
     row.firstElementChild.setAttribute('aria-expanded',String(expanded))
     const detail=row.querySelector('.order-detail')
     detail.hidden=!expanded
     if(expanded) {
       if(n) renderQueuePreview(row,n-1,plans,swaps)
-      updateOrderSection(detail.firstElementChild,orderDetail(s,entry,figures))
+      updateOrderSection(detail.firstElementChild,orderDetail(s,entry,figures,forecast&&!bonus))
     }
   }
   for(const row of prior.values()) row.remove()
@@ -913,7 +1048,16 @@ function refreshSuppliers(s) {
   setLabel($('#supplySettings span'),mode?.label||'')
   setLabel($('#supplyOwner'),mode&&supervision(s,0,'buying')?mode.owner:'')
   supplyDiagram(s,purchaseStatus(s,stock,loads,plan),$('#supplyBreakdown'))
-  setLabel($('#supplyTiming'),timing)
+  const line=$('#supplyTiming')
+  const split=timing.split('\n')
+  if(line.text!==timing) {
+    line.text=timing
+    line.replaceChildren(...split.map((text,i)=>{
+      const part=document.createElement(i?'strong':'span')
+      part.textContent=text
+      return part
+    }))
+  }
   $('#supplyTiming').classList.toggle('loss',gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))
   product.setAttribute('aria-label',tr('Einkauf'))
@@ -960,7 +1104,7 @@ function refreshSuppliers(s) {
     return
   }
   if(failed) return setLabel(inbound,'')
-  setLabel(inbound,limit?tr('Bestellen')+' · '+tr(products[id].material)+' · '+vendors[s.vendor]:tr(issue))
+  setLabel(inbound,limit?tr(products[id].material+' bestellen'):tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{
       const btn=document.createElement('button')
@@ -987,9 +1131,166 @@ function renderQueuePreview(row,index,plans,swaps) {
     const affected=queue[offset<0?index-1:index]
     const before=plans.get(affected)
     const after=swaps.get(affected)
-    const delay=after.issue||before.issue?tr('Termin offen'):'+'+tr(Math.max(0,Math.ceil(after.load-before.load))+' Tage')
-    const late=after.late?' ⚠ −'+tr(mark(after.penalty)):''
-    changes.push((offset<0?'↑ ':'↓ ')+tr('Später')+' · '+describe(affected)+' · '+delay+late)
+    const delay=after.issue||before.issue?tr('Termin offen'):'+'+tr(Math.max(0,Math.floor(after.load)-Math.floor(before.load))+' Tage')
+    const gap=after.late&&deliveryRace(state,affected,after)?.gap
+    const rescue=offset<0&&row.querySelector('[data-queue=up]').hidden
+    const effect=gap<0?'⚠ '+raceOutcome(gap)+(rescue?'':' · −'+tr(mark(after.penalty))):delay
+    changes.push((offset<0?'↑ ':'↓ ')+tr('Später')+' · '+describe(affected)+' · '+effect)
   }
   setLabel(row.querySelector('.order-effect'),changes.join('\n'))
+}
+
+// A strip preview and its open window share the same subject, illustration and monetary unit.
+function businessCard(art,title,detail,amount='',tone='') {
+  return '<div class="business-card '+tone+'"><span class="business-art">'+art+'</span>'+
+    '<div><b>'+title+'</b><small>'+detail+'</small></div>'+(amount?'<strong>'+amount+'</strong>':'')+'</div>'
+}
+function receiptCard(a) {
+  const icon=products[a.product]?sampleImage(a.product,false):toolMark('cargo')
+  return businessCard(icon,a.name,'Erwartet im '+dateAt(a.month),flowAmount(a.amount,true),'gain')
+}
+function receiptCards(s) {
+  if(!s.accounts.length) return ''
+  const cards=Object.entries(s.accounts).sort(([,a],[,b])=>a.month-b.month).map(([i,a])=>
+    '<div data-receipt="'+i+'">'+receiptCard(a)+'</div>')
+  return '<section class="receipt-cards">'+cards[0]+link('Zahlungskalender','cash')+
+    (cards.length>1?panelFold('receipts','Zahlungseingänge · '+cards.length,cards.slice(1).join('')):'')+'</section>'
+}
+function offerFigure(o) {
+  return businessCard(sampleImage(o.product,false),o.qty+' × '+products[o.product].name,o.name,unitMark(o.price)+' je Stück')
+}
+function auctionFigure(s,a) {
+  const name=a.leader?siteAt(s,a.leader).name:companyLabel(s.identity)
+  return businessCard(toolMark('district'),a.leader?'Überboten':'Führend',name,mark(a.price),a.leader?'risk':'gain')
+}
+function lotFigure(s,lot,title) {
+  const name=siteOwned(s,title.owner)?companyLabel(s.identity):siteAt(s,title.owner).name
+  return businessCard(toolMark('district'),lot.town,'<span>Zuschlag</span> · '+name,mark(title.price))
+}
+function boycottFigure(p,d) {
+  const threat=d.kind==='pressure'
+  const title=threat?'Lieferboykott angedroht':'Lieferboykott gegen dich'
+  const amount=threat?'<small>Schutzgeld</small>'+mark(d.amount):''
+  return businessCard(sampleImage(d.product,true),siteFor(p).name,
+    '<span>'+title+'</span> · <span>'+products[d.product].material+'</span>',amount,'risk')
+}
+
+// Draw the actual vehicles with the shipment's cargo, era and load. Reuse the image across clock updates.
+const businessPictures=new Map()
+function businessPicture(key,draw) {
+  if(!businessPictures.has(key)) {
+    const canvas=document.createElement('canvas'),prior=ctx
+    canvas.width=500
+    canvas.height=390
+    try {
+      setup(canvas.getContext('2d'))
+      ctx.scale(2,2)
+      ctx.translate(125,130)
+      draw()
+      if(businessPictures.size>=32) businessPictures.clear()
+      businessPictures.set(key,canvas)
+    } finally {setup(prior)}
+  }
+  return '<canvas width="500" height="390" aria-hidden="true" data-business-art="'+key+'"></canvas>'
+}
+function paintBusinessArt(host) {
+  for(const canvas of host.querySelectorAll('canvas[data-business-art]')) {
+    const source=businessPictures.get(canvas.dataset.businessArt)
+    if(source) canvas.getContext('2d').drawImage(source,0,0)
+  }
+}
+function businessRoute(from,to,art) {
+  return '<div class="business-route"><b>'+from+'</b><span>'+art+'</span><b>'+to+'</b></div>'
+}
+function visitRoute(s,v) {
+  const name=siteAt(s,v.id).name,back=v.stage==='back'
+  return businessRoute(back?name:'Stammwerk',back?'Stammwerk':name,carPortrait(directorCars[v.car],directorEra(s,v)))
+}
+function tripFigure(s,t) {
+  const pose={vx:1,vy:0},frame=freightFrame(t,pose,year(s))
+  const art=businessPicture(['truck',shopEra(s),t.type,!!frame.bed,t.returning,t.qty,t.material].join(':'),()=>{
+    if(!t.type) ctx.scale(1.25,1.25)
+    worksTruck(t,pose,frame)
+  })
+  const {left}=deliveryClock(t)
+  const cargo=t.returning?'Leerfahrt':t.qty+'/'+vehicles[t.type].lot+' × '+products[t.material].material
+  const cost=t.fee==null?'':' · '+mark(t.fee)
+  return businessRoute(addresses[t.returning?t.to:t.from].town,addresses[t.returning?t.from:t.to].town,art)+
+    row('<span>'+cargo+'</span> · <span>'+vehicles[t.type].name+'</span>'+cost,t.queued?'Wartet auf freien Weg':'≈ '+dealClock(left))
+}
+function railFigure(s,t) {
+  const era=shopEra(s)
+  const cars=Array.from({length:t.cars},(_,i)=>{
+    const load=i<t.unloaded?null:t.product
+    return businessPicture(['rail',era,i,load].join(':'),()=>{
+      wagonRunningGear(0)
+      wagonBody(era,i,load)
+    })
+  })
+  const left=railRun+(t.cars-1+railDrop)*railCycle-t.elapsed
+  const eta=railPaused(s,t)?'Entladung unterbrochen':t.unloaded===t.cars?'✓ '+tr('Entladen'):
+    '<span>Entladen in</span> '+dealClock(left)
+  return '<div class="business-train"><div>'+cars.join('')+'</div><div><b>'+railInbound(s)+' × '+products[t.product].material+' im Zug</b>'+
+    '<small><span>'+railStage(s,t)+'</span> · <span>Entladen</span> '+t.unloaded+'/'+t.cars+'</small></div></div>'+
+    row(eta,'<span>Gleis frei in</span> '+dealClock(railDuration(t)-t.elapsed))
+}
+function pondFigure(a) {
+  const {raised,target,gap}=appealBalance(a)
+  const art=businessPicture('pond',()=>ctx.drawImage(pondIcon(),-106,-117,212,185))
+  return businessCard(art,townCauses.pond.title,meter(100*raised/target)+mark(raised)+' / '+mark(target)+
+    (gap?' · <span>Fehlbetrag</span> '+mark(gap):' · ✓'))
+}
+
+// A preview never contains an action. Aggregated tiles describe the entire batch.
+function businessPreview(s,item) {
+  const {key,id}=item
+  if(key==='offers') {
+    if(s.skills.length>1) return businessCard(toolMark('cargo'),'Kundenanfragen',item.detail,'Ende '+dateAt(s.month))
+    const o=s.contracts[s.skills[0]],plan=offerQuote(s,o.product).plan
+    return offerFigure(o)+(plan.risk||plan.late?row('⚠ '+tr('Liefertermin gefährdet'),plan.late?'−'+mark(plan.penalty):dateAt(o.due)):row('Lieferfrist',dateAt(o.due)))
+  }
+  if(key==='tender') {
+    const o=tenderFor(s)
+    return offerFigure(o)+row('Lieferfrist',dateAt(o.due))
+  }
+  if(key==='cash') {
+    const payment=nextReceivable(s)
+    if(!payment) return ''
+    const due=s.accounts.filter(a=>a.month===payment.month)
+    return due.length===1?receiptCard(due[0]):businessCard(toolMark('cargo'),'Zahlungseingänge · '+due.length,
+      'Erwartet im '+dateAt(payment.month),flowAmount(payment.amount,true),'gain')
+  }
+  if(key==='credit') {
+    const bill=bankBill(s)
+    return businessCard(businessPicture('bank',()=>ctx.drawImage(panelCanvases.get('bank'),-103,-112,206,176)),'<span>Restschuld</span> · '+bankMark(s.debt),
+      'Rate im '+dateAt(s.month+1),'−'+unitMark(bill.total))+row('Davon Zinsen',unitMark(bill.interest))
+  }
+  if(key==='auction'&&s.network.auction) return auctionFigure(s,s.network.auction)
+  if(key.startsWith('lot:')) {
+    const title=s.network.land?.[id]
+    if(title) return lotFigure(s,addresses[id],title)+
+      (title.plan?row('Im Bau',products[title.plan.product].name):'')
+  }
+  if(key.startsWith('plant:')||key.startsWith('rival:')) {
+    const p=plantAt(s,id)
+    if(!p) return ''
+    const site=siteFor(p),d=boycottAt(s,p)
+    if(key.startsWith('rival:')&&d) return boycottFigure(p,d)+row('Zahlungsfrist',dateAt(d.until-1))
+    const amount=p.counter||p.offer?.amount
+    return businessCard('<img alt="" src="'+portrait(site.look,site.look)+'">',site.owner,site.name,amount?mark(amount):'')+
+      (amount?row(item.title,'<span>Restkasse</span> '+bankMark(s.money-amount)):'')
+  }
+  if(key==='pond'&&!item.atPond&&s.mayor?.appeal) return pondFigure(s.mayor.appeal)
+  if(key==='rail'&&s.rail?.train) return railFigure(s,s.rail.train)
+  if(key.startsWith('trip:')) {
+    const t=s.network.trips.find(t=>key==='trip:'+t.from+':'+t.to)
+    if(t) return tripFigure(s,t)
+  }
+  if(key==='visit'&&s.visit) {
+    const v=s.visit
+    if(v.stage!=='meeting') return visitRoute(s,v)
+    const [image,person]=visitPortrait(s,v)
+    return businessCard(image,person,visitRoles[v.kind]+' · '+siteAt(s,v.id).name)
+  }
+  return ''
 }

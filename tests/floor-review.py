@@ -39,12 +39,32 @@ def try_views(browser, width):
         (page.touchscreen.tap if touch else page.mouse.click)(*coords[:2])
 
     # The sample is computed from ordinary production and must never enter the real save list.
-    page.goto(game.as_uri())
+    page.goto(game.as_uri(), timeout=30000)
     page.wait_for_selector('#win-production .desk-card')
-    assert page.locator('.desk-card').get_by_text('12 / 84').is_visible()
-    assert page.locator('.race-now span').inner_text() == 'Noch 72 zu verladen'
-    assert page.locator('.race-margin').inner_text() == '✓ Voraussichtlich 22 Tage vor der Frist'
+    assert page.locator('.race-count b').inner_text() == '12 / 84 verladen'
+    assert not page.locator('.desk-card > .desk-meter').count()
+    assert page.locator('.race-margin').inner_text() == '✓ 22 Tage Puffer'
     assert page.locator('.race-caption strong').all_inner_texts() == ['8. Jul 1951', '30. Jul 1951']
+
+    # The green share uses actual quantity. The remaining distance compares the two dates.
+    assert js("""()=>{
+        const track=document.querySelector('.desk-card .race-track')
+        const done=parseFloat(getComputedStyle(track).getPropertyValue('--done'))
+        const work=track.querySelector('.race-work')
+        const can=parseFloat(track.querySelector('.race-load').style.left)
+        const flag=parseFloat(track.querySelector('.race-flag').style.left)
+        return Math.abs(done-100*12/84)<.001&&Math.abs(parseFloat(work.style.left)-done)<.001&&
+            Math.abs(parseFloat(work.style.width)+done-can)<.001&&can<flag&&
+            getComputedStyle(work,'::after').animationName==='none'
+    }""")
+
+    # Each live stage opens its own material flow and keeps the summary available on return.
+    for stop, name in [('press:0', 'Abkantbank'), ('cart', 'Teilewagen'), ('table:1', 'Packtisch 1'), ('lift', 'Stapler')]:
+        action('drumNode:' + stop)
+        assert focus(name)
+        action('floorTab:summary')
+        assert page.locator('.race-count b').inner_text() == '12 / 84 verladen'
+
     # Exercise the inclusive deadline and the date projection without changing a signed contract.
     assert js("""()=>{
         const o=state.job
@@ -60,12 +80,23 @@ def try_views(browser, width):
         const tight=example({load:end-10,range:[end-15,end+2]})
         const unknown=example({load:null,issue:'Fahrer fehlt'})
         const spot=loadingRace(state,{...o,spot:true},{load:end+4},12)
+        const packed=document.createElement('div')
+        packed.innerHTML=loadingRace(state,o,{load:end-1},12,true)
         const marker=(pane,kind)=>parseFloat(pane.querySelector('.race-'+kind).style.left)
-        return normal.textContent.includes('18 Tage vor der Frist')&&marker(normal,'load')<marker(normal,'flag')&&
+        const short=document.createElement('div')
+        short.className='desk-card'
+        short.innerHTML=loadingRace(state,{...o,qty:124}, {load:end-1},123)
+        document.querySelector('#win-production .content').append(short)
+        const flag=short.querySelector('.race-flag'), load=short.querySelector('.race-load')
+        const fits=flag.getBoundingClientRect().bottom<=load.getBoundingClientRect().top&&
+            getComputedStyle(short.querySelector('.race-work'),'::after').display==='none'
+        short.remove()
+        return fits&&packed.textContent.includes('12 / 84 verpackt')&&
+            normal.textContent.includes('18 Tage Puffer')&&marker(normal,'load')<marker(normal,'flag')&&
             last.textContent.includes('letzten Tag')&&marker(last,'load')===marker(last,'flag')&&
             late.textContent.includes('15 Tage zu spät')&&marker(late,'load')>marker(late,'flag')&&
             tight.textContent.includes('Frist gefährdet')&&unknown.textContent.includes('Fahrer fehlt')&&
-            !unknown.querySelector('.race-track')&&!spot
+            unknown.querySelector('.lot-progress')&&!unknown.querySelector('.race-track')&&!spot
     }""")
     assert page.locator('.desk-trend i').count() == 10
     choose('[data-fold="desk-estimate"] summary')
@@ -127,7 +158,7 @@ def try_views(browser, width):
                 turnDesk(state,w,view)
                 const c=w.querySelector('.content')
                 if(c.scrollWidth>c.clientWidth+1) return false
-                if(code!=='de'&&/22 Tage vor der Frist|In 30 Tagen insgesamt|Wenig Vorrat|Vor dem Teilewagen/.test(c.innerText)) return false
+                if(code!=='de'&&/22 Tage Puffer|Letzte Verladung erwartet|84 verladen|In 30 Tagen insgesamt|Wenig Vorrat|Vor dem Teilewagen/.test(c.innerText)) return false
             }
         }
         setLanguage('de')

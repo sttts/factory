@@ -195,8 +195,7 @@ footer:has(#dealPreview) { z-index:199 }
 /* Keep the pictures and the result centred above the full card, including on the phone. */
 .task-diagram { text-align:center; font-size:14px; line-height:1.15; padding-top:4px; overflow-wrap:anywhere }
 .task-diagram .load-race { margin:0; border:0; padding:0; background:none }
-.task-diagram .race-now { justify-content:center; font-size:14px }
-.task-diagram .race-track { margin:23px 23px 33px }
+.task-diagram .race-count { font-size:15px; justify-content:center; margin-right:12px }
 .task-diagram .race-margin { padding:0; border:0; font-size:15px }
 .task-mode { margin-top:4px; color:#644f2c; font-size:13px }
 .task-flow,.task-samples { display:flex; justify-content:center; align-items:start; gap:5px; margin:3px 0 }
@@ -303,16 +302,53 @@ footer:has(#dealPreview) { z-index:199 }
 .order-slip .order-money { flex:none; text-align:right; max-width:32% }
 .order-slip b { font-size:14px; color:var(--label) }
 #orderRows .order-slip { padding-bottom:14px }
-#orderRows [data-stage=queued] .order-slip { padding-bottom:6px }
+#orderRows [data-stage=queued] .order-slip { padding-bottom:1px }
 #orderRows .order-slip i { --bar:#168977 }
+#orderRows article:has(.order-forecast:not([hidden])) .order-slip { padding-bottom:1px }
+#orderRows article:has(.order-forecast:not([hidden])) .order-slip i { display:none }
+.order-forecast { grid-column:1/-1; padding:0 7px 7px; isolation:isolate }
+.order-forecast .load-race { margin:0 }
+#orderRows article:has(.queue-warning .late) { border-left-color:#b43522 }
+.queue-rescue { display:flex; gap:5px 10px; align-items:center; flex-wrap:wrap; padding:8px 3px 1px; font-size:14px; color:#20445a }
+.queue-rescue button { min-height:36px; overflow-wrap:anywhere; max-width:100% }
+.queue-rescue span { flex:1 1 152px; min-width:0; overflow-wrap:anywhere }
+.queue-rescue small { display:block; font-size:13px; margin-top:2px; color:#105949 }
+.queue-rescue small:empty { display:none }
+.queue-rescue.conflict small { color:#a32b12; font-weight:bold }
+.order-forecast .lot-choice { display:flex; gap:5px; margin:0 0 5px }
+.window .lot-choice button { flex:1 1 auto; min-width:0; padding:4px 6px; font-size:14px; line-height:1.12; overflow-wrap:anywhere }
+.window .lot-choice [data-queue=contract] { flex-shrink:0; white-space:nowrap }
+.window .lot-choice [data-queue=holiday][aria-pressed=true] { color:#472400; background:#ffd26e; border-color:#94500b }
+.order-detail .load-race { isolation:isolate }
 #orderRows [hidden] { display:none }
 .order-slip .order-money .negative { color:#a62718 }
+#orderRows [data-queue=forecast] {
+  grid-column:1/-1; grid-row:2; justify-content:center; min-height:17px; padding:0 9px; gap:7px;
+  color:#196458; border:none; border-radius:3px; background:transparent; box-shadow:none
+}
+#orderRows [data-queue=forecast] svg { width:20px; height:8px; pointer-events:none }
+#orderRows [data-queue=forecast]::before,#orderRows [data-queue=forecast]::after {
+  content:""; flex:1; height:1px; background:linear-gradient(to left,#bfaf8a,transparent)
+}
+#orderRows [data-queue=forecast]::after { transform:scaleX(-1) }
+#orderRows [data-queue=forecast][aria-expanded=true] svg { transform:rotate(180deg) }
+@media (hover:hover) { #orderRows [data-queue=forecast]:hover { background:#e2f5e9 } }
 .order-controls { display:flex; gap:5px; margin-bottom:4px }
 .order-controls button:not([data-queue=remove]) { font:900 20px/1 system-ui; padding:0; min-height:36px; width:40px }
 .order-controls [data-queue=remove] { margin-left:auto; font-size:13px }
 #orderRows [data-queue=move] {
-  align-self:stretch; width:38px; touch-action:none; cursor:grab; font-size:22px; background:#fff1ca;
-  color:#745324; border:0; border-left:1px dashed #aa8558; border-radius:0; box-shadow:none
+  grid-column:2; grid-row:1; align-self:center; width:36px; min-height:44px; padding:0 5px 0 3px;
+  touch-action:none; cursor:grab; background:transparent; color:#614115; border:none; box-shadow:none
+}
+#orderRows [data-queue=move] span {
+  display:grid; place-items:center; box-sizing:border-box; width:26px; height:32px; font:700 19px/1 system-ui;
+  border:1px solid #8e7147; border-radius:5px; background:linear-gradient(#fffdf1,#ffecbe);
+  box-shadow:inset 0 -2px #e6ca90,0 1px #fff; pointer-events:none
+}
+#orderRows [data-queue=move]:hover span,#orderRows .moving [data-queue=move] span { background:#ffe29e }
+@media (pointer:coarse) {
+  #orderRows [data-queue=forecast] { min-height:24px }
+  #orderRows [data-queue=move] { width:42px }
 }
 #orderRows .moving { opacity:.62 }
 #orderRows .moving [data-queue=move] { cursor:grabbing }
@@ -350,3 +386,58 @@ footer:has(#dealPreview) { z-index:199 }
 #inbound button { min-height:36px; width:100%; overflow-wrap:anywhere }
 #purchaseLots:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px }
 #purchaseLots button { flex:1; padding:4px; min-height:34px; font-size:13px; white-space:nowrap }
+
+/* These summaries match the non-interactive preview. Actions stay in the window. */
+.business-card,.business-train,.business-route {
+  display:flex; align-items:center; gap:9px; text-align:left; overflow-wrap:anywhere; font-size:14px; line-height:1.16
+}
+.business-card { padding:7px; background:#fff9e6; border:1px solid #b99455; border-radius:7px; margin-block:6px }
+.business-card>div,.business-train>div:last-child { flex:1; min-width:0 }
+.business-card small,.business-train small,.visit-appointment {
+  display:block; font-size:13px; font-weight:600; color:#64462e; margin-top:3px
+}
+.business-card>strong { text-align:right; font-size:16px; max-width:34% }
+.business-card.gain { background:#e4f6e8; border-color:#6eae79 }
+.business-card.gain>strong { color:#00674d }
+.business-card.risk { background:#ffe9d9; border-color:#bc5726 }
+.business-card.risk>strong,.business-card.risk>strong small { color:#a32b12 }
+.business-art { width:42px; display:flex; flex:none }
+.business-art :is(img,svg,canvas) { width:100%; height:auto; max-height:56px; object-fit:contain }
+.window .business-card .meter,.task-diagram .business-card .meter { height:10px; margin:4px 0 }
+.task-diagram .business-card { background:none; border:none; margin:0; padding:2px }
+.task-diagram .row { font-size:13px; margin:5px 0 0 }
+.task-diagram .business-card>strong { font-size:14px }
+.business-route { padding:5px 0; color:#065469; text-align:center }
+.business-route>b { flex:1.15; hyphens:auto }
+.task-diagram .business-route { font-size:13px }
+.business-route canvas,.business-train canvas { image-rendering:auto }
+.business-route>span { flex:1.45; position:relative; height:56px; display:grid; place-items:center }
+.business-route :is(img,canvas) { display:block; max-width:100%; height:54px; object-fit:contain; z-index:1 }
+.business-route span::before,.business-route span::after { content:""; position:absolute; top:70%; right:0 }
+.business-route span::before { width:100%; border-bottom:3px dashed #3b8c91 }
+.business-route span::after { border:5px solid transparent; border-left:7px solid #136976; transform:translate(6px,-3px) }
+.business-train { margin:5px 0 }
+.business-train>div:first-child { flex:0 1 43%; display:flex }
+.business-train canvas { width:65px; height:auto; min-width:0; object-fit:contain }
+.visit-appointment { text-align:center; margin-bottom:6px }
+#supplyTiming:not(:empty) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px; background:#e4f6e8; padding:5px 7px; border:1px solid #68a88c; border-radius:5px }
+#supplyTiming.loss { background:#ffe6d8; border-color:#be6149 }
+#suppliers button[aria-pressed=true]:enabled strong::before { content:"✓ " }
+#win-tender [data-action^="tenderBid:"],#win-land [data-action^="raiseLot:"] { flex-direction:column; gap:2px }
+#win-land .branchChoices button img { width:28px; height:28px; object-fit:contain; vertical-align:middle }
+#win-land .branchChoices button { height:auto; min-height:36px }
+#win-product .offer-heading button small { display:block; font-size:12px; font-weight:600; color:#614421 }
+.offer-slip .sales-flags:has(.loss) { padding:6px; border:1px solid #cc7a3a; background:#ffedd6; border-radius:6px; justify-content:space-between }
+.offer-slip .quote-risk { font-size:13px; font-weight:bold; margin-top:4px }
+#win-bank .bank-contract small .row { margin-top:0; font-size:13px; color:#64462e }
+#win-bank .bank-contract .row { gap:8px; overflow-wrap:anywhere }
+#win-bank .bank-contract .row>b { white-space:nowrap }
+#win-bank [data-fold=refinance] summary { font-weight:bold; color:#164863 }
+.receipt-cards { margin:5px 0 8px; text-align:right }
+.receipt-cards details { text-align:left }
+#win-tender .business-card { font:600 14px/1.15 "Trebuchet MS",system-ui,sans-serif; gap:5px }
+#win-tender .business-art { width:32px }
+#win-tender .business-card strong { font-size:14px }
+#win-tender .letter .group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+#win-tender .letter .group button { font-size:13px; overflow-wrap:anywhere; padding-inline:4px }
+.window .offer-slip .sales-flags .loss,.window .offer-slip .quote-risk { color:#9a3016 }

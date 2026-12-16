@@ -286,6 +286,8 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
     left:60px; right:6px; top:auto; bottom:calc(54px - var(--zoom-gain));
     width:calc(100% - 66px); max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
   }
+  /* Keep the editable amount and its confirmation together on a phone. */
+  #windows #win-plant:last-child:has([data-action=restoreBid]) { max-height:calc(62% + var(--zoom-gain)) !important }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
 }
 

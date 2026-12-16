@@ -121,6 +121,13 @@ function drumPoint(s,n) {
 }
 
 function drumFocus(s,win,id) {
+  // Summary tiles identify physical stations, while the graph resolves its own node IDs on entry.
+  if(win?.deskTab==='summary') {
+    const machine=reviewEquipment(s,id)
+    const scope=machine?.lineId||0
+    win.flowFocus={scope,id,machine,all:false}
+    return turnDesk(s,win,'flow',scope,0)
+  }
   const v=win?.review
   if(!v?.graph) return
   if(id==='all') v.all=!v.all

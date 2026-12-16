@@ -408,14 +408,15 @@ function deadlineComparison(s,o,e) {
     (s.orderQueue.includes(o)?'<small>Verlängern ab Produktionsbeginn.</small>':'')+'</div>'
 }
 
-function orderDates(s,o,e) {
+function orderDates(s,o,e,charted=false) {
   const plan=e.plan,cost=e.income-e.net
   const reduced=Math.round(o.qty*o.price*.8)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
-  return donationUnitsRow(o)+(plan.issue?row('Termin offen',plan.issue):
-    row('Verladung',load)+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
-    (o.spot?'':row('Lieferfrist',dateAt(o.due)))+
+  // Keep the forecast range and accounting details when the line already shows the two dates.
+  return donationUnitsRow(o)+(plan.issue?(charted?'':row('Termin offen',plan.issue)):
+    (charted&&!plan.range?'':row('Verladung',load))+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
+    (o.spot||charted?'':row('Lieferfrist',dateAt(o.due)))+
     (plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
     deadlineComparison(s,o,e)+
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
@@ -495,7 +496,7 @@ function orderFigures(s,o,plan) {
   return {estimate,gross,profit,margin}
 }
 
-function orderDetail(s,entry,{estimate,gross,profit}) {
+function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const {order:o,stage,line}=entry
   const active=o===s.job
   const payment=o.spot?'Zahlung bei Abholung.':!o.standing&&s.crisis?
@@ -508,19 +509,19 @@ function orderDetail(s,entry,{estimate,gross,profit}) {
   if(line) {
     const pickup=stage==='pickup'
     return row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
-      meter(100*(pickup?o.elapsed/9:entry.done/o.qty))+value+
-      row('Liefertermin',o.spot?'Offen':dateAt(o.due))+paragraph(payment)+
+      (pickup?meter(100*o.elapsed/9):charted?'':lotProgress(o,entry.done,true).plain)+value+
+      (charted?'':row('Liefertermin',o.spot?'Offen':dateAt(o.due)))+paragraph(payment)+
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
 
-  const dates=orderDates(s,o,estimate)
+  const dates=orderDates(s,o,estimate,charted)
   const equipment=finishAdvice(s,o,estimate)
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
   if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
 
   // The optional rush fee expires independently of the signed order and its payment.
-  const bonus=s.deliveries?'':openingOutcome(s)+(s.network.holiday==='offen'?
-    panelFold('rush-fee','Weihnachtsprämie',holidayRequest(s)):'')
+  const bonus=s.deliveries?'':s.network.holiday==='offen'?
+    panelFold('rush-fee','Weihnachtsprämie',holidayRequest(s)):openingOutcome(s)
   const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
     (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
   const logistics=row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+

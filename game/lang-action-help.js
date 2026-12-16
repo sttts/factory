@@ -166,6 +166,7 @@ buildBranch|Bezahlt den Bau eines Zweigwerks für das gewählte Produkt.|Pay to 
 `)
 
 registerDialogHelp(`
+restoreBid|Setzt den Betrag auf das Gegenangebot zurück, ohne zu kaufen.|Restore the counteroffer without buying.|Rétablir la contre-offre sans acheter.|Ripristina la controfferta senza acquistare.|Restablece la contraoferta sin comprar.|購入せずに提示額に戻します。|恢复对方报价，不购买。
 adjust|Ändert die Angebotssumme, ohne das Gebot abzugeben.|Adjust the amount without submitting a bid.|Ajuste le montant sans envoyer l’offre.|Modifica l’importo senza inviare l’offerta.|Ajusta el importe sin enviar la oferta.|提示額を調整します。まだ入札しません。|调整金额，暂不提交报价。
 ask|Setzt das Angebot auf den Richtpreis für alle restlichen Anteile.|Set the offer to the guide price for all remaining shares.|Reprends le prix indicatif de toutes les parts restantes.|Imposta il prezzo indicativo per tutte le quote rimaste.|Usa el precio orientativo de todas las acciones restantes.|残り全株の参考価格を提示額に設定します。|将报价设为剩余全部股份的参考价。
 buyStake|Kauft Anteile. Ab 51 % behältst du die Kontrolle dauerhaft.|Buy shares. At 51% you control the plant permanently.|Achète des parts. À 51 % tu gardes définitivement le contrôle.|Compra quote. Al 51% controlli lo stabilimento per sempre.|Compra acciones. Con el 51 % conservas el control para siempre.|株を購入します。51%で工場の経営権を永久に得ます。|买入股份，达到 51% 即可永久控制工厂。

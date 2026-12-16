@@ -296,8 +296,8 @@ function scheduleOrders(s,queue=s.orderQueue,swaps) {
     if(swaps&&next) {
       const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
         assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
-      scheduleLot(s,next,trial)
-      swaps.set(o,scheduleLot(s,o,trial))
+      const earlier=scheduleLot(s,next,trial)
+      swaps.set(o,{...scheduleLot(s,o,trial),earlier})
     }
     plans.set(o,scheduleLot(s,o,slot))
   }
