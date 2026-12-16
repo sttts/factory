@@ -126,8 +126,12 @@ test('a standard is not research and a new product is not an extra production li
     const duo=choice()
     const two=options.get('third').score
     if(options.has('stake')||options.has('control')) throw Error('A single sample is not a profitable line')
-    s.mainMargins=[11,8]
-    paidSideLot(s,line.id,7)
+    line.product=1
+    const a={name:'A',product:s.product,qty:12,amount:20,mainMargin:11}
+    const b={name:'B',line:line.id,product:line.product,qty:12,amount:10,lineMargin:7}
+    linkLots(s,ensureLot(s,a),ensureLot(s,b))
+    settleCustomer(s,a)
+    settleCustomer(s,b)
     s.history=[0,1,2].map(i=>({month:s.month-i-1,operating:5}))
     const equity=careerOptions(s).has('stake')&&careerOptions(s).has('control')
     tradeShares(s,plantAt(s,1),10)
@@ -270,23 +274,24 @@ for(const product of [0,1,9,16]) test('15 quiet minutes do not change the foundi
       tick(s,step/secondsPerDay)
       if((i%30===0||i===54001)&&snapshot()!==before) changes++
     }
-    ;[changes,s.month,s.deliveries,s.purchasesLearned||0,!!s.careerChoice,careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
+    ;[changes,s.month,s.deliveries,s.settlements.rows.length,s.purchasesLearned||0,!!s.careerChoice,careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
   `)
-  assert.deepEqual([...results],[0,15,1,0,false,false,false])
+  assert.deepEqual([...results],[0,15,1,1,0,false,false,false])
 })
 
-test('inherited automation can collect three payments but cannot make the owner’s decision',()=>{
+for(const product of [0,1,9,16]) test('three automated receipts cannot make the owner’s decision for '+product,()=>{
   const results=run(`
-    let s=startShift()
+    let s=startShift(undefined,${product})
     arrangeWorkshop(s,0)
+    s.guidance={...newGuidance(true),quiet:explorationSeconds}
     s.autoBuy=s.autoOrder=true
     const initial=JSON.stringify(s.guideTarget)
     for(let i=1;i<=60*2700&&!s.lost;i++) {
       tick(s,step/secondsPerDay)
       if(i===54001) s=deserialize(serialize(s))
-      if(s.deliveries>=3&&!s.accounts.length) break
+      if(s.settlements.rows.length>=3) break
     }
-    ;[s.deliveries>=3&&!s.accounts.length,s.purchasesLearned||0,!!s.careerChoice,
+    ;[s.settlements.rows.length===3,s.purchasesLearned||0,!!s.careerChoice,
       careerDone(s,'chapter1'),initial===JSON.stringify(s.guideTarget)]
   `)
   assert.deepEqual([...results],[true,0,false,false,true])
