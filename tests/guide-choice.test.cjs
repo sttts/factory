@@ -124,7 +124,10 @@ test('a standard is not research and a new product is not an extra production li
     if(choice()!=='parallel') throw Error('A repaint changed the target')
     chooseAmbition(s,'duo')
     const duo=choice()
-    const two=options.get('third').score
+    if(options.has('third')) throw Error('A single sample is not a reason to expand')
+    chooseAmbition(s,'third')
+    const two=nextGuideGoal(s).score
+    chooseAmbition(s,'duo')
     if(options.has('stake')||options.has('control')) throw Error('A single sample is not a profitable line')
     line.product=1
     const a={name:'A',product:s.product,qty:12,amount:20,mainMargin:11}

@@ -40,6 +40,8 @@ def exercise(browser, mobile):
     choose('#guide')
     choose('#win-guide [data-action="panel:career"]')
     choose('#win-career [data-fold=ambitions] summary')
+    if not page.locator('#win-career [data-action="ambition:retrofit"]').is_visible():
+        choose('#win-career [data-fold=all-goals] > summary')
     choose('#win-career [data-action="ambition:retrofit"]')
     assert js("state.ambition==='retrofit' && nextGuideGoal(state).key==='retrofit'")
     machine = js('state.guideTarget.machine')

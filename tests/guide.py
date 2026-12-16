@@ -403,6 +403,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     panel.locator('[data-action=guidePick]').click()
     assert page.locator('#win-career [data-fold=ambitions]').evaluate('e=>e.open')
     assert js('JSON.stringify(state.guideTarget)') == before
+    if not page.locator('#win-career [data-action="ambition:automatic"]').is_visible():
+        page.locator('#win-career [data-fold=all-goals] > summary').click()
     page.locator('#win-career [data-action="ambition:automatic"]').click()
     assert goal.get_attribute('data-goal') == 'automatic'
 

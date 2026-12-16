@@ -252,6 +252,8 @@ def play(browser, choice, width, height):
         activate(guide.locator('[data-action="panel:career"]').first)
         career = page.locator('#win-career')
         activate(career.locator('.ambition [data-fold=ambitions] > summary'))
+        if not page.locator('#win-career [data-action="ambition:invention"]').is_visible():
+            activate(page.locator('#win-career [data-fold=all-goals] > summary'))
         activate(career.locator('[data-action="ambition:invention"]'))
         activate(career.locator('.title [data-action=close]').first)
         activate(guide.locator('[data-action="upgradePath:1"]').first)

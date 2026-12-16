@@ -187,6 +187,9 @@ def play(browser, touch):
         click('#win-guide [data-action="panel:career"]')
         if choice:
             click('.ambition summary')
+            assert page.locator('#win-career .career-choice').count() <= 3
+            if not page.locator(f'#win-career [data-action="ambition:{choice}"]').is_visible():
+                click('#win-career [data-fold=all-goals] > summary')
             click(f'#win-career [data-action="ambition:{choice}"]')
             assert page.locator(f'[data-action="ambition:{choice}"]').get_attribute('aria-pressed') == 'true'
         assert js("""()=>{
@@ -196,6 +199,18 @@ def play(browser, touch):
         }"""), page.locator('.ambition').inner_text()
         if photo:
             capture(photo)
+
+        # Both views must quote the same crew, tools and cash. Inspecting the plan is free.
+        if choice == 'parallel':
+            kit = page.locator('#win-career .line-plan')
+            assert kit.text_content() == guide.locator('.line-plan').text_content()
+            before = js('[state.money, state.lines.length]')
+            click('#win-career .line-tools [data-tooling=bench]')
+            assert js("floorPlan.returnDesk.win.id==='win-career'")
+            click('[data-edit=discard]')
+            assert kit.is_visible() and before == js('[state.money, state.lines.length]')
+            assert page.locator('#win-career [data-fold=ambitions]').evaluate('e=>e.open')
+
         action = page.locator('#win-career .ambition .primary-action').get_attribute('data-action')
         click('#win-career [data-action=close]')
         assert page.locator(primary).get_attribute('data-action') == action

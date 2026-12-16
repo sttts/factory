@@ -49,6 +49,8 @@ def play(engine, width, height):
         open_item('#guide')
         act('guide', 'panel:career')
         open_item('.ambition summary')
+        if not page.locator('#win-career [data-action="ambition:brand"]').is_visible():
+            open_item('#win-career [data-fold=all-goals] > summary')
         act('career', 'ambition:brand')
         act('career', 'imprint:0')
         assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")

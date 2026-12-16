@@ -97,7 +97,12 @@ function selectedGoal(s,choices) {
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
   if(key==='layout'||key==='choice') return goal
-  if(key==='paidDuo') return count(paidDuoProgress(s),2)
+  if(key==='gain'&&!s.ambition) return {...goal,title:'Engpass beheben'}
+  if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
+  if(key==='operated') {
+    const plant=plantAt(s,site)
+    return plant?.owned?{...goal,plant}:gone()
+  }
   if(key==='record') return {...goal,score:''}
   if(key==='paidCash') {
     const amount=paidWindow(s)
@@ -217,7 +222,7 @@ function goalFunding(s,goal) {
   if(key==='link') price=3*tripPrice(s,1)
   if(key==='regular'&&!goal.signed&&goal.repeat) lot=goal.repeat
   if(key==='series'&&!goal.order&&!goal.sold) lot=marketLot(s,goal.id)
-  if(key==='duo') {
+  if(key==='duo'||key==='paidDuo'&&!currentLotLinks(s).length) {
     const side=s.lines.find(l=>l.remaining)||s.lines.find(l=>l.done)
     if(!side||[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining)].some(o=>o&&!o.internal&&o.product!==side.product)) return
     const id=otherLineProduct(s,side)
@@ -465,16 +470,20 @@ function expansionPicture(s,goal,win,current) {
   const {candidates}=lineHiring(s,crew)
   const team=lineJobs.map((job,i)=>{
     const worker=s.workers.find(w=>w.serial===crew[i])
-    const candidate=candidates.find(w=>w.job===job)
+    const candidate=candidates.get(job)
+    const trained=candidate?.job===job
     const full=s.workers.length>=staffLimit(s)
-    const action=worker?'staffFile:'+worker.serial:full?'panel:land':candidate?'showApplicant:'+candidate.serial:'followGoal:job-'+i
+    const action=worker?'staffFile:'+worker.serial:full?'panel:land':trained?'showApplicant:'+candidate.serial:'followGoal:job-'+i
     const face=worker||candidate||{look:[1,3,6][i],serial:i}
     return '<button data-action="'+action+'" data-job="'+i+'">'+ready(!!worker)+personnelFace(face)+
-      '<b>'+job+'</b><small>'+(worker?properName(worker.name):full?'Bauland':candidate?'Bewerbung ansehen':
+      '<b>'+job+'</b><small>'+(worker?properName(worker.name):full?'Bauland':trained?'Bewerbung ansehen':
         s.jobAds?.includes(job)?'Bewerbungen':'Unbesetzt')+'</small></button>'
   }).join('')
   const job=lineJobs[win?.lineVacancy]
-  const opening=job&&crew[win.lineVacancy]==null?staffingAction(s,job,job):''
+  const substitute=candidates.get(job)
+  const offer=substitute&&substitute.job!==job&&s.workers.length<staffLimit(s)?
+    group(button('Als Vertretung · '+substitute.name,'showApplicant:'+substitute.serial)):''
+  const opening=job&&crew[win.lineVacancy]==null?staffingAction(s,job,job)+offer:''
   const budget=current?'<b>Linie '+current.id+'</b>':'<span>Baukosten</span><b>'+mark(cost)+'</b>'
   const kit='<section class="line-plan" data-product="'+id+'" data-line="'+(current?.id||0)+'">'+
     '<div class="line-caption">'+sampleImage(id,false)+'<strong>'+products[id].name+'</strong>'+
@@ -513,10 +522,14 @@ function fundingPicture(s,goal) {
     '<small><span>Mit Betriebsreserve</span><b>'+bankMark(s.money)+' / '+mark(required)+'</b></small></figure>'
 }
 
+// The star and the album expose the same offer, applicants and free plan.
+function expansionView(s,goal,win) {
+  const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
+  return goal.funding?.line||current?expansionPicture(s,goal,win,current):''
+}
 function guidePanel(s,win) {
   const goal=nextGuideGoal(s)
-  const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
-  const expansion=goal.funding?.line||current
+  const expansion=expansionView(s,goal,win)
   const investment=!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
@@ -524,7 +537,7 @@ function guidePanel(s,win) {
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
     return '<div class="guide-head" '+goalAttributes(goal)+'>'+toolMark(icon)+'<b>'+headline+'</b>'+goalScore(goal)+'</div>'+
-      (expansion?expansionPicture(s,goal,win,current):'')+details+paragraph(tip)+group(...choices.slice(0,2))+
+      expansion+details+paragraph(tip)+group(...choices.slice(0,2))+
       more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
@@ -542,6 +555,7 @@ function guideContents(s,goal,card) {
       actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
     return card('cargo',title,tip,actions,step.detail+paragraph(step.tip))
   }
+  if(key==='paidDuo'&&!currentLotLinks(s).length) return duoAdvice(s,goal,card)
   if(key==='paidDuo') return card('machines',title,expansionChecks.pair[1],
     [pairedOrderAction(s),link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
   if(key==='series') return seriesGuide(s,goal,card)

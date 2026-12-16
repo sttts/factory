@@ -279,6 +279,7 @@ function decodeSave(text) {
   restoreCareer(data.state,fail)
   validateChapters(data.state,fail)
   adoptStandards(data.state)
+  if(automaticStepOver(data.state,data.state.guideTarget)) chooseAmbition(data.state,'auto')
 
   // Before public records, only the last audience and an open collection carried evidence of a gift.
   const m=data.state.mayor

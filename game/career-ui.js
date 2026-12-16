@@ -45,7 +45,7 @@ const expansionChecks={
   stable:['Der Laden läuft','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
   demand:['Nachfrage prüfen','Der Absatz reicht noch nicht für eine weitere Linie. Prüfe neue Aufträge.'],
   pair:['Zwei rentable Linien','Fertige auf zwei Linien gleichzeitig verschiedene Produkte. Beide Aufträge müssen bezahlt sein und Gewinn bringen.'],
-  improve:['Mehr aus zwei Linien','Verpacke zwei Produkte gleichzeitig. Beseitige einen Engpass oder rüste eine Maschine auf.']
+  improve:['Mehr aus zwei Linien','Behebe einen Engpass. Erst die gemessene Verbesserung zählt.']
 }
 // Show the rolling result while it can change and the number of statements while the book fills up.
 function foundationOptions(s,add) {
@@ -64,7 +64,7 @@ function careerOptions(s) {
   const expansion=count?linkedPlant(s):guidePlant(s)
   const lines=productiveLines(s)
   const developed=researchEvidence(s)!==undefined
-  const ready=developed&&lines>=2&&provenPair(s)&&operatingQuarter(s)>0
+  const ready=lines>=2&&provenPair(s)&&operatingQuarter(s)>0&&(developed||workshopResearch(s)==null)
   const investor=ready&&expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
   const goals=new Map()
   const add=(key,score,fields={})=>{
@@ -75,7 +75,9 @@ function careerOptions(s) {
   if(!s.careerChoice) add('choice','0 / 1')
   if(!careerDone(s,'paidStreak')) add('paidStreak',positiveStreak(s)+' / 3')
   if(!careerDone(s,'chapter2')) add('paidCash',signedCents(paidWindow(s)))
-  if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo',requirementValue(s,'paidDuo'))
+  if(lines>1&&!provenPair(s)) add('paidDuo',paidDuoProgress(s,true)+' / 2')
+  const plant=owned.find(p=>!p.firstOperation)
+  if(plant&&!careerDone(s,'operated')) add('operated','0 / 1',{plant})
 
   // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
   const race=marketChallenge(s)
@@ -129,7 +131,7 @@ function careerOptions(s) {
   const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
   if(!s.firstRetrofit) add('retrofit','0 / 1')
-  if(lines===2&&!expansionProof(s,true)) add('third','2 / 3')
+  if(thirdLineReady(s)) add('third','2 / 3')
   if(!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
   if(!careerDone(s,'punctual')) add('punctual',(s.onTime||0)+' / 5')
   if(!careerDone(s,'loyal')&&contract.customer) add('loyal',Math.max(0,(s.network.clients[contract.customer]?.orders||0)-1)+' / 3',contract)
@@ -143,8 +145,7 @@ function careerOptions(s) {
   if(!race.lead) lead()
   if(personal) director()
   if(count&&s.deliveries&&lines<2) parallel()
-  if(lines===2) add('third','2 / 3')
-  if(!careerDone(s,'branch')&&(ready||count||s.ambition==='branch')) add('branch','0 / 1')
+  if(!careerDone(s,'branch')&&(ready||count||s.guideTarget?.key==='branch')) add('branch','0 / 1')
 
   // Manual bids remain available at every plant. Honour a goal pinned by an older company.
   if(expansion&&(ready||s.ambition==='control'||s.ambition==='stake')) {
@@ -237,7 +238,7 @@ function otherLineProduct(s,side) {
 
 // Follow the partner of a paid lot before suggesting a fresh pair or an unrelated receipt.
 function pairedOrderAction(s) {
-  const links=s.settlements.links
+  const links=currentLotLinks(s)
   const pair=links.find(l=>l.first)||links[0]
   if(!pair) return link('Produktion','production')
   const entry=orderEntries(s).find(e=>pair.ids.includes(e.order.lotId))
@@ -259,12 +260,18 @@ function duoAdvice(s,goal,card) {
     button('Fertigung planen','finishPlan:'+id):button('Angebot ansehen','reviewOffer:'+id)
   const rows=row('Linie '+side.id,products[side.product].name)+
     (id===undefined?'':row(secondLine?'Linie '+other.id:'Stammwerk',products[id].name))
-  return card('machines',goal.title,'Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.',
-    [next,inspect(side),next===book?'':book],rows)
+  const tip=goal.key==='paidDuo'?expansionChecks.pair[1]:
+    'Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.'
+  return card('machines',goal.title,tip,[next,inspect(side),next===book?'':book],rows)
 }
 
 function careerAdvice(s,goal,card) {
   const {key,title,score}=goal
+  if(key==='operated') {
+    const p=goal.plant
+    return card('hall',title,'Lass das Werk produzieren oder liefern. Du kannst es selbst führen oder eine Werksleitung einsetzen.',
+      [button('Werk ansehen','visit:'+p.id),managementLink(p.id)],row('Werk ansehen',siteFor(p).name))
+  }
   if(key==='branch') return card('region',title,'Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.',
     [link('Bauland','land'),link('Zahlungskalender','cash')])
   if(key==='buying') return card('cargo',title,'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.',
@@ -289,7 +296,8 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='employer') return card('hall',title,'Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.',
     [link('Belegschaft','crew'),link('Pausen regeln','shift')],row('Stimmung',score))
-  if(key==='gain') return card('machines',title,'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
+  if(key==='gain') return card('machines',title,s.ambition?
+    'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.':expansionChecks.improve[1],
     [link('Engpässe','constraints'),link('Produktion','production')])
   if(key==='retrofit') {
     const best=goal.upgrade
@@ -366,25 +374,61 @@ function careerAdvice(s,goal,card) {
     raceRows(race))
 }
 
-function careerAmbition(s) {
+// Offer a small set of decisions tied to the current workshop. Incidents keep their own alerts.
+function careerSuggestions(s,choices,selected) {
+  const suggestions=new Map()
+  const offer=(key,why)=>{
+    if(suggestions.size===3||!choices.has(key)||key===selected||suggestions.has(key)) return
+    suggestions.set(key,why)
+  }
+  const problem=productionDiagnosis(s).primary
+  if(choices.has('buying')&&!s.autoBuy&&!s.purchase&&s.available[s.product]&&storage(s).free&&s.money>=blankCost(s,s.product,1)&&
+    purchaseNeeds(s).some(n=>n.stock.id===s.product&&!n.pending)) offer('buying','Material für den Auftrag fehlt.')
+  if(problem?.kind==='delivery'&&s.job&&!s.job.spot&&!s.job.internal) offer('punctual',problem.reason)
+  else if(problem&&problem.kind!=='stock') offer('gain',problem.reason)
+  if(s.history?.[0]?.satisfaction<80) offer('employer','Die Stimmung liegt unter 80 %.')
+  if(s.job&&!s.job.internal&&!s.job.spot&&s.job.due!=null) offer('punctual','Der Kunde wartet auf die Lieferung.')
+  if(choices.get('regular')?.signed) offer('regular','Ein Stammkunde hat wieder bestellt.')
+  if(choices.has('operated')) offer('operated','Das neue Werk wartet auf dich.')
+  if(choices.has('duo')&&s.skills.length>1&&!fundedGoal(s,choices.get('duo')).need)
+    offer('duo','Zwei Linien können gleichzeitig arbeiten.')
+  if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
+  if(suggestions.size===3) return suggestions
+  if(choices.has('retrofit')&&s.deliveries) {
+    const quote=upgradeCandidate(s)
+    if(quote?.status==='ready'&&quote.price<=careerFunds(s))
+      offer('retrofit','Der Einbau lässt die Betriebsreserve unangetastet.')
+  }
+  if(choices.has('third')) offer('third','Das Werk kann eine weitere Linie finanzieren.')
+  const study=choices.get('invention')
+  if(study&&!s.research&&operatingQuarter(s)>0&&careerDone(s,'chapter2')&&
+     study.tech===workshopResearch(s,careerFunds(s)))
+    offer('invention','Das Labor ist frei und die Reserve gesichert.')
+  return suggestions
+}
+
+function careerAmbition(s,win) {
   const choices=careerOptions(s)
   const goal=nextGuideGoal(s,choices)
-  const selected=goal.key
-  const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===selected)+'">'+label+'</button>'
+  const option=(key,label)=>'<button data-action="ambition:'+key+'" aria-pressed="'+(key===(s.ambition||'auto'))+'">'+label+'</button>'
+  const suggestions=careerSuggestions(s,choices,goal.key)
+  const quick=Array.from(suggestions,([key,why])=>'<div class="career-choice">'+
+    option(key,choices.get(key).title)+'<span>'+why+'</span></div>').join('')
   const stages=chapters.map(({title:name,goals:keys})=>{
-    const list=keys.map(k=>choices.get(k)).filter(Boolean)
+    const list=keys.filter(k=>!suggestions.has(k)).map(k=>choices.get(k)).filter(Boolean)
+    if(!list.length) return ''
     const done=keys.filter(k=>careerDone(s,k)).length
     return '<div class="career-stage"><b>'+name+'</b> · ✓ '+done+
       group(...list.map(g=>option(g.key,g.title)))+'</div>'
   }).join('')
   const pick='<details data-fold="ambitions"><summary>Andere Ziele · '+goal.title+
-    '</summary>'+group(option('auto','Automatik'))+stages+'</details>'
+    '</summary>'+group(option('auto','Automatik'))+quick+panelFold('all-goals','Alle Ziele',stages)+'</details>'
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
     const cash=goal.key==='paidCash'
     const sheet=cash?'':details+groupAlternatives(s,goal)
     const evidence=sheet?panelFold('goal-'+goal.key,'Details zum Ziel',sheet):''
     return '<section class="ambition" '+goalAttributes(goal)+'><strong>'+headline+'</strong>'+goalScore(goal)+
-      (cash?details:'')+paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+evidence+more+'</section>'
+      expansionView(s,goal,win)+(cash?details:'')+paragraph(tip)+group(...actions.filter(Boolean).slice(0,3))+pick+evidence+more+'</section>'
   })
 }
 
@@ -445,7 +489,7 @@ function careerPanel(s,win) {
       (name?'<div>'+name+'</div>':'')+partyPicture(s,e)+keepsakeDetail(s,e)+'</section></details>'
   })
   const papers=html=>html?'<div class="keepsakes">'+html+'</div>':''
-  const progress=careerAmbition(s)+chapterBook(s)
+  const progress=careerAmbition(s,win)+chapterBook(s)
   const album=win?.albumFirst?papers(cards.join('')+old)+progress:
     progress+papers(cards.join('')+old)
   return album+

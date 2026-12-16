@@ -77,8 +77,10 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
 // Reserve matching letters first. An unmatched vacancy uses a spare applicant's rate or the plant average.
 function lineHiring(s,crew) {
   const roles=lineJobs.filter((job,i)=>crew[i]==null)
-  const candidates=takeLineCrew(s.applicants.slice(),roles).filter(Boolean)
-  const wages=payroll({...s,workers:candidates})+(roles.length-candidates.length)*estimatedWage(s)
+  const matches=takeLineCrew(s.applicants.slice(),roles)
+  const candidates=new Map(roles.map((job,i)=>[job,matches[i]]))
+  const workers=matches.filter(Boolean)
+  const wages=bankAmount(payroll({...s,workers})+(roles.length-workers.length)*estimatedWage(s))
   return {wages,candidates,staff:lineJobs.length-roles.length}
 }
 
@@ -137,7 +139,7 @@ function buildEstimate(s,added,lines=[]) {
   const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
   const wages=lines.length===1&&cells===1?lineHiring(s,nextLineCrew(s)).wages+
     (staff-lineJobs.length+availableHands)*estimatedWage(s):staff*estimatedWage(s)
-  return {staff,support,energy,equipment,wages}
+  return {staff,support,energy,equipment,wages:bankAmount(wages)}
 }
 
 function competingRuns(s,id,chain) {

@@ -7,14 +7,14 @@ const chapters=[
   {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
     goals:['paidCash','quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
-    goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate','third']},
-  {title:'Der Fabrikbesitzer',needs:['operated'],goals:['branch','stake','control','director','link']},
+    goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
+  {title:'Der Fabrikbesitzer',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={
   paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
   paidDuo:'Zusammen rentabel',choice:'Eine eigene Entscheidung mit Wirkung',course:'Lehrgang abgeschlossen',
-  delegated:'Einkauf in guten Händen',operated:'Das zweite Werk arbeitet',selfFunded:'Aus eigener Kraft',
+  delegated:'Einkauf in guten Händen',operated:guideTitles.operated,selfFunded:'Aus eigener Kraft',
   noOverdraft:'Liebling der Hausbank',resilient:'Krisenfest'
 }
 chapters.forEach((c,i)=>{

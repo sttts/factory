@@ -125,7 +125,7 @@ test('expansion, plan and payroll price the same three application letters, incl
       quotes.push(next.required===budget.required&&next.wages+payroll(s)-before===budget.wages)
     }
     const empty=lineHiring({...s,applicants:[]},[null,1,2])
-    ;[plan.wages,budget.wages,payroll(s)-before,...quotes,empty.wages===estimatedWage(s)]
+    ;[plan.wages,budget.wages,payroll(s)-before,...quotes,empty.wages===bankAmount(estimatedWage(s))]
   `)
   assert.deepEqual([...result],[10,10,10,true,true,true,true])
 })

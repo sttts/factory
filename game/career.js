@@ -74,7 +74,7 @@ function marketChallenge(s) {
 function linkedPlant(s) {
   const options=[]
   for(const p of s.network.plants) {
-    if(p.owned||p.offer) continue
+    if(!p.open||p.owned||p.offer) continue
     const site=siteFor(p),route=groupSupply(s,p)
     const price=stakeValue(p,51-holding(p))
     const local=route?.to===0&&route.material===s.product
@@ -102,11 +102,14 @@ function missingConnection(s,owned) {
 }
 
 // Suggest a real first project even if someone else has already published the original plan.
-function workshopResearch(s) {
+function workshopResearch(s,funds) {
   if(s.research) return s.research.id
-  const goals=[s.researchGoal,productTech(startingIndustries[s.foundingProduct??0].next),9,...techniques.keys()]
-  const possible=id=>id!==undefined&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
-  return goals.find(id=>possible(id)&&!techIssue(s,id))??goals.find(possible)
+  const goals=[s.researchGoal,productTech(startingIndustries[s.foundingProduct??0].next),9]
+  if(funds==null) goals.push(...techniques.keys())
+  else for(const o of activeMachines(s)) goals.push(...(retrofitQuote(s,o,true)?.missing||[]))
+  const possible=id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
+  const ready=goals.find(id=>possible(id)&&!techIssue(s,id)&&(funds==null||researchQuote(s,id).cost<=funds))
+  return funds==null?ready??goals.find(possible):ready
 }
 
 // Extra founding products and the standard tin are known on the first day.
@@ -118,7 +121,7 @@ function secondProduct(s) {
 function guidePlant(s) {
   let best
   for(const p of s.network.plants) {
-    if(p.owned||p.offer) continue
+    if(!p.open||p.owned||p.offer) continue
     const price=stakeValue(p,51-holding(p))
     if(!best||price<best.price) best={p,price}
   }
@@ -130,7 +133,7 @@ function guidePlant(s) {
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
   ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
-  paidDuo:'Zwei rentable Linien',record:'Ziele & Erinnerungen'
+  paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen'
 }
 const goalUnits={
   paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
@@ -149,26 +152,82 @@ function seriesProduct(s) {
   const other=o=>o&&!o.internal&&o.product!==(s.foundingProduct??0)
   return s.runNotes?.sold?.product??[s.job,...s.orderQueue,...(s.proposals||[])].find(other)?.product??secondProduct(s)
 }
-function suggestedKey(s) {
-  if(!s.careerChoice&&!s.deliveries&&s.job&&s.talks&&(s.doors.size??s.doors.length)===1) return 'layout'
-  if(!s.careerChoice) return 'choice'
-  if(!careerDone(s,'paidStreak')) return 'paidStreak'
-  if(!careerDone(s,'profit')) return 'profit'
-  if(!careerDone(s,'chapter2')) return 'paidCash'
-  if(!careerDone(s,'paidDuo')&&!provenPair(s)) {
-    if(!s.runNotes?.paid&&seriesProduct(s)!=null) return 'series'
-    if(s.firstResearch==null&&workshopResearch(s)!=null&&secondProduct(s)==null) return 'invention'
-    if(productiveLines(s)<2) return 'parallel'
-    return 'paidDuo'
+
+// A historic certificate can stay on the wall even after its machines have been sold.
+function thirdLineReady(s) {
+  return s.lines.length===1&&productiveLines(s)===2&&careerDone(s,'duo')&&
+    !expansionProof(s,true)&&parallelReady(s)
+}
+function careerFunds(s) {
+  return s.money-Math.max(investmentReserve(s),operatingReserve(s))
+}
+
+// Recommend only a workshop that can be opened with today's land, staff and cash reservations.
+function branchAffordable(s,funds) {
+  return activeLots(s).some(lot=>{
+    const title=s.network.land?.[lot.id]
+    if(title?.plan||plantAt(s,lot.id)||!title&&s.network.auction||title&&!siteOwned(s,title.owner)) return false
+    return branchProducts(s).some(id=>branchSpec(lot.id,id).base+(title?0:lot.price)<=funds)
+  })
+}
+
+function groupGoal(s,funds) {
+  const count=controlledPlants(s)
+  const owned=allPlants(s).filter(p=>p.owned)
+  const plant=owned.find(p=>!p.firstOperation)
+  if(plant&&!careerDone(s,'operated')) return {key:'operated',plant}
+  if(!careerDone(s,'link')&&missingConnection(s,owned)&&3*tripPrice(s,1)<=funds) return {key:'link'}
+
+  // A useful invention comes before a bid. A published technique remains free for everyone.
+  if(researchEvidence(s)==null) {
+    const tech=workshopResearch(s,funds)
+    if(tech!=null) return {key:'invention',tech}
   }
-  for(const key of ['stable','capital']) if(!careerDone(s,key)) return key
-  return 'record'
+  if(!careerDone(s,'branch')&&branchAffordable(s,funds)) return {key:'branch'}
+  const expansion=count?linkedPlant(s):guidePlant(s)
+  if(expansion&&expansion.price+3*siteFor(expansion.p).fee<=funds) return {key:'control',expansion}
+  const race=marketChallenge(s)
+  if(!careerDone(s,'lead')&&!race.lead&&race.total) return {key:'lead',product:race.product}
+  return {key:'record'}
+}
+
+// Keep the opening and every chosen subject steady until the player earns or changes it.
+function automaticGoal(s) {
+  if(controlledPlants(s)>=magnateGoal) return {key:'record'}
+  if(!s.careerChoice&&!s.deliveries&&s.job&&s.talks&&(s.doors.size??s.doors.length)===1) return {key:'layout'}
+  if(!s.careerChoice) return {key:'choice'}
+  if(!careerDone(s,'paidStreak')) return {key:'paidStreak'}
+  if(!careerDone(s,'profit')) return {key:'profit'}
+  if(!careerDone(s,'chapter2')) return {key:'paidCash'}
+  const lines=productiveLines(s)
+  if(lines<2) {
+    if(!s.runNotes?.paid&&!careerDone(s,'series')&&seriesProduct(s)!=null) return {key:'series'}
+    if(researchEvidence(s)==null&&secondProduct(s)==null) {
+      const tech=workshopResearch(s,careerFunds(s))
+      if(tech!=null) return {key:'invention',tech}
+    }
+    return {key:'parallel'}
+  }
+
+  // A second table needs useful work before the owner can sensibly open another.
+  if(!provenPair(s)) return {key:careerDone(s,'duo')?'paidDuo':'duo'}
+  if(!careerDone(s,'gain')&&!careerDone(s,'relief')) return {key:'gain'}
+  if(!(operatingQuarter(s)>0)) return {key:'quarter'}
+  if(!(tradingWindow(s,6,'profit')>0)) return {key:'stable'}
+  if(!careerDone(s,'capital')) return {key:'capital'}
+  if(!careerDone(s,'third')&&thirdLineReady(s)) return {key:'third'}
+  return groupGoal(s,careerFunds(s))
 }
 function chooseAmbition(s,key,product=s.product,choice) {
   const manual=key!=='auto'
-  if(!manual) key=suggestedKey(s)
+  if(!manual) {
+    choice??=automaticGoal(s)
+    key=choice.key
+    if(key==='lead') product=choice.product
+  }
   if(!knownAmbition(key)) return
   const target={key,unit:goalUnits[key]||'result',condition:key,chosen:s.time}
+  if(key==='record'&&!manual) Object.assign(target,{month:s.month,sequence:s.settlements.sequence})
   if(key==='lead') target.product=product
   if(key==='estate') target.threshold=estateThresholds[estateStage(s)]
   if(key==='layout') target.decision='layout'
@@ -195,6 +254,7 @@ function chooseAmbition(s,key,product=s.product,choice) {
     target.site=expansion?.p.id
     if(controlledPlants(s)) target.next=true
   }
+  if(key==='operated') target.site=(choice?.plant||allPlants(s).find(p=>p.owned&&!p.firstOperation))?.id
   if(key==='director'||key==='link') {
     const owned=allPlants(s).filter(p=>p.owned)
     if(key==='director') target.site=(choice?.comparison?.personal||owned.find(p=>!p.director))?.id
@@ -217,10 +277,30 @@ function chooseAmbition(s,key,product=s.product,choice) {
   if(key==='estate') s.ambitionAt=target.threshold
   if(key==='lead') s.ambitionAt=target.product
 }
+
+// An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
+function automaticStepOver(s,goal) {
+  if(!goal||s.ambition) return false
+  if(goal.key==='gain') return careerDone(s,'relief')
+  if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech)
+    return hasTech(s,goal.tech)||waitForStandard(s,goal.tech)
+  return false
+}
+
+// The unpinned album can wake at a new month or on a new payment. Rendering is read-only.
 function syncCareerGoal(s) {
   const goal=s.guideTarget
-  if(!goal||goal.key==='choice'&&s.careerChoice||
-    goal.key==='layout'&&s.careerChoices?.layout||goal.key==='paidDuo'&&careerDone(s,'paidDuo')) chooseAmbition(s,'auto')
+  if(!goal||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&s.careerChoices?.layout||
+    goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
+    chooseAmbition(s,'auto')
+    return
+  }
+  if(goal.key!=='record'||s.ambition||controlledPlants(s)>=magnateGoal) return
+  if(goal.month===s.month&&goal.sequence===s.settlements.sequence) return
+  goal.month=s.month
+  goal.sequence=s.settlements.sequence
+  const next=automaticGoal(s)
+  if(next.key!=='record') chooseAmbition(s,'auto',s.product,next)
 }
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
@@ -391,12 +471,12 @@ function marketRace(s,product,report=marketShare(s,product)) {
     through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
 }
 function checkLead(s,product,site=0) {
-  if(careerDone(s,'lead')&&!(s.ambition==='lead'&&s.ambitionAt===product)) return
+  if(careerDone(s,'lead')&&!(s.guideTarget?.key==='lead'&&s.ambitionAt===product)) return
   const race=marketRace(s,product)
   if(race.lead) careerFirst(s,'lead',{...race,site})
 }
 function checkRollingLead(s) {
-  if(s.ambition==='lead') checkLead(s,s.ambitionAt)
+  if(s.guideTarget?.key==='lead') checkLead(s,s.ambitionAt)
   if(careerDone(s,'lead')) return
   for(const m of s.volumes) for(const row of [m.main,m.branches]) {
     for(const id of Object.keys(row)) {
@@ -420,7 +500,9 @@ function careerDeal(s,p,before,amount) {
 }
 function checkMagnate(s) {
   const qty=controlledPlants(s)
-  if(qty>=magnateGoal) careerFirst(s,'magnate',{qty})
+  if(qty<magnateGoal) return
+  careerFirst(s,'magnate',{qty})
+  if(!s.ambition&&s.guideTarget?.key!=='record') chooseAmbition(s,'auto')
 }
 
 // An appointment is reversible. Keep the first action only if an actual transaction

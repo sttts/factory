@@ -1243,6 +1243,13 @@ function refreshPanel(win) {
   // Preserve deliberate opens and closes, but honour the initial state of a new section.
   for(const el of content.querySelectorAll('details[data-fold]')) {
     if(folds.has(el.dataset.fold)) el.open=folds.get(el.dataset.fold)
+
+    // Reveal the choices below a long goal card only on a deliberate open.
+    if(el.dataset.fold==='ambitions'||el.dataset.fold==='all-goals') {
+      el.querySelector('summary').onclick=()=>requestAnimationFrame(()=>{
+        if(el.open&&el.isConnected) el.scrollIntoView({block:'start'})
+      })
+    }
   }
   if(win.id==='win-prepare') setLabel(win.querySelector('.title span'),tr(win.preparedLot?'Produktion vorbereiten':titles.prepare))
   if(win.id==='win-press0'||win.id==='win-press1') win.querySelector('.title span').textContent=tr(titles[win.dataset.kind])

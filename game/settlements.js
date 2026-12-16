@@ -130,17 +130,24 @@ function settleLinks(s,row) {
 }
 
 // The certificate keeps the first winning pair. Expansion advice needs the latest results on the installed lines.
+function activeReceipt(s,p) {
+  return p.product===(p.line?s.lines.find(l=>l.id===p.line)?.product:s.product)
+}
 function paidPair(s,current=false) {
   const b=s.settlements
   if(!current) return b.pair
-  return b.current.find(pair=>pair.every(p=>
-    p.product===(p.line?s.lines.find(l=>l.id===p.line)?.product:s.product)))
+  return b.current.find(pair=>pair.every(p=>activeReceipt(s,p)))
+}
+
+function currentLotLinks(s) {
+  return s.settlements.links.filter(l=>!l.superseded&&(!l.first||activeReceipt(s,l.first)))
 }
 
 // Count the best overlapping pair. Two independent first payments still need a profitable partner.
-function paidDuoProgress(s) {
-  if(paidPair(s)) return 2
-  return s.settlements.links.some(link=>link.first)?1:0
+function paidDuoProgress(s,current=false) {
+  if(paidPair(s,current)) return 2
+  const links=current?currentLotLinks(s):s.settlements.links
+  return links.some(link=>link.first)?1:0
 }
 
 // Older saves have outstanding invoices but no reliable order of payments. Begin the cash clock at takeover.
