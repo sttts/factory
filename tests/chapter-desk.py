@@ -66,7 +66,7 @@ def play(engine, width, height):
         capture('goal')
         act(fold('career-payments').locator(':scope > summary'))
         act(fold('career-forecast').locator(':scope > summary'))
-        capture('forecast', fold('career-payments'))
+        capture('forecast', fold('career-forecast'))
         assert '2 / 3' in fold('career-payments').inner_text()
         assert '+27,00' in fold('career-forecast').inner_text(), fold('career-forecast').inner_text()
         act(fold('career-forecast').locator('[data-action="panel:order"]'))
@@ -87,10 +87,58 @@ def play(engine, width, height):
         capture('settled', fold('career-payments'))
         act(fold('keepsake-chapter1').locator(':scope > summary'))
         capture('certificate', fold('keepsake-chapter1'))
+        certificate = fold('keepsake-chapter1').inner_text()
+        assert 'Blechmann' in certificate and '+14,00' in certificate and '+5,00' in certificate, certificate
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert js("""()=>Object.values(chapterTitles).every(t=>language==='de'||messages.has(t))""")
             assert content.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+            if lang != 'de':
+                text = content.inner_text()
+                assert not any(key in text for key in ['Erinnerungen', 'Erster Gewinnmonat', 'Kein Zufallstreffer',
+                                                        'Folgeauftrag', 'Drei Aufträge mit Gewinn']), (lang, text)
+
+        # The star must point to the missing cash, even if an earlier period already earned the reserve.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.job=s.purchase=null
+            s.autoOrder=s.autoBuy=false
+            s.time=15
+            careerFirst(s,'profit',{amount:8})
+            careerFirst(s,'reserve',{amount:s.money,required:65})
+            s.deliveries=3
+            chooseAmbition(s,'auto')
+            book(s,8,'Erlös','sale')
+            book(s,-21,'Löhne','payroll')
+            for(const amount of [38,24,17]) {
+                if(amount===17) book(s,-82,'Löhne','payroll')
+                const sale={name:'Z',product:1,month:0,amount,mainMargin:2,qty:1,spot:true}
+                ensureLot(s,sale,'manual')
+                settleCustomer(s,sale)
+            }
+            book(s,83-s.money,'Umbau','investment')
+            checkChapters(s)
+            state=deserialize(serialize(s))
+            updateUI(true)
+        }""")
+        star = page.locator('#guide')
+        assert star.get_attribute('data-goal') == 'paidCash'
+        if mobile:
+            act(star)
+        else:
+            star.focus()
+            page.keyboard.press('Enter')
+        guide = page.locator('#win-guide')
+        guide.wait_for()
+        text = guide.inner_text()
+        assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00')) and 'Fehlbetrag' not in text, text
+        assert guide.locator('[data-action="followGoal:compare"]').first.is_visible()
+        if '--capture' in sys.argv:
+            page.screenshot(path=Path(gettempdir()) / f'factory-career-shortfall-{width}.png')
+        act(guide.locator('[data-action="followGoal:compare"]').first)
+        page.locator('#win-product').wait_for()
+        assert js("state.money===83 && state.guideTarget.key==='paidCash' && !state.job")
         assert not errors, errors
         print(engine.name, width, 'chapter evidence, back, payment dates and seven languages passed', flush=True)
 

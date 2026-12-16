@@ -103,12 +103,16 @@ function checkChapters(s) {
   }
 }
 
+// The oldest of three payments drops out when the next one arrives. Keep intervening costs.
+function carriedOperating(s) {
+  const b=s.settlements
+  return b.operating-(b.rows[1]?.before??0)
+}
+
 // A paid invoice is cash. A margin includes costs which may have left the till much earlier.
 // Project only the next receipt, using the same dated operating bills as the investment quote.
 function paymentOutlook(s) {
-  const b=s.settlements
-  const paid=b.rows.slice(0,2)
-  const prior=paid.at(-1)?.before??0
+  const count=Math.min(3,s.settlements.rows.length+1)
   const invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)
   const order=s.job||s.orderQueue[0]||automaticOrder(s,s.product)
   let due,direct,customer,product
@@ -132,8 +136,8 @@ function paymentOutlook(s) {
   const after=invoice||!order.spot?calendar.lastBills:0
   const bills=calendar.bills-after
   const incoming=Math.round(direct*100)
-  const posted=b.operating-prior
-  return {due,product,customer,posted,incoming,bills,after,net:posted+incoming-bills,count:paid.length+1,invoice:!!invoice}
+  const posted=carriedOperating(s)
+  return {due,product,customer,posted,incoming,bills,after,net:posted+incoming-bills,count,invoice:!!invoice}
 }
 
 // The closed-period view has a signed shortfall. Six statements alone cannot imply success.

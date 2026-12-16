@@ -183,19 +183,22 @@ function openingInvestment(s) {
 
 function openingGuide(s,goal,card) {
   const jam=openingJam(s),quote=openingChoice(s)?openingDoor(s):null
-  const compare=quote&&!quote.issue&&canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor'):''
-  const stagger=quote&&!compare?button('Pausen versetzen · 0 M','talks'):''
+  const check=s.passageCheck
+  const compare=!check&&quote&&!quote.issue&&canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor'):''
+  const stagger=!check&&quote&&!compare?button('Pausen versetzen · 0 M','talks'):''
   const focus=(label,key)=>button(label,'followGoal:'+key)
   const cart=focus('Wagen zeigen','cart')
   const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
     focus('Packtisch','table'),focus('Versand','shipping'))
   const status=passageProgress(s)
-  const pending=s.remodel||s.doorWork?.length||s.problemFollowup&&!s.problemFollowup.result
+  const pending=check||s.remodel||s.doorWork?.length||s.problemFollowup&&!s.problemFollowup.result
   const switchGoal=!quote&&!pending
   const tip=switchGoal?'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.':
-    jam||(!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
+    jam||(!check&&!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
     'Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.')
-  const head=status?row('Durchgang',status):stagger?openingAlternatives(quote):''
+  const head=check?row('Verladung · '+(check.action==='door'?'Zweiter Durchgang':'Pausen versetzt'),
+    Math.max(0,s.delivered-check.loaded)+' Stück')+row('Vergleich',Math.min(MONTH,Math.floor(s.time-check.time))+' / '+MONTH+' Tage'):
+    status?row('Durchgang',status):stagger?openingAlternatives(quote):''
   const view=s.purchase?focus('Anlieferung','truck'):s.time<10&&!jam?focus('Maschinen','machine'):cart
   const actions=[compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
     s.job?link('Auftrag','order'):link('Kundenanfragen','product')]

@@ -39,6 +39,7 @@
   display:inline-block; margin-left:auto; padding:3px 6px; border-radius:4px;
   background:#e2edda; color:#15594e; font:700 14px/1.2 system-ui; font-variant-numeric:tabular-nums;
 }
+.goal-score.loss { background:#ffdfcd; color:#93281f }
 .guide-head .goal-score { flex:none; max-width:36% }
 .goal-saving { display:flex; align-items:center; gap:9px; color:#15594e; font-size:14px; margin-bottom:9px }
 .goal-saving .meter { flex:1; margin:0; min-width:48px }

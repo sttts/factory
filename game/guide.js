@@ -270,7 +270,9 @@ function fundingRows(s,goal) {
   }
   const {type,reuse,firstLot,lot,committed,wages,wins,staff,land}=line
   const parts=tr(buildables[type][0])+(reuse?'':' + '+tr('Packtisch'))
-  const proof=row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+
+  const proof=row('Laufende Fertigungen',goal.score)+
+    row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating'))+
+    row('Bezahlte Aufträge mit Gewinn',wins+' / 2')+
     row('Hauptlinie',(s.mainMargins||[]).map(profitLabel).join(' · ')||'—')
   return proof+(land?row('Bauland',mark(land)):'')+row(parts,mark(price))+row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
     (committed?row('Laufende Aufträge',unitMark(committed)):'')+
@@ -345,7 +347,8 @@ function guideAdvice(s,goal,card) {
     if(Object.hasOwn(expansionChecks,need)) {
       const [label,reason]=expansionChecks[need]
       return card(icon,headline,reason,[incomeStep(s).action,link('Produktion','production'),...actions],
-        row('Voraussetzungen',label),panelFold('funding-'+goal.key,'Details zum Ziel',rows+details))
+        row('Voraussetzungen',label)+(need==='quarter'?row('Operativer Cashflow · 3 Monate',periodBalance(s,3,'operating')):''),
+        panelFold('funding-'+goal.key,'Details zum Ziel',rows+details))
     }
     if(need==='proof'||need==='profit'||need==='cash') {
       const step=incomeStep(s)
@@ -397,7 +400,9 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  return goal.score?'<small class="goal-score">'+goal.score+'</small>':''
+  if(!goal.score) return ''
+  const loss=/^-/.test(goal.score)?' loss':''
+  return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
 
 function guidePanel(s,win) {
@@ -418,11 +423,10 @@ function guideContents(s,goal,card) {
   if(key==='layout') return openingGuide(s,title,card)
   if(key==='paidCash') {
     const step=incomeStep(s),net=paidWindow(s)
-    const tip=net<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
+    const tip=net<=0?'Die älteste Zahlung fällt heraus. Vergleiche, was vom nächsten Auftrag nach Kosten bleibt.':
       'Überschuss und Rücklage müssen gleichzeitig reichen.'
-    const gap=net<=0?row('Fehlbetrag · Betrieb',unitMark((1-net)/100)):''
     return card('cargo',title,tip,[step.action,link('Kassenbuch','account'),link('Lieferanten','market')],
-      gap+step.detail+reserveRows(s))
+      (net<=0&&s.accounts.length?'':step.detail)+cashProof(s))
   }
   if(key==='choice'||key==='paidStreak') {
     const step=incomeStep(s)

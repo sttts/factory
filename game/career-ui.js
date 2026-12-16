@@ -247,14 +247,15 @@ function careerAdvice(s,goal,card) {
   if(key==='quarter'||key==='stable'||key==='reserve'||key==='capital'||key==='car') {
     const step=incomeStep(s)
     const tip=expansionChecks[key]?.[1]||{
-      reserve:'Halte bei positivem Quartal genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.',
+      reserve:'Halte genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.',
       capital:'Steigere das Firmenvermögen um 1.000 M über das Gründungsvermögen. Auch die erste Halle hatte schon einen Wert.',
       car:'Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'
     }[key]
     const months=key==='quarter'?(s.history||[]).slice(0,3).reverse()
       .map(m=>row(dateAt(m.month),Number.isFinite(m.operating)?profitLabel(m.operating):'—')).join(''):''
-    const label=key==='quarter'?'Operativer Cashflow · 3 Monate':title
-    return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],months+row(label,score)+step.detail)
+    const label=key==='quarter'?'Operativer Cashflow · 3 Monate':key==='stable'?'Gewinn · 6 Monate':title
+    const result=key==='reserve'?reserveRows(s):months+row(label,score)
+    return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result+step.detail)
   }
   if(key==='loyal'||key==='punctual') {
     const tip=key==='loyal'?'Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.':
@@ -439,7 +440,6 @@ function careerAction(s,command,arg,win) {
 }
 
 // Receipts use the date of the actual payment, even if an older delivery is paid later.
-const choiceLabels={layout:'Durchgang verbessern',order:'Folgeauftrag',supply:'Material bestellen'}
 const signedCents=n=>Number.isSafeInteger(n)?(n>0?'+':'')+unitMark(n===0?0:n/100):'—'
 function receiptSummary(r) {
   const product=products[r.product]?.name
@@ -461,6 +461,16 @@ function paymentEvidence(r,full=false) {
     row('Betrieb seit voriger Zahlung',signedCents(movement))+(sites?row('Davon Zweigwerke',signedCents(sites)):''))
 }
 
+function decisionResult(e) {
+  const product=products[e.product].name
+  if(e.decision==='layout') {
+    const label={door:'Zweiter Durchgang',stagger:'Pausen versetzt'}[e.action]||'Durchgang verbessern'
+    return row(label+' · '+product,e.before+' → '+e.after+' Stück')
+  }
+  if(e.decision==='supply') return row('Material bestellen',e.qty+' × '+products[e.product].material)
+  return row('Folgeauftrag',e.customer)+row(product+' · Marge',signedCents(Math.round(e.amount*100)))
+}
+
 function certificateDetail(s,e) {
   const c=chapters.find(c=>c.key===e.key)
   let detail=''
@@ -468,8 +478,14 @@ function certificateDetail(s,e) {
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
   if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
   if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
-  if(e.decision) detail=row(choiceLabels[e.decision],products[e.product].name)+
-    (e.decision==='layout'?row('Stück',e.before+' → '+e.after):row(e.customer||'Menge',e.qty??'#'+e.lotId))
+  if(e.decision) return decisionResult(e)
+  if(e.key==='chapter1') {
+    const choice=s.achievements.choice
+    if(choice) detail+=decisionResult(choice)
+    const wins=s.achievements.paidStreak?.payments
+    if(wins) detail+=row('Drei Aufträge mit Gewinn',wins.map(r=>signedCents(r.margin)).join(' · '))
+  }
+  if(e.key==='chapter4'&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
   if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
   if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
   if(e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
@@ -489,7 +505,8 @@ function paymentReport(s) {
     row((outlook.customer||'Auftrag')+' · '+(outlook.invoice?'Rechnung':'Nach direkten Kosten'),signedCents(outlook.incoming))+
     row('Weitere Betriebsausgaben',signedCents(-outlook.bills))+
     row('Prognose · '+outlook.count+' / 3',signedCents(outlook.net))+
-    (outlook.after?row('Danach fällig',signedCents(-outlook.after)):'')+
+    (outlook.after?row('Danach fällig',signedCents(-outlook.after))+
+      row('Nach diesen Rechnungen',signedCents(outlook.net-outlook.after)):'')+
     group(outlook.invoice||s.job||s.orderQueue.length?link('Auftragsbuch','order'):
       button('Angebot ansehen','reviewOffer:'+outlook.product),link('Zahlungskalender','cash'))):''
   const guide=settled<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
@@ -497,9 +514,9 @@ function paymentReport(s) {
   const body=paragraph(guide)+row('In Folge mit Gewinn',positiveStreak(s)+' / 3')+
     (rows.length?rows.map(r=>paymentEvidence(r,true)).join(''):paragraph('Noch keine bezahlten Aufträge.'))+
     row('Betrieb über drei Zahlungen',signedCents(settled))+
-    (later?row('Seit der letzten Zahlung',signedCents(later)):'')+forecast+
+    (later?row('Schon gebucht seit letzter Zahlung',signedCents(later)):'')+forecast+
     (b.rows.length>3?panelFold('older-payments','Frühere Zahlungen',b.rows.slice(3).map(r=>paymentEvidence(r,true)).join('')):'')+
-    group(link('Kassenbuch','account'),link('Auftragsbuch','order'),link('Kundenanfragen','product'))
+    group(link('Kassenbuch','account'),!outlook?link('Auftragsbuch','order'):'',link('Kundenanfragen','product'))
   return panelFold('career-payments','Bezahlte Aufträge · '+rows.length+' / 3',body)
 }
 
@@ -509,8 +526,6 @@ function requirementValue(s,key) {
   switch(key) {
     case 'paidStreak':return positiveStreak(s)+' / 3'
     case 'profit':return '—'
-    case 'paidCash':return signedCents(paidWindow(s))
-    case 'reserve':return mark(s.money)+' / '+mark(operatingReserve(s))
     case 'capital':return mark(earnedWealth(s))+' / 1.000 M'
     case 'stable':return periodBalance(s,6,'profit')
     case 'magnate':return controlledPlants(s)+' / '+magnateGoal
@@ -519,15 +534,16 @@ function requirementValue(s,key) {
 }
 function chapterChecklist(s,c) {
   const win=s.achievements?.[c.key]
-  const rows=c.needs.map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win)+'</div>'
+
+  // Two past certificates can predate each other. Only the live pair qualifies together.
+  if(c.key==='chapter2') return paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+cashProof(s)
+  const rows=c.needs.map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(c.key==='chapter1') {
     const choice=s.careerChoice
-    return rows+(choice?row(choiceLabels[choice.key],products[choice.product].name):
+    return rows+(choice?decisionResult({...choice,decision:choice.key}):
       paragraph('Erziele mehr Durchsatz, bestelle fehlendes Material selbst oder wähle einen rentablen Folgeauftrag.'))
   }
-  if(c.key==='chapter2') return rows+paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+
-    row('Betrieb über drei Zahlungen',signedCents(paidWindow(s)))+reserveRows(s)
   if(c.key==='chapter3') {
     const amount=tradingWindow(s,6,'profit')
     return rows+(amount<=0?row('Fehlbetrag',unitMark(.01-amount)):'')+
@@ -537,10 +553,25 @@ function chapterChecklist(s,c) {
     group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
   return rows+group(link('Konzernübersicht','groupDesk'),careerHome())
 }
+function cashProof(s) {
+  const net=paidWindow(s)
+  const score=net==null?s.settlements.rows.length+' / 3':signedCents(net)
+  let next=''
+  if(net<=0) {
+    const bill=s.accounts.length?paymentOutlook(s):null
+    const base=carriedOperating(s)
+    const costs=bill?.bills||0
+    next=row('Letzte zwei samt Kosten',signedCents(base))+
+      (costs?row('Weitere Betriebsausgaben',signedCents(-costs)):'')+
+      row('Fürs nächste Plus',unitMark(Math.max(1,1-base+costs)/100))+
+      (bill?row((bill.customer||'Rechnung')+' · '+dateAt(bill.due),signedCents(bill.incoming)):'')
+  }
+  return row('Betrieb über drei Zahlungen',score)+next+reserveRows(s)
+}
 function reserveRows(s) {
   const reserve=operatingReserve(s)
   return row('Kasse',unitMark(s.money))+row('Rücklage für drei Monate',unitMark(reserve))+
-    row('Fehlbetrag',unitMark(Math.max(0,reserve-s.money)))
+    (reserve>s.money?row('Fehlbetrag',unitMark(reserve-s.money)):'')
 }
 function chapterBook(s) {
   const current=activeChapter(s),c=chapters[current],last=s.finance?.lastDraw

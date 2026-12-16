@@ -101,6 +101,27 @@ test('the next goal stays on a cash shortfall despite historical reserves and th
   assert.deepEqual([...results],['paidCash',true,true,'paidCash',true,true])
 })
 
+test('a fourth receipt replaces the first operating contribution even after a reload',()=>{
+  const results=model(workshop+`
+    book(s,8,'Umsatz','sale')
+    book(s,-21,'Löhne','payroll')
+    receipt(2,'manual',38)
+    receipt(2,'manual',24)
+    book(s,-82,'Löhne','payroll')
+    receipt(2,'manual',17)
+    s=deserialize(serialize(s))
+    const net=paidWindow(s),base=carriedOperating(s)
+    const next={name:'Z',product:1,month:1,amount:42,mainMargin:2,qty:1,since:s.time}
+    ensureLot(s,next,'manual')
+    s.accounts.push(next)
+    const quote=paymentOutlook(s)
+    s.time=MONTH-.001
+    tick(s,step/secondsPerDay,true)
+    ;[net,base,quote.posted,quote.net,paidWindow(s)]
+  `)
+  assert.deepEqual([...results],[-1600,-4100,-4100,100,100])
+})
+
 test('the last payroll follows an invoice on the due date and is kept out of the three receipts',()=>{
   const results=model(workshop+`
     [1,2].map(month=>{
