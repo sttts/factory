@@ -215,6 +215,23 @@ test('the desk carries a read research proposal across old and new saves while i
   assert.deepEqual([...flags],[1,true,true,0,false])
 })
 
+test('a cash goal allows an affordable buyer after three manual receipts but defers expansion',()=>{
+  const results=run(`
+    const s=startShift()
+    dispatch(s)
+    manualRoutine(s,'buying')
+    chooseAmbition(s,'paidCash')
+    s.money=500
+    const roles=()=>businessAdvice(s).filter(a=>a.topic==='expansion'||a.topic==='research').map(a=>a.role)
+    const before=roles().length
+    careerFirst(s,'buying',{qty:3})
+    const after=roles()
+    s.money=operatingReserve(s)
+    ;[before,...after,roles().length,s.guideTarget.key]
+  `)
+  assert.deepEqual([...results],[0,'buying',0,'paidCash'])
+})
+
 test('applications survive acknowledgement and explicit reminders, and disappear after a hire or a refusal',()=>{
   const values=run(`
     const s=startShift()

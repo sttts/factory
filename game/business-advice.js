@@ -135,8 +135,11 @@ function followOnCall(s,add,budget,committed) {
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
 function investmentCalls(s,add,budget) {
   const target=s.guideTarget
+  const goal=s.ambition
+  if((!goal||goal==='paidCash')&&routineSuggested(s,'buying')&&buyerQuotes(s).some(q=>q.left>=0))
+    add('expansion','manage.buying',57,'listen',{role:'buying'})
   if(target?.key==='paidCash') return
-  const goal=s.ambition,developed=researchEvidence(s)!==undefined
+  const developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&
     (goal||developed||operatingQuarter(s)>0&&s.money>=operatingReserve(s))) {
     const firstTech=productTech(startingIndustries[s.foundingProduct??0].next)
@@ -160,9 +163,9 @@ function investmentCalls(s,add,budget) {
       }
     }
     if(!goal) for(const role of Object.keys(executiveNames)) {
-      if(!routineSuggested(s,role)) continue
+      if(role==='buying'||!routineSuggested(s,role)) continue
       const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
-      if(role==='buying'?buyerQuotes(s).some(q=>q.left>=0):3*wage<=budget) add('expansion','manage.'+role,role==='buying'?57:51,'listen',{role})
+      if(3*wage<=budget) add('expansion','manage.'+role,51,'listen',{role})
     }
   }
   const lines=productiveLines(s)
