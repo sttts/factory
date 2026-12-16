@@ -216,7 +216,10 @@ def check_payments(page):
     page.set_viewport_size({'width': 390, 'height': 844})
     page.mouse.move(1, 1)
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
-    assert paid.evaluate('row=>row.parentElement===notificationShelf.firstElementChild')
+
+    # This first collection earns the reserve certificate after the receipt, in the same frame.
+    assert js("notificationShelf.firstElementChild.key.endsWith(':career:reserve')")
+    assert paid.evaluate('row=>row.parentElement===notificationShelf.children[1]')
     page.wait_for_function('notificationShelf.scrollTop===0')
     assert not invoice.count() and paid.get_attribute('data-level') == 'success'
     assert '+336 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
