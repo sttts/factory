@@ -109,10 +109,10 @@ function supplyCall(s,add) {
 function followOnCall(s,add,budget,committed) {
   // Warn once for this pause in production, even when the market issues another losing quote.
   if(!s.job&&s.autoOrder&&s.time-s.lastShipment>5) {
-    const next=automaticFollowUp(s)
+    const next=automaticFollowUp(s,true)
     if(next?.issue&&!next.estimate.plan.issue&&!next.estimate.plan.investment) {
       add('order','hold.'+s.deliveries+'.'+s.product,72,'worry',
-        {id:s.product,hold:next.issue,order:next.order,estimate:next.estimate,shortfall:next.shortfall})
+        {id:s.product,hold:next.issue,order:next.order,estimate:next.estimate,cashGap:next.cashGap,shortfall:next.shortfall})
     }
     return
   }

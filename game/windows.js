@@ -331,6 +331,13 @@ function offerHeader(s,book) {
     ...[...available].map(key=>button(sectors[key],'offerSector:'+key,book.filter===key)))
 }
 
+function fundingLines({cashGap,shortfall}) {
+  if(!cashGap) return []
+  const rows=[['Fehlbetrag',unitMark(cashGap)]]
+  if(shortfall>cashGap) rows.push(['Nötiger Umsatz vor Abzügen',unitMark(shortfall)])
+  return rows
+}
+
 // Only a signed queue beats the automatic choice. A monthly preview is never a reservation.
 function salesPreview(s,next) {
   if(supervision(s,0,'sales')) return group(button('Vertriebsleitung','routineDesk:sales'))
@@ -346,7 +353,7 @@ function salesPreview(s,next) {
     const status=issue?'Automatik wartet':'Automatisch vorgesehen'
     detail='<strong>'+status+'</strong> · '+lot+
       (issue?'<div class="loss">'+issue+'</div>':'')+
-      (next.shortfall?row('Fehlbetrag',unitMark(next.shortfall)):'')+
+      fundingLines(next).map(fields=>row(...fields)).join('')+
       (estimate.plan.issue?'':row('Geschätzter Gewinn',flowAmount(estimate.net,true)))+
       '<small>Bei freier Linie prüft Hilde die dann gültigen Anfragen.</small>'
   }
@@ -374,7 +381,7 @@ function productPanel(s) {
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
   // A full workshop may still take manual reservations, but the current prices will expire.
   const ready=s.job?(orderPlan(s,s.job).load??Infinity):s.lastShipment
-  const next=ready+5<monthWindow(s.month).end?automaticFollowUp(s):null
+  const next=ready+5<monthWindow(s.month).end?automaticFollowUp(s,true):null
   const quotes=list.slice(start,start+offersPerPage).map(id=>offerQuote(s,id))
   let best
   for(const e of quotes) {

@@ -55,7 +55,7 @@ function businessFacts(s,item) {
     line('Lieferfrist',dateAt(urgent.order.due),'Voraussichtlicher Abzug',mark(item.penalty))
   } else if(order) {
     if(item.hold) line('Automatik wartet',item.hold)
-    if(item.shortfall) line('Fehlbetrag',unitMark(item.shortfall))
+    for(const fields of fundingLines(item)) line(...fields)
     lot(order)
     const p=estimate.plan
     line('Produktionskosten',unitMark(estimate.income-estimate.net),'Geschätzter Gewinn',unitMark(estimate.net))
