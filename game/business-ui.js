@@ -152,22 +152,14 @@ function dealResponsibility(s,item) {
   return {active,label:tr(active?'Läuft automatisch':'Chefsache')}
 }
 
-// Keep the detailed ledger in the supplier menu and accessible description.
-function stockLedger(s,stock) {
-  const {yard,unloading,moving,machines,substitutes,inbound}=stockLocations(s,stock)
+// Include separate in-house transfers and usable substitutes in the accessible description.
+function stockLedger({yard,unloading,moving,machines,substitutes,inbound}) {
   const lines=[['Anlieferungslager',yard],['An den Maschinen',machines]]
   if(unloading) lines.push(['Wird entladen',unloading])
   if(moving) lines.push(['Im Werk unterwegs',moving])
   if(substitutes) lines.push(['Passende Vorprodukte',substitutes])
   lines.push(['Unterwegs',inbound])
-  return lines
-}
-
-function stockBreakdown(s,stock) {
-  const entries=stockLedger(s,stock)
-  const line=([place,n])=>'<div><span>'+tr(place)+'</span><b>'+n+'</b></div>'
-  return '<div class="stock-ledger">'+entries.slice(0,-1).map(line).join('')+
-    line(['Verfügbar',stock.qty])+line(entries.at(-1))+'</div>'
+  return lines.map(([name,n])=>tr(name)+' '+n).join(' · ')
 }
 
 function supplyDifference(cover,lead) {
@@ -216,12 +208,13 @@ function supplyPictures(s,item,canvases,quantities) {
 }
 
 // Count freight separately from stock. Goods being carried are between the two piles.
-function supplyHint(s,item,tip) {
+function supplyDiagram(s,item,host) {
   const {stock,left,failedVendor}=item
   const {id}=stock
-  const {yard,unloading,moving,machines,substitutes,inbound}=stockLocations(s,stock)
+  const locations=stockLocations(s,stock)
+  const {yard,unloading,moving,machines,substitutes,inbound}=locations
   const stored=yard+unloading+substitutes
-  const mode=s.guidance?.buyingIntroduced?buyingStatus(s).label:''
+  const mode=host===helpBubble&&s.guidance?.buyingIntroduced?buyingStatus(s).label:''
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
@@ -235,14 +228,18 @@ function supplyHint(s,item,tip) {
   const carrier=failedVendor&&!source?'':'<strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong>'
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
-  const card='<div class="stock-route">'+node('Unterwegs',inbound)+arrow(0)+
+  const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div><div class="stock-mode">'+carrier+failure+'<span>'+mode+'</span></div>'
-  const key=[card,id,year(s),item.source].join('|')
-  if(hint.route===key) return
-  tip.innerHTML=card
-  supplyPictures(s,item,tip.querySelectorAll('canvas'),[inbound,stored,machines])
-  hint.route=key
+    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+'</div>'
+  const description=tr('Verfügbar')+' '+stock.qty+' · '+stockLedger(locations)
+  const key=[card,id,year(s),item.source,description].join('|')
+
+  // The shared help bubble may have shown another control since the previous visit.
+  if(host.firstElementChild?.stockKey===key) return
+  host.innerHTML=card
+  host.firstElementChild.setAttribute('aria-label',description)
+  supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines])
+  host.firstElementChild.stockKey=key
 }
 
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
@@ -305,7 +302,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
   setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
-  for(const [place,n] of stockLedger(state,item.stock)) summary.push(tr(place)+' '+n)
+  summary.push(stockLedger(stockLocations(state,item.stock)))
   return summary.filter(Boolean).join(' · ')
 }
 
@@ -741,21 +738,13 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
   const free=storage(s).free
-  const {stock,next,timing,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id)
+  const {stock,loads,plan,next,timing,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id)
   const failed=s.vendor===s.embargo
-  const showSettings=!!s.guidance?.buyingIntroduced
-  $('#supplySettings').parentElement.hidden=!showSettings
-  if(showSettings) {
-    const mode=buyingStatus(s)
-    setLabel($('#supplySettings span'),mode.label)
-    setLabel($('#supplyOwner'),supervision(s,0,'buying')?mode.owner:'')
-  }
-  const places=stockBreakdown(s,stock)
-  const ledger=$('#supplyBreakdown')
-  if(ledger.markup!==places) {
-    ledger.innerHTML=places
-    ledger.markup=places
-  }
+  const mode=s.guidance?.buyingIntroduced?buyingStatus(s):null
+  $('#supplySettings').hidden=!mode
+  setLabel($('#supplySettings span'),mode?.label||'')
+  setLabel($('#supplyOwner'),mode&&supervision(s,0,'buying')?mode.owner:'')
+  supplyDiagram(s,purchaseStatus(s,stock,loads,plan),$('#supplyBreakdown'))
   setLabel($('#supplyTiming'),timing)
   $('#supplyTiming').classList.toggle('loss',gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))

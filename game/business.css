@@ -146,12 +146,12 @@
   18%,32% { width:19px; height:19px }
 }
 
-/* A non-interactive sketch above the tile, with the occupied stops in full colour. */
+/* The tooltip and the supplier dialog share the same piles and location labels. */
 #buttonHelp:has(.stock-route) { width:min(294px,100vw - 10px); padding:3px 8px 6px; white-space:normal }
 #buttonHelp:has(.stock-route)::before { content:none }
 .stock-route { display:grid; grid-template-columns:1fr 22px 1fr 22px 1fr; align-items:start;
   text-align:center; font-size:12px; line-height:1.12; font-weight:800; color:#00594d }
-.stock-stop { position:relative; min-width:0; overflow-wrap:anywhere }
+.stock-stop { position:relative; min-width:0; width:min(100%,90px); justify-self:center; overflow-wrap:anywhere }
 .stock-stop canvas { display:block; height:63px; width:100%; object-fit:contain; margin:0 auto }
 .stock-stop.empty { color:#675b43; font-weight:600 }
 .stock-stop.empty canvas { filter:grayscale(.85); opacity:.45 }
@@ -168,23 +168,23 @@
 .stock-mode strong.timely { color:#096359 }
 .stock-mode strong.loss { color:#a32916 }
 
-/* Incoming lots stay below the total until the receiver signs for them. */
-.buying-mode:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 6px;
-  padding:4px 0; border-bottom:1px solid #b5965b; font-size:12px; font-weight:700; color:#61431e }
+/* Leave the settings button mounted and focused while the supplier and quantities change. */
+#supplyLocations {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; background:#fff9e2;
+  border:1px solid #b5965b; border-radius:5px; padding:3px 8px 6px; margin-top:5px
+}
+#supplyBreakdown { display:contents }
+#supplyLocations .stock-route { flex-basis:100% }
+#supplyLocations .stock-mode { flex:1; margin:0; text-align:left }
+#supplyOwner { flex-basis:100%; text-align:right; color:#61431e }
+#supplyOwner:empty { display:none }
+#supplySettings[hidden] { display:none }
 #supplySettings { display:flex; align-items:center; gap:7px; background:linear-gradient(#e7f8ff,#a6d9ee);
   min-height:32px; padding:2px 9px; font-size:14px; color:#17374e }
 #supplySettings svg { width:19px; height:19px }
 #supplySettings .deadline { display:none }
 #supplySettings::after { content:'›'; font-size:20px; line-height:1 }
 #supplySettings:hover { background:#a6d9ee }
-.stock-ledger { font-variant-numeric:tabular-nums }
-.stock-ledger div { display:flex; justify-content:space-between; align-items:baseline; gap:7px; padding:2px 0; text-align:left }
-.stock-ledger b { white-space:nowrap; font-weight:800 }
-.stock-ledger div:nth-last-child(2) { border-top:1px solid #99754c; color:#11604e; font-weight:800; margin-top:3px }
-.stock-ledger div:last-child { color:#155887 }
-#supplyLocations { background:#fff9e2; border:1px solid #b5965b; border-radius:5px; padding:3px 8px; margin-top:5px }
-#supplyLocations .stock-ledger div { font-size:13px; padding-block:1px }
-#supplyLocations .stock-ledger div:nth-last-child(2) { margin-top:1px }
 @container (max-width:180px) {
   #deals [data-supply-tone] small { font-size:11px }
   #deals [data-supply-tone] b { padding-inline:2px }

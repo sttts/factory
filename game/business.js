@@ -275,11 +275,15 @@ function purchaseSummary(s) {
   const p=s.purchase
   const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]?.stock:null
   const id=p?.product??urgent?.id??(s.job?s.product:s.reorderProduct??s.product)
-  const stock=urgent||stockForecast(s,id)
+  return purchaseStatus(s,urgent||stockForecast(s,id))
+}
+
+// The supplier menu can inspect another material while the strip follows the most urgent one.
+function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
+  const {id}=stock
   const failedVendor=s.embargo===s.vendor?vendors[s.vendor]:null
   const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock,failedVendor}
-  if(p?.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
-  const loads=incomingSupplies(s,id)
+  if(s.purchase?.product===id&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const next=loads[0]
   if(next) {
     if(loads.length>1) stock.gap=supplyGap(stock,loads)
@@ -288,7 +292,7 @@ function purchaseSummary(s) {
   if(failedVendor) return {...item,waiting:true,detail:'Lieferant wechseln'}
 
   // Keep the last safe buying point visible even while there is plenty of time.
-  const {margin,lead,preview,planned,missing,pending}=purchaseWindow(s,stock,loads)
+  const {margin,lead,preview,planned,missing,pending}=plan??purchaseWindow(s,stock,loads)
   if(pending) return {...item,waiting:true,detail:'Bestellen',pending}
   if(margin!==null) {
     stock.lead=lead

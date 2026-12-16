@@ -179,7 +179,7 @@ function refreshButtonHelp(button) {
 
 function fillHelpBubble(current) {
   if(current.deal?.stock) {
-    supplyHint(state,current.deal,helpBubble)
+    supplyDiagram(state,current.deal,helpBubble)
     return true
   }
 

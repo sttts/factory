@@ -189,10 +189,11 @@ function purchaseLots(limit) {
 
 // The desk and the supplier popup quote the same first usable delivery and the same affordable lot.
 function supplyAdvice(s,id) {
-  const stock=stockForecast(s,id),next=nextSupply(s,id),p=s.purchase
+  const stock=stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=s.purchase
   const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
-  const {missing,lead,margin,pending}=purchaseWindow(s,stock)
+  const plan=purchaseWindow(s,stock,loads)
+  const {missing,lead,margin,pending}=plan
   const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,72)
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
@@ -204,7 +205,7 @@ function supplyAdvice(s,id) {
     arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
   const balance=gap===null?'':'\n'+tr(cover<arrival?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
   const compare=!p&&!next&&margin!==null
-  return {stock,next,limit,waiting,issue,suggested,lots,gap,compare,timing:times.filter(Boolean).join(' · ')+balance}
+  return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing:times.filter(Boolean).join(' · ')+balance}
 }
 
 const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
