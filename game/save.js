@@ -31,6 +31,7 @@ function validateIdentity(identity,fail) {
 function serialize(s,session) {
   // Original fixtures were implicit in the first two editions.
   const snapshot={...s,doors:Array.from(s.doors)}
+  if(s.passageCheck?.control) snapshot.passageCheck=passageSnapshot(s.passageCheck)
   recordEarlierFirsts(snapshot)
   if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
@@ -259,6 +260,7 @@ function decodeSave(text) {
   restoreWealthGoals(data.state)
   validateRetrofits(data.state,fail)
   restoreSettlements(data.state,fail)
+  restorePassageCheck(data.state)
   restoreCareer(data.state,fail)
   validateChapters(data.state,fail)
   adoptStandards(data.state)

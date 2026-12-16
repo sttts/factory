@@ -49,7 +49,7 @@ function recordIntervention(s,cause,action) {
   const made=packedOnLine(s,lot)
   const measured=sample?.second===second&&sample.counts.length>followupWindow/2
   const f=s.problemFollowup={
-    action,second,id:cause.id,stage:cause.stage,line:cause.line?.id||0,
+    action,second,id:cause.id,stage:cause.stage,line:cause.line?.id||0,lotId:lot.lotId,
     product:lot.product,qty:lot.qty,started:lot.started??lot.since??0,
     demand:s.demand,receipt:s.lastReceipt,stock:s.stock[lot.product],
     before:measured?made-sample.counts[0]:null,span:measured?sample.counts.length-1:followupWindow,
@@ -85,6 +85,7 @@ function restoreIntervention(s) {
   const valid=f&&followupActions.includes(f.action)&&stageKeys.includes(f.stage)&&typeof f.id==='string'&&
     /^[a-zA-Z0-9:-]{1,60}$/.test(f.id)&&count(f.product)&&products[f.product]&&
     [f.line,f.qty,f.stock,f.queue,f.second,f.last,f.elapsed,f.after,f.clear,f.span,f.before??0,f.expected??0,f.keep??0].every(count)&&
+    (f.lotId===undefined||count(f.lotId)&&f.lotId>0)&&
     (f.witness===undefined||count(f.witness))&&f.qty>0&&f.last<=f.qty&&f.after<=f.last&&f.before<=f.qty&&f.second<=problemSecond(s.time)&&
     f.span>=followupWindow/2&&f.span<=followupWindow&&f.elapsed<=f.span&&f.clear<=f.elapsed&&
     [f.started,f.receipt,f.demand,f.until??0].every(Number.isFinite)&&f.started<=s.time&&f.receipt<=s.time&&
@@ -114,6 +115,15 @@ function witnessRemark(s,f) {
   return worker.name+' · „'+line+'“'
 }
 
+// A real improvement can be measured against earlier packs or the untouched shipment forecast.
+// Both count towards a decision. A percentage gain needs a nonzero reference.
+function creditImprovement(s,{action,stage,product,line,lotId,before,after,span,queue}) {
+  const change={action,product,lotId,before,after,span}
+  if(['door','route','stagger'].includes(action)) noteCareerChoice(s,'layout',change)
+  noteAchievement(s,'relief',{...change,stage,line,queue})
+  if(before>0&&after>=1.2*before) careerFirst(s,'gain',change)
+}
+
 function finishFollowup(s,f,result,ranked) {
   f.keep=followupWindow
   f.result=result
@@ -122,11 +132,7 @@ function finishFollowup(s,f,result,ranked) {
     if(remark) announce(s,remark,'info','constraints','floor-result')
     return
   }
-  if(['door','route','stagger'].includes(f.action))
-    noteCareerChoice(s,'layout',{action:f.action,product:f.product,before:f.before,after:f.after,span:f.span})
-  noteAchievement(s,'relief',{action:f.action,stage:f.stage,before:f.before,after:f.after,span:f.span,
-    product:f.product,line:f.line,queue:f.queue})
-  if(f.before>0&&f.after>=1.2*f.before) careerFirst(s,'gain',{product:f.product,before:f.before,after:f.after})
+  creditImprovement(s,f)
   const next=ranked.find(r=>r.level==='fault')
   const change=followupRate(f,f.before)+' → '+followupRate(f,f.after)
   const text=followupName(f)+' · '+change+' · Stück pro Monat'+(next?' · Nächster Engpass · '+followupName(next):'')
@@ -141,11 +147,12 @@ function advanceFollowup(s,f,observe) {
     return
   }
   const lot=f.line?s.lines.find(l=>l.id===f.line):s.job
-  if(!lot||lot.product!==f.product||lot.qty!==f.qty||(lot.started??lot.since??0)!==f.started)
+  if(!lot||f.lotId!==undefined&&f.lotId!==lot.lotId||lot.product!==f.product||lot.qty!==f.qty||
+    (lot.started??lot.since??0)!==f.started)
     return finishFollowup(s,f,'order')
   const made=packedOnLine(s,lot)
   if(made<f.last||made>=f.qty) return finishFollowup(s,f,'order')
-  if(s.demand!==f.demand) f.changed=true
+  if(s.demand!==f.demand||f.action==='stagger'&&s.talks) f.changed=true
   if(f.expected&&!s.purchase) {
     if(s.lastReceipt<=f.receipt||s.reorderProduct!==f.product) return finishFollowup(s,f,'changed')
     delete f.expected
@@ -181,6 +188,7 @@ function advanceFollowup(s,f,observe) {
 
 function observeIntervention(s,observe=true) {
   if(s.trial) return
+  if(s.passageCheck) observePassageCheck(s)
   const second=problemSecond(s.time)
   let samples=followupSamples.get(s)
   if(samples?.second===second) return

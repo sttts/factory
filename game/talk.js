@@ -5,8 +5,9 @@ const conversationLimit=12
 const conversationPlaces={door:'Am Durchgang',bench:'Auf der Pausenbank',pack:'An den Packtischen',press:'An den Pressen',floor:'In der Halle'}
 
 // Keep the complaint within earshot of the same shift. The paper cannot invent the missed meal.
-function sharedBreaks(s,shared) {
-  if(s.talks&&!shared) {
+function sharedBreaks(s,shared,byOwner=true) {
+  if(s.talks&&!shared&&byOwner) {
+    startPassageCheck(s,'stagger')
     recordIntervention(s,manualCause(s,'stagger'),'stagger')
     noteAchievement(s,'stagger')
   }

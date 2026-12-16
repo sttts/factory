@@ -116,15 +116,111 @@ function* planTrial(plan) {
           finished[k]=s.lastBill&&s.lastBill!==bills[k]?s.time:null
         }
       }
-      if(i===monthEnd) month=copies.map((s,k)=>{
-        const job=jobs[k]
-        const plan=job&&s.job===job?orderPlan(s,job):{load:finished[k]}
-        return {...trialDelta(s,start[k],1),race:job&&deliveryRace(base,job,plan)}
-      })
+      if(i===monthEnd) {
+        month=copies.map((s,k)=>{
+          const job=jobs[k]
+          const plan=job&&s.job===job?orderPlan(s,job):{load:finished[k]}
+          return {...trialDelta(s,start[k],1),race:job&&deliveryRace(base,job,plan)}
+        })
+
+        // Christmas can be a month later. Freeze the control at the comparison date on the card.
+        if(canCheckPassage(base)&&copies[0].job===jobs[0]) {
+          passageForecasts.set(base,passageBaseline(base,copies[0],month[0].delivered))
+        }
+      }
     }
     if(i===regular) results=months===1&&month?month:copies.map((s,k)=>trialDelta(s,start[k],months))
     if(closing) holiday=copies.map((s,k)=>({shipped:shipped[k],earned:s.network.holiday==='geliefert',mood:s.mood}))
     if(i%10===0) yield Math.floor(i/frames*100)
   }
   return {months,results,holiday,month}
+}
+
+// Before the first delivery there may be no useful history, even when the owner acts immediately.
+// Keep the planning preview out of the save and compare only against the very same signed batch.
+const passageForecasts=new WeakMap()
+function canCheckPassage(s) {
+  return !s.trial&&!s.design&&!s.lost&&!s.careerChoices?.layout&&!s.passageCheck&&!s.deliveries&&s.time<2*MONTH&&
+    s.job?.lotId&&!s.job.internal&&s.talks&&s.doors.size===1&&s.doors.has(5)&&!s.gaps?.length&&!s.lines.length
+}
+function passageBaseline(s,control,before) {
+  return {time:s.time,lotId:s.job.lotId,revision:s.revision,team:passageTeam(s),stock:s.stock[s.product],qty:s.job.qty,
+    before,receipt:control.lastReceipt,demand:control.demand}
+}
+function passageTeam(s) {
+  return [s.hours,s.workers.length,...s.posts,...s.presses.map(p=>p.speed),s.objects.length,s.productionMode].join(',')
+}
+function startPassageCheck(s,action,y) {
+  if(!canCheckPassage(s)) return
+  const {lotId,product,qty}=s.job
+  const p={action,y,lotId,product,qty,time:s.time,loaded:s.delivered,team:passageTeam(s)}
+  const quote=passageForecasts.get(s)
+  if(quote?.lotId===lotId&&quote.time===s.time&&quote.revision===s.revision&&quote.qty===qty&&
+     quote.team===p.team&&quote.stock===s.stock[product]) {
+    const {before,receipt,demand}=quote
+    Object.assign(p,{before,receipt,demand})
+  } else {
+    // Direct workshop actions have no plan preview. Run the untouched factory alongside the live
+    // one for one month, one simulation step at a time, so the click never waits for a full trial.
+    p.control=structuredClone(s)
+    p.control.trial=true
+    p.control.autoOrder=false
+  }
+  s.passageCheck=p
+}
+
+function observePassageCheck(s) {
+  const p=s.passageCheck,door=p.action==='door'
+  if(s.careerChoices?.layout||s.job?.lotId!==p.lotId||s.job.qty!==p.qty||s.product!==p.product||
+     s.talks!==door||s.doors.size!==(door?2:1)||door&&!s.doors.has(p.y)||s.gaps?.length||
+     s.incident||s.strike||s.lines.length||s.lost||s.design) {
+    delete s.passageCheck
+    return
+  }
+
+  // A loaded cart must actually use the selected passage after handover.
+  const y=door?p.y:5
+  if(s.cart.load&&s.cart.x===wallX&&s.cart.y===y&&!s.doorWork?.some(d=>d.y===y&&d.buildUntil>s.time)) p.crossed=true
+
+  // An unrelated hire, speed change or delivery must not turn a forecast into a certificate.
+  const c=p.control
+  if(c) {
+    const dt=s.time-c.time
+    if(dt>0) tick(c,dt,false)
+    if(c.lost||c.job?.lotId!==p.lotId||c.lastReceipt!==s.lastReceipt||c.demand!==s.demand) {
+      delete s.passageCheck
+      return
+    }
+  }
+  if(s.time-p.time<MONTH-1e-7) return
+  delete s.passageCheck
+  if(!p.crossed||p.team!==passageTeam(s)||s.lastReceipt!==(c?.lastReceipt??p.receipt)||s.demand!==(c?.demand??p.demand)) return
+  const before=c?c.delivered-p.loaded:p.before,after=s.delivered-p.loaded
+  if(before<0||after<before+2) return
+  creditImprovement(s,{action:p.action,lotId:p.lotId,product:p.product,before,after,span:motionSeconds(MONTH),stage:'cart',line:0})
+}
+
+// The short-lived control uses the same save rules as the live workshop, including its set of doors.
+// A damaged comparison drops just this reading, never the player's order or the committed building work.
+function passageSnapshot(p) {
+  return {...p,control:{...p.control,doors:Array.from(p.control.doors)}}
+}
+function restorePassageCheck(s) {
+  const p=s.passageCheck
+  if(p===undefined) return
+  delete s.passageCheck
+  if(!p||p.action!=='stagger'&&!(p.action==='door'&&doors.includes(p.y))||
+     !Number.isFinite(p.time)||p.time<0||p.time>s.time||s.time-p.time>MONTH||
+     !s.job||p.lotId!==s.job.lotId||p.qty!==s.job.qty||p.product!==s.product||
+     !Number.isSafeInteger(p.loaded)||p.loaded<0||p.loaded>s.delivered||typeof p.team!=='string') return
+  if(p.crossed!==undefined&&p.crossed!==true) return
+  if(p.control) {
+    const c=p.control
+    if(c.passageCheck!==undefined||c.trial!==true||c.time!==s.time||c.job?.lotId!==p.lotId||
+       c.job.qty!==p.qty||c.product!==p.product||!c.talks||c.doors?.length!==1||c.doors[0]!==5) return
+    try {
+      p.control=deserialize(JSON.stringify({version:saveVersion,format:'factory',state:c}))
+    } catch {return}
+  } else if(!Number.isSafeInteger(p.before)||p.before<0||!Number.isFinite(p.receipt)||!Number.isFinite(p.demand)) return
+  s.passageCheck=p
 }
