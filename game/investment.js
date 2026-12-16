@@ -195,7 +195,7 @@ function runway(s,order,cost) {
     return projected.money
   }
   let minimum=projectBalance(-cost.materials-cost.transport-cost.upkeep)
-  let bills=0
+  let bills=0,lastBills=0
   const monthly=recurringPayments(s)+(cost.recurring||0)
   for(let m=s.month+1;m<=due;m++) {
     // Match monthEnd: pay the previous assessment, declare the old year before today's receipts.
@@ -211,7 +211,8 @@ function runway(s,order,cost) {
     // Only the water already metered and open bills are known. They do not recur each month.
     const expenses=monthly+payment.interest+(m===s.month+1?waterCost(s.water.current,year(s)):0)
     const receipts=invoiceTotal(projected.accounts.filter(b=>b.month===m))
-    bills+=Math.round(expenses*100)
+    lastBills=Math.round(expenses*100)
+    bills+=lastBills
     projected.expenses+=expenses
     projected.revenue+=receipts
     const net=receipts-expenses-payment.installment-taxDue-(projected.liabilities||0)
@@ -219,7 +220,7 @@ function runway(s,order,cost) {
     projected.accounts=projected.accounts.filter(b=>b.month>m)
     minimum=Math.min(minimum,projectBalance(net))
   }
-  return {months,due,minimum,bills}
+  return {months,due,minimum,bills,lastBills}
 }
 
 // Keep products and independently saleable components on one comparable monthly scale.

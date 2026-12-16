@@ -73,7 +73,8 @@ function careerOptions(s) {
 
   if(!s.careerChoices?.layout&&s.talks&&s.doors.size===1) add('layout','0 / 1')
   if(!s.careerChoice) add('choice','0 / 1')
-  if(!careerDone(s,'paidStreak')) add('paidStreak','0 / 3')
+  if(!careerDone(s,'paidStreak')) add('paidStreak',positiveStreak(s)+' / 3')
+  if(!careerDone(s,'chapter2')) add('paidCash',signedCents(paidWindow(s)))
   if(lines>1&&!careerDone(s,'paidDuo')) add('paidDuo','0 / 2')
 
   // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
@@ -439,7 +440,7 @@ function careerAction(s,command,arg,win) {
 
 // Receipts use the date of the actual payment, even if an older delivery is paid later.
 const choiceLabels={layout:'Durchgang verbessern',order:'Folgeauftrag',supply:'Material bestellen'}
-const signedCents=n=>Number.isSafeInteger(n)?(n>0?'+':'')+unitMark(n/100):'—'
+const signedCents=n=>Number.isSafeInteger(n)?(n>0?'+':'')+unitMark(n===0?0:n/100):'—'
 function receiptSummary(r) {
   const product=products[r.product]?.name
   return [r.customer,product,'#'+r.lotId].filter(Boolean).join(' · ')
@@ -488,6 +489,7 @@ function paymentReport(s) {
     row((outlook.customer||'Auftrag')+' · '+(outlook.invoice?'Rechnung':'Nach direkten Kosten'),signedCents(outlook.incoming))+
     row('Weitere Betriebsausgaben',signedCents(-outlook.bills))+
     row('Prognose · '+outlook.count+' / 3',signedCents(outlook.net))+
+    (outlook.after?row('Danach fällig',signedCents(-outlook.after)):'')+
     group(outlook.invoice||s.job||s.orderQueue.length?link('Auftragsbuch','order'):
       button('Angebot ansehen','reviewOffer:'+outlook.product),link('Zahlungskalender','cash'))):''
   const guide=settled<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':

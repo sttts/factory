@@ -41,4 +41,6 @@
 .chapter-book .row { align-items: baseline; gap: .55em }
 .chapter-book .row b { flex-shrink: 0; max-width: 52% }
 .chapter-book .desk-fold .desk-fold { margin-inline: 0; padding-inline: .25em }
+#party.chapter-win { border-color:#975817; box-shadow:0 0 0 4px #ffc852, 0 8px 25px #13273988 }
+#party.chapter-win strong { color:#8a410f }
 .chapter-proof { background: #e2f6de; padding: .45em }

@@ -98,6 +98,11 @@ function selectedGoal(s,choices) {
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
   if(key==='layout'||key==='choice'||key==='paidDuo') return goal
   if(key==='record') return {...goal,score:''}
+  if(key==='paidCash') {
+    const amount=paidWindow(s)
+    const n=Math.min(3,s.settlements.rows.length)
+    return {...goal,score:amount==null?n+' / 3':(amount>0?'+':'')+unitMark(amount/100),progress:n}
+  }
   if(key==='paidStreak') return count(s.settlements?.rows?.length?positiveStreak(s):0,3)
   if(key==='automatic') return count(s.job?.autoPacks||0,automaticLot)
   if(key==='buying') return count(s.purchasesLearned||0,3)
@@ -411,6 +416,14 @@ function guidePanel(s,win) {
 function guideContents(s,goal,card) {
   const {key,title}=goal
   if(key==='layout') return openingGuide(s,title,card)
+  if(key==='paidCash') {
+    const step=incomeStep(s),net=paidWindow(s)
+    const tip=net<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
+      'Überschuss und Rücklage müssen gleichzeitig reichen.'
+    const gap=net<=0?row('Fehlbetrag · Betrieb',unitMark((1-net)/100)):''
+    return card('cargo',title,tip,[step.action,link('Kassenbuch','account'),link('Lieferanten','market')],
+      gap+step.detail+reserveRows(s))
+  }
   if(key==='choice'||key==='paidStreak') {
     const step=incomeStep(s)
     const tip=key==='choice'?'Wähle einen rentablen Folgeauftrag, beschaffe fehlendes Material oder verbessere den Durchgang. Erst das Ergebnis zählt.':

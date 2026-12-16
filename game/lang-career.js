@@ -101,3 +101,59 @@ ambition|Merkt sich dieses Ziel für deine Firma. Bei einem Stillstand geht die 
 ambition:auto|Hebt die Auswahl auf. Der Stern schlägt wieder ein passendes Ziel vor.|Clear your choice and let the star suggest a goal again.|Annule ton choix et laisse l’étoile proposer un objectif.|Annulla la scelta e lascia che la stella suggerisca un obiettivo.|Borra tu selección y deja que la estrella vuelva a sugerir una meta.|選択を解除し、星に次の目標を提案してもらいます。|取消选择，让星标重新推荐合适的目标。
 imprint|Beschriftet die nächsten Packungen dieses Produkts mit dem Firmennamen. Preis und Liefertermin bleiben gleich.|Put your company name on the next packs of this product. Price and deadline stay the same.|Appose le nom de l’entreprise sur les prochains emballages de ce produit. Prix et délai inchangés.|Stampa il nome dell’azienda sulle prossime confezioni di questo prodotto. Prezzo e scadenza restano uguali.|Imprime el nombre de la empresa en los próximos envases de este producto. Se mantienen el precio y el plazo.|この製品の次の包装から社名を入れます。価格と納期は変わりません。|在此产品接下来的包装上印上公司名称。价格和交期保持不变。
 `)
+
+registerLocale(`
+Die erste Werkstatt|The first workshop|Le premier atelier|La prima officina|El primer taller|最初の工房|第一间车间
+Der wachsende Betrieb|The growing manufacturer|L’usine grandit|L’azienda cresce|La fábrica crece|成長する工場|工厂壮大
+Der Fabrikbesitzer|The factory owner|À la tête des usines|Il proprietario delle fabbriche|El dueño de las fábricas|工場主|工厂主
+Der Industriemagnat|The industrial tycoon|Le magnat de l’industrie|Il magnate industriale|El magnate industrial|産業王への道|工业巨头
+Zurück im Plus|Back in the black|Retour aux bénéfices|Di nuovo in attivo|De nuevo en positivo|黒字転換|扭亏为盈
+Positives Geschäftsquartal|Positive operating quarter|Trimestre d’exploitation positif|Trimestre operativo in attivo|Trimestre operativo positivo|営業収支が黒字の四半期|季度经营净流入
+Die Werkstatt trägt sich|The workshop pays its way|L’atelier couvre ses frais|L’officina si mantiene|El taller se sostiene|自立した工房|车间自负盈亏
+Zusammen rentabel|Better together|Rentables ensemble|Insieme in attivo|Rentables juntos|二つのラインで黒字|双线盈利
+Eine eigene Entscheidung mit Wirkung|Your decision paid off|Une décision qui a porté ses fruits|Una tua scelta efficace|Una decisión tuya dio fruto|自分の決断で成果|决策见效
+Lehrgang abgeschlossen|Course completed|Formation terminée|Corso completato|Curso terminado|研修修了|完成培训
+Einkauf in guten Händen|Purchasing in good hands|Achats bien confiés|Acquisti in buone mani|Compras en buenas manos|仕入れを一任|采购有方
+Das zweite Werk arbeitet|Second plant in operation|La deuxième usine tourne|Il secondo stabilimento è operativo|Segunda planta en marcha|第2工場が稼働|第二家工厂投产
+Aus eigener Kraft|Under our own steam|Par nos propres moyens|Con le nostre forze|Por nuestros medios|自己資金で改良|自力更生
+Liebling der Hausbank|The bank manager’s favorite|Le chouchou de la banque|Il beniamino della banca|El favorito del banco|銀行のお得意様|银行的宠儿
+Krisenfest|Built to last|À l’épreuve des crises|A prova di crisi|A prueba de crisis|不況に強い|经得起危机
+Folgeauftrag|Follow-up order|Commande suivante|Ordine successivo|Pedido siguiente|次の注文|后续订单
+Material bestellen|Order material|Commander des matières|Ordina materiale|Pedir material|材料を注文|订购材料
+Dauerauftrag|Standing order|Commande récurrente|Ordine periodico|Pedido periódico|定期注文|长期订单
+Der Verkauf deckte die Kosten nicht.|The sale did not cover costs.|La vente ne couvre pas les coûts.|La vendita non ha coperto i costi.|La venta no cubrió los costes.|売上が費用に届きませんでした。|销售收入未能覆盖成本。
+Automatisch verkauft. Der Erlös deckte die Kosten nicht.|Automatic sale. Proceeds fell short of costs.|Vente automatique à perte.|Vendita automatica in perdita.|Venta automática con pérdidas.|自動販売で費用を回収できませんでした。|自动售出，收入不足以弥补成本。
+Bereits abgezogen|Already deducted|Déjà déduit|Già dedotto|Ya descontado|控除済み|已扣除
+Betrieb seit voriger Zahlung|Operating cash since prior payment|Flux d’exploitation depuis le paiement précédent|Flusso operativo dall’ultimo incasso|Flujo operativo desde el cobro anterior|前回入金後の営業収支|上次收款以来的经营净额
+Davon Zweigwerke|Of which, plant income|Dont revenus des autres usines|Di cui da altri stabilimenti|De otras plantas|うち支店収入|其中分厂收入
+Eigenregie|Self-managed|Gestion directe|Gestione diretta|Gestión directa|直営|自营
+Menge|Quantity|Quantité|Quantità|Cantidad|数量|数量
+Ohne Dispo|No overdraft|Sans découvert|Senza scoperto|Sin descubierto|当座貸越なし|未透支
+Prognose|Forecast|Prévision|Previsione|Previsión|予測|预测
+Schätzung bis zur nächsten Zahlung. Sie zählt erst bei Geldeingang.|Estimate through the next payment. It counts only when paid.|Estimation jusqu’au prochain paiement. Seul l’encaissement compte.|Stima fino al prossimo pagamento. Conta solo l’incasso.|Estimación hasta el próximo pago. Solo cuenta al cobrar.|次の入金までの見込みです。実際の入金で計上します。|截至下笔收款的估计。到账后才会计入。
+Bereits gebucht|Already posted|Déjà comptabilisé|Già registrato|Ya contabilizado|記帳済み|已入账
+Rechnung|Invoice|Facture|Fattura|Factura|請求書|发票
+Nach direkten Kosten|After direct costs|Après coûts directs|Dopo i costi diretti|Tras costes directos|直接費控除後|扣除直接费用后
+Weitere Betriebsausgaben|Other operating bills|Autres charges d’exploitation|Altre spese operative|Otros gastos operativos|他の営業支出|其他经营开支
+Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.|Three margins don’t pay wages. Check bills due before the money arrives.|Trois marges ne paient pas les salaires. Vérifie les frais avant l’encaissement.|Tre margini non pagano gli stipendi. Controlla le spese prima dell’incasso.|Tres márgenes no pagan sueldos. Revisa los gastos previos al cobro.|利益率だけでは給料は払えません。入金までの費用を確認しましょう。|三笔利润不能直接发工资。请核对收款前的支出。
+Die Marge gehört zum Auftrag. Beim Betrieb zählen alle Ein- und Auszahlungen aus dem laufenden Geschäft.|Margin is per order. Operating cash includes all business receipts and bills.|La marge concerne une commande. Le flux d’exploitation inclut toutes les recettes et dépenses courantes.|Il margine riguarda l’ordine. Il flusso operativo include tutte le entrate e uscite correnti.|El margen es por pedido. El flujo operativo incluye todos los cobros y gastos corrientes.|利益は注文ごと、営業収支は事業全体の入出金です。|利润按订单计算，经营净额包含整个企业的日常收支。
+In Folge mit Gewinn|Consecutive profits|Bénéfices consécutifs|Utili consecutivi|Beneficios consecutivos|連続黒字件数|连续盈利订单
+Noch keine bezahlten Aufträge.|No orders paid yet.|Aucune commande payée.|Nessun ordine incassato.|Aún no has cobrado pedidos.|まだ入金はありません。|尚无已收款的订单。
+Betrieb über drei Zahlungen|Operating cash over three payments|Flux d’exploitation sur trois paiements|Flusso operativo su tre incassi|Flujo operativo en tres cobros|直近3件の営業収支|三笔回款期间的经营净额
+Seit der letzten Zahlung|Since the last payment|Depuis le dernier paiement|Dall’ultimo incasso|Desde el último cobro|最終入金以降|最近一次收款以来
+Frühere Zahlungen|Earlier payments|Anciens paiements|Incassi precedenti|Cobros anteriores|過去の入金|早期收款
+Bezahlte Aufträge|Paid orders|Commandes payées|Ordini incassati|Pedidos cobrados|入金済みの注文|已收款订单
+Erziele mehr Durchsatz, bestelle fehlendes Material selbst oder wähle einen rentablen Folgeauftrag.|Improve throughput, order missing supplies yourself or choose a profitable follow-up.|Augmente la cadence, commande toi-même les matières manquantes ou choisis un contrat rentable.|Aumenta la resa, ordina il materiale mancante o scegli un ordine redditizio.|Mejora el ritmo, pide el material que falta o elige otro pedido rentable.|生産量を増やすか、不足分を自分で発注するか、利益の出る次の注文を選びましょう。|提高产量、亲自采购缺少的材料，或选择有利可图的后续订单。
+Überschuss und Rücklage müssen gleichzeitig reichen.|Surplus and reserve must both suffice at the same time.|L’excédent et la réserve doivent suffire en même temps.|Avanzo e riserva devono bastare nello stesso momento.|El superávit y la reserva deben bastar a la vez.|黒字と準備金の条件を同時に満たしてください。|盈余和储备金需同时达标。
+Zwei verschiedene Produkte gleichzeitig fertigen und beide mit Gewinn bezahlt bekommen.|Make two different products at once and collect a profit on both.|Fabrique deux produits en parallèle et encaisse un bénéfice sur chacun.|Produci due articoli diversi in parallelo e incassa un utile su entrambi.|Fabrica dos productos a la vez y cobra ambos con beneficio.|別々の製品を同時に作り、両方とも黒字で入金を受けましょう。|同时生产两种不同的产品，收款后两笔都要盈利。
+Im eigenen Zweigwerk produzieren, versenden oder verkaufen. Auch die Werksleitung kann das.|Produce, ship or sell at your other plant. A manager can do it too.|Produis, expédie ou vends dans ta nouvelle usine, toi-même ou par délégation.|Produci, spedisci o vendi nell’altro stabilimento, anche tramite un direttore.|Produce, envía o vende desde tu otra planta. El director también puede hacerlo.|別の自社工場で生産、出荷、販売しましょう。工場長にも任せられます。|在旗下另一家工厂生产、发货或销售。厂长也可以代劳。
+Rücklage für drei Monate|Three-month reserve|Réserve pour trois mois|Riserva per tre mesi|Reserva para tres meses|3か月分の準備金|三个月储备金
+Gewinn · 6 Monate|Profit · 6 months|Bénéfice · 6 mois|Utile · 6 mesi|Beneficio · 6 meses|利益 · 6か月|利润 · 6个月
+Zuletzt im Dispo|Last overdraft use|Dernier découvert|Ultimo scoperto|Último descubierto|直近の当座貸越|上次透支
+Ergebnis und Rücklage|Results and reserve|Résultats et réserve|Risultati e riserva|Resultados y reserva|成績と準備金|业绩与储备金
+Alle Kapitel|All chapters|Tous les chapitres|Tutti i capitoli|Todos los capítulos|全章|所有章节
+Fehlbetrag · Betrieb|Operating shortfall|Déficit d’exploitation|Disavanzo operativo|Déficit operativo|営業不足額|经营缺口
+Danach fällig|Due afterwards|À payer ensuite|In scadenza dopo|Pagos posteriores|入金後に支払い|收款后到期
+Nach Rücklage|After reserve|Après réserve|Al netto della riserva|Tras la reserva|準備金控除後|留足储备后
+Erst die Lohnreserve sichern.|Secure payroll first.|Assure les salaires d’abord.|Prima copri gli stipendi.|Primero cubre los sueldos.|まず給与を確保しましょう。|先预留工资。
+`)

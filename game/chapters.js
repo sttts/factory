@@ -5,14 +5,14 @@ const chapters=[
   {title:'Die erste Werkstatt',needs:['profit','paidStreak','choice'],
     goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
-    goals:['quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
+    goals:['paidCash','quarter','reserve','buying','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate','third']},
   {title:'Der Fabrikbesitzer',needs:['operated'],goals:['branch','stake','control','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={
-  paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:'Die Werkstatt trägt sich',
+  paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
   paidDuo:'Zusammen rentabel',choice:'Eine eigene Entscheidung mit Wirkung',course:'Lehrgang abgeschlossen',
   delegated:'Einkauf in guten Händen',operated:'Das zweite Werk arbeitet',selfFunded:'Aus eigener Kraft',
   noOverdraft:'Liebling der Hausbank',resilient:'Krisenfest'
@@ -64,7 +64,11 @@ function operatingSite(s,p,action,qty) {
   if(!p?.owned||holding(p)<51||!qty||s.trial||s.design||s.lost) return
   const facts={action,qty,directed:!!p.director}
   p.firstOperation??={...facts,month:s.month}
-  careerFirst(s,'operated',{...careerSite(p),...facts})
+  const site=careerSite(p)
+  if(action==='produce'&&!site.raw) facts.eventId=occasionId('product',{
+    product:site.product,qty:(s.editions?.made[site.product]||0)+1
+  })
+  careerFirst(s,'operated',{...site,...facts})
 }
 
 // Re-evaluate the cost calendar on a new posting or commitment, once a day for changing stock.
@@ -92,7 +96,10 @@ function checkChapters(s) {
       const required=operatingReserve(s)
       if(s.money<required) continue
       careerFirst(s,c.key,{amount:net/100,required,cash:s.money,payments:careerPayments(s.settlements.rows.slice(0,3))})
-    } else careerFirst(s,c.key)
+    } else {
+      const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
+      careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
+    }
   }
   syncCareerGoal(s)
 }
@@ -120,10 +127,14 @@ function paymentOutlook(s) {
     customer=order.name
     product=order.product
   }
-  const {bills}=runway(s,null,{plan:{payment:due},materials:0,transport:0,upkeep:0})
+
+  // Invoices settle at opening before payroll. A spot sale occurs after the opening bills.
+  const calendar=runway(s,null,{plan:{payment:due},materials:0,transport:0,upkeep:0})
+  const after=invoice||!order.spot?calendar.lastBills:0
+  const bills=calendar.bills-after
   const incoming=Math.round(direct*100)
   const posted=b.operating-prior
-  return {due,product,customer,posted,incoming,bills,net:posted+incoming-bills,count:paid.length+1,invoice:!!invoice}
+  return {due,product,customer,posted,incoming,bills,after,net:posted+incoming-bills,count:paid.length+1,invoice:!!invoice}
 }
 
 // The closed-period view has a signed shortfall. Six statements alone cannot imply success.

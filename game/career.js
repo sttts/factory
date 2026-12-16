@@ -129,11 +129,11 @@ function guidePlant(s) {
 // An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
-  ...careerTitles,layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
+  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
   paidDuo:'Zwei rentable Linien',record:'Ziele & Erinnerungen'
 }
 const goalUnits={
-  lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
+  paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
   estate:'percent',employer:'percent',control:'percent',stake:'percent',invention:'percent',gain:'percent',
   buying:'receipts',regular:'orders',loyal:'orders',punctual:'orders',paidStreak:'orders',parallel:'lines',
   third:'lines',duo:'products',stable:'months',record:'chapters'
@@ -153,7 +153,8 @@ function suggestedKey(s) {
   if(!s.careerChoice&&!s.deliveries&&s.job&&s.talks&&(s.doors.size??s.doors.length)===1) return 'layout'
   if(!s.careerChoice) return 'choice'
   if(!careerDone(s,'paidStreak')) return 'paidStreak'
-  for(const key of ['profit','reserve']) if(!careerDone(s,key)) return key
+  if(!careerDone(s,'profit')) return 'profit'
+  if(!careerDone(s,'chapter2')) return 'paidCash'
   if(!careerDone(s,'paidDuo')&&!provenPair(s)) {
     if(!s.runNotes?.paid&&seriesProduct(s)!=null) return 'series'
     if(s.firstResearch==null&&workshopResearch(s)!=null&&secondProduct(s)==null) return 'invention'
@@ -223,6 +224,8 @@ function syncCareerGoal(s) {
 }
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
+  // A positive cash window alone is not yet a funded reserve.
+  if(goal?.key==='paidCash') return key==='chapter2'
   if(goal?.key!==key) return false
   if(key==='estate') return facts.amount>=goal.threshold
   if(key==='invention') return facts.tech===goal.tech
@@ -342,7 +345,10 @@ function careerPack(s,lot,worker) {
 
   // Do not advance to the next line until the packer has handled a real item.
   if(s.lines.length) for(const key of ['parallel','third']) {
-    if((!careerDone(s,key)||s.ambition===key)&&lineGoalMet(s,key)) careerFirst(s,key,{product:lot.product})
+    if((!careerDone(s,key)||s.ambition===key)&&lineGoalMet(s,key)) {
+      const line=lot===s.job?s.lines.filter(l=>l.done).at(-1)?.id:lot.id
+      careerFirst(s,key,{product:lot.product,line})
+    }
   }
 
   // The installed conveyor and robotics affect the main packing rate only.

@@ -135,12 +135,14 @@ function followOnCall(s,add,budget,committed) {
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
 function investmentCalls(s,add,budget) {
   const target=s.guideTarget
+  if(target?.key==='paidCash') return
   const goal=s.ambition,developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&
     (goal||developed||operatingQuarter(s)>0&&s.money>=operatingReserve(s))) {
-    const target=productTech(startingIndustries[s.foundingProduct??0].next)
-    const options=goal==='invention'&&s.guideTarget?.tech!=null?[s.guideTarget.tech]:[s.researchGoal,target]
-    if(!developed&&!(goal==='invention'&&s.guideTarget?.tech!=null)) options.push(9,...techniques.keys())
+    const firstTech=productTech(startingIndustries[s.foundingProduct??0].next)
+    const pinned=target?.key==='invention'&&target.tech!=null
+    const options=pinned?[target.tech]:[s.researchGoal,firstTech]
+    if(!developed&&!pinned) options.push(9,...techniques.keys())
     const tech=options.find(id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&
       requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
     if(tech!==undefined) {
