@@ -216,14 +216,17 @@ games.querySelector('#newCompany').onclick=()=>{
   openRegistry(gameId?'restart':'create')
 }
 
-// Some browsers rebuild the history entry on reload. A newly opened child can inherit
-// session storage from its opener, so only use that fallback on independent pages.
-function rememberGame(id) {
-  history.replaceState({factory:id},'')
-  try { sessionStorage.setItem('factory-current',id) } catch { /* Storage is optional. */ }
-}
+// Retyping the address can create a fresh history entry. Leave the selection only on departure,
+// so another tab opened from the running game cannot inherit it, even if it drops its opener.
+window.addEventListener('pagehide',()=>{
+  if(!gameId) return
+  try { sessionStorage.setItem('factory-current',gameId) } catch { /* Storage is optional. */ }
+})
+window.addEventListener('pageshow',()=>{
+  try { sessionStorage.removeItem('factory-current') } catch { /* Storage is optional. */ }
+})
 function rememberedGame() {
-  if(history.state?.factory||window.opener) return history.state?.factory
+  if(history.state?.factory) return history.state.factory
   try { return sessionStorage.getItem('factory-current') } catch { return null }
 }
 
@@ -238,7 +241,7 @@ function enterSlot(id,file) {
   if(games.open) games.close()
   releaseGame()
   gameId=id
-  rememberGame(id)
+  history.replaceState({factory:id},'')
   lastResume=file.resume
   protectedSlot=file.protectedSlot
   saveWarning=file.warning

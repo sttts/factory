@@ -248,6 +248,20 @@ def check_playback(browser, origin, errors):
         page.wait_for_function("hasControl && playMode==='always'")
         assert js("!speed && playButton.dataset.mode==='always'")
 
+        # A child tab can copy session storage and then sever its link to the opener.
+        with context.expect_page() as opened:
+            js("""()=>{
+                const child=window.open('about:blank')
+                child.opener=null
+                child.location.href=location.href
+            }""")
+        child = opened.value
+        child.locator('#games.splash[open] #boxArt').wait_for()
+        assert child.locator(f'#gameList [data-game="{slot}"]').is_visible()
+        assert child.evaluate('!gameId && !hasControl')
+        child.close()
+        focus(page)
+
         # A hidden owner advances without painting. A focused sibling takes over even before autosave.
         set_hidden(True)
         before = js("state.time")
@@ -478,6 +492,12 @@ def check(engine, origin):
         page.goto(origin + '/previous')
         assert sibling.evaluate('JSON.parse(readSlot("resume")).state.money===915')
         sibling.close()
+
+        # Typing the address again in this tab resumes the last selection, just like a reload.
+        page.goto(origin + '/factory/')
+        page.wait_for_function('hasControl && gameId==="main"')
+        assert js('!games.open && state.money===915')
+        page.goto(origin + '/previous')
 
         # Keep a future version or broken file intact even if this build is opened and closed again.
         for broken in ['{"format":"factory","version":999,"state":{}}', '{truncated']:
