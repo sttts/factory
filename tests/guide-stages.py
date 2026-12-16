@@ -166,7 +166,8 @@ def play(engine, width, height):
             select_language(page, code)
             assert page.locator('#win-career .ambition').evaluate(check_plan), code
             if mobile:
-                page.locator('#win-career [data-action=back]').tap()
+                assert page.locator('#win-career .desk-nav').is_hidden()
+                page.locator('#win-career .title [data-action=close]').tap()
             else:
                 page.keyboard.press('Escape')
             assert page.locator('#win-guide .guide-head').evaluate(check_plan), code

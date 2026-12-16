@@ -262,7 +262,7 @@ def play(engine, width, height):
         assert not guide.locator('[data-action="followGoal:compare"]').count()
         act(guide.locator('[data-action="followGoal:order-1"]'))
         assert js("$('#win-order').expandedOrder===state.job")
-        act(page.locator('#win-order [data-action=back]' if mobile else '#win-order [data-action=close]'))
+        act(page.locator('#win-order .title [data-action=close]'))
         act(guide.locator('[data-fold=funding-parallel] > summary'))
         act(primary)
         assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===1 && !state.lines.length")

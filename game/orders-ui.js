@@ -73,15 +73,17 @@ function setProductReturn(win,entry) {
   updateProductReturn(win)
 }
 
-// A narrow desk has a labelled back button. Give it the product history instead of adding a second arrow.
+// Only product history restores a selection, filters and a camera position.
 function updateProductReturn(win) {
   const title=win.querySelector('.title')
   title.querySelector('.return-product')?.remove()
-  const back=win.querySelector('.desk-nav button')
+  const nav=win.querySelector('.desk-nav')
+  nav?.querySelector('[data-action=returnProduct]')?.remove()
   const entry=win.previousProduct
-  if(back) {
-    const destination=entry?tr(titles[entry.kind]):win.previousElementSibling.querySelector('.title span').textContent
-    back.dataset.action=entry?'returnProduct':'back'
+  if(entry&&nav) {
+    const destination=tr(titles[entry.kind])
+    nav.insertAdjacentHTML('afterbegin',button('<span></span>','returnProduct'))
+    const back=nav.firstElementChild
     back.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
     back.setAttribute('aria-description',destination)
   } else if(entry) {

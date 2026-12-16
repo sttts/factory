@@ -79,7 +79,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Zoom | Scroll toward the pointer or use the plus and minus buttons at the bottom left. The house restores the starting view. |
 | Pause and resume | Use the time controls or press Space outside build mode. You can build and schedule work while paused. |
 | Button help | Hover briefly or focus a button with Tab. On a touchscreen, hold for half a second, then tap again to perform the action. |
-| Inspect | Hover over an object and click for details. Each new window opens slightly to the left. Click its title bar to bring it forward or drag it aside to compare. When space is tight, **Back** returns to the previous window and **Close all** returns to the map. |
+| Inspect | Hover over an object and click for details. Each new window opens slightly to the left. Click its title bar to bring it forward or drag it aside to compare. Use **×** or **Escape** to close the top window. Product views have a separate arrow to restore your selection, filters and map position. |
 | Locate | **Show on map** frames a target beside the window or above it on a phone. Your selection, scroll position and unfinished input stay in place. |
 | Build | Select **Build**, the hammer at the top of the left toolbar. Pick an item under **Parts** and click a tile. Drag to lay paths, roads, fences, walls and factory floors. Rotate the preview with right-click, Space, R or ↻, including when moving objects. |
 | Remodel | Click an object in the plan. Drag its **four-way arrow** to the destination or tap the arrow, then the target tile. Right-click or press Space to turn the machine while dragging. Drag elsewhere to pan. Click empty space to deselect. **Order refit** commits the plan. |

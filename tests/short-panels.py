@@ -39,7 +39,8 @@ def check(engine):
         print(engine.name, 'negotiation space', height, flush=True)
         assert height >= 120 and strike.is_hidden()
         assert js("state.strike===1&&!activePact(state)")
-        union.locator('[data-action=back]').tap()
+        assert union.locator('.desk-nav').is_hidden()
+        union.locator('.title [data-action=close]').tap()
         assert page.locator('#win-market').is_visible() and strike.is_visible()
 
         # Other emergencies must remain actionable, even while the negotiations are open.
@@ -51,8 +52,9 @@ def check(engine):
         assert fire.is_hidden() and union.is_visible()
         union.locator('[data-action="pact:bonus"]').tap()
         assert js("!state.strike&&activePact(state)?.kind==='bonus'")
-        union.locator('[data-action=closeAll]').tap()
-        assert strike.is_hidden()
+        union.locator('.title [data-action=close]').tap()
+        assert strike.is_hidden() and page.locator('#win-market').is_visible()
+        page.locator('#win-market .title [data-action=close]').tap()
 
         # A labelled back button already restores the order book on a small screen.
         page.set_viewport_size({'width': 390, 'height': 844})
@@ -131,7 +133,7 @@ def check(engine):
         desk('groupDesk', 'locate:0')
         group.locator('[data-action="groupView:bids"]').tap()
         desk('groupDesk', 'visit:')
-        group.locator('[data-action=back]').tap()
+        group.locator('.title [data-action=close]').tap()
         atlas.locator('[data-action=close]').first.tap()
         page.locator('[data-tool=fleet]').tap()
         desk('fleet')

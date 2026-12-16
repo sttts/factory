@@ -258,12 +258,12 @@ function openPanel(id,subject) {
     panels.layoutKey=null
   } else win.querySelector('.content').scrollTop=0
 
-  // A stowed machine loses its back row and has more space. Remember the view before the browser clamps it.
+  // Remember scroll before hiding the machine changes its available space.
   if(previous!==win&&previous?.classList.contains('flow-view')) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
   }
 
-  // The desk already supplies a back button. Keep the route or lot's map while reviewing its facilities.
+  // Restore the route or lot's map when its facilities window closes.
   if(previous!==win&&['rail','water','shipping','lab','bank'].includes(id)) win.atlasPage=atlasPage()
   panels.append(win)
   delete win.returnTo
@@ -352,18 +352,11 @@ function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=id==='object'?win.objectTarget:state.presses[+id.slice(-1)]
-  if(command==='staffFile'||command==='candidateFile'||command==='fileBack'||command==='back'&&win.fileView) {
-    return inspectStaffFile(s,win,command==='back'?'fileBack':action)
-  }
-  if(command==='back'&&win.previousProduct) {
-    returnToProduct(win)
-    return updateUI(true)
-  }
-  if(['close','back','closeAll'].includes(command)) {
+  if(command==='staffFile'||command==='candidateFile'||command==='fileBack') return inspectStaffFile(s,win,action)
+  if(command==='close') {
     if(win.parentElement!==panels||id==='lost') return
-    if(command!=='closeAll'&&win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
-    if(toolView&&!floorPlan&&(id===toolView.key||command==='closeAll')) leaveTool()
-    else if(command==='closeAll') panels.replaceChildren()
+    if(win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
+    if(toolView&&!floorPlan&&id===toolView.key) leaveTool()
     else win.remove()
     if(id==='order'&&win.fromCounter) $('#counter').focus({preventScroll:true})
     updateUI(true)

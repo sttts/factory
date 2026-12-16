@@ -60,6 +60,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 .window.stowed { visibility: hidden; pointer-events: none }
 .desk-nav { display:flex; flex:none; gap:5px; padding:4px 6px; background:#eddcb2; border-bottom:1px solid #aa8f68 }
+.desk-nav:empty { display:none }
 .desk-nav button { flex:none; padding:4px 7px; font-size:13px }
 .desk-nav button:first-child { flex:1; min-width:0; justify-content:flex-start; color:#155f56 }
 .desk-nav span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }

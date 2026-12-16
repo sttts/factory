@@ -406,7 +406,8 @@ def check(engine):
         js("openPanel('exchange');openPanel('stats');openPanel('tax')")
         assert page.locator('#win-bank .title').bounding_box() == dragged
         assert page.locator('#windows .window:visible').count() == 4
-        assert page.locator('#win-account').is_hidden() and page.locator('#win-tax .desk-nav').is_visible()
+        assert page.locator('#win-account').is_hidden() and page.locator('#win-tax .desk-nav').is_hidden()
+        assert page.locator('#win-tax .title [data-action=close]').is_visible()
 
         # A portrait tablet can keep the full notification column by taking smaller steps.
         page.set_viewport_size({'width': 834, 'height': 1194})
@@ -432,7 +433,9 @@ def check(engine):
               })
         }""")
         page.set_viewport_size({'width': 1366, 'height': 768})
-        page.locator('#win-crew [data-action=closeAll]').click()
+        for _ in range(js('panels.children.length')):
+            page.locator('#windows .window:last-child .title [data-action=close]').click()
+        assert not page.locator('#windows .window').count()
 
         # A burst of freight updates must never replace a warning or add a card per pallet.
         js("""()=>{

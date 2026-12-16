@@ -1155,10 +1155,9 @@ function arrangeDesk() {
   if(wins.some(win=>win.id==='win-plant')) placeGateNote()
   if(count===wins.length||current.id==='win-labTree') return
 
-  // Keep the way back in the current window, above the scrolling content.
+  // Only pinned comparisons and product history need controls beyond the title bar.
   const nav=document.createElement('nav')
   nav.className='desk-nav'
-  nav.innerHTML=button('<span></span>','back')+button(tr('Alle schließen'),'closeAll')
   const pinned=wins.filter(w=>w.pinned&&w!==current&&w.classList.contains('stowed'))
   for(const w of pinned) {
     const target=inspectedMachine(state,w)
@@ -1212,7 +1211,7 @@ function alertLevel(el,level) {
 
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel||win.querySelector('.catalog-search input:focus')) return
-  // Restore after the inspector and its back row occupy their final height again.
+  // Restore once the inspector and any comparison controls reach their final height.
   if(win.inspectionTop!==undefined) {
     win.querySelector('.content').scrollTop=win.inspectionTop
     delete win.inspectionTop

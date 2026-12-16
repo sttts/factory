@@ -113,7 +113,11 @@ function buttonHelp(btn) {
   }
   if(action==='aid:decline'&&btn.closest('.boycott-case')) return tr('Lehnt die Forderung ab. Der Boykott beginnt sofort.')
   if(btn.classList.contains('clear-notice')) return actionHelp('clearNotice')
-  if(command==='close') return actionHelp('close')
+  if(command==='close') {
+    const prior=btn.closest('.window')?.previousElementSibling
+    const name=prior?.classList.contains('stowed')&&prior.querySelector('.title span')?.textContent
+    return actionHelp('close')+(name?'\n← '+tr('Zurück')+' · '+name:'')
+  }
   if(command==='finishPlan') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
   if(command==='construct') return constructionHelp(arg)
   if(command==='unlock'||btn.dataset.tech) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])

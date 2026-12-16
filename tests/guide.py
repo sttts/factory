@@ -54,24 +54,25 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Follow the same path back on a phone.
     page.set_viewport_size({'width': 320, 'height': 480})
-    back = page.locator('.desk-nav [data-action=back]')
-    back.wait_for()
-    assert 'Firmenkasse' in back.inner_text()
+    close = page.locator('#windows .window:last-child .title [data-action=close]')
+    close.wait_for()
+    assert 'Firmenkasse' in close.evaluate('b=>buttonHelp(b)')
     page.locator('#win-bank [data-action="panel:exchange"]').click()
     for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
         select_language(page, lang)
         assert page.locator('#windows .window:visible').count() == 1
-        assert js("""()=>{
-            const nav=$('#win-exchange .desk-nav')
-            return nav.scrollWidth<=nav.clientWidth && nav.innerText.includes(tr('Hausbank Blechstadt')) &&
-              [...nav.children].every(b=>buttonHelp(b)&&b.offsetHeight>=38)
-        }"""), lang
-    back.click()
-    assert page.locator('#win-bank').is_visible() and 'Firmenkasse' in back.inner_text()
+        assert not page.locator('#windows :is([data-action=back],[data-action=closeAll])').count()
+        assert page.locator('#win-exchange .desk-nav').is_hidden()
+        assert close.evaluate("""b=>buttonHelp(b).includes(tr('Hausbank Blechstadt')) &&
+            b.offsetHeight>=38 && b.closest('.title').scrollWidth<=b.closest('.title').clientWidth"""), lang
+    close.click()
+    assert page.locator('#win-bank').is_visible() and 'Firmenkasse' in close.evaluate('b=>buttonHelp(b)')
     page.keyboard.press('Escape')
-    assert page.locator('#win-account').is_visible() and not back.count()
+    assert page.locator('#win-account').is_visible() and 'Firmenkasse' not in close.evaluate('b=>buttonHelp(b)')
     page.locator('#win-account [data-action="panel:bank"]').click()
-    page.locator('.desk-nav [data-action=closeAll]').click()
+    close.click()
+    assert page.locator('#win-account').is_visible()
+    close.click()
     assert not page.locator('#windows .window').count() and js('state.money===foundingCash')
 
     # A missing middle window must never uncover an unrelated one. A mandatory visitor has no close shortcuts.
@@ -79,12 +80,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # The wide newspaper and an active notification leave room for just the newest window.
     js("announce(state,'Material fehlt','warning','market');updateUI(true);openPanel('guide');openPanel('paper');openPanel('bank');updateUI(true)")
     assert page.locator('#windows .window:visible').count() == 1
-    assert 'Morgenausgabe' in back.inner_text()
+    assert 'Morgenausgabe' in close.evaluate('b=>buttonHelp(b)')
     js("audit(state,'Gewerbeaufsicht');updateUI(true)")
     page.keyboard.press('Escape')
     assert js("decisionDesk.open && !decisionDesk.querySelector('.desk-nav')")
     page.locator('#decisionDesk [data-action="inspection:accept"]').click()
-    assert page.locator('#win-bank').is_visible() and back.is_visible()
+    assert page.locator('#win-bank').is_visible() and close.is_visible()
     # The coach and a duplicate notice should never compete. With tips off, the compact reminder takes over.
     js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
     assert not page.locator('#notifications [data-panel=guide]').count()

@@ -332,7 +332,7 @@ def play(browser, touch):
     if touch:
         click('#win-guide [data-action="followGoal:order-' + str(js('state.job.lotId')) + '"]')
         assert js("$('#win-order').expandedOrder===state.job")
-        click('#win-order [data-action=back]')
+        click('#win-order .title [data-action=close]')
         assert guide.locator('[data-fold=funding-series]').evaluate('e=>e.open')
     click('#win-guide [data-action="finishPlan:1"]')
     assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95') and js('state.money') == cash
@@ -525,10 +525,9 @@ def play(browser, touch):
     assert page.locator(target).is_visible()
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
-        click(target + ' [data-action=back]')
     else:
         assert guide.is_visible()
-        click(target + ' [data-action=close]')
+    click(target + ' .title [data-action=close]')
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
     assert js('[state.money,state.lines.length,state.objects.length]') == before
 
