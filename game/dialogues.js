@@ -39,6 +39,7 @@ function closePlantMonth(s,billsPending=false) {
     const cash=trend.partial?undefined:trend.series.at(-2)
     s.history.unshift({month:s.month-1,cash,dailyCash,units,profit:bankAmount(m.income-m.expenses),down:m.down,
       unitCost:units?m.expenses/units:null,productivity:units/staff})
+    closeCreditMonth(s)
     careerProfit(s,s.history[0],m)
     if(!billsPending) checkReserve(s)
     s.history.length=Math.min(statementMonths,s.history.length)

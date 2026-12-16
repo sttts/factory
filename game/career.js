@@ -22,7 +22,7 @@ function tradingWindow(s,n,field) {
   let total=0
   for(let i=0;i<n;i++) {
     const entry=s.history?.[i]
-    if(entry?.month!==s.month-i-1||!Number.isFinite(entry[field])) return
+    if(entry?.month!==s.month-i-1||!Number.isFinite(entry[field])||entry.incomplete&&field!=='satisfaction') return
     total+=entry[field]
   }
   return bankAmount(total)
@@ -267,7 +267,8 @@ function checkReserve(s) {
 // The monthly report is denominated in booked receipts and expenses. A draw, share issue
 // or change in stock value can move the balance without improving the operating result.
 function careerProfit(s,entry,m) {
-  if(Math.round(entry.profit*100)>0) careerFirst(s,'profit',{month:entry.month,
+  if(m.incomplete) entry.incomplete=true
+  if(!entry.incomplete&&Math.round(entry.profit*100)>0) careerFirst(s,'profit',{month:entry.month,
     amount:entry.profit,income:m.income,expenses:m.expenses,qty:entry.units})
 
   // The financial desk dates payments on the first of the new month. Use its operating
@@ -481,7 +482,7 @@ function recordEarlierFirsts(s) {
   if(s.foundingWealth==null&&earnedWealth(s)>=1000) prior.add('capital')
   if(Object.values(s.network.clients).some(c=>c.orders>=4)) prior.add('loyal')
   if(Object.values(s.network.clients).some(c=>c.orders>=2||c.contract)) prior.add('regular')
-  if(s.history?.some(m=>Math.round(m.profit*100)>0)) prior.add('profit')
+  if(s.history?.some(m=>!m.incomplete&&Math.round(m.profit*100)>0)) prior.add('profit')
 
   // Control can change just before month-end. Only a title already awarded is historical.
   if(s.milestones?.includes('Magnat')) prior.add('magnate')
