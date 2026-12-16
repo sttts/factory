@@ -263,6 +263,18 @@ def check(engine, touch=False):
             expect(name, event=True)
             if name in ['boycott', 'briefing', 'audit']:
                 assert page.locator('#decisionDesk').is_visible()
+
+            # A quick pull can bring the portrait under the original pointer before mouseup.
+            if name == 'briefing':
+                title = page.locator('#decisionDesk .title')
+                start = title.bounding_box()
+                x, y = start['x'] + 18, start['y'] + start['height'] / 2
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.mouse.move(x - 70, y - 70, steps=2)
+                page.mouse.up()
+                end = title.bounding_box()
+                assert all(abs(start[k] - end[k] - 70) <= 1 for k in ('x', 'y')), (start, end)
             js("closeDecision();panels.replaceChildren()")
 
         event('winter', 'state.month=11;state.time=11*MONTH;setSpeed(1)')

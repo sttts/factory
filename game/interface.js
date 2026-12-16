@@ -23,6 +23,9 @@ function dragTitle(e) {
   if(!title||!title.contains(e.target)) return
   const win=e.currentTarget===panels?title.closest('.window'):e.currentTarget
   if(!win||win.classList.contains('reading-large')) return
+
+  // WebKit can start dragging a portrait that slides under the mouse on the first move.
+  if(e.pointerType==='mouse'&&!title.matches('button')) e.preventDefault()
   const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
