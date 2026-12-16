@@ -1,0 +1,191 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+const advise=script=>model(script,['business-advice'])
+
+// Exercise the actual first delivery, the stock handover, a save and the next supplier decision.
+test('the 18 tool-box blanks are on the input pallet, not missing or counted twice',()=>{
+  const results=advise(`
+    let s=startShift(undefined,1)
+    arrangeWorkshop(s,0)
+    s.autoBuy=false
+    const samples=[]
+    for(const n of [18,13,8]) {
+      for(let i=0;i<20000&&s.stock[1]!==n;i++) tick(s,step/secondsPerDay)
+      if(n===18) s=deserialize(serialize(s))
+      const before=serialize(s)
+      const {stock}=purchaseSummary(s)
+      const {yard,machines,inbound}=stockLocations(s,stock)
+      const prompt=businessAdvice(s).find(t=>t.topic==='supply')
+      if(before!==serialize(s)) throw Error('A preview spent money or changed stock')
+      samples.push(yard,machines,inbound,stock.qty,stock.follow,!!prompt,prompt?.faster)
+    }
+    chooseVendor(s,2)
+    const b=purchaseSummary(s)
+    if(b.stock.cover<b.stock.lead) throw Error('Express should fit')
+    orderMaterials(s,12,1)
+    const after=stockLocations(s,purchaseSummary(s).stock)
+    ;[...samples,after.inbound,after.machines]
+  `)
+  assert.deepEqual([...results],[0,18,0,18,true,false,undefined,0,13,0,13,true,true,undefined,0,8,0,8,true,true,1,12,8])
+})
+
+test('inventory reconciles the dock, staged loads, trolley, feeder and train',()=>{
+  const results=model(`
+    const s=startShift()
+    s.stock[0]=38
+    s.feeder.qty=8
+    s.receipt={product:0,qty:9}
+    s.partLoads=[{type:'blank',product:0,to:1,qty:6,carrying:2}]
+    s.rail={received:0,train:{product:0,cars:2,unloaded:1,elapsed:12}}
+    const locations=stockLocations(s,stockForecast(s,0))
+    ;[locations.yard,locations.unloading,locations.machines,locations.moving,locations.inbound]
+  `)
+  assert.deepEqual([...results],[15,9,12,2,144])
+})
+
+test('a fast parallel line orders before running dry and the main line shares its purchase',()=>{
+  const results=model(`
+    const s=startShift()
+    s.purchase=null
+    s.lastReceipt=0
+    s.stock[0]=21
+    s.money=1000
+    s.available[0]=150
+    handleMarket(s)
+    if(s.purchase) throw Error('One line still has enough lead time')
+    const l={id:1,product:0,remaining:12,qty:24,parts:0,packed:0,crew:[0],phase:0,speed:1}
+    s.lines.push(l)
+    const {lead,margin}=purchaseNeeds(s)[0]
+    handleMarket(s)
+    const paid=s.money
+    handleMarket(s)
+    ;[lead,margin<6,s.purchase?.qty,paid===s.money,s.purchase?.vendor]
+  `)
+  assert.deepEqual([...results],[18,true,111,true,0])
+})
+
+test('a finished line releases its last blanks to a second line using the same stock',()=>{
+  const results=model(`
+    const s=startShift()
+    s.job=null
+    s.stock[0]=s.feeder.qty=12
+    s.lines.push({id:1,product:0,remaining:12})
+    handovers(s)
+    ;[s.feeder.qty,freeStock(s,0,0),s.stock[0]]
+  `)
+  assert.deepEqual([...results],[0,12,12])
+})
+
+test('early buying respects a same-product queue, in-flight freight, manual mode and cash caps',()=>{
+  const result=model(`
+    const s=startShift()
+    s.purchase=null
+    s.autoBuy=false
+    s.stock[0]=10
+    s.job.qty=10
+    s.autoOrder=false
+    const enough=purchaseSummary(s).stock.lead
+    s.orderQueue.push({...s.contracts[0],qty:24})
+    const lead=purchaseSummary(s).stock.lead
+    checkSupplies(s)
+    if(s.purchase) throw Error('Manual')
+    s.autoBuy=true
+    s.rail={train:{product:0,cars:1,unloaded:0,elapsed:14}}
+    checkSupplies(s)
+    if(s.purchase) throw Error('Already covered')
+    delete s.rail
+    managementUnit(s,0).policy.budget=10
+    checkSupplies(s)
+    ;[enough,lead,s.purchase?.cost<=10,s.purchase?.qty>0]
+  `)
+  assert.deepEqual([...result],[undefined,18,true,true])
+})
+
+test('the bonus has its own load forecast, delayed lots outrank safe ones and idle work has no clock',()=>{
+  const result=model(`
+    const s=startShift()
+    const before=businessItems(s)
+    const bonus=before.find(t=>t.key==='holiday')
+    s.job.due=6
+    s.orderQueue.push({...s.contracts[0],due:7,qty:150})
+    const urgent=businessItems(s)[0]
+    s.job=null
+    s.orderQueue=[]
+    ;[bonus.work>0&&bonus.work<before[0].work,bonus.left,urgent.left,urgent.margin<0,businessItems(s)[0].left]
+  `)
+  assert.deepEqual([...result],[true,120,480,true,null])
+})
+
+test('buying in person leaves a visible next step if the previous delivery used the last sheet',()=>{
+  const results=advise(`
+    const s=startShift(undefined,1)
+    arrangeWorkshop(s,0)
+    s.autoBuy=false
+    for(let i=0;i<20000&&(!s.deliveries||s.time-s.lastShipment<=5);i++) tick(s,step/secondsPerDay)
+    const {pending,waiting}=purchaseSummary(s)
+    const call=businessAdvice(s).find(t=>t.pending)
+    const before=[pending>0,waiting,call.pending===pending,!s.job&&!s.purchase]
+    const poor=structuredClone(s)
+    poor.contracts[1].price=.1
+    if(purchaseSummary(poor).pending) throw Error('Unprofitable restock')
+    if(!orderMaterials(s,pending,1)) throw Error('Owner could not place the suggested order')
+    const copy=deserialize(serialize(s))
+    if(copy.purchasesLearned) throw Error('A pending shipment counted as a delivery')
+    for(let i=0;i<3000&&(!copy.job||copy.purchase);i++) tick(copy,step/secondsPerDay)
+    ;[...before,copy.job?.product,copy.purchasesLearned,!!copy.autoBuy]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,1,1,false])
+})
+
+test('the shortcut follows Hilde’s actual introduction and outlives the short history',()=>{
+  const results=advise(`
+    const s=startShift()
+    dispatch(s)
+    s.money=500
+    s.autoBuy=false
+    s.guidance=newGuidance()
+    for(let i=0;i<3;i++) {
+      manualRoutine(s,'buying')
+      receivePractice(s,{product:0,practice:true})
+    }
+    const buy=businessAdvice(s).filter(a=>a.role==='buying')
+    const before=[buy.length,!!s.guidance.buyingIntroduced]
+    chooseCall(s,buy,3)
+    const muted=!!s.guidance.buyingIntroduced
+    chooseCall(s,buy,0)
+    const shown=s.guidance.buyingIntroduced
+    finishCall(s,'read')
+    const old=structuredClone(s)
+    delete old.guidance.buyingIntroduced
+    s.guidance.history=[]
+    delete s.guidance.decisions
+    const copy=deserialize(serialize(s))
+    ;[...before,muted,shown,copy.guidance.buyingIntroduced,copy.autoBuy,deserialize(serialize(old)).guidance.buyingIntroduced]
+  `)
+  assert.deepEqual([...results],[1,false,false,true,true,false,true])
+})
+
+test('automatic purchasing reports blocked limits and does not spend the operating reserve',()=>{
+  const rows=model(`
+    const s=startShift()
+    s.lastReceipt=0
+    s.purchase=null
+    s.stock[0]=10
+    s.money=0
+    const blocked=()=>purchaseSummary(s).blocked
+    const rows=[blocked()]
+    s.money=10
+    s.accounts.push({month:1,amount:200})
+    rows.push(blocked())
+    checkSupplies(s)
+    rows.push(!s.purchase,s.money)
+    s.accounts=[]
+    managementUnit(s,0).policy.budget=0
+    rows.push(blocked())
+    s.autoBuy=false
+    rows.push(blocked())
+    rows
+  `)
+  assert.deepEqual([...rows],['Zu wenig Geld','Betriebsreserve',true,10,'Monatsbudget',undefined])
+})

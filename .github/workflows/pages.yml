@@ -167,6 +167,7 @@ jobs:
           python tests/works.py
           python tests/district.py --packed
           python tests/management.py
+          python tests/supply.py
           python tests/group.py
           python tests/graphics.py
           python tests/nature.py

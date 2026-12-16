@@ -77,15 +77,43 @@ function deliveryRace(s,o,plan) {
   return {due,now,load,gap,risk}
 }
 
-// The strip shows the closest contractual deadline, including work still waiting for a free line.
+// Use the same loading forecast as the production desk. Missing measurements are not a zero-day promise.
+function orderClock(s,entry,plan) {
+  const race=deliveryRace(s,entry.order,plan)
+  const work=race?.load==null?null:motionSeconds(Math.max(0,plan.load-s.time))
+  const margin=work==null?null:entry.left-work
+  return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,
+    uncertain:race?.risk==='tight',issue:plan.issue}
+}
+
+// The first 24 shipments have a separate deadline. Estimate that lot alone, preserving actual work.
+function bonusClock(s,item) {
+  if(!s.job||s.job.qty<24||s.delivered>=24) return
+  const job={...s.job,qty:24,due:1}
+  const partial={...s,job}
+  const plan=scheduleLot(partial,job,orderSlot(partial))
+  Object.assign(item,orderClock(s,{...item,order:job},plan))
+}
+
+// Rank actionable work by spare time. Keep a clock for jobs with no measurement yet.
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
   const saved=s.proposals?.length||0
   if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Kundenanfragen',ready:true}
-  let first=null
-  for(const entry of entries) if(entry.left!==null&&(!first||entry.left<first.left)) first=entry
+  const plans=scheduleOrders(s)
+  let first
+  const urgency=c=>c.margin===null?0:c.margin<=0?2:c.uncertain||c.margin<=motionSeconds(3)?1:0
+  for(const entry of entries) {
+    if(entry.left===null) continue
+    const l=entry.line&&s.lines.find(line=>line.id===entry.line)
+    const plan=l?sideLoadPlan(s,l):plans.get(entry.order)||{}
+    const clock=orderClock(s,entry,plan)
+
+    // When multiple deliveries will miss, rescue the one whose contract expires first.
+    if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first=clock
+  }
   const queued=s.orderQueue.length
-  return {...item,left:first?.left??null,duration:first?.duration??null,
+  return {...item,...first,
     detail:(entries.length-queued)+' aktiv · '+(!queued&&saved?saved+' Vorhaben':queued+' vorgemerkt')}
 }
 
@@ -162,11 +190,92 @@ function supplyGap(stock,loads) {
   }
 }
 
+// The bay, workers and machines hold subsets of stock. Inbound deliveries are still outside it.
+function stockLocations(s,stock) {
+  const {id,qty}=stock
+  const yard=freeStock(s,0,id)
+  const unloading=s.receipt?.product===id?s.receipt.qty:0
+  const moving=(s.partLoads||[]).reduce((n,b)=>n+(b.type==='blank'&&b.product===id?b.carrying||0:0),0)
+  const machines=Math.max(0,s.stock[id]-yard-unloading-moving)
+  const inboundQty=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+  return {yard,unloading,moving,machines,substitutes:qty-s.stock[id],inbound:inboundQty}
+}
+
+// When the owner buys manually the sales desk cannot accept an under-supplied lot.
+// Only suggest a purchase if the next quote would otherwise pass all sales checks.
+function pendingPurchase(s,id) {
+  if(s.job||s.purchase||s.autoBuy||!s.autoOrder||s.product!==id||!s.deliveries||
+    s.time-s.lastShipment<=5||supervision(s,0,'buying')) return 0
+  const next=automaticFollowUp({...s,autoBuy:true})
+  return next&&!next.issue?next.estimate.plan.buy:0
+}
+
+// Extend coverage only with deliveries that can arrive before a stoppage.
+function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id)) {
+  const {id,qty,needed,rate}=stock
+  const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
+  let cover=stock.cover
+  for(const load of loads) {
+    if(cover===null||load.left>cover) break
+    cover+=motionSeconds(load.incoming/rate)
+  }
+
+  // A signed follow-up can be bought ahead. An unsigned quote is only a preview for the owner.
+  const next=s.job?.product===id?s.orderQueue[0]:null
+  const planned=next?.product===id?next.qty??1:0
+  const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+  const missing=Math.max(0,needed+planned-qty-paid)
+  const offer=!missing&&!next&&needed>0&&s.job?.product===id&&!s.job.internal&&
+    (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
+  const pending=missing?0:pendingPurchase(s,id)
+  const preview=!!offer&&needed+offer.qty>qty+paid
+  const margin=cover!==null&&(missing||preview)?cover-lead:null
+  return {lead,cover,missing,margin,preview,planned,pending}
+}
+
+// Only name a faster supplier if a real, affordable order can close the gap.
+function timelyVendor(s,stock) {
+  if(s.purchase||!s.available[stock.id]||!storage(s).free||stock.cover===null) return
+  const dock=activeDock(s,'Eingang')
+  const k=vendors.findIndex((_,i)=>i!==s.embargo&&i!==s.vendor&&
+    motionSeconds(deliveryDays(i,dock))<=stock.cover&&blankCost(s,stock.id,1,100,i)<=s.money)
+  if(k>=0) return k
+}
+
+// Use one priority order for the strip and the buyer. A shared product is ordered only once.
+function purchaseNeeds(s) {
+  const ids=new Set(s.job?[s.job.product]:[])
+  for(const l of s.lines) if(l.remaining) ids.add(l.product)
+  const needs=[]
+  for(const id of ids) {
+    const stock=stockForecast(s,id)
+    const timing=purchaseWindow(s,stock)
+    if(timing.missing) needs.push({stock,...timing})
+  }
+  return needs.sort((a,b)=>(a.margin??Infinity)-(b.margin??Infinity))
+}
+
+// Only a committed purchase can be blocked. An unsigned follow-up is still a forecast.
+function purchaseIntervention(s,id) {
+  const mandate=supervision(s,0,'buying')
+  if(mandate!==2&&(mandate||!s.autoBuy)) return
+  if(!s.available[id]) return 'Material fehlt'
+  if(!storage(s).free) return 'Ziellager voll'
+  if(mandate===2) {
+    const plan=executiveProposal(s,0,'buying')
+    if(plan?.product===id) return plan.issue
+  }
+  const minimum=blankCost(s,id,1)
+  if(minimum>s.money) return 'Zu wenig Geld'
+  return reorderIssue(s,id)||(minimum>reorderLimits(s).available?'Betriebsreserve':'')
+}
+
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
 function purchaseSummary(s) {
   const p=s.purchase
-  const id=p?.product??s.reorderProduct??s.product
-  const stock=stockForecast(s,id)
+  const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]?.stock:null
+  const id=p?.product??urgent?.id??(s.job?s.product:s.reorderProduct??s.product)
+  const stock=urgent||stockForecast(s,id)
   const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock}
   if(p?.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const loads=incomingSupplies(s,id)
@@ -177,13 +286,16 @@ function purchaseSummary(s) {
   }
   if(s.embargo===s.vendor) return {...item,waiting:true,detail:'Lieferant gesperrt'}
 
-  // Leave one day to order, including when a follow-up will consume the same material.
-  const follow=s.orderQueue[0]?.product===id||(!s.orderQueue.length&&s.autoOrder&&s.product===id&&!s.job?.internal)
-  if(stock.cover!==null&&(stock.qty<stock.needed||follow)) {
-    const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
-    if(stock.cover<=lead+motionSeconds(1)) stock.orderLead=lead
+  // Keep the last safe buying point visible even while there is plenty of time.
+  const {margin,lead,preview,planned,missing,pending}=purchaseWindow(s,stock,loads)
+  if(pending) return {...item,waiting:true,detail:'Bestellen',pending}
+  if(margin!==null) {
+    stock.lead=lead
+    stock.follow=preview||planned>0&&stock.needed<=stock.qty
+    if(margin<=motionSeconds(1)) stock.orderLead=lead
+    if(missing&&margin<=motionSeconds(3)) item.blocked=purchaseIntervention(s,id)
   }
-  if(s.reorderProduct!=null) return {...item,ready:true,detail:'Nachbestellen · '+products[s.reorderProduct].material}
+  if(s.reorderProduct===id) return {...item,ready:true,detail:'Nachbestellen · '+products[s.reorderProduct].material}
   return {...item,detail:vendors[s.vendor]}
 }
 
@@ -260,6 +372,7 @@ function businessItems(s,entries=orderEntries(s)) {
   const add=(key,title,detail,panel,end=null,start=null,id)=>{
     const {left,duration}=dealTiming(s,end,start)
     timed(key,title,detail,panel,left,duration,id)
+    if(key==='holiday') bonusClock(s,items.at(-1))
   }
   const next=(key,title,detail,panel,id)=>{
     items.push({key,title,detail,panel,id,left:null,duration:null,ready:true})

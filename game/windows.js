@@ -192,17 +192,17 @@ function supplyAdvice(s,id) {
   const stock=stockForecast(s,id),next=nextSupply(s,id),p=s.purchase
   const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
-  const need=Math.max(0,stock.needed-stock.qty-inbound(s,0,id))
-  const suggested=Math.min(purchaseLot(s,id,need),limit,72)
+  const {missing,lead,margin,pending}=purchaseWindow(s,stock)
+  const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,72)
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
-  const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
-  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(suggested?lead:null)
+  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead:null)
   const cover=stock.cover
-  const gap=cover===null||arrival===null||stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(arrival)
-  const times=[cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
+  const gap=cover===null||arrival===null||next&&stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(arrival)
+  const times=[pending?tr('Für den Folgeauftrag')+' · '+pending+' × '+tr(products[id].material):'',
+    cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
     arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
-  const balance=gap===null?'':'\n'+tr(gap<0?'Lieferlücke':'Zeitpuffer')+' '+clockText(Math.abs(gap))
+  const balance=gap===null?'':'\n'+tr(cover<arrival?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
   return {stock,next,limit,waiting,issue,suggested,lots,gap,timing:times.filter(Boolean).join(' · ')+balance}
 }
 

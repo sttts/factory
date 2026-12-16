@@ -58,15 +58,27 @@ function businessAdvice(s) {
 
 // Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
 function supplyCall(s,add) {
-  const ids=new Set([s.job?.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
+  const ids=new Set([s.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
   for(const id of ids) {
     if(id==null||dockMissing(s,id)) continue
     const stock=stockForecast(s,id)
-    if(stock.qty>=stock.needed) continue
     const loads=incomingSupplies(s,id),next=loads[0]
     const truck=s.purchase?.product===id?s.purchase:null
     const gap=supplyGap(stock,loads)
-    const missing=stock.needed-stock.qty-inbound(s,0,id)-(truck?.qty||0)
+    const {lead,missing,margin,preview,planned,pending}=purchaseWindow(s,stock,loads)
+    if(pending) {
+      add('supply',[id,'pending',s.deliveries].join('.'),71,'phone',
+        {id,stock,lead,pending,follow:true,vendor:s.vendor})
+      continue
+    }
+    if(stock.qty>=stock.needed) {
+      if(s.purchase||next||margin===null||margin>motionSeconds(3)||s.autoBuy||supervision(s,0,'buying')) continue
+      if(preview) {
+        add('supply',[id,'next',s.job.since??0].join('.'),71,'phone',
+          {id,stock,lead,margin,follow:true,vendor:s.vendor,faster:margin<0?timelyVendor(s,stock):undefined})
+        continue
+      }
+    }
     if(s.purchase||missing<=0) {
       if(!next||truck&&s.lastReceipt<0&&!s.deliveries&&!gap) continue
       add('supply',[id,'road',truck?.arrives??s.month].join('.'),gap?74:25,'listen',
@@ -74,16 +86,17 @@ function supplyCall(s,add) {
       continue
     }
     if(supervision(s,0,'buying')) continue
-    const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
     const need=purchaseLot(s,id,missing,stock.qty)
-    if(!need||stock.cover!=null&&stock.cover>lead+motionSeconds(3)) continue
+    if(!need||margin!==null&&margin>motionSeconds(3)) continue
     const qty=Math.min(need,affordableBlanks(s,id),72)
     const cost=blankCost(s,id,qty)
     const issue=reorderIssue(s,id)
-    if(s.autoBuy&&qty&&!issue) continue
+    const faster=margin<0?timelyVendor(s,stock):undefined
+    if(s.autoBuy&&qty&&!issue&&faster==null) continue
     const ready=!issue&&cost<=reorderLimits(s).available
-    add('supply',[id,'short',s.month].join('.'),stock.cover<=lead?76:54,'phone',
-      {id,stock,next,lead,qty:ready?qty:0,cost,vendor:s.vendor})
+    add('supply',[id,'short',s.job?.since??s.month].join('.'),margin<=0?76:64,'phone',
+      {id,stock,next,lead,margin,faster,follow:planned>0&&stock.qty>=stock.needed,
+        qty:ready?qty:0,cost,vendor:s.vendor})
   }
 }
 

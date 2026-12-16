@@ -215,12 +215,13 @@ function buyingProposal(s,id,plant,rule,careful) {
     return {action:'restock',product:m,qty,cost:Math.round(qty*price*100)/100,price,why:'Material fehlt'}
   }
   if(s.purchase) return
-  const productsNeeded=new Set([s.job?.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
-  for(const product of productsNeeded) {
-    if(product==null||dockMissing(s,product)) continue
-    const {needed,qty:stock,cover}=stockForecast(s,product)
-    const missing=needed-stock-inbound(s,0,product)
-    if(missing<1||stock>rule.stock+(careful?12:0)) continue
+  for(const {stock,missing,cover} of purchaseNeeds(s)) {
+    const product=stock.id
+    if(dockMissing(s,product)) continue
+    const earliest=vendors.findIndex((_,i)=>i!==s.embargo)
+    const lead=deliveryDays(earliest,activeDock(s,'Eingang'))
+    const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
+    if(!urgent&&stock.qty>rule.stock+(careful?12:0)) continue
     const terms=purchaseTerms(s,product,missing,Math.min(s.available[product],storage(s).free),cover)
     if(terms.qty>0) return {action:'buy',product,...terms,why:'Material fehlt'}
   }

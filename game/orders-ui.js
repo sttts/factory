@@ -255,7 +255,7 @@ function preparation(s,id) {
   return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
     materialRows(s,id,qty)+row('Finanzbedarf · Schätzung',mark(cash))+
     (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
-    (buy?group(button(s.autoBuy?'Einkauf':'Einkauf · Einkaufsautomatik','supplyFor:'+id)):'')+
+    (buy?group(button('Einkauf','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
     (products[id].exhaust?row(names[0]+' · Abgase',finishInvestment(s,id)?'Abluftanlage planen':
       needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen',source?'planAir:'+id:'planAir'):'✓ Abluft'):'')+

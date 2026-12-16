@@ -635,15 +635,6 @@ function workshopDetails(s) {
     for(let i=0;i<3;i++) line([5,17+i*6,28,17+i*6],'#a3885e',1)
     poly([22,40,33,40,33,28+Math.sin(t*5)*3],'#fff5d3','#a47742',1)
   })
-  // A low feed stand shows actual material left before the next warehouse trip.
-  if(s.feeder?.qty&&!s.presses[0].access) {
-    const x=1.55,y=2.19
-    block(x,y,0,.98,.58,.21,steel)
-    const n=Math.ceil(s.feeder.qty/4)
-    if(s.feeder.product) at(x+.5,y+.3,.23,()=>materialLot(s.feeder.product))
-    else for(let i=0;i<Math.min(n,8);i++) block(x+.04,y+.03,.21+i*.059,.88,.51,.048,steel,ink,.68)
-    hitBox('storage',x+.5,y+.2,-.18,62,54,'Vorrat',s.feeder.qty+' × '+products[s.feeder.product].material)
-  }
 }
 
 // The runners leave two open channels for the tines.

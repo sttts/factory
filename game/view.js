@@ -638,6 +638,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     })
   }
   drawFittings(s,enqueue,tier)
+  drawFeedStocks(s,enqueue)
   parkDirectorCar(s,capital,sky,enqueue)
   if(gift) {
     const place=tributeLocation(s)

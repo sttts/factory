@@ -422,13 +422,15 @@ function reserveOptions(s,line) {
 
 // A pull order replaces consumed stock in small lots, allowing for the selected supplier's lead time.
 const jitRefill=6
-function purchaseTrigger(s) {
+function purchaseTrigger(s,id=s.product) {
   const reserve=bufferLimit(s,'feed')-stages.feed.base
-  return [12,9,6][s.vendor]+reserve
+  const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
+  const rate=stockForecast(s,id).rate
+  return Math.max([12,9,6][s.vendor],Math.ceil(rate*lead)+1)+reserve
 }
 function purchaseLot(s,id,needed,onHand=s.stock[id]) {
   if(!useJit(s)) return needed
-  const trigger=purchaseTrigger(s)
+  const trigger=purchaseTrigger(s,id)
   const stock=onHand+inbound(s,0,id)
   return stock>trigger?0:Math.min(needed,trigger+jitRefill-stock)
 }

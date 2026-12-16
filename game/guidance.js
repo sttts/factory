@@ -4,6 +4,7 @@
 const officeSubjects=['first','premium','order','supply','invoice','payment','cash','recovery','research','expansion','board']
 const officeMinimum=[0,40,70,90]
 const reminderMinutes=[2,5,10]
+const purchasingCall='expansion.manage.buying'
 
 // Store seconds of running play, independent of the calendar and the wall clock between sessions.
 function postponeReminder(owner,key,minutes) {
@@ -48,12 +49,17 @@ function checkGuidance(s,fail) {
     (n.subject===undefined||key(n.subject))&&
     (n.outdated===undefined||n.outdated===true)&&
     Number.isFinite(n.at)&&n.at>=0&&n.at<=s.time
-  if(!g||typeof g.welcome!=='boolean'||g.level!==undefined&&(!natural(g.level)||g.level>3)||
+  if(!g||typeof g.welcome!=='boolean'||g.buyingIntroduced!==undefined&&g.buyingIntroduced!==true||
+    g.level!==undefined&&(!natural(g.level)||g.level>3)||
     !Number.isFinite(g.next)||g.next<0||!Array.isArray(g.history)||g.history.length>48||
     !g.history.every(note)||!Array.isArray(g.muted)||g.muted.length>officeSubjects.length||
     !g.muted.every(topic=>officeSubjects.includes(topic))||g.call&&!note(g.call)||
     g.interrupted!==undefined&&(!g.call||!note(g.interrupted)||g.interrupted.key===g.call.key)||
     g.later&&(!key(g.later.key)||!Number.isFinite(g.later.until))) fail()
+
+  // Restore an introduction from older saves, even if the player snoozed Hilde.
+  if(!g.buyingIntroduced&&([g.call,g.interrupted,...g.history].some(n=>n?.key===purchasingCall)||
+    g.decisions?.[purchasingCall]||g.reminders?.[purchasingCall]!==undefined)) g.buyingIntroduced=true
 
   // Earlier saves stored one due date in simulation days. Keep its remaining normal-speed delay.
   if(g.later) {
@@ -234,6 +240,9 @@ function chooseCall(s,items,level) {
   const line=previous?previous.line+1:0
   recordBusinessCall(s,item)
   g.call={key,topic,subject,line,at:s.time}
+
+  // Keep the shortcut after the original conversation leaves the bounded history.
+  if(key===purchasingCall) g.buyingIntroduced=true
   if(officeDecision(item)) (g.decisions??={})[key]='open'
   return item
 }

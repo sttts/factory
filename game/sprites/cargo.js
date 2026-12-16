@@ -320,9 +320,65 @@ function receivingPallet() {
   }
 }
 
+// The input rack and the purchasing tooltip show the same stack of blanks.
+function inputPallet(id,qty) {
+  receivingPalletAtCentre()
+  if(qty) local(0,-9,()=>{
+    if(id===0||id===1) flatStock(steel,Math.min(7,Math.ceil(qty/4)),'#326981')
+    else materialLot(id)
+  })
+}
+
+// Keep the low rack on the machine side of the aisle, clear of the operator's walking tile.
+function drawFeedStocks(s,enqueue) {
+  function stage(asset,id,qty,access) {
+    if(!asset||!qty||asset.removed) return
+    const p=constructionPose(s,asset)
+    const w=p.w||2,d=p.d||2
+    const besideWall=p.x+w>=4&&p.x<5&&p.y<9
+    const side=!besideWall&&access&&access[0]>=asset.x+w
+    const x=p.x+(side?w-.11:Math.min(.5,w/2)),y=p.y+(side?Math.min(.5,d/2):d-.11)
+    if(!inDistrictView(x,y,66,95)) return
+    enqueue(depthAt(x,y)+.03,()=>{
+      at(x,y,.05,()=>{
+        ctx.scale(.77,.77)
+        oval(0,0,26,10,'#1c2a3952',null)
+        inputPallet(id,qty)
+      })
+      hitBox('storage',x,y,-.15,45,43,'An den Maschinen',qty+' × '+products[id].material)
+    })
+  }
+  if(s.feeder?.qty) stage(activeFinisher(s)||s.presses[0],s.feeder.product,s.feeder.qty,feederPoint(s))
+  for(const l of s.lines) {
+    const bin=inputLoad(s,l.id,'blank')
+    if(bin) stage(lineMachine(s,l.id),l.product,readyQty(bin),l.points[0])
+  }
+}
+
+function receivingPalletAtCentre() {
+  at(-.41,-.415,0,()=>cached('receiving-pallet',-40,-12,80,58,receivingPallet,2.25))
+}
+
 function stockPile(s,o,enqueue) {
-  const stored=availableBlanks(s,s.product)-(s.feeder?.qty||0)
-  const size=Math.min(6,Math.ceil(stored/16))
+  // Give each material a visible bay before filling the remaining bays with overflow.
+  const lots=[]
+  for(let id=0;id<s.stock.length;id++) {
+    if(!s.stock[id]) continue
+    const qty=freeStock(s,0,id)
+    if(!qty) continue
+    if(id===s.product) lots.unshift({id,qty})
+    else lots.push({id,qty})
+  }
+  if(lots.length>6) {
+    const focus=purchaseSummary(s).stock.id
+    const match=lots.findIndex(l=>l.id===focus)
+    if(match>=6) lots.unshift(...lots.splice(match,1))
+    lots.length=6
+  }
+  for(let i=0;i<lots.length&&lots.length<6;i++) {
+    if(lots[i].qty>16) lots.push({id:lots[i].id,qty:lots[i].qty-16})
+  }
+  const size=lots.length
 
   // Mark the empty bays too. The planner and the yard share the same six pallet centres.
   const pallets=enqueue?null:[]
@@ -337,9 +393,13 @@ function stockPile(s,o,enqueue) {
     const x=a-.41,y=b-.415
     if(!z) shade(x,y,.82,.83)
     const depth=depthAt(a,b)+z*.01
-    const draw=()=>at(x,y,z,()=>{
-      cached('receiving-pallet',-40,-12,80,58,receivingPallet,2.25)
-      if(i<size) at(.41,.415,.13,()=>materialLot(s.product))
+    const draw=()=>at(a,b,z,()=>{
+      receivingPalletAtCentre()
+      if(i<size) at(0,0,.13,()=>materialLot(lots[i].id))
+      if(enqueue) {
+        const id=lots[i]?.id??s.product
+        hitBox('storage',a,b,z-.28,64,i<size?59:30,'Anlieferungslager',freeStock(s,0,id)+' × '+products[id].material)
+      }
     })
     if(enqueue) enqueue(depth,draw)
     else pallets.push({depth,draw})

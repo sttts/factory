@@ -289,6 +289,16 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
 }
 
+/* An auction opened from the strip needs a scrollable bidding area even with the first-use tip. */
+@media (max-width:479px) and (max-height:590px) {
+  main[aria-modal] #windows #win-land:has(> #coach.inline:not([hidden])) { max-height:68% !important }
+  #win-land .title > :is(canvas,svg) { display:none }
+  #win-land .title { font-size:14px }
+  #win-land #coach.inline.panel-hint { max-height:65px; padding-right:29px }
+  #win-land #coach.inline.panel-hint :is(small,p) { padding-right:0 }
+  #win-land #coach.inline [data-hint=ask] { align-self:center; font-size:11px; padding-inline:3px; margin:0 }
+}
+
 /* In landscape the title and history alone can fill a half-height sheet. Dock beside the map. */
 @media (min-width:480px) and (max-width:760px) and (max-height:490px) {
   main[aria-modal] #windows .window,
