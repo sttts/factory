@@ -97,7 +97,8 @@ def play(engine, width, height):
                 return [id,products[id].name,o.name,orderLabel(o),unitMark(orderCost(s,o).net)]
             }""", product)
             chapters()
-            assert 'Fabrik' in chapter.locator('h4').inner_text()
+            act('guideStep:1')
+            assert 'Auf eigenen Beinen' in chapter.locator('h4').inner_text()
             assert all(value in chapter.inner_text() for value in expected[1:]), (product, expected, chapter.inner_text())
             capture('factory')
             act('prepare:'+str(expected[0]))
@@ -114,10 +115,12 @@ def play(engine, width, height):
             updateUI(true)
         }""")
         assert js("productionDiagnosis(state).primary.target===state.presses[1]")
-        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'panel:press1'
+        alarm = page.locator('#notifications [data-event=production] button')
+        assert alarm.get_attribute('data-panel') == 'press1'
+        assert js("$('#guide').dataset.goal==='layout'")
         assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
         assert js("state.money===foundingCash && state.doors.size===1")
-        act('panel:press1')
+        (alarm.tap if mobile else alarm.click)()
         assert js("panels.lastElementChild.id==='win-press1'")
 
         # Incidents remain actionable without a current order, including a cash shortfall.
@@ -130,11 +133,14 @@ def play(engine, width, height):
             openPanel('guide')
             updateUI(true)
         }""")
-        assert page.locator('#win-guide .group button').first.get_attribute('data-action') == 'panel:bank'
+        alarm = page.locator('#notifications [data-event=incident] button')
+        assert alarm.get_attribute('data-panel') == 'bank'
+        (alarm.tap if mobile else alarm.click)()
+        assert page.locator('#win-bank').is_visible()
         js('state.money=100;updateUI(true)')
-        assert '22 M' in page.locator('#win-guide .group button').first.inner_text()
-        act('repair')
-        assert js('!state.incident && state.money===78')
+        assert '22 M' in alarm.inner_text() and not alarm.get_attribute('data-panel')
+        (alarm.tap if mobile else alarm.click)()
+        assert js('!state.incident && state.money===78') and not alarm.count()
 
         # A known product still needs a machine. Compare the live goal across all three views after a language switch.
         js("""()=>{
@@ -149,8 +155,8 @@ def play(engine, width, height):
         before = js('serialize(state)')
         check_plan = """goal=>{
             const title=tr('Fertigung planen'),body=goal.closest('.content'),star=$('#guide')
-            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(title+' · 95 M')&&
-                goal.dataset.goal==='series'&&goal.dataset.score==='95 M'&&goal.textContent.includes(title)&&
+            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(tr('Erste neue Serie')+' · 0 / 1')&&
+                goal.dataset.goal==='series'&&goal.dataset.score==='0 / 1'&&goal.textContent.includes(tr('Erste neue Serie'))&&body.textContent.includes('95')&&
                 body.textContent.includes(tr('Werkzeugkästen'))&&body.textContent.includes(tr('Löhne bis zur Zahlung'))&&
                 body.querySelector('[data-action="finishPlan:1"]').textContent.includes(title)&&
                 body.scrollWidth<=body.clientWidth+1
@@ -177,7 +183,8 @@ def play(engine, width, height):
             updateUI(true)
         }""")
         chapters()
-        assert 'Industriebetrieb' in chapter.locator('h4').inner_text()
+        act('guideStep:2')
+        assert 'Der wachsende Betrieb' in chapter.locator('h4').inner_text()
         assert js("mark(guideInvestmentDemo(state).estimate.investment)") in chapter.inner_text()
         capture('industry')
         act('invest:1-join')
@@ -200,7 +207,8 @@ def play(engine, width, height):
         # A first majority connects real depots. Following it does not dispatch a truck.
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
         guide(browse=True)
-        assert 'Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
+        act('guideStep:3')
+        assert 'Der Fabrikbesitzer' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
@@ -215,14 +223,15 @@ def play(engine, width, height):
             close.click()
         assert js("!toolView && panels.lastElementChild.id==='win-guide' && !document.querySelector('footer').inert")
         assert js('[state.money,camera.u,camera.v,camera.zoom]') == before
-        assert 'Konzern' in chapter.locator('h4').inner_text()
+        assert 'Der Fabrikbesitzer' in chapter.locator('h4').inner_text()
         act('groupView:bids')
         assert js("$('#win-groupDesk').groupPage==='bids'")
 
         # Looking at strategy before and after the seventh majority must never close free play.
         js("tradeShares(state,plantAt(state,2),51);updateUI(true)")
         guide(browse=True)
-        assert 'Industrieimperium' in chapter.locator('h4').inner_text()
+        act('guideStep:4')
+        assert 'Der Industriemagnat' in chapter.locator('h4').inner_text()
         act('groupView:strategy')
         assert js("$('#win-groupDesk').groupPage==='strategy'")
         js("for(let i=3;i<=magnateGoal;i++) tradeShares(state,plantAt(state,i),51);updateUI(true)")
@@ -243,6 +252,7 @@ def play(engine, width, height):
             for(let i=0;i<3;i++) hire(s,0)
             if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('missing line')
             for(let i=0;i<3500&&(!s.lastBill||!s.lines[0].done);i++) tick(s,.1,false)
+            chooseAmbition(s,'duo')
             state=deserialize(serialize(s))
             updateUI(true)
             return state.money

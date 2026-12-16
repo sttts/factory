@@ -30,7 +30,7 @@ def exercise(browser, mobile):
         if '--capture' in sys.argv and browser.browser_type.name == 'chromium':
             page.screenshot(path=Path(gettempdir()) / f'factory-upgrade-{width}-{name}.png')
 
-    # A power cut borrows the next step without replacing the personal goal.
+    # A power cut has its own action. The star keeps pointing at the selected machine.
     js("""()=>{
         setHints('off')
         panels.replaceChildren()
@@ -42,8 +42,11 @@ def exercise(browser, mobile):
     choose('#win-career [data-fold=ambitions] summary')
     choose('#win-career [data-action="ambition:retrofit"]')
     assert js("state.ambition==='retrofit' && nextGuideGoal(state).key==='retrofit'")
+    machine = js('state.guideTarget.machine')
     js("state.incident={kind:'Stromausfall',cost:22,until:10};updateUI(true)")
-    assert js("nextGuideGoal(state).key==='problem' && state.ambition==='retrofit'")
+    assert js("nextGuideGoal(state).key==='retrofit' && state.ambition==='retrofit'")
+    assert js('nextGuideGoal(state).upgrade.key') == machine
+    assert page.locator('#notifications [data-event=incident] button').is_enabled()
     js("delete state.incident;updateUI(true)")
     assert 'Erste Aufrüstung' in page.locator('#guide').inner_text()
     capture('goal')

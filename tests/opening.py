@@ -67,14 +67,13 @@ def play(browser, choice, width, height):
     capture('welcome')
     activate(page.locator('#guide'))
     js("window.startGuide=$('#win-guide')")
-    assert primary.get_attribute('data-action') == 'followGoal:truck'
-    activate(primary)
+    assert primary.get_attribute('data-action') == 'compareDoor'
+    activate(guide.locator('[data-action="followGoal:truck"]').first)
     unobstructed(js('receivingBay(state.purchase.dock,state)'))
     check_phone_sheet(guide)
     assert js("startGuide===$('#win-guide') && !speed && state.money===foundingCash")
     advance(7)
-    assert primary.get_attribute('data-action') == 'followGoal:machine'
-    activate(primary)
+    activate(guide.locator('[data-action="followGoal:machine"]').first)
     unobstructed(js('[state.presses[0].x+1,state.presses[0].y+1,1.3]'))
     advance(22)
     assert js("state.cart.stopped && state.chatting && coach.hidden")
@@ -207,13 +206,16 @@ def play(browser, choice, width, height):
     assert observed == forecast[['discard', 'order', 'stagger'].index(choice)], observed
     assert js("""state.job.qty===120 && !state.deliveries && !state.accounts.length &&
         state.ledger.filter(b=>b.amount===32).length===Number(state.network.holiday==='geliefert')""")
-    assert guide.locator('.order-steps b').all_text_contents() == js("""[
+    activate(page.locator('#counter'))
+    activate(page.locator('#win-order .order-slip').first)
+    assert page.locator('#win-order .order-steps b').all_text_contents() == js("""[
         Math.min(...state.presses.map(p=>p.made)),
         state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
+    assert ('Papiertüten' in page.locator('#win-order').inner_text()) == (choice == 'discard')
+    activate(page.locator('#win-order .title [data-action=close]').first)
     assert guide.locator('.opening-investment').is_hidden()
     activate(guide.locator('[data-fold=next-investment] > summary'))
     assert 'Werkzeugkästen' in guide.inner_text() and '90 M · 2 Mon.' in guide.inner_text()
-    assert ('Papiertüten' in guide.inner_text()) == (choice == 'discard')
     capture('bonus')
 
     # A missing bonus leaves the signed order intact. Let the same customer pay and reinvest once.
@@ -224,7 +226,7 @@ def play(browser, choice, width, height):
             updateUI(true)
         }""")
         assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
-        assert 'Zahlungseingang' in guide.inner_text() and '+360,00' in guide.inner_text()
+        assert js("state.accounts.some(a=>a.amount===360) && $('#guide').dataset.goal==='layout'")
         capture('invoice')
 
         # New founders handle their own replenishment. Buy stock before automatic sales can sign a second lot.
@@ -244,7 +246,7 @@ def play(browser, choice, width, height):
         assert 'Weitere Serie prüfen' not in guide.inner_text() and not guide.locator('.opening-investment').count()
         capture('receipt')
         # A receipt is cash today. It enters the three-month comparison at the next closing.
-        assert js("nextGuideGoal(state).key==='quarter'")
+        assert js("nextGuideGoal(state).key==='layout'")
         before = js('state.money')
         # A player can still reinvest the receipt immediately by pinning research.
         activate(guide.locator('[data-action="panel:career"]').first)
