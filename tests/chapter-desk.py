@@ -339,6 +339,13 @@ def play(engine, width, height):
         # A paid partner on another line should point to this order and then to this invoice.
         js('''()=>{
             const s=state=startShift(state.identity)
+            s.skills.push(1)
+            s.money=1000
+            s.lastBill={name:'Z',product:s.product,qty:12,due:0}
+            const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+            const table=installBuilding(s,footprint('bench',9,5,0))
+            if(!commission(s,machine,table,1)) throw Error('missing second line')
+            s.lines[0].done=12
             const side={name:'Z',line:1,product:1,qty:12,amount:42,month:0,lineMargin:12}
             ensureLot(s,side,'manual')
             linkLots(s,side.lotId,s.job.lotId)
@@ -350,6 +357,9 @@ def play(engine, width, height):
         assert primary.get_attribute('data-action') == 'followGoal:order-1'
         js("""state.accounts.push({...state.job,amount:55,month:1});state.job=null;updateUI(true)""")
         assert primary.get_attribute('data-action') == 'panel:cash'
+        js('state.product=1;updateUI(true)')
+        assert js("nextGuideGoal(state).score==='0 / 2' && state.accounts[0].amount===55")
+        assert primary.get_attribute('data-action') != 'panel:cash'
 
         # Cash can cover the entire quote even when the quarter prevents a recommendation.
         js('''()=>{

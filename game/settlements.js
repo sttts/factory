@@ -139,15 +139,21 @@ function paidPair(s,current=false) {
   return b.current.find(pair=>pair.every(p=>activeReceipt(s,p)))
 }
 
+// An invoice and a loaded truck retain the product that was made before a changeover.
 function currentLotLinks(s) {
-  return s.settlements.links.filter(l=>!l.superseded&&(!l.first||activeReceipt(s,l.first)))
+  const links=s.settlements.links
+  if(!links.length) return links
+  const outstanding=new Map()
+  for(const a of s.accounts) outstanding.set(a.lotId,a)
+  for(const cargo of s.freight||[]) outstanding.set(cargo.lotId,cargo)
+  return links.filter(link=>!link.superseded&&(!link.first||activeReceipt(s,link.first))&&
+    link.ids.every(id=>!outstanding.has(id)||activeReceipt(s,outstanding.get(id))))
 }
 
 // Count the best overlapping pair. Two independent first payments still need a profitable partner.
 function paidDuoProgress(s,current=false) {
   if(paidPair(s,current)) return 2
-  const links=current?currentLotLinks(s):s.settlements.links
-  return links.some(link=>link.first)?1:0
+  return currentLotLinks(s).some(link=>link.first)?1:0
 }
 
 // Older saves have outstanding invoices but no reliable order of payments. Begin the cash clock at takeover.

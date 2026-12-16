@@ -51,6 +51,30 @@ test('only concurrent current orders can restore the path, even with an older aw
   assert.deepEqual([...results],['paidDuo','0 / 2','1 / 2','invention','paidDuo','0 / 2',true,'parallel',true])
 })
 
+test('a changeover invalidates the open partner before collection without losing the receivable',()=>{
+  for(const holder of ['main','side','freight']) {
+    const result=run(workshop+`
+      const side='${holder}'!=='main'
+      const pending=side?b:a
+      const book='${holder}'==='freight'?(s.freight=[]):s.accounts
+      linkLots(s,ensureLot(s,a),ensureLot(s,b))
+      book.push(pending)
+      settleCustomer(s,side?a:b)
+      chooseAmbition(s,'auto')
+      const first=nextGuideGoal(s).score
+      if(side) line.product=s.product
+      else s.product=line.product
+      const changed=nextGuideGoal(s).score
+      const unchanged=book.includes(pending)
+      const before=s.money
+      if(book===s.freight) book.pop()
+      settleCustomer(s,pending)
+      ;[first,changed,unchanged,nextGuideGoal(s).score,bankAmount(s.money-before),paidDuoProgress(s)]
+    `)
+    assert.deepEqual([...result],['1 / 2','0 / 2',true,'0 / 2',holder==='main'?20:10,2],holder)
+  }
+})
+
 test('demonstrate concurrent products, throughput, quarter and half-year before a third line',()=>{
   const results=run(workshop+`
     s.earlierFirsts=s.earlierFirsts.filter(k=>k!=='duo'&&k!=='relief')
