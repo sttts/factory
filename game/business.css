@@ -6,14 +6,14 @@
 #dealPages > button:disabled { filter:none; opacity:1; color:#ac9164 }
 #deals { overflow:auto hidden; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain }
 #deals::-webkit-scrollbar { display:none }
-#business [data-deal],.order-slip { --bar:#168977; --label:#155951; position:relative; font-variant-numeric:tabular-nums }
-#business [data-deal] {
+#business :is([data-deal],[data-preview]),.order-slip { --bar:#168977; --label:#155951; position:relative; font-variant-numeric:tabular-nums }
+#business :is([data-deal],[data-preview]) {
   flex:0 0 calc(100% / var(--visible,1)); min-width:0; padding:3px 8px 9px;
   border:0; border-right:var(--bar-divider); gap:5px; scroll-snap-align:start; container-type:inline-size;
   white-space:nowrap; line-height:1.15;
 }
-#deals [data-deal=pond][data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
-#deals [data-deal=pond][data-tone=normal] { --bar:#168499; background:linear-gradient(#f4fff4,#b2edeb) }
+#business :is([data-deal=pond],[data-preview=pond])[data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
+#business :is([data-deal=pond],[data-preview=pond])[data-tone=normal] { --bar:#168499; background:linear-gradient(#f4fff4,#b2edeb) }
 #deals button:last-child { border:0 }
 #business button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
 #business :is(canvas,svg) { flex:none; width:31px; height:27px }
@@ -26,10 +26,10 @@
   position:absolute; bottom:4px; left:7px; right:7px; height:5px; border-radius:3px;
   background:linear-gradient(to right,var(--bar) var(--left),#d4c199 var(--left)); box-shadow:inset 0 1px #452f2440;
 }
-:is(#deals,#orderRows) [data-tone=soon] { --bar:#df8508; --label:#934d00 }
-:is(#deals,#orderRows) [data-tone=late] { --bar:#cc3923; --label:#a62718 }
+:is(#business,#orderRows) [data-tone=soon] { --bar:#df8508; --label:#934d00 }
+:is(#business,#orderRows) [data-tone=late] { --bar:#cc3923; --label:#a62718 }
 #business [data-tone=ready] { --bar:#168040; --label:#116023; background:linear-gradient(#f7ffdf,#bce99e) }
-#deals [data-tone=waiting] { --label:#a62718; background:#ffdf9a }
+#business [data-tone=waiting] { --label:#a62718; background:#ffdf9a }
 #business :is([data-tone=waiting],[data-tone=ready]) b { font-size:16px }
 #business :is([data-tone=open],[data-tone=waiting]) i,#orderRows [data-stage=queued] .order-slip i { display:none }
 #business :is([data-tone=open],[data-tone=waiting]) { padding-bottom:3px }
@@ -38,57 +38,40 @@
   #business strong { font-size:13px }
   #business b { font-size:12px }
 }
-@media (max-width:650px) {
-  #dealPages > button { min-width:38px }
-}
-@media (min-width:520px) and (max-height:490px) {
-  header,footer { --bar-height:44px }
-  #business [data-deal] { padding:1px 5px 6px; gap:4px }
+@media (min-width:600px) and (max-height:490px) {
+  footer { --bar-height:44px }
+  #business :is([data-deal],[data-preview]) { padding:1px 5px 6px; gap:4px }
   #business i { bottom:2px; height:4px }
   #business small { margin-top:0 }
   #business :is(canvas,svg) { width:24px; height:22px }
 }
 
-/* Research stays within reach even while the player pages through contracts. */
-#business [data-deal=lab] {
+/* On wide screens research stays next to Help while paging through contracts. */
+#business :is([data-deal=lab],[data-preview=lab]) {
   flex:0 0 clamp(156px,13vw,214px); border-right:0; border-left:2px solid #735731;
 }
-#business [data-deal=lab]:not(:hover,[data-tone=ready]) { background:linear-gradient(#f4fff8,#d1ece3) }
-@media (min-width:360px) and (max-width:429px) {
-  #business [data-deal=lab] { flex-direction:column; flex-basis:56px; padding:1px 1px 8px; gap:0 }
-  #business [data-deal=lab] span { position:absolute; clip-path:inset(50%); width:1px; height:1px }
-  #business [data-deal=lab] canvas { width:22px }
-  #business [data-deal=lab] b { align-self:center; margin:0; font-size:10px }
-}
-/* Only very narrow phones need a second row to fit research beside Help. */
-@media (max-width:359px) {
-  footer { height:91px }
-  #business { display:grid; grid-template-rows:49px 40px; border-right:0 }
-  #dealPages > button { min-width:36px }
-  #business [data-deal=lab] { margin-right:52px; border:0; border-top:2px solid var(--ink) }
-  footer [data-panel=help] { position:absolute; right:0; bottom:2px; height:36px }
-}
+#business :is([data-deal=lab],[data-preview=lab]):not(:hover,[data-tone=ready]) { background:linear-gradient(#f4fff8,#d1ece3) }
 
 /* Only one clock on the tile. The full breakdown is available on focus, hover and touch. */
-#deals [data-supply-tone] {
+#business [data-supply-tone] {
   --bar:#168977; --label:#155951; padding:3px 5px 9px; background:linear-gradient(#fffdf1,#ffedc5)
 }
-#deals [data-supply-tone] em { font-style:normal }
-#deals [data-supply-tone] b {
+#business [data-supply-tone] em { font-style:normal }
+#business [data-supply-tone] b {
   border-radius:4px; background:var(--label); margin-top:3px; padding:2px 5px; font-size:13px; color:white; font-weight:800
 }
 #business b:empty { display:none }
-#deals [data-arrival] b { background:#1b678e }
-#deals [data-supply-tone] i {
+#business [data-arrival] b { background:#1b678e }
+#business [data-supply-tone] i {
   display:block; background:linear-gradient(to right,var(--bar) var(--stock),#d4c199 var(--stock))
 }
-#deals [data-supply-tone=transit] { --bar:#287baf; --label:#155887 }
-#deals [data-supply-tone=transit] i { --stock:var(--left) }
-#deals [data-supply-tone=safe] { --bar:#229251; --label:#116334 }
-#deals :is([data-supply-tone=soon],[data-supply-tone=low]) { --bar:#df8508; --label:#924800 }
-#deals :is([data-supply-tone=late],[data-supply-tone=blocked]) { --bar:#cf432e; --label:#a62718 }
-#deals [data-supply-tone=low] strong { color:var(--label) }
-#deals [data-sign=alert][data-supply-tone] strong { color:#9e291c }
+#business [data-supply-tone=transit] { --bar:#287baf; --label:#155887 }
+#business [data-supply-tone=transit] i { --stock:var(--left) }
+#business [data-supply-tone=safe] { --bar:#229251; --label:#116334 }
+#business :is([data-supply-tone=soon],[data-supply-tone=low]) { --bar:#df8508; --label:#924800 }
+#business :is([data-supply-tone=late],[data-supply-tone=blocked]) { --bar:#cf432e; --label:#a62718 }
+#business [data-supply-tone=low] strong { color:var(--label) }
+#business [data-sign=alert][data-supply-tone] strong { color:#9e291c }
 #business [data-tone=passive]:not([data-supply-tone]) { --bar:#287baf; --label:#155887 }
 #business [data-tone=safe] { --bar:#229251; --label:#116334 }
 
@@ -102,9 +85,9 @@
 #business [data-quiet][data-arrival]:not(:hover,:focus-visible,[aria-expanded=true]) b { color:#174e68; background:#d2e5ed }
 
 /* Keep the centre of the sign on the timing scale, even at either end of the bar. */
-#business [data-deal][data-point] { padding-block:1px 12px }
+#business :is([data-deal],[data-preview])[data-point] { padding-block:1px 12px }
 #business [data-point] i { bottom:7px; height:5px }
-#business [data-deal] i svg { display:none }
+#business :is([data-deal],[data-preview]) i svg { display:none }
 #business [data-point] i svg {
   display:block; position:absolute; top:50%; left:clamp(3px,var(--point),100% - 3px);
   width:15px; height:15px; transform:translate(-50%,calc(-50% - 1.25px)); pointer-events:none;
@@ -115,11 +98,11 @@
 #business [data-sign=gear] i svg {
   transform:translate(-50%,-50%); filter:drop-shadow(0 1px 0 #fffde8) drop-shadow(0 -1px 0 #fffde8)
 }
-#business [data-sign=gear] i .deadline,#business [data-deal]:not([data-sign=gear]) i .gear { display:none }
-@media (min-width:520px) and (max-height:490px) {
+#business [data-sign=gear] i .deadline,#business :is([data-deal],[data-preview]):not([data-sign=gear]) i .gear { display:none }
+@media (min-width:600px) and (max-height:490px) {
   #business [data-point] i svg { width:13px; height:13px }
   #business [data-point] i { bottom:5px }
-  #business [data-deal][data-point] { padding-block:0 10px }
+  #business :is([data-deal],[data-preview])[data-point] { padding-block:0 10px }
 }
 
 /* One pulse per new warning. The frame stays inside the tile and never covers a label. */
@@ -144,6 +127,64 @@
 @keyframes tile-rim { 0%,100% { opacity:0 } 12%,43% { opacity:1 } }
 @keyframes tile-pop {
   18%,32% { width:19px; height:19px }
+}
+
+@media (min-width:520px) and (max-height:490px) {
+  header { --bar-height:44px }
+}
+
+/* Show the full-sized desktop card below its usual hover help. It has no separate actions. */
+#business #dealPreview {
+  position:fixed; z-index:1; pointer-events:none; width:min(294px,100vw - 10px); height:54px;
+  font-size:15px; border:2px solid var(--ink); border-radius:6px; box-shadow:2px 3px #172b3b66
+}
+#business #dealPreview[data-preview=order] { padding-left:0 }
+#business #dealPreview[data-preview=order] strong::after { content:none }
+
+/* Keep the full label and clock available to assistive technology while the phone shows one icon per job. */
+@media (max-width:599px) {
+  footer { --bar-height:48px }
+  footer [data-panel=help] { width:40px; margin-inline:3px; min-width:0 }
+  #dealPages { --icon-width:40px }
+  #dealPages > button { min-width:34px; font-size:30px }
+  #dealPages > button[data-alert] {
+    color:white; background:linear-gradient(#e85439,#b21d15); text-shadow:0 1px #711609;
+    box-shadow:inset 0 0 0 2px #8a1b10,inset 0 0 0 3px #ffb18b
+  }
+  #business #deals [data-deal] {
+    flex-basis:calc(100% / var(--visible,1)); gap:0; justify-content:center;
+    padding:0 0 9px; border-left:0; touch-action:pan-x
+  }
+  #business #deals span:not(.order-shortcut),#business #deals [data-deal]>b {
+    position:absolute; width:1px; height:1px; padding:0; margin:0; clip-path:inset(50%); overflow:hidden
+  }
+  #business #counter .order-shortcut { flex:none; margin:0; padding:0; border:0 }
+  #business #counter[aria-expanded=false] .order-shortcut::after { display:none }
+  #business #deals :is(canvas,svg:not(i svg)) { width:30px; height:27px }
+  #business #deals [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) :is(canvas,svg:not(i svg)) {
+    opacity:.7; filter:grayscale(.45)
+  }
+  #business #deals [data-tone=open]:not([data-supply-tone]) { padding-bottom:0 }
+  #business #deals [data-tone=ready]:not([data-supply-tone])::after {
+    content:"✓"; position:absolute; top:2px; right:2px; font-size:12px; line-height:15px; width:15px;
+    background:#116023; color:white; border-radius:50%; box-shadow:0 0 0 1px #fff3d4
+  }
+
+  /* A single tick marks the same deadline as the full-sized gear or exclamation mark. */
+  #business #deals i { left:5px; right:5px; bottom:5px; height:5px }
+  #business #deals i svg { display:none }
+  #business #deals [data-point] i::after {
+    content:""; position:absolute; left:clamp(1px,var(--point),100% - 1px); top:50%;
+    transform:translate(-50%,-50%); width:3px; height:11px; border-radius:2px;
+    background:var(--ink); box-shadow:0 0 0 1px #fff7da
+  }
+  #business #deals [data-sign=alert]:not([data-supplier-failed]) { background:linear-gradient(#ffe5cf,#ffb5a3) }
+  #business #deals [data-sign=alert] i::after { background:#981d0d }
+  #business #deals [data-preview] { outline:3px solid #006971; outline-offset:-3px }
+  #dealPages:has(#earlierDeals[hidden]) #deals [data-deal] { touch-action:none }
+}
+@media (max-width:367px) {
+  footer [data-panel=help] { width:34px; margin-inline:2px }
 }
 
 /* The tooltip and the supplier dialog share the same piles and location labels. */
@@ -191,10 +232,10 @@
 }
 
 /* An unavailable supplier needs a replacement even after the initial flash has faded. */
-#deals [data-supplier-failed] {
+#business [data-supplier-failed] {
   background:linear-gradient(#ffddd1,#ffa996); box-shadow:inset 0 0 0 2px #b23122
 }
-#deals [data-supplier-failed] strong { font-size:clamp(12px,7cqw,15px); color:#831711 }
+#business [data-supplier-failed] strong { font-size:clamp(12px,7cqw,15px); color:#831711 }
 .stock-mode s,#suppliers button:disabled strong,.vendor-options s {
   text-decoration:line-through 2px #a32916; color:#92251a
 }
@@ -202,9 +243,9 @@
 #suppliers button:disabled { filter:none; opacity:1; background:#e9dfcf; color:#92251a }
 
 /* A compact stack of illustrated order slips above the clocks. */
-#deals [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
-#deals [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
-#deals [aria-expanded=true] strong::after { content:" ▾" }
+#business [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
+#business [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
+#business [aria-expanded=true] strong::after { content:" ▾" }
 .deal-menu:not([hidden]) {
   display:flex; flex-direction:column; position:fixed; z-index:20; width:min(440px,100vw - 10px);
   border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);

@@ -82,7 +82,11 @@ function buttonHelp(btn) {
   }
   if(command==='recall'||panel==='help'&&(building||floorPlan)) return actionHelp('hints','recall')
   if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
-  if(btn.id==='counter') return actionHelp('orderList')+'\n'+tr('Kistensymbol oder ↑ öffnet das Auftragsmenü.')
+  if(btn.id==='counter') {
+    const menu=tr('Kistensymbol oder ↑ öffnet das Auftragsmenü.')
+    if($('#deals').icons) return btn.getAttribute('aria-expanded')==='true'?menu:actionHelp('orderList')
+    return actionHelp('orderList')+'\n'+menu
+  }
   if(btn.dataset.deal==='pond') return actionHelp(btn.deal?.atPond?'pondFocus':'pondFund')
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
@@ -151,6 +155,8 @@ function dismissButtonHelp() {
   if(!hint) return
   clearTimeout(hint.timer)
   hint.button.removeAttribute('aria-describedby')
+  hint.tile?.remove()
+  hint.button.removeAttribute('data-preview')
   helpBubble.remove()
   hint=null
 }
@@ -175,6 +181,34 @@ function refreshButtonHelp(button) {
   if(hint?.button!==button||hint.mode!=='mouse'||!helpBubble.isConnected) return
   clearTimeout(hint.timer)
   showButtonHelp()
+}
+
+// Copy the actual card so the wide layout and the normal tooltip remain independent.
+function previewDeal(button,rect) {
+  const tile=button.cloneNode(true)
+  tile.id='dealPreview'
+  tile.inert=true
+  tile.setAttribute('aria-hidden','true')
+  tile.dataset.preview=tile.dataset.deal
+  delete tile.dataset.deal
+  delete tile.dataset.pulse
+  delete tile.dataset.quiet
+  const canvas=tile.querySelector('canvas')
+  if(canvas) canvas.getContext('2d').drawImage(button.querySelector('canvas'),0,0)
+  if(hint.tile) hint.tile.replaceWith(tile)
+  else $('#business').append(tile)
+  hint.tile=tile
+  button.dataset.preview=''
+
+  // Keep the two boxes centred over the same tab, clamping each to the screen on its own.
+  const x=rect.left+rect.width/2
+  for(const node of [tile,helpBubble]) {
+    const w=node.offsetWidth
+    node.style.left=hintClamp(x-w/2,5,innerWidth-w-5)+'px'
+  }
+  const top=rect.top-tile.offsetHeight-7
+  tile.style.top=top+'px'
+  helpBubble.style.top=Math.max(5,top-helpBubble.offsetHeight-7)+'px'
 }
 
 function fillHelpBubble(current) {
@@ -229,7 +263,9 @@ function showButtonHelp() {
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)
 
-  placeTooltip(helpBubble,current.getBoundingClientRect(),current,mode==='touch')
+  const rect=current.getBoundingClientRect()
+  if(current.deal&&$('#deals').icons) previewDeal(current,rect)
+  else placeTooltip(helpBubble,rect,current,mode==='touch')
   hint.timer=setTimeout(showButtonHelp,300)
 }
 function queueButtonHelp(event,mode,delay) {
@@ -247,7 +283,24 @@ function queueButtonHelp(event,mode,delay) {
   hint={button,mode,x:event.clientX,y:event.clientY,timer:setTimeout(showButtonHelp,delay)}
 }
 
+// A free row can be explored immediately. A scrollable one requires a hold before scrubbing.
+function slideDealHelp(e) {
+  const list=e.currentTarget
+  if(!list.icons||hint?.mode!=='touch'||!hint.button.deal||e.touches.length!==1) return
+  const {clientX:x,clientY:y}=e.touches[0]
+  if(!held&&(!$('#earlierDeals').hidden||Math.abs(x-hint.x)<8)) return
+  if(e.cancelable) e.preventDefault()
+  const box=list.getBoundingClientRect(),mid=box.top+box.height/2
+  const button=document.elementFromPoint(x,mid)?.closest('#deals button')
+  if(!button||y<box.top-22) return dismissButtonHelp()
+  if(held&&hint.button===button) return
+  dismissButtonHelp()
+  hint={button,mode:'touch',x,y:mid}
+  showButtonHelp()
+}
+
 function installButtonHelp() {
+  $('#deals').addEventListener('touchmove',slideDealHelp,{passive:false})
   document.addEventListener('pointerover',e=>{
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
     if(e.pointerType!=='touch'&&!e.buttons&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
@@ -278,11 +331,13 @@ function installButtonHelp() {
     if(hint.mode==='mouse') {
       hint.x=e.clientX
       hint.y=e.clientY
-    } else if(hint.mode==='touch'&&Math.hypot(e.clientX-hint.x,e.clientY-hint.y)>10) dismissButtonHelp()
+    } else if(hint.mode==='touch'&&Math.hypot(e.clientX-hint.x,e.clientY-hint.y)>10) {
+      if(!hint.button.deal||!$('#deals').icons||!held&&!$('#earlierDeals').hidden) dismissButtonHelp()
+    }
   },true)
   document.addEventListener('pointerup',()=>{
     if(hint?.mode!=='touch') return
-    if(!held) dismissButtonHelp()
+    if(!held||hint.tile) dismissButtonHelp()
   },true)
   document.addEventListener('click',e=>{
     if(held&&e.detail) {

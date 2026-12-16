@@ -122,7 +122,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   star.previousElementSibling.dataset.panel==='paper' && star.nextElementSibling.matches('.speeds') &&
                   star.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
                   r.height>=40 && content.scrollWidth<=content.clientWidth+1 &&
-                  r.width>=40 && $('#counter').getBoundingClientRect().width>=80 &&
+                  r.width>=40 && $('#counter').getBoundingClientRect().width>=(innerWidth<600?40:80) &&
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Nächstes Ziel') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&

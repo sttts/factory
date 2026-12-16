@@ -63,7 +63,7 @@ def check_deals(page):
 
     # On a phone a new auction comes into view. The bid button returns to the actual plot.
     page.set_viewport_size({'width': 320, 'height': 480})
-    page.wait_for_function("$('#laterDeals').offsetWidth && $('#counter').offsetWidth===$('#deals').clientWidth")
+    page.wait_for_function("$('#deals').lastElementChild.dataset.deal==='lab'")
     js("""panels.replaceChildren();state=startShift(state.identity);state.money=1000
           bidForLand(state,100);state.time=3;advanceAuction(state);state.time=19;updateUI(true)""")
     auction = page.locator('[data-deal="auction"]')
@@ -86,23 +86,62 @@ def check_deals(page):
     page.locator('#win-land [data-action=close]').click()
     assert not js("$('footer').inert")
 
-    # Research stays on the right, outside the paged orders, even during bidding.
-    pinned = lab.bounding_box()
-    assert pinned['x'] + pinned['width'] <= 320 and pinned['width'] >= 44
-    for key in ['production', 'purchase', 'order']:
-        page.locator('#earlierDeals').click()
-        page.wait_for_function(in_view, arg=key)
-        assert lab.bounding_box() == pinned
-    for key in ['purchase', 'production', 'auction']:
-        page.locator('#laterDeals').click()
-        page.wait_for_function(in_view, arg=key)
-        assert lab.bounding_box() == pinned
+    # On a phone the lab shares the row. A late delivery outside the viewport turns the back arrow red.
+    previous = page.locator('#earlierDeals')
+    following = page.locator('#laterDeals')
+    assert js("$('#deals').lastElementChild.dataset.deal==='lab' && $('footer').offsetHeight<=48")
+    assert js("""()=>[...$('#deals').children].every(b=>
+        b.offsetWidth>=40&&b.offsetHeight>=44&&b.querySelector('b').offsetWidth<=1&&
+        getComputedStyle(b.querySelector('i svg')).display==='none'&&
+        (!b.hasAttribute('data-point')||getComputedStyle(b.querySelector('i'),'::after').width==='3px'))""")
+    if not js(in_view, 'order'):
+        previous.click()
+        page.wait_for_function(in_view, arg='order')
+    for key in ['order', 'purchase', 'production', 'auction']:
+        assert js(in_view, key), (key, js("[$('#deals').scrollLeft,$('#deals').clientWidth]"))
+    assert not js(in_view, 'lab')
+    following.click()
+    page.wait_for_function(in_view, arg='lab')
+    page.wait_for_function("$('#earlierDeals').hasAttribute('data-alert')")
+    assert previous.evaluate("b=>b.alertCard.dataset.deal==='purchase' && b.getAttribute('aria-description').includes('⚠')")
+    assert lab.bounding_box()['width'] >= 40
+    previous.click()
+    page.wait_for_function(in_view, arg='purchase')
+    page.wait_for_function("!$('#earlierDeals').hasAttribute('data-alert') && $('#deals').scrollLeft===0")
+    following.click()
+    page.wait_for_function(in_view, arg='lab')
     lab.click()
     assert page.locator('#win-lab').is_visible()
     page.keyboard.press('Escape')
+    previous.click()
     page.wait_for_function(in_view, arg='auction')
+    page.wait_for_function("$('#deals').scrollLeft===0")
     js("state.time=39;advanceAuction(state);updateUI(true)")
     assert not auction.count() and js('state.money===720')
+
+    # An expired quote on the far side lights the other arrow without opening the sales desk.
+    page.wait_for_function("$('#laterDeals').hasAttribute('data-alert')")
+    following.click()
+    page.wait_for_function(in_view, arg='offers')
+    page.wait_for_function("!$('#laterDeals').hasAttribute('data-alert')")
+    assert not page.locator('#win-product').is_visible()
+
+    # A wider window restores the original labelled cards and paging in both directions.
+    page.set_viewport_size({'width': 600, 'height': 655})
+    page.wait_for_function("$('#laterDeals').offsetWidth && $('#counter').offsetWidth===$('#deals').clientWidth")
+    assert js("$('[data-deal=lab]').parentElement.id==='business'")
+    page.locator('#counter').scroll_into_view_if_needed()
+    page.wait_for_function(in_view, arg='order')
+    assert page.locator('#counter strong').bounding_box()['width'] > 40
+    pinned = lab.bounding_box()
+    for key in ['purchase', 'production']:
+        page.locator('#laterDeals').click()
+        page.wait_for_function(in_view, arg=key)
+        assert lab.bounding_box() == pinned
+    for key in ['purchase', 'order']:
+        page.locator('#earlierDeals').click()
+        page.wait_for_function(in_view, arg=key)
+        assert lab.bounding_box() == pinned
 
 
 def check_order_menu(page):
@@ -184,7 +223,7 @@ def check_order_menu(page):
     # Everything remains reachable on a small phone, including two identical lots in a long list.
     js("""panels.replaceChildren();for(let i=0;i<9;i++)selectOrder(state,marketLot(state,0));updateUI(true)""")
     page.set_viewport_size({'width': 320, 'height': 480})
-    page.wait_for_function("$('#counter').clientWidth>200")
+    page.wait_for_function("$('#counter').offsetWidth>=40 && $('#counter').offsetWidth<60 && $('#counter b').offsetWidth<=1")
     counter.click()
     assert queued.count() == 11
     assert menu.evaluate("""m=>{

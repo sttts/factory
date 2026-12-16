@@ -103,6 +103,14 @@ main { --zoom-gain:0px }
   main:has(#win-patents:last-child .invention.idea) #notifications:not(:has(.alarm,.jam,[data-level=critical])) ~ #nextNotice { display:none }
 }
 
+/* Leave at least one tappable row between the guide's title and the map on a small phone. */
+@media (max-width:389px) and (max-height:560px) {
+  #win-guide.map-preview .title > span {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+    font-size:14px; line-height:1.1
+  }
+}
+
 /* The starting presses and the trolley occupy the middle of a short landscape screen. */
 #coach.tucked { max-width:47vw; font-size:12px }
 #coach.tucked img,#coach.tucked::before,#coach.tucked::after { display:none; height:0 }

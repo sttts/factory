@@ -356,7 +356,7 @@ def check(engine):
         acknowledge_party(page, touch=True)
 
         # All camera keys and the favourite must fit between the tools and the business strip.
-        for w, h, column in [(360, 740, True), (844, 390, False), (320, 568, False), (390, 844, True)]:
+        for w, h, column in [(360, 740, True), (844, 390, False), (320, 520, False), (320, 568, True), (390, 844, True)]:
             resize(w, h)
             assert js("""vertical=>{
                 const tools=$('#tools').getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
@@ -379,6 +379,10 @@ def check(engine):
             resize(w, h)
             for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
                 select_language(page, code)
+
+                # If the row overflows, research is the final swipe target before the fixed help button.
+                if w < 600:
+                    page.locator('#deals [data-deal=lab]').scroll_into_view_if_needed()
                 assert js("""()=>{
                     const bar=document.querySelector('header')
                     const footer=document.querySelector('footer')
@@ -397,7 +401,7 @@ def check(engine):
                           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')===k
                       })
                 }"""), (engine.name, w, code, js("""()=>[...document.querySelectorAll(
-                    'header,footer,#date,#money,#cashflow,#account,header button'
+                    'header,footer,#date,#money,#cashflow,#account,header button,[data-deal=lab],footer [data-panel=help]'
                 )].map(e=>[e.id||e.dataset.panel,e.clientWidth,e.scrollWidth,e.clientHeight])"""))
 
                 # A wider fallback face must fit even when the device lacks the preferred font.
@@ -444,6 +448,58 @@ def check(engine):
             assert js("ticketClicks===1 && $('#win-order').expandedOrder===originalQueue[0]")
             grips.nth(2).tap()
             assert not page.locator('#orderRows .order-detail:visible').count()
+
+            # A single swipe over a fitting strip shows the desktop tile and its separate tooltip.
+            resize(360, 790)
+            js("panels.replaceChildren();state=startShift(state.identity);updateUI(true)")
+            assert js("$('#earlierDeals').hidden && $('#deals').scrollWidth===$('#deals').clientWidth")
+
+            def point(key):
+                tile = page.locator(f'#deals [data-deal="{key}"]').bounding_box()
+                return [(tile['x'] + tile['width']/2, tile['y'] + tile['height']/2)]
+
+            touch('touchStart', point('order'))
+            for key in ['purchase', 'production', 'lab', 'order']:
+                touch('touchMove', point(key))
+                page.wait_for_function("key=>$('#dealPreview')?.dataset.preview===key", arg=key)
+                assert js("""()=>{
+                    const box=$('#dealPreview'),b=hint.button
+                    const tile=box.getBoundingClientRect(),help=helpBubble.getBoundingClientRect()
+                    return tile.bottom<b.getBoundingClientRect().top&&help.bottom<tile.top&&help.top>=0&&
+                      tile.width>235&&tile.right<=innerWidth&&tile.left>=0&&b.textContent===box.textContent&&
+                      (!b.querySelector('b').textContent||box.querySelector('b').offsetWidth>1)&&
+                      box.inert&&helpBubble.isConnected&&!panels.childElementCount
+                }"""), key
+                if key == 'purchase':
+                    assert page.locator('#buttonHelp .stock-stop canvas').count() == 3
+                if key == 'order':
+                    assert page.locator('#dealPreview b').inner_text() == '9:00'
+                    assert page.locator('#dealPreview i svg').is_visible()
+            touch('touchEnd', [])
+            assert js("!$('#dealPreview')&&!helpBubble.isConnected&&!panels.childElementCount")
+            tap('#counter')
+            assert page.locator('#win-order').is_visible()
+            tap('#counter')
+            assert page.locator('#deskMenu [data-destination=order]').is_visible()
+
+            # An overflowing strip must still scroll natively. A deliberate hold switches to preview.
+            js("""closeDeskMenu();panels.replaceChildren();state.money=1000;bidForLand(state,100)
+                  state.time=3;advanceAuction(state);state.time=19;state.debt=100;updateUI(true)""")
+            assert js("!$('#laterDeals').hidden")
+            touch('touchStart', point('order'))
+            page.locator('#dealPreview').wait_for()
+            touch('touchMove', point('production'))
+            page.wait_for_function("$('#dealPreview')?.dataset.preview==='production'")
+            touch('touchEnd', [])
+            assert js("$('#deals').scrollLeft===0 && !$('#dealPreview')")
+            touch('touchStart', [(272, 765)])
+            for x in range(255, 75, -15):
+                touch('touchMove', [(x, 765)])
+            touch('touchEnd', [])
+            page.wait_for_function("$('#earlierDeals').hasAttribute('data-alert')")
+            assert js("!$('#dealPreview') && !helpBubble.isConnected && !panels.childElementCount")
+            tap('#earlierDeals')
+            page.wait_for_function("!$('#earlierDeals').hasAttribute('data-alert') && $('#deals').scrollLeft===0")
 
         assert not errors, errors[:2]
         print(engine.name, 'touch OK')

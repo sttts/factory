@@ -82,7 +82,10 @@ function initDeal(btn,item) {
     btn.prepend(shortcut)
   }
   btn.onclick=e=>{
-    if(e.target.closest('.order-shortcut')) return deskTrigger===btn?closeDeskMenu():showDeskMenu(btn)
+    // The single phone key opens the book first. With the book in front it offers the related desks.
+    if(btn.id==='counter'&&($('#deals').icons?btn.getAttribute('aria-expanded')==='true':e.target.closest('.order-shortcut'))) {
+      return deskTrigger===btn?closeDeskMenu():showDeskMenu(btn)
+    }
     closeDeskMenu()
     openDeal(btn.deal)
   }
@@ -351,7 +354,10 @@ function dealSignal(btn,item,active) {
     btn.dealGame=state
     btn.dealSource=source
   }
-  if(btn.dataset.sign!==sign) btn.dataset.sign=sign
+  if(btn.dataset.sign!==sign) {
+    if(sign==='alert'||btn.dataset.sign==='alert') $('#deals').checkAlerts=true
+    btn.dataset.sign=sign
+  }
   btn.toggleAttribute('data-quiet',!!active&&!alert&&!watch&&(!item.ready||!!item.stock)&&!item.waiting)
 }
 
@@ -370,20 +376,58 @@ function renderDeal(btn,item) {
   btn.deal=item
 }
 
-// Use whole cards at every width, with swiping and paging for narrow screens.
+// On narrow displays research joins the swipeable row. Move its live button when rotating the phone.
 function sizeDeals() {
-  const strip=$('#dealPages'),list=$('#deals'),count=list.childElementCount
-  const min=170,overflow=strip.clientWidth<count*min
-  const before=$('#earlierDeals'),after=$('#laterDeals')
-  before.hidden=after.hidden=!overflow
-  const visible=overflow?Math.max(1,Math.floor(list.clientWidth/min)):count
+  const strip=$('#dealPages'),list=$('#deals'),lab=$('[data-deal=lab]')
+  const icon=parseInt(getComputedStyle(strip).getPropertyValue('--icon-width'))
+  list.icons=!!icon
+  const host=icon?list:$('#business')
+  if(lab.parentElement!==host) {
+    const focused=document.activeElement===lab
+    host.append(lab)
+    if(focused) lab.focus({preventScroll:true})
+  }
+  const slots=list.childElementCount,min=icon||170
+  const overflow=strip.clientWidth<slots*min
+  $('#earlierDeals').hidden=$('#laterDeals').hidden=!overflow
+  const visible=overflow?Math.max(1,Math.floor(list.clientWidth/min)):slots
   list.style.setProperty('--visible',visible)
   dealArrows()
 }
+
+// Point to the nearest red card on each side, including a card cut off halfway through a swipe.
 function dealArrows() {
+  const list=$('#deals'),before=$('#earlierDeals'),after=$('#laterDeals')
+  let left=null,right=null
+  if(!before.hidden) {
+    before.disabled=list.scrollLeft<1
+    after.disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1
+    if(list.icons) {
+      const strip=list.getBoundingClientRect()
+      for(const btn of list.querySelectorAll('[data-sign=alert]')) {
+        const card=btn.getBoundingClientRect()
+        if(card.left<strip.left-1&&!before.disabled) left=btn
+        if(card.right>strip.right+1&&!after.disabled) right??=btn
+      }
+    }
+  }
+  for(const [arrow,target] of [[before,left],[after,right]]) {
+    arrow.alertCard=target
+    arrow.toggleAttribute('data-alert',!!target)
+    if(target) arrow.setAttribute('aria-description','⚠ '+target.querySelector('strong').textContent)
+    else arrow.removeAttribute('aria-description')
+  }
+}
+
+function pageDeals(arrow,direction) {
   const list=$('#deals')
-  $('#earlierDeals').disabled=list.scrollLeft<1
-  $('#laterDeals').disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1
+  if(!arrow.alertCard) return list.scrollBy(direction*list.clientWidth,0)
+
+  // Target a whole slot explicitly. Firefox otherwise snaps the warning to the leading edge.
+  const box=arrow.alertCard.getBoundingClientRect(),width=box.width
+  const x=box.left-list.getBoundingClientRect().left+list.scrollLeft
+  const left=x-Math.floor((list.clientWidth/width-1)/2)*width
+  list.scrollTo({left:Math.max(0,left),behavior:reducedDeals.matches?'instant':'smooth'})
 }
 function installDeals() {
   installDealMenus()
@@ -395,8 +439,8 @@ function installDeals() {
     dealArrows()
     positionDealMenu()
   }
-  $('#earlierDeals').onclick=()=>list.scrollBy(-list.clientWidth,0)
-  $('#laterDeals').onclick=()=>list.scrollBy(list.clientWidth,0)
+  $('#earlierDeals').onclick=e=>pageDeals(e.currentTarget,-1)
+  $('#laterDeals').onclick=e=>pageDeals(e.currentTarget,1)
   new ResizeObserver(sizeDeals).observe($('#dealPages'))
 }
 
@@ -404,7 +448,7 @@ function installDeals() {
 function updateDeals(s,report) {
   const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
 
-  // Keep the three workshop cards together. Research has a permanent place next to the goal.
+  // Keep the three workshop cards together. The research button survives a change of layout.
   items.splice(2,0,productionItem(s,report))
   const lab=$('[data-deal=lab]'),research=researchSummary(s)
   if(!lab.deal) initDeal(lab,research)
@@ -422,6 +466,7 @@ function updateDeals(s,report) {
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
   if(list.keys!==keys) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
+    current.delete('lab')
     const auction=items.find(item=>item.key==='auction')
     const newBid=auction&&current.get('auction')?.deal?.id!==auction.id
     for(const [index,item] of items.entries()) {
@@ -437,6 +482,10 @@ function updateDeals(s,report) {
   }
   if(revealPond) list.querySelector('[data-deal="pond"]').scrollIntoView({block:'nearest',inline:'nearest'})
   for(const [index,item] of items.entries()) renderDeal(list.children[index],item)
+  if(list.checkAlerts) {
+    list.checkAlerts=false
+    dealArrows()
+  }
 }
 
 const supplierMenu=document.getElementById('supplierMenu')
