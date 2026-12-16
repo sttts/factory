@@ -204,6 +204,6 @@ function openingGuide(s,goal,card) {
   const actions=[compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
     s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
   const details=s.job?
-    '<details data-fold="material"><summary>Materialfluss</summary>'+paragraph(machineRoute(s))+observe+openingOrder(s)+'</details>':''
+    '<details data-fold="material"><summary>Materialfluss · '+products[s.job.product].name+'</summary>'+paragraph(machineRoute(s))+observe+openingOrder(s)+'</details>':''
   return card('fleet',goal,tip,actions,head,details)
 }

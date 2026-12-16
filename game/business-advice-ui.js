@@ -107,7 +107,9 @@ function businessFacts(s,item) {
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
     if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
-    else if(role==='buying') {
+    else if(item.buyerGap) {
+      line('Fehlbetrag',unitMark(item.buyerGap))
+    } else if(role==='buying') {
       const {price,budget}=managementPolicy(s,0)
       for(const q of buyerQuotes(s)) {
         line(q.name,mark(q.salary)+' / Monat','Nach Rücklage',unitMark(q.left))
@@ -181,7 +183,8 @@ function businessChoices(s,item) {
     add('Fertigungslinie planen','parallel')
     add('Angebote vergleichen','alternatives')
   } else if(role) {
-    add(role==='director'?'Werksleitung':role==='buying'?'Einkaufsleitung':'Geschäftsführung','manage')
+    if(item.buyerGap) add('Einkaufsautomatik','automation')
+    else add(role==='director'?'Werksleitung':role==='buying'?'Einkaufsleitung':'Geschäftsführung','manage')
     calendar()
   } else if(plant) {
     add('Beteiligung','stake')
@@ -213,6 +216,7 @@ function performBusinessChoice(s,item,id,win) {
   else if(id==='research') openPanel('lab',live.tech)
   else if(id==='upgrade') inspectRetrofit(s,machineByKey(s,live.upgrade.key))
   else if(id==='stake') visitSite(live.plant.id)
+  else if(id==='automation') openAutomation(s,'buying')
   else if(id==='manage') {
     if(live.role==='director') {
       visitSite(live.site)
@@ -246,14 +250,15 @@ function decisionView(s,item) {
       details=mark(directorSalary(p))+' / Monat'
       quip='Das Werk gehört uns. Die Frühschicht hätte gern gewusst, wer jetzt aufschließt.'
       label='Werksleitung ansehen'
+    } else if(item.buyerGap) {
+      details=businessFacts(s,item)
     } else if(current) {
       details=properName(current[0])
       label='Vollmacht prüfen'
     } else {
       const pay=executiveNames[role].slice(1).map(person=>person[3]).sort((a,b)=>a-b)
       details=pay.map(n=>mark(n)).join(' – ')+' / Monat'
-      quip=role==='buying'?'Drei Lieferungen, Chef. Sie sind überqualifiziert. Stellen Sie eine Einkaufsleitung ein und wählen Sie „In Grenzen ausführen“.':
-        'Beide wollen Ihnen Arbeit abnehmen. Das Gehalt würden sie Ihnen ebenfalls abnehmen.'
+      if(role!=='buying') quip='Beide wollen Ihnen Arbeit abnehmen. Das Gehalt würden sie Ihnen ebenfalls abnehmen.'
       label='Bewerbungen ansehen'
     }
   } else {

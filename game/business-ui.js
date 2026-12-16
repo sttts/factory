@@ -139,6 +139,10 @@ function setDealPoint(btn,ratio) {
 function taskStatus(s,role,enabled) {
   const mode=supervision(s,0,role)
   const active=mode?mode===2:enabled
+
+  // Name the player's job from day one. Hilde introduces the switch after the third receipt.
+  if(role==='buying'&&!mode&&!active&&!s.guidance?.buyingIntroduced)
+    return {active,label:tr('Du bestellst selbst')}
   const label=tr(active?'Automatik an':'Automatik aus')
   const owner=mode?executive(s,role)[0]+(active?'':' · '+tr('Nur Vorschläge')):active?'':tr(role==='buying'?'Du bestellst selbst':'Chefsache')
   return {active,label,owner}
@@ -230,7 +234,7 @@ function supplyDiagram(s,item,host) {
   const locations=stockLocations(s,stock)
   const {yard,unloading,moving,machines,substitutes,inbound}=locations
   const stored=yard+unloading+substitutes
-  const mode=host===helpBubble&&s.guidance?.buyingIntroduced?buyingStatus(s).label:''
+  const mode=host===helpBubble?buyingStatus(s).label:''
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
@@ -370,11 +374,11 @@ function dealDiagram(s,item,host) {
   else if(item.key==='lab') card=labDiagram(s,item)
   else card=businessPreview(s,item)
   if(!card) return false
-  if(item.key==='order'||item.key==='production'||item.key==='offers') {
-    const {scope,label}=dealResponsibility(s,item)
-    const prefix=item.key==='production'&&!item.service?'':scope+' · '
-    card+='<div class="task-mode">'+prefix+label+'</div>'
-  }
+
+  // Passive trips, bills and research show who acts next, just like switchable routines.
+  const {scope,label}=dealResponsibility(s,item)
+  const prefix=scope&&(item.key!=='production'||item.service)?scope+' · ':''
+  card+='<div class="task-mode">'+prefix+label+'</div>'
 
   // Keep the illustrated strips in place between clock ticks.
   if(host.firstElementChild?.taskCard===card) return true
@@ -423,7 +427,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   const material=tr(products[id].material)
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
-  if(state.guidance?.buyingIntroduced||active) summary.push(label,owner)
+  summary.push(label,owner)
   if(item.failedVendor) summary.push(item.failedVendor+' · '+tr('pleite'))
   if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
   else if(follow) summary.push(tr('Für den Folgeauftrag'))

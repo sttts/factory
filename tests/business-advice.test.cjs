@@ -215,21 +215,23 @@ test('the desk carries a read research proposal across old and new saves while i
   assert.deepEqual([...flags],[1,true,true,0,false])
 })
 
-test('a cash goal allows an affordable buyer after three manual receipts but defers expansion',()=>{
+test('the third receipt explains the funding gap without proposing an unaffordable hire',()=>{
   const results=run(`
     const s=startShift()
     dispatch(s)
     manualRoutine(s,'buying')
     chooseAmbition(s,'paidCash')
     s.money=500
-    const roles=()=>businessAdvice(s).filter(a=>a.topic==='expansion'||a.topic==='research').map(a=>a.role)
-    const before=roles().length
+    const offers=()=>businessAdvice(s).filter(a=>a.topic==='expansion'||a.topic==='research')
+    const before=offers().length
     careerFirst(s,'buying',{qty:3})
-    const after=roles()
+    const after=offers()
     s.money=operatingReserve(s)
-    ;[before,...after,roles().length,s.guideTarget.key]
+    const limited=offers()
+    ;[before,after.length,after[0].role,after[0].buyerGap,limited.length,limited[0].buyerGap,
+      limited[0].key===after[0].key,s.guideTarget.key]
   `)
-  assert.deepEqual([...results],[0,'buying',0,'paidCash'])
+  assert.deepEqual([...results],[0,1,'buying',0,1,9,true,'paidCash'])
 })
 
 test('applications survive acknowledgement and explicit reminders, and disappear after a hire or a refusal',()=>{

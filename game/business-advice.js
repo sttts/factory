@@ -48,6 +48,10 @@ function businessAdvice(s) {
   }
   supplyCall(s,add)
 
+  // The third real receipt teaches delegation even during a different project. Protect payroll before suggesting a hire.
+  if(routineSuggested(s,'buying'))
+    add('expansion','manage.buying',67,'listen',{role:'buying',buyerGap:buyerShortfall(s)})
+
   // Leave the next bills and another payroll intact. Neither invoices nor unused credit are cash.
   if(s.deliveries||!s.autoOrder) {
     const {committed}=purchaseBudget(s)
@@ -136,8 +140,6 @@ function followOnCall(s,add,budget,committed) {
 function investmentCalls(s,add,budget) {
   const target=s.guideTarget
   const goal=s.ambition
-  if((!goal||goal==='paidCash')&&routineSuggested(s,'buying')&&buyerQuotes(s).some(q=>q.left>=0))
-    add('expansion','manage.buying',57,'listen',{role:'buying'})
   if(target?.key==='paidCash') return
   const developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&

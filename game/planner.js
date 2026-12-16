@@ -3,8 +3,9 @@
 let floorPlan=null
 function worksite() { return floorPlan?.draft||state }
 function initPlan() {
-  // The planner skips the usual office refresh. Give it the map without answering the call.
+  // Planning skips the normal window refresh. Keep both conversations and celebrations for the return.
   hideCall()
+  setPartyHidden(true)
   for(const panel of planWindows) {
     resetDialogPosition(panel)
     panel.classList.remove('raised')

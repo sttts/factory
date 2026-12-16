@@ -372,6 +372,7 @@ def check_deal_diagrams(page):
     bubble = page.locator('#buttonHelp')
     page.locator('#counter').hover()
     bubble.locator('.load-race.early').wait_for()
+    assert bubble.locator('.task-mode').inner_text() == 'Folgeaufträge · Automatik an'
     assert 'Zeitpuffer' in bubble.inner_text() and '9:00' not in bubble.inner_text()
 
     # Changing the live forecast while the pointer stays put must move the shipment past the flag.
@@ -405,6 +406,7 @@ def check_deal_diagrams(page):
     bubble.locator('.race-count').wait_for()
     percent = "e=>parseFloat(e.style.getPropertyValue('--done'))"
     assert bubble.locator('.race-track').evaluate(percent) == 50
+    assert bubble.locator('.task-mode').inner_text() == 'Läuft automatisch'
     holiday.click()
     page.mouse.move(5, 5)
     forecast = page.locator('#win-order .order-forecast')
@@ -511,7 +513,10 @@ def check_queue_forecast(page):
 def check_tender_card(page):
     # The product shares a letter with the bid. Only staff portraits get a tilted photo frame.
     page.evaluate("panels.replaceChildren();setSpeed(0);state=startShift(state.identity);updateUI(true)")
-    page.locator('[data-deal="tender"]').click()
+    tender = page.locator('[data-deal="tender"]')
+    tender.hover()
+    page.locator('#buttonHelp .task-mode').filter(has_text='Chefsache').wait_for()
+    tender.click()
     card = page.locator('#win-tender .letter .business-card')
     for width, height in [(1366, 768), (360, 740), (320, 480)]:
         page.set_viewport_size({'width': width, 'height': height})
@@ -530,6 +535,7 @@ def check_research(page):
     lab.hover()
     bubble = page.locator('#buttonHelp')
     bubble.get_by_text('Jetzt möglich').wait_for()
+    assert bubble.locator('.task-mode').inner_text() == 'Chefsache'
     assert bubble.locator('.task-figure').count() == 3
     assert 'Projekt wählen' not in bubble.inner_text()
     js("state.money=0;updateUI(true)")
@@ -548,6 +554,7 @@ def check_research(page):
     assert lab.evaluate("b=>b.style.getPropertyValue('--left')") == '25%'
     lab.hover()
     bubble.get_by_text('Stahlblech').wait_for()
+    assert bubble.locator('.task-mode').inner_text() == 'Läuft automatisch'
     assert 'Werkzeugkästen' in bubble.inner_text() and 'Jan 1951' in bubble.inner_text()
     assert '25 %' not in bubble.inner_text()
     lab.click()
