@@ -14,22 +14,31 @@ const workshop=`
     return settleCustomer(s,a)
   }
 `
-test('the reserve uses the posted balance but delegated receipts cannot close the workshop',()=>{
+test('posted receipts can start the reserve clock but delegated work cannot close the workshop',()=>{
   const results=model(workshop+`
     s.money=operatingReserve(s)-25
+    checkChapters(s)
     receipt(1); receipt(1); receipt(1)
     const pre=careerDone(s,'reserve')
     const low=deserialize(serialize(s))
     book(low,-30,'Löhne','payroll')
     tick(low,step/secondsPerDay,true)
     tick(s,step/secondsPerDay,true)
+    const start=reserveStatus(s).since
+    const immediate=careerDone(s,'reserve')
+
+    // Fund the intervening payroll and run all three settlements before checking the certificate.
+    book(s,150,'Einlage','capital')
+    for(let i=0;i<90;i++) tick(s,1,false)
     const win=s.achievements.reserve
-    book(s,-45,'Löhne','payroll')
+    book(s,operatingReserve(s)-s.money-5,'Löhne','payroll')
+    checkChapters(s)
     const copy=deserialize(serialize(s))
-    ;[pre,paidWindow(low),careerDone(low,'reserve'),win.amount>=win.required,careerDone(s,'chapter2'),
+    ;[pre,paidWindow(low),reserveStatus(low).since,careerDone(low,'reserve'),immediate,
+      win.since===start,win.time===start+90,win.amount>=win.required,careerDone(s,'chapter2'),
       copy.achievements.reserve.amount===win.amount,activeChapter(copy),!!s.careerChoice]
   `)
-  assert.deepEqual([...results],[false,3000,false,true,false,true,0,false])
+  assert.deepEqual([...results],[false,3000,null,false,false,true,true,true,false,true,0,false])
 })
 
 test('the last lesson closes chapter one on positive operating cash alone, even at a loss on the last job',()=>{
@@ -48,7 +57,7 @@ test('the last lesson closes chapter one on positive operating cash alone, even 
     ;[win.net,win.payments.map(p=>p.change).join(),copy.achievements.chapter1.time===win.time,
       careerDone(copy,'reserve'),careerDone(copy,'profit'),copy.guideTarget.key,activeChapter(copy)]
   `)
-  assert.deepEqual([...results],[1,'1000,1000,-1999',true,false,false,'reserve',1])
+  assert.deepEqual([...results],[1,'1000,1000,-1999',true,false,false,'routines',1])
 })
 
 test('the third receipt opens chapter two, regardless of earlier reserves, reload or pin',()=>{
@@ -56,17 +65,18 @@ test('the third receipt opens chapter two, regardless of earlier reserves, reloa
     ['paidStreak','automatic','buying'].map(key=>{
       s=startShift(undefined,0,112350)
       s.autoBuy=s.autoOrder=false
-      s.time=15
+      s.money=1000
+      for(let i=0;i<90;i++) tick(s,1,false)
       chooseAmbition(s,key)
       receipt(2,'manual',38)
       receipt(2,'manual',24)
       checkChapters(s)
       const reserve=s.achievements.reserve
-      const bill={name:'Z',product:1,month:1,amount:17,mainMargin:2,qty:1,since:s.time}
+      const bill={name:'Z',product:1,month:4,amount:17,mainMargin:2,qty:1,since:s.time}
       ensureLot(s,bill,'manual')
       s.accounts.push(bill)
       s=deserialize(serialize(s))
-      s.time=MONTH-.001
+      s.time=4*MONTH-.001
       tick(s,step/secondsPerDay,true)
       const entry=activeChapter(s)
       for(let i=0;i<60;i++) tick(s,step/secondsPerDay,true)
@@ -79,30 +89,89 @@ test('the third receipt opens chapter two, regardless of earlier reserves, reloa
       book(s,-1,'Wartung','service')
       checkChapters(s)
       const selected=activeChapter(s)
-      s.time=2*MONTH-.001
+      s.time=5*MONTH-.001
       tick(s,step/secondsPerDay,true)
       s=deserialize(serialize(s))
-      const proof=s.achievements.chapter2
-      return [entry,...oneSecond,selected,activeChapter(s),s.guideTarget.key,proof.month,proof.cash===reserve.amount]
+      const proof=s.achievements.reserve
+      return [entry,...oneSecond,selected,activeChapter(s),s.guideTarget.key,careerDone(s,'chapter2'),
+        proof.time,proof.amount===reserve.amount]
     })
   `)
-  for(const [i,key] of ['invention','automatic','buying'].entries())
-    assert.deepEqual([...results[i]],[1,1,key,1,2,'automatic',2,true])
+  for(const [i,key] of ['routines','automatic','buying'].entries())
+    assert.deepEqual([...results[i]],[1,1,key,1,1,'automatic',false,90,true])
 })
 
-test('an outstanding reserve can be earned by a later posting without waiting for a new month',()=>{
+test('an exact mid-month recovery starts 90 days of protection without waiting for a statement',()=>{
   const results=model(workshop+`
+    s.job=s.purchase=null
+    s.autoBuy=s.autoOrder=true
+    for(const o of s.presses) o.auto=true
+    checkChapters(s)
+    s.autoBuy=s.autoOrder=false
     s.money=operatingReserve(s)-31
+    checkChapters(s)
     chooseAmbition(s,'paidStreak')
     for(let i=0;i<3;i++) receipt(1,'manual')
     checkChapters(s)
     const before=[activeChapter(s),s.guideTarget.key,careerDone(s,'reserve')]
     tick(s,step/secondsPerDay,true)
+    const start=s.time
     book(s,1,'Erlös','sale')
     checkChapters(s)
-    ;[...before,activeChapter(s),s.achievements.chapter2.month,s.achievements.reserve.time===s.achievements.chapter2.time]
+    const at=reserveStatus(s)
+    book(s,110,'Einlage','capital')
+    for(let i=0;i<89;i++) tick(s,1,false)
+    s=deserialize(serialize(s))
+    const early=careerDone(s,'reserve')
+    tick(s,1,false)
+    const proof=s.achievements.reserve
+    ;[...before,at.cash,at.since===start,early,proof.time===start+90,proof.month,activeChapter(s),
+      s.guideTarget.key,careerDone(s,'chapter2')]
   `)
-  assert.deepEqual([...results],[1,'reserve',false,2,0,true])
+  assert.deepEqual([...results],[1,'reserve',false,300,true,false,true,3,1,'invention',false])
+})
+
+test('the fourth lesson completes chapter two exactly once on the first good unit from the selected machine',()=>{
+  const results=model(workshop+`
+    s=startShift(null,0,112350)
+    s.money=1000
+    const awards=[]
+    onAchievement=(s,e)=>{if(e.key==='chapter2') awards.push(e.time)}
+    chooseAmbition(s,'paidStreak')
+    for(let i=0;i<3;i++) receipt(1,'manual')
+    checkChapters(s)
+    const steps=[s.guideTarget.key]
+    s.autoBuy=s.autoOrder=true
+    s.presses[0].auto=true
+    checkChapters(s)
+    steps.push(routineStatus(s).count,s.guideTarget.key)
+    s.presses[1].auto=true
+    checkChapters(s)
+    steps.push(s.guideTarget.key)
+
+    // Complete a paid study and track the same drive through installation, reload and production.
+    for(let i=0;i<90;i++) tick(s,1,false)
+    s=deserialize(serialize(s))
+    const {machine,tech}=s.guideTarget
+    steps.push(s.guideTarget.key)
+    learn(s,tech)
+    for(let i=0;i<90&&s.research;i++) tick(s,1,false)
+    const offer=modernizationPlan(s)
+    steps.push(s.guideTarget.key,offer.quote.key===machine)
+    if(!orderRetrofit(s,offer.quote.token)) throw Error('No drive')
+    advanceRetrofits(s,offer.quote.seconds)
+    checkChapters(s)
+    s=deserialize(serialize(s))
+    steps.push(careerDone(s,'retrofit'),careerDone(s,'chapter2'),modernizationPlan(s).phase)
+    for(let i=0;i<1000&&!careerDone(s,'modernize');i++) tick(s,.1,false)
+    const proof=s.achievements.modernize
+    s=deserialize(serialize(s))
+    checkChapters(s)
+    ;[...steps,proof.machine===machine,proof.time===s.achievements.chapter2.time,
+      awards.length,activeChapter(s)]
+  `)
+  assert.deepEqual([...results],['routines',2,'routines','reserve','invention','modernize',true,true,false,
+    'trial',true,true,1,2])
 })
 
 test('a zero balance rolls by one personal payment and excludes financing and all uncollected invoices',()=>{
@@ -320,7 +389,8 @@ test('growth requires a paid overlap, retained wealth and all six closing statem
   const results=model(`
     ['no-pair','no-growth','complete'].flatMap(mode=>{
       const s=startShift()
-      s.autoBuy=s.autoOrder=false
+      s.autoBuy=s.autoOrder=true
+      for(const o of s.presses) o.auto=true
       s.time=12
       chooseAmbition(s,'automatic')
       const receipts=[
@@ -335,9 +405,19 @@ test('growth requires a paid overlap, retained wealth and all six closing statem
       updateWealthGoals(s)
       checkChapters(s)
       const result=[careerDone(s,'paidDuo'),careerDone(s,'capital')]
+
+      // Complete the laboratory and production lessons first. The reserve still needs all 90 days.
+      learn(s,1)
       for(let i=1;i<=6;i++) {
         s.time=i*MONTH-step
         tick(s)
+        if(i===2) {
+          const drive=retrofitQuote(s,s.presses[0],true)
+          if(!orderRetrofit(s,drive.token)) throw Error('Cannot commission drive')
+          for(let n=0;n<299&&!careerDone(s,'modernize');n++) tick(s,.1,false)
+          if(!careerDone(s,'modernize')||careerDone(s,'chapter2')) throw Error('Early chapter')
+        }
+        if(i===3&&s.achievements.chapter2?.time!==90) throw Error('Missing three-month proof')
         if(i===5) result.push(careerDone(s,'chapter3'))
       }
       const copy=deserialize(serialize(s))

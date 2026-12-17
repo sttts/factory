@@ -158,7 +158,7 @@ test('the automatic path ignores a disruption while a pinned twenty percent reco
   assert.deepEqual([...result],['invention','invention','+20 %',true,undefined])
 })
 
-test('automatic research follows public release on the first day and after reload, manual research remains inspectable',()=>{
+test('a public release opens the known part and leaves a pinned lab goal with a genuine alternative',()=>{
   const result=run(workshop+`
     pair()
     chooseAmbition(s,'auto')
@@ -177,12 +177,50 @@ test('automatic research follows public release on the first day and after reloa
       old.time=old.month*MONTH
       const copy=deserialize(serialize(old))
       const next=nextGuideGoal(copy)
-      return hasTech(copy,tech)&&!careerDone(copy,'invention')&&
-        (pin?next.key==='invention'&&!!next.missing:next.key!=='invention')
+      const part=modernizationPlan(copy,old.guideTarget.machine)
+      return hasTech(copy,tech)&&!careerDone(copy,'invention')&&part.phase==='ready'&&
+        (pin?next.key==='invention'&&next.tech!==tech&&!techIssue(copy,next.tech)&&
+          next.project.phase==='research'&&copy.ambition==='invention':next.key!=='invention')
     })
     ;[s.guideTarget.key,...released]
   `)
   assert.deepEqual([...result],['branch',true,true])
+})
+
+test('a replacement experiment after free publication leads to the part quoted for that experiment',()=>{
+  const rows=run(`
+    ;[true,false].map(pin=>{
+      let s=automatedShift()
+      s.money=1000
+      for(let i=0;i<90;i++) tick(s,1,false)
+
+      // The three personal receipts must cover the payroll already posted during the reserve run.
+      for(let i=0;i<3;i++) {
+        const a={name:'Z',product:0,month:s.month,amount:50,mainMargin:2,qty:1,spot:true}
+        ensureLot(s,a,'manual')
+        settleCustomer(s,a)
+      }
+      chooseAmbition(s,pin?'invention':'auto')
+      const first=s.guideTarget
+      if(!careerDone(s,'chapter1')||first.key!=='invention') throw Error('Workshop not complete')
+      s.month=releaseMonth(standardYear(first.tech))
+      s.time=s.month*MONTH
+      s=deserialize(serialize(s))
+      const replacement=nextGuideGoal(s)
+      const table=replacement.project.quote.key
+      const free=hasTech(s,first.tech)&&!careerDone(s,'invention')
+      learn(s,replacement.tech)
+      s=deserialize(serialize(s))
+      for(let i=0;i<3&&s.research;i++) {
+        s.time=(s.month+1)*MONTH-.001
+        tick(s,step/secondsPerDay,true)
+      }
+      const next=nextGuideGoal(s)
+      return [free,first.tech,replacement.tech,table,s.achievements.invention.tech,next.key,
+        next.project.quote.key,next.project.price]
+    })
+  `)
+  for(const row of rows) assert.deepEqual([...row],[true,1,9,'f1',9,'modernize','f1',32])
 })
 
 test('only an unpinned album resumes, at the next closing or payment, never during a redraw',()=>{
@@ -347,19 +385,45 @@ test('only feasible decisions appear on either list and emergency visits never r
   for(const row of results) assert.deepEqual([...row],[0,false,false,false,'punctual',true,2,false,false,true])
 })
 
+test('a pinned legacy balance keeps its choice date and starts a fresh three-month proof on load',()=>{
+  const results=run(`
+    const s=startShift()
+    s.money=1000
+    s.time=17
+    chooseAmbition(s,'reserve')
+    s.guideTarget.unit='cash'
+    delete s.finance.reserve
+    s.month=6
+    s.time=6*MONTH
+    const copy=deserialize(serialize(s))
+    checkChapters(copy)
+    const {key,unit,chosen}=copy.guideTarget
+    ;[key,unit,chosen,copy.ambition,copy.finance.reserve.since,nextGuideGoal(copy).score,careerDone(copy,'reserve')]
+  `)
+  assert.deepEqual([...results],['reserve','months',17,'reserve',180,'0 / 3',false])
+})
+
 test('an earned reserve is kept as a certificate after a withdrawal, never offered as a dead-end goal',()=>{
   const results=run(`
     [0,1,9,16].map(id=>{
       const s=startShift(undefined,id,112350)
       arrangeWorkshop(s,0)
-      for(let i=0;i<3601;i++) tick(s,step/secondsPerDay)
+      s.money=1000
+      for(let i=0;i<89;i++) tick(s,1,false)
+      const early=careerDone(s,'reserve')
+      tick(s,1,false)
+      const proof=s.achievements.reserve
       book(s,-(s.money-operatingReserve(s)+5),'fixed','payroll')
+      checkChapters(s)
       const offered=!!goalCandidate(s,'reserve')
+      const days=reserveStatus(s).days
       book(s,10,'sale','sale')
-      return [careerDone(s,'reserve'),offered,careerOptions(deserialize(serialize(s))).has('reserve')]
+      checkChapters(s)
+      const copy=deserialize(serialize(s))
+      return [early,proof.time,days,careerDone(copy,'reserve'),offered,careerOptions(copy).has('reserve')]
     })
   `)
-  for(const row of results) assert.deepEqual([...row],[true,false,false])
+  for(const row of results) assert.deepEqual([...row],[false,90,0,true,false,false])
 })
 
 test('the workshop opens its lesson and the financial forecast links to a date only when that invoice suffices',()=>{
