@@ -109,7 +109,7 @@ test('all founding plans have walkable loading and operator positions and the sa
       return deliveryPoint(copy).join(',')
     }).join(' '))
   `,['sprites/visit'])
-  assert.deepEqual([...results],['7,6 7,6 7,6 7,6','9,3 9,3 9,3 9,3','6,6 6,6 6,6 6,6'])
+  assert.deepEqual([...results],['7,6 7,6 7,6 7,6','7,7 7,7 7,7 7,7','7,6 7,6 7,6 7,6'])
 })
 
 test('every new workshop has space for a second working line without buying land',()=>{

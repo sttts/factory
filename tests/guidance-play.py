@@ -106,16 +106,15 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
     result = js('end=>playUntil(end,false)', 22 + delay)
     assert not result['calls'] and not result['windows'] and js('partyCard.hidden && !decisionDesk.open'), result
     if action != 'ignore':
-        choice = 'door' if layout == 2 else action
         page.locator('#guide').click()
         page.locator('#deskMenu [data-destination=guide]').click()
         page.locator('#win-guide [data-action=compareDoor]').first.click()
-        if choice == 'stagger':
+        if action == 'stagger':
             page.locator('#planner [data-edit=pickStagger]').click()
-        command = 'order' if choice == 'door' else 'stagger'
+        command = 'order' if action == 'door' else 'stagger'
         page.locator(f'#planner [data-edit={command}]').click()
         page.locator('#win-guide [data-action=close]').first.click()
-        actions.append(choice)
+        actions.append(action)
 
     # Use the normal buttons even when an interruption is unrelated to the first order.
     for _ in range(60):
@@ -156,7 +155,7 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
                 assert page.locator('#officeCall[data-subject=floor]').is_visible(), (delay, result)
                 assert js('officeCard.token.key') == result['calls'][-1][2]
 
-            # The corner layout has a detour, so staff propose a door only.
+            # A shortcut visit refers to one particular door, unlike a queue at the shared entrance.
             choice = 'door' if result['calls'][-1][2].startswith('shortcut-') else action
             remedy(page, choice)
             actions.append(choice)
@@ -164,9 +163,10 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
         raise AssertionError(result)
     page.close()
     assert result['seconds'] == seconds and not result['lost'], result
-    if layout == 2 and action != 'ignore':
-        assert actions.count('door') == 1 and 6 in result['christmas']['doors'], result
-        assert result['christmas']['premium'] == 32, result
+    if action != 'ignore':
+        assert actions.count(action) == 1 and (6 in result['christmas']['doors']) == (action == 'door'), result
+        if layout == 2:
+            assert result['christmas']['premium'] == 32, result
     assert sum(topic == 'first' for _, topic, _ in result['calls']) == int(hints), result
     result.update(product=product, layout=layout, response=action, hints=hints, actions=actions, delay=delay)
     print(json.dumps(result), flush=True)

@@ -23,11 +23,14 @@ function buttonHelp(btn) {
   const arg=args.join(':')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
   if(command==='careerTab') return chapterHelp(state,+arg)
-  if(command==='goalPreview') return tr('Zielvorschau')+' · '+tr(guideTitles[arg])
+  if(command==='goalPreview'||command==='ambition') {
+    const title=arg==='layout'?passageLesson(state).title:guideTitles[arg]
+    return tr(command==='goalPreview'?'Zielvorschau':'Ziel wählen')+' · '+tr(title)
+  }
+  if(command==='compareDoor'&&!state.talks) return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(command==='goalOpen') return goalHelp()
   if(command==='goalBack') return tr('Zurück')+' · '+tr('Karriere')
   if(command==='goalMemory'||command==='goalProof') return tr(command==='goalMemory'?'Erinnerungen':'Abrechnung zeigen')+' · '+tr(albumTitles[arg])
-  if(command==='ambition') return tr('Ziel wählen')+' · '+tr(guideTitles[arg])
   if(btn.id==='clearLayer') return actionHelp('overlay','Keine')
   if(btn.closest('#layerMenu')) return layerHelp(btn)
   if(btn.dataset.rating) return staffSkillHelp(btn)

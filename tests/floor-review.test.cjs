@@ -79,7 +79,7 @@ test('Hilde reads the current constraint first, keeps each lesson once and never
 test('auto pace follows sustained delays of this main product, then releases obsolete evidence',()=>{
   const flags=model(`
     const s=startShift(undefined,1,22)
-    arrangeWorkshop(s,2)
+    cornerDetour(s)
     for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
     const result=[paceSetter(s)]
     s.constraint='lift'
@@ -131,7 +131,7 @@ test('use the last legal loading day, show uncertainty and refuse unknown promis
 test('the line can be limited by a moving truck, while the actual input buffer varies',()=>{
   const flags=model(`
     const s=startShift(null,1,22)
-    arrangeWorkshop(s,2)
+    cornerDetour(s)
     for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
     const b=observedStock(s,'cart',s.product)
     const log=s.floorLog
@@ -209,7 +209,7 @@ test('parallel lines hold individual settings and finish independent orders afte
 test('a ninety-day trial keeps a distinct first month, Christmas cutoff and due date',()=>{
   const flags=model(`
     const s=startShift(undefined,1,22)
-    arrangeWorkshop(s,2)
+    cornerDetour(s)
     for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
     s.network.upgrades.push(14)
     const p=newRemodel(s)

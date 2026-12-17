@@ -8,9 +8,10 @@ const workshop=code=>model(code,['guide','opening'])
 test('only an actual jam names the people in the doorway, including after a change of layout',()=>{
   const results=workshop(`
     const rows=[]
-    for(const layout of [0,1]) {
+    for(const layout of foundingLayouts.keys()) {
       const s=startShift()
       arrangeWorkshop(s,layout)
+      if(openingJam(s)) throw Error('Reported a jam before the first load')
       for(let i=0;i<22*60;i++) tick(s,step/secondsPerDay)
       const before=serialize(s)
       const jam=openingJam(s),quote=openingDoor(s)
@@ -23,10 +24,7 @@ test('only an actual jam names the people in the doorway, including after a chan
     }
     JSON.stringify(rows)
   `)
-  assert.deepEqual(JSON.parse(results),[
-    [true,true,true,false,'',25,true],
-    [false,false,false,true,'',25,true]
-  ])
+  assert.deepEqual(JSON.parse(results),Array(3).fill([true,true,true,false,'',25,true]))
 })
 
 test('the trial honours a late deadline, preserves its monthly comparison and never earns firsts',()=>{

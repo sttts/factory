@@ -168,20 +168,26 @@ def play(browser, branch, layout, wardrobes=False):
     js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
     assert js('[state.product, state.job.qty, state.purchase.product]') == [branch, quantity, branch]
     assert js('state.presses.map(p=>p.name)') == [first, second]
-    assert js('deliveryPoint(state)') == [[7, 6], [9, 3], [6, 6]][layout]
+    assert js('deliveryPoint(state)') == [[7, 6], [7, 7], [7, 6]][layout]
     assert not errors, errors[:2]
 
-    # The east entrance bypasses the partition. Only a crossing needs a new passage.
+    # Follow the delivery first. The same window offers the door once the first load is on the cart.
     page.locator('#guide').click()
     page.locator('#deskMenu [data-destination=guide]').click()
-    if layout == 1:
-        assert js('state.eastGate && !state.doors.has(6) && state.money===foundingCash')
-        assert not page.locator('#win-guide [data-action=compareDoor]:visible').count()
-    else:
-        page.locator('#win-guide [data-action=compareDoor]').first.click()
-        assert js('!state.doors.has(6) && floorPlan.draft.doors.has(6) && state.money===foundingCash')
-        page.locator('#planner [data-edit=order]').click()
-        assert js('state.doors.has(6) && state.money===foundingCash-25 && !floorPlan && state.remodel')
+    guide = page.locator('#win-guide')
+    assert guide.locator('.guide-head b').inner_text() == 'Ersten Auftrag verfolgen'
+    assert not guide.locator('[data-action=compareDoor]').count()
+    assert js('!!state.eastGate') == (layout == 1)
+    assert js('state.money===foundingCash')
+    js("for(let i=0;i<60*60&&!state.cart.load;i++) tick(state,step/secondsPerDay);updateUI(true)")
+    assert js('state.cart.load && foundingPassage(state) && state.doors.size===1')
+    cash = js('state.money')
+    assert guide.locator('.guide-head b').inner_text() == 'Durchgang verbessern'
+    guide.locator('[data-action=compareDoor]').first.click()
+    assert js('!state.doors.has(6) && floorPlan.draft.doors.has(6)') and js('state.money') == cash
+    page.locator('#planner [data-edit=order]').click()
+    assert js('state.doors.has(6) && !floorPlan && !!state.remodel')
+    assert js('state.money') == round(cash - 25, 2)
     js("openPanel('product');updateUI(true)")
     assert js('!state.autoOrder && !state.autoBuy && state.presses.every(p=>!p.auto)')
     page.locator('#win-product [data-action=autoOrder]').click()

@@ -62,7 +62,8 @@ def play(engine, width, height):
         assert chapter.is_hidden()
         chapters()
         assert 'Die ersten Gewinne' in chapter.locator('h4').inner_text()
-        assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
+        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'followGoal:truck'
+        assert not page.locator('#win-guide [data-action=compareDoor]').count()
         capture('workshop')
 
         # Browsing the strategy or investment pages on day one has no cost or progression effect.
@@ -109,12 +110,12 @@ def play(engine, width, height):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity)
-            s.cart.stopped=true
-            s.chatting=true
+            for(let i=0;i<60*22;i++) tick(s,step/secondsPerDay)
             s.presses[1].health=0
             openPanel('guide')
             updateUI(true)
         }""")
+        assert js("state.cart.load>0 && state.cart.stopped && state.chatting")
         assert js("productionDiagnosis(state).primary.target===state.presses[1]")
         alarm = page.locator('#notifications [data-event=production] button')
         assert alarm.get_attribute('data-panel') == 'press1'

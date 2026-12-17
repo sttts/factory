@@ -119,11 +119,15 @@ test('a vehicle line built over the receiving clerk releases the clerk on site a
     const s=startShift(null,9,1)
     arrangeWorkshop(s,1)
     tick(s)
-    Object.assign(employee(s,8).agent,{x:6,y:2,dx:0,dy:0,frac:0})
     s.skills.push(12)
     s.money=1000
     const plan=finishPlan(s,12)
-    if(!orderRemodel(s,plan.plan)||mapOf(s).costs[cell(6,2)]) throw Error('expected occupied footprint')
+
+    // The automatic proposal follows the current floor plan. Stand on the future machine.
+    const {x,y}=plan.plan.draft.objects.find(o=>o.type===finishType(12))
+    if(!mapOf(s).costs[cell(x,y)]) throw Error('expected free floor')
+    Object.assign(employee(s,8).agent,{x,y,dx:0,dy:0,frac:0})
+    if(!orderRemodel(s,plan.plan)||mapOf(s).costs[cell(x,y)]) throw Error('expected occupied footprint')
     ;[s,deserialize(serialize(s))].map(plant=>{
       tick(plant)
       const a=employee(plant,8).agent

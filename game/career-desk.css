@@ -227,6 +227,7 @@
 .workshop-choices > div+div { border-left:1px solid #d5ac71; padding-left:8px }
 .workshop-choices span { display:flex; height:59px; justify-content:center; align-items:end }
 .workshop-choices canvas { width:75px }
+.workshop-choices strong i { display:block; border-radius:50%; width:1.35em; line-height:1.35; background:#157452; color:white; font-style:normal }
 .workshop-choices .mug,.workshop-choices svg { width:50px; height:53px; object-fit:contain }
 .workshop-choices .mug+.mug { margin-left:-6px }
 .workshop-path > div,.workshop-choices > div { display:grid; justify-items:center; align-content:start; position:relative; gap:2px }

@@ -514,10 +514,10 @@ function assignWorkplaces(s,q) {
 // Fixture numbers refer to the permanent positions in originalFurniture, not their coordinates.
 const foundingLayouts=[
   {name:'Reihenbau',officeX:6},
-  {name:'Osttor',officeX:3,eastGate:true,machines:[[8,1,8,3],[10,1,10,3]],
-    fixtures:[[1,8,4],[2,9,5],[3,6,7]]},
+  {name:'Osttor',officeX:3,eastGate:true,machines:[[2,3,4,4],[2,6,4,6]],
+    fixtures:[[1,7,6],[2,10,5],[3,9,1]]},
   {name:'Winkelbau',officeX:9,corner:true,machines:[[1,3,3,4],[2,6,4,6]],
-    fixtures:[[1,6,4,1],[2,6,7],[3,10,5],[4,2,8]]}
+    fixtures:[[1,7,4,1],[2,6,7],[3,10,5],[4,2,8]]}
 ]
 function arrangeWorkshop(s,index) {
   // Include all land under the building and driveway in the deed.
@@ -538,8 +538,8 @@ function arrangeWorkshop(s,index) {
   // Keep the side entrance and the corner office stairs clear of the old roadside tree.
   if(s.eastGate||layout.corner) s.felled=[cell(13,-1)]
   if(s.eastGate) {
-    // Feed the first tool directly from the east stockroom, then work towards the aisle.
-    for(const [i,o] of s.objects.entries()) Object.assign(o,{x:10-2*i,y:-3})
+    // Align the preparation tools with the aisle from the east stockroom.
+    for(const [i,o] of s.objects.entries()) Object.assign(o,{x:3,y:1+i})
   }
   const plan=newRemodel(s)
   const d=plan.draft
@@ -554,7 +554,6 @@ function arrangeWorkshop(s,index) {
   s.presses=d.presses
   s.fittings=d.fittings
   assignWorkplaces(s,q)
-  s.remodeled=true
   s.revision++
   syncCareerGoal(s)
 }

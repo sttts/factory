@@ -29,7 +29,7 @@ def check_injury(browser, touch):
         assert not errors, errors[:2]
 
     signature = """[state.guideTarget,$('#guide').dataset.goal,$('#guide').dataset.score,$('#guide').getAttribute('aria-label')]"""
-    for key, score in (('automatic', '4 / 12'), ('buying', '2 / 3'), ('layout', '0 / 1')):
+    for key, score in (('automatic', '4 / 12'), ('buying', '2 / 3'), ('layout', '0 / 2')):
         before = page.evaluate("""key=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,1)
@@ -256,7 +256,8 @@ def play(browser, touch):
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
         assert js('state.achievements.premium.amount===32')
-        goal('paidStreak', 'reviewOffer:0')
+        goal('layout', 'compareDoor' if touch else 'talks')
+        assert js("$('#guide').dataset.score==='1 / 2'")
 
     def research():
         before = js('state.money')
@@ -379,6 +380,7 @@ def play(browser, touch):
     assert js('openingInvestment(state).budget.minimum<0')
     assert budget.locator('.loss').inner_text() == js('unitMark(openingInvestment(state).budget.minimum)')
     capture('budget')
+    click('#win-guide [data-fold=material] > summary')
     click('#win-guide [data-action="followGoal:shipping"]')
     assert guide.is_visible() and js('!speed && !state.research')
     if not touch:

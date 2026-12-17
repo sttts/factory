@@ -10,12 +10,12 @@ function workshopProgress(s) {
 }
 
 // The preview and the selected goal use the same live facts. The action group owns every decision.
-function workshopPicture(s,goal,step) {
+function workshopPicture(s,goal,step,quote) {
   if(goal.missing) return ''
   const progress=goal.key==='paidStreak'&&['order','review','cash'].includes(step)?workshopProgress(s):''
   let picture=''
   if(step==='flow') picture=workshopFlow(s)
-  if(step==='layout') picture=workshopPassage(s)
+  if(step==='layout') picture=workshopPassage(s,quote,goalCaption(goal))
   if(step==='order') picture=workshopOffer(s)
   if(step==='review') picture=workshopReview(s,goal)
   if(step==='supply'||goal.key==='buying') picture=workshopSupplies(s)
@@ -32,33 +32,41 @@ function workshopFlow(s) {
   const packed=packedOnLine(s,s.job)
   const stop=(art,label,value)=>'<div>'+art+'<b>'+label+'</b><small>'+value+'</small></div>'
   const truck=businessPicture('shipping:'+shopEra(s),()=>freightTruck(0,0,234,year(s),{n:0}))
-  return '<b>Materialweg verfolgen</b><div class="workshop-path">'+
+  return '<b>'+s.job.qty+' × '+product.name+'</b><div class="workshop-path">'+
     stop(sampleImage(s.product,true),product.material,s.purchase?.product===s.product?'Unterwegs':'Vorrat')+
     stop(station,'Fertigung',press?.name||buildables[press?.type]?.[0]||'—')+
     stop(sampleImage(s.product,false),'Verpackt',packed+' / '+s.job.qty)+
     stop(truck,'Verladen',s.delivered+' / '+s.job.qty)+'</div>'
 }
 
-// A live control has observed the same days. A cached forecast is for the full month only.
-function workshopPassage(s) {
-  const check=s.passageCheck
-  if(check) {
-    const days=Math.min(MONTH,Math.floor(s.time-check.time))
-    const after=Math.max(0,s.delivered-check.loaded)
-    const name=check.action==='door'?'Zweite Tür':'Pausen versetzt'
-    const counts=check.control?workshopBars('Abwarten',check.control.delivered-check.loaded,name,after,n=>n+' Stück'):
-      row(name,after+' Stück')
-    return '<div class="workshop-count">'+row('Verladen',days+' / '+MONTH+' Tage')+meter(100*days/MONTH)+counts+'</div>'
-  }
-  if(!foundingPassage(s)||s.remodel) return ''
-  const quote=openingDoor(s)
-  const cost=quote.issue||mark(quote.cost)
+// The two ticks describe the physical crossing and the shift plan, regardless of the trial result.
+function workshopPassage(s,quote,caption) {
+  if(!openingCrossing(s)) return ''
   const door='<span data-plan="door"><canvas aria-hidden="true"></canvas></span>'
   const pair=[employee(s,5),employee(s,6)].filter(Boolean)
   const team=pair.length?pair.map(w=>personnelFace(w,s)).join(''):toolMark('safe')
-  return '<div class="workshop-choices"><div>'+door+'<b>Zweite Tür</b><strong>'+cost+'</strong>'+
-    (quote.issue?'':'<small>Bauzeit · '+countdown(quote.duration)+' s</small>')+
-    '</div><div><span>'+team+'</span><b>Pausen versetzen</b><strong>0 M</strong><small>Stimmung kann sinken</small></div></div>'
+  const built=openDoorCount(s)>1
+  const tick='<i>✓</i>'
+  const cost=quote?(quote.issue||mark(quote.cost)):''
+  const time=quote&&!quote.issue?'<small>Bauzeit · '+countdown(quote.duration)+' s</small>':''
+  const pending=s.doorWork?.length?countdown(s.doorWork[0].buildUntil-s.time)+' s':cost
+  return '<b>'+caption+'</b><div class="workshop-choices">'+
+    '<div>'+door+'<b>Zweite Tür</b><strong>'+(built?tick:pending)+'</strong>'+time+'</div>'+
+    '<div><span>'+team+'</span><b>Pausen versetzen</b><strong>'+(s.talks?'0 M':tick)+'</strong>'+
+    (s.talks?'<small>Stimmung kann sinken</small>':'')+'</div></div>'
+}
+
+// A live control has observed the same days. A cached forecast is for the full month only.
+function workshopComparison(s) {
+  const check=s.passageCheck
+  if(!check) return ''
+  const days=Math.min(MONTH,Math.floor(s.time-check.time))
+  const after=Math.max(0,s.delivered-check.loaded)
+  const name=check.action==='door'?'Zweite Tür':'Pausen versetzt'
+  const counts=check.control?workshopBars('Abwarten',check.control.delivered-check.loaded,name,after,n=>n+' Stück'):
+    row(name,after+' Stück')
+  return panelFold('passage-trial','Probelauf','<div class="workshop-count">'+row('Verladen',days+' / '+MONTH+' Tage')+
+    meter(100*days/MONTH)+counts+'</div>')
 }
 
 function workshopOffer(s) {

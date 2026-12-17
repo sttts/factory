@@ -208,7 +208,7 @@ test('a cut, treatment and natural recovery never lend their order counters to t
         tick(s)
       }
       return before===title()&&!s.incident&&!before.includes('54 /')&&
-        before.includes(key==='automatic'?'4 / 12':key==='buying'?'2 / 3':'0 / 1')
+        before.includes(key==='automatic'?'4 / 12':key==='buying'?'2 / 3':'0 / 2')
     })))
   `)
   assert.ok(results.every(Boolean),JSON.stringify(results))
@@ -264,7 +264,7 @@ test('an expired offer does not silently transfer the goal to a different custom
 
 // Sample the toolbar's actual selector at the cadence of the interface. One extra
 // frame crosses the final floating-point month boundary on all four layouts.
-for(const product of [0,1,9,16]) test('only dispatch retires the idle opening comparison in 15 minutes for '+product,()=>{
+for(const product of [0,1,9,16]) test('only cart loading and dispatch change the idle opening in 15 minutes for '+product,()=>{
   const results=run(`
     const s=startShift(undefined,${product})
     arrangeWorkshop(s,0)
@@ -272,19 +272,23 @@ for(const product of [0,1,9,16]) test('only dispatch retires the idle opening co
     s.guidance={...newGuidance(true),quiet:explorationSeconds}
     const snapshot=()=>JSON.stringify([s.guideTarget,selectedGoal(s).title,selectedGoal(s).score])
     let before=snapshot(),changes=0
+    if(selectedGoal(s).title!=='Ersten Auftrag verfolgen'||selectedGoal(s).score) throw Error(before)
     for(let i=1;i<=54001;i++) {
       tick(s,step/secondsPerDay)
       if(i%30&&i!==54001) continue
       const current=snapshot()
       if(current!==before) {
-        if(!s.deliveries||s.guideTarget.key!=='paidStreak'||selectedGoal(s).score!=='0 / 3') throw Error(current)
+        if(!changes) {
+          const g=selectedGoal(s)
+          if(!s.cart.load||g.key!=='layout'||g.title!=='Durchgang verbessern'||g.score!=='0 / 2') throw Error(current)
+        } else if(!s.deliveries||s.guideTarget.key!=='paidStreak'||selectedGoal(s).score!=='0 / 3') throw Error(current)
         before=current
         changes++
       }
     }
     ;[changes,s.month,s.deliveries,s.settlements.rows.length,s.purchasesLearned||0,!!s.careerChoice,careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
   `)
-  assert.deepEqual([...results],[1,15,1,1,0,false,false,false])
+  assert.deepEqual([...results],[2,15,1,1,0,false,false,false])
 })
 
 for(const product of [0,1,9,16]) test('three automated receipts cannot make the owner’s decision for '+product,()=>{

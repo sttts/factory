@@ -55,7 +55,33 @@ for(const [action,when,before,after,shipped] of [
     ;[loaded,proof.action,proof.before,proof.after,proof.span,proof.lotId===s.job.lotId,
       s.careerChoice.key,s.guideTarget.key,!!s.achievements.gain,!!s.passageCheck]
   `)
-  assert.deepEqual([...results],[shipped,action,before,after,60,true,'layout','paidStreak',before>0,false])
+  assert.deepEqual([...results],[shipped,action,before,after,60,true,'layout','layout',before>0,false])
+})
+
+// The dispatcher can finish the lesson before there is enough history for a valid comparison.
+for(const first of ['door','stagger']) test(first+' first, both workshop changes survive reload and only a finished doorway counts',()=>{
+  const results=model(`
+    ${workshop}
+    advance(22)
+    const snapshot=()=>[s.guideTarget.key,passageCount(s),openDoorCount(s),s.talks]
+    const before=snapshot()
+    act('${first}',openingPlan())
+    advance(1)
+    s=deserialize(serialize(s))
+    const partial=snapshot()
+    if('${first}'==='door') sharedBreaks(s,false)
+    else act('door',openingPlan())
+    advance(1)
+    s=deserialize(serialize(s))
+    const building=snapshot()
+    advance(10)
+    s=deserialize(serialize(s))
+    ;[before,partial,building,snapshot(),!!s.passageCheck,!!s.careerChoice]
+  `)
+  assert.deepEqual(structuredClone(results),[
+    ['layout',0,1,true],['layout',first==='door'?0:1,1,first==='door'],
+    ['layout',1,1,false],['paidStreak',2,2,false],false,false
+  ])
 })
 
 test('delegated, reverted, unrelated and damaged changes cannot complete a personal layout decision',()=>{
@@ -74,7 +100,7 @@ test('delegated, reverted, unrelated and damaged changes cannot complete a perso
         s=deserialize(serialize(s))
       }
       advance(1)
-      const next=mode==='undo'?'layout':'paidStreak'
+      const next=mode==='replacement'?'paidStreak':'layout'
       return !s.passageCheck&&!s.careerChoice&&!careerDone(s,'gain')&&s.guideTarget.key===next
     })
   `)

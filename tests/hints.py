@@ -47,14 +47,22 @@ def check_priorities(browser):
     star.tap()
     page.locator('#deskMenu [data-destination=guide]').tap()
     assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:truck'
-    assert visible_action(guide.locator('[data-action=compareDoor]'))
+    assert not guide.locator('[data-action=compareDoor]').count()
     primary.tap()
-    js("""()=>{
-        for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay)
-        updateUI(true)
-    }""")
-    assert js('state.cart.stopped && !speed && state.money===foundingCash')
-    assert primary.get_attribute('data-action') == 'compareDoor' and visible_action(primary)
+    js('for(let i=0;i<60*7;i++) tick(state,step/secondsPerDay);updateUI(true)')
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:machine'
+    assert not guide.locator('[data-action=compareDoor]').count()
+    primary.tap()
+    js('for(let i=0;i<60*15;i++) tick(state,step/secondsPerDay);updateUI(true)')
+    assert js('state.cart.load>0 && state.cart.stopped && !speed && state.money===foundingCash')
+
+    # Both decisions must fit above the bottom bar after the camera focuses on the press.
+    languages = ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de')
+    cart = guide.locator('.group [data-action="followGoal:cart"]').first
+    for code in languages:
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        assert primary.get_attribute('data-action') == 'compareDoor' and visible_action(primary), code
+        assert visible_action(cart), code
 
     # A patent, a ready-to-build model and an arrival share the same update. Only the file asks for action.
     js("""()=>{
@@ -69,7 +77,7 @@ def check_priorities(browser):
         updateUI(true)
     }""")
     before = js('serialize(state)')
-    for code in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
+    for code in languages:
         js('code=>{languageChoice=code;updateLanguage()}', code)
         assert visible_action(later), code
     page.set_viewport_size({'width': 390, 'height': 844})

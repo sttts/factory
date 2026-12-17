@@ -83,7 +83,8 @@ function careerMilestones(s,index,choices) {
 
 // Each card has one purpose and a recognisable part of the illustrated workshop.
 const goalStories={
-  layout:['door','Vergleiche eine zweite Tür mit versetzten Pausen.'],
+  flow:['delivery','Folge der ersten Lieferung bis zum Teilewagen.'],
+  layout:['door','Baue eine zweite Tür und versetze die Pausen.'],
   choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
   paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
   paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
@@ -122,12 +123,15 @@ const goalStories={
 function goalScene(key) {
   return '<span class="goal-photo" aria-hidden="true" data-place="'+goalStories[key][0]+'"></span>'
 }
+function goalCaption(goal) {
+  return goal.instruction||goalStories[goal.step||goal.key][1]
+}
 function careerCard(goal,active,reason) {
   const {key,title}=goal
   const label=active?'Aktuelles Ziel':'Zielvorschau'
   const view=active?'goalOpen':'goalPreview:'+key
   const read='<button class="card-read" data-action="'+view+'" aria-label="'+tr(label)+' · '+tr(title)+'">'+
-    goalScene(key)+'<strong>'+title+'</strong><span class="card-why">'+(goal.missing||reason||goalStories[key][1])+
+    goalScene(goal.step||key)+'<strong>'+title+'</strong><span class="card-why">'+(goal.missing||reason||goalCaption(goal))+
     '</span><i>'+goalLens+'</i></button>'
   const action=active?button('Ziel ansehen','goalOpen'):button('Ziel wählen','ambition:'+key)
   return '<article class="goal-card" '+goalAttributes(goal)+(active?' aria-current="true"':'')+'>'+
@@ -190,7 +194,7 @@ function showGoalHint(current,bubble) {
   if(!target) return false
   const goal=active?nextGuideGoal(s):proposalGoal(s,target)
   const info=guideAdvice(s,goal,(icon,title,tip)=>({icon,title,tip}))
-  const why=goalStories[key][1]
+  const why=goalCaption(goal)
   const help=goal.missing||info.tip
   const text='<div class="goal-hint"><div>'+toolMark(info.icon)+'<b>'+info.title+'</b>'+goalScore(goal)+'</div>'+
     paragraph(why)+careerProgress(s,goal)+(help&&why!==help?paragraph(help):'')+'</div>'
@@ -210,7 +214,9 @@ function careerRemark(s,goal,step) {
     flow:['Anlieferung','„Die erste Ladung ist bezahlt. Mal sehen, wie weit sie es bringt.“'],
     care:['Fertigung','„Den Wartungstermin bestimmen wir. Den Ausfalltermin bestimmt die Maschine.“'],
     supply:['Lager','„Ich kann Platz im Regal schaffen. Im Fahrplan leider nicht.“'],
-    layout:['Transport','„Sie wollten die Wege kürzer haben. Ich hätte da eine Wand im Verdacht.“'],
+    layout:['Transport',s.doorWork?.length?'„Der Einzige, der noch in der Tür steht, ist der Maurer.“':
+      openDoorCount(s)>1?'„Zwei Türen, Chef. Jetzt machen alle gleichzeitig Pause und beide sind frei.“':
+      '„Sie wollten die Wege kürzer haben. Ich hätte da eine Wand im Verdacht.“'],
     gain:['Verpackung','„Wenn Sie vor und nach dem Umbau gleich lange zählen, helfe ich sogar beim Zählen.“'],
     automatic:['Verpackung','„Zwölf Stück am Stück. Nach dem elften bitte noch nicht den Stecker ziehen.“'],
     retrofit:['Fertigung','„Ein Motor im Katalog hat hier noch nie eine Schicht übernommen.“'],

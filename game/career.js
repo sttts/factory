@@ -195,17 +195,23 @@ function singlePassage(s) {
   const doors=s.doors
   return !s.gaps?.length&&(doors.size===1&&doors.has(5)||doors.length===1&&doors[0]===5)
 }
-function foundingPassage(s) {
-  // In the east gate layout the loading points and packing table are on the same side of the wall.
-  if(s.deliveries||s.job?.source!=='opening'||!s.talks||!singlePassage(s)) return false
+
+// Older east-gate plans and custom refits can have both stops on the same side.
+function openingCrossing(s) {
+  if(s.deliveries||s.job?.source!=='opening'||s.gaps?.length) return false
   const [x]=deliveryPoint(s)
   return cartStops(s).some(([start])=>(start-wallX)*(x-wallX)<0)
 }
+function foundingPassage(s) {
+  return s.talks&&singlePassage(s)&&openingCrossing(s)
+}
 
-// Keep the measurement on the star until the comparison ends, including during construction.
-function measuringPassage(s) {
-  const f=s.problemFollowup
-  return s.passageCheck||s.doorWork?.length||f&&!f.result&&['door','stagger','route'].includes(f.action)
+// Only usable doors count. A comparison can be interrupted when both changes happen together.
+function passageCount(s) {
+  return Number(openDoorCount(s)>1)+Number(!s.talks)
+}
+function passageAvailable(s) {
+  return openingCrossing(s)&&passageCount(s)<2
 }
 
 // The settings shortcut and the service reminder both start with the most worn installed drive.
@@ -223,13 +229,23 @@ function workshopOrder(s) {
   return orderEntries(s).find(e=>personalOrder(e.order))?.order||null
 }
 
+// The first cartload marks the handover from following the order to improving the passage.
+function followingFirstOrder(s) {
+  return foundingPassage(s)&&!s.cart.load&&!s.waiting&&!packedOnLine(s,s.job)
+}
+function passageLesson(s) {
+  if(followingFirstOrder(s)) return {title:'Ersten Auftrag verfolgen',score:'',step:'flow'}
+  const progress=passageCount(s)
+  let instruction=''
+  if(s.doorWork?.length||openDoorCount(s)>1) instruction=s.talks?'Pausen versetzen':'Durchgang im Bau'
+  else if(!s.talks) instruction='Zweiten Durchgang bauen'
+  return {title:guideTitles.layout,score:progress+' / 2',progress,step:'layout',instruction}
+}
+
 // Advice can follow a shipment or a repair while the chosen goal and its counter stay fixed.
 function workshopStep(s,goal=s.guideTarget) {
   if(!goal||goal.missing||!['layout','choice','paidStreak'].includes(goal.key)) return ''
-  const opening=goal.key==='layout'?foundingPassage(s):s.job?.source==='opening'&&!s.ambition&&s.guideTarget?.key===goal.key
-  if(opening&&!s.cart.stopped&&!s.cart.load&&!s.waiting&&!packedOnLine(s,s.job)&&!s.passageCheck&&!s.careerChoice&&
-     !s.orderQueue.length) return 'flow'
-  if(goal.key==='layout') return 'layout'
+  if(goal.key==='layout') return goal.step||passageLesson(s).step
   const order=workshopOrder(s),invoice=workshopInvoice(s)
   if(!order&&goal.key==='paidStreak'&&paidWindow(s,personalWindow(s))<=0) return 'cash'
   if(!order&&!invoice) return 'order'
@@ -245,7 +261,7 @@ function workshopStep(s,goal=s.guideTarget) {
 function automaticGoal(s) {
   if(controlledPlants(s)>=magnateGoal) return {key:'record'}
   if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
-    return {key:!s.careerChoice&&foundingPassage(s)?'layout':'paidStreak'}
+    return {key:passageAvailable(s)?'layout':'paidStreak'}
   if(!careerDone(s,'reserve')) return {key:'reserve'}
   const lines=productiveLines(s)
   if(lines<2) {
@@ -341,7 +357,7 @@ function automaticStepOver(s,goal) {
   if(!goal||s.ambition) return false
 
   // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
-  if(goal.key==='layout') return !!s.careerChoice||!foundingPassage(s)&&!measuringPassage(s)
+  if(goal.key==='layout') return !passageAvailable(s)
 
   // Older saves could require an incident before expansion. Continue along the business path.
   if(goal.key==='gain'||goal.key==='paidCash') return true
@@ -353,7 +369,7 @@ function automaticStepOver(s,goal) {
 // The unpinned album can wake at a new month or on a new payment. Rendering is read-only.
 function syncCareerGoal(s) {
   const goal=s.guideTarget
-  if(!goal||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&s.careerChoices?.layout||
+  if(!goal||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
     goal.key==='reserve'&&careerDone(s,'reserve')&&s.money>=operatingReserve(s)||
     goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')

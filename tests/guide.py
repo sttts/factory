@@ -113,6 +113,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
             assert js("""() => {
                 const header=$('header'),footer=$('footer'),content=$('#win-guide .content')
                 const star=header.querySelector('#guide'),r=star.getBoundingClientRect()
+                const head=content.querySelector('.guide-head'),goal=tr('Ersten Auftrag verfolgen')
                 const labels=document.querySelectorAll('#tools [data-tool] span')
                 const crew=getComputedStyle(header.querySelector('[data-panel=crew]'))
                 const desktop=header.offsetHeight===footer.offsetHeight && parseFloat(crew.fontSize)===14 &&
@@ -129,11 +130,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   $('#counter').dataset.caption===tr('Auftrag') && $('#guide').dataset.caption===tr('Karriere') &&
                   footer.querySelector('[data-panel=help]').getAttribute('aria-label')===tr('Hilfe') &&
                   content.querySelector('.group button').getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom &&
-                  star.dataset.score==='0 / 1' && star.lastElementChild.textContent===tr('Durchgang verbessern') &&
-                  star.getAttribute('aria-label').includes(tr('Durchgang verbessern'))
+                  star.dataset.score==='' && star.lastElementChild.textContent===goal && star.getAttribute('aria-label').endsWith(goal) &&
+                  head.dataset.score==='' && head.querySelector('b').textContent===goal && !head.querySelector('.goal-score')
             }"""), (width, height, lang)
-            assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
-            assert panel.locator('[data-action=compareDoor]').inner_text() == js("tr('Tür und Pausen vergleichen')")
+            assert primary.inner_text() == js("tr('Anlieferung zeigen')"), (width, lang)
+            assert primary.get_attribute('data-action') == 'followGoal:truck'
+            assert not panel.locator('[data-action=compareDoor]').count()
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
@@ -143,22 +145,36 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('state.money===foundingCash&&state.doors.size===1')
     primary.click()
     assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
-    panel.locator('[data-action=compareDoor]').click()
+    js('for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay);updateUI(true)')
+    assert js('state.cart.load>0 && state.cart.stopped')
+    assert goal.get_attribute('data-score') == '0 / 2' and 'Durchgang verbessern' in goal.get_attribute('aria-label')
+    assert primary.get_attribute('data-action') == 'compareDoor' and primary.inner_text() == 'Tür und Pausen vergleichen'
+    primary.click()
     assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()
     assert js('state.money===foundingCash-25&&state.doors.has(6)&&state.remodel')
-    assert primary.get_attribute('data-action') == 'panel:constraints'
-    assert primary.get_attribute('data-intent') == 'view'
+    assert primary.get_attribute('data-action') == 'talks'
+    assert primary.inner_text() == 'Pausen versetzen · 0 M'
+    assert goal.get_attribute('data-score') == '0 / 2' and not panel.locator('.workshop-choices i').count()
 
-    # When supplies run out, both the guide and the market must point at the running product.
-    js("""window.guidePurchase=state.purchase;state.purchase=null;
-          state.presses[0].state='Material fehlt';marketIndex=2;updateUI(true)""")
+    # Empty both stores after delivery and let the press report the actual shortage.
+    stock = js('[state.stock[state.product],state.feeder.qty]')
+    assert min(stock) > 0 and js('!state.purchase && !state.receipt')
+    js("""state.stock[state.product]=state.feeder.qty=0;marketIndex=2;
+          tick(state,step/secondsPerDay);updateUI(true)""")
+    assert js("state.presses[0].state==='Material fehlt'")
     assert 'Durchgang verbessern' in goal.get_attribute('aria-label')
     alert = page.locator('#notifications [data-event=production] button')
     assert alert.get_attribute('data-action') == 'followGoal:market'
     alert.click()
     assert page.locator('#win-market').is_visible() and js('marketIndex===state.product')
-    js("state.presses[0].state='Läuft';state.purchase=window.guidePurchase;updateUI(true)")
+    js("""([qty,feed])=>{
+        state.stock[state.product]=qty
+        state.feeder.qty=feed
+        tick(state,step/secondsPerDay)
+        updateUI(true)
+    }""", stock)
+    assert not alert.count()
     js("panels.replaceChildren();state.network.holiday='verpasst';openPanel('order');updateUI(true)")
     page.locator('#win-order .order-slip').first.click()
     assert '32 M' not in page.locator('#win-order').inner_text()
@@ -166,6 +182,13 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     # Follow the normal delivery and deferred payment without fabricating a sale.
     assert js("""()=>{
         state.network.holiday='offen'
+        for(let i=0;i<60*10&&state.doorWork;i++) tick(state)
+        updateUI(true)
+        const star=$('#guide svg'), pulses=star.getAnimations()
+        if($('#guide').dataset.score!=='1 / 2'||pulses.length!==1) return false
+        pulses[0].cancel()
+
+        // Only finishing the door advances the lesson. The Christmas bonus has its own celebration.
         for(let i=0;i<60*60&&state.network.holiday==='offen';i++) tick(state)
         updateUI(true)
         return !$('#guide svg').getAnimations().length
@@ -401,12 +424,35 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert all(text in page.locator('#coach').inner_text() for text in ['120', '24', 'Packtisch'])
     assert js('state.money===foundingCash&&!state.talks')
 
-    # A previous change without measured gain must offer a deliberate switch.
+    # The preview and its confirmation must describe the first load before the passage lesson.
     js('''()=>{
         setHints('off')
         panels.replaceChildren()
         state=startShift(state.identity)
+        chooseAmbition(state,'automatic')
+        openPanel('career')
+        updateUI(true)
+    }''')
+    preview = page.locator('#win-career [data-action="goalPreview:layout"]')
+    if not preview.is_visible():
+        page.locator('#win-career [data-fold=all-goals] > summary').click()
+    assert preview.evaluate('b=>buttonHelp(b)') == 'Zielvorschau · Ersten Auftrag verfolgen'
+    preview.click()
+    proposal = page.locator('#win-goalPreview')
+    assert proposal.locator('.guide-head b').inner_text() == 'Ersten Auftrag verfolgen'
+    assert proposal.locator('[data-action="ambition:layout"]').evaluate('b=>buttonHelp(b)') == 'Ziel wählen · Ersten Auftrag verfolgen'
+    assert 'Durchgang verbessern' not in proposal.inner_text()
+
+    # A pinned lesson with no crossing left must offer a deliberate switch.
+    js('''()=>{
+        setHints('off')
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        chooseAmbition(state,'layout')
         state.talks=false
+        state.job.source='manual'
+        state.deliveries=1
+        syncCareerGoal(state)
         openPanel('guide')
         updateUI(true)
     }''')

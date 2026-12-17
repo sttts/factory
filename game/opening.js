@@ -21,6 +21,7 @@ function openingFocus(s,win,arg) {
     const o=openingMachines(s)[0]
     if(o) point=[o.x+(o.w||2)/2,o.y+(o.d||2)/2,1.3]
   }
+  if(arg==='doorSite'&&s.doorWork?.length) point=[wallX+.5,s.doorWork[0].y+.5,.4]
   if(arg==='cart') point=[s.cart.x+.5,s.cart.y+.5,.8]
   if(arg==='table') point=[...deliveryPoint(s),.7]
   if(arg==='shipping') point=shippingBay(s)
@@ -28,6 +29,7 @@ function openingFocus(s,win,arg) {
 }
 function openingHelp(arg) {
   return {truck:'Zeigt den Wareneingang für die bezahlte Lieferung.',machine:'Zeigt die erste Maschine dieser Serie.',
+    doorSite:'Zeigt, wo die zweite Tür eingebaut wird.',
     cart:'Zeigt den Wagen auf dem Weg zum Packtisch.',table:'Zeigt die Übergabe am Packtisch.',shipping:'Zeigt den Verladeplatz.'}[arg]
 }
 
@@ -185,29 +187,35 @@ function openingInvestment(s) {
 }
 
 function openingGuide(s,goal,step,card) {
-  const jam=openingJam(s),quote=openingChoice(s)?openingDoor(s):null
-  const check=s.passageCheck
-  const compare=!check&&quote&&!quote.issue&&canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor'):''
-  const stagger=!check&&quote&&!compare?button('Pausen versetzen · 0 M','talks'):''
   const focus=(label,key)=>button(label,'followGoal:'+key)
   const cart=focus('Wagen zeigen','cart')
-  const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
-    focus('Packtisch','table'),focus('Versand','shipping'))
-  const status=passageProgress(s)
-  const pending=measuringPassage(s)||s.remodel
-  const switchGoal=!quote&&!pending
-  const tip=step==='flow'?'Das Material ist bezahlt. Folge ihm vom Lkw bis zum Versand.':
-    switchGoal?'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.':
-    jam||(!check&&!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
-    'Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.')
-  const view=s.purchase?focus('Anlieferung','truck'):step==='flow'?focus('Maschinen','machine'):cart
-  const actions=step==='flow'?[view,compare||stagger||link('Auftragsbuch','order')]:
-    [compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
-      s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
-  const details=s.job?
+  const truck=s.purchase?focus('Anlieferung zeigen','truck'):''
+  const machine=focus('Maschine zeigen','machine')
+  const observe=group(truck,machine,cart,focus('Packtisch','table'),focus('Versand','shipping'))
+  const material=extra=>s.job?
     '<details data-fold="material"><summary>Materialfluss · '+products[s.job.product].name+'</summary>'+
-    paragraph(machineRoute(s))+observe+openingOrder(s)+(stagger?openingAlternatives(quote):'')+'</details>':''
-  return card('fleet',goal.title,tip,actions,'',details,step)
+    paragraph(machineRoute(s))+observe+openingOrder(s)+extra+'</details>':''
+
+  // Follow the moving load without offering a construction plan before the cart is involved.
+  if(step==='flow') {
+    const tip=truck?'Das Material ist bezahlt. Folge der Lieferung zur Fabrik.':'Die Fertigung läuft an. Als Nächstes holt der Teilewagen die ersten Teile ab.'
+    return card('fleet',goal.title,tip,[truck||machine],'',material(''),step)
+  }
+  // Keep the remaining step actionable while the optional comparison runs in the background.
+  if(!openingCrossing(s)) return card('fleet',goal.title,
+    'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.',
+    [link('Engpässe','constraints'),button('Andere Ziele','guidePick')],'',material(''),step)
+  const quote=singlePassage(s)&&!s.remodel?openingDoor(s):null
+  const plan=quote&&!quote.issue&&canAddDoor(s)
+  const stagger=s.talks?button('Pausen versetzen · 0 M','talks'):''
+  const build=plan?button(s.talks?'Tür und Pausen vergleichen':'Durchgang planen','compareDoor'):''
+  const site=s.doorWork?.length?focus('Baustelle zeigen','doorSite'):''
+  const action=build||stagger||site||link('Engpässe','constraints')
+  const tip=site?'Die Tür öffnet sich, sobald die Bauarbeiten fertig sind.':openDoorCount(s)>1?
+    'Die zweite Tür ist fertig. Versetze die Pausen, damit der Weg zum Packtisch frei bleibt.':
+    openingJam(s)||'Auf dem Weg zum Packtisch teilen sich Wagen und Belegschaft eine Tür.'
+  return card('fleet',goal.title,tip,[action,cart,link('Auftrag','order')],'',
+    material(quote&&!plan&&stagger?openingAlternatives(quote):''),step,quote)
 }
 
 // Keep every shortcut reversible. The quote, delivery, service and delegation each require a separate decision.

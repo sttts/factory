@@ -60,6 +60,21 @@ def play(browser, choice, width, height):
             return document.elementFromPoint(x,y)===world
         }""", arg=point)
 
+    def follow_material(target, label):
+        # The first lesson has one action and no score in either widget.
+        assert js("""()=>{
+            const star=$('#guide'),head=startGuide.querySelector('.guide-head')
+            return star.dataset.score==='' && head.dataset.score==='' &&
+                star.lastElementChild.textContent==='Ersten Auftrag verfolgen' &&
+                head.querySelector('b').textContent===star.lastElementChild.textContent
+        }""")
+        assert guide.locator('.workshop-picture[data-step=flow]').is_visible()
+        assert primary.get_attribute('data-action') == 'followGoal:' + target and primary.inner_text() == label
+        assert primary.locator('..').locator('button').count() == 1
+        assert not guide.locator('[data-action=compareDoor]').count()
+        activate(primary)
+        assert js("startGuide===$('#win-guide') && !speed && !floorPlan && state.money===foundingCash")
+
     # Move the camera from the paid load to the machine. Keep the same guide and its expanded route.
     page.locator('#coach[data-topic="tour:0"]').wait_for()
     assert js("coach.innerText.includes(state.job.name) && coach.innerText.includes('120') && !speed")
@@ -68,18 +83,20 @@ def play(browser, choice, width, height):
     activate(page.locator('#guide'))
     activate(page.locator('#deskMenu [data-destination=guide]'))
     js("window.startGuide=$('#win-guide')")
-    assert primary.get_attribute('data-action') == 'followGoal:truck'
-    assert guide.locator('[data-action=compareDoor]').is_visible()
-    activate(primary)
+    capture('flow')
+    follow_material('truck', 'Anlieferung zeigen')
     unobstructed(js('receivingBay(state.purchase.dock,state)'))
     check_phone_sheet(guide)
-    assert js("startGuide===$('#win-guide') && !speed && state.money===foundingCash")
     advance(7)
-    assert primary.get_attribute('data-action') == 'followGoal:machine'
-    activate(primary)
+    assert js('!state.purchase && !state.cart.load')
+    follow_material('machine', 'Maschine zeigen')
     unobstructed(js('[state.presses[0].x+1,state.presses[0].y+1,1.3]'))
     advance(22)
-    assert js("state.cart.stopped && state.chatting && coach.hidden")
+    assert js("state.cart.load>0 && state.cart.stopped && state.chatting && coach.hidden")
+    assert guide.locator('.workshop-picture[data-step=layout]').is_visible()
+    assert guide.locator('.guide-head b').inner_text() == 'Durchgang verbessern'
+    assert page.locator('#guide span').inner_text() == 'Durchgang verbessern'
+    capture('passage')
     activate(guide.locator('details[data-fold=material] summary'))
     assert primary.get_attribute('data-action') == 'compareDoor'
     activate(guide.locator('.group [data-action="followGoal:cart"]').first)
@@ -93,8 +110,10 @@ def play(browser, choice, width, height):
         for code in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
             select_language(page, code)
             assert js("""()=>{
-                const body=startGuide.querySelector('.content')
+                const body=startGuide.querySelector('.content'),title=tr('Durchgang verbessern')
                 return body.scrollWidth<=body.clientWidth+1 && body.innerText.includes(tr(openingJam(state))) &&
+                  $('#guide').lastElementChild.textContent===title && body.querySelector('.guide-head b').textContent===title &&
+                  body.querySelector('.primary-action').innerText===tr('Tür und Pausen vergleichen') &&
                   [...body.querySelectorAll('button')].every(b=>buttonHelp(b))
             }"""), code
     before = js('serialize(state)')
@@ -197,10 +216,14 @@ def play(browser, choice, width, height):
     if choice == 'discard':
         assert js('serialize(state)') == before
     else:
-        assert js("!startGuide.querySelector('[data-action=compareDoor]') && !!state.problemFollowup")
+        assert js('!!state.problemFollowup')
+        assert primary.get_attribute('data-action') == ('talks' if choice == 'order' else 'compareDoor')
+        assert primary.inner_text() == ('Pausen versetzen · 0 M' if choice == 'order' else 'Durchgang planen')
     advance(50)
     if choice != 'discard':
         assert guide.locator('.intervention').is_visible()
+        assert page.locator('#guide').get_attribute('data-score') == '1 / 2'
+        assert guide.locator('.workshop-choices i').all_inner_texts() == ['✓']
         capture('result')
     advance(121)
     if page.locator('#win-paper').is_visible():
@@ -266,6 +289,26 @@ def play(browser, choice, width, height):
         assert js('state.money') == before
         activate(page.locator('#win-lab [data-action="research:1"].press-pick'))
         assert js('state.money') == before - 90 and js("state.research.id===1")
+    else:
+        # Finish the other half without buying the door twice. Paused actions update the star too.
+        money = js('state.money')
+        if choice == 'stagger':
+            assert primary.evaluate('b=>buttonHelp(b)') == 'Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.'
+        activate(primary)
+        if choice == 'stagger':
+            assert js('floorPlan.draft.doors.has(6) && !state.doors.has(6)')
+            activate(page.locator('#planner [data-edit=order]'))
+            assert js("state.money===%s-25 && !!state.doorWork && $('#guide').dataset.score==='1 / 2'" % money)
+            assert primary.get_attribute('data-action') == 'followGoal:doorSite'
+            assert 'Baue eine zweite Tür' not in guide.inner_text()
+            activate(primary)
+            unobstructed(js('[wallX+.5,state.doorWork[0].y+.5,.4]'))
+            assert js("startGuide===$('#win-guide') && !speed && !floorPlan")
+            advance(135)
+        else:
+            assert js('state.money') == money
+        assert js("!state.talks && openDoorCount(state)===2 && $('#guide').dataset.goal==='paidStreak'")
+        assert primary.get_attribute('data-action') == 'reviewOffer:0'
     assert not errors, errors[:2]
     print(choice, width, 'Christmas forecast and observed results agree', observed, flush=True)
     page.close()

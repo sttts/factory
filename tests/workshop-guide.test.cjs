@@ -16,21 +16,25 @@ const guide=code=>model(`
   }
   `+code,['guide','opening','windows','investment-ui','commissioning'])
 
-test('only carts crossing the partition get a door trial and the first load leads into the next decision',()=>{
+test('each opening follows the delivery before the first load introduces the shared passage',()=>{
   const rows=guide(`
     Object.keys(startingIndustries).flatMap(id=>foundingLayouts.map((layout,index)=>{
       const s=startShift(undefined,+id,112350)
       arrangeWorkshop(s,index)
-      const first=advice(s)
+      const first=advice(s),introduction=selectedGoal(s)
       const star=JSON.stringify(s.guideTarget)
       for(let i=0;i<60*60&&!s.cart.load;i++) tick(s,step/secondsPerDay)
       if(!s.cart.load||star!==JSON.stringify(s.guideTarget)) throw Error(layout.name+' '+id)
-      return [layout.eastGate,id,first,advice(deserialize(serialize(s)))]
+      return [introduction.title,introduction.score,first,selectedGoal(s).title,advice(deserialize(serialize(s)))]
     }))
   `)
-  for(const [east,id,first,next] of rows) {
+  assert.equal(rows.length,12)
+  for(const [title,score,first,second,next] of rows) {
+    assert.equal(title,'Ersten Auftrag verfolgen')
+    assert.equal(score,'')
     assert.equal(first,'flow followGoal:truck')
-    assert.equal(next,east?'order reviewOffer:'+id:'layout compareDoor')
+    assert.equal(second,'Durchgang verbessern')
+    assert.equal(next,'layout compareDoor')
   }
 })
 

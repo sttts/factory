@@ -70,7 +70,7 @@ function careerOptions(s) {
     if(!goals.has(key)) goals.set(key,{key,title:guideTitles[key],score,...fields})
   }
 
-  if(!s.careerChoices?.layout&&foundingPassage(s)&&!s.remodel) add('layout','0 / 1')
+  if(passageAvailable(s)&&!s.remodel) add('layout','',passageLesson(s))
   if(!s.careerChoice) add('choice','0 / 1')
   if(!careerDone(s,'paidStreak')) add('paidStreak',paymentProgress(s,personalWindow(s)).score)
   if(lines>1&&!provenPair(s)) add('paidDuo',paidDuoProgress(s,true)+' / 2')

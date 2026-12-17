@@ -10,7 +10,17 @@ function automatedShift(...args) {
   return s
 }
 
+// Recreate the original corner detour by moving the rotated bench back against the doorway.
+function cornerDetour(s) {
+  arrangeWorkshop(s,2)
+  const plan=newRemodel(s)
+  const issue=editRemodel(plan,{kind:'move',target:plan.draft.fittings[1],x:6,y:4})
+  const quote=reviewRemodel(plan)
+  if(issue||quote.issue) throw Error(issue||quote.issue)
+  applyRemodel(s,plan.draft,quote,false)
+}
+
 module.exports=function run(code,extra=[]) {
   const source=files.concat(extra).map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
-  return vm.runInNewContext(source+'\n'+automatedShift+'\n{\n'+code+'\n}',{console,structuredClone})
+  return vm.runInNewContext(source+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',{console,structuredClone})
 }

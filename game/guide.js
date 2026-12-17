@@ -93,7 +93,8 @@ function selectedGoal(s,choices) {
   const gone=()=>missing('Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.')
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
-  if(key==='layout'||key==='choice') return goal
+  if(key==='layout') return {...goal,...passageLesson(s)}
+  if(key==='choice') return goal
   if(key==='duo'&&productiveLines(s)<2) return gone()
   if(key==='gain') return {...goal,score:'+20 %'}
   if(key==='punctual') return count(s.onTime||0,5)
@@ -536,8 +537,9 @@ function guidePanel(s,win={}) {
   const investment=!proposal&&!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
-  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step)=>{
-    const workshop=workshopPicture(s,goal,step)
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{
+    const workshop=workshopPicture(s,goal,step,quote)
+    if(step==='layout') more+=workshopComparison(s)
     const voice=more.includes('passage-note')?'':careerRemark(s,goal,step)
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+

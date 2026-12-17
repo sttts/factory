@@ -5,9 +5,10 @@ const model=require('./model.cjs')
 test('a packer spots a real detour in the corner works and proposes the opposite door once',()=>{
   const results=model(`
     const records=[]
-    for(const product of [0,1,9,16]) for(const layout of [0,1,2]) {
+    for(const product of [0,1,9,16]) for(const layout of [0,1,2,'detour']) {
       const s=startShift(null,product,1)
-      arrangeWorkshop(s,layout)
+      if(layout==='detour') cornerDetour(s)
+      else arrangeWorkshop(s,layout)
       if(packingShortcut(s)) throw Error('Reported before the first trolley trip')
       for(let i=0;i<34/step;i++) {
         tick(s,step/secondsPerDay)
@@ -15,7 +16,7 @@ test('a packer spots a real detour in the corner works and proposes the opposite
         if(s.briefings.current?.phase==='knock') break
       }
       const t=briefingTopics(s).find(t=>t.shortcut)
-      if(layout!==2) {
+      if(layout!=='detour') {
         if(t) throw Error('Suggested a door where it would not help')
         continue
       }
