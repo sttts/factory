@@ -132,8 +132,10 @@ def play(browser, founder, touch):
     js("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     click('#register')
     page.locator('#registry').wait_for(state='hidden')
-    assert js('state.extendedHall && !state.time && !speed && state.money===foundingCash && state.autoOrder')
+    assert js('state.extendedHall && !state.time && !speed && state.money===foundingCash && !state.autoOrder')
     assert js('state.foundingProduct') == founder
+    # Keep follow-up sales and servicing running while comparing the four investment strategies.
+    js("state.autoBuy=state.autoOrder=true;for(const p of state.presses) p.auto=true")
     js(observe)
     start = js('opening()')
     print(founder, width, start, flush=True)
@@ -162,6 +164,12 @@ def play(browser, founder, touch):
     if not page.locator(invite).is_visible():
         close_windows()
         click('#business [data-deal=lab]')
+        # A product release opens its sales enquiry first. The next click returns to the lab.
+        if page.locator('#win-product').is_visible():
+            close_windows()
+            click('#business [data-deal=lab]')
+        if page.locator('#win-lab [data-action="labView:list"]').is_visible():
+            click('#win-lab [data-action="labView:list"]')
         invite = '#win-lab .machine-invite'
     invitation = page.locator(invite).inner_text()
     assert 'Hilde Band' in invitation and f'({count})' in invitation

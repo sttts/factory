@@ -460,12 +460,16 @@ function updateHints(s,manual=false) {
 
     // On a short desk even one more paragraph pushes the first action out of the window.
     const panel=tip.host?.dataset.kind
+    const readingMemory=panel==='career'&&tip.host.querySelector('[data-fold=memories][open]')
+    if((readingMemory||tip.host?.classList.contains('map-preview'))&&
+       !(current?.recalled&&current.host===tip.host)) return hideHint()
     const reading=decisionDesk.open||floorPlan?.compare||tip.host?.classList.contains('paper')||['guide','patents','help'].includes(panel)||panel&&innerHeight<=420
     if(reading&&!(current?.key===tip.key&&current.host===tip.host)) return hideHint()
     if(current?.key===tip.key) {
       if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language) return
     } else if(hintBook.off||hintBook.seen.includes(tip.key)) return hideHint()
   }
+  tip.recalled=manual
   showHint(s,tip)
 }
 

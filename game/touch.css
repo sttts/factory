@@ -127,7 +127,8 @@ main { --zoom-gain:0px }
 
 /* A recalled event also has a headline. Scroll the whole explanation under the fixed close key. */
 @media (max-width:480px), (max-height:490px) {
-  #coach.panel-hint.inline:not([hidden]) { display:flex }
-  #coach.panel-hint.inline .advice { overflow-y:auto; overscroll-behavior:contain }
-  #coach.panel-hint.inline p { padding-right:30px; max-height:none; overflow:visible }
+  #coach.panel-hint.inline:not([hidden]) { display:flex; gap:5px; padding-right:34px }
+  #coach.panel-hint.inline .advice { min-width:0; overflow-y:auto; overscroll-behavior:contain }
+  #coach.panel-hint.inline :is(small,strong,p) { padding-right:0; max-height:none; overflow:visible }
+  #coach.panel-hint.inline button[data-hint=ask] { flex:none; align-self:center; max-width:42%; margin:0; padding-inline:5px }
 }

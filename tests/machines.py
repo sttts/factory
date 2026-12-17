@@ -317,7 +317,7 @@ def play(engine):
             }"""
             origin = js(position)
             assert origin[0] and origin[1] > 0 and origin[3] == 'stationTab:run'
-            for command in ('find', 'panel:cart', 'back'):
+            for command in ('find', 'panel:cart', 'close'):
                 control = act(command)
                 (control.tap if touch else control.click)()
                 page.wait_for_function('!sceneDirty')

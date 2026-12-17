@@ -260,6 +260,14 @@ function focusLocation(win,u,v,zoom,w=0,h=0) {
       if(other===win||other.classList.contains('stowed')) continue
       if(other.offsetLeft<=room.left) room.left=Math.max(room.left,other.offsetLeft+other.offsetWidth+8)
     }
+
+    // A wide window behind the list can leave just the map below the notifications.
+    const right=deskWidth()
+    if(right<room.right) {
+      const bottom=notificationShelf.offsetTop+notificationShelf.offsetHeight+8
+      if(right-room.left>=Math.max(180,w*baseScale())) room.right=right
+      else if(room.bottom-bottom>=100) room.top=Math.max(room.top,bottom)
+    }
   }
   if(w&&h) zoom=Math.max(.32,Math.min(zoom,(room.right-room.left)/(w*baseScale()),(room.bottom-room.top)/(h*baseScale())))
   if(preview) return focusInRoom(room,u,v,zoom)
