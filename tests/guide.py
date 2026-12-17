@@ -217,7 +217,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert career.locator('.scene-receipt').is_visible()
     assert not career.locator('.goal-list [data-fold=all-goals][open]').count()
     career.locator('.title [data-action=close]').first.click()
-    assert goal.get_attribute('data-goal') == js('state.guideTarget.key')
+    assert goal.get_attribute('data-goal') == js('nextGuideGoal(state).key') == 'order'
     js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
     assert js('state.achievements.quarter.amount>0 && state.achievements.reserve.required>0')
     js("chooseAmbition(state,'invention');updateUI(true)")

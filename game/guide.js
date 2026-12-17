@@ -86,12 +86,14 @@ function canAddDoor(s) {
 // Resolve its current terms here without changing that choice, even during an alarm.
 function selectedGoal(s,choices) {
   const saved=s.guideTarget
-  const {key,product,customer,site,machine,tech}=saved
+  const key=currentGoalKey(s)
+  const {product,customer,site,machine,tech}=saved
   const goal={key,title:guideTitles[key],score:'0 / 1',subject:saved}
   const missing=reason=>({...goal,missing:reason,score:'—'})
   const expired=()=>missing('Dieses Angebot ist abgelaufen. Das Ziel bleibt gespeichert.')
   const gone=()=>missing('Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.')
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
+  if(Object.hasOwn(workshopTitles,key)) return {...goal,score:''}
   if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
   if(key==='layout') return {...goal,...passageLesson(s)}
   if(key==='choice') return goal
@@ -416,7 +418,7 @@ function updateGuide(s) {
 
   // A new suggestion, a language switch or an unrelated award earns no pulse.
   const progress=goal.progress||0
-  if(el.company===s&&el.subject===s.guideTarget&&progress>el.progress&&hasControl&&focused&&!document.hidden&&!reducedPayments.matches) {
+  if(el.company===s&&el.subject===s.guideTarget&&el.dataset.goal===goal.key&&progress>el.progress&&hasControl&&focused&&!document.hidden&&!reducedPayments.matches) {
     el.firstElementChild.animate([
       {transform:'scale(1)'},{transform:'scale(1.25) rotate(12deg)',filter:'brightness(1.4)'},
       {transform:'scale(1)'}
@@ -538,14 +540,15 @@ function guidePanel(s,win={}) {
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{
-    const workshop=workshopPicture(s,goal,step,quote)
+    const workshop=workshopPicture(s,goal,quote)
     if(step==='layout') more+=workshopComparison(s)
     const voice=more.includes('passage-note')?'':careerRemark(s,goal,step)
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+
       (workshop?'':voice)
     details=expansion+workshop+details
-    if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s,step==='supply'||step==='care')
+    if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s)
+    if(goal.key==='supply'||goal.key==='care') more+=workshopEstimate(s)
     if(proposal) return header+goalPreview(s,goal,details,more,tip)+(workshop?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''

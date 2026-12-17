@@ -252,7 +252,7 @@ def play(browser, choice, width, height):
             updateUI(true)
         }""")
         assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
-        assert js("state.accounts.some(a=>a.amount===360) && $('#guide').dataset.goal==='paidStreak'")
+        assert js("state.accounts.some(a=>a.amount===360) && $('#guide').dataset.goal==='order'")
         capture('invoice')
 
         # Inspect the follow-up without signing. A manual stock purchase alone cannot accept it.
@@ -276,7 +276,7 @@ def play(browser, choice, width, height):
         assert 'Weitere Serie prüfen' not in guide.inner_text() and not guide.locator('.opening-investment').count()
         capture('receipt')
         # A receipt is cash today. It enters the three-month comparison at the next closing.
-        assert js("nextGuideGoal(state).key==='paidStreak' && nextGuideGoal(state).score==='0 / 3'")
+        assert js("nextGuideGoal(state).title==='Folgeauftrag wählen' && !nextGuideGoal(state).score")
         before = js('state.money')
         # A player can still reinvest the receipt immediately by pinning research.
         activate(guide.locator('[data-action="panel:career"]').first)
@@ -307,7 +307,7 @@ def play(browser, choice, width, height):
             advance(135)
         else:
             assert js('state.money') == money
-        assert js("!state.talks && openDoorCount(state)===2 && $('#guide').dataset.goal==='paidStreak'")
+        assert js("!state.talks && openDoorCount(state)===2 && $('#guide').dataset.goal==='order'")
         assert primary.get_attribute('data-action') == 'reviewOffer:0'
     assert not errors, errors[:2]
     print(choice, width, 'Christmas forecast and observed results agree', observed, flush=True)

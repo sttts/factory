@@ -181,6 +181,12 @@ def play(browser, touch):
                 (head.querySelector('.goal-score')?.innerText||'')===star.dataset.score &&
                 star.getAttribute('aria-label').includes(star.dataset.score)
         }""", key), (key, label)
+        titles = {'order': 'Folgeauftrag wählen', 'supply': 'Material nachbestellen',
+                  'care': 'Maschine warten', 'paidStreak': 'Rentabel wirtschaften'}
+        if key in titles:
+            assert guide.locator('.guide-head b').inner_text() == titles[key], label
+            assert guide.locator('.workshop-picture').get_attribute('data-step') == key, label
+            assert bool(guide.locator('.workshop-progress').count()) == (key == 'paidStreak'), label
         button = page.locator(primary)
         assert button.is_visible() and button.is_enabled(), label
         actual = button.get_attribute('data-action')
@@ -275,7 +281,7 @@ def play(browser, touch):
     pending = guide.locator('.workshop-picture .receipt-pictures .open-receipt')
     lots = []
     for paid in range(3):
-        goal('paidStreak', 'reviewOffer:0')
+        goal('paidStreak' if paid else 'order', 'reviewOffer:0')
         assert settled.count() == paid and not pending.count()
         click(primary)
         assert js("!state.job && !state.orderQueue.length && orderCost(state,state.contracts[0]).net>0")
@@ -290,13 +296,13 @@ def play(browser, touch):
         # The first manual job reveals the missing material and the worn drive, without buying either.
         if not paid:
             cash = js('state.money')
-            goal('paidStreak', 'followGoal:vendors')
+            goal('supply', 'followGoal:vendors')
             click(primary)
             assert page.locator('#win-market [data-fold=vendors]').evaluate('e=>e.open')
             click('#win-market [data-fold=reorder] > summary')
             click('#win-market [data-action=autoBuy]')
             click('#win-market .title [data-action=close]')
-            goal('paidStreak', 'followGoal:care-' + js('machineKey(state.presses[0])'))
+            goal('care', 'followGoal:care-' + js('machineKey(state.presses[0])'))
             click(primary)
             click('#win-press0 [data-action=care]')
             click('#win-press0 .title [data-action=close]')
@@ -393,12 +399,12 @@ def play(browser, touch):
     if touch:
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
-        goal('paidStreak', 'reviewOffer:0')
+        goal('order', 'reviewOffer:0')
         click('#win-guide [data-fold=guide-stages] > summary')
         click('#win-guide .guide-page [data-action="panel:cash"]')
     else:
         assert js('state.money<0 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))'), js('[state.money,state.ledger]')
-        goal('paidStreak', 'reviewOffer:0')
+        goal('order', 'reviewOffer:0')
         click('#notifications [data-event=debit] button')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
@@ -413,7 +419,7 @@ def play(browser, touch):
     advance(421)
     assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
-    assert js("nextGuideGoal(state).key==='paidStreak' && personalWindow(state).length===0")
+    assert js("nextGuideGoal(state).key==='order' && personalWindow(state).length===0")
     capture('receipt')
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
@@ -431,7 +437,7 @@ def play(browser, touch):
 
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
-    goal('paidStreak')
+    goal('order')
     career('series')
     first = goal('series')
     if touch:
@@ -543,7 +549,7 @@ def play(browser, touch):
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
         assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
             personalWindow(state).length===0 && state.settlements.rows.length>=3""")
-        goal('paidStreak', 'reviewOffer:0')
+        goal('order', 'reviewOffer:0')
         career('invention')
         goal('invention', 'upgradePath:1')
         capture('waiting')

@@ -226,6 +226,7 @@ function workshopAdvice(s,goal,step,card) {
   if(step==='order') {
     const automatic=s.autoOrder||supervision(s,0,'sales')
     const tip=automatic?'Nur selbst gewählte Aufträge zählen. Du kannst den nächsten selbst annehmen.':
+      goal.key==='paidStreak'?'Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?':
       'Vergleiche Gewinn, Lieferfrist und den Geldbedarf bis zur Zahlung.'
     return show('cargo',tip,pick,automatic?button('Vertrieb','guideAuto:sales'):link('Zahlungskalender','cash'))
   }
@@ -245,10 +246,10 @@ function workshopAdvice(s,goal,step,card) {
 
   // Show the actual due date of the owner's next invoice, even if another customer pays first.
   const invoice=workshopInvoice(s)
-  const month=link('Monatsergebnis','stats')
-  if(invoice) return show('cargo','Die Ware ist beim Kunden. Die Rechnung ist noch offen.',link('Zahlungskalender','cash'),pick,month)
+  const ledger=link('Kassenbuch','account')
+  if(invoice) return show('cargo','Die Ware ist beim Kunden. Die Rechnung ist noch offen.',link('Zahlungskalender','cash'),pick,ledger)
   const order=signedOrderStep(s,workshopOrder(s))
   const tip=order.blocked||s.purchase?.product===s.product?order.tip:
-    'Vergleiche die Kalkulation mit der Abrechnung. Bleibt auch im Monat Gewinn?'
-  return show('cargo',tip,order.action,month,pick)
+    'Vergleiche die Kalkulation mit der Abrechnung. Über drei Aufträge muss der Betrieb mehr einnehmen als ausgeben.'
+  return show('cargo',tip,order.action,ledger,pick)
 }

@@ -128,11 +128,13 @@ function guidePlant(s) {
   return best
 }
 
+const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestellen',care:'Maschine warten'}
+
 // Save identifiers, never the translated headline, current quote or an object reference.
 // An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
-  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
+  ...workshopTitles,...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
   paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
@@ -242,19 +244,36 @@ function passageLesson(s) {
   return {title:guideTitles.layout,score:progress+' / 2',progress,step:'layout',instruction}
 }
 
-// Advice can follow a shipment or a repair while the chosen goal and its counter stay fixed.
+// The action can change while the financial goal keeps the same evidence.
 function workshopStep(s,goal=s.guideTarget) {
-  if(!goal||goal.missing||!['layout','choice','paidStreak'].includes(goal.key)) return ''
+  if(!goal||goal.missing) return ''
+  if(Object.hasOwn(workshopTitles,goal.key)) return goal.key
+  if(!['layout','choice','paidStreak'].includes(goal.key)) return ''
   if(goal.key==='layout') return goal.step||passageLesson(s).step
-  const order=workshopOrder(s),invoice=workshopInvoice(s)
+  const order=workshopOrder(s)
   if(!order&&goal.key==='paidStreak'&&paidWindow(s,personalWindow(s))<=0) return 'cash'
-  if(!order&&!invoice) return 'order'
+  return workshopAction(s,order)
+}
+function workshopAction(s,order) {
+  if(!order&&!workshopInvoice(s)) return 'order'
   if(s.job&&!s.purchase&&!s.autoBuy&&!supervision(s,0,'buying')&&!dockMissing(s,s.product)) {
     const stock=stockForecast(s,s.product)
     const {missing}=purchaseWindow(s,stock)
     if(missing&&purchaseLot(s,s.product,missing,stock.qty)) return 'supply'
   }
   return order&&workshopDrive(s)?'care':'review'
+}
+
+// After the first personal payment, buying, service and the next offer are actions within the same three-order run.
+function workshopFocus(s) {
+  if(personalWindow(s).length||workshopInvoice(s)) return 'paidStreak'
+  const action=workshopAction(s,workshopOrder(s))
+  return action==='review'?'paidStreak':action
+}
+function currentGoalKey(s) {
+  const key=s.guideTarget.key
+  if(Object.hasOwn(workshopTitles,key)||key==='paidStreak'&&!s.ambition) return workshopFocus(s)
+  return key
 }
 
 // Keep the opening and every chosen subject steady until the player earns or changes it.
@@ -369,7 +388,8 @@ function automaticStepOver(s,goal) {
 // The unpinned album can wake at a new month or on a new payment. Rendering is read-only.
 function syncCareerGoal(s) {
   const goal=s.guideTarget
-  if(!goal||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
+  const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
+  if(!goal||finishedStep||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
     goal.key==='reserve'&&careerDone(s,'reserve')&&s.money>=operatingReserve(s)||
     goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')

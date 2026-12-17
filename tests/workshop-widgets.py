@@ -82,7 +82,39 @@ def play(browser, width, options):
             assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
         assert len(lines) == 7, lines
 
-    def show(step, setup='', goal='paidStreak', label=None):
+    # The chapter has six lessons. Outstanding invoices and shortfalls are states of the sixth.
+    titles = {'flow': 'Ersten Auftrag verfolgen', 'layout': 'Durchgang verbessern',
+              'order': 'Folgeauftrag wählen', 'supply': 'Material nachbestellen', 'care': 'Maschine warten',
+              'paidStreak': 'Rentabel wirtschaften', 'profit': 'Erster Gewinnmonat'}
+    widgets = {'flow': '.workshop-path', 'layout': '.workshop-choices', 'order': '.workshop-offer',
+               'supply': '.workshop-stock', 'care': '.workshop-service', 'paidStreak': '.workshop-progress',
+               'profit': '.workshop-bars'}
+    checked = set()
+    headings = {lang: set() for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']}
+
+    def check_lesson(step):
+        expected = titles[step]
+        heading = guide.locator('.guide-head b')
+        assert heading.inner_text() == expected, guide.inner_text()
+        assert page.locator('#guide span').inner_text() == expected
+        assert js('goalHelp()').startswith(expected + ' · ')
+        assert picture.locator(widgets[step]).count() == 1
+        assert picture.locator(','.join(widgets.values())).count() == 1
+        if step in ('order', 'supply', 'care'):
+            assert not guide.locator('.receipt-pictures,.workshop-banner,.goal-score').count()
+            assert not js("$('#guide').dataset.score")
+        if width == 360 and step not in checked:
+            for lang, seen in headings.items():
+                select_language(page, lang)
+                title = heading.inner_text()
+                assert title and (title == expected) == (lang == 'de') and title not in seen, (step, lang, title)
+                assert js('goalHelp()').startswith(title + ' · ')
+                assert page.locator('#guide span').inner_text() == title
+                assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (step, lang)
+                seen.add(title)
+            checked.add(step)
+
+    def show(step, setup='', goal='auto', label=None):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,112350)
@@ -93,31 +125,34 @@ def play(browser, width, options):
             updateUI(true)
             openPanel('guide')
         }""")
-        assert picture.get_attribute('data-step') == step, guide.inner_text()
+        lesson = 'paidStreak' if step in ('review', 'cash') else step
+        assert picture.get_attribute('data-step') == lesson, guide.inner_text()
+        check_lesson(lesson)
         assert guide.locator('.primary-action').evaluate(
             'b=>b.getBoundingClientRect().bottom<=b.closest(".content").getBoundingClientRect().bottom+1'), step
-        if step in ('order', 'review', 'cash'):
+        if lesson == 'paidStreak':
             check_banner(guide)
         capture(label or step)
         if step in ('supply', 'care'):
-            # These decisions come first. The same receipt is available just below in the accounts.
+            # The signed lot remains accessible without another three-order widget.
             details = guide.locator('[data-fold=own-payments]')
-            assert details.locator('.workshop-progress').is_hidden()
+            assert not details.evaluate('el=>el.open')
             activate(details.locator('summary'))
-            assert details.locator('.order-figures dd').first.inner_text() == str(js('state.job.qty'))
+            assert str(js('state.job.qty')) + ' × ' in details.inner_text()
+            assert 'Kosten · Schätzung' in details.inner_text() and 'Marge · Schätzung' in details.inner_text()
             activate(details.locator('summary'))
-        if width == 360 and (step in ('flow', 'supply', 'care') or label == 'pending'):
+        if width == 360 and (step in ('flow', 'order', 'supply', 'care') or label == 'pending'):
             check_voice()
 
     # The first shipment has prepaid inputs. The guide paints the actual press and outgoing truck.
-    show('flow', goal='auto')
+    show('flow')
     if touch:
         assert picture.locator('.workshop-path b').evaluate_all("""labels=>labels.length===4&&
             labels.every(b=>b.offsetHeight<2*parseFloat(getComputedStyle(b).lineHeight))""")
     assert picture.locator('canvas').count() == 2
     assert picture.locator('canvas').evaluate_all("""items=>items.every(c=>
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v))""")
-    show('layout', 'for(let i=0;i<1320;i++) tick(s,step/secondsPerDay,true);', goal='auto')
+    show('layout', 'for(let i=0;i<1320;i++) tick(s,step/secondsPerDay,true);')
     assert '25 M' in picture.inner_text() and picture.locator('.mug').count() == 2
     assert guide.locator('[data-action=compareDoor]').first.is_visible()
 
@@ -131,7 +166,20 @@ def play(browser, width, options):
     }''')
     text = picture.inner_text()
     assert all(v in text for v in ['Kosten · Schätzung', 'Marge · Schätzung', *quote]), text
-    assert receipts.locator('.unpaid').count() == 3
+    # The chapter link opens the financial goal even when the automatic guide points at the offer.
+    activate(guide.locator('[data-action="panel:career"]').first)
+    career = page.locator('#win-career')
+    active = career.locator('.goal-card[aria-current=true]')
+    assert active.locator('strong').inner_text() == titles['order']
+    assert js("buttonHelp(document.querySelector('#win-career [aria-current=true] [data-action=goalOpen]'))").startswith(titles['order'])
+    activate(career.locator('.chapter-checks [data-action="goalPreview:paidStreak"]'))
+    preview = page.locator('#win-goalPreview')
+    assert preview.locator('.guide-head b').inner_text() == titles['paidStreak']
+    assert preview.locator('.receipt-pictures .unpaid').count() == 3
+    assert not preview.locator('.workshop-offer').count()
+    activate(preview.locator('[data-action=goalBack]'))
+    activate(active.locator('[data-action=goalOpen]').last)
+    check_lesson('order')
     show('supply', idle + 's.contracts[1].qty=84;selectOrder(s,s.contracts[1]);s.stock[1]=6;')
     assert 'Jetzt bestellbar · 72' in picture.inner_text() and 'Fehlt 78' in picture.inner_text()
     assert picture.locator('.workshop-track').evaluate_all("""bars=>bars.length===3&&
@@ -235,8 +283,8 @@ def play(browser, width, options):
         select_language(page, lang)
         assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
         assert ('Betrieb im Minus' in receipts.inner_text()) == (lang == 'de'), lang
-        titles = receipts.locator('.order-figures dt').all_inner_texts()
-        assert ('Anzahl' in titles) == (lang == 'de'), (lang, titles)
+        labels = receipts.locator('.order-figures dt').all_inner_texts()
+        assert ('Anzahl' in labels) == (lang == 'de'), (lang, labels)
 
     # Three paid invoices with positive margins and exactly zero operating cash still earn no check.
     show('cash', two + "book(s,-152,'Löhne','payroll');invoice('Eisen',1,12);", label='even')
@@ -247,6 +295,8 @@ def play(browser, width, options):
     activate(guide.locator('[data-action="panel:career"]').first)
     assert chapter.locator('i.missed').inner_text() == '✕'
     assert not chapter.locator('.passed').count()
+    if width == 360:
+        assert checked == set(titles)
     assert not errors, errors
     page.close()
     print(f'{width}px workshop goal views passed')

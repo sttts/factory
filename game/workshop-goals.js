@@ -9,20 +9,26 @@ function workshopProgress(s) {
   return '<section class="workshop-progress">'+workshopBanner()+personalReceipts(s)+'</section>'
 }
 
-// The preview and the selected goal use the same live facts. The action group owns every decision.
-function workshopPicture(s,goal,step,quote) {
+// A different next action never changes the picture of a pinned goal.
+function workshopPicture(s,goal,quote) {
   if(goal.missing) return ''
-  const progress=goal.key==='paidStreak'&&['order','review','cash'].includes(step)?workshopProgress(s):''
-  let picture=''
-  if(step==='flow') picture=workshopFlow(s)
-  if(step==='layout') picture=workshopPassage(s,quote,goalCaption(goal))
-  if(step==='order') picture=workshopOffer(s)
-  if(step==='review') picture=workshopReview(s,goal)
-  if(step==='supply'||goal.key==='buying') picture=workshopSupplies(s)
-  if(step==='care') picture=workshopService(s)
-  if(goal.key==='profit') picture=workshopProfit(s)
-  if(!picture&&!progress) return ''
-  return '<section class="workshop-picture" data-step="'+(step||goal.key)+'">'+progress+picture+'</section>'
+  const lesson=goal.step||goal.key
+  let picture
+  switch(lesson) {
+    case 'flow':picture=workshopFlow(s);break
+    case 'layout':picture=workshopPassage(s,quote,goalCaption(goal));break
+    case 'order':picture=workshopOffer(s);break
+    case 'supply':picture=workshopSupplies(s);break
+    case 'care':picture=workshopService(s);break
+    case 'paidStreak':picture=workshopProgress(s)+workshopReview(s);break
+    case 'profit':picture=workshopProfit(s);break
+    case 'buying':picture=workshopPurchases(s);break
+  }
+  return picture?'<section class="workshop-picture" data-step="'+lesson+'">'+picture+'</section>':''
+}
+
+function workshopTruck(s) {
+  return businessPicture('shipping:'+shopEra(s),()=>freightTruck(0,0,234,year(s),{n:0}))
 }
 
 // Material is already paid for while the lorry is still outside. Finished and loaded are distinct counts.
@@ -31,12 +37,11 @@ function workshopFlow(s) {
   const station=press?'<canvas data-goal-machine="'+machineKey(press)+'"></canvas>':toolMark('machines')
   const packed=packedOnLine(s,s.job)
   const stop=(art,label,value)=>'<div>'+art+'<b>'+label+'</b><small>'+value+'</small></div>'
-  const truck=businessPicture('shipping:'+shopEra(s),()=>freightTruck(0,0,234,year(s),{n:0}))
   return '<b>'+s.job.qty+' × '+product.name+'</b><div class="workshop-path">'+
     stop(sampleImage(s.product,true),product.material,s.purchase?.product===s.product?'Unterwegs':'Vorrat')+
     stop(station,'Fertigung',press?.name||buildables[press?.type]?.[0]||'—')+
     stop(sampleImage(s.product,false),'Verpackt',packed+' / '+s.job.qty)+
-    stop(truck,'Verladen',s.delivered+' / '+s.job.qty)+'</div>'
+    stop(workshopTruck(s),'Verladen',s.delivered+' / '+s.job.qty)+'</div>'
 }
 
 // The two ticks describe the physical crossing and the shift plan, regardless of the trial result.
@@ -69,24 +74,42 @@ function workshopComparison(s) {
     meter(100*days/MONTH)+counts+'</div>')
 }
 
+function workshopQuote(cost,margin) {
+  return row('Kosten · Schätzung',bankMark(cost))+row('Marge · Schätzung',profitLabel(margin))
+}
+
 function workshopOffer(s) {
   const id=s.product,order=automaticOrder(s,id)
   const {income,net,minimum,issue}=openingBudget(s,id,order)
   const due=order.spot?'Der Käufer zahlt bei Abholung.':'Lieferfrist · '+dateAt(order.due)
-  const quote=row('Kosten · Schätzung',bankMark(bankAmount(income-net)))+row('Marge · Schätzung',profitLabel(net))+
+  const quote=workshopQuote(bankAmount(income-net),net)+
     (issue?'<small class="loss">'+issue+'</small>':minimum<0?row('Fehlbetrag',unitMark(-minimum)):'')
   return '<div class="workshop-offer">'+sampleImage(id,false)+'<div><b>'+order.name+'</b>'+
     '<div>'+order.qty+' × '+products[id].name+'</div><small>'+due+'</small></div></div>'+quote
 }
 
-function workshopReview(s,goal) {
-  const invoice=workshopInvoice(s)
-  if(invoice) return goal.key==='paidStreak'?'':row(invoice.name,'Erwartet im '+dateAt(invoice.month))
+// The parts buyer and mechanic can check the current job without seeing a second goal.
+function workshopEstimate(s) {
   const order=workshopOrder(s)
-  const entry=orderEntries(s).find(e=>e.order===order)
+  if(!order) return ''
+  const {qty,cost,margin}=receiptFigures(order)
+  const totals=cost==null?'':workshopQuote(cost/100,margin/100)
+  return panelFold('own-payments','Abrechnung zeigen',row(order.name,qty+' × '+products[order.product].name)+totals)
+}
+
+function workshopReview(s) {
+  const entry=orderEntries(s).find(e=>personalOrder(e.order))
+  if(!entry||workshopInvoice(s)) return ''
+  const {order}=entry
   const label=entry.stage==='queued'?'Warteliste':entry.stage==='pickup'?'Wartet auf Abholung':'Noch zu verladen'
   const qty=entry.stage==='pickup'?order.qty:order.qty-entry.done
   return row(label,qty+' × '+products[order.product].name)+meter(100*entry.done/order.qty)
+}
+
+// The purchasing challenge measures received loads, independently of today's supplier quote.
+function workshopPurchases(s) {
+  const received=s.purchasesLearned||0
+  return '<div class="workshop-stock">'+workshopTruck(s)+'<div><b>Wareneingang</b>'+meter(100*received/3)+'</div></div>'
 }
 
 // Compare the same affordable basket at each supplier. The notch is the point at which stock runs out.

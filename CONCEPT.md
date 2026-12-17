@@ -146,6 +146,8 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
 
+Give each lesson one heading and one illustration. Use that heading on the star, career card, tooltip and detail window. A supplier comparison or a worn machine has its own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
+
 1. **Follow the first order.** Show the order quantity and product on the material path. Follow the prepaid delivery and then the first machine. The star, goal window, career card and tooltips name the same task. The first load on the parts cart starts the next lesson. The first finished product earns a milestone.
 2. **Improve the passage.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.

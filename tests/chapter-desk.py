@@ -414,9 +414,13 @@ def play(engine, width, height):
         assert '48 × Werkzeugkästen' in guide.inner_text()
         assert guide.locator('.meter i').first.evaluate('e=>parseFloat(e.style.width)') == 20
         assert 'Vergleiche die Kalkulation mit der Abrechnung.' in guide.inner_text()
+        assert 'Über drei Aufträge' in guide.inner_text() and 'Monatsergebnis' not in guide.inner_text()
+        pinned = guide.locator('.workshop-picture[data-step=paidStreak] .workshop-progress')
+        assert pinned.is_visible()
         assert primary.get_attribute('data-action') == follow
         js("""state.stock[1]=0;for(const p of state.presses) p.state='Material fehlt';updateUI(true)""")
         assert primary.get_attribute('data-action') == 'followGoal:vendors'
+        assert pinned.is_visible() and not guide.locator('.workshop-stock').count()
         act(primary)
         assert page.locator('#win-market').is_visible() and js('marketIndex===1 && !state.purchase')
         act(page.locator('#win-market [data-action=close]'))
@@ -426,6 +430,7 @@ def play(engine, width, height):
         assert primary.get_attribute('data-action') == follow
         assert 'Wartet auf Lieferung' in guide.inner_text()
         js("""state.purchase=null;state.stock[1]=100;state.presses[0].health=0;updateUI(true)""")
+        assert pinned.is_visible() and not guide.locator('.workshop-service').count()
         assert primary.get_attribute('data-action') == 'followGoal:care-a1'
         act(primary)
         assert page.locator('#win-press0 [data-action=service]').first.is_visible()

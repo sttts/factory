@@ -45,7 +45,7 @@ function milestoneRoute(s,key,choices) {
   }
   const next=key==='paidDuo'&&!choices.has(key)?'parallel':key==='operated'&&!choices.has(key)?'branch':
     key==='magnate'?'control':key
-  if(next===s.guideTarget.key) return {action:'goalOpen'}
+  if(next===currentGoalKey(s)) return {action:'goalOpen'}
   if(choices.has(next)) return {action:'goalPreview:'+next}
   if(next==='reserve'||next==='paidCash') return {action:'panel:cash'}
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
@@ -85,6 +85,9 @@ function careerMilestones(s,index,choices) {
 const goalStories={
   flow:['delivery','Folge der ersten Lieferung bis zum Teilewagen.'],
   layout:['door','Baue eine zweite Tür und versetze die Pausen.'],
+  order:['hand','Wähle selbst, für wen du als Nächstes produzierst.'],
+  supply:['stock','Bestelle das fehlende Material, bevor der Vorrat ausgeht.'],
+  care:['machine','Plane die Wartung, bevor die Maschine ausfällt.'],
   choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
   paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
   paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
@@ -164,6 +167,10 @@ function goalCandidate(s,key,choices=careerOptions(s)) {
 }
 function proposalGoal(s,target) {
   const {key,product,threshold}=target
+
+  // Keep the original label on an expired lesson while its preview is open.
+  if(Object.hasOwn(workshopTitles,key)&&workshopFocus(s)!==key)
+    return {key,title:guideTitles[key],score:'',missing:'Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'}
   const preview={...s,guideTarget:target,ambition:key,ambitionAt:key==='lead'?product:threshold}
   return nextGuideGoal(preview)
 }
@@ -188,8 +195,9 @@ function careerProgress(s,goal) {
 }
 function showGoalHint(current,bubble) {
   const s=state
-  const key=current.closest('.goal-card')?.dataset.goal||s.guideTarget.key
-  const active=key===s.guideTarget.key
+  const selected=currentGoalKey(s)
+  const key=current.closest('.goal-card')?.dataset.goal||selected
+  const active=key===selected
   const target=active?s.guideTarget:goalCandidate(s,key)
   if(!target) return false
   const goal=active?nextGuideGoal(s):proposalGoal(s,target)
@@ -228,6 +236,7 @@ function careerRemark(s,goal,step) {
     third:'„Die dritte Linie hätte Platz im Briefkopf. In der Halle messen wir lieber nach.“',
     buying:'„Beim dritten Wareneingang dürfen Sie sich zum Einkaufsexperten erklären. Ich zähle mit.“',
     delegated:'„Dreimal haben Sie selbst bestellt. Sie wollten sicher nur wissen, worauf es beim Bewerbungsgespräch ankommt.“',
+    order:'„Der Kunde schreibt »dringend«. Ich habe nachgesehen, ob er auch »lukrativ« meint.“',
     paidStreak:step==='review'&&workshopInvoice(s)?'„Für »bezahlt« habe ich einen Stempel, Chef. Den Haken gibt’s nur bei positivem Cashflow.“':
       '„Drei Rechnungen, Chef. Wenn nach allen Kosten Geld übrig ist, rahme ich den Kontoauszug ein.“',
     paidCash:s.settlements.rows.length?'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“':'',

@@ -72,6 +72,42 @@ test('a personal contract guides ordering, one necessary purchase and service wi
     'review','review followGoal:order-2','care followGoal:care-a1','review','review followGoal:order-2',true,true,true])
 })
 
+test('the first manual run has distinct decisions and keeps its accounts between later orders',()=>{
+  const results=guide(`
+    let s=startShift(undefined,0,112350)
+    arrangeWorkshop(s,0)
+    for(let i=0;i<60*700&&!careerDone(s,'receipt');i++) tick(s,step/secondsPerDay,true)
+    if(!careerDone(s,'receipt')||s.purchase||s.job||s.stock[0]) throw Error('Expected the end of the prepaid run')
+    const steps=[]
+    function record() {
+      const g=selectedGoal(s)
+      steps.push([g.key,g.title,g.score].join('|'))
+      if(selectedGoal(deserialize(serialize(s))).key!==g.key) throw Error('Changed after reload')
+    }
+    record()
+    chooseAmbition(s,'order')
+    selectOrder(s,s.contracts[0])
+    record()
+    syncCareerGoal(s)
+    chooseAmbition(s,'supply')
+    if(!orderMaterials(s,72)) throw Error('Supply order failed')
+    record()
+    syncCareerGoal(s)
+    chooseAmbition(s,'care')
+    const o=workshopDrive(s)
+    service(s,o)
+    if(!o.service) throw Error('Service failed')
+    record()
+    for(let i=0;i<60*1000&&!personalWindow(s).length;i++) tick(s,step/secondsPerDay,true)
+    if(s.job||s.ambition||!personalWindow(s).length) throw Error('Missing first receipt')
+    record()
+    steps.push(advice(s))
+    steps
+  `)
+  assert.deepEqual([...results],['order|Folgeauftrag wählen|','supply|Material nachbestellen|','care|Maschine warten|',
+    'paidStreak|Rentabel wirtschaften|0 / 3','paidStreak|Rentabel wirtschaften|1 / 3','order reviewOffer:0'])
+})
+
 test('after a changeover the technician goes to the installed drive, never an unused founding press',()=>{
   const results=guide(`
     const s=startShift()

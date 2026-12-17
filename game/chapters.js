@@ -3,7 +3,7 @@
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const chapters=[
   {title:'Die ersten Gewinne',finalGoal:'paidStreak',
-    goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
+    goals:['layout','order','supply','care','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',finalGoal:'reserve',
     goals:['quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],

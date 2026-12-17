@@ -39,7 +39,7 @@ test('only a real labelled shipment retires a pinned house brand',()=>{
     const after=deserialize(serialize(s))
     ;[before.key,labelled,after.achievements.brand.qty,after.ambition,nextGuideGoal(after,null).key]
   `)
-  assert.deepEqual([...results],['brand',1,120,undefined,'paidStreak'])
+  assert.deepEqual([...results],['brand',1,120,undefined,'order'])
 })
 
 test('an eligible repeat quote or a signed order points to a specific buyer',()=>{
@@ -281,7 +281,7 @@ for(const product of [0,1,9,16]) test('only cart loading and dispatch change the
         if(!changes) {
           const g=selectedGoal(s)
           if(!s.cart.load||g.key!=='layout'||g.title!=='Durchgang verbessern'||g.score!=='0 / 2') throw Error(current)
-        } else if(!s.deliveries||s.guideTarget.key!=='paidStreak'||selectedGoal(s).score!=='0 / 3') throw Error(current)
+        } else if(!s.deliveries||selectedGoal(s).key!=='order'||selectedGoal(s).title!=='Folgeauftrag wählen'||selectedGoal(s).score) throw Error(current)
         before=current
         changes++
       }
@@ -306,7 +306,7 @@ for(const product of [0,1,9,16]) test('three automated receipts cannot make the 
       if(s.settlements.rows.length>=3) break
     }
     ;[s.settlements.rows.length===3,s.purchasesLearned||0,!!s.careerChoice,
-      careerDone(s,'chapter1'),afterDispatch===JSON.stringify(s.guideTarget),s.guideTarget.key,selectedGoal(s).score]
+      careerDone(s,'chapter1'),afterDispatch===JSON.stringify(s.guideTarget),selectedGoal(s).key,selectedGoal(s).score]
   `)
-  assert.deepEqual([...results],[true,0,false,false,true,'paidStreak','0 / 3'])
+  assert.deepEqual([...results],[true,0,false,false,true,'order',''])
 })

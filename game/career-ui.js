@@ -72,7 +72,11 @@ function careerOptions(s) {
 
   if(passageAvailable(s)&&!s.remodel) add('layout','',passageLesson(s))
   if(!s.careerChoice) add('choice','0 / 1')
-  if(!careerDone(s,'paidStreak')) add('paidStreak',paymentProgress(s,personalWindow(s)).score)
+  if(!careerDone(s,'paidStreak')) {
+    const focus=workshopFocus(s)
+    if(focus!=='paidStreak'&&!passageAvailable(s)) add(focus,'')
+    add('paidStreak',paymentProgress(s,personalWindow(s)).score)
+  }
   if(lines>1&&!provenPair(s)) add('paidDuo',paidDuoProgress(s,true)+' / 2')
   const plant=owned.find(p=>!p.firstOperation)
   if(plant&&!careerDone(s,'operated')) add('operated','0 / 1',{plant})
@@ -651,7 +655,7 @@ function personalReceipts(s) {
 }
 
 // Match the original estimate by lot. A later order for the same product can have different terms.
-function personalLedger(s,showProgress=false) {
+function personalLedger(s) {
   const rows=personalWindow(s)
   const evidence=rows.map(r=>{
     const estimate=s.lastBill?.lotId===r.lotId&&s.lastBill.estimate
@@ -660,8 +664,7 @@ function personalLedger(s,showProgress=false) {
       row('Betrieb seit voriger Zahlung',signedCents(paymentChange(r)))
   }).join('')
   const total=rows.length===3?row('Betrieb über drei Zahlungen',signedCents(paidWindow(s,rows))):''
-  const progress=showProgress?workshopProgress(s):''
-  return progress||evidence?panelFold('own-payments','Abrechnung zeigen',progress+evidence+total):''
+  return evidence?panelFold('own-payments','Abrechnung zeigen',evidence+total):''
 }
 
 // Each column ends at one payment. Equal height above and below zero means equal operating cash.
