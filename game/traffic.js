@@ -11,7 +11,7 @@ const streetLanes=[
   {fixed:19.19,vertical:true,dir:-1,start:-27,speed:1.72,spacing:48}
 ]
 const scooterDebut=releaseMonth(2019,6)
-const turnDistance=3.65
+const turnDistance=3.65,turnClearance=.04
 const crossroads={x:17.5,y:16.5,w:2.68,d:2.68}
 
 // Each direction gets five seconds of green, one of amber and two for clearing the junction.
@@ -113,9 +113,9 @@ function roadBody(x,y,vertical,length,width) {
 function roadOverlap(a,b,gap=0) {
   return Math.abs(a.x-b.x)<a.w+b.w+gap&&Math.abs(a.y-b.y)<a.d+b.d+gap
 }
-function nearDriveways(car) {
-  const reach=gateReach[streetLanes[car.lane].vertical?1:0]
-  return car.p>=-reach&&car.p<=reach
+function nearDriveways(car,dt=0) {
+  const lane=streetLanes[car.lane],reach=gateReach[lane.vertical?1:0]
+  return car.p+lane.speed*dt>=-reach&&car.p<=reach
 }
 function streetLength(car,modern) {
   if(car.lane>=2) return car.scooter?1.22:1.8
@@ -335,14 +335,14 @@ function freeRoute(t,pose,distance,road) {
   const next=fleetBody(proposed),corner=cornerSpace(proposed)
   for(const other of bodies) {
     if(other.trip===t) continue
-    if(sameGate(next,other)||corner&&roadOverlap(corner,other,.04)) return 0
+    if(sameGate(next,other)||corner&&roadOverlap(corner,other,turnClearance)) return 0
     if(!roadOverlap(next,other,.1)) continue
     if(!roadOverlap(body,other,.1)) return 0
 
     // A turn reserves .04 tiles of lateral clearance. Keep that margin while leaving
     // the junction or entering the final driveway beside a stationary car.
     const lateral=pose.vy?Math.abs(next.x-other.x)-next.w-other.w:Math.abs(next.y-other.y)-next.d-other.d
-    if(!pose.turn&&lateral>=.04&&(pose.end||roadOverlap(body,crossroads))) continue
+    if(!pose.turn&&lateral>=turnClearance&&(pose.end||roadOverlap(body,crossroads))) continue
     if((other.x-body.x)*pose.vx+(other.y-body.y)*pose.vy>=0) return 0
   }
   return distance
@@ -460,12 +460,17 @@ function streetGap(body,{vertical,dir},seconds,bodies,count) {
   let gap=stopDistance(body,vertical?0:dir,vertical?dir:0,seconds,bodies)
   for(let i=0;i<count;i++) {
     const other=bodies[i]
+
+    // A rider already inside a reserved turn must clear it. The actual vehicle still blocks its own lane.
+    if(other.turn&&roadOverlap(body,other,turnClearance)) continue
+
+    // Include obstructions along the entire approach to the driveway.
     const dx=dir*(other.x-body.x),dy=dir*(other.y-body.y)
     if(vertical) {
-      if(dy<=0||dy>9||Math.abs(dx)>=other.w+body.w+.08) continue
+      if(dy<=0||Math.abs(dx)>=other.w+body.w+.08) continue
       gap=Math.min(gap,dy-body.d-other.d-.42)
     } else {
-      if(dx<=0||dx>9||Math.abs(dy)>=other.d+body.d+.08) continue
+      if(dx<=0||Math.abs(dy)>=other.d+body.d+.08) continue
       gap=Math.min(gap,dx-body.w-other.w-.42)
     }
   }
@@ -475,7 +480,7 @@ function streetGap(body,{vertical,dir},seconds,bodies,count) {
 function moveStreetCars(traffic,bodies,dt,modern,month) {
   const {cars,seconds}=traffic
   const first=bodies.length
-  for(const car of cars) if(nearDriveways(car)) bodies.push(streetBody(car,modern))
+  for(const car of cars) if(nearDriveways(car,dt)) bodies.push(streetBody(car,modern))
 
   // Beyond the last driveway only the car ahead can slow us down, including a queue backing out of town.
   const leaders=[]
@@ -483,7 +488,7 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
   for(let i=cars.length-1;i>=0;i--) {
     const car=cars[i],route=streetLanes[car.lane],leader=leaders[car.lane]
     car.passenger??=passengerNumber(car,seconds-dt)
-    const body=nearDriveways(car)?bodies[--next]:null
+    const body=nearDriveways(car,dt)?bodies[--next]:null
     leaders[car.lane]=car
     const separation=leader?(streetLength(car,modern)+streetLength(leader,modern))/2:0
     let space=leader?leader.p-car.p-separation-.42:Infinity
@@ -505,13 +510,27 @@ function moveStreetCars(traffic,bodies,dt,modern,month) {
   for(let lane=0;lane<streetLanes.length&&cars.length<streetCarLimit;lane++) {
     const route=streetLanes[lane]
     const lead=cars.find(c=>c.lane===lane)
-    if(!lead||lead.p>=route.spacing-streetLimit) cars.unshift(streetCar(lane,lead?lead.p-route.spacing:-streetLimit,seconds,month))
+    if(lead&&lead.p<route.spacing-streetLimit) continue
+
+    // A sparse lane in an older save must refill from the edge, never inside an occupied driveway.
+    const entry=lead?Math.min(lead.p-route.spacing,route.speed*dt-streetLimit):-streetLimit
+    cars.unshift(streetCar(lane,entry,seconds,month))
   }
 }
 
 function advanceRoads(s,dt) {
-  const n=s.network,seconds=motionTime(s),modern=year(s)>=1980
-  if(n.traffic) advanceGates(s,dt)
+  const seconds=motionTime(s)
+  if(s.network.traffic) advanceGates(s,dt)
+
+  // Resolve turns and street arrivals in order, even when an idle update spans several junctions.
+  while(dt>.5) {
+    dt-=.5
+    moveRoads(s,.5,seconds-dt)
+  }
+  moveRoads(s,dt,seconds)
+}
+function moveRoads(s,dt,seconds) {
+  const n=s.network,modern=year(s)>=1980
   const bodies=roadUsers(s,undefined,false)
   const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice(),s.month)
   traffic.seconds=seconds

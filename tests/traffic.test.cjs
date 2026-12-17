@@ -390,3 +390,71 @@ test('a rival returning to works nine frees the cycle lane and the steel deliver
   `)
   assert.deepEqual([...results],[.06,0,true,true,48])
 })
+
+test('a rider clears a reserved turn before a visitor pulls out and the supply truck can enter',()=>{
+  const results=model(checkRoad+`
+    const s=startShift(null,16,10)
+    s.purchase.arrives=4.5/secondsPerDay
+    const trip=s.network.meeting={from:1,to:4,kind:'alliance',car:1,departure:0,type:0,leg:0,offset:0,wait:0,returning:false}
+
+    // A long idle update used to carry a rider from inside the junction into the reserved turn.
+    const rider=p=>streetCar(3,p,0,0)
+    const approaching=rider(-18.3)
+    moveStreetCars({seconds:20,cars:[approaching]},roadUsers(s,undefined,false),20,false,0)
+    const turn=cornerSpace(trip)
+    const stopped=approaching.p<16.1&&!roadOverlap(streetBody(approaching,false),turn)
+
+    // In the saved queue the lead bicycle already occupies the turn, but the car is still in its bay.
+    const cars=Array.from({length:7},(_,i)=>({...rider(2.78+2.22*i),speed:0}))
+    s.network.traffic={seconds:0,cars,walkers:[]}
+    const lead=cars.at(-1)
+    if(!roadOverlap(streetBody(lead,false),turn)) throw Error('Missing turn conflict')
+    checkRoad(s)
+    let held=false
+    for(let i=0;i<60*30&&s.purchase;i++) {
+      const previous=lead.p
+      tick(s,step/secondsPerDay)
+      if(lead.p<previous||lead.p-previous>streetLanes[3].speed*step+1e-8) throw Error('Rider jumped')
+      if(roadOverlap(streetBody(lead,false),turn)) {
+        if(trip.offset||trip.leg) throw Error('Car turned into the rider')
+        held=true
+      }
+      checkRoad(s)
+    }
+    ;[stopped,held,lead.p>18.18,trip.returning||trip.leg>0,!s.purchase]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true])
+})
+
+test('a long update lets a visitor leave the junction before reserving the next turn',()=>{
+  assert.equal(model(checkRoad+`
+    const s=startShift(null,0,1)
+    s.purchase=null
+    const trip=s.network.meeting={from:3,to:9,kind:'alliance',car:0,departure:0,type:0,leg:2,offset:0,wait:0,returning:false}
+    const car=streetCar(0,-9.72,0,0)
+    s.network.traffic={seconds:0,walkers:[],cars:[car]}
+    checkRoad(s)
+    s.time=20/secondsPerDay
+    advanceRoads(s,20)
+    checkRoad(s)
+    trip.returning
+  `),true)
+})
+
+test('a sparse lane repopulates at the edge instead of spawning a car through a visiting director',()=>{
+  assert.equal(model(checkRoad+`
+    const s=startShift(null,1,35)
+    s.purchase=null
+    s.network.meeting={from:10,to:7,kind:'alliance',car:4,departure:0,type:0,leg:0,offset:1.65,wait:0,returning:false}
+
+    // A long gap in the old stream placed the next arrival directly on the moving car.
+    const lead=streetCar(0,-28.22,0,0)
+    s.network.traffic={seconds:0,walkers:[],cars:[lead]}
+    checkRoad(s)
+    s.time=.5/secondsPerDay
+    advanceRoads(s,.5)
+    checkRoad(s)
+    const entering=s.network.traffic.cars.find(c=>c.lane===0&&c!==lead)
+    entering.p<=-streetLimit+streetLanes[0].speed*.5
+  `),true)
+})
