@@ -199,17 +199,58 @@ def play(engine, width, height):
         # Completing the lesson reaches chapter two and leaves a manually pinned goal untouched.
         assert js("activeChapter(state)===1 && state.guideTarget.key==='automatic'")
         assert not fold('keepsake-chapter2').count()
-        js('''()=>{
+        assert panel.locator('.chapter-checks button').count() == 4
+
+        # Protect the balance through payroll. Neither three routines nor 90 days alone finish chapter two.
+        assert js('''()=>{
             const s=state
-            s.time=(s.month+1)*MONTH-.001
-            tick(s,step/secondsPerDay,true)
+            book(s,500,'Einlage','capital')
+            s.autoOrder=s.autoBuy=true
+            for(const o of workshopMotors(s)) o.auto=true
+            checkChapters(s)
+            while(!s.lost&&s.time<3*MONTH-.25) tick(s,.25,false)
+            const early=careerDone(s,'reserve')
+            tick(s,.25,false)
+            state=deserialize(serialize(s))
             refreshPanel(document.querySelector('#win-career'))
+            return !early&&state.achievements.reserve.since===0&&reserveStatus(state).days===90&&
+              careerDone(state,'routines')&&!careerDone(state,'chapter2')
+        }''')
+        assert panel.locator('.chapter-checks i.passed').count() == 2
+        assert not fold('keepsake-chapter2').count()
+
+        # Complete a paid research project and install its drive. Only a good piece proves the new stage.
+        assert js('''()=>{
+            const s=state
+            const project=workshopProject(s)
+            learn(s,project.tech)
+            for(let i=0;i<600&&s.research;i++) tick(s,.25,false)
+            const q=retrofitQuote(s,s.presses[0],true)
+            if(!orderRetrofit(s,q.token)) return false
+            updateUI(true)
+            return s.achievements.invention.tech===project.tech&&!careerDone(s,'modernize')&&!careerDone(s,'chapter2')
+        }''')
+        act(page.locator('#win-patents .title [data-action=close]'))
+        assert panel.is_visible() and fold('memories').evaluate('el=>el.open')
+        assert panel.locator('.chapter-checks i.passed').count() == 3
+        assert js('''()=>{
+            const s=state
+            for(let i=0;i<250&&!careerDone(s,'chapter2');i++) tick(s,.1,false)
+            refreshPanel(document.querySelector('#win-career'))
+            return s.achievements.modernize.machine===machineKey(s.presses[0])&&
+              s.achievements.chapter2.time===s.achievements.modernize.time&&activeChapter(s)===2&&
+              s.guideTarget.key==='automatic'
         }''')
 
         # The second certificate also has a readable story without unfolding the accounts.
         second = fold('keepsake-chapter2')
         act(second.locator(':scope > summary'))
-        assert 'Drei Monate' in second.inner_text() and not fold('album-proof-chapter2').evaluate('el=>el.open')
+        evidence = fold('album-proof-chapter2')
+        assert js('chapterStories[1]') in second.inner_text() and not evidence.evaluate('el=>el.open')
+        act(evidence.locator(':scope > summary'))
+        for label in ('Routine automatisieren', 'Rücklagen bilden', 'In die Zukunft investieren', 'Maschine modernisieren'):
+            assert label in evidence.inner_text(), evidence.inner_text()
+        act(evidence.locator(':scope > summary'))
         act(second.locator(':scope > summary'))
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
@@ -227,16 +268,21 @@ def play(engine, width, height):
             const s=state=startShift(state.identity)
             s.job=s.purchase=null
             s.autoOrder=s.autoBuy=false
-            s.time=15
-            careerFirst(s,'profit',{amount:8})
-            careerFirst(s,'reserve',{amount:s.money,required:65})
+            book(s,200,'Einlage','capital')
+            for(let i=0;i<3;i++) {
+                book(s,payroll(s)+costOfEnergy(s),'Erlös','sale')
+                s.time=(s.month+1)*MONTH
+                monthEnd(s)
+            }
+            if(!careerDone(s,'reserve')) throw Error('Missing reserve certificate')
+            s.time+=15
             s.deliveries=3
             chooseAmbition(s,'auto')
             book(s,8,'Erlös','sale')
             book(s,-21,'Löhne','payroll')
             for(const amount of [38,24,17]) {
                 if(amount===17) book(s,-82,'Löhne','payroll')
-                const sale={name:'Z',product:1,month:0,amount,mainMargin:2,qty:1,spot:true}
+                const sale={name:'Z',product:1,month:s.month,amount,mainMargin:2,qty:1,spot:true}
                 ensureLot(s,sale,'manual')
                 settleCustomer(s,sale)
             }
@@ -297,7 +343,7 @@ def play(engine, width, height):
             proof.focus()
             page.keyboard.press('Enter')
         text = guide.inner_text()
-        assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00', '63,00')) and 'Fehlbetrag' not in text, text
+        assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00', '300,00', 'Fehlbetrag', '217,00')), text
         act(guide.locator('[data-action="followGoal:compare"]').first)
         page.locator('#win-product').wait_for()
         assert js("state.money===83 && state.guideTarget.key==='paidStreak' && !state.job")
@@ -305,7 +351,7 @@ def play(engine, width, height):
         # A receivable is conditional. The same three actual receipts remain in the picture.
         js('''()=>{
             const s=state
-            const bill={name:'Z',product:1,amount:42,month:1,mainMargin:2,qty:1}
+            const bill={name:'Z',product:1,amount:42,month:s.month+1,mainMargin:2,qty:1}
             ensureLot(s,bill,'manual')
             s.accounts.push(bill)
             panels.replaceChildren()

@@ -225,9 +225,15 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     career.locator('.title [data-action=close]').first.click()
     assert goal.get_attribute('data-goal') == js('nextGuideGoal(state).key') == 'order'
     js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
-    assert js('state.achievements.quarter.amount>0 && state.achievements.reserve.required>0')
+
+    # A profitable quarter has closed, but only one month of the 90-day reserve is covered.
+    assert js("""()=>{
+        const r=reserveStatus(state)
+        return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
+            r.cash>=r.limit && r.limit===300 && Math.abs(r.days-30)<.01
+    }""")
     js("chooseAmbition(state,'invention');updateUI(true)")
-    assert primary.get_attribute('data-action') == 'upgradePath:1'
+    assert primary.get_attribute('data-action') == 'readTech:1'
 
     before = js('state.money')
     primary.click()
@@ -399,27 +405,38 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     }""")
     goal.click()
     page.locator('#deskMenu [data-destination=guide]').click()
+
+    # A study for another industry reserves no hardware. The current press needs both study and drive.
+    assert js('nextGuideGoal(state).funding.required') == 300 + 65 and 'Es fehlen 271 M' in panel.inner_text()
+    assert primary.get_attribute('data-action') == 'readTech:19' and 'Schnittholz' in panel.inner_text()
+    assert not panel.locator('.project-machine').count()
+    js("chooseAmbition(state,'invention',state.product,{tech:productTech(15)});updateUI(true)")
     target_cash = js('nextGuideGoal(state).funding.required')
-    assert target_cash == 124 and 'Es fehlen noch 30 M' in panel.inner_text()
-    assert abs(panel.locator('.goal-saving i').evaluate('e=>parseFloat(e.style.width)') - 9400 / target_cash) < 0.01
-    assert '24 × Werkzeugkästen' in panel.inner_text() and 'Schnittholz' in panel.inner_text()
-    assert not any(term in panel.inner_text() for term in ('Tiefster Kontostand', 'Holzlinie'))
-    assert primary.get_attribute('data-action') == 'followGoal:order-1'
+    assert target_cash == 300 + 150 + 24 and 'Es fehlen 380 M' in panel.inner_text()
+    assert panel.locator('.project-pair b').all_text_contents() == ['Stahlträger', 'Verbesserter Antrieb']
+    assert panel.locator('.project-pair span').all_text_contents() == ['150 M', '24 M']
+    assert not any(term in panel.inner_text() for term in ('Tiefster Kontostand', 'Holzlinie', 'Schnittholz'))
+    locked, free = panel.locator('.reserve-fund i').evaluate_all('bars=>bars.map(e=>parseFloat(e.style.width))')
+    assert abs(locked - 9400 / target_cash) < 0.01 and free == 0
+    assert primary.get_attribute('data-action') == 'readTech:25'
     calculation = panel.locator('[data-fold=funding-invention]')
     assert not calculation.evaluate('e=>e.open')
     calculation.locator('summary').click()
-    assert 'Fehlbetrag' in calculation.inner_text()
-    primary.click()
+    assert 'Fehlbetrag' in calculation.inner_text() and '24 × Werkzeugkästen' in calculation.inner_text()
+    income = calculation.locator('button[data-action]')
+    assert income.get_attribute('data-action') == 'followGoal:order-1'
+    income.click()
     assert page.locator('#win-order .order-slip[aria-expanded=true]').is_visible()
     assert js("$('#win-order').expandedOrder===state.job")
     page.keyboard.press('Escape')
     assert panel.is_visible() and calculation.evaluate('e=>e.open') and js('state.money===94')
     js("state.job=null;state.delivered=state.packed=0;state.accounts=[{month:17,amount:154,name:'Eil'}];updateUI(true)")
-    assert primary.get_attribute('data-action') == 'panel:cash' and '+154,00' in panel.inner_text()
+    assert income.get_attribute('data-action') == 'panel:cash' and '+154,00' in calculation.inner_text()
     js("state.accounts=[];updateUI(true)")
-    assert primary.get_attribute('data-action') == 'followGoal:compare' and '+154' not in panel.inner_text()
+    assert income.get_attribute('data-action') == 'followGoal:compare' and '+154' not in calculation.inner_text()
     js('state.money=nextGuideGoal(state).funding.required;updateUI(true)')
-    assert primary.get_attribute('data-action') == 'upgradePath:19' and not panel.locator('.goal-saving').count()
+    assert primary.get_attribute('data-action') == 'readTech:25' and not calculation.count()
+    assert 'Finanzierung gesichert' in panel.inner_text()
 
     # After the free solution, help and the replayed tour must not sell a second intervention.
     js("""panels.replaceChildren();state=startShift(state.identity);sharedBreaks(state,false)
