@@ -1,14 +1,26 @@
 'use strict'
 
 // Text input lives outside the periodic panel refresh. Treat the query strictly as text.
+function searchField(className,label,hint) {
+  return '<label class="'+className+'"><span>'+label+'</span>'+
+    '<input type="search" maxlength="64" placeholder="'+tr(hint)+'" aria-description="'+hint+'"></label>'
+}
+function orderFilterInput(className) {
+  return searchField(className,'Filtern','Kunde, Produkt oder Modell …')
+}
 function productSearch() {
-  return '<label class="catalog-search"><span>Suche</span><input type="search" maxlength="64" aria-label="Produkte und Technik suchen"></label>'+
+  return searchField('catalog-search','Suche','Produkt, Rohstoff, Maschine')+
     '<div class="catalog-results" aria-live="polite"></div>'
 }
 function productMatcher(query) {
   const clean=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('ß','ss')
   const term=clean(query.trim())
   return label=>clean(tr(label)).includes(term)||clean(label).includes(term)
+}
+
+// Match the buyer and model displayed on the actual offer, including special requests.
+function matchesOrder(order,match) {
+  return match(order.name||order.customer||'')||match(products[order.product].name)||match(modelLabel(requestModel(order)))
 }
 function searchResults(query) {
   if(!query.trim()) return ''
@@ -472,11 +484,10 @@ function firstDelivery(s) {
     row(pending?'Ausstehend':'Zahlungseingang',mark(b.income)+' · '+dateAt(b.due))+'</section>'
 }
 
-// A handful of contracts needs only the list. Keep the search mounted when the queue grows.
+// A handful of contracts needs only the list. Keep the filter mounted when the queue grows.
 function orderBook() {
   const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
-  return '<div class="order-tools" hidden><label class="order-search">Suche'+
-    '<input type="search" maxlength="64" aria-label="Kunde oder Produkt"></label>'+
+  return '<div class="order-tools" hidden>'+orderFilterInput('order-search')+
     '<div class="order-links">'+tabs.join('')+'</div></div><div class="proposals"></div><div id="orderRows"></div>'+
     '<p class="order-empty" hidden></p>'+
     '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
