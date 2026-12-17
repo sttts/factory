@@ -70,6 +70,14 @@ The star opens the same kind of menu as the other top-bar buttons. Hovering show
 | **Current goal** | The chosen result, what is missing and the next useful action | Two timely purchases received. Compare suppliers for the next order. |
 | **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. Two of three personal orders paid. |
 
+**Teach the regular controls.** Give each learning goal one clear, distinct heading and one visual widget. Use the same heading on the star, in Career, in tooltips and in the detail window. Reuse the widget wherever the full goal appears. The chapter overview only needs a compact progress summary. An open invoice, a shortfall and a surplus are different states of the same financial goal.
+
+- A goal button opens the ordinary game window at the relevant order, machine, supplier or setting. The player can find the same control after the lesson. **Show on map** only moves the camera.
+- Use the material path while following the first order. When parts reach the cart, switch the heading, illustration, advice and primary button together. Show the shared doorway and compare the second door with staggered breaks. Each check marks an improvement actually put in place.
+- Briefly mark the actual menu entry or machine with a click ripple. Show the menu path when the destination is inside a menu. Keep the controls usable throughout. Use a still marker for reduced motion.
+- The player makes the decision in that window or in the editable construction plan. Opening a goal link never places an order, changes shifts, starts maintenance or spends money.
+- The ordinary **×** or **Escape** reveals the goal underneath, with its position, scroll and expanded details intact. Omit a dedicated “Back to goal” button or arrow. A back control inside a product comparison can still restore the previous product and its filters.
+
 Keep a goal’s subject, counter, unit and completion rule with the company across saves, tabs and visits to other factories. If **Automatic packing** shows 4 of 12, Horst’s injury leaves it at 4 of 12. The alert opens first aid. The business strip can still show 54 of 60 toolboxes loaded.
 
 **Credit the result wherever the player acted.** Earlier decisions and alternative solutions count even when another goal is selected. Keep the star in place. For a goal about doing something yourself, remember who made the decision. For a financial goal, use the actual accounts, including work done automatically.
@@ -146,13 +154,13 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
 
-Give each lesson one heading and one illustration. Use that heading on the star, career card, tooltip and detail window. A supplier comparison or a worn machine has its own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
+Comparing suppliers and servicing a worn machine each have their own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
 
 1. **Follow the first order.** Show the order quantity and product on the material path. Follow the prepaid delivery and then the first machine. The star, goal window, career card and tooltips name the same task. The first load on the parts cart starts the next lesson. The first finished product earns a milestone.
-2. **Improve the passage.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
+2. **Improve cart access.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
-4. **Buy what is missing.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
-5. **Look after the machines.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
+4. **Reorder materials.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
+5. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
 6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. A profitable month and a reserve are separate goals.
 
 Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
@@ -486,7 +494,11 @@ Waiting in foot traffic, waiting for a delivery and taking a smoke break have th
 
 The economy supplies material offers and product demand. Suppliers have limited quantities, prices and lead times. Customers vary in volume, quality standards, price and patience. The open market lets you sell quickly. A firm order offers certainty with a deadline and consequences for delay.
 
-**Offers** compares six orders per page. Each card shows product art, quantity, price, deadline, duration, total estimated profit and profit per month. A short job with a smaller invoice can pay better. Estimates use current costs. Cards keep their positions until the next round or a new sort. With seven or more products, filter by industry.
+**Customer enquiries** shows six offers per page. Each card shows product art, quantity, price, deadline, duration, total estimated profit and profit per month. A short job with a smaller invoice can pay better. Estimates use current costs. Cards keep their positions until the next round or a new sort. With seven or more products, filter by industry.
+
+**Filter the list in front of you.** In **Customer enquiries** and the **Order book**, label the field **Filter**. The empty field shows the grey hint “Customer, product or model …”. A customer’s company name, a product name or a model name narrows the current list as the player types. Apply the filter across all pages, together with the selected industry or order status. Clearing the text restores the list in the chosen sort order. Typing and pressing Enter leave all orders and offers unchanged.
+
+**Search the catalog.** Only the **Product catalog** offers the global **Search** field. Its grey hint names examples of searchable items. Group matches by product, raw material, component, machine and research topic. Brand and model names lead to the corresponding products. Keep a visible label when the player starts typing. Translate labels and hints into all seven languages.
 
 The main line accepts multiple orders and works through them sequentially. In **Orders**, rearrange the queue and remove optional reservations. Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
 
@@ -500,7 +512,7 @@ Seasons, technology and the business cycle move the market. In autumn everyone o
 
 **Demand** and **Unit price** refer to the current customer offer. The product sheet also shows the spot price and up to twelve months of industry-wide sales. Estimated **Margin** accounts for material, wages, energy, environmental costs, maintenance, transport and possible late penalties. It factors in the existing queue. Figures update while rows stay put until a new sort or offer round.
 
-Search for “mirror coating” to find mirrors and cars. Click for the raw material and machinery needed to make them. Check marks identify equipment you own. Missing equipment and research costs appear separately from unit margin. **Research path** shows the next missing prerequisite, cost and duration. **Product catalog** shows when a machine pays for itself. If your plant can already make the item, go straight to offers and production planning.
+Open the **Product catalog** and search for “mirror coating” to find mirrors and cars. Click for the raw material and machinery needed to make them. Check marks identify equipment you own. Missing equipment and research costs appear separately from unit margin. **Research path** shows the next missing prerequisite, cost and duration. **Product catalog** shows when a machine pays for itself. If your plant can already make the item, go straight to offers and production planning.
 
 ### From tin cans to decorative tins
 
