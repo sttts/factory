@@ -130,6 +130,7 @@ def run(browser, touch):
         const quote=finishPlan(s,24)
         if(quote.issue||!orderRemodel(s,quote.plan)) throw Error(quote.issue)
         selectOrder(s,{...s.contracts[24],qty:12})
+        if(!orderMaterials(s,12)) throw Error('Missing materials for the new product')
         for(let i=0;!s.news[0].runColumn&&i<5000;i++) tick(s,.1,false)
         state=deserialize(serialize(s))
     }""")
