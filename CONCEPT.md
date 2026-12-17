@@ -52,10 +52,10 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 The five chapters group learning goals in order. Each goal defines when it applies and what completes it. Completing the last goal advances the player to the next chapter. There is no additional chapter exam.
 
-- **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to closing a profitable month or building a cash reserve.
+- **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to building a cash reserve or modernizing a machine.
 - **Milestones** answer “What just happened that deserves a celebration?” The first can, the hundredth can and the first million make stories for the newspaper, the staff party and the album. They can happen without any action from the player.
 
-The same event can do both. The first profitable month can fulfil a goal and make the front page. When the paper celebrates tin can number 100, the star can still point to a supplier decision.
+The same event can do both. A successful machine upgrade can fulfil a goal and make the front page. When the paper celebrates tin can number 100, the star can still point to a supplier decision.
 
 A **factory** is one site. A **production line** is the equipment and team that make a product there. One factory can run several lines. A **group** runs several factories under common control. A workshop is a work area. Use **Second production line** for adding capacity at the same site, and **Open a branch** for starting another factory elsewhere.
 
@@ -110,13 +110,12 @@ For example, **Check staffing** shows whether Hein can cover packing table 2. On
 
 ### Can the workshop pay its own way?
 
-**A profitable month and a cash reserve are goals in their own right.** Show which order, price, delivery date or production change could close the gap. If the work is done and only payment is pending, show the payment date. Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers.
+**Celebrate the first profitable month. Teach the player to build a reserve.** Show which order, price, delivery date or production change could close the gap. If the work is done and only payment is pending, show the payment date. Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers.
 
 | Goal | What you can do | What earns it |
 | --- | --- | --- |
-| First profitable month | Match running costs to the work you have sold | Close a month with a positive profit |
 | Run a profitable workshop | Compare the next order, its costs and payment date | Finish three personally accepted orders with positive operating cash flow across the whole period |
-| A rainy-day fund | Time purchases around payday and postpone a large expense if necessary | Cover three months without new receipts, including purchases already promised |
+| Build a reserve | Time purchases around payday and postpone a large expense if necessary | Keep the greater of 300 M and three months of operating commitments in the company's own cash for three continuous months |
 | Better together | Choose a profitable product mix for two lines and keep both supplied | Run both lines concurrently and collect a positive margin on each |
 | Profitable half-year | Compare prices, volume and recurring costs | Earn an overall profit across six closed months |
 | The first thousand | Reinvest earnings and build company value | Gain 1,000 M in net worth above the founding balance after adjusting for shareholder contributions and withdrawals |
@@ -148,7 +147,7 @@ Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order
 
 Celebrate the first profitable payment, a self-financed upgrade, six months without overdraft and a profitable downturn in **Keepsakes**. These distinctions add no steps to the career. A later downturn can change Hilde’s advice about expansion while the certificates stay on the office wall.
 
-**A certificate records a past success. A recommendation needs a fresh estimate.** Before suggesting a second line, check two consecutive profitable paid orders on the main line, positive operating cash over the last three closed months, a viable order, staff and three months of cash left after the investment. If payroll eats into that reserve, keep the proposed line in view. Show the shortfall in marks and compare a cheaper layout with a better-paying order. Rebuilding the reserve never authorizes a purchase.
+**A certificate records a past success. A recommendation needs a fresh estimate.** Before suggesting a second line, check two consecutive profitable paid orders on the main line, positive operating cash over the last three closed months, a viable order, staff and the [protected reserve](#protect-the-next-three-months) left after the investment, including the new crew's wages. If payroll eats into that reserve, keep the proposed line in view. Show the shortfall in marks and compare a cheaper layout with a better-paying order. Rebuilding the reserve never authorizes a purchase.
 
 ### 1. First profits
 
@@ -161,7 +160,7 @@ Comparing suppliers and servicing a worn machine each have their own lesson duri
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
 4. **Reorder materials.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
 5. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
-6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. A profitable month and a reserve are separate goals.
+6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
 
 Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
 
@@ -169,15 +168,37 @@ Keep the workshop picture and current status in Career. Open the goal to see the
 
 ### 2. Standing on our own feet
 
-Carry the same orders, payments and expenses forward. The workshop has covered its running costs over three payments. How much can you set aside for the next payroll? Credit previously earned reserves at the next regular review, independently of the selected goal.
+The workshop has paid its way over three deliveries. Let the routine work run, protect payroll, then invest the surplus in a machine the crew already uses. Carry the orders, people, settings and accounts forward. The following order guides the player. Credit earlier, verifiable results wherever they were earned. The fourth goal completes the chapter.
 
-When a bottleneck recurs, compare ways to relieve it. Upgrade the machine that actually holds up the line, negotiate better supply terms or make a dangerous crossing safer. A before-and-after comparison shows what changed. A faster press feeding a full trolley may give you a very expensive lesson.
+| Learning goal | When to suggest it | What earns it |
+| --- | --- | --- |
+| Automate routine work | Chapter 1 is complete | Automatic purchasing, follow-up orders and maintenance of the working production machines are all enabled. Credit existing settings immediately. |
+| Build a reserve | The three routines have been set up | Keep the protected amount in the company's own cash for three uninterrupted game months. |
+| Invest in the future | The reserve goal is complete and a useful project is available | Finish a research project the company paid for. Saving for it belongs to this goal. |
+| Modernize a machine | A suitable upgrade is known for an existing machine | Finish the retrofit and produce the first good unit on that same machine at its new stage. |
 
-After three qualifying purchases, Hilde shows the salaries of the purchasing candidates and how to set a monthly budget and price limit. Delegate within those limits when the business can carry the salary. Commission a useful research project once the plant can finance it. Technology becoming common knowledge still opens opportunities. Personal research credit belongs to the company that paid for the work.
+Prefer research that unlocks a useful part for a machine on the floor. If a technology becomes common knowledge, show the available part and suggest another useful project for personal research credit. A busy lab, a future invention or a fully upgraded machine needs an explanation and a viable next step. Avoid suggesting an idle faster press when the cart is already full.
 
-For **A rainy-day fund**, check the reserve after all bills due together have cleared. Payments already used for the workshop goal need no second cash-flow test.
+Hilde can still offer to hire a buyer after three qualifying purchases. Show the salary, monthly budget and price limit separately. The routine switches work without hiring a manager.
 
-Show three months of committed bills, including wages, taxes, debt service and promised purchases, assuming no new receipts. Exclude unused credit. A loan already in the till can help pay a bill but earns no operating income. Show the last three closed months alongside the orders. The orders may span more or less than a quarter.
+#### Protect the next three months
+
+The operating reserve covers the next three game months of wages, energy, upkeep, interest, taxes, other scheduled bills and committed purchases. Use the payment calendar, count each bill once and assume no new receipts. Protect **the greater of 300 M and that total**. The minimum applies once to the company. Use liquid funds the company owns. Exclude outstanding borrowing, unused credit, unpaid invoices and money tied up in equipment. Account for repayment of principal only once when calculating own cash.
+
+Recalculate when time advances or a balance or commitment changes. Evaluate simultaneous transactions together after all due bills have posted. Exactly meeting the threshold counts. A dip below it, even between month ends, restarts the three-month clock. A higher wage bill can cause a dip even when cash is unchanged. Show when the current run began and what interrupted it. Preserve the run across saves, pauses and tab handovers. Never infer an uninterrupted run from three closing balances alone. Once earned, the goal stays earned.
+
+Apply the same protection to **every investment recommendation**. Compare available cash with the reserve for the business after the change, plus the outstanding one-off costs. For a new technology include missing prerequisites, research and the selected retrofit. Exclude costs already paid or included in commitments. Recheck before each decision. Keep an unaffordable project visible and show how much is missing. Players can still invest manually at their own risk through the normal controls.
+
+For example, a metal workshop needs 420 M to cover three months. Steel beams research costs 150 M and a new drive costs 24 M. Hilde recommends starting at **594 M**. Once research is paid, 444 M covers the remaining decision. If the bills stay the same, installing the drive leaves 420 M. A smaller shop with 180 M in bills protects 300 M and needs 474 M for the same project.
+
+#### Four views of the current goal
+
+1. **Routines.** Show the buyer, order desk and mechanic with their actual settings. Lead to the first missing switch in Purchasing, Customer enquiries or the relevant machine window.
+2. **Reserve.** Show the safe, the balance against the moving threshold and the continuous time above it. Keep the bill breakdown in the payment calendar.
+3. **Research.** Show what the protected cash leaves for the chosen project and its first part. Lead to the lab for the decision. Once commissioned, replace the savings view with research progress.
+4. **Retrofit.** Show the actual machine, the new part and its effect. Follow the same machine through installation and its first good unit. A paid invoice alone earns no check.
+
+Use the same heading and widget in the goal and its preview. Keep Career compact. Goal buttons open ordinary game windows and briefly mark their usual entrances. The player makes the decision there. Closing the window restores the goal.
 
 ### 3. The growing business
 
