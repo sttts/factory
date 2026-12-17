@@ -703,13 +703,17 @@ function certificateDetail(s,e,scope='album') {
   }
   if(e.key==='chapter4'&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
   if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
-  if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
-  if(e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
+  if(e.key==='reserve') {
+    if(e.since!=null) detail+=row('Beginn',shipmentStamp(Math.floor(e.since)))
+    detail+=row('Eigene Kasse',unitMark(e.amount))+row('Betriebsreserve',unitMark(e.required))
+  } else if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
+  if(e.cash!=null&&e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
   if(e.key==='noOverdraft') detail+=row('Ohne Dispo','6 / 6')
   if(!c&&!story) return detail
 
   // Reuse the printed chapter story without advancing the random party reading.
-  const summary=story||paragraph(chapterStories[chapters.indexOf(c)])
+  const legacy=c.key==='chapter2'&&e.required!=null
+  const summary=story||paragraph(legacy?legacyReserveStory:chapterStories[chapters.indexOf(c)])
   return summary+panelFold(scope+'-proof-'+e.key,'Abrechnung zeigen',detail)
 }
 
@@ -820,6 +824,7 @@ function cashProof(s,scope,{rows,bill,base,costs,needed}) {
   const flow=movements?'<b>Betrieb seit voriger Zahlung</b>'+movements:''
   return panelFold(scope+'-cash-proof','Abrechnung zeigen',flow+row('Betrieb über drei Zahlungen',score)+next+reserveRows(s))
 }
+
 // The same three-month total drives the star, the ledger and the cost of the next investment.
 function reserveCalendarRows(s) {
   const {cash,bills,limit,breakdown}=reserveStatus(s)
