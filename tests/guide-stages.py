@@ -171,8 +171,9 @@ def play(engine, width, height):
         before = js('serialize(state)')
         check_plan = """goal=>{
             const title=tr('Fertigung planen'),body=goal.closest('.content'),star=$('#guide')
-            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(tr('Erste neue Serie')+' · 0 / 1')&&
-                goal.dataset.goal==='series'&&goal.dataset.score==='0 / 1'&&goal.textContent.includes(tr('Erste neue Serie'))&&body.textContent.includes('95')&&
+            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(tr('Zweites Produkt verkaufen')+' · 0 / 1')&&
+                body.querySelectorAll('[data-step=series] .series-item img').length===2&&
+                goal.dataset.goal==='series'&&goal.dataset.score==='0 / 1'&&goal.textContent.includes(tr('Zweites Produkt verkaufen'))&&body.textContent.includes('95')&&
                 body.textContent.includes(tr('Werkzeugkästen'))&&body.textContent.includes(tr('Löhne bis zur Zahlung'))&&
                 body.querySelector('[data-action="finishPlan:1"]').textContent.includes(title)&&
                 body.scrollWidth<=body.clientWidth+1
@@ -182,7 +183,7 @@ def play(engine, width, height):
             select_language(page, code)
             card = page.locator('#win-career .goal-card[aria-current]')
             assert card.get_attribute('data-goal') == 'series' and card.get_attribute('data-score') == '0 / 1'
-            assert js("tr('Erste neue Serie')") in card.inner_text(), code
+            assert js("tr('Zweites Produkt verkaufen')") in card.inner_text(), code
             if mobile:
                 assert page.locator('#win-career .desk-nav').is_hidden()
                 page.locator('#win-career .title [data-action=close]').tap()
@@ -190,6 +191,35 @@ def play(engine, width, height):
                 page.keyboard.press('Escape')
             assert page.locator('#win-guide .guide-head').evaluate(check_plan), code
         assert js('serialize(state)') == before
+
+        # A process project does not teach a tin works how to make toolboxes. Inspect both real routes.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity)
+            s.deliveries=2
+            s.money=900
+            s.month=16
+            s.time=s.month*MONTH
+            grantTechnology(s,9)
+            chooseAmbition(s,'series')
+            openPanel('guide')
+            updateUI(true)
+        }""")
+        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'readTech:1'
+        capture('series-research')
+        before = js('serialize(state)')
+        for command, destination in (('readTech:1', 'lab'), ('boardOpen:1', 'market')):
+            act(command)
+            window = page.locator('#win-' + destination)
+            assert window.is_visible()
+            if destination == 'lab':
+                assert window.locator('[data-action="research:1"].press-pick').is_enabled()
+            else:
+                assert window.evaluate('w=>w.board.id===1 && w.board.detail')
+            close = window.locator('.title [data-action=close]')
+            (close.tap if mobile else close.click)()
+            assert js('serialize(state)') == before
+            assert page.locator('#win-guide [data-step=series]').is_visible()
 
         # Let the guide find recurring tasks and the purchase/production comparison.
         js("""()=>{

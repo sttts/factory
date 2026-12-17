@@ -468,7 +468,7 @@ def play(browser, touch):
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
     assert js("nextSeriesGoal(state).score==='95 M'")
     assert first == 'finishPlan:1' and js('!!state.job')
-    assert 'Erste neue Serie' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
+    assert 'Zweites Produkt verkaufen' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
     assert js("$('#guide').dataset.score==='0 / 1'")
     if touch:
         assert js("""(()=>{
@@ -497,8 +497,10 @@ def play(browser, touch):
     goal('series', 'followGoal:spot-1')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
-    offer = guide.locator('.series-item ~ .row').filter(has_text=buyer)
-    assert offer.locator('b').inner_text() == f'{qty} Stück'
+    assert guide.locator('.series-item b').all_text_contents() == ['Blechdosen', 'Werkzeugkästen']
+    assert '24 Stück' in guide.locator('[data-step=series]').inner_text()
+    offer = guide.locator('[data-fold=series-budget] .row').filter(has_text=buyer).first
+    assert offer.locator('b').text_content() == f'{qty} Stück'
 
     # With the station placed, the smaller lot is viable on both routes. Reviewing it never signs it.
     click(primary)
@@ -647,6 +649,8 @@ def play(browser, touch):
         career('series')
     goal('series', 'panel:cash')
     assert js("$('#guide').dataset.score==='0 / 1' && nextGuideGoal(state).sold.amount===state.lastBill.income")
+    if not touch:
+        assert guide.locator('[data-action="reviewOffer:1"]').is_visible()
     capture('invoice')
     click(primary)
     assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
@@ -658,6 +662,15 @@ def play(browser, touch):
     assert js("""state.runNotes.paid.product===1 && !state.accounts.some(a=>a.product===1) &&
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
+
+    # The loss keeps the goal on the next lot, including when sales already booked the repeat.
+    assert js("""touch=>{
+        const row=state.settlements.rows.find(r=>r.lotId===state.runNotes.sold.lotId)
+        if(touch) return row.margin>0 && state.achievements.series?.lotId===row.lotId && !nextSeriesGoal(state)
+        const retry=nextSeriesGoal(state)
+        return row.margin<0 && !careerDone(state,'series') && state.guideTarget.key==='series' &&
+            retry.id===1 && !retry.sold && (state.job?retry.order===state.job && retry.order.lotId!==row.lotId:retry.phase==='offer')
+    }""", touch), js('[state.guideTarget,state.settlements.rows[0],nextSeriesGoal(state)]')
     next_goal = 'parallel'
     goal(js('state.guideTarget.key'))
     career('parallel')

@@ -103,7 +103,7 @@ function careerOptions(s) {
     if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
     foundationOptions(s,add)
   }
-  const series=secondProduct(s)===undefined?null:nextSeriesGoal(s)
+  const series=careerDone(s,'chapter2')||secondProduct(s)!=null?nextSeriesGoal(s):null
   const early=!count&&s.deliveries&&!s.research&&!s.lines.length&&!(series&&developed)
   if(early) foundation()
   if(!careerDone(s,'buying')&&s.purchasesLearned&&!s.autoBuy&&!supervision(s,0,'buying')) add('buying',s.purchasesLearned+' / 3')
@@ -126,8 +126,8 @@ function careerOptions(s) {
   // Different products need overlapping runs. A recipe change alone does not count.
   if(lines>=2&&!careerDone(s,'duo')) add('duo',duoProgress(s)+' / 2')
 
-  // A drawing is only the beginning of a series. Follow it through its first receipt.
-  if(series) goals.set(series.key,{...series,title:guideTitles.series})
+  // A drawing alone cannot prove a profitable sale.
+  if(series) add('series','0 / 1',{id:series.id})
   const parallel=()=>add('parallel',lines+' / 2')
   if(!count&&s.deliveries&&lines<2) parallel()
   if(!early) foundation()

@@ -1,0 +1,9 @@
+/* Keep both illustrations on one row, leaving room below each sample for long product names. */
+.series-item.project-pair { padding-bottom:7px; border-bottom:1px dashed #bb9859 }
+.series-item.project-pair > div { position:relative; min-width:0 }
+.series-item.project-pair img { width:min(100%,98px); height:66px }
+.series-item.project-pair b { overflow-wrap:anywhere }
+.series-item.project-pair span {
+  position:absolute; top:-5px; right:0; transform:rotate(5deg); border:1px solid #703f19; border-radius:4px;
+  padding:1px 5px; background:#ffdf72; color:#4b2e18; font-size:11px; font-weight:800; text-transform:uppercase
+}

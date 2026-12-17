@@ -138,7 +138,7 @@ function selectedGoal(s,choices) {
   }
   if(key==='series') {
     const series=nextSeriesGoal(s,product)
-    return series?{...series,...goal,stepScore:series.score}:gone()
+    return series?{...series,...goal}:gone()
   }
   if(key==='parallel'||key==='third') {
     if(!s.skills.includes(product)||s.lines.some(l=>!l.done&&l.product!==product)) return gone()
@@ -233,7 +233,10 @@ function goalFunding(s,goal) {
   if(key==='director') recurring=directorSalary(comparison.personal)
   if(key==='link') recurring=tripPrice(s,1)
   if(key==='regular'&&!goal.signed&&goal.repeat) lot=goal.repeat
-  if(key==='series'&&!goal.order&&!goal.sold) lot=marketLot(s,goal.id)
+  if(key==='series'&&!goal.order&&!goal.sold) {
+    study(productTech(goal.id))
+    lot=marketLot(s,goal.id)
+  }
   if(key==='duo'||key==='paidDuo'&&!currentLotLinks(s).length) {
     const side=s.lines.find(l=>l.remaining)||s.lines.find(l=>l.done)
     if(!side||[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining)].some(o=>o&&!o.internal&&o.product!==side.product)) return
@@ -393,6 +396,7 @@ function researchGuide(s,goal,card) {
 }
 
 function guideAdvice(s,goal,card) {
+  if(!goal.missing&&goal.key==='series') return seriesGuide(s,goal,card)
   if(goal.missing||goal.key==='record') {
     const message=goal.missing||'Alle Etappen im Blick. Wähle dein nächstes Ziel selbst.'
     return card('hall',goal.title,message,[button('Andere Ziele','guidePick')])
@@ -417,11 +421,9 @@ function guideAdvice(s,goal,card) {
 
       // Let the player inspect the eventual investment without recommending a premature purchase.
       const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
-      const planning=goal.key==='series'&&goal.phase==='plan'&&!s.remodel
-      if(planning||pinnedPath) actions.splice(1,0,step.action)
+      if(pinnedPath) actions.splice(1,0,step.action)
       else actions.unshift(step.action)
       if(need==='profit') tip='Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.'
-      else if(planning) tip='Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.'
       else tip=step.tip
       rows+=details
       details=(need==='cash'?savingProgress(s,goal):'')+step.detail
@@ -588,7 +590,6 @@ function guideContents(s,goal,card) {
   if(key==='paidDuo'&&!currentLotLinks(s).length) return duoAdvice(s,goal,card)
   if(key==='paidDuo') return card('machines',title,expansionChecks.pair[1],
     [pairedOrderAction(s),link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
-  if(key==='series') return seriesGuide(s,goal,card)
   return careerAdvice(s,goal,card)
 }
 

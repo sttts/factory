@@ -147,9 +147,44 @@ function upgradeCandidate(s) {
   return activeMachines(s).map(o=>retrofitQuote(s,o,true)).filter(q=>q?.price&&!q.reason)
     .sort((a,b)=>a.missing.length-b.missing.length||a.price-b.price)[0]
 }
+
+// The first paid profit counts on either home line, independently of the suggested product.
+function differentProduct(s,lot) {
+  return lot&&!lot.internal&&products[lot.product]&&lot.product!==(s.foundingProduct??0)
+}
+function profitableSeries(s,row) {
+  return row.site===0&&row.margin>0&&row.proceeds>0&&differentProduct(s,row)
+}
+
+// Follow the player's choice through the queue, the gate and the customer's open account.
+function seriesWork(s) {
+  const other=lot=>differentProduct(s,lot)
+  return s.accounts.find(other)||(s.freight||[]).find(other)||(other(s.job)&&s.job)||
+    s.lines.find(l=>l.remaining&&other(l))||s.orderQueue.find(other)
+}
 function seriesProduct(s) {
-  const other=o=>o&&!o.internal&&o.product!==(s.foundingProduct??0)
-  return s.runNotes?.sold?.product??[s.job,...s.orderQueue,...(s.proposals||[])].find(other)?.product??secondProduct(s)
+  return seriesWork(s)?.product??seriesSuggestion(s)
+}
+function seriesSuggestion(s) {
+  const kept=s.proposals?.find(o=>differentProduct(s,o))
+  if(kept) return kept.product
+
+  // Start with a known product which can use the current machines. Avoid recommending
+  // a loss on both markets while another design could earn the certificate today.
+  const founder=s.foundingProduct??0,preferred=startingIndustries[founder].next
+  const known=s.skills.filter(id=>id!==founder&&id!==0)
+  const ready=known.filter(id=>!finishBudget(s,id))
+  const options=new Set([...ready,...known])
+  for(const id of options) {
+    if(orderCost(s,marketLot(s,id)).net>0||orderCost(s,automaticOrder(s,id)).net>0) return id
+  }
+  if(known.length) return known[0]
+
+  // Process research gives the tin works no second design. Open the appropriate lab sheet.
+  const running=techProduct(s.research?.id)
+  if(running!=null&&running!==founder) return running
+  if(founder&&year(s)<researchYear(s,productTech(preferred))) return 0
+  return preferred
 }
 
 // A historic certificate can stay on the wall even after its machines have been sold.
@@ -416,6 +451,7 @@ function syncCareerGoal(s) {
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
   if(goal?.key!==key) return false
+  if(key==='series') return true
   if(key==='estate') return facts.amount>=goal.threshold
   if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
   if(key==='invention') return goal.tech==null||facts.tech===goal.tech
@@ -655,7 +691,7 @@ function restoreCareer(s,fail) {
   // Older saves have no pin. Ignore an unknown preference without losing the company.
   const key=s.ambition,at=s.ambitionAt
   if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
-     key==='lead'&&(!natural(at)||!products[at])||key==='series'&&s.runNotes?.paid||
+     key==='lead'&&(!natural(at)||!products[at])||
      lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
      !['lead','director','link','control','parallel','third','estate','delegated'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
   else {
@@ -672,7 +708,13 @@ function recordEarlierFirsts(s) {
   const prior=new Set(Array.isArray(s.earlierFirsts)?s.earlierFirsts:[])
   if(evidence!=null) prior.add('invention')
   if(s.firstRetrofit) prior.add('retrofit')
-  if(s.runNotes?.paid) prior.add('series')
+
+  // The diary also remembers unprofitable sales. Only a paid margin can add missing evidence.
+  const book=s.settlements
+  const provesSeries=r=>profitableSeries(s,r)
+  if(!s.achievements?.series&&(book.rows.some(provesSeries)||book.olderPersonal?.some(provesSeries)||
+     book.pair?.some(provesSeries)||book.links.some(link=>link.first&&provesSeries(link.first)))) prior.add('series')
+
   if(s.network.routes.length) prior.add('link')
   if(s.network.branches?.some(p=>p.owned)) prior.add('branch')
   if(s.estate?.level) prior.add('estate')
