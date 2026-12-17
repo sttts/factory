@@ -24,7 +24,7 @@ const viewCommands=new Set([
   'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause','stationRoute',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
-  'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView',
+  'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'staffFile','candidateFile','fileBack',
   'older','newer','today','extraPage','cashPage','diplomacy','compareDoor','stationTalk','sector','groupView',

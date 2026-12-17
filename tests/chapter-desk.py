@@ -332,7 +332,9 @@ def play(engine, width, height):
             s.deliveries=2
             s.lastBill={name:'Z',product:1,qty:24,due:0}
             s.mainMargins=[12,-1]
-            s.job.qty=60
+            cancelLot(s,s.job)
+            s.job=null
+            selectOrder(s,{...s.contracts[1],qty:60})
             s.delivered=12
             s.money=83
             s.stock[1]=100
@@ -357,7 +359,8 @@ def play(engine, width, height):
         assert abs(progress - js('100*state.money/parallelBudget(state).required')) < .01
         assert js("goalHelp().includes('Fertigungslinie planen')")
         assert not guide.locator('[data-action="followGoal:compare"]').count()
-        act(guide.locator('[data-action="followGoal:order-1"]'))
+        follow = f"followGoal:order-{js('state.job.lotId')}"
+        act(guide.locator(f'[data-action="{follow}"]'))
         assert js("$('#win-order').expandedOrder===state.job")
         act(page.locator('#win-order .title [data-action=close]'))
         act(guide.locator('[data-fold=funding-parallel] > summary'))
@@ -394,23 +397,23 @@ def play(engine, width, height):
         js("""chooseAmbition(state,'paidStreak');updateUI(true)""")
         assert '48 × Werkzeugkästen' in guide.inner_text()
         assert guide.locator('.meter i').first.evaluate('e=>parseFloat(e.style.width)') == 20
-        assert 'Deine Mannschaft arbeitet daran.' in guide.inner_text()
-        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        assert 'Vergleiche die Kalkulation mit der Abrechnung.' in guide.inner_text()
+        assert primary.get_attribute('data-action') == follow
         js("""state.stock[1]=0;for(const p of state.presses) p.state='Material fehlt';updateUI(true)""")
-        assert primary.get_attribute('data-action') == 'supplyFor:1'
+        assert primary.get_attribute('data-action') == 'followGoal:vendors'
         act(primary)
         assert page.locator('#win-market').is_visible() and js('marketIndex===1 && !state.purchase')
         act(page.locator('#win-market [data-action=close]'))
-        assert guide.is_visible() and primary.get_attribute('data-action') == 'supplyFor:1'
+        assert guide.is_visible() and primary.get_attribute('data-action') == 'followGoal:vendors'
         js("""state.purchase=startShift(state.identity,1,112350).purchase;updateUI(true)""")
         assert js('state.purchase.product===1')
-        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        assert primary.get_attribute('data-action') == follow
         assert 'Wartet auf Lieferung' in guide.inner_text()
         js("""state.purchase=null;state.stock[1]=100;state.presses[0].health=0;updateUI(true)""")
-        assert primary.get_attribute('data-action') == 'problem:press:0'
+        assert primary.get_attribute('data-action') == 'followGoal:care-a1'
         act(primary)
-        assert js("toolView.problemId==='press:0'") and page.locator('#win-constraints').is_visible()
-        act(page.locator('#win-constraints [data-action=close]'))
+        assert page.locator('#win-press0 [data-action=service]').first.is_visible()
+        act(page.locator('#win-press0 .title [data-action=close]').first)
         assert guide.is_visible() and js("state.guideTarget.key==='paidStreak' && state.money===83")
 
         # A commissioned machine and table each lead to their own inspector. Tick only on completion.

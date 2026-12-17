@@ -113,6 +113,7 @@ def check(browser, width, height, touch):
     js('''()=>{
         panels.replaceChildren()
         const s=state=startShift(state.identity)
+        s.autoBuy=true
         selectOrder(s,s.contracts[0])
         selectOrder(s,marketLot(s,0))
         openPanel('order')

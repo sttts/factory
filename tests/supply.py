@@ -31,7 +31,7 @@ def check(engine):
             panels.replaceChildren()
             const s=state=startShift(state.identity,1)
             arrangeWorkshop(s,0)
-            s.autoBuy=false
+            s.autoOrder=true
             s.guidance={...newGuidance(),level:3}
             for(let i=0;i<20000&&s.stock[1]!==18;i++) tick(s,step/secondsPerDay)
             if(s.feeder.qty!==18||s.stock[1]!==18) throw Error('A pallet vanished')

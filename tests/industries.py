@@ -171,14 +171,21 @@ def play(browser, branch, layout, wardrobes=False):
     assert js('deliveryPoint(state)') == [[7, 6], [9, 3], [6, 6]][layout]
     assert not errors, errors[:2]
 
-    # Take the guide's extra door, then stop automatic repeat orders so we can inspect the first invoice.
+    # The east entrance bypasses the partition. Only a crossing needs a new passage.
     page.locator('#guide').click()
     page.locator('#deskMenu [data-destination=guide]').click()
-    page.locator('#win-guide [data-action=compareDoor]').first.click()
-    assert js('!state.doors.has(6) && floorPlan.draft.doors.has(6) && state.money===foundingCash')
-    page.locator('#planner [data-edit=order]').click()
-    assert js('state.doors.has(6) && state.money===foundingCash-25 && !floorPlan && state.remodel')
+    if layout == 1:
+        assert js('state.eastGate && !state.doors.has(6) && state.money===foundingCash')
+        assert not page.locator('#win-guide [data-action=compareDoor]:visible').count()
+    else:
+        page.locator('#win-guide [data-action=compareDoor]').first.click()
+        assert js('!state.doors.has(6) && floorPlan.draft.doors.has(6) && state.money===foundingCash')
+        page.locator('#planner [data-edit=order]').click()
+        assert js('state.doors.has(6) && state.money===foundingCash-25 && !floorPlan && state.remodel')
     js("openPanel('product');updateUI(true)")
+    assert js('!state.autoOrder && !state.autoBuy && state.presses.every(p=>!p.auto)')
+    page.locator('#win-product [data-action=autoOrder]').click()
+    assert js('state.autoOrder && !state.autoBuy')
     page.locator('#win-product [data-action=autoOrder]').click()
     assert not js('state.autoOrder')
 

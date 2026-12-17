@@ -45,12 +45,15 @@ def check_deals(page):
     assert 'Kundenanfragen' in page.locator('[data-deal="offers"]').inner_text()
     book = page.locator('#win-product')
     preview = book.locator('.sales-preview')
+    assert 'Wähle den nächsten Auftrag selbst.' in preview.inner_text()
+    book.locator('[data-action=autoOrder]').click()
+    assert js('state.autoOrder && !state.autoBuy && !state.orderQueue.length')
     assert 'Bei freier Linie' in preview.inner_text() and 'Automatik wartet' not in preview.inner_text()
     assert 'Gründerpreis' in book.inner_text()
     assert 'Als nächsten Auftrag annehmen' in book.inner_text()
 
     # A calculation must not sign anything. Only a deliberate acceptance overrides a warning.
-    js("""state.job=state.purchase=null;state.deliveries=2;state.lastShipment=13
+    js("""state.job=state.purchase=null;state.deliveries=2;state.lastShipment=13;state.autoBuy=true
           Object.assign(state.contracts[0],{price:9,due:10,qty:36});updateUI(true)""")
     assert 'Automatisch vorgesehen' in preview.inner_text() and '36 × Blechdosen' in preview.inner_text()
     assert js('state.contracts[0].name') in preview.inner_text()
@@ -156,7 +159,7 @@ def check_order_menu(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 768})
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
-        state.skills.push(1);showOffer(1);updateUI(true)""")
+        state.autoBuy=true;state.skills.push(1);showOffer(1);updateUI(true)""")
     book = page.locator('#win-product')
     assert not page.locator('header [data-panel=order],#orderMenu').count()
     menu = page.locator('#win-order')
@@ -372,6 +375,9 @@ def check_deal_diagrams(page):
     bubble = page.locator('#buttonHelp')
     page.locator('#counter').hover()
     bubble.locator('.load-race.early').wait_for()
+    assert bubble.locator('.task-mode').inner_text() == 'Folgeaufträge · Automatik aus'
+    js("state.autoOrder=true;updateUI(true)")
+    bubble.get_by_text('Folgeaufträge · Automatik an').wait_for()
     assert bubble.locator('.task-mode').inner_text() == 'Folgeaufträge · Automatik an'
     assert 'Zeitpuffer' in bubble.inner_text() and '9:00' not in bubble.inner_text()
 
@@ -430,7 +436,8 @@ def check_queue_forecast(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 850})
     js("""panels.replaceChildren();setSpeed(0);state=startShift(state.identity)
-        state.delivered=24;state.job.qty=124;state.network.holiday='geliefert'
+        state.autoBuy=true;state.delivered=24;state.job.qty=124;state.network.holiday='geliefert'
+        for(const p of state.presses) p.auto=true
         selectOrder(state,{...state.contracts[0],name:'Konserven Müller',qty:48,due:11,tender:true})
         selectOrder(state,{...state.contracts[0],name:'Kaufhaus Soll & Haben',qty:96,due:8,tender:true})
         updateUI(true)""")

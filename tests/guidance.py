@@ -78,6 +78,7 @@ def check_desktop(browser, errors):
     js("""()=>{
         const s=state
         dispatch(s)
+        s.autoOrder=true
         s.guidance.muted=['invoice']
         s.guidance.next=0
         s.money=100
@@ -270,6 +271,12 @@ def run(engine):
         js = page.evaluate
         slot = js('gameId')
         card = page.locator('#officeCall')
+        # A first-day decision to delegate sales changes the call, never the signed opening lot.
+        assert js("!state.autoOrder && !state.autoBuy && state.presses.every(p=>!p.auto)")
+        js("openPanel('product')")
+        page.locator('#win-product [data-action=autoOrder]').tap()
+        page.locator('#win-product .title [data-action=close]').first.tap()
+        assert js("state.autoOrder && !state.orderQueue.length && state.job.source==='opening'")
         # Exercise the prepaid shipment before it arrives, with the independent reading clock advanced.
         js('advanceWindowClock(state,90);setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)')
         call = js('state.guidance.call')

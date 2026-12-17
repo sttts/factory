@@ -83,6 +83,7 @@ def check_navigation(page, click):
 def check_rush(page, click):
     js = page.evaluate
     js("""panels.replaceChildren();state=startShift(state.identity);state.skills.push(1,2);state.money=900
+          state.autoBuy=true
           selectOrder(state,{...state.contracts[1],due:9,tender:true})
           Object.assign(state.contracts[2],{qty:100,price:6,due:3})
           showOffer(2);updateUI(true)""")
@@ -109,7 +110,7 @@ def check_rush(page, click):
 
 def check_contract(page, click):
     js = page.evaluate
-    js("""panels.replaceChildren();state=startShift(state.identity);state.autoOrder=false;state.money=8000
+    js("""panels.replaceChildren();state=startShift(state.identity);state.autoBuy=true;state.money=8000
           state.delivered=state.job.qty;dispatch(state);openPanel('order');updateUI(true)""")
     page.locator('#win-order [data-fold=order-history] > summary').click()
     click('order', 'panel:clients')
@@ -164,7 +165,7 @@ def check_commissioning(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1200, 'height': 850})
     js("""panels.replaceChildren();state=startShift(state.identity,9);state.skills.push(24,13)
-          state.money=6000;showOffer(24);updateUI(true)""")
+          state.autoBuy=true;state.money=6000;showOffer(24);updateUI(true)""")
     window = page.locator('#win-product')
     slip = window.locator('[data-offer="24"] .finish-plan')
     assert js("finishBudget(state,24)>0 && !finishPlan(state,24).issue")
@@ -231,7 +232,9 @@ def check(engine):
                 updateUI(true)
             }}""")
 
-        js("""setSpeed(0);setHints('off');state=startShift(state.identity);panels.replaceChildren();updateUI(true)""")
+        js("""setSpeed(0);setHints('off');state=startShift(state.identity);state.autoBuy=state.autoOrder=true
+              for(const p of state.presses) p.auto=true
+              panels.replaceChildren();updateUI(true)""")
         page.locator('#counter').tap()
         assert page.locator('#win-order .order-tools').is_hidden()
         page.locator('#win-order [data-action="panel:product"]').tap()

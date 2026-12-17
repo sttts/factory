@@ -195,10 +195,14 @@ def play(engine, width, height):
         assert js("investmentView.id===1 && investmentView.type==='join' && panels.lastElementChild.id==='win-invest'")
         guide(browse=True)
         act('guideAuto:buying')
-        assert js("panels.lastElementChild.id==='win-market' && state.autoBuy")
+        assert js("panels.lastElementChild.id==='win-market' && !state.autoBuy")
+        page.locator('#win-market [data-action=autoBuy]').click()
+        assert js("state.autoBuy && !state.autoOrder")
         guide(browse=True)
         act('guideAuto:sales')
-        assert js("panels.lastElementChild.id==='win-product' && state.autoOrder")
+        assert js("panels.lastElementChild.id==='win-product' && !state.autoOrder")
+        page.locator('#win-product [data-action=autoOrder]').click()
+        assert js("state.autoOrder && state.autoBuy && !state.orderQueue.length")
         guide(browse=True)
         act('manageSite:0')
         assert js("panels.lastElementChild.id==='win-management' && deskUnit===0")
@@ -251,6 +255,7 @@ def play(engine, width, height):
             panels.replaceChildren()
             const s=state=startShift(state.identity,0,1)
             s.money=8000
+            s.autoBuy=true
             s.autoOrder=s.talks=false
             s.skills.push(1)
             for(let i=0;i<3;i++) hire(s,0)
