@@ -4,7 +4,7 @@ const model=require('./model.cjs')
 
 test('a real in-house mirror batch is stored without a sale, feeds a car exactly once and has a resale value',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.money=10000
     s.skills.push(12,20)
     s.autoOrder=false

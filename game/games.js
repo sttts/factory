@@ -261,8 +261,6 @@ function foundCompany(identity,product,layout=0) {
   game.state.settlements.company=id
   arrangeWorkshop(game.state,layout)
 
-  // The opening delivery is prepaid. Only a new registration starts with owner-managed restocking.
-  game.state.autoBuy=false
   game.state.guidance={...newGuidance(true),quiet:explorationSeconds}
   let resume=serialize(game.state,game.session)
   try {

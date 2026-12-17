@@ -73,7 +73,7 @@ test('delegated purchases and sales continue under a live offer without duplicat
 
 test('HQ delegates compare suppliers, reorder work, service once and respect the budget',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.money=10000
     s.purchase=null
     s.embargo=0

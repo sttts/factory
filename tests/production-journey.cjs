@@ -3,7 +3,7 @@ const model=require('./model.cjs')
 // A repeatable strategy from the legacy 200 M opening. Finance idle time with a controlling stake
 // in a small shirt factory. No acquisitions of target suppliers, free stock or technical grants.
 function openWorks(founder,index,seed) {
-  const s=startShift(null,founder,seed)
+  const s=automatedShift(null,founder,seed)
   s.money=s.startingCash=200
   arrangeWorkshop(s,index)
   buildDoor(s,6)

@@ -4,7 +4,7 @@ const model = require('./model.cjs')
 
 test('75 years at 30 seconds per month, local newspaper with ampersand and play beyond 2025', () => {
   const r=model(`
-    const s=startShift()
+    const s=automatedShift()
     buildDoor(s,6)
     for (let i=0;i<60*27001;i++)tick(s)
     const date=year(s)

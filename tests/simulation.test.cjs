@@ -149,7 +149,7 @@ test('the first job consumes exactly one blank for each pair and ships the last 
 
 test('a clogged door creates real waiting, a second door shortens the route and can only be paid for once', () => {
   const [a,b]=model(`
-    const a=startShift(),b=startShift()
+    const a=automatedShift(),b=automatedShift()
     if(!buildDoor(b,6)||buildDoor(b,6)||b.money!==foundingCash-DOOR_COST) throw Error('Tür doppelt bezahlt')
     for(let i=0;i<60*330;i++) {tick(a);tick(b)}
     ;[a,b]
@@ -291,7 +291,7 @@ test('a connected fan serves one nearby exhaust source, and removal lets fumes a
 
 test('a staffed additional line delivers its own batches and survives saving during transport', () => {
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.money=8000
     for(let i=0;i<3;i++)hire(s,0)
     addBuilding(s,footprint('press',8,8,0))
@@ -386,7 +386,7 @@ test('stale or malformed imports are rejected before replacing the running simul
 test('all nine original products can be researched, funded, made and sold during a single 75-year game', () => {
   const values=model(`
     ${require('./campaign.cjs')}
-    const s=startShift()
+    const s=automatedShift()
 
     // Keep the original campaign budget even after the opening grant increased.
     s.money=s.startingCash=200

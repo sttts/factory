@@ -36,7 +36,7 @@ test('purchasing needs three received orders, other roles need two decisions',()
 
 test('old settings, workshop caps and the supplier forecast apply to actual reorders after reload',()=>{
   const result=model(`
-    const original=startShift()
+    const original=automatedShift()
     original.autoBuy=false
     original.presses[0].auto=false
     original.presses[0].health=4
@@ -207,7 +207,7 @@ test('an auxiliary line obeys service authority and never gets charged by two ma
 test('one operating month in a workshop and a group counts interventions, exceptions, output and booked costs',()=>{
   const results=model(`
   function operate(delegated,multi) {
-    const s=startShift()
+    const s=automatedShift()
     s.money=multi?10000:500
     s.purchase=null
     s.taxesDue=7

@@ -43,7 +43,7 @@ test('each field note requires visible evidence and has an actionable destinatio
       case 'scrap': a.scrap=3;break
       case 'matched': a.health=95;break
       case 'service': a.service=1;break
-      case 'manual': b.auto=false;break
+      case 'manual': b.auto=true;break
       case 'cycles': a.speed=1.2;break
       case 'skew': a.made=12;break
       case 'packing': s.boxes=2;break

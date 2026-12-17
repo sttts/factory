@@ -301,6 +301,7 @@ test('delivery estimates include installation, the new wear rate and the shared 
   const result=model(fixtures+`
     const s=funded(),[a,b]=s.presses
     s.stock[0]=120
+    a.auto=b.auto=true
     a.speed=b.speed=.5
 
     // At half speed the old motor spends 4.8 points of condition and the new one spends 4.608.

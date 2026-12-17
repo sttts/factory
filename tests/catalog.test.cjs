@@ -86,7 +86,7 @@ test('every ship requires a dock at the assembly line, even with ample materials
 test('one company can fund research, manufacture and sell all 62 products from the initial 200 M',()=>{
   const values=model(`
     ${require('./campaign.cjs')}
-    const s=startShift(),sold=new Set()
+    const s=automatedShift(),sold=new Set()
 
     // Keep the original campaign budget even after the opening grant increased.
     s.money=s.startingCash=200

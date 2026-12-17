@@ -4,7 +4,7 @@ const model=require('./model.cjs')
 
 test('purchase quotes, automation and the invoice agree at whole-mark boundaries',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.purchase=null
     s.money=10.80
     s.materials[0]=1.33
@@ -109,7 +109,7 @@ test('monthly quotes are unique, spot lots repeat and binding jobs can move but 
 
 test('a live shift finishes the queue across a product switch with automation off',()=>{
   const result=model(`
-    let s=startShift()
+    let s=automatedShift()
     buildDoor(s,6)
     s.skills.push(1)
     s.autoOrder=false
@@ -142,7 +142,7 @@ test('internal capacity is reserved across the full queue and released on cancel
 
 test('reserved shipbuilding waits for the dock without buying materials or winning further tenders',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.money=10000
     s.skills.push(14)
     s.month=3
@@ -181,7 +181,7 @@ test('an automatic train also waits for a shipyard before reserving cargo',()=>{
 
 test('an auxiliary line can switch away from shipbuilding and afford a smaller batch',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.job=s.purchase=null
     s.autoOrder=false
     s.money=1000
@@ -239,7 +239,7 @@ test('the bottleneck identifies staffing, funds and physical constraints at the 
 
 test('inbound works freight and trains cover demand without a second order or false shortage',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.purchase=null
     s.presses[0].state='Material fehlt'
     s.money=5000

@@ -4,7 +4,7 @@ const model=require('./model.cjs')
 
 test('a funded early series preserves prerequisites and can be priced, built and delivered before the fair',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.month=86
     s.time=s.month*MONTH
     s.money=10000

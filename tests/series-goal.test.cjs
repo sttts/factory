@@ -8,7 +8,7 @@ const journey=code=>model('globalThis.speed=1;\n'+code,['guide','series-goal'])
 test('each founding trade can commission or reuse its own line, then pack, ship and collect a second product',()=>{
   const results=journey(`
     Object.keys(startingIndustries).map(Number).map(founder=>{
-      const s=startShift(null,founder)
+      const s=automatedShift(null,founder)
       const id=startingIndustries[founder].next
       s.skills.push(id)
       s.autoOrder=false

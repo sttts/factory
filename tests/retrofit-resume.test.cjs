@@ -152,6 +152,7 @@ test('an upgraded edging saw moves during a wardrobe order and returns to timber
   const result=model(`
     ${workshop(9)}
     arrangeWorkshop(s,0)
+    s.autoBuy=true
     s.autoOrder=false
     s.money=2600
     s.network.buyParts=true

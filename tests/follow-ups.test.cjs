@@ -4,6 +4,30 @@ const assert=require('node:assert/strict')
 const test=require('node:test')
 const model=require('./model.cjs')
 
+test('all founding plans include one signed order and prepaid load, with each routine left to the owner',()=>{
+  const rows=model(`
+    Object.keys(startingIndustries).flatMap(id=>foundingLayouts.map((_,layout)=>{
+      const s=startShift(null,+id,112350)
+      arrangeWorkshop(s,layout)
+      const modes=s=>[s.autoOrder,s.autoBuy,...s.presses.map(p=>p.auto)]
+      const before=modes(s)
+      const prepaid=s.job.source==='opening'&&s.job.product===+id&&s.purchase.product===+id&&
+        s.purchase.qty===s.job.qty&&!s.orderQueue.length&&!s.ledger.length
+      s.autoBuy=s.presses[1].auto=true
+      const copy=deserialize(serialize(s))
+      copy.autoOrder=true
+      const loaded=deserialize(serialize(copy))
+      return {before,prepaid,after:modes(loaded),sameOrder:loaded.job.lotId===s.job.lotId&&loaded.purchase.qty===s.job.qty}
+    }))
+  `)
+  assert.equal(rows.length,12)
+  for(const row of rows) {
+    assert.deepEqual([...row.before],[false,false,false,false])
+    assert.ok(row.prepaid&&row.sameOrder)
+    assert.deepEqual([...row.after],[true,true,false,true])
+  }
+})
+
 test('only new firms get the higher opening balance and no fictional receipt',()=>{
   const rows=model(`
     Object.keys(startingIndustries).map(id=>{
@@ -47,7 +71,7 @@ test('the first-year minimum price applies to the founding product only and neve
 
 test('an otherwise profitable order waits for financing while an explicit manual order can override it',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.job=s.purchase=null
     s.money=25
     s.deliveries=2
@@ -70,7 +94,7 @@ test('an otherwise profitable order waits for financing while an explicit manual
 test('a cash injection and taxable sales cover the same gap before and after the January assessment',()=>{
   const results=model(`
     [[0,0],[2,0],[0,40]].flatMap(([month,shares])=>{
-      const s=startShift()
+      const s=automatedShift()
       if(shares) tradeEquity(s,shares)
       s.job=s.purchase=null
       s.money=25
@@ -95,7 +119,7 @@ test('a cash injection and taxable sales cover the same gap before and after the
 
 test('every unpaid shipment protects the next payroll, energy and a repair without blocking a manual purchase',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.purchase=null
     const overhead=payroll(s)+costOfEnergy(s)
     const rows=[]
@@ -128,7 +152,7 @@ test('every unpaid shipment protects the next payroll, energy and a repair witho
 
 test('Hilde declines losing and late work, then rechecks live terms and honours signed work first',()=>{
   const rows=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.deliveries=2
     s.time=12
     s.job=s.purchase=null

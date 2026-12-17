@@ -5,9 +5,21 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const guide=code=>model('var speed=1\n'+code,['guide','opening','windows','investment-ui','commissioning'])
 
+test('a series budget includes wages and missing stock without placing an order or switching on buying',()=>{
+  const result=guide(`
+    const s=startShift()
+    s.skills.push(1)
+    const before=serialize(s)
+    const quote=openingBudget(s,1)
+    ;[quote.wages>0,quote.materials>0,quote.minimum<0,!quote.issue,serialize(s)===before,
+      orderPlan(s,s.contracts[1]).issue,!s.autoBuy]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true,'Material fehlt',true])
+})
+
 test('a 90 M project after the bonus still needs the 95 M cell, supplies and wages before the first sale',()=>{
   const result=guide(`
-    const s=startShift(null,0,1)
+    const s=automatedShift(null,0,1)
     arrangeWorkshop(s,0)
     function advance(w,seconds) {
       for(let i=Math.round(motionSeconds(w.time)*60);i<seconds*60;i++) tick(w,step/secondsPerDay)
@@ -41,7 +53,7 @@ test('a 90 M project after the bonus still needs the 95 M cell, supplies and wag
 
 test('research, tooling, stored parts and prepaid deliveries are never charged twice',()=>{
   const result=guide(`
-    const s=startShift()
+    const s=automatedShift()
     s.money=1000
     s.job=s.purchase=null
     const quote=()=>openingBudget(s,1,marketLot(s,1))
@@ -68,7 +80,7 @@ test('research, tooling, stored parts and prepaid deliveries are never charged t
 
 test('the low point precedes receipts and a stalled line never invents a payday',()=>{
   const result=guide(`
-    const s=startShift()
+    const s=automatedShift()
     s.job=s.purchase=null
     s.deliveries=2
     s.money=260

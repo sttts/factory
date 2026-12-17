@@ -26,7 +26,7 @@ test('a repeat uses the same tool, reordering recosts the two transitions and ke
 
 test('single-pallet queues include handling time and warn before the urgent wardrobe is late',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     arrangeWorkshop(s,0)
     s.money=10000
     s.skills.push(23,24)
@@ -137,7 +137,7 @@ test('a vehicle line built over the receiving clerk releases the clerk on site a
 
 test('a saved battery cell against the yard moves pickup indoors and releases its pallet once',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     arrangeWorkshop(s,0)
     s.money=8000
     s.skills.push(52)
@@ -163,7 +163,7 @@ test('a save during an oversize handover cannot be redirected, duplicated or cas
   const results=model(`
     const exits=[]
     for(const id of [13,14,35,50]) {
-      const s=startShift()
+      const s=automatedShift()
       arrangeWorkshop(s,0)
       s.autoOrder=false
       s.money=40000

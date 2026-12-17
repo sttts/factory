@@ -6,7 +6,7 @@ const advise=script=>model(script,['business-advice'])
 // Exercise the actual first delivery, the stock handover, a save and the next supplier decision.
 test('the 18 tool-box blanks are on the input pallet, not missing or counted twice',()=>{
   const results=advise(`
-    let s=startShift(undefined,1)
+    let s=automatedShift(undefined,1)
     arrangeWorkshop(s,0)
     s.autoBuy=false
     const samples=[]
@@ -46,7 +46,7 @@ test('inventory reconciles the dock, staged loads, trolley, feeder and train',()
 
 test('a fast parallel line orders before running dry and the main line shares its purchase',()=>{
   const results=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.purchase=null
     s.lastReceipt=0
     s.stock[0]=21
@@ -104,7 +104,7 @@ test('early buying respects a same-product queue, in-flight freight, manual mode
 
 test('the bonus has its own load forecast, delayed lots outrank safe ones and idle work has no clock',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     const before=businessItems(s)
     const bonus=before.find(t=>t.key==='holiday')
     s.job.due=6
@@ -119,7 +119,7 @@ test('the bonus has its own load forecast, delayed lots outrank safe ones and id
 
 test('buying in person leaves a visible next step if the previous delivery used the last sheet',()=>{
   const results=advise(`
-    const s=startShift(undefined,1)
+    const s=automatedShift(undefined,1)
     arrangeWorkshop(s,0)
     s.autoBuy=false
     for(let i=0;i<20000&&(!s.deliveries||s.time-s.lastShipment<=5);i++) tick(s,step/secondsPerDay)
@@ -195,7 +195,7 @@ test('another ambition and a recent expansion do not swallow the three-receipt l
 
 test('automatic purchasing reports blocked limits and does not spend the operating reserve',()=>{
   const rows=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.lastReceipt=0
     s.purchase=null
     s.stock[0]=10

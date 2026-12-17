@@ -32,7 +32,7 @@ test('each founder can review, move and undo a complete line before paying in an
 test('two extra crews pack and ship the founding product after reload without stopping upstream shops',()=>{
   const results=model(`
     Object.keys(startingIndustries).map(Number).map(id=>{
-      let s=startShift(null,id,1)
+      let s=automatedShift(null,id,1)
       arrangeWorkshop(s,0)
       s.money=2000
       s.autoOrder=false

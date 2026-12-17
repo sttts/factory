@@ -6,7 +6,7 @@ test('a late shipment and a one-time extension follow the same rounding as the i
   const values=model(`
     const results=[]
     for(const mode of ['ontime','late','extended','spot','binding']) {
-      const s=startShift()
+      const s=automatedShift()
       s.skills.push(2)
       const j=s.job={qty:100,price:6,due:3,product:2,name:customers[2],spot:mode==='spot',tender:mode==='binding'}
       s.product=2
@@ -27,7 +27,7 @@ test('a late shipment and a one-time extension follow the same rounding as the i
 
 test('two signed jobs set the earliest start and the cash date, while a blocked input has no promised date',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.skills.push(2)
     s.money=900
     const order=s.contracts[2]
@@ -83,7 +83,7 @@ test('signed quotes use their one live queue slot, including reorders, extension
 
 test('actual bottleneck rate, variation, parts purchase and maintenance change the forecast without rerolling offers',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     const o=s.contracts[0]
     const base=orderPlan(s,o)
     s.rates={0:[20,12]}
@@ -116,7 +116,7 @@ test('the lab quote uses attending scientists and the same early research surcha
 
 test('a rush job sees the same loading delay, penalty and profit before and after the queue is changed',()=>{
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.skills.push(1,2)
     s.money=900
     s.presses[0].health=40

@@ -8,7 +8,7 @@ test('each catalogue product runs from empty stock through both operations to a 
     if(products.length<62) throw Error('Incomplete catalogue')
     for(const [id,p] of products.entries()) {
       // Bypass the decades of research and financing only. Buy the real machinery and all inputs.
-      const s=startShift()
+      const s=automatedShift()
       arrangeWorkshop(s,0)
       s.autoOrder=false
       s.job=s.purchase=null

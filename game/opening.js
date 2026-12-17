@@ -113,7 +113,9 @@ function openingBudget(s,id,order=automaticOrder(s,id)) {
   const release=s.month+months+build/MONTH
   const lot=months?{...order,release:Math.max(order.release||0,release)}:order
   const queue=lot===s.job||s.orderQueue.includes(lot)?s.orderQueue:[...s.orderQueue,lot]
-  const plans=scheduleOrders(s,queue)
+
+  // The estimate budgets for buying the missing inputs. The live order still waits for the owner's purchase.
+  const plans=scheduleOrders(s.autoBuy?s:{...s,autoBuy:true},queue)
   const plan=plans.get(lot)
   const issue=(!ready&&!running&&techIssue(s,tech))||plan.issue
   const materials=openingInputs(s,id,plan)

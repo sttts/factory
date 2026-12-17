@@ -81,7 +81,7 @@ test('the side line gets its own staged parts after reserving the main order',()
 
 test('a change in the bottleneck changes the suggested upgrade while small lots cannot fund a mirror shop',()=>{
   const values=model(`
-    const s=startShift()
+    const s=automatedShift()
     const picks=['feed','pack','cart'].map(key=>{s.paceStation=key;return upgradePriority(s)})
     s.presses[1].service=4
     const q=payback(s,12,'mirror')

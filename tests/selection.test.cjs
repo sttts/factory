@@ -102,6 +102,7 @@ test('a receipt and a rival meeting also inform who gets the next diary entry',(
 test('each of the 50 chronicle triggers and 33 desk columns has an ineligible state',()=>{
   const counts=model(`
     const s=startShift(),other=startShift()
+    other.presses[1].auto=true
     other.presses[0].health=100
     other.objects.push({type:'seat'},...[4,5,6].map(x=>({x,y:9,type:'fence'})))
     plantAt(other,1).shares=10

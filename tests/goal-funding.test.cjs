@@ -189,7 +189,7 @@ test('a running side order consumes paid stock once before the next proposal',()
 
 test('a loss on a small spot sale cannot lower the savings target for a larger viable contract',()=>{
   const flags=run(`
-    const s=startShift()
+    const s=automatedShift()
     arrangeWorkshop(s,0)
     dispatch(s)
     s.skills.push(1)

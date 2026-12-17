@@ -53,7 +53,7 @@ test('the market includes early producers and opens future products on research 
 
 test('browsing a full market uses the offer costs once and changes no orders, cash or stock',()=>{
   const flags=model(`
-    const s=startShift()
+    const s=automatedShift()
     const before=JSON.stringify(s)
     const quotes=products.map((p,id)=>marketQuote(s,id))
     const valid=quotes.every(({job,profit,margin,estimate:e},id)=>{

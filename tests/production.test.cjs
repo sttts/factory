@@ -90,7 +90,7 @@ test('every pace setter delivers odd-sized lots with no lost or duplicated parts
   const finished=model(`
     let n=0
     for(const mode of ['rope','jit']) for(const stage of [undefined,...stageKeys]) {
-      const s=startShift()
+      const s=automatedShift()
       s.productionMode=mode
       s.paceStation=stage
       s.network.upgrades.push(jitTech)
@@ -134,7 +134,7 @@ test('Just-in-Time requires the control room, 1990, payment and five months of r
 
 test('Just-in-Time replenishes by lead time and nets downstream stock against live orders', () => {
   const result=model(`
-    const s=startShift()
+    const s=automatedShift()
     s.purchase=null
     handleMarket(s)
     const lots=[s.purchase.qty]

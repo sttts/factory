@@ -191,7 +191,7 @@ test('unsafe dates, part IDs, product tables and call histories cannot enter an 
 
 test('a changeover remembers the packer, invoice and matching deposit at their real times',()=>{
   const results=model(`
-    let s=startShift(undefined,9)
+    let s=automatedShift(undefined,9)
     s.autoOrder=false
     s.money=10000
     s.skills.push(24)

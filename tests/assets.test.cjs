@@ -95,7 +95,7 @@ test('missing and duplicate machine serials or a changed founding type cannot en
 
 test('a resumed sawmill ships 72 timber, 12 wardrobes and 12 timber from their original machines',()=>{
   const result=model(`
-    let s=deserialize(serialize(startShift(null,9)))
+    let s=deserialize(serialize(automatedShift(null,9)))
     s.skills.push(24)
     s.money=2600
     s.autoOrder=false
@@ -160,7 +160,7 @@ test('a resumed sawmill ships 72 timber, 12 wardrobes and 12 timber from their o
 test('manual, standing and delegated sales select the same physical cell and internal orders use the original saws',()=>{
   const result=model(`
     function available() {
-      const s=startShift(null,9)
+      const s=automatedShift(null,9)
       s.skills.push(24)
       s.job=null
       s.lastShipment=-20

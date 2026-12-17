@@ -66,9 +66,9 @@ function company(product=0) {
   const {price,cost}=products[product]
   return {
     network:newNetwork(),month:0, seed:112350, revenue:0, expenses:0, totalSales:0, deliveries:0,
-    product, foundingProduct:product, startingCash:foundingCash, stock:products.map(()=>0), autoBuy:true,
+    product, foundingProduct:product, startingCash:foundingCash, stock:products.map(()=>0), autoBuy:false,
     purchase:{cost:Math.ceil(cost*qty),qty,product,vendor:0,arrives:2},
-    settlements:settlementBook(),contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:true,
+    settlements:settlementBook(),contracts:[], job:{name:customers[buyer],price,qty,since:0,due:8,product}, orderQueue:[], autoOrder:false,
     sales:[], ledger:[], money:foundingCash, accounts:[], debt:0, loans:[], lastLoan:0, overdraft:{limit:0,used:0}, missed:0,
     cashflow:{since:0,days:[]},cashBook:{since:0,months:[]},finance:newFinance(),
     demand:1, baseRate:4, trend:0, vendor:0, prices:[], materials:[], available:[],
