@@ -24,7 +24,9 @@ Choose your first industry in the register. Packing starts with 120 tin cans on 
 
 During the first year, until the second shipment, customers offer at least the founding unit price for the original product. Spot prices still fluctuate. Existing firms keep their balances and market terms.
 
-Hilde checks the current product’s next customer enquiry when the line becomes free. She looks for a positive expected profit, a feasible shipping date and room for signed commitments. Without a pending customer payment she checks whether the workshop can finance the lot until collection. Prices change monthly. Players can sign a different request for the next free slot or turn off automatic sales. Manual commitments and standing deliveries take priority. While invoices are outstanding, automatic purchasing keeps wages and energy through the next collection plus one machine service in reserve. A manual purchase can spend it.
+**New companies start with automatic order acceptance, purchasing and maintenance switched off.** Each switch is available from day one. The guide shows how to do the work yourself and where to turn on assistance whenever you want it. The opening contract and prepaid truck are one-time arrangements. Customers pay automatically on the agreed terms. Loading an existing company preserves its settings.
+
+With automatic sales enabled, Hilde checks the next enquiry for the current product when the line becomes free. She looks for a positive expected profit, a feasible shipping date and room for signed commitments. Without a pending customer payment she checks whether the workshop can finance the lot until collection. Prices change monthly. Manual commitments and standing deliveries take priority. While invoices are outstanding, automatic purchasing keeps wages and energy through the next collection plus one machine service in reserve. A manual purchase can spend it.
 
 The save includes both names. Change them in the office without advancing time. The local paper mentions the company and its director. Decades later, old issues still record the name you started with.
 
@@ -36,7 +38,7 @@ The save includes both names. Change them in the office without advancing time. 
 2. A truck reverses up to the loading bay. A forklift collects the tinplate bundles. Watch the first bases nest inside each other as the stack grows.
 3. Soon the base press stops. Its output tray is full. The packing table is short of lids. The lid press is running perfectly.
 4. Click the last stack of lids. It sits on a cart outside the only door to the packing room. Two colleagues coming back from a smoke break have stopped in the doorway for a chat.
-5. Cut a second passage straight to the packing table. The cart gets through, the piles shrink and the base press starts up again. The truck gets its load. Upstairs, a mover delivers a leather armchair.
+5. Spend 25 M on a second passage or stagger breaks for free at the risk of upsetting the crew. Watch the queue and compare how many cans reach the truck in the same time. Either solution counts when throughput improves.
 
 **That’s the heart of the game.** Watch, form a hunch, make a change and see what happens. A second base press would have been a waste of money on this shift.
 
@@ -48,7 +50,12 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 ## From factory owner to industrial tycoon
 
-The five chapters describe how the company grows. Only the **Chapter result** in each section counts toward finishing that chapter. The [playthroughs](docs/career-verification.md) document how the game checks the evidence. The [remaining work](TODO.md#career-presentation-and-workshop-advice) concerns the way the game presents progress and recommends actions.
+The five chapters build on one another. Each chapter groups goals and ends with the **Chapter result** described below.
+
+- **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to closing a profitable month or building a cash reserve.
+- **Milestones** answer “What just happened that deserves a celebration?” The first can, the hundredth can and the first million make stories for the newspaper, the staff party and the album. They can happen without any action from the player.
+
+The same event can do both. The first profitable month can fulfil a goal and make the front page. When the paper celebrates tin can number 100, the star can still point to a supplier decision.
 
 A **factory** is one site. A **production line** is the equipment and team that make a product there. One factory can run several lines. A **group** runs several factories under common control. A workshop is a work area. Use **Second production line** for adding capacity at the same site, and **Open a branch** for starting another factory elsewhere.
 
@@ -65,9 +72,7 @@ The star opens the same kind of menu as the other top-bar buttons. Hovering show
 
 Keep a goal’s subject, counter, unit and completion rule with the company across saves, tabs and visits to other factories. If **Automatic packing** shows 4 of 12, Horst’s injury leaves it at 4 of 12. The alert opens first aid. The business strip can still show 54 of 60 toolboxes loaded.
 
-**Credit the result wherever the player acted.** An early decision, a different menu or another effective solution can earn the same result. Record and celebrate a goal even when another goal is selected or its chapter is still locked. The selected goal stays in place. Never ask for a repeat purchase to satisfy the guide.
-
-Distinguish a decision from a milestone. A profitable month can satisfy a chapter condition on its own. Hiring a buyer and setting a budget is a player decision. The buyer’s orders affect company finances. Only necessary purchases placed by the player and received by the factory count toward the three manual purchases.
+**Credit the result wherever the player acted.** Earlier decisions and alternative solutions count even when another goal is selected. Keep the star in place. For a goal about doing something yourself, remember who made the decision. For a financial goal, use the actual accounts, including work done automatically.
 
 ### Choosing a goal
 
@@ -81,7 +86,7 @@ On the current chapter page, give the selected goal and alternatives equally det
 - **Choose goal** moves the highlight in place. Looking at a chapter, comparing costs or focusing the map leaves the selection alone.
 - **View goal** opens the next decision. Hiring, assigning a worker or placing an order always takes a separate action.
 
-On founding and after a goal is completed, follow the ordered career path. Start with the shared passage in the founding layout or another effective owner decision. Then look for profitable paid orders, a profit month, operating cash and a reserve. Follow the first new series with a second line. Prove that two products can earn money together before the quarter, half year and earned capital guide the next investment. Skip results already earned and keep the chosen subject stable between decisions. This also applies after a manually chosen goal. There is no switch. When a chosen offer expires or a machine is sold, explain what changed and offer a way to choose again. An automatic research suggestion can move on when the technology becomes public without awarding research credit. A manual selection stays visible until completed or replaced.
+Start with the [first workshop](#1-first-profits). After each completed goal, suggest the next useful step in chapter order. Skip results already earned. A manual selection stays visible until completed or replaced. When a chosen offer expires or a machine is sold, explain what changed and offer a way to choose again. An automatic research suggestion can move on when the technology becomes public without awarding research credit.
 
 ### Advice from the factory floor
 
@@ -97,12 +102,12 @@ For example, **Check staffing** shows whether Hein can cover packing table 2. On
 
 ### Can the workshop pay its own way?
 
-**Financial stability is part of earning a chapter.** Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers. The star can carry a financial challenge when you have a decision to make. Show which order, price, delivery date or production change could close the gap. A balance that simply ticks upward belongs in the chapter checklist.
+**A profitable month and a cash reserve are goals in their own right.** Show which order, price, delivery date or production change could close the gap. If the work is done and only payment is pending, show the payment date. Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers.
 
-| Chapter evidence | What you can do | What earns it |
+| Goal | What you can do | What earns it |
 | --- | --- | --- |
 | First profitable month | Match running costs to the work you have sold | Close a month with a positive profit |
-| No fluke | Compare the next offers against actual costs from the last run | Settle three consecutive customer orders with a positive margin on each |
+| No fluke | Choose the next customer orders yourself using actual costs from the last run | Earn a positive margin on three of your own orders in a row, confirmed at payment |
 | The workshop pays its way | Choose the next contract, negotiate terms or remove a costly delay | Generate positive operating cash flow across three consecutive paid orders, including the cost of running the whole business |
 | A rainy-day fund | Time purchases around payday and postpone a large expense if necessary | Cover three months without new receipts, including purchases already promised |
 | Better together | Choose a profitable product mix for two lines and keep both supplied | Run both lines concurrently and collect a positive margin on each |
@@ -130,9 +135,9 @@ For example, **Check staffing** shows whether Hein can cover packing table 2. On
 
 Use the company’s actual orders and upcoming bills. Mark estimates clearly and award the result only when the third payment clears. If the run falls short, show the largest expense or delay and what the next offer would need to earn. Keep the two most recent orders in view as the next one comes up. A strong run completed before the player opened the guide counts in full.
 
-Count customer orders across the company in the order they are fully paid. A late invoice can therefore follow a newer cash sale. A spot sale to an outside buyer counts once per lot at pickup, even if four trucks share the load. An automatic sale can break a winning streak. Show the loss and where it came from. Neither an internal delivery nor the Christmas rush fee adds a settlement. The opening sale counts in the books even though the player inherited the contract.
+For **The workshop pays its way**, count all external orders across the company in the order they are fully paid, including the opening order and automatic sales. A spot sale counts once per lot at pickup, even if four trucks share the load. Neither an internal delivery nor the Christmas rush fee adds a settlement.
 
-For **No fluke**, a break-even job or a loss breaks the streak. For **The workshop pays its way**, measure the change in operating cash from just after the previous payment through the third payment, starting at founding for the first three. Include all operating bills in that interval once. A zero balance falls short. After a shortfall, the next payment replaces the oldest in the comparison. Show the dates and amounts so players can follow the calculation in the [cash book](#profit-and-cash-arrive-at-different-times).
+Measure the change in operating cash from just after the previous payment through the third payment, starting at founding for the first three. Include all operating bills in that interval once. A zero balance falls short. After a shortfall, the next payment replaces the oldest in the comparison. Show the dates and amounts so players can follow the calculation in the [cash book](#profit-and-cash-arrive-at-different-times).
 
 Celebrate the first profitable payment, a self-financed upgrade, six months without overdraft and a profitable downturn in **Keepsakes**. These distinctions add no steps to the career. A later downturn can change Hilde’s advice about expansion while the certificates stay on the office wall.
 
@@ -140,15 +145,24 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 ### 1. First profits
 
-Get the first shipment moving. Compare a second passage, staggered breaks and a change of route against leaving the layout alone. Check the effect on throughput, wages, morale and the customer’s deadline. If the founding layout already works well, compare offers or plan the next material delivery.
+Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
+
+1. **Follow the first order.** Trace the prepaid material from the truck through the machines to dispatch. The first finished product earns a milestone.
+2. **Improve the flow.** Compare a second door with staggered breaks. A better route also counts. Compare units loaded over equal periods before and after the change. If the hall already runs well, move on.
+3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
+4. **Buy what is missing.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
+5. **Look after the machines.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
+6. **Repeat and refine.** Compare estimates with actual margins and work towards a profitable month. Offer shortcuts to the automation switches as routines become familiar. The player decides which jobs to hand over.
 
 **The Christmas rush fee** is an offer from the customer. Load the first 24 units by the end of December and the company receives an extra 32 M immediately. The full order keeps its own deadline. A missed bonus leaves the rest of the order intact. Track pieces made, packed and loaded in the order book. The first invoice and the first payment can arrive on different days.
 
-A profitable follow-up order or a timely purchase can demonstrate a decision of your own. Service and training remain available whenever the factory needs them. The prearranged opening order and prepaid truck teach the route through the factory. They give no credit for choosing an order or supplier yourself.
+**Chapter result · No fluke.** Make a profit on three consecutive customer orders you accepted yourself. Count each once when fully paid, using its actual margin after costs and penalties. A break-even result or loss on one of your orders resets the run. The opening contract and orders accepted on your behalf stay outside this run. Automatic purchasing or maintenance leaves your choice of customer intact.
 
-**Chapter result** — Close a profitable month, earn **No fluke** with three consecutive profitable paid orders and show one successful decision of your own. A profitable follow-up you chose, a needed delivery you arranged or a change that measurably improved the layout all qualify. The same order can prove both a decision and a profit. Earlier work counts. Leave automation running if it helps.
+Give each of the three orders a picture of its product. Add a check mark when the customer pays and the order earns a profit. Explain a loss on the affected order. If automatic sales handle every enquiry, offer **Choose the next order yourself**. Celebrate the third success once. A profitable month remains a separate goal with no extra condition on the chapter finish.
 
 ### 2. Standing on our own feet
+
+Carry the same orders, payments and expenses forward. You have learned to pick profitable jobs. Can the workshop also cover payroll and build a reserve? Give credit for financial goals already reached.
 
 When a bottleneck recurs, compare ways to relieve it. Upgrade the machine that actually holds up the line, negotiate better supply terms or make a dangerous crossing safer. A before-and-after comparison shows what changed. A faster press feeding a full trolley may give you a very expensive lesson.
 
@@ -955,7 +969,7 @@ One observation matters most in the first playtest. **Can someone work out why t
 
 The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
-Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. Check that the player still recognizes the original decision on the star. Then act early, change goals and reload before payment. Can the player explain which choice earned the result, why three profitable jobs might still leave the till short and what would make a second line affordable?
+Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s order streak stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which choices earned the three check marks, why three profitable jobs might still leave the till short and what would make a second line affordable?
 
 ## What we still want to try
 
