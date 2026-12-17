@@ -80,6 +80,42 @@ def check_navigation(page, click):
     assert js("Array.from(document.querySelectorAll('#win-product [data-offer]')).every(el=>el.innerText.includes(state.contracts[+el.dataset.offer].name))")
 
 
+def check_order_filter(page):
+    # A busy order book combines the queue switch with a local filter, including a customer's model.
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.orderQueue=[1,2,9,20].map(i=>({...s.contracts[i]}))
+        Object.assign(s.orderQueue[3],{name:'Müller & Sohn',requestKey:'wolfMirror'})
+        openPanel('order')
+        updateUI(true)
+    }""")
+    before = js('serialize(state)')
+    window = page.locator('#win-order')
+    field = window.locator('.order-search input')
+    rows = window.locator('#orderRows article')
+    assert rows.count() == 5
+    hints = set()
+    for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        select_language(page, code)
+        hint = field.get_attribute('placeholder')
+        assert hint and hint == field.get_attribute('aria-description')
+        hints.add(hint)
+        assert window.locator('.order-search span').inner_text() == js("tr('Filtern')")
+        assert window.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), code
+    assert len(hints) == 7 and 'Kunde, Produkt oder Modell …' in hints
+    for term in ('muller', js("modelLabel('wolf1')"), js('products[20].name')):
+        field.fill(term)
+        assert rows.count() == 1 and 'Müller & Sohn' in rows.inner_text(), term
+    window.locator('[data-queue=active]').tap()
+    assert not rows.count() and window.locator('.order-empty').inner_text() == 'Keine Treffer'
+    field.clear()
+    assert rows.count() == 1 and rows.get_attribute('data-stage') == 'active'
+    window.locator('[data-queue=all]').tap()
+    assert rows.count() == 5 and js('serialize(state)') == before
+
+
 def check_rush(page, click):
     js = page.evaluate
     js("""panels.replaceChildren();state=startShift(state.identity);state.skills.push(1,2);state.money=900
@@ -238,16 +274,31 @@ def check(engine):
         page.locator('#counter').tap()
         assert page.locator('#win-order .order-tools').is_hidden()
         page.locator('#win-order [data-action="panel:product"]').tap()
-        search = page.locator('#win-product input[type=search]')
         before = js('serialize(state)')
+
+        # This list contains customer enquiries only. Enter must never accept an offer.
+        offers = page.locator('#win-product')
+        field = offers.get_by_role('searchbox', name='Filtern')
+        assert field.get_attribute('placeholder') == 'Kunde, Produkt oder Modell …'
+        field.fill('Lack')
+        field.press('Enter')
+        assert 'Keine Treffer' in offers.inner_text() and not offers.locator('[data-offer],.catalog-results').count()
+        assert before == js('serialize(state)')
+        field.fill('')
+        assert offers.locator('[data-offer="0"]').is_visible()
+
+        # The catalog search spans materials, products, machines and research.
+        click('product', 'panel:catalog')
+        catalog = page.locator('#win-catalog')
+        search = catalog.get_by_role('searchbox', name='Suche')
+        assert search.get_attribute('placeholder') == 'Produkt, Rohstoff, Maschine'
         search.fill('Lack')
-        results = page.locator('#win-product .catalog-results')
+        results = catalog.locator('.catalog-results')
         assert results.locator('strong').all_text_contents() == ['Rohstoff', 'Vorprodukte', 'Maschinen', 'Forschung']
         for term in ('Lackblech', 'Lackhülsen', 'Lackiererei', 'Mehrfarblack'):
             assert term in results.inner_text()
         search.fill('Schmuck')
         search.press('Enter')
-        catalog = page.locator('#win-catalog')
         assert js('catalogId===2')
         assert 'Mehrfarblack' in catalog.inner_text() and '1951' in catalog.inner_text()
         assert '230 M' in catalog.inner_text() and '4 Mon.' in catalog.inner_text()
@@ -358,6 +409,7 @@ def check(engine):
         assert page.locator('#orderRows article').count() == js('orderEntries(state).length')
         page.keyboard.press('Escape')
 
+        check_order_filter(page)
         check_rush(page, click)
         check_contract(page, click)
         check_navigation(page, click)
@@ -369,6 +421,7 @@ def check(engine):
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             select_language(page, code)
             query = js("tr(products[2].name).slice(0,4)")
+            assert catalog.locator('input').get_attribute('placeholder') == js("tr('Produkt, Rohstoff, Maschine')"), code
             catalog.locator('input').fill(query)
             assert catalog.locator('.catalog-results [data-action="catalog:2"]').count()
             catalog.locator('input').fill('')
