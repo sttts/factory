@@ -17,7 +17,7 @@ For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It
 | 9 | 15 | 0 |
 | 16 | 14 | 0 |
 
-The opening contract and automated sales contribute to the company accounts. Only personally accepted orders qualify for the three wins in chapter one. The [packaged journey](../tests/goal-journey.py) follows three signed orders on desktop and phone. On reloading with two wins and the third invoice outstanding, the third slot still shows an open circle. Payment adds its check mark. Both the chapter link and the album open the same certificate. The [settlement tests](../tests/settlements.test.cjs) cover intervening automatic payments, zero margins and older saves.
+The opening contract and automated sales contribute to the company accounts. The last workshop lesson uses three personally accepted and paid deliveries. The combined operating result must exceed zero, even when individual margins differ. The [packaged journey](../tests/goal-journey.py) follows three signed orders on desktop and phone. On reloading with two payments and the third invoice outstanding, the third slot still shows an open circle. Payment replaces the open circle with the sign of that interval’s cash change. Both the chapter link and the album open the same certificate. The [settlement tests](../tests/settlements.test.cjs) cover intervening automatic payments, zero margins and older saves.
 
 The [workshop checks](../tests/workshop-widgets.py) capture the live goal window at 360, 390 and 1366 pixels. They check the first route, choice of remedy, contract, stock and supplier deadlines, maintenance, loading, invoices and monthly result. The phone run switches through seven languages. The [founding runs](../tests/industries.py) cover all four trades in all three layouts, including the east gate where the cart already bypasses the partition.
 
@@ -47,7 +47,11 @@ The [chapter desk](../tests/chapter-desk.py) uses a controlled set of invoices p
 | Current result −16 M, oldest contribution +25 M | The remaining two contribute −41 M. Next positive result requires 41.01 M after costs |
 | Next payment of 40.99 M, 41 M, 41.01 M or 42 M | Results −0.01 M, zero, +0.01 M and +1 M respectively. Only the last two are positive |
 
-The reserve is tested after all currently due postings, including payroll. A mid-month spot receipt can complete the chapter. The quarter and half-year require closed months. A spot buyer pays at pickup. The forecast includes issued invoices on their expected payment dates. [Financing tests](../tests/follow-ups.test.cjs) distinguish the net cash gap from the sales required after taxes and distributions.
+In the [workshop views](../tests/workshop-widgets.py), contributions of +38 M, +76 M and −114 M give two green checks, a red cross and no overall check. All three order margins are positive. The middle period includes a delegated sale, which counts toward cash without filling a fourth slot. The result survives a reload. The same fixture with another 16 M of payroll needs 54.01 M after costs on the next payment because the oldest 38 M drops out.
+
+The [receipt checks](../tests/receipt-figures.test.cjs) compare signed estimates, invoices and certificates. They cover a late side shipment, another 30 receipts and a reload. Older orders without recorded figures show a dash.
+
+A mid-month spot receipt can complete the final workshop goal. The separate reserve goal is tested after all currently due postings, including payroll. The quarter and half-year require closed months. A spot buyer pays at pickup. The forecast includes issued invoices on their expected payment dates. [Financing tests](../tests/follow-ups.test.cjs) distinguish the net cash gap from the sales required after taxes and distributions.
 
 ### Durable improvements and expansion · CRE and CRF
 

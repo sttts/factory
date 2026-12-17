@@ -50,7 +50,7 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 ## From factory owner to industrial tycoon
 
-The five chapters build on one another. Each chapter groups goals and ends with the **Chapter result** described below.
+The five chapters group learning goals in order. Each goal defines when it applies and what completes it. Completing the last goal advances the player to the next chapter. There is no additional chapter exam.
 
 - **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to closing a profitable month or building a cash reserve.
 - **Milestones** answer “What just happened that deserves a celebration?” The first can, the hundredth can and the first million make stories for the newspaper, the staff party and the album. They can happen without any action from the player.
@@ -68,7 +68,7 @@ The star opens the same kind of menu as the other top-bar buttons. Hovering show
 | Entry | What the player sees | Example |
 | --- | --- | --- |
 | **Current goal** | The chosen result, what is missing and the next useful action | Two timely purchases received. Compare suppliers for the next order. |
-| **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. One more profitable payment needed. |
+| **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. Two of three personal orders paid. |
 
 Keep a goal’s subject, counter, unit and completion rule with the company across saves, tabs and visits to other factories. If **Automatic packing** shows 4 of 12, Horst’s injury leaves it at 4 of 12. The alert opens first aid. The business strip can still show 54 of 60 toolboxes loaded.
 
@@ -78,7 +78,7 @@ Keep a goal’s subject, counter, unit and completion rule with the company acro
 
 **Career** has five illustrated chapter tabs. Show the current chapter number and name in the menu entry and on the page. Let the player revisit completed chapters. Grey out later tabs until the previous chapter is complete. These locks apply only to browsing. A player in **First profits** can already choose **Second production line**, build it and earn credit.
 
-Use pictures of the actual goods, machines and people. A check means that the pictured condition is met. Empty or partial rings mark work still open. A profitable paid invoice can earn a check while the operating cash bar shows a loss. Show the shortfall once, with the calculation available on demand. An unfinished requirement leads to the relevant decision or the payment date when the customer is the only one left to act.
+Use pictures of the actual goods, machines and people. A check means that the pictured condition is met. Empty or partial rings mark work still open. A check on a settled order means operating cash rose during that interval. A cross means cash was flat or fell. Only the combined change decides the goal. Show the shortfall once, with the calculation available on demand. An unfinished requirement leads to the relevant decision or the payment date when the customer is the only one left to act.
 
 On the current chapter page, give the selected goal and alternatives equally detailed cards. Mark the current card with a tinted background and a large gold star over its picture. Keep buttons free of stars. Keep the latest celebration inside **Keepsakes**.
 
@@ -107,16 +107,15 @@ For example, **Check staffing** shows whether Hein can cover packing table 2. On
 | Goal | What you can do | What earns it |
 | --- | --- | --- |
 | First profitable month | Match running costs to the work you have sold | Close a month with a positive profit |
-| No fluke | Choose the next customer orders yourself using actual costs from the last run | Earn a positive margin on three of your own orders in a row, confirmed at payment |
-| The workshop pays its way | Choose the next contract, negotiate terms or remove a costly delay | Generate positive operating cash flow across three consecutive paid orders, including the cost of running the whole business |
+| Run a profitable workshop | Compare the next order, its costs and payment date | Finish three personally accepted orders with positive operating cash flow across the whole period |
 | A rainy-day fund | Time purchases around payday and postpone a large expense if necessary | Cover three months without new receipts, including purchases already promised |
 | Better together | Choose a profitable product mix for two lines and keep both supplied | Run both lines concurrently and collect a positive margin on each |
 | Profitable half-year | Compare prices, volume and recurring costs | Earn an overall profit across six closed months |
 | The first thousand | Reinvest earnings and build company value | Gain 1,000 M in net worth above the founding balance after adjusting for shareholder contributions and withdrawals |
 
-**No fluke** asks whether the jobs paid for themselves. **The workshop pays its way** asks whether the whole company had cash left over. Three profitable jobs can still leave you short on payday. Show the difference in the goal window.
+Order margins help explain a decision. The workshop goal measures what remains in the till after running the whole business. All three orders can have a positive margin and still leave a shortfall on payday. A single loss is affordable if the overall cash balance for the period is positive.
 
-> **The workshop pays its way · 2 of 3 orders paid**
+> **Run a profitable workshop · 2 of 3 orders paid**
 >
 > | Order or expense | Cash after direct costs |
 > | --- | ---: |
@@ -135,9 +134,9 @@ For example, **Check staffing** shows whether Hein can cover packing table 2. On
 
 Use the company’s actual orders and upcoming bills. Mark estimates clearly and award the result only when the third payment clears. If the run falls short, show the largest expense or delay and what the next offer would need to earn. Keep the two most recent orders in view as the next one comes up. A strong run completed before the player opened the guide counts in full.
 
-For **The workshop pays its way**, count all external orders across the company in the order they are fully paid, including the opening order and automatic sales. A spot sale counts once per lot at pickup, even if four trucks share the load. Neither an internal delivery nor the Christmas rush fee adds a settlement.
+For this goal, count orders the owner chose personally, once per lot on full payment. A spot sale counts at pickup even if several trucks share the load. The opening contract, delegated sales, internal deliveries and the Christmas rush fee never fill a slot. Automatic buying and maintenance leave the owner's customer choice intact.
 
-Measure the change in operating cash from just after the previous payment through the third payment, starting at founding for the first three. Include all operating bills in that interval once. A zero balance falls short. After a shortfall, the next payment replaces the oldest in the comparison. Show the dates and amounts so players can follow the calculation in the [cash book](#profit-and-cash-arrive-at-different-times).
+Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order. Measure from the previous personal payment through the third qualifying payment. For the first personal receipt, start at the preceding settlement or at founding if there was none. Include all operating receipts and bills during the period once, including intervening automatic sales. Loans and share issues add no operating income. At zero or below, keep the last two paid orders and replace the oldest when the next personal payment arrives.
 
 Celebrate the first profitable payment, a self-financed upgrade, six months without overdraft and a profitable downturn in **Keepsakes**. These distinctions add no steps to the career. A later downturn can change Hilde’s advice about expansion while the certificates stay on the office wall.
 
@@ -152,23 +151,21 @@ Learn to run one profitable workshop. The same sequence works for cans, toolboxe
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
 4. **Buy what is missing.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
 5. **Look after the machines.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
-6. **Repeat and refine.** Compare estimates with actual margins and work towards a profitable month. Offer shortcuts to the automation switches as routines become familiar. The player decides which jobs to hand over.
+6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. A profitable month and a reserve are separate goals.
+
+Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
 
 **The Christmas rush fee** is an offer from the customer. Load the first 24 units by the end of December and the company receives an extra 32 M immediately. The full order keeps its own deadline. A missed bonus leaves the rest of the order intact. Track pieces made, packed and loaded in the order book. The first invoice and the first payment can arrive on different days.
 
-**Chapter result · No fluke.** Make a profit on three consecutive customer orders you accepted yourself. Count each once when fully paid, using its actual margin after costs and penalties. A break-even result or loss on one of your orders resets the run. The opening contract and orders accepted on your behalf stay outside this run. Automatic purchasing or maintenance leaves your choice of customer intact.
-
-Give each of the three orders a picture of its product. Add a check mark when the customer pays and the order earns a profit. Explain a loss on the affected order. If automatic sales handle every enquiry, offer **Choose the next order yourself**. Celebrate the third success once. A profitable month remains a separate goal with no extra condition on the chapter finish.
-
 ### 2. Standing on our own feet
 
-Carry the same orders, payments and expenses forward. You have learned to pick profitable jobs. Can the workshop also cover payroll and build a reserve? Give credit for financial goals already reached.
+Carry the same orders, payments and expenses forward. The workshop has covered its running costs over three payments. How much can you set aside for the next payroll? Credit previously earned reserves at the next regular review, independently of the selected goal.
 
 When a bottleneck recurs, compare ways to relieve it. Upgrade the machine that actually holds up the line, negotiate better supply terms or make a dangerous crossing safer. A before-and-after comparison shows what changed. A faster press feeding a full trolley may give you a very expensive lesson.
 
 After three qualifying purchases, Hilde shows the salaries of the purchasing candidates and how to set a monthly budget and price limit. Delegate within those limits when the business can carry the salary. Commission a useful research project once the plant can finance it. Technology becoming common knowledge still opens opportunities. Personal research credit belongs to the company that paid for the work.
 
-**Chapter result** — Earn **The workshop pays its way** over the latest three paid orders and hold **A rainy-day fund** at the same time. Measure operating cash at the third payment. If wages fall due in the same round of payments, show them separately and check the reserve after paying them. A fleeting surplus before payday cannot earn the chapter. Recheck whenever either condition changes.
+For **A rainy-day fund**, check the reserve after all bills due together have cleared. Payments already used for the workshop goal need no second cash-flow test.
 
 Show three months of committed bills, including wages, taxes, debt service and promised purchases, assuming no new receipts. Exclude unused credit. A loan already in the till can help pay a bill but earns no operating income. Show the last three closed months alongside the orders. The orders may span more or less than a quarter.
 
@@ -178,7 +175,7 @@ Bring a second product to market. Check which machines you can reuse, compare th
 
 Place a buffer where it protects the bottleneck, appoint another manager, ship a product under your own brand or file for a patent on an eligible invention. These are different routes through the chapter. If there is no patentable invention, the guide has other work to suggest.
 
-**Chapter result** — Earn **Better together** by collecting a profit on both of the overlapping runs, even if the second payment comes much later. If one run loses money, a later pair can still qualify. Show the two products, when they ran together and what each earned. The last six closed months show an overall profit and net worth has grown by 1,000 M since founding. The original plant and stock already belonged to the company on day one. Adjust for money shareholders put in and take back out. Selling shares alone cannot earn the certificate.
+Earn **Better together** by collecting a profit on both of the overlapping runs, even if the second payment comes much later. If one run loses money, a later pair can still qualify. Show the two products, when they ran together and what each earned. The last six closed months show an overall profit and net worth has grown by 1,000 M since founding. The original plant and stock already belonged to the company on day one. Adjust for money shareholders put in and take back out. Selling shares alone cannot earn the certificate.
 
 ### 4. The group CEO
 
@@ -186,13 +183,13 @@ Before recommending a third line, repeat the second-line checks with a real orde
 
 Build a supply chain, acquire a stake in a useful neighbor, buy a plot elsewhere, open a branch or appoint a director to run another works. A direct takeover is a valid route. The guide never requires a token minority purchase first.
 
-**Chapter result** — Get a second site producing, shipping or selling under your control. Run it yourself or let a director take charge. Show the first result since the company opened or acquired the site. Appointing a director earns a separate distinction. Keep the first workshop one click away.
+Get a second site producing, shipping or selling under your control. Run it yourself or let a director take charge. Show the first result since the company opened or acquired the site. Appointing a director earns a separate distinction. Keep the first workshop one click away.
 
 ### 5. The industrial tycoon
 
 Take over a supplier or competitor, send a real shipment between your works or win the lead in a chosen product market. Look at demand, the nearest rival, the cost of supplying the next customer and the expiry of a valuable patent. With 10% of a company in hand, price the remaining 41 percentage points needed for control. Show expected cash after the deal, known bills and receipts.
 
-**Chapter result** — Control seven neighboring factories with at least 51% of each. The founding works and newly built branches do not count toward those seven. Earn the title whenever you qualify, even if you skipped an earlier chapter. Keep playing, set another market challenge or visit the luxury estate your business has paid for. A larger house is a reward you can see from the road.
+Control seven neighboring factories with at least 51% of each. The founding works and newly built branches do not count toward those seven. Earn the title whenever you qualify, even if you skipped an earlier chapter. Keep playing, set another market challenge or visit the luxury estate your business has paid for. A larger house is a reward you can see from the road.
 
 ### Who speaks, and when to celebrate
 
@@ -969,7 +966,7 @@ One observation matters most in the first playtest. **Can someone work out why t
 
 The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
-Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s order streak stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which choices earned the three check marks, why three profitable jobs might still leave the till short and what would make a second line affordable?
+Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s personal order count stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which periods earned a check mark, why three profitable jobs might still leave the till short and what would make a second line affordable?
 
 ## What we still want to try
 
