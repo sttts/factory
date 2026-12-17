@@ -39,7 +39,7 @@ test('only a real labelled shipment retires a pinned house brand',()=>{
     const after=deserialize(serialize(s))
     ;[before.key,labelled,after.achievements.brand.qty,after.ambition,nextGuideGoal(after,null).key]
   `)
-  assert.deepEqual([...results],['brand',1,120,undefined,'choice'])
+  assert.deepEqual([...results],['brand',1,120,undefined,'paidStreak'])
 })
 
 test('an eligible repeat quote or a signed order points to a specific buyer',()=>{
@@ -264,22 +264,27 @@ test('an expired offer does not silently transfer the goal to a different custom
 
 // Sample the toolbar's actual selector at the cadence of the interface. One extra
 // frame crosses the final floating-point month boundary on all four layouts.
-for(const product of [0,1,9,16]) test('15 quiet minutes do not change the founding goal for product '+product,()=>{
+for(const product of [0,1,9,16]) test('only dispatch retires the idle opening comparison in 15 minutes for '+product,()=>{
   const results=run(`
     const s=startShift(undefined,${product})
     arrangeWorkshop(s,0)
-    s.autoBuy=false
+    s.autoOrder=s.autoBuy=false
     s.guidance={...newGuidance(true),quiet:explorationSeconds}
     const snapshot=()=>JSON.stringify([s.guideTarget,selectedGoal(s).title,selectedGoal(s).score])
-    const before=snapshot()
-    let changes=0
+    let before=snapshot(),changes=0
     for(let i=1;i<=54001;i++) {
       tick(s,step/secondsPerDay)
-      if((i%30===0||i===54001)&&snapshot()!==before) changes++
+      if(i%30&&i!==54001) continue
+      const current=snapshot()
+      if(current!==before) {
+        if(!s.deliveries||s.guideTarget.key!=='paidStreak'||selectedGoal(s).score!=='0 / 3') throw Error(current)
+        before=current
+        changes++
+      }
     }
     ;[changes,s.month,s.deliveries,s.settlements.rows.length,s.purchasesLearned||0,!!s.careerChoice,careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
   `)
-  assert.deepEqual([...results],[0,15,1,1,0,false,false,false])
+  assert.deepEqual([...results],[1,15,1,1,0,false,false,false])
 })
 
 for(const product of [0,1,9,16]) test('three automated receipts cannot make the owner’s decision for '+product,()=>{
@@ -288,14 +293,16 @@ for(const product of [0,1,9,16]) test('three automated receipts cannot make the 
     arrangeWorkshop(s,0)
     s.guidance={...newGuidance(true),quiet:explorationSeconds}
     s.autoBuy=s.autoOrder=true
-    const initial=JSON.stringify(s.guideTarget)
+    for(const o of s.presses) o.auto=true
+    let afterDispatch
     for(let i=1;i<=60*2700&&!s.lost;i++) {
       tick(s,step/secondsPerDay)
+      if(s.deliveries&&!afterDispatch) afterDispatch=JSON.stringify(s.guideTarget)
       if(i===54001) s=deserialize(serialize(s))
       if(s.settlements.rows.length>=3) break
     }
     ;[s.settlements.rows.length===3,s.purchasesLearned||0,!!s.careerChoice,
-      careerDone(s,'chapter1'),initial===JSON.stringify(s.guideTarget)]
+      careerDone(s,'chapter1'),afterDispatch===JSON.stringify(s.guideTarget),s.guideTarget.key,selectedGoal(s).score]
   `)
-  assert.deepEqual([...results],[true,0,false,false,true])
+  assert.deepEqual([...results],[true,0,false,false,true,'paidStreak','0 / 3'])
 })

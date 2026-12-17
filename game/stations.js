@@ -365,6 +365,19 @@ function openStation(s,o) {
   }
 }
 
+// A visit and the career guide both lead to the control on this machine. Only the owner starts work.
+function openService(s,o) {
+  openStation(s,o)
+  const panel=panels.lastElementChild
+  if(panel.stationTab!=='run') {
+    panel.stationTab='run'
+    refreshPanel(panel)
+  }
+  const action=panel.querySelector('[data-action="service"],[data-action="lineMaintain"]')
+  action?.scrollIntoView({block:'center'})
+  action?.focus({preventScroll:true})
+}
+
 function shippingPanel(s) {
   return row('Versandbereit',queueStock(s,'lift')+' / '+bufferLimit(s,'lift'))+
     row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+

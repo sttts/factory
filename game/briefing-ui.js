@@ -429,15 +429,8 @@ function followBriefing(s,v,win,action) {
     proposeWork(fix.site,[wallX+.5,y+.5,.4])
     if(floorPlan) floorPlan.visitDoor=y
   } else if(action==='bank') openPanel('bank')
-  else if(fix.machine) {
-    openStation(s,fix.machine)
-    const panel=panels.lastElementChild
-    if(panel.stationTab!=='run') {
-      panel.stationTab='run'
-      refreshPanel(panel)
-    }
-    panel.querySelector('[data-action="service"],[data-action="lineMaintain"]')?.scrollIntoView({block:'center'})
-  } else if(fix.fence) {
+  else if(fix.machine) openService(s,fix.machine)
+  else if(fix.fence) {
     const {cells}=fix.fence
     const center=cells[Math.floor(cells.length/2)]
     const point=[center.x+.5,center.y+.5,.4]

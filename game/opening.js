@@ -39,7 +39,7 @@ function openingJam(s) {
   return pair.map(w=>w.name).join(' und ')+' plaudern im Durchgang. Der Wagen kommt nicht zum Packtisch.'
 }
 function openingChoice(s) {
-  return s.talks&&singlePassage(s)&&!s.remodel
+  return foundingPassage(s)&&!s.remodel
 }
 function passageProgress(s) {
   if(s.doorWork?.length) return 'Durchgang im Bau · '+countdown(s.doorWork[0].buildUntil-s.time)+' s'
@@ -182,7 +182,7 @@ function openingInvestment(s) {
   return {details,actions,tip,budget}
 }
 
-function openingGuide(s,goal,card) {
+function openingGuide(s,goal,step,card) {
   const jam=openingJam(s),quote=openingChoice(s)?openingDoor(s):null
   const check=s.passageCheck
   const compare=!check&&quote&&!quote.issue&&canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor'):''
@@ -192,18 +192,53 @@ function openingGuide(s,goal,card) {
   const observe=group(s.purchase?focus('Anlieferung','truck'):'',focus('Maschinen','machine'),cart,
     focus('Packtisch','table'),focus('Versand','shipping'))
   const status=passageProgress(s)
-  const pending=check||s.remodel||s.doorWork?.length||s.problemFollowup&&!s.problemFollowup.result
+  const pending=measuringPassage(s)||s.remodel
   const switchGoal=!quote&&!pending
-  const tip=switchGoal?'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.':
+  const tip=step==='flow'?'Das Material ist bezahlt. Folge ihm vom Lkw bis zum Versand.':
+    switchGoal?'Kein messbarer Vorteil. Prüfe den nächsten Engpass oder wähle ein anderes Ziel.':
     jam||(!check&&!status?'Vergleiche die zweite Tür mit versetzten Pausen. Entscheidend ist, ob danach mehr Ware ankommt.':
     'Die Änderung ist beauftragt. Vergleiche bei laufender Produktion die Verladung vorher und nachher.')
-  const head=check?row('Verladung · '+(check.action==='door'?'Zweiter Durchgang':'Pausen versetzt'),
-    Math.max(0,s.delivered-check.loaded)+' Stück')+row('Vergleich',Math.min(MONTH,Math.floor(s.time-check.time))+' / '+MONTH+' Tage'):
-    status?row('Durchgang',status):stagger?openingAlternatives(quote):''
-  const view=s.purchase?focus('Anlieferung','truck'):s.time<10&&!jam?focus('Maschinen','machine'):cart
-  const actions=[compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
-    s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
+  const view=s.purchase?focus('Anlieferung','truck'):step==='flow'?focus('Maschinen','machine'):cart
+  const actions=step==='flow'?[view,compare||stagger||link('Auftragsbuch','order')]:
+    [compare||stagger||link('Engpässe','constraints'),switchGoal?button('Andere Ziele','guidePick'):view,
+      s.job?link('Auftrag','order'):link('Kundenanfragen','product')]
   const details=s.job?
-    '<details data-fold="material"><summary>Materialfluss · '+products[s.job.product].name+'</summary>'+paragraph(machineRoute(s))+observe+openingOrder(s)+'</details>':''
-  return card('fleet',goal,tip,actions,head,details)
+    '<details data-fold="material"><summary>Materialfluss · '+products[s.job.product].name+'</summary>'+
+    paragraph(machineRoute(s))+observe+openingOrder(s)+(stagger?openingAlternatives(quote):'')+'</details>':''
+  return card('fleet',goal.title,tip,actions,'',details)
+}
+
+// Keep every shortcut reversible. The quote, delivery, service and delegation each require a separate decision.
+function workshopAdvice(s,goal,step,card) {
+  if(step==='flow'||step==='layout') return openingGuide(s,goal,step,card)
+  const pick=button('Auftrag selbst wählen','reviewOffer:'+s.product)
+  const show=(icon,tip,...actions)=>card(icon,goal.title,tip,actions,'','')
+  if(step==='order') {
+    const automatic=s.autoOrder||supervision(s,0,'sales')
+    const tip=automatic?'Nur selbst gewählte Aufträge zählen. Du kannst den nächsten selbst annehmen.':
+      'Vergleiche Gewinn, Lieferfrist und den Geldbedarf bis zur Zahlung.'
+    return show('cargo',tip,pick,automatic?button('Vertrieb','guideAuto:sales'):link('Zahlungskalender','cash'))
+  }
+  if(step==='supply') {
+    const market=button('Lieferanten vergleichen','followGoal:vendors')
+    if(!storage(s).free) return show('cargo','Verkaufe freie Bestände oder erweitere das Lager.',link('Lager','storage'),market)
+    if(!s.available[s.product]) return show('cargo','Neue Angebote gibt es am Monatsanfang.',button('Einkauf','followGoal:market'))
+    if(!comparisonLot(s,s.product,1)) return show('cargo','Prüfe die nächsten Zahlungseingänge und deinen Kreditrahmen.',
+      link('Zahlungskalender','cash'),link('Hausbank','bank'))
+    return show('cargo','Vergleiche Preis und Lieferzeit für die fehlende Menge.',market,button('Zum Einkauf','followGoal:market'))
+  }
+  if(step==='care') {
+    const o=workshopDrive(s)
+    const tip=o.health>0?'Eine kurze Wartung jetzt verhindert einen Ausfall.':'Die Maschine steht. Lass sie warten.'
+    return show('machines',tip,button('Wartung prüfen','followGoal:care-'+machineKey(o)),link('Auftragsbuch','order'))
+  }
+
+  // Show the actual due date of the owner's next invoice, even if another customer pays first.
+  const invoice=workshopInvoice(s)
+  const month=link('Monatsergebnis','stats')
+  if(invoice) return show('cargo','Die Ware ist beim Kunden. Die Rechnung ist noch offen.',link('Zahlungskalender','cash'),pick,month)
+  const order=signedOrderStep(s,workshopOrder(s))
+  const tip=order.blocked||s.purchase?.product===s.product?order.tip:
+    'Vergleiche die Kalkulation mit der Abrechnung. Bleibt auch im Monat Gewinn?'
+  return show('cargo',tip,order.action,month,pick)
 }

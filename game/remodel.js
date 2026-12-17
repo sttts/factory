@@ -556,6 +556,7 @@ function arrangeWorkshop(s,index) {
   assignWorkplaces(s,q)
   s.remodeled=true
   s.revision++
+  syncCareerGoal(s)
 }
 
 // The original furniture predates the catalogue. Give it real footprints without charging old saves.

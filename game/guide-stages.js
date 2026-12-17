@@ -34,7 +34,10 @@ function workshopGuide(s) {
   const seats=s.posts.filter(serial=>serial!==null).length
   const crew=link('Personal · '+seats+' / '+duties.length,'crew')
   const past=s.deliveries?openingPayment(s):''
-  return past+comparisonSummary(s)+group(button('Verkehr','guideView:Verkehr'),crew,link('Zahlungskalender','cash'))
+  const [drive]=workshopMotors(s)
+  const routines=s.deliveries||s.orderQueue.length?group(button('Einkaufsautomatik','guideAuto:buying'),
+    button('Folgeaufträge automatisch','guideAuto:sales'),drive?button('Wartung','followGoal:care-'+machineKey(drive)):''):''
+  return past+comparisonSummary(s)+group(button('Verkehr','guideView:Verkehr'),crew,link('Zahlungskalender','cash'))+routines
 }
 
 // The active monthly offer is an example, not a reservation while the laboratory is busy.
