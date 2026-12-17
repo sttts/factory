@@ -2,15 +2,17 @@
 
 ## What earns the star
 
-Every company starts in automatic mode. A player can keep following the star without ever opening the picker. It points to one decision with a testable result, or to an operating target that several decisions contribute to. The chosen company, product, customer or specific machine stays attached to it. The player can switch at any time. Completing a manually chosen goal automatically suggests the next one. Completing a different goal still earns its certificate and celebration.
+The star suggests a learning goal at the start of each company. It points to one decision with a testable result, or to an operating target that several decisions contribute to. The chosen company, product, customer or specific machine stays attached to it. The player can switch at any time. Completing a manually chosen goal automatically suggests the next one. The newspaper and staff parties celebrate milestones such as making the first can, even when the owner is pursuing a different goal.
+
+New owners start with one signed order and prepaid material. Follow-up sales, buying and machine care each require explicit permission to run automatically. The switches are available from the first day. Loading a company preserves its settings.
 
 The star menu opens either Current goal or Career. Career shows five illustrated chapter tabs. The next chapter becomes available when the current chapter closes. Its short list has up to three cards including the current goal. Choosing a card moves the star and the green highlight in place. Selecting the picture or title previews the same details without committing to a goal. The active card opens the real actions. A real shortfall can prompt a manual purchase, a struggling shift can prompt work on morale, and an installation needs enough cash after commitments. The full list stays available under All goals. The latest celebration appears with the original certificates under Memories. Forecasts and interventions can change while the objective stays put. An expired buyer or a design that has become public has an explanation and a route back to the picker.
 
 A late lorry belongs with supply alerts. A successful course, a first self-funded retrofit, a good delegation, staying out of overdraft or surviving a crisis belongs in the album. A newspaper story can still celebrate the same event. Keep only the decisions that help direct the next phase of the business in the short list.
 
-## The second line and what follows
+## From a first shipment to a group
 
-1. **Open the workshop.** Improve the route or make a consequential commercial decision. Earn a profitable month and a streak of three paid profitable orders. Work completed before the prompt counts. The Christmas customer pays a one-off 32 M as soon as the 24th unit is loaded by the end of December. The full delivery is still due. The extra fee never creates another qualifying customer receipt.
+1. **Open the workshop.** Trace the first delivery. Compare a door with staggered breaks when the cart crosses the partition. Choose orders, compare suppliers and time maintenance. The chapter closes when three consecutive orders the player chose have each been paid in full at a profit. A personal loss or break-even payment restarts the count. The opening contract, delegated sales and the Christmas fee stay outside the count. Automated buying and servicing preserve credit for the owner's sales. A profitable month is a separate goal.
 2. **Stand on your own.** Cover running costs across three actual customer settlements and hold the operating reserve at the same closing. A healthy quarter uses three closed calendar months. Neither a loan nor a sale of shares pays for this achievement.
 3. **Run two useful lines.** Follow a different series through to payment, learn an applicable technique when feasible and plan the second line for free. Show the machine, packing table, three distinct posts, paid main orders, last quarter and cash gap in both views. The star shows full illustrations. The album compresses them and keeps the chapter and earlier awards below. Empty and partly filled rings show open work. A check marks a satisfied condition.
 4. **Get a return on the investment.** Pack different products during overlapping runs. Settle both lots with a positive margin. Cover a full quarter of operating costs, finish a profitable half-year and grow earned wealth. Already proven improvements count. The optional throughput goal requires a 20% gain. A smaller improvement still counts as relief. Neither is required to expand.
@@ -19,7 +21,7 @@ A late lorry belongs with supply alerts. A successful course, a first self-funde
 
 ## Workshop designs
 
-The automatic sequence follows the business milestones above. The team reports incidents through the existing visitor system. A visit can lead straight to a remedy and leave the star unchanged. Keep one card per achievable challenge. A quiet factory can complete every chapter.
+The suggested goals follow the learning sequence above. The team reports incidents through the existing visitor system. A visit can lead straight to a remedy and leave the star unchanged. Keep one card per achievable challenge. A quiet factory can complete every chapter.
 
 | Situation | Decision on the floor | How to recognise the result | When to stay quiet |
 | --- | --- | --- | --- |

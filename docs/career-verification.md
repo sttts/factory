@@ -17,7 +17,9 @@ For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It
 | 9 | 15 | 0 |
 | 16 | 14 | 0 |
 
-One starting order provides one payment. Inherited automation can also earn financial distinctions. Neither supplies the owner's first effective decision. See [goal selection](../tests/guide-choice.test.cjs) and the [packaged journey](../tests/goal-journey.py).
+The opening contract and automated sales contribute to the company accounts. Only personally accepted orders qualify for the three wins in chapter one. The [packaged journey](../tests/goal-journey.py) follows three signed orders on desktop and phone. On reloading with two wins and the third invoice outstanding, the third slot still shows an open circle. Payment adds its check mark. Both the chapter link and the album open the same certificate. The [settlement tests](../tests/settlements.test.cjs) cover intervening automatic payments, zero margins and older saves.
+
+The [workshop checks](../tests/workshop-widgets.py) capture the live goal window at 360, 390 and 1366 pixels. They check the first route, choice of remedy, contract, stock and supplier deadlines, maintenance, loading, invoices and monthly result. The phone run switches through seven languages. The [founding runs](../tests/industries.py) cover all four trades in all three layouts, including the east gate where the cart already bypasses the partition.
 
 ### A decision needs a result · CRB and CRH04
 
