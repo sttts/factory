@@ -2,7 +2,7 @@
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const chapters=[
-  {title:'Die ersten Gewinne',needs:['profit','paidStreak','choice'],
+  {title:'Die ersten Gewinne',needs:['paidStreak'],
     goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
     goals:['paidCash','quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
@@ -13,6 +13,7 @@ const chapters=[
 ]
 const chapterTitles={
   paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
+  businessStreak:'Drei Aufträge in Folge mit Gewinn.',
   paidDuo:'Zusammen rentabel',choice:'Eine eigene Entscheidung mit Wirkung',course:'Lehrgang abgeschlossen',
   delegated:'Einkauf in guten Händen',operated:guideTitles.operated,selfFunded:'Aus eigener Kraft',
   noOverdraft:'Liebling der Hausbank',resilient:'Krisenfest'
@@ -43,6 +44,10 @@ function noteCareerChoice(s,key,facts) {
 function careerPayments(rows) {
   return rows.map(({lotId,paid,product,customer,margin,line})=>({lotId,paid,product,customer,margin,line}))
 }
+function personalStreakFacts(s,wins) {
+  const [last]=wins
+  return {product:last.product??s.product,customer:last.customer??'',source:'manual',qty:3,payments:careerPayments(wins)}
+}
 function onCareerSettlement(s,row) {
   const {lotId,product,customer,line,margin}=row
   const subject={product:product??s.product,customer:customer??''}
@@ -50,8 +55,10 @@ function onCareerSettlement(s,row) {
     careerFirst(s,'series',{product,customer,lotId})
   if(margin>0) {
     careerFirst(s,'paidProfit',{...subject,lotId,line,amount:margin/100})
-    if(!careerDone(s,'paidStreak')&&positiveStreak(s)>=3)
-      careerFirst(s,'paidStreak',{...subject,qty:3,payments:careerPayments(s.settlements.rows.slice(0,3))})
+    if(personalOrder(row)&&!careerDone(s,'paidStreak')) {
+      const wins=personalStreakRows(s)
+      if(wins.length===3) careerFirst(s,'paidStreak',personalStreakFacts(s,wins))
+    }
     const pair=!careerDone(s,'paidDuo')&&paidPair(s)
     if(pair) careerFirst(s,'paidDuo',{product,payments:careerPayments(pair)})
   }
@@ -90,7 +97,10 @@ function checkChapters(s) {
   if(!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
     if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
-    if(c.key==='chapter2') {
+    if(c.key==='chapter1'&&s.achievements?.paidStreak) {
+      const {product,customer}=s.achievements.paidStreak
+      careerFirst(s,c.key,{product,customer})
+    } else if(c.key==='chapter2') {
       const net=paidWindow(s)
       if(!(net>0)) continue
       const required=operatingReserve(s)

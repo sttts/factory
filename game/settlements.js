@@ -74,7 +74,11 @@ function settleCustomer(s,account,point) {
     proceeds,cost:margin===null?null:proceeds-margin,penalty:account.penalty??null,margin,
     operating:b.operating,before:previous?.operating??0,siteIncome:b.siteIncome,beforeSiteIncome:previous?.siteIncome??0}
   b.rows.unshift(row)
-  if(b.rows.length>24) b.rows.pop()
+  if(b.rows.length>24) {
+    // A long spell of delegated sales must not erase the owner's last three receipts.
+    const oldest=b.rows.pop()
+    if(personalOrder(oldest)) b.olderPersonal=[oldest,...(b.olderPersonal||[]).slice(0,2)]
+  }
   if(line) paidSideLot(s,line,result)
   else paidMainLot(s,result)
   if(!row.spot) {
@@ -85,20 +89,34 @@ function settleCustomer(s,account,point) {
     if(index>=0) s.accounts.splice(index,1)
   }
   settleLinks(s,row)
-  if(source==='manual'&&margin>0&&typeof noteCareerChoice==='function') {
+  if(personalOrder(row)&&margin>0&&typeof noteCareerChoice==='function') {
     noteCareerChoice(s,'order',{lotId,product,customer:name,amount:margin/100})
   }
   if(typeof onCareerSettlement==='function') onCareerSettlement(s,row)
   return row
 }
 
-function positiveStreak(s) {
-  let wins=0
-  for(const row of s.settlements.rows) {
-    if(!(row.margin>0)||wins===3) break
-    wins++
+// The signature travels with the lot. Later changes to sales, purchasing or maintenance are immaterial.
+function personalOrder(order) {
+  return order?.source==='manual'&&!order.internal&&!order.standing
+}
+function personalPayments(s) {
+  const b=s.settlements
+  return b.rows.filter(personalOrder).concat(b.olderPersonal||[])
+}
+function lastPersonalPayment(s) {
+  return personalPayments(s)[0]
+}
+function personalStreakRows(s) {
+  const wins=[]
+  for(const row of personalPayments(s)) {
+    if(!(row.margin>0)||wins.length===3) break
+    wins.push(row)
   }
   return wins
+}
+function positiveStreak(s) {
+  return personalStreakRows(s).length
 }
 function paidWindow(s) {
   const rows=s.settlements.rows
@@ -224,6 +242,16 @@ function restoreSettlements(s,fail) {
   }
 
   if(next&&b.rows.length<24&&(next.before!==0||next.beforeSiteIncome!==0)) fail()
+
+  // Older personal receipts precede the cash history, with intervening delegated sales omitted.
+  if(b.olderPersonal!==undefined) {
+    if(b.rows.length!==24||!Array.isArray(b.olderPersonal)||b.olderPersonal.length>3) fail()
+    for(const r of b.olderPersonal) {
+      if(!valid(r)||!personalOrder(r)||paid.has(r.lotId)||r.paid>next.paid||r.sequence>=next.sequence) fail()
+      paid.add(r.lotId)
+      next=r
+    }
+  }
 
   // A link may outlive both a line and the 24-entry history, but must have at least one unpaid partner.
   for(const link of b.links) {

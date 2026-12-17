@@ -8,7 +8,11 @@ const model=require('./model.cjs')
 const payments=`
   let s=startShift()
   const bill=(amount,mainMargin)=>({name:'Nord AG',product:0,qty:12,since:s.time,amount,mainMargin})
-  const pay=(amount,margin)=>settleCustomer(s,bill(amount,margin))
+  const pay=(amount,margin,source='manual')=>{
+    const account=bill(amount,margin)
+    ensureLot(s,account,source)
+    return settleCustomer(s,account)
+  }
 `
 
 test('a same-day wage between receipts changes the three-payment window, independently of the margin streak',()=>{
@@ -40,7 +44,7 @@ test('a same-day wage between receipts changes the three-payment window, indepen
   assert.deepEqual([...results],[undefined,2700,4,9,true,-300,3,100,0,600])
 })
 
-test('an unknown margin breaks the main streak, and a negative automatic spot sale breaks the company streak',()=>{
+test('an unknown personal margin interrupts the run, an automatic spot loss leaves it intact',()=>{
   const results=model(`
     ${payments}
     pay(24,14)
@@ -58,7 +62,7 @@ test('an unknown margin breaks the main streak, and a negative automatic spot sa
     ;[old.margin,old.cost,streak,wins,row.source,row.margin,row.cost,row.spot,row.line,row.shipped===row.paid,
       positiveStreak(s),parallelBudget(s).wins,s.onTime,s.network.clients[cargo.customer]]
   `)
-  assert.deepEqual([...results],[null,null,1,1,'auto',-601,3001,true,1,true,0,1,undefined,undefined])
+  assert.deepEqual([...results],[null,null,1,1,'auto',-601,3001,true,1,true,1,1,undefined,undefined])
 })
 
 test('acceptance preserves the decision source through queue changes and a crisis payment after a spot pickup',()=>{
@@ -126,9 +130,96 @@ test('distinct standing releases settle separately, while premiums and partial l
     s.time=(s.month+1)*MONTH
     monthEnd(s)
     const rows=s.settlements.rows
-    ;[premium,partial,rows.length,new Set(rows.map(r=>r.lotId)).size,rows.filter(r=>r.standing&&r.source==='standing').length]
+    ;[premium,partial,rows.length,new Set(rows.map(r=>r.lotId)).size,rows.filter(r=>r.standing&&r.source==='standing').length,positiveStreak(s)]
   `)
-  assert.deepEqual([...result],[3200,0,4,4,2])
+  assert.deepEqual([...result],[3200,0,4,4,2,1])
+})
+
+test('a late tender settles after two four-load spot sales, including freight and the penalty exactly once',()=>{
+  const results=model(`
+    let s=startShift()
+    s.autoOrder=s.autoBuy=false
+    recordLotCost(s.job,'materials',50)
+    dispatch(s)
+    s.time=MONTH
+    monthEnd(s)
+    selectOrder(s,{name:'Lothar',product:0,tender:true,qty:12,price:5,due:s.month-1})
+    const signed=s.job.lotId
+    s.autoOrder=s.autoBuy=true
+    recordLotCost(s.job,'materials',45.01)
+    dispatch(s)
+    const account=s.accounts[0]
+    const spot=()=>{
+      selectOrder(s,{...marketLot(s,0),qty:48,price:5})
+      recordLotCost(s.job,'materials',45)
+      const before=s.settlements.rows.length
+      for(let i=1;i<=4;i++) {
+        Object.assign(s.lift,{load:12,progress:.99999})
+        s.liftSpeed=1
+        ship(s,step/secondsPerDay)
+        if(s.delivered!==12*i||s.settlements.rows.length!==before+Number(i===4)) throw Error('partial payment')
+      }
+    }
+    spot()
+    spot()
+    const pending=[positiveStreak(s),!!s.achievements.chapter1,s.settlements.rows.length]
+    s=deserialize(serialize(s))
+    s.time=2*MONTH
+    monthEnd(s)
+    const loss=lastPersonalPayment(s)
+    const reset=positiveStreak(s)
+    spot()
+    settleCustomer(s,account)
+    ;[...pending,loss.lotId===signed,loss.source,loss.proceeds,loss.penalty,loss.cost,loss.margin,reset,
+      positiveStreak(s),s.settlements.rows.length,!!s.achievements.chapter1]
+  `)
+  assert.deepEqual([...results],[2,false,3,true,'manual',4800,1200,4801,-1,0,1,5,false])
+})
+
+test('personal receipts outlast the cash history and the first certificate keeps the actual winners',()=>{
+  const results=model(`
+    ${payments}
+    const delegated=['hilde','manager','auto','standing','legacy']
+    const wait=()=>{
+      for(let i=0;i<30;i++) pay(20,i%2?10:-10,delegated[i%delegated.length])
+      s=deserialize(serialize(s))
+    }
+    pay(10,3,'opening')
+    const first=pay(19,.01)
+    wait()
+    const second=pay(25,2)
+    wait()
+    const before=[positiveStreak(s),s.settlements.rows.length,paidWindow(s),lastPersonalPayment(s).lotId===second.lotId]
+    const third=pay(17,5)
+    checkChapters(s)
+    const winners=[third,second,first].map(r=>r.lotId).join()
+    const proof=s.achievements.paidStreak
+    const initial=personalStreakRows(s).map(r=>r.lotId).join()===winners
+    pay(30,0)
+    wait()
+    const reset=[positiveStreak(s),lastPersonalPayment(s).margin]
+    for(let i=0;i<4;i++) pay(20,1)
+    wait()
+    ;[...before,initial,proof.payments.map(r=>r.lotId).join()===winners,...reset,
+      positiveStreak(s),s.settlements.olderPersonal.length,JSON.stringify(proof)===JSON.stringify(s.achievements.paidStreak)]
+  `)
+  assert.deepEqual([...results],[2,24,6000,true,true,true,0,0,3,3,true])
+})
+
+test('older personal payments cannot duplicate, overtake or impersonate another receipt',()=>{
+  for(const damage of [
+    'past.source="manager"','past.lotId=current.lotId','past.sequence=current.sequence',
+    'past.cost++','past.company="another"','b.olderPersonal.push(past)'
+  ]) {
+    assert.throws(()=>model(`
+      ${payments}
+      pay(20,1)
+      for(let i=0;i<24;i++) pay(20,5,'auto')
+      const b=s.settlements,past=b.olderPersonal[0],current=b.rows.at(-1)
+      ${damage}
+      deserialize(serialize(s))
+    `),/Dateiformat/)
+  }
 })
 
 test('the 25th payment cannot forget a pending pair, its baseline, or the identity of an already paid invoice',()=>{
