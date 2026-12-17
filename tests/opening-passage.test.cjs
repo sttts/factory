@@ -74,7 +74,8 @@ test('delegated, reverted, unrelated and damaged changes cannot complete a perso
         s=deserialize(serialize(s))
       }
       advance(1)
-      return !s.passageCheck&&!s.careerChoice&&!careerDone(s,'gain')&&s.guideTarget.key==='layout'
+      const next=mode==='undo'?'layout':'paidStreak'
+      return !s.passageCheck&&!s.careerChoice&&!careerDone(s,'gain')&&s.guideTarget.key===next
     })
   `)
   assert.deepEqual([...flags],[true,true,true,true,true])

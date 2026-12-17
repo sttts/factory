@@ -108,7 +108,7 @@ function selectedGoal(s,choices) {
     const n=Math.min(3,s.settlements.rows.length)
     return {...goal,score:amount==null?n+' / 3':(amount>0?'+':'')+unitMark(amount/100),progress:n}
   }
-  if(key==='paidStreak') return count(s.settlements?.rows?.length?positiveStreak(s):0,3)
+  if(key==='paidStreak') return count(positiveStreak(s),3)
   if(key==='automatic') return count(s.job?.autoPacks||0,automaticLot)
   if(key==='buying') return count(s.purchasesLearned||0,3)
   if(key==='brand') return s.skills.includes(product)?{...goal,id:product}:gone()
@@ -552,17 +552,9 @@ function guidePanel(s,win={}) {
 
 function guideContents(s,goal,card) {
   const {key,title}=goal
-  if(key==='layout') return openingGuide(s,title,card)
+  const step=workshopStep(s,goal)
+  if(step) return workshopAdvice(s,goal,step,card)
   if(key==='paidCash') return operatingCashAdvice(s,card,title)
-  if(key==='choice'||key==='paidStreak') {
-    const step=incomeStep(s)
-    const tip=key==='choice'?'Wähle einen rentablen Folgeauftrag, beschaffe fehlendes Material oder verbessere den Durchgang. Erst das Ergebnis zählt.':
-      'Drei Kundenaufträge in Folge müssen bezahlt sein und Gewinn bringen. Ein Verlust unterbricht die Serie.'
-    const actions=[step.action,link('Zahlungskalender','cash'),link('Engpässe','constraints')]
-    if(key==='choice'&&s.job&&!step.blocked&&!s.passageCheck&&openingChoice(s)&&canAddDoor(s)&&!openingDoor(s).issue)
-      actions.unshift(button('Tür und Pausen vergleichen','compareDoor'))
-    return card('cargo',title,tip,actions,step.detail+paragraph(step.tip))
-  }
   if(key==='paidDuo'&&!currentLotLinks(s).length) return duoAdvice(s,goal,card)
   if(key==='paidDuo') return card('machines',title,expansionChecks.pair[1],
     [pairedOrderAction(s),link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
@@ -617,6 +609,10 @@ function guideAction(s,command,arg,win) {
     if(floorPlan&&win) floorPlan.returnDesk={win,scroll}
   }
   if(arg.startsWith('order-')) showGoalOrder(Number(arg.slice(6)))
+  if(arg.startsWith('care-')) {
+    const o=machineByKey(s,arg.slice(5))
+    if(o&&activeMachines(s).includes(o)) openService(s,o)
+  }
   if(arg.startsWith('job-')) {
     const role=Number(arg.slice(4))
     win.lineVacancy=win.lineVacancy===role?null:role
@@ -666,6 +662,7 @@ function goalHelp(arg='') {
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
   if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(arg.startsWith('order-')) return actionHelp('panel','order')
+  if(arg.startsWith('care-')) return tr('Zeigt die Wartung an dieser Maschine. Du entscheidest, wann sie stillsteht.')
   if(arg.startsWith('job-')) return tr('Stelle ausschreiben')+' · '+tr(lineJobs[Number(arg.slice(4))])
   if(arg.startsWith('bench-')) return tr('Packtisch')+' · '+actionHelp('panel','object')
   if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')

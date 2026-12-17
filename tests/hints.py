@@ -46,10 +46,9 @@ def check_priorities(browser):
     page.locator('#win-press0 .title [data-action=close]').tap()
     star.tap()
     page.locator('#deskMenu [data-destination=guide]').tap()
-    assert visible_action(primary) and primary.get_attribute('data-action') == 'compareDoor'
-    truck = guide.locator('[data-action="followGoal:truck"]').first
-    assert visible_action(truck)
-    truck.tap()
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:truck'
+    assert visible_action(guide.locator('[data-action=compareDoor]'))
+    primary.tap()
     js("""()=>{
         for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay)
         updateUI(true)

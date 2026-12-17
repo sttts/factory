@@ -1,0 +1,129 @@
+'use strict'
+
+const assert=require('node:assert/strict')
+const test=require('node:test')
+const model=require('./model.cjs')
+
+// Read the advice through the same callback that supplies both the star and the goal window.
+const guide=code=>model(`
+  var speed=1
+  function advice(s) {
+    const before=serialize(s)
+    const goal=selectedGoal(s)
+    const action=guideContents(s,goal,(icon,title,tip,actions)=>actions[0])
+    if(before!==serialize(s)) throw Error('A hint changed the company')
+    return workshopStep(s,goal)+' '+action.match(/data-action="([^"]+)"/)[1]
+  }
+  `+code,['guide','opening','windows','investment-ui','commissioning'])
+
+test('only carts crossing the partition get a door trial and the first load leads into the next decision',()=>{
+  const rows=guide(`
+    Object.keys(startingIndustries).flatMap(id=>foundingLayouts.map((layout,index)=>{
+      const s=startShift(undefined,+id,112350)
+      arrangeWorkshop(s,index)
+      const first=advice(s)
+      const star=JSON.stringify(s.guideTarget)
+      for(let i=0;i<60*60&&!s.cart.load;i++) tick(s,step/secondsPerDay)
+      if(!s.cart.load||star!==JSON.stringify(s.guideTarget)) throw Error(layout.name+' '+id)
+      return [layout.eastGate,id,first,advice(deserialize(serialize(s)))]
+    }))
+  `)
+  for(const [east,id,first,next] of rows) {
+    assert.equal(first,'flow followGoal:truck')
+    assert.equal(next,east?'order reviewOffer:'+id:'layout compareDoor')
+  }
+})
+
+test('a personal contract guides ordering, one necessary purchase and service without replacing the star',()=>{
+  const steps=guide(`
+    let s=startShift(undefined,0,112350)
+    arrangeWorkshop(s,0)
+    s.job=s.purchase=null
+    s.deliveries=1
+    syncCareerGoal(s)
+    const star=JSON.stringify(s.guideTarget)
+    const steps=[advice(s)]
+    s.autoOrder=true
+    steps.push(advice(s))
+    selectOrder(s,s.contracts[0])
+    steps.push(advice(s))
+    s.autoBuy=true
+    steps.push(workshopStep(s))
+    s.autoBuy=false
+    if(!orderMaterials(s,Math.min(72,s.job.qty))) throw Error('missing supplier')
+    steps.push(advice(s))
+    s=deserialize(serialize(s))
+    const o=s.presses[0]
+    o.health=18
+    steps.push(advice(s))
+    o.auto=true
+    steps.push(workshopStep(s))
+    o.auto=false
+    const cash=s.money
+    service(s,o)
+    steps.push(advice(s),cash-s.money===SERVICE_COST,!!o.service,star===JSON.stringify(s.guideTarget))
+    steps
+  `)
+  assert.deepEqual([...steps],['order reviewOffer:0','order reviewOffer:0','supply followGoal:vendors',
+    'review','review followGoal:order-2','care followGoal:care-a1','review','review followGoal:order-2',true,true,true])
+})
+
+test('after a changeover the technician goes to the installed drive, never an unused founding press',()=>{
+  const results=guide(`
+    const s=startShift()
+    s.job=s.purchase=null
+    s.skills.push(1)
+    const o=installBuilding(s,footprint('finish-metal',8,8,0))
+    s.presses[0].health=0
+    s.stock[1]=100
+    selectOrder(s,marketLot(s,1))
+    syncCareerGoal(s)
+    const idle=workshopDrive(s)
+    o.health=15
+    o.auto=false
+    const action=advice(s)
+    o.buildUntil=3
+    const pending=workshopDrive(s)
+    delete o.buildUntil
+    s.money=0
+    ;[idle,action==='care followGoal:care-'+machineKey(o),pending,workshopDrive(s)]
+  `)
+  assert.deepEqual([...results],[null,true,null,null])
+})
+
+test('only the next personal invoice leads to the payment calendar, with the original goal intact',()=>{
+  const results=guide(`
+    let s=startShift()
+    s.job=s.purchase=null
+    chooseAmbition(s,'paidStreak')
+    const invoices=['opening','manual','manual','hilde'].map((source,i)=>{
+      const a={name:'K',month:[1,3,2,1][i],product:0,qty:24,amount:90,mainMargin:20}
+      ensureLot(s,a,source)
+      s.accounts.push(a)
+      return a.lotId
+    })
+    s=deserialize(serialize(s))
+    const result=[advice(s),workshopInvoice(s).lotId===invoices[2]]
+    settleCustomer(s,workshopInvoice(s))
+    result.push(workshopInvoice(s).lotId===invoices[1],selectedGoal(s).score)
+    settleCustomer(s,workshopInvoice(s))
+    result.push(advice(s),selectedGoal(s).score,s.ambition)
+    result
+  `)
+  assert.deepEqual([...results],['review panel:cash',true,true,'1 / 3','order reviewOffer:0','2 / 3','paidStreak'])
+})
+
+test('an explicit layout pin survives a lost opportunity and later work elsewhere',()=>{
+  const results=guide(`
+    const s=startShift()
+    chooseAmbition(s,'layout')
+    sharedBreaks(s,false,false)
+    s.job=s.purchase=null
+    s.deliveries=1
+    syncCareerGoal(s)
+    const copy=deserialize(serialize(s))
+    const actions=guideContents(copy,selectedGoal(copy),(icon,title,tip,actions)=>actions.join(''))
+    ;[copy.ambition,copy.guideTarget.key,actions.includes('guidePick'),actions.includes('compareDoor'),!!copy.careerChoice]
+  `)
+  assert.deepEqual([...results],['layout','layout',true,false,false])
+})

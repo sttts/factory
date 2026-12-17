@@ -132,7 +132,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   star.dataset.score==='0 / 1' && star.lastElementChild.textContent===tr('Durchgang verbessern') &&
                   star.getAttribute('aria-label').includes(tr('Durchgang verbessern'))
             }"""), (width, height, lang)
-            assert primary.inner_text() == js("tr('Tür und Pausen vergleichen')"), (width, lang)
+            assert primary.inner_text() == js("tr('Anlieferung')"), (width, lang)
+            assert panel.locator('[data-action=compareDoor]').inner_text() == js("tr('Tür und Pausen vergleichen')")
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
@@ -140,9 +141,9 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Follow the inbound material at no cost. Only confirming the preview builds a door.
     assert js('state.money===foundingCash&&state.doors.size===1')
-    panel.locator('[data-action="followGoal:truck"]').first.click()
-    assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
     primary.click()
+    assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
+    panel.locator('[data-action=compareDoor]').click()
     assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()
     assert js('state.money===foundingCash-25&&state.doors.has(6)&&state.remodel')

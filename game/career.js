@@ -132,7 +132,7 @@ function guidePlant(s) {
 // An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
-  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei Aufträge mit Gewinn',choice:'Selbst entscheiden',
+  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei eigene Aufträge mit Gewinn',choice:'Selbst entscheiden',
   paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
@@ -196,16 +196,55 @@ function singlePassage(s) {
   return !s.gaps?.length&&(doors.size===1&&doors.has(5)||doors.length===1&&doors[0]===5)
 }
 function foundingPassage(s) {
-  return !s.deliveries&&s.job&&s.talks&&singlePassage(s)
+  // In the east gate layout the loading points and packing table are on the same side of the wall.
+  if(s.deliveries||s.job?.source!=='opening'||!s.talks||!singlePassage(s)) return false
+  const [x]=deliveryPoint(s)
+  return cartStops(s).some(([start])=>(start-wallX)*(x-wallX)<0)
+}
+
+// Keep the measurement on the star until the comparison ends, including during construction.
+function measuringPassage(s) {
+  const f=s.problemFollowup
+  return s.passageCheck||s.doorWork?.length||f&&!f.result&&['door','stagger','route'].includes(f.action)
+}
+
+// The settings shortcut and the service reminder both start with the most worn installed drive.
+function workshopMotors(s) {
+  return activeMachines(s).filter(o=>!o.removed).sort((a,b)=>a.health-b.health)
+}
+function workshopDrive(s) {
+  if(!s.job||s.job.internal||s.remodel||s.incident||s.strike||supervision(s,0,'technical')===2) return null
+  return workshopMotors(s).find(o=>o.health<25&&o.auto===false&&!o.stopped&&!(o.buildUntil>s.time)&&!serviceIssue(s,o))||null
+}
+function workshopInvoice(s) {
+  return s.accounts.reduce((a,b)=>personalOrder(b)&&(!a||b.month<a.month)?b:a,null)
+}
+function workshopOrder(s) {
+  return orderEntries(s).find(e=>personalOrder(e.order))?.order||null
+}
+
+// Advice can follow a shipment or a repair while the chosen goal and its counter stay fixed.
+function workshopStep(s,goal=s.guideTarget) {
+  if(!goal||goal.missing||!['layout','choice','paidStreak'].includes(goal.key)) return ''
+  const opening=goal.key==='layout'?foundingPassage(s):s.job?.source==='opening'&&!s.ambition&&s.guideTarget?.key===goal.key
+  if(opening&&!s.cart.stopped&&!s.cart.load&&!s.waiting&&!packedOnLine(s,s.job)&&!s.passageCheck&&!s.careerChoice&&
+     !s.orderQueue.length) return 'flow'
+  if(goal.key==='layout') return 'layout'
+  const order=workshopOrder(s),invoice=workshopInvoice(s)
+  if(!order&&!invoice) return 'order'
+  if(s.job&&!s.purchase&&!s.autoBuy&&!supervision(s,0,'buying')&&!dockMissing(s,s.product)) {
+    const stock=stockForecast(s,s.product)
+    const {missing}=purchaseWindow(s,stock)
+    if(missing&&purchaseLot(s,s.product,missing,stock.qty)) return 'supply'
+  }
+  return order&&workshopDrive(s)?'care':'review'
 }
 
 // Keep the opening and every chosen subject steady until the player earns or changes it.
 function automaticGoal(s) {
   if(controlledPlants(s)>=magnateGoal) return {key:'record'}
-  if(!s.careerChoice&&foundingPassage(s)) return {key:'layout'}
-  if(!s.careerChoice) return {key:'choice'}
-  if(!careerDone(s,'paidStreak')) return {key:'paidStreak'}
-  if(!careerDone(s,'profit')) return {key:'profit'}
+  if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
+    return {key:!s.careerChoice&&foundingPassage(s)?'layout':'paidStreak'}
   if(!careerDone(s,'chapter2')) return {key:'paidCash'}
   const lines=productiveLines(s)
   if(lines<2) {
@@ -299,6 +338,10 @@ function chooseAmbition(s,key,product,choice) {
 // An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
 function automaticStepOver(s,goal) {
   if(!goal||s.ambition) return false
+
+  // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
+  if(goal.key==='layout') return !!s.careerChoice||!foundingPassage(s)&&!measuringPassage(s)
+
   // Older saves could require an incident before expansion. Continue along the business path.
   if(goal.key==='gain') return true
   if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech)

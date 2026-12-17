@@ -68,13 +68,15 @@ def play(browser, choice, width, height):
     activate(page.locator('#guide'))
     activate(page.locator('#deskMenu [data-destination=guide]'))
     js("window.startGuide=$('#win-guide')")
-    assert primary.get_attribute('data-action') == 'compareDoor'
-    activate(guide.locator('[data-action="followGoal:truck"]').first)
+    assert primary.get_attribute('data-action') == 'followGoal:truck'
+    assert guide.locator('[data-action=compareDoor]').is_visible()
+    activate(primary)
     unobstructed(js('receivingBay(state.purchase.dock,state)'))
     check_phone_sheet(guide)
     assert js("startGuide===$('#win-guide') && !speed && state.money===foundingCash")
     advance(7)
-    activate(guide.locator('[data-action="followGoal:machine"]').first)
+    assert primary.get_attribute('data-action') == 'followGoal:machine'
+    activate(primary)
     unobstructed(js('[state.presses[0].x+1,state.presses[0].y+1,1.3]'))
     advance(22)
     assert js("state.cart.stopped && state.chatting && coach.hidden")
@@ -227,11 +229,15 @@ def play(browser, choice, width, height):
             updateUI(true)
         }""")
         assert js("state.achievements.invoice.amount===360 && !state.achievements.receipt")
-        assert js("state.accounts.some(a=>a.amount===360) && $('#guide').dataset.goal==='layout'")
+        assert js("state.accounts.some(a=>a.amount===360) && $('#guide').dataset.goal==='paidStreak'")
         capture('invoice')
 
-        # New founders handle their own replenishment. Buy stock before automatic sales can sign a second lot.
-        assert js('!state.autoBuy && !state.job')
+        # Inspect the follow-up without signing. A manual stock purchase alone cannot accept it.
+        assert js('!state.autoBuy && !state.autoOrder && !state.job')
+        assert primary.get_attribute('data-action') == 'reviewOffer:0'
+        activate(primary)
+        assert page.locator('#win-product').is_visible() and js('!state.job && !state.orderQueue.length')
+        activate(page.locator('#win-product .title [data-action=close]').first)
         activate(page.locator('[data-deal=purchase]'))
         activate(page.locator('#purchaseLots button[value="72"]'))
         assert js('state.purchase?.product===0 && state.purchase.qty===72')
@@ -243,11 +249,11 @@ def play(browser, choice, width, height):
         }""")
         assert js("state.achievements.receipt.amount===360 && !speed")
         assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
-        assert js('!!state.job')
+        assert js('!state.job && !state.orderQueue.length && !state.purchase && state.stock[0]>=72')
         assert 'Weitere Serie prüfen' not in guide.inner_text() and not guide.locator('.opening-investment').count()
         capture('receipt')
         # A receipt is cash today. It enters the three-month comparison at the next closing.
-        assert js("nextGuideGoal(state).key==='layout'")
+        assert js("nextGuideGoal(state).key==='paidStreak' && nextGuideGoal(state).score==='0 / 3'")
         before = js('state.money')
         # A player can still reinvest the receipt immediately by pinning research.
         activate(guide.locator('[data-action="panel:career"]').first)
