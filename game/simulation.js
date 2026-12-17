@@ -211,7 +211,9 @@ function runPress(s,p,dt) {
     if(!p.operation) recordPatentWork(s,'press',employee(s,first?0:1),s.product)
     p.worked=true
     p.buffer++
-    p.health = Math.max(0, p.health - pressWear(p.speed)*hardwareWear(s,s.finishRun?activeFinisher(s):p))
+    const machine=s.finishRun?activeFinisher(s):p
+    p.health = Math.max(0, p.health - pressWear(p.speed)*hardwareWear(s,machine))
+    if(!s.finishRun||!first) proveModernization(s,machine,s.product)
   }
 }
 
@@ -311,6 +313,7 @@ function ship(s, dt) {
       careerPack(s,s.job,worker)
       packedForRecord(s,s.product,worker)
       s.packed++
+      provePackingUpgrade(s)
       recordPatentWork(s,'bench',worker,s.product)
       recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)

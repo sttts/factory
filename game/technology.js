@@ -297,11 +297,13 @@ function runDepartments(s,dt) {
     if(o.status==='Läuft') {
       o.progress=(o.progress||0)+dt*departmentRate(s,o,w)
       if(o.progress>=1) {
-        recordWaste(s,techProduct(departments[o.type][2]),1,o.type)
+        const product=techProduct(departments[o.type][2])
+        recordWaste(s,product,1,o.type)
         o.worked=true
         o.progress--
         if(input) useLoad(s,inputLoad(s,-cell(o.x,o.y),input))
         o.output=(o.output||0)+1
+        proveModernization(s,o,product)
         recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
         o.health=Math.max(0,o.health-.12*hardwareWear(s,o))

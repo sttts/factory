@@ -349,7 +349,7 @@ function plantShop(p) {
 }
 
 // Parallel paths have their own clocks. Only time left after an input arrives can be spent on its consumer.
-function processKit(p,recipe,amount) {
+function processKit(p,recipe,amount,s) {
   const {stages,kit,duration}=recipe
   const {tools}=p.shop
   const elapsed=amount*duration
@@ -370,6 +370,9 @@ function processKit(p,recipe,amount) {
         spare=Math.max(0,tool.progress-1)/rate
         tool.progress=1
         tool.stock=count
+
+        // Replaying the work from a legacy save has no live company or new output.
+        if(s&&p.owned&&drive) proveModernization(s,drive,siteFor(p).product)
       }
     }
     left.push(spare)
@@ -412,7 +415,7 @@ function runNeighbour(s,p,site,dt) {
       }
       amount+=p.work
     }
-    amount=processKit(p,worksRecipes[site.product],amount)
+    amount=processKit(p,worksRecipes[site.product],amount,s)
     if(amount===undefined) return
     p.started=false
     p.finished++
@@ -484,6 +487,9 @@ function operatePlant(s,p) {
     recordWaste(s,m,qty)
     p.stock[0]-=metal
     p.stock[m]+=qty
+
+    // Production in a supplier yard passes through every station in sequence.
+    if(p.equipment) for(const tool of Object.values(p.equipment)) proveModernization(s,tool,m)
   }
   const charge=fee+(qty?costs:0)
   book(s,-charge,site.name+' · Löhne und Material','works',plantPoint(p.id),p.id)

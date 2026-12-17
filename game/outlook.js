@@ -10,7 +10,12 @@ function setResearchGoal(s,id) {
 // Compare plans on the same calendar. Each settlement can advance only the occupied laboratory.
 function researchGoalPlan(s,id=s.researchGoal,ahead=s.patents?.ahead) {
   if(!Number.isInteger(id)||!techniques[id]) return
-  const path=researchPath(s,id).steps
+  return {id,...researchSchedule(s,[id],ahead)}
+}
+
+// A retrofit can need several discoveries. Their shared prerequisites run only once in the same lab.
+function researchSchedule(s,goals,ahead=s.patents?.ahead) {
+  const path=[...new Set(goals.flatMap(id=>researchPath(s,id).steps))]
   const opening=k=>releaseMonth(researchYear(s,k,ahead))
   const standard=k=>releaseMonth(standardYear(k))
   const known=new Set()
@@ -18,7 +23,7 @@ function researchGoalPlan(s,id=s.researchGoal,ahead=s.patents?.ahead) {
   for(const k of path) for(const parent of requirements(k)) if(hasTech(s,parent)) known.add(parent)
 
   // A prerequisite that will be public before its first use never needs a paid experiment.
-  const needed=new Set([id])
+  const needed=new Set(goals)
   for(const k of [...path].reverse()) if(needed.has(k)) {
     for(const parent of requirements(k)) if(opening(k)<standard(parent)) needed.add(parent)
   }
@@ -26,8 +31,8 @@ function researchGoalPlan(s,id=s.researchGoal,ahead=s.patents?.ahead) {
   let cost=0,work=0,clock=s.month
   if(pending.size&&s.research) {
     const current=s.research.id
-    const end=Math.min(clock+labDuration(s,current),standard(id))
-    steps.push({id:current,start:clock,end,cost:0,work:end-clock,wait:0,running:true})
+    const end=Math.min(clock+labDuration(s,current),Math.max(...goals.map(standard)))
+    steps.push({id:current,start:clock,end,cost:0,work:end-clock,wait:0,running:true,required:pending.has(current)})
     pending.delete(current)
     work+=end-clock
     clock=end
@@ -58,7 +63,7 @@ function researchGoalPlan(s,id=s.researchGoal,ahead=s.patents?.ahead) {
   }
   const total=clock-s.month
   const next=steps.find(step=>!step.public&&!step.running)?.id
-  return {id,next,cost,wait:total-work,work,total,steps,known:[...known],end:clock}
+  return {next,cost,wait:total-work,work,total,steps,known:[...known],end:clock}
 }
 
 function launchTiming(s,id) {

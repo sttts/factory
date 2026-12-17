@@ -154,6 +154,109 @@ function retrofitQuote(s,o,quick=false) {
   return q
 }
 
+// The research window and the workshop use the same release dates, discounted quotes and occupied lab.
+function workshopStudy(s,goals) {
+  const {cost,steps}=researchSchedule(s,goals)
+  const next=steps.find(step=>step.running?step.required:!step.public)
+  const phase=next?.running?'running':!next||next.start>s.month?'future':'research'
+  return {phase,tech:next?.id??goals[0],research:cost,start:next?.start??steps.at(-1)?.end}
+}
+
+// Exclude spare foundations and unused cells. A full parts buffer calls for work downstream.
+function workshopUses(s,o) {
+  if(o.worksId) return plantAt(s,o.worksId).open
+  if(o.lineId) return s.lines.some(l=>l.id===o.lineId&&l.remaining)
+  if(o.type==='bench') return o.fixture?!!employee(s,o.fixture+2):!!reliefOperator(s,o)
+  if(departments[o.type]) return !o.stopped&&o.operator!=null&&partCommitments(s,o.type).orders.some(a=>!a.queued)
+  return activeMachines(s).includes(o)&&!o.stopped
+}
+
+function workshopPart(s,machine,phase,part=machine&&installedPart(s,machine)) {
+  return {machine,quote:machine&&retrofitQuote(s,machine,true),phase,part,research:0,price:0,cost:0}
+}
+
+// Prefer actual improvements in monthly output. A lack of cash changes the saving target, never the machine.
+function workshopOptions(s,study,focus) {
+  const options=[],studies=new Map()
+
+  // A normal six-piece handoff can fill a buffer briefly. Require a whole handoff of sustained backlog.
+  const presses=activeMachines(s),blocked='b'.repeat(Math.ceil(motionSeconds(6*.9)))
+  const full=s.cart.stopped||presses.some(o=>s.floorLog?.machines[shiftKey(s,o)]?.endsWith(blocked))
+  for(const machine of machineAssets(s)) {
+    const quote=retrofitQuote(s,machine,true)
+    if(!quote?.next||machine.fitting||study&&!quote.missing.length) continue
+    if(!study&&focus!=null&&quote.key!==focus) continue
+    if(!workshopUses(s,machine)||focus==null&&full&&presses.includes(machine)) continue
+    const part=retrofitPath(s,machine)[quote.stage],price=part.price
+    const plan={machine,quote,part,price,phase:'ready',research:0}
+    if(quote.missing.length) {
+      const key=quote.missing.join()
+      if(!studies.has(key)) studies.set(key,workshopStudy(s,quote.missing))
+      Object.assign(plan,studies.get(key))
+    }
+    if(study&&(plan.phase==='future'&&!plan.research||
+      focus!=null&&plan.tech!==focus&&!quote.missing.includes(focus))) continue
+    plan.cost=plan.research+price
+
+    // A selected subject updates only its remaining bill. Compare line forecasts once, when choosing it.
+    if(focus!=null) return [plan]
+    Object.assign(quote,retrofitForecast(s,machine,quote))
+    options.push(plan)
+  }
+  const rank={ready:0,running:1,research:2,future:3}
+  return options.sort((a,b)=>rank[a.phase]-rank[b.phase]||
+    Number(!!a.quote.reason)-Number(!!b.quote.reason)||b.quote.gain-a.quote.gain||
+    (a.start??0)-(b.start??0)||a.cost-b.cost)
+}
+
+// Follow a paid study wherever the player started it. Public knowledge never earns personal lab credit.
+function workshopProject(s,tech) {
+  const target=tech??s.researchGoal
+  const focus=s.research?.id??(techniques[target]&&!hasTech(s,target)&&!waitForStandard(s,target)?target:undefined)
+  const [hardware]=workshopOptions(s,true,focus)
+  if(hardware) return hardware
+
+  // With no further useful part to research, offer a real product or process with known prerequisites.
+  const possible=id=>id&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
+  const candidates=[productTech(startingIndustries[s.foundingProduct??0].next),9,...techniques.keys()]
+  const id=focus??candidates.filter(possible).sort((a,b)=>researchYear(s,a)-researchYear(s,b))[0]
+  if(id==null) return workshopPart(s,null,'none')
+  const plan=workshopStudy(s,[id])
+  return {...plan,price:0,cost:plan.research}
+}
+
+// An installed drive on an old save is eligible for a real trial, never evidence of a past good unit.
+function modernizationPlan(s,key) {
+  const proof=s.achievements?.modernize
+  if(proof) {
+    const machine=machineByKey(s,proof.machine)
+    return workshopPart(s,machine,'done',retrofitPath(s,machine)[proof.stage-1])
+  }
+  const selected=machineByKey(s,key)
+  const fitting=selected?.fitting?selected:machineByKey(s,s.fittingKeys?.[0])
+  if(fitting) return workshopPart(s,fitting,'building',retrofitPath(s,fitting)[fitting.fitting.stage-1])
+  const installed=machineAssets(s).filter(o=>o.retrofit)
+  const trial=selected?.retrofit?selected:installed.find(o=>workshopUses(s,o))||installed[0]
+  if(trial) return workshopPart(s,trial,'trial')
+  const pinned=selected&&workshopOptions(s,false,key)[0]
+  return pinned||workshopOptions(s,false)[0]||workshopPart(s,null,'none')
+}
+
+// Only a successful operation on the upgraded asset proves the new stage. Historic totals include old work.
+function proveModernization(s,o,product) {
+  if(!o?.retrofit||o.fitting||s.trial||s.design||s.lost||careerDone(s,'modernize')) return
+  const part=installedPart(s,o)
+  careerFirst(s,'modernize',{machine:machineKey(o),stage:part.stage,upgrade:part.part,product,site:o.worksId||0})
+}
+
+// One shared pack can be credited only to a table contributing to this stroke.
+function provePackingUpgrade(s) {
+  if(!s.firstRetrofit||careerDone(s,'modernize')) return
+  const working=o=>o.retrofit&&packingContribution(s,true,false,o)>0
+  const table=mainTables(s).find(working)||s.objects.find(o=>reliefTable(o)&&working(o))
+  if(table) proveModernization(s,table,s.product)
+}
+
 // Capital stays with the physical asset. A job already paid for is counted at cost until handover.
 function retrofitValue(o) {
   return (o.retrofit?.cost||0)+(o.fitting?.price||0)
@@ -298,6 +401,16 @@ function validateRetrofits(s,fail) {
   }
   if(s.fittingKeys!==undefined||keys.size) {
     if(!Array.isArray(s.fittingKeys)||!keys.size||keys.size!==s.fittingKeys.length||s.fittingKeys.some(key=>!keys.delete(key))) fail()
+  }
+
+  // A later upgrade or sale preserves the original unit. A replacement has a different serial.
+  const proof=s.achievements?.modernize
+  if(proof) {
+    const o=machineByKey(s,proof.machine)
+    const paths=o?[retrofitPath(s,o)]:Object.values(retrofitSeries)
+    if(!validMachineKey(s,proof.machine)||!Number.isInteger(proof.stage)||proof.stage<2||typeof proof.upgrade!=='string'||
+      !paths.some(path=>path[proof.stage-1]?.part===proof.upgrade)||
+      o&&!(o.retrofit?.months[proof.stage-2]<=proof.month)) fail()
   }
   const first=s.firstRetrofit
   if(first!==undefined&&(!Number.isSafeInteger(first?.month)||first.month<0||first.month>s.month||

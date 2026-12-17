@@ -325,6 +325,7 @@ function operateLines(s,dt) {
         else consumeInputs(s,l.product,press,l.id)
         l.worked=true
         l.parts++
+        proveModernization(s,press,l.product)
         if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
         press.health=Math.max(0,press.health-pressWear(l.speed)*hardwareWear(s,press))
       }
@@ -349,6 +350,7 @@ function operateLines(s,dt) {
         if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
+        proveModernization(s,bench,l.product)
         careerPack(s,l,packer)
         packedForRecord(s,l.product,packer,l)
         recordPatentWork(s,'bench',packer,l.product,l.id)
