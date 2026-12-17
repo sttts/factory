@@ -58,7 +58,9 @@ function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
   const captions={paidStreak:guideTitles.paidStreak,paidDuo:'Zwei Produkte parallel mit Gewinn verkaufen',stable:'Ein halbes Jahr im Plus',
     capital:'1.000 M selbst erwirtschaften'}
-  const steps=chapterGoals(c).map(key=>{
+  // An old certificate proved the balance only. Don't award today's other lessons retroactively.
+  const legacy=closed&&index===1&&s.achievements?.chapter2?.required!=null
+  const steps=(legacy?['reserve']:chapterGoals(c)).map(key=>{
     const done=closed||careerDone(s,key)
     const personal=key==='paidStreak'?personalWindow(s):null
     const net=personal&&paidWindow(s,personal)

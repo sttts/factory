@@ -396,7 +396,13 @@ function guideAdvice(s,goal,card) {
   }
   if(independenceGoals.includes(goal.key)) {
     const {picture,tip,actions,voice}=independenceAdvice(s,goal)
-    return card('machines',goal.title,tip,actions,picture,'','independence',voice)
+    let more=''
+    if(goal.key==='invention'&&goal.need==='cash'&&goal.project.phase!=='running') {
+      const step=incomeStep(s)
+      more=panelFold('funding-invention','Wie berechnet sich das Sparziel?',
+        row('Fehlbetrag',bankMark(goal.funding.required-s.money))+step.detail+paragraph(step.tip)+group(step.action))
+    }
+    return card('machines',goal.title,tip,actions,picture,more,'independence',voice)
   }
   if(goal.key==='research') return researchGuide(s,goal,card)
   const {funding,need}=goal

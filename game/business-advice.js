@@ -152,7 +152,8 @@ function investmentCalls(s,add,budget) {
       requirements(id).every(p=>hasTech(s,p))&&year(s)>=researchYear(s,id))
     if(tech!==undefined) {
       const {cost}=researchQuote(s,tech)
-      if(cost<=budget) add('research',tech,53,'brow',{tech,cost,remaining:budget-cost})
+      const needed=Math.max(cost,workshopProject(s,tech,pinned?target.machine:undefined).cost)
+      if(needed<=budget) add('research',tech,53,'brow',{tech,cost,remaining:bankAmount(budget-needed)})
     }
   }
 
