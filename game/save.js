@@ -225,11 +225,11 @@ function migrateFifthEdition(s) {
 // Earlier editions counted every profitable payment. Keep awarded chapters and archive other company runs.
 function restorePersonalStreak(s) {
   const prior=s.achievements?.paidStreak
-  if(s.trial||s.design||s.achievements?.chapter1||prior?.source==='manual') return
+  if(s.trial||s.design||s.achievements?.chapter1) return
 
   // Find the earliest documented run, even if a later loss ended it. Missing signatures prove nothing.
   const rows=personalPayments(s)
-  const index=rows.findLastIndex((r,i)=>r.margin>0&&rows[i+1]?.margin>0&&rows[i+2]?.margin>0)
+  const index=rows.findLastIndex((r,i)=>paidWindow(s,rows.slice(i,i+3))>0)
   const wins=index<0?[]:rows.slice(index,index+3)
   if(prior&&!prior.payments?.every((p,i)=>p.lotId===wins[i]?.lotId)) {
     s.achievements.businessStreak={...prior,key:'businessStreak'}
@@ -241,7 +241,7 @@ function restorePersonalStreak(s) {
   const events=s.achievements??={}
   const time=wins[0].paid
   const facts={time,month:Math.floor(time/MONTH),site:0,companyName:events.paidStreak?.companyName||s.identity?.companyName||'FACTORY AG'}
-  const proof=personalStreakFacts(s,wins)
+  const proof=personalCashFacts(s,wins)
   events.paidStreak={...facts,...events.paidStreak,...proof,key:'paidStreak'}
   events.chapter1={...facts,product:proof.product,customer:proof.customer,key:'chapter1'}
   if(s.guideTarget?.key==='paidStreak') chooseAmbition(s,'auto')

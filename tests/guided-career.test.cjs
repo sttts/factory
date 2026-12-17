@@ -362,14 +362,15 @@ test('an earned reserve is kept as a certificate after a withdrawal, never offer
   for(const row of results) assert.deepEqual([...row],[true,false,false])
 })
 
-test('only an invoice that can complete the three receipts sends the chapter straight to a date',()=>{
+test('the workshop opens its lesson and the financial forecast links to a date only when that invoice suffices',()=>{
   const results=run(`
     const s=startShift()
     s.accounts=[{month:1,name:'K',product:0,amount:110,mainMargin:11}]
     ensureLot(s,s.accounts[0],'manual')
+    chooseAmbition(s,'paidStreak')
     const datesForChapter=()=>{
       const choices=careerOptions(s)
-      return ['paidCash','paidStreak'].map(key=>milestoneRoute(s,key,choices).date===dateAt(1))
+      return [milestoneRoute(s,'paidCash',choices).date===dateAt(1),milestoneRoute(s,'paidStreak',choices).action]
     }
     const checks=datesForChapter()
     for(let i=0;i<2;i++) {
@@ -378,10 +379,14 @@ test('only an invoice that can complete the three receipts sends the chapter str
       settleCustomer(s,order)
       checks.push(...datesForChapter())
     }
+    chooseAmbition(s,'automatic')
     s.accounts[0].mainMargin=-1
     s.accounts.unshift({month:1,name:'A',product:0,amount:110,mainMargin:20,source:'auto'})
     checks.push(...datesForChapter())
+    book(s,-350,'Löhne','payroll')
+    checks.push(...datesForChapter())
     checks
   `)
-  assert.deepEqual([...results],[false,false,false,false,true,true,true,false])
+  assert.deepEqual([...results],[false,'goalOpen',false,'goalOpen',true,'goalOpen',
+    true,'goalPreview:paidStreak',false,'goalPreview:paidStreak'])
 })

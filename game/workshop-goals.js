@@ -1,9 +1,18 @@
 'use strict'
 
+// The picture belongs to the workshop, even when the last lesson is about money.
+function workshopBanner() {
+  return '<div class="workshop-banner"><b>Die erste Werkstatt</b></div>'
+}
+
+function workshopProgress(s) {
+  return '<section class="workshop-progress">'+workshopBanner()+personalReceipts(s)+'</section>'
+}
+
 // The preview and the selected goal use the same live facts. The action group owns every decision.
 function workshopPicture(s,goal,step) {
   if(goal.missing) return ''
-  const paid=goal.key==='paidStreak'?personalReceipts(s):''
+  const progress=goal.key==='paidStreak'&&['order','review','cash'].includes(step)?workshopProgress(s):''
   let picture=''
   if(step==='flow') picture=workshopFlow(s)
   if(step==='layout') picture=workshopPassage(s)
@@ -12,8 +21,8 @@ function workshopPicture(s,goal,step) {
   if(step==='supply'||goal.key==='buying') picture=workshopSupplies(s)
   if(step==='care') picture=workshopService(s)
   if(goal.key==='profit') picture=workshopProfit(s)
-  if(!picture&&!paid) return ''
-  return '<section class="workshop-picture" data-step="'+(step||goal.key)+'">'+paid+picture+'</section>'
+  if(!picture&&!progress) return ''
+  return '<section class="workshop-picture" data-step="'+(step||goal.key)+'">'+progress+picture+'</section>'
 }
 
 // Material is already paid for while the lorry is still outside. Finished and loaded are distinct counts.
@@ -54,9 +63,9 @@ function workshopPassage(s) {
 
 function workshopOffer(s) {
   const id=s.product,order=automaticOrder(s,id)
-  const {net,minimum,issue}=openingBudget(s,id,order)
+  const {income,net,minimum,issue}=openingBudget(s,id,order)
   const due=order.spot?'Der Käufer zahlt bei Abholung.':'Lieferfrist · '+dateAt(order.due)
-  const quote=row('Geschätzter Gewinn',profitLabel(net))+
+  const quote=row('Kosten · Schätzung',bankMark(bankAmount(income-net)))+row('Marge · Schätzung',profitLabel(net))+
     (issue?'<small class="loss">'+issue+'</small>':minimum<0?row('Fehlbetrag',unitMark(-minimum)):'')
   return '<div class="workshop-offer">'+sampleImage(id,false)+'<div><b>'+order.name+'</b>'+
     '<div>'+order.qty+' × '+products[id].name+'</div><small>'+due+'</small></div></div>'+quote

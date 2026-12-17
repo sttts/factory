@@ -103,12 +103,10 @@ function selectedGoal(s,choices) {
     return plant?.owned?{...goal,plant}:gone()
   }
   if(key==='record') return {...goal,score:''}
-  if(key==='paidCash') {
-    const amount=paidWindow(s)
-    const n=Math.min(3,s.settlements.rows.length)
-    return {...goal,score:amount==null?n+' / 3':(amount>0?'+':'')+unitMark(amount/100),progress:n}
+  if(key==='paidCash'||key==='paidStreak') {
+    const rows=key==='paidStreak'?personalWindow(s):s.settlements.rows
+    return {...goal,...paymentProgress(s,rows)}
   }
-  if(key==='paidStreak') return count(positiveStreak(s),3)
   if(key==='automatic') return count(s.job?.autoPacks||0,automaticLot)
   if(key==='buying') return count(s.purchasesLearned||0,3)
   if(key==='brand') return s.skills.includes(product)?{...goal,id:product}:gone()
@@ -440,7 +438,7 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='paidCash') return ''
+  if(!goal.score||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3) return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
@@ -545,7 +543,7 @@ function guidePanel(s,win={}) {
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+
       (workshop?'':voice)
     details=expansion+workshop+details
-    if(goal.key==='paidStreak') more+=personalLedger(s)
+    if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s,step==='supply'||step==='care')
     if(proposal) return header+goalPreview(s,goal,details,more,tip)+(workshop?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
@@ -557,6 +555,7 @@ function guidePanel(s,win={}) {
 function guideContents(s,goal,card) {
   const {key,title}=goal
   const step=workshopStep(s,goal)
+  if(step==='cash') return operatingCashAdvice(s,card,title,true)
   if(step) return workshopAdvice(s,goal,step,card)
   if(key==='paidCash') return operatingCashAdvice(s,card,title)
   if(key==='paidDuo'&&!currentLotLinks(s).length) return duoAdvice(s,goal,card)

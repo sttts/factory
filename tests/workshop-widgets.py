@@ -39,7 +39,39 @@ def play(browser, width, options):
         assert panel.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), name
         if options.capture:
             page.mouse.move(2, 2)
+            assert panel.locator('.receipt-goods img:visible').evaluate_all('''async goods=>{
+                await Promise.all(goods.map(img=>img.decode()))
+                return goods.every(img=>img.naturalWidth>0 && img.clientWidth>0)
+            }'''), name
             panel.screenshot(path=options.out / f'workshop-{name}-{width}.png')
+
+    # A header is not a picture if the packed game forgot to include its background.
+    def check_banner(panel):
+        banner = panel.locator('.workshop-banner')
+        assert banner.is_visible()
+        assert banner.evaluate(r'''async el=>{
+            const url=getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)/)
+            if(!url) return false
+            const image=new Image()
+            image.src=url[1]
+            await image.decode()
+            return image.naturalWidth>0 && el.clientHeight>0 && el.clientWidth>el.clientHeight
+        }''')
+
+    # A value must belong to the same visual column as the product, even at 360 px.
+    def check_figures(panel, expected):
+        itemized = panel.locator('.receipt-pictures.itemized')
+        assert itemized.locator('.order-figures dt').all_inner_texts() == ['Anzahl', 'Kosten', 'Marge']
+        cells = itemized.locator('.order-figures dd').all_text_contents()
+        assert cells == expected, cells
+        assert itemized.evaluate('''el=>{
+            const tickets=el.querySelectorAll('.receipt-goods > span')
+            return Array.from(el.querySelectorAll('dd')).every((cell,i)=>{
+                const box=cell.getBoundingClientRect(),ticket=tickets[i%3].getBoundingClientRect()
+                return cell.scrollWidth<=cell.clientWidth+1 && box.bottom<=ticket.bottom &&
+                    Math.abs(box.x+box.width/2-ticket.x-ticket.width/2)<1
+            })
+        }'''), cells
 
     def check_voice():
         # A missing translation would silently fall back to the German line.
@@ -64,7 +96,16 @@ def play(browser, width, options):
         assert picture.get_attribute('data-step') == step, guide.inner_text()
         assert guide.locator('.primary-action').evaluate(
             'b=>b.getBoundingClientRect().bottom<=b.closest(".content").getBoundingClientRect().bottom+1'), step
+        if step in ('order', 'review', 'cash'):
+            check_banner(guide)
         capture(label or step)
+        if step in ('supply', 'care'):
+            # These decisions come first. The same receipt is available just below in the accounts.
+            details = guide.locator('[data-fold=own-payments]')
+            assert details.locator('.workshop-progress').is_hidden()
+            activate(details.locator('summary'))
+            assert details.locator('.order-figures dd').first.inner_text() == str(js('state.job.qty'))
+            activate(details.locator('summary'))
         if width == 360 and (step in ('flow', 'supply', 'care') or label == 'pending'):
             check_voice()
 
@@ -84,7 +125,12 @@ def play(browser, width, options):
     idle = 'cancelLot(s,s.job);s.job=s.purchase=null;'
     signed = idle + 'selectOrder(s,s.contracts[1]);'
     show('order', idle)
-    assert 'Geschätzter Gewinn' in picture.inner_text()
+    quote = js('''()=>{
+        const {order,income,net}=openingBudget(state,state.product)
+        return [order.qty+' × '+products[order.product].name,bankMark(bankAmount(income-net)),unitMark(net)]
+    }''')
+    text = picture.inner_text()
+    assert all(v in text for v in ['Kosten · Schätzung', 'Marge · Schätzung', *quote]), text
     assert receipts.locator('.unpaid').count() == 3
     show('supply', idle + 's.contracts[1].qty=84;selectOrder(s,s.contracts[1]);s.stock[1]=6;')
     assert 'Jetzt bestellbar · 72' in picture.inner_text() and 'Fehlt 78' in picture.inner_text()
@@ -104,8 +150,16 @@ def play(browser, width, options):
     activate(page.locator('#win-press0 .title [data-action=close]'))
     assert picture.is_visible()
     show('review', signed + 's.stock[1]=84;s.delivered=12;')
-    assert receipts.locator('.open-receipt').count() == 1
+    assert receipts.locator('.open-receipt').all_text_contents() == ['']
     assert picture.locator('.meter i').evaluate('el=>parseFloat(el.style.width)') == 20
+    # The first column describes the entire lot, not just the units left to load.
+    costs, margin = js('''()=>{
+        const {cost,income}=state.job.estimate
+        const n=Math.round(income*100)-Math.round(cost*100)
+        return ['≈'+bankMark(bankAmount(cost)),'≈'+(n>0?'+':'')+bankMark(n/100)]
+    }''')
+    check_figures(picture, ['60', '', '', costs, '', '', margin, '', ''])
+    assert 'Vorkalkulation' in picture.locator('.order-estimate').inner_text()
     show('profit', "book(s,-70,'payroll','payroll');book(s,90,'sale','sale');", 'profit')
     assert picture.locator('.workshop-bars b').all_text_contents() == ['90 M', '70 M']
 
@@ -113,7 +167,7 @@ def play(browser, width, options):
     two = idle + """
         s.time=15
         function invoice(name,product,margin,month=0,source='manual') {
-            const a={name,amount:38,product,month,mainMargin:margin,qty:12,since:10}
+            const a={name,amount:38,product,month,mainMargin:margin,qty:product===0?24:12,since:10}
             ensureLot(s,a,source)
             if(month) s.accounts.push(a)
             else settleCustomer(s,a)
@@ -127,36 +181,72 @@ def play(browser, width, options):
     assert receipts.locator('.open-receipt').count() == 1
     assert 'Eisen' in receipts.inner_text() and 'Jan 1951' in receipts.inner_text()
     assert 'Koch' not in receipts.inner_text()
+    amounts = ['12', '24', '12', '24 M', '35 M', '28 M', '+14 M', '+3 M', '+10 M']
+    check_figures(picture, amounts)
+    assert not picture.locator('.order-estimate').count()
     activate(guide.locator('[data-fold=own-payments] > summary'))
     assert 'Meinert' in guide.inner_text() and 'Stahl' in guide.inner_text()
+    progress = guide.locator('.workshop-progress').inner_html()
     activate(guide.locator('[data-action="panel:career"]').first)
     career = page.locator('#win-career')
+    check_banner(career)
     capture('chapter', career)
-    assert career.locator('.chapter-checks .receipt-pictures span > i').all_text_contents() == ['✓', '✓', '']
-    activate(career.locator('.chapter-checks [data-action="panel:cash"]'))
+
+    # The compact chapter overview leads back to the same evidence, then the correct payment date.
+    chapter = career.locator('.chapter-checks')
+    assert '2 / 3' in chapter.inner_text()
+    assert not career.locator('.order-figures:visible,.receipt-pictures:visible').count()
+    activate(chapter.locator('[data-action=goalOpen]'))
+    assert guide.locator('.workshop-progress').inner_html() == progress
+    activate(guide.locator('.primary-action[data-action="panel:cash"]'))
     assert page.locator('#win-cash').is_visible()
     activate(page.locator('#win-cash .title [data-action=close]'))
-    assert career.is_visible()
+    assert guide.is_visible() and guide.locator('.workshop-progress').inner_html() == progress
+    activate(guide.locator('.title [data-action=close]'))
+    assert career.is_visible() and '2 / 3' in chapter.inner_text()
 
     # Looking at the same evidence in another goal's preview must not select it or offer to buy anything.
     js("panels.replaceChildren();chooseAmbition(state,'automatic');updateUI(true);openPanel('career')")
     target = js("JSON.stringify(state.guideTarget)")
+    activate(chapter.locator('[data-action="goalPreview:paidStreak"]'))
+    preview = page.locator('#win-goalPreview')
+    assert preview.locator('.workshop-progress').inner_html() == progress
+    activate(preview.locator('[data-action=goalBack]'))
+    assert career.is_visible() and js("JSON.stringify(state.guideTarget)") == target
     activate(career.locator('.chapter-sheet [data-fold=all-goals] > summary'))
     card = career.locator('.goal-card[data-goal=paidStreak] .card-read')
     activate(card)
-    preview = page.locator('#win-goalPreview')
+    assert preview.locator('.workshop-progress').inner_html() == progress
+    check_figures(preview.locator('.workshop-picture'), amounts)
     capture('preview', preview)
     assert preview.locator('.workshop-picture .open-receipt').count() == 1
     assert preview.locator('.content button').count() == 2
     activate(preview.locator('[data-action=goalBack]'))
     assert card.is_visible() and js("JSON.stringify(state.guideTarget)") == target
 
-    show('order', two + "invoice('Eisen',1,0);", label='loss')
-    assert receipts.locator('.unpaid').count() == 3 and 'Kein Gewinn' in receipts.inner_text()
+    show('cash', two + "book(s,-168,'Löhne','payroll');invoice('Eisen',1,0);", label='loss')
+    assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '✕']
+    assert '✓' not in receipts.locator('figcaption').inner_text()
+    assert receipts.locator('.receipt-bars .negative').count() == 1
+    assert js('paidWindow(state,personalWindow(state))') == -1600
+    assert '54,01' in guide.inner_text()
+    check_figures(picture, ['12', '24', '12', '24 M', '35 M', '38 M', '+14 M', '+3 M', '0 M'])
     for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
         select_language(page, lang)
         assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
-        assert ('Kein Gewinn' in receipts.inner_text()) == (lang == 'de'), lang
+        assert ('Betrieb im Minus' in receipts.inner_text()) == (lang == 'de'), lang
+        titles = receipts.locator('.order-figures dt').all_inner_texts()
+        assert ('Anzahl' in titles) == (lang == 'de'), (lang, titles)
+
+    # Three paid invoices with positive margins and exactly zero operating cash still earn no check.
+    show('cash', two + "book(s,-152,'Löhne','payroll');invoice('Eisen',1,12);", label='even')
+    js('state=deserialize(serialize(state));updateUI(true)')
+    assert js('paidWindow(state,personalWindow(state))') == 0
+    assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '✕']
+    assert '✕ Betrieb ausgeglichen' in receipts.locator('figcaption').inner_text()
+    activate(guide.locator('[data-action="panel:career"]').first)
+    assert chapter.locator('i.missed').inner_text() == '✕'
+    assert not chapter.locator('.passed').count()
     assert not errors, errors
     page.close()
     print(f'{width}px workshop goal views passed')

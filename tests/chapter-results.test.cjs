@@ -14,25 +14,117 @@ const workshop=`
     return settleCustomer(s,a)
   }
 `
-test('three profitable cash sales qualify mid-month only after all due bills',()=>{
+test('the reserve uses the posted balance but delegated receipts cannot close the workshop',()=>{
   const results=model(workshop+`
     s.money=operatingReserve(s)-25
     receipt(1); receipt(1); receipt(1)
-    const pre=careerDone(s,'chapter2')
+    const pre=careerDone(s,'reserve')
     const low=deserialize(serialize(s))
     book(low,-30,'Löhne','payroll')
     tick(low,step/secondsPerDay,true)
     tick(s,step/secondsPerDay,true)
-    const win=s.achievements.chapter2
+    const win=s.achievements.reserve
     book(s,-45,'Löhne','payroll')
     const copy=deserialize(serialize(s))
-    ;[pre,paidWindow(low),careerDone(low,'chapter2'),win.amount,win.cash>=win.required,
-      copy.achievements.chapter2.cash===win.cash,activeChapter(copy),!!s.careerChoice]
+    ;[pre,paidWindow(low),careerDone(low,'reserve'),win.amount>=win.required,careerDone(s,'chapter2'),
+      copy.achievements.reserve.amount===win.amount,activeChapter(copy),!!s.careerChoice]
   `)
-  assert.deepEqual([...results],[false,3000,false,30,true,true,0,false])
+  assert.deepEqual([...results],[false,3000,false,true,false,true,0,false])
 })
 
-test('the first choice survives a switch before collection, a loss resets only live progress',()=>{
+test('the last lesson closes chapter one on positive operating cash alone, even at a loss on the last job',()=>{
+  const results=model(workshop+`
+    s.job=s.purchase=null
+    s.money=32
+    chooseAmbition(s,'paidStreak')
+    book(s,-29.99,'Löhne','payroll')
+    receipt(5,'manual')
+    receipt(3,'manual')
+    s=deserialize(serialize(s))
+    receipt(-4,'manual')
+    const win=s.achievements.paidStreak
+    const copy=deserialize(serialize(s))
+    checkChapters(copy)
+    ;[win.net,win.payments.map(p=>p.change).join(),copy.achievements.chapter1.time===win.time,
+      careerDone(copy,'reserve'),careerDone(copy,'profit'),copy.guideTarget.key,activeChapter(copy)]
+  `)
+  assert.deepEqual([...results],[1,'1000,1000,-1999',true,false,false,'reserve',1])
+})
+
+test('the third receipt opens chapter two, regardless of earlier reserves, reload or pin',()=>{
+  const results=model(workshop+`
+    ['paidStreak','automatic','buying'].map(key=>{
+      s=startShift(undefined,0,112350)
+      s.autoBuy=s.autoOrder=false
+      s.time=15
+      chooseAmbition(s,key)
+      receipt(2,'manual',38)
+      receipt(2,'manual',24)
+      checkChapters(s)
+      const reserve=s.achievements.reserve
+      const bill={name:'Z',product:1,month:1,amount:17,mainMargin:2,qty:1,since:s.time}
+      ensureLot(s,bill,'manual')
+      s.accounts.push(bill)
+      s=deserialize(serialize(s))
+      s.time=MONTH-.001
+      tick(s,step/secondsPerDay,true)
+      const entry=activeChapter(s)
+      for(let i=0;i<60;i++) tick(s,step/secondsPerDay,true)
+      s=deserialize(serialize(s))
+      checkChapters(s)
+      const oneSecond=[activeChapter(s),s.guideTarget.key]
+
+      // A manual switch and another ledger posting cannot issue a second certificate.
+      chooseAmbition(s,'automatic')
+      book(s,-1,'Wartung','service')
+      checkChapters(s)
+      const selected=activeChapter(s)
+      s.time=2*MONTH-.001
+      tick(s,step/secondsPerDay,true)
+      s=deserialize(serialize(s))
+      const proof=s.achievements.chapter2
+      return [entry,...oneSecond,selected,activeChapter(s),s.guideTarget.key,proof.month,proof.cash===reserve.amount]
+    })
+  `)
+  for(const [i,key] of ['invention','automatic','buying'].entries())
+    assert.deepEqual([...results[i]],[1,1,key,1,2,'automatic',2,true])
+})
+
+test('an outstanding reserve can be earned by a later posting without waiting for a new month',()=>{
+  const results=model(workshop+`
+    s.money=operatingReserve(s)-31
+    chooseAmbition(s,'paidStreak')
+    for(let i=0;i<3;i++) receipt(1,'manual')
+    checkChapters(s)
+    const before=[activeChapter(s),s.guideTarget.key,careerDone(s,'reserve')]
+    tick(s,step/secondsPerDay,true)
+    book(s,1,'Erlös','sale')
+    checkChapters(s)
+    ;[...before,activeChapter(s),s.achievements.chapter2.month,s.achievements.reserve.time===s.achievements.chapter2.time]
+  `)
+  assert.deepEqual([...results],[1,'reserve',false,2,0,true])
+})
+
+test('a zero balance rolls by one personal payment and excludes financing and all uncollected invoices',()=>{
+  const results=model(workshop+`
+    book(s,50,'Kredit','loan')
+    receipt(4,'manual')
+    book(s,-30,'Einkauf','material')
+    receipt(2,'manual')
+    receipt(1,'manual')
+    const pending={name:'Z',product:1,month:1,amount:10.01,mainMargin:-1,qty:1,since:s.time}
+    ensureLot(s,pending,'manual')
+    s.accounts.push(pending)
+    s=deserialize(serialize(s))
+    const before=[paidWindow(s,personalWindow(s)),careerDone(s,'paidStreak'),careerDone(s,'chapter1')]
+    settleCustomer(s,s.accounts[0])
+    const proof=s.achievements.paidStreak
+    ;[...before,proof.net,proof.payments.map(p=>p.lotId).join(),careerDone(s,'chapter1')]
+  `)
+  assert.deepEqual([...results],[0,false,false,1,'5,4,3',true])
+})
+
+test('the first choice survives a switch before collection and a later loss leaves the full window intact',()=>{
   const results=model(workshop+`
     const first=receipt(1,'manual')
     receipt(1,'hilde')
@@ -41,7 +133,7 @@ test('the first choice survives a switch before collection, a loss resets only l
     ensureLot(s,pending,'manual')
     s.accounts.push(pending)
     chooseAmbition(s,'automatic')
-    const before=[s.careerChoice.lotId===first.lotId,positiveStreak(s),!!s.achievements.chapter1]
+    const before=[s.careerChoice.lotId===first.lotId,personalWindow(s).length,!!s.achievements.chapter1]
     s=deserialize(serialize(s))
     s.time=MONTH-.001
     tick(s,step/secondsPerDay,true)
@@ -50,9 +142,9 @@ test('the first choice survives a switch before collection, a loss resets only l
     const copy=deserialize(serialize(s))
     const ids=copy.achievements.paidStreak.payments.map(r=>r.lotId)
     ;[...before,copy.careerChoice.lotId===first.lotId,copy.guideTarget.key,ids.join()===[pending,second,first].map(r=>r.lotId).join(),
-      copy.achievements.chapter1.time===won.time,positiveStreak(copy)]
+      copy.achievements.chapter1.time===won.time,personalWindow(copy).length]
   `)
-  assert.deepEqual([...results],[true,2,false,true,'automatic',true,true,0])
+  assert.deepEqual([...results],[true,2,false,true,'automatic',true,true,3])
 })
 
 test('only three personal payments finish chapter one, even before a month ends and with all routines on',()=>{
@@ -63,7 +155,7 @@ test('only three personal payments finish chapter one, even before a month ends 
     receipt(2,'hilde')
     receipt(1,'manager')
     checkChapters(s)
-    const automatic=[positiveStreak(s),careerDone(s,'chapter1'),careerDone(s,'paidCash')]
+    const automatic=[personalWindow(s).length,careerDone(s,'chapter1'),careerDone(s,'paidCash')]
     s.autoBuy=s.autoOrder=true
     for(const p of s.presses) p.auto=true
     receipt(1,'manual')
@@ -71,7 +163,7 @@ test('only three personal payments finish chapter one, even before a month ends 
     receipt(1,'manual')
     receipt(0,'standing')
     s=deserialize(serialize(s))
-    const before=[positiveStreak(s),careerDone(s,'chapter1')]
+    const before=[personalWindow(s).length,careerDone(s,'chapter1')]
     receipt(.01,'manual')
     checkChapters(s)
     s=deserialize(serialize(s))
@@ -100,7 +192,7 @@ test('an older company award survives, but a mixed run cannot complete an unearn
     const preserved=[!!s.achievements.chapter1,!!s.achievements.paidStreak,awards]
     s=deserialize(older)
     checkChapters(s)
-    const mixed=[careerDone(s,'paidStreak'),careerDone(s,'chapter1'),positiveStreak(s),awards]
+    const mixed=[careerDone(s,'paidStreak'),careerDone(s,'chapter1'),personalWindow(s).length,awards]
     receipt(1,'manual')
     receipt(1,'manual')
     checkChapters(s)
@@ -120,6 +212,7 @@ test('old signed receipts can prove a personal run despite intervening losses on
       receipt(-3,'manager')
     }
     receipt(0,'manual')
+    delete s.achievements.chapter1
     delete s.achievements.paidStreak
     let events=0
     onAchievement=(s,e)=>{if(e.key==='chapter1'||e.key==='paidStreak') events++}
@@ -127,9 +220,9 @@ test('old signed receipts can prove a personal run despite intervening losses on
     checkChapters(s)
     const copy=deserialize(serialize(s))
     ;[copy.achievements.chapter1.time,copy.achievements.paidStreak.payments.map(p=>p.paid).join(),
-      positiveStreak(s),events]
+      personalWindow(s).length,events]
   `)
-  assert.deepEqual([...results],[17,'17,16,15',0,0])
+  assert.deepEqual([...results],[17,'17,16,15',3,0])
 })
 
 test('late payroll changes the payment window without changing positive margins, debt cannot rescue it',()=>{
@@ -141,17 +234,17 @@ test('late payroll changes the payment window without changing positive margins,
     ensureLot(s,account,'manual')
     s.accounts.push(account)
     const expected=paymentOutlook(s)
-    const before=[expected.net,positiveStreak(s),careerDone(s,'paidCash')]
+    const before=[expected.net,personalWindow(s).length,careerDone(s,'paidCash')]
     s=deserialize(serialize(s))
     book(s,-30,'Löhne','payroll')
     book(s,200,'Kredit','loan')
     settleCustomer(s,s.accounts[0])
-    const miss=[positiveStreak(s),paidWindow(s),careerDone(s,'paidCash')]
+    const miss=[personalWindow(s).length,paidWindow(s),careerDone(s,'paidCash')]
     receipt(10,'hilde',100)
     checkChapters(s)
-    ;[...before,...miss,paidWindow(s),s.achievements.paidCash.amount,careerDone(s,'chapter2')]
+    ;[...before,...miss,paidWindow(s),s.achievements.paidCash.amount,careerDone(s,'chapter1')]
   `)
-  assert.deepEqual([...result],[2700,2,false,3,-300,false,5900,59,true])
+  assert.deepEqual([...result],[2700,2,false,3,-300,false,5900,59,false])
 })
 
 test('the next goal stays on a cash shortfall despite historical reserves and three profitable orders',()=>{
@@ -174,10 +267,10 @@ test('the next goal stays on a cash shortfall despite historical reserves and th
       const goal=s.guideTarget.key
       receipt(2,'manual',130)
       checkChapters(s)
-      return [goal,careerDone(s,'chapter2'),s.guideTarget.key!=='paidCash']
+      return [goal,careerDone(s,'chapter1'),s.guideTarget.key!=='paidCash',activeChapter(s)]
     }).flat()
   `)
-  assert.deepEqual([...results],['paidCash',true,true,'paidCash',true,true])
+  assert.deepEqual([...results],['paidStreak',true,true,1,'paidStreak',true,true,1])
 })
 
 test('a fourth receipt replaces the first operating contribution even after a reload',()=>{

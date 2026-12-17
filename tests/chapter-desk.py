@@ -31,13 +31,14 @@ def play(engine, width, height):
         def fold(key):
             return panel.locator(f'[data-fold="{key}"]')
 
-        def capture(name, element=None):
+        def capture(name, element=None, window=panel):
             if element:
                 element.evaluate("el=>el.scrollIntoView({block:'start'})")
             if '--capture' in sys.argv:
+                page.locator('.receipt-goods img:visible').evaluate_all('els=>Promise.all(els.map(img=>img.decode()))')
                 page.screenshot(path=Path(gettempdir()) / f'factory-career-{name}-{width}.png')
             assert not errors, errors
-            assert content.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            assert window.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 
         # A preview never changes the goal. Checking the card geometry before any subsequent click
         # catches WebKit moving a just-selected card out of sight when an open list is rebuilt.
@@ -177,24 +178,38 @@ def play(engine, width, height):
             tick(s,step/secondsPerDay,true)
             refreshPanel(document.querySelector('#win-career'))
         }""")
-        assert js('paidWindow(state)===2700&&positiveStreak(state)===3')
+        assert js('paidWindow(state)===2700&&personalWindow(state).length===3')
         capture('settled', fold('career-payments'))
         act(fold('memories').locator(':scope > summary'))
         act(fold('keepsake-chapter1').locator(':scope > summary'))
         capture('certificate', fold('keepsake-chapter1'))
         certificate = fold('keepsake-chapter1')
         text = certificate.inner_text()
-        assert 'Blechmann' in text and '14 M' in text and 'Werkzeugkästen' in text and '+5,00' not in text, text
+        assert 'Blechmann' in text and '+27,00' in text and 'Werkzeugkästen' in text and '+5,00' not in text, text
         assert certificate.locator('.receipt-pictures img').count() == 3
-        assert certificate.locator('.receipt-pictures span > i').all_text_contents() == ['✓', '✓', '✓']
+        assert certificate.locator('.receipt-goods span > i').all_text_contents() == ['✓', '✓', '✕']
+        assert '✓' in certificate.locator('.receipt-pictures figcaption').inner_text()
+        figures = certificate.locator('.receipt-pictures.itemized .order-figures')
+        assert figures.locator('dd').all_text_contents() == [
+            '12', '12', '8', '24 M', '16 M', '12 M', '+14 M', '+8 M', '+5 M']
         act(fold('album-proof-chapter1').locator(':scope > summary'))
         assert '+14,00' in certificate.inner_text() and '+5,00' in certificate.inner_text()
         capture('certificate-details', fold('album-proof-chapter1'))
         act(fold('album-proof-chapter1').locator(':scope > summary'))
+        # Completing the lesson reaches chapter two and leaves a manually pinned goal untouched.
+        assert js("activeChapter(state)===1 && state.guideTarget.key==='automatic'")
+        assert not fold('keepsake-chapter2').count()
+        js('''()=>{
+            const s=state
+            s.time=(s.month+1)*MONTH-.001
+            tick(s,step/secondsPerDay,true)
+            refreshPanel(document.querySelector('#win-career'))
+        }''')
+
         # The second certificate also has a readable story without unfolding the accounts.
         second = fold('keepsake-chapter2')
         act(second.locator(':scope > summary'))
-        assert 'Drei Zahlungen' in second.inner_text() and not fold('album-proof-chapter2').evaluate('el=>el.open')
+        assert 'Drei Monate' in second.inner_text() and not fold('album-proof-chapter2').evaluate('el=>el.open')
         act(second.locator(':scope > summary'))
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
@@ -231,7 +246,7 @@ def play(engine, width, height):
             updateUI(true)
         }""")
         star = page.locator('#guide')
-        assert star.get_attribute('data-goal') == 'paidCash'
+        assert star.get_attribute('data-goal') == 'paidStreak'
         if mobile:
             act(star)
             act(page.locator('#deskMenu [data-destination=guide]'))
@@ -248,16 +263,18 @@ def play(engine, width, height):
         # All three orders had positive margins. Only the first two intervals grew the till.
         marks = guide.locator('.receipt-pictures span > i')
         assert marks.all_text_contents() == ['✓', '✓', '✕']
+        status = guide.locator('.receipt-pictures figcaption').inner_text()
+        assert 'Betrieb im Minus' in status and '✕' in status and '✓' not in status
         colors = marks.evaluate_all('els=>els.map(el=>getComputedStyle(el).backgroundColor)')
         assert colors[0] == colors[1] != colors[2]
         bars = guide.locator('.receipt-bars')
         assert bars.locator('.positive').count() == 2 and bars.locator('.negative').count() == 1
 
-        # The checkmark offsets on the tickets must never shift the bars away from zero.
+        # Product labels and costs must never shift the bars away from their products or zero.
         assert bars.evaluate('''root=>{
             const frame=root.getBoundingClientRect()
             const zero=frame.y+frame.height/2
-            const tickets=root.previousElementSibling.children
+            const tickets=root.closest('.receipt-pictures').querySelectorAll('.receipt-goods > span')
             return Array.from(root.children).every((bar,i)=>{
                 const r=bar.getBoundingClientRect(),t=tickets[i].getBoundingClientRect()
                 const origin=bar.classList.contains('negative')?r.top:r.bottom
@@ -266,8 +283,7 @@ def play(engine, width, height):
         }''')
         assert all(n in bars.get_attribute('aria-label') for n in ('+25,00', '+24,00', '-65,00'))
         assert guide.locator('[data-action="followGoal:compare"]').first.is_visible()
-        if '--capture' in sys.argv:
-            page.screenshot(path=Path(gettempdir()) / f'factory-career-shortfall-{width}.png')
+        capture('shortfall', window=guide)
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
@@ -284,7 +300,7 @@ def play(engine, width, height):
         assert all(n in text for n in ('-16,00', '-41,00', '41,01', '83,00', '63,00')) and 'Fehlbetrag' not in text, text
         act(guide.locator('[data-action="followGoal:compare"]').first)
         page.locator('#win-product').wait_for()
-        assert js("state.money===83 && state.guideTarget.key==='paidCash' && !state.job")
+        assert js("state.money===83 && state.guideTarget.key==='paidStreak' && !state.job")
 
         # A receivable is conditional. The same three actual receipts remain in the picture.
         js('''()=>{

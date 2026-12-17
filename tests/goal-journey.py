@@ -146,6 +146,7 @@ def play(browser, touch):
         if '--capture' in sys.argv:
             page.mouse.move(2, 2)
             page.wait_for_timeout(200)
+            page.locator('.receipt-goods img:visible').evaluate_all('els=>Promise.all(els.map(img=>img.decode()))')
             page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-{name}.png')
 
     # Only the clock is accelerated. Stop on the actual incident or invoice, before an automatic repeat.
@@ -268,13 +269,13 @@ def play(browser, touch):
     # A new owner selects all three orders in the offers desk. Only restocking and maintenance are delegated.
     start('Drei & Co.')
     advance(421)
-    assert js("state.achievements.receipt.amount===360 && positiveStreak(state)===0")
-    checks = guide.locator('.workshop-picture .receipt-pictures span > i:not(.open-receipt)')
+    assert js("state.achievements.receipt.amount===360 && personalWindow(state).length===0")
+    settled = guide.locator('.workshop-picture .receipt-goods span > i:not(.open-receipt)')
     pending = guide.locator('.workshop-picture .receipt-pictures .open-receipt')
     lots = []
     for paid in range(3):
         goal('paidStreak', 'reviewOffer:0')
-        assert checks.count() == paid and not pending.count()
+        assert settled.count() == paid and not pending.count()
         click(primary)
         assert js("!state.job && !state.orderQueue.length && orderCost(state,state.contracts[0]).net>0")
         if page.locator('#win-product [data-action="reviewTerms:0"]').is_visible():
@@ -310,30 +311,46 @@ def play(browser, touch):
         }""")
         assert lot == lots[-1] and date in guide.inner_text() and customer in guide.inner_text()
         if paid == 2:
+            # Compare the real invoice and paid lots with each column, also after loading the saved game.
+            figures = guide.locator('.workshop-picture .order-figures dd')
+            expected = js('''()=>{
+                const paid=personalWindow(state).reverse(),open=workshopInvoice(state)
+                const rows=[...paid,{qty:open.qty,cost:Math.round((open.amount-open.mainMargin)*100),
+                    margin:Math.round(open.mainMargin*100)}]
+                return [...rows.map(r=>String(r.qty)),...rows.map(r=>bankMark(r.cost/100)),
+                    ...rows.map(r=>(r.margin>0?'+':'')+bankMark(r.margin/100))]
+            }''')
+            assert figures.all_text_contents() == expected
             capture('third-invoice')
             page.reload(timeout=60000)
             page.wait_for_function('hasControl && !games.open && !speed')
             goal('paidStreak', 'panel:cash')
-        assert checks.all_text_contents() == ['✓'] * paid and pending.count() == 1
-        assert js('positiveStreak(state)') == paid and not js("careerDone(state,'chapter1')")
+            assert figures.all_text_contents() == expected
+        marks = js("personalWindow(state).reverse().map(r=>r.operating>r.before?'✓':'✕')")
+        assert settled.all_text_contents() == marks and pending.all_text_contents() == ['']
+        assert js('personalWindow(state).length') == paid and not js("careerDone(state,'chapter1')")
         assert js("$('#guide').dataset.score") == f'{paid} / 3'
         click(primary)
         assert page.locator('#win-cash').is_visible()
         click('#win-cash .title [data-action=close]')
         advance(due + 1)
-        assert js('personalStreakRows(state).map(r=>r.lotId)') == lots[::-1]
+        assert js('personalWindow(state).map(r=>r.lotId)') == lots[::-1]
         assert js("careerDone(state,'chapter1')") == (paid == 2)
 
     assert js('state.achievements.paidStreak.payments.map(p=>p.lotId)') == lots[::-1]
-    assert js("state.achievements.paidStreak.source==='manual' && activeChapter(state)>=1")
+    assert js("state.achievements.paidStreak.source==='manual' && activeChapter(state)===1")
     goal('invention', 'upgradePath:1')
     click('#win-guide [data-action="panel:career"]')
     click('#win-career [data-fold=memories] > summary')
     assert not page.locator('#win-career [data-fold=keepsake-paidStreak]').count()
     click('#win-career [data-fold=keepsake-chapter1] > summary')
     proof = page.locator('#win-career [data-fold=keepsake-chapter1]')
-    assert proof.locator('.receipt-pictures span > i').all_text_contents() == ['✓'] * 3
+    marks = js("state.achievements.paidStreak.payments.slice().reverse().map(r=>r.change>0?'✓':'✕')")
+    assert proof.locator('.receipt-goods span > i').all_text_contents() == marks
+    assert '✓' in proof.locator('.receipt-pictures figcaption').inner_text()
     assert js('state.achievements.paidStreak.payments.at(-1).customer') in proof.inner_text()
+    assert proof.locator('.order-figures dd').all_text_contents() == expected
+    assert js('signedCents(state.achievements.paidStreak.net)') in proof.inner_text()
     proof.evaluate("e=>e.scrollIntoView({block:'center'})")
     assert page.locator('#coach').is_hidden()
     capture('three-orders')
@@ -394,7 +411,7 @@ def play(browser, touch):
     advance(421)
     assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
-    assert js("nextGuideGoal(state).key==='paidStreak' && positiveStreak(state)===0")
+    assert js("nextGuideGoal(state).key==='paidStreak' && personalWindow(state).length===0")
     capture('receipt')
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
@@ -523,7 +540,7 @@ def play(browser, touch):
         advance(900)
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
         assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
-            positiveStreak(state)===0 && state.settlements.rows.length>=3""")
+            personalWindow(state).length===0 && state.settlements.rows.length>=3""")
         goal('paidStreak', 'reviewOffer:0')
         career('invention')
         goal('invention', 'upgradePath:1')

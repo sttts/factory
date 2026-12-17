@@ -27,6 +27,14 @@
 .chapter-line { color:#7e4c25; font-size:13px; margin-top:9px }
 .chapter-line strong { float:right; color:#14625b }
 #win-career h3 { margin:2px 0 7px; color:var(--ink); font:800 21px/1.12 "Trebuchet MS",system-ui,sans-serif }
+.workshop-banner {
+  display:flex; align-items:flex-end; padding:7px; height:clamp(85px,14vh,130px); margin:5px 0 7px;
+  background:#eacb97 url(career-hall.webp) no-repeat 33% 44% / 126% auto;
+  border:1px solid #977042; border-radius:8px; box-shadow:inset 0 1px 3px #4429154d
+}
+.workshop-banner b {
+  font-size:14px; color:#fff9da; background:var(--ink); padding:4px 8px; border-radius:5px
+}
 .chapter-checks { border:1px solid #ba9044; background:#fffcf0; border-radius:8px; padding:0 8px }
 #win-career .chapter-checks button {
   display:flex; align-items:center; gap:7px; text-align:left; color:var(--ink); line-height:1.16;
@@ -38,6 +46,8 @@
   flex:none; width:17px; height:17px; display:grid; place-items:center; color:white; font:800 13px/1 system-ui;
   border-radius:50%; background:conic-gradient(#eba428 var(--part),#fff6dd 0)
 }
+.chapter-checks i.missed { background:#a23422 }
+.chapter-checks .missed ~ b { color:#98301b }
 .chapter-checks i.pending { border:1.6px solid #b96914 }
 .chapter-checks button span { flex:1; min-width:0 }
 .chapter-checks button b { color:#136359; max-width:42%; font-size:13px }
@@ -146,31 +156,58 @@
   #win-career .goal-card > button:last-child,#win-career .chapter-checks button { min-height:44px }
 }
 
-/* Chapter one keeps each signed order visible until the customer pays. */
-:is(.chapter-checks,.workshop-picture) .receipt-pictures { margin:2px 0 7px }
-:is(.chapter-checks,.workshop-picture) .receipt-pictures div { gap:8px; margin-bottom:5px }
-.content :is(.chapter-checks,.workshop-picture) .receipt-pictures div > span {
-  flex:1; min-width:0; transform:none; display:grid; place-items:center; box-shadow:none;
-  height:50px; border:1px solid #bc914b; background:#fffdf3
+/* Products, money and bars share three column centres. The card covers all three figures. */
+.workshop-progress .workshop-banner { margin:0 0 7px; height:clamp(72px,11vh,106px) }
+.workshop-progress .receipt-pictures { margin:2px 0 0 }
+.workshop-progress:not(:last-child) { padding-bottom:5px; border-bottom:1px solid #cca86c }
+.receipt-pictures.itemized {
+  --gutter:clamp(49px,20%,72px); container-type:inline-size; color:var(--ink); font-variant-numeric:tabular-nums
 }
-:is(.chapter-checks,.workshop-picture) .receipt-pictures div > span.unpaid {
+.receipt-orders { display:grid; margin:4px 0; isolation:isolate }
+.receipt-pictures.itemized :is(.receipt-goods,.receipt-bars),.order-figures {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; width:auto;
+  margin:0 0 0 var(--gutter); justify-items:stretch
+}
+.receipt-orders .receipt-goods,.order-figures { grid-area:1/1 }
+.content .receipt-orders .receipt-goods > span {
+  width:auto; height:auto; min-width:0; transform:none; box-shadow:none; padding:2px;
+  display:grid; justify-items:center; align-content:start; align-self:stretch;
+  border:1px solid #bc914b; background:linear-gradient(#fffdf3,#fff3d4)
+}
+.content .receipt-orders .receipt-goods > span.unpaid {
   background:#fff7e2; border:1.5px dashed #aa844e
 }
-:is(.chapter-checks,.workshop-picture) .receipt-pictures span > i {
-  right:3px; bottom:3px; width:19px; height:19px; font-size:14px; line-height:17px
+.receipt-orders .receipt-goods span > i {
+  right:2px; top:2px; bottom:auto; width:17px; height:17px; font-size:12px; line-height:15px
 }
-:is(.chapter-checks,.workshop-picture) .receipt-pictures .open-receipt {
+.receipt-orders .receipt-goods span > i.open-receipt {
   border:2px solid #a85811; background:#fffbef; box-shadow:0 0 0 1px #fffae7
 }
-:is(.chapter-checks,.workshop-picture) .receipt-pictures figcaption { font-size:14px }
+.order-figures {
+  grid-template-columns:calc(var(--gutter) - 4px) repeat(3,minmax(0,1fr)); margin:0; z-index:1; pointer-events:none;
+  padding:40px 0 5px; row-gap:1px; align-items:center; font-size:clamp(11px,4.35cqi,14px); line-height:1.35
+}
+.order-figures dt { color:#78502b; font-weight:600; text-align:left }
+.order-figures dd { margin:0; min-width:0; font-weight:700; overflow-wrap:anywhere }
+@container (max-width:290px) {
+  .order-figures dd { letter-spacing:-.3px }
+  .order-figures dd.estimated { font-size:10px }
+}
+.order-figures dd.gain { color:#11604e }
+.order-figures dd.loss { color:#9e321b }
+.receipt-pictures.itemized .receipt-bars i { justify-self:center; width:min(40px,70%); margin:0 }
+.receipt-pictures.itemized .receipt-bars::before { top:calc(50% - 1px) }
+.receipt-pictures.itemized .receipt-bars::after {
+  content:attr(data-axis); right:calc(100% + 4px); font-size:clamp(10px,3.8cqi,12px);
+  width:calc(var(--gutter) - 4px); text-align:left; color:#78502b; font-weight:600; white-space:nowrap
+}
+.workshop-progress .receipt-pictures figcaption { font-size:14px }
 .workshop-picture {
   container-type:inline-size;
   padding:7px 9px; border-radius:8px; margin:0 0 7px; color:var(--ink);
   background:linear-gradient(#fffdf1,#ffefc9); border:1px solid #b0864b; box-shadow:0 2px #c39e64;
   font-size:15px; line-height:1.2
 }
-.workshop-picture .receipt-pictures:not(:last-child) { padding-bottom:5px; border-bottom:1px solid #cca86c }
-.workshop-picture .receipt-pictures:last-child { margin-bottom:0 }
 .workshop-picture .loss { color:#9e321b }
 .workshop-picture .gain,.workshop-picture strong { color:#11604e }
 .workshop-picture .row { margin:3px 0; gap:5px }

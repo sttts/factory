@@ -132,7 +132,7 @@ function guidePlant(s) {
 // An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
-  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Drei eigene Aufträge mit Gewinn',choice:'Selbst entscheiden',
+  ...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
   paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
@@ -231,6 +231,7 @@ function workshopStep(s,goal=s.guideTarget) {
      !s.orderQueue.length) return 'flow'
   if(goal.key==='layout') return 'layout'
   const order=workshopOrder(s),invoice=workshopInvoice(s)
+  if(!order&&goal.key==='paidStreak'&&paidWindow(s,personalWindow(s))<=0) return 'cash'
   if(!order&&!invoice) return 'order'
   if(s.job&&!s.purchase&&!s.autoBuy&&!supervision(s,0,'buying')&&!dockMissing(s,s.product)) {
     const stock=stockForecast(s,s.product)
@@ -245,7 +246,7 @@ function automaticGoal(s) {
   if(controlledPlants(s)>=magnateGoal) return {key:'record'}
   if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
     return {key:!s.careerChoice&&foundingPassage(s)?'layout':'paidStreak'}
-  if(!careerDone(s,'chapter2')) return {key:'paidCash'}
+  if(!careerDone(s,'reserve')) return {key:'reserve'}
   const lines=productiveLines(s)
   if(lines<2) {
     if(!s.runNotes?.paid&&!careerDone(s,'series')&&seriesProduct(s)!=null) return {key:'series'}
@@ -343,7 +344,7 @@ function automaticStepOver(s,goal) {
   if(goal.key==='layout') return !!s.careerChoice||!foundingPassage(s)&&!measuringPassage(s)
 
   // Older saves could require an incident before expansion. Continue along the business path.
-  if(goal.key==='gain') return true
+  if(goal.key==='gain'||goal.key==='paidCash') return true
   if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech)
     return hasTech(s,goal.tech)||waitForStandard(s,goal.tech)
   return false
@@ -367,8 +368,6 @@ function syncCareerGoal(s) {
 }
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
-  // A positive cash window alone is not yet a funded reserve.
-  if(goal?.key==='paidCash') return key==='chapter2'
   if(goal?.key!==key) return false
   if(key==='estate') return facts.amount>=goal.threshold
   if(key==='invention') return facts.tech===goal.tech
@@ -405,9 +404,18 @@ function careerFirst(s,key,facts={}) {
 
 // Liquidity is independent of past profit. Test only after all bills due today have cleared.
 function checkReserve(s) {
-  if(careerDone(s,'reserve')||s.lost) return
-  const required=operatingReserve(s)
-  if(s.money>=required) careerFirst(s,'reserve',{amount:s.money,required})
+  if(s.lost||s.design||s.trial) return
+  if(!careerDone(s,'reserve')) {
+    const required=operatingReserve(s)
+    if(s.money<required) return
+    careerFirst(s,'reserve',{amount:s.money,required})
+  }
+
+  // Credit an earlier reserve at the next review, independently of the pinned goal.
+  const first=s.achievements?.chapter1
+  if(!first||first.time>=s.time||careerDone(s,'chapter2')) return
+  const proof=s.achievements?.reserve
+  careerFirst(s,'chapter2',proof?{cash:proof.amount,required:proof.required}:{})
 }
 
 // The monthly report is denominated in booked receipts and expenses. A draw, share issue

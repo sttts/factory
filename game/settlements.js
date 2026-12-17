@@ -73,6 +73,12 @@ function settleCustomer(s,account,point) {
     spot:account.spot??null,standing:account.standing??null,shipped:account.since??null,paid:s.time,sequence,
     proceeds,cost:margin===null?null:proceeds-margin,penalty:account.penalty??null,margin,
     operating:b.operating,before:previous?.operating??0,siteIncome:b.siteIncome,beforeSiteIncome:previous?.siteIncome??0}
+
+  // Keep the operating balance after the preceding personal sale, even when it leaves both histories.
+  if(personalOrder(row)) {
+    const prior=b.rows.find(personalOrder)||b.olderPersonal?.[0]
+    row.personalBefore=prior?.operating??row.before
+  }
   b.rows.unshift(row)
   if(b.rows.length>24) {
     // A long spell of delegated sales must not erase the owner's last three receipts.
@@ -100,26 +106,20 @@ function settleCustomer(s,account,point) {
 function personalOrder(order) {
   return order?.source==='manual'&&!order.internal&&!order.standing
 }
-function personalPayments(s) {
+
+// Only the personal view uses the longer intervals. The cash book retains every ordinary boundary.
+function personalPayments(s,limit=Infinity) {
   const b=s.settlements
-  return b.rows.filter(personalOrder).concat(b.olderPersonal||[])
+  return b.rows.filter(personalOrder).concat(b.olderPersonal||[]).filter(r=>r.personalBefore!=null)
+    .slice(0,limit).map(r=>r.personalBefore===r.before?r:{...r,before:r.personalBefore})
 }
-function lastPersonalPayment(s) {
-  return personalPayments(s)[0]
+function personalWindow(s) {
+  return personalPayments(s,3)
 }
-function personalStreakRows(s) {
-  const wins=[]
-  for(const row of personalPayments(s)) {
-    if(!(row.margin>0)||wins.length===3) break
-    wins.push(row)
-  }
-  return wins
+function paymentChange(r) {
+  return r.operating-r.before
 }
-function positiveStreak(s) {
-  return personalStreakRows(s).length
-}
-function paidWindow(s) {
-  const rows=s.settlements.rows
+function paidWindow(s,rows=s.settlements.rows) {
   if(rows.length>=3) return rows[0].operating-rows[2].before
 }
 
@@ -251,6 +251,19 @@ function restoreSettlements(s,fail) {
       paid.add(r.lotId)
       next=r
     }
+  }
+
+  // Older saves lack personal boundaries. An unprovable first receipt can anchor the next one only.
+  const personal=b.rows.filter(personalOrder).concat(b.olderPersonal||[])
+  const archived=b.olderPersonal?.length||0
+  const truncated=b.rows.length===24&&b.serial>active.size+paid.size
+  for(const [i,r] of personal.entries()) {
+    const prior=personal[i+1]
+    const known=prior||!truncated||archived>0&&archived<3
+    const before=prior?.operating??r.before
+    if(r.personalBefore===undefined) r.personalBefore=known?before:null
+    if(r.personalBefore===null&&truncated&&!prior) continue
+    if(!cents(r.personalBefore)||known&&r.personalBefore!==before) fail()
   }
 
   // A link may outlive both a line and the 24-entry history, but must have at least one unpaid partner.

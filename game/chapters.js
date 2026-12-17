@@ -2,10 +2,10 @@
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const chapters=[
-  {title:'Die ersten Gewinne',needs:['paidStreak'],
+  {title:'Die ersten Gewinne',finalGoal:'paidStreak',
     goals:['layout','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
-  {title:'Auf eigenen Beinen',needs:['paidCash','reserve'],
-    goals:['paidCash','quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
+  {title:'Auf eigenen Beinen',finalGoal:'reserve',
+    goals:['quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
   {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
@@ -24,6 +24,9 @@ chapters.forEach((c,i)=>{
 })
 for(const key of Object.keys(chapterTitles)) achievementKeys.add(key)
 
+function chapterGoals(c) {
+  return c.finalGoal?[c.finalGoal]:c.needs
+}
 function activeChapter(s) {
   const i=chapters.findIndex(c=>!careerDone(s,c.key))
   return i<0?chapters.length-1:i
@@ -42,11 +45,14 @@ function noteCareerChoice(s,key,facts) {
 
 // Freeze a compact payment trail. The rolling book will eventually drop even the winning receipts.
 function careerPayments(rows) {
-  return rows.map(({lotId,paid,product,customer,margin,line})=>({lotId,paid,product,customer,margin,line}))
+  return rows.map(({lotId,paid,product,customer,qty,cost,margin,line})=>({lotId,paid,product,customer,qty,cost,margin,line}))
 }
-function personalStreakFacts(s,wins) {
-  const [last]=wins
-  return {product:last.product??s.product,customer:last.customer??'',source:'manual',qty:3,payments:careerPayments(wins)}
+function personalCashFacts(s,rows) {
+  const net=paidWindow(s,rows)
+  if(!(net>0)) return
+  const [last]=rows
+  const payments=careerPayments(rows).map((r,i)=>({...r,change:paymentChange(rows[i])}))
+  return {product:last.product??s.product,customer:last.customer??'',source:'manual',qty:3,net,payments}
 }
 function onCareerSettlement(s,row) {
   const {lotId,product,customer,line,margin}=row
@@ -55,15 +61,20 @@ function onCareerSettlement(s,row) {
     careerFirst(s,'series',{product,customer,lotId})
   if(margin>0) {
     careerFirst(s,'paidProfit',{...subject,lotId,line,amount:margin/100})
-    if(personalOrder(row)&&!careerDone(s,'paidStreak')) {
-      const wins=personalStreakRows(s)
-      if(wins.length===3) careerFirst(s,'paidStreak',personalStreakFacts(s,wins))
-    }
     const pair=!careerDone(s,'paidDuo')&&paidPair(s)
     if(pair) careerFirst(s,'paidDuo',{product,payments:careerPayments(pair)})
   }
+
+  // The final lesson itself closes the workshop. No margin, month or reserve check follows it.
+  if(personalOrder(row)&&!careerDone(s,'paidStreak')) {
+    const facts=personalCashFacts(s,personalWindow(s))
+    if(facts) {
+      careerFirst(s,'paidStreak',facts)
+      careerFirst(s,'chapter1',subject)
+    }
+  }
   const net=paidWindow(s)
-  if(net>0&&!careerDone(s,'paidCash'))
+  if(net>0&&(!careerDone(s,'paidCash')||s.guideTarget?.key==='paidCash'))
     careerFirst(s,'paidCash',{...subject,amount:net/100,payments:careerPayments(s.settlements.rows.slice(0,3))})
 }
 
@@ -89,41 +100,34 @@ function closingChanged(s) {
   return true
 }
 
-// Only the fully posted balance may certify the cash chapter. The other chapters refer to lasting firsts.
+// The reserve lesson uses the balance after all postings due today, independently of payment margins.
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
   syncCareerGoal(s)
   if(!closingChanged(s)) return
   if(!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
-    if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
-    if(c.key==='chapter1'&&s.achievements?.paidStreak) {
-      const {product,customer}=s.achievements.paidStreak
-      careerFirst(s,c.key,{product,customer})
-    } else if(c.key==='chapter2') {
-      const net=paidWindow(s)
-      if(!(net>0)) continue
-      const required=operatingReserve(s)
-      if(s.money<required) continue
-      careerFirst(s,c.key,{amount:net/100,required,cash:s.money,payments:careerPayments(s.settlements.rows.slice(0,3))})
-    } else {
-      const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
-      careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
-    }
+    if(c.finalGoal||careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
+    const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
+    careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
   }
 }
 
+// The star and both career views switch from receipt count to the actual cash result together.
+function paymentProgress(s,rows) {
+  const net=paidWindow(s,rows),progress=Math.min(3,rows.length)
+  return {progress,score:net==null?progress+' / 3':(net>0?'+':'')+unitMark(net/100)}
+}
+
 // The oldest of three payments drops out when the next one arrives. Keep intervening costs.
-function carriedOperating(s) {
-  const b=s.settlements
-  return b.operating-(b.rows[1]?.before??0)
+function carriedOperating(s,rows=s.settlements.rows) {
+  return s.settlements.operating-(rows[1]?.before??0)
 }
 
 // A paid invoice is cash. A margin includes costs which may have left the till much earlier.
 // Project only the next receipt, using the same dated operating bills as the investment quote.
-function paymentOutlook(s) {
-  const count=Math.min(3,s.settlements.rows.length+1)
-  const invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)
+function paymentOutlook(s,rows=s.settlements.rows,invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)) {
+  const count=Math.min(3,rows.length+1)
   const order=s.job||s.orderQueue[0]||automaticOrder(s,s.product)
   let due,direct,customer,product
   if(invoice) {
@@ -146,7 +150,7 @@ function paymentOutlook(s) {
   const after=invoice||!order.spot?calendar.lastBills:0
   const bills=calendar.bills-after
   const incoming=Math.round(direct*100)
-  const posted=carriedOperating(s)
+  const posted=carriedOperating(s,rows)
   return {due,product,customer,posted,incoming,bills,after,net:posted+incoming-bills,count,invoice:!!invoice}
 }
 
@@ -186,11 +190,15 @@ function validateChapters(s,fail) {
   for(const e of Object.values(s.achievements||{})) {
     if(e.payments===undefined) continue
     if(!Array.isArray(e.payments)||e.payments.length!==(e.key==='paidDuo'?2:3)) fail()
+    if(e.key==='paidStreak'&&e.net!==undefined&&(!Number.isSafeInteger(e.net)||e.net<=0||
+       !e.payments.every(r=>Number.isSafeInteger(r?.change))||e.payments.reduce((n,r)=>n+r.change,0)!==e.net)) fail()
     const seen=new Set()
     for(const r of e.payments) {
       if(!Number.isSafeInteger(r?.lotId)||r.lotId<=0||seen.has(r.lotId)||!validDay(r.paid)||r.paid>e.time||
         r.product!==null&&(!Number.isSafeInteger(r.product)||!products[r.product])||
         r.customer!==null&&typeof r.customer!=='string'||
+        r.qty!=null&&(!Number.isSafeInteger(r.qty)||r.qty<0)||
+        r.cost!=null&&(!Number.isSafeInteger(r.cost)||r.cost<0)||
         !(Number.isSafeInteger(r.margin)||r.margin===null)) fail()
       seen.add(r.lotId)
     }

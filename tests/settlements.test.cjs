@@ -15,7 +15,7 @@ const payments=`
   }
 `
 
-test('a same-day wage between receipts changes the three-payment window, independently of the margin streak',()=>{
+test('a same-day wage between receipts changes the three-payment window, independently of the individual margins',()=>{
   const results=model(`
     ${payments}
     pay(38,14)
@@ -33,25 +33,25 @@ test('a same-day wage between receipts changes the three-payment window, indepen
     book(s,-30,'Löhne','payroll')
     const late=pay(17,5)
     const missed=paidWindow(s)
-    const wins=positiveStreak(s)
+    const wins=personalWindow(s).length
     book(s,6,'Zweigwerk','sale',undefined,1)
     book(s,4,'Dividende','dividend')
     book(s,-10,'Zins','interest')
     const fourth=pay(42,0)
     ;[two,timely,payment.sequence,late.sequence,late.paid===payment.paid,missed,wins,
-      paidWindow(s),positiveStreak(s),fourth.siteIncome-fourth.beforeSiteIncome]
+      paidWindow(s),personalWindow(s).length,fourth.siteIncome-fourth.beforeSiteIncome]
   `)
-  assert.deepEqual([...results],[undefined,2700,4,9,true,-300,3,100,0,600])
+  assert.deepEqual([...results],[undefined,2700,4,9,true,-300,3,100,3,600])
 })
 
-test('an unknown personal margin interrupts the run, an automatic spot loss leaves it intact',()=>{
+test('an unknown margin still has known cash, while an automatic spot loss uses no personal slot',()=>{
   const results=model(`
     ${payments}
     pay(24,14)
     const old=pay(60)
     s=deserialize(serialize(s))
     pay(28,20)
-    const streak=positiveStreak(s)
+    const streak=personalWindow(s).length
     const wins=parallelBudget(s).wins
     const cargo={customer:'Freier Markt',line:1,elapsed:8.99,price:1,spot:true,product:9,qty:24}
     ensureLot(s,cargo,'auto')
@@ -60,9 +60,9 @@ test('an unknown personal margin interrupts the run, an automatic spot loss leav
     handlePickups(s,.02)
     const row=s.settlements.rows[0]
     ;[old.margin,old.cost,streak,wins,row.source,row.margin,row.cost,row.spot,row.line,row.shipped===row.paid,
-      positiveStreak(s),parallelBudget(s).wins,s.onTime,s.network.clients[cargo.customer]]
+      personalWindow(s).length,parallelBudget(s).wins,s.onTime,s.network.clients[cargo.customer]]
   `)
-  assert.deepEqual([...results],[null,null,1,1,'auto',-601,3001,true,1,true,1,1,undefined,undefined])
+  assert.deepEqual([...results],[null,null,3,1,'auto',-601,3001,true,1,true,3,1,undefined,undefined])
 })
 
 test('acceptance preserves the decision source through queue changes and a crisis payment after a spot pickup',()=>{
@@ -130,7 +130,7 @@ test('distinct standing releases settle separately, while premiums and partial l
     s.time=(s.month+1)*MONTH
     monthEnd(s)
     const rows=s.settlements.rows
-    ;[premium,partial,rows.length,new Set(rows.map(r=>r.lotId)).size,rows.filter(r=>r.standing&&r.source==='standing').length,positiveStreak(s)]
+    ;[premium,partial,rows.length,new Set(rows.map(r=>r.lotId)).size,rows.filter(r=>r.standing&&r.source==='standing').length,personalWindow(s).length]
   `)
   assert.deepEqual([...result],[3200,0,4,4,2,1])
 })
@@ -162,18 +162,18 @@ test('a late tender settles after two four-load spot sales, including freight an
     }
     spot()
     spot()
-    const pending=[positiveStreak(s),!!s.achievements.chapter1,s.settlements.rows.length]
+    const pending=[personalWindow(s).length,!!s.achievements.chapter1,s.settlements.rows.length]
     s=deserialize(serialize(s))
     s.time=2*MONTH
     monthEnd(s)
-    const loss=lastPersonalPayment(s)
-    const reset=positiveStreak(s)
+    const loss=personalWindow(s)[0]
+    const count=personalWindow(s).length
     spot()
     settleCustomer(s,account)
-    ;[...pending,loss.lotId===signed,loss.source,loss.proceeds,loss.penalty,loss.cost,loss.margin,reset,
-      positiveStreak(s),s.settlements.rows.length,!!s.achievements.chapter1]
+    ;[...pending,loss.lotId===signed,loss.source,loss.proceeds,loss.penalty,loss.cost,loss.margin,count,
+      personalWindow(s).length,s.settlements.rows.length,!!s.achievements.chapter1]
   `)
-  assert.deepEqual([...results],[2,false,3,true,'manual',4800,1200,4801,-1,0,1,5,false])
+  assert.deepEqual([...results],[2,false,3,true,'manual',4800,1200,4801,-1,3,3,5,true])
 })
 
 test('personal receipts outlast the cash history and the first certificate keeps the actual winners',()=>{
@@ -189,21 +189,72 @@ test('personal receipts outlast the cash history and the first certificate keeps
     wait()
     const second=pay(25,2)
     wait()
-    const before=[positiveStreak(s),s.settlements.rows.length,paidWindow(s),lastPersonalPayment(s).lotId===second.lotId]
+    const before=[personalWindow(s).length,s.settlements.rows.length,paidWindow(s),personalWindow(s)[0].lotId===second.lotId]
     const third=pay(17,5)
     checkChapters(s)
     const winners=[third,second,first].map(r=>r.lotId).join()
     const proof=s.achievements.paidStreak
-    const initial=personalStreakRows(s).map(r=>r.lotId).join()===winners
+    const initial=personalWindow(s).map(r=>r.lotId).join()===winners
     pay(30,0)
     wait()
-    const reset=[positiveStreak(s),lastPersonalPayment(s).margin]
+    const current=[personalWindow(s).length,personalWindow(s)[0].margin]
     for(let i=0;i<4;i++) pay(20,1)
     wait()
-    ;[...before,initial,proof.payments.map(r=>r.lotId).join()===winners,...reset,
-      positiveStreak(s),s.settlements.olderPersonal.length,JSON.stringify(proof)===JSON.stringify(s.achievements.paidStreak)]
+    ;[...before,initial,proof.payments.map(r=>r.lotId).join()===winners,...current,
+      personalWindow(s).length,s.settlements.olderPersonal.length,JSON.stringify(proof)===JSON.stringify(s.achievements.paidStreak)]
   `)
-  assert.deepEqual([...results],[2,24,6000,true,true,true,0,0,3,3,true])
+  assert.deepEqual([...results],[2,24,6000,true,true,true,3,0,3,3,true])
+})
+
+test('an automatic sale cannot erase payroll when the prior personal receipt leaves the archive',()=>{
+  const results=model(`
+    ${payments}
+    pay(10,2)
+    book(s,-100,'Löhne','payroll')
+    pay(1,1,'auto')
+    pay(10,2)
+    pay(10,2)
+    pay(10,2)
+    const net=()=>paidWindow(s,personalWindow(s))
+    const result=[net(),!!s.achievements.chapter1]
+    for(let i=0;i<30;i++) pay(10,2,'hilde')
+    s=deserialize(serialize(s))
+    result.push(net(),!!s.achievements.chapter1)
+    const oldest=s.settlements.olderPersonal.at(-1)
+    result.push(oldest.personalBefore,oldest.before)
+    pay(10,2)
+    result.push(s.achievements.paidStreak.net)
+    result
+  `)
+  assert.deepEqual([...results],[-6900,false,-6900,false,1000,-8900,33000])
+})
+
+test('legacy history without a provable opening balance cannot invent a win at reload',()=>{
+  for(const archive of [false,true]) {
+    const results=model(`
+      ${payments}
+      pay(10,2)
+      book(s,-100,'Löhne','payroll')
+      pay(1,1,'auto')
+      pay(10,2)
+      pay(10,2)
+      pay(10,2)
+      for(let i=0;i<${archive?30:21};i++) pay(10,2,'hilde')
+      const b=s.settlements
+      if(!${archive}) delete b.olderPersonal
+      for(const row of b.olderPersonal||b.rows) delete row.personalBefore
+      s=deserialize(serialize(s))
+      const result=[!!s.achievements.chapter1,personalWindow(s).length]
+      for(let i=0;i<3;i++) {
+        pay(1,1,'hilde')
+        s=deserialize(serialize(s))
+        if(s.achievements.chapter1) throw Error('A missing balance turned into a profit')
+      }
+      pay(10,2)
+      ;[...result,!!s.achievements.chapter1]
+    `)
+    assert.deepEqual([...results],[false,2,true])
+  }
 })
 
 test('older personal payments cannot duplicate, overtake or impersonate another receipt',()=>{
@@ -358,21 +409,21 @@ test('an older company keeps known margins, open invoices, automation and dated 
     delete legacy.state.job.lotId
     delete legacy.state.job.source
     s=deserialize(JSON.stringify(legacy))
-    const loaded=[s.autoBuy,s.mainMargins.length,s.achievements.relief.time,s.settlements.since,positiveStreak(s),paidWindow(s)]
+    const loaded=[s.autoBuy,s.mainMargins.length,s.achievements.relief.time,s.settlements.since,personalWindow(s).length,paidWindow(s)]
     recordLotCost(s.job,'materials',40)
     dispatch(s)
     s.time=MONTH
     monthEnd(s)
     s=deserialize(serialize(s))
     const [partial,known]=s.settlements.rows
-    ;[...loaded,partial.margin,partial.source,known.margin,known.shipped,known.penalty,positiveStreak(s),paidWindow(s)]
+    ;[...loaded,partial.margin,partial.source,known.margin,known.shipped,known.penalty,personalWindow(s).length,paidWindow(s)]
   `)
   assert.deepEqual([...result],[false,2,10,10,0,undefined,null,'legacy',2000,null,null,0,undefined])
 })
 
 test('reject ambiguous serials, broken cent chains, false pair references and altered margins',()=>{
   for(const damage of [
-    'b.rows[0].margin++','b.rows[0].before++','b.rows[0].sequence=1','b.rows[0].lotId=b.rows[1].lotId',
+    'b.rows[0].personalBefore++','b.rows[0].margin++','b.rows[0].before++','b.rows[0].sequence=1','b.rows[0].lotId=b.rows[1].lotId',
     'b.links.push({ids:[1,900]})','b.current.push([b.rows[0],b.rows[1]])','s.job.source="magic"'
   ]) {
     assert.throws(()=>model(`

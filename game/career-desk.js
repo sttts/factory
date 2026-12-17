@@ -37,11 +37,8 @@ function careerTabs(s,index) {
 function milestoneRoute(s,key,choices) {
   const pair=key==='paidDuo'?currentLotLinks(s):[]
   const bill=key==='paidCash'&&s.accounts.length&&paymentOutlook(s)
-  const nextBill=key==='paidStreak'&&workshopInvoice(s)
   const profit=a=>(a.line?a.lineMargin:a.mainMargin)>0
   if(bill?.count===3&&bill.net>0) return {action:'panel:cash',date:dateAt(bill.due)}
-  if(nextBill&&positiveStreak(s)===2&&profit(nextBill))
-    return {action:'panel:cash',date:dateAt(nextBill.month)}
   if(pair.length) {
     const due=s.accounts.filter(a=>profit(a)&&pair.some(l=>l.ids.includes(a.lotId)))
     if(due.length) return {action:'panel:cash',date:dateAt(Math.min(...due.map(a=>a.month)))}
@@ -54,38 +51,41 @@ function milestoneRoute(s,key,choices) {
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
 }
 
-// A live reserve and three payments must qualify together. Frozen chapters keep their certificates.
+// Keep the final lesson and its certificate on the same chapter page.
 function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
   const captions={paidStreak:guideTitles.paidStreak,paidDuo:'Zwei Produkte parallel mit Gewinn verkaufen',stable:'Ein halbes Jahr im Plus',
-    capital:'1.000 M selbst erwirtschaften',reserve:'Rücklage für drei Monate',paidCash:'Betrieb über drei Zahlungen'}
-  const steps=c.needs.map(key=>{
-    const amount=key==='reserve'?operatingReserve(s):key==='paidCash'?paidWindow(s):null
-    const passed=key==='reserve'?s.money>=amount:key==='paidCash'?amount>0:careerDone(s,key)
-    const done=closed||passed
+    capital:'1.000 M selbst erwirtschaften',reserve:'Rücklage für drei Monate'}
+  const steps=chapterGoals(c).map(key=>{
+    const amount=key==='reserve'?operatingReserve(s):null
+    const done=closed||careerDone(s,key)
+    const personal=key==='paidStreak'?personalWindow(s):null
+    const net=personal&&paidWindow(s,personal)
+    const missed=personal&&net<=0
     let value=requirementValue(s,key)
     if(key==='reserve') value=bankMark(s.money)+' / '+bankMark(amount)
-    if(key==='paidCash') value=amount==null?s.settlements.rows.length+' / 3':signedCents(amount)
+    if(missed) value=cashStatus(net)
     if(key==='capital') value=mark(earnedWealth(s))
-    const part=key==='paidStreak'?positiveStreak(s)/3:key==='paidDuo'?paidDuoProgress(s)/2:
+    const part=personal?personal.length/3:key==='paidDuo'?paidDuoProgress(s)/2:
       key==='reserve'?s.money/amount:key==='capital'?earnedWealth(s)/1000:0
-    const check=done?'<i class="passed">✓</i>':'<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
+    const check=done?'<i class="passed">✓</i>':missed?'<i class="missed">✕</i>':
+      '<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
     const {action,date}=done?{action:s.achievements?.[key]?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
-    if(date&&key!=='paidStreak') value=date
+    if(date) value=date
     const progress=!done&&key==='capital'?meter(100*part):''
     const score=done||value==='0 / 1'||value==='—'?'':'<b>'+value+'</b>'
     return button(check+'<span>'+(captions[key]||albumTitles[key])+'</span>'+progress+score+'<em>›</em>',action)
   })
-  const progress=c.key==='chapter1'&&!closed?personalReceipts(s):''
+  const heading=index===0?workshopBanner():'<h3>'+c.title+'</h3>'
   return '<div class="chapter-line"><b>Kapitel</b> '+(index+1)+' / 5 <strong>'+(closed?'Abgeschlossen':'Aktuelles Kapitel')+
-    '</strong></div><h3>'+c.title+'</h3><div class="chapter-checks">'+steps.join('')+progress+'</div>'
+    '</strong></div>'+heading+'<div class="chapter-checks">'+steps.join('')+'</div>'
 }
 
 // Each card has one purpose and a recognisable part of the illustrated workshop.
 const goalStories={
   layout:['door','Vergleiche eine zweite Tür mit versetzten Pausen.'],
   choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
-  paidStreak:['cash','Wähle die Aufträge selbst. Drei in Folge müssen bei Zahlung Gewinn bringen.'],
+  paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
   paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
   reserve:['cash','Halte genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.'],
   profit:['cash','Verdiene im ersten Gewinnmonat mehr, als der Betrieb kostet.'],
@@ -222,8 +222,8 @@ function careerRemark(s,goal,step) {
     third:'„Die dritte Linie hätte Platz im Briefkopf. In der Halle messen wir lieber nach.“',
     buying:'„Beim dritten Wareneingang dürfen Sie sich zum Einkaufsexperten erklären. Ich zähle mit.“',
     delegated:'„Dreimal haben Sie selbst bestellt. Sie wollten sicher nur wissen, worauf es beim Bewerbungsgespräch ankommt.“',
-    paidStreak:step==='review'&&workshopInvoice(s)?'„Die Rechnung ist raus. Ich lasse den Haken noch in der Schublade, bis das Geld da ist.“':
-      '„Drei Plätze im Ordner, Chef. Für bezahlte Rechnungen mit Gewinn. Optimistische Kostenvoranschläge stehen nebenan.“',
+    paidStreak:step==='review'&&workshopInvoice(s)?'„Für »bezahlt« habe ich einen Stempel, Chef. Den Haken gibt’s nur bei positivem Cashflow.“':
+      '„Drei Rechnungen, Chef. Wenn nach allen Kosten Geld übrig ist, rahme ich den Kontoauszug ein.“',
     paidCash:s.settlements.rows.length?'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“':'',
     brand:'„Ihr Name auf der Ware, Chef. Die Reklamationen finden uns dann auch ohne Briefkopf.“',
     invention:'„Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.“',
