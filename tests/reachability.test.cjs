@@ -6,9 +6,16 @@ const campaign=require('./campaign.cjs')
 function shipTarget(s,id) {
   const order=startTarget(s,id)
   const receipts=[]
-  let parts=0,count=0
+  const material=products[id].material+' × '
+  let raw=0,blanks=0,parts=0,count=0
   onPayment=(state,amount,reason,point,type)=>{
     if(type==='sale'&&reason===order.name) receipts.push(amount)
+
+    // A refill after consumption changes the average price of the remaining stock.
+    if(type==='expense'&&reason.startsWith(material)) {
+      raw-=amount
+      blanks+=Number(reason.slice(material.length))
+    }
     if(reason==='Zulieferteile · '+products[id].name) {
       parts-=amount
       count++
@@ -32,10 +39,10 @@ function shipTarget(s,id) {
 
   // The can shop starts with no preparation equipment. Its first lot must buy each required set.
   if(!s.foundingProduct) {
-    const raw=s.stockPrices[id]*order.qty
     const purchases=productionRecipe(id).inputs.filter(input=>!input.raw)
-    if(!Number.isFinite(raw)||count!==(purchases.length?order.qty:0)||Math.abs(raw+parts-order.charges.materials)>.001)
-      throw Error('Unbalanced purchases '+JSON.stringify({count,parts,raw,materials:order.charges.materials}))
+    if(blanks!==order.qty||!Number.isFinite(raw)||count!==(purchases.length?order.qty:0)||
+        Math.abs(raw+parts-order.charges.materials)>.001)
+      throw Error('Unbalanced purchases '+JSON.stringify({count,parts,blanks,raw,materials:order.charges.materials}))
   }
 
   // The added machine must also be removable after shipment without losing the founding line.
