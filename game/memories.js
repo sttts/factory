@@ -24,7 +24,6 @@ function runScene(s,key,product,facts) {
   if(s.trial||s.design||s.lost||s.runNotes?.[key]) return
   const notes=s.runNotes??={}
   notes[key]={product,month:s.month,time:s.time,...facts}
-  if(key==='paid') careerFirst(s,'series',{product})
 }
 
 // The packer witnesses the first new output. A proposed switch or an internal lot earns no byline.

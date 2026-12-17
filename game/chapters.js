@@ -72,8 +72,8 @@ function personalCashFacts(s,rows) {
 function onCareerSettlement(s,row) {
   const {lotId,product,customer,line,margin}=row
   const subject={product:product??s.product,customer:customer??''}
-  if(!line&&s.guideTarget?.key==='series'&&s.guideTarget.product===product)
-    careerFirst(s,'series',{product,customer,lotId})
+  if(profitableSeries(s,row))
+    careerFirst(s,'series',{...subject,lotId,line,qty:row.qty,amount:margin/100})
   if(margin>0) {
     careerFirst(s,'paidProfit',{...subject,lotId,line,amount:margin/100})
     const pair=!careerDone(s,'paidDuo')&&paidPair(s)
