@@ -538,9 +538,9 @@ function guidePanel(s,win={}) {
   const investment=!proposal&&!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
-  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    const workshop=workshopPicture(s,goal)
-    const voice=more.includes('passage-note')?'':careerRemark(s,goal)
+  return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step)=>{
+    const workshop=workshopPicture(s,goal,step)
+    const voice=more.includes('passage-note')?'':careerRemark(s,goal,step)
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+
       (workshop?'':voice)

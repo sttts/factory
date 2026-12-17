@@ -487,9 +487,16 @@ function keepsakeDetail(s,e) {
     case 'magnate':return row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
   }
 }
+
+// When the winning payment closes the chapter, its certificate already contains all three receipts.
+function memoryKey(s,key) {
+  const a=s.achievements
+  return key==='paidStreak'&&a?.chapter1&&a.paidStreak?.time===a.chapter1.time?'chapter1':key
+}
+
 // Keep original receipts together with the most recently celebrated event.
 function careerPanel(s,win={}) {
-  const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(albumTitles,e.key))
+  const events=Object.values(s.achievements||{}).filter(e=>Object.hasOwn(albumTitles,e.key)&&memoryKey(s,e.key)===e.key)
     .reverse().sort((a,b)=>b.time-a.time||Number(b.key==='receipt')-Number(a.key==='receipt'))
   const old=s.earlierFirsts?.map(key=>row(careerTitles[key],'✓')).join('')||''
   const cards=events.map(e=>{

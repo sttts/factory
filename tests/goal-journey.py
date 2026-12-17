@@ -329,12 +329,27 @@ def play(browser, touch):
     goal('invention', 'upgradePath:1')
     click('#win-guide [data-action="panel:career"]')
     click('#win-career [data-fold=memories] > summary')
+    assert not page.locator('#win-career [data-fold=keepsake-paidStreak]').count()
     click('#win-career [data-fold=keepsake-chapter1] > summary')
     proof = page.locator('#win-career [data-fold=keepsake-chapter1]')
     assert proof.locator('.receipt-pictures span > i').all_text_contents() == ['✓'] * 3
     assert js('state.achievements.paidStreak.payments.at(-1).customer') in proof.inner_text()
     proof.evaluate("e=>e.scrollIntoView({block:'center'})")
+    assert page.locator('#coach').is_hidden()
     capture('three-orders')
+    page.keyboard.press('?')
+    help_box = page.locator('#coach')
+    assert help_box.is_visible()
+    assert help_box.evaluate("""e=>{
+        const ask=e.querySelector('[data-hint=ask]'),close=e.querySelector('.dismiss').getBoundingClientRect()
+        const box=ask.getBoundingClientRect()
+        return box.width>0 && (box.right<=close.left || box.top>=close.bottom) && ask.scrollWidth<=ask.clientWidth+1
+    }""")
+    click('#coach .dismiss')
+    assert proof.is_visible()
+    click('#win-career [data-action="careerTab:0"]')
+    click('#win-career [data-action="goalMemory:paidStreak"]')
+    assert proof.is_visible() and proof.evaluate('el=>el.open')
     close_windows()
     print(width, 'three personally accepted orders paid', lots, flush=True)
 

@@ -207,14 +207,14 @@ function openingGuide(s,goal,step,card) {
   const details=s.job?
     '<details data-fold="material"><summary>Materialfluss · '+products[s.job.product].name+'</summary>'+
     paragraph(machineRoute(s))+observe+openingOrder(s)+(stagger?openingAlternatives(quote):'')+'</details>':''
-  return card('fleet',goal.title,tip,actions,'',details)
+  return card('fleet',goal.title,tip,actions,'',details,step)
 }
 
 // Keep every shortcut reversible. The quote, delivery, service and delegation each require a separate decision.
 function workshopAdvice(s,goal,step,card) {
   if(step==='flow'||step==='layout') return openingGuide(s,goal,step,card)
   const pick=button('Auftrag selbst wählen','reviewOffer:'+s.product)
-  const show=(icon,tip,...actions)=>card(icon,goal.title,tip,actions,'','')
+  const show=(icon,tip,...actions)=>card(icon,goal.title,tip,actions,'','',step)
   if(step==='order') {
     const automatic=s.autoOrder||supervision(s,0,'sales')
     const tip=automatic?'Nur selbst gewählte Aufträge zählen. Du kannst den nächsten selbst annehmen.':

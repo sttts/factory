@@ -1,9 +1,8 @@
 'use strict'
 
 // The preview and the selected goal use the same live facts. The action group owns every decision.
-function workshopPicture(s,goal) {
+function workshopPicture(s,goal,step) {
   if(goal.missing) return ''
-  const step=workshopStep(s,goal)
   const paid=goal.key==='paidStreak'?personalReceipts(s):''
   let picture=''
   if(step==='flow') picture=workshopFlow(s)
@@ -21,7 +20,7 @@ function workshopPicture(s,goal) {
 function workshopFlow(s) {
   const product=products[s.product],press=activeMachines(s).find(o=>!o.removed)
   const station=press?'<canvas data-goal-machine="'+machineKey(press)+'"></canvas>':toolMark('machines')
-  const packed=s.packed+s.lift.load+s.delivered
+  const packed=packedOnLine(s,s.job)
   const stop=(art,label,value)=>'<div>'+art+'<b>'+label+'</b><small>'+value+'</small></div>'
   const truck=businessPicture('shipping:'+shopEra(s),()=>freightTruck(0,0,234,year(s),{n:0}))
   return '<b>Materialweg verfolgen</b><div class="workshop-path">'+

@@ -203,23 +203,27 @@ function showGoalHint(current,bubble) {
   return true
 }
 
-function careerRemark(s,goal) {
+function careerRemark(s,goal,step) {
   if(goal.missing) return ''
   const {key,need}=goal
   const floor={
+    flow:['Anlieferung','„Die erste Ladung ist bezahlt. Mal sehen, wie weit sie es bringt.“'],
+    care:['Fertigung','„Den Wartungstermin bestimmen wir. Den Ausfalltermin bestimmt die Maschine.“'],
+    supply:['Lager','„Ich kann Platz im Regal schaffen. Im Fahrplan leider nicht.“'],
     layout:['Transport','„Sie wollten die Wege kürzer haben. Ich hätte da eine Wand im Verdacht.“'],
     gain:['Verpackung','„Wenn Sie vor und nach dem Umbau gleich lange zählen, helfe ich sogar beim Zählen.“'],
     automatic:['Verpackung','„Zwölf Stück am Stück. Nach dem elften bitte noch nicht den Stecker ziehen.“'],
     retrofit:['Fertigung','„Ein Motor im Katalog hat hier noch nie eine Schicht übernommen.“'],
     duo:['Verpackung','„Zwei Sorten gleichzeitig? Gut, dass ich die zweite Rolle Etiketten behalten habe.“'],
     employer:['Transport','„Einmal lächeln kann ich. Drei Monate lang hätten wir gern bessere Bedingungen.“']
-  }[key]
+  }[step||key]
   const lines={
     parallel:'„Eine zweite Linie! Ich habe Ihren Einfall schon mal zu Papier gebracht. Sie waren gerade außer Haus.“',
     third:'„Die dritte Linie hätte Platz im Briefkopf. In der Halle messen wir lieber nach.“',
     buying:'„Beim dritten Wareneingang dürfen Sie sich zum Einkaufsexperten erklären. Ich zähle mit.“',
     delegated:'„Dreimal haben Sie selbst bestellt. Sie wollten sicher nur wissen, worauf es beim Bewerbungsgespräch ankommt.“',
-    paidStreak:'„Drei Plätze im Ordner, Chef. Für bezahlte Rechnungen mit Gewinn. Optimistische Kostenvoranschläge stehen nebenan.“',
+    paidStreak:step==='review'&&workshopInvoice(s)?'„Die Rechnung ist raus. Ich lasse den Haken noch in der Schublade, bis das Geld da ist.“':
+      '„Drei Plätze im Ordner, Chef. Für bezahlte Rechnungen mit Gewinn. Optimistische Kostenvoranschläge stehen nebenan.“',
     paidCash:s.settlements.rows.length?'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“':'',
     brand:'„Ihr Name auf der Ware, Chef. Die Reklamationen finden uns dann auch ohne Briefkopf.“',
     invention:'„Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.“',
@@ -292,7 +296,7 @@ function deskGoalAction(s,command,arg,win) {
     const target=goalCandidate(s,arg)
     if(target) openPanel('guide',{target})
   } else if(command==='goalProof'||command==='goalMemory') {
-    const key=command==='goalProof'?'proof-'+arg:'keepsake-'+arg
+    const key=command==='goalProof'?'proof-'+arg:'keepsake-'+memoryKey(s,arg)
     const receipt=win.querySelector('[data-fold="'+key+'"]')
     if(receipt) {
       for(let d=receipt;d;d=d.parentElement.closest('details')) d.open=true

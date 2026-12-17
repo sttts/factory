@@ -41,13 +41,21 @@ def play(browser, width, options):
             page.mouse.move(2, 2)
             panel.screenshot(path=options.out / f'workshop-{name}-{width}.png')
 
+    def check_voice():
+        # A missing translation would silently fall back to the German line.
+        lines = set()
+        for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            lines.add(guide.locator('.goal-voice p').inner_text())
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        assert len(lines) == 7, lines
+
     def show(step, setup='', goal='paidStreak', label=None):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,112350)
             arrangeWorkshop(s,0)
-            s.autoOrder=s.autoBuy=false
-            for(const press of s.presses) press.auto=false
+            if(s.autoOrder||s.autoBuy||s.presses.some(p=>p.auto)) throw Error('A routine started without permission')
         """ + setup + """
             chooseAmbition(s,'""" + goal + """')
             updateUI(true)
@@ -57,9 +65,14 @@ def play(browser, width, options):
         assert guide.locator('.primary-action').evaluate(
             'b=>b.getBoundingClientRect().bottom<=b.closest(".content").getBoundingClientRect().bottom+1'), step
         capture(label or step)
+        if width == 360 and (step in ('flow', 'supply', 'care') or label == 'pending'):
+            check_voice()
 
     # The first shipment has prepaid inputs. The guide paints the actual press and outgoing truck.
     show('flow', goal='auto')
+    if touch:
+        assert picture.locator('.workshop-path b').evaluate_all("""labels=>labels.length===4&&
+            labels.every(b=>b.offsetHeight<2*parseFloat(getComputedStyle(b).lineHeight))""")
     assert picture.locator('canvas').count() == 2
     assert picture.locator('canvas').evaluate_all("""items=>items.every(c=>
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v))""")
