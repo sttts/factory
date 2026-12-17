@@ -265,9 +265,9 @@ def play(browser, touch):
         goal('layout', 'compareDoor' if touch else 'panel:shift')
         assert js("$('#guide').dataset.score==='1 / 2'")
 
-    def research():
+    def research(action):
         before = js('state.money')
-        click('#win-guide [data-action="followGoal:lab"], #win-guide [data-action="upgradePath:1"]')
+        click(f'#win-guide [data-action="{action}"]')
         assert js('state.money') == before and not js('state.research')
         click('#win-lab .press-pick[data-action="research:1"]')
         assert js('state.money') == round(before - 90, 2) and js('state.research.id===1')
@@ -346,7 +346,25 @@ def play(browser, touch):
 
     assert js('state.achievements.paidStreak.payments.map(p=>p.lotId)') == lots[::-1]
     assert js("state.achievements.paidStreak.source==='manual' && activeChapter(state)===1")
-    goal('invention', 'upgradePath:1')
+
+    # The first chapter only needed one maintained press. Hand off the remaining tasks at their own desks.
+    goal('routines', 'guideAuto:sales')
+    assert js("$('#guide').dataset.score==='1 / 3' && state.autoBuy && !state.autoOrder")
+    cash = js('state.money')
+    click(primary)
+    assert page.locator('#win-product [data-action=autoOrder]').is_visible() and not js('state.autoOrder')
+    click('#win-product [data-action=autoOrder]')
+    click('#win-product .title [data-action=close]')
+    goal('routines', 'followGoal:care-' + js('machineKey(state.presses[1])'))
+    assert js("$('#guide').dataset.score==='2 / 3' && state.autoOrder && !state.presses[1].auto")
+    click(primary)
+    assert not js('state.presses[1].auto')
+    click('#win-press1 [data-action=care]')
+    click('#win-press1 .title [data-action=close]')
+    assert js("routineStatus(state).count===3 && careerDone(state,'routines')")
+    assert js('state.money') == cash
+    assert js("state.achievements.reserve.required===300 && reserveStatus(state).days===90")
+    goal('invention', 'readTech:1')
     click('#win-guide [data-action="panel:career"]')
     click('#win-career [data-fold=memories] > summary')
     assert not page.locator('#win-career [data-fold=keepsake-paidStreak]').count()
@@ -390,7 +408,7 @@ def play(browser, touch):
     click('#win-guide [data-action="followGoal:shipping"]')
     assert guide.is_visible() and js('!speed && !state.research')
     if not touch:
-        research()
+        research('followGoal:lab')
         advance(245)
         assert js('state.skills.includes(1) && !installedFinish(state,1)')
     advance(405)
@@ -424,10 +442,14 @@ def play(browser, touch):
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
         advance(481)
-        assert js("state.achievements.quarter.amount>0 && state.achievements.reserve.required>0")
+        assert js("""()=>{
+            const r=reserveStatus(state)
+            return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
+                r.cash>=r.limit && r.limit===300 && r.days>=30 && r.days<31
+        }""")
         career('invention')
-        goal('invention', 'upgradePath:1')
-        research()
+        goal('invention', 'readTech:1')
+        research('readTech:1')
         advance(605)
     else:
         advance(451)
@@ -440,30 +462,27 @@ def play(browser, touch):
     goal('order')
     career('series')
     first = goal('series')
-    if touch:
-        assert '95 M' not in guide.inner_text()
-        click('#win-guide [data-fold=funding-series] > summary')
+    assert js("nextGuideGoal(state).need==='cash' && nextGuideGoal(state).funding.required>=300+95")
+    assert '95 M' not in guide.inner_text()
+    click('#win-guide [data-fold=funding-series] > summary')
     assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
     assert js("nextSeriesGoal(state).score==='95 M'")
+    assert first == 'finishPlan:1' and js('!!state.job')
+    assert 'Erste neue Serie' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
+    assert js("$('#guide').dataset.score==='0 / 1'")
     if touch:
-        assert first == 'finishPlan:1' and js('!!state.job')
-        assert 'Erste neue Serie' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
         assert js("""(()=>{
             const g=nextGuideGoal(state),q=g.funding
             const spot=orderCost(state,marketLot(state,1)),contract=orderCost(state,state.contracts[1])
-            return g.need==='cash' && spot.net<0 && contract.net>0 && q.profit===contract.net &&
-                q.required>state.money && q.payment===contract.plan.payment &&
-                $('#guide').dataset.score==='0 / 1' && g.id===1
+            return g.id===1 && spot.net<0 && contract.net>0 && q.profit===contract.net &&
+                q.required>state.money && q.payment===contract.plan.payment
         })()""")
         spot = guide.locator('[data-fold=series-spot]')
         click('#win-guide [data-fold=series-spot] summary')
         assert spot.locator('.row').filter(has_text='Gewinn').locator('.loss').inner_text() == js(
             'unitMark(orderCost(state,marketLot(state,1)).net)')
         assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('button').count()
-    else:
-        assert js("$('#guide').dataset.score==='0 / 1'")
     capture('guide')
-    assert first == 'finishPlan:1'
     if touch:
         click('#win-guide [data-action="followGoal:order-' + str(js('state.job.lotId')) + '"]')
         assert js("$('#win-order').expandedOrder===state.job")
@@ -560,10 +579,13 @@ def play(browser, touch):
             personalWindow(state).length===0 && state.settlements.rows.length>=3""")
         goal('order', 'reviewOffer:0')
         career('invention')
-        goal('invention', 'upgradePath:1')
+        goal('invention', 'readTech:9')
+        assert guide.locator('.project-pair b').all_text_contents() == ['Rollenbahnen', 'Rolleneinzug']
         capture('waiting')
+        before = js('state.money')
         click(primary)
-        assert page.locator('#win-lab .press-pick[data-action="research:1"]').is_enabled()
+        assert page.locator('#win-lab .press-pick[data-action="research:9"]').is_enabled()
+        assert js('state.money') == before and not js('state.research')
         close_windows()
         click('#gameMenu')
         click(select)

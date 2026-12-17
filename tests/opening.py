@@ -292,7 +292,8 @@ def play(browser, choice, width, height):
             activate(page.locator('#win-career [data-fold=all-goals] > summary'))
         activate(career.locator('[data-action="ambition:invention"]'))
         activate(career.locator('.title [data-action=close]').first)
-        activate(guide.locator('[data-action="upgradePath:1"]').first)
+        assert primary.get_attribute('data-action') == 'readTech:1'
+        activate(primary)
         assert js('state.money') == before
         activate(page.locator('#win-lab [data-action="research:1"].press-pick'))
         assert js('state.money') == before - 90 and js("state.research.id===1")
