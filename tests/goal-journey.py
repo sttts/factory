@@ -154,7 +154,8 @@ def play(browser, touch):
             const s=state
             while(!s.lost && motionTime(s)+1e-6<seconds) {
                 tick(s,step/secondsPerDay)
-                if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold) break
+                if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold ||
+                    until==='customer' && workshopInvoice(s)) break
             }
             updateUI(true)
             render(s)
@@ -224,13 +225,24 @@ def play(browser, touch):
             assert kit.is_visible() and before == js('[state.money, state.lines.length]')
         assert page.locator(primary).get_attribute('data-action') == action
 
-    def start(company):
+    def start(company, legacy=False):
         found_workshop(page, company=company)
         assert js('state.network.district.seed') == seed
-        assert js('state.money===foundingCash && state.autoOrder && !state.ambition')
-        # Pre-grant saves started with 200 M and automatic replenishment.
-        js("state.money=200;state.autoBuy=true;delete state.startingCash;state=deserialize(serialize(state));updateUI(true)")
-        assert js("state.money===200 && state.startingCash==null && state.autoBuy")
+        assert js('state.money===foundingCash && !state.autoOrder && !state.autoBuy && !state.ambition')
+        assert js('state.presses.every(p=>p.auto===false)')
+
+        # Retain the pre-grant 200 M route with all three original routines delegated.
+        if legacy:
+            js("""()=>{
+                state.money=200
+                state.autoBuy=state.autoOrder=true
+                for(const p of state.presses) p.auto=true
+                delete state.startingCash
+                state=deserialize(serialize(state))
+                updateUI(true)
+            }""")
+            assert js("""state.money===200 && state.startingCash==null && state.autoBuy &&
+                state.autoOrder && state.presses.every(p=>p.auto)""")
         advance(22)
         goal('layout', 'compareDoor')
         click(primary)
@@ -243,7 +255,7 @@ def play(browser, touch):
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
         assert js('state.achievements.premium.amount===32')
-        goal('paidStreak', 'followGoal:order-1')
+        goal('paidStreak', 'reviewOffer:0')
 
     def research():
         before = js('state.money')
@@ -253,8 +265,81 @@ def play(browser, touch):
         assert js('state.money') == round(before - 90, 2) and js('state.research.id===1')
         close_windows()
 
+    # A new owner selects all three orders in the offers desk. Only restocking and maintenance are delegated.
+    start('Drei & Co.')
+    advance(421)
+    assert js("state.achievements.receipt.amount===360 && positiveStreak(state)===0")
+    checks = guide.locator('.workshop-picture .receipt-pictures span > i:not(.open-receipt)')
+    pending = guide.locator('.workshop-picture .receipt-pictures .open-receipt')
+    lots = []
+    for paid in range(3):
+        goal('paidStreak', 'reviewOffer:0')
+        assert checks.count() == paid and not pending.count()
+        click(primary)
+        assert js("!state.job && !state.orderQueue.length && orderCost(state,state.contracts[0]).net>0")
+        if page.locator('#win-product [data-action="reviewTerms:0"]').is_visible():
+            click('#win-product [data-action="reviewTerms:0"]')
+            assert js("!state.job && !state.orderQueue.length")
+        click('#win-product .primary-action[data-action="accept:0"]')
+        assert js("state.job.source==='manual' && !state.autoOrder")
+        lots.append(js('state.job.lotId'))
+        click('#win-product .title [data-action=close]')
+
+        # The first manual job reveals the missing material and the worn drive, without buying either.
+        if not paid:
+            cash = js('state.money')
+            goal('paidStreak', 'followGoal:vendors')
+            click(primary)
+            assert page.locator('#win-market [data-fold=vendors]').evaluate('e=>e.open')
+            click('#win-market [data-fold=reorder] > summary')
+            click('#win-market [data-action=autoBuy]')
+            click('#win-market .title [data-action=close]')
+            goal('paidStreak', 'followGoal:care-' + js('machineKey(state.presses[0])'))
+            click(primary)
+            click('#win-press0 [data-action=care]')
+            click('#win-press0 .title [data-action=close]')
+            assert js("state.autoBuy && state.presses[0].auto && !state.purchase && !state.presses[0].service")
+            assert js('state.money') == cash
+
+        # A delivered order is still pending. Reload with two profitable payments and the last invoice open.
+        advance(1500, 'customer')
+        goal('paidStreak', 'panel:cash')
+        lot, customer, date, due = js("""()=>{
+            const bill=workshopInvoice(state)
+            return [bill.lotId,bill.name,dateAt(bill.month),motionSeconds(bill.month*MONTH)]
+        }""")
+        assert lot == lots[-1] and date in guide.inner_text() and customer in guide.inner_text()
+        if paid == 2:
+            capture('third-invoice')
+            page.reload(timeout=60000)
+            page.wait_for_function('hasControl && !games.open && !speed')
+            goal('paidStreak', 'panel:cash')
+        assert checks.all_text_contents() == ['✓'] * paid and pending.count() == 1
+        assert js('positiveStreak(state)') == paid and not js("careerDone(state,'chapter1')")
+        assert js("$('#guide').dataset.score") == f'{paid} / 3'
+        click(primary)
+        assert page.locator('#win-cash').is_visible()
+        click('#win-cash .title [data-action=close]')
+        advance(due + 1)
+        assert js('personalStreakRows(state).map(r=>r.lotId)') == lots[::-1]
+        assert js("careerDone(state,'chapter1')") == (paid == 2)
+
+    assert js('state.achievements.paidStreak.payments.map(p=>p.lotId)') == lots[::-1]
+    assert js("state.achievements.paidStreak.source==='manual' && activeChapter(state)>=1")
+    goal('invention', 'upgradePath:1')
+    click('#win-guide [data-action="panel:career"]')
+    click('#win-career [data-fold=memories] > summary')
+    click('#win-career [data-fold=keepsake-chapter1] > summary')
+    proof = page.locator('#win-career [data-fold=keepsake-chapter1]')
+    assert proof.locator('.receipt-pictures span > i').all_text_contents() == ['✓'] * 3
+    assert js('state.achievements.paidStreak.payments.at(-1).customer') in proof.inner_text()
+    proof.evaluate("e=>e.scrollIntoView({block:'center'})")
+    capture('three-orders')
+    close_windows()
+    print(width, 'three personally accepted orders paid', lots, flush=True)
+
     # Invest before the first receipt on desktop. On touch, wait until the second tin order is running.
-    start('Gold & Dose')
+    start('Gold & Dose', legacy=True)
     budget = guide.locator('.opening-investment')
     assert budget.is_hidden()
     click('#win-guide [data-fold=next-investment] > summary')
@@ -274,26 +359,27 @@ def play(browser, touch):
     if touch:
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
-        goal('paidStreak', 'panel:cash')
-        click('#win-guide [data-action="panel:cash"]')
+        goal('paidStreak', 'reviewOffer:0')
+        click('#win-guide [data-fold=guide-stages] > summary')
+        click('#win-guide .guide-page [data-action="panel:cash"]')
     else:
         assert js('state.money<0 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))'), js('[state.money,state.ledger]')
-        goal('paidStreak', 'panel:cash')
+        goal('paidStreak', 'reviewOffer:0')
         click('#notifications [data-event=debit] button')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
     click(panel + ' [data-action=close]')
     due = js('dateAt(state.achievements.invoice.due)')
     if touch:
-        assert 'Zahlungseingang' in guide.inner_text() and due in guide.inner_text()
+        assert 'Eingang ' + due in guide.inner_text()
+        click('#win-guide [data-fold=guide-stages] > summary')
     else:
         assert 'Rechnung gestellt' not in guide.inner_text()
         assert js('state.accounts.some(a=>a.amount===360 && a.month===state.achievements.invoice.due)')
     advance(421)
     assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
     assert js('state.achievements.receipt.amount===360')
-    if touch:
-        assert js("nextGuideGoal(state).key==='paidStreak' && positiveStreak(state)===1")
+    assert js("nextGuideGoal(state).key==='paidStreak' && positiveStreak(state)===0")
     capture('receipt')
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
@@ -417,12 +503,13 @@ def play(browser, touch):
 
     # An independent workshop can wait for fifteen minutes without inheriting the pin or the new tooling.
     if touch:
-        start('Bügel & Brett')
+        start('Bügel & Brett', legacy=True)
         close_windows()
         advance(900)
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
-        assert js("careerDone(state,'paidStreak') && !!state.careerChoices.layout")
-        goal('invention', 'upgradePath:1')
+        assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
+            positiveStreak(state)===0 && state.settlements.rows.length>=3""")
+        goal('paidStreak', 'reviewOffer:0')
         career('invention')
         goal('invention', 'upgradePath:1')
         capture('waiting')
