@@ -179,6 +179,8 @@ The workshop has paid its way over three deliveries. Let the routine work run, p
 
 Prefer research that unlocks a useful part for a machine on the floor. If a technology becomes common knowledge, show the available part and suggest another useful project for personal research credit. A busy lab, a future invention or a fully upgraded machine needs an explanation and a viable next step. Avoid suggesting an idle faster press when the cart is already full.
 
+The lab remains open to product and process research even when no installed machine benefits immediately. Any known upgrade can prove modernization, including a design that became public. Only when the entire research catalogue has become public and no paid project is running does an unearned research lesson lapse. Release its pin, mark it as waived in the chapter and keep the remaining goals. A waiver grants no discovery, patent opportunity or research certificate.
+
 Hilde can still offer to hire a buyer after three qualifying purchases. Show the salary, monthly budget and price limit separately. The routine switches work without hiring a manager.
 
 #### Protect the next three months

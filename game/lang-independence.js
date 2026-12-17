@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Entfällt · Allgemeinwissen|Waived · Public knowledge|Dispensé · Savoir commun|Non richiesto · Tecnologia diffusa|No se exige · Conocimiento común|免除 · すべて普及済み|免除 · 技术已普及
 Rücklage|Reserve|Réserve|Riserva|Reserva|準備金|备用金
 Wähle »In Grenzen ausführen«, damit die Leitung nach deinen Vorgaben handelt.|Choose “Act within limits” to let management follow your instructions.|Choisis « Agir dans les limites » pour que la direction applique tes consignes.|Scegli «Agisci entro i limiti» perché la direzione segua le tue istruzioni.|Elige «Actuar dentro de los límites» para que la dirección siga tus instrucciones.|管理者に指示通り動いてもらうには「制限内で実行」を選ぼう。|选择“限额内执行”，让主管按你的要求办事。
 Manuell|Manual|Manuel|Manuale|Manual|手動|手动

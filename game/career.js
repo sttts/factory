@@ -280,7 +280,7 @@ function automaticGoal(s) {
   if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
     return {key:passageAvailable(s)?'layout':'paidStreak'}
   if(!careerDone(s,'chapter2')) {
-    const key=independenceGoals.find(k=>!careerDone(s,k))
+    const key=independenceGoals.find(k=>!lessonSatisfied(s,k))
     if(key) return {key}
   }
   const lines=productiveLines(s)
@@ -382,7 +382,9 @@ function chooseAmbition(s,key,product,choice) {
 
 // An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
 function automaticStepOver(s,goal) {
-  if(!goal||s.ambition) return false
+  if(!goal) return false
+  if(lessonWaived(s,goal.key)) return true
+  if(s.ambition) return false
 
   // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
   if(goal.key==='layout') return !passageAvailable(s)

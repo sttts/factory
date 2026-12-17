@@ -47,6 +47,8 @@
   border-radius:50%; background:conic-gradient(#eba428 var(--part),#fff6dd 0)
 }
 .chapter-checks i.missed { background:#a23422 }
+.chapter-checks i.waived { background:#5a6e7c }
+#win-career .chapter-checks .waived ~ b { color:#405568 }
 .chapter-checks .missed ~ b { color:#98301b }
 .chapter-checks i.pending { border:1.6px solid #b96914 }
 .chapter-checks button span { flex:1; min-width:0 }

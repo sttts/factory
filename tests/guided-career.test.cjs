@@ -223,6 +223,69 @@ test('a replacement experiment after free publication leads to the part quoted f
   for(const row of rows) assert.deepEqual([...row],[true,1,9,'f1',9,'modernize','f1',32])
 })
 
+test('a standard part qualifies even when the owner picks an unrelated product in the lab',()=>{
+  const rows=run(`
+    Object.keys(startingIndustries).map(Number).map(id=>{
+      let s=automatedShift(null,id,112350)
+      arrangeWorkshop(s,0)
+      s.money=10000
+      careerFirst(s,'chapter1')
+      for(let i=0;i<90;i++) tick(s,1,false)
+      chooseAmbition(s,'auto')
+      const start=nextGuideGoal(s)
+      if(!start.project.part||!start.project.machine||start.project.phase!=='research') throw Error('Missing first part '+id)
+
+      // Let the founding equipment become standard. A separate product study must remain possible.
+      s.month=releaseMonth(1960)
+      s.time=s.month*MONTH
+      s=deserialize(serialize(s))
+      const proposal=nextGuideGoal(s)
+      if(proposal.key!=='invention'||proposal.project.machine||careerDone(s,'invention')) throw Error('Wrong study '+id)
+      const suggestions=careerSuggestions(s,careerOptions(s),proposal.key)
+      if(!suggestions.has('modernize')) throw Error('Missing standard upgrade '+id)
+      learn(s,proposal.tech)
+      for(let i=0;i<12&&s.research;i++) monthEnd(s)
+      const goal=nextGuideGoal(s)
+      if(goal.key!=='modernize'||goal.project.phase!=='ready'||goal.project.research) throw Error('No public part '+id)
+      if(!orderRetrofit(s,goal.project.quote.token)) throw Error('Cannot fit '+id)
+      advanceRetrofits(s,goal.project.quote.seconds)
+      const premature=careerDone(s,'chapter2')
+      for(let i=0;i<500&&!careerDone(s,'modernize');i++) tick(s,.1,false)
+      return [s.firstResearch===proposal.tech,premature,s.achievements.modernize?.machine===goal.project.quote.key,careerDone(s,'chapter2')]
+    })
+  `)
+  assert.equal(rows.length,4)
+  for(const row of rows) assert.deepEqual([...row],[true,false,true,true])
+})
+
+test('a fully public catalogue retires even an old lab pin without inventing personal research',()=>{
+  const rows=run(`
+    ;[true,false].map(pin=>{
+      let s=automatedShift()
+      s.money=1000
+      careerFirst(s,'chapter1')
+      for(let i=0;i<90;i++) tick(s,1,false)
+      chooseAmbition(s,pin?'invention':'auto')
+      s.month=releaseMonth(lastStandardYear)
+      s.time=s.month*MONTH
+      if(pin) s=deserialize(serialize(s))
+      else {
+        adoptStandards(s)
+        checkChapters(s)
+      }
+      const goal=nextGuideGoal(s)
+      if(goal.key!=='modernize'||s.ambition||careerOptions(s).has('invention')) throw Error('Stale lab target')
+      if(careerDone(s,'chapter2')||!orderRetrofit(s,goal.project.quote.token)) throw Error('Missing trial')
+      advanceRetrofits(s,goal.project.quote.seconds)
+      for(let i=0;i<500&&!careerDone(s,'modernize');i++) tick(s,.1,false)
+      s=deserialize(serialize(s))
+      return [activeChapter(s),careerDone(s,'modernize'),careerDone(s,'invention'),researchEvidence(s),
+        requirementValue(s,'invention'),s.guideTarget.key!=='invention']
+    })
+  `)
+  for(const row of rows) assert.deepEqual([...row],[2,true,false,undefined,'Entfällt · Allgemeinwissen',true])
+})
+
 test('only an unpinned album resumes, at the next closing or payment, never during a redraw',()=>{
   const results=run(workshop+`
     pair()

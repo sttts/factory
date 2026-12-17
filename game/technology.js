@@ -31,6 +31,8 @@ const diffusionYears=5
 function standardYear(id) {
   return techniques[id][1]+diffusionYears
 }
+const lastStandardYear=techniques.reduce((last,_,id)=>Math.max(last,standardYear(id)),0)
+
 function standardTechnology(s,id) {
   return year(s)>=standardYear(id)
 }

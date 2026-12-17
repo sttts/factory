@@ -96,6 +96,7 @@ def play(browser, width, out):
     assert js("!careerDone(state,'reserve') && reserveStatus(state).days>=89")
     advance(91)
     assert js("careerDone(state,'reserve') && state.guideTarget.tech===productTech(15)")
+    before_study = js('serialize(state)')
     proof = js("certificateDetail(state,state.achievements.reserve)")
     assert 'Eigene Kasse' in proof and 'NaN' not in proof and 'undefined' not in proof
 
@@ -134,6 +135,32 @@ def play(browser, width, out):
     advance('output')
     assert js("careerDone(state,'chapter2') && state.achievements.modernize.machine") == key
     assert js("careerDone(deserialize(serialize(state)),'chapter2') && activeChapter(state)===2")
+
+    # Reload an old lab goal after the final public release. The other lessons keep their own evidence.
+    if width == 360:
+        js("""data=>{
+            panels.replaceChildren()
+            const s=deserialize(data)
+            chooseAmbition(s,'invention')
+            s.month=releaseMonth(lastStandardYear)
+            s.time=s.month*MONTH
+            state=deserialize(serialize(s))
+            updateUI(true)
+            openPanel('career')
+        }""", before_study)
+        assert js("state.guideTarget.key==='modernize' && !careerDone(state,'invention')")
+        checks = page.locator('#win-career .chapter-checks')
+        assert checks.locator('i.passed').count() == 2, checks.inner_text()
+        labels = set()
+        for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+            select_language(page, lang)
+            labels.add(checks.locator('i.waived ~ b').inner_text())
+            assert checks.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        assert 'Entfällt · Allgemeinwissen' in labels and len(labels) == 7, labels
+        assert js("orderRetrofit(state,nextGuideGoal(state).project.quote.token)")
+        advance('output')
+        assert js("careerDone(state,'chapter2') && !careerDone(state,'invention')")
+        assert 'Entfällt · Allgemeinwissen' in js('certificateDetail(state,state.achievements.chapter2)')
     assert not errors, errors
     print(browser.browser_type.name, width, 'routines, reserve, research and verified machine output passed')
     page.close()

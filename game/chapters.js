@@ -26,9 +26,22 @@ chapters.forEach((c,i)=>{
 })
 for(const key of Object.keys(chapterTitles)) achievementKeys.add(key)
 
-function chapterGoals(c) {
+function chapterGoals(c,certificate) {
+  // An older chapter certificate only proved the balance, not the other three lessons.
+  if(c.key==='chapter2'&&certificate?.required!=null) return ['reserve']
   return c.finalGoal?[c.finalGoal]:c.needs
 }
+
+// A public catalogue removes the lab requirement without fabricating a research receipt.
+// Keep paid work in progress, even if its design becomes public before the last experiment.
+function lessonWaived(s,key) {
+  return key==='invention'&&!s.research&&year(s)>=lastStandardYear&&!careerDone(s,key)
+}
+
+function lessonSatisfied(s,key) {
+  return careerDone(s,key)||lessonWaived(s,key)
+}
+
 function activeChapter(s) {
   const i=chapters.findIndex(c=>!careerDone(s,c.key))
   return i<0?chapters.length-1:i
@@ -131,7 +144,7 @@ function checkIndependence(s,force=false) {
 }
 
 function checkRequirements(s,c) {
-  if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) return
+  if(careerDone(s,c.key)||!c.needs.every(key=>lessonSatisfied(s,key))) return
   const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
   careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
 }

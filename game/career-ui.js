@@ -115,7 +115,7 @@ function careerOptions(s) {
 
   // The player can learn ahead of schedule. The automatic path keeps the four lessons in order.
   if(!careerDone(s,'routines')) add('routines',requirementValue(s,'routines'))
-  if(!developed&&!careerDone(s,'invention')) {
+  if(!developed&&!lessonSatisfied(s,'invention')) {
     const tech=workshopResearch(s)
     if(tech!==undefined) add('invention',requirementValue(s,'invention'),{tech})
   }
@@ -434,7 +434,7 @@ function careerSuggestions(s,choices,selected) {
     offer('duo','Zwei Linien können gleichzeitig arbeiten.')
   if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
   if(suggestions.size===2) return suggestions
-  if(choices.has('modernize')&&careerDone(s,'invention')&&careerDone(s,'reserve')) {
+  if(choices.has('modernize')&&careerDone(s,'reserve')) {
     const plan=modernizationPlan(s)
     if(plan.phase==='ready'&&!plan.quote.reason&&plan.cost<=careerFunds(s))
       offer('modernize','Der Einbau lässt die Betriebsreserve unangetastet.')
@@ -678,8 +678,11 @@ function certificateDetail(s,e,scope='album') {
   if(e.decision) return decisionResult(e)
   const c=chapters.find(c=>c.key===e.key)
   let detail='',story=''
-  if(c) detail=chapterGoals(c).filter(k=>c.key!=='chapter2'||careerDone(s,k))
-    .map(k=>row(c.key==='chapter2'?guideTitles[k]:albumTitles[k],s.achievements[k]?dateAt(s.achievements[k].month):'✓')).join('')
+  if(c) detail=chapterGoals(c,e).map(k=>{
+    const proof=s.achievements[k]
+    const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):'✓'
+    return row(c.key==='chapter2'?guideTitles[k]:albumTitles[k],value)
+  }).join('')
   if(e.key==='routines') detail=row('Automatik','3 / 3')+row('Maschinen',e.qty)
   if(e.key==='modernize') detail=row('Erste Aufrüstung',e.upgrade)+row('Produkt',products[e.product].name)
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
@@ -745,6 +748,7 @@ function paymentReport(s) {
 }
 
 function requirementValue(s,key) {
+  if(lessonWaived(s,key)) return 'Entfällt · Allgemeinwissen'
   const e=s.achievements?.[key]
   if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
