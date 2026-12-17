@@ -104,6 +104,7 @@ function deskCommand(s,win,command,arg) {
     return
   }
   if(command==='deskCause') {
+    if(arg==='control') return openPackingControl(s)
     openPanel('constraints')
     const board=panels.lastElementChild
     if(!productionDesk(board)) return
@@ -116,10 +117,7 @@ function deskCommand(s,win,command,arg) {
   const line=deskLine(s,win)
   if(win.scope>0&&!line) return updateUI(true)
   if(command==='lineMode'&&line&&['push','rope'].includes(arg)) line.releaseMode=arg
-  if(command==='reserveSize') {
-    if(arg==='auto') delete (line||s).reserveSize
-    else if(['small','normal','large'].includes(arg)) (line||s).reserveSize=arg
-  }
+  if(command==='reserveSize') setProductionReserve(s,line,arg)
   updateUI(true)
 }
 
@@ -361,7 +359,8 @@ function reserveChoice(s,line) {
   const {stage,goal,options}=reserveOptions(s,line)
   const labels={small:'Klein',normal:'Normal',large:'Groß','':'Automatik'}
   const buttons=options.map(([qty,id])=>boardSwitch('reserveSize:'+(id||'auto'),tr(labels[id])+' · '+qty,goal===qty))
-  return '<div class="drum-choice"><b>Pufferziel</b>'+buttons.join('')+'</div>'+stockHistory(s,stage,line,goal)
+  return '<div class="drum-choice"><b>Pufferziel</b>'+buttons.join('')+'</div>'+stockHistory(s,stage,line,goal)+
+    (line?'':packingControlResult(s))
 }
 
 function sideDeskControl(s,line) {

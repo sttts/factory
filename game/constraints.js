@@ -410,6 +410,7 @@ function logFloorWork(s,at) {
   }
   if(s.job) for(const stage of stageKeys) observe(stage,s.product,stage==='cart'?cartStock(s):queueStock(s,stage))
   s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
+  logPackingRelease(s,prior)
 }
 
 function observedStock(s,id,product) {

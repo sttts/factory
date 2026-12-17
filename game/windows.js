@@ -1318,9 +1318,9 @@ function refreshPanel(win) {
   const expansion=content.querySelector('.line-plan')
   if(expansion) drawExpansionPicture(state,expansion)
   if(win.dataset.kind==='guide') {
-    const station=content.querySelector('[data-goal-machine]')
-    if(station) {
-      const machine=machineByKey(state,station.dataset.goalMachine)
+    for(const station of content.querySelectorAll('[data-goal-machine]')) {
+      const key=station.dataset.goalMachine
+      const machine=key==='cart'?state.cart:machineByKey(state,key)
       if(machine) stationPortrait(station,state,portraitMachine(state,machine))
     }
     paintBusinessArt(content)

@@ -1,0 +1,19 @@
+.packing-buffer { display:grid; gap:7px }
+.packing-route {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; padding-bottom:7px;
+  border-bottom:1px dotted #bb955b; text-align:center; font-size:14px
+}
+.packing-route > div { position:relative; overflow-wrap:anywhere }
+.packing-route canvas { display:block; width:100%; height:68px; object-fit:contain; margin-bottom:3px }
+.packing-route > div+div::before {
+  content:"→"; position:absolute; left:-17px; top:29%; color:#32776f; font:bold 21px/1 sans-serif
+}
+.packing-wait { display:grid; grid-template-columns:minmax(0,1fr) 40% 5.2em; align-items:center; gap:8px; font-size:14px }
+.packing-wait b { text-align:right }
+.packing-wait i { display:block; height:12px; border-radius:4px; background:#dbc79d; box-shadow:inset 0 1px 2px #61402372 }
+.packing-wait i i { background:linear-gradient(#e9a142,#b85417) }
+.packing-wait.better i i { background:linear-gradient(#3da787,#20775d) }
+@container (max-width:330px) {
+  .packing-route,.packing-wait { font-size:13px }
+  .packing-route canvas { height:54px }
+}

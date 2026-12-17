@@ -491,6 +491,7 @@ function tick(s, dt = step, observe=true) {
   ship(s,dt)
   sampleProduction(s,dt)
   observeProblems(s,observe)
+  if(s.packingTrial) finishPackingTrial(s)
   observeIntervention(s,observe)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)
   if(Math.floor(s.time)!==Math.floor(before)) {

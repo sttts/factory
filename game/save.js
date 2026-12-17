@@ -303,6 +303,7 @@ function decodeSave(text) {
   restoreFinance(data.state,fail,version)
   restorePassageCheck(data.state)
   restoreCareer(data.state,fail)
+  restorePackingTrial(data.state)
   validateChapters(data.state,fail)
   restorePersonalStreak(data.state)
   adoptStandards(data.state)
