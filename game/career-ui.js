@@ -96,6 +96,10 @@ function careerOptions(s) {
   // Keep the first workshop profitable before asking it to finance another plant.
   const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
   const foundation=()=>{
+    if(!careerDone(s,'profit')) {
+      const m=s.runningMonth
+      add('profit',unitMark(m?m.income-m.expenses:0))
+    }
     if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
     foundationOptions(s,add)
   }

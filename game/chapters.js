@@ -125,6 +125,15 @@ function checkIndependence(s,force=false) {
     if(count===3) careerFirst(s,'routines',{qty:total})
   }
   checkReserve(s,force)
+
+  // A good stroke or a switch can finish a chapter without changing the order, date or till.
+  if(careerDone(s,'chapter1')) checkRequirements(s,chapters[1])
+}
+
+function checkRequirements(s,c) {
+  if(careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) return
+  const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
+  careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
 }
 
 function checkChapters(s) {
@@ -132,12 +141,7 @@ function checkChapters(s) {
   checkIndependence(s)
   syncCareerGoal(s)
   if(!closingChanged(s)) return
-  for(const c of chapters) {
-    if(c.finalGoal||careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
-    if(c.key==='chapter2'&&!careerDone(s,'chapter1')) continue
-    const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
-    careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
-  }
+  for(let i=2;i<chapters.length;i++) checkRequirements(s,chapters[i])
 }
 
 // The star and both career views switch from receipt count to the actual cash result together.

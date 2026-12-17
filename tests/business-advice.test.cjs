@@ -134,9 +134,11 @@ test('Hilde protects three months of bills and at least 300 M before suggesting 
       s.history=[2,1,0].map(month=>({month,operating:10}))
       const {cost,tech}=project()
       s.researchGoal=tech
-      s.money=cost+299.99
+      const plan=workshopProject(s,tech)
+      if(!plan.part||plan.price!==24||plan.cost!==cost+24) throw Error('Missing drive '+id)
+      s.money=plan.cost+299.99
       if(project()) throw Error('Below minimum '+id)
-      s.money=cost+300
+      s.money=plan.cost+300
       const ready=project()
       s.liabilities=301-reserveStatus(s).bills
       if(project()) throw Error('Overcommitted '+id)

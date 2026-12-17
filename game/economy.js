@@ -401,6 +401,12 @@ function learn(s,id) {
   const {cost,months}=researchQuote(s,id)
   delete s.completedResearch
   s.research={id,remaining:months,months,started:s.time}
+
+  // Follow the project actually commissioned, even after the pinned invention went public.
+  if(s.guideTarget?.key==='invention') {
+    const target=ambitionSubject(s,'invention',s.product,{tech:id})
+    s.guideTarget={...target,chosen:s.guideTarget.chosen}
+  }
   const scientist=s.workers.find(w=>w.job==='Forschung'&&w.onDuty&&w.agent&&!w.lineId)
   book(s,-cost,'Forschung · '+name,'lab',staffPoint(s,scientist))
 }

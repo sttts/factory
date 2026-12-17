@@ -135,7 +135,7 @@ const guideTitles={
   paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
-  paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'cash',
+  paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'months',
   estate:'percent',employer:'percent',control:'percent',stake:'percent',invention:'percent',gain:'percent',
   buying:'receipts',regular:'orders',loyal:'orders',punctual:'orders',paidStreak:'orders',parallel:'lines',
   third:'lines',duo:'products',stable:'months',record:'chapters'
@@ -645,6 +645,7 @@ function restoreCareer(s,fail) {
 
   // Preserve the selected subject even if a different buyer earned the first certificate.
   recordEarlierFirsts(s)
+  if(s.guideTarget?.key==='reserve'&&s.guideTarget.unit==='cash') s.guideTarget.unit='months'
   if(validCareerTarget(s,natural)) return
 
   // Older saves have no pin. Ignore an unknown preference without losing the company.
