@@ -152,7 +152,8 @@ def check_atlas(browser, width, height):
     assert report.evaluate("el=>el===panels.lastElementChild && el.groupPage==='bids'")
     assert top == report.evaluate("el=>el.querySelector('.content').scrollTop")
     assert js("cameraPosition()") == position
-    activate(command('groupDesk', 'back'))
+    assert not command('groupDesk', 'back').count()
+    activate(command('groupDesk', 'close'))
     assert atlas.evaluate("el=>el===panels.lastElementChild")
     assert atlas_top == atlas.evaluate("el=>el.querySelector('.content').scrollTop")
 
