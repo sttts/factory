@@ -359,7 +359,7 @@ function operateLines(s,dt) {
           s.freight??=[]
           s.freight.push({...modelFields(l),lotId:l.lotId,source:l.source,line:l.id,product:l.product,
             qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,incompleteCost:l.incompleteCost,
-            since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
+            run:packingRun(l),since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
           if(l.imprint) {
             s.freight.at(-1).imprint=l.imprint
             delete l.imprint
