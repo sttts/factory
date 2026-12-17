@@ -32,7 +32,11 @@ def play(engine, width, height):
                 btn.tap()
             else:
                 btn.focus()
-                page.keyboard.press('Enter')
+                page.keyboard.down('Enter')
+                if command.startswith('guideAuto:'):
+                    # The next focused control would enable automation on a repeated key event.
+                    page.keyboard.down('Enter')
+                page.keyboard.up('Enter')
             assert not errors, errors[:2]
 
         def check_marker(selector):
@@ -113,6 +117,7 @@ def play(engine, width, height):
             assert all(value in chapter.inner_text() for value in expected[1:]), (product, expected, chapter.inner_text())
             capture('factory')
             act('prepare:'+str(expected[0]))
+            check_marker('header [data-panel=market]')
             assert js('id=>prepareId===id && panels.lastElementChild.id==="win-prepare"', expected[0])
 
         # Keep the same leading repair as the heatmap, with the other decision still reachable.
@@ -202,6 +207,7 @@ def play(engine, width, height):
         assert js("mark(guideInvestmentDemo(state).estimate.investment)") in chapter.inner_text()
         capture('industry')
         act('invest:1-join')
+        check_marker('header [data-panel=market]')
         assert js("investmentView.id===1 && investmentView.type==='join' && panels.lastElementChild.id==='win-invest'")
         guide(browse=True)
         act('guideAuto:buying')

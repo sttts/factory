@@ -610,7 +610,12 @@ function goalEntrance(win) {
     return [$('[data-deal=lab]'),path]
   }
   if(id==='account') return [$('#account'),tr(titles.account)]
-  const item=id==='worker'?'crew':id==='market'&&!win.classList.contains('overview')?'buying':id
+
+  // The catalog links to the same equipment, costs and preparation as the guide.
+  const catalogStep={prepare:'Produktion vorbereiten',invest:'Spezialmaschinen',parts:'Vorfertigung',component:'Bauteile'}[id]
+  let item=catalogStep?'catalog':id
+  if(id==='worker') item='crew'
+  if(id==='market'&&!win.classList.contains('overview')) item='buying'
   const menu=Object.keys(deskMenus).find(k=>deskMenus[k].includes(item))
   if(!menu) {
     // Infrastructure, works and holdings are also accessible through the district map.
@@ -621,7 +626,7 @@ function goalEntrance(win) {
     if(!tool) return []
     return [tool,[tool.querySelector('span').textContent,...(route||[]).map(name=>tr(name))].join(' › ')]
   }
-  const label=tr(deskLabels[item]||titles[item])
+  const label=tr(deskLabels[item]||titles[item])+(catalogStep?' › '+tr(catalogStep):'')
   if(menu==='order') {
     if(item==='order') return [orderTrigger,label]
     if(item==='product'&&$('#deals').icons) return [orderTrigger,tr(titles.order)+' › '+tr('Neue Aufträge')]

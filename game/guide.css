@@ -218,6 +218,13 @@ footer [data-panel=help]:hover { background:#ffdf75 }
 .holiday-letter q,.holiday-letter small { display:block; margin-top:4px }
 .holiday-letter q { font:italic 16px/1.25 Georgia,serif }
 
+/* Leave the original toolbar entrance exposed when a report opens directly from a goal. */
+@media (max-width:760px) {
+  main:not([aria-modal]) #windows :where(.groupDesk,.region,.land,.district,.water,.rail,.overlays,.constraints,.fleet).window {
+    max-width:calc(100% - var(--tools-edge) - 12px);
+  }
+}
+
 /* One transient marker on the usual entrance, outside the panel's scrolling and stacking contexts. */
 .goal-route { position:fixed; z-index:90; width:1px; height:1px; pointer-events:none; visibility:hidden }
 .goal-route.visible { visibility:visible }
