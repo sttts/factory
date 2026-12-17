@@ -77,6 +77,13 @@ const fixtures=`
     if(!(Math.abs(actual-expected)<1e-8)) throw Error(label+' got '+actual+', expected '+expected)
   }
 
+  // The first successful stage must remain the historical proof through every later conversion.
+  function checkOutput(s,o,part) {
+    const proof=s.achievements?.modernize
+    const valid=part.stage===1?!proof:proof?.machine===machineKey(o)&&proof.stage===2
+    if(!valid) throw Error('Wrong modernization proof for '+machineKey(o)+' at '+part.id)
+  }
+
   // Buy every step on the same asset. Even with all other knowledge, each direct requirement must gate the order.
   function* stagesOf(s,o) {
     const path=retrofitPath(s,o)
@@ -122,6 +129,7 @@ test('every founding tool and both operations of all 62 recipes use the installe
         // Cross exactly one cycle boundary at each post, preserving the fractional remainder.
         for(const p of pair) p.phase=.99
         runMainLine(s,dt)
+        checkOutput(s,asset,part)
         for(const [i,p] of pair.entries()) {
           const factor=(s.finishRun||p===asset)?part.rate:1
           near(p.phase+.01,baseline[i]*factor,label+' operation '+i)
@@ -169,6 +177,7 @@ test('each component shop makes a real part at each stage and counts its capacit
         const health=o.health
         o.progress=.99
         runDepartments(s,.1)
+        checkOutput(s,o,part)
         near(o.progress+.01,.1*base*part.rate,label)
         near(o.output,part.stage,label+' output')
         near(health-o.health,.12*part.wear,label+' wear')
@@ -240,6 +249,7 @@ test('a side press and its table work independently at the rates used for diagno
       line.parts=0
       line.packed=1
       operateLines(s,.05)
+      if(o===press) checkOutput(s,o,part)
       const rate=problemRates(s,line).capacity
       const feed=o===press?part.rate:retrofitSeries.press.at(-1).rate
       near(rate.feed,base.feed*feed,'side press')
