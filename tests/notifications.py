@@ -169,6 +169,19 @@ def remaining(card):
     return float(bar.get_attribute('aria-valuenow')), bar.get_attribute('aria-valuetext')
 
 
+def double_speed(card):
+    # Read both clocks in one frame so the simulation cannot advance between the speed change and the assertion.
+    return card.evaluate("""row=>{
+        setSpeed(2)
+        updateUI(true)
+        const bar=row.querySelector('[role=progressbar]')
+        const timing=[bar.getAttribute('aria-valuenow'),bar.getAttribute('aria-valuetext'),row.innerText]
+        setSpeed(0)
+        updateUI(true)
+        return timing
+    }""")
+
+
 def check_payments(page):
     js = page.evaluate
     shelf = page.locator('#notifications')
@@ -197,16 +210,8 @@ def check_payments(page):
     assert invoice.locator('.notice-time').evaluate('bar=>bar.offsetHeight===3&&bar.parentElement.offsetHeight===47')
     js("panels.replaceChildren();state=deserialize(serialize(state));updateUI(true)")
     assert remaining(invoice) == (50, '0:21')
-    # Read both clocks in one frame so unrelated dispatches cannot run while switching speed.
-    assert invoice.evaluate("""row=>{
-        setSpeed(2)
-        updateUI(true)
-        const bar=row.querySelector('[role=progressbar]')
-        const timing=[bar.getAttribute('aria-valuenow'),bar.getAttribute('aria-valuetext'),row.innerText.includes('0:11')]
-        setSpeed(0)
-        updateUI(true)
-        return timing
-    }""") == ['50', '0:11', True]
+    percent, timer, text = double_speed(invoice)
+    assert (percent, timer) == ('50', '0:11') and timer in text
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         select_language(page, code)
         label = invoice.inner_text()
@@ -217,9 +222,9 @@ def check_payments(page):
     page.mouse.move(1, 1)
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
 
-    # This first collection earns the reserve certificate after the receipt, in the same frame.
-    assert js("notificationShelf.firstElementChild.key.endsWith(':career:reserve')")
-    assert paid.evaluate('row=>row.parentElement===notificationShelf.children[1]')
+    # The receipt is newest. It starts the clock after freight left the till below 300 M.
+    assert js("!careerDone(state,'reserve') && reserveStatus(state).since===MONTH")
+    assert paid.evaluate('row=>row.parentElement===notificationShelf.firstElementChild')
     page.wait_for_function('notificationShelf.scrollTop===0')
     assert not invoice.count() and paid.get_attribute('data-level') == 'success'
     assert '+336 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
@@ -230,6 +235,26 @@ def check_payments(page):
     assert not paid.count()
     js("state=deserialize(serialize(state));updateUI(true)")
     assert not invoice.count() and not paid.count()
+
+    # Only three uninterrupted months earn a new green receipt. A reload must not replay it.
+    assert js("""()=>{
+        const s=state
+        for(let i=0;i<2;i++) {
+            s.time+=MONTH
+            monthEnd(s)
+        }
+        s.time=4*MONTH-.01
+        checkChapters(s)
+        if(careerDone(s,'reserve')) return false
+        s.time=4*MONTH
+        monthEnd(s)
+        updateUI(true)
+        const row=notificationShelf.firstElementChild
+        return s.achievements.reserve.time===4*MONTH&&row.key.endsWith(':career:reserve')&&
+          row.firstElementChild.dataset.level==='success'
+    }""")
+    js("state=deserialize(serialize(state));updateUI(true)")
+    assert js("careerDone(state,'reserve')&&![...notificationShelf.children].some(el=>el.key.endsWith(':career:reserve'))")
 
     # Two side-line sales fall due before a delayed legacy invoice. Never sum across different due dates.
     page.set_viewport_size({'width': 1366, 'height': 820})
@@ -342,9 +367,8 @@ def check_deadlines(page):
     assert remaining(patent) == (100, '12:00')
     js('state.month=6;state.time=6*MONTH;state=deserialize(serialize(state));updateUI(true)')
     assert remaining(patent) == (50, '6:00')
-    js('setSpeed(2);updateUI(true)')
-    assert remaining(patent) == (50, '3:00')
-    js('setSpeed(0);changeLawyers(state,1);filePatent(state,"mpress");updateUI(true)')
+    assert double_speed(patent)[:2] == ['50', '3:00']
+    js('changeLawyers(state,1);filePatent(state,"mpress");updateUI(true)')
     assert not patent.count() and js('state.patents.cases.mpress.filed===6')
 
 
