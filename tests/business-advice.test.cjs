@@ -150,6 +150,33 @@ test('Hilde protects three months of bills and at least 300 M before suggesting 
   assert.ok(results.every(Boolean))
 })
 
+test('a rich month cannot interrupt the three-month reserve lesson with a research pitch',()=>{
+  const stages=run(`
+    const s=startShift()
+    dispatch(s)
+    s.money=270
+    checkReserve(s)
+    s.month=3
+    s.time=3*MONTH
+    s.history=[2,1,0].map(month=>({month,operating:10}))
+    s.money=1000
+    careerFirst(s,'chapter1')
+    chooseAmbition(s,'auto')
+    const status=()=>[s.guideTarget.key,businessAdvice(s).some(c=>c.topic==='research')]
+    const first=status()
+    s.autoBuy=s.autoOrder=true
+    for(const o of workshopMotors(s)) o.auto=true
+    checkChapters(s)
+    const saving=status()
+    s.month+=3
+    s.time+=3*MONTH
+    s.history=[5,4,3].map(month=>({month,operating:10}))
+    checkChapters(s)
+    ;[...first,...saving,...status()]
+  `)
+  assert.deepEqual([...stages],['routines',false,'reserve',false,'invention',true])
+})
+
 test('old research calls lose their action when the balance can no longer cover the project',()=>{
   const flags=run(`
     const s=startShift()
@@ -231,6 +258,8 @@ test('the third receipt explains the funding gap without proposing an unaffordab
     careerFirst(s,'buying',{qty:3})
     const after=offers()
     s.money=operatingReserve(s)
+    if(offers()[0].buyerGap!==0) throw Error('A small payroll fits under the minimum')
+    s.liabilities=300-reserveStatus(s).bills
     const limited=offers()
     ;[before,after.length,after[0].role,after[0].buyerGap,limited.length,limited[0].buyerGap,
       limited[0].key===after[0].key,s.guideTarget.key]

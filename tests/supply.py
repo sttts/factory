@@ -355,6 +355,7 @@ def check_buyer_call(page):
         s.autoBuy=false
         s.time=5
         s.guidance={...newGuidance(),level:0}
+        s.liabilities=300-reserveStatus(s).bills
         s.money=operatingReserve(s)
         chooseAmbition(s,'invention')
         for(let i=0;i<3;i++) {

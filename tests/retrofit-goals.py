@@ -40,25 +40,28 @@ def exercise(browser, mobile):
     choose('#guide')
     choose('#deskMenu [data-destination=guide]')
     choose('#win-guide [data-action="panel:career"]')
-    if not page.locator('#win-career [data-action="ambition:retrofit"]').is_visible():
+    if not page.locator('#win-career [data-action="ambition:modernize"]').is_visible():
         choose('#win-career [data-fold=all-goals] > summary')
-    choose('#win-career [data-action="ambition:retrofit"]')
-    assert js("state.ambition==='retrofit' && nextGuideGoal(state).key==='retrofit'")
+    choose('#win-career [data-action="ambition:modernize"]')
+    assert js("state.ambition==='modernize' && nextGuideGoal(state).key==='modernize'")
     machine = js('state.guideTarget.machine')
     js("state.incident={kind:'Stromausfall',cost:22,until:10};updateUI(true)")
-    assert js("nextGuideGoal(state).key==='retrofit' && state.ambition==='retrofit'")
-    assert js('nextGuideGoal(state).upgrade.key') == machine
+    assert js("nextGuideGoal(state).key==='modernize' && state.ambition==='modernize'")
+    assert js('nextGuideGoal(state).project.quote.key') == machine
     assert page.locator('#notifications [data-event=incident] button').is_enabled()
     js("delete state.incident;updateUI(true)")
-    assert 'Erste Aufrüstung' in page.locator('#guide').inner_text()
+    assert 'Maschine modernisieren' in page.locator('#guide').inner_text()
     capture('goal')
     choose('#win-career .goal-card[aria-current] button:last-child')
     choose('#win-guide [data-action^="inspectRetrofit:"]')
     choose('.retrofit-offer [data-action^="orderRetrofit:"]')
-    assert js("state.ambition==='retrofit' && state.money===foundingCash-24 && !state.firstRetrofit")
+    assert js("state.ambition==='modernize' && state.money===foundingCash-24 && !state.firstRetrofit")
     js('advanceRetrofits(state,6);updateUI(true)')
-    assert js("""!state.ambition && state.firstRetrofit.part==='drive' && !careerOptions(state).has('retrofit') &&
+    assert js("""state.ambition==='modernize' && state.firstRetrofit.part==='drive' && !careerDone(state,'modernize') &&
         state.firstResearch==null && !productiveLines(state) && state.money===foundingCash-24""")
+    js("""for(let i=0;i<500&&!careerDone(state,'modernize');i++) tick(state,.1,false)
+        updateUI(true)""")
+    assert js("!state.ambition && !careerOptions(state).has('modernize') && state.achievements.modernize.machine") == machine
     assert not page.locator('#windows > :last-child [data-action=stationBack]').count()
     choose('#windows > :last-child .title [data-action=close]')
     assert page.locator('#win-guide').is_visible()
@@ -99,11 +102,13 @@ def exercise(browser, mobile):
         showProblem('pack')
     }""")
     fix = '#win-constraints .fix-option [data-action^="inspectRetrofit:"]'
+    assert not page.locator(fix).count()
+    js("state.money=investmentReserve(state)+retrofitQuote(state,mainTables(state)[0]).price;updateUI(true)")
     assert page.locator(fix).count() == 1
     capture('constraint')
     choose(fix)
     assert 'Rolleneinzug' in page.locator('.retrofit-offer').first.inner_text()
-    assert js('state.money===foundingCash && !state.fittingKeys')
+    assert js('state.money===investmentReserve(state)+retrofitQuote(state,mainTables(state)[0]).price && !state.fittingKeys')
     choose('[data-action=stationBack]')
     assert page.locator('#win-constraints').is_visible()
     js("state.lift.blocked=true;updateUI(true)")

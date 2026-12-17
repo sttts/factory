@@ -127,13 +127,14 @@ function executive(s,role) {
 }
 function buyerQuotes(s) {
   const current=executive(s,'buying')
-  const reserve=investmentReserve(s)
-  return (current?[current]:mandates.buying.slice(1)).map(([name,,,salary])=>({
-    name,salary,left:bankAmount(s.money-reserve-(current?0:3*salary))
-  }))
+  const {committed}=purchaseBudget(s)
+  return (current?[current]:mandates.buying.slice(1)).map(([name,,,salary])=>{
+    const required=investmentReserve(s,{committed,recurring:current?0:salary})
+    return {name,salary,left:bankAmount(s.money-required)}
+  })
 }
 
-// Keep the least expensive buyer's first three salaries clear of the operating reserve.
+// Count the new salary in the protected monthly bills, once.
 function buyerShortfall(s) {
   if(executive(s,'buying')) return 0
   const best=Math.max(...buyerQuotes(s).map(q=>q.left))

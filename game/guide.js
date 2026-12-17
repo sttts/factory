@@ -205,7 +205,7 @@ function goalFunding(s,goal) {
   function study(id) {
     for(const step of researchPath(s,id).steps) if(step!==s.research?.id) studies.add(step)
   }
-  let price=0,lot,upgrade
+  let price=0,recurring=0,lot,upgrade
   if(key==='parallel'||key==='third') {
     if(s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
     const line=parallelBudget(s,goal.id)
@@ -225,10 +225,13 @@ function goalFunding(s,goal) {
       upgrade.missing.forEach(study)
     }
   }
-  if(key==='control') price=expansion.price+3*siteFor(expansion.p).fee
+  if(key==='control') {
+    price=expansion.price
+    recurring=siteFor(expansion.p).fee
+  }
   if(key==='stake') price=stakeValue(expansion.p,1)
-  if(key==='director') price=3*directorSalary(comparison.personal)
-  if(key==='link') price=3*tripPrice(s,1)
+  if(key==='director') recurring=directorSalary(comparison.personal)
+  if(key==='link') recurring=tripPrice(s,1)
   if(key==='regular'&&!goal.signed&&goal.repeat) lot=goal.repeat
   if(key==='series'&&!goal.order&&!goal.sold) lot=marketLot(s,goal.id)
   if(key==='duo'||key==='paidDuo'&&!currentLotLinks(s).length) {
@@ -238,7 +241,7 @@ function goalFunding(s,goal) {
     if(id===undefined) study(guideResearch(s))
     else lot=marketLot(s,id)
   }
-  if(!lot&&!price&&!studies.size) return
+  if(!lot&&!price&&!recurring&&!studies.size) return
 
   // Price the smallest viable lot. A profitable contract must cover its own inputs, even if a smaller spot sale would cost less.
   const {committed,plan}=purchaseBudget(s,lot)
@@ -258,7 +261,7 @@ function goalFunding(s,goal) {
     routine=!estimate.plan.investment&&!studies.size
   }
   const research=[...studies].reduce((sum,id)=>sum+(waitForStandard(s,id)?0:researchQuote(s,id).cost),0)
-  const reserve=routine?orderReserve(s,forecastCash(s),payroll(s),committed):investmentReserve(s,{committed})
+  const reserve=routine?orderReserve(s,forecastCash(s),payroll(s),committed):investmentReserve(s,{committed,recurring})
   const floor=bankAmount(price+research+reserve)
   const required=payment==null?floor:Math.max(floor,cashNeededUntil(s,payment,price+committed+research))
   return {price,research,upgrade,studies:[...studies],committed,required,profit,payment,routine}
@@ -462,7 +465,8 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3) return ''
+  if(!goal.score||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
+    goal.project?.phase==='running'||goal.project?.phase==='trial') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
@@ -552,7 +556,7 @@ function guidePanel(s,win={}) {
     delete goal.funding
   }
   const expansion=expansionView(s,goal)
-  const investment=!proposal&&!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
+  const investment=!proposal&&!expansion&&!independenceGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{

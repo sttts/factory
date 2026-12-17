@@ -397,8 +397,9 @@ function automaticStepOver(s,goal) {
 function syncCareerGoal(s) {
   const goal=s.guideTarget
   const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
+  const pendingStudy=s.ambition==='invention'&&goal?.tech!=null&&!hasTech(s,goal.tech)
   if(!goal||finishedStep||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
-    independenceGoals.includes(goal.key)&&careerDone(s,goal.key)||
+    independenceGoals.includes(goal.key)&&!pendingStudy&&careerDone(s,goal.key)||
     goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return
@@ -415,6 +416,7 @@ function matchesGoal(s,key,facts) {
   if(goal?.key!==key) return false
   if(key==='estate') return facts.amount>=goal.threshold
   if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
+  if(key==='invention') return goal.tech==null||facts.tech===goal.tech
   if(key==='regular'||key==='loyal') return facts.customer===goal.customer
   if(key==='link') return facts.from===goal.from&&facts.to===goal.to&&facts.material===goal.material
   if(goal.site!=null&&goal.site!==facts.site) return false

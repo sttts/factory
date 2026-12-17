@@ -4,6 +4,27 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('a director who only suggests actions cannot complete a routine, and switches need no director',()=>{
+  const values=model(`
+    let s=startShift()
+    const roles=['buying','sales','technical']
+    for(const role of roles) appointExecutive(s,0,role,1)
+    s.autoBuy=s.autoOrder=true
+    for(const o of workshopMotors(s)) o.auto=true
+    const results=[routineStatus(s).count]
+    for(const role of roles) {
+      if(careerDone(s,'routines')) throw Error('A proposal gave automatic authority')
+      setMandate(s,0,role,2)
+      checkChapters(s)
+      s=deserialize(serialize(s))
+      results.push(routineStatus(s).count)
+    }
+    results.push(careerDone(s,'routines'),careerDone(s,'chapter2'))
+    results
+  `)
+  assert.deepEqual([...values],[0,1,2,3,true,false])
+})
+
 const workshop=`
   let s=startShift(undefined,1,112350)
   s.autoOrder=s.autoBuy=false

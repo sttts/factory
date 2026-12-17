@@ -57,7 +57,7 @@ function businessAdvice(s) {
     const {committed}=purchaseBudget(s)
     const budget=s.money-orderReserve(s,cash,wages,committed)
     followOnCall(s,add,budget,committed)
-    if(s.deliveries) investmentCalls(s,add,bankAmount(s.money-investmentReserve(s,{committed})))
+    if(s.deliveries) investmentCalls(s,add,committed)
   }
   return calls.sort((a,b)=>b.rank-a.rank)
 }
@@ -137,10 +137,12 @@ function followOnCall(s,add,budget,committed) {
 }
 
 // Research and an operating second line precede unsolicited takeover advice. A pinned ambition wins.
-function investmentCalls(s,add,budget) {
+function investmentCalls(s,add,committed) {
   const target=s.guideTarget
   const goal=s.ambition
-  if(target?.key==='paidCash') return
+  if(['paidCash','routines','reserve'].includes(target?.key)) return
+  const available=recurring=>bankAmount(s.money-investmentReserve(s,{committed,recurring}))
+  const budget=available(0)
   const developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&
     (goal||developed||operatingQuarter(s)>0)) {
@@ -161,14 +163,14 @@ function investmentCalls(s,add,budget) {
   if(!goal||goal==='director') {
     if(!s.routines?.declined.includes('director')) {
       for(const p of allPlants(s)) {
-        if(p.owned&&!p.director&&3*directorSalary(p)<=budget)
+        if(p.owned&&!p.director&&available(directorSalary(p))>=0)
           add('expansion','manage.director.'+p.id,51,'listen',{role:'director',site:p.id})
       }
     }
     if(!goal) for(const role of Object.keys(executiveNames)) {
       if(role==='buying'||!routineSuggested(s,role)) continue
       const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
-      if(3*wage<=budget) add('expansion','manage.'+role,51,'listen',{role})
+      if(available(wage)>=0) add('expansion','manage.'+role,51,'listen',{role})
     }
   }
   const lines=productiveLines(s)
@@ -179,10 +181,10 @@ function investmentCalls(s,add,budget) {
       add('expansion','parallel.'+lines,46,'proud',{parallel:q,cost:q.cost})
     }
   }
-  if(goal==='retrofit'||!goal&&!s.firstRetrofit) {
+  if(goal==='retrofit'||goal==='modernize'||!goal&&!s.firstRetrofit&&target?.key!=='invention') {
     for(const machine of activeMachines(s)) {
       const upgrade=retrofitQuote(s,machine,true)
-      if(goal==='retrofit'&&target?.machine&&upgrade?.key!==target.machine) continue
+      if(target?.machine&&upgrade?.key!==target.machine) continue
       if(upgrade?.status!=='ready'||upgrade.price>budget) continue
       add('expansion','upgrade.'+upgrade.key+'.'+upgrade.stage,44,'listen',{upgrade})
       break
@@ -194,7 +196,7 @@ function investmentCalls(s,add,budget) {
     if(plant) {
       const points=goal==='control'?51-holding(plant):1
       const cost=stakeValue(plant,points)
-      if(cost+(points+holding(plant)>=51?3*siteFor(plant).fee:0)<=budget) {
+      if(cost<=available(points+holding(plant)>=51?siteFor(plant).fee:0)) {
         add('expansion','stake.'+plant.id+'.'+holding(plant),42,'brow',{plant,points,cost})
       }
     }
