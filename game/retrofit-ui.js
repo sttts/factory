@@ -110,15 +110,12 @@ function inspectRetrofit(s,o) {
   else openStation(s,o)
   if(source) delete source.preserve
   const win=panels.lastElementChild
-  if(o.worksId) {
-    if(source&&source!==win) win.returnTo=source
-    refreshPanel(win)
-    return
+  if(!o.worksId) {
+    if(inspectedMachine(s,win)!==o) return
+    win.stationTab='improve'
+    win.querySelector('.content').scrollTop=0
   }
-  if(inspectedMachine(s,win)!==o) return
-  win.stationTab='improve'
-  win.querySelector('.content').scrollTop=0
-  if(source&&source!==win) win.returnTo=source
+  if(source&&source!==win&&source.dataset.kind!=='guide') win.returnTo=source
   refreshPanel(win)
 }
 

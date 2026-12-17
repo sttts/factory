@@ -59,7 +59,8 @@ def exercise(browser, mobile):
     js('advanceRetrofits(state,6);updateUI(true)')
     assert js("""!state.ambition && state.firstRetrofit.part==='drive' && !careerOptions(state).has('retrofit') &&
         state.firstResearch==null && !productiveLines(state) && state.money===foundingCash-24""")
-    choose('[data-action=stationBack]')
+    assert not page.locator('#windows > :last-child [data-action=stationBack]').count()
+    choose('#windows > :last-child .title [data-action=close]')
     assert page.locator('#win-guide').is_visible()
     choose('#win-guide [data-action=close]')
     assert page.locator('#win-career').is_visible()

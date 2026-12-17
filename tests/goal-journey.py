@@ -262,7 +262,7 @@ def play(browser, touch):
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
         assert js('state.achievements.premium.amount===32')
-        goal('layout', 'compareDoor' if touch else 'talks')
+        goal('layout', 'compareDoor' if touch else 'panel:shift')
         assert js("$('#guide').dataset.score==='1 / 2'")
 
     def research():
@@ -459,7 +459,7 @@ def play(browser, touch):
         click('#win-guide [data-fold=series-spot] summary')
         assert spot.locator('.row').filter(has_text='Gewinn').locator('.loss').inner_text() == js(
             'unitMark(orderCost(state,marketLot(state,1)).net)')
-        assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('[data-action="spot:1"]').count()
+        assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('button').count()
     else:
         assert js("$('#guide').dataset.score==='0 / 1'")
     capture('guide')
@@ -475,7 +475,7 @@ def play(browser, touch):
     assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length')
     if not touch:
         advance(476)
-    goal('series', 'followGoal:spot')
+    goal('series', 'followGoal:spot-1')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
     offer = guide.locator('.series-item ~ .row').filter(has_text=buyer)
@@ -483,16 +483,25 @@ def play(browser, touch):
 
     # With the station placed, the smaller lot is viable on both routes. Reviewing it never signs it.
     click(primary)
+    quote = page.locator('#win-product .offer-slip.picked [data-action="spot:1"][data-intent=accept]')
+    assert quote.is_visible() and quote.is_enabled() and '24 ×' in quote.inner_text()
+    assert js('!state.orderQueue.length')
+    click('#win-product .title [data-action=close]')
     spot = guide.locator('[data-fold=series-spot]')
+    assert spot.evaluate('e=>e.open') == touch
+    if not touch:
+        click('#win-guide [data-fold=series-spot] summary')
     assert guide.is_visible() and spot.evaluate('e=>e.open')
     assert 'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.' in guide.inner_text()
     assert spot.locator('.row').filter(has_text='Gewinn').locator('.gain').inner_text() == js(
         'unitMark(orderCost(state,marketLot(state,1)).net)')
-    assert '24 Stück' in spot.inner_text() and spot.locator('[data-action="spot:1"][data-intent=accept]').is_enabled()
+    assert '24 Stück' in spot.inner_text() and not guide.locator('[data-action^="spot:"]').count()
     assert 'Der Käufer zahlt bei Abholung.' in spot.inner_text()
     budget = guide.locator('[data-fold=series-budget]')
     assert 'Offene Rechnungen zählen erst am erwarteten Zahlungstag.' in budget.text_content()
-    assert 'In Warteliste aufnehmen' in spot.locator('[data-action="spot:1"]').inner_text()
+    click('#win-guide [data-fold=series-spot] [data-action="followGoal:spot-1"]')
+    assert quote.is_visible() and js('!state.orderQueue.length')
+    click('#win-product .title [data-action=close]')
     capture('alternative')
     assert js('!state.orderQueue.length')
 
@@ -584,8 +593,12 @@ def play(browser, touch):
         goal('series', 'followGoal:order-' + str(js('nextSeriesGoal(state).order.lotId')))
     else:
         career('brand')
-        goal('brand', 'imprint:1')
+        goal('brand', 'catalog:1')
         click(primary)
+        assert not js('!!state.houseMark')
+        assert not page.locator('#win-catalog [data-action=returnProduct]').count()
+        click('#win-catalog [data-action="imprint:1"]')
+        click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')
     advance(790)
     assert js("""state.job?.product===1 && state.runNotes?.sample?.product===1 && !state.runNotes.sold &&

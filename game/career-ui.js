@@ -363,9 +363,9 @@ function careerAdvice(s,goal,card) {
     const {id}=goal
     const active=houseMarkActive(s,id)
     const order=s.job?.product===id&&active?signedOrderStep(s,s.job).action:button('Kundenanfragen','reviewOffer:'+id)
-    const actions=active?[order]:[imprintButton(id),order]
+    const catalog=button(active?'Produktkatalog':'Eigenmarke','catalog:'+id)
     return card('cargo',title,'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
-      [...actions,button('Produktkatalog','catalog:'+id)],houseLabel(s,id,false))
+      active?[order,catalog]:[catalog,order],houseLabel(s,id,false))
   }
   if(key==='automatic') {
     const device=packingMachine(s)

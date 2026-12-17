@@ -393,8 +393,11 @@ def play(engine, width, height):
             act(page.locator('#planner [data-edit=discard]'))
             assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
         act(plan.locator('[data-job="0"]'))
-        act(plan.locator('[data-action="advertiseJob:Fertigung"]'))
+        assert not js("state.jobAds?.includes('Fertigung')")
+        assert not guide.locator('[data-action^="advertiseJob:"]').count()
+        act(page.locator('#win-hire [data-action="advertiseJob:Fertigung"]'))
         assert js("state.jobAds.includes('Fertigung') && state.money===83")
+        act(page.locator('#win-hire .title [data-action=close]'))
         js("state.applicants[0].job='Transport';updateUI(true)")
         serial = js('state.applicants[0].serial')
         act(plan.locator('[data-job="2"]'))
@@ -406,6 +409,8 @@ def play(engine, width, height):
         assert plan.locator('.line-crew .missing').count() == 2
         act(plan.locator('[data-job="2"]'))
         assert page.locator('#win-worker').is_visible() and js('state.workers[personIndex].serial') == serial
+        page.locator('.goal-route.visible').wait_for(timeout=2500)
+        assert page.locator('.goal-route').inner_text().endswith('Mitarbeiter')
         act(page.locator('#win-worker [data-action=close]'))
         assert plan.is_visible()
 

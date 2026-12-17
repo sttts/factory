@@ -61,7 +61,7 @@ def play(browser, choice, width, height):
         }""", arg=point)
 
     def follow_material(target, label):
-        # The first lesson has one action and no score in either widget.
+        # The main button leads to the order. The adjacent map shortcut follows the material.
         assert js("""()=>{
             const star=$('#guide'),head=startGuide.querySelector('.guide-head')
             return star.dataset.score==='' && head.dataset.score==='' &&
@@ -69,10 +69,11 @@ def play(browser, choice, width, height):
                 head.querySelector('b').textContent===star.lastElementChild.textContent
         }""")
         assert guide.locator('.workshop-picture[data-step=flow]').is_visible()
-        assert primary.get_attribute('data-action') == 'followGoal:' + target and primary.inner_text() == label
-        assert primary.locator('..').locator('button').count() == 1
+        assert primary.get_attribute('data-action') == 'followGoal:order-1'
+        location = primary.locator('..').locator(f'[data-action="followGoal:{target}"]')
+        assert location.inner_text() == label
         assert not guide.locator('[data-action=compareDoor]').count()
-        activate(primary)
+        activate(location)
         assert js("startGuide===$('#win-guide') && !speed && !floorPlan && state.money===foundingCash")
 
     # Move the camera from the paid load to the machine. Keep the same guide and its expanded route.
@@ -119,6 +120,12 @@ def play(browser, choice, width, height):
     before = js('serialize(state)')
     activate(primary)
     page.locator('.holiday-trial').wait_for(timeout=40000)
+    marker = page.locator('.goal-route.visible')
+    marker.wait_for(timeout=2500)
+    assert marker.evaluate('''el=>{
+        const r=el.getBoundingClientRect()
+        return document.querySelector('#planToggle').contains(document.elementFromPoint(r.x,r.y))
+    }''')
     check_phone_sheet(page.locator('#planner'))
     keys = page.locator('#planner .plan-head button').evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
     side = 38 if mobile else 26
@@ -217,8 +224,8 @@ def play(browser, choice, width, height):
         assert js('serialize(state)') == before
     else:
         assert js('!!state.problemFollowup')
-        assert primary.get_attribute('data-action') == ('talks' if choice == 'order' else 'compareDoor')
-        assert primary.inner_text() == ('Pausen versetzen · 0 M' if choice == 'order' else 'Durchgang planen')
+        assert primary.get_attribute('data-action') == ('panel:shift' if choice == 'order' else 'compareDoor')
+        assert primary.inner_text() == ('Pausen regeln' if choice == 'order' else 'Durchgang planen')
     advance(50)
     if choice != 'discard':
         assert guide.locator('.intervention').is_visible()
@@ -306,6 +313,9 @@ def play(browser, choice, width, height):
             assert js("startGuide===$('#win-guide') && !speed && !floorPlan")
             advance(135)
         else:
+            assert js("state.talks && panels.lastElementChild.id==='win-shift'")
+            activate(page.locator('#win-shift [data-action=talks]'))
+            activate(page.locator('#win-shift .title [data-action=close]'))
             assert js('state.money') == money
         assert js("!state.talks && openDoorCount(state)===2 && $('#guide').dataset.goal==='order'")
         assert primary.get_attribute('data-action') == 'reviewOffer:0'

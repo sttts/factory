@@ -73,6 +73,36 @@ def play(browser, width, options):
             })
         }'''), cells
 
+    # A pointer shows an existing entrance. Following it never accepts the highlighted action.
+    def visit(panel, entry, step):
+        before = js('serialize(state)')
+        primary = guide.locator('.primary-action')
+        if step == 'care' and not touch:
+            # Holding Enter through the window change must not pay for the service.
+            primary.focus()
+            page.keyboard.down('Enter')
+            page.keyboard.down('Enter')
+            page.keyboard.up('Enter')
+        else:
+            activate(primary)
+        destination = page.locator('#win-' + panel)
+        assert destination.is_visible()
+        assert not destination.locator('[data-action=returnProduct],[data-action=stationBack]').count(), step
+        assert destination.locator('.title [data-action=close]').is_visible()
+        marker = page.locator('.goal-route.visible')
+        marker.wait_for(timeout=2500)
+        assert marker.evaluate('''(el,selector)=>{
+            const r=el.getBoundingClientRect(),label=el.firstChild.getBoundingClientRect()
+            const hit=document.elementFromPoint(r.x,r.y)
+            if(selector==='#world'&&!mapHit((r.x-camera.x)/camera.scale,
+                (r.y-world.getBoundingClientRect().top-camera.y)/camera.scale)?.id.startsWith('press0')) return false
+            return hit.closest(selector)&&label.x>=0&&label.right<=innerWidth&&
+                label.top>=0&&label.bottom<=innerHeight&&getComputedStyle(el).pointerEvents==='none'
+        }''', entry), (step, marker.inner_text())
+        if options.capture:
+            page.screenshot(path=options.out / f'route-{step}-{width}.png')
+        assert js('serialize(state)') == before, step
+
     def check_voice():
         # A missing translation would silently fall back to the German line.
         lines = set()
@@ -152,9 +182,19 @@ def play(browser, width, options):
     assert picture.locator('canvas').count() == 2
     assert picture.locator('canvas').evaluate_all("""items=>items.every(c=>
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v))""")
+    visit('order', '#counter', 'flow')
+    assert js("$('#win-order').expandedOrder===state.job")
+    activate(page.locator('#win-order .title [data-action=close]'))
     show('layout', 'for(let i=0;i<1320;i++) tick(s,step/secondsPerDay,true);')
     assert '25 M' in picture.inner_text() and picture.locator('.mug').count() == 2
     assert guide.locator('[data-action=compareDoor]').first.is_visible()
+
+    # With no money to build, the free alternative opens the regular shift window first.
+    js("state.money=0;updateUI(true)")
+    visit('shift', 'header [data-panel=crew]', 'layout')
+    assert js("state.talks") and page.locator('#win-shift [data-action=talks]').is_visible()
+    activate(page.locator('#win-shift .title [data-action=close]'))
+    assert picture.is_visible() and js("state.talks")
 
     # Start a signed follow-up using the monthly quote. All vendors compare the same partial load.
     idle = 'cancelLot(s,s.job);s.job=s.purchase=null;'
@@ -166,6 +206,10 @@ def play(browser, width, options):
     }''')
     text = picture.inner_text()
     assert all(v in text for v in ['Kosten · Schätzung', 'Marge · Schätzung', *quote]), text
+    visit('product', '#counter', 'order')
+    assert page.locator('#win-product .offer-slip.picked[data-offer="1"]').is_visible()
+    activate(page.locator('#win-product .title [data-action=close]'))
+
     # The chapter link opens the financial goal even when the automatic guide points at the offer.
     activate(guide.locator('[data-action="panel:career"]').first)
     career = page.locator('#win-career')
@@ -185,7 +229,7 @@ def play(browser, width, options):
     assert picture.locator('.workshop-track').evaluate_all("""bars=>bars.length===3&&
         new Set(bars.map(b=>b.offsetWidth)).size===1&&new Set(bars.map(b=>b.style.getPropertyValue('--limit'))).size===1""")
     before = js('serialize(state)')
-    activate(guide.locator('.primary-action'))
+    visit('market', 'header [data-panel=market]', 'supply')
     assert page.locator('#win-market .vendor-options').is_visible()
     activate(page.locator('#win-market .title [data-action=close]'))
     assert picture.is_visible() and js('serialize(state)') == before
@@ -193,7 +237,7 @@ def play(browser, width, options):
     show('care', signed + 's.stock[1]=84;s.presses[0].health=18;')
     assert picture.locator('canvas').get_attribute('data-goal-machine') == js('machineKey(state.presses[0])')
     assert '18 %' in picture.inner_text()
-    activate(guide.locator('.primary-action'))
+    visit('press0', '#world', 'care')
     assert page.locator('#win-press0').is_visible() and not js('state.presses[0].service')
     activate(page.locator('#win-press0 .title [data-action=close]'))
     assert picture.is_visible()
@@ -246,7 +290,8 @@ def play(browser, width, options):
     assert not career.locator('.order-figures:visible,.receipt-pictures:visible').count()
     activate(chapter.locator('[data-action=goalOpen]'))
     assert guide.locator('.workshop-progress').inner_html() == progress
-    activate(guide.locator('.primary-action[data-action="panel:cash"]'))
+    assert guide.locator('.primary-action[data-action="panel:cash"]').is_visible()
+    visit('cash', 'header [data-panel=bank]', 'pending')
     assert page.locator('#win-cash').is_visible()
     activate(page.locator('#win-cash .title [data-action=close]'))
     assert guide.is_visible() and guide.locator('.workshop-progress').inner_html() == progress

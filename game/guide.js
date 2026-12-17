@@ -304,11 +304,13 @@ function showGoalOrder(lotId) {
 function signedOrderStep(s,order) {
   return orderStep(s,orderEntries(s).find(e=>e.order===order))
 }
+function orderLink(order,label='Auftrag zeigen') {
+  return order.lotId?button(label,'followGoal:order-'+order.lotId):link(label,'order')
+}
 function orderStep(s,entry) {
   const {order,stage,done,line}=entry
   const id=order.product
-  const label=stage==='queued'?'Warteliste':'Auftrag zeigen'
-  const action=order.lotId?button(label,'followGoal:order-'+order.lotId):link(label,'order')
+  const action=orderLink(order,stage==='queued'?'Warteliste':'Auftrag zeigen')
   if(stage==='queued') return {action,tip:'Die Serie wartet auf die laufenden Aufträge.',detail:row('Warteliste',products[id].name)}
   if(stage==='pickup') return {action,tip:'Wartet auf Abholung',detail:row('Verladen',done+' × '+products[id].name)}
   const detail=row('Noch zu verladen',(order.qty-done)+' × '+products[id].name)+meter(100*done/order.qty)
@@ -447,7 +449,7 @@ function goalScore(goal) {
 }
 
 // The quoted drive, packing table and new shift reflect the equipment the plan will actually use.
-function expansionPicture(s,goal,win,current) {
+function expansionPicture(s,goal,current) {
   const line=goal.funding?.line
   const {type,crew,reuse,reuseMachine,cost,wins}=line||{type:lineMachine(s,current.id).type,
     crew:nextLineCrew(s,current),reuse:true,reuseMachine:true}
@@ -480,17 +482,12 @@ function expansionPicture(s,goal,win,current) {
       '<b>'+job+'</b><small>'+(worker?properName(worker.name):full?'Bauland':trained?'Bewerbung ansehen':
         s.jobAds?.includes(job)?'Bewerbungen':'Unbesetzt')+'</small></button>'
   }).join('')
-  const job=lineJobs[win?.lineVacancy]
-  const substitute=candidates.get(job)
-  const offer=substitute&&substitute.job!==job&&s.workers.length<staffLimit(s)?
-    group(button('Als Vertretung · '+substitute.name,'showApplicant:'+substitute.serial)):''
-  const opening=job&&crew[win.lineVacancy]==null?staffingAction(s,job,job)+offer:''
   const budget=current?'<b>Linie '+current.id+'</b>':'<span>Baukosten</span><b>'+mark(cost)+'</b>'
   const kit='<section class="line-plan" data-product="'+id+'" data-line="'+(current?.id||0)+'">'+
     '<div class="line-caption">'+sampleImage(id,false)+'<strong>'+products[id].name+'</strong>'+
       budget+'</div>'+
     '<div class="line-tools">'+gear(type,reuseMachine)+gear('bench',reuse)+'</div>'+
-    '<div class="line-crew">'+team+'</div>'+opening
+    '<div class="line-crew">'+team+'</div>'
   if(current) return kit+'</section>'
 
   // Only consecutive closed months qualify. A full but negative quarter stays open.
@@ -524,9 +521,9 @@ function fundingPicture(s,goal) {
 }
 
 // The star and the album expose the same offer, applicants and free plan.
-function expansionView(s,goal,win) {
+function expansionView(s,goal) {
   const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
-  return goal.funding?.line||current?expansionPicture(s,goal,win,current):''
+  return goal.funding?.line||current?expansionPicture(s,goal,current):''
 }
 function guidePanel(s,win={}) {
   const proposal=win.proposal
@@ -535,7 +532,7 @@ function guidePanel(s,win={}) {
     goal.missing='Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'
     delete goal.funding
   }
-  const expansion=expansionView(s,goal,win)
+  const expansion=expansionView(s,goal)
   const investment=!proposal&&!expansion&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
@@ -595,6 +592,111 @@ function takeoverReserve(after) {
   return row('Rest bei 51 % nach Monatswechsel','<span class="'+(after<0?'loss':'gain')+'">'+unitMark(after)+'</span>')
 }
 
+// Reveal a regular control without clicking it or arming it for a repeated Enter key.
+function revealGoalControl(win,action) {
+  const control=win?.querySelector('[data-action="'+action+'"]')
+  if(!control) return
+  const fold=control.closest('details')
+  if(fold) fold.open=true
+  control.scrollIntoView({block:'center',inline:'nearest'})
+}
+
+// The crate opens the menu. The rest of the same tile opens the order book.
+function goalEntrance(win) {
+  if(floorPlan) return [$('#planToggle'),tr('Bauen')]
+  const id=win.dataset.kind
+  if(['lab','labTree','labMachines','patents'].includes(id)) {
+    const path=id==='patents'?tr('Forschung')+' › '+tr(titles.patents):tr('Forschung')
+    return [$('[data-deal=lab]'),path]
+  }
+  if(id==='account') return [$('#account'),tr(titles.account)]
+  const item=id==='worker'?'crew':id==='market'&&!win.classList.contains('overview')?'buying':id
+  const menu=Object.keys(deskMenus).find(k=>deskMenus[k].includes(item))
+  if(!menu) {
+    // Infrastructure, works and holdings are also accessible through the district map.
+    const routes={water:[atlasTabs.routes,'Hafen & Umwelt'],rail:[atlasTabs.routes,'Gleisanschluss'],
+      plant:[atlasTabs.works],land:[atlasTabs.land],district:[atlasTabs.land,'Stammwerk erweitern'],
+      groupDesk:['Konzernübersicht'],mayor:[atlasTabs.town]}
+    const route=routes[id],tool=toolButton(route?'region':id)
+    if(!tool) return []
+    return [tool,[tool.querySelector('span').textContent,...(route||[]).map(name=>tr(name))].join(' › ')]
+  }
+  const label=tr(deskLabels[item]||titles[item])
+  if(menu==='order') {
+    if(item==='order') return [orderTrigger,label]
+    if(item==='product'&&$('#deals').icons) return [orderTrigger,tr(titles.order)+' › '+tr('Neue Aufträge')]
+    return [orderTrigger.querySelector('.order-shortcut'),tr('Aufträge')+' › '+label]
+  }
+  const header=$('header [data-panel="'+menu+'"]')
+  const name=header.textContent.trim()
+  return [header,name===label?label:name+' › '+label]
+}
+
+// A control inside a machine window can be found again by clicking the machine on the floor.
+function goalMachinePoint(machine) {
+  const hit=hits.find(h=>floorMachine(state,h)===machine)
+  if(!hit) return
+  const rect=world.getBoundingClientRect()
+  for(const height of [.58,.4,.72]) {
+    const u=hit.u+hit.w/2,v=hit.v+hit.h*height
+    const x=rect.left+camera.x+u*camera.scale,y=rect.top+camera.y+v*camera.scale
+    if(mapHit(u,v)===hit&&document.elementFromPoint(x,y)===world) return [x,y]
+  }
+}
+
+// A short click ripple is purely illustrative. No menu opens and existing keyboard focus stays put.
+function showGoalRoute(source,action) {
+  const win=panels.lastElementChild
+  if(!floorPlan&&(!win||win===source||win.dataset.kind==='career')) return
+  if(action.startsWith('catalog:')&&source.querySelector('[data-goal=brand]'))
+    revealGoalControl(win,'imprint:'+catalogId)
+  if(win?.dataset.kind==='shift') revealGoalControl(win,'talks')
+  const machine=inspectedMachine(state,win)
+  const [entry,path]=goalEntrance(win)
+  if(!machine&&!entry) return
+  if(entry?.closest('#deals')) entry.scrollIntoView({block:'nearest',inline:'nearest'})
+  const cue=document.createElement('div')
+  cue.className='goal-route'
+  cue.setAttribute('role','status')
+  const label=document.createElement('span')
+  if(machine) cue.setAttribute('aria-label',win.querySelector('.title span').textContent)
+  else label.textContent=path
+  cue.append(label)
+  document.body.append(cue)
+  const start=performance.now()
+
+  // Wait for the newly framed floor to expose a clickable part of the machine.
+  function place(now) {
+    if(!cue.isConnected) return
+    if(panels.lastElementChild!==win) return cue.remove()
+    let point
+    if(machine) point=flowFrame?.target===machine&&goalMachinePoint(machine)
+    else {
+      const r=entry.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+      if(entry.contains(document.elementFromPoint(x,y))) point=[x,y]
+    }
+    if(!point) {
+      if(now-start<450) return requestAnimationFrame(place)
+      return cue.remove()
+    }
+    const [x,y]=point
+    cue.style.left=x+'px'
+    cue.style.top=y+'px'
+
+    // On a phone the bottom row sits directly against the window's action buttons.
+    if(!machine) {
+      const half=label.offsetWidth/2+6
+      const beside=y>innerHeight/2&&x+28+2*half<innerWidth
+      cue.classList.toggle('beside',beside)
+      cue.classList.toggle('above',!beside&&y>innerHeight/2)
+      if(!beside) label.style.left=Math.max(half-x,Math.min(innerWidth-half-x,0))+'px'
+    }
+    cue.classList.add('visible')
+  }
+  requestAnimationFrame(place)
+  setTimeout(()=>cue.remove(),2000)
+}
+
 function guideAction(s,command,arg,win) {
   if(command==='recall') {
     const tip=replayEvent(s,decodeURIComponent(arg))
@@ -622,8 +724,8 @@ function guideAction(s,command,arg,win) {
     if(o&&activeMachines(s).includes(o)) openService(s,o)
   }
   if(arg.startsWith('job-')) {
-    const role=Number(arg.slice(4))
-    win.lineVacancy=win.lineVacancy===role?null:role
+    openPanel('hire')
+    revealGoalControl($('#win-hire'),'advertiseJob:'+lineJobs[Number(arg.slice(4))])
   }
   if(arg.startsWith('line-')||arg.startsWith('bench-')) {
     const machine=arg.startsWith('bench-')?lineBench(s,Number(arg.slice(6))):lineMachine(s,Number(arg.slice(5)))
@@ -633,13 +735,10 @@ function guideAction(s,command,arg,win) {
     }
   }
   if(arg==='compare') showOffer()
-  if(arg==='spot') {
-    const offer=win.querySelector('[data-fold="series-spot"]')
-    if(offer) {
-      offer.open=true
-      offer.querySelector('summary').focus()
-      offer.scrollIntoView({block:'start'})
-    }
+  if(arg.startsWith('spot-')) {
+    const id=Number(arg.slice(5))
+    showOffer(id)
+    revealGoalControl($('#win-product'),'spot:'+id)
   }
   if(arg==='air') {
     focusInspection(s,'Abluft',true)
@@ -663,7 +762,7 @@ function guideAction(s,command,arg,win) {
 
 function goalHelp(arg='') {
   if(arg==='compare') return tr('Sortiert die Angebote nach Gewinn pro Monat. Du entscheidest, was du annimmst.')
-  if(arg==='spot') return tr('Zeigt Gewinn und Kosten für 24 Stück. Erst die Bestätigung startet den Auftrag.')
+  if(arg.startsWith('spot-')) return tr('Zeigt den Tagespreis für 24 Stück in den Kundenanfragen. Dort kannst du den Auftrag annehmen.')
   if(arg==='air') return actionHelp('overlay','Abluft')
   if(arg==='dock') return actionHelp('panel','water')
   if(openingHelp(arg)) return tr(openingHelp(arg))
@@ -671,7 +770,7 @@ function goalHelp(arg='') {
   if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(arg.startsWith('order-')) return actionHelp('panel','order')
   if(arg.startsWith('care-')) return tr('Zeigt die Wartung an dieser Maschine. Du entscheidest, wann sie stillsteht.')
-  if(arg.startsWith('job-')) return tr('Stelle ausschreiben')+' · '+tr(lineJobs[Number(arg.slice(4))])
+  if(arg.startsWith('job-')) return tr('Bewerbungen')+' · '+tr(lineJobs[Number(arg.slice(4))])
   if(arg.startsWith('bench-')) return tr('Packtisch')+' · '+actionHelp('panel','object')
   if(arg.startsWith('line-')) return tr('Zeigt Maschine, Besetzung und Auftrag der neuen Fertigung.')
   if(arg==='reorder') return tr('Einkaufsautomatik')

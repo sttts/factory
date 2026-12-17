@@ -50,6 +50,8 @@ document.addEventListener('input',e=>{
 
 // Keep a short history on the window, never on a saved company or on a machine index.
 function productNavigation(win,action) {
+  // A learning goal opens the ordinary desk. Closing it uncovers the goal already on the stack.
+  if(win.dataset.kind==='guide') return
   const [command,target]=action.split(':')
   if(command==='volumes'&&win.dataset.kind==='volumes') return
   const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','proposalParts','readTech','upgradePath','locateTool','sector']
@@ -438,15 +440,12 @@ function currentTerms(s,id) {
   if(!seen.has(id)) seen.set(id,s.contracts[id])
   return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
-function spotOrderButton(s,id,label='Tagespreis') {
-  return button(label+' · 24 × '+unitMark(s.prices[id]),'spot:'+id)
-}
 function offerActions(s,id,taken) {
   const queued=s.job||s.orderQueue.length
   const o=s.contracts[id]
   const action=o.declined?tradeCopy.declined:taken?'Angenommen':s.orderQueue.length?'In Warteliste aufnehmen':
     queued?'Als nächsten Auftrag annehmen':'Jetzt annehmen'
-  const spot=spotOrderButton(s,id)
+  const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
   if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
   const accept=button(action,'accept:'+id,taken||o.declined)
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''

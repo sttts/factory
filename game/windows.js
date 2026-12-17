@@ -726,6 +726,20 @@ function applicationNote(w) {
   return w.application?'<br><small>'+asides.earlierTrade+' · '+previousTrades[w.application.story]+'</small>':''
 }
 
+// The same trades are available through the inbox before and after a production line is built.
+function vacancyList(s) {
+  const available=lineJobs.filter(job=>!s.jobAds?.includes(job)&&!s.applicants.some(w=>w.job===job))
+  if(!available.length||s.workers.length>=staffLimit(s)) return ''
+  const target=s.lines.find(l=>!l.done)
+  const {candidates}=lineHiring(s,nextLineCrew(s,target))
+  const postings=available.map(job=>{
+    const sub=candidates.get(job)
+    return group(button('Stelle ausschreiben · '+job,'advertiseJob:'+job),
+      sub?button('Als Vertretung · '+sub.name,'showApplicant:'+sub.serial):'')
+  })
+  return panelFold('vacancies','Stelle ausschreiben',postings.join(''))
+}
+
 function mailPanel(s,win={}) {
   const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
   if(win.hireQuote) return head
@@ -736,7 +750,7 @@ function mailPanel(s,win={}) {
   const seen=new Set()
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
-    (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+
+    (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+vacancyList(s)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
     s.applicants.map((w,i)=>{

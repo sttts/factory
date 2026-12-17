@@ -270,6 +270,9 @@ function openPanel(id,subject) {
   // Restore the route or lot's map when its facilities window closes.
   if(previous!==win&&['rail','water','shipping','lab','bank'].includes(id)) win.atlasPage=atlasPage()
   panels.append(win)
+
+  // A reused desk may still carry a back button from an earlier product comparison.
+  if(previous?.dataset.kind==='guide'&&win.previousProduct) setProductReturn(win)
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
@@ -279,10 +282,7 @@ function openPanel(id,subject) {
     win.albumFirst=subject==='album'
     if(subject!=='album') delete win.careerChapter
   }
-  if(id==='guide') {
-    win.proposal=subject?.target
-    delete win.lineVacancy
-  }
+  if(id==='guide') win.proposal=subject?.target
   if(id==='hire') {
     delete win.hireQuote
     delete win.hireReceipt
@@ -329,8 +329,8 @@ function openPanel(id,subject) {
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
   if(id==='management'&&previous!==win) {
-    win.decisionSource=previous
-    win.decisionScroll=previous?.querySelector('.content').scrollTop
+    win.decisionSource=previous?.dataset.kind==='guide'?null:previous
+    win.decisionScroll=win.decisionSource?.querySelector('.content').scrollTop
   }
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
@@ -862,6 +862,7 @@ function setSpeed(n) {
   for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
 }
 document.addEventListener('click',e=>{
+  $('.goal-route')?.remove()
   sceneDirty=true
   const btn=e.target.closest('button')
   if (!btn) return
@@ -876,6 +877,7 @@ document.addEventListener('click',e=>{
     const win=btn.closest('.window')
     const entry=win&&productNavigation(win,btn.dataset.action)
     act(win,btn.dataset.action)
+    if(win?.id==='win-guide') showGoalRoute(win,btn.dataset.action)
 
     // On a phone the map shares the screen with a shorter version of the same panel.
     const opensRoute=/^(supplyRoute|editRoute):/.test(btn.dataset.action)
@@ -1129,6 +1131,11 @@ window.addEventListener('keyup',e=>keys.delete(e.key))
 window.addEventListener('blur',()=>keys.clear())
 world.oncontextmenu=moveHandle.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keydown',e=>{
+  // Holding Enter while opening a window must never confirm the newly focused purchase or switch.
+  if(e.key==='Enter'&&e.repeat&&e.target.closest('button')) {
+    e.preventDefault()
+    return
+  }
   if(registry.open||games.open||e.target===document.getElementById('language')) return
   if(e.key==='Escape'&&!callOptions.hidden) {
     closeCallOptions(true)

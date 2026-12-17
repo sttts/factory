@@ -53,7 +53,9 @@ def play(engine, width, height):
             open_item('#win-career [data-fold=all-goals] > summary')
         act('career', 'ambition:brand')
         open_item('#win-career .goal-card[aria-current] button:last-child')
-        act('guide', 'imprint:0')
+        act('guide', 'catalog:0')
+        assert not js('!!state.houseMark')
+        act('catalog', 'imprint:0')
         assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")
         js("""()=>{
             const s=state

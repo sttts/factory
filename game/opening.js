@@ -199,7 +199,7 @@ function openingGuide(s,goal,step,card) {
   // Follow the moving load without offering a construction plan before the cart is involved.
   if(step==='flow') {
     const tip=truck?'Das Material ist bezahlt. Folge der Lieferung zur Fabrik.':'Die Fertigung läuft an. Als Nächstes holt der Teilewagen die ersten Teile ab.'
-    return card('fleet',goal.title,tip,[truck||machine],'',material(''),step)
+    return card('fleet',goal.title,tip,[orderLink(s.job),truck||machine],'',material(''),step)
   }
   // Keep the remaining step actionable while the optional comparison runs in the background.
   if(!openingCrossing(s)) return card('fleet',goal.title,
@@ -207,7 +207,7 @@ function openingGuide(s,goal,step,card) {
     [link('Engpässe','constraints'),button('Andere Ziele','guidePick')],'',material(''),step)
   const quote=singlePassage(s)&&!s.remodel?openingDoor(s):null
   const plan=quote&&!quote.issue&&canAddDoor(s)
-  const stagger=s.talks?button('Pausen versetzen · 0 M','talks'):''
+  const stagger=s.talks?link('Pausen regeln','shift'):''
   const build=plan?button(s.talks?'Tür und Pausen vergleichen':'Durchgang planen','compareDoor'):''
   const site=s.doorWork?.length?focus('Baustelle zeigen','doorSite'):''
   const action=build||stagger||site||link('Engpässe','constraints')

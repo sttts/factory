@@ -35,6 +35,14 @@ def play(engine, width, height):
                 page.keyboard.press('Enter')
             assert not errors, errors[:2]
 
+        def check_marker(selector):
+            marker = page.locator('.goal-route.visible')
+            marker.wait_for(timeout=2500)
+            assert marker.evaluate('''(el,selector)=>{
+                const r=el.getBoundingClientRect()
+                return !!document.elementFromPoint(r.x,r.y).closest(selector)
+            }''', selector), selector
+
         def chapters():
             fold = page.locator('#win-guide [data-fold=guide-stages]')
             if not fold.evaluate('e=>e.open'):
@@ -62,7 +70,7 @@ def play(engine, width, height):
         assert chapter.is_hidden()
         chapters()
         assert 'Die ersten Gewinne' in chapter.locator('h4').inner_text()
-        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'followGoal:truck'
+        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'followGoal:order-1'
         assert not page.locator('#win-guide [data-action=compareDoor]').count()
         capture('workshop')
 
@@ -81,6 +89,7 @@ def play(engine, width, height):
         act('guideStep:auto')
         assert js('serialize(state)') == before
         act('guideView:Verkehr')
+        check_marker('[data-tool=overlays]')
         assert js("overlay==='Verkehr' && panels.lastElementChild.id==='win-overlays'")
 
         # Every founding industry quotes a genuine order and a project that can be started now.
@@ -212,6 +221,9 @@ def play(engine, width, height):
         guide(browse=True)
         act('guideAuto:buying')
         assert js("panels.lastElementChild.id==='win-management' && deskUnit===0 && deskRole==='buying'")
+        assert not page.locator('#win-management [data-action=resumeDesk]').count()
+        page.locator('#win-management .title [data-action=close]').click()
+        assert chapter.is_visible()
 
         # A first majority connects real depots. Following it does not dispatch a truck.
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
@@ -221,6 +233,7 @@ def play(engine, width, height):
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
+        check_marker('[data-tool=fleet]')
         assert js("fromSite===1 && toSite===0 && shippingMaterial===0 && !state.network.trips.length")
 
         # Freight takes the map temporarily. Closing it must restore the guide on the same chapter.
@@ -234,6 +247,7 @@ def play(engine, width, height):
         assert js('[state.money,camera.u,camera.v,camera.zoom]') == before
         assert 'Der Konzernchef' in chapter.locator('h4').inner_text()
         act('groupView:bids')
+        check_marker('[data-tool=region]')
         assert js("$('#win-groupDesk').groupPage==='bids'")
 
         # Looking at strategy before and after the seventh majority must never close free play.
@@ -248,6 +262,7 @@ def play(engine, width, height):
         capture('empire')
         assert '7 / 7' in page.locator('#win-guide').inner_text()
         act('patentOffice')
+        check_marker('[data-deal=lab]')
         assert js("panels.lastElementChild.id==='win-patents' && !state.lost")
         assert not errors, errors
 

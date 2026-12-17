@@ -32,7 +32,7 @@ test('each opening follows the delivery before the first load introduces the sha
   for(const [title,score,first,second,next] of rows) {
     assert.equal(title,'Ersten Auftrag verfolgen')
     assert.equal(score,'')
-    assert.equal(first,'flow followGoal:truck')
+    assert.equal(first,'flow followGoal:order-1')
     assert.equal(second,'Durchgang verbessern')
     assert.equal(next,'layout compareDoor')
   }

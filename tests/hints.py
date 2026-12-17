@@ -46,13 +46,17 @@ def check_priorities(browser):
     page.locator('#win-press0 .title [data-action=close]').tap()
     star.tap()
     page.locator('#deskMenu [data-destination=guide]').tap()
-    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:truck'
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:order-1'
+    location = guide.locator('[data-action="followGoal:truck"]').first
+    assert visible_action(location)
     assert not guide.locator('[data-action=compareDoor]').count()
-    primary.tap()
+    location.tap()
     js('for(let i=0;i<60*7;i++) tick(state,step/secondsPerDay);updateUI(true)')
-    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:machine'
+    assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:order-1'
+    location = guide.locator('[data-action="followGoal:machine"]').first
+    assert visible_action(location)
     assert not guide.locator('[data-action=compareDoor]').count()
-    primary.tap()
+    location.tap()
     js('for(let i=0;i<60*15;i++) tick(state,step/secondsPerDay);updateUI(true)')
     assert js('state.cart.load>0 && state.cart.stopped && !speed && state.money===foundingCash')
 

@@ -133,17 +133,20 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                   star.dataset.score==='' && star.lastElementChild.textContent===goal && star.getAttribute('aria-label').endsWith(goal) &&
                   head.dataset.score==='' && head.querySelector('b').textContent===goal && !head.querySelector('.goal-score')
             }"""), (width, height, lang)
-            assert primary.inner_text() == js("tr('Anlieferung zeigen')"), (width, lang)
-            assert primary.get_attribute('data-action') == 'followGoal:truck'
+            assert primary.inner_text() == js("tr('Auftrag zeigen')"), (width, lang)
+            assert primary.get_attribute('data-action') == 'followGoal:order-1'
             assert not panel.locator('[data-action=compareDoor]').count()
             translated = js(help_texts)
             assert all(translated) and all((text in german) == (lang == 'de') for text in translated)
         if '--capture' in sys.argv:
             page.screenshot(path=Path(gettempdir()) / f'factory-guide-{width}.png')
 
-    # Follow the inbound material at no cost. Only confirming the preview builds a door.
+    # The first click opens the real order. The second shortcut just follows the lorry.
     assert js('state.money===foundingCash&&state.doors.size===1')
     primary.click()
+    assert js("document.querySelector('#win-order').expandedOrder===state.job && !floorPlan")
+    page.locator('#win-order .title [data-action=close]').click()
+    panel.locator('[data-action="followGoal:truck"]').first.click()
     assert js('state.money===foundingCash&&!floorPlan&&panels.lastElementChild.id==="win-guide"')
     js('for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay);updateUI(true)')
     assert js('state.cart.load>0 && state.cart.stopped')
@@ -153,8 +156,11 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()
     assert js('state.money===foundingCash-25&&state.doors.has(6)&&state.remodel')
-    assert primary.get_attribute('data-action') == 'talks'
-    assert primary.inner_text() == 'Pausen versetzen · 0 M'
+    assert primary.get_attribute('data-action') == 'panel:shift'
+    assert primary.inner_text() == 'Pausen regeln'
+    primary.click()
+    assert js('state.talks') and page.locator('#win-shift [data-action=talks]').is_visible()
+    page.locator('#win-shift .title [data-action=close]').click()
     assert goal.get_attribute('data-score') == '0 / 2' and not panel.locator('.workshop-choices i').count()
 
     # Empty both stores after delivery and let the press report the actual shortage.
