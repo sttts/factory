@@ -127,7 +127,7 @@ function executive(s,role) {
 }
 function buyerQuotes(s) {
   const current=executive(s,'buying')
-  const reserve=operatingReserve(s)
+  const reserve=investmentReserve(s)
   return (current?[current]:mandates.buying.slice(1)).map(([name,,,salary])=>({
     name,salary,left:bankAmount(s.money-reserve-(current?0:3*salary))
   }))

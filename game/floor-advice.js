@@ -157,7 +157,7 @@ function patentUse(s,key) {
   const hire=office.lawyers<=patentWorkload(s)
   if(hire&&office.lawyers===lawyers.length) return
   const cost=patentCost(key)+(hire?lawyerFee+patentReview*lawyerWage:0)
-  const left=bankAmount(s.money-cost-operatingReserve(s))
+  const left=bankAmount(s.money-cost-investmentReserve(s))
   if(left<0) return
   const grant=s.month+patentReview,expiry=grant+patentTerm
   const capacity=Math.floor(Math.min(demandFor(s,id),productionPace(s,id).rate))

@@ -32,7 +32,7 @@ function operatingQuarter(s) {
   return tradingWindow(s,3,'operating')
 }
 function operatingReserve(s) {
-  return cashNeededUntil(s,s.month+3,purchaseBudget(s).committed)
+  return reserveCalendar(s).limit
 }
 function provenPair(s) {
   return !!paidPair(s,true)
@@ -445,20 +445,12 @@ function careerFirst(s,key,facts={}) {
   celebrate(s,careerTitles[key]+' · '+subject,'career','career:'+key,event.month)
 }
 
-// Liquidity is independent of past profit. Test only after all bills due today have cleared.
-function checkReserve(s) {
+// Test the final balance after simultaneous receipts, loan repayments and payroll.
+function checkReserve(s,force=true) {
   if(s.lost||s.design||s.trial) return
-  if(!careerDone(s,'reserve')) {
-    const required=operatingReserve(s)
-    if(s.money<required) return
-    careerFirst(s,'reserve',{amount:s.money,required})
-  }
-
-  // Credit an earlier reserve at the next review, independently of the pinned goal.
-  const first=s.achievements?.chapter1
-  if(!first||first.time>=s.time||careerDone(s,'chapter2')) return
-  const proof=s.achievements?.reserve
-  careerFirst(s,'chapter2',proof?{cash:proof.amount,required:proof.required}:{})
+  const status=observeReserve(s,force)
+  if(status?.days===reserveDays&&!careerDone(s,'reserve'))
+    careerFirst(s,'reserve',{amount:status.cash,required:status.limit,since:status.since})
 }
 
 // The monthly report is denominated in booked receipts and expenses. A draw, share issue

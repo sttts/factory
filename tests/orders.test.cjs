@@ -341,7 +341,7 @@ test('one tick can announce last month’s profit and this month’s gifts witho
   assert.deepEqual(after.achievements,before.achievements)
   assert.deepEqual(Array.from(after.noticeBoard,n=>[n.key,n.time,n.month]),[
     ['career',undefined,undefined],['career:profit',30,0],['extra:Gold',30,1],
-    ['tribute:chef-stein',30,1],['career:reserve',30,1]
+    ['tribute:chef-stein',30,1]
   ])
 
   // The reserve is measured after this month's payroll and utilities, separately from last month's profit.
@@ -349,7 +349,9 @@ test('one tick can announce last month’s profit and this month’s gifts witho
   assert.equal(after.achievements.profit.amount,42.58)
   assert.equal(after.achievements.profit.month,0)
   assert.equal(after.money,100021.58)
-  assert.equal(after.achievements.reserve.amount,after.money)
+  assert.equal(after.achievements.reserve,undefined)
+  assert.equal(after.finance.reserve.history.at(-1).cash,after.money)
+  assert.equal(after.finance.reserve.since,0)
 })
 
 test('reject invalid dates, dated warnings and synthetic celebration cards on reload',()=>{

@@ -72,15 +72,15 @@ test('capital calls stay in the paper while stale catch-all warnings retire on r
     s=deserialize(serialize(s))
     const restored=s.noticeBoard.length===1&&s.noticeBoard[0].key==='renew:1'&&!Object.keys(s.achievements||{}).length
 
-    // The first real close earns the reserve certificate. A second call and reload must add no further alerts.
+    // The first payroll takes the balance below the floor. Neither this nor a second call deserves an alert.
     s.time=MONTH
     monthEnd(s)
     rescueCall(s,plantAt(s,2))
     const text=serialize(s)
     s=deserialize(text)
     const p=plantAt(s,1)
-    ;[quiet,!strip,restored,serialize(s)===text,s.noticeBoard.map(n=>n.key).join()==='renew:1,career:reserve',
-      s.achievements.reserve.amount===279,s.achievements.reserve.month===1,s.history[0].month===0,s.history[0].profit===0,
+    ;[quiet,!strip,restored,serialize(s)===text,s.noticeBoard.map(n=>n.key).join()==='renew:1',
+      reserveStatus(s).cash===279,!careerDone(s,'reserve'),s.history[0].month===0,s.history[0].profit===0,
       s.messages.some(m=>m.text.includes('Kapital gesucht')),
       s.news[0].industry[0].id===2,s.news[1].industry[0].id===1,!rescueRisk(s,p),!rescueRisk(s,plantAt(s,2)),
       tradeShares(s,p,1),holding(p)===1,rescueRisk(s,p)==='Beteiligung · 1 %',tradeShares(s,p,-1),!rescueRisk(s,p)]

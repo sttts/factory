@@ -45,10 +45,13 @@ test('a 90 M project after the bonus still needs the 95 M cell, supplies and wag
     advance(s,421)
     const paid=openingInvestment(s)
     rows.push(s.achievements.receipt.amount,paid.budget.affordable,paid.actions[0].includes('followGoal:lab'))
+    s.money=paid.budget.required
+    const funded=openingInvestment(s)
+    rows.push(paid.budget.minimum>0,funded.budget.affordable,funded.actions[0].includes('followGoal:lab'))
     rows
   `)
   assert.deepEqual([...result],[true,264.43,true,1,90,2,95,24,true,true,true,false,true,true,true,
-    33.2,true,true,360,true,false,360,true,true])
+    33.2,true,true,360,true,false,360,false,false,true,true,true])
 })
 
 test('research, tooling, stored parts and prepaid deliveries are never charged twice',()=>{
@@ -97,7 +100,7 @@ test('the low point precedes receipts and a stalled line never invents a payday'
       later.minimum>q.minimum,later.minimum<earlier.minimum,earlier.affordable,
       stopped.issue,stopped.due,stopped.minimum,stopped.wages,stopped.affordable]
   `)
-  assert.deepEqual([...result],[true,true,false,true,true,true,true,'Streik',null,null,null,false])
+  assert.deepEqual([...result],[true,true,false,true,true,true,false,'Streik',null,null,null,false])
 })
 
 test('each founding industry quotes its own project and only missing equipment',()=>{
@@ -121,12 +124,16 @@ test('each founding industry quotes its own project and only missing equipment',
 test('a concurrent line reserves its own first lot and three months of extra wages without a sale',()=>{
   const results=guide(`
     const s=startShift()
+    const minimum=parallelReserve(s,230,6)
+    const staffedMinimum=parallelReserve(s,230,0)
+    s.liabilities=300
     const before=serialize(s)
     const staffed=parallelReserve(s,230,0)
     const newCrew=parallelReserve(s,230,6)
     const cheaper=parallelReserve(s,160,6)
     ;[newCrew.lot.product,newCrew.firstLot>0,newCrew.due-s.month,bankAmount(staffed.minimum-newCrew.minimum),
-      bankAmount(cheaper.minimum-newCrew.minimum),before===serialize(s)]
+      bankAmount(cheaper.minimum-newCrew.minimum),before===serialize(s),
+      minimum.required===staffedMinimum.required,bankAmount(newCrew.required-minimum.required)]
   `)
-  assert.deepEqual([...results],[0,true,3,18,70,true])
+  assert.deepEqual([...results],[0,true,3,18,70,true,true,84])
 })

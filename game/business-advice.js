@@ -52,12 +52,12 @@ function businessAdvice(s) {
   if(routineSuggested(s,'buying'))
     add('expansion','manage.buying',67,'listen',{role:'buying',buyerGap:buyerShortfall(s)})
 
-  // Leave the next bills and another payroll intact. Neither invoices nor unused credit are cash.
+  // Keep ordinary follow-up orders available while the owner builds the investment reserve.
   if(s.deliveries||!s.autoOrder) {
     const {committed}=purchaseBudget(s)
-    const budget=s.money-investmentReserve(s,cash,wages,committed)
+    const budget=s.money-orderReserve(s,cash,wages,committed)
     followOnCall(s,add,budget,committed)
-    if(s.deliveries) investmentCalls(s,add,budget)
+    if(s.deliveries) investmentCalls(s,add,bankAmount(s.money-investmentReserve(s,{committed})))
   }
   return calls.sort((a,b)=>b.rank-a.rank)
 }
@@ -143,7 +143,7 @@ function investmentCalls(s,add,budget) {
   if(target?.key==='paidCash') return
   const developed=researchEvidence(s)!==undefined
   if(budget>0&&!s.research&&(!goal||goal==='invention')&&
-    (goal||developed||operatingQuarter(s)>0&&s.money>=operatingReserve(s))) {
+    (goal||developed||operatingQuarter(s)>0)) {
     const firstTech=productTech(startingIndustries[s.foundingProduct??0].next)
     const pinned=target?.key==='invention'&&target.tech!=null
     const options=pinned?[target.tech]:[s.researchGoal,firstTech]

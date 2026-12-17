@@ -67,6 +67,7 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     ${quarter}
     const unstaffed=offer()
     for(let i=0;i<3;i++) hire(s,0)
+    s.liabilities=300
     const q=parallelBudget(s)
     s.overdraft.limit=500
     s.money=q.required-1
@@ -76,9 +77,9 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     if(before!==serialize(s)) throw Error('The preview mutated the company')
     s.money++
     const ready=offer()
-    s.liabilities=1
+    s.liabilities++
     const bills=offer()
-    s.liabilities=0
+    s.liabilities--
     s.remodel={}
     ;[!early,!unstaffed,!low,pinned.funding.required===q.required,ready.parallel.required===q.required,!bills,!offer()]
   `)
@@ -194,6 +195,7 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     dispatch(s)
     s.skills.push(1)
     s.money=1000
+    s.liabilities=300
     s.prices[1]=.1
     const order=s.contracts[1]
     order.price=10
@@ -204,7 +206,7 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     order.price=.1
     ;[orderCost(s,marketLot(s,1)).net<0,q.profit===cost.net,q.price===purchase,
       q.required>Math.ceil(purchase+investmentReserve(s)),q.payment===4,
-      q.required===Math.ceil(purchase+4*(payroll(s)+costOfEnergy(s))),goalFunding(s,goal).profit<0]
+      q.required===Math.ceil(purchase+s.liabilities+4*(payroll(s)+costOfEnergy(s))),goalFunding(s,goal).profit<0]
   `)
   assert.ok(flags.every(Boolean))
 })
@@ -212,6 +214,7 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
 test('paid goals keep a reserve for running orders, wages and bills and resume at the threshold',()=>{
   const flags=run(`
     const s=startShift(),p=plantAt(s,1)
+    s.liabilities=300
     const expansion={p,price:stakeValue(p,51)}
     const comparison={personal:p,connection:{p}}
     const check=(key,extra={})=>{
