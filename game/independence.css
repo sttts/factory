@@ -1,0 +1,76 @@
+/* A single illustrated card is shared by the goal and its preview. */
+.independence { display:grid; gap:7px; grid-template-columns:minmax(0,1fr); font-variant-numeric:tabular-nums }
+.independence>.factory { width:90px; justify-self:center }
+.independence+.group,.independence+p { margin:10px 0 }
+.independence+.group button,.independence+p+.group button { min-width:0 }
+.window.guide .independence>.row { margin:0; font-size:14px }
+.independence>.row .loss { font-weight:700 }
+.independence b { overflow-wrap:anywhere }
+
+/* The routine list links to ordinary controls. A tick records a live setting, never an action on this card. */
+.independence[data-step=routines] { gap:0; padding-block:4px }
+.content .independence button[data-action] {
+  display:flex; text-align:left; justify-content:space-between; gap:6px; min-height:51px; padding:5px 0;
+  background:none; border:0; border-radius:0; box-shadow:none; font-size:clamp(14px,5cqi,15px)
+}
+.content .independence button[data-action]+button { border-top:1px dashed #cda769 }
+.content .independence button[data-action]:is(:hover,:focus-visible) { background:#e4f2f6 }
+.independence button::after { content:"›"; font:800 21px/1 system-ui }
+.independence button img { width:clamp(34px,13cqi,43px); height:42px; object-fit:contain; flex:none }
+.independence button>span { flex:1; min-width:0 }
+.independence button small { display:block; font-size:clamp(12px,4cqi,13px); color:#714a2b; font-weight:400 }
+.independence button :is(strong,b) { max-width:42%; font-size:clamp(13px,4.5cqi,14px); text-align:right }
+.independence button strong { display:flex; align-items:center; gap:4px }
+.independence button i {
+  flex:none; width:18px; border-radius:50%; text-align:center; font:800 13px/18px system-ui; background:#157452; color:white
+}
+
+/* The bank balance and the dated threshold use the same vertical scale. */
+.reserve-balance,.project-running { display:flex; align-items:center; gap:10px }
+.reserve-balance img,.project-running :is(img,svg) { width:34%; max-height:80px; object-fit:contain; flex:none }
+.reserve-balance>div>div { margin:3px 0; font:bold 23px/1.1 Georgia,serif; letter-spacing:-.6px }
+.reserve-plot { position:relative }
+.reserve-plot svg { width:100%; height:68px; display:block }
+.reserve-plot>b {
+  position:absolute; right:0; transform:translateY(-56%); color:#874110; border-radius:4px;
+  padding:1px 5px; background:#fff3d4; font-size:12px
+}
+.reserve-months { display:flex; color:#744a2c; text-align:center; font-size:13px; font-weight:bold }
+.reserve-months span { flex:1 }
+.reserve-months i { font-style:normal }
+
+/* Savings and lab progress have different denominators. Only one of the two appears at a time. */
+.project-pair { display:flex; align-items:center; justify-content:center; text-align:center; gap:4px; font-size:14px }
+.project-pair>div { display:grid; justify-items:center; align-self:stretch; grid-template-rows:auto 1fr auto; flex:1; gap:2px }
+.project-pair :is(canvas,img,svg) { width:84px; height:62px; object-fit:contain }
+.project-pair i { color:#08705b; align-self:start; margin-top:10px; font:bold 32px/1 system-ui }
+.project-pair small,.project-running span { display:block; font-weight:400 }
+.project-machine { text-align:center; font-size:13px; color:#724a28 }
+.reserve-key { display:flex; justify-content:space-between; flex-wrap:wrap; gap:3px; font-size:13px }
+.reserve-key b:last-child { color:#11604e }
+.reserve-key b::before {
+  content:""; display:inline-block; width:11px; height:11px; margin-right:4px; border-radius:2px; background:#596e7c
+}
+.reserve-key b:last-child::before { background:#16826e }
+.reserve-fund {
+  display:flex; overflow:hidden; height:14px; border-radius:4px;
+  background:repeating-linear-gradient(130deg,#fff0ce 0 4px,#dfb98a 4px 8px)
+}
+.reserve-fund i:first-child { background:repeating-linear-gradient(130deg,#58697a 0 4px,#697d8b 4px 8px) }
+.reserve-fund i:last-child,.independence .meter i { background:linear-gradient(#5dc6af,#12866f) }
+.independence .meter { margin:0 }
+
+/* Keep the component separate until the on-machine animation takes over. */
+.goal-retrofit { display:grid; grid-template-columns:1.13fr 1fr; gap:6px; align-items:center; font-size:14px }
+.goal-retrofit>div:first-child { position:relative }
+.goal-retrofit canvas { width:100%; height:auto; display:block }
+.goal-retrofit div>canvas:has(+span) { width:90%; margin-top:15% }
+.goal-retrofit>div:first-child span { position:absolute; top:0; right:0; width:35%; text-align:center }
+.goal-retrofit>div:first-child span::after { content:"↓"; font:bold 24px/1 system-ui; color:#165e82 }
+.goal-retrofit>div+div { display:grid; justify-items:start; gap:5px; min-width:0 }
+.goal-retrofit>div+div>b:first-child { font-size:16px }
+.installed-stage { color:#164466; background:#d9ecf4; border-radius:5px; padding:3px 6px; font-weight:bold }
+.goal-retrofit .meter { width:100% }
+@media (pointer:coarse) {
+  .window.guide .independence+p+.group button { min-height:44px }
+}

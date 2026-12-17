@@ -156,3 +156,269 @@ function workshopProfit(s) {
   const {income,expenses}=s.runningMonth||{income:0,expenses:0}
   return '<b>Gewinn vor Steuern · '+dateAt(s.month)+'</b>'+workshopBars('Einnahmen',income,'Ausgaben',expenses,bankMark)
 }
+
+// The active goal and its preview both lead to the ordinary decision window.
+function independenceAdvice(s,goal) {
+  const render={routines:routineAdvice,reserve:reserveGoalAdvice,invention:projectAdvice,modernize:modernizationAdvice}[goal.key]
+  if(!render) return
+  const {picture,tip,actions,remark,machine,face}=render(s,goal.project)
+  const voice=workshopVoice(s,remark,machine,face)
+  return {picture:'<section class="workshop-picture independence" data-step="'+goal.key+'">'+picture+'</section>',
+    tip,actions,voice}
+}
+
+function workshopVoice(s,remark,machine,face='proud') {
+  if(!remark||machine?.worksId) return ''
+  let portrait=hildePortrait(face),name='Hilde Band · Vorzimmer'
+  if(machine) {
+    const line=machine.lineId&&s.lines.find(l=>l.id===machine.lineId)
+    const {worker,job}=operatorSlot(s,machine,line)
+    if(!worker) return ''
+    portrait=personnelFace(worker)
+    name=properName(worker.name)+' · '+job
+  }
+  return '<aside class="goal-voice'+(machine?' shop':'')+'">'+portrait+'<div><b>'+name+
+    '</b><p>„'+remark+'“</p></div></aside>'
+}
+
+// Every row opens its own switch. The large button goes to the first gap, even with partial service coverage.
+function routineAdvice(s) {
+  const {buy,orders,care,maintained,total,machine}=routineStatus(s)
+  const product=products[s.product],motors=workshopMotors(s)
+  const name=o=>o.name||buildables[o.type][0]
+  const target=machine||motors[0]
+  const technical=total>0&&maintained===total&&supervision(s,0,'technical')===1
+  const maintenance=technical?'routineDesk:technical':target?'followGoal:care-'+machineKey(target):'panel:production'
+  const destination=technical?'Technische Direktion':target?name(target)+' öffnen':'Fertigung'
+  const advising=[supervision(s,0,'buying')===1,supervision(s,0,'sales')===1,technical]
+  const tasks=[
+    [buy,'Einkauf',product.material,sampleImage(s.product,true),'guideAuto:buying',advising[0]?'Einkaufsleitung':'Einkauf öffnen'],
+    [orders,'Folgeaufträge',product.name,routineOrders,'guideAuto:sales',advising[1]?'Vertriebsleitung':'Kundenanfragen öffnen'],
+    [care,'Wartung',motors.map(name).join(' · ')||'Fertigung',routineTools,maintenance,destination]
+  ]
+  const next=tasks.findIndex(([enabled])=>!enabled)
+  const picture=tasks.map(([enabled,label,detail,icon,cmd],i)=>{
+    const pending=advising[i]?'Nur Vorschläge':i===2&&maintained?maintained+' von '+total:'Manuell'
+    const state=enabled?'<strong><i>✓</i>Automatik</strong>':'<b>'+pending+'</b>'
+    return button(icon+'<span>'+label+'<small>'+detail+'</small></span>'+state,cmd)
+  }).join('')
+  const tip=advising[next]?'Wähle »In Grenzen ausführen«, damit die Leitung nach deinen Vorgaben handelt.':[
+    'Lass den Einkauf rechtzeitig Material nachbestellen.',
+    'Lass Hilde den nächsten passenden Auftrag auswählen.',
+    target?'Schalte die automatische Wartung für jede Maschine ein.':'Richte zuerst eine Fertigung ein.'
+  ][next]||'Alle drei Routinen laufen. Jetzt kannst du eine Rücklage bilden.'
+  const remark=[
+    'Beim letzten Mal habe ich bestellt, als die Halle plötzlich so still war.',
+    'Den Auftrag mit Gewinn nehme ich gern. Den mit Verlust lege ich Ihnen zur Unterschrift vor.',
+    'Sollen wir die Lager ölen, wenn sie quietschen, oder erst, wenn man den Chef nicht mehr hört?'
+  ][next]||'Drei Unterschriften am Tag gespart. Ich vermisse schon die dritte.'
+  const actions=next<0?[]:[button(tasks[next][5],tasks[next][4])]
+  return {picture,tip,actions,remark,machine:next===2?target:null}
+}
+
+// A dashed threshold follows the actual bills. Gaps in the book stay blank, even when both ends are covered.
+function reservePlot(s,status) {
+  const {since,history,limit,cash,days}=status
+  const active=since!=null
+  const start=active?Math.max(since,s.time-reserveDays):s.time-reserveDays
+  const entries=history.filter(h=>h.time>=start&&h.time<s.time)
+  entries.push({time:s.time,cash,limit})
+  const values=entries.flatMap(h=>[h.cash,h.limit])
+  const low=Math.min(...values),high=Math.max(...values),range=Math.max(1,high-low)
+  const x=h=>(4+292*(h.time-start)/reserveDays).toFixed(1)
+  const y=n=>(34+50*((high+low)/2-n)/range).toFixed(1)
+  const runs=[]
+  for(const [i,sample] of entries.entries()) {
+    if(!i||Math.floor(sample.time)-Math.floor(entries[i-1].time)>1) runs.push([])
+    runs.at(-1).push(sample)
+  }
+  const line=(run,key)=>run.map(h=>x(h)+' '+y(h[key])).join('L')
+  const band=runs.map(run=>'M'+line(run,'cash')+'L'+line([...run].reverse(),'limit')+'Z').join('')
+  const now=x(entries.at(-1))
+  const graph='<svg aria-hidden="true" viewBox="0 0 300 68" preserveAspectRatio="none">'+
+    '<path d="M101 0V68M199 0V68" stroke="#cfb88e" stroke-dasharray="3 3"/>'+
+    '<path d="'+band+'" fill="currentColor" opacity=".14"/>'+
+    '<path d="'+runs.map(r=>'M'+line(r,'limit')).join('')+'H296" fill="none" stroke="#a96223" stroke-width="2" stroke-dasharray="5 3"/>'+
+    '<path d="'+runs.map(r=>'M'+line(r,'cash')).join('')+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>'+
+    '<circle cx="'+now+'" cy="'+y(cash)+'" r="4" fill="currentColor"/></svg>'
+  const labels=active?[1,2,3].map(n=>{
+    const checked=days>=n*MONTH
+    return '<span class="'+(checked?'gain':'')+'"><i>'+(checked?'✓':'○')+'</i> Monat '+n+'</span>'
+  }).join(''):'<span>Letzte 90 Tage</span>'
+  const stamp=active?row('Beginn',shipmentStamp(Math.floor(since))):''
+  const gap=status.interrupted
+  const reason=gap&&s.time-gap.time<reserveDays?row(gap.reason==='bills'?'Unterbrochen · Höhere Kosten':'Unterbrochen · Kasse gesunken',
+    shipmentStamp(Math.floor(gap.time))):''
+  return '<div class="reserve-plot '+(cash>=limit?'gain':'loss')+'">'+graph+
+    (active&&days<=2*MONTH?'<b style="top:'+y(limit)+'px">'+bankMark(limit)+'</b>':'')+
+    '</div><div class="reserve-months">'+labels+'</div>'+stamp+reason
+}
+
+function reserveGoalAdvice(s) {
+  const reserve=reserveStatus(s)
+  const {cash,limit,bills,days}=reserve
+  const short=bankAmount(limit-cash)
+  const picture='<div class="reserve-balance">'+reserveSafe+'<div><b>Eigene Kasse</b><div class="'+
+    (short>0?'loss':'gain')+'">'+bankMark(cash)+'</div><small><span>'+(bills>reserveMinimum?'Für drei Monate':'Mindestrücklage')+
+    '</span> · <b>'+bankMark(limit)+'</b></small></div></div>'+reservePlot(s,reserve)
+  const tip=short>0?'Es fehlen '+bankMark(short)+'. Sobald die Rücklage reicht, beginnen die drei Monate.':
+    days>=reserveDays?'Drei Monate geschafft. Der Überschuss steht für Forschung bereit.':
+      'Halte die Rücklage drei Monate ohne Unterbrechung.'
+  const remark=short>0?'Die Bank leiht uns gern Geld. Eigenes Geld leider nicht.':
+    'Ich habe die Löhne schon beiseitegelegt. Auf Ihrem Schreibtisch stand da noch »Ledersessel«.'
+  return {picture,tip,actions:[link('Zahlungskalender','cash')],remark,face:short>0?'brow':'proud'}
+}
+
+// Mount the same part as the floor renderer. Centre its socket on a transparent swatch for the lab and workshop.
+function partSample(s,machine,part) {
+  const {id}=part,era=shopEra(s),path=retrofitPath(s,machine)
+  const integrated=machineEra(portraitMachine(s,machine))===3
+  const key=['part',path[1].id,id,era,integrated].join('-')
+  return businessPicture(key,()=>{
+    const [x,y,scale]=({
+      drive:[90,112,5],ram:[157,155,4],robot:[108,166,2.85],guide:[128,55,4.5],tension:[143,122,2.4],
+      roller:[111,36,4],rollers:[111,36,4],scale:[131,75,3.3],sensor:[105,121,2.05]
+    })[id]||[104,105,2.5]
+    ctx.translate(x-125,y-130)
+    ctx.scale(scale,scale)
+    const mounts={[fittingSockets[id]]:[0,0,0]}
+    mountPart({path,mounts,integrated},id,era,1,false,true)
+  })
+}
+
+// The reserve and the investment share one scale. A negative balance increases the gap without drawing negative widths.
+function projectFunding({cash,limit},cost) {
+  const required=bankAmount(limit+cost),gap=bankAmount(required-cash)
+  const scale=Math.max(required,cash),free=Math.max(0,bankAmount(cash-limit))
+  const locked=Math.max(0,Math.min(cash,limit))
+  const legend='<div class="reserve-key"><b>Rücklage <span>'+bankMark(limit)+'</span></b>'+
+    '<b>Verfügbar <span>'+bankMark(free)+'</span></b></div>'
+  const bar='<div class="reserve-fund" aria-hidden="true"><i style="width:'+100*locked/scale+'%"></i>'+
+    '<i style="width:'+100*free/scale+'%"></i></div>'
+  const caption=gap>0?'<span class="loss">Es fehlen '+bankMark(gap)+'</span>':'<strong>✓ Finanzierung gesichert</strong>'
+  return legend+bar+row(bankMark(cash)+' von '+bankMark(required),caption)
+}
+
+function projectAdvice(s,plan) {
+  const {phase,tech,part,quote,machine,price,research,cost}=plan
+  if(tech==null) return {picture:chapterArt(1),tip:'Alle verfügbaren Projekte sind bereits bekannt.',
+    actions:[link('Forschung öffnen','lab')]}
+  const actions=[button('Forschung öffnen','readTech:'+tech)]
+  const sample=researchSample(tech),title=techniques[tech][0]
+  if(phase==='running') {
+    const progress=researchProgress(s)
+    const picture='<div class="project-running">'+sample+'<div><b>'+title+'</b>'+
+      '<span>'+Math.floor(100*progress)+' %</span></div></div>'+meter(100*progress)+
+      (part?row(part.part,bankMark(price)):'')
+    const tip=part?'Die Forschung ist bezahlt. Prüfe die Rücklage vor dem Einbau erneut.':
+      'Die Forschung ist bezahlt. Der Abschluss zählt.'
+    return {picture,tip,actions,remark:'Das Muster hält. Jetzt prüfen sie noch, ob das auch für den Zeitplan gilt.'}
+  }
+
+  // The next payable project can be a prerequisite. Name the combined outlay when more steps follow.
+  const reserve=reserveStatus(s)
+  const saving=bankAmount(reserve.limit+cost)>reserve.cash
+  const item=(icon,name,cost)=>'<div>'+icon+'<b>'+name+'</b><span>'+bankMark(cost)+'</span></div>'
+  const studies=research>researchQuote(s,tech).cost?title+'<small>Mit weiterer Forschung</small>':title
+  const pair=part?'<i aria-hidden="true">→</i>'+item(partSample(s,machine,part),part.part,price):''
+  const picture='<div class="project-pair">'+item(sample,studies,research)+pair+'</div>'+
+    (part?'<b class="project-machine">'+quote.name+'</b>':'')+projectFunding(reserve,cost)
+  const tip=phase==='future'?techIssue(s,tech)+' · Prüfe im Labor, welche Forschung zuerst möglich ist.':
+    part?saving?'Spare für Forschung und Einbau an dieser Maschine.':'Forschung und Einbau sind mit Rücklage bezahlbar.':
+      saving?'Spare für die Forschung. Die Rücklage bleibt für den Betrieb.':'Die Forschung ist mit Rücklage bezahlbar.'
+  const remark=phase==='future'?'Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.':
+    saving?'Die Forscher hätten das Geld gern heute. Die Belegschaft hätte am Freitag gern ihr Gehalt.':
+      'Ich habe es zweimal nachgerechnet. Diesmal bleibt sogar Geld für die Löhne.'
+  actions.push(link('Zahlungskalender','cash'))
+  return {picture,tip,actions,remark,face:saving?'brow':'proud'}
+}
+
+function modernizationAdvice(s,plan) {
+  const {machine,part,quote,phase,tech,cost}=plan
+  if(!machine||!part) return {picture:chapterArt(1),actions:[link('Maschinen aufrüsten','labMachines')],
+    tip:phase==='done'?'Das erste gute Teil ist fertig.':'Prüfe, welche Maschine du als Nächstes ausbauen kannst.'}
+  const actions=[button(quote.name+' öffnen','inspectRetrofit:'+quote.key)]
+  const installed=phase==='trial'||phase==='done',building=phase==='building'
+  const machineView='<canvas aria-hidden="true" data-goal-machine="'+quote.key+'"></canvas>'
+  const newPart=installed||building?'':'<span>'+partSample(s,machine,part)+'</span>'
+  const stage=(installed?'':stageNumbers[quote.stage]+' → ')+stageNumbers[part.stage]
+  const steps=retrofitPath(s,machine),previous=steps[part.stage-2]
+  const benefits=retrofitBenefit({rate:previous.rate,wear:previous.wear,nextRate:part.rate,nextWear:part.wear}).split(' · ')
+  const effects=benefits.map((effect,i)=>i?'<span>'+effect+'</span>':'<strong>'+effect+'</strong>').join('')
+  let status='<b>'+part.part+'</b>'+effects
+  let detail=row('Umbau · '+part.seconds+' s · 1×',mark(part.price))
+  let tip='Baue das Teil ein. Das erste gute Stück aus dieser Maschine zählt.'
+  if(installed) {
+    status=(phase==='done'?'<strong>✓ Erstes Teil fertig</strong>':'<b>Probelauf</b>')+'<span>'+part.part+'</span>'
+    detail=row('Stufe '+stageNumbers[part.stage]+' von '+stageNumbers[steps.length],'<strong>'+benefits[0]+'</strong>')
+    tip=phase==='done'?'Das erste gute Teil ist fertig.':'Der Einbau ist fertig. Lass diese Maschine ein gutes Stück herstellen.'
+  } else if(building) {
+    status='<b>'+part.part+'</b>'+meter(100*retrofitProgress(machine))
+    detail=row('Umbau läuft',Math.ceil(quote.remaining)+' s · 1×')
+    tip='Die Maschine steht still, bis das neue Teil eingebaut ist.'
+  } else if(tech!=null) {
+    actions.unshift(button('Forschung öffnen','readTech:'+tech))
+    const state=phase==='running'?'In Arbeit':phase==='future'?techIssue(s,tech):'Forschung fehlt'
+    tip=state+' · '+techniques[tech][0]
+  } else if(quote.reason) tip=quote.reason+' · Prüfe die Maschine vor dem Umbau.'
+  else {
+    const {cash,limit}=reserveStatus(s)
+    const gap=bankAmount(limit+cost-cash)
+    if(gap>0) {
+      tip='Mit Rücklage fehlen für den Umbau noch '+bankMark(gap)+'.'
+      actions.push(link('Zahlungskalender','cash'))
+    }
+  }
+  const picture='<div class="goal-retrofit"><div>'+machineView+newPart+'</div><div><b>'+quote.name+
+    '</b><span class="installed-stage">Stufe '+stage+'</span>'+status+'</div></div>'+detail
+  const remark=phase==='done'?'Das erste Stück passt. Das alte Teil behalten wir. Es kannte unsere Pausenzeiten.':
+    building?'Der Mechaniker hat alles im Griff. Bis auf die eine Schraube unter dem Schrank.':
+      'Die Maschine wird schneller. Wenn ich mithalten soll, reden wir noch mal über meinen Stundenlohn.'
+  return {picture,tip,actions,remark,machine}
+}
+
+// The preview can sit above the active goal. Each illustration keeps its own paint and coin references.
+function goalIllustration(svg) {
+  return '<img alt="" src="data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" '+svg+'</svg>')+'">'
+}
+const goalSteel=`<linearGradient id="ftsteel" x2=".4" y2="1"><stop stop-color="#f6fffe"/><stop offset=".31" stop-color="#aac8d5"/><stop offset=".55" stop-color="#fcfaf0"/><stop offset=".88" stop-color="#84a0b1"/><stop offset="1" stop-color="#51697a"/></linearGradient>`
+const routineOrders=goalIllustration(`viewBox="0 0 48 48">
+  ${goalSteel}
+  <g stroke="#17324a" stroke-linejoin="round" stroke-width="1.8">
+   <path d="M11 4h27a3 3 0 0 1 3 3v34a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3" fill="#ae582f"/>
+   <path d="M12 9h25v30H12Z" fill="#fffcdd"/><path d="M17 7V4h3q1-6 8 0h4v5H17Z" fill="url(#ftsteel)"/>
+   <path d="M16 15h15m-15 5h11m-11 5h15m-15 5h8" stroke="#98684a" stroke-width="1.4"/>
+   <circle cx="34" cy="33" r="10" fill="#d6583d"/><circle cx="34" cy="33" r="7" stroke="#fff1ba" fill="none" stroke-width="1.3"/>
+   <path d="m30 33 3 3 5-6" stroke="#fff1ba" fill="none" stroke-width="2"/>
+  </g>`)
+const routineTools=goalIllustration(`viewBox="0 0 48 48">
+  ${goalSteel}
+  <g stroke="#162d3e" stroke-width="1.8" stroke-linejoin="round"><path d="m8 6 9 2 3 8 20 20q4 6-4 7L15 21l-8-2-4-9 7 5 4-4Z" fill="#edb146"/><path d="M35 3q-12-2-12 11l-2 4L5 34c-6 8 4 14 10 8l15-18q17 1 15-14l-8 7-6-2-2-6Z" fill="url(#ftsteel)"/>
+   <path d="M12 35 26 20" fill="none" stroke="#587187" stroke-width="3"/><circle cx="10" cy="38" r="2" fill="#fff5da"/>
+  </g>`)
+const reserveSafe=goalIllustration(`viewBox="0 0 124 90">
+  <defs>
+  <linearGradient id="ftbrass" x2=".3" y2="1"><stop stop-color="#fff5a4"/><stop offset=".44" stop-color="#ffce41"/><stop offset=".99" stop-color="#ce720f"/></linearGradient>
+ ${goalSteel}
+ <linearGradient id="ftcase" x2=".3" y2="1"><stop stop-color="#b6e0d1"/><stop offset=".53" stop-color="#509691"/><stop offset="1" stop-color="#326067"/></linearGradient>
+ <g id="ftcoins" stroke="#704323" stroke-width="1" stroke-linejoin="round">
+  <path d="M0 4v13c0 5 22 5 22 0V4" fill="url(#ftbrass)"/><path d="M1 7q9 6 20 0M1 10q9 6 20 0M1 13q9 6 20 0M1 16q9 6 20 0" fill="none"/>
+  <ellipse cx="11" cy="4" rx="11" ry="3.7" fill="#ffd745"/><ellipse cx="11" cy="4" rx="8" ry="2.2" fill="#fff2a1" stroke-width=".7"/><path d="M4 8v9m2-8v10" stroke="#fff3a2"/>
+ </g>
+  </defs>
+  <ellipse cx="59" cy="78" rx="57" ry="8" fill="#8b623b" opacity=".16"/>
+  <g stroke="#192e3d" stroke-linejoin="round" stroke-width="2">
+   <path d="M9 67v9h12v-8m40 0v9h12V65" fill="#384951"/>
+   <path d="M5 13 22 4h54q6 0 6 7v50l-9 9L7 65Z" fill="#799996"/><path d="M8 13 23 5h53l-9 8Z" fill="#badaae"/>
+   <rect x="4" y="12" width="68" height="60" rx="6" fill="url(#ftcase)"/>
+   <rect x="11" y="18" width="54" height="48" rx="4" fill="#c1ccaf"/><rect x="15" y="22" width="47" height="40" rx="2" fill="#263849"/>
+   <path d="M15 43h47v4H15Z" fill="#aac1b6" stroke-width="1"/>
+   <path d="m18 41 2-6h14l2 6Zm17 0 2-6h15l3 6Zm-10-7 2-6h16l2 6" fill="url(#ftbrass)" stroke="#ae6a29" stroke-width="1"/>
+   <path d="M19 54h35v6H19Zm5-5h33v5H24Z" fill="#92ce99" stroke="#296654" stroke-width="1"/><path d="M34 49v10h6V49Z" fill="#fff2be" stroke-width="1"/>
+   <path d="m69 17 8-2 35 14v51l-7 3-36-16Z" fill="#39636b"/>
+   <path d="m69 17 36 15v51L69 67Z" fill="url(#ftcase)"/><path d="m74 24 26 11v40L74 64Z" fill="#578384" stroke="#c1dbb6" stroke-width="1.5"/>
+   <path d="M64 22h7v10h-7Zm0 31h7v10h-7Z" fill="url(#ftsteel)"/>
+   <g transform="translate(87 47) skewY(21)"><circle r="10" fill="#1e3749"/><circle r="7.5" fill="url(#ftbrass)"/><circle r="3" fill="#495661" stroke-width="1.2"/><path d="M0-3v-6m0 12v6M3 0h6M-3 0h-6" stroke-width="1.1"/></g>
+  </g>
+  <use href="#ftcoins" x="48" y="58"/><use href="#ftcoins" x="48" y="48"/><use href="#ftcoins" x="65" y="66"/><use href="#ftcoins" x="29" y="67"/>
+  <path d="m51 37 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#fffbe0" stroke="#f8b02c"/>`)
