@@ -8,7 +8,7 @@ The [career checklist](../TODO.md#factory-career-progression) covers the five ch
 
 The starting point was a cut that replaced Automatic packing at 4/12 with Horst's name and a loaded count of 54 against a holiday target of 24. In the revised exercise 60 toolboxes are ready, 54 have been loaded and six are on the forklift. The order shows 54/60. Only the alarm offers treatment. Paying for first aid reduces cash once. The pinned Automatic packing goal remains at 4/12 through the injury, reload, tab handover and recovery. The same check covers a purchasing goal at 2/3, a default suggestion and a press failure.
 
-For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It samples every half second for 15 minutes and checks the boundary after tick 54,000. The separate inherited-automation run continues to three receipts.
+For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It samples every half second for 15 minutes and checks the boundary after tick 54,000. The two expected transitions are the first cartload and the dispatch of the opening order. The separate inherited-automation run continues to three receipts.
 
 | Founding product ID | Unrequested changes before | Unrequested changes after |
 | --- | ---: | ---: |
@@ -19,11 +19,15 @@ For the quiet opening, the model uses seed 112350, layout 0 and normal speed. It
 
 The opening contract and automated sales contribute to the company accounts. The last workshop lesson uses three personally accepted and paid deliveries. The combined operating result must exceed zero, even when individual margins differ. The [packaged journey](../tests/goal-journey.py) follows three signed orders on desktop and phone. On reloading with two payments and the third invoice outstanding, the third slot still shows an open circle. Payment replaces the open circle with the sign of that interval’s cash change. Both the chapter link and the album open the same certificate. The [settlement tests](../tests/settlements.test.cjs) cover intervening automatic payments, zero margins and older saves.
 
-The [workshop checks](../tests/workshop-widgets.py) capture the live goal window at 360, 390 and 1366 pixels. They check the first route, choice of remedy, contract, stock and supplier deadlines, maintenance, loading, invoices and monthly result. The phone run switches through seven languages. The [founding runs](../tests/industries.py) cover all four trades in all three layouts, including the east gate where the cart already bypasses the partition.
+The [workshop checks](../tests/workshop-widgets.py) capture the live goal window at 360, 390 and 1366 pixels. They check the first route, choice of remedy, contract, stock and supplier deadlines, maintenance, loading, invoices and monthly result. The phone run switches through seven languages. The [founding runs](../tests/industries.py) cover all four trades in all three layouts, including the east gate. The [route checks](../tests/founding-passage.test.cjs) follow 36 loaded trips through the original or new door, then verify that an older east-gate plan and a later bench move survive reloading.
+
+The [15-minute playthroughs](../tests/guidance-play.py) cover four trades, three layouts and three responses per layout. In all 36 runs the first order shipped in full, with 120 cans, 84 toolboxes, 72 lots of timber or 60 bolts of cloth. Ignoring the suggestion allowed the workshop to continue, while the other two runs tested the door and staggered breaks separately.
 
 ### A decision needs a result · CRB and CRH04
 
 At 121 seconds the can factory loaded 12 units without intervention. Adding a door at second 22 raised that to 28. Staggering breaks at the same time reached 24. Both earned the optional 32 M fee. The intervention also earned credit when made immediately or at second 32, before a suggestion or after a delay. A comparison uses the same order, a real baseline and the observed outcome. Inspecting the quote earns nothing.
+
+[Opening trials](../tests/opening.py) exercise both sequences. When the door is built first, the paused owner can finish the lesson by staggering breaks. With breaks already staggered, the last check waits for construction to finish. The [reload checks](../tests/opening-passage.test.cjs) also cover two changes in quick succession. The interrupted trial provides no throughput evidence and both changes still count toward the lesson.
 
 [Choice tests](../tests/chapter-choices.test.cjs) cover delivery against the intended run, cancellation, split purchases, automatic replenishment, a signed replacement for the same product and appointment with buying authority. A delivery for a cancelled automatic follow-up releases its reservation so the next needed purchase can count. A change of goal preserves pending evidence. Courses require completion, research requires a commission and an upgrade requires handover.
 

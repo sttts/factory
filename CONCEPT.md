@@ -38,7 +38,7 @@ The save includes both names. Change them in the office without advancing time. 
 2. A truck reverses up to the loading bay. A forklift collects the tinplate bundles. Watch the first bases nest inside each other as the stack grows.
 3. Soon the base press stops. Its output tray is full. The packing table is short of lids. The lid press is running perfectly.
 4. Click the last stack of lids. It sits on a cart outside the only door to the packing room. Two colleagues coming back from a smoke break have stopped in the doorway for a chat.
-5. Spend 25 M on a second passage or stagger breaks for free at the risk of upsetting the crew. Watch the queue and compare how many cans reach the truck in the same time. Either solution counts when throughput improves.
+5. Compare a second passage for 25 M with staggering breaks for free at the risk of upsetting the crew. Choose which to try first. Watch the queue and compare how many cans reach the truck in the same time. Try the other change to complete the lesson.
 
 **That’s the heart of the game.** Watch, form a hunch, make a change and see what happens. A second base press would have been a waste of money on this shift.
 
@@ -146,8 +146,8 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
 
-1. **Follow the first order.** Trace the prepaid material from the truck through the machines to dispatch. The first finished product earns a milestone.
-2. **Improve the flow.** Compare a second door with staggered breaks. A better route also counts. Compare units loaded over equal periods before and after the change. If the hall already runs well, move on.
+1. **Follow the first order.** Show the order quantity and product on the material path. Follow the prepaid delivery and then the first machine. The star, goal window, career card and tooltips name the same task. The first load on the parts cart starts the next lesson. The first finished product earns a milestone.
+2. **Improve the passage.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
 4. **Buy what is missing.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
 5. **Look after the machines.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
