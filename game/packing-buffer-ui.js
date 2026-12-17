@@ -25,7 +25,7 @@ function packingBufferPicture(s,reading) {
     '<span>'+label+'</span><i aria-hidden="true"><i style="width:'+100*seconds/reviewSeconds+'%"></i></i>'+
     '<b>'+(seconds===secondsPerDay?tr('1 Tag'):deskDays(seconds))+'</b></div>'
   const bars=bar(done?'Vorher':'Letzte 30 Tage',beforeWait)+(done?bar('Nachher',afterWait,!!reading.toTarget):'')
-  return '<section class="workshop-picture packing-buffer">'+path+'<b>Warten auf Teile am Packtisch</b>'+bars+'</section>'
+  return '<section class="workshop-picture packing-buffer" data-step="buffer">'+path+'<b>Warten auf Teile am Packtisch</b>'+bars+'</section>'
 }
 
 function packingTrialTip(test) {

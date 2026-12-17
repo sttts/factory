@@ -82,7 +82,8 @@ def play(engine, width, height):
         assert page.locator('#win-guide .guide-head').get_attribute('data-goal') == 'capital'
         assert page.locator('#win-guide .goal-voice').is_visible()
         assert 'Noch zu verladen' not in page.locator('#win-guide').inner_text()
-        assert page.locator('#win-guide .content > .meter').count() == 1
+        assert page.locator('#win-guide .growth-capital .meter').count() == 1
+        assert page.locator('#win-guide .growth-chart .unknown').count() == 6
         aside = page.locator('#win-guide .goal-voice.beside')
         assert aside.count() == int(not mobile)
         if not mobile:
@@ -119,8 +120,9 @@ def play(engine, width, height):
         origin = guide.locator('.content').evaluate('e=>e.scrollTop')
         act(career_link)
         for how in ('goalBack', 'close', 'Escape'):
-            act(panel.locator('.chapter-checks [data-action="goalPreview:stable"]'))
-            assert page.locator('#win-goalPreview .guide-head').get_attribute('data-goal') == 'stable'
+            act(panel.locator('.chapter-checks [data-action="goalPreview:series"]'))
+            assert page.locator('#win-goalPreview .guide-head').get_attribute('data-goal') == 'series'
+            assert page.locator('#win-goalPreview [data-step=series]').is_visible()
             if how == 'Escape':
                 page.keyboard.press('Escape')
             else:
@@ -410,6 +412,8 @@ def play(engine, width, height):
         plan = guide.locator('.line-plan')
         assert 'Noch zu verladen' not in guide.inner_text() and '48 ×' not in guide.inner_text()
         assert primary.get_attribute('data-action') == 'followGoal:parallel'
+        assert guide.locator('.growth-lanes .line-blueprint').is_visible()
+        act(guide.locator('[data-fold=funding-parallel] > summary'))
         assert all(t in plan.inner_text() for t in ('Abkantbank', 'Nietbank', 'Packtisch', '165 M', '95 M', '70 M'))
         assert plan.locator('.line-tools canvas').count() == 2
         assert plan.locator('.line-crew img').count() == plan.locator('.line-crew .missing').count() == 3
@@ -417,7 +421,7 @@ def play(engine, width, height):
         assert plan.locator('.line-mark.missing').all_text_contents() == [''] * 7
         assert plan.locator('.line-checks i').evaluate_all(
             "els=>els.map(e=>e.style.getPropertyValue('--progress'))") == ['50%', '0%']
-        progress = plan.locator('.funds-track i').evaluate('e=>parseFloat(e.style.width)')
+        progress = guide.locator('.growth-budget .funds-track i').evaluate('e=>parseFloat(e.style.width)')
         assert abs(progress - js('100*state.money/parallelBudget(state).required')) < .01
         assert js("goalHelp().includes('Fertigungslinie planen')")
         assert not guide.locator('[data-action="followGoal:compare"]').count()
@@ -425,7 +429,7 @@ def play(engine, width, height):
         act(guide.locator(f'[data-action="{follow}"]'))
         assert js("$('#win-order').expandedOrder===state.job")
         act(page.locator('#win-order .title [data-action=close]'))
-        act(guide.locator('[data-fold=funding-parallel] > summary'))
+        assert plan.is_visible()
         act(primary)
         assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===1 && !state.lines.length")
         act(page.locator('#planner [data-edit=discard]'))
@@ -497,6 +501,7 @@ def play(engine, width, height):
             if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
             updateUI(true)
         }''')
+        act(guide.locator('[data-fold=funding-parallel] > summary'))
         assert plan.locator('.line-tools .missing').count() == 2
         assert plan.locator('.line-tools small').all_text_contents() == ['Im Bau', 'Im Bau']
         for gear, label in [('bench', 'Packtisch'), ('finish-metal', 'Abkantbank → Nietbank')]:

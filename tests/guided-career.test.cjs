@@ -86,10 +86,14 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     s.earlierFirsts.push('relief')
     s.history[0].operating=-70
     const red=automaticGoal(s).key
+    const quarter=expansionProof(s,true)
     s.history[0].operating=5
     s.history[5].profit=-80
     const loss=automaticGoal(s).key
+    const stable=expansionProof(s,true)
     s.history[5].profit=5
+    checkChapters(s)
+    if(!careerDone(s,'chapter3')) throw Error('Profitable half-year missing')
     const offered=()=>careerOptions(s).has('third')
     const staff=offered()
     for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('extra crew')
@@ -105,9 +109,9 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     const selected=s.guideTarget.key
     s.money=0
     const kept=nextGuideGoal(s)
-    ;[start,unpaid,improve,red,loss,staff,weak,short,ready,selected,kept.key,kept.need]
+    ;[start,unpaid,improve,red,loss,quarter,stable,staff,weak,short,ready,selected,kept.key,kept.need]
   `)
-  assert.deepEqual([...results],['duo','paidDuo','invention','quarter','stable',false,false,false,true,'third','third','cash'])
+  assert.deepEqual([...results],['paidDuo','paidDuo','invention','invention','capital','quarter','stable',false,false,false,true,'third','third','cash'])
 })
 
 test('use the acquired plant and real route, then offer a further majority until seven',()=>{
@@ -290,6 +294,8 @@ test('only an unpinned album resumes, at the next closing or payment, never duri
   const results=run(workshop+`
     pair()
     s.earlierFirsts.push('lead')
+    checkChapters(s)
+    if(!careerDone(s,'chapter3')) throw Error('Missing certificate before withdrawal')
     s.money=0
     chooseAmbition(s,'auto')
     syncCareerGoal(s)

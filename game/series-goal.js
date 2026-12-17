@@ -35,7 +35,7 @@ function seriesGuide(s,goal,card) {
   const details='<section class="workshop-picture" data-step="series">'+pair+view.picture+'</section>'
   const market=button('Markt','boardOpen:'+id)
   const voice=workshopVoice(s,view.remark)
-  return card('stock',goal.title,view.tip,[...view.actions,market],details,view.more||'','growth',voice)
+  return card('cargo',goal.title,view.tip,[...view.actions,market],details,view.more||'','growth',voice)
 }
 
 // A current quote expires during research. Show the real project and its free public date instead.

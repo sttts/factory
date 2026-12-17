@@ -56,28 +56,25 @@ function milestoneRoute(s,key,choices) {
 // Keep the final lesson and its certificate on the same chapter page.
 function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
-  const captions={paidStreak:guideTitles.paidStreak,paidDuo:'Zwei Produkte parallel mit Gewinn verkaufen',stable:'Ein halbes Jahr im Plus',
-    capital:'1.000 M selbst erwirtschaften'}
   const steps=chapterGoals(c,s.achievements?.[c.key]).map(key=>{
     if(lessonWaived(s,key)) return button('<i class="waived">–</i><span>'+guideTitles[key]+
       '</span><b>'+requirementValue(s,key)+'</b><em>›</em>','panel:lab')
-    const done=closed||careerDone(s,key)
+    const done=closed||lessonSatisfied(s,key)
     const personal=key==='paidStreak'?personalWindow(s):null
     const net=personal&&paidWindow(s,personal)
     const missed=personal&&net<=0
     let value=requirementValue(s,key)
     if(missed) value=cashStatus(net)
-    if(key==='capital') value=mark(earnedWealth(s))
     const part=personal?personal.length/3:key==='paidDuo'?paidDuoProgress(s)/2:
       key==='reserve'?reserveStatus(s).days/(3*MONTH):key==='routines'?routineStatus(s).count/3:
       key==='invention'&&s.research?researchProgress(s):key==='capital'?earnedWealth(s)/1000:0
     const check=done?'<i class="passed">✓</i>':missed?'<i class="missed">✕</i>':
       '<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
-    const {action,date}=done?{action:s.achievements?.[key]?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
+    const {action,date}=done?{action:s.achievements?.[key]&&key!=='capital'?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
     if(date) value=date
     const progress=!done&&key==='capital'?meter(100*part):''
     const score=done||value==='0 / 1'||value==='—'?'':'<b>'+value+'</b>'
-    const caption=index===1?guideTitles[key]:captions[key]||albumTitles[key]
+    const caption=guideTitles[key]||albumTitles[key]
     return button(check+'<span>'+caption+'</span>'+progress+score+'<em>›</em>',action)
   })
   const heading=index===0?workshopBanner():'<h3>'+c.title+'</h3>'
@@ -102,7 +99,8 @@ const goalStories={
   gain:['pack','Vergleiche den Durchsatz vor und nach deiner Änderung.'],
   quarter:['cash','Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
   stable:['cash','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
-  capital:['cash','Steigere das Firmenvermögen um 1.000 M über das Gründungsvermögen. Auch die erste Halle hatte schon einen Wert.'],
+  capital:['cash','Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.'],
+  buffer:['pack','Halte genug Teile bereit, damit der Packtisch seltener wartet.'],
   buying:['delivery','Bestelle fehlendes Material dreimal selbst.'],
   delegated:['delivery','Lass die Einkaufsleitung innerhalb deiner Vorgaben nachbestellen.'],
   loyal:['stock','Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.'],
@@ -112,7 +110,7 @@ const goalStories={
   invention:['office','Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.'],
   retrofit:['machine','Wähle eine Maschine. Erst der fertige Einbau zählt.'],
   car:['car','Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'],
-  series:['stock','Bringe das neue Produkt bis zur ersten Zahlung.'],
+  series:['stock','Verkaufe ein anderes Produkt als dein Gründungsprodukt. Die erste bezahlte Lieferung mit Gewinn zählt.'],
   parallel:['line','Plane deine zweite Fertigungslinie kostenlos.'],
   third:['line','Plane eine weitere Linie, wenn Personal und Nachfrage reichen.'],
   duo:['pack','Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.'],

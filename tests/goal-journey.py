@@ -225,11 +225,14 @@ def play(browser, touch):
         if choice == 'parallel':
             kit = guide.locator('.line-plan')
             assert quote == kit.text_content()
+            assert not guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
+            click('#win-guide [data-fold=funding-parallel] > summary')
             before = js('[state.money, state.lines.length]')
             click('#win-guide .line-tools [data-tooling=bench]')
             assert js("floorPlan.returnDesk.win.id==='win-guide'")
             click('[data-edit=discard]')
             assert kit.is_visible() and before == js('[state.money, state.lines.length]')
+            click('#win-guide [data-fold=funding-parallel] > summary')
         assert page.locator(primary).get_attribute('data-action') == action
 
     def start(company, legacy=False):
@@ -674,39 +677,41 @@ def play(browser, touch):
     next_goal = 'parallel'
     goal(js('state.guideTarget.key'))
     career('parallel')
-    goal(next_goal, 'followGoal:parallel')
+    review_cash = js("nextGuideGoal(state).need==='quarter' && operatingQuarter(state)<0")
+    goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
     assert js("""(()=>{
         const q=parallelBudget(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
-            state.ambition==='parallel' && g.title==='Zweite Fertigungslinie' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
+            state.ambition==='parallel' && g.title==='Zweite Linie aufbauen' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
     assert not requirements.evaluate('e=>e.open')
-    assert guide.locator('.line-plan canvas').count() == 2
-    assert guide.locator('.line-plan [data-tooling="finish-metal"]').is_visible()
-    assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
-    assert guide.locator('.line-crew [data-job]').count() == 3
+    assert guide.locator('.growth-lanes .line-blueprint').is_visible()
     assert 'Noch zu verladen' not in guide.inner_text()
     if js('operatingQuarter(state)<0') and js("nextGuideGoal(state).need==='quarter'"):
         assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
     capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
+    assert guide.locator('.line-plan canvas').count() == 2
+    assert guide.locator('.line-plan [data-tooling="finish-metal"]').is_visible()
+    assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
+    assert guide.locator('.line-crew [data-job]').count() == 3
     assert 'Fehlbetrag' in requirements.inner_text()
     quarter = guide.locator('.line-checks > div').last
     assert quarter.locator('.loss' if js('operatingQuarter(state)<0') else '.gain').is_visible()
     assert quarter.locator('.present' if js('operatingQuarter(state)>0') else '.missing').is_visible()
-    assert guide.locator('.line-plan .funds-track').is_visible()
+    assert guide.locator('.growth-budget .funds-track').is_visible()
     capture('paid-details')
     click('#win-guide [data-fold=budget-parallel] > summary')
     assert 'Betriebsreserve' in requirements.inner_text() and 'Löhne' in requirements.inner_text()
     click('#win-guide [data-fold=budget-parallel] > summary')
     before = js('[state.money,state.lines.length,state.objects.length]')
     # Check the companion action without losing the free preview or the open budget.
-    secondary = '#win-guide .primary-action + button'
-    action = page.locator(secondary).get_attribute('data-action')
-    target = '#win-order' if action.startswith('followGoal:order-') else '#win-product'
-    click(secondary)
+    review = primary if review_cash else '#win-guide .primary-action + button'
+    action = page.locator(review).get_attribute('data-action')
+    target = '#win-account' if review_cash else '#win-order' if action.startswith('followGoal:order-') else '#win-product'
+    click(review)
     assert page.locator(target).is_visible()
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
@@ -716,8 +721,8 @@ def play(browser, touch):
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
     assert js('[state.money,state.lines.length,state.objects.length]') == before
 
-    # A product change is still a single line. The primary action opens the free preview directly.
-    click(primary)
+    # A product change is still a single line. Planning stays available even after a weak quarter.
+    click('#win-guide [data-action="followGoal:parallel"]')
     assert js("""floorPlan.result.cost===parallelBudget(state,state.guideTarget.product).cost && floorPlan.result.lines.length===1 &&
         floorPlan.result.added.some(o=>o.type==='bench') &&
         floorPlan.result.added.some(o=>o.type===parallelTool(state,state.guideTarget.product))""")

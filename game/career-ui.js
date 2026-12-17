@@ -123,8 +123,11 @@ function careerOptions(s) {
 
   if(investor) control()
 
-  // Different products need overlapping runs. A recipe change alone does not count.
-  if(lines>=2&&!careerDone(s,'duo')) add('duo',duoProgress(s)+' / 2')
+  // Waiting for parts is an opportunity to tune the line, never a compulsory breakdown.
+  if(careerDone(s,'chapter2')&&!careerDone(s,'buffer')) {
+    const option=packingBufferGoal(s)
+    if(option) add('buffer',option.score,option)
+  }
 
   // A drawing alone cannot prove a profitable sale.
   if(series) add('series','0 / 1',{id:series.id})
@@ -139,7 +142,7 @@ function careerOptions(s) {
   const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
   if(thirdLineReady(s)) add('third','2 / 3')
-  if(!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
+  if(s.ambition==='stable'&&!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
   if(!careerDone(s,'punctual')) {
     const rescue=deliveryRescue(s)
     if(rescue) add('punctual',(s.onTime||0)+' / 5',{rescue})
@@ -155,7 +158,7 @@ function careerOptions(s) {
       !fault.line&&remedyOffers(s,fault).some(o=>!o.blocked&&['door','assign','buffer','stagger'].includes(o.key)))
       add('gain','+20 %')
   }
-  if(!careerDone(s,'capital')) add('capital',mark(earnedWealth(s))+' / 1.000 M')
+  if(!lessonSatisfied(s,'capital')) add('capital',capitalScore(s))
   if(!careerDone(s,'car')) add('car',mark(wealth(s))+' / '+mark(directorCars[1].at))
   if(!race.lead) lead()
   if(personal) director()
@@ -313,10 +316,9 @@ function careerAdvice(s,goal,card) {
       'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.'
     return card('cargo',title,tip,[action,link('Kundenanfragen','product')])
   }
-  if(key==='quarter'||key==='stable'||key==='capital'||key==='car') {
+  if(key==='quarter'||key==='stable'||key==='car') {
     const step=incomeStep(s)
     const tip=expansionChecks[key]?.[1]||{
-      capital:'Steigere das Firmenvermögen um 1.000 M über das Gründungsvermögen. Auch die erste Halle hatte schon einen Wert.',
       car:'Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'
     }[key]
     const months=key==='quarter'?(s.history||[]).slice(0,3).reverse()
@@ -427,14 +429,13 @@ function careerSuggestions(s,choices,selected) {
   }
   const rescue=choices.get('punctual')?.rescue
   if(rescue&&s.job) offer('punctual',s.job.name+' · '+products[rescue.id].material+' → '+rescue.name)
+  if(choices.has('buffer')) offer('buffer','Halte genug Teile bereit, damit der Packtisch seltener wartet.')
   if(choices.has('delegated')&&!buyerShortfall(s)) offer('delegated','Einkauf abgeben')
   if(!s.autoBuy&&choices.has('buying')&&materialQuotes(s,s.product)&&
     purchaseNeeds(s).some(n=>n.stock.id===s.product&&!n.pending)) offer('buying','Material für den Auftrag fehlt.')
   if(s.history?.[0]?.satisfaction<80) offer('employer','Die Stimmung liegt unter 80 %.')
   if(choices.get('regular')?.signed&&s.network.clients[choices.get('regular').customer]?.orders) offer('regular','Ein Stammkunde hat wieder bestellt.')
   if(choices.has('operated')) offer('operated','Das neue Werk wartet auf dich.')
-  if(choices.has('duo')&&s.skills.length>1&&!fundedGoal(s,choices.get('duo')).need)
-    offer('duo','Zwei Linien können gleichzeitig arbeiten.')
   if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
   if(suggestions.size===2) return suggestions
   if(choices.has('modernize')&&careerDone(s,'reserve')) {
@@ -682,10 +683,11 @@ function certificateDetail(s,e,scope='album') {
   const c=chapters.find(c=>c.key===e.key)
   let detail='',story=''
   if(c) detail=chapterGoals(c,e).map(k=>{
-    const proof=s.achievements[k]
+    const proof=k==='capital'?e:s.achievements[k]
     const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):'✓'
-    return row(c.key==='chapter2'?guideTitles[k]:albumTitles[k],value)
+    return row(guideTitles[k]||albumTitles[k],value)
   }).join('')
+  if(e.key==='buffer') detail=packingBufferPicture(s,e)
   if(e.key==='routines') detail=row('Automatik','3 / 3')+row('Maschinen',e.qty)
   if(e.key==='modernize') detail=row('Erste Aufrüstung',e.upgrade)+row('Produkt',products[e.product].name)
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
@@ -712,6 +714,8 @@ function certificateDetail(s,e,scope='album') {
   if(e.key==='reserve') {
     if(e.since!=null) detail+=row('Beginn',shipmentStamp(Math.floor(e.since)))
     detail+=row('Eigene Kasse',unitMark(e.amount))+row('Betriebsreserve',unitMark(e.required))
+  } else if(e.key==='chapter3'&&e.halfYear!=null) {
+    detail+=row('Selbst erwirtschaftet',unitMark(e.amount))+row('Gewinn · 6 Monate',profitLabel(e.halfYear))
   } else if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
   if(e.cash!=null&&e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
   if(e.key==='noOverdraft') detail+=row('Ohne Dispo','6 / 6')
@@ -752,6 +756,7 @@ function paymentReport(s) {
 
 function requirementValue(s,key) {
   if(lessonWaived(s,key)) return 'Entfällt · Allgemeinwissen'
+  if(key==='capital') return lessonSatisfied(s,key)?'✓':capitalScore(s)
   const e=s.achievements?.[key]
   if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
@@ -761,7 +766,7 @@ function requirementValue(s,key) {
     case 'invention':return s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
     case 'paidDuo':return paidDuoProgress(s)+' / 2'
     case 'profit':return '—'
-    case 'capital':return mark(earnedWealth(s))+' / 1.000 M'
+    case 'parallel':return Math.min(2,productiveLines(s))+' / 2'
     case 'stable':return periodBalance(s,6,'profit')
     case 'magnate':return controlledPlants(s)+' / '+magnateGoal
     default:return '0 / 1'
@@ -771,14 +776,9 @@ function chapterChecklist(s,c) {
   const win=s.achievements?.[c.key]
   if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win,'chapter')+'</div>'
 
-  if(c.key==='chapter2') return independenceGoals.map(key=>row(guideTitles[key],requirementValue(s,key))).join('')
+  if(c.key==='chapter2'||c.key==='chapter3') return chapterGoals(c).map(key=>row(guideTitles[key],requirementValue(s,key))).join('')
   const rows=chapterGoals(c).map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(c.key==='chapter1') return rows+paragraph(goalStories.paidStreak[1])
-  if(c.key==='chapter3') {
-    const amount=tradingWindow(s,6,'profit')
-    return rows+(amount<=0?row('Fehlbetrag',unitMark(.01-amount)):'')+
-      paragraph('Zwei verschiedene Produkte gleichzeitig fertigen und beide mit Gewinn bezahlt bekommen.')
-  }
   if(c.key==='chapter4') return rows+paragraph('Im eigenen Zweigwerk produzieren, versenden oder verkaufen. Auch die Werksleitung kann das.')+
     group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
   return rows+group(link('Konzernübersicht','groupDesk'),careerHome())

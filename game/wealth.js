@@ -64,9 +64,11 @@ function chooseWealthGoal(s,id) {
 }
 
 // Older workshops started with the same four equipment packages but kept no opening balance.
+function foundingWealth(s) {
+  return s.foundingWealth??({0:1050,1:1239,9:1097,16:1108})[s.foundingProduct??0]
+}
 function earnedWealth(s,capital=wealth(s)) {
-  const foundation=s.foundingWealth??({0:1050,1:1239,9:1097,16:1108})[s.foundingProduct??0]
-  return bankAmount(capital-foundation-(s.finance?.equity||0)/100)
+  return bankAmount(capital-foundingWealth(s)-(s.finance?.equity||0)/100)
 }
 function updateWealthGoals(s,capital=wealth(s)) {
   const earned=earnedWealth(s,capital)

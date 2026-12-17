@@ -2,7 +2,7 @@
 
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
-const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren'}
+const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',buffer:'Den Packtisch versorgen'}
 const careerTitles={
   buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
@@ -132,7 +132,8 @@ const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestelle
 const guideTitles={
   ...workshopTitles,...careerTitles,...lessonTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
   reserve:'Rücklagen bilden',invention:'In die Zukunft investieren',
-  paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
+  series:'Zweites Produkt verkaufen',parallel:'Zweite Linie aufbauen',paidDuo:'Zwei Linien mit Gewinn',
+  operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
   paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'months',
@@ -185,6 +186,17 @@ function seriesSuggestion(s) {
   if(running!=null&&running!==founder) return running
   if(founder&&year(s)<researchYear(s,productTech(preferred))) return 0
   return preferred
+}
+
+// Prefer the other proven recipe for the new table. Keep a project already under construction.
+function secondLineProduct(s) {
+  const building=s.lines.find(l=>!l.done)
+  if(building) return building.product
+  if(!careerDone(s,'series')) return s.product
+  const sold=s.achievements?.series?.product
+  const candidates=[sold,s.foundingProduct??0,...s.skills]
+  return candidates.find(id=>id!==s.product&&s.skills.includes(id)&&
+    lineSupports({type:parallelTool(s,id)},id))??s.product
 }
 
 // A historic certificate can stay on the wall even after its machines have been sold.
@@ -318,21 +330,14 @@ function automaticGoal(s) {
     const key=independenceGoals.find(k=>!lessonSatisfied(s,k))
     if(key) return {key}
   }
-  const lines=productiveLines(s)
-  if(lines<2) {
-    if(!s.runNotes?.paid&&!careerDone(s,'series')&&seriesProduct(s)!=null) return {key:'series'}
-    if(researchEvidence(s)==null&&secondProduct(s)==null) {
-      const tech=workshopResearch(s,careerFunds(s))
-      if(tech!=null) return {key:'invention',tech}
-    }
-    return {key:'parallel'}
-  }
 
-  // A second table needs useful work before the owner can sensibly open another.
-  if(!provenPair(s)) return {key:careerDone(s,'duo')?'paidDuo':'duo'}
-  if(!(operatingQuarter(s)>0)) return {key:'quarter'}
-  if(!(tradingWindow(s,6,'profit')>0)) return {key:'stable'}
-  if(!careerDone(s,'capital')) return {key:'capital'}
+  // The order and its payment belong to one lesson, as do the two overlapping runs.
+  if(!careerDone(s,'chapter3')) {
+    if(!careerDone(s,'series')&&!careerDone(s,'paidDuo')) return {key:'series'}
+    if(productiveLines(s)<2) return {key:'parallel'}
+    if(!provenPair(s)) return {key:'paidDuo'}
+    if(!growthFinanced(s)) return {key:'capital'}
+  }
   if(!careerDone(s,'third')&&thirdLineReady(s)) return {key:'third'}
   return groupGoal(s,careerFunds(s))
 }
@@ -363,8 +368,10 @@ function ambitionSubject(s,key,product=s.product,choice) {
     }
   }
   if(key==='series') target.product=choice?.id??seriesProduct(s)
+  if(key==='buffer') target.product=s.product
   if(key==='brand') target.product=choice?.id??s.houseMark?.product??s.product
-  if(key==='parallel'||key==='third') target.product=choice?.id??s.lines.find(l=>!l.done)?.product??s.product
+  if(key==='parallel') target.product=choice?.id??secondLineProduct(s)
+  if(key==='third') target.product=choice?.id??s.lines.find(l=>!l.done)?.product??s.product
   if(key==='regular'||key==='loyal') {
     const {customer,signed,repeat}=choice||repeatCustomer(s)
     target.customer=customer
@@ -421,6 +428,11 @@ function automaticStepOver(s,goal) {
   if(lessonWaived(s,goal.key)) return true
   if(s.ambition) return false
 
+  // Old automatic pins used a separate target for the first pack or an accounting period.
+  if(['duo','stable','quarter'].includes(goal.key)&&careerDone(s,'chapter2')) return true
+  if(growthGoals.includes(goal.key)&&careerDone(s,'chapter3')) return true
+  if(goal.key==='paidDuo'&&productiveLines(s)<2) return true
+
   // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
   if(goal.key==='layout') return !passageAvailable(s)
 
@@ -431,13 +443,14 @@ function automaticStepOver(s,goal) {
 }
 
 // The unpinned album can wake at a new month or on a new payment. Rendering is read-only.
-function syncCareerGoal(s) {
+function syncCareerGoal(s,closing=true) {
   const goal=s.guideTarget
   const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
   const pendingStudy=s.ambition==='invention'&&goal?.tech!=null&&!hasTech(s,goal.tech)
   if(!goal||finishedStep||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
     independenceGoals.includes(goal.key)&&!pendingStudy&&careerDone(s,goal.key)||
-    goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
+    goal.key==='paidDuo'&&provenPair(s)||goal.key==='capital'&&closing&&lessonSatisfied(s,'capital')||
+    goal.key==='series'&&careerDone(s,'series')||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return
   }
@@ -451,14 +464,15 @@ function syncCareerGoal(s) {
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
   if(goal?.key!==key) return false
-  if(key==='series') return true
+  if(key==='series'||key==='parallel') return true
+  if(key==='capital') return false
   if(key==='estate') return facts.amount>=goal.threshold
   if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
   if(key==='invention') return goal.tech==null||facts.tech===goal.tech
   if(key==='regular'||key==='loyal') return facts.customer===goal.customer
   if(key==='link') return facts.from===goal.from&&facts.to===goal.to&&facts.material===goal.material
   if(goal.site!=null&&goal.site!==facts.site) return false
-  if(key==='parallel'||key==='third') return s.lines.some(l=>l.product===goal.product&&l.done)
+  if(key==='third') return s.lines.some(l=>l.product===goal.product&&l.done)
   return goal.product==null||goal.product===facts.product
 }
 function validCareerTarget(s,natural) {

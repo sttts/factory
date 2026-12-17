@@ -97,8 +97,13 @@ function selectedGoal(s,choices) {
   if(key==='routines') return count(routineStatus(s).count,3)
   if(key==='reserve') return count(Math.floor(reserveStatus(s).days/MONTH),3)
   if(key==='layout') return {...goal,...passageLesson(s)}
+  if(key==='buffer') {
+    const offer=packingBufferGoal(s)
+    return offer&&product===s.product?{...goal,...offer}:gone()
+  }
+  if(key==='capital') return {...goal,score:capitalScore(s)}
   if(key==='choice') return goal
-  if(key==='duo'&&productiveLines(s)<2) return gone()
+  if(key==='duo') return productiveLines(s)>=2?count(duoProgress(s),2):gone()
   if(key==='gain') return {...goal,score:'+20 %'}
   if(key==='punctual') return count(s.onTime||0,5)
   if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
@@ -141,8 +146,10 @@ function selectedGoal(s,choices) {
     return series?{...series,...goal}:gone()
   }
   if(key==='parallel'||key==='third') {
-    if(!s.skills.includes(product)||s.lines.some(l=>!l.done&&l.product!==product)) return gone()
-    return {...count(productiveLines(s),key==='parallel'?2:3),id:product}
+    const pending=s.lines.find(l=>!l.done)
+    if(key==='third'&&pending&&pending.product!==product) return gone()
+    const id=pending?.product??product
+    return s.skills.includes(id)?{...count(productiveLines(s),key==='parallel'?2:3),id}:gone()
   }
   if(key==='control'||key==='stake') {
     const p=plantAt(s,site)
@@ -412,6 +419,9 @@ function guideAdvice(s,goal,card) {
     return card('machines',goal.title,tip,actions,picture,more,'independence',voice)
   }
   if(goal.key==='research') return researchGuide(s,goal,card)
+  if(goal.key==='parallel'||goal.key==='paidDuo') return lineGrowthAdvice(s,goal,card)
+  if(goal.key==='buffer') return packingBufferAdvice(s,goal,card)
+  if(goal.key==='capital') return capitalAdvice(s,goal,card)
   const {funding,need}=goal
   if(!funding||funding.line) return guideContents(s,goal,card)
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
@@ -467,7 +477,7 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
+  if(!goal.score||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
     goal.project?.phase==='running'||goal.project?.phase==='trial') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
@@ -559,7 +569,8 @@ function fundingPicture(s,goal) {
 
 // The star and the album expose the same offer, applicants and free plan.
 function expansionView(s,goal) {
-  const current=(goal.key==='parallel'||goal.key==='third')&&!goal.missing&&s.lines.find(l=>!l.done)
+  if(goal.key!=='third') return ''
+  const current=!goal.missing&&s.lines.find(l=>!l.done)
   return goal.funding?.line||current?expansionPicture(s,goal,current):''
 }
 function guidePanel(s,win={}) {
@@ -570,15 +581,15 @@ function guidePanel(s,win={}) {
     delete goal.funding
   }
   const expansion=expansionView(s,goal)
-  const investment=!proposal&&!expansion&&!independenceGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
+  const investment=!proposal&&!expansion&&!independenceGoals.includes(goal.key)&&!growthGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{
-    const independence=step==='independence'
-    const workshop=independence?'':workshopPicture(s,goal,quote)
+    const illustratedStep=step==='independence'||step==='growth'
+    const workshop=illustratedStep?'':workshopPicture(s,goal,quote)
     if(step==='layout') more+=workshopComparison(s)
-    const voice=independence?quote:more.includes('passage-note')?'':careerRemark(s,goal,step)
-    const illustrated=workshop||independence
+    const voice=illustratedStep?quote:more.includes('passage-note')?'':careerRemark(s,goal,step)
+    const illustrated=workshop||illustratedStep
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||illustrated?'':goalScene(goal.key))+
       (illustrated?'':voice)
@@ -599,9 +610,6 @@ function guideContents(s,goal,card) {
   if(step==='cash') return operatingCashAdvice(s,card,title,true)
   if(step) return workshopAdvice(s,goal,step,card)
   if(key==='paidCash') return operatingCashAdvice(s,card,title)
-  if(key==='paidDuo'&&!currentLotLinks(s).length) return duoAdvice(s,goal,card)
-  if(key==='paidDuo') return card('machines',title,expansionChecks.pair[1],
-    [pairedOrderAction(s),link('Produktion','production'),link('Kundenanfragen','product'),link('Zahlungskalender','cash')])
   return careerAdvice(s,goal,card)
 }
 

@@ -2,13 +2,14 @@
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const independenceGoals=['routines','reserve','invention','modernize']
+const growthGoals=['series','parallel','paidDuo','capital']
 const chapters=[
   {title:'Die ersten Gewinne',finalGoal:'paidStreak',
     goals:['layout','order','supply','care','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
   {title:'Auf eigenen Beinen',needs:independenceGoals,
     goals:[...independenceGoals,'quarter','buying','delegated','loyal','punctual','employer','gain','retrofit','car']},
-  {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
-    goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
+  {title:'Der wachsende Betrieb',needs:growthGoals,
+    goals:[...growthGoals,'buffer','brand','automatic','lead','estate']},
   {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
@@ -39,7 +40,19 @@ function lessonWaived(s,key) {
 }
 
 function lessonSatisfied(s,key) {
+  if(key==='capital') return careerDone(s,'chapter3')||growthFinanced(s)
+  if((key==='series'||key==='parallel')&&careerDone(s,'paidDuo')) return true
   return careerDone(s,key)||lessonWaived(s,key)
+}
+
+// Keep the first thousand as a milestone. The lesson needs both results on the same day.
+function growthFinanced(s) {
+  return tradingWindow(s,6,'profit')>0&&earnedWealth(s)>=1000
+}
+
+function capitalScore(s) {
+  const earned=earnedWealth(s)
+  return earned<1000?unitMark(earned)+' / 1.000 M':periodBalance(s,6,'profit')
 }
 
 function activeChapter(s) {
@@ -146,15 +159,17 @@ function checkIndependence(s,force=false) {
 function checkRequirements(s,c) {
   if(careerDone(s,c.key)||!c.needs.every(key=>lessonSatisfied(s,key))) return
   const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
-  careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
+  const facts=proof?{eventId:proof.eventId}:{}
+  if(c.key==='chapter3') Object.assign(facts,{amount:earnedWealth(s),halfYear:tradingWindow(s,6,'profit')})
+  careerFirst(s,c.key,facts)
 }
 
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
   checkIndependence(s)
-  syncCareerGoal(s)
-  if(!closingChanged(s)) return
-  for(let i=2;i<chapters.length;i++) checkRequirements(s,chapters[i])
+  const closing=closingChanged(s)
+  if(closing) for(let i=2;i<chapters.length;i++) checkRequirements(s,chapters[i])
+  syncCareerGoal(s,closing)
 }
 
 // The star and both career views switch from receipt count to the actual cash result together.
