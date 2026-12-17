@@ -62,6 +62,9 @@ function ventReview(s,q) {
   editRemodel(plan,{kind:'pair',quote:q})
   const result=reviewRemodel(plan)
   if(result.issue==='Zu wenig Geld') result.issue=''
+
+  // A chimney can miss both loading points yet cut off the only route between them.
+  if(!result.issue&&!liftLaneOpen(plan.draft)&&liftLaneOpen(s)) result.issue='Staplerweg freihalten'
   return result
 }
 

@@ -155,3 +155,32 @@ test('a month-end while installers are still on site does not credit a working e
   `)
   assert.deepEqual([...fumes],[23,0])
 })
+
+test('shipyard ventilation leaves a forklift route in both directions at the east gate',()=>{
+  const results=model(`
+    const s=automatedShift(null,1,35)
+    arrangeWorkshop(s,1)
+    s.month=releaseMonth(2030)
+    s.time=s.month*MONTH
+    s.skills=products.map((_,i)=>i)
+    s.money=10000
+    buildDoor(s,6)
+    s.autoOrder=false
+    s.job=s.purchase=null
+    const p=finishPlan(s,44)
+    if(!orderRemodel(s,p.plan)) throw Error('Shipyard build failed')
+    for(let i=0;i<1000&&s.remodel;i++) tick(s,.1)
+    selectOrder(s,marketLot(s,44))
+    const source=activeFinisher(s)
+
+    // This chimney clears the ramp and the turning bay but leaves no room around the fan.
+    const blocked=ventProposal(s,source,footprint('fan',5,9,0),[footprint('stack',7,10,0)])
+    const q=traceExhaust(s,source)
+    const plan=newRemodel(s)
+    const issue=editRemodel(plan,{kind:'pair',quote:q})
+    if(issue||!orderRemodel(s,plan)) throw Error(issue||reviewRemodel(plan).issue)
+    for(let i=0;i<2000&&s.job;i++) tick(s,.25)
+    ;[blocked.issue,liftLaneOpen(s),s.delivered,s.lastBill?.product]
+  `)
+  assert.deepEqual([...results],['Staplerweg freihalten',true,24,44])
+})

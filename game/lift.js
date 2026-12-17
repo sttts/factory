@@ -120,6 +120,13 @@ function straightLift(x,y,end,loaded,blocks) {
   return true
 }
 
+// A proposed installation must leave a route to the pallet and a way back with the load.
+function liftLaneOpen(s) {
+  const {blocks}=liftYard(s),ramp=liftRamp(s)
+  return straightLift(ramp,liftLane,liftBay,true,blocks)||
+    !!findLiftPath(ramp,liftBay,false,blocks)&&!!findLiftPath(liftBay,ramp,true,blocks)
+}
+
 // Search by axle position, heading and gear. Prefer one continuous arc to
 // shunting, but allow a three-point turn if the aisle is too narrow.
 function findLiftPath(from,to,loaded,blocks) {
