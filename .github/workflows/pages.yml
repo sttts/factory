@@ -143,6 +143,7 @@ jobs:
           python tests/guide-stages.py
           python tests/chapter-desk.py
           python tests/workshop-widgets.py
+          python tests/independence.py
           python tests/career.py
           python tests/career-goals.py
           python tests/memories.py
