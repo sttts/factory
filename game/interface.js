@@ -799,7 +799,10 @@ function mapHit(u,v) {
 
 let nextUpdate=0
 function updateUI(force=false) {
-  if(force) sceneDirty=true
+  if(force) {
+    sceneDirty=true
+    if(hasControl&&!floorPlan) checkIndependence(state,true)
+  }
   const [u,v]=screenToMap(pointer.x,pointer.y)
 
   const previous=pointer.over

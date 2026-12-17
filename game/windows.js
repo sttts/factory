@@ -976,9 +976,10 @@ function panelText(id,s,win) {
     case 'worker': return workerPanel(s,win)
     case 'cash': {
       const c=forecastCash(s)
-      return firstDelivery(s)+row('Stand heute',mark(s.money))+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
+      return firstDelivery(s)+row('Stand heute',mark(s.money))+reserveCalendarRows(s)+'<hr>'+row(dateAt(s.month+1),'Fälligkeiten')+
         row('Zahlungseingänge',mark(c.receipts))+salaryRows(s,-1)+
         row('Energie und Unterhalt',mark(-costOfEnergy(s)))+row('Hafen & Umwelt',unitMark(-waterCost(s.water.current,year(s))))+row('Kreditzinsen',unitMark(-c.interest))+
+        (c.works?row('Weitere Werke',unitMark(-c.works)):'')+
         (s.lottery?.auto?row('6 aus 49 · Abo',mark(-lottoPrice)):'')+
         row('Tilgung',bankMark(-c.installment))+row('Steuern und offene Rechnungen',mark(-s.taxesDue-s.liabilities))+
         (c.dividend?row('Aktionärsdividende',unitMark(-c.dividend)):'')+
@@ -1318,7 +1319,10 @@ function refreshPanel(win) {
   if(expansion) drawExpansionPicture(state,expansion)
   if(win.dataset.kind==='guide') {
     const station=content.querySelector('[data-goal-machine]')
-    if(station) stationPortrait(station,state,machineByKey(state,station.dataset.goalMachine))
+    if(station) {
+      const machine=machineByKey(state,station.dataset.goalMachine)
+      if(machine) stationPortrait(station,state,portraitMachine(state,machine))
+    }
     paintBusinessArt(content)
     placeCareerVoice(win)
   }

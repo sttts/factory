@@ -94,7 +94,8 @@ function selectedGoal(s,choices) {
   const gone=()=>missing('Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.')
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(Object.hasOwn(workshopTitles,key)) return {...goal,score:''}
-  if(key==='reserve') return {...goal,score:mark(s.money)+' / '+mark(operatingReserve(s))}
+  if(key==='routines') return count(routineStatus(s).count,3)
+  if(key==='reserve') return count(Math.floor(reserveStatus(s).days/MONTH),3)
   if(key==='layout') return {...goal,...passageLesson(s)}
   if(key==='choice') return goal
   if(key==='duo'&&productiveLines(s)<2) return gone()
@@ -113,10 +114,12 @@ function selectedGoal(s,choices) {
   if(key==='automatic') return count(s.job?.autoPacks||0,automaticLot)
   if(key==='buying') return count(s.purchasesLearned||0,3)
   if(key==='brand') return s.skills.includes(product)?{...goal,id:product}:gone()
-  if(key==='invention') {
-    if(tech==null||hasTech(s,tech)||waitForStandard(s,tech)) return gone()
-    const progress=s.research?.id===tech?Math.floor(100*researchProgress(s)):0
-    return {...goal,tech,progress,score:progress+' %'}
+  if(key==='invention'||key==='modernize') {
+    const project=key==='invention'?workshopProject(s,tech,machine):modernizationPlan(s,machine)
+    const progress=project.phase==='running'?Math.floor(100*researchProgress(s)):0
+    const score=project.phase==='running'?progress+' %':project.phase==='building'?'Umbau':
+      project.phase==='trial'?'Probelauf':project.phase==='ready'?'Ausbau':''
+    return {...goal,tech:project.tech,project,progress,score}
   }
   if(key==='retrofit') {
     const o=machineByKey(s,machine)
@@ -193,6 +196,11 @@ function fundedGoal(s,goal) {
 // A free visit, an order already being made and a running project require no new commitment.
 function goalFunding(s,goal) {
   const {key,expansion,comparison}=goal
+  if(key==='invention'||key==='modernize') {
+    const p=goal.project||(key==='invention'?workshopProject(s,goal.tech):modernizationPlan(s,goal.machine))
+    if(!p.cost) return
+    return {price:p.price,research:p.research,required:bankAmount(investmentReserve(s)+p.cost)}
+  }
   const studies=new Set()
   function study(id) {
     for(const step of researchPath(s,id).steps) if(step!==s.research?.id) studies.add(step)
@@ -203,7 +211,7 @@ function goalFunding(s,goal) {
     const line=parallelBudget(s,goal.id)
     return {line,required:line.required,price:line.cost,profit:line.profit}
   }
-  if(key==='research'||key==='invention') study(goal.tech??guideResearch(s))
+  if(key==='research') study(goal.tech??guideResearch(s))
   if(key==='automatic'&&!packingMachine(s)) {
     study(9)
     if(!count(s,'conveyor')) price=buildables.conveyor[1]
@@ -234,7 +242,7 @@ function goalFunding(s,goal) {
 
   // Price the smallest viable lot. A profitable contract must cover its own inputs, even if a smaller spot sale would cost less.
   const {committed,plan}=purchaseBudget(s,lot)
-  let profit,payment
+  let profit,payment,routine=false
   if(lot) {
     let estimate=orderCost(s,lot,plan)
     if(lot.spot&&estimate.net<=0) {
@@ -247,12 +255,13 @@ function goalFunding(s,goal) {
     price=estimate.plan.investment+openingInputs(s,lot.product,estimate.plan)+estimate.transport+estimate.upkeep
     profit=estimate.net
     payment=estimate.plan.payment
+    routine=!estimate.plan.investment&&!studies.size
   }
   const research=[...studies].reduce((sum,id)=>sum+(waitForStandard(s,id)?0:researchQuote(s,id).cost),0)
-  const reserve=investmentReserve(s,forecastCash(s),payroll(s),committed)
-  const floor=Math.ceil(bankAmount(price+research+reserve))
+  const reserve=routine?orderReserve(s,forecastCash(s),payroll(s),committed):investmentReserve(s,{committed})
+  const floor=bankAmount(price+research+reserve)
   const required=payment==null?floor:Math.max(floor,cashNeededUntil(s,payment,price+committed+research))
-  return {price,research,upgrade,studies:[...studies],committed,required,profit,payment}
+  return {price,research,upgrade,studies:[...studies],committed,required,profit,payment,routine}
 }
 
 function fundingRows(s,goal) {
@@ -270,8 +279,8 @@ function fundingRows(s,goal) {
     }).join('')
     const purchase=price?row('Investition',unitMark(price)):''
     const orders=committed?row('Laufende Aufträge',unitMark(committed)):''
-    const note=payment!=null?'Die Rücklage reicht bis zur Zahlung im '+dateAt(payment)+'.':
-      'Die Reserve deckt die nächsten Rechnungen und einen weiteren Monatslohn für das Team.'
+    const note=goal.funding.routine&&payment!=null?'Die Rücklage reicht bis zur Zahlung im '+dateAt(payment)+'.':
+      'Mindestens 300 M oder die Ausgaben für drei Monate, falls diese höher sind.'
     return projects+purchase+orders+row('Betriebsreserve',unitMark(required-price-research-committed))+sum+
       '<small>'+note+'</small>'
   }
@@ -359,7 +368,7 @@ function savingProgress(s,goal) {
 function researchGuide(s,goal,card) {
   const tech=goal.tech??guideResearch(s),product=techProduct(tech)
   const project=techniques[tech][0]
-  const lab=goal.key==='invention'?button('Forschungsweg','upgradePath:'+tech):button('Forschung ansehen','followGoal:lab')
+  const lab=button('Forschung ansehen','followGoal:lab')
   const benefit=product===null?'Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.':
     'Danach kannst du die Fertigung für '+products[product].name+' planen.'
   if(s.research?.id===tech) {
@@ -385,7 +394,11 @@ function guideAdvice(s,goal,card) {
     const message=goal.missing||'Alle Etappen im Blick. Wähle dein nächstes Ziel selbst.'
     return card('hall',goal.title,message,[button('Andere Ziele','guidePick')])
   }
-  if(goal.key==='research'||goal.key==='invention') return researchGuide(s,goal,card)
+  if(independenceGoals.includes(goal.key)) {
+    const {picture,tip,actions,voice}=independenceAdvice(s,goal)
+    return card('machines',goal.title,tip,actions,picture,'','independence',voice)
+  }
+  if(goal.key==='research') return researchGuide(s,goal,card)
   const {funding,need}=goal
   if(!funding||funding.line) return guideContents(s,goal,card)
   return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
@@ -537,20 +550,22 @@ function guidePanel(s,win={}) {
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{
-    const workshop=workshopPicture(s,goal,quote)
+    const independence=step==='independence'
+    const workshop=independence?'':workshopPicture(s,goal,quote)
     if(step==='layout') more+=workshopComparison(s)
-    const voice=more.includes('passage-note')?'':careerRemark(s,goal,step)
+    const voice=independence?quote:more.includes('passage-note')?'':careerRemark(s,goal,step)
+    const illustrated=workshop||independence
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
-      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+
-      (workshop?'':voice)
+      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||illustrated?'':goalScene(goal.key))+
+      (illustrated?'':voice)
     details=expansion+workshop+details
     if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s)
     if(goal.key==='supply'||goal.key==='care') more+=workshopEstimate(s)
-    if(proposal) return header+goalPreview(s,goal,details,more,tip)+(workshop?voice:'')
+    if(proposal) return header+goalPreview(s,goal,details,more,tip)+(illustrated?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
     return header+details+paragraph(tip)+group(...choices.slice(0,2))+
-      (workshop?voice:'')+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
+      (illustrated?voice:'')+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
 
@@ -656,6 +671,11 @@ function showGoalRoute(source,action) {
   if(action.startsWith('catalog:')&&source.querySelector('[data-goal=brand]'))
     revealGoalControl(win,'imprint:'+catalogId)
   if(win?.dataset.kind==='shift') revealGoalControl(win,'talks')
+  if(source.querySelector('[data-goal=routines]')&&action.startsWith('followGoal:care-')) revealGoalControl(win,'care')
+  if(source.querySelector('[data-goal=reserve],[data-goal=invention],[data-goal=modernize]')&&win?.dataset.kind==='cash') {
+    const reserve=win.querySelector('[data-fold="operating-reserve"]')
+    if(reserve) reserve.open=true
+  }
   const machine=inspectedMachine(state,win)
   const [entry,path]=goalEntrance(win)
   if(!machine&&!entry) return

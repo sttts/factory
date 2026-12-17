@@ -1,5 +1,13 @@
 'use strict'
 
+// A manual investment is still possible. Recheck the whole commitment in the ordinary decision window.
+function investmentWarning(s,amount,withPart=false) {
+  const gap=bankAmount(amount-careerFunds(s))
+  if(gap<=0) return ''
+  const label=withPart?'Fehlbetrag mit Rücklage und Einbau':'Fehlbetrag mit Rücklage'
+  return '<small class="retrofit-issue">'+tr(label)+' · '+bankMark(gap)+'</small>'
+}
+
 function retrofitUnits(n) {
   return String(n).replace('.',',')
 }

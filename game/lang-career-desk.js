@@ -1,6 +1,18 @@
 'use strict'
 
 registerLocale(`
+Routine automatisieren|Automate routine tasks|Automatiser les tâches courantes|Automatizza le attività di routine|Automatizar las tareas diarias|日常業務を自動化する|日常工作自动化
+Rücklagen bilden|Build a reserve|Constituer une réserve|Crea una riserva|Crear una reserva|運転資金を確保する|积累备用金
+In die Zukunft investieren|Invest in the future|Investir dans l’avenir|Investi nel futuro|Invertir en el futuro|未来に投資する|投资未来
+Maschine modernisieren|Modernize a machine|Moderniser une machine|Ammoderna un macchinario|Modernizar una máquina|機械を改良する|改造机器
+Automatisiere Einkauf, Folgeaufträge und Wartung.|Automate purchasing, repeat orders and maintenance.|Automatise les achats, les commandes suivantes et l’entretien.|Automatizza gli acquisti, i nuovi ordini e la manutenzione.|Automatiza las compras, los siguientes pedidos y el mantenimiento.|仕入れ、次の受注、整備を自動化しよう。|自动处理采购、后续订单和维护。
+Halte die Rücklage drei Monate lang ohne Unterbrechung.|Keep the reserve intact for three months in a row.|Préserve la réserve pendant trois mois sans interruption.|Mantieni intatta la riserva per tre mesi consecutivi.|Mantén la reserva intacta durante tres meses seguidos.|3か月間、運転資金を切らさずに保とう。|连续三个月保有足额备用金。
+Baue eine Maschine aus und fertige damit das erste gute Teil.|Upgrade a machine and make its first good part.|Améliore une machine et produis sa première pièce conforme.|Potenzia una macchina e realizza il primo pezzo conforme.|Mejora una máquina y fabrica la primera pieza sin defectos.|機械を改良し、最初の良品を作ろう。|升级一台机器，用它生产出第一件合格品。
+Mindestens 300 M oder die Ausgaben für drei Monate, falls diese höher sind.|Keep 300 M or three months of bills, whichever is higher.|Garde au moins 300 M ou trois mois de dépenses si elles sont plus élevées.|Tieni almeno 300 M o le spese di tre mesi se sono più alte.|Guarda al menos 300 M o los gastos de tres meses si son mayores.|300 Mか3か月分の支出のうち、大きい方を確保します。|至少保留 300 M，若三个月支出更高，则按支出额保留。
+Sonstige Ausgaben|Other expenses|Autres dépenses|Altre spese|Otros gastos|その他の支出|其他支出
+Frei verfügbar|Available to invest|Disponible pour investir|Disponibile per investire|Disponible para invertir|投資に回せる額|可投资金额
+Fehlbetrag mit Rücklage|Shortfall after reserves|Manque après réserve|Ammanco con riserva|Déficit con reserva|運転資金確保後の不足額|保留备用金后的缺口
+Fehlbetrag mit Rücklage und Einbau|Shortfall including reserve and fitting|Manque avec réserve et montage|Ammanco con riserva e montaggio|Déficit con reserva y montaje|運転資金と取付費を含む不足額|计入备用金和安装费后的缺口
 Die erste Ladung ist bezahlt. Mal sehen, wie weit sie es bringt.|The first load is paid for. Let's see how far it gets.|Le premier chargement est payé. Voyons jusqu’où il ira.|Il primo carico è pagato. Vediamo quanta strada fa.|La primera carga ya está pagada. A ver hasta dónde llega.|最初の荷は支払い済みです。さて、どこまで進めるやら。|第一批货已经付了钱。看看它能走多远。
 Den Wartungstermin bestimmen wir. Den Ausfalltermin bestimmt die Maschine.|We pick the service date. The machine picks the breakdown date.|La date de révision, on la choisit. La date de la panne, c’est la machine qui décide.|La data della manutenzione la scegliamo noi. Quella del guasto la sceglie la macchina.|La fecha de revisión la elegimos nosotros. La de la avería la elige la máquina.|整備の日は私たちが決めます。故障の日は機械が決めます。|保养的日子咱们定。罢工的日子机器自己定。
 Ich kann Platz im Regal schaffen. Im Fahrplan leider nicht.|I can make room on a shelf. I can't make a truck arrive sooner.|Je peux faire de la place sur les étagères. Pas dans le planning du livreur.|Posso liberare uno scaffale. Per anticipare la consegna ci vorrebbe un miracolo.|Puedo hacer sitio en las estanterías. Adelantar el camión ya es otra historia.|棚は空けられますが、納期は縮められませんよ。|货架上我能腾出空位，可交货时间我腾不出来。

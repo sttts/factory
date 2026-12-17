@@ -49,9 +49,11 @@ function changeoverGuide(s) {
   const cost=researchQuote(s,tech).cost
   const research=known?'✓ Serienreif':s.research?.id===tech?dateAt(s.month+labDuration(s,tech)):
     mark(cost)+' · '+labDuration(s,tech)+' Mon.'
-  return row(products[id].name,research)+row(order.name,orderLabel(order))+
+  const gap=bankAmount(cost-careerFunds(s))
+  return group(link('Zahlungskalender','cash'),link('Forschung','lab'))+
+    row(products[id].name,research)+row(order.name,orderLabel(order))+
     row('Geschätzter Gewinn',unitMark(net))+
-    (!known&&!s.research&&s.money<cost?row('Es fehlen '+mark(cost-s.money),link('Hausbank','bank')):'')+
+    (!known&&!s.research&&gap>0?row('Fehlbetrag mit Rücklage',bankMark(gap)):'')+
     (known?'':paragraph('Das Angebot gilt diesen Monat. Prüfe nach der Forschung den neuen Preis.'))+
     group(known?button('Kundenanfragen','reviewOffer:'+id):button('Forschungsweg','upgradePath:'+tech),
       button('Produktion vorbereiten','prepare:'+id),button('Produktkatalog','catalog:'+id))

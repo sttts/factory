@@ -1,17 +1,19 @@
 'use strict'
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
+const independenceGoals=['routines','reserve','invention','modernize']
 const chapters=[
   {title:'Die ersten Gewinne',finalGoal:'paidStreak',
     goals:['layout','order','supply','care','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
-  {title:'Auf eigenen Beinen',finalGoal:'reserve',
-    goals:['quarter','reserve','buying','delegated','loyal','punctual','employer','gain','invention','retrofit','car']},
+  {title:'Auf eigenen Beinen',needs:independenceGoals,
+    goals:[...independenceGoals,'quarter','buying','delegated','loyal','punctual','employer','gain','retrofit','car']},
   {title:'Der wachsende Betrieb',needs:['paidDuo','stable','capital'],
     goals:['series','parallel','duo','paidDuo','stable','capital','brand','automatic','lead','estate']},
   {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
   {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={
+  ...lessonTitles,
   paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
   businessStreak:'Drei Aufträge in Folge mit Gewinn.',
   paidDuo:'Zusammen rentabel',choice:'Eine eigene Entscheidung mit Wirkung',course:'Lehrgang abgeschlossen',
@@ -100,14 +102,39 @@ function closingChanged(s) {
   return true
 }
 
-// The reserve lesson uses the balance after all postings due today, independently of payment margins.
+// Count effective settings, not the switch hidden behind an advisory mandate.
+function routineStatus(s) {
+  const enabled=(role,value)=>{
+    const mode=supervision(s,0,role)
+    return mode?mode===2:!!value
+  }
+  const buy=enabled('buying',s.autoBuy),orders=enabled('sales',s.autoOrder)
+  const tools=workshopMotors(s).filter(o=>!(o.buildUntil>s.time))
+  const missing=tools.filter(o=>o.auto===false)
+  const total=tools.length,maintained=total-missing.length
+  const care=total>0&&maintained===total&&enabled('technical',true)
+  return {buy,orders,care,maintained,total,machine:missing[0]||tools[0],count:Number(buy)+Number(orders)+Number(care)}
+}
+
+// Evaluate the final state of an action or a tick. The reserve clock also runs between statements.
+function checkIndependence(s,force=false) {
+  if(s.trial||s.design||s.lost) return
+  if(!careerDone(s,'routines')&&(s.autoBuy||supervision(s,0,'buying')===2)&&
+    (s.autoOrder||supervision(s,0,'sales')===2)) {
+    const {count,total}=routineStatus(s)
+    if(count===3) careerFirst(s,'routines',{qty:total})
+  }
+  checkReserve(s,force)
+}
+
 function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
+  checkIndependence(s)
   syncCareerGoal(s)
   if(!closingChanged(s)) return
-  if(!careerDone(s,'reserve')&&(s.settlements.sequence||s.month)) checkReserve(s)
   for(const c of chapters) {
     if(c.finalGoal||careerDone(s,c.key)||!c.needs.every(key=>careerDone(s,key))) continue
+    if(c.key==='chapter2'&&!careerDone(s,'chapter1')) continue
     const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
     careerFirst(s,c.key,proof?{eventId:proof.eventId}:{})
   }

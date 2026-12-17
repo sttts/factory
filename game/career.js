@@ -2,8 +2,8 @@
 
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
+const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren'}
 const careerTitles={
-  routines:'Routine automatisieren',modernize:'Maschine modernisieren',
   buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
@@ -102,15 +102,10 @@ function missingConnection(s,owned) {
   }
 }
 
-// Suggest a real first project even if someone else has already published the original plan.
+// The first useful installation belongs in the budget even while the lab is still closed.
 function workshopResearch(s,funds) {
-  if(s.research) return s.research.id
-  const goals=[s.researchGoal,productTech(startingIndustries[s.foundingProduct??0].next),9]
-  if(funds==null) goals.push(...techniques.keys())
-  else for(const o of activeMachines(s)) goals.push(...(retrofitQuote(s,o,true)?.missing||[]))
-  const possible=id=>id!=null&&!hasTech(s,id)&&!waitForStandard(s,id)&&requirements(id).every(p=>hasTech(s,p))
-  const ready=goals.find(id=>possible(id)&&!techIssue(s,id)&&(funds==null||researchQuote(s,id).cost<=funds))
-  return funds==null?ready??goals.find(possible):ready
+  const project=workshopProject(s)
+  if(funds==null||project.phase==='running'||project.phase==='research'&&project.cost<=funds) return project.tech
 }
 
 // Extra founding products and the standard tin are known on the first day.
@@ -135,7 +130,8 @@ const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestelle
 // An automatic suggestion is just as durable as a player pick. Only a manual pin is echoed
 // in the legacy ambition field, which is still read by older versions and business advice.
 const guideTitles={
-  ...workshopTitles,...careerTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
+  ...workshopTitles,...careerTitles,...lessonTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
+  reserve:'Rücklagen bilden',invention:'In die Zukunft investieren',
   paidDuo:'Zwei rentable Linien',operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
@@ -162,7 +158,8 @@ function thirdLineReady(s) {
     !expansionProof(s,true)&&parallelReady(s)
 }
 function careerFunds(s) {
-  return s.money-Math.max(investmentReserve(s),operatingReserve(s))
+  const {cash,limit}=reserveStatus(s)
+  return bankAmount(cash-limit)
 }
 
 // Recommend only a workshop that can be opened with today's land, staff and cash reservations.
@@ -282,7 +279,10 @@ function automaticGoal(s) {
   if(controlledPlants(s)>=magnateGoal) return {key:'record'}
   if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
     return {key:passageAvailable(s)?'layout':'paidStreak'}
-  if(!careerDone(s,'reserve')) return {key:'reserve'}
+  if(!careerDone(s,'chapter2')) {
+    const key=independenceGoals.find(k=>!careerDone(s,k))
+    if(key) return {key}
+  }
   const lines=productiveLines(s)
   if(lines<2) {
     if(!s.runNotes?.paid&&!careerDone(s,'series')&&seriesProduct(s)!=null) return {key:'series'}
@@ -318,7 +318,15 @@ function ambitionSubject(s,key,product=s.product,choice) {
   if(key==='layout') target.decision='layout'
   if(key==='choice') target.decision='any'
   if(key==='delegated') target.site=0
-  if(key==='invention') target.tech=choice?.tech??workshopResearch(s)
+  if(key==='invention'||key==='modernize') {
+    const project=key==='invention'?workshopProject(s,choice?.tech):modernizationPlan(s)
+    if(key==='invention') target.tech=project.tech
+    const {machine,part}=project
+    if(machine&&part) {
+      target.machine=machineKey(machine)
+      target.stage=part.stage
+    }
+  }
   if(key==='series') target.product=choice?.id??seriesProduct(s)
   if(key==='brand') target.product=choice?.id??s.houseMark?.product??s.product
   if(key==='parallel'||key==='third') target.product=choice?.id??s.lines.find(l=>!l.done)?.product??s.product
@@ -381,8 +389,7 @@ function automaticStepOver(s,goal) {
 
   // Older saves could require an incident before expansion. Continue along the business path.
   if(goal.key==='gain'||goal.key==='paidCash') return true
-  if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech)
-    return hasTech(s,goal.tech)||waitForStandard(s,goal.tech)
+  if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech) return hasTech(s,goal.tech)
   return false
 }
 
@@ -391,7 +398,7 @@ function syncCareerGoal(s) {
   const goal=s.guideTarget
   const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
   if(!goal||finishedStep||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
-    goal.key==='reserve'&&careerDone(s,'reserve')&&s.money>=operatingReserve(s)||
+    independenceGoals.includes(goal.key)&&careerDone(s,goal.key)||
     goal.key==='paidDuo'&&provenPair(s)||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return
@@ -407,7 +414,6 @@ function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
   if(goal?.key!==key) return false
   if(key==='estate') return facts.amount>=goal.threshold
-  if(key==='invention') return facts.tech===goal.tech
   if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
   if(key==='regular'||key==='loyal') return facts.customer===goal.customer
   if(key==='link') return facts.from===goal.from&&facts.to===goal.to&&facts.material===goal.material

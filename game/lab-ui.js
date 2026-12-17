@@ -203,7 +203,9 @@ function labDetail(s,b) {
   const price=issue?researchTerms(s,id):'<span>'+t.name+'</span> · Erforschen · '+mark(cost)+' · '+labDuration(s,id)+' Mon.'
   const start='<button class="press-pick" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+price+'</button>'
   const blocked=issue&&!hasTech(s,id)&&!waitForStandard(s,id)&&s.research?.id!==id
-  const prompt=blocked?'<small>'+issue+'</small>':issue?'':row('Kasse danach',unitMark(s.money-cost))
+  const spending=issue?0:workshopProject(s,id).cost
+  const prompt=blocked?'<small>'+issue+'</small>':issue?'':row('Kasse danach',unitMark(s.money-cost))+
+    investmentWarning(s,Math.max(cost,spending),spending>cost)
   const forecast=researchOutlook(s,id)
   return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
     labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+

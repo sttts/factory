@@ -51,7 +51,7 @@ function foundationOptions(s,add) {
   const result=operatingQuarter(s)
   if(!careerDone(s,'quarter')) add('quarter',result!=null?unitMark(result):
     (s.history||[]).slice(0,3).filter(m=>Number.isFinite(m.operating)).length+' / 3')
-  if(!careerDone(s,'reserve')) add('reserve',mark(s.money)+' / '+mark(operatingReserve(s)))
+  if(!careerDone(s,'reserve')) add('reserve',requirementValue(s,'reserve'))
 }
 
 // Suggestions are ordered by what the company can actually do next. Other choices remain available.
@@ -96,10 +96,6 @@ function careerOptions(s) {
   // Keep the first workshop profitable before asking it to finance another plant.
   const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
   const foundation=()=>{
-    if(!careerDone(s,'profit')) {
-      const m=s.runningMonth
-      add('profit',unitMark(m?m.income-m.expenses:0))
-    }
     if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
     foundationOptions(s,add)
   }
@@ -113,12 +109,13 @@ function careerOptions(s) {
     add('delegated',steps+' / 3')
   }
 
-  // Learning by doing comes before financial expansion. A standard design is free to use.
-  if(!developed) {
+  // The player can learn ahead of schedule. The automatic path keeps the four lessons in order.
+  if(!careerDone(s,'routines')) add('routines',requirementValue(s,'routines'))
+  if(!developed&&!careerDone(s,'invention')) {
     const tech=workshopResearch(s)
-    if(tech!==undefined) add('invention',s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1',
-      {tech,title:'Eigene Forschung'})
+    if(tech!==undefined) add('invention',requirementValue(s,'invention'),{tech})
   }
+  if(!careerDone(s,'modernize')&&modernizationPlan(s).machine) add('modernize','0 / 1')
 
   if(investor) control()
 
@@ -137,7 +134,6 @@ function careerOptions(s) {
   }
   const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
   if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
-  if(!s.firstRetrofit&&upgradeCandidate(s)) add('retrofit','0 / 1')
   if(thirdLineReady(s)) add('third','2 / 3')
   if(!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
   if(!careerDone(s,'punctual')) {
@@ -310,10 +306,9 @@ function careerAdvice(s,goal,card) {
       'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.'
     return card('cargo',title,tip,[action,link('Kundenanfragen','product')])
   }
-  if(key==='quarter'||key==='stable'||key==='reserve'||key==='capital'||key==='car') {
+  if(key==='quarter'||key==='stable'||key==='capital'||key==='car') {
     const step=incomeStep(s)
     const tip=expansionChecks[key]?.[1]||{
-      reserve:'Halte genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.',
       capital:'Steigere das Firmenvermögen um 1.000 M über das Gründungsvermögen. Auch die erste Halle hatte schon einen Wert.',
       car:'Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'
     }[key]
@@ -322,7 +317,7 @@ function careerAdvice(s,goal,card) {
     // A shipment advances the order. The progress here is measured in money.
     const period=key==='quarter'||key==='stable'
     const label=key==='quarter'?'Operativer Cashflow · 3 Monate':'Gewinn · 6 Monate'
-    const result=period?months+row(label,score):careerProgress(s,goal)+(key==='reserve'?reserveRows(s):'')
+    const result=period?months+row(label,score):careerProgress(s,goal)
     return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result)
   }
   if(key==='punctual') {
@@ -435,14 +430,14 @@ function careerSuggestions(s,choices,selected) {
     offer('duo','Zwei Linien können gleichzeitig arbeiten.')
   if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
   if(suggestions.size===2) return suggestions
-  if(choices.has('retrofit')&&s.deliveries) {
-    const quote=upgradeCandidate(s)
-    if(quote?.status==='ready'&&quote.price<=careerFunds(s))
-      offer('retrofit','Der Einbau lässt die Betriebsreserve unangetastet.')
+  if(choices.has('modernize')&&careerDone(s,'invention')&&careerDone(s,'reserve')) {
+    const plan=modernizationPlan(s)
+    if(plan.phase==='ready'&&!plan.quote.reason&&plan.cost<=careerFunds(s))
+      offer('modernize','Der Einbau lässt die Betriebsreserve unangetastet.')
   }
   if(choices.has('third')) offer('third','Das Werk kann eine weitere Linie finanzieren.')
   const study=choices.get('invention')
-  if(study&&!s.research&&operatingQuarter(s)>0&&careerDone(s,'chapter2')&&
+  if(study&&!s.research&&careerDone(s,'chapter1')&&careerDone(s,'reserve')&&careerDone(s,'routines')&&
      study.tech===workshopResearch(s,careerFunds(s)))
     offer('invention','Das Labor ist frei und die Reserve gesichert.')
   return suggestions
@@ -679,7 +674,10 @@ function certificateDetail(s,e,scope='album') {
   if(e.decision) return decisionResult(e)
   const c=chapters.find(c=>c.key===e.key)
   let detail='',story=''
-  if(c) detail=chapterGoals(c).map(k=>row(albumTitles[k],s.achievements[k]?dateAt(s.achievements[k].month):'✓')).join('')
+  if(c) detail=chapterGoals(c).filter(k=>c.key!=='chapter2'||careerDone(s,k))
+    .map(k=>row(c.key==='chapter2'?guideTitles[k]:albumTitles[k],s.achievements[k]?dateAt(s.achievements[k].month):'✓')).join('')
+  if(e.key==='routines') detail=row('Automatik','3 / 3')+row('Maschinen',e.qty)
+  if(e.key==='modernize') detail=row('Erste Aufrüstung',e.upgrade)+row('Produkt',products[e.product].name)
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
   if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
   if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
@@ -743,6 +741,9 @@ function requirementValue(s,key) {
   if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
     case 'paidStreak':return paymentProgress(s,personalWindow(s)).score
+    case 'routines':return routineStatus(s).count+' / 3'
+    case 'reserve':return Math.floor(reserveStatus(s).days/MONTH)+' / 3'
+    case 'invention':return s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
     case 'paidDuo':return paidDuoProgress(s)+' / 2'
     case 'profit':return '—'
     case 'capital':return mark(earnedWealth(s))+' / 1.000 M'
@@ -755,7 +756,7 @@ function chapterChecklist(s,c) {
   const win=s.achievements?.[c.key]
   if(win) return '<div class="chapter-proof">'+row('✓ '+c.title,dateAt(win.month))+certificateDetail(s,win,'chapter')+'</div>'
 
-  if(c.key==='chapter2') return reserveRows(s)
+  if(c.key==='chapter2') return independenceGoals.map(key=>row(guideTitles[key],requirementValue(s,key))).join('')
   const rows=chapterGoals(c).map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(c.key==='chapter1') return rows+paragraph(goalStories.paidStreak[1])
   if(c.key==='chapter3') {
@@ -782,7 +783,7 @@ function operatingCashAdvice(s,card,title,personal=false) {
   let action=step.action
   let tip='Die ersten drei Zahlungen zeigen, ob der Betrieb seine Kosten deckt.'
   if(net>0) {
-    const gap=bankAmount(operatingReserve(s)-s.money)
+    const gap=-careerFunds(s)
     tip=gap>0?'Für die Rücklage fehlen noch '+bankMark(gap)+'.':'Überschuss und Rücklage müssen gleichzeitig reichen.'
   } else if(target.bill?.count===3) {
     if(target.bill.net>0) {
@@ -815,10 +816,22 @@ function cashProof(s,scope,{rows,bill,base,costs,needed}) {
   const flow=movements?'<b>Betrieb seit voriger Zahlung</b>'+movements:''
   return panelFold(scope+'-cash-proof','Abrechnung zeigen',flow+row('Betrieb über drei Zahlungen',score)+next+reserveRows(s))
 }
+// The same three-month total drives the star, the ledger and the cost of the next investment.
+function reserveCalendarRows(s) {
+  const {cash,bills,limit,breakdown}=reserveStatus(s)
+  const captions={wages:'Löhne',energy:'Energie und Unterhalt',interest:'Kreditzinsen',tax:'Steuern',
+    works:'Weitere Werke',committed:'Laufende Aufträge',other:'Sonstige Ausgaben'}
+  const items=Object.entries(captions).map(([k,label])=>breakdown[k]?row(label,bankMark(breakdown[k])):'').join('')
+  const free=bankAmount(cash-limit)
+  return panelFold('operating-reserve','Rücklage für drei Monate',
+    items+row('Ausgaben',bankMark(bills))+'<hr>'+row('Eigene Kasse',bankMark(cash))+
+    row('Betriebsreserve',bankMark(limit))+row(free<0?'Fehlbetrag':'Frei verfügbar',bankMark(Math.abs(free)))+
+    paragraph('Mindestens 300 M oder die Ausgaben für drei Monate, falls diese höher sind.'))
+}
 function reserveRows(s) {
-  const reserve=operatingReserve(s)
-  return row('Kasse',unitMark(s.money))+row('Rücklage für drei Monate',unitMark(reserve))+
-    (reserve>s.money?row('Fehlbetrag',unitMark(reserve-s.money)):'')
+  const {cash,limit}=reserveStatus(s)
+  return row('Eigene Kasse',unitMark(cash))+row('Rücklage für drei Monate',unitMark(limit))+
+    (limit>cash?row('Fehlbetrag',unitMark(limit-cash)):'')
 }
 function chapterBook(s) {
   const last=s.finance?.lastDraw

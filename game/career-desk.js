@@ -47,6 +47,8 @@ function milestoneRoute(s,key,choices) {
     key==='magnate'?'control':key
   if(next===currentGoalKey(s)) return {action:'goalOpen'}
   if(choices.has(next)) return {action:'goalPreview:'+next}
+  if(next==='modernize') return {action:'panel:labMachines'}
+  if(next==='invention') return {action:'panel:lab'}
   if(next==='reserve'||next==='paidCash') return {action:'panel:cash'}
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
 }
@@ -55,26 +57,26 @@ function milestoneRoute(s,key,choices) {
 function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
   const captions={paidStreak:guideTitles.paidStreak,paidDuo:'Zwei Produkte parallel mit Gewinn verkaufen',stable:'Ein halbes Jahr im Plus',
-    capital:'1.000 M selbst erwirtschaften',reserve:'Rücklage für drei Monate'}
+    capital:'1.000 M selbst erwirtschaften'}
   const steps=chapterGoals(c).map(key=>{
-    const amount=key==='reserve'?operatingReserve(s):null
     const done=closed||careerDone(s,key)
     const personal=key==='paidStreak'?personalWindow(s):null
     const net=personal&&paidWindow(s,personal)
     const missed=personal&&net<=0
     let value=requirementValue(s,key)
-    if(key==='reserve') value=bankMark(s.money)+' / '+bankMark(amount)
     if(missed) value=cashStatus(net)
     if(key==='capital') value=mark(earnedWealth(s))
     const part=personal?personal.length/3:key==='paidDuo'?paidDuoProgress(s)/2:
-      key==='reserve'?s.money/amount:key==='capital'?earnedWealth(s)/1000:0
+      key==='reserve'?reserveStatus(s).days/(3*MONTH):key==='routines'?routineStatus(s).count/3:
+      key==='invention'&&s.research?researchProgress(s):key==='capital'?earnedWealth(s)/1000:0
     const check=done?'<i class="passed">✓</i>':missed?'<i class="missed">✕</i>':
       '<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
     const {action,date}=done?{action:s.achievements?.[key]?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
     if(date) value=date
     const progress=!done&&key==='capital'?meter(100*part):''
     const score=done||value==='0 / 1'||value==='—'?'':'<b>'+value+'</b>'
-    return button(check+'<span>'+(captions[key]||albumTitles[key])+'</span>'+progress+score+'<em>›</em>',action)
+    const caption=index===1?guideTitles[key]:captions[key]||albumTitles[key]
+    return button(check+'<span>'+caption+'</span>'+progress+score+'<em>›</em>',action)
   })
   const heading=index===0?workshopBanner():'<h3>'+c.title+'</h3>'
   return '<div class="chapter-line"><b>Kapitel</b> '+(index+1)+' / 5 <strong>'+(closed?'Abgeschlossen':'Aktuelles Kapitel')+
@@ -91,7 +93,9 @@ const goalStories={
   choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
   paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
   paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
-  reserve:['cash','Halte genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.'],
+  routines:['hand','Automatisiere Einkauf, Folgeaufträge und Wartung.'],
+  reserve:['cash','Halte die Rücklage drei Monate lang ohne Unterbrechung.'],
+  modernize:['machine','Baue eine Maschine aus und fertige damit das erste gute Teil.'],
   profit:['cash','Verdiene im ersten Gewinnmonat mehr, als der Betrieb kostet.'],
   gain:['pack','Vergleiche den Durchsatz vor und nach deiner Änderung.'],
   quarter:['cash','Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
@@ -186,7 +190,7 @@ function careerProgress(s,goal) {
   if(goal.missing) return ''
   if(funding&&s.money<funding.required) return meter(100*s.money/funding.required)+
     row('Fehlbetrag',unitMark(funding.required-s.money))
-  if(key==='reserve') return meter(100*s.money/Math.max(1,operatingReserve(s)))
+  if(key==='reserve') return meter(100*reserveStatus(s).days/(3*MONTH))
   if(key==='capital') return meter(earnedWealth(s)/10)
   if(key==='car') return meter(100*wealth(s)/directorCars[1].at)
   if(key==='invention'||key==='estate') return meter(parseInt(score,10)||0)
@@ -279,7 +283,7 @@ function goalPreview(s,goal,details,more,tip) {
   preview.innerHTML=details+more
   for(const node of preview.content.querySelectorAll('.group,.passage-note')) node.remove()
   for(const btn of preview.content.querySelectorAll('button')) {
-    if(btn.closest('.line-tools,.line-crew')) {
+    if(btn.closest('.line-tools,.line-crew')||independenceGoals.includes(goal.key)) {
       btn.disabled=true
       btn.removeAttribute('data-action')
       btn.setAttribute('inert','')

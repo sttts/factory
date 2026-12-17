@@ -62,6 +62,7 @@ function retrofitOffer(s,q,win) {
       action=button('Upgrade · '+mark(q.price),'orderRetrofit:'+q.token)
       detail+='<small>Versand pro Monat · '+retrofitDelivery(q)+'</small>'
       const reserve=retrofitReserve(s,q)
+      detail+=investmentWarning(s,q.price)
       if(reserve<0) detail+='<small class="retrofit-issue">Tiefstand bis Zahlung · '+unitMark(reserve)+'</small>'
     } else if(q.status==='funds') {
       action=link('Zahlungskalender','cash')
