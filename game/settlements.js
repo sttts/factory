@@ -33,6 +33,13 @@ function recordOperatingPosting(s,delta,type,site) {
   if(site&&type==='sale') b.siteIncome+=delta
 }
 
+// Only a packer's mark can close a production span. Signing, pickup and payment can all happen on different days.
+function packingRun(lot) {
+  const p=lot.duoPack
+  if(p&&p.lotId===lot.lotId&&p.product===lot.product) return [p.started,p.time]
+  return lot.run
+}
+
 // Carriage belongs to the lot once. Late penalties have already been taken out of net proceeds.
 function invoiceCustomer(s,lot,point) {
   const result=settlement(s,lot,s.month*MONTH)
@@ -44,7 +51,7 @@ function invoiceCustomer(s,lot,point) {
   const cost=!lot.incompleteCost&&lot.actual>0&&lot.charges?.materials>0?Math.round((lot.actual+freight)*100):null
   const margin=cost===null?undefined:(Math.round(amount*100)-cost)/100
   const account={company:s.settlements.company,lotId,source:lot.source,name,product,qty,
-    since:s.time,amount,month,spot:!!spot,standing:!!standing,
+    since:s.time,run:packingRun(lot),amount,month,spot:!!spot,standing:!!standing,
     penalty:penalty*100,...modelFields(lot),...(line?{line,lineMargin:margin}:{mainMargin:margin})}
   if(spot) settleCustomer(s,account,point)
   else {
@@ -73,6 +80,7 @@ function settleCustomer(s,account,point) {
     spot:account.spot??null,standing:account.standing??null,shipped:account.since??null,paid:s.time,sequence,
     proceeds,cost:margin===null?null:proceeds-margin,penalty:account.penalty??null,margin,
     operating:b.operating,before:previous?.operating??0,siteIncome:b.siteIncome,beforeSiteIncome:previous?.siteIncome??0}
+  if(account.run) row.run=account.run
 
   // Keep the operating balance after the preceding personal sale, even when it leaves both histories.
   if(personalOrder(row)) {
@@ -135,7 +143,11 @@ function settleLinks(s,row) {
   b.links=b.links.filter(link=>{
     if(link.first?.line===row.line) link.superseded=true
     if(!link.ids.includes(row.lotId)) return true
-    if(!(row.margin>0)) return false
+    if(!(row.margin>0)) {
+      // The guide may explain the latest miss, but it never earns progress towards a future pair.
+      if(row.margin!=null&&!link.superseded) b.missed=link.ids
+      return false
+    }
     if(!link.first) {
       link.first=row
       return true
@@ -172,9 +184,13 @@ function currentLotLinks(s) {
 }
 
 // Count the best overlapping pair. Two independent first payments still need a profitable partner.
+function pendingLotPair(s) {
+  const links=currentLotLinks(s)
+  return links.find(l=>l.first)||links[0]
+}
 function paidDuoProgress(s,current=false) {
   if(paidPair(s,current)) return 2
-  return currentLotLinks(s).some(link=>link.first)?1:0
+  return pendingLotPair(s)?.first?1:0
 }
 
 // Older saves have outstanding invoices but no reliable order of payments. Begin the cash clock at takeover.
@@ -193,9 +209,13 @@ function restoreSettlements(s,fail) {
   const natural=n=>cents(n)&&n>=0
   const day=t=>Number.isFinite(t)&&t>=0&&t<=s.time
   const id=n=>natural(n)&&n>0&&n<=b.serial
+  const run=(r,end)=>r===undefined||Array.isArray(r)&&r.length===2&&day(r[0])&&day(r[1])&&r[0]<=r[1]&&r[1]<=end
   if(!b||!natural(b.serial)||!natural(b.sequence)||!cents(b.operating)||!cents(b.siteIncome)||!day(b.since)||
      b.company!==null&&typeof b.company!=='string'||!b.open||typeof b.open!=='object'||Array.isArray(b.open)||
      !Array.isArray(b.rows)||b.rows.length>24||!Array.isArray(b.links)||!Array.isArray(b.current)) fail()
+
+  if(b.missed!==undefined&&(!Array.isArray(b.missed)||b.missed.length!==2||
+     !b.missed.every(id)||b.missed[0]===b.missed[1])) fail()
 
   // One run is in exactly one place, from the signed queue to the outstanding receivables.
   const active=new Set()
@@ -204,6 +224,7 @@ function restoreSettlements(s,fail) {
     if(!lot||lot.internal) continue
     const n=ensureLot(s,lot)
     if(!id(n)||active.has(n)||b.open[n]!==true||!lotSources.includes(lot.source)) fail()
+    if(!run(lot.run,lot.amount!=null?lot.since:s.time)) fail()
     if(lot.duoPack) {
       if(lot.duoPack.lotId!==undefined&&lot.duoPack.lotId!==n) delete lot.duoPack
       else lot.duoPack.lotId=n
@@ -226,7 +247,7 @@ function restoreSettlements(s,fail) {
       r.site===0&&natural(r.line)&&(r.product===null||natural(r.product)&&products[r.product])&&
       (r.qty===null||natural(r.qty))&&(r.customer===null||typeof r.customer==='string')&&
       (r.spot===null||typeof r.spot==='boolean')&&(r.standing===null||typeof r.standing==='boolean')&&
-      day(r.paid)&&r.paid>=b.since&&(r.shipped===null||day(r.shipped)&&r.shipped<=r.paid)&&
+      run(r.run,r.shipped)&&day(r.paid)&&r.paid>=b.since&&(r.shipped===null||day(r.shipped)&&r.shipped<=r.paid)&&
       natural(r.sequence)&&r.sequence>0&&r.sequence<=b.sequence&&natural(r.proceeds)&&
       (r.penalty===null||natural(r.penalty))&&(r.margin===null?r.cost===null:
         cents(r.margin)&&natural(r.cost)&&r.margin===r.proceeds-r.cost)&&

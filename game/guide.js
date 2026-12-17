@@ -519,17 +519,29 @@ function expansionPicture(s,goal,current) {
   const milestone=(text,icon,value)=>'<div>'+icon+'<span>'+text+'</span><b>'+value+'</b></div>'
   return kit+'<div class="line-checks">'+milestone('Bezahlte Aufträge mit Gewinn',ready(wins===2,wins/2),wins+' / 2')+
     milestone('Operativer Cashflow · 3 Monate',ready(quarter>0,months/3),quarter==null?months+' / 3':profitLabel(quarter))+
-    '</div>'+fundingPicture(s,goal)+'</section>'
+    '</div>'+(goal.key==='parallel'?'':fundingPicture(s,goal))+'</section>'
 }
 function drawExpansionPicture(s,plan) {
   const product=Number(plan.dataset.product)
   const id=Number(plan.dataset.line)
   const {machine,bench}=id?{machine:lineMachine(s,id),bench:lineBench(s,id)}:parallelEquipment(s,product)
+  const lanes=plan.closest('.content')?.querySelector('.growth-lanes')
+  if(lanes) {
+    const press=activeMachines(s).find(o=>!o.removed)
+    if(press) stationPortrait(lanes.querySelector('[data-draw=main]'),s,press)
+    stationPortrait(lanes.querySelector('[data-draw=table]'),s,mainTables(s)[0])
+  }
   for(const canvas of plan.querySelectorAll('canvas')) {
     const type=canvas.parentElement.dataset.tooling
     const existing=type==='bench'?bench:machine
     const o=existing||{...footprint(type,0,0,0),age:s.month,health:100}
     stationPortrait(canvas,s,{...o,tooling:product})
+    if(lanes) {
+      const copy=lanes.querySelector('[data-draw="'+type+'"]')
+      copy.width=canvas.width
+      copy.height=canvas.height
+      copy.getContext('2d').drawImage(canvas,0,0)
+    }
   }
 }
 

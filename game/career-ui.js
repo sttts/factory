@@ -217,13 +217,14 @@ function parallelAdvice(s,goal,card) {
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
   const {need,funding}=goal
   const {room}=funding.line
-  const more=panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
+  const second=goal.key==='parallel'
+  const more=second?'':panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
   const show=(tip,actions,details='')=>card('machines',title,tip,actions,details,more)
   if(s.remodel) return show('Erst den laufenden Umbau abschließen.',[link('Produktion','production')])
   const issue=parallelPlan(s,goal.id).issue
   if(issue&&issue!=='Zu wenig Geld') return show(issue,[link('Bauland','land'),shop])
 
-  // Planning is free. A financial warning changes the companion action, never the chosen product.
+  // Planning is free. A financial warning changes the next action, never the chosen product.
   const plan=button('Fertigungslinie planen','followGoal:parallel')
   const team=room?crew:shop
   if(need==='land') return show('Für drei weitere Arbeitsplätze brauchst du mehr Platz.',[link('Bauland','land'),plan])
@@ -235,12 +236,13 @@ function parallelAdvice(s,goal,card) {
     [plan,button('Angebot ansehen','reviewOffer:'+goal.id)])
   if(need) {
     const step=incomeStep(s,{mainOnly:need==='proof'})
-    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',[plan,step.action])
+    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',second?[step.action,plan]:[plan,step.action])
     if(need==='proof') return show('Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.',[plan,step.action])
     const loss=need==='quarter'&&operatingQuarter(s)<0
     return show(loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.':
-      expansionChecks[need][1],[plan,step.action])
+      expansionChecks[need][1],second&&loss?[link('Kassenbuch','account'),plan]:[plan,step.action])
   }
+  if(second) return show('Prüfe, wie die zweite Linie in die Halle passt. Erst der Bauauftrag kostet Geld.',[plan,link('Kassenbuch','account')])
   return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
     [plan,team,link('Zahlungskalender','cash')])
 }
@@ -252,8 +254,7 @@ function otherLineProduct(s,side) {
 
 // Follow the partner of a paid lot before suggesting a fresh pair or an unrelated receipt.
 function pairedOrderAction(s) {
-  const links=currentLotLinks(s)
-  const pair=links.find(l=>l.first)||links[0]
+  const pair=pendingLotPair(s)
   if(!pair) return link('Produktion','production')
   const entry=orderEntries(s).find(e=>pair.ids.includes(e.order.lotId))
   if(entry) return orderStep(s,entry).action
@@ -261,13 +262,15 @@ function pairedOrderAction(s) {
 }
 
 // Prefer a live pair over a queued order. Two extra lines can also work without the main table.
-function duoAdvice(s,goal,card) {
+function upcomingDuo(s) {
   const active=s.lines.filter(l=>l.remaining)
   const side=active.find(l=>l.product!==s.job?.product)||active[0]||s.lines.find(l=>l.done)
   const different=o=>o&&!o.internal&&o.product!==side.product
   const other=different(s.job)?s.job:active.find(different)||s.orderQueue.find(different)
+  return {side,other,id:other?.product??otherLineProduct(s,side)}
+}
+function duoAdvice(s,goal,card,{side,other,id}=upcomingDuo(s)) {
   const secondLine=s.lines.includes(other)
-  const id=other?.product??otherLineProduct(s,side)
   const book=link('Auftragsbuch','order')
   const inspect=l=>button('Linie '+l.id,'followGoal:line-'+l.id)
   const next=id===undefined?button('Zum Labor','followGoal:lab'):secondLine?inspect(other):other?book:finishBudget(s,id)?
