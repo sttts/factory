@@ -957,9 +957,8 @@ function refreshOrders(win,s) {
   win.querySelector('.order-tools').hidden=compact
   if(compact) win.orderStage='all'
   const stage=win.orderStage||'all'
-  const match=search.value&&productMatcher(search.value)
-  const results=match?entries.filter(({order:o})=>match(o.name||o.customer)||match(products[o.product].name)||
-    o.modelKey&&match(modelLabel(o.modelKey))):entries
+  const match=search.value.trim()&&productMatcher(search.value)
+  const results=match?entries.filter(({order})=>matchesOrder(order,match)):entries
   const queued=results.filter(e=>e.stage==='queued').length
   const counts={all:results.length,active:results.length-queued,queued}
   for(const [key,text] of [['all','Alle'],['active','In Produktion'],['queued','Warteliste']]) {
@@ -973,9 +972,9 @@ function refreshOrders(win,s) {
   const visible=results.filter(e=>stage==='all'||(e.stage==='queued')===(stage==='queued'))
   const empty=win.querySelector('.order-empty')
   const saved=win.querySelector('.proposals')
-  updateOrderSection(saved,stage==='all'&&!search.value?proposalList(s):'')
+  updateOrderSection(saved,stage==='all'&&!match?proposalList(s):'')
   empty.hidden=!!visible.length||!!saved.childElementCount
-  if(!visible.length) setLabel(empty,tr(search.value?'Keine Treffer':'Keine Aufträge'))
+  if(!visible.length) setLabel(empty,tr(match?'Keine Treffer':'Keine Aufträge'))
   updateOrderSection(win.querySelector('.order-history'),orderHistory(s))
 
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))

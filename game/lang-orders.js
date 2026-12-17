@@ -50,7 +50,8 @@ Lieferanten vergleichen|Compare suppliers|Comparer les fournisseurs|Confronta fo
 Kalkulation und Alternativen|Costs and alternatives|Calcul et alternatives|Calcolo e alternative|Cálculo y alternativas|試算と選択肢|核算与备选方案
 Neue Aufträge|New orders|Nouvelles commandes|Nuovi ordini|Nuevos pedidos|新しい注文|新订单
 Kunden und Abrechnung|Customers and billing|Clients et facturation|Clienti e fatture|Clientes y facturación|顧客と請求|客户与账单
-Kunde oder Produkt|Customer or product|Client ou produit|Cliente o prodotto|Cliente o producto|顧客または製品|客户或产品
+Filtern|Filter|Filtrer|Filtra|Filtrar|絞り込み|筛选
+Kunde, Produkt oder Modell …|Customer, product or model…|Client, produit ou modèle…|Cliente, prodotto o modello…|Cliente, producto o modelo…|取引先・製品・モデル…|客户、产品或型号…
 Vorziehen|Move up|Avancer|Anticipa|Adelantar|順番を早める|提前
 {0} dann zu spät|{0} would be late|{0} serait en retard|{0} in ritardo|{0} se retrasaría|{0}は納期遅れ|{0} 将逾期
 Bleibt pünktlich|Still on time|Toujours à temps|Ancora in tempo|Sigue a tiempo|納期に間に合う|仍能按时交付

@@ -676,14 +676,43 @@ def check(engine):
         click('offerSort:all')
         click('offerPage:1')
         assert js(ids) == list(range(6, 12))
+
+        # Filter the entire circular, not just page two. A price update must not interrupt typing.
+        field = book.get_by_role('searchbox', name='Filtern')
+        assert field.get_attribute('placeholder') == 'Kunde, Produkt oder Modell …'
+        field.press_sequentially('werkzeug')
+        js('state.contracts[1].price++;updateUI(true)')
+        assert field.evaluate('e=>document.activeElement===e && e.selectionStart===8')
+        page.keyboard.type('kasten')
+        field.press('Enter')
+        assert js(ids) == [1] and js('!state.orderQueue.length && state.job.product===0')
+        js('state.contracts[1].price--;updateUI(true)')
+        click('offerSort:profit')
+        click('catalog:1')
+        page.locator('#win-catalog [data-action=returnProduct]').click()
+        assert field.input_value() == 'werkzeugkasten' and js(ids) == [1]
+
+        # A buyer or model on the displayed quote also matches, including accents and spaces.
+        car = js('state.contracts[12]')
+        js("state.contracts[12]={...state.contracts[12],name:'Kästner & Sohn',modelKey:'wolf1'};updateUI(true)")
+        field.fill('kastner & sohn')
+        assert js(ids) == [12]
+        field.fill(js("modelLabel('wolf1')"))
+        assert js(ids) == [12]
+        js('car=>{state.contracts[12]=car;updateUI(true)}', car)
+        field.fill('werkzeugkasten')
+        click('offerSort:all')
         click('offerFilter')
         click('offerSector:sea')
+        assert not js(ids) and 'Keine Treffer' in book.inner_text()
+        field.clear()
         assert js(ids) == js("state.skills.filter(id=>products[id].sector==='sea').slice(0,6)")
+        field.fill('werkzeugkasten')
 
         # A ship may be queued. With no dock and an idle line the panel points at the harbour.
         js('showCatalog(14)')
         page.locator('#win-catalog [data-action="reviewOffer:14"]').click()
-        assert js(ids)[0] == 14
+        assert js(ids)[0] == 14 and field.input_value() == ''
         click('accept:14')
         assert js('state.orderQueue[0].product===14 && state.job.product===0')
         js('state.job=null;state.orderQueue=[];updateUI(true)')

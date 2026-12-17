@@ -4,8 +4,9 @@
 :is(.catalog,.prepare,.order,.estimate,.market) .content { overflow-wrap:anywhere }
 :is(.catalog,.prepare,.order,.estimate,.market) .content button { max-width:100%; min-width:0 }
 .window .return-product { color:var(--ink); background:var(--paper) }
-.catalog-search,.order-search { display:flex; gap:7px; align-items:center; font-weight:bold; margin:0 0 7px }
-.catalog-search input,.order-search input { font:inherit; font-size:16px; flex:1; min-width:0; border:1px solid #806c48; border-radius:4px; background:#fffbee; padding:6px; user-select:text }
+:is(.catalog-search,.order-search,.offer-filter) { display:flex; flex-wrap:wrap; gap:4px 7px; align-items:center; font-weight:bold; margin:0 0 7px }
+:is(.catalog-search,.order-search,.offer-filter) input { font:inherit; font-size:16px; flex:1 1 200px; min-width:0; border:1px solid #806c48; border-radius:4px; background:#fffbee; padding:6px; user-select:text }
+:is(.catalog-search,.order-search,.offer-filter) input::placeholder { color:#60656a; opacity:1; font-size:13px; font-weight:normal }
 .catalog-results:not(:empty) { padding:7px; margin-bottom:8px; background:#fff9e3; border:1px solid #93734f; max-height:40dvh; overflow:auto }
 .catalog-results strong { color:#155951 }
 .catalog-results button { text-align:left }

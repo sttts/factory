@@ -86,6 +86,9 @@
 .catalog-head .catalog-results { grid-row:2; grid-column:1/-1 }
 .catalog-head .catalog-search { min-width:0 }
 
+@media (max-width:520px) {
+  .catalog-head { grid-template-columns:minmax(0,1fr) }
+}
 @media (max-width:780px) {
   .market.overview .content,.board-grid { grid-template-columns:minmax(0,1fr) }
   .board-grid:not(.details-open) .goods-sheet,.board-grid.details-open .board-list { display:none }
