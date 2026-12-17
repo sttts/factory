@@ -62,8 +62,9 @@ def play(engine):
 
             // A shared break can jam the doorway and trigger a different, mandatory visit first.
             sharedBreaks(state,false)
-            state.presses[0].health=18
-            state.presses[0].auto=false
+
+            // Make the slower drive urgent so the visit precedes routine shift advice.
+            Object.assign(state.presses[0],{health:9,speed:.5,auto:false})
             advanceChronicle(state)
             window.walkToMeeting=until=>{
                 for(let i=0;i<6800&&!until();i++) {
