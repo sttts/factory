@@ -49,7 +49,7 @@ test('an accepted order and an inbound load consume their opportunities exactly 
 
     // Free stock can cover all materials while a long wait for payment still breaks the company.
     const {plan,transport,upkeep}=offer.estimate
-    s.money=Math.ceil(investmentReserve(s)+openingInputs(s,offer.id,plan)+transport+upkeep)
+    s.money=Math.ceil(orderReserve(s)+openingInputs(s,offer.id,plan)+transport+upkeep)
     if(cashNeededUntil(s,plan.payment,transport+upkeep)<=s.money||pick('order')) throw Error('Payroll before collection')
     s.money=1000
     selectOrder(s,offer.order)
@@ -117,7 +117,7 @@ test('the signed supplier, price and tab owner must still match when the card is
   assert.deepEqual([...flags],[false,false,false,true,false,true])
 })
 
-test('Hilde keeps bills and one payroll in cash before suggesting research in every founding industry',()=>{
+test('Hilde protects three months of bills and at least 300 M before suggesting research in every founding industry',()=>{
   const results=run(`
     Object.keys(startingIndustries).map(id=>{
       const s=startShift(null,+id)
@@ -134,10 +134,11 @@ test('Hilde keeps bills and one payroll in cash before suggesting research in ev
       s.history=[2,1,0].map(month=>({month,operating:10}))
       const {cost,tech}=project()
       s.researchGoal=tech
-      const wages=payroll(s)
-      s.money=cost+forecastCash(s).payments+wages
+      s.money=cost+299.99
+      if(project()) throw Error('Below minimum '+id)
+      s.money=cost+300
       const ready=project()
-      s.liabilities=1
+      s.liabilities=301-reserveStatus(s).bills
       if(project()) throw Error('Overcommitted '+id)
       s.money++
       return ready.tech===tech&&ready.remaining===0&&project().tech===tech
@@ -177,6 +178,7 @@ test('investment advice respects the chosen ambition and free knowledge is not o
     const offers=()=>businessAdvice(s)
     const before=offers().some(item=>item.plant)
     chooseAmbition(s,'retrofit')
+    s.money=300+retrofitQuote(s,s.presses[0]).price
     const next=offers().find(item=>item.upgrade)
     chooseAmbition(s,'parallel')
     if(offers().some(item=>item.parallel)) throw Error('A pinned goal does not prove a profitable first line')

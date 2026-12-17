@@ -42,16 +42,36 @@ function purchaseBudget(s,lot) {
   return {committed:bankAmount(total),plan:lot&&scheduleLot(s,lot,slot)}
 }
 
-// Cash on hand excludes undrawn credit and unpaid invoices. Reserve one more payroll after bills.
-function investmentReserve(s,cash=forecastCash(s),wages=payroll(s),committed=purchaseBudget(s).committed) {
+// A routine order still needs to cover its inputs and next payroll before collection.
+function orderReserve(s,cash=forecastCash(s),wages=payroll(s),committed=purchaseBudget(s).committed) {
   return bankAmount(cash.payments+wages+committed+(s.overdraft?.used||0))
 }
 
-// Test the cash low point before collection, without relying on credit or other customers paying on time.
-function cashNeededUntil(s,payment,spending,recurring=0) {
+// Project the signed bills without relying on new credit or another customer's payment.
+function fundedRunway(s,payment,spending,recurring=0) {
   const funded={...s,accounts:[],overdraft:{...s.overdraft,limit:s.overdraft.used}}
-  const cash=runway(funded,null,{plan:{payment},materials:spending,transport:0,upkeep:0,recurring})
+  return runway(funded,null,{plan:{payment},materials:spending,transport:0,upkeep:0,recurring})
+}
+function cashNeededUntil(s,payment,spending,recurring=0) {
+  const cash=fundedRunway(s,payment,spending,recurring)
   return Math.ceil(bankAmount(s.money-cash.minimum))
+}
+
+// Subtract principal once from the till. The monthly schedule still amortizes the debt
+// to calculate interest, but only interest goes into the protected operating expenses.
+const reserveMonths=3
+const reserveDays=reserveMonths*MONTH
+const reserveMinimum=300
+function reserveCalendar(s,committed=purchaseBudget(s).committed,recurring=0) {
+  const {breakdown}=fundedRunway(s,s.month+reserveMonths,committed,recurring)
+  breakdown.committed=committed
+  const bills=bankAmount(Object.values(breakdown).reduce((sum,b)=>sum+b,0))
+  return {cash:bankAmount(s.money-s.debt),limit:Math.max(reserveMinimum,bills),bills,breakdown,committed}
+}
+
+// Investment screens compare the required bank balance to the full balance, including loans.
+function investmentReserve(s,{committed,recurring}={}) {
+  return bankAmount(s.debt+reserveCalendar(s,committed,recurring).limit)
 }
 
 // Give the new line three months without a sale. Its own first lot comes after signed commitments.
@@ -68,9 +88,9 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
   const profit=bankAmount(costs.net+plan.penalty-months*overhead)
 
   // Do not pay for equipment with expected receipts or an unused credit line.
-  const spending=cost+committed+firstLot+transport+upkeep
-  const due=s.month+3
-  const required=cashNeededUntil(s,due,spending,monthlyWages+extraEnergy)
+  const spending=cost+firstLot+transport+upkeep
+  const due=s.month+reserveMonths
+  const required=bankAmount(spending+investmentReserve(s,{committed,recurring:monthlyWages+extraEnergy}))
   return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
@@ -206,7 +226,9 @@ function runway(s,order,cost,receipt=0) {
   projected.revenue+=receipt
   let minimum=projectBalance(receipt-cost.materials-cost.transport-cost.upkeep)
   let bills=0,lastBills=0
-  const monthly=recurringPayments(s)+(cost.recurring||0)
+  const {wages,energy,brigade,lottery}=monthlyBills(s)
+  const monthly=wages+energy+brigade+(cost.recurring||0)
+  const breakdown={wages:bankAmount(wages*months),energy:energy*months,works:0,interest:0,tax:0,other:0}
   const board=s.listing&&{...s.listing}
   let profit=bankAmount(openProfit(s)+receipt)
   for(let m=s.month+1;m<=due;m++) {
@@ -221,7 +243,9 @@ function runway(s,order,cost,receipt=0) {
     }
 
     // Only the water already metered and open bills are known. They do not recur each month.
-    const expenses=monthly+payment.interest+(m===s.month+1?waterCost(s.water.current,year(s)):0)
+    const water=m===s.month+1?waterCost(s.water.current,year(s)):0
+    const works=worksFees(s,m)
+    const expenses=bankAmount(monthly+works+payment.interest+water)
     const receipts=invoiceTotal(projected.accounts.filter(b=>b.month===m))
     lastBills=Math.round(expenses*100)
     bills+=lastBills
@@ -231,12 +255,17 @@ function runway(s,order,cost,receipt=0) {
     // The distribution uses the outgoing result. Today's payroll starts the next period.
     const dividend=board?accrueDividend(board,m,profit)||0:0
     profit=bankAmount(receipts-expenses)
-    const net=profit-payment.installment-taxDue-(projected.liabilities||0)-dividend
+    const other=dividend+lottery+(projected.liabilities||0)
+    const net=profit-payment.installment-taxDue-other
+    breakdown.works+=works
+    breakdown.interest=bankAmount(breakdown.interest+payment.interest)
+    breakdown.tax+=taxDue
+    breakdown.other=bankAmount(breakdown.other+other+water+brigade+(cost.recurring||0))
     projected.liabilities=0
     projected.accounts=projected.accounts.filter(b=>b.month>m)
     minimum=Math.min(minimum,projectBalance(net))
   }
-  return {months,due,minimum,bills,lastBills}
+  return {months,due,minimum,bills,lastBills,breakdown}
 }
 
 // A taxable sale can change the next assessment and shareholder payout. Requote the whole

@@ -41,6 +41,7 @@ function startShift(identity,product=0,districtSeed) {
   labourMonth(s)
   publish(s)
   syncCareerGoal(s)
+  checkReserve(s)
   return s
 }
 

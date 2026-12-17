@@ -39,6 +39,90 @@ function finishCrisis(s) {
   if(c.traded&&c.operating>0) careerFirst(s,'resilient',{start:c.start,end:s.time,amount:c.operating/100})
 }
 
+// Quote a fresh point without advancing the clock in a preview or a second tab.
+function reserveStatus(s) {
+  const calendar=reserveCalendar(s)
+  const {cash,limit}=calendar,time=s.time
+  const point={time,cash,limit}
+  const run=s.finance.reserve
+  const history=run?.history.slice()||[]
+  const last=history.at(-1)
+  let {since=null,interrupted=null}=run||{}
+  if(cash>=limit) since??=time
+  else {
+    if(since!=null&&time>since) {
+      const reason=limit>last.limit&&cash>=last.limit?'bills':'cash'
+      interrupted={...point,reason}
+    }
+    since=null
+  }
+
+  // Keep the last change per day. Reading the same values on reload must not redate the sample.
+  if(last&&Math.floor(last.time)===Math.floor(time)) {
+    if(last.cash===cash&&last.limit===limit) point.time=last.time
+    history.pop()
+  }
+  while(history.length&&history[0].time<time-reserveDays) history.shift()
+  history.push(point)
+  const days=since==null?0:time>=since+reserveDays?reserveDays:time-since
+  return {...calendar,since,days,interrupted,history}
+}
+
+// Avoid repricing the full queue on every animation tick. Commands also request a
+// fresh quote after the entire decision, including changes made while paused.
+const reserveChecks=new WeakMap()
+function observeReserve(s,force) {
+  const prior=reserveChecks.get(s),run=s.finance.reserve
+  const day=Math.floor(s.time),workers=s.workers.length,rate=monthlyRate(s),meter=s.water.current
+  const due=run?.since!=null&&s.time>=run.since+reserveDays&&!careerDone(s,'reserve')
+  if(!force&&!due&&prior&&prior.day===day&&prior.month===s.month&&prior.revision===s.revision&&
+     prior.money===s.money&&prior.debt===s.debt&&prior.rate===rate&&prior.workers===workers&&prior.taxes===s.taxesDue&&
+     prior.liabilities===s.liabilities&&prior.declaration===s.declaration&&prior.job===s.job&&
+     prior.queue===s.orderQueue.length&&prior.lines===s.lines.length&&prior.stock===s.stock[s.product]&&
+     prior.volume===meter.volume&&prior.smoke===meter.smoke&&prior.vendor===s.vendor) return
+  reserveChecks.set(s,{day,month:s.month,revision:s.revision,money:s.money,debt:s.debt,rate,workers,
+    taxes:s.taxesDue,liabilities:s.liabilities,declaration:s.declaration,job:s.job,
+    queue:s.orderQueue.length,lines:s.lines.length,stock:s.stock[s.product],
+    volume:meter.volume,smoke:meter.smoke,vendor:s.vendor})
+  const status=reserveStatus(s)
+  const {since,interrupted,history}=status
+  s.finance.reserve={since,interrupted,history}
+  return status
+}
+
+function restoreReserve(s,fail) {
+  const f=s.finance,run=f.reserve,award=s.achievements?.reserve
+  const time=t=>Number.isFinite(t)&&t>=0&&t<=s.time
+  const amount=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&n===bankAmount(n)
+  const point=p=>time(p?.time)&&amount(p.cash)&&amount(p.limit)&&p.limit>=reserveMinimum
+  if(award?.since!==undefined&&(!time(award.since)||award.time<award.since+reserveDays||
+     !amount(award.amount)||!amount(award.required)||award.required<reserveMinimum||award.amount<award.required)) fail()
+
+  // A single old balance is a keepsake. A completed chapter remains completed.
+  if(run===undefined) {
+    if(!s.achievements?.chapter2&&award?.since===undefined) {
+      if(award) {
+        f.legacyReserve=award
+        delete s.achievements.reserve
+        dismissNotice(s,'career:reserve')
+      }
+      if(Array.isArray(s.earlierFirsts)) s.earlierFirsts=s.earlierFirsts.filter(key=>key!=='reserve')
+    }
+    return
+  }
+  if(!run||!Array.isArray(run.history)||!run.history.length||run.history.length>reserveDays+1) fail()
+  const {since,interrupted,history}=run
+  let day=-1
+  for(const p of history) {
+    if(!point(p)||Math.floor(p.time)<=day||since!=null&&p.time>=since&&p.cash<p.limit) fail()
+    day=Math.floor(p.time)
+  }
+  const last=history.at(-1)
+  if(since===null?last.cash>=last.limit:!time(since)||since>last.time) fail()
+  if(interrupted!==null&&(!point(interrupted)||interrupted.cash>=interrupted.limit||
+     !['cash','bills'].includes(interrupted.reason)||interrupted.time>(since??last.time))) fail()
+}
+
 // Before v6 the first day of a month could land in the previous plant report.
 // Only a complete, dated cash book can correct the displayed result and the open tally.
 function reconcileReports(s) {
@@ -106,6 +190,7 @@ function restoreFinance(s,fail,version) {
   if(!f||!Number.isSafeInteger(f.surplus)||!Number.isSafeInteger(f.equity)||
     !count(f.clearMonths)||f.clearMonths>s.month||!count(f.observed)||f.observed>s.month+1||
     f.lastDraw!==undefined&&(!count(f.lastDraw)||f.lastDraw>s.month)) fail()
+  restoreReserve(s,fail)
   for(const item of [f.crisis,f.lastCrisis]) {
     if(item===undefined) continue
     if(!Number.isFinite(item?.start)||item.start<0||item.start>s.time||

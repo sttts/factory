@@ -96,9 +96,9 @@ function retrofitForecast(s,o,q) {
 function retrofitReturn(s,q,gain,margin,lost,savings=0) {
   const investment=q.price+lost*q.seconds/motionSeconds(MONTH)*Math.max(0,margin)
   const profit=gain*margin+savings
-  const reserve=forecastCash(s).next-q.price
+  const reserve=bankAmount(s.money-investmentReserve(s)-q.price)
   return {reserve,payback:gain>0&&margin>0&&profit>0?investment/profit:null,
-    score:profit/investment-(reserve<0?1:0)}
+    score:reserve<0?Math.min(0,profit/investment):profit/investment}
 }
 
 function branchForecast(s,o,q) {

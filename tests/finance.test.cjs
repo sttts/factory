@@ -78,16 +78,16 @@ test('the board distributes the three closed results, the new quarter reports th
     s.autoBuy=s.autoOrder=false
     tradeEquity(s,40)
     book(s,363,'Customer','sale')
-    const before=s.money,reserve=operatingReserve(s),committed=purchaseBudget(s).committed
+    const before=s.money,reserve=reserveStatus(s)
     roll()
     roll()
     const forecast=forecastCash(s)
     roll()
     const result=s.listing.last,dividend=s.listing.dividend
-    const paid=[reserve,committed,Math.ceil(before-s.money),forecast.next===s.money,forecast.dividend]
+    const paid=[reserve.limit,reserve.bills,reserve.committed,bankAmount(before-s.money),forecast.next===s.money,forecast.dividend]
     const next=roll()
     ;[...paid,result,dividend,s.achievements.quarter.amount,next.profit,next.operating,next.cash,s.listing.result]
-  `,[193,3,190,true,64.2,321,64.2,321,-21,-21,-14720,-21])
+  `,[300,192.2,3,189.2,true,64.2,321,64.2,321,-21,-21,-14720,-21])
 })
 
 test('sub-cent differences never produce a fictional profitable month or a complete period from gaps',()=>{
@@ -117,18 +117,18 @@ test('three months without receipts cover the last instalment, tax declaration a
     settleDebt(s,110)
     setOverdraft(s,100)
     const before=s.money,unchanged=serialize(s)
-    const required=operatingReserve(s)
+    const {cash,limit,bills,breakdown}=reserveStatus(s)
     const same=serialize(s)===unchanged
     s.accounts=[]
     s.overdraft.limit=0
-    const noCredit=operatingReserve(s)
+    const noCredit=reserveStatus(s).bills
     roll()
     const first=bankAmount(before-s.money)
     roll()
     const assessment=s.taxesDue
     roll()
-    ;[required,same,noCredit,first,assessment,bankAmount(before-s.money)]
-  `,[142,true,142,49.64,50,141.64])
+    ;[cash,limit,bills,breakdown.interest,breakdown.tax,breakdown.other,same,noCredit,first,assessment,bankAmount(before-s.money)]
+  `,[600,300,131.64,.04,61,7.6,true,131.64,49.64,50,141.64])
 })
 
 test('today’s receipts cannot earn a reserve before payroll, an unused credit line cannot fill the gap',()=>{
@@ -143,8 +143,8 @@ test('today’s receipts cannot earn a reserve before payroll, an unused credit 
     const afterPayday=[s.money,operatingReserve(s),careerDone(s,'reserve')]
     borrow(s,120,true,12)
     checkReserve(s)
-    ;[...afterPayday,careerDone(s,'reserve'),careerDone(s,'quarter')]
-  `,[44,63,false,true,false])
+    ;[...afterPayday,reserveStatus(s).cash,investmentReserve(s),careerDone(s,'reserve'),careerDone(s,'quarter')]
+  `,[44,300,false,44,420,false,false])
 })
 
 test('freight stays reserved until side-gate pickup and is never charged in advance for spot sales',()=>{

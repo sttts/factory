@@ -163,8 +163,14 @@ function answerOffer(s,p) {
   celebrate(s,site.name+' gehört uns. '+site.owner+' übergibt die Schlüssel. Jetzt Werksverkehr einrichten.','fleet','takeover:'+p.id)
 }
 
-function activeHalls(s,p) {
-  return p.level-Number(p.buildUntil>s.time)
+function activeHalls(s,p,time=s.time) {
+  return p.level-Number(p.buildUntil>time)
+}
+function plantFee(s,p,time=s.time) {
+  return p.open?siteFor(p).fee*activeHalls(s,p,time):1
+}
+function worksFees(s,month) {
+  return allPlants(s).reduce((sum,p)=>sum+(p.owned?plantFee(s,p,month*MONTH):0),0)
 }
 function enlargePlant(s,p) {
   if(!p?.owned||p.level>=3||p.buildUntil>s.time) return
@@ -441,7 +447,7 @@ function closeWorkshop(s,p,site,reserve=0) {
     sellFinished(s,p,reserve)
     directorResult(s,p,'sell',p.sold-sold,p.net-balance)
   }
-  const fee=p.open?site.fee*activeHalls(s,p):1
+  const fee=plantFee(s,p)
   p.net-=fee
   book(s,-fee,site.name+' · Fixkosten','works',plantPoint(p.id),p.id)
 }
@@ -465,7 +471,7 @@ function operatePlant(s,p) {
     return
   }
   if(site.product!==undefined) return
-  const fee=p.open?site.fee*activeHalls(s,p):1
+  const fee=plantFee(s,p)
   const capacity=p.open?Math.floor(site.lot*activeHalls(s,p)*worksPace(p)):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
   if(p.director||supervision(s,p.id,'production')) {

@@ -132,8 +132,14 @@ function openingBudget(s,id,order=automaticOrder(s,id)) {
   const cash=runway(s,lot,{plan,materials:reserve,upkeep,transport})
   const minimum=cash?.minimum??null,due=plan.payment
   const wages=cash?bankAmount(payroll(s)*cash.months):null
-  const affordable=!issue&&minimum!==null&&minimum>=0&&s.money>=research+equipment
-  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,net,minimum,issue,affordable}
+
+  // Keep the operating buffer intact when buying equipment or research. A signed lot
+  // already has its inputs and missing equipment in the list of commitments.
+  const signed=order===s.job||s.orderQueue.includes(order)
+  const required=research||equipment?bankAmount(investmentReserve(s)+research+
+    (signed?0:plan.investment+materials+transport+upkeep)):0
+  const affordable=!issue&&minimum!==null&&minimum>=0&&s.money>=required
+  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,net,minimum,issue,required,affordable}
 }
 
 function openingEquipment(s,{id,equipment,build,pending}) {
@@ -152,6 +158,8 @@ function openingBudgetRows(s,q) {
   const payment=order.spot?'Der Käufer zahlt bei Abholung.':'Offene Rechnungen zählen erst am erwarteten Zahlungstag.'
   return row(products[id].name,project)+openingEquipment(s,q)+
     row('Material für '+order.qty+' Stück',unitMark(materials))+
+    (q.required?row('Finanzbedarf',unitMark(q.required)):'')+
+    (q.required>s.money?row('Fehlbetrag',unitMark(bankAmount(q.required-s.money))):'')+
     (due===null?row('Termin offen',issue):row('Löhne bis zur Zahlung',unitMark(wages))+
       row(order.name,'≈ '+mark(income)+' · '+dateAt(due))+
       row('Tiefster Kontostand bis '+dateAt(due),profitLabel(minimum)))+
