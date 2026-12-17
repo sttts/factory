@@ -778,6 +778,15 @@ $('#flowGraph').onpointerleave=()=>{
 panels.addEventListener('pointermove',inspectFlow)
 panels.addEventListener('pointerdown',inspectFlow)
 
+// Filter unsigned offers in place without visiting the catalogue.
+panels.addEventListener('input',e=>{
+  if(!e.target.matches('.offer-filter input')) return
+  const book=offerBook(state)
+  book.query=e.target.value
+  book.page=0
+  refreshPanel(e.target.closest('.window'))
+})
+
 // Ignore passing workers and street traffic while picking a machine in construction mode.
 function mapHit(u,v) {
   const hit=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
@@ -1155,10 +1164,10 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
-  if(e.target.matches('.order-tools input')) {
+  if(e.target.matches('.order-tools input,.offer-filter input')) {
     if(e.isComposing) return
     if(e.key==='Escape'&&!e.target.value) e.target.blur()
-    if(e.key==='Enter') $('#orderRows .order-slip')?.click()
+    if(e.key==='Enter'&&e.target.closest('.order-tools')) $('#orderRows .order-slip')?.click()
     return
   }
   if(e.target.matches('.catalog-search input')) {

@@ -300,7 +300,7 @@ function offerBook(s,change) {
     prior.count=s.skills.length
     return prior
   }
-  const {mode=prior?.mode||'all',filter=prior?.filter||'all',pick}=change||{}
+  const {mode=prior?.mode||'all',filter=prior?.filter||'all',query=prior?.query||'',pick}=change||{}
   const list=s.skills.filter(id=>filter==='all'||(products[id].sector||'classic')===filter)
   if(mode!=='all') {
     const quotes=new Map(list.map(id=>[id,offerQuote(s,id)]))
@@ -308,12 +308,19 @@ function offerBook(s,change) {
     list.sort((a,b)=>compare(quotes.get(a),quotes.get(b)))
   }
   if(pick!=null) list.sort((a,b)=>Number(b===pick)-Number(a===pick))
-  const book={mode,pick,list,filter,count:s.skills.length,page:0}
+  const book={mode,pick,list,filter,query,count:s.skills.length,page:0}
   offerBooks.set(s,book)
   return book
 }
+function offerMatches(s,id,match) {
+  const quote=s.contracts[id]
+  return matchesOrder(acceptedQuote(s,quote)||quote,match)
+}
 function showOffer(id) {
-  offerBook(state,{mode:'profit',pick:id,filter:'all'})
+  // A direct link must reveal its quote even if the player was comparing other customers.
+  const current=offerBooks.get(state)?.query
+  const query=id!=null&&current&&offerMatches(state,id,productMatcher(current))?current:''
+  offerBook(state,{mode:'profit',pick:id,filter:'all',query})
   openPanel('product')
 }
 
@@ -391,10 +398,16 @@ function offerStatus(s,e,next,best) {
 
 function productPanel(s) {
   const book=offerBook(s)
-  const {mode,pick,list,page}=book
+  const {mode,pick,query}=book
+
+  // Keep the stable sort order and filter all pages before pricing the visible cards.
+  const match=query.trim()&&productMatcher(query)
+  const list=match?book.list.filter(id=>offerMatches(s,id,match)):book.list
   const pages=Math.ceil(list.length/offersPerPage)
+  book.page=Math.min(book.page,Math.max(0,pages-1))
+  const page=book.page
   const start=page*offersPerPage
-  const sort=list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
+  const sort=book.list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
   // A full workshop may still take manual reservations, but the current prices will expire.
@@ -407,9 +420,9 @@ function productPanel(s) {
     if(next?.order===e.order&&next.issue) continue
     if(!best||e.rate>best.rate) best=e
   }
-  return '<div class="offer-book">'+productSearch()+reservation(s)+offerHeader(s,book)+salesPreview(s,next)+sort+pager+
+  return '<div class="offer-book">'+orderFilterInput('offer-filter')+reservation(s)+offerHeader(s,book)+salesPreview(s,next)+sort+pager+
     quotes.map(e=>offerCard(s,e.order.product,pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager+
-    paragraph('Tagespreis · 24 Stück · Zahlung bei Abholung.')+link(tradeCopy.mail,'clients')+
+    paragraph(list.length?'Tagespreis · 24 Stück · Zahlung bei Abholung.':'Keine Treffer')+link(tradeCopy.mail,'clients')+
     group(button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
     routineOffer(s,'sales')+'</div>'
 }
@@ -1254,7 +1267,8 @@ function refreshPanel(win) {
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
-  if(text===win.lastText) return
+  const query=win.id==='win-product'?offerBooks.get(state).query:null
+  if(text===win.lastText&&(query===null||win.querySelector('.offer-filter input').value===query)) return
   const content=win.querySelector('.content')
   // WebKit can reset the reading position while replacing open lists.
   const careerTop=win.id==='win-career'?content.scrollTop:null
@@ -1262,6 +1276,10 @@ function refreshPanel(win) {
   const search=content.querySelector('.catalog-search input')?.value
   const folds=new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
   updateDialogMarkup(content,text)
+  if(query!==null) {
+    const input=content.querySelector('.offer-filter input')
+    if(input.value!==query) input.value=query
+  }
   styleDialogActions(content,win.dataset.kind)
 
   // Preserve deliberate opens and closes, but honour the initial state of a new section.
