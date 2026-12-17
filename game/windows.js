@@ -1284,7 +1284,12 @@ function refreshPanel(win) {
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   const expansion=content.querySelector('.line-plan')
   if(expansion) drawExpansionPicture(state,expansion)
-  if(win.dataset.kind==='guide') placeCareerVoice(win)
+  if(win.dataset.kind==='guide') {
+    const station=content.querySelector('[data-goal-machine]')
+    if(station) stationPortrait(station,state,machineByKey(state,station.dataset.goalMachine))
+    paintBusinessArt(content)
+    placeCareerVoice(win)
+  }
   if(win.interview) streetPortrait(content.querySelector('.speech canvas'),win.interview.person)
   const portraitCanvas=content.querySelector('.machine-head canvas')
   if(portraitCanvas) {

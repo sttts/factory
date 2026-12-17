@@ -366,17 +366,20 @@ test('only an invoice that can complete the three receipts sends the chapter str
   const results=run(`
     const s=startShift()
     s.accounts=[{month:1,name:'K',product:0,amount:110,mainMargin:11}]
-    ensureLot(s,s.accounts[0])
+    ensureLot(s,s.accounts[0],'manual')
     const datesForChapter=()=>{
       const choices=careerOptions(s)
       return ['paidCash','paidStreak'].map(key=>milestoneRoute(s,key,choices).date===dateAt(1))
     }
     const checks=datesForChapter()
     for(let i=0;i<2;i++) {
-      settleCustomer(s,{name:'K',product:0,amount:110,mainMargin:11})
+      const order={name:'K',product:0,amount:110,mainMargin:11}
+      ensureLot(s,order,'manual')
+      settleCustomer(s,order)
       checks.push(...datesForChapter())
     }
     s.accounts[0].mainMargin=-1
+    s.accounts.unshift({month:1,name:'A',product:0,amount:110,mainMargin:20,source:'auto'})
     checks.push(...datesForChapter())
     checks
   `)

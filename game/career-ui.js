@@ -301,11 +301,11 @@ function careerAdvice(s,goal,card) {
   if(key==='buying') {
     const ordered=s.purchase?.product===s.product||inbound(s,0,s.product)>0
     const covered=s.autoBuy||supervision(s,0,'buying')
-    const action=covered?button('Einkaufsautomatik','followGoal:reorder'):
+    const action=covered?button('Einkaufsautomatik','guideAuto:buying'):
       ordered?button('Einkauf','followGoal:market'):button('Lieferanten vergleichen','followGoal:vendors')
     const tip=ordered?'Diese Ladung ist schon bestellt. Den nächsten Auftrag kannst du selbst versorgen.':
       'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.'
-    return card('cargo',title,tip,[action],row('Einkauf',score))
+    return card('cargo',title,tip,[action,link('Kundenanfragen','product')])
   }
   if(key==='quarter'||key==='stable'||key==='reserve'||key==='capital'||key==='car') {
     const step=incomeStep(s)
@@ -354,8 +354,7 @@ function careerAdvice(s,goal,card) {
   }
   if(key==='profit') {
     const step=incomeStep(s)
-    return card('hall',title,step.tip,[step.action,link('Betriebsstatistik','stats')],
-      row('Gewinn vor Steuern · '+dateAt(s.month),score)+step.detail)
+    return card('hall',title,step.tip,[step.action,link('Betriebsstatistik','stats')],step.detail)
   }
   if(key==='brand') {
     const {id}=goal
@@ -531,6 +530,9 @@ function receiptSummary(r) {
   const product=products[r.product]?.name
   return [r.customer,product,'#'+r.lotId].filter(Boolean).join(' · ')
 }
+function paymentCosts(r) {
+  return row('Kosten',r.cost==null?'—':signedCents(-r.cost))+(r.penalty?row('Bereits abgezogen',signedCents(-r.penalty)):'')
+}
 function paymentEvidence(r,full=false) {
   const date=cashDate(Math.floor(r.paid),3)
   const margin=row(date+' · Marge',signedCents(r.margin))
@@ -542,8 +544,7 @@ function paymentEvidence(r,full=false) {
     paragraph(r.source==='manual'?'Der Verkauf deckte die Kosten nicht.':'Automatisch verkauft. Der Erlös deckte die Kosten nicht.'):''
   return panelFold('paid-'+r.lotId,date+' · '+receiptSummary(r)+' · '+signedCents(r.margin),
     row(source,r.qty??'—')+(r.shipped!=null?row('Verladen',cashDate(Math.floor(r.shipped),3)):'')+
-    row('Zahlungseingang',signedCents(r.proceeds))+row('Kosten',r.cost==null?'—':signedCents(-r.cost))+
-    (r.penalty?row('Bereits abgezogen',signedCents(-r.penalty)):'')+margin+context+
+    row('Zahlungseingang',signedCents(r.proceeds))+paymentCosts(r)+margin+context+
     row('Betrieb seit voriger Zahlung',signedCents(movement))+(sites?row('Davon Zweigwerke',signedCents(sites)):''))
 }
 
@@ -561,18 +562,61 @@ function decisionResult(e) {
 }
 
 // The certificate tests each order's margin. The cash goal tests the same intervals as its bars.
-function receiptPictures(rows,label,cash=false) {
+function receiptPictures(rows,label,cash=false,pending=[]) {
   const paid=rows.slice(0,3).reverse()
   const values=paid.map(r=>cash?r.operating-r.before:r.margin)
   const pictures=paid.map((r,i)=>{
     const item=products[r.product]?sampleImage(r.product,false):toolMark('cargo')
-    const hint=tr(cash?'Betrieb seit voriger Zahlung':'Marge')+' · '+tr(signedCents(values[i]))
+    const name=products[r.product]?.name
+    const hint=(name?name+' · ':'')+(cash?'Betrieb seit voriger Zahlung':'Marge')+' · '+signedCents(values[i])
     const mark=values[i]>0?'<i aria-hidden="true">✓</i>':'<i class="missed" aria-hidden="true">✕</i>'
     return '<span role="img" aria-label="'+hint+'" title="'+hint+'">'+item+mark+'</span>'
   }).join('')
-  const empty='<span class="unpaid" aria-hidden="true"></span>'.repeat(3-paid.length)
+  const waiting=pending.slice(0,3-paid.length).map(order=>{
+    const hint=products[order.product].name+' · Ausstehend'
+    return '<span role="img" aria-label="'+hint+'" title="'+hint+'">'+sampleImage(order.product,false)+
+      '<i class="open-receipt" aria-hidden="true"></i></span>'
+  })
+  const empty='<span class="unpaid" aria-hidden="true"></span>'.repeat(3-paid.length-waiting.length)
   const chart=cash&&paid.length===3?receiptBars(values):''
-  return '<figure class="receipt-pictures"><div>'+pictures+empty+'</div>'+chart+'<figcaption>'+label+'</figcaption></figure>'
+  return '<figure class="receipt-pictures"><div>'+pictures+waiting.join('')+empty+'</div>'+chart+
+    (label?'<figcaption>'+label+'</figcaption>':'')+'</figure>'
+}
+
+// Only known personal orders get an illustration. The next payment can be months after dispatch.
+function personalReceipts(s) {
+  const paid=personalStreakRows(s)
+  const invoices=s.accounts.filter(personalOrder).sort((a,b)=>a.month-b.month)
+  const orders=orderEntries(s).filter(e=>personalOrder(e.order))
+  const pending=[...invoices,...orders.map(e=>e.order)].filter(o=>products[o.product])
+  const latest=lastPersonalPayment(s)
+  const invoice=invoices[0]
+  let note=invoice?invoice.name+' · Erwartet im '+dateAt(invoice.month):
+    orders.length?({queued:'Warteliste',pickup:'Wartet auf Abholung',active:'Bereits in Arbeit'})[orders[0].stage]:''
+  if(latest&&latest.margin!=null&&latest.margin<=0) {
+    const result=[latest.customer,products[latest.product]?.name,signedCents(latest.margin)].filter(Boolean)
+    note='<b class="loss">'+result.join(' · ')+'</b>'+
+      '<small>Kein Gewinn. Die Serie beginnt von vorn.</small>'+(note?'<small>'+note+'</small>':'')
+  }
+  return receiptPictures(paid,note,false,pending)
+}
+
+// The last loss explains a broken streak even after the receipt drops out of the main ledger.
+function personalProof(s) {
+  const paid=personalStreakRows(s)
+  if(paid.length) return paid
+  const latest=lastPersonalPayment(s)
+  return latest?[latest]:[]
+}
+
+// Match the original estimate by lot. A later order for the same product can have different terms.
+function personalLedger(s) {
+  const evidence=personalProof(s).map(r=>{
+    const estimate=s.lastBill?.lotId===r.lotId&&s.lastBill.estimate
+    return '<b>'+receiptSummary(r)+'</b>'+row(cashDate(Math.floor(r.paid),3),signedCents(r.proceeds))+paymentCosts(r)+
+      (estimate?row('Vorkalkulation',unitMark(estimate.income-estimate.cost)):'')+row('Marge',signedCents(r.margin))
+  }).join('')
+  return evidence?panelFold('own-payments','Abrechnung zeigen',evidence):''
 }
 
 // Each column ends at one payment. Equal height above and below zero means equal operating cash.
@@ -591,21 +635,23 @@ function certificateDetail(s,e,scope='album') {
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
   if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
   if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
-  if(e.key==='chapter1') {
-    const choice=s.achievements.choice
-    if(choice) story=decisionResult(choice)
-    const wins=s.achievements.paidStreak?.payments
-    if(wins) {
+  if(e.key==='chapter1'||e.key==='paidStreak'||e.key==='businessStreak') {
+    const streak=c?s.achievements.paidStreak:e
+    const wins=streak?.payments
+    if(wins?.length) {
+      const first=wins.at(-1)
+      if(streak.source==='manual'&&products[first.product]&&first.customer)
+        story=decisionResult({...first,decision:'order',amount:first.margin/100})
       story+=receiptPictures(wins,'Drei Aufträge in Folge mit Gewinn.')
-      detail+=wins.map(r=>paymentEvidence(r)).join('')
-    }
+      if(c) detail+=wins.map(r=>paymentEvidence(r)).join('')
+    } else if(c) story=paragraph('Drei Aufträge in Folge mit Gewinn.')
   }
   if(e.key==='chapter4'&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
   if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
   if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
   if(e.required!=null) detail+=row('Kasse',unitMark(e.cash))+row('Für schlechte Zeiten',unitMark(e.required))
   if(e.key==='noOverdraft') detail+=row('Ohne Dispo','6 / 6')
-  if(!c) return detail
+  if(!c&&!story) return detail
 
   // Reuse the printed chapter story without advancing the random party reading.
   const summary=story||paragraph(chapterStories[chapters.indexOf(c)])
@@ -630,7 +676,7 @@ function paymentReport(s) {
       button('Angebot ansehen','reviewOffer:'+outlook.product),link('Zahlungskalender','cash'))):''
   const guide=settled<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
     'Die Marge gehört zum Auftrag. Beim Betrieb zählen alle Ein- und Auszahlungen aus dem laufenden Geschäft.'
-  const body=paragraph(guide)+row('In Folge mit Gewinn',positiveStreak(s)+' / 3')+
+  const body=paragraph(guide)+row(guideTitles.paidStreak,positiveStreak(s)+' / 3')+
     (rows.length?rows.map(r=>paymentEvidence(r,true)).join(''):paragraph('Noch keine bezahlten Aufträge.'))+
     row('Betrieb über drei Zahlungen',signedCents(settled))+
     (later?row('Schon gebucht seit letzter Zahlung',signedCents(later)):'')+forecast+
@@ -660,11 +706,7 @@ function chapterChecklist(s,c) {
   if(c.key==='chapter2') return paragraph('Überschuss und Rücklage müssen gleichzeitig reichen.')+
     (s.guideTarget?.key==='paidCash'?'':cashProof(s,'chapter'))
   const rows=c.needs.map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
-  if(c.key==='chapter1') {
-    const choice=s.careerChoice
-    return rows+(choice?decisionResult({...choice,decision:choice.key}):
-      paragraph('Erziele mehr Durchsatz, bestelle fehlendes Material selbst oder wähle einen rentablen Folgeauftrag.'))
-  }
+  if(c.key==='chapter1') return rows+paragraph(goalStories.paidStreak[1])+personalProof(s).map(r=>paymentEvidence(r)).join('')
   if(c.key==='chapter3') {
     const amount=tradingWindow(s,6,'profit')
     return rows+(amount<=0?row('Fehlbetrag',unitMark(.01-amount)):'')+
