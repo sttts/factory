@@ -37,9 +37,10 @@ function careerTabs(s,index) {
 function milestoneRoute(s,key,choices) {
   const pair=key==='paidDuo'?currentLotLinks(s):[]
   const bill=key==='paidCash'&&s.accounts.length&&paymentOutlook(s)
-  const nextBill=s.accounts.reduce((a,b)=>!a||b.month<a.month?b:a,null)
+  const nextBill=key==='paidStreak'&&workshopInvoice(s)
   const profit=a=>(a.line?a.lineMargin:a.mainMargin)>0
-  if(bill?.count===3&&bill.net>0||key==='paidStreak'&&nextBill&&positiveStreak(s)===2&&profit(nextBill))
+  if(bill?.count===3&&bill.net>0) return {action:'panel:cash',date:dateAt(bill.due)}
+  if(nextBill&&positiveStreak(s)===2&&profit(nextBill))
     return {action:'panel:cash',date:dateAt(nextBill.month)}
   if(pair.length) {
     const due=s.accounts.filter(a=>profit(a)&&pair.some(l=>l.ids.includes(a.lotId)))
@@ -70,20 +71,21 @@ function careerMilestones(s,index,choices) {
       key==='reserve'?s.money/amount:key==='capital'?earnedWealth(s)/1000:0
     const check=done?'<i class="passed">✓</i>':'<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
     const {action,date}=done?{action:s.achievements?.[key]?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
-    if(date) value=date
+    if(date&&key!=='paidStreak') value=date
     const progress=!done&&key==='capital'?meter(100*part):''
     const score=done||value==='0 / 1'||value==='—'?'':'<b>'+value+'</b>'
     return button(check+'<span>'+(captions[key]||albumTitles[key])+'</span>'+progress+score+'<em>›</em>',action)
   })
+  const progress=c.key==='chapter1'&&!closed?personalReceipts(s):''
   return '<div class="chapter-line"><b>Kapitel</b> '+(index+1)+' / 5 <strong>'+(closed?'Abgeschlossen':'Aktuelles Kapitel')+
-    '</strong></div><h3>'+c.title+'</h3><div class="chapter-checks">'+steps.join('')+'</div>'
+    '</strong></div><h3>'+c.title+'</h3><div class="chapter-checks">'+steps.join('')+progress+'</div>'
 }
 
 // Each card has one purpose and a recognisable part of the illustrated workshop.
 const goalStories={
   layout:['door','Vergleiche eine zweite Tür mit versetzten Pausen.'],
   choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
-  paidStreak:['cash','Drei profitable Aufträge in Folge bezahlen lassen.'],
+  paidStreak:['cash','Wähle die Aufträge selbst. Drei in Folge müssen bei Zahlung Gewinn bringen.'],
   paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
   reserve:['cash','Halte genug Geld für drei Monate ohne Zahlungseingang zurück. Offene Einkäufe zählen mit.'],
   profit:['cash','Verdiene im ersten Gewinnmonat mehr, als der Betrieb kostet.'],

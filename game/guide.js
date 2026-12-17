@@ -539,14 +539,18 @@ function guidePanel(s,win={}) {
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='')=>{
+    const workshop=workshopPicture(s,goal)
+    const voice=more.includes('passage-note')?'':careerRemark(s,goal)
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
-      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion?'':goalScene(goal.key))+
-      (more.includes('passage-note')?'':careerRemark(s,goal))
-    if(proposal) return header+goalPreview(s,goal,expansion+details,more,tip)
+      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||workshop?'':goalScene(goal.key))+
+      (workshop?'':voice)
+    details=expansion+workshop+details
+    if(goal.key==='paidStreak') more+=personalLedger(s)
+    if(proposal) return header+goalPreview(s,goal,details,more,tip)+(workshop?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
-    return header+expansion+details+paragraph(tip)+group(...choices.slice(0,2))+
-      more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
+    return header+details+paragraph(tip)+group(...choices.slice(0,2))+
+      (workshop?voice:'')+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
 
