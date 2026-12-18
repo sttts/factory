@@ -408,7 +408,7 @@ def check(engine):
                 )].map(e=>[e.id||e.dataset.panel,e.clientWidth,e.scrollWidth,e.clientHeight])"""))
 
                 # A wider fallback face must fit even when the device lacks the preferred font.
-                if code in ('ja', 'zh') and w in (568, 844):
+                if code in ('ja', 'zh') and w in (320, 568, 844):
                     assert js("""()=>{
                         const date=$('#date')
                         date.style.fontFamily='monospace'
