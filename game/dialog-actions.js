@@ -99,7 +99,7 @@ const dialogSteps={
   lost:'[data-action="readVerdict"], .inside-page + .group [data-action="reset"]',
   career:'.goal-card[aria-current] [data-action=goalOpen]:last-child',
   guide:'.goal-select [data-action^="ambition:"], .guide-head ~ p + .group > button:first-child',
-  product:'.offer-slip.picked :is([data-intent=accept],[data-action^="reviewTerms:"])',
+  product:'.offer-slip.picked .bid-body > .group :is([data-intent=accept],[data-action^="reviewTerms:"],[data-action^="prepare:"]:only-child,.unprofitable [data-action^="prepare:"])',
   prepare:'.proposal-next button:enabled',
   visit:'[data-action="appointment:resume"]',
   worker:'.worker-answer button:enabled',
@@ -137,7 +137,7 @@ function primaryStep(content,kind) {
 // Replacing a button under a stationary mouse loses :hover for a frame. Keep active
 // controls and their ancestors connected while live values around them change.
 function updateDialogMarkup(root,html) {
-  const active=[...root.querySelectorAll(':is(button,.work-slices > summary,.stock-track,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
+  const active=[...root.querySelectorAll(':is(button,.work-slices > summary,.offer-book summary,.stock-track,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
 
   // Keep the live newspaper frame in place when a price, application or language changes.
   if(root.parentElement?.id==='win-paper') active.push(...root.querySelectorAll('ftd-banner'))

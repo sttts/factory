@@ -109,10 +109,17 @@ function noticeTrends(text,previous=[]) {
 // Keep translated prose intact, including the original wording of older editions.
 function paperTicker(n,order) {
   const f=n.finance
-  if(!order) return paragraph(n.ticker)
-  const quote=n.ticker.replace(' kostet '+unitMark(f.material),'$&'+trendArrow(f.material-order.material))
-  return paragraph(quote.replace(' sucht '+f.qty+' Stück für '+unitMark(f.price),
-    ' sucht '+f.qty+trendArrow(f.qty-order.qty)+' Stück für '+unitMark(f.price)+trendArrow(f.price-order.price)))
+  let quote=n.ticker
+  if(order) {
+    quote=quote.replace(' kostet '+unitMark(f.material),'$&'+trendArrow(f.material-order.material))
+    quote=quote.replace(' sucht '+f.qty+' Stück für '+unitMark(f.price),
+      ' sucht '+f.qty+trendArrow(f.qty-order.qty)+' Stück für '+unitMark(f.price)+trendArrow(f.price-order.price))
+  }
+
+  // The November paper warns before the season ends, even when the owner is producing another article.
+  const outlook=n.month>0&&n.month%12===0?'<section class="season-outlook"><h4>Letzte Runde für die Festtagsdose</h4>'+
+    paragraph('Im Januar fällt der Weihnachtsaufschlag für neue Dosenaufträge weg. Der Handel rät, die Preise noch vor dem Fest zu sichern. Die Erbsen haben schon zugesagt.')+'</section>':''
+  return paragraph(quote)+outlook
 }
 function creditColumn(n,previous,order) {
   const f=n.finance

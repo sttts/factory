@@ -2,6 +2,28 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('one more production day charges one day of wages and energy across month boundaries',()=>{
+  const rows=model(`
+    const s=automatedShift()
+    s.job=s.purchase=null
+    s.stock[0]=300
+    s.rates={0:[30]}
+    const before=serialize(s)
+    const rows=[1,29,30,31,60,61].map(qty=>{
+      const e=offerQuote(s,0,{...s.contracts[0],qty})
+      return [e.plan.days,e.labour,e.energy-waterCost({city:qty*.25,pumped:0},1950),e.rate,e.net]
+    })
+    ;[before===serialize(s),rows]
+  `)
+  assert.ok(rows[0])
+  for(const [i,[days,labour,energy,rate,net]] of rows[1].entries()) {
+    assert.equal(days,[1,29,30,31,60,61][i])
+    assert.ok(Math.abs(labour-18*days/30)<1e-8)
+    assert.ok(Math.abs(energy-3*days/30)<1e-8)
+    assert.ok(Math.abs(rate-net*30/days)<1e-8)
+  }
+})
+
 test('a late shipment and a one-time extension follow the same rounding as the invoice',()=>{
   const values=model(`
     const results=[]

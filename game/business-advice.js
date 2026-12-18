@@ -61,10 +61,26 @@ function businessAdvice(s) {
   if(s.deliveries||!s.autoOrder) {
     const {committed}=purchaseBudget(s)
     const budget=s.money-orderReserve(s,cash,wages,committed)
-    followOnCall(s,add,budget,committed)
+    const turn=marketTurn(s)
+    if(turn) add('order','market.'+s.month,72,'worry',turn)
+    else followOnCall(s,add,budget,committed)
     if(s.deliveries) investmentCalls(s,add,committed)
   }
   return calls.sort((a,b)=>b.rank-a.rank)
+}
+
+// One call per issue. A signed lot keeps its agreed price and a recovered quote needs no warning.
+function marketTurn(s) {
+  const [now,last]=s.sales
+  if(!now?.margins||!last?.margins) return
+  for(const key in now.margins) {
+    if(!(now.margins[key]<0&&last.margins[key]>0)) continue
+    const id=Number(key),order=s.contracts[id]
+    const change=marketChanges(s,id)
+    if(!change||!(change.price<0||change.material>0)||!order||order.declined||quoteTaken(s,order)||finishBudget(s,id)) continue
+    const estimate=orderCost(s,order)
+    if(bankAmount(estimate.net)<0&&!estimate.plan.penalty&&!estimate.plan.risk) return {id,order,estimate,change}
+  }
 }
 
 // Repetition alone is not a reason to put someone on the payroll.

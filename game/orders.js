@@ -275,14 +275,17 @@ function scheduleLot(s,o,slot) {
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
   const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
-  const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
+
+  // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
+  const elapsed=active?s.time-(o.started??s.time):0
+  const days=Math.max(1,Math.ceil(duration+elapsed-1e-8))
   const wait=(start-s.time)/MONTH
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.previous=id
   slot.previousStart=start
   slot.next=load+5
-  return {...dates,months,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,days,months:days/MONTH,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function orderSlot(s) {
@@ -318,6 +321,31 @@ function orderPlan(s,order) {
 function offerQuote(s,id,order=acceptedQuote(s,s.contracts[id])||s.contracts[id]) {
   const e=orderCost(s,order)
   return {order,...e,rate:e.net/e.months}
+}
+
+// Compare the same type of price across consecutive issues. Old saves have only spot history.
+function marketChanges(s,id) {
+  const [now,last]=s.sales
+  if(now?.month!==s.month||last?.month!==s.month-1) return
+  const bids=last.bids?.[id]>0&&now.bids?.[id]>0
+  const field=bids?'bids':'prices'
+  const change=key=>last[key]?.[id]>0&&Number.isFinite(now[key]?.[id])?
+    Math.round(100*(now[key][id]/last[key][id]-1)):null
+  return {price:change(field),material:change('costs'),bids,season:id===0&&canSeason(last.month)&&!canSeason(s.month)}
+}
+
+// Only track the workshop's actual trades. New public designs and unfunded plants are not lost business.
+function recordOfferMargins(s) {
+  const row=s.sales[0]
+  row.margins={}
+  const ids=new Set([s.product,s.foundingProduct,s.lastBill?.product,...s.lines.map(line=>line.product)])
+  for(const id of ids) {
+    if(id==null||!s.skills.includes(id)||finishBudget(s,id)) continue
+    const order=s.contracts[id]
+    if(!order||order.declined||quoteTaken(s,order)) continue
+    const e=orderCost(s,order)
+    if(!e.plan.penalty&&!e.plan.risk) row.margins[id]=bankAmount(e.net)
+  }
 }
 function marketQuote(s,id) {
   const estimate=offerQuote(s,id),job=estimate.order

@@ -53,6 +53,8 @@ def check_navigation(page, click):
     click('product', 'offerPage:1')
     book = page.locator('#win-product')
     row = book.locator('article[data-offer]').last
+    row.locator('.bid-head').click()
+    row.locator('[data-fold^="terms-"] > summary').click()
     row.locator('[data-action^="catalog:"]').scroll_into_view_if_needed()
     inspect = """()=>{
       const {list,page,mode,filter}=offerBook(state)
@@ -164,6 +166,9 @@ def check_contract(page, click):
     assert not card.locator('[data-action^="standing:"]').count()
     click('clients', 'returnProduct')
     click('order', 'panel:product')
+    bid = page.locator('#win-product [data-offer="0"] .bid-head')
+    assert 'Stammkunde gefährdet' in bid.inner_text(), bid.inner_text()
+    bid.click()
     risk = page.locator('#win-product .standing-impact')
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         select_language(page, code)
@@ -278,6 +283,7 @@ def check(engine):
 
         # This list contains customer enquiries only. Enter must never accept an offer.
         offers = page.locator('#win-product')
+        offers.locator('[data-fold=offer-filters] > summary').tap()
         field = offers.get_by_role('searchbox', name='Filtern')
         assert field.get_attribute('placeholder') == 'Kunde, Produkt oder Modell …'
         field.fill('Lack')
@@ -343,11 +349,16 @@ def check(engine):
         click('bank', 'returnProduct')
         click('prepare', 'reviewOffer:2')
         offer = page.locator('#win-product [data-offer="2"]')
-        assert 'Zahlungseingang' in offer.inner_text() and 'Als nächsten Auftrag annehmen' in offer.inner_text()
+        # An automatic reservation already occupies the next slot. The manual lot must follow it.
+        assert js("state.orderQueue.length===1 && state.orderQueue[0].product===0")
+        assert 'Zahlungseingang' in offer.inner_text() and 'In Warteliste aufnehmen' in offer.inner_text()
         click('product', 'accept:2')
-        assert js('state.orderQueue.length===1 && state.orderQueue[0].product===2')
+        assert js('state.orderQueue.length===2 && state.orderQueue[0].product===0 && state.orderQueue[1].product===2')
         click('product', 'autoOrder')
+        # Give the launch priority over the automatic reserve before the original delivery deadline.
+        js("editOrder(state,state.orderQueue[1],'up')")
         js('state=deserialize(serialize(state));panels.replaceChildren();updateUI(true)')
+        assert js('state.orderQueue.length===2 && state.orderQueue[0].product===2 && state.autoOrder')
         run_until('state.firstDecorated', 300)
         page.locator('#counter').click()
         page.locator('#win-order [data-fold=order-history] > summary').click()

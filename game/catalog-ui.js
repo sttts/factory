@@ -55,8 +55,11 @@ function industryAction(s,command,arg,win) {
     case 'offerSort':offerBook(s,{mode:arg});break
     case 'offerPage': {
       const book=offerBook(s)
-      book.page=Math.max(0,Math.min(Math.ceil(book.list.length/offersPerPage)-1,book.page+id))
-      win.querySelector('.content').scrollTop=0
+      const key=Math.abs(id)===2?'buildPage':'page'
+      book[key]=Math.max(0,(book[key]||0)+Math.sign(id))
+      const content=win.querySelector('.content')
+      const group=content.querySelector('[data-fold^="plant-offers"]')
+      content.scrollTop=key==='buildPage'&&group?group.getBoundingClientRect().top-content.getBoundingClientRect().top+content.scrollTop:0
       break
     }
     case 'catalog':

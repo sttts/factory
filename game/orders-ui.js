@@ -173,6 +173,109 @@ function priceTrend(s,id) {
   const previous=s.sales[1]?.prices[id]??s.prices[id]
   return previous===s.prices[id]?'→':previous>s.prices[id]?'↘':'↗'
 }
+
+// Bring the estimate and actions into view together. Routine redraws must never move the reader.
+document.addEventListener('click',event=>{
+  const summary=event.target.closest('.bid-head,[data-fold^="plant-offers"] > summary')
+  if(!summary||summary.parentElement.open) return
+  requestAnimationFrame(()=>{
+    const body=summary.closest('.content')
+    if(!body||!summary.parentElement.open) return
+    const end=summary.parentElement.querySelector('.bid-body > .group')||summary.parentElement
+    if(end.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom) {
+      body.scrollTop+=summary.getBoundingClientRect().top-body.getBoundingClientRect().top-6
+    }
+  })
+})
+
+// Keep a signed quote separate from this month's price for new business.
+function priceReason(s,id,change=marketChanges(s,id)) {
+  if(!change) return ''
+  const {price,material,season}=change
+  if(season&&price<0) return tr('Nach Weihnachten {0} % weniger pro Dose.').replace('{0}',-price)
+  if(material>0&&material>-price) return tr('{0} kostet {1} % mehr.').replace('{0}',tr(products[id].material)).replace('{1}',material)
+  if(price<0) return tr('Verkaufspreis um {0} % gefallen.').replace('{0}',-price)
+  return ''
+}
+
+// Plot published bids, never a mixture of contracts and spot prices. Bound the chart to actual history.
+function orderPriceChart(s,id) {
+  const rows=s.sales.filter(r=>r.month<=s.month&&r.month>s.month-12).slice().reverse()
+  const field=rows.at(-2)?.bids?.[id]>0&&rows.at(-1)?.bids?.[id]>0?'bids':'prices'
+  const data=rows.filter(r=>Number.isFinite(r[field]?.[id]))
+  if(data.length<2) return ''
+  const values=data.map(r=>r[field][id])
+  const min=Math.min(...values),max=Math.max(...values)
+  const first=data[0].month,last=data.at(-1).month
+  if(last===first) return ''
+  const dx=270/(last-first)
+  const x=m=>5+(m-first)*dx
+  const y=p=>Math.round(25-36*(p-(min+max)/2)/Math.max(max-min,max*.1,.01))
+  const points=data.map((r,i)=>x(r.month)+','+y(values[i]))
+  const bands=id===0?data.filter(r=>canSeason(r.month)).map(r=>{
+    const left=Math.max(0,x(r.month)-dx/2)
+    return '<rect x="'+left+'" width="'+(Math.min(280,x(r.month)+dx/2)-left)+'" height="50" fill="#ffe59e"/>'
+  }).join(''):''
+  const current=values.at(-1),previous=values.at(-2)
+  const label=field==='bids'?'Angebotspreis je Stück':'Tagespreis'
+  const delta=marketChanges(s,id)?.material
+  const material=delta?row(products[id].material+' · Vormonat',(delta>0?'+':'−')+Math.abs(delta)+' %'):''
+  const ends=unitMark(previous)+' → '+unitMark(current)
+  const color=current<previous?'#ae321d':'#14745d'
+  const month=tr(dateAt(first))+' – '+tr(dateAt(last))
+  return '<div class="bid-history">'+row(label,ends)+
+    '<svg viewBox="0 0 280 50" role="img" aria-label="'+month+' · '+tr(label)+' · '+tr(ends)+'">'+bands+
+    '<path d="M0 12H280M0 25H280M0 38H280" stroke="#dacba9" stroke-dasharray="3 4"/>'+
+    '<polyline points="'+points.join(' ')+'" fill="none" stroke="#176f69" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<polyline points="'+points.slice(-2).join(' ')+'" stroke="'+color+'" stroke-width="3"/>'+
+    data.map((r,i)=>'<circle cx="'+x(r.month)+'" cy="'+y(values[i])+'" r="'+(i===data.length-1?3.5:2)+'" fill="'+
+      (i===data.length-1?color:'#176f69')+'"><title>'+tr(dateAt(r.month))+' · '+tr(unitMark(values[i]))+'</title></circle>').join('')+
+    '</svg><small>'+month+(bands?'<span>Weihnachtsgeschäft</span>':'')+'</small>'+material+'</div>'
+}
+
+// Include late deductions only once. The result is per order, before one-off construction costs.
+function bidCalculation(s,e) {
+  const {order,plan,materials,income}=e
+  const net=bankAmount(e.net)
+  const running=bankAmount(e.labour+e.energy)
+  const rest=bankAmount(income-net-materials-running)
+  return '<section class="bid-costs">'+row('Auftragswert',unitMark(plan.gross))+
+    (plan.penalty?row('Verzugsabzug',flowAmount(-plan.penalty,true)):'')+
+    row('Materialkosten',flowAmount(-materials,true))+
+    row('Personal & Energie · '+plan.days+' Tage',flowAmount(-running,true))+
+    row('Fracht und Wartung',flowAmount(-rest,true))+
+    '<div class="bid-result '+flowSign(net)+'">'+row(net<0?'Geschätzter Verlust':'Geschätzter Gewinn',flowAmount(net,true))+'</div>'+
+    '</section>'+orderPriceChart(s,order.product)
+}
+
+function missingPlant(s,id) {
+  const needed=[]
+  if(finishInvestment(s,id)) {
+    if(usesFoundingLine(s,id)) needed.push(...s.presses.filter(p=>p.removed).map(p=>p.name))
+    else needed.push(buildables[finishType(id)][0])
+  }
+  const site=productionRecipe(id).site
+  if(siteInvestment(s,site)) needed.push(dispatchLabels[site])
+  return needed.map(name=>tr(name)).join(' + ')
+}
+
+// The summary is a disclosure, with no business action or nested button in its hit area.
+function bidSummary(s,e,taken,investment) {
+  const {order,plan}=e
+  const {product:id,qty,name,due}=order
+  const amount=bankAmount(e.net)
+  const reason=!investment&&!plan.penalty&&amount<=0&&priceReason(s,id)
+  const warning=taken?'Angenommen':order.declined?tradeCopy.declined:!currentTerms(s,id)?'Konditionen geändert · Prüfen':
+    plan.risk?standingWarning(plan.risk):plan.late?'Liefertermin gefährdet':reason
+  const label=investment?'Ausbaukosten':amount<0?'Verlust':'Gewinn'
+  return '<summary class="bid-head">'+researchSample(productTech(id))+
+    '<span><b>'+qty+' × '+products[id].name+'</b><small>'+name+'</small><small>'+
+    (investment?missingPlant(s,id):'Bis '+dateAt(due))+'</small></span>'+
+    '<span class="bid-total '+(investment?'build':flowSign(amount))+'"><small>'+label+'</small><b>'+
+    (investment?mark(investment):flowAmount(amount))+'</b>'+
+    (investment?'':'<small class="bid-unit">'+unitMark(order.price)+' je Stück</small>')+'</span>'+
+    '<i aria-hidden="true"></i>'+(warning?'<span class="bid-reason '+(taken?'plus':plan.late||plan.risk||amount<0?'minus':'')+'">'+warning+'</span>':'')+'</summary>'
+}
 function donationUnitsRow(job) {
   return Number.isSafeInteger(job.extraDemand)?row('Nachfrage durch Spenden','+'+job.extraDemand+' Stück'):''
 }
@@ -458,7 +561,7 @@ function orderDates(s,o,e,{charted=false,preparing=false}={}) {
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
     (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
-    row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
+    row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.days+' Tage')+
     (preparing?'':row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost)))+
     (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
     '</details>'
@@ -472,14 +575,14 @@ function currentTerms(s,id) {
   if(!seen.has(id)) seen.set(id,s.contracts[id])
   return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
-function offerActions(s,id,taken) {
+function offerActions(s,id,taken,loss=false) {
   const queued=s.job||s.orderQueue.length
   const o=s.contracts[id]
   const action=o.declined?tradeCopy.declined:taken?'Angenommen':s.orderQueue.length?'In Warteliste aufnehmen':
     queued?'Als nächsten Auftrag annehmen':'Jetzt annehmen'
   const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
   if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
-  const accept=button(action,'accept:'+id,taken||o.declined)
+  const accept=button(loss&&!taken&&!o.declined?'Trotzdem annehmen':action,'accept:'+id,taken||o.declined)
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''
   return {
     main:(queued&&!taken&&!o.declined?additionalOrder(s,o)+'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+

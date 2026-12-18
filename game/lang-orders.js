@@ -1,6 +1,25 @@
 'use strict'
 
 registerLocale(`
+Öffne eine Anfrage für Kosten und Preise. Erst mit der Annahme läuft die Lieferfrist.|Open an enquiry to see costs and prices. The deadline starts when you accept.|Ouvrez une demande pour voir coûts et prix. Le délai court dès l’acceptation.|Apri una richiesta per vedere costi e prezzi. Il termine decorre dall’accettazione.|Abre una solicitud para ver costes y precios. El plazo empieza al aceptarla.|引き合いを開くと費用と価格を確認できます。受注すると納期のカウントが始まります。|点开询价可查看成本和价格。接单后才开始计算交货期限。
+Trotzdem annehmen|Accept anyway|Accepter malgré tout|Accetta comunque|Aceptar de todos modos|承知の上で受注|仍然接单
+Direkt produzierbar|Ready to produce|Production possible|Produzione disponibile|Listos para fabricar|生産設備あり|可直接生产
+Mit Ausbau möglich|Needs expansion|Après agrandissement|Con ampliamento|Requieren ampliación|増設で生産可能|扩建后可生产
+Ausbaukosten|Expansion|Équipement|Ampliamento|Ampliación|増設費|扩建费
+Einmaliger Ausbau|One-time expansion|Investissement initial|Spesa iniziale|Inversión inicial|初期設備費|一次性扩建费
+Ausbau prüfen|Review expansion|Étudier les travaux|Valuta ampliamento|Revisar ampliación|増設を検討|查看扩建方案
+Angebotspreis je Stück|Bid per unit|Offre à l’unité|Offerta per unità|Oferta por unidad|引き合い単価|询价单价
+Geschätzter Verlust|Estimated loss|Perte estimée|Perdita stimata|Pérdida estimada|予想損失|预计亏损
+Personal & Energie|Wages & power|Salaires et énergie|Salari ed energia|Sueldos y energía|人件費と動力費|人工及能源
+Nach Weihnachten {0} % weniger pro Dose.|After Christmas, buyers pay {0}% less per can.|Après Noël, la boîte rapporte {0} % de moins.|Dopo Natale, {0}% in meno a lattina.|Tras la Navidad, pagan un {0} % menos por lata.|クリスマス後、缶の単価が{0}%下落。|圣诞节后，每罐报价下降了{0}%。
+{0} kostet {1} % mehr.|{0} costs {1}% more.|{0} coûte {1} % de plus.|{0} costa il {1}% in più.|{0} cuesta un {1} % más.|{0}の仕入れ値が{1}%上昇。|{0}价格上涨了{1}%。
+Verkaufspreis um {0} % gefallen.|Selling price down {0}%.|Prix de vente en baisse de {0} %.|Prezzo di vendita in calo del {0}%.|El precio de venta ha caído un {0} %.|売値が{0}%下落。|售价下降了{0}%。
+Weihnachtsgeschäft|Christmas season|Fêtes de Noël|Periodo natalizio|Campaña navideña|クリスマス商戦|圣诞旺季
+Preisentwicklung|Price history|Évolution des prix|Andamento dei prezzi|Evolución del precio|価格の推移|价格走势
+Die Weihnachtsgans ist gegessen, Chef. Den Festpreis für Dosen hat der Kunde gleich mitverputzt. Vergleichen Sie die neuen Anfragen.|Christmas dinner is over, boss. The buyer polished off the festive can premium too. Compare the new enquiries.|Le réveillon est fini, patron. Le client a aussi englouti la prime sur les boîtes. Comparez les nouvelles demandes.|Il pranzo di Natale è finito, capo. Il cliente si è mangiato anche il sovrapprezzo sulle lattine. Confronti le nuove richieste.|Ya pasó la cena de Navidad, jefe. El cliente se ha zampado también el plus por lata. Compare las nuevas ofertas.|社長、クリスマスのごちそうと一緒に缶の割増分まで先方の胃袋です。新しい引き合いを比べましょう。|老板，圣诞大餐吃完了，客户连罐头的节日加价也一并吞了。看看其他询价吧。
+Der Kunde würde sich über den Auftrag freuen. Wir zahlen schließlich drauf. Sehen wir uns die anderen Anfragen an.|The buyer would love this deal. We're picking up the tab. Let's compare enquiries.|Le client serait ravi. C’est nous qui payons la différence. Comparons les autres demandes.|Il cliente ne sarebbe felice. Tanto ci rimettiamo noi. Vediamo le altre richieste.|El cliente estaría encantado. La diferencia la pagamos nosotros. Veamos las demás ofertas.|先方は大喜びでしょうね。損をかぶるのはうちですから。他の引き合いを見ましょう。|客户肯定高兴，毕竟亏的是我们。看看其他询价吧。
+Letzte Runde für die Festtagsdose|Last orders for Christmas cans|Dernier tour pour la boîte de Noël|Ultimo giro per le lattine di Natale|Última ronda para las latas navideñas|クリスマス缶、注文はお早めに|节日罐头，最后一轮
+Im Januar fällt der Weihnachtsaufschlag für neue Dosenaufträge weg. Der Handel rät, die Preise noch vor dem Fest zu sichern. Die Erbsen haben schon zugesagt.|New can orders lose their Christmas premium in January. Traders advise locking in prices before the holidays. The peas are already on board.|En janvier, les nouvelles commandes de boîtes perdent la prime de Noël. Les négociants conseillent de fixer les prix avant les fêtes. Les petits pois ont déjà signé.|A gennaio finisce il sovrapprezzo natalizio sui nuovi ordini di lattine. Si consiglia di bloccare i prezzi prima delle feste. I piselli hanno già firmato.|En enero se acaba el plus navideño para los nuevos pedidos de latas. Conviene cerrar precios antes de las fiestas. Los guisantes ya han firmado.|1月から新規の缶の注文にはクリスマス割増が付きません。年内の価格確定をと業界は推奨。グリーンピースはすでに契約済みです。|一月起，新罐头订单将不再享受圣诞溢价。商家建议节前锁定价格。豌豆已经签字了。
 Aktiver Auftrag|Current order|Commande en cours|Ordine in corso|Pedido en curso|生産中の注文|当前订单
 Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.|Founding price through the second delivery, for up to one year.|Tarif de départ jusqu’à la deuxième livraison, un an maximum.|Prezzo di avvio fino alla seconda consegna, per un anno al massimo.|Precio inicial hasta la segunda entrega, durante un año como máximo.|創業価格は2回目の納品まで、最長1年間。|创业保底价持续至第二次交货，最长一年。
 Mindestpreis pro Stück|Minimum unit price|Prix unitaire minimum|Prezzo minimo unitario|Precio mínimo por unidad|最低単価|最低单价

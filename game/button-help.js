@@ -142,6 +142,7 @@ function buttonHelp(btn) {
     const name=prior?.classList.contains('stowed')&&prior.querySelector('.title span')?.textContent
     return actionHelp('close')+(name?'\n← '+tr('Zurück')+' · '+name:'')
   }
+  if(command==='offerPage') return actionHelp(command,String(Math.sign(+arg)))
   if(command==='finishPlan') return tr('Der Entwurf ist kostenlos. Erst der Bauauftrag kostet Geld.')
   if(command==='construct') return constructionHelp(arg)
   if(command==='unlock'||btn.dataset.tech) return actionHelp('unlock')+' · '+tr(techniques[buildTech(btn.dataset.plan)][0])

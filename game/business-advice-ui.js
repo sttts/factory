@@ -53,6 +53,10 @@ function businessFacts(s,item) {
   } else if(urgent) {
     lot(urgent.order)
     line('Lieferfrist',dateAt(urgent.order.due),'Voraussichtlicher Abzug',mark(item.penalty))
+  } else if(item.change) {
+    lot(order)
+    line(priceReason(s,id,item.change)||'Preise und Nachfrage')
+    line('Geschätzter Verlust',flowAmount(estimate.net,true))
   } else if(order) {
     if(item.hold) line('Automatik wartet',item.hold)
     for(const fields of fundingLines(item)) line(...fields)
@@ -143,6 +147,9 @@ function businessChoices(s,item) {
   } else if(urgent) {
     orders()
     add('Engpässe','constraints')
+  } else if(item.change) {
+    add('Angebote vergleichen','alternatives')
+    add('Preisentwicklung','quote')
   } else if(item.hold) {
     add('Kalkulation zeigen','quote')
     if(item.shortfall) calendar()

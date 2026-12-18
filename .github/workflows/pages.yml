@@ -169,6 +169,7 @@ jobs:
           python tests/talk.py --packed
           python tests/offers.py --packed
           python tests/order-flow.py --packed
+          python tests/season.py
       - name: Check ownership, market reports, visits and patents in the packaged game
         if: matrix.suite == 'industry'
         run: |

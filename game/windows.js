@@ -327,24 +327,32 @@ function showOffer(id) {
 }
 
 function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
-  const {order,net,months,rate,plan}=e
+  const {order,net,rate,plan}=e
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
-  const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
-  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken)
-  const full=picked||!compact
+  const loss=bankAmount(net)<0
+  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken,compact&&loss)
   const floor=!taken&&!order.declined&&openingPrice(s,id)
-  return '<article class="offer-slip'+badge+'" data-offer="'+id+'">'+
-    '<div class="offer-heading">'+productChip(id,'<b>'+order.qty+' × '+products[id].name+'</b><small>'+order.name+'</small>')+
-    '<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div></div>'+
-    row(unitMark(order.price)+' je Stück',order.spot?'Tagespreis':'Bis '+dateAt(order.due))+facts+
-    (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')+
-    finishAdvice(s,order,e,!full)+dockAdvice(s,id)+
-    standingImpact(s,plan,id)+
-    (full?details:'')+status+(!full&&plan.issue?'<div class="loss quote-risk">⚠ '+plan.issue+'</div>':'')+(actions.main||'')+
-    (full?(actions.more||''):panelFold('offer-'+id,'Kalkulation und Alternativen',details+(actions.more||'')))+'</article>'
+  const terms=row(unitMark(order.price)+' je Stück',order.spot?'Tagespreis':'Bis '+dateAt(order.due))+
+    (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')
+  const header='<article class="offer-slip'+badge+(loss?' unprofitable':'')+'" data-offer="'+id+'">'
+  const monthly='<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div>'
+  const impacts=standingImpact(s,plan,id)+dockAdvice(s,id)
+  if(!compact) return header+'<div class="offer-heading">'+productChip(id,'<b>'+order.qty+' × '+products[id].name+'</b><small>'+order.name+'</small>')+
+    monthly+'</div>'+terms+bidCalculation(s,e)+finishAdvice(s,order,e)+impacts+details+actions.main+(actions.more||'')+'</article>'
+
+  // A direct link still opens the selected quote, even for an expansion or a signed lot.
+  const investment=finishBudget(s,id)
+  const review=investment&&!taken&&!order.declined
+  const primary=review?group(button('Ausbau prüfen','prepare:'+id)):actions.main
+  const more=group(button('Produktkatalog','catalog:'+id))+finishAdvice(s,order,e,!picked)+details+
+    (review&&!blocked?actions.main:'')+(actions.more||'')
+  return header+'<details data-fold="'+(picked?'picked-':'offer-')+id+'"'+(picked?' open':'')+'>'+bidSummary(s,e,taken,investment)+
+    '<div class="bid-body">'+(investment?row('Einmaliger Ausbau',mark(investment)):'')+
+    bidCalculation(s,e)+status+impacts+primary+
+    panelFold((picked?'picked-terms-':'terms-')+id,'Kalkulation und Alternativen',terms+monthly+more,picked)+'</div></details></article>'
 }
 function offerHeader(s,book) {
   const date=dateAt(s.month)
@@ -387,45 +395,57 @@ function salesPreview(s,next) {
 }
 
 function offerStatus(s,e,next,best) {
-  const {order,plan,net}=e
+  const {order}=e
   if(order.declined||quoteTaken(s,order)) return ''
-  const flags=[]
-  if(plan.late||plan.risk) flags.push('<b class="loss">⚠ Liefertermin gefährdet</b>')
-  if(plan.late&&plan.penalty) flags.push('<b class="loss"><span>Verzugsabzug</span> −'+mark(plan.penalty)+'</b>')
-  if(!plan.issue&&bankAmount(net)<=0) flags.push('<b class="loss">⚠ Voraussichtlich unrentabel</b>')
-  if(next?.order===order&&!next.issue) flags.push('<b>✓ Automatisch vorgesehen</b>')
-  else if(e===best) flags.push('<b>★ Empfohlen</b>')
-  return flags.length?'<div class="sales-flags">'+flags.join('')+'</div>':''
+  const label=next?.order===order&&!next.issue?'✓ Automatisch vorgesehen':e===best?'★ Empfohlen':''
+  return label?'<div class="sales-flags"><b>'+label+'</b></div>':''
+}
+
+function offerGroup(s,book,ids,key,next) {
+  if(!ids.length) return ''
+  const pages=Math.ceil(ids.length/offersPerPage)
+  const page=book[key]=Math.min(book[key]||0,pages-1)
+  const step=key==='page'?1:2
+  const pager=pages<2?'':group(button('‹ Zurück','offerPage:-'+step,!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:'+step,page+1>=pages))
+  const quotes=ids.slice(page*offersPerPage,(page+1)*offersPerPage).map(id=>offerQuote(s,id))
+  let best
+  for(const e of quotes) {
+    if(e.order.declined||quoteTaken(s,e.order)||salesIssue(e)||finishBudget(s,e.order.product)) continue
+    if(next?.order===e.order&&next.issue) continue
+    if(!best||e.rate>best.rate) best=e
+  }
+  return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager
 }
 
 function productPanel(s) {
   const book=offerBook(s)
   const {mode,pick,query}=book
-
-  // Keep the stable sort order and filter all pages before pricing the visible cards.
   const match=query.trim()&&productMatcher(query)
-  const list=match?book.list.filter(id=>offerMatches(s,id,match)):book.list
-  const pages=Math.ceil(list.length/offersPerPage)
-  book.page=Math.min(book.page,Math.max(0,pages-1))
-  const page=book.page
-  const start=page*offersPerPage
+  const ready=[],build=[]
+
+  // Keep the ranking stable within each section. Recheck the floor after a sale or a completed build.
+  for(const id of book.list) {
+    if(match&&!offerMatches(s,id,match)) continue
+    if(id!==pick) (finishBudget(s,id)?build:ready).push(id)
+  }
+  const picked=pick!=null&&(!match||offerMatches(s,pick,match))&&book.list.includes(pick)
   const sort=book.list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
-  const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
-  // Show the exact live quote when Hilde can sign before dispatch.
   const due=s.job?followUpDue(s):s.lastShipment+5<monthWindow(s.month).end
   const next=due?automaticFollowUp(s,true):null
-  const quotes=list.slice(start,start+offersPerPage).map(id=>offerQuote(s,id))
-  let best
-  for(const e of quotes) {
-    if(e.order.declined||quoteTaken(s,e.order)||salesIssue(e)) continue
-    if(next?.order===e.order&&next.issue) continue
-    if(!best||e.rate>best.rate) best=e
-  }
-  return '<div class="offer-book">'+orderFilterInput('offer-filter')+reservation(s)+offerHeader(s,book)+salesPreview(s,next)+sort+pager+
-    quotes.map(e=>offerCard(s,e.order.product,pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager+
-    paragraph(list.length?'Tagespreis · 24 Stück · Zahlung bei Abholung.':'Keine Treffer')+link(tradeCopy.mail,'clients')+
-    group(button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
+  const tools=orderFilterInput('offer-filter')+offerHeader(s,book)+sort
+  const filters=book.count<=offersPerPage?panelFold('offer-filters','Filtern und sortieren',tools,!!match):tools
+  const fold=match?'plant-offers-search':book.filter==='all'?'plant-offers':'plant-offers-'+book.filter
+  const extra=build.length?panelFold(fold,'<span>Mit Ausbau möglich</span><b>'+build.length+'</b>',
+    offerGroup(s,book,build,ready.length?'buildPage':'page',next),!!match||!ready.length&&!picked||book.filter!=='all'):''
+  return '<div class="offer-book">'+reservation(s)+
+    (picked?offerGroup(s,book,[pick],'pickedPage',next):'')+
+    (book.count>offersPerPage?filters:'')+
+    (ready.length?'<div class="bid-caption"><b>Direkt produzierbar</b><small>Schätzung · '+dateAt(s.month)+'</small></div>'+
+      offerGroup(s,book,ready,'page',next):'')+extra+
+    (!ready.length&&!build.length&&!picked?paragraph('Keine Treffer'):'')+
+    (book.count<=offersPerPage?filters:'')+salesPreview(s,next)+
+    group(link(tradeCopy.mail,'clients'),button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
 }
 
 function personnelFace(w,s,mood) {
@@ -995,7 +1015,7 @@ function panelText(id,s,win) {
       const e=orderCost(s,o)
       const b=s.lastBill
       return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(s,o,e)+
-        row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
+        row('Produktionszeit',e.plan.days+' Tage')+row('Rechnungsbetrag',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+
         (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+brandHint(b.modelKey)+row('Rechnungsbetrag',mark(b.income))+
