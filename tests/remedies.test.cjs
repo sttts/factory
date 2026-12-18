@@ -81,6 +81,30 @@ test('assigning named staff accounts for the packing post left vacant and reject
   `,[true,false,true,true,null,false,true,false,'Verpackung'])
 })
 
+test('a late truck can cover demand, but a partial purchase or a signed follow-up still needs material',()=>{
+  check(`
+    s.purchase.arrives=4
+    const watch=()=>{
+      const options=remedyOffers(s,supply)
+      if(options.length!==1||options[0].key!=='watch') throw Error('Duplicate purchase')
+      return options[0].note
+    }
+    const full=watch()
+    s.purchase=null
+    if(!orderMaterials(s,s.job.qty-1)) throw Error('Manual purchase failed')
+    const partial=watch()
+    s.stock[0]=1
+    const late=watch()
+    s.stock[0]=24
+    const enough=watch()
+    selectOrder(s,s.contracts[0])
+    const more=watch()
+    ;[full,partial,late,enough,more,s.autoBuy]
+  `,['Auf die Entladung warten. Kein zweiter Einkauf nötig.','Ein Teil ist unterwegs. Für den Rest fehlt noch Material.',
+    'Bis zur Ankunft reicht der Vorrat nicht.','Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.',
+    'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.',false])
+})
+
 test('timely delivery is ordered once at the exact quoted price without changing the usual supplier',()=>{
   check(`
     s.purchase=null

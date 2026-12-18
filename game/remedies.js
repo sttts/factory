@@ -121,24 +121,30 @@ function staffProposal(s,rows,job,vacant=true) {
   return worker?assign:rows.at(-1)
 }
 
+// The first truck may cover every signed order even before the warehouse has stock.
+function deliveryNote(stock,incoming,missing) {
+  if(!stock.qty||stock.cover===null) return missing?'Ein Teil ist unterwegs. Für den Rest fehlt noch Material.':
+    'Auf die Entladung warten. Kein zweiter Einkauf nötig.'
+  if(incoming.left>stock.cover) return 'Bis zur Ankunft reicht der Vorrat nicht.'
+  return missing?'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.':
+    'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.'
+}
+
 function materialProposals(s,cause,rows) {
   const id=cause.product
   const stock=stockForecast(s,id)
-  const {qty,needed}=stock
-  const {cover}=purchaseWindow(s,stock)
+  const {cover,missing,planned}=purchaseWindow(s,stock)
   const incoming=cause.incoming||nextSupply(s,id)
   const free=storage(s).free
-  const purchase=s.purchase?.product===id?s.purchase.qty:0
-  const missing=Math.max(0,needed-qty-inbound(s,0,id)-purchase)
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
-  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:incoming.left<=stock.cover?
-    missing?'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.':
-    'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.':
-    qty?'Bis zur Ankunft reicht der Vorrat nicht.':'Unterwegs. Die Produktion wartet auf die Entladung.'})
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:deliveryNote(stock,incoming,missing)})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
   else if(s.purchase) rows.push({key:'watch',note:'Die Rampe ist noch für eine andere Lieferung reserviert.'})
-  if(!missing||s.purchase||s.receipt?.product===id) return
+
+  // Only a shortfall on running lines justifies another purchase from this problem.
+  const shortfall=missing-planned
+  if(shortfall<=0||s.purchase||s.receipt?.product===id) return
   if(!free) {
     rows.push({key:'store',build:'store',note:'Zusätzliche Lagerfläche bindet Kapital.'})
     return
@@ -146,8 +152,8 @@ function materialProposals(s,cause,rows) {
 
   // Cover this lot only. Choose the cheapest timely truck, then the fastest affordable fallback.
   const dock=activeDock(s,'Eingang')
-  const amount=comparisonLot(s,id,missing,missing)
-  if(!amount&&useJit(s)&&!purchaseLot(s,id,missing)) return
+  const amount=comparisonLot(s,id,shortfall,shortfall)
+  if(!amount&&useJit(s)&&!purchaseLot(s,id,shortfall)) return
   const choices=vendors.map((name,vendor)=>{
     const cost=blankCost(s,id,amount,100,vendor)
     const arrival=motionSeconds(deliveryDays(vendor,dock))
