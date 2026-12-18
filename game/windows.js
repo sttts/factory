@@ -364,9 +364,8 @@ function fundingLines({cashGap,shortfall}) {
 
 // Only a signed queue beats the automatic choice. A monthly preview is never a reservation.
 function salesPreview(s,next) {
-  if(supervision(s,0,'sales')) return group(button('Vertriebsleitung','routineDesk:sales'))
-  const toggle='<button data-action="autoOrder" aria-pressed="'+s.autoOrder+'">'+
-    (s.autoOrder?'✓ Vertrieb automatisch':'Vertrieb manuell')+'</button>'
+  const toggle=routineSwitch(s,'sales',s.autoOrder)
+  if(supervision(s,0,'sales')) return '<section class="sales-preview">'+toggle+'</section>'
   let detail=''
   if(s.orderQueue.length) detail='Die Warteliste hat Vorrang.'
   else if(s.autoOrder&&!next) detail='Bei freier Linie prüft Hilde die dann gültigen Anfragen.'
@@ -423,8 +422,7 @@ function productPanel(s) {
   return '<div class="offer-book">'+orderFilterInput('offer-filter')+reservation(s)+offerHeader(s,book)+salesPreview(s,next)+sort+pager+
     quotes.map(e=>offerCard(s,e.order.product,pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager+
     paragraph(list.length?'Tagespreis · 24 Stück · Zahlung bei Abholung.':'Keine Treffer')+link(tradeCopy.mail,'clients')+
-    group(button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+
-    routineOffer(s,'sales')+'</div>'
+    group(button('Marktübersicht','boardOpen'),link('Produktkatalog','catalog'))+'</div>'
 }
 
 function personnelFace(w,s,mood) {

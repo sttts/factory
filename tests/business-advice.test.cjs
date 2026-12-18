@@ -246,7 +246,7 @@ test('the desk carries a read research proposal across old and new saves while i
   assert.deepEqual([...flags],[1,true,true,0,false])
 })
 
-test('the third receipt explains the funding gap without proposing an unaffordable hire',()=>{
+test('the third receipt teaches free reordering regardless of cash and stops after activation',()=>{
   const results=run(`
     const s=startShift()
     dispatch(s)
@@ -258,13 +258,14 @@ test('the third receipt explains the funding gap without proposing an unaffordab
     careerFirst(s,'buying',{qty:3})
     const after=offers()
     s.money=operatingReserve(s)
-    if(offers()[0].buyerGap!==0) throw Error('A small payroll fits under the minimum')
+    if(!offers()[0].automation||buyerShortfall(s)!==0) throw Error('A small payroll fits under the minimum')
     s.liabilities=300-reserveStatus(s).bills
     const limited=offers()
-    ;[before,after.length,after[0].role,after[0].buyerGap,limited.length,limited[0].buyerGap,
-      limited[0].key===after[0].key,s.guideTarget.key]
+    s.autoBuy=true
+    ;[before,after.length,after[0].role,after[0].automation,limited.length,buyerShortfall(s),
+      limited[0].key===after[0].key,limited[0].automation,s.guideTarget.key,offers().length]
   `)
-  assert.deepEqual([...results],[0,1,'buying',0,1,9,true,'paidStreak'])
+  assert.deepEqual([...results],[0,1,'buying',true,1,9,true,true,'paidStreak',0])
 })
 
 test('applications survive acknowledgement and explicit reminders, and disappear after a hire or a refusal',()=>{
@@ -273,7 +274,9 @@ test('applications survive acknowledgement and explicit reminders, and disappear
     dispatch(s)
     s.money=500
     s.guidance=newGuidance()
-    for(const role of ['buying','sales']) {
+    // A real vacancy warrants a second proposal. Repeated clicks alone must not trigger recruitment.
+    s.workers.splice(5,1)
+    for(const role of ['buying','staff']) {
       manualRoutine(s,role)
       manualRoutine(s,role)
     }

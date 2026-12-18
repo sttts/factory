@@ -190,22 +190,21 @@ function routineAdvice(s) {
   const product=products[s.product],motors=workshopMotors(s)
   const name=o=>o.name||buildables[o.type][0]
   const target=machine||motors[0]
-  const technical=total>0&&maintained===total&&supervision(s,0,'technical')===1
-  const maintenance=technical?'routineDesk:technical':target?'followGoal:care-'+machineKey(target):'panel:production'
-  const destination=technical?'Technische Direktion':target?name(target)+' öffnen':'Fertigung'
-  const advising=[supervision(s,0,'buying')===1,supervision(s,0,'sales')===1,technical]
+  const maintenance=target?'followGoal:care-'+machineKey(target):'panel:production'
+  const destination=target?name(target)+' öffnen':'Fertigung'
+  const modes=[supervision(s,0,'buying'),supervision(s,0,'sales'),target?careAuthority(s,target):0]
   const tasks=[
-    [buy,'Einkauf',product.material,sampleImage(s.product,true),'guideAuto:buying',advising[0]?'Einkaufsleitung':'Einkauf öffnen'],
-    [orders,'Folgeaufträge',product.name,routineOrders,'guideAuto:sales',advising[1]?'Vertriebsleitung':'Kundenanfragen öffnen'],
+    [buy,'Einkauf',product.material,sampleImage(s.product,true),'guideAuto:buying','Einkauf öffnen'],
+    [orders,'Folgeaufträge',product.name,routineOrders,'guideAuto:sales','Kundenanfragen öffnen'],
     [care,'Wartung',motors.map(name).join(' · ')||'Fertigung',routineTools,maintenance,destination]
   ]
   const next=tasks.findIndex(([enabled])=>!enabled)
   const picture=tasks.map(([enabled,label,detail,icon,cmd],i)=>{
-    const pending=advising[i]?'Nur Vorschläge':i===2&&maintained?maintained+' von '+total:'Manuell'
-    const state=enabled?'<strong><i>✓</i>Automatik</strong>':'<b>'+pending+'</b>'
+    const pending=modes[i]===1?'Nur Vorschläge':i===2&&maintained?maintained+' von '+total:'Manuell'
+    const state=enabled?'<strong><i>✓</i>'+tr(modes[i]===2?'Delegiert':'Automatik')+'</strong>':'<b>'+pending+'</b>'
     return button(icon+'<span>'+label+'<small>'+detail+'</small></span>'+state,cmd)
   }).join('')
-  const tip=advising[next]?'Wähle »In Grenzen ausführen«, damit die Leitung nach deinen Vorgaben handelt.':[
+  const tip=[
     'Lass den Einkauf rechtzeitig Material nachbestellen.',
     'Lass Hilde den nächsten passenden Auftrag auswählen.',
     target?'Schalte die automatische Wartung für jede Maschine ein.':'Richte zuerst eine Fertigung ein.'

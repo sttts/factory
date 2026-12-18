@@ -107,14 +107,14 @@ function businessFacts(s,item) {
     line('Nach Ausbau ohne Einnahmen bis '+dateAt(item.parallel.due),unitMark(item.parallel.minimum))
   } else if(role) {
     if(role==='director') line('Werksleitung',siteAt(s,item.site).name,mark(directorSalary(plantAt(s,item.site)))+' / Monat')
-    else if(item.buyerGap) {
-      line('Fehlbetrag',unitMark(item.buyerGap))
-    } else if(role==='buying') {
-      const {price,budget}=managementPolicy(s,0)
-      for(const q of buyerQuotes(s)) {
-        line(q.name,mark(q.salary)+' / Monat','Nach Rücklage',unitMark(q.left))
-      }
-      line('In Grenzen ausführen','Monatsbudget',mark(budget),'Preisgrenze',unitMark(price))
+    else if(item.automation) {
+      line('Einkaufsautomatik',vendors[s.vendor])
+      if(executive(s,role)) line('Das Gehalt läuft bis zur Abberufung weiter.')
+    } else if(item.quote) {
+      const q=item.quote
+      line(q.qty+' × '+products[q.product].material,vendors[s.vendor]+' → '+vendors[q.vendor])
+      line('Preisvorteil zum gewählten Lieferanten',unitMark(q.difference))
+      line(q.name,mark(q.salary)+' / Monat')
     } else line('Geschäftsführung',executiveNames[role][0])
   } else if(plant) {
     line(siteFor(plant).name,'Beteiligung',item.points+' %',unitMark(cost))
@@ -183,7 +183,7 @@ function businessChoices(s,item) {
     add('Fertigungslinie planen','parallel')
     add('Angebote vergleichen','alternatives')
   } else if(role) {
-    if(item.buyerGap) add('Einkaufsautomatik','automation')
+    if(item.automation) add('Einkaufsautomatik','automation')
     else add(role==='director'?'Werksleitung':role==='buying'?'Einkaufsleitung':'Geschäftsführung','manage')
     calendar()
   } else if(plant) {
@@ -250,7 +250,9 @@ function decisionView(s,item) {
       details=mark(directorSalary(p))+' / Monat'
       quip='Das Werk gehört uns. Die Frühschicht hätte gern gewusst, wer jetzt aufschließt.'
       label='Werksleitung ansehen'
-    } else if(item.buyerGap) {
+    } else if(item.automation||item.quote) {
+      title=item.automation?'Einkaufsautomatik':'Einkaufsleitung'
+      if(item.quote) label='Bewerbungen ansehen'
       details=businessFacts(s,item)
     } else if(current) {
       details=properName(current[0])

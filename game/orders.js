@@ -262,7 +262,7 @@ function scheduleLot(s,o,slot) {
       if(i&&p===machine) continue
       start=Math.max(start,hardwareReady(s,p)+(p.service||0))
       const wear=blanks*pressWear(p.speed||1)*hardwareWear(s,p,true)*(line.tools[1]===machine?2:1)
-      if(p.auto!==false&&supervision(s,0,'technical')!==1&&health[i]-wear<serviceThreshold(s,p)) {
+      if(careEnabled(s,p)&&careAuthority(s,p)!==1&&health[i]-wear<serviceThreshold(s,p)) {
         if(health[i]<serviceThreshold(s,p)) start=Math.max(start,s.time+service)
         else stopped=service
         health[i]=100

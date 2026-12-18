@@ -149,9 +149,9 @@ function routineStatus(s) {
   }
   const buy=enabled('buying',s.autoBuy),orders=enabled('sales',s.autoOrder)
   const tools=workshopMotors(s).filter(o=>!(o.buildUntil>s.time))
-  const missing=tools.filter(o=>o.auto===false)
+  const missing=tools.filter(o=>!careEnabled(s,o)||careAuthority(s,o)===1)
   const total=tools.length,maintained=total-missing.length
-  const care=total>0&&maintained===total&&enabled('technical',true)
+  const care=total>0&&maintained===total
   return {buy,orders,care,maintained,total,machine:missing[0]||tools[0],count:Number(buy)+Number(orders)+Number(care)}
 }
 

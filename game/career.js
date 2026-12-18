@@ -213,8 +213,8 @@ function workshopMotors(s) {
   return activeMachines(s).filter(o=>!o.removed).sort((a,b)=>a.health-b.health)
 }
 function workshopDrive(s) {
-  if(!s.job||s.job.internal||s.remodel||s.incident||s.strike||supervision(s,0,'technical')===2) return null
-  return workshopMotors(s).find(o=>o.health<25&&o.auto===false&&!o.stopped&&!(o.buildUntil>s.time)&&!serviceIssue(s,o))||null
+  if(!s.job||s.job.internal||s.remodel||s.incident||s.strike) return null
+  return workshopMotors(s).find(o=>o.health<25&&!careEnabled(s,o)&&!o.stopped&&!(o.buildUntil>s.time)&&!serviceIssue(s,o))||null
 }
 function workshopInvoice(s) {
   return s.accounts.reduce((a,b)=>personalOrder(b)&&(!a||b.month<a.month)?b:a,null)

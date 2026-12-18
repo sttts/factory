@@ -255,9 +255,11 @@ def play(engine, width, height):
         js("appointExecutive(state,0,'buying',1);deskRole='sales';updateUI(true)")
         guide(browse=True)
         act('guideAuto:buying')
-        assert js("panels.lastElementChild.id==='win-management' && deskUnit===0 && deskRole==='buying'")
-        assert not page.locator('#win-management [data-action=resumeDesk]').count()
-        page.locator('#win-management .title [data-action=close]').click()
+        assert js("panels.lastElementChild.id==='win-market' && supervision(state,0,'buying')===1")
+        assert page.locator('#win-market [data-action="delegate:buying"]').get_attribute('aria-pressed') == 'true'
+        page.locator('#win-market [data-action=autoBuy]').click()
+        assert js("state.autoBuy && !supervision(state,0,'buying') && managementSalary(state)===5")
+        page.locator('#win-market .title [data-action=close]').click()
         assert chapter.is_visible()
 
         # A first majority connects real depots. Following it does not dispatch a truck.

@@ -21,6 +21,17 @@ function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.dataset.routine) return routineButtonHelp(state,btn.dataset.routine,command)
+  if(command==='delegate') return routineButtonHelp(state,arg,'delegate')
+  if(command==='officer') return tr(arg.endsWith('-0')?'Die Stelle entfällt in allen Werken. Die bisherigen Einstellungen gelten wieder.':'Vorgaben prüfen. Bis zur Unterschrift ändert sich nichts.')
+  if(command==='mandate') return tr(['Die bisherigen Einstellungen gelten wieder. Das Gehalt läuft weiter.',
+    'Du bestätigst jede Entscheidung. Die Automatik pausiert.','Die Leitung handelt innerhalb deiner Vorgaben.'][arg])
+  if(command==='draftUp'||command==='draftDown') return tr(policySteps[arg][0])+' · '+tr('Erst die Unterschrift ändert die Vorgaben dieses Werks.')
+  if(command==='draftAdvice') return tr('Du bestätigst jede Entscheidung. Die Automatik pausiert.')
+  if(command==='cancelAppointment') return tr('Zurück zur Auswahl. Die Vorgaben bleiben unverändert.')
+  if(command==='hireDelegate') return tr('Bestätigt die Einstellung und die Vorgaben. Das Gehalt läuft bis zur Abberufung weiter.')
+  if(command==='routineDesk'&&btn.closest('.lead-contact')) return tr('Vorgaben und Vollmacht prüfen.')+' '+tr('Das Gehalt läuft bis zur Abberufung weiter.')
+  if(command==='pace'&&(arg==='auto'||arg==='pick')) return tr(routineHelp.production[arg==='auto'?1:0])
   if(btn.dataset.department) return deskMenus[btn.dataset.department].filter(id=>id!=='staffLetter'||state.news.some(n=>n.postcard))
     .map(id=>tr(deskLabels[id]||titles[id])).join(' · ')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)

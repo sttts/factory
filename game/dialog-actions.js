@@ -4,12 +4,12 @@
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
   'research','wageApply','orderRetrofit','refinance',
-  'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','mandate:2','dinner','advisor','hilde:promise','aid:pay',
+  'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
 ])
-const refusals=new Set(['cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','mandate:0','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const refusals=new Set(['cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
   'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1','unstar'
@@ -48,6 +48,9 @@ function dialogIntent(btn,kind) {
     return btn.parentElement.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],[data-action="drumRead:open"]')?'':'accept'
   }
   if(cmd==='drumNode'&&arg==='all') return 'filter'
+  if(btn.dataset.routine||cmd==='draftAdvice'||cmd==='mandate') return 'filter'
+  if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
+  if(cmd==='hireDelegate') return 'accept'
   if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod','autoOrder'].includes(cmd)) return 'filter'
   if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
@@ -67,7 +70,7 @@ function dialogIntent(btn,kind) {
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':'view'
-  if(cmd==='officer') return arg.endsWith('-0')?'danger':'accept'
+  if(cmd==='officer') return arg.endsWith('-0')?'danger':'view'
   if(cmd==='standing') return ['sign','renew'].includes(arg.split('-')[1])?'accept':''
   if(cmd==='appointment'&&arg==='decline') return 'decline'
   if(cmd==='appointment'&&['meet','agree'].includes(arg)) return 'accept'

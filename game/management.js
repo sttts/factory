@@ -121,8 +121,11 @@ function recordDelegation(s,id) {
   if(budget>0&&price>0) careerFirst(s,'delegated',{site:id,name:executive(s,'buying')[0],budget,price})
 }
 
+function managementTeam(role) {
+  return role==='staff'?'production':role
+}
 function executive(s,role) {
-  const index=s.management?.team[role==='staff'?'production':role]
+  const index=s.management?.team[managementTeam(role)]
   if(index) return executiveNames[role][index]
 }
 function buyerQuotes(s) {
@@ -140,6 +143,25 @@ function buyerShortfall(s) {
   const best=Math.max(...buyerQuotes(s).map(q=>q.left))
   return Math.max(0,-best)
 }
+
+// Only compare identical quantities at prices actually available when the order was signed.
+function buyingDifference(s,q) {
+  if(q.action!=='buy'||s.vendor===s.embargo||q.vendor===s.vendor) return
+  return blankCost(s,q.product,q.qty,100,s.vendor)-q.cost
+}
+
+// Start each appointment with an empty ledger. Old saves start recording at the next booking.
+function managementResult(s,role) {
+  const results=s.management.results??={}
+  return results[role]??={paid:0,count:0,compared:0,difference:0}
+}
+function payManagement(s) {
+  const salary=managementSalary(s)
+  if(!salary) return
+  book(s,-salary,'Geschäftsführung','payroll')
+  for(const role of Object.keys(s.management.team)) managementResult(s,role).paid+=executive(s,role)[3]
+}
+
 function managementSalary(s) {
   return Object.entries(s.management?.team||{}).reduce((sum,[role,i])=>sum+mandates[role][i][3],0)
 }
@@ -164,6 +186,8 @@ function appointExecutive(s,id,role,index) {
     unit.modes[role]||=1
   } else {
     delete s.management.team[role]
+    if(s.management.results) delete s.management.results[role]
+    if(role==='technical') clearCareAssignments(s)
     for(const entry of Object.values(s.management.units)) {
       delete entry.modes[role]
       if(role==='production') {
@@ -184,7 +208,27 @@ function setMandate(s,id,role,mode) {
   if(mode!==2) {
     if(role==='buying') delete unit.batch
     if(role==='production') delete unit.target
+    if(!id&&role==='technical'&&!mode) clearCareAssignments(s)
   }
+  return true
+}
+
+// A shortlist and edited limits belong to the window. Only a signed appointment changes the company.
+function signAppointment(s,id,role,draft,drive) {
+  const team=managementTeam(role)
+  if(!draft||draft.role!==role||draft.id!==id||!siteOwned(s,id)||s.lost||
+     draft.incumbent!==s.management?.team[team]||!mandates[team]?.[draft.index]||
+     ![1,2].includes(draft.index)||role==='staff'&&id!==0||
+     drive&&!serviceDrives(s).includes(drive)) return false
+  for(const [key,value] of Object.entries(draft.limits)) {
+    if(!Object.hasOwn(policySteps,key)||policySteps[key].indexOf(value)<1) return false
+  }
+  appointExecutive(s,id,team,draft.index)
+  const unit=managementUnit(s,id)
+  Object.assign(unit.policy,draft.limits)
+  if(role==='staff') setMandate(s,0,'production',0)
+  setMandate(s,id,role,draft.advice?1:2)
+  if(drive) drive.careLead=true
   return true
 }
 
@@ -239,8 +283,7 @@ function reorderIssue(s,id) {
 }
 
 // Proposals are computed from the current save and never mutate it. The screen and daily run share them.
-function purchaseTerms(s,product,missing,space,cover) {
-  const careful=s.management.team.buying===1
+function purchaseTerms(s,product,missing,space,cover,careful=s.management.team.buying===1) {
   const rule=managementPolicy(s,0)
   const dock=activeDock(s,'Eingang')
   const candidates=vendors.map((_,i)=>i).filter(i=>i!==s.embargo)
@@ -284,7 +327,7 @@ function buyingProposal(s,id,plant,rule,careful) {
     const lead=deliveryDays(earliest,activeDock(s,'Eingang'))
     const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
     if(!urgent&&stock.qty>rule.stock+(careful?12:0)) continue
-    const terms=purchaseTerms(s,product,missing,Math.min(s.available[product],storage(s).free),cover)
+    const terms=purchaseTerms(s,product,missing,Math.min(s.available[product],storage(s).free),cover,careful)
     if(terms.qty>0) return {action:'buy',product,...terms,why:'Material fehlt'}
   }
 }
@@ -379,9 +422,27 @@ function staffingProposal(s) {
   return {action:'recruit',trade,at:person.serial,wage:Math.max(person.wage,cost),cost,why:'Personal fehlt'}
 }
 
+// A machine can opt in or out while the technical director is employed. Keep its former automatic setting.
+function serviceDrives(s) {
+  return [...s.presses,...s.lines,...s.objects.filter(o=>isFinisher(o.type)&&!o.lineId)]
+}
+function clearCareAssignments(s) {
+  for(const drive of serviceDrives(s)) delete drive.careLead
+}
+function setLocalCare(s,drive,enabled) {
+  drive.auto=enabled
+  if(supervision(s,0,'technical')) drive.careLead=false
+  else delete drive.careLead
+}
+function careAuthority(s,drive) {
+  return (drive.careLead??(drive.auto!==false))?supervision(s,0,'technical'):0
+}
+function careEnabled(s,drive) {
+  return drive.auto!==false||!!careAuthority(s,drive)
+}
 function serviceThreshold(s,drive) {
   const threshold=drive.threshold||20
-  if(drive.thresholdOverride||threshold!==20||!supervision(s,0,'technical')) return threshold
+  if(drive.thresholdOverride||threshold!==20||!careAuthority(s,drive)) return threshold
   return s.management.team.technical===1?Math.max(38,threshold):threshold
 }
 
@@ -400,9 +461,8 @@ function technicalProposal(s,p) {
     return
   }
   if(!s.strike&&!s.incident) {
-    const tools=s.objects.filter(o=>isFinisher(o.type)&&!o.lineId)
-    for(const drive of [...s.presses,...s.lines,...tools]) {
-      if(drive.auto===false||drive.service||drive.removed||drive.buildUntil>s.time) continue
+    for(const drive of serviceDrives(s)) {
+      if(!careAuthority(s,drive)||drive.service||drive.removed||drive.buildUntil>s.time) continue
       if(serviceMachine(s,drive)?.health<serviceThreshold(s,drive)) {
         return {action:'service',at:drive.id??s.presses.indexOf(drive),asset:drive.type?drive.assetId:undefined,line:!!drive.id,cost:SERVICE_COST,why:'Wartung'}
       }
@@ -423,16 +483,16 @@ function executiveProposal(s,id,role) {
   const p=plantAt(s,id),rule=managementPolicy(s,id),careful=s.management.team[role]===1
   const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful):executiveActions[role](s,p,rule,careful)
   if(!proposal) return
-  const issue=limitIssue(s,id,proposal,rule)||
-    (proposal.action==='buy'&&proposal.cost>reorderLimits(s).available?'Betriebsreserve':'')
-  const index=s.management.team[role==='staff'?'production':role]
+  const issue=limitIssue(s,id,proposal,rule)
+  const index=s.management.team[managementTeam(role)]
   return {cost:0,...proposal,issue,mode,id,role,index}
 }
 
-function limitIssue(s,id,{price=0,cost=0,margin=100,wage=0},rule=managementPolicy(s,id)) {
+function limitIssue(s,id,{action,price=0,cost=0,margin=100,wage=0},rule=managementPolicy(s,id)) {
   if(wage>rule.wage) return 'Lohn je Neubesetzung'
   return cost>s.money?'Zu wenig Geld':cost>policyRemaining(s,id)?'Monatsbudget':
-    price>rule.price?'Preisgrenze':margin<rule.margin?'Mindestmarge':''
+    price>rule.price?'Preisgrenze':margin<rule.margin?'Mindestmarge':
+    action==='buy'&&cost>reorderLimits(s).available?'Betriebsreserve':''
 }
 
 function decisionKey(q) {
@@ -452,6 +512,13 @@ function reserveBudget(s,id,cost) {
 // A new monthly wage reserves budget on appointment. Payroll remains the only cash entry.
 function reportDecision(s,q,amount) {
   const {id,role,action,qty=0}=q
+  const result=managementResult(s,managementTeam(role))
+  result.count++
+  const difference=buyingDifference(s,q)
+  if(difference!==undefined) {
+    result.compared++
+    result.difference+=difference
+  }
   const wage=['recruit','hours'].includes(action)?q.cost:0
   reserveBudget(s,id,wage||Math.max(0,-amount))
   const log=s.management.reports
@@ -579,6 +646,9 @@ function validateManagement(s,fail) {
   if(m===undefined) return
   if(!dict(m)||!policy(m.policy)||!dict(m.units)||!Array.isArray(m.reports)||m.reports.length>60||
     !valid(m.team,(k,v)=>Object.hasOwn(mandates,k)&&[1,2].includes(v))) fail()
+  if(m.team.technical&&serviceDrives(s).some(d=>d.careLead!==undefined&&typeof d.careLead!=='boolean')) fail()
+  if(m.results!==undefined&&!valid(m.results,(role,r)=>Object.hasOwn(m.team,role)&&dict(r)&&
+     natural(r.paid)&&natural(r.count)&&natural(r.compared)&&r.compared<=r.count&&Number.isSafeInteger(r.difference))) fail()
   for(const [key,u] of Object.entries(m.units)) {
     if(String(+key)!==key||!siteOwned(s,+key)||!dict(u)||!policy(u.policy)||!natural(u.month)||
       !Number.isFinite(u.spent)||u.spent<0||!valid(u.modes,(k,v)=>
