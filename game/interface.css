@@ -152,8 +152,9 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 }
 #flowTrend { font:700 1.16em/1 system-ui,sans-serif; margin-left:-3px }
 .flow-report { margin:9px 0; padding:3px 8px 7px; background:#fffbe8; border:1px solid #b69e6e }
+.flow-report .row>b { flex:none; white-space:nowrap }
 .flow-report .row:first-child { font-weight:800 }
-.flow-report .row:first-child b { padding:2px 4px; white-space:nowrap; border-radius:3px }
+.flow-report .row:first-child b { padding:2px 4px; border-radius:3px }
 .flow-report small { display:block }
 @media (max-width:1220px) {
   #account { flex-basis:176px }
