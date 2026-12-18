@@ -216,6 +216,7 @@ function bribeContact(s) {
   book(s,-cost,'Bestechung · '+siteAt(s,v.id).name,'capital',plantPoint(v.id))
   if(random(s)*100<risk) {
     recordScandal(s,16)
+    fileBrief(s,'bribe',{amount:fine,site:v.id,name:siteAt(s,v.id).name})
     changeTrust(plantAt(s,v.id),-3)
     civicFault(s,12)
     s.visits.bans[v.id]=s.month+6

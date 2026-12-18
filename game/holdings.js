@@ -170,7 +170,10 @@ function settleInvestment(s,p,output) {
   if(p.owned) {
     result=balance-(p.opening??balance)+(p.transfers||0)
     p.transfers=0
-  } else result=outsideResult(s,p,output)
+  } else {
+    result=outsideResult(s,p,output)
+    reportCompetition(s,p,output)
+  }
   p.profit=Math.round(result*100)/100
 
   // Smooth local operating profits so a single lorry does not turn a wooden fence to gold.

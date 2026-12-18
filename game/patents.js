@@ -185,7 +185,10 @@ function patentMonth(s,completed) {
         printExtra(s,'patent',{key,author:c.author?.name})
         announce(s,'Patent erteilt · '+patentTitle(key),'success','patents')
       }
-      if(s.month===c.filed+patentReview+patentTerm) announce(s,'Patentschutz abgelaufen · '+patentTitle(key),'warning','patents')
+      if(s.month===c.filed+patentReview+patentTerm) {
+        fileBrief(s,'expiry',{key,granted:c.filed+patentReview})
+        announce(s,'Patentschutz abgelaufen · '+patentTitle(key),'warning','patents')
+      }
     }
   }
   if(completed!=null) {

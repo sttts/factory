@@ -79,6 +79,8 @@ function noteMachineUnlocks(s,discovery,added) {
     const research=q.requirements.includes(discovery)
     const standard=q.requirements.some(id=>added.includes(id))
     if(!research&&!standard) continue
+    const tech=q.requirements.find(id=>added.includes(id)&&standardYear(id)===year(s))
+    if(tech!=null&&workshopUses(s,o)) fileBrief(s,'standard',{tech,machine:q.key,part:q.next,amount:q.price})
     targets.push(q.key+'-'+q.stage)
     paid||=research
     free||=standard

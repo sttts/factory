@@ -14,6 +14,7 @@ function noteAchievement(s,key,facts={}) {
   if(id) event.eventId=id
   const events=s.achievements??={}
   events[key]=event
+  reportCertificate(s,event)
   closingChecks.delete(s)
   onAchievement?.(s,event)
   return event

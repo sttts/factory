@@ -127,6 +127,7 @@ function meetMayor(s,action) {
     if(random(s)*100<risk) {
       mayor.action='caught'
       mayor.fine=fine
+      fileBrief(s,'bribe',{amount:fine,mayor:true})
       mayor.favor=0
       mayor.remaining=recoveryMonths
       recordScandal(s,Math.ceil(s.network.reputation*.9))

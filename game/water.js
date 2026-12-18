@@ -98,6 +98,7 @@ function waterMonth(s) {
   const old=w.pollution
   w.pollution=Math.max(0,Math.min(100,w.pollution+m.dirt*.56-6))
   w.current=waterCounts()
+  if(old>=45&&w.pollution<45) fileBrief(s,'water',{before:old,after:w.pollution})
   if(old<45&&w.pollution>=45) announce(s,'Fischsterben am Kai! Die Möwen bestellen jetzt auswärts.','warning','water')
   if(y!==period&&waterNews[y]) announce(s,waterNews[y],'info','water')
 

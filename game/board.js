@@ -42,6 +42,7 @@ function tradeEquity(s,points,openingPrice) {
     delete s.payVoices
     delete s.mentoring
   }
+  if(b.outside<51&&after>=51) fileBrief(s,'majority',{before:b.outside,after})
   b.outside=after
   b.traded=s.month
   book(s,amount,action,'equity')
@@ -71,7 +72,9 @@ function boardMonth(s,closed=s.history[0]) {
     const rules=boardRules(b.outside)
     const scandals=s.visits?.scandals||0
     const votes=b.last>0?15:b.last<0?-rules.penalty:0
-    b.trust=Math.max(0,Math.min(100,b.trust+votes-20*(scandals-b.scandals)))
+    const prior=b.trust
+    b.trust=Math.max(0,Math.min(100,prior+votes-20*(scandals-b.scandals)))
+    reportTrust(s,b,prior)
     b.scandals=scandals
     if(b.dividend) book(s,-b.dividend,'Aktionärsdividende','equity')
     if(!b.trust) {

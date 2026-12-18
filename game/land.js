@@ -86,6 +86,10 @@ function awardLand(s,lot,owner,price) {
 
   // Only delayed bids need a link back to the outcome. A direct sale already shows the building choices.
   if(s.network.auction&&(!owner||!s.network.auction.initiated)) land[lot.id].showResult=true
+  if(s.network.auction?.price>lot.price) {
+    const name=owner?siteAt(s,owner).name:s.identity?.companyName??'FACTORY AG'
+    fileBrief(s,'auction',{site:owner,lot:lot.id,amount:price,companyName:name})
+  }
   delete s.network.auction
   if(owner) {
     const p=plantAt(s,owner)

@@ -159,7 +159,9 @@ function bankBill(s,month=s.month+1) {
 function chargeCredit(s,bill=bankBill(s,s.month)) {
   if(bill.interest) book(s,-bill.interest,'Kreditzinsen','interest')
   let missed=0
-  for(const {c,apr,pay} of bill.items) {
+  for(const {c,apr,pay,cost} of bill.items) {
+    const before=interestFor(c.balance,c.rate)
+    if(!c.fixed&&before!==cost) fileBrief(s,'interest',{loan:c.id,before,after:cost,rate:apr})
     c.rate=apr
     c.next=s.month+1
     if(bankAmount(s.money+spareOverdraft(s))<pay) {

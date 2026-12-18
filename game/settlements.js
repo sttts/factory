@@ -55,6 +55,7 @@ function invoiceCustomer(s,lot,point) {
     penalty:penalty*100,...modelFields(lot),...(line?{line,lineMargin:margin}:{mainMargin:margin})}
   if(spot) settleCustomer(s,account,point)
   else {
+    if(s.crisis&&!standing&&month===s.month+2) fileBrief(s,'slump',{customer:name,product,lotId,due:month})
     customerResult(s,{...lot,name},late)
     book(s,-freight,line?'Fracht · Linie '+line:'Fracht','freight',point)
     s.accounts.push(account)
