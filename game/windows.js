@@ -1067,10 +1067,10 @@ function deskX(left,room,preferred=left) {
   return room>=left+8?Math.min(preferred,room-8):Math.max(0,room/2)
 }
 
-// Clamp dragged windows to the same pixel bounds when the desktop changes size.
+// Only automatic placement reserves the notification column. A dragged window can cover it.
 function moveWindow(win,x,y) {
   const fixed=win.matches('dialog,.lost.paper,#supplierMenu')
-  const right=(fixed?innerWidth:deskWidth())-win.offsetWidth
+  const right=(fixed?innerWidth:world.parentElement.clientWidth)-win.offsetWidth
   const height=fixed?innerHeight:world.parentElement.clientHeight
   const limit=fixed?0:deskTop(),top=Math.max(limit,Math.round(y))
 

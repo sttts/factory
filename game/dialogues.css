@@ -116,7 +116,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #notifications {
   --notice-action-height:26px;
   --notice-close-space:29px;
-  position:absolute; z-index:6; top:5px; right:4px; width:min(320px,100% - 60px);
+  position:absolute; z-index:3; top:5px; right:4px; width:min(320px,100% - 60px);
   display:flex; flex-direction:column; gap:5px; padding:2px 5px 5px 3px;
   max-height:314px; max-height:clamp(54px,calc(round(down,65% - 2px,52px) + 2px),314px);
   overflow:auto; overflow-anchor:none; overscroll-behavior:contain; scroll-padding-block:2px 5px;
@@ -163,7 +163,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #notifications :is(.notice,.alarm):has([role=button]) { cursor:pointer }
 #notifications [role=button]:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--signal) }
 
-#notifications.compact { max-height:54px; scroll-snap-type:y mandatory }
+#notifications.compact { z-index:6; max-height:54px; scroll-snap-type:y mandatory }
 
 /* Match the painted action height while letting each translated caption choose its width. */
 .notice-link,.alarm button {

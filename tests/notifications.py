@@ -416,7 +416,7 @@ def check(engine):
         page.set_viewport_size({'width': 1366, 'height': 768})
         js("panels.replaceChildren();updateUI(true)")
 
-        # Several windows must fit to the left of the stack, including a hand-dragged one.
+        # Automatic placement leaves the notification column clear.
         js("openPanel('account');openPanel('bank');updateUI(true)")
         assert js("""()=>[...panels.querySelectorAll('.window:not(.stowed)')].every(win=>
             win.getBoundingClientRect().right<notificationShelf.getBoundingClientRect().left)""")
@@ -425,7 +425,15 @@ def check(engine):
         page.mouse.down()
         page.mouse.move(1320, 110)
         page.mouse.up()
-        assert js("$('#win-bank').getBoundingClientRect().right<notificationShelf.getBoundingClientRect().left")
+
+        # A manual drag reaches the screen edge and keeps the title clickable above live notices.
+        assert js("""()=>{
+            const title=$('#win-bank .title'),r=title.getBoundingClientRect()
+            const shelf=notificationShelf.getBoundingClientRect()
+            const x=shelf.right-30,y=r.top+r.height/2
+            return Math.abs($('#win-bank').getBoundingClientRect().right-world.parentElement.getBoundingClientRect().right)<1 &&
+              y>shelf.top && y<shelf.bottom && title.contains(document.elementFromPoint(x,y))
+        }""")
         dragged = page.locator('#win-bank .title').bounding_box()
         js("openPanel('exchange');openPanel('stats');openPanel('tax')")
         assert page.locator('#win-bank .title').bounding_box() == dragged
