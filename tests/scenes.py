@@ -155,11 +155,21 @@ def check(engine):
         page.set_viewport_size({'width': 1180, 'height': 812})
         page.emulate_media(reduced_motion='reduce')
         page.wait_for_function('reducedPayments.matches')
-        for product, layout in [(1, 0), (9, 2), (9, 0), (16, 1)]:
-            js("""([product,layout])=>{
+        for product, layout, detour in [(1, 0, False), (9, 2, False), (9, 2, True), (9, 0, False), (16, 1, False)]:
+            js("""([product,layout,detour])=>{
                 panels.replaceChildren()
                 state=startShift(state.identity,product)
                 arrangeWorkshop(state,layout)
+
+                // The rotated bench now clears the door. Move it back into the way to miss the deadline.
+                if(detour) {
+                    const plan=newRemodel(state)
+                    const issue=editRemodel(plan,{kind:'move',target:plan.draft.fittings[1],x:6,y:4})
+                    const quote=reviewRemodel(plan)
+                    if(issue||quote.issue) throw Error(issue||quote.issue)
+                    applyRemodel(state,plan.draft,quote,false)
+                }
+                if(layout===2&&!state.fittings[1].rot) throw Error('Expected rotated bench')
                 if(product===1) {
                     state.workers[3].job='Forschung'
                     assignPosts(state)
@@ -172,23 +182,25 @@ def check(engine):
                 const before=sceneMoment(state,'product').t
                 visualSessions.get(state).time+=.5
                 if(before!==sceneMoment(state,'product').t) throw Error('Motion despite reduced motion')
-            }""", [product, layout])
-            shot(page, f'product-{product}-{layout}')
-            js("""()=>{
+            }""", [product, layout, detour])
+            shot(page, f'product-{product}-{layout}' + ('-detour' if detour else ''))
+            js("""detour=>{
                 reachFirst('pallet')
                 showFirst('pallet')
                 const s=state
                 if(sceneMoment(s,'product')) throw Error('Replayed reaction')
-                if(s.fittings[1].rot) {
+                if(detour) {
                     reachFirst('missed')
+                    if(s.network.holiday!=='verpasst'||s.achievements.missed.qty!==12) throw Error('Wrong shortfall')
                     if(s.achievements.premium||sceneLedger(s).includes('scene-letter')) throw Error('False bonus')
                 } else {
                     reachFirst('premium')
+                    if(s.network.holiday!=='geliefert'||s.achievements.missed) throw Error('False delay')
                     const copy=sceneKeepsake(s,s.achievements.premium)
                     if(!copy.includes(tr(thanksFromBuyer[s.product]))||copy.includes('undefined')) throw Error('Letter')
                 }
                 if(effects.size) throw Error('Unexpected sound')
-            }""")
+            }""", detour)
         assert not errors, errors
         print(engine.name, 'first pack, pallet, premium, invoice and receipt verified')
 
