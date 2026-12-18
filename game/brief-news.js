@@ -9,12 +9,22 @@ const townBeats={
   trust:'exchange',premium:'account',door:'cart',stagger:'shift'
 }
 function localPress(s) {
-  return s.localPress??={seen:[],pending:[]}
+  if(s.localPress) return s.localPress
+  const desk=s.localPress={seen:[],pending:[]}
+
+  // An old company can disprove a first cargo without knowing its date. Never backfill a story.
+  if(s.news?.length) {
+    const known=s.editions&&!s.editions.legacy
+    desk.earlierFreight=['rail','launch'].filter(mode=>mode==='rail'&&s.rail?.received||
+      s.lastBill?.delivery===mode||s.deliveries&&(!known||products.some((_,i)=>
+        s.editions.made[i]&&productionRecipe(i).delivery===mode)))
+  }
+  return desk
 }
 function fileBrief(s,kind,facts) {
   if(s.trial||s.design||s.lost) return
   const desk=localPress(s)
-  if(desk.seen.includes(kind)) return
+  if(desk.seen.includes(kind)||desk.earlierFreight?.includes(kind)) return
   desk.seen.push(kind)
   desk.pending.push({kind,month:s.month,time:s.time,companyName:s.identity?.companyName??'FACTORY AG',...facts})
 }
@@ -169,6 +179,8 @@ function validateBriefs(s,fail) {
   if(desk.trip&&!(Number.isFinite(desk.trip.distance)&&whole(desk.trip.before)&&whole(desk.trip.revision))) fail()
   if(desk.exclusive!==undefined&&(!desk.exclusive||typeof desk.exclusive!=='object'||Array.isArray(desk.exclusive)||
     Object.entries(desk.exclusive).some(([id,m])=>!whole(+id)||!products[id]||!whole(m)||m>s.month))) fail()
+  if(desk.earlierFreight!==undefined&&(!Array.isArray(desk.earlierFreight)||
+    desk.earlierFreight.some(mode=>mode!=='launch'&&mode!=='rail'))) fail()
   valid(desk.pending,s.month)
   if(!Array.isArray(desk.seen)||desk.seen.length!==seen.size||[...seen].some(id=>!desk.seen.includes(id))) fail()
 }

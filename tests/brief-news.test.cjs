@@ -136,6 +136,31 @@ check('water recovers across the fish-kill threshold, freight needs unloading or
   ;[early,report(s,'water').after,booked,report(s,'rail').qty,waiting,report(s,'launch').product]
 `,[true,39,true,24,true,14])
 
+check('pre-archive handovers and missing production history cannot turn a later cargo into a first',`
+  const trips=['rail','launch','unknown'].map(mode=>{
+    const s=startShift()
+    s.money=5000
+    s.network.upgrades.push(railTech)
+    buildRail(s,0)
+    s.water.dock=true
+    const delivery=mode==='rail'?'rail':'launch',product=delivery==='launch'?14:35
+    s.product=s.job.product=product
+    s.job.qty=s.delivered=1
+    s.outbound={delivery,product,remaining:2}
+    if(mode==='rail') s.rail.received=railLoad
+    else {
+      s.deliveries=2
+      if(mode==='unknown') delete s.editions
+      else s.editions.made[product]=2
+    }
+    delete s.localPress
+    publish(s)
+    ship(s,1)
+    return !report(s,delivery)&&s.lastBill.delivery===delivery
+  })
+  trips
+`,[true,true,true])
+
 check('a restart needs work, reinspection needs repairs and a land award needs opposing bids',`
   const s=startShift()
   startFire(s)
