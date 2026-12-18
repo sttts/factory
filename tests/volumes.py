@@ -43,6 +43,11 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     select_language(page, 'de')
     js = page.evaluate
     js("replaceGame(startShift(),null,0);setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
+    # The manual buyer cannot promise a date until enough tinplate is available for both runs.
+    assert js("marketQuote(state,0).estimate.plan.issue==='Material fehlt'")
+    js("state.stock[0]=state.job.qty+state.contracts[0].qty")
+    penalty = js("marketQuote(state,0).estimate.plan.penalty")
+    assert penalty > 0
     opening = js('state.money')
     department(page, 'market')
     market = page.locator('#win-market')

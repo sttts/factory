@@ -57,11 +57,9 @@ def check_collection(page):
     # The sports cars are independent of the departing limousine. Each bay opens its own works.
     js = page.evaluate
     original = js("serialize(state)")
-    js("""()=>{
-        state.month=state.network.lastMonth=releaseMonth(2025)
-        state.time=state.month*MONTH+3
-        for(const p of state.network.plants) p.earnings=plantCapital(p)/10
-    }""")
+    # The market has already opened in 2025. Keep all dated stories in the past.
+    assert js("year(state)===2025")
+    js("()=>{for(const p of state.network.plants) p.earnings=plantCapital(p)/10}")
     for addr in [0, 3, 7, 9]:
         for index, name in enumerate(['Ferrari 488 GTB', 'Lamborghini Revuelto']):
             point = js("""([id,index])=>{
@@ -144,7 +142,7 @@ def check(engine):
               hideHint()
               state=startShift(state.identity)
               state.money=300000
-              state.month=state.network.lastMonth=900
+              state.month=state.network.lastMonth=releaseMonth(2025)
               state.time=state.month*MONTH+3
               refreshMarket(state)
               openIndustries(state)
