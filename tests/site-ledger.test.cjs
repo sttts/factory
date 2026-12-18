@@ -2,6 +2,22 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('buying a group funds each acquired workshop once and protects the enlarged payroll',()=>{
+  const results=model(`
+    const s=startShift(),parent=plantAt(s,1),mill=plantAt(s,4)
+    s.money=650
+    s.liabilities=300
+    rivalAccount(parent).cash=50000
+    rivalAccount(mill).deal={kind:'help',until:s.month+4}
+    finishTalks(s,{from:parent.id,to:mill.id,kind:'merger'})
+    if(mill.parent!==parent.id) throw Error('Missing subsidiary')
+    const {buy}=sitePlans(s)
+    if(!tradeShares(s,parent,51)||!mill.owned) throw Error('Missing takeover')
+    ;[buy.p.id,buy.price,buy.startup,buy.cost,buy.left,buy.reserve,investmentReserve(s),buy.left>=buy.reserve]
+  `,['site-lessons'])
+  assert.deepEqual([...results],[1,244.8,37.64,282.44,367.56,402,402,false])
+})
+
 test('a turnkey branch must open, manufacture and collect the actual sale',()=>{
   const results=model(`
     let s=startShift()

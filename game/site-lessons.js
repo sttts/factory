@@ -18,7 +18,9 @@ function sitePlans(s) {
   const plans={build,buy}
   for(const plan of [build,buy]) {
     if(!plan) continue
-    const {monthly,startup}=siteStartup(s,plan.site,plan.p)
+    const plants=plan.p?takeoverPlants(s,plan.p).map(p=>siteStartup(s,siteFor(p),p)):[siteStartup(s,plan.site)]
+    const startup=bankAmount(plants.reduce((sum,r)=>sum+r.startup,0))
+    const monthly=plants.reduce((sum,r)=>sum+r.monthly,0)
     const cost=bankAmount(plan.price+plan.works+startup)
     const reserve=investmentReserve(s,{recurring:monthly})
     Object.assign(plan,{cost,reserve,startup,left:bankAmount(s.money-cost)})
