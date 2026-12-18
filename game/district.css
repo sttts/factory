@@ -52,6 +52,9 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 
 /* Each assembly input owns a path from the first process to the finished part. */
 .window:is(.parts,.component) .content,.make-quote { overflow-wrap:anywhere }
+
+/* Map focus can resize the sheet. Do not anchor the scroll to a rewrapped line above the selected part. */
+.window.parts .content { overflow-anchor:none }
 .part-chain { margin:9px 0; border:1px solid #aa8558; border-radius:6px; background:#fffbee; padding:8px }
 .part-chain.part-focus { border:2px solid #0b7268; box-shadow:0 2px #0e4b4733 }
 .part-output,.part-tool,.part-note { display:flex; align-items:center; gap:9px }
