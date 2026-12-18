@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop
+from founding import department, found_workshop
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -29,7 +29,7 @@ def check_injury(browser, touch):
         assert not errors, errors[:2]
 
     signature = """[state.guideTarget,$('#guide').dataset.goal,$('#guide').dataset.score,$('#guide').getAttribute('aria-label')]"""
-    for key, score in (('automatic', '4 / 12'), ('buying', '2 / 3'), ('layout', '0 / 2')):
+    for key, score in (('routines', '2 / 3'), ('paidStreak', '1 / 3'), ('layout', '0 / 2')):
         before = page.evaluate("""key=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,1)
@@ -39,11 +39,18 @@ def check_injury(browser, touch):
             for(const press of s.presses) press.made=60
             s.delivered=54
             s.lift.load=6
-            if(key==='automatic') {
+            if(key==='routines') {
+                noteAchievement(s,'chapter1')
+                s.autoOrder=s.autoBuy=true
                 grantTechnology(s,9)
                 installBuilding(s,remedySite(s,'conveyor','pack',[9,7]).cells[0])
                 if(!packingMachine(s)) throw Error('missing conveyor')
                 s.job.autoPacks=4
+            }
+            if(key==='paidStreak') {
+                const sale={name:'Z',product:1,amount:42,month:0,mainMargin:2,qty:1,spot:true}
+                ensureLot(s,sale,'manual')
+                settleCustomer(s,sale)
             }
             s.purchasesLearned=2
             s.network.holiday='offen'
@@ -66,11 +73,13 @@ def check_injury(browser, touch):
         accident = page.locator('#notifications [data-event=accident]')
         assert 'Horst Zink' in accident.inner_text()
         assert accident.evaluate("a=>[...a.querySelectorAll('strong,span')].every(e=>e.scrollWidth<=e.clientWidth+1)")
-        assert page.evaluate('state.delivered===54 && state.lift.load===6 && state.job.qty===60')
+        assert page.evaluate('state.delivered===54 && state.lift.load===6 && state.job.qty===60 && state.purchasesLearned===2')
+        if key == 'routines':
+            assert page.evaluate("state.job.autoPacks===4 && !careerDone(state,'automatic')")
         activate('#guide')
         activate('#deskMenu [data-destination=guide]')
         assert page.locator('.guide-head').get_attribute('data-score') == score
-        if '--capture' in sys.argv and key == 'automatic':
+        if '--capture' in sys.argv and key == 'routines':
             page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-horst.png')
         activate('#counter')
         activate('#win-order .order-slip')
@@ -130,7 +139,6 @@ def play(browser, touch):
     js = page.evaluate
     guide = page.locator('#win-guide')
     primary = '#win-guide .primary-action'
-    automatic = 'Karriere · Aktuelles Ziel · Automatische Verpackung · 0 / 12'
 
     def click(selector, tab=page):
         button = tab.locator(selector).first
@@ -198,19 +206,23 @@ def play(browser, touch):
         cards = page.locator('#win-career .goal-list > .goal-card')
         order = cards.evaluate_all('cards=>cards.map(c=>c.dataset.goal)')
         assert 1 <= len(order) <= 3
+        assert not page.locator('#win-career [data-fold=all-goals]').count()
+        assert js("keys=>keys.every(k=>chapters[activeChapter(state)].goals.includes(k))", order)
         if choice:
-            # Exercise manual selection even when the automatic suggestion was already right.
-            if js("state.guideTarget.key") == choice:
-                click('#win-career .goal-list > .goal-card:not([aria-current]) button:last-child')
-            if not page.locator(f'#win-career [data-action="ambition:{choice}"]').is_visible():
-                click('#win-career [data-fold=all-goals] > summary')
+            # Preview a later step from the current chapter even when it is outside the shortlist.
+            previous = js('state.guideTarget')
+            click(f'#win-career .chapter-checks [data-action="goalPreview:{choice}"]')
+            preview = page.locator('#win-goalPreview')
+            assert preview.locator('.guide-head').get_attribute('data-goal') == choice
+            assert js('state.guideTarget') == previous
             if choice == 'parallel':
-                click('.goal-card[data-goal=parallel] .card-read')
-                quote = page.locator('#win-goalPreview .line-plan').text_content()
-                click('#win-goalPreview [data-action=goalBack]')
-            click(f'#win-career [data-action="ambition:{choice}"]')
+                quote = preview.locator('.line-plan').text_content()
+            click(f'#win-goalPreview [data-action="ambition:{choice}"]')
+            assert js('state.ambition') == choice
             assert page.locator('.goal-card[aria-current]').get_attribute('data-goal') == choice
-            assert cards.evaluate_all('cards=>cards.map(c=>c.dataset.goal)') == order
+            revised = cards.evaluate_all('cards=>cards.map(c=>c.dataset.goal)')
+            assert revised[:len(order)] == order, (order, revised)
+            assert len(revised) <= 3 and len(set(revised)) == len(revised)
         assert js("""()=>{
             const star=$('#guide'),card=$('#win-career .goal-card[aria-current]')
             return card.dataset.goal===star.dataset.goal && card.dataset.score===star.dataset.score &&
@@ -228,9 +240,15 @@ def play(browser, touch):
             assert not guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
             click('#win-guide [data-fold=funding-parallel] > summary')
             before = js('[state.money, state.lines.length]')
+            building = js('!!state.remodel')
             click('#win-guide .line-tools [data-tooling=bench]')
-            assert js("floorPlan.returnDesk.win.id==='win-guide'")
-            click('[data-edit=discard]')
+            if building:
+                # The tool cell is still being fitted on the late route. No competing plan may open.
+                assert js("!floorPlan && panels.lastElementChild.id==='win-production'")
+                click('#win-production .title [data-action=close]')
+            else:
+                assert js("floorPlan.returnDesk.win.id==='win-guide'")
+                click('[data-edit=discard]')
             assert kit.is_visible() and before == js('[state.money, state.lines.length]')
             click('#win-guide [data-fold=funding-parallel] > summary')
         assert page.locator(primary).get_attribute('data-action') == action
@@ -267,6 +285,18 @@ def play(browser, touch):
         assert js('state.achievements.premium.amount===32')
         goal('layout', 'compareDoor' if touch else 'panel:shift')
         assert js("$('#guide').dataset.score==='1 / 2'")
+
+    # Financial fixtures keep the pre-grant terms. Supply only the previous chapter certificates
+    # to test a later chapter at the same prices and simulation times as the original save.
+    def legacy_chapter(index):
+        js("""index=>{
+            const s=state
+            if(s.startingCash!=null) throw Error('Expected legacy workshop')
+            for(let i=1;i<=index;i++) noteAchievement(s,'chapter'+i)
+            chooseAmbition(s,'auto')
+            updateUI(true)
+        }""", index)
+        assert js('activeChapter(state)') == index
 
     def research(action):
         before = js('state.money')
@@ -450,6 +480,7 @@ def play(browser, touch):
             return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
                 r.cash>=r.limit && r.limit===300 && r.days>=30 && r.days<31
         }""")
+        legacy_chapter(1)
         career('invention')
         goal('invention', 'readTech:1')
         research('readTech:1')
@@ -462,8 +493,9 @@ def play(browser, touch):
 
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
-    goal('order')
-    career('series')
+    legacy_chapter(2)
+    goal('series')
+    career()
     first = goal('series')
     assert js("nextGuideGoal(state).need==='cash' && nextGuideGoal(state).funding.required>=300+95")
     assert '95 M' not in guide.inner_text()
@@ -543,33 +575,39 @@ def play(browser, touch):
     assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=queued]').inner_text()
     click('#win-order [data-action=close]')
 
-    # Change the recommendation, close and reopen both windows. The research path costs nothing to view.
+    # Track the second line across reload. Packaging research remains available at the real table.
     saved = js('[state.money,state.time,state.orderQueue[0].qty]')
-    career('automatic', 'automatic')
-    goal('automatic', 'upgradePath:9')
-    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    career('parallel', 'line-choice')
+    route = goal('parallel')
+    pinned = page.locator('#guide').get_attribute('aria-label')
+    assert 'Zweite Linie aufbauen' in pinned
     close_windows()
-    goal('automatic', 'upgradePath:9')
+    goal('parallel', route)
     career(photo='reopened')
-    click(primary)
+    click('#win-guide [data-action="panel:career"]')
+    click('#win-career [data-fold=career-more] > summary')
+    click('#win-career [data-action="panel:table0"]')
+    click('#win-table0 [data-action="stationTab:improve"]')
+    click('#win-table0 [data-action="upgradePath:9"]')
     assert 'Rollenbahnen' in page.locator('#win-lab .upgrade-route').inner_text()
+    assert js("!state.research && !careerDone(state,'automatic')")
     close_windows()
 
     # Rely on normal page-hide saving. Hand the slot to a second tab and take it back.
     slot = js('gameId')
     page.reload(timeout=60000)
     page.wait_for_function('hasControl && !games.open && !speed')
-    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    assert page.locator('#guide').get_attribute('aria-label') == pinned
     other = context.new_page()
     other.goto(game, timeout=60000)
     select = f'#gameList [data-game="{slot}"]'
     click(select, other)
     other.wait_for_function('hasControl && !games.open')
     page.wait_for_function('!hasControl')
-    assert other.locator('#guide').get_attribute('aria-label') == automatic
+    assert other.locator('#guide').get_attribute('aria-label') == pinned
     click('#guide', other)
     click('#deskMenu [data-destination=guide]', other)
-    assert other.locator(primary).get_attribute('data-action') == 'upgradePath:9'
+    assert other.locator(primary).get_attribute('data-action') == route
     js("window.dispatchEvent(new Event('focus'))")
     page.wait_for_function('hasControl')
     other.close()
@@ -583,7 +621,11 @@ def play(browser, touch):
         assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
             personalWindow(state).length===0 && state.settlements.rows.length>=3""")
         goal('order', 'reviewOffer:0')
-        career('invention')
+        career()
+        assert js("activeChapter(state)===0 && !careerOptions(state).has('invention')")
+        legacy_chapter(1)
+        if js("state.guideTarget.key!=='invention'"):
+            career('invention')
         goal('invention', 'readTech:9')
         assert guide.locator('.project-pair b').all_text_contents() == ['Rollenbahnen', 'Rolleneinzug']
         capture('waiting')
@@ -596,34 +638,35 @@ def play(browser, touch):
         click(select)
         page.wait_for_function('hasControl && !games.open')
     assert js('[state.money,state.time,state.orderQueue[0].qty]') == saved
-    goal('automatic', 'upgradePath:9')
+    goal('parallel')
     close_windows()
 
     # The unmodified simulation produces a shop-floor accident. Pay for immediate help via its alert.
     advance(750, 'incident')
     cost = js('state.incident.cost')
     cash = js('state.money')
-    goal('automatic', 'upgradePath:9')
+    goal('parallel')
     career()
     capture('incident')
     click('#notifications [data-event=accident] button')
     click('#win-safety .primary-action[data-action=releaseFloor]')
     assert js('!state.incident') and js('state.money') == round(cash - cost, 2)
     click('#win-safety [data-action=close]')
-    goal('automatic', 'upgradePath:9')
-    assert page.locator('#guide').get_attribute('aria-label') == automatic
+    goal('parallel')
+    assert page.locator('#guide').get_attribute('aria-label') == pinned
     capture('resumed')
 
     # A house label is earned on shipment. A sample or a signed order alone cannot clear the goal.
-    if touch:
-        career('series')
-        goal('series', 'followGoal:order-' + str(js('nextSeriesGoal(state).order.lotId')))
-    else:
-        career('brand')
-        goal('brand', 'catalog:1')
-        click(primary)
-        assert not js('!!state.houseMark')
+    career('series')
+    goal('series', 'followGoal:order-' + str(js('nextSeriesGoal(state).order.lotId')))
+    if not touch:
+        department(page, 'market', 'catalog')
+        assert js("catalogId===1 && state.product===1 && !state.houseMark")
         assert not page.locator('#win-catalog [data-action=returnProduct]').count()
+        click('#win-catalog .models [data-action="catalog:0"]')
+        assert js("catalogId===0 && !state.houseMark")
+        click('#win-catalog [data-action=returnProduct]')
+        assert js("catalogId===1 && state.guideTarget.key==='series'")
         click('#win-catalog [data-action="imprint:1"]')
         click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')
@@ -634,7 +677,7 @@ def play(browser, touch):
     )
     if not touch:
         assert js('state.job.imprint.qty>0 && !state.achievements.brand')
-    goal('series' if touch else 'brand', 'followGoal:order-' + str(js('state.job.lotId')))
+    goal('series', 'followGoal:order-' + str(js('state.job.lotId')))
     assert js("$('#guide').dataset.score==='0 / 1' && state.guideTarget.product===1")
     capture('running')
     click(primary)
@@ -646,14 +689,14 @@ def play(browser, touch):
     assert js("""state.lastBill.product===1 && state.runNotes.sold.qty===state.lastBill.qty && !state.runNotes.paid &&
         state.accounts.some(a=>a.product===1 && a.amount===state.lastBill.income && a.name===state.lastBill.name)""")
     if not touch:
-        assert js("""!state.ambition && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
+        assert js("""state.ambition==='series' && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
             state.achievements.regular.customer===state.lastBill.name""")
-        goal('paidStreak')
-        career('series')
+        goal('series')
+        career()
     goal('series', 'panel:cash')
     assert js("$('#guide').dataset.score==='0 / 1' && nextGuideGoal(state).sold.amount===state.lastBill.income")
     if not touch:
-        assert guide.locator('[data-action="reviewOffer:1"]').is_visible()
+        assert guide.locator('.primary-action + [data-action="reviewOffer:1"]').is_visible()
     capture('invoice')
     click(primary)
     assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
@@ -676,11 +719,15 @@ def play(browser, touch):
     }""", touch), js('[state.guideTarget,state.settlements.rows[0],nextSeriesGoal(state)]')
     next_goal = 'parallel'
     goal(js('state.guideTarget.key'))
+    if touch:
+        # The positive payment selected the line automatically. Change lessons, then pin it again.
+        assert js("!state.ambition && state.guideTarget.key==='parallel'")
+        career('capital')
     career('parallel')
     review_cash = js("nextGuideGoal(state).need==='quarter' && operatingQuarter(state)<0")
     goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
     assert js("""(()=>{
-        const q=parallelBudget(state),g=nextGuideGoal(state)
+        const q=parallelBudget(state,state.guideTarget.product),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
             state.ambition==='parallel' && g.title==='Zweite Linie aufbauen' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
@@ -694,7 +741,12 @@ def play(browser, touch):
     capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
     assert guide.locator('.line-plan canvas').count() == 2
-    assert guide.locator('.line-plan [data-tooling="finish-metal"]').is_visible()
+
+    # A profitable new series frees the other line for tins. The loss route keeps the toolbox tooling.
+    product, machine = (0, 'press') if touch else (1, 'finish-metal')
+    assert js('state.guideTarget.product') == product
+    assert guide.locator('.line-plan').get_attribute('data-product') == str(product)
+    assert guide.locator(f'.line-plan [data-tooling="{machine}"]').is_visible()
     assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
     assert guide.locator('.line-crew [data-job]').count() == 3
     assert 'Fehlbetrag' in requirements.inner_text()
