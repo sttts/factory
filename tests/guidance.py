@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop, select_language
+from founding import acknowledge_party, found_workshop, select_language
 
 
 url = 'https://factory.test/'
@@ -92,12 +92,29 @@ def check_desktop(browser, errors):
     }""")
     assert js("!callsBlocked(state) && !state.guidance.call")
     js("""state.month=3;state.time=3*MONTH;advanceWindowClock(state,180)
-       state.history=[2,1,0].map(month=>({month,operating:10}))
-       book(state,100,'Kunde','sale');setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)""")
-    assert js("state.guidance.call.topic==='research'")
+       state.history=[2,1,0].map(month=>({month,operating:10}))""")
+
+    # Keep 300 M for operations, 90 M for the design and 24 M for the first fitting.
+    def receive(amount):
+        js("""amount=>{
+            book(state,amount,'Kunde','sale')
+            setSpeed(1);advanceClock(2.2);updateUI(true);setSpeed(0)
+        }""", amount)
+
+    receive(100)
+    assert js("state.money===200 && !state.guidance.call && state.guideTarget.key==='paidStreak'")
+
+    # Finish any toast and give the desk its full quiet minute before testing the price boundary.
+    acknowledge_party(page)
+    js("advanceWindowClock(state,60)")
+    receive(213.99)
+    assert js("state.money===413.99 && !state.guidance.quiet && !callsBlocked(state) && !state.guidance.call")
+    receive(.01)
+    assert js("state.guidance.call.topic==='research' && officeCard.offer.tech===1 && officeCard.offer.remaining===0")
     assert 'Frei nach Forschung und Rücklagen' in card.inner_text()
     card.locator('[data-call=do-research]').click()
-    assert page.locator('#win-lab').is_visible() and js("!state.research && state.money===200")
+    assert page.locator('#win-lab [data-action="research:1"].press-pick').is_visible()
+    assert js("!state.research && state.money===414 && activeChapter(state)===0 && state.guideTarget.key==='paidStreak'")
     page.close()
 
 
