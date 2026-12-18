@@ -238,7 +238,7 @@ def play(browser, branch, layout, wardrobes=False):
         return [s.lost,s.totalSales,s.network.holiday,s.accounts.length,s.lastBill?.product,s.lastBill?.income,
                 bonus,s.presses.map(p=>p.buffer)]
     }""")
-    income = js(f'products[{branch}].price') * quantity
+    income = js(f'Math.round(products[{branch}].price * {quantity})')
     assert result == [False, quantity, 'geliefert', 0, branch, income, True, [0, 0]], result
     if wardrobes:
         resume_sawmill(page, errors)

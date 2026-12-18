@@ -46,7 +46,7 @@ observe = """()=>{
         const {low,sales}=books.get(state)
         const tech=productTech(startingIndustries[state.foundingProduct].next)
         const {cost,months}=researchQuote(state,tech)
-        const value=receipt.qty*products[state.product].price
+        const value=Math.round(receipt.qty*products[state.product].price)
         if(!state.achievements.premium||receipt.amount!==sales.at(-1)[1]||receipt.amount!==value)
             throw Error('First invoice unpaid')
         decision=serialize(state)

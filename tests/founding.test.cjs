@@ -19,7 +19,7 @@ test('starter shops can make the first shipment, earn the bonus and fund a relat
       for(let i=0;i<60*2*MONTH*secondsPerDay&&s.network.holiday==='offen';i++) tick(s,step/secondsPerDay)
       if(s.network.holiday!=='geliefert'||!s.ledger.some(a=>a.amount===32&&a.reason.includes(customers[buyer]))) throw Error('Prämie '+id)
       for(let i=0;i<60*8*MONTH&&(!s.deliveries||s.accounts.length);i++) tick(s)
-      if(s.lost||s.totalSales!==qty||s.accounts.length||s.lastBill.income!==qty*products[id].price) throw Error('Zahlung '+id)
+      if(s.lost||s.totalSales!==qty||s.accounts.length||s.lastBill.income!==Math.round(qty*products[id].price)) throw Error('Zahlung '+id)
       if(s.objects.some(o=>o.health===100)) throw Error('Vorfertigung '+id)
       learn(s,productTech(next))
       if(s.research?.id!==productTech(next)) throw Error('Forschung '+id)
@@ -27,6 +27,29 @@ test('starter shops can make the first shipment, earn the bonus and fund a relat
     })
   `)
   assert.deepEqual([...checks],['','stamp+join','saw','loom'])
+})
+
+test('new toolbox quotes include the higher price while a saved contract pays its signed rate',()=>{
+  const result=model(`
+    const s=startShift(null,1)
+    const rate=s.job.price
+
+    // Load a metal shop that accepted its first order before the price adjustment.
+    s.job.price=4
+    const copy=deserialize(serialize(s))
+    refreshMarket(copy)
+    copy.delivered=copy.job.qty
+    dispatch(copy)
+    copy.time=MONTH
+    monthEnd(copy)
+
+    // Compare the July 1954 offer after the introductory price protection has expired.
+    copy.month=releaseMonth(1954,7)
+    copy.time=copy.month*MONTH+9
+    refreshMarket(copy)
+    ;[rate,copy.settlements.rows[0].proceeds/100,copy.contracts[1].price]
+  `)
+  assert.deepEqual([...result],[4.3,336,3.89])
 })
 
 test('old saves keep the active order and only known starting industries are valid',()=>{

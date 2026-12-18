@@ -200,7 +200,7 @@ def check_payments(page):
     }""")
     assert invoice.get_attribute('data-level') == 'info' and not invoice.locator('button').count()
     assert '84 × Werkzeugkästen ausgeliefert' in invoice.inner_text()
-    assert '+336 M in 0:42 · Handel Klein & Menge' in invoice.inner_text()
+    assert '+361 M in 0:42 · Handel Klein & Menge' in invoice.inner_text()
     assert js('state.money===foundingCash-3') and not paid.count()
     page.clock.fast_forward(16000)
     assert remaining(invoice) == (100, '0:42')
@@ -215,7 +215,7 @@ def check_payments(page):
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         select_language(page, code)
         label = invoice.inner_text()
-        assert ('ausgeliefert' in label) == (code == 'de') and '336' in label and '0:21' in label
+        assert ('ausgeliefert' in label) == (code == 'de') and '361' in label and '0:21' in label
 
     # Only the actual booking earns a green receipt with a finite reading time.
     page.set_viewport_size({'width': 390, 'height': 844})
@@ -227,7 +227,7 @@ def check_payments(page):
     assert paid.evaluate('row=>row.parentElement===notificationShelf.firstElementChild')
     page.wait_for_function('notificationShelf.scrollTop===0')
     assert not invoice.count() and paid.get_attribute('data-level') == 'success'
-    assert '+336 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
+    assert '+361 M eingegangen' in paid.inner_text() and 'Handel Klein & Menge hat bezahlt.' in paid.inner_text()
     assert not paid.locator('button,[role=progressbar]').count()
     page.clock.fast_forward(14000)
     assert paid.count()
@@ -279,9 +279,9 @@ def check_payments(page):
     assert '+102 M in 0:32' in invoice.inner_text() and remaining(invoice) == (80, '0:32')
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
     assert '+102 M eingegangen' in paid.inner_text() and '2 Rechnungen bezahlt' in paid.inner_text()
-    assert 'Zahlung ausstehend' in invoice.inner_text() and '+336 M in 1:00' in invoice.inner_text()
+    assert 'Zahlung ausstehend' in invoice.inner_text() and '+361 M in 1:00' in invoice.inner_text()
     js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
-    assert not invoice.count() and '+336 M eingegangen' in paid.inner_text()
+    assert not invoice.count() and '+361 M eingegangen' in paid.inner_text()
 
 
 def check_deadlines(page):

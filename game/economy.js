@@ -25,7 +25,7 @@ const year = s => 1950+Math.floor((10+s.month)/12)
 const dateAt = month => dates[(10+month)%12]+' '+(1950+Math.floor((10+month)/12))
 const products = [
   {name:'Blechdosen',material:'Weißblech',price:3,cost:1.25,skill:0},
-  {name:'Werkzeugkästen',material:'Stahlblech',price:4,cost:1.6,skill:1},
+  {name:'Werkzeugkästen',material:'Stahlblech',price:4.3,cost:1.6,skill:1},
   {name:'Schmuckdosen',material:'Lackblech',price:6,cost:2,skill:2,exhaust:true},
   {name:'Isolierkannen',material:'Kunststoff',price:8,cost:3,skill:3,exhaust:true},
   {name:'Tischventilatoren',material:'Kleinmotoren',price:13,cost:5,skill:4},
