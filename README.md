@@ -19,7 +19,7 @@ Open **☰ Game menu → New company**. Enter your name and company name, then c
 | Industry | First order | Value | How it’s made |
 |---|---|---:|---|
 | Packing | 120 tin cans | 360 M | Tinplate → base and lid presses working in parallel → packing table |
-| Metalwork | 84 toolboxes | 336 M | Sheet steel → stamping shop → welding shop → folding brake → riveting bench |
+| Metalwork | 84 toolboxes | 361 M | Sheet steel → stamping shop → welding shop → folding brake → riveting bench |
 | Wood & paper | 72 units of sawn timber | 324 M | Logs → frame saw → board edger → bundling station |
 | Textiles | 60 bolts of cloth | 300 M | Cotton → loom → cloth inspection → fabric winder |
 
