@@ -1,0 +1,197 @@
+"""Follow the group lessons through their normal windows in the offline game."""
+from pathlib import Path
+from tempfile import gettempdir
+
+from playwright.sync_api import sync_playwright
+
+from founding import found_company
+
+target = Path(__file__).resolve().parents[1] / 'dist' / 'Factory.html'
+
+
+def play(engine, width, height):
+    touch = width < 500
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=touch)
+        page.set_default_timeout(9000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(target.as_uri(), timeout=45000)
+        found_company(page)
+        js = page.evaluate
+        guide = page.locator('#win-guide')
+        js("setSpeed(0);setHints('off')")
+
+        def start(goal, setup=''):
+            js("""()=>{
+                panels.replaceChildren()
+                const s=state=startShift(state.identity)
+                s.money=100000
+                s.earlierFirsts=['chapter1','chapter2','chapter3']
+                const close=()=>{s.time=(s.month+1)*MONTH;monthEnd(s,true)}
+                """ + setup + """
+                if(empireGoals.includes('""" + goal + """')) s.earlierFirsts.push('chapter4')
+                chooseAmbition(s,'""" + goal + """')
+                openPanel('guide')
+                updateUI(true)
+            }""")
+            assert guide.locator('.guide-head').get_attribute('data-goal') == goal
+            assert guide.locator('[data-step="' + goal + '"]').is_visible()
+            assert not errors, errors
+
+        def click(action, scope=guide):
+            btn = scope.locator('[data-action="' + action + '"]:visible').first
+            if touch:
+                btn.tap()
+            else:
+                btn.click()
+            assert not errors, errors
+
+        def marks(selector, *expected):
+            badges = guide.locator(selector + ' .condition-mark')
+            assert badges.all_text_contents() == list(expected), (selector, badges.all_text_contents())
+            assert badges.evaluate_all("""nodes=>nodes.every(n=>n.getAttribute('aria-label') &&
+                n.offsetWidth===n.offsetHeight && n.offsetWidth>0)""")
+
+        def inspect(goal):
+            for language in ('de', 'fr', 'es', 'it', 'en', 'zh', 'ja', 'de'):
+                js('l=>{setLanguage(l);updateUI(true);refreshPanel($("#win-guide"))}', language)
+                assert guide.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (goal, language,
+                    guide.locator('.content').evaluate("""e=>Array.from(e.querySelectorAll('*')).filter(n=>
+                        n.getBoundingClientRect().right>e.getBoundingClientRect().right+1).slice(0,4)
+                        .map(n=>n.outerHTML.slice(0,80))"""))
+            assert not errors, errors
+            page.locator('.goal-route').wait_for(state='detached')
+            guide.screenshot(path=Path(gettempdir()) / f'ftd-empire-{goal}-{width}.png')
+
+        start('secondSite', 's.money=1260')
+        marks('[data-step=secondSite]', '')
+        original = js('state.money')
+        click('sitePlan:buy')
+        inspect('secondSite')
+        marks('[data-step=secondSite]', '✓')
+        plant = js('sitePlans(state).buy.p.id')
+        click(f'stakeAt:{plant}')
+        assert page.locator('#win-plant').is_visible() and js('state.money') == original
+        click('close', page.locator('#win-plant'))
+        assert guide.locator('[data-action="sitePlan:buy"]').get_attribute('aria-pressed') == 'true'
+        click('sitePlan:build')
+        lot = js('sitePlans(state).build.site.id')
+        click(f'lot:{lot}')
+        assert page.locator('#win-land').is_visible() and js('state.money') == original
+
+        # A real load qualifies only at the consuming station. Both lessons use the very same lot.
+        truck = """
+            const p=plantAt(s,1)
+            tradeShares(s,p,100)
+            sellDepot(s,1,0,p.stock[0])
+            p.wholesale=false
+            operatePlant(s,p)
+            s.stock[0]=0
+            s.purchase=null
+            dispatchTrip(s,1,0,0,1)
+        """
+        start('siteDelivery', truck)
+        inspect('siteDelivery')
+        marks('.site-steps', '✓', '', '')
+        assert js("siteProgress(state).shipment.stage==='loaded'")
+        start('chain', truck)
+        js("""while(state.network.trips.length) drive(state,state.network.trips[0],.25)
+              updateUI(true)""")
+        inspect('chain')
+        marks('.site-steps', '✓', '✓', '')
+        assert js("chainProgress(state).stage==='received' && !careerDone(state,'chain')")
+        click('panel:production')
+        assert page.locator('#win-production').is_visible()
+        js("""state.feeder.qty=24;consumeInputs(state,0,state.presses[0],0);checkChapters(state);updateUI(true)""")
+        assert js("""state.achievements.chain.shipment.lot===state.achievements.siteDelivery.shipment.lot &&
+                   state.editions.pages.filter(e=>e.kind==='chain').length===1""")
+
+        # The opening month is partial. Inspect a loss before the fourth full closing rolls it away.
+        start('siteProfit', """
+            s.time=1
+            const p=plantAt(s,4)
+            tradeShares(s,p,100)
+            runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+            sellFinished(s,p)
+            close()
+            for(const net of [-46,10,26]) {
+                book(s,net,'werk',net>0?'sale':'works',plantPoint(4),4)
+                close()
+            }
+        """)
+        click('siteMonth:4-1')
+        inspect('siteProfit')
+        marks('.site-report', '✕')
+        assert js("siteProgress(state).total===-10 && !careerDone(state,'chapter4')")
+        assert guide.locator('.site-detail').is_visible()
+        js("""book(state,16,'werk','sale',plantPoint(4),4)
+              state.time=(state.month+1)*MONTH;monthEnd(state,true);checkChapters(state);updateUI(true)""")
+        assert js("state.achievements.siteProfit.amount===52 && activeChapter(state)===4 && currentGoalKey(state)==='chain'")
+
+        start('marketLead', """
+            s.skills.push(1)
+            s.month=2
+            s.time=2*MONTH
+            s.volumes=[2,1,0].map(month=>({month,main:{0:month===2?46:52},branches:{},local:{},outside:{0:month===2?96:102}}))
+        """)
+        inspect('marketLead')
+        marks('.race-months', '✓', '✓', '')
+        click('raceMonth:1')
+        assert guide.locator('[data-action="raceMonth:1"]').get_attribute('aria-pressed') == 'true'
+        click('volumes:0')
+        assert page.locator('#win-volumes').is_visible()
+        click('close', page.locator('#win-volumes'))
+        assert guide.locator('[data-action="raceMonth:1"]').get_attribute('aria-pressed') == 'true'
+
+        # A tie in a completed month fails. A live lead and missing history are both open.
+        js("""state.volumes[0].main[0]=58;state.volumes[1].main[0]=51
+              state.volumes[2].incomplete=true;updateUI(true);refreshPanel($("#win-guide"))""")
+        marks('.race-months', '', '✕', '')
+
+        start('managedPair', """
+            for(const id of [4,5]) {
+                const p=plantAt(s,id)
+                tradeShares(s,p,100)
+                setPlantDirector(s,p,true)
+            }
+            for(const [a,b] of [[10,-10],[20,10],[-8,-4]]) {
+                for(const [id,n] of [[4,a],[5,b]]) book(s,n,'werk',n>0?'sale':'works',plantPoint(id),id)
+                close()
+            }
+        """)
+        click('siteMonth:5-2')
+        inspect('managedPair')
+        marks('.site-report', '✓', '✕')
+        assert guide.locator('.site-report').count() == 2 and '1 / 2' in guide.inner_text()
+        assert guide.locator('.site-detail').is_visible()
+
+        start('magnate', """
+            for(let id=1;id<=6;id++) tradeShares(s,plantAt(s,id),51)
+            tradeShares(s,plantAt(s,7),40)
+            s.money=2160
+        """)
+        inspect('magnate')
+        marks('.title-stakes', *['✓'] * 6, '')
+        assert guide.locator('.title-stakes .won').count() == 6
+        js('tradeShares(state,plantAt(state,7),11);updateUI(true)')
+        assert js("""state.guideTarget.key==='record' && state.achievements.magnate.holdings.length===7 &&
+                   state.editions.pages.filter(e=>e.kind==='magnate').length===1""")
+        inspect('title')
+        marks('.title-stakes', *['✓'] * 7)
+        click('followGoal:titlePaper')
+        assert js("state.editions.pages[$('#win-paper').extraPage]?.kind==='magnate'")
+        paper = page.locator('#win-paper')
+        assert 'Factory Tycoon' in paper.locator('.extra-story').inner_text()
+        page.locator('.goal-route').wait_for(state='detached')
+        paper.screenshot(path=Path(gettempdir()) / f'ftd-empire-paper-{width}.png')
+        click('close', paper)
+        click('followGoal:album')
+        assert page.locator('#win-career [data-fold=memories]').evaluate('e=>e.open')
+        assert not errors, errors
+        print(f'Chapters 4 and 5 passed on {engine.name} at {width}px in seven languages.')
+
+
+with sync_playwright() as pw:
+    play(pw.chromium, 1366, 768)
+    play(pw.webkit, 360, 800)
