@@ -46,160 +46,59 @@ const expansionChecks={
   demand:['Nachfrage prüfen','Der Absatz reicht noch nicht für eine weitere Linie. Prüfe neue Aufträge.'],
   pair:['Zwei rentable Linien','Fertige auf zwei Linien gleichzeitig verschiedene Produkte. Beide Aufträge müssen bezahlt sein und Gewinn bringen.']
 }
-// Show the rolling result while it can change and the number of statements while the book fills up.
-function foundationOptions(s,add) {
-  const result=operatingQuarter(s)
-  if(!careerDone(s,'quarter')) add('quarter',result!=null?unitMark(result):
-    (s.history||[]).slice(0,3).filter(m=>Number.isFinite(m.operating)).length+' / 3')
-  if(!careerDone(s,'reserve')) add('reserve',requirementValue(s,'reserve'))
-}
-
-// Suggestions are ordered by what the company can actually do next. Other choices remain available.
+// The entire picker, including previews and saved pins, uses the current chapter.
 function careerOptions(s) {
-  const count=controlledPlants(s),owned=allPlants(s).filter(p=>p.owned)
-  const personal=owned.find(p=>!p.director)
-  const connection=missingConnection(s,owned)
-  const contract=repeatCustomer(s)
-  const expansion=count?linkedPlant(s):guidePlant(s)
-  const lines=productiveLines(s)
-  const developed=researchEvidence(s)!==undefined
-  const ready=lines>=2&&provenPair(s)&&operatingQuarter(s)>0&&(developed||workshopResearch(s)==null)
-  const investor=ready&&expansion&&holding(expansion.p)>0&&expansion.price<=Math.min(s.money,forecastCash(s).next)
-  const goals=new Map()
-  const add=(key,score,fields={})=>{
-    if(!goals.has(key)) goals.set(key,{key,title:guideTitles[key],score,...fields})
-  }
-
-  if(passageAvailable(s)&&!s.remodel) add('layout','',passageLesson(s))
-  if(!s.careerChoice) add('choice','0 / 1')
-  if(!careerDone(s,'paidStreak')) {
-    const focus=workshopFocus(s)
-    if(focus!=='paidStreak'&&!passageAvailable(s)) add(focus,'')
-    add('paidStreak',paymentProgress(s,personalWindow(s)).score)
-  }
-  if(lines>1&&!provenPair(s)) add('paidDuo',paidDuoProgress(s,true)+' / 2')
-  const plant=owned.find(p=>!p.firstOperation)
-  if(plant&&!careerDone(s,'operated')) add('operated','0 / 1',{plant})
-
-  // A lead in one market is no reason to abandon the other sites. Pick a real gap, then the narrowest lead.
-  const race=marketChallenge(s)
-  const comparison={race,personal,connection}
-  const lead=()=>add('lead',race.lead?shareText(race.percent):race.qty+' / '+(race.units+1),
-    {comparison,title:race.lead?'Vorsprung sichern':careerTitles.lead})
-  const control=()=>add('control',holding(expansion.p)+' / 51 %',{expansion,title:count?'Nächste Mehrheit':careerTitles.control})
-  const director=()=>add('director',owned.filter(p=>p.director).length+' / '+owned.length,
-    {comparison,title:careerDone(s,'director')?'Werksleitung':careerTitles.director})
-  if(count>=magnateGoal&&!race.lead) lead()
-  if(personal&&!careerDone(s,'director')) director()
-  if(connection) add('link',s.network.routes.length+' / '+(s.network.routes.length+1),{comparison,title:'Werke verbinden'})
-
-  // Keep the first workshop profitable before asking it to finance another plant.
-  const regular=()=>add('regular',(s.network.clients[contract.customer]?.orders||0)+' / 2',contract)
-  const foundation=()=>{
-    if(!careerDone(s,'profit')) {
-      const m=s.runningMonth
-      add('profit',unitMark(m?m.income-m.expenses:0))
+  const choices=new Map()
+  if(careerDone(s,'magnate')||careerDone(s,'chapter5')) return choices
+  for(const key of chapters[activeChapter(s)].goals) {
+    if(lessonSatisfied(s,key)) continue
+    const option={key,title:guideTitles[key],score:''}
+    switch(key) {
+      case 'layout':
+        if(!passageAvailable(s)) continue
+        Object.assign(option,passageLesson(s))
+        break
+      case 'order':case 'supply':case 'care':
+        if(key!==workshopFocus(s)||passageAvailable(s)) continue
+        break
+      case 'paidStreak':
+        if(!personalWindow(s).length&&!workshopOrder(s)&&!workshopInvoice(s)) continue
+        option.score=paymentProgress(s,personalWindow(s)).score
+        break
+      case 'invention':
+        option.tech=workshopResearch(s)
+        if(option.tech==null) continue
+        break
+      case 'modernize':
+        if(!modernizationPlan(s).machine) continue
+        break
+      case 'series':
+        option.id=nextSeriesGoal(s)?.id
+        if(option.id==null) continue
+        break
+      case 'paidDuo':
+        if(productiveLines(s)<2) continue
+        break
+      case 'buffer': {
+        const trial=packingBufferGoal(s)
+        if(!trial) continue
+        Object.assign(option,trial)
+        break
+      }
+      case 'siteDelivery':case 'siteProfit':
+        if(!siteProgress(s)||key==='siteProfit'&&!siteProgress(s).delivery) continue
+        break
+      case 'marketLead':
+        option.id=marketLeadProduct(s)
+        if(option.id==null) continue
+        break
+      case 'managedPair':
+        if(allPlants(s).filter(p=>p.owned).length<2) continue
+        break
     }
-    if((contract.signed||contract.repeat)&&!careerDone(s,'regular')) regular()
-    foundationOptions(s,add)
+    choices.set(key,option)
   }
-  const series=careerDone(s,'chapter2')||secondProduct(s)!=null?nextSeriesGoal(s):null
-  const early=!count&&s.deliveries&&!s.research&&!s.lines.length&&!(series&&developed)
-  if(early) foundation()
-  if(!careerDone(s,'buying')&&s.purchasesLearned&&!s.autoBuy&&!supervision(s,0,'buying')) add('buying',s.purchasesLearned+' / 3')
-  if(careerDone(s,'buying')&&(!careerDone(s,'delegated')||s.ambition==='delegated')) {
-    const policy=managementPolicy(s,0)
-    const steps=Number(!!executive(s,'buying'))+Number(supervision(s,0,'buying')===2)+Number(policy.budget>0&&policy.price>0)
-    add('delegated',steps+' / 3')
-  }
-
-  // The player can learn ahead of schedule. The automatic path keeps the four lessons in order.
-  if(!careerDone(s,'routines')) add('routines',requirementValue(s,'routines'))
-  if(!developed&&!lessonSatisfied(s,'invention')) {
-    const tech=workshopResearch(s)
-    if(tech!==undefined) add('invention',requirementValue(s,'invention'),{tech})
-  }
-  if(!careerDone(s,'modernize')&&modernizationPlan(s).machine) add('modernize','0 / 1')
-
-  if(investor) control()
-
-  // Waiting for parts is an opportunity to tune the line, never a compulsory breakdown.
-  if(careerDone(s,'chapter2')&&!careerDone(s,'buffer')) {
-    const option=packingBufferGoal(s)
-    if(option) add('buffer',option.score,option)
-  }
-
-  // A drawing alone cannot prove a profitable sale.
-  if(series) add('series','0 / 1',{id:series.id})
-  const parallel=()=>add('parallel',lines+' / 2')
-  if(!count&&s.deliveries&&lines<2) parallel()
-  if(!early) foundation()
-  if(!careerDone(s,'brand')) {
-    const id=s.houseMark?.product??s.product
-    const labelled=s.job?.product===id&&s.job.imprint?.qty
-    add('brand',labelled?s.delivered+' / '+s.job.qty:'0 / 1',{id})
-  }
-  const belt=()=>add('automatic',(s.job?.autoPacks||0)+' / '+automaticLot)
-  if(!careerDone(s,'automatic')&&(hasTech(s,9)||!techIssue(s,9))) belt()
-  if(thirdLineReady(s)) add('third','2 / 3')
-  if(s.ambition==='stable'&&!careerDone(s,'stable')) add('stable',periodBalance(s,6,'profit'))
-  if(!careerDone(s,'punctual')) {
-    const rescue=deliveryRescue(s)
-    if(rescue) add('punctual',(s.onTime||0)+' / 5',{rescue})
-  }
-  if(!careerDone(s,'loyal')&&contract.customer) add('loyal',Math.max(0,(s.network.clients[contract.customer]?.orders||0)-1)+' / 3',contract)
-  if(!careerDone(s,'employer')&&(s.ambition==='employer'||s.history?.[0]?.satisfaction<80)) {
-    const mood=tradingWindow(s,3,'satisfaction')
-    add('employer',mood==null?'— / 80 %':Math.floor(mood/3)+' / 80 %')
-  }
-  if(!careerDone(s,'gain')&&s.job&&!s.job.internal&&!s.remodel&&!s.incident&&!s.strike) {
-    const fault=productionDiagnosis(s).primary
-    if(fault?.level==='fault'&&['busy','overload','road','traffic'].includes(fault.kind)&&
-      !fault.line&&remedyOffers(s,fault).some(o=>!o.blocked&&['door','assign','buffer','stagger'].includes(o.key)))
-      add('gain','+20 %')
-  }
-  if(!lessonSatisfied(s,'capital')) add('capital',capitalScore(s))
-  if(!careerDone(s,'car')) add('car',mark(wealth(s))+' / '+mark(directorCars[1].at))
-  if(!race.lead) lead()
-  if(personal) director()
-  if(count&&s.deliveries&&lines<2) parallel()
-  if(!careerDone(s,'branch')&&(ready||count||s.guideTarget?.key==='branch')) add('branch','0 / 1')
-
-  // Manual bids remain available at every plant. Honour a goal pinned by an older company.
-  if(expansion&&(ready||s.ambition==='control'||s.ambition==='stake')) {
-    if(!careerDone(s,'stake')) add('stake','0 / 1 %',{expansion})
-    control()
-  }
-  if(!careerDone(s,'regular')&&contract.customer) regular()
-  if(!careerDone(s,'automatic')) belt()
-  const stage=s.ambition==='estate'?estateThresholds.indexOf(s.ambitionAt):estateStage(s)
-  if(stage<estateThresholds.length) {
-    const target=estateThresholds[stage]
-    add('estate',Math.max(0,Math.floor(100*wealth(s)/target))+' %',{title:'Anwesen',stage,target})
-  }
-  lead()
-  if(!careerDone(s,'buying')&&!supervision(s,0,'buying')) add('buying',(s.purchasesLearned||0)+' / 3')
-  return goals
-}
-
-// The same short comparison follows a purchase and the title. No suggested action signs a contract.
-function groupAlternatives(s,goal) {
-  if(!goal.comparison||!controlledPlants(s)) return ''
-  const options=[]
-  const {personal:p,connection:line,race}=goal.comparison
-  if(p&&goal.key!=='director') {
-    options.push(row('Einkauf und Verkauf abgeben · '+mark(directorSalary(p))+' / Monat',
-      button('Werksleitung · '+siteFor(p).name,'visit:'+p.id)))
-  }
-  if(line&&goal.key!=='link') {
-    options.push(row('Eigener Nachschub · '+unitMark(tripPrice(s,1))+' je Fahrt',
-      button(routeLabel(line.route),'supplyRoute:'+line.p.id)))
-  }
-  if(goal.key!=='lead') {
-    options.push(row((race.lead?'Vorsprung':'Rückstand')+' · '+Math.abs(race.gap)+' Stück',
-      button('Marktanteile · '+products[race.product].name,'volumes:'+race.product)))
-  }
-  return options.length?'<div class="goal-comparison"><b>Andere Ziele</b>'+options.join('')+'</div>':''
+  return choices
 }
 
 // Only the extra table can prove that a new line has started. A second recipe uses the same floor.
@@ -285,170 +184,18 @@ function duoAdvice(s,goal,card,{side,other,id}=upcomingDuo(s)) {
   return card('machines',goal.title,tip,[next,inspect(side),next===book?'':book],rows)
 }
 
-function careerAdvice(s,goal,card) {
-  const {key,title,score}=goal
-  if(key==='delegated') {
-    const lead=executive(s,'buying'),policy=managementPolicy(s,0)
-    const gap=buyerShortfall(s)
-    const budget=policy.price>0&&policy.budget>0
-    const hire=button('Einkaufsleitung','routineDesk:buying')
-    const next=gap>0?incomeStep(s).action:!budget?button('Vorgaben','routineDesk:limits'):hire
-    const pay=buyerQuotes(s).map(q=>row(q.name,mark(q.salary)+' / Monat')).join('')
-    const terms=row('Monatsbudget',mark(policy.budget))+row('Preisgrenze',mark(policy.price))+
-      row('Einkauf',lead?mandateModes[supervision(s,0,'buying')]:'Unbesetzt')
-    return card('cargo',title,gap>0?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
-      'Stelle eine Einkaufsleitung ein. Wähle „In Grenzen ausführen“ und setze Monatsbudget und Preisgrenze.',
-      [next,hire],pay+terms+(gap>0?row('Fehlbetrag',unitMark(gap)):''))
-  }
-  if(key==='operated') {
-    const p=goal.plant
-    return card('hall',title,'Lass das Werk produzieren oder liefern. Du kannst es selbst führen oder eine Werksleitung einsetzen.',
-      [button('Werk ansehen','visit:'+p.id),managementLink(p.id)],row('Werk ansehen',siteFor(p).name))
-  }
-  if(key==='branch') return card('region',title,'Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.',
-    [link('Bauland','land'),link('Zahlungskalender','cash')])
-  if(key==='buying') {
-    const ordered=s.purchase?.product===s.product||inbound(s,0,s.product)>0
-    const covered=s.autoBuy||supervision(s,0,'buying')
-    const action=covered?button('Einkaufsautomatik','guideAuto:buying'):
-      ordered?button('Einkauf','followGoal:market'):button('Lieferanten vergleichen','followGoal:vendors')
-    const tip=ordered?'Diese Ladung ist schon bestellt. Den nächsten Auftrag kannst du selbst versorgen.':
-      'Bestelle fehlendes Material selbst. Pro Auftrag zählt der erste Wareneingang. Automatische Bestellungen zählen nicht.'
-    return card('cargo',title,tip,[action,link('Kundenanfragen','product')])
-  }
-  if(key==='quarter'||key==='stable'||key==='car') {
-    const step=incomeStep(s)
-    const tip=expansionChecks[key]?.[1]||{
-      car:'Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'
-    }[key]
-    const months=key==='quarter'?(s.history||[]).slice(0,3).reverse()
-      .map(m=>row(dateAt(m.month),Number.isFinite(m.operating)?profitLabel(m.operating):'—')).join(''):''
-    // A shipment advances the order. The progress here is measured in money.
-    const period=key==='quarter'||key==='stable'
-    const label=key==='quarter'?'Operativer Cashflow · 3 Monate':'Gewinn · 6 Monate'
-    const result=period?months+row(label,score):careerProgress(s,goal)
-    return card('hall',title,tip,[step.action,link('Betriebsstatistik','stats')],result)
-  }
-  if(key==='punctual') {
-    const rescue=deliveryRescue(s)
-    if(rescue) return card('cargo',title,'Lieferanten vergleichen',
-      [button('Lieferanten vergleichen','followGoal:vendors'),link('Auftrag zeigen','order')],
-      row(s.job.name,dateAt(s.job.due))+row(rescue.name,rescue.qty+' × '+products[rescue.id].material+' · '+mark(rescue.cost)))
-    const step=incomeStep(s,{shipment:true})
-    return card('cargo',title,'Liefere fünf Kundenaufträge in Folge pünktlich. Sofortverkäufe zählen nicht.',
-      [step.action,link('Kundenkartei','clients')],step.detail)
-  }
-  if(key==='employer') return card('hall',title,'Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.',
-    [link('Belegschaft','crew'),link('Pausen regeln','shift')],row('Stimmung',score))
-  if(key==='gain') return card('machines',title,'Behebe einen Engpass und schaffe im Vergleich danach mindestens 20 % mehr Stück.',
-    [link('Engpässe','constraints'),link('Produktion','production')])
-  if(key==='retrofit') {
-    const best=goal.upgrade
-    return card('machines',title,'Wähle eine Maschine. Erst der fertige Einbau zählt.',
-      [best?button(best.name,'inspectRetrofit:'+best.key):'',link('Maschinen aufrüsten','labMachines')],
-      best?row(best.next,best.status==='working'?'Im Bau · '+Math.ceil(best.remaining)+' s':mark(best.price)+' · '+best.seconds+' s'):'')
-  }
-  if(key==='duo') return duoAdvice(s,goal,card)
-  if(key==='parallel'||key==='third') return parallelAdvice(s,goal,card)
-  if(key==='regular'||key==='loyal') {
-    const {customer,signed,repeat}=goal
-    const order=signed?signedOrderStep(s,signed).action:repeat?
-      button('Kundenanfragen · '+products[repeat.product].name,'reviewOffer:'+repeat.product):link('Kundenanfragen','product')
-    const tip=key==='loyal'?'Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.':
-      'Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.'
-    return card('cargo',title,tip,
-      [order,link('Kundenkartei','clients')],row(customer||'Aufträge',score))
-  }
-  if(key==='profit') {
-    const step=incomeStep(s)
-    return card('hall',title,step.tip,[step.action,link('Betriebsstatistik','stats')],step.detail)
-  }
-  if(key==='brand') {
-    const {id}=goal
-    const active=houseMarkActive(s,id)
-    const order=s.job?.product===id&&active?signedOrderStep(s,s.job).action:button('Kundenanfragen','reviewOffer:'+id)
-    const catalog=button(active?'Produktkatalog':'Eigenmarke','catalog:'+id)
-    return card('cargo',title,'Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.',
-      active?[order,catalog]:[catalog,order],houseLabel(s,id,false))
-  }
-  if(key==='automatic') {
-    const device=packingMachine(s)
-    const action=device?link('Packtisch','table0'):hasTech(s,9)?button('Förderband','construct:conveyor'):
-      button('Rollenbahnen','upgradePath:9')
-    return card('machines',title,'Verpacke zwölf Stück in Folge mit Förderband oder Robotik. Das Band spart Zeit am Packtisch.',
-      [action,link('Materialfluss','production')],row(device||'Förderband',score))
-  }
-  if(key==='director') {
-    const p=goal.comparison.personal,site=siteFor(p)
-    return card('hall',title,'Die Werksleitung plant Einkauf, Produktion und Verkauf. Du bestimmst die Lieferlinien.',
-      [button('Werk ansehen','visit:'+p.id),managementLink(p.id)],
-      row(site.name,directorName(site))+row('Werksleitung',mark(directorSalary(p))+' / Monat'))
-  }
-  if(key==='link') {
-    const {route,p}=goal.comparison.connection
-    return card('fleet',title,'Eine eigene Lieferlinie spart Zukäufe. Der Fahrer stellt trotzdem eine Rechnung.',
-      [button('Transport planen','supplyRoute:'+p.id),link('Fuhrpark','fleet')],
-      row(routeLabel(route),products[route.material].material)+row('Transport',unitMark(tripPrice(s,1))+' je Fahrt'))
-  }
-  if(key==='control'||key==='stake') {
-    const {p,price}=goal.expansion
-    const minority=key==='stake',cost=minority?stakeValue(p,1):price
-    const reserve=forecastCash(s).next-cost
-    const tight=cost>s.money||reserve<0
-    const visit=button('Werk ansehen','followGoal:site-'+p.id)
-    const tip=tight?'Erst die laufenden Kosten sichern. Vergleiche den geschätzten Gewinn pro Monat.':
-      minority?'Du erhältst Dividenden. Am Werkstor entscheidet weiter die bisherige Leitung.':
-      'Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.'
-    return card('region',title,tip,[visit,button('Übernahmekandidaten','groupView:bids')],
-      row(siteFor(p).name,holding(p)+' % → '+(minority?'1':'51')+' %')+
-      row('Anteilskauf',unitMark(cost))+row('Verfügbar',unitMark(s.money))+
-      (minority?row('Rest nach Monatswechsel',unitMark(reserve)):takeoverReserve(reserve))+plantContribution(s,p))
-  }
-  if(key==='estate') {
-    return card('hall',title,'Jeder einbehaltene Gewinn bringt das nächste Anwesen näher.',
-      [button('Investitionsvergleich','invest:list'),button('Anwesen zeigen','focusEstate')],
-      row(residences[goal.stage+1],mark(wealth(s))+' / '+mark(goal.target)))
-  }
-  const {race}=goal.comparison
-  return card('region',title,'Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.',
-    [button('Marktanteile','volumes:'+race.product),
-      s.skills.includes(race.product)?button('Kundenanfragen','reviewOffer:'+race.product):link('Konzernübersicht','groupDesk')],
-    raceRows(race))
-}
-
-// Offer a small set of decisions tied to the current workshop. Incidents keep their own alerts.
+// Show actionable alternatives only. The chapter checklist still explains later lessons.
 function careerSuggestions(s,choices,selected) {
-  const suggestions=new Map()
-  const cause=key=>({buying:'supply',punctual:'supply',duo:'pair',paidDuo:'pair',layout:'flow',gain:'flow'})[key]||key
-  const seen=new Set([cause(selected)])
-  const offer=(key,why)=>{
-    const id=cause(key)
-    if(suggestions.size>=2||!choices.has(key)||key===selected||seen.has(id)) return
-    seen.add(id)
-    suggestions.set(key,why)
+  const alternatives=new Map()
+  for(const [key,option] of choices) {
+    if(key===selected) continue
+    if(key==='modernize'&&(!careerDone(s,'reserve')||modernizationPlan(s).cost>careerFunds(s))) continue
+    if(key==='invention'&&!s.research&&(!careerDone(s,'reserve')||option.tech!==workshopResearch(s,careerFunds(s)))) continue
+    if(key==='parallel'&&!careerDone(s,'series')||key==='capital'&&!provenPair(s)) continue
+    alternatives.set(key,goalCaption(option))
+    if(alternatives.size===2) break
   }
-  const rescue=choices.get('punctual')?.rescue
-  if(rescue&&s.job) offer('punctual',s.job.name+' · '+products[rescue.id].material+' → '+rescue.name)
-  if(choices.has('buffer')) offer('buffer','Halte genug Teile bereit, damit der Packtisch seltener wartet.')
-  if(choices.has('delegated')&&!buyerShortfall(s)) offer('delegated','Einkauf abgeben')
-  if(!s.autoBuy&&choices.has('buying')&&materialQuotes(s,s.product)&&
-    purchaseNeeds(s).some(n=>n.stock.id===s.product&&!n.pending)) offer('buying','Material für den Auftrag fehlt.')
-  if(s.history?.[0]?.satisfaction<80) offer('employer','Die Stimmung liegt unter 80 %.')
-  if(choices.get('regular')?.signed&&s.network.clients[choices.get('regular').customer]?.orders) offer('regular','Ein Stammkunde hat wieder bestellt.')
-  if(choices.has('operated')) offer('operated','Das neue Werk wartet auf dich.')
-  if(choices.has('paidDuo')&&currentLotLinks(s).length) offer('paidDuo','Zwei Linien können gleichzeitig arbeiten.')
-  if(suggestions.size===2) return suggestions
-  if(choices.has('modernize')&&careerDone(s,'reserve')) {
-    const plan=modernizationPlan(s)
-    if(plan.phase==='ready'&&!plan.quote.reason&&plan.cost<=careerFunds(s))
-      offer('modernize','Der Einbau lässt die Betriebsreserve unangetastet.')
-  }
-  if(choices.has('third')) offer('third','Das Werk kann eine weitere Linie finanzieren.')
-  const study=choices.get('invention')
-  if(study&&!s.research&&careerDone(s,'chapter1')&&careerDone(s,'reserve')&&careerDone(s,'routines')&&
-     study.tech===workshopResearch(s,careerFunds(s)))
-    offer('invention','Das Labor ist frei und die Reserve gesichert.')
-  return suggestions
+  return alternatives
 }
 
 const keepsakeTitles={product:'Erstes Produkt',pallet:'Erste Palette',relief:'Engpass behoben',
@@ -525,7 +272,7 @@ function careerPanel(s,win={}) {
     '<section class="chapter-sheet" id="chapter-sheet" role="tabpanel" aria-labelledby="chapter-'+index+'">'+
     careerMilestones(s,index,choices)
   const proof=panelFold('proof-'+selected.key,'Abrechnung zeigen',chapterChecklist(s,selected))
-  const picking=index===activeChapter(s)?careerDeck(s,win,choices,goal):''
+  const picking=index===activeChapter(s)&&goal.key!=='record'?careerDeck(s,win,choices,goal):''
   const ledger=panelFold('career-finances','Ergebnis und Rücklage',chapterBook(s))
   const links=group(careerHome(),link('Packtisch','table0'),link('Direktion','office'))+magnateProgress(s)+
     group(link('Konzernübersicht','groupDesk'),button('Branchen','groupView:strategy'),link('Forschung','lab'))
@@ -684,7 +431,7 @@ function certificateDetail(s,e,scope='album') {
   let detail='',story=''
   if(c) detail=chapterGoals(c,e).map(k=>{
     const proof=k==='capital'?e:s.achievements[k]
-    const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):'✓'
+    const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):careerDone(s,k)?'✓':'—'
     return row(guideTitles[k]||albumTitles[k],value)
   }).join('')
   if(e.key==='buffer') detail=packingBufferPicture(s,e)
@@ -709,7 +456,7 @@ function certificateDetail(s,e,scope='album') {
       if(c) detail+=wins.map(r=>paymentEvidence(r)).join('')
     } else if(c) story=paragraph('Drei Aufträge in Folge mit Gewinn.')
   }
-  if(e.key==='chapter4'&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
+  if(e.key==='chapter4'&&!e.site&&s.achievements.operated) detail+=certificateDetail(s,s.achievements.operated)
   if(e.payments) detail+=e.payments.map(r=>paymentEvidence(r)).join('')
   if(e.key==='reserve') {
     if(e.since!=null) detail+=row('Beginn',shipmentStamp(Math.floor(e.since)))
@@ -765,10 +512,10 @@ function requirementValue(s,key) {
     case 'reserve':return Math.floor(reserveStatus(s).days/MONTH)+' / 3'
     case 'invention':return s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
     case 'paidDuo':return paidDuoProgress(s)+' / 2'
-    case 'profit':return '—'
+    case 'siteProfit':case 'managedPair':return siteScore(s,key)
+    case 'marketLead':return marketLeadScore(s)
     case 'parallel':return Math.min(2,productiveLines(s))+' / 2'
-    case 'stable':return periodBalance(s,6,'profit')
-    case 'magnate':return controlledPlants(s)+' / '+magnateGoal
+    case 'magnate':return magnateScore(s)
     default:return '0 / 1'
   }
 }
@@ -779,8 +526,7 @@ function chapterChecklist(s,c) {
   if(c.key==='chapter2'||c.key==='chapter3') return chapterGoals(c).map(key=>row(guideTitles[key],requirementValue(s,key))).join('')
   const rows=chapterGoals(c).map(key=>row(albumTitles[key],requirementValue(s,key))).join('')
   if(c.key==='chapter1') return rows+paragraph(goalStories.paidStreak[1])
-  if(c.key==='chapter4') return rows+paragraph('Im eigenen Zweigwerk produzieren, versenden oder verkaufen. Auch die Werksleitung kann das.')+
-    group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
+  if(c.key==='chapter4') return rows+group(link('Bauland','land'),link('Konzernübersicht','groupDesk'))
   return rows+group(link('Konzernübersicht','groupDesk'),careerHome())
 }
 

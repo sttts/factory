@@ -196,6 +196,7 @@ function paperDeskBusy() {
 }
 function deliverPaper(page) {
   if(!page) {
+    if(editionDesks.get(state)?.page) return
     const n=state.news[0]
     if(n.month!==state.month||!n.extra) return
     bookmarkPaper(n.month)

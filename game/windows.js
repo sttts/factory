@@ -539,7 +539,7 @@ function paperPanel(s,win={}) {
   const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
-  const extra=n.extra||s.editions?.pages[win.extraPage]?.month===n.month
+  const extra=n.extra||frontEdition(s.editions?.pages[win.extraPage],n.month)
   return paperHeading(n.month,extra)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+

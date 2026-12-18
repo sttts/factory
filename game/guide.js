@@ -87,10 +87,9 @@ function canAddDoor(s) {
 function selectedGoal(s,choices) {
   const saved=s.guideTarget
   const key=currentGoalKey(s)
-  const {product,customer,site,machine,tech}=saved
+  const {product,site,machine,tech}=saved
   const goal={key,title:guideTitles[key],score:'0 / 1',subject:saved}
   const missing=reason=>({...goal,missing:reason,score:'—'})
-  const expired=()=>missing('Dieses Angebot ist abgelaufen. Das Ziel bleibt gespeichert.')
   const gone=()=>missing('Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.')
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(Object.hasOwn(workshopTitles,key)) return {...goal,score:''}
@@ -102,23 +101,14 @@ function selectedGoal(s,choices) {
     return offer&&product===s.product?{...goal,...offer}:gone()
   }
   if(key==='capital') return {...goal,score:capitalScore(s)}
-  if(key==='choice') return goal
-  if(key==='duo') return productiveLines(s)>=2?count(duoProgress(s),2):gone()
-  if(key==='gain') return {...goal,score:'+20 %'}
-  if(key==='punctual') return count(s.onTime||0,5)
+  if(key==='marketLead') return {...goal,product,score:marketLeadScore(s,product)}
+  if(key==='magnate'||key==='record') return {...goal,title:careerTitles.magnate,score:magnateScore(s)}
+  if(expansionGoals.includes(key)||key==='managedPair'||key==='chain') {
+    if(site!=null&&siteProgress(s)?.site!==site) return gone()
+    return {...goal,score:siteScore(s,key)}
+  }
   if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
-  if(key==='operated') {
-    const plant=plantAt(s,site)
-    return plant?.owned?{...goal,plant}:gone()
-  }
-  if(key==='record') return {...goal,score:''}
-  if(key==='paidCash'||key==='paidStreak') {
-    const rows=key==='paidStreak'?personalWindow(s):s.settlements.rows
-    return {...goal,...paymentProgress(s,rows)}
-  }
-  if(key==='automatic') return count(s.job?.autoPacks||0,automaticLot)
-  if(key==='buying') return count(s.purchasesLearned||0,3)
-  if(key==='brand') return s.skills.includes(product)?{...goal,id:product}:gone()
+  if(key==='paidStreak') return {...goal,...paymentProgress(s,personalWindow(s))}
   if(key==='invention'||key==='modernize') {
     const project=key==='invention'?workshopProject(s,tech,machine):modernizationPlan(s,machine)
     const progress=project.phase==='running'?Math.floor(100*researchProgress(s)):0
@@ -126,58 +116,15 @@ function selectedGoal(s,choices) {
       project.phase==='trial'?'Probelauf':project.phase==='ready'?'Ausbau':''
     return {...goal,tech:project.tech,project,progress,score}
   }
-  if(key==='retrofit') {
-    const o=machineByKey(s,machine)
-    const upgrade=o&&retrofitQuote(s,o,true)
-    if(!upgrade||upgrade.stage+1!==saved.stage) return gone()
-    return {...goal,upgrade}
-  }
-  if(key==='regular'||key==='loyal') {
-    if(!customer) return gone()
-    const signed=[s.job,...s.orderQueue].find(o=>o&&!o.internal&&!o.spot&&o.name===customer)
-    const repeat=s.skills.map(id=>s.contracts[id]).find(o=>o.name===customer&&!o.declined&&!quoteTaken(s,o))
-    if(saved.offer&&!signed&&(saved.offer.month!==s.month||repeat?.product!==saved.offer.product)) return expired()
-    const qty=s.network.clients[customer]?.orders||0
-    const score=key==='regular'?count(qty,2):count(Math.max(0,qty-1),3)
-    return {...score,customer,signed,repeat}
-  }
   if(key==='series') {
     const series=nextSeriesGoal(s,product)
     return series?{...series,...goal}:gone()
   }
-  if(key==='parallel'||key==='third') {
-    const pending=s.lines.find(l=>!l.done)
-    if(key==='third'&&pending&&pending.product!==product) return gone()
-    const id=pending?.product??product
-    return s.skills.includes(id)?{...count(productiveLines(s),key==='parallel'?2:3),id}:gone()
+  if(key==='parallel') {
+    const id=s.lines.find(l=>!l.done)?.product??product
+    return s.skills.includes(id)?{...count(productiveLines(s),2),id}:gone()
   }
-  if(key==='control'||key==='stake') {
-    const p=plantAt(s,site)
-    if(!p||p.owned) return gone()
-    const shares=holding(p)
-    const title=key==='control'&&saved.next?'Nächste Mehrheit':goal.title
-    return {...goal,title,score:shares+' / '+(key==='control'?51:1)+' %',progress:shares,
-      expansion:{p,price:stakeValue(p,51-shares)}}
-  }
-  if(key==='stable') return {...goal,score:periodBalance(s,6,'profit')}
-  if(key==='quarter') {
-    const amount=operatingQuarter(s)
-    return {...goal,score:amount==null?'— M':unitMark(amount)}
-  }
-  if(key==='lead'||key==='director'||key==='link') {
-    const p=site!=null&&plantAt(s,site)
-    if(key!=='lead'&&!p?.owned) return gone()
-    const race=key==='lead'?marketRace(s,product):marketChallenge(s)
-    const owned=allPlants(s).filter(p=>p.owned)
-    const personal=key==='director'?p:owned.find(p=>!p.director)
-    if(key==='director'&&p.director) return gone()
-    const connection=missingConnection(s,key==='link'?[p]:owned)
-    if(key==='link'&&(!connection||['from','to','material'].some(k=>connection.route[k]!==saved[k]))) return gone()
-    const score=key==='lead'?race.qty+' / '+(race.units+1):goal.score
-    return {...goal,score,comparison:{race,personal,connection}}
-  }
-  const option=(choices||careerOptions(s)).get(key)
-  return option?{...goal,...option}:gone()
+  return gone()
 }
 
 function nextGuideGoal(s,choices) {
@@ -202,7 +149,7 @@ function fundedGoal(s,goal) {
 
 // A free visit, an order already being made and a running project require no new commitment.
 function goalFunding(s,goal) {
-  const {key,expansion,comparison}=goal
+  const {key}=goal
   if(key==='invention'||key==='modernize') {
     const p=goal.project||(key==='invention'?workshopProject(s,goal.tech):modernizationPlan(s,goal.machine))
     if(!p.cost) return
@@ -219,32 +166,11 @@ function goalFunding(s,goal) {
     return {line,required:line.required,price:line.cost,profit:line.profit}
   }
   if(key==='research') study(goal.tech??guideResearch(s))
-  if(key==='automatic'&&!packingMachine(s)) {
-    study(9)
-    if(!count(s,'conveyor')) price=buildables.conveyor[1]
-  }
-  if(key==='retrofit') {
-    // Match the individual station that the goal opens. A running installation has already been paid.
-    upgrade=goal.upgrade||upgradeCandidate(s)
-    if(upgrade?.status==='working') return
-    if(upgrade) {
-      price=upgrade.price
-      upgrade.missing.forEach(study)
-    }
-  }
-  if(key==='control') {
-    price=expansion.price
-    recurring=siteFor(expansion.p).fee
-  }
-  if(key==='stake') price=stakeValue(expansion.p,1)
-  if(key==='director') recurring=directorSalary(comparison.personal)
-  if(key==='link') recurring=tripPrice(s,1)
-  if(key==='regular'&&!goal.signed&&goal.repeat) lot=goal.repeat
   if(key==='series'&&!goal.order&&!goal.sold) {
     study(productTech(goal.id))
     lot=marketLot(s,goal.id)
   }
-  if(key==='duo'||key==='paidDuo'&&!currentLotLinks(s).length) {
+  if(key==='paidDuo'&&!currentLotLinks(s).length) {
     const side=s.lines.find(l=>l.remaining)||s.lines.find(l=>l.done)
     if(!side||[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining)].some(o=>o&&!o.internal&&o.product!==side.product)) return
     const id=otherLineProduct(s,side)
@@ -580,6 +506,12 @@ function guidePanel(s,win={}) {
     goal.missing='Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'
     delete goal.funding
   }
+  if(!goal.missing&&(expansionGoals.includes(goal.key)||empireGoals.includes(goal.key)||goal.key==='record')) {
+    const view=goal.key==='marketLead'?marketLeadWidget(s,goal,win):
+      goal.key==='magnate'||goal.key==='record'?magnateWidget(s,goal,win):siteWidget(s,goal,win)
+    const header='<div class="guide-head" '+goalAttributes(goal)+'>'+skillStar+'<b>'+goal.title+'</b>'+goalScore(goal)+'</div>'
+    return header+(proposal?goalPreview(s,goal,view,'',''):view+guidePages(s,win,goal))
+  }
   const expansion=expansionView(s,goal)
   const investment=!proposal&&!expansion&&!independenceGoals.includes(goal.key)&&!growthGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
@@ -609,8 +541,7 @@ function guideContents(s,goal,card) {
   const step=workshopStep(s,goal)
   if(step==='cash') return operatingCashAdvice(s,card,title,true)
   if(step) return workshopAdvice(s,goal,step,card)
-  if(key==='paidCash') return operatingCashAdvice(s,card,title)
-  return careerAdvice(s,goal,card)
+  return card('hall',title,goal.missing||'Karriere',[careerLink()])
 }
 
 // Favour the founding trade. An alternative starter product can be cheaper or available sooner.
@@ -754,6 +685,26 @@ function showGoalRoute(source,action) {
 }
 
 function guideAction(s,command,arg,win) {
+  if(command==='raceMonth') {
+    win.marketMonth=+arg
+    return true
+  }
+  if(command==='raceProduct') {
+    if(!marketLeadProducts(s).includes(+arg)) return true
+    if(win.proposal) {
+      win.marketProduct=+arg
+      win.marketMonth=undefined
+    } else if(s.guideTarget?.key==='marketLead') {
+      s.guideTarget.product=+arg
+      win.marketMonth=undefined
+      saveLocal('resume')
+    }
+    return true
+  }
+  if(command==='siteMonth'||command==='sitePlan') {
+    win[command]=arg
+    return true
+  }
   if(command==='recall') {
     const tip=replayEvent(s,decodeURIComponent(arg))
     if(tip) showHint(s,tip)

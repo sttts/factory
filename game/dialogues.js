@@ -311,6 +311,7 @@ function bargain(s,choice,quote) {
   s.unionSerial=serial
   s.pact={...offer,serial}
   if(offer.wage) s.wage=offer.wage
+  if(s.strike) printStrikeSettlement(s,name,offer)
   s.strike=0
   s.mood=Math.min(100,s.mood+(offer.meal?22:14))
   s.revision++
@@ -525,7 +526,7 @@ function frontPage(s,completed=null) {
     'Im Werk mit '+people,'Werk meldet '+s.workers.length+' Beschäftigte',
     'Ein Blick ins Lager von Blechstadt',s.research?'Neues aus dem Versuchslabor':'Das Geschäft mit dem nächsten Auftrag'
   ]
-  const acquisition=s.network.plants.find(p=>p.bought===s.month-1)
+  const acquisition=s.network.plants.find(p=>p.bought===s.month-1&&!reportedDeal(s,p))
   const opening=(s.month+10)%12===0&&s.network.plants.find(p=>p.id>foundingWorks&&openingYear(siteFor(p))===year(s))
   const project=upcomingWorks(s)
   const construction=project?.left===constructionMonths?
@@ -536,7 +537,7 @@ function frontPage(s,completed=null) {
   const science=scienceDesk(s,completed)
   const debut=science.inventions[0]
   const feature=debut===undefined?null:exhibition[techniques[debut][0]]
-  const breakthrough=completed===null?'':'Serienreif · '+techniques[completed][0]
+  const breakthrough=completed===null||!headlineResearch(s,completed)?'':'Serienreif · '+techniques[completed][0]
 
   // Mark the onset of a story. A crisis may last eight issues without making eight special editions.
   const [alert,report]=frontPageAlert(s)

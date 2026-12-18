@@ -302,6 +302,8 @@ function decodeSave(text) {
   restoreSettlements(data.state,fail)
   restoreFinance(data.state,fail,version)
   restorePassageCheck(data.state)
+  restoreSiteLedger(data.state,fail)
+  restoreMarketLead(data.state,fail)
   restoreCareer(data.state,fail)
   restorePackingTrial(data.state)
   validateChapters(data.state,fail)

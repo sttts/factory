@@ -43,8 +43,7 @@ function milestoneRoute(s,key,choices) {
     const due=s.accounts.filter(a=>profit(a)&&pair.some(l=>l.ids.includes(a.lotId)))
     if(due.length) return {action:'panel:cash',date:dateAt(Math.min(...due.map(a=>a.month)))}
   }
-  const next=key==='paidDuo'&&!choices.has(key)?'parallel':key==='operated'&&!choices.has(key)?'branch':
-    key==='magnate'?'control':key
+  const next=key==='paidDuo'&&!choices.has(key)?'parallel':key
   if(next===currentGoalKey(s)) return {action:'goalOpen'}
   if(choices.has(next)) return {action:'goalPreview:'+next}
   if(next==='modernize') return {action:'panel:labMachines'}
@@ -59,7 +58,7 @@ function careerMilestones(s,index,choices) {
   const steps=chapterGoals(c,s.achievements?.[c.key]).map(key=>{
     if(lessonWaived(s,key)) return button('<i class="waived">–</i><span>'+guideTitles[key]+
       '</span><b>'+requirementValue(s,key)+'</b><em>›</em>','panel:lab')
-    const done=closed||lessonSatisfied(s,key)
+    const done=lessonSatisfied(s,key)||closed&&c.key!=='chapter5'
     const personal=key==='paidStreak'?personalWindow(s):null
     const net=personal&&paidWindow(s,personal)
     const missed=personal&&net<=0
@@ -89,42 +88,23 @@ const goalStories={
   order:['hand','Wähle selbst, für wen du als Nächstes produzierst.'],
   supply:['stock','Bestelle das fehlende Material, bevor der Vorrat ausgeht.'],
   care:['machine','Plane die Wartung, bevor die Maschine ausfällt.'],
-  choice:['hand','Verbessere den Weg, kaufe ein oder sichere den Folgeauftrag.'],
   paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
-  paidCash:['cash','Bleibt nach drei Zahlungen Geld für den Betrieb?'],
   routines:['hand','Automatisiere Einkauf, Folgeaufträge und Wartung.'],
   reserve:['cash','Halte die Rücklage drei Monate lang ohne Unterbrechung.'],
   modernize:['machine','Baue eine Maschine aus und fertige damit das erste gute Teil.'],
-  profit:['cash','Verdiene im ersten Gewinnmonat mehr, als der Betrieb kostet.'],
-  gain:['pack','Vergleiche den Durchsatz vor und nach deiner Änderung.'],
-  quarter:['cash','Die letzten drei vollen Monate müssen im Betrieb zusammen ein Plus ergeben. Kredite zählen nicht.'],
-  stable:['cash','Schließe sechs Monate mit Gewinn in der Summe ab. Vergleiche die Kosten der Aufträge.'],
   capital:['cash','Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.'],
   buffer:['pack','Halte genug Teile bereit, damit der Packtisch seltener wartet.'],
-  buying:['delivery','Bestelle fehlendes Material dreimal selbst.'],
-  delegated:['delivery','Lass die Einkaufsleitung innerhalb deiner Vorgaben nachbestellen.'],
-  loyal:['stock','Liefere nach dem ersten Auftrag noch dreimal an denselben Kunden.'],
-  regular:['stock','Zwei Lieferungen an denselben Kunden öffnen den Weg zum Liefervertrag.'],
-  punctual:['delivery','Liefere fünf Kundenaufträge in Folge pünktlich. Sofortverkäufe zählen nicht.'],
-  employer:['hand','Erreiche im Schnitt der letzten drei Monatsenden mindestens 80 % Zufriedenheit.'],
   invention:['office','Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.'],
-  retrofit:['machine','Wähle eine Maschine. Erst der fertige Einbau zählt.'],
-  car:['car','Der bessere Dienstwagen kommt von selbst, sobald das Firmenvermögen reicht.'],
   series:['stock','Verkaufe ein anderes Produkt als dein Gründungsprodukt. Die erste bezahlte Lieferung mit Gewinn zählt.'],
   parallel:['line','Plane deine zweite Fertigungslinie kostenlos.'],
-  third:['line','Plane eine weitere Linie, wenn Personal und Nachfrage reichen.'],
-  duo:['pack','Verpacke zwei verschiedene Produkte auf getrennten Linien, während beide Aufträge laufen.'],
   paidDuo:['pack','Zwei verschiedene Produkte gleichzeitig fertigen und beide mit Gewinn bezahlt bekommen.'],
-  brand:['stock','Das Etikett gilt ab dem nächsten Stück. Die erste Lieferung macht die Marke bekannt.'],
-  automatic:['pack','Verpacke zwölf Stück in Folge mit Förderband oder Robotik. Das Band spart Zeit am Packtisch.'],
-  lead:['office','Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.'],
-  estate:['car','Jeder einbehaltene Gewinn bringt das nächste Anwesen näher.'],
-  branch:['land','Prüfe Bauland und laufende Kosten. Das Werk zählt am Tag der Eröffnung.'],
-  operated:['yard','Lass das Werk produzieren oder liefern. Du kannst es selbst führen oder eine Werksleitung einsetzen.'],
-  stake:['office','Du erhältst Dividenden. Am Werkstor entscheidet weiter die bisherige Leitung.'],
-  control:['office','Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.'],
-  director:['office','Die Werksleitung plant Einkauf, Produktion und Verkauf. Du bestimmst die Lieferlinien.'],
-  link:['delivery','Eine eigene Lieferlinie spart Zukäufe. Der Fahrer stellt trotzdem eine Rechnung.'],
+  secondSite:['land','Vergleiche Neubau und Übernahme und sichere die Rücklage für beide Werke.'],
+  siteDelivery:['delivery','Liefere an einen Kunden oder verarbeite die Ware im Stammwerk.'],
+  siteProfit:['cash','Das neue Werk muss über drei volle Monate zusammen Gewinn erzielen.'],
+  chain:['line','Verarbeite ein eigenes Zwischenprodukt in einem anderen Werk.'],
+  marketLead:['office','Verkaufe drei Monate in Folge mehr als jeder Konkurrent beim selben Produkt.'],
+  managedPair:['hand','Beide Werksleitungen müssen im selben Dreimonatszeitraum im Plus liegen.'],
+  magnate:['yard','Für den Titel zählen sieben Werke mit je mindestens 51 % Anteil.'],
   record:['yard','Alle Etappen im Blick. Wähle dein nächstes Ziel selbst.']
 }
 function goalScene(key) {
@@ -148,26 +128,20 @@ function careerCard(goal,active,reason) {
 // Freeze the shortlist while browsing. Choosing a different card must not reorder its neighbours.
 function careerDeck(s,win,choices,selected) {
   const main=selected.key
-  const cards=win.goalCards??=[]
   const suggestions=careerSuggestions(s,choices,main)
-  if(!cards.length) cards.push(main,...suggestions.keys())
-  const available=k=>k===main||choices.has(k)
-  if(!cards.includes(main)&&cards.some(k=>!available(k))) cards[cards.findIndex(k=>!available(k))]=main
-  const short=cards.filter(available)
-  const remaining=chapters.flatMap(c=>c.goals.filter(k=>choices.has(k)&&!short.includes(k)))
-  if(!short.includes(main)&&!remaining.includes(main)) remaining.push(main)
+  const keys=new Set([main,...suggestions.keys()])
+  const cards=(win.goalCards||[]).filter(k=>keys.has(k))
+  for(const key of keys) if(!cards.includes(key)) cards.push(key)
+  win.goalCards=cards
   const render=k=>careerCard(k===main?selected:choices.get(k),k===main,suggestions.get(k))
-  const more=remaining.length?panelFold('all-goals','Alle Ziele',remaining.map(render).join(''),remaining.includes(main)):''
-  return '<section class="goal-list" aria-label="'+tr('Zielauswahl')+'"><h4>Zielauswahl</h4>'+short.map(render).join('')+more+'</section>'
+  return '<section class="goal-list" aria-label="'+tr('Zielauswahl')+'"><h4>Zielauswahl</h4>'+cards.map(render).join('')+'</section>'
 }
 
 // A preview retains the offered customer, machine, product or plant even as time advances.
 function goalCandidate(s,key,choices=careerOptions(s)) {
   const option=choices.get(key)
   if(!option) return
-  const target=ambitionSubject(s,key,option.comparison?.race.product,option)
-  if(key==='retrofit'&&!target.machine||['regular','loyal'].includes(key)&&!target.customer) return
-  return target
+  return ambitionSubject(s,key,option.id,option)
 }
 function proposalGoal(s,target) {
   const {key,product,threshold}=target
@@ -283,6 +257,7 @@ function goalPreview(s,goal,details,more,tip) {
   preview.innerHTML=details+more
   for(const node of preview.content.querySelectorAll('.group,.passage-note')) node.remove()
   for(const btn of preview.content.querySelectorAll('button')) {
+    if(btn.matches('[data-action^="raceProduct:"],[data-action^="raceMonth:"],[data-action^="sitePlan:"],[data-action^="siteMonth:"]')) continue
     if(btn.closest('.line-tools,.line-crew')||independenceGoals.includes(goal.key)) {
       btn.disabled=true
       btn.removeAttribute('data-action')
@@ -290,7 +265,7 @@ function goalPreview(s,goal,details,more,tip) {
     } else btn.remove()
   }
   const select=goal.missing?'':button('Ziel wählen','ambition:'+goal.key)
-  return preview.innerHTML+paragraph(tip)+'<div class="group goal-select">'+select+button('Zurück','goalBack')+'</div>'
+  return preview.innerHTML+(tip?paragraph(tip):'')+'<div class="group goal-select">'+select+button('Zurück','goalBack')+'</div>'
 }
 
 function revealCareer(win,where) {
@@ -329,7 +304,8 @@ function deskGoalAction(s,command,arg,win) {
     const career=$('#win-career')
     const content=career?.querySelector('.content')
     const top=content?.scrollTop
-    chooseAmbition(s,arg,option.comparison?.race.product,option)
+    if(arg==='marketLead'&&marketLeadProducts(s).includes(win.marketProduct)) option.id=win.marketProduct
+    chooseAmbition(s,arg,option.id,option)
     saveLocal('resume')
     if(win.proposal) act(win,'close')
     if(career) {

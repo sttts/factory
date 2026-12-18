@@ -45,6 +45,7 @@ function tradeEquity(s,points,openingPrice) {
   b.outside=after
   b.traded=s.month
   book(s,amount,action,'equity')
+  if(listing) printExtra(s,'offering',{amount,shares:after})
   if(!after) delete s.listing
   announce(s,action+' · '+Math.abs(points)+' % · '+unitMark(Math.abs(amount)),'info','exchange')
   return true

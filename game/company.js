@@ -793,13 +793,16 @@ function publish(s,completed,closed=closePlantMonth(s)) {
   appealStory(s,issue)
   if(s.identity) issue.identity=s.identity
   issue.finance=financialReport(s)
-  if(s.listing?.since===s.month-1||issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true
+  if(issue.finance.warning&&!s.news[0]?.finance?.warning) issue.extra=true
   const gift=staffGift(s)
+  printCompanyFeatures(s,closed,gift)
   if(gift) {
-    issue.extra=true
     issue.tribute=gift.art
-    issue.headline=gift.headline
-    issue.lead=gift.quote
+    if(gift.art!=='chef-gold') {
+      issue.extra=true
+      issue.headline=gift.headline
+      issue.lead=gift.quote
+    }
     celebrate(s,gift.name+' · Ehrenplatz am Werkstor','office','tribute:'+gift.art)
   }
 
@@ -892,7 +895,7 @@ function anniversary(s) {
   const fact={Magnat:careerTitles.magnate,Jubiläum:'75 Jahre',Million:mark(1000000),Gold:'Goldbarren',
     Export:'10.000 Stück',Belegschaft:'Belegschaft · 2.000'}
   celebrate(s,'Sonderausgabe · '+fact[event[1]],'paper','extra:'+event[1])
-  return event[2]
+  return illustratedOccasion(s,event[1])?'':event[2]
 }
 
 function marketStory(s) {

@@ -4,6 +4,8 @@
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',buffer:'Den Packtisch versorgen'}
 const careerTitles={
+  secondSite:'Zweites Werk sichern',siteDelivery:'Das neue Werk in Gang bringen',siteProfit:'Das zweite Werk trägt sich',
+  chain:'Die Lieferkette beherrschen',managedPair:'Den Konzern führen',marketLead:'Marktführer werden',
   buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
@@ -136,13 +138,11 @@ const guideTitles={
   operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
-  paidCash:'cash',lead:'units',automatic:'packs',profit:'cash',capital:'cash',car:'cash',quarter:'cash',reserve:'months',
-  estate:'percent',employer:'percent',control:'percent',stake:'percent',invention:'percent',gain:'percent',
-  buying:'receipts',regular:'orders',loyal:'orders',punctual:'orders',paidStreak:'orders',parallel:'lines',
-  third:'lines',duo:'products',stable:'months',record:'chapters'
+  paidStreak:'orders',parallel:'lines',reserve:'months',invention:'percent',capital:'cash',
+  siteProfit:'months',marketLead:'months',managedPair:'works',magnate:'works'
 }
 function knownAmbition(key) {
-  return typeof key==='string'&&Object.hasOwn(guideTitles,key)&&key!=='magnate'
+  return learningGoals.has(key)||key==='record'
 }
 function upgradeCandidate(s) {
   return activeMachines(s).map(o=>retrofitQuote(s,o,true)).filter(q=>q?.price&&!q.reason)
@@ -209,33 +209,25 @@ function careerFunds(s) {
   return bankAmount(cash-limit)
 }
 
-// Recommend only a workshop that can be opened with today's land, staff and cash reservations.
-function branchAffordable(s,funds) {
-  return activeLots(s).some(lot=>{
-    const title=s.network.land?.[lot.id]
-    if(title?.plan||plantAt(s,lot.id)||!title&&s.network.auction||title&&!siteOwned(s,title.owner)) return false
-    return branchProducts(s).some(id=>branchSpec(lot.id,id).base+(title?0:lot.price)<=funds)
-  })
-}
-
-function groupGoal(s,funds) {
-  const count=controlledPlants(s)
-  const owned=allPlants(s).filter(p=>p.owned)
-  const plant=owned.find(p=>!p.firstOperation)
-  if(plant&&!careerDone(s,'operated')) return {key:'operated',plant}
-  if(!careerDone(s,'link')&&missingConnection(s,owned)&&3*tripPrice(s,1)<=funds) return {key:'link'}
-
-  // A useful invention comes before a bid. A published technique remains free for everyone.
-  if(researchEvidence(s)==null) {
-    const tech=workshopResearch(s,funds)
-    if(tech!=null) return {key:'invention',tech}
+// A delivery to the home factory may have completed the supply lesson before this chapter opened.
+function siteScore(s,key) {
+  if(key==='managedPair') return Math.min(2,managedSites(s).filter(r=>r.managedTotal>0).length)+' / 2'
+  if(key==='siteProfit') {
+    const site=siteProgress(s)
+    return site?.total!=null?unitMark(site.total):(site?.months.length||0)+' / 3'
   }
-  if(!careerDone(s,'branch')&&branchAffordable(s,funds)) return {key:'branch'}
-  const expansion=count?linkedPlant(s):guidePlant(s)
-  if(expansion&&expansion.price+3*siteFor(expansion.p).fee<=funds) return {key:'control',expansion}
-  const race=marketChallenge(s)
-  if(!careerDone(s,'lead')&&!race.lead&&race.total) return {key:'lead',product:race.product}
-  return {key:'record'}
+  return (careerDone(s,key)?1:0)+' / 1'
+}
+function groupGoal(s) {
+  if(!careerDone(s,'chapter4')) {
+    const site=siteProgress(s)
+    if(!site) return {key:'secondSite'}
+    return {key:site.delivery?'siteProfit':'siteDelivery'}
+  }
+  if(!careerDone(s,'chain')) return {key:'chain'}
+  if(!careerDone(s,'marketLead')&&marketLeadProducts(s).length) return {key:'marketLead'}
+  if(!careerDone(s,'managedPair')) return {key:'managedPair'}
+  return {key:'magnate'}
 }
 
 function singlePassage(s) {
@@ -323,7 +315,7 @@ function currentGoalKey(s) {
 
 // Keep the opening and every chosen subject steady until the player earns or changes it.
 function automaticGoal(s) {
-  if(controlledPlants(s)>=magnateGoal) return {key:'record'}
+  if(careerDone(s,'magnate')||careerDone(s,'chapter5')||controlledPlants(s)>=magnateGoal) return {key:'record'}
   if(!careerDone(s,'chapter1')&&!careerDone(s,'paidStreak'))
     return {key:passageAvailable(s)?'layout':'paidStreak'}
   if(!careerDone(s,'chapter2')) {
@@ -338,8 +330,7 @@ function automaticGoal(s) {
     if(!provenPair(s)) return {key:'paidDuo'}
     if(!growthFinanced(s)) return {key:'capital'}
   }
-  if(!careerDone(s,'third')&&thirdLineReady(s)) return {key:'third'}
-  return groupGoal(s,careerFunds(s))
+  return groupGoal(s)
 }
 
 // Resolve a proposal without writing the pin. The preview and the decision share the exact same subject.
@@ -348,16 +339,11 @@ function ambitionSubject(s,key,product=s.product,choice) {
   if(!manual) {
     choice??=automaticGoal(s)
     key=choice.key
-    if(key==='lead') product=choice.product
   }
   if(!knownAmbition(key)) return
   const target={key,unit:goalUnits[key]||'result',condition:key,chosen:s.time}
-  if(key==='record'&&!manual) Object.assign(target,{month:s.month,sequence:s.settlements.sequence})
-  if(key==='lead') target.product=product
-  if(key==='estate') target.threshold=estateThresholds[estateStage(s)]
-  if(key==='layout') target.decision='layout'
-  if(key==='choice') target.decision='any'
-  if(key==='delegated') target.site=0
+  if(key==='marketLead') target.product=choice?.id??marketLeadProduct(s)
+  if(key==='siteDelivery'||key==='siteProfit') target.site=siteProgress(s)?.site
   if(key==='invention'||key==='modernize') {
     const project=key==='invention'?workshopProject(s,choice?.tech):modernizationPlan(s)
     if(key==='invention') target.tech=project.tech
@@ -369,42 +355,7 @@ function ambitionSubject(s,key,product=s.product,choice) {
   }
   if(key==='series') target.product=choice?.id??seriesProduct(s)
   if(key==='buffer') target.product=s.product
-  if(key==='brand') target.product=choice?.id??s.houseMark?.product??s.product
   if(key==='parallel') target.product=choice?.id??secondLineProduct(s)
-  if(key==='third') target.product=choice?.id??s.lines.find(l=>!l.done)?.product??s.product
-  if(key==='regular'||key==='loyal') {
-    const {customer,signed,repeat}=choice||repeatCustomer(s)
-    target.customer=customer
-    if(signed?.lotId) target.lotId=signed.lotId
-    if(repeat&&!signed) target.offer={month:s.month,product:repeat.product}
-  }
-  if(key==='retrofit') {
-    const quote=upgradeCandidate(s)
-    if(quote) {
-      target.machine=quote.key
-      target.stage=quote.stage+1
-    }
-  }
-  if(key==='stake'||key==='control') {
-    const expansion=choice?.expansion||(controlledPlants(s)?linkedPlant(s):guidePlant(s))
-    target.site=expansion?.p.id
-    if(controlledPlants(s)) target.next=true
-  }
-  if(key==='operated') target.site=(choice?.plant||allPlants(s).find(p=>p.owned&&!p.firstOperation))?.id
-  if(key==='director'||key==='link') {
-    const owned=allPlants(s).filter(p=>p.owned)
-    if(key==='director') target.site=(choice?.comparison?.personal||owned.find(p=>!p.director))?.id
-    else {
-      const pair=choice?.comparison?.connection||missingConnection(s,owned)
-      if(pair) {
-        target.site=pair.p.id
-        target.from=pair.route.from
-        target.to=pair.route.to
-        target.material=pair.route.material
-      }
-    }
-  }
-
   return target
 }
 function chooseAmbition(s,key,product,choice) {
@@ -418,8 +369,6 @@ function chooseAmbition(s,key,product,choice) {
   delete s.ambitionAt
   if(manual) s.ambition=key
   else delete s.ambition
-  if(key==='estate') s.ambitionAt=target.threshold
-  if(key==='lead') s.ambitionAt=target.product
 }
 
 // An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
@@ -428,51 +377,39 @@ function automaticStepOver(s,goal) {
   if(lessonWaived(s,goal.key)) return true
   if(s.ambition) return false
 
-  // Old automatic pins used a separate target for the first pack or an accounting period.
-  if(['duo','stable','quarter'].includes(goal.key)&&careerDone(s,'chapter2')) return true
+  if(goal.key==='secondSite'&&siteProgress(s)) return true
+  if((goal.key==='siteDelivery'||goal.key==='siteProfit')&&goal.site!==siteProgress(s)?.site) return true
   if(growthGoals.includes(goal.key)&&careerDone(s,'chapter3')) return true
   if(goal.key==='paidDuo'&&productiveLines(s)<2) return true
 
   // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
   if(goal.key==='layout') return !passageAvailable(s)
 
-  // Older saves could require an incident before expansion. Continue along the business path.
-  if(goal.key==='gain'||goal.key==='paidCash') return true
   if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech) return hasTech(s,goal.tech)
   return false
 }
 
-// The unpinned album can wake at a new month or on a new payment. Rendering is read-only.
+// Refresh only a completed or unavailable lesson. The title ends guidance permanently.
 function syncCareerGoal(s,closing=true) {
   const goal=s.guideTarget
   const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
   const pendingStudy=s.ambition==='invention'&&goal?.tech!=null&&!hasTech(s,goal.tech)
-  if(!goal||finishedStep||goal.key==='choice'&&s.careerChoice||goal.key==='layout'&&passageCount(s)===2||
+  if(!goal||finishedStep||goal.key==='layout'&&passageCount(s)===2||
     independenceGoals.includes(goal.key)&&!pendingStudy&&careerDone(s,goal.key)||
     goal.key==='paidDuo'&&provenPair(s)||goal.key==='capital'&&closing&&lessonSatisfied(s,'capital')||
     goal.key==='series'&&careerDone(s,'series')||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return
   }
-  if(goal.key!=='record'||s.ambition||controlledPlants(s)>=magnateGoal) return
-  if(goal.month===s.month&&goal.sequence===s.settlements.sequence) return
-  goal.month=s.month
-  goal.sequence=s.settlements.sequence
-  const next=automaticGoal(s)
-  if(next.key!=='record') chooseAmbition(s,'auto',s.product,next)
 }
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
   if(goal?.key!==key) return false
   if(key==='series'||key==='parallel') return true
   if(key==='capital') return false
-  if(key==='estate') return facts.amount>=goal.threshold
-  if(key==='retrofit') return facts.machine===goal.machine&&facts.stage===goal.stage
   if(key==='invention') return goal.tech==null||facts.tech===goal.tech
-  if(key==='regular'||key==='loyal') return facts.customer===goal.customer
-  if(key==='link') return facts.from===goal.from&&facts.to===goal.to&&facts.material===goal.material
+  if(key==='marketLead') return facts.product===goal.product
   if(goal.site!=null&&goal.site!==facts.site) return false
-  if(key==='third') return s.lines.some(l=>l.product===goal.product&&l.done)
   return goal.product==null||goal.product===facts.product
 }
 function validCareerTarget(s,natural) {
@@ -484,14 +421,16 @@ function validCareerTarget(s,natural) {
      g.customer!=null&&!validName('companyName',g.customer)||
      g.machine!=null&&(!validMachineKey(s,g.machine)||!natural(g.stage))||
      g.site!=null&&!natural(g.site)||g.threshold!=null&&!estateThresholds.includes(g.threshold)) return false
-  if(g.key==='lead') return s.ambitionAt===g.product&&natural(g.product)
-  if(g.key==='estate') return s.ambitionAt===g.threshold&&natural(g.threshold)
+  if(g.key==='marketLead') return natural(g.product)
+  if(g.key==='record') return careerDone(s,'magnate')||careerDone(s,'chapter5')
   return true
 }
 function careerFirst(s,key,facts={}) {
   // The certificate may predate this choice. Check the actual subject even on a repeat.
   const event=careerDone(s,key)?null:noteAchievement(s,key,{customer:'',...facts})
+  if(event) printCareerFeature(s,event)
   if(matchesGoal(s,key,facts)) chooseAmbition(s,'auto')
+  if(expansionGoals.includes(key)||empireGoals.includes(key)&&key!=='magnate') return
   if(!event||Object.hasOwn(chapterTitles,key)||['regular','stake','control','invention','retrofit','gain','branch'].includes(key)) return
   const subject=key==='duo'?event.packs.map(p=>products[p.product].name).join(' · '):
     event.amount!=null?unitMark(event.amount):key==='magnate'?event.qty+' / '+magnateGoal:
@@ -656,6 +595,7 @@ function careerDeal(s,p,before,amount) {
   if(before>=51) return
   const facts={...careerSite(p),before,amount,cash:s.money}
   careerFirst(s,p.owned?'control':'stake',facts)
+  if(p.owned) printRivalTakeover(s,p)
   if(p.owned) checkMagnate(s)
 }
 function checkMagnate(s) {
@@ -702,16 +642,9 @@ function restoreCareer(s,fail) {
   if(s.guideTarget?.key==='reserve'&&s.guideTarget.unit==='cash') s.guideTarget.unit='months'
   if(validCareerTarget(s,natural)) return
 
-  // Older saves have no pin. Ignore an unknown preference without losing the company.
-  const key=s.ambition,at=s.ambitionAt
-  if(!knownAmbition(key)||key==='estate'&&!estateThresholds.includes(at)||
-     key==='lead'&&(!natural(at)||!products[at])||
-     lineGoalMet(s,key)||key==='retrofit'&&s.firstRetrofit||key==='invention'&&s.firstResearch!=null||
-     !['lead','director','link','control','parallel','third','estate','delegated'].includes(key)&&careerDone(s,key)) chooseAmbition(s,'auto')
-  else {
-    chooseAmbition(s,key,at)
-    if(key==='estate') s.guideTarget.threshold=s.ambitionAt=at
-  }
+  // Retired selections become history. Their underlying receipts and firsts stay intact.
+  const key=s.ambition
+  chooseAmbition(s,learningGoals.has(key)&&!lessonSatisfied(s,key)?key:'auto')
 }
 
 // A checkpoint and its resumed copy need the same undated certificates, including for

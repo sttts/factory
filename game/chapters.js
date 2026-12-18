@@ -3,16 +3,16 @@
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const independenceGoals=['routines','reserve','invention','modernize']
 const growthGoals=['series','parallel','paidDuo','capital']
+const expansionGoals=['secondSite','siteDelivery','siteProfit']
+const empireGoals=['chain','marketLead','managedPair','magnate']
 const chapters=[
-  {title:'Die ersten Gewinne',finalGoal:'paidStreak',
-    goals:['layout','order','supply','care','choice','paidStreak','product','pallet','premium','invoice','receipt','profit','regular','relief']},
-  {title:'Auf eigenen Beinen',needs:independenceGoals,
-    goals:[...independenceGoals,'quarter','buying','delegated','loyal','punctual','employer','gain','retrofit','car']},
-  {title:'Der wachsende Betrieb',needs:growthGoals,
-    goals:[...growthGoals,'buffer','brand','automatic','lead','estate']},
-  {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
-  {title:careerTitles.magnate,needs:['magnate'],goals:['magnate']}
+  {title:'Die ersten Gewinne',finalGoal:'paidStreak',goals:['layout','order','supply','care','paidStreak']},
+  {title:'Auf eigenen Beinen',needs:independenceGoals,goals:independenceGoals},
+  {title:'Der wachsende Betrieb',needs:growthGoals,goals:[...growthGoals,'buffer']},
+  {title:'Vom Werk zum Konzern',finalGoal:'siteProfit',goals:expansionGoals},
+  {title:'Aufstieg zum Factory Tycoon',finalGoal:'magnate',goals:empireGoals}
 ]
+const learningGoals=new Set(chapters.flatMap(c=>c.goals))
 const chapterTitles={
   ...lessonTitles,
   paidProfit:'Zurück im Plus',paidStreak:'Kein Zufallstreffer',paidCash:guideTitles.paidCash,
@@ -30,6 +30,8 @@ for(const key of Object.keys(chapterTitles)) achievementKeys.add(key)
 function chapterGoals(c,certificate) {
   // An older chapter certificate only proved the balance, not the other three lessons.
   if(c.key==='chapter2'&&certificate?.required!=null) return ['reserve']
+  if(c.key==='chapter4'&&certificate&&!certificate.site) return ['operated']
+  if(c.key==='chapter4'||c.key==='chapter5') return c.goals
   return c.finalGoal?[c.finalGoal]:c.needs
 }
 
@@ -56,6 +58,7 @@ function capitalScore(s) {
 }
 
 function activeChapter(s) {
+  if(careerDone(s,'magnate')||careerDone(s,'chapter5')) return chapters.length-1
   const i=chapters.findIndex(c=>!careerDone(s,c.key))
   return i<0?chapters.length-1:i
 }
@@ -168,7 +171,15 @@ function checkChapters(s) {
   if(s.trial||s.design||s.lost) return
   checkIndependence(s)
   const closing=closingChanged(s)
-  if(closing) for(let i=2;i<chapters.length;i++) checkRequirements(s,chapters[i])
+  if(closing) {
+    checkRequirements(s,chapters[2])
+    checkSiteLedger(s)
+    checkMarketLead(s)
+
+    // Opening the site and proving a delivery are already part of the site result.
+    const result=s.achievements?.siteProfit
+    if(result&&!careerDone(s,'chapter4')) careerFirst(s,'chapter4',{site:result.site,works:result.works,eventId:result.eventId})
+  }
   syncCareerGoal(s,closing)
 }
 

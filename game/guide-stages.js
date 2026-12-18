@@ -123,7 +123,7 @@ function guidePages(s,win,goal) {
   const chapter='<section class="guide-page"><h4>'+guideStages[step]+'</h4>'+chapterChecklist(s,chapters[step])+page(s)+
     '<nav>'+tabs.join('')+button('Aktuelles Kapitel','guideStep:auto',auto)+'</nav></section>'
   return panelFold('guide-stages','Etappen & Tipps · '+guideStages[step],
-    chapter+groupAlternatives(s,goal)+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
+    chapter+magnateProgress(s))+group(careerLink(),controlledPlants(s)?careerHome():'')
 }
 
 // The guide and the supplier menu must land on the effective control without changing it.
