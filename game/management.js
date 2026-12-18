@@ -379,7 +379,7 @@ function salesProposal(s,p,rule,careful) {
     if(slack<rule.lead+(careful?1:0)) continue
     const margin=q.net/q.income*100
     const repeat=s.network.clients[order.name]?.contract
-    const score=q.net/Math.max(1,q.months)*(repeat&&careful?1.5:1)
+    const score=q.net/q.months*(repeat&&careful?1.5:1)
     if(!best||score>best.score) best={action:'contract',product,qty:order.qty,rate:order.price,due:order.due,margin,score,why:'Lieferfrist'}
   }
   return best

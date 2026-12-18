@@ -458,7 +458,7 @@ function orderDates(s,o,e,{charted=false,preparing=false}={}) {
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
     (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
-    row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
+    row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.days+' Tage')+
     (preparing?'':row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost)))+
     (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
     '</details>'

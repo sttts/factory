@@ -275,14 +275,17 @@ function scheduleLot(s,o,slot) {
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
   const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
-  const months=Math.max(1,Math.ceil((duration+(active?s.time-(o.started??s.time):0))/MONTH))
+
+  // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
+  const elapsed=active?s.time-(o.started??s.time):0
+  const days=Math.max(1,Math.ceil(duration+elapsed-1e-8))
   const wait=(start-s.time)/MONTH
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   slot.previous=id
   slot.previousStart=start
   slot.next=load+5
-  return {...dates,months,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,days,months:days/MONTH,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function orderSlot(s) {

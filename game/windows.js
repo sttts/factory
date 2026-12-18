@@ -327,11 +327,11 @@ function showOffer(id) {
 }
 
 function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
-  const {order,net,months,rate,plan}=e
+  const {order,net,rate,plan}=e
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
-  const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+months+' Mon.')
+  const facts=row('Geschätzter Gewinn',flowAmount(net,true)+' · '+plan.days+' Tage')
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
   const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken)
   const full=picked||!compact
@@ -995,7 +995,7 @@ function panelText(id,s,win) {
       const e=orderCost(s,o)
       const b=s.lastBill
       return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(s,o,e)+
-        row('Kalkulation bei '+e.months+' Monaten',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
+        row('Produktionszeit',e.plan.days+' Tage')+row('Rechnungsbetrag',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+
         (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+brandHint(b.modelKey)+row('Rechnungsbetrag',mark(b.income))+
