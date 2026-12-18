@@ -63,7 +63,7 @@ function cashGroup(g,scale,compare) {
 }
 
 // Explain an actual change in paid amounts. Never infer a loss on a product from the timing of a bill.
-function cashAdvice(s,report) {
+function statementAdvice(s,report) {
   const {costs,receipts,other,net,range}=report
   const groups=[...receipts,...costs,...other]
   const loss=range.compare&&groups.some(g=>g.sum<g.before)
@@ -108,7 +108,7 @@ function cashReport(s,win={}) {
   const summary=other.length?total('Betriebssaldo',operating)+lines(other):''
   const body=receipts.length||costs.length||other.length?
     total('Kassenänderung',net)+(lines(receipts)||total('Verkaufserlöse',0))+
-    total('Betriebsausgaben',expenses)+lines(costs)+summary+cashAdvice(s,report):
+    total('Betriebsausgaben',expenses)+lines(costs)+summary+statementAdvice(s,report):
     paragraph('Noch keine Zahlungen in diesem Zeitraum.')
   return '<section class="cash-report">'+cashControls(range)+body+'</section>'
 }
