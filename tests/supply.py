@@ -337,7 +337,13 @@ def check(engine):
         assert menu.locator('.stock-stop b').last.inner_text() == '8'
         assert menu.is_visible()
         js("appointExecutive(state,0,'buying',1);updateUI(true)")
+
+        # Follow the supplier shortcut through free purchasing settings to the buyer's desk.
         menu.locator('#supplySettings').tap()
+        market = page.locator('#win-market')
+        assert market.locator('[data-action=autoBuy]').is_visible()
+        assert js("marketIndex===1 && state.purchase.vendor===2 && !state.autoBuy")
+        market.locator('[data-action="delegate:buying"]').tap()
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_buyer_call(page)
