@@ -25,7 +25,14 @@ const workshop=`
   s.history=Array.from({length:6},(_,i)=>({month:s.month-i-1,profit:5,operating:5}))
   const a={name:'A',product:s.product,qty:12,amount:20,mainMargin:11}
   const b={name:'B',line:line.id,product:line.product,qty:12,amount:10,lineMargin:7}
-  const pair=()=>{linkLots(s,ensureLot(s,a),ensureLot(s,b));settleCustomer(s,a);settleCustomer(s,b)}
+
+  // Let the same end-of-tick check as the game award the chapter after the last payment.
+  function pair() {
+    linkLots(s,ensureLot(s,a),ensureLot(s,b))
+    settleCustomer(s,a)
+    settleCustomer(s,b)
+    checkChapters(s)
+  }
 `
 
 test('a paid pair survives a changeover and removal but cannot justify expansion on different machines',()=>{
@@ -68,6 +75,7 @@ test('a changeover invalidates the open partner before collection without losing
       const before=s.money
       if(book===s.freight) book.pop()
       settleCustomer(s,pending)
+      checkChapters(s)
       ;[first,changed,unchanged,nextGuideGoal(s).key,bankAmount(s.money-before),paidDuoProgress(s),provenPair(s)]
     `)
     assert.deepEqual([...result],['1 / 2','0 / 2',true,'secondSite',holder==='main'?20:10,2,false],holder)
@@ -109,7 +117,7 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     const kept=nextGuideGoal(s)
     ;[start,unpaid,improve,red,loss,quarter,stable,staff,weak,short,ready,selected,kept.key,careerOptions(s).has('third')]
   `)
-  assert.deepEqual([...results],['paidDuo','paidDuo','secondSite','secondSite','capital','quarter','stable',false,false,false,true,
+  assert.deepEqual([...results],['paidDuo','paidDuo','secondSite','secondSite','secondSite','quarter','stable',false,false,false,true,
     'secondSite','secondSite',false])
 })
 

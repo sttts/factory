@@ -108,6 +108,17 @@ def play(browser, width, out):
     """)
     assert js("nextGuideGoal(state).score==='1 / 2'")
     assert guide.locator('.growth-time').count() == 2
+
+    # Removing a productive line must offer a new plan within the unfinished pair lesson.
+    js("""()=>{
+        retireLine(state,state.lines[0].id)
+        chooseAmbition(state,'auto')
+        updateUI(true)
+        refreshPanel($("#win-guide"))
+    }""")
+    assert js("lessonSatisfied(state,'parallel') && currentGoalKey(state)==='paidDuo'")
+    assert guide.locator('[data-step=paidDuo] .growth-lanes').is_visible()
+    assert guide.locator('[data-action="followGoal:parallel"]').first.is_visible()
     check('capital', """
         s.month=6
         s.time=MONTH*6

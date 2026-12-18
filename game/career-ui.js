@@ -77,7 +77,7 @@ function careerOptions(s) {
         if(option.id==null) continue
         break
       case 'paidDuo':
-        if(productiveLines(s)<2) continue
+        if(!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) continue
         option.score=requirementValue(s,key)
         break
       case 'buffer': {
@@ -87,7 +87,7 @@ function careerOptions(s) {
         break
       }
       case 'siteDelivery':case 'siteProfit':
-        if(!siteProgress(s)||key==='siteProfit'&&!siteProgress(s).delivery) continue
+        if(!careerDone(s,'secondSite')||key==='siteProfit'&&!careerDone(s,'siteDelivery')) continue
         break
       case 'marketLead':
         option.id=marketLeadProduct(s)
@@ -120,7 +120,7 @@ function parallelAdvice(s,goal,card) {
   if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
   const {need,funding}=goal
   const {room}=funding.line
-  const second=goal.key==='parallel'
+  const second=goal.key==='parallel'||goal.rebuild
   const more=second?'':panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
   const show=(tip,actions,details='')=>card('machines',title,tip,actions,details,more)
   if(s.remodel) return show('Erst den laufenden Umbau abschließen.',[link('Produktion','production')])

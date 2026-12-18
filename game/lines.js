@@ -233,6 +233,7 @@ function operateLines(s,dt) {
       l.state='Wartung'
       l.service=Math.max(0,l.service-dt)
       if(!l.service) {
+        finishManualService(s,l)
         press.health=100
         announce(s,'Linie '+l.id+' ist wieder einsatzbereit.','success','overlays','Linie '+l.id)
       }

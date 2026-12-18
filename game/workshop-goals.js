@@ -115,11 +115,14 @@ function workshopPurchases(s) {
 // Compare the same affordable basket at each supplier. The notch is the point at which stock runs out.
 function workshopSupplies(s) {
   const id=s.product,stock=stockForecast(s,id)
-  const {missing,pending}=purchaseWindow(s,stock)
+  const {missing,planned}=purchaseWindow(s,stock)
   const next=stockLocations(s,stock).inbound
-  const values=[['Vorrat',stock.qty],['Unterwegs',next],['Fehlt',missing||pending]]
+  const values=[['Vorrat',stock.qty],['Unterwegs',next],['Fehlt',missing]]
+  const short=Math.max(0,stock.needed-stock.qty-next)
+  const status=n=>n?tr('Fehlt')+' · '+n:'✓ '+tr('Bedarf gedeckt')
+  const orders=planned?row('Laufende Aufträge',status(short))+row('Folgeauftrag',status(missing-short)):''
   const material='<div class="workshop-stock">'+sampleImage(id,true)+'<div><b>'+products[id].material+'</b>'+
-    '<div>'+values.map(([label,n])=>'<span>'+label+' <b>'+n+'</b></span>').join('')+'</div></div></div>'
+    '<div>'+values.map(([label,n])=>'<span>'+label+' <b>'+n+'</b></span>').join('')+'</div></div></div>'+orders
   const quotes=materialQuotes(s,id)
   if(!quotes) return material
   const {rows,cover,qty}=quotes

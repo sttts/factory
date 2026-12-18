@@ -129,6 +129,21 @@ def play(engine, width, height):
               state.time=(state.month+1)*MONTH;monthEnd(state,true);checkChapters(state);updateUI(true)""")
         assert js("state.achievements.siteProfit.amount===52 && activeChapter(state)===4 && currentGoalKey(state)==='chain'")
 
+        # An ownership change leaves the first shipment earned. Reacquire a site within the profit lesson.
+        start('siteProfit', """
+            const p=plantAt(s,4)
+            tradeShares(s,p,51)
+            runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+            sellFinished(s,p)
+            p.owned=false
+            p.shares=50
+            checkSiteLedger(s)
+        """)
+        assert js("lessonSatisfied(state,'siteDelivery') && !careerOptions(state).has('secondSite')")
+        assert guide.locator('[data-step=siteProfit] .site-plans').is_visible()
+        click('sitePlan:buy')
+        assert js("currentGoalKey(state)==='siteProfit'")
+
         start('marketLead', """
             s.skills.push(1)
             s.month=2

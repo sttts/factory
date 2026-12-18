@@ -602,6 +602,7 @@ function selectOrder(s,order,source='manual') {
   // Only acceptance assigns a serial. Previewing a quote must leave both the offer and the company alone.
   const signed={...order}
   ensureLot(s,signed,source)
+  if(personalOrder(signed)) recordWorkshopLesson(s,'order')
   if(!s.job&&!s.orderQueue.length) return startJob(s,signed,source==='manager')
   s.orderQueue.push(signedOrder(s,signed))
   announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length,'info','order','queue')
