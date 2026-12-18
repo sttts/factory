@@ -14,7 +14,10 @@ setup = """([count,group,automatic])=>{
     s.purchase=null
     s.job.qty=6
     s.job.due=1
+
+    // Include the worn press in the technical mandate. Both founding presses start under manual care.
     s.presses[0].health=18
+    s.presses[0].auto=true
     buildDoor(s,6)
     if(count>s.workers.length) {
         for(let i=0;i<plots.length&&staffLimit(s)<count;i++) buyPlot(s,i)
@@ -156,7 +159,8 @@ def check(browser):
             print(count, group, automatic, clicks, report, flush=True)
             assert not report['forced'] and not report['repeated'], report
             assert report['count'] == count and report['month'] == 1 and report['wages'] > 0
-            assert report['approvals'] == (0 if automatic else routine)
+            assert report['approvals'] == (0 if automatic else routine), report
+            assert js("state.presses[0].serviceCount===1 && state.ledger.filter(e=>e.reason==='Wartung').length===1")
             result = [report[k] for k in ('wages', 'delivered', 'packed', 'sold')]
             if automatic:
                 assert result == manual
