@@ -140,7 +140,9 @@ test('the catalogue lists copied plans separately from machine savings and still
 test('new quotes never replace the displayed reservation at the turn of the month',()=>{
   const text=model(windows+`
     const s=startShift()
-    s.contracts[0]={...s.contracts[0],qty:84,price:4.43}
+
+    // The customer's negotiated price differs from the published November bid in the chart.
+    s.contracts[0]={...s.contracts[0],qty:84,price:4.42}
     selectOrder(s,s.contracts[0])
     monthEnd(s)
     s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
@@ -148,12 +150,13 @@ test('new quotes never replace the displayed reservation at the turn of the mont
   `)
 
   // The pending order keeps last month's price, separate from the new quote for the same product.
-  const [reservation,requests]=text.split('Anfragen gültig bis')
-  assert.match(reservation,/Vorgemerkt · 1[^]*84 × 4,43\sM/)
+  const [reservation,requests]=text.split('Direkt produzierbar')
+  assert.match(reservation,/Vorgemerkt · 1[^]*84 × 4,42\sM/)
   assert.doesNotMatch(reservation,/72 × Blechdosen|4,59\sM/)
   const quote=requests.split('</article>')[0]
   assert.match(quote,/data-offer="0"[^]*72 × Blechdosen[^]*4,59\sM je Stück[^]*data-action="accept:0" >In Warteliste aufnehmen/)
-  assert.doesNotMatch(quote,/4,43\sM/)
+  assert.match(quote,/Angebotspreis je Stück[^]*4,43\sM → 4,59\sM/)
+  assert.doesNotMatch(quote,/4,42\sM/)
 })
 test('retirement cannot silently switch the open personnel record to the replacement',()=>{
   const text=model(windows+`

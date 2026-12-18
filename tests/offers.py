@@ -49,6 +49,8 @@ def check_deals(page):
     book.locator('[data-action=autoOrder]').click()
     assert js('state.autoOrder && !state.autoBuy && !state.orderQueue.length')
     assert 'bevor das Material ausgeht' in preview.inner_text() and 'Automatik wartet' not in preview.inner_text()
+    book.locator('[data-fold="offer-0"] > summary').click()
+    book.locator('[data-fold="terms-0"] > summary').click()
     assert 'Gründerpreis' in book.inner_text()
     assert 'Als nächsten Auftrag annehmen' in book.inner_text()
 
@@ -167,6 +169,7 @@ def check_order_menu(page):
     queued = menu.locator('[data-stage=queued]')
     book.locator('[data-action="accept:1"]').click()
     book.locator('[data-fold="offer-0"] > summary').click()
+    book.locator('[data-fold="terms-0"] > summary').click()
     book.locator('[data-action="spot:0"]').click()
     book.locator('[data-action="spot:0"]').click()
     js('submitTender(state,10);updateUI(true)')
@@ -705,9 +708,10 @@ def check(engine):
         js("panels.replaceChildren();state.skills.push(1);showOffer(1)")
         assert book.locator('.offer-slip').first.get_attribute('data-offer') == '1'
         assert 'Geschätzter Gewinn' in book.inner_text()
-        assert book.locator('.primary-action').get_attribute('data-action') == 'accept:1'
+        assert book.locator('.primary-action').get_attribute('data-action') == 'prepare:1'
+        assert 'Ausbau prüfen' in book.locator('.primary-action').inner_text()
 
-        # Both routes commit to a real lot. Only the selected customer's contract gets the primary rim.
+        # Reserve deliberately even when the highlighted preparation still requires a new machine.
         assert book.locator('.picked [data-action="accept:1"][data-intent=accept]').is_enabled()
         assert book.locator('.picked [data-action="spot:1"][data-intent=accept]:not(.primary-action)').is_enabled()
         capture('first')
@@ -717,17 +721,19 @@ def check(engine):
         assert not book.locator('.primary-action:disabled').count()
         assert book.locator('[data-action="spot:0"]').is_hidden()
         book.locator('[data-fold="offer-0"] > summary').click()
+        book.locator('[data-fold="terms-0"] > summary').click()
         click('spot:0')
         assert js('state.orderQueue[0].product===1 && state.orderQueue[1].spot && state.orderQueue[1].qty===24 && state.job.qty===120')
 
-        # Six cards per page keep the complete catalogue usable in the end game.
+        # Each equipment group has its own six-card page and a stable ordering.
         js("""state.skills=products.map((p,i)=>i);state.orderQueue=[];showOffer()""")
         cards = book.locator('.offer-slip')
         ids = "()=>[...document.querySelectorAll('#win-product [data-offer]')].map(e=>+e.dataset.offer)"
-        assert js(ids) == js("""state.contracts.map((o,id)=>{
+        assert js(ids) == js("""()=>{const sorted=state.contracts.map((o,id)=>{
             const {months,net}=orderCost(state,o)
             return {id,rate:net/months}
-        }).sort((a,b)=>b.rate-a.rate).slice(0,6).map(row=>row.id)""")
+        }).sort((a,b)=>b.rate-a.rate).map(row=>row.id)
+        return [false,true].flatMap(b=>sorted.filter(id=>!!finishBudget(state,id)===b).slice(0,6))}""")
         assert not book.locator('.primary-action').count()
         capture('profit')
         before = js(ids)
@@ -735,17 +741,23 @@ def check(engine):
         old_rates = rates.all_text_contents()
         js('state.wage=160;updateUI(true)')
         assert js(ids) == before and rates.all_text_contents() != old_rates
-        assert rates.first.inner_text() == js("""() => {
+        first = book.locator('.offer-slip').first
+        first.locator('.bid-head').click()
+        first.locator('[data-fold^="terms-"] > summary').click()
+        expected_rate = js("""() => {
             const id=+document.querySelector('#win-product [data-offer]').dataset.offer
             const {net,months}=orderCost(state,state.contracts[id])
             return flowAmount(net/months,true)
         }""")
+        assert rates.first.inner_text() == expected_rate, (rates.first.inner_text(), expected_rate)
         click('offerSort:quick')
-        durations = js("("+ids+")().map(i=>orderCost(state,state.contracts[i]).months)")
+        durations = js("("+ids+")().map(i=>[!!finishBudget(state,i),orderCost(state,state.contracts[i]).months])")
         assert durations == sorted(durations)
         click('offerSort:all')
-        click('offerPage:1')
-        assert js(ids) == list(range(6, 12))
+        book.locator('[data-fold=plant-offers] > summary').click()
+        click('offerPage:2')
+        assert js(ids) == js("""()=>[...state.skills.filter(i=>!finishBudget(state,i)).slice(0,6),
+                                ...state.skills.filter(i=>finishBudget(state,i)).slice(6,12)]""")
 
         # Filter the entire circular, not just page two. A price update must not interrupt typing.
         field = book.get_by_role('searchbox', name='Filtern')
@@ -758,6 +770,8 @@ def check(engine):
         assert js(ids) == [1] and js('!state.orderQueue.length && state.job.product===0')
         js('state.contracts[1].price--;updateUI(true)')
         click('offerSort:profit')
+        book.locator('[data-fold="offer-1"] > summary').click()
+        book.locator('[data-fold="terms-1"] > summary').click()
         click('catalog:1')
         page.locator('#win-catalog [data-action=returnProduct]').click()
         assert field.input_value() == 'werkzeugkasten' and js(ids) == [1]

@@ -473,6 +473,9 @@ def play(browser, touch):
     if touch:
         # The receipt is in the new ledger period. Let that full month close before investing.
         advance(481)
+        # Choose the third lot personally before automatic sales can reserve more tins.
+        assert js('state.job.product===0 && !state.orderQueue.length')
+        js('state.autoOrder=false;updateUI(true)')
         assert js("""()=>{
             const r=reserveStatus(state)
             return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
@@ -491,6 +494,10 @@ def play(browser, touch):
 
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
+    if touch:
+        # Model a weak spot market so even a day-accurate 31-day run loses money.
+        spot_price = js('state.prices[1]')
+        js('state.prices[1]=3.10;updateUI(true)')
     legacy_chapter(2)
     goal('series')
     career()
@@ -524,9 +531,14 @@ def play(browser, touch):
     click('#win-guide [data-action="finishPlan:1"]')
     assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95') and js('state.money') == cash
     click('#planner [data-edit=order]')
-    assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length')
-    if not touch:
+    assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length'), js('[state.money,state.orderQueue]')
+    if touch:
+        # The market recovers. The contractual price is unchanged throughout the comparison.
+        js('price=>{state.prices[1]=price;updateUI(true)}', spot_price)
+    else:
         advance(476)
+        # Use the legacy quote on the loss route. Today's higher toolbox price covers even the late penalty.
+        js("state.sales[0].bids[1]=state.contracts[1].price=4.37;updateUI(true)")
     goal('series', 'followGoal:spot-1')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
@@ -565,6 +577,8 @@ def play(browser, touch):
     click('#win-product .primary-action[data-action="accept:1"]')
     assert js('state.job.product===0 && !state.runNotes?.sample')
     assert js('state.orderQueue.map(o=>[o.product,o.name,o.qty])') == [[1, buyer, qty]]
+    if touch:
+        js('state.autoOrder=true;updateUI(true)')
     close_windows()
     advance(605)
     goal('series', 'followGoal:order-' + str(js('state.orderQueue[0].lotId')))
@@ -620,6 +634,14 @@ def play(browser, touch):
         goal('order', 'reviewOffer:0')
         career()
         assert js("activeChapter(state)===0 && !careerOptions(state).has('invention')")
+
+        # Advance reservations change when the presses back up. Test the packaging recommendation at a real backlog.
+        js("""()=>{
+            const s=state,end=s.time+MONTH
+            while(s.time<end&&!s.lost&&workshopProject(s).tech!==9) tick(s,step/secondsPerDay)
+            updateUI(true)
+        }""")
+        assert js('!state.lost && workshopProject(state).tech===9')
         legacy_chapter(1)
         if js("state.guideTarget.key!=='invention'"):
             career('invention')

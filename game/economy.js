@@ -225,6 +225,10 @@ function localOffer(s,order) {
   return {...order,qty,due,extraDemand}
 }
 
+function canSeason(month) {
+  return (10+month)%12>=9
+}
+
 function refreshMarket(s) {
   s.trend=.25*Math.sin(s.month/8)+.12*Math.cos(s.month/3)
   s.demand=(1+s.trend)*(s.crisis>0?.56:1)
@@ -233,7 +237,7 @@ function refreshMarket(s) {
   const expansion={seed:(s.month+1)*19471}
   for(let i=0;i<products.length;i++) {
     const p=products[i]
-    const holiday=i===0&&[9,10,11].includes((10+s.month)%12)
+    const holiday=i===0&&canSeason(s.month)
     const cycle=.11*Math.sin(s.month/3+i*2)
     s.prices[i]=Math.round(p.price*sectorOutlook(s,i)*patentPremium(s,i)*pactPrice(s,i)*(1+cycle+(s.demand-1)*.52+(holiday?.22:0))*100)/100
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
@@ -248,7 +252,11 @@ function refreshMarket(s) {
     return annotateQuote(s,localOffer(s,{name:customers[1+Math.floor(random(i<classicCount?s:expansion)*4)],price,
       qty,product:i,due:s.month+contractMonths(qty,i)}))
   })
-  s.sales.unshift({month:s.month,prices:[...s.prices],costs:[...s.materials]})
+
+  // Keep the quoted price separately from the spot price, including the introductory floor.
+  const record={month:s.month,prices:[...s.prices],costs:[...s.materials],bids:s.contracts.map(o=>o.price)}
+  if(s.sales[0]?.month===s.month) s.sales.shift()
+  s.sales.unshift(record)
   if (s.sales.length>12) s.sales.pop()
 }
 
@@ -495,6 +503,7 @@ function monthEnd(s,networkPending=false) {
   renewCompanySigns(s)
   refreshMarket(s)
   standingMonth(s)
+  recordOfferMargins(s)
   openIndustries(s)
   if((s.month+1)%3===0&&s.loans.some(c=>!c.fixed)) announce(s,'Variable Zinsen werden im kommenden Monat neu festgesetzt. Heute wären es '+loanRate(s)+' %.','info','bank')
   factoryMonth(s,completed,closed)

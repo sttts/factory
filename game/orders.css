@@ -19,6 +19,53 @@
 .window .preparation button,.window .launch-card button,.window .offer-slip button { font-size:13px; padding:5px }
 .window .preparation .row,.offer-slip summary { font-size:13px }
 .offer-slip summary,.catalogSheet summary { color:#155951; cursor:pointer }
+
+/* The whole illustrated row opens an estimate. Only the controls below it can commit an order. */
+.bid-caption,.bid-history small,.offer-book [data-fold^="plant-offers"] > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap
+}
+.bid-caption { margin:6px 0; font-size:16px }
+.bid-caption small { font-size:13px }
+.offer-book .offer-slip { padding:0; border-radius:7px; border-left:1px solid #a68a60; background:linear-gradient(145deg,#fffdf5,#fff4d5) }
+.offer-book .offer-slip.queued { background:#e2f5d6 }
+.offer-book .offer-slip.picked { border:2px solid #b97415 }
+.offer-book .bid-head {
+  display:grid; grid-template-columns:clamp(36px,10vw,50px) minmax(0,1fr) max-content 10px;
+  align-items:center; gap:7px; padding:9px 10px 9px 7px; color:var(--ink); font-size:16px; list-style:none; line-height:1.2
+}
+.offer-book .bid-head::-webkit-details-marker { display:none }
+.offer-book .bid-head img { width:100%; height:auto; max-height:50px; object-fit:contain; border:none; background:none; float:none; margin:0 }
+.offer-book .bid-head small { display:block; font-size:13px; font-weight:normal; margin-top:2px }
+.offer-book .bid-head i { width:8px; height:8px; border:solid #345466; border-width:3px 3px 0 0; transform:rotate(45deg) }
+.offer-book details[open] > .bid-head i { transform:rotate(135deg) }
+.offer-book .bid-head:hover { background:#ffdf8c4d }
+.bid-total { font-size:17px; text-align:right; line-height:1.15 }
+.offer-book .bid-total .bid-unit { color:#405366; font-size:12px; margin-top:3px }
+.bid-total.build { color:#80511e }
+.bid-total.plus,.bid-result.plus,.bid-reason.plus { color:#116e51 }
+.bid-total.minus,.bid-result.minus,.bid-reason.minus { color:#a1321e }
+.bid-reason { grid-column:1/-1; border-top:1px solid #e5ca9d; padding-top:6px; font-size:14px }
+.bid-body { padding:8px; border-top:1px solid #d5ad76 }
+.bid-result { border-top:1px solid #d5ad76 }
+.bid-result .row { font-weight:800; font-size:15px }
+.bid-history { background:#fffefa; border:1px solid #dcc598; margin:6px 0; border-radius:5px; padding:4px 7px }
+.bid-history svg { display:block; width:100%; max-height:62px }
+.bid-history small { font-size:12px; color:#58432e; margin:3px 0 }
+.bid-history small span { background:#ffe59e; padding:0 3px }
+.offer-book [data-fold^="plant-offers"] { border:none; padding:0; margin-block:12px }
+.offer-book [data-fold^="plant-offers"] > summary {
+  background:linear-gradient(#fffbee,#ffe4aa); border:2px solid var(--ink); border-radius:6px;
+  color:var(--ink); padding:9px; font-weight:bold; font-size:15px; box-shadow:inset 0 -3px #152c422d,0 1px var(--ink)
+}
+.offer-book [data-fold^="plant-offers"] > summary b { margin-left:auto; background:#ffe099; border:1px solid #a87b42; padding:1px 7px; border-radius:12px }
+.offer-book [data-fold^="plant-offers"] > summary::after { content:'▸' }
+.offer-book [data-fold^="plant-offers"][open] > summary::after { content:'▾' }
+.offer-book [data-fold^="plant-offers"] > .group { display:flex; justify-content:space-between }
+@media(max-width:420px) {
+  .offer-book .bid-head { grid-template-columns:35px minmax(0,1fr) minmax(65px,auto) 8px; font-size:14px; gap:5px; padding:7px }
+  .offer-book .bid-head small { font-size:12px }
+  .offer-book .bid-total { font-size:15px; max-width:100px }
+}
 .sales-preview {
   background:#e5f4ed; border:1px solid #63948b; border-left:4px solid #287368;
   margin:6px 0 9px; padding:7px 9px; border-radius:7px; line-height:1.28;
