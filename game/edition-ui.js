@@ -229,6 +229,7 @@ function featureArticle(e) {
     case 'marketLead':
       stamp=product(e.product)
       lead=line(e.companyName,date(e.from),date(e.through),product(e.product),e.gap,tr(e.rival))
+      if(e.decisiveDelivery) lead+=' '+articleLine('evidence',4,e.decisiveDelivery.qty,tr(e.decisiveDelivery.name))
       break
     case 'managedPair':
       stamp=period(e.pair[0].months)
@@ -268,7 +269,7 @@ function editionEvidence(e) {
     case 'research': {
       const t=techniques[e.tech]
       const effect=t[5]?tr(t[5]):tr('Damit können wir '+products[techProduct(e.tech)].name+' herstellen.')
-      return [effect,e.lead&&articleLine('evidence',4,t[1]),articleLine('evidence',0)].filter(Boolean).join(' · ')
+      return [effect,e.lead&&articleLine('evidence',5,t[1]),articleLine('evidence',0)].filter(Boolean).join(' · ')
     }
     case 'upgrade':return e.benefit?tr(retrofitBenefit(e.benefit)):''
     default:return ''

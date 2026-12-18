@@ -416,7 +416,8 @@ def feature_pages(browser):
         printExtra(s,'resumption',{product:0,signed:2,deal:'bonus',name:'Eva'})
         printExtra(s,'recovery',{results:[-1,-1,-1,1,1,1]})
         printExtra(s,'takeover',{...site,rival:{site:4,month:2,units:42},contest:1})
-        printExtra(s,'marketLead',{product:9,rival:'Ast & Rein',from:0,through:2,gap:3})
+        printExtra(s,'marketLead',{product:9,rival:'Ast & Rein',from:0,through:2,gap:3,
+            decisiveDelivery:{name:'Kaufhaus Soll & Haben',qty:5}})
         printExtra(s,'magnate',{qty:7,decisive:site,site:4})
         const pages=s.editions.pages
         const title=pages.at(-1),selected={}

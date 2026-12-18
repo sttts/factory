@@ -97,6 +97,21 @@ function printExtra(s,kind,details) {
   return page
 }
 
+// Print a buyer only when removing that single delivery would cost the company the lead.
+function decisiveDelivery(s,race) {
+  function qualifies(bill) {
+    return bill?.month===race.through&&bill.product===race.product&&bill.qty>=race.gap&&bill.qty<=race.qty
+  }
+  if(qualifies(s.lastBill)) {
+    const {name,lotId,qty}=s.lastBill
+    if(name) return {name,lotId,qty}
+  }
+  for(const [name,client] of Object.entries(s.network.clients)) {
+    const bill=client.history?.find(qualifies)
+    if(bill) return {name,lotId:bill.lotId,qty:bill.qty}
+  }
+}
+
 // The ledger owns the qualification rules. Never recompute a historical result from today's portfolio.
 function printCareerFeature(s,event) {
   const key=event.key
@@ -104,6 +119,7 @@ function printCareerFeature(s,event) {
   const {month,key:source,...facts}=structuredClone(event)
   facts.earned=month
   let kind=key
+  if(key==='marketLead') facts.decisiveDelivery=decisiveDelivery(s,facts)
   if(key==='secondSite') {
     const plant=plantAt(s,event.site)
     if(plant?.builtMonth===s.month&&!plant.founder) kind='opening'
@@ -282,6 +298,8 @@ function validateEditions(s,fail) {
           e.pair[0].site===e.pair[1].site) fail()
         break
       case 'marketLead':
+        if(e.decisiveDelivery!==undefined&&(!name(e.decisiveDelivery?.name)||!whole(e.decisiveDelivery.qty)||
+          e.decisiveDelivery.qty<e.gap||e.decisiveDelivery.qty>e.qty)) fail()
         if(!product(e.product)||!whole(e.from)||e.through!==e.from+2||!name(e.rival)||!whole(e.gap)||!e.gap||!Array.isArray(e.races)||
           e.races.length!==3||!e.races.every((r,i)=>r?.month===e.from+i&&whole(r.qty)&&whole(r.units)&&r.qty>r.units)) fail()
         break
