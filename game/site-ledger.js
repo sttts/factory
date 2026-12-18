@@ -229,7 +229,12 @@ function checkSiteLedger(s) {
     if(s.siteLedger.second!==p.id) continue
     if(!careerDone(s,'secondSite')) careerFirst(s,'secondSite',siteFacts(p,run))
     if(!run.delivery) continue
-    if(!careerDone(s,'siteDelivery')) careerFirst(s,'siteDelivery',{...siteFacts(p,run),shipment:run.delivery})
+    if(!careerDone(s,'siteDelivery')) {
+      // The first delivery and the supply chain can share one physical lot and one newspaper story.
+      const chain=s.achievements?.chain
+      const eventId=chain?.shipment?.lot===run.delivery.lot?chain.eventId:undefined
+      careerFirst(s,'siteDelivery',{...siteFacts(p,run),shipment:run.delivery,eventId})
+    }
     if(run.months.length===3&&!careerDone(s,'siteProfit')) {
       const months=run.months.map(siteStatement),amount=siteTotal(months)
       if(amount>0) careerFirst(s,'siteProfit',{...siteFacts(p,run),months,amount})

@@ -286,6 +286,35 @@ def check(browser, touch):
         }
         return pictures.size===1
     }""")
+
+    # The same load can earn two lessons. A separate sale still deserves its own toast.
+    assert js("""()=>{
+        for(const separate of [false,true]) {
+            const s=state=startShift(state.identity),p=plantAt(s,1)
+            s.money=100000
+            tradeShares(s,p,100)
+            sellDepot(s,1,0,p.stock[0])
+            p.wholesale=false
+            operatePlant(s,p)
+            const heard=parties.get(s).heard.size
+            if(separate) sellDepot(s,1,0,1)
+            s.stock[0]=0
+            s.purchase=null
+            dispatchTrip(s,1,0,0,1)
+            while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+            s.feeder.qty=24
+            consumeInputs(s,0,s.presses[0],0)
+            const {siteDelivery,chain}=s.achievements
+            const shared=siteDelivery.shipment.lot===chain.shipment.lot
+            if(shared===separate||!coveredGoal(s,chain)||coveredGoal(s,siteDelivery)!==shared) return false
+            if(parties.get(s).heard.size!==heard+(shared?1:2)) return false
+            updateParty(s)
+            if(partyCard.hidden!==shared) return false
+            if(separate&&!partyStories.siteDelivery.includes(parties.get(s).story)) return false
+            dismissParty()
+        }
+        return true
+    }""")
     assert not errors, errors
     page.close()
     print(f'{width} newspaper priority, first pallet, audio, 32 plates, album, five variants, seven languages and silent restore OK')
