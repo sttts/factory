@@ -72,6 +72,7 @@ main { --zoom-gain:0px }
 
   /* Reserve room for a four-digit year and two-digit month in CJK system fonts. */
   #date { font-size:clamp(11px,3.55vw,14px) }
+  #date:is(:lang(ja),:lang(zh)) { letter-spacing:-.04em }
   header > #account { grid-column:span 3 }
   .window { bottom:5px; max-height:calc(100% - 10px) }
   .alarm,.notice { gap:4px }
