@@ -221,6 +221,30 @@ def play(browser, width, options):
     check_lesson('order')
     assert not js('state.job || state.orderQueue.length')
 
+    # The current job is fully stocked. Only its signed successor needs a second delivery.
+    show('supply', idle + """
+        s.contracts[1].qty=84
+        selectOrder(s,s.contracts[1])
+        s.stock[1]=84
+        selectOrder(s,{...s.contracts[1],spot:true,qty:120})
+    """, 'follow-up')
+    text = picture.inner_text()
+    assert all(label in text for label in ('Laufende Aufträge', '✓ Bedarf gedeckt', 'Folgeauftrag', 'Fehlt · 120')), text
+    assert js("""()=>{
+        if(!orderMaterials(state,72)) return false
+        for(let i=0;i<3600&&state.purchase;i++) tick(state,step/secondsPerDay,true)
+        state=deserialize(serialize(state))
+        panels.replaceChildren()
+        updateUI(true)
+        openPanel('guide')
+        return state.purchasesLearned===1 && purchaseWindow(state,stockForecast(state,1)).missing===48
+    }""")
+    check_lesson('paidStreak')
+    assert not guide.locator('[data-action="followGoal:vendors"]').count()
+    activate(guide.locator('[data-action="panel:career"]').first)
+    assert not career.locator('[data-goal=supply]').count()
+    assert active.get_attribute('data-goal') == 'paidStreak'
+
     show('supply', idle + 's.contracts[1].qty=84;selectOrder(s,s.contracts[1]);s.stock[1]=6;')
     assert 'Jetzt bestellbar · 72' in picture.inner_text() and 'Fehlt 78' in picture.inner_text()
     assert picture.locator('.workshop-track').evaluate_all("""bars=>bars.length===3&&

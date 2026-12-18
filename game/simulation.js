@@ -127,7 +127,10 @@ function serviceRate(s,p) {
 function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
   const cause=automatic?null:manualCause(s,'service',p)
-  if(!automatic) manualRoutine(s,'technical')
+  if(!automatic) {
+    manualRoutine(s,'technical')
+    if(!lessonSatisfied(s,'care')) p.manualService=true
+  }
   if(isFinisher(p.type)) s.finisherService=true
   p.service=serviceDuration(deviceActive(s,'spares'))
   p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
@@ -154,12 +157,20 @@ function machinePanel(s,p) {
   return i>=0?'press'+i:'overlays'
 }
 
+// Track the commissioned job, even if automatic service is toggled during the repair.
+function finishManualService(s,p) {
+  if(!p.manualService) return
+  delete p.manualService
+  recordWorkshopLesson(s,'care')
+}
+
 // Advance a service only once per machine, even if both posts are waiting on it.
 function servicePending(s,p,dt) {
   if(!(p.service>0)) return false
   p.state='Wartung'
   p.service=Math.max(0,p.service-dt*serviceRate(s,p))
   if (!p.service) {
+    finishManualService(s,p)
     p.health=100
     p.lastService=s.time
     p.serviceCount=(p.serviceCount||0)+1
@@ -244,6 +255,7 @@ function transport(s, dt) {
         else {
           c.pickup=0
           c.load = batch
+          if(s.job.source==='opening'&&!lessonSatisfied(s,'flow')) recordWorkshopLesson(s,'flow')
           if(s.localPress?.door!=null) startDoorTrip(s,c)
           if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
           activeStations(s)[1].buffer-=batch

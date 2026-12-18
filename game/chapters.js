@@ -41,8 +41,18 @@ function lessonWaived(s,key) {
   return key==='invention'&&!s.research&&year(s)>=lastStandardYear&&!careerDone(s,key)
 }
 
+// The opening lessons have no newspaper certificate. Keep their firsts independent
+// of the current floor layout. Deliveries already have a durable practice counter.
+function recordWorkshopLesson(s,key) {
+  if(s.trial||s.design||s.lost) return
+  const learned=s.workshopLessons??={}
+  learned[key]=true
+}
+
 function lessonSatisfied(s,key) {
-  if(key==='capital') return careerDone(s,'chapter3')||growthFinanced(s)
+  if(s.workshopLessons?.[key]===true) return true
+  if(key==='supply') return !!(s.purchasesLearned||s.careerChoices?.supply||careerDone(s,'buying'))
+  if(key==='capital') return careerDone(s,'chapter3')
   if((key==='series'||key==='parallel')&&careerDone(s,'paidDuo')) return true
   return careerDone(s,key)||lessonWaived(s,key)
 }
@@ -160,7 +170,7 @@ function checkIndependence(s,force=false) {
 }
 
 function checkRequirements(s,c) {
-  if(careerDone(s,c.key)||!c.needs.every(key=>lessonSatisfied(s,key))) return
+  if(careerDone(s,c.key)||!c.needs.every(key=>key==='capital'?growthFinanced(s):lessonSatisfied(s,key))) return
   const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
   const facts=proof?{eventId:proof.eventId}:{}
   if(c.key==='chapter3') Object.assign(facts,{amount:earnedWealth(s),halfYear:tradingWindow(s,6,'profit')})
@@ -181,7 +191,7 @@ function checkChapters(s) {
     if(result&&careerDone(s,'chapter3')&&!careerDone(s,'chapter4'))
       careerFirst(s,'chapter4',{site:result.site,works:result.works,eventId:result.eventId})
   }
-  syncCareerGoal(s,closing)
+  syncCareerGoal(s)
 }
 
 // The star and both career views switch from receipt count to the actual cash result together.
@@ -235,6 +245,12 @@ function periodBalance(s,n,field) {
 }
 
 function validateChapters(s,fail) {
+  const learned=s.workshopLessons
+  if(learned!==undefined&&(!learned||typeof learned!=='object'||Array.isArray(learned)||
+     Object.keys(learned).some(k=>!['flow','layout','order','care'].includes(k)||learned[k]!==true))) fail()
+  for(const p of [...s.presses,...s.objects,...s.lines]) {
+    if(p.manualService!==undefined&&(p.manualService!==true||!(p.service>0))) fail()
+  }
   if(s.lessonSerial!==undefined&&(!Number.isSafeInteger(s.lessonSerial)||s.lessonSerial<1)) fail()
   if(s.autoSupply!==undefined&&(!Number.isSafeInteger(s.autoSupply)||!products[s.autoSupply])) fail()
   const validLesson=id=>Number.isSafeInteger(id)&&id>0&&id<=s.lessonSerial

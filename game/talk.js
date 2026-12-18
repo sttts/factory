@@ -14,7 +14,7 @@ function sharedBreaks(s,shared,byOwner=true) {
   s.talks=shared
 
   // Changing the last setting can complete the lesson while the clock is paused.
-  if(!shared&&byOwner&&s.guideTarget?.key==='layout'&&openDoorCount(s)>1) syncCareerGoal(s)
+  if(!shared&&byOwner&&openDoorCount(s)>1) syncCareerGoal(s)
   if(!shared&&s.missedMeal&&s.month-s.missedMeal.month<=3) s.missedMeal.resolved??=s.month
 }
 function lunchWitness(s,w) {

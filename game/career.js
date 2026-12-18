@@ -175,10 +175,9 @@ function siteScore(s,key) {
   return (careerDone(s,key)?1:0)+' / 1'
 }
 function groupGoal(s) {
-  if(!careerDone(s,'chapter4')) {
-    const site=siteProgress(s)
-    if(!site) return {key:'secondSite'}
-    return {key:site.delivery?'siteProfit':'siteDelivery'}
+  if(!careerDone(s,'chapter4')&&!careerDone(s,'siteProfit')) {
+    if(!careerDone(s,'secondSite')) return {key:'secondSite'}
+    return {key:careerDone(s,'siteDelivery')?'siteProfit':'siteDelivery'}
   }
   if(!careerDone(s,'chain')) return {key:'chain'}
   if(!careerDone(s,'marketLead')&&marketLeadProducts(s).length) return {key:'marketLead'}
@@ -206,7 +205,7 @@ function passageCount(s) {
   return Number(openDoorCount(s)>1)+Number(!s.talks)
 }
 function passageAvailable(s) {
-  return openingCrossing(s)&&passageCount(s)<2
+  return !lessonSatisfied(s,'layout')&&openingCrossing(s)&&passageCount(s)<2
 }
 
 // The settings shortcut and the service reminder both start with the most worn installed drive.
@@ -226,7 +225,7 @@ function workshopOrder(s) {
 
 // The first cartload marks the handover from following the order to improving the passage.
 function followingFirstOrder(s) {
-  return foundingPassage(s)&&!s.cart.load&&!s.waiting&&!packedOnLine(s,s.job)
+  return !lessonSatisfied(s,'flow')&&foundingPassage(s)&&!s.cart.load&&!s.waiting&&!packedOnLine(s,s.job)
 }
 function passageLesson(s) {
   if(followingFirstOrder(s)) return {title:'Ersten Auftrag verfolgen',score:'',step:'flow'}
@@ -249,19 +248,16 @@ function workshopStep(s,goal=s.guideTarget) {
 }
 function workshopAction(s,order) {
   if(!order&&!workshopInvoice(s)) return 'order'
-  if(s.job&&!s.purchase&&!s.autoBuy&&!supervision(s,0,'buying')&&!dockMissing(s,s.product)) {
-    const stock=stockForecast(s,s.product)
-    const {missing}=purchaseWindow(s,stock)
-    if(missing&&purchaseLot(s,s.product,missing,stock.qty)) return 'supply'
-  }
-  return order&&workshopDrive(s)?'care':'review'
+  if(!lessonSatisfied(s,'supply')&&s.job&&!s.autoBuy&&!supervision(s,0,'buying')&&
+     !dockMissing(s,s.product)&&materialQuotes(s,s.product)) return 'supply'
+  return order&&!lessonSatisfied(s,'care')&&workshopDrive(s)?'care':'review'
 }
 
 // After the first personal payment, buying, service and the next offer are actions within the same three-order run.
 function workshopFocus(s) {
   if(personalWindow(s).length||workshopInvoice(s)) return 'paidStreak'
   const action=workshopAction(s,workshopOrder(s))
-  return action==='review'?'paidStreak':action
+  return action==='review'||action==='order'&&lessonSatisfied(s,'order')?'paidStreak':action
 }
 function currentGoalKey(s) {
   const key=s.guideTarget.key
@@ -281,9 +277,10 @@ function automaticGoal(s) {
 
   // The order and its payment belong to one lesson, as do the two overlapping runs.
   if(!careerDone(s,'chapter3')) {
-    if(!careerDone(s,'series')&&!careerDone(s,'paidDuo')) return {key:'series'}
-    if(!careerDone(s,'paidDuo')) return {key:productiveLines(s)<2?'parallel':'paidDuo'}
-    if(!growthFinanced(s)) return {key:'capital'}
+    if(!lessonSatisfied(s,'series')) return {key:'series'}
+    if(!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) return {key:'parallel'}
+    if(!careerDone(s,'paidDuo')) return {key:'paidDuo'}
+    return {key:'capital'}
   }
   return groupGoal(s)
 }
@@ -315,6 +312,7 @@ function ambitionSubject(s,key,product=s.product,choice) {
 }
 function chooseAmbition(s,key,product,choice) {
   const manual=key!=='auto'
+  if(manual&&lessonSatisfied(s,key)) return
   const target=ambitionSubject(s,key,product,choice)
   if(!target) return
 
@@ -326,37 +324,32 @@ function chooseAmbition(s,key,product,choice) {
   else delete s.ambition
 }
 
-// An automatic detour ends when its need disappears. A deliberate stretch goal stays pinned.
+// Resolution and reload consult the same permanent evidence as the picker. A receipt
+// for another subject must not dislodge a deliberately pinned experiment or plant.
 function automaticStepOver(s,goal) {
   if(!goal) return false
-  if(lessonWaived(s,goal.key)) return true
+  const {key,site,tech}=goal
+  if(lessonSatisfied(s,key)) {
+    if(s.ambition==='invention'&&tech!=null&&!hasTech(s,tech)&&!lessonWaived(s,key)) return false
+    return !s.ambition||site==null||s.achievements?.[key]?.site===site
+  }
   if(s.ambition) return false
 
-  if(goal.key==='secondSite'&&s.siteLedger?.second!=null) return true
-  if((goal.key==='siteDelivery'||goal.key==='siteProfit')&&goal.site!==s.siteLedger?.second) return true
-  if(expansionGoals.includes(goal.key)&&careerDone(s,'chapter4')) return true
-  if(growthGoals.includes(goal.key)&&careerDone(s,'chapter3')) return true
-  if(goal.key==='paidDuo'&&productiveLines(s)<2) return true
-
-  // Clearing a queue alone proves nothing. An opening that no longer helps must not strand the owner.
-  if(goal.key==='layout') return !passageAvailable(s)
-
-  if(goal.key==='invention'&&goal.tech!=null&&s.research?.id!==goal.tech) return hasTech(s,goal.tech)
-  return false
+  // Lost prerequisites change the next action. Only unfinished lessons can become unavailable.
+  if(key==='layout') return !passageAvailable(s)
+  if((key==='siteDelivery'||key==='siteProfit')&&site!==s.siteLedger?.second) return true
+  if(key==='paidDuo'&&!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) return true
+  if(expansionGoals.includes(key)&&careerDone(s,'chapter4')) return true
+  if(growthGoals.includes(key)&&careerDone(s,'chapter3')) return true
+  return key==='invention'&&tech!=null&&s.research?.id!==tech&&hasTech(s,tech)
 }
 
-// Refresh only a completed or unavailable lesson. The title ends guidance permanently.
-function syncCareerGoal(s,closing=true) {
+function syncCareerGoal(s) {
   const goal=s.guideTarget
+  if(!s.workshopLessons?.layout&&passageCount(s)===2&&(goal?.key==='layout'||openingCrossing(s)))
+    recordWorkshopLesson(s,'layout')
   const finishedStep=goal&&Object.hasOwn(workshopTitles,goal.key)&&goal.key!==workshopFocus(s)
-  const pendingStudy=s.ambition==='invention'&&goal?.tech!=null&&!hasTech(s,goal.tech)
-  if(!goal||finishedStep||goal.key==='layout'&&passageCount(s)===2||
-    independenceGoals.includes(goal.key)&&!pendingStudy&&careerDone(s,goal.key)||
-    goal.key==='paidDuo'&&careerDone(s,'paidDuo')||goal.key==='capital'&&closing&&lessonSatisfied(s,'capital')||
-    goal.key==='series'&&careerDone(s,'series')||automaticStepOver(s,goal)) {
-    chooseAmbition(s,'auto')
-    return
-  }
+  if(!goal||finishedStep||automaticStepOver(s,goal)) chooseAmbition(s,'auto')
 }
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
@@ -599,6 +592,20 @@ function restoreCareer(s,fail) {
     const item=p.firstDecision
     if(item!==undefined&&(!month(item?.month)||!natural(item.qty)||!Number.isFinite(item.amount)||
       !['express','sell','kit','produce'].includes(item.action))) fail()
+  }
+
+  // Older saves recorded decisions at commissioning. Check for actual completion
+  // before crediting a doorway or repair, and never replay an award during restore.
+  if(!s.workshopLessons) {
+    if(s.lastBill?.source==='opening'||s.job?.source==='opening'&&(s.cart.load||s.waiting||packedOnLine(s,s.job)))
+      recordWorkshopLesson(s,'flow')
+    if(openDoorCount(s)>1&&(!s.talks||careerDone(s,'stagger'))) recordWorkshopLesson(s,'layout')
+    if(s.routines?.counts.sales||s.careerChoices?.order||workshopOrder(s)||workshopInvoice(s)||personalWindow(s).length)
+      recordWorkshopLesson(s,'order')
+    if(s.routines?.counts.technical) {
+      const machines=[...s.presses,...s.objects,...s.lines]
+      if(machines.some(p=>p.lastService!=null)&&!machines.some(p=>p.service>0)) recordWorkshopLesson(s,'care')
+    }
   }
 
   // Preserve the selected subject even if a different buyer earned the first certificate.

@@ -27,7 +27,7 @@ function sitePlans(s) {
   }
   return plans
 }
-function secondSiteWidget(s,win) {
+function secondSiteWidget(s,win,key) {
   const plans=sitePlans(s)
   const route=plans[win.sitePlan]?win.sitePlan:plans.build?'build':'buy'
   const choice=(key,label)=>{
@@ -50,7 +50,7 @@ function secondSiteWidget(s,win) {
     row(gap<0?'Fehlbetrag':'Frei verfügbar',profitLabel(gap))
   const inspect=p?button('Beteiligungen','stakeAt:'+p.id):button('Bauland','lot:'+site.id)
   const income=gap<0?incomeStep(s):null
-  return sitePicture('secondSite',preview)+paragraph(gap<0?'Erst die Rücklage sichern.':goalStories.secondSite[1])+
+  return sitePicture(key,preview)+paragraph(gap<0?'Erst die Rücklage sichern.':goalStories.secondSite[1])+
     group(income?.action||'',inspect,link('Kassenbuch','account'))+
     panelFold('site-cost','Finanzbedarf · Schätzung',detail)+workshopVoice(s,'Die Bank finanziert auch zwei leere Hallen. Die Belegschaft hätte lieber Lohn.')
 }
@@ -67,9 +67,9 @@ function siteActions(id) {
 }
 
 // Until the first truck leaves, label the proposed route and never invent a load or a destination.
-function siteShipment(s,chain) {
+function siteShipment(s,key) {
   const ready=siteProgress(s)
-  const key=chain?'chain':'siteDelivery'
+  const chain=key==='chain'
   const lot=chain?chainProgress(s):ready?.shipment
   const sources=chain?allPlants(s).filter(p=>p.owned&&p.open):ready?[plantAt(s,ready.site)]:[]
   const route=lot||sources.map(p=>groupSupply(s,p)).find(r=>r&&(chain||r.from===ready.site&&r.to===0))
@@ -151,9 +151,10 @@ function siteResults(s,win,managed) {
       'Die Eröffnung war ein voller Erfolg. Jetzt fehlen nur noch die Einnahmen.')
 }
 function siteWidget(s,goal,win) {
-  switch(goal.key) {
-    case 'secondSite':return secondSiteWidget(s,win)
-    case 'siteDelivery':case 'chain':return siteShipment(s,goal.key==='chain')
-    case 'siteProfit':case 'managedPair':return siteResults(s,win,goal.key==='managedPair')
-  }
+  // Replacing a lost facility is a prerequisite of the open goal, never a new lesson.
+  const key=goal.key
+  const site=siteProgress(s)
+  if(key==='secondSite'||!site&&expansionGoals.includes(key)) return secondSiteWidget(s,win,key)
+  if(key==='siteDelivery'||key==='chain'||key==='siteProfit'&&!site.delivery) return siteShipment(s,key)
+  return siteResults(s,win,key==='managedPair')
 }

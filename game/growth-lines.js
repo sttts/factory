@@ -2,7 +2,7 @@
 
 // The same quote powers the illustrated blueprint, the detailed tools and the editable building plan.
 function lineGrowthAdvice(s,goal,card) {
-  if(goal.key==='paidDuo') return pairGrowthAdvice(s,goal,card)
+  if(goal.key==='paidDuo'&&!goal.rebuild) return pairGrowthAdvice(s,goal,card)
   return parallelAdvice(s,goal,(icon,title,tip,actions,details='')=>{
     const current=s.lines.find(l=>!l.done)
     const {line}=goal.funding||{}
@@ -15,7 +15,7 @@ function lineGrowthAdvice(s,goal,card) {
       '<small>'+products[product].name+'</small><small>'+status+'</small></div>'+
       '<div aria-hidden="true" class="'+(plan?'line-blueprint':'')+'"><canvas data-draw="'+machine+'"></canvas><i>›</i>'+
       '<canvas data-draw="'+bench+'"></canvas><i>›</i>'+sampleImage(product,false)+'</div></div>'
-    const picture='<section class="workshop-picture" data-step="parallel"><div class="growth-lanes">'+
+    const picture='<section class="workshop-picture" data-step="'+goal.key+'"><div class="growth-lanes">'+
       lane('Hauptlinie',s.job?'Fertigung':'Kein Auftrag',s.product,'main','table',false)+
       lane(label,state,goal.id,type,'bench',!current||building)+'</div>'+
       (line?growthBudget(s,line):details)+'</section>'

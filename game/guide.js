@@ -107,7 +107,11 @@ function selectedGoal(s,choices) {
     if(site!=null&&siteProgress(s)?.site!==site) return gone()
     return {...goal,score:siteScore(s,key)}
   }
-  if(key==='paidDuo') return productiveLines(s)>=2?count(paidDuoProgress(s,true),2):gone()
+  if(key==='paidDuo') {
+    if(productiveLines(s)>=2) return count(paidDuoProgress(s,true),2)
+    if(!lessonSatisfied(s,'parallel')) return gone()
+    return {...count(0,2),rebuild:true,id:s.lines.find(l=>!l.done)?.product??s.product}
+  }
   if(key==='paidStreak') return {...goal,...paymentProgress(s,personalWindow(s))}
   if(key==='invention'||key==='modernize') {
     const project=key==='invention'?workshopProject(s,tech,machine):modernizationPlan(s,machine)
@@ -160,7 +164,7 @@ function goalFunding(s,goal) {
     for(const step of researchPath(s,id).steps) if(step!==s.research?.id) studies.add(step)
   }
   let price=0,recurring=0,lot,upgrade
-  if(key==='parallel'||key==='third') {
+  if(key==='parallel'||key==='third'||goal.rebuild) {
     if(s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
     const line=parallelBudget(s,goal.id)
     return {line,required:line.required,price:line.cost,profit:line.profit}

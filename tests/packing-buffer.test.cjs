@@ -33,6 +33,12 @@ test('a larger parts buffer counts only after comparable work on the same real o
     const e=s.achievements.buffer
     flags.push(!packingBufferGoal(s),!s.packingTrial,e.lotId===s.job.lotId,e.product===1,e.fromTarget===4,e.toTarget===6,
       e.beforeWait===before.wait,e.afterWait===after.wait,after.wait<before.wait,after.qty>before.qty)
+
+    // The comparison remains earned even if the owner later reduces the buffer.
+    setProductionReserve(s,null,'small')
+    s=deserialize(serialize(s))
+    chooseAmbition(s,'buffer')
+    flags.push(lessonSatisfied(s,'buffer'),!packingBufferGoal(s),currentGoalKey(s)!=='buffer')
     flags
   `)
   assert.ok(results.every(Boolean),JSON.stringify(results))
