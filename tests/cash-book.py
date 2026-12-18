@@ -44,7 +44,9 @@ def check(browser, phone):
     def check_layout():
         assert account.evaluate("""el=>{
           const c=el.querySelector('.content')
-          return c.scrollWidth<=c.clientWidth+1&&
+          const fits=row=>row.scrollWidth<=row.clientWidth+1
+          const figures=c.querySelectorAll('.flow-report .row,.cash-report .row,.cash-change')
+          return fits(c)&&[...figures].every(fits)&&
             [...c.querySelectorAll('.cash-report button')].every(b=>buttonHelp(b))
         }"""), account.inner_text()
 

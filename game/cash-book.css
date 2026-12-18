@@ -32,7 +32,7 @@
 .cash-item,.cash-total { justify-content:space-between; padding:4px 0 }
 .cash-total { padding:5px 7px; font-size:14px; font-weight:750; border-top:1px solid #bca173; background:#f3e5c4 }
 .cash-page+.cash-total,.cash-incomplete+.cash-total { border-block:3px double #887145; background:#fff9e6; font-size:16px }
-.cash-report b { white-space:nowrap }
+.cash-report b { flex:none; white-space:nowrap }
 .cash-report .cash-change { overflow-wrap:normal }
 .cash-report :is(span,strong),.account .row>span { overflow-wrap:anywhere; min-width:0 }
 .cash-advice { align-items:start; gap:9px; margin:8px 0; font-size:14px; line-height:1.28 }
@@ -42,7 +42,6 @@
 .cash-advice b { color:#8f3821 }
 @media (max-width:400px) {
   .cash-report summary,.cash-total { font-size:13px; padding:6px 4px; column-gap:4px }
-  .cash-report summary:has(.cash-change) { grid-template-columns:9px minmax(0,1fr) auto 4em }
   .cash-change { font-size:11px }
   .window.account .cash-switch button { padding:4px 3px }
   .cash-advice .hilde-portrait { flex-basis:38px }
