@@ -221,26 +221,14 @@ function careerRemark(s,goal,step) {
     supply:['Lager','„Ich kann Platz im Regal schaffen. Im Fahrplan leider nicht.“'],
     layout:['Transport',s.doorWork?.length?'„Der Einzige, der noch in der Tür steht, ist der Maurer.“':
       openDoorCount(s)>1?'„Zwei Türen, Chef. Jetzt machen alle gleichzeitig Pause und beide sind frei.“':
-      '„Sie wollten die Wege kürzer haben. Ich hätte da eine Wand im Verdacht.“'],
-    gain:['Verpackung','„Wenn Sie vor und nach dem Umbau gleich lange zählen, helfe ich sogar beim Zählen.“'],
-    automatic:['Verpackung','„Zwölf Stück am Stück. Nach dem elften bitte noch nicht den Stecker ziehen.“'],
-    retrofit:['Fertigung','„Ein Motor im Katalog hat hier noch nie eine Schicht übernommen.“'],
-    duo:['Verpackung','„Zwei Sorten gleichzeitig? Gut, dass ich die zweite Rolle Etiketten behalten habe.“'],
-    employer:['Transport','„Einmal lächeln kann ich. Drei Monate lang hätten wir gern bessere Bedingungen.“']
+      '„Sie wollten die Wege kürzer haben. Ich hätte da eine Wand im Verdacht.“']
   }[step||key]
   const lines={
     parallel:'„Eine zweite Linie! Ich habe Ihren Einfall schon mal zu Papier gebracht. Sie waren gerade außer Haus.“',
-    third:'„Die dritte Linie hätte Platz im Briefkopf. In der Halle messen wir lieber nach.“',
-    buying:'„Beim dritten Wareneingang dürfen Sie sich zum Einkaufsexperten erklären. Ich zähle mit.“',
-    delegated:'„Dreimal haben Sie selbst bestellt. Sie wollten sicher nur wissen, worauf es beim Bewerbungsgespräch ankommt.“',
     order:'„Der Kunde schreibt »dringend«. Ich habe nachgesehen, ob er auch »lukrativ« meint.“',
     paidStreak:step==='review'&&workshopInvoice(s)?'„Für »bezahlt« habe ich einen Stempel, Chef. Den Haken gibt’s nur bei positivem Cashflow.“':
       '„Drei Rechnungen, Chef. Wenn nach allen Kosten Geld übrig ist, rahme ich den Kontoauszug ein.“',
-    paidCash:s.settlements.rows.length?'„Der Kunde hat bezahlt. Jetzt sehen wir nach, wem das Geld gehört.“':'',
-    brand:'„Ihr Name auf der Ware, Chef. Die Reklamationen finden uns dann auch ohne Briefkopf.“',
     invention:'„Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.“',
-    control:'„Mit 51 Prozent dürften Sie dort sogar das letzte Wort haben. Ich meine, nach mir.“',
-    profit:'„Umsatz klingt prächtig. Darf ich vor dem Applaus die Kosten abziehen?“',
     series:'„Das zweite Produkt ist erst dann ein Erfolg, wenn jemand dafür bezahlt. Möglichst jemand von außerhalb.“',
     capital:'„Die erste Tausend wollten Sie selbst verdienen. Die Bank habe ich wieder ausgeladen.“'
   }

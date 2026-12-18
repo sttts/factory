@@ -248,40 +248,43 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("for(let i=0;i<60*65&&state.research;i++) tick(state);updateUI(true)")
     assert js('state.skills.includes(1)')
 
-    # A pending bid is unavailable. A minority stake discounts the bidder's next majority.
+    # A pending bid is unavailable. Each chapter offers only its own live lessons.
     js("""state.money=10000;tradeShares(state,plantAt(state,1),10);
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
     goal.click()
     page.locator('#deskMenu [data-destination=guide]').click()
-    assert js('guidePlant(state).p.id!==1')
+    assert js('sitePlans(state).buy.p.id!==1')
+    assert not js("careerOptions(state).has('secondSite')")
+    js("""state.earlierFirsts=['chapter1','chapter2'];chooseAmbition(state,'auto');updateUI(true)""")
     assert js("careerOptions(state).has('series')")
-    js("chooseAmbition(state,'series');updateUI(true)")
     assert goal.get_attribute('data-goal') == 'series'
-    js("plantAt(state,1).offer=null;chooseAmbition(state,'control');updateUI(true)")
-    assert js('guidePlant(state).price===stakeValue(plantAt(state,1),41)')
-    assert primary.get_attribute('data-action') == 'followGoal:site-1'
+    js("""state.earlierFirsts.push('chapter3');plantAt(state,1).offer=null;
+          chooseAmbition(state,'auto');updateUI(true)""")
+    assert goal.get_attribute('data-goal') == 'secondSite'
+    panel.locator('[data-action="sitePlan:buy"]').click()
+    assert js('sitePlans(state).buy.price===stakeValue(plantAt(state,1),41)')
     before = js('state.money')
-    primary.click()
+    panel.locator('[data-action="stakeAt:1"]').click()
     assert js('state.money') == before and panel.count() == 1
     page.locator('#win-plant [data-action="shares:41"]').click()
+    js("checkChapters(state);updateUI(true)")
     goal.click()
     page.locator('#deskMenu [data-destination=guide]').click()
-    # The first takeover unlocks delegation. Further takeovers remain an explicit choice.
-    js("chooseAmbition(state,'director');updateUI(true)")
+    assert goal.get_attribute('data-goal') == 'siteDelivery'
+    assert panel.locator('[data-action="manageSite:1"]:visible').is_visible()
     panel.locator('[data-fold=guide-stages] > summary').click()
-    assert goal.get_attribute('data-goal') == 'director' and '1 / 7' in panel.inner_text()
-    assert primary.get_attribute('data-action') == 'visit:1'
-    js("chooseAmbition(state,'control');updateUI(true)")
-    assert 'Nächste Mehrheit' in panel.inner_text() and '1 / 7' in panel.inner_text()
-    js("""chooseAmbition(state,'auto');state.money=100000;
-          for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
-          updateUI(true)""")
-    assert 'Factory Tycoon' in panel.locator('.magnate').inner_text() and '7 / 7' in panel.inner_text()
+    assert '1 / 7' in panel.inner_text()
 
-    # Choosing the next market explicitly keeps the prior chapter independent of the title.
-    js("chooseAmbition(state,'lead',marketChallenge(state).product);updateUI(true)")
-    primary.click()
+    # Check the regular market window before a seventh majority permanently closes the guide.
+    js("state.earlierFirsts.push('chapter4');chooseAmbition(state,'marketLead');updateUI(true)")
+    panel.locator('[data-step=marketLead] + p + .group [data-action^="volumes:"]').click()
     assert page.locator('#win-volumes').is_visible()
+    js("""panels.replaceChildren();chooseAmbition(state,'magnate');state.money=100000;
+          for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
+          openPanel('guide');updateUI(true)""")
+    assert 'Factory Tycoon' in panel.inner_text() and '7 / 7' in panel.inner_text()
+    assert panel.locator('.title-stakes .won').count() == 7
+
     # A real jam must go away as soon as the cart moves again.
     page.set_viewport_size({'width': 390, 'height': 844})
     notice = page.locator('#notifications .jam [data-panel=order]').first
@@ -315,17 +318,17 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # The next majority is affordable today, but payroll would take us into the red.
     js("""panels.replaceChildren();state=startShift(state.identity);
-          state.skills.push(1);state.deliveries=1;state.money=guidePlant(state).price+1;
-          chooseAmbition(state,'control');updateUI(true)""")
+          state.skills.push(1);state.deliveries=1;state.money=linkedPlant(state).price+1;
+          state.earlierFirsts=['chapter1','chapter2','chapter3'];chooseAmbition(state,'auto');updateUI(true)""")
     goal.click()
     page.locator('#deskMenu [data-destination=guide]').click()
     before = js('state.money')
-    assert primary.get_attribute('data-action') == 'followGoal:order-1'
-    panel.locator('[data-fold=funding-control] > summary').click()
-    assert panel.locator('.loss').is_visible()
+    panel.locator('[data-action="sitePlan:buy"]').click()
+    assert panel.locator('[data-action="followGoal:order-1"]').is_visible()
+    panel.locator('[data-fold=site-cost] > summary').click()
+    assert panel.locator('[data-step=secondSite] .loss').is_visible()
     js("state.job=null;updateUI(true)")
-    assert primary.get_attribute('data-action') == 'followGoal:compare'
-    primary.click()
+    panel.locator('[data-action="followGoal:compare"]').click()
     assert page.locator('#win-product [data-action="offerSort:profit"]').get_attribute('aria-pressed') == 'true'
     assert js('state.money') == before and not js('state.orderQueue.length')
 
@@ -337,7 +340,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         if kind == 'order':
             page.locator('#win-order .order-slip').click()
         assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
-    assert goal.get_attribute('data-goal') == 'control'
+    assert goal.get_attribute('data-goal') == 'secondSite'
     assert alert.get_attribute('data-action') == 'followGoal:dock'
     alert.click()
     assert page.locator('#win-water [data-action="buildDock"]').is_enabled() and js('state.money===1200')
@@ -456,13 +459,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         setHints('off')
         panels.replaceChildren()
         state=startShift(state.identity)
-        chooseAmbition(state,'automatic')
+        chooseAmbition(state,'paidStreak')
         openPanel('career')
         updateUI(true)
     }''')
     preview = page.locator('#win-career [data-action="goalPreview:layout"]')
-    if not preview.is_visible():
-        page.locator('#win-career [data-fold=all-goals] > summary').click()
+    assert preview.is_visible()
     assert preview.evaluate('b=>buttonHelp(b)') == 'Zielvorschau · Ersten Auftrag verfolgen'
     preview.click()
     proposal = page.locator('#win-goalPreview')
@@ -487,17 +489,18 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     panel.locator('[data-action=guidePick]').click()
     assert page.locator('#win-career .goal-list').is_visible()
     assert js('JSON.stringify(state.guideTarget)') == before
-    if not page.locator('#win-career [data-action="ambition:automatic"]').is_visible():
-        page.locator('#win-career [data-fold=all-goals] > summary').click()
-    page.locator('#win-career [data-action="ambition:automatic"]').click()
-    assert goal.get_attribute('data-goal') == 'automatic'
+    assert not page.locator('#win-career [data-action="ambition:automatic"]').count()
+    page.locator('#win-career [data-action="ambition:paidStreak"]').click()
+    assert goal.get_attribute('data-goal') == 'paidStreak'
 
     # Only new progress on this goal animates the star once.
     assert js("""()=>{
-        state.job.autoPacks=4
+        const bill={product:0,name:'Kaufhaus Soll',amount:40,mainMargin:10,qty:12,spot:true,month:0}
+        ensureLot(state,bill,'manual')
+        settleCustomer(state,bill)
         updateUI(true)
         const star=$('#guide svg'), animations=star.getAnimations()
-        if(animations.length!==1||$('#guide').dataset.score!=='4 / 12') return false
+        if(animations.length!==1||$('#guide').dataset.score!=='1 / 3') return false
         animations[0].cancel()
         updateUI(true)
         return !star.getAnimations().length

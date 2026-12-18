@@ -91,7 +91,7 @@ function industryGuide(s) {
 }
 
 function siteGuide(s) {
-  const p=s.network.plants.filter(p=>p.owned).at(-1)
+  const p=plantAt(s,s.siteLedger?.second)||allPlants(s).find(p=>p.owned&&p.open)
   const powers=paragraph('Ab 51 % entscheidest du über Produktion, Personal und Lieferungen.')
   const compare=button('Übernahmekandidaten','groupView:bids')
   if(!p) return powers+group(compare)
@@ -101,7 +101,7 @@ function siteGuide(s) {
 }
 
 function empireGuide(s) {
-  const id=s.product
+  const id=marketLeadProduct(s)
   const share=marketShare(s,id).percent
   const sector=products[id].sector||'classic'
   const {trend}=sectorReport(s,sector)

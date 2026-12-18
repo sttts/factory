@@ -89,17 +89,6 @@ function secondProduct(s) {
   return s.skills.find(id=>id!==0&&id!==s.foundingProduct)
 }
 
-// Quote only the missing shares. A pending bid blocks trading at that plant.
-function guidePlant(s) {
-  let best
-  for(const p of s.network.plants) {
-    if(!p.open||p.owned||p.offer) continue
-    const price=stakeValue(p,51-holding(p))
-    if(!best||price<best.price) best={p,price}
-  }
-  return best
-}
-
 const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestellen',care:'Maschine warten'}
 
 // Save identifiers, never the translated headline, current quote or an object reference.
@@ -537,12 +526,11 @@ function marketRace(s,product,report=marketShare(s,product)) {
     through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
 }
 function checkLead(s,product,site=0) {
-  if(careerDone(s,'lead')&&!(s.guideTarget?.key==='lead'&&s.ambitionAt===product)) return
+  if(careerDone(s,'lead')) return
   const race=marketRace(s,product)
   if(race.lead) careerFirst(s,'lead',{...race,site})
 }
 function checkRollingLead(s) {
-  if(s.guideTarget?.key==='lead') checkLead(s,s.ambitionAt)
   if(careerDone(s,'lead')) return
   for(const m of s.volumes) for(const row of [m.main,m.branches]) {
     for(const id of Object.keys(row)) {
