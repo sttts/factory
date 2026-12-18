@@ -1,28 +1,31 @@
 # Workshop goals and celebrations
 
-The [five career chapters](../CONCEPT.md#from-workshop-owner-to-industrial-tycoon) group learning and financial goals. Milestones supply stories for the newspaper, celebrations and the album. An event may serve both purposes. A milestone alone never changes the selected goal.
+The [five career chapters](../CONCEPT.md#from-workshop-owner-to-factory-tycoon) define every learning goal. The [newspaper catalogue](../CONCEPT.md#newspaper-milestones) specifies the events and evidence for each story. Milestones supply stories for the newspaper, celebrations and the album. An event may serve both purposes. A milestone alone never changes the selected goal.
 
 ## Choosing and completing a goal
 
-1. **Suggest a decision.** Start with something useful in this company, at this site, with its current people, equipment and cash. Show the expected effect, cost, trade-off and a direct route to the action. Offer up to two useful alternatives.
+1. **Suggest a decision.** Start with something useful in this company, at this site, with its current people, equipment and cash. Show the expected effect, cost, trade-off and a direct route to the action. Offer up to two useful alternatives from that chapter.
 2. **Remember the selection.** Keep one active goal per company, including its subject and completion rule. An automatic first suggestion gets the same protection as a manual choice. The star, guide and career card share that selection. A better quote, a temporary shortage, a new chapter or an emergency can change the advice alongside it. They cannot change the active goal. When a target becomes impossible, explain why and offer a deliberate switch.
 3. **Track the decision and the outcome separately.** An order, assignment, policy change or approved plan can establish the player’s part. A later receipt, completed course, handover or measured improvement supplies the result. Inspecting a panel, opening a plan or waiting out a queue is insufficient. While the outcome is pending, show the expected date or remaining work. Let the player pursue something else without losing credit.
 4. **Recognize earlier work.** Evaluate evidence across the company’s history, including work begun before the goal was suggested. A relevant decision taken directly in the factory counts just like one made through the guide. Record off-goal achievements without redirecting the star. Skip already completed tasks. An old save can prove a result even when it cannot identify who ordered it. Preserve that result without inventing a manual action, replaying a party or requiring someone to dismantle a working installation.
-5. **Choose again only on completion or explicit replacement.** Recalculate suggestions at that point. A company with no useful decision available can show its completed chapter and offer a choice of ambitions. Keep the career optional and let the player build, research, expand and buy shares in any order.
+5. **Choose again only on completion or explicit replacement.** Recalculate suggestions at that point. If no useful decision is available, show progress and the next relevant date. Retire a superseded selection on load while preserving the original evidence. Keep the career optional and let the player build, research, expand and buy shares in any order.
 
 ## What belongs in each counter
 
+These examples describe evidence for the chapter lessons. Use the same evidence in the goal and its preview.
+
 | Decision | Evidence of success | What can happen without the player |
 | --- | --- | --- |
-| Clear the first bottleneck | A route, layout or break change followed by a measured improvement under comparable demand | Two colleagues finish chatting and the trolley moves |
-| Choose a profitable follow-up | A customer order the player chose settles with a positive margin | The prepaid opening order ships or the sales team renews it |
-| Arrange three purchases | Three distinct, necessary manual orders reach the receiving bay | An automatic restock arrives |
-| Train a colleague | The employee completes the assigned course | Experience rises during ordinary work |
-| Commission research | The company finishes a project it funded, even if it started before this chapter | An industry standard becomes freely available |
-| Run two products together | Two distinct lines each pack an item for different products during overlapping runs | A single packing table changes its recipe |
-| Delegate purchasing | Appoint a buyer and authorize execution within agreed limits | The buyer subsequently orders supplies |
+| Improve cart access | Staggered breaks and a completed second door in either order | Two colleagues finish chatting and the trolley moves |
+| Choose a follow-up order | The owner accepts an offer | The opening order ships or the sales team renews it |
+| Reorder materials | A necessary manual purchase reaches the receiving bay | An automatic restock arrives |
+| Automate routine work | Buying, order acceptance and machine care are all enabled | A supplier calls with a new offer |
+| Invest in the future | The company finishes research it funded | An industry standard becomes freely available |
+| Make both lines profitable | Positive margins on two paid lots for different products from overlapping runs on distinct lines | A single packing table changes its recipe |
+| Get the new factory working | A paid shipment or actual use of its output at the founding works under current control | A truck parks at the gate |
+| Master the supply chain | A second works consumes a traced intermediate made at the first | Purchased stock is forwarded unchanged |
 
-The [financial challenges](../CONCEPT.md#can-the-workshop-pay-its-own-way) can occupy the star when the player can influence the outcome. Link directly to the order comparison, supplier terms or production change that matters. A balance, warning or calendar deadline alone belongs alongside the goal. Show the effect of earlier choices even when a manager now handles routine work.
+Use the [cash calculation](../CONCEPT.md#can-the-workshop-pay-its-own-way) when the owner needs to compare offers, supplier terms or production costs. Show the effect of earlier choices even when a manager now handles routine work.
 
 New companies start with automatic order acceptance, purchasing and maintenance off. All three are available immediately. Preserve the settings in existing saves. For [chapter one](../CONCEPT.md#1-first-profits), record who accepted each order at the time of acceptance. Later changes to automation leave that fact intact.
 
@@ -40,23 +43,24 @@ New companies start with automatic order acceptance, purchasing and maintenance 
 ## Milestones and investment advice
 
 - The first customer pays 32 M extra as soon as the first 24 units are loaded by the end of December. The full order still has its original due date. This is a rush fee paid to the company.
-- A profitable month, a positive operating quarter and a cash reserve are financial goals. Reaching one for the first time may also earn a celebration. The quarter sums operating cash in the three latest closed months. Borrowing, asset transactions and the current partial month do not count. The reserve covers three months without receipts plus purchasing commitments. The half-year comparison uses the six most recent plant results.
+- Celebrate the first profitable month. A positive operating quarter informs investment advice. It sums operating cash in the three latest closed months. Borrowing, asset transactions and the current partial month do not count. The [reserve lesson](../CONCEPT.md#protect-the-next-three-months) tracks three uninterrupted months above or at the protected amount. The half-year comparison uses the six most recent closed results.
 - Four deliveries to one customer mean three repeat orders. Five punctual contracts in a row earn a separate certificate. Spot sales do not affect that streak.
-- A purchasing lesson counts the first manually ordered receipt against a material shortfall per production run. Deduct reserved stock and account for inbound goods before judging the need. If the last 18 sheets cover the last 18 toolboxes, there is nothing spare for a queued, earmarked or automatically repeating order. Buying for that next run counts when its truck arrives, even after the first run ends. Starting supplies, automatic purchases and splitting one order earn no extra credit. At three receipts Hilde can offer a purchasing manager when payroll permits it. Preserve existing automation settings.
-- Staff satisfaction averages three month-end staff surveys. Throughput needs a measured improvement of at least 20% from a nonzero baseline. Capital growth uses the founding net worth, which already includes machines and prepaid stock.
-- Recommend a second line after two consecutive profitable paid main orders, a positive quarter, a viable lot, staffing and three months of working capital. Quote the chosen product. For a third, first prove profit on the same overlapping runs on the existing lines, a positive half-year, an improvement to the workshop and demand. Continue observing new pairs after the first simultaneous production award. These checks govern advice. They never disable a viable manual plan.
-- For the fourth chapter, show the first production, dispatch or sale at another site during the current period of control. Accept an owner-run site and a director-run site equally. Record hiring a director as its own distinction.
+- For Hilde’s buyer suggestion, count the first manually ordered receipt against a material shortfall per production run. Deduct reserved stock and account for inbound goods. If the last 18 sheets cover the last 18 toolboxes, there is nothing spare for a queued or repeating order. Buying for that next run counts when its truck arrives, even after the first run ends. Starting supplies, automatic purchases and splitting one order earn no extra credit. At three receipts Hilde can offer a buyer when payroll permits it.
+- Staff satisfaction, personal training, a measured throughput record and hiring a director can earn keepsakes. They carry no independent goal cards.
+- Follow the [expansion checks](../CONCEPT.md#3-the-growing-business) before recommending a second line. Expanding further is optional. The [second factory](../CONCEPT.md#4-from-one-factory-to-a-group) can operate under the owner or a director. Keep the contribution of each site and the ownership period with the evidence.
 
 ## Acceptance cases for the revised guide
 
 The [career verification record](career-verification.md) and [earlier playthroughs](motivation-verification.md) document previous versions. Use the following cases to check the revised rules.
 
-- **Horst Zink’s injury.** Select manual purchasing at 2 of 3. With 54 of 60 toolboxes loaded and the last six on the forklift, trigger a cut. The alert names Horst and opens first aid. The order shows 54 of 60. The star stays at 2 of 3 before, during and after the stoppage, whether the player intervenes or waits. Reload during the incident and repeat on touch.
+- **Horst Zink’s injury.** Select **Run a profitable workshop** with two of three personal orders paid. With 54 of 60 toolboxes loaded and the last six on the forklift, trigger a cut. The alert names Horst and opens first aid. The order shows 54 of 60. The star stays at 2 of 3 before, during and after the stoppage, whether the player intervenes or waits. Reload during the incident and repeat on touch.
 - **Hands off.** Verify that a new company has all three switches off. Let the first order run. Celebrate the first product and keep the personal order count at zero. Switch on automatic sales immediately and check that profitable automatic orders still leave it at zero.
 - **Three personal orders.** Settle a profitable opening contract, one profitable personal order and one automatic sale. One order fills a slot. Enable automatic purchasing and maintenance, choose two more profitable orders yourself and reload before the last payment. Only that payment completes chapter one. Repeat with a loss on the second personal order and verify that the combined operating result still decides the outcome.
 - **Ahead of the guide.** Commission research before its suggestion, change goals, save, then finish the project. Give credit once. Repeat with the industry standard alone. Both companies may use the technology, only the first earns research credit.
 - **Financial setback.** While preparing a second line, let payroll consume the reserve. Keep the line and its progress visible, update the missing amount and offer a useful action. Restore the reserve and verify that the investment still requires approval.
 - **Three profitable orders, empty till.** With cash contributions of 38, 24 and 17 M after direct expenses and 52 M of other bills, forecast +27 M. Keep the counter at 2 of 3 until the last customer pays. Delay that payment past a further 30 M payroll. The actual result is −3 M even if all three margins stay positive. A loan must not turn it into a win. Verify the same result after a reload between shipment and payment.
+- **Same lot, two lessons.** Send a manufactured input from the new branch to the founding workshop. Reload at the dock. Only consuming it proves both the first useful delivery and the supply chain. Keep a single article with the original date. Test a bought-in input and a partial consumption separately.
+- **No stray cards.** Load a retired throughput target, an existing chapter selection and a completed career in separate companies. Check the star, preview, chapter list, advice links and a tab handover. Preserve the valid selection and all earned keepsakes. After seven majorities the company keeps running without a new assignment.
 - **One occasion.** Complete a chapter while the paper covers the same success. Keep the article, applause and dated record. Suppress the duplicate party. Preserve a different achievement earned on the same tick. Switch companies and return without replaying either.
 
 ## Visuals and playback

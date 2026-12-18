@@ -9,7 +9,7 @@
 - [x] SV07 Give Hilde a timely supplier warning, with a way to compare faster alternatives when the current supplier can no longer make it.
 - [x] SV08 Coordinate the three successful manual purchases and the subsequent affordable hiring and automation advice with the career worktree. Check the combined flow before integration.
 - [x] SV09 Verify forecasts, saved states, all seven languages and packaged desktop and touch views. Capture the stock discrepancy and the timing states for review.
-- [x] SV10 Show the effective purchasing mode on the right after Hilde has introduced purchasing. Keep the early controls available under Purchasing and in the management desk. Keep the practice counter in career goals.
+- [x] SV10 Show the effective purchasing mode on the right after Hilde has introduced purchasing. Keep the early controls available under Purchasing and in the management desk. Count distinct manual receipts for [Hilde’s buyer suggestion](celebrations.md#milestones-and-investment-advice).
 - [x] SV11 Use an exclamation mark for owner decisions and a gear for delegated work. Mute routine cards and retain one clock per card.
 - [x] SV12 Flash once on orange for manual decisions and once on red in either mode. Respect reduced motion. A fresh load or a ticking clock cannot replay the pulse.
 - [x] SV13 Mark the current supplier in red when late. Keep the carrier of a paid shipment even if the player changes the next supplier. Hilde may suggest a faster alternative separately.
@@ -21,4 +21,4 @@
 
 The packaged browser test in `tests/supply.py` starts with 18 steel blanks at the machines and an empty yard. It checks a split of 12 in receiving and 6 at the machines with 24 still in transit. At 13 blanks the ordinary order window is narrow. At 8 the regular supplier is late and another can still deliver in time. At 5 the middle supplier is also late. Changing to express before the truck arrives must leave the original carrier on the diagram.
 
-The model tests in `tests/purchasing.test.cjs` cover shared supply, purchase limits, the first manual reorder, saved introductions and forecast purity. The career milestone counts distinct deliveries on receipt. Hilde needs an affordable vacancy before she recommends a buyer. The recommendation survives reloading and the expiry of old conversations.
+The model tests in `tests/purchasing.test.cjs` cover shared supply, purchase limits, the first manual reorder, saved introductions and forecast purity. The workshop lesson follows one necessary manual purchase to receipt. Three distinct qualifying receipts can prompt a conversation with Hilde. Hilde needs an affordable vacancy before she recommends a buyer. The recommendation survives reloading and the expiry of old conversations.

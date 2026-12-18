@@ -8,11 +8,11 @@ Factory is an isometric business simulation for the **browser**. Build a plant, 
 
 The boss presides over the hall from a glass office. Downstairs, the crew is debating whether the firm can afford a second door. Upstairs, he’s trying on a larger diamond ring.
 
-## Get filthy rich and shape the town as an industrial tycoon
+## Get filthy rich and shape the town as a Factory Tycoon
 
 Start in 1950 with a tiny tin can factory and a handful of workers. Over the decades the shed can grow into a plant employing up to **2,000 people**. How much space you need depends on what you sell. A small plant with a brilliant idea can still leave the boss swimming in gold.
 
-Earn the title of **Industrial tycoon** by holding at least 51% of each of seven of the twelve possible neighboring plants. The main plant doesn’t count. The office and industrial atlas show how many controlling stakes you still need. Move fast enough and you can earn the title before the tenth neighbor opens.
+Earn the title of **Factory Tycoon** by holding at least 51% of each of seven of the twelve possible neighboring plants. The founding works and branches built on your own land do not count. The office and industrial atlas show how many controlling stakes you still need. Move fast enough and you can earn the title before the tenth neighbor opens.
 
 Factory is **open-ended**. The first gold bar, first million and 75th anniversary all make the paper. The next morning there’s another truck outside. Play can continue beyond the present day. Insolvency ends the game, as does dismissal by the board after going public.
 
@@ -48,18 +48,28 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 <a name="from-workshop-owner-to-industrial-tycoon"></a>
 
-## From factory owner to industrial tycoon
+<a name="from-factory-owner-to-industrial-tycoon"></a>
 
-The five chapters group learning goals in order. Each goal defines when it applies and what completes it. Completing the last goal advances the player to the next chapter. There is no additional chapter exam.
+## From workshop owner to Factory Tycoon
+
+These five chapters are the complete list of learning goals. The guide contains 21 regular lessons. Chapter 3 offers one optional lesson about buffers when a real shortage makes it useful. Completing the last goal of a chapter advances the guide immediately. There is no separate chapter exam.
+
+| Chapter | What the owner learns | Last goal |
+| --- | --- | --- |
+| [1. First profits](#1-first-profits) | Follow an order and run the workshop by hand | Run a profitable workshop |
+| [2. Standing on our own feet](#2-standing-on-our-own-feet) | Delegate routine work and invest without risking payroll | Modernize a machine |
+| [3. The growing business](#3-the-growing-business) | Sell two products and run two profitable lines at one site | Earn the first thousand |
+| [4. From one factory to a group](#4-from-one-factory-to-a-group) | Open or acquire a second site and make it pay | Make the second factory profitable |
+| [5. Factory Tycoon](#5-factory-tycoon) | Connect the works, compete for customers and lead a group | Factory Tycoon |
 
 - **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to building a cash reserve or modernizing a machine.
 - **Milestones** answer “What just happened that deserves a celebration?” The first can, the hundredth can and the first million make stories for the newspaper, the staff party and the album. They can happen without any action from the player.
 
 The same event can do both. A successful machine upgrade can fulfil a goal and make the front page. When the paper celebrates tin can number 100, the star can still point to a supplier decision.
 
-A **factory** is one site. A **production line** is the equipment and team that make a product there. One factory can run several lines. A **group** runs several factories under common control. A workshop is a work area. Use **Second production line** for adding capacity at the same site, and **Open a branch** for starting another factory elsewhere.
+A **factory** is one site. A **production line** is the equipment and team that make a product there. One factory can run several lines. A **group** runs several factories under common control. A workshop is a work area. Use **Second production line** for adding capacity at the same site, and **Secure a second factory** for opening a branch or taking control of a neighbor.
 
-**The gold star remembers what you set out to do.** At the start of a shift you might decide to get Karl’s cart through the packing room door. You can spend 25 M on a second passage, stagger the breaks or change the route yourself. Watch the queue drain and compare how many boxes reach the truck. If Karl’s colleagues finish their chat of their own accord, the warning clears. You haven’t redesigned the workshop.
+**The gold star remembers what you set out to do.** A delivery delay, an injury or a request from the mayor can change what needs attention right now. Give it its own alert. If Karl’s colleagues finish chatting of their own accord, the warning clears. The owner still has a shared doorway to improve.
 
 ### One decision at a time
 
@@ -67,7 +77,7 @@ The star opens the same kind of menu as the other top-bar buttons. Hovering show
 
 | Entry | What the player sees | Example |
 | --- | --- | --- |
-| **Current goal** | The chosen result, what is missing and the next useful action | Two timely purchases received. Compare suppliers for the next order. |
+| **Current goal** | The chosen result, what is missing and the next useful action | Steel sheet will run out before the next delivery. Compare suppliers. |
 | **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. Two of three personal orders paid. |
 
 **Teach the regular controls.** Give each learning goal one clear, distinct heading and one visual widget. Use the same heading on the star, in Career, in tooltips and in the detail window. Reuse the widget wherever the full goal appears. The chapter overview only needs a compact progress summary. An open invoice, a shortfall and a surplus are different states of the same financial goal.
@@ -78,17 +88,17 @@ The star opens the same kind of menu as the other top-bar buttons. Hovering show
 - The player makes the decision in that window or in the editable construction plan. Opening a goal link never places an order, changes shifts, starts maintenance or spends money.
 - The ordinary **×** or **Escape** reveals the goal underneath, with its position, scroll and expanded details intact. Omit a dedicated “Back to goal” button or arrow. A back control inside a product comparison can still restore the previous product and its filters.
 
-Keep a goal’s subject, counter, unit and completion rule with the company across saves, tabs and visits to other factories. If **Automatic packing** shows 4 of 12, Horst’s injury leaves it at 4 of 12. The alert opens first aid. The business strip can still show 54 of 60 toolboxes loaded.
+Keep a goal’s subject, counter, unit and completion rule with the company across saves, tabs and visits to other factories. If **Lead the market** shows two of three months, Horst’s injury leaves it at two of three. The alert opens first aid. The business strip can still show 54 of 60 toolboxes loaded.
 
 **Credit the result wherever the player acted.** Earlier decisions and alternative solutions count even when another goal is selected. Keep the star in place. For a goal about doing something yourself, remember who made the decision. For a financial goal, use the actual accounts, including work done automatically.
 
 ### Choosing a goal
 
-**Career** has five illustrated chapter tabs. Show the current chapter number and name in the menu entry and on the page. Let the player revisit completed chapters. Grey out later tabs until the previous chapter is complete. These locks apply only to browsing. A player in **First profits** can already choose **Second production line**, build it and earn credit.
+**Career** has five illustrated chapter tabs. Show the current chapter number and name in the menu entry and on the page. Let the player revisit completed chapters. Grey out later tabs until the preceding chapter is complete. These locks apply only to the guide. Players may build a second line early and keep credit for what it actually produces.
 
 Use pictures of the actual goods, machines and people. A check means that the pictured condition is met. Empty or partial rings mark work still open. A check on a settled order means operating cash rose during that interval. A cross means cash was flat or fell. Only the combined change decides the goal. Show the shortfall once, with the calculation available on demand. An unfinished requirement leads to the relevant decision or the payment date when the customer is the only one left to act.
 
-On the current chapter page, give the selected goal and alternatives equally detailed cards. Mark the current card with a tinted background and a large gold star over its picture. Keep buttons free of stars. Keep the latest celebration inside **Keepsakes**.
+On the current chapter page, show the selected goal and up to two useful alternatives as compact illustrated cards. Keep the remaining lessons in that chapter’s progress list. Mark the current card with a tinted background and a large gold star over its picture. Keep buttons free of stars. Keep the latest celebration inside **Keepsakes**.
 
 - Select the picture or title of an alternative to open **Goal preview** with the same evidence and explanation as the goal detail. Returning preserves the chapter, card order, scroll position and any underlying goal window.
 - **Choose goal** moves the highlight in place. Looking at a chapter, comparing costs or focusing the map leaves the selection alone.
@@ -96,28 +106,27 @@ On the current chapter page, give the selected goal and alternatives equally det
 
 Start with the [first workshop](#1-first-profits). After each completed goal, suggest the next useful step in chapter order. Skip results already earned. A manual selection stays visible until completed or replaced. When a chosen offer expires or a machine is sold, explain what changed and offer a way to choose again. An automatic research suggestion can move on when the technology becomes public without awarding research credit.
 
+### Keeping the guide inside the five chapters
+
+Use this same catalogue for the star, chapter summaries, previews, automatic suggestions, advice links and restored selections. Show fewer cards when fewer decisions make sense. A pending payment needs its due date. A completed career leaves the star available for progress and keepsakes. Free play continues without another assignment.
+
+When loading an older company, preserve chapter completions, dated achievements, valid selections and evidence such as paid lots. Match by meaning and stable identity. Release a retired selection and resume at the next applicable lesson. For instance, keep the four lots already packed when an old automatic packing target disappears. Those lots alone earn no credit for a profitable order. Never turn a retired target into a new certificate, replay a celebration or reset a factory.
+
+Use purchasing practice, repeat customers, employer ratings, automatic packing, training and punctuality for advice and keepsakes. Quarterly operating cash and a profitable half-year inform investment decisions. Keep cars, homes and statues on the street and in the album. A first stake, a new branch, a director’s appointment or a new route can be a step in a chapter lesson. Give the check only for the result that lesson names.
+
 ### Advice from the factory floor
 
-Show the current goal and **up to two independent alternatives**. Leave the space free if there is nothing useful to suggest. Keep other eligible goals under **All goals**. If the automatic path runs out, show chapter progress until the player chooses a goal or a new decision arises.
-
-Workers knock to report a current problem. They bring evidence and a remedy to the conversation. A crossing, a breakdown and a packing vacancy have no card in the goal picker, including **All goals**. They never interrupt the automatic sequence or become expansion requirements. If Karl’s cart and a packing table both wait for the same doorway, explain the queue once and compare remedies there.
-
-Only offer a situational challenge when there is a feasible decision. The five on-time shipments challenge needs a delivery whose forecast can still be rescued by switching suppliers. Offer the optional throughput record when there is an actionable constraint. Recheck availability when opening a preview and choosing it. A committed challenge keeps its original success rule after the immediate problem is gone. Earnings and early improvements still count without choosing a challenge.
+Workers knock to report a current problem. They bring evidence and a remedy to the conversation. If Karl’s cart and a packing table both wait for the same doorway, explain the queue once. The visit leaves the star alone.
 
 Use the [six workshop situations](docs/guided-career.md#workshop-designs) as advice within existing decisions. These cover maintenance, packing staff, supplier choice, crossings, buffers and patents. Show the affected worker, machine or order, the cause and one useful action. Stay quiet if the issue has cleared, someone is handling it or the player cannot change the outcome.
 
-For example, **Check staffing** shows whether Hein can cover packing table 2. Only **Assign Hein** changes the roster. A course earns a keepsake. To test its effect on packing, compare pieces packed over comparable shifts. A loading comparison uses pieces loaded over equal periods. Keep forecasts separate from observed results. A measured layout improvement can prove an owner decision. A player who chose the 20% challenge still needs the full improvement.
+For example, **Check staffing** shows whether Hein can cover packing table 2. Only **Assign Hein** changes the roster. Compare pieces packed over comparable shifts and keep forecasts separate from observed results. A measured 20% gain in throughput can earn a keepsake. The chapter 1 door and break checks depend only on the two changes themselves.
 
 ### Can the workshop pay its own way?
 
 **Celebrate the first profitable month. Teach the player to build a reserve.** Show which order, price, delivery date or production change could close the gap. If the work is done and only payment is pending, show the payment date. Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers.
 
-| Goal | What you can do | What earns it |
-| --- | --- | --- |
-| Run a profitable workshop | Compare the next order, its costs and payment date | Finish three personally accepted orders with positive operating cash flow across the whole period |
-| Build a reserve | Time purchases around payday and postpone a large expense if necessary | Keep the greater of 300 M and three months of operating commitments in the company's own cash for three continuous months |
-| Two profitable lines | Choose two different products and keep both lines supplied | Run both lines concurrently and collect a positive margin on each |
-| The first thousand | Reinvest earnings and compare prices, volume and recurring costs | Retain a gain of at least 1,000 M in net worth above the founding balance after adjusting for net shareholder contributions, with an overall profit in the last six closed months |
+The [three-order test](#1-first-profits), [cash reserve](#protect-the-next-three-months) and [increase in net worth](#3-the-growing-business) measure different things. Use the actual unit and period on each card.
 
 Order margins help explain a decision. The workshop goal measures what remains in the till after running the whole business. All three orders can have a positive margin and still leave a shortfall on payday. A single loss is affordable if the overall cash balance for the period is positive.
 
@@ -152,16 +161,18 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
 
-Comparing suppliers and servicing a worn machine each have their own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
+Start with a signed order and prepaid supplies. Comparing suppliers and servicing a worn machine each have their own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
 
 1. **Follow the first order.** Show the order quantity and product on the material path. Follow the prepaid delivery and then the first machine. The star, goal window, career card and tooltips name the same task. The first load on the parts cart starts the next lesson. The first finished product earns a milestone.
 2. **Improve cart access.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
 3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
-4. **Reorder materials.** Check stock and incoming loads. Compare suppliers for the same quantity and choose one that can deliver in time.
-5. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the maintenance control on that machine.
+4. **Reorder materials.** Check stock and incoming loads. When stock will run short, compare suppliers for the same quantity. Follow a necessary manual order through to receipt. Count reserved and inbound stock before suggesting a purchase.
+5. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the machine, its condition and the cost. Mark it serviced when the maintenance ordered by the owner finishes.
 6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
 
 Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
+
+During the first personal order, give the offer its own product picture, quantity, expected margin, cost and deadline. The purchasing widget compares projected stock with the next arrival. The maintenance widget follows the individual machine. Keep the three receipt slots for **Run a profitable workshop** alone.
 
 **The Christmas rush fee** is an offer from the customer. Load the first 24 units by the end of December and the company receives an extra 32 M immediately. The full order keeps its own deadline. A missed bonus leaves the rest of the order intact. Track pieces made, packed and loaded in the order book. The first invoice and the first payment can arrive on different days.
 
@@ -210,21 +221,49 @@ The owner learns to sell a second product, add capacity and prove that the two l
 3. **Make both lines profitable.** Show two different products, their overlapping runs and each customer's payment. Link orders by lot and line. The first profitable receipt of a qualifying pair gives partial progress. The second must also have a positive margin, even if it arrives much later. A loss rules out that pair. Another pair can qualify. Two side lines may qualify together. Preserve earned evidence through a reload.
 4. **Earn the first thousand.** Show a safe and the increase in net worth since founding against 1,000 M. Deduct net shareholder contributions. The original plant and stock already belonged to the company on day one. Alongside the meter show signed profits for the last six closed months on one zero line. Leave gaps for unavailable figures. After a profitable pair, the increase must be at least 1,000 M while those six months together show a profit. An earlier wealth record alone is insufficient. Keep the milestone and any chapter certificates already earned in older games.
 
-**Optional lesson — keep the packing table supplied.** Offer this only when the floor log shows a real shortage of parts, the cart or packing stage sets the pace, a larger buffer is available and the run has enough work left. Open the normal production controls. Compare the 30 days before the player increases the target with the following 30 days on the same run and release rule. Count success only if waiting for parts falls, the saved time becomes working time and packed output holds steady or increases. A product switch or gap in the observations invalidates the comparison. The chapter never requires a bottleneck. A house brand, a director or a patent on an eligible invention can remain independent achievements.
+**Optional lesson — keep the packing table supplied.** Offer this only when the floor log shows a real shortage of parts, the cart or packing stage sets the pace, a larger buffer is available and the run has enough work left. Open the normal production controls. Compare the 30 days before the player increases the target with the following 30 days on the same run and release rule. Count success only if waiting for parts falls, the saved time becomes working time and packed output holds steady or increases. A product switch or gap in the observations invalidates the comparison. The chapter never requires a bottleneck. Developing a house brand, hiring a director or winning a patent can earn a keepsake.
 
-### 4. The group CEO
+<a name="4-the-group-ceo"></a>
 
-Before recommending a third line, repeat the second-line checks with a real order, the available floor space and the current team. Check that the two existing lines have turned a profit on overlapping runs, the last three closed months produced positive operating cash and the last six earned an overall profit. A smoothly running factory can expand without waiting for something to go wrong. A certificate earned with a machine since sold stays in the album. Sometimes automating packing or making your own components pays better.
+### 4. From one factory to a group
 
-Build a supply chain, acquire a stake in a useful neighbor, buy a plot elsewhere, open a branch or appoint a director to run another works. A direct takeover is a valid route. The guide never requires a token minority purchase first.
+The owner now has a viable workshop and a choice of locations. Keep the founding works one click away. The three lessons follow the same second site. Remember its identity, the date control began and the origin of its output. If control lapses, keep the dated successes. Never join results from different sites or different periods of ownership to finish a run.
 
-Get a second site producing, shipping or selling under your control. Run it yourself or let a director take charge. Show the first result since the company opened or acquired the site. Appointing a director earns a separate distinction. Keep the first workshop one click away.
+1. **Secure a second factory.** After chapter 3, compare founding a branch with acquiring an operating neighbor. Allow a direct purchase of the missing shares up to 51%. Include the remaining cost of land, building, machinery and startup as applicable. Recommend the investment only if the [reserve](#protect-the-next-three-months) still covers the enlarged business. The result is a second operational site under the owner’s control. A plot, a construction order, a minority stake or a second line at home leaves it open.
+2. **Get the new factory working.** Once the second site is ready, choose what to make and where to send it. Manage it personally or appoint a director. Follow the first output produced under current control to a customer who pays in full or to the founding works where it is used in production. Loading, delivery to stock and invoicing are intermediate steps. An old invoice inherited at takeover earns no credit.
+3. **Make the second factory profitable.** After that first successful delivery, show the site’s contribution over the latest three full closed months under continuous control. Include eligible months already observed. Their sum must be strictly positive. A single loss is fine. A partial opening month is excluded. On success, advance to chapter 5.
 
-### 5. The industrial tycoon
+**What the new factory earns.** For each closed month add external sales recognized in that site’s accounts and the purchase cost avoided on internally produced inputs actually consumed elsewhere. Deduct production and operating costs, transport and the director’s salary once each. Keep the quantity consumed and the comparable quote with the lot. A shipment of 24 sheets used in toolboxes at 2 M per sheet saves 48 M. If only six have been used, credit 12 M. Use the actual outside purchase price available when the input was consumed. Where it is unknown, leave the saving unverified. This saving belongs in the site comparison only. It creates no customer receipt, market share, cash entry or extra group profit. Count each purchase of land, shares or machinery once as an investment. Keep unknown periods blank.
 
-Take over a supplier or competitor, send a real shipment between your works or win the lead in a chosen product market. Look at demand, the nearest rival, the cost of supplying the next customer and the expiry of a valuable patent. With 10% of a company in hand, price the remaining 41 percentage points needed for control. Show expected cash after the deal, known bills and receipts.
+#### Three views of the second factory
 
-Control seven neighboring factories with at least 51% of each. The founding works and newly built branches do not count toward those seven. Earn the title whenever you qualify, even if you skipped an earlier chapter. Keep playing, set another market challenge or visit the luxury estate your business has paid for. A larger house is a reward you can see from the road.
+- **Two routes to ownership.** Side by side, show a building site and an existing factory with equal emphasis. Changing the selection previews the price and cash left against a reserve marker. With 1,260 M available and 360 M protected, building for 930 M leaves a 30 M shortfall. Buying and starting up for 870 M leaves 30 M free. Open **Land** or **Holdings** for the selected route. **Cash book** explains the calculation.
+- **One shipment.** Show the source works, actual product, quantity, vehicle and destination. For a customer show loaded, delivered and paid. For the founding works show loaded, received and consumed. Show the next missing step and link to **Orders**, **Transport**, **Production** or the **Payment calendar**. Use **Plant management** to change who runs the works.
+- **Three months.** Give the site a single total and three signed bars around zero. Open a month to inspect sales, savings, operating costs, freight and management. January through March at −46, +10 and +26 M total −10 M. When April closes at +16 M the rolling total reaches +52 M. Link to the actual cost that most needs attention.
+
+A third production line remains an ordinary investment. For advice, recheck demand, staff, space, the profitable pair, quarterly operating cash, half-year profit and the reserve. Players can expand without waiting for a production problem.
+
+<a name="5-the-industrial-tycoon"></a>
+
+### 5. Factory Tycoon
+
+The last chapter connects the factories and gives the owner a reason to watch competitors. The first three lessons teach how to run the group. Carry forward any qualifying work already done in chapter 4. The title has one ownership rule and can be earned at any time.
+
+1. **Master the supply chain.** With two controlled works, make an intermediate product at one and use it to manufacture something at another. Trace the lot from production through transfer to actual consumption. A route, a warehouse receipt or purchased goods forwarded between sites cannot prove this. A qualifying internal delivery in chapter 4 counts with its original date and one newspaper story.
+2. **Lead the market.** Pick one product the group makes. In each of three consecutive full closed months, sell more units to outside customers than any single competitor for that product. Aggregate controlled sites at the time of sale. Keep historical ownership intact. A tie, zero sales or a missing month breaks the run. The current month can show a forecast only. Keep the [longer market comparison](#how-much-of-the-market-do-we-supply) available separately.
+3. **Run the group.** Control at least three operational works, including the founding factory. Put directors in charge of two different sites. Each managed site must make a positive contribution over the same three full closed months under management, including salaries and transport. Use the chapter 4 calculation. A loss at one site cannot be covered by the other site’s surplus. Keep both sites under management and group control throughout the period. If one director succeeds another without a gap, retain the site’s figures and show who served when.
+4. **Factory Tycoon.** Hold at least 51% of each of seven distinct neighboring companies at the same time. Exclude the founding factory and self-built branches. Several sites belonging to one neighbor count once. Six majorities plus two half shares still make six. Check after each transfer, even during an earlier chapter. At the first qualifying instant, record the seven holdings, award the title permanently and close the guide. Keep the actual evidence for earlier lessons. An early title never fabricates missing work.
+
+#### Four views of the group
+
+- **The chain.** Show *Ast & Rein* cutting timber, a truck carrying 24 units and the founding workshop making chairs. Highlight the first use at the destination. Follow the lot in **Plant transport**, then open the receiving order in **Production**.
+- **The race.** Show three selectable months and paired bars for the company and the strongest rival in each month. After two wins, 46 chairs against *Möbel Lange Bank*’s 50 means five more sales would take the lead if the rival sells none. Six more make it 52 to 50. Only the close confirms the third win. Open **Market shares** and **Orders**.
+- **The directors.** Show the two named directors, their works and products. Align the signed bars by month. January to March at +22 M and −4 M leaves one plant short. February to April at +27 M and +36 M qualifies. Inspect either works, the director’s costs and the transport routes in the normal windows.
+- **The title.** Give each of seven factories a picture, an actual stake and a 51% marker. When six qualify, show the cost of the missing percentage points at a real candidate. At 40% of *Sonder & Wunsch*, another 11 points at 880 M leave 230 M free from 2,160 M after protecting 1,050 M. Use **Holdings** to negotiate and **Cash book** to check the reserve. After the title, offer the front page, founding workshop and keepsakes.
+
+Celebrate with the [illustrated front page](#newspaper-milestones), a cheer and fireworks. The estate still reflects company wealth. A gold statue still has to come from the workforce. Going public, patenting a product and taking over the leading rival are opportunities for the paper. Free play continues after the title, even if a holding later falls below 51%.
+
+> **Hilde** — “You own half the town. Shall I ask the mayor to come in tomorrow, or do you own him too?”
 
 ### Who speaks, and when to celebrate
 
@@ -348,7 +387,7 @@ Six independent building plots initially line the highway. In 1950 Weitblick and
 
 **From sale sign to first shipment.** Choose from products ready to manufacture. The highway lacks a harbor for shipbuilding. Before investing you know the unit margin, capacity, fixed costs and opening date. A crane swings over the site until the [branch](art/03-spiel/zweigwerk.png) opens on the approved date, one to three monthly turns away depending on the mayor’s mood. Land and construction tie up company capital.
 
-As at an acquired assembly plant, the line specializes in one product. Decide what to buy, deliver and sell, when to stop and whether to expand to as many as three halls. A new plant starts with an empty warehouse. Build a sawmill in Birkenhof and a chair factory in Weitblick, turn off timber sales and truck boards to your furniture plant. Chair sales count toward market share. The industrial tycoon title still requires control of neighboring companies.
+As at an acquired assembly plant, the line specializes in one product. Decide what to buy, deliver and sell, when to stop and whether to expand to as many as three halls. A new plant starts with an empty warehouse. Build a sawmill in Birkenhof and a chair factory in Weitblick, turn off timber sales and truck boards to your furniture plant. Chair sales count toward market share. The Factory Tycoon title still requires control of neighboring companies.
 
 ### “I’m afraid the boss has no time for you.”
 
@@ -557,7 +596,7 @@ A delay costs 20% of revenue and seven reputation points. In the last delivery i
 
 [Market shares](art/03-spiel/marktanteile.png) compares units delivered per product this month and in the preceding eleven months. For a young company or older save, reporting starts with the first available record. The bar separates headquarters, controlled branches, other local plants and outside suppliers.
 
-Your sales include customer shipments, components sold directly and sales by controlled plants. Goods sitting in stock and internal shipments don’t count. A subsequent acquisition leaves historical figures untouched. Local independent plants use simulated monthly sales. Remaining demand estimates outside sales. If nobody sold anything during the period, the percentage stays blank.
+Your sales include customer shipments, components sold directly and sales by controlled plants. Goods sitting in stock and internal shipments don’t count. A subsequent acquisition leaves historical figures untouched. For [Lead the market](#5-factory-tycoon), show the three individual monthly results beside the longer comparison. Local independent plants use simulated monthly sales. Remaining demand estimates outside sales. If nobody sold anything during the period, the percentage stays blank.
 
 ### Profit and cash arrive at different times
 
@@ -629,7 +668,7 @@ Once you sign, that’s it for now. The game remembers undeclared revenue for ea
 
 The office tells you at a glance how rich the company is. The furnishings and the boss’s wardrobe change automatically. Carpets and diamond rings need no private account or shopping trip.
 
-A [little shack for the boss](art/03-spiel/anwesen-0.png) stands beside the factory at the start. Company wealth determines what takes its place. A detached house appears at 1,800 M, a country house at 5,500 M, a villa at 18,000 M, a mansion at 60,000 M and a [palace with parkland](art/03-spiel/anwesen-5.png) at 250,000 M. Losses shrink the estate. Click to see the next threshold and your progress toward becoming an industrial tycoon.
+A [little shack for the boss](art/03-spiel/anwesen-0.png) stands beside the factory at the start. Company wealth determines what takes its place. A detached house appears at 1,800 M, a country house at 5,500 M, a villa at 18,000 M, a mansion at 60,000 M and a [palace with parkland](art/03-spiel/anwesen-5.png) at 250,000 M. Losses shrink the estate. Click to see the next threshold and your progress toward becoming a Factory Tycoon.
 
 A rusty VW Beetle occupies an absurdly large parking space by the fence. The “BOSS” sign is already gold-plated. At **2,600 M** in company wealth, the Beetle gets two-tone paint and whitewall tires. A red pontoon sedan follows at **8,000 M**, then a blue executive sedan at **27,000 M**. At **90,000 M** the company pennant flutters on a black-and-gold **Rolls-Royce**. If wealth falls, the cars go back down the ranks. The sign stays.
 
@@ -865,7 +904,7 @@ In months with no current item the editors look back 10, 25, 50, 75 or 100 years
 
 **Stocks and loans.** If you make mirrors you’ll read what a car factory, a potential customer, is worth today. If you press tin cans you’ll see the rolling mill’s share price. Nearby are the biggest gains and losses at neighboring companies and, after your IPO, your own price per percentage point. Percentages show the change since last month. **Money & trade** lists your own borrowing rate and the estimated margin on the current market offer. In a crisis the editors remind you to allow for longer payment terms. Old issues retain the original figures.
 
-**When the paperboy comes in.** Major inventions, completed research, acquisitions, company anniversaries and the unveiling of a statue of the boss merit an [extra edition](art/03-spiel/sonderausgabe.png). The paper also covers strikes, stoppages, supply problems, economic crises, failed inspections and the first month in the red. When a crisis stays on the front page for months, the paperboy rings just once, at the start.
+**When the paperboy comes in.** A front-page event can open the ordinary newspaper at its [extra edition](art/03-spiel/sonderausgabe.png). A feature waits for the next regular edition. Briefs share the relevant page. A strike, stoppage, supply crisis, failed inspection or first month in the red can make the news immediately. For a continuing crisis the paperboy rings once at the start. Report the eventual recovery separately.
 
 After you open a newspaper, he gives management at least six game months and at least 90 real seconds of peace. During construction, business visits, map panning, pauses and while windows are open, a red exclamation mark flags the latest missed extra edition. Closing a window won’t unleash a backlog. The clock keeps its selected speed. To check for news yourself, choose **Only flag extra editions** in the masthead.
 
@@ -886,6 +925,72 @@ After you open a newspaper, he gives management at least six game months and at 
 The articles draw on events in the game world. Go straight from the rolling mill story to outstanding orders, from the interest rate outlook to loan agreements and from an invention to its new branch in the research tree. Forecasts can be wrong. After reading about the rolling mill, you decide whether to fill the warehouse or hold on to scarce cash.
 
 The editors follow up on their stories. If the rolling mill later goes under, they report on the fallout for the town. If it recovers, they may run a photo of the first fully loaded truck. With luck you’ll recognize it at your loading dock a little later.
+
+### Newspaper milestones
+
+The newspaper follows the whole company from day one. Decide what to print from what happened, independent of the selected goal or chapter. Use an existing report when the event already has one. The designs cover 19 illustrated stories and 30 short items. These are editorial choices, never a checklist for the player.
+
+#### Front pages
+
+| Occasion | What earns the headline | What to put in the picture and story |
+| --- | --- | --- |
+| Second factory acquired | First time two working sites come under common control through a purchase | The two owners, the actual stake and the first question the new parent has to answer |
+| Second factory opened | Same milestone through a newly operational branch | The opening at the actual site. The mayor’s ribbon holds up three trucks |
+| Research breakthrough | First project completed by the company’s lab or a genuine competitive head start | The actual invention and one thing it enables. Give the lead time only when known. A newly available part still needs buying |
+| Patent granted | A recorded grant | The protected product, machine or process, counsel, real scope and expiry date. An application is still pending |
+| World premiere | The simulation can establish the first producer across the whole market | Photograph the actual product in its era. Missing history in an old company cannot establish a world first |
+| Public offering | First completed issue of shares | The trading floor, capital raised and new voting rights. The proceeds are financing |
+| Factory Tycoon | Seven simultaneous qualifying majorities | One group portrait with the decisive acquisition, the title and Hilde’s verdict. It replaces any generic takeover and title announcements |
+| 75 years in business | The anniversary of founding | Revisit the first workshop and two real keepsakes. A company can still be chasing its first majority |
+
+The two second-factory stories are alternatives for a single occasion. The newspaper remembers which route the owner took. A new holding, a plot purchase and the eventual opening must never produce three versions of the same ribbon cutting.
+
+#### Illustrated features in the next edition
+
+| Occasion | Reporting rule |
+| --- | --- |
+| First retrofit | Show the machine, installed part, stage and actual technical benefit at completion. Wait for measurements before claiming that shipments rose |
+| First product at the works | Photograph the first finished piece of each product. A verified world premiere gets the front page instead |
+| Production anniversary | Mark the crossing of 100 and 1,000 finished units per product, including batches that jump past the mark. Recall the first specimen if known |
+| First internal supply chain | Trace the first consumed component from one works to the product made at the other. Give both crews credit |
+| Second factory pays its way | Use the first positive three-month contribution, including actual savings, freight and management costs |
+| Market leadership | Identify the product, the three winning months, the closest rival and the decisive sale when known |
+| Two successful directors | Name both directors and compare the two sites over the same three closed months. The boss offers to return early from holiday. Both directors ask for an extension |
+| Takeover of the strongest rival | Identify the strongest direct competitor for the same product by sales before control changes. Recall an earlier contest if it happened |
+| Strike ends | Follow up the settlement when work actually resumes. Ask the workers what changed |
+| Recovery | After at least three consecutive losing months, report three successive positive operating months. A loan or a new share issue cannot rescue this headline |
+| Gold statue | Wait for the workers’ donation and unveiling. Show the material it replaced if recorded. “First boss we’ve had who stays in the same place all shift.” |
+
+#### Briefs from around town
+
+Each item needs its own evidence. Print only the ones that happened. The three items in a row can appear years apart.
+
+| Desk | First item | Second item | Third item |
+| --- | --- | --- | --- |
+| Technology | Patent expires | A useful technology becomes public, with the part it unlocks | First real competing offer after exclusivity |
+| Finance | Effect of changed rates or credit standing on the company | Shortage of a material the works uses and an actual fallback if available | Outside shareholders gain a majority |
+| First profits | The first positive operating result across three personal receipts | First repeat customer | The company holds its reserve for three continuous months |
+| Workshop | Two overlapping lines earn positive margins | A buffer demonstrably reduces waiting | The first 1,000 M of earned growth |
+| Waterfront and freight | Water quality recovers | First ship launched | First freight actually carried by rail |
+| Town hall | Production resumes after a fire | Safety reinspection passed | Contested land auction decided |
+| People | A named worker gains a qualification | A long-service anniversary | The boss changes cars |
+| Economy | A downturn affects a specific customer | A supplier closes | Demand opens a new market for the company |
+| Public affairs | An audit establishes a tax discrepancy | A bribe comes to light | Trust recovers after a documented setback |
+| First winter | A last load secures the rush fee | A finished door shortens the route | Staggered breaks measurably ease congestion |
+
+Keep covering the first profitable month, first gold bar, first million and the regular business and world news. A private achievement can stay in the album when there is little to tell the town.
+
+#### A story the player recognizes
+
+Give every product, machine, fitted stage, discovery and patent a suitable illustration. Reuse an existing feature where it fits. Choose the correct model generation, people, site and period from the event date. A 1980 motorcycle needs its own silhouette. Rotate at least three distinct scenes per product, with named customers, inventors, workers or rivals as well as the mayor. Localize the jokes and fictional brands for all seven languages. Keep those names consistent in advertisements, orders and later coverage. A mayor tasting the first tin of tomato sauce belongs to a canning story. The thousandth board calls for a different guest and a joke about timber.
+
+> **1952 · The boss gives in. The chair holds.** The Froschwerke have finished their first wooden chair. Hilde ordered another. “I promised the customer one the boss hasn’t sat in.”
+>
+> **1963 · A thousand chairs and a standing reception.** Sales had already dispatched every chair in the hall. “We did try to fetch the first one,” said Erna Kroll. “He was still sitting on it.”
+
+Only use the second punchline if the first story is in this company’s archive. A later story about director Leni Lange can recall the two chairs by which her firm lost the market lead, provided both the result and the appointment are on record. A setback can expose management’s vanity. Let the people who actually fixed it deliver the punchline.
+
+Keep one event record with its date, people, works, product, amount, evidence and chosen picture and text. A later rename, sale, language change, tab handover or reload must preserve the facts and story variant. Match the article, cheer, album and party by that event. If several stories coincide, lead with the title or most consequential event, retain independent news and suppress duplicate interruptions. Never open a second special-edition dialog over the newspaper. Links open ordinary windows at the relevant company, machine, patent or product.
 
 ## Graphics, movement and controls
 
@@ -1006,6 +1111,10 @@ One observation matters most in the first playtest. **Can someone work out why t
 The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
 Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s personal order count stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which periods earned a check mark, why three profitable jobs might still leave the till short and what would make a second line affordable?
+
+Play the expansion twice, once with a new branch and once with a takeover. Reload with a shipment in transit. Follow it through partial consumption and check the saving against the outside quote. Repeat with an external buyer who pays late. Verify one opening story per company and one supply-chain story even when that shipment earns credit in two chapters.
+
+In the last chapter, force a tie in the third month and buy the closest rival a month later. Check that the old result stays a tie. Give the directors different profitable periods and then a common one. Finally cross 51% at a seventh neighbor, sell down, reload and regain control. Expect one title story, no replacement goal and a running factory.
 
 ## What we still want to try
 

@@ -51,7 +51,7 @@ Here’s what happened when we made each decision 22 seconds into the same shift
 
 ### Where next?
 
-**Next goal** opens the **Road to industrial tycoon**. Follow the suggestion or switch between **Workshop**, **Factory**, **Industrial plant**, **Business group** and **Industrial empire**. Choose **Automatic** to follow your company’s progress.
+Open the gold star for **Current goal** or **Career**. Preview a card by selecting its picture. Choosing it moves the star. The guide advances when you finish. The [five chapters](CONCEPT.md#from-workshop-owner-to-factory-tycoon) describe the path from the opening order to **Factory Tycoon**. Look in the newspaper and the album for milestones such as the first hundred cans.
 
 Press **?** or use a window’s **?** button to see its tip again. In construction mode this keeps the preview open. Outside a window, Help lets you replay the introduction, revisit current events or turn off automatic tips. Each company remembers its own tips.
 
@@ -59,9 +59,11 @@ At 1×, a month takes one minute, a year twelve minutes and a decade two hours. 
 
 In November 2025 the plant celebrates its 75th anniversary. You can keep playing indefinitely. Your first million makes the front page. The company becomes insolvent if you can’t bring the cash balance back to zero after three months in the red.
 
-## From tin cans to industrial tycoon
+<a name="from-tin-cans-to-industrial-tycoon"></a>
 
-Secure **at least 51% of each of seven neighboring plants** to earn the title of industrial tycoon. You can keep playing. Track progress under **Surroundings**. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png). Company wealth includes capital tied up in assets and deducts outstanding debt.
+## From tin cans to Factory Tycoon
+
+Hold **at least 51% of each of seven neighboring companies at once** to earn the title of **Factory Tycoon**. Your founding works and branches you build yourself do not count. You can keep playing. Track progress under **Surroundings**. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png). Company wealth includes capital tied up in assets and deducts outstanding debt.
 
 Open **Market → On sale** and click **Margin** to see the most profitable offers first. Click again to reverse the order. **Ready** lists products you’ve researched. **Upcoming** shows future opportunities. Search for “mirror coating” to find both rear-view mirrors and cars.
 
