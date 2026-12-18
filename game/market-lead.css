@@ -1,0 +1,37 @@
+/* Each month has a full touch target. Text labels carry the result independently of colour. */
+.race-pick,.race-months { display:flex; gap:5px; margin:7px 0 }
+.race-pick { flex-wrap:wrap }
+.race-pick button,.race-months button { min-width:0; min-height:44px; padding:4px; font-size:14px; white-space:normal }
+.window .race-months button { flex:1 1 0; flex-direction:column; gap:3px; line-height:1.16; padding-inline:2px }
+.race-months b { display:block; font-size:13px }
+.race-months button[aria-pressed=true] { outline:2px solid #12665d; outline-offset:0 }
+.race-result { padding:7px 9px; border:1px solid #c7ac75; background:#fffdf6; border-radius:6px }
+.race-result small { color:#745431; font-weight:700 }
+.race-result .row { align-items:baseline }
+.race-result .row b { flex-shrink:0; white-space:nowrap }
+.race-volume,.vote-bar { display:flex; height:12px; background:#e9ddc9; border-radius:4px; box-shadow:inset 0 1px 2px #86654675 }
+.race-volume + .row { margin-top:7px }
+.race-volume i,.vote-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(#45b896,#0b725e) }
+.race-volume:last-child i { background:linear-gradient(#efae56,#b45e25) }
+
+/* Keep all seven stakes aligned, with the same majority marker in the enlarged quote. */
+.title-stakes { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center }
+.title-stakes > div { position:relative }
+.title-stakes .factory { display:block; width:100% }
+.title-stakes .pending .factory { opacity:.58; filter:grayscale(.7) }
+.title-stakes .won b { color:#0e674c }
+.title-stakes b { font-size:13px; white-space:nowrap }
+.title-stakes span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.vote-bar { position:relative; margin:5px 0; height:8px; border-radius:2px }
+.vote-bar::after { content:""; position:absolute; top:-2px; bottom:-2px; left:51%; width:2px; background:#213b4d }
+.vote-bar i+i { background:repeating-linear-gradient(130deg,#d69721 0 4px,#ffda73 4px 8px) }
+.vote-target { display:flex; gap:8px; align-items:center; border-top:1px dotted #ba995f; padding:9px 0 3px; margin-top:5px }
+.vote-target .factory { width:26%; flex:none }
+.vote-target > div { flex:1; min-width:0 }
+.vote-target strong { font:bold 21px/1.1 Georgia,serif }
+.vote-target .vote-bar { height:14px; margin-block:8px }
+@container (max-width:305px) {
+  .title-stakes { gap:3px }
+  .title-stakes b { font-size:12px; letter-spacing:-.4px }
+  .race-months button,.race-months b { font-size:12px }
+}

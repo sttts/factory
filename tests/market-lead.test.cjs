@@ -125,3 +125,20 @@ test('the first market headline can belong to a different product from the playe
     ;[editions,s.editions.pages.at(-1).product===id,s.guideTarget.product,!!s.achievements?.marketLead]
   `,[1,true,0,false])
 })
+
+test('both chapter five widgets and their switches explain the numbers in seven languages',()=>{
+  const results=model(`
+    compileMessages()
+    const translations=[]
+    for(const code of Object.keys(languageNames)) {
+      setLanguage(code)
+      const labels=['Marktführer werden','Drei Monate in Folge Platz 1','✓ Platz 1','Zwischenstand',
+        'Bis zur Mehrheit','+11 %-Punkte','Welche Werke zählen?','Welche Verkäufe zählen?',
+        dialogHelp.get('raceMonth'),dialogHelp.get('raceProduct')]
+      if(labels.some(text=>!tr(text)||code!=='de'&&tr(text)===text)) throw Error(code)
+      translations.push(tr('Bei gleichem Absatz der Konkurrenz brauchst du diesen Monat noch 5 Stück.'))
+    }
+    new Set(translations).size
+  `,['i18n','lang-action-help','lang-windows','lang-market-lead'])
+  assert.equal(results,7)
+})
