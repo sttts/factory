@@ -179,20 +179,24 @@ function managedSites(s) {
   return allPlants(s).filter(p=>p.owned&&p.open&&p.director).map(p=>siteProgress(s,p.id)).filter(Boolean)
 }
 
+// Stock survives a change of ownership, but its former provenance cannot be used for credit.
+function detachSite(s,id) {
+  const b=s.siteLedger
+  if(!b?.sites[id]) return
+  delete b.sites[id]
+  if(b.second===id) delete b.second
+  for(const t of s.network.trips) if(t.from===id) delete t.shipment
+  const keep=r=>r?.shipment?.from!==id
+  if(Array.isArray(b.home)) b.home=b.home.filter(keep)
+  for(const other of Object.values(b.sites)) if(Array.isArray(other?.stock)) other.stock=other.stock.filter(keep)
+}
+
 function checkSiteLedger(s) {
   if(s.trial||s.design||s.lost) return
   for(const p of allPlants(s)) {
     const run=siteRun(s,p)
     if(!run) {
-      if(s.siteLedger?.sites[p.id]) {
-        // Old stock stays physical, but must never become proof after another takeover.
-        delete s.siteLedger.sites[p.id]
-        for(const t of s.network.trips) if(t.from===p.id) delete t.shipment
-        const current=r=>r.shipment?.from!==p.id
-        s.siteLedger.home=s.siteLedger.home.filter(current)
-        for(const other of Object.values(s.siteLedger.sites)) other.stock=other.stock.filter(current)
-        if(s.siteLedger.second===p.id) delete s.siteLedger.second
-      }
+      detachSite(s,p.id)
       continue
     }
     if(!p.open||activeHalls(s,p)<1) continue
@@ -227,6 +231,9 @@ function restoreSiteLedger(s,fail) {
   const time=t=>Number.isFinite(t)&&t>=0&&t<=s.time
   const record=r=>r&&typeof r==='object'&&!Array.isArray(r)
   if(!record(b)||!natural(b.serial)||!record(b.sites)||b.second!==undefined&&(!natural(b.second)||!b.sites[b.second])) fail()
+
+  // A successor at an existing address must not inherit the previous operator's accounting.
+  for(const p of allPlants(s)) if(!p.owned) detachSite(s,p.id)
 
   // A trace may be on one truck or in one bin. A dated delivery snapshot is never spendable stock.
   const lots=new Set()

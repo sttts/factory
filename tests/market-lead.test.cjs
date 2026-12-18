@@ -97,16 +97,22 @@ test('six majorities, two half shares and a branch do not suffice. The title sur
     const result=s.achievements.magnate
     const original=result.holdings.at(-1)
     restoreMarketLead(s,()=>{throw Error('valid title')})
-    plantAt(s,1).shares=0
-    plantAt(s,1).owned=false
+    // Model a loss of control on a later save. Normal stock trading locks the controlling stake.
+    const firm=plantAt(s,1)
+    firm.shares=50
+    firm.owned=false
+    checkSiteLedger(s)
+    s=deserialize(serialize(s))
+    const retained=magnateScore(s)
+    tradeShares(s,plantAt(s,1),1)
     checkMagnate(s)
     let invalid=false
-    original.site=1
+    s.achievements.magnate.holdings.at(-1).site=1
     restoreMarketLead(s,()=>{invalid=true})
     ;[before,q.site,q.cost,q.free===bankAmount(cash-q.cost-q.reserve),
       result.holdings.length,result.decisive.site,original.shares,
-      !!s.achievements.chapter5,!!s.achievements.chapter1,s.ambition,magnateScore(s),invalid]
-  `,['6 / 7',7,880,true,7,7,51,true,false,undefined,'7 / 7',true])
+      !!s.achievements.chapter5,!!s.achievements.chapter1,s.ambition,retained,magnateScore(s),s.editions.pages.filter(e=>e.kind==='magnate').length,invalid]
+  `,['6 / 7',7,880,true,7,7,51,true,false,undefined,'7 / 7','7 / 7',1,true])
 })
 
 test('the first market headline can belong to a different product from the player’s goal',()=>{

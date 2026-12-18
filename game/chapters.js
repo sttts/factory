@@ -178,7 +178,8 @@ function checkChapters(s) {
 
     // Opening the site and proving a delivery are already part of the site result.
     const result=s.achievements?.siteProfit
-    if(result&&!careerDone(s,'chapter4')) careerFirst(s,'chapter4',{site:result.site,works:result.works,eventId:result.eventId})
+    if(result&&careerDone(s,'chapter3')&&!careerDone(s,'chapter4'))
+      careerFirst(s,'chapter4',{site:result.site,works:result.works,eventId:result.eventId})
   }
   syncCareerGoal(s,closing)
 }

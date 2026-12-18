@@ -140,14 +140,22 @@ test('the three latest complete months follow a single site, exclude capital and
       totals.push(siteProgress(s).total)
     }
     const proof=s.achievements.siteProfit
+    checkChapters(s)
+    const early=careerDone(s,'chapter4')
+
+    // Early performance is banked, but the chapter opens after the home works is established.
+    s.earlierFirsts=['chapter1','chapter2','chapter3']
+    s.time++
+    checkChapters(s)
+    const promoted=s.achievements.chapter4.site
     p.owned=false
     p.shares=20
     checkSiteLedger(s)
     tradeShares(s,p,31)
     const fresh=siteProgress(s)
-    ;[...totals,proof.amount,proof.months[0].month,proof.months[2].month,fresh.output,fresh.delivery,fresh.months.length]
+    ;[early,promoted,...totals,proof.amount,proof.months[0].month,proof.months[2].month,fresh.output,fresh.delivery,fresh.months.length]
   `)
-  assert.deepEqual([...results],[null,null,-10,52,52,2,4,0,null,0])
+  assert.deepEqual([...results],[false,4,null,null,-10,52,52,2,4,0,null,0])
 })
 
 test('a director gap restarts the period, a same-instant handover keeps it, and both totals must be positive',()=>{
