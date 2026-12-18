@@ -206,6 +206,9 @@ function openBranches(s) {
     const branches=s.network.branches??=[]
     branches.push(p)
     if(p.owned) {
+      // The factory opened at the month boundary, even when the simulation step crossed it.
+      siteRun(s,p,Math.min(s.time,s.month*MONTH))
+      checkSiteLedger(s)
       printExtra(s,'branch',{site:id,product})
       careerFirst(s,'branch',{site:id,works:site.name,product})
     }

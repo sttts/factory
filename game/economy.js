@@ -174,6 +174,7 @@ function book(s,amount,reason,kind='expense',point=officeDesk(s),site=0) {
   financePosting(s,delta,type)
   recordCash(s,delta,type==='loan')
   recordSitePosting(s,site,delta,type)
+  if(site) postSite(s,site,delta,kind)
   postCashItem(s,kind,reason,delta)
   recordOperatingPosting(s,delta,type,site)
   s.money=balance/100
@@ -435,6 +436,7 @@ function monthEnd(s,networkPending=false) {
 
   // Freeze the old year and report before the first receipt or payment of the new month.
   const closed=closePlantMonth(s,true)
+  if(s.siteLedger) checkSiteLedger(s)
   if((10+s.month)%12===0) taxYear(s)
   hildeDeadline(s)
   const paid=s.accounts.filter(a=>a.month<=s.month)

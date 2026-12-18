@@ -112,6 +112,7 @@ function takeShares(s,p,points,amount) {
   }
   const action=before<51&&p.owned?'Übernahme':'Anteilskauf'
   book(s,-amount,action+' · '+siteFor(p).name,'shares',plantPoint(p.id))
+  if(before<51&&p.owned) checkSiteLedger(s)
   careerDeal(s,p,before,amount)
 }
 function tradeShares(s,p,points) {
