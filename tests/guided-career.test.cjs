@@ -542,5 +542,5 @@ test('the workshop opens its lesson and the forecast uses only the next personal
     checks
   `)
   assert.deepEqual([...results],[false,'goalOpen',false,'goalOpen',true,'goalOpen',
-    true,'goalOpen',false,'goalOpen'])
+    true,'goalPreview:paidStreak',false,'goalPreview:paidStreak'])
 })

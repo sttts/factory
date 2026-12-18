@@ -65,14 +65,6 @@ function researchEvidence(s) {
   return product!==undefined?productTech(product):s.network.upgrades.find(id=>!standardTechnology(s,id))
 }
 
-function marketChallenge(s) {
-  const ids=new Set([s.product,...s.skills])
-  for(const p of allPlants(s)) if(p.owned&&siteFor(p).product!==undefined) ids.add(siteFor(p).product)
-  if(s.ambition==='lead'&&ids.has(s.ambitionAt)) return marketRace(s,s.ambitionAt)
-  const races=[...ids].map(id=>marketRace(s,id))
-  return races.filter(r=>!r.lead).sort((a,b)=>Number(!a.total)-Number(!b.total)||b.gap-a.gap)[0]||races.sort((a,b)=>a.gap-b.gap)[0]
-}
-
 // A useful link has priority over distance alone. A quoted price only covers the missing shares.
 function linkedPlant(s) {
   const options=[]
@@ -86,24 +78,6 @@ function linkedPlant(s) {
   }
   return options.sort((a,b)=>Number(a.price>s.money)-Number(b.price>s.money)||b.fit-a.fit||a.price-b.price)[0]
 }
-// The contract book takes precedence over another quote for the same buyer.
-function repeatCustomer(s) {
-  const knows=o=>o&&!o.spot&&!o.internal&&s.network.clients[o.name]?.orders
-  const signed=[s.job,...s.orderQueue].find(knows)
-  const repeat=s.skills.map(id=>s.contracts[id]).find(o=>knows(o)&&!o.declined&&!quoteTaken(s,o))
-  const customer=signed?.name||repeat?.name||Object.keys(s.network.clients).find(name=>s.network.clients[name].orders)||s.job?.name
-  return {customer,signed,repeat}
-}
-
-// Use the freight desk's proposed pair of gates. A scheduled line already connects those works.
-function missingConnection(s,owned) {
-  for(const p of owned) {
-    const route=groupSupply(s,p)
-    if(!route||s.network.routes.some(r=>r.from===route.from&&r.to===route.to)) continue
-    if([route.from,route.to].every(id=>!id||plantAt(s,id).open)) return {p,route}
-  }
-}
-
 // The first useful installation belongs in the budget even while the lab is still closed.
 function workshopResearch(s,funds) {
   const project=workshopProject(s)
@@ -144,11 +118,6 @@ const goalUnits={
 function knownAmbition(key) {
   return learningGoals.has(key)||key==='record'
 }
-function upgradeCandidate(s) {
-  return activeMachines(s).map(o=>retrofitQuote(s,o,true)).filter(q=>q?.price&&!q.reason)
-    .sort((a,b)=>a.missing.length-b.missing.length||a.price-b.price)[0]
-}
-
 // The first paid profit counts on either home line, independently of the suggested product.
 function differentProduct(s,lot) {
   return lot&&!lot.internal&&products[lot.product]&&lot.product!==(s.foundingProduct??0)
@@ -199,11 +168,6 @@ function secondLineProduct(s) {
     lineSupports({type:parallelTool(s,id)},id))??s.product
 }
 
-// A historic certificate can stay on the wall even after its machines have been sold.
-function thirdLineReady(s) {
-  return s.lines.length===1&&productiveLines(s)===2&&careerDone(s,'duo')&&
-    !expansionProof(s,true)&&parallelReady(s)
-}
 function careerFunds(s) {
   const {cash,limit}=reserveStatus(s)
   return bankAmount(cash-limit)
@@ -326,8 +290,7 @@ function automaticGoal(s) {
   // The order and its payment belong to one lesson, as do the two overlapping runs.
   if(!careerDone(s,'chapter3')) {
     if(!careerDone(s,'series')&&!careerDone(s,'paidDuo')) return {key:'series'}
-    if(productiveLines(s)<2) return {key:'parallel'}
-    if(!provenPair(s)) return {key:'paidDuo'}
+    if(!careerDone(s,'paidDuo')) return {key:productiveLines(s)<2?'parallel':'paidDuo'}
     if(!growthFinanced(s)) return {key:'capital'}
   }
   return groupGoal(s)
@@ -377,8 +340,9 @@ function automaticStepOver(s,goal) {
   if(lessonWaived(s,goal.key)) return true
   if(s.ambition) return false
 
-  if(goal.key==='secondSite'&&siteProgress(s)) return true
-  if((goal.key==='siteDelivery'||goal.key==='siteProfit')&&goal.site!==siteProgress(s)?.site) return true
+  if(goal.key==='secondSite'&&s.siteLedger?.second!=null) return true
+  if((goal.key==='siteDelivery'||goal.key==='siteProfit')&&goal.site!==s.siteLedger?.second) return true
+  if(expansionGoals.includes(goal.key)&&careerDone(s,'chapter4')) return true
   if(growthGoals.includes(goal.key)&&careerDone(s,'chapter3')) return true
   if(goal.key==='paidDuo'&&productiveLines(s)<2) return true
 
@@ -396,7 +360,7 @@ function syncCareerGoal(s,closing=true) {
   const pendingStudy=s.ambition==='invention'&&goal?.tech!=null&&!hasTech(s,goal.tech)
   if(!goal||finishedStep||goal.key==='layout'&&passageCount(s)===2||
     independenceGoals.includes(goal.key)&&!pendingStudy&&careerDone(s,goal.key)||
-    goal.key==='paidDuo'&&provenPair(s)||goal.key==='capital'&&closing&&lessonSatisfied(s,'capital')||
+    goal.key==='paidDuo'&&careerDone(s,'paidDuo')||goal.key==='capital'&&closing&&lessonSatisfied(s,'capital')||
     goal.key==='series'&&careerDone(s,'series')||automaticStepOver(s,goal)) {
     chooseAmbition(s,'auto')
     return
@@ -649,6 +613,7 @@ function restoreCareer(s,fail) {
   // Preserve the selected subject even if a different buyer earned the first certificate.
   recordEarlierFirsts(s)
   if(s.guideTarget?.key==='reserve'&&s.guideTarget.unit==='cash') s.guideTarget.unit='months'
+  if((careerDone(s,'magnate')||careerDone(s,'chapter5'))&&s.guideTarget?.key!=='record') return chooseAmbition(s,'auto')
   if(validCareerTarget(s,natural)) return
 
   // Retired selections become history. Their underlying receipts and firsts stay intact.

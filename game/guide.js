@@ -296,44 +296,9 @@ function incomeStep(s,{mainOnly=false,shipment=false,preferWork=false}={}) {
     tip:'Wähle einen Auftrag, der nach allen Kosten Gewinn bringt.',detail:''}
 }
 
-function savingProgress(s,goal) {
-  const {required}=goal.funding
-  const gap=bankAmount(required-s.money)
-  return '<div class="goal-saving">'+meter(100*s.money/required)+
-    '<b>Es fehlen noch '+bankMark(gap)+'</b></div>'
-}
-
-// Research pays for the knowledge. Tooling, material and wages for a future series belong to its own plan.
-function researchGuide(s,goal,card) {
-  const tech=goal.tech??guideResearch(s),product=techProduct(tech)
-  const project=techniques[tech][0]
-  const lab=button('Forschung ansehen','followGoal:lab')
-  const benefit=product===null?'Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.':
-    'Danach kannst du die Fertigung für '+products[product].name+' planen.'
-  if(s.research?.id===tech) {
-    return card('machines',goal.title,benefit,[lab],meter(100*researchProgress(s))+
-      row(project,'≈ '+dateAt(s.month+labDuration(s,tech))))
-  }
-  const {funding}=goal
-  const price=funding?.research??researchQuote(s,tech).cost
-  const saving=goal.need==='cash'
-  const projectRow=row('Forschung · '+project,mark(price))
-  const reserve=funding?row('Für den laufenden Betrieb',mark(funding.required-price)):''
-  const more=funding?panelFold('funding-'+goal.key,saving?'Wie berechnet sich das Sparziel?':'Voraussetzungen',fundingRows(s,goal)):''
-  if(!saving) return card('machines',goal.title,benefit,[lab],projectRow+reserve,more)
-  const step=incomeStep(s)
-  const note='<aside class="passage-note">'+hildePortrait('brow')+
-    '<div><b>Hilde Band</b> „Wenn wir die Löhne ins Labor stecken, forschen wir morgen allein.“</div></aside>'
-  return card('machines',goal.title,step.tip,[step.action,lab],
-    savingProgress(s,goal)+projectRow+reserve+paragraph(benefit)+step.detail,note+more)
-}
-
 function guideAdvice(s,goal,card) {
   if(!goal.missing&&goal.key==='series') return seriesGuide(s,goal,card)
-  if(goal.missing||goal.key==='record') {
-    const message=goal.missing||'Alle Etappen im Blick. Wähle dein nächstes Ziel selbst.'
-    return card('hall',goal.title,message,[button('Andere Ziele','guidePick')])
-  }
+  if(goal.missing) return card('hall',goal.title,goal.missing,[button('Andere Ziele','guidePick')])
   if(independenceGoals.includes(goal.key)) {
     const {picture,tip,actions,voice}=independenceAdvice(s,goal)
     let more=''
@@ -344,29 +309,10 @@ function guideAdvice(s,goal,card) {
     }
     return card('machines',goal.title,tip,actions,picture,more,'independence',voice)
   }
-  if(goal.key==='research') return researchGuide(s,goal,card)
   if(goal.key==='parallel'||goal.key==='paidDuo') return lineGrowthAdvice(s,goal,card)
   if(goal.key==='buffer') return packingBufferAdvice(s,goal,card)
   if(goal.key==='capital') return capitalAdvice(s,goal,card)
-  const {funding,need}=goal
-  if(!funding||funding.line) return guideContents(s,goal,card)
-  return guideContents(s,goal,(icon,headline,tip,actions,details='',more='')=>{
-    let rows=fundingRows(s,goal)
-    if(need==='profit'||need==='cash') {
-      const step=incomeStep(s)
-
-      // Let the player inspect the eventual investment without recommending a premature purchase.
-      const pinnedPath=s.ambition===goal.key&&goal.key==='automatic'&&!hasTech(s,9)
-      if(pinnedPath) actions.splice(1,0,step.action)
-      else actions.unshift(step.action)
-      if(need==='profit') tip='Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.'
-      else tip=step.tip
-      rows+=details
-      details=(need==='cash'?savingProgress(s,goal):'')+step.detail
-    }
-    const target=need==='cash'?row('Finanzbedarf',mark(funding.required)):''
-    return card(icon,headline,tip,actions,target+details,panelFold('funding-'+goal.key,'Voraussetzungen',rows)+more)
-  })
+  return guideContents(s,goal,card)
 }
 
 function guideGoal(s) {
@@ -493,12 +439,6 @@ function fundingPicture(s,goal) {
     '<small><span>Mit Betriebsreserve</span><b>'+bankMark(s.money)+' / '+mark(required)+'</b></small></figure>'
 }
 
-// The star and the album expose the same offer, applicants and free plan.
-function expansionView(s,goal) {
-  if(goal.key!=='third') return ''
-  const current=!goal.missing&&s.lines.find(l=>!l.done)
-  return goal.funding?.line||current?expansionPicture(s,goal,current):''
-}
 function guidePanel(s,win={}) {
   const proposal=win.proposal
   const goal=proposal?proposalGoal(s,proposal):nextGuideGoal(s)
@@ -512,8 +452,7 @@ function guidePanel(s,win={}) {
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+skillStar+'<b>'+goal.title+'</b>'+goalScore(goal)+'</div>'
     return header+(proposal?goalPreview(s,goal,view,'',''):view+guidePages(s,win,goal))
   }
-  const expansion=expansionView(s,goal)
-  const investment=!proposal&&!expansion&&!independenceGoals.includes(goal.key)&&!growthGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
+  const investment=!proposal&&!independenceGoals.includes(goal.key)&&!growthGoals.includes(goal.key)&&!s.deliveries&&s.job&&s.network.holiday!=='offen'?openingInvestment(s):null
   const estimate=investment?panelFold('next-investment','Finanzbedarf · Schätzung',
     investment.details+group(...investment.actions)):''
   return guideAdvice(s,goal,(icon,headline,tip,actions,details='',more='',step,quote)=>{
@@ -523,9 +462,9 @@ function guidePanel(s,win={}) {
     const voice=illustratedStep?quote:more.includes('passage-note')?'':careerRemark(s,goal,step)
     const illustrated=workshop||illustratedStep
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+(proposal?toolMark(icon):skillStar)+
-      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(expansion||illustrated?'':goalScene(goal.key))+
+      '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(illustrated?'':goalScene(goal.key))+
       (illustrated?'':voice)
-    details=expansion+workshop+details
+    details=workshop+details
     if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s)
     if(goal.key==='supply'||goal.key==='care') more+=workshopEstimate(s)
     if(proposal) return header+goalPreview(s,goal,details,more,tip)+(illustrated?voice:'')

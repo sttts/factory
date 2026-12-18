@@ -78,6 +78,7 @@ function careerOptions(s) {
         break
       case 'paidDuo':
         if(productiveLines(s)<2) continue
+        option.score=requirementValue(s,key)
         break
       case 'buffer': {
         const trial=packingBufferGoal(s)
@@ -191,7 +192,7 @@ function careerSuggestions(s,choices,selected) {
     if(key===selected) continue
     if(key==='modernize'&&(!careerDone(s,'reserve')||modernizationPlan(s).cost>careerFunds(s))) continue
     if(key==='invention'&&!s.research&&(!careerDone(s,'reserve')||option.tech!==workshopResearch(s,careerFunds(s)))) continue
-    if(key==='parallel'&&!careerDone(s,'series')||key==='capital'&&!provenPair(s)) continue
+    if(key==='parallel'&&!careerDone(s,'series')||key==='capital'&&!careerDone(s,'paidDuo')) continue
     alternatives.set(key,goalCaption(option))
     if(alternatives.size===2) break
   }
@@ -237,7 +238,20 @@ function keepsakeDetail(s,e) {
     case 'stake':case 'control':return row(e.works,e.before+' % → '+e.shares+' %')+
       row(item,cost)+row('Kasse',unitMark(e.cash))
     case 'director':return row(e.works,item)+row('Werksleitung',cost+' / Monat')
-    case 'magnate':return row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
+    case 'secondSite':return row(e.works,e.shares+' %')+row('Produkt',item)
+    case 'chain':case 'siteDelivery': {
+      const t=e.shipment
+      if(!t) return ''
+      const end=t.to==null?'Kunde':t.to===0?'Stammwerk':siteAt(s,t.to).name
+      return row(e.works+' → '+end,(t.consumed||t.qty)+' × '+item)+
+        (t.target!=null?row('Produktion',products[t.target].name):'')
+    }
+    case 'siteProfit':case 'managedPair':
+      return (e.pair||[e]).map(plant=>row(plant.works,profitLabel(plant.amount))+
+        (plant.months||[]).map(r=>panelFold('report-'+plant.site+'-'+r.month,dateAt(r.month)+' · '+bankMark(r.net),siteBreakdown(r))).join('')).join('')
+    case 'marketLead':return (e.races||[]).map(r=>row(dateAt(r.month)+' · '+r.rival,r.qty+' / '+r.units)).join('')
+    case 'magnate':return (e.holdings||[]).map(h=>row(h.works,h.shares+' %')).join('')+
+      row('Mehrheit',qty+' / '+magnateGoal)+paragraph('Der Titel gehört dir. Du kannst weiterspielen.')
   }
 }
 

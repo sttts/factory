@@ -36,9 +36,8 @@ function careerTabs(s,index) {
 // Point to the live prerequisite. Only an invoice for the relevant run belongs here.
 function milestoneRoute(s,key,choices) {
   const pair=key==='paidDuo'?currentLotLinks(s):[]
-  const bill=key==='paidCash'&&s.accounts.length&&paymentOutlook(s)
+  if(key==='paidStreak'&&!choices.has(key)&&activeChapter(s)===0) return {action:'goalOpen'}
   const profit=a=>(a.line?a.lineMargin:a.mainMargin)>0
-  if(bill?.count===3&&bill.net>0) return {action:'panel:cash',date:dateAt(bill.due)}
   if(pair.length) {
     const due=s.accounts.filter(a=>profit(a)&&pair.some(l=>l.ids.includes(a.lotId)))
     if(due.length) return {action:'panel:cash',date:dateAt(Math.min(...due.map(a=>a.month)))}
@@ -48,7 +47,7 @@ function milestoneRoute(s,key,choices) {
   if(choices.has(next)) return {action:'goalPreview:'+next}
   if(next==='modernize') return {action:'panel:labMachines'}
   if(next==='invention') return {action:'panel:lab'}
-  if(next==='reserve'||next==='paidCash') return {action:'panel:cash'}
+  if(next==='reserve') return {action:'panel:cash'}
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
 }
 
@@ -130,8 +129,9 @@ function careerDeck(s,win,choices,selected) {
   const main=selected.key
   const suggestions=careerSuggestions(s,choices,main)
   const keys=new Set([main,...suggestions.keys()])
-  const cards=(win.goalCards||[]).filter(k=>keys.has(k))
-  for(const key of keys) if(!cards.includes(key)) cards.push(key)
+  const cards=(win.goalCards||[]).filter(k=>k===main||choices.has(k))
+  if(!cards.includes(main)&&cards.length===3) cards.pop()
+  for(const key of keys) if(!cards.includes(key)&&cards.length<3) cards.push(key)
   win.goalCards=cards
   const render=k=>careerCard(k===main?selected:choices.get(k),k===main,suggestions.get(k))
   return '<section class="goal-list" aria-label="'+tr('Zielauswahl')+'"><h4>Zielauswahl</h4>'+cards.map(render).join('')+'</section>'
@@ -144,12 +144,12 @@ function goalCandidate(s,key,choices=careerOptions(s)) {
   return ambitionSubject(s,key,option.id,option)
 }
 function proposalGoal(s,target) {
-  const {key,product,threshold}=target
+  const {key}=target
 
   // Keep the original label on an expired lesson while its preview is open.
   if(Object.hasOwn(workshopTitles,key)&&workshopFocus(s)!==key)
     return {key,title:guideTitles[key],score:'',missing:'Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'}
-  const preview={...s,guideTarget:target,ambition:key,ambitionAt:key==='lead'?product:threshold}
+  const preview={...s,guideTarget:target,ambition:key}
   return nextGuideGoal(preview)
 }
 
@@ -166,8 +166,7 @@ function careerProgress(s,goal) {
     row('Fehlbetrag',unitMark(funding.required-s.money))
   if(key==='reserve') return meter(100*reserveStatus(s).days/(3*MONTH))
   if(key==='capital') return meter(earnedWealth(s)/10)
-  if(key==='car') return meter(100*wealth(s)/directorCars[1].at)
-  if(key==='invention'||key==='estate') return meter(parseInt(score,10)||0)
+  if(key==='invention') return meter(parseInt(score,10)||0)
   const fraction=score?.match(/^(\d+) \/ (\d+)/)
   return fraction&&+fraction[2]>1?meter(100*Number(fraction[1])/Number(fraction[2])):''
 }
