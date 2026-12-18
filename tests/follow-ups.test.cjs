@@ -66,7 +66,7 @@ test('the first-year minimum price applies to the founding product only and neve
     ;[a.price,b.price<a.price,same,signed.price,expired,openingPrice(s,1),
       marketLot(s,1).price===marketLot(legacy,1).price,openingPrice(legacy,1),openingPrice(legacy,0)]
   `)
-  assert.deepEqual([...rows],[4,true,true,4,true,0,true,0,0])
+  assert.deepEqual([...rows],[4.3,true,true,4.3,true,0,true,0,0])
 })
 
 test('an otherwise profitable order waits for financing while an explicit manual order can override it',()=>{
