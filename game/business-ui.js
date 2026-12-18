@@ -262,9 +262,30 @@ function supplyDiagram(s,item,host) {
   host.firstElementChild.stockKey=key
 }
 
+// The illustrated hover and the spoken description name the same order and the same uncovered quantity.
+function orderSupplyLabel({product,qty,position,buy,incoming}) {
+  const lot=products[product]
+  const stage=position?tr('Folgeauftrag')+(position>1?' '+position:''):tr('Aktiver Auftrag')
+  const title=stage+' · '+qty+' × '+tr(lot.name)
+  const material=tr(lot.material)
+  const note=buy?'! '+tr('Nachbestellen')+' · '+buy+' × '+material:
+    incoming?'↗ '+tr('Unterwegs')+' · '+incoming+' × '+material:'✓ '+material+' · '+tr('Bedarf gedeckt')
+  return [title,note]
+}
+
+function orderSupplyDiagram(rows) {
+  return rows.map(row=>{
+    const [title,note]=orderSupplyLabel(row)
+    const tone=row.buy?'short':row.incoming?'inbound':'covered'
+    return '<div class="lot-stock '+tone+'">'+sampleImage(row.product,false)+
+      '<span>'+title+'<strong>'+note+'</strong></span></div>'
+  }).join('')
+}
+
 // Use the very order that won the urgency comparison, even if it is waiting on a different line.
 function orderDiagram(s,item) {
   const {entry,race,margin,product}=item
+  const stock=item.supply?orderSupplyDiagram(item.supply):''
   if(race?.load!=null) {
     const clock=dealClock(Math.abs(margin))
     const result=margin<=0?'! '+tr('Verzug')+' '+clock:
@@ -274,9 +295,10 @@ function orderDiagram(s,item) {
     const heading=race.start>race.now?entry.order.qty+' × '+title:title
     return '<section class="load-race '+race.risk+'"><strong>'+heading+'</strong>'+raceHeading(race,progress)+
       loadingTrack(product,race,progress.percent)+
-      '<b class="race-margin">'+result+'</b></section>'
+      '<b class="race-margin">'+result+'</b></section>'+stock
   }
 
+  if(stock) return stock
   if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachts-Eilauftrag'),tr('Prognose offen'))
 
   // Open-market sales have no deadline. A blocked job has no credible finish date.
@@ -469,8 +491,9 @@ function renderDealLabel(btn,item,clock) {
   const passive=btn.dataset.tone==='passive'
   const deadline=key==='auction'?'Letztes Gebot in':['offers','tender'].includes(key)?'Annahmefrist':passive?'Fertig in':'Restzeit'
   const timing=left===null?clock:left?tr(deadline)+' '+clock:tr('Abgelaufen')
-  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
-  if(item.issue) return summary+'\n'+tr(item.issue)
+  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')+
+    (item.supply?'\n'+item.supply.map(row=>orderSupplyLabel(row).join(' · ')).join('\n'):'')
+  if(item.issue&&!item.supply) return summary+'\n'+tr(item.issue)
   if(item.work==null) return summary
   return summary+'\n'+tr(products[item.product].name)+' · '+tr('Zeit bis zur Verladung')+' ≈ '+dealClock(item.work)+
     '\n'+tr(item.margin<=0?'Frist überschritten um':'Zeitpuffer')+' '+dealClock(Math.abs(item.margin))+

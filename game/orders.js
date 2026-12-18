@@ -222,6 +222,9 @@ function scheduleLot(s,o,slot) {
   }
   const buy=Math.max(0,inputs.raw-available)
   stock[id]=Math.max(0,available-inputs.raw)
+
+  // Use on-site stock first. Only the part of a paid shipment assigned to this lot is in transit.
+  const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   let vendor=s.vendor,prefetch=false
   if(buy) {
     const mode=supervision(s,0,'buying')
@@ -279,7 +282,7 @@ function scheduleLot(s,o,slot) {
   slot.previous=id
   slot.previousStart=start
   slot.next=load+5
-  return {...dates,months,buy,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  return {...dates,months,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
 }
 
 function orderSlot(s) {

@@ -197,6 +197,12 @@ footer:has(#dealPreview) { z-index:199 }
 .task-diagram .load-race { margin:0; border:0; padding:0; background:none }
 .task-diagram .race-count { font-size:15px; justify-content:center; margin-right:12px }
 .task-diagram .race-margin { padding:0; border:0; font-size:15px }
+.lot-stock { display:flex; align-items:center; gap:7px; padding:5px 0; text-align:left; font-size:13px }
+.lot-stock:not(:first-child) { border-top:1px solid #c9ab73 }
+.lot-stock img { width:38px; height:36px; object-fit:contain }
+.lot-stock strong { display:block; margin-top:3px; font-size:14px; color:#00594d }
+.lot-stock.short strong { color:#924300 }
+.lot-stock.inbound strong { color:#175879 }
 .task-mode { margin-top:4px; color:#644f2c; font-size:13px }
 .task-flow,.task-samples { display:flex; justify-content:center; align-items:start; gap:5px; margin:3px 0 }
 .task-samples>b { color:#b79c62; font-size:23px; line-height:55px }

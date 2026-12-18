@@ -22,6 +22,46 @@ test('the first order lasts through its due month and older saves keep the same 
   assert.deepEqual([...result],['order:538','purchase:2','holiday:118','offers:58','tender:178',540,60,240,0])
 })
 
+test('the order hover assigns stock and paid deliveries once, even when the deadline changes',()=>{
+  const result=model(`
+    const s=startShift()
+    s.purchase=null
+    s.stock[0]=114
+    s.feeder.qty=15
+    s.delivered=72
+    s.presses[0].made=75
+    s.presses[1].made=78
+    selectOrder(s,{name:'Erika',product:0,qty:84,price:3,due:5})
+    const read=()=>orderSummary(s,orderEntries(s))
+    const snapshot=()=>{
+      const {entry,supply}=read()
+      return [entry.stage,...supply.map(r=>[r.position,r.buy,r.incoming])]
+    }
+    const early=snapshot()
+    s.orderQueue[0].due=14
+    const late=snapshot()
+    if(!orderMaterials(s,12)) throw Error('Could not order the missing blanks')
+    const paid=snapshot()
+
+    // The same lorry can cover both lots. It cannot cover a third lot as well.
+    s.stock[0]=36
+    const split=snapshot()
+    s.stock[0]=114
+    selectOrder(s,{name:'Gustav',product:0,qty:30,price:3,due:16})
+    const more=snapshot()
+    s.autoBuy=true
+    ;({early,late,paid,split,more,automatic:read().supply})
+  `)
+  assert.deepEqual(structuredClone(result),{
+    early:['queued',[0,0,0],[1,12,0]],
+    late:['active',[0,0,0],[1,12,0]],
+    paid:['active',[0,0,0],[1,0,12]],
+    split:['active',[0,0,6],[1,78,6]],
+    more:['active',[0,0,0],[2,30,0]],
+    automatic:undefined
+  })
+})
+
 test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{
   const result=model(`
     let s=startShift()

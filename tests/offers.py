@@ -432,6 +432,42 @@ def check_deal_diagrams(page):
     assert js("state.job.qty===120 && state.network.holiday==='verpasst'")
 
 
+def check_order_stock(page):
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity)
+        s.purchase=null
+        s.stock[0]=114
+        s.feeder.qty=15
+        s.delivered=72
+        s.presses[0].made=75
+        s.presses[1].made=78
+        selectOrder(s,{name:'Erika',product:0,qty:84,price:3,due:5})
+        updateUI(true)
+    }""")
+    counter = page.locator('#counter')
+    counter.hover()
+    bubble = page.locator('#buttonHelp')
+    rows = bubble.locator('.lot-stock')
+    rows.last.wait_for()
+    assert rows.count() == 2 and 'Material fehlt' not in bubble.inner_text()
+    assert 'Aktiver Auftrag' in rows.first.inner_text() and 'Bedarf gedeckt' in rows.first.inner_text()
+    assert 'Folgeauftrag' in rows.last.inner_text() and 'Nachbestellen · 12 × Weißblech' in rows.last.inner_text()
+    assert 'Nachbestellen · 12 × Weißblech' in counter.get_attribute('aria-description')
+
+    # Keep the pointer still. A later deadline restores the timeline, a paid lorry clears the shortage.
+    js('state.orderQueue[0].due=14;updateUI(true)')
+    bubble.locator('.race-track').wait_for()
+    assert 'Nachbestellen' in rows.last.inner_text()
+    js('orderMaterials(state,12);updateUI(true)')
+    bubble.locator('.lot-stock.inbound').wait_for()
+    assert 'Unterwegs · 12 × Weißblech' in rows.last.inner_text()
+    assert 'Nachbestellen' not in counter.get_attribute('aria-description')
+    page.mouse.move(5, 5)
+
+
 def check_queue_forecast(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 850})
@@ -739,6 +775,7 @@ def check(engine):
         check_suppliers(page)
         check_supply_clocks(page)
         check_deal_diagrams(page)
+        check_order_stock(page)
         check_queue_forecast(page)
         check_tender_card(page)
         check_research(page)
