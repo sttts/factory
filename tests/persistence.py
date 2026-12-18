@@ -453,7 +453,10 @@ def check(engine, origin):
         old['settlements'] = dict(company='main', since=old['time'], serial=1, open={'1': True}, sequence=0,
                                   operating=0, siteIncome=0, rows=[], links=[], current=[])
         old['finance'] = dict(surplus=0, equity=0, clearMonths=0, observed=1)
-        old['guideTarget'] = dict(key='choice', unit='result', condition='choice', chosen=old['time'], decision='any')
+
+        # A legacy contract has no recorded owner decision. Start the personal order run at zero.
+        old['guideTarget'] = dict(key='paidStreak', unit='orders', condition='paidStreak', chosen=old['time'])
+        assert js("currentGoalKey(state)==='order' && personalWindow(state).length===0")
         loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
         assert js('JSON.parse(serialize(state)).state') == {
             **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}
