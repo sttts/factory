@@ -132,3 +132,34 @@
 .exhibit.plate-goods { background-image:url(vintage-goods.webp) }
 .exhibit.plate-materials { background-image:url(vintage-materials.webp) }
 .exhibit.plate-energy { background-image:url(vintage-energy.webp) }
+
+/* Dated company stories share the same insert, page controls and portable artwork as product debuts. */
+.extra-photo.plate-sign { background-image:url(edition-sign.webp) }
+.extra-photo.plate-jubilee { background-image:url(edition-jubilee.webp) }
+.extra-photo.plate-fleet { background-image:url(edition-fleet.webp) }
+.extra-photo.plate-team { background-image:url(edition-team.webp) }
+.extra-photo.plate-leaders { background-image:url(edition-leaders.webp) }
+.extra-photo.plate-opening { background-image:url(edition-opening.webp) }
+.extra-photo.plate-market { background-image:url(edition-market.webp) }
+.extra-photo.plate-ipo { background-image:url(edition-ipo.webp) }
+.extra-photo.plate-tycoon { background-image:url(edition-tycoon.webp) }
+.extra-photo.plate-sale { background-image:url(edition-sale.webp) }
+.extra-photo.plate-podium { background-image:url(edition-podium.webp) }
+.extra-lead {
+  display:block;
+  max-width:490px;
+  margin:7px auto;
+  padding-top:6px;
+  border-top:1px solid #aa8555;
+  text-align:start;
+  text-wrap:pretty;
+}
+.extra-lead + .extra-copy {
+  border-left:3px solid #a43523;
+  padding-left:10px;
+  color:#5e2c17;
+  font-weight:bold;
+  font-style:italic;
+  text-align:start;
+}
+.extra-link { margin:8px auto 0; text-align:center }

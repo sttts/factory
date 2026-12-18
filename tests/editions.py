@@ -94,12 +94,14 @@ def exercise(browser, touch):
     # Start another edition with three related articles. Preserve the regular article and the reader's place.
     js("""()=>{
         const s=state
-        s.month=1
-        if(!s.news.some(n=>n.month===1)) publish(s)
+        s.month=0
         const o=footprint('press',0,0,0)
         printMachine(s,o)
         o.retrofit={months:[s.month,s.month]}
         printMachine(s,o)
+        if(editionInsert(s,{},0).includes('Zusatzpresse')) throw Error('Machine printed before the regular edition')
+        s.month=1
+        if(!s.news.some(n=>n.month===1)) publish(s)
         printExtra(s,'research',{tech:9})
         printExtra(s,'patent',{key:'t9',author:'Erna'})
         updateUI(true)
@@ -148,13 +150,15 @@ def exercise(browser, touch):
     hit(paper.locator('[data-action=paperMode]'))
     hit(paper.locator('[data-action=close]').first)
 
-    # Manual delivery bookmarks the thousandth tin without stealing focus. No production or research is bought.
+    # The thousandth tin waits for the next morning edition. No new alert or automatic window.
     js("""()=>{
         const s=state
         while(s.editions.made[0]<1000) packedForRecord(s,0)
         updateUI(true)
     }""")
-    assert js('!automaticPaper && unreadExtra===1 && !editionDesks.has(state) && !panels.childElementCount')
+    assert js('!automaticPaper && unreadExtra===null && !editionDesks.has(state) && !panels.childElementCount')
+    assert js('!editionInsert(state,{},1).includes("Unterschrift")')
+    js("()=>{state.month=2;if(!state.news.some(n=>n.month===2)) publish(state)}")
     department(page, 'paper', touch=touch)
     assert 'Unterschrift' in paper.locator('.extra-story').inner_text()
     hit(paper.locator('[data-action="extraPage:5"]'))
@@ -165,23 +169,25 @@ def exercise(browser, touch):
     hit(paper.locator('[data-action=close]').first)
     js("""()=>{
         advanceWindowClock(state,60)
-        printExtra(state,'research',{tech:9})
+        printExtra(state,'research',{tech:10})
         performance.now=()=>editionDesks.get(state)?.ready??0
         deliverIllustratedPaper(state)
     }""")
-    assert js("!$('#win-paper') && unreadExtra===1 && !editionDesks.has(state)")
+    assert js("!$('#win-paper') && unreadExtra===2 && !editionDesks.has(state)")
 
     # The leading story can precede the last item printed. Both are in a single regular paper.
     js("""()=>{
         nextPaperTime=nextPaperMonth=0
         performance.now=()=>10000
-        printExtra(state,'patent',{key:'t9',author:'Ruth'})
+        printExtra(state,'patent',{key:'t10',author:'Ruth'})
         printMachine(state,footprint('press',2,2,0))
         performance.now=()=>12000
         deliverIllustratedPaper(state)
     }""")
     assert js("$('#win-paper.delivered') && panels.childElementCount===1 && unreadExtra===null")
     assert 'Ruth' in paper.locator('.extra-story').inner_text()
+    assert paper.locator('.extra-nav button').last.is_disabled()
+    js("()=>{state.month=3;publish(state);updateUI(true)}")
     hit(paper.locator('.extra-nav button').last)
     assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
     assert not errors, errors[:2]
@@ -206,7 +212,9 @@ def sawmill(browser):
     }""")
     page.reload()
     page.wait_for_function('hasControl && !speed && !games.open && !registry.open')
-    assert page.evaluate("!$('#win-paper') && !editionDesks.has(state) && unreadExtra===0")
+    assert page.evaluate("!$('#win-paper') && !editionDesks.has(state) && unreadExtra===null")
+    assert page.evaluate("!editionInsert(state,{},0).includes('Schnittholz')")
+    page.evaluate("()=>{state.month=1;state.time=MONTH;publish(state)}")
     assert page.evaluate("""()=>{
         const prior=unreadExtra
         bookmarkPaper(state.month+10)
@@ -223,7 +231,7 @@ def sawmill(browser):
     # An old bookmark must not hide today's news. Its original issue remains one click away.
     page.locator('#win-paper [data-action=close]').first.click()
     page.evaluate("""()=>{
-        bookmarkPaper(0)
+        bookmarkPaper(1)
         state.month=3
         state.time=state.month*MONTH
         publish(state)
@@ -231,12 +239,16 @@ def sawmill(browser):
     department(page, 'paper')
     assert page.evaluate('issue===3 && unreadExtra===null')
     page.locator('#win-paper [data-action="extraPage:0"]').click()
-    assert page.evaluate('issue===0') and 'Schnittholz' in article.inner_text()
+    assert page.evaluate('issue===1') and 'Schnittholz' in article.inner_text()
     assert 'Säger Franz' in article.inner_text()
 
     # The customer's missing board at 100 explains why Hilde intervenes at 1,000.
     page.evaluate("""()=>{
         while(state.editions.made[9]<1000) packedForRecord(state,9)
+        if(editionInsert(state,{},3).includes('Lieferschein')) throw Error('Premature anniversary')
+        state.month=4
+        state.time=4*MONTH
+        publish(state)
         updateUI(true)
     }""")
     page.locator('#win-paper [data-action="extraPage:1"]').click()
