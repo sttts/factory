@@ -112,13 +112,12 @@ def play(browser, width, options):
             assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
         assert len(lines) == 7, lines
 
-    # The chapter has six lessons. Outstanding invoices and shortfalls are states of the sixth.
+    # Following the first load and improving the doorway are two stages of the same lesson.
     titles = {'flow': 'Ersten Auftrag verfolgen', 'layout': 'Durchgang verbessern',
               'order': 'Folgeauftrag wählen', 'supply': 'Material nachbestellen', 'care': 'Maschine warten',
-              'paidStreak': 'Rentabel wirtschaften', 'profit': 'Erster Gewinnmonat'}
+              'paidStreak': 'Rentabel wirtschaften'}
     widgets = {'flow': '.workshop-path', 'layout': '.workshop-choices', 'order': '.workshop-offer',
-               'supply': '.workshop-stock', 'care': '.workshop-service', 'paidStreak': '.workshop-progress',
-               'profit': '.workshop-bars'}
+               'supply': '.workshop-stock', 'care': '.workshop-service', 'paidStreak': '.workshop-progress'}
     checked = set()
     headings = {lang: set() for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']}
 
@@ -144,14 +143,14 @@ def play(browser, width, options):
                 seen.add(title)
             checked.add(step)
 
-    def show(step, setup='', goal='auto', label=None):
+    def show(step, setup='', label=None):
         js("""()=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,1,112350)
             arrangeWorkshop(s,0)
             if(s.autoOrder||s.autoBuy||s.presses.some(p=>p.auto)) throw Error('A routine started without permission')
         """ + setup + """
-            chooseAmbition(s,'""" + goal + """')
+            chooseAmbition(s,'auto')
             updateUI(true)
             openPanel('guide')
         }""")
@@ -210,20 +209,18 @@ def play(browser, width, options):
     assert page.locator('#win-product .offer-slip.picked[data-offer="1"]').is_visible()
     activate(page.locator('#win-product .title [data-action=close]'))
 
-    # The chapter link opens the financial goal even when the automatic guide points at the offer.
+    # Before the first personal order the chapter points to a quote. There are no receipts to preview.
     activate(guide.locator('[data-action="panel:career"]').first)
     career = page.locator('#win-career')
     active = career.locator('.goal-card[aria-current=true]')
     assert active.locator('strong').inner_text() == titles['order']
     assert js("buttonHelp(document.querySelector('#win-career [aria-current=true] [data-action=goalOpen]'))").startswith(titles['order'])
-    activate(career.locator('.chapter-checks [data-action="goalPreview:paidStreak"]'))
-    preview = page.locator('#win-goalPreview')
-    assert preview.locator('.guide-head b').inner_text() == titles['paidStreak']
-    assert preview.locator('.receipt-pictures .unpaid').count() == 3
-    assert not preview.locator('.workshop-offer').count()
-    activate(preview.locator('[data-action=goalBack]'))
-    activate(active.locator('[data-action=goalOpen]').last)
+    chapter = career.locator('.chapter-checks')
+    assert not career.locator('[data-action="goalPreview:paidStreak"],[data-fold=all-goals]').count()
+    activate(chapter.locator('[data-action=goalOpen]'))
     check_lesson('order')
+    assert not js('state.job || state.orderQueue.length')
+
     show('supply', idle + 's.contracts[1].qty=84;selectOrder(s,s.contracts[1]);s.stock[1]=6;')
     assert 'Jetzt bestellbar · 72' in picture.inner_text() and 'Fehlt 78' in picture.inner_text()
     assert picture.locator('.workshop-track').evaluate_all("""bars=>bars.length===3&&
@@ -233,6 +230,32 @@ def play(browser, width, options):
     assert page.locator('#win-market .vendor-options').is_visible()
     activate(page.locator('#win-market .title [data-action=close]'))
     assert picture.is_visible() and js('serialize(state)') == before
+
+    # A signed order makes its estimate available from both the checklist and the illustrated goal card.
+    activate(guide.locator('[data-action="panel:career"]').first)
+    assert active.get_attribute('data-goal') == 'supply'
+    card = career.locator('.goal-card[data-goal=paidStreak] .card-read')
+    preview = page.locator('#win-goalPreview')
+    for link in (chapter.locator('[data-action="goalPreview:paidStreak"]'), card):
+        activate(link)
+        assert preview.locator('.guide-head b').inner_text() == titles['paidStreak']
+        assert preview.locator('.receipt-pictures .unpaid').count() == 2
+        assert preview.locator('.receipt-pictures .open-receipt').count() == 1
+        assert 'Vorkalkulation' in preview.locator('.order-estimate').inner_text()
+        assert preview.locator('.content button').count() == 2
+        assert not preview.locator('.workshop-stock').count()
+        capture('preview', preview)
+        activate(preview.locator('[data-action=goalBack]'))
+        assert card.is_visible() and active.get_attribute('data-goal') == 'supply'
+        assert js('serialize(state)') == before
+    activate(card)
+    estimate = preview.locator('.workshop-progress').inner_html()
+    activate(preview.locator('[data-action="ambition:paidStreak"]'))
+    assert active.get_attribute('data-goal') == 'paidStreak'
+    activate(active.locator('[data-action=goalOpen]').last)
+    check_lesson('paidStreak')
+    assert guide.locator('.workshop-progress').inner_html() == estimate
+    assert js("!state.purchase && state.stock[1]===6 && state.ambition==='paidStreak'")
 
     show('care', signed + 's.stock[1]=84;s.presses[0].health=18;')
     assert picture.locator('canvas').get_attribute('data-goal-machine') == js('machineKey(state.presses[0])')
@@ -252,8 +275,23 @@ def play(browser, width, options):
     }''')
     check_figures(picture, ['60', '', '', costs, '', '', margin, '', ''])
     assert 'Vorkalkulation' in picture.locator('.order-estimate').inner_text()
-    show('profit', "book(s,-70,'payroll','payroll');book(s,90,'sale','sale');", 'profit')
-    assert picture.locator('.workshop-bars b').all_text_contents() == ['90 M', '70 M']
+
+    # The first profitable close belongs in the album and cannot displace the active lesson.
+    js("""()=>{
+        const s=state
+        book(s,-70,'Löhne','payroll')
+        book(s,90,'Verkauf','sale')
+        s.time=MONTH-.001
+        tick(s,step/secondsPerDay,true)
+        updateUI(true)
+    }""")
+    activate(guide.locator('[data-action="panel:career"]').first)
+    assert active.get_attribute('data-goal') == 'paidStreak'
+    assert not career.locator('[data-goal=profit]').count()
+    activate(career.locator('[data-fold=memories] > summary'))
+    profit = career.locator('[data-fold=keepsake-profit]')
+    activate(profit.locator('summary'))
+    assert profit.locator('.row b').all_inner_texts() == js('[90,70,20].map(unitMark)'), profit.inner_text()
 
     # An automatic receipt between two personal wins and an earlier automatic invoice cannot take a slot.
     two = idle + """
@@ -280,12 +318,10 @@ def play(browser, width, options):
     assert 'Meinert' in guide.inner_text() and 'Stahl' in guide.inner_text()
     progress = guide.locator('.workshop-progress').inner_html()
     activate(guide.locator('[data-action="panel:career"]').first)
-    career = page.locator('#win-career')
     check_banner(career)
     capture('chapter', career)
 
     # The compact chapter overview leads back to the same evidence, then the correct payment date.
-    chapter = career.locator('.chapter-checks')
     assert '2 / 3' in chapter.inner_text()
     assert not career.locator('.order-figures:visible,.receipt-pictures:visible').count()
     activate(chapter.locator('[data-action=goalOpen]'))
@@ -298,24 +334,11 @@ def play(browser, width, options):
     activate(guide.locator('.title [data-action=close]'))
     assert career.is_visible() and '2 / 3' in chapter.inner_text()
 
-    # Looking at the same evidence in another goal's preview must not select it or offer to buy anything.
-    js("panels.replaceChildren();chooseAmbition(state,'automatic');updateUI(true);openPanel('career')")
-    target = js("JSON.stringify(state.guideTarget)")
-    activate(chapter.locator('[data-action="goalPreview:paidStreak"]'))
-    preview = page.locator('#win-goalPreview')
-    assert preview.locator('.workshop-progress').inner_html() == progress
-    activate(preview.locator('[data-action=goalBack]'))
-    assert career.is_visible() and js("JSON.stringify(state.guideTarget)") == target
-    activate(career.locator('.chapter-sheet [data-fold=all-goals] > summary'))
-    card = career.locator('.goal-card[data-goal=paidStreak] .card-read')
-    activate(card)
-    assert preview.locator('.workshop-progress').inner_html() == progress
-    check_figures(preview.locator('.workshop-picture'), amounts)
-    capture('preview', preview)
-    assert preview.locator('.workshop-picture .open-receipt').count() == 1
-    assert preview.locator('.content button').count() == 2
-    activate(preview.locator('[data-action=goalBack]'))
-    assert card.is_visible() and js("JSON.stringify(state.guideTarget)") == target
+    # With a payment due there is only one relevant card. Reopening it retains the actual receipt figures.
+    assert career.locator('.goal-card').count() == 1
+    activate(active.locator('.card-read'))
+    assert guide.locator('.workshop-progress').inner_html() == progress
+    check_figures(picture, amounts)
 
     show('cash', two + "book(s,-168,'Löhne','payroll');invoice('Eisen',1,0);", label='loss')
     assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '✕']

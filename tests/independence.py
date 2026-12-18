@@ -149,7 +149,11 @@ def play(browser, width, out):
             openPanel('career')
         }""", before_study)
         assert js("state.guideTarget.key==='modernize' && !careerDone(state,'invention')")
-        checks = page.locator('#win-career .chapter-checks')
+        career = page.locator('#win-career')
+        assert career.locator('#chapter-1[aria-selected=true]').is_visible()
+        assert career.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'modernize'
+        assert not career.locator('.goal-card[data-goal=invention]').count()
+        checks = career.locator('.chapter-checks')
         assert checks.locator('i.passed').count() == 2, checks.inner_text()
         labels = set()
         for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
@@ -157,6 +161,14 @@ def play(browser, width, out):
             labels.add(checks.locator('i.waived ~ b').inner_text())
             assert checks.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
         assert 'Entfällt · Allgemeinwissen' in labels and len(labels) == 7, labels
+
+        # A waived research lesson can still open the public catalogue without awarding a discovery.
+        before = js('serialize(state)')
+        press(checks.locator('[data-action="panel:lab"]'))
+        lab = page.locator('#win-lab')
+        assert lab.is_visible()
+        press(lab.locator('.title [data-action=close]'))
+        assert career.is_visible() and js('serialize(state)') == before
         assert js("orderRetrofit(state,nextGuideGoal(state).project.quote.token)")
         advance('output')
         assert js("careerDone(state,'chapter2') && !careerDone(state,'invention')")
