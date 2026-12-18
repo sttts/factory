@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Kosten im Detail|Cost breakdown|Détail des coûts|Dettaglio dei costi|Desglose de costes|費用の内訳|成本明细
 Anlauf und Kosten|Start-up and costs|Démarrage et coûts|Avvio e costi|Inicio y costes|立ち上げと費用|投产与成本
 Auftrag angenommen. Erst bauen, dann fertigen.|Order accepted. Build first, then produce.|Contrat accepté. Construisez avant de produire.|Commessa accettata. Costruisci prima di produrre.|Pedido aceptado. Construye antes de producir.|受注済み。建設後に生産できます。|订单已接。先建设，再生产。
 Neue Anlage|New equipment|Nouvel équipement|Nuovo impianto|Nuevo equipo|設備投資|新设备

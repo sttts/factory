@@ -21,7 +21,7 @@ function startFunds(s,id,e) {
 }
 
 const dispatchLabels={truck:'Versand',launch:'Baudock',flight:'Flugfeld',rail:'Gleisanschluss',heavy:'Schwerlasttransport'}
-function routeDetails(s,o,e,investment,fit) {
+function routeCostRows(s,o,e,investment,fit) {
   const {product:id,qty}=o
   const {plan}=e
   const route=productionRecipe(id)
@@ -29,8 +29,7 @@ function routeDetails(s,o,e,investment,fit) {
   const profile=waterProfile(id)
   const need=partLists[id].filter(type=>!substitutesRaw(id,type)).map(type=>
     row(recipeInputName(id,type),qty+' × '+unitMark(purchasePrice(s,id,type)))).join('')
-  return '<details data-fold="start-'+id+'"><summary>'+tr('Anlauf und Kosten')+'</summary>'+
-    row('Personal',s.posts.filter(n=>n!==null).length+' / '+s.posts.length)+
+  return row('Personal',s.posts.filter(n=>n!==null).length+' / '+s.posts.length)+
     (fit?.duration?'<small>Zwei Arbeitsplätze und ein Zugang für den Teilewagen.</small>':'')+
     (fit?.duration?row('Bauzeit',countdown(fit.duration)+' s'):'')+
     row('Umrüsten',Math.ceil(plan.setup||0)+' s')+
@@ -42,7 +41,7 @@ function routeDetails(s,o,e,investment,fit) {
     (returned?row('Investition gedeckt ab',returned+' Stück')+'<small>Bei gleicher Losgröße und Marge.</small>':'')+
     (profile.volume?row('Frischwasser',numberFormat.format(qty*profile.volume)+' m³'):'')+
     (products[id].exhaust?row('Abgase',needsExtraction(s,id)?'Absaugung fehlt':investment?'Abluftanlage planen':'✓ Abluft'):'')+
-    '<small>'+serviceSummary(s,'power')+'</small></details>'
+    '<small>'+serviceSummary(s,'power')+'</small>'
 }
 
 // A preceding lot may already have reserved the purchase. Charge only the time to change tools.
@@ -90,5 +89,6 @@ function finishAdvice(s,o,e,compact=false) {
     row(investment?'Verladung nach Ausbau':'Verladung',when)+
     (active&&s.setup?meter(100*(1-s.setup.remaining/s.setup.duration)):'')+
     (investment?'<small>'+(queued?'Auftrag angenommen. Erst bauen, dann fertigen.':'Der Bau kostet extra. Die Annahme bestellt keine Maschinen.')+'</small>':'')+
-    action+routeDetails(s,o,e,investment,fit)+'</section>'
+    action+'<details data-fold="start-'+id+'"><summary>'+tr('Anlauf und Kosten')+'</summary>'+
+    routeCostRows(s,o,e,investment,fit)+'</details></section>'
 }

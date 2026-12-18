@@ -283,8 +283,29 @@ function machineRoutes(id) {
   return partLists[id].map(type=>'<div class="make-route">'+machineChain(type).map(key=>
     buildables[key][0]+' → '+recipeInputName(id,key)).join(' → ')+'</div>').join('')
 }
+
+// The order's margin includes stock already paid for. Funding also covers missing equipment.
+function proposalBudget(s,id,e) {
+  const investment=finishBudget(s,id)
+  const neededCents=Math.round((investment+startFunds(s,id,e))*100)
+  return {investment,needed:neededCents/100,balance:(Math.round(s.money*100)-neededCents)/100}
+}
+
+function proposalTotals(s,e,budget) {
+  const {plan,income,net}=e
+  const {needed,balance}=budget
+  const result=(label,value,amount)=>'<div class="proposal-result '+flowSign(value)+'">'+row(label,amount)+'</div>'
+  return '<div class="proposal-totals"><div>'+
+    row('Auftragswert',unitMark(plan.gross))+
+    (plan.penalty?row('Verzugsabzug','−'+unitMark(plan.penalty)):'')+
+    row('Produktionskosten',unitMark(income-net))+
+    result('Geschätzter Gewinn',net,flowAmount(net,true))+'</div><div>'+
+    row('Finanzbedarf · Schätzung',unitMark(needed))+row('Verfügbar',unitMark(s.money))+
+    result(balance<0?'Fehlbetrag':'Kasse danach',balance,unitMark(Math.abs(balance)))+'</div></div>'
+}
+
 // The checklist and the short list in Orders read the same live reservations and machinery.
-function proposalChecks(s,id,e) {
+function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
   const {plan,order}=e
   const checks=[]
   const add=(ready,name,detail,label,action)=>checks.push({ready,name,detail,label,action})
@@ -292,7 +313,7 @@ function proposalChecks(s,id,e) {
   const machine=installedFinish(s,id)
   const tools=base?s.presses:machine?[machine]:[]
   const line=base?s.presses.map(o=>o.name).join(' + '):buildables[finishType(id)][0]
-  const investment=finishBudget(s,id)
+  const {investment,balance}=budget
   const staff=s.posts.filter(n=>n!==null).length
 
   // Having the research alone does not provide a production cell, a dock or an operator.
@@ -327,8 +348,7 @@ function proposalChecks(s,id,e) {
   }
   const grid=gridBalance(s)
   add(!grid.peak,'Netzanschluss',grid.demand+' / '+grid.capacity+' kW',grid.peak?'Transformator':'','construct:transformer')
-  const cash=investment+startFunds(s,id,e)
-  add(cash<=s.money,'Finanzbedarf · Schätzung',mark(cash),cash>s.money?'Hausbank':'','panel:bank')
+  add(balance>=0,'Finanzbedarf',balance<0?'Zu wenig Geld':'Gedeckt',balance<0?'Hausbank':'','panel:bank')
   return checks
 }
 
@@ -367,11 +387,12 @@ function preparePanel(s,win={}) {
   const position=s.orderQueue.indexOf(lot)+1
   if(lot&&!active&&!position) return paragraph('Dieser Auftrag ist nicht mehr offen.')+link('Zum Auftragsbuch','order')
   const e=offerQuote(s,id,active?s.job:lot)
-  const {order,plan,net}=e
+  const {order}=e
+  const budget=proposalBudget(s,id,e)
   const saved=!lot&&savedProposal(s,id)
   const taken=!!lot||quoteTaken(s,s.contracts[id])
   const reviewed=!taken&&currentTerms(s,id)
-  const checks=proposalChecks(s,id,e)
+  const checks=proposalChecks(s,id,e,budget)
   const next=checks.find(c=>!c.ready&&c.label)
   const steps=checks.map(c=>{
     const action=c.label?button(c.label,c.action):''
@@ -384,22 +405,21 @@ function preparePanel(s,win={}) {
   const decision=taken?link('Zum Auftragsbuch','order'):order.declined?'':!reviewed?
     button('Konditionen geändert · Prüfen','reviewTerms:'+id):
     button('Auftrag annehmen','accept:'+id,!s.skills.includes(id)||dockMissing(s,id)&&!s.job&&!s.orderQueue.length)
-  const warning=plan.issue||(plan.late?'Verzugsabzug · −'+mark(plan.penalty):'')
   const old=saved&&proposalChanged(s,id)?row('Bisher',properName(tr(saved.name))+' · '+orderLabel(saved)):''
   const status=active?'In Produktion':position?'Warteliste · '+position:''
   const extra=!taken&&!order.declined?additionalOrder(s,order):''
-  const dates=orderDates(s,order,e)
   const note=lot?'Angenommen · Die Vorbereitung löst keinen weiteren Auftrag aus.':taken?'Angenommen':
     order.declined?tradeCopy.declined:saved?'Unter Aufträge gespeichert. Noch kein Auftrag.':
     'Merken ist unverbindlich. Die Lieferfrist läuft ab Annahme.'
   return '<section class="proposal"><div class="proposal-header">'+sampleImage(id,false)+
     '<div><strong>'+products[id].name+'</strong><small>'+order.name+'</small></div>'+
-    '<div><small>Geschätzter Gewinn</small><b class="'+flowSign(net)+'">'+flowAmount(net,true)+'</b></div></div>'+
-    old+row(status||'Liefertermin',orderLabel(order))+extra+
-    (lot?dates:row('Investition',mark(finishBudget(s,id)))+(warning?'<small class="loss">⚠ '+warning+'</small>':''))+
+    '<div><small>'+(status||'Liefertermin')+'</small><b>'+orderLabel(order)+'</b></div></div>'+
+    old+extra+proposalTotals(s,e,budget)+
+    (budget.investment?row('Investition',mark(budget.investment)):'')+
+    panelFold('quote-'+id,'Kosten im Detail',routeCostRows(s,order,e,budget.investment))+
+    orderDates(s,order,e,{preparing:true})+
     '<small>'+note+'</small>'+(lot?'':group(pin,decision))+
     '<div class="proposal-heading"><b>Produktionsbereitschaft</b>'+proposalProgress(checks)+'</div>'+steps+
-    panelFold('quote-'+id,'Kalkulation',(lot?'':dates)+routeDetails(s,order,e,finishBudget(s,id)))+
     group(lot?decision:'',button(lot&&!quoteTaken(s,s.contracts[id])&&!s.contracts[id].declined?
       'Angebot ansehen · '+orderLabel(s.contracts[id]):'Angebote vergleichen','reviewOffer:'+id),
       button('Produktkatalog','catalog:'+id))+'</section>'
@@ -424,7 +444,7 @@ function deadlineComparison(s,o,e) {
     (s.orderQueue.includes(o)?'<small>Verlängern ab Produktionsbeginn.</small>':'')+'</div>'
 }
 
-function orderDates(s,o,e,charted=false) {
+function orderDates(s,o,e,{charted=false,preparing=false}={}) {
   const plan=e.plan,cost=e.income-e.net
   const reduced=Math.round(o.qty*o.price*.8)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
@@ -432,14 +452,14 @@ function orderDates(s,o,e,charted=false) {
   // Keep the forecast range and accounting details when the line already shows the two dates.
   return donationUnitsRow(o)+(plan.issue?(charted?'':row('Termin offen',plan.issue)):
     (charted&&!plan.range?'':row('Verladung',load))+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
-    (o.spot||charted?'':row('Lieferfrist',dateAt(o.due)))+
-    (plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
+    (o.spot||charted||preparing?'':row('Lieferfrist',dateAt(o.due)))+
+    (!preparing&&plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
     deadlineComparison(s,o,e)+
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
     (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
     row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.months+' Mon.')+
-    row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost))+
+    (preparing?'':row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost)))+
     (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
     '</details>'
 }
@@ -526,7 +546,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
 
-  const dates=orderDates(s,o,estimate,charted)
+  const dates=orderDates(s,o,estimate,{charted})
   const equipment=finishAdvice(s,o,estimate)
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
   if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
