@@ -589,9 +589,9 @@ function showGoalRoute(source,action) {
   else label.textContent=path
   cue.append(label)
   document.body.append(cue)
-  const start=performance.now()
 
-  // Wait for the newly framed floor to expose a clickable part of the machine.
+  // Give slow devices time to draw the destination before starting the visible animation.
+  const deadline=performance.now()+2000
   function place(now) {
     if(!cue.isConnected) return
     if(panels.lastElementChild!==win) return cue.remove()
@@ -602,7 +602,7 @@ function showGoalRoute(source,action) {
       if(entry.contains(document.elementFromPoint(x,y))) point=[x,y]
     }
     if(!point) {
-      if(now-start<450) return requestAnimationFrame(place)
+      if(now<deadline) return requestAnimationFrame(place)
       return cue.remove()
     }
     const [x,y]=point
@@ -618,9 +618,9 @@ function showGoalRoute(source,action) {
       if(!beside) label.style.left=Math.max(half-x,Math.min(innerWidth-half-x,0))+'px'
     }
     cue.classList.add('visible')
+    setTimeout(()=>cue.remove(),2000)
   }
   requestAnimationFrame(place)
-  setTimeout(()=>cue.remove(),2000)
 }
 
 function guideAction(s,command,arg,win) {

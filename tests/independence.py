@@ -42,11 +42,28 @@ def play(browser, width, out):
 
     def visit(name):
         before = js('serialize(state)')
+
+        # A slow first frame must not use up the ripple before the machine is clickable.
+        if width == 360 and name == 'press1':
+            js("""()=>{
+                const style=document.createElement('style')
+                style.textContent='canvas {pointer-events:none !important}'
+                document.addEventListener('click',()=>{
+                    document.head.append(style)
+                    setTimeout(()=>style.remove(),700)
+                },{once:true,capture:true})
+            }""")
         press(primary)
         window = page.locator('#win-' + name)
         assert window.is_visible(), js('panels.lastElementChild.id')
+        marker = page.locator('.goal-route.visible')
+        marker.wait_for()
+        assert marker.evaluate("""el=>{
+            const {left,top}=el.getBoundingClientRect()
+            const hit=document.elementFromPoint(left,top)
+            return hit===world||!!hit?.closest('button')
+        }"""), name
         assert js('serialize(state)') == before, name
-        page.locator('.goal-route.visible').wait_for(timeout=2500)
         return window
 
     def close(window):
