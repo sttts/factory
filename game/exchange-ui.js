@@ -30,7 +30,7 @@ const residences=['Chefhütte','Einfamilienhaus','Landhaus','Villa','Herrenhaus'
 function magnateProgress(s) {
   const count=controlledPlants(s)
   const achieved=count>=magnateGoal
-  return '<div class="magnate">'+row(achieved?'Industriemagnat':'Ziel im Spiel · Industriemagnat',count+' / '+magnateGoal)+
+  return '<div class="magnate">'+row((achieved?'':'Ziel im Spiel · ')+careerTitles.magnate,count+' / '+magnateGoal)+
     meter(100*count/magnateGoal)+'<small>'+(achieved?'Der Titel gehört dir. Du kannst weiterspielen.':'Für den Titel zählen sieben Werke mit je mindestens 51 % Anteil.')+'</small></div>'
 }
 function estatePanel(s) {

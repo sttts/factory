@@ -19,6 +19,8 @@ Villa|Villa|Villa|Villa|Villa|洋館|别墅
 Herrenhaus|Manor|Manoir|Dimora signorile|Mansión|大邸宅|庄园
 Schloss mit Park|Palace and park|Château et parc|Palazzo con parco|Palacio con parque|庭園付きの城|园林宫殿
 Ziel im Spiel|Game goal|But du jeu|Obiettivo|Objetivo del juego|ゲーム目標|游戏目标
+Factory Tycoon|Factory Tycoon|Factory Tycoon|Factory Tycoon|Factory Tycoon|Factory Tycoon|Factory Tycoon
+Blechstadt kürt seinen Factory Tycoon|Blechstadt crowns its Factory Tycoon|Blechstadt sacre son Factory Tycoon|Blechstadt incorona il suo Factory Tycoon|Blechstadt corona a su Factory Tycoon|市が「Factory Tycoon」の称号を授与|本市授予“Factory Tycoon”称号
 Industriemagnat|Industrial tycoon|Magnat de l’industrie|Magnate industriale|Magnate industrial|産業王|工业巨头
 Blechstadt hat einen Industriemagnaten|Blechstadt crowns an industrial tycoon|Un magnat règne sur Blechstadt|Un magnate in città|Un magnate en la ciudad|街に産業王が誕生|本市诞生工业巨头
 Für den Titel zählen sieben Werke mit je mindestens 51 % Anteil.|The title requires a stake of at least 51% in each of seven factories.|Le titre exige au moins 51 % du capital de chacune des sept usines.|Per il titolo serve almeno il 51% di ciascuna delle sette fabbriche.|El título requiere al menos un 51 % de participación en cada una de siete fábricas.|7工場でそれぞれ51%以上の株式を保有すると称号が得られます。|在七家工厂各持股至少51%即可获得称号。

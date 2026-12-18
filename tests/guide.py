@@ -272,7 +272,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("""chooseAmbition(state,'auto');state.money=100000;
           for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);
           updateUI(true)""")
-    assert 'Industriemagnat' in panel.inner_text() and '7 / 7' in panel.inner_text()
+    assert 'Factory Tycoon' in panel.locator('.magnate').inner_text() and '7 / 7' in panel.inner_text()
 
     # Choosing the next market explicitly keeps the prior chapter independent of the title.
     js("chooseAmbition(state,'lead',marketChallenge(state).product);updateUI(true)")

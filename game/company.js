@@ -879,7 +879,7 @@ function anniversary(s) {
   const value=wealth(s)
   checkMagnate(s)
   const firsts=[
-    [controlledPlants(s)>=magnateGoal,'Magnat','Blechstadt hat einen Industriemagnaten'],
+    [controlledPlants(s)>=magnateGoal,'Magnat','Blechstadt kürt seinen Factory Tycoon'],
     [s.month===900,'Jubiläum','75 Jahre Blechstadt · Der erste Deckel sitzt noch'],
     [value>=1000000,'Million','Eine Million! Direktor bestellt zweiten Tresor'],
     [value>=18000,'Gold','Erster Goldbarren dient als Briefbeschwerer'],
@@ -889,7 +889,7 @@ function anniversary(s) {
   const event=firsts.find(([condition,key])=>condition&&!s.milestones.includes(key))
   if(!event) return ''
   s.milestones.push(event[1])
-  const fact={Magnat:'Industriemagnat',Jubiläum:'75 Jahre',Million:mark(1000000),Gold:'Goldbarren',
+  const fact={Magnat:careerTitles.magnate,Jubiläum:'75 Jahre',Million:mark(1000000),Gold:'Goldbarren',
     Export:'10.000 Stück',Belegschaft:'Belegschaft · 2.000'}
   celebrate(s,'Sonderausgabe · '+fact[event[1]],'paper','extra:'+event[1])
   return event[2]

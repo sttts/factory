@@ -11,7 +11,7 @@ const chapters=[
   {title:'Der wachsende Betrieb',needs:growthGoals,
     goals:[...growthGoals,'buffer','brand','automatic','lead','estate']},
   {title:'Der Konzernchef',needs:['operated'],goals:['third','branch','stake','control','operated','director','link']},
-  {title:'Der Industriemagnat',needs:['magnate'],goals:['magnate']}
+  {title:careerTitles.magnate,needs:['magnate'],goals:['magnate']}
 ]
 const chapterTitles={
   ...lessonTitles,

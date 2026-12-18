@@ -290,7 +290,7 @@ def play(engine, width, height):
         js("tradeShares(state,plantAt(state,2),51);updateUI(true)")
         guide(browse=True)
         act('guideStep:4')
-        assert 'Der Industriemagnat' in chapter.locator('h4').inner_text()
+        assert 'Factory Tycoon' in chapter.locator('h4').inner_text()
         act('groupView:strategy')
         assert js("$('#win-groupDesk').groupPage==='strategy'")
         js("for(let i=3;i<=magnateGoal;i++) tradeShares(state,plantAt(state,i),51);updateUI(true)")

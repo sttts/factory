@@ -106,7 +106,7 @@ def check_celebrations(page):
     assert acquisitions.count() == 1 and page.locator('#nextNotice').is_visible()
     assert shelf.evaluate('el=>el.clientHeight===54')
     open_journal()
-    assert 'Industriemagnat' in entry.inner_text()
+    assert 'Factory Tycoon' in entry.inner_text()
     assert all(firm in entry.inner_text() for firm in js('state.network.plants.slice(1,7).map(p=>siteFor(p).name)'))
     entry.locator('[data-action="panel:exchange"]').tap()
     assert page.locator('#win-exchange').is_visible()

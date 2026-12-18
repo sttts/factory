@@ -11,7 +11,7 @@ const careerTitles={
   link:'Werke verbinden',series:'Erste neue Serie',branch:'Erstes Zweigwerk',estate:'Anwesen',
   regular:'Erster Stammkunde',profit:'Erster Gewinnmonat',brand:'Erste Eigenmarke',
   automatic:'Automatische Verpackung',duo:'Zwei Produkte gleichzeitig',lead:'Marktführer',stake:'Erste Minderheitsbeteiligung',
-  control:'Erste Mehrheit',director:'Erste Werksleitung',magnate:'Industriemagnat'
+  control:'Erste Mehrheit',director:'Erste Werksleitung',magnate:'Factory Tycoon'
 }
 function careerDone(s,key) {
   return !!s.achievements?.[key]||!!s.earlierFirsts?.includes(key)

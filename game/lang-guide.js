@@ -33,7 +33,7 @@ Prüfe, was nach Material, Löhnen und Transport übrig bleibt.|Check what remai
 Die Tür öffnet sich, sobald die Bauarbeiten fertig sind.|The door will open as soon as construction is complete.|La porte s’ouvrira à la fin des travaux.|La porta si aprirà a lavori ultimati.|La puerta se abrirá al terminar las obras.|工事が終わると扉が開きます。|施工完成后，门会自动打开。
 Die zweite Tür ist fertig. Versetze die Pausen, damit der Weg zum Packtisch frei bleibt.|The second door is ready. Stagger breaks to keep the route to the packing table clear.|La deuxième porte est prête. Décale les pauses pour dégager le chemin vers la table d’emballage.|La seconda porta è pronta. Scagliona le pause per lasciare libero il passaggio al banco di imballaggio.|La segunda puerta está lista. Escalona los descansos para despejar el camino a la mesa de embalaje.|2つ目の扉が完成しました。休憩時間をずらして梱包台への通路を空けましょう。|第二扇门已建好。错开休息时间，保持通往包装台的道路畅通。
 Nächstes Ziel|Next goal|Objectif suivant|Prossimo obiettivo|Próximo objetivo|次の目標|下一目标
-Weg zum Industriemagnaten|Becoming an industrial tycoon|Devenir magnat de l’industrie|Diventare magnate industriale|Cómo ser magnate industrial|産業王への道|工业巨头之路
+Weg zum Factory Tycoon|Becoming a Factory Tycoon|Devenir Factory Tycoon|Diventare Factory Tycoon|Cómo ser Factory Tycoon|Factory Tycoonへの道|Factory Tycoon 之路
 Karriere|Career|Carrière|Carriera|Carrera|キャリア|生涯
 Erste Lieferung|First delivery|Première livraison|Prima consegna|Primera entrega|初出荷|首次交货
 Zweites Produkt|Second product|Deuxième produit|Secondo prodotto|Segundo producto|2つ目の製品|第二种产品
