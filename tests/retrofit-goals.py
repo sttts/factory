@@ -34,15 +34,20 @@ def exercise(browser, mobile):
     js("""()=>{
         setHints('off')
         panels.replaceChildren()
+        noteAchievement(state,'chapter1')
+        chooseAmbition(state,'auto')
         grantTechnology(state,1)
         updateUI(true)
     }""")
     choose('#guide')
     choose('#deskMenu [data-destination=guide]')
     choose('#win-guide [data-action="panel:career"]')
-    if not page.locator('#win-career [data-action="ambition:modernize"]').is_visible():
-        choose('#win-career [data-fold=all-goals] > summary')
-    choose('#win-career [data-action="ambition:modernize"]')
+    assert page.locator('#win-career [aria-selected=true]').get_attribute('id') == 'chapter-1'
+    choose('#win-career .chapter-checks [data-action="goalPreview:modernize"]')
+    assert not page.locator('#win-goalPreview [data-action^="orderRetrofit:"]').count()
+    assert js("!state.ambition && state.money===foundingCash")
+    choose('#win-goalPreview [data-action="ambition:modernize"]')
+    assert page.locator('#win-career .goal-card[aria-current]').get_attribute('data-goal') == 'modernize'
     assert js("state.ambition==='modernize' && nextGuideGoal(state).key==='modernize'")
     machine = js('state.guideTarget.machine')
     js("state.incident={kind:'Stromausfall',cost:22,until:10};updateUI(true)")

@@ -50,19 +50,33 @@ def play(engine, width, height):
         assert panel.locator('[role=tab]').count() == 5
         assert panel.locator('[role=tab][aria-disabled=true]').count() == 4
         assert not panel.locator('[data-action="ambition:auto"]').count()
-        # A healthy opening never offers emergency work, even in the full manual list.
-        for key in ('punctual', 'gain', 'crossing', 'wear', 'repair'):
+        assert not fold('all-goals').count()
+        assert panel.locator('.goal-card').count() == 1
+        assert panel.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'layout'
+
+        # A healthy opening never offers emergency work or unrelated milestones.
+        for key in ('punctual', 'gain', 'crossing', 'wear', 'repair', 'automatic', 'capital', 'brand'):
             assert not panel.locator(f'.goal-list [data-goal="{key}"]').count(), key
         assert not panel.locator('.last-party:visible').count()
         assert not js('state.ambition')
-        act(fold('all-goals').locator(':scope > summary'))
+
+        # Even with no personal payments yet, the first milestone leads to the current workshop action.
+        act(panel.locator('.chapter-checks button'))
+        assert page.locator('#win-guide .guide-head').get_attribute('data-goal') == 'layout'
+        assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'followGoal:order-1'
+        act(page.locator('#win-guide .title [data-action=close]'))
+        assert panel.is_visible()
+
+        js("noteAchievement(state,'chapter1');chooseAmbition(state,'auto');updateUI(true)")
+        assert panel.locator('[aria-selected=true]').get_attribute('id') == 'chapter-1'
         order = panel.locator('.goal-card').evaluate_all('cards=>cards.map(c=>c.dataset.goal)')
-        for key in ('automatic', 'capital'):
+        assert order == ['routines', 'reserve'], order
+        for key in ('reserve', 'routines'):
             card = panel.locator(f'.goal-card[data-goal="{key}"]')
             card.evaluate("e=>e.scrollIntoView({block:'center'})")
             top = card.bounding_box()['y']
             previous = js('JSON.stringify(state.guideTarget)')
-            if key == 'automatic':
+            if key == 'reserve':
                 act(card.locator('.card-read'))
                 assert page.locator('#win-goalPreview .title span').first.inner_text() == 'Zielvorschau'
                 assert js('JSON.stringify(state.guideTarget)') == previous
@@ -78,6 +92,16 @@ def play(engine, width, height):
             assert panel.locator('.goal-star').count() == 1 and card.locator('.goal-star').count() == 1
             assert not panel.locator('button .goal-star').count()
             assert abs(card.bounding_box()['y'] - top) < 4, (key, top, card.bounding_box())
+
+        # A later lesson is reachable through its chapter checklist without a global picker.
+        js("noteAchievement(state,'chapter2');chooseAmbition(state,'auto');updateUI(true)")
+        assert panel.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'series'
+        act(panel.locator('.chapter-checks [data-action="goalPreview:capital"]'))
+        assert js("state.guideTarget.key==='series' && !state.ambition")
+        act(page.locator('#win-goalPreview [data-action="ambition:capital"]'))
+        card = panel.locator('.goal-card[aria-current][data-goal=capital]')
+        card.evaluate("e=>e.scrollIntoView({block:'center'})")
+        top = card.bounding_box()['y']
         act(card.locator('button:last-child'))
         assert page.locator('#win-guide .guide-head').get_attribute('data-goal') == 'capital'
         assert page.locator('#win-guide .goal-voice').is_visible()
@@ -96,10 +120,6 @@ def play(engine, width, height):
             assert aside.bounding_box()['x'] + aside.bounding_box()['width'] < win.bounding_box()['x']
         act(page.locator('#win-guide [data-action=close]'))
         assert abs(card.bounding_box()['y'] - top) < 4
-        js("""()=>{
-            state.earlierFirsts=['chapter1','chapter2']
-            updateUI(true)
-        }""")
         assert panel.locator('[aria-selected=true]').get_attribute('id') == 'chapter-2'
         assert panel.locator('[role=tab][aria-disabled=true]').count() == 2
         assert panel.locator('.chapter-checks .meter').count() == 1
@@ -135,7 +155,7 @@ def play(engine, width, height):
             '(e,y)=>Math.abs(e.scrollTop-Math.min(y,e.scrollHeight-e.clientHeight))<4', origin)
         assert js('state.guideTarget.key') == 'capital'
 
-        # Use the actual posting callbacks. Keep the third invoice open across a save while viewing an unrelated goal.
+        # Use real posting callbacks and resume a pinned personal run with its third invoice open.
         js("""()=>{
             setSpeed(0)
             setHints('off')
@@ -145,7 +165,7 @@ def play(engine, width, height):
             arrangeWorkshop(s,0)
             s.autoOrder=s.autoBuy=false
             s.time=15
-            chooseAmbition(s,'automatic')
+            chooseAmbition(s,'paidStreak')
             for (const [name,amount,margin] of [['Blechmann',38,14],['Stahl & Sohn',24,8]]) {
                 const a={name,amount,product:1,month:0,mainMargin:margin,qty:12,since:10}
                 ensureLot(s,a,'manual')
@@ -171,7 +191,7 @@ def play(engine, width, height):
         assert fold('career-forecast').evaluate('el=>el.open')
         act(page.locator('#win-order [data-action=close]').first)
         assert fold('career-forecast').evaluate('el=>el.open')
-        assert js("state.guideTarget.key==='automatic' && state.accounts.length===1 && !state.achievements.paidStreak")
+        assert js("state.guideTarget.key==='paidStreak' && state.accounts.length===1 && !state.achievements.paidStreak")
 
         # Verify the same three paid orders against the two possible operating results.
         js("""()=>{
@@ -198,8 +218,9 @@ def play(engine, width, height):
         assert '+14,00' in certificate.inner_text() and '+5,00' in certificate.inner_text()
         capture('certificate-details', fold('album-proof-chapter1'))
         act(fold('album-proof-chapter1').locator(':scope > summary'))
-        # Completing the lesson reaches chapter two and leaves a manually pinned goal untouched.
-        assert js("activeChapter(state)===1 && state.guideTarget.key==='automatic'")
+
+        # The third payment releases the pin and opens the first unmet lesson of chapter two.
+        assert js("activeChapter(state)===1 && state.guideTarget.key==='routines' && !state.ambition")
         assert not fold('keepsake-chapter2').count()
         assert panel.locator('.chapter-checks button').count() == 4
 
@@ -241,7 +262,7 @@ def play(engine, width, height):
             refreshPanel(document.querySelector('#win-career'))
             return s.achievements.modernize.machine===machineKey(s.presses[0])&&
               s.achievements.chapter2.time===s.achievements.modernize.time&&activeChapter(s)===2&&
-              s.guideTarget.key==='automatic'
+              s.guideTarget.key==='series' && !s.ambition
         }''')
 
         # The second certificate also has a readable story without unfolding the accounts.
@@ -368,7 +389,7 @@ def play(engine, width, height):
         for paid, wages, expected in [(0, 0, ''), (1, 0, '✓'), (1, 42, '✕'), (2, 0, '✓✓')]:
             js('''([n,wages])=>{
                 const s=state=startShift(state.identity)
-                chooseAmbition(s,'paidCash')
+                chooseAmbition(s,'paidStreak')
                 if(wages) book(s,-wages,'Löhne','payroll')
                 for(let i=0;i<n;i++) {
                     const a={name:'Z',product:1,amount:42,month:0,mainMargin:2,qty:1,spot:true}
@@ -382,12 +403,13 @@ def play(engine, width, height):
                 updateUI(true)
                 openPanel('guide')
             }''', [paid, wages])
-            assert guide.locator('.receipt-pictures .unpaid').count() == 3 - paid
-            assert marks.all_text_contents() == list(expected)
+            assert guide.locator('.receipt-pictures .unpaid').count() == 2 - paid
+            assert guide.locator('.receipt-pictures .open-receipt').count() == 1
+            assert guide.locator('.receipt-pictures span > i:not(.open-receipt)').all_text_contents() == list(expected)
             assert guide.locator('.receipt-bars').count() == 0
-            assert ('Zahlt der Kunde wie erwartet' in guide.inner_text()) == (paid == 2)
-            action = 'panel:cash' if paid == 2 else 'followGoal:order-1'
-            assert guide.locator('.primary-action').first.get_attribute('data-action') == action
+            assert 'Zahlt der Kunde wie erwartet' not in guide.inner_text()
+            assert guide.locator('.guide-head').get_attribute('data-score') == f'{paid} / 3'
+            assert guide.locator('.primary-action').first.get_attribute('data-action') == 'panel:cash'
 
         # A pinned second line can be planned for free while the main order is still in progress.
         js('''()=>{
