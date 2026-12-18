@@ -4,6 +4,7 @@
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',buffer:'Den Packtisch versorgen'}
 const careerTitles={
+  marketLead:'Marktführer werden',
   buying:'Dreimal selbst eingekauft',quarter:'Positives Geschäftsquartal',reserve:'Für schlechte Zeiten',loyal:'Die bestellen ja schon wieder!',
   punctual:'Pünktlich wie die Bundesbahn',stable:'Der Laden läuft',employer:'Ein guter Arbeitgeber',
   gain:'Mehr aus weniger',capital:'Die erste Tausend',car:'Der Chef fährt jetzt selbst',
@@ -656,13 +657,20 @@ function careerDeal(s,p,before,amount) {
   if(before>=51) return
   const facts={...careerSite(p),before,amount,cash:s.money}
   careerFirst(s,p.owned?'control':'stake',facts)
-  if(p.owned) checkMagnate(s)
+  if(p.owned) checkMagnate(s,p)
 }
-function checkMagnate(s) {
-  const qty=controlledPlants(s)
-  if(qty<magnateGoal) return
-  careerFirst(s,'magnate',{qty})
-  if(!s.ambition&&s.guideTarget?.key!=='record') chooseAmbition(s,'auto')
+function checkMagnate(s,transfer) {
+  if(s.trial||s.design||s.lost||careerDone(s,'magnate')) return
+  const firms=majorityHoldings(s)
+  if(firms.length<magnateGoal) return
+
+  // Freeze the first seven stakes before the player can buy another percentage point.
+  if(transfer&&firms.length>magnateGoal) firms.sort((a,b)=>Number(b===transfer)-Number(a===transfer))
+  const holdings=firms.slice(0,magnateGoal).map(titleStake)
+  const decisive=holdings.find(h=>h.site===transfer?.id)
+  careerFirst(s,'magnate',{qty:magnateGoal,holdings,decisive})
+  careerFirst(s,'chapter5')
+  chooseAmbition(s,'auto')
 }
 
 // An appointment is reversible. Keep the first action only if an actual transaction

@@ -4,7 +4,7 @@
 function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
-  const local={},outside={},sources={}
+  const local={},outside={},sources={},owners={}
   for(const p of allPlants(s)) {
     const id=siteFor(p).product
     if(!p.owned&&id!==undefined) {
@@ -12,6 +12,7 @@ function updateVolumes(s) {
       local[id]=(local[id]||0)+units
       const book=sources[id]??={}
       book[p.id]=units
+      if(p.parent) owners[p.id]=p.parent
     }
   }
   for(const [id] of products.entries()) {
@@ -19,7 +20,11 @@ function updateVolumes(s) {
     const demand=Math.round(demandFor(s,id)*rivalEfficiency(s,id))
     outside[id]=Math.max(0,demand-(local[id]||0))
   }
-  history.unshift({month:s.month,main:{},branches:{},local,outside,sources})
+  const entry={month:s.month,main:{},branches:{},local,outside,sources}
+  if(Object.keys(owners).length) entry.owners=owners
+  // A legacy company can start keeping volume records partway through its first recorded month.
+  if(history[0]?.month!==s.month-1&&s.time>s.month*MONTH+step) entry.incomplete=true
+  history.unshift(entry)
   history.length=Math.min(12,history.length)
   if(history.length===12) checkRollingLead(s)
   return history[0]
@@ -59,6 +64,13 @@ function validateVolumes(s,fail) {
   for(const entry of s.volumes) {
     if(!Number.isSafeInteger(entry?.month)||entry.month<0||entry.month>=newer) fail()
     newer=entry.month
+    if(entry.incomplete!==undefined&&entry.incomplete!==true) fail()
+    if(entry.owners!==undefined) {
+      if(!entry.owners||typeof entry.owners!=='object'||Array.isArray(entry.owners)) fail()
+      for(const [id,owner] of Object.entries(entry.owners)) {
+        if(id!==String(+id)||!addresses[id]||!Number.isSafeInteger(owner)||!owner||!sites[owner]||owner===+id) fail()
+      }
+    }
     if(entry.sources!==undefined) {
       if(!entry.sources||typeof entry.sources!=='object'||Array.isArray(entry.sources)) fail()
       for(const [product,book] of Object.entries(entry.sources)) {
