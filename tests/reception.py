@@ -90,11 +90,13 @@ def check(engine, movie):
             select('wait', 'reception', not moved)
             select('chair', 'office', moved)
             js("""moved=>{
-                // A faulty machine brings an operator to the relocated office. Hilde now handles credit.
-                if(moved) Object.assign(state.presses[0],{health:17,auto:false})
+                // A worn press outside the bottleneck only needs a visit when it actually breaks.
+                if(moved) Object.assign(state.presses[0],{health:1,auto:false})
                 for(let i=0;i<480&&!state.briefings?.current;i++) shift(.2)
                 for(let i=0;i<180&&state.briefings?.current?.phase==='walk';i++) shift(.1)
                 if(state.briefings?.current?.phase!=='climb') throw Error(JSON.stringify(state.briefings))
+                if(moved&&(state.presses[0].health>0||!state.briefings.current.key.startsWith('repair-')))
+                    throw Error('Expected the press breakdown at the relocated office')
                 openings.length=0
             }""", moved)
 
