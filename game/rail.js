@@ -83,6 +83,7 @@ function advanceRail(s,dt) {
     t.unloaded++
     valueDelivery(s,{product:t.product,qty:railLoad,cost:t.cost/t.cars})
     s.stock[t.product]+=railLoad
+    if(!r.received) fileBrief(s,'rail',{product:t.product,qty:railLoad,inbound:true})
     r.received+=railLoad
     if(t.unloaded===t.cars) announce(s,'Güterzug entladen · '+t.cars*railLoad+' × '+products[t.product].material,'success','rail','train')
   }

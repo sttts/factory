@@ -36,6 +36,7 @@ function finishDrill(s) {
   const signed=new Set(serials)
   const graduates=s.workers.filter(w=>signed.has(w.serial))
   for(const w of graduates) w[kind]=true
+  if(graduates.length) fileBrief(s,'course',{name:graduates[0].name,serial:graduates[0].serial,course:kind})
   delete s.drill
   if(graduates.length) announce(s,courses[kind].name+' · '+(graduates.length===1?graduates[0].name:graduates.length)+' · Abgeschlossen','success','safety')
 }
@@ -54,6 +55,7 @@ function gearInReach(s,type,x,y) {
   return s.objects.some(o=>o.type===type&&!(o.buildUntil>s.time)&&coverageField(m,o.x,o.y)(target))
 }
 function startFire(s) {
+  if(!s.trial&&!s.design) localPress(s).fire=s.time
   const p=activeMachines(s)[0]
   const expert=brigadeAvailable(s),brigade=!!s.brigade&&expert
   const extinguisher=gearInReach(s,'extinguisher',...stationPoints(s)[0])

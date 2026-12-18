@@ -510,6 +510,7 @@ function validateState(s,fail) {
   }
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
+  validateBriefs(s,fail)
   for(const n of s.news) {
     if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)

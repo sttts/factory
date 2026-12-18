@@ -145,7 +145,7 @@ function canCheckPassage(s) {
 }
 function passageBaseline(s,control,before) {
   return {time:s.time,lotId:s.job.lotId,revision:s.revision,team:passageTeam(s),stock:s.stock[s.product],qty:s.job.qty,
-    before,receipt:control.lastReceipt,demand:control.demand}
+    before,waits:control.cart.waits,receipt:control.lastReceipt,demand:control.demand}
 }
 function passageTeam(s) {
   return [s.hours,s.workers.length,...s.posts,...s.presses.map(p=>p.speed),s.objects.length,s.productionMode].join(',')
@@ -153,12 +153,12 @@ function passageTeam(s) {
 function startPassageCheck(s,action,y) {
   if(!canCheckPassage(s)) return
   const {lotId,product,qty}=s.job
-  const p={action,y,lotId,product,qty,time:s.time,loaded:s.delivered,team:passageTeam(s)}
+  const p={action,y,lotId,product,qty,time:s.time,loaded:s.delivered,team:passageTeam(s),initialWait:s.cart.waits}
   const quote=passageForecasts.get(s)
   if(quote?.lotId===lotId&&quote.time===s.time&&quote.revision===s.revision&&quote.qty===qty&&
      quote.team===p.team&&quote.stock===s.stock[product]) {
-    const {before,receipt,demand}=quote
-    Object.assign(p,{before,receipt,demand})
+    const {before,waits,receipt,demand}=quote
+    Object.assign(p,{before,waits,receipt,demand})
   } else {
     // Direct workshop actions have no plan preview. Run the untouched factory alongside the live
     // one for one month, one simulation step at a time, so the click never waits for a full trial.
@@ -171,7 +171,8 @@ function startPassageCheck(s,action,y) {
 
 function observePassageCheck(s) {
   const p=s.passageCheck,door=p.action==='door'
-  if(s.careerChoices?.layout||s.job?.lotId!==p.lotId||s.job.qty!==p.qty||s.product!==p.product||
+  // A short packing sample can earn the lesson before the waiting-time comparison is complete.
+  if(door&&s.careerChoices?.layout||s.job?.lotId!==p.lotId||s.job.qty!==p.qty||s.product!==p.product||
      s.talks!==door||s.doors.size!==(door?2:1)||door&&!s.doors.has(p.y)||s.gaps?.length||
      s.incident||s.strike||s.lines.length||s.lost||s.design) {
     delete s.passageCheck
@@ -196,7 +197,13 @@ function observePassageCheck(s) {
   delete s.passageCheck
   if(!p.crossed||p.team!==passageTeam(s)||s.lastReceipt!==(c?.lastReceipt??p.receipt)||s.demand!==(c?.demand??p.demand)) return
   const before=c?c.delivered-p.loaded:p.before,after=s.delivered-p.loaded
-  if(before<0||after<before+2) return
+
+  // Compare only the time blocked after the decision. Earlier saves may lack that baseline.
+  const blocked=(c?.cart.waits??p.waits)-p.initialWait,actual=s.cart.waits-p.initialWait
+  if(!door&&actual>=0&&blocked>actual&&after>=before) {
+    fileBrief(s,'stagger',{lotId:p.lotId,product:p.product,before:motionSeconds(blocked),after:motionSeconds(actual)})
+  }
+  if(s.careerChoices?.layout||before<0||after<before+2) return
   creditImprovement(s,{action:p.action,lotId:p.lotId,product:p.product,before,after,span:motionSeconds(MONTH),stage:'cart',line:0})
 }
 

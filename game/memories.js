@@ -57,6 +57,10 @@ function rememberDelivery(s,t) {
 // A legacy save first needs a whole month of observations. Tally completed units at both kinds of packing table.
 function packedForRecord(s,product,w,order=s.job) {
   editionOutput(s,product,null,order?.product===product?order.modelKey:undefined)
+  if(s.localPress?.fire!=null&&!s.incident&&!s.strike&&!s.trial&&!s.design) {
+    fileBrief(s,'restart',{product,since:s.localPress.fire})
+    delete s.localPress.fire
+  }
   const book=s.packingBook
   if(book?.month!==s.month||s.trial||s.design) return
   const item=book.current[product]??={qty:0}

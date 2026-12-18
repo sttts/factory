@@ -289,6 +289,7 @@ function labourMonth(s) {
   for(const w of [...s.workers]) {
     followUp(s,w)
     advanceSkill(s,w,strike)
+    if(s.month-w.joined===300) fileBrief(s,'service',{name:w.name,serial:w.serial,joined:w.joined})
     if(w.training) {
       // Record the first advancement by course even after a later transfer or further training.
       w.advancement??={month:s.month,level:w.ability}
@@ -695,6 +696,7 @@ function audit(s,authority) {
     const bill=s.taxes.reduce((sum,a)=>sum+a.hidden*2,0)
     report.outcome='paid'
     report.cost=bill
+    fileBrief(s,'tax',{amount:bill})
     for(const a of s.taxes) a.hidden=0
     book(s,-bill,'Nachzahlung und Strafe','tax')
     announce(s,'Finanzamt fordert '+mark(bill)+' nach. Der Chef legt den Füller weg.','warning','tax')
@@ -721,10 +723,12 @@ function disaster(s,kind) {
   if(kind==='Lieferantenpleite') {
     s.embargo=s.vendor
     s.embargoStart=s.time
+    fileBrief(s,'closed',{vendor:s.embargo})
     if(s.purchase?.vendor===s.embargo) s.purchase=null
   } else if(kind==='Lieferengpass') {
     s.shortage=shortageMonths
     s.available.fill(18)
+    reportShortage(s)
   } else if(kind==='Wirtschaftskrise') {
     if(!s.crisis) s.finance.crisis={start:s.time,operating:0,traded:false}
     s.crisis=8
@@ -757,6 +761,7 @@ function factoryMonth(s,completed,closed) {
       civicFault(s,8)
     } else {
       if(report) report.outcome='repaired'
+      if(c.authority==='Gewerbeaufsicht') fileBrief(s,'recheck',{qty:protection(s)})
       announce(s,c.authority+' hat nichts zu beanstanden.','success','audit')
       changeFavor(s,5)
     }
@@ -807,6 +812,7 @@ function publish(s,completed,closed=closePlantMonth(s)) {
   const {milestone,...paper}=issue
   const stories=paperNotices(s)
   if(milestone&&milestone!==issue.headline) stories.unshift(milestone)
+  printBriefs(s,paper)
   s.news.unshift({...paper,stories})
   for(const item of s.network.industryNews||[]) {
     rivalNews(s,plantAt(s,item.id),item.kind,item.target,item.amount,item.product)

@@ -55,7 +55,7 @@ function cartStops(s) {
 function cartTarget(s) {
   return s.cart.load?deliveryPoint(s):cartStops(s)[s.cart.pickup||0]
 }
-function route(s, start, end) {
+function route(s, start, end, withoutDoor) {
   const m=mapOf(s)
 
   // Every founding layout uses the transfer aisle. Only a refit or a trip outside it needs the wider floor.
@@ -70,7 +70,7 @@ function route(s, start, end) {
     for (const [dx,dy] of cardinal) {
       const a=x+dx,b=y+dy,i=cell(a,b)
       if(!flexible&&!inAisle(a,b)||!m.costs[i]) continue
-      if(a===wallX&&b===5&&s.chatting) continue
+      if(a===wallX&&(b===withoutDoor||b===5&&s.chatting)) continue
       const next=cost+m.costs[i]+m.busy[i]*12
       if(next>=(best.get(i)??Infinity)) continue
       best.set(i,next)
@@ -91,6 +91,7 @@ function buildDoor(s,y,seconds=6) {
     {id:'cart',stage:'cart',stock:queueStock(s,'cart')}:manualCause(s,'door')
   startPassageCheck(s,'door',y)
   s.doors.add(y)
+  if(!s.trial&&!s.design&&!localPress(s).seen.includes('door')) s.localPress.door=y
   noteAchievement(s,'door',{y})
   if(seconds) {
     const door={y}
@@ -225,6 +226,7 @@ function transport(s, dt) {
     const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
       if (c.load) {
+        if(s.localPress?.trip) finishDoorTrip(s,c)
         if(s.waiting>=bufferLimit(s,'pack')) return
 
         // Sorting a pair at the bench is production work. Only the trip depends on travel speed.
@@ -242,6 +244,7 @@ function transport(s, dt) {
         else {
           c.pickup=0
           c.load = batch
+          if(s.localPress?.door!=null) startDoorTrip(s,c)
           if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
           activeStations(s)[1].buffer-=batch
         }
@@ -275,6 +278,7 @@ function transport(s, dt) {
   if (move === distance) {
     c.x = c.next[0]
     c.y = c.next[1]
+    if(c.load&&c.x===wallX&&c.y===s.localPress?.door&&s.localPress.trip) s.localPress.trip.crossed=true
     c.next = null
   }
 }
@@ -291,6 +295,8 @@ function handoverReady(s,delivery) {
   return true
 }
 function completeShipment(s) {
+  const exit=s.outbound
+  if(exit?.delivery==='launch'||exit?.delivery==='rail') fileBrief(s,exit.delivery,{product:s.product,qty:s.delivered})
   delete s.outbound
   s.shipment={id:s.product,n:s.delivered}
   dispatch(s)
