@@ -265,7 +265,7 @@ def play(engine, width, height):
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
         guide(browse=True)
         act('guideStep:3')
-        assert 'Der Konzernchef' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
+        assert 'Vom Werk zum Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
@@ -281,7 +281,7 @@ def play(engine, width, height):
             close.click()
         assert js("!toolView && panels.lastElementChild.id==='win-guide' && !document.querySelector('footer').inert")
         assert js('[state.money,camera.u,camera.v,camera.zoom]') == before
-        assert 'Der Konzernchef' in chapter.locator('h4').inner_text()
+        assert 'Vom Werk zum Konzern' in chapter.locator('h4').inner_text()
         act('groupView:bids')
         check_marker('[data-tool=region]')
         assert js("$('#win-groupDesk').groupPage==='bids'")
@@ -290,7 +290,7 @@ def play(engine, width, height):
         js("tradeShares(state,plantAt(state,2),51);updateUI(true)")
         guide(browse=True)
         act('guideStep:4')
-        assert 'Factory Tycoon' in chapter.locator('h4').inner_text()
+        assert 'Aufstieg zum Factory Tycoon' in chapter.locator('h4').inner_text()
         act('groupView:strategy')
         assert js("$('#win-groupDesk').groupPage==='strategy'")
         js("for(let i=3;i<=magnateGoal;i++) tradeShares(state,plantAt(state,i),51);updateUI(true)")
@@ -313,15 +313,19 @@ def play(engine, width, height):
             for(let i=0;i<3;i++) hire(s,0)
             if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('missing line')
             for(let i=0;i<3500&&(!s.lastBill||!s.lines[0].done);i++) tick(s,.1,false)
-            chooseAmbition(s,'duo')
+            noteAchievement(s,'chapter1')
+            noteAchievement(s,'chapter2')
+            chooseAmbition(s,'paidDuo')
             state=deserialize(serialize(s))
             updateUI(true)
             return state.money
         }""")
         guide()
-        assert js("""$('#guide').dataset.goal==='duo' && $('#guide').dataset.score==='1 / 2' &&
-            state.lastBill.product===0 && state.lines[0].done>0 && !state.achievements.duo""")
+        assert js("""$('#guide').dataset.goal==='paidDuo' && $('#guide').dataset.score==='0 / 2' &&
+            state.lastBill.product===0 && state.lines[0].done>0 && !state.achievements.duo &&
+            activeChapter(state)===2 && !careerDone(state,'paidDuo')""")
         assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'finishPlan:1'
+        assert 'Noch nicht parallel verpackt' in page.locator('#win-guide [data-step=paidDuo]').inner_text()
         capture('duo')
         act('finishPlan:1')
         assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95 && state.lines[0].product===0')

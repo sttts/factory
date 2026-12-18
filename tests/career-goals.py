@@ -49,11 +49,10 @@ def play(engine, width, height):
         open_item('#guide')
         open_item('#deskMenu [data-destination=guide]')
         act('guide', 'panel:career')
-        if not page.locator('#win-career [data-action="ambition:brand"]').is_visible():
-            open_item('#win-career [data-fold=all-goals] > summary')
-        act('career', 'ambition:brand')
-        open_item('#win-career .goal-card[aria-current] button:last-child')
-        act('guide', 'catalog:0')
+        assert not page.locator('#win-career [data-fold=all-goals], #win-career [data-goal=brand]').count()
+        assert page.locator('#win-career .goal-card[aria-current]').get_attribute('data-goal') == 'layout'
+        open_item('header [data-panel=market]')
+        open_item('#deskMenu [data-destination=catalog]')
         assert not js('!!state.houseMark')
         act('catalog', 'imprint:0')
         assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")
@@ -100,6 +99,8 @@ def play(engine, width, height):
         }""")
         open_item('#guide')
         open_item('#deskMenu [data-destination=guide]')
+        assert js("state.guideTarget.key==='record' && !state.ambition && careerDone(state,'chapter5')")
+        assert page.locator('#win-guide .guide-head').get_attribute('data-score') == '7 / 7'
         capture('guide', '#win-guide')
         open_item('#win-guide [data-fold=guide-stages] > summary')
         pinned = js('JSON.stringify(state.guideTarget)')
@@ -112,10 +113,14 @@ def play(engine, width, height):
         capture('office', '#win-office')
         act('office', 'panel:career')
         career = page.locator('#win-career')
+        assert not career.locator('.goal-list').count()
+        assert career.locator('[aria-selected=true]').get_attribute('id') == 'chapter-4'
         open_item('#win-career [data-fold=career-more] > summary')
         assert '7 / 7' in career.inner_text()
         open_item('#win-career [data-fold=memories] > summary')
         assert career.locator('.keepsakes details').count() >= 9
+        for key in ('brand', 'automatic', 'stake', 'control', 'director', 'magnate', 'chapter5'):
+            assert career.locator(f'[data-fold="keepsake-{key}"]').count() == 1, key
         open_item('#win-career [data-fold="keepsake-brand"] summary')
         assert 'Tomatissimo 50' in career.inner_text()
         career.locator('[data-fold="keepsake-brand"]').evaluate("e=>e.scrollIntoView({block:'center'})")
