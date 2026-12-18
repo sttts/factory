@@ -138,7 +138,7 @@ test('an assigned course counts at completion, experience and free knowledge con
   assert.deepEqual([...result],[false,true,false,false])
 })
 
-test('production or dispatch under current control qualifies with or without a director, appointment alone does not',()=>{
+test('a sale of inherited stock records the operator but cannot prove a new delivery or a profitable site',()=>{
   const result=model(`
     [false,true].map(director=>{
       const s=startShift()
@@ -156,8 +156,9 @@ test('production or dispatch under current control qualifies with or without a d
       sellDepot(s,p.id,m,6)
       checkChapters(s)
       const copy=deserialize(serialize(s))
-      return [minority,controlledPlants(s),copy.achievements.operated.directed,careerDone(copy,'chapter4'),activeChapter(copy)]
+      return [minority,controlledPlants(s),copy.achievements.operated.directed,copy.achievements.secondSite.site,
+        careerDone(copy,'siteDelivery'),careerDone(copy,'chapter4'),activeChapter(copy)]
     }).flat()
   `)
-  assert.deepEqual([...result],[0,1,false,true,0,0,1,true,true,0])
+  assert.deepEqual([...result],[0,1,false,1,false,false,0,0,1,true,1,false,false,0])
 })

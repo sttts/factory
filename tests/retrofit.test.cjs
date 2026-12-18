@@ -156,13 +156,13 @@ test('a pair is limited by the slower tool, then by packing, even after both mot
   assert.deepEqual([...results],[100,108,'Packtisch',0,null,'Teilewagen',48,true,true,true,0,0])
 })
 
-test('only handover fulfils the optional workshop goal and a thirty-day reading never creates a receipt',()=>{
+test('handover earns a keepsake, a thirty-day reading cannot substitute for a good unit',()=>{
   const results=model(`
     let s=startShift()
     s.month=releaseMonth(standardYear(1))
     s.time=s.month*MONTH
     adoptStandards(s)
-    chooseAmbition(s,'retrofit')
+    chooseAmbition(s,'modernize')
     for(let i=0;i<=30;i++) {
       s.time=s.month*MONTH+i
       measureLine(s)
@@ -184,9 +184,10 @@ test('only handover fulfils the optional workshop goal and a thirty-day reading 
     s.lineLog.loaded+=4
     s.time++
     measureLine(s)
-    ;[pin,s.ambition,s.firstRetrofit.part,s.firstResearch==null,productiveLines(s),money===s.money,h.before,h.after]
+    ;[pin,s.ambition,careerDone(s,'retrofit'),careerDone(s,'modernize'),s.firstRetrofit.part,
+      s.firstResearch==null,productiveLines(s),money===s.money,h.before,h.after]
   `)
-  assert.deepEqual([...results],['retrofit',undefined,'drive',true,0,true,30,18])
+  assert.deepEqual([...results],['modernize','modernize',true,false,'drive',true,0,true,30,18])
 })
 
 test('control of a second works gives access only to its own machines, with actual timed production',()=>{

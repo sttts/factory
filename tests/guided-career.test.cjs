@@ -18,7 +18,7 @@ const workshop=`
   s.careerChoice=true
   s.lastBill={product:0}
   s.deliveries=2
-  s.earlierFirsts=['choice','profit','paidStreak','chapter2','series','duo','paidDuo','stable','capital','quarter','relief']
+  s.earlierFirsts=['choice','profit','paidStreak','chapter1','chapter2','series','duo','parallel','stable','capital','quarter','relief']
   s.month=7
   s.time=s.month*MONTH
   s.mainMargins=[11,11]
@@ -28,9 +28,10 @@ const workshop=`
   const pair=()=>{linkLots(s,ensureLot(s,a),ensureLot(s,b));settleCustomer(s,a);settleCustomer(s,b)}
 `
 
-test('only concurrent current orders can restore the path, even with an older award',()=>{
+test('a paid pair survives a changeover and removal but cannot justify expansion on different machines',()=>{
   const results=run(workshop+`
     chooseAmbition(s,'auto')
+    s.history[5].profit=-80
     const first=nextGuideGoal(s)
     linkLots(s,ensureLot(s,a),ensureLot(s,b))
     settleCustomer(s,a)
@@ -40,15 +41,13 @@ test('only concurrent current orders can restore the path, even with an older aw
     const returned=nextGuideGoal(s)
     line.product=9
     chooseAmbition(s,'auto')
-    const changed=nextGuideGoal(s)
+    const changed=expansionProof(s,true)
     retireLine(s,line.id)
-    const removed=nextGuideGoal(s)
-    s.firstResearch=1
     chooseAmbition(s,'auto')
-    ;[first.key,first.score,partial.score,returned.key,changed.key,changed.score,!!removed.missing,
-      s.guideTarget.key,careerDone(s,'paidDuo')]
+    ;[first.key,first.score,partial.score,returned.key,changed,s.guideTarget.key,
+      careerDone(s,'paidDuo'),careerOptions(s).has('capital'),careerOptions(s).has('parallel')]
   `)
-  assert.deepEqual([...results],['paidDuo','0 / 2','1 / 2','invention','paidDuo','0 / 2',true,'parallel',true])
+  assert.deepEqual([...results],['paidDuo','0 / 2','1 / 2','capital','pair','capital',true,true,false])
 })
 
 test('a changeover invalidates the open partner before collection without losing the receivable',()=>{
@@ -69,9 +68,9 @@ test('a changeover invalidates the open partner before collection without losing
       const before=s.money
       if(book===s.freight) book.pop()
       settleCustomer(s,pending)
-      ;[first,changed,unchanged,nextGuideGoal(s).score,bankAmount(s.money-before),paidDuoProgress(s)]
+      ;[first,changed,unchanged,nextGuideGoal(s).key,bankAmount(s.money-before),paidDuoProgress(s),provenPair(s)]
     `)
-    assert.deepEqual([...result],['1 / 2','0 / 2',true,'0 / 2',holder==='main'?20:10,2],holder)
+    assert.deepEqual([...result],['1 / 2','0 / 2',true,'secondSite',holder==='main'?20:10,2,false],holder)
   }
 })
 
@@ -94,56 +93,63 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     s.history[5].profit=5
     checkChapters(s)
     if(!careerDone(s,'chapter3')) throw Error('Profitable half-year missing')
-    const offered=()=>careerOptions(s).has('third')
-    const staff=offered()
+    const staff=parallelReady(s)
     for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('extra crew')
     s.mainMargins=[12,-1]
-    const weak=offered()
+    const weak=parallelReady(s)
     s.mainMargins=[12,10]
     const cost=parallelBudget(s).required
     s.money=cost-1
-    const short=offered()
+    const short=parallelReady(s)
     s.money=cost
-    const ready=offered()
+    const ready=parallelReady(s)
     chooseAmbition(s,'auto')
     const selected=s.guideTarget.key
     s.money=0
     const kept=nextGuideGoal(s)
-    ;[start,unpaid,improve,red,loss,quarter,stable,staff,weak,short,ready,selected,kept.key,kept.need]
+    ;[start,unpaid,improve,red,loss,quarter,stable,staff,weak,short,ready,selected,kept.key,careerOptions(s).has('third')]
   `)
-  assert.deepEqual([...results],['paidDuo','paidDuo','invention','invention','capital','quarter','stable',false,false,false,true,'third','third','cash'])
+  assert.deepEqual([...results],['paidDuo','paidDuo','secondSite','secondSite','capital','quarter','stable',false,false,false,true,
+    'secondSite','secondSite',false])
 })
 
-test('use the acquired plant and real route, then offer a further majority until seven',()=>{
-  const results=run(workshop+`
-    pair()
-    const research=automaticGoal(s).key
-    s.firstResearch=1
-    const branch=automaticGoal(s).key
-    s.earlierFirsts.push('branch')
+test('the same site leads from acquisition to paid output and profit, seven majorities close the guide',()=>{
+  const results=run(`
+    let s=startShift()
+    s.money=100000
+    for(const key of ['chapter1','chapter2','chapter3']) careerFirst(s,key)
     chooseAmbition(s,'auto')
-    const first=s.guideTarget
-    const p=plantAt(s,first.site)
+    const first=s.guideTarget.key
+    const p=plantAt(s,4)
     if(!tradeShares(s,p,51)) throw Error('acquisition')
+    checkChapters(s)
     const work=nextGuideGoal(s)
-    operatingSite(s,p,'produce',1)
-    const route=s.guideTarget
-    careerFirst(s,'link',{site:p.id,from:route.from,to:route.to,material:route.material})
-    const after=s.guideTarget
+    runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+    const waiting=nextGuideGoal(s)
+    sellFinished(s,p)
+    const paid=nextGuideGoal(s)
+    for(let i=0;i<3;i++) {
+      book(s,50,'sale','sale',null,p.id)
+      s.time=(s.month+1)*MONTH
+      monthEnd(s,true)
+      checkChapters(s)
+    }
+    const group=nextGuideGoal(s)
+    s=deserialize(serialize(s))
     while(controlledPlants(s)<magnateGoal) {
-      if(s.guideTarget.key!=='control'||!tradeShares(s,plantAt(s,s.guideTarget.site),51))
-        throw Error('Missing next majority '+controlledPlants(s))
+      const q=majorityQuote(s)
+      if(!q||!tradeShares(s,plantAt(s,q.site),51-q.shares)) throw Error('Missing next majority')
     }
     const title=s.guideTarget.key
     settleCustomer(s,{name:'Z',product:s.product,qty:12,amount:20,mainMargin:11})
     chooseAmbition(s,'auto')
-    ;[research,branch,first.key,work.key,work.plant===p,route.key,route.from===p.id,after.key,
-      after.next,after.site!==first.site,careerDone(s,'magnate'),title,s.guideTarget.key]
+    ;[first,work.key,work.subject.site,waiting.key,paid.key,paid.subject.site,group.key,
+      s.achievements.chapter4.site,careerDone(s,'magnate'),title,s.guideTarget.key]
   `)
-  assert.deepEqual([...results],['invention','branch','control','operated',true,'link',true,'control',true,true,true,'record','record'])
+  assert.deepEqual([...results],['secondSite','siteDelivery',4,'siteDelivery','siteProfit',4,'chain',4,true,'record','record'])
 })
 
-test('the automatic path ignores a disruption while a pinned twenty percent record stays open',()=>{
+test('a measured twenty percent gain earns a keepsake without entering the chapter picker',()=>{
   const result=run(workshop+`
     pair()
     s.earlierFirsts=s.earlierFirsts.filter(x=>x!=='relief')
@@ -155,18 +161,18 @@ test('the automatic path ignores a disruption while a pinned twenty percent reco
     const advanced=s.guideTarget.key
     chooseAmbition(s,'gain')
     syncCareerGoal(s)
-    const pinned=nextGuideGoal(s).score
+    const pending=careerDone(s,'gain')
     creditImprovement(s,{...change,after:12})
-    ;[title,advanced,pinned,careerDone(s,'gain'),s.ambition]
+    ;[title,advanced,pending,careerDone(s,'gain'),s.ambition,careerOptions(s).has('gain')]
   `)
-  assert.deepEqual([...result],['invention','invention','+20 %',true,undefined])
+  assert.deepEqual([...result],['secondSite','secondSite',false,true,undefined,false])
 })
 
 test('a public release opens the known part and leaves a pinned lab goal with a genuine alternative',()=>{
   const result=run(workshop+`
     pair()
     chooseAmbition(s,'auto')
-    const {tech}=s.guideTarget
+    const tech=workshopResearch(s)
     s.month=1200
     s.time=s.month*MONTH
     s.history.forEach((v,i)=>v.month=s.month-1-i)
@@ -188,7 +194,7 @@ test('a public release opens the known part and leaves a pinned lab goal with a 
     })
     ;[s.guideTarget.key,...released]
   `)
-  assert.deepEqual([...result],['branch',true,true])
+  assert.deepEqual([...result],['secondSite',true,true])
 })
 
 test('a replacement experiment after free publication leads to the part quoted for that experiment',()=>{
@@ -290,29 +296,36 @@ test('a fully public catalogue retires even an old lab pin without inventing per
   for(const row of rows) assert.deepEqual([...row],[2,true,false,undefined,'Entfällt · Allgemeinwissen',true])
 })
 
-test('only an unpinned album resumes, at the next closing or payment, never during a redraw',()=>{
-  const results=run(workshop+`
-    pair()
-    s.earlierFirsts.push('lead')
-    checkChapters(s)
-    if(!careerDone(s,'chapter3')) throw Error('Missing certificate before withdrawal')
-    s.money=0
-    chooseAmbition(s,'auto')
-    syncCareerGoal(s)
-    const initial=JSON.stringify(s.guideTarget)
-    s.money=10000
-    careerOptions(s)
-    syncCareerGoal(s)
-    const same=JSON.stringify(s.guideTarget)===initial
-    s.settlements.sequence++
-    syncCareerGoal(s)
-    const woke=s.guideTarget.key
-    chooseAmbition(s,'record')
-    s.settlements.sequence++
-    syncCareerGoal(s)
-    ;[JSON.parse(initial).key,same,woke,s.guideTarget.key,s.ambition]
+test('an old album target reopens the current chapter unless the title was earned',()=>{
+  const results=run(`
+    [true,false].flatMap(won=>{
+      const s=startShift()
+      if(won) s.milestones=['Magnat']
+      const raw=JSON.parse(serialize(s))
+      raw.state.ambition='record'
+      raw.state.guideTarget={key:'record',condition:'record',unit:'result',chosen:0}
+      const copy=deserialize(JSON.stringify(raw))
+      const before=serialize(copy)
+      const choices=careerOptions(copy)
+      const same=before===serialize(copy)
+      copy.settlements.sequence++
+      syncCareerGoal(copy)
+      return [copy.guideTarget.key,choices.size,same,careerDone(copy,'magnate'),!!copy.achievements?.magnate]
+    })
   `)
-  assert.deepEqual([...results],['record',true,'invention','record','record'])
+  assert.deepEqual([...results],['record',0,true,true,false,'layout',1,true,false,false])
+})
+
+test('a legacy title closes an otherwise valid lesson without dating missing achievements',()=>{
+  const results=run(`
+    const s=startShift()
+    chooseAmbition(s,'reserve')
+    s.milestones=['Magnat']
+    const copy=deserialize(serialize(s))
+    ;[copy.guideTarget.key,copy.ambition,activeChapter(copy),careerOptions(copy).size,
+      careerDone(copy,'magnate'),!!copy.achievements?.magnate,careerDone(copy,'reserve')]
+  `)
+  assert.deepEqual([...results],['record',undefined,4,0,true,false,false])
 })
 
 test('public technology never earns a lab receipt or prevents a viable branch',()=>{
@@ -322,13 +335,14 @@ test('public technology never earns a lab receipt or prevents a viable branch',(
     adoptStandards(s)
     s.history.forEach((v,i)=>v.month=s.month-1-i)
     const healthy=automaticGoal(s)
-    const available=careerOptions(s).has('control')
+    checkChapters(s)
+    const available=careerOptions(s).has('secondSite')
     s.money=0
     const low=automaticGoal(s)
     ;[healthy.key,available,!careerDone(s,'invention'),s.firstResearch==null,
-      !['invention','control','branch','third'].includes(low.key)]
+      low.key==='secondSite'&&majorityQuote(s).free<0]
   `)
-  assert.deepEqual([...result],['branch',true,true,true,true])
+  assert.deepEqual([...result],['secondSite',true,true,true,true])
 })
 
 test('quote a substitute by serial only after reserving the trained candidate on the second crew',()=>{
@@ -357,7 +371,7 @@ test('quote a substitute by serial only after reserving the trained candidate on
   assert.deepEqual([...result],[true,true,true,true,true,true,true,true])
 })
 
-test('the next suggestion reacts to an actual supply gap or low morale, never to an open alert alone',()=>{
+test('a supply gap or low morale cannot turn advice or keepsakes into separate chapter goals',()=>{
   const result=run(`
     const s=startShift(null,1,112350)
     arrangeWorkshop(s,0)
@@ -371,60 +385,65 @@ test('the next suggestion reacts to an actual supply gap or low morale, never to
     s.stock[1]=1000
     s.history[0].satisfaction=93
     const clear=choices()
-    ;[list.size<=3,list.has('buying'),list.has('employer'),clear.has('buying'),clear.has('employer'),
+    ;[list.size===0,list.has('buying'),list.has('employer'),clear.has('buying'),clear.has('employer'),
       !list.has(s.guideTarget.key),JSON.stringify(s.guideTarget)===saved]
   `)
-  assert.deepEqual([...result],[true,true,true,false,false,true,true])
+  assert.deepEqual([...result],[true,false,false,false,false,true,true])
 })
 
-test('the purchasing mandate is its own saved target with a real buyer and both limits',()=>{
+test('a real buyer and two limits earn a saved mandate certificate outside the lessons',()=>{
   const results=run(`
     let s=startShift()
     const before=careerOptions(s).has('delegated')
     s.purchasesLearned=3
     careerFirst(s,'buying',{product:0,qty:3})
     const offered=careerOptions(s).has('delegated')
-    chooseAmbition(s,'delegated')
+    chooseAmbition(s,'paidStreak')
     s=deserialize(serialize(s))
-    const afterLoad=[s.ambition,s.guideTarget.site]
+    const afterLoad=[s.ambition,s.purchasesLearned]
     appointExecutive(s,0,'buying',1)
     const unit=managementUnit(s,0)
     unit.policy.price=0
     setMandate(s,0,'buying',2)
-    const empty=[nextGuideGoal(s).score,careerDone(s,'delegated')]
+    const empty=[supervision(s,0,'buying'),careerDone(s,'delegated')]
     unit.policy.budget=0
     changeLimit(s,0,'price',0)
     if(careerDone(s,'delegated')) throw Error('no budget')
     const restored=deserialize(serialize(s))
-    if(restored.ambition!=='delegated'||nextGuideGoal(restored).score!=='2 / 3') throw Error('lost mandate')
+    const {price,budget}=managementPolicy(restored,0)
+    if(restored.ambition!=='paidStreak'||!price||budget) throw Error('lost mandate')
     changeLimit(s,0,'budget',0)
     const after=deserialize(serialize(s))
-    ;[before,offered,...afterLoad,...empty,after.achievements.delegated.site,!!after.ambition,
+    ;[before,offered,...afterLoad,...empty,after.achievements.delegated.site,after.ambition,
         careerOptions(after).has('delegated'),after.purchasesLearned]
   `)
-  assert.deepEqual([...results],[false,true,'delegated',0,'2 / 3',false,0,false,false,3])
+  assert.deepEqual([...results],[false,false,'paidStreak',3,2,false,0,'paidStreak',false,3])
 })
 
-test('a distant order and an impossible deadline offer no rescue and previewing is read only',()=>{
+test('a preview is read only and at most two alternatives come from the current chapter',()=>{
   const result=run(`
     const s=startShift()
-    arrangeWorkshop(s,0)
-    const view=serialize(s)
-    const offers=careerOptions(s)
-    const urgent=()=>careerSuggestions(s,offers,s.guideTarget.key).has('punctual')
-    const before=urgent()
-    const offer=offers.get('regular')
-    const target=ambitionSubject(s,'regular',s.product,offer)
-    const readOnly=view===serialize(s)
-    s.job.due=s.month
-    const now=urgent()
-    chooseAmbition(s,'regular',s.product,offer)
-    ;[before,now,readOnly,target.customer===s.job.name,JSON.stringify(target)===JSON.stringify(s.guideTarget)]
+    careerFirst(s,'chapter1')
+    careerFirst(s,'reserve')
+    s.month=releaseMonth(standardYear(1))
+    s.time=s.month*MONTH
+    adoptStandards(s)
+    s.money=10000
+    chooseAmbition(s,'auto')
+    const before=serialize(s)
+    const options=careerOptions(s)
+    const suggestions=careerSuggestions(s,options,s.guideTarget.key)
+    const target=goalCandidate(s,'modernize',options)
+    const preview=proposalGoal(s,target)
+    const locked=goalCandidate(s,'parallel')
+    const unchanged=before===serialize(s)
+    chooseAmbition(s,'modernize',s.product,options.get('modernize'))
+    ;[unchanged,suggestions.size,...suggestions.keys(),preview.key,!locked,sameProposal(target,s.guideTarget)]
   `)
-  assert.deepEqual([...result],[false,false,true,true,true])
+  assert.deepEqual([...result],[true,2,'invention','modernize','modernize',true,true])
 })
 
-test('only feasible decisions appear on either list and emergency visits never replace the chosen subject',()=>{
+test('urgent deadlines and emergency visits never add unrelated lessons for any founder',()=>{
   const results=run(`
     [0,1,9,16].map(id=>{
       const s=startShift(null,id,1)
@@ -442,16 +461,16 @@ test('only feasible decisions appear on either list and emergency visits never r
       s.month=Math.floor(s.time/MONTH)
       const rescue=[page().join(','),offered()]
       s.history=[{satisfaction:62}]
-      const two=page()
+      const lowMorale=page()
       s.time=59
       s.month=1
       const late=[offered(),page().includes('punctual')]
       s.closeCalls=12
       syncCareerGoal(s)
-      return [...start,...rescue,two.length,...late,snapshot===JSON.stringify(s.guideTarget)]
+      return [...start,...rescue,lowMorale.length,...late,snapshot===JSON.stringify(s.guideTarget)]
     })
   `)
-  for(const row of results) assert.deepEqual([...row],[0,false,false,false,'punctual',true,2,false,false,true])
+  for(const row of results) assert.deepEqual([...row],[0,false,false,false,'',false,0,false,false,true])
 })
 
 test('a pinned legacy balance keeps its choice date and starts a fresh three-month proof on load',()=>{
@@ -495,7 +514,7 @@ test('an earned reserve is kept as a certificate after a withdrawal, never offer
   for(const row of results) assert.deepEqual([...row],[false,90,0,true,false,false])
 })
 
-test('the workshop opens its lesson and the financial forecast links to a date only when that invoice suffices',()=>{
+test('the workshop opens its lesson and the forecast uses only the next personal invoice',()=>{
   const results=run(`
     const s=startShift()
     s.accounts=[{month:1,name:'K',product:0,amount:110,mainMargin:11}]
@@ -503,7 +522,9 @@ test('the workshop opens its lesson and the financial forecast links to a date o
     chooseAmbition(s,'paidStreak')
     const datesForChapter=()=>{
       const choices=careerOptions(s)
-      return [milestoneRoute(s,'paidCash',choices).date===dateAt(1),milestoneRoute(s,'paidStreak',choices).action]
+      const {bill}=nextCashTarget(s,true)
+      if(bill.customer!=='K'||bill.due!==1||choices.has('paidCash')) throw Error('Wrong payment')
+      return [bill.count===3&&bill.net>0,milestoneRoute(s,'paidStreak',choices).action]
     }
     const checks=datesForChapter()
     for(let i=0;i<2;i++) {
@@ -512,7 +533,7 @@ test('the workshop opens its lesson and the financial forecast links to a date o
       settleCustomer(s,order)
       checks.push(...datesForChapter())
     }
-    chooseAmbition(s,'automatic')
+    chooseAmbition(s,'layout')
     s.accounts[0].mainMargin=-1
     s.accounts.unshift({month:1,name:'A',product:0,amount:110,mainMargin:20,source:'auto'})
     checks.push(...datesForChapter())
@@ -521,5 +542,5 @@ test('the workshop opens its lesson and the financial forecast links to a date o
     checks
   `)
   assert.deepEqual([...results],[false,'goalOpen',false,'goalOpen',true,'goalOpen',
-    true,'goalPreview:paidStreak',false,'goalPreview:paidStreak'])
+    true,'goalOpen',false,'goalOpen'])
 })

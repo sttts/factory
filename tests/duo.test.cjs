@@ -15,7 +15,7 @@ const workshop=`
   addBuilding(s,footprint('finish-wood',8,8,0))
   addBuilding(s,footprint('bench',9,7,0))
   commission(s,s.objects[0])
-  chooseAmbition(s,'duo')
+  chooseAmbition(s,'paidStreak')
 `
 
 test('both packers sign the first overlapping run, including across reload, retirement and a rename',()=>{
@@ -24,7 +24,7 @@ test('both packers sign the first overlapping run, including across reload, reti
     const planned=duoProgress(s)
     for(let i=0;i<3000&&!(s.job.duoPack?.time>=s.lines[0].since);i++) tick(s)
     s=deserialize(serialize(s))
-    const pending=duoProgress(s)===1&&s.ambition==='duo'&&!s.lines[0].done
+    const pending=duoProgress(s)===1&&s.ambition==='paidStreak'&&!s.lines[0].done
     for(let i=0;i<3000&&!s.lines[0].done;i++) tick(s)
     const e=s.achievements.duo,[a,b]=e.packs
     const witnessed=a.name===employee(s,3).name&&b.serial===s.lines[0].crew[1]
@@ -39,7 +39,7 @@ test('both packers sign the first overlapping run, including across reload, reti
       note.month===e.month,note.panel,note.text,original===JSON.stringify(s.achievements.duo),
       s.noticeBoard.some(n=>n.key===note.key)]
   `)
-  assert.deepEqual([...result],[0,true,2,undefined,true,true,true,true,'career',
+  assert.deepEqual([...result],[0,true,2,'paidStreak',true,true,true,true,'career',
     'Zwei Produkte gleichzeitig · Blechdosen · Schnittholz',true,false])
 })
 
@@ -71,13 +71,13 @@ test('shipping two different one-piece lots in sequence earns only the changeove
     s.purchase=null
     s.stock[1]=s.stock[15]=12
     s.job.qty=1
-    chooseAmbition(s,'duo')
+    chooseAmbition(s,'paidStreak')
     selectOrder(s,{...marketLot(s,15),qty:1})
     for(let i=0;i<60*200&&s.deliveries<2;i++) tick(s)
     const copy=deserialize(serialize(s))
     ;[copy.deliveries,copy.runNotes.sample.product,duoProgress(copy),copy.ambition,copy.achievements.duo]
   `)
-  assert.deepEqual([...result],[2,15,0,'duo',undefined])
+  assert.deepEqual([...result],[2,15,0,'paidStreak',undefined])
 })
 
 // Exercise the exact counter order in ship and operateLines at lot boundaries.
@@ -146,7 +146,7 @@ test('no ceremony for a preview, internal lot, same item, unsigned line, detache
     main()
     ;[ignored,duoProgress(s),s.ambition,!!s.achievements?.duo]
   `)
-  assert.deepEqual([...result],[0,1,'duo',false])
+  assert.deepEqual([...result],[0,1,'paidStreak',false])
 })
 
 test('old totals cannot invent a date and a damaged certificate cannot break the career window',()=>{
@@ -163,7 +163,7 @@ test('old totals cannot invent a date and a damaged certificate cannot break the
     const damaged=deserialize(serialize(s))
     ;[duoProgress(old),old.ambition,duoProgress(damaged)]
   `)
-  assert.deepEqual([...result],[0,'duo',0])
+  assert.deepEqual([...result],[0,'paidStreak',0])
 })
 
 test('the notification names both products and the certificate translates Hilde’s line in all seven languages',()=>{

@@ -83,7 +83,7 @@ test('the last lesson closes chapter one on positive operating cash alone, even 
 
 test('the third receipt opens chapter two, regardless of earlier reserves, reload or pin',()=>{
   const results=model(workshop+`
-    ['paidStreak','automatic','buying'].map(key=>{
+    ['paidStreak','invention','modernize'].map(key=>{
       s=startShift(undefined,0,112350)
       s.autoBuy=s.autoOrder=false
       s.money=1000
@@ -106,7 +106,7 @@ test('the third receipt opens chapter two, regardless of earlier reserves, reloa
       const oneSecond=[activeChapter(s),s.guideTarget.key]
 
       // A manual switch and another ledger posting cannot issue a second certificate.
-      chooseAmbition(s,'automatic')
+      chooseAmbition(s,'invention')
       book(s,-1,'Wartung','service')
       checkChapters(s)
       const selected=activeChapter(s)
@@ -118,8 +118,8 @@ test('the third receipt opens chapter two, regardless of earlier reserves, reloa
         proof.time,proof.amount===reserve.amount]
     })
   `)
-  for(const [i,key] of ['routines','automatic','buying'].entries())
-    assert.deepEqual([...results[i]],[1,1,key,1,1,'automatic',false,90,true])
+  for(const [i,key] of ['routines','invention','modernize'].entries())
+    assert.deepEqual([...results[i]],[1,1,key,1,1,'invention',false,90,true])
 })
 
 test('an exact mid-month recovery starts 90 days of protection without waiting for a statement',()=>{
@@ -222,7 +222,7 @@ test('the first choice survives a switch before collection and a later loss leav
     const pending={name:'Berta',product:1,month:1,amount:22,mainMargin:4,qty:1,since:s.time}
     ensureLot(s,pending,'manual')
     s.accounts.push(pending)
-    chooseAmbition(s,'automatic')
+    chooseAmbition(s,'reserve')
     const before=[s.careerChoice.lotId===first.lotId,personalWindow(s).length,!!s.achievements.chapter1]
     s=deserialize(serialize(s))
     s.time=MONTH-.001
@@ -234,7 +234,7 @@ test('the first choice survives a switch before collection and a later loss leav
     ;[...before,copy.careerChoice.lotId===first.lotId,copy.guideTarget.key,ids.join()===[pending,second,first].map(r=>r.lotId).join(),
       copy.achievements.chapter1.time===won.time,personalWindow(copy).length]
   `)
-  assert.deepEqual([...results],[true,2,false,true,'automatic',true,true,3])
+  assert.deepEqual([...results],[true,2,false,true,'reserve',true,true,3])
 })
 
 test('only three personal payments finish chapter one, even before a month ends and with all routines on',()=>{
@@ -413,7 +413,7 @@ test('growth requires a paid overlap, retained wealth and all six closing statem
       s.autoBuy=s.autoOrder=true
       for(const o of s.presses) o.auto=true
       s.time=12
-      chooseAmbition(s,'automatic')
+      chooseAmbition(s,'paidStreak')
       const receipts=[
         {product:0,mainMargin:50,amount:200},
         {product:0,mainMargin:450,amount:700},
@@ -446,13 +446,13 @@ test('growth requires a paid overlap, retained wealth and all six closing statem
     })
   `)
   assert.deepEqual([...results],[
-    false,true,false,'automatic',2,undefined,
-    true,false,false,'automatic',2,undefined,
-    true,true,false,'automatic',3,6
+    false,true,false,'parallel',2,undefined,
+    true,false,false,'capital',2,undefined,
+    true,true,false,'secondSite',3,6
   ])
 })
 
-test('one chapter can be earned ahead of the others without a fabricated award date',()=>{
+test('an early title closes the guide without awarding missing chapters',()=>{
   const result=model(workshop+`
     s.money=1e6
     const plants=s.network.plants
@@ -461,7 +461,8 @@ test('one chapter can be earned ahead of the others without a fabricated award d
     takeShares(s,plants[6],51,200)
     checkChapters(s)
     const c=deserialize(serialize(s))
-    ;[six,controlledPlants(c),!!c.achievements.chapter5,!!c.achievements.chapter4,activeChapter(c)]
+    ;[six,controlledPlants(c),!!c.achievements.chapter5,
+      chapters.slice(0,4).some(ch=>careerDone(c,ch.key)),activeChapter(c),c.guideTarget.key]
   `)
-  assert.deepEqual([...result],[false,7,true,false,0])
+  assert.deepEqual([...result],[false,7,true,false,4,'record'])
 })

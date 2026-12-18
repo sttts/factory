@@ -3,7 +3,23 @@ const test=require('node:test')
 const model=require('./model.cjs')
 const guide=code=>model(code,['guide','guide-stages'])
 
-test('the guide uses the first unfinished chapter across reload and an early takeover',()=>{
+test('the first unfinished chapter advances once per certificate and keeps all earlier dates',()=>{
+  const result=guide(`
+    let s=startShift()
+    const stages=[]
+    for(const c of chapters.slice(0,4)) {
+      stages.push(currentGuideStage(s))
+      s.time+=1
+      noteAchievement(s,c.key)
+      s=deserialize(serialize(s))
+      if(s.achievements[c.key]?.time!==s.time) throw Error('Lost date '+c.key)
+    }
+    stages.concat(currentGuideStage(s))
+  `)
+  assert.deepEqual([...result],[0,1,2,3,4])
+})
+
+test('an early title stays on the last chapter across reload and later milestones',()=>{
   const results=guide(`
     const s=startShift(),stages=[]
     const sample=()=>stages.push(currentGuideStage(deserialize(serialize(s))))
@@ -17,15 +33,16 @@ test('the guide uses the first unfinished chapter across reload and an early tak
     checkChapters(s)
     if(!careerDone(s,'chapter5')) throw Error('Early control must count')
     sample()
+    if(chapters.slice(0,4).some(c=>careerDone(s,c.key))) throw Error('Invented workshop evidence')
 
-    // Earlier production, knowledge and control cannot fill missing workshop evidence.
+    // Later certificates cannot restart the guide.
     for(const c of chapters.slice(0,4)) {
       noteAchievement(s,c.key)
       sample()
     }
     stages
   `)
-  assert.deepEqual([...results],[0,0,0,0,1,2,3,4])
+  assert.deepEqual([...results],[0,0,0,4,4,4,4,4])
 })
 
 test('the first changeover fits the era, budget and founding industry',()=>{
