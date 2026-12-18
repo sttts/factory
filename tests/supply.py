@@ -357,7 +357,10 @@ def check_buyer_call(page):
         s.guidance={...newGuidance(),level:0}
         s.liabilities=300-reserveStatus(s).bills
         s.money=operatingReserve(s)
-        chooseAmbition(s,'invention')
+        careerFirst(s,'chapter1')
+        const project=careerOptions(s).get('invention')
+        if(project?.tech==null) throw Error('Missing chapter two research project')
+        chooseAmbition(s,'invention',s.product,project)
         for(let i=0;i<3;i++) {
             manualRoutine(s,'buying')
             receivePractice(s,{product:0,practice:true})

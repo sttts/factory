@@ -31,7 +31,6 @@ def play(browser, width, out):
             guide.screenshot(path=out / f'chapter3-{key}-{width}.png')
 
     def check(key, setup):
-        # Enter from a different goal, preview the illustration, then select that goal.
         js("""()=>{
             setSpeed(0)
             setHints('off')
@@ -43,21 +42,38 @@ def play(browser, width, out):
             s.deliveries=2
             s.lastBill={name:'Z',product:1,qty:12}
             """ + setup + """
-            chooseAmbition(s,'automatic')
+            chooseAmbition(s,'auto')
             updateUI(true)
             openPanel('career')
         }""")
         assert not errors, errors
-        candidate = page.locator(f'#win-career .goal-card[data-goal={key}] .card-read')
-        assert candidate.count() == 1, (key, js('[...careerOptions(state).keys()]'))
-        if not candidate.is_visible():
-            press(page.locator('#win-career [data-fold=all-goals] > summary'))
-        press(candidate)
+        career = page.locator('#win-career')
+        assert career.locator('#chapter-2[aria-selected=true]').is_visible()
+        assert career.locator('[role=tab][aria-disabled=true]').count() == 2
+        assert not career.locator('[data-fold=all-goals]').count()
+
+        # Leave the automatic lesson through the chapter checklist, then select it again by its picture.
         preview = page.locator('#win-goalPreview')
+        if key in ('series', 'parallel', 'paidDuo'):
+            assert career.locator('.goal-card[aria-current]').get_attribute('data-goal') == key
+            press(career.locator('.chapter-checks [data-action="goalPreview:capital"]'))
+            press(preview.locator('[data-action="ambition:capital"]'))
+            assert js("state.ambition==='capital'")
+        candidate = career.locator(f'.goal-card[data-goal={key}] .card-read')
+        if key == 'capital':
+            assert not candidate.count()
+            candidate = career.locator('.chapter-checks [data-action="goalPreview:capital"]')
+        assert candidate.is_visible(), (key, js('[...careerOptions(state).keys()]'))
+        before = js('serialize(state)')
+        press(candidate)
         widget = f'.workshop-picture[data-step={key}]'
         contents = preview.locator(widget).text_content()
-        press(preview.locator('.goal-select button').first)
-        press(page.locator('#win-career .goal-card[aria-current] button:last-child'))
+        assert contents and js('serialize(state)') == before
+        press(preview.locator(f'[data-action="ambition:{key}"]'))
+        assert js('[state.ambition,state.guideTarget.key]') == [key, key]
+        active = career.locator('.goal-card[aria-current]')
+        assert active.get_attribute('data-goal') == key
+        press(active.locator('.card-read'))
         assert guide.locator(widget).text_content() == contents
         if width == 360:
             for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:

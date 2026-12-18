@@ -285,18 +285,24 @@ def play(browser, choice, width, height):
         # A receipt is cash today. It enters the three-month comparison at the next closing.
         assert js("nextGuideGoal(state).title==='Folgeauftrag wählen' && !nextGuideGoal(state).score")
         before = js('state.money')
-        # A player can still reinvest the receipt immediately by pinning research.
+
+        # A locked research chapter still leaves the lab open for reinvesting the receipt.
         activate(guide.locator('[data-action="panel:career"]').first)
         career = page.locator('#win-career')
-        if not page.locator('#win-career [data-action="ambition:invention"]').is_visible():
-            activate(page.locator('#win-career [data-fold=all-goals] > summary'))
-        activate(career.locator('[data-action="ambition:invention"]'))
-        activate(career.locator('.title [data-action=close]').first)
-        assert primary.get_attribute('data-action') == 'readTech:1'
-        activate(primary)
-        assert js('state.money') == before
-        activate(page.locator('#win-lab [data-action="research:1"].press-pick'))
+        assert career.locator('#chapter-1[aria-disabled=true]').is_visible()
+        assert not career.locator('[data-action="ambition:invention"],[data-fold=all-goals]').count()
+        activate(career.locator('[data-fold=career-more] > summary'))
+        activate(career.locator('[data-action="panel:lab"]'))
+        lab = page.locator('#win-lab')
+        activate(lab.locator('.lab-stack [data-action="labPick:1"]'))
+        assert js('state.money') == before and not js('state.research')
+        activate(lab.locator('[data-action="research:1"].press-pick'))
         assert js('state.money') == before - 90 and js("state.research.id===1")
+        activate(lab.locator('.title [data-action=close]'))
+        assert career.locator('[data-fold=career-more]').evaluate('el=>el.open')
+        activate(career.locator('.title [data-action=close]'))
+        assert js("!state.ambition && currentGoalKey(state)==='order' && activeChapter(state)===0")
+        assert primary.get_attribute('data-action') == 'reviewOffer:0'
     else:
         # Finish the other half without buying the door twice. Paused actions update the star too.
         money = js('state.money')
