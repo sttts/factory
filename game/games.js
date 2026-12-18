@@ -14,7 +14,7 @@ let questionIndex=0
 
 // The first factory keeps the exact keys used by earlier releases, including both checkpoints.
 function slotKey(slot,id=gameId) {
-  return !id||id==='main'||slot==='paper-auto'?'factory-'+slot:'factory-game-'+id+'-'+slot
+  return !id||id==='main'?'factory-'+slot:'factory-game-'+id+'-'+slot
 }
 
 function gameEntries() {

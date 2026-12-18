@@ -203,8 +203,6 @@ Die Dose in seiner Hand ist aus purem Gold. Laut Buchhaltung war das unsere teue
 registerLocale(`
 Der Betrieb schreibt rote Zahlen|Factory slides into the red|L’usine passe dans le rouge|Fabbrica in rosso|La fábrica entra en números rojos|工場が赤字に転落|工厂陷入亏损
 Sonderausgabe|Extra edition|Édition spéciale|Edizione straordinaria|Edición especial|号外|号外
-Sonderausgaben automatisch öffnen|Open extra editions automatically|Ouvrir les éditions spéciales|Apri le edizioni straordinarie|Abrir ediciones especiales|号外を自動で開く|自动打开号外
-Sonderausgaben nur markieren|Only flag extra editions|Signaler les éditions spéciales sans les ouvrir|Segnala solo le edizioni straordinarie|Solo marcar ediciones especiales|号外は印だけ付ける|仅标记号外
 Forschungsidee|Research idea|Piste de recherche|Idea di ricerca|Idea de investigación|研究のヒント|研究新思路
 Neu auf der Industriemesse|New at the trade fair|Nouveautés à la foire industrielle|Novità alla fiera industriale|Novedades de la feria industrial|産業見本市の新技術|工业博览会新品
 Damit können wir {0} herstellen.|We could use it to make {0}.|De quoi lancer la production de {0}.|Potremmo produrre {0}.|Podríamos fabricar {0}.|これで{0}を生産できます。|有了这项技术，我们就能生产{0}。

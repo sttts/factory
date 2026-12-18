@@ -65,7 +65,7 @@ The [career verification record](career-verification.md) and [earlier playthroug
 
 ## Visuals and playback
 
-Achievements retain their date, company and results. Newspaper stories take precedence over a second party window for the same achievement, even when the reader prefers bookmarks. Match the article, party and cheer by event identity so two different upgrades in one month each get credit. The crew cheers once on the shop floor for either channel. The live cheer uses the sound switch. Loading a company restores the album without replaying the party.
+Achievements retain their date, company and results. Newspaper stories take precedence over a second party window for the same achievement. An automatic extra pauses the factory until the reader closes it. Match the article, party and cheer by event identity so two different upgrades in one month each get credit. The crew cheers once on the shop floor for either channel. The live cheer uses the sound switch. Loading a company restores the album without replaying the party.
 
 When several milestones arrive together, the centred celebration features one photograph, a short scene and a toast. The story stays in place while the player reads. The album button groups all certificates above the current goal, including the dates and financial details. Closing the album returns to the same celebration. Players can drag the title to move it. On small screens the picture shrinks or moves beside the text to keep both actions visible.
 

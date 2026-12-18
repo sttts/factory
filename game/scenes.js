@@ -41,8 +41,6 @@ function partyPicture(s,event) {
 function coveredGoal(s,e) {
   const pages=s.editions?.pages||[]
   switch(e.key) {
-    // During the opening rush the first product gets the front page. The pallet still gets cheers and a notice.
-    case 'pallet':return e.month<2&&automaticPaper&&!!s.achievements.product
     case 'invoice':return true
     case 'receipt':return e.time===s.achievements.invoice?.time
     default:return !!e.eventId&&pages.some(page=>page.eventId===e.eventId)

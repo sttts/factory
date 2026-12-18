@@ -4,7 +4,7 @@ Build the game with `node tools/pack.mjs`, then run `python tests/guidance-play.
 
 ## Reading and interruptions
 
-New companies get 90 seconds of active exploration before the first optional window. After an automatic window closes, the next one waits at least 60 seconds. Pausing, leaving the foreground and reloading preserve the remaining time. Changing the simulation speed never shortens it. Player actions and the notification shelf stay available throughout.
+New companies get 90 seconds of active exploration before the first optional hint. A company extra can celebrate the first product during that time. The paper pauses the factory and the hint clock. The next optional hint waits until both the initial 90 seconds and 60 seconds of play after the paper have elapsed. Pausing, leaving the foreground and reloading preserve the remaining time. Changing the simulation speed never shortens it. Player actions and the notification shelf stay available throughout.
 
 Hilde queues topic IDs and reads the current terms when her turn arrives. The floor keeps evidence of unresolved problems while staff work. A completed order or a cleared passage removes the corresponding introduction. Urgent safety issues, binding deadlines and financial emergencies take precedence. An optional bonus stays visible on the business strip.
 

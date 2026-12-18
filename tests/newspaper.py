@@ -104,6 +104,8 @@ def check(engine):
         page.set_default_timeout(6000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
+        # A retired preference must not suppress the first special edition in older browsers.
+        page.add_init_script("localStorage.setItem('factory-paper-auto','off')")
         page.goto(url, timeout=30000)
         found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
@@ -138,7 +140,7 @@ def check(engine):
         assert paper.locator('h3').inner_text() == 'Die Dose lernt Farbe'
         wire = paper.locator('.world-wire')
         assert 'Genf' in wire.inner_text() and wire.locator('time').inner_text() == 'Jan 1951'
-        assert js('speed===4 && issue===2')
+        assert js('speed===4 && issue===2 && clockRunning()')
         assert paper.locator('.fair button').count() == 5
         assert 'Mehrfarblack' in paper.locator('.lab-column').inner_text()
         assert '230 M' in paper.locator('.lab-quote').inner_text()
@@ -169,7 +171,7 @@ def check(engine):
             assert ('Börsenblatt' in paper.inner_text()) == (code == 'de')
             assert ('Aus aller Welt' in wire.inner_text()) == (code == 'de')
             assert ('Flüchtlingshilfswerk' in wire.inner_text()) == (code == 'de')
-            assert ('Sonderausgabe' in paper.inner_text()) == (code == 'de')
+            assert ('Morgenausgabe' in paper.inner_text()) == (code == 'de')
 
         js("document.activeElement.blur()")
 
@@ -187,7 +189,10 @@ def check(engine):
         assert js('issue===2 && unreadExtra===3 && state.patents.popup==="p1"')
         assert 'Genf' in wire.inner_text()
         page.keyboard.press('Escape')
+        paper.locator('.extra-story').wait_for()
+        assert js("specialReading() && !clockRunning() && issue===3 && speed===4 && nextPaperMonth===8")
         assert not page.locator('#win-patents').count()
+        page.keyboard.press('Escape')
         js('advanceWindowClock(state,60);updateUI(true)')
         page.locator('#win-patents [data-action=close]').first.click()
         js('state.crisis=8;nextIssue()')
@@ -195,7 +200,7 @@ def check(engine):
         js('nextIssue()')
         assert not paper.count() and js('unreadExtra===4')
         department(page, 'paper')
-        assert js('issue===4 && unreadExtra===null')
+        assert js('issue===4 && unreadExtra===null && clockRunning() && nextPaperMonth===8')
         assert 'Wirtschaftskrise' in paper.inner_text()
         paper.locator('[data-action=today]').click()
         assert js('issue===5')
@@ -234,20 +239,21 @@ def check(engine):
         assert not paper.count()
         js("advanceWindowClock(state,60);updateUI(true)")
         assert paper.count() and js('issue===11 && unreadExtra===null')
-        paper.locator('[data-action=paperMode]').click()
+        assert not paper.locator('[data-action=paperMode],.paper-support').count()
         page.keyboard.press('Escape')
-        js('nextPaperMonth=0;nextPaperTime=0;alertIssue()')
-        assert not paper.count() and js('unreadExtra===12 && !automaticPaper')
+        # The next issue belongs to the quiet period even when the previous one was closed immediately.
+        js('alertIssue()')
+        assert not paper.count() and js('unreadExtra===12')
         assert 'unread' in tab.get_attribute('class')
         js('setSpeed(0)')
         page.reload(timeout=30000)
-        assert not paper.count() and js('!automaticPaper && speed===0 && state.month===12 && unreadExtra===12')
+        assert not paper.count() and js('speed===0 && state.month===12 && unreadExtra===12')
         department(page, 'paper')
         assert js('issue===12') and not wire.count()
 
         # A normal restore keeps both deadlines but does not reopen a paper just read.
         deadlines = js('[nextPaperMonth,nextPaperTime]')
-        assert deadlines[0] == 18 and js('nextPaperTime>Date.now()')
+        assert deadlines[0] == 17 and js('nextPaperTime>Date.now()')
         page.reload(timeout=30000)
         assert not paper.count() and js('unreadExtra===null')
         assert js('[nextPaperMonth,nextPaperTime]') == deadlines

@@ -130,6 +130,9 @@ def check_reading_time(browser, errors):
 
     # A full month at 4× uses just 16.5 seconds of exploration. Pause and a reload preserve the rest.
     js("""()=>{
+        // Freeze the print delay until the reload so this test is independent of CPU speed.
+        const now=performance.now()
+        performance.now=()=>now
         setSpeed(4)
         for(let i=0;i<165&&clockRunning();i++) {
             advanceClock(.1)
@@ -142,8 +145,18 @@ def check_reading_time(browser, errors):
     page.reload()
     page.wait_for_function('hasControl')
     assert js('!speed && Math.abs(state.guidance.quiet-73.5)<.001 && officeCard.hidden')
+    # Read the first tin before Hilde. The pause does not spend the remaining exploration time.
     js("""()=>{
+        frame=()=>{}
+        const now=performance.now()+2000
+        performance.now=()=>now
         setSpeed(1)
+        updateUI(true)
+    }""")
+    assert js("!clockRunning() && !!specialReading() && officeCard.hidden")
+    page.locator('#win-paper .title [data-action=close]').first.tap()
+    assert js('clockRunning() && Math.abs(state.guidance.quiet-73.5)<.001'), js('[speed,state.guidance.quiet,clockRunning()]')
+    js("""()=>{
         for(let i=0;i<730;i++){
             advanceClock(.1)
             if(i%5===0) updateUI(true)

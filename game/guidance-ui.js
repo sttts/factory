@@ -32,7 +32,7 @@ function readingBreak(s) {
 }
 
 function waitForWindow(s) {
-  return !!s.briefings?.current||readingBreak(s)
+  return !!s.briefings?.current||readingBreak(s)||specialPriority(s)
 }
 
 function automaticWindow(s,id,subject) {
@@ -46,7 +46,7 @@ function advanceFloorVisits(s) {
   const before=s.briefings?.current
 
   // Keep observing the hall while a file is open. Do not send a packer to an occupied desk.
-  const occupied=occupiedDesk()
+  const occupied=occupiedDesk()||specialPriority(s)
   if(occupied&&!officeCard.hidden&&officeCard.dataset.subject==='floor') hideCall()
   advanceBriefings(s,briefingBusy(s)||!before&&occupied)
   const b=s.briefings,v=b?.current
@@ -260,8 +260,8 @@ function updateGuidance(s,force=false) {
   const v=s.briefings?.current
   let knock=v?.guided&&v.phase==='knock'&&(v.urgent||!s.guidance?.call)
   const reading=v?.guided&&s.guidance?.call
-  if(callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!reading) return hideCall()
-  if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1)) return hideCall()
+  if(specialReading()||callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!reading) return hideCall()
+  if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1||specialPriority(s))) return hideCall()
   const g=s.guidance??=newGuidance()
   if(officeCard.owner!==s) {
     resetDialogPosition(officeCard)

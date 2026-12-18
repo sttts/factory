@@ -525,9 +525,10 @@ function paperStories(s,n,previous) {
     (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
 }
 
-function paperHeading(month,extra) {
-  const edition=extra?'<b>Sonderausgabe</b>':'Morgenausgabe'
-  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(month)+'</span> · '+edition+' · <span>Nr. '+(month+1)+'</span></div>'
+function paperHeading(month,extra,paused) {
+  const edition=extra?'<b>Sonderausgabe</b>':'<span>Morgenausgabe</span>'
+  return '<h2>Blechstädter Tageblatt</h2><div class="folio"><span>'+dateAt(month)+'</span> · '+edition+' · <span>Nr. '+(month+1)+'</span>'+
+    (paused?' · <strong>Ⅱ <span>Spiel pausiert</span></strong>':'')+'</div>'
 }
 
 function paperPanel(s,win={}) {
@@ -539,12 +540,10 @@ function paperPanel(s,win={}) {
   const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
-  const extra=n.extra||frontEdition(s.editions?.pages[win.extraPage],n.month)
-  const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!extra)
-  return paperHeading(n.month,extra)+insert+
-    '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
-      '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
-      (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
+  const extra=frontEdition(s.editions?.pages[win.extraPage],n.month)
+  const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!n.extra&&!extra)
+  return paperHeading(n.month,extra,win.bundle)+insert+
+    '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+'</div>'+
     (support?.settings||'')+'<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+(support?.inline||'')+

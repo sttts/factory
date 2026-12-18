@@ -13,25 +13,18 @@ url = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 # Reproduce the normal opening at 60 Hz with the desk, movement, guidance and the real help settings.
 opening = """()=>{
     frame=()=>{}
-    let now=performance.now(),visit=false,acknowledged
+    let now=performance.now(),visit=false
     performance.now=()=>now
+    window.elapse=ms=>now+=ms
     setSpeed(1)
-    for(let i=0;i<180*60&&!$('#win-paper');i++) {
+    for(let i=0;i<90*60&&!$('#win-paper');i++) {
         now+=1000/60
         advanceClock(step)
         if(!visit&&state.editions.made[0]) visit=!!currentTasting(state)
         if(i%6===0) {
             updateUI(true)
-            const elapsed=(i+1)/60
-            if(elapsed<90&&(!officeCard.hidden||!partyCard.hidden||panels.childElementCount||decisionDesk.open))
-                throw Error('Window interrupted exploration at '+elapsed)
-            // The first product is already in print. Hilde was first in line and must keep the desk.
-            if(officeCard.dataset.subject==='first'&&!officeCard.hidden&&elapsed>=94) {
-                if($('#win-paper')||!editionDesks.get(state)?.page) throw Error('Newspaper interrupted Hilde')
-                acknowledged=elapsed
-                officeCard.querySelector('[data-call=read]').click()
-            }
-            if($('#win-paper')&&(!acknowledged||elapsed-acknowledged<60)) throw Error('Missing reading break')
+            if(!officeCard.hidden||!partyCard.hidden||panels.querySelector(':not(#win-paper).window')||decisionDesk.open)
+                throw Error('Unexpected window during exploration at '+(i+1)/60)
         }
     }
     render(state)
@@ -60,11 +53,11 @@ def exercise(browser, touch):
             page.screenshot(path='/tmp/ed-' + name + ('-phone' if touch else '') + '.png')
 
     delivered, first, free, elapsed, visit = js(opening)
-    assert delivered and first and free and visit and elapsed >= 75, (delivered, first, free, elapsed, visit, errors)
+    assert delivered and first and free and visit and 0 < elapsed < 45, (delivered, first, free, elapsed, visit, errors)
     assert paper.is_visible() and not page.locator('#paperDrop, [data-news=open]').count()
     assert page.locator('#party').is_hidden() and js('!parties.get(state)?.events.some(e=>e.key==="product")')
-    # The January headline stays bookmarked while the original November front page is open.
-    assert js('panels.childElementCount===1 && issue===0 && unreadExtra===2 && speed===1'), js('[issue,unreadExtra,state.month,speed]')
+    # The first tin interrupts exploration immediately without changing the speed setting.
+    assert js('panels.childElementCount===1 && issue===0 && unreadExtra===null && speed===1 && !clockRunning()'), js('[issue,unreadExtra,state.month,speed]')
     assert paper.locator('h2').inner_text() == 'Blechstädter Tageblatt'
     assert paper.locator('.news-columns').count() == 1
     assert 'Bruno Stempel' in paper.inner_text() and 'Mirakuli' in paper.inner_text()
@@ -91,25 +84,29 @@ def exercise(browser, touch):
             assert paper.locator('.extra-insert').evaluate('d=>d.scrollWidth<=d.clientWidth+1')
         assert 'Bruno Stempel' in story
 
-    # Start another edition with three related articles. Preserve the regular article and the reader's place.
+    # Opening the same newspaper by hand leaves the factory running.
+    hit(paper.locator('.title [data-action=close]').first)
+    assert js('clockRunning() && speed===1')
+    department(page, 'paper', touch=touch)
+    assert js('clockRunning() && !specialReading()')
+
+    # Keep the original article in view until the player turns the page.
     js("""()=>{
         const s=state
-        s.month=0
+        s.month=1
+        if(!s.news.some(n=>n.month===1)) publish(s)
         const o=footprint('press',0,0,0)
         printMachine(s,o)
         o.retrofit={months:[s.month,s.month]}
         printMachine(s,o)
-        if(editionInsert(s,{},0).includes('Zusatzpresse')) throw Error('Machine printed before the regular edition')
-        s.month=1
-        if(!s.news.some(n=>n.month===1)) publish(s)
         printExtra(s,'research',{tech:9})
         printExtra(s,'patent',{key:'t9',author:'Erna'})
         updateUI(true)
     }""")
-    assert js('issue===0 && unreadExtra===1 && panels.childElementCount===1 && !editionDesks.has(state)')
+    assert js('issue===0 && unreadExtra===1 && panels.childElementCount===1 && editionDesks.get(state)?.pages.length===4')
     hit(paper.locator('[data-action="extraPage:1"]'))
     assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
-    assert js('issue===1 && unreadExtra===null')
+    assert js('issue===1 && unreadExtra===1')
     capture('archive')
     hit(paper.locator('[data-action="extraPage:2"]'))
     assert 'Automatische Zuführung' in paper.locator('.extra-story').inner_text()
@@ -147,49 +144,48 @@ def exercise(browser, touch):
     assert 'Bruno Stempel' in paper.locator('.extra-story').inner_text()
     hit(paper.locator('[data-action=today]'))
     assert 'Erna' in paper.locator('.extra-story').inner_text()
-    hit(paper.locator('[data-action=paperMode]'))
+    assert not paper.locator('[data-action=paperMode],.paper-support').count()
     hit(paper.locator('[data-action=close]').first)
 
-    # The thousandth tin waits for the next morning edition. No new alert or automatic window.
+    # Reading every new article by hand cancels just those deliveries.
+    assert js('!editionDesks.has(state) && unreadExtra===null')
+
+    # Both milestones share one issue after exactly thirty active seconds.
     js("""()=>{
         const s=state
         while(s.editions.made[0]<1000) packedForRecord(s,0)
+        elapse(29999)
         updateUI(true)
     }""")
-    assert js('!automaticPaper && unreadExtra===null && !editionDesks.has(state) && !panels.childElementCount')
-    assert js('!editionInsert(state,{},1).includes("Unterschrift")')
-    js("()=>{state.month=2;if(!state.news.some(n=>n.month===2)) publish(state)}")
-    department(page, 'paper', touch=touch)
-    assert 'Unterschrift' in paper.locator('.extra-story').inner_text()
-    hit(paper.locator('[data-action="extraPage:5"]'))
+    assert js('unreadExtra===1 && editionDesks.get(state)?.pages.length===2 && !panels.childElementCount')
+    js("elapse(1);updateUI(true)")
+    assert js('specialReading().length===2 && !clockRunning() && !editionDesks.has(state)')
     assert 'Gastrokritiker' in paper.locator('.extra-story').inner_text()
-
-    # An insert respects the same quiet period as a monthly extra. It never replaces an open issue.
-    hit(paper.locator('[data-action=paperMode]'))
+    hit(paper.locator('[data-action="extraPage:6"]'))
+    assert 'Unterschrift' in paper.locator('.extra-story').inner_text()
     hit(paper.locator('[data-action=close]').first)
-    js("""()=>{
-        advanceWindowClock(state,60)
-        printExtra(state,'research',{tech:10})
-        performance.now=()=>editionDesks.get(state)?.ready??0
-        deliverWaitingPaper(state)
-    }""")
-    assert js("!$('#win-paper') && unreadExtra===2 && !editionDesks.has(state)")
 
-    # The leading story can precede the last item printed. Both are in a single regular paper.
+    # A regular paper cooldown does not postpone the patent, invention and machine.
     js("""()=>{
-        nextPaperTime=nextPaperMonth=0
-        performance.now=()=>10000
+        state.month=2
+        if(!state.news.some(n=>n.month===2)) publish(state)
+        nextPaperTime=Date.now()+90000
+        nextPaperMonth=state.month+6
+        printExtra(state,'research',{tech:10})
         printExtra(state,'patent',{key:'t10',author:'Ruth'})
         printMachine(state,footprint('press',2,2,0))
-        performance.now=()=>12000
-        deliverWaitingPaper(state)
+        elapse(30000)
+        updateUI(true)
     }""")
-    assert js("$('#win-paper.delivered') && panels.childElementCount===1 && unreadExtra===null")
+    assert js("specialReading().length===3 && panels.childElementCount===1 && unreadExtra===null && !clockRunning()")
     assert 'Ruth' in paper.locator('.extra-story').inner_text()
-    assert paper.locator('.extra-nav button').last.is_disabled()
-    js("()=>{state.month=3;publish(state);updateUI(true)}")
+    hit(paper.locator('.extra-nav button').last)
+    assert js("state.editions.pages[$('#win-paper').extraPage].kind==='research'")
     hit(paper.locator('.extra-nav button').last)
     assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
+    assert paper.locator('.extra-nav button').last.is_disabled()
+    hit(paper.locator('[data-action=close]').first)
+    assert js('clockRunning() && !editionDesks.has(state) && nextPaperMonth===8')
     assert not errors, errors[:2]
     page.close()
 
@@ -221,15 +217,10 @@ def debut_over_window(browser, touch):
         window.firstDesk={crew,scroll:owner.scrollTop}
         now+=3000
         updateUI(true)
-        if($('#win-paper')||!state.guidance.quiet) throw Error('The reading break was cut short')
-        for(let i=0;i<910&&!$('#win-paper');i++) {
-            now+=100
-            advanceClock(.1)
-            updateUI(true)
-        }
-        return [!!$('#win-paper.delivered'),issue,unreadExtra,!!editionDesks.get(state),state.guidance.quiet]
+        if(clockRunning()) throw Error('The special edition must pause production')
+        return [!!$('#win-paper.delivered'),issue,unreadExtra,!!editionDesks.get(state),state.guidance.quiet>=60]
     }""", touch)
-    assert opened == [True, 0, None, False, 60], opened
+    assert opened == [True, 0, None, False, True], opened
     paper = page.locator('#win-paper')
     assert paper.is_visible() and 'Die erste Dose rollt vom Band' in paper.locator('.extra-story').inner_text()
     assert js("panels.lastElementChild===$('#win-paper')&&panels.children.length===2&&partyCard.hidden")
@@ -247,7 +238,7 @@ def debut_over_window(browser, touch):
     js("""plan=>{
         nextPaperTime=nextPaperMonth=0
         printExtra(state,'patent',{key:'t10',author:'Ruth'})
-        const due=performance.now()+1800
+        const due=performance.now()+30000
         performance.now=()=>due
         if(plan) openTool('plan')
         else showGames()
@@ -270,7 +261,7 @@ def debut_over_window(browser, touch):
         printExtra(state,'research',{tech:10})
         state.presses[0].health=18
         audit(state,'Qualitätsaudit')
-        const due=performance.now()+1800
+        const due=performance.now()+30000
         performance.now=()=>due
         updateUI(true)
     }""")
@@ -294,6 +285,7 @@ def modal_clocks(browser):
         setHints('off')
         setSpeed(4)
         advanceWindowClock(state,90)
+        nextPaperTime=Date.now()+90000
         packedForRecord(state,0)
         announce(state,'Umbau abgeschlossen.','info','archive','remodel')
         updateUI(true)
@@ -316,16 +308,25 @@ def modal_clocks(browser):
     js("updateUI(true)")
     assert paper.is_visible() and notice.count()
 
+    assert js("speed===4 && !clockRunning()")
+    js("openTool('district')")
+    assert js("!clockRunning() && decodeSave(snapshot()).session.press.open[0]===0")
+    page.clock.fast_forward(30000)
+    js("leaveTool()")
+    page.clock.fast_forward(30000)
+    assert notice.count() and js("decodeSave(snapshot()).session.press.gap===30000")
+
     # Freezing the plan also preserves the cooldown saved for the next session.
     js("act($('#win-paper'),'close');openTool('plan')")
     page.clock.fast_forward(95000)
-    assert js("decodeSave(snapshot()).session.nextPaperTime-Date.now()===90000")
+    assert js("decodeSave(snapshot()).session.nextPaperTime-Date.now()===88200")
     js("closePlanner(false)")
-    assert js("nextPaperTime-Date.now()===90000")
+    assert js("nextPaperTime-Date.now()===88200")
+    assert js("speed===4 && clockRunning()")
     page.clock.fast_forward(8199)
     assert notice.count()
     page.clock.fast_forward(1)
-    assert not notice.count() and js("nextPaperTime-Date.now()===81800")
+    assert not notice.count() and js("nextPaperTime-Date.now()===80000")
     page.close()
 
 
@@ -347,9 +348,8 @@ def sawmill(browser):
     }""")
     page.reload()
     page.wait_for_function('hasControl && !speed && !games.open && !registry.open')
-    assert page.evaluate("!$('#win-paper') && !editionDesks.has(state) && unreadExtra===null")
-    assert page.evaluate("!editionInsert(state,{},0).includes('Schnittholz')")
-    page.evaluate("()=>{state.month=1;state.time=MONTH;publish(state)}")
+    assert page.evaluate("!$('#win-paper') && editionDesks.has(state) && unreadExtra===0")
+    assert page.evaluate("editionInsert(state,{},0).includes('Schnittholz')")
     assert page.evaluate("""()=>{
         const prior=unreadExtra
         bookmarkPaper(state.month+10)
@@ -357,7 +357,12 @@ def sawmill(browser):
         bookmarkPaper(prior)
         return valid
     }""")
-    department(page, 'paper')
+    page.evaluate("setSpeed(1)")
+    page.locator('#win-paper.delivered').wait_for(timeout=6000)
+    assert page.evaluate("!clockRunning() && speed===1 && issue===0 && saveLocal('resume')")
+    page.reload()
+    page.locator('#win-paper.delivered').wait_for(timeout=6000)
+    assert page.evaluate("!clockRunning() && speed===1 && issue===0")
     article = page.locator('#win-paper .extra-story')
     assert 'Schnittholz' in article.inner_text() and 'Brett & Söhne' in article.inner_text()
     assert article.locator('.strip .plate-materials').count() == 1
@@ -366,6 +371,9 @@ def sawmill(browser):
     # An old bookmark must not hide today's news. Its original issue remains one click away.
     page.locator('#win-paper [data-action=close]').first.click()
     page.evaluate("""()=>{
+        state.month=1
+        state.time=MONTH
+        publish(state)
         bookmarkPaper(1)
         state.month=3
         state.time=state.month*MONTH
@@ -374,13 +382,13 @@ def sawmill(browser):
     department(page, 'paper')
     assert page.evaluate('issue===3 && unreadExtra===null')
     page.locator('#win-paper [data-action="extraPage:0"]').click()
-    assert page.evaluate('issue===1') and 'Schnittholz' in article.inner_text()
+    assert page.evaluate('issue===0') and 'Schnittholz' in article.inner_text()
     assert 'Säger Franz' in article.inner_text()
 
     # The customer's missing board at 100 explains why Hilde intervenes at 1,000.
     page.evaluate("""()=>{
         while(state.editions.made[9]<1000) packedForRecord(state,9)
-        if(editionInsert(state,{},3).includes('Lieferschein')) throw Error('Premature anniversary')
+        if(!frontEdition(state.editions.pages.at(-1),3)) throw Error('Missing anniversary')
         state.month=4
         state.time=4*MONTH
         publish(state)
@@ -561,7 +569,7 @@ def feature_pages(browser):
         printExtra(alt,'opening',{site:100,works:'Lindenau',town:'Lindenau',product:9,shares:100})
         pages.push(alt.editions.pages[0])
         const keepsakes=[{month:1,key:'product',product:9},{month:2,key:'invoice',customer:'Lange Bank',product:10}]
-        printExtra(s,'jubilee',{month:900,product:9,keepsakes})
+        pages.push(printExtra(alt,'jubilee',{month:900,product:9,keepsakes}))
         const proof=document.createElement('section')
         const before=JSON.stringify(pages)
         for(const code of Object.keys(languageNames)) {

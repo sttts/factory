@@ -166,8 +166,7 @@ function drawIcon(icon,key) {
   }
 }
 
-// Monthly headlines and illustrated milestones share the newspaper, bookmark and quiet period.
-let automaticPaper=readSlot('paper-auto')!=='off'
+// Only automatic reports on world events use the six-month delivery interval.
 let unreadExtra=null
 let nextPaperMonth=0,nextPaperTime=0
 
@@ -185,7 +184,7 @@ function paperDeadline() {
 
 // Nested dialogs and the planner share one hold. A manual pause leaves the desk readable.
 function syncReadingClock() {
-  const blocked=!!(floorPlan||briefingShelf.firstElementChild||guidancePaused(state)||$('dialog[open]'))
+  const blocked=!!(floorPlan||briefingShelf.firstElementChild||guidancePaused(state)||specialReading()||$('dialog[open]'))
   if(blocked===!!modalHold) return
   if(blocked) modalHold={tick:performance.now(),wall:Date.now(),owner:state}
   else {
@@ -213,8 +212,6 @@ function readPaper(month,opening=false) {
   issue=month
   if(editionDesks.get(state)?.month===month) editionDesks.delete(state)
   if(month===unreadExtra) bookmarkPaper(null)
-  nextPaperMonth=state.month+paperInterval
-  nextPaperTime=(modalHold?.owner===state?modalHold.wall:Date.now())+90000
 }
 
 // Hidden tabs have no frame loop to notice the end of the month.
@@ -227,7 +224,7 @@ function checkpointMonth() {
 
   // Keep the latest bookmark, but let a pending illustrated front page lead.
   bookmarkPaper(n.month)
-  if(editionDesks.get(state)?.page) return
+  if(editionDesks.get(state)?.pages) return
   if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
   editionDesks.set(state,{month:n.month,ready:readingNow()})
   deliverWaitingPaper(state)
@@ -324,7 +321,10 @@ function openPanel(id,subject) {
     delete win.hireQuote
     delete win.hireReceipt
   }
-  if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
+  if(id==='paper'&&subject?.bundle) {
+    win.bundle=subject.bundle
+    win.extraPage=win.bundle[0]
+  } else if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)
@@ -394,6 +394,7 @@ function openPanel(id,subject) {
   sceneDirty=true
   arrangeDesk()
   refreshPanel(win)
+  if(id==='paper') markArticleRead(win)
   if(id==='career') revealCareer(win,subject)
 }
 
@@ -531,10 +532,6 @@ function act(win,action) {
       break
     case 'readTech': readTechnology(n); break
     case 'upgradePath': openPanel('lab',n); break
-    case 'paperMode':
-      automaticPaper=!automaticPaper
-      try {localStorage.setItem('factory-paper-auto',automaticPaper?'on':'off')} catch { /* Session only. */ }
-      break
     case 'researchGoal': setResearchGoal(s,n); break
     case 'clearResearchGoal': setResearchGoal(s); break
     case 'research': learn(s,n); break
@@ -746,6 +743,7 @@ function act(win,action) {
     case 'rename': openRegistry('edit'); break
   }
   updateUI(true)
+  if(id==='paper'&&['older','newer','today','deskSource'].includes(command)) markArticleRead(win)
 }
 
 // Avoid invalidating the layout for a clock or balance that has not changed.

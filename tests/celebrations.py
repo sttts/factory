@@ -76,7 +76,6 @@ def check(browser, touch):
     js("""async()=>{
         panels.replaceChildren()
         setHints('off')
-        automaticPaper=false
         setSound(true)
         await Promise.all([soundReady,audio.resume()])
         for(let i=0;i<60*90&&!state.achievements?.product;i++) tick(state)
@@ -174,16 +173,21 @@ def check(browser, touch):
         state.month=840
         state.time=state.month*MONTH
         advanceWindowClock(state,60)
+        publish(state)
         printExtra(state,'research',{tech:9})
         careerFirst(state,'invention',{tech:9})
         careerFirst(state,'quarter',{amount:200})
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
+    js("()=>{const now=performance.now()+2000;performance.now=()=>now;setSpeed(1);updateUI(true)}")
+    assert js("!!specialReading() && !clockRunning() && partyCard.hidden && issue===840")
+    click('#win-paper [data-action=close]')
+    js('setSpeed(0);advanceWindowClock(state,60)')
     acknowledge_order()
     resume_for_party()
     assert party.locator('strong').count() == 1 and not js("lastCue.has('cheers')")
-    assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===840')
+    assert 'Eigene Forschung' not in party.inner_text() and js('unreadExtra===null')
     assert party.locator('.party-picture').get_attribute('data-decade') == '2020'
     photograph('team')
     reading = js('parties.get(state).story')
@@ -308,6 +312,11 @@ def check(browser, touch):
             const shared=siteDelivery.shipment.lot===chain.shipment.lot
             if(shared===separate||!coveredGoal(s,chain)||coveredGoal(s,siteDelivery)!==shared) return false
             if(parties.get(s).heard.size!==heard+(shared?1:2)) return false
+            // Read the acquisition story before checking for an independent delivery celebration.
+            const article=s.editions.pages.find(e=>e.kind==='secondSite'||e.kind==='takeover')
+            if(!article) throw Error('Missing acquisition story')
+            openPanel('paper',article)
+            act($('#win-paper'),'close')
             updateParty(s)
             if(partyCard.hidden!==shared) return false
             if(separate&&!partyStories.siteDelivery.includes(parties.get(s).story)) return false

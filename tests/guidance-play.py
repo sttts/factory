@@ -187,8 +187,12 @@ def compare(browser, game, delay):
 
     # Leaving the welcome unanswered must not stack a queued newspaper or celebration on top.
     page = company(browser, game, 0, 0, True)
+    debut = page.evaluate('playUntil(121,false)')
+    assert debut['windows'] == ['win-paper'] and not debut['calls'] and debut['seconds'] < 90, debut
+    page.locator('#win-paper .title [data-action=close]').first.click()
     greeting = page.evaluate('playUntil(121,false)')
-    assert 90 <= greeting['seconds'] < 93 and greeting['calls'][0][1] == 'first', greeting
+    due = max(90, debut['seconds'] + 60)
+    assert due <= greeting['seconds'] < due + 3 and greeting['calls'][0][1] == 'first', greeting
     result = page.evaluate('playUntil(121,false)')
     assert page.evaluate('partyCard.hidden && !officeCard.hidden && !panels.childElementCount')
     page.close()

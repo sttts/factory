@@ -318,7 +318,7 @@ function editionPriority(e) {
 function editionInsert(s,win,month) {
   const pages=s.editions?.pages
   if(!pages?.length) return ''
-  const printed=[]
+  let printed=[]
   let i=-1
   for(const [index,page] of pages.entries()) {
     const when=printedMonth(page)
@@ -331,6 +331,7 @@ function editionInsert(s,win,month) {
   if(i<0) return '<div class="extra-nav">'+button('Sonderblätter · '+printed.length,'extraPage:'+printed.at(-1))+'</div>'
   if(pages[win.extraPage]&&printedMonth(pages[win.extraPage])===month) i=win.extraPage
   win.extraPage=i
+  if(win.bundle?.includes(i)) printed=win.bundle
   const pos=printed.indexOf(i)
   const nav=printed.length===1?'':'<div class="extra-nav">'+button('‹','extraPage:'+(printed[pos-1]??-1),!pos)+
     '<b><span>'+ (frontEdition(pages[i],month)?'Sonderblatt':'Morgenausgabe')+'</span> '+(pos+1)+' / '+printed.length+'</b>'+
@@ -342,6 +343,7 @@ function turnExtra(win,index) {
   if(!page||printedMonth(page)>state.month) return
   readPaper(printedMonth(page))
   win.extraPage=index
+  markArticleRead(win)
   refreshPanel(win)
 
   // Keep the arrows still while paging. If the masthead crowds out the story, start at the insert.
@@ -351,38 +353,92 @@ function turnExtra(win,index) {
   if(story.top<box.top||story.bottom>box.bottom) content.scrollTop+=story.top-box.top
 }
 
-// Coalesce simultaneous milestones into one front page. Only the bookmark survives a handover.
+// The archive is append-only. A pending print run holds its article indices across reloads.
 const editionDesks=new WeakMap()
-onEdition=(s,page)=>{
-  if(s!==state||!hasControl) return
-  if(page.release!==undefined) return
-  bookmarkPaper(page.month)
-  if(!focused||document.hidden) return
-  if(page.eventId) cheerOnce(s,page)
-  if(page.kind==='product'&&!page.product&&page.qty===1&&!page.site) startTasting(s,page)
-  if(!automaticPaper||$('#win-paper')) return
+const specialBreaks=new WeakMap()
+function specialReading() {
+  // A map tool temporarily detaches the underlying windows from the DOM.
+  const paper=document.getElementById('win-paper')
+  if(paper?.bundle) return paper.bundle
+  for(let view=toolView;view;view=view.parent) {
+    const saved=view.windows.find(win=>win.bundle)
+    if(saved) return saved.bundle
+  }
+}
+function specialPriority(s) {
+  return !!editionDesks.get(s)?.pages&&readingNow()>=(specialBreaks.get(s)||0)
+}
+function savedPress(s) {
+  const now=readingNow(),desk=editionDesks.get(s)
+  const open=specialReading()
+  const pages=desk?.pages||[]
+  const remaining=deadline=>Math.max(0,Math.ceil((deadline??0)-now))
+  const delay=pages.length?remaining(desk.ready):0
+  const gap=remaining(specialBreaks.get(s))
+  if(open||pages.length||gap) return {pages,open,delay,gap}
+}
+function restorePress(s,press) {
+  if(!press) return
+  const now=readingNow()
+  if(press.gap&&!press.open) specialBreaks.set(s,now+press.gap)
+  const pages=[...new Set([...(press.open||[]),...press.pages])]
+  if(pages.length) editionDesks.set(s,{pages,ready:now+(press.open?0:press.delay)})
+}
 
-  // A line, its press and the packing table may all open at the same instant.
-  const prior=editionDesks.get(s)?.page
-  if(prior?.month===page.month&&editionPriority(prior)>=editionPriority(page)) page=prior
-  editionDesks.set(s,{page,month:page.month,ready:readingNow()+1800})
+// Reading an article voluntarily satisfies that delivery. A different article never clears it.
+function markArticleRead(win) {
+  const desk=editionDesks.get(state)
+  if(win.bundle||!desk?.pages||!desk.pages.includes(win.extraPage)) return
+  desk.pages=desk.pages.filter(i=>i!==win.extraPage)
+  if(!desk.pages.length) editionDesks.delete(state)
+  else if(unreadExtra===null) bookmarkPaper(state.editions.pages[desk.pages.at(-1)].month)
+}
+
+onEdition=(s,page)=>{
+  if(s!==state||!hasControl||page.release!==undefined) return
+  bookmarkPaper(page.month)
+  if(focused&&!document.hidden) {
+    if(page.eventId) cheerOnce(s,page)
+    if(page.kind==='product'&&page.qty===1&&!page.product&&!page.site) startTasting(s,page)
+  }
+
+  // Keep the first printing deadline even when a whole production line opens together.
+  let desk=editionDesks.get(s)
+  if(!desk?.pages) {
+    desk={pages:[],ready:readingNow()+printDelay}
+    editionDesks.set(s,desk)
+  }
+  desk.pages.push(s.editions.pages.length-1)
 }
 
 function deliverWaitingPaper(s) {
   const desk=editionDesks.get(s)
   if(!desk) return
-
-  // Reading another issue or losing the original story leaves at most a bookmark.
-  const available=desk.page?s.editions?.pages.includes(desk.page):desk.month===unreadExtra
-  if(!available||s.lost||!automaticPaper||$('#win-paper')||s.month<nextPaperMonth||Date.now()<paperDeadline()) {
+  if(s.lost) return editionDesks.delete(s)
+  const special=!!desk.pages
+  if(!special&&(desk.month!==unreadExtra||$('#win-paper')||s.month<nextPaperMonth||Date.now()<paperDeadline())) {
     editionDesks.delete(s)
     return
   }
 
-  // Ordinary windows stay on the stack. Retry after a modal task or a map gesture ends.
-  if(readingNow()<desk.ready||!focused||document.hidden||!clockRunning()||readingBreak(s)) return
-  if(pendingDecision(s)||s.patents?.popup||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
+  // Preserve the reader's place. A pending extra has priority over the next optional prompt.
+  if(readingNow()<desk.ready||!focused||document.hidden||!clockRunning()||$('#win-paper')) return
+  if(special ? !specialPriority(s) : readingBreak(s)||s.patents?.popup) return
+  if(pendingDecision(s)||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
   if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
-  automaticWindow(s,'paper',desk.page??desk.month)
+
+  editionDesks.delete(s)
+  if(special) {
+    const articles=s.editions.pages
+    const bundle=desk.pages.sort((a,b)=>editionPriority(articles[b])-editionPriority(articles[a]))
+    specialBreaks.set(s,readingNow()+specialSpacing)
+    if(!officeCard.hidden) hideCall()
+    if(bundle.some(i=>articles[i].month===unreadExtra)) bookmarkPaper(null)
+    automaticWindow(s,'paper',{bundle,month:articles[bundle[0]].month})
+  } else {
+    nextPaperMonth=s.month+paperInterval
+    nextPaperTime=(modalHold?.owner===s?modalHold.wall:Date.now())+90000
+    automaticWindow(s,'paper',desk.month)
+  }
   $('#win-paper').classList.add('delivered')
 }

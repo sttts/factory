@@ -26,7 +26,8 @@ function snapshot() {
 
   // A replaced company must never inherit an issue missing from its own archive.
   const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null
-  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,nextPaperMonth,nextPaperTime:paperDeadline()})
+  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,
+    press:savedPress(state),nextPaperMonth,nextPaperTime:paperDeadline()})
 }
 
 function storeResume(id,text) {
@@ -74,6 +75,7 @@ function enterGame(next,session,tempo) {
   bookmarkPaper(session?.unreadExtra??null)
   nextPaperMonth=session?.nextPaperMonth??0
   nextPaperTime=session?.nextPaperTime??0
+  restorePress(state,session?.press)
   remaining=0
   last=performance.now()
   Object.assign(camera,{u:view.u,v:view.v,zoom:view.zoom})

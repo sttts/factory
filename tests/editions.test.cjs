@@ -202,6 +202,7 @@ test('only front pages interrupt, full batches include every milestone and archi
     editionOutput(s,9,plantAt(s,4))
     editionOutput(s,9)
     const b=s.editions
+    if(b.pages[3].world||!b.pages.every(p=>frontEdition(p,0))) throw Error('Missing local premiere')
     const machine=s.presses[0]
     machine.retrofit={stage:2,months:[0]}
     printMachine(s,machine)
@@ -217,8 +218,18 @@ test('only front pages interrupt, full batches include every milestone and archi
       !frontEdition(offer,0)||after[5].amount!==19.8) throw Error('Changed evidence')
     after.map(p=>[p.kind,p.qty||0,printedMonth(p)].join('/'))
   `)
-  assert.deepEqual([...results],['product/1/0','product/100/1','product/1000/1','product/1/1','upgrade/0/1',
-    'offering/0/0','research/0/0','research/0/1'])
+  assert.deepEqual([...results],['product/1/0','product/100/0','product/1000/0','product/1/0','upgrade/0/0',
+    'offering/0/0','research/0/0','research/0/0'])
+})
+
+test('an older article scheduled for the next morning keeps its printed date',()=>{
+  assert.equal(model(`
+    const s=startShift()
+    editionOutput(s,0,null,undefined,100)
+    s.editions.pages[1].release=1
+    const page=deserialize(serialize(s)).editions.pages[1]
+    !frontEdition(page,0)&&printedMonth(page)===1
+  `),true)
 })
 
 test('a later plant takeover, a new product or a director change cannot rewrite a closed quarter',()=>{

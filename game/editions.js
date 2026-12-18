@@ -23,9 +23,12 @@ function occasionId(kind,event) {
       if(event.machine&&(event.stage||event.months)) return 'upgrade:'+event.machine+':'+(event.stage??event.months.length+1)
   }
 }
+
 // Front pages travel at once. Features retain their original event date until the next regular issue.
+const printDelay=1800,specialSpacing=30000
 const careerFeatures=['secondSite','siteProfit','chain','managedPair','marketLead','magnate']
-const frontStories=['secondSite','opening','patent','offering','magnate','jubilee']
+const frontStories=['product','machine','upgrade','line','research','patent','secondSite','opening','branch',
+  'takeover','offering','magnate','jubilee']
 function frontEdition(page,month) {
   return page?.month===month&&page.release===undefined
 }
@@ -52,10 +55,8 @@ function editionSite(s,id) {
 function prepareEdition(s,e,pages) {
   if(e.site) e.works??=editionSite(s,e.site)
   if(e.kind==='branch'&&pages.some(page=>page.kind==='opening'&&page.site===e.site)) return false
-  if(e.kind==='product') {
-    if(e.qty!==1) e.debut=pages.find(page=>page.kind==='product'&&page.product===e.product&&page.qty===1)?.month
-    if(e.world) return true
-  }
+  if(e.kind==='product'&&e.qty!==1)
+    e.debut=pages.find(page=>page.kind==='product'&&page.product===e.product&&page.qty===1)?.month
   if(e.kind==='patent') {
     e.expiry=e.month+patentTerm
     e.counsel=lawyers.slice(0,s.patents?.lawyers||0)
@@ -67,7 +68,6 @@ function prepareEdition(s,e,pages) {
     e.lead=Math.max(0,techniques[e.tech][1]-year(s))
     const id=techProduct(e.tech)
     if(id!==null) e.product=id
-    if(e.lead||s.firstResearch==null&&!pages.some(page=>page.kind==='research')) return true
   }
   if(e.kind==='upgrade'&&e.months.length&&(e.type||e.founder!=null)) {
     const path=retrofitPath(s,printedTool(e)),part=path[e.months.length],old=path[e.months.length-1]

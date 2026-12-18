@@ -105,9 +105,10 @@ def check(browser, mode, width, touch=False):
         expected = 'slot:{"el":"placement","type":"' + position + '","sizes":[[' + size + ']]}:true'
         assert calls == [expected], calls
 
-        # A regular redraw, language change or newspaper preference must not reload the paid frame.
+        # A regular redraw or language change must not reload the paid frame.
         original = frame.element_handle()
-        paper.locator('[data-action=paperMode]').click()
+        js('updateUI(true)')
+        assert original.evaluate('f=>f.isConnected') and calls == [expected]
         for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
             js('code=>{languageChoice=code;updateLanguage()}', language)
             assert original.evaluate('f=>f.isConnected')

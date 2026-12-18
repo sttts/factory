@@ -27,7 +27,7 @@ def check(engine):
         found_workshop(page, company="Dorn & O'Neil")
         page.wait_for_function('hasControl&&Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
-        js("setHints('off');panels.replaceChildren();automaticPaper=false")
+        js("setHints('off');panels.replaceChildren()")
         toggle_audio(page)
         js("async()=>{await soundReady}")
         js("""()=>{

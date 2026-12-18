@@ -332,6 +332,17 @@ function decodeSave(text) {
     if(!Number.isSafeInteger(nextPaperMonth)||nextPaperMonth<0||nextPaperMonth>data.state.month+paperInterval||
        !Number.isSafeInteger(nextPaperTime)||nextPaperTime<0) fail()
     if(unreadExtra!=null&&!hasPaperExtra(data.state,unreadExtra)) fail()
+
+    // Earlier saves have only a bookmark. Never replay old articles as new deliveries.
+    const press=session.press
+    if(press!==undefined) {
+      const current=i=>Number.isSafeInteger(i)&&i>=0&&data.state.editions?.pages[i]?.month!==undefined&&
+        data.state.editions.pages[i].release===undefined
+      const valid=list=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(current)
+      if(!press||!valid(press.pages)||press.open!==undefined&&(!valid(press.open)||!press.open.length)||
+        !Number.isSafeInteger(press.delay)||press.delay<0||press.delay>printDelay||
+        !Number.isSafeInteger(press.gap)||press.gap<0||press.gap>specialSpacing) fail()
+    }
   }
   return {state:data.state,session}
 }

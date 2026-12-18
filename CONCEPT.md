@@ -904,9 +904,11 @@ In months with no current item the editors look back 10, 25, 50, 75 or 100 years
 
 **Stocks and loans.** If you make mirrors you’ll read what a car factory, a potential customer, is worth today. If you press tin cans you’ll see the rolling mill’s share price. Nearby are the biggest gains and losses at neighboring companies and, after your IPO, your own price per percentage point. Percentages show the change since last month. **Money & trade** lists your own borrowing rate and the estimated margin on the current market offer. In a crisis the editors remind you to allow for longer payment terms. Old issues retain the original figures.
 
-**When the paperboy comes in.** A front-page event can open the ordinary newspaper at its [extra edition](art/03-spiel/sonderausgabe.png). A feature waits for the next regular edition. Briefs share the relevant page. A strike, stoppage, supply crisis, failed inspection or first month in the red can make the news immediately. For a continuing crisis the paperboy rings once at the start. Report the eventual recovery separately.
+**Company extras.** The first piece of every product earns a photograph, even if a rival made one first. The illustrated [extra edition](art/03-spiel/sonderausgabe.png) opens in the regular newspaper, including during the first 90 seconds. Pause the simulation and reading timers while it is open. Closing the paper resumes the selected speed. Keep simultaneous stories together, lead with the strongest one and leave at least 30 seconds between deliveries. A manual visit to the archive counts only for the articles actually read.
 
-After you open a newspaper, he gives management at least six game months and at least 90 real seconds of peace. The paper opens over ordinary windows and preserves the reader’s place underneath. Modal dialogs, map planning, visits, pauses and active gestures defer delivery until play resumes. Keep one pending issue, giving an illustrated front page priority over a monthly headline. While reading an issue or during the quiet period, a red exclamation mark flags the latest extra edition. The clock keeps its selected speed. To check for news yourself, choose **Only flag extra editions** in the masthead.
+**Morning papers.** A strike, stoppage, supply crisis, failed inspection or first month in the red can make the news. Announce a crisis once at the start and report the eventual recovery separately. Automatic morning papers wait through the first 90 seconds of play, then leave at least six game months and 90 seconds between deliveries. They and all manually opened issues leave the simulation running. Neither affects delivery of company extras.
+
+**At the desk.** Open above ordinary windows and preserve the reader’s place underneath. Modal dialogs, planning, visits, pauses and gestures defer delivery. Keep pending company stories through a reload and never replace an issue being read. If both editions are due, lead with the company story. A red exclamation mark flags unread news.
 
 > **THE BLECHSTADT DAILY · Morning edition**
 >
@@ -936,8 +938,12 @@ The newspaper follows the whole company from day one. Decide what to print from 
 | --- | --- | --- |
 | Second factory acquired | First time two working sites come under common control through a purchase | The two owners, the actual stake and the first question the new parent has to answer |
 | Second factory opened | Same milestone through a newly operational branch | The opening at the actual site. The mayor’s ribbon holds up three trucks |
-| Research breakthrough | First project completed by the company’s lab or a genuine competitive head start | The actual invention and one thing it enables. Give the lead time only when known. A newly available part still needs buying |
+| Research | Each project completed by the company’s lab | The actual invention and one thing it enables. Give the lead time only when known. A newly available part still needs buying |
 | Patent granted | A recorded grant | The protected product, machine or process, counsel, real scope and expiry date. An application is still pending |
+| First product at the works | First finished piece of each product | Show the actual product and a local witness. A verified world premiere leads the same story |
+| Production anniversary | Cross 100 or 1,000 finished units per product, including batches that jump past the mark | Recall the first specimen if known |
+| Machinery | Put a machine, new line or upgrade into service | Show the equipment, part and stage. Wait for measurements before claiming that shipments rose |
+| Takeover of the strongest rival | Control of the strongest direct competitor by sales in the same product changes hands | Identify the works and the actual stake. Recall an earlier contest if it happened |
 | World premiere | The simulation can establish the first producer across the whole market | Photograph the actual product in its era. Missing history in an old company cannot establish a world first |
 | Public offering | First completed issue of shares | The trading floor, capital raised and new voting rights. The proceeds are financing |
 | Factory Tycoon | Seven simultaneous qualifying majorities | One group portrait with the decisive acquisition, the title and Hilde’s verdict. It replaces any generic takeover and title announcements |
@@ -949,14 +955,10 @@ The two second-factory stories are alternatives for a single occasion. The newsp
 
 | Occasion | Reporting rule |
 | --- | --- |
-| First retrofit | Show the machine, installed part, stage and actual technical benefit at completion. Wait for measurements before claiming that shipments rose |
-| First product at the works | Photograph the first finished piece of each product. A verified world premiere gets the front page instead |
-| Production anniversary | Mark the crossing of 100 and 1,000 finished units per product, including batches that jump past the mark. Recall the first specimen if known |
 | First internal supply chain | Trace the first consumed component from one works to the product made at the other. Give both crews credit |
 | Second factory pays its way | Use the first positive three-month contribution, including actual savings, freight and management costs |
 | Market leadership | Identify the product, the three winning months, the closest rival and the decisive sale when known |
 | Two successful directors | Name both directors and compare the two sites over the same three closed months. The boss offers to return early from holiday. Both directors ask for an extension |
-| Takeover of the strongest rival | Identify the strongest direct competitor for the same product by sales before control changes. Recall an earlier contest if it happened |
 | Strike ends | Follow up the settlement when work actually resumes. Ask the workers what changed |
 | Recovery | After at least three consecutive losing months, report three successive positive operating months. A loan or a new share issue cannot rescue this headline |
 | Gold statue | Wait for the workers’ donation and unveiling. Show the material it replaced if recorded. “First boss we’ve had who stays in the same place all shift.” |
