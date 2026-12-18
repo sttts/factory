@@ -10,49 +10,190 @@ function occasionId(kind,event) {
   switch(kind) {
     case 'product':return 'product:'+event.product+':'+event.qty
     case 'invention':case 'research':return 'research:'+event.tech
+    case 'chapter5':return 'edition:magnate'
+    case 'patent':return 'patent:'+event.key+':'+event.month
+    case 'offering':case 'jubilee':case 'statue':case 'takeover':case 'magnate':
+    case 'siteProfit':case 'managedPair':case 'chain':case 'marketLead':return 'edition:'+kind
+    case 'recovery':return 'recovery:'+event.month
+    case 'resumption':return 'resumption:'+event.start
+    case 'secondSite':case 'opening':return 'edition:secondSite'
     case 'branch':return 'branch:'+event.site
     case 'parallel':case 'third':case 'line':return event.line?'line:'+event.line:undefined
     case 'retrofit':case 'upgrade':
       if(event.machine&&(event.stage||event.months)) return 'upgrade:'+event.machine+':'+(event.stage??event.months.length+1)
   }
 }
+// Front pages travel at once. Features retain their original event date until the next regular issue.
+const careerFeatures=['secondSite','siteProfit','chain','managedPair','marketLead','magnate']
+const frontStories=['secondSite','opening','patent','offering','magnate','jubilee']
+function frontEdition(page,month) {
+  return page?.month===month&&page.release===undefined
+}
+function printedMonth(page) {
+  return page.release??page.month
+}
+function headlineResearch(s,tech) {
+  const page=s.editions?.pages.findLast(e=>e.kind==='research'&&e.tech===tech)
+  return page?frontEdition(page,s.month):s.firstResearch===tech||year(s)<techniques[tech][1]
+}
+function illustratedOccasion(s,key) {
+  return key==='Jubiläum'&&s.month===900||key==='Magnat'&&!!s.editions?.pages.some(e=>e.kind==='magnate')
+}
+function reportedDeal(s,p) {
+  return !!s.editions?.pages.some(e=>e.month===p.bought&&e.site===p.id&&
+    ['magnate','takeover','secondSite'].includes(e.kind))
+}
+function editionSite(s,id) {
+  const p=id&&plantAt(s,id)
+  return p?siteFor(p).name:sites[0].name
+}
+
+// Freeze the grant date, the team of counsel and the names on the buildings at press time.
+function prepareEdition(s,e,pages) {
+  if(e.site) e.works??=editionSite(s,e.site)
+  if(e.kind==='branch'&&pages.some(page=>page.kind==='opening'&&page.site===e.site)) return false
+  if(e.kind==='product') {
+    if(e.qty!==1) e.debut=pages.find(page=>page.kind==='product'&&page.product===e.product&&page.qty===1)?.month
+    if(e.world) return true
+  }
+  if(e.kind==='patent') {
+    e.expiry=e.month+patentTerm
+    e.counsel=lawyers.slice(0,s.patents?.lawyers||0)
+    if(e.key[0]==='p') e.product=+e.key.slice(1)
+  }
+  if(e.kind==='research') {
+    const office=s.patents
+    if(office?.discovery?.id===e.tech) e.author=office.discovery.author.name
+    e.lead=Math.max(0,techniques[e.tech][1]-year(s))
+    const id=techProduct(e.tech)
+    if(id!==null) e.product=id
+    if(e.lead||s.firstResearch==null&&!pages.some(page=>page.kind==='research')) return true
+  }
+  if(e.kind==='upgrade'&&e.months.length&&(e.type||e.founder!=null)) {
+    const path=retrofitPath(s,printedTool(e)),part=path[e.months.length],old=path[e.months.length-1]
+    if(part) e.benefit={rate:old.rate,nextRate:part.rate,wear:old.wear,nextWear:part.wear}
+  }
+  if(!frontStories.includes(e.kind)) e.release??=e.month+1
+  return true
+}
 let onEdition
 function printExtra(s,kind,details) {
   if(s.trial||s.design||s.lost) return
   const page={kind,month:s.month,companyName:s.identity?.companyName??'FACTORY AG',...details}
-  const id=occasionId(kind,page)
-  if(id) page.eventId=id
-  if(page.product!=null) page.model??=modelFor(s,page.product)
   const b=s.editions??=editionBook(true)
+  const id=page.eventId||occasionId(kind,page)
+  if(id) {
+    if(b.pages.some(e=>e.eventId===id)) return
+    page.eventId=id
+  }
+  if(!prepareEdition(s,page,b.pages)) return
+  if(page.product!=null&&!page.raw&&!['magnate','jubilee','managedPair','siteProfit','secondSite'].includes(kind))
+    page.model??=modelFor(s,page.product)
   b.pages.push(page)
   onEdition?.(s,page)
+  return page
+}
+
+// The ledger owns the qualification rules. Never recompute a historical result from today's portfolio.
+function printCareerFeature(s,event) {
+  const key=event.key
+  if(!careerFeatures.includes(key)) return
+  const {month,time,key:source,customer,...facts}=structuredClone(event)
+  facts.earned=month
+  let kind=key
+  if(key==='secondSite') {
+    const plant=plantAt(s,event.site)
+    if(plant?.builtMonth===s.month&&!plant.founder) kind='opening'
+    if(plant) facts.town=siteFor(plant).town
+  }
+  if(key==='magnate') {
+    if(facts.decisive) Object.assign(facts,facts.decisive)
+    if(!(s.milestones??=[]).includes('Magnat')) s.milestones.push('Magnat')
+  }
+  if(key==='chain') {
+    const t=facts.shipment
+    facts.sourceName=editionSite(s,t.from)
+    facts.targetName=editionSite(s,t.to)
+    facts.product=t.product
+    if(t.target!=null) facts.target=t.target
+  }
+  const page=printExtra(s,kind,facts)
+  if(page) event.eventId=page.eventId
+}
+
+// Use the last closed sales book. Buying an idle supplier or an unproven rival never qualifies.
+function printRivalTakeover(s,p) {
+  if(!p.owned||s.trial||s.design||s.lost||s.editions?.pages.some(e=>e.kind==='takeover')) return
+  const product=siteFor(p).product
+  if(product===undefined||!s.month) return
+  const rival=marketLeadMonth(s,product,s.month-1)
+  if(!rival?.qty||!rival.units||rival.site!==p.id) return
+  const past=s.achievements?.marketLead
+  const contest=past?.product===product&&past.rival===rival.rival?past.through:undefined
+  printExtra(s,'takeover',{...careerSite(p),rival,contest})
+}
+
+// A signed settlement can precede a shutdown. Only fresh output at headquarters proves a return.
+function printStrikeSettlement(s,name,offer) {
+  if(!s.strike||s.trial||s.design||s.lost) return
+  const b=s.editions??=editionBook(true)
+  b.settlement={name,deal:offer.kind,start:s.strikeSince??s.month,signed:s.month,cost:offer.cost,wage:offer.wage}
+}
+
+// At the monthly press deadline the last three gains must follow a documented losing spell.
+function printCompanyFeatures(s,closed,gift) {
+  if(s.trial||s.design||s.lost) return
+  if(s.month===900&&!s.milestones.includes('Jubiläum')) {
+    s.milestones.push('Jubiläum')
+    const memories=Object.values(s.achievements||{}).filter(e=>e.month<s.month&&
+      ['product','invoice','thousand','invention','magnate','anniversary','retrofit','branch'].includes(e.key))
+    const keepsakes=[...new Set([memories[0],memories.at(-1)])].filter(Boolean)
+      .map(({month,key,product,customer,tech,upgrade})=>({month,key,product,customer,tech,upgrade}))
+    printExtra(s,'jubilee',{product:s.foundingProduct??s.product,keepsakes})
+  }
+  if(gift===tributes.at(-1)) {
+    const previous=tributes.slice(0,-1).findLast(t=>s.milestones.includes(t.art))?.name
+    printExtra(s,'statue',{previous,release:s.month})
+  }
+  if(!closed||closed.month!==s.month-1||s.history.length<6) return
+  const series=s.history.slice(0,6)
+  if(!series.every((m,i)=>m.month===closed.month-i&&!m.incomplete&&Math.round(m.operating*100)*(i<3?1:-1)>0)) return
+  printExtra(s,'recovery',{release:s.month,results:series.map(m=>m.operating).reverse()})
 }
 
 // Both packing desks and the last process in a neighbour's works hand over finished pieces.
 // The winning site never changes hands retroactively when the company buys its rival.
-function editionOutput(s,product,plant,model) {
-  if(s.trial||s.design||s.lost) return
+function editionOutput(s,product,plant,model,count=1) {
+  if(s.trial||s.design||s.lost||!Number.isSafeInteger(count)||count<=0) return
   const b=s.editions??=editionBook(true)
   if(!b.legacy) b.first[product]??=plant&&!plant.owned?plant.id:0
   if(plant&&!plant.owned) return
-  const qty=b.made[product]=(b.made[product]||0)+1
-  if(!printRuns.includes(qty)) return
+  if(!plant&&b.settlement&&!s.strike) {
+    printExtra(s,'resumption',{...b.settlement,product})
+    delete b.settlement
+  }
+  const before=b.made[product]||0
+  b.made[product]=before+count
+  if(before>=printRuns.at(-1)) return
+  for(const qty of printRuns) {
+    if(qty<=before||qty>before+count) continue
 
-  // Older saves have no lifetime production ledger. Do not replay a debut we know already happened.
-  if(b.legacy&&qty===1&&(s.packingBook?.current[product]||s.packingBook?.best[product]||
-    s.achievements?.product?.product===product&&s.achievements.product.time<s.time)) return
-  const site=plant?.id??0
-  const details={product,qty,site,world:qty===1&&b.first[product]===0,model}
-  if(!product&&qty===1) details.successor=!!s.mayor?.successor
-  printExtra(s,'product',details)
+    // Older saves have no lifetime ledger. Never claim a debut we know already happened.
+    if(b.legacy&&qty===1&&(s.packingBook?.current[product]||s.packingBook?.best[product]||
+      s.achievements?.product?.product===product&&s.achievements.product.time<s.time)) continue
+    const site=plant?.id??0
+    const details={product,qty,site,world:qty===1&&b.first[product]===0,model}
+    if(!product&&qty===1) details.successor=!!s.mayor?.successor
+    printExtra(s,'product',details)
+  }
 }
 
 // Capture the immutable founder's operation, vintage and installation dates before another rebuild.
 function printMachine(s,o) {
   const seat=s.presses.indexOf(o)
   const tool=seat<0?{type:o.type}:{founder:s.foundingProduct??0,seat}
-  const months=o.retrofit?.months
-  if(months) tool.machine=machineKey(o)
+  const months=o.retrofit?.months?.slice()
+  if(months&&(o.worksId||o.fixture!==undefined||o.assetId!==undefined)) tool.machine=machineKey(o)
   printExtra(s,months?'upgrade':'machine',{...tool,age:o.age??0,site:o.worksId??0,months})
 }
 function printedTool(e) {
@@ -89,12 +230,61 @@ function validateEditions(s,fail) {
   for(const counts of [b.first,b.made]) for(const [id,n] of Object.entries(counts)) {
     if(String(+id)!==id||!product(+id)||!whole(n)) fail()
   }
+  const name=v=>typeof v==='string'&&v.length<=200
+  const validSettlement=e=>name(e.name)&&['raise','meal','bonus'].includes(e.deal)&&whole(e.start)&&
+    whole(e.signed)&&e.signed>=e.start&&e.signed<=s.month&&Number.isFinite(e.cost)&&Number.isFinite(e.wage)
+  const positiveQuarter=p=>Number.isFinite(p?.amount)&&p.amount>0&&Array.isArray(p.months)&&p.months.length===3&&
+    p.months.every(m=>whole(m?.month)&&Number.isFinite(m.net))
+  if(b.settlement!==undefined&&(!dict(b.settlement)||!validSettlement(b.settlement))) fail()
   let month=0
   for(const e of b.pages) {
     if(!dict(e)||!whole(e.month)||e.month<month||e.month>s.month||!validName('companyName',e.companyName)) fail()
     month=e.month
+    if(e.release!==undefined&&e.release!==month&&e.release!==month+1||e.works!==undefined&&!name(e.works)||
+      e.eventId!==undefined&&!name(e.eventId)) fail()
     if(e.site!==undefined&&!whole(e.site)||e.model!==undefined&&(!product(e.product)||modelCards.get(e.model)?.product!==e.product)) fail()
     switch(e.kind) {
+      case 'offering':
+        if(!whole(e.shares)||e.shares<10||e.shares>100||!Number.isFinite(e.amount)||e.amount<=0) fail()
+        break
+      case 'secondSite': case 'opening':
+        if(!whole(e.site)||!e.site||!product(e.product)||!whole(e.shares)||e.shares<51||e.shares>100) fail()
+        break
+      case 'magnate':
+        if(!whole(e.qty)||e.qty<magnateGoal||!Array.isArray(e.holdings)||e.holdings.length<magnateGoal||
+          e.holdings.some(h=>!whole(h?.site)||!whole(h.shares)||h.shares<51||h.shares>100)) fail()
+        break
+      case 'siteProfit':
+        if(!whole(e.site)||!e.site||!positiveQuarter(e)) fail()
+        break
+      case 'managedPair':
+        if(!Array.isArray(e.pair)||e.pair.length!==2||!e.pair.every(p=>positiveQuarter(p)&&name(p.director)&&name(p.works))||
+          e.pair[0].site===e.pair[1].site) fail()
+        break
+      case 'marketLead':
+        if(!product(e.product)||!whole(e.from)||e.through!==e.from+2||!name(e.rival)||!Array.isArray(e.races)||
+          e.races.length!==3||!e.races.every(r=>whole(r?.month)&&whole(r.qty)&&whole(r.units)&&r.qty>r.units)) fail()
+        break
+      case 'takeover':
+        if(!product(e.product)||!whole(e.site)||e.rival?.site!==e.site||!whole(e.rival.units)||!e.rival.units) fail()
+        break
+      case 'jubilee':
+        if(e.month!==900||!product(e.product)||!Array.isArray(e.keepsakes)||e.keepsakes.length>2||
+          !e.keepsakes.every(m=>whole(m?.month)&&m.month<900&&product(m.product)&&knownAchievement(m.key))) fail()
+        break
+      case 'chain':
+        if(!product(e.product)||!product(e.target)||e.raw&&!product(e.shipment?.material)||!name(e.sourceName)||!name(e.targetName)||
+          e.shipment?.stage!=='consumed'||e.shipment.from===e.shipment.to) fail()
+        break
+      case 'resumption':
+        if(!validSettlement(e)||!product(e.product)) fail()
+        break
+      case 'recovery':
+        if(!Array.isArray(e.results)||e.results.length!==6||!e.results.every((n,i)=>Number.isFinite(n)&&n*(i<3?-1:1)>0)) fail()
+        break
+      case 'statue':
+        if(e.previous!==undefined&&!tributes.some(t=>t.name===e.previous)) fail()
+        break
       case 'product':
         if(e.successor!==undefined&&typeof e.successor!=='boolean') fail()
         if(!product(e.product)||!printRuns.includes(e.qty)||!(b.made[e.product]>=e.qty)||
@@ -123,7 +313,8 @@ function validateEditions(s,fail) {
       case 'patent':
         if(typeof e.key!=='string'||!(e.key[0]==='m'?tool(e.key.slice(1)):
           /^p\d+$/.test(e.key)?product(+e.key.slice(1)):/^t\d+$/.test(e.key)&&techniques[+e.key.slice(1)])) fail()
-        if(e.author!==undefined&&typeof e.author!=='string') fail()
+        if(e.author!==undefined&&!name(e.author)||e.expiry!==undefined&&e.expiry!==month+patentTerm||
+          e.counsel!==undefined&&(!Array.isArray(e.counsel)||!e.counsel.every(n=>lawyers.includes(n)))) fail()
         break
       default: fail()
     }

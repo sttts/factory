@@ -93,7 +93,8 @@ function editionPhoto(e,index) {
 }
 
 function paintExhibit(s,e) {
-  const item=editionSubject(e)
+  if(e.kind==='statue') return sprite('chef-gold',0,0,180,.5)
+  const item=e.kind==='opening'?'works':editionSubject(e)
   if(item==='estate'||item==='perimeter') {
     ctx.scale(1.7,1.7)
     return drawWealthProof(s,{kind:item==='estate'?'house':'fence',level:e.level})
@@ -178,30 +179,166 @@ function editionHeading(e,legacy) {
   }
 }
 
+// Reuse the commissioned plates and the same dated, industrial exhibits as the existing paper.
+const featurePlates={secondSite:'sign',opening:'opening',magnate:'tycoon',offering:'ipo',jubilee:'jubilee',
+  managedPair:'team',siteProfit:'leaders',chain:'fleet',marketLead:'market',takeover:'sale',recovery:'podium',
+  resumption:'leaders',statue:'opening'}
+function featurePhoto(e,index) {
+  const subject=e.kind==='marketLead'?exhibitArt(e.product,e):
+    e.kind==='opening'||e.kind==='statue'?'<canvas data-photo="'+index+'" width="312" height="288"></canvas>':''
+  return '<span class="extra-photo plate-'+featurePlates[e.kind]+'" aria-hidden="true">'+subject+'</span>'
+}
+
+function articleLine(key,i,...values) {
+  return tr(companyColumns[key][i]).replace(/\{(\d+)\}/g,(_,n)=>values[n])
+}
+function featureArticle(e) {
+  const date=m=>tr(dateAt(m)),cash=n=>tr(unitMark(n))
+  const product=id=>tr(products[id].name)
+  const caption=(...values)=>values.filter(Boolean).join(' · ')
+  const stake=h=>caption(tr(h.works),h.shares+' %')
+  const works=tr(e.works||'')
+  const months=m=>[...m].sort((a,b)=>a.month-b.month).map(r=>date(r.month))
+  const period=m=>months(m)[0]+' – '+months(m).at(-1)
+  const line=(...args)=>articleLine(e.kind,1,...args)
+  let stamp,lead,quote=2
+  switch(e.kind) {
+    case 'secondSite':
+      stamp=tr(e.town||e.works)
+      lead=line(e.shares,works,e.directorName||e.companyName,e.name||works)
+      break
+    case 'opening':
+      stamp=product(e.product)
+      lead=line(tr(e.town||e.works))
+      break
+    case 'offering':
+      stamp=tr('Börsengang')
+      lead=line(cash(e.amount),e.shares)
+      break
+    case 'magnate':
+      stamp='Factory Tycoon'
+      lead=caption(line(),e.decisive&&stake(e.decisive))
+      break
+    case 'jubilee':
+      stamp='1950 – 2025'
+      lead=caption(line(),...e.keepsakes.map(item=>caption(date(item.month),tr(keepsakeTitles[item.key]),
+        item.customer?tr(item.customer):item.tech!=null?tr(techniques[item.tech][0]):tr(item.upgrade||products[item.product].name))))
+      break
+    case 'chain':
+      stamp=tr('Transport')
+      lead=line(tr(e.sourceName),e.raw?tr(products[e.shipment.material].material):product(e.product),tr(e.targetName),product(e.target))
+      break
+    case 'marketLead':
+      stamp=product(e.product)
+      lead=line(e.companyName,date(e.from),date(e.through),product(e.product),e.gap,tr(e.rival))
+      break
+    case 'managedPair':
+      stamp=period(e.pair[0].months)
+      lead=caption(line(),...e.pair.map(p=>caption(p.director,tr(p.works),cash(p.amount))))
+      break
+    case 'siteProfit':
+      stamp=period(e.months)
+      lead=line(works,cash(e.amount))
+      break
+    case 'takeover':
+      stamp=product(e.product)
+      lead=caption(line(works,date(e.rival.month),product(e.product),e.companyName,e.shares),
+        e.contest!=null&&articleLine('evidence',2,date(e.contest)))
+      break
+    case 'resumption':
+      stamp=tr('Gewerkschaft')
+      lead=line(e.name,date(e.signed),product(e.product))
+      quote={meal:2,raise:3,bonus:4}[e.deal]
+      break
+    case 'recovery':
+      stamp=tr('Firmenkasse')
+      lead=line(date(e.month-3),date(e.month-1))
+      break
+    case 'statue':
+      stamp=tr('Goldstatue')
+      lead=caption(line(),e.previous&&articleLine('evidence',3,tr(e.previous)))
+      break
+  }
+  return {stamp,headline:articleLine(e.kind,0),lead,quote:articleLine(e.kind,quote)}
+}
+
+// The archived grant and machine stay printable even when the object can no longer be visited.
+function editionEvidence(e) {
+  switch(e.kind) {
+    case 'product':return e.debut!=null?articleLine('evidence',1,tr(dateAt(e.debut))):''
+    case 'patent':return [tr(patentEffect(e.key)),tr('Schutz endet'),tr(dateAt(e.expiry??e.month+patentTerm)),...(e.counsel||[])].join(' · ')
+    case 'research': {
+      const t=techniques[e.tech]
+      const effect=t[5]?tr(t[5]):tr('Damit können wir '+products[techProduct(e.tech)].name+' herstellen.')
+      return [effect,e.lead&&articleLine('evidence',4,t[1]),articleLine('evidence',0)].filter(Boolean).join(' · ')
+    }
+    case 'upgrade':return e.benefit?tr(retrofitBenefit(e.benefit)):''
+    default:return ''
+  }
+}
+function editionLink(s,e) {
+  if(e.kind==='research') return button('Zum Labor','readTech:'+e.tech)
+  if(e.kind==='patent') return button('Patentbüro',s.patents?.cases[e.key]?'patentCase:'+e.key:'panel:patents')
+  if(e.kind==='upgrade'&&validMachineKey(s,e.machine)&&machineByKey(s,e.machine))
+    return button('Eigenschaften','inspectRetrofit:'+e.machine)
+  if(e.kind==='offering') return link('Börse','exchange')
+  if(e.kind==='recovery') return link('Firmenkasse','account')
+  if(e.kind==='resumption') return link('Gewerkschaft','union')
+  if(e.kind==='jubilee') return link('Chronik','archive')
+  if(e.site&&plantAt(s,e.site)) return button(properName(tr(e.works||editionSite(s,e.site))),'visit:'+e.site)
+  if(e.product!=null&&!e.raw) return button(products[e.product].name,'catalog:'+e.product)
+  return ''
+}
 function illustratedExtra(s,index) {
   const {pages,legacy}=s.editions,e=pages[index]
-  const [stamp,headline]=editionHeading(e,legacy)
-  const plant=e.site&&plantAt(s,e.site)
-  const credit=[e.author,e.model&&tr(modelLabel(e.model)),plant&&tr(siteFor(plant).name)].filter(Boolean).join(' · ')
-  return '<span class="extra-story" translate="no"><span class="extra-kicker">'+tr(stamp)+'</span>'+
-    '<strong>'+properName(headline)+'</strong>'+editionPhoto(e,index)+
+  const feature=Object.hasOwn(featurePlates,e.kind)
+  const article=feature?featureArticle(e):null
+  const [stamp,headline]=article?[article.stamp,article.headline]:editionHeading(e,legacy)
+  const credit=[e.author,e.model&&tr(modelLabel(e.model)),e.site&&tr(e.works||editionSite(s,e.site))].filter(Boolean).join(' · ')
+  const evidence=article?.lead||editionEvidence(e)
+  const copy=article?.quote||editionCopy(pages,index)
+  const action=editionLink(s,e)
+  return '<span class="extra-story" translate="no"><span class="extra-kicker">'+properName(tr(stamp))+'</span>'+
+    '<strong>'+properName(headline)+'</strong>'+(feature?featurePhoto(e,index):editionPhoto(e,index))+
     '<small>'+properName(e.companyName)+(credit?' · '+properName(credit):'')+'</small>'+
-    '<span class="extra-copy">'+properName(editionCopy(pages,index))+'</span></span>'
+    (evidence?'<span class="extra-lead">'+properName(evidence)+'</span>':'')+
+    '<span class="extra-copy">'+properName(copy)+'</span></span>'+
+    (action?'<div class="extra-link">'+action+'</div>':'')
+}
+
+// The print run can contain a morning feature and an urgent front page dated the same day.
+const editionRank={magnate:12,jubilee:11,secondSite:10,opening:10,offering:9,patent:8,product:7,research:6,
+  takeover:5,marketLead:5,managedPair:5,siteProfit:5,chain:5,recovery:5,resumption:5,statue:5,
+  upgrade:4,line:3,branch:3,machine:2,project:1}
+function editionPriority(e) {
+  return (e.release==null?20:0)+(editionRank[e.kind]||0)
 }
 function editionInsert(s,win,month) {
   const pages=s.editions?.pages
   if(!pages?.length) return ''
-  const i=pages[win.extraPage]?.month===month?win.extraPage:pages.findLastIndex(e=>e.month===month)
-  if(i<0) return '<div class="extra-nav">'+button('Sonderblätter · '+pages.length,'extraPage:'+(pages.length-1))+'</div>'
+  const printed=[]
+  let i=-1
+  for(const [index,page] of pages.entries()) {
+    const when=printedMonth(page)
+    if(when>s.month) continue
+    printed.push(index)
+    if(when===month&&(i<0||editionPriority(page)>=editionPriority(pages[i]))) i=index
+  }
+  if(!printed.length) return ''
+  printed.sort((a,b)=>printedMonth(pages[a])-printedMonth(pages[b]))
+  if(i<0) return '<div class="extra-nav">'+button('Sonderblätter · '+printed.length,'extraPage:'+printed.at(-1))+'</div>'
+  if(pages[win.extraPage]&&printedMonth(pages[win.extraPage])===month) i=win.extraPage
   win.extraPage=i
-  const nav=pages.length===1?'':'<div class="extra-nav">'+button('‹','extraPage:'+(i-1),!i)+
-    '<b><span>Sonderblatt</span> '+(i+1)+' / '+pages.length+'</b>'+button('›','extraPage:'+(i+1),i===pages.length-1)+'</div>'
+  const pos=printed.indexOf(i)
+  const nav=printed.length===1?'':'<div class="extra-nav">'+button('‹','extraPage:'+(printed[pos-1]??-1),!pos)+
+    '<b><span>'+ (frontEdition(pages[i],month)?'Sonderblatt':'Morgenausgabe')+'</span> '+(pos+1)+' / '+printed.length+'</b>'+
+    button('›','extraPage:'+(printed[pos+1]??pages.length),pos===printed.length-1)+'</div>'
   return '<section class="extra-insert">'+nav+illustratedExtra(s,i)+'</section>'
 }
 function turnExtra(win,index) {
   const page=state.editions?.pages[index]
-  if(!page) return
-  readPaper(page.month)
+  if(!page||printedMonth(page)>state.month) return
+  readPaper(printedMonth(page))
   win.extraPage=index
   refreshPanel(win)
 
@@ -214,9 +351,9 @@ function turnExtra(win,index) {
 
 // Coalesce simultaneous milestones into one front page. Only the bookmark survives a handover.
 const editionDesks=new WeakMap()
-const editionRank={product:5,patent:4,research:4,upgrade:3,line:3,branch:3,machine:2,project:1}
 onEdition=(s,page)=>{
   if(s!==state||!hasControl) return
+  if(page.release!==undefined) return
   bookmarkPaper(page.month)
   if(!focused||document.hidden) return
   if(page.eventId) cheerOnce(s,page)
@@ -225,7 +362,7 @@ onEdition=(s,page)=>{
 
   // A line, its press and the packing table may all open at the same instant.
   const prior=editionDesks.get(s)?.page
-  if(prior?.month===page.month&&editionRank[prior.kind]>=editionRank[page.kind]) page=prior
+  if(prior?.month===page.month&&editionPriority(prior)>=editionPriority(page)) page=prior
   editionDesks.set(s,{page,month:page.month,ready:performance.now()+1800})
 }
 
