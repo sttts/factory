@@ -1,0 +1,194 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+test('a turnkey branch must open, manufacture and collect the actual sale',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    bidForLand(s,105)
+    const land=siteProgress(s)
+    buildBranch(s,105,0)
+    const plan=siteProgress(s)
+    s=deserialize(serialize(s))
+    s.month=s.network.land[105].plan.opening
+    s.time=s.month*MONTH
+    openBranches(s)
+    const p=plantAt(s,105),site=siteFor(p)
+    const opened=s.achievements.secondSite.site
+    runWorkshop(s,p,site,MONTH/site.lot)
+    const before=siteProgress(s)
+    sellFinished(s,p)
+    s=deserialize(serialize(s))
+    const after=siteProgress(s)
+    ;[land,plan,opened,before.output,before.delivery,after.delivery.stage,after.delivery.qty,
+      s.achievements.siteDelivery.site,after.months.length,careerDone(s,'siteProfit')]
+  `)
+  assert.deepEqual([...results],[null,null,105,1,null,'paid',1,105,0,false])
+})
+
+test('inherited inventory, unfinished takeover lots and another works cannot earn the second delivery',()=>{
+  const results=model(`
+    const s=startShift(),p=plantAt(s,4),site=siteFor(p),other=plantAt(s,1)
+    s.money=100000
+    runNeighbour(s,p,site,1.5*MONTH/independentOutput(s,p))
+    tradeShares(s,p,50)
+    const minority=siteProgress(s)
+    tradeShares(s,p,1)
+    runWorkshop(s,p,site,.5*MONTH/site.lot)
+    const inherited=p.finished
+    sellFinished(s,p)
+    tradeShares(s,other,100)
+    sellDepot(s,1,0,other.stock[0])
+    operatePlant(s,other)
+    sellDepot(s,1,0,6)
+    const before=siteProgress(s),otherStage=siteProgress(s,1).delivery.stage
+    runWorkshop(s,p,site,MONTH/site.lot)
+    sellFinished(s,p)
+    ;[minority,inherited,before.output,before.delivery,otherStage,s.achievements.siteDelivery.site,
+      s.achievements.siteDelivery.shipment.qty]
+  `)
+  assert.deepEqual([...results],[null,2,0,null,'paid',4,1])
+})
+
+test('stock, reload in transit, partial consumption and changed outside quotes preserve one physical lot',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    const p=plantAt(s,1)
+    tradeShares(s,p,100)
+    sellDepot(s,1,0,p.stock[0])
+    p.wholesale=false
+    operatePlant(s,p)
+    s.stock[0]=2
+    s.purchase=null
+    dispatchTrip(s,1,0,0,1)
+    const loaded=chainProgress(s).stage
+    s=deserialize(serialize(s))
+    while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+    const received=siteProgress(s).shipment.stage
+    s.feeder.qty=26
+    s.materials[0]=2
+    s.available[0]=60
+    const before=[s.money,s.revenue,s.settlements.operating,JSON.stringify(s.volumes)].join()
+    const use=()=>consumeInputs(s,0,s.presses[0],0)
+    use();use()
+    const pending=!careerDone(s,'chain')&&!careerDone(s,'siteDelivery')
+    for(let i=0;i<6;i++) use()
+    s=deserialize(serialize(s))
+    const row=s.siteLedger.sites[1].current
+    const first=row.savings
+    s.materials[0]=3
+    use()
+    s.available[0]=0
+    use()
+    const after=[s.money,s.revenue,s.settlements.operating,JSON.stringify(s.volumes)].join()
+    const trace=s.achievements.chain.shipment
+    ;[loaded,received,pending,before===after,first,row.savings,row.freight,row.uses.length,row.uses[2].quote,
+      row.uses[0].qty,trace.qty,trace.lot===s.achievements.siteDelivery.shipment.lot,s.stock[0]]
+  `)
+  assert.deepEqual([...results],['loaded','received',true,true,1200,1500,300,3,null,6,24,true,16])
+})
+
+test('forwarding bought stock proves nothing, a sawmill can supply its sister works directly',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=100000
+    const mill=plantAt(s,4),shop=plantAt(s,5)
+    tradeShares(s,mill,100)
+    tradeShares(s,shop,100)
+    shop.stock[10]=0
+    s.stock[10]=6
+    function send(from,to) {
+      if(!dispatchTrip(s,from,to,10,0)) throw Error('dispatch')
+      while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+    }
+    send(0,4)
+    send(4,5)
+    runWorkshop(s,shop,siteFor(shop),6*MONTH/siteFor(shop).lot)
+    const bought=chainProgress(s)
+    runWorkshop(s,mill,siteFor(mill),6*MONTH/siteFor(mill).lot)
+    send(4,5)
+    const pending=chainProgress(s)
+    runWorkshop(s,shop,siteFor(shop),MONTH/siteFor(shop).lot)
+    s=deserialize(serialize(s))
+    const trace=s.achievements.chain.shipment
+    ;[bought,pending.qty,trace.from,trace.to,trace.product,trace.material,trace.target,careerDone(s,'siteDelivery')]
+  `)
+  assert.deepEqual([...results],[null,6,4,5,9,10,10,false])
+})
+
+test('the three latest complete months follow a single site, exclude capital and restart on lost control',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=100000
+    s.time=1
+    const p=plantAt(s,4)
+    tradeShares(s,p,100)
+    runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+    sellFinished(s,p)
+    function close(){
+      s.time=(s.month+1)*MONTH
+      monthEnd(s,true)
+    }
+    close()
+    const totals=[]
+    for(const net of [-46,10,26,16]) {
+      book(s,-200,'hall','investment',null,4)
+      book(s,net,net>0?'sold':'tools',net>0?'sale':'works',null,4)
+      close()
+      totals.push(siteProgress(s).total)
+    }
+    const proof=s.achievements.siteProfit
+    p.owned=false
+    p.shares=20
+    checkSiteLedger(s)
+    tradeShares(s,p,31)
+    const fresh=siteProgress(s)
+    ;[...totals,proof.amount,proof.months[0].month,proof.months[2].month,fresh.output,fresh.delivery,fresh.months.length]
+  `)
+  assert.deepEqual([...results],[null,null,-10,52,52,2,4,0,null,0])
+})
+
+test('a director gap restarts the period, a same-instant handover keeps it, and both totals must be positive',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=100000
+    for(const id of [4,5]) {
+      const p=plantAt(s,id)
+      tradeShares(s,p,100)
+      setPlantDirector(s,p,true)
+    }
+    function close(a,b) {
+      for(const [id,net] of [[4,a],[5,b]]) {
+        const p=plantAt(s,id)
+        settleDirector(s,p,siteFor(p))
+        book(s,-3,'truck','freight',null,id)
+        const sum=net+3+directorSalary(p)
+        book(s,sum,'operations',sum>0?'sale':'works',null,id)
+      }
+      s.time=(s.month+1)*MONTH
+      monthEnd(s,true)
+    }
+    close(10,-10)
+    const p=plantAt(s,5)
+    setPlantDirector(s,p,false)
+    s.time+=1
+    setPlantDirector(s,p,true)
+    close(10,10)
+    close(20,10)
+    close(10,-20)
+    const afterGap=siteProgress(s,5).managedMonths.length
+    setPlantDirector(s,p,false)
+    setPlantDirector(s,p,true)
+    close(-8,6)
+    const total=siteProgress(s,5).managedTotal
+    const waiting=!careerDone(s,'managedPair')
+    s=deserialize(serialize(s))
+    close(25,50)
+    const [a,b]=s.achievements.managedPair.pair
+    ;[afterGap,total,waiting,a.amount,b.amount,a.months[0].month,b.months[2].month,
+      b.months.every(r=>r.freight===3&&r.salary===directorSalary(p)&&r.director===b.director)]
+  `)
+  assert.deepEqual([...results],[2,-4,true,27,36,3,5,true])
+})

@@ -537,6 +537,7 @@ function act(win,action) {
       const sale=freeStock(s,0,n)
       if(!sale) return announce(s,'Die Ware ist bereits für die Produktion reserviert.')
       book(s,Math.round(sale*s.materials[n]*.86),'Lagerverkauf','sale',[-3.1,4,1.4])
+      takeSiteStock(s,0,n,sale)
       s.stock[n]-=sale
       break
     }

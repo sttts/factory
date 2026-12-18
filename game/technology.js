@@ -207,6 +207,7 @@ function processReady(s,p,needsStock,id=s.product,to) {
 // Both the main line and an extra line withdraw physical stock at the first stroke only.
 function consumeInputs(s,id,station,to) {
   if(needsBlank(s,id,to)) {
+    takeSiteStock(s,0,id,1,id)
     s.stock[id]--
     if(to) useLoad(s,inputLoad(s,to,'blank'))
     else s.feeder.qty--

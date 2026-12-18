@@ -187,10 +187,12 @@ function sellDepot(s,id,m,qty) {
   const p=plantAt(s,id)
   if(!p?.owned||!Number.isInteger(qty)||qty<1||!products[m]||p.stock[m]<qty) return
   const revenue=depotProceeds(s,m,qty)
+  const made=takeSiteStock(s,id,m,qty)
   p.stock[m]-=qty
   operatingSite(s,p,'sell',qty)
   p.net+=revenue
   book(s,revenue,siteFor(p).name+' · '+products[m].material,'sale',addresses[id].gate,id)
+  paidSiteLot(s,p,m,made,revenue)
 }
 
 // The head office is always run by the player. A mandate belongs to a single controlled plant.
@@ -200,6 +202,7 @@ function setPlantDirector(s,p,appoint) {
     p.director=true
     careerFirst(s,'director',{...careerSite(p),name:directorName(siteFor(p)),amount:directorSalary(p)})
   } else delete p.director
+  siteRun(s,p)
   return true
 }
 
@@ -299,6 +302,7 @@ function sellFinished(s,p,reserve=0) {
   if(!p?.owned||!p.finished||!p.nextSales||s.lost) return
   const site=siteFor(p),{qty,revenue}=plantSale(s,p,reserve)
   if(!qty) return
+  const made=takeSiteStock(s,p.id,-1,qty)
   p.finished-=qty
   p.sold+=qty
   operatingSite(s,p,'sell',qty)
@@ -306,6 +310,7 @@ function sellFinished(s,p,reserve=0) {
   p.nextSales-=qty
   p.net+=revenue
   book(s,revenue,site.name+' · '+products[site.product].name+' × '+qty,'sale',site.gate,p.id)
+  paidSiteLot(s,p,site.product,made,revenue)
 }
 
 function startWorkshop(s,p,site) {
@@ -315,8 +320,13 @@ function startWorkshop(s,p,site) {
   if(local&&(supervision(s,p.id,'buying')||!p.sourceLocal||depotSpace(s,p.id)<=0||s.available[m]<1)) return false
   const cost=Math.round(((local?s.materials[m]:0)+plantUnitFee(site.product))*100)/100
   if(s.money<cost) return false
+  const run=siteRun(s,p)
+  if(run) run.started=true
   if(local) s.available[m]--
-  else p.stock[m]--
+  else {
+    takeSiteStock(s,p.id,m,1,site.product)
+    p.stock[m]--
+  }
   if(cost) book(s,-cost,site.name+' · '+(local?'Material und Bearbeitung':'Bearbeitung'),'works',plantPoint(p.id),p.id)
   p.net-=cost
   if(!supervision(s,p.id,'production')) directorResult(s,p,'kit',1,-cost)
@@ -425,6 +435,13 @@ function runNeighbour(s,p,site,dt) {
     if(amount===undefined) return
     p.started=false
     p.finished++
+
+    // Inherited work in progress completes physically but cannot prove a new production run.
+    const run=p.owned&&s.siteLedger?.sites[p.id]
+    if(run?.started&&!s.trial&&!s.design) {
+      observeSiteOutput(s,p,-1,1)
+      delete run.started
+    }
     operatingSite(s,p,'produce',1)
     p.completed++
     p.produced++
@@ -491,8 +508,10 @@ function operatePlant(s,p) {
   operatingSite(s,p,'produce',qty)
   if(qty) {
     recordWaste(s,m,qty)
+    takeSiteStock(s,p.id,0,metal,m)
     p.stock[0]-=metal
     p.stock[m]+=qty
+    observeSiteOutput(s,p,m,qty)
 
     // Production in a supplier yard passes through every station in sequence.
     if(p.equipment) for(const tool of Object.values(p.equipment)) proveModernization(s,tool,m)
@@ -560,6 +579,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   if(!Number.isInteger(qty)||qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
   const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
+  const made=takeSiteStock(s,from,-1,boards)+takeSiteStock(s,from,material,qty-boards)
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
 
@@ -567,6 +587,7 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'freight',addresses[from].gate,from)
   const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(made) trip.shipment=siteLot(s,source,material,made,to,type)
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
@@ -647,6 +668,7 @@ function drive(s,t,dt,road) {
   const destination=depot(s,t.to)
   if(!t.to) valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
   destination.stock[t.material]+=t.qty
+  receiveSiteLot(s,t)
   rememberDelivery(s,t)
   if(t.to) destination.transfers=(destination.transfers||0)-t.qty*products[t.material].cost
   s.network.mileage++
