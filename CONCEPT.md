@@ -906,7 +906,7 @@ In months with no current item the editors look back 10, 25, 50, 75 or 100 years
 
 **When the paperboy comes in.** A front-page event can open the ordinary newspaper at its [extra edition](art/03-spiel/sonderausgabe.png). A feature waits for the next regular edition. Briefs share the relevant page. A strike, stoppage, supply crisis, failed inspection or first month in the red can make the news immediately. For a continuing crisis the paperboy rings once at the start. Report the eventual recovery separately.
 
-After you open a newspaper, he gives management at least six game months and at least 90 real seconds of peace. During construction, business visits, map panning, pauses and while windows are open, a red exclamation mark flags the latest missed extra edition. Closing a window won’t unleash a backlog. The clock keeps its selected speed. To check for news yourself, choose **Only flag extra editions** in the masthead.
+After you open a newspaper, he gives management at least six game months and at least 90 real seconds of peace. The paper opens over ordinary windows and preserves the reader’s place underneath. Modal dialogs, map planning, visits, pauses and active gestures defer delivery until play resumes. Keep one pending issue, giving an illustrated front page priority over a monthly headline. While reading an issue or during the quiet period, a red exclamation mark flags the latest extra edition. The clock keeps its selected speed. To check for news yourself, choose **Only flag extra editions** in the masthead.
 
 > **THE BLECHSTADT DAILY · Morning edition**
 >

@@ -360,7 +360,7 @@ onEdition=(s,page)=>{
   if(!focused||document.hidden) return
   if(page.eventId) cheerOnce(s,page)
   if(page.kind==='product'&&!page.product&&page.qty===1&&!page.site) startTasting(s,page)
-  if(!automaticPaper||panels.childElementCount) return
+  if(!automaticPaper||$('#win-paper')) return
 
   // A line, its press and the packing table may all open at the same instant.
   const prior=editionDesks.get(s)?.page
@@ -368,18 +368,21 @@ onEdition=(s,page)=>{
   editionDesks.set(s,{page,month:page.month,ready:performance.now()+1800})
 }
 
-function deliverIllustratedPaper(s) {
+function deliverWaitingPaper(s) {
   const desk=editionDesks.get(s)
   if(!desk) return
-  const age=performance.now()-desk.ready
 
-  // An illustrated issue keeps its place while someone else has the floor.
-  if(age<0||waitForWindow(s)) return
-  editionDesks.delete(s)
-  if(!hasControl||!focused||registry.open||games.open||s.lost||s.incident||s.strike||
-    s.briefings?.current||activeMenu) return
-  if(desk.page) {
-    if(!s.editions?.pages.includes(desk.page)) return
-  } else if(desk.month!==s.month||unreadExtra!==s.month) return
-  deliverPaper(desk.page)
+  // Reading another issue or losing the original story leaves at most a bookmark.
+  const available=desk.page?s.editions?.pages.includes(desk.page):desk.month===unreadExtra
+  if(!available||s.lost||!automaticPaper||$('#win-paper')||s.month<nextPaperMonth||Date.now()<nextPaperTime) {
+    editionDesks.delete(s)
+    return
+  }
+
+  // Ordinary windows stay on the stack. Retry after a modal task or a map gesture ends.
+  if(performance.now()<desk.ready||!focused||document.hidden||!clockRunning()||waitForWindow(s)) return
+  if(pendingDecision(s)||s.patents?.popup||s.visit||$('dialog[open],[aria-modal=true]')) return
+  if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
+  automaticWindow(s,'paper',desk.page??desk.month)
+  $('#win-paper').classList.add('delivered')
 }

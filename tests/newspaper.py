@@ -201,7 +201,7 @@ def check(engine):
         assert js('issue===5')
         page.keyboard.press('Escape')
 
-        # Test both clocks separately, then protect construction, a drag and an open dossier.
+        # Test both clocks, construction and panning before leaving a modal map for an open dossier.
         js("""()=>{
             window.alertIssue=()=>{
                 // Alternate two real alerts. Research now opens a patent file with its own quiet period.
@@ -219,10 +219,16 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===8')
         js("building=false;drag={};alertIssue();drag=null")
         assert not paper.count() and js('unreadExtra===9')
-        js("openPanel('crew');alertIssue()")
-        assert not paper.count() and js('unreadExtra===10')
+        js("openPanel('crew');openTool('district');advanceWindowClock(state,60);alertIssue()")
+        assert not paper.count() and js('unreadExtra===10 && editionDesks.get(state)?.month===10')
+        page.locator('#win-district .title [data-action=close]').first.click()
+        assert paper.is_visible() and js("issue===10 && unreadExtra===null && panels.lastElementChild===$('#win-paper')")
         page.keyboard.press('Escape')
-        js('alertIssue()')
+        assert js("panels.lastElementChild===$('#win-crew') && !editionDesks.has(state)")
+        page.keyboard.press('Escape')
+
+        # Give the next issue a fresh slot while Hilde is waiting.
+        js('nextPaperMonth=nextPaperTime=0;advanceWindowClock(state,60);alertIssue()')
         assert js("!callPause.hidden && state.guidance.call.topic==='order' && !$('#win-winter')")
         page.locator('#officeCall [data-call=read]').click()
         assert not paper.count()

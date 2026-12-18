@@ -171,7 +171,7 @@ def exercise(browser, touch):
         advanceWindowClock(state,60)
         printExtra(state,'research',{tech:10})
         performance.now=()=>editionDesks.get(state)?.ready??0
-        deliverIllustratedPaper(state)
+        deliverWaitingPaper(state)
     }""")
     assert js("!$('#win-paper') && unreadExtra===2 && !editionDesks.has(state)")
 
@@ -182,7 +182,7 @@ def exercise(browser, touch):
         printExtra(state,'patent',{key:'t10',author:'Ruth'})
         printMachine(state,footprint('press',2,2,0))
         performance.now=()=>12000
-        deliverIllustratedPaper(state)
+        deliverWaitingPaper(state)
     }""")
     assert js("$('#win-paper.delivered') && panels.childElementCount===1 && unreadExtra===null")
     assert 'Ruth' in paper.locator('.extra-story').inner_text()
@@ -191,6 +191,76 @@ def exercise(browser, touch):
     hit(paper.locator('.extra-nav button').last)
     assert 'Zusatzpresse' in paper.locator('.extra-story').inner_text()
     assert not errors, errors[:2]
+    page.close()
+
+
+def debut_over_window(browser, touch):
+    """The first tin must reach a player already reading another window."""
+    page = browser.new_page(viewport={'width': 390 if touch else 1366, 'height': 820}, locale='de-DE', has_touch=touch)
+    page.set_default_timeout(6000)
+    page.goto(url, timeout=30000)
+    found_workshop(page, 'Konserven am Kanal')
+    js = page.evaluate
+    opened = js("""before=>{
+        frame=()=>{}
+        setHints('off')
+        setSpeed(1)
+        let now=performance.now()
+        performance.now=()=>now
+        if(before) openPanel('crew')
+        for(let i=0;i<90*60&&!state.editions.made[0];i++) {
+            now+=1000/60
+            advanceClock(step)
+            if(!(i%6)) updateUI(true)
+        }
+        if(!state.editions.pages[0]?.world||!currentTasting(state)) throw Error('Missing first tin')
+        if(!before) openPanel('crew')
+        const crew=$('#win-crew')
+        const owner=crew.querySelector('.content')
+        owner.scrollTop=118
+        window.firstDesk={crew,scroll:owner.scrollTop}
+        now+=3000
+        updateUI(true)
+        if($('#win-paper')||!state.guidance.quiet) throw Error('The reading break was cut short')
+        for(let i=0;i<910&&!$('#win-paper');i++) {
+            now+=100
+            advanceClock(.1)
+            updateUI(true)
+        }
+        return [!!$('#win-paper.delivered'),issue,unreadExtra,!!editionDesks.get(state),state.guidance.quiet]
+    }""", touch)
+    assert opened == [True, 0, None, False, 60], opened
+    paper = page.locator('#win-paper')
+    assert paper.is_visible() and 'Die erste Dose rollt vom Band' in paper.locator('.extra-story').inner_text()
+    assert js("panels.lastElementChild===$('#win-paper')&&panels.children.length===2&&partyCard.hidden")
+    close = paper.locator('.title [data-action=close]').first
+    close.tap() if touch else close.click()
+    assert js("""()=>{
+        advanceWindowClock(state,60)
+        updateUI(true)
+        const {crew,scroll}=firstDesk
+        return panels.lastElementChild===crew&&crew.querySelector('.content').scrollTop===scroll&&
+            !$('#win-paper')&&!editionDesks.has(state)&&partyCard.hidden
+    }""")
+
+    # A front page due inside the game menu or planner arrives on the first frame back.
+    js("""plan=>{
+        nextPaperTime=nextPaperMonth=0
+        printExtra(state,'patent',{key:'t10',author:'Ruth'})
+        if(plan) openTool('plan')
+        else showGames()
+        const due=editionDesks.get(state).ready
+        performance.now=()=>due
+        updateUI(true)
+    }""", touch)
+    assert js("!clockRunning() && editionDesks.has(state) && !$('#win-paper')")
+    if touch:
+        page.locator('#planToggle').tap()
+    else:
+        page.locator('#leaveGames').click()
+    js("updateUI(true)")
+    assert paper.is_visible() and 'Ruth' in paper.locator('.extra-story').inner_text()
+    assert js("panels.lastElementChild===$('#win-paper') && !editionDesks.has(state) && speed===1")
     page.close()
 
 
@@ -468,6 +538,8 @@ with sync_playwright() as pw:
             feature_pages(browser)
             exercise(browser, False)
             exercise(browser, True)
+            debut_over_window(browser, False)
+            debut_over_window(browser, True)
             sawmill(browser)
             proofs(browser)
             print(engine.name, 'illustrated newspaper OK')

@@ -187,32 +187,16 @@ function readPaper(month,opening=false) {
 function checkpointMonth() {
   if(state.month===savedMonth||state.lost) return
   savedMonth=state.month
-  if(savedMonth>0) deliverPaper()
-}
+  if(!savedMonth) return
+  const n=state.news[0]
+  if(n.month!==savedMonth||!n.extra) return
 
-function paperDeskBusy() {
-  return !speed||decisionDesk.open||pendingDecision(state)||state.patents?.popup||state.visit||document.hidden||
-    building||toolView||drag||deskTrigger||panels.childElementCount||keys.size
-}
-function deliverPaper(page) {
-  if(!page) {
-    const n=state.news[0]
-    if(n.month!==state.month||!n.extra) return
-
-    // A front page waiting its turn owns the next popup, not the bookmark for a newer issue.
-    bookmarkPaper(n.month)
-    if(editionDesks.get(state)?.page) return
-
-    // The first product deserves the front page before a general invention announcement.
-    if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
-  }
-  if(!automaticPaper||paperDeskBusy()||state.month<nextPaperMonth||Date.now()<nextPaperTime) return
-  if(waitForWindow(state)) {
-    if(!editionDesks.has(state)) editionDesks.set(state,{month:state.month,ready:performance.now()})
-    return
-  }
-  automaticWindow(state,'paper',page)
-  $('#win-paper').classList.add('delivered')
+  // Keep the latest bookmark, but let a pending illustrated front page lead.
+  bookmarkPaper(n.month)
+  if(editionDesks.get(state)?.page) return
+  if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
+  editionDesks.set(state,{month:n.month,ready:performance.now()})
+  deliverWaitingPaper(state)
 }
 
 // Opening an invention from the paper or a machine only pins the relevant sheet.
@@ -279,7 +263,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||previous.matches('.flow-view,.guide,.career'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
   }
 
@@ -881,7 +865,7 @@ function updateUI(force=false) {
   updateGuide(state,report)
   if(!decisionDesk.open) for(const win of panels.children) refreshPanel(win)
   updateGuidance(state,force&&!clockRunning())
-  deliverIllustratedPaper(state)
+  deliverWaitingPaper(state)
   updateParty(state)
   updateHints(state)
 }
