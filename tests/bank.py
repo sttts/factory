@@ -40,7 +40,10 @@ def check(browser, phone):
     def check_layout():
         assert bank.evaluate("""el=>{
             const content=el.querySelector('.content')
-            return content.scrollWidth<=content.clientWidth+1 &&
+
+            // A balance can overflow its contract even when the window padding conceals the excess.
+            const fits=row=>row.scrollWidth<=row.clientWidth+1
+            return fits(content) && [...content.querySelectorAll('.bank-contract .row')].every(fits) &&
                 [...content.querySelectorAll('button')].every(b=>buttonHelp(b))
         }"""), bank.inner_text()
 
