@@ -579,15 +579,14 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   if(!Number.isInteger(qty)||qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
   const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
-  const made=takeSiteStock(s,from,-1,boards)+takeSiteStock(s,from,material,qty-boards)
+  const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  loadSiteLot(s,trip,boards)
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
 
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
   if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'freight',addresses[from].gate,from)
-  const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
-  if(made) trip.shipment=siteLot(s,source,material,made,to,type)
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)

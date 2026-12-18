@@ -107,14 +107,18 @@ function titleStake(p) {
   return {site:p.id,works:siteFor(p).name,shares:holding(p)}
 }
 
-// Price just the votes needed for control. All acquired shops incur operating costs.
+// The share price covers the parent, but control also brings its subsidiaries onto the payroll.
+function takeoverPlants(s,p) {
+  return allPlants(s).filter(q=>q===p||q.parent===p.id)
+}
+
+// Price just the votes needed for control.
 function majorityQuote(s) {
   const offers=s.network.plants.filter(p=>!p.offer&&holding(p)<51)
   const price=p=>bankAmount(stakeValue(p,51-holding(p)))
   const p=offers.sort((a,b)=>price(a)-price(b))[0]
   if(!p) return
-  const acquired=allPlants(s).filter(q=>q===p||q.parent===p.id)
-  const recurring=acquired.reduce((n,q)=>n+plantFee(s,q),0)
+  const recurring=takeoverPlants(s,p).reduce((n,q)=>n+plantFee(s,q),0)
   const reserve=investmentReserve(s,{recurring})
   const cost=price(p)
   return {...titleStake(p),cost,reserve,free:bankAmount(s.money-cost-reserve)}
