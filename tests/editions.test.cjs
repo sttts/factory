@@ -293,3 +293,24 @@ test('a settlement is not a return to work, and financing cannot erase a loss',(
   `)
   assert.deepEqual([...result],['resumption','product','recovery','statue','jubilee'])
 })
+
+test('the decisive buyer needed to close the gap belongs to the winning month and product',()=>{
+  const results=model(`
+    const s=startShift()
+    s.month=3
+    const races=[0,1,2].map(month=>({month,qty:52,rival:'Lange Bank',units:50,gap:2}))
+    const win={key:'marketLead',product:10,from:0,through:2,...races.at(-1),races}
+    s.lastBill={month:1,product:10,qty:20,name:'Wrong month'}
+    const history=[{month:2,product:9,qty:4},{month:2,product:10,qty:1}]
+    s.network.clients.Erna={history}
+    if(decisiveDelivery(s,win)) throw Error('Speculation')
+    history.push({month:2,product:10,qty:6,lotId:7})
+    printCareerFeature(s,win)
+    history.at(-1).qty=18
+    printCareerFeature(s,{...win,product:11})
+    validateEditions(s,()=>{throw Error('Missing race evidence')})
+    const {name,qty,lotId}=s.editions.pages[0].decisiveDelivery
+    ;[name,qty,lotId,s.editions.pages.length]
+  `)
+  assert.deepEqual([...results],['Erna',6,7,1])
+})
