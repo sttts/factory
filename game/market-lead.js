@@ -74,14 +74,20 @@ function checkMarketLead(s) {
   const closed=s.volumes?.find(m=>m.month===s.month-1)
   if(!closed) return
 
-  // Before the player chooses, any qualifying run counts. Afterwards keep the chosen product.
+  // The paper can cover another product while the player pursues a particular market.
+  // Check that choice first if several products qualify in the same month.
   const goal=s.guideTarget
-  const ids=goal?.key==='marketLead'?[goal.product]:Object.keys({...closed.main,...closed.branches}).map(Number)
+  const pinned=goal?.key==='marketLead'?goal.product:null
+  const ids=new Set(pinned==null?[]:[pinned])
+  for(const book of [closed.main,closed.branches]) for(const id of Object.keys(book)) ids.add(+id)
   for(const product of ids) {
     const races=marketLeadRun(s,product)
     if(races.length!==3) continue
     const {month,qty,rival,units,gap}=races[2]
-    careerFirst(s,'marketLead',{product,month,from:races[0].month,through:month,qty,rival,units,gap,races})
+    const facts={product,month,from:races[0].month,through:month,qty,rival,units,gap,races}
+    if(pinned==null||pinned===product) careerFirst(s,'marketLead',facts)
+    else if(typeof printCareerFeature==='function'&&!s.editions?.pages.some(e=>e.kind==='marketLead'))
+      printCareerFeature(s,{key:'marketLead',...facts})
     break
   }
 }

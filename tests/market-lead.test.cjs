@@ -108,3 +108,20 @@ test('six majorities, two half shares and a branch do not suffice. The title sur
       !!s.achievements.chapter5,!!s.achievements.chapter1,s.ambition,magnateScore(s),invalid]
   `,['6 / 7',7,880,true,7,7,51,true,false,undefined,'7 / 7',true])
 })
+
+test('the first market headline can belong to a different product from the player’s goal',()=>{
+  check(chairRace+`
+    let editions=0
+    globalThis.printCareerFeature=(s,e)=>{
+      s.editions.pages.push({kind:e.key,product:e.product})
+      editions++
+    }
+    s.month=3
+    s.time=MONTH*3
+    s.volumes[0].main[id]=52
+    s.guideTarget={key:'marketLead',product:0}
+    checkMarketLead(s)
+    checkMarketLead(s)
+    ;[editions,s.editions.pages.at(-1).product===id,s.guideTarget.product,!!s.achievements?.marketLead]
+  `,[1,true,0,false])
+})
