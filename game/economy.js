@@ -310,7 +310,7 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   const comparisonOffer=comparison&&comparison.onTime.find(q=>q.vendor!==s.vendor)
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   const practice=!automatic&&markManualSupply(s,product)
-  scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor})
+  scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor,automatic})
   if(comparisonOffer&&!comparison.rows[s.vendor].late&&comparisonOffer.cost>cost) {
     s.purchase.alternative={cost:comparisonOffer.cost,vendor:comparisonOffer.vendor,until:s.time+comparison.cover/secondsPerDay}
   }
@@ -375,12 +375,12 @@ function handleMarket(s) {
     receivePractice(s,p)
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
   }
-  if (!s.job&&s.time-s.lastShipment>5) {
-    if (s.orderQueue.length) startJob(s,s.orderQueue.shift())
-    else {
-      const next=automaticFollowUp(s)
-      if(next&&!next.issue) selectOrder(s,next.order,'hilde')
-    }
+
+  // A reservation authorizes purchasing now. The line itself changes only after dispatch.
+  if(!s.job&&s.time-s.lastShipment>5&&s.orderQueue.length) startJob(s,s.orderQueue.shift())
+  else if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
+    const next=automaticFollowUp(s)
+    if(next&&!next.issue) selectOrder(s,next.order,'hilde')
   }
   checkSupplies(s)
 }
@@ -389,8 +389,9 @@ function handleMarket(s) {
 function checkSupplies(s) {
   if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
   for(const {stock,margin,planned} of purchaseNeeds(s)) {
-    // Preserve the workshop's 16-unit restocking rule. Fast lines need an earlier order plus a day's slack.
-    if(!useJit(s)&&stock.qty>=16&&(margin===null||margin>motionSeconds(1))) continue
+    // A signed repeat needs the same receiving time as the sales desk allowed.
+    const early=planned&&stock.qty<=reorderPoint(s,stock.rate)
+    if(!useJit(s)&&!early&&stock.qty>=16&&(margin===null||margin>motionSeconds(1))) continue
     replenish(s,stock.id,stock.needed+planned,stock.qty)
     if(s.purchase) break
   }
@@ -561,18 +562,19 @@ function salesIssue(estimate) {
   return bankAmount(net)<=0?'Voraussichtlich unrentabel':''
 }
 
-// This preview never reserves an offer. Check the current terms again after the loading break.
+// Quote the next lot as a reservation so the forecast includes the same prefetch as the signed queue.
 function automaticFollowUp(s,quoteSales=false) {
   if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
   const order=automaticOrder(s,s.product)
-  const estimate=orderCost(s,order)
+  const estimate=orderCost(s.job?{...s,orderQueue:[order]}:s,order)
   let issue=dockMissing(s,s.product)?'Baudock fehlt':salesIssue(estimate)
 
-  // Pending invoices already limit automatic purchases. Without one, this lot must carry itself.
+  // Fund a reservation alongside existing commitments without spending an unbilled sale.
   let cashGap=0,shortfall=0
-  if(!issue&&!s.job&&!s.accounts.length) {
+  if(!issue&&(s.job||!s.accounts.length)) {
     const {plan,transport,upkeep}=estimate
-    const materials=openingInputs(s,order.product,plan)
+    const committed=s.job?purchaseBudget(s).committed:0
+    const materials=committed+openingInputs(s,order.product,plan)
     const cost={plan,transport,upkeep,materials}
     const low=runway(s,order,cost).minimum
     if(low<0) {

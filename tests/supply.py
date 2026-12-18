@@ -293,6 +293,8 @@ def check(engine):
         assert 'Zu wenig Geld' in supply.inner_text()
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
+        check_follow_up(page, False)
+
         # Mouse and touch need separate browser contexts in Firefox.
         page.close()
         page = browser.new_page(viewport={'width': 390, 'height': 780}, locale='de-DE', has_touch=True)
@@ -346,9 +348,53 @@ def check(engine):
         market.locator('[data-action="delegate:buying"]').tap()
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
+        check_follow_up(page, True)
         check_buyer_call(page)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
+
+
+def check_follow_up(page, touch):
+    # Recreate the eight remaining blanks. A losing quote cannot authorize a refill.
+    js = page.evaluate
+    js("""()=>{
+        setSpeed(0)
+        panels.replaceChildren()
+        closeDealMenu()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        Object.assign(s,{autoBuy:true,autoOrder:true,purchase:null,lastReceipt:1,delivered:36,money:257.26})
+        s.job.qty=72
+        s.stock[0]=s.feeder.qty=8
+        for(const p of s.presses) p.made=64
+        Object.assign(s.contracts[0],{qty:60,price:.1,due:12})
+        s.available[0]=120
+        handleMarket(s)
+        updateUI(true)
+    }""")
+    warning = page.locator('#notifications [data-event="follow-up"]')
+    warning.wait_for()
+    assert 'Folgeauftrag offen' in warning.inner_text()
+    action = warning.locator('button').first
+    action.tap() if touch else action.click()
+    assert 'Voraussichtlich unrentabel' in page.locator('#win-product .sales-preview').inner_text()
+    assert js('!state.orderQueue.length&&!state.purchase&&state.money===257.26')
+    close = page.locator('#win-product .title [data-action=close]')
+    close.tap() if touch else close.click()
+    supply = page.locator('[data-deal=purchase]')
+    if not touch:
+        supply.hover()
+        page.locator('#buttonHelp').wait_for()
+        assert 'Folgeauftrag noch offen' in page.locator('#buttonHelp').inner_text()
+    supply.tap() if touch else supply.click()
+    assert 'Folgeauftrag noch offen' in page.locator('#supplyTiming').inner_text()
+
+    # With a viable contract the same open menu should show the incoming truck.
+    js('state.contracts[0].price=6;handleMarket(state);updateUI(true)')
+    assert js('state.orderQueue.length===1&&state.purchase?.qty===60')
+    assert not warning.count()
+    assert page.locator('#supplierMenu .stock-stop b').first.inner_text() == '60'
+    js('closeDealMenu()')
 
 
 def check_buyer_call(page):

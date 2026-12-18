@@ -66,7 +66,7 @@ test('the first-year minimum price applies to the founding product only and neve
     ;[a.price,b.price<a.price,same,signed.price,expired,openingPrice(s,1),
       marketLot(s,1).price===marketLot(legacy,1).price,openingPrice(legacy,1),openingPrice(legacy,0)]
   `)
-  assert.deepEqual([...rows],[4,true,true,4,true,0,true,0,0])
+  assert.deepEqual([...rows],[4.3,true,true,4.3,true,0,true,0,0])
 })
 
 test('an otherwise profitable order waits for financing while an explicit manual order can override it',()=>{
@@ -188,4 +188,124 @@ test('Hilde declines losing and late work, then rechecks live terms and honours 
     rows
   `,['business-advice'])
   assert.deepEqual([...rows],['unprofitable',true,true,true,true,'deliveryRisk',...Array(12).fill(true)])
+})
+
+// June 1954. The presses have used 64 of 72 sheets, but only 36 tins have left the building.
+const june=`
+  const s=automatedShift(undefined,0,112350)
+  arrangeWorkshop(s,0)
+  Object.assign(s,{money:257.26,month:43,time:43*MONTH+7,vendor:0,purchase:null,lastReceipt:42*MONTH,delivered:36,packed:7})
+  s.job.qty=72
+  s.job.due=47
+  s.stock[0]=s.feeder.qty=8
+  s.available[0]=120
+  for(const p of s.presses){p.made=64;p.buffer=6}
+  Object.assign(s.contracts[0],{qty:60,price:5,due:50})
+`
+
+test('a late-stage repeat reserves one lot, funds only its deficit and survives reload before dispatch',()=>{
+  const results=model(`
+    ${june}
+    const running=s.job.lotId
+    s.stock[0]+=4
+    const before=s.money
+    handleMarket(s)
+    const next=s.orderQueue[0]
+    const loaded=deserialize(serialize(s))
+    loaded.contracts[0].price=.1
+    handleMarket(loaded)
+    observeFactoryLog(loaded)
+    const log=factoryReport(loaded)
+    const rows=[log.includes('Folgeauftrag · 60 × Blechdosen · Hilde'),log.includes('automatisch · Meyer'),s.job.lotId===running,s.delivered,next.source,loaded.orderQueue.length,loaded.purchase.qty,
+      loaded.purchase.automatic,loaded.money===before-blankCost(s,0,56),loaded.orderQueue[0].price===5]
+    loaded.delivered=72
+    dispatch(loaded)
+    loaded.time+=5.1
+    handleMarket(loaded)
+    ;[...rows,loaded.job.lotId===next.lotId,loaded.job.price,loaded.orderQueue.length]
+  `,['diagnostic-log'])
+  assert.deepEqual([...results],[true,true,true,36,'hilde',1,56,true,true,true,true,5,0])
+})
+
+test('the manual lorry in flight covers part of the next lot without spending twice',()=>{
+  const results=model(`
+    ${june}
+    orderMaterials(s,36)
+    const paid=s.money
+    handleMarket(s)
+    const loaded=deserialize(serialize(s))
+    handleMarket(loaded)
+    const {missing}=purchaseWindow(loaded,stockForecast(loaded,0))
+    ;[loaded.orderQueue.length,loaded.purchase.qty,logDelivery(loaded).includes('manuell'),loaded.money===paid,missing]
+  `,['diagnostic-log'])
+  assert.deepEqual([...results],[1,36,true,true,24])
+})
+
+test('the booking window includes supplier lead, storage and a buffer and respects price and payroll',()=>{
+  const results=model(`
+    ${june}
+    for(const p of s.presses) p.made=54
+    s.stock[0]=18
+    chooseVendor(s,2)
+    handleMarket(s)
+    const checks=[!s.orderQueue.length&&!s.purchase]
+    chooseVendor(s,0)
+    checks.push(followUpDue(s))
+    const o=s.contracts[0]
+    for(const [price,due,cash] of [[.1,50,500],[6,43,500],[6,50,65]]) {
+      Object.assign(o,{price,due})
+      s.money=cash
+      const next=automaticFollowUp(s)
+      handleMarket(s)
+      checks.push(next.issue,!s.orderQueue.length&&!s.purchase&&s.money===cash)
+    }
+    s.money=500
+    handleMarket(s)
+    ;[...checks,s.orderQueue.length,s.purchase?.qty]
+  `)
+  assert.deepEqual([...results],[true,true,'Voraussichtlich unrentabel',true,'Liefertermin gefährdet',true,
+    'Vorfinanzierung fehlt',true,1,60])
+})
+
+test('manual reservations win, and each switch authorizes only its own job',()=>{
+  const results=model(`
+    ${june}
+    const sales=structuredClone(s)
+    sales.autoBuy=false
+    handleMarket(sales)
+    const checks=[!sales.purchase&&sales.money===s.money]
+    sales.stock[0]=68
+    handleMarket(sales)
+    checks.push(sales.orderQueue.length===1&&!sales.purchase)
+    s.autoOrder=false
+    handleMarket(s)
+    checks.push(!s.purchase&&!s.orderQueue.length,purchaseSummary(s).covered)
+    selectOrder(s,{...marketLot(s,0),qty:12})
+    s.autoOrder=true
+    handleMarket(s)
+    checks.push(s.orderQueue.length,s.orderQueue[0].source,s.purchase?.qty)
+    checks
+  `)
+  assert.deepEqual([...results],[true,true,true,true,1,'manual',12])
+})
+
+test('a real refill arrives before the current truck leaves and does not masquerade as a manual lesson',()=>{
+  const results=model(`
+    const s=automatedShift(undefined,0,112350)
+    arrangeWorkshop(s,0)
+    // The workshop can pay for two lots without drawing on the unbilled first delivery.
+    s.money=450
+    let bought=false,arrived=false,month=-1
+    for(let i=0;i<60*900&&s.deliveries===0;i++) {
+      if(month!==s.month) {
+        month=s.month
+        Object.assign(s.contracts[0],{price:6,due:20,qty:36})
+      }
+      tick(s,step/secondsPerDay)
+      if(s.purchase?.automatic) bought=true
+      if(bought&&!s.purchase&&s.stock[0]>=36&&!s.deliveries) arrived=true
+    }
+    ;[bought,arrived,s.deliveries,s.orderQueue.length,s.purchasesLearned||0,s.stock[0]]
+  `)
+  assert.deepEqual([...results],[true,true,1,1,0,36])
 })

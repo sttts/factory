@@ -28,7 +28,8 @@ function logInventory(s) {
 function logDelivery(s) {
   const p=s.purchase
   if(!p) return 'Keine Bestellung unterwegs'
-  return vendors[p.vendor??s.vendor]+' · '+p.qty+' × '+products[p.product].material+' · '+
+  const buyer=p.automatic===undefined?'':p.automatic?'automatisch · ':'manuell · '
+  return buyer+vendors[p.vendor??s.vendor]+' · '+p.qty+' × '+products[p.product].material+' · '+
     (p.arrives<=s.time?'Ankunft fällig, noch nicht angenommen':'erwartet '+logTime(p.arrives))
 }
 function logBusinessState(s) {
@@ -48,6 +49,10 @@ function observeFactoryLog(s) {
   }
   const job=s.job
   note('Auftrag',job?job.qty+' × '+products[s.product].name+' bis '+dateAt(job.due):'Kein Auftrag')
+  const queued=s.orderQueue[0]
+  const source=queued?.source==='hilde'?'Hilde':queued?.source==='manual'?'manuell':'vorgemerkt'
+  note('Folgeauftrag',queued?queued.qty+' × '+products[queued.product].name+' · '+source:
+    s.autoOrder?'Vertrieb automatisch · offen':'Vertrieb manuell · offen')
   note('Lkw',logDelivery(s))
   note('Anlieferung',logWorker(s,8)+(s.receipt?' · '+s.receipt.qty+' × '+products[s.receipt.product].material+' an der Rampe':''),8)
   note('Lager',logWorker(s,5)+(s.restock?' · Nachschub unterwegs':'')+(stockArea(s).buildUntil>s.time?' · Umbau':''),5)
