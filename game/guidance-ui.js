@@ -26,9 +26,13 @@ function occupiedDesk(allowFiles=false) {
 }
 
 // Only unsolicited windows share this clock. Map notices and player-initiated actions stay independent.
-function waitForWindow(s) {
+function readingBreak(s) {
   return s.guidance?.quiet>0||!!s.guidance?.call||!officeCard.hidden||!partyCard.hidden||
-    !!s.briefings?.current||!!panels.querySelector('.automatic-window')
+    !!panels.querySelector('.automatic-window')
+}
+
+function waitForWindow(s) {
+  return !!s.briefings?.current||readingBreak(s)
 }
 
 function automaticWindow(s,id,subject) {

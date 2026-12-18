@@ -380,8 +380,8 @@ function deliverWaitingPaper(s) {
   }
 
   // Ordinary windows stay on the stack. Retry after a modal task or a map gesture ends.
-  if(performance.now()<desk.ready||!focused||document.hidden||!clockRunning()||waitForWindow(s)) return
-  if(pendingDecision(s)||s.patents?.popup||s.visit||$('dialog[open],[aria-modal=true]')) return
+  if(performance.now()<desk.ready||!focused||document.hidden||!clockRunning()||readingBreak(s)) return
+  if(pendingDecision(s)||s.patents?.popup||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
   if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
   automaticWindow(s,'paper',desk.page??desk.month)
   $('#win-paper').classList.add('delivered')

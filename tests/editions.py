@@ -261,6 +261,23 @@ def debut_over_window(browser, touch):
     js("updateUI(true)")
     assert paper.is_visible() and 'Ruth' in paper.locator('.extra-story').inner_text()
     assert js("panels.lastElementChild===$('#win-paper') && !editionDesks.has(state) && speed===1")
+
+    # A summons takes precedence, but must not add another minute before the waiting issue.
+    close.tap() if touch else close.click()
+    js("""()=>{
+        advanceWindowClock(state,60)
+        nextPaperTime=nextPaperMonth=0
+        printExtra(state,'research',{tech:10})
+        state.presses[0].health=18
+        audit(state,'Qualitätsaudit')
+        const due=editionDesks.get(state).ready
+        performance.now=()=>due
+        updateUI(true)
+    }""")
+    assert js("decisionDesk.open && !$('#win-paper') && editionDesks.has(state)")
+    accept = page.locator('#decisionDesk [data-action="inspection:accept"]')
+    accept.tap() if touch else accept.click()
+    assert paper.is_visible() and js("!decisionDesk.open && state.guidance.quiet===60 && !editionDesks.has(state)")
     page.close()
 
 
