@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, controls, goals, industry, transport, navigation, staff, research, persistence, equipment]
+        suite: [opening, controls, goals, career, industry, transport, navigation, staff, research, persistence, equipment]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,7 +75,7 @@ jobs:
       # All multi-browser jobs use the same signed Ubuntu packages. A slow mirror once added
       # ten minutes to WebKit setup alone. Only cache downloads, never installed system state.
       - name: Identify the browser dependency set
-        if: contains(fromJSON('["navigation","staff","research","persistence","goals"]'), matrix.suite)
+        if: contains(fromJSON('["navigation","staff","research","persistence","goals","career"]'), matrix.suite)
         run: echo "BROWSER_DEBS=noble-playwright-1.58.0-${ImageVersion}" >> "$GITHUB_ENV"
       - name: Reuse Firefox and WebKit dependency downloads
         if: env.BROWSER_DEBS
@@ -143,6 +143,9 @@ jobs:
           python tests/guide-stages.py
           python tests/chapter-desk.py
           python tests/workshop-widgets.py
+      - name: Follow the career from independence to the title and keepsakes
+        if: matrix.suite == 'career'
+        run: |
           python tests/independence.py
           python tests/growth.py
           python tests/empire.py
