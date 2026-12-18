@@ -194,3 +194,102 @@ test('machine, infrastructure and upgrade records survive removal of their subje
     old.editions.pages.filter(e=>e.kind==='machine').length
   `),53)
 })
+
+test('only front pages interrupt, full batches include every milestone and archives keep the original photograph',()=>{
+  const results=model(`
+    let s=startShift({directorName:"O'Neil",companyName:'Frosch & Töchter'})
+    editionOutput(s,0,null,undefined,1010)
+    editionOutput(s,9,plantAt(s,4))
+    editionOutput(s,9)
+    const b=s.editions
+    const machine=s.presses[0]
+    machine.retrofit={stage:2,months:[0]}
+    printMachine(s,machine)
+    machine.retrofit.months.push(1)
+    delete machine.retrofit
+    const offer=printExtra(s,'offering',{amount:19.8,shares:25})
+    printExtra(s,'offering',{amount:25,shares:51})
+    printExtra(s,'research',{tech:1})
+    printExtra(s,'research',{tech:1})
+    printExtra(s,'research',{tech:0})
+    const after=deserialize(serialize(s)).editions.pages
+    if(after[1].debut!==0||after[4].months.length!==1||after[4].benefit.nextRate!==1.15||
+      !frontEdition(offer,0)||after[5].amount!==19.8) throw Error('Changed evidence')
+    after.map(p=>[p.kind,p.qty||0,printedMonth(p)].join('/'))
+  `)
+  assert.deepEqual([...results],['product/1/0','product/100/1','product/1000/1','product/1/1','upgrade/0/1',
+    'offering/0/0','research/0/0','research/0/1'])
+})
+
+test('a later plant takeover, a new product or a director change cannot rewrite a closed quarter',()=>{
+  const results=model(`
+    const s=startShift()
+    s.month=3
+    const plant=plantAt(s,4)
+    plant.owned=true
+    const site=careerSite(plant)
+    const opening={key:'secondSite',month:3,...site}
+    printCareerFeature(s,opening)
+    printCareerFeature(s,opening)
+    const months=[0,1,2].map(month=>({month,net:6}))
+    const pair=[{...site,director:'Otto',amount:18,months},
+      {site:5,works:'Lange Bank',director:'Leni',amount:18,months}]
+    printCareerFeature(s,{key:'managedPair',month:3,pair})
+    printCareerFeature(s,{key:'siteProfit',month:3,...site,months,amount:18})
+    const shipment={lot:17,stage:'consumed',product:9,target:10,from:4,to:0,material:9,consumed:1}
+    printCareerFeature(s,{key:'chain',month:3,...site,shipment})
+    shipment.target=12
+    pair[0].director='Ruth'
+    months[1].net=-10
+    plant.owned=false
+    const pages=s.editions.pages
+    validateEditions(s,()=>{throw Error('Rejected frozen records')})
+    ;[pages.length,pages[0].eventId===opening.eventId,pages[1].pair[0].director,pages[2].months[1].net,
+      pages[3].target,pages[3].targetName,pages[3].sourceName]
+  `)
+  assert.deepEqual([...results],[4,true,'Otto',6,10,'Stammwerk','Sägewerk Ast & Rein'])
+})
+
+test('an operational branch has one opening even when the ordinary inauguration hook follows',()=>{
+  const result=model(`
+    const s=startShift()
+    const p={id:100,product:9,builtMonth:0,owned:true,shares:100}
+    s.network.branches=[p]
+    printCareerFeature(s,{key:'secondSite',month:0,...careerSite(p)})
+    printExtra(s,'branch',{site:100,product:9})
+    printCareerFeature(s,{key:'secondSite',month:0,...careerSite(plantAt(s,4))})
+    ;[s.editions.pages.length,s.editions.pages[0].kind,s.editions.pages[0].town]
+  `)
+  assert.deepEqual([...result],[1,'opening','Lindenau'])
+})
+
+test('a settlement is not a return to work, and financing cannot erase a loss',()=>{
+  const result=model(`
+    let s=startShift()
+    s.strike=1
+    printStrikeSettlement(s,'Eva',unionOffer(s,'meal'))
+    s.strike=0
+    s=deserialize(serialize(s))
+    if(s.editions.pages.length||s.editions.settlement.name!=='Eva') throw Error('Premature return')
+    editionOutput(s,9,plantAt(s,4))
+    editionOutput(s,0)
+    editionOutput(s,0)
+    s.month=6
+    s.history=[2,2,2,-1,-1,-1].map((profit,i)=>({month:5-i,profit,operating:i===1?0:profit}))
+    const close=()=>printCompanyFeatures(s,s.history[0])
+    close()
+    if(s.editions.pages.some(e=>e.kind==='recovery')) throw Error('Finance counted')
+    s.history[1].operating=2
+    close()
+    close()
+    s.milestones.push('chef-stein','chef-kupfer','chef-gold')
+    printCompanyFeatures(s,null,tributes.at(-1))
+    s.month=900
+    s.milestones.push('Jubiläum')
+    printCompanyFeatures(s)
+    printCompanyFeatures(s)
+    validateEditions(s,()=>{throw Error('Invalid records')})
+    s.editions.pages.map(p=>p.kind)
+  `)
+  assert.deepEqual([...result],['resumption','product','recovery','statue','jubilee'])
+})

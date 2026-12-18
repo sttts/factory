@@ -391,9 +391,80 @@ def proofs(browser):
     page.close()
 
 
+def feature_pages(browser):
+    """Check editorial evidence, all thirteen new scenes and navigation in the portable game."""
+    page = browser.new_page(viewport={'width': 360, 'height': 820}, locale='de-DE', has_touch=True)
+    page.goto(url, timeout=30000)
+    found_workshop(page, 'Frosch & Töchter')
+    page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
+    count = page.evaluate(r"""()=>{
+        frame=()=>{}
+        const s=state
+        s.editions=editionBook()
+        s.month=3
+        s.time=MONTH*3
+        publish(s)
+        const site={...careerSite(plantAt(s,4)),shares:51,town:siteFor(plantAt(s,4)).town}
+        const months=[0,1,2].map(month=>({month,net:6}))
+        printCareerFeature(s,{key:'secondSite',...site,directorName:'Greta'})
+        printCareerFeature(s,{key:'siteProfit',...site,amount:18,months})
+        printCareerFeature(s,{key:'managedPair',pair:[{...site,director:'Otto',amount:18,months},
+            {site:5,works:'Lange Bank',director:'Leni',amount:18,months}]})
+        printCareerFeature(s,{key:'chain',...site,shipment:{product:9,target:10,from:4,to:0,stage:'consumed'}})
+        printExtra(s,'offering',{amount:125,shares:25})
+        printExtra(s,'statue',{previous:'Kupferstatue'})
+        printExtra(s,'resumption',{product:0,signed:2,deal:'bonus',name:'Eva'})
+        printExtra(s,'recovery',{results:[-1,-1,-1,1,1,1]})
+        printExtra(s,'takeover',{...site,rival:{site:4,month:2,units:42},contest:1})
+        printExtra(s,'marketLead',{product:9,rival:'Ast & Rein',from:0,through:2,gap:3})
+        printExtra(s,'magnate',{qty:7,decisive:site,site:4})
+        const pages=s.editions.pages
+        const title=pages.at(-1),selected={}
+        if(!editionInsert(s,selected,3)||pages[selected.extraPage]!==title) throw Error('Wrong headline')
+        const alt=startShift()
+        printExtra(alt,'opening',{site:100,works:'Lindenau',town:'Lindenau',product:9,shares:100})
+        pages.push(alt.editions.pages[0])
+        const keepsakes=[{month:1,key:'product',product:9},{month:2,key:'invoice',customer:'Lange Bank',product:10}]
+        printExtra(s,'jubilee',{month:900,product:9,keepsakes})
+        const proof=document.createElement('section')
+        const before=JSON.stringify(pages)
+        for(const code of Object.keys(languageNames)) {
+            setLanguage(code)
+            for(const [index,e] of pages.entries()) {
+                proof.innerHTML=illustratedExtra(s,index)
+                if(!proof.querySelector('.extra-photo')||/undefined|NaN|\{\d+\}/.test(proof.textContent))
+                    throw Error(code+' '+e.kind+' '+proof.textContent)
+                developPhoto(proof,s)
+                const c=proof.querySelector('canvas')
+                if(c&&!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)) throw Error(e.kind)
+            }
+        }
+        setLanguage('de')
+        if(before!==JSON.stringify(pages)) throw Error('Archive changed')
+        const total=new Set(pages.map(e=>e.kind)).size
+        pages.splice(-2)
+        bookmarkPaper(title.month)
+        openPanel('paper',title)
+        return total
+    }""")
+    assert count == 13
+    paper = page.locator('#win-paper')
+    story = paper.locator('.extra-story')
+    assert all(t in story.inner_text() for t in ('Factory Tycoon', '51 %', 'Hilde'))
+    assert story.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    if '--capture' in sys.argv:
+        page.screenshot(path='/tmp/ed-tycoon-phone.png')
+    paper.locator('.extra-link [data-action="visit:4"]').tap()
+    page.locator('#win-plant').wait_for()
+    page.locator('#win-plant [data-action="close"]').first.tap()
+    assert story.is_visible() and 'Factory Tycoon' in story.inner_text()
+    page.close()
+
+
 with sync_playwright() as pw:
     for engine in ([pw.chromium, pw.firefox, pw.webkit] if '--all' in sys.argv else [pw.chromium]):
         with engine.launch() as browser:
+            feature_pages(browser)
             exercise(browser, False)
             exercise(browser, True)
             sawmill(browser)

@@ -73,7 +73,10 @@ function prepareEdition(s,e,pages) {
     const path=retrofitPath(s,printedTool(e)),part=path[e.months.length],old=path[e.months.length-1]
     if(part) e.benefit={rate:old.rate,nextRate:part.rate,wear:old.wear,nextWear:part.wear}
   }
-  if(!frontStories.includes(e.kind)) e.release??=e.month+1
+  if(!frontStories.includes(e.kind)) {
+    const justClosed=['siteProfit','marketLead','managedPair'].includes(e.kind)&&s.news[0]?.month<e.month
+    e.release??=justClosed?e.month:e.month+1
+  }
   return true
 }
 let onEdition
@@ -97,8 +100,8 @@ function printExtra(s,kind,details) {
 // The ledger owns the qualification rules. Never recompute a historical result from today's portfolio.
 function printCareerFeature(s,event) {
   const key=event.key
-  if(!careerFeatures.includes(key)) return
-  const {month,time,key:source,customer,...facts}=structuredClone(event)
+  if(!careerFeatures.includes(key)||s.trial||s.design||s.lost) return
+  const {month,key:source,...facts}=structuredClone(event)
   facts.earned=month
   let kind=key
   if(key==='secondSite') {
@@ -129,7 +132,7 @@ function printRivalTakeover(s,p) {
   const rival=marketLeadMonth(s,product,s.month-1)
   if(!rival?.qty||!rival.units||rival.site!==p.id) return
   const past=s.achievements?.marketLead
-  const contest=past?.product===product&&past.rival===rival.rival?past.through:undefined
+  const contest=past?.product===product&&past.races?.at(-1)?.site===p.id?past.through:undefined
   printExtra(s,'takeover',{...careerSite(p),rival,contest})
 }
 
@@ -143,8 +146,8 @@ function printStrikeSettlement(s,name,offer) {
 // At the monthly press deadline the last three gains must follow a documented losing spell.
 function printCompanyFeatures(s,closed,gift) {
   if(s.trial||s.design||s.lost) return
-  if(s.month===900&&!s.milestones.includes('Jubiläum')) {
-    s.milestones.push('Jubiläum')
+  if(s.month===900&&!s.editions?.pages.some(e=>e.kind==='jubilee')) {
+    if(!s.milestones.includes('Jubiläum')) s.milestones.push('Jubiläum')
     const memories=Object.values(s.achievements||{}).filter(e=>e.month<s.month&&
       ['product','invoice','thousand','invention','magnate','anniversary','retrofit','branch'].includes(e.key))
     const keepsakes=[...new Set([memories[0],memories.at(-1)])].filter(Boolean)
@@ -155,10 +158,23 @@ function printCompanyFeatures(s,closed,gift) {
     const previous=tributes.slice(0,-1).findLast(t=>s.milestones.includes(t.art))?.name
     printExtra(s,'statue',{previous,release:s.month})
   }
-  if(!closed||closed.month!==s.month-1||s.history.length<6) return
-  const series=s.history.slice(0,6)
-  if(!series.every((m,i)=>m.month===closed.month-i&&!m.incomplete&&Math.round(m.operating*100)*(i<3?1:-1)>0)) return
-  printExtra(s,'recovery',{release:s.month,results:series.map(m=>m.operating).reverse()})
+  if(!closed||closed.month!==s.month-1||s.history.length<3) return
+  const signedQuarter=(start,sign)=>{
+    const entries=s.history.slice(start,start+3)
+    if(entries.length===3&&entries.every((m,i)=>m.month===closed.month-start-i&&!m.incomplete&&
+      Math.round(m.operating*100)*sign>0)) return entries.map(m=>m.operating).reverse()
+  }
+  const b=s.editions??=editionBook(true)
+  const losses=signedQuarter(0,-1)
+  if(losses) b.losses={month:closed.month,results:losses}
+  const gains=signedQuarter(0,1)
+  if(!gains) return
+
+  // A break-even month after the slump moves the recovery date but cannot erase the losses.
+  const prior=b.losses||{month:closed.month-3,results:signedQuarter(3,-1)}
+  if(!prior.results||prior.month>closed.month-3) return
+  printExtra(s,'recovery',{release:s.month,lostThrough:prior.month,results:[...prior.results,...gains]})
+  delete b.losses
 }
 
 // Both packing desks and the last process in a neighbour's works hand over finished pieces.
@@ -236,12 +252,16 @@ function validateEditions(s,fail) {
   const positiveQuarter=p=>Number.isFinite(p?.amount)&&p.amount>0&&Array.isArray(p.months)&&p.months.length===3&&
     p.months.every(m=>whole(m?.month)&&Number.isFinite(m.net))
   if(b.settlement!==undefined&&(!dict(b.settlement)||!validSettlement(b.settlement))) fail()
+  if(b.losses!==undefined&&(!whole(b.losses?.month)||b.losses.month>=s.month||
+    !Array.isArray(b.losses.results)||b.losses.results.length!==3||!b.losses.results.every(n=>Number.isFinite(n)&&n<0))) fail()
   let month=0
   for(const e of b.pages) {
     if(!dict(e)||!whole(e.month)||e.month<month||e.month>s.month||!validName('companyName',e.companyName)) fail()
     month=e.month
     if(e.release!==undefined&&e.release!==month&&e.release!==month+1||e.works!==undefined&&!name(e.works)||
       e.eventId!==undefined&&!name(e.eventId)) fail()
+    if(e.debut!==undefined&&(!whole(e.debut)||e.debut>month)||e.author!==undefined&&!name(e.author)||
+      e.benefit!==undefined&&['rate','nextRate','wear','nextWear'].some(k=>!Number.isFinite(e.benefit?.[k])||e.benefit[k]<=0)) fail()
     if(e.site!==undefined&&!whole(e.site)||e.model!==undefined&&(!product(e.product)||modelCards.get(e.model)?.product!==e.product)) fail()
     switch(e.kind) {
       case 'offering':
@@ -262,18 +282,20 @@ function validateEditions(s,fail) {
           e.pair[0].site===e.pair[1].site) fail()
         break
       case 'marketLead':
-        if(!product(e.product)||!whole(e.from)||e.through!==e.from+2||!name(e.rival)||!Array.isArray(e.races)||
-          e.races.length!==3||!e.races.every(r=>whole(r?.month)&&whole(r.qty)&&whole(r.units)&&r.qty>r.units)) fail()
+        if(!product(e.product)||!whole(e.from)||e.through!==e.from+2||!name(e.rival)||!whole(e.gap)||!e.gap||!Array.isArray(e.races)||
+          e.races.length!==3||!e.races.every((r,i)=>r?.month===e.from+i&&whole(r.qty)&&whole(r.units)&&r.qty>r.units)) fail()
         break
       case 'takeover':
-        if(!product(e.product)||!whole(e.site)||e.rival?.site!==e.site||!whole(e.rival.units)||!e.rival.units) fail()
+        if(!product(e.product)||!whole(e.site)||e.rival?.site!==e.site||!whole(e.rival.units)||!e.rival.units||!whole(e.rival.month)) fail()
         break
       case 'jubilee':
         if(e.month!==900||!product(e.product)||!Array.isArray(e.keepsakes)||e.keepsakes.length>2||
-          !e.keepsakes.every(m=>whole(m?.month)&&m.month<900&&product(m.product)&&knownAchievement(m.key))) fail()
+          !e.keepsakes.every(m=>whole(m?.month)&&m.month<900&&product(m.product)&&knownAchievement(m.key)&&
+          (m.tech==null||whole(m.tech)&&techniques[m.tech]))) fail()
         break
       case 'chain':
-        if(!product(e.product)||!product(e.target)||e.raw&&!product(e.shipment?.material)||!name(e.sourceName)||!name(e.targetName)||
+        if(!product(e.product)||!product(e.target)||e.raw&&!product(e.shipment?.material)||
+          !name(e.sourceName)||!name(e.targetName)||
           e.shipment?.stage!=='consumed'||e.shipment.from===e.shipment.to) fail()
         break
       case 'resumption':
@@ -313,7 +335,7 @@ function validateEditions(s,fail) {
       case 'patent':
         if(typeof e.key!=='string'||!(e.key[0]==='m'?tool(e.key.slice(1)):
           /^p\d+$/.test(e.key)?product(+e.key.slice(1)):/^t\d+$/.test(e.key)&&techniques[+e.key.slice(1)])) fail()
-        if(e.author!==undefined&&!name(e.author)||e.expiry!==undefined&&e.expiry!==month+patentTerm||
+        if(e.expiry!==undefined&&e.expiry!==month+patentTerm||
           e.counsel!==undefined&&(!Array.isArray(e.counsel)||!e.counsel.every(n=>lawyers.includes(n)))) fail()
         break
       default: fail()

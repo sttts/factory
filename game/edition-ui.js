@@ -196,10 +196,8 @@ function featureArticle(e) {
   const date=m=>tr(dateAt(m)),cash=n=>tr(unitMark(n))
   const product=id=>tr(products[id].name)
   const caption=(...values)=>values.filter(Boolean).join(' · ')
-  const stake=h=>caption(tr(h.works),h.shares+' %')
   const works=tr(e.works||'')
-  const months=m=>[...m].sort((a,b)=>a.month-b.month).map(r=>date(r.month))
-  const period=m=>months(m)[0]+' – '+months(m).at(-1)
+  const period=m=>date(m[0].month)+' – '+date(m.at(-1).month)
   const line=(...args)=>articleLine(e.kind,1,...args)
   let stamp,lead,quote=2
   switch(e.kind) {
@@ -217,7 +215,7 @@ function featureArticle(e) {
       break
     case 'magnate':
       stamp='Factory Tycoon'
-      lead=caption(line(),e.decisive&&stake(e.decisive))
+      lead=line()
       break
     case 'jubilee':
       stamp='1950 – 2025'
@@ -285,8 +283,9 @@ function editionLink(s,e) {
   if(e.kind==='recovery') return link('Firmenkasse','account')
   if(e.kind==='resumption') return link('Gewerkschaft','union')
   if(e.kind==='jubilee') return link('Chronik','archive')
+  if(e.kind==='managedPair') return e.pair.map(p=>button(properName(tr(p.works)),'visit:'+p.site)).join(' ')
   if(e.site&&plantAt(s,e.site)) return button(properName(tr(e.works||editionSite(s,e.site))),'visit:'+e.site)
-  if(e.product!=null&&!e.raw) return button(products[e.product].name,'catalog:'+e.product)
+  if(e.product!=null&&!e.raw&&e.kind!=='magnate') return button(products[e.product].name,'catalog:'+e.product)
   return ''
 }
 function illustratedExtra(s,index) {
@@ -294,11 +293,13 @@ function illustratedExtra(s,index) {
   const feature=Object.hasOwn(featurePlates,e.kind)
   const article=feature?featureArticle(e):null
   const [stamp,headline]=article?[article.stamp,article.headline]:editionHeading(e,legacy)
-  const credit=[e.author,e.model&&tr(modelLabel(e.model)),e.site&&tr(e.works||editionSite(s,e.site))].filter(Boolean).join(' · ')
+  const place=e.decisive?tr(e.decisive.works)+' · '+e.decisive.shares+' %':
+    e.site&&!['siteProfit','chain','takeover','secondSite'].includes(e.kind)&&tr(e.works||editionSite(s,e.site))
+  const credit=[e.author,e.model&&tr(modelLabel(e.model)),place].filter(Boolean).join(' · ')
   const evidence=article?.lead||editionEvidence(e)
   const copy=article?.quote||editionCopy(pages,index)
   const action=editionLink(s,e)
-  return '<span class="extra-story" translate="no"><span class="extra-kicker">'+properName(tr(stamp))+'</span>'+
+  return '<span class="extra-story" translate="no"><span class="extra-kicker">'+properName(article?stamp:tr(stamp))+'</span>'+
     '<strong>'+properName(headline)+'</strong>'+(feature?featurePhoto(e,index):editionPhoto(e,index))+
     '<small>'+properName(e.companyName)+(credit?' · '+properName(credit):'')+'</small>'+
     (evidence?'<span class="extra-lead">'+properName(evidence)+'</span>':'')+
