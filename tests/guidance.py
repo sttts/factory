@@ -148,9 +148,9 @@ def check_reading_time(browser, errors):
     # Read the first tin before Hilde. The pause does not spend the remaining exploration time.
     js("""()=>{
         frame=()=>{}
+        setSpeed(1)
         const now=performance.now()+2000
         performance.now=()=>now
-        setSpeed(1)
         updateUI(true)
     }""")
     assert js("!clockRunning() && !!specialReading() && officeCard.hidden")

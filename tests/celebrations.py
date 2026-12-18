@@ -180,7 +180,7 @@ def check(browser, touch):
         careerFirst(state,'employer',{percent:84})
         updateUI(true)
     }""")
-    js("()=>{const now=performance.now()+2000;performance.now=()=>now;setSpeed(1);updateUI(true)}")
+    js("()=>{setSpeed(1);const now=performance.now()+2000;performance.now=()=>now;updateUI(true)}")
     assert js("!!specialReading() && !clockRunning() && partyCard.hidden && issue===840")
     click('#win-paper [data-action=close]')
     js('setSpeed(0);advanceWindowClock(state,60)')

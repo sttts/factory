@@ -218,6 +218,10 @@ function readPaper(month,opening=false) {
 function checkpointMonth() {
   if(state.month===savedMonth||state.lost) return
   savedMonth=state.month
+
+  // Yesterday's world news keeps its bookmark, but cannot block today's invitations.
+  const pending=editionDesks.get(state)
+  if(pending?.month!=null&&pending.month!==savedMonth) editionDesks.delete(state)
   if(!savedMonth) return
   const n=state.news[0]
   if(n.month!==savedMonth||!n.extra) return
@@ -226,7 +230,7 @@ function checkpointMonth() {
   bookmarkPaper(n.month)
   if(editionDesks.get(state)?.pages) return
   if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
-  editionDesks.set(state,{month:n.month,ready:readingNow()})
+  editionDesks.set(state,{month:n.month})
   deliverWaitingPaper(state)
 }
 
@@ -906,6 +910,7 @@ function setSpeed(n) {
   sceneDirty=true
   sampleStart=nextPaint=0
   speed=state.lost?0:n
+  pausePress(!speed)
   for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
 }
 document.addEventListener('click',e=>{

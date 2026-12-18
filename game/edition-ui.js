@@ -356,6 +356,19 @@ function turnExtra(win,index) {
 // The archive is append-only. A pending print run holds its article indices across reloads.
 const editionDesks=new WeakMap()
 const specialBreaks=new WeakMap()
+
+// Manual pause freezes delivery too, without freezing hover help and other reading timers.
+let pressStoppedAt=null,pressHeld=0
+function pressNow() {
+  return (pressStoppedAt??readingNow())-pressHeld
+}
+function pausePress(stopped) {
+  if(stopped) pressStoppedAt??=readingNow()
+  else if(pressStoppedAt!==null) {
+    pressHeld+=readingNow()-pressStoppedAt
+    pressStoppedAt=null
+  }
+}
 function specialReading() {
   // A map tool temporarily detaches the underlying windows from the DOM.
   const paper=document.getElementById('win-paper')
@@ -366,10 +379,10 @@ function specialReading() {
   }
 }
 function specialPriority(s) {
-  return !!editionDesks.get(s)?.pages&&readingNow()>=(specialBreaks.get(s)||0)
+  return !!speed&&!!editionDesks.get(s)?.pages&&pressNow()>=(specialBreaks.get(s)||0)
 }
 function savedPress(s) {
-  const now=readingNow(),desk=editionDesks.get(s)
+  const now=pressNow(),desk=editionDesks.get(s)
   const open=specialReading()
   const pages=desk?.pages||[]
   const remaining=deadline=>Math.max(0,Math.ceil((deadline??0)-now))
@@ -379,7 +392,7 @@ function savedPress(s) {
 }
 function restorePress(s,press) {
   if(!press) return
-  const now=readingNow()
+  const now=pressNow()
   if(press.gap&&!press.open) specialBreaks.set(s,now+press.gap)
   const pages=[...new Set([...(press.open||[]),...press.pages])]
   if(pages.length) editionDesks.set(s,{pages,ready:now+(press.open?0:press.delay)})
@@ -405,7 +418,7 @@ onEdition=(s,page)=>{
   // Keep the first printing deadline even when a whole production line opens together.
   let desk=editionDesks.get(s)
   if(!desk?.pages) {
-    desk={pages:[],ready:readingNow()+printDelay}
+    desk={pages:[],ready:pressNow()+printDelay}
     editionDesks.set(s,desk)
   }
   desk.pages.push(s.editions.pages.length-1)
@@ -422,8 +435,9 @@ function deliverWaitingPaper(s) {
   }
 
   // Preserve the reader's place. A pending extra has priority over the next optional prompt.
-  if(readingNow()<desk.ready||!focused||document.hidden||!clockRunning()||$('#win-paper')) return
-  if(special ? !specialPriority(s) : readingBreak(s)||s.patents?.popup) return
+  if(!focused||document.hidden||!clockRunning()||$('#win-paper')) return
+  if(special&&(!specialPriority(s)||pressNow()<desk.ready)) return
+  if(!special&&(readingBreak(s)||s.patents?.popup)) return
   if(pendingDecision(s)||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
   if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
 
@@ -431,7 +445,7 @@ function deliverWaitingPaper(s) {
   if(special) {
     const articles=s.editions.pages
     const bundle=desk.pages.sort((a,b)=>editionPriority(articles[b])-editionPriority(articles[a]))
-    specialBreaks.set(s,readingNow()+specialSpacing)
+    specialBreaks.set(s,pressNow()+specialSpacing)
     if(!officeCard.hidden) hideCall()
     if(bundle.some(i=>articles[i].month===unreadExtra)) bookmarkPaper(null)
     automaticWindow(s,'paper',{bundle,month:articles[bundle[0]].month})

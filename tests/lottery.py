@@ -65,13 +65,14 @@ def check(engine):
         paper.locator('[data-action="panel:kiosk"]').click()
         kiosk.locator('[data-action="lotto:stop"]').click()
         js("panels.replaceChildren();state.time=MONTH*2;monthEnd(state);updateUI(true)")
-        assert js('!state.lottery.ticket&&!state.lottery.auto')
+        assert js('!state.lottery.ticket&&!state.lottery.auto && editionDesks.get(state)?.month===2')
 
         # An October decline never spends cash or nags. The November counter still sells one ticket.
         october = """state.month=releaseMonth(1951,10);state.time=state.month*MONTH
             advanceWindowClock(state,12*60);setSpeed(1);updateUI(true);setSpeed(0)"""
         before = js('state.money')
         js(october)
+        assert js('!editionDesks.has(state) && unreadExtra===2')
         invite.locator('[data-action="lotto:pass"]').click()
         js(october)
         assert not invite.count() and js('state.money') == before

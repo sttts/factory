@@ -327,6 +327,20 @@ def modal_clocks(browser):
     assert notice.count()
     page.clock.fast_forward(1)
     assert not notice.count() and js("nextPaperTime-Date.now()===80000")
+
+    # A stopped game must not produce a different save simply because a delivery is pending.
+    js("setSpeed(0);printExtra(state,'research',{tech:10})")
+    waiting = js('decodeSave(snapshot()).session.press')
+    assert waiting['delay'] == 1800 and waiting['gap'] == 21800
+    page.clock.fast_forward(60000)
+    assert js('decodeSave(snapshot()).session.press') == waiting and not paper.count()
+    js("setSpeed(4)")
+    page.clock.fast_forward(21799)
+    js('updateUI(true)')
+    assert not paper.count()
+    page.clock.fast_forward(1)
+    js('updateUI(true)')
+    assert paper.is_visible() and js('speed===4 && !clockRunning()')
     page.close()
 
 
