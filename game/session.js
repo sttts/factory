@@ -26,7 +26,7 @@ function snapshot() {
 
   // A replaced company must never inherit an issue missing from its own archive.
   const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null
-  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,nextPaperMonth,nextPaperTime})
+  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,nextPaperMonth,nextPaperTime:paperDeadline()})
 }
 
 function storeResume(id,text) {

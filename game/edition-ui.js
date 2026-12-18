@@ -365,7 +365,7 @@ onEdition=(s,page)=>{
   // A line, its press and the packing table may all open at the same instant.
   const prior=editionDesks.get(s)?.page
   if(prior?.month===page.month&&editionPriority(prior)>=editionPriority(page)) page=prior
-  editionDesks.set(s,{page,month:page.month,ready:performance.now()+1800})
+  editionDesks.set(s,{page,month:page.month,ready:readingNow()+1800})
 }
 
 function deliverWaitingPaper(s) {
@@ -374,13 +374,13 @@ function deliverWaitingPaper(s) {
 
   // Reading another issue or losing the original story leaves at most a bookmark.
   const available=desk.page?s.editions?.pages.includes(desk.page):desk.month===unreadExtra
-  if(!available||s.lost||!automaticPaper||$('#win-paper')||s.month<nextPaperMonth||Date.now()<nextPaperTime) {
+  if(!available||s.lost||!automaticPaper||$('#win-paper')||s.month<nextPaperMonth||Date.now()<paperDeadline()) {
     editionDesks.delete(s)
     return
   }
 
   // Ordinary windows stay on the stack. Retry after a modal task or a map gesture ends.
-  if(performance.now()<desk.ready||!focused||document.hidden||!clockRunning()||readingBreak(s)) return
+  if(readingNow()<desk.ready||!focused||document.hidden||!clockRunning()||readingBreak(s)) return
   if(pendingDecision(s)||s.patents?.popup||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
   if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
   automaticWindow(s,'paper',desk.page??desk.month)

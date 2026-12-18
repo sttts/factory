@@ -170,6 +170,40 @@ function drawIcon(icon,key) {
 let automaticPaper=readSlot('paper-auto')!=='off'
 let unreadExtra=null
 let nextPaperMonth=0,nextPaperTime=0
+
+// Reading time follows the foreground desk, independently of simulation speed.
+let modalHold=null,heldMillis=0
+function readingNow() {
+  return (modalHold?.tick??performance.now())-heldMillis
+}
+
+// Save the existing wall-clock deadline with any ongoing interruption already credited.
+function paperDeadline() {
+  if(modalHold?.owner!==state||nextPaperTime<=modalHold.wall) return nextPaperTime
+  return nextPaperTime+Date.now()-modalHold.wall
+}
+
+// Nested dialogs and the planner share one hold. A manual pause leaves the desk readable.
+function syncReadingClock() {
+  const blocked=!!(floorPlan||briefingShelf.firstElementChild||guidancePaused(state)||$('dialog[open]'))
+  if(blocked===!!modalHold) return
+  if(blocked) modalHold={tick:performance.now(),wall:Date.now(),owner:state}
+  else {
+    nextPaperTime=paperDeadline()
+    last=performance.now()
+    heldMillis+=last-modalHold.tick
+    modalHold=null
+  }
+  armNoticeTimer(readingNow())
+}
+
+// Observe modal transitions even when the paused game has no frame to render.
+const modalChanges=new MutationObserver(syncReadingClock)
+for(const dialog of document.querySelectorAll('dialog')) modalChanges.observe(dialog,{attributeFilter:['open']})
+for(const el of [officeCard,callPause]) modalChanges.observe(el,{attributeFilter:['hidden']})
+for(const el of [panels,briefingShelf]) modalChanges.observe(el,{childList:true})
+modalChanges.observe(document.body,{attributeFilter:['class']})
+
 function bookmarkPaper(month) {
   unreadExtra=month
   $('header [data-panel=paper]').classList.toggle('unread',month!==null)
@@ -180,7 +214,7 @@ function readPaper(month,opening=false) {
   if(editionDesks.get(state)?.month===month) editionDesks.delete(state)
   if(month===unreadExtra) bookmarkPaper(null)
   nextPaperMonth=state.month+paperInterval
-  nextPaperTime=Date.now()+90000
+  nextPaperTime=(modalHold?.owner===state?modalHold.wall:Date.now())+90000
 }
 
 // Hidden tabs have no frame loop to notice the end of the month.
@@ -195,7 +229,7 @@ function checkpointMonth() {
   bookmarkPaper(n.month)
   if(editionDesks.get(state)?.page) return
   if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
-  editionDesks.set(state,{month:n.month,ready:performance.now()})
+  editionDesks.set(state,{month:n.month,ready:readingNow()})
   deliverWaitingPaper(state)
 }
 

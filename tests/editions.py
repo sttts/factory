@@ -247,10 +247,10 @@ def debut_over_window(browser, touch):
     js("""plan=>{
         nextPaperTime=nextPaperMonth=0
         printExtra(state,'patent',{key:'t10',author:'Ruth'})
+        const due=performance.now()+1800
+        performance.now=()=>due
         if(plan) openTool('plan')
         else showGames()
-        const due=editionDesks.get(state).ready
-        performance.now=()=>due
         updateUI(true)
     }""", touch)
     assert js("!clockRunning() && editionDesks.has(state) && !$('#win-paper')")
@@ -270,7 +270,7 @@ def debut_over_window(browser, touch):
         printExtra(state,'research',{tech:10})
         state.presses[0].health=18
         audit(state,'Qualitätsaudit')
-        const due=editionDesks.get(state).ready
+        const due=performance.now()+1800
         performance.now=()=>due
         updateUI(true)
     }""")
@@ -278,6 +278,54 @@ def debut_over_window(browser, touch):
     accept = page.locator('#decisionDesk [data-action="inspection:accept"]')
     accept.tap() if touch else accept.click()
     assert paper.is_visible() and js("!decisionDesk.open && state.guidance.quiet===60 && !editionDesks.has(state)")
+    page.close()
+
+
+def modal_clocks(browser):
+    """Only time spent outside blocking dialogs counts, including for a nested game menu."""
+    page = browser.new_page(locale='de-DE')
+    page.clock.install()
+    page.goto(url, timeout=30000)
+    found_workshop(page)
+    js = page.evaluate
+    js("frame=()=>{}")
+    page.clock.pause_at(js("Date.now()/1000")+2)
+    js("""()=>{
+        setHints('off')
+        setSpeed(4)
+        advanceWindowClock(state,90)
+        packedForRecord(state,0)
+        announce(state,'Umbau abgeschlossen.','info','archive','remodel')
+        updateUI(true)
+    }""")
+    paper = page.locator('#win-paper')
+    notice = page.locator('#notifications .notice').filter(has_text='Umbau abgeschlossen.')
+    assert notice.count() and not paper.count()
+    page.clock.fast_forward(700)
+    js("showGames()")
+    page.clock.fast_forward(30000)
+    js("$('#showAbout').click()")
+    page.clock.fast_forward(30000)
+    js("aboutGame.close()")
+    page.clock.fast_forward(30000)
+    js("games.close()")
+    page.clock.fast_forward(1099)
+    js("updateUI(true)")
+    assert not paper.count() and notice.count()
+    page.clock.fast_forward(1)
+    js("updateUI(true)")
+    assert paper.is_visible() and notice.count()
+
+    # Freezing the plan also preserves the cooldown saved for the next session.
+    js("act($('#win-paper'),'close');openTool('plan')")
+    page.clock.fast_forward(95000)
+    assert js("decodeSave(snapshot()).session.nextPaperTime-Date.now()===90000")
+    js("closePlanner(false)")
+    assert js("nextPaperTime-Date.now()===90000")
+    page.clock.fast_forward(8199)
+    assert notice.count()
+    page.clock.fast_forward(1)
+    assert not notice.count() and js("nextPaperTime-Date.now()===81800")
     page.close()
 
 
@@ -557,6 +605,7 @@ with sync_playwright() as pw:
             exercise(browser, True)
             debut_over_window(browser, False)
             debut_over_window(browser, True)
+            modal_clocks(browser)
             sawmill(browser)
             proofs(browser)
             print(engine.name, 'illustrated newspaper OK')

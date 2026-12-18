@@ -189,7 +189,7 @@ function toggleCallOptions(btn,keyboard) {
 
 function hideCall() {
   closeCallOptions()
-  officeCard.hidden=true
+  if(!officeCard.hidden) officeCard.hidden=true
   officeCard.last=null
   if(officeCard.token!==state.guidance?.call) releaseBorrowedPause()
 }
@@ -209,14 +209,14 @@ function releaseBorrowedPause() {
 
 function showCallTiming(paused,timed) {
   releaseBorrowedPause()
-  callPause.hidden=!paused
+  callPause.toggleAttribute('hidden',!paused)
   if(paused) callPause.title=tr('Spiel pausiert')
   callTimer.hidden=!timed
 }
 
 // Only running foreground time counts. Use the same remaining time for the bar and the departure.
 function knockExpired(v) {
-  const now=performance.now()
+  const now=readingNow()
   if(officeCard.visitor!==v) {
     officeCard.visitor=v
     officeCard.remaining=knockDuration
@@ -340,7 +340,7 @@ function updateGuidance(s,force=false) {
       cue('knock',.85)
     }
   }
-  officeCard.hidden=false
+  if(officeCard.hidden) officeCard.hidden=false
   officeCard.dataset.subject=subject
   if(officeCard.html===html&&officeCard.rendered===language) return
   officeCard.html=html

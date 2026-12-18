@@ -115,7 +115,7 @@ function postNotice(s,box,source,restoring=false) {
   const duration=opportunity?.end?null:readingTime[level]
   if(restoring&&duration) return
   const item={...source,source,level,order:++box.serial}
-  if(duration) item.until=performance.now()+duration
+  if(duration) item.until=readingNow()+duration
   if(level==='info'||level==='success'||panel==='archive') delete item.panel
   if(key.startsWith('counter:')) item.plantId=Number(key.slice(8))
   box.notes.delete(key)
@@ -355,11 +355,11 @@ function showAlarm(card,item,s) {
   }
 }
 
-// Hold just the card being read, including a batch of wins. Pausing the factory never pauses this clock.
+// Hover and keyboard focus hold this card in addition to any pause across the whole desk.
 function holdNotice(card,held) {
   const item=card.item
   if(!item) return
-  const now=performance.now()
+  const now=readingNow()
   for(const n of item.events||[item]) {
     if(!n.until) continue
     if(held&&n.held===undefined) n.held=now
@@ -533,15 +533,19 @@ nextNotice.onclick=()=>{
   shelf.scrollTop=next?.offsetTop||0
 }
 
-// One wall-clock wakeup also expires cards while paused. Fast forward never shortens reading time.
-function scheduleNotices(next,now) {
-  if(next===noticeDeadline) return
+// One wakeup for the first expiring card, disarmed while a modal task owns the desk.
+function armNoticeTimer(now) {
   clearTimeout(noticeTimer)
-  noticeDeadline=next
-  if(Number.isFinite(next)) noticeTimer=setTimeout(()=>{
+  if(!modalHold&&Number.isFinite(noticeDeadline)) noticeTimer=setTimeout(()=>{
     noticeDeadline=null
     updateUI(true)
-  },Math.ceil(next-now))
+  },Math.ceil(noticeDeadline-now))
+}
+
+function scheduleNotices(next,now) {
+  if(next===noticeDeadline) return
+  noticeDeadline=next
+  armNoticeTimer(now)
 }
 
 function updateNotices(s,report) {
@@ -550,7 +554,7 @@ function updateNotices(s,report) {
   }
   const box=inbox(s)
   const {notes:items,live,muted}=box
-  const now=performance.now()
+  const now=readingNow()
   let next=Infinity
   const boardChanged=box.board!==s.noticeBoard
   box.board=s.noticeBoard
