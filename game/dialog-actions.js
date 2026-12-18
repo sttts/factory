@@ -3,7 +3,7 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
-  'research','wageApply','orderRetrofit','refinance',
+  'research','wageApply','orderRetrofit','refinance','tenderBid',
   'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
@@ -95,6 +95,7 @@ function dialogIntent(btn,kind) {
 
 // A recommendation belongs to the current task. The same product appears in several different windows.
 const dialogSteps={
+  tender:'.tender-next button',
   lost:'[data-action="readVerdict"], .inside-page + .group [data-action="reset"]',
   career:'.goal-card[aria-current] [data-action=goalOpen]:last-child',
   guide:'.goal-select [data-action^="ambition:"], .guide-head ~ p + .group > button:first-child',

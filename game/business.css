@@ -441,9 +441,104 @@ footer:has(#dealPreview) { z-index:199 }
 #win-bank [data-fold=refinance] summary { font-weight:bold; color:#164863 }
 .receipt-cards { margin:5px 0 8px; text-align:right }
 .receipt-cards details { text-align:left }
-#win-tender .business-card { font:600 14px/1.15 "Trebuchet MS",system-ui,sans-serif; gap:5px }
-#win-tender .business-art { width:32px }
-#win-tender .business-card strong { font-size:14px }
-#win-tender .letter .group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
-#win-tender .letter .group button { font-size:13px; overflow-wrap:anywhere; padding-inline:4px }
+/* A single letter stays on the desk from the quote through the award. */
+.window.tender { width:min(452px,96vw) }
+#win-tender .content { container-type:inline-size; overflow-wrap:anywhere }
+#win-tender .bid-letter {
+  --paper-tone:#fff9e8;
+  position:relative; line-height:1.2; margin-bottom:10px; padding:9px 12px; border:1px solid #af8252; border-radius:6px;
+  background:linear-gradient(115deg,#fffcee 23%,#fff9e8 60%,var(--paper-tone));
+  box-shadow:0 3px #b0874b66,inset 0 0 0 3px #fdf4d7,inset 0 0 0 4px #d4ae784a;
+}
+.bid-letter::after {
+  content:""; position:absolute; right:-1px; bottom:-1px; width:18px; height:18px;
+  clip-path:polygon(100% 0,100% 100%,0 100%); background:linear-gradient(135deg,#fff6d2 49%,#b0976c 50%,#f7dfa3 59%,#ead39c 78%,#a57947 79%,#a57947 83%,#fff2d6 84%);
+}
+#win-tender .bid-letter.won { --paper-tone:#dcf2d5; --seal:#08734e }
+#win-tender .bid-letter.lost { --paper-tone:#ffcfbf; --seal:#b92e24 }
+.bid-heading,.bid-lot,.bid-legacy,.bid-hilde,.tender-next { display:flex; align-items:center; gap:9px }
+.bid-heading { border-bottom:3px double #b98959; padding-bottom:6px; font-size:clamp(17px,5cqw,22px) }
+.bid-heading svg { flex:none; width:clamp(42px,14cqw,62px) }
+.bid-heading small,.tender-next small,.bid-when,.bid-standing small { display:block; font:500 13px/1.2 "Trebuchet MS",system-ui,sans-serif; color:#744824 }
+.bid-heading small { margin-top:3px }
+.bid-lot { padding-top:6px }
+#win-tender .business-card {
+  flex:1; min-width:0; margin:0; padding:0; border:none; background:none; gap:7px;
+  font:700 clamp(15px,4.35cqw,20px)/1.16 "Trebuchet MS",system-ui,sans-serif;
+}
+#win-tender .business-art { width:clamp(47px,20cqw,94px) }
+#win-tender .business-art img { max-height:80px }
+#win-tender .business-card small { font-size:clamp(13px,3.8cqw,17px); line-height:1.28 }
+#win-tender .business-card small>span { display:block }
+#win-tender .business-card small>span:last-child { color:#754827 }
+.bid-stamp { position:relative; flex:0 0 31%; container-type:inline-size; transform:rotate(-11deg); color:var(--seal); mix-blend-mode:multiply }
+.bid-stamp svg { display:block; width:100% }
+.bid-stamp b {
+  position:absolute; top:62.6%; transform:translateY(-50%); left:0; right:0; text-align:center;
+  font:900 14cqw/1 Arial,sans-serif; letter-spacing:-.3px; -webkit-text-stroke:.35px;
+}
+.bid-letter.lost .bid-stamp b { font-size:15cqw; letter-spacing:.4px }
+@media (prefers-reduced-motion:no-preference) {
+  .bid-stamp { animation:bid-ink .24s ease-out }
+}
+@keyframes bid-ink {
+  from { opacity:0; transform:scale(1.3) rotate(-17deg) }
+  75% { opacity:1; transform:scale(.94) rotate(-11deg) }
+}
+.bid-hilde { margin:12px 0 10px }
+.bid-hilde .hilde-portrait { flex:0 0 clamp(53px,15cqw,72px); border-radius:48% 48% 9px 9px }
+.bid-hilde b { color:#81391e }
+#win-tender .bid-hilde p { margin:2px 0 0; font:italic clamp(14px,3.9cqw,17px)/1.2 Georgia,serif }
+
+/* The two records refer to one moment. Only the buyer's own history sits next to the medal. */
+.bid-standing { display:grid; grid-template-columns:1fr 1fr; border-block:1px solid #bd975d; padding:7px 0 }
+.bid-standing details { display:contents }
+.bid-standing details::details-content { grid-column:1/-1; grid-row:2 }
+.bid-standing summary,#win-tender .bid-standing button {
+  display:flex; gap:5px; align-items:center; justify-content:flex-start; font-size:clamp(13px,3.55cqw,16px);
+  text-align:left; line-height:1.1; color:#164863; cursor:pointer; padding:3px; min-height:46px;
+}
+.bid-standing summary::-webkit-details-marker { display:none }
+.bid-standing summary b::after { content:" ▸" }
+.bid-standing details[open] summary b::after { content:" ▾" }
+.bid-standing button b::after { content:" ›" }
+#win-tender .bid-standing button { grid-column:2; grid-row:1; min-width:0; background:none; border:none; box-shadow:none; border-left:1px solid #bb9154; border-radius:0 }
+.bid-standing summary:hover,#win-tender .bid-standing button:hover { background:#fffbe2 }
+.bid-standing svg { flex:none; width:clamp(28px,10cqw,42px) }
+.bid-standing small { font-size:clamp(12px,3.25cqw,14px); margin-top:3px }
+.bid-meter { display:block; height:8px; border-radius:2px; overflow:hidden; background:#d7c8a9; position:relative; margin-top:4px }
+.bid-meter i { display:block; height:100%; background:linear-gradient(#ffca30,#cc8514) }
+.bid-meter::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#fff1c8 calc(10% - 2px) 10%) }
+.bid-rules { grid-column:1/-1; margin-top:8px; padding:3px 8px; background:#fffae5; border:1px solid #bc975c; border-radius:5px; font-size:14px }
+.bid-when { margin-top:3px; text-align:center; font-size:12px }
+.bid-offers { margin-top:10px }
+#win-tender .bid-offers .group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+#win-tender .bid-offers button { font-size:13px; overflow-wrap:anywhere; padding-inline:3px; min-height:46px }
+.bid-offers button strong { font-size:16px }
+.bid-offers+p { font-size:13px }
+
+/* Both bids use the same point scale. Exact amounts are also present as text. */
+.bid-score { border-bottom:1px solid #bd975d; font-size:14px }
+.bid-score summary { cursor:pointer; padding:10px 0; color:#105752; font-weight:bold; font-size:15px }
+.bid-bands { display:flex; overflow:hidden; height:10px; background:#e4d7ba; border-radius:3px }
+.bid-bands i,.bid-key span::before { background:var(--point) }
+.bid-bands .rival { --point:#815e54 }
+.bid-score .renown { --point:#c57c12 }
+.bid-score .loyal { --point:#148471 }
+.bid-score .rebate { --point:#367ba9 }
+.bid-key { display:flex; flex-wrap:wrap; gap:3px 10px; margin-block:8px; font-size:13px }
+.bid-key span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px }
+.tender-next { margin:10px 1px 3px; gap:6px }
+.tender-next svg { flex:none; width:clamp(27px,9cqw,39px) }
+.tender-next button { flex:none; margin-left:auto; min-height:38px; max-width:53% }
+.tender-next small { margin-bottom:2px }
+.client-track { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--ink); margin-top:3px }
+.client-track i { height:6px; flex:1; border-radius:2px; background:linear-gradient(to right,#137858 var(--timely),#ae3823 var(--timely)) }
+@container (max-width:320px) {
+  #win-tender .bid-letter { padding:8px }
+  #win-tender .business-art { width:44px }
+  .bid-lot { gap:3px }
+  .tender-next small { font-size:12px }
+  #win-tender .tender-next button { padding-inline:4px; font-size:13px }
+}
 .window .offer-slip .sales-flags .loss,.window .offer-slip .quote-risk { color:#9a3016 }

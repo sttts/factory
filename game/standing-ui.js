@@ -35,13 +35,19 @@ function standingRemedies(s,o) {
       link('Zum Auftragsbuch','order'))+'</div>'
 }
 
+function timelyRecord({orders,late}) {
+  return orders?(orders-late)+' von '+orders+' pünktlich':'Erstauftrag'
+}
+
 function clientsPanel(s) {
   const clients=Object.entries(s.network.clients)
   if(!clients.length) return buyerMail(s)+paragraph('Noch keine Aufträge abgerechnet.')+link('Kundenanfragen','product')
   const cards=clients.map(([name,client],index)=>{
     const c=client.contract
     const missed=[s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length
-    const header=clientLabel(name)+(c?' · Liefervertrag':client.orders>=2?' · Stammkunde':'')
+    const header=clientLabel(name)+(c?' · Liefervertrag':client.orders>=2?' · Stammkunde':'')+
+      '<span class="client-track">'+timelyRecord(client)+(client.orders?
+        '<i aria-hidden="true" style="--timely:'+reliability(client)+'%"></i>':'')+'</span>'
     const terms=c?agreementTerms(s,index,c):''
     const proposals=(c?['renew','negotiate']:['sign']).map(mode=>{
       const offer=standingQuote(s,name,mode)
@@ -52,13 +58,13 @@ function clientsPanel(s) {
       row(dateAt(h.month)+' · '+h.qty+' × '+products[h.product].name+brandHint(h.modelKey),mark(h.income)+(h.late?' · −'+mark(h.penalty):' · ✓'))).join('')
     return '<details class="client-card" data-fold="client-'+index+'"><summary>'+header+'</summary>'+
       (s.chronicle?diaryAside(s,e=>e.invoice!=null&&e.name===name):'')+
-      row('Zuverlässigkeit',reliability(client)+' % · '+(client.orders-client.late)+' von '+client.orders+' pünktlich')+
+      row('Zuverlässigkeit',reliability(client)+' %')+
       row('Reklamationen',client.late+missed)+
       (client.orders<2?paragraph('Ab der zweiten Lieferung ist ein Liefervertrag möglich.'):'')+
       terms+proposals+(c?.renewal?row('Vertrag unterzeichnet',dateAt(c.renewal.start)+' · '+unitMark(c.renewal.price)):'')+
       (record?'<hr><b>Letzte Geschäfte</b>'+record:'')+'</details>'
   })
-  return buyerMail(s)+cards.join('')+group(link('Zum Auftragsbuch','order'),link('Ausschreibungen','tender'))
+  return buyerMail(s)+paragraph('<b>Unsere Liefertreue</b>')+cards.join('')+group(link('Zum Auftragsbuch','order'),link('Ausschreibungen','tender'))
 }
 
 function standingWarning(o) {

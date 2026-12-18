@@ -158,6 +158,64 @@ test('Christmas rush fee is immediate, once only and separate from the full orde
   assert.deepEqual([...states],[true,true,true,true])
 })
 
+test('a tender receipt keeps the actual bid, opponent and customer history through price changes and reloads',()=>{
+  const results=model(`
+    const s=startShift(),n=s.network,t=tenderFor(s)
+    n.clients[t.name]={orders:2,late:1}
+    submitTender(s,5)
+    const b=n.tenderResult
+    const {loyalty,rebate,total}=tenderScore(b)
+    if(b.price!==tenderPrice(t,5)||b.price!==s.orderQueue[0].price||b.rival!==siteFor(n.plants[0]).name) throw Error('award')
+    n.reputation=0
+    n.clients[t.name].orders=6
+    s.prices[t.product]=1
+    submitTender(s,0)
+    const copy=deserialize(serialize(s))
+    const saved=copy.network.tenderResult
+    if(JSON.stringify(b)!==JSON.stringify(saved)||tenderFor(copy).price===saved.price) throw Error('receipt changed')
+    delete n.tenderResult
+    const legacy=deserialize(serialize(s))
+    submitTender(legacy,10)
+    ;[saved.reputation,saved.orders,saved.late,loyalty,rebate,total,saved.threshold,
+      legacy.network.decision===n.decision,legacy.orderQueue.length,!!legacy.network.tenderResult]
+  `)
+  assert.deepEqual([...results],[40,2,1,4,15,59,52,true,1,false])
+})
+
+test('tenders reject invalid offers, cap repeat business, award ties and never enqueue a lost lot',()=>{
+  const results=model(`
+    const s=startShift(),n=s.network,t=tenderFor(s)
+    n.clients[t.name]={orders:13,late:3}
+    n.reputation=39
+    submitTender(s,1)
+    if(n.tenderResult) throw Error('invalid discount')
+    submitTender(s,0)
+    const copy=deserialize(serialize(s))
+    const loss=copy.network.tenderResult
+    submitTender(copy,10)
+    const tie=startShift()
+    tie.network.reputation=52
+    submitTender(tie,0)
+    const next=startShift()
+    next.month=3
+    submitTender(next,10)
+    ;[tenderScore(loss).loyalty,tenderScore(loss).total,loss.price===t.price,copy.orderQueue.length,
+      tie.orderQueue.length,next.network.tenderResult.round,next.network.tenderResult.discount]
+  `)
+  assert.deepEqual([...results],[12,51,true,0,1,1,10])
+})
+
+test('a forged award cannot replace the customer, the point comparison or the delivery counts on reload',()=>{
+  for(const field of ['name=null','threshold=0','round=8','late=1','reputation=101','discount=-5','product=-1']) {
+    assert.throws(()=>model(`
+      const s=startShift()
+      submitTender(s,5)
+      s.network.tenderResult.${field}
+      deserialize(serialize(s))
+    `),/Dateiformat/,field)
+  }
+})
+
 test('Christmas premium, tender and reputation depend on actual deliveries and player choices',()=>{
   const r=model(`
     const a=startShift(),b=startShift()

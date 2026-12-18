@@ -79,6 +79,40 @@ Neue Halle|New hall|Nouvel atelier|Nuovo capannone|Nueva nave|新工場棟|新�
 Löhne und Material|Wages and materials|Salaires et matières|Salari e materiali|Sueldos y materiales|賃金・材料費|工资和材料
 `)
 
+// The award letter, its point breakdown and the buyer's own delivery record.
+registerLocale(`
+ZUSCHLAG|WON|RETENU|VINTA|GANADA|落札|中标
+ABSAGE|LOST|REFUSÉ|PERSA|PERDIDA|落選|未中标
+Abteilung Einkauf|Purchasing|Service achats|Ufficio acquisti|Compras|購買部|采购部
+Unsere Liefertreue|Our delivery record|Nos livraisons|Le nostre consegne|Nuestras entregas|納期の実績|我们的交货记录
+Bei diesem Kunden|For this customer|Chez ce client|Per questo cliente|Con este cliente|この顧客への納品|对此客户的交货
+Stand bei Angebotsabgabe|At the time of our bid|Lors de notre offre|Al momento dell’offerta|Al presentar la oferta|入札時の実績|投标时的数据
+Du startest mit 40 von 100 Punkten. Jeder Rufpunkt zählt bei der Vergabe.|You start with 40 out of 100 points. Each reputation point counts towards your bid.|Tu démarres avec 40 points sur 100. Chaque point de réputation compte pour ton offre.|Parti da 40 punti su 100. Ogni punto di reputazione conta nella gara.|Empiezas con 40 puntos de 100. Cada punto de reputación cuenta para tu oferta.|スタート時の評判は100点中40点。評判が1点上がると入札の評価も1点上がります。|初始声誉为 40 分，满分 100 分。每一点声誉都计入投标得分。
+Lieferfrist verpasst|Missed deadline|Livraison en retard|Consegna in ritardo|Entrega tardía|納期を過ぎる|逾期交货
+Nächste Ausschreibung|Next tender|Prochain appel d’offres|Prossima gara|Próxima licitación|次の入札|下次招标
+Zum Auftrag|View order|Voir la commande|Vedi ordine|Ver pedido|注文を見る|查看订单
+Auswärtiger Anbieter|Outside bidder|Concurrent extérieur|Offerente esterno|Licitador externo|市外の業者|外地供应商
+Unser Gebot|Our bid|Notre offre|La nostra offerta|Nuestra oferta|当社の入札|我方投标
+Warum haben wir gewonnen?|Why did we win?|Pourquoi avons-nous gagné ?|Perché abbiamo vinto?|¿Por qué hemos ganado?|なぜ落札できた？|我们为什么中标？
+Warum gewann {0}?|Why did {0} win?|Pourquoi {0} a gagné ?|Perché ha vinto {0}?|¿Por qué ganó {0}?|なぜ{0}が落札した？|为什么是{0}中标？
+{0} Punkte|{0} points|{0} points|{0} punti|{0} puntos|{0}点|{0} 分
+{0} Ruf|Reputation {0}|Réputation {0}|Reputazione {0}|Reputación {0}|評判 {0}|声誉 {0}
+{0} Kundenbindung|Repeat business {0}|Fidélité {0}|Fedeltà {0}|Fidelidad {0}|取引実績 {0}|合作记录 {0}
+{0} Nachlass|Discount {0}|Remise {0}|Sconto {0}|Descuento {0}|値引き {0}|折扣 {0}
+Jeder frühere Auftrag bei diesem Kunden bringt 2 Punkte, höchstens 12. Pro Prozent Nachlass gibt es 3 Punkte.|Each past order for this customer adds 2 points, up to 12. Each percent off adds 3 points.|Chaque commande passée avec ce client rapporte 2 points, jusqu’à 12. Chaque pour cent de remise en rapporte 3.|Ogni ordine precedente di questo cliente vale 2 punti, fino a 12. Ogni punto percentuale di sconto ne vale 3.|Cada pedido previo de este cliente suma 2 puntos, hasta 12. Cada punto porcentual de descuento suma 3.|この顧客の過去の注文1件につき2点、最大12点。値引き1％につき3点です。|这位客户以往的每笔订单加 2 分，最多加 12 分。每让利 1% 再加 3 分。
+`)
+
+// Hilde only suggests a discount that would really have won this tender.
+registerLocale(`
+Der Einkauf möchte einen guten Preis. Am liebsten unseren Einkaufspreis.|Their buyer wants a good price. Preferably the one we pay.|Les achats veulent un bon prix. De préférence notre prix d’achat.|L’ufficio acquisti vuole un buon prezzo. Magari quello che paghiamo noi.|Compras quiere un buen precio. A ser posible, el que pagamos nosotros.|先方の購買部はお得な値段をご希望です。できれば、うちの仕入れ値で。|对方采购部想要个好价钱。最好是咱们的进货价。
+Selbst mit zehn Prozent hätten wir verloren. Unser Ruf braucht ein paar pünktliche Lieferungen.|Even ten percent off wouldn’t have won it. Our reputation could use a few punctual deliveries.|Même avec dix pour cent, on aurait perdu. Quelques livraisons à l’heure feraient du bien à notre réputation.|Avremmo perso anche con il dieci per cento. Alla nostra reputazione servirebbe qualche consegna puntuale.|Habríamos perdido incluso con un diez por ciento. A nuestra reputación le vendrían bien unas entregas puntuales.|一割引きでも負けでしたよ。評判を立て直すには、まず何件か納期を守りましょう。|打九折也赢不了。想挽回点声誉，咱们得先按时交几笔货。
+{0} % Nachlass hätten gereicht. So reicht es nur für ein Dankeschön.|A {0}% discount would have done it. As it is, we get a thank-you note.|Avec {0} % de remise, on décrochait le marché. Là, on décroche un merci.|Con il {0}% di sconto ci davano l’ordine. Così ci danno solo un grazie.|Con un {0} % de descuento nos daban el pedido. Así solo nos dan las gracias.|{0}％引きなら注文が来ました。届いたのはお礼状だけです。|让利 {0}% 就能拿到订单。现在拿到的只有一句谢谢。
+Den Zuschlag gab es auch zum vollen Preis. Den Rabatt verbuche ich unter Geschenke.|We’d have won at full price. I’ll put the discount down as a gift.|Même au prix fort, on gagnait. Je passe la remise en cadeaux.|Avremmo vinto anche a prezzo pieno. Registro lo sconto alla voce regali.|Habríamos ganado al precio completo. Apuntaré el descuento en regalos.|定価でも落札できましたよ。お値引き分は贈答費にしておきます。|原价也能中标。这笔折扣我就记在礼品费里了。
+Voller Preis und trotzdem gewonnen. Soll ich den Rabattstempel einmotten?|Full price and we still won. Shall I mothball the discount stamp?|On gagne au prix fort. Je range le tampon des remises au grenier ?|Abbiamo vinto a prezzo pieno. Metto in naftalina il timbro degli sconti?|Ganamos al precio completo. ¿Guardo el sello de descuentos en el desván?|定価で落札です。値引きのハンコはお蔵入りでよろしいですか？|原价中标。打折的印章可以收起来了吧？
+Fünf Prozent hätten gereicht. Soll ich für die übrigen fünf eine Spendenquittung anfordern?|Five percent would have done it. Shall I ask for a donation receipt for the other five?|Cinq pour cent suffisaient. Je demande un reçu de don pour les cinq autres ?|Bastava il cinque per cento. Chiedo una ricevuta di beneficenza per l’altro cinque?|Bastaba con un cinco por ciento. ¿Pido un recibo de donación por el otro cinco?|5％引きで十分でしたよ。残りの5％は寄付の領収書をいただきますか？|让利 5% 就够了。另外 5% 要不要请他们开张捐款收据？
+Genau der nötige Nachlass. Den Rotstift können wir jetzt wieder wegschließen.|Just enough of a discount. We can lock up the red pencil again.|Juste ce qu’il fallait de remise. On peut remettre le crayon rouge sous clé.|Lo sconto giusto giusto. Ora possiamo rimettere sotto chiave la matita rossa.|El descuento justo. Ya podemos volver a guardar el lápiz rojo bajo llave.|値引きは必要最低限。赤鉛筆はまた金庫にしまっておきます。|折扣给得刚刚好。红笔又可以锁回保险柜了。
+`)
+
 // Fleet, customer tenders and Christmas delivery.
 registerLocale(`
 Fahrbereitschaft|Motor pool|Parc automobile|Parco mezzi|Parque móvil|配車係|车队调度

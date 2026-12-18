@@ -569,6 +569,40 @@ def check_tender_card(page):
             return picture.width>0 && picture.right+4<=label.left && getComputedStyle(icon).boxShadow==='none'
         }"""), width
 
+    # Keep the offer on screen after a binding choice, then take the player to that exact lot.
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    js = page.evaluate
+    win = page.locator('#win-tender')
+    js("""state.network.clients[tenderFor(state).name]={orders:2,late:0}
+          state.network.clients[customers[2]]={orders:3,late:2};updateUI(true)""")
+    assert win.locator('[data-action^="tenderBid:"][data-intent=accept]').count() == 3
+    assert '2 von 2 pünktlich' in win.inner_text() and js('customers[2]') not in win.inner_text()
+    win.locator('[data-action="tenderBid:5"]').click()
+    assert win.locator('.won .bid-stamp').inner_text() == 'ZUSCHLAG'
+    assert not win.locator('[data-action^="tenderBid:"]').count()
+    win.locator('.bid-score summary').click()
+    assert '59 Punkte' in win.inner_text() and '52 Punkte' in win.inner_text()
+    win.locator('.tender-next .primary-action').click()
+    assert js("document.querySelector('#win-order').expandedOrder===state.orderQueue[0]")
+    page.locator('#win-order .title [data-action=close]').click()
+    assert win.locator('.bid-score[open]').is_visible()
+
+    # The issuer's record belongs to the player. Losing adds no order and the full list lives in the file.
+    js("""panels.replaceChildren();state=startShift(state.identity)
+          state.network.clients[tenderFor(state).name]={orders:2,late:1}
+          state.network.clients[customers[2]]={orders:3,late:2};openPanel('tender')""")
+    page.set_viewport_size({'width': 360, 'height': 740})
+    win.locator('[data-action="tenderBid:0"]').click()
+    assert win.locator('.lost .bid-stamp').inner_text() == 'ABSAGE' and js('!state.orderQueue.length')
+    assert '5 % Nachlass' in win.inner_text()
+    win.locator('.bid-standing summary').click()
+    assert 'Feuerwehrspende' in win.inner_text()
+    win.locator('.bid-standing button').click()
+    records = page.locator('#win-clients .client-track')
+    assert [text.strip() for text in records.all_inner_texts()] == ['1 von 2 pünktlich', '1 von 3 pünktlich']
+    page.locator('#win-clients .title [data-action=close]').click()
+    assert win.locator('.bid-rules').is_visible()
+
 
 def check_research(page):
     js = page.evaluate

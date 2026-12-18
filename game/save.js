@@ -665,6 +665,16 @@ function validateDistrict(s,fail) {
      !Array.isArray(n.routes)||!Array.isArray(n.trips)||!Array.isArray(n.upgrades)||!Number.isFinite(n.reputation)) fail()
   validateCharters(s,fail)
   validateClients(s,n.clients,natural,fail)
+
+  // Older saves only have the printed decision. Never infer a historical bid from today's market.
+  if(n.tenderResult!==undefined) {
+    const b=n.tenderResult
+    if(!b||!natural(b.month)||b.month>s.month||b.round!==tenderRound(b)||b.round!==n.round||
+       !natural(b.product)||!products[b.product]||!natural(b.qty)||!b.qty||!natural(b.due)||b.due<b.month||
+       !Number.isFinite(b.price)||b.price<0||!tenderDiscounts.includes(b.discount)||!natural(b.threshold)||!b.threshold||
+       !natural(b.reputation)||b.reputation>100||!natural(b.orders)||!natural(b.late)||b.late>b.orders||
+       typeof b.name!=='string'||!b.name||typeof b.rival!=='string'||!b.rival) fail()
+  }
   if(n.traffic!==undefined) {
     const road=n.traffic
     if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>streetCarLimit) fail()

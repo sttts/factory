@@ -792,9 +792,11 @@ function customerResult(s,j,late) {
   }
 }
 
-// A tender competes against a local bid. Loyal customers put a premium on reliability.
+// The same three binding prices are available in every quarterly tender.
+const tenderDiscounts=[0,5,10]
+function tenderRound(s) { return Math.floor(s.month/3) }
 function tenderFor(s) {
-  const round=Math.floor(s.month/3)
+  const round=tenderRound(s)
   const eligible=s.skills.filter(id=>!dockMissing(s,id))
   const m=eligible[round%eligible.length]??0
   const buyers=currentBuyers(s)
@@ -805,23 +807,27 @@ function tenderFor(s) {
 }
 
 function tenderPrice(t,discount) { return Math.round(t.price*(100-discount))/100 }
+function tenderScore({reputation,orders,discount}) {
+  const loyalty=Math.min(12,orders*2),rebate=discount*3
+  return {loyalty,rebate,total:reputation+loyalty+rebate}
+}
+
+// Keep the signed quote and both sides of the comparison as they stood on the award date.
 function submitTender(s,discount) {
   const n=s.network,t=tenderFor(s)
-  if(n.round===t.round||s.lost) return
+  if(n.round===t.round||s.lost||!tenderDiscounts.includes(discount)) return
   n.round=t.round
-  const partner=n.clients[t.name]
+  const {orders=0,late=0}=n.clients[t.name]||{}
   const rivals=n.plants.filter(p=>!p.owned)
   const opponent=rivals[t.round%rivals.length]
-  const score=n.reputation+Math.min(12,(partner?.orders||0)*2)+discount*3
   const threshold=opponent?52+Math.round(Math.sin(t.round*4)*12):35
-  if(score<threshold) {
-    n.decision='Zuschlag an '+(opponent?siteFor(opponent).name:'einen auswärtigen Anbieter')+'.'
-  } else {
-    t.price=tenderPrice(t,discount)
-    selectOrder(s,t)
-    n.decision=t.name+' nimmt unser Angebot über '+unitMark(t.price)+' je Stück an.'
-  }
-  announce(s,n.decision,score<threshold?'warning':'success','tender')
+  t.price=tenderPrice(t,discount)
+  const result=n.tenderResult={...t,month:s.month,discount,reputation:n.reputation,orders,late,threshold,
+    rival:opponent?siteFor(opponent).name:'einen auswärtigen Anbieter'}
+  const won=tenderScore(result).total>=threshold
+  if(won) selectOrder(s,t)
+  n.decision=won?t.name+' nimmt unser Angebot über '+unitMark(t.price)+' je Stück an.':'Zuschlag an '+result.rival+'.'
+  announce(s,n.decision,won?'success':'warning','tender')
 }
 
 // An owned workshop can straddle payroll. Split its working time without advancing freight twice.

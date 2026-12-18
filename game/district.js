@@ -666,18 +666,200 @@ function orderExtras(s) {
   return (s.month<3?row('Weihnachtslos',progress):'')+
     row('Firmenruf',n.reputation+' / 100')+group(link('Kundenkartei','clients'),link('Ausschreibungen','tender'),link('Vorfertigung','parts'))
 }
+
+// Stationery for the buying office, the reputation medal and the next tender date.
+const tenderShop=`<svg viewBox="0 0 84 68" aria-hidden="true">
+    <g fill="#e8bf84" stroke="#233747" stroke-linejoin="round" stroke-width="2.2">
+    <path d="M9 22h66v39H9z"/>
+    <path d="M6 57h72v5H6zm-3 5h78v3H3z" fill="#bf9f77"/>
+    <path d="M14 30h16v23H14zm40 0h16v23H54zM35 30h14v30H35z" fill="#9ad0ce"/>
+    <path d="M35 36h14m-7 0v24M14 46h16m24 0h16m-56-9h16m24 0h16"/>
+    <path d="m16 44 5-5m1 5 5-5m29 5 5-5m1 5 5-5m-29 5 2-2m4 0 2-2" stroke="#fdf9d5"/>
+    <path d="M11 7h62v12H11z" fill="#897454"/>
+    <rect x="7" y="4" width="70" height="15" rx="1.8" fill="#175756"/>
+    <path d="M10 19h64l6 12H4z" fill="#ffe5aa"/>
+    <path d="M10 19h8l-4 12H4zm16 0h8l-1 12H23zm16 0h8l2 12H42zm16 0h8l5 12H61zm16 0 6 12h-2z" stroke="none" fill="#df5436"/>
+    <path d="M4 31v2a4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 0 9.5 0v-2z" fill="#ffeba8" stroke-width="1.7"/>
+    <path d="M5 32h7q-3 7-7 0m19 0h8q-4 7-8 0m19 0h8q-4 7-8 0m19 0h8q-4 7-8 0" fill="#d7472f" stroke="none"/>
+    <path d="M16 48h12v3H16zm40 0h12v3H56z" fill="#cf7340" stroke="none"/>
+    </g>
+    <path d="M25 11h34m-34 3h34" stroke="#f8de87" stroke-width="1.5"/>
+  </svg>`
+const tenderMedal=`<svg viewBox="0 0 60 66" aria-hidden="true">
+    <linearGradient id="bid-gilt" x1="0" y1="0" x2=".8" y2="1">
+    <stop stop-color="#fff7b4"/><stop offset=".38" stop-color="#ffd45c"/><stop offset=".56" stop-color="#ec941c"/><stop offset=".82" stop-color="#fcdd61"/><stop offset="1" stop-color="#bb6d1b"/>
+    </linearGradient>
+    <g stroke="#1b3040" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M17 33 4 59l11-3 5 8 11-25 12 25 4-9 10 3-11-26" fill="#d45139"/>
+    <path d="M11 54 22 36m-4 20 9-20m17 18-8-16m13 14-8-16" stroke="#ffb96a" stroke-width="2.1"/>
+    <path d="M30 2l6 3 7 0 4 6 5 4v7l3 6-4 6-1 6-7 3-4 5-7-1-6 2-6-4-7-1-2-6-5-5 1-7-2-6 5-5 3-7 6-1 5-4z" fill="url(#bid-gilt)"/>
+    <circle cx="30" cy="25" r="18" fill="#ffdc62" stroke="#9e570e" stroke-width="1.6"/>
+    <path d="M13 25a17 17 0 0 1 31-10" fill="none" stroke="#fff6bb"/>
+    <path d="M30 11l4 9 10 1-8 7 3 10-9-6-9 6 2.5-10-7.5-7 10-1z" fill="#dc8514" stroke="#75421c" stroke-width="1.65"/>
+    </g>
+  </svg>`
+const tenderCalendar=`<svg viewBox="0 0 52 50" aria-hidden="true">
+    <g stroke="#152f41" stroke-linejoin="round" stroke-width="2.6">
+    <rect x="4" y="7" width="44" height="39" rx="4" fill="#d79256"/>
+    <path d="M4 15h44v26l-3 2H7l-3-3z" fill="#fff6d4"/>
+    <path d="M4 17v-6q0-5 4-5h36q4 0 4 5v6z" fill="#e16342"/>
+    <rect x="12" y="2" width="4.5" height="10" rx="2" fill="#a2c6c8"/>
+    <rect x="35" y="2" width="4.5" height="10" rx="2" fill="#a2c6c8"/>
+    <path d="M10 24h6m4 0h5m5 0h4m4 0h4M10 30h6m4 0h5m5 0h4m4 0h4M10 36h6m4 0h5m5 0h4" stroke-width="3"/>
+    </g>
+  </svg>`
+
+// One signed slip stands for the customer's record. No invented sequence when history was truncated.
+function tenderRecord({orders=0,late=0}) {
+  const icon=!orders?'':late?
+    '<circle cx="32" cy="31" r="12" fill="#b13d29"/><path d="m28 27 8 8m0-8-8 8" stroke="#fff9e0" stroke-width="3"/>':
+    '<circle cx="32" cy="31" r="12" fill="#157451"/><path d="m26 31 5 4 7-9" fill="none" stroke="#fffcec" stroke-width="3"/>'
+  return `<svg viewBox="0 0 46 45" aria-hidden="true">
+    <g stroke="#1c3745" stroke-linejoin="round" stroke-width="2.1">
+    <path d="M5 2h22l8 9v26H5z" fill="#fffdf0"/>
+    <path d="M27 2v10h8" fill="#d7bb8d"/>
+    <path d="M10 11h12M10 16h19m-19 5h17m-17 5h8" stroke="#8f6e45"/>
+    <path d="M10 32q6-10 5 0 4-4 4-1" fill="none" stroke="#235f88"/>
+    </g>
+    ${icon}</svg>`
+}
+
+function tenderStamp(won) {
+  const sign=won?'m56 47 14 13 27-29':'m62 32 28 27m0-27L62 59'
+  return `<div class="bid-stamp" role="status">
+    <svg viewBox="0 0 152 139" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="76" cy="70" r="62" stroke-width="4"/>
+      <circle cx="76" cy="70" r="56" stroke-width="1.8"/>
+      <circle cx="76" cy="70" r="51" stroke-width="2" stroke-dasharray="2 3"/>
+      <path d="${sign}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="4" y="69" width="144" height="35" rx="2" stroke-width="3" fill="#fff9e8"/>
+      <path stroke-width="1.2" d="M8 73h136M8 100h136"/>
+      <path d="m76 106 2 5 6 .2-5 4 1.6 5.3-4.6-3.1-5 3.1 1.6-5.3-4.6-4 6-.2z" fill="currentColor"/>
+      <path d="m56 110 9 3.4m22 0 9-3.4" stroke-width="2.8"/>
+    </svg><b>${won?'ZUSCHLAG':'ABSAGE'}</b></div>`
+}
+
+// Show only this buyer here. The customer file compares all delivery records.
+function tenderStanding(reputation,customer,submitted) {
+  const meter='<span class="bid-meter" aria-hidden="true"><i style="width:'+reputation+'%"></i></span>'
+  const donation=civicActions.donate
+  const facts='<details data-fold="bid-ruf"><summary>'+tenderMedal+'<span><b>Firmenruf</b>'+meter+
+    '<small>'+reputation+' von 100</small></span></summary>'+
+    '<div class="bid-rules">'+paragraph('Du startest mit 40 von 100 Punkten. Jeder Rufpunkt zählt bei der Vergabe.')+
+    row('Pünktlich geliefert','+2')+row('Lieferfrist verpasst','−7')+row(donation.name,'+'+donation.reputation)+'</div></details>'
+  const record=timelyRecord(customer)
+  const clients=link(tenderRecord(customer)+'<span><b>Bei diesem Kunden</b><small>'+record+'</small></span>','clients')
+  return '<div class="bid-standing">'+facts+clients+'</div>'+
+    (submitted?'<small class="bid-when">Stand bei Angebotsabgabe</small>':'')
+}
+
+// The tin buyer gets the original three-can engraving from the award letter.
+const tenderTins='<img alt="" src="data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 105">
+  <defs>
+    <linearGradient id="ft-tin">
+    <stop stop-color="#65727b"/><stop offset=".08" stop-color="#b6c8cf"/><stop offset=".24" stop-color="#fffcef"/><stop offset=".38" stop-color="#d0dce2"/><stop offset=".66" stop-color="#a1b5b8"/><stop offset=".85" stop-color="#566878"/><stop offset="1" stop-color="#ccd5d5"/>
+    </linearGradient>
+    <linearGradient id="ft-vermilion">
+    <stop stop-color="#b0211c"/><stop offset=".24" stop-color="#ff6341"/><stop offset=".4" stop-color="#ed3821"/><stop offset=".7" stop-color="#b82119"/><stop offset="1" stop-color="#6d1819"/>
+    </linearGradient>
+    <g id="ft-can" stroke="#1b3040" stroke-linejoin="round" stroke-width="1.85">
+    <path d="M1 9v43c1 11 42 11 44 0V9" fill="url(#ft-tin)"/>
+    <path d="M1 12c.5 10 43 10 44 0v36c-1 10-43.5 10-44 0z" fill="url(#ft-vermilion)" stroke-width=".95"/>
+    <path d="M3 16c6 7 36 7 40 0m-40 29c5 7 35 7 40 0" fill="none" stroke="#ffce69" stroke-width="1.6"/>
+    <path d="M3 24q18 5 40 0v16q-20 6-40 0" fill="#ffefb6" stroke="none"/>
+    <path d="M4 23q18 6 38 1M4 41q18 6 38 0" fill="none" stroke="#88331d" stroke-width=".9"/>
+    <ellipse cx="22" cy="34" rx="14" ry="12" fill="#fff3cd" stroke="#973924" stroke-width=".9"/>
+    <path d="M22 28c-10-4-13 9-5 13q6 3 12-2c5-6-1-12-7-11" fill="#e84121" stroke="#81251a" stroke-width="1.2"/>
+    <path d="M21 28l-5-3 5 .8 1.5-4 1 4 5-1-4 3 2 3-5-2-4 2z" fill="#2d8146" stroke="#195436" stroke-width=".9"/>
+    <path d="M15 35q0-3 3-4" stroke-linecap="round" fill="none" stroke="#ffdc97"/>
+    <path d="M25 40q5-2 4-7" fill="none" stroke="#ac2017" stroke-width="1.3"/>
+    <path d="M7 17v31" fill="none" stroke="#fff9cd" opacity=".3" stroke-width="3"/>
+    <path d="M1 51c1 11 43 11 44 0v3c-3 11-42 10-44 0z" fill="url(#ft-tin)" stroke-width="1.15"/>
+    <path d="M1 9c0-10 44-10 44 0v2c0 11-44 11-44 0z" fill="#ced7d5"/>
+    <ellipse cx="23" cy="9" rx="20" ry="6" fill="url(#ft-tin)" stroke="#fffbe4" stroke-width="1.4"/>
+    <ellipse cx="23" cy="9" rx="16.5" ry="4.3" fill="none" stroke="#627580" stroke-width="1"/>
+    <ellipse cx="23" cy="9" rx="12.2" ry="2.8" fill="none" stroke="#687985" stroke-width=".8"/>
+    <path d="M7 11Q12 14 25 14" stroke="#ffffea" stroke-width="1.2" fill="none"/>
+    </g>
+  </defs>
+  <path d="M3 73q12-23 45-24l48 7q33 12 23 24-18 17-62 19Q20 97 3 73" fill="#835426" opacity=".18"/>
+  <use href="#ft-can" transform="translate(9 17) scale(1.02)"/>
+  <use href="#ft-can" transform="translate(63 4) scale(1.1)"/>
+  <use href="#ft-can" transform="translate(36 30) scale(1.14)"/>
+</svg>`)+'">'
+
+// Recommend only a discount that could actually have changed the result.
+function tenderAdvice(t,won) {
+  if(t.discount===undefined) return ['listen','Der Einkauf möchte einen guten Preis. Am liebsten unseren Einkaufspreis.']
+  const enough=tenderDiscounts.find(discount=>tenderScore({...t,discount}).total>=t.threshold)
+  if(!won) return enough===undefined?
+    ['worry','Selbst mit zehn Prozent hätten wir verloren. Unser Ruf braucht ein paar pünktliche Lieferungen.']:
+    ['brow',enough+' % Nachlass hätten gereicht. So reicht es nur für ein Dankeschön.']
+  if(!enough) return t.discount?['brow','Den Zuschlag gab es auch zum vollen Preis. Den Rabatt verbuche ich unter Geschenke.']:
+    ['proud','Voller Preis und trotzdem gewonnen. Soll ich den Rabattstempel einmotten?']
+  if(enough<t.discount) return ['brow','Fünf Prozent hätten gereicht. Soll ich für die übrigen fünf eine Spendenquittung anfordern?']
+  return ['joy','Genau der nötige Nachlass. Den Rotstift können wir jetzt wieder wegschließen.']
+}
+
+function bidComparison(t,score,won) {
+  const scale=Math.max(score.total,t.threshold)
+  const band=(value,key)=>'<i class="'+key+'" style="width:'+value/scale*100+'%"></i>'
+  const rival=t.rival==='einen auswärtigen Anbieter'?'Auswärtiger Anbieter':t.rival
+  const why=won?'Warum haben wir gewonnen?':properName(tr('Warum gewann '+rival+'?'))
+  const bar=parts=>'<div class="bid-bands" aria-hidden="true">'+parts+'</div>'
+  return '<details class="bid-score" data-fold="bid-score-'+t.round+'"><summary>'+
+    why+'</summary>'+
+    row('Unser Gebot',score.total+' Punkte')+bar(band(t.reputation,'renown')+band(score.loyalty,'loyal')+band(score.rebate,'rebate'))+
+    row(properName(tr(rival)),t.threshold+' Punkte')+bar(band(t.threshold,'rival'))+
+    '<div class="bid-key"><span class="renown">'+t.reputation+' Ruf</span><span class="loyal">'+score.loyalty+
+    ' Kundenbindung</span><span class="rebate">'+score.rebate+' Nachlass</span></div>'+
+    paragraph('Jeder frühere Auftrag bei diesem Kunden bringt 2 Punkte, höchstens 12. Pro Prozent Nachlass gibt es 3 Punkte.')+'</details>'
+}
+
+function tenderNext(round,action) {
+  return '<div class="tender-next">'+tenderCalendar+'<span><small>Nächste Ausschreibung</small><b>'+
+    dateAt(3*(round+1))+'</b></span>'+action+'</div>'
+}
+
 function tenderPanel(s) {
-  const t=tenderFor(s),n=s.network
-  const clients=Object.entries(n.clients).map(([name,c])=>row(clientLabel(name),(c.orders-c.late)+' von '+c.orders+' pünktlich'))
-  return row('Firmenruf',n.reputation+' / 100')+
-    (n.round===t.round?paragraph(n.decision+' Nächste Ausschreibung im '+dateAt(3*(t.round+1))+'.'):
-      '<div class="letter"><b>'+t.name+'</b>'+businessCard(sampleImage(t.product,false),t.qty+' × '+products[t.product].name,
-        '<span>Lieferfrist</span> · '+dateAt(t.due),unitMark(t.price)+' je Stück')+
-      paragraph('Wer uns pünktlich beliefert, ist auch bei der nächsten Vergabe gern gesehen.')+
-      standingImpact(s,orderPlan(s,t))+group(...[0,5,10].map(v=>button('<span>'+(v?v+' % Nachlass':'Voller Preis')+
-        '</span><strong>'+unitMark(tenderPrice(t,v))+'</strong>','tenderBid:'+v)))+'</div>'+
-      paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.'))+
-    '<hr>'+link('Kundenkartei','clients')+(clients.join('')||paragraph('Noch keine Aufträge abgerechnet.'))+link('Zum Auftragsbuch','order')
+  const n=s.network,round=tenderRound(s)
+  const submitted=n.round===round
+
+  // Keep the original letter from pre-receipt saves, even if the price or product has changed since.
+  if(submitted&&!n.tenderResult) {
+    const text=String(n.decision||'')
+    const status=text.includes(' nimmt unser Angebot über ')?'won':text.startsWith('Zuschlag an ')?'lost':''
+    const stamp=status?tenderStamp(status==='won'):''
+    return '<div class="bid-letter '+status+'"><div class="bid-legacy">'+paragraph(properName(tr(text)))+stamp+'</div></div>'+
+      tenderNext(round,link('Zum Auftragsbuch','order'))+link('Kundenkartei','clients')
+  }
+
+  const t=submitted?n.tenderResult:tenderFor(s)
+  const score=submitted?tenderScore(t):null
+  const won=submitted&&score.total>=t.threshold
+  const [face,remark]=tenderAdvice(t,won)
+  const status=submitted?won?'won':'lost':'open'
+  const price=submitted?unitMark(t.price)+' je Stück':'<span>Richtpreis</span> · '+unitMark(t.price)
+  const terms='<span>'+price+'</span><span>Bis '+dateAt(t.due)+'</span>'
+  const product=businessCard(t.product===0?tenderTins:sampleImage(t.product,false),t.qty+' × '+products[t.product].name,terms)
+  const letter='<div class="letter bid-letter '+status+'"><div class="bid-heading">'+tenderShop+'<div><b>'+
+    clientLabel(t.name)+'</b><small>Abteilung Einkauf · '+dateAt(t.month??s.month)+'</small></div></div>'+
+    '<div class="bid-lot">'+product+(submitted?tenderStamp(won):'')+'</div></div>'
+  const advice='<aside class="bid-hilde">'+hildePortrait(face)+'<div><b>Hilde Band</b><p>„'+remark+'“</p></div></aside>'
+  const standing=tenderStanding(submitted?t.reputation:n.reputation,submitted?t:n.clients[t.name]||{},submitted)
+  const body=letter+advice+standing
+  if(submitted) {
+    const entry=won&&orderEntries(s).find(({order})=>order.tender&&order.round===round)
+    const action=entry?orderLink(entry.order,'Zum Auftrag'):won?link('Zum Auftragsbuch','order'):link('Kundenkartei','clients')
+    return body+bidComparison(t,score,won)+tenderNext(round,action)
+  }
+
+  // Give binding alternatives equal emphasis and preserve warnings about other commitments.
+  const offers=tenderDiscounts.map(v=>button('<span>'+(v?v+' % Nachlass':'Voller Preis')+
+    '</span><strong>'+unitMark(tenderPrice(t,v))+'</strong>','tenderBid:'+v,s.lost))
+  return body+standingImpact(s,orderPlan(s,t))+'<div class="bid-offers"><b>Verbindlich bieten</b>'+
+    group(...offers)+'</div>'+paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.')+
+    link('Zum Auftragsbuch','order')
 }
 
 // Offer the next real step, whether a neighbouring machine exists, is still locked or needs building.
