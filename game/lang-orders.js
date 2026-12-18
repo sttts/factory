@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Aktiver Auftrag|Current order|Commande en cours|Ordine in corso|Pedido en curso|生産中の注文|当前订单
 Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.|Founding price through the second delivery, for up to one year.|Tarif de départ jusqu’à la deuxième livraison, un an maximum.|Prezzo di avvio fino alla seconda consegna, per un anno al massimo.|Precio inicial hasta la segunda entrega, durante un año como máximo.|創業価格は2回目の納品まで、最長1年間。|创业保底价持续至第二次交货，最长一年。
 Mindestpreis pro Stück|Minimum unit price|Prix unitaire minimum|Prezzo minimo unitario|Precio mínimo por unidad|最低単価|最低单价
 Nötiger Umsatz vor Abzügen|Sales needed before deductions|Ventes nécessaires avant déductions|Ricavi necessari prima delle trattenute|Ventas necesarias antes de deducciones|控除前の必要売上高|扣除前所需销售额

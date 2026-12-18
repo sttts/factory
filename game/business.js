@@ -103,6 +103,18 @@ function bonusClock(s,item) {
   if(entry) Object.assign(item,{entry},orderClock(s,entry,entry.plan))
 }
 
+// A later lot inherits an earlier delay. Show the lot that actually needs a purchase.
+function orderSupplyRows(s,plans,first) {
+  if(first?.entry.line||!s.orderQueue.length&&!first?.issue) return
+  if(first?.issue&&!['Material fehlt','Einkaufsautomatik aus'].includes(first.issue)) return
+  if(s.autoBuy||supervision(s,0,'buying')) return
+  const next=s.orderQueue.find(o=>plans.get(o).buy)||s.orderQueue[0]
+  return [s.job,next].filter(Boolean).map(order=>{
+    const {buy,incoming}=plans.get(order)
+    return {product:order.product,qty:order.qty,position:s.orderQueue.indexOf(order)+1,buy,incoming}
+  })
+}
+
 // Rank actionable work by spare time. Keep a clock for jobs with no measurement yet.
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
@@ -121,7 +133,7 @@ function orderSummary(s,entries) {
     if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first={...clock,entry}
   }
   const queued=s.orderQueue.length
-  return {...item,entry:entries[0],...first,
+  return {...item,entry:entries[0],...first,supply:orderSupplyRows(s,plans,first),
     detail:(entries.length-queued)+' aktiv · '+(!queued&&saved?saved+' Vorhaben':queued+' vorgemerkt')}
 }
 
