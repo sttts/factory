@@ -17,6 +17,29 @@
 }
 .reading-window [data-action=readingSize]:hover { filter:brightness(1.09) }
 
+/* Keep the title legible and the map preview available for the next action. */
+.title:has(.window-options) { position:relative }
+.title .window-options > button {
+  display:flex; background:linear-gradient(#ecfaff,#a7dced); color:var(--ink); gap:1px;
+}
+.window-options > button::after {
+  content:""; border-inline:4px solid transparent; border-top:5px solid currentColor;
+}
+.window-options > button[aria-expanded=true]::after { transform:rotate(180deg) }
+.window-keys { display:none }
+.window-options > [aria-expanded=true] + .window-keys {
+  display:flex; flex-wrap:wrap; position:absolute; top:100%; right:4px; z-index:13; gap:5px; padding:4px;
+  background:var(--paper); border:2px solid var(--ink); border-radius:8px; box-shadow:2px 3px #172b3b73;
+}
+.window-keys:has(.desk-nav) { left:4px; justify-content:space-evenly }
+.window-keys button[data-hint=recall] { margin-left:0 }
+.window-keys .desk-nav { flex:0 0 100%; order:2; padding:0; border:0; background:none }
+.title .window-keys .desk-nav button {
+  width:auto; padding-inline:6px; background:linear-gradient(#fffef2,#ffedc3); color:var(--ink);
+  font:800 13px/1.1 "Trebuchet MS",system-ui,sans-serif;
+}
+.window-keys .desk-nav button:first-child { flex:1; justify-content:center; background:#e4f0f3; color:#20445a }
+
 /* Both rims drag vertically. The corner strokes give the lower grip a visible touch target. */
 .height-grip { position:absolute; z-index:3; inset-inline:0; height:5px; cursor:ns-resize; touch-action:none }
 .height-grip.upper { top:0 }
@@ -35,10 +58,28 @@
 #supplierMenu.reading-large { height:100dvh!important }
 #windows #win-lost.paper.reading-large { top:0!important; margin-block:0!important; height:100dvh!important }
 @media (max-width:760px),(max-height:500px) {
+  /* A report opened from a map tool can use the full desk until it focuses a place of its own. */
+  #notifications + #windows .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large) {
+    --sheet-top:max(4px,var(--reading-top,0px));
+    top:var(--sheet-top); bottom:auto;
+    max-width:calc(100% - var(--tools-edge) - var(--dock-gap,0px) - 12px);
+    max-height:calc(100% - var(--sheet-top) - 55px + var(--zoom-gain));
+  }
+  #windows .window > .title > span {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  }
   .height-grip { height:7px }
   .height-grip.lower::after { width:22px; height:22px }
   #windows .window.reading-large:last-child,#supplierMenu.reading-large {
     position:fixed; z-index:18; inset:0!important; margin:0!important; width:100vw!important;
     height:100dvh!important; max-height:none!important; max-width:none!important;
+  }
+}
+
+/* A short landscape phone has room for a second column beside the construction keys. */
+@media (min-width:520px) and (min-height:290px) and (max-height:500px) {
+  #windows:has(> .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large)) {
+    --zoom-gain:50px; --dock-gap:50px;
+    & ~ .zoom { flex-direction:column; left:var(--tools-edge); bottom:6px }
   }
 }

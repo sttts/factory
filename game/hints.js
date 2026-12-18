@@ -348,7 +348,8 @@ function placeHint() {
   const tip=coach.tip
   if(tip?.host) {
     coach.classList.remove('inline')
-    const help=tip.host.querySelector('[data-hint=recall]').getBoundingClientRect()
+    const key=tip.host.querySelector('[data-hint=recall]')
+    const help=(key.offsetWidth?key:tip.host.querySelector('[data-action=windowOptions]')||key).getBoundingClientRect()
     if(placeByPanel(coach,tip.host,help)) return
 
     // On a full-width phone keep the tip in the layout so it never covers an action.

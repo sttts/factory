@@ -230,6 +230,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
   main .zoom { left:59px }
 }
 @media (max-height:420px) {
+  main:has(#auctionShortcut:not([hidden])) { --tools-edge:106px }
   main #tools:has(#auctionShortcut:not([hidden])) {
     width:96px; display:grid; grid-template-columns:repeat(2,1fr); gap:2px;
   }
@@ -281,7 +282,7 @@ main[aria-modal] :is(#catalogue,#windows) button.lit {
 }
 body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
-  main[aria-modal] #windows .window,
+  main[aria-modal] #windows .window:where(.map-tool),
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
     left:60px; right:6px; top:auto; bottom:calc(54px - var(--zoom-gain));
     width:calc(100% - 66px); max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
@@ -303,7 +304,7 @@ body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.
 
 /* In landscape the title and history alone can fill a half-height sheet. Dock beside the map. */
 @media (min-width:480px) and (max-width:760px) and (max-height:490px) {
-  main[aria-modal] #windows .window,
+  main[aria-modal] #windows .window:where(.map-tool),
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {
     left:auto; bottom:4px; width:min(54vw,364px);
     max-height:calc(100% - var(--map-inset,8px)) !important;

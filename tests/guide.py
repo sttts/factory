@@ -112,6 +112,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
             select_language(page, lang)
             assert js("""() => {
                 const header=$('header'),footer=$('footer'),content=$('#win-guide .content')
+                const title=$('#win-guide .title'),caption=title.querySelector('span')
+                const compact=innerWidth<=760||innerHeight<=500
+                if(caption.innerText!==tr(titles.guide)||caption.scrollWidth>caption.clientWidth+1||
+                   title.offsetHeight>44||[...title.querySelectorAll('button')].filter(b=>b.offsetWidth).length!==(compact?2:4)) return false
                 const star=header.querySelector('#guide'),r=star.getBoundingClientRect()
                 const head=content.querySelector('.guide-head'),goal=tr('Ersten Auftrag verfolgen')
                 const labels=document.querySelectorAll('#tools [data-tool] span')

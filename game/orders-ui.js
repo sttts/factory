@@ -98,7 +98,7 @@ function updateProductReturn(win) {
     const destination=tr(titles[entry.kind])
     nav.insertAdjacentHTML('afterbegin',button('<span></span>','returnProduct'))
     const back=nav.firstElementChild
-    back.querySelector('span').textContent='← '+tr('Zurück')+' · '+destination
+    back.querySelector('span').textContent='← '+tr('Zurück')+(back.closest('.window-keys')?'':' · '+destination)
     back.setAttribute('aria-description',destination)
   } else if(entry) {
     title.insertAdjacentHTML('afterbegin','<button class="return-product" data-action="returnProduct" aria-label="Zurück">←</button>')

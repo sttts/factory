@@ -34,6 +34,51 @@ function toggleFavorite(s,target) {
   else target.favorite=true
 }
 
+// Keep the same controls and event handlers when a narrow title needs a single menu key.
+function fitWindowOptions(win,compact) {
+  const title=win.querySelector('.title')
+  const old=title.querySelector('.window-options')
+  if(!compact) {
+    if(old) old.replaceWith(...old.lastElementChild.children)
+    return
+  }
+  if(old) return
+  const group=document.createElement('div')
+  group.className='window-options'
+  group.innerHTML='<button type="button" data-action="windowOptions" aria-label="Fensteroptionen" aria-expanded="false">⋯</button><div class="window-keys"></div>'
+  const toggle=group.firstElementChild,tools=group.lastElementChild
+  tools.id=win.id+'-keys'
+  toggle.setAttribute('aria-controls',tools.id)
+  toggle.dataset.intent=dialogIntent(toggle,win.dataset.kind)
+  translateTree(toggle,true)
+  title.insertBefore(group,title.querySelector('[data-action=close]'))
+  tools.append(...title.querySelectorAll('[data-hint=recall],[data-action=readingSize],.bookmark'))
+
+  // Return keyboard focus before hiding a control. The original handler still performs the action.
+  const close=()=>{
+    if(toggle.getAttribute('aria-expanded')!=='true') return
+    toggle.setAttribute('aria-expanded','false')
+    if(tools.contains(document.activeElement)) toggle.focus({preventScroll:true})
+  }
+  toggle.onclick=e=>{
+    e.stopPropagation()
+    if(toggle.getAttribute('aria-expanded')==='true') return close()
+    toggle.setAttribute('aria-expanded','true')
+    toggle.focus({preventScroll:true})
+  }
+  tools.addEventListener('click',close,true)
+  group.onfocusout=e=>{
+    if(e.relatedTarget&&!group.contains(e.relatedTarget)) close()
+  }
+  group.onkeydown=e=>{
+    if(e.code==='Space') e.stopPropagation()
+    if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true') {
+      e.stopPropagation()
+      close()
+    }
+  }
+}
+
 // Refresh the controls even when a window is reused for a different object or neighbour.
 function updateWindowControls(s,win) {
   const target=bookmarkTarget(s,win)
@@ -47,7 +92,9 @@ function updateWindowControls(s,win) {
       b.dataset.action=command
       b.className='bookmark'
       b.innerHTML=glyph
-      title.insertBefore(b,title.querySelector('[data-action=close]'))
+      const menu=title.querySelector('.window-keys')
+      if(menu) menu.append(b)
+      else title.insertBefore(b,title.querySelector('[data-action=close]'))
     }
     const active=String(!!pressed)
     if(b.getAttribute('aria-pressed')!==active) b.setAttribute('aria-pressed',active)

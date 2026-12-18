@@ -38,6 +38,11 @@ def check(engine):
         height = union.locator('.content').evaluate('el=>el.clientHeight')
         print(engine.name, 'negotiation space', height, flush=True)
         assert height >= 120 and strike.is_hidden()
+        assert union.evaluate("""el=>{
+            const r=el.getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
+            return r.left>dock.right && dock.left>$('#tools').getBoundingClientRect().right &&
+                r.top<=world.getBoundingClientRect().top+10 && r.bottom<$('footer').getBoundingClientRect().top
+        }""")
         assert js("state.strike===1&&!activePact(state)")
         assert union.locator('.desk-nav').is_hidden()
         union.locator('.title [data-action=close]').tap()
@@ -70,6 +75,54 @@ def check(engine):
                 return !r.left && !r.top && el.offsetWidth===innerWidth && el.offsetHeight===innerHeight
             }""")
 
+        # A map focus still leaves room for the career card above another window on a narrow phone.
+        page.set_viewport_size({'width': 320, 'height': 480})
+        page.locator('#guide').tap()
+        page.locator('#deskMenu [data-destination=guide]').tap()
+        guide = page.locator('#win-guide')
+        assert guide.evaluate("""el=>{
+            const r=el.getBoundingClientRect()
+            return r.top<=world.getBoundingClientRect().top+10 && r.left>$('#tools').getBoundingClientRect().right &&
+                r.bottom<$('.zoom').getBoundingClientRect().top
+        }""")
+        guide.locator('[data-action="followGoal:truck"]:visible').tap()
+        assert guide.evaluate("el=>el.classList.contains('map-preview')")
+        head = guide.locator('.title')
+        more = head.locator('[data-action=windowOptions]')
+        assert head.locator(':scope > span').inner_text() == 'Aktuelles Ziel' and head.locator('button:visible').count() == 2
+        assert guide.locator('.desk-nav').is_hidden() and guide.locator('.content').evaluate('el=>el.clientHeight') >= 100
+        capture('career')
+        more.tap()
+        assert head.locator('.window-keys button:visible').count() == 3
+        assert not head.locator('[data-action=back],[data-action=closeAll]').count()
+        capture('career-menu')
+        head.locator('[data-action=panelStar]').tap()
+        assert js("state.quickPanels.includes('guide')") and more.get_attribute('aria-expanded') == 'false'
+        more.tap()
+        head.locator('[data-action=readingSize]').tap()
+        assert fills_phone(guide)
+        more.press('Space')
+        page.keyboard.press('Escape')
+        assert more.get_attribute('aria-expanded') == 'false' and fills_phone(guide) and js('!speed')
+        more.tap()
+        head.locator('[data-action=readingSize]').tap()
+        more.tap()
+        head.locator('[data-hint=recall]').tap()
+        assert page.locator('#coach').is_visible() and more.get_attribute('aria-expanded') == 'false'
+        page.locator('#coach .dismiss').tap()
+        page.locator('#guide').tap()
+        page.locator('#deskMenu [data-destination=guide]').tap()
+        assert guide.evaluate("el=>el.offsetTop<=10 && !el.classList.contains('map-preview')")
+        guide.locator('.title [data-action=close]').tap()
+        assert offers.is_visible()
+        assert offers.locator('.title button:visible').count() == 2
+        offers.locator('[data-action=windowOptions]').tap()
+        assert offers.locator('[data-action=readingSize]').is_visible()
+        offers.locator('.title > span').tap()
+        assert offers.locator('[data-action=readingSize]').is_hidden()
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_function('camera.width===innerWidth && !sceneDirty')
+
         # Give a long list the whole phone, then restore its size without losing the route back.
         size = offers.locator('[data-action=readingSize]')
         initial = offers.bounding_box()
@@ -78,7 +131,7 @@ def check(engine):
         assert size.get_attribute('aria-pressed') == 'true'
         assert offers.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         size.tap()
-        assert offers.bounding_box() == initial
+        assert offers.bounding_box() == initial, (initial, offers.bounding_box())
         back = offers.locator('[data-action=returnProduct]')
         assert back.count() == 1 and 'Auftragsbuch' in back.inner_text()
         assert not offers.locator('[data-action=back]').count()
@@ -123,6 +176,14 @@ def check(engine):
         atlas = desk('region')
         atlas.locator('[data-action="panel:groupDesk"]').tap()
         group = desk('groupDesk', 'locate:0')
+
+        # A market report from the works map uses the whole desk, then returns to the sites beside the map.
+        group.locator('[data-action="boardOpen:0"]').first.tap()
+        market = page.locator('#win-market')
+        assert market.evaluate("""el=>el.offsetTop<=10 && el.offsetWidth>innerWidth*.6 &&
+            el.getBoundingClientRect().left>$('.zoom').getBoundingClientRect().right""")
+        market.locator('.desk-nav button').first.tap()
+        desk('groupDesk', 'locate:0')
 
         # Showing the site from a maximised window must free the map and leave the next action usable.
         size = group.locator('[data-action=readingSize]')

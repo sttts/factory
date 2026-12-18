@@ -35,6 +35,7 @@ Die zweite Tür ist fertig. Versetze die Pausen, damit der Weg zum Packtisch fre
 Nächstes Ziel|Next goal|Objectif suivant|Prossimo obiettivo|Próximo objetivo|次の目標|下一目标
 Weg zum Factory Tycoon|Becoming a Factory Tycoon|Devenir Factory Tycoon|Diventare Factory Tycoon|Cómo ser Factory Tycoon|Factory Tycoonへの道|Factory Tycoon 之路
 Karriere|Career|Carrière|Carriera|Carrera|キャリア|生涯
+Fensteroptionen|Window options|Options de la fenêtre|Opzioni finestra|Opciones de ventana|ウィンドウの設定|窗口选项
 Erste Lieferung|First delivery|Première livraison|Prima consegna|Primera entrega|初出荷|首次交货
 Zweites Produkt|Second product|Deuxième produit|Secondo prodotto|Segundo producto|2つ目の製品|第二种产品
 Erste Mehrheit|First takeover|Première prise de contrôle|Prima maggioranza|Primera mayoría|初の経営権獲得|首次控股

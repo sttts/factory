@@ -3,6 +3,11 @@
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
 
+// A tap on the map or another control dismisses window options without consuming the tap.
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('.window-options')) panels.querySelector('[data-action=windowOptions][aria-expanded=true]')?.setAttribute('aria-expanded','false')
+},true)
+
 // Touch browsers keep :active after a tap. Only protect the button until the pointer is released.
 let pressedPanel=null
 panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
@@ -260,7 +265,15 @@ function openPanel(id,subject) {
     win.id=panelId
     installReadingWindow(win)
     panels.layoutKey=null
-  } else win.querySelector('.content').scrollTop=0
+  } else {
+    win.querySelector('.content').scrollTop=0
+
+    // Choosing the career star again ends its one-off map preview.
+    if(id==='guide'&&win.classList.contains('map-preview')) {
+      win.classList.remove('map-preview')
+      panels.layoutKey=null
+    }
+  }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
   if(previous!==win&&previous?.matches('.flow-view,.guide,.career')) {
@@ -270,6 +283,9 @@ function openPanel(id,subject) {
   // Restore the route or lot's map when its facilities window closes.
   if(previous!==win&&['rail','water','shipping','lab','bank'].includes(id)) win.atlasPage=atlasPage()
   panels.append(win)
+
+  // Only the active map tool and its site list need space for the district underneath.
+  win.classList.toggle('map-tool',!!toolView&&(toolView.key===id||id==='groupDesk'))
 
   // A reused desk may still carry a back button from an earlier product comparison.
   if(previous?.dataset.kind==='guide'&&win.previousProduct) setProductReturn(win)

@@ -1055,7 +1055,8 @@ function deskWidth() {
     world.parentElement.clientWidth:notificationShelf.offsetLeft-6
 }
 function deskTop() {
-  return notificationShelf.classList.contains('compact')?notificationShelf.offsetHeight+10:0
+  const height=notificationShelf.classList.contains('compact')?notificationShelf.offsetHeight:0
+  return height?height+10:0
 }
 
 // Center a panel only if it cannot fit beside the toolbar.
@@ -1143,20 +1144,23 @@ function compareWindows(wins,left,width) {
 
 function arrangeDesk() {
   const wins=[...panels.children],area=world.parentElement
-  const key=wins.map(w=>w.id).join(',')+':'+area.clientWidth+':'+area.clientHeight+':'+notificationShelf.hidden+':'+partyCard.hidden
+  const small=innerWidth<=760||innerHeight<=500
+  const key=[...wins.map(w=>w.id),area.clientWidth,area.clientHeight,notificationShelf.hidden,partyCard.hidden,
+    deskTop(),!!state.network.auction].join(':')
   if(panels.layoutKey===key) return
   panels.layoutKey=key
   for(const win of wins) if(win.readingKey) restoreHeight(win)
   const oldNav=panels.querySelector('.desk-nav')
   if(oldNav) {
-    const owner=oldNav.parentElement
+    const owner=oldNav.closest('.window')
     oldNav.remove()
     if(owner.previousProduct) updateProductReturn(owner)
   }
 
   // Keep the construction tools accessible to the left of the newest window.
-  const tools=$('#tools')
-  const left=tools.offsetLeft+tools.offsetWidth+8
+  const tools=$('#tools'),dock=$('.zoom')
+  const dockEdge=small&&dock.offsetHeight>dock.offsetWidth?dock.offsetLeft+dock.offsetWidth:0
+  const left=Math.max(tools.offsetLeft+tools.offsetWidth,dockEdge)+8
   const [current]=wins.reverse()
   $('#counter').setAttribute('aria-expanded',String(current?.id==='win-order'))
 
@@ -1186,6 +1190,8 @@ function arrangeDesk() {
 
   // Keep manually placed windows on screen even after resizing or receiving a notice.
   for(const win of wins) {
+    const guide=win.dataset.kind==='guide'
+    if(win.classList.contains('reading-window')) fitWindowOptions(win,win===current&&(guide?small:innerWidth<390))
     win.classList.remove('cascade')
     refitWindow(win)
   }
@@ -1197,7 +1203,7 @@ function arrangeDesk() {
       current.style.left=deskX(left,width-current.offsetWidth,current.offsetLeft)+'px'
     }
     count=1
-  } else if(toolView||innerWidth<=760||innerHeight<=500) count=compareWindows([current],left,width)
+  } else if(toolView||small) count=compareWindows([current],left,width)
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
@@ -1215,7 +1221,9 @@ function arrangeDesk() {
     const name=stationData(state,target).name
     nav.insertAdjacentHTML('beforeend',button('⚑ '+tr(name),'switchWindow:'+w.id))
   }
-  current.querySelector('.title').after(nav)
+  const keys=current.dataset.kind==='guide'&&current.querySelector('.window-keys')
+  if(keys) keys.append(nav)
+  else current.querySelector('.title').after(nav)
   updateProductReturn(current)
 }
 function panelIcon(id) {
