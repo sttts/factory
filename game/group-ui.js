@@ -31,10 +31,6 @@ function groupAction(s,command,arg,win) {
     if(old?.isConnected) {
       // Moving the current window through the DOM resets its scroll position.
       if(old!==panels.lastElementChild) panels.append(old)
-
-      // Removing the back bar temporarily shortens the scroll range at the end of long reports.
-      arrangeDesk()
-      old.querySelector('.content').scrollTop=win.decisionScroll
     } else if(s.visit) openPanel('visit')
   } else return false
   return true

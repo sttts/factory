@@ -39,12 +39,23 @@ def routine_checks(page, width, action):
     assert js("state.achievements.buying.qty===3")
     market.locator('[data-action="routineDesk:buying"]').scroll_into_view_if_needed()
     market.screenshot(path=Path(gettempdir()) / f'factory-reorder-{width}.png')
-    scroll = market.locator('.content').evaluate('el=>el.scrollTop')
+    content = market.locator('.content')
+    scroll = content.evaluate('el=>el.scrollTop')
     choose('market', 'routineDesk:buying')
     assert js("deskRole==='buying' && deskUnit===0 && !state.management")
     action('resumeDesk')
-    after = market.locator('.content').evaluate('el=>el.scrollTop')
+    after = content.evaluate('el=>el.scrollTop')
     assert after == scroll, (scroll, after)
+
+    # A phone can fit the last lines into fewer rows while the purchasing desk is covered.
+    bottom = content.evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop}')
+    for command in ('resumeDesk', 'close'):
+        choose('market', 'routineDesk:buying')
+        action(command)
+        after = content.evaluate('el=>el.scrollTop')
+        assert after == bottom, (command, bottom, after)
+        assert market.locator('[data-fold=reorder]').evaluate('el=>el.open')
+
     choose('market', 'muteRoutine:buying')
     js("state=deserialize(serialize(state));updateUI(true)")
     assert not market.locator('[data-action="routineDesk:buying"]').count()
