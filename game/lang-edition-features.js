@@ -74,9 +74,9 @@ Die Belegschaft hat ihre goldene Chefstatue am Werkstor enthüllt. Am Sockel feh
 `)
 companyColumn('evidence',`
 Neue Teile kosten extra.|New parts cost extra.|Les nouvelles pièces sont en supplément.|I nuovi pezzi si pagano a parte.|Las piezas nuevas se pagan aparte.|新しい部品は別料金です。|新零件另付费。
-Erstes Exemplar · {0}|First specimen · {0}|Premier exemplaire · {0}|Primo esemplare · {0}|Primera unidad · {0}|第1号 · {0}|首件 · {0}
-Früheres Duell · {0}|Earlier contest · {0}|Duel précédent · {0}|Sfida precedente · {0}|Duelo anterior · {0}|前回の対決 · {0}|上次交锋 · {0}
-Vorgänger · {0}|Predecessor · {0}|Prédécesseur · {0}|Predecessore · {0}|Predecesor · {0}|先代 · {0}|前身 · {0}
+Erstes Exemplar – {0}|First specimen – {0}|Premier exemplaire – {0}|Primo esemplare – {0}|Primera unidad – {0}|第1号 – {0}|首件 – {0}
+Früheres Duell – {0}|Earlier contest – {0}|Duel précédent – {0}|Sfida precedente – {0}|Duelo anterior – {0}|前回の対決 – {0}|上次交锋 – {0}
+Vorgänger – {0}|Predecessor – {0}|Prédécesseur – {0}|Predecessore – {0}|Predecesor – {0}|先代 – {0}|前身 – {0}
 Ohne die {0} Stück für {1} hätte es nicht gereicht.|Without the {0} units sold to {1}, the lead would have slipped away.|Sans les {0} pièces vendues à {1}, la première place leur échappait.|Senza i {0} pezzi venduti a {1}, il primato sarebbe sfumato.|Sin las {0} unidades vendidas a {1} habrían perdido el liderato.|{1}への{0}個の納品がなければ首位はなかった。|要不是卖给{1}的{0}件货，第一名就保不住了。
-Marktstart · {0}|Market launch · {0}|Lancement · {0}|Lancio · {0}|Lanzamiento · {0}|発売 · {0}|上市 · {0}
+Marktstart – {0}|Market launch – {0}|Lancement – {0}|Lancio – {0}|Lanzamiento – {0}|発売 – {0}|上市 – {0}
 `)

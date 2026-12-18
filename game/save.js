@@ -255,7 +255,7 @@ function deserialize(text) {
 
 // A bookmark can refer to a monthly special or an illustrated company insert in that issue.
 function hasPaperExtra(s,month) {
-  return month!=null&&(s.news.some(n=>n.month===month&&n.extra)||s.editions?.pages.some(e=>e.month===month))
+  return month!=null&&(s.news.some(n=>n.month===month&&n.extra)||s.editions?.pages.some(e=>frontEdition(e,month)))
 }
 
 // The state and optional viewport must both pass validation before replacing a live game.
