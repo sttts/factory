@@ -16,7 +16,10 @@ setup = """()=>{
     const s=state=startShift(state.identity,9)
     s.settlements.company=gameId
     arrangeWorkshop(s,0)
+
+    // Both customer orders are personal. Let purchasing replenish their inputs during unattended ticks.
     s.autoOrder=false
+    s.autoBuy=true
     s.money=10000
     cancelLot(s,s.job)
     s.job=s.purchase=null
@@ -113,6 +116,7 @@ def check(engine):
             owner, idle = idle, owner
             after = json.loads(owner.evaluate('serialize(state)'))['state']
             assert after == before, (event, 'incoming state', [k for k in before if before[k] != after.get(k)])
+            assert after['autoBuy'] and not after['autoOrder']
             assert after['researchGoal'] == goal
             if event == 'research':
                 assert not owner.locator('#win-patents').count()
