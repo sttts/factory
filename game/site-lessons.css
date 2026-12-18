@@ -14,13 +14,14 @@
 .site-cash i.short { background:linear-gradient(#ffab63,#b85328) }
 .site-cash b { position:absolute; inset:-5px auto; width:3px; border-radius:2px; background:#12283a; box-shadow:0 0 0 1px #fff3cc }
 .site-road,.site-steps { text-align:center; font-size:13px; overflow-wrap:anywhere }
-.site-road img,.site-road svg { display:block; width:100%; height:58px; object-fit:contain; margin:4px auto }
+.site-road :is(img,svg,canvas) { display:block; width:100%; height:58px; object-fit:contain; margin:4px auto }
 .site-road > div { min-width:0 }
 .site-truck { position:relative }
 .site-truck::after,.site-truck::before { content:'›'; position:absolute; top:12px; font-size:30px; color:#146458; right:-8px }
 .site-truck::before { left:-8px; right:auto }
-.site-truck svg { max-width:76% }
+.site-truck canvas { max-width:85% }
 .site-steps span { padding:5px 0; font-weight:bold; border-top:2px solid #c8a373 }
+.site-steps .condition-mark { display:grid; margin:0 auto 4px }
 .site-steps span.gain { border-color:#248454 }
 .site-detail { padding:6px; background:#fffaed; border:1px solid #c6a366; border-radius:6px; font-size:14px }
 .site-report + .site-report { padding-top:7px; margin-top:8px; border-top:1px solid #af8149 }
@@ -30,4 +31,3 @@
 .site-axis { width:100%; height:48px; display:block; position:relative; background:linear-gradient(transparent 49%,#675436 49% 51%,transparent 51%) }
 .site-axis i { position:absolute; bottom:50%; left:25%; right:25%; border-radius:4px 4px 0 0; background:linear-gradient(#147961,#42b68a) }
 .site-axis i.down { bottom:auto; top:50%; border-radius:0 0 4px 4px; background:linear-gradient(#f09568,#ac3523) }
-.vote-target .row b { white-space:nowrap }

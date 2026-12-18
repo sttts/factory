@@ -51,6 +51,30 @@ function milestoneRoute(s,key,choices) {
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
 }
 
+// Only a measured result can fail. The same marks appear in the chapter list and in the lesson.
+function conditionMark(done,failed=false,part=0) {
+  const state=done?'passed':failed?'missed':'pending'
+  const label=done?'Bedingung erfüllt':failed?'Bedingung verfehlt':'Bedingung noch offen'
+  const fill=done||failed?'':' style="--part:'+Math.min(1,Math.max(0,part))*100+'%"'
+  return '<i class="condition-mark '+state+'" role="img" aria-label="'+tr(label)+'"'+fill+'>'+(done?'✓':failed?'✕':'')+'</i>'
+}
+
+function lessonProgress(s,key) {
+  switch(key) {
+    case 'paidStreak':return personalWindow(s).length/3
+    case 'reserve':return reserveStatus(s).days/(3*MONTH)
+    case 'routines':return routineStatus(s).count/3
+    case 'invention':return s.research?researchProgress(s):0
+    case 'paidDuo':return paidDuoProgress(s)/2
+    case 'capital':return earnedWealth(s)/1000
+    case 'siteProfit':return (siteProgress(s)?.months.length||0)/3
+    case 'marketLead':return marketLeadCount(s)/3
+    case 'managedPair':return profitableDirectors(s)/2
+    case 'magnate':return magnateCount(s)/magnateGoal
+    default:return 0
+  }
+}
+
 // Keep the final lesson and its certificate on the same chapter page.
 function careerMilestones(s,index,choices) {
   const c=chapters[index],closed=careerDone(s,c.key)
@@ -58,16 +82,12 @@ function careerMilestones(s,index,choices) {
     if(lessonWaived(s,key)) return button('<i class="waived">–</i><span>'+guideTitles[key]+
       '</span><b>'+requirementValue(s,key)+'</b><em>›</em>','panel:lab')
     const done=lessonSatisfied(s,key)||closed&&c.key!=='chapter5'
-    const personal=key==='paidStreak'?personalWindow(s):null
-    const net=personal&&paidWindow(s,personal)
-    const missed=personal&&net<=0
-    let value=requirementValue(s,key)
-    if(missed) value=cashStatus(net)
-    const part=personal?personal.length/3:key==='paidDuo'?paidDuoProgress(s)/2:
-      key==='reserve'?reserveStatus(s).days/(3*MONTH):key==='routines'?routineStatus(s).count/3:
-      key==='invention'&&s.research?researchProgress(s):key==='capital'?earnedWealth(s)/1000:0
-    const check=done?'<i class="passed">✓</i>':missed?'<i class="missed">✕</i>':
-      '<i class="pending" style="--part:'+Math.max(0,Math.min(part,1))*100+'%"></i>'
+    const works=key==='siteProfit'&&!done?siteProgress(s):null
+    const net=key==='paidStreak'?paidWindow(s,personalWindow(s)):works?.delivery?works.total:null
+    const missed=net!=null&&net<=0
+    let value=missed&&key==='paidStreak'?cashStatus(net):requirementValue(s,key)
+    const part=done?1:lessonProgress(s,key)
+    const check=conditionMark(done,missed,part)
     const {action,date}=done?{action:s.achievements?.[key]&&key!=='capital'?'goalMemory:'+key:'goalProof:'+c.key}:milestoneRoute(s,key,choices)
     if(date) value=date
     const progress=!done&&key==='capital'?meter(100*part):''

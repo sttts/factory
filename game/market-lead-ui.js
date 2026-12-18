@@ -27,9 +27,11 @@ function marketLeadWidget(s,goal,win={}) {
   const result=m=>proof?proof.races.find(r=>r.month===m):marketLeadMonth(s,id,m)
   const tabs=months.map(m=>{
     const race=result(m)
-    const status=!race?'—':m===s.month?'Prognose':race.gap>0?'✓ Platz 1':
+    const closed=race&&m<s.month
+    const mark=conditionMark(closed&&race.gap>0,closed&&race.gap<=0)
+    const status=!race?'—':m===s.month?'Prognose':race.gap>0?'Platz 1':
       !race.qty?'Noch kein Absatz':race.gap?'Rückstand':'Gleichstand'
-    const text='<span>'+dateAt(m)+'</span><b>'+status+'</b>'
+    const text='<span>'+dateAt(m)+'</span>'+mark+'<b>'+status+'</b>'
     return raceChoice('raceMonth',m,active,text)
   }).join('')
   const picture='<section class="workshop-picture" data-step="marketLead">'+origin+pick+
@@ -71,7 +73,7 @@ function magnateWidget(s,goal,win) {
     const h=places[i]
     const stake=h?h.shares+' %':'—'
     const label=h?properName(tr(h.works)):''
-    return '<div class="'+(h?.shares>=51?'won':'pending')+'">'+chapterArt(1)+
+    return '<div class="'+(h?.shares>=51?'won':'pending')+'">'+chapterArt(1)+conditionMark(h?.shares>=51)+
       '<b>'+stake+'</b>'+stakeBar(h?.shares||0)+'<span>'+label+'</span></div>'
   }).join('')
   const panel='<div class="title-stakes">'+badges+'</div>'
@@ -83,7 +85,7 @@ function magnateWidget(s,goal,win) {
     '<div class="vote-target">'+chapterArt(4)+content+'</div></section>'
   const tip=done?'Der Titel gehört dir. Du kannst weiterspielen.':!bid?'Prüfe die laufenden Gebote.':
     row(bid.free>=0?'Nach Kauf und Rücklage frei':'Fehlbetrag mit Rücklage',unitMark(Math.abs(bid.free)))
-  const actions=done?group(link('Morgenausgabe','paper'),careerHome(),link('Erinnerungen','career')):
+  const actions=done?group(button('Sonderblatt','followGoal:titlePaper'),careerHome(),button('Erinnerungen','followGoal:album')):
     group(bid?button('Beteiligungen','stakeAt:'+bid.site):button('Übernahmekandidaten','groupView:bids'),link('Kassenbuch','account'))
   const voice=done?'Sie besitzen die halbe Stadt. Soll ich den Bürgermeister für morgen einbestellen oder gehört der Ihnen auch schon?':
     'Mit fünfzig Prozent dürfen Sie schon mitreden. Fürs letzte Wort fehlt noch eins.'

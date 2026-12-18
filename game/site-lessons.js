@@ -44,7 +44,7 @@ function secondSiteWidget(s,win) {
   const bar='<div class="site-cash" aria-hidden="true"><i class="'+(gap<0?'short':'')+'" style="width:'+
     100*Math.max(0,left)/scale+'%"></i><b style="left:'+100*reserve/scale+'%"></b></div>'
   const preview=options+row(site.name,siteOutput(site))+(opening?row('Im Bau',dateAt(opening)):'')+
-    row('Nach dem Start',bankMark(left))+bar+row('Betriebsreserve',bankMark(reserve))+
+    row('Nach dem Start',bankMark(left))+bar+row('Betriebsreserve',conditionMark(gap>=0)+' '+bankMark(reserve))+
     row(gap<0?'Fehlbetrag':'Frei verfügbar',profitLabel(gap))
   const inspect=p?button('Beteiligungen','stakeAt:'+p.id):button('Bauland','lot:'+site.id)
   const income=gap<0?incomeStep(s):null
@@ -84,8 +84,8 @@ function siteShipment(s,chain) {
   const ends=to==null?['Verladen','Geliefert','Bezahlt']:['Verladen','Eingelagert','Verbraucht']
   const step=!lot?0:lot.stage==='loaded'?1:lot.stage==='received'?2:3
   const captions=ends.map((label,i)=>'<span class="'+(i<step?'gain':'')+'">'+
-    (i<step?'✓ ':i===step?'› ':'')+label+'</span>').join('')
-  const truck='<div class="site-truck">'+toolMark('fleet')+'<b>'+(lot?lot.qty+' × '+cargo:'—')+'</b></div>'
+    conditionMark(i<step)+label+'</span>').join('')
+  const truck='<div class="site-truck">'+workshopTruck(s)+'<b>'+(lot?lot.qty+' × '+cargo:'—')+'</b></div>'
   const destination=target==null?toolMark('region'):sampleImage(target,false)
   const routeView='<div class="site-road"><div>'+sampleImage(id,raw)+'<b>'+source.name+'</b></div>'+truck+
     '<div>'+destination+'<b>'+receiver+'</b></div></div>'
@@ -117,13 +117,13 @@ function sitePeriod(progress,managed,active,scale,s) {
   const detail=rows.find(r=>site+'-'+r.month===active)
   const title=managed?director+' · '+works:works
   const sum=net==null?rows.length+' / 3':profitLabel(net)
-  return '<div class="site-report">'+siteProduct(title,product,raw)+row('Drei Monate',sum)+
+  return '<div class="site-report">'+siteProduct(title,product,raw)+row('Drei Monate',conditionMark(net>0,net!=null&&net<=0,rows.length/3)+' '+sum)+
     '<div class="site-months">'+months+'</div>'+(detail?siteBreakdown(detail):'')+'</div>'
 }
 function siteBreakdown(r) {
   return '<div class="site-detail"><b>'+dateAt(r.month)+'</b>'+row('Umsatz',bankMark(r.sales))+
-    row('Einkauf gespart',bankMark(r.savings))+row('Betriebskosten',bankMark(-r.costs))+
-    row('Transport',bankMark(-r.freight))+row(r.director||'Werksleitung',bankMark(-r.salary))+
+    row('Einkauf gespart',bankMark(r.savings))+row('Betriebskosten',bankMark(-r.costs||0))+
+    row('Transport',bankMark(-r.freight||0))+row(r.director||'Werksleitung',bankMark(-r.salary||0))+
     (r.uses||[]).map(u=>row(u.qty+' × '+products[u.material].material,u.quote==null?'—':bankMark(u.quote))).join('')+'</div>'
 }
 function siteResults(s,win,managed) {
@@ -136,7 +136,7 @@ function siteResults(s,win,managed) {
   const open=owned.find(p=>!p.director)
   const lead=missing?open?managementLink(open.id):link('Konzernübersicht','groupDesk'):''
   const cards=sites.map(p=>sitePeriod(p,managed,win.siteMonth,scale,s)).join('')
-  const vacancy=missing?row('Werksleitung',sites.length+' / 2'):''
+  const vacancy=missing?row('Werksleitung',conditionMark(false,false,sites.length/2)+' '+sites.length+' / 2'):''
   const status=missing?'Besetze die Werksleitung an zwei Standorten.':goalStories[key][1]
   const inspect=sites.find(p=>p.site===Number(win.siteMonth?.split('-')[0]))||sites.find(p=>p.total<=0)||sites[0]
   if(!inspect) return sitePicture(key,goalScene('managedPair')+vacancy)+paragraph(status)+group(lead,careerHome())

@@ -21,7 +21,7 @@
   color:#fff; font:bold 14px/1 system-ui; border-radius:50%
 }
 .chapter-tabs i svg { width:16px }
-.chapter-tabs i:not(:empty,:has(svg)),.chapter-checks i.passed {
+.chapter-tabs i:not(:empty,:has(svg)),i.condition-mark.passed {
   background:#217a53; box-shadow:0 0 0 1px #fff9db
 }
 .chapter-line { color:#7e4c25; font-size:13px; margin-top:9px }
@@ -42,15 +42,15 @@
 }
 #win-career .chapter-checks button+button { border-top:1px solid #dac495 }
 #win-career .chapter-checks button:hover { color:#0d605c; background:#fff1b7 }
-.chapter-checks button i {
-  flex:none; width:17px; height:17px; display:grid; place-items:center; color:white; font:800 13px/1 system-ui;
+i.condition-mark,.chapter-checks i.waived {
+  flex:none; width:17px; height:17px; display:inline-grid; place-items:center; vertical-align:middle; color:white; font:800 13px/1 system-ui;
   border-radius:50%; background:conic-gradient(#eba428 var(--part),#fff6dd 0)
 }
-.chapter-checks i.missed { background:#a23422 }
+i.condition-mark.missed { background:#a23422 }
 .chapter-checks i.waived { background:#5a6e7c }
 #win-career .chapter-checks .waived ~ b { color:#405568 }
 .chapter-checks .missed ~ b { color:#98301b }
-.chapter-checks i.pending { border:1.6px solid #b96914 }
+i.condition-mark.pending { border:1.6px solid #b96914 }
 .chapter-checks button span { flex:1; min-width:0 }
 .chapter-checks button b { color:#136359; max-width:42%; font-size:13px }
 #win-career .chapter-checks .meter { flex:0 1 54px; margin:0; height:9px }

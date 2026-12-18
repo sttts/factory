@@ -96,7 +96,7 @@ Keep a goal’s subject, counter, unit and completion rule with the company acro
 
 **Career** has five illustrated chapter tabs. Show the current chapter number and name in the menu entry and on the page. Let the player revisit completed chapters. Grey out later tabs until the preceding chapter is complete. These locks apply only to the guide. Players may build a second line early and keep credit for what it actually produces.
 
-Use pictures of the actual goods, machines and people. A check means that the pictured condition is met. Empty or partial rings mark work still open. A check on a settled order means operating cash rose during that interval. A cross means cash was flat or fell. Only the combined change decides the goal. Show the shortfall once, with the calculation available on demand. An unfinished requirement leads to the relevant decision or the payment date when the customer is the only one left to act.
+Use pictures of the actual goods, machines and people. A check means that the pictured condition is met. Use an amber ring for an open condition and a green check for a fulfilled one. A red cross requires a confirmed failure over the period being judged. A forecast, missing data or a purchase the owner cannot yet afford stays open. For a three-month profit test, mark the total and leave individual months as signed bars. A check on a settled order means operating cash rose during that interval. A cross means cash was flat or fell. Only the combined change decides the goal. Show the shortfall once, with the calculation available on demand. An unfinished requirement leads to the relevant decision or the payment date when the customer is the only one left to act.
 
 On the current chapter page, show the selected goal and up to two useful alternatives as compact illustrated cards. Keep the remaining lessons in that chapter’s progress list. Mark the current card with a tinted background and a large gold star over its picture. Keep buttons free of stars. Keep the latest celebration inside **Keepsakes**.
 
@@ -1114,7 +1114,7 @@ Run the same opening twice. First leave the workshop alone for fifteen minutes. 
 
 Play the expansion twice, once with a new branch and once with a takeover. Reload with a shipment in transit. Follow it through partial consumption and check the saving against the outside quote. Repeat with an external buyer who pays late. Verify one opening story per company and one supply-chain story even when that shipment earns credit in two chapters.
 
-In the last chapter, force a tie in the third month and buy the closest rival a month later. Check that the old result stays a tie. Give the directors different profitable periods and then a common one. Finally cross 51% at a seventh neighbor, sell down, reload and regain control. Expect one title story, no replacement goal and a running factory.
+In the last chapter, force a tie in the third month and buy the closest rival a month later. Check that the old result stays a tie. Give the directors different profitable periods and then a common one. Finally cross 51% at a seventh neighbor, simulate a later loss of control in a save, reload and regain control. The ordinary stock desk locks a controlling stake. Expect one title story, no replacement goal and a running factory.
 
 ## What we still want to try
 

@@ -174,8 +174,11 @@ function careerFunds(s) {
 }
 
 // A delivery to the home factory may have completed the supply lesson before this chapter opened.
+function profitableDirectors(s) {
+  return Math.min(2,managedSites(s).filter(r=>r.managedTotal>0).length)
+}
 function siteScore(s,key) {
-  if(key==='managedPair') return Math.min(2,managedSites(s).filter(r=>r.managedTotal>0).length)+' / 2'
+  if(key==='managedPair') return profitableDirectors(s)+' / 2'
   if(key==='siteProfit') {
     const site=siteProgress(s)
     return site?.total!=null?unitMark(site.total):(site?.months.length||0)+' / 3'

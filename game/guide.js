@@ -349,7 +349,7 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
+  if(!goal.score||goal.key==='siteProfit'||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
     goal.project?.phase==='running'||goal.project?.phase==='trial') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
@@ -655,6 +655,8 @@ function guideAction(s,command,arg,win) {
   }
   if(command.startsWith('guide')) return guidePageAction(s,command,arg,win)
   if(command!=='followGoal') return false
+  if(arg==='titlePaper') openPanel('paper',s.editions?.pages.find(p=>p.kind==='magnate'))
+  if(arg==='album') openPanel('career','album')
   if(openingHelp(arg)) {
     openingFocus(s,win,arg)
     return true
@@ -707,6 +709,8 @@ function guideAction(s,command,arg,win) {
 }
 
 function goalHelp(arg='') {
+  if(arg==='titlePaper') return tr('Sonderblatt')+' · '+tr(careerTitles.magnate)
+  if(arg==='album') return tr('Karriere')+' · '+tr('Erinnerungen')
   if(arg==='compare') return tr('Sortiert die Angebote nach Gewinn pro Monat. Du entscheidest, was du annimmst.')
   if(arg.startsWith('spot-')) return tr('Zeigt den Tagespreis für 24 Stück in den Kundenanfragen. Dort kannst du den Auftrag annehmen.')
   if(arg==='air') return actionHelp('overlay','Abluft')

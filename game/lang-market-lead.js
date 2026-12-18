@@ -6,6 +6,9 @@ raceProduct|Wähle das Produkt für den Vergleich der Monatsverkäufe.|Choose a 
 `)
 
 registerLocale(`
+Bedingung erfüllt|Requirement met|Condition remplie|Condizione soddisfatta|Condición cumplida|条件達成|条件已达成
+Bedingung verfehlt|Requirement missed|Condition manquée|Condizione non soddisfatta|Condición incumplida|条件未達成|条件未达成
+Bedingung noch offen|Requirement pending|Condition en attente|Condizione in sospeso|Condición pendiente|判定待ち|条件待定
 Marktführer werden|Lead the market|Dominer le marché|Conquista il mercato|Liderar el mercado|市場首位を目指す|成为市场第一
 Für diesen Monat fehlen Verkaufszahlen.|Sales figures are missing for this month.|Les ventes de ce mois sont inconnues.|Mancano i dati di vendita per questo mese.|No hay cifras de ventas para este mes.|この月の販売記録はありません。|本月缺少销售记录。
 Zwischenstand|So far|Point d’étape|Dato provvisorio|Resultado provisional|途中経過|当前进度
