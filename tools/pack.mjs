@@ -32,20 +32,22 @@ for(const file of readdirSync(new URL('game/sprites/',root))) {
 }
 
 // Collect the styles and scripts in document order for both editions.
+function embedArt(_,name) {
+  const image=readFileSync(new URL('game/'+name,root)).toString('base64')
+  return 'url(data:image/webp;base64,'+image+')'
+}
 const styles=[],scripts=[]
 const html=read('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>{
-    styles.push(read(file))
+    styles.push(read(file).replace(/url\(([\w-]+\.webp)\)/g,embedArt))
     return ''
   })
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
     scripts.push(read(file))
     return ''
   })
-const css=styles.join('\n').replace(/url\(([\w-]+\.webp)\)/g,(_,name)=>'url(data:image/webp;base64,'+
-  readFileSync(new URL('game/'+name,root)).toString('base64')+')')
+const sprites='const images='+JSON.stringify(art)
 const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
-const program="'use strict'\nconst images="+JSON.stringify(art)+'\n;\n'+source
 
 // Keep the manifest and launcher icons beside the game on GitHub Pages, even under a project subpath.
 const site=new URL('dist/site/',root)
@@ -60,8 +62,8 @@ function bundle(name,content) {
   writeFileSync(new URL(name,site),content)
   return name+'?v='+version
 }
-const stylesheet=bundle('factory.css',css)
-const script=bundle('factory.js',program)
+const stylesheet=bundle('factory.css',styles.join('\n'))
+const script=bundle('factory.js',"'use strict'\n"+sprites+'\n;\n'+source)
 const url='https://playftd.com/'
 const cover='factory-tycoon-deluxe.jpg'
 cpSync(new URL('art/'+cover,root),new URL(cover,site))
@@ -112,5 +114,9 @@ const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="(
   if(rel!=='icon'||!file.endsWith('.png')) return ''
   return tag.replace(file,png(file))
 }).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
-writeFileSync(new URL('dist/Factory.html',root),offline.replace('</head>',()=>'<style>'+css+'</style>\n</head>')
-  .replace('</body>',()=>'<script>\n'+program+'\n</script>\n</body>'))
+
+// Keep the portable edition's style blocks separate and parse the sprite table before the game.
+const inlineStyles=styles.map(css=>'<style>'+css+'</style>').join('\n')
+const inlineScripts=[sprites,source].map(js=>'<script>\n'+js+'\n</script>').join('\n')
+writeFileSync(new URL('dist/Factory.html',root),offline.replace('</head>',()=>inlineStyles+'\n</head>')
+  .replace('</body>',()=>inlineScripts+'\n</body>'))
