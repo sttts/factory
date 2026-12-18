@@ -196,10 +196,12 @@ function paperDeskBusy() {
 }
 function deliverPaper(page) {
   if(!page) {
-    if(editionDesks.get(state)?.page) return
     const n=state.news[0]
     if(n.month!==state.month||!n.extra) return
+
+    // A front page waiting its turn owns the next popup, not the bookmark for a newer issue.
     bookmarkPaper(n.month)
+    if(editionDesks.get(state)?.page) return
 
     // The first product deserves the front page before a general invention announcement.
     if(!state.deliveries&&state.month<=2&&state.job&&state.achievements?.product) return
