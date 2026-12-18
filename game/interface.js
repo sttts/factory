@@ -1206,6 +1206,7 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.code==='Space'&&e.target.closest('.paper-support')) return
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   if(e.key==='Escape'&&panels.lastElementChild?.review?.picking&&!floorPlan) {

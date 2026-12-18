@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Ohrbit One</title>
+<style>
+  body{margin:0;overflow:hidden}
+  .creative{
+    width:300px;height:250px;overflow:hidden;isolation:isolate;position:relative;
+    color:#1e1721;font-family:'Helvetica Neue',Arial,sans-serif;hyphens:none;user-select:none;
+    background:linear-gradient(120deg,#ffdf81 2%,#ffbf40 60%,#ff962d)
+  }
+  .orbit{position:absolute;background:linear-gradient(130deg,#fff1ad,#ffd87960);border-radius:50%;width:210px;height:210px;right:-56px;top:-25px}
+  .can{position:absolute;right:-14px;top:24px;width:175px;height:217px;filter:drop-shadow(3px 7px 5px #75341034)}
+  .brand,.copy,.sub,.detail{position:absolute;left:15px}
+  .brand{display:flex;align-items:center;top:13px;font-size:21px;line-height:1;letter-spacing:-.055em;font-weight:850}
+  .brand i{display:block;width:2.7px;height:6px;border-radius:4px;background:currentColor;margin-right:1.45px}
+  .brand i:nth-child(even){height:13px}
+  .brand i:nth-child(3){height:20px}
+  .brand span{margin-left:3px}
+  .copy{top:60px;font-size:29px;font-weight:800;line-height:1.01;letter-spacing:-.055em}
+  .sub{top:140px;font:800 12px/1.25 'Helvetica Neue',Arial,sans-serif;letter-spacing:.045em}
+  .sub span{font-weight:500;letter-spacing:0;font-size:13px}
+  .detail{bottom:17px;color:#fff9ed;background:#211c24;border-radius:22px;font:bold 13px/1.2 'Helvetica Neue',Arial,sans-serif;padding:9px 14px;white-space:nowrap}
+  .detail span{margin-left:3px}
+  @media(max-height:100px) {
+    .creative{width:min(320px,100%);height:100px}
+    .brand{left:10px;top:9px;font-size:16px}
+    .copy{left:10px;top:35px;font-size:20px}
+    .detail{left:auto;right:8px;bottom:9px;padding:7px 10px;font-size:12px}
+    .sub{left:auto;right:11px;top:22px;font-size:11px;letter-spacing:.035em}
+    .sub span{display:none}
+    .can{top:1px;left:34%;width:32%;height:98px}
+    .orbit{width:125px;height:125px;top:-20px;right:26%}
+  }
+</style>
+<body>
+<div class="creative" role="img" aria-label="Fiktive Bannerwerbung für den Ohrbit One Kopfhörer">
+  <div class="orbit"></div>
+  <div class="brand"><i></i><i></i><i></i><i></i><i></i><span>ohrbit</span></div>
+  <div class="copy">Lärm aus.<br>Musik an.</div>
+  <div class="sub">OHRBIT ONE<br><span>Noise Cancelling</span></div>
+  <div class="detail">Entdecken <span>→</span></div>
+  <svg class="can" viewBox="0 0 220 270" aria-hidden="true"><use href="#oh-cans"/></svg>
+</div>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+  <defs>
+    <linearGradient id="oh-band" x1="0" x2="1" y1=".1" y2=".6">
+      <stop stop-color="#030509"/><stop offset=".24" stop-color="#464752"/><stop offset=".44" stop-color="#161821"/>
+      <stop offset=".63" stop-color="#10121b"/><stop offset=".94" stop-color="#43444b"/><stop offset="1" stop-color="#14161d"/>
+    </linearGradient>
+    <linearGradient id="oh-band2" x1="0" x2=".92" y1=".1" y2=".82">
+      <stop stop-color="#62636b"/><stop offset=".27" stop-color="#242531"/><stop offset=".67" stop-color="#0f1018"/><stop offset="1" stop-color="#080810"/>
+    </linearGradient>
+    <linearGradient id="oh-rim" x1=".2" y1="0" x2=".6" y2="1">
+      <stop stop-color="#909198"/><stop offset=".12" stop-color="#383944"/><stop offset=".39" stop-color="#161720"/><stop offset=".63" stop-color="#464651"/><stop offset=".94" stop-color="#0b0b13"/><stop offset="1" stop-color="#33333d"/>
+    </linearGradient>
+    <linearGradient id="oh-gold" x1="0" x2="1" y1="0" y2=".5">
+      <stop stop-color="#fbe8b6"/><stop offset=".25" stop-color="#ae7d47"/><stop offset=".6" stop-color="#ffdea2"/><stop offset="1" stop-color="#82532b"/>
+    </linearGradient>
+    <radialGradient id="oh-pad" cx=".28" cy=".2" r=".81">
+      <stop stop-color="#666672"/><stop offset=".36" stop-color="#343441"/><stop offset=".85" stop-color="#15161e"/><stop offset="1" stop-color="#06080e"/>
+    </radialGradient>
+    <radialGradient id="oh-lid" cx=".73" cy=".05" r="1.05">
+      <stop stop-color="#525562"/><stop offset=".4" stop-color="#353642"/><stop offset=".85" stop-color="#1b1b25"/><stop offset="1" stop-color="#0d0e18"/>
+    </radialGradient>
+    <radialGradient id="oh-shadow">
+      <stop stop-color="#672913" stop-opacity=".56"/><stop offset="1" stop-color="#7a3210" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="oh-cans" viewBox="0 0 220 270">
+      <ellipse cx="113" cy="248" rx="98" ry="15" fill="url(#oh-shadow)"/>
+      <g transform="rotate(18 110 133)">
+        <path d="M22 150C-1 67 34 8 103 8s108 69 93 141l-22-6C183 75 158 29 104 29S25 77 44 143Z" fill="url(#oh-band2)" stroke="#101119" stroke-width="2"/>
+        <path d="M21 136C5 60 39 15 105 15c59 0 95 52 89 116" stroke="#82818b" stroke-width="2" fill="none" opacity=".8"/>
+        <path d="M47 125C38 77 58 34 106 29c-39 1-65 26-67 65Z" fill="#06080e"/>
+        <path d="M32 126l9 54" stroke="url(#oh-gold)" stroke-width="13"/>
+        <g transform="rotate(-16 50 177)">
+          <rect x="14" y="126" width="25" height="100" rx="13" fill="url(#oh-rim)"/>
+          <rect x="23" y="123" width="44" height="108" rx="21" fill="url(#oh-band)"/>
+          <ellipse cx="61" cy="177" rx="35" ry="55" fill="url(#oh-pad)" stroke="#181923" stroke-width="2"/>
+          <ellipse cx="65" cy="177" rx="21" ry="37" fill="#080810" stroke="#131521" stroke-width="4"/>
+          <ellipse cx="68" cy="178" rx="17" ry="33" fill="url(#oh-band2)"/>
+          <ellipse cx="64" cy="177" rx="28" ry="46" stroke="#797986" fill="none" opacity=".5" stroke-dasharray=".9 2.4"/>
+        </g>
+        <path d="M170 134c5-34 2-62-12-85-12-20-41-34-72-32C53 20 24 42 17 89 19 35 58 5 103 5c69 0 111 60 96 138Z" fill="url(#oh-band)" stroke="#10101b" stroke-width="1.2"/>
+        <path d="M21 65C43 5 124-16 172 39c20 22 29 57 23 96" stroke="#9496a2" stroke-width="1.7" fill="none" opacity=".59"/>
+        <path d="M168 125l33 4-2 9-33-4Z" fill="#11111a"/>
+        <path d="M166 135l33 4" stroke="url(#oh-gold)" stroke-width="3"/>
+        <g transform="rotate(7 159 189)">
+          <path d="M178 134l-2 39" stroke="url(#oh-rim)" stroke-width="18"/>
+          <rect x="100" y="136" width="79" height="117" rx="39" fill="url(#oh-pad)" stroke="#0a0a13" stroke-width="2"/>
+          <path d="M140 140C96 147 91 233 137 247" stroke="#787785" opacity=".62" stroke-dasharray="1 2" fill="none"/>
+          <rect x="126" y="135" width="77" height="118" rx="37" fill="url(#oh-rim)" stroke="#0c0c14" stroke-width="1.3"/>
+          <ellipse cx="168" cy="194" rx="39" ry="56" fill="url(#oh-gold)"/>
+          <ellipse cx="170" cy="194" rx="38.7" ry="55.3" fill="url(#oh-lid)" stroke="#11111b" stroke-width="1.2"/>
+          <ellipse cx="171" cy="194" rx="33" ry="48.5" fill="none" stroke="#85838d" opacity=".42"/>
+          <path d="M166 147C190 142 201 163 203 186" stroke="#dddde5" opacity=".4" fill="none"/>
+          <path d="M161 194v6m4-13v19m5-25v29m5-23v18m5-14v8" stroke="#efc981" stroke-width="2.7" stroke-linecap="round"/>
+          <path d="M128 159l-3 13m-2 7-1 10" stroke="#0b0d13" stroke-width="5.6" stroke-linecap="round"/>
+        </g>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+</body>
+</html>

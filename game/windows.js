@@ -540,19 +540,22 @@ function paperPanel(s,win={}) {
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
   const extra=n.extra||frontEdition(s.editions?.pages[win.extraPage],n.month)
+  const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!extra)
   return paperHeading(n.month,extra)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+
       '<button data-action="paperMode" aria-pressed="'+automaticPaper+'">'+
       (automaticPaper?'✓ Sonderausgaben automatisch öffnen':'Sonderausgaben nur markieren')+'</button></div>'+
-    '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
+    (support?.settings||'')+'<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
-    (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+paperStories(s,n,previous)+briefColumn(n)+worldColumn(n.month)+
+    (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+(support?.inline||'')+
+    paperStories(s,n,previous)+briefColumn(n)+worldColumn(n.month)+
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n,s)+financialColumn(s,n,previous?.finance)+'</article>'+
-    '<article>'+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
+    '<article>'+(support?.column||'')+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
-    (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||(n.ad?'<div class="advert"><small>ANZEIGE</small>'+n.ad+'</div>':''))+
+    (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||'<div class="advert"><small>ANZEIGE</small>'+
+      (n.ad||newspaperAds[n.month%newspaperAds.length])+'</div>')+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
@@ -1318,7 +1321,17 @@ function refreshPanel(win) {
   if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
-  if(win.id==='win-paper') developPhoto(content,state)
+  if(win.id==='win-paper') {
+    developPhoto(content,state)
+
+    // Let the desk centre the enlarged paper when a banner cannot fit beside the tools.
+    const expanded=!!content.querySelector('ftd-banner')
+    if(expanded!==!!win.expandedPaper) {
+      win.expandedPaper=expanded
+      panels.layoutKey=null
+      arrangeDesk()
+    }
+  }
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
   else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)

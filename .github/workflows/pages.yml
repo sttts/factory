@@ -116,6 +116,7 @@ jobs:
         if: matrix.suite == 'opening'
         run: |
           python tests/icons.py
+          python tests/paper_support.py
           python tests/identity.py
           python tests/bank.py --packed
           python tests/cash-book.py

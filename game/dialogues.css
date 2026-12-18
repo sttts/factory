@@ -352,6 +352,38 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .world-wire p { margin:0 }
 .news-columns .advert { margin: 14px 0 8px; border: 4px double; padding: 6px; text-align: center; font-weight: bold; font-style: italic }
 .advert small { display: block; letter-spacing: .2em; font: 10px system-ui; margin-bottom: 4px }
+
+/* The independent paid placement never replaces the printed local classifieds. */
+#win-paper:has(ftd-banner) { width:min(716px,96vw); min-width:min(374px,96vw) }
+#win-paper:has(ftd-banner) .content { padding-inline:clamp(6px,calc(48vw - 167px),18px) }
+#win-paper .content { container:paper-page / inline-size }
+.paper-support { text-align:center; font:13px/1.35 "Trebuchet MS",system-ui,sans-serif; margin-bottom:7px }
+.paper-support summary { width:fit-content; max-width:100%; margin:auto; cursor:pointer; padding:4px; color:#5f482f }
+.paper-support a { color:#19546a }
+.paper-support label { display:flex; align-items:center; justify-content:center; gap:7px; padding:9px; font-weight:bold; cursor:pointer }
+.paper-support input { width:18px; height:18px; accent-color:#1b7569 }
+.paper ftd-banner { display:none; margin:4px auto 16px; clear:both; text-align:center }
+.paper ftd-banner iframe { display:block; border:none; margin:auto }
+.paper ftd-banner small {
+  display:flex; align-items:center; gap:9px; margin-bottom:7px; color:#60492f;
+  font:700 10px/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.16em;
+}
+.paper ftd-banner small::before,.paper ftd-banner small::after { content:""; flex:1; border-top:1px solid #998465 }
+@container paper-page (min-width:620px) {
+  .paper .news-columns:has(.paper-column:not([hidden])) { grid-template-columns:minmax(0,1fr) 315px }
+  .paper .paper-column:not([hidden]) { display:block; min-height:269px }
+}
+@container paper-page (max-width:619.99px) {
+  .paper .news-columns:has(ftd-banner) { display:block }
+  .paper .news-columns:has(ftd-banner) article { border:0; padding:8px 0 }
+}
+@container paper-page (min-width:320px) and (max-width:619.99px) {
+  .paper .paper-inline:not([hidden]) { display:block; min-height:119px; margin-top:14px }
+}
+@media(pointer:coarse) {
+  .paper-support summary { padding-block:12px }
+  .paper-support label { min-height:44px }
+}
 .paper .content button { font: 700 14px Georgia,serif; border-width: 1px; border-radius: 2px; padding-inline: 8px; min-height: 26px }
 @media (max-width: 640px) {
   .paper .news-columns { display: block }

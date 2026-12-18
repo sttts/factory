@@ -134,6 +134,9 @@ function primaryStep(content,kind) {
 // controls and their ancestors connected while live values around them change.
 function updateDialogMarkup(root,html) {
   const active=[...root.querySelectorAll(':is(button,.work-slices > summary,.stock-track,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
+
+  // Keep the live newspaper frame in place when a price, application or language changes.
+  if(root.parentElement?.id==='win-paper') active.push(...root.querySelectorAll('ftd-banner'))
   if(!active.length) {
     root.innerHTML=html
     return
@@ -150,6 +153,12 @@ function updateDialogMarkup(root,html) {
               current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call) {
         current.replaceWith(next)
       } else {
+        if(current.localName==='ftd-banner') {
+          if(current.dataset.issue===next.dataset.issue) current.refreshLabel()
+          else current.replaceWith(next)
+          continue
+        }
+
         // A live redraw must not drop keyboard focus or shift an inspected sample to the live dot.
         const track=current.matches('.stock-track')&&current.querySelector('.reading')
         const reading=track&&current.getAttribute('aria-valuenow')

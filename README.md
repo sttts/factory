@@ -452,6 +452,14 @@ The [Pages workflow](.github/workflows/pages.yml) tests the simulation and old s
 
 Publish the entire `dist/site/` directory. Its small `index.html` includes the German search description, structured game data and link previews for [playftd.com](https://playftd.com/). It loads the game and artwork in two versioned bundles. When replacing the cover, also update the JPEG in `art/factory-tycoon-deluxe.jpg` and its declared dimensions in `tools/pack.mjs`. For a single file that works offline, use `dist/Factory.html`.
 
+### Optional newspaper banners
+
+The hosted edition on `https://playftd.com` offers a browser-wide, opt-in Playgama banner in the current morning paper. Open the external ads disclosure below the newspaper controls to grant or withdraw permission. The fictional classifieds are always part of the issue. Automatic editions, archives and the portable game never request a banner.
+
+The web build copies `ads.txt` to the site root. After deployment, verify this file in Playgama Inventory and confirm that the account permits the two placements inside the newspaper. Use `banner_1` at 300 × 250 and `banner_2` at 320 × 100 with refresh off. A sandboxed frame loads the SDK only when the slot is in view. Failure, no fill and blocked scripts remove the placement. The game makes at most one attempt per eligible issue during a session, at least 90 seconds apart.
+
+For a local preview run `node tools/pack.mjs`, then `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site`. Visit [the sample edition](http://127.0.0.1:8000/?paper=preview) and open the current morning paper. This mode uses a fictional headphone ad with no network partner, even on the production domain. Run `python3 tests/paper_support.py --all` for intercepted requests in Chromium, WebKit and Firefox. These tests do not verify live inventory or publisher approval.
+
 ## Scope of this version
 
 The main plant simulates individual workstations, routes and handoffs. You start with a furnished hall and can remodel it. Components share one stock per type. Large products appear as models on the shared final assembly line. The siding and shipyard quay occupy fixed sites.
