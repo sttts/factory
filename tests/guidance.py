@@ -390,7 +390,7 @@ def run(engine):
         card.locator('[data-call=do-alternatives]').tap()
         book = page.locator('#win-product')
         assert book.is_visible() and 'Kundenanfragen' in book.inner_text()
-        assert 'Bei freier Linie' in book.locator('.sales-preview').inner_text()
+        assert 'bevor das Material ausgeht' in book.locator('.sales-preview').inner_text()
         toggle = book.locator('[data-action=autoOrder]')
         assert toggle.get_attribute('aria-pressed') == 'true'
         book.locator('[data-action="manual:sales"]').tap()

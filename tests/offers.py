@@ -48,7 +48,7 @@ def check_deals(page):
     assert 'Wähle den nächsten Auftrag selbst.' in preview.inner_text()
     book.locator('[data-action=autoOrder]').click()
     assert js('state.autoOrder && !state.autoBuy && !state.orderQueue.length')
-    assert 'Bei freier Linie' in preview.inner_text() and 'Automatik wartet' not in preview.inner_text()
+    assert 'bevor das Material ausgeht' in preview.inner_text() and 'Automatik wartet' not in preview.inner_text()
     assert 'Gründerpreis' in book.inner_text()
     assert 'Als nächsten Auftrag annehmen' in book.inner_text()
 

@@ -141,7 +141,7 @@ function orderSummary(s,entries) {
 function stockForecast(s,id) {
   // Only free sets and loads assigned to this product can cover its outstanding demand.
   let qty=s.stock[id]+substitutesOnHand(s,id,0)
-  let rate=0,phase=0,lot=0,needed=0
+  let rate=0,phase=0,lot=0,remaining=0
   if(s.job?.product===id) {
     const made=Math.max(...activeStations(s).map(p=>p.made))
     for(const [i,p] of activeStations(s).entries()) {
@@ -150,10 +150,11 @@ function stockForecast(s,id) {
       if(p.made===made) phase=Math.max(phase,p.phase)
     }
     lot=s.job.qty
-    needed=lot-made
+    remaining=lot-made
   }
 
   // Only unfinished work that uses this material competes for the same stock.
+  let needed=remaining
   for(const l of s.lines) {
     if(l.product!==id||!l.remaining) continue
     if(rawSlots[id]) qty+=stagedInputs(s,id,rawSlots[id],l.id)
@@ -170,7 +171,7 @@ function stockForecast(s,id) {
   // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
   const starting=s.lastReceipt<0&&s.purchase&&qty===0
   const cover=rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
-  return {id,qty,cover,rate,needed,lot:lot||storage(s).capacity}
+  return {id,qty,cover,rate,remaining,needed,lot:lot||storage(s).capacity}
 }
 
 // A works vehicle or the next individual wagon can beat the supplier to the same warehouse.
@@ -230,6 +231,24 @@ function pendingPurchase(s,id) {
   return next&&!next.issue?next.estimate.plan.buy:0
 }
 
+// Allow one day of slack plus the dock walk and the warehouse round trip to the active station.
+function reorderPoint(s,rate) {
+  const dock=activeDock(s,'Eingang')
+  const receive=dock?[dock.x,11]:stationPoint(s,8)
+  const walk=([x,y],[a,b])=>Math.abs(x-a)+Math.abs(y-b)
+  const distance=walk(receive,stockDrop(s))+2*walk(stockPoint(s),feederPoint(s))
+  const days=deliveryDays(s.vendor,dock)+Math.ceil(distance/(1.75*secondsPerDay))+1
+  return Math.ceil(rate*days)
+}
+
+// The leading press consumes the sheet. Loading may continue long after both presses have finished.
+function followUpDue(s) {
+  const job=s.job
+  if(!job||job.internal||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return false
+  const {remaining,rate}=stockForecast(s,job.product)
+  return remaining<=reorderPoint(s,rate)
+}
+
 // Extend coverage only with deliveries that can arrive before a stoppage.
 function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id)) {
   const {id,qty,needed,rate}=stock
@@ -245,12 +264,13 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id)) {
   const planned=next?.product===id?next.qty??1:0
   const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
   const missing=Math.max(0,needed+planned-qty-paid)
-  const offer=!missing&&!next&&needed>0&&s.job?.product===id&&!s.job.internal&&
+  const offer=!s.autoBuy&&!missing&&!next&&needed>0&&s.job?.product===id&&!s.job.internal&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
   const pending=missing?0:pendingPurchase(s,id)
   const preview=!!offer&&needed+offer.qty>qty+paid
+  const covered=s.autoBuy&&!missing&&!next&&s.job?.product===id&&!s.job.internal&&!supervision(s,0,'buying')
   const margin=cover!==null&&(missing||preview)?cover-lead:null
-  return {lead,cover,missing,margin,preview,planned,pending}
+  return {lead,cover,missing,margin,preview,planned,pending,covered}
 }
 
 // Compare a fixed basket. Switching supplier may change affordability, never the number of units.
@@ -348,6 +368,8 @@ function purchaseSummary(s) {
   return purchaseStatus(s,urgent||stockForecast(s,id))
 }
 
+const coveredOrder='Material reicht für den laufenden Auftrag. Folgeauftrag noch offen.'
+
 // The supplier menu can inspect another material while the strip follows the most urgent one.
 function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   const {id}=stock
@@ -362,7 +384,8 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   if(failedVendor) return {...item,waiting:true,detail:'Lieferant wechseln'}
 
   // Keep the last safe buying point visible even while there is plenty of time.
-  const {margin,lead,preview,planned,missing,pending}=plan??purchaseWindow(s,stock,loads)
+  const {margin,lead,preview,planned,missing,pending,covered}=plan??purchaseWindow(s,stock,loads)
+  if(covered) return {...item,covered,detail:coveredOrder}
   if(pending) return {...item,waiting:true,detail:'Bestellen',pending}
   if(margin!==null) {
     stock.lead=lead

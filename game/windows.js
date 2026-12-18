@@ -205,7 +205,9 @@ function supplyAdvice(s,id) {
     arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
   const balance=gap===null?'':'\n'+tr(cover<arrival?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
   const compare=!p&&!next&&margin!==null
-  return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing:times.filter(Boolean).join(' · ')+balance}
+  const covered=plan.covered&&!next&&!p&&s.vendor!==s.embargo
+  const timing=covered?tr(coveredOrder):times.filter(Boolean).join(' · ')+balance
+  return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing}
 }
 
 const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
@@ -366,9 +368,10 @@ function fundingLines({cashGap,shortfall}) {
 function salesPreview(s,next) {
   const toggle=routineSwitch(s,'sales',s.autoOrder)
   if(supervision(s,0,'sales')) return '<section class="sales-preview">'+toggle+'</section>'
+  const checks='Hilde prüft den Folgeauftrag, bevor das Material ausgeht.'
   let detail=''
   if(s.orderQueue.length) detail='Die Warteliste hat Vorrang.'
-  else if(s.autoOrder&&!next) detail='Bei freier Linie prüft Hilde die dann gültigen Anfragen.'
+  else if(s.autoOrder&&!next) detail=checks
   else if(!next) detail='Wähle den nächsten Auftrag selbst.'
   else {
     const {order,estimate,issue}=next
@@ -378,7 +381,7 @@ function salesPreview(s,next) {
       (issue?'<div class="loss">'+issue+'</div>':'')+
       fundingLines(next).map(fields=>row(...fields)).join('')+
       (estimate.plan.issue?'':row('Geschätzter Gewinn',flowAmount(estimate.net,true)))+
-      '<small>Bei freier Linie prüft Hilde die dann gültigen Anfragen.</small>'
+      '<small>'+checks+'</small>'
   }
   return '<section class="sales-preview">'+toggle+'<div>'+detail+'</div></section>'
 }
@@ -409,9 +412,9 @@ function productPanel(s) {
   const sort=book.list.length<2?'':'<div class="offer-sort">'+[['all','Alle'],['profit','Gewinn / Monat'],['quick','Kurze Laufzeit']].map(([key,label])=>
     '<button data-action="offerSort:'+key+'" aria-pressed="'+(mode===key&&pick==null)+'">'+label+'</button>').join('')+'</div>'
   const pager=pages<2?'':group(button('‹ Zurück','offerPage:-1',!page),'<b>'+(page+1)+' / '+pages+'</b>',button('Weiter ›','offerPage:1',page+1>=pages))
-  // A full workshop may still take manual reservations, but the current prices will expire.
-  const ready=s.job?(orderPlan(s,s.job).load??Infinity):s.lastShipment
-  const next=ready+5<monthWindow(s.month).end?automaticFollowUp(s,true):null
+  // Show the exact live quote when Hilde can sign before dispatch.
+  const due=s.job?followUpDue(s):s.lastShipment+5<monthWindow(s.month).end
+  const next=due?automaticFollowUp(s,true):null
   const quotes=list.slice(start,start+offersPerPage).map(id=>offerQuote(s,id))
   let best
   for(const e of quotes) {

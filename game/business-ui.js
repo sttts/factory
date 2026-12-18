@@ -244,11 +244,12 @@ function supplyDiagram(s,item,host) {
   const status=late?'! '+supplier:timely?'✓ '+tr('Pünktlich')+' · '+supplier:supplier
   const failure=failedVendor?'<strong class="loss"><s>'+failedVendor+'</s> · '+tr('pleite')+'</strong>':''
   const carrier=failedVendor&&!source?'':'<strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong>'
+  const coverage=item.covered&&host===helpBubble?'<small>'+tr(item.detail)+'</small>':''
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
   const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+'</div>'
+    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
   const description=tr('Verfügbar')+' '+stock.qty+' · '+stockLedger(locations)
   const key=[card,id,year(s),item.source,description].join('|')
 

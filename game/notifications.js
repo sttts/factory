@@ -231,6 +231,14 @@ function outstandingNotices(s,report) {
       effect+' · '+unitMark(first.cost),'management','Werksbericht')
   }
   if(s.incident||s.strike) actions.push(...emergencyNotices(s))
+
+  // A failed quote never becomes a commitment. Leave one warning until the next lot is secured.
+  if(followUpDue(s)) {
+    const next=automaticFollowUp(s)
+    if(next?.issue&&!next.estimate.plan.issue) {
+      add('follow-up','warning','Folgeauftrag offen',next.issue,'product','Kundenanfragen')
+    }
+  }
   const appeal=s.mayor?.appeal
   if(collectingDonations(s,appeal)&&!appeal.answer) {
     const cause=townCauses[appeal.kind]
