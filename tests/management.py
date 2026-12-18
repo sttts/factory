@@ -37,11 +37,11 @@ def routine_checks(page, width, action):
     assert not market.locator('[data-action="routineDesk:buying"]').count()
     js("for(let i=0;i<60*20&&state.purchase;i++)tick(state);updateUI(true)")
     assert js("state.achievements.buying.qty===3")
-    market.locator('[data-action="routineDesk:buying"]').scroll_into_view_if_needed()
+    market.locator('[data-action="delegate:buying"]').scroll_into_view_if_needed()
     market.screenshot(path=Path(gettempdir()) / f'factory-reorder-{width}.png')
     content = market.locator('.content')
     scroll = content.evaluate('el=>el.scrollTop')
-    choose('market', 'routineDesk:buying')
+    choose('market', 'delegate:buying')
     assert js("deskRole==='buying' && deskUnit===0 && !state.management")
     action('resumeDesk')
     after = content.evaluate('el=>el.scrollTop')
@@ -50,7 +50,7 @@ def routine_checks(page, width, action):
     # A phone can fit the last lines into fewer rows while the purchasing desk is covered.
     bottom = content.evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop}')
     for command in ('resumeDesk', 'close'):
-        choose('market', 'routineDesk:buying')
+        choose('market', 'delegate:buying')
         action(command)
         after = content.evaluate('el=>el.scrollTop')
         assert after == bottom, (command, bottom, after)
@@ -61,10 +61,61 @@ def routine_checks(page, width, action):
     assert not market.locator('[data-action="routineDesk:buying"]').count()
     choose('market', 'autoBuy')
     assert js('state.autoBuy')
+    # Inspect either candidate without disabling the free rule or spending any money.
+    desk = page.locator('#win-management')
+    before = js('JSON.stringify(state.management)')
+    cash = js('state.money')
+    for lang in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
+        js('code=>{setLanguage(code);updateUI(true)}', lang)
+        buttons = market.locator('.routine-switch button')
+        assert buttons.count() == 3
+        hints = buttons.evaluate_all('nodes=>nodes.map(b=>buttonHelp(b))')
+        assert all(hints) and '3' in hints[2] and len(set(hints)) == 3, (lang, hints)
+        assert ('Gehalt' in hints[2]) == (lang == 'de'), (lang, hints)
+        if width > 800 and lang == 'de':
+            for index, expected in enumerate(('Menge und Zeitpunkt', 'Kein Gehalt', 'Bewerbungen ansehen')):
+                target = buttons.nth(index)
+                target.hover()
+                page.wait_for_function('t=>document.querySelector("#buttonHelp")?.innerText.includes(t)', arg=expected)
+                assert target.get_attribute('aria-describedby') == 'buttonHelp'
+        choose('market', 'delegate:buying')
+        assert desk.locator('.manager').count() == 2
+        if lang == 'de':
+            desk.screenshot(path=Path(gettempdir()) / f'factory-shortlist-{width}.png')
+        action('officer:buying-1')
+        action('draftDown:budget')
+        assert js('state.autoBuy && !managementSalary(state) && managementPolicy(state,0).budget===250')
+        assert desk.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        assert desk.locator('[data-action=hireDelegate]').get_attribute('data-intent') == 'accept'
+        if lang == 'de':
+            desk.screenshot(path=Path(gettempdir()) / f'factory-delegation-{width}.png')
+        action('cancelAppointment')
+        action('close')
+        assert js('JSON.stringify(state.management)') == before and js('state.money') == cash
+    js("setLanguage('de');updateUI(true)")
+    choose('market', 'delegate:buying')
+    action('officer:buying-2')
+    action('hireDelegate')
+    assert js("state.autoBuy && supervision(state,0,'buying')===2 && managementSalary(state)===3")
+    action('close')
+    assert market.locator('[data-action="delegate:buying"]').get_attribute('aria-pressed') == 'true'
+    assert 'Theo Pfennig' in market.locator('.lead-contact').inner_text()
+    assert 'Abberufung' in market.locator('[data-action=autoBuy]').evaluate('b=>buttonHelp(b)')
+    choose('market', 'autoBuy')
+    assert js("state.autoBuy && !supervision(state,0,'buying') && managementSalary(state)===3")
+    choose('market', 'routineDesk:buying')
+    action('mandate:2')
+    desk.locator('[data-fold="replace-buying"] summary').click()
+    action('officer:buying-0')
+    action('close')
+    assert js("state.autoBuy && !managementSalary(state) && !supervision(state,0,'buying')")
     choose('market', 'routineDesk:limits')
     action('limitUp:budget')
     action('manageTab:staff')
     action('officer:production-2')
+    assert js("!executive(state,'staff')")
+    action('draftAdvice')
+    action('hireDelegate')
     assert js("supervision(state,0,'staff')===1 && !supervision(state,0,'production')")
     action('mandate:2')
     js("state.workers.splice(5,1);state.revision++;runExecutives(state);updateUI(true)")
@@ -94,6 +145,7 @@ def routine_checks(page, width, action):
     action('manageTab:production')
     action('manageSite:0')
     action('manageTab:staff')
+    desk.locator('[data-fold="replace-production"] summary').click()
     action('officer:production-0')
     assert js("!supervision(state,0,'staff') && !managementSalary(state)")
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
@@ -111,7 +163,7 @@ def routine_checks(page, width, action):
     choose('press0', 'care')
     assert js("state.presses[0].auto && !state.presses[1].auto")
     choose('press0', 'threshold:40')
-    choose('press0', 'care')
+    choose('press0', 'manual:technical')
     assert js("!state.presses[0].auto && state.presses[0].threshold===40 && saveLocal('resume')")
 
     # The receiving tab gets the current company, local exceptions and settings exactly once.
@@ -159,7 +211,9 @@ def check(browser, width, height):
 
     page.locator('#win-plant [data-action="manageSite:7"]').click()
     action('officer:buying-1')
-    action('mandate:2')
+    assert js("!executive(state,'buying')")
+    action('hireDelegate')
+    assert js("supervision(state,7,'buying')===2")
     action('manageTab:limits')
     action('limitDown:price')
     action('limitDown:price')
@@ -181,6 +235,25 @@ def check(browser, width, height):
             action('manageTab:'+tab)
             assert desk.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (code, tab)
     routine_checks(page, width, action)
+
+    # All three entry points use the same shortlist. A technical appointment may opt in just this machine.
+    js("panels.replaceChildren();state=startShift(state.identity);state.autoOrder=true;updateUI(true)")
+    for panel, role, index in [('product', 'sales', 1), ('production', 'production', 2), ('press0', 'technical', 1)]:
+        js('panel=>{panels.replaceChildren();openPanel(panel);updateUI(true)}', panel)
+        entry = page.locator(f'#win-{panel} [data-action="delegate:{role}"]').first
+        assert entry.evaluate('b=>buttonHelp(b)').find('Bewerbungen') >= 0
+        if width < 800:
+            entry.tap()
+        else:
+            entry.click()
+        assert desk.locator('.manager').count() == 2
+        action(f'officer:{role}-{index}')
+        assert not js('role=>!!executive(state,role)', role)
+        action('hireDelegate')
+        action('close')
+        assert js('role=>supervision(state,0,role)===2', role)
+        assert entry.get_attribute('aria-pressed') == 'true'
+    assert js('state.autoOrder && careAuthority(state,state.presses[0])===2 && !careEnabled(state,state.presses[1])')
     assert not errors, errors[:2]
     context.close()
 

@@ -191,7 +191,7 @@ def play(browser, branch, layout, wardrobes=False):
     assert js('!state.autoOrder && !state.autoBuy && state.presses.every(p=>!p.auto)')
     page.locator('#win-product [data-action=autoOrder]').click()
     assert js('state.autoOrder && !state.autoBuy')
-    page.locator('#win-product [data-action=autoOrder]').click()
+    page.locator('#win-product [data-action="manual:sales"]').click()
     assert not js('state.autoOrder')
 
     # Use the normal fixed timestep. Pause with a real intermediate lot on the factory floor.

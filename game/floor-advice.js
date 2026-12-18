@@ -2,14 +2,14 @@
 
 // A risk applies to the drive setting the pace, even when two operations share its motor.
 function preventiveDrive(s,report) {
-  if(s.remodel||s.incident||s.strike||supervision(s,0,'technical')===2) return
+  if(s.remodel||s.incident||s.strike) return
   const machines=activeMachines(s)
   for(const drive of machines.concat(s.lines)) {
     const o=serviceMachine(s,drive)
     if(!o||!Number.isFinite(o.health)||o.health<=0||o.health>=25||o.buildUntil>s.time||serviceIssue(s,drive)) continue
     const own=machines.includes(drive)
     if(report.ranked.some(r=>r.level==='fault'&&r.lines.has(own?0:drive.id))) continue
-    if(drive.auto!==false&&o.health<serviceThreshold(s,drive)&&!supervision(s,0,'technical')) continue
+    if(careEnabled(s,drive)&&careAuthority(s,drive)!==1&&o.health<serviceThreshold(s,drive)) continue
     if(!own) {
       if(drive.remaining&&drive.state==='Läuft'&&drive.parts<6&&drive.crew.every(n=>n!=null)) return drive
       continue

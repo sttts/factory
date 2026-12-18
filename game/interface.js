@@ -365,8 +365,16 @@ function openPanel(id,subject) {
   }
   if(id==='exhaust') win.exhaustSource=subject
   if(id==='groupDesk') win.groupPage=subject
-  if(id==='management'&&previous!==win) {
-    win.decisionSource=previous?.dataset.kind==='guide'?null:previous
+  if(id==='management') {
+    win.leadFocus=subject==='lead'
+    delete win.appointment
+    delete win.careTarget
+    if(previous!==win) win.decisionSource=previous?.dataset.kind==='guide'?null:previous
+    if(win.leadFocus&&deskRole==='technical'&&previous) {
+      const machine=inspectedMachine(state,previous)
+      const drive=machine?.lineId?state.lines.find(l=>l.id===machine.lineId):machine
+      if(drive&&serviceDrives(state).includes(drive)) win.careTarget=drive
+    }
   }
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
@@ -502,10 +510,21 @@ function act(win,action) {
       if(!p.removed) tradePress(s,p)
       if(p.removed) win.remove()
       break
+    case 'manual':case 'autoBuy':case 'autoOrder': {
+      const role=command==='manual'?arg:command==='autoBuy'?'buying':'sales'
+      if(role==='technical') {
+        const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
+        if(drive) setLocalCare(s,drive,false)
+      } else if(role==='buying'||role==='sales') {
+        if(supervision(s,0,role)) setMandate(s,0,role,0)
+        s[role==='buying'?'autoBuy':'autoOrder']=command!=='manual'
+      }
+      break
+    }
     case 'threshold':case 'care': {
       const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
       if(!drive) break
-      if(command==='care') drive.auto=drive.auto===false
+      if(command==='care') setLocalCare(s,drive,true)
       else if([10,20,40].includes(n)) {
         drive.threshold=n
         drive.thresholdOverride=true
@@ -595,9 +614,6 @@ function act(win,action) {
       focusLocation(win,u,v,court?1.86:2.65)
       break
     }
-    case 'autoBuy': case 'autoOrder':
-      if(!supervision(s,0,command==='autoBuy'?'buying':'sales')) s[command]=!s[command]
-      break
     case 'wage':
       win.payReview=payReview(s,n)
       updateUI(true)

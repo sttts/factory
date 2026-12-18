@@ -180,15 +180,16 @@ def run(engine):
         card.locator('[data-call=decide-later]').click()
         card.locator('[data-call=remind-5]').click()
         assert '5:00' in card.locator('summary').inner_text()
-        card.locator('[data-call=do-manage]').click()
-        office = page.locator('#win-management')
-        office.locator('.title [data-action=close]').click()
+        card.locator('[data-call=do-automation]').click()
+        market = page.locator('#win-market')
+        market.locator('.title [data-action=close]').click()
         assert card.is_visible()
-        card.locator('[data-call=do-manage]').click()
-        office.locator('[data-action="officer:buying-1"]').click()
-        office.locator('.title [data-action=close]').click()
+        card.locator('[data-call=do-automation]').click()
+        market.locator('[data-action=autoBuy]').click()
+        assert js("state.autoBuy && !executive(state,'buying')")
+        market.locator('.title [data-action=close]').click()
         assert desk.is_visible() and not card.count()
-        assert js("executive(state,'buying')[0]") == 'Rosa Vorrat'
+        assert js("!executive(state,'buying') && !managementSalary(state)")
         assert not errors, errors
         print(engine.name, 'reception, bank callbacks, payroll, rival, worker, invoice and 21 layouts OK', flush=True)
 

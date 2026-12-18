@@ -136,15 +136,14 @@ function setDealPoint(btn,ratio) {
 }
 
 // A mandate supersedes the stored switch. An adviser cannot sign for the player.
-function taskStatus(s,role,enabled) {
-  const mode=supervision(s,0,role)
+function taskStatus(s,role,enabled,mode=supervision(s,0,role)) {
   const active=mode?mode===2:enabled
 
   // Name the player's job from day one. Hilde introduces the switch after the third receipt.
   if(role==='buying'&&!mode&&!active&&!s.guidance?.buyingIntroduced)
     return {active,label:tr('Du bestellst selbst')}
-  const label=tr(active?'Automatik an':'Automatik aus')
-  const owner=mode?executive(s,role)[0]+(active?'':' · '+tr('Nur Vorschläge')):active?'':tr(role==='buying'?'Du bestellst selbst':'Chefsache')
+  const label=tr(mode===2?'Delegiert':mode===1?'Nur Vorschläge':active?'Automatik an':'Automatik aus')
+  const owner=mode?executive(s,role)[0]:active?'':tr(role==='buying'?'Du bestellst selbst':'Chefsache')
   return {active,label,owner}
 }
 
@@ -159,8 +158,7 @@ function dealResponsibility(s,item) {
   if(key==='order'||key==='offers') return {...taskStatus(s,'sales',s.autoOrder),scope:tr('Folgeaufträge')}
   if(key==='production') {
     if(service) {
-      if(service.auto===false) return {active:false,label:tr('Automatik aus'),scope:tr('Wartung')}
-      return {...taskStatus(s,'technical',true),scope:tr('Wartung')}
+      return {...taskStatus(s,'technical',careEnabled(s,service),careAuthority(s,service)),scope:tr('Wartung')}
     }
     return {...taskStatus(s,'production',false),scope:tr('Produktionsleitung')}
   }

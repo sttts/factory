@@ -48,9 +48,14 @@ function businessAdvice(s) {
   }
   supplyCall(s,add)
 
-  // The third real receipt teaches delegation even during a different project. Protect payroll before suggesting a hire.
-  if(routineSuggested(s,'buying'))
-    add('expansion','manage.buying',67,'listen',{role:'buying',buyerGap:buyerShortfall(s)})
+  // Three manual receipts teach the free switch. A salary needs a separate, live reason.
+  if(routineSuggested(s,'buying')) {
+    if(!s.autoBuy) add('expansion','manage.buying',67,'listen',{role:'buying',automation:true})
+    else {
+      const quote=buyerOpportunity(s)
+      if(quote) add('expansion','buyer.compare',52,'listen',{role:'buying',quote})
+    }
+  }
 
   // Keep ordinary follow-up orders available while the owner builds the investment reserve.
   if(s.deliveries||!s.autoOrder) {
@@ -60,6 +65,30 @@ function businessAdvice(s) {
     if(s.deliveries) investmentCalls(s,add,committed)
   }
   return calls.sort((a,b)=>b.rank-a.rank)
+}
+
+// Repetition alone is not a reason to put someone on the payroll.
+function managementNeed(s,role) {
+  if(role==='staff') return !!staffingProposal(s)
+  if(role==='production') return !!s.cart.stopped&&s.talks||s.orderQueue.length>1
+  if(role==='sales') return !!s.job&&s.lines.some(l=>l.remaining>0)
+  return serviceDrives(s).filter(d=>!d.removed&&!d.service&&serviceMachine(s,d)?.health<38).length>1
+}
+
+// Use the very order the candidate would place. A cheaper late lorry is not a saving.
+function buyerOpportunity(s) {
+  if(s.purchase||!s.vendor||s.vendor===s.embargo||executive(s,'buying')||!s.autoBuy) return
+  const rule=managementPolicy(s,0)
+  for(const [i,candidate] of buyerQuotes(s).entries()) {
+    if(candidate.left<0) continue
+    const q=buyingProposal(s,0,null,rule,i===0)
+    if(!q||limitIssue(s,0,q,rule)) continue
+    const difference=buyingDifference(s,q)
+    if(!(difference>candidate.salary)) continue
+    const quotes=materialQuotes(s,q.product,q.qty)
+    if(quotes?.rows[s.vendor].usable&&quotes.onTime.some(row=>row.vendor===q.vendor))
+      return {...candidate,qty:q.qty,product:q.product,vendor:q.vendor,difference}
+  }
 }
 
 // Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
@@ -168,8 +197,10 @@ function investmentCalls(s,add,committed) {
       }
     }
     if(!goal) for(const role of Object.keys(executiveNames)) {
-      if(role==='buying'||!routineSuggested(s,role)) continue
-      const wage=executive(s,role)?0:Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
+      if(role==='buying'||!routineSuggested(s,role)||executive(s,role)) continue
+      if(role==='sales'&&!s.autoOrder||role==='technical'&&!routineStatus(s).care) continue
+      if(!managementNeed(s,role)) continue
+      const wage=Math.max(...executiveNames[role].slice(1).map(person=>person[3]))
       if(available(wage)>=0) add('expansion','manage.'+role,51,'listen',{role})
     }
   }

@@ -187,10 +187,10 @@ test('another ambition and a recent expansion do not swallow the three-receipt l
     s.time+=3*MONTH
     const copy=deserialize(serialize(s))
     const again=chooseCall(copy,businessAdvice(copy).filter(a=>a.key===purchasingCall),0)
-    ;[intro?.role,intro?.buyerGap,copy.guidance.buyingIntroduced,!!again,copy.autoBuy,
+    ;[intro?.role,intro?.automation,copy.guidance.buyingIntroduced,!!again,copy.autoBuy,
       JSON.stringify(copy.guideTarget)===target,copy.ambition,copy.money]
   `)
-  assert.deepEqual([...results],['buying',0,true,false,false,true,'invention',500])
+  assert.deepEqual([...results],['buying',true,true,false,false,true,'invention',500])
 })
 
 test('automatic purchasing reports blocked limits and does not spend the operating reserve',()=>{

@@ -444,7 +444,7 @@ function monthEnd(s,networkPending=false) {
   const wages=payroll(s),energy=costOfEnergy(s)
   accountLotTime(s,s.month*MONTH,wages,energy)
   book(s,-wages,'Löhne','payroll')
-  if(s.management&&managementSalary(s)) book(s,-managementSalary(s),'Geschäftsführung','payroll')
+  if(s.management) payManagement(s)
   if(s.brigade) book(s,-brigadeFee,'Werkfeuerwehr','service')
   book(s,-energy,'Energie und Unterhalt','energy',powerPoint(s))
   announce(s,'Löhne · '+unitMark(wages)+' · Energie und Unterhalt · '+unitMark(energy),'info','account','overhead')

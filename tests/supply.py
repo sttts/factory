@@ -138,7 +138,7 @@ def check(engine):
         assert toggle.evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
         toggle.click()
         assert js('state.autoBuy')
-        toggle.click()
+        page.locator('#win-market [data-action="manual:buying"]').click()
         assert not js('state.autoBuy')
         page.locator('#win-market .title [data-action=close]').click()
         page.mouse.move(40, 100)
@@ -315,10 +315,10 @@ def check(engine):
         js('state.autoBuy=true;updateUI(true)')
         assert 'Automatik an' in menu.inner_text()
         js("appointExecutive(state,0,'buying',1);updateUI(true)")
-        assert 'Automatik aus' in menu.inner_text() and 'Nur Vorschläge' in menu.inner_text()
+        assert 'Rosa Vorrat' in menu.inner_text() and 'Nur Vorschläge' in menu.inner_text()
         assert supply.get_attribute('data-responsibility') == 'owner'
         js("setMandate(state,0,'buying',2);updateUI(true)")
-        assert 'Automatik an' in menu.inner_text() and 'Rosa Vorrat' in menu.inner_text()
+        assert 'Delegiert' in menu.inner_text() and 'Rosa Vorrat' in menu.inner_text()
         assert supply.get_attribute('data-responsibility') == 'auto'
         capture('buyer')
         js("appointExecutive(state,0,'buying',0);state.autoBuy=false;updateUI(true)")
@@ -370,10 +370,10 @@ def check_buyer_call(page):
     }""")
     call = page.locator('#officeCall')
     assert js('state.guidance.call?.key===purchasingCall && state.guidance.buyingIntroduced')
-    assert 'Fehlbetrag · 9,00' in call.inner_text() and not call.locator('[data-call=do-manage]').count()
+    assert 'Gehaltsforderung' in call.inner_text() and 'Fehlbetrag' not in call.inner_text() and not call.locator('[data-call=do-manage]').count()
     for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         js('lang=>{setLanguage(lang);updateUI(true)}', lang)
-        assert ('Lohnreserve' in call.inner_text()) == (lang == 'de'), lang
+        assert ('Gehaltsforderung' in call.inner_text()) == (lang == 'de'), lang
         assert call.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     automation = call.locator('[data-call=do-automation]')
     assert automation.evaluate('b=>!!buttonHelp(b)')
@@ -381,12 +381,12 @@ def check_buyer_call(page):
     assert page.locator('#win-market [data-action=autoBuy]').is_visible()
     assert js('[state.money,state.autoBuy,state.ambition]') == [cash, False, 'invention']
 
-    # Funding the cheapest candidate changes the same live offer without signing a contract.
+    # A little more cash must not turn a lesson on the free switch into a recommendation to hire.
     js('state.money+=9;updateUI(true)')
     page.locator('#win-market .title [data-action=close]').tap()
-    call.locator('[data-call=do-manage]').wait_for()
-    assert 'In Grenzen ausführen' in call.inner_text() and 'Fehlbetrag' not in call.inner_text()
-    call.locator('[data-call=do-manage]').tap()
+    assert 'Gehaltsforderung' in call.inner_text() and not call.locator('[data-call=do-manage]').count()
+    automation.tap()
+    page.locator('#win-market [data-action="delegate:buying"]').tap()
     assert page.locator('#win-management [data-action="officer:buying-2"]').is_visible()
     assert js('[state.money,state.autoBuy,state.ambition,!!executive(state,"buying")]') == [cash+9, False, 'invention', False]
 

@@ -122,3 +122,78 @@ test('the delivery calendar follows the same supplier, limits and manual approva
   `)
   assert.deepEqual([...results],['Einkaufsleitung · Vorschläge','Preisgrenze',true,'',1,1,true,true])
 })
+
+test('reviewing a real cheaper offer leaves the free switch running and payroll is deducted exactly once',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=1000
+    s.autoBuy=true
+    s.purchase=null
+    s.vendor=2
+    s.available[0]=200
+    s.stock[0]=s.feeder.qty=16
+    manualRoutine(s,'buying')
+    careerFirst(s,'buying',{qty:3})
+    const before=serialize(s)
+    const quote=businessAdvice(s).find(it=>it.quote)?.quote
+    if(!quote||serialize(s)!==before) throw Error('Preview changed the current agreement')
+    const draft={role:'buying',id:0,index:1,limits:{budget:100}}
+    if(!signAppointment(s,0,'buying',draft)||signAppointment(s,0,'buying',draft)) throw Error('Duplicate signature')
+    const q=executiveProposal(s,0,'buying')
+    if(!commitProposal(s,q)) throw Error('Order refused')
+    payManagement(s)
+    const copy=deserialize(serialize(s)),report=copy.management.results.buying
+    setMandate(copy,0,'buying',0)
+    payManagement(copy)
+    const salary=report.paid
+    appointExecutive(copy,0,'buying',0)
+    payManagement(copy)
+    ;[quote.name,quote.difference,quote.salary,quote.qty,q.qty,q.cost,copy.vendor,copy.purchase.vendor,
+      report.count,report.difference,salary,copy.money,copy.autoBuy,managementSalary(copy),managementPolicy(copy,0).budget]
+  `,['business-advice'])
+  assert.deepEqual([...results],['Rosa Vorrat',9,5,36,36,45,2,0,1,9,10,945,true,0,100])
+})
+
+test('no pitch for a late, unavailable, over-budget or unaffordable alternative',()=>{
+  const results=model(`
+    const s=startShift()
+    s.money=1000
+    s.autoBuy=true
+    s.purchase=null
+    s.vendor=2
+    s.available[0]=200
+    s.stock[0]=s.feeder.qty=4
+    const late=buyerOpportunity(s)
+    s.stock[0]=s.feeder.qty=16
+    s.embargo=2
+    const blocked=buyerOpportunity(s)
+    s.embargo=-1
+    managementUnit(s,0).policy.budget=10
+    const over=buyerOpportunity(s)
+    changeLimit(s,0,'budget',0)
+    s.money=299
+    const poor=buyerOpportunity(s)
+    s.money=1000
+    const ready=buyerOpportunity(s)
+    ;[!!late,!!blocked,!!over,!!poor,!!ready]
+  `,['business-advice'])
+  assert.deepEqual([...results],[false,false,false,false,true])
+})
+
+test('technical authority respects machine exceptions, previous switches and a saved appointment',()=>{
+  const result=model(`
+    const s=startShift()
+    const [a,b]=s.presses
+    a.auto=false
+    b.auto=true
+    const draft={role:'technical',id:0,index:1,limits:{}}
+    if(!signAppointment(s,0,'technical',draft,a)) throw Error('Missing appointment')
+    const first=[careAuthority(s,a),careAuthority(s,b),serviceThreshold(s,a)]
+    setLocalCare(s,b,true)
+    const copy=deserialize(serialize(s)),[x,y]=copy.presses
+    const second=[careAuthority(copy,x),careAuthority(copy,y),careEnabled(copy,x),serviceThreshold(copy,y)]
+    appointExecutive(copy,0,'technical',0)
+    ;[...first,...second,careEnabled(copy,x),careEnabled(copy,y),x.careLead,y.careLead]
+  `)
+  assert.deepEqual([...result],[2,2,38,2,0,true,20,false,true,undefined,undefined])
+})

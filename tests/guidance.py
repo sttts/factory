@@ -380,7 +380,7 @@ def run(engine):
         assert 'Bei freier Linie' in book.locator('.sales-preview').inner_text()
         toggle = book.locator('[data-action=autoOrder]')
         assert toggle.get_attribute('aria-pressed') == 'true'
-        toggle.tap()
+        book.locator('[data-action="manual:sales"]').tap()
         assert book.is_visible() and toggle.get_attribute('aria-pressed') == 'false'
         assert 'Wähle den nächsten Auftrag selbst.' in book.inner_text()
         toggle.tap()

@@ -494,7 +494,7 @@ function orderBook() {
 }
 
 function orderHistory(s) {
-  return firstDelivery(s)+routineOffer(s,'sales')+orderExtras(s)+
+  return firstDelivery(s)+orderExtras(s)+
     row('Stammwerk · Bisher verkauft',s.totalSales.toLocaleString('de-DE')+' Stück')+
     group(link('Zahlungskalender','cash'),link('Statistik','stats'),link('Werkskarte','region'))
 }

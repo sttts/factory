@@ -140,7 +140,7 @@ function service(s,p,automatic=false) {
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
   book(s,-SERVICE_COST,"Wartung","service",equipmentPoint(serviceMachine(s,p)))
   const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
-  if(!automatic||!supervision(s,0,'technical')) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
+  if(!automatic||!careAuthority(s,p)) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
 }
 
 // Use the same stroke length for actual production and the stock forecast.
@@ -493,7 +493,7 @@ function tick(s, dt = step, observe=true) {
     s.nextCheck=s.time+.2
     const machine=activeFinisher(s)
     for (const p of machine?[machine]:s.presses) {
-      if(!s.incident&&!s.strike&&!supervision(s,0,'technical')&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
+      if(!s.incident&&!s.strike&&!careAuthority(s,p)&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
     }
   }
 

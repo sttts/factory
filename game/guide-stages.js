@@ -74,7 +74,7 @@ function guideInvestmentDemo(s) {
 }
 function industryGuide(s) {
   const {id,type,order,qty,vendor,raw,estimate:q,balance}=guideInvestmentDemo(s)
-  const toggle=(role,enabled,label)=>supervision(s,0,role)?mandates[role][0]:(enabled?'✓ ':'')+label
+  const toggle=(role,enabled,label)=>supervision(s,0,role)?label+' · '+tr(mandateModes[supervision(s,0,role)]):(enabled?'✓ ':'')+label
   return paragraph('Bei Folgeaufträgen prüft die Leitung auf Wunsch Mengen und Preise nach deinen Vorgaben.')+
     group(button(toggle('buying',s.autoBuy,'Einkaufsautomatik'),'guideAuto:buying'),
       button(toggle('sales',s.autoOrder,'Folgeaufträge automatisch'),'guideAuto:sales'),managementLink())+
@@ -128,7 +128,6 @@ function guidePages(s,win,goal) {
 
 // The guide and the supplier menu must land on the effective control without changing it.
 function openAutomation(s,role,id=s.product) {
-  if(supervision(s,0,role)) return managementAction(s,'routineDesk',role)
   const buy=role==='buying'
   if(buy) marketIndex=id
   const panel=buy?'market':'product'
