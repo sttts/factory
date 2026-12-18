@@ -225,7 +225,7 @@ function problemLegend() {
     '</i><span>'+label+'</span></span>').join('')
   return '<div class="pressure-key" role="group" aria-label="Kartenzeichen">'+key+'</div>'+
     '<div class="group problem-controls"><button data-action="problemMotion" data-intent="filter" aria-pressed="'+
-    problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+button('Engpasstakt','floorPeriod:drum')+'</div>'
+    problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+button(productionModes.rope,'floorPeriod:drum')+'</div>'
 }
 
 function constraintPanel(s,win) {

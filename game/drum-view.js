@@ -234,7 +234,7 @@ function drumClass(s,v,diagram,history,signal) {
     'Hey Chef, das Buch hier. Alle warten, bis Sie’s ausgelesen haben. Wenn Sie beim Kapitel über Engpässe sind, denken Sie mal drüber nach.'
   const measured=monthlyRestriction(s)
   const chosen=i===1&&s.paceStation&&measured?'<small>'+tr('Gemessener Engpass')+' · '+tr(stages[measured.stage].name)+'</small>':''
-  const alternative=i===3&&(!s.productionMode||s.productionMode==='push')?'<b>'+tr('Alternative bei „Nach Bedarf“')+'</b>':''
+  const alternative=i===3&&(!s.productionMode||s.productionMode==='push')?'<b>'+tr('Vorschau')+' · '+tr(productionModes.rope)+'</b>':''
   const line=[null,start,buffer,rope,joke][i]
   const chapter=i===4?tr('Reklame'):'Theory of Constraints · '+['','Drum','Buffer','Rope'][i]
   const badge='<div class="drum-head"><strong>'+title+'</strong><small translate="no">'+chapter+'</small></div>'
@@ -515,7 +515,7 @@ Zum Taktgeber|To pacemaker|Voir la cadence|Vedi il ritmo|Ver el ritmo|基準工�
 Alle Wege|All links|Tous les liens|Tutti i flussi|Todas las rutas|全経路|全部路线
 Engpasstakt einschalten|Pace to bottleneck|Suivre le goulot|Segui il collo di bottiglia|Seguir el cuello de botella|制約に合わせる|按瓶颈节拍生产
 Direkte Verbindungen|Direct links|Liens directs|Collegamenti diretti|Conexiones directas|直接の経路|直接连接
-Vorschau · Engpasstakt|Preview · Paced release|Aperçu · Cadence|Anteprima · Ritmo|Vista previa · Ritmo|プレビュー・制約のペース|预览 · 瓶颈节拍
+Vorschau|Preview|Aperçu|Anteprima|Vista previa|プレビュー|预览
 Die Fertigung holt Nachschub aus dem Lager.|Production draws supplies from stores.|La production se sert au dépôt.|La produzione preleva dal magazzino.|La producción se abastece del almacén.|生産工程は倉庫から補給を受けます。|生产线从仓库补料。
 Erst nachlegen, wenn der Wagen Teile abholt.|Release more only when the cart picks up parts.|Ne relancer qu’au passage du chariot.|Avvia altri pezzi solo al ritiro del carrello.|Reponer cuando el carro retire las piezas.|台車が部品を引き取ってから補充。|等推车取走零件再补料。
 Erst nachlegen, wenn der Packtisch Teile nimmt.|Wait for packing to take parts before releasing more.|Relancer dès que l’emballage prend des pièces.|Rifornire al prelievo dell’imballaggio.|Reponer cuando embalaje recoja piezas.|梱包台が部品を取ってから補充。|等包装台取走零件再补料。

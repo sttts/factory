@@ -217,6 +217,21 @@ def check_production_card(page):
     overview = card.evaluate('b=>buttonHelp(b)')
     card.tap()
     assert js("panels.lastElementChild.deskTab==='summary'")
+
+    # The permanent switch and Hilde's preview must use the same name as the temporary recommendation.
+    desk = page.locator('#win-production')
+    desk.locator('[data-action="floorTab:control"]').tap()
+    pace = desk.locator('[data-action="productionMode:rope"]')
+    assert pace.inner_text() == js('tr(remedyLabels.rope)') == 'Engpasstakt'
+    desk.locator('[data-action="drumLesson:start"]').tap()
+    for _ in range(2):
+        desk.locator('[data-action="drumLesson:next"]').tap()
+    assert 'Vorschau · Engpasstakt' in desk.locator('.lesson.step-3').inner_text()
+    desk.locator('[data-action="drumLesson:done"]').tap()
+    assert pace.get_attribute('aria-pressed') == 'false'
+    pace.tap()
+    assert pace.inner_text() == '✓ Engpasstakt' and js("state.productionMode==='rope'")
+    desk.locator('[data-action="productionMode:push"]').tap()
     page.locator('#win-production .title [data-action=close]').click()
 
     # Keep one button and one press while a warning becomes a stoppage and clears.

@@ -28,7 +28,7 @@ Acceptance checklist for the production desk. Delivery, financial and inventory 
 
 ## C. Control the right work
 
-- [x] C1 Replace the ambiguous green switch with persistent Make to stock / As needed controls. Keep the saved mode identifiers. Offer just-in-time with the existing technology and distinguish it from replenishment at a work station.
+- [x] C1 Replace the ambiguous green switch with persistent Make to stock / Bottleneck pace controls. Keep the saved mode identifiers. Offer just-in-time with the existing technology and distinguish it from replenishment at a work station.
 - [x] C2 Prefer sustained restrictions of the current product over momentary incidents. Explain the observation basis. Pin the stage using the map, touch, or keyboard and return to automatic without changing the mode.
 - [x] C3 Separate a small, normal or large desired buffer from installed storage capacity. Count work in transit and protect matching parts. Show intentional holds as a normal state and never promise faster deliveries from a mode switch.
 - [x] C4 Validate manual choices across reload, existing saves, obsolete observations, variable demand, odd lots, parallel lines and limited storage. No silent spending, lost pieces or deadlocks.

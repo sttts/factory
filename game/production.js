@@ -171,7 +171,7 @@ const stages={
   lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
 }
 const stageKeys=Object.keys(stages)
-const productionModes={push:'Auf Vorrat',rope:'Nach Bedarf',jit:'Just-in-Time'}
+const productionModes={push:'Auf Vorrat',rope:'Engpasstakt',jit:'Just-in-Time'}
 function useJit(s) { return s.productionMode==='jit'&&hasTech(s,jitTech) }
 
 // Count steps from each open face of the rack. A wall or an occupied tile breaks the connection.

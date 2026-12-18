@@ -470,7 +470,6 @@ function stationBreakdown(s,d,tab) {
 registerLocale(`
 Produktionssteuerung|Production control|Pilotage de la production|Controllo produzione|Control de producción|生産管理|生产管理
 Produktionsweise|Production mode|Mode de production|Modalità produttiva|Modo de producción|生産方式|生产方式
-Nach Bedarf|As needed|À la demande|Su richiesta|Según consumo|必要な分だけ|按需生产
 Nur nachlegen, wenn am Taktgeber Platz frei wird.|Start more work only when the pacemaker frees up space.|Ne relancer la production que quand le poste pilote libère de la place.|Riprendi solo quando la fase guida libera spazio.|Reponer solo cuando la etapa que marca el ritmo deja sitio.|基準工程に空きができたら補充します。|节拍工序腾出空间后才补料。
 Kleine Lose nach Verbrauch.|Replenish in small batches as stock is used.|Réapprovisionner par petits lots selon la consommation.|Rifornire in piccoli lotti in base al consumo.|Reponer en lotes pequeños según el consumo.|消費に応じて小ロットで補充します。|按消耗量小批补充。
 Alle Linien|All lines|Toutes les lignes|Tutte le linee|Todas las líneas|全ライン|所有生产线
@@ -516,7 +515,6 @@ Wartete|Waited|Attendait|In attesa|Esperó|待機していた|曾等待
 Alle Packtische|All packing benches|Tous les postes d’emballage|Tutti i banchi di imballo|Todas las mesas de embalaje|すべての梱包台|所有包装台
 Gemessener Engpass|Measured bottleneck|Goulot observé|Collo di bottiglia misurato|Cuello de botella medido|実測の制約工程|实测瓶颈
 Sie haben den Takt vorgegeben, Chef. Ob sich die Engpässe daran halten, steht im nächsten Kapitel.|You set the pace, boss. Whether the bottlenecks obey is in the next chapter.|Vous avez fixé le rythme, chef. On saura au chapitre suivant si les goulots obéissent.|Ha dato il ritmo, capo. Se i colli di bottiglia obbediscono lo vedremo nel prossimo capitolo.|Usted marcó el ritmo, jefe. En el próximo capítulo veremos si los cuellos de botella obedecen.|社長が拍子を決めました。制約工程が従うかは次の章です。|老板，您定了节拍。瓶颈听不听话，咱们下章再说。
-Alternative bei „Nach Bedarf“|Alternative with “As needed”|Variante « À la demande »|Alternativa «Su richiesta»|Alternativa «Bajo demanda»|「必要時」の場合|“按需”模式可选方案
 Einfache Strecke|One way|Aller simple|Solo andata|Solo ida|片道|单程
 Felder je Monat|Tiles per month|Cases par mois|Caselle al mese|Casillas por mes|月間の移動マス|每月移动格数
 Stück je 3 Tage|Units per 3 days|Pièces par 3 jours|Pezzi ogni 3 giorni|Unidades cada 3 días|3日ごとの個数|每3天件数

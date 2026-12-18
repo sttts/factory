@@ -3,7 +3,7 @@
 // Buttons use stable command IDs. Ticket numbers change only when terms or the selected object change.
 const remedyLabels={
   replace:'Ersatz kaufen',assign:'Personal versetzen',hire:'Einstellen',advert:'Stelle ausschreiben',bench:'Packtisch',conveyor:'Förderband',
-  rope:'Engpasstakt',reuse:'Puffer umwidmen',buffer:'Zwischenlager',service:'Wartung',door:'Durchgang',
+  rope:productionModes.rope,reuse:'Puffer umwidmen',buffer:'Zwischenlager',service:'Wartung',door:'Durchgang',
   route:'Weg bearbeiten',stagger:'Pausen versetzen',store:'Materiallager',respond:'Soforthilfe',power:'Einschalten',
   parts:'Zukauf',watch:'Anlieferung',union:'Verhandeln',harbor:'Baudock',exhaust:'Abgase'
 }
