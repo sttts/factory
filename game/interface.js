@@ -279,7 +279,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous!==win&&previous?.matches('.flow-view,.guide,.career')) {
+  if(previous&&previous!==win&&(id==='management'||previous.matches('.flow-view,.guide,.career'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
   }
 
@@ -349,7 +349,6 @@ function openPanel(id,subject) {
   if(id==='groupDesk') win.groupPage=subject
   if(id==='management'&&previous!==win) {
     win.decisionSource=previous?.dataset.kind==='guide'?null:previous
-    win.decisionScroll=win.decisionSource?.querySelector('.content').scrollTop
   }
   if(id==='object') {
     if(win.objectTarget!==selected) delete win.stationTab
