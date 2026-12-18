@@ -90,6 +90,9 @@ test('one company can fund research, manufacture and sell all 62 products from t
 
     // Keep the original campaign budget even after the opening grant increased.
     s.money=s.startingCash=200
+
+    // The campaign selects every next contract itself. A reserved repeat would take its place.
+    s.autoOrder=false
     arrangeWorkshop(s,0)
     buildDoor(s,6)
     const reports=new Map(),unpaid=[]

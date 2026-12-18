@@ -22,5 +22,9 @@ function cornerDetour(s) {
 
 module.exports=function run(code,extra=[]) {
   const source=files.concat(extra).map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
-  return vm.runInNewContext(source+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',{console,structuredClone})
+
+  // Keep the 930-month catalogue campaign in its own realm without proxying every simulation tick.
+  const context=vm.createContext(vm.constants?.DONT_CONTEXTIFY)
+  Object.assign(context,{console,structuredClone})
+  return vm.runInContext(source+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',context)
 }
