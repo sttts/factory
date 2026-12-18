@@ -431,7 +431,7 @@ footer:has(#dealPreview) { z-index:199 }
 .offer-slip .quote-risk { font-size:13px; font-weight:bold; margin-top:4px }
 #win-bank .bank-contract small .row { margin-top:0; font-size:13px; color:#64462e }
 #win-bank .bank-contract .row { gap:8px; overflow-wrap:anywhere }
-#win-bank .bank-contract .row>b { white-space:nowrap }
+#win-bank .bank-contract .row>b { flex:none; white-space:nowrap }
 #win-bank [data-fold=refinance] summary { font-weight:bold; color:#164863 }
 .receipt-cards { margin:5px 0 8px; text-align:right }
 .receipt-cards details { text-align:left }
