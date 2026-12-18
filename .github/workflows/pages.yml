@@ -284,12 +284,19 @@ jobs:
           SITE: ${{ steps.deployment.outputs.page_url }}
         run: |
           url="${SITE%/}"
-          fetch_game_file() { curl --fail --silent --show-error --location --max-time 25 "$url/$1?build=$GITHUB_SHA&try=$attempt"; }
+          fetch_game_file() { curl --fail --silent --show-error --compressed --location --max-time 25 "$url/$1?build=$GITHUB_SHA&try=$attempt"; }
+          # Match each public bundle to the content fingerprint in the verified HTML.
+          verify_bundle() {
+            local version
+            version=$(fetch_game_file "$1" | sha256sum | cut -c1-16) || return 1
+            grep -Fq "\"$1?v=$version\"" index.html
+          }
           for attempt in {1..12}; do
             if read -r revision digest < <(fetch_game_file revision.txt) &&
               [[ "$revision" == "$GITHUB_SHA" && "$digest" =~ ^[0-9a-f]{64}$ ]] &&
               fetch_game_file '' > index.html &&
-              echo "$digest  index.html" | sha256sum --check; then
+              echo "$digest  index.html" | sha256sum --check &&
+              verify_bundle factory.css && verify_bundle factory.js; then
               echo "Verified $GITHUB_SHA at $url"
               exit 0
             fi

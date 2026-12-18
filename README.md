@@ -448,7 +448,9 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 
 ## Publishing
 
-The [Pages workflow](.github/workflows/pages.yml) tests the simulation and old saves, builds the portable HTML file and checks resume, touch controls, market shares, takeovers, business visits, estates, IPOs, patents and newspapers in Chromium. A successful run on `main` publishes `dist/site/` with the packed game at `index.html`. The path remains stable across updates. Pull requests run the tests without publishing.
+The [Pages workflow](.github/workflows/pages.yml) tests the simulation and old saves, builds the portable HTML file and checks resume, touch controls, market shares, takeovers, business visits, estates, IPOs, patents and newspapers in Chromium. A successful run on `main` publishes `dist/site/` and verifies the public HTML, stylesheet and game script. Pull requests run the tests without publishing.
+
+Publish the entire `dist/site/` directory. Its small `index.html` includes the German search description, structured game data and link previews for [playftd.com](https://playftd.com/). It loads the game and artwork in two versioned bundles. When replacing the cover, also update the JPEG in `art/factory-tycoon-deluxe.jpg` and its declared dimensions in `tools/pack.mjs`. For a single file that works offline, use `dist/Factory.html`.
 
 ## Scope of this version
 

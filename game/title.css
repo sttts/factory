@@ -1,6 +1,14 @@
 /* One print supplies the cover and both portraits, including in the offline edition. */
 :root { --box-art:url(title.webp) }
 
+/* Keep the instructions readable when the browser cannot start the game. */
+body > noscript:has(article) { overflow:auto; background:#103748; color:var(--paper); height:100% }
+body > noscript:has(article) ~ * { display:none !important }
+body > noscript article { max-width:42rem; margin:auto; padding:1.5rem; line-height:1.5 }
+body > noscript article::before {
+  content:""; display:block; aspect-ratio:1672/941; background:var(--box-art) center/contain no-repeat;
+}
+
 /* The imprint stays in the menu heading and opens on the same stationery as registration. */
 #showImprint {
   width:auto; min-height:29px; padding:4px 9px; color:#ffedc8;

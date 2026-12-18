@@ -1,5 +1,6 @@
 // Create a portable copy of the exact offline game, including each individually addressable PNG.
 import {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {cpSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 
@@ -30,17 +31,21 @@ for(const file of readdirSync(new URL('game/sprites/',root))) {
   art[path]='data:image/'+(webp?'webp':'png')+';base64,'+(webp?encoded.stdout:readFileSync(source)).toString('base64')
 }
 
-// Move scripts to the end of the document so all UI nodes exist when the application starts.
-const scripts=[]
+// Collect the styles and scripts in document order for both editions.
+const styles=[],scripts=[]
 const html=read('index.html')
-  .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>'+read(file)+'</style>')
-  .replace(/url\(([\w-]+\.webp)\)/g,(_,name)=>'url(data:image/webp;base64,'+readFileSync(new URL('game/'+name,root)).toString('base64')+')')
+  .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>{
+    styles.push(read(file))
+    return ''
+  })
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
     scripts.push(read(file))
     return ''
   })
+const css=styles.join('\n').replace(/url\(([\w-]+\.webp)\)/g,(_,name)=>'url(data:image/webp;base64,'+
+  readFileSync(new URL('game/'+name,root)).toString('base64')+')')
 const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
-const program='<script>\nconst images='+JSON.stringify(art)+'\n</script>\n<script>\n'+source+'\n</script>\n'
+const program="'use strict'\nconst images="+JSON.stringify(art)+'\n;\n'+source
 
 // Keep the manifest and launcher icons beside the game on GitHub Pages, even under a project subpath.
 const site=new URL('dist/site/',root)
@@ -48,8 +53,58 @@ mkdirSync(site,{recursive:true})
 for(const path of ['favicon.ico','icons','site.webmanifest']) {
   cpSync(new URL(path,root),new URL(path,site),{recursive:true})
 }
-const pack=page=>page.replace('</body>',()=>program+'</body>')
-writeFileSync(new URL('index.html',site),pack(html))
+
+// Keep the public HTML small enough for link previews and crawlers, including the fallback text.
+function bundle(name,content) {
+  const version=createHash('sha256').update(content).digest('hex').slice(0,16)
+  writeFileSync(new URL(name,site),content)
+  return name+'?v='+version
+}
+const stylesheet=bundle('factory.css',css)
+const script=bundle('factory.js',program)
+const url='https://playftd.com/'
+const cover='factory-tycoon-deluxe.jpg'
+cpSync(new URL('art/'+cover,root),new URL(cover,site))
+
+// Use the public title even when an active game puts a company name in the browser tab.
+const name=html.match(/<title>([^<]+)<\/title>/)[1]
+const description=html.match(/<meta name="description" content="([^"]+)">/)[1]
+const image=url+cover
+const imageAlt='Titelbild von '+name+' mit dem Chef, einer Blechdose und der Fabrik in Blechstadt'
+const listing={
+  '@context':'https://schema.org',
+  '@graph':[
+    {'@type':'WebSite',name,alternateName:'FTD',url},
+    {'@type':'VideoGame',name,url,image,description,genre:'Wirtschaftssimulation',
+      gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',
+      inLanguage:['de','en','fr','it','es','ja','zh-Hans']}
+  ]
+}
+const head=`  <link rel="canonical" href="${url}">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${name}">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:url" content="${url}">
+  <meta property="og:title" content="${name}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="${imageAlt}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${name}">
+  <meta name="twitter:description" content="${description}">
+  <meta name="twitter:image" content="${image}">
+  <meta name="twitter:image:alt" content="${imageAlt}">
+  <script type="application/ld+json">${JSON.stringify(listing)}</script>
+  <link rel="stylesheet" href="${stylesheet}">
+  <script defer src="${script}"></script>`
+writeFileSync(new URL('index.html',site),html.replace('</head>',()=>head+'\n</head>'))
+writeFileSync(new URL('robots.txt',site),'User-agent: *\nAllow: /\n\nSitemap: '+url+'sitemap.xml\n')
+writeFileSync(new URL('sitemap.xml',site),
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url+'</loc></url></urlset>\n')
 
 // Embed both the tab and menu icons in the standalone file.
 const png=file=>'data:image/png;base64,'+readFileSync(new URL(file,root)).toString('base64')
@@ -57,4 +112,5 @@ const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="(
   if(rel!=='icon'||!file.endsWith('.png')) return ''
   return tag.replace(file,png(file))
 }).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
-writeFileSync(new URL('dist/Factory.html',root),pack(offline))
+writeFileSync(new URL('dist/Factory.html',root),offline.replace('</head>',()=>'<style>'+css+'</style>\n</head>')
+  .replace('</body>',()=>'<script>\n'+program+'\n</script>\n</body>'))

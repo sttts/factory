@@ -1,17 +1,59 @@
-"""Verify the Pages bundle under a project path and the standalone file without a server."""
+"""Verify the public listing, Pages bundle under a project path and standalone file."""
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from xml.etree import ElementTree
+
 from playwright.sync_api import sync_playwright
+
+
+def check_listing(browser, site):
+    # Link previews must work without running the game or reading a player's local company name.
+    page = browser.new_page(java_script_enabled=False)
+    html = page.goto(site).body()
+    assert len(html) < 2_000_000
+    title = page.title()
+    assert title == page.locator('noscript h1').inner_text() == 'Factory Tycoon Deluxe'
+    assert page.locator('noscript article').is_visible() and not page.locator('#gameMenu').is_visible()
+    assert 'JavaScript' in page.locator('noscript').inner_text()
+    root = 'https://playftd.com/'
+    assert page.locator('link[rel=canonical]').get_attribute('href') == root
+    meta = page.locator('head meta[content]').evaluate_all("""tags=>Object.fromEntries(
+        tags.map(tag=>[tag.name||tag.getAttribute('property'),tag.content]))""")
+    assert meta['og:title'] == title and meta['og:url'] == root
+    assert meta['og:description'] == meta['description'] and '1950' in meta['description']
+    assert meta['twitter:card'] == 'summary_large_image' and meta['og:image:alt']
+    for field in ('title', 'description', 'image', 'image:alt'):
+        assert meta['twitter:' + field] == meta['og:' + field]
+    data = json.loads(page.locator('script[type="application/ld+json"]').text_content())
+    website, game = data['@graph']
+    assert website['@type'] == 'WebSite' and game['@type'] == 'VideoGame'
+    assert website['name'] == game['name'] == title and website['url'] == game['url'] == root
+    assert set(game['inLanguage']) == {'de', 'en', 'fr', 'it', 'es', 'ja', 'zh-Hans'}
+
+    # Resolve advertised public paths against the staged files, with no external requests.
+    cover = meta['og:image']
+    assert cover.startswith(root) and cover == game['image']
+    poster = page.goto(site + cover.removeprefix(root))
+    assert poster.ok and poster.headers['content-type'] == meta['og:image:type']
+    size = page.locator('img').evaluate('async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]}')
+    assert size == [int(meta['og:image:width']), int(meta['og:image:height'])]
+    assert 'Sitemap: ' + root + 'sitemap.xml' in page.request.get(site + 'robots.txt').text()
+    sitemap = ElementTree.fromstring(page.request.get(site + 'sitemap.xml').body())
+    assert sitemap.findtext('{*}url/{*}loc') == root
+    page.close()
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
 handler = partial(SimpleHTTPRequestHandler, directory=dist)
 with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw, pw.chromium.launch() as browser:
     Thread(target=server.serve_forever, daemon=True).start()
+    site = f'http://127.0.0.1:{server.server_port}/site/'
+    check_listing(browser, site)
     page = browser.new_page()
-    page.goto(f'http://127.0.0.1:{server.server_port}/site/')
+    page.goto(site)
     page.locator('#boxArt').wait_for()
     logo = page.locator('#gameMenu img')
     assert logo.evaluate("img => img.src.endsWith('/site/icons/android-192.png') && img.naturalWidth === 192")
