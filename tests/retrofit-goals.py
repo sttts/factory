@@ -40,7 +40,6 @@ def exercise(browser, mobile):
         updateUI(true)
     }""")
     choose('#guide')
-    choose('#deskMenu [data-destination=guide]')
     choose('#win-guide [data-action="panel:career"]')
     assert page.locator('#win-career [aria-selected=true]').get_attribute('id') == 'chapter-1'
     choose('#win-career .chapter-checks [data-action="goalPreview:modernize"]')

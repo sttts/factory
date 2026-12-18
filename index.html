@@ -368,8 +368,16 @@
     <button data-panel="crew"><canvas></canvas>Belegschaft</button>
     <button data-panel="market" data-view="overview"><canvas></canvas>Markt</button>
     <button data-panel="bank"><canvas></canvas>Bank</button>
-    <button data-panel="paper"><canvas></canvas>Zeitung</button>
-    <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
+    <div class="reading-keys">
+      <div class="desk-split">
+        <button data-panel="paper"><canvas></canvas>Zeitung</button>
+        <button data-department="paper" aria-label="Zeitungsmenü"></button>
+      </div>
+      <div class="desk-split goal-key">
+        <button id="guide" data-panel="guide" aria-label="Nächstes Ziel"></button>
+        <button data-department="guide" aria-label="Zielmenü"></button>
+      </div>
+    </div>
     <div class="speeds" aria-label="Zeitsteuerung">
       <button data-speed="0" aria-label="Pause">Ⅱ</button>
       <button id="playButton" data-speed="1" class="active" aria-label="Normaltempo" aria-controls="playMenu" aria-expanded="false" aria-haspopup="menu">▶<span aria-hidden="true"></span></button>

@@ -45,7 +45,6 @@ def check_priorities(browser):
     page.touchscreen.tap(*press)
     page.locator('#win-press0 .title [data-action=close]').tap()
     star.tap()
-    page.locator('#deskMenu [data-destination=guide]').tap()
     assert visible_action(primary) and primary.get_attribute('data-action') == 'followGoal:order-1'
     location = guide.locator('[data-action="followGoal:truck"]').first
     assert visible_action(location)
@@ -107,13 +106,11 @@ def check_priorities(browser):
     js('notificationShelf.scrollTop=notificationShelf.scrollHeight;placeHint()')
     assert js("notificationShelf.scrollTop>0 && coach.hidden && !hintBook.seen.includes('event:audit')")
     star.tap(timeout=2000)
-    page.locator('#deskMenu [data-destination=guide]').tap()
     guide.locator('.title [data-action=close]').tap()
     page.locator('footer [data-panel=help]').tap()
     page.locator('#win-help [data-action^="recall:"]').filter(has_text='Gewerbeaufsicht').tap()
     assert hints.is_visible() and js("coach.tip.key==='event:audit' && coach.tip.host===$('#win-help')")
     star.tap(timeout=2000)
-    page.locator('#deskMenu [data-destination=guide]').tap()
     assert guide.is_visible() and hints.is_hidden() and js('state.checks.length===1')
     assert not errors, errors[:2]
     page.close()

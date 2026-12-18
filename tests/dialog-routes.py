@@ -112,7 +112,7 @@ def check(engine, touch=False):
             js("if(toolView)leaveTool();panels.replaceChildren();updateUI(true)")
 
         def menu(desk, dest):
-            click('#counter .order-shortcut' if desk == 'order' else f'header [data-panel="{desk}"]')
+            click('#counter .order-shortcut' if desk == 'order' else f'#desk-{desk}')
             click(f'#deskMenu [data-destination="{dest}"]')
             expect({'buying': 'market', 'staffLetter': 'paper'}.get(dest, dest))
 
@@ -185,8 +185,6 @@ def check(engine, touch=False):
             ('[data-deal=lab]', 'lab'), ('[data-tool=constraints]', 'constraints'), ('[data-tool=fleet]', 'fleet')
         ]:
             click(selector)
-            if name == 'guide':
-                click('#deskMenu [data-destination=guide]')
             expect(name)
             if name == 'help':
                 action('panel:parts', 'parts')

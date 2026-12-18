@@ -27,18 +27,20 @@ button:hover { background: #ffda84 }
 button:active, button.active { background: var(--teal); box-shadow: inset 1px 2px #12546c66 }
 button:disabled { filter: grayscale(1); opacity: .6; cursor: default }
 
+.reading-keys { display:contents }
+
 /* Raised keys share a light edge and a shaded lower lip. */
-header > button, header > .speeds, #calendar, #tools button {
+header button:where([data-panel],[data-department]), header > .speeds, #calendar, #tools button {
   border:1px solid #35495b; border-radius:7px;
   font-size:var(--bar-label); font-weight:500; line-height:1.2;
 }
-header > button, #tools button {
+header button:where([data-panel],[data-department]), #tools button {
   box-shadow:inset 2px 2px #fffc, inset -2px -3px #a570343d;
 }
-header > button:active, header > button[aria-expanded=true], #tools button:active, #tools button.active {
+header button:where([data-panel],[data-department]):active, header button:where([data-panel],[data-department])[aria-expanded=true], #tools button:active, #tools button.active {
   box-shadow:inset 1px 2px 3px #14283b55, inset -1px -1px #fff8;
 }
-header > button, header > .speeds, #calendar {
+header button:where([data-panel],[data-department]), header > .speeds, #calendar {
   flex:1 0 auto; height:100%; padding:2px 5px; gap:5px; white-space:nowrap;
 }
 header button:focus-visible, #tools button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
@@ -104,10 +106,10 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .letter p { margin-top: 10px }
 /* Wide fallback fonts need more space for labels. Let the icons shrink before the cash chart. */
 @media (min-width:1121px) {
-  header > button:has(>canvas) canvas { width:0; height:100%; flex:auto; max-width:36px; object-fit:contain }
+  header button:has(>canvas) canvas { width:0; height:100%; flex:auto; max-width:36px; object-fit:contain }
 }
 @media (max-width:1120px) {
-  header > button:has(>canvas) { flex-direction:column; gap:0; font-size:12px }
+  header button:has(>canvas) { flex-direction:column; gap:0; font-size:12px }
   header canvas { width:28px }
 }
 @media (max-width:930px) {

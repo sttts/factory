@@ -43,7 +43,7 @@ def play(engine, width, height):
         # A preview never changes the goal. Checking the card geometry before any subsequent click
         # catches WebKit moving a just-selected card out of sight when an open list is rebuilt.
         js("setSpeed(0);setHints('off');panels.replaceChildren();updateUI(true)")
-        act(page.locator('#guide'))
+        act(page.locator('#desk-guide'))
         entries = page.locator('#deskMenu [role=menuitem]').all_text_contents()
         assert entries == ['Aktuelles Ziel', 'KarriereKapitel 1 · Die ersten Gewinne'], entries
         act(page.locator('#deskMenu [data-destination=career]'))
@@ -318,11 +318,9 @@ def play(engine, width, height):
         assert star.get_attribute('data-goal') == 'paidStreak'
         if mobile:
             act(star)
-            act(page.locator('#deskMenu [data-destination=guide]'))
         else:
             star.focus()
             page.keyboard.press('Enter')
-            page.locator('#deskMenu [data-destination=guide]').press('Enter')
         guide = page.locator('#win-guide')
         guide.wait_for()
         text = guide.inner_text()

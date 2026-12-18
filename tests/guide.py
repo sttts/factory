@@ -102,7 +102,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     german = js(help_texts)
     assert all(german) and len(set(german)) == 5
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
 
     # The goal stays between News and the clock. Research and Help remain in the business strip.
     viewports = [(1920, 1080), (1366, 768), (768, 1024), (576, 320), (390, 844), (320, 480)]
@@ -117,6 +116,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                 if(caption.innerText!==tr(titles.guide)||caption.scrollWidth>caption.clientWidth+1||
                    title.offsetHeight>44||[...title.querySelectorAll('button')].filter(b=>b.offsetWidth).length!==(compact?2:4)) return false
                 const star=header.querySelector('#guide'),r=star.getBoundingClientRect()
+                const speeds=header.querySelector('.speeds').getBoundingClientRect()
                 const head=content.querySelector('.guide-head'),goal=tr('Ersten Auftrag verfolgen')
                 const labels=document.querySelectorAll('#tools [data-tool] span')
                 const crew=getComputedStyle(header.querySelector('[data-panel=crew]'))
@@ -127,7 +127,8 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
                     label.scrollWidth<=label.parentElement.clientWidth && label.parentElement.scrollHeight<=label.parentElement.clientHeight+1)
                 return (innerWidth<=960 || desktop) &&
                   header.scrollWidth<=header.clientWidth+1 && footer.scrollWidth<=footer.clientWidth &&
-                  star.previousElementSibling.dataset.panel==='paper' && star.nextElementSibling.matches('.speeds') &&
+                  $('header [data-panel=paper]').getBoundingClientRect().right<=r.left &&
+                  (r.right<=speeds.left || r.bottom<=speeds.top) &&
                   star.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
                   r.height>=40 && content.scrollWidth<=content.clientWidth+1 &&
                   r.width>=40 && $('#counter').getBoundingClientRect().width>=(innerWidth<600?40:80) &&
@@ -207,11 +208,9 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert '+32 M' in page.locator('#win-order').inner_text()
     js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     assert js("state.accounts.some(a=>a.amount===360) && !careerDone(state,'receipt')")
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     assert js('state.achievements.receipt.amount===360') and '+360' not in panel.inner_text()
     panel.locator('[data-action="panel:career"]').first.click()
     career = page.locator('#win-career')
@@ -252,7 +251,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("""state.money=10000;tradeShares(state,plantAt(state,1),10);
           plantAt(state,1).offer={amount:200,reply:30};updateUI(true)""")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     assert js('sitePlans(state).buy.p.id!==1')
     assert not js("careerOptions(state).has('secondSite')")
     js("""state.earlierFirsts=['chapter1','chapter2'];chooseAmbition(state,'auto');updateUI(true)""")
@@ -269,7 +267,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.locator('#win-plant [data-action="shares:41"]').click()
     js("checkChapters(state);updateUI(true)")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     assert goal.get_attribute('data-goal') == 'siteDelivery'
     assert panel.locator('[data-action="manageSite:1"]:visible').is_visible()
     panel.locator('[data-fold=guide-stages] > summary').click()
@@ -321,7 +318,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           state.skills.push(1);state.deliveries=1;state.money=linkedPlant(state).price+1;
           state.earlierFirsts=['chapter1','chapter2','chapter3'];chooseAmbition(state,'auto');updateUI(true)""")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     before = js('state.money')
     panel.locator('[data-action="sitePlan:buy"]').click()
     assert panel.locator('[data-action="followGoal:order-1"]').is_visible()
@@ -411,7 +407,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         updateUI(true)
     }""")
     goal.click()
-    page.locator('#deskMenu [data-destination=guide]').click()
 
     # A study for another industry reserves no hardware. The current press needs both study and drive.
     assert js('nextGuideGoal(state).funding.required') == 300 + 65 and 'Es fehlen 271 M' in panel.inner_text()

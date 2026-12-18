@@ -1,14 +1,28 @@
 /* Keep the arrow in a corner so long department labels still fit the header. */
 header [aria-controls=deskMenu] { position:relative }
-header [aria-controls=deskMenu]:not(#guide)::before,#guide .menu-corner {
+header [aria-controls=deskMenu]::before {
   content:""; position:absolute; right:4px; bottom:4px;
   border:4px solid transparent; border-bottom:0; border-top:5px solid #53606a;
   filter:drop-shadow(0 1px #fff9)
 }
 header [aria-controls=deskMenu][aria-expanded=true] { background:linear-gradient(#8ce8ce,var(--teal)) }
-header [aria-controls=deskMenu][aria-expanded=true]:not(#guide)::before,#guide[aria-expanded=true] .menu-corner { transform:rotate(180deg) }
-#guide[aria-expanded=true] { background:linear-gradient(#8ce8ce,var(--teal)) }
-#guide span { padding-right:8px }
+header [aria-controls=deskMenu][aria-expanded=true]::before { transform:rotate(180deg) }
+
+/* Size each key from its original label, then reserve the right edge for the menu. */
+.desk-split { --arrow:30px; display:grid; grid-template-columns:minmax(0,1fr); flex:1 0 auto; height:100%; min-width:60px }
+.desk-split.goal-key { flex:0 1 clamp(170px,17.5vw,265px) }
+.desk-split > button { grid-area:1/1; min-width:0; touch-action:manipulation; -webkit-touch-callout:none }
+.desk-split > [data-panel] { justify-self:start; width:100%; max-width:calc(100% - var(--arrow)); border-radius:7px 0 0 7px }
+.desk-split > [data-department] {
+  justify-self:end; width:var(--arrow); padding:0; border-left:0; border-radius:0 7px 7px 0
+}
+.desk-split [aria-controls=deskMenu]::before { position:static; border-width:7px 6px 0; border-top-color:var(--ink) }
+
+/* Keep the newspaper icon when the label would run into the arrow. */
+@media (min-width:961px) and (max-width:1340px) {
+  header [data-panel=paper] { flex-direction:row; font-size:0; gap:0; padding-inline:1px }
+  header [data-panel=paper] canvas { width:28px; height:auto; flex:auto; max-width:36px }
+}
 
 /* The crate opens upward. The clock and label keep their direct order-book action. */
 #business #counter { padding-left:0 }

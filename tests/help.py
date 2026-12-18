@@ -268,8 +268,10 @@ def check(engine):
         page.keyboard.press('Escape')
         bubble.wait_for(state='hidden')
 
-        # The goal now follows News in the header. Research precedes Help in the footer.
+        # Each direct shortcut precedes its own menu. Research precedes Help in the footer.
         page.locator('header [data-panel=paper]').focus()
+        page.keyboard.press('Tab')
+        assert js("document.activeElement===$('#desk-paper')")
         page.keyboard.press('Tab')
 
         # A window redraw can fire pointerover without the player moving the mouse.

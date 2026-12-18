@@ -47,7 +47,6 @@ def play(engine, width, height):
             updateUI(true)
         }""")
         open_item('#guide')
-        open_item('#deskMenu [data-destination=guide]')
         act('guide', 'panel:career')
         assert not page.locator('#win-career [data-fold=all-goals], #win-career [data-goal=brand]').count()
         assert page.locator('#win-career .goal-card[aria-current]').get_attribute('data-goal') == 'layout'
@@ -98,7 +97,6 @@ def play(engine, width, height):
             render(state)
         }""")
         open_item('#guide')
-        open_item('#deskMenu [data-destination=guide]')
         assert js("state.guideTarget.key==='record' && !state.ambition && careerDone(state,'chapter5')")
         assert page.locator('#win-guide .guide-head').get_attribute('data-score') == '7 / 7'
         capture('guide', '#win-guide')

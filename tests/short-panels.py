@@ -78,7 +78,6 @@ def check(engine):
         # A map focus still leaves room for the career card above another window on a narrow phone.
         page.set_viewport_size({'width': 320, 'height': 480})
         page.locator('#guide').tap()
-        page.locator('#deskMenu [data-destination=guide]').tap()
         guide = page.locator('#win-guide')
         assert guide.evaluate("""el=>{
             const r=el.getBoundingClientRect()
@@ -111,7 +110,6 @@ def check(engine):
         assert page.locator('#coach').is_visible() and more.get_attribute('aria-expanded') == 'false'
         page.locator('#coach .dismiss').tap()
         page.locator('#guide').tap()
-        page.locator('#deskMenu [data-destination=guide]').tap()
         assert guide.evaluate("el=>el.offsetTop<=10 && !el.classList.contains('map-preview')")
         guide.locator('.title [data-action=close]').tap()
         assert offers.is_visible()

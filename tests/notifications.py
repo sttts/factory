@@ -37,7 +37,7 @@ def check_celebrations(page):
     entry = page.locator('#win-archive .celebration').first
 
     def open_journal():
-        page.locator('header [data-panel=paper]').tap()
+        page.locator('#desk-paper').tap()
         page.locator('[data-destination=archive]').tap()
 
     # One real shipment earns a lead, the thousandth sale and the first label at the same instant.

@@ -18,6 +18,7 @@ let deskTrigger=null
 const deskButton='header button[aria-controls=deskMenu]'
 
 function deskMenuHelp(key) {
+  if(key==='guide') return goalHelp()
   if(key==='crew') return rosterHelp(state)
   if(key==='market') return actionHelp('boardOpen')
   if(key==='volumes'||key==='staffLetter') return actionHelp(key)
@@ -151,7 +152,7 @@ function showDeskMenu(trigger,focus=false) {
   dismissButtonHelp()
   deskTrigger=trigger
   const above=trigger===orderTrigger
-  const key=trigger.dataset.panel||trigger.dataset.deal
+  const key=trigger.dataset.department||trigger.dataset.panel||trigger.dataset.deal
   deskMenu.dataset.department=key
   if(above) trigger.classList.add('choosing')
   else trigger.setAttribute('aria-expanded','true')
@@ -181,7 +182,7 @@ function showDeskMenu(trigger,focus=false) {
   }
   updateDeskMenu(state,true)
   if(!deskTrigger) return
-  const r=trigger.getBoundingClientRect()
+  const r=(trigger.closest('.desk-split')||trigger).getBoundingClientRect()
   deskMenu.hidden=false
   deskMenu.style.left=Math.max(4,Math.min(r.left,innerWidth-deskMenu.offsetWidth-4))+'px'
   deskMenu.style.top=above?'auto':r.bottom+'px'
@@ -198,7 +199,7 @@ function deskKeys(e) {
     return true
   }
   const button=e.target.closest(deskButton)
-  if(button&&e.code==='Space'&&!deskTrigger) return true
+  if(e.code==='Space'&&!deskTrigger&&(button||e.target.closest('.desk-split'))) return true
   if(button&&!deskTrigger&&['ArrowDown','ArrowUp'].includes(e.key)) showDeskMenu(button)
   if(!deskTrigger) return false
   if(e.key==='Tab') {
@@ -233,9 +234,12 @@ function deskKeys(e) {
 
 function installDeskMenus() {
   const header=document.querySelector('header')
-  for(const button of header.querySelectorAll('[data-panel]')) {
-    if(!Object.hasOwn(deskMenus,button.dataset.panel)) continue
-    button.id||='desk-'+button.dataset.panel
+
+  // A split key reserves its main face for direct navigation.
+  for(const button of header.querySelectorAll(':scope > [data-panel], [data-department]')) {
+    const key=button.dataset.department||button.dataset.panel
+    if(!Object.hasOwn(deskMenus,key)) continue
+    button.id||='desk-'+key
     button.setAttribute('aria-controls','deskMenu')
     button.setAttribute('aria-haspopup','menu')
     button.setAttribute('aria-expanded','false')
@@ -248,6 +252,8 @@ function installDeskMenus() {
     if(next&&next!==deskTrigger) showDeskMenu(next)
   })
   const dismissOutside=e=>{
+    // A long touch can synthesize a mouse press on the main face after the menu has opened.
+    if(e.type==='mousedown'&&held&&e.target.closest('.desk-split')?.contains(deskTrigger)) return
     if(deskTrigger&&!deskMenu.contains(e.target)&&!deskTrigger.contains(e.target)) closeDeskMenu()
   }
   document.addEventListener('mousedown',dismissOutside,true)

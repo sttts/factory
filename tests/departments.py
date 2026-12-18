@@ -1,4 +1,4 @@
-"""Exercise the five department menus over the live game, including a partly edited window."""
+"""Exercise the department menus over the live game, including a partly edited window."""
 from pathlib import Path
 import sys
 from tempfile import gettempdir
@@ -13,7 +13,8 @@ destinations = {
     'order': ['order', 'product', 'clients', 'tender', 'estimate', 'production'],
     'market': ['market', 'buying', 'storage', 'catalog', 'volumes'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
-    'paper': ['paper', 'archive', 'kiosk']
+    'paper': ['paper', 'archive', 'kiosk'],
+    'guide': ['guide', 'career']
 }
 
 
@@ -41,6 +42,24 @@ def check(engine):
         assert page.locator('#desk-market').get_attribute('aria-expanded') == 'true'
         press('Escape')
         assert menu.is_hidden() and js("document.activeElement.id==='desk-market'")
+
+        # Each main face opens its own window. The adjacent arrow owns the menu and Escape returns there.
+        for key in ('paper', 'guide'):
+            main = page.locator(f'header [data-panel={key}]')
+            arrow = page.locator('#desk-' + key)
+            win = page.locator('#win-' + key)
+            main.hover()
+            assert menu.is_hidden()
+            for activate in (main.click, main.tap, lambda: main.press('Space'), lambda: main.press('Enter')):
+                activate()
+                assert win.is_visible() and menu.is_hidden(), (key, errors)
+                press('Escape')
+                assert win.is_hidden()
+            arrow.press('ArrowDown')
+            assert js("document.activeElement.dataset.destination") == key
+            assert arrow.get_attribute('aria-expanded') == 'true' and win.is_hidden()
+            press('Escape')
+            assert arrow.evaluate("arrow=>arrow===document.activeElement") and menu.is_hidden()
 
         # Keep the one-click book and make the crate menu keyboard accessible.
         counter = page.locator('#counter')
@@ -97,11 +116,40 @@ def check(engine):
         press('Escape')
         assert not errors, errors[:2]
 
+        # Releasing a physical long press must leave the menu open without also opening the window.
+        if engine.name == 'chromium':
+            page.set_viewport_size({'width': 390, 'height': 844})
+            session = page.context.new_cdp_session(page)
+            for key, item in [('paper', 'archive'), ('guide', 'career')]:
+                main = page.locator(f'header [data-panel={key}]')
+                main.tap(trial=True)
+                pos = main.bounding_box()
+                point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
+                session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [point]})
+                menu.wait_for()
+                session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                page.wait_for_timeout(350)
+                assert menu.is_visible() and menu.get_attribute('aria-labelledby') == 'desk-' + key
+                assert page.locator('#win-' + key).is_hidden() and page.locator('#buttonHelp').is_hidden()
+                menu.locator(f'[data-destination={item}]').tap()
+                assert page.locator('#win-' + item).is_visible() and menu.is_hidden()
+                press('Escape')
+                main.tap()
+                assert page.locator('#win-' + key).is_visible() and menu.is_hidden()
+                press('Escape')
+
         # Labels, the help text and all tap targets survive narrow, short and long-language layouts.
         for width, height in [(390, 844), (568, 320), (834, 1112)]:
             page.set_viewport_size({'width': width, 'height': height})
             for lang in ['de', 'fr', 'it', 'es', 'ja', 'zh', 'en']:
                 select_language(page, lang)
+                assert js("""()=>[...document.querySelectorAll('.desk-split')].every(pair=>{
+                    const [main,arrow]=pair.children
+                    const a=main.getBoundingClientRect(),b=arrow.getBoundingClientRect()
+                    return a.width>=30&&b.width>=30&&a.height===b.height&&Math.abs(a.right-b.left)<1&&
+                      Math.round(b.right)<=innerWidth&&!main.hasAttribute('aria-haspopup')&&arrow.getAttribute('aria-haspopup')==='menu'&&
+                      arrow.getAttribute('aria-label')===tr(main.id==='guide'?'Zielmenü':'Zeitungsmenü')&&buttonHelp(arrow)
+                })"""), (engine.name, width, lang)
                 for key, items in destinations.items():
                     department_menu(page, key, touch=True)
                     assert menu.evaluate("""m=>{

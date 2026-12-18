@@ -173,7 +173,6 @@ def play(browser, branch, layout, wardrobes=False):
 
     # Follow the delivery first. The same window offers the door once the first load is on the cart.
     page.locator('#guide').click()
-    page.locator('#deskMenu [data-destination=guide]').click()
     guide = page.locator('#win-guide')
     assert guide.locator('.guide-head b').inner_text() == 'Ersten Auftrag verfolgen'
     assert not guide.locator('[data-action=compareDoor]').count()

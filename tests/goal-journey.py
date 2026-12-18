@@ -77,7 +77,6 @@ def check_injury(browser, touch):
         if key == 'routines':
             assert page.evaluate("state.job.autoPacks===4 && !careerDone(state,'automatic')")
         activate('#guide')
-        activate('#deskMenu [data-destination=guide]')
         assert page.locator('.guide-head').get_attribute('data-score') == score
         if '--capture' in sys.argv and key == 'routines':
             page.screenshot(path=Path(gettempdir()) / f'factory-journey-{width}-horst.png')
@@ -178,7 +177,6 @@ def play(browser, touch):
     def goal(key, action=None):
         if not guide.is_visible():
             click('#guide')
-            click('#deskMenu [data-destination=guide]')
         label = page.locator('#guide').get_attribute('aria-label')
         assert 'Erste Mehrheit' not in label and '0 / 7' not in label, label
         assert '0 / 7' in guide.locator('[data-fold=guide-stages] .magnate').text_content()
@@ -606,7 +604,6 @@ def play(browser, touch):
     page.wait_for_function('!hasControl')
     assert other.locator('#guide').get_attribute('aria-label') == pinned
     click('#guide', other)
-    click('#deskMenu [data-destination=guide]', other)
     assert other.locator(primary).get_attribute('data-action') == route
     js("window.dispatchEvent(new Event('focus'))")
     page.wait_for_function('hasControl')

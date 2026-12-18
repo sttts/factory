@@ -852,7 +852,7 @@ function updateUI(force=false) {
   const locked=!!(floorPlan||state.lost)
   if(locked) closeDealMenu()
   if(locked&&deskTrigger) closeDeskMenu()
-  if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=locked
+  if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=$('#desk-guide').disabled=locked
   if(floorPlan) {
     if(floorPlan.visit) updatePlanVisit()
     if(pendingInspection(state)&&!decisionDesk.open) updateDecision(state)

@@ -56,7 +56,6 @@ def play(engine, width, height):
 
         def guide(browse=False):
             page.locator('#guide').click()
-            page.locator('#deskMenu [data-destination=guide]').click()
             assert js("panels.lastElementChild.id==='win-guide'")
             if browse:
                 chapters()

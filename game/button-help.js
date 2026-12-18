@@ -21,6 +21,8 @@ function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.dataset.department) return deskMenus[btn.dataset.department].filter(id=>id!=='staffLetter'||state.news.some(n=>n.postcard))
+    .map(id=>tr(deskLabels[id]||titles[id])).join(' · ')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
   if(command==='raceMonth'||command==='siteMonth') return tr('Abrechnung zeigen')+' · '+btn.innerText
   if(command==='raceProduct'||command==='sitePlan') return tr('Zielvorschau')+' · '+btn.innerText
@@ -274,6 +276,13 @@ function showButtonHelp() {
     if(button.isConnected||!current||!button.dataset.action||button.dataset.action!==current.dataset.action) return dismissButtonHelp()
     hint.button=current
   }
+
+  // Use the same hold delay and movement threshold as other touch shortcuts.
+  const arrow=mode==='touch'&&current.closest('.desk-split')?.querySelector('[data-department]')
+  if(arrow&&!arrow.disabled) {
+    held=true
+    return showDeskMenu(arrow)
+  }
   if(!fillHelpBubble(current)) return dismissButtonHelp()
   if(mode==='touch') held=true
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
@@ -366,7 +375,7 @@ function installButtonHelp() {
     } else dismissButtonHelp()
   },true)
   document.addEventListener('contextmenu',e=>{
-    if(hint?.mode==='touch') e.preventDefault()
+    if(hint?.mode==='touch'||held&&e.target.closest('.desk-split')) e.preventDefault()
   },true)
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&helpBubble.isConnected&&hint?.button.matches('.work-slices > summary')) e.stopPropagation()

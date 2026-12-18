@@ -325,7 +325,7 @@ function guideGoal(s) {
 
 function updateGuide(s) {
   const el=$('#guide')
-  if(!el.firstElementChild) el.innerHTML=skillStar+'<i class="menu-corner" aria-hidden="true"></i><span></span>'
+  if(!el.firstElementChild) el.innerHTML=skillStar+'<span></span>'
   const goal=selectedGoal(s)
 
   // A new suggestion, a language switch or an unrelated award earns no pulse.
@@ -553,8 +553,9 @@ function goalEntrance(win) {
     return [orderTrigger.querySelector('.order-shortcut'),tr('Aufträge')+' › '+label]
   }
   const header=$('header [data-panel="'+menu+'"]')
+  const trigger=item===menu?header:$('#desk-'+menu)
   const name=header.textContent.trim()
-  return [header,name===label?label:name+' › '+label]
+  return [trigger,name===label||menu==='guide'?label:name+' › '+label]
 }
 
 // A control inside a machine window can be found again by clicking the machine on the floor.

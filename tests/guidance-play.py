@@ -107,7 +107,6 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
     assert not result['calls'] and not result['windows'] and js('partyCard.hidden && !decisionDesk.open'), result
     if action != 'ignore':
         page.locator('#guide').click()
-        page.locator('#deskMenu [data-destination=guide]').click()
         page.locator('#win-guide [data-action=compareDoor]').first.click()
         if action == 'stagger':
             page.locator('#planner [data-edit=pickStagger]').click()

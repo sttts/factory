@@ -82,7 +82,6 @@ def play(browser, choice, width, height):
     page.wait_for_timeout(200)
     capture('welcome')
     activate(page.locator('#guide'))
-    activate(page.locator('#deskMenu [data-destination=guide]'))
     js("window.startGuide=$('#win-guide')")
     capture('flow')
     follow_material('truck', 'Anlieferung zeigen')
