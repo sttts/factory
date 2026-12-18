@@ -206,7 +206,7 @@ test('investment advice respects the chosen ambition and free knowledge is not o
     s.time=s.month*MONTH
     const offers=()=>businessAdvice(s)
     const before=offers().some(item=>item.plant)
-    chooseAmbition(s,'retrofit')
+    chooseAmbition(s,'modernize')
     s.money=300+retrofitQuote(s,s.presses[0]).price
     const next=offers().find(item=>item.upgrade)
     chooseAmbition(s,'parallel')
@@ -251,7 +251,7 @@ test('the third receipt explains the funding gap without proposing an unaffordab
     const s=startShift()
     dispatch(s)
     manualRoutine(s,'buying')
-    chooseAmbition(s,'paidCash')
+    chooseAmbition(s,'paidStreak')
     s.money=500
     const offers=()=>businessAdvice(s).filter(a=>a.topic==='expansion'||a.topic==='research')
     const before=offers().length
@@ -264,7 +264,7 @@ test('the third receipt explains the funding gap without proposing an unaffordab
     ;[before,after.length,after[0].role,after[0].buyerGap,limited.length,limited[0].buyerGap,
       limited[0].key===after[0].key,s.guideTarget.key]
   `)
-  assert.deepEqual([...results],[0,1,'buying',0,1,9,true,'paidCash'])
+  assert.deepEqual([...results],[0,1,'buying',0,1,9,true,'paidStreak'])
 })
 
 test('applications survive acknowledgement and explicit reminders, and disappear after a hire or a refusal',()=>{

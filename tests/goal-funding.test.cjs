@@ -213,12 +213,10 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
 
 test('paid goals keep a reserve for running orders, wages and bills and resume at the threshold',()=>{
   const flags=run(`
-    const s=startShift(),p=plantAt(s,1)
+    const s=startShift()
     s.liabilities=300
-    const expansion={p,price:stakeValue(p,51)}
-    const comparison={personal:p,connection:{p}}
     const check=(key,extra={})=>{
-      const goal={key,score:'0 / 1',title:key,expansion,comparison,...extra}
+      const goal={key,score:'0 / 1',title:key,...extra}
       const get=()=>fundedGoal(s,goal)
       s.money=10000
       const {required}=get().funding
@@ -231,9 +229,12 @@ test('paid goals keep a reserve for running orders, wages and bills and resume a
       s.taxesDue=0
       return !!blocked.aim&&!ready.aim&&!!tax.aim&&required>investmentReserve(s)
     }
-    const tests=[check('research'),check('invention',{tech:1}),check('automatic'),check('series',{id:1}),
-      check('director'),check('link'),check('stake'),check('control'),check('retrofit'),
-      check('regular',{repeat:s.contracts[1]})]
+    const tests=[check('invention',{tech:1}),check('modernize'),check('series',{id:1})]
+    grantTechnology(s,1)
+    tests.push(check('modernize'))
+    for(const key of ['automatic','director','link','stake','control','retrofit','regular']) {
+      if(knownAmbition(key)||goalFunding(s,{key})) throw Error('Retired investment: '+key)
+    }
     tests
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))

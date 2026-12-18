@@ -306,6 +306,8 @@ test('the guide, goal menu and chapter track the same paid pair across losses, c
       if(!commission(s,press,table,product)) throw Error('Missing second line')
       s.lines.at(-1).done=1
     }
+    careerFirst(s,'chapter1')
+    careerFirst(s,'chapter2')
     chooseAmbition(s,'paidDuo')
     const invoice=(line,margin=5)=>{
       const a={name:'Z',qty:12,since:s.time,amount:20,month:1,product:line===2?2:0,
