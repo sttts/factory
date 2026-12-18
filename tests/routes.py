@@ -90,13 +90,20 @@ def check(browser, width, height):
     click('loadLimit:6')
     click('freightPriority:1')
 
-    # The rail inspection moves the camera, but returning keeps the unsubmitted route intact.
+    # Closing the inspection restores the original map and the unsubmitted route.
     view = js("cameraPosition()")
+    draft = js("$('#win-fleet').schedule")
     click('panel:rail')
     scroll = js("$('#win-fleet .content').scrollTop")
     click('railFocus', 'rail')
     assert view != js("cameraPosition()")
-    click('back', 'rail')
+    page.wait_for_function("""()=>{
+        const [u,v]=iso(2,railY,1),box=world.getBoundingClientRect()
+        return document.elementFromPoint(box.x+camera.x+u*camera.scale,box.y+camera.y+v*camera.scale)===world
+    }""")
+    choose('#win-rail .title [data-action="close"]')
+    assert js("!$('#win-rail') && panels.lastElementChild===$('#win-fleet')")
+    assert js("$('#win-fleet').schedule") == draft
     assert view == js("cameraPosition()") and js("fromSite===4&&toSite===5&&shippingMaterial===10")
     assert js("$('#win-fleet [data-fold=service]').open")
     assert js("$('#win-fleet .content').scrollTop") == scroll
