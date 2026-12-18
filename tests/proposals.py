@@ -46,6 +46,35 @@ def check(browser, width, height, touch):
     assert plan.locator('progress').evaluate('el=>el.value') == 5
     assert plan.locator('button').evaluate_all('bs=>bs.every(b=>buttonHelp(b))')
 
+    # Profit includes stock already purchased. The cash needed also includes the new machine.
+    cards = plan.locator('.proposal-totals')
+    breakdown = plan.locator('[data-fold="quote-1"]')
+    expected = js("""()=>{
+        const e=offerQuote(state,1)
+        const needed=95+startFunds(state,1,e)
+        return [unitMark(e.plan.gross),unitMark(e.income-e.net),flowAmount(e.net,true),
+                unitMark(needed),unitMark(state.money),unitMark(state.money-needed)]
+    }""")
+    assert cards.is_visible() and cards.locator('.row b').all_text_contents() == expected
+    assert cards.locator('.proposal-result.plus').count() == 2
+    assert not plan.locator('details details').count()
+    assert 'Materialkosten' not in plan.inner_text()
+    choose(breakdown.locator('summary'))
+    assert all(t in breakdown.inner_text() for t in ('Materialkosten', 'Lohnanteil', 'Energieanteil', 'Fracht und Wartung'))
+    assert js('serialize(state)') == before
+
+    # A shortage must match the checklist, even if the contract itself would turn a profit.
+    js("state.money=100;updateUI(true)")
+    shortfall = cards.locator('.proposal-result.minus')
+    assert 'Fehlbetrag' in shortfall.inner_text()
+    assert shortfall.locator('b').text_content() == js('unitMark(95+startFunds(state,1,offerQuote(state,1))-100)')
+    action(plan, 'panel:bank')
+    action(page.locator('#win-bank'), 'returnProduct')
+    assert breakdown.get_attribute('open') is not None
+    choose(breakdown.locator('summary'))
+    js('cash=>{state.money=cash;updateUI(true)}', cash)
+    assert cards.locator('.row b').all_text_contents() == expected
+
     # Saving the proposal resolves the opportunity before its timer expires.
     assert js("inbox(state).notes.get('launch:1').until>performance.now()")
     action(plan, 'rememberOffer:1')
@@ -76,6 +105,8 @@ def check(browser, width, height, touch):
     for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         js('code=>{languageChoice=code;updateLanguage();updateUI(true)}', code)
         assert plan.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+        assert breakdown.locator('summary').inner_text() == js("tr('Kosten im Detail')"), code
+        assert cards.locator('.row b').count() >= 6, code
         if code == 'en':
             assert 'Remove plan' in plan.inner_text() and 'Accept order' in plan.inner_text()
 
@@ -143,6 +174,7 @@ def check(browser, width, height, touch):
         action(ticket, 'prepare:lot')
         assert js('n=>document.getElementById("win-prepare").preparedLot===state.orderQueue[n-1]', position)
         assert 'Warteliste · '+str(position) in plan.inner_text()
+        assert cards.locator('.proposal-result b').first.inner_text() == totals[1]
         assert plan.locator('.deadline-comparison').inner_text() == comparison
         expected = [label, detail_date, *totals]
         assert all(t in plan.inner_text() for t in expected), (plan.inner_text(), expected)

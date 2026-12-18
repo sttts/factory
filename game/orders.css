@@ -65,9 +65,20 @@
 .proposal-header { background:#fffae9; border:1px solid #aa8558; border-radius:7px; padding:7px }
 .proposal-header img { width:52px; height:52px; object-fit:contain; flex:none }
 .proposal-header > div:last-child { margin-left:auto; text-align:right }
-.proposal-header strong,.proposal-header b { font-size:17px }
+.proposal-header strong { font-size:17px }
+.proposal-header b { font-size:14px }
 .proposal small,.proposals button small { display:block; font-size:13px }
 .proposal > .row { margin:5px 0; font-size:14px }
+.proposal-totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr)); gap:6px; margin-top:7px; font-size:14px; font-variant-numeric:tabular-nums }
+.proposal-totals > div { display:flex; flex-direction:column; padding:5px 8px; background:#fffbea; border:1px solid #bc9967; border-radius:6px }
+.proposal-totals .row { margin:1px 0; align-items:baseline }
+.proposal-totals .row b { flex:none }
+.proposal-result { margin-top:auto; padding-top:4px; font-weight:bold }
+.proposal-result .row { border-top:1px solid #c5a778; padding-top:4px }
+.proposal-result.plus { color:#05604e }
+.proposal-result.minus { color:#a32b18 }
+.proposal > .desk-fold { margin-block:3px 6px; border-top:0; border-bottom:1px dashed #aa8558 }
+.proposal > .desk-fold .row { margin-block:2px; font-size:14px }
 .deadline-comparison,.extra-lot { display:block; margin:6px 0; border:1px solid #aa8558; border-radius:5px; background:#fffbe8; padding:5px 8px; font-size:13px }
 .deadline-comparison .row { margin:2px 0 }
 .deadline-comparison small { color:#64462e }
@@ -87,9 +98,10 @@
 .proposals:not(:empty) { background:#f6e8c1; padding:7px; border:1px solid #a87b41; border-radius:6px; margin-bottom:8px }
 .window .proposals button { width:100%; text-align:left; margin-top:5px; font-size:14px; white-space:normal }
 @media (max-width:479px) {
-  .proposal-header { gap:5px; padding:5px }
-  .proposal-header img { width:36px; height:36px }
-  .proposal-header strong,.proposal-header b { font-size:15px }
+  .proposal-header { display:grid; grid-template-columns:36px 1fr; gap:2px 6px; padding:5px }
+  .proposal-header img { grid-row:1/3; width:36px; height:36px }
+  .proposal-header > div:last-child { margin-left:0; text-align:left }
+  .proposal-header strong { font-size:15px }
   .proposal-progress progress { width:44px }
   .proposal-step { gap:5px; font-size:13px }
   .window .proposal :is(.group,.proposal-step) button { min-height:40px; padding-inline:5px }
