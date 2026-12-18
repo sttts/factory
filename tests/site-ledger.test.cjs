@@ -134,6 +134,76 @@ test('forwarding bought stock proves nothing, a sawmill can supply its sister wo
   assert.deepEqual([...results],[null,6,4,5,9,10,10,false])
 })
 
+test('a mixed load keeps own boards ahead of purchased boards through transit and partial consumption',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=100000
+    const mill=plantAt(s,4)
+    tradeShares(s,mill,100)
+    tradeShares(s,plantAt(s,5),100)
+    plantAt(s,5).stock[10]=1
+    s.stock[10]=4
+    s.materials[10]=2
+    s.available[10]=60
+    function deliver() {
+      s=deserialize(serialize(s))
+      while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+    }
+    if(!dispatchTrip(s,0,4,10,0)) throw Error('Bought boards missing')
+    runWorkshop(s,mill,siteFor(mill),2*MONTH/siteFor(mill).lot)
+    deliver()
+    if(!dispatchTrip(s,4,5,10,0)) throw Error('Mixed shipment missing')
+    const lot=chainProgress(s).lot
+    deliver()
+    const savings=[]
+    for(let i=0;i<7;i++) {
+      const shop=plantAt(s,5)
+      runWorkshop(s,shop,siteFor(shop),MONTH/siteFor(shop).lot)
+      s=deserialize(serialize(s))
+      savings.push(s.siteLedger.sites[4].current.savings)
+    }
+    const trace=s.achievements.chain.shipment
+    ;[...savings,trace.lot===lot,trace.qty,plantAt(s,5).stock[10]]
+  `)
+  assert.deepEqual([...results],[0,200,400,400,400,400,400,true,2,0])
+})
+
+test('a mixed load can have bought sheets between two runs of the same supplier',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    const p=plantAt(s,1)
+    tradeShares(s,p,100)
+    sellDepot(s,1,0,p.stock[0])
+    p.wholesale=false
+    operatePlant(s,p)
+    sellDepot(s,1,0,p.stock[0]-2)
+
+    // Send two bought sheets back to the supplier before its next batch.
+    s.stock[0]=2
+    s.feeder.qty=0
+    s.purchase=null
+    if(!dispatchTrip(s,0,1,0,0)) throw Error('Missing bought sheets')
+    while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+    operatePlant(s,p)
+    if(!dispatchTrip(s,1,0,0,0)) throw Error('Missing mixed load')
+    s=deserialize(serialize(s))
+    while(s.network.trips.length) drive(s,s.network.trips[0],.25)
+    s.feeder.qty=6
+    s.materials[0]=2
+    s.available[0]=60
+    const savings=[]
+    for(let i=0;i<6;i++) {
+      consumeInputs(s,0,s.presses[0],0)
+      s=deserialize(serialize(s))
+      savings.push(s.siteLedger.sites[1].current.savings)
+    }
+    const {uses}=s.siteLedger.sites[1].current
+    ;[...savings,uses.length,uses[0].qty,s.siteLedger.home.length]
+  `)
+  assert.deepEqual([...results],[200,400,400,400,600,800,1,4,0])
+})
+
 test('the three latest complete months follow a single site, exclude capital and restart on lost control',()=>{
   const results=model(`
     let s=startShift()

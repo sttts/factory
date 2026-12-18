@@ -76,7 +76,7 @@ function observeSiteOutput(s,p,key,qty) {
   run.output+=qty
 }
 
-function takeSiteStock(s,id,key,qty,target) {
+function takeSiteStock(s,id,key,qty,target,slots,offset=0) {
   if(!qty||!s.siteLedger||s.trial||s.design||s.lost) return 0
   const stock=id?s.siteLedger.sites[id]?.stock:s.siteLedger.home
   if(!stock?.length) return 0
@@ -84,14 +84,20 @@ function takeSiteStock(s,id,key,qty,target) {
   for(let i=0;i<stock.length;) {
     const item=stock[i]
     if(item.key!==key) {i++;continue}
-    const used=Math.min(item.qty,Math.max(0,qty-item.at))
-    item.at=Math.max(0,item.at-qty)
+
+    // On a mixed load only the marked positions prove consumption, even across a gap in the bin.
+    const at=item.at
+    if(item.slots) item.slots=item.slots.filter(pos=>pos>=qty).map(pos=>pos-qty)
+    const used=item.slots?item.qty-item.slots.length:Math.min(item.qty,Math.max(0,qty-at))
+    item.at=item.slots?.[0]??Math.max(0,at-qty)
     item.qty-=used
     if(item.qty) i++
     else stock.splice(i,1)
     if(!used) continue
-    if(!item.shipment) made+=used
-    else if(target!==undefined) useSiteInput(s,item.shipment,used,target)
+    if(!item.shipment) {
+      made+=used
+      if(slots) for(let j=0;j<used;j++) slots.push(offset+at+j)
+    } else if(target!==undefined) useSiteInput(s,item.shipment,used,target)
   }
   return made
 }
@@ -103,6 +109,16 @@ function siteLot(s,p,material,qty,to=null,type=null) {
   return {lot:++s.siteLedger.serial,epoch:run.epoch,from:p.id,to,type,product:siteFor(p).product??material,
     material,qty,consumed:0,stage:to===null?'paid':'loaded'}
 }
+
+// Keep the positions of locally made goods only on mixed loads. The sawmill loads finished boards first.
+function loadSiteLot(s,trip,boards) {
+  const {from,to,material,qty,type}=trip,slots=[]
+  takeSiteStock(s,from,-1,boards,undefined,slots)
+  takeSiteStock(s,from,material,qty-boards,undefined,slots,boards)
+  if(!slots.length) return
+  trip.shipment=siteLot(s,plantAt(s,from),material,slots.length,to,type)
+  if(slots.length<qty) trip.shipment.slots=slots
+}
 function receiveSiteLot(s,trip) {
   const t=trip.shipment
   if(!t||s.trial||s.design||s.lost) return
@@ -112,7 +128,16 @@ function receiveSiteLot(s,trip) {
   const stock=t.to?siteRun(s,plantAt(s,t.to))?.stock:ledger.home
   if(!stock) return
   t.stage='received'
-  stock.push({key:t.material,at:depot(s,t.to).stock[t.material]-t.qty,qty:t.qty,shipment:t})
+
+  // Translate truck positions to bin positions. Older saves only marked the tail of the load.
+  const end=depot(s,t.to).stock[t.material]
+  const item={key:t.material,at:end-t.qty,qty:t.qty,shipment:t}
+  if(t.slots) {
+    item.slots=t.slots.map(pos=>end-trip.qty+pos)
+    item.at=item.slots[0]
+    delete t.slots
+  }
+  stock.push(item)
 }
 
 function siteFacts(p,run) {
@@ -243,6 +268,10 @@ function restoreSiteLedger(s,fail) {
     lots.add(t.lot)
     return true
   }
+  function validSlots(slots,qty,size) {
+    return Array.isArray(slots)&&slots.length===qty&&slots.every((pos,i)=>
+      natural(pos)&&pos<size&&(!i||pos>slots[i-1]))
+  }
   function validateBin(id,bin) {
     if(!Array.isArray(bin)) fail()
     const next=new Map(),d=depot(s,id)
@@ -250,7 +279,8 @@ function restoreSiteLedger(s,fail) {
       if(!record(r)||!natural(r.qty)||!r.qty||!natural(r.at)||r.at<(next.get(r.key)||0)||
          !(r.key===-1&&id&&stagedWorkshop(d)||natural(r.key)&&products[r.key])||
          r.at+r.qty>(r.key===-1?d.finished:d.stock[r.key])) fail()
-      next.set(r.key,r.at+r.qty)
+      if(r.slots!==undefined&&(!r.shipment||!validSlots(r.slots,r.qty,d.stock[r.key])||r.slots[0]!==r.at)) fail()
+      next.set(r.key,r.slots?r.slots.at(-1)+1:r.at+r.qty)
       if(r.shipment) {
         const t=r.shipment
         if(!validShipment(t,id,t.consumed?'consumed':'received')||r.key!==t.material||r.qty+t.consumed>t.qty) fail()
@@ -283,6 +313,6 @@ function restoreSiteLedger(s,fail) {
   for(const t of s.network.trips) if(t.shipment!==undefined) {
     const lot=t.shipment
     if(t.returning||!validShipment(lot,t.to,'loaded')||lot.from!==t.from||lot.material!==t.material||
-      lot.type!==t.type||lot.qty>t.qty) fail()
+      lot.type!==t.type||lot.qty>t.qty||lot.slots!==undefined&&!validSlots(lot.slots,lot.qty,t.qty)) fail()
   }
 }
