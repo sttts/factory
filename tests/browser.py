@@ -155,6 +155,8 @@ def run(engine):
             return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
         }"""))
         assert page.evaluate('!state.doors.has(6) && worksite().doors.has(6) && state.money===foundingCash-12')
+        # The door starts a production trial. Its progress indicator replaces the order button.
+        page.locator('#planner [data-trial]').wait_for(state='hidden', timeout=20000)
         page.locator('[data-edit=order]').click()
         assert page.evaluate('state.doors.has(6) && state.money===foundingCash-37')
         close()
