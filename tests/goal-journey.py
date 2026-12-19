@@ -162,6 +162,7 @@ def play(browser, touch):
             const s=state
             while(!s.lost && motionTime(s)+1e-6<seconds) {
                 tick(s,step/secondsPerDay)
+                if(until==='loaded' && s.job?.product===1 && s.delivered && (!s.houseMark||s.job.imprint?.qty)) break
                 if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold ||
                     until==='customer' && workshopInvoice(s)) break
             }
@@ -280,7 +281,9 @@ def play(browser, touch):
         close_windows()
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)
-        assert js('state.achievements.premium.amount===32')
+        assert js("""state.achievements.premium.amount===32 && state.achievements.invoice.amount===72 &&
+            state.achievements.receipt.amount===72 && state.achievements.receipt.qty===24 &&
+            state.achievements.receipt.month===2 && !state.settlements.rows.length""")
         goal('layout', 'compareDoor' if touch else 'panel:shift')
         assert js("$('#guide').dataset.score==='1 / 2'")
 
@@ -307,7 +310,9 @@ def play(browser, touch):
     # A new owner selects all three orders in the offers desk. Only restocking and maintenance are delegated.
     start('Drei & Co.')
     advance(421)
-    assert js("state.achievements.receipt.amount===360 && personalWindow(state).length===0")
+    assert js("""state.achievements.receipt.amount===72 && personalWindow(state).length===0 &&
+        state.settlements.rows.length===1 && state.settlements.rows[0].proceeds===36000""")
+    assert js('state.ledger.filter(b=>b.reason===state.achievements.receipt.customer).map(b=>b.amount)') == [288, 72]
     settled = guide.locator('.workshop-picture .receipt-goods span > i:not(.open-receipt)')
     pending = guide.locator('.workshop-picture .receipt-pictures .open-receipt')
     lots = []
@@ -426,8 +431,10 @@ def play(browser, touch):
     close_windows()
     print(width, 'three personally accepted orders paid', lots, flush=True)
 
-    # Invest before the first receipt on desktop. On touch, wait until the second tin order is running.
+    # Invest before the balance clears on desktop. On touch, wait for the final pickup before reserving another order.
     start('Gold & Dose', legacy=True)
+    if touch:
+        js('state.autoOrder=false;updateUI(true)')
     budget = guide.locator('.opening-investment')
     assert budget.is_hidden()
     click('#win-guide [data-fold=next-investment] > summary')
@@ -444,38 +451,54 @@ def play(browser, touch):
         assert js('state.skills.includes(1) && !installedFinish(state,1)')
     advance(405)
     close_windows()
-    assert js('state.achievements.invoice.amount===360 && !state.achievements.receipt')
+    assert js("""state.accounts.some(a=>a.amount===288 && a.qty===96 && a.firstDrop.amount===72 &&
+        a.lotId===state.achievements.invoice.lotId) && !state.settlements.rows.length""")
     if touch:
+        assert js('!state.job && !state.orderQueue.length')
+        js('state.autoOrder=true;updateUI(true)')
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
         goal('order', 'reviewOffer:0')
         click('#win-guide [data-fold=guide-stages] > summary')
         click('#win-guide .guide-page [data-action="panel:cash"]')
     else:
-        assert js('state.money<0 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))'), js('[state.money,state.ledger]')
+        # The first shipment now covers the early research. Check the debit shortcut in a copy with one extra bill.
+        assert js('state.money>0 && state.money<72 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))')
+        assert not page.locator('#notifications [data-event=debit]').count()
         goal('order', 'reviewOffer:0')
+        js("""()=>{
+            window.beforeRepair=state
+            state=deserialize(serialize(state))
+            book(state,-50,'Reparatur')
+            updateUI(true)
+        }""")
+        assert js('state.money<0')
         click('#notifications [data-event=debit] button')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
     click(panel + ' [data-action=close]')
-    due = js('dateAt(state.achievements.invoice.due)')
+    if not touch:
+        js('state=window.beforeRepair;delete window.beforeRepair;updateUI(true)')
+    due = js('dateAt(state.lastBill.due)')
     if touch:
-        assert 'Eingang ' + due in guide.inner_text()
+        details = guide.inner_text()
+        assert 'Teilrechnung · 24 × Blechdosen' in details and '72 M · Zahlung erhalten' in details
+        assert 'Restzahlung · 96 × Blechdosen' in details and '288 M · ' + due in details
         click('#win-guide [data-fold=guide-stages] > summary')
     else:
         assert 'Rechnung gestellt' not in guide.inner_text()
-        assert js('state.accounts.some(a=>a.amount===360 && a.month===state.achievements.invoice.due)')
+        assert js('state.accounts.some(a=>a.amount===288 && a.month===state.lastBill.due)')
     advance(421)
-    assert 'Zahlung erhalten' not in guide.inner_text() and '+360' not in guide.inner_text()
-    assert js('state.achievements.receipt.amount===360')
+    assert all(value not in guide.inner_text() for value in ('Zahlung erhalten', '+360', '+288', '+72'))
+    assert js("""state.achievements.receipt.amount===72 && state.settlements.rows.length===1 &&
+        state.settlements.rows[0].qty===120 && state.settlements.rows[0].proceeds===36000""")
     assert js("nextGuideGoal(state).key==='order' && personalWindow(state).length===0")
     capture('receipt')
     if touch:
-        # The receipt is in the new ledger period. Let that full month close before investing.
-        advance(481)
-        # Choose the third lot personally before automatic sales can reserve more tins.
+        # Reserve only one repeat. Wait a full month after the receipt before investing.
         assert js('state.job.product===0 && !state.orderQueue.length')
         js('state.autoOrder=false;updateUI(true)')
+        advance(481)
         assert js("""()=>{
             const r=reserveStatus(state)
             return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
@@ -689,7 +712,7 @@ def play(browser, touch):
         click('#win-catalog [data-action="imprint:1"]')
         click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')
-    advance(790)
+    advance(900, 'loaded')
     assert js("""state.job?.product===1 && state.runNotes?.sample?.product===1 && !state.runNotes.sold &&
         installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty"""), js(
         '[state.time,state.job?.product,state.runNotes,state.delivered,state.packed,state.money,workProblem(state)?.title]'

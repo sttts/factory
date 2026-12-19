@@ -206,17 +206,18 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     }""")
     assert '✓ Weihnachts-Eilauftrag' in page.locator('#win-order').inner_text()
     assert '+32 M' in page.locator('#win-order').inner_text()
-    js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
-    goal.click()
-    assert js("state.accounts.some(a=>a.amount===360) && !careerDone(state,'receipt')")
+    assert js("""state.accounts.some(a=>a.instalment && a.qty===24 && a.amount===72) &&
+        !careerDone(state,'receipt') && !state.deliveries""")
     js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
     goal.click()
-    assert js('state.achievements.receipt.amount===360') and '+360' not in panel.inner_text()
+    assert js("""state.achievements.receipt.amount===72 && state.achievements.receipt.qty===24 &&
+        !state.deliveries && !state.settlements.rows.length && !state.accounts.length""")
+    assert '+72' not in panel.inner_text()
     panel.locator('[data-action="panel:career"]').first.click()
     career = page.locator('#win-career')
     career.locator('[data-fold=memories] > summary').click()
     newest = career.locator('.keepsakes summary').first
-    assert 'Erste Rechnung beglichen' in newest.inner_text() and '+360,00' in newest.inner_text()
+    assert 'Erste Rechnung beglichen' in newest.inner_text() and '+72,00' in newest.inner_text()
     # The current decision now precedes the album. Preserve a clear route to the last receipt.
     assert career.locator('.goal-card[aria-current] strong').first.evaluate(
         "el=>el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom")
@@ -226,15 +227,22 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert career.locator('.scene-receipt').is_visible()
     assert not career.locator('.goal-list [data-fold=all-goals][open]').count()
     career.locator('.title [data-action=close]').first.click()
+    # The second truck finishes the order. The first receipt stays in the album.
+    js("for(let i=0;i<60*200&&!state.deliveries;i++) tick(state);updateUI(true)")
+    assert js("""state.accounts.some(a=>a.qty===96 && a.amount===288 && a.lotId===state.achievements.invoice.lotId) &&
+        !state.settlements.rows.length""")
+    js("for(let i=0;i<60*30&&state.accounts.length;i++) tick(state);updateUI(true)")
+    assert js("""state.achievements.receipt.amount===72 && !state.accounts.length && !personalWindow(state).length &&
+        state.settlements.rows.length===1 && state.settlements.rows[0].proceeds===36000""")
     assert goal.get_attribute('data-goal') == js('nextGuideGoal(state).key') == 'order'
-    js("for(let i=0;i<60*31&&!state.achievements.quarter;i++) tick(state);updateUI(true)")
+    js("for(let i=0;i<60*31&&reserveStatus(state).days<30;i++) tick(state);updateUI(true)")
 
     # A profitable quarter has closed, but only one month of the 90-day reserve is covered.
     assert js("""()=>{
         const r=reserveStatus(state)
         return state.achievements.quarter.amount>0 && !state.achievements.reserve &&
             r.cash>=r.limit && r.limit===300 && Math.abs(r.days-30)<.01
-    }""")
+    }"""), js('[state.month,reserveStatus(state),state.achievements.quarter]')
     js("chooseAmbition(state,'invention');updateUI(true)")
     assert primary.get_attribute('data-action') == 'readTech:1'
 

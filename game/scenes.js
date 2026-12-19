@@ -286,7 +286,7 @@ function scenePhotograph(s,event) {
 function scenePress(s,n) {
   const e=s.achievements?.invoice
   if(!e||n.month!==e.month+1) return ''
-  return '<section class="scene-cutting"><h4>Erster Auftrag ausgeliefert</h4>'+sceneKeepsake(s,e)+'</section>'
+  return '<section class="scene-cutting"><h4>Erste Lieferung</h4>'+sceneKeepsake(s,e)+'</section>'
 }
 
 function sceneKeepsake(s,e) {
@@ -297,7 +297,7 @@ function sceneKeepsake(s,e) {
   if(e.key==='invoice') {
     const photo=/^data:image\/(?:jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(e.photo)?
       '<img alt="Das Werk am Tag der Auslieferung" src="'+e.photo+'">':''
-    const story=tr('Die letzte Kiste ging an {0}. Für die Rechnung über {1} genügte ein Umschlag.')
+    const story=tr('Die erste Kiste ging an {0}. Für die Rechnung über {1} genügte ein Umschlag.')
       .replace(/\{(\d+)\}/g,(_,n)=>[buyer,tr(unitMark(e.amount))][n])
     return '<figure class="scene-plate">'+photo+'<figcaption><b>'+firm+'</b> · '+date+'</figcaption></figure>'+
       '<p translate="no">'+story+'</p><b>'+lot+'</b>'+brandHint(e.modelKey)+
@@ -327,7 +327,7 @@ function sceneKeepsake(s,e) {
 function sceneLedger(s) {
   const a=s.achievements
   if(!a) return ''
-  const entries=[['receipt','Erste Rechnung beglichen'],['invoice','Erster Auftrag ausgeliefert'],['premium','Dankesbrief zum Fest']]
+  const entries=[['receipt','Erste Rechnung beglichen'],['invoice','Erste Lieferung'],['premium','Dankesbrief zum Fest']]
   return entries.map(([key,title])=>{
     const e=a[key]
     if(!e||key==='invoice'&&a.receipt) return ''

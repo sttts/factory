@@ -73,14 +73,16 @@ def check(engine):
         js("showFirst('pallet')")
         shot(page, 'pallet')
 
-        # One real payment, one till and two chimes. Muting stops the tails immediately.
+        # The bonus and first invoice arrive together. A photograph must leave the supplier view intact.
         js("""()=>{
             const s=state
+            showSite(1)
             openPanel('order')
             const win=document.querySelector('#win-order'),focus=win.querySelector('button')
             focus.focus()
-            const before=JSON.stringify(camera)
+            const before=JSON.stringify(camera),h=hits.length
             reachFirst('premium')
+            if(hits.length!==h) throw Error('Exposure changed map')
             if(JSON.stringify(camera)!==before||document.activeElement!==focus||!win.isConnected||speed) throw Error('Window interrupted')
             const sounds=[...effects].map(v=>v.name)
             if(sounds.filter(n=>n==='register').length!==1||sounds.filter(n=>n==='chime').length!==2) throw Error('Till '+sounds)
@@ -98,16 +100,13 @@ def check(engine):
         assert "Dorn & O'Neil" in letter.inner_text() and 'Keksfabrik Krümel' in letter.inner_text()
         shot(page, 'letter')
 
-        # A photograph is made even when the owner is looking at a supplier; loading does not replay a gesture.
+        # The first shipment has an invoice before the order closes. It survives the first payment and a reload.
         js("""()=>{
             panels.replaceChildren()
-            showSite(1)
-            const s=state
-            const prior=JSON.stringify(camera),h=hits.length
-            reachFirst('invoice',600)
-            const e=s.achievements.invoice
-            if(JSON.stringify(camera)!==prior||hits.length!==h) throw Error('Exposure changed map')
-            if(s.achievements.receipt||e.amount!==s.lastBill.income||e.due!==s.lastBill.due) throw Error('Invoice')
+            const s=state,e=s.achievements.invoice
+            const bill=s.accounts.find(a=>a.instalment&&a.lotId===e.lotId)
+            if(!bill||s.lastBill||s.achievements.receipt||e.qty!==24||e.amount!==72||
+              e.amount!==bill.amount||e.due!==bill.month) throw Error('Invoice')
             if(!e.photo||e.photo.length>49152) throw Error('Missing factory plate')
             if(scenePress(s,s.news[0])) throw Error('Article printed early')
             reachFirst('receipt',180)
@@ -119,12 +118,13 @@ def check(engine):
             updateUI(true)
         }""")
         receipt = page.locator('#win-account .scene-receipt')
-        assert 'Keksfabrik Krümel' in receipt.inner_text() and '360,00' in receipt.inner_text()
+        assert 'Keksfabrik Krümel' in receipt.inner_text() and '72,00' in receipt.inner_text()
         shot(page, 'receipt')
         js("panels.replaceChildren();openPanel('paper');readPaper(state.achievements.invoice.month+1);updateUI(true)")
         article = page.locator('#win-paper .scene-cutting')
-        assert "Dorn & O'Neil" in article.inner_text() and '120 × Blechdosen' in article.inner_text()
-        assert '360,00' in article.inner_text() and 'Keksfabrik Krümel' in article.inner_text()
+        assert article.locator('h4').inner_text() == 'Erste Lieferung'
+        assert "Dorn & O'Neil" in article.inner_text() and '24 × Blechdosen' in article.inner_text()
+        assert '72,00' in article.inner_text() and 'Keksfabrik Krümel' in article.inner_text()
         page.wait_for_function("document.querySelector('.scene-plate img').naturalWidth===400")
         article.scroll_into_view_if_needed()
         shot(page, 'article')
@@ -132,7 +132,7 @@ def check(engine):
         page.set_viewport_size({'width': 390, 'height': 820})
         for code in ('fr', 'en', 'ja', 'zh', 'it', 'es', 'de'):
             select_language(page, code)
-            assert ('Die letzte Kiste' in article.inner_text()) == (code == 'de')
+            assert ('Die erste Kiste' in article.inner_text()) == (code == 'de')
             assert '{' not in article.inner_text() and "Dorn & O'Neil" in article.inner_text()
             assert article.evaluate('a=>a.scrollWidth<=a.clientWidth+1')
         page.locator('#win-paper [data-action=close]').tap()

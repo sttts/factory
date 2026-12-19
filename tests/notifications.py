@@ -111,7 +111,7 @@ def check_celebrations(page):
     entry.locator('[data-action="panel:exchange"]').tap()
     assert page.locator('#win-exchange').is_visible()
 
-    # Same month, separate ticks. The bonus and combined receipt are passive, the offer and alarm actionable.
+    # The bonus arrives immediately. The first 24 goods have their own open invoice.
     page.set_viewport_size({'width': 1366, 'height': 800})
     js("""()=>{
         panels.replaceChildren()
@@ -119,7 +119,23 @@ def check_celebrations(page):
         const s=state
         s.delivered=24
         holidayDelivery(s)
-        s.time+=step
+        updateUI(true)
+    }""")
+    bonus = shelf.locator('div.notice').filter(has_text='32 M')
+    invoice = shelf.locator('[data-view^="receivable:"]')
+    assert '32 M' in bonus.inner_text() and '72 M' in invoice.inner_text()
+    assert js("""()=>{
+        const s=deserialize(serialize(state)),a=s.achievements
+        return s.money===foundingCash+32 && a.premium.amount===32 && a.invoice.amount===72 &&
+          a.invoice.qty===24 && !a.receipt && s.accounts.length===1 && s.accounts[0].instalment &&
+          s.ledger.filter(l=>l.amount===32).length===1
+    }""")
+    page.clock.fast_forward(16000)
+    assert not bonus.count() and invoice.count()==1
+
+    # A separate cash sale combines the invoice and receipt without leaving a receivable.
+    js("""()=>{
+        const s=state=startShift(state.identity)
         s.job.spot=true
         s.delivered=s.job.qty
         dispatch(s)
@@ -127,10 +143,9 @@ def check_celebrations(page):
         disaster(s,'Lieferantenpleite')
         updateUI(true)
     }""")
-    bonus = shelf.locator('div.notice').filter(has_text='32 M')
     release = shelf.locator('.notice:has([data-action="prepare:1"])')
     assert not shelf.locator('[data-view^="receivable:"]').count()
-    assert '32 M' in bonus.inner_text() and 'Geliefert und bezahlt' in story.inner_text()
+    assert 'Geliefert und bezahlt' in story.inner_text()
     assert js("notificationShelf.firstElementChild.dataset.event==='supplier'")
     assert release.is_visible()
     open_journal()
@@ -141,9 +156,8 @@ def check_celebrations(page):
     assert not story.count() and not bonus.count() and release.count() == 1
     assert js("""()=>{
         const s=deserialize(serialize(state)),a=s.achievements
-        return s.money===foundingCash+392&&a.premium.amount===32&&a.invoice.amount===360&&a.receipt.amount===360&&
-          a.premium.time<a.invoice.time&&a.invoice.time===a.receipt.time&&
-          [32,360].every(amount=>s.ledger.filter(l=>l.amount===amount).length===1)&&
+        return s.money===foundingCash+360&&!a.premium&&a.invoice.amount===360&&a.receipt.amount===360&&
+          a.invoice.time===a.receipt.time&&s.ledger.filter(l=>l.amount===360).length===1&&
           s.messages.some(m=>m.text.includes('sofort bezahlt'))&&['invoice','receipt'].every(k=>s.noticeBoard.some(n=>n.key===k))
     }""")
 
