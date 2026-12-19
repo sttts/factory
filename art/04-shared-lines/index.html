@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory · Zwei Linien, ein Team</title>
+<style>
+:root{--ink:#14283b;--green:#006941;--rust:#99451c;--paper:#fff3d4;--line:#b78e56;--blue:#065673;color:var(--ink);font:15px/1.26 "Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#e8c486;overflow:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:#10233819;z-index:-2}
+button{color:inherit;border:2px solid var(--ink);background:linear-gradient(#fffef4,#ffebbf);border-radius:6px;min-height:34px;cursor:pointer;font:800 14px/1.14 "Trebuchet MS",sans-serif;box-shadow:inset 1px 2px #fff9,inset -1px -2px #95654042;padding:5px 9px;touch-action:manipulation}
+button:hover{filter:brightness(1.055);outline:1px solid #163b53}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible{outline:3px solid #1770a1;outline-offset:1px}
+button:disabled{opacity:.55;cursor:default}
+button img{pointer-events:none}
+img{object-fit:contain;display:block}
+h2,h3,p{margin:0}
+strong,b,h2,h3{font-weight:800}
+small{font-size:13px;font-weight:500;line-height:1.24}
+nav,main,footer,.title,.between,.person,.bar,.who,.item,.message,.hint,.lane,.choices,.tabs,.action{display:flex;align-items:center;gap:7px}
+.between,.title{justify-content:space-between}
+.title b,.name{flex:1;min-width:0}
+.green{color:var(--green)}
+.rust{color:var(--rust)}
+nav{position:fixed;inset:0 0 auto;padding:6px 12px;color:#ffefc1;background:#173540eb;justify-content:center;min-height:43px;box-shadow:0 2px 6px #153d4740;gap:12px}
+nav strong{font:italic 700 18px Georgia,serif;color:#fed575}
+nav small{color:white}
+nav button{min-height:29px;font-size:13px;padding:4px 9px;box-shadow:none;background:#f7ecd5;color:var(--ink);border:1px solid #f7ecd5}
+main{position:absolute;inset:43px 0 59px;justify-content:center;gap:15px;padding:12px}
+.window{width:min(418px,100%);background:var(--paper);border:2px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:4px 5px #172b3b69,0 6px 20px #132c3259,inset 0 0 0 2px #fffcf0;display:flex;flex-direction:column;max-height:100%}
+.title{flex:none;padding:4px 6px;gap:5px;font:800 18px/1.1 'Trebuchet MS',sans-serif;background:linear-gradient(#92edd4,#4dcbbb 55%,#37bdaf);border-bottom:2px solid;box-shadow:inset 0 2px #fff9,inset 0 -2px #187d6a57}
+.title img{width:34px;height:29px}
+.title b{text-shadow:0 1px #fff9}
+.title button{min-height:28px;height:28px;width:28px;font:bold 20px/1 Arial;padding:0}
+.title .close{background:#e53e30;color:white}
+.title .back,.blue{background:linear-gradient(#f5fcff,#c2e8f4);color:#163d50}
+.yellow{background:linear-gradient(#fff6c8,#ffd46c)}
+.accept{background:linear-gradient(#b3f2d5,#60d7b6)}
+.strong{border-width:3px;background:linear-gradient(#d9f6ff,#8ecce0)}
+.body{padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain}
+.tabs{gap:4px;flex-wrap:wrap}
+.tabs button,.choices button{flex:1;white-space:nowrap;min-height:32px;font-size:13px;border:1.5px solid #87683e;box-shadow:inset 0 1px #fff;border-radius:20px;padding:4px 8px}
+.tabs button[aria-pressed=true],.choices button[aria-pressed=true]{background:#1b5965;color:white;border-color:#153948;box-shadow:inset 0 2px #10273642}
+.panel{border:1.6px solid #ba9356;border-radius:8px;box-shadow:inset 0 2px white,0 2px #a06d343d;background:linear-gradient(#fffdf3,#ffefcb);padding:10px;margin-top:10px}
+h2{font-size:17px}
+h3{font-size:15px}
+.item{gap:10px}
+.item>img{width:52px;height:52px}
+.item small{display:block;margin-top:2px}
+.num{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{color:white;background:#225867;border-radius:5px;line-height:1.15;padding:4px 7px;font-size:13px;white-space:nowrap}
+.bar{margin:7px 0;background:#f1ddba;height:12px;overflow:hidden;border:1.5px solid #173d48;border-radius:4px;box-shadow:inset 0 2px #82542f33}
+.bar i{display:block;height:100%;background:linear-gradient(#83dec3,#2db692 65%,#13866b)}
+.bar.wait i{background:repeating-linear-gradient(-50deg,#ffdc83 0 6px,#f2b854 6px 11px)}
+.status{font-size:14px;font-weight:bold;display:flex;align-items:center;gap:5px}
+.status:before{content:"";background:#2ea777;width:8px;height:8px;border-radius:50%;border:1.4px solid #0b5b4b}
+.status.rust:before{background:#f7b443;border-color:#95550b}
+.alert{background:linear-gradient(#fff9e8,#ffe4a6);border-color:#b16b2d}
+.mini{font-size:13px;padding:4px 8px;min-height:31px}
+.sep{margin-top:13px;color:#625034;font-weight:bold;border-bottom:1px solid var(--line);padding-bottom:5px}
+.lane{justify-content:space-between;align-items:center}
+.lane small{font-weight:600}
+.action{margin-top:10px}
+.action button{flex:1;min-height:37px}
+.message,.hint{background:#fffaf0;border:1px solid #b7975c;padding:9px;border-radius:6px;line-height:1.29;margin-top:10px;font-size:14px}
+.message{background:#ffedc4;border-color:#c79037;color:#76431f}
+.message.ok{border-color:#62977c;background:#e4f5df;color:#165442}
+.who{gap:10px}
+.who button{padding:3px 4px;display:flex;align-items:center;gap:5px;font-size:14px;min-height:37px;flex:1;border:1px solid #b19460}
+.pic{height:46px;width:46px;object-fit:contain;border-radius:50% 50% 10px 10px;border:1.5px solid #183b44;background:repeating-linear-gradient(-45deg,#bbded9 0 4px,#a0cfc5 4px 7px);padding-top:2px;box-shadow:inset 0 1px white}
+.who .pic{width:32px;height:34px}
+.who [aria-pressed=true]{border:2px solid #195955;background:#c7ede0}
+.person{gap:10px;margin:12px 0 6px}
+.person>.pic{width:62px;height:64px}
+.person h2{font-size:19px}
+.person small{display:block}
+.person .name b{font-size:14px;color:#146050}
+.stations{display:grid;grid-template-columns:1fr 43px 1fr;align-items:center;text-align:center;margin:10px 0 7px}
+.station{padding:7px 3px;border-radius:7px;background:#fffbeb;border:1px solid var(--line)}
+.station.now{background:#dcf7de;border:1.5px solid #19724d}
+.station b,.station small{display:block}
+.station small{color:#64482c;font-weight:bold}
+.station.now small{color:#006641}
+.station .scene{display:flex;justify-content:center;align-items:flex-end;gap:0;margin:5px 0}
+.scene img{height:48px;width:64px}
+.scene img+img{width:33px;height:34px;margin-left:-6px}
+.station b{font-size:14px}
+.arrow{font-size:28px;line-height:1;color:#17545c}
+.track{display:flex;height:13px;overflow:hidden;border:1.4px solid var(--ink);border-radius:4px;margin:5px 0}
+.track i{box-shadow:inset 0 2px #fff6}
+.key{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.key span:before{content:"";display:inline-block;background:var(--c);height:9px;width:9px;border:1px solid;border-radius:3px;margin:0 4px 0 0}
+.compact{font-size:13px}
+.field{margin-top:12px}
+.field .choices{margin:6px 0;gap:4px}
+select{appearance:auto;width:100%;font:700 15px "Trebuchet MS",sans-serif;border:2px solid var(--ink);padding:7px;border-radius:5px;background:#fffcf0;color:inherit;margin:7px 0}
+.hint{background:#ecf7f5}
+footer{position:fixed;inset:auto 0 0;z-index:5;height:58px;background:var(--paper);border-top:2px solid var(--ink);box-shadow:0 -2px 6px #14283b30;justify-content:center;gap:0}
+footer button{position:relative;display:flex;align-items:center;gap:9px;height:100%;padding:4px 17px 6px;min-width:207px;border-width:0 1px;border-radius:0;text-align:left;background:linear-gradient(#fffdf3,#ffebc5);font-size:15px}
+footer button+button{border-left:0}
+footer button[aria-pressed=true]{background:linear-gradient(#ddf7e9,#9fdfcf)}
+footer button small{display:block;font-size:13px;margin-top:2px}
+footer button img{width:42px;height:39px}
+footer button i{position:absolute;bottom:2px;height:4px;background:#157c68;border-radius:1px;left:8px}
+footer .down{font-size:12px}
+#orders:empty,#staff:empty{display:none}
+#staff{width:min(401px,100%)}
+[hidden]{display:none!important}
+#staff .body>.panel{padding:9px 10px}
+@media(min-width:861px){main:has(#staff:not(:empty)) #orders .title{background:linear-gradient(#dce4d9,#b6c8bc)} }
+@media(max-width:860px){main:has(#staff:not(:empty)) #orders{display:none}nav small{display:none}main{padding:9px}nav{justify-content:space-between} }
+@media(max-width:520px){main{padding:6px;inset:42px 0 56px}nav{padding:6px 8px;gap:4px}nav strong{font-size:16px}nav button{font-size:12px}nav .extra{display:none}footer{height:55px}footer button{min-width:0;flex:1;padding:3px 8px 5px;gap:4px;font-size:14px}footer button:first-child{flex:1.25}footer button img{width:32px;height:33px}footer button small{font-size:12px}.title button{min-width:31px;min-height:31px}.body{padding:9px}.panel{padding:9px}.tabs button,.choices button{padding:3px 6px;font-size:12.5px;min-height:34px}.status{font-size:13px}.mini{font-size:12.5px}.item>img{width:46px;height:46px}.lane{gap:3px}.num{font-size:14px}.key{font-size:12px}.station b{font-size:13px}}
+@media(max-width:369px){.tabs button,.choices button{font-size:12px;padding:3px 5px}.item{gap:6px}.item h2{font-size:16px}.lane small,.tag{font-size:12px}.stations{grid-template-columns:1fr 34px 1fr}.scene img{width:51px;height:42px}.scene img+img{width:29px}.key{font-size:11.5px}.action button{font-size:13px}.mini{padding:4px 6px}}
+@media(max-height:610px){main{inset:0 0 50px}nav{display:none}footer{height:50px}}
+</style>
+<body>
+<img id="bg" src="scene.jpg" alt="">
+<nav><strong>Schichtprobe</strong><small>Entwurf · Beispielwerte</small><button data-do="next" title="Zwischen zwei Fahrten von Karl wechseln">Nächste Fahrt ▸</button><button data-do="reset" title="Beispiel zurücksetzen" aria-label="Beispiel zurücksetzen">↺ <span class="extra">Neu starten</span></button></nav>
+<main><section id="orders" class="window" aria-label="Auftragsbuch"></section><section id="staff" class="window" aria-label="Personaleinsatz"></section></main>
+<footer></footer>
+<script>
+const $=q=>document.querySelector(q)
+const pic=(name,cls='')=>'<img alt="" class="'+cls+'" src="'+name+'.png">'
+const button=(label,action,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-do="'+action+'" '+attrs+'>'+label+'</button>'
+const on=ok=>'aria-pressed="'+!!ok+'"'
+
+// The two sample orders and the last shift's workload are independent of game saves.
+const names=['Blechdosen','Werkzeugkästen'], products=['can','box'], roleNames=['Fertigung','Transport','Verpackung','Wartung']
+const people=[
+  [['Erna Kroll',0,0,'Richtet die Deckelpresse ein.'],['Horst Zink',1,1,'Bedient die Abkantbank.']],
+  [['Karl Müller',2,0,'']],
+  [['Greta Berg',3,0,'Verpackt Dosen.'],['Lotte Kurz',4,1,'Verpackt Werkzeugkästen.']],
+  [['Emil Koch',6,1,'Prüft die Abkantbank.']]
+]
+const keys=['all','product','line'],labels=['Ganzes Werk','Produkt','Linie']
+const map={all:'Ganzes Werk',p0:'Nur Blechdosen',p1:'Nur Werkzeugkästen',l0:'Nur Linie 1',l1:'Nur Linie 2'}
+const counts=[[63,21,16],[49,39,12],[72,9,19],[38,17,45]]
+let s
+
+function reset(){
+  s={orders:true,staff:innerWidth>860,role:1,worker:0,turn:0,scope:{},edit:false,choice:'all',book:'all',plan:false,reserved:false,line:'auto',faq:''}
+  if(location.hash==='#auftraege')s.staff=false
+  if(location.hash==='#einsatz'||location.hash==='#produkt'){s.staff=true;if(location.hash==='#produkt'){s.edit=true;s.choice='p0'}}
+  render()
+}
+function heading(name,title,icon){
+ return '<div class="title">'+pic(icon)+'<b>'+title+'</b>'+
+ button('?','help-'+name,'yellow','aria-label="Hilfe" title="Hilfe"')+
+ button('×','close-'+name,'close','aria-label="Schließen" title="Schließen"')+'</div>'
+}
+function detail(id){
+ if(s.faq!==id)return ''
+ return '<div class="hint">'+(id==='orders'?'Jede freie Linie erhält den nächsten passenden Auftrag. Nur bei vorgemerkten Aufträgen lässt sich die Linie festlegen. Der Balken im Auftragsbuch zeigt die verpackte Menge. Unten läuft die Frist der nächsten Lieferung.':'Gleiches Handwerk, mehrere Linien. Die Wahl „Produkt“ gilt für alle Linien mit diesem Produkt. Die Wahl „Linie“ bleibt bestehen, wenn das Produkt wechselt.')+'</div>'
+}
+function scopes(id){return s.scope[id]||'all'}
+function allows(value,i){return value==='all'||value==='p'+i||value==='l'+i}
+
+// Preview a single change without altering anyone's assignment.
+function available(r,i,worker=-1,trial=''){
+  return people[r].some(([,id])=>allows(id===worker?trial:scopes(id),i))
+}
+function firstGap(i){return [1,0,2].find(r=>!available(r,i))}
+
+// The waiting line still has an active order. Only unstarted work can move.
+function job(i){
+ const blocked=firstGap(i),waiting=blocked==null&&i!==s.turn
+ const reason=blocked!=null?['Bedienung fehlt','Transport fehlt','Verpackung fehlt'][blocked]:waiting?'Wartet auf Karl':'Läuft'
+ const done=i?12:42,total=i?60:120
+ return '<article class="panel '+(blocked!=null||waiting?'alert':'')+'">'+
+ '<div class="lane"><b class="tag">Linie '+(i+1)+'</b><small>Lieferfrist · '+(i?'8. April':'31. März')+'</small></div>'+
+ '<div class="item">'+pic(products[i])+'<div class="name"><h2>'+names[i]+'</h2><small>'+(i?'Eisenwaren Klink':'Keksfabrik Krümel')+'</small></div><div style="text-align:right"><div class="num">'+done+' / '+total+'</div><small>verpackt</small></div></div>'+
+ '<div class="bar '+(waiting||blocked!=null?'wait':'')+'"><i style="width:'+100*done/total+'%"></i></div>'+
+ '<div class="between"><span class="status '+(waiting||blocked!=null?'rust':'green')+'">'+reason+'</span>'+
+ button(blocked!=null?'Einsatz prüfen ›':waiting?'Wo ist Karl? ›':'Transport ›','staff-'+(blocked??1),'blue mini'+(waiting?' strong':''))+'</div></article>'
+}
+function booking(){
+ return '<article class="panel"><div class="item">'+pic('can')+'<div class="name"><h2>84 × Blechdosen</h2><small>Kaufhaus Soll &amp; Haben · 30. April</small></div></div>'+
+ '<div class="between"><b class="compact">'+(s.reserved?'Fest auf Linie 1':'Wartet auf Linie 1')+'</b>'+button(s.plan?'Schließen':'Linie wählen ›','plan','blue mini')+'</div>'+
+ (s.plan?'<div class="field"><label for="line"><b>Auftrag zuordnen</b></label><select id="line"><option value="auto" '+(s.line==='auto'?'selected':'')+'>Automatisch · nächste freie Linie</option><option value="manual" '+(s.line==='manual'?'selected':'')+'>Linie 1 · nach dem Keksauftrag</option><option disabled>Linie 2 · Dosenpresse fehlt</option></select><p class="compact">'+(s.line==='auto'?'Nur Linie 1 kann aktuell Dosen pressen.':'Der Auftrag bleibt bei Linie 1, auch wenn eine andere Presse frei wird.')+'</p><div class="action">'+button('Abbrechen','plan')+button('✓ Übernehmen','reserve','accept')+'</div></div>':'')+
+ '</article>'
+}
+function orderWindow(){
+ const orders=s.book!=='queued',queued=s.book!=='active'
+ return heading('orders','Auftragsbuch','order')+'<div class="body">'+
+ '<div class="tabs">'+['Alle 3','Aktiv 2','Vorgemerkt 1'].map((l,i)=>button(l,'filter-'+['all','active','queued'][i],'',on(s.book===['all','active','queued'][i]))).join('')+'</div>'+
+ detail('orders')+
+ (orders?job(0)+job(1):'')+
+ (queued?'<div class="sep">Als Nächstes</div>'+booking():'')+
+ '</div>'
+}
+
+function stations(w){
+ const current=scopes(w[1])
+ const now=s.role===1?s.turn:allows(current,w[2])?w[2]:1-w[2]
+ const display=i=>{
+   const live=now===i,can=allows(current,i)
+   const task=!can?'Nicht zugeteilt':live?'Jetzt':s.role===1?'Danach':'Auch zuständig'
+   return '<div class="station '+(live?'now':'')+'"><small>'+task+' · Linie '+(i+1)+'</small><div class="scene">'+pic(s.role===2?'table':i?'metal':'press')+pic(products[i])+'</div><b>'+names[i]+'</b></div>'
+ }
+ const route=current!=='all'?'·':s.role!==1?'↔':now?'←':'→'
+ let status=s.role===1?(now?'Karl bringt Kastenschalen zum Packtisch.':'Karl bringt Deckel zum Packtisch.'):w[3]
+ if(s.role!==1&&now!==w[2])status='Nächster Einsatz an Linie '+(now+1)+'.'
+ return '<div class="stations">'+display(0)+'<strong class="arrow">'+route+'</strong>'+display(1)+'</div><div class="compact">'+status+'</div>'
+}
+function assignment(w){
+ const id=w[1],t=s.choice==='all'?0:s.choice[0]==='p'?1:2
+ const topic=keys[t]
+ const opts=t===1?names:['Linie 1 · Blechdosen','Linie 2 · Werkzeugkästen']
+ const gap=[0,1].find(i=>!available(s.role,i,id,s.choice))
+ const thisJob=roleNames[s.role]
+ const preview=gap==null?'Beide Linien bleiben für '+thisJob+' besetzt.':
+    'Linie '+(gap+1)+' hat dann '+['keine Bedienung','keinen Transport','keine Verpackung','keine Wartung'][s.role]+'.'
+ const msg=['Übernimmt passende Arbeit an allen Linien im Werk.','Folgt dem Produkt auch beim Wechsel der Linie.','Bleibt an dieser Linie, auch wenn das Produkt wechselt.'][t]
+ return '<div class="field"><b>Einsatz festlegen</b><div class="choices">'+keys.map((k,i)=>button(labels[i],'pick-'+k,'',on(k===topic))).join('')+'</div>'+
+ (t?'<select id="scope" aria-label="'+labels[t]+' wählen">'+opts.map((l,i)=>'<option value="'+s.choice[0]+i+'" '+(String(i)===s.choice[1]?'selected':'')+'>'+l+'</option>').join('')+'</select>':'')+
+ '<p class="compact">'+msg+'</p><div class="message '+(gap==null?'ok':'')+'"><b>'+(gap==null?'✓ ':'⚠ ')+preview+'</b></div>'+
+ '<div class="action">'+button('Abbrechen','cancel')+button('✓ Übernehmen','confirm','accept',scopes(id)===s.choice?'disabled':'')+'</div></div>'
+}
+function overview(w){
+ const p=counts[s.role],colors=['#37b58d','#f4ac43','#d4c9ac']
+ const note=s.role===1?scopes(2)==='all'?'Ich bin mehr unterwegs als der Chef im Außendienst. Soll ich unterwegs noch die Post austragen?':'Wenn die andere Linie jetzt ruft, bin ich dienstlich schwerhörig.':''
+ const uncovered=[0,1].find(i=>!available(s.role,i))
+ return stations(w)+'<div class="sep compact">Letzte Schicht</div><div class="track">'+p.map((n,i)=>'<i style="width:'+n+'%;background:'+colors[i]+'"></i>').join('')+'</div>'+
+ '<div class="key">'+p.map((n,i)=>'<span style="--c:'+colors[i]+'">'+['Arbeit','Wege','Warten'][i]+' '+n+' %</span>').join('')+'</div>'+
+ (uncovered!=null?'<div class="message">Linie '+(uncovered+1)+' ist für '+roleNames[s.role]+' unbesetzt.</div>':
+ note?'<div class="hint"><em style="font:italic 600 15px/1.26 Georgia,serif">„'+note+'“</em></div>':'')+
+ '<div class="action">'+button('Einsatz ändern ›','edit','blue strong')+'</div>'
+}
+function roster(){
+ const r=s.role,workers=people[r],w=workers[s.worker]
+ return heading('staff','Personaleinsatz','crew')+'<div class="body"><div class="tabs">'+roleNames.map((l,i)=>button(l,'role-'+i,'',on(r===i))).join('')+'</div>'+detail('staff')+
+ (workers.length>1?'<div class="who" style="margin-top:9px">'+workers.map(([n,id],i)=>button(pic('w'+id,'pic')+n.split(' ')[0],'worker-'+i,'',on(i===s.worker))).join('')+'</div>':'')+
+ '<article class="panel"><div class="person" style="margin-top:0">'+pic('w'+w[1],'pic')+'<div class="name"><h2>'+w[0]+'</h2><small>'+roleNames[r]+'</small><b>'+(s.edit?'Bisher · ':'')+map[scopes(w[1])]+'</b></div></div>'+
+ (s.edit?assignment(w):overview(w))+'</article></div>'
+}
+
+function render(){
+ const phone=innerWidth<=860
+ const step=$('nav [data-do=next]');step.disabled=scopes(2)!=='all'||s.edit;step.title=step.disabled?'Für die Schichtprobe Karl wieder im ganzen Werk einsetzen.':'Karls nächste Fahrt anzeigen'
+ $('#orders').innerHTML=s.orders?orderWindow():''
+ $('#staff').innerHTML=s.staff?roster():''
+ $('footer').innerHTML=button(pic('order')+'<span>Aufträge <span class="down">'+(s.orders&&(!phone||!s.staff)?'▾':'▴')+'</span><small>2 aktiv · 1 vorgemerkt</small></span><i style="width:63%"></i>','orders','',on(s.orders&&(!phone||!s.staff))+' title="Auftragsbuch · nächste Frist am 31. März"')+
+ button(pic('crew')+'<span>Belegschaft <span class="down">'+(s.staff?'▾':'▴')+'</span><small>'+(firstGap(0)!=null||firstGap(1)!=null?'Lücke im Einsatz':'Personaleinsatz')+'</small></span>','staff','',on(s.staff))
+}
+function staff(r){s.staff=true;s.worker=0;s.role=r;s.edit=false}
+document.addEventListener('change',e=>{
+ if(e.target.id==='scope')s.choice=e.target.value
+ if(e.target.id==='line')s.line=e.target.value
+ const old=e.target.id
+ render();$('#'+old)?.focus({preventScroll:true})
+})
+
+function act(cmd){
+ const [a,b]=cmd.split('-')
+ s.faq=a==='help'&&s.faq!==b?b:''
+ if(a==='reset')return reset()
+ if(a==='close'){s[b]=false;if(b==='staff')s.edit=false}
+ if(a==='orders'){
+   if(innerWidth<=860&&s.staff){s.staff=false;s.orders=true}
+   else s.orders=!s.orders
+ }
+ if(a==='staff') {
+   if(b!=null)staff(+b)
+   else s.staff=!s.staff
+ }
+ if(a==='role')staff(+b)
+ if(a==='worker'){s.worker=+b;s.edit=false}
+ if(a==='filter'){s.book=b;s.plan=false}
+ if(a==='edit'){s.edit=true;s.choice=scopes(people[s.role][s.worker][1])}
+ if(a==='pick')s.choice=b==='all'?'all':b[0]+(s.choice==='all'?'0':s.choice[1])
+ if(a==='cancel')s.edit=false
+ if(a==='confirm'){
+   s.scope[people[s.role][s.worker][1]]=s.choice
+   if(!available(1,s.turn))s.turn=1-s.turn
+   s.edit=false
+ }
+ if(a==='plan'){s.plan=!s.plan;s.line=s.reserved?'manual':'auto'}
+ if(a==='reserve'){s.reserved=s.line==='manual';s.plan=false}
+ if(a==='next'){if(available(1,1-s.turn))s.turn=1-s.turn;staff(1)}
+ render()
+ if(s.plan)$('#line')?.scrollIntoView({block:'nearest'})
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('button[data-do]')
+ if(!target)return
+ const fromKey=e.detail===0,cmd=target.dataset.do
+ act(cmd)
+ if(fromKey){
+   const dest=cmd==='edit'?'pick-all':cmd.startsWith('staff-')?'role-'+s.role:cmd==='confirm'||cmd==='cancel'?'edit':cmd
+   document.querySelector('[data-do="'+dest+'"]')?.focus()
+ }
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')act(s.edit?'cancel':s.plan?'plan':s.staff?'close-staff':'close-orders')})
+window.addEventListener('resize',render)
+reset()
+</script>
+</body></html>

@@ -155,7 +155,7 @@ Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order
 
 Celebrate the first profitable payment, a self-financed upgrade, six months without overdraft and a profitable downturn in **Keepsakes**. These distinctions add no steps to the career. A later downturn can change Hilde’s advice about expansion while the certificates stay on the office wall.
 
-**A certificate records a past success. A recommendation needs a fresh estimate.** Before suggesting a second line, check two consecutive profitable paid orders on the main line, positive operating cash over the last three closed months, a viable order, staff and the [protected reserve](#protect-the-next-three-months) left after the investment, including the new crew's wages. If payroll eats into that reserve, keep the proposed line in view. Show the shortfall in marks and compare a cheaper layout with a better-paying order. Rebuilding the reserve never authorizes a purchase.
+**A certificate records a past success. A recommendation needs a fresh estimate.** Before suggesting a second line, check two consecutive profitable paid orders on the main line, positive operating cash over the last three closed months, a viable order, staff and the [protected reserve](#protect-the-next-three-months) left after the investment. Estimate how much work the existing shift can cover on both lines. Count each salary once and include any extra hires needed for the plan. If payroll eats into that reserve, keep the proposed line in view. Show the shortfall in marks and compare a cheaper layout with a better-paying order. Rebuilding the reserve never authorizes a purchase.
 
 ### 1. First profits
 
@@ -473,7 +473,19 @@ Applications land on your desk with a portrait, salary request, experience, qual
 
 Hire Erna, negotiate her salary or turn her down. On the floor you’ll recognize the red headscarf from her photo. She catches damage before a machine fails. Let her train a colleague and you can build a second shift around her. Keep her on the fastest press full time and there’s little time for teaching. When someone quits or retires after years on the job, experience walks out the gate.
 
-Assign people to operation, transport, maintenance or research. During a shift they pick up suitable work themselves. An available handler notices the packing table is waiting for lids, reserves the cart and fetches them. You can move an urgent job up the list or assign someone to a particular machine.
+### One trade, several lines
+
+In the [interactive staffing prototype](art/04-shared-lines/index.html), follow Karl between the two lines. Try assigning him to tin cans and check the warning before confirming. The prototype uses sample orders and leaves your saved companies untouched.
+
+Each employee works in one trade during a shift. By default they serve all reachable lines at their plant, including the original line. Operators tend compatible machines, handlers carry parts, packers work at packing tables and mechanics maintain equipment across the hall. A packer never fills in as a handler. If a trade is missing, show which step is waiting and let the player open staffing for that trade. Adding a line does not require three new hires.
+
+Karl takes lids to the first packing table. While the packer catches up, he collects shells for the toolboxes on line 2. If both tables run short, he finishes his current trip first. The next trip takes account of stalled work, delivery urgency, time already spent waiting and walking distance. Reserve each task and load once. An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
+
+People walk the actual route. Breaks, blocked doors and long detours reduce the time available for work. A person can serve several lines in succession and can only be in one place at a time. Charge their wage once and apportion shared costs without duplicating them in the two order margins.
+
+**Staffing** shows who serves each line, where they are now and which station is waiting. Select a trade to see time spent working, walking and waiting over the same observed period. A shared employee appears once with every line they serve.
+
+The default assignment covers the **whole plant**. Optionally select a **product** or a **line**. A handler assigned to tin cans follows the cans when production moves. A handler assigned to line 1 stays there when it switches to toolboxes. Preview any station left uncovered before confirming. Reassignments take effect after the current task. Show the effect on throughput and waiting after a change, keeping forecasts distinct from observations.
 
 Set wages, shifts, breaks, staffing and overtime. Employees care about pay, rest, safety and how you handle complaints. An extra shift might save Christmas. Weeks at the limit bring mistakes, sick leave and resignations. Generous pay and training mean higher fixed costs even with an empty order book.
 
@@ -564,7 +576,17 @@ The economy supplies material offers and product demand. Suppliers have limited 
 
 **Search the catalog.** Only the **Product catalog** offers the global **Search** field. Its grey hint names examples of searchable items. Group matches by product, raw material, component, machine and research topic. Brand and model names lead to the corresponding products. Keep a visible label when the player starts typing. Translate labels and hints into all seven languages.
 
-The main line accepts multiple orders and works through them sequentially. In **Orders**, rearrange the queue and remove optional reservations. Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
+### One order book for the whole plant
+
+One line works on one batch at a time. Different lines can run at the same time. If the can presses are busy and the metalworking line is free, a signed toolbox order can start immediately. A second can order waits for compatible equipment. The player can see both active orders and the waiting one in **Orders** and in the business strip.
+
+Assign accepted orders to compatible free lines automatically, including orders the player chose personally. Respect the player's queue order among eligible lots. An incompatible order at the front must not block other lines. Prefer a line that can finish earlier, taking tooling, materials, access, shared staff and dispatch into account. Show the reason when a lot must wait. Sales automation controls the acceptance of new business separately. Opening a second line never grants permission to sign new contracts.
+
+In the **Order book**, show each line's product, customer, progress and current obstacle. On a waiting order, **Choose line** previews eligible lines, expected completion and any other delivery put at risk. Explain unavailable choices. A player can reserve a particular line, return to automatic assignment, rearrange the queue or remove an optional reservation. Preserve work already started. Line changes never duplicate a lot, consume inputs twice or restart its deadline. Restore assignments, shared staff and progress on reload.
+
+Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
+
+### Materials and market prices
 
 Purchasing counts stocks and deliveries coming by rail or from other plants. If you need fewer than twelve units, you can order just the remainder. Queue a ship contract during another job. Automatic purchasing waits for a building dock or shipyard takeover.
 
