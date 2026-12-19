@@ -107,7 +107,7 @@ function labelGames() {
 
 // Keep contact details out of static markup and the closed dialog. This only deters simple scrapers.
 games.querySelector('#showImprint').onclick=()=>{
-  const [address,email]=atob('U3RlZmFuIFNjaGltYW5za2kKR2VobWVyd2VnIDlhCjY0MjkxIERhcm1zdGFkdApHZXJtYW55CgpzdHMrZnRkQDFzdGVpbi5vcmc=').split('\n\n')
+  const [address,email]=atob('U3RlZmFuIFNjaGltYW5za2kKR2VobWVyd2VnIDlhCjY0MjkxIERhcm1zdGFkdApHZXJtYW55CgptYWlsQHBsYXlmdGQuY29t').split('\n\n')
   const mail=document.createElement('a')
   mail.href='mailto:'+email
   mail.textContent=email

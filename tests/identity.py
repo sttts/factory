@@ -60,7 +60,8 @@ def check_imprint(page, escape=False):
     assert page.locator('#imprintTitle').inner_text() == button.text_content()
     assert len(address.inner_text().splitlines()) >= 5
     mail = address.locator('a')
-    assert '@' in mail.inner_text() and mail.get_attribute('href') == 'mailto:' + mail.inner_text()
+    assert mail.inner_text().split('@') == ['mail', 'playftd.com']
+    assert mail.get_attribute('href') == 'mailto:' + mail.inner_text()
     if escape:
         drag_dialog(page, '#imprint', -120, 55)
         page.keyboard.press('Escape')
