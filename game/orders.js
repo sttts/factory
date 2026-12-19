@@ -151,14 +151,24 @@ function quoteInputs(s,id,qty,stock,to) {
   return {raw,owned,parts:parts+owned,issue,components}
 }
 
+// One signed quantity survives both pickups. Only the balance is on the last lorry.
+function finalLoadQty(o) {
+  return o.qty-(o.firstDrop?.qty||0)
+}
+
 // Compare absolute days. The due month is inclusive, the customer pays after collection.
 function settlement(s,o,load) {
   const month=load===null?null:Math.floor(load/MONTH)
   const late=!o.spot&&month!==null&&month>o.due
   const payment=month===null?null:month+(o.spot?0:!o.standing&&s.crisis>month-s.month?2:1)
-  const gross=Math.round(o.qty*o.price)
-  const income=Math.round(o.qty*o.price*(late?.8:1))
-  return {late,payment,gross,income,penalty:gross-income}
+  // An extension or a late delivery can only change the goods still at the factory.
+  const part=o.firstDrop
+  const rest=finalLoadQty(o)*o.price
+  const billed=part?.amount||0
+  const gross=billed+Math.round(rest)
+  const payable=Math.round(rest*(late?.8:1))
+  const income=billed+payable
+  return {late,payment,gross,income,payable,penalty:gross-income}
 }
 
 // A single pallet cannot hide feeder and dispatch trips behind a steady stream of work.

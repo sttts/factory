@@ -40,19 +40,34 @@ function packingRun(lot) {
   return lot.run
 }
 
+// The Christmas truck creates a receivable on the existing order. Its serial stays open until the balance clears.
+function invoiceFirstDrop(s,qty) {
+  const j=s.job
+  const part={...j,qty}
+  const {income:amount,payment:month}=settlement(s,part,s.month*MONTH)
+  j.firstDrop={qty,amount,month}
+  s.accounts.push({company:s.settlements.company,lotId:j.lotId,source:j.source,name:j.name,product:j.product,
+    qty,amount,month,since:s.time,instalment:true,...modelFields(j)})
+  firstInvoice(s,part,amount,month)
+  recordSales(s,j.product,qty)
+  soldAtHome(s,qty,j.product,j)
+}
+
 // Carriage belongs to the lot once. Late penalties have already been taken out of net proceeds.
 function invoiceCustomer(s,lot,point) {
   const result=settlement(s,lot,s.month*MONTH)
-  const {income:amount,payment:month,penalty,late}=result
-  const {product,qty,line,spot,standing}=lot
+  const {income,payable:amount,payment:month,penalty,late}=result
+  const {product,line,spot,standing,firstDrop}=lot
+  const qty=finalLoadQty(lot)
   const lotId=ensureLot(s,lot)
   const name=lot.customer||lot.name
   const freight=spot?0:3
   const cost=!lot.incompleteCost&&lot.actual>0&&lot.charges?.materials>0?Math.round((lot.actual+freight)*100):null
-  const margin=cost===null?undefined:(Math.round(amount*100)-cost)/100
+  const margin=cost===null?undefined:(Math.round(income*100)-cost)/100
   const account={company:s.settlements.company,lotId,source:lot.source,name,product,qty,
     since:s.time,run:packingRun(lot),amount,month,spot:!!spot,standing:!!standing,
     penalty:penalty*100,...modelFields(lot),...(line?{line,lineMargin:margin}:{mainMargin:margin})}
+  if(firstDrop) account.firstDrop=firstDrop
   if(spot) settleCustomer(s,account,point)
   else {
     if(s.crisis&&!standing&&month===s.month+2) fileBrief(s,'slump',{customer:name,product,lotId,due:month})
@@ -69,15 +84,26 @@ function settleCustomer(s,account,point) {
   if(account.company!=null&&account.company!==b.company) return
   const lotId=ensureLot(s,account)
   if(!b.open[lotId]) return
+  // An instalment is real operating cash, but only the last payment closes a lot and records its margin.
+  const part=account.instalment||account.firstDrop?s.accounts.findIndex(a=>a.instalment&&a.lotId===lotId):-1
+  if(account.instalment) {
+    if(part<0) return
+    const [bill]=s.accounts.splice(part,1)
+    book(s,bill.amount,bill.name,'sale',point)
+    receiptForInvoice(s,bill)
+    return
+  }
+  if(part>=0) return
   delete b.open[lotId]
-  const {line=0,source,name,amount,qty,product}=account
+  const {line=0,source,name,amount,qty,product,firstDrop}=account
   const sequence=b.sequence+1,prior=b.operating
   book(s,amount,name||'Zahlungseingang','sale',point)
-  const proceeds=b.operating-prior
+  const proceeds=b.operating-prior+Math.round((firstDrop?.amount||0)*100)
   const result=line?account.lineMargin:account.mainMargin
   const margin=Number.isFinite(result)?Math.round(result*100):null
   const previous=b.rows[0]
-  const row={company:b.company,site:0,line,lotId,source,product:product??null,customer:name??null,qty:qty??null,
+  const row={company:b.company,site:0,line,lotId,source,product:product??null,customer:name??null,
+    qty:firstDrop?qty+firstDrop.qty:qty??null,
     spot:account.spot??null,standing:account.standing??null,shipped:account.since??null,paid:s.time,sequence,
     proceeds,cost:margin===null?null:proceeds-margin,penalty:account.penalty??null,margin,
     operating:b.operating,before:previous?.operating??0,siteIncome:b.siteIncome,beforeSiteIncome:previous?.siteIncome??0}
@@ -220,7 +246,7 @@ function restoreSettlements(s,fail) {
 
   // One run is in exactly one place, from the signed queue to the outstanding receivables.
   const active=new Set()
-  const lots=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[]),...s.accounts]
+  const lots=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[]),...s.accounts.filter(a=>!a.instalment)]
   for(const lot of lots) {
     if(!lot||lot.internal) continue
     const n=ensureLot(s,lot)
@@ -231,6 +257,21 @@ function restoreSettlements(s,fail) {
       else lot.duoPack.lotId=n
     }
     active.add(n)
+  }
+
+  // An unpaid Christmas invoice must have exactly one matching order or final invoice.
+  const parts=s.accounts.filter(a=>a.instalment)
+  const split=lots.filter(l=>l?.firstDrop)
+  if(parts.length>1||split.length>1||parts.length&&!split.length) fail()
+  if(split.length) {
+    const [lot]=split,[bill]=parts,{qty,month,amount}=lot.firstDrop
+    if(!['opening','legacy'].includes(lot.source)||s.network.holiday!=='geliefert'||qty!==24||
+       !natural(amount)||!amount||!natural(month)||!month||month>3||month>s.month+2||(month>s.month)!==!!bill) fail()
+    if(lot===s.job) {
+      if(!openingContract(s)||s.delivered<qty) fail()
+    } else if(!s.accounts.includes(lot)||lot.month<month) fail()
+    if(bill&&(bill.instalment!==true||bill.lotId!==lot.lotId||bill.product!==lot.product||bill.name!==lot.name||
+       bill.amount!==amount||bill.month!==month||bill.qty!==qty||bill.source!==lot.source)) fail()
   }
   for(const n of Object.keys(b.open)) {
     if(n!==String(+n)||!id(+n)||b.open[n]!==true) fail()

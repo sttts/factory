@@ -347,6 +347,10 @@ function startJob(s,job,quiet=false) {
 function paidMainLot(s,margin) {
   s.mainMargins=margin===undefined?[]:[margin,...(s.mainMargins||[]).slice(0,1)]
 }
+function sendTruck(s,qty) {
+  s.lastShipment=s.time
+  s.shipment={id:s.product,n:qty}
+}
 function dispatch(s) {
   accountLotTime(s)
   const j=s.job
@@ -354,19 +358,21 @@ function dispatch(s) {
   delete s.setup
   if(s.finishRun?.legacy) delete s.finishRun
   if(j.internal) return storeBatch(s,j)
-  const {income,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
-  recordSales(s,j.product,j.qty)
-  s.lastShipment=s.time
+  const {income,payable,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
+  const qty=finalLoadQty(j)
+  recordSales(s,j.product,qty)
+  sendTruck(s,qty)
   s.lastBill={...modelFields(j),lotId:j.lotId,source:j.source,delivery:productionRecipe(j.product).delivery,
     month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,
     material:Math.ceil(j.qty*products[j.product].cost),costs:s.costs||0}
-  const first=firstInvoice(s,j,income,due)
+  if(j.firstDrop) s.lastBill.firstDrop=j.firstDrop
+  const first=firstInvoice(s,j,payable,due)
   s.deliveries++
-  soldAtHome(s,s.delivered,j.product,j)
+  soldAtHome(s,qty,j.product,j)
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
   s.job=null
-  celebrate(s,j.qty+' Stück ausgeliefert. '+mark(income)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),first?'account':'cash',first?'invoice':'shipment')
+  celebrate(s,qty+' Stück ausgeliefert. '+mark(payable)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),first?'account':'cash',first?'invoice':'shipment')
 }
 
 function handleMarket(s) {

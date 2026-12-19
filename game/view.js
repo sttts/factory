@@ -673,8 +673,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   if(inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
-    const cargo=departure<2.5?s.shipment||{id:s.product,n:s.delivered}:{id:s.product,n:s.job?s.delivered:0}
-    const load={...cargo,total:departure<2.5?cargo.n:s.job?.qty,last:departure<2.5}
+    const load=truckCargo(s,departure)
     const leaving=departure<2.5&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
     const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'

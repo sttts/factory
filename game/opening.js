@@ -79,10 +79,13 @@ function holidayRequest(s) {
     'Die Schnittmuster liegen bereit. Der Weihnachtsmann wartet noch in Unterwäsche.'
   ][Object.keys(startingIndustries).indexOf(String(s.foundingProduct??0))]
   return '<aside class="holiday-letter"><b>'+s.job.name+'</b><q>'+why+'</q>'+
-    '<small>Der Restauftrag läuft weiter. Bei Verspätung entfällt nur der Zuschlag.</small></aside>'
+    '<small>Bis Ende Dezember holen wir 24 Stück vorab ab. Dafür gibt es sofort 32 M extra und eine eigene Rechnung. Sonst holen wir alles auf einmal ab.</small></aside>'
 }
 function openingOutcome(s) {
-  if(s.network.holiday==='geliefert') return row('✓ Weihnachts-Eilauftrag','+32 M')
+  if(s.network.holiday==='geliefert') {
+    const part=s.job?.firstDrop
+    return row('✓ Weihnachts-Eilauftrag','+32 M')+(part?firstDropRow(s,part):'')
+  }
   if(s.network.holiday==='verpasst'&&s.month===2) return paragraph(s.foundingProduct?
     'Der Eilzuschlag entfällt. Der Restauftrag bleibt bestehen.':
     'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
@@ -90,14 +93,22 @@ function openingOutcome(s) {
   return row('Bis Ende Dezember · +32 M',Math.min(24,s.delivered)+' / 24 · '+clockText(countdown(2*MONTH-s.time)))+meter(100*Math.min(24,s.delivered)/24)
 }
 
-// Cash is only due on the full consignment. A forecast may change after a repair or a faster run.
+function firstDropRow(s,part) {
+  const status=s.month>=part.month?'Zahlung erhalten':dateAt(part.month)
+  return row('Teilrechnung · '+part.qty+' × '+products[s.foundingProduct??0].name,mark(part.amount)+' · '+status)
+}
+
+// Separate money already invoiced from the forecast for the rest of the run.
 function openingOrder(s) {
   const j=s.job,plan=orderPlan(s,j)
-  const due=plan.issue||'≈ '+mark(plan.income)+' · '+dateAt(plan.payment)
+  const due=plan.issue||'≈ '+mark(plan.payable)+' · '+dateAt(plan.payment)
   return orderSteps(s)+row('Noch zu verladen',Math.max(0,j.qty-s.delivered)+' · '+dateAt(j.due))+
-    row('Zahlung nach der letzten Palette',due)+group(link('Auftragsbuch','order'),link('Kalkulation','estimate'))
+    (j.firstDrop?firstDropRow(s,j.firstDrop):'')+row(j.firstDrop?'Restzahlung':'Zahlung nach der letzten Palette',due)+group(link('Auftragsbuch','order'),link('Kalkulation','estimate'))
 }
 function openingPayment(s) {
+  const split=s.lastBill?.firstDrop
+  if(split) return firstDropRow(s,split)+row('Restzahlung · '+finalLoadQty(s.lastBill)+' × '+products[s.lastBill.product].name,
+    mark(s.lastBill.income-split.amount)+' · '+(s.month>=s.lastBill.due?'Zahlung erhalten':dateAt(s.lastBill.due)))
   const first=s.deliveries<=1&&s.achievements?.invoice
   const invoice=first||s.lastBill
   if(!invoice) return ''
@@ -139,7 +150,7 @@ function openingBudget(s,id,order=automaticOrder(s,id)) {
   const required=research||equipment?bankAmount(investmentReserve(s)+research+
     (signed?0:plan.investment+materials+transport+upkeep)):0
   const affordable=!issue&&minimum!==null&&minimum>=0&&s.money>=required
-  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.income,net,minimum,issue,required,affordable}
+  return {id,order,tech,research,months,equipment,build,pending,materials,wages,due,income:plan.payable,net,minimum,issue,required,affordable}
 }
 
 function openingEquipment(s,{id,equipment,build,pending}) {

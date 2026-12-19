@@ -310,7 +310,7 @@ function completeShipment(s) {
   const exit=s.outbound
   if(exit?.delivery==='launch'||exit?.delivery==='rail') fileBrief(s,exit.delivery,{product:s.product,qty:s.delivered})
   delete s.outbound
-  s.shipment={id:s.product,n:s.delivered}
+  if(s.job.internal) s.shipment={id:s.product,n:s.delivered}
   dispatch(s)
 }
 function ship(s, dt) {
@@ -341,6 +341,9 @@ function ship(s, dt) {
   if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < dispatchTarget(s)) return
+
+  // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
+  if(s.job.firstDrop&&lift.load&&gateTime(s,'shipment',s.lastShipment)<5) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
@@ -349,14 +352,19 @@ function ship(s, dt) {
     s.packed -= lift.load
   }
   if (lift.progress >= 1) {
-    const lifted=lift.load
+    const rush=rushPending(s)
+    const lifted=rush&&s.delivered<24?Math.min(lift.load,24-s.delivered):lift.load
     if(!s.job.internal) {
       measureLine(s)
       firstPallet(s,lifted)
       s.lineLog.loaded+=lifted
     }
     s.delivered += lifted
-    lift.load = lift.progress = 0
+    lift.load-=lifted
+    lift.progress=lift.load?old:0
+
+    // A handover on the last tick of December belongs to December.
+    if(rush&&s.delivered>=24) holidayDelivery(s)
     if (s.delivered === s.job.qty) {
       const {delivery}=productionRecipe(s.product)
       const duration=handoverSeconds[delivery]

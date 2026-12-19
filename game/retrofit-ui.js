@@ -69,7 +69,7 @@ function retrofitOffer(s,q,win) {
       const next=s.accounts.filter(a=>a.amount>0).sort((a,b)=>a.month-b.month)[0]
       const order=s.job&&!s.job.internal&&scheduleOrders(s,[]).get(s.job)
       if(order&&order.payment!=null&&(!next||order.payment<next.month)) {
-        detail+='<small>Zahlungseingang · geschätzt · '+dateAt(order.payment)+' · '+mark(order.income)+'</small>'
+        detail+='<small>Zahlungseingang · geschätzt · '+dateAt(order.payment)+' · '+mark(order.payable)+'</small>'
       } else if(next) detail+='<small>Zahlungseingang · '+dateAt(next.month)+' · '+mark(next.amount)+'</small>'
     } else if(q.status==='research'||q.status==='locked') action=button('Forschungsweg','upgradePath:'+q.tech)
   }

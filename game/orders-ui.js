@@ -549,12 +549,13 @@ function deadlineComparison(s,o,e) {
 
 function orderDates(s,o,e,{charted=false,preparing=false}={}) {
   const plan=e.plan,cost=e.income-e.net
-  const reduced=Math.round(o.qty*o.price*.8)
+  const reduced=settlement(s,o,(o.due+1)*MONTH).income
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
   // Keep the forecast range and accounting details when the line already shows the two dates.
   return donationUnitsRow(o)+(plan.issue?(charted?'':row('Termin offen',plan.issue)):
-    (charted&&!plan.range?'':row('Verladung',load))+row('Zahlungseingang',o.spot?day(plan.load):dateAt(plan.payment)))+
+    (charted&&!plan.range?'':row('Verladung',load))+row(o.firstDrop?'Restzahlung':'Zahlungseingang',
+      o.spot?day(plan.load):(o.firstDrop?mark(plan.payable)+' · ':'')+dateAt(plan.payment)))+
     (o.spot||charted||preparing?'':row('Lieferfrist',dateAt(o.due)))+
     (!preparing&&plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
     deadlineComparison(s,o,e)+
@@ -625,7 +626,7 @@ function orderHistory(s) {
 function orderFigures(s,o,plan) {
   // Secondary lines keep their own signed estimate until the lorry has collected the lot.
   const estimate=plan?orderCost(s,o,plan):null
-  const gross=(o.price??o.rate)*o.qty
+  const gross=o.firstDrop?settlement(s,o,null).gross:(o.price??o.rate)*o.qty
   const profit=estimate?estimate.net:o.estimate?o.estimate.income-o.estimate.cost:null
   const margin=profit===null||!gross?null:Math.round(100*profit/gross)
   return {estimate,gross,profit,margin}
@@ -654,8 +655,8 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
   if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
 
-  // The optional rush fee expires independently of the signed order and its payment.
-  const bonus=s.deliveries?'':s.network.holiday==='offen'?
+  // Both trucks serve the same founding order. The deadline only applies to the first pickup.
+  const bonus=!openingContract(s)?'':rushPending(s)?
     panelFold('rush-fee','Weihnachts-Eilauftrag',holidayRequest(s)):openingOutcome(s)
   const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
     (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')

@@ -208,7 +208,7 @@ function carriedOperating(s,rows=s.settlements.rows) {
 // A paid invoice is cash. A margin includes costs which may have left the till much earlier.
 // Project only the next receipt, using the same dated operating bills as the investment quote.
 function paymentOutlook(s,rows=s.settlements.rows,invoice=s.accounts.reduce((a,r)=>!a||r.month<a.month?r:a,null)) {
-  const count=Math.min(3,rows.length+1)
+  const count=Math.min(3,rows.length+(invoice?.instalment?0:1))
   const order=s.job||s.orderQueue[0]||automaticOrder(s,s.product)
   let due,direct,customer,product
   if(invoice) {
@@ -218,10 +218,10 @@ function paymentOutlook(s,rows=s.settlements.rows,invoice=s.accounts.reduce((a,r
     product=invoice.product
   } else {
     if(order.internal) return
-    const {plan,income,transport,upkeep}=orderCost(s,order)
+    const {plan,transport,upkeep}=orderCost(s,order)
     if(plan.issue||plan.payment==null) return
     due=plan.payment
-    direct=income-openingInputs(s,order.product,plan)-transport-upkeep
+    direct=plan.payable-openingInputs(s,order.product,plan)-transport-upkeep
     customer=order.name
     product=order.product
   }

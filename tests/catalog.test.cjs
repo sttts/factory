@@ -108,9 +108,18 @@ test('one company can fund research, manufacture and sell all 62 products from t
       audit(i>=0&&s.ledger[0].amount===amount&&s.ledger[0].reason===reason,'duplicate or unrecognised receipt')
       const [paid]=unpaid.splice(i,1)
       paid.receipt=s.month
-      reports.set(paid.id,reports.get(paid.id)||paid)
+      if(!paid.instalment) reports.set(paid.id,reports.get(paid.id)||paid)
     }
 
+    // Track both invoices independently. Only the balance completes a product in the campaign.
+    const rush=invoiceFirstDrop
+    invoiceFirstDrop=(state,qty)=>{
+      const {price,name}=state.job
+      rush(state,qty)
+      const bill=state.accounts.at(-1)
+      audit(qty===24&&bill.amount===Math.round(price*qty)&&bill.name===name&&bill.month===state.month+1,'rush bill')
+      unpaid.push({instalment:true,customer:name,income:bill.amount,due:bill.month})
+    }
     const send=dispatch
     dispatch=state=>{
       const id=s.product,j=s.job,route=productionRecipe(id),steps=activeStations(s)
@@ -124,11 +133,12 @@ test('one company can fund research, manufacture and sell all 62 products from t
       const before=s.totalSales,charges=s.costs
       send(state)
       const b=s.lastBill,invoice=s.accounts.at(-1)
+      const rest=j.qty-(j.firstDrop?.qty||0),early=j.firstDrop?.amount||0
       audit(b.product===id&&b.qty===j.qty&&b.name===j.name&&b.costs===charges+3&&b.income>0&&
-        b.income===Math.round(j.price*j.qty*(s.month>j.due?.8:1))&&s.totalSales===before+j.qty,'incorrect sale')
-      audit(invoice.product===id&&invoice.amount===b.income&&invoice.name===b.name&&invoice.month===b.due,'wrong invoice')
+        b.income===early+Math.round(j.price*rest*(s.month>j.due?.8:1))&&s.totalSales===before+rest,'incorrect sale')
+      audit(invoice.product===id&&invoice.amount+early===b.income&&invoice.qty===rest&&invoice.name===b.name&&invoice.month===b.due,'wrong invoice')
       unpaid.push({id,name:products[id].name,month:s.month,assets,stages:steps.map(p=>p.made),
-        delivery:b.delivery,qty:j.qty,customer:b.name,costs:b.costs,income:b.income,due:b.due})
+        delivery:b.delivery,qty:j.qty,customer:b.name,costs:b.costs,income:invoice.amount,early,due:b.due})
     }
     let month=-1,firstBlock
 
