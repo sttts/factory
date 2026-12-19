@@ -93,7 +93,7 @@ function hostedScripts() {
   if(batch.length) bundle('factory-'+parts.length+'.js',batch)
 
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
-  bundle('factory.js',[read('tools/inmobi-choice.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
+  bundle('factory.js',[read('tools/inmobi-choice.js'),read('game/web-analytics.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
   return parts.map(src=>'<script defer src="'+src+'"></script>').join('\n  ')
 }
 const url='https://playftd.com/'

@@ -231,13 +231,15 @@
     sync()
   }
 
-  // Never interpret an old game preference, lack of coverage or a legitimate interest as consent.
+  // Both integrations use the same dialog, but neither can grant permission for the other.
+  const analytics=hosted&&!preview?webAnalyticsConsent():null
   function consentChanged(tc,success) {
     const ready=success&&tc?.cmpStatus==='loaded'&&tc.gdprApplies===true
     const settings=document.getElementById('privacySettings')
     settings.hidden=!ready
     settings.onclick=()=>window.__tcfapi('displayConsentUi',2,()=>{})
     const decided=ready&&['tcloaded','useractioncomplete'].includes(tc.eventStatus)
+    analytics?.(tc,decided)
     const granted=!!(decided&&tc.tcString&&
       tc.vendor?.consents?.[333]===true&&[1,2,7].every(id=>
         tc.purpose?.consents?.[id]===true&&tc.publisher?.consents?.[id]===true))
