@@ -2,11 +2,11 @@
 
 **[Play Factory in your browser](https://sttts.github.io/factory/)** · [Run locally](#run-locally) · [21 seconds of gameplay](art/03-spiel/erste-schicht.mp4) · [Game concept](CONCEPT.md)
 
-It’s November 1950. You have 200 fictional marks (M), a truckload of raw material on the way and a customer waiting at the gate. Can you get the first shipment out before payday? Start with a single factory and work your way up to a controlling stake in seven neighboring plants.
+It’s November 1950. You have 300 fictional marks (M), a truckload of raw material on the way and a customer waiting at the gate. Can you ship the first 24 units before New Year? Start with a single factory and work your way up to a controlling stake in seven neighboring plants.
 
 Play on desktop, tablet or phone. Jump to [your first shift](#your-first-three-minutes), [finding a bottleneck](#find-a-bottleneck), [running several plants](#from-one-factory-to-a-network-of-plants) or [saving and resuming](#save-and-resume).
 
-**Change language** using the globe in the ☰ game menu at the top left. Choose German, English, French, Italian, Spanish, Japanese or Simplified Chinese. By default, Factory uses the first supported language in your browser preferences and falls back to English.
+**Change language** using the globe in the **F** menu at the top left. Choose German, English, French, Italian, Spanish, Japanese or Simplified Chinese. By default, Factory uses the first supported language in your browser preferences and falls back to English.
 
 Your browser remembers the language independently of your saves. The first menu option restores automatic detection. Open windows, back issues of the newspaper and speech bubbles switch languages too. All translations work offline.
 
@@ -14,7 +14,7 @@ Your browser remembers the language independently of your saves. The first menu 
 
 ## Start a company
 
-Open **☰ Game menu → New company**. Enter your name and company name, then choose an **Industry**. The first delivery of raw material is prepaid. The value in the table is what your customer will pay for the completed order.
+Click **F** at the top left and choose **New company**. Enter your name and company name, then choose an **Industry**. The first delivery of raw material is prepaid. The value in the table is what your customer will pay for the completed order.
 
 | Industry | First order | Value | How it’s made |
 |---|---|---:|---|
@@ -25,7 +25,7 @@ Open **☰ Game menu → New company**. Enter your name and company name, then c
 
 Under **Factory layout**, compare the three previews of your 13 × 16 hall. **In line** is the layout used in the walkthrough below. **East gate** moves receiving to the east. **L-shaped** bends the route through the hall. Existing saves keep their original layout.
 
-In every industry, load the first **24 units by the end of December** to earn an extra **32 M**. You can branch out into other products later.
+In all four industries, load **24 units by the end of December 1950**. The first truck leaves with those 24, you get **32 M** immediately and a second truck arrives for the balance. The full order is due in July 1951. Miss the December bonus and the first truck waits for the entire order.
 
 Edit either name at any time under **Boss’s office → Change names**. The [office sign](art/03-spiel/firmenschild.png), browser title and share certificate display the current company name. Newspapers keep the names they went to press with. When opening older saves, fill in the missing details or choose **Later** to keep playing.
 
@@ -33,7 +33,7 @@ Edit either name at any time under **Boss’s office → Change names**. The [of
 
 Choose **Packing** and the **In line** layout. Krümel Biscuits wants 120 cans. The green truck brings tinplate and the red truck collects finished cans. At 1× you have two real minutes to earn the loading bonus.
 
-1. **Follow the first delivery.** The opening speech bubble points to the gold **Next goal** star between News and the speed controls. Open the guide and follow the material from the truck to the presses and onto Karl’s cart. The clock starts paused. Use **▶** when you’re ready.
+1. **Follow the first delivery.** The opening speech bubble points to the gold **Next goal** star between News and the speed controls. Open the guide and follow the material from the truck to the presses and onto Karl’s cart. The clock starts at 1×. Pause it while you look around.
 2. **Find the delay.** When two colleagues stop to chat, the cart can’t get through. Six parts pile up at a press and it stops. Follow the [blocked passage](art/03-spiel/shift-choice.png) from the guide or open **Bottlenecks** to see who is waiting for whom.
 3. **Compare your options.** Select **Compare door and breaks**. The [test run](art/03-spiel/shift-trial.png) previews the effect of three choices without spending anything. **Order refit** builds the 25 M shortcut. **Only stagger breaks** keeps the money in the till but can lower morale. **Wait** leaves the workshop as it is.
 
@@ -45,13 +45,13 @@ Here’s what happened when we made each decision 22 seconds into the same shift
 | Order refit | 28 | 32 M | 78% |
 | Only stagger breaks | 24 | 32 M | 74% |
 
-**Watch the cash.** Missing the bonus leaves the order intact. The 360 M invoice is due the month after the final shipment. Click the coins to open **Company funds** for the payment calendar, the buyer’s Christmas letter if you earned it and the receipt once the invoice clears.
+**Watch the cash.** A December pickup of 24 cans brings in 72 M at the start of January. The remaining 96 earn 288 M, due the month after collection. If you miss the bonus, all 120 cans travel together for 360 M. These prices assume on-time delivery. A slump can add a month to the payment wait. Click the coins to open **Company funds** for the payment calendar, the buyer’s Christmas letter if you earned it and the receipt once the invoice clears.
 
 **Line up the next job.** Check **Orders → Cost estimate**. Under **Orders → Offers**, compare **Profit / month** or sort by **Shortest first**. Use **Queue** to accept several jobs. If you have 90 M to spare after wages and supplies, research bending and joining to work toward toolboxes.
 
 ### Where next?
 
-Open the gold star for **Current goal** or **Career**. Preview a card by selecting its picture. Choosing it moves the star. The guide advances when you finish. The [five chapters](CONCEPT.md#from-workshop-owner-to-factory-tycoon) describe the path from the opening order to **Factory Tycoon**. Look in the newspaper and the album for milestones such as the first hundred cans.
+Click the gold star for **Current goal** or its arrow for **Career**. Preview a card by selecting its picture. Choosing it moves the star. The guide advances when you finish. The [five chapters](CONCEPT.md#from-workshop-owner-to-factory-tycoon) describe the path from the opening order to **Factory Tycoon**. Look in the newspaper and the album for milestones such as the first hundred cans.
 
 Press **?** or use a window’s **?** button to see its tip again. In construction mode this keeps the preview open. Outside a window, Help lets you replay the introduction, revisit current events or turn off automatic tips. Each company remembers its own tips.
 
@@ -91,8 +91,8 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Department menus | Click Staff, Market, Bank or Newspaper. Move the pointer across the open menus or use the arrow keys. In the bottom bar, click Orders to open the book or its crate icon for shortcuts (↑ with Orders focused). Escape closes the menu. Find the canteen and shifts directly under Staff. |
 | Shop talk | Zoom in to overhear colleagues as they talk. Select a worker to ask for feedback. Conversations have no replay. |
 | Staff | Open a file to see the employee’s role, training and route. Dots trace the path to their destination while the file is open. |
-| Sound | Click **Sound off** in the ☰ menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
-| Save | Open the ☰ menu to select a company or start a new one. Factory saves automatically. |
+| Sound | Click **Sound off** in the **F** menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
+| Save | Open the **F** menu to select a company or start a new one. Factory saves automatically. |
 
 A **heavy rim** marks the main action. Light blue buttons navigate, cream buttons perform ordinary actions and yellow suggests the next step. Green confirms a choice or purchase. Light red declines or cancels, while dark red flags a risk or destructive action. Rounded switches show which filters are active.
 
@@ -164,6 +164,8 @@ Saves live in the browser profile. A different device, web address or private wi
 ### Save compatibility
 
 The [save format](game/save.js) uses JSON with `format: "factory"` and a separate integer `version`. Existing games open directly on the first update. The [browser session](game/session.js) stays in `factory-resume`, the monthly snapshot in `factory-autosave` and the manual backup in `factory-manual`. Each new company gets unique storage keys. Factory saves every five seconds and on exit. Saves without timestamps show “Older save” until the next write. On the first launch after upgrading from `factory-1`, Factory opens the most advanced old save on pause and preserves the original slot. Automatic saves cannot overwrite invalid sessions or sessions from a newer format. The recovery window lists available backups.
+
+Version 7 keeps both Christmas invoices with the same order. Companies that already earned the bonus under the earlier rules keep their original invoice and bonus.
 
 Version 5 repairs the earlier bug where changing products turned sawmill equipment into presses. It uses the founding industry, keeps wear, inventory and real purchases, and supplies temporary tools for old signed orders where necessary. Later orders need the appropriate equipment. You can resume directly in the browser.
 
