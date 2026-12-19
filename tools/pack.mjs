@@ -7,6 +7,17 @@ import {privacyPage} from './privacy/page.mjs'
 
 const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
+const site=new URL('dist/site/',root)
+mkdirSync(new URL('sprites/',site),{recursive:true})
+
+// Googlebot stops at 2 MB per uncompressed resource, including JS and CSS.
+function publish(name,content) {
+  const bytes=Buffer.byteLength(content)
+  if(typeof content==='string'&&bytes>=2_000_000) throw Error(name+' exceeds the crawl budget ('+bytes+' bytes)')
+  const version=createHash('sha256').update(content).digest('hex').slice(0,16)
+  writeFileSync(new URL(name,site),content)
+  return name+'?v='+version
+}
 
 // Match the on-screen size of each prop, allowing for zoom and multiple views per vehicle sheet.
 // Keep the full set below seven million decoded pixels on phones (tests/touch.py).
@@ -18,7 +29,7 @@ const widths={
   rettungsdienst:472,schuppen:784,busch:208,holzstuhl:184,werkbank:328,linde:448,
   'chef-stein':168,'chef-kupfer':220,'chef-gold':300
 }
-const art={}
+const art={},hostedArt={}
 for(const file of readdirSync(new URL('game/sprites/',root))) {
   if(!file.endsWith('.png')) continue
   const path='game/sprites/'+file
@@ -28,47 +39,63 @@ for(const file of readdirSync(new URL('game/sprites/',root))) {
   const encoded=spawnSync('cwebp',['-quiet','-q','92','-alpha_q','100','-resize',String(width),'0',fileURLToPath(source),'-o','-'],{maxBuffer:8000000})
   if(encoded.error&&encoded.error.code!=='ENOENT') throw encoded.error
   if(encoded.status>0) throw Error(encoded.stderr.toString())
-  const webp=encoded.status===0
-  art[path]='data:image/'+(webp?'webp':'png')+';base64,'+(webp?encoded.stdout:readFileSync(source)).toString('base64')
+  const [format,data]=encoded.status===0?['webp',encoded.stdout]:['png',readFileSync(source)]
+  art[path]='data:image/'+format+';base64,'+data.toString('base64')
+  hostedArt[path]=publish('sprites/'+file.slice(0,-4)+'.'+format,data)
 }
 
 // Collect the styles and scripts in document order for both editions.
-function embedArt(_,name) {
-  const image=readFileSync(new URL('game/'+name,root)).toString('base64')
-  return 'url(data:image/webp;base64,'+image+')'
+function styleArt(css,inline) {
+  return css.replace(/url\(([\w-]+\.webp)\)/g,(_,name)=>{
+    const data=readFileSync(new URL('game/'+name,root))
+    const src=inline?'data:image/webp;base64,'+data.toString('base64'):publish(name,data)
+    return 'url('+src+')'
+  })
 }
 const styles=[],scripts=[]
 const html=read('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>{
-    styles.push(read(file).replace(/url\(([\w-]+\.webp)\)/g,embedArt))
+    styles.push(read(file))
     return ''
   })
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
-    scripts.push(read(file))
+    const code=read(file).replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
+    scripts.push({file,code})
     return ''
   })
-const sprites='const images='+JSON.stringify(art)
-const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png'","img.src = images['game/sprites/'+name+'.png']")
+const sprites=table=>'const images='+JSON.stringify(table)
 
 // Keep the manifest and launcher icons beside the game on GitHub Pages, even under a project subpath.
-const site=new URL('dist/site/',root)
-mkdirSync(site,{recursive:true})
 for(const path of ['favicon.ico','icons','site.webmanifest','ads.txt','press-preview.html']) {
   cpSync(new URL(path,root),new URL(path,site),{recursive:true})
 }
 
-// Keep the public HTML small enough for link previews and crawlers, including the fallback text.
-function bundle(name,content) {
-  const version=createHash('sha256').update(content).digest('hex').slice(0,16)
-  writeFileSync(new URL(name,site),content)
-  return name+'?v='+version
-}
-// The release illustration is fetched only when Hilde actually announces an update.
-cpSync(new URL('game/release-media.webp',root),new URL('release-media.webp',site))
-const stylesheet=bundle('factory.css',[...styles,read('game/paper-consent.css'),read('game/releases.css')].join('\n'))
+const siteStyles=[...styles,read('game/paper-consent.css'),read('game/releases.css')]
+const stylesheet=publish('factory.css',styleArt(siteStyles.join('\n'),false))
 
-// Only the hosted edition can offer third-party banners. The portable game stays self-contained.
-const script=bundle('factory.js',["'use strict'",sprites,read('tools/inmobi-choice.js'),read('game/paper-support.js'),source].join('\n;\n'))
+// Split only between classic scripts. Deferred tags retain document order and shared globals.
+function hostedScripts() {
+  const entry=scripts.findIndex(s=>s.file==='game/games.js')
+  if(entry<0) throw Error('Missing game startup scripts')
+  const parts=[]
+  const bundle=(name,blocks)=>parts.push(publish(name,["'use strict'",...blocks].join('\n;\n')))
+  let batch=[sprites(hostedArt)],size=Buffer.byteLength(batch[0])
+  for(const {code} of scripts.slice(0,entry)) {
+    const bytes=Buffer.byteLength(code)
+    if(size+bytes>1_600_000) {
+      bundle('factory-'+parts.length+'.js',batch)
+      batch=[]
+      size=0
+    }
+    batch.push(code)
+    size+=bytes
+  }
+  if(batch.length) bundle('factory-'+parts.length+'.js',batch)
+
+  // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
+  bundle('factory.js',[read('tools/inmobi-choice.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
+  return parts.map(src=>'<script defer src="'+src+'"></script>').join('\n  ')
+}
 const url='https://playftd.com/'
 
 // Ship the same short log in the page and the hourly check. Archives without Git remain playable.
@@ -119,12 +146,11 @@ const head=`  <link rel="canonical" href="${url}">
   <script type="application/ld+json">${JSON.stringify(listing)}</script>
   <script type="application/json" id="buildHistory">${historyJson.replaceAll('<','\\u003c')}</script>
   <link rel="stylesheet" href="${stylesheet}">
-  <script defer src="${script}"></script>`
-writeFileSync(new URL('index.html',site),html.replace('</head>',()=>head+'\n</head>'))
+  ${hostedScripts()}`
+publish('index.html',html.replace('</head>',()=>head+'\n</head>'))
 
 // The notice is readable without loading the game, its storage or any advertising code.
-cpSync(new URL('game/hilde.webp',root),new URL('hilde.webp',site))
-writeFileSync(new URL('privacy.html',site),privacyPage(read))
+publish('privacy.html',privacyPage(read))
 writeFileSync(new URL('robots.txt',site),'User-agent: *\nAllow: /\n\nSitemap: '+url+'sitemap.xml\n')
 writeFileSync(new URL('sitemap.xml',site),
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -138,7 +164,8 @@ const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="(
 }).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
 
 // Keep the portable edition's style blocks separate and parse the sprite table before the game.
-const inlineStyles=styles.map(css=>'<style>'+css+'</style>').join('\n')
-const inlineScripts=[sprites,source].map(js=>'<script>\n'+js+'\n</script>').join('\n')
+const inlineStyles=styles.map(css=>'<style>'+styleArt(css,true)+'</style>').join('\n')
+const source=scripts.map(s=>s.code).join('\n;\n')
+const inlineScripts=[sprites(art),source].map(js=>'<script>\n'+js+'\n</script>').join('\n')
 writeFileSync(new URL('dist/Factory.html',root),offline.replace('</head>',()=>inlineStyles+'\n</head>')
   .replace('</body>',()=>inlineScripts+'\n</body>'))

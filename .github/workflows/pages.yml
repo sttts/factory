@@ -298,12 +298,19 @@ jobs:
             version=$(fetch_game_file "$1" | sha256sum | cut -c1-16) || return 1
             grep -Fq "\"$1?v=$version\"" index.html
           }
+          verify_game_bundles() {
+            local file
+            verify_bundle factory.css && verify_bundle factory.js || return 1
+            while read -r file; do
+              verify_bundle "$file" || return 1
+            done < <(sed -nE 's#^ *<script defer src="(factory-[0-9]+\.js)\?v=.*#\1#p' index.html)
+          }
           for attempt in {1..12}; do
             if read -r revision digest < <(fetch_game_file revision.txt) &&
               [[ "$revision" == "$GITHUB_SHA" && "$digest" =~ ^[0-9a-f]{64}$ ]] &&
               fetch_game_file '' > index.html &&
               echo "$digest  index.html" | sha256sum --check &&
-              verify_bundle factory.css && verify_bundle factory.js; then
+              verify_game_bundles; then
               echo "Verified $GITHUB_SHA at $url"
               exit 0
             fi
