@@ -133,8 +133,9 @@ def check_rush(page, click):
     offer.locator('[data-fold=dates-2] > summary').click()
     assert 'Wartezeit' in offer.inner_text() and 'Produktionszeit' in offer.inner_text()
     click('product', 'accept:2')
-    click('product', 'orderList:queued')
+    click('product', 'orderList:all')
     todo = page.locator('#orderRows article[data-stage=queued]')
+    assert todo.count() == 2
     todo.last.locator('.order-slip').click()
     preview = todo.last.locator('.order-effect').inner_text()
     assert '↑' in preview and js('state.orderQueue[0].name') in preview and 'Verbindlich' in preview
@@ -414,8 +415,11 @@ def check(engine):
         click('product', 'reviewTerms:2')
         click('product', 'accept:2')
         assert js('state.orderQueue.length===1 && state.orderQueue[0].price===state.contracts[2].price')
-        click('product', 'orderList:queued')
-        assert page.locator('#orderRows article[data-stage=queued]').count() == 1
+
+        # A signed order opens the full book, including lots that started immediately on another line.
+        click('product', 'orderList:all')
+        queued = page.locator('#orderRows article[data-stage=queued]')
+        assert queued.count() == 1 and queued.evaluate('row => row.entry.order === state.orderQueue[0]')
         assert page.locator('#win-order .order-tools').is_hidden()
         assert page.locator('#orderRows article').count() == js('orderEntries(state).length')
         page.keyboard.press('Escape')
