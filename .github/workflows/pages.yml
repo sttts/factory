@@ -144,9 +144,10 @@ jobs:
           python tests/guide-stages.py
           python tests/chapter-desk.py
           python tests/workshop-widgets.py
-      - name: Follow the career from independence to the title and keepsakes
+      - name: Check seasonal offers and follow the career from independence to the title
         if: matrix.suite == 'career'
         run: |
+          python tests/season.py --all
           python tests/independence.py
           python tests/growth.py
           python tests/empire.py
@@ -169,7 +170,6 @@ jobs:
           python tests/talk.py --packed
           python tests/offers.py --packed
           python tests/order-flow.py --packed
-          python tests/season.py
       - name: Check ownership, market reports, visits and patents in the packaged game
         if: matrix.suite == 'industry'
         run: |
