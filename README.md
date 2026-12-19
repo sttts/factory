@@ -517,8 +517,14 @@ Branch accounts close monthly. A truck transfer moves inventory between your sit
 
 Plants share the company’s environmental accounts. Delivery vehicles, the boss’s car, public traffic and bicycles share the road network. Traffic queues can delay deliveries. Weather and daylight are visual effects. The calendar and prices are fictional.
 
+## Contributing
+
+Pull requests are welcome. Read [how to contribute](CONTRIBUTING.md) and the [Contributor License Agreement](CLA.md) before submitting. Accepted original contributions carry an exclusive grant of rights to Stefan Schimanski. A contributor confirms each agreement version once through GitHub.
+
 ## License
 
-Factory Tycoon Deluxe is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The game comes without any warranty. See the [license text](LICENSE) for the terms of redistribution and modification.
+The [Factory Tycoon Deluxe License 1.0](LICENSE) permits personal play, private modifications, contribution forks and monetized gameplay videos. Public hosting, redistribution, embedding and third-party apps, including WebView wrappers, require prior written permission, even when free. Only the project owner or authorized publishers may follow the public deployment instructions above.
+
+Previously granted GPL rights remain in effect. See the [earlier GPL release](https://github.com/sttts/factory/tree/88c89e2d0d0e006edaa2ae25e0054519e91c396e) and its [GPL-3.0-only terms](LICENSES/GPL-3.0-only.txt).
 
 The [third-party sound recordings](game/audio/SOURCES.md) retain their [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).

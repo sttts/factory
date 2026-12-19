@@ -1,0 +1,55 @@
+name: Contributor agreement
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  # Only the trusted main branch runs. Never check out a contributor's fork or execute its code.
+  inspect:
+    needs: record
+    if: >-
+      always() && github.repository == 'sttts/factory' &&
+      (github.event_name == 'pull_request_target' || needs.record.result != 'skipped')
+    concurrency: factory-cla-${{ github.event.pull_request.number || github.event.issue.number }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: .github
+      - run: node .github/cla.mjs check
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Recording an agreement needs a write to the separate, append-only receipt branch.
+  record:
+    if: >-
+      github.repository == 'sttts/factory' && github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, 'I have read and agree to the Factory Tycoon Deluxe Contributor License Agreement')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: .github
+      - run: node .github/cla.mjs record
+        env:
+          GH_TOKEN: ${{ github.token }}
