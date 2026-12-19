@@ -1,0 +1,18 @@
+name: "💡 Feature request"
+description: Suggest an improvement to Factory Tycoon Deluxe.
+body:
+  - type: markdown
+    attributes:
+      value: You can write in your own language. Please keep personal information out of this public request.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      placeholder: I’d like to compare two factory layouts before paying for construction.
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: How would this improve the game?
+      description: Tell us about a moment in your factory when this would help.

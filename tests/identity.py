@@ -1,7 +1,6 @@
 """Create, edit and restore named companies through the same controls used on phones."""
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -10,6 +9,7 @@ from founding import found_company, select_language
 
 root = Path(__file__).resolve().parents[1]
 url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
+bug_form = 'https://github.com/sttts/factory/issues/new?template=bug_report.yml'
 
 
 def drag_dialog(page, selector, dx, dy, handle='.title'):
@@ -134,28 +134,24 @@ def check_poster(page):
 
 
 def check_issue_link(page):
-    # Intercept the new tab locally. Only the four prompts may leave the game.
+    # Intercept the new tab locally. Only the template name may leave the game.
     toggle = page.locator('#reportToggle')
     link = page.locator('#reportLink')
     toggle.press('Enter')
     assert link.evaluate('el => document.activeElement === el')
     assert link.locator('span').inner_text() == 'Fehler melden'
     assert page.evaluate("['reportToggle','reportLink','reportCopy'].every(id=>buttonHelp(document.getElementById(id)))")
-    target = link.get_attribute('href')
-    assert target.partition('?')[0] == 'https://github.com/sttts/factory/issues/new'
-    questions = ['Was ist passiert?', 'Was hättest du erwartet?', 'Wie lässt sich der Fehler nachstellen?',
-                 'Diagnoseprotokoll (optional)']
-    assert parse_qs(urlsplit(target).query) == {'body': ['\n'.join(f'### {q}\n\n' for q in questions)]}
+    assert link.get_attribute('href') == bug_form
 
     page.locator('#reportCopy').click()
     page.locator('#reportCopy.copied').wait_for()
     assert page.evaluate("window.report===factoryReport(state)")
-    assert link.get_attribute('href') == target
+    assert link.get_attribute('href') == bug_form
     page.context.route('https://github.com/**', lambda route: route.fulfill(content_type='text/html', body='GitHub'))
     with page.expect_popup() as popup:
         link.click()
     tab = popup.value
-    tab.wait_for_url(target)
+    tab.wait_for_url(bug_form)
     assert tab.evaluate('!window.opener && !document.referrer')
     tab.close()
     page.bring_to_front()
@@ -173,13 +169,14 @@ def check_title_menu(page):
     assert page.locator('#games.splash[open]').is_visible()
     assert page.locator('#boxArt').is_visible()
     openings = []
-    reports = set()
+    report_labels = set()
     for language in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
         page.locator('#language').select_option(language)
         page.locator('#reportToggle').click()
         assert page.locator('#reportMenu').is_visible() and page.locator('#reportCopy').is_hidden()
         assert page.locator('#reportLink span').inner_text() == page.locator('#reportToggle').get_attribute('aria-label')
-        reports.add(page.locator('#reportLink').get_attribute('href'))
+        report_labels.add(page.locator('#reportLink span').inner_text())
+        assert page.locator('#reportLink').get_attribute('href') == bug_form
         assert page.evaluate("""()=>{
             const options=document.querySelectorAll('.game-options>*')
             return games.scrollHeight<=games.clientHeight+1 && [...options].every(el=>{
@@ -231,7 +228,7 @@ def check_title_menu(page):
     assert page.locator('#games[open]:not(.splash)').is_visible()
     assert page.locator('#gameList button').count() == 2 and not page.evaluate('gameId')
     check_cover(page)
-    assert len(reports) == 7
+    assert len(report_labels) == 7
     page.close()
 
 

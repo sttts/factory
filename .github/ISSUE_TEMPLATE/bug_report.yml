@@ -1,0 +1,38 @@
+name: "🐛 Bug report"
+description: Tell us what went wrong in Factory Tycoon Deluxe.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please include your game log whenever you can.** It’s often the best clue we have when a factory stops working as expected.
+        You can write in your own language. Reports are public, so check the log and screenshots for anything private before submitting.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Tell us what you were doing and what went wrong.
+      placeholder: My sawmill started using presses to cut wood after I reloaded the game.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the bug?
+      description: List the steps if you know them. Mention your browser and device if they seem relevant.
+  - type: textarea
+    id: game-log
+    attributes:
+      label: Game log
+      description: |
+        With the affected company open, choose **Game menu → GitHub icon → Copy log** and paste it here.
+        If the game won’t open or copying fails, you can still submit the report.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Paste or attach a screenshot if it helps show the problem.

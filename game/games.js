@@ -200,10 +200,6 @@ function setReportMenu(open) {
   logRequest++
   if(!open) return
 
-  // Only public prompts go into the URL. Players decide what to paste into the issue.
-  const questions=['Was ist passiert?','Was hättest du erwartet?','Wie lässt sich der Fehler nachstellen?','Diagnoseprotokoll (optional)']
-  const body=questions.map(question=>'### '+tr(question)+'\n\n').join('\n')
-  $('#reportLink').search=new URLSearchParams({body})
   $('#reportCopy').hidden=!gameId
   if(gameId) reportCopyState()
   placeReportMenu()

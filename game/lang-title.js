@@ -2,10 +2,6 @@
 
 registerLocale(`
 Fehler melden|Report a bug|Signaler un bug|Segnala un errore|Informar de un error|不具合を報告|报告问题
-Was ist passiert?|What happened?|Que s’est-il passé ?|Che cosa è successo?|¿Qué ha pasado?|何が起きましたか？|发生了什么？
-Was hättest du erwartet?|What did you expect?|À quoi vous attendiez-vous ?|Che cosa ti aspettavi?|¿Qué esperabas que ocurriera?|どのような動作を期待していましたか？|你期望的结果是什么？
-Wie lässt sich der Fehler nachstellen?|How can we reproduce the bug?|Comment reproduire le problème ?|Come possiamo riprodurre l’errore?|¿Cómo podemos reproducir el error?|不具合を再現する手順は？|如何重现这个问题？
-Diagnoseprotokoll (optional)|Diagnostic log (optional)|Journal de diagnostic (facultatif)|Registro diagnostico (facoltativo)|Registro de diagnóstico (opcional)|診断ログ（任意）|诊断日志（可选）
 Protokoll kopiert|Log copied|Journal copié|Registro copiato|Registro copiado|コピーしました|日志已复制
 Kopieren fehlgeschlagen|Copy failed|Échec de la copie|Copia non riuscita|Error al copiar|コピーできませんでした|复制失败
 Protokoll kopieren|Copy log|Copier le journal|Copia registro|Copiar registro|ログをコピー|复制日志
