@@ -85,21 +85,31 @@ pb.setConfig=options=>{
     if(options.deviceAccess!==false||options.userSync.syncEnabled!==false||
         !options.safeRendering.exclusive||options.consentManagement.gdpr.cmpApi!=='iab') throw Error('Prebid config')
 }
+const auctionId='private-auction'
+pb.getEvents=()=>[
+    {eventType:'bidderError',args:{bidderRequest:{auctionId:'previous'},error:{status:500}}},
+    {eventType:'bidRequested',args:{auctionId}},
+    ...(['network','http'].includes('MODE')?[{eventType:'bidderError',args:{
+        bidderRequest:{auctionId},error:{status:'MODE'==='http'?403:0,responseText:'private-reply'}
+    }}]:[]),
+    {eventType:'noBid',args:{auctionId}}
+]
 pb.requestBids=async({adUnits})=>{
     const [unit]=adUnits
     const [w,h]=unit.mediaTypes.banner.sizes[0]
     console.log('slot:'+JSON.stringify([unit.code,unit.bids,w,h]))
-    if('MODE'==='empty') return {bids:{}}
+    if(['empty','network','http','timeout'].includes('MODE')) return {bids:{},auctionId,timedOut:'MODE'==='timeout'}
     if('MODE'==='late') await new Promise(resolve=>window.finishBid=resolve)
     return {bids:{[unit.code]:{bids:[{adId:'sample',bidderCode:'inmobi',width:w,height:h,element:unit.element}]}}}
 }
-pb.onEvent=()=>{}
-pb.offEvent=()=>{}
+pb.onEvent=(name,fn)=>pb[name]=fn
+pb.offEvent=name=>delete pb[name]
 pb.renderBid=bid=>{
     const frame=document.createElement('iframe')
     frame.sandbox='allow-scripts'
     frame.srcdoc='<strong>Test</strong>'
     bid.element.append(frame)
+    if('MODE'==='render') setTimeout(()=>pb.adRenderFailed({bid}),30)
 }
 pb.que.forEach(fn=>fn())
 """
@@ -364,9 +374,49 @@ def check(browser, mode, width):
     if mode in ('github', 'no-cmp', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
         assert not slot.count() and requests == ([] if preview or mode == 'github' else ['choice']), requests
     else:
-        if mode in ('empty', 'blocked'):
-            paper.locator('ftd-banner[hidden]').first.wait_for(state='attached')
-            assert not slot.count() and not paper.locator('iframe').count()
+        reasons = {'empty': 'Kein Gebot', 'blocked': 'Prebid konnte nicht geladen werden',
+                   'network': 'Verbindungsfehler', 'http': 'HTTP 403', 'timeout': 'Zeitlimit für Gebote erreicht',
+                   'render': 'Darstellung fehlgeschlagen'}
+        if mode in reasons:
+            slot.scroll_into_view_if_needed()
+            page.wait_for_function("reason=>factoryReport(state).includes(reason+' · Eigenanzeige')", arg=reasons[mode])
+            report = js('factoryReport(state)')
+            assert 'Zeitungswerbung · ' in report and ('320 × 100' if touch else '300 × 250') in report
+            assert 'private-' not in report and 'HTTP 500' not in report
+            assert not js("serialize(state).includes('Eigenanzeige')")
+            print_ad = slot.locator('.house-ad')
+            assert print_ad.is_visible() and not paper.locator('iframe').count()
+            assert print_ad.locator('strong').inner_text() not in joke
+            assert slot.evaluate('e=>e.offsetHeight') == (119 if touch else 269)
+            if '--capture' in sys.argv and mode == 'empty':
+                paper.screenshot(path=dist / f'house-ad-{width}.png')
+
+            # The printer uses existing translations and never reruns an auction on language change.
+            if mode == 'empty':
+                for code in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+                    js('code=>{languageChoice=code;updateLanguage()}', code)
+                    assert print_ad.locator('span').inner_text()
+                    assert slot.locator('small').inner_text().lower() == js("tr('ANZEIGE')").lower()
+                    assert slot.evaluate('e=>e.offsetHeight') == (119 if touch else 269)
+
+                    # Check even the classifieds translated as a single sentence without a headline.
+                    assert slot.evaluate("""slot=>{
+                        const original=slot.issue
+                        const ad=slot.querySelector('.house-ad')
+                        const options=newspaperAds.filter(text=>text.includes(' • '))
+                        try {
+                            return options.every((_,month)=>{
+                                slot.issue={month,ad:'printed'}
+                                slot.refreshLabel()
+                                return ad.firstChild.textContent&&ad.lastChild.textContent&&
+                                    ad.scrollHeight<=ad.clientHeight+1&&ad.scrollWidth<=ad.clientWidth+1
+                            })
+                        } finally {
+                            slot.issue=original
+                            slot.refreshLabel()
+                        }
+                    }"""), code
+            assert len(calls) == (0 if mode == 'blocked' else 1)
         elif mode == 'late':
             page.wait_for_function('typeof window.finishBid==="function"')
             js("localStorage.fixture='no';report('useractioncomplete');finishBid()")
@@ -377,6 +427,9 @@ def check(browser, mode, width):
             frame.content_frame.locator('.creative' if preview else 'strong:text("Test")').wait_for()
             size = frame.evaluate('f=>[f.clientWidth,f.clientHeight]')
             assert size == ([320, 100] if touch else [300, 250]), size
+            assert not slot.locator('.house-ad').count()
+            if not preview:
+                assert 'Banner eingeblendet' in js('factoryReport(state)')
             assert frame.content_frame.locator('body').evaluate('()=>{try{void parent.document;return false}catch{return true}}')
             if '--capture' in sys.argv and preview:
                 paper.screenshot(path=dist / f'paper-{width}.png')
@@ -461,6 +514,7 @@ with sync_playwright() as pw:
         with engine.launch() as browser:
             for mode, width in [('preview', 1366), ('preview', 390), ('preview', 320), ('github', 1366),
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
+                                ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
                                 ('no-cmp', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
                                 ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390)]:
                 print(engine.name, mode, width, flush=True)

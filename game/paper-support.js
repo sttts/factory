@@ -20,7 +20,7 @@
     },true)
   }
   if(window!==window.top||(!preview&&!hosted)) return
-  const requested=new WeakSet()
+  const requested=new WeakMap()
   let allowed=false,nextRequest=0,prebid
   let pendingStart,loadTimer,returnToMenu
 
@@ -316,6 +316,31 @@
     return requested.has(issue)||performance.now()<nextRequest
   }
 
+  // Keep one short result per issue in this tab. Never copy bid payloads, identifiers or consent strings.
+  globalThis.paperAdReport=s=>{
+    const issue=s.news.find(n=>requested.has(n))
+    return issue?'Zeitungswerbung · '+dateAt(issue.month)+' · '+requested.get(issue):''
+  }
+
+  // Prebid may also emit noBid after a network error. Prefer the specific event for this auction.
+  function missingBid(pb,{auctionId,timedOut}) {
+    const events=pb.getEvents().filter(({args})=>auctionId&&(args?.bidderRequest?.auctionId||args?.auctionId)===auctionId)
+    const error=events.find(e=>e.eventType==='bidderError')?.args.error
+    if(timedOut||error?.timedOut) return 'Zeitlimit für Gebote erreicht'
+    if(error) return Number.isInteger(error.status)&&error.status>0?'HTTP '+error.status:'Verbindungsfehler'
+    if(events.some(e=>e.eventType==='bidRejected')) return 'Prebid hat das Gebot verworfen'
+    if(!events.some(e=>e.eventType==='bidRequested')) return 'Keine Gebotsanfrage gestartet'
+    return 'Kein Gebot'
+  }
+
+  // Pick a different local advertiser from the printed classified, without consuming a simulation draw.
+  function houseAdvert(issue) {
+    const printed=issue.ad||newspaperAds[issue.month%newspaperAds.length]
+    const ads=newspaperAds.filter(text=>text.includes(' • ')&&text!==printed)
+    const text=tr(ads[issue.month%ads.length])
+    return text.includes(' • ')?text.split(' • '):[tr('Kleinanzeigen'),text]
+  }
+
   // Wait for the reader to reach the placement. Scrolling, redraws and focus changes never refresh it.
   customElements.define('ftd-banner',class extends HTMLElement {
     connectedCallback() {
@@ -356,41 +381,83 @@
       }
 
       // Never reuse a pending response after navigating, changing permission or closing the paper.
-      requested.add(this.issue)
+      this.record('Anfrage läuft')
+      this.refreshLabel()
       nextRequest=performance.now()+90000
-      this.timeout=setTimeout(()=>this.collapse(),10000)
-      this.auction().catch(()=>this.collapse())
+      this.timeout=setTimeout(()=>this.fallback('Ladezeit überschritten'),10000)
+      this.auction().catch(()=>this.fallback('Gebotsanfrage fehlgeschlagen'))
     }
 
     async auction() {
-      const pb=await (prebid??=loadAuction())
-      if(!this.readable()) return this.collapse()
+      const pb=await (prebid??=loadAuction()).catch(()=>null)
+      if(!this.timeout) return
+      if(!pb) return this.fallback('Prebid konnte nicht geladen werden')
+      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
       const element=document.createElement('div')
       const code=element.id='newspaper'
       this.append(element)
       const unit={code,element,mediaTypes:{banner:{sizes:[[this.width,this.height]]}},
         bids:[{bidder:'inmobi',params:{plc:'10000935789'}}]}
-      const {bids}=await pb.requestBids({adUnits:[unit],timeout:2200})
-      const bid=bids[code]?.bids[0]
-      if(!this.readable()||bid?.bidderCode!=='inmobi'||bid.width!==this.width||bid.height!==this.height) return this.collapse()
+      const result=await pb.requestBids({adUnits:[unit],timeout:2200})
+      if(!this.timeout) return
+      const bids=result.bids[code]?.bids
+      if(!bids?.length) return this.fallback(missingBid(pb,result))
+      const bid=bids.find(b=>b.bidderCode==='inmobi'&&b.width===this.width&&b.height===this.height)
+      if(!bid) return this.fallback('Kein Gebot im passenden Format')
+      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
 
       // Safe rendering keeps the creative in a separate, opaque-origin iframe.
-      const failed=result=>{if(result.adId===bid.adId) this.collapse()}
+      const failed=event=>{
+        if((event.adId||event.bid?.adId)===bid.adId) this.fallback('Darstellung fehlgeschlagen')
+      }
       pb.onEvent('adRenderFailed',failed)
       this.detach=()=>pb.offEvent('adRenderFailed',failed)
-      pb.renderBid(bid)
+      try { pb.renderBid(bid) }
+      catch { return this.fallback('Darstellung fehlgeschlagen') }
       const frame=element.querySelector('iframe')
-      if(!frame) return this.collapse()
+      if(!this.timeout||!frame) return this.fallback('Darstellung fehlgeschlagen')
       frame.width=this.width
       frame.height=this.height
+      this.querySelector('.house-ad').remove()
       this.refreshLabel()
       clearTimeout(this.timeout)
+      this.timeout=null
+      this.record('Banner eingeblendet')
+    }
+
+    record(result) {
+      requested.set(this.issue,'InMobi · '+this.width+' × '+this.height+' · '+result)
+    }
+
+    fallback(reason) {
+      if(!this.timeout&&!this.detach) return
+      this.record(reason+' · Eigenanzeige')
+      this.stop()
+      this.querySelector('#newspaper')?.remove()
+      this.refreshLabel()
     }
 
     // The label belongs to the newspaper. Never rewrite a provider's document during translation.
     refreshLabel() {
+      if(!this.firstChild) return
       const frame=this.querySelector('iframe')
-      if(frame) this.firstChild.textContent=frame.title=tr(preview?'Musteranzeige':'Werbung')
+      if(frame) {
+        this.firstChild.textContent=frame.title=tr(preview?'Musteranzeige':'Werbung')
+        return
+      }
+
+      // The local print fills the exact same area while bidding and stays if there is no creative.
+      this.firstChild.textContent=tr('ANZEIGE')
+      let print=this.querySelector('.house-ad')
+      if(!print) {
+        print=document.createElement('div')
+        print.className='house-ad'
+        print.innerHTML='<strong></strong><span></span>'
+        this.append(print)
+      }
+      const [name,copy]=houseAdvert(this.issue)
+      print.firstChild.textContent=name
+      print.lastChild.textContent=copy
     }
 
     // Reparenting a window destroys the iframe's browsing context too.
@@ -400,9 +467,16 @@
 
     collapse(hide=true) {
       if(hide) this.hidden=true
+      if(this.timeout) this.record('Anfrage abgebrochen')
+      this.stop()
       this.replaceChildren()
+    }
+
+    stop() {
       clearTimeout(this.timeout)
+      this.timeout=null
       this.detach?.()
+      this.detach=null
       this.observer?.disconnect()
       document.removeEventListener('visibilitychange',this.resume)
     }

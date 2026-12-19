@@ -87,6 +87,7 @@ function logCashMonths(s) {
 // Export a small allow-list of operational data, never the save, player identity or browser storage.
 function factoryReport(s) {
   const bill=bankBill(s)
+  const advert=globalThis.paperAdReport?.(s)
   const stops=Array.from(productionStops(s),([stage,reason])=>stages[stage].name+' · '+reason)
   const lines=[
     'Factory Tycoon Deluxe · Diagnose 1 · Spielstand v'+saveVersion+' · '+logTime(s.time),
@@ -94,6 +95,7 @@ function factoryReport(s) {
     'Monatsabschluss im Minus seit '+(s.unpaidSince==null?'–':dateAt(s.unpaidSince))+' · versäumte Raten '+s.missed,
     'Nächste Rate '+unitMark(bill.installment)+' + Zinsen '+unitMark(bill.interest)+' · offene Forderungen '+unitMark(invoiceTotal(s.accounts)),
     ...s.accounts.map(a=>'  '+dateAt(a.month)+' · '+unitMark(a.amount)),
+    ...(advert?['',advert]:[]),
     '', 'Stammwerk · '+products[s.product].name+' · '+(s.job?s.delivered+' / '+s.job.qty+' verladen bis '+dateAt(s.job.due):'Kein Auftrag'),
     'Material '+products[s.product].material+' · Gesamt/Rampe/Lager/Eingang/Reserviert = '+logInventory(s),
     'Eingangsziel '+feederTarget(s)+' · Steuerung '+productionModes[s.productionMode||'push']+' · '+logDelivery(s),

@@ -364,6 +364,24 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   font:700 10px/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.16em;
 }
 .paper ftd-banner small::before,.paper ftd-banner small::after { content:""; flex:1; border-top:1px solid #998465 }
+
+/* Keep the printer's own advert in the same footprint until a banner is ready. */
+.paper .house-ad {
+  box-sizing:border-box; width:300px; height:250px; margin:auto; padding:10px 14px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  color:#342619; border:4px double; outline:1px solid #866741; outline-offset:-9px;
+  background:linear-gradient(115deg,#dfad572e,transparent 58%,#b5762b24);
+  font:italic bold 18px/1.18 Georgia,serif; text-wrap:balance;
+}
+.paper .house-ad strong { color:#8b341d; font:900 27px/1.05 Georgia,serif; font-variant:small-caps }
+.paper .paper-column .house-ad::before {
+  content:"✦"; width:72%; color:#8b341d; font:24px/1 Georgia,serif;
+  background:linear-gradient(currentColor,currentColor) left center/39% 1px no-repeat,
+             linear-gradient(currentColor,currentColor) right center/39% 1px no-repeat;
+}
+.paper .paper-column .house-ad strong { border-bottom:3px double; padding-bottom:9px }
+.paper .paper-inline .house-ad { width:320px; height:100px; padding:5px 9px; gap:3px; outline:0; font-size:14px }
+.paper .paper-inline .house-ad strong { font-size:18px }
 @container paper-page (min-width:620px) {
   .paper .news-columns:has(.paper-column:not([hidden])) { grid-template-columns:minmax(0,1fr) 315px }
   .paper .paper-column:not([hidden]) { display:block; min-height:269px }
