@@ -245,9 +245,9 @@ def check_first_desk(browser):
     prompt.wait_for()
     js = page.evaluate
 
-    # Firefox can append the focused button's tooltip to the dialog during reload.
+    # Exclude Firefox's focus tooltip and WebKit's optional trailing line break after the final paragraph.
     snapshot = """[gameId, state.firstDesk, state.job.lotId, state.money,
-                   firstDesk.querySelector('.title').innerText, firstDesk.querySelector('.first-desk-body').innerText]"""
+                   firstDesk.querySelector('.title').innerText, firstDesk.querySelector('.first-desk-body').innerText.trimEnd()]"""
     before = js(snapshot)
     page.reload(timeout=30000)
     prompt.wait_for()
