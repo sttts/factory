@@ -537,6 +537,4 @@ Pull requests are welcome. Read [how to contribute](CONTRIBUTING.md) and the [Co
 
 The [Factory Tycoon Deluxe License 1.0](LICENSE) permits personal play, private modifications, contribution forks and monetized gameplay videos. Public hosting, redistribution, embedding and third-party apps, including WebView wrappers, require prior written permission, even when free. Only the project owner or authorized publishers may follow the public deployment instructions above.
 
-Previously granted GPL rights remain in effect. See the [earlier GPL release](https://github.com/sttts/factory/tree/88c89e2d0d0e006edaa2ae25e0054519e91c396e) and its [GPL-3.0-only terms](LICENSES/GPL-3.0-only.txt).
-
 The [third-party sound recordings](game/audio/SOURCES.md) retain their [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/).
