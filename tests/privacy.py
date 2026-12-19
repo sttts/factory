@@ -18,6 +18,19 @@ imprint = re.search(r"atob\('([^']+)'\)", (root / 'game' / 'games.js').read_text
 mailto = 'mailto:' + b64decode(imprint).decode().split('\n\n')[1]
 
 
+# A withdrawal route must match the actual controls in each game language.
+def translated_row(file, label):
+    rows = (root / 'game' / file).read_text().splitlines()
+    return next(row.split('|') for row in rows if row.startswith(label + '|'))
+
+
+withdrawal_steps = (
+    translated_row('lang-windows.js', 'Spielmenü'),
+    translated_row('lang-title.js', 'Impressum & Datenschutz'),
+    translated_row('lang-title.js', 'Datenschutzeinstellungen'),
+)
+
+
 def check(browser, width, javascript):
     touch = width < 500
     locale = 'nl-NL' if width == 320 else 'fr-FR'
@@ -79,7 +92,7 @@ def check(browser, width, javascript):
 
     # Visit every language through the controls a reader uses, including without JavaScript.
     headings = set()
-    for code in languages:
+    for index, code in enumerate(languages):
         if javascript:
             picker = page.locator('header select')
             assert picker.input_value() == expected
@@ -98,7 +111,14 @@ def check(browser, width, javascript):
             assert close.get_attribute('title') == close.get_attribute('aria-label') == label
         assert article.get_attribute('id') == code, (width, javascript, code)
         assert article.get_attribute('lang') == ('zh-Hans' if code == 'zh' else code)
-        assert article.locator('section').count() == 6 and '{choice}' not in article.inner_text()
+        sections = article.locator('section')
+        assert sections.count() == 7
+        content = article.inner_text()
+        assert '{choice}' not in content and 'Playgama' not in content
+        choice, ads = sections.nth(2), sections.nth(3).inner_text()
+        assert 'InMobi Choice' in choice.inner_text()
+        assert choice.locator('b').inner_text() == ' → '.join(step[index] for step in withdrawal_steps), code
+        assert all(term in ads for term in ('333', '(1)', '(2)', '(7)', 'Prebid.js', 'jsDelivr', '90')), code
         headings.add(article.locator('h1').inner_text().strip())
         assert page.evaluate('document.documentElement.scrollWidth') <= width + 1, (width, code)
 
@@ -106,7 +126,9 @@ def check(browser, width, javascript):
         links = page.locator('a:visible').evaluate_all('links => links.map(a => a.href)')
         assert mailto in map(unquote, links), (code, 'imprint contact missing')
         hosts = {urlsplit(link).hostname for link in links if link.startswith('https://')}
-        for domain in ('github.com', 'playgama.com', 'cloudflare.com'):
+        assert 'https://advertising.inmobi.com/cmp-dpa' in links
+        assert 'https://advertising.inmobi.com/privacy-policy' in links
+        for domain in ('github.com', 'cloudflare.com', 'jsdelivr.com', 'prebid.org', 'iabeurope.eu'):
             assert any(host == domain or host.endswith('.' + domain) for host in hosts), (code, domain)
     assert len(headings) == len(languages) and '' not in headings
     if javascript:
@@ -135,11 +157,13 @@ def check_return(browser, width):
     page.set_default_timeout(10000)
     home = 'https://playftd.com/'
     launches = []
+    external = []
 
     # Keep both tabs on the packaged site and detect a second game launch.
     def serve(route):
         url = urlsplit(route.request.url)
         if url.netloc != 'playftd.com':
+            external.append(route.request.url)
             return route.abort()
         name = url.path.lstrip('/') or 'index.html'
         if name == 'index.html':
@@ -172,6 +196,7 @@ def check_return(browser, width):
             if not policy.is_closed():
                 raise
     assert launches == [page.url] and page.context.pages == [page]
+    assert not external, external
     assert page.locator('#imprint[open]').is_visible() and link.is_visible()
     page.locator('#closeImprint').click()
     assert page.locator('#games[open]').is_visible()

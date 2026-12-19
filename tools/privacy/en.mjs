@@ -14,12 +14,18 @@ export default {
     'Cloudflare delivers the site from GitHub Pages. GitHub also uses Fastly. Technical data includes your IP address, request time, URL, browser and connection details and response status. GitHub logs IP addresses to protect Pages. On connection errors, supported browsers may send Cloudflare reports including the URL, error type and loading times.',
     'We use aggregate Cloudflare statistics about requests, countries, data volumes and errors for reports and traffic spike alerts. We do not link these to saved games. Our legitimate interest is to operate a safe and reliable site (Article 6(1)(f) GDPR).'
   ],
-  menu:'Game menu → Legal notice &amp; privacy',paper:'News → External ads',
+  choice:[
+    'Your choice about advertising',
+    'When you start or load a company, including an automatic resume, the game contacts InMobi Choice (InMobi Technology Services Pte. Ltd., Singapore). Before you decide, InMobi receives technical details such as your IP address, browser, page URL and time of access. It estimates your region from your IP address and records the visit. Choice does not run on this privacy page.',
+    'Choice uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
+    'The dialog currently appears in English and lists over 1,000 partners and additional purposes. A listing does not mean the game contacts that partner. InMobi acts as an independent controller for its own processing and lists uses including ad analytics and interest-based advertising. Review individual purposes and vendors before accepting all.',
+    '<strong>Change or withdraw consent</strong> · Once Choice is available, open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b> or use the InMobi link at the bottom if shown. You can decline and still play with the fictional ads. Withdrawal removes the banner and stops new ad requests. It does not affect earlier processing.'
+  ],
   ads:[
-    'Advertising in the newspaper',
-    'External banners are off by default. If you opt in, an isolated frame requests an ad from Playgama (LeadToChanges L.L.C-FZ, Dubai, UAE) only when you open the current paper yourself and the ad space comes into view. You can still play and read the fictional classifieds if you decline.',
-    'To deliver ads and measure their performance, Playgama and advertising partners may process IP addresses, browser data, identifiers and interactions with ads and use cookies or similar storage. The game does not share your saves. We rely on your consent (Article 6(1)(a) GDPR and section 25(1) TDDDG).',
-    '<strong>Withdraw consent</strong> · Open <b>{choice}</b> and untick the Playgama box. Your choice applies to every company in this browser profile until you change it or clear site data. Withdrawal stops future requests and does not affect earlier processing.'
+    'Newspaper banners',
+    'The game requests banners only from InMobi (vendor 333). You must consent for both InMobi and the game to (1) store or access information on your device, (2) select ads using limited data and (7) measure ad performance. The game does not build advertising profiles.',
+    'Only when you open the current issue yourself and at least half the ad space is visible does your browser load Prebid.js from jsDelivr. This gives jsDelivr your IP address, browser details and the requested file name. Requests are at least 90 seconds apart. There are no external ads in automatic editions or the archive and no full-screen ads.',
+    'For bidding, display and measurement, InMobi and ad partners may process your IP address, device details, identifiers, consent string, ad size, winning bid, impressions and clicks. They may use cookies or similar technology. We disable device access and ID syncing in Prebid.js. We do not send saved games. Ad requests rely on your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)).'
   ],
   contact:[
     'Contact and external links',
@@ -28,8 +34,8 @@ export default {
   ],
   transfers:[
     'Retention and international transfers',
-    'Providers determine retention based on purpose, security needs and legal obligations. We do not have specific retention periods for delivery logs or individual advertising partners.',
-    'Data may be processed outside the European Economic Area, including in the US and, if you allow ads, the UAE. Depending on the recipient, safeguards may include an adequacy decision covering certified US organisations or EU standard contractual clauses. The individual advertising partners and their safeguards have yet to be confirmed. Contact us for details and copies of applicable safeguards.'
+    'In the IAB vendor list InMobi reports 30 days for ad selection, 395 days by default and a maximum of 365 days for ad cookies. These figures concern advertising. We have no confirmed fixed periods for the consent service itself or individual delivery logs. Retention depends on purpose, security needs and legal duties.',
+    'Data may be processed outside the European Economic Area, including in Singapore and the US. InMobi’s Choice terms provide for EU standard contractual clauses. Adequacy decisions may also apply, for example to certified US providers. Individual advertising partners and their safeguards are not known before the request. You can ask us for information and copies of applicable safeguards using the contact above.'
   ],
   rights:[
     'Your rights',

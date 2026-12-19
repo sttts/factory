@@ -14,12 +14,18 @@ export default {
     'Cloudflare distribuisce la pagina ospitata su GitHub Pages. GitHub si avvale anche di Fastly. I dati trattati comprendono l’indirizzo IP, la data e l’ora della richiesta, l’URL richiesto, i dati del browser e della connessione e il codice di risposta. GitHub registra gli indirizzi IP per proteggere Pages. In caso di errori di connessione, i browser compatibili possono inviare a Cloudflare rapporti tecnici con l’URL, il tipo di errore e i tempi di caricamento.',
     'Usiamo le statistiche aggregate di Cloudflare su richieste, paesi, volumi di dati ed errori, anche per generare rapporti e ricevere avvisi in caso di picchi di traffico. Non le colleghiamo ai salvataggi. Il nostro legittimo interesse è garantire il funzionamento sicuro e affidabile del sito (art. 6, par. 1, lett. f del GDPR).'
   ],
-  menu:'Menù → Note legali e privacy',paper:'Giornale → Pubblicità esterna',
+  choice:[
+    'La tua scelta sulla pubblicità',
+    'Quando fondi o carichi un’azienda, anche alla ripresa automatica, il gioco contatta InMobi Choice (InMobi Technology Services Pte. Ltd., Singapore). Già prima della tua scelta InMobi riceve dati tecnici come indirizzo IP, browser, indirizzo della pagina e orario di accesso. Il servizio stima la regione dall’indirizzo IP e registra la visita. Choice non è attivo su questa pagina.',
+    'Choice memorizza la scelta, la data e un codice di consenso tramite cookie o memoria locale del browser. Possiamo così rispettare la tua decisione (art. 6, par. 1, lett. f RGPD e § 25, comma 2, n. 2 TDDDG) e dimostrare il consenso (art. 6, par. 1, lett. c e art. 7, par. 1 RGPD). Le vecchie autorizzazioni pubblicitarie del gioco non valgono qui.',
+    'La finestra è attualmente in inglese ed elenca oltre 1.000 partner e ulteriori finalità. La presenza di un partner nell’elenco non significa che il gioco lo contatti. InMobi è titolare autonomo dei propri trattamenti e indica fra gli scopi l’analisi pubblicitaria e la pubblicità basata sugli interessi. Controlla finalità e partner prima di accettare tutto.',
+    '<strong>Modifica o revoca il consenso</strong> · Quando Choice è disponibile, apri <b>Menù → Note legali e privacy → Impostazioni privacy</b> o usa il link InMobi in basso, se visibile. Anche se rifiuti puoi giocare e leggere gli annunci di fantasia. La revoca rimuove il banner e interrompe le nuove richieste pubblicitarie, senza effetti sui trattamenti precedenti.'
+  ],
   ads:[
-    'Pubblicità nel giornale',
-    'I banner esterni sono disattivati per impostazione predefinita. Un riquadro isolato carica gli annunci di Playgama (LeadToChanges L.L.C-FZ, Dubai, Emirati Arabi Uniti) solo dopo il tuo consenso e quando lo spazio pubblicitario è visibile nel numero corrente del giornale che hai aperto tu. Il gioco e i piccoli annunci di fantasia restano disponibili anche senza il tuo consenso.',
-    'Per mostrare gli annunci e misurarne l’efficacia, Playgama e i partner pubblicitari possono trattare il tuo indirizzo IP, i dati del browser, gli identificativi e le interazioni con gli annunci. Possono usare cookie o strumenti di memorizzazione simili. Il gioco non trasmette i tuoi salvataggi. La base giuridica è il tuo consenso (art. 6, par. 1, lett. a del GDPR e § 25 Abs. 1 TDDDG).',
-    '<strong>Revocare il consenso</strong> · Apri <b>{choice}</b> e togli la spunta dalla casella di Playgama. La scelta vale per tutte le imprese in questo profilo del browser finché non la modifichi o cancelli i dati del sito. La revoca blocca le nuove richieste di annunci e non pregiudica la liceità dei trattamenti precedenti.'
+    'Banner nel giornale',
+    'Il gioco richiede banner solo a InMobi (fornitore 333). Devi autorizzare sia InMobi sia il gioco a (1) memorizzare o leggere informazioni sul dispositivo, (2) scegliere annunci usando dati limitati e (7) misurarne l’efficacia. Il gioco non crea profili pubblicitari.',
+    'Il browser carica Prebid.js da jsDelivr solo quando apri tu il numero corrente ed è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Tra le richieste passano almeno 90 secondi. Nessun annuncio esterno nelle edizioni aperte automaticamente o nell’archivio, nessuna pubblicità a schermo intero.',
+    'Per l’asta, la visualizzazione e la misurazione, InMobi e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
   ],
   contact:[
     'Contatti e link esterni',
@@ -27,9 +33,9 @@ export default {
     'Puoi copiare il registro diagnostico. Il gioco non lo invia automaticamente. Controlla il contenuto prima di condividerlo. I link esterni ti portano ai rispettivi siti, come GitHub o Amazon, solo quando li selezioni. Se acquisti il libro consigliato tramite il link, potremmo ricevere una commissione.'
   ],
   transfers:[
-    'Durata della conservazione e trattamento all’estero',
-    'I fornitori stabiliscono i tempi di conservazione in base alle finalità, alle esigenze di sicurezza e agli obblighi di legge. Non conosciamo i tempi precisi di conservazione dei registri di accesso al sito né quelli applicati dai singoli partner pubblicitari.',
-    'I dati possono essere trattati al di fuori dello Spazio economico europeo, ad esempio negli Stati Uniti e, se autorizzi la pubblicità, anche negli Emirati Arabi Uniti. A seconda del destinatario, possono applicarsi decisioni di adeguatezza, ad esempio per i fornitori statunitensi certificati, o le clausole contrattuali tipo dell’UE. L’elenco dei partner pubblicitari e le relative garanzie sono ancora da confermare. Puoi chiedere informazioni e una copia delle garanzie applicabili usando i recapiti indicati.'
+    'Conservazione e trasferimenti internazionali',
+    'Nell’elenco dei fornitori IAB, InMobi dichiara 30 giorni per la selezione degli annunci, 395 giorni come durata standard e al massimo 365 giorni per i cookie pubblicitari. Queste durate riguardano la pubblicità. Non ci sono stati confermati termini fissi per il servizio di consenso o i singoli registri di distribuzione. La conservazione dipende da finalità, sicurezza e obblighi legali.',
+    'I dati possono essere trattati al di fuori dello Spazio economico europeo, ad esempio a Singapore e negli Stati Uniti. Le condizioni di Choice prevedono le clausole contrattuali tipo dell’UE. Possono applicarsi anche decisioni di adeguatezza, ad esempio per i fornitori statunitensi certificati. I singoli partner pubblicitari e le loro garanzie non sono noti prima della richiesta. Puoi usare i recapiti indicati per richiedere informazioni e copie delle garanzie applicabili.'
   ],
   rights:[
     'I tuoi diritti',

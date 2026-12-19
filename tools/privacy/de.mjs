@@ -14,12 +14,18 @@ export default {
     'Die Seite liegt bei GitHub Pages. Dein Browser ruft sie über Cloudflare ab. GitHub nutzt für die Auslieferung auch Fastly. Dabei fallen IP-Adresse, Zeitpunkt, angeforderte URL, Browser- und Verbindungsdaten sowie der Antwortstatus an. GitHub protokolliert IP-Adressen zum Schutz von Pages. Bei Verbindungsfehlern können unterstützte Browser technische Berichte mit URL, Fehlerart und Ladezeiten an Cloudflare senden.',
     'Wir nutzen zusammengefasste Cloudflare-Statistiken über Abrufe, Länder, Datenmengen und Fehler, auch für Berichte und Warnungen bei Lastspitzen. Wir verknüpfen sie nicht mit Spielständen. Unser berechtigtes Interesse ist der sichere und zuverlässige Betrieb (Art. 6 Abs. 1 lit. f DSGVO).'
   ],
-  menu:'Spielmenü → Impressum &amp; Datenschutz',paper:'Zeitung → Externe Werbung',
+  choice:[
+    'Deine Entscheidung über Werbung',
+    'Wenn du eine Firma gründest oder lädst, auch beim automatischen Fortsetzen, ruft das Spiel InMobi Choice auf (InMobi Technology Services Pte. Ltd., Singapur). Schon vor deiner Entscheidung erhält InMobi dabei technische Daten wie IP-Adresse, Browser, aufgerufene Seite und Zeitpunkt. Der Dienst schätzt anhand der IP-Adresse deine Region und erfasst den Besuch. Auf dieser Datenschutzseite läuft Choice nicht.',
+    'Choice speichert deine Auswahl mit Zeitpunkt und Einwilligungscode im Browser über Cookies oder lokalen Speicher. Damit können wir deine Entscheidung beachten (Art. 6 Abs. 1 lit. f DSGVO und § 25 Abs. 2 Nr. 2 TDDDG) und eine Einwilligung nachweisen (Art. 6 Abs. 1 lit. c und Art. 7 Abs. 1 DSGVO). Eine frühere Werbefreigabe im Spiel gilt hier nicht.',
+    'Der Dialog erscheint derzeit auf Englisch und listet über 1.000 Partner sowie weitere Zwecke auf. Ein Eintrag bedeutet nicht, dass das Spiel diesen Partner kontaktiert. InMobi ist für die eigene Datenverarbeitung verantwortlich und nennt als mögliche Zwecke auch Werbeanalysen und interessenbezogene Werbung. Prüfe deshalb die einzelnen Zwecke und Anbieter, bevor du allen zustimmst.',
+    '<strong>Ändern oder widerrufen</strong> · Sobald Choice verfügbar ist, öffne <b>Spielmenü → Impressum &amp; Datenschutz → Datenschutzeinstellungen</b> oder nutze den InMobi-Link unten, falls er angezeigt wird. Lehnst du ab, bleiben Spiel und erfundene Anzeigen erhalten. Ein Widerruf entfernt das Banner und stoppt neue Werbeanfragen. Die bis dahin erfolgte Verarbeitung bleibt unberührt.'
+  ],
   ads:[
-    'Werbung in der Zeitung',
-    'Externe Banner sind anfangs ausgeschaltet. Erst nach deiner Einwilligung und wenn der Anzeigenplatz in der aktuellen, selbst geöffneten Zeitung sichtbar ist, lädt ein abgeschirmter Rahmen Werbung von Playgama (LeadToChanges L.L.C-FZ, Dubai, VAE). Ohne Zustimmung bleiben das Spiel und die erfundenen Kleinanzeigen verfügbar.',
-    'Zur Auslieferung und Erfolgsmessung können Playgama und Werbepartner IP-Adresse, Browserdaten, Kennungen und Anzeigeninteraktionen verarbeiten und Cookies oder ähnliche Speicher nutzen. Das Spiel übermittelt keine Spielstände. Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG).',
-    '<strong>Einwilligung widerrufen</strong> · Öffne <b>{choice}</b> und entferne das Häkchen für Playgama. Die Auswahl gilt für alle Firmen in diesem Browserprofil, bis du sie änderst oder die Websitedaten löschst. Der Widerruf stoppt weitere Abrufe. Die vorherige Verarbeitung bleibt davon unberührt.'
+    'Banner in der Zeitung',
+    'Das Spiel fragt nur bei InMobi (Anbieter 333) ein Banner an. Dafür musst du InMobi und dem Spiel erlauben, (1) Informationen auf deinem Gerät zu speichern oder abzurufen, (2) Werbung mit begrenzten Daten auszuwählen und (7) ihre Wirkung zu messen. Das Spiel erstellt keine Werbeprofile.',
+    'Erst wenn du die aktuelle Ausgabe selbst öffnest und mindestens die Hälfte des Anzeigenplatzes sichtbar ist, lädt der Browser Prebid.js von jsDelivr. Der Dienst erhält dabei unter anderem IP-Adresse, Browserdaten und den Dateinamen. Zwischen Anfragen liegen mindestens 90 Sekunden. In automatisch geöffneten Ausgaben und im Archiv gibt es keine externen Anzeigen. Vollbildwerbung gibt es nirgends.',
+    'Für die Versteigerung und Auslieferung des Banners können InMobi und Werbepartner IP-Adresse, Gerätedaten, Kennungen, Einwilligungscode und Anzeigenformat verarbeiten. Sie können auch erfassen, wer den Zuschlag erhält, ob die Anzeige erscheint und ob du darauf klickst. Sie können Cookies oder ähnliche Techniken nutzen. In Prebid.js haben wir den Gerätezugriff und den Abgleich von Kennungen ausgeschaltet. Wir senden keine Spielstände. Grundlage für den Werbeabruf ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG).'
   ],
   contact:[
     'Kontakt und externe Links',
@@ -28,8 +34,8 @@ export default {
   ],
   transfers:[
     'Speicherdauer und Verarbeitung im Ausland',
-    'Die Anbieter richten die Aufbewahrung nach Zweck, Sicherheitsbedarf und gesetzlichen Pflichten. Konkrete Fristen für die Auslieferungsprotokolle und einzelne Werbepartner sind uns nicht bekannt.',
-    'Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden, etwa in den USA und bei erlaubter Werbung auch in den VAE. Je nach Empfänger kommen Angemessenheitsbeschlüsse, etwa für zertifizierte US-Anbieter, oder EU-Standardvertragsklauseln infrage. Die konkreten Werbepartner und ihre Garantien sind nicht abschließend bestätigt. Informationen und Kopien der geltenden Garantien kannst du über den angegebenen Kontakt anfordern.'
+    'InMobi nennt in der IAB-Anbieterliste für die Anzeigenauswahl 30 Tage, als Standard 395 Tage und für Werbecookies höchstens 365 Tage. Das sind Anbieterangaben zur Werbung. Für die Abfrage selbst und einzelne Auslieferungsprotokolle ist uns keine feste Frist bestätigt. Maßgeblich sind Zweck, Sicherheit und gesetzliche Pflichten.',
+    'Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden, etwa in Singapur und den USA. InMobis Bedingungen für Choice sehen EU-Standardvertragsklauseln vor. Je nach Empfänger kommen auch Angemessenheitsbeschlüsse infrage, etwa für zertifizierte US-Anbieter. Einzelne Werbepartner und ihre Garantien stehen vor dem Abruf nicht fest. Informationen und Kopien der geltenden Garantien kannst du über den angegebenen Kontakt anfordern.'
   ],
   rights:[
     'Deine Rechte',

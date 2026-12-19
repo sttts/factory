@@ -110,7 +110,7 @@ writeFileSync(new URL('index.html',site),html.replace('</head>',()=>head+'\n</he
 
 // The notice is readable without loading the game, its storage or any advertising code.
 cpSync(new URL('game/hilde.webp',root),new URL('hilde.webp',site))
-writeFileSync(new URL('privacy.html',site),privacyPage(read,html))
+writeFileSync(new URL('privacy.html',site),privacyPage(read))
 writeFileSync(new URL('robots.txt',site),'User-agent: *\nAllow: /\n\nSitemap: '+url+'sitemap.xml\n')
 writeFileSync(new URL('sitemap.xml',site),
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+

@@ -30,7 +30,16 @@ const sources={
     ['Cloudflare','https://www.cloudflare.com/privacypolicy/'],
     ['Cloudflare NEL','https://developers.cloudflare.com/network-error-logging/']
   ],
-  ads:[['Playgama','https://playgama.com/confidential']],
+  choice:[
+    ['InMobi Choice','https://support.inmobi.com/choice/choice-overview/inmobi-cmp'],
+    ['InMobi CMP DPA','https://advertising.inmobi.com/cmp-dpa']
+  ],
+  ads:[
+    ['InMobi','https://advertising.inmobi.com/privacy-policy'],
+    ['Prebid.js · InMobi','https://docs.prebid.org/dev-docs/bidders/inmobi.html'],
+    ['jsDelivr','https://www.jsdelivr.com/terms/privacy-policy']
+  ],
+  transfers:[['IAB Europe · Global Vendor List','https://iabeurope.eu/vendor-list-tcf/']],
   rights:[
     ['EU 2016/679','https://eur-lex.europa.eu/eli/reg/2016/679/oj'],
     ['§ 25 TDDDG','https://www.gesetze-im-internet.de/ttdsg/__25.html'],
@@ -43,21 +52,20 @@ function section(key,[heading,...paragraphs]) {
     (links?'<p class="links">'+links+'</p>':'')+'</section>'
 }
 
-export function privacyPage(read,html) {
+export function privacyPage(read) {
   const address=imprint(read)
   const codes=Object.keys(notices)
   const language=id=>id==='zh'?'zh-Hans':id
-  const menu=html.includes('id="paperSupportChoice"')
   const nav=codes.map(id=>`<a href="#${id}" lang="${language(id)}" data-label="${labels[id]}">${notices[id].language}</a>`).join('\n')
   const pages=codes.map(id=>{
     const t=notices[id]
     const date=new Intl.DateTimeFormat(language(id),{dateStyle:'long',timeZone:'UTC'}).format(new Date(updated))
-    const sections=['local','network','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
+    const sections=['local','network','choice','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
     return `<article id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
   <h1>${t.title}</h1>
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>
   <aside><h2>${t.controller}</h2>${address}<time datetime="${updated}">${t.updated} ${date}</time></aside>
-  <div class="copy">${sections.replace('{choice}',menu?t.menu:t.paper)}</div>
+  <div class="copy">${sections}</div>
   <footer><a class="home" href="./">${t.home}</a><a href="#${id}">${t.top} ↑</a></footer>
 </article>`
   }).join('\n')
