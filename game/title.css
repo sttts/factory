@@ -62,9 +62,12 @@ body > #gameIntro::before {
 /* The report stays inside the paused menu. Only the blue link leaves the game. */
 #reportMenu {
   position:absolute; z-index:4; width:min(284px,100% - 12px); padding:9px;
+  top:var(--popup-y); max-height:calc(100% - var(--popup-y) - 5px);
   background:linear-gradient(#fff8df,#ffedbf); border:2px solid var(--ink); border-radius:8px;
   box-shadow:inset 0 0 0 2px #fff9eb,3px 4px #14283b58,1px 6px 13px #091a2b3d;
 }
+#reportMenu:not([hidden]) { display:flex; flex-direction:column }
+.report-content { min-height:0; overflow:auto; overscroll-behavior:contain }
 #reportMenu::before {
   content:""; position:absolute; top:-8px; left:calc(var(--tip-x) - 9px); width:12px; height:12px;
   transform:rotate(45deg); background:#fff8df; border:solid var(--ink); border-width:2px 0 0 2px;
@@ -81,7 +84,29 @@ body > #gameIntro::before {
 #reportLink:hover { background:#c9ecfb }
 #reportLink b,#reportCopy::after { margin-left:auto; font-size:17px }
 #reportCopy { margin-top:10px }
-#reportCopy[hidden] { display:none }
+
+/* The portable edition can identify its build without contacting the website. */
+#reportBuild {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px; margin-top:9px;
+  padding:7px 2px 0; border-top:1px solid #bc9960; color:#64492d; font-size:14px;
+}
+#reportBuild:has(#runningVersion:empty) { display:none }
+#reportBuild [role=status] { display:grid; grid-template-columns:1fr auto; gap:3px 6px; align-items:baseline }
+#reportBuild code { font:600 13px ui-monospace,monospace; color:var(--ink); user-select:text }
+#reportBuild .new { color:#00665e }
+#checkStatus { grid-column:1/-1; font-size:13px }
+#checkStatus:empty { display:none }
+#checkStatus.error { color:#832918 }
+#checkRelease { width:32px; height:32px; padding:0; color:#246264; border:1px solid #ad8c59; box-shadow:none; background:#fff8df }
+#checkRelease:is(:hover,:focus-visible) { background:#ffdf91 }
+#checkRelease svg { width:18px; height:18px; display:block; margin:auto }
+#viewRelease { grid-column:1/-1; font-size:14px; min-height:34px }
+#reportMenu [hidden] { display:none }
+@media (max-height:480px) {
+  #reportMenu { padding:6px }
+  #reportCopy { margin-top:5px }
+  #reportBuild { margin-top:5px; padding-top:4px; gap:4px }
+}
 #reportCopy.copied { background:linear-gradient(#c6f4ce,#7dd4ab); color:#0a4f3d }
 #reportCopy.copied::after { content:"✓" }
 #reportCopy.failed { background:linear-gradient(#ffebd4,#ffbaa8); color:#832918 }
@@ -89,7 +114,8 @@ body > #gameIntro::before {
 @media (pointer:coarse) {
   #reportToggle { min-height:38px; min-width:49px; padding-inline:5px }
   #reportToggle svg { width:20px; height:20px }
-  #reportLink,#reportCopy { min-height:44px }
+  #reportLink,#reportCopy,#viewRelease { min-height:44px }
+  #checkRelease { width:40px; height:40px }
 }
 
 #games:is(.splash,.wide) {
@@ -292,13 +318,8 @@ body > #gameIntro::before {
 #about .interview .shop-quote b { color:#0e625b }
 #about .registry-actions { flex:none; padding:0 14px 14px }
 #about .registry-actions button { min-height:42px; font-size:15px }
-#copyLog { min-width:42px; gap:5px }
-#copyLog svg { width:22px; height:22px; flex:none }
-#copyLog[hidden],#logText[hidden],#showReleases[hidden] { display:none }
-#logStatus:not(:empty) { margin:0 10px 8px; text-align:center }
-#logText { flex:none; height:min(18dvh,100px); margin:0 10px 8px; font:13px/1.3 monospace; user-select:text }
+#showReleases[hidden] { display:none }
 @media (max-width:560px) {
-  #copyLog span { display:none }
   #about .registry-actions { flex-wrap:nowrap }
   #nextQuestion { min-width:0 }
 }

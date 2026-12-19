@@ -158,10 +158,11 @@ writeFileSync(new URL('sitemap.xml',site),
 
 // Embed both the tab and menu icons in the standalone file.
 const png=file=>'data:image/png;base64,'+readFileSync(new URL(file,root)).toString('base64')
-const offline=html.replace(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"[^>]*>/g,(tag,rel,file)=>{
-  if(rel!=='icon'||!file.endsWith('.png')) return ''
-  return tag.replace(file,png(file))
-}).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
+const offline=html.replace('<!-- running version -->',changes[0]?.id.slice(0,7)||'')
+  .replace(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"[^>]*>/g,(tag,rel,file)=>{
+    if(rel!=='icon'||!file.endsWith('.png')) return ''
+    return tag.replace(file,png(file))
+  }).replace(/src="(icons\/[^"]+\.png)"/g,(_,file)=>'src="'+png(file)+'"')
 
 // Keep the portable edition's style blocks separate and parse the sprite table before the game.
 const inlineStyles=styles.map(css=>'<style>'+styleArt(css,true)+'</style>').join('\n')

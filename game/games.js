@@ -98,7 +98,7 @@ function labelGames() {
   translateTree($('#gameIntro p'),true)
   $('#gamesTitle').textContent=tr('Spielstände')
   translateTree(reportToggle,true)
-  translateTree($('#reportLink'),true)
+  translateTree(reportMenu,true)
   $('#showImprint').textContent=tr(legalTitle)
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#showAbout span').textContent=tr('Über das Spiel')
@@ -136,44 +136,9 @@ function printInterview() {
 }
 
 games.querySelector('#showAbout').onclick=()=>{
-  $('#copyLog').hidden=!gameId
   printInterview()
   aboutGame.showModal()
   aboutGame.querySelector('h1').focus({preventScroll:true})
-}
-aboutGame.onclose=()=>{
-  logRequest++
-  $('#logStatus').textContent=''
-  $('#logText').hidden=true
-  $('#logText').value=''
-}
-
-// Ignore clipboard results after dismissal or another attempt.
-let logRequest=0
-async function copyGameLog() {
-  if(!gameId) return
-  const source=state,report=factoryReport(source),request=++logRequest
-  let copied=true
-  try {
-    await navigator.clipboard.writeText(report)
-  } catch {
-    copied=false
-  }
-  if(request===logRequest&&state===source) return {copied,report}
-}
-
-// Only the full About dialog offers manual selection when clipboard access is denied.
-aboutGame.querySelector('#copyLog').onclick=async()=>{
-  const result=await copyGameLog()
-  if(!result||!aboutGame.open) return
-  const field=$('#logText')
-  $('#logStatus').textContent=tr(result.copied?'Protokoll kopiert.':'Bitte den markierten Text kopieren.')
-  field.hidden=result.copied
-  field.value=result.copied?'':result.report
-  if(!result.copied){
-    field.focus()
-    field.select()
-  }
 }
 
 // Keep the popup beside its button after moving or resizing the game menu.
@@ -183,7 +148,7 @@ function placeReportMenu() {
   const center=key.left+key.width/2-box.left-games.clientLeft
   const left=Math.max(6,Math.min(center-reportMenu.offsetWidth/2,games.clientWidth-reportMenu.offsetWidth-6))
   reportMenu.style.left=left+'px'
-  reportMenu.style.top=key.bottom-box.top-games.clientTop+games.scrollTop+9+'px'
+  reportMenu.style.setProperty('--popup-y',key.bottom-box.top-games.clientTop+games.scrollTop+9+'px')
   reportMenu.style.setProperty('--tip-x',center-left+'px')
 }
 new ResizeObserver(placeReportMenu).observe(games)
@@ -204,14 +169,21 @@ function setReportMenu(open) {
   $('#reportCopy').hidden=!gameId
   if(gameId) reportCopyState()
   placeReportMenu()
+  reportMenu.firstElementChild.scrollTop=0
 }
 reportToggle.onclick=event=>{
   setReportMenu(reportMenu.hidden)
   if(!reportMenu.hidden&&!event.detail) $('#reportLink').focus({preventScroll:true})
 }
+
+// Ignore clipboard results after dismissal or another attempt.
+let logRequest=0
 reportMenu.querySelector('#reportCopy').onclick=async()=>{
-  const result=await copyGameLog()
-  if(result) reportCopyState(result.copied)
+  if(!gameId) return
+  const source=state,report=factoryReport(source),request=++logRequest
+  let copied=true
+  try { await navigator.clipboard.writeText(report) } catch { copied=false }
+  if(request===logRequest&&state===source) reportCopyState(copied)
 }
 for(const event of ['pointerdown','focusin']) games.addEventListener(event,e=>{
   // WebKit can focus the dialog itself between pointerdown and click on a button.

@@ -554,14 +554,33 @@
       <button id="leaveGames">×</button>
     </div>
     <div id="reportMenu" role="group" aria-labelledby="reportToggle" hidden>
-      <a id="reportLink" href="https://github.com/sttts/factory/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><use href="#githubMark"/></svg>
-        <span>Fehler melden</span><b aria-hidden="true">↗</b>
-      </a>
-      <button id="reportCopy" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clipboardMark"/></svg>
-        <span aria-live="polite" aria-atomic="true"></span>
-      </button>
+      <div class="report-content">
+        <a id="reportLink" href="https://github.com/sttts/factory/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><use href="#githubMark"/></svg>
+          <span>Fehler melden</span><b aria-hidden="true">↗</b>
+        </a>
+        <button id="reportCopy" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffefc2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <rect x="3" y="6" width="15" height="16" rx="2" fill="#dc9b56"/>
+            <path d="M6 3H17L21 7V19H6Z" fill="#fffdf0"/>
+            <path d="M17 3V7H21M9 10H18M9 13H18M9 16H15"/>
+          </svg>
+          <span aria-live="polite" aria-atomic="true"></span>
+        </button>
+        <div id="reportBuild">
+          <div role="status" aria-atomic="true">
+            <span>Spielversion</span><code id="runningVersion" translate="no"><!-- running version --></code>
+            <span id="availableLabel" hidden>Verfügbare Version</span><code id="availableVersion" translate="no" hidden></code>
+            <small id="checkStatus" translate="no"></small>
+          </div>
+          <button id="checkRelease" aria-label="Nach Updates suchen" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 9a7 7 0 1 0-1.2 5M17 3v6h-6"/>
+            </svg>
+          </button>
+          <button id="viewRelease" data-intent="view" aria-controls="releaseNotes" aria-haspopup="dialog" hidden>Was ist neu?</button>
+        </div>
+      </div>
     </div>
     <div id="cover">
       <div id="boxArt" class="title-print" role="group" aria-label="Factory Tycoon Deluxe" tabindex="-1">
@@ -633,19 +652,9 @@
         </div>
       </section>
     </article>
-    <small id="logStatus" role="status" translate="no"></small>
-    <textarea id="logText" aria-label="Diagnoseprotokoll" readonly hidden translate="no"></textarea>
     <div class="registry-actions">
       <button id="backToMenu">Zurück</button>
       <button id="nextQuestion"><span>Nächste Frage</span><small translate="no"></small> ›</button>
-      <button id="copyLog" aria-label="Protokoll kopieren" hidden>
-        <svg id="clipboardMark" viewBox="0 0 24 24" aria-hidden="true" fill="#ffefc2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-          <rect x="3" y="6" width="15" height="16" rx="2" fill="#dc9b56"/>
-          <path d="M6 3H17L21 7V19H6Z" fill="#fffdf0"/>
-          <path d="M17 3V7H21M9 10H18M9 13H18M9 16H15"/>
-        </svg>
-        <span>Protokoll kopieren</span>
-      </button>
     </div>
   </dialog>
   <dialog id="releaseNotes" aria-labelledby="releaseTitle">
