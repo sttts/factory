@@ -58,7 +58,7 @@ export function privacyPage(read,html) {
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>
   <aside><h2>${t.controller}</h2>${address}<time datetime="${updated}">${t.updated} ${date}</time></aside>
   <div class="copy">${sections.replace('{choice}',menu?t.menu:t.paper)}</div>
-  <footer><a href="./">‹ ${t.home}</a><a href="#${id}">${t.top} ↑</a></footer>
+  <footer><a class="home" href="./">${t.home}</a><a href="#${id}">${t.top} ↑</a></footer>
 </article>`
   }).join('\n')
   return `<!doctype html>
@@ -77,7 +77,7 @@ export function privacyPage(read,html) {
 <body>
 <main>
   <header>
-    <img src="icons/android-192.png" width="46" height="46" alt="">
+    <img src="icons/android-192.png" width="28" height="28" alt="">
     <span>Factory Tycoon Deluxe</span>
     <nav>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -87,6 +87,7 @@ export function privacyPage(read,html) {
       </svg>
       <details><summary>Language</summary>${nav}</details>
     </nav>
+    <a class="home" href="./" title="${notices.en.home}" aria-label="${notices.en.home}">×</a>
   </header>
   ${pages}
 </main>
@@ -100,7 +101,18 @@ export function privacyPage(read,html) {
     picker.add(option)
   }
   document.querySelector('nav details').replaceWith(picker)
-  picker.onchange=()=>{location.hash=picker.value}
+  picker.onchange=()=>location.replace('#'+picker.value)
+
+  // The imprint opens a separate tab and sends only the site's origin. Keep a real
+  // link to the game for direct visits, script-free readers and blocked closes.
+  const closeKey=document.querySelector('header .home')
+  if(document.referrer===location.origin+'/' && window===window.top) {
+    for(const link of document.querySelectorAll('.home')) link.onclick=event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return
+      window.close()
+      if(window.closed) event.preventDefault()
+    }
+  }
 
   const pages=[...document.querySelectorAll('article')]
   const preferred=navigator.languages.map(tag=>tag.split('-')[0]).find(id=>pages.some(p=>p.id===id))
@@ -110,6 +122,8 @@ export function privacyPage(read,html) {
     const current=pages.find(p=>p.id===location.hash.slice(1))||initial
     picker.value=current.id
     picker.setAttribute('aria-label',picker.selectedOptions[0].dataset.label)
+    closeKey.title=current.querySelector('.home').textContent
+    closeKey.setAttribute('aria-label',closeKey.title)
     document.documentElement.lang=current.lang
     document.title=current.querySelector('h1').textContent+' · Factory Tycoon Deluxe'
   }

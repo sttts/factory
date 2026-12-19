@@ -1,6 +1,6 @@
 export default {
   language:'Italiano',title:'Informativa sulla privacy',controller:'Titolare del trattamento',updated:'Aggiornata il',
-  home:'Vai al gioco',top:'Torna in alto',
+  home:'Torna al gioco',top:'Torna in alto',
   summary:'I tuoi salvataggi restano in questo browser. Puoi giocare senza un account e senza pubblicità di terzi. Questa pagina non avvia il gioco né carica annunci.',
   local:[
     'Cosa memorizza il browser',

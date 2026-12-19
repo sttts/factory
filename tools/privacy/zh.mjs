@@ -1,6 +1,6 @@
 export default {
   language:'简体中文',title:'隐私声明',controller:'数据控制者',updated:'更新日期',
-  home:'进入游戏',top:'返回顶部',
+  home:'返回游戏',top:'返回顶部',
   summary:'你的存档保存在此浏览器中。无需注册账号，也无需看第三方广告就能玩游戏。打开本页不会启动游戏，也不会展示广告。',
   local:[
     '浏览器会保存什么',

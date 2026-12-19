@@ -1,6 +1,6 @@
 export default {
   language:'English',title:'Privacy notice',controller:'Data controller',updated:'Updated',
-  home:'Open game',top:'Back to top',
+  home:'Back to the game',top:'Back to top',
   summary:'Your saved games stay in this browser. You can play without an account or third-party ads. This page loads neither the game nor any ads.',
   local:[
     'What your browser saves',

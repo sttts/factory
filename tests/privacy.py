@@ -1,11 +1,11 @@
-"""Check the staged privacy notice without starting the game or reaching any provider."""
+"""Check the standalone privacy notice and the round trip from the packaged game."""
 import re
 import sys
 from base64 import b64decode
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 
 root = Path(__file__).resolve().parents[1]
@@ -63,6 +63,9 @@ def check(browser, width, javascript):
     assert header.evaluate('el => getComputedStyle(el).fontSize') == '17px'
     assert page.locator('header select, nav summary').evaluate('el => el.offsetHeight') >= (38 if touch else 28)
     assert page.locator('article:visible h1').evaluate('el => parseFloat(getComputedStyle(el).fontSize)') <= 24
+    close = header.locator('.home')
+    assert close.inner_text() == '×'
+    assert close.evaluate('el => el.offsetHeight === el.offsetWidth && el.offsetWidth') == (38 if touch else 26)
 
     # Visit every language through the controls a reader uses, including without JavaScript.
     headings = set()
@@ -80,6 +83,9 @@ def check(browser, width, javascript):
         page.wait_for_url(notice + '#' + code)
         expected = code
         article = page.locator('article:visible')
+        if javascript:
+            label = article.locator('.home').text_content()
+            assert close.get_attribute('title') == close.get_attribute('aria-label') == label
         assert article.get_attribute('id') == code, (width, javascript, code)
         assert article.get_attribute('lang') == ('zh-Hans' if code == 'zh' else code)
         assert article.locator('section').count() == 6 and '{choice}' not in article.inner_text()
@@ -103,6 +109,62 @@ def check(browser, width, javascript):
         assert not page.evaluate('storageAccess')
     assert not page.context.cookies()
     assert not failures, failures
+
+    # A direct visit has no game tab. The same key works as a link without scripts.
+    page.route('https://factory.test/', lambda route: route.fulfill(content_type='text/html', body='Game'))
+    (close.tap if touch else close.click)()
+    page.wait_for_url('https://factory.test/')
+    assert not failures, failures
+    page.close()
+
+
+def check_return(browser, width):
+    touch = width < 500
+    page = browser.new_page(viewport={'width': width, 'height': 820}, has_touch=touch, locale='de-DE',
+                            is_mobile=touch and browser.browser_type.name != 'firefox')
+    page.set_default_timeout(10000)
+    home = 'https://playftd.com/'
+    launches = []
+
+    # Keep both tabs on the packaged site and detect a second game launch.
+    def serve(route):
+        url = urlsplit(route.request.url)
+        if url.netloc != 'playftd.com':
+            return route.abort()
+        name = url.path.lstrip('/') or 'index.html'
+        if name == 'index.html':
+            launches.append(route.request.url)
+        return route.fulfill(path=site / name)
+
+    page.context.route('**/*', serve)
+    page.goto(home + '?test=imprint', wait_until='domcontentloaded', timeout=60000)
+    button = page.locator('#showImprint')
+    (button.tap if touch else button.click)()
+    link = page.locator('#privacyLink')
+    with page.expect_popup() as popup:
+        (link.tap if touch else link.click)()
+    policy = popup.value
+    policy.wait_for_url(home + 'privacy.html#de')
+    assert policy.evaluate('window.opener === null')
+    close = policy.locator('header .home')
+    assert close.get_attribute('title') == 'Zurück zum Spiel'
+    policy.locator('header select').select_option('fr')
+    policy.wait_for_url(home + 'privacy.html#fr')
+
+    # Firefox can close the target before Playwright acknowledges the final input.
+    with policy.expect_event('close', timeout=5000):
+        try:
+            if touch:
+                close.tap()
+            else:
+                close.press('Enter')
+        except Error:
+            if not policy.is_closed():
+                raise
+    assert launches == [page.url] and page.context.pages == [page]
+    assert page.locator('#imprint[open]').is_visible() and link.is_visible()
+    page.locator('#closeImprint').click()
+    assert page.locator('#games[open]').is_visible()
     page.close()
 
 
@@ -113,4 +175,6 @@ with sync_playwright() as pw:
             for width in (320, 390, 1366):
                 for javascript in (False, True):
                     check(browser, width, javascript)
-            print(engine.name, 'privacy notice in seven languages with and without JavaScript OK')
+            for width in (390, 1366):
+                check_return(browser, width)
+            print(engine.name, 'seven-language privacy notice, direct entry and return to the game OK')
