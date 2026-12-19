@@ -142,6 +142,21 @@ function personalOrder(order) {
   return order?.source==='manual'&&!order.internal&&!order.standing
 }
 
+// Only identified external orders count. The opening contract and both its collections stay out.
+function followUpOrder(order) {
+  return !order.internal&&!order.instalment&&['manual','hilde','manager','auto','standing'].includes(order.source)
+}
+
+function workshopPayments(s,limit=3) {
+  const rows=s.settlements.rows.filter(followUpOrder)
+
+  // Keep the cash intervals contiguous even if a late opening invoice lands between two follow-ups.
+  return rows.slice(0,limit).map((r,i)=>{
+    const before=rows[i+1]?.operating??r.before
+    return r.before===before?r:{...r,before}
+  })
+}
+
 // Only the personal view uses the longer intervals. The cash book retains every ordinary boundary.
 function personalPayments(s,limit=Infinity) {
   const b=s.settlements

@@ -306,22 +306,27 @@ for(const product of [0,1,9,16]) test('only cart loading and dispatch change the
   assert.deepEqual([...results],[2,15,1,1,0,false,false,false])
 })
 
-for(const product of [0,1,9,16]) test('three automated receipts cannot make the owner’s decision for '+product,()=>{
+for(const product of [0,1,9,16]) test('Hilde can finish the workshop without claiming personal decisions for '+product,()=>{
   const results=run(`
     let s=startShift(undefined,${product})
     arrangeWorkshop(s,0)
     s.guidance={...newGuidance(true),quiet:explorationSeconds}
-    s.autoBuy=s.autoOrder=true
-    for(const o of s.presses) o.auto=true
-    let afterDispatch
+    s.firstDesk=0
+    startRoutines(s,true)
+    let afterDispatch,progress
     for(let i=1;i<=60*2700&&!s.lost;i++) {
       tick(s,step/secondsPerDay)
       if(s.deliveries&&!afterDispatch) afterDispatch=JSON.stringify(s.guideTarget)
       if(i===54001) s=deserialize(serialize(s))
-      if(s.settlements.rows.length>=3) break
+      if(s.settlements.rows.length===3&&!progress) {
+        progress=[careerDone(s,'chapter1'),afterDispatch===JSON.stringify(s.guideTarget),selectedGoal(s).key,selectedGoal(s).score]
+      }
+      if(careerDone(s,'chapter1')) break
     }
-    ;[s.settlements.rows.length===3,s.purchasesLearned||0,!!s.careerChoice,
-      careerDone(s,'chapter1'),afterDispatch===JSON.stringify(s.guideTarget),selectedGoal(s).key,selectedGoal(s).score]
+    s=deserialize(serialize(s))
+    ;[...progress,s.purchasesLearned||0,!!s.careerChoice,personalWindow(s).length,
+      routineStatus(s).count,'firstDesk' in s,activeChapter(s),s.achievements.paidStreak.source,
+      s.achievements.paidStreak.net===paidWindow(s,workshopPayments(s))]
   `)
-  assert.deepEqual([...results],[true,0,false,false,true,'order',''])
+  assert.deepEqual([...results],[false,true,'paidStreak','2 / 3',0,false,0,3,false,1,'hilde',true])
 })

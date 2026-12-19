@@ -10,7 +10,7 @@ Goal buttons open the ordinary controls and briefly mark how to find them again.
 
 | Chapter | What the player should understand |
 | --- | --- |
-| [First profits](../CONCEPT.md#1-first-profits) | Why three orders chosen personally can show positive margins and still leave a cash shortfall |
+| [First profits](../CONCEPT.md#1-first-profits) | Why three follow-up orders can show positive margins and still leave a cash shortfall |
 | [Standing on our own feet](../CONCEPT.md#2-standing-on-our-own-feet) | How to enable the routines, protect payroll, fund a discovery and put a new part to work |
 | [The growing business](../CONCEPT.md#3-the-growing-business) | How a changeover differs from two profitable lines and how to measure earned growth. The buffer lesson is optional |
 | [From one factory to a group](../CONCEPT.md#4-from-one-factory-to-a-group) | How a second works earns its keep through external sales or purchases it saves elsewhere |

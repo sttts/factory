@@ -528,16 +528,16 @@ test('an earned reserve is kept as a certificate after a withdrawal, never offer
   for(const row of results) assert.deepEqual([...row],[false,90,0,true,false,false])
 })
 
-test('the workshop opens its lesson and the forecast uses only the next personal invoice',()=>{
+test('the workshop opens its lesson and forecasts the next follow-up invoice regardless of who took it',()=>{
   const results=run(`
     const s=startShift()
     s.accounts=[{month:1,name:'K',product:0,amount:110,mainMargin:11}]
     ensureLot(s,s.accounts[0],'manual')
     chooseAmbition(s,'paidStreak')
-    const datesForChapter=()=>{
+    const datesForChapter=(customer='K')=>{
       const choices=careerOptions(s)
       const {bill}=nextCashTarget(s,true)
-      if(bill.customer!=='K'||bill.due!==1||choices.has('paidCash')) throw Error('Wrong payment')
+      if(bill.customer!==customer||bill.due!==1||choices.has('paidCash')) throw Error('Wrong payment')
       return [bill.count===3&&bill.net>0,milestoneRoute(s,'paidStreak',choices).action]
     }
     const checks=datesForChapter()
@@ -550,9 +550,9 @@ test('the workshop opens its lesson and the forecast uses only the next personal
     chooseAmbition(s,'layout')
     s.accounts[0].mainMargin=-1
     s.accounts.unshift({month:1,name:'A',product:0,amount:110,mainMargin:20,source:'auto'})
-    checks.push(...datesForChapter())
+    checks.push(...datesForChapter('A'))
     book(s,-350,'Löhne','payroll')
-    checks.push(...datesForChapter())
+    checks.push(...datesForChapter('A'))
     checks
   `)
   assert.deepEqual([...results],[false,'goalOpen',false,'goalOpen',true,'goalOpen',

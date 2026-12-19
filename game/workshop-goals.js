@@ -6,7 +6,7 @@ function workshopBanner() {
 }
 
 function workshopProgress(s) {
-  return '<section class="workshop-progress">'+workshopBanner()+personalReceipts(s)+'</section>'
+  return '<section class="workshop-progress">'+workshopBanner()+workshopReceipts(s)+'</section>'
 }
 
 // A different next action never changes the picture of a pinned goal.
@@ -98,7 +98,7 @@ function workshopEstimate(s) {
 }
 
 function workshopReview(s) {
-  const entry=orderEntries(s).find(e=>personalOrder(e.order))
+  const entry=orderEntries(s).find(e=>followUpOrder(e.order))
   if(!entry||workshopInvoice(s)) return ''
   const {order}=entry
   const label=entry.stage==='queued'?'Warteliste':entry.stage==='pickup'?'Wartet auf Abholung':'Noch zu verladen'

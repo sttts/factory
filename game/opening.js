@@ -243,11 +243,11 @@ function workshopAdvice(s,goal,step,card) {
   const pick=button('Auftrag selbst wählen','reviewOffer:'+s.product)
   const show=(icon,tip,...actions)=>card(icon,goal.title,tip,actions,'','',step)
   if(step==='order') {
-    const automatic=s.autoOrder||supervision(s,0,'sales')
-    const tip=automatic?'Nur selbst gewählte Aufträge zählen. Du kannst den nächsten selbst annehmen.':
-      goal.key==='paidStreak'?'Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?':
-      'Vergleiche Gewinn, Lieferfrist und den Geldbedarf bis zur Zahlung.'
-    return show('cargo',tip,pick,automatic?button('Vertrieb','guideAuto:sales'):link('Zahlungskalender','cash'))
+    if(automaticSales(s))
+      return show('cargo','Auch automatisch gewählte Folgeaufträge zählen. Du kannst jederzeit selbst einen Auftrag annehmen.',
+        link('Auftragsbuch','order'),button('Vertrieb','guideAuto:sales'))
+    const tip=goal.key==='paidStreak'?workshopCashTip:'Vergleiche Gewinn, Lieferfrist und den Geldbedarf bis zur Zahlung.'
+    return show('cargo',tip,pick,link('Zahlungskalender','cash'))
   }
   if(step==='supply') {
     const market=button('Lieferanten vergleichen','followGoal:vendors')
@@ -263,7 +263,7 @@ function workshopAdvice(s,goal,step,card) {
     return show('machines',tip,button('Wartung prüfen','followGoal:care-'+machineKey(o)),link('Auftragsbuch','order'))
   }
 
-  // Show the actual due date of the owner's next invoice, even if another customer pays first.
+  // Show the actual due date of the next follow-up invoice.
   const invoice=workshopInvoice(s)
   const ledger=link('Kassenbuch','account')
   if(invoice) return show('cargo','Die Ware ist beim Kunden. Die Rechnung ist noch offen.',link('Zahlungskalender','cash'),pick,ledger)

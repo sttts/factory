@@ -89,6 +89,7 @@ function secondProduct(s) {
   return s.skills.find(id=>id!==0&&id!==s.foundingProduct)
 }
 
+const workshopCashTip='Bleibt über drei vollständig bezahlte Folgeaufträge insgesamt Geld übrig? Der Gründungsauftrag zählt nicht.'
 const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestellen',care:'Maschine warten'}
 
 // Save identifiers, never the translated headline, current quote or an object reference.
@@ -217,10 +218,10 @@ function workshopDrive(s) {
   return workshopMotors(s).find(o=>o.health<25&&!careEnabled(s,o)&&!o.stopped&&!(o.buildUntil>s.time)&&!serviceIssue(s,o))||null
 }
 function workshopInvoice(s) {
-  return s.accounts.reduce((a,b)=>personalOrder(b)&&(!a||b.month<a.month)?b:a,null)
+  return s.accounts.reduce((a,b)=>followUpOrder(b)&&(!a||b.month<a.month)?b:a,null)
 }
 function workshopOrder(s) {
-  return orderEntries(s).find(e=>personalOrder(e.order))?.order||null
+  return orderEntries(s).find(e=>followUpOrder(e.order))?.order||null
 }
 
 // The first cartload marks the handover from following the order to improving the passage.
@@ -243,7 +244,7 @@ function workshopStep(s,goal=s.guideTarget) {
   if(!['layout','choice','paidStreak'].includes(goal.key)) return ''
   if(goal.key==='layout') return goal.step||passageLesson(s).step
   const order=workshopOrder(s)
-  if(!order&&goal.key==='paidStreak'&&paidWindow(s,personalWindow(s))<=0) return 'cash'
+  if(!order&&goal.key==='paidStreak'&&paidWindow(s,workshopPayments(s))<=0) return 'cash'
   return workshopAction(s,order)
 }
 function workshopAction(s,order) {
@@ -253,11 +254,11 @@ function workshopAction(s,order) {
   return order&&!lessonSatisfied(s,'care')&&workshopDrive(s)?'care':'review'
 }
 
-// After the first personal payment, buying, service and the next offer are actions within the same three-order run.
+// Follow the receipts once invoiced. Delegation never earns credit for a manual lesson.
 function workshopFocus(s) {
-  if(personalWindow(s).length||workshopInvoice(s)) return 'paidStreak'
+  if(workshopPayments(s).length||workshopInvoice(s)) return 'paidStreak'
   const action=workshopAction(s,workshopOrder(s))
-  return action==='review'||action==='order'&&lessonSatisfied(s,'order')?'paidStreak':action
+  return action==='review'||action==='order'&&(automaticSales(s)||lessonSatisfied(s,'order'))?'paidStreak':action
 }
 function currentGoalKey(s) {
   const key=s.guideTarget.key
@@ -600,7 +601,8 @@ function restoreCareer(s,fail) {
     if(s.lastBill?.source==='opening'||s.job?.source==='opening'&&(s.cart.load||s.waiting||packedOnLine(s,s.job)))
       recordWorkshopLesson(s,'flow')
     if(openDoorCount(s)>1&&(!s.talks||careerDone(s,'stagger'))) recordWorkshopLesson(s,'layout')
-    if(s.routines?.counts.sales||s.careerChoices?.order||workshopOrder(s)||workshopInvoice(s)||personalWindow(s).length)
+    if(s.routines?.counts.sales||s.careerChoices?.order||orderEntries(s).some(e=>personalOrder(e.order))||
+       s.accounts.some(personalOrder)||personalWindow(s).length)
       recordWorkshopLesson(s,'order')
     if(s.routines?.counts.technical) {
       const machines=[...s.presses,...s.objects,...s.lines]

@@ -458,14 +458,14 @@ def play(browser, touch):
         js('state.autoOrder=true;updateUI(true)')
         # The free staggered breaks already earned a profit month from the rush order.
         assert js("!!state.achievements.profit")
-        goal('order', 'reviewOffer:0')
+        goal('paidStreak', 'panel:order')
         click('#win-guide [data-fold=guide-stages] > summary')
         click('#win-guide .guide-page [data-action="panel:cash"]')
     else:
         # The first shipment now covers the early research. Check the debit shortcut in a copy with one extra bill.
         assert js('state.money>0 && state.money<72 && state.money===bankAmount(200+state.ledger.reduce((n,b)=>n+b.amount,0))')
         assert not page.locator('#notifications [data-event=debit]').count()
-        goal('order', 'reviewOffer:0')
+        goal('paidStreak', 'followGoal:order-2')
         js("""()=>{
             window.beforeRepair=state
             state=deserialize(serialize(state))
@@ -492,7 +492,7 @@ def play(browser, touch):
     assert all(value not in guide.inner_text() for value in ('Zahlung erhalten', '+360', '+288', '+72'))
     assert js("""state.achievements.receipt.amount===72 && state.settlements.rows.length===1 &&
         state.settlements.rows[0].qty===120 && state.settlements.rows[0].proceeds===36000""")
-    assert js("nextGuideGoal(state).key==='order' && personalWindow(state).length===0")
+    assert js("nextGuideGoal(state).key==='paidStreak' && !personalWindow(state).length && !workshopPayments(state).length")
     capture('receipt')
     if touch:
         # Reserve only one repeat. Wait a full month after the receipt before investing.
@@ -653,8 +653,8 @@ def play(browser, touch):
         advance(900)
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
         assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
-            personalWindow(state).length===0 && state.settlements.rows.length>=3""")
-        goal('order', 'reviewOffer:0')
+            personalWindow(state).length===0 && state.settlements.rows.length===3 && workshopPayments(state).length===2""")
+        goal('paidStreak', 'followGoal:order-4')
         career()
         assert js("activeChapter(state)===0 && !careerOptions(state).has('invention')")
 

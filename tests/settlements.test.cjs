@@ -200,10 +200,11 @@ test('personal receipts outlast the cash history and the first certificate keeps
     const current=[personalWindow(s).length,personalWindow(s)[0].margin]
     for(let i=0;i<4;i++) pay(20,1)
     wait()
-    ;[...before,initial,proof.payments.map(r=>r.lotId).join()===winners,...current,
+    const mixed=[first.lotId+2,first.lotId+1,first.lotId].join()
+    ;[...before,initial,proof.payments.map(r=>r.lotId).join()===mixed,proof.net,...current,
       personalWindow(s).length,s.settlements.olderPersonal.length,JSON.stringify(proof)===JSON.stringify(s.achievements.paidStreak)]
   `)
-  assert.deepEqual([...results],[2,24,6000,true,true,true,3,0,3,3,true])
+  assert.deepEqual([...results],[2,24,6000,true,true,true,5900,3,0,3,3,true])
 })
 
 test('an automatic sale cannot erase payroll when the prior personal receipt leaves the archive',()=>{
@@ -226,7 +227,7 @@ test('an automatic sale cannot erase payroll when the prior personal receipt lea
     result.push(s.achievements.paidStreak.net)
     result
   `)
-  assert.deepEqual([...results],[-6900,false,-6900,false,1000,-8900,33000])
+  assert.deepEqual([...results],[-6900,true,-6900,true,1000,-8900,3000])
 })
 
 test('legacy history without a provable opening balance cannot invent a win at reload',()=>{
@@ -238,14 +239,19 @@ test('legacy history without a provable opening balance cannot invent a win at r
       pay(1,1,'auto')
       pay(10,2)
       pay(10,2)
+      book(s,-31,'Löhne','payroll')
       pay(10,2)
-      for(let i=0;i<${archive?30:21};i++) pay(10,2,'hilde')
+      for(let i=0;i<${archive?30:21};i++) {
+        book(s,-11,'Löhne','payroll')
+        pay(10,2,'hilde')
+      }
       const b=s.settlements
       if(!${archive}) delete b.olderPersonal
       for(const row of b.olderPersonal||b.rows) delete row.personalBefore
       s=deserialize(serialize(s))
       const result=[!!s.achievements.chapter1,personalWindow(s).length]
       for(let i=0;i<3;i++) {
+        book(s,-1,'Löhne','payroll')
         pay(1,1,'hilde')
         s=deserialize(serialize(s))
         if(s.achievements.chapter1) throw Error('A missing balance turned into a profit')

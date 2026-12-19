@@ -317,7 +317,7 @@ def play(browser, width, options):
     activate(profit.locator('summary'))
     assert profit.locator('.row b').all_inner_texts() == js('[90,70,20].map(unitMark)'), profit.inner_text()
 
-    # An automatic receipt between two personal wins and an earlier automatic invoice cannot take a slot.
+    # Mix both sources. A founding receipt cannot take a slot and the earliest real invoice comes next.
     two = idle + """
         s.time=15
         function invoice(name,product,margin,month=0,source='manual') {
@@ -326,15 +326,15 @@ def play(browser, width, options):
             if(month) s.accounts.push(a)
             else settleCustomer(s,a)
         }
+        invoice('Gründung',1,-3,0,'opening')
         invoice('Meinert',1,14)
-        invoice('Koch',1,-3,0,'auto')
-        invoice('Stahl',0,3)
+        invoice('Stahl',0,3,0,'hilde')
     """
-    show('review', two + "invoice('Koch',1,5,1,'auto');invoice('Eisen',1,10,2);", label='pending')
+    show('review', two + "invoice('Koch',1,10,1,'auto');invoice('Eisen',1,5,2);", label='pending')
     assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '']
     assert receipts.locator('.open-receipt').count() == 1
-    assert 'Eisen' in receipts.inner_text() and 'Jan 1951' in receipts.inner_text()
-    assert 'Koch' not in receipts.inner_text()
+    assert 'Koch' in receipts.inner_text() and 'Dez 1950' in receipts.inner_text()
+    assert 'Eisen' not in receipts.inner_text() and 'Gründung' not in receipts.inner_text()
     amounts = ['12', '24', '12', '24 M', '35 M', '28 M', '+14 M', '+3 M', '+10 M']
     check_figures(picture, amounts)
     assert not picture.locator('.order-estimate').count()
@@ -364,11 +364,11 @@ def play(browser, width, options):
     assert guide.locator('.workshop-progress').inner_html() == progress
     check_figures(picture, amounts)
 
-    show('cash', two + "book(s,-168,'Löhne','payroll');invoice('Eisen',1,0);", label='loss')
+    show('cash', two + "book(s,-130,'Löhne','payroll');invoice('Eisen',1,0);", label='loss')
     assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '✕']
     assert '✓' not in receipts.locator('figcaption').inner_text()
     assert receipts.locator('.receipt-bars .negative').count() == 1
-    assert js('paidWindow(state,personalWindow(state))') == -1600
+    assert js('paidWindow(state,workshopPayments(state))') == -1600
     assert '54,01' in guide.inner_text()
     check_figures(picture, ['12', '24', '12', '24 M', '35 M', '38 M', '+14 M', '+3 M', '0 M'])
     for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
@@ -379,9 +379,9 @@ def play(browser, width, options):
         assert ('Anzahl' in labels) == (lang == 'de'), (lang, labels)
 
     # Three paid invoices with positive margins and exactly zero operating cash still earn no check.
-    show('cash', two + "book(s,-152,'Löhne','payroll');invoice('Eisen',1,12);", label='even')
+    show('cash', two + "book(s,-114,'Löhne','payroll');invoice('Eisen',1,12);", label='even')
     js('state=deserialize(serialize(state));updateUI(true)')
-    assert js('paidWindow(state,personalWindow(state))') == 0
+    assert js('paidWindow(state,workshopPayments(state))') == 0
     assert receipts.locator('span > i').all_text_contents() == ['✓', '✓', '✕']
     assert '✕ Betrieb ausgeglichen' in receipts.locator('figcaption').inner_text()
     activate(guide.locator('[data-action="panel:career"]').first)

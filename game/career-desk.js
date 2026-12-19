@@ -61,7 +61,7 @@ function conditionMark(done,failed=false,part=0) {
 
 function lessonProgress(s,key) {
   switch(key) {
-    case 'paidStreak':return personalWindow(s).length/3
+    case 'paidStreak':return workshopPayments(s).length/3
     case 'reserve':return reserveStatus(s).days/(3*MONTH)
     case 'routines':return routineStatus(s).count/3
     case 'invention':return s.research?researchProgress(s):0
@@ -83,7 +83,7 @@ function careerMilestones(s,index,choices) {
       '</span><b>'+requirementValue(s,key)+'</b><em>›</em>','panel:lab')
     const done=lessonSatisfied(s,key)||closed&&c.key!=='chapter5'
     const works=key==='siteProfit'&&!done?siteProgress(s):null
-    const net=key==='paidStreak'?paidWindow(s,personalWindow(s)):works?.delivery?works.total:null
+    const net=key==='paidStreak'?paidWindow(s,workshopPayments(s)):works?.delivery?works.total:null
     const missed=net!=null&&net<=0
     let value=missed&&key==='paidStreak'?cashStatus(net):requirementValue(s,key)
     const part=done?1:lessonProgress(s,key)
@@ -107,7 +107,7 @@ const goalStories={
   order:['hand','Wähle selbst, für wen du als Nächstes produzierst.'],
   supply:['stock','Bestelle das fehlende Material, bevor der Vorrat ausgeht.'],
   care:['machine','Plane die Wartung, bevor die Maschine ausfällt.'],
-  paidStreak:['cash','Wähle drei Aufträge selbst. Bleibt nach der dritten Zahlung insgesamt Geld übrig?'],
+  paidStreak:['cash',workshopCashTip],
   routines:['hand','Automatisiere Einkauf, Folgeaufträge und Wartung.'],
   reserve:['cash','Halte die Rücklage drei Monate lang ohne Unterbrechung.'],
   modernize:['machine','Baue eine Maschine aus und fertige damit das erste gute Teil.'],

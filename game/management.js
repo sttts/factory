@@ -433,6 +433,15 @@ function setLocalCare(s,drive,enabled) {
   if(supervision(s,0,'technical')) drive.careLead=false
   else delete drive.careLead
 }
+
+// A founding choice is just a shortcut to the three existing switches. No director or ongoing mode.
+function startRoutines(s,enabled) {
+  s.autoBuy=s.autoOrder=enabled
+  for(const drive of serviceDrives(s)) setLocalCare(s,drive,enabled)
+  delete s.firstDesk
+  checkIndependence(s)
+}
+
 function careAuthority(s,drive) {
   return (drive.careLead??(drive.auto!==false))?supervision(s,0,'technical'):0
 }

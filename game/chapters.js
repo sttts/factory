@@ -88,12 +88,13 @@ function noteCareerChoice(s,key,facts) {
 function careerPayments(rows) {
   return rows.map(({lotId,paid,product,customer,qty,cost,margin,line})=>({lotId,paid,product,customer,qty,cost,margin,line}))
 }
-function personalCashFacts(s,rows) {
+function workshopCashFacts(s,rows) {
   const net=paidWindow(s,rows)
   if(!(net>0)) return
   const [last]=rows
-  const payments=careerPayments(rows).map((r,i)=>({...r,change:paymentChange(rows[i])}))
-  return {product:last.product??s.product,customer:last.customer??'',source:'manual',qty:3,net,payments}
+  const payments=careerPayments(rows).map((r,i)=>({...r,source:rows[i].source,change:paymentChange(rows[i])}))
+  const source=rows.every(r=>r.source===last.source)?last.source:'mixed'
+  return {product:last.product??s.product,customer:last.customer??'',source,qty:3,net,payments}
 }
 function onCareerSettlement(s,row) {
   const {lotId,product,customer,line,margin}=row
@@ -107,8 +108,8 @@ function onCareerSettlement(s,row) {
   }
 
   // The final lesson itself closes the workshop. No margin, month or reserve check follows it.
-  if(personalOrder(row)&&!careerDone(s,'paidStreak')) {
-    const facts=personalCashFacts(s,personalWindow(s))
+  if(followUpOrder(row)&&!careerDone(s,'paidStreak')) {
+    const facts=workshopCashFacts(s,workshopPayments(s))
     if(facts) {
       careerFirst(s,'paidStreak',facts)
       careerFirst(s,'chapter1',subject)
@@ -142,12 +143,15 @@ function closingChanged(s) {
 }
 
 // Count effective settings, not the switch hidden behind an advisory mandate.
+function routineEnabled(s,role,value) {
+  const mode=supervision(s,0,role)
+  return mode?mode===2:!!value
+}
+function automaticSales(s) {
+  return routineEnabled(s,'sales',s.autoOrder)
+}
 function routineStatus(s) {
-  const enabled=(role,value)=>{
-    const mode=supervision(s,0,role)
-    return mode?mode===2:!!value
-  }
-  const buy=enabled('buying',s.autoBuy),orders=enabled('sales',s.autoOrder)
+  const buy=routineEnabled(s,'buying',s.autoBuy),orders=automaticSales(s)
   const tools=workshopMotors(s).filter(o=>!(o.buildUntil>s.time))
   const missing=tools.filter(o=>!careEnabled(s,o)||careAuthority(s,o)===1)
   const total=tools.length,maintained=total-missing.length
@@ -158,8 +162,7 @@ function routineStatus(s) {
 // Evaluate the final state of an action or a tick. The reserve clock also runs between statements.
 function checkIndependence(s,force=false) {
   if(s.trial||s.design||s.lost) return
-  if(!careerDone(s,'routines')&&(s.autoBuy||supervision(s,0,'buying')===2)&&
-    (s.autoOrder||supervision(s,0,'sales')===2)) {
+  if(!careerDone(s,'routines')&&routineEnabled(s,'buying',s.autoBuy)&&automaticSales(s)) {
     const {count,total}=routineStatus(s)
     if(count===3) careerFirst(s,'routines',{qty:total})
   }

@@ -223,12 +223,12 @@ function migrateFifthEdition(s) {
 }
 
 // Earlier editions counted every profitable payment. Keep awarded chapters and archive other company runs.
-function restorePersonalStreak(s) {
+function restoreWorkshopStreak(s) {
   const prior=s.achievements?.paidStreak
   if(s.trial||s.design||s.achievements?.chapter1) return
 
-  // Find the earliest documented run, even if a later loss ended it. Missing signatures prove nothing.
-  const rows=personalPayments(s)
+  // Backfill the earliest documented run. Never infer missing lots from an old manual-only archive.
+  const rows=workshopPayments(s,Infinity)
   const index=rows.findLastIndex((r,i)=>paidWindow(s,rows.slice(i,i+3))>0)
   const wins=index<0?[]:rows.slice(index,index+3)
   if(prior&&!prior.payments?.every((p,i)=>p.lotId===wins[i]?.lotId)) {
@@ -241,7 +241,7 @@ function restorePersonalStreak(s) {
   const events=s.achievements??={}
   const time=wins[0].paid
   const facts={time,month:Math.floor(time/MONTH),site:0,companyName:events.paidStreak?.companyName||s.identity?.companyName||'FACTORY AG'}
-  const proof=personalCashFacts(s,wins)
+  const proof=workshopCashFacts(s,wins)
   events.paidStreak={...facts,...events.paidStreak,...proof,key:'paidStreak'}
   events.chapter1={...facts,product:proof.product,customer:proof.customer,key:'chapter1'}
   if(s.guideTarget?.key==='paidStreak') chooseAmbition(s,'auto')
@@ -312,7 +312,7 @@ function decodeSave(text) {
   restoreCareer(data.state,fail)
   restorePackingTrial(data.state)
   validateChapters(data.state,fail)
-  restorePersonalStreak(data.state)
+  restoreWorkshopStreak(data.state)
   adoptStandards(data.state)
   if(automaticStepOver(data.state,data.state.guideTarget)) chooseAmbition(data.state,'auto')
 

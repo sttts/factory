@@ -61,10 +61,13 @@ function careerOptions(s) {
       case 'order':case 'supply':case 'care':
         if(key!==workshopFocus(s)||passageAvailable(s)) continue
         break
-      case 'paidStreak':
-        if(!personalWindow(s).length&&!workshopOrder(s)&&!workshopInvoice(s)) continue
-        option.score=paymentProgress(s,personalWindow(s)).score
+      case 'paidStreak': {
+        const paid=workshopPayments(s)
+        if(!paid.length&&!workshopOrder(s)&&!workshopInvoice(s)&&
+           (!automaticSales(s)||passageAvailable(s))) continue
+        option.score=paymentProgress(s,paid).score
         break
+      }
       case 'invention':
         option.tech=workshopResearch(s)
         if(option.tech==null) continue
@@ -389,7 +392,7 @@ function receiptPictures(rows,label,cash=false,pending=[]) {
   })
   const empty='<span class="unpaid" aria-hidden="true"></span>'.repeat(3-paid.length-waiting.length)
   const chart=cash&&paid.length===3?receiptBars(values):''
-  const figures=cash==='personal'?receiptBreakdown([...paid,...open]):''
+  const figures=cash==='workshop'?receiptBreakdown([...paid,...open]):''
   const cards='<div class="receipt-goods">'+pictures+waiting.join('')+empty+'</div>'
   return '<figure class="receipt-pictures'+(figures?' itemized':'')+'">'+
     (figures?'<section class="receipt-orders">'+cards+figures+'</section>':cards)+chart+
@@ -400,11 +403,11 @@ function cashStatus(net) {
   return net<0?'Betrieb im Minus':net>0?'Betrieb im Plus':'Betrieb ausgeglichen'
 }
 
-// Only known personal orders get an illustration. The next payment can be months after dispatch.
-function personalReceipts(s) {
-  const paid=personalWindow(s)
-  const invoices=s.accounts.filter(personalOrder).sort((a,b)=>a.month-b.month)
-  const orders=orderEntries(s).filter(e=>personalOrder(e.order))
+// Only known follow-up orders get an illustration. The next payment can be months after dispatch.
+function workshopReceipts(s) {
+  const paid=workshopPayments(s)
+  const invoices=s.accounts.filter(followUpOrder).sort((a,b)=>a.month-b.month)
+  const orders=orderEntries(s).filter(e=>followUpOrder(e.order))
   const pending=[...invoices,...orders.map(e=>e.order)].filter(o=>products[o.product])
   const invoice=invoices[0]
   let note=invoice?invoice.name+' · Erwartet im '+dateAt(invoice.month):
@@ -416,12 +419,12 @@ function personalReceipts(s) {
     const status=cashStatus(net)
     note='<b class="'+(net<=0?'loss':'gain')+'">'+(net>0?'✓':'✕')+' <span>'+status+'</span></b>'+(note?'<small>'+note+'</small>':'')
   }
-  return receiptPictures(paid,note,'personal',pending)
+  return receiptPictures(paid,note,'workshop',pending)
 }
 
 // Match the original estimate by lot. A later order for the same product can have different terms.
-function personalLedger(s) {
-  const rows=personalWindow(s)
+function workshopLedger(s) {
+  const rows=workshopPayments(s)
   const evidence=rows.map(r=>{
     const estimate=s.lastBill?.lotId===r.lotId&&s.lastBill.estimate
     return '<b>'+receiptSummary(r)+'</b>'+row(cashDate(Math.floor(r.paid),3),signedCents(r.proceeds))+paymentCosts(r)+
@@ -461,7 +464,7 @@ function certificateDetail(s,e,scope='album') {
     if(streak?.net>0) {
       const first=wins.at(-1)
       const name=[first.customer,products[first.product]?.name].filter(Boolean).join(' · ')
-      story=paragraph(name)+receiptPictures(wins,'✓ <span>Betrieb über drei Zahlungen</span> · <b>'+signedCents(streak.net)+'</b>','personal')
+      story=paragraph(name)+receiptPictures(wins,'✓ <span>Betrieb über drei Zahlungen</span> · <b>'+signedCents(streak.net)+'</b>','workshop')
       if(c) detail+=wins.map(r=>paymentEvidence(r)+row('Betrieb seit voriger Zahlung',signedCents(r.change))).join('')
     } else if(wins?.length) {
       const first=wins.at(-1)
@@ -507,7 +510,7 @@ function paymentReport(s) {
       button('Angebot ansehen','reviewOffer:'+outlook.product),link('Zahlungskalender','cash'))):''
   const guide=settled<=0?'Drei Margen zahlen noch keine Löhne. Prüfe die Kosten bis zum Geldeingang.':
     'Die Marge gehört zum Auftrag. Beim Betrieb zählen alle Ein- und Auszahlungen aus dem laufenden Geschäft.'
-  const body=paragraph(guide)+row(guideTitles.paidStreak,paymentProgress(s,personalWindow(s)).score)+
+  const body=paragraph(guide)+row(guideTitles.paidStreak,paymentProgress(s,workshopPayments(s)).score)+
     (rows.length?rows.map(r=>paymentEvidence(r,true)).join(''):paragraph('Noch keine bezahlten Aufträge.'))+
     row('Betrieb über drei Zahlungen',signedCents(settled))+
     (later?row('Schon gebucht seit letzter Zahlung',signedCents(later)):'')+forecast+
@@ -522,7 +525,7 @@ function requirementValue(s,key) {
   const e=s.achievements?.[key]
   if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
-    case 'paidStreak':return paymentProgress(s,personalWindow(s)).score
+    case 'paidStreak':return paymentProgress(s,workshopPayments(s)).score
     case 'routines':return routineStatus(s).count+' / 3'
     case 'reserve':return Math.floor(reserveStatus(s).days/MONTH)+' / 3'
     case 'invention':return s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
@@ -546,15 +549,15 @@ function chapterChecklist(s,c) {
 }
 
 // The oldest contribution drops out. A receipt due at opening comes before that month's payroll.
-function nextCashTarget(s,personal=false) {
-  const rows=personal?personalWindow(s):s.settlements.rows.slice(0,3)
-  const invoice=personal?workshopInvoice(s):s.accounts.reduce((a,b)=>!a||b.month<a.month?b:a,null)
+function nextCashTarget(s,workshop=false) {
+  const rows=workshop?workshopPayments(s):s.settlements.rows.slice(0,3)
+  const invoice=workshop?workshopInvoice(s):s.accounts.reduce((a,b)=>!a||b.month<a.month?b:a,null)
   const bill=invoice?paymentOutlook(s,rows,invoice):null
   const base=carriedOperating(s,rows),costs=bill?.bills||0
   return {rows,bill,base,costs,needed:Math.max(1,1-base+costs)/100}
 }
-function operatingCashAdvice(s,card,title,personal=false) {
-  const target=nextCashTarget(s,personal)
+function operatingCashAdvice(s,card,title,workshop=false) {
+  const target=nextCashTarget(s,workshop)
   const step=incomeStep(s,{preferWork:true}),net=paidWindow(s,target.rows)
   let action=step.action
   let tip='Die ersten drei Zahlungen zeigen, ob der Betrieb seine Kosten deckt.'
@@ -572,9 +575,9 @@ function operatingCashAdvice(s,card,title,personal=false) {
   const status=cashStatus(net)
   const label=net==null?'Zahlungseingänge · '+s.settlements.rows.length+' / 3':
     '<small>Betrieb seit voriger Zahlung</small><b class="'+(net<0?'loss':'')+'">'+status+'</b>'
-  const paid=personal?'':receiptPictures(target.rows,label,true)
+  const paid=workshop?'':receiptPictures(target.rows,label,true)
   return card('cargo',title,tip,[action,link('Kassenbuch','account'),link('Lieferanten','market')],
-    paid,cashProof(s,'guide',target),personal?'cash':undefined)
+    paid,cashProof(s,'guide',target),workshop?'cash':undefined)
 }
 function cashProof(s,scope,{rows,bill,base,costs,needed}) {
   const net=paidWindow(s,rows)

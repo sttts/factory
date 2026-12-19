@@ -68,7 +68,7 @@ test('a personal contract guides ordering, one necessary purchase and service wi
     steps.push(advice(s),cash-s.money===SERVICE_COST,!!o.service,star===JSON.stringify(s.guideTarget))
     steps
   `)
-  assert.deepEqual([...steps],['order reviewOffer:0','order reviewOffer:0','supply followGoal:vendors',
+  assert.deepEqual([...steps],['order reviewOffer:0','order panel:order','supply followGoal:vendors',
     'review','review followGoal:order-2','care followGoal:care-a1','review','review followGoal:order-2',true,true,true])
 })
 
@@ -131,7 +131,7 @@ test('after a changeover the technician goes to the installed drive, never an un
   assert.deepEqual([...results],[null,true,null,null])
 })
 
-test('only the next personal invoice leads to the payment calendar, with the original goal intact',()=>{
+test('the payment calendar follows Hilde and personal invoices in due order while excluding the founding invoice',()=>{
   const results=guide(`
     let s=startShift()
     s.job=s.purchase=null
@@ -143,14 +143,16 @@ test('only the next personal invoice leads to the payment calendar, with the ori
       return a.lotId
     })
     s=deserialize(serialize(s))
-    const result=[advice(s),workshopInvoice(s).lotId===invoices[2]]
+    const result=[advice(s),workshopInvoice(s).lotId===invoices[3]]
     settleCustomer(s,workshopInvoice(s))
-    result.push(workshopInvoice(s).lotId===invoices[1],selectedGoal(s).score)
+    result.push(workshopInvoice(s).lotId===invoices[2],selectedGoal(s).score)
     settleCustomer(s,workshopInvoice(s))
-    result.push(advice(s),selectedGoal(s).score,s.ambition)
+    result.push(advice(s),workshopInvoice(s).lotId===invoices[1],selectedGoal(s).score,s.ambition)
+    settleCustomer(s,workshopInvoice(s))
+    result.push(!!workshopInvoice(s),careerDone(s,'chapter1'))
     result
   `)
-  assert.deepEqual([...results],['review panel:cash',true,true,'1 / 3','order reviewOffer:0','2 / 3','paidStreak'])
+  assert.deepEqual([...results],['review panel:cash',true,true,'1 / 3','review panel:cash',true,'2 / 3','paidStreak',false,true])
 })
 
 test('an explicit layout pin survives a lost opportunity and later work elsewhere',()=>{

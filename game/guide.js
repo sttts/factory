@@ -112,7 +112,7 @@ function selectedGoal(s,choices) {
     if(!lessonSatisfied(s,'parallel')) return gone()
     return {...count(0,2),rebuild:true,id:s.lines.find(l=>!l.done)?.product??s.product}
   }
-  if(key==='paidStreak') return {...goal,...paymentProgress(s,personalWindow(s))}
+  if(key==='paidStreak') return {...goal,...paymentProgress(s,workshopPayments(s))}
   if(key==='invention'||key==='modernize') {
     const project=key==='invention'?workshopProject(s,tech,machine):modernizationPlan(s,machine)
     const progress=project.phase==='running'?Math.floor(100*researchProgress(s)):0
@@ -469,7 +469,7 @@ function guidePanel(s,win={}) {
       '<b>'+headline+'</b>'+goalScore(goal)+'</div>'+(illustrated?'':goalScene(goal.key))+
       (illustrated?'':voice)
     details=workshop+details
-    if(goal.key==='paidStreak'&&step!=='cash') more+=personalLedger(s)
+    if(goal.key==='paidStreak'&&step!=='cash') more+=workshopLedger(s)
     if(goal.key==='supply'||goal.key==='care') more+=workshopEstimate(s)
     if(proposal) return header+goalPreview(s,goal,details,more,tip)+(illustrated?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)

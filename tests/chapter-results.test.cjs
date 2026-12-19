@@ -35,7 +35,7 @@ const workshop=`
     return settleCustomer(s,a)
   }
 `
-test('posted receipts can start the reserve clock but delegated work cannot close the workshop',()=>{
+test('delegated receipts can close the workshop and start the reserve clock without claiming a personal decision',()=>{
   const results=model(workshop+`
     s.money=operatingReserve(s)-25
     checkChapters(s)
@@ -59,7 +59,7 @@ test('posted receipts can start the reserve clock but delegated work cannot clos
       win.since===start,win.time===start+90,win.amount>=win.required,careerDone(s,'chapter2'),
       copy.achievements.reserve.amount===win.amount,activeChapter(copy),!!s.careerChoice]
   `)
-  assert.deepEqual([...results],[false,3000,null,false,false,true,true,true,false,true,0,false])
+  assert.deepEqual([...results],[false,3000,null,false,false,true,true,true,false,true,1,false])
 })
 
 test('the last lesson closes chapter one on positive operating cash alone, even at a loss on the last job',()=>{
@@ -214,10 +214,31 @@ test('a zero balance rolls by one personal payment and excludes financing and al
   assert.deepEqual([...results],[0,false,false,1,'5,4,3',true])
 })
 
+test('switching a routine between two payments keeps the cash clock and rejects a zero balance',()=>{
+  const results=model(workshop+`
+    startRoutines(s,true)
+    receipt(1,'opening',100)
+    receipt(1,'hilde',10)
+    s.autoOrder=false
+    receipt(1,'manual',20)
+    book(s,-60,'Löhne','payroll')
+    book(s,200,'Kredit','loan')
+    s=deserialize(serialize(s))
+    s.autoOrder=true
+    receipt(1,'hilde',30)
+    const result=[paidWindow(s,workshopPayments(s)),careerDone(s,'chapter1'),personalWindow(s).length]
+    s=deserialize(serialize(s))
+    receipt(1,'hilde',10.01)
+    const win=s.achievements.paidStreak
+    ;[...result,win.net,win.payments.map(p=>p.source).join(),careerDone(s,'chapter1')]
+  `)
+  assert.deepEqual([...results],[0,false,1,1,'hilde,hilde,manual',true])
+})
+
 test('the first choice survives a switch before collection and a later loss leaves the full window intact',()=>{
   const results=model(workshop+`
     const first=receipt(1,'manual')
-    receipt(1,'hilde')
+    const delegated=receipt(1,'hilde')
     const second=receipt(1,'manual')
     const pending={name:'Berta',product:1,month:1,amount:22,mainMargin:4,qty:1,since:s.time}
     ensureLot(s,pending,'manual')
@@ -231,13 +252,13 @@ test('the first choice survives a switch before collection and a later loss leav
     receipt(-3,'manual')
     const copy=deserialize(serialize(s))
     const ids=copy.achievements.paidStreak.payments.map(r=>r.lotId)
-    ;[...before,copy.careerChoice.lotId===first.lotId,copy.guideTarget.key,ids.join()===[pending,second,first].map(r=>r.lotId).join(),
+    ;[...before,copy.careerChoice.lotId===first.lotId,copy.guideTarget.key,ids.join()===[second,delegated,first].map(r=>r.lotId).join(),
       copy.achievements.chapter1.time===won.time,personalWindow(copy).length]
   `)
-  assert.deepEqual([...results],[true,2,false,true,'reserve',true,true,3])
+  assert.deepEqual([...results],[true,2,true,true,'reserve',true,true,3])
 })
 
-test('only three personal payments finish chapter one, even before a month ends and with all routines on',()=>{
+test('three paid follow-ups can mix manual and delegated work, ignoring the founding contract',()=>{
   const results=model(workshop+`
     const events=[]
     onAchievement=(s,e)=>events.push(e.key)
@@ -259,13 +280,14 @@ test('only three personal payments finish chapter one, even before a month ends 
     s=deserialize(serialize(s))
     receipt(1,'manual')
     checkChapters(s)
-    ;[...automatic,...before,s.achievements.paidStreak.source,careerDone(s,'chapter1'),careerDone(s,'profit'),
+    const streak=s.achievements.paidStreak
+    ;[...automatic,...before,streak.source,streak.payments.map(p=>p.source).join(),careerDone(s,'chapter1'),careerDone(s,'profit'),
       events.filter(e=>e==='chapter1').length,events.filter(e=>e==='paidStreak').length]
   `)
-  assert.deepEqual([...results],[0,false,true,2,false,'manual',true,false,1,1])
+  assert.deepEqual([...results],[0,false,true,2,true,'mixed','manual,manager,hilde',true,false,1,1])
 })
 
-test('an older company award survives, but a mixed run cannot complete an unearned chapter',()=>{
+test('an older company award survives, but two follow-ups after the opening cannot complete the chapter',()=>{
   const results=model(workshop+`
     receipt(1,'opening')
     receipt(1,'manual')
@@ -291,10 +313,10 @@ test('an older company award survives, but a mixed run cannot complete an unearn
     ;[...preserved,...mixed,awards,old.time===15,JSON.stringify(old.payments)===JSON.stringify(facts.payments),
       s.achievements.paidStreak.source]
   `)
-  assert.deepEqual([...results],[true,true,0,false,false,1,0,1,true,true,'manual'])
+  assert.deepEqual([...results],[true,true,0,false,false,1,0,1,true,true,'mixed'])
 })
 
-test('old signed receipts can prove a personal run despite intervening losses on delegated work',()=>{
+test('old signed receipts prove the earliest mixed run even with a negative individual margin',()=>{
   const results=model(workshop+`
     for(let i=1;i<=3;i++) {
       receipt(1,'manual')
@@ -312,7 +334,7 @@ test('old signed receipts can prove a personal run despite intervening losses on
     ;[copy.achievements.chapter1.time,copy.achievements.paidStreak.payments.map(p=>p.paid).join(),
       personalWindow(s).length,events]
   `)
-  assert.deepEqual([...results],[17,'17,16,15',3,0])
+  assert.deepEqual([...results],[16,'16,16,15',3,0])
 })
 
 test('late payroll changes the payment window without changing positive margins, debt cannot rescue it',()=>{
@@ -334,7 +356,7 @@ test('late payroll changes the payment window without changing positive margins,
     checkChapters(s)
     ;[...before,...miss,paidWindow(s),s.achievements.paidCash.amount,careerDone(s,'chapter1')]
   `)
-  assert.deepEqual([...result],[2700,2,false,3,-300,false,5900,59,false])
+  assert.deepEqual([...result],[2700,2,false,3,-300,false,5900,59,true])
 })
 
 test('the next goal stays on a cash shortfall despite historical reserves and three profitable orders',()=>{
