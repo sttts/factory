@@ -164,6 +164,8 @@ function buttonHelp(btn) {
   if(btn.id==='newCompany') return actionHelp('reset')
   if(btn.id==='registrySecondary') return actionHelp(registry.mode==='legacy'?'later':'cancelForm')
   if(btn.id==='register') return actionHelp(registry.founding?'found':'renameNow')
+  if(btn.id==='runMyself') return tr('Du wählst Folgeaufträge, bestellst Material und veranlasst die Wartung selbst.')
+  if(btn.id==='askHilde') return tr('Hilde schaltet Folgeaufträge, Einkauf und Maschinenwartung auf Automatik.')
   if(btn.closest('#catalogue')&&btn.dataset.plan) {
     const type=btn.dataset.plan
     return tr(buildables[type][0])+' · '+sizeLabel(type)+' · '+constructionHelp(type)

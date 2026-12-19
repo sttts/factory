@@ -61,7 +61,14 @@ observe = """()=>{
         const available=choice==='save'?minimum:s.money-q.cost-firstLot-forecastCash(s).payments-wages
         if(q.issue||s.applicants.length<3||available<0) return
         if(!orderRemodel(s,q.plan)) throw Error('Expansion failed')
-        for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('Missing crew')
+
+        // The second line needs all three trades, even when the first applicants share a profession.
+        for(const job of lineJobs) {
+            const index=s.applicants.findIndex(w=>department(w)===job)
+            if(!hire(s,Math.max(index,0))) throw Error('Missing crew')
+            const w=s.workers.at(-1)
+            if(department(w)!==job&&!assignJob(s,w,job)) throw Error('Missing trade '+job)
+        }
         books.get(s).expansion=[s.month,q.cost,minimum]
     }
     window.compare=()=>{
@@ -132,10 +139,13 @@ def play(browser, founder, touch):
     js("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     click('#register')
     page.locator('#registry').wait_for(state='hidden')
+    page.locator('#firstDesk[open]').wait_for()
     assert js('state.extendedHall && !state.time && !speed && state.money===foundingCash && !state.autoOrder')
     assert js('state.foundingProduct') == founder
-    # Keep follow-up sales and servicing running while comparing the four investment strategies.
-    js("state.autoBuy=state.autoOrder=true;for(const p of state.presses) p.auto=true")
+
+    # Let Hilde enable the ordinary routines before comparing the four investment strategies.
+    click('#askHilde')
+    assert js('!firstDesk.open && !state.time && !speed && routineStatus(state).count===3')
     js(observe)
     start = js('opening()')
     print(founder, width, start, flush=True)

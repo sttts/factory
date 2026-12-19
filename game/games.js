@@ -269,6 +269,8 @@ function foundCompany(identity,product,layout=0) {
   game.state.settlements.company=id
   arrangeWorkshop(game.state,layout)
 
+  // Keep the exchange across reloads without drawing from the factory's simulation seed.
+  game.state.firstDesk=Math.floor(Math.random()*firstConversations.length)
   game.state.guidance={...newGuidance(true),quiet:explorationSeconds}
   let resume=serialize(game.state,game.session)
   try {

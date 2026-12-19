@@ -69,6 +69,7 @@ function syncGame() {
   protectedSlot=null
   saveWarning=''
   enterGame(game.state,game.session,registry.open?0:tempo)
+  syncFirstDesk()
 }
 
 function controlTicket() {
@@ -126,6 +127,7 @@ function requestGame(passive=!focused||document.hidden) {
       registry.starting=false
       registry.close()
     }
+    syncFirstDesk()
     last=performance.now()
     sceneDirty=true
     if(!lastResume) saveLocal('resume')

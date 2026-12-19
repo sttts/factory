@@ -6,8 +6,12 @@ def found_company(page, director='Greta Dorn', company='Blech & Co.'):
         page.locator('#newCompany').click()
     page.locator('#directorName').fill(director)
     page.locator('#companyName').fill(company)
+    founding = page.evaluate('registry.founding')
     page.locator('#register').click()
     page.locator('#registry').wait_for(state='hidden')
+    if founding:
+        page.locator('#runMyself').click()
+        assert not page.locator('#firstDesk').is_visible()
 
 
 def found_workshop(page, company='Blech & Co.', layout=0):

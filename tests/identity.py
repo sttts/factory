@@ -194,6 +194,42 @@ def check_title_menu(page):
     page.close()
 
 
+def check_first_desk(browser):
+    # A pending answer survives a reload, without a second order or a running clock.
+    page = browser.new_page(viewport={'width': 360, 'height': 740}, has_touch=True, locale='de-DE')
+    page.set_default_timeout(6500)
+    page.goto(url, timeout=30000)
+    page.locator('#newCompany').tap()
+    page.locator('#directorName').fill('Greta Dorn')
+    page.locator('#companyName').fill('Dorn & Co.')
+    page.locator('#register').tap()
+    prompt = page.locator('#firstDesk[open]')
+    prompt.wait_for()
+    js = page.evaluate
+    before = js('[gameId, state.firstDesk, state.job.lotId, state.money, firstDesk.innerText]')
+    page.reload(timeout=30000)
+    prompt.wait_for()
+    assert before == js('[gameId, state.firstDesk, state.job.lotId, state.money, firstDesk.innerText]')
+    assert js('state.time===0 && !clockRunning() && !routineStatus(state).count')
+    assert 'Chefsekretärin' in prompt.inner_text() and not prompt.locator('.hilde-portrait').inner_text()
+    assert prompt.locator('.first-answers small').all_text_contents() == ['Automatik anfangs aus', 'Automatik anfangs an']
+    assert prompt.evaluate('el=>el.scrollWidth<=el.clientWidth && el.querySelector(".first-desk-body").scrollHeight<=el.querySelector(".first-desk-body").clientHeight')
+
+    # Choosing Hilde is a preset. Changing one of the ordinary switches must survive another reload.
+    page.locator('#askHilde').tap()
+    assert js('!firstDesk.open && !("firstDesk" in state) && routineStatus(state).count===3')
+    assert [before[0], before[2], before[3]] == js('[gameId, state.job.lotId, state.money]')
+    page.locator('[data-deal=purchase]').tap()
+    page.locator('#supplierMenu [data-supply=market]').tap()
+    page.locator('#win-market [data-fold=reorder]:not([open]) summary').tap()
+    page.locator('#win-market [data-action="manual:buying"]').tap()
+    assert js('!state.autoBuy && state.autoOrder && routineStatus(state).care')
+    page.reload(timeout=30000)
+    page.wait_for_function('hasControl')
+    assert js('!firstDesk.open && !state.autoBuy && state.autoOrder && routineStatus(state).care')
+    page.close()
+
+
 def check(engine):
     with engine.launch() as browser:
         context = browser.new_context(locale='de-DE', viewport={'width': 1366, 'height': 820})
@@ -256,6 +292,12 @@ def check(engine):
             page.screenshot(path=root / 'art/03-spiel/gruendung.png')
         page.locator('#companyName').press('Enter')
         dialog.wait_for(state='hidden')
+        page.locator('#firstDesk[open]').wait_for()
+        assert js('state.time===0 && !clockRunning() && !routineStatus(state).count')
+        page.keyboard.press('Escape')
+        assert js('firstDesk.open && !state.time')
+        page.locator('#runMyself').press('Enter')
+        assert js('!firstDesk.open && !routineStatus(state).count && !("firstDesk" in state)')
         assert js('speed===1 && state.identity.companyName==="Müller & Töchter"')
         assert page.title() == 'Factory Tycoon Deluxe · Müller & Töchter'
 
@@ -396,6 +438,7 @@ def check(engine):
         page.wait_for_function('state.product===0 && state.money===430')
         check_title_menu(context.new_page())
         assert not errors, errors[:2]
+        check_first_desk(browser)
 
         # A small touch viewport can choose an existing legacy save after reloading the menu.
         phone = browser.new_page(viewport={'width': 320, 'height': 480}, has_touch=True, locale='ja-JP')

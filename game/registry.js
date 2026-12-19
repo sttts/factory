@@ -2,6 +2,7 @@
 
 // This form stays outside the live windows, which can redraw while a player is typing.
 const registry=document.getElementById('registry')
+const firstDesk=document.getElementById('firstDesk')
 const registryForm=registry.querySelector('form')
 const nameInputs=[...registryForm.querySelectorAll('.deed>label input')]
 for(const input of nameInputs) input.maxLength=nameLimits[input.name]
@@ -9,6 +10,46 @@ for(const input of nameInputs) input.maxLength=nameLimits[input.name]
 function updateCompanyTitle() {
   document.title=gameId?gameTitle+' · '+(state.identity?.companyName??tr('Blechstadt')):gameTitle
 }
+
+// Only a new company has a pending introduction. A different tab can answer it first.
+function syncFirstDesk() {
+  const scene=Number.isInteger(state.firstDesk)&&firstConversations[state.firstDesk]
+  if(!scene||state.time!==0||protectedSlot) {
+    if(firstDesk.open) firstDesk.close()
+    return
+  }
+  if(registry.open||firstDesk.open) return
+  const [face,line,own,delegate]=scene
+  $('#firstDeskTitle').textContent=tr('Wer führt die Geschäfte?')
+  firstDesk.querySelector('.title small').textContent=tr(dateAt(state.month))
+  const speaker=firstDesk.querySelector('.first-speaker')
+  speaker.querySelector('.hilde-portrait')?.remove()
+  speaker.insertAdjacentHTML('afterbegin',hildePortrait(face))
+  speaker.querySelector('strong').textContent=tr('Hilde Band')
+  speaker.querySelector('strong + span').textContent=tr('Chefsekretärin')
+  $('#firstDeskQuote').textContent=tr(line)
+  $('#firstDeskHint').textContent=tr('Du kannst jederzeit eingreifen und die Automatik für Einkauf, Folgeaufträge und Wartung einzeln ein- oder ausschalten.')
+
+  // Keep the decision label stable even when the retort and portrait change.
+  function answer(id,title,reply,enabled) {
+    const key=$(id)
+    key.querySelector('span').textContent=tr(title)
+    key.querySelector('small').textContent=tr(enabled?'Automatik anfangs an':'Automatik anfangs aus')
+    key.querySelector('q').textContent=tr(reply)
+    key.onclick=()=>{
+      if(!hasControl||!firstDesk.open) return
+      startRoutines(state,enabled)
+      firstDesk.close()
+      last=performance.now()
+      saveLocal('resume')
+      updateUI(true)
+    }
+  }
+  answer('#runMyself','Ich übernehme selbst',own,false)
+  answer('#askHilde','Hilde übernimmt',delegate,true)
+  firstDesk.showModal()
+}
+firstDesk.oncancel=event=>event.preventDefault()
 
 // Difficulty describes the opening cash cushion. It never changes the signed order or the starting balance.
 const foundingChoices=new Map([

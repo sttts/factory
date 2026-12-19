@@ -166,6 +166,20 @@ def check_restart(page):
     restart()
     page.locator('#register').click()
     page.wait_for_function('hasControl && !registry.open')
+
+    # Another tab may answer the same pending greeting. The first tab must not ask a second time.
+    page.locator('#firstDesk[open]').wait_for()
+    peer = page.context.new_page()
+    peer.goto(page.url)
+    choose(peer, js('gameId'))
+    greeting = '[firstDesk.open,state.time,state.firstDesk,...Array.from(firstDesk.querySelectorAll("q"),q=>q.textContent)]'
+    both = [js(greeting), peer.evaluate(greeting)]
+    assert both[0][:2] == [True, 0] and both[0] == both[1], both
+    peer.locator('#runMyself').click()
+    page.wait_for_function('!firstDesk.open && !("firstDesk" in state)')
+    focus(page)
+    peer.close()
+    assert js('!firstDesk.open && !routineStatus(state).count')
     assert js('state.identity.companyName==="Dosen und mehr" && state.money===foundingCash && state.month===0')
     assert js('!state.objects.length && !state.remodel && speed===1 && overlay==="Keine" && camera.zoom===1')
     assert js('!readSlot("manual") && !readSlot("autosave")')
@@ -454,9 +468,10 @@ def check(engine, origin):
                                   operating=0, siteIncome=0, rows=[], links=[], current=[])
         old['finance'] = dict(surplus=0, equity=0, clearMonths=0, observed=1)
 
-        # A legacy contract has no recorded owner decision. Start the personal order run at zero.
+        # A legacy contract has no recorded decision. Keep delegation and start with no proven follow-ups.
         old['guideTarget'] = dict(key='paidStreak', unit='orders', condition='paidStreak', chosen=old['time'])
-        assert js("currentGoalKey(state)==='order' && personalWindow(state).length===0")
+        assert js("""!firstDesk.open && state.autoOrder && currentGoalKey(state)==='paidStreak' &&
+            !personalWindow(state).length && !workshopPayments(state).length""")
         loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
         assert js('JSON.parse(serialize(state)).state') == {
             **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}

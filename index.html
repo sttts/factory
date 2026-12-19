@@ -124,6 +124,7 @@
   <script defer src="game/lang-casebook.js"></script>
   <script defer src="game/hilde-lines.js"></script>
   <script defer src="game/lang-hilde.js"></script>
+  <script defer src="game/lang-first-desk.js"></script>
   <script defer src="game/hilde.js"></script>
   <script defer src="game/hilde-ui.js"></script>
   <script defer src="game/brand-copy.js"></script>
@@ -607,6 +608,26 @@
   <dialog id="posterView" aria-label="Factory Tycoon Deluxe">
     <div class="title-print" role="img" aria-label="Factory Tycoon Deluxe"></div>
     <button id="closePoster" aria-label="Schließen" autofocus>×</button>
+  </dialog>
+  <dialog id="firstDesk" aria-labelledby="firstDeskTitle" aria-describedby="firstDeskQuote firstDeskHint">
+    <div class="title">
+      <img src="icons/favicon-32.png" alt="">
+      <strong id="firstDeskTitle"></strong>
+      <small></small>
+    </div>
+    <div class="first-desk-body">
+      <div class="first-speaker">
+        <div>
+          <strong></strong><span></span>
+          <q id="firstDeskQuote"></q>
+        </div>
+      </div>
+      <div class="first-answers">
+        <button id="runMyself" class="primary-action"><strong><span></span><small></small></strong><q></q></button>
+        <button id="askHilde"><strong><span></span><small></small></strong><q></q></button>
+      </div>
+      <div id="firstDeskHint"></div>
+    </div>
   </dialog>
   <dialog id="registry" aria-labelledby="registryHeading">
     <form id="registryForm" novalidate>

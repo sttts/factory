@@ -28,7 +28,7 @@ Choose **In line**, **East gate** or **L-shaped** for the furnished 13 × 16 hal
 
 During the first year, until the second completed order, customers offer at least the founding unit price for the original product. Spot prices still fluctuate. Existing firms keep their balances and market terms.
 
-**New companies start with automatic order acceptance, purchasing and maintenance switched off.** Each switch is available from day one. The guide shows how to do the work yourself and where to turn on assistance whenever you want it. The opening contract and prepaid truck are one-time arrangements. Customers pay automatically on the agreed terms. Loading an existing company preserves its settings.
+**Hilde asks who will handle the routine work.** After registration, pause the first shift for a choice. Pick one of five exchanges and remember it if the player reloads before answering. The highlighted answer lets the owner learn by doing with all three switches off. Asking Hilde turns on purchasing, follow-up orders and maintenance of the starting machines. Both answers use the same controls. Players can intervene or switch each task on or off at any time. The choice is available in every trade and does not change capital, customers or prices. The opening contract and prepaid truck are one-time arrangements. Customers pay automatically on the agreed terms. Loading an existing company preserves its settings.
 
 With automatic sales enabled, Hilde checks the next enquiry for the current product while the current order is still running. She works back from the last blank the line will consume, allowing for the supplier's lead time, receiving, warehouse handling and a day of slack. She looks for a positive expected profit, a feasible shipping date and room for signed commitments. She checks funding through payment before making an advance commitment. An unbilled shipment cannot finance the next lot. Manual reservations and standing deliveries take priority. Hilde reserves at most one follow-up at the agreed price. Automatic purchasing may then buy the shortfall after deducting stock and paid deliveries. Unsigned offers never trigger spending. The supplier menu explains when the current lot is covered and the next order is still open. If the quote would lose money, miss a deadline or exceed available funding, a warning leads to the order book. Terms are checked again as circumstances change. Dispatch and the five-day changeover still precede the next run. While invoices are outstanding, automatic purchasing keeps wages and energy through the next collection plus one machine service in reserve. A manual purchase can spend it.
 
@@ -77,7 +77,7 @@ The five chapters contain **20 regular goals** and one optional lesson about buf
 
 | Chapter | What the owner learns | Completion evidence |
 | --- | --- | --- |
-| [1. First profits](#1-first-profits) | Follow an order and run the workshop by hand | Three fully paid personal orders with positive combined operating cash flow |
+| [1. First profits](#1-first-profits) | Follow an order and decide how to run the workshop | Three fully paid follow-up orders with positive combined operating cash flow |
 | [2. Standing on our own feet](#2-standing-on-our-own-feet) | Delegate routine work and invest without risking payroll | Chapter 1 and all four results, with the public research exception below |
 | [3. The growing business](#3-the-growing-business) | Sell two products and run two profitable lines at one site | Two profitable overlapping lines, at least 1,000 M earned and a profitable six-month period |
 | [4. From one factory to a group](#4-from-one-factory-to-a-group) | Open or acquire a second site and make it pay | Chapter 3 and a profitable second site with a qualifying delivery |
@@ -99,7 +99,7 @@ Click the star to open **Current goal**. The small arrow beside it opens the men
 | Entry | What the player sees | Example |
 | --- | --- | --- |
 | **Current goal** | The chosen result, what is missing and the next useful action | Steel sheet will run out before the next delivery. Compare suppliers. |
-| **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. Two of three personal orders paid. |
+| **Career** | Chapter progress, the goal cards and the company’s keepsakes | Chapter 1 of 5 · First profits. Two of three follow-up orders paid. |
 
 **Teach the regular controls.** Give each learning goal one clear, distinct heading and one visual widget. Use the same heading on the star, in Career, in tooltips and in the detail window. Reuse the widget wherever the full goal appears. The chapter overview only needs a compact progress summary. An open invoice, a shortfall and a surplus are different states of the same financial goal.
 
@@ -170,9 +170,9 @@ Order margins help explain a decision. The workshop goal measures what remains i
 
 Use the company’s actual orders and upcoming bills. Mark estimates clearly and award the result only when the third payment clears. If the run falls short, show the largest expense or delay and what the next offer would need to earn. Keep the two most recent orders in view as the next one comes up. A strong run completed before the player opened the guide counts in full.
 
-For this goal, count orders the owner chose personally, once per lot on full payment. A spot sale counts at pickup even if several trucks share the load. The opening contract, delegated sales, internal deliveries and the Christmas rush fee never fill a slot. Automatic buying and maintenance leave the owner's customer choice intact.
+For this goal, count external follow-up orders once per lot on full payment, regardless of who accepted them. A spot sale counts at pickup even if several trucks share the load. Each standing order release has its own lot. The opening contract, internal deliveries, partial payments and the Christmas rush fee never fill a slot. Preserve the source of each order so that only personal choices earn credit for the manual lessons.
 
-Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order. Measure from the previous personal payment through the third qualifying payment. For the first personal receipt, start at the preceding settlement or at founding if there was none. Include all operating receipts and bills during the period once, including intervening automatic sales. Loans and share issues add no operating income. At zero or below, keep the last two paid orders and replace the oldest when the next personal payment arrives.
+Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order. Measure from the previous qualifying payment through the third qualifying payment. For the first follow-up receipt, start at the preceding settlement or at founding if there was none. Include all operating receipts and bills during the period once. Loans and share issues add no operating income. At zero or below, keep the last two paid orders and replace the oldest when the next qualifying payment arrives.
 
 Celebrate the first profitable payment, a self-financed upgrade, six months without overdraft and a profitable downturn in **Keepsakes**. These distinctions add no steps to the career. A later downturn can change Hilde’s advice about expansion while the certificates stay on the office wall.
 
@@ -182,20 +182,20 @@ Celebrate the first profitable payment, a self-financed upgrade, six months with
 
 Learn to run one profitable workshop. The same sequence works for cans, toolboxes, timber and fabric.
 
-Start with a signed order and prepaid supplies. Comparing suppliers and servicing a worn machine each have their own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
+Start with a signed order and prepaid supplies. Suggest the manual lessons below only for tasks the owner still handles. Delegating a task skips that prompt without granting personal credit. Once the first follow-up invoice is out, keep the three orders visible. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
 
 1. **Follow the first order, then improve cart access.** Follow the prepaid delivery and the first machine on the material path. When the parts cart takes its first load, the same goal switches to the shared doorway. The first finished product earns a milestone.
    In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
 2. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
 3. **Reorder materials.** Check stock and incoming loads. When stock will run short, compare suppliers for the same quantity. Follow a necessary manual order through to receipt. Count reserved and inbound stock before suggesting a purchase.
 4. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the machine, its condition and the cost. Mark it serviced when the maintenance ordered by the owner finishes.
-5. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
+5. **Run a profitable workshop.** Compare actual costs with estimates. Finish when the last three fully paid follow-up orders have positive combined operating cash flow. The owner and Hilde can take turns accepting orders. Switching control keeps the receipts and never resets the window. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
 
 Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
 
-During the first personal order, give the offer its own product picture, quantity, expected margin, cost and deadline. The purchasing widget compares projected stock with the next arrival. The maintenance widget follows the individual machine. Keep the three receipt slots for **Run a profitable workshop** alone.
+When choosing a follow-up order, give the offer its own product picture, quantity, expected margin, cost and deadline. The purchasing widget compares projected stock with the next arrival. The maintenance widget follows the individual machine. Keep the three receipt slots for **Run a profitable workshop** alone.
 
-The [Christmas pickup](#two-trucks-one-order) can earn the first invoice and payment keepsakes. Both shipments have one order identity and a single margin after final payment. It is the founder’s existing contract, so neither receipt occupies a slot in the three personal orders.
+The [Christmas pickup](#two-trucks-one-order) can earn the first invoice and payment keepsakes. Both shipments have one order identity and a single margin after final payment. It is the founder’s existing contract, so neither receipt occupies a slot in the three follow-up orders.
 
 ### 2. Standing on our own feet
 
@@ -1062,7 +1062,7 @@ Each item needs its own evidence. Print only the ones that happened. The three i
 | --- | --- | --- | --- |
 | Technology | Patent expires | A useful technology becomes public, with the part it unlocks | First real competing offer after exclusivity |
 | Finance | Effect of changed rates or credit standing on the company | Shortage of a material the works uses and an actual fallback if available | Outside shareholders gain a majority |
-| First profits | The first positive operating result across three personal receipts | First repeat customer | The company holds its reserve for three continuous months |
+| First profits | The first positive operating result across three follow-up receipts | First repeat customer | The company holds its reserve for three continuous months |
 | Workshop | Two overlapping lines earn positive margins | A buffer demonstrably reduces waiting | The first 1,000 M of earned growth |
 | Waterfront and freight | Water quality recovers | First ship launched | First freight actually carried by rail |
 | Town hall | Production resumes after a fire | Safety reinspection passed | Contested land auction decided |
@@ -1203,7 +1203,7 @@ One observation matters most in the first playtest. **Can someone work out why t
 
 The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
-Run the same opening twice. First leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s personal order count stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which periods earned a check mark, why three profitable jobs might still leave the till short and what would make a second line affordable?
+Run the same opening with and without Hilde. With Hilde, reload before answering, check all three switches and turn off purchasing alone. Verify that only fully paid follow-ups advance the cash goal. With all switches off, leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s personal order count stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which periods earned a check mark, why three profitable jobs might still leave the till short and what would make a second line affordable?
 
 Play the expansion twice, once with a new branch and once with a takeover. Reload with a shipment in transit. Follow it through partial consumption and check the saving against the outside quote. Repeat with an external buyer who pays late. Verify one opening story per company and one supply-chain story even when that shipment earns credit in two chapters.
 

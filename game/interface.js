@@ -1214,7 +1214,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     return
   }
-  if(registry.open||games.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
+  if(registry.open||firstDesk.open||games.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
   if(e.key==='Escape'&&!callOptions.hidden) {
     closeCallOptions(true)
     return

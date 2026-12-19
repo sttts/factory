@@ -1,5 +1,5 @@
 /* A bound certificate with the director’s car and two writing fields. */
-#registry,#games,#about,#imprint {
+#registry,#games,#about,#imprint,#firstDesk {
   width:min(440px,96vw); max-width:none; max-height:96dvh; padding:0;
   color:var(--ink); background:var(--paper); border:2px solid; border-radius:9px;
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
@@ -12,7 +12,61 @@
 #foundingFunds:not([hidden]) { display:flex; align-items:center; gap:5px; margin-left:auto; font-size:14px; color:#614324; font-weight:bold }
 #foundingFunds strong { display:block; font-size:23px; color:#08594e; white-space:nowrap; line-height:1 }
 #foundingFunds canvas { width:48px }
-#registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop { background:#12233880 }
+#registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop,#firstDesk::backdrop { background:#12233880 }
+
+/* The first working day waits for one answer. A long translation scrolls below the title. */
+#firstDesk {
+  width:min(482px,calc(100vw - 20px)); background:linear-gradient(110deg,#fff8df,#ffedc5);
+  overflow-wrap:anywhere; overflow:hidden;
+}
+#firstDesk[open] { display:flex; flex-direction:column }
+#firstDesk .title { gap:8px; padding:4px 10px 4px 6px }
+#firstDesk .title img { width:25px; height:25px; border:1px solid; border-radius:4px }
+#firstDesk .title small { color:#174650; font-size:13px; white-space:nowrap }
+.first-desk-body { display:grid; gap:14px; padding:14px 15px 13px; overflow:auto }
+.first-speaker { display:grid; grid-template-columns:115px 1fr; gap:14px; align-items:center }
+.first-speaker .hilde-portrait { width:100% }
+.first-speaker strong { font-size:17px; color:#8c3323 }
+.first-speaker div span { color:#76431f; font:bold 14px "Trebuchet MS",system-ui,sans-serif }
+.first-speaker div span::before { content:" · " }
+.first-speaker q { display:block; margin-top:4px; font:italic 16px/1.32 Georgia,serif; text-wrap:pretty }
+.first-answers { display:grid; gap:10px; padding-top:14px; border-top:3px double #b28c56 }
+.first-answers button {
+  display:grid; gap:3px; justify-content:stretch; text-align:left; line-height:1.15;
+  padding:10px 13px 11px; border-radius:7px;
+}
+.first-answers strong { display:flex; align-items:center; justify-content:space-between; gap:4px 9px; flex-wrap:wrap; font-size:17px }
+.first-answers small { font-size:12px }
+.first-answers q { font:italic 14px/1.32 Georgia,serif; text-wrap:pretty }
+#firstDeskHint { display:flex; gap:8px; color:#374254; font-size:14px; line-height:1.23 }
+#firstDeskHint::before {
+  content:"i"; background:#ffcb54; border:2px solid var(--ink); border-radius:50%;
+  box-sizing:border-box; width:18px; height:18px; text-align:center; flex:none; color:var(--ink); font:bold 14px/14px Georgia,serif;
+}
+@media (max-width:450px) {
+  #firstDesk .title { min-height:44px }
+  .first-desk-body { gap:12px; padding:13px }
+  .first-speaker { display:block }
+  .first-speaker .hilde-portrait { display:block; float:left; width:90px; margin:0 12px 4px 0 }
+  .first-speaker div span { display:block }
+  .first-speaker div span::before { content:none }
+  .first-answers button { padding:9px 10px 10px }
+  .first-answers strong { font-size:15px; column-gap:4px }
+}
+@media (max-height:560px) {
+  .first-desk-body { gap:8px; padding:9px 10px }
+  .first-speaker { grid-template-columns:76px 1fr }
+  .first-speaker .hilde-portrait { width:76px }
+  .first-speaker q { font-size:15px; line-height:1.22 }
+  .first-answers { gap:7px; padding-top:8px }
+  .first-answers button { padding:7px 8px }
+  #firstDeskHint { font-size:13px }
+}
+@media (max-width:350px) {
+  #firstDesk .title small { display:none }
+  .first-answers strong { display:grid; gap:1px }
+}
+
 #games[open]:has(~ #registry[open]) { opacity:0 }
 #registryLanguage { font:600 14px system-ui; max-width:42%; height:28px; padding:0 5px; border:1px solid; border-radius:4px; background:#fff3d4; color:inherit }
 .deed {
