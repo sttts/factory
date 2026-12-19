@@ -1,5 +1,4 @@
 /* The change log uses the same movable title and fixed action row as the game menu. */
-#showReleases[hidden] { display:none }
 #showReleases { display:block; margin:6px auto 0; min-height:34px; font-size:14px }
 #releaseNotes { width:min(500px,96vw); overflow:hidden }
 #releaseNotes[open] { display:flex; flex-direction:column }
