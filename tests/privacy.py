@@ -59,7 +59,17 @@ def check(browser, width, javascript):
 
     # Keep the compact imprint title bar and its larger touch control.
     header = page.locator('header')
-    assert header.evaluate('el => el.offsetHeight') == (44 if touch else 36)
+    height = header.evaluate('el => el.offsetHeight')
+    assert height == (44 if touch else 36), (width, javascript, height)
+    if width == 320:
+        assert header.evaluate("""el => {
+            const style = document.createElement('style')
+            style.textContent = 'header,nav summary,nav select{font-family:monospace}'
+            document.head.append(style)
+            const height = el.offsetHeight
+            style.remove()
+            return height
+        }""") == 44
     assert header.evaluate('el => getComputedStyle(el).fontSize') == '17px'
     assert page.locator('header select, nav summary').evaluate('el => el.offsetHeight') >= (38 if touch else 28)
     assert page.locator('article:visible h1').evaluate('el => parseFloat(getComputedStyle(el).fontSize)') <= 24
