@@ -22,7 +22,13 @@ function shippingBay(s) {
   return [dock?dock+.9:2.94,11.94,1.4]
 }
 
-// The holiday pallet is an interim target. Always show the full consignment on the truck.
+// Order progress is cumulative. Each lorry shows only the goods for its own trip.
+function truckCargo(s,departure) {
+  if(departure<2.5&&s.shipment) return {...s.shipment,total:s.shipment.n,last:true}
+  const sent=s.job?.firstDrop?.qty||0
+  const total=rushPending(s)?24:s.job?finalLoadQty(s.job):0
+  return {id:s.product,n:s.job?s.delivered-sent:0,total,last:false}
+}
 function loadingProgress(id,loaded,total) {
   return total?loaded+' von '+total+' '+products[id].name+' verladen.':'Kein Auftrag'
 }
@@ -146,7 +152,7 @@ function dispatchGoal(s) {
 // In the final ten days there is time for about two forklift runs. Send the bonus pallet even if short.
 function dispatchTarget(s) {
   const size=s.job?.qty
-  if(s.month===1&&s.time>=2*MONTH-10&&s.network.holiday==='offen'&&s.delivered<24&&size>=24) return 24
+  if(s.month===1&&s.time>=2*MONTH-10&&rushPending(s)&&s.delivered<24) return 24
   return size
 }
 

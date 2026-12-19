@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=6
+const saveVersion=7
 const factoryLogLimit=120
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
@@ -247,7 +247,12 @@ function restorePersonalStreak(s) {
   if(s.guideTarget?.key==='paidStreak') chooseAmbition(s,'auto')
 }
 
-const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition,5:migrateFifthEdition}
+// Version seven can carry two invoices on one serial. A bonus from an older game never creates a new receivable.
+function migrateSixthEdition(s) {
+  if(s.network?.holiday==='offen'&&s.achievements?.premium) s.network.holiday='geliefert'
+}
+const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition,
+  5:migrateFifthEdition,6:migrateSixthEdition}
 
 function deserialize(text) {
   return decodeSave(text).state

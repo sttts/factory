@@ -244,6 +244,10 @@ def play(browser, choice, width, height):
         Math.min(...state.presses.map(p=>p.made)),
         state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
     assert ('Papiertüten' in page.locator('#win-order').inner_text()) == (choice == 'discard')
+    if choice != 'discard':
+        detail = page.locator('#win-order').inner_text()
+        assert 'Teilrechnung' in detail and '72 M' in detail and 'Restzahlung' in detail and '288 M' in detail, detail
+        assert js("state.ledger.filter(b=>b.amount===72&&b.reason===state.job.name).length===1")
     activate(page.locator('#win-order .title [data-action=close]').first)
     assert guide.locator('.opening-investment').is_hidden()
     activate(guide.locator('[data-fold=next-investment] > summary'))

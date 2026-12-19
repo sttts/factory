@@ -1172,7 +1172,9 @@ function businessCard(art,title,detail,amount='',tone='') {
 }
 function receiptCard(a) {
   const icon=products[a.product]?sampleImage(a.product,false):toolMark('cargo')
-  return businessCard(icon,a.name,'Erwartet im '+dateAt(a.month),flowAmount(a.amount,true),'gain')
+  const title=a.instalment?'Teilrechnung':a.firstDrop?'Restzahlung':''
+  const detail=title?tr(title)+' · '+a.qty+' × '+tr(products[a.product].name)+' · '+dateAt(a.month):'Erwartet im '+dateAt(a.month)
+  return businessCard(icon,a.name,detail,flowAmount(a.amount,true),'gain')
 }
 function receiptCards(s) {
   if(!s.accounts.length) return ''

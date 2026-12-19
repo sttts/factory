@@ -10,7 +10,7 @@ The boss presides over the hall from a glass office. Downstairs, the crew is deb
 
 ## Get filthy rich and shape the town as a Factory Tycoon
 
-Start in 1950 with a tiny tin can factory and a handful of workers. Over the decades the shed can grow into a plant employing up to **2,000 people**. How much space you need depends on what you sell. A small plant with a brilliant idea can still leave the boss swimming in gold.
+Start in November 1950 with a small packing plant, metal shop, sawmill or weaving mill. Over the decades the shed can grow into a plant employing up to **2,000 people**. How much space you need depends on what you sell. A small plant with a brilliant idea can still leave the boss swimming in gold.
 
 Earn the title of **Factory Tycoon** by holding at least 51% of each of seven of the twelve possible neighboring plants. The founding works and branches built on your own land do not count. The office and industrial atlas show how many controlling stakes you still need. Move fast enough and you can earn the title before the tenth neighbor opens.
 
@@ -18,11 +18,15 @@ Factory is **open-ended**. The first gold bar, first million and 75th anniversar
 
 ## The company register
 
-Before the first truck pulls up, the [company register](art/03-spiel/gruendung.png) asks for your name and your company’s name. The old Beetle is waiting. The clock starts when you register the business. The company name appears on a sign outside the glass office and later on the share certificate.
+A fresh tab shows the title artwork and the company list, most recently saved first. Reloading resumes the current company. Open **F → New company** to create a separate game. The [company register](art/03-spiel/gruendung.png) proposes names for the director and company. Edit both before signing or rename them later in the office. Cancelling leaves the current factory intact.
 
 Choose your first industry in the register. Packing starts with 120 tin cans on order. In metalwork, 84 toolboxes await the stamping and welding shops. The sawmill supplies 72 units of sawn timber and the weaving mill 60 rolls of fabric. Every little plant starts with 300 M and a prepaid delivery for its first run. Your choice determines the initial equipment and research suggestion. You can enter other industries later.
 
-During the first year, until the second shipment, customers offer at least the founding unit price for the original product. Spot prices still fluctuate. Existing firms keep their balances and market terms.
+The register previews the first order, its value, the material and the machines. Hilde rates the opening cash cushion from easy (timber), through medium (cans) and advanced (fabric), to hard (toolboxes). Every founder receives the same cash. The extra steps and staff affect how long it lasts.
+
+Choose **In line**, **East gate** or **L-shaped** for the furnished 13 × 16 hall. The preview shows the receiving side, the route to packing and the office at the back. New companies start at 1×. Pause to inspect the workshop. An existing company keeps its floor plan, camera and speed.
+
+During the first year, until the second completed order, customers offer at least the founding unit price for the original product. Spot prices still fluctuate. Existing firms keep their balances and market terms.
 
 **New companies start with automatic order acceptance, purchasing and maintenance switched off.** Each switch is available from day one. The guide shows how to do the work yourself and where to turn on assistance whenever you want it. The opening contract and prepaid truck are one-time arrangements. Customers pay automatically on the agreed terms. Loading an existing company preserves its settings.
 
@@ -32,10 +36,10 @@ The save includes both names. Change them in the office without advancing time. 
 
 ## First shift at the packing plant
 
-**November 1950. The biscuit factory needs 120 tin cans for Christmas.** That’s your first order. Luckily, someone else makes the biscuits.
+**November 1950. The biscuit factory orders 120 cans for July 1951.** It would like the first 24 before New Year. Luckily, someone else makes the biscuits.
 
 1. You have the order, prepaid sheet metal and a furnished hall. Two presses form bases and lids. The packing table pairs one of each to make a can.
-2. A truck reverses up to the loading bay. A forklift collects the tinplate bundles. Watch the first bases nest inside each other as the stack grows.
+2. The prepaid truck brings the first tinplate straight to the presses. The receiving crew puts the rest into storage. Watch the bases nest inside each other as the stack grows.
 3. Soon the base press stops. Its output tray is full. The packing table is short of lids. The lid press is running perfectly.
 4. Click the last stack of lids. It sits on a cart outside the only door to the packing room. Two colleagues coming back from a smoke break have stopped in the doorway for a chat.
 5. Compare a second passage for 25 M with staggering breaks for free at the risk of upsetting the crew. Choose which to try first. Watch the queue and compare how many cans reach the truck in the same time. Try the other change to complete the lesson.
@@ -44,7 +48,24 @@ The save includes both names. Change them in the office without advancing time. 
 
 Four games and films set the tone. *Transport Tycoon* captures the joy of watching with half a dozen windows open. *Mad TV* inspires the applicants and office humor, *SimCity* the disasters large and small. *Staplerfahrer Klaus* comes to mind when you know, even before the next bend, exactly where you should have built a fence.
 
-Tin cans are here to stay. Playtesting will help tune the first order’s volume, prices and costs.
+### Two trucks, one order
+
+The first lorry can take 24 units through the end of December 1950. At 1× that gives the player two minutes of running time. On handover the driver leaves with exactly 24. Any excess stays on the forklift until the replacement truck reaches the ramp. The order book counts all units loaded across both trips. Hovering over the lorry shows only that trip’s load and target.
+
+| Founder | Starting staff | Full order | First invoice | Balance at the original price |
+| --- | ---: | ---: | ---: | ---: |
+| Packing | 9 | 120 cans | 24 for 72 M | 96 for 288 M |
+| Metalwork | 11 | 84 toolboxes | 24 for 103 M | 60 for 258 M |
+| Wood & paper | 10 | 72 units of sawn timber | 24 for 108 M | 48 for 216 M |
+| Textiles | 10 | 60 bolts of cloth | 24 for 120 M | 36 for 180 M |
+
+The Christmas pickup earns a separate **32 M bonus immediately** and five points of reputation. Each truck generates an invoice. If the first 24 miss the cutoff, the lorry waits for the full order and the customer pays one invoice. The July deadline still applies. The [payment example](#profit-and-cash-arrive-at-different-times) follows both alternatives.
+
+### Getting help on the first shift
+
+The first speech bubble points to the gold star. Short bubbles explain a control where it appears. **?** replays the relevant explanation. Hilde Band at reception advises on customers, cash and investment. The crew bring problems on the floor to the office. The normal order book, comparison or machine window is where the player acts.
+
+Allow 90 seconds of active play to explore and at least 60 seconds between routine unsolicited windows. Queue introductions and check their relevance before showing them. An urgent deadline, imminent cash shortfall or shortage on a signed job can take priority. Timed cards on the right follow their own rules. Hilde’s orange clock postpones a subject by 2, 5 or 10 minutes of unpaused play at any speed. Resolved matters drop out of the queue. The settings menu can mute a subject or change the level of advice.
 
 <a name="from-workshop-owner-to-industrial-tycoon"></a>
 
@@ -52,15 +73,15 @@ Tin cans are here to stay. Playtesting will help tune the first order’s volume
 
 ## From workshop owner to Factory Tycoon
 
-These five chapters are the complete list of learning goals. The guide contains 21 regular lessons. Chapter 3 offers one optional lesson about buffers when a real shortage makes it useful. Completing the last goal of a chapter advances the guide immediately. There is no separate chapter exam.
+The five chapters contain **20 regular goals** and one optional lesson about buffers. The first workshop goal has two views, following the material and improving the passage. The second view replaces the first as soon as the cart carries parts. Chapters use the evidence below. There is no separate exam.
 
-| Chapter | What the owner learns | Last goal |
+| Chapter | What the owner learns | Completion evidence |
 | --- | --- | --- |
-| [1. First profits](#1-first-profits) | Follow an order and run the workshop by hand | Run a profitable workshop |
-| [2. Standing on our own feet](#2-standing-on-our-own-feet) | Delegate routine work and invest without risking payroll | Modernize a machine |
-| [3. The growing business](#3-the-growing-business) | Sell two products and run two profitable lines at one site | Earn the first thousand |
-| [4. From one factory to a group](#4-from-one-factory-to-a-group) | Open or acquire a second site and make it pay | Make the second factory profitable |
-| [5. Factory Tycoon](#5-factory-tycoon) | Connect the works, compete for customers and lead a group | Factory Tycoon |
+| [1. First profits](#1-first-profits) | Follow an order and run the workshop by hand | Three fully paid personal orders with positive combined operating cash flow |
+| [2. Standing on our own feet](#2-standing-on-our-own-feet) | Delegate routine work and invest without risking payroll | Chapter 1 and all four results, with the public research exception below |
+| [3. The growing business](#3-the-growing-business) | Sell two products and run two profitable lines at one site | Two profitable overlapping lines, at least 1,000 M earned and a profitable six-month period |
+| [4. From one factory to a group](#4-from-one-factory-to-a-group) | Open or acquire a second site and make it pay | Chapter 3 and a profitable second site with a qualifying delivery |
+| [5. Factory Tycoon](#5-factory-tycoon) | Connect the works, compete for customers and lead a group | Seven simultaneous controlling stakes in neighboring firms |
 
 - **Goals** answer “What am I trying to learn or achieve?” The star guides one goal at a time, from comparing suppliers to building a cash reserve or modernizing a machine.
 - **Milestones** answer “What just happened that deserves a celebration?” The first can, the hundredth can and the first million make stories for the newspaper, the staff party and the album. They can happen without any action from the player.
@@ -73,7 +94,7 @@ A **factory** is one site. A **production line** is the equipment and team that 
 
 ### One decision at a time
 
-The star opens the same kind of menu as the other top-bar buttons. Hovering shows the current goal and its progress. The two entries answer different questions.
+Click the star to open **Current goal**. The small arrow beside it opens the menu. Hovering shows the goal and progress. **Newspaper** uses the same split control, with the current issue on the main button and other sections on the arrow.
 
 | Entry | What the player sees | Example |
 | --- | --- | --- |
@@ -163,22 +184,22 @@ Learn to run one profitable workshop. The same sequence works for cans, toolboxe
 
 Start with a signed order and prepaid supplies. Comparing suppliers and servicing a worn machine each have their own lesson during the first follow-up order. Once the first personal invoice is out, keep the three orders visible as the owner chooses the next job. The same applies whenever the owner pins the financial goal. Its buttons can lead to purchasing or maintenance without replacing the three receipts.
 
-1. **Follow the first order.** Show the order quantity and product on the material path. Follow the prepaid delivery and then the first machine. The star, goal window, career card and tooltips name the same task. The first load on the parts cart starts the next lesson. The first finished product earns a milestone.
-2. **Improve cart access.** In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
-3. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
-4. **Reorder materials.** Check stock and incoming loads. When stock will run short, compare suppliers for the same quantity. Follow a necessary manual order through to receipt. Count reserved and inbound stock before suggesting a purchase.
-5. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the machine, its condition and the cost. Mark it serviced when the maintenance ordered by the owner finishes.
-6. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
+1. **Follow the first order, then improve cart access.** Follow the prepaid delivery and the first machine on the material path. When the parts cart takes its first load, the same goal switches to the shared doorway. The first finished product earns a milestone.
+   In all new workshops, the cart and crew share a doorway between production and packing. The owner can act as soon as the cart carries parts, even if nobody is blocking it yet. The two illustrations each earn one check. One requires staggered breaks and the other a finished second door. Either order works. Keep the throughput comparison as feedback. A second intervention can interrupt that measurement without erasing progress. Automatic guidance moves on at dispatch if the lesson is still open. Keep existing halls and skip the suggestion where the route does not cross the partition.
+2. **Choose a follow-up order.** Compare expected profit, delivery date and the money needed before the customer pays. Accept an offer yourself.
+3. **Reorder materials.** Check stock and incoming loads. When stock will run short, compare suppliers for the same quantity. Follow a necessary manual order through to receipt. Count reserved and inbound stock before suggesting a purchase.
+4. **Service the machine.** When a machine needs attention, weigh downtime now against a breakdown later. Show the machine, its condition and the cost. Mark it serviced when the maintenance ordered by the owner finishes.
+5. **Run a profitable workshop.** Start once the owner has accepted the first follow-up order. Compare actual costs with estimates and choose the next orders. Finish when three personally accepted deliveries have been paid in full and the combined operating cash flow for that period is positive. This completes the workshop immediately. The first profitable month earns a newspaper story. Chapter 2 teaches the owner to keep a reserve.
 
 Keep the workshop picture and current status in Career. Open the goal to see the three orders. Use the same widget for previews and the active goal. Each product card encloses quantity, cost and margin. Mark estimates and leave the circle open until payment. Check a card only when operating cash rose during its interval. Plot the three changes against zero and mark the overall result separately. Retain the winning receipts and their values in one certificate. Preserve older certificates without inventing missing figures.
 
 During the first personal order, give the offer its own product picture, quantity, expected margin, cost and deadline. The purchasing widget compares projected stock with the next arrival. The maintenance widget follows the individual machine. Keep the three receipt slots for **Run a profitable workshop** alone.
 
-**The Christmas rush fee** is an offer from the customer. Load the first 24 units by the end of December and the company receives an extra 32 M immediately. The full order keeps its own deadline. A missed bonus leaves the rest of the order intact. Track pieces made, packed and loaded in the order book. The first invoice and the first payment can arrive on different days.
+The [Christmas pickup](#two-trucks-one-order) can earn the first invoice and payment keepsakes. Both shipments have one order identity and a single margin after final payment. It is the founder’s existing contract, so neither receipt occupies a slot in the three personal orders.
 
 ### 2. Standing on our own feet
 
-The workshop has paid its way over three deliveries. Let the routine work run, protect payroll, then invest the surplus in a machine the crew already uses. Carry the orders, people, settings and accounts forward. The following order guides the player. Credit earlier, verifiable results wherever they were earned. The fourth goal completes the chapter.
+The workshop has paid its way over three deliveries. Let the routine work run, protect payroll, then invest the surplus in a machine the crew already uses. Carry the orders, people, settings and accounts forward. The following order guides the player. Credit earlier, verifiable results wherever they were earned. Once chapter 1 is complete, the chapter closes as soon as all four results are present, in any order.
 
 | Learning goal | When to suggest it | What earns it |
 | --- | --- | --- |
@@ -189,7 +210,7 @@ The workshop has paid its way over three deliveries. Let the routine work run, p
 
 Prefer research that unlocks a useful part for a machine on the floor. If a technology becomes common knowledge, show the available part and suggest another useful project for personal research credit. A busy lab, a future invention or a fully upgraded machine needs an explanation and a viable next step. Avoid suggesting an idle faster press when the cart is already full.
 
-The lab remains open to product and process research even when no installed machine benefits immediately. Any known upgrade can prove modernization, including a design that became public. Only when the entire research catalogue has become public and no paid project is running does an unearned research lesson lapse. Release its pin, mark it as waived in the chapter and keep the remaining goals. A waiver grants no discovery, patent opportunity or research certificate.
+The lab remains open to product and process research even when no installed machine benefits immediately. Any known upgrade can prove modernization, including a design that became public. In 2030, once the entire catalogue is public and the lab has no unfinished paid project, the research requirement lapses. The guide grants no invention certificate for waiting. Earlier work and installed equipment still count.
 
 Hilde can still offer to hire a buyer after three qualifying purchases. Show the salary, monthly budget and price limit separately. The routine switches work without hiring a manager.
 
@@ -220,6 +241,8 @@ The owner learns to sell a second product, add capacity and prove that the two l
 2. **Build a second line.** Show the existing line and the proposed one, including reusable machinery, a separate packing station, staff and funding. Explain the most important obstacle first. Check demand, the two latest main-line margins, operating cash over the last three closed months, a viable order, space, crew and the cost of starting up while protecting three months of operation. Keep the plan editable before purchase. The second line counts when it has actually produced goods alongside an established first line. A machine order, an extra relief table or a changeover alone earns no credit.
 3. **Make both lines profitable.** Show two different products, their overlapping runs and each customer's payment. Link orders by lot and line. The first profitable receipt of a qualifying pair gives partial progress. The second must also have a positive margin, even if it arrives much later. A loss rules out that pair. Another pair can qualify. Two side lines may qualify together. Preserve earned evidence through a reload.
 4. **Earn the first thousand.** Show a safe and the increase in net worth since founding against 1,000 M. Deduct net shareholder contributions. The original plant and stock already belonged to the company on day one. Alongside the meter show signed profits for the last six closed months on one zero line. Leave gaps for unavailable figures. After a profitable pair, the increase must be at least 1,000 M while those six months together show a profit. An earlier wealth record alone is insufficient. Keep the milestone and any chapter certificates already earned in older games.
+
+The chapter checks all four results. A paid, profitable pair proves both the second product and parallel output. The 1,000 M gain and the positive six-month sum must hold together when the remaining evidence is complete. A previous record on its own cannot close the chapter.
 
 **Optional lesson — keep the packing table supplied.** Offer this only when the floor log shows a real shortage of parts, the cart or packing stage sets the pace, a larger buffer is available and the run has enough work left. Open the normal production controls. Compare the 30 days before the player increases the target with the following 30 days on the same run and release rule. Count success only if waiting for parts falls, the saved time becomes working time and packed output holds steady or increases. A product switch or gap in the observations invalidates the comparison. The chapter never requires a bottleneck. Developing a house brand, hiring a director or winning a patent can earn a keepsake.
 
@@ -287,6 +310,8 @@ The first hall stays part of the plant. Fifty years later it might supply all th
 
 ### The neighbors of Blechstadt
 
+The founding industry and a saved district seed determine the cast. Nine addresses start occupied. Three basic suppliers and the shipyard have fixed roles. The other five include a sawmill, a timber customer and a mix of manufacturers. Every new district has both a weak and a strong manufacturer. A textile founder gets a textile chain and a metalworker gets a metalworking opportunity. Names, owners, negotiating styles and finances can vary. A reload keeps the same neighbors. Older districts without a seed retain their original roster.
+
 **What does the neighbor sell?** The company sign, plant card and lists show a picture of the goods after the name. A rolling mill displays a coil of tinplate and a car plant displays a car. Anyone can see the offer. Click the picture in the plant list to buy raw materials or compare products, costs and research paths on the market.
 
 **Visitors stop at the gate.** Other firms appear as closed halls with sawtooth roofs. Signs, forecourts, traffic and status symbols reveal who makes what and how well they’re doing. Machinery, jobs, buffers and production data in the plant file stay private. The simulation continues behind the walls.
@@ -306,6 +331,12 @@ Each plant has its own inventory and production. They share the company account.
 The main plant is your first factory. Once you own at least 51% of another plant, its former boss can stay on as plant manager for a monthly salary. If you start a new branch yourself, a local candidate applies for the job. Managers plan for demand, account for goods in transit and decline unprofitable new batches. Suppliers and sawmills cover shortages at the main plant without duplicating existing routes. Your orders on purchasing, selling and machine stops remain in force. You can take over at any time.
 
 The five tools on the left are **Build**, **Bottlenecks**, **Views**, **Transport** and **Surroundings**. Open **Surroundings** to return to the main plant, visit a neighbor or bid for land. Plots have permanent numbers. The map shows prices for adjoining land. Nobody can sell the only access to a plot you already own.
+
+### What keeps running beyond the gate
+
+The founding factory models each worker, route, cart and machine. A neighboring workshop follows a production recipe with separate clocks, intermediate stocks and assembly. Parallel stages can run together. A downstream stage can use only the time left after its input arrives. A halted station keeps its progress. The visiting player sees this same workshop. Moving the camera or acquiring the plant preserves work in progress.
+
+Independent workshops advance in short batches. Owned workshops advance with the simulation and split a shift at month-end so that output goes to the correct period. Basic suppliers use a monthly capacity and stock calculation. At the close the game settles output, costs, local sales, reserves for transport, directors and holdings. Interplant vehicles keep their own travel time. A transfer within the group moves inventory. Only an external sale brings in customer money. See the [second-site accounts](#4-from-one-factory-to-a-group) for the value of inputs consumed at another site.
 
 ### “Ms. Vorrat, why are there five crates here?”
 
@@ -405,7 +436,7 @@ Frieda Kroll is driving a Beetle again. Her grandfather’s bust has vanished fr
 
 **Buy in or take over.** Even 1% entitles you to dividends. Independent plants distribute half of positive monthly earnings. Sell a minority stake at the current price. Even at 50% you can back out. At **51%** the keys are yours for good. Production now benefits the shared account. Other owners receive their share of profits. Further purchases credit existing holdings. Offers and counteroffers cover the remaining shares. Transfers between your own plants move inventory value without generating profit.
 
-**Decades of change.** Steel, motors and containers face increasing pressure from 1973 to 2001. Conventional vehicles, ships and the first wood businesses also lose share. Short & Circuit opens in 1980. [Noon Solar](art/03-spiel/beteiligung.png) follows in 1994 and Miles & Range EV starts building electric cars in 2008. New technologies can raise price and demand for their products by up to 45%. That advantage fades over 25 years. Business cycles, material prices and bottlenecks still matter. A can maker needing tinplate may find a bargain in the [struggling rolling mill](art/03-spiel/walzwerk.png).
+**Decades of change.** Steel, motors and containers face increasing pressure from 1973 to 2001. Conventional vehicles, ships and the first wood businesses also lose share. Three waves of new manufacturers can bring the district to twelve neighbors. Each wave chooses from three industries. Products with better margins and nearby suppliers or buyers are more attractive. Existing competitors reduce the odds. Each opening follows the selected product’s debut year, with possible delays from weak demand, a slump and local timing. The old fixed district is one example, with electronics in 1980, [solar manufacturing](art/03-spiel/beteiligung.png) in 1994 and electric cars in 2008.
 
 Two years before each of those three openings, the newspaper announces construction. The hall rises in four stages on the [building site](art/03-spiel/baustelle.png). The crane moves loads and crews weld pipes at the scaffold. Click to see which parts the new plant will need in the catalog. There’s still time to get ahead in research.
 
@@ -489,6 +520,12 @@ The default assignment covers the **whole plant**. Optionally select a **product
 
 Set wages, shifts, breaks, staffing and overtime. Employees care about pay, rest, safety and how you handle complaints. An extra shift might save Christmas. Weeks at the limit bring mistakes, sick leave and resignations. Generous pay and training mean higher fixed costs even with an empty order book.
 
+### Learning a trade
+
+The stars on the application and personnel file describe the current trade. A month of eligible practice adds one point. Most staff need 24 points for a star, fast learners 18. The maximum is five stars. The progress bar shows the remaining practice. Changing jobs previews how much skill carries over and keeps the previous trade’s record for a later return.
+
+A course costs 16 M and takes the employee off the floor until the next monthly assessment. Check who can cover the post first. The course adds one star in that trade. Afterward the worker returns to the roster. A better packing team speeds up packing. It leaves the press cycle to the press crew.
+
 ### A word in private
 
 From a personnel file, ask what’s holding up work, how someone feels or what they’d change. Erna knows by ear when her press needs servicing. Karl knows every jam at the door. Low trust makes people guarded. Good morale brings specific suggestions and a link straight to the workstation or construction mode.
@@ -558,6 +595,14 @@ That’s the **Theory of Constraints** in miniature. Deliver as many complete or
 
 From 1990 the **Control room** leads to **Just in time**. For 1,250 M and normally five months of development, the plant learns to reorder smaller lots based on consumption. Lead time sets the reorder point. Component production deducts assemblies already in stock. When cash is tight, this may free up enough for the next order. When suppliers fail, that last rack before the bottleneck may save the shift.
 
+### The production desk
+
+Open **Production** on the business strip or **Bottlenecks** on the left. The overview compares the promised date with the predicted last load. A separate Christmas marker applies to the first pickup. A forecast needs enough observations. A blank forecast means the date is unknown.
+
+Select a cause to find the affected stages. One late delivery can starve several machines. Material flow follows stock from the ramp through staging and packing to dispatch. The controls compare making to stock with pacing releases to a selected station. The live stock level and the recent history answer different questions. Time lost on one machine can overlap another machine’s wait, so the line’s lost time need not equal their sum.
+
+The [production desk checks](docs/production-desk.md) cover the ordinary controls, station detail, comparisons and mobile navigation.
+
 ### The mattress counts as a fixed asset
 
 When work runs out, Erna picks up a wrench. Once per idle spell, minor care restores 0.6 percentage points of condition on a working machine. Then she cleans. After about twelve game seconds she unfolds the Daily. Just over twenty seconds in, her eyes close. After a little over half a minute there’s a camp bed beside the press. The blanket rises and falls. The personnel file tracks time spent idle.
@@ -591,6 +636,12 @@ Winning bids and orders negotiated with neighbors remain binding. Deadlines star
 Purchasing counts stocks and deliveries coming by rail or from other plants. If you need fewer than twelve units, you can order just the remainder. Queue a ship contract during another job. Automatic purchasing waits for a building dock or shipyard takeover.
 
 Seasons, technology and the business cycle move the market. In autumn everyone orders cans. In January three competitors sit on leftover stock. A boom can raise sales, tinplate prices and wage demands together. A slump hits firms carrying large inventories and heavy commitments hardest.
+
+### Seasonal offers and tenders
+
+Monthly enquiries have an acceptance window separate from the delivery deadline. Compare the expected gain, occupied production days, cash needed up front and the customer’s payment month. Review changed terms when the market rolls over. The order book keeps the agreed price after acceptance. A negotiated extension buys three months for an 8% reduction in the unit price of goods still to ship.
+
+Every three game months a customer invites one bid for 96, 120 or 144 units. Offer the quoted price or a discount of 5% or 10%. The score adds reputation, two points for each previous order from that customer up to twelve points, and three points per percentage point of discount. Meeting the competing score wins a binding order. The award keeps the buyer, rival and bid terms so the player can see why a cheaper offer won or how much margin the discount consumed.
 
 ### What’s worth making next?
 
@@ -626,17 +677,17 @@ Your sales include customer shipments, components sold directly and sales by con
 
 Order estimates cover materials, wages, energy, transport, scrap and maintenance. Company accounts also include overhead, interest and taxes. A payment calendar shows when suppliers, wages, loan installments and taxes fall due and when customers are likely to pay.
 
-For now we use marks for the can order. Costs here include only the share attributable to this order.
+A regular customer pays at the start of the month following collection. A qualifying slump at invoicing moves the due date to the second following month. Standing contracts retain their normal terms. Spot buyers pay at pickup. The game uses calendar boundaries, so a December 30 shipment and a December 2 shipment can both pay on January 1.
 
-| Item | Amount | When does the money change hands? |
-|---|---:|---|
-| 120 cans at 3 marks each | +360 | 30 days after delivery |
-| Sheet metal and packaging | −150 | On delivery |
-| Wages | −90 | At month-end |
-| Energy, transport and maintenance | −50 | By month-end |
-| **Surplus before other fixed costs, interest and taxes** | **+70** | |
+| Event in the can workshop | Cash movement | Outstanding invoice |
+| --- | ---: | ---: |
+| November opening, with tinplate already paid for | 300 M starting cash | — |
+| December pickup of 24 cans | +32 M rush fee | 72 M |
+| January opening, before payroll | +72 M | — |
+| Final pickup of 96 cans on time | −3 M freight for the order | 288 M |
+| Start of the following month | +288 M | — |
 
-If the customer pays in December, you still have to find 290 marks in November. With 200 marks in the till you’re 90 short before you even pay for the second batch.
+The table isolates this order. Wages, utilities and other bills still fall due. With no December pickup, the customer pays 360 M after the single on-time delivery. If the remaining 96 cans are late after a successful Christmas pickup, only those 96 incur the 20% deduction. The final invoice rounds to 230 M. The first 72 M and bonus stand. The charge for freight applies once per order.
 
 Three readings explain different parts of the same deal. The **order margin** allocates production costs to the job. **Operating cash** follows receipts and bills on their posting dates across the business. The **30-day cash trend** also reflects investment spending. Buying a press changes the trend immediately. Taking out a loan changes the balance. Neither transaction earns operating cash. Close each month at the same boundary in the plant report and the cash book so a payment on the first day of December cannot slip into November’s report.
 
@@ -723,7 +774,7 @@ After losses the caretaker brings the smaller figure out again. The save keeps e
 
 ## From 1950 to today
 
-The **research tree grows over the years**. The introduction year shows when a process becomes widely known. Your lab can develop it earlier. Development ties up money, staff and time. Mass production also takes the right equipment, trained workers and a steady flow of materials.
+The research tree covers **62 product designs and 11 process technologies**. The date on a node is the normal year to start research. The market can trade goods the company cannot yet make. Each project lists its prerequisites, duration, cost, compatible machines and downstream uses. One laboratory runs one paid project at a time. The base lab works without a specialist. Researchers present at their posts add 12% per star, up to twice the base pace.
 
 **From machine to lab.** If you’re watching the packing table and want to shorten the queue, you’ll find the relevant improvements right there at the table. A conveyor belt speeds up packing by 30%. First research roller conveyors, then build the belt next to the table. Later, robotics adds another 25% as soon as research finishes. The machine window shows the benefit and current status. One click opens the research path with all outstanding prerequisites, costs and times. In parts production you can also see which products your existing machines make easier to develop.
 
@@ -746,7 +797,7 @@ A bicycle with a leather satchel gives way to an e-bike, traffic lights switch f
 
 ### The race to the patent office
 
-**Early research** lets the lab start two years ahead of schedule. Specialists can extend that lead to five years. Each year you gain adds 20% to the cost. Machines you already own can bring the price down. Research prerequisites still apply. Before general release a finished product commands an 8% price premium.
+**Early research** is a switch in the lab. Enabling it allows a two-year lead. Available researchers extend that by one year each, or two years each at four stars or above, to a maximum lead of five years. No project starts before 1950. Each year early adds 20% to the base cost. For eligible product projects each shared machine type reduces price and effort by 12%, capped at 45%. A matching dossier cuts the remaining quote to a quarter. Prerequisites still apply. A product ahead of the competition can command an 8% premium.
 
 Five years after the regular market launch a process becomes an **industry standard**. In January you automatically acquire the knowledge for the relevant products and processes. The newspaper lists new standards. Machines, connections and construction still cost money. Competitors can adopt processes in their industry too. Existing patents remain in force.
 
@@ -902,6 +953,12 @@ Each disruption has a location, a cause and ways to respond. It may come from ou
 
 During a fire everyone uses the same routes as on ordinary days. The second door that saved the can order in November may pay for itself again years later.
 
+### When the company runs out of cash
+
+After customer payments and all bills at the monthly close, a negative balance starts a warning. A nonnegative close clears it. If the balance is still negative three month boundaries after the first warning, the company becomes insolvent. Dismissal by the board is a separate ending.
+
+The final newspaper keeps the company and date in view. Open Hilde’s analysis for the cash chart, outstanding invoices and the spending behind her verdict. If customers owe enough to close the gap, the next attempt needs a shorter wait for cash. If an investment exhausted payroll funds, keep the reserve before ordering it again. The save list marks the failed company and lets the player revisit its results or found another business.
+
 ### Safety on shift
 
 **Staff → Workplace safety** shows current risk, available responders and the latest accident. Every month carries a risk of accidents independent of inspections and economic crises. A new factory operating with untrained staff can expect about one incident per year. You get the first two months to set up. After an accident there’s time to make improvements.
@@ -949,6 +1006,10 @@ In months with no current item the editors look back 10, 25, 50, 75 or 100 years
 The articles draw on events in the game world. Go straight from the rolling mill story to outstanding orders, from the interest rate outlook to loan agreements and from an invention to its new branch in the research tree. Forecasts can be wrong. After reading about the rolling mill, you decide whether to fill the warehouse or hold on to scarce cash.
 
 The editors follow up on their stories. If the rolling mill later goes under, they report on the fallout for the town. If it recovers, they may run a photo of the first fully loaded truck. With luck you’ll recognize it at your loading dock a little later.
+
+### The station kiosk
+
+A monthly **6 out of 49** ticket costs 1 M. Pick six different numbers or request a quick pick. Four, five and six hits pay 500 M, 3,000 M and 49,000 M. A subscription renews after the draw while there is enough cash. In October and November a separate 8 M winter ticket enters the December draw for 1,000 M. The newspaper keeps the numbers and the winner with that issue. Winnings affect cash without becoming factory sales or personal customer orders.
 
 ### Newspaper milestones
 
@@ -1078,9 +1139,9 @@ Sounds follow the camera. Up close you can hear a failing bearing, farther out t
 
 The controls take their cue from compact business simulations of the 1990s. Small buttons open construction tools, personnel, the market, the bank, research and the newspaper. Date, speed and the single account balance stay in view. The center belongs to the factory.
 
-Factory picks the first supported language in the browser preferences. Adjust sound in the ☰ game menu at the top left. Use the globe beside it to switch between German, English, French, Italian, Spanish, Japanese and Simplified Chinese, even in mid-shift. Employees keep their names, the newspaper keeps its original stories and the company keeps its marks. Applications, jokes and conversations on the shop floor appear in the selected language too.
+Factory picks the first supported language in the browser preferences. Select **F** at the top left to open the game menu. It contains the sound switch and the globe. Use the globe to switch between German, English, French, Italian, Spanish, Japanese and Simplified Chinese, even in mid-shift. Employees keep their names, the newspaper keeps its original stories and the company keeps its marks. Applications, jokes and conversations on the shop floor appear in the selected language too.
 
-- **Speech bubbles.** After you start a company the staff give you a seven-step tour. Erna shows you the first order, Karl explains time controls. The triangle points to the relevant control. The first time you open a window, use a construction tool or select a type of equipment, someone explains it. The bubble follows a window as you move it and first looks for space beside the stack. If there’s too little room, the tip gets its own spot inside the window. At the first traffic jam, delivery, invention or new kind of deal, a tip appears where you can take action. Only one bubble appears at a time. The question mark on a window repeats its explanation. During construction, the question mark at the bottom right brings back the current building tip. During normal play it opens help with tips for active events. There you can restart the introduction, turn off tips or reset all explanations for this company.
+- **Speech bubbles.** The first points to the star. Further bubbles explain the control or window the player is using. The triangle identifies the target. Look for room beside the window stack. **?** brings the explanation back. Hilde and the crew use [separate conversations](#getting-help-on-the-first-shift) for decisions about the business and the factory floor.
 - **Navigation.** Drag the map with a mouse or finger, or use the arrow keys. The camera stays put at screen edges. The mouse wheel zooms toward the pointer. Pause and fast-forward are always within reach. You can build and schedule work while the clock is stopped.
 - **Inspection.** Hover for the name, current activity, maintenance status and specific cause of a stoppage.
 - **Orders.** The bottom bar tracks ongoing business. One field counts all active and queued orders. The clock shows the next delivery deadline. Click to see individual batches on the main and additional lines with their time bars. Suppliers and current research sit alongside.
@@ -1108,18 +1169,18 @@ Small buttons with clear labels, raised edges, colored title bars and custom ico
 
 ## Playing in a browser
 
-[Factory runs on GitHub Pages](https://sttts.github.io/factory/). Play with a mouse and keyboard or use touch on a phone or tablet. The factory runs locally. A single-player game needs no account or dedicated game server.
+[Factory runs on GitHub Pages](https://playftd.com/). Play with a mouse and keyboard or use touch on a phone or tablet. The factory runs locally. A single-player game needs no account or dedicated game server.
 
 - In [portrait mode on a phone](art/03-spiel/telefon.png) the camera starts on the presses and packing tables. Use one finger to move the map or build with the selected tool. Tap for details. Two fingers pan and zoom even while building. This discards an unfinished route at no cost. Rotate and cancel have dedicated buttons.
 - The game adjusts rendering resolution and frame rate to measured load. The simulation still calculates every employee’s route and the movement of all goods, even off screen. Frequently drawn elements like crates and treetops get a place in a limited graphics cache. When space runs short, the least recently used images go first.
 - The simulation computes work, travel, goods and money in fixed time steps. The renderer animates smoothly between them. A slow computer must never incur extra wages or interest.
-- Saves include shipments in progress, reservations, contracts, outstanding loan balances, tax returns, open compliance requirements, market shares, stock exchange listing, business trips, patent files and the newspaper archive. The browser saves the current session every five seconds and when you leave. When you return, the camera is back in the same place and the forklift continues its trip. A paused game stays paused. Switching tabs suspends the simulation. Time away from the game doesn’t count toward a shift.
-- The start of the month and manual saves remain independent restore points. The save format has its own version number. Version 3 puts an existing queued order first in the order list. Loading older saves adds new fields step by step. The [test using an earlier save](tests/save.test.cjs) checks that active orders, accounts and positions survive. An older version of the game must never automatically overwrite newer data.
+- Saves include shipments in progress, reservations, contracts, outstanding loan balances, tax returns, open compliance requirements, market shares, stock exchange listing, business trips, patent files and the newspaper archive. The browser saves the current session every five seconds and when you leave. When you return, the camera is back in the same place and the forklift continues its trip. A paused game stays paused. By default losing focus pauses the simulation. The [play menu](#75-years-in-15-hours) also allows visible-tab or background play. Only one tab runs a given company. Different companies can have separate active sessions.
+- The start of the month and manual saves remain independent restore points. The save format has its own version number. Version 3 puts an existing queued order first in the order list. Version 5 preserves the physical sawmill machinery across product changes. Version 6 restores supported monthly accounting and purchasing evidence. Version 7 records the two pickups under one order. A company that earned the old Christmas bonus keeps its full invoice. Loading never creates a second fee or a retrospective shipment. The [test using an earlier save](tests/save.test.cjs) checks that active orders, accounts and positions survive. An older version of the game must never automatically overwrite newer data.
 - We test growth in the browser from the first handful of workers through 200 to 2,000 employees. A shift change at a crowded gate is especially revealing. Pathfinding, scrolling and open machine windows should stay responsive even then. We use the same test scene to choose between drawn sprites, pre-rendered views and orthographic real-time 3D.
 
 ## Current browser version
 
-The browser version starts in November 1950 with an accepted order, prepaid tinplate and nine employees. There’s time to look around the yard before the truck arrives. The amounts in the examples are a guide. The game uses actual transactions. Load 24 cans by Christmas for an extra 32 M. The research tree connects 62 products and ten upgrades. You can buy components or make them in 31 in-house departments. Nine neighboring plants close their books monthly at first, later twelve. The main plant simulates individual workstations. The [game guide](README.md) explains the controls and simplifications in the current version.
+The [browser version](README.md) starts with one of four furnished workshops, 9 to 11 employees, 300 M and the first delivery prepaid. The catalogue covers 62 products, 11 process technologies and 31 in-house departments. Nine neighboring firms can grow to twelve, in addition to branches built on other plots. The detailed opening simulation and the [background workshops](#what-keeps-running-beyond-the-gate) share the same calendar.
 
 ### Criteria for the first playtest
 

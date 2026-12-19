@@ -754,7 +754,20 @@ function toggleRoute(s,from,to,material,type,rules={}) {
   else setService(s,{...rules,from,to,material,type})
 }
 
-// The first 24 units are a Christmas instalment. The entire order is still invoiced once.
+// Only the founding contract can earn the rush fee. A late start keeps one ordinary truck and invoice.
+function openingContract(s) {
+  const j=s.job
+  if(!j||s.deliveries||j.spot||j.internal||bindingOrder(j)) return false
+  if(j.source==='opening') return true
+
+  // Keep the original provenance and career of a pre-ledger company.
+  const id=s.foundingProduct??0,industry=startingIndustries[id]
+  return j.source==='legacy'&&industry&&j.product===id&&j.qty===industry.qty&&!j.since&&
+    j.due===(j.extended?11:8)&&[customers[industry.buyer],formerBuyers[industry.buyer]].includes(j.name)
+}
+function rushPending(s) {
+  return s.network.holiday==='offen'&&openingContract(s)&&!s.job.firstDrop&&s.job.qty>24
+}
 function holidayDelivery(s) {
   const n=s.network
   if(n.holiday!=='offen') return
@@ -764,11 +777,13 @@ function holidayDelivery(s) {
     noteAchievement(s,'missed',{qty:s.delivered,customer:buyer})
     announce(s,s.foundingProduct?'Der Eilzuschlag entfällt. Der Restauftrag bleibt bestehen.':
       'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
-  } else if(s.delivered>=24) {
+  } else if(s.delivered>=24&&rushPending(s)) {
     n.holiday='geliefert'
     changeReputation(s,5)
     book(s,32,'Weihnachts-Eilauftrag · '+buyer,'sale',shippingBay(s))
     noteAchievement(s,'premium',{qty:24,amount:32,customer:buyer})
+    sendTruck(s,24)
+    invoiceFirstDrop(s,24)
     celebrate(s,s.foundingProduct?buyer+' · 24 × '+products[s.foundingProduct].name+' · Weihnachts-Eilauftrag · +32 M':
       '24 Dosen zum Fest! Die Keksfabrik schickt 32 M und ein Päckchen Lebkuchen.','account','premium')
   }

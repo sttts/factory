@@ -21,9 +21,15 @@ def check_loading(page):
     }""")
     page.locator('#world').hover(position=point)
     tip = page.locator('#tip')
-    expect(tip).to_contain_text('0 von 120 Blechdosen verladen.')
+    expect(tip).to_contain_text('0 von 24 Blechdosen verladen.')
+    page.evaluate('state.delivered=24;holidayDelivery(state);render(state);updateUI(true)')
+    acknowledge_party(page)
+    page.locator('#world').hover(position=point)
+    expect(tip).to_contain_text('24 von 24 Blechdosen verladen.')
+    page.evaluate('state.time+=3;render(state);updateUI(true)')
+    expect(tip).to_contain_text('0 von 96 Blechdosen verladen.')
     page.evaluate('state.delivered=36;render(state);updateUI(true)')
-    expect(tip).to_contain_text('36 von 120 Blechdosen verladen.')
+    expect(tip).to_contain_text('12 von 96 Blechdosen verladen.')
 
     # The outgoing lorry keeps its own completed lot even after the job has been cleared.
     page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
@@ -32,10 +38,18 @@ def check_loading(page):
     acknowledge_party(page)
     page.locator('#world').hover(position=point)
     expect(tip).to_be_visible()
-    expect(tip).to_contain_text('120 von 120 Blechdosen verladen.')
+    expect(tip).to_contain_text('96 von 96 Blechdosen verladen.')
     page.evaluate('state.time+=3;render(state);updateUI(true)')
     expect(tip).to_be_visible()
     expect(tip).to_contain_text('Kein Auftrag')
+
+    # A missed December pickup leaves the entire order for one truck.
+    page.evaluate('state=startShift(state.identity);state.month=2;holidayDelivery(state);render(state);updateUI(true)')
+    expect(tip).to_contain_text('0 von 120 Blechdosen verladen.')
+    page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
+    acknowledge_party(page)
+    page.locator('#world').hover(position=point)
+    expect(tip).to_contain_text('120 von 120 Blechdosen verladen.')
 
     # At the side gate use the same loading stage as the painted cargo.
     page.evaluate("""()=>{
