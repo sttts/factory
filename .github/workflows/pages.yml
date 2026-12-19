@@ -120,6 +120,7 @@ jobs:
           python tests/icons.py
           python tests/releases.py
           python tests/privacy.py
+          python tests/web_analytics.py
           python tests/paper_support.py
           python tests/identity.py
           python tests/bank.py --packed

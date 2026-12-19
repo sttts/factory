@@ -34,6 +34,10 @@ const sources={
     ['InMobi Choice','https://support.inmobi.com/choice/choice-overview/inmobi-cmp'],
     ['InMobi CMP DPA','https://advertising.inmobi.com/cmp-dpa']
   ],
+  analytics:[
+    ['Cloudflare Web Analytics','https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/'],
+    ['Cloudflare · RUM','https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/']
+  ],
   ads:[
     ['InMobi','https://advertising.inmobi.com/privacy-policy'],
     ['Prebid.js · InMobi','https://docs.prebid.org/dev-docs/bidders/inmobi.html'],
@@ -60,7 +64,7 @@ export function privacyPage(read) {
   const pages=codes.map(id=>{
     const t=notices[id]
     const date=new Intl.DateTimeFormat(language(id),{dateStyle:'long',timeZone:'UTC'}).format(new Date(updated))
-    const sections=['local','network','choice','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
+    const sections=['local','network','choice','analytics','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
     return `<article id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
   <h1>${t.title}</h1>
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>

@@ -15,11 +15,17 @@ export default {
     'Nous utilisons les statistiques agrégées de Cloudflare sur les requêtes, les pays, les volumes de données et les erreurs, notamment pour établir des rapports et recevoir des alertes en cas de pics de trafic. Nous ne les associons pas à vos sauvegardes. Notre intérêt légitime est d’assurer un fonctionnement sûr et fiable du site (art. 6, par. 1, point f du RGPD).'
   ],
   choice:[
-    'Votre choix concernant la publicité',
+    'Vos choix concernant la publicité et les statistiques web',
     'Lorsque vous créez ou chargez une entreprise, même lors d’une reprise automatique, le jeu contacte InMobi Choice (InMobi Technology Services Pte. Ltd., Singapour). Avant votre décision, InMobi reçoit notamment votre adresse IP, des informations sur votre navigateur, l’adresse de la page et l’heure de la visite. Le service estime votre région à partir de votre adresse IP et enregistre la visite. Choice ne fonctionne pas sur cette page.',
     'Choice mémorise votre choix, sa date et un code de consentement dans votre navigateur à l’aide de cookies ou du stockage local. Nous pouvons ainsi respecter votre choix (art. 6, par. 1, f du RGPD et § 25, al. 2, n° 2 TDDDG) et prouver le consentement (art. 6, par. 1, c et art. 7, par. 1 du RGPD). Le jeu ne reprend pas vos anciennes autorisations publicitaires.',
     'Le dialogue s’affiche actuellement en anglais et présente plus de 1 000 partenaires et d’autres finalités. La présence d’un partenaire dans la liste ne signifie pas que le jeu le contacte. InMobi est responsable de ses propres traitements et mentionne notamment l’analyse publicitaire et la publicité ciblée par centres d’intérêt. Vérifiez les finalités et les partenaires avant de tout accepter.',
     '<strong>Modifier ou retirer votre consentement</strong> · Une fois Choice disponible, ouvrez <b>Menu → Mentions légales et confidentialité → Paramètres de confidentialité</b> ou utilisez le lien InMobi en bas de page s’il apparaît. Vous pouvez refuser et continuer à jouer avec les annonces fictives. Le retrait supprime la bannière et empêche de nouvelles demandes de publicité sans affecter les traitements antérieurs.'
+  ],
+  analytics:[
+    'Statistiques web facultatives',
+    'Le jeu charge le script de mesure uniquement si vous autorisez <strong>Cloudflare Web Analytics</strong> et les finalités 1 et 8 dans InMobi Choice. Ce choix est indépendant de la publicité. Si cette option est absente, la mesure reste désactivée.',
+    'Nous cherchons à savoir sur quels appareils la page du jeu se charge lentement. Cloudflare traite l’adresse de la page, la page d’origine si disponible, un identifiant aléatoire par chargement, les temps de chargement et des mesures de performance du navigateur. Les rapports indiquent notamment le pays, le type d’appareil, le système et le navigateur. Cette mesure n’utilise aucun cookie et ne reçoit ni sauvegardes ni événements de jeu.',
+    'La base juridique est votre consentement (art. 6, par. 1, a du RGPD et § 25, al. 1 TDDDG). Vous pouvez le retirer comme indiqué ci-dessus pour arrêter l’envoi de rapports. Les statistiques habituelles du serveur restent indépendantes.'
   ],
   ads:[
     'Bannières dans le journal',

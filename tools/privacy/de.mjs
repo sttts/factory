@@ -15,11 +15,17 @@ export default {
     'Wir nutzen zusammengefasste Cloudflare-Statistiken über Abrufe, Länder, Datenmengen und Fehler, auch für Berichte und Warnungen bei Lastspitzen. Wir verknüpfen sie nicht mit Spielständen. Unser berechtigtes Interesse ist der sichere und zuverlässige Betrieb (Art. 6 Abs. 1 lit. f DSGVO).'
   ],
   choice:[
-    'Deine Entscheidung über Werbung',
+    'Deine Entscheidung über Werbung und Webstatistik',
     'Wenn du eine Firma gründest oder lädst, auch beim automatischen Fortsetzen, ruft das Spiel InMobi Choice auf (InMobi Technology Services Pte. Ltd., Singapur). Schon vor deiner Entscheidung erhält InMobi dabei technische Daten wie IP-Adresse, Browser, aufgerufene Seite und Zeitpunkt. Der Dienst schätzt anhand der IP-Adresse deine Region und erfasst den Besuch. Auf dieser Datenschutzseite läuft Choice nicht.',
     'Choice speichert deine Auswahl mit Zeitpunkt und Einwilligungscode im Browser über Cookies oder lokalen Speicher. Damit können wir deine Entscheidung beachten (Art. 6 Abs. 1 lit. f DSGVO und § 25 Abs. 2 Nr. 2 TDDDG) und eine Einwilligung nachweisen (Art. 6 Abs. 1 lit. c und Art. 7 Abs. 1 DSGVO). Eine frühere Werbefreigabe im Spiel gilt hier nicht.',
     'Der Dialog erscheint derzeit auf Englisch und listet über 1.000 Partner sowie weitere Zwecke auf. Ein Eintrag bedeutet nicht, dass das Spiel diesen Partner kontaktiert. InMobi ist für die eigene Datenverarbeitung verantwortlich und nennt als mögliche Zwecke auch Werbeanalysen und interessenbezogene Werbung. Prüfe deshalb die einzelnen Zwecke und Anbieter, bevor du allen zustimmst.',
     '<strong>Ändern oder widerrufen</strong> · Sobald Choice verfügbar ist, öffne <b>Spielmenü → Impressum &amp; Datenschutz → Datenschutzeinstellungen</b> oder nutze den InMobi-Link unten, falls er angezeigt wird. Lehnst du ab, bleiben Spiel und erfundene Anzeigen erhalten. Ein Widerruf entfernt das Banner und stoppt neue Werbeanfragen. Die bis dahin erfolgte Verarbeitung bleibt unberührt.'
+  ],
+  analytics:[
+    'Freiwillige Webstatistik',
+    'Nur wenn du in InMobi Choice den Anbieter <strong>Cloudflare Web Analytics</strong> und die Zwecke 1 und 8 freigibst, lädt das Spiel das Messskript. Das gilt unabhängig von deiner Werbeentscheidung. Fehlt der Eintrag, bleibt die Messung aus.',
+    'Wir möchten wissen, auf welchen Geräten die Spielseite langsam lädt. Cloudflare verarbeitet dazu die Seitenadresse, gegebenenfalls die verweisende Seite, eine zufällige Kennung pro Seitenaufruf sowie Ladezeiten und Leistungswerte des Browsers. Die Auswertung zeigt unter anderem Land, Gerätetyp, Betriebssystem und Browser. Die Messung setzt keine Cookies und erhält keine Spielstände oder Spielereignisse.',
+    'Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG). Du kannst sie wie oben beschrieben widerrufen. Das stoppt weitere Messberichte. Die normalen Serverstatistiken bleiben davon unabhängig.'
   ],
   ads:[
     'Banner in der Zeitung',
