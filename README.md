@@ -1,10 +1,10 @@
 # Factory Tycoon Deluxe · Blechstadt
 
-**[Play Factory in your browser](https://sttts.github.io/factory/)** · [Run locally](#run-locally) · [21 seconds of gameplay](art/03-spiel/erste-schicht.mp4) · [Game concept](CONCEPT.md)
+**[Play Factory in your browser](https://playftd.com/)** · [Run locally](#run-locally) · [21 seconds of gameplay](art/03-spiel/erste-schicht.mp4) · [Game concept](CONCEPT.md)
 
 It’s November 1950. You have 300 fictional marks (M), a truckload of raw material on the way and a customer waiting at the gate. Can you ship the first 24 units before New Year? Start with a single factory and work your way up to a controlling stake in seven neighboring plants.
 
-Play on desktop, tablet or phone. Jump to [your first shift](#your-first-three-minutes), [finding a bottleneck](#find-a-bottleneck), [running several plants](#from-one-factory-to-a-network-of-plants) or [saving and resuming](#save-and-resume).
+Play on desktop, tablet or phone. Jump to [your first shift](#your-first-three-minutes), [the five career chapters](#from-tin-cans-to-factory-tycoon), [finding a bottleneck](#find-a-bottleneck), [research and upgrades](#research-and-component-production), [running several plants](#from-one-factory-to-a-network-of-plants) or [saving and resuming](#save-and-resume).
 
 **Change language** using the globe in the **F** menu at the top left. Choose German, English, French, Italian, Spanish, Japanese or Simplified Chinese. By default, Factory uses the first supported language in your browser preferences and falls back to English.
 
@@ -14,18 +14,22 @@ Your browser remembers the language independently of your saves. The first menu 
 
 ## Start a company
 
-Click **F** at the top left and choose **New company**. Enter your name and company name, then choose an **Industry**. The first delivery of raw material is prepaid. The value in the table is what your customer will pay for the completed order.
+In a fresh tab, choose **Start company** beside the title picture. If you already have a factory open, choose **F → New company**. Enter your name and the company name, then pick an industry. The register shows your machines, the prepaid supply shipment and a customer order you already have. The prices below assume on-time delivery.
 
-| Industry | First order | Value | How it’s made |
-|---|---|---:|---|
-| Packing | 120 tin cans | 360 M | Tinplate → base and lid presses working in parallel → packing table |
-| Metalwork | 84 toolboxes | 361 M | Sheet steel → stamping shop → welding shop → folding brake → riveting bench |
-| Wood & paper | 72 units of sawn timber | 324 M | Logs → frame saw → board edger → bundling station |
-| Textiles | 60 bolts of cloth | 300 M | Cotton → loom → cloth inspection → fabric winder |
+| Industry | Staff | First order | Value | How it’s made |
+|---|---:|---|---:|---|
+| Packing | 9 | 120 tin cans | 360 M | Tinplate → base and lid presses working in parallel → packing table |
+| Metalwork | 11 | 84 toolboxes | 361 M | Sheet steel → stamping shop → welding shop → folding brake → riveting bench |
+| Wood & paper | 10 | 72 units of sawn timber | 324 M | Logs → frame saw → board edger → bundling station |
+| Textiles | 10 | 60 bolts of cloth | 300 M | Cotton → loom → cloth inspection → fabric winder |
+
+Hilde rates the sawmill **Easy**, packing **Moderate**, textiles **Advanced** and metalwork **Hard**. Each company starts with the same 300 M. A larger payroll or a longer chain gives you less room for mistakes.
 
 Under **Factory layout**, compare the three previews of your 13 × 16 hall. **In line** is the layout used in the walkthrough below. **East gate** moves receiving to the east. **L-shaped** bends the route through the hall. Existing saves keep their original layout.
 
-In all four industries, load **24 units by the end of December 1950**. The first truck leaves with those 24, you get **32 M** immediately and a second truck arrives for the balance. The full order is due in July 1951. Miss the December bonus and the first truck waits for the entire order.
+In all four industries, load **24 units by the end of December 1950**. The first truck leaves with exactly 24. You earn **32 M** immediately and five reputation points. A second truck arrives for the balance. Miss the bonus and the first truck waits for the entire order. Either way, the full order is due in July 1951.
+
+**You handle purchasing, follow-up orders and maintenance yourself at first.** You can automate each one from day one. Keep choosing orders yourself for now so you can practice comparing offers.
 
 Edit either name at any time under **Boss’s office → Change names**. The [office sign](art/03-spiel/firmenschild.png), browser title and share certificate display the current company name. Newspapers keep the names they went to press with. When opening older saves, fill in the missing details or choose **Later** to keep playing.
 
@@ -45,31 +49,55 @@ Here’s what happened when we made each decision 22 seconds into the same shift
 | Order refit | 28 | 32 M | 78% |
 | Only stagger breaks | 24 | 32 M | 74% |
 
-**Watch the cash.** A December pickup of 24 cans brings in 72 M at the start of January. The remaining 96 earn 288 M, due the month after collection. If you miss the bonus, all 120 cans travel together for 360 M. These prices assume on-time delivery. A slump can add a month to the payment wait. Click the coins to open **Company funds** for the payment calendar, the buyer’s Christmas letter if you earned it and the receipt once the invoice clears.
+**Read the result.** With the second door, 28 cans have been loaded by the start of January. The first truck took 24 and the next already holds four. Hover over the truck for its own load. The order book shows the combined progress, 28 of 120. Either intervention can win the bonus. To earn both checks in the passage lesson, finish a second door and stagger the breaks in either order.
 
-**Line up the next job.** Check **Orders → Cost estimate**. Under **Orders → Offers**, compare **Profit / month** or sort by **Shortest first**. Use **Queue** to accept several jobs. If you have 90 M to spare after wages and supplies, research bending and joining to work toward toolboxes.
+**Watch the cash.** A December pickup of 24 cans brings in 72 M at the start of January. The remaining 96 earn 288 M, due the month after collection. If you miss the bonus, all 120 cans travel together for 360 M. These prices assume on-time delivery. A slump can delay payment by a month. Click the coins to open **Company funds** for the payment calendar, the buyer’s letter if you earned the bonus and the receipt once the first payment clears.
+
+**Line up the next job.** Open **Orders → New orders**. Compare the profit, delivery date and cash needed before the customer pays. **Queue** reserves an offer at its agreed price. Check **Suppliers** before the prepaid material runs out. A queued job still needs stock.
+
+**Service a machine.** Click a press to check its condition and schedule maintenance. The lesson counts when the mechanic finishes. Leave enough time for the machine to start working again before the next delivery.
 
 ### Where next?
 
-Click the gold star for **Current goal** or its arrow for **Career**. Preview a card by selecting its picture. Choosing it moves the star. The guide advances when you finish. The [five chapters](CONCEPT.md#from-workshop-owner-to-factory-tycoon) describe the path from the opening order to **Factory Tycoon**. Look in the newspaper and the album for milestones such as the first hundred cans.
+Click the gold star for **Current goal**. Its buttons lead to the same windows you can open from the factory and menus. Use the small arrow beside the star to open **Career**. Select a picture to preview a goal. Once you choose it, the star stays there until you finish it or choose another.
 
-Press **?** or use a window’s **?** button to see its tip again. In construction mode this keeps the preview open. Outside a window, Help lets you replay the introduction, revisit current events or turn off automatic tips. Each company remembers its own tips.
+Press **?** or use a window’s **?** button to see its speech bubble again. This also works while you have a construction preview open. Outside a window, Help lets you replay the introduction or turn off tips for this company.
+
+**Who’s knocking?** Hilde Bell advises on customers and cash. Workers bring problems from the floor. Routine introductions wait for 90 seconds of active play and leave at least a minute between visits. An urgent deadline can interrupt sooner. Use the orange clock to ask for a reminder in 2, 5 or 10 minutes of play. A reminder disappears when you solve its problem.
 
 At 1×, a month takes one minute, a year twelve minutes and a decade two hours. At 2× and 4× a month takes 30 and 15 seconds respectively. At normal speed, a worker walks about two tiles a second. A forklift completes an unobstructed circuit in nine seconds. Each press takes two strokes per part. At the packing table, the driver unloads parts in pairs.
 
-In November 2025 the plant celebrates its 75th anniversary. You can keep playing indefinitely. Your first million makes the front page. The company becomes insolvent if you can’t bring the cash balance back to zero after three months in the red.
+In November 2025 the plant celebrates its 75th anniversary. You can keep playing indefinitely. If you close a month in the red, you have three more monthly closes to get back to zero. If the company fails, open Hilde’s analysis in the final newspaper to see which bills or missing receipts mattered most.
 
 <a name="from-tin-cans-to-industrial-tycoon"></a>
 
 ## From tin cans to Factory Tycoon
 
-Hold **at least 51% of each of seven neighboring companies at once** to earn the title of **Factory Tycoon**. Your founding works and branches you build yourself do not count. You can keep playing. Track progress under **Surroundings**. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png). Company wealth includes capital tied up in assets and deducts outstanding debt.
+The star tracks what you’re learning. The newspaper and the album record milestones such as making your first can or your first hundred. Making a hundred cans can earn a headline even if the workshop is losing money.
 
-Open **Market → On sale** and click **Margin** to see the most profitable offers first. Click again to reverse the order. **Ready** lists products you’ve researched. **Upcoming** shows future opportunities. Search for “mirror coating” to find both rear-view mirrors and cars.
+| Career chapter | How to complete it |
+|---|---|
+| [1. First profits](CONCEPT.md#1-first-profits) | Collect payment on three orders you chose yourself. Operating cash flow across the last three such payments must be positive. |
+| [2. Standing on our own feet](CONCEPT.md#2-standing-on-our-own-feet) | After chapter 1, automate purchases, follow-up orders and machine maintenance. Hold your reserve for three months, fund [research](#research-and-component-production) and make a good unit on an upgraded machine. |
+| [3. The growing business](CONCEPT.md#3-the-growing-business) | Run two lines for different products at the same time. Both orders must earn a positive margin on payment. Gain 1,000 M in net worth from the business while the last six closed months show a combined profit. |
+| [4. From one factory to a group](CONCEPT.md#4-from-one-factory-to-a-group) | Build or acquire a second factory. To finish after chapter 3, deliver its output and show a positive contribution from that site over three full months combined. |
+| [5. Becoming a Factory Tycoon](CONCEPT.md#5-factory-tycoon) | Hold at least 51% of each of seven different neighboring companies at once. You can earn the title at any point and keep playing. |
+
+**Which orders count?** The two Christmas invoices belong to one order arranged for you. Neither fills a slot in chapter 1. Automatic orders also leave those slots open. On the goal card, a check means operating cash rose during that interval. One loss can be offset by the other two gains. The 30-day graph in the header covers a different period.
+
+**How much can I spend?** Keep the larger of 300 M or the next three months of bills in your own cash. Borrowed money and unpaid invoices don’t count toward the reserve. Even a brief dip restarts the three-month timer. If the reserve is 300 M, allow another 90 M for **Bending & joining** and 24 M for one drive. That makes **414 M** before starting research.
+
+**What counts as a delivery from a new site?** Sell something the site made under your ownership and collect payment, or send its own parts to the founding workshop and consume them in production. Leaving the parts in a warehouse won’t do. The [site accounts](#scope-of-this-version) show how the game values those parts.
+
+**How do I run the group?** Connect plants, lead a market and put directors in charge. Track your stakes under **Surroundings**. The founding works and any branches you build yourself don’t count toward the seven majorities. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png).
+
+### Find a market for your next product
+
+Open **Market → On sale** and click **Margin** to see the most profitable offers first. Click again to reverse the order. **Ready** lists products you know how to make, including designs that have become public. **Upcoming** shows future opportunities. Search for “mirror coating” to find both rear-view mirrors and cars.
 
 Select a product. **Research path** shows the processes you still need. **Product catalog** lists components and the volumes that justify your own machines. For products ready to manufacture, select **View offer** or **Prepare production**. **Purchases** takes you straight to suppliers. The arrow at the left of the title bar returns to the selection.
 
-**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. Your first shipment to Krümel counts as soon as the truck leaves with the full order, even if payment comes later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
+**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. Sales count when goods leave. A Christmas shipment adds 24 cans to the figures immediately, then 96 more when the second truck leaves. Payment can follow later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
 
 ![The main plant accounts for 120 of 673 tin cans sold after the first order](art/03-spiel/marktanteile.png)
 
@@ -88,7 +116,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Construction sites | Yellow bars show progress. Click a machine for the time remaining. Pausing also stops construction. |
 | Check a plan | **Undo**, Ctrl+Z or ⌘Z takes back one step. **Show problem** jumps to the affected spot. **Test run** compares two copies of the factory. **Order refit** pays for the entire job. |
 | Cancel | Esc leaves build mode or closes a regular window. A draft stays available until you explicitly discard it. Mandatory decisions wait for your answer. |
-| Department menus | Click Staff, Market, Bank or Newspaper. Move the pointer across the open menus or use the arrow keys. In the bottom bar, click Orders to open the book or its crate icon for shortcuts (↑ with Orders focused). Escape closes the menu. Find the canteen and shifts directly under Staff. |
+| Department menus | Click **Staff**, **Market** or **Bank** for a menu. **News** opens the paper and the star opens your current goal. Their small arrows open menus. On the bottom strip, click **Orders** for the order book or its crate icon for shortcuts. Use the arrow keys to navigate and Esc to close a menu. |
 | Shop talk | Zoom in to overhear colleagues as they talk. Select a worker to ask for feedback. Conversations have no replay. |
 | Staff | Open a file to see the employee’s role, training and route. Dots trace the path to their destination while the file is open. |
 | Sound | Click **Sound off** in the **F** menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
@@ -111,7 +139,7 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 **Orders** at the bottom counts active and queued jobs. The clock counts down to the next deadline, even for an order still waiting in the queue. The order book shows progress, margin and time left. With five or more orders, search for a customer, model or product and filter by stage. Select a batch for delivery and payment dates, costs and production problems. **New orders** opens the offers and product search.
 
-The main line works down the list. Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order for the effects of moving it and the option to remove it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. When the queue empties, **Auto-accept orders** takes over again. Additional lines run in parallel and appear in the same book.
+The main line works down the list. Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order for the effects of moving it and the option to remove it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. When you enable automatic sales, Hilde can reserve a profitable follow-up while the current batch is running. Commitments you made yourself take priority. Additional lines run in parallel and appear in the same book.
 
 **Suppliers** compares remaining stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Open the entry to compare prices and order quantities from several suppliers. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
@@ -123,7 +151,11 @@ The order book shows unit counts and progress for each active line. The **time**
 
 ### Notifications
 
-Notifications stack at the top right. Routine updates expire. Critical tasks stay until resolved. A red stop sign means a shutdown or an imminent compliance deadline. A yellow triangle warns of a deadline or congestion. Blue signals information and a green check means success. Notifications take up at most two lines. Hover or hold to read the full text. Find earlier events under **News → Company log**.
+The newest card is at the top right. Teal updates fade after ten seconds and green successes after fifteen. Hover or focus a card to keep it on screen. Violet marks an opportunity. A shrinking bar shows how long a timed decision remains open. Yellow warnings and red emergencies stay while the underlying problem lasts. Click the message to locate it, or use **↗** to open its window. Earlier events remain under **News → Company log**.
+
+### When the newspaper arrives
+
+Click **News** to read the current issue or use its arrow for the archive. A special edition can appear while ordinary windows are open. It waits during construction, a mandatory decision or a manual pause. When it opens automatically, the factory stops so you can read. Several stories can arrive in one issue. Close the paper to continue.
 
 ### Cash and cash flow
 
@@ -153,7 +185,7 @@ A loaded truck can leave the yard while the customer still owes you money. The t
 
 ## Save and resume
 
-**Game menu** lists all companies in this browser profile, most recently saved first. A new tab opens the list. Reloading resumes the current company. Choose **New company** to start another business. **Cancel** or **Esc** leaves your current company untouched.
+**Game menu** lists all companies in this browser profile, most recently saved first. A fresh tab opens the title picture and list. Reloading or entering the same address again in the current tab resumes its company. Choose **New company** to start another business. **Cancel** or **Esc** leaves your current company untouched.
 
 Hold **▶** for half a second, click its **▼** corner or press **↓** while it has keyboard focus. Choose **Only while focused** (the default), **While the tab is visible** (another window can have focus) or **Even in the background** (including a different selected tab). A gold corner marks either continuous mode. Each company remembers its setting. Manual pause and decisions that require an answer still stop the clock.
 
@@ -165,7 +197,7 @@ Saves live in the browser profile. A different device, web address or private wi
 
 The [save format](game/save.js) uses JSON with `format: "factory"` and a separate integer `version`. Existing games open directly on the first update. The [browser session](game/session.js) stays in `factory-resume`, the monthly snapshot in `factory-autosave` and the manual backup in `factory-manual`. Each new company gets unique storage keys. Factory saves every five seconds and on exit. Saves without timestamps show “Older save” until the next write. On the first launch after upgrading from `factory-1`, Factory opens the most advanced old save on pause and preserves the original slot. Automatic saves cannot overwrite invalid sessions or sessions from a newer format. The recovery window lists available backups.
 
-Version 7 keeps both Christmas invoices with the same order. Companies that already earned the bonus under the earlier rules keep their original invoice and bonus.
+Version 7 links both invoices for a successful Christmas pickup to one order. A company that earned the bonus in an older version retains the original single invoice and bonus. [The opening-order tests](tests/opening-compare.test.cjs) cover a saved game from before the change and a reload between the two trucks.
 
 Version 5 repairs the earlier bug where changing products turned sawmill equipment into presses. It uses the founding industry, keeps wear, inventory and real purchases, and supplies temporary tools for old signed orders where necessary. Later orders need the appropriate equipment. You can resume directly in the browser.
 
@@ -173,13 +205,18 @@ Before making an incompatible change, keep a save from the previous release as a
 
 ## Find a bottleneck
 
+Open **Production** on the bottom strip for the overview. **Bottlenecks** on the left opens the same window on its second tab.
+
+| Tab | What to look for |
+|---|---|
+| Overview | Compare the expected last load with the customer’s deadline. Christmas has a separate target for the first 24. |
+| Bottlenecks | **Now** shows what is holding up the line. The past 30 days show where it lost the most time. A problem you just solved can still top the history. |
+| Material flow | Follow a part through the line. A full output tray with an empty packing table points to the journey between them. |
+| Control | Choose how the line runs, which station sets its pace and how much stock to keep ready. |
+
 If one late truck starves three machines, start with the truck. **Bottlenecks** groups the waiting stations under their common cause. Select a row to highlight the route in the moving factory, or tap a marker to open its explanation. Unrelated objects fade into the background.
 
-| Question | Where to look |
-|---|---|
-| What should I fix first? | **Bottlenecks** ranks causes. **Readings and history** shows the affected stations, people and time lost. Estimated lost units and contribution at risk help you prioritize repairs. They don’t affect your account balance. |
-| What does this machine need? | Select the machine to trace its inputs and outputs, even when everything is running. Hover to check condition, utilization, heat and exhaust. |
-| Where should I keep a buffer? | **Orders → Material flow · Main plant** lets you set the pace of the line and place buffers. |
+Select a machine to trace its inputs and outputs. Hover to check condition, utilization, heat and exhaust. If a station keeps running out of parts, [compare its stock with the buffer target](#where-should-i-put-a-buffer).
 
 Open **Map key** to distinguish the cause (!) from a backlog (»), waiting stations (Ⅱ), overstretched staff (♟) and risks (△). **Still map** stops the pulses and moving arrows while production continues. See the [phone layout](art/03-spiel/engpass-mobil.png).
 
@@ -193,9 +230,9 @@ Once work resumes, compare output before and after the change. The comparison us
 
 ## Where should I put a buffer?
 
-Click the crate in **Orders** on the bottom bar, then **Material flow · Main plant**. A diamond marks the likely bottleneck on the main line. Each game day the automatic setting checks for stoppages first, then compares recent utilization. Click a row to choose which station sets the pace. **Automatic** hands the choice back to the game.
+Open **Production → Control** on the main line. **Automatic** favors the station responsible for the most lost time over the last 30 days. With little history it uses current conditions. To try a different pace, select **Choose manually**. Under **Bottleneck pace**, the buffer target controls how much work to release. A bigger target needs actual space to store the parts.
 
-1. Select **Packing table**, then **Buffer rack**. Green crosses in the [building preview](art/03-spiel/zwischenlager.png) mark suitable tiles for your chosen station. A yellow line traces the walkable route. Check the station name at the bottom. Orange means the connection is missing.
+1. Select the packing stage. Expand **Stock** and choose **Buffer rack**. Green crosses in the [building preview](art/03-spiel/zwischenlager.png) mark suitable tiles for your chosen station. A yellow line traces the walkable route. Check the station name at the bottom. Orange means the connection is missing.
 2. A rack costs 45 M, takes one indoor tile and adds twelve slots to a handoff point within four walking steps. It fills when the station’s regular storage is full. In a refit, confirm **Order refit** and wait for construction to finish. Click an empty rack to reassign it to another station within reach or sell it.
 3. Try stopping the presses briefly. With a full buffer at the packing table, workers can pack twenty cans. The eight slots at the table alone cover eight cans. A rack upstream of the parts cart only helps the table while the cart can get through.
 
@@ -207,13 +244,15 @@ Click the crate in **Orders** on the bottom bar, then **Material flow · Main pl
 
 The upper gauge on a machine shows its condition. A red exclamation mark flashes below 20%. The blue bar underneath shows smoothed utilization. Hover to read both values.
 
-**[Erna’s shift in time-lapse](art/03-spiel/leerlauf.mp4)** shows eleven seconds of idle time. To try it, turn off automatic follow-up orders under **Orders → New orders** and finish the current batch. After a little maintenance and cleaning, out comes the paper, then the [camp bed](art/03-spiel/feldbetten.png). Click the worker to hear what they think. The bed disappears on the next order and Erna returns to the press.
+**[Erna’s shift in time-lapse](art/03-spiel/leerlauf.mp4)** shows eleven seconds of idle time. To try it, leave automatic sales off and finish the last order in the queue. After a little maintenance and cleaning, out comes the paper, then the [camp bed](art/03-spiel/feldbetten.png). Click the worker to hear what they think. The bed disappears on the next order and Erna returns to the press.
 
 ## From one factory to a network of plants
 
 Choose **Surroundings → Group overview → Plants** to see the main plant and every branch you control. **Locate plant** moves the map and keeps the report open. Under **Acquisition targets**, **Negotiate** takes you to the bid. Going back restores the list and the map. [Plant list](art/03-spiel/plants.webp) · [Offer](art/03-spiel/bid.webp)
 
-Each new company gets its own district. The nine starting neighbors include sources of tinplate, coated sheet and small motors, a sawmill, a timber buyer and a shipyard. Names, owners and negotiating styles vary. Your save keeps the same neighbors. Use the product icons beside the plant names to find trading partners.
+Nine nearby sites are occupied at the start. Look for basic suppliers, a sawmill, a timber buyer and a shipyard. The founding industry helps determine which manufacturers move in. Three later waves bring new competitors. A reload keeps the same neighbors, owners and negotiating styles.
+
+**What happens behind closed doors?** A neighboring factory keeps producing when you look away. Parts can accumulate while assembly waits for a missing input. Visiting or acquiring the plant preserves work in progress. Independent plants advance in batches. A workshop you control advances with the simulation. Basic suppliers update capacity and stock monthly.
 
 This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)** takes you to the car plant, [aircraft assembly](art/03-spiel/flugzeugwerft.png), the freight siding and the shipyard quay. All four scenes were recorded in the browser game using prepared saves.
 
@@ -223,7 +262,7 @@ This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)**
 2. **Surroundings** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
 3. **Manage** shows output, fixed costs and inventory for a branch you own. You can suspend operations, add two halls and stop selling surplus stock. Send materials from one plant to another to cut purchases. Appoint a **Plant manager** to delegate day-to-day decisions. Wages and materials come out of the same company account.
 4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
-5. Compete against local bidders under **Orders → Tenders**. On-time delivery strengthens your reputation and customer relationship. A discount may win the bid, reserving your next production slot.
+5. **Orders → Tenders** opens a new contest every three months. Check what equipment you would need before submitting a binding bid. Reputation, previous orders for that customer and the discount all count. Compare the extra points from a 5% or 10% discount with the margin you give up.
 
 ### Building a plant from scratch
 
@@ -231,7 +270,7 @@ Open **Surroundings → Start a branch plant**. Choose **Locate** to jump to the
 
 Nearby companies can bid against you for a plot such as the meadow in Lindenau. **Place binding bid** starts the [auction](art/03-spiel/bieterrennen.png). Each bid resets the clock to 20 game seconds. When someone outbids you, raise by 10, 30 or 100 M or drop out. Only the winner pays. The orange **Land** button takes you back to the current price while bidding continues.
 
-After buying the land, choose a product you’ve researched and confirm **Build plant**. Until then you can sell the land back for 85% of its purchase price. Depending on the mayor’s mood, your [branch plant](art/03-spiel/zweigwerk.png) opens in one to three monthly turns. You’ll see the date before building starts. Initially it buys locally and sells at month-end. Change both under **Surroundings → Manage**. For instance, use **Transport** to deliver sawn timber from your sawmill to a second factory making wooden chairs.
+After buying the land, choose a product you know how to make and confirm **Build plant**. Until then you can sell the land back for 85% of its purchase price. Depending on the mayor’s mood, your [branch plant](art/03-spiel/zweigwerk.png) opens in one to three monthly turns. You’ll see the date before building starts. Initially it buys locally and sells at month-end. Change both under **Surroundings → Manage**. For instance, use **Transport** to deliver sawn timber from your sawmill to a second factory making wooden chairs.
 
 ### Office hours with Bruno Stempel
 
@@ -259,7 +298,7 @@ Rivals can also demand money. Check which material is at stake before you pay or
 
 Under **Surroundings**, the sign tells you what each company offers. Tap the picture next to its name in the list. The coil opens tinplate purchasing and the car opens the car market comparison. Both work without a tour.
 
-At dusk the street lamps come on. Lit windows and yard lamps give you a hint about which plants are running. From 2005, LED lamps replace the old street lights. For a closer look inside a neighboring plant you have two options.
+At dusk the street lamps come on. Lit windows and yard lamps give you a hint about which plants are running. From 2005, LED lamps replace the old street lights. At 51% ownership you can inspect the plant at any time. Before that, there are two ways to get inside.
 
 - Bosses offer a **Factory tour** at 4 out of 10 trust. Good deals and gifts under **Diplomacy** help. Visit the **Boss’s office** and select **Factory tour** for the plant you want to see. The pass lasts three game months.
 - **Offer bribe** costs 30 M. Talk to someone with an orange speech bubble at the gate. On success, the contact lets you see inside for up to six months. Commissioning sabotage or industrial espionage costs you the contact. For 12 M you can get a report without access.
@@ -290,17 +329,27 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 ## Research and component production
 
-**Research** puts 62 products and eleven process improvements in one searchable list. Hover over a project or focus it with the keyboard for a preview. Tap to see the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects. Compare starting early, waiting for launch and waiting for free public knowledge. A process preview uses the current plant, so a faster machine may leave a slow loading bay as the limiting step.
+Open **Research** and pick one of 62 products or eleven processes. Hover or focus a project for a preview, or tap for the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects.
 
-**Plastics** requires both **Color printing** and **Bending & joining**. Lab staff shorten development time. Roller conveyors, lifting equipment and route planning can pay off even without a new product.
+The lab runs one project at a time. It can work without specialists. Each star of a researcher at work adds 12% to the base speed, up to twice the normal pace. Where a product quote credits machinery you already have, each matching machine cuts the base cost and research time by 12% up to 45%. A matching dossier cuts the remaining quote to a quarter.
+
+**Research or wait?** Compare the three dates in the lab. For rail, a strong team can start as early as 1955. The regular price applies from 1960 and the design becomes free in January 1965.
+
+| Route | What you get |
+|---|---|
+| Early research | Start two to five years ahead of the normal launch, depending on your team. Each year of head start adds 20% to the research price. |
+| Regular research | Start at the listed year and pay the regular price. **Plastics**, for example, requires both **Color printing** and **Bending & joining**. |
+| Wait for public knowledge | Five years after the normal launch, everyone learns the design for free. Machinery and buildings still cost money. |
+
+The lab accepts a project only if it can finish before the free release. Public knowledge lets you fit an upgrade, but chapter 2 credits research you funded yourself. Once the whole catalog is public in 2030 and the lab has no unfinished project, the research requirement lapses.
 
 ### Upgrading one machine
 
 A **blue double chevron** beside a machine means the next part is available. The blue stays the same when money gets tight. Hover over the machine or open the maintenance view to see a **microscope** where a research step is missing. Tap the machine or its symbol to check its installed stage, the next part and any shortfall. On a keyboard, use the arrow keys on the focused factory floor and press Enter to inspect.
 
-For example, **Bending & joining** makes an improved drive available for both can presses. On **Operation**, the green **Upgrade · 24 M** button buys one drive. A mechanic takes six seconds at normal speed. That press then cycles 15% faster. The other press keeps its motor. **Upgrades** compares local capacity with estimated shipments, shows later stages and lets you follow the research path. You can pin **First retrofit** as a personal goal. Installation completes it.
+For example, **Bending & joining** unlocks a better drive for both can presses. On **Upgrades**, the green **Upgrade · 24 M** button buys one drive. A mechanic takes six seconds at normal speed. That press then cycles 15% faster. The other press keeps its motor. **Modernize a machine** completes when the upgraded machine makes its first good unit.
 
-Researching early gives a head start. After five years, a design becomes public for free. Either way, fitting each part costs money. Find Hilde’s shortlist under **Research → Upgrade machines**. If the trolley is already full, a faster drive may ship no more cans. Compare the [four starting workshops](docs/retrofit-routes.md) and check the [machines and research needed for each upgrade](docs/retrofit-coverage.md).
+Compare the local speed gain with the shipment forecast before you buy. If the parts cart is already full, a faster drive may ship no more cans. Find Hilde’s shortlist under **Research → Upgrade machines**. Compare the [four starting workshops](docs/retrofit-routes.md) and check the [machines and research needed for each upgrade](docs/retrofit-coverage.md).
 
 Shared equipment takes floor space. From the base press, **Toolmaking** leads to the spare parts store. Select **Suggest a spot** or choose a tile yourself. Move the outline or undo it before ordering the work. Once built, the store cuts new maintenance jobs from 12 to 7 seconds at normal speed.
 
@@ -309,13 +358,9 @@ Shared equipment takes floor space. From the base press, **Toolmaking** leads to
 1. Open a wardrobe offer. Check what is missing, how much the first batch needs in cash and when the shipment could leave. Open the cost breakdown to see the difference between paying for a bench once and paying for labour and material on each batch.
 2. Select **Plan production**. Move the proposed furniture bench if needed. Keep space beside it for two people and the cart. The drawing is editable until you confirm construction. Signing a contract and paying for building work are separate decisions.
 3. Watch the fitters finish the bench. Your gang saw, edging saw and bundling station keep their locations and condition. They can return to timber when the next lot starts. A compatible change on the same bench takes setup time. Another identical batch needs no change.
-4. For chairs, use your own prepared timber or buy it. Both cover the same requirement. A wardrobe also needs its distinct materials. Check **Orders → Components** before turning off outside purchases.
+4. For chairs, use your own prepared timber or buy it. Both cover the same requirement. A wardrobe also needs its distinct materials. Open **Components** from the offer to check what the line still needs before turning off outside purchases.
 
 The same principle applies to toolboxes. Final shaping and joining need a suitable line. A stamping shop and a welding shop let you supply more of its parts locally. A ship needs both a yard and a dock, and a rail vehicle needs a rail connection. Large shipments take additional time to clear their exit before the invoice appears.
-
-**Research or wait?** Five years after market launch, a technology becomes standard at no charge. This includes products, intermediate steps and processes such as just-in-time production. You still buy the machinery and buildings. The tree and market show both dates. You can commission research only if it’s expected to finish before the free release.
-
-**Early research** in the market or lab lets you start two to five years before launch, depending on your team. Each year of head start costs 20% extra. With the prerequisites and a strong team, rail research can begin in 1955. The regular price applies from 1960 and the knowledge becomes automatic in January 1965.
 
 ### Take an idea to the patent office
 
@@ -416,13 +461,14 @@ Run `python3 tests/dialog-routes.py --all --links` after packaging to check the 
 
 Build the portable copy first for tests that use `dist/Factory.html`. The browser checks use Python, Playwright and local browser binaries. Install Pillow for image comparisons.
 
+- `node --test tests/opening-compare.test.cjs` checks the Christmas shipment across all twelve industry and layout combinations, split payments, missed deadlines and reloading an older save.
 - `python3 tests/opening.py` starts a new company and checks the three Christmas forecasts against actual shipments and morale using desktop and phone layouts.
 - `python3 tests/wealth.py` checks the wish list, seven languages and camera return on desktop, phone and tablet.
 - `python3 tests/problem-map.py --all` checks highlights, depth order and marker selection in the moving factory.
 - `python3 tests/problem-play.py` follows a bottleneck through construction, staff reassignment and a tab handover.
 - `python3 tests/architecture.py --all` checks the district across eras, including working and idle plants at night.
-- `node --test tests/product-smoke.test.cjs` runs a twelve-unit pallet of each product from empty stock through purchasing, construction, both operations, packing, loading and payment. Each run starts with research and capital. The independent catalogue campaign earns both from the original 200 M.
-- `node --test tests/*.test.cjs` checks material balances, buffers at different stations, just-in-time production, idle time, door congestion, extraction, strikes, credit, tax audits and long games, including developing and selling all 62 products from 200 M in starting cash.
+- `node --test tests/product-smoke.test.cjs` runs a twelve-unit pallet of each product from empty stock through purchasing, construction, both operations, packing, loading and payment. Each run starts with research and capital. The separate [catalog campaign](tests/catalog.test.cjs) keeps the original 200 M test budget, below the 300 M a new player receives.
+- `node --test tests/*.test.cjs` checks material balances, buffers at different stations, just-in-time production, idle time, door congestion, extraction, strikes, credit, tax audits and long games, including developing and selling all 62 products.
 - `python3 tests/sound.py --all` checks the saved sound preference, playback after a reload, stereo positioning, event mapping and silence on pause. Add `--source` to test `index.html` directly.
 - `python3 tests/browser.py` needs Python with Pillow for pixel comparison, Playwright and local Chromium, WebKit and Firefox browsers. It operates the UI, builds with the mouse, loads saves, checks different workforce sizes, compares tree canopy occlusion of cars on both roads and writes screenshots to `/private/tmp`. Use `python3 tests/browser.py portable --packed` for the standalone file.
 - `python3 tests/district.py --all --packed` plays through a takeover and counteroffer, transport, land purchase, machine construction, research and a buffer rack in the standalone file.
@@ -467,7 +513,9 @@ For a local preview run `node tools/pack.mjs`, then `python3 -m http.server 8000
 
 The main plant simulates individual workstations, routes and handoffs. You start with a furnished hall and can remodel it. Components share one stock per type. Large products appear as models on the shared final assembly line. The siding and shipyard quay occupy fixed sites.
 
-Branches settle monthly. You can manage and expand whole plants. Companies share environmental accounts. Delivery vehicles, the boss’s car, public traffic and bicycles share the road network. Traffic queues can delay deliveries. Weather and daylight are visual effects. The calendar and prices are fictional.
+Branch accounts close monthly. A truck transfer moves inventory between your sites. Chapter 4 credits the outside purchase cost you save only when another plant consumes those parts. For example, shipping 24 sheets and using six at an outside price of 2 M credits 12 M to the supplying site. There’s no new cash receipt or market sale.
+
+Plants share the company’s environmental accounts. Delivery vehicles, the boss’s car, public traffic and bicycles share the road network. Traffic queues can delay deliveries. Weather and daylight are visual effects. The calendar and prices are fictional.
 
 ## License
 
