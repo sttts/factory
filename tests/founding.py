@@ -10,7 +10,10 @@ def found_company(page, director='Greta Dorn', company='Blech & Co.'):
     page.locator('#register').click()
     page.locator('#registry').wait_for(state='hidden')
     if founding:
-        page.locator('#runMyself').click()
+        prompt = page.locator('#firstDesk[open]')
+        prompt.wait_for()
+        assert prompt.locator('#askHilde').is_enabled()
+        prompt.locator('#runMyself').click()
         assert not page.locator('#firstDesk').is_visible()
 
 

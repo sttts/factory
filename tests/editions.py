@@ -214,7 +214,7 @@ def debut_over_window(browser, touch):
         const crew=$('#win-crew')
         const owner=crew.querySelector('.content')
         owner.scrollTop=118
-        window.firstDesk={crew,scroll:owner.scrollTop}
+        window.crewBeforeEdition={crew,scroll:owner.scrollTop}
         now+=3000
         updateUI(true)
         if(clockRunning()) throw Error('The special edition must pause production')
@@ -229,7 +229,7 @@ def debut_over_window(browser, touch):
     assert js("""()=>{
         advanceWindowClock(state,60)
         updateUI(true)
-        const {crew,scroll}=firstDesk
+        const {crew,scroll}=window.crewBeforeEdition
         return panels.lastElementChild===crew&&crew.querySelector('.content').scrollTop===scroll&&
             !$('#win-paper')&&!editionDesks.has(state)&&partyCard.hidden
     }""")
