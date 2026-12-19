@@ -1,6 +1,13 @@
 'use strict'
 
 registerLocale(`
+Fehler melden|Report a bug|Signaler un bug|Segnala un errore|Informar de un error|不具合を報告|报告问题
+Was ist passiert?|What happened?|Que s’est-il passé ?|Che cosa è successo?|¿Qué ha pasado?|何が起きましたか？|发生了什么？
+Was hättest du erwartet?|What did you expect?|À quoi vous attendiez-vous ?|Che cosa ti aspettavi?|¿Qué esperabas que ocurriera?|どのような動作を期待していましたか？|你期望的结果是什么？
+Wie lässt sich der Fehler nachstellen?|How can we reproduce the bug?|Comment reproduire le problème ?|Come possiamo riprodurre l’errore?|¿Cómo podemos reproducir el error?|不具合を再現する手順は？|如何重现这个问题？
+Diagnoseprotokoll (optional)|Diagnostic log (optional)|Journal de diagnostic (facultatif)|Registro diagnostico (facoltativo)|Registro de diagnóstico (opcional)|診断ログ（任意）|诊断日志（可选）
+Protokoll kopiert|Log copied|Journal copié|Registro copiato|Registro copiado|コピーしました|日志已复制
+Kopieren fehlgeschlagen|Copy failed|Échec de la copie|Copia non riuscita|Error al copiar|コピーできませんでした|复制失败
 Protokoll kopieren|Copy log|Copier le journal|Copia registro|Copiar registro|ログをコピー|复制日志
 Diagnoseprotokoll|Diagnostic log|Journal de diagnostic|Registro diagnostico|Registro de diagnóstico|診断ログ|诊断日志
 Protokoll kopiert.|Log copied.|Journal copié.|Registro copiato.|Registro copiado.|コピーしました。|日志已复制。
@@ -37,7 +44,9 @@ Ohne Werbe-Ja läuft’s auch. Im Dienst getestet.|You can play without agreeing
 const privacyRemarks=privacyQuips.map((line,i)=>[['brow','ice','phone','proud','laugh','listen'][i],line])
 
 registerDialogHelp(`
-copyLog|Kopiert Materialwege, Stillstände und Buchungen dieses Spiels. Es wird nichts verschickt.|Copy this game's material movements, stoppages and payments. Nothing is sent.|Copie les flux de matières, arrêts et paiements de cette partie. Aucun envoi.|Copia flussi di materiali, fermi e pagamenti della partita. Nessun invio.|Copia los movimientos de material, paradas y pagos de la partida. No se envía nada.|このゲームの資材の流れ、操業停止、入出金をコピーします。外部には送信しません。|复制本局的物料流转、停工和收支记录。不会发送任何数据。
+reportToggle|Öffnet das Menü für Fehlermeldungen auf GitHub und das Diagnoseprotokoll.|Open the menu for GitHub bug reports and the diagnostic log.|Ouvrir le menu de signalement sur GitHub et le journal de diagnostic.|Apri il menu per le segnalazioni su GitHub e il registro diagnostico.|Abre el menú de informes de errores en GitHub y el registro de diagnóstico.|GitHub への不具合報告と診断ログのメニューを開きます。|打开 GitHub 问题报告和诊断日志菜单。
+reportLink|Öffnet das öffentliche GitHub-Formular in einem neuen Tab. Das Protokoll wird nicht mitgeschickt.|Open the public GitHub issue form in a new tab. The log stays here.|Ouvrir le formulaire public de GitHub dans un nouvel onglet. Le journal reste ici.|Apri il modulo pubblico di GitHub in una nuova scheda. Il registro non viene inviato.|Abre el formulario público de GitHub en otra pestaña. No se envía el registro.|新しいタブで GitHub の公開報告フォームを開きます。ログは送信されません。|在新标签页中打开 GitHub 的公开反馈表单。不会发送日志。
+copyLog reportCopy|Kopiert Materialwege, Stillstände und Buchungen dieses Spiels. Es wird nichts verschickt.|Copy this game's material movements, stoppages and payments. Nothing is sent.|Copie les flux de matières, arrêts et paiements de cette partie. Aucun envoi.|Copia flussi di materiali, fermi e pagamenti della partita. Nessun invio.|Copia los movimientos de material, paradas y pagos de la partida. No se envía nada.|このゲームの資材の流れ、操業停止、入出金をコピーします。外部には送信しません。|复制本局的物料流转、停工和收支记录。不会发送任何数据。
 aboutPoster menuPoster|Zeigt das ganze Titelbild in Fenstergröße. Mit Esc oder einem Klick kommst du zurück.|See the full cover in the window. Press Esc or click to return.|Affiche l’image en grand. Échap ou un clic pour revenir.|Mostra la copertina a tutto schermo. Premi Esc o fai clic per tornare.|Amplía la portada. Pulsa Esc o haz clic para volver.|タイトル画像を画面いっぱいに表示します。Escキーかクリックで戻ります。|全屏查看封面。按 Esc 键或点击返回。
 closePoster|Schließt das Titelbild und kehrt zum vorherigen Fenster zurück.|Close the cover and return to the previous window.|Fermer l’affiche et revenir à la fenêtre précédente.|Chiude la copertina e torna alla finestra precedente.|Cierra la portada y vuelve a la ventana anterior.|タイトル画像を閉じて前の画面に戻ります。|关闭封面并返回上一窗口。
 showAbout|Zeigt die Spielinfo und das Interview mit dem Chef und Erna.|See the credits and meet the boss and Erna in the local paper.|Découvrez le jeu et l’interview du patron et d’Erna.|Leggi i crediti e l’intervista al capo e a Erna.|Consulta los créditos y la entrevista con el jefe y Erna.|ゲームの情報と、社長とエルナのインタビューを読みます。|查看游戏信息，读一读老板和埃尔娜的专访。

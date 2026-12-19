@@ -1,6 +1,8 @@
 """Create, edit and restore named companies through the same controls used on phones."""
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
 from playwright.sync_api import sync_playwright
 
 from founding import found_company, select_language
@@ -131,6 +133,38 @@ def check_poster(page):
     }""")
 
 
+def check_issue_link(page):
+    # Intercept the new tab locally. Only the four prompts may leave the game.
+    toggle = page.locator('#reportToggle')
+    link = page.locator('#reportLink')
+    toggle.press('Enter')
+    assert link.evaluate('el => document.activeElement === el')
+    assert link.locator('span').inner_text() == 'Fehler melden'
+    assert page.evaluate("['reportToggle','reportLink','reportCopy'].every(id=>buttonHelp(document.getElementById(id)))")
+    target = link.get_attribute('href')
+    assert target.partition('?')[0] == 'https://github.com/sttts/factory/issues/new'
+    questions = ['Was ist passiert?', 'Was hättest du erwartet?', 'Wie lässt sich der Fehler nachstellen?',
+                 'Diagnoseprotokoll (optional)']
+    assert parse_qs(urlsplit(target).query) == {'body': ['\n'.join(f'### {q}\n\n' for q in questions)]}
+
+    page.locator('#reportCopy').click()
+    page.locator('#reportCopy.copied').wait_for()
+    assert page.evaluate("window.report===factoryReport(state)")
+    assert link.get_attribute('href') == target
+    page.context.route('https://github.com/**', lambda route: route.fulfill(content_type='text/html', body='GitHub'))
+    with page.expect_popup() as popup:
+        link.click()
+    tab = popup.value
+    tab.wait_for_url(target)
+    assert tab.evaluate('!window.opener && !document.referrer')
+    tab.close()
+    page.bring_to_front()
+    assert page.locator('#reportCopy.copied').is_visible()
+    page.keyboard.press('Escape')
+    assert page.locator('#reportMenu').is_hidden() and toggle.evaluate('el=>document.activeElement===el')
+    assert page.locator('#games[open]').is_visible()
+
+
 def check_title_menu(page):
     # On a landscape phone the save list leaves less than half the viewport for settings.
     page.set_viewport_size({'width': 667, 'height': 375})
@@ -139,8 +173,13 @@ def check_title_menu(page):
     assert page.locator('#games.splash[open]').is_visible()
     assert page.locator('#boxArt').is_visible()
     openings = []
+    reports = set()
     for language in ('de', 'en', 'fr', 'it', 'es', 'ja', 'zh'):
         page.locator('#language').select_option(language)
+        page.locator('#reportToggle').click()
+        assert page.locator('#reportMenu').is_visible() and page.locator('#reportCopy').is_hidden()
+        assert page.locator('#reportLink span').inner_text() == page.locator('#reportToggle').get_attribute('aria-label')
+        reports.add(page.locator('#reportLink').get_attribute('href'))
         assert page.evaluate("""()=>{
             const options=document.querySelectorAll('.game-options>*')
             return games.scrollHeight<=games.clientHeight+1 && [...options].every(el=>{
@@ -149,6 +188,7 @@ def check_title_menu(page):
             })
         }"""), language
         check_imprint(page)
+        assert page.locator('#reportMenu').is_hidden()
         page.locator('#showAbout').click()
         assert not page.locator('#copyLog').is_visible()
         assert page.evaluate("""()=>['menuPoster','aboutPoster'].every(id=>{
@@ -191,6 +231,7 @@ def check_title_menu(page):
     assert page.locator('#games[open]:not(.splash)').is_visible()
     assert page.locator('#gameList button').count() == 2 and not page.evaluate('gameId')
     check_cover(page)
+    assert len(reports) == 7
     page.close()
 
 
@@ -323,13 +364,15 @@ def check(engine):
         drag_dialog(page, '#games', 130, -70)
         menu_position = page.locator('#games').bounding_box()
         check_imprint(page, escape=True)
+        js("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.report=text}}})""")
+        check_issue_link(page)
         assert page.locator('#games').bounding_box() == menu_position
         assert js('state.time') == clock
         page.locator('#showAbout').click()
         drag_dialog(page, '#about', 120, 50)
 
         # Copy only the active game. Never touch the real clipboard during a test.
-        js("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.report=text}}})""")
+        js("window.report=null")
         page.locator('#copyLog').click()
         assert js("window.report===factoryReport(state) && !!buttonHelp($('#copyLog')) && state.time") == clock
         assert page.locator('#logStatus').inner_text() == js("tr('Protokoll kopiert.')")
@@ -563,8 +606,19 @@ def check(engine):
         phone.touchscreen.tap(ink['x'] + ink['width']/2, ink['y'] + ink['height']/2)
         assert not phone.locator('#games').is_visible() and article.inner_text() == before
         phone.locator('#win-lost [data-action="panel:clock"]').tap()
-        phone.locator('#showAbout').tap()
         phone.evaluate("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})""")
+        phone.locator('#reportToggle').tap()
+        phone.locator('#reportCopy').tap()
+        phone.locator('#reportCopy.failed').wait_for()
+        assert phone.locator('#reportMenu input, #reportMenu textarea').count() == 0
+        assert phone.locator('#reportCopy span').inner_text() == phone.evaluate("tr('Kopieren fehlgeschlagen')")
+        assert phone.evaluate("""()=>{
+            const box=games.getBoundingClientRect(),popup=reportMenu.getBoundingClientRect()
+            return popup.left>=box.left && popup.right<=box.right && popup.bottom<=box.bottom
+        }""")
+        phone.locator('#reportToggle').tap()
+        assert phone.locator('#reportMenu').is_hidden()
+        phone.locator('#showAbout').tap()
         phone.locator('#copyLog').tap()
         phone.locator('#logText').wait_for()
         report = phone.locator('#logText').input_value()

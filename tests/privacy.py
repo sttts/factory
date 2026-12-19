@@ -172,8 +172,17 @@ def check_return(browser, width):
 
     page.context.route('**/*', serve)
     page.goto(home + '?test=imprint', wait_until='domcontentloaded', timeout=60000)
+    if touch:
+        # A fresh splash in landscape must leave space for the longer public imprint label.
+        page.set_viewport_size({'width': 568, 'height': 320})
+        page.locator('#reportToggle').tap()
+        assert page.locator('#reportToggle span').is_hidden()
+        assert page.locator('#showImprint').evaluate('el=>el.offsetHeight<=44 && el.scrollWidth<=el.clientWidth')
+        assert page.locator('#reportMenu').is_visible() and page.locator('#reportCopy').is_hidden()
+        page.set_viewport_size({'width': width, 'height': 820})
     button = page.locator('#showImprint')
     (button.tap if touch else button.click)()
+    assert page.locator('#reportMenu').is_hidden()
     link = page.locator('#privacyLink')
 
     # A normal click preserves the underlying imprint, its position and the original game tab.

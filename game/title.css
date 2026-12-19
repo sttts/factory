@@ -11,8 +11,8 @@ body > noscript article::before {
 
 /* The imprint stays in the menu heading and opens on the same stationery as registration. */
 #showImprint {
-  flex:0 1 auto; min-width:0; width:auto; min-height:29px; padding:4px 9px; color:#ffedc8; text-wrap:balance;
-  background:#103748; font:700 13px/1.1 system-ui; touch-action:manipulation;
+  flex:0 1 auto; min-width:0; width:auto; min-height:29px; padding:3px 6px; color:#ffedc8; text-wrap:balance;
+  background:#103748; font:700 12px/1.1 "Trebuchet MS",system-ui; touch-action:manipulation; overflow-wrap:anywhere;
 }
 #showImprint:is(:hover,:focus-visible) { color:var(--ink); background:#ffda84 }
 #imprint .deed { user-select:text; overflow-wrap:anywhere }
@@ -35,6 +35,59 @@ body > noscript article::before {
 @media (pointer:coarse) {
   #showImprint { min-height:38px }
   #privacySettings { min-height:44px }
+}
+
+/* Collapse the GitHub label in narrow save columns, including tablet and phone layouts. */
+#games>.title { min-width:0; container:menu-title / inline-size }
+#games #menuTitle { flex:1 0 auto; white-space:nowrap; margin-right:3px }
+#reportToggle {
+  display:flex; gap:5px; width:auto; min-height:29px; padding:3px 6px; align-items:center;
+  font:700 13px/1 "Trebuchet MS",system-ui; color:var(--ink); background:linear-gradient(#fffef2,#ffedc3);
+}
+#reportToggle svg { width:17px; height:17px }
+#reportToggle::after { content:""; border:5px solid transparent; border-bottom:0; border-top-color:currentColor }
+#reportToggle:hover { background:#ffda84 }
+#reportToggle[aria-expanded=true] { background:linear-gradient(#ffedaa,#ffc552); box-shadow:inset 0 2px #c0853755 }
+#reportToggle[aria-expanded=true]::after { transform:rotate(180deg) }
+@container menu-title (max-width:455px) {
+  #reportToggle span { display:none }
+}
+@container menu-title (max-width:330px) {
+  #games #menuTitle { font-size:15px }
+  #games #showImprint { font-size:11.5px; padding-inline:3px }
+}
+
+/* The report stays inside the paused menu. Only the blue link leaves the game. */
+#reportMenu {
+  position:absolute; z-index:4; width:min(284px,100% - 12px); padding:9px;
+  background:linear-gradient(#fff8df,#ffedbf); border:2px solid var(--ink); border-radius:8px;
+  box-shadow:inset 0 0 0 2px #fff9eb,3px 4px #14283b58,1px 6px 13px #091a2b3d;
+}
+#reportMenu::before {
+  content:""; position:absolute; top:-8px; left:calc(var(--tip-x) - 9px); width:12px; height:12px;
+  transform:rotate(45deg); background:#fff8df; border:solid var(--ink); border-width:2px 0 0 2px;
+}
+#reportLink,#reportCopy {
+  display:flex; width:100%; align-items:center; justify-content:start; gap:9px; padding:7px 10px;
+  font-size:15px; font-weight:700; min-height:37px; text-align:left;
+}
+#reportMenu svg { width:21px; height:21px; flex:none }
+#reportLink {
+  color:var(--ink); text-decoration:none; border:2px solid; border-radius:6px; background:linear-gradient(#e0f8ff,#96daee);
+  box-shadow:inset 0 -3px #54809b55,inset 0 2px #fff9;
+}
+#reportLink:hover { background:#c9ecfb }
+#reportLink b,#reportCopy::after { margin-left:auto; font-size:17px }
+#reportCopy { margin-top:10px }
+#reportCopy[hidden] { display:none }
+#reportCopy.copied { background:linear-gradient(#c6f4ce,#7dd4ab); color:#0a4f3d }
+#reportCopy.copied::after { content:"✓" }
+#reportCopy.failed { background:linear-gradient(#ffebd4,#ffbaa8); color:#832918 }
+#reportCopy.failed::after { content:"×" }
+@media (pointer:coarse) {
+  #reportToggle { min-height:38px; min-width:49px; padding-inline:5px }
+  #reportToggle svg { width:20px; height:20px }
+  #reportLink,#reportCopy { min-height:44px }
 }
 
 #games:is(.splash,.wide) {
@@ -121,7 +174,7 @@ body > noscript article::before {
 @media (min-width:650px) and (min-height:591px) {
   #games.splash:has(#gameList:empty)>.title {
     position:absolute; z-index:1; top:0; right:10px; min-height:0;
-    background:none; box-shadow:none; padding:0; border:0;
+    background:none; box-shadow:none; padding:0; border:0; container-type:normal;
   }
   #games.splash:has(#gameList:empty) #menuTitle { display:none }
   #games.splash:has(#gameList:empty) #showImprint {

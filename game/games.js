@@ -5,6 +5,8 @@ const games=document.getElementById('games')
 const aboutGame=document.getElementById('about')
 const posterView=document.getElementById('posterView')
 const boxArt=document.getElementById('boxArt')
+const reportToggle=document.getElementById('reportToggle')
+const reportMenu=document.getElementById('reportMenu')
 const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'&&!history.state?.factoryMenu?.splash
 const wideMenu=matchMedia('(min-width:960px) and (min-height:500px)')
 const imprint=document.getElementById('imprint')
@@ -94,6 +96,8 @@ function labelGames() {
   $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
   $('#motto').textContent=tr('Die erste Million ist schon verplant.')
   $('#gamesTitle').textContent=tr('Spielstände')
+  translateTree(reportToggle,true)
+  translateTree($('#reportLink'),true)
   $('#showImprint').textContent=tr(legalTitle)
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#showAbout span').textContent=tr('Über das Spiel')
@@ -137,29 +141,87 @@ games.querySelector('#showAbout').onclick=()=>{
   aboutGame.querySelector('h1').focus({preventScroll:true})
 }
 aboutGame.onclose=()=>{
+  logRequest++
   $('#logStatus').textContent=''
   $('#logText').hidden=true
   $('#logText').value=''
 }
 
-// Keep the report available for manual selection in browsers without clipboard permission.
-aboutGame.querySelector('#copyLog').onclick=async()=>{
-  const source=state,report=factoryReport(source),field=$('#logText')
-  const current=()=>aboutGame.open&&state===source
+// Ignore clipboard results after dismissal or another attempt.
+let logRequest=0
+async function copyGameLog() {
+  if(!gameId) return
+  const source=state,report=factoryReport(source),request=++logRequest
+  let copied=true
   try {
     await navigator.clipboard.writeText(report)
-    if(!current()) return
-    field.hidden=true
-    $('#logStatus').textContent=tr('Protokoll kopiert.')
   } catch {
-    if(!current()) return
-    $('#logStatus').textContent=tr('Bitte den markierten Text kopieren.')
-    field.value=report
-    field.hidden=false
+    copied=false
+  }
+  if(request===logRequest&&state===source) return {copied,report}
+}
+
+// Only the full About dialog offers manual selection when clipboard access is denied.
+aboutGame.querySelector('#copyLog').onclick=async()=>{
+  const result=await copyGameLog()
+  if(!result||!aboutGame.open) return
+  const field=$('#logText')
+  $('#logStatus').textContent=tr(result.copied?'Protokoll kopiert.':'Bitte den markierten Text kopieren.')
+  field.hidden=result.copied
+  field.value=result.copied?'':result.report
+  if(!result.copied){
     field.focus()
     field.select()
   }
 }
+
+// Keep the popup beside its button after moving or resizing the game menu.
+function placeReportMenu() {
+  if(reportMenu.hidden) return
+  const key=reportToggle.getBoundingClientRect(),box=games.getBoundingClientRect()
+  const center=key.left+key.width/2-box.left-games.clientLeft
+  const left=Math.max(6,Math.min(center-reportMenu.offsetWidth/2,games.clientWidth-reportMenu.offsetWidth-6))
+  reportMenu.style.left=left+'px'
+  reportMenu.style.top=key.bottom-box.top-games.clientTop+games.scrollTop+9+'px'
+  reportMenu.style.setProperty('--tip-x',center-left+'px')
+}
+new ResizeObserver(placeReportMenu).observe(games)
+
+function reportCopyState(copied) {
+  $('#reportCopy').classList.toggle('copied',copied===true)
+  $('#reportCopy').classList.toggle('failed',copied===false)
+  $('#reportCopy span').textContent=tr(copied===undefined?'Protokoll kopieren':copied?'Protokoll kopiert':'Kopieren fehlgeschlagen')
+}
+
+function setReportMenu(open) {
+  dismissButtonHelp()
+  reportToggle.setAttribute('aria-expanded',String(open))
+  reportMenu.hidden=!open
+  logRequest++
+  if(!open) return
+
+  // Only public prompts go into the URL. Players decide what to paste into the issue.
+  const questions=['Was ist passiert?','Was hättest du erwartet?','Wie lässt sich der Fehler nachstellen?','Diagnoseprotokoll (optional)']
+  const body=questions.map(question=>'### '+tr(question)+'\n\n').join('\n')
+  $('#reportLink').search=new URLSearchParams({body})
+  $('#reportCopy').hidden=!gameId
+  if(gameId) reportCopyState()
+  placeReportMenu()
+}
+reportToggle.onclick=event=>{
+  setReportMenu(reportMenu.hidden)
+  if(!reportMenu.hidden&&!event.detail) $('#reportLink').focus({preventScroll:true})
+}
+reportMenu.querySelector('#reportCopy').onclick=async()=>{
+  const result=await copyGameLog()
+  if(result) reportCopyState(result.copied)
+}
+for(const event of ['pointerdown','focusin']) games.addEventListener(event,e=>{
+  // WebKit can focus the dialog itself between pointerdown and click on a button.
+  if(event==='focusin'&&e.target===games) return
+  if(!reportMenu.hidden&&!reportMenu.contains(e.target)&&!reportToggle.contains(e.target)) setReportMenu(false)
+})
+
 aboutGame.querySelector('#nextQuestion').onclick=()=>{
   questionIndex=(questionIndex+1)%pressInterviews.length
   printInterview()
@@ -194,7 +256,13 @@ function canLeaveGame() {
   return false
 }
 
-games.oncancel=e=>{if(!gameId) e.preventDefault()}
+games.oncancel=e=>{
+  if(!gameId||!reportMenu.hidden) e.preventDefault()
+  if(!reportMenu.hidden) {
+    setReportMenu(false)
+    reportToggle.focus({preventScroll:true})
+  }
+}
 
 // A drag on the cover still moves the menu. A tap or the magnifier opens the print.
 boxArt.onpointerdown=e=>{
@@ -210,7 +278,10 @@ boxArt.onkeydown=e=>{
     $('#newCompany').click()
   }
 }
-games.onclose=()=>{last=performance.now()}
+games.onclose=()=>{
+  if(!reportMenu.hidden) setReportMenu(false)
+  last=performance.now()
+}
 games.querySelector('#leaveGames').onclick=()=>games.close()
 
 // Keep the chosen action intact while the hosted edition asks about newspaper ads.

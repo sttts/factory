@@ -177,7 +177,7 @@ function buttonHelp(btn) {
   return actionHelp(btn.id)
 }
 
-const helpTarget='button,[data-rating],#notifications [role=button],.work-slices:not([open]) > summary'
+const helpTarget='button,#reportLink,[data-rating],#notifications [role=button],.work-slices:not([open]) > summary'
 const helpBubble=document.createElement('aside')
 helpBubble.id='buttonHelp'
 helpBubble.setAttribute('role','tooltip')
