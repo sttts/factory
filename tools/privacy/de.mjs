@@ -1,0 +1,39 @@
+export default {
+  language:'Deutsch',title:'Datenschutzerklärung',controller:'Verantwortlich',updated:'Stand',
+  home:'Zum Spiel',top:'Nach oben',
+  summary:'Deine Spielstände bleiben in diesem Browser. Du kannst ohne Konto und ohne Werbung von Dritten spielen. Diese Seite öffnet weder das Spiel noch eine Anzeige.',
+  local:[
+    'Was dein Browser speichert',
+    'Für die Gründung brauchst du zwei Namen. Du kannst beide frei erfinden. Der Firmenname steht auch im Browsertab. Du kannst die Namen in der Direktion ändern. Ältere Zeitungen und Erinnerungen können die früheren Namen behalten.',
+    'Das Spiel speichert deine Firmen samt lokaler Kennung, Fortschritt, Spielzeiten, Sicherungen und Diagnoseverlauf sowie Einstellungen wie Sprache und Ton im Browserprofil (localStorage). Tabs desselben Profils stimmen sich lokal ab. Sitzungsdaten und Browserverlauf merken sich die geöffnete Firma. Das Spiel lädt deine Spielstände nicht auf einen Server hoch.',
+    'Ohne Browserspeicher kannst du unter Umständen nicht weiterspielen, wo du aufgehört hast. Es gibt keine feste Löschfrist. <strong>Zum Löschen</strong> schließe alle Spieltabs und entferne die Websitedaten für playftd.com. Dabei gehen alle dort gespeicherten Firmen und Einstellungen verloren.',
+    'Für die von dir angeforderten Funktionen nutzen wir den dafür unbedingt erforderlichen Speicher (§ 25 Abs. 2 Nr. 2 TDDDG). Unser berechtigtes Interesse ist es, deinen Spielfortschritt zu erhalten und widersprüchliche Spielstände zu verhindern (Art. 6 Abs. 1 lit. f DSGVO).'
+  ],
+  network:[
+    'Wenn du playftd.com aufrufst',
+    'Die Seite liegt bei GitHub Pages. Dein Browser ruft sie über Cloudflare ab. GitHub nutzt für die Auslieferung auch Fastly. Dabei fallen IP-Adresse, Zeitpunkt, angeforderte URL, Browser- und Verbindungsdaten sowie der Antwortstatus an. GitHub protokolliert IP-Adressen zum Schutz von Pages. Bei Verbindungsfehlern können unterstützte Browser technische Berichte mit URL, Fehlerart und Ladezeiten an Cloudflare senden.',
+    'Wir nutzen zusammengefasste Cloudflare-Statistiken über Abrufe, Länder, Datenmengen und Fehler, auch für Berichte und Warnungen bei Lastspitzen. Wir verknüpfen sie nicht mit Spielständen. Unser berechtigtes Interesse ist der sichere und zuverlässige Betrieb (Art. 6 Abs. 1 lit. f DSGVO).'
+  ],
+  menu:'Spielmenü → Impressum &amp; Datenschutz',paper:'Zeitung → Externe Werbung',
+  ads:[
+    'Werbung in der Zeitung',
+    'Externe Banner sind anfangs ausgeschaltet. Erst nach deiner Einwilligung und wenn der Anzeigenplatz in der aktuellen, selbst geöffneten Zeitung sichtbar ist, lädt ein abgeschirmter Rahmen Werbung von Playgama (LeadToChanges L.L.C-FZ, Dubai, VAE). Ohne Zustimmung bleiben das Spiel und die erfundenen Kleinanzeigen verfügbar.',
+    'Zur Auslieferung und Erfolgsmessung können Playgama und Werbepartner IP-Adresse, Browserdaten, Kennungen und Anzeigeninteraktionen verarbeiten und Cookies oder ähnliche Speicher nutzen. Das Spiel übermittelt keine Spielstände. Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG).',
+    '<strong>Einwilligung widerrufen</strong> · Öffne <b>{choice}</b> und entferne das Häkchen für Playgama. Die Auswahl gilt für alle Firmen in diesem Browserprofil, bis du sie änderst oder die Websitedaten löschst. Der Widerruf stoppt weitere Abrufe. Die vorherige Verarbeitung bleibt davon unberührt.'
+  ],
+  contact:[
+    'Kontakt und externe Links',
+    'Wenn du uns schreibst, verarbeiten wir deine Adresse und Nachricht über unsere E-Mail-Dienste zur Beantwortung deiner Anfrage (Art. 6 Abs. 1 lit. f DSGVO), bei gesetzlichen Pflichten nach lit. c. Wir bewahren den Vorgang auf, solange die Bearbeitung, gesetzliche Pflichten oder Rechtsansprüche es erfordern.',
+    'Das Diagnoseprotokoll kannst du selbst kopieren. Es wird nicht automatisch verschickt. Prüfe den Inhalt vor dem Teilen. Externe Links führen erst beim Anklicken zum jeweiligen Anbieter, etwa GitHub oder Amazon. Beim Kauf über den Buchtipp ist eine Provision möglich.'
+  ],
+  transfers:[
+    'Speicherdauer und Verarbeitung im Ausland',
+    'Die Anbieter richten die Aufbewahrung nach Zweck, Sicherheitsbedarf und gesetzlichen Pflichten. Konkrete Fristen für die Auslieferungsprotokolle und einzelne Werbepartner sind uns nicht bekannt.',
+    'Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden, etwa in den USA und bei erlaubter Werbung auch in den VAE. Je nach Empfänger kommen Angemessenheitsbeschlüsse, etwa für zertifizierte US-Anbieter, oder EU-Standardvertragsklauseln infrage. Die konkreten Werbepartner und ihre Garantien sind nicht abschließend bestätigt. Informationen und Kopien der geltenden Garantien kannst du über den angegebenen Kontakt anfordern.'
+  ],
+  rights:[
+    'Deine Rechte',
+    'Du kannst Auskunft und unter den gesetzlichen Voraussetzungen Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen. Nutze dafür den angegebenen Kontakt. Du kannst dich bei einer Datenschutzaufsicht beschweren, etwa beim Hessischen Beauftragten für Datenschutz und Informationsfreiheit (HBDI).',
+    '<strong>Widerspruchsrecht</strong> · Bei berechtigtem Interesse kannst du aus Gründen deiner besonderen Situation jederzeit widersprechen. Gegen Direktwerbung ist der Widerspruch jederzeit ohne Begründung möglich.'
+  ]
+}
