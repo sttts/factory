@@ -857,9 +857,18 @@ function tenderPanel(s) {
   // Give binding alternatives equal emphasis and preserve warnings about other commitments.
   const offers=tenderDiscounts.map(v=>button('<span>'+(v?v+' % Nachlass':'Voller Preis')+
     '</span><strong>'+unitMark(tenderPrice(t,v))+'</strong>','tenderBid:'+v,s.lost))
-  return body+standingImpact(s,orderPlan(s,t))+'<div class="bid-offers"><b>Verbindlich bieten</b>'+
+  const plan=orderPlan(s,t)
+  const bid=standingImpact(s,plan)+'<div class="bid-offers"><b>Verbindlich bieten</b>'+
     group(...offers)+'</div>'+paragraph('Lokale Mitbieter konkurrieren um den Auftrag. Bei Zuschlag ist das Angebot verbindlich.')+
     link('Zum Auftragsbuch','order')
+  if(!finishBudget(s,t.product)) return body+bid
+
+  // Keep the award visible once signed. A new round or product starts folded again.
+  const fold='plant-offers-tender-'+round+'-'+t.product
+  const preview=body+finishAdvice(s,t,{plan},true)+bid
+  return paragraph('Zurzeit passt keine Ausschreibung zu deinen Anlagen.')+
+    tenderNext(round,link('Kundenanfragen','product'))+
+    '<div class="offer-book">'+expansionOffers(fold,1,preview)+'</div>'
 }
 
 // Offer the next real step, whether a neighbouring machine exists, is still locked or needs building.

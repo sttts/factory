@@ -518,7 +518,9 @@ function businessItems(s,entries=orderEntries(s)) {
   const quotes=monthWindow(s.month)
   add('offers','Kundenanfragen',detail,'product',quotes.end,quotes.start)
   const tender=tenderFor(s)
-  if(n.round!==tender.round) add('tender','Ausschreibungen',product(tender)+' · '+tender.name,'tender',(tender.round+1)*3*MONTH,tender.round*3*MONTH)
+  if(n.round!==tender.round&&!finishBudget(s,tender.product)) {
+    add('tender','Ausschreibungen',product(tender)+' · '+tender.name,'tender',(tender.round+1)*3*MONTH,tender.round*3*MONTH)
+  }
 
   // Keep the cash calendar reachable until outstanding sales are actually paid.
   const payment=nextReceivable(s)

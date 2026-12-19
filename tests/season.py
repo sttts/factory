@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import department, found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -101,8 +101,40 @@ def check(engine, width, touch):
             assert ('Weihnachten' in row.inner_text()) == (code == 'de'), code
             assert ('Direkt produzierbar' in book.inner_text()) == (code == 'de'), code
             assert row.locator('.bid-unit').inner_text() == js("tr(unitMark(state.contracts[0].price)+' je Stück')")
+
+        # A sawmill knows how to make tins but needs a press. Keep the tender out of the strip until built.
+        js("""()=>{
+          panels.replaceChildren()
+          state=startShift(state.identity,9)
+          state.month=3
+          state.time=3*MONTH
+          updateUI(true)
+        }""")
+        assert js('tenderFor(state).product===0 && finishBudget(state,0)===175')
+        strip = page.locator('[data-deal="tender"]')
+        assert not strip.count()
+        department(page, 'order', 'tender', touch=touch)
+        tender = page.locator('#win-tender')
+        fold = tender.locator('[data-fold^="plant-offers"] > summary')
+        letter = tender.locator('.bid-letter')
+        empty = tender.get_by_text('Zurzeit passt keine Ausschreibung zu deinen Anlagen.', exact=True)
+        assert empty.is_visible() and tender.locator('.tender-next b').inner_text() == 'Mai 1951'
+        assert 'Mit Ausbau möglich' in fold.inner_text() and letter.is_hidden()
+        tap(fold)
+        assert letter.is_visible() and '175' in tender.inner_text()
+        plan = tender.locator('[data-action="finishPlan:0"]')
+        cash = js('state.money')
+        tap(plan)
+        assert js('floorPlan.forProduct===0 && floorPlan.result.cost===175')
+        tap(page.locator('#planner [data-edit=discard]'))
+        assert letter.is_visible() and js('state.money') == cash and not strip.count()
+        tap(plan)
+        tap(page.locator('#planner [data-edit=order]'))
+        assert js('state.money') == cash - 175 and js('!state.orderQueue.length')
+        assert strip.is_visible() and letter.is_visible() and not fold.count()
+        assert not empty.count() and not tender.locator('.tender-next').count()
         assert not errors, errors
-        print(engine.name, width, 'January bids, Hilde, equipment and return OK')
+        print(engine.name, width, 'January bids, Hilde, equipment, tenders and return OK')
 
 
 if __name__ == '__main__':

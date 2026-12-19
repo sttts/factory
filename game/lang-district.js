@@ -89,6 +89,7 @@ Bei diesem Kunden|For this customer|Chez ce client|Per questo cliente|Con este c
 Stand bei Angebotsabgabe|At the time of our bid|Lors de notre offre|Al momento dell’offerta|Al presentar la oferta|入札時の実績|投标时的数据
 Du startest mit 40 von 100 Punkten. Jeder Rufpunkt zählt bei der Vergabe.|You start with 40 out of 100 points. Each reputation point counts towards your bid.|Tu démarres avec 40 points sur 100. Chaque point de réputation compte pour ton offre.|Parti da 40 punti su 100. Ogni punto di reputazione conta nella gara.|Empiezas con 40 puntos de 100. Cada punto de reputación cuenta para tu oferta.|スタート時の評判は100点中40点。評判が1点上がると入札の評価も1点上がります。|初始声誉为 40 分，满分 100 分。每一点声誉都计入投标得分。
 Lieferfrist verpasst|Missed deadline|Livraison en retard|Consegna in ritardo|Entrega tardía|納期を過ぎる|逾期交货
+Zurzeit passt keine Ausschreibung zu deinen Anlagen.|No current tender matches your equipment.|Aucun appel d’offres ne correspond à ton équipement pour le moment.|Al momento nessuna gara è adatta ai tuoi impianti.|Ahora mismo ninguna licitación se ajusta a tus instalaciones.|今の設備で対応できる入札案件はありません。|目前没有适合你现有设备的招标项目。
 Nächste Ausschreibung|Next tender|Prochain appel d’offres|Prossima gara|Próxima licitación|次の入札|下次招标
 Zum Auftrag|View order|Voir la commande|Vedi ordine|Ver pedido|注文を見る|查看订单
 Auswärtiger Anbieter|Outside bidder|Concurrent extérieur|Offerente esterno|Licitador externo|市外の業者|外地供应商

@@ -417,6 +417,10 @@ function offerGroup(s,book,ids,key,next) {
   return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager
 }
 
+function expansionOffers(key,count,content,open=false) {
+  return panelFold(key,'<span>Mit Ausbau möglich</span><b>'+count+'</b>',content,open)
+}
+
 function productPanel(s) {
   const book=offerBook(s)
   const {mode,pick,query}=book
@@ -436,7 +440,7 @@ function productPanel(s) {
   const tools=orderFilterInput('offer-filter')+offerHeader(s,book)+sort
   const filters=book.count<=offersPerPage?panelFold('offer-filters','Filtern und sortieren',tools,!!match):tools
   const fold=match?'plant-offers-search':book.filter==='all'?'plant-offers':'plant-offers-'+book.filter
-  const extra=build.length?panelFold(fold,'<span>Mit Ausbau möglich</span><b>'+build.length+'</b>',
+  const extra=build.length?expansionOffers(fold,build.length,
     offerGroup(s,book,build,ready.length?'buildPage':'page',next),!!match||!ready.length&&!picked||book.filter!=='all'):''
   return '<div class="offer-book">'+reservation(s)+
     (picked?offerGroup(s,book,[pick],'pickedPage',next):'')+
