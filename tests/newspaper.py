@@ -241,21 +241,31 @@ def check(engine):
         assert paper.count() and js('issue===11 && unreadExtra===null')
         assert not paper.locator('[data-action=paperMode],.paper-support').count()
         page.keyboard.press('Escape')
+
+        # Check the regular autosave, independent of the final pagehide write tested in persistence.py.
+        def reload_paper(bookmark):
+            page.wait_for_function("""bookmark=>{
+                const {state,session}=JSON.parse(readSlot('resume'))
+                return state.month===12 && session.speed===0 && session.unreadExtra===bookmark
+            }""", arg=bookmark, polling=200, timeout=12000)
+            page.reload(timeout=30000)
+            page.wait_for_function('hasControl')
+            assert not paper.count()
+            assert js('[speed,state.month,unreadExtra]') == [0, 12, bookmark]
+
         # The next issue belongs to the quiet period even when the previous one was closed immediately.
         js('alertIssue()')
         assert not paper.count() and js('unreadExtra===12')
         assert 'unread' in tab.get_attribute('class')
         js('setSpeed(0)')
-        page.reload(timeout=30000)
-        assert not paper.count() and js('speed===0 && state.month===12 && unreadExtra===12')
+        reload_paper(12)
         department(page, 'paper')
         assert js('issue===12') and not wire.count()
 
         # A normal restore keeps both deadlines but does not reopen a paper just read.
         deadlines = js('[nextPaperMonth,nextPaperTime]')
         assert deadlines[0] == 17 and js('nextPaperTime>Date.now()')
-        page.reload(timeout=30000)
-        assert not paper.count() and js('unreadExtra===null')
+        reload_paper(None)
         assert js('[nextPaperMonth,nextPaperTime]') == deadlines
 
         # The mobile layout distinguishes a dated anniversary from the current issue.
