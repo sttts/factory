@@ -1,11 +1,13 @@
 /* One print supplies the cover and both portraits, including in the offline edition. */
 :root { --box-art:url(title.webp) }
 
-/* Keep the instructions readable when the browser cannot start the game. */
-body > noscript:has(article) { overflow:auto; background:#103748; color:var(--paper); height:100% }
-body > noscript:has(article) ~ * { display:none !important }
-body > noscript article { max-width:42rem; margin:auto; padding:1.5rem; line-height:1.5 }
-body > noscript article::before {
+/* Keep the cover and real game description visible while the scripts load or if they fail. */
+body > #gameIntro {
+  position:fixed; inset:0; z-index:999; overflow:auto; background:#103748; color:var(--paper);
+  padding:1.5rem max(1.5rem, (100% - 42rem)/2); line-height:1.5;
+}
+body > #gameIntro:has(noscript p) ~ * { display:none !important }
+body > #gameIntro::before {
   content:""; display:block; aspect-ratio:1672/941; background:var(--box-art) center/contain no-repeat;
 }
 
@@ -144,6 +146,14 @@ body > noscript article::before {
 }
 .strap span { color:#ffd06a; font-weight:900; text-transform:uppercase; font-size:14px; letter-spacing:.06em }
 .strap strong { font:italic bold clamp(17px,1.55vw,23px)/1.2 Georgia,serif }
+
+/* The first visit uses the same heading and text as the loading screen. Saves keep their dated caption. */
+.strap #gameIntro,#games.splash:has(#gameList:empty) .strap > :is(span,strong) { display:none }
+#games.splash:has(#gameList:empty) .strap #gameIntro {
+  display:flex; justify-content:center; align-items:baseline; flex-wrap:wrap; gap:4px 16px;
+}
+.strap h1 { margin:0; font:bold 17px/1.2 Georgia,serif; color:#ffd06a }
+.strap p { margin:0; font-size:clamp(14px,1.3vw,17px) }
 #games.splash .game-options { gap:12px; padding:16px }
 
 /* Keep the whole poster beside the current date without pushing the saves out of reach. */

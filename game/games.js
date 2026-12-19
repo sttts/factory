@@ -95,6 +95,7 @@ function labelGames() {
   $('#menuTitle').textContent=tr('Spielmenü')
   $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
   $('#motto').textContent=tr('Die erste Million ist schon verplant.')
+  translateTree($('#gameIntro p'),true)
   $('#gamesTitle').textContent=tr('Spielstände')
   translateTree(reportToggle,true)
   translateTree($('#reportLink'),true)

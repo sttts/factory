@@ -1,9 +1,11 @@
 """Verify the public listing, Pages bundle under a project path and standalone file."""
 import json
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from playwright.sync_api import sync_playwright
@@ -15,14 +17,16 @@ def check_listing(browser, site):
     html = page.goto(site).body()
     assert len(html) < 2_000_000
     title = page.title()
-    assert title == page.locator('noscript h1').inner_text() == 'Factory Tycoon Deluxe'
-    assert page.locator('noscript article').is_visible() and not page.locator('#gameMenu').is_visible()
+    assert title == page.locator('#gameIntro h1').inner_text() == 'Factory Tycoon Deluxe'
+    assert page.locator('#gameIntro').is_visible() and not page.locator('#gameMenu').is_visible()
+    assert '1950' in page.locator('#gameIntro > p').inner_text()
     assert 'JavaScript' in page.locator('noscript').inner_text()
     root = 'https://playftd.com/'
     assert page.locator('link[rel=canonical]').get_attribute('href') == root
     meta = page.locator('head meta[content]').evaluate_all("""tags=>Object.fromEntries(
         tags.map(tag=>[tag.name||tag.getAttribute('property'),tag.content]))""")
     assert meta['og:title'] == title and meta['og:url'] == root
+    assert 'noindex' not in meta['robots'].lower()
     assert meta['og:description'] == meta['description'] and '1950' in meta['description']
     assert meta['twitter:card'] == 'summary_large_image' and meta['og:image:alt']
     for field in ('title', 'description', 'image', 'image:alt'):
@@ -46,12 +50,58 @@ def check_listing(browser, site):
     page.close()
 
 
+def check_crawl(browser, site):
+    # Apply the Googlebot limit separately to the document and every decoded script and stylesheet.
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='de-DE')
+    failures = []
+    page.on('pageerror', lambda error: failures.append(str(error)))
+
+    def limit(route):
+        if route.request.resource_type not in ('document', 'script', 'stylesheet'):
+            return route.continue_()
+        response = route.fetch()
+        body = response.body()
+        url = urlsplit(response.url)
+        if not response.ok or len(body) >= 2_000_000:
+            failures.append((url.path, response.status, len(body)))
+        if route.request.resource_type in ('script', 'stylesheet'):
+            if url.query != 'v=' + sha256(body).hexdigest()[:16]:
+                failures.append(('stale asset', url.path))
+        route.fulfill(response=response, body=body[:2_000_000])
+
+    page.route('**/*', limit)
+    page.goto(site)
+    assert not failures, failures
+    page.locator('#games[open] #gameIntro').wait_for(timeout=5000)
+    assert page.locator('h1:visible').all_text_contents() == ['Factory Tycoon Deluxe']
+    assert 'Fabrik' in page.locator('#gameIntro p').inner_text()
+    assert page.locator('#games').evaluate('el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight')
+    assert page.evaluate('Object.values(assets).every(img => img.naturalWidth > 0)')
+    page.locator('#newCompany').tap()
+    page.locator('#registry[open]').wait_for(timeout=5000)
+    assert not failures, failures
+    page.close()
+
+
+def check_interrupted_start(browser, site):
+    # A scripting browser ignores noscript even if the application never arrives.
+    page = browser.new_page()
+    page.route('**/*.js?*', lambda route: route.abort())
+    page.goto(site)
+    assert page.locator('body > #gameIntro h1').inner_text() == 'Factory Tycoon Deluxe'
+    assert page.locator('#gameIntro p').is_visible()
+    assert not page.locator('#games[open]').count()
+    page.close()
+
+
 dist = Path(__file__).resolve().parents[1] / 'dist'
 handler = partial(SimpleHTTPRequestHandler, directory=dist)
 with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw, pw.chromium.launch() as browser:
     Thread(target=server.serve_forever, daemon=True).start()
     site = f'http://127.0.0.1:{server.server_port}/site/'
     check_listing(browser, site)
+    check_interrupted_start(browser, site)
+    check_crawl(browser, site)
     page = browser.new_page()
     page.goto(site)
     page.locator('#boxArt').wait_for()
@@ -89,4 +139,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
     assert page.locator('link[rel="icon"]').get_attribute('href').startswith('data:image/png;base64,')
     assert not page.locator('link[rel="manifest"],link[rel="apple-touch-icon"]').count()
     assert logo.evaluate("img => img.src.startsWith('data:image/png;base64,') && img.naturalWidth === 192")
-    print('Pages launch icons, portable favicon and menu logo OK')
+    print('Pages listing, 2 MB search rendering, launch icons, portable favicon and menu logo OK')

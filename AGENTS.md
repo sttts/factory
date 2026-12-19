@@ -2,6 +2,12 @@
 
 - Write all project documentation in English.
 
+# Google Search and the public build
+
+- Keep the title and description in ordinary visible HTML on the first visit, both before and after the game starts. Reuse that content on the cover. Canvas artwork, metadata and `noscript` alone are insufficient.
+- [Googlebot](https://developers.google.com/search/docs/crawling-indexing/googlebot) reads at most 2 MB **per uncompressed file**, including each script and stylesheet. Keep every public HTML, JS and CSS file below 2,000,000 bytes. Keep artwork external on Pages and split scripts only at source boundaries, preserving execution order. Only `dist/Factory.html` embeds everything.
+- After changing the build or the start screen, run `node tools/pack.mjs` and `python tests/icons.py`. Preserve the per-resource budget and the mobile render test as release gates. Verify every published bundle against its HTML fingerprint.
+
 # Dialogs and buttons in Factory
 
 - The button colour communicates intent. Use light blue for navigation and map focus, cream for ordinary actions, yellow for the recommended next step, green for agreement or purchase, light red for declining or cancelling and dark red for risky or destructive actions. Filters use rounded, visibly pressed switches. Use the existing symbols and text so colour is never the only cue.

@@ -1298,6 +1298,9 @@ installButtonHelp()
 installHints()
 installLanguages()
 fit()
+
+// Keep the initial description in the document when the playable menu takes over.
+$('#cover .strap').prepend($('#gameIntro'))
 installPersistence()
 installSound()
 requestAnimationFrame(frame)

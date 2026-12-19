@@ -507,7 +507,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 
 The [Pages workflow](.github/workflows/pages.yml) tests the simulation and old saves, builds the portable HTML file and checks resume, touch controls, market shares, takeovers, business visits, estates, IPOs, patents and newspapers in Chromium. A successful run on `main` publishes `dist/site/` and verifies the public HTML, stylesheet and game script. Pull requests run the tests without publishing.
 
-Publish the entire `dist/site/` directory. Its small `index.html` includes the German search description, structured game data and link previews for [playftd.com](https://playftd.com/). It loads the game and artwork in two versioned bundles. When replacing the cover, also update the JPEG in `art/factory-tycoon-deluxe.jpg` and its declared dimensions in `tools/pack.mjs`. For a single file that works offline, use `dist/Factory.html`.
+Publish the entire `dist/site/` directory. Its small `index.html` includes the game title and introduction, structured game data and link previews for [playftd.com](https://playftd.com/). Pages loads versioned scripts in order and requests artwork separately. [Googlebot’s 2 MB limit](https://developers.google.com/search/docs/crawling-indexing/googlebot) applies to each decoded resource. Run `python tests/icons.py` after packaging to check the listing and mobile startup under this limit. When replacing the cover, also update the JPEG in `art/factory-tycoon-deluxe.jpg` and its declared dimensions in `tools/pack.mjs`. For a single file that works offline, use `dist/Factory.html`.
 
 ### Optional newspaper banners
 

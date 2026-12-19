@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Gründe 1950 deine erste Fabrik und baue im Browser ein Industrieimperium auf.|Open your first factory in 1950 and build an industrial empire in your browser.|Ouvre ta première usine en 1950 et bâtis un empire industriel dans ton navigateur.|Apri la tua prima fabbrica nel 1950 e crea un impero industriale nel browser.|Abre tu primera fábrica en 1950 y crea un imperio industrial en tu navegador.|1950年に最初の工場を開き、ブラウザーで一大産業帝国を築こう。|从 1950 年的第一家工厂起步，在浏览器里打造你的工业帝国。
 Fehler melden|Report a bug|Signaler un bug|Segnala un errore|Informar de un error|不具合を報告|报告问题
 Protokoll kopiert|Log copied|Journal copié|Registro copiato|Registro copiado|コピーしました|日志已复制
 Kopieren fehlgeschlagen|Copy failed|Échec de la copie|Copia non riuscita|Error al copiar|コピーできませんでした|复制失败
