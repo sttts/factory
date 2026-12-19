@@ -1,16 +1,24 @@
 # Factory Tycoon Deluxe · Blechstadt
 
-**[Play Factory in your browser](https://playftd.com/)** · [Run locally](#run-locally) · [21 seconds of gameplay](art/03-spiel/erste-schicht.mp4) · [Game concept](CONCEPT.md)
+**[Play Factory in your browser](https://playftd.com/)** · [Run locally](#run-locally) · [Game concept](CONCEPT.md)
 
 It’s November 1950. You have 300 fictional marks (M), a truckload of raw material on the way and a customer waiting at the gate. Can you ship the first 24 units before New Year? Start with a single factory and work your way up to a controlling stake in seven neighboring plants.
+
+<p align="center">
+  <a href="art/03-spiel/erste-schicht.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="art/03-spiel/gruendung-reihenbau.png">
+      <img src="art/03-spiel/erste-schicht.webp" width="683" alt="The tinplate truck arrives, the crew opens a second door and the first tin can makes the front page">
+    </picture><br>
+    21 seconds of gameplay · Full-size MP4 · No sound
+  </a>
+</p>
 
 Play on desktop, tablet or phone. Jump to [your first shift](#your-first-three-minutes), [the five career chapters](#from-tin-cans-to-factory-tycoon), [finding a bottleneck](#find-a-bottleneck), [research and upgrades](#research-and-component-production), [running several plants](#from-one-factory-to-a-network-of-plants) or [saving and resuming](#save-and-resume).
 
 **Change language** using the globe in the **F** menu at the top left. Choose German, English, French, Italian, Spanish, Japanese or Simplified Chinese. By default, Factory uses the first supported language in your browser preferences and falls back to English.
 
 Your browser remembers the language independently of your saves. The first menu option restores automatic detection. Open windows, back issues of the newspaper and speech bubbles switch languages too. All translations work offline.
-
-![A new packing company with two presses, a glass front office and a loading yard](art/03-spiel/gruendung-reihenbau.png)
 
 ## Start a company
 
@@ -99,7 +107,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 
 **Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. Sales count when goods leave. A Christmas shipment adds 24 cans to the figures immediately, then 96 more when the second truck leaves. Payment can follow later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
 
-![The main plant accounts for 120 of 673 tin cans sold after the first order](art/03-spiel/marktanteile.png)
+![Market shares after the main plant sells its first 120 tin cans](art/03-spiel/marktanteile.png)
 
 ## Controls
 
@@ -161,7 +169,7 @@ Click **News** to read the current issue or use its arrow for the archive. A spe
 
 The top right shows available cash and **cash flow over the last 30 game days**. Both update with every payment. Green with a plus sign means more came in than went out. Red with a minus sign means a net outflow. Zero is neutral.
 
-| After maintenance and payroll | After a loan payout and an extra repayment |
+| After maintenance and payroll | After the first customer payment and an extra loan repayment |
 | --- | --- |
 | ![Red cash flow with a downward arrow](art/03-spiel/cashflow-minus.png) | ![Green cash flow with an upward arrow](art/03-spiel/cashflow-plus.png) |
 
@@ -256,7 +264,7 @@ Nine nearby sites are occupied at the start. Look for basic suppliers, a sawmill
 
 This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)** takes you to the car plant, [aircraft assembly](art/03-spiel/flugzeugwerft.png), the freight siding and the shipyard quay. All four scenes were recorded in the browser game using prepared saves.
 
-![An estate car delivers tinplate from West Harbour to the main plant](art/03-spiel/werksverkehr.png)
+![A delivery van carries six units of tinplate from West Harbour to the main plant](art/03-spiel/werksverkehr.png)
 
 1. **Surroundings → Land** shows ten plots around the main plant and access to six more sites. The first meadow costs 140 M. Each additional plot raises the price by 30 M. Buy in the window or on the map. Second-row plots must touch land you own. Then drag out the extension under **Build → Buildings → Factory floor**.
 2. **Surroundings** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
@@ -370,7 +378,7 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 
 ### From supplier to car maker
 
-![Car assembly alongside the cost estimate for the order](art/03-spiel/autowerk.png)
+![Car assembly alongside the product catalog with prices, margins and required machines](art/03-spiel/autowerk.png)
 
 1. Open **Research → Product catalog → Vehicles → Cars**. Required parts appear on the left. Click **Rear-view mirrors**. Links on the right lead to cars, trucks and electric cars. Dates and prerequisites matter only when you start research.
 2. Under **Special machinery**, compare the cost per set of buying and making parts. **Break-even** covers the cost of equipment you still need. Parts shared across products may justify a purchase sooner. A machine you already own lists every product that uses it.
@@ -493,7 +501,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/patents.py --all --packed` checks early research, staff proposals, filing with an attorney and patent expiry.
 - `python3 tests/monument.py --all` checks all three statues, newspaper stories, language changes and the alternative location for older saves. `python3 tests/capture_monument.py` films the unveilings with Chromium and FFmpeg.
 - `python3 tests/capture_industry.py` records a tour of the industrial district in the packed game with Chromium and FFmpeg.
-- `python3 tests/capture.py` produces a 21-second preview and two stills in `art/03-spiel/` using Chromium and FFmpeg. Each recorded frame advances two actual simulation steps.
+- After packaging the game, run `python3 tests/capture.py` to record the first shift in Chromium. FFmpeg produces a silent 21-second MP4 and a half-size animated WebP. The script saves both files and the screenshots in `art/03-spiel/`.
 
 ## Publishing
 
