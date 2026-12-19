@@ -11,7 +11,7 @@ body > noscript article::before {
 
 /* The imprint stays in the menu heading and opens on the same stationery as registration. */
 #showImprint {
-  width:auto; min-height:29px; padding:4px 9px; color:#ffedc8;
+  flex:0 1 auto; min-width:0; width:auto; min-height:29px; padding:4px 9px; color:#ffedc8; text-wrap:balance;
   background:#103748; font:700 13px/1.1 system-ui; touch-action:manipulation;
 }
 #showImprint:is(:hover,:focus-visible) { color:var(--ink); background:#ffda84 }
@@ -23,15 +23,18 @@ body > noscript article::before {
 #imprint address { font:16px/1.45 system-ui }
 #imprint address::first-line { font-weight:700 }
 #imprint a { display:block; margin-top:10px; color:#165e69; font-weight:bold; text-underline-offset:3px }
+#games:has(#gameList button) #showImprint { max-width:58% }
 #privacy { border-top:3px double #aa8555; margin-top:14px; font:14px/1.35 system-ui }
-#imprint #privacyLink {
-  display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:5px 9px;
-  border:1px solid #547485; border-radius:6px; background:#e4f0f3; color:#20445a; text-decoration:none;
-}
-#imprint #privacyLink:hover { background:#c4e3ef }
-#privacyLink::after { content:"↗"; font:bold 15px/1 system-ui }
+#privacy p { margin:8px 0 }
+#privacySettings { min-height:40px; padding:6px 10px; white-space:normal }
+#privacySettings[hidden] { display:none }
+
+/* Keep the provider's own consent screen above native game dialogs, including the splash. */
+#privacyDialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; background:transparent; border:0 }
+#privacyDialog::backdrop { background:transparent }
 @media (pointer:coarse) {
   #showImprint { min-height:38px }
+  #privacySettings { min-height:44px }
 }
 
 #games:is(.splash,.wide) {

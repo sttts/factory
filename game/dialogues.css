@@ -357,11 +357,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #win-paper:has(ftd-banner) { width:min(716px,96vw); min-width:min(374px,96vw) }
 #win-paper:has(ftd-banner) .content { padding-inline:clamp(6px,calc(48vw - 167px),18px) }
 #win-paper .content { container:paper-page / inline-size }
-.paper-support { text-align:center; font:13px/1.35 "Trebuchet MS",system-ui,sans-serif; margin-bottom:7px }
-.paper-support summary { width:fit-content; max-width:100%; margin:auto; cursor:pointer; padding:4px; color:#5f482f }
-.paper-support a { color:#19546a }
-.paper-support label { display:flex; align-items:center; justify-content:center; gap:7px; padding:9px; font-weight:bold; cursor:pointer }
-.paper-support input { width:18px; height:18px; accent-color:#1b7569 }
 .paper ftd-banner { display:none; margin:4px auto 16px; clear:both; text-align:center }
 .paper ftd-banner iframe { display:block; border:none; margin:auto }
 .paper ftd-banner small {
@@ -379,10 +374,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 @container paper-page (min-width:320px) and (max-width:619.99px) {
   .paper .paper-inline:not([hidden]) { display:block; min-height:119px; margin-top:14px }
-}
-@media(pointer:coarse) {
-  .paper-support summary { padding-block:12px }
-  .paper-support label { min-height:44px }
 }
 .paper .content button { font: 700 14px Georgia,serif; border-width: 1px; border-radius: 2px; padding-inline: 8px; min-height: 26px }
 @media (max-width: 640px) {

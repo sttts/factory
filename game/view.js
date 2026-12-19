@@ -780,7 +780,7 @@ function advanceClock(elapsed) {
 }
 
 function activeGame() {
-  return hasControl&&!games.open&&!registry.open&&!decisionDesk.open
+  return hasControl&&!games.open&&!registry.open&&!decisionDesk.open&&!document.getElementById('privacyDialog')?.open
 }
 
 function clockRunning() {

@@ -9,6 +9,7 @@ const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload
 const wideMenu=matchMedia('(min-width:960px) and (min-height:500px)')
 const imprint=document.getElementById('imprint')
 const imprintAddress=imprint.querySelector('address')
+const legalTitle=imprint.querySelector('#imprintTitle').textContent
 let gameId=null
 let questionIndex=0
 
@@ -74,7 +75,7 @@ function listGames() {
       name.textContent=tr('Älterer Spielstand')
       details.textContent=tr(unreadable)
     }
-    item.onclick=()=>selectGame(id)
+    item.onclick=()=>startFromMenu(()=>selectGame(id))
     list.append(item)
     if(id===focus) item.focus({preventScroll:true})
   }
@@ -93,7 +94,7 @@ function labelGames() {
   $('#coverDate').textContent=tr('Blechstadt · '+dateAt(gameId?state.month:0))
   $('#motto').textContent=tr('Die erste Million ist schon verplant.')
   $('#gamesTitle').textContent=tr('Spielstände')
-  $('#showImprint').textContent=tr('Impressum')
+  $('#showImprint').textContent=tr(legalTitle)
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#showAbout span').textContent=tr('Über das Spiel')
   $('#menuPoster').setAttribute('aria-label',tr('Titelbild vergrößern'))
@@ -111,7 +112,6 @@ games.querySelector('#showImprint').onclick=()=>{
   mail.href='mailto:'+email
   mail.textContent=email
   translateTree(imprint,true)
-  $('#privacy').hidden=location.origin!=='https://playftd.com'
   $('#privacyLink').hash=language
   imprintAddress.innerText=address
   imprintAddress.append(mail)
@@ -212,11 +212,17 @@ boxArt.onkeydown=e=>{
 }
 games.onclose=()=>{last=performance.now()}
 games.querySelector('#leaveGames').onclick=()=>games.close()
-games.querySelector('#newCompany').onclick=()=>{
+
+// Keep the chosen action intact while the hosted edition asks about newspaper ads.
+function startFromMenu(start) {
+  if(globalThis.beforePlay) globalThis.beforePlay(start)
+  else start()
+}
+games.querySelector('#newCompany').onclick=()=>startFromMenu(()=>{
   if(!canLeaveGame()) return
   if(gameId) games.close()
   openRegistry(gameId?'restart':'create')
-}
+})
 
 // Retyping the address can create a fresh history entry. Leave the selection only on departure,
 // so another tab opened from the running game cannot inherit it, even if it drops its opener.

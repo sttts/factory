@@ -53,7 +53,7 @@ const source=scripts.join('\n;\n').replace("img.src = 'game/sprites/'+name+'.png
 // Keep the manifest and launcher icons beside the game on GitHub Pages, even under a project subpath.
 const site=new URL('dist/site/',root)
 mkdirSync(site,{recursive:true})
-for(const path of ['favicon.ico','icons','site.webmanifest','ads.txt','press.html','press-preview.html']) {
+for(const path of ['favicon.ico','icons','site.webmanifest','ads.txt','press-preview.html']) {
   cpSync(new URL(path,root),new URL(path,site),{recursive:true})
 }
 
@@ -63,9 +63,10 @@ function bundle(name,content) {
   writeFileSync(new URL(name,site),content)
   return name+'?v='+version
 }
-const stylesheet=bundle('factory.css',styles.join('\n'))
+const stylesheet=bundle('factory.css',[...styles,read('game/paper-consent.css')].join('\n'))
+
 // Only the hosted edition can offer third-party banners. The portable game stays self-contained.
-const script=bundle('factory.js',"'use strict'\n"+sprites+'\n;\n'+read('game/paper-support.js')+'\n;\n'+source)
+const script=bundle('factory.js',["'use strict'",sprites,read('tools/inmobi-choice.js'),read('game/paper-support.js'),source].join('\n;\n'))
 const url='https://playftd.com/'
 const cover='factory-tycoon-deluxe.jpg'
 cpSync(new URL('art/'+cover,root),new URL(cover,site))

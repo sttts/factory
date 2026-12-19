@@ -198,11 +198,6 @@ Aus dem Labor|Lab notes|Échos du labo|Dal laboratorio|Desde el laboratorio|研�
 ANZEIGE|ADVERT|PUBLICITÉ|PUBBLICITÀ|ANUNCIO|広告|广告
 Werbung|Advertisement|Publicité|Pubblicità|Publicidad|広告|广告
 Musteranzeige|Sample ad|Exemple de publicité|Annuncio di esempio|Anuncio de ejemplo|広告サンプル|示例广告
-Externe Werbung aus|External ads off|Publicités externes désactivées|Pubblicità esterna disattivata|Publicidad externa desactivada|外部広告オフ|外部广告已关闭
-Externe Werbung an|External ads on|Publicités externes activées|Pubblicità esterna attivata|Publicidad externa activada|外部広告オン|外部广告已开启
-Playgama erhält beim Laden deine IP-Adresse und Browserdaten und kann Cookies verwenden. Du kannst deine Wahl hier jederzeit ändern. Das Spiel bleibt kostenlos.|When ads load, Playgama receives your IP address and browser data and may use cookies. Change your choice here at any time. The game stays free.|Lors du chargement, Playgama reçoit votre adresse IP et des données du navigateur et peut utiliser des cookies. Vous pouvez changer votre choix ici à tout moment. Le jeu reste gratuit.|Quando si caricano gli annunci, Playgama riceve il tuo indirizzo IP e i dati del browser e può utilizzare cookie. Puoi cambiare la scelta qui in qualsiasi momento. Il gioco resta gratuito.|Al cargar los anuncios, Playgama recibe tu dirección IP y datos del navegador y puede usar cookies. Puedes cambiar tu elección aquí cuando quieras. El juego sigue siendo gratuito.|広告を読み込むと、IPアドレスとブラウザ情報がPlaygamaに送信され、Cookieが使用される場合があります。設定はいつでもここで変更できます。ゲームは無料のままです。|加载广告时，Playgama 会收到你的 IP 地址和浏览器信息，并可能使用 Cookie。你可以随时在这里更改选择。游戏依然免费。
-Datenschutz bei Playgama|Playgama privacy policy|Confidentialité chez Playgama|Privacy di Playgama|Privacidad de Playgama|Playgamaのプライバシーポリシー|Playgama 隐私政策
-Playgama-Banner in der Zeitung erlauben|Allow Playgama banners in the newspaper|Autoriser les bannières Playgama dans le journal|Consenti i banner Playgama nel giornale|Permitir anuncios de Playgama en el periódico|新聞にPlaygamaのバナー広告を表示する|允许在报纸中显示 Playgama 横幅广告
 Prüfbericht|Inspection report|Rapport de contrôle|Rapporto d’ispezione|Informe de inspección|検査報告|检查报告
 `)
 

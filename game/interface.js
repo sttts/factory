@@ -1206,7 +1206,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     return
   }
-  if(registry.open||games.open||e.target===document.getElementById('language')) return
+  if(registry.open||games.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
   if(e.key==='Escape'&&!callOptions.hidden) {
     closeCallOptions(true)
     return
@@ -1245,7 +1245,6 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
-  if(e.code==='Space'&&e.target.closest('.paper-support')) return
   if(!decisionDesk.open&&layerKeys(e)) return
   if(hintKeys(e)||decisionDesk.open||dealMenuKeys(e)) return
   if(e.key==='Escape'&&panels.lastElementChild?.review?.picking&&!floorPlan) {

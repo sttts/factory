@@ -569,7 +569,7 @@ function paperPanel(s,win={}) {
   const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!n.extra&&!extra)
   return paperHeading(n.month,extra,win.bundle)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+'</div>'+
-    (support?.settings||'')+'<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
+    '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
     (n.lead?paragraph(n.lead):ticker||paragraph(n.forecast))+scenePress(s,n)+(n.tribute&&officeStatus(s).gift?button('Denkmal zeigen','focusTribute'):'')+
     (lucky?report:'')+exhibitionColumn(n)+rivalColumn(s,n)+(n.lead?ticker:'')+(support?.inline||'')+
     paperStories(s,n,previous)+briefColumn(n)+worldColumn(n.month)+
