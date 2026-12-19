@@ -117,6 +117,7 @@ pb.que.forEach(fn=>fn())
 
 def check(browser, mode, width):
     touch = width < 500
+    cdp_touch = touch and browser.browser_type.name == 'chromium'
     preview = mode == 'preview'
     host = 'https://sttts.github.io' if mode == 'github' else origin
     page = browser.new_page(viewport={'width': width, 'height': 850}, has_touch=touch, locale='de-DE')
@@ -160,7 +161,7 @@ def check(browser, mode, width):
     def move_title(title, dy):
         bounds = title.bounding_box()
         x, y = bounds['x'] + 22, bounds['y'] + 12
-        if touch and browser.browser_type.name == 'chromium':
+        if cdp_touch:
             session = page.context.new_cdp_session(page)
             for event, fraction in [('touchStart', 0), ('touchMove', .5), ('touchMove', 1), ('touchEnd', None)]:
                 points = [] if fraction is None else [{'x': x, 'y': y + dy * fraction}]
@@ -250,9 +251,17 @@ def check(browser, mode, width):
         # Back from the policy must restore this very consent screen, without a second tab or decision.
         click(slot)
         screen.wait_for()
+        if cdp_touch:
+            # Only the title drag should cancel native scrolling. The very next tap must open the notice.
+            js("""()=>{
+                window.titleTouches=[]
+                window.addEventListener('touchstart',e=>titleTouches.push(e.defaultPrevented))
+            }""")
         move_title(screen.locator('.span-heading'), 30)
         position = screen.bounding_box()
         click(screen.locator('a'))
+        if cdp_touch:
+            assert js("titleTouches") == [True, False]
         reader = page.locator('#privacyNotice[open]')
         reader.locator('iframe').content_frame.locator('#de h1').wait_for()
         assert page.context.pages == [page] and js("games.inert&&!registry.open&&!gameId")

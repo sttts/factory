@@ -188,9 +188,16 @@
     const fit=new ResizeObserver(place)
     for(const element of [dialog,ui,note]) fit.observe(element)
     dialog.addEventListener('close',()=>fit.disconnect(),{once:true})
+
+    // Like the game titles, keep a drag from starting a native fling that absorbs the next tap.
+    const handle=target=>!target.closest('button,a,input,select')&&
+      target.closest('.qc-cmp2-publisher-logo-container > div:has(.span-heading)')
+    dialog.ontouchstart=e=>{
+      if(e.cancelable&&handle(e.target)) e.preventDefault()
+    }
     dialog.onpointerdown=e=>{
-      if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input,select')) return
-      const bar=e.target.closest('.qc-cmp2-publisher-logo-container > div:has(.span-heading)')
+      if(!e.isPrimary||e.button!==0) return
+      const bar=handle(e.target)
       if(!bar) return
       e.preventDefault()
       const {x,y}=offset||{x:0,y:0}
