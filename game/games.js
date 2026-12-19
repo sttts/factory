@@ -117,7 +117,6 @@ games.querySelector('#showImprint').onclick=()=>{
   mail.href='mailto:'+email
   mail.textContent=email
   translateTree(imprint,true)
-  $('#privacyLink').hash=language
   imprintAddress.innerText=address
   imprintAddress.append(mail)
   imprint.showModal()

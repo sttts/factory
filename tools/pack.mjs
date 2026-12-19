@@ -78,23 +78,30 @@ function hostedScripts() {
   const entry=scripts.findIndex(s=>s.file==='game/games.js')
   if(entry<0) throw Error('Missing game startup scripts')
   const parts=[]
-  const bundle=(name,blocks)=>parts.push(publish(name,["'use strict'",...blocks].join('\n;\n')))
+  const bundle=(name,blocks)=>publish(name,["'use strict'",...blocks].join('\n;\n'))
+  const chunk=blocks=>parts.push(bundle('factory-'+parts.length+'.js',blocks))
   let batch=[sprites(hostedArt)],size=Buffer.byteLength(batch[0])
   for(const {code} of scripts.slice(0,entry)) {
     const bytes=Buffer.byteLength(code)
     if(size+bytes>1_600_000) {
-      bundle('factory-'+parts.length+'.js',batch)
+      chunk(batch)
       batch=[]
       size=0
     }
     batch.push(code)
     size+=bytes
   }
-  if(batch.length) bundle('factory-'+parts.length+'.js',batch)
+  if(batch.length) chunk(batch)
+
+  // Only the public domain imports this optional module, after starting or resuming a company.
+  const services=bundle('factory-services.js',[read('tools/inmobi-choice.js'),read('game/web-analytics.js'),
+    read('game/prebid.js'),'export {installChoice,webAnalyticsConsent,loadAuction}'])
 
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
-  bundle('factory.js',[read('tools/inmobi-choice.js'),read('game/web-analytics.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
-  return parts.map(src=>'<script defer src="'+src+'"></script>').join('\n  ')
+  const main=bundle('factory.js',[read('game/lang-consent.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
+  const tags=parts.map(src=>'<script defer src="'+src+'"></script>')
+  tags.push('<script defer src="'+main+'" data-services="'+services+'"></script>')
+  return tags.join('\n  ')
 }
 const url='https://playftd.com/'
 

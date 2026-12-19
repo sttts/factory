@@ -46,7 +46,7 @@ def check(browser):
     context.on('page', lambda page: page.on('pageerror', lambda error: errors.append(str(error))))
 
     # Keep subresource integrity active while serving a tiny local substitute.
-    bundle = (site / 'factory.js').read_bytes()
+    bundle = (site / 'factory-services.js').read_bytes()
     signature = re.search(rb"beacon\.min\.js'\s+script.integrity='(sha384-[^']+)'", bundle)[1]
     script = bundle.replace(signature, b'sha384-' + b64encode(sha384(fixture).digest()))
 
@@ -61,7 +61,7 @@ def check(browser):
         if url.hostname != 'playftd.com':
             errors.append(route.request.url)
             return route.abort()
-        if url.path == '/factory.js':
+        if url.path == '/factory-services.js':
             return route.fulfill(content_type='application/javascript', body=script)
         return route.fulfill(path=site / (url.path.lstrip('/') or 'index.html'))
 

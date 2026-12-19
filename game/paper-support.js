@@ -3,11 +3,20 @@
 // Only the public game loads Choice. The explicit preview always uses local artwork.
 ;(()=>{
   const preview=new URLSearchParams(location.search).get('paper')==='preview'
-  const hosted=location.origin==='https://playftd.com'&&window===window.top
+  const hosted=location.origin==='https://playftd.com'
+  if(window!==window.top||(!hosted&&!preview)) return
   const steps=[]
   if(hosted) {
     document.getElementById('imprintTitle').textContent='Impressum & Datenschutz'
-    document.getElementById('privacy').hidden=false
+    document.querySelector('#imprint .deed').insertAdjacentHTML('beforeend',`
+      <section id="privacy">
+        <a id="privacyLink" href="/privacy.html" target="_blank" rel="noopener" referrerpolicy="origin">Datenschutzerklärung</a>
+        <p>Webstatistik von Cloudflare und Zeitungswerbung von InMobi brauchen jeweils deine Zustimmung. Du kannst ohne beides spielen.</p>
+        <button type="button" id="privacySettings" data-intent="view" aria-haspopup="dialog" hidden>Datenschutzeinstellungen</button>
+      </section>`)
+    document.getElementById('showImprint').addEventListener('click',()=>{
+      document.getElementById('privacyLink').hash=language
+    })
     installNotice()
     window.addEventListener('popstate',()=>steps.pop()?.finish())
 
@@ -19,7 +28,6 @@
       if(!event.repeat) steps.at(-1).back()
     },true)
   }
-  if(window!==window.top||(!preview&&!hosted)) return
   const requested=new WeakMap()
   let allowed=false,nextRequest=0,prebid
   let pendingStart,loadTimer,returnToMenu
@@ -239,7 +247,8 @@
   }
 
   // Both integrations use the same dialog, but neither can grant permission for the other.
-  const analytics=hosted&&!preview?webAnalyticsConsent():null
+  const servicesUrl=document.currentScript.dataset.services
+  let services,analytics
   function consentChanged(tc,success) {
     const ready=success&&tc?.cmpStatus==='loaded'&&tc.gdprApplies===true
     const settings=document.getElementById('privacySettings')
@@ -261,16 +270,21 @@
 
   // Only install the provider's queues and request its script when a company starts or resumes.
   const waiting=new MutationObserver(watchChoice)
-  function loadChoice() {
-    waiting.observe(document.body,{childList:true})
+  async function loadChoice() {
     try {
-      installChoice(continuePlay)
+      // Only a start on the public domain can load the provider code. A slow download may outlive the menu.
+      const request=pendingStart
+      services=await import(new URL(servicesUrl,document.baseURI))
+      if(request!==pendingStart) return
+      analytics=services.webAnalyticsConsent()
+      waiting.observe(document.body,{childList:true})
+      services.installChoice(continuePlay)
       window.__tcfapi('addEventListener',2,consentChanged)
     } catch {
       continuePlay()
     }
   }
-  if(!preview) queueMicrotask(()=>{
+  if(hosted&&!preview) queueMicrotask(()=>{
     // Same-tab resumes have already selected a company. Re-read consent without delaying restoration.
     if(gameId) return loadChoice()
     const menu=history.state?.factoryMenu
@@ -289,28 +303,6 @@
     }
   })
   if(!window.customElements||!window.IntersectionObserver) return
-
-  // Load a pinned build only for a visible, consented placement. Prebid verifies the individual chunks.
-  function loadAuction() {
-    return new Promise((resolve,reject)=>{
-      const pb=window.pbjs={que:[]}
-      const script=document.createElement('script')
-      script.src='https://cdn.jsdelivr.net/npm/prebid.js@11.60.0/dist/bundle.js?modules=inmobiBidAdapter,consentManagementTcf,tcfControl,safeRendering'
-      script.integrity='sha384-7x9WqU8JbJ0MvzpUFNGxrHJCmeK8UItUQfYMjzxWIL7kzEC5J9GZrmPwsckhuU7Z'
-      script.crossOrigin='anonymous'
-      script.referrerPolicy='origin'
-      script.onerror=reject
-      pb.que.push(()=>{
-        pb.setConfig({
-          deviceAccess:false,userSync:{syncEnabled:false},pageUrl:location.origin+'/',
-          consentManagement:{gdpr:{cmpApi:'iab',timeout:1500,defaultGdprScope:true}},
-          safeRendering:{exclusive:true}
-        })
-        resolve(pb)
-      })
-      document.head.append(script)
-    })
-  }
 
   // CSS exposes only the placement that fits. No space is sold in the archive or an automatic edition.
   globalThis.paperSupport=(win,issue,ordinary)=>{
@@ -402,7 +394,7 @@
     }
 
     async auction() {
-      const pb=await (prebid??=loadAuction()).catch(()=>null)
+      const pb=await (prebid??=services.loadAuction()).catch(()=>null)
       if(!this.timeout) return
       if(!pb) return this.fallback('Prebid konnte nicht geladen werden')
       if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')

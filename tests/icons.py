@@ -10,6 +10,8 @@ from xml.etree import ElementTree
 
 from playwright.sync_api import sync_playwright
 
+from founding import department, found_company
+
 
 def check_listing(browser, site):
     # Link previews must work without running the game or reading a player's local company name.
@@ -50,6 +52,21 @@ def check_listing(browser, site):
     page.close()
 
 
+def check_local_play(page, *, touch):
+    # A local copy must stay independent of the consent service through founding, reading and resuming.
+    page.locator('#registry[open]').wait_for(timeout=5000)
+    found_company(page)
+    page.evaluate('setSpeed(0)')
+    department(page, 'paper', touch=touch)
+    assert page.locator('#win-paper .advert').inner_text().strip()
+    assert not page.locator('#win-paper iframe,ftd-banner').count()
+    company = page.evaluate('gameId')
+    page.reload()
+    assert company and page.evaluate('gameId') == company
+    assert not page.locator('#privacy,#privacyNotice,#privacyDialog').count()
+    assert page.evaluate('!window.beforePlay && !window.__tcfapi && !window.__cfBeacon && !window.pbjs')
+
+
 def check_crawl(browser, site):
     # Apply the Googlebot limit separately to the document and every decoded script and stylesheet.
     page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='de-DE')
@@ -57,6 +74,10 @@ def check_crawl(browser, site):
     page.on('pageerror', lambda error: failures.append(str(error)))
 
     def limit(route):
+        url = urlsplit(route.request.url)
+        if url.netloc != urlsplit(site).netloc or url.path.endswith('/factory-services.js'):
+            failures.append(('unexpected local request', url.geturl()))
+            return route.abort()
         if route.request.resource_type not in ('document', 'script', 'stylesheet'):
             return route.continue_()
         response = route.fetch()
@@ -77,8 +98,14 @@ def check_crawl(browser, site):
     assert 'Fabrik' in page.locator('#gameIntro p').inner_text()
     assert page.locator('#games').evaluate('el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight')
     assert page.evaluate('Object.values(assets).every(img => img.naturalWidth > 0)')
+
+    # Verify the separate production module from disk without letting the local game download it.
+    services = urlsplit(page.locator('script[data-services]').get_attribute('data-services'))
+    assert services.path == 'factory-services.js'
+    module = (dist / 'site' / services.path).read_bytes()
+    assert len(module) < 2_000_000 and services.query == 'v=' + sha256(module).hexdigest()[:16]
     page.locator('#newCompany').tap()
-    page.locator('#registry[open]').wait_for(timeout=5000)
+    check_local_play(page, touch=True)
     assert not failures, failures
     page.close()
 
@@ -135,8 +162,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
 
     # No manifest or external icons should accompany the portable copy.
     server.shutdown()
+    requests = []
+    page.on('request', lambda request: requests.append(request.url) if request.url.startswith(('http:', 'https:')) else None)
+    page.route('http*/**', lambda route: route.abort())
     page.goto((dist / 'Factory.html').as_uri())
     assert page.locator('link[rel="icon"]').get_attribute('href').startswith('data:image/png;base64,')
     assert not page.locator('link[rel="manifest"],link[rel="apple-touch-icon"]').count()
     assert logo.evaluate("img => img.src.startsWith('data:image/png;base64,') && img.naturalWidth === 192")
-    print('Pages listing, 2 MB search rendering, launch icons, portable favicon and menu logo OK')
+    page.locator('#newCompany').click()
+    check_local_play(page, touch=False)
+    assert not requests, requests
+    print('Pages listing, 2 MB search rendering, launch icons and tracking-free local play OK')

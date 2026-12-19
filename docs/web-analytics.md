@@ -1,5 +1,7 @@
 # Optional Cloudflare Web Analytics
 
+The source game and `dist/Factory.html` omit the consent and advertising scripts. The Pages build puts the provider integrations in `factory-services.js`. Only the top-level game at `https://playftd.com` imports it when starting or resuming a company. Local servers, copies on other hosts, embedded games and the newspaper preview never request it. A missing module leaves the game playable with fictional ads.
+
 Keep [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) on **Enable with JS Snippet installation** for playftd.com. Automatic insertion would bypass consent and also reach the standalone privacy notice. The hosted game loads the script itself after a choice. The separate [HTTP reports](../tools/traffic-reports/README.md) continue to use aggregate server data.
 
 ## Enable the separate choice

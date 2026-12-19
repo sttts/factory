@@ -301,7 +301,7 @@ jobs:
           }
           verify_game_bundles() {
             local file
-            verify_bundle factory.css && verify_bundle factory.js || return 1
+            verify_bundle factory.css && verify_bundle factory.js && verify_bundle factory-services.js || return 1
             while read -r file; do
               verify_bundle "$file" || return 1
             done < <(sed -nE 's#^ *<script defer src="(factory-[0-9]+\.js)\?v=.*#\1#p' index.html)

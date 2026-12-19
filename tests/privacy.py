@@ -26,8 +26,8 @@ def translated_row(file, label):
 
 withdrawal_steps = (
     translated_row('lang-windows.js', 'Spielmenü'),
-    translated_row('lang-title.js', 'Impressum & Datenschutz'),
-    translated_row('lang-title.js', 'Datenschutzeinstellungen'),
+    translated_row('lang-consent.js', 'Impressum & Datenschutz'),
+    translated_row('lang-consent.js', 'Datenschutzeinstellungen'),
 )
 
 

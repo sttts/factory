@@ -122,7 +122,7 @@ def check(browser, mode, width):
     host = 'https://sttts.github.io' if mode == 'github' else origin
     page = browser.new_page(viewport={'width': width, 'height': 850}, has_touch=touch, locale='de-DE')
     page.set_default_timeout(6000)
-    failures, calls, requests = [], [], []
+    failures, calls, requests, services = [], [], [], []
     page.on('pageerror', lambda error: failures.append(str(error)))
     page.on('console', lambda msg: calls.append(msg.text) if msg.text.startswith('slot:') else None)
     mock = auction_script.replace('MODE', mode)
@@ -148,7 +148,11 @@ def check(browser, mode, width):
         name = url.path.removeprefix('/factory/').lstrip('/') or 'index.html'
         if name.startswith('press'):
             requests.append(name)
-        if name == 'factory.js':
+        if name == 'factory-services.js':
+            services.append(name)
+            if mode == 'no-services':
+                return route.abort()
+
             # Pin the intercepted script too. The shipped integrity attribute must stay present.
             source = (site / name).read_bytes()
             assert source.count(integrity.encode()) == 1
@@ -208,7 +212,10 @@ def check(browser, mode, width):
     saved = mode in ('cached-no', 'back') or (mode == 'live' and touch) or (mode == 'decline' and not touch)
 
     # Browsing the splash, legal notice and interview must not start any consent or ad requests.
-    assert page.locator('#games[open]').is_visible() and not screen.count() and not requests
+    assert page.locator('#games[open]').is_visible() and not screen.count() and not requests and not services
+    if mode == 'github':
+        assert not page.locator('#privacy,#privacyNotice').count()
+        assert js("!window.beforePlay && !window.paperSupport && !customElements.get('ftd-banner')")
     if mode == 'languages':
         # Match the selected game language even when the browser still requests German.
         for code in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
@@ -307,7 +314,7 @@ def check(browser, mode, width):
         page.close()
         return
     click(page.locator('#gameList [data-game="main"]' if saved else '#newCompany'))
-    if not preview and mode not in ('github', 'no-cmp', 'silent', 'cached-no'):
+    if not preview and mode not in ('github', 'no-services', 'no-cmp', 'silent', 'cached-no'):
         screen.wait_for()
         check_policy(screen.locator('a'))
         assert js("""()=>{
@@ -380,8 +387,9 @@ def check(browser, mode, width):
     retro = paper.locator('.advert')
     joke = retro.inner_text()
     assert js('state.news[0].ad') in joke
-    if mode in ('github', 'no-cmp', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
-        assert not slot.count() and requests == ([] if preview or mode == 'github' else ['choice']), requests
+    assert len(services) == (0 if preview or mode == 'github' else 1), services
+    if mode in ('github', 'no-services', 'no-cmp', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
+        assert not slot.count() and requests == ([] if preview or mode in ('github', 'no-services') else ['choice']), requests
     else:
         reasons = {'empty': 'Kein Gebot', 'blocked': 'Prebid konnte nicht geladen werden',
                    'network': 'Verbindungsfehler', 'http': 'HTTP 403', 'timeout': 'Zeitlimit für Gebote erreicht',
@@ -517,14 +525,17 @@ def check(browser, mode, width):
 lines = (site / 'ads.txt').read_text().splitlines()
 assert lines[0] == 'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d'
 assert len(lines) == len(set(lines)) == 37 and all(', RESELLER' in line for line in lines[1:])
-assert all(host not in (dist / 'Factory.html').read_text() for host in ['playgama.com/ads/', 'cmp.inmobi.com', 'prebid.js@'])
+portable = (dist / 'Factory.html').read_text()
+for token in ['playgama.com/ads/', 'InMobi', 'Cloudflare', 'prebid.js@', 'factory-services.js', '__tcfapi',
+              'privacySettings', 'privacyLink', 'privacyRemarks', 'webAnalyticsConsent', 'cmp.inmobi.com']:
+    assert token not in portable, token
 with sync_playwright() as pw:
     for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
         with engine.launch() as browser:
             for mode, width in [('preview', 1366), ('preview', 390), ('preview', 320), ('github', 1366),
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
-                                ('no-cmp', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
+                                ('no-services', 390), ('no-cmp', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
                                 ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390)]:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)

@@ -26,17 +26,8 @@ body > #gameIntro::before {
 #imprint address::first-line { font-weight:700 }
 #imprint a { display:block; margin-top:10px; color:#165e69; font-weight:bold; text-underline-offset:3px }
 #games:has(#gameList button) #showImprint { max-width:58% }
-#privacy { border-top:3px double #aa8555; margin-top:14px; font:14px/1.35 system-ui }
-#privacy p { margin:8px 0 }
-#privacySettings { min-height:40px; padding:6px 10px; white-space:normal }
-#privacySettings[hidden] { display:none }
-
-/* Keep the provider's own consent screen above native game dialogs, including the splash. */
-#privacyDialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; background:transparent; border:0 }
-#privacyDialog::backdrop { background:transparent }
 @media (pointer:coarse) {
   #showImprint { min-height:38px }
-  #privacySettings { min-height:44px }
 }
 
 /* Collapse the GitHub label in narrow save columns, including tablet and phone layouts. */
