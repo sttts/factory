@@ -36,7 +36,7 @@ function shiftMeter(s,w) {
   return '<small>'+tr('Laufender Monat')+' · '+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/n)+' %').join(' · ')+
     '</small><div class="shift-meter">'+items.map(([,v])=>'<i style="flex:'+v+'"></i>').join('')+'</div>'
 }
-function shiftRoster(s,win) {
+function shiftRoster(s,win={}) {
   const jobs=[...lineJobs,'Instandhaltung']
   const trade=win.trade||jobs[2]
   const workers=s.workers.filter(w=>shiftTrade(w)===trade&&!w.plantId)
@@ -84,7 +84,7 @@ function selectLanes(s,draft,gaps) {
       ' '+tr('gewählt')+button('Fertig','laneDone')+'</footer></div>':'')
 }
 function staffEditor(s,win) {
-  const d=win.draft,w=s.workers.find(a=>a.serial===d?.serial)
+  const d=win?.draft,w=d&&s.workers.find(a=>a.serial===d.serial)
   if(!w||!shiftTrade(w)) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
   const scope=selectedScope(d),transfer=win.dataset.kind==='staffTransfer'
   const gaps=rosterGaps(s,w,scope,d.plant).map(l=>l.id)
@@ -122,7 +122,7 @@ function openStaffDraft(s,command,w) {
   }
   openPanel(command,draft)
 }
-function staffingAction(s,command,arg,win) {
+function shiftEditorAction(s,command,arg,win) {
   const d=win.draft
   switch(command) {
     case 'staffFor': openPanel('staffing',arg);break
@@ -162,7 +162,7 @@ function laneStatus(s,{stage,order,line},plan) {
   return '<span>'+badge+' · '+reason+'</span>'+button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')
 }
 function lineReservation(s,win) {
-  const {order,id}=win.draft
+  const {order,id}=win?.draft||{}
   if(!s.orderQueue.includes(order)) return paragraph('Auftrag nicht mehr auf der Warteliste.')
   const base=scheduleOrders(s)
   const copy={...order,routeLine:id}

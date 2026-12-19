@@ -1015,7 +1015,7 @@ function networkAction(s,command,arg,win) {
     boycottAction(s,win,command,arg)
     return true
   }
-  if(staffingAction(s,command,arg,win)||lineOrderAction(s,command,arg,win)) return true
+  if(shiftEditorAction(s,command,arg,win)||lineOrderAction(s,command,arg,win)) return true
   if(fleetAction(s,command,arg,win)||groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
   if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)

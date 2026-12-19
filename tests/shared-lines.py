@@ -44,6 +44,8 @@ def check(engine, width, touch):
         }""")
         assert js('orderEntries(state).map(e=>[e.stage,e.order.product])') == [
             ['active', 0], ['active', 1], ['queued', 0]]
+        # A vacancy on a station still opens the usual applicant or recruitment action.
+        assert js("""staffingAction(state,'Transport').includes('data-action')""")
         photo('orders')
         click('[data-action^="chooseLane:"]')
         click('[data-action="laneChoice:0"]')
