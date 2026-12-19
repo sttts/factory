@@ -142,10 +142,8 @@ test('localizations cover every charter, invitation, owner, advertisement and pe
     }
     for(let i=0;i<20;i++) {
       const s=startShift(undefined,0,i)
-      for(const month of [2,5]) {
-        s.month=month
-        lines.push(worksAd(s))
-      }
+      const ads=availableAdverts(s)
+      lines.push(ads[2],ads[5])
       lines.push(siteAt(s,1).name+' besuchen')
     }
     for(const line of lines) if(!messages.has(line)) throw Error(line)

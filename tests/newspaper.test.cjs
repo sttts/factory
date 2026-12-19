@@ -2,6 +2,65 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('both ad spaces respect the year and avoid recent neighbours without moving the simulation clock or random stream',()=>{
+  const result=model(`
+    const launches=new Map(classifiedCampaigns.map(c=>[c.text,c.since]))
+    const opening=new Set(),counts=[]
+    for(let seed=0;seed<8;seed++) {
+      const s=startShift(undefined,0,seed)
+      const start=s.seed,seen=new Set(),banners=new Set()
+      opening.add(s.news[0].houseAd)
+      for(let month=0;month<960;month++) {
+        s.month=month
+        if(month) s.news.unshift({month,...issueAdverts(s)})
+        const {ad,houseAd}=s.news[0]
+        if(!ad||!houseAd.includes(' • ')||ad===houseAd) throw Error('Empty or repeated ad')
+        for(const copy of [ad,houseAd]) {
+          if(launches.get(copy)>year(s)) throw Error('Early '+copy)
+          const name=advertiser(copy)
+          if(s.news.slice(1,7).some(n=>name===advertiser(n.ad)||name===advertiser(n.houseAd))) throw Error('Recent '+copy)
+        }
+        if(s.news.slice(1,38).some(n=>ad===n.ad||houseAd===n.houseAd)) throw Error('Short rotation')
+        seen.add(ad)
+        banners.add(houseAd)
+      }
+      if(s.seed!==start||s.time!==0) throw Error('Advertising changed the simulation')
+      counts.push(seen.size,banners.size)
+    }
+    ;[opening.size,Math.min(...counts)]
+  `)
+  assert.ok(result[0]>1)
+  assert.ok(result[1]>=100)
+})
+
+test('the video shop updates its campaign twice without reprinting old copies',()=>{
+  const result=model(`
+    const s=startShift()
+    const editions=[1988,1989,2007,2020].map(y=>{
+      s.month=releaseMonth(y)
+      return availableAdverts(s).filter(line=>advertiser(line)==='Vau Ha Ess')
+    })
+    ;[...editions.map(lines=>lines.length),...editions.flat()]
+  `)
+  assert.deepEqual([...result.slice(0,4)],[0,1,1,1])
+  assert.match(result[4],/verliehen/)
+  assert.match(result[5],/DVD/)
+  assert.match(result[6],/Gärtner/)
+})
+
+test('a paper saved without a banner keeps its copy and the same next draw after reload',()=>{
+  model(`
+    const s=startShift(undefined,0,42)
+    const first=s.news[0]
+    delete first.houseAd
+    const restored=deserialize(serialize(s))
+    if(printedAdvert(restored.news[0])!==first.ad) throw Error('Reprinted a saved issue')
+    s.month=restored.month=1
+    const a=issueAdverts(s),b=issueAdverts(restored)
+    if(a.ad!==b.ad||a.houseAd!==b.houseAd||a.houseAd===first.ad) throw Error('Unstable rotation')
+  `)
+})
+
 test('each debut appears in January of its catalogue year, even when the lab is busy',()=>{
   const results=model(`
     const s=startShift()

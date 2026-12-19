@@ -579,7 +579,7 @@ function paperPanel(s,win={}) {
     '<article>'+(support?.column||'')+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
     (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||'<div class="advert"><small>ANZEIGE</small>'+
-      (n.ad||newspaperAds[n.month%newspaperAds.length])+'</div>')+
+      printedAdvert(n)+'</div>')+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null

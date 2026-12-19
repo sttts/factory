@@ -335,11 +335,15 @@
     return 'Kein Gebot'
   }
 
-  // Pick a different local advertiser from the printed classified, without consuming a simulation draw.
+  // Old issues have no reserved banner. Keep a second local advertiser distinct from the printed one.
   function houseAdvert(issue) {
-    const printed=issue.ad||newspaperAds[issue.month%newspaperAds.length]
-    const ads=newspaperAds.filter(text=>text.includes(' • ')&&text!==printed)
-    const text=tr(ads[issue.month%ads.length])
+    let copy=issue.houseAd
+    if(!copy) {
+      const printed=printedAdvert(issue)
+      const ads=newspaperAds.filter(text=>text.includes(' • ')&&text!==printed)
+      copy=ads[issue.month%ads.length]
+    }
+    const text=tr(copy)
     return text.includes(' • ')?text.split(' • '):[tr('Kleinanzeigen'),text]
   }
 

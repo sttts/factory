@@ -78,28 +78,40 @@ test('the world desk prints a single dated story, with current events taking pri
   assert.match(wire,/Strichcode/)
 })
 
+test('the same campaign uses local advertisers and punchlines without changing the saved copy',()=>{
+  const result=run(`
+    const ad=classifiedCampaigns.find(c=>advertiser(c.text)==='Gurgel')
+    Object.keys(languageNames).map(code=>{
+      setLanguage(code)
+      return advertiser(tr(ad.text))
+    })
+  `)
+  assert.deepEqual([...result],['Gurgel','Goggle','Gouguel','Gugol','Gúguel','グーグルメ','百渡'])
+})
+
 test('the classified box rotates local ads, translates the jokes and preserves the printed copy',()=>{
   const results=run(`
     const s=startShift()
-    for(const ad of localAdverts) {
+    for(const ad of [...localAdverts,...classifiedCampaigns.map(c=>c.text)]) {
       if(!messages.has(ad)) throw Error(ad)
       for(const code of Object.keys(languageNames)) {
         setLanguage(code)
         if(code!=='de'&&tr(ad)===ad) throw Error(code+' · '+ad)
       }
     }
-    const original=s.news[0].ad
-    while(s.month<29) {
+    const original=s.news[0]
+    while(s.month<71) {
       s.month++
       s.time=s.month*MONTH
       publish(s)
     }
     const ads=s.news.map(issue=>issue.ad)
     const saved=deserialize(serialize(s))
-    ;[new Set(ads).size,ads.some(text=>text.includes('Uhren-Reparatur Kurz')),saved.news.at(-1).ad===original,
-      saved.news[0].ad===s.news[0].ad]
+    ;[new Set(ads.slice(-30)).size,ads.some(text=>text.includes('Uhren-Reparatur Kurz')),
+      saved.news.at(-1).ad===original.ad,saved.news[0].ad===s.news[0].ad,
+      saved.news.at(-1).houseAd===original.houseAd,saved.news[0].houseAd===s.news[0].houseAd]
   `)
-  assert.deepEqual([...results],[30,true,true,true])
+  assert.deepEqual([...results],[30,true,true,true,true,true])
 })
 
 test('the sports desk covers every tournament once, including winter finals and the opening retrospective',()=>{

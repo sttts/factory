@@ -18,10 +18,20 @@ module.exports=()=>Array.from(model(`
   }
   const s=startShift(),name='{0}',employee0={name}
   for(const w of s.workers) w.name=name
-  newspaperAds.forEach((text,month)=>{
-    s.month=month
-    if(worksAd(s)!==text) throw Error('Unreachable advertisement '+month)
-    add('ad.'+month,'Advertiser','Rotation '+month,'1950+',text)
+
+  // Follow both placements from the first edition through the last campaigns and their reruns.
+  const eligible=newspaperAds.concat(classifiedCampaigns.map(c=>c.text))
+  const printed=new Set([s.news[0].ad]),banners=new Set([s.news[0].houseAd])
+  for(s.month=1;s.month<releaseMonth(2026)+2*eligible.length;s.month++) {
+    const pair=issueAdverts(s)
+    s.news.unshift({month:s.month,...pair})
+    printed.add(pair.ad)
+    banners.add(pair.houseAd)
+  }
+  eligible.forEach((text,index)=>{
+    if(!printed.has(text)||text.includes(' • ')&&!banners.has(text)) throw Error('Unreachable advertisement '+text)
+    const since=classifiedCampaigns.find(c=>c.text===text)?.since||1950
+    add('ad.'+index,'Advertiser','Rotation '+index,since+'+',text)
   })
   for(let m=0;m<16;m++) {
     s.month=m

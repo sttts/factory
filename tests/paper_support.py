@@ -403,10 +403,10 @@ def check(browser, mode, width):
                     assert slot.evaluate("""slot=>{
                         const original=slot.issue
                         const ad=slot.querySelector('.house-ad')
-                        const options=newspaperAds.filter(text=>text.includes(' • '))
+                        const options=newspaperAds.filter(text=>text.includes(' • ')).concat(classifiedCampaigns.map(ad=>ad.text))
                         try {
-                            return options.every((_,month)=>{
-                                slot.issue={month,ad:'printed'}
+                            return options.length>=100&&options.every(houseAd=>{
+                                slot.issue={houseAd}
                                 slot.refreshLabel()
                                 return ad.firstChild.textContent&&ad.lastChild.textContent&&
                                     ad.scrollHeight<=ad.clientHeight+1&&ad.scrollWidth<=ad.clientWidth+1

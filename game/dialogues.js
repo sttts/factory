@@ -372,14 +372,6 @@ const worksAds=[
   'Handel Klein & Menge • Einzelstücke ab hundert Stück.'
 ]
 
-// The byline belongs to this district, including after a change of ownership.
-function worksAd(s) {
-  const index=s.month%newspaperAds.length
-  if(index===2&&plantAt(s,1).charter?.variant) return 'Walzwerk Glatt • Bei uns ist nur das Blech dünn. Fragen Sie unsere Buchhaltung.'
-  if(index===5&&plantAt(s,2).charter?.variant) return 'Lacke Matt & Glanz • Der erste Anstrich ist im Preis. Den zweiten empfiehlt der Gutachter.'
-  return newspaperAds[index]
-}
-
 const localQuips=[
   'war beim Probelauf der Stechuhr als einziger Mensch im Werk pünktlich. Die Uhr ging nach.',
   'spart Papier. Der entsprechende Erlass umfasst vierzehn Seiten.',
@@ -507,8 +499,50 @@ const localAdverts=[
   'Gesucht • Der Herr, der mir im Mai seine Leiter geliehen hat. Ich möchte endlich vom Dach.'
 ]
 
-// Index by issue number so the newspaper never consumes a simulation random draw.
+// The original rotation remains the fallback for editions saved before the paper kept its copy.
 const newspaperAds=[...worksAds,...localAdverts]
+const printedAdvert=issue=>issue.ad||newspaperAds[issue.month%newspaperAds.length]
+const advertiser=copy=>copy.split(' • ')[0]
+
+// Use the signs in this district, even if a neighbour has changed hands.
+function availableAdverts(s) {
+  const ads=newspaperAds.slice()
+  if(plantAt(s,1).charter?.variant) ads[2]='Walzwerk Glatt • Bei uns ist nur das Blech dünn. Fragen Sie unsere Buchhaltung.'
+  if(plantAt(s,2).charter?.variant) ads[5]='Lacke Matt & Glanz • Der erste Anstrich ist im Preis. Den zweiten empfiehlt der Gutachter.'
+
+  // Later campaigns replace earlier ones from the same advertiser. Archives keep their original wording.
+  const active=new Map(),now=year(s)
+  for(const ad of classifiedCampaigns) {
+    if(ad.since>now) break
+    active.set(advertiser(ad.text),ad.text)
+  }
+  return ads.concat([...active.values()])
+}
+
+// Reserve both placements at print time. Consent, language changes and rereading never draw simulation randomness.
+function issueAdverts(s) {
+  const pool=availableAdverts(s)
+  const stream=districtStream(s.network.district?.seed??0,s.month)
+  const recent=new Set()
+  for(const issue of s.news.slice(0,6)) {
+    recent.add(advertiser(printedAdvert(issue)))
+    if(issue.houseAd) recent.add(advertiser(issue.houseAd))
+  }
+
+  // Prefer unseen copy, then the oldest eligible advert for this slot. Keep six months clear across slots.
+  function choose(key,options) {
+    const choices=new Set(options.filter(text=>!recent.has(advertiser(text))))
+    for(const n of s.news.slice(0,options.length)) {
+      if(choices.size===1) break
+      choices.delete(n[key])
+    }
+    return [...choices][Math.floor(random(stream)*choices.size)]
+  }
+  const ad=choose('ad',pool)
+  recent.add(advertiser(ad))
+  const houseAd=choose('houseAd',pool.filter(text=>text.includes(' • ')))
+  return {ad,houseAd}
+}
 
 function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
@@ -555,7 +589,7 @@ function frontPage(s,completed=null) {
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
     s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
   const postcard=staffPostcard(s)
-  return {month:s.month,headline,lead,forecast,alert,extra,milestone:special,...science,local,humor:localColumn(s,w,local),ad:worksAd(s),
+  return {month:s.month,headline,lead,forecast,alert,extra,milestone:special,...science,local,humor:localColumn(s,w,local),...issueAdverts(s),
     ...(postcard?{postcard}:{}),
     author:{name:w.name,look:w.look,serial:w.serial,job:w.job,wage:w.wage},ticker:marketStory(s),
     demand:Math.round(s.demand*100),rate:s.baseRate}

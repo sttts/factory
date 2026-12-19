@@ -1,5 +1,7 @@
 'use strict'
 
+for(const ad of classifiedCampaigns) registerLocale(ad.copy.join('|'))
+
 registerLocale(`
 Am Band arbeite ich beidhändig. Für die dritte Schicht bräuchte ich noch eine Hand.|I work the line with both hands. For a third shift I’d need another hand.|Sur la chaîne, je travaille des deux mains. Pour les trois-huit, il m’en faudrait une troisième.|Alla catena lavoro con due mani. Per il terzo turno me ne servirebbe un’altra.|En la cadena trabajo a dos manos. Para el tercer turno me haría falta otra.|ラインでは両手を使います。三交替となると、もう一本手が要ります。|我在流水线上两只手一起干。要是排三班，恐怕还得再长一只手。
 Ich falte Kartons nach Gehör. Die leeren klingen am schönsten.|I fold boxes by ear. The empty ones sound best.|Je plie les cartons à l’oreille. Les plus mélodieux sont les vides.|Piego le scatole a orecchio. Quelle vuote hanno il suono più bello.|Doblo cajas de oído. Las vacías son las que mejor suenan.|段ボール箱は音を頼りに折ります。いちばんいい音がするのは空箱です。|我叠纸箱全凭耳朵。空箱子听起来最悦耳。
