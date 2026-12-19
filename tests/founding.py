@@ -21,6 +21,25 @@ def found_workshop(page, company='Blech & Co.', layout=0):
     assert page.evaluate('state.extendedHall && hallBack(state)===-6 && state.time===0 && !speed')
 
 
+def prepare_shared_lines(page):
+    """Build the second line, start both products and leave one order waiting for a line."""
+    page.evaluate("""() => {
+      setSpeed(0)
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      s.skills.push(1)
+      s.money=8000
+      s.stock[1]=100
+      s.talks=false
+      const plan=parallelPlan(s,1)
+      if(!orderRemodel(s,plan.plan)) throw Error('cannot build')
+      for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+      selectOrder(s,{...marketLot(s,1),qty:18})
+      selectOrder(s,{...marketLot(s,0),qty:36})
+      for(let i=0;i<20;i++) tick(s,.1,false)
+    }""")
+
+
 def acknowledge_party(page, *, touch=False):
     """Toast milestones queued during a time jump before interacting with the map."""
     party = page.locator('#party')

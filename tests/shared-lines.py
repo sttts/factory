@@ -1,7 +1,7 @@
 """Exercise the actual order book, shift editor and staff file with mouse and touch."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import found_company, prepare_shared_lines
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
 
@@ -23,21 +23,9 @@ def check(engine, width, touch):
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
 
+        prepare_shared_lines(page)
         js("""() => {
-          setSpeed(0)
-          const s=state=startShift(undefined,0,112350)
-          arrangeWorkshop(s,0)
-          s.skills.push(1)
-          s.money=8000
-          s.stock[1]=100
-          s.talks=false
-          const plan=parallelPlan(s,1)
-          if(!orderRemodel(s,plan.plan)) throw Error('cannot build')
-          for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
-          selectOrder(s,{...marketLot(s,1),qty:18})
-          selectOrder(s,{...marketLot(s,0),qty:36})
-          for(let i=0;i<20;i++) tick(s,.1,false)
-          state=deserialize(serialize(s))
+          state=deserialize(serialize(state))
           panels.replaceChildren()
           updateUI(true)
           openPanel('order')

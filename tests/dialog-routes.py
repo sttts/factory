@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
-from founding import found_workshop
+from founding import found_workshop, prepare_shared_lines
 
 root = Path(__file__).resolve().parents[1]
 url = (root / 'dist/Factory.html').as_uri()
@@ -253,6 +253,24 @@ def check(engine, touch=False):
         action('visit:1', 'plant')
         action('appointment:boss:1', 'visit')
         assert js("state.visit?.stage==='out'")
+        clear()
+
+        # A queued lot unlocks routing, a second line unlocks the roster and a second plant enables transfers.
+        prepare_shared_lines(page)
+        js('plantAt(state,1).owned=true;updateUI(true)')
+        menu('order', 'order')
+        action('chooseLane:' + str(js('state.orderQueue[0].lotId')), 'lineOrder')
+        action('cancelStaff', 'order')
+        clear()
+        menu('crew', 'crew')
+        action('panel:staffing', 'staffing')
+        action('staffScope:2', 'staffScope')
+        action('cancelStaff', 'staffing')
+        clear()
+        menu('crew', 'crew')
+        action('worker:2', 'worker')
+        action('staffTransfer:2', 'staffTransfer')
+        action('cancelStaff', 'worker')
         clear()
 
         # Trigger isolated scenarios through the same event dispatcher as a normal shift.
