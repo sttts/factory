@@ -142,6 +142,9 @@ def check_issue_link(page):
     assert link.locator('span').inner_text() == 'Fehler melden'
     assert page.evaluate("['reportToggle','reportLink','reportCopy'].every(id=>buttonHelp(document.getElementById(id)))")
     assert link.get_attribute('href') == bug_form
+    assert page.locator('#checkRelease').is_hidden()
+    if '--source' not in sys.argv:
+        assert len(page.locator('#runningVersion').inner_text()) == 7
 
     page.locator('#reportCopy').click()
     page.locator('#reportCopy.copied').wait_for()
@@ -187,7 +190,7 @@ def check_title_menu(page):
         check_imprint(page)
         assert page.locator('#reportMenu').is_hidden()
         page.locator('#showAbout').click()
-        assert not page.locator('#copyLog').is_visible()
+        assert not page.locator('#about #copyLog, #about textarea').count()
         assert page.evaluate("""()=>['menuPoster','aboutPoster'].every(id=>{
             const button=document.getElementById(id)
             return button.getAttribute('aria-label')===tr('Titelbild vergrößern')&&buttonHelp(button)
@@ -372,11 +375,10 @@ def check(engine):
         page.locator('#showAbout').click()
         drag_dialog(page, '#about', 120, 50)
 
-        # Copy only the active game. Never touch the real clipboard during a test.
-        js("window.report=null")
-        page.locator('#copyLog').click()
-        assert js("window.report===factoryReport(state) && !!buttonHelp($('#copyLog')) && state.time") == clock
-        assert page.locator('#logStatus').inner_text() == js("tr('Protokoll kopiert.')")
+        # The diagnostic action lives only in the GitHub menu, even with an active game.
+        assert page.locator('#about .registry-actions button').count() == 2
+        assert not page.locator('#about #copyLog, #about textarea').count()
+        assert js("window.report===factoryReport(state) && state.time") == clock
         page.locator('#nextQuestion').click()
         question = page.locator('#pressQuestion').inner_text()
         position = page.locator('#about').bounding_box()
@@ -611,23 +613,26 @@ def check(engine):
         phone.locator('#reportToggle').tap()
         phone.locator('#reportCopy').tap()
         phone.locator('#reportCopy.failed').wait_for()
-        assert phone.locator('#reportMenu input, #reportMenu textarea').count() == 0
+        assert not phone.locator('#reportMenu input, #reportMenu textarea, #reportMenu [contenteditable]').count()
         assert phone.locator('#reportCopy span').inner_text() == phone.evaluate("tr('Kopieren fehlgeschlagen')")
         assert phone.evaluate("""()=>{
             const box=games.getBoundingClientRect(),popup=reportMenu.getBoundingClientRect()
             return popup.left>=box.left && popup.right<=box.right && popup.bottom<=box.bottom
         }""")
+
+        # Repeat through the same button. The log only goes to the test clipboard.
+        phone.evaluate("navigator.clipboard.writeText=async text=>{window.report=text}")
+        phone.locator('#reportCopy').tap()
+        phone.locator('#reportCopy.copied').wait_for()
+        report = phone.evaluate('window.report')
+        assert 'Betrieb · Insolvenz' in report and 'Umbau · -300' in report and '青空工業' not in report
         phone.locator('#reportToggle').tap()
         assert phone.locator('#reportMenu').is_hidden()
         phone.locator('#showAbout').tap()
-        phone.locator('#copyLog').tap()
-        phone.locator('#logText').wait_for()
-        report = phone.locator('#logText').input_value()
-        assert 'Betrieb · Insolvenz' in report and 'Umbau · -300' in report and '青空工業' not in report
-        assert phone.locator('#logText').evaluate('el=>el.selectionStart===0 && el.selectionEnd===el.value.length')
+        assert not phone.locator('#about #copyLog, #about textarea').count()
         phone.locator('#backToMenu').tap()
         phone.locator('#leaveGames').tap()
-        assert phone.evaluate("state.lost && !speed && !$('#logText').value")
+        assert phone.evaluate("state.lost && !speed && !$('#logText')")
         print(engine.name, 'names and registration OK')
 
 

@@ -1,6 +1,11 @@
 'use strict'
 
 registerLocale(`
+Spielversion|Running version|Version en jeu|Versione in uso|Versión en uso|使用中の版|运行版本
+Verfügbare Version|Available version|Version disponible|Versione disponibile|Versión disponible|公開中の版|可用版本
+Nach Updates suchen|Check for updates|Rechercher des mises à jour|Cerca aggiornamenti|Buscar actualizaciones|更新を確認|检查更新
+Suche nach Updates …|Checking for updates…|Recherche de mises à jour…|Ricerca aggiornamenti…|Buscando actualizaciones…|更新を確認中…|正在检查更新…
+Prüfung fehlgeschlagen|Check failed|Échec de la vérification|Controllo non riuscito|Error al comprobar|確認できませんでした|检查失败
 Was ist neu?|What’s new?|Quoi de neuf ?|Novità|Novedades|更新内容|更新内容
 Neue Version verfügbar|New version available|Nouvelle version disponible|Nuova versione disponibile|Nueva versión disponible|新しいバージョンがあります|有新版本可用
 Versionsverlauf|Version history|Historique des versions|Cronologia delle versioni|Historial de versiones|更新履歴|版本历史
@@ -13,7 +18,8 @@ Spielstand nicht gesichert. Das Spiel bleibt geöffnet.|Game not saved. The game
 `)
 
 registerDialogHelp(`
-showReleases reviewRelease|Zeigt die letzten Änderungen mit Datum und Versionsnummer.|See the latest changes with dates and versions.|Voir les dernières modifications avec leur date et version.|Mostra le ultime modifiche con data e versione.|Muestra los últimos cambios con fecha y versión.|更新内容を日付とバージョン付きで表示します。|查看最近的更改、日期和版本号。
+checkRelease|Prüft jetzt, ob es eine neue Version gibt. Das Spiel bleibt geöffnet.|Check now for a newer version. The game stays open.|Vérifie si une mise à jour est disponible. Le jeu reste ouvert.|Controlla se ci sono aggiornamenti. Il gioco resta aperto.|Comprueba si hay una versión nueva. El juego sigue abierto.|ゲームを閉じずに、新しいバージョンがあるか確認します。|立即检查是否有新版本，游戏会保持打开。
+showReleases reviewRelease viewRelease|Zeigt die letzten Änderungen mit Datum und Versionsnummer.|See the latest changes with dates and versions.|Voir les dernières modifications avec leur date et version.|Mostra le ultime modifiche con data e versione.|Muestra los últimos cambios con fecha y versión.|更新内容を日付とバージョン付きで表示します。|查看最近的更改、日期和版本号。
 laterRelease closeReleases|Schließt die Liste. Du findest sie unter „Über das Spiel“.|Close the list. Find it again under About the game.|Fermer la liste. Retrouvez-la dans « À propos du jeu ».|Chiude l’elenco. Lo ritrovi in Info sul gioco.|Cierra la lista. Puedes volver a verla en Acerca del juego.|一覧を閉じます。「このゲームについて」でまた確認できます。|关闭列表。你可以在“关于游戏”中重新查看。
 applyRelease|Speichert das laufende Spiel und lädt die neue Version.|Save the current game and load the new version.|Sauvegarder la partie et charger la nouvelle version.|Salva la partita e carica la nuova versione.|Guarda la partida y carga la nueva versión.|ゲームを保存して新版を読み込みます。|保存当前游戏并加载新版本。
 `)
