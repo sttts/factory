@@ -111,6 +111,8 @@ games.querySelector('#showImprint').onclick=()=>{
   mail.href='mailto:'+email
   mail.textContent=email
   translateTree(imprint,true)
+  $('#privacy').hidden=location.origin!=='https://playftd.com'
+  $('#privacyLink').hash=language
   imprintAddress.innerText=address
   imprintAddress.append(mail)
   imprint.showModal()

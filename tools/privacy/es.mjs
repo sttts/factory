@@ -1,6 +1,6 @@
 export default {
   language:'Español',title:'Aviso de privacidad',controller:'Responsable del tratamiento',updated:'Actualizado el',
-  home:'Ir al juego',top:'Volver arriba',
+  home:'Volver al juego',top:'Volver arriba',
   summary:'Tus partidas guardadas permanecen en este navegador. Puedes jugar sin cuenta y sin publicidad de terceros. Esta página no abre el juego ni muestra anuncios.',
   local:[
     'Qué guarda tu navegador',

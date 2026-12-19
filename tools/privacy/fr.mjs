@@ -1,6 +1,6 @@
 export default {
   language:'Français',title:'Politique de confidentialité',controller:'Responsable du traitement',updated:'Mise à jour le',
-  home:'Accéder au jeu',top:'Haut de page',
+  home:'Retour au jeu',top:'Haut de page',
   summary:'Vos sauvegardes restent dans ce navigateur. Vous pouvez jouer sans compte et sans publicité de tiers. Cette page ne lance pas le jeu et ne charge aucune publicité.',
   local:[
     'Ce que votre navigateur enregistre',

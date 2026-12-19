@@ -23,6 +23,13 @@ body > noscript article::before {
 #imprint address { font:16px/1.45 system-ui }
 #imprint address::first-line { font-weight:700 }
 #imprint a { display:block; margin-top:10px; color:#165e69; font-weight:bold; text-underline-offset:3px }
+#privacy { border-top:3px double #aa8555; margin-top:14px; font:14px/1.35 system-ui }
+#imprint #privacyLink {
+  display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:5px 9px;
+  border:1px solid #547485; border-radius:6px; background:#e4f0f3; color:#20445a; text-decoration:none;
+}
+#imprint #privacyLink:hover { background:#c4e3ef }
+#privacyLink::after { content:"↗"; font:bold 15px/1 system-ui }
 @media (pointer:coarse) {
   #showImprint { min-height:38px }
 }

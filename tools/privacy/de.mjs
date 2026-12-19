@@ -1,6 +1,6 @@
 export default {
   language:'Deutsch',title:'Datenschutzerklärung',controller:'Verantwortlich',updated:'Stand',
-  home:'Zum Spiel',top:'Nach oben',
+  home:'Zurück zum Spiel',top:'Nach oben',
   summary:'Deine Spielstände bleiben in diesem Browser. Du kannst ohne Konto und ohne Werbung von Dritten spielen. Diese Seite öffnet weder das Spiel noch eine Anzeige.',
   local:[
     'Was dein Browser speichert',

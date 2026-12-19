@@ -9,6 +9,7 @@ Titelbild vergrößern|Enlarge cover|Agrandir l’affiche|Ingrandisci la coperti
 Die erste Million ist schon verplant.|Your first million is already spoken for.|Ton premier million est déjà dépensé.|Il primo milione ha già una destinazione.|Tu primer millón ya está gastado.|最初の100万の使い道はもう決まっている。|第一桶金还没挣到，就想好怎么花了。
 Über das Spiel|About the game|À propos du jeu|Info sul gioco|Acerca del juego|このゲームについて|关于游戏
 Impressum|Legal notice|Mentions légales|Note legali|Aviso legal|運営者情報|法律声明
+Datenschutzerklärung|Privacy notice|Politique de confidentialité|Informativa sulla privacy|Aviso de privacidad|プライバシーポリシー|隐私声明
 30 Jahre nichts getan?|You did nothing for 30 years?|Vous n’avez rien fait pendant 30 ans ?|Non ha fatto niente per 30 anni?|¿30 años sin hacer nada?|30年間、何もせずに？|30年什么都没干？
 Ich hab auf dieses Spiel gewartet!|I was waiting for this game!|J’attendais ce jeu !|Aspettavo questo gioco!|¡Estaba esperando este juego!|このゲームを待ってたんです！|我一直在等这款游戏！
 Ich schreib mal Führungserfahrung.|I’ll put down management experience.|Je note « expérience de direction ».|Scriviamo «esperienza dirigenziale».|Pondré «experiencia en dirección».|では、管理職経験あり、と。|那我就填“有管理经验”吧。
