@@ -26,6 +26,7 @@ def check(browser, width):
     context.set_default_timeout(10000)
     errors, requests, visits = [], [], []
     deployed = False
+    available = None
 
     def serve(route):
         target = urlsplit(route.request.url)
@@ -42,7 +43,7 @@ def check(browser, width):
             return route.fulfill(content_type='text/html', body=html)
         if name == 'changes.json':
             requests.append(target.path)
-            return route.fulfill(json=updated) if deployed else route.abort()
+            return route.fulfill(json=available) if available is not None else route.abort()
         return route.fulfill(path=site / name)
 
     context.route('**/*', serve)
@@ -83,6 +84,10 @@ def check(browser, width):
                 document.querySelector('#showReleases').textContent===tr('Was ist neu?')"""), language
             click('#closeReleases')
             click('#closeAbout')
+
+    # Several short visits must still reach the first check one hour after the first launch.
+    focus(page, hour // 2)
+    page.reload(timeout=60000)
     js("""()=>{
         const s=startShift({directorName:'Greta Dorn',companyName:'Froschwerke'})
         arrangeWorkshop(s,0)
@@ -102,10 +107,11 @@ def check(browser, width):
 
     # A failed check also consumes the hour. Repeated focus events must not retry early.
     deployed = True
+    available = updated
     focus(page, 2 * hour - 500)
     assert len(requests) == 1 and not page.locator('#reviewRelease').count()
     focus(page, 2 * hour)
-    assert len(requests) == 2 and len(visits) == 1
+    assert len(requests) == 2 and len(visits) == 2
     click('#reviewRelease')
     assert js('releaseDialog.open && !clockRunning() && modalHold!==null')
     assert page.locator('#releaseTitle').inner_text() == 'Neue Version verfügbar'
@@ -119,7 +125,7 @@ def check(browser, width):
     assert js('releaseDialog.scrollWidth<=releaseDialog.clientWidth')
     click('#laterRelease')
     page.locator('#reviewRelease').wait_for(state='detached')
-    assert len(visits) == 1
+    assert len(visits) == 2
 
     # A second tab shares the throttle. A later check of the same version cannot replay the card.
     other = context.new_page()
@@ -152,11 +158,64 @@ def check(browser, width):
     page.wait_for_function('hasControl && gameId==="main" && !games.open')
     assert js('state.identity.companyName==="Froschwerke" && state.money===321.75 && speed===0')
     assert js('buildHistory[0].id') == newest['id']
-    assert len(requests) == 3 and len(visits) == 3 and not errors, (requests, visits, errors)
+    assert len(requests) == 3 and len(visits) == 4 and not errors, (requests, visits, errors)
+
+    # A first visit to the GitHub menu gets a result immediately, even in a short session.
+    js("localStorage.removeItem('factory-release-check')")
+    page.reload(timeout=60000)
+    page.wait_for_function('hasControl && gameId==="main" && !games.open')
+    click('#gameMenu')
+    for lang in (['en', 'fr', 'it', 'es', 'ja', 'zh', 'de'] if touch else ['de']):
+        page.locator('#language').select_option(lang)
+        click('#reportToggle')
+        page.wait_for_function("document.querySelector('#availableVersion').textContent==='1234567'")
+        assert page.locator('#runningVersion').inner_text() == newest['id'][:7]
+        assert page.locator('#viewRelease').is_hidden()
+        assert js("""()=>{
+            const button=$('#checkRelease'), r=reportMenu.getBoundingClientRect()
+            return button.getAttribute('aria-label')===tr('Nach Updates suchen') && buttonHelp(button) &&
+                $('#availableLabel').textContent===tr('Verfügbare Version') &&
+                reportMenu.scrollWidth<=reportMenu.clientWidth && r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+        }"""), lang
+        if lang!='de':
+            click('#reportToggle')
+    assert len(requests) == 4
+
+    # An explicit refresh bypasses the shared hour, even after an error. It never reloads the game.
+    for bad in (None, [{'id': 'invalid'}], feed):
+        available = bad
+        with page.expect_request('**/changes.json*'):
+            click('#checkRelease')
+        js("navigator.locks.request('factory-release-check',()=>true)")
+        assert page.locator('#checkStatus').inner_text() == 'Prüfung fehlgeschlagen'
+        assert page.locator('#viewRelease').is_hidden() and page.locator('#checkRelease').is_enabled()
+    available = [{'id': 'f'*40, 'time': newest['time']+1, 'title': 'ui/menu: show both versions'}, *updated[:39]]
+    click('#checkRelease')
+    page.locator('#viewRelease').wait_for()
+    assert len(requests) == 8 and len(visits) == 5
+    assert page.locator('#availableVersion').inner_text() == 'fffffff'
+    assert page.locator('#runningVersion').inner_text() == newest['id'][:7]
+    assert js("!releaseDialog.open && games.open && buttonHelp($('#viewRelease')) && state.money===321.75")
+    if '--capture' in sys.argv and browser.browser_type.name == 'chromium':
+        page.screenshot(path=site.parent / f'version-menu-{width}.png')
+    if touch:
+        # A clipboard failure stays on the button and leaves room for the update action.
+        page.set_viewport_size({'width': 667, 'height': 375})
+        js("Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}})")
+        click('#reportCopy')
+        page.locator('#reportCopy.failed').wait_for()
+        assert not page.locator('#reportMenu input, #reportMenu textarea, #reportMenu [contenteditable]').count()
+        assert js("""()=>reportMenu.getBoundingClientRect().bottom<=games.getBoundingClientRect().bottom &&
+            games.scrollTop===0 && games.scrollHeight<=games.clientHeight+1""")
+    click('#viewRelease')
+    assert page.locator('#releaseStatus span').inner_text() == '1234567 → fffffff'
+    click('#laterRelease')
+    assert page.locator('#reportMenu').is_visible()
+    click('#reportToggle')
+    if touch:
+        page.set_viewport_size({'width': width, 'height': 820})
 
     # A new deployment in the reloaded page remembers the expanded list, then a deliberate collapse.
-    js("releaseHistory=[{...buildHistory[0],id:'f'.repeat(40)},...buildHistory.slice(0,39)]")
-    click('#gameMenu')
     click('#showAbout')
     click('#showReleases')
     assert page.locator('#releaseNotes li').is_visible()

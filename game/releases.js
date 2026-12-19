@@ -134,55 +134,96 @@ document.getElementById('applyRelease').onclick=()=>{
 }
 
 function installReleaseCheck() {
-  const button=document.getElementById('showReleases')
-  button.hidden=false
-  button.onclick=showReleaseNotes
-  const hour=3600000,started=Date.now()
-  const key='factory-release-check'
-  let timer,checked=0
+  const button=$('#showReleases'),view=$('#viewRelease'),refresh=$('#checkRelease')
+  const available=$('#availableVersion'),status=$('#checkStatus')
+  button.hidden=refresh.hidden=available.hidden=$('#availableLabel').hidden=false
+  button.onclick=view.onclick=showReleaseNotes
+  const hour=3600000,key='factory-release-check'
+  let timer,last
 
+  // A stale tab or edge cache must never offer a downgrade. Trust ancestry before commit dates.
   function accept(entries) {
     if(!Array.isArray(entries)||!entries.length||entries.length>40||
-       !entries.every(e=>/^[0-9a-f]{40}$/.test(e?.id)&&Number.isFinite(new Date(e.time*1000).getTime())&&typeof e.title==='string')) return
-    const latest=entries[0],current=buildHistory[0]
-    if(latest.id===releaseHistory[0].id||latest.id===current.id||latest.time<releaseHistory[0].time) return
+       !entries.every(e=>/^[0-9a-f]{40}$/.test(e?.id)&&Number.isFinite(new Date(e.time*1000).getTime())&&typeof e.title==='string')) return false
+    const latest=entries[0],known=releaseHistory[0]
+    if(latest.id===known.id) return true
+    if(releaseHistory.some(e=>e.id===latest.id)||
+       latest.time<known.time&&!entries.some(e=>e.id===known.id)) return false
     releaseHistory=entries
 
     // Delay the one invitation until a player can read it.
     pendingRelease=true
     sceneDirty=true
+    return true
   }
 
-  // Reserve the hour before starting a request, including when a connection fails.
-  async function check() {
+  function display(message='') {
+    const newer=releaseHistory[0].id!==buildHistory[0].id
+    available.textContent=newer||!message?releaseHistory[0].id.slice(0,7):'—'
+    available.classList.toggle('new',newer)
+    view.hidden=!newer
+    status.classList.toggle('error',message==='Prüfung fehlgeschlagen')
+    status.textContent=message?tr(message):''
+  }
+
+  function remember(record) {
+    last=record
+    try { localStorage.setItem(key,JSON.stringify(record)) } catch { /* Tab only. */ }
+  }
+
+  async function check(reason) {
     if(document.hidden||!document.hasFocus()) return
+    const now=Date.now()
     let saved
     try { saved=JSON.parse(localStorage.getItem(key)) } catch { /* Optional storage. */ }
-    const now=Date.now()
-    const previous=Math.max(checked,Number.isFinite(saved?.checked)?saved.checked:started)
-    const remaining=Math.max(0,hour-Math.max(0,now-previous))
+    if(Number.isFinite(saved?.checked)&&(!last||saved.checked>=last.checked)) last=saved
+
+    // Start the first hour once across short sessions, even before the first network request.
+    if(!last||last.checked>now) remember({checked:now})
+    const cached=last.entries&&accept(last.entries)
+    const remaining=last.checked+hour-now
+    const due=remaining<=0||reason==='manual'||reason==='menu'&&!cached&&!last.failed
     clearTimeout(timer)
-    timer=setTimeout(wake,remaining||hour)
-    if(remaining) return accept(saved?.entries)
-    checked=now
-    try { localStorage.setItem(key,JSON.stringify({checked})) } catch { /* Use the local clock instead. */ }
-    const response=await fetch('changes.json?h='+Math.floor(now/hour),{
-      cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)
-    })
-    if(!response.ok) return
-    const entries=await response.json()
-    accept(entries)
-    localStorage.setItem(key,JSON.stringify({checked,entries}))
+    timer=setTimeout(wake,due?hour:remaining)
+    if(!due) {
+      if(!reportMenu.hidden) display(last.failed?'Prüfung fehlgeschlagen':'')
+      return
+    }
+
+    // Only the explicit refresh bypasses a recent result. Keep the menu and game open.
+    refresh.disabled=true
+    display('Suche nach Updates …')
+    try {
+      const response=await fetch('changes.json?t='+now,{
+        cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)
+      })
+      const entries=response.ok&&await response.json()
+      if(!accept(entries)) throw Error('Invalid release history')
+      remember({checked:now,entries})
+      display()
+    } catch {
+      remember({checked:now,failed:true,entries:last.entries})
+      display('Prüfung fehlgeschlagen')
+    } finally {
+      refresh.disabled=false
+    }
   }
 
   // A suspended tab may miss its timer. Multiple windows share the same check under a Web Lock.
-  function wake() {
-    const task=navigator.locks?navigator.locks.request(key,check):check()
-    task.catch(()=>{}) // A missing feed, network error or disabled storage must never interrupt play.
+  function wake(reason) {
+    if(refresh.disabled) return
+    const task=navigator.locks?navigator.locks.request(key,()=>check(reason)):check(reason)
+    task.catch(()=>display('Prüfung fehlgeschlagen'))
   }
+  refresh.onclick=()=>wake('manual')
+  reportToggle.addEventListener('click',()=>{ if(!reportMenu.hidden) wake('menu') })
   window.addEventListener('focus',wake)
   window.addEventListener('pageshow',wake)
   document.addEventListener('visibilitychange',wake)
+  wake()
 }
 
-if(buildHistory.length&&window===window.top&&location.protocol==='https:') installReleaseCheck()
+if(buildHistory.length) {
+  document.getElementById('runningVersion').textContent=buildHistory[0].id.slice(0,7)
+  if(window===window.top&&location.protocol==='https:') document.addEventListener('DOMContentLoaded',installReleaseCheck)
+}
