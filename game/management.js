@@ -387,22 +387,21 @@ function salesProposal(s,p,rule,careful) {
 
 // Match permanent posts before adding people. A sick or training colleague still owns their place.
 function openTrade(s) {
-  const pool=s.workers.map(w=>w.serial<9&&w.job===crew[w.serial][1]?duties[w.serial]:w.job)
+  const pool=s.workers.filter(w=>coversLine(w,0,s.product)).map(department)
   for(const job of duties) {
     const index=pool.indexOf(job)
     if(index<0) return job
     pool.splice(index,1)
   }
 
-  // Extra lines can use any spare hand. Never recruit for an inaccessible machine or a shift change.
-  const places=s.lines.filter(l=>l.points?.every(Boolean)).length*lineJobs.length
-  if(pool.length<places) {
-    const spare=pool.map(job=>({job}))
-    while(spare.length>=lineJobs.length) takeLineCrew(spare)
-    return lineJobs[takeLineCrew(spare).findIndex(w=>!w)]
+  // Shared posts only need recruitment when nobody in that trade can cover a line.
+  for(const line of s.lines) {
+    if(!line.points?.every(Boolean)) continue
+    const role=lineJobs.find(job=>!s.workers.some(w=>shiftTrade(w)===job&&coversLine(w,line.id,line.product)))
+    if(role) return role
   }
   const operators=s.objects.filter(o=>departments[o.type]&&!o.stopped&&!(o.buildUntil>s.time)).length
-  if(operators>pool.filter(job=>job==='Fertigung').length&&pool.length<places+operators) return 'Fertigung'
+  if(operators>pool.filter(job=>job==='Fertigung').length&&pool.length<operators) return 'Fertigung'
 }
 
 function staffingProposal(s) {

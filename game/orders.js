@@ -79,7 +79,7 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   return {feed,cart:cart*MONTH,pack,lift:6*MONTH/load,load}
 }
 
-// Extra lines sell independent lots. They cannot work off the main queue.
+// The main line has separate feeding, transport and packing limits.
 function productionPace(s,id,line) {
   const capacity=stageCapacity(s,id,line,true)
   const {load}=capacity
@@ -194,11 +194,14 @@ function paidBlanks(s,id) {
 function scheduleLot(s,o,slot) {
   const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
-  const line=forecastLine(s,id)
-  const pace=productionPace(s,id,line)
   const route=productionRecipe(id)
-  const key=route.family
-  const investment=o.legacyFinish||slot.assets.has(key)?0:finishInvestment(s,id)
+  const choice=!active&&s.lines.length?lineChoices(s,o,slot.tails).find(q=>o.routeLine==null||q.id===o.routeLine):null
+  const side=choice?.l,track=side?.id||0
+  const tool=side&&lineMachine(s,side.id)
+  const line=side?{tools:[tool],installed:tool}:forecastLine(s,id)
+  const pace=choice?.pace||productionPace(s,id,line)
+  const key=side?route.family+'-'+track:route.family
+  const investment=side||o.legacyFinish||slot.assets.has(key)?0:finishInvestment(s,id)
   const siteCost=o.legacyFinish||slot.sites.has(route.site)?0:siteInvestment(s,route.site)
   if(!o.legacyFinish) {
     slot.assets.add(key)
@@ -212,12 +215,16 @@ function scheduleLot(s,o,slot) {
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
   const blanks=active?o.qty-Math.max(...activeStations(s).map(p=>p.made)):o.qty
-  let start=Math.max(slot.next,(o.release||0)*MONTH,active?s.time:s.lastShipment+5,s.incident?.until||0)
+
+  // Parallel lines share the stock ledger, but a delay on one line doesn't stop another.
+  const primary=slot.blocked
+  if(side) slot.blocked=slot.issues[track]||''
+  let start=Math.max(choice?.start??slot.next,(o.release||0)*MONTH,active||side?s.time:s.lastShipment+5,s.incident?.until||0)
   if(investment&&equipmentRequired(s,id)) {
     const lead=buildSeconds(footprint(finishType(id),0,0,0))
     start=Math.max(start,s.time+lead)
   }
-  slot.blocked||=productionIssue(s,id,blanks,line)
+  slot.blocked||=side?choice.issue:productionIssue(s,id,blanks,line)
   const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
   slot.blocked||=inputs.issue
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
@@ -253,7 +260,7 @@ function scheduleLot(s,o,slot) {
 
     // A signed repeat can share the previous lot's delivery and already be staged at changeover.
     const automatic=mode?mode===2:s.autoBuy
-    prefetch=automatic&&slot.previous===id&&s.orderQueue.includes(o)&&s.available[id]>=buy&&slot.room>=buy
+    prefetch=!side&&automatic&&slot.previous===id&&s.orderQueue.includes(o)&&s.available[id]>=buy&&slot.room>=buy
     const orderAt=prefetch?slot.previousStart:start
     const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
@@ -264,7 +271,7 @@ function scheduleLot(s,o,slot) {
   // Downtime of two presses overlaps. A service due during a lot adds time only once.
   let stopped=0
   if(blanks) {
-    const packAt=Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?hardwareReady(s,table):Infinity))
+    const packAt=side?hardwareReady(s,lineBench(s,track)):Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?hardwareReady(s,table):Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
     if(route.site==='rail') start=Math.max(start,s.rail?.buildUntil||0)
@@ -280,7 +287,7 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=smallBatchDelay(s,o,line,slot,pace,prefetch?0:buy,blanks)
+  const handover=side?0:smallBatchDelay(s,o,line,slot,pace,prefetch?0:buy,blanks)
   const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
@@ -292,15 +299,22 @@ function scheduleLot(s,o,slot) {
   const wait=(start-s.time)/MONTH
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=slot.blocked?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
-  slot.previous=id
-  slot.previousStart=start
-  slot.next=load+5
-  return {...dates,days,months:days/MONTH,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue:slot.blocked,risk:null,...settlement(s,o,dates.load)}
+  const issue=slot.blocked
+  slot.tails[track]=load+(side?0:5)
+  if(side) {
+    slot.issues[track]=issue
+    slot.blocked=primary
+  } else {
+    slot.previous=id
+    slot.previousStart=start
+    slot.next=load+5
+  }
+  return {...dates,track,days,months:days/MONTH,buy,incoming,vendor,inputs,setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue,risk:null,...settlement(s,o,dates.load)}
 }
 
 function orderSlot(s) {
   const service=serviceDuration(deviceActive(s,'spares'))
-  return {next:s.time,blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
+  return {next:s.time,tails:{},issues:{},blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps) {
@@ -310,7 +324,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
     const next=queue[index+1]
     if(swaps&&next) {
-      const trial={...slot,parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
+      const trial={...slot,tails:{...slot.tails},issues:{...slot.issues},parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
         assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
       const earlier=scheduleLot(s,next,trial)
       swaps.set(o,{...scheduleLot(s,o,trial),earlier})

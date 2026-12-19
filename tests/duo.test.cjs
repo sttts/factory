@@ -11,7 +11,7 @@ const workshop=`
   s.autoOrder=s.talks=false
   s.skills.push(9)
   s.stock[9]=48
-  for(let i=0;i<3;i++) hire(s,0)
+  hireLineCrew(s)
   addBuilding(s,footprint('finish-wood',8,8,0))
   addBuilding(s,footprint('bench',9,7,0))
   commission(s,s.objects[0])
@@ -21,6 +21,7 @@ const workshop=`
 test('both packers sign the first overlapping run, including across reload, retirement and a rename',()=>{
   const result=model(`
     ${workshop}
+    selectOrder(s,{...s.contracts[9],routeLine:1})
     const planned=duoProgress(s)
     for(let i=0;i<3000&&!(s.job.duoPack?.time>=s.lines[0].since);i++) tick(s)
     s=deserialize(serialize(s))
@@ -51,11 +52,14 @@ test('two staffed side lines can earn the certificate with the main works idle',
     buyPlot(s,0)
     for(let i=0;i<3;i++) {
       s.applicants.push(candidate(s))
+      s.applicants[0].job=lineJobs[i]
       hire(s,0)
     }
     addBuilding(s,footprint('press',2,1,0))
     addBuilding(s,footprint('bench',2,8,0))
     commission(s,s.objects[2])
+    selectOrder(s,{...s.contracts[9],routeLine:1})
+    selectOrder(s,{...marketLot(s,0),routeLine:2})
     for(let i=0;i<5000&&!s.achievements?.duo;i++) tick(s)
     const e=deserialize(serialize(s)).achievements.duo
     ;[s.job,e.month===s.month,e.packs.every(p=>s.lines[p.line-1].done>0),...e.packs.map(p=>p.line).sort()]

@@ -239,7 +239,7 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
 }
 
 function departmentWorker(w) {
-  return !w.lineId&&!['Forschung','Instandhaltung'].includes(w.job)
+  return !w.lineId&&(!w.assignment||w.assignment.lines?.includes(0))&&!['Forschung','Instandhaltung'].includes(w.job)
 }
 function assignDepartments(s,m) {
   const machines=s.objects.filter(o=>departments[o.type])
@@ -247,7 +247,7 @@ function assignDepartments(s,m) {
   s.departments=machines.length
   for(const w of s.workers) delete w.department
   if(!machines.length) return
-  const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&departmentWorker(w))
+  const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&departmentWorker(w)&&(!s.lines.length||department(w)==='Fertigung'))
   const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
   for(const line of s.lines) for(const spot of line.points) if(spot) reserved.add(cell(...spot))
   for(const o of machines) {

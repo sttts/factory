@@ -14,7 +14,7 @@ test('each founder can review, move and undo a complete line before paying in an
       const estimate=buildEstimate(s,added)
       if(issue!=='Zu wenig Geld'||lines.length!==1||lines[0].product!==id||
         machine.type!==parallelTool(s)||!lineSupports(machine,id)||bench.type!=='bench'||
-        estimate.staff!==3||estimate.support||orderRemodel(s,plan)) throw Error(layout.name+' '+id)
+        estimate.staff!==0||estimate.support||orderRemodel(s,plan)) throw Error(layout.name+' '+id)
 
       // Move onto the machine, then undo the move and the original pair separately.
       editRemodel(plan,{kind:'move',target:bench,x:machine.x,y:machine.y,rot:0})
@@ -39,11 +39,11 @@ test('two extra crews pack and ship the founding product after reload without st
       s.network.buyParts=false
       for(let n=0;n<2;n++) {
         // Reserve the monthly quote for the main queue. The new crew must sell a separate spot lot.
-        selectOrder(s,s.contracts[id])
-        for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('recruitment')
-        if(freeLineStaff(s)!==3) throw Error('crew count '+id)
+        selectOrder(s,{...s.contracts[id],routeLine:0})
+        hireLineCrew(s)
         const q=parallelPlan(s),cash=s.money
-        if(q.issue||!orderRemodel(s,q.plan)||s.money!==cash-q.cost||freeLineStaff(s)) throw Error('purchase '+id)
+        if(q.issue||!orderRemodel(s,q.plan)||s.money!==cash-q.cost) throw Error('purchase '+id)
+        selectOrder(s,{...marketLot(s,id),routeLine:s.lines[n].id})
         s=deserialize(serialize(s))
         if(s.lines[n].state!=='Umbau'||s.lines[n].remaining) throw Error('early contract')
         for(let i=0;i<500&&(s.remodel||!s.month);i++) tick(s,.2,false)
@@ -71,8 +71,9 @@ test('a folded toolbox survives reload and riveting never consumes a second shee
     s.money=3000
     s.stock[1]=160
     s.autoOrder=false
-    for(let i=0;i<3;i++) hire(s,0)
+    hireLineCrew(s)
     if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+    selectOrder(s,{...marketLot(s,1),routeLine:1})
     for(let i=0;i<5000&&s.lines[0].phase<.35;i++) tick(s)
 
     // Older saves can have a late stroke but no charged workpiece in the fixture.
@@ -103,6 +104,7 @@ test('spare tools and crew lower the actual quote, preview does not commission t
     delete bench.lineId
     addBuilding(s,machine)
     for(let i=0;i<5000&&s.objects.some(o=>o.buildUntil>s.time);i++) tick(s)
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
     const candidate=s.applicants[0]
     candidate.job='Transport'
     hire(s,0)
@@ -119,7 +121,7 @@ test('spare tools and crew lower the actual quote, preview does not commission t
     for(let i=0;i<500&&line.buildUntil>s.time;i++) tick(s)
     const copy=deserialize(serialize(s)),crew=copy.lines[0]
     if(crew.crew[2]!==candidate.serial||lineHeadcount(crew)!==1||missingLineJob(crew)!=='Fertigung'||
-      crew.state!=='Personal fehlt'||candidate.station!==2) throw Error('unfilled stations')
+      crew.state!=='Personal fehlt'||shiftTrade(candidate)!=='Transport') throw Error('unfilled stations')
     ;[single.cost,estimate.support,estimate.staff,q.cost,budget.cost,budget.crew[2]===candidate.serial,
       preview.staff,lineMachine(copy,line.id).assetId===asset,!!line.buildUntil,!!line.inauguration]
   `)
@@ -158,7 +160,7 @@ test('only an unassigned extra table can be reused and only the new machine join
     ;[full.cost,q.cost,q.added.length,estimate.support,estimate.staff,lineBench(s,1)===bench,
       s.objects.some(reliefTable),other.issue,other.points.every(Boolean)]
   `)
-  assert.deepEqual([...results],[200,130,1,0,3,true,true,'',true])
+  assert.deepEqual([...results],[200,130,1,0,0,true,true,'',true])
 })
 
 test('an active main cell, a queued internal batch and the founding tools survive the expansion',()=>{

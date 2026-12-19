@@ -154,7 +154,7 @@ function staffGoal(s,w,m) {
     return target(x,y,'Streik','talk',x%2?1:-1)
   }
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
-  if(w.post===2||w.post===7) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
+  if(!w.lineId&&(w.post===2||w.post===7)) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
   const briefing=s.briefings?.current
   if(briefing?.serial===w.serial&&!briefing.remote) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
   const transfer=partsRun(s,w,m)
@@ -186,13 +186,17 @@ function staffGoal(s,w,m) {
     return target(serial===8?0:1,12,'Raucherpause im Hof','smoke',serial===8?1:-1)
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
-    const p=s.presses.find(p=>p.service>0)||s.objects.find(o=>isFinisher(o.type)&&o.service>0)
-    if(p) return target(...(p.access||(isFinisher(p.type)&&finishSpots(s,p)[0])||[3,p.y]),'Wartet die Presse','work',-1)
+    const p=maintenanceTask(s,w)
+    if(p) return target(...maintenancePoint(s,p),'Wartet die Presse','work',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   if (serial===8) return taskGoal(receivingGoal(s))
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
+  if(w.lineId) {
+    const job=lineGoal(s,w)
+    if(job) return job
+  }
   if(serial<2) {
     const p=activeStations(s)[serial]
     const task=p.operation?p.name:'Bedient die Presse'
@@ -202,10 +206,6 @@ function staffGoal(s,w,m) {
     if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(...cartonPoint(s),'Kisten holen','cartons')
     const cargo=serial===4&&s.bringBoxes?'boxes':undefined
     return taskGoal([...(s.fittings[serial-2].access||stations[serial]),products[s.product].name+' verpacken','pack',cargo])
-  }
-  if (w.lineId) {
-    const job=lineGoal(s,w)
-    if(job) return job
   }
   if(w.department) return departmentGoal(s,w)
   if(w.agent&&s.talks&&w.chatUntil>t) {
@@ -401,7 +401,7 @@ function roster(s,m) {
   let index=0
   for(const w of s.workers) {
     const prior=w.onDuty
-    w.onDuty=!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
+    w.onDuty=!w.plantId&&!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
     if(!w.onDuty) {
       if(prior&&shifts>1) leaveShift(s,w,m)
       if(w.leaving) m.departures.push(w)
@@ -419,6 +419,7 @@ function roster(s,m) {
   }
   assignLines(s,m)
   assignDepartments(s,m)
+  if(s.lines.length) coverLines(s,m)
   assignReliefTables(s,m)
   s.shiftSize=m.roster.length
 
@@ -430,25 +431,46 @@ function roster(s,m) {
   s.vacancies=vacancies
 }
 
+// Count actual planning samples in the current calendar month, excluding off-duty staff.
+function sampleShift(s,workers) {
+  for(const w of workers) {
+    if(!shiftTrade(w)) continue
+    if(w.activityLog?.month!==s.month) w.activityLog={month:s.month,work:0,walk:0,wait:0}
+    const a=w.agent
+    const walking=a&&!atStation(a)
+    const working=w.lineId?s.lines.some(l=>l.id===w.lineId&&(w.station===0?l.state==='Läuft':
+      w.station===1?l.packed:l.transit)):w.post===2?s.cart.load||s.cart.next:
+      w.post===3||w.post===4?s.waiting:w.post>=0?activeStations(s)[w.post]?.state==='Läuft':
+      a?.task==='Wartet die Presse'
+    w.activityLog[walking?'walk':working&&a?.activity!=='smoke'?'work':'wait']++
+  }
+}
+
 function advanceStaff(s,dt) {
+  // Apply completed trips before rebuilding the roster, so the former post cannot work another turn.
+  const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
+  if(plan) completeTransfers(s)
   const m=mapOf(s)
   roster(s,m)
   handovers(s)
   const workers=m.roster
   m.lift=s.lift.progress?liftPosition(s):null
-  const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision
+    if(s.lines.length&&!evacuation(s)) {
+      planLineVisits(s,m)
+      sampleShift(s,m.roster)
+    }
     planBreak(s,m)
     encounters(s,workers)
     benchTalk(s,m)
   }
   m.busy.fill(0)
   for(const w of workers) {
-    if (!evacuation(s)&&(w.post===2||w.post===7)) {
+    if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)) {
       // A settled strike releases the person first. The vehicle moves once its driver is back.
-      const returning=w.agent?.task==='Streik'||w.agent?.activity==='board'
+      const returning=!!w.agent
       if(!returning||atWork(w,'board')) {
         delete w.agent
         continue

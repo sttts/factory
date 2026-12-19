@@ -363,7 +363,7 @@ test('a loss on the first overlapping pair does not hide a later profitable one,
     s.autoOrder=s.talks=false
     s.skills.push(9)
     s.stock[9]=200
-    for(let i=0;i<3;i++) hire(s,0)
+    hireLineCrew(s)
     addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     commission(s,s.objects[0])
@@ -374,7 +374,8 @@ test('a loss on the first overlapping pair does not hide a later profitable one,
     const follow=s.orderQueue[0].lotId
     let gate=false,waiting=false
     for(let i=0;i<16500&&!paidPair(s);i++) {
-      if(!s.lines[0].remaining) Object.assign(s.contracts[9],{qty:24,price:12})
+      if(!s.lines[0].remaining&&!s.orderQueue.some(o=>o.routeLine===1)&&!s.freight?.length)
+        selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
       tick(s)
       if(s.freight?.length&&!gate) {
         gate=s.freight[0].lotId

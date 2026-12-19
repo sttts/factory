@@ -237,7 +237,8 @@ test('a side press and its table work independently at the rates used for diagno
     const {press,table,line}=auxiliary(s)
     for(const job of lineJobs) s.workers.push({job,serial:s.serial++,ability:2})
     roster(s,mapOf(s))
-    for(const id of line.crew) s.workers.find(w=>w.serial===id).agent={activity:'work'}
+    for(const [station,id] of line.crew.entries())
+      Object.assign(s.workers.find(w=>w.serial===id),{lineId:line.id,station,agent:{activity:'work'}})
     line.remaining=120
     line.qty=120
     s.stock[0]=120

@@ -20,11 +20,19 @@ function cornerDetour(s) {
   applyRemodel(s,plan.draft,quote,false)
 }
 
+// A dedicated crew for scenarios that measure parallel machines at full staffing.
+function hireLineCrew(s) {
+  for(const job of lineJobs) {
+    Object.assign(s.applicants[0],{job,trait:0})
+    if(!hire(s,0)) throw Error('Could not hire '+job)
+  }
+}
+
 module.exports=function run(code,extra=[]) {
   const source=files.concat(extra).map(file=>fs.readFileSync(path.resolve(__dirname,'../game/'+file+'.js'),'utf8')).join('\n')
 
   // Keep the 930-month catalogue campaign in its own realm without proxying every simulation tick.
   const context=vm.createContext(vm.constants?.DONT_CONTEXTIFY)
   Object.assign(context,{console,structuredClone})
-  return vm.runInContext(source+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',context)
+  return vm.runInContext(source+'\n'+hireLineCrew+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',context)
 }

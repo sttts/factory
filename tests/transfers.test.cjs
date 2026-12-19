@@ -92,6 +92,7 @@ test('reserved components cannot be sold or counted twice and an auxiliary line 
     if(!commission(s,installedFinish(s,10))) throw Error('Missing auxiliary furniture bench')
     const l=s.lines[0]
     if(l.product!==10) throw Error('Wrong auxiliary tooling')
+    selectOrder(s,{...marketLot(s,10),routeLine:l.id})
     let blanks=false,kit=false
     for(let i=0;i<6000&&!l.done;i++) {
       tick(s)

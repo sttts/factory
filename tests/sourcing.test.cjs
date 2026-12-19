@@ -130,7 +130,8 @@ function sharedTimber(opening) {
   if(!commission(s,installedFinish(s,10))) throw Error('Commission')
   const line=s.lines[0]
   line.nextProduct=10
-  const order=startTarget(s,10)
+  const order=startTarget(s,10,false,0)
+  selectOrder(s,{...marketLot(s,10),routeLine:line.id})
   const price=kitCost(s,9)
   let both=false
   for(let i=0;i<2000&&stores(s,9);i++) {

@@ -188,7 +188,8 @@ test('the first expansion can hire its crew and pack a product after reloading',
       arrangeWorkshop(s,index)
       borrow(s,100,true)
       if(!placeOrder(s,'press',[[1,-5,0],[4,-1,0]])) throw Error('Second line '+layout.name)
-      for(let n=0;n<3;n++) hire(s,0)
+      hireLineCrew(s)
+      selectOrder(s,{...marketLot(s,0),routeLine:1})
       const copy=deserialize(serialize(s)),line=copy.lines[0]
       for(let i=0;i<60*90&&!line.done&&!copy.lost;i++) tick(copy)
       if(!line.done||line.crew.length!==3||copy.lost) throw Error(layout.name+' '+line.state)

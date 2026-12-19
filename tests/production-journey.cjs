@@ -23,14 +23,14 @@ function openWorks(founder,index,seed) {
   return serialize(s)
 }
 
-function startTarget(s,id,internal=false) {
-  const cost=finishBudget(s,id)
+function startTarget(s,id,internal=false,routeLine) {
+  const cost=finishBudget(s,id,routeLine===0)
   const quote=finishPlan(s,id)
   if(quote.issue) throw Error('Plan rejected · '+quote.issue)
   const cash=s.money
   if(cost&&(!orderRemodel(s,quote.plan)||Math.abs(cash-s.money-cost)>.001)) throw Error('Incorrect installation cost')
   if(internal) companyOrder(s,id)
-  else selectOrder(s,marketLot(s,id))
+  else selectOrder(s,{...marketLot(s,id),routeLine})
   if(s.job?.product!==id||equipmentRequired(s,id)||s.job.legacyFinish) throw Error('No matching equipment')
   const tool=activeFinisher(s)
   if(tool&&(tool.type!==finishType(id)||!tool.assetId||finishSpots(s,tool).length<3)) throw Error('Inaccessible cell')

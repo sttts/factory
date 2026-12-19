@@ -199,6 +199,7 @@ test('an auxiliary line can switch away from shipbuilding and afford a smaller b
     s.money=10.80
     s.materials[0]=1.33
     line.nextProduct=0
+    selectOrder(s,{...marketLot(s,0),routeLine:line.id})
     tick(s)
     ;[...before,s.purchase.product,s.purchase.qty,s.money]
   `)

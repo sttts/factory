@@ -62,8 +62,13 @@ function finishInvestment(s,id) {
 function siteInvestment(s,site) {
   return site==='dock'&&!hasDock(s)?dockCost:site==='rail'&&!s.rail?railCost:0
 }
-function finishBudget(s,id) {
-  return finishInvestment(s,id)+siteInvestment(s,productionRecipe(id).site)
+// An existing auxiliary machine can fulfil a sale without another purchase for the founding line.
+function saleMachine(s,id) {
+  return installedFinish(s,id)||s.objects.find(o=>o.lineId&&o.type!=='bench'&&lineSupports(o,id))
+}
+function finishBudget(s,id,mainOnly=false) {
+  const equipment=!mainOnly&&s.lines.length&&saleMachine(s,id)?0:finishInvestment(s,id)
+  return equipment+siteInvestment(s,productionRecipe(id).site)
 }
 
 // Include flooring laid beyond the original walls. The building check verifies the entire footprint.

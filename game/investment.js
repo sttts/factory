@@ -94,7 +94,7 @@ function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
   return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
-// Reserve matching letters first. An unmatched vacancy uses a spare applicant's rate or the plant average.
+// Match each letter once. An unmatched vacancy uses the plant average.
 function lineHiring(s,crew) {
   const roles=lineJobs.filter((job,i)=>crew[i]==null)
   const matches=takeLineCrew(s.applicants.slice(),roles)
@@ -106,7 +106,7 @@ function lineHiring(s,crew) {
 
 function parallelBudget(s,product=s.product) {
   const {type,machine,bench,cost}=parallelEquipment(s,product)
-  const crew=nextLineCrew(s)
+  const crew=nextLineCrew(s,null,product)
   const {staff,wages}=lineHiring(s,crew)
   const vacancies=lineJobs.length-staff
   const energy=machine?0:costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
@@ -150,13 +150,17 @@ function buildEstimate(s,added,lines=[]) {
   const equipment=[...missing].map(type=>({type,cost:buildables[type][1]}))
   const machines=added.concat(equipment)
   const cells=Math.max(lines.length,lineTools,types.filter(t=>t==='bench').length)
-  const availableHands=lines.length?Math.min(freeLineStaff(s),lines.length*lineJobs.length):0
+
+  // A shared shift only needs new salaries for missing trades.
+  const projected=lines.length?lines:added.filter(o=>o.lineId&&o.type!=='bench')
+  const coverage=projected.map(l=>nextLineCrew(s,l.id?l:{id:l.lineId,product:l.tooling??s.product}))
+  const availableHands=coverage.reduce((n,crew)=>n+crew.filter(id=>id!=null).length,0)
   const extra=added.filter(reliefTable).length
   const helpers=extra?Math.max(0,reservePackers(s).length-s.objects.filter(reliefTable).length):0
   const staff=machines.filter(o=>departments[o.type]).length+cells*lineJobs.length-availableHands+Math.max(0,extra-helpers)
   const support=equipment.reduce((n,o)=>n+o.cost,0)
   const energy=costOfEnergy({...s,objects:s.objects.concat(machines)})-costOfEnergy(s)
-  const wages=lines.length===1&&cells===1?lineHiring(s,nextLineCrew(s)).wages+
+  const wages=lines.length===1&&cells===1?lineHiring(s,coverage[0]).wages+
     (staff-lineJobs.length+availableHands)*estimatedWage(s):staff*estimatedWage(s)
   return {staff,support,energy,equipment,wages:bankAmount(wages)}
 }

@@ -13,17 +13,19 @@ test('a late bank transfer never lengthens the measured overlap, even after a re
     s.autoOrder=s.talks=false
     s.skills.push(9)
     s.stock[9]=s.stock[0]=200
-    for(let i=0;i<3;i++) hire(s,0)
+    hireLineCrew(s)
     addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     if(!commission(s,s.objects[0])) throw Error('missing second line')
-    s.job.qty=24
+    // Make both invoices outstanding together around the month boundary.
+    s.job.qty=30
     s.job.price=12
     s.autoBuy=true
     const observed=new Map()
     let joined=false,gate=false,invoice=false
     for(let i=0;i<16000&&!paidPair(s);i++) {
-      if(!s.lines[0].remaining) Object.assign(s.contracts[9],{qty:24,price:12})
+      if(!s.lines[0].remaining&&!s.orderQueue.some(o=>o.routeLine===1)&&!s.freight?.length)
+        selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
       tick(s)
       for(const lot of [s.job,...s.lines]) {
         const p=lot?.duoPack

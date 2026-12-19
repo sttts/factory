@@ -119,10 +119,19 @@ function serviceIssue(s,p) {
   return s.money<SERVICE_COST?'Zu wenig Geld':''
 }
 function serviceDuration(spares) { return spares?3.5:6 }
+function maintenancePoint(s,p) {
+  return p.points?.[0]||p.access||(isFinisher(p.type)&&finishSpots(s,p)[0])||[3,p.y]
+}
+function maintenanceTask(s,w) {
+  const eligible=p=>p.service>0&&p.mechanic===w.serial&&coversLine(w,p.points?p.id:0,p.points?p.product:s.product)
+  return s.presses.find(eligible)||s.objects.find(eligible)||s.lines.find(eligible)
+}
 function serviceRate(s,p) {
-  if(p.mechanic===undefined||p.x===undefined) return 1
-  const tech=s.workers.find(w=>w.serial===p.mechanic&&w.onDuty)
-  return tech?.agent?.task==='Wartet die Presse'&&atStation(tech.agent)?1.9:1
+  if(p.mechanic===undefined) return 1
+  const tech=s.workers.find(w=>w.serial===p.mechanic&&w.onDuty&&!w.plantId)
+  if(tech?.agent?.task!=='Wartet die Presse'||!atStation(tech.agent)||maintenanceTask(s,tech)!==p) return 1
+  const [x,y]=maintenancePoint(s,p)
+  return tech.agent.x===x&&tech.agent.y===y?1.9:1
 }
 function service(s,p,automatic=false) {
   if (serviceIssue(s,p)) return
@@ -133,7 +142,8 @@ function service(s,p,automatic=false) {
   }
   if(isFinisher(p.type)) s.finisherService=true
   p.service=serviceDuration(deviceActive(s,'spares'))
-  p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&!w.lineId)?.serial
+  const line=s.lines.includes(p)?p:null
+  p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&coversLine(w,line?.id||0,line?.product??s.product)&&!maintenanceTask(s,w))?.serial
   p.state = 'Wartung'
   recordIntervention(s,cause,'service')
   const lot=p.name||p===activeFinisher(s)?s.job:p.remaining?p:null

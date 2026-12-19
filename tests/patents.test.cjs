@@ -134,6 +134,7 @@ test('only the actual product and operator of a staffed second line qualify, eve
     commission(s,s.objects[0])
     const line=s.lines[0]
     if(line.product!==9) throw Error('Timber line unavailable')
+    selectOrder(s,{...s.contracts[9],routeLine:line.id})
     for(let i=0;i<3600&&!line.done;i++) tick(s)
     const copy=deserialize(serialize(s))
     copy.patents.machine=true

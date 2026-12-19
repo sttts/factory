@@ -416,7 +416,7 @@ function processKit(p,recipe,amount,s) {
 
 function runNeighbour(s,p,site,dt) {
   if(!p.open||p.rival?.incident) return
-  const rate=p.owned?site.lot*activeHalls(s,p):independentOutput(s,p)
+  const rate=p.owned?site.lot*activeHalls(s,p)*plantStaffFactor(s,p):independentOutput(s,p)
   if(!rate) return
   plantShop(p)
   let amount=dt*rate/MONTH
@@ -492,7 +492,7 @@ function operatePlant(s,p) {
   }
   if(site.product!==undefined) return
   const fee=plantFee(s,p)
-  const capacity=p.open?Math.floor(site.lot*activeHalls(s,p)*worksPace(p)):0
+  const capacity=p.open?Math.floor(site.lot*activeHalls(s,p)*worksPace(p)*plantStaffFactor(s,p)):0
   let qty=Math.min(capacity,depotSpace(s,p.id)+(m?Math.min(capacity,p.stock[0]):0))
   if(p.director||supervision(s,p.id,'production')) {
     const {target,stock}=directorPlan(s,p,site)
@@ -756,13 +756,14 @@ function toggleRoute(s,from,to,material,type,rules={}) {
 
 // Only the founding contract can earn the rush fee. A late start keeps one ordinary truck and invoice.
 function openingContract(s) {
+  // A parallel line may finish first while the opening order still has an instalment.
   const j=s.job
-  if(!j||s.deliveries||j.spot||j.internal||bindingOrder(j)) return false
+  if(!j||j.spot||j.internal||bindingOrder(j)) return false
   if(j.source==='opening') return true
 
   // Keep the original provenance and career of a pre-ledger company.
   const id=s.foundingProduct??0,industry=startingIndustries[id]
-  return j.source==='legacy'&&industry&&j.product===id&&j.qty===industry.qty&&!j.since&&
+  return !s.deliveries&&j.source==='legacy'&&industry&&j.product===id&&j.qty===industry.qty&&!j.since&&
     j.due===(j.extended?11:8)&&[customers[industry.buyer],formerBuyers[industry.buyer]].includes(j.name)
 }
 function rushPending(s) {

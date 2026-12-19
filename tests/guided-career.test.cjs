@@ -101,8 +101,10 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     s.history[5].profit=5
     checkChapters(s)
     if(!careerDone(s,'chapter3')) throw Error('Profitable half-year missing')
+    const shared=parallelReady(s)
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0,line.id]})
     const staff=parallelReady(s)
-    for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('extra crew')
+    hireLineCrew(s)
     s.mainMargins=[12,-1]
     const weak=parallelReady(s)
     s.mainMargins=[12,10]
@@ -115,9 +117,9 @@ test('demonstrate concurrent products, quarter and half-year without requiring a
     const selected=s.guideTarget.key
     s.money=0
     const kept=nextGuideGoal(s)
-    ;[start,unpaid,improve,red,loss,quarter,stable,staff,weak,short,ready,selected,kept.key,careerOptions(s).has('third')]
+    ;[start,unpaid,improve,red,loss,quarter,stable,shared,staff,weak,short,ready,selected,kept.key,careerOptions(s).has('third')]
   `)
-  assert.deepEqual([...results],['paidDuo','paidDuo','secondSite','secondSite','secondSite','quarter','stable',false,false,false,true,
+  assert.deepEqual([...results],['paidDuo','paidDuo','secondSite','secondSite','secondSite','quarter','stable',true,false,false,false,true,
     'secondSite','secondSite',false])
 })
 
@@ -353,9 +355,14 @@ test('public technology never earns a lab receipt or prevents a viable branch',(
   assert.deepEqual([...result],['secondSite',true,true,true,true])
 })
 
-test('quote a substitute by serial only after reserving the trained candidate on the second crew',()=>{
+test('reserve the qualified applicant only for the matching vacancy and keep the original team',()=>{
   const result=run(workshop+`
+    // Finish any loaded cart trip before restricting the next shift.
+    s.cart.load=0
+    s.cart.next=null
+    s.cart.pickup=0
     const original=nextLineCrew(s,line)
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0,line.id]})
     const workers=s.applicants.slice(0,2)
     workers[0].job='Verpackung'
     workers[1].job='Forschung'
@@ -364,17 +371,16 @@ test('quote a substitute by serial only after reserving the trained candidate on
     s.applicants=workers
     const q=lineHiring(s,nextLineCrew(s))
     const serials=lineJobs.map(job=>q.candidates.get(job)?.serial)
-    const cost=bankAmount(payroll({...s,workers})+estimatedWage(s))
+    const cost=bankAmount(payroll({...s,workers:[workers[0]]})+2*estimatedWage(s))
+    const packer=workers[0].serial
     if(!hire(s,0)) throw Error('hiring')
     const actual=nextLineCrew(s)
     const left=lineHiring(s,actual)
 
-    // The existing line takes the trained packer, releasing its spare for the new shift.
+    // The new packer cannot take an operator's place or displace someone already on the older line.
     const reassigned=nextLineCrew(s,line)
-    ;[serials[0]===workers[0].serial,serials[1]===reassigned[1],serials[2]==null,
-      q.wages===cost,left.candidates.size===2,left.candidates.get('Verpackung')===workers[0],
-      original.includes(actual[0])&&!reassigned.includes(actual[0]),
-      left.wages===bankAmount(payroll({...s,workers})+estimatedWage(s))]
+    ;[serials[0]==null,serials[1]===packer,serials[2]==null,q.wages===cost,left.candidates.size===2,
+      actual[1]===packer,original.every((serial,i)=>serial===reassigned[i]),left.wages===bankAmount(2*estimatedWage(s))]
   `)
   assert.deepEqual([...result],[true,true,true,true,true,true,true,true])
 })

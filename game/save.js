@@ -466,6 +466,9 @@ function validateState(s,fail) {
   // Older retirees sometimes passed on a personal title when they had no assigned station.
   const trades=new Map(crew.map((person,i)=>[person[1],duties[i]]).filter(([title,job])=>title!==job))
   for(const w of [...s.workers,...s.applicants]) {
+    if(!validScope(s,w.assignment)||!validScope(s,w.pendingScope)) fail()
+    for(const plant of [w.plantId,w.pendingPlant]) if(plant&&!plantAt(s,plant)) fail()
+    if(w.activityLog&&['month','work','walk','wait'].some(k=>!Number.isSafeInteger(w.activityLog[k])||w.activityLog[k]<0)) fail()
     if(w.serial>=crew.length&&trades.has(w.job)) w.job=trades.get(w.job)
     if(w.practice!==undefined) {
       if(!w.practice||typeof w.practice!=='object'||Array.isArray(w.practice)) fail()
@@ -526,6 +529,7 @@ function validateState(s,fail) {
        !s.objects.some(o=>o.type==='bench'&&o.lineId===l.id)||l.legacyFinish&&!l.remaining||
        l.setup!==undefined&&!(l.setup>0&&l.setup<=productionRecipe(l.product).setup)) fail()
   }
+  for(const order of s.orderQueue) if(order.routeLine!=null&&!validScope(s,{lines:[order.routeLine]})) fail()
   if(s.milestones!==undefined&&(!Array.isArray(s.milestones)||s.milestones.some(key=>typeof key!=='string'))) fail()
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   validateBriefs(s,fail)

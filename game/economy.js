@@ -391,7 +391,7 @@ function handleMarket(s) {
   }
 
   // A reservation authorizes purchasing now. The line itself changes only after dispatch.
-  if(!s.job&&s.time-s.lastShipment>5&&s.orderQueue.length) startJob(s,s.orderQueue.shift())
+  if(s.orderQueue.length) dispatchQueue(s)
   else if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
     const next=automaticFollowUp(s)
     if(next&&!next.issue) selectOrder(s,next.order,'hilde')
@@ -620,8 +620,13 @@ function selectOrder(s,order,source='manual') {
   const signed={...order}
   ensureLot(s,signed,source)
   if(personalOrder(signed)) recordWorkshopLesson(s,'order')
-  if(!s.job&&!s.orderQueue.length) return startJob(s,signed,source==='manager')
+  const mainOnly=signed.routeLine===0||signed.routeLine==null&&!s.lines.some(l=>compatibleRoute(s,signed,l))
+  if(!s.job&&!s.orderQueue.length&&mainOnly) return startJob(s,signed,source==='manager')
   s.orderQueue.push(signedOrder(s,signed))
+  if(s.lines.length) {
+    dispatchQueue(s)
+    if(!s.orderQueue.some(o=>o.lotId===signed.lotId)) return
+  }
   announce(s,'Vorgemerkt · '+products[order.product].name+' · '+s.orderQueue.length,'info','order','queue')
 }
 

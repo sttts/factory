@@ -62,11 +62,12 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     chooseAmbition(s,'parallel')
     const offer=()=>businessAdvice(s).find(t=>t.parallel)
     s.money=10000
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
     const early=offer()
     s.mainMargins=[23,40]
     ${quarter}
     const unstaffed=offer()
-    for(let i=0;i<3;i++) hire(s,0)
+    hireLineCrew(s)
     s.liabilities=300
     const q=parallelBudget(s)
     s.overdraft.limit=500
@@ -95,6 +96,7 @@ test('a fixed second line keeps its subject and units while its funding and staf
     dispatch(s)
     ${quarter}
     chooseAmbition(s,'parallel')
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
     const next=()=>nextGuideGoal(s)
     s.money=100
     const prove=next()
@@ -102,7 +104,7 @@ test('a fixed second line keeps its subject and units while its funding and staf
     const cash=next()
     s.money=cash.funding.required
     const crew=next()
-    for(let i=0;i<3;i++) hire(s,0)
+    hireLineCrew(s)
     const ready=next()
     ;[prove.need,cash.need,crew.need,ready.need,!!businessAdvice(s).find(c=>c.parallel),
       [prove,cash,crew,ready].every(g=>g.id===0&&g.title==='Zweite Linie aufbauen'&&g.score==='1 / 2')]
@@ -114,6 +116,7 @@ test('expansion, plan and payroll price the same three application letters, incl
   const result=run(`
     const s=startShift(null,1,112350)
     arrangeWorkshop(s,0)
+    for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
     for(const job of lineJobs) advertiseJob(s,job)
     for(let i=0;i<3800&&!s.month;i++) tick(s)
     const before=payroll(s),budget=parallelBudget(s,1),q=parallelPlan(s,1)
@@ -135,6 +138,8 @@ test('all founders can staff the line at the saved target, including the cost of
   const flags=run(`
     Object.keys(startingIndustries).map(id=>{
       const s=startShift(null,+id)
+      for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
+      for(const [i,job] of lineJobs.entries()) s.applicants[i].job=job
       const small=parallelBudget(s)
       if(small.land!==(s.workers.length+3>staffLimit(s)?plotPrice(s):0)) return false
       arrangeWorkshop(s,0)
@@ -143,7 +148,7 @@ test('all founders can staff the line at the saved target, including the cost of
       ${quarter}
       const q=parallelBudget(s)
       s.money=q.required
-      for(let i=0;i<3;i++) hire(s,0)
+      hireLineCrew(s)
       const staffed=parallelBudget(s)
       return !q.land&&q.wages>0&&!staffed.wages&&q.required===staffed.required&&parallelReady(s)
     })

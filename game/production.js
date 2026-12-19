@@ -148,6 +148,7 @@ function startStations(s,changed) {
     for(const p of s.presses) if(!p.removed&&!p.service) p.state='Kein Auftrag'
   }
   if(changed) {
+    if(s.lines.length||s.workers.some(w=>w.assignment)) s.revision++
     delete s.nextPlan
     delete s.nextCheck
     delete mapOf(s).queues
@@ -511,7 +512,7 @@ const idleTasks={
 function hasWork(s,w,machine) {
   const a=w.agent
   if(evacuation(s)||!w.onDuty) return true
-  if(w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
+  if(!w.lineId&&w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
   if(w.post===7) return !!(s.lift.progress||s.lift.load||s.atLift>=6)
   if(!atStation(a)||a.cargo||['smoke','talk','cartons','fetch','unload','supply','assist'].includes(a.activity)) return true
   if(machine) return machine.service>0||machine.state==='Läuft'||machine.status==='Läuft'

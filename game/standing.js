@@ -110,15 +110,17 @@ function standingMonth(s) {
   }
 
   // A missed deadline lowers reputation immediately, even when the plant never ships the lot.
-  for(const job of [s.job,...s.orderQueue]) {
+  const orders=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[])]
+  for(const job of orders) {
     if(!job?.standing||job.complaint||s.month<=job.due) continue
     job.complaint=true
     changeReputation(s,-7)
     changeFavor(s,-3)
-    announce(s,'Reklamation · '+job.name+' · '+products[job.product].name,'warning','clients','complaint:'+job.name)
+    const name=job.name||job.customer
+    announce(s,'Reklamation · '+name+' · '+products[job.product].name,'warning','clients','complaint:'+name)
   }
   const future=standingJobs(s)
-  if(!future.length&&!s.job?.standing&&!s.orderQueue.some(o=>o.standing)) return
+  if(!future.length&&!orders.some(o=>o?.standing)) return
   const risk=standingRisk(scheduleOrders(s,[...s.orderQueue,...future]),true)
   if(risk) announce(s,'Stammkunde gefährdet · '+risk.name+' · '+dateAt(risk.due),'warning','clients','risk:'+risk.name)
 }

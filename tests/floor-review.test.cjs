@@ -186,11 +186,12 @@ test('parallel lines hold individual settings and finish independent orders afte
   s.autoOrder=false
   s.network.buyParts=false
   for(let n=0;n<2;n++) {
-    selectOrder(s,s.contracts[0])
-    for(let i=0;i<3;i++) if(!hire(s,0)) throw Error('recruitment')
+    selectOrder(s,{...s.contracts[0],routeLine:0})
+    hireLineCrew(s)
     const q=parallelPlan(s)
     if(q.issue||!orderRemodel(s,q.plan)) throw Error('purchase')
     const l=s.lines[n]
+    selectOrder(s,{...marketLot(s,0),routeLine:l.id})
     l.releaseMode=n?'push':'rope'
     l.reserveSize=n?'normal':'small'
     for(let i=0;i<500&&(s.remodel||!s.month);i++) tick(s,.2,false)

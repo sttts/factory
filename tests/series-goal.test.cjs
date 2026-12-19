@@ -150,6 +150,7 @@ test('a staffed side line proves a second product through real packing, pickup a
     addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     commission(s,s.objects[0])
+    selectOrder(s,{...s.contracts[9],routeLine:1,qty:24,price:12})
     chooseAmbition(s,'invention')
     const stages=new Set()
     for(let i=0;i<5000&&!careerDone(s,'series');i++) {
@@ -167,5 +168,5 @@ test('a staffed side line proves a second product through real packing, pickup a
     const legacy=deserialize(serialize(s))
     ;[...stages,event.product,event.line,paid,s.ambition,careerDone(legacy,'series'),!!legacy.achievements.series]
   `)
-  assert.deepEqual([...result],['ship','pickup','payment',9,1,true,'invention',true,false])
+  assert.deepEqual([...result],['queue','ship','pickup','payment',9,1,true,'invention',true,false])
 })

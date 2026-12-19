@@ -65,6 +65,12 @@ function assignJob(s,w,job) {
   practice[previous]??=jobPractice(s,w)
   practice[job]??=jobPractice(s,w,job)
   w.job=job
+  if(!shiftTrade(w)) delete w.plantId
+  delete w.assignment
+  delete w.pendingScope
+  delete w.pendingPlant
+  delete w.lineId
+  delete w.station
   w.ability=practiceLevel(w,practice[job])
   s.revision++
   return true
@@ -86,7 +92,7 @@ function employee(s,post) {
   return s.workers.find(w=>w.serial===s.posts[post])
 }
 function assignPosts(s) {
-  const available=s.workers.filter(w=>!w.sick&&!w.training)
+  const available=s.workers.filter(w=>!w.sick&&!w.training&&coversLine(w,0,s.product))
   const posts=new Array(9).fill(null)
   const select=(post,w)=>{
     posts[post]=w.serial
