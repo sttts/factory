@@ -104,7 +104,7 @@ function opportunityWindow(s,key) {
     const {end,interval}=s.network.clients[name].contract
     return monthWindow(end-interval,interval)
   }
-  return key==='standards'||key.startsWith('research:')||key.startsWith('launch:')
+  return key==='release'||key==='standards'||key.startsWith('research:')||key.startsWith('launch:')
 }
 
 function postNotice(s,box,source,restoring=false) {
@@ -426,8 +426,13 @@ function showNotice(card,item) {
   close.hidden=level==='critical'
   close.setAttribute('aria-label',tr('Schließen')+' · '+translated)
 
-  // Reuse the same row for the product art and the link to its offer.
-  if(item.offerId!==undefined) {
+  // The change log is a local dialog. Product offers use the same row to open a live offer.
+  if(item.key==='release') {
+    button.id='reviewRelease'
+    button.dataset.caption=tr('Was ist neu?')
+    button.onclick=showReleaseNotes
+    close.setAttribute('aria-label',tr('Später'))
+  } else if(item.offerId!==undefined) {
     button.dataset.action='reviewOffer:'+item.offerId
     button.dataset.caption=tr('Ansehen')
   } else if(item.key.startsWith('launch:')) {
@@ -561,6 +566,9 @@ function updateNotices(s,report) {
     onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','order','intro')
   }
   const box=inbox(s)
+  if(pendingRelease&&activeGame()&&!s.lost&&!building&&!modalHold&&!document.hidden&&focused&&claimRelease()) {
+    postNotice(s,box,{key:'release',level:'info',panel:'releases',text:'Neue Version verfügbar'})
+  }
   const {notes:items,live,muted}=box
   const now=readingNow()
   let next=Infinity

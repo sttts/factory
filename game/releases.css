@@ -1,0 +1,27 @@
+/* The change log uses the same movable title and fixed action row as the game menu. */
+#showReleases[hidden] { display:none }
+#showReleases { display:block; margin:6px auto 0; min-height:34px; font-size:14px }
+#releaseNotes { width:min(500px,96vw); overflow:hidden }
+#releaseNotes[open] { display:flex; flex-direction:column }
+#releaseNotes article { overflow:auto; padding:12px 14px 0; overscroll-behavior:contain }
+#releasePhoto i {
+  width:34%; aspect-ratio:1; background:url(release-media.webp) no-repeat; background-size:400% 200%;
+  filter:drop-shadow(0 5px 3px #50251060);
+}
+.release-quote { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #ba965b }
+.release-quote .hilde-portrait { flex:none; width:clamp(54px,16vw,80px) }
+.release-quote b { color:#85311c; font-size:15px }
+.release-quote time { float:right; color:#72502b; font-size:14px; margin-left:6px; white-space:nowrap }
+.release-quote p { margin:3px 0 0; font:italic 17px/1.26 Georgia,serif; color:#302113; text-wrap:pretty }
+#releaseStatus { padding:10px 0; color:#145960; font-weight:bold; cursor:pointer }
+#releaseStatus span { display:inline-block; margin-left:8px; white-space:nowrap; font:13px ui-monospace,monospace }
+#releaseNotes ol { padding:0; margin:0; list-style:none; user-select:text }
+#releaseNotes li { padding:0 0 11px 20px; font-size:15px; line-height:1.3; overflow-wrap:anywhere }
+#releaseNotes li time { display:block; margin:4px 0 10px -20px; padding:6px 0; border-block:1px solid #ba965b; font:bold 16px Georgia,serif; color:#77421e }
+#releaseNotes li small { display:flex; align-items:center; position:relative; color:#00665e; font-weight:bold; font-size:14px; margin-bottom:2px }
+#releaseNotes li small::before { content:""; position:absolute; left:-19px; width:8px; height:8px; background:#63d5b9; border:2px solid #164754; border-radius:50% }
+#releaseNotes li code { color:#78512c; margin-left:auto; font:12px ui-monospace,monospace }
+#releaseActions { margin:4px 14px 13px; flex:none }
+#releaseMessage { display:block; margin-bottom:8px }
+#releaseMessage.error { color:#a12718; font-weight:bold }
+#applyRelease { flex:auto }

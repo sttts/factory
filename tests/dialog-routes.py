@@ -74,7 +74,7 @@ def check(engine, touch=False):
         page, errors = workshop(browser, touch)
         js = page.evaluate
         assert set(js("[...document.querySelectorAll('dialog')].map(d=>d.id)")) == {
-            'games', 'about', 'posterView', 'imprint', 'registry', 'firstDesk', 'decisionDesk'
+            'games', 'about', 'posterView', 'imprint', 'registry', 'firstDesk', 'decisionDesk', 'releaseNotes'
         }
         names = set(js("Object.keys(titles)"))
         menus = js("deskMenus")
@@ -128,6 +128,9 @@ def check(engine, touch=False):
         click('#gameMenu')
         view_poster('#menuPoster', '#games')
         click('#showAbout')
+
+        # The downloadable game has no update feed. tests/releases.py exercises the hosted route.
+        assert page.locator('#showReleases').is_hidden()
         view_poster('#aboutPoster', '#about')
         click('#closeAbout')
         click('#showImprint')

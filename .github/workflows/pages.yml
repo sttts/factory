@@ -50,6 +50,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Only the published artifact needs earlier commit titles.
+          fetch-depth: ${{ matrix.suite == 'opening' && 40 || 1 }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -116,6 +118,7 @@ jobs:
         if: matrix.suite == 'opening'
         run: |
           python tests/icons.py
+          python tests/releases.py
           python tests/privacy.py
           python tests/paper_support.py
           python tests/identity.py

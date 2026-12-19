@@ -1,5 +1,5 @@
 /* A bound certificate with the director’s car and two writing fields. */
-#registry,#games,#about,#imprint,#firstDesk {
+#registry,#games,#about,#imprint,#firstDesk,#releaseNotes {
   width:min(440px,96vw); max-width:none; max-height:96dvh; padding:0;
   color:var(--ink); background:var(--paper); border:2px solid; border-radius:9px;
   box-shadow:inset 0 0 0 2px #fffceb,4px 5px #172b3b73,0 10px 24px #25180752;
@@ -12,7 +12,7 @@
 #foundingFunds:not([hidden]) { display:flex; align-items:center; gap:5px; margin-left:auto; font-size:14px; color:#614324; font-weight:bold }
 #foundingFunds strong { display:block; font-size:23px; color:#08594e; white-space:nowrap; line-height:1 }
 #foundingFunds canvas { width:48px }
-#registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop,#firstDesk::backdrop { background:#12233880 }
+#registry::backdrop,#games::backdrop,#about::backdrop,#imprint::backdrop,#firstDesk::backdrop,#releaseNotes::backdrop { background:#12233880 }
 
 /* The first working day waits for one answer. A long translation scrolls below the title. */
 #firstDesk {

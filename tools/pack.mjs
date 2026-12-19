@@ -63,11 +63,24 @@ function bundle(name,content) {
   writeFileSync(new URL(name,site),content)
   return name+'?v='+version
 }
-const stylesheet=bundle('factory.css',[...styles,read('game/paper-consent.css')].join('\n'))
+// The release illustration is fetched only when Hilde actually announces an update.
+cpSync(new URL('game/release-media.webp',root),new URL('release-media.webp',site))
+const stylesheet=bundle('factory.css',[...styles,read('game/paper-consent.css'),read('game/releases.css')].join('\n'))
 
 // Only the hosted edition can offer third-party banners. The portable game stays self-contained.
 const script=bundle('factory.js',["'use strict'",sprites,read('tools/inmobi-choice.js'),read('game/paper-support.js'),source].join('\n;\n'))
 const url='https://playftd.com/'
+
+// Ship the same short log in the page and the hourly check. Archives without Git remain playable.
+const log=spawnSync('git',['log','--topo-order','-40','--format=%H%x09%ct%x09%s'],{cwd:root,encoding:'utf8'})
+if(log.status!==0&&process.env.GITHUB_ACTIONS) throw Error('Cannot read the release history')
+const changes=log.status===0?log.stdout.trimEnd().split('\n').map(line=>{
+  const [id,time,...title]=line.split('\t')
+  return {id,time:Number(time),title:title.join(' ')}
+}):[]
+const historyJson=JSON.stringify(changes)
+writeFileSync(new URL('changes.json',site),historyJson)
+
 const cover='factory-tycoon-deluxe.jpg'
 cpSync(new URL('art/'+cover,root),new URL(cover,site))
 
@@ -104,6 +117,7 @@ const head=`  <link rel="canonical" href="${url}">
   <meta name="twitter:image" content="${image}">
   <meta name="twitter:image:alt" content="${imageAlt}">
   <script type="application/ld+json">${JSON.stringify(listing)}</script>
+  <script type="application/json" id="buildHistory">${historyJson.replaceAll('<','\\u003c')}</script>
   <link rel="stylesheet" href="${stylesheet}">
   <script defer src="${script}"></script>`
 writeFileSync(new URL('index.html',site),html.replace('</head>',()=>head+'\n</head>'))

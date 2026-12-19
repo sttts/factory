@@ -98,6 +98,7 @@
   <script defer src="game/lang-packing-buffer.js"></script>
   <script defer src="game/lang-retrofit.js"></script>
   <script defer src="game/lang-title.js"></script>
+  <script defer src="game/lang-releases.js"></script>
   <script defer src="game/lang-rivals.js"></script>
   <script defer src="game/lang-rival-talk.js"></script>
   <script defer src="game/lang-help.js"></script>
@@ -346,6 +347,7 @@
   <script defer src="game/business-ui.js"></script>
   <script defer src="game/safety-ui.js"></script>
   <script defer src="game/notifications.js"></script>
+  <script defer src="game/releases.js"></script>
   <script defer src="game/scenes.js"></script>
   <script defer src="game/desk-menu.js"></script>
   <script defer src="game/edition-ui.js"></script>
@@ -619,6 +621,7 @@
         <p>„30 Jahre nichts getan?“<br>„Ich hab auf dieses Spiel gewartet!“<br><b>„Ich schreib mal Führungserfahrung.“</b></p>
         <small>Ein Spiel von Stefan Schimanski</small>
         <a href="https://github.com/sttts/factory" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a>
+        <button id="showReleases" data-intent="view" aria-controls="releaseNotes" aria-haspopup="dialog" hidden>Was ist neu?</button>
       </div>
       <section class="interview">
         <div class="masthead"><b>Blechstädter Tageblatt</b><span>Sonderausgabe</span></div>
@@ -642,6 +645,23 @@
         </svg>
         <span>Protokoll kopieren</span>
       </button>
+    </div>
+  </dialog>
+  <dialog id="releaseNotes" aria-labelledby="releaseTitle">
+    <div class="title"><strong id="releaseTitle" translate="no"></strong><button id="closeReleases" aria-label="Schließen">×</button></div>
+    <article>
+      <section id="releaseStory" hidden>
+        <div id="releasePhoto" aria-hidden="true"><i></i></div>
+        <div class="release-quote"><div><b>Hilde Band · <span>Vorzimmer</span></b><time translate="no"></time><p translate="no"></p></div></div>
+      </section>
+      <details>
+        <summary id="releaseStatus" translate="no"></summary>
+        <ol translate="no"></ol>
+      </details>
+    </article>
+    <div id="releaseActions">
+      <small id="releaseMessage" role="status" translate="no"></small>
+      <div class="registry-actions"><button id="laterRelease">Später</button><button id="applyRelease" class="primary-action">Update einspielen</button></div>
     </div>
   </dialog>
   <dialog id="posterView" aria-label="Factory Tycoon Deluxe">
