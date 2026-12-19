@@ -94,7 +94,10 @@ def play(browser, width, out):
         s.autoOrder=s.talks=false
         s.skills.push(9)
         s.stock[9]=s.stock[s.product]=200
-        for(let i=0;i<3;i++) hire(s,0)
+        for(const job of lineJobs) {
+            Object.assign(s.applicants[0],{job,trait:0})
+            hire(s,0)
+        }
         const machine=installBuilding(s,footprint('finish-wood',8,8,0))
         const table=installBuilding(s,footprint('bench',9,5,0))
         if(!commission(s,machine,table,9)) throw Error('missing line')
@@ -102,7 +105,8 @@ def play(browser, width, out):
         s.job.price=12
         s.autoBuy=true
         for(let i=0;i<16000&&!paidDuoProgress(s,true);i++) {
-            if(!s.lines[0].remaining) Object.assign(s.contracts[9],{qty:24,price:12})
+            if(!s.lines[0].remaining&&!s.orderQueue.length&&!s.freight?.length)
+                selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
             tick(s)
         }
     """)

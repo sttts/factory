@@ -752,6 +752,7 @@ function render(s,now=performance.now()) {
   ctx.setTransform(c.scale*ratio,0,0,c.scale*ratio,c.x*ratio,c.y*ratio)
   hits.length=0
   drawFactory(s)
+  if(lanePreview) drawLanePreview(s)
   if(briefingFocus) drawBriefingSite(now)
   drawPayments(s,now)
 }

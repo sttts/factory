@@ -107,8 +107,8 @@ function pairGrowthAdvice(s,goal,card) {
         next=step.tip
         actions=[step.action,...actions]
       } else if(!other&&id!=null) {
-        next=finishBudget(s,id)?'Plane die Fertigung für '+products[id].name+'. Die zweite Linie nimmt selbst Aufträge an.':
-          'Wähle für die Hauptlinie einen Auftrag über '+products[id].name+'. Die zweite Linie nimmt selbst Aufträge an.'
+        next=finishBudget(s,id)?'Plane die Fertigung für '+products[id].name+'. Nimm dann einen passenden Auftrag an.':
+          'Nimm einen Auftrag über '+products[id].name+' an. Wähle die Linie im Auftragsbuch.'
       }
       return show(main+extra+'<b class="growth-match">Noch nicht parallel verpackt</b>',next,actions,
         'Ein zweiter Packtisch ist schön. Besonders, wenn man ihn nicht nur zum Ablegen des ersten Auftrags benutzt.')

@@ -420,6 +420,9 @@ def play(engine, width, height):
             s.job=null
             selectOrder(s,{...s.contracts[1],qty:60})
             s.delivered=12
+
+            // Reserve the existing crew to exercise the vacancy and application routes.
+            for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
             s.money=83
             s.stock[1]=100
             s.purchase=null

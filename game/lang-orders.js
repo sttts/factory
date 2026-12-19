@@ -190,3 +190,31 @@ boardPage:1|Blättert zur nächsten Produktgruppe im Markt.|Show the next page o
 boardList|Zurück zum Vergleich mit denselben Filtern.|Return to the comparison with the same filters.|Retourne au comparatif avec les mêmes filtres.|Torna al confronto mantenendo i filtri.|Vuelve a la comparación con los mismos filtros.|フィルターを維持して比較に戻ります。|保留当前筛选条件，返回对比列表。
 boardClear|Löscht Suchbegriff und Filter und zeigt wieder den ganzen Markt.|Clear search and filters to show the full market.|Efface la recherche et les filtres pour afficher tout le marché.|Cancella ricerca e filtri per mostrare tutto il mercato.|Borra la búsqueda y los filtros para ver todo el mercado.|検索と絞り込みを解除して市場全体を表示します。|清除搜索和筛选条件，显示整个市场。
 `)
+
+registerLocale(`
+Personaleinsatz|Staffing|Affectations|Assegnazioni|Asignaciones|人員配置|人员调度
+Springer|Floater|Renfort mobile|Jolly|Volante|応援要員|机动岗
+Einsatz|Assignment|Affectation|Assegnazione|Asignación|担当|分配
+Einsatz ändern|Change assignment|Modifier l’affectation|Cambia assegnazione|Cambiar asignación|担当を変更|更改分配
+Wechseln ›|Transfer ›|Muter ›|Trasferisci ›|Trasladar ›|異動 ›|调动 ›
+Ändern ›|Change ›|Modifier ›|Modifica ›|Cambiar ›|変更 ›|更改 ›
+Werk|Plant|Usine|Stabilimento|Planta|工場|工厂
+Werk wechseln|Transfer to plant|Changer d’usine|Cambia stabilimento|Cambiar de planta|工場を異動|调往其他工厂
+Neues Werk|New plant|Nouvelle usine|Nuovo stabilimento|Nueva planta|異動先|目标工厂
+Beruf und Erfahrung bleiben. Der Einsatz beginnt als Springer.|Keeps the same trade and experience. Starts as a floater.|Le métier et l’expérience sont conservés. Arrivée en renfort mobile.|Mansione ed esperienza restano. Inizio come jolly.|Conserva el oficio y la experiencia. Empieza como volante.|職種と経験を引き継ぎ、応援要員として勤務します。|保留工种和经验，以机动岗开始工作。
+Linien|Lines|Lignes|Linee|Líneas|ライン|产线
+Nach der Fahrt|After the trip|Après le trajet|Dopo il viaggio|Tras el viaje|運搬が終わり次第|本趟结束后
+Alle erreichbaren Linien, auch künftige.|All reachable lines, including future ones.|Toutes les lignes accessibles, même à venir.|Tutte le linee raggiungibili, anche future.|Todas las líneas accesibles, incluidas las futuras.|今後増えるラインも含め、行ける場所すべて。|所有能到达的产线，包括新建产线。
+Alle Linien besetzt|All lines covered|Toutes les lignes sont couvertes|Tutte le linee coperte|Todas las líneas cubiertas|全ラインに配置済み|所有产线均已配备人员
+Linien wählen|Select lines|Choisir les lignes|Scegli le linee|Elegir líneas|ラインを選択|选择产线
+Linie wählen|Choose line|Choisir la ligne|Scegli la linea|Elegir línea|ラインを指定|指定产线
+gewählt|selected|sélectionnées|selezionate|elegidas|選択中|已选
+Wartet auf|Waiting for|En attente de|In attesa di|Espera a|待機中|正在等待
+Maschine fehlt|Machine missing|Machine manquante|Manca la macchina|Falta la máquina|機械が不足|缺少设备
+Fest zugewiesen|Reserved|Réservée|Riservata|Reservada|固定|已固定
+Automatisch|Automatic|Automatique|Automatico|Automático|自動|自动
+Auftrag nicht mehr auf der Warteliste.|This order has left the queue.|La commande a quitté la file.|L’ordine non è più in coda.|El pedido ya no está en la cola.|この注文は待ち行列を離れました。|此订单已离开队列。
+Laufender Monat|This month|Mois en cours|Questo mese|Mes actual|今月|本月
+Arbeit|Work|Travail|Lavoro|Trabajo|作業|工作
+Weg|Walking|Marche|Spostamenti|Desplazamiento|移動|行走
+`)

@@ -341,6 +341,8 @@ function openPanel(id,subject) {
     if(subject==='queued') win.expandedOrder=null
   }
   if(id==='prepare') win.preparedLot=subject
+  if(['staffScope','staffTransfer','lineOrder'].includes(id)) win.draft=subject
+  if(id==='staffing'&&subject) {win.trade=subject;win.staffPage=0}
   if(id==='parts') win.partAdvice=subject
   if(id==='labMachines') {
     win.machineOffer=subject

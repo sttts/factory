@@ -32,7 +32,7 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Bauteile',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={staffing:'Personaleinsatz',staffScope:'Personaleinsatz',staffTransfer:'Werk wechseln',lineOrder:'Linie wählen',groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Bauteile',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
@@ -40,6 +40,9 @@ function networkPanel(id,s,win) {
   if(id==='groupDesk') return groupPanel(s,win?.groupPage)
   if(id==='land') return landPanel(s)
   if(id==='management') return managementPanel(s,win)
+  if(id==='staffing') return shiftRoster(s,win)
+  if(id==='staffScope'||id==='staffTransfer') return staffEditor(s,win)
+  if(id==='lineOrder') return lineReservation(s,win)
   if(id==='invest') return investmentPanel(s)
   if(id==='component') return componentPanel(s)
   if(id==='rail') return railPanel(s)
@@ -1012,6 +1015,7 @@ function networkAction(s,command,arg,win) {
     boycottAction(s,win,command,arg)
     return true
   }
+  if(staffingAction(s,command,arg,win)||lineOrderAction(s,command,arg,win)) return true
   if(fleetAction(s,command,arg,win)||groupAction(s,command,arg,win)||managementAction(s,command,arg,win)) return true
   if(landAction(s,command,arg)||railAction(s,command,arg,win)||industryAction(s,command,arg,win)) return true
   const p=plantAt(s,siteIndex)

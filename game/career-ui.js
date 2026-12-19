@@ -113,7 +113,8 @@ function parallelAdvice(s,goal,card) {
     const building=line.buildUntil>s.time
     const status=building?'Im Bau · '+countdown(line.buildUntil-s.time)+' s':line.state
     const info=row(products[line.product].name,status)+row('Besetzung',lineHeadcount(line)+' / 3')
-    const actions=missingLineJob(line)?[crew,inspect,shop]:[inspect,shop]
+    const offer=!building&&!line.remaining&&!s.orderQueue.some(o=>(o.routeLine==null||o.routeLine===line.id)&&compatibleRoute(s,o,line))
+    const actions=missingLineJob(line)?[crew,inspect,shop]:offer?[button('Angebot ansehen','reviewOffer:'+line.product),inspect]:[inspect,shop]
     return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
   }
   const removed=s.presses.findIndex(p=>p.removed)
@@ -130,8 +131,8 @@ function parallelAdvice(s,goal,card) {
   // Planning is free. A financial warning changes the next action, never the chosen product.
   const plan=button('Fertigungslinie planen','followGoal:parallel')
   const team=room?crew:shop
-  if(need==='land') return show('Für drei weitere Arbeitsplätze brauchst du mehr Platz.',[link('Bauland','land'),plan])
-  if(need==='staff') return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
+  if(need==='land') return show('Für die offenen Stellen brauchst du mehr Platz.',[link('Bauland','land'),plan])
+  if(need==='staff') return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
     [team,plan])
   if(need==='pair') return show(expansionChecks.pair[1],[plan,pairedOrderAction(s)])
   if(need==='demand'||need==='profit') return show(need==='demand'?expansionChecks.demand[1]:
@@ -146,7 +147,7 @@ function parallelAdvice(s,goal,card) {
       expansionChecks[need][1],second&&loss?[link('Kassenbuch','account'),plan]:[plan,step.action])
   }
   if(second) return show('Prüfe, wie die zweite Linie in die Halle passt. Erst der Bauauftrag kostet Geld.',[plan,link('Kassenbuch','account')])
-  return show('Die neue Linie arbeitet parallel. Sie braucht drei Leute und einen eigenen Packtisch.',
+  return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
     [plan,team,link('Zahlungskalender','cash')])
 }
 

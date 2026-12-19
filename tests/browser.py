@@ -244,6 +244,7 @@ def run(engine):
             addBuilding(s,footprint('press',8,7,0))
             addBuilding(s,footprint('bench',10,7,0))
             commission(s,s.objects.find(o=>o.type==='press'))
+            selectOrder(s,{...marketLot(s,0),routeLine:s.lines.at(-1).id})
             for(let i=0;i<7200;i++) tick(s)
             render(s)
             updateUI(true)

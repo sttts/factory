@@ -153,3 +153,59 @@
   .proposal-step { gap:5px; font-size:13px }
   .window .proposal :is(.group,.proposal-step) button { min-height:40px; padding-inline:5px }
 }
+
+/* The number links a physical production line to the same equipment on the floor. */
+.window:is(.staffScope,.staffTransfer,.staffing,.lineOrder) { width:min(364px,96vw); overflow-wrap:anywhere }
+.shift-head, .shift-modes, .lane-popup footer, .lane-popup section>b, .order-routing:not(:empty) {
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap
+}
+.shift-head { flex-wrap:nowrap; margin:0 0 9px; font-size:15px; font-weight:600 }
+.shift-head .mug { width:56px; height:60px; object-fit:cover; margin:0; flex:none }
+.shift-head b { font-size:18px }
+.shift-head small { display:block; color:#075952; margin-top:3px }
+.staffing .content>section { background:#fffbee; padding:8px; border:1px solid #97714c; border-radius:6px; margin-block:7px }
+.staffing .content small { font-size:12px }
+.shift-meter { display:flex; height:9px; border:1px solid var(--ink); margin:4px 0 8px; border-radius:3px; overflow:hidden }
+.shift-meter i { background:#168c73 }
+.shift-meter i:nth-child(2) { background:#68bad1 }
+.shift-meter i:last-child { background:#e2c89d }
+.shift-modes { gap:5px; margin-bottom:9px }
+.window .shift-modes button { flex:1 1 26%; padding:4px; font-size:14px; min-height:34px }
+.lineOrder .shift-modes button { flex-basis:100% }
+.window :is(.shift-warning,.shift-good) { font-size:14px; font-weight:700; color:#8d3f0b; margin:8px 0 }
+.window .shift-good { color:#045e51 }
+.order-routing:not(:empty) { grid-column:1/-1; justify-content:space-between; padding:5px 7px; border-top:1px dashed #b49b6a; font-size:13px }
+.order-routing span:first-child { flex:1 }
+.window .order-routing button { font-size:13px }
+.lane-tag,.lane-grid span {
+  display:inline-grid; place-items:center; min-width:25px; padding:0 3px; height:25px; font:bold 14px/1 "Trebuchet MS",system-ui,sans-serif;
+  color:#fff; vertical-align:middle; border-radius:6px; border:1.5px solid var(--ink); background:var(--lane);
+  box-shadow:inset 0 2px #ffffff5c,inset 0 -3px #13273c33,0 1px #172a3d45
+}
+.lane-tag:hover { outline:2px solid var(--lane); outline-offset:1px }
+.lane-tag+.lane-tag { margin-left:3px }
+.window .lane-select, .window select[data-roster] { width:100%; min-height:44px; margin-top:2px; padding:5px 8px; background:#fffdf1; font-size:16px }
+.window .lane-select { display:flex; align-items:center; gap:5px; flex-wrap:wrap }
+.lane-select .lane-tag { min-width:30px; height:30px; font-size:16px; margin:0 }
+.lane-select em { margin-left:auto; font-style:normal; color:#145266 }
+.lane-popup { background:#fff9e8; border:2px solid var(--ink); border-radius:7px; box-shadow:2px 3px #17334d4d; margin-top:4px }
+.lane-popup>div { max-height:min(35dvh,310px); overflow:auto; padding:0 8px 11px; overscroll-behavior:contain }
+.lane-popup section+section { margin-top:10px; border-top:1px solid #ae9063 }
+.lane-popup section>b { padding:5px 0; font-size:14px }
+.lane-popup img { width:32px; height:29px; object-fit:contain; border:0 }
+.lane-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(39px,1fr)); gap:7px }
+.lane-grid label { position:relative; cursor:pointer }
+.lane-grid input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; margin:0 }
+.lane-grid span { width:100%; height:42px; font-size:17px }
+.lane-grid input:not(:checked)+span { background:color-mix(in srgb,var(--lane) 7%,#fffdf4); color:var(--lane); border:2px solid }
+.lane-grid input:checked+span::after,.lane-grid label>b { position:absolute; right:-2px; bottom:-2px; background:#fffdf4; color:var(--ink); border:1px solid; border-radius:4px; padding:1px 3px; font-size:13px }
+.lane-grid input:checked+span::after { content:'✓' }
+.lane-grid label>b { color:#952e11; background:#ffdf8a }
+.lane-grid label:is(:hover,:focus-within) span { outline:2px solid var(--lane); outline-offset:1px }
+.lane-popup footer { justify-content:space-between; font-weight:700; color:#065b52; border-top:1px solid #ae9063; padding:6px; font-size:14px }
+@media (pointer:coarse) {
+  .window .shift-modes button,.lane-grid span,.window .lane-popup footer button { min-height:42px }
+}
+.order-lanes { display:grid; gap:4px; margin-block:5px; font-size:14px; text-align:left }
+.window .shift-modes button[aria-pressed=true] { background:#145266; color:#fff }
+.window .lane-popup footer button { border-radius:5px; border:2px solid var(--ink); padding:4px 10px }

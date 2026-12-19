@@ -51,7 +51,7 @@ function openDeal(item) {
   if(panel==='plant'&&key.startsWith('rival:')&&boycottAt(state,plantAt(state,id))) return showRival(id)
   if(panel==='plant') return visitSite(id)
   if(panel==='object') {
-    selected=state.objects.find(o=>o.type==='press'&&o.lineId===id)
+    selected=lineMachine(state,id)
     if(!selected) return
   }
   openPanel(panel)
@@ -284,7 +284,11 @@ function orderSupplyDiagram(rows) {
 // Use the very order that won the urgency comparison, even if it is waiting on a different line.
 function orderDiagram(s,item) {
   const {entry,race,margin,product}=item
-  const stock=item.supply?orderSupplyDiagram(item.supply):''
+  const lanes=item.key==='order'&&s.lines.length?orderEntries(s).filter(e=>e.stage!=='queued'):[]
+  const summary=lanes.length?'<div class="order-lanes">'+lanes.slice(0,4).map(e=>
+    '<span>'+laneBadge(e.line||0)+' '+tr(products[e.order.product].name)+' '+e.done+' / '+e.order.qty+'</span>').join('')+
+    (lanes.length>4?'+'+(lanes.length-4):'')+'</div>':''
+  const stock=summary+(item.supply?orderSupplyDiagram(item.supply):'')
   if(race?.load!=null) {
     const clock=dealClock(Math.abs(margin))
     const result=margin<=0?'! '+tr('Verzug')+' '+clock:
@@ -866,7 +870,9 @@ function orderRow({order,stage,line}) {
       '</div><small class="order-effect"></small>'
   }
   detail.prepend(document.createElement('div'))
-  row.append(detail)
+  const track=document.createElement('div')
+  track.className='order-routing'
+  row.append(track,detail)
   return row
 }
 
@@ -975,7 +981,7 @@ function refreshOrders(win,s) {
   const list=win.querySelector('#orderRows'),entries=orderEntries(s)
   const search=win.querySelector('.order-tools input')
   if(win.orderQuery!==undefined&&search.value!==win.orderQuery) search.value=win.orderQuery
-  const compact=entries.length<5&&!search.value
+  const compact=!s.lines.length&&entries.length<5&&!search.value
   win.querySelector('.order-tools').hidden=compact
   if(compact) win.orderStage='all'
   const stage=win.orderStage||'all'
@@ -1018,6 +1024,7 @@ function refreshOrders(win,s) {
     const side=entry.line&&s.lines.find(l=>l.id===entry.line)
     const forecast=showOrderForecast(win,s,row,entry,side?sideLoadPlan(s,side):plan,bonus,n,swaps)
     renderOrderRow(row,entry,n,bonus?.plan||plan,figures,forecast,bonus)
+    updateOrderSection(row.querySelector('.order-routing'),s.lines.length?laneStatus(s,entry,plan):'')
     row.firstElementChild.setAttribute('aria-expanded',String(expanded))
     const detail=row.querySelector('.order-detail')
     detail.hidden=!expanded

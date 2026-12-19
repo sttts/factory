@@ -250,7 +250,7 @@ function bidCalculation(s,e) {
 
 function missingPlant(s,id) {
   const needed=[]
-  if(finishInvestment(s,id)) {
+  if(finishInvestment(s,id)&&!saleMachine(s,id)) {
     if(usesFoundingLine(s,id)) needed.push(...s.presses.filter(p=>p.removed).map(p=>p.name))
     else needed.push(buildables[finishType(id)][0])
   }
@@ -295,7 +295,7 @@ function productMargin(s,id) {
 
 // Test the intended product even when the previous order still uses clean sheet metal.
 function needsExtraction(s,id) {
-  const p=usesFoundingLine(s,id)?s.presses[0]:installedFinish(s,id)
+  const p=usesFoundingLine(s,id)?s.presses[0]:saleMachine(s,id)
   if(!p||!products[id].exhaust||p.removed) return false
   const active=climateSources(s).filter(a=>a.p!==p)
   return exhaustMap(s,[...active,{p,dirty:true}]).leaks.includes(p)
@@ -303,7 +303,7 @@ function needsExtraction(s,id) {
 function launchText(s,id) {
   const job=s.contracts[id]
   const available=job&&!quoteTaken(s,job)?1:0
-  const source=installedFinish(s,id)
+  const source=saleMachine(s,id)
   const tools=usesFoundingLine(s,id)?s.presses:source?[source,source]:[]
   const ready=tools.filter((p,i)=>!p.removed&&p.health>0&&!p.service&&!(p.buildUntil>s.time)&&employee(s,i)).length
   const current='Angebote · '+available+' · Maschinen · '+ready+' / 2'
@@ -359,7 +359,7 @@ function preparation(s,id) {
   const estimate=orderCost(s,s.contracts[id])
   const {buy}=estimate.plan
   const cash=startFunds(s,id,estimate)+(estimate.plan.investment??finishBudget(s,id))
-  const source=installedFinish(s,id)
+  const source=saleMachine(s,id)
   const names=usesFoundingLine(s,id)?s.presses.map(p=>p.name):[buildables[finishType(id)][0]]
   const press=!usesFoundingLine(s,id)?(source?row(names[0],machineReadiness(s,source,s.product===id&&s.job)):row(names[0],'Nicht vorhanden')):s.presses.map((o,i)=>row(link(names[i],'press'+i),machineReadiness(s,o,!!s.job&&!s.finishRun)+
     (o.removed?' · '+mark(o.cost):''))).join('')
@@ -376,7 +376,7 @@ function preparation(s,id) {
     (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
     (buy?group(button('Einkauf','supplyFor:'+id)):'')+
     parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
-    (products[id].exhaust?row(names[0]+' · Abgase',finishInvestment(s,id)?'Abluftanlage planen':
+    (products[id].exhaust?row(names[0]+' · Abgase',!source&&finishInvestment(s,id)?'Abluftanlage planen':
       needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen',source?'planAir:'+id:'planAir'):'✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
       machineRoutes(id)+
@@ -413,11 +413,13 @@ function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
   const checks=[]
   const add=(ready,name,detail,label,action)=>checks.push({ready,name,detail,label,action})
   const base=usesFoundingLine(s,id)
-  const machine=installedFinish(s,id)
+  const machine=plan.track?lineMachine(s,plan.track):saleMachine(s,id)
   const tools=base?s.presses:machine?[machine]:[]
   const line=base?s.presses.map(o=>o.name).join(' + '):buildables[finishType(id)][0]
   const {investment,balance}=budget
-  const staff=s.posts.filter(n=>n!==null).length
+  const side=s.lines.find(l=>l.id===plan.track)
+  const posts=side?nextLineCrew(s,side,id):s.posts
+  const staff=posts.filter(n=>n!=null).length
 
   // Having the research alone does not provide a production cell, a dock or an operator.
   const known=s.skills.includes(id)
@@ -442,7 +444,7 @@ function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
     const detail=(order.qty-left)+' / '+order.qty+(left?' · '+tr(source):'')
     add(!left||make||s.network.buyParts,recipeInputName(id,type),detail,'Vorfertigung','proposalParts:'+id)
   }
-  add(staff===s.posts.length,'Personal',staff+' / '+s.posts.length,staff<s.posts.length?'Einstellen':'','panel:hire')
+  add(staff===posts.length,'Personal',staff+' / '+posts.length,staff<posts.length?'Einstellen':'','panel:hire')
   if(products[id].exhaust) {
     const ready=!!tools.length&&!tools[0].removed
     const leak=ready&&needsExtraction(s,id)
@@ -577,18 +579,20 @@ function currentTerms(s,id) {
   return seen.get(id)===s.contracts[id]&&!proposalChanged(s,id)
 }
 function offerActions(s,id,taken,loss=false) {
-  const queued=s.job||s.orderQueue.length
   const o=s.contracts[id]
-  const action=o.declined?tradeCopy.declined:taken?'Angenommen':s.orderQueue.length?'In Warteliste aufnehmen':
+  const free=!taken&&s.lines.length&&lineChoices(s,o).find(q=>q.free)
+  const queued=!free&&(s.job||s.orderQueue.length)
+  const action=o.declined?tradeCopy.declined:taken?'Angenommen':queued&&s.orderQueue.length?'In Warteliste aufnehmen':
     queued?'Als nächsten Auftrag annehmen':'Jetzt annehmen'
   const spot=button('Tagespreis · 24 × '+unitMark(s.prices[id]),'spot:'+id)
   if(!currentTerms(s,id)) return {main:group(button('Konditionen geändert · Prüfen','reviewTerms:'+id))}
   const accept=button(loss&&!taken&&!o.declined?'Trotzdem annehmen':action,'accept:'+id,taken||o.declined)
   const decline=o.requestKey&&!taken&&!o.declined?button(tradeCopy.decline,'declineQuote:'+id):''
   return {
-    main:(queued&&!taken&&!o.declined?additionalOrder(s,o)+'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
+    main:(free&&!o.declined?row('Linie',laneBadge(free.id)+' '+lineLabel(free.id)):'')+
+      (queued&&!taken&&!o.declined?additionalOrder(s,o)+'<small>Die Lieferfrist läuft ab Annahme.</small>':'')+
       group(taken||o.declined?'':button('Vorhaben ansehen','prepare:'+id),accept,taken||o.declined?spot:''),
-    more:group(taken||o.declined?'':spot,decline,taken?button('Warteliste zeigen','orderList:queued'):'',
+    more:group(taken||o.declined?'':spot,decline,taken?button('Auftragsbuch','orderList:all'):'',
       taken||o.declined?button('Produktion vorbereiten','prepare:'+id):'')
   }
 }

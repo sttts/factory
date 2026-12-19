@@ -237,6 +237,7 @@ jobs:
         if: matrix.suite == 'staff'
         run: |
           python tests/staff-desk.py --all
+          python tests/shared-lines.py
           python tests/pay.py
           python tests/raises.py --all
           python tests/union.py

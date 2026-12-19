@@ -313,6 +313,7 @@ def play(engine, width, height):
             s.skills.push(1)
             for(let i=0;i<3;i++) hire(s,0)
             if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('missing line')
+            selectOrder(s,{...marketLot(s,0),routeLine:s.lines[0].id})
             for(let i=0;i<3500&&(!s.lastBill||!s.lines[0].done);i++) tick(s,.1,false)
             noteAchievement(s,'chapter1')
             noteAchievement(s,'chapter2')

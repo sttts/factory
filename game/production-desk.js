@@ -38,7 +38,7 @@ function boardScope(s,win) {
   })
   const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
     '<b>'+(win.deskTab==='summary'?sampleImage(s.product,false):'')+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
-  return '<div class="desk-scope">'+button('Stammwerk','panel:groupDesk')+select+'</div>'
+  return '<div class="desk-scope">'+button('Stammwerk','panel:groupDesk')+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+select+'</div>'
 }
 
 function setDeskPage(s,win,tab,scope=win.scope,period) {

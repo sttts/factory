@@ -1,0 +1,311 @@
+'use strict'
+
+// Line 0 is the founding workshop. The colour belongs to the physical line, even after retooling.
+const lanePaint=['#125364','#05736e','#1765ba','#ac325e','#65771d','#7540b5','#885438','#ba4d05','#036e8b','#ad3833','#424b96','#866107','#187044']
+function laneColour(id) { return lanePaint[id?1+(id-1)%(lanePaint.length-1):0] }
+function laneNumber(id) { return id||tr('Hauptlinie').slice(0,1).toUpperCase() }
+function laneBadge(id) {
+  return '<span class="lane-tag" style="--lane:'+laneColour(id)+'" data-lane="'+id+'" title="'+lineLabel(id)+'">'+laneNumber(id)+'</span>'
+}
+function laneTags(ids) {
+  if(!ids.length) return tr('Linien wählen')
+  return ids.length<=4?ids.map(laneBadge).join(''):ids.slice(0,3).map(laneBadge).join('')+'<b>+'+(ids.length-3)+'</b>'
+}
+function shiftLines(s) { return [{id:0,product:s.product},...s.lines] }
+function staffSite(s,id) { return id?properName(siteFor(plantAt(s,id)).name):tr('Stammwerk') }
+function scopeLabel(scope) {
+  return scope?.lines?laneTags(scope.lines):scope?tr(products[scope.product].name):tr('Springer')
+}
+function staffPlacement(s,w) {
+  if(!shiftTrade(w)) return ''
+  const transfer=managementSites(s).length>1?button('Wechseln ›','staffTransfer:'+w.serial):''
+  const edit=w.plantId?'':button('Ändern ›','staffScope:'+w.serial)
+  return row('Werk',staffSite(s,w.plantId)+' '+transfer)+row('Einsatz',scopeLabel(w.assignment)+' '+edit)+
+    (w.pendingScope!==undefined?row('Nach der Fahrt',w.pendingPlant?staffSite(s,w.pendingPlant):scopeLabel(w.pendingScope)):'')
+}
+function staffingHead(s,w,editing=false) {
+  return '<div class="shift-head">'+personnelFace(w,s)+'<div><b>'+properName(w.name)+'</b><br>'+tr(shiftTrade(w))+' · '+
+    staffSite(s,w.plantId)+'<small>'+(editing?tr('Bisher')+' · ':'')+scopeLabel(w.assignment)+'</small></div></div>'
+}
+function shiftMeter(s,w) {
+  const log=w.activityLog
+  if(log?.month!==s.month) return ''
+  const n=log.work+log.walk+log.wait
+  if(!n) return ''
+  const items=[['Arbeit',log.work],['Weg',log.walk],['Wartezeit',log.wait]]
+  return '<small>'+tr('Laufender Monat')+' · '+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/n)+' %').join(' · ')+
+    '</small><div class="shift-meter">'+items.map(([,v])=>'<i style="flex:'+v+'"></i>').join('')+'</div>'
+}
+function shiftRoster(s,win) {
+  const jobs=[...lineJobs,'Instandhaltung']
+  const trade=win.trade||jobs[2]
+  const workers=s.workers.filter(w=>shiftTrade(w)===trade&&!w.plantId)
+  const lanes=shiftLines(s)
+  const page=Math.min(win.staffPage||0,Math.max(0,Math.ceil(workers.length/8)-1))
+  const list=workers.slice(page*8,page*8+8).map(w=>{
+    const ids=lanes.filter(l=>coversLine(w,l.id,l.product)).map(l=>l.id)
+    const here=w.lineId?lineLabel(w.lineId):w.onDuty===false?staffAbsence(w):w.agent?.task||lineLabel(0)
+    return '<section>'+staffingHead(s,w)+row('Linien',ids.length?laneTags(ids):'–')+
+      row('Jetzt',here)+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
+  }).join('')
+  const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversLine(w,l.id,l.product)))
+  return '<div class="shift-modes">'+jobs.map((j,i)=>boardSwitch('staffTrade:'+i,j,trade===j)).join('')+'</div>'+
+    (gaps.length?'<p class="shift-warning">⚠ '+tr('Unbesetzt')+' '+gaps.map(l=>laneBadge(l.id)).join(' ')+'</p>':'')+
+    (list||button('Bewerbungen','panel:hire'))+
+    (workers.length>8?group(button('‹','staffPage:'+(page-1),!page),button('›','staffPage:'+(page+1),8*(page+1)>=workers.length)):'')
+}
+function selectedScope(draft) {
+  return draft.mode==='product'?{product:draft.product}:draft.mode==='lines'?{lines:draft.ids}:null
+}
+function rosterGaps(s,w,scope,plant) {
+  const pool=lineStaff(s).filter(a=>a!==w&&shiftTrade(a)===shiftTrade(w))
+  return shiftLines(s).filter(l=>!coversLine({assignment:scope,plantId:plant},l.id,l.product)&&
+    !pool.some(a=>coversLine(a,l.id,l.product)))
+}
+function placementStatus(s,w,gaps) {
+  if(!lineJobs.includes(shiftTrade(w))) return ''
+  if(!gaps.length) return '<p class="shift-good">✓ '+tr('Alle Linien besetzt')+'</p>'
+  return '<p class="shift-warning">⚠ '+tr(shiftTrade(w))+' · '+tr('Unbesetzt')+' '+gaps.map(laneBadge).join(' ')+'</p>'
+}
+function selectLanes(s,draft,gaps) {
+  const groups=new Map()
+  for(const l of shiftLines(s)) {
+    if(!groups.has(l.product)) groups.set(l.product,[])
+    const checked=draft.ids.includes(l.id)
+    groups.get(l.product).push('<label data-lane="'+l.id+'" style="--lane:'+laneColour(l.id)+'"><input type="checkbox" '+
+      'aria-label="'+lineLabel(l.id)+'" value="'+l.id+'"'+(checked?' checked':'')+'><span>'+laneNumber(l.id)+'</span>'+
+      (gaps.includes(l.id)?'<b>!</b>':'')+'</label>')
+  }
+  const options=[...groups].map(([product,tiles])=>'<section><b>'+sampleImage(product,false)+tr(products[product].name)+
+    '</b><div class="lane-grid">'+tiles.join('')+'</div></section>').join('')
+  return '<button class="lane-select" aria-expanded="'+draft.open+'" data-action="lanePopup" data-lanes="'+draft.ids.join(',')+'">'+
+    tr('Linien')+laneTags(draft.ids)+'<em>'+(draft.open?'▴':'▾')+'</em></button>'+
+    (draft.open?'<div class="lane-popup"><div>'+options+'</div><footer>✓ '+draft.ids.length+' / '+(s.lines.length+1)+
+      ' '+tr('gewählt')+button('Fertig','laneDone')+'</footer></div>':'')
+}
+function staffEditor(s,win) {
+  const d=win.draft,w=s.workers.find(a=>a.serial===d?.serial)
+  if(!w||!shiftTrade(w)) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
+  const scope=selectedScope(d),transfer=win.dataset.kind==='staffTransfer'
+  const gaps=rosterGaps(s,w,scope,d.plant).map(l=>l.id)
+  let body
+  if(transfer) {
+    const sites=managementSites(s)
+    const options=sites.filter(id=>id!==(w.plantId||0)).map(id=>'<option value="'+id+'"'+(d.plant===id?' selected':'')+'>'+staffSite(s,id)+'</option>')
+    const role=shiftTrade(w),at=plantTrades(s,d.plant).has(role)
+    const loss=w.plantId&&!s.workers.some(a=>a!==w&&a.plantId===w.plantId&&shiftTrade(a)===role)
+    body='<label>'+tr('Neues Werk')+'<select data-roster="plant">'+options.join('')+'</select></label>'+
+      paragraph('Beruf und Erfahrung bleiben. Der Einsatz beginnt als Springer.')+
+      (w.plantId?(loss?row(staffSite(s,w.plantId),'−5 %'):''):placementStatus(s,w,gaps))+
+      (d.plant?row('Kapazität',at?'±0 %':'+5 %'):row('Einsatz',tr('Springer')))
+  } else {
+    const modes=[['all','Springer'],['product','Produkt'],['lines','Linien']]
+    body='<div class="shift-modes">'+modes.map(([key,label])=>boardSwitch('staffMode:'+key,(d.mode===key?'✓ ':'')+tr(label),d.mode===key)).join('')+'</div>'
+    if(d.mode==='all') body+=paragraph('Alle erreichbaren Linien, auch künftige.')
+    if(d.mode==='product') body+='<select data-roster="product" aria-label="'+tr('Produkt')+'">'+s.skills.map(id=>
+      '<option value="'+id+'"'+(id===d.product?' selected':'')+'>'+tr(products[id].name)+'</option>').join('')+'</select>'
+    if(d.mode==='lines') body+=selectLanes(s,d,gaps)
+    if(!d.open) body+=placementStatus(s,w,gaps)
+  }
+  const disabled=!validScope(s,scope)||transfer&&(!managementSites(s).includes(d.plant)||d.plant===(w.plantId||0))
+  return staffingHead(s,w,true)+body+(d.open?'':(onLineTrip(s,w)?paragraph('Nach der Fahrt'):'')+
+    group(button('Abbrechen','cancelStaff'),button('Übernehmen','applyStaff',disabled)))
+}
+function openStaffDraft(s,command,w) {
+  if(!w) return
+  const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
+  const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
+    product:scope?.product??s.product,open:false}
+  if(command==='staffTransfer') {
+    draft.mode='all'
+    draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))
+  }
+  openPanel(command,draft)
+}
+function staffingAction(s,command,arg,win) {
+  const d=win.draft
+  switch(command) {
+    case 'staffFor': openPanel('staffing',arg);break
+    case 'staffTransfer':
+    case 'staffScope': openStaffDraft(s,command,s.workers.find(w=>w.serial===+arg));break
+    case 'staffTrade': win.trade=[...lineJobs,'Instandhaltung'][+arg];win.staffPage=0;break
+    case 'staffPage': win.staffPage=+arg;break
+    case 'staffMode': d.open=false;d.mode=arg;break
+    case 'lanePopup': d.open=!d.open;break
+    case 'laneDone': d.open=false;break
+    case 'cancelStaff': act(win,'close');break
+    case 'applyStaff': {
+      const w=s.workers.find(a=>a.serial===d.serial)
+      if(assignScope(s,w,selectedScope(d),d.plant)) act(win,'close')
+      break
+    }
+    default:return false
+  }
+  return true
+}
+
+// A blocked driver is a person the player can find. An empty post needs a different remedy.
+function laneStatus(s,{stage,order,line},plan) {
+  const queued=stage==='queued'
+  const id=queued?order.routeLine??plan.track:line||0
+  const badge=laneBadge(id)+' '+lineLabel(id)
+  if(queued) return '<span>'+badge+' · '+tr(order.routeLine==null?'Automatisch':'Fest zugewiesen')+'</span>'+
+    button('Linie wählen','chooseLane:'+order.lotId)
+  if(stage==='pickup') return badge
+  const l=line&&s.lines.find(l=>l.id===line)
+  const needed=l?l.crew.find((serial,i)=>serial!=null&&sideDemand(s,l,i)&&
+    !s.workers.some(w=>w.serial===serial&&w.lineId===line&&atStation(w.agent))):
+    [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w))?.serial
+  const waiting=s.workers.find(w=>w.serial===needed)
+  const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||'In Produktion')
+  const trade=waiting?shiftTrade(waiting):l?missingLineJob(l):undefined
+  return '<span>'+badge+' · '+reason+'</span>'+button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')
+}
+function lineReservation(s,win) {
+  const {order,id}=win.draft
+  if(!s.orderQueue.includes(order)) return paragraph('Auftrag nicht mehr auf der Warteliste.')
+  const base=scheduleOrders(s)
+  const copy={...order,routeLine:id}
+  const trial=scheduleOrders(s,s.orderQueue.map(o=>o===order?copy:o))
+  const plan=trial.get(copy)
+  const risk=s.orderQueue.filter(o=>o!==order&&!base.get(o).late&&(trial.get(o).late||trial.get(o).issue&&!base.get(o).issue))
+  const choices=lineChoices(s,order)
+  const available=id==null||choices.some(q=>q.id===id)
+  const cards=shiftLines(s).map(l=>{
+    const option=choices.find(q=>q.id===l.id)
+    const reason=!option?'Maschine fehlt':option.issue||(option.free?'Bereit':'Belegt')
+    return '<button data-action="laneChoice:'+l.id+'" aria-pressed="'+(l.id===id)+'"'+(!option?' disabled':'')+'>'+
+      laneBadge(l.id)+lineLabel(l.id)+' · '+tr(reason)+'</button>'
+  })
+  const effect=plan.issue?tr(plan.issue):shipmentStamp(Math.floor(plan.load))+(plan.late?' ⚠ '+tr('Liefertermin gefährdet'):'')
+  return '<div class="series-item">'+sampleImage(order.product,false)+'<b>'+order.qty+' × '+tr(products[order.product].name)+
+    '<br>'+tr(order.name)+'</b></div><div class="shift-modes">'+boardSwitch('laneChoice:auto','Automatisch',id==null)+cards.join('')+
+    '</div>'+row('Prognose',effect)+risk.map(o=>'<p class="shift-warning">⚠ '+tr(o.name)+' · '+tr('Liefertermin gefährdet')+'</p>').join('')+
+    group(button('Abbrechen','cancelStaff'),button('Übernehmen','reserveLane',!available))
+}
+function lineOrderAction(s,command,arg,win) {
+  if(command==='chooseLane') {
+    const order=s.orderQueue.find(o=>String(o.lotId)===arg)
+    if(order) openPanel('lineOrder',{order,id:order.routeLine})
+  } else if(command==='laneChoice') win.draft.id=arg==='auto'?undefined:+arg
+  else if(command==='reserveLane') {
+    if(assignOrderLine(s,win.draft.order,win.draft.id)) act(win,'close')
+  } else return false
+  return true
+}
+
+// Keep the draft and keyboard focus when a check mark changes. Outside clicks only fold the list.
+document.addEventListener('change',e=>{
+  const win=e.target.closest('.staffScope,.staffTransfer')
+  if(!win) return
+  const d=win.draft
+  const id=+e.target.value
+  if(e.target.matches('.lane-grid input')) {
+    d.ids=e.target.checked?[...d.ids,id].sort((a,b)=>a-b):d.ids.filter(n=>n!==id)
+    const top=win.querySelector('.lane-popup>div').scrollTop
+    refreshPanel(win)
+    win.querySelector('.lane-popup>div').scrollTop=top
+    const input=win.querySelector('.lane-grid input[value="'+id+'"]')
+    input.focus({preventScroll:true})
+    showLane(input)
+  } else if(e.target.dataset.roster) {
+    d[e.target.dataset.roster]=id
+    refreshPanel(win)
+  }
+})
+function foldLanes(e) {
+  const win=document.getElementById('win-staffScope')
+  if(!win?.draft?.open||e.target.closest('.lane-popup,.lane-select')&&e.type!=='keydown') return
+  if(e.type==='keydown') {
+    if(e.key!=='Escape') return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }
+  win.draft.open=false
+  refreshPanel(win)
+  if(e.type==='keydown') win.querySelector('.lane-select')?.focus()
+}
+document.addEventListener('pointerdown',foldLanes,true)
+window.addEventListener('keydown',foldLanes,true)
+
+// Only borrow the camera for the preview. Use the same access points and routing as the simulation.
+let lanePreview=null
+function clearLane() {
+  if(!lanePreview) return
+  const {original,follow,owner}=lanePreview
+  lanePreview=null
+  if(owner===state) {
+    Object.assign(camera,original)
+    following=follow
+  }
+  sceneDirty=true
+}
+function showLane(el) {
+  const target=el?.closest?.('[data-lane],[data-lanes]')
+  if(!target) return clearLane()
+  const win=target.closest('.window')
+  if(!win||lanePreview?.target===target) return
+  const ids=(target.dataset.lane??target.dataset.lanes).split(',').filter(Boolean).map(Number)
+  const markers=[]
+  for(const id of ids) {
+    const l=state.lines.find(l=>l.id===id)
+    if(id&&!l) continue
+    const machine=l?lineMachine(state,id):activeFinisher(state)||state.presses[0]
+    const bench=l?lineBench(state,id):state.fittings[1]
+    if(!machine||!bench) continue
+    const point=o=>iso(o.x+(o.w||2)/2,o.y+(o.d||2)/2,.65)
+    const a=point(machine),b=point(bench)
+    const start=l?l.points?.[2]:cartStops(state)[0]
+    const end=l?l.points?.[3]:deliveryPoint(state)
+    const path=start&&end?route(state,start,end):[]
+    const way=path.length?[start,...path].flatMap(([x,y])=>iso(x+.5,y+.5,.1)):[]
+    markers.push({id,a,b,way})
+  }
+  if(!markers.length) return clearLane()
+  const original=lanePreview?.original||cameraPosition(),follow=lanePreview?lanePreview.follow:following
+  lanePreview={original,follow,target,markers,owner:state}
+  const all=markers.flatMap(m=>[m.a,m.b])
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1])
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
+  const room=flowRoom(win)
+  const scale=Math.max(.31,Math.min(1.5,(room.right-room.left)/(right-left+220)/baseScale(),(room.bottom-room.top)/(bottom-top+175)/baseScale()))
+  focusInRoom(room,(left+right)/2,(top+bottom)/2-22,scale)
+  sceneDirty=true
+}
+function drawLanePreview(s) {
+  const {owner,target,markers}=lanePreview
+  if(!target.isConnected||owner!==s||target.closest('.window')!==panels.lastElementChild) return clearLane()
+  ctx.save()
+  const c=camera,k=c.scale
+  ctx.fillStyle='#122e4559'
+  ctx.fillRect(-c.x/k,-c.y/k,c.width/k,c.height/k)
+  for(const {a,b,id,way} of markers) {
+    const colour=laneColour(id)
+    ctx.shadowColor=colour
+    ctx.shadowBlur=9
+    if(way.length) {
+      line(way,'#fffada',6/k)
+      line(way,colour,3.2/k)
+    }
+    for(const [x,y] of [a,b]) {
+      ctx.lineWidth=2/k
+      ctx.strokeStyle='#fff'
+      ctx.fillStyle=colour
+      ctx.beginPath()
+      ctx.roundRect(x-12/k,y-24/k,24/k,24/k,5/k)
+      ctx.fill()
+      ctx.stroke()
+      ctx.font='bold '+14/k+'px sans-serif'
+      ctx.textAlign='center'
+      ctx.textBaseline='middle'
+      ctx.fillStyle='#fff'
+      ctx.fillText(laneNumber(id),x,y-12/k,21/k)
+    }
+  }
+  ctx.restore()
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showLane(e.target)})
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showLane(e.target)},true)
+document.addEventListener('pointerout',e=>{if(lanePreview&&e.pointerType==='mouse') showLane(e.relatedTarget)})
+document.addEventListener('focusin',e=>showLane(e.target))
+document.addEventListener('focusout',e=>{if(lanePreview) showLane(e.relatedTarget)})

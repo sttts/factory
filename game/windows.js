@@ -692,6 +692,7 @@ function staffPanel(s) {
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
     group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
+    (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
     pager+
@@ -823,7 +824,7 @@ function staffFilePreview(s,{serial,candidate}) {
   const record=staffDossier(s,w,candidate)
   if(candidate) return back+record
   const {trust,mood}=rapport(s,w)
-  return back+record+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))+
+  return back+record+staffPlacement(s,w)+row('Aktueller Monatslohn',unitMark(monthlyWage(s,w)))+
     row('Stimmung',mood+' %')+row('Vertrauen',trust+' %')+
     (w.notice?paragraph(noticeLabel(w)):'')
 }
@@ -880,7 +881,7 @@ function workerPanel(s,win) {
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
     group(button('In der Halle zeigen','focusWorker',w.onDuty===false),button('Verkehr','overlay:Verkehr'))+
-    row('Arbeitsplatz',w.job)+jobChoices(s,w)+
+    staffPlacement(s,w)+row('Arbeitsplatz',w.job)+jobChoices(s,w)+
     button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
     (w.notice?'':fireSerial===w.serial?confirmDismissal(s,w,'dismiss:'+w.serial,'cancelDismiss'):
@@ -1257,6 +1258,7 @@ function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
     labTree:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
+    staffing:'crew',staffScope:'crew',staffTransfer:'crew',lineOrder:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
