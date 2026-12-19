@@ -57,6 +57,13 @@ def check(browser, width, javascript):
     assert not page.locator('iframe, #gameMenu, canvas').count()
     assert not page.locator('nav a:visible').count()
 
+    # Keep the compact imprint title bar and its larger touch control.
+    header = page.locator('header')
+    assert header.evaluate('el => el.offsetHeight') == (44 if touch else 36)
+    assert header.evaluate('el => getComputedStyle(el).fontSize') == '17px'
+    assert page.locator('header select, nav summary').evaluate('el => el.offsetHeight') >= (38 if touch else 28)
+    assert page.locator('article:visible h1').evaluate('el => parseFloat(getComputedStyle(el).fontSize)') <= 24
+
     # Visit every language through the controls a reader uses, including without JavaScript.
     headings = set()
     for code in languages:
