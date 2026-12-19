@@ -247,10 +247,14 @@ def check_first_desk(browser):
     prompt = page.locator('#firstDesk[open]')
     prompt.wait_for()
     js = page.evaluate
-    before = js('[gameId, state.firstDesk, state.job.lotId, state.money, firstDesk.innerText]')
+
+    # Firefox can append the focused button's tooltip to the dialog during reload.
+    snapshot = """[gameId, state.firstDesk, state.job.lotId, state.money,
+                   firstDesk.querySelector('.title').innerText, firstDesk.querySelector('.first-desk-body').innerText]"""
+    before = js(snapshot)
     page.reload(timeout=30000)
     prompt.wait_for()
-    assert before == js('[gameId, state.firstDesk, state.job.lotId, state.money, firstDesk.innerText]')
+    assert before == js(snapshot)
     assert js('state.time===0 && !clockRunning() && !routineStatus(state).count')
     assert 'Chefsekretärin' in prompt.inner_text() and not prompt.locator('.hilde-portrait').inner_text()
     assert prompt.locator('.first-answers small').all_text_contents() == ['Automatik anfangs aus', 'Automatik anfangs an']
