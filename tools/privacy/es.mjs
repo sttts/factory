@@ -15,11 +15,17 @@ export default {
     'Usamos estadísticas agregadas de Cloudflare sobre solicitudes, países, volumen de datos y errores, también para elaborar informes y emitir alertas ante picos de tráfico. No las vinculamos con las partidas guardadas. Nuestro interés legítimo es que el sitio funcione de forma segura y fiable (art. 6.1.f del RGPD).'
   ],
   choice:[
-    'Tu decisión sobre la publicidad',
+    'Tus decisiones sobre publicidad y estadísticas web',
     'Al fundar o cargar una empresa, incluso al reanudar automáticamente la partida, el juego contacta con InMobi Choice (InMobi Technology Services Pte. Ltd., Singapur). Antes de que decidas, InMobi ya recibe datos técnicos como la dirección IP, el navegador, la URL de la página y la hora de acceso. El servicio estima tu región a partir de la IP y registra la visita. Choice no se ejecuta en esta página.',
     'Choice guarda tu elección, la fecha y un código de consentimiento en el navegador mediante cookies o almacenamiento local. Así podemos respetar tu decisión (art. 6.1.f del RGPD y § 25.2 n.º 2 de la TDDDG) y acreditar el consentimiento (arts. 6.1.c y 7.1 del RGPD). Las autorizaciones publicitarias anteriores del juego no se trasladan a Choice.',
     'El diálogo se muestra actualmente en inglés e incluye más de 1.000 socios y otras finalidades. Figurar en la lista no implica que el juego contacte con ese socio. InMobi es responsable independiente de su propio tratamiento y menciona, entre otros fines, el análisis publicitario y la publicidad basada en intereses. Revisa las finalidades y los socios antes de aceptarlo todo.',
     '<strong>Modificar o retirar el consentimiento</strong> · Cuando Choice esté disponible, abre <b>Menú → Aviso legal y privacidad → Configuración de privacidad</b> o usa el enlace de InMobi al pie si aparece. Puedes rechazar la publicidad y seguir jugando con los anuncios ficticios. La retirada elimina el banner y detiene las nuevas solicitudes sin afectar al tratamiento anterior.'
+  ],
+  analytics:[
+    'Estadísticas web opcionales',
+    'El juego solo carga el script de medición si autorizas a <strong>Cloudflare Web Analytics</strong> y las finalidades 1 y 8 en InMobi Choice. Esta decisión es independiente de la publicidad. Si la opción no aparece, la medición permanece desactivada.',
+    'Queremos saber en qué dispositivos tarda en cargarse la página del juego. Cloudflare trata la dirección de la página, la página de procedencia si está disponible, un identificador aleatorio por carga, los tiempos de carga y el rendimiento del navegador. Los informes indican, entre otros datos, país, tipo de dispositivo, sistema operativo y navegador. Esta medición no utiliza cookies ni recibe partidas guardadas o eventos de juego.',
+    'La base jurídica es tu consentimiento (art. 6.1.a del RGPD y § 25.1 de la TDDDG). Puedes retirarlo como se explica más arriba para detener el envío de informes. Las estadísticas habituales del servidor siguen siendo independientes.'
   ],
   ads:[
     'Banners en el periódico',

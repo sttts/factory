@@ -112,12 +112,15 @@ def check(browser, width, javascript):
         assert article.get_attribute('id') == code, (width, javascript, code)
         assert article.get_attribute('lang') == ('zh-Hans' if code == 'zh' else code)
         sections = article.locator('section')
-        assert sections.count() == 7
+        assert sections.count() == 8
         content = article.inner_text()
         assert '{choice}' not in content and 'Playgama' not in content
-        choice, ads = sections.nth(2), sections.nth(3).inner_text()
+        choice, analytics, ads = sections.nth(2), sections.nth(3), sections.nth(4).inner_text()
         assert 'InMobi Choice' in choice.inner_text()
         assert choice.locator('b').inner_text() == ' → '.join(step[index] for step in withdrawal_steps), code
+        assert analytics.locator('strong').inner_text() == 'Cloudflare Web Analytics'
+        measurement = analytics.inner_text()
+        assert all(term in measurement for term in ('InMobi Choice', '1', '8', 'TDDDG')), code
         assert all(term in ads for term in ('333', '(1)', '(2)', '(7)', 'Prebid.js', 'jsDelivr', '90')), code
         headings.add(article.locator('h1').inner_text().strip())
         assert page.evaluate('document.documentElement.scrollWidth') <= width + 1, (width, code)

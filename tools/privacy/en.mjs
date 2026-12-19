@@ -15,11 +15,17 @@ export default {
     'We use aggregate Cloudflare statistics about requests, countries, data volumes and errors for reports and traffic spike alerts. We do not link these to saved games. Our legitimate interest is to operate a safe and reliable site (Article 6(1)(f) GDPR).'
   ],
   choice:[
-    'Your choice about advertising',
+    'Your choices about advertising and web analytics',
     'When you start or load a company, including an automatic resume, the game contacts InMobi Choice (InMobi Technology Services Pte. Ltd., Singapore). Before you decide, InMobi receives technical details such as your IP address, browser, page URL and time of access. It estimates your region from your IP address and records the visit. Choice does not run on this privacy page.',
     'Choice uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
     'The dialog currently appears in English and lists over 1,000 partners and additional purposes. A listing does not mean the game contacts that partner. InMobi acts as an independent controller for its own processing and lists uses including ad analytics and interest-based advertising. Review individual purposes and vendors before accepting all.',
     '<strong>Change or withdraw consent</strong> · Once Choice is available, open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b> or use the InMobi link at the bottom if shown. You can decline and still play with the fictional ads. Withdrawal removes the banner and stops new ad requests. It does not affect earlier processing.'
+  ],
+  analytics:[
+    'Optional website statistics',
+    'The game loads the measurement script only if you allow <strong>Cloudflare Web Analytics</strong> and purposes 1 and 8 in InMobi Choice. This is separate from your ad decision. If the entry is missing, measurement stays off.',
+    'We want to learn which devices load the game page slowly. Cloudflare processes the page address, referring page if available, a random ID per page load, loading times and browser performance metrics. Reports include country, device type, operating system and browser. This measurement uses no cookies and receives no saves or gameplay events.',
+    'The legal basis is your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)). You can withdraw it as described above to stop further measurement reports. Ordinary server statistics remain separate.'
   ],
   ads:[
     'Newspaper banners',
