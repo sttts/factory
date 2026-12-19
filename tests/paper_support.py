@@ -36,7 +36,7 @@ function show() {
     const main=document.createElement('div')
     main.id='qc-cmp2-main'
     main.innerHTML='<div class="qc-cmp-cleanslate" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center">'+
-        '<div id="qc-cmp2-ui" role="dialog" style="width:min(770px,100%);height:380px">'+
+        '<div id="qc-cmp2-ui" role="dialog" style="position:relative;width:min(770px,100%);height:380px">'+
         '<div class="qc-cmp2-summary-section"><div class="qc-cmp2-consent-info">'+
         '<div class="qc-cmp2-publisher-logo-container"><div><figure><span class="span-heading">We value your privacy</span></figure>'+
         '<a href="https://playftd.com/privacy.html" target="_blank" rel="noreferrer">View Privacy Policy</a></div></div></div></div>'+
@@ -44,7 +44,7 @@ function show() {
         '<button id="more-options-btn" mode="secondary">Options</button><button id="disagree-btn" mode="secondary">No</button></div></div></div>'
     main.onclick=e=>{
         const button=e.target.closest('button')
-        if(!button) return
+        if(!button||button.closest('#privacyNotice')||button.id==='privacyBack') return
         if(button.id==='more-options-btn') {
             const ui=main.querySelector('#qc-cmp2-ui')
             ui.querySelector('.qc-cmp2-summary-section').replaceWith(ui.querySelector('.qc-cmp2-consent-info'))
@@ -147,6 +147,29 @@ def check(browser, mode, width):
     def click(button):
         (button.tap if touch else button.click)()
 
+    def move_title(title, dy):
+        bounds = title.bounding_box()
+        x, y = bounds['x'] + 22, bounds['y'] + 12
+        if touch and browser.browser_type.name == 'chromium':
+            session = page.context.new_cdp_session(page)
+            for event, fraction in [('touchStart', 0), ('touchMove', .5), ('touchMove', 1), ('touchEnd', None)]:
+                points = [] if fraction is None else [{'x': x, 'y': y + dy * fraction}]
+                session.send('Input.dispatchTouchEvent', {'type': event, 'touchPoints': points})
+            session.detach()
+        elif touch and browser.browser_type.name == 'firefox':
+            # Firefox touch contexts suppress mouse pointer events. Extend a real tap with one move.
+            page.evaluate("""dy=>window.addEventListener('pointerdown',e=>{
+                e.target.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:e.pointerType,
+                    pointerId:e.pointerId,isPrimary:true,clientX:e.clientX,clientY:e.clientY+dy}))
+            },{once:true})""", dy)
+            page.touchscreen.tap(x, y)
+        else:
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x, y + dy, steps=4)
+            page.mouse.up()
+        assert abs(title.bounding_box()['y'] - bounds['y'] - dy) < 2
+
     def check_policy(link, suffix=''):
         assert link.get_attribute('href') == origin + '/privacy.html' + suffix
         assert link.get_attribute('target') == '_blank'
@@ -157,20 +180,21 @@ def check(browser, mode, width):
                 rect.left>=0&&rect.right<=innerWidth&&a.scrollWidth<=a.clientWidth
         }""")
         if mode == 'live':
-            with page.expect_popup() as opened:
-                click(link)
-            policy = opened.value
-            policy.wait_for_url(origin + '/privacy.html' + suffix)
-            policy.close()
-            assert link.is_visible()
+            click(link)
+            reader = page.locator('#privacyNotice[open]')
+            reader.locator('iframe').content_frame.locator('#de h1').wait_for()
+            assert page.context.pages == [page] and reader.evaluate("d=>d.matches(':modal')")
+            click(reader.locator('button'))
+            reader.wait_for(state='detached')
+            assert link.is_visible() and link.evaluate("a=>document.activeElement===a")
 
-    # Intercept the privacy tab's first request as well as requests from the game.
+    # Intercept the embedded notice as well as requests from the game.
     page.context.route('**/*', handle)
     page.add_init_script("if(window===window.top) localStorage.setItem('factory-playgama-v1','yes')")
     page.goto(host + ('/factory/' if mode == 'github' else '/?paper=preview' if preview else '/'), timeout=60000)
     js = page.evaluate
     screen = page.locator('#qc-cmp2-ui')
-    saved = mode == 'cached-no' or (mode == 'live' and touch) or (mode == 'decline' and not touch)
+    saved = mode in ('cached-no', 'back') or (mode == 'live' and touch) or (mode == 'decline' and not touch)
 
     # Browsing the splash, legal notice and interview must not start any consent or ad requests.
     assert page.locator('#games[open]').is_visible() and not screen.count() and not requests
@@ -208,6 +232,61 @@ def check(browser, mode, width):
         }""")
     if mode == 'cached-no':
         js("localStorage.fixture='no'")
+    if mode == 'back':
+        slot = page.locator('#gameList [data-game="main"]')
+        create = page.locator('#newCompany')
+        original = js("localStorage.getItem('factory-resume')")
+
+        # Back from the policy must restore this very consent screen, without a second tab or decision.
+        click(slot)
+        screen.wait_for()
+        move_title(screen.locator('.span-heading'), 30)
+        position = screen.bounding_box()
+        click(screen.locator('a'))
+        reader = page.locator('#privacyNotice[open]')
+        reader.locator('iframe').content_frame.locator('#de h1').wait_for()
+        assert page.context.pages == [page] and js("games.inert&&!registry.open&&!gameId")
+        move_title(reader.locator('.title'), -24)
+        assert not page.locator('#privacyDialog > .privacy-note').is_visible()
+        if not touch:
+            note = reader.locator('.privacy-note')
+            assert note.locator('.hilde-portrait').text_content() == ''
+            assert note.locator('b + span').text_content().startswith('Deine Spielstände')
+            assert note.evaluate('e=>e.scrollHeight<=e.clientHeight+1')
+        page.go_back()
+        reader.wait_for(state='detached')
+        assert screen.bounding_box() == position and requests == ['choice']
+
+        # The provider traps clicks outside its notice. An unanswered exit must release that trap.
+        for i, trigger in enumerate([slot, create, slot]):
+            if i:
+                click(trigger)
+                screen.wait_for()
+            key = page.get_by_role('button', name='Zurück zum Spielmenü')
+            key.wait_for()
+            assert js("!gameId&&!registry.open&&games.inert&&!localStorage.fixture")
+            with page.expect_event('domcontentloaded', timeout=30000):
+                if i == 0:
+                    page.go_back()
+                elif i == 1:
+                    click(screen.locator('#more-options-btn'))
+                    click(key)
+                else:
+                    page.keyboard.press('Escape')
+            trigger.wait_for()
+            assert js("games.open&&!games.inert&&!registry.open&&!gameId&&!localStorage.fixture")
+            assert js("localStorage.getItem('factory-resume')") == original
+            assert trigger.evaluate("button=>document.activeElement===button")
+            assert requests == ['choice'] * (i + 1)
+
+        # Only the last requested action may run, even after switching from a save to a new company.
+        click(create)
+        click(screen.locator('#disagree-btn'))
+        page.locator('#registry[open]').wait_for()
+        assert js("!history.state?.factoryDialog&&!gameId&&localStorage.fixture==='no'")
+        assert page.context.pages == [page] and requests == ['choice'] * 4 and not failures, failures
+        page.close()
+        return
     click(page.locator('#gameList [data-game="main"]' if saved else '#newCompany'))
     if not preview and mode not in ('github', 'no-cmp', 'silent', 'cached-no'):
         screen.wait_for()
@@ -383,6 +462,6 @@ with sync_playwright() as pw:
             for mode, width in [('preview', 1366), ('preview', 390), ('preview', 320), ('github', 1366),
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('no-cmp', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
-                                ('cached-no', 390), ('partial', 1366), ('languages', 390)]:
+                                ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390)]:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)

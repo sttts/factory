@@ -13,6 +13,7 @@ Impressum & Datenschutz|Legal notice & privacy|Mentions légales et confidential
 Datenschutzerklärung|Privacy notice|Politique de confidentialité|Informativa sulla privacy|Aviso de privacidad|プライバシーポリシー|隐私声明
 Vorschriften|Compliance|Règlement|Regolamento|Normativa|規則担当|规章制度
 Datenschutzeinstellungen|Privacy settings|Paramètres de confidentialité|Impostazioni privacy|Configuración de privacidad|プライバシー設定|隐私设置
+Zurück zum Spielmenü|Back to game menu|Retour au menu du jeu|Torna al menù di gioco|Volver al menú del juego|ゲームメニューに戻る|返回游戏菜单
 Werbung von InMobi erscheint nur mit deiner Einwilligung in der Zeitung. Du kannst auch ohne sie spielen.|InMobi ads appear in the newspaper only with your consent. You can play even if you decline.|Le journal affiche des publicités InMobi uniquement avec ton accord. Tu peux jouer même si tu refuses.|Le pubblicità di InMobi appaiono sul giornale solo con il tuo consenso. Puoi giocare anche se rifiuti.|Los anuncios de InMobi solo aparecen en el periódico con tu consentimiento. Puedes jugar aunque lo rechaces.|同意した場合のみ、新聞にInMobiの広告が表示されます。同意しなくても遊べます。|仅当你同意后，报纸才会显示 InMobi 广告。拒绝也可以玩游戏。
 30 Jahre nichts getan?|You did nothing for 30 years?|Vous n’avez rien fait pendant 30 ans ?|Non ha fatto niente per 30 anni?|¿30 años sin hacer nada?|30年間、何もせずに？|30年什么都没干？
 Ich hab auf dieses Spiel gewartet!|I was waiting for this game!|J’attendais ce jeu !|Aspettavo questo gioco!|¡Estaba esperando este juego!|このゲームを待ってたんです！|我一直在等这款游戏！

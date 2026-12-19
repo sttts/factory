@@ -4,52 +4,202 @@
 ;(()=>{
   const preview=new URLSearchParams(location.search).get('paper')==='preview'
   const hosted=location.origin==='https://playftd.com'&&window===window.top
+  const steps=[]
   if(hosted) {
     document.getElementById('imprintTitle').textContent='Impressum & Datenschutz'
     document.getElementById('privacy').hidden=false
+    installNotice()
+    window.addEventListener('popstate',()=>steps.pop()?.finish())
+
+    // InMobi treats Escape as a submitted choice. Our two window keys only navigate.
+    window.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!steps.length) return
+      event.preventDefault()
+      event.stopPropagation()
+      if(!event.repeat) steps.at(-1).back()
+    },true)
   }
   if(window!==window.top||(!preview&&!hosted)) return
   const requested=new WeakSet()
   let allowed=false,nextRequest=0,prebid
-  let pendingStart,loadTimer
+  let pendingStart,loadTimer,returnToMenu
 
-  // A slow or blocked script must never lock the player out. A visible decision has no time limit.
-  function continuePlay() {
-    if(!pendingStart||document.getElementById('privacyDialog')?.open) return
-    clearTimeout(loadTimer)
-    const start=pendingStart
-    pendingStart=null
-    delete globalThis.beforePlay
-    games.inert=false
-    games.removeAttribute('aria-busy')
-    start()
+  // Back, Escape and the red key all remove just the top sheet, including a notice above Choice.
+  function backStep(dialog,finish) {
+    const step={finish}
+    try {
+      if(history.state?.factoryDialog!==dialog.id) history.pushState({...history.state,factoryDialog:dialog.id},'')
+      step.recorded=true
+    } catch { /* The red key still works if browser history is unavailable. */ }
+    steps.push(step)
+    step.back=()=>{
+      if(steps.at(-1)!==step||step.leaving) return
+      if(!step.recorded) return steps.pop().finish()
+      step.leaving=true
+      history.back()
+    }
+    dialog.oncancel=event=>{
+      event.preventDefault()
+      step.back()
+    }
+    return step.back
   }
 
-  // Keep Hilde outside the consent form. The provider owns every word and control inside it.
-  function introduceChoice(dialog,ui) {
-    const [face,line]=privacyRemarks[Math.floor(Math.random()*privacyRemarks.length)]
+  // Register with the game's other draggable dialogs before the desk starts. Only fetch the notice on demand.
+  function installNotice() {
+    const dialog=document.createElement('dialog')
+    dialog.id='privacyNotice'
+    dialog.innerHTML='<section><div class="title"><strong tabindex="-1" autofocus>Factory Tycoon Deluxe</strong><select></select><button type="button">×</button></div></section>'
+    const sheet=dialog.querySelector('section')
+    const picker=dialog.querySelector('select'),close=dialog.querySelector('button')
+    document.body.append(dialog)
+    document.addEventListener('click',event=>{
+      if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey) return
+      const link=event.target.closest('#privacyLink,#privacyDialog a[href]')
+      if(!link||link.origin!==location.origin||link.pathname!=='/privacy.html') return
+      event.preventDefault()
+      if(dialog.open) return
+
+      // Keep the new window in the active focus trap, even when it is on the browser's modal layer.
+      const owner=link.closest('[role=dialog]')||document.body
+      owner.append(dialog)
+      const note=privacyNote('listen')
+      dialog.prepend(note)
+      const frame=document.createElement('iframe')
+      frame.title=tr('Datenschutzerklärung')
+      dialog.setAttribute('aria-label',frame.title)
+      close.setAttribute('aria-label',tr('Schließen'))
+      picker.setAttribute('aria-label',tr('Sprache'))
+      picker.replaceChildren(...Array.from($('#language').options).slice(1).map(o=>o.cloneNode(true)))
+      picker.value=language
+      picker.onchange=()=>frame.contentWindow.location.replace('/privacy.html#'+picker.value)
+      close.onclick=backStep(dialog,()=>{
+        dialog.close()
+        fit.disconnect()
+        note.remove()
+        frame.remove()
+        document.body.append(dialog)
+        link.focus({preventScroll:true})
+      })
+
+      // Reuse the published summary in the selected language. Only move it out of the text on wide screens.
+      const fit=new ResizeObserver(()=>frame.contentDocument?.body?.classList.toggle('beside',!!note.offsetWidth))
+      frame.onload=()=>{
+        const doc=frame.contentDocument
+        if(!doc?.querySelector('article')) return
+        const style=doc.createElement('style')
+        style.textContent=':root,body,main{background:#fff3d4;padding:0;border:0;box-shadow:none} header,.home,.beside .summary{display:none}'
+        doc.head.append(style)
+        const summary=()=>{
+          const article=doc.getElementById(picker.value)
+          note.lang=article.lang
+          note.querySelector('b').textContent=article.querySelector('.summary strong').textContent
+          note.querySelector('b + span').textContent=article.querySelector('.summary p').textContent
+        }
+        summary()
+        fit.observe(note)
+        frame.contentWindow.addEventListener('hashchange',summary)
+        for(const a of doc.querySelectorAll('.links a')) {
+          a.target='_blank'
+          a.rel='noopener noreferrer'
+        }
+        doc.addEventListener('keydown',e=>{
+          if(e.key==='Escape') {
+            e.preventDefault()
+            close.click()
+          }
+        })
+      }
+      frame.src='/privacy.html#'+language
+      sheet.append(frame)
+      dialog.showModal()
+    },true)
+  }
+
+  function privacyNote(face) {
     const note=document.createElement('aside')
     note.className='privacy-note'
     note.innerHTML=hildePortrait(face)+'<div><b></b><span></span></div>'
+    return note
+  }
+
+  function releaseMenu() {
+    clearTimeout(loadTimer)
+    const request=pendingStart
+    pendingStart=null
+    games.inert=false
+    games.removeAttribute('aria-busy')
+    return request
+  }
+
+  // A slow or blocked script must never lock the player out. A visible decision has no time limit.
+  function continuePlay() {
+    if(!pendingStart||returnToMenu||document.getElementById('privacyDialog')?.open) return
+    delete globalThis.beforePlay
+    releaseMenu().start()
+  }
+
+  // Undo the temporary Back step before selecting a save, which writes history.state.
+  function introduceChoice(dialog,ui) {
+    clearTimeout(loadTimer)
+    const close=document.createElement('button')
+    close.id='privacyBack'
+    close.type='button'
+    close.textContent='×'
+    close.title=tr('Zurück zum Spielmenü')
+    close.setAttribute('aria-label',close.title)
+    const [face,line]=privacyRemarks[Math.floor(Math.random()*privacyRemarks.length)]
+    const note=privacyNote(face)
     note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorschriften')
-    note.querySelector('div span').textContent=tr(privacyIntro)+' '+tr(line)
-    dialog.append(note)
+    note.querySelector('b + span').textContent=tr(privacyIntro)+' '+tr(line)
+    if(pendingStart) {
+      dialog.append(note)
+      ui.append(close)
+      close.onclick=returnToMenu=backStep(dialog,()=>{
+        returnToMenu=null
+        if(!dialog.open) return continuePlay()
+
+        // The unanswered CMP traps document clicks even when hidden. Unload it without submitting a vote.
+        const {button}=releaseMenu()
+        history.replaceState({factoryMenu:{game:button.dataset.game,splash:games.classList.contains('splash')}},'')
+        location.reload()
+      })
+    }
 
     // Drop the aside before it could cover even a single line of the actual choice.
-    const fit=new ResizeObserver(()=>{
-      const box=ui.getBoundingClientRect()
+    let offset
+    function place() {
+      let box=ui.getBoundingClientRect()
+
+      // Leave untouched screens centred by Choice as it switches layouts or finishes a resize.
+      if(offset) {
+        offset.x+=Math.max(0,Math.min(innerWidth-box.width,box.left))-box.left
+        offset.y+=Math.max(0,Math.min(innerHeight-box.height,box.top))-box.top
+        ui.style.translate=offset.x+'px '+offset.y+'px'
+        box=ui.getBoundingClientRect()
+      }
       const beside=box.left>=note.offsetWidth+20
       note.classList.toggle('beside',beside)
-      const top=beside?box.top+(box.height-note.offsetHeight)/2:box.top-note.offsetHeight-10
+      const noteTop=beside?box.top+(box.height-note.offsetHeight)/2:box.top-note.offsetHeight-10
       note.style.left=(beside?box.left-note.offsetWidth-12:(dialog.clientWidth-note.offsetWidth)/2)+'px'
-      note.style.top=top+'px'
-      note.style.visibility=top>=4?'visible':'hidden'
-    })
+      note.style.top=noteTop+'px'
+      note.style.visibility=noteTop>=4&&noteTop+note.offsetHeight<=innerHeight?'visible':'hidden'
+    }
+    const fit=new ResizeObserver(place)
     for(const element of [dialog,ui,note]) fit.observe(element)
-    dialog.addEventListener('close',()=>{
-      fit.disconnect()
-      note.remove()
-    },{once:true})
+    dialog.addEventListener('close',()=>fit.disconnect(),{once:true})
+    dialog.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input,select')) return
+      const bar=e.target.closest('.qc-cmp2-publisher-logo-container > div:has(.span-heading)')
+      if(!bar) return
+      e.preventDefault()
+      const {x,y}=offset||{x:0,y:0}
+      trackTitleDrag(bar,e,(dx,dy)=>{
+        offset={x:x+dx,y:y+dy}
+        ui.style.translate=offset.x+'px '+offset.y+'px'
+        place()
+      })
+    }
   }
 
   // Native game dialogs make every ordinary overlay inert. Lift only the visible Choice UI above them.
@@ -59,7 +209,6 @@
     waiting.disconnect()
     const dialog=document.createElement('dialog')
     dialog.id='privacyDialog'
-    dialog.oncancel=event=>event.preventDefault()
     const sync=()=>{
       const main=container.querySelector('#qc-cmp2-main')
       const ui=main?.querySelector('[role=dialog]')
@@ -68,12 +217,14 @@
         container.append(dialog)
         dialog.append(main)
         dialog.showModal()
-        if(pendingStart) introduceChoice(dialog,ui)
-      } else if(dialog.open) {
+        introduceChoice(dialog,ui)
+      } else if(dialog.isConnected) {
         dialog.close()
         if(main) container.append(main)
         dialog.remove()
-        continuePlay()
+        if(returnToMenu) returnToMenu()
+        else if(pendingStart) continuePlay()
+        else delete globalThis.beforePlay
       }
     }
     new MutationObserver(sync).observe(container,{childList:true,subtree:true})
@@ -113,9 +264,15 @@
   if(!preview) queueMicrotask(()=>{
     // Same-tab resumes have already selected a company. Re-read consent without delaying restoration.
     if(gameId) return loadChoice()
-    globalThis.beforePlay=start=>{
+    const menu=history.state?.factoryMenu
+    if(menu) {
+      history.replaceState(null,'')
+      const trigger=menu.game?$('#gameList button[data-game="'+CSS.escape(menu.game)+'"]'):$('#newCompany')
+      trigger?.focus()
+    }
+    globalThis.beforePlay=(button,start)=>{
       if(pendingStart) return
-      pendingStart=start
+      pendingStart={button,start}
       games.inert=true
       games.setAttribute('aria-busy','true')
       loadTimer=setTimeout(continuePlay,3500)

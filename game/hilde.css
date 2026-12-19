@@ -29,7 +29,7 @@
 .hilde-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px }
 .hilde-actions > * { flex:auto; min-width:0 }
 .hilde-actions .hilde-caption { display:flex; align-items:center; margin:0 }
-.hilde-portrait {
+.hilde-portrait,#privacyNotice .hilde-portrait {
   flex:0 0 36%;
   max-width:151px;
   aspect-ratio:1;

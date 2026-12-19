@@ -36,26 +36,34 @@ function dragTitle(e) {
 
   // WebKit can start dragging a portrait that slides under the mouse on the first move.
   if(e.pointerType==='mouse'&&!title.matches('button')) e.preventDefault()
-  const x=e.clientX-win.offsetLeft,y=e.clientY-win.offsetTop
+  const x=win.offsetLeft,y=win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
   if(win.parentElement===panels&&panels.lastElementChild!==win) {
     panels.append(win)
     sceneDirty=true
   }
-  title.moved=false
-  title.setPointerCapture(e.pointerId)
-  title.onpointermove=event=>{
-    if(event.pointerId!==e.pointerId) return
-    if(!title.moved) {
-      if(Math.hypot(event.clientX-e.clientX,event.clientY-e.clientY)<5) return
-      title.moved=true
+  trackTitleDrag(title,e,(dx,dy,first)=>{
+    if(first) {
       win.style.margin='0'
       win.classList.remove('cascade')
       win.style.bottom=win.style.right='auto'
     }
-    moveWindow(win,event.clientX-x,event.clientY-y)
+    moveWindow(win,x+dx,y+dy)
     if(coach.tip?.host===win) placeHint()
+  })
+}
+
+// A provider-owned dialog uses the same gesture but keeps its own layout and stacking context.
+function trackTitleDrag(title,e,move) {
+  title.moved=false
+  title.setPointerCapture(e.pointerId)
+  title.onpointermove=event=>{
+    if(event.pointerId!==e.pointerId) return
+    const dx=event.clientX-e.clientX,dy=event.clientY-e.clientY
+    if(!title.moved&&Math.hypot(dx,dy)<5) return
+    move(dx,dy,!title.moved)
+    title.moved=true
   }
   title.onlostpointercapture=event=>{
     if(event.pointerId===e.pointerId) title.onpointermove=title.onlostpointercapture=null

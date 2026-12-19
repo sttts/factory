@@ -159,7 +159,7 @@ def check_return(browser, width):
     launches = []
     external = []
 
-    # Keep both tabs on the packaged site and detect a second game launch.
+    # Keep the sheet and the standalone page on the packaged site and detect a second game launch.
     def serve(route):
         url = urlsplit(route.request.url)
         if url.netloc != 'playftd.com':
@@ -175,8 +175,56 @@ def check_return(browser, width):
     button = page.locator('#showImprint')
     (button.tap if touch else button.click)()
     link = page.locator('#privacyLink')
+
+    # A normal click preserves the underlying imprint, its position and the original game tab.
+    imprint = page.locator('#imprint')
+    original = imprint.bounding_box()
+    (link.tap if touch else link.click)()
+    reader = page.locator('#privacyNotice[open]')
+    body = reader.locator('iframe').content_frame
+    body.locator('#de h1').wait_for()
+    assert reader.evaluate("d=>d.matches(':modal')") and page.context.pages == [page]
+
+    # Opening the notice focuses its title, leaving the red key styled like the other game windows.
+    assert reader.evaluate("""d=>{
+        const key=d.querySelector('button'),style=getComputedStyle(key)
+        const reference=getComputedStyle(document.getElementById('closeImprint'))
+        return document.activeElement===d.querySelector('strong')&&style.outlineStyle==='none'&&
+            ['backgroundColor','border','borderRadius','boxShadow','fontSize','width'].every(k=>style[k]===reference[k])
+    }""")
+    note = reader.locator('.privacy-note')
+    for code in languages:
+        reader.locator('select').select_option(code)
+        body.locator(f'#{code} h1').wait_for()
+        assert body.locator('article:visible').count() == 1
+        summary = body.locator(f'#{code} .summary')
+        summary.wait_for(state='visible' if touch else 'hidden')
+        if touch:
+            assert not note.is_visible()
+        else:
+            line = summary.locator('p').text_content()
+            page.wait_for_function("text=>document.querySelector('#privacyNotice .privacy-note b + span').textContent===text", arg=line)
+            assert note.is_visible() and note.locator('b').text_content() == 'Hilde Band'
+            assert note.evaluate("""n=>{
+                const box=n.getBoundingClientRect(),reader=n.nextElementSibling.getBoundingClientRect()
+                return box.left>=0&&box.right<reader.left&&box.bottom<=innerHeight&&n.scrollHeight<=n.clientHeight+1
+            }""")
+        assert page.evaluate('language') == 'de'
+    key = reader.locator('button')
+    (key.tap if touch else key.click)()
+    reader.wait_for(state='detached')
+    assert imprint.bounding_box() == original and link.evaluate("a=>document.activeElement===a")
+    assert launches == [page.url] and not external
+
+    # Follow the public URL independently, as when opened from the browser's link menu.
     with page.expect_popup() as popup:
-        (link.tap if touch else link.click)()
+        link.evaluate("""a=>{
+            const tab=a.cloneNode(true)
+            tab.removeAttribute('id')
+            a.after(tab)
+            tab.click()
+            tab.remove()
+        }""")
     policy = popup.value
     policy.wait_for_url(home + 'privacy.html#de')
     assert policy.evaluate('window.opener === null')

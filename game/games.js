@@ -5,7 +5,7 @@ const games=document.getElementById('games')
 const aboutGame=document.getElementById('about')
 const posterView=document.getElementById('posterView')
 const boxArt=document.getElementById('boxArt')
-const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'
+const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'&&!history.state?.factoryMenu?.splash
 const wideMenu=matchMedia('(min-width:960px) and (min-height:500px)')
 const imprint=document.getElementById('imprint')
 const imprintAddress=imprint.querySelector('address')
@@ -75,7 +75,7 @@ function listGames() {
       name.textContent=tr('Älterer Spielstand')
       details.textContent=tr(unreadable)
     }
-    item.onclick=()=>startFromMenu(()=>selectGame(id))
+    item.onclick=()=>startFromMenu(item,()=>selectGame(id))
     list.append(item)
     if(id===focus) item.focus({preventScroll:true})
   }
@@ -214,11 +214,11 @@ games.onclose=()=>{last=performance.now()}
 games.querySelector('#leaveGames').onclick=()=>games.close()
 
 // Keep the chosen action intact while the hosted edition asks about newspaper ads.
-function startFromMenu(start) {
-  if(globalThis.beforePlay) globalThis.beforePlay(start)
+function startFromMenu(button,start) {
+  if(globalThis.beforePlay) globalThis.beforePlay(button,start)
   else start()
 }
-games.querySelector('#newCompany').onclick=()=>startFromMenu(()=>{
+games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTarget,()=>{
   if(!canLeaveGame()) return
   if(gameId) games.close()
   openRegistry(gameId?'restart':'create')
