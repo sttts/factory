@@ -157,25 +157,25 @@ function laneStatus(s,lot,expanded) {
   if(stage==='pickup'||!s.lines.length) return ''
   const line=s.lines.find(l=>l.id===track)
   const {reason,waiting,trade}=laneCrew(s,line,plan)
-  if(!waiting&&trade) return button('⚠ '+tr('Personal fehlt')+' · '+tr(trade)+' ›','orderLine:'+track)
+  if(!waiting&&trade) return button('⚠ '+reason+' ›','orderLine:'+track)
 
   // A qualified worker on another job needs time, not a second hire.
   const obstacle=['Ausgabe voll','Wartung','Defekt','Stillstand','Umbau','Material fehlt','Wartet auf freien Weg'].includes(line?.state)
-  if(waiting||obstacle) return '<span>'+reason+'</span>'
+  if(waiting||obstacle) return '<span>'+(waiting&&obstacle?tr(line.state)+' · ':'')+reason+'</span>'
   return plan.issue&&!expanded?'<span>'+tr(plan.issue)+'</span>':''
 }
 
 // Keep the order status and the trade opened from production tied to the same worker.
 function laneCrew(s,l,plan) {
+  const vacancy=l?missingLineJob(l):!s.job?null:!employee(s,2)?'Transport':!employee(s,3)&&!employee(s,4)?'Verpackung':
+    !employee(s,0)||!employee(s,1)?'Fertigung':null
+  if(vacancy) return {reason:tr('Personal fehlt')+' · '+tr(vacancy),trade:vacancy}
   const needed=l?l.crew.find((serial,i)=>serial!=null&&sideDemand(s,l,i)&&
     !s.workers.some(w=>w.serial===serial&&w.lineId===l.id&&atStation(w.agent))):
     [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w))?.serial
   const waiting=s.workers.find(w=>w.serial===needed)
   const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||(s.job?'In Produktion':'Kein Auftrag'))
-  const vacancy=l?missingLineJob(l):!s.job?null:!employee(s,2)?'Transport':!employee(s,3)&&!employee(s,4)?'Verpackung':
-    !employee(s,0)||!employee(s,1)?'Fertigung':null
-  const trade=vacancy||(waiting&&shiftTrade(waiting))
-  return {reason,trade,waiting:!vacancy&&waiting}
+  return {reason,trade:waiting&&shiftTrade(waiting),waiting}
 }
 
 function deskStaffing(s,line,plan,all) {
