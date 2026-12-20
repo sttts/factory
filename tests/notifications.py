@@ -476,7 +476,8 @@ def check_application_mail(page, touch=False):
     replies.first.locator('.notice-link').click()
     letter = win.locator('[data-fold=applications][open] .letter:focus')
     assert letter.get_attribute('data-candidate') == str(serial)
-    assert letter.locator('.reply-time').inner_text() == 'Antwortfrist' and remaining(letter) == (50, '0:30')
+    assert letter.locator('.reply-time').text_content() == 'Antwortfrist'
+    assert remaining(letter) == (50, '0:30')
     assert win.count() == 1
     replies.first.locator('span').hover()
     js('state.time=2*MONTH;monthEnd(state);updateUI(true)')

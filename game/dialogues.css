@@ -160,6 +160,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice span :is(strong,em,small) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
 .notice small { font-size:12px; font-variant-numeric:tabular-nums }
 .notice:has([data-panel=hire]) span { font-size:12px }
+.notice:has([data-panel=hire]) span:is(:lang(ja),:lang(zh)) { line-height:1.4 }
 .notice[data-candidate] small { display:flex; align-items:center }
 .notice span bdi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-right:3px }
 .notice small svg { flex:none; width:12px; height:12px }
