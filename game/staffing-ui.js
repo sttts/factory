@@ -160,7 +160,8 @@ function laneStatus(s,lot,expanded) {
   if(!waiting&&trade) return button('⚠ '+reason+' ›','orderLine:'+track)
 
   // A qualified worker on another job needs time, not a second hire.
-  const obstacle=['Ausgabe voll','Wartung','Defekt','Stillstand','Umbau','Material fehlt','Wartet auf freien Weg'].includes(line?.state)
+  const obstacle=(!expanded||plan.issue!==line?.state)&&
+    ['Ausgabe voll','Wartung','Defekt','Stillstand','Umbau','Material fehlt','Wartet auf freien Weg'].includes(line?.state)
   if(waiting||obstacle) return '<span>'+(waiting&&obstacle?tr(line.state)+' · ':'')+reason+'</span>'
   return plan.issue&&!expanded?'<span>'+tr(plan.issue)+'</span>':''
 }

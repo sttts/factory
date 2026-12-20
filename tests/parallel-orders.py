@@ -215,6 +215,10 @@ def check(browser, width):
         assert 'Ausgabe voll' in book.inner_text() and '16. Jun 1954' in cards.first.inner_text()
         financial_terms(cards, [('201,60', 33), ('276,00', 28)])
         photo('blocked')
+        press(cards.last.locator('[data-queue=forecast]'))
+        assert cards.last.inner_text().count('Ausgabe voll') == 1, cards.last.inner_text()
+        assert 'Wartet auf ' in cards.last.locator('.order-routing').inner_text()
+        photo('waiting')
         assert not errors, errors[:2]
         print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
 

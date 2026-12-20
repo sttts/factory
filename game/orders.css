@@ -239,7 +239,9 @@
 /* The deadline stays above opaque merchandise, including a ticket without a forecast. */
 .plan-flag {
   position:absolute; z-index:1; top:-2px; bottom:-2px; width:2px; margin-left:-1px; pointer-events:none;
-  background:repeating-linear-gradient(#152e42 0 4px,#fffbe9 4px 6px)
+  --dash:repeating-linear-gradient(#152e42 0 4px,#fffbe9 4px 6px);
+  background:var(--dash) top no-repeat,var(--dash) bottom no-repeat;
+  background-size:100% max(6px,calc(50% - 9px))
 }
 .plan-flag::before {
   content:''; position:absolute; left:-3px; top:-1px; border-top:6px solid #152e42; border-inline:4px solid transparent
