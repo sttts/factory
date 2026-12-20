@@ -318,7 +318,13 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .history rect:hover { fill: #eca427 }
 
 /* The printed issue has its own hierarchy, local column and classified ad. */
-.window.paper { width: min(668px,96vw) }
+.window.paper { width: min(var(--paper-width,668px),96vw) }
+@media (min-width:900px) and (min-height:501px) and (pointer:fine) {
+  #win-paper {
+    --paper-width:min(835px,calc(100vw - 110px));
+    --paper-banner-width:min(895px,calc(100vw - 110px));
+  }
+}
 .paper .content {
   color: #30291f;
   background: linear-gradient(92deg,#e9d4a9,#f6ebce 6%,#f3e7cb 60%,#ebdab6 61%,#f6ebce 63%,#f5e5c4);
@@ -353,8 +359,12 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .news-columns .advert { margin: 14px 0 8px; border: 4px double; padding: 6px; text-align: center; font-weight: bold; font-style: italic }
 .advert small { display: block; letter-spacing: .2em; font: 10px system-ui; margin-bottom: 4px }
 
-/* The independent paid placement never replaces the printed local classifieds. */
-#win-paper:has(ftd-banner) { width:min(716px,96vw); min-width:min(374px,96vw) }
+/* The printed advert occupies the placement until the current edition can show a banner. */
+.paper-ad-space { display:grid; grid-template-columns:minmax(0,1fr) }
+.paper-ad-space > * { grid-area:1 / 1 }
+.paper-ad-space > .paper-column { margin-inline:0 }
+.paper-ad-space > .advert { align-self:start; margin:0 0 12px }
+#win-paper:has(ftd-banner) { width:min(var(--paper-banner-width,716px),96vw); min-width:min(374px,96vw) }
 #win-paper:has(ftd-banner) .content { padding-inline:clamp(6px,calc(48vw - 167px),18px) }
 #win-paper .content { container:paper-page / inline-size }
 .paper ftd-banner { display:none; margin:4px auto 16px; clear:both; text-align:center }
@@ -385,6 +395,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 @container paper-page (min-width:620px) {
   .paper .news-columns:has(.paper-column:not([hidden])) { grid-template-columns:minmax(0,1fr) 315px }
   .paper .paper-column:not([hidden]) { display:block; min-height:269px }
+  .paper-ad-space:has(.paper-column:not([hidden]) :is(.house-ad,iframe)) > .advert { display:none }
 }
 @container paper-page (max-width:619.99px) {
   .paper .news-columns:has(ftd-banner) { display:block }
@@ -392,6 +403,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 @container paper-page (min-width:320px) and (max-width:619.99px) {
   .paper .paper-inline:not([hidden]) { display:block; min-height:119px; margin-top:14px }
+  .paper .news-columns:has(.paper-inline:not([hidden]) :is(.house-ad,iframe)) .paper-ad-space > .advert { display:none }
 }
 .paper .content button { font: 700 14px Georgia,serif; border-width: 1px; border-radius: 2px; padding-inline: 8px; min-height: 26px }
 @media (max-width: 640px) {

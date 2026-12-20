@@ -60,6 +60,9 @@ def exercise(browser, touch):
     assert js('panels.childElementCount===1 && issue===0 && unreadExtra===null && speed===1 && !clockRunning()'), js('[issue,unreadExtra,state.month,speed]')
     assert paper.locator('h2').inner_text() == 'Blechstädter Tageblatt'
     assert paper.locator('.news-columns').count() == 1
+    assert paper.locator('.news-columns article + article > :first-child > .advert').is_visible()
+    if touch:
+        assert paper.evaluate('win=>win.offsetWidth<=innerWidth')
     assert 'Bruno Stempel' in paper.inner_text() and 'Mirakuli' in paper.inner_text()
     assert paper.locator('.content').evaluate('d=>!d.scrollTop && d.scrollWidth<=d.clientWidth+1')
     assert paper.locator('.extra-photo.mayor').count() == 1

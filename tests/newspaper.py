@@ -178,6 +178,10 @@ def check(engine):
         # Back issues use the printed month, including the first issue of a pre-existing game.
         paper.locator('[data-action=older]').click()
         assert 'Stockholm' in wire.inner_text()
+        advert = paper.locator('.paper-ad-space > .advert')
+        assert advert.is_visible() and advert.locator('small').inner_text() == 'ANZEIGE'
+        assert advert.bounding_box()['y'] < paper.locator('.lab-column').bounding_box()['y']
+        assert paper.evaluate('win=>win.offsetWidth') == 835
         paper.locator('[data-action=older]').click()
         assert 'Menschenrechtskonvention' in wire.inner_text()
         assert 'Uruguay' in paper.locator('.cup-final').inner_text()

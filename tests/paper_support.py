@@ -462,11 +462,12 @@ def check(browser, mode, width):
     assert not paper.locator('#paperSupportChoice,.paper-support,[data-action=paperMode]').count()
     slot = paper.locator('ftd-banner:visible')
     retro = paper.locator('.advert')
-    joke = retro.inner_text()
+    joke = retro.text_content()
     assert js('state.news[0].ad') in joke
     assert len(services) == int(use_services), services
     if external or mode in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
         assert not slot.count() and requests == ([] if not use_services or mode == 'no-services' else ['choice']), requests
+        assert retro.is_visible()
     else:
         reasons = {'empty': 'Kein Gebot', 'blocked': 'Prebid konnte nicht geladen werden',
                    'network': 'Verbindungsfehler', 'http': 'HTTP 403', 'timeout': 'Zeitlimit für Gebote erreicht',
@@ -480,6 +481,7 @@ def check(browser, mode, width):
             assert not js("serialize(state).includes('Eigenanzeige')")
             print_ad = slot.locator('.house-ad')
             assert print_ad.is_visible() and not paper.locator('iframe').count()
+            assert retro.is_hidden()
             assert print_ad.locator('strong').inner_text() not in joke
             assert slot.evaluate('e=>e.offsetHeight') == (119 if touch else 269)
             if '--capture' in sys.argv and mode == 'empty':
@@ -522,13 +524,14 @@ def check(browser, mode, width):
             size = frame.evaluate('f=>[f.clientWidth,f.clientHeight]')
             assert size == ([320, 100] if touch else [300, 250]), size
             assert not slot.locator('.house-ad').count()
+            assert retro.is_hidden()
             if not preview:
                 assert 'Banner eingeblendet' in js('factoryReport(state)')
             assert frame.content_frame.locator('body').evaluate('()=>{try{void parent.document;return false}catch{return true}}')
             if '--capture' in sys.argv and preview:
                 paper.screenshot(path=dist / f'paper-{width}.png')
         assert requests == (['press-preview.html'] if preview else ['choice', 'sdk']), requests
-    assert retro.inner_text() == joke and not failures, failures
+    assert retro.text_content() == joke and not failures, failures
     assert paper.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
 
     if mode == 'live':
@@ -545,7 +548,7 @@ def check(browser, mode, width):
             assert original.evaluate('f=>f.isConnected')
             assert slot.locator('small').text_content() == frame.get_attribute('title') == js("tr('Werbung')")
         assert requests == ['choice', 'sdk'] and calls == [expected]
-        assert retro.inner_text() == joke
+        assert retro.text_content() == joke
 
         # Reopening an issue, a rapid new issue and browsing the archive must not sell another impression.
         page.keyboard.press('Escape')
