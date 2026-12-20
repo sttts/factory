@@ -114,8 +114,10 @@ def check_applications(page):
 
 
 def check(engine):
-    with engine.launch() as browser:
-        page = browser.new_page(viewport={'width': 1440, 'height': 904}, locale='de-DE')
+    # Exercise offline reloads with a fresh disk-backed profile. Chromium can drop an incognito file URL's
+    # entire local storage area between documents even when its history entry survives.
+    with engine.launch_persistent_context('', viewport={'width': 1440, 'height': 904}, locale='de-DE') as context:
+        page = context.pages[0] if context.pages else context.new_page()
         page.set_default_timeout(6000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -269,6 +271,7 @@ def check(engine):
                 return state.month===12 && session.speed===0 && session.unreadExtra===bookmark
             }""", arg=bookmark, polling=200, timeout=12000)
             page.reload(timeout=30000)
+            assert js("id=>!!readSlot('resume',id)", slot), ('Missing offline save after reload', engine.name, bookmark)
             try:
                 page.wait_for_function('hasControl')
             except PlaywrightTimeout:
