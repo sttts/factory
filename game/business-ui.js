@@ -348,8 +348,12 @@ function lotSupplies(lots) {
   return (missing.size?note(missing,'short'):'')+(paid.size?note(paid,'inbound'):'')
 }
 
-// Shorten the actual translated layout, keeping a current lot and a follow-up together.
-function fitLotOutlook(host) {
+function lotHorizon(lots) {
+  return Math.max(...lots.map(({race})=>Math.max(race.now+1,race.start,race.due,race.load)))
+}
+
+// Keep a delayed reservation and its own line together if the translated rows no longer fit.
+function fitLotOutlook(s,host,lots) {
   const maxHeight=$('#business').getBoundingClientRect().top-($('#deals').icons?74:13)
   const outlook=host.querySelector('.lot-outlook')
   host.style.maxWidth=''
@@ -358,10 +362,12 @@ function fitLotOutlook(host) {
   outlook.classList.add('dense')
   if(host.offsetHeight<=maxHeight) return
   const rows=[...outlook.querySelectorAll('.load-race')]
-  const keep=rows.find(row=>row.dataset.stage==='queued')
+  const queued=rows.filter(row=>row.dataset.stage==='queued')
+  const keep=queued.find(row=>row.classList.contains('late'))||queued[0]
+  const first=keep?.parentElement.querySelector('.load-race')||rows[0]
   const more=outlook.querySelector('.lot-more')
   let omitted=0
-  const trim=rows.slice(1).reverse().filter(row=>row!==keep)
+  const trim=rows.filter(row=>row!==first&&row!==keep).reverse()
   trim.sort((a,b)=>(b.dataset.stage==='queued')-(a.dataset.stage==='queued'))
   for(const row of trim) {
     if(host.offsetHeight<=maxHeight) break
@@ -370,12 +376,22 @@ function fitLotOutlook(host) {
     if(group.childElementCount===1) group.remove()
     more.textContent=tr('+{0} im Auftragsbuch').replace('{0}',++omitted)
   }
+
+  // A far-off job hidden in the book must not compress today's shipments into a single pixel.
+  if(!omitted) return
+  const visible=new Map(rows.filter(row=>row.isConnected).map(row=>[+row.dataset.lot,row]))
+  const shown=lots.filter(lot=>visible.has(lot.entry.order.lotId))
+  const end=lotHorizon(shown)
+  for(const lot of shown) {
+    const row=visible.get(lot.entry.order.lotId)
+    row.querySelector('.race-track').outerHTML=orderTrack(s,lot,end,true)
+  }
 }
 
 function orderDiagram(s,item) {
   const {entry,race,margin,lots}=item
   if(lots?.length) {
-    const end=Math.max(Math.floor(s.time),...lots.map(l=>Math.max(l.race.due,l.race.load)))
+    const end=lotHorizon(lots)
     const today=tr('Heute')+' · '+lotDate(Math.floor(s.time))
     const groups=lotGroups(lots).map(([track,group])=>{
       const due=group[0].race.due
@@ -504,7 +520,7 @@ function dealDiagram(s,item,host) {
   if(host.firstElementChild?.taskCard===card&&(!item.lots?.length||host.isConnected)) return true
   host.innerHTML='<div class="task-diagram">'+card+'</div>'
   if(!['order','production','holiday','lab'].includes(item.key)) translateTree(host)
-  if(item.lots?.length) fitLotOutlook(host)
+  if(item.lots?.length) fitLotOutlook(s,host,item.lots)
   paintBusinessArt(host)
   if(item.key==='production') paintReviewPath(s,host)
   if(item.key==='lab') drawBuildSamples(host,s)
@@ -748,6 +764,7 @@ function sizeDeals() {
     host.append(lab)
     if(focused) lab.focus({preventScroll:true})
   }
+
   // Two live lines need two dates. Keep room for the supplier and production shortcuts on phones.
   const span=icon&&list.parallel?5:1
   const slots=list.childElementCount+span-1,min=icon||170

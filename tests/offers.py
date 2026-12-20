@@ -556,6 +556,25 @@ def check_parallel_strip(page):
     assert page.locator('#win-order').is_visible()
     page.keyboard.press('Escape')
 
+    # A distant overflow lot cannot shrink the visible time scale or push a delayed reservation off the phone.
+    page.set_viewport_size({'width': 320, 'height': 480})
+    js("""state.orderQueue[0].due=0
+        for(let i=0;i<17;i++) selectOrder(state,marketLot(state,0))
+        updateUI(true)""")
+    tile.hover()
+    page.locator('#buttonHelp .lot-more:not(:empty)').wait_for()
+    assert js("""()=>{
+        const late=helpBubble.querySelector('[data-stage=queued].late')
+        const shown=helpBubble.querySelectorAll('.load-race').length
+        const omitted=$('#counter').deal.lots.length-shown
+        return +late?.dataset.lot===state.orderQueue[0].lotId&&
+            late.parentElement.querySelector('.lane-tag').dataset.lane==='1'&&
+            helpBubble.querySelector('.lot-more').textContent==='+'+omitted+' im Auftragsbuch'&&
+            [...helpBubble.querySelectorAll('.race-load,.race-flag')].some(mark=>mark.style.left==='100%')&&
+            helpBubble.getBoundingClientRect().bottom<$('#dealPreview').getBoundingClientRect().top
+    }""")
+    page.mouse.move(4, 5)
+
 
 def check_queue_forecast(page):
     js = page.evaluate
