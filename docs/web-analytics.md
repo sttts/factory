@@ -22,7 +22,7 @@ Only the top-level game on the exact origin https://playftd.com requests the ser
 
 ## Newspaper advertising
 
-Use one clearly labelled placement in morning issues, special editions and back issues. With explicit consent, request a personalized ad once at least half of the placement is visible. Reserve at most one attempt per morning issue or special front page in a tab and leave at least 90 seconds between requests. The illustrated classifieds fill the space after refusal or withdrawal and when no paid ad is returned. Do not change the newspaper's schedule or add advertising outside this placement.
+Use one clearly labelled placement in morning issues, special editions and back issues. With explicit consent, request a personalized ad once per opening or page turn when at least half of the placement is visible. Keep the current ad while the same issue redraws. Where the browser can move the iframe without reloading it, keep already rendered ads from up to five earlier and five later issues within the open newspaper. Reuse an existing frame until the shorter of the bid's expiry and two minutes from first display. Clear these frames on withdrawal or when the newspaper closes. The illustrated classifieds fill the space after refusal or withdrawal and when no paid ad is returned. Do not change the newspaper's schedule or add advertising outside this placement.
 
 [tools/newspaper-ads.json](../tools/newspaper-ads.json) selects one bidder or `off` at build time. The public game imports only that bidder after consent. If switching back to InMobi, restore its distinct TCF disclosure and ftdAds1 registration in Zaraz. Keep the two choices separate. The game has no vendor selector.
 

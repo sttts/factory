@@ -31,7 +31,7 @@ export default {
   ads:[
     'Banners en el periódico',
     'Con tu permiso, {advertiser} puede seleccionar anuncios personalizados y medir su eficacia. Si rechazas el permiso o no hay anuncios externos disponibles, el periódico muestra sus anuncios ficticios.',
-    'Las ediciones de la mañana, las especiales y las de archivo pueden mostrar anuncios. Con tu permiso, el navegador carga Prebid.js desde jsDelivr cuando se ve al menos la mitad del espacio publicitario. jsDelivr recibe, entre otros datos, tu dirección IP, información del navegador y el nombre del archivo solicitado. Entre solicitudes transcurren al menos 90 segundos. Los anuncios se muestran dentro de la ventana del periódico.',
+    'Las ediciones de la mañana, las especiales y las de archivo pueden mostrar anuncios. Con tu permiso, el navegador carga Prebid.js desde jsDelivr cuando se ve al menos la mitad del espacio publicitario. jsDelivr recibe, entre otros datos, tu dirección IP, información del navegador y el nombre del archivo solicitado. Al abrir el periódico o cambiar de edición se puede solicitar otro anuncio. Si vuelves a una edición en un plazo de dos minutos, puede reaparecer un anuncio ya cargado en el periódico abierto.',
     'Para la subasta, la presentación y la medición, {advertiser} y sus socios publicitarios pueden tratar la IP, los datos del dispositivo, identificadores, el código de consentimiento, el formato, la puja ganadora, las impresiones y los clics. Pueden usar cookies o tecnologías similares. En Prebid.js desactivamos el acceso al dispositivo y la sincronización de identificadores. No enviamos partidas guardadas. Las solicitudes se basan en tu consentimiento (art. 6.1.a del RGPD y § 25.1 de la TDDDG).'
   ],
   contact:[

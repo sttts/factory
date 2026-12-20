@@ -54,9 +54,10 @@ pb.offEvent=name=>delete pb[name]
 pb.renderBid=bid=>{
     const frame=document.createElement('iframe')
     frame.sandbox='allow-scripts'
-    frame.srcdoc='<strong>Test</strong>'
+    frame.srcdoc='<strong>Test</strong><script>window.creativeLoad=Math.random()</script>'
     bid.element.append(frame)
     if('MODE'==='render') setTimeout(()=>pb.adRenderFailed({bid}),30)
+    else pb.adRenderSucceeded({bid})
 }
 pb.que.forEach(fn=>fn())
 """
@@ -513,8 +514,24 @@ def check(browser, mode, width):
                         }
                     }"""), code
             assert len(calls) == (0 if mode == 'blocked' else 1)
+            if mode == 'empty':
+                page.keyboard.press('Escape')
+                department(page, 'paper', touch=touch)
+                slot.scroll_into_view_if_needed()
+                slot.locator('.house-ad').wait_for()
+                assert len(calls) == 2 and not paper.locator('iframe').count()
         elif mode == 'late':
             page.wait_for_function('typeof window.finishBid==="function"')
+            # A second opening waits for the earlier auction but cannot render its result.
+            js('()=>{window.firstBid=window.finishBid}')
+            page.keyboard.press('Escape')
+            department(page, 'paper', touch=touch)
+            slot.scroll_into_view_if_needed()
+            slot.locator('.house-ad').wait_for()
+            assert len(calls) == 1
+            js('firstBid()')
+            page.wait_for_function('window.finishBid!==window.firstBid')
+            assert len(calls) == 2 and not paper.locator('iframe').count()
             js("localStorage.fixture='no';privacyDialog.querySelector('iframe').contentWindow.report('useractioncomplete');finishBid()")
             assert not paper.locator('ftd-banner,iframe').count()
         else:
@@ -550,10 +567,20 @@ def check(browser, mode, width):
         assert requests == ['choice', 'sdk'] and calls == [expected]
         assert retro.text_content() == joke
 
-        # Reopening an issue or rapidly browsing other issues must not start another auction.
+        def verify_auction(total):
+            slot.scroll_into_view_if_needed()
+            slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
+            assert calls == [expected] * total, calls
+            assert requests == ['choice', 'sdk'], requests
+
+        # A reading starts again on reopening and each time the reader browses the archive.
         page.keyboard.press('Escape')
         department(page, 'paper', touch=touch)
-        assert not slot.count()
+        assert not original.evaluate('f=>f.isConnected')
+        verify_auction(2)
+        can_cache = js("typeof document.body.moveBefore==='function'")
+        mark = slot.locator('iframe').content_frame.locator('body').evaluate('()=>window.creativeLoad')
+        assert mark is not None
         js("""()=>{
             state.month++
             state.time=state.month*MONTH
@@ -561,10 +588,48 @@ def check(browser, mode, width):
             state.news[0].extra=false
             updateUI(true)
         }""")
-        paper.locator('[data-action=today]').click()
-        assert not slot.count()
-        paper.locator('[data-action=older]').click()
-        assert not slot.count() and requests == ['choice', 'sdk']
+        assert calls == [expected] * 2
+        click(paper.locator('[data-action=today]'))
+        verify_auction(3)
+        click(paper.locator('[data-action=older]'))
+        verify_auction(3 if can_cache else 4)
+        returned = slot.locator('iframe').content_frame.locator('body').evaluate('()=>window.creativeLoad')
+        assert (returned == mark) is can_cache
+        click(paper.locator('[data-action=newer]'))
+        total = 3 if can_cache else 5
+        verify_auction(total)
+        if can_cache:
+            # The cache runs from the first render, even when the ad was shown a second time.
+            js("()=>{const now=performance.now.bind(performance);performance.now=()=>now()+120001}")
+            click(paper.locator('[data-action=older]'))
+            total += 1
+            verify_auction(total)
+            js('()=>{delete performance.now}')
+            assert slot.locator('iframe').content_frame.locator('body').evaluate('()=>window.creativeLoad') != mark
+
+            if browser.browser_type.name == 'chromium' and not touch:
+                # Seven consecutive reads evict the farthest earlier issue.
+                js("""()=>{
+                    for(let i=0;i<6;i++) {
+                        state.month++
+                        state.time=state.month*MONTH
+                        publish(state)
+                        state.news[0].extra=false
+                    }
+                    updateUI(true)
+                }""")
+                for _ in range(6):
+                    click(paper.locator('[data-action=newer]'))
+                    total += 1
+                    verify_auction(total)
+                assert js("$('#win-paper').sponsorCache.size") == 5
+                for _ in range(5):
+                    click(paper.locator('[data-action=older]'))
+                    verify_auction(total)
+                click(paper.locator('[data-action=older]'))
+                total += 1
+                verify_auction(total)
+                assert js("$('#win-paper').sponsorCache.size") == 5
 
         # A fresh visit can show a banner in an older issue or an automatic special edition.
         page.reload(timeout=60000)
@@ -592,7 +657,12 @@ def check(browser, mode, width):
             assert js('issue<state.month') and paper.locator('[data-action=today]').is_enabled()
         slot.scroll_into_view_if_needed()
         slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
-        assert requests == ['choice', 'sdk'] * 2 and calls == [expected] * 2
+        assert requests == ['choice', 'sdk'] * 2 and calls == [expected] * (total + 1)
+        if can_cache and not touch:
+            click(paper.locator('[data-action=today]'))
+            slot.scroll_into_view_if_needed()
+            slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
+            assert js("$('#win-paper').sponsorParking.querySelectorAll('iframe').length") == 1
 
         # The game's close key remains separate from the provider's nested navigation.
         click(page.locator('#gameMenu'))
@@ -627,6 +697,7 @@ def check(browser, mode, width):
         click(provider.locator('#save'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()
+        assert js("!$('#win-paper').sponsorParking?.querySelector('iframe')")
         click(page.locator('#closeImprint'))
         click(page.locator('#leaveGames'))
         assert js('(state.news.find(item=>item.month===issue)||state.news[0]).ad') in retro.inner_text()
