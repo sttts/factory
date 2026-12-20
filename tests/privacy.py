@@ -125,7 +125,16 @@ def check(browser, width, javascript):
         locale = next(tag for tag in game_purpose['name'] if tag.startswith(code + '-'))
         assert game_purpose['description'][locale] in measurement and game_purpose['name'][locale] in measurement
         assert all(term in measurement for term in ('Cloudflare Web Analytics', 'TDDDG')), code
-        assert all(term in ads for term in ('Playgama', 'Prebid.js', 'jsDelivr', '90')), code
+        issue_change = {
+            'de': 'beim Öffnen oder Wechseln der Ausgabe',
+            'en': 'Opening the newspaper or changing issues',
+            'fr': 'Ouvrir le journal ou changer de numéro',
+            'es': 'Al abrir el periódico o cambiar de edición',
+            'it': 'Aprire il giornale o cambiare edizione',
+            'ja': '新聞を開いたときや別の号に切り替えたとき',
+            'zh': '打开报纸或切换期号',
+        }
+        assert all(term in ads for term in ('Playgama', 'Prebid.js', 'jsDelivr', issue_change[code])), code
         headings.add(article.locator('h1').inner_text().strip())
         assert page.evaluate('document.documentElement.scrollWidth') <= width + 1, (width, code)
 

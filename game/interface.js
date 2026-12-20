@@ -333,10 +333,14 @@ function openPanel(id,subject) {
     delete win.hireQuote
     delete win.hireReceipt
   }
-  if(id==='paper'&&subject?.bundle) {
-    win.bundle=subject.bundle
-    win.extraPage=win.bundle[0]
-  } else if(id==='paper'&&subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
+  if(id==='paper') {
+    // Explicit opens start a new reading even if the same issue was already on the desk.
+    delete win.sponsorView
+    if(subject?.bundle) {
+      win.bundle=subject.bundle
+      win.extraPage=win.bundle[0]
+    } else if(subject?.month!=null) win.extraPage=state.editions.pages.indexOf(subject)
+  }
   if(id==='market') {
     setProductReturn(win)
     win.classList.toggle('overview',!!subject)

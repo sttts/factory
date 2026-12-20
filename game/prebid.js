@@ -2,7 +2,7 @@
 
 // Load a pinned build only for a visible, consented placement. Prebid verifies the individual chunks.
 function loadAuction(mayBid) {
-  if(!newspaperAd||!mayBid()) return Promise.reject(Error('No current newspaper ad consent'))
+  if(!newspaperAd) return Promise.reject(Error('No newspaper ad provider'))
   return new Promise((resolve,reject)=>{
     const pb=window.pbjs={que:[]}
     const script=document.createElement('script')
@@ -26,6 +26,7 @@ function loadAuction(mayBid) {
       }]}
       pb.setConfig({
         deviceAccess:false,enableTIDs:false,userSync:{syncEnabled:false},pageUrl:location.origin+'/',
+        minBidCacheTTL:0,eventHistoryTTL:60,
         disableFingerprintingApis:['devicepixelratio'],allowActivities,consentManagement:{gdpr},
         safeRendering:{exclusive:true}
       })

@@ -28,8 +28,9 @@
       if(!event.repeat) steps.at(-1).exit()
     },true)
   }
-  const requested=new WeakSet(),adResults=new WeakMap()
-  let allowed=false,nextRequest=0,prebid,consentCurrent,auctionBanner
+  const adResults=new WeakMap()
+  const archiveAdLimit=5,archiveAdLifetime=120000
+  let allowed=false,prebid,consentCurrent,auctionBanner,bidRequest,viewSerial=0
   let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
@@ -217,7 +218,10 @@
     allowed=granted
     const win=document.getElementById('win-paper')
     if(!win) return
-    if(!allowed) win.querySelectorAll('ftd-banner').forEach(slot=>slot.collapse())
+    if(!allowed) {
+      win.querySelectorAll('ftd-banner').forEach(slot=>slot.collapse())
+      for(const ad of win.sponsorCache?.values()||[]) removeArchivedAd(win,ad)
+    }
     refreshPanel(win)
   }
 
@@ -282,19 +286,42 @@
   })
   if(!window.customElements||!window.IntersectionObserver) return
 
-  // CSS exposes one placement. Each special front page and its morning issue have separate attempts.
+  // CSS exposes one placement per reading, including when a reader returns to the same issue.
   globalThis.paperSupport=(win,issue,special)=>{
+    if(!preview&&!allowed) return
     const edition=special||issue
-    if(!preview&&(!allowed||win.sponsorEdition!==edition&&unavailable(edition))) return
-    win.sponsorIssue=issue
-    win.sponsorEdition=edition
-    const key=special?issue.month+':'+win.extraPage:issue.month
-    const slot=position=>'<ftd-banner class="'+position+'" data-issue="'+key+'"></ftd-banner>'
+    if(win.sponsorView?.edition!==edition) {
+      for(const slot of win.querySelectorAll?.('ftd-banner')||[]) slot.archiveAd(win)
+      const view=win.sponsorView={edition,issue,extra:special?win.extraPage:-1,key:++viewSerial}
+      trimAdArchive(win,view)
+    }
+    const slot=position=>'<ftd-banner class="'+position+'" data-view="'+win.sponsorView.key+'"></ftd-banner>'
     return {inline:slot('paper-inline'),column:slot('paper-column')}
   }
 
-  function unavailable(edition) {
-    return requested.has(edition)||performance.now()<nextRequest
+  function removeArchivedAd(win,ad) {
+    win.sponsorCache.delete(ad.view.edition)
+    clearTimeout(ad.expiry)
+    ad.element.remove()
+  }
+
+  function compareAdViews(a,b) {
+    return a.issue.month-b.issue.month||a.extra-b.extra
+  }
+
+  // Keep the closest five previously shown editions on either side of the current issue.
+  function trimAdArchive(win,view) {
+    if(!win.sponsorCache?.size) return
+    const now=performance.now()
+    const older=[],newer=[]
+    for(const ad of win.sponsorCache.values()) {
+      if(ad.until<=now) removeArchivedAd(win,ad)
+      else if(compareAdViews(ad.view,view)<0) older.push(ad)
+      else if(compareAdViews(ad.view,view)>0) newer.push(ad)
+    }
+    older.sort((a,b)=>compareAdViews(b.view,a.view))
+    newer.sort((a,b)=>compareAdViews(a.view,b.view))
+    for(const ad of older.slice(archiveAdLimit).concat(newer.slice(archiveAdLimit))) removeArchivedAd(win,ad)
   }
 
   // Keep one short result per issue in this tab. Never copy bid payloads, identifiers or consent strings.
@@ -342,7 +369,7 @@
     readable() {
       return (preview||allowed&&consentCurrent?.())&&this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
         this.clientWidth>=this.width&&!document.querySelector('dialog[open]')&&
-        this.closest('#win-paper:last-child:not(.stowed)')?.sponsorEdition===this.edition
+        this.closest('#win-paper:last-child:not(.stowed)')?.sponsorView===this.view
     }
 
     show() {
@@ -350,11 +377,12 @@
       const mobile=this.classList.contains('paper-inline')
       this.width=mobile?320:300
       this.height=mobile?100:250
-      const paper=this.closest('#win-paper')
-      this.issue=paper?.sponsorIssue
-      this.edition=paper?.sponsorEdition
-      if(!this.edition||!this.readable()) return
-      if(!preview&&unavailable(this.edition)) return this.collapse()
+      const view=this.closest('#win-paper')?.sponsorView
+      if(!view||String(view.key)!==this.dataset.view) return
+      this.view=view
+      this.issue=view.issue
+      if(!this.readable()) return
+      if(!preview&&view.requested) return this.collapse()
       this.append(document.createElement('small'))
       if(preview) {
         const frame=document.createElement('iframe')
@@ -368,9 +396,10 @@
       }
 
       // Never reuse a pending response after navigating, changing permission or closing the paper.
+      view.requested=true
+      if(this.restoreArchivedAd()) return
       this.record('Anfrage läuft')
       this.refreshLabel()
-      nextRequest=performance.now()+90000
       this.timeout=setTimeout(()=>this.fallback('Ladezeit überschritten'),10000)
       this.auction().catch(()=>this.fallback('Gebotsanfrage fehlgeschlagen'))
     }
@@ -378,17 +407,30 @@
     async auction() {
       const provider=services.newspaperAd
       // The auction instance may outlive this element. Its guard reads the currently visible attempt.
-      auctionBanner=this
-      const pb=await (prebid??=services.loadAuction(()=>!!auctionBanner?.timeout&&auctionBanner.readable())).catch(()=>null)
+      const loading=prebid??=services.loadAuction(()=>!!auctionBanner?.timeout&&auctionBanner.readable())
+      const pb=await loading.catch(()=>{
+        if(prebid===loading) prebid=null
+        return null
+      })
+
+      // The bidding guard belongs to one auction at a time, even while the reader turns pages.
+      while(bidRequest&&this.timeout) await bidRequest.catch(()=>{})
       if(!this.timeout) return
       if(!pb) return this.fallback('Prebid konnte nicht geladen werden')
-      if(auctionBanner!==this||!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
+      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
       const element=document.createElement('div')
       const code=element.id='newspaper'
       this.append(element)
       const unit={code,element,mediaTypes:{banner:{sizes:[[this.width,this.height]]}},
         bids:[{bidder:provider.bidder,params:provider.params}]}
-      const result=await pb.requestBids({adUnits:[unit],timeout:2200})
+      let result
+      try {
+        auctionBanner=this
+        bidRequest=pb.requestBids({adUnits:[unit],timeout:2200})
+        result=await bidRequest
+      } finally {
+        auctionBanner=bidRequest=null
+      }
       if(!this.timeout) return
       const bids=result.bids[code]?.bids
       if(!bids?.length) return this.fallback(missingBid(pb,result))
@@ -397,11 +439,22 @@
       if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
 
       // Safe rendering keeps the creative in a separate, opaque-origin iframe.
+      const remaining=bid.ttl && Number.isFinite(bid.responseTimestamp)?
+        bid.responseTimestamp+bid.ttl*1000-Date.now():archiveAdLifetime
+      const ad={view:this.view,element,width:this.width,height:this.height,
+        until:performance.now()+Math.min(archiveAdLifetime,remaining)}
       const failed=event=>{
         if((event.adId||event.bid?.adId)===bid.adId) this.fallback('Darstellung fehlgeschlagen')
       }
+      const succeeded=event=>{
+        if((event.adId||event.bid?.adId)===bid.adId) ad.ready=true
+      }
       pb.onEvent('adRenderFailed',failed)
-      this.detach=()=>pb.offEvent('adRenderFailed',failed)
+      pb.onEvent('adRenderSucceeded',succeeded)
+      this.detach=()=>{
+        pb.offEvent('adRenderFailed',failed)
+        pb.offEvent('adRenderSucceeded',succeeded)
+      }
       try { pb.renderBid(bid) }
       catch { return this.fallback('Darstellung fehlgeschlagen') }
       const frame=element.querySelector('iframe')
@@ -409,14 +462,60 @@
       frame.width=this.width
       frame.height=this.height
       this.querySelector('.house-ad').remove()
+      this.renderedAd=ad
       this.refreshLabel()
       clearTimeout(this.timeout)
       this.timeout=null
       this.record('Banner eingeblendet')
     }
 
+    archiveAd(win) {
+      const ad=this.renderedAd
+      if(!ad?.ready||ad.until<=performance.now()||typeof win.moveBefore!=='function') return
+
+      // Move the existing iframe while it is connected so its creative is never rendered again.
+      if(!win.sponsorParking) {
+        const parking=document.createElement('div')
+        parking.hidden=parking.inert=true
+        document.body.append(parking)
+        win.sponsorParking=parking
+        win.sponsorCache=new Map()
+        const closed=new MutationObserver(()=>{
+          if(win.isConnected) return
+          for(const cached of win.sponsorCache.values()) removeArchivedAd(win,cached)
+          parking.remove()
+          closed.disconnect()
+        })
+        closed.observe(win.parentNode,{childList:true})
+      }
+      const earlier=win.sponsorCache.get(ad.view.edition)
+      if(earlier) removeArchivedAd(win,earlier)
+      ad.element.removeAttribute('id')
+      win.sponsorParking.moveBefore(ad.element,null)
+      this.renderedAd=null
+      win.sponsorCache.set(ad.view.edition,ad)
+      ad.expiry=setTimeout(()=>removeArchivedAd(win,ad),Math.max(0,ad.until-performance.now()))
+    }
+
+    restoreArchivedAd() {
+      const win=this.closest('#win-paper')
+      const ad=win.sponsorCache?.get(this.view.edition)
+      if(!ad) return false
+      if(ad.until<=performance.now()||ad.width!==this.width||ad.height!==this.height) {
+        removeArchivedAd(win,ad)
+        return false
+      }
+      win.sponsorCache.delete(this.view.edition)
+      clearTimeout(ad.expiry)
+      ad.element.id='newspaper'
+      this.moveBefore(ad.element,null)
+      this.renderedAd=ad
+      this.refreshLabel()
+      this.record('Banner aus Archiv')
+      return true
+    }
+
     record(result) {
-      requested.add(this.edition)
       adResults.set(this.issue,services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '+result)
     }
 
@@ -424,6 +523,7 @@
       if(!this.timeout&&!this.detach) return
       this.record(reason+' · Eigenanzeige')
       this.stop()
+      this.renderedAd=null
       this.querySelector('#newspaper')?.remove()
       this.refreshLabel()
     }
@@ -460,11 +560,11 @@
       if(hide) this.hidden=true
       if(this.timeout) this.record('Anfrage abgebrochen')
       this.stop()
+      this.renderedAd=null
       this.replaceChildren()
     }
 
     stop() {
-      if(auctionBanner===this) auctionBanner=null
       clearTimeout(this.timeout)
       this.timeout=null
       this.detach?.()

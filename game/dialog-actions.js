@@ -164,7 +164,7 @@ function updateDialogMarkup(root,html) {
         current.replaceWith(next)
       } else {
         if(current.localName==='ftd-banner') {
-          if(current.dataset.issue===next.dataset.issue) current.refreshLabel()
+          if(current.dataset.view===next.dataset.view) current.refreshLabel()
           else current.replaceWith(next)
           continue
         }
