@@ -82,7 +82,7 @@ function divertDuct(s,before,after) {
   }
 }
 
-function projectQuote(s,type,positions) {
+function projectQuote(s,type,positions,connection) {
   const plan={items:[],cost:0,issue:''}
   const preview={...s,objects:[...s.objects],money:Infinity}
   const add=o=>{
@@ -100,7 +100,10 @@ function projectQuote(s,type,positions) {
     add(o)
   }
   if(plan.fan) plan.source=intakeSource(s,plan.fan)
-  if(positions.length<2) return plan
+  if(plan.bench&&connection) {
+    plan.press=connection.machine
+    plan.product=connection.product
+  } else if(positions.length<2) return plan
   if(plan.fan) {
     plan.path=pipeRoute(s,plan.fan,plan.stack,true)
     if(!plan.path) plan.issue='Kein Weg zum Schornstein.'

@@ -536,6 +536,38 @@ def check(engine):
         order()
         assert js("!state.presses[0].removed && state.presses[0].buildUntil>state.time")
         assert js('state.money') == money - 160
+
+        # A queued toolbox contract can use the installed cell after a single bench placement.
+        js("""()=>{
+            const s=state=startShift(state.identity,0,112350)
+            arrangeWorkshop(s,0)
+            s.money=445.75
+            s.skills.push(1)
+            if(!orderRemodel(s,finishPlan(s,1).plan)) throw Error('install metal cell')
+            for(let i=0;i<5000&&s.remodel;i++) tick(s)
+            selectOrder(s,{...s.contracts[1],qty:48})
+            state=deserialize(serialize(s))
+            updateUI(true)
+        }""")
+        category('machines')
+        page.locator('#catalogue [data-plan=bench]').click()
+        js('focusPlan([2.5,-2.5,0],1.45)')
+        page.wait_for_function('!sceneDirty')
+        panel = page.locator('#project')
+        assert '1/2' in panel.inner_text() and panel.locator('[data-sample=finish-metal]').is_visible()
+        page.mouse.click(*point(2, -3))
+        assert '2/2' in panel.inner_text() and 'Presse platzieren' not in panel.inner_text()
+        assert '70 M' in panel.inner_text() and 'Werkzeugkästen' in panel.inner_text()
+        assert panel.locator('#orderPlan').text_content() == 'In Bauplan übernehmen'
+        assert js("building==='bench' && !canRotate() && state.money===350.75 && !state.lines.length")
+        capture('linked-bench')
+        page.locator('#revisePlan').click()
+        assert page.locator('#orderPlan').is_disabled() and js('canRotate()')
+        page.mouse.click(*point(2, -3))
+        page.locator('#orderPlan').click()
+        assert js('floorPlan.result.cost===70 && worksite().lines[0].product===1 && !state.lines.length')
+        order()
+        assert js("state.money===280.75 && state.objects.length===2 && state.lines[0].product===1")
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 
