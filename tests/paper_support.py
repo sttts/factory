@@ -246,7 +246,12 @@ def check(browser, mode, width):
     if mode == 'cached-no':
         js("localStorage.fixture='no'")
     if mode == 'auto-resume':
-        js("history.replaceState({factory:'main'},'')")
+        click(page.locator('#gameList [data-game="main"]'))
+        click(provider.locator('#reject'))
+        page.wait_for_function("gameId==='main'&&hasControl")
+
+        # An expired choice must be requested again after an ordinary reload of the selected company.
+        js("localStorage.removeItem('fixture')")
         page.reload(timeout=60000)
         screen.wait_for()
         check_hilde('Die Hauspost hat den Neustart ebenfalls überlebt.')
@@ -255,7 +260,7 @@ def check(browser, mode, width):
         click(provider.locator('#reject'))
         screen.wait_for(state='detached')
         assert js("gameId==='main'&&localStorage.fixture==='no'")
-        assert requests == ['choice'] and not failures, failures
+        assert requests == ['choice'] * 2 and not failures, failures
         page.close()
         return
     if mode == 'back':
