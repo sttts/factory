@@ -143,7 +143,13 @@
     close.title=tr(details?'Einzelauswahl abbrechen':pendingStart?'Zurück zum Spielmenü':'Schließen')
     close.setAttribute('aria-label',close.title)
     note.querySelector('.hilde-portrait').outerHTML=hildePortrait(details?'brow':'listen')
-    note.querySelector('b + span').textContent=tr(details?privacyReplies[index]||privacyOptions:privacyIntro)
+    let line=privacyIntro
+    if(details) line=privacyReplies[index]||privacyOptions
+    else if(dialog.querySelector('iframe').hasAttribute('data-omitted')) line=privacyOmitted
+    else if(managing) line=privacyManage
+    else if(!pendingStart) line=privacyReload
+    else if(pendingStart.button.dataset.game) line=privacyResume
+    note.querySelector('b + span').textContent=tr(line)
   }
 
   const {services:servicesUrl,consent:consentUrl}=document.currentScript.dataset

@@ -55,6 +55,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
       if(modal) delete modal.dataset.step
       delete frame.dataset.step
     }
+    frame.toggleAttribute('data-omitted',!!step&&!!pending&&pending!==form.original&&pending.some(([enabled])=>!enabled))
     speak(step)
   }
 
@@ -209,6 +210,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
   doc.addEventListener('zarazConsentModalClosed',()=>{
     observer.disconnect()
     delete frame.dataset.step
+    delete frame.dataset.omitted
     form=editing=pending=root=null
     manage=false
   })

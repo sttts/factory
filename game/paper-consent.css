@@ -80,6 +80,7 @@
   font:700 13px/1.1 "Trebuchet MS",sans-serif; text-shadow:none; hyphens:auto; text-wrap:balance;
   @media (max-width:360px) { font-size:12px; padding-inline:4px }
 }
+#privacyBack[hidden] { display:none }
 body:has(#privacyNotice[open]) #privacyDialog > .privacy-note { visibility:hidden }
 @media (max-width:760px) and (min-height:720px) {
   #privacyDialog[open] { flex-direction:column }

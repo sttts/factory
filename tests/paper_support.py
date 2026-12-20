@@ -181,7 +181,7 @@ def check(browser, mode, width):
     js = page.evaluate
     screen = page.locator('#privacyDialog[open]')
     provider = screen.frame_locator('iframe')
-    saved = mode in ('cached-no', 'back') or (mode == 'live' and touch) or (mode == 'decline' and not touch)
+    saved = mode in ('cached-no', 'back', 'auto-resume') or (mode == 'live' and touch) or (mode == 'decline' and not touch)
 
     # Browsing the splash, legal notice and interview must not start any consent or ad requests.
     assert page.locator('#games[open]').is_visible() and not screen.count() and not requests and not services
@@ -217,6 +217,10 @@ def check(browser, mode, width):
             assert off.strip('"') == js("tr('Aus')")
             click(screen.locator('#privacyBack'))
             assert note.text_content() == js("tr(privacyIntro)")
+            click(provider.locator('.ftd-settings'))
+            click(provider.locator('#VakN'))
+            click(provider.locator('.ftd-stage'))
+            assert note.text_content() == js('tr(privacyOmitted)'), code
             click(provider.locator('#reject'))
             page.locator('#registry[open]').wait_for()
             js("localStorage.removeItem('fixture')")
@@ -241,6 +245,19 @@ def check(browser, mode, width):
         js("localStorage.fixture='yes'")
     if mode == 'cached-no':
         js("localStorage.fixture='no'")
+    if mode == 'auto-resume':
+        js("history.replaceState({factory:'main'},'')")
+        page.reload(timeout=60000)
+        screen.wait_for()
+        check_hilde('Die Hauspost hat den Neustart ebenfalls überlebt.')
+        assert page.locator('#privacyBack').is_hidden()
+        assert js("gameId==='main'&&!games.open&&!registry.open&&!localStorage.fixture")
+        click(provider.locator('#reject'))
+        screen.wait_for(state='detached')
+        assert js("gameId==='main'&&localStorage.fixture==='no'")
+        assert requests == ['choice'] and not failures, failures
+        page.close()
+        return
     if mode == 'back':
         slot = page.locator('#gameList [data-game="main"]')
         create = page.locator('#newCompany')
@@ -249,6 +266,7 @@ def check(browser, mode, width):
         # Back from the policy must restore this very consent screen, without a second tab or decision.
         click(slot)
         screen.wait_for()
+        check_hilde('Ihre Fabrik hat auf Sie gewartet.')
         if cdp_touch:
             # Only the title drag should cancel native scrolling. The very next tap must open the notice.
             js("""()=>{
@@ -340,8 +358,9 @@ def check(browser, mode, width):
         }""")
         assert requests == ['choice'] and page.locator('#games[open]').is_visible()
         assert js('!gameId&&!registry.open')
-        note = check_hilde('Schauen Sie noch mal drüber?')
-        assert 'Ihren Papierkram' in note.inner_text()
+        note = check_hilde('Ihre Fabrik hat auf Sie gewartet.' if saved else 'Schauen Sie noch mal drüber?')
+        if not saved:
+            assert 'Ihren Papierkram' in note.inner_text()
         assert 'Ab acht Stunden zählt das Laden als Schicht.' in provider.locator('.request').first.inner_text()
         if mode == 'decline' and touch:
             click(provider.locator('.ftd-settings'))
@@ -389,6 +408,7 @@ def check(browser, mode, width):
             assert provider.locator('#accept').is_hidden() and provider.locator('#save').is_visible()
             assert provider.locator('#save').inner_text() == 'Auswahl akzeptieren'
             assert provider.locator('.ftd-excluded:visible').count() == 2
+            check_hilde('Die durchgestrichenen Anträge habe ich zur Kenntnis genommen.')
 
             # Closing the second edit retains the earlier staged choice.
             click(provider.locator('.ftd-settings'))
@@ -562,7 +582,7 @@ def check(browser, mode, width):
         click(page.locator('#showImprint'))
         check_policy(page.locator('#privacyLink'), '#de')
         click(page.locator('#privacySettings'))
-        check_hilde('Schauen Sie noch mal drüber?')
+        check_hilde('Die Mappe ist wieder offen, Chef.')
         click(provider.locator('.ftd-settings'))
         check_hilde('Hier sind die Einzelanträge.')
         assert screen.evaluate('''ui=>{
@@ -618,6 +638,6 @@ with sync_playwright() as pw:
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
                                 ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
-                                ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390)]:
+                                ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390), ('auto-resume', 390)]:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)
