@@ -38,6 +38,8 @@ test('a preview keeps the original keys, mixed pickup and a paid replenishment r
     const missing=[...trial.values()].reduce((sum,p)=>sum+(p.buy||0),0)
     const result=[
       base.get(first).track===1&&base.get(first).start===base.get(l).load,
+      base.get(first).choices.map(q=>q.id).join(',')==='1,0',
+      base.get(second).choices.find(q=>q.id===1).start===base.get(first).freeAt,
       base.get(second).start===base.get(first).freeAt,
       trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).load+5,
       trial.get(second).track===1&&trial.get(second).start===trial.get(l).load,
@@ -85,7 +87,7 @@ test('service, lost lines, an incompatible head of queue and simultaneous releas
     b.service=3
     const blocked=queued(18,1),cans=queued(8)
     const plan=read(),missing=plan.get(blocked)
-    const flags=[!lineChoices(s,blocked).length,missing.track===null&&missing.load===null,
+    const flags=[!lineChoices(s,blocked).length&&!missing.choices.length,missing.track===null&&missing.load===null,
       missing.issue==='Fehlt · '+finishFamilies.metal.name,plan.get(cans).track===2&&plan.get(cans).start===3]
     const before=serialize(s)
     flags.push(read({order:cans,line:1}).get(cans).start===5&&before===serialize(s))
