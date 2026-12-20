@@ -427,6 +427,9 @@ function openPanel(id,subject) {
   // Even while paused, a floating hint must yield before the new window can receive clicks.
   if(coach.tip?.anchor) hideHint()
   sceneDirty=true
+
+  // Measure the usable desk after the active alert has moved into or out of its window.
+  if(previous!==win&&(panelCoversAlarm(id)||panelCoversAlarm(previous?.dataset.kind))) updateNotices(state,readPressure(state))
   arrangeDesk()
   refreshPanel(win)
   if(id==='paper') markArticleRead(win)
