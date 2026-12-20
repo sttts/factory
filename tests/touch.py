@@ -9,6 +9,21 @@ from founding import acknowledge_party, department, found_company, select_langua
 root = Path(__file__).resolve().parents[1]
 
 
+def check_tile_anchor(page, key, *, compact):
+    tile = page.locator(f'#business [data-deal="{key}"][aria-describedby="buttonHelp"]')
+    tile.wait_for()
+    box = tile.bounding_box()
+    center = box['x'] + box['width'] / 2
+    bottom = box['y']
+    assert page.locator('#dealPreview').count() == int(compact)
+    for selector in (['#dealPreview', '#buttonHelp'] if compact else ['#buttonHelp']):
+        rect = page.locator(selector).bounding_box()
+        left = min(max(5, center - rect['width'] / 2), page.viewport_size['width'] - rect['width'] - 5)
+        assert abs(rect['x'] - left) <= 1, (key, selector, box, rect)
+        assert 0 < bottom - rect['y'] - rect['height'] <= 9, (key, selector, rect)
+        bottom = rect['y']
+
+
 def check_zoom(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1280, 'height': 800}, locale='de-DE')
@@ -63,6 +78,14 @@ def check_zoom(engine):
         }""")
         assert handled and abs(js('camera.zoom') - before * 1.4) < .001
         check_anchor()
+
+        # A window directly above the business strip must not push the hover to its far side.
+        js("""openPanel('order');updateUI(true)
+              Object.assign($('#win-order').style,{left:'12px',top:'220px'})""")
+        for key in ['order', 'purchase']:
+            page.locator(f'#business [data-deal="{key}"]').hover()
+            check_tile_anchor(page, key, compact=False)
+        assert page.locator('#win-order').is_visible() and not errors, errors
         print(engine.name, 'map zoom OK')
 
 
@@ -482,12 +505,12 @@ def check(engine):
             for key in ['purchase', 'production', 'lab', 'order']:
                 touch('touchMove', point(key))
                 page.wait_for_function("key=>$('#dealPreview')?.dataset.preview===key", arg=key)
+                check_tile_anchor(page, key, compact=True)
                 assert js("""()=>{
                     const box=$('#dealPreview'),b=hint.button
                     const tile=box.getBoundingClientRect(),help=helpBubble.getBoundingClientRect()
                     return tile.bottom<b.getBoundingClientRect().top&&help.bottom<tile.top&&help.top>=0&&
                       tile.width>235&&tile.right<=innerWidth&&tile.left>=0&&b.textContent===box.textContent&&
-                      [tile,help].every(r=>Math.abs(r.left+r.right-innerWidth)<=1)&&
                       (!b.querySelector('b').textContent||box.querySelector('b').offsetWidth>1)&&
                       box.inert&&helpBubble.isConnected&&!panels.childElementCount
                 }"""), key
