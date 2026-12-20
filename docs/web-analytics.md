@@ -22,7 +22,7 @@ Only the top-level game on the exact origin https://playftd.com requests the ser
 
 ## Newspaper advertising
 
-Use one clearly labelled placement in the current issue when the player opens it and the placement comes into view. The placement accepts personalized ads after explicit consent and contextual ads after a refusal or withdrawal. Contextual delivery cannot depend on advertising profiles, cookies or device identifiers that the player declined. In both cases the illustrated classifieds fill the space when there is no paid ad. Do not change the newspaper's schedule or add advertising outside this placement.
+Use one clearly labelled placement in the current issue when the player opens it and the placement comes into view. The placement can request personalized ads after explicit consent. The illustrated classifieds fill the space after refusal or withdrawal and when no paid ad is returned. Do not change the newspaper's schedule or add advertising outside this placement.
 
 [tools/newspaper-ads.json](../tools/newspaper-ads.json) selects one bidder or `off` at build time. The public game imports only that bidder after consent. If switching back to InMobi, restore its distinct TCF disclosure and ftdAds1 registration in Zaraz. Keep the two choices separate. The game has no vendor selector.
 
