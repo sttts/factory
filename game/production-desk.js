@@ -439,7 +439,7 @@ function timeStrip(codes,title) {
   const keys=sorted.map(k=>'<span><i class="slice-'+k+'"></i>'+tr(names[k])+' <b>'+share(k)+'</b></span>').join('')
   const titleText=title==='Betrieb'&&sorted[0]==='b'?tr('Rückstau dieser Maschine')+' · '+share('b'):
     tr(title==='Betrieb'?'Rückblick':title)+' · '+text(sorted[0])
-  return '<details class="work-slices" data-fold="work-'+title+'"><summary>'+titleText+' · '+deskDays(codes.length)+
+  return '<details class="work-slices" data-fold="work-'+title+'"><summary class="hover-summary">'+titleText+' · '+deskDays(codes.length)+
     '<span class="time-bar" role="img" aria-label="'+sorted.map(text).join(', ')+'">'+slices+'</span></summary>'+
     '<div class="time-legend"><small>'+tr('Beobachtet')+' · '+deskDays(codes.length)+'</small>'+keys+'</div></details>'
 }
