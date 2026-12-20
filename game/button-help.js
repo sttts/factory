@@ -217,7 +217,7 @@ function refreshButtonHelp(button) {
 }
 
 // Copy the actual card so the wide layout and the normal tooltip remain independent.
-function previewDeal(button,rect) {
+function previewDeal(button) {
   const tile=button.cloneNode(true)
   tile.id='dealPreview'
   tile.inert=true
@@ -232,12 +232,22 @@ function previewDeal(button,rect) {
   else $('#business').append(tile)
   hint.tile=tile
   button.dataset.preview=''
+  return tile
+}
 
-  // Keep both boxes steady while a finger moves between icons, including the first and last.
-  for(const node of [tile,helpBubble]) node.style.left=(innerWidth-node.offsetWidth)/2+'px'
-  const top=rect.top-tile.offsetHeight-7
-  tile.style.top=top+'px'
-  helpBubble.style.top=Math.max(5,top-helpBubble.offsetHeight-7)+'px'
+// Keep the preview over its own tile even when a window is open behind it.
+function placeDealHelp(button,rect) {
+  helpBubble.style.maxWidth=''
+  const center=rect.left+rect.width/2
+  let bottom=rect.top
+  function above(node) {
+    const width=node.offsetWidth
+    bottom=Math.max(5,bottom-node.offsetHeight-7)
+    node.style.left=hintClamp(center-width/2,5,innerWidth-width-5)+'px'
+    node.style.top=bottom+'px'
+  }
+  if($('#deals').icons) above(previewDeal(button))
+  above(helpBubble)
 }
 
 function fillHelpBubble(current) {
@@ -309,7 +319,7 @@ function showButtonHelp() {
   current.setAttribute('aria-describedby',helpBubble.id)
 
   const rect=current.getBoundingClientRect()
-  if(current.deal&&$('#deals').icons) previewDeal(current,rect)
+  if(current.deal) placeDealHelp(current,rect)
   else placeTooltip(helpBubble,rect,current,mode==='touch')
   hint.timer=setTimeout(showButtonHelp,300)
 }
