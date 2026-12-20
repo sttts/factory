@@ -241,7 +241,7 @@
 .race-start { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; padding:6px 3px; font-size:14px; color:#445566 }
 .race-start::before { content:""; width:13px; height:9px; border:1px solid #536576; background:#bbc6cd; border-radius:2px }
 .race-track {
-  position:relative; height:10px; margin:17px 22px 30px 9px; border-radius:6px; background:#e9dcbf;
+  position:relative; height:10px; margin:24px 22px 30px 9px; border-radius:6px; background:#e9dcbf;
   box-shadow:inset 0 1px 2px #55320c40
 }
 .race-track>* { display:block; position:absolute; height:100% }
@@ -267,7 +267,10 @@
   border-width:1.5px 1.5px 0 0; transform:translate(-70%,-50%) rotate(45deg)
 }
 .race-work::after { display:none }
-@container (max-width:5px) { .race-work>i::after { display:none } }
+@container (max-width:7px) {
+  .race-work>i::after { width:3px; height:3px; border-width:1px 1px 0 0 }
+}
+@container (max-width:3px) { .race-work>i::after { display:none } }
 .race-gap { background:#b0dfc7 }
 .race-flag { bottom:4px; height:29px; width:23px; margin-left:-2px; color:#152836; z-index:2 }
 .race-flag svg { width:100%; height:100% }

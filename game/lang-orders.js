@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+{0} Ladungen|{0} loads|{0} chargements|{0} carichi|{0} cargas|積載 {0} 回|装载 {0} 批
+Paletten zu je {0} Stück, letzte ggf. kleiner|Pallets of {0} units, last may be smaller|Palettes de {0} pièces, la dernière peut être incomplète|Bancali da {0} pezzi, l’ultimo può essere parziale|Palés de {0} unidades, el último puede ser parcial|1パレット{0}個、最後は端数可|每托盘 {0} 件，最后一托可不足
 Sammelladung|Mixed load|Chargement mixte|Carico misto|Carga mixta|混載|混装
 Restlieferung|Remaining load|Solde de livraison|Carico residuo|Carga restante|残りの出荷|剩余货物
 {0} geladen|{0} loaded|{0} chargés|{0} caricati|{0} cargados|{0} 積載|已装载 {0}

@@ -76,7 +76,7 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const load=9/(s.liftSpeed||1)/secondsPerDay
   const cart=6/(trip+6*.9)
-  return {feed,cart:cart*MONTH,pack,lift:6*MONTH/load,load}
+  return {feed,cart:cart*MONTH,pack,lift:palletUnits*MONTH/load,load}
 }
 
 // The main line has separate feeding, transport and packing limits.
@@ -177,7 +177,7 @@ function settlement(s,o,load) {
 function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
   if(!blanks||o.qty>cartCapacity||o.legacyFinish||productionRecipe(o.product).paired) return 0
   const remaining=blanks/o.qty
-  const handover=Math.min(6,o.qty)*MONTH/pace.rate+2*pace.load
+  const handover=Math.min(palletUnits,o.qty)*MONTH/pace.rate+2*pace.load
   if(!buy||s.lastReceipt<0&&slot.next===s.time) return remaining*handover
   const [x,y]=stockPoint(s)
   const [a,b]=line.installed&&finishSpots(s,line.installed)[2]||home
