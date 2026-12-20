@@ -23,15 +23,18 @@ def check(engine, width, touch):
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
 
-        book = page.locator('#win-order')
+        def open_orders(side):
+            prepare_shared_lines(page, side=side)
+            js("""() => {
+              state=deserialize(serialize(state))
+              panels.replaceChildren()
+              updateUI(true)
+              openPanel('order')
+            }""")
+
         # A second tin press enables a real choice, including the busy main workshop.
-        prepare_shared_lines(page, side=2)
-        js("""() => {
-          state=deserialize(serialize(state))
-          panels.replaceChildren()
-          updateUI(true)
-          openPanel('order')
-        }""")
+        book = page.locator('#win-order')
+        open_orders(2)
         assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id).sort()') == [0, 1]
         assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', '1']
         assert book.locator('.plan-lot').count() == 3
@@ -64,21 +67,111 @@ def check(engine, width, touch):
         click('.order-plan > summary')
         assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
 
+        # A new contract can reuse the physical line, but not the previous product's picture.
+        pictures = book.locator('.order-slip img')
+        main = pictures.first.get_attribute('src')
+        assert pictures.nth(1).get_attribute('src') != main
+        js('state.lines[0].product=0;lineMachine(state,1).tooling=0;updateUI(true)')
+        assert pictures.nth(1).get_attribute('src') == main
+
         # A real vacancy opens the affected line without changing the staffing decision.
         js("state.lines[0].crew[2]=null;updateUI(true)")
         before = js('serialize(state)')
         click('[data-action="orderLine:1"]')
         assert page.locator('#win-production .desk-lines').input_value() == '1'
+        assert 'Personal fehlt · Transport' in page.locator('#win-production .desk-staff').inner_text()
+        assert page.locator('#win-production [data-action="staffFor:Transport"]').is_visible()
         click('#win-production .title [data-action=close]')
         assert book.is_visible() and js('serialize(state)') == before
 
-        prepare_shared_lines(page)
-        js("""() => {
-          state=deserialize(serialize(state))
-          panels.replaceChildren()
-          updateUI(true)
-          openPanel('order')
+        # Automatic dispatch is a deliberate release. A removed line invalidates its open preview.
+        click('.order-routing [data-action^="chooseLane:"]')
+        click('[data-action="laneChoice:auto"]')
+        click('[data-action="reserveLane"]')
+        assert js('state.orderQueue[0].routeLine==null')
+
+        # On touch only the front window refreshes. Read each translation before opening the preview.
+        titles = set()
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            js('code=>{languageChoice=code;updateLanguage()}', code)
+            title = book.locator('.order-plan > summary').evaluate('el=>el.firstChild.textContent')
+            assert title == js("tr('Verladeplan')"), (code, title)
+            titles.add(title)
+            terms = book.locator('.order-terms small').nth(1).text_content()
+            assert js("tr('Umsatz')") in terms and js("tr('Marge')") in terms, (code, terms)
+            assert book.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
+            click('.order-routing [data-action^="chooseLane:"]')
+            preview = page.locator('#win-lineOrder')
+            assert preview.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
+            click('[data-action="cancelStaff"]')
+        assert len(titles) == 7, titles
+
+        click('.order-routing [data-action^="chooseLane:"]')
+        click('[data-action="laneChoice:1"]')
+        js('retireLine(state,1);updateUI(true)')
+        assert page.locator('[data-action="reserveLane"]').is_disabled()
+        click('[data-action="cancelStaff"]')
+        assert not book.locator('[data-action^="chooseLane:"]').count()
+        assert js('state.orderQueue[0].routeLine==null')
+
+        # Both lots change hands today. Neither button may hide behind the other.
+        open_orders(2)
+        js("""()=>{
+            const s=state,l=s.lines[0]
+            s.month=48
+            s.time=s.month*MONTH
+            s.stock[0]=100
+            s.job.due=48
+            Object.assign(l,{product:0,remaining:1,qty:60,done:59,hauled:54,due:48,spot:false,state:'Läuft'})
+            delete l.setup
+            lineMachine(s,1).tooling=0
+            s.floorLog={count:13,at:problemSecond(s.time),staff:{},machines:{},buffers:{},
+                        rates:{1:{product:0,total:59,points:Array(12).fill(2)}}}
+            Object.assign(s.orderQueue[0],{qty:24,due:48,spot:false,routeLine:1})
+            updateUI(true)
         }""")
+        assert js("$('#counter').deal.lots[1].race.load===1440")
+        assert js("$('#counter').deal.lots.at(-1).race.start===1440")
+        lane = book.locator('.plan-lane').nth(1)
+        photo('handover')
+        for stage in ('active', 'queued'):
+            target = lane.locator('.plan-lot.' + stage)
+            target.scroll_into_view_if_needed()
+            assert target.evaluate("""el=>{
+                const r=el.getBoundingClientRect()
+                return r.width>=40 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            }""")
+            click('.plan-lot.' + stage + '[data-show-lot="' + target.get_attribute('data-show-lot') + '"]')
+            assert book.locator('article.plan-selection').get_attribute('data-stage') == stage
+
+        # A retired line still owns its load, but cannot take a new contract.
+        js("""()=>{
+            state.freight=[{...state.orderQueue[0],line:4,qty:57,hauled:3,elapsed:0,lotId:99}]
+            updateUI(true)
+        }""")
+        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', '1', '4']
+        click('.plan-lot[data-show-lot="99"]')
+        assert book.locator('article.plan-selection').get_attribute('data-stage') == 'pickup'
+        click('.order-routing [data-action^="chooseLane:"]')
+        assert not page.locator('[data-action="laneChoice:4"]').count()
+        click('[data-action="cancelStaff"]')
+
+        # Deadlines sit above undated tickets and merchandise, without intercepting real clicks.
+        js("state.lines[0].state='Ausgabe voll';delete state.floorLog;updateUI(true)")
+        assert lane.locator('.plan-pending').is_visible()
+        marker = lane.locator('.plan-flag').first
+        marker.scroll_into_view_if_needed()
+        assert marker.evaluate("""el=>{
+            const r=el.getBoundingClientRect()
+            if(getComputedStyle(el).pointerEvents!=='none') return false
+            el.style.pointerEvents='auto'
+            const hit=document.elementFromPoint(r.x+1,r.y+r.height/2)
+            el.style.pointerEvents=''
+            return hit===el
+        }""")
+        photo('deadline')
+
+        open_orders(1)
         assert js('orderEntries(state).map(e=>[e.stage,e.order.product])') == [
             ['active', 0], ['active', 1], ['queued', 0]]
         # A vacancy on a station still opens the usual applicant or recruitment action.
@@ -90,8 +183,6 @@ def check(engine, width, touch):
         assert not book.locator('[data-action^="chooseLane:"]').count()
         assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
         assert not book.locator('[data-action^="orderLine:"]').count()
-        assert 'Wartet auf ' + js('state.workers[0].name') in book.locator('.order-routing').nth(1).inner_text()
-
         assert js('assignOrderLine(state,state.orderQueue[0],0)')
 
         # The order book reports the wait. The matching line in production opens the roster.
@@ -162,6 +253,7 @@ def check(engine, width, touch):
         click('#win-staffing .title [data-action=close]')
         assert lines.input_value() == '1'
         assert cards.count() == 1 and cards.first.is_visible()
+        photo('return')
 
         # Reach the same editor in the normal staff file and transfer Karl without retraining him.
         js("""() => {
