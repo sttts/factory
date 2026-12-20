@@ -522,7 +522,7 @@ function revealGoalControl(win,action) {
   control.scrollIntoView({block:'center',inline:'nearest'})
 }
 
-// The crate opens the menu. The rest of the same tile opens the order book.
+// Show the normal route to the destination the goal just opened.
 function goalEntrance(win) {
   if(floorPlan) return [$('#planToggle'),tr('Bauen')]
   const id=win.dataset.kind
@@ -531,6 +531,13 @@ function goalEntrance(win) {
     return [$('[data-deal=lab]'),path]
   }
   if(id==='account') return [$('#account'),tr(titles.account)]
+
+  if(id==='production') return [$('[data-deal=production]'),tr('Produktion')]
+  if(id==='order') return [$('#counter'),tr(titles.order)]
+  if(id==='product') return [$('#counter'),tr(titles.order)+' › '+tr('Neue Aufträge')]
+  if(['clients','tender','estimate'].includes(id)) {
+    return [$('#counter'),[titles.order,'Kunden und Abrechnung',titles[id]].map(name=>tr(name)).join(' › ')]
+  }
 
   // The catalog links to the same equipment, costs and preparation as the guide.
   const catalogStep={prepare:'Produktion vorbereiten',invest:'Spezialmaschinen',parts:'Vorfertigung',component:'Bauteile'}[id]
@@ -548,11 +555,6 @@ function goalEntrance(win) {
     return [tool,[tool.querySelector('span').textContent,...(route||[]).map(name=>tr(name))].join(' › ')]
   }
   const label=tr(deskLabels[item]||titles[item])+(catalogStep?' › '+tr(catalogStep):'')
-  if(menu==='order') {
-    if(item==='order') return [orderTrigger,label]
-    if(item==='product'&&$('#deals').icons) return [orderTrigger,tr(titles.order)+' › '+tr('Neue Aufträge')]
-    return [orderTrigger.querySelector('.order-shortcut'),tr('Aufträge')+' › '+label]
-  }
   const header=$('header [data-panel="'+menu+'"]')
   const trigger=item===menu?header:$('#desk-'+menu)
   const name=header.textContent.trim()

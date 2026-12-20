@@ -125,10 +125,12 @@ def check(engine):
         assert page.locator('#supplyLocations .stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#supplierMenu').screenshot(path=dist / 'dialog-stacks.png')
-        page.locator('#supplyProduct').select_option('0')
+        page.locator('#supplyProduct').click()
+        page.locator('#supplyChoices [value="0"]').click()
         assert stops.all_inner_texts()[0] == '0'
         assert 'Mittelmaß' not in page.locator('#supplyLocations').inner_text()
-        page.locator('#supplyProduct').select_option('1')
+        page.locator('#supplyProduct').click()
+        page.locator('#supplyChoices [value="1"]').click()
         assert stops.all_inner_texts() == ['24', '12', '6']
         js("skills=>{state.skills=skills;state.feeder.qty=18;state.purchase=null;updateUI(true)}", skills)
         page.locator('#supplySettings').click()
@@ -294,6 +296,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_follow_up(page, False)
+        check_materials(page, False)
 
         # Mouse and touch need separate browser contexts in Firefox.
         page.close()
@@ -350,8 +353,98 @@ def check(engine):
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_follow_up(page, True)
         check_buyer_call(page)
+        check_materials(page, True)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
+
+
+def check_materials(page, touch):
+    # A paid load, two signed lots sharing wood and a stocked fourth material coexist.
+    js = page.evaluate
+    js("""()=>{
+        closeDealMenu()
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,1,112350)
+        arrangeWorkshop(s,0)
+        s.purchase={qty:24,product:1,vendor:1,arrives:6}
+        s.stock[1]=18
+        s.feeder.qty=6
+        s.skills=[0,1,2,3,9]
+        s.orderQueue=[9,2,0,9].map((product,i)=>({name:'Lilo',qty:36,price:6,due:3+i,product}))
+        s.stock[9]=12
+        s.stock[0]=42
+        updateUI(true)
+    }""")
+    tile = page.locator('[data-deal=purchase]')
+    menu = page.locator('#supplierMenu')
+    picker = menu.locator('#supplyProduct')
+    choices = menu.locator('#supplyChoices')
+    balance = js('state.money')
+    assert tile.locator('[data-material]:visible data').all_inner_texts() == (['18'] if touch else ['18', '12', '0'])
+    if touch:
+        tile.tap()
+        assert js('supplierMenu.product===1')
+    else:
+        tile.locator('strong').hover()
+        overview = page.locator('#buttonHelp .material-table')
+        overview.wait_for()
+        assert overview.locator('canvas').count() == 3 and overview.locator('img').count() == 4
+        assert overview.locator('.material-row').nth(1).locator('b').all_inner_texts() == ['24', '12', '6']
+        tile.locator('[data-material="1"]').hover()
+        detail = page.locator('#buttonHelp .material-detail')
+        detail.wait_for()
+        assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' in detail.inner_text()
+        assert 'Ankunft' in page.locator('#buttonHelp .material-dates').inner_text()
+
+        # A change in urgency cannot move the material between pointing and clicking.
+        wood = tile.locator('[data-material="9"]')
+        wood.hover()
+        page.wait_for_function("document.querySelector('#buttonHelp .material-detail')?.textContent.includes('Rundholz')")
+        js('state.stock[9]=80;updateUI(true)')
+        assert tile.locator('[data-material]').nth(1).get_attribute('data-material') == '9'
+        wood.click()
+        assert js('supplierMenu.product===9')
+        js('state.stock[9]=12;updateUI(true)')
+        assert '60 × Rundholz für 2 Aufträge' in menu.locator('#supplyTiming').inner_text()
+        tile.locator('[data-material="2"]').click()
+        assert js('supplierMenu.product===2')
+        picker.focus()
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('End')
+        page.keyboard.press('Enter')
+        assert js('supplierMenu.product===3')
+        picker.click()
+        page.keyboard.press('Escape')
+        assert menu.is_visible() and choices.is_hidden() and picker.evaluate('p=>document.activeElement===p')
+
+    # The dropdown also exposes lower priorities and spare materials, without a destination product.
+    for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
+        js(f"setLanguage('{lang}');updateUI(true)")
+        picker.tap() if touch else picker.click()
+        assert choices.locator('[role=option] img').count() == 5
+        assert choices.evaluate('l=>l.scrollWidth<=l.clientWidth+1')
+        assert choices.locator('button').evaluate_all("bs=>bs.map(b=>+b.value)") == [1, 9, 2, 0, 3]
+        assert choices.locator('[aria-selected=true]').count() == 1
+        if lang == 'de':
+            assert 'Blechdosen' not in choices.inner_text() and 'Weißblech' in choices.inner_text()
+        fourth = choices.locator('[value="0"]')
+        fourth.tap() if touch else fourth.click()
+        assert choices.is_hidden() and js('supplierMenu.product===0')
+        assert menu.locator('.stock-stop b').all_inner_texts() == ['0', '42', '0']
+    assert js('[state.money,state.purchase.product,state.purchase.qty,state.product]') == [balance, 1, 24, 1]
+
+    # Only the normal confirmation buys the selected raw material, never the active product by accident.
+    js('state.purchase=null;updateUI(true)')
+    picker.tap() if touch else picker.click()
+    wood = choices.locator('[value="9"]')
+    wood.tap() if touch else wood.click()
+    assert js('state.purchase===null && supplierMenu.product===9')
+    buy = menu.locator('#purchaseLots .primary-action')
+    assert buy.evaluate('b=>+b.value') == 60
+    buy.tap() if touch else buy.click()
+    assert js('state.money') < balance and js('state.purchase.product===9&&state.purchase.qty===60')
+    assert menu.is_visible()
 
 
 def check_follow_up(page, touch):

@@ -1,7 +1,7 @@
 'use strict'
 
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
-function openDeal(item) {
+function openDeal(item,material) {
   const {key,panel,id}=item
   if(key==='order'||key==='holiday') {
     openPanel('order','all')
@@ -17,7 +17,7 @@ function openDeal(item) {
     }
     return
   }
-  if(key==='purchase') return showSupplierMenu()
+  if(key==='purchase') return showSupplierMenu(material)
   if(item.atPond) return focusTownSite(bathingPond,$('#win-mayor'))
   if(key==='lab') {
     if(!item.ready) return id==null?openPanel('lab'):readTechnology(id)
@@ -86,21 +86,10 @@ function initDeal(btn,item) {
   if(item.key==='production') btn.firstElementChild.insertAdjacentHTML('beforeend',
     '<g class="production-warning" transform="translate(20 12) scale(1.16)">'+alertIcons.warning+'</g>')
 
-  // Keep the order book one click away. The crate opens its related desks.
-  if(btn.id==='counter') {
-    const shortcut=document.createElement('span')
-    shortcut.className='order-shortcut'
-    shortcut.setAttribute('aria-hidden','true')
-    shortcut.append(btn.firstElementChild)
-    btn.prepend(shortcut)
-  }
+  // The entire order tile, including the crate, has one destination.
   btn.onclick=e=>{
-    // The single phone key opens the book first. With the book in front it offers the related desks.
-    if(btn.id==='counter'&&($('#deals').icons?btn.getAttribute('aria-expanded')==='true':e.target.closest('.order-shortcut'))) {
-      return deskTrigger===btn?closeDeskMenu():showDeskMenu(btn)
-    }
     closeDeskMenu()
-    openDeal(btn.deal)
+    openDeal(btn.deal,supplyColumn(e.target))
   }
 }
 
@@ -197,7 +186,8 @@ function supplyMargin({stock:{gap,lead,cover},left}) {
 function supplyPictures(s,item,canvases,quantities) {
   const id=item.stock.id
   const side=s.lines.find(l=>l.product===id&&l.remaining)
-  const machine=id===s.product?activeFinisher(s)||s.presses[0]:side&&lineMachine(s,side.id)
+  const active=id===s.product?activeFinisher(s)||s.presses[0]:side&&lineMachine(s,side.id)
+  const machine=active||forecastLine(s,id).tools[0]
   const prior=ctx
   try {
     for(const [i,canvas] of canvases.entries()) {
@@ -212,7 +202,9 @@ function supplyPictures(s,item,canvases,quantities) {
       })
       if(i===2&&machine&&!machine.removed) {
         const portrait=document.createElement('canvas')
-        stationPortrait(portrait,s,machine)
+        // Show a queued line's required equipment in the same muted style as any idle machine.
+        const pose=machine.x==null?{...footprint(machine.type,0,0,0),...machine,tooling:id}:machine
+        stationPortrait(portrait,s,pose)
         ctx.drawImage(portrait,n?-6:4,1,145,124)
       }
       if(i===1||n) local(i===1?83:107,i===1?94:104,()=>{
@@ -226,7 +218,7 @@ function supplyPictures(s,item,canvases,quantities) {
 }
 
 // Count freight separately from stock. Goods being carried are between the two piles.
-function supplyDiagram(s,item,host) {
+function supplyDiagram(s,item,host,detail=false) {
   const {stock,left,failedVendor}=item
   const {id}=stock
   const locations=stockLocations(s,stock)
@@ -247,16 +239,17 @@ function supplyDiagram(s,item,host) {
   const coverage=item.covered&&host===helpBubble?'<small>'+tr(item.detail)+'</small>':''
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
-  const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
+  const {header,dates}=detail?materialDetail(s,item):{header:'',dates:''}
+  const card=header+'<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
+    '</div>'+dates+'<div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
   const description=tr('Verfügbar')+' '+stock.qty+' · '+stockLedger(locations)
   const key=[card,id,year(s),item.source,description].join('|')
 
   // The shared help bubble may have shown another control since the previous visit.
   if(host.firstElementChild?.stockKey===key) return
   host.innerHTML=card
-  host.firstElementChild.setAttribute('aria-label',description)
+  host.querySelector('.stock-route').setAttribute('aria-label',description)
   supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines])
   host.firstElementChild.stockKey=key
 }
@@ -470,8 +463,8 @@ function supplyBar(btn,{stock:{qty,lot,cover,lead,gap,rate},left,duration,waitin
   let fill=Math.min(1,qty/lot),marker=null
   if(lead!=null) {
     // Keep the ordering point fixed as the lot runs down.
-    const span=Math.max(lead*1.35,cover,motionSeconds(lot/rate))
-    fill=cover/span
+    const span=Math.max(lead*1.35,cover,rate?motionSeconds(lot/rate):0)
+    if(rate) fill=cover/span
     marker=lead/span
     tone=cover<lead?'late':cover-lead<=motionSeconds(3)?'low':'safe'
   } else if(left!==null) {
@@ -515,11 +508,14 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   if(item.blocked) summary.push(tr(item.blocked))
   btn.toggleAttribute('data-supplier-failed',!!item.failedVendor)
   btn.toggleAttribute('data-arrival',arriving)
-  setLabel(btn.querySelector('strong'),title)
+  setLabel(btn.querySelector('strong'),item.materials.length>1?tr('Lieferanten'):title)
   setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
   setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
-  summary.push(stockLedger(stockLocations(state,item.stock)))
+  renderMaterialStrip(btn,item.materials)
+  if(item.materials.length>1) return [tr('Lieferanten'),label,owner,...item.materials.map(row=>
+    row.stock.qty+' × '+tr(products[row.stock.id].material)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
+  summary.push(stockLedger(item.places))
   return summary.filter(Boolean).join(' · ')
 }
 
@@ -715,10 +711,8 @@ function updateDeals(s,report) {
   if(!lab.deal) initDeal(lab,research)
   renderDeal(lab,research)
 
-  if(activeMenu) {
-    if(activeMenu.game!==s||games.open||registry.open||decisionDesk.open) closeDealMenu()
-    else refreshSuppliers(s)
-  }
+  if(activeMenu&&(activeMenu.game!==s||games.open||registry.open||decisionDesk.open)) closeDealMenu()
+
   // A new contribution can move the pond from the decisions to the timed work.
   const pond=items.find(item=>item.key==='pond')
   const pledged=pond&&s.mayor.appeal.answer
@@ -743,6 +737,7 @@ function updateDeals(s,report) {
   }
   if(revealPond) list.querySelector('[data-deal="pond"]').scrollIntoView({block:'nearest',inline:'nearest'})
   for(const [index,item] of items.entries()) renderDeal(list.children[index],item)
+  if(activeMenu) refreshSuppliers(s)
   if(list.checkAlerts) {
     list.checkAlerts=false
     dealArrows()
@@ -766,6 +761,7 @@ function closeDealMenu(restore=false) {
   if(!activeMenu) return
   const menu=activeMenu
   activeMenu=null
+  toggleMaterials(false)
   sceneDirty=true
   menu.hidden=true
   resetDialogPosition(menu)
@@ -775,10 +771,16 @@ function closeDealMenu(restore=false) {
   dismissButtonHelp()
   if(restore) menu.trigger.focus({preventScroll:true})
 }
-function showSupplierMenu() {
+function showSupplierMenu(material) {
   const menu=supplierMenu
   if(floorPlan||state.lost) return
-  if(activeMenu===menu) return closeDealMenu()
+  if(activeMenu===menu) {
+    if(material==null||material===menu.product) return closeDealMenu()
+    toggleMaterials(false)
+    menu.product=material
+    menu.querySelector('.deal-rows').scrollTop=0
+    return refreshSuppliers(state)
+  }
   closeDealMenu()
   activeMenu=menu
   menu.game=state
@@ -786,8 +788,8 @@ function showSupplierMenu() {
   menu.trigger.setAttribute('aria-expanded','true')
   translateTree(menu.querySelector('[data-action=readingSize]'),true)
   menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
-  $('#supplyProduct').replaceChildren()
-  menu.product=menu.trigger.deal.stock.id
+  menu.querySelector('.deal-rows').scrollTop=0
+  menu.product=material??menu.trigger.deal.stock.id
   delete state.reorderProduct
   refreshSuppliers(state)
   positionDealMenu()
@@ -797,7 +799,8 @@ function dealMenuKeys(e) {
   if(!activeMenu) return false
   if(e.key==='Escape') {
     e.preventDefault()
-    closeDealMenu(true)
+    if(!$('#supplyChoices').hidden) toggleMaterials(false,true)
+    else closeDealMenu(true)
     return true
   }
   return activeMenu.contains(e.target)
@@ -1126,12 +1129,8 @@ function refreshOrders(win,s) {
 
 // Compare suppliers without changing the order in transit. Only a priced lot spends money.
 function installSuppliers() {
-  const product=$('#supplyProduct')
+  installMaterialPicker()
   $('#supplySettings').insertAdjacentHTML('afterbegin',dealMarker)
-  product.onchange=()=>{
-    supplierMenu.product=+product.value
-    refreshSuppliers(state)
-  }
   for(const [id,name] of vendors.entries()) {
     const btn=document.createElement('button')
     btn.dataset.supply='vendor'
@@ -1159,16 +1158,23 @@ function installSuppliers() {
 }
 
 function refreshSuppliers(s) {
-  const id=supplierMenu.product,product=$('#supplyProduct'),dock=activeDock(s,'Eingang')
+  const id=supplierMenu.product,dock=activeDock(s,'Eingang')
+  const rows=supplierMenu.trigger.deal.materials
+  const row=rows.find(item=>item.stock.id===id)
   const free=storage(s).free
-  const {stock,loads,plan,next,timing,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id)
+  const {stock,loads,plan,next,timing:forecast,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id,row)
   const failed=s.vendor===s.embargo
   const mode=s.guidance?.buyingIntroduced?buyingStatus(s):null
   $('#supplySettings').hidden=!mode
   setLabel($('#supplySettings span'),mode?.label||'')
   setLabel($('#supplyOwner'),mode&&supervision(s,0,'buying')?mode.owner:'')
-  supplyDiagram(s,purchaseStatus(s,stock,loads,plan),$('#supplyBreakdown'))
+  supplyDiagram(s,row??purchaseStatus(s,stock,loads,plan),$('#supplyBreakdown'))
   const line=$('#supplyTiming')
+  const demand=row?.demand
+  const rest=demand?.queued&&demand.missing
+  const timing=rest?tr(demand.orders===1?'{0} für einen Auftrag':'{0} für {1} Aufträge')
+    .replace('{0}',rest+' × '+tr(products[id].material)).replace('{1}',demand.orders)+'\n'+materialNote(s,row):forecast
+  line.classList.toggle('order-by',!!rest)
   const split=timing.split('\n')
   if(line.text!==timing) {
     line.text=timing
@@ -1178,15 +1184,9 @@ function refreshSuppliers(s) {
       return part
     }))
   }
-  $('#supplyTiming').classList.toggle('loss',gap<0)
+  line.classList.toggle('loss',row?.rank===0||gap<0)
   setLabel($('#supplierTitle'),tr('Lieferanten'))
-  product.setAttribute('aria-label',tr('Einkauf'))
-  const ids=purchaseProducts(s,id)
-  if(product.options.length!==ids.length||product.lang!==language) {
-    product.lang=language
-    product.replaceChildren(...ids.map(i=>new Option(tr(products[i].material)+' · '+tr(products[i].name),i)))
-    product.value=id
-  }
+  refreshMaterialPicker(s,rows)
   setLabel($('#supplyStock'),tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
   const scope=$('#supplyScope')
   setLabel(scope,tr(failed?'Wechsle zu einem anderen Lieferanten.':supplierScope))

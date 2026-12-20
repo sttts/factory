@@ -1,0 +1,175 @@
+'use strict'
+
+// Use the same ID for the stock bar, its hover and the material selected on release.
+function supplyColumn(node) {
+  const part=node?.closest('[data-material]')
+  return part?+part.dataset.material:null
+}
+
+function materialDate(s,seconds) {
+  return lotDate(Math.floor(s.time+seconds/secondsPerDay))
+}
+
+function materialNote(s,row) {
+  const {orderBy,slack,waiting,blocked,places,demand}=row
+  if(blocked||waiting) return tr(blocked||row.detail)
+  if(slack<0||orderBy<0) {
+    const days=Math.ceil(-Math.min(orderBy??0,slack??0)/secondsPerDay)
+    return days===1?tr('1 Tag fehlt'):tr('{0} Tage fehlen').replace('{0}',days)
+  }
+  if(orderBy!=null) return tr('Bis {0} bestellen').replace('{0}',materialDate(s,orderBy))
+  if(demand.missing) return tr('Fehlmenge')+' '+demand.missing
+  if(slack!=null) {
+    const days=Math.floor(slack/secondsPerDay)
+    return days===0?tr('Pünktlich'):days===1?tr('1 Tag Puffer'):tr('{0} Tage Puffer').replace('{0}',days)
+  }
+  return places.inbound?tr('Unterwegs'):demand.orders?tr('Vorrat reicht'):''
+}
+
+// The button stays a single control. While reading it, leave every material under the same finger or cursor.
+function renderMaterialStrip(btn,rows) {
+  const multi=rows.length>1
+  btn.toggleAttribute('data-multi',multi)
+  let strip=btn.querySelector('.material-strip')
+  if(!multi) {
+    strip?.remove()
+    return
+  }
+  if(!strip) {
+    strip=document.createElement('em')
+    strip.className='material-strip'
+    btn.append(strip)
+  }
+  let visible=rows.slice(0,3)
+  const reading=btn.matches(':active,:focus-visible,[data-preview]')||!$('#deals').icons&&btn.matches(':hover')
+  if(reading&&btn.dealGame===state) {
+    const fixed=[...strip.children].map(col=>rows.find(r=>r.stock.id===+col.dataset.material)).filter(Boolean)
+    visible=[...new Set([...fixed,...visible])].slice(0,3)
+  }
+  const key=visible.map(r=>r.stock.id).join(',')
+  if(strip.key!==key) {
+    strip.key=key
+    strip.innerHTML=visible.map(({stock:{id}})=>'<em data-material="'+id+'">'+sampleImage(id,true)+'<data></data><u></u></em>').join('')
+  }
+  for(const [i,row] of visible.entries()) {
+    const slot=strip.children[i]
+    setLabel(slot.querySelector('data'),String(row.stock.qty))
+    supplyBar(slot,row)
+    slot.toggleAttribute('data-order-by',row.orderBy!=null&&row.left==null)
+  }
+}
+
+// All materials share one transport illustration. The warehouse count includes goods being put away.
+function materialOverview(s,rows,host) {
+  const limit=Math.max(1,Math.floor((innerHeight-222)/56))
+  const shown=rows.slice(0,limit)
+  const heading=name=>'<span><canvas></canvas>'+tr(name)+'</span>'
+  const value=n=>n?'<b>'+n+'</b>':'<b class="empty">0</b>'
+  const contents=shown.map(row=>{
+    const {stock:{id},places:{inbound,machines},rank}=row
+    return '<div class="material-row" data-rank="'+rank+'"><div>'+sampleImage(id,true)+tr(products[id].material)+
+      '<small>'+materialNote(s,row)+'</small></div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'</div>'
+  }).join('')
+  const count=tr('{0} Materialien').replace('{0}',rows.length)
+  const card='<div class="material-table"><div class="material-row"><strong>'+tr('Material')+'</strong>'+
+    heading('Unterwegs')+heading('Lager')+heading('Maschinen')+'</div>'+contents+
+    '<div class="stock-mode"><strong>'+(rows.length>limit?shown.length+' / ':'')+count+'</strong><span>'+
+    buyingStatus(s).label+'</span></div></div>'
+  const key=[card,year(s),s.product].join('|')
+  if(host.firstElementChild?.stockKey===key) return
+  host.innerHTML=card
+  const line=rows.find(row=>row.stock.id===s.product)||rows[0]
+  supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0])
+  host.firstElementChild.stockKey=key
+}
+
+function materialDetail(s,row) {
+  const {stock:{id,qty,cover,gap},left}=row
+  const eta=gap?.incoming.left??left
+  const until=gap?.cover??cover
+  const header='<div class="material-detail">'+sampleImage(id,true)+'<strong>'+tr(products[id].material)+'</strong><span>'+
+    tr('{0} verfügbar').replace('{0}',qty)+'</span></div>'
+  const status=eta==null?materialNote(s,row):tr('Ankunft {0}').replace('{0}',materialDate(s,eta))
+  const stock=!qty||until==null?'':tr('Vorrat bis {0}').replace('{0}',materialDate(s,until))
+  const dates='<div class="material-dates"><span>'+status+'</span><span>'+stock+'</span></div>'
+  return {header,dates}
+}
+
+// The list stays mounted while open. Quantities can tick without moving the next choice under the pointer.
+function refreshMaterialPicker(s,rows) {
+  const picker=$('#supplyProduct'),list=$('#supplyChoices'),id=supplierMenu.product
+  const byId=new Map(rows.map(row=>[row.stock.id,row]))
+  const inventory=key=>tr((byId.get(key)?.stock.qty??stockForecast(s,key).qty)+' auf Lager')
+  const name=tr(products[id].material),stock=inventory(id)
+  if(+picker.value!==id||!picker.firstChild||picker.lang!==language) {
+    picker.value=id
+    picker.lang=language
+    picker.innerHTML=sampleImage(id,true)+'<strong>'+name+'</strong><span></span>'
+  }
+  setLabel(picker.lastElementChild,stock)
+  picker.setAttribute('aria-label',tr('Einkauf')+' · '+name+' · '+stock)
+  if(list.hidden) return
+  const ids=new Set([...byId.keys(),...purchaseProducts(s,id)])
+  const options=new Map([...list.children].map(btn=>[+btn.value,btn]))
+  for(const key of ids) {
+    const row=byId.get(key)
+    const btn=options.get(key)||document.createElement('button')
+    if(!btn.firstChild) {
+      btn.setAttribute('role','option')
+      btn.tabIndex=-1
+      btn.value=key
+      btn.innerHTML=sampleImage(key,true)+'<strong></strong><span></span><small></small>'
+      list.append(btn)
+    }
+    btn.setAttribute('aria-selected',key===id)
+    btn.dataset.rank=row?.rank??3
+    setLabel(btn.querySelector('strong'),tr(products[key].material))
+    setLabel(btn.querySelector('span'),inventory(key))
+    setLabel(btn.lastElementChild,row?materialNote(s,row):'')
+  }
+}
+
+function toggleMaterials(open,focus=false) {
+  const list=$('#supplyChoices'),picker=$('#supplyProduct')
+  list.hidden=!open
+  picker.setAttribute('aria-expanded',open)
+  list.replaceChildren()
+  if(!open) {
+    if(focus) picker.focus({preventScroll:true})
+    return
+  }
+  refreshMaterialPicker(state,supplierMenu.trigger.deal.materials)
+  const chosen=list.querySelector('[aria-selected=true]')
+  chosen.focus({preventScroll:true})
+  list.scrollTop=chosen.offsetTop-(list.clientHeight-chosen.offsetHeight)/2
+}
+
+function installMaterialPicker() {
+  const picker=$('#supplyProduct'),list=$('#supplyChoices')
+  picker.onclick=()=>toggleMaterials(list.hidden)
+  picker.onkeydown=e=>{
+    if(!['ArrowDown','ArrowUp'].includes(e.key)) return
+    e.preventDefault()
+    toggleMaterials(true)
+  }
+  list.onclick=e=>{
+    const option=e.target.closest('button')
+    if(!option) return
+    supplierMenu.product=+option.value
+    toggleMaterials(false,true)
+    refreshSuppliers(state)
+  }
+  list.onkeydown=e=>{
+    const selected=document.activeElement
+    const next={ArrowDown:selected.nextElementSibling,ArrowUp:selected.previousElementSibling,
+      Home:list.firstElementChild,End:list.lastElementChild}
+    if(!Object.hasOwn(next,e.key)) return
+    e.preventDefault()
+    next[e.key]?.focus()
+  }
+  const outside=e=>{
+    if(!list.hidden&&!list.parentElement.contains(e.target)) toggleMaterials(false)
+  }
+  supplierMenu.addEventListener('pointerdown',outside)
+  supplierMenu.addEventListener('focusin',outside)
+}

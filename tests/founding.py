@@ -78,12 +78,7 @@ def toggle_audio(page):
 
 
 def department_menu(page, name, *, touch=False):
-    """The order shortcuts sit on the crate in the bottom bar."""
-    # The one phone icon opens the order book first. Tap it again for the related desks.
-    if name == 'order' and page.evaluate("$('#deals').icons && $('#counter').getAttribute('aria-expanded')==='false'"):
-        counter = page.locator('#counter')
-        (counter.tap if touch else counter.click)()
-    button = page.locator('#counter .order-shortcut' if name == 'order' else f'#desk-{name}')
+    button = page.locator(f'#desk-{name}')
     (button.tap if touch else button.click)()
 
 

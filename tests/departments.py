@@ -10,7 +10,6 @@ from founding import department, department_menu, found_workshop, select_languag
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 destinations = {
     'crew': ['crew', 'hire', 'shift', 'pay', 'safety', 'canteen', 'management'],
-    'order': ['order', 'product', 'clients', 'tender', 'estimate', 'production'],
     'market': ['market', 'buying', 'storage', 'catalog', 'volumes'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
     'paper': ['paper', 'archive', 'kiosk'],
@@ -61,17 +60,20 @@ def check(engine):
             press('Escape')
             assert arrow.evaluate("arrow=>arrow===document.activeElement") and menu.is_hidden()
 
-        # Keep the one-click book and make the crate menu keyboard accessible.
+        # Crate, text and keyboard all open the same book, including a second tap.
         counter = page.locator('#counter')
-        assert counter.locator('.order-shortcut').evaluate("e=>e.offsetWidth>=40&&e.offsetHeight>=40")
-        counter.click()
-        assert page.locator('#win-order').is_visible() and menu.is_hidden()
-        press('Escape')
-        counter.focus()
-        press('ArrowUp')
-        assert menu.is_visible() and js("document.activeElement.dataset.destination==='order'")
-        press('Escape')
-        assert menu.is_hidden() and js("document.activeElement.id==='counter'")
+        book = page.locator('#win-order')
+        assert counter.evaluate("e=>e.offsetWidth>=40&&e.offsetHeight>=40&&!e.hasAttribute('aria-keyshortcuts')")
+        counter.press('ArrowUp')
+        assert menu.is_hidden()
+        for activate in (lambda: counter.click(position={'x': 15, 'y': 20}), counter.click,
+                         counter.tap, lambda: counter.press('Enter'), lambda: counter.press('Space')):
+            activate()
+            assert book.is_visible() and menu.is_hidden()
+            counter.tap()
+            assert book.is_visible() and menu.is_hidden()
+            press('Escape')
+            assert book.is_hidden() and js("document.activeElement.id==='counter'")
         crew.focus()
         press('ArrowDown')
         assert js("document.activeElement.dataset.destination==='crew'")
@@ -150,6 +152,19 @@ def check(engine):
                       Math.round(b.right)<=innerWidth&&!main.hasAttribute('aria-haspopup')&&arrow.getAttribute('aria-haspopup')==='menu'&&
                       arrow.getAttribute('aria-label')===tr(main.id==='guide'?'Zielmenü':'Zeitungsmenü')&&buttonHelp(arrow)
                 })"""), (engine.name, width, lang)
+                # Both strip entries open windows directly and have no disclosure arrow.
+                assert js("""()=>['order','purchase'].every(key=>{
+                    const tile=document.querySelector('[data-deal="'+key+'"]')
+                    return tile.offsetWidth>=40 && buttonHelp(tile) && getComputedStyle(tile.querySelector('strong'),'::after').content==='none'
+                })"""), (engine.name, width, lang)
+                counter.tap()
+                assert book.is_visible() and menu.is_hidden()
+                assert book.locator('.order-new button').inner_text().strip()
+                book.locator('[data-fold=order-history] > summary').tap()
+                for target in ('clients', 'tender', 'estimate'):
+                    link = book.locator(f'.order-history [data-action="panel:{target}"]')
+                    assert link.is_visible() and link.inner_text().strip() and link.evaluate('b=>buttonHelp(b)')
+                book.locator('[data-action=close]').tap()
                 for key, items in destinations.items():
                     department_menu(page, key, touch=True)
                     assert menu.evaluate("""m=>{
@@ -162,8 +177,6 @@ def check(engine):
                     assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination)") == items
                     if key == 'crew' and lang == 'de' and '--capture' in sys.argv:
                         page.screenshot(path=Path(gettempdir()) / f'factory-departments-{width}.png')
-                    if key == 'order' and lang == 'de' and '--capture' in sys.argv:
-                        page.screenshot(path=Path(gettempdir()) / f'factory-orders-menu-{width}.png')
                     department_menu(page, key, touch=True)
                     assert menu.is_hidden()
             department(page, 'crew', 'canteen', touch=True)

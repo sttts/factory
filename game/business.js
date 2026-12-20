@@ -129,11 +129,11 @@ function orderOutlook(s,swaps) {
 }
 
 // Keep every lot in production order. A later alarm must never move the active lot's marker.
-function orderSummary(s,entries) {
+function orderSummary(s,entries,plans=orderOutlook(s)) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
   const saved=s.proposals?.length||0
   if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Kundenanfragen',ready:true}
-  const plans=orderOutlook(s),lots=[]
+  const lots=[]
   let first
   const urgency=c=>c.margin===null?0:c.margin<=0?2:c.uncertain||c.margin<=motionSeconds(3)?1:0
   for(const entry of entries) {
@@ -183,7 +183,7 @@ function stockForecast(s,id) {
   }
 
   // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
-  const starting=s.lastReceipt<0&&s.purchase&&qty===0
+  const starting=s.lastReceipt<0&&s.purchase?.product===id&&qty===0
   const cover=rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
   return {id,qty,cover,rate,remaining,needed,lot:lot||storage(s).capacity}
 }
@@ -411,6 +411,63 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   return {...item,detail:vendors[s.vendor]}
 }
 
+// Reuse the order book's allocation of stock, kits and freight. A signed repeat consumes each blank once.
+function materialSchedule(s,plans) {
+  const goods=new Map()
+  function material(id) {
+    if(!goods.has(id)) goods.set(id,{id,orders:0,missing:0,queued:0,first:null})
+    return goods.get(id)
+  }
+  for(const [order,plan] of plans) {
+    if(!plan.inputs) continue
+    const row=material(order.product)
+    row.orders++
+    row.missing+=plan.buy
+    if(!s.orderQueue.includes(order)) continue
+    row.queued+=plan.inputs.raw
+
+    // A waiting line can use its remaining blanks before the first shortfall.
+    if(plan.buy&&plan.start!=null&&plan.rate>0) {
+      const day=plan.start+(plan.inputs.raw-plan.buy)*MONTH/plan.rate
+      row.first=Math.min(row.first??Infinity,motionSeconds(Math.max(0,day-s.time)))
+    }
+  }
+
+  // The truck, last wagon or works vehicle may outlive its original order.
+  if(s.purchase) material(s.purchase.product)
+  const train=s.rail?.train
+  if(train&&train.unloaded<train.cars) material(train.product)
+  for(const trip of s.network.trips) if(!trip.returning&&trip.to===0) material(trip.material)
+  if(!goods.size) material(s.reorderProduct??s.product)
+  const rows=[]
+  for(const demand of goods.values()) {
+    const {id,missing,first,queued}=demand
+    const stock=stockForecast(s,id),loads=incomingSupplies(s,id)
+    let plan=purchaseWindow(s,stock,loads)
+    const places=stockLocations(s,stock)
+    if(queued) {
+      stock.lot=queued+(stock.needed?stock.lot:0)
+      const cover=stock.needed<=stock.qty+places.inbound?first:plan.cover
+      const margin=missing&&cover!=null?cover-plan.lead:null
+      plan={lead:plan.lead,missing,planned:queued,margin,cover}
+      if(!loads.length&&missing) stock.cover=cover
+    }
+
+    // Preserve the single-line replenishment clock. An extra load cannot delay fully covered jobs in the overview.
+    if(goods.size>1&&loads.length&&stock.needed+queued<=stock.qty) stock.cover=null
+    const item=purchaseStatus(s,stock,loads,plan)
+    const gap=stock.gap
+    const slack=gap?gap.cover-gap.incoming.left:
+      item.left!=null&&stock.cover!=null&&stock.needed>stock.qty?stock.cover-item.left:null
+    const orderBy=missing?plan.margin:null
+    const urgent=item.waiting||item.blocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
+    const rank=urgent?0:missing?1:places.inbound?2:3
+    rows.push({...item,demand,places,plan,slack,orderBy,rank})
+  }
+  const urgency=row=>Math.min(row.orderBy??Infinity,row.slack??Infinity)
+  return rows.sort((a,b)=>a.rank-b.rank||urgency(a)-urgency(b)||a.stock.id-b.stock.id)
+}
+
 // A month of base work accrues up to the next settlement. Staff bonuses are only earned at month end.
 function researchProgress(s) {
   const r=s.research
@@ -556,5 +613,6 @@ function businessItems(s,entries=orderEntries(s)) {
     timed('trip:'+trip.from+':'+trip.to,'Werksverkehr',detail,'fleet',left,duration)
   }
   items.sort((a,b)=>dealPriority(a)-dealPriority(b)||(a.left??Infinity)-(b.left??Infinity))
-  return [orderSummary(s,entries),purchaseSummary(s),...items]
+  const plans=orderOutlook(s),materials=materialSchedule(s,plans)
+  return [orderSummary(s,entries,plans),{...materials[0],materials},...items]
 }

@@ -546,7 +546,8 @@ def check(engine):
             touch('touchEnd', [])
             assert page.locator('#win-order').is_visible()
             tap('#counter')
-            assert page.locator('#deskMenu [data-destination=order]').is_visible()
+            assert page.locator('#deskMenu').is_hidden()
+            assert page.locator('#win-order').is_visible() and page.locator('#win-order').count() == 1
 
             # An overflowing strip must still scroll natively. A deliberate hold switches to preview.
             js("""closeDeskMenu();panels.replaceChildren();state.money=1000;bidForLand(state,100)

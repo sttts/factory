@@ -179,8 +179,7 @@ footer:has(#dealPreview) { z-index:199 }
   position:fixed; z-index:1; pointer-events:none; width:min(294px,100vw - 10px); height:54px;
   font-size:15px; border:2px solid var(--ink); border-radius:6px; box-shadow:2px 3px #172b3b66
 }
-#business #dealPreview[data-preview=order] { width:min(354px,100vw - 10px); padding-left:0 }
-#business #dealPreview[data-preview=order] strong::after { content:none }
+#business #dealPreview[data-preview=order] { width:min(354px,100vw - 10px) }
 
 /* Keep the full label and clock available to assistive technology while the phone shows one icon per job. */
 @media (max-width:599px) {
@@ -196,11 +195,9 @@ footer:has(#dealPreview) { z-index:199 }
     flex-basis:calc(100% / var(--visible,1)); gap:0; justify-content:center;
     padding:0 0 9px; border-left:0; touch-action:pan-x
   }
-  #business #deals span:not(.order-shortcut),#business #deals [data-deal]>b {
+  #business #deals span,#business #deals [data-deal]>b {
     position:absolute; width:1px; height:1px; padding:0; margin:0; clip-path:inset(50%); overflow:hidden
   }
-  #business #counter .order-shortcut { flex:none; margin:0; padding:0; border:0 }
-  #business #counter[aria-expanded=false] .order-shortcut::after { display:none }
   #business #deals :is(canvas,svg:not(i svg)) { width:30px; height:27px }
   #business #deals [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) :is(canvas,svg:not(i svg)) {
     opacity:.7; filter:grayscale(.45)
@@ -350,9 +347,7 @@ footer:has(#dealPreview) { z-index:199 }
 #suppliers button:disabled { filter:none; opacity:1; background:#e9dfcf; color:#92251a }
 
 /* A compact stack of illustrated order slips above the clocks. */
-#business [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
 #business [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
-#business [aria-expanded=true] strong::after { content:" ▾" }
 .deal-menu:not([hidden]) {
   display:flex; flex-direction:column; position:fixed; z-index:20; width:min(440px,100vw - 10px);
   border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);
@@ -448,7 +443,97 @@ footer:has(#dealPreview) { z-index:199 }
 }
 
 /* Supplier quotes line up by price and journey time, even on a narrow phone. */
-#supplyProduct { max-width:100%; width:100%; border:1px solid #99754c; border-radius:4px; background:#fffbee; padding:5px; font:inherit; font-weight:bold; color:inherit }
+/* A single supplier button with separate live readings, each pointing to the same material in the picker. */
+#business :is([data-deal],[data-preview])[data-multi] { justify-content:flex-start; padding:0 8px 26px; gap:5px }
+#business [data-multi] > svg { width:20px; height:18px }
+#business [data-multi] :is(small,b,i) { display:none }
+#business .material-strip { display:flex; position:absolute; inset:auto 2px 0; height:28px; font-size:13px }
+#business [data-material] {
+  flex:1; position:relative; padding:0 0 10px; display:flex; align-items:center; justify-content:center;
+  gap:4px; background:none; color:var(--ink); min-width:0; --bar:#258760
+}
+#business [data-material]:is([data-supply-tone=late],[data-supply-tone=blocked]) { color:#b42b19; --bar:#c13220 }
+#business [data-material]:is([data-supply-tone=low],[data-supply-tone=soon]) { --bar:#df8508 }
+#business [data-material] img { width:18px; height:17px; object-fit:contain; pointer-events:none }
+#business [data-material] u {
+  position:absolute; bottom:6px; inset-inline:7px; height:5px; border-radius:4px;
+  background:linear-gradient(to right,var(--bar) var(--stock),#dcc59e var(--stock)); box-shadow:inset 0 1px 1px #704f3655
+}
+#business [data-material][data-point] u::after {
+  content:""; position:absolute; left:clamp(2px,var(--point),100% - 2px); top:50%; transform:translate(-50%,-50%);
+  width:2px; height:9px; background:var(--ink); border:1px solid #fff9db
+}
+#business [data-material][data-order-by] u::after {
+  width:10px; height:10px; border-radius:50%;
+  background:linear-gradient(#422400,#422400) 50% 25%/1.5px 5px no-repeat,
+    linear-gradient(30deg,transparent 42%,#422400 42% 65%,transparent 65%) 77% 76% / 5px 4px no-repeat,#ffac21
+}
+@media (hover:hover) {
+  #business [data-material]:hover { color:#005c77 }
+  #business [data-material]:hover img { transform:scale(1.15) }
+}
+@media (max-width:599px) {
+  #business #deals [data-multi]>svg,#deals [data-material]:not(:first-child) { display:none }
+  #business #deals .material-strip { height:100% }
+  #business #deals [data-material] { flex-direction:column; gap:0; padding-bottom:9px; font-size:12px }
+  #business #deals [data-material] img { width:24px; height:22px }
+  #business #deals [data-material] u { inset-inline:3px }
+}
+
+/* Read amounts down the columns. Freight has its own colour and is never part of available stock. */
+#buttonHelp:has(.material-table,.material-detail) { width:min(350px,100vw - 10px); max-width:none; white-space:normal; padding:7px 10px }
+#buttonHelp:has(.material-table)::before { content:none }
+.material-row {
+  display:grid; grid-template-columns:2fr repeat(3,minmax(0,1fr)); align-items:center; overflow-wrap:anywhere;
+  border-bottom:1px solid #d5b987; min-height:44px; font-size:14px; text-align:left
+}
+.material-row:first-child { align-items:end; padding-bottom:6px; color:#155360 }
+.material-row span { text-align:center; font-size:12px; position:relative; color:#00594d }
+.material-row span+span::before { content:'➜'; position:absolute; left:-7px; top:13px; font-size:17px; color:#af8c53 }
+.material-row canvas { display:block; margin:auto; width:100%; height:47px; object-fit:contain }
+.material-row b { justify-self:center; color:white; background:#046552; font-size:15px; padding:1px 5px; border-radius:5px }
+.material-row b:first-of-type { background:#17628a }
+.material-row b.empty { color:#8a7656; background:transparent }
+.material-row img,.material-detail img { width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:4px }
+.material-row small,#supplyChoices small { display:block; font-size:12px; color:#056857 }
+:is(.material-row,#supplyChoices button)[data-rank="0"] small { color:#af2819 }
+:is(.material-row,#supplyChoices button)[data-rank="1"] small { color:#914900 }
+.material-detail,.material-dates { display:flex; align-items:center; gap:3px; flex-wrap:wrap; line-height:1.25; font-size:13px }
+.material-detail { padding-bottom:5px; border-bottom:1px solid #d5b987; margin-bottom:4px }
+.material-detail strong { font-size:16px }
+.material-detail span { margin-left:auto; color:#056857 }
+.material-dates { margin-top:6px; border-top:1px solid #d5b987; padding-top:5px; justify-content:space-between }
+
+/* The same picker serves a single job, repeat orders and concurrent lines. */
+.material-picker { position:relative }
+.material-picker button { display:flex; align-items:center; gap:6px; width:100%; font-size:14px; padding:4px 6px; text-align:left }
+.material-picker img { width:23px; height:23px; object-fit:contain }
+.material-picker strong { flex:1; overflow-wrap:anywhere }
+.material-picker span { color:#674e2f }
+#supplyProduct { border:1px solid #99754c; border-radius:4px; background:#fffbee; min-height:38px; box-shadow:none }
+#supplyProduct::after { content:'▾'; margin-inline:5px }
+#supplyProduct[aria-expanded=true]::after { content:'▴' }
+#supplyChoices {
+  position:absolute; z-index:2; width:100%; top:calc(100% + 1px); padding:2px; max-height:min(310px,38dvh);
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; background:#fff9e8;
+  border:2px solid var(--ink); border-radius:6px; box-shadow:1px 5px 10px #18354866
+}
+#supplyChoices button {
+  border:0; border-radius:2px; background:transparent; min-height:36px; box-shadow:none; line-height:1.1
+}
+#supplyChoices button+button { border-top:1px solid #e8d1a5 }
+#supplyChoices button[aria-selected=true] { background:linear-gradient(#cbf8ec,#9de4d2); color:#0d493c }
+#supplyChoices button::after { content:""; width:14px; color:#02604c }
+#supplyChoices button[aria-selected=true]::after { content:"✓" }
+#supplyChoices button:hover { background:#ffe29e }
+#supplyChoices span { font-size:12px }
+#supplyChoices small { width:31%; text-align:right; overflow-wrap:anywhere }
+@media (max-width:449px) {
+  #supplyChoices button { display:grid; grid-template-columns:24px 1fr auto 14px; gap:2px 6px; min-height:44px }
+  #supplyChoices small { grid-row:2; grid-column:2/4; width:100%; text-align:left }
+  #supplyChoices img,#supplyChoices button::after { grid-row:1/3 }
+  #supplyChoices button::after { grid-column:4 }
+}
 #supplyStock { margin:5px 0; font-size:13px }
 #suppliers { display:grid; gap:4px }
 #supplyTerms,#suppliers button {
@@ -503,6 +588,7 @@ footer:has(#dealPreview) { z-index:199 }
 .business-train canvas { width:65px; height:auto; min-width:0; object-fit:contain }
 .visit-appointment { text-align:center; margin-bottom:6px }
 #supplyTiming:not(:empty) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px; background:#e4f6e8; padding:5px 7px; border:1px solid #68a88c; border-radius:5px }
+#supplyTiming.order-by { background:#fff1ce; border-color:#ce8a42; color:#7e410a }
 #supplyTiming.loss { background:#ffe6d8; border-color:#be6149 }
 #suppliers button[aria-pressed=true]:enabled strong::before { content:"✓ " }
 #win-tender [data-action^="tenderBid:"],#win-land [data-action^="raiseLot:"] { flex-direction:column; gap:2px }

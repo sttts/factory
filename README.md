@@ -124,7 +124,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Construction sites | Yellow bars show progress. Click a machine for the time remaining. Pausing also stops construction. |
 | Check a plan | **Undo**, Ctrl+Z or ⌘Z takes back one step. **Show problem** jumps to the affected spot. **Test run** compares two copies of the factory. **Order refit** pays for the entire job. |
 | Cancel | Esc leaves build mode or closes a regular window. A draft stays available until you explicitly discard it. Mandatory decisions wait for your answer. |
-| Department menus | Click **Staff**, **Market** or **Bank** for a menu. **News** opens the paper and the star opens your current goal. Their small arrows open menus. On the bottom strip, click **Orders** for the order book or its crate icon for shortcuts. Use the arrow keys to navigate and Esc to close a menu. |
+| Department menus | Click **Staff**, **Market** or **Bank** for a menu. **News** opens the paper and the star opens your current goal. Their small arrows open menus. Click anywhere on **Orders** in the bottom strip to open the order book. Use the arrow keys to navigate and Esc to close a menu. |
 | Shop talk | Zoom in to overhear colleagues as they talk. Select a worker to ask for feedback. Conversations have no replay. |
 | Staff | Open a file to see the employee’s role, training and route. Dots trace the path to their destination while the file is open. |
 | Sound | Click **Sound off** in the **F** menu at the top left to enable audio. This browser remembers the setting for all companies. Zoom in to hear machine rhythms and wear. The till rings when payment arrives. |
