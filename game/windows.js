@@ -847,7 +847,7 @@ function applicationGroups(s,current,full,source) {
       (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist</div>':'')+
       applicationPay(s,w,full?null:current)+
       interviewPanel(w)+
-      group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
+      group(button('Absage','reject:'+i),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Einstellen','hire:'+i,full))+'</div>'
 
     // A reply to a posted job remains a reply after the advert itself expires.
     if(!needed.has(w.job)&&!w.advertised) return other.push(card)

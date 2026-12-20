@@ -68,6 +68,14 @@ def check_application(browser):
             assert ('Lohnkosten' in offer.inner_text()) == (code == 'de'), code
             assert js("tr(unitMark(29.50))") in costs.text_content(), code
             assert offer.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
+
+            # Keep keyboard order and the physical positions consistent even on the narrowest phone.
+            assert letters.first.locator(':scope > .group:last-child button').evaluate_all("""buttons=>{
+                if(buttons.map(b=>b.dataset.action).join()!=='reject:0,counter:0,hire:0') return false
+                const [no,offer,yes]=buttons.map(b=>b.getBoundingClientRect())
+                return no.right<=offer.left && offer.right<=yes.left && no.top===yes.top &&
+                  buttons.every(b=>b.scrollWidth<=b.clientWidth+1)
+            }"""), code
         summary.press('Enter')
         assert costs.is_hidden() and js('serialize(state)') == before
 

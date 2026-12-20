@@ -280,6 +280,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter:nth-child(odd) > .mug { transform: rotate(-3deg) }
 .window .letter .row { clear: both }
 .window .letter .group { margin-bottom: 0 }
+.window.hire .letter > .group:last-child { display:grid; grid-template-columns:auto 1fr auto }
 .window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
 .window.hire .letter > p { text-wrap:balance }
 .window.hire .withdrawn { color:#71432b }
