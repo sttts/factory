@@ -36,10 +36,19 @@ setup = """()=>{
 advance = """seen=>{
     const s=state
     if(!hasControl||speed) throw Error('expected a paused owner')
+    const postings=[]
     for(let i=0;i<6000;i++){
+        const head=s.ledger[0]
         tick(s,.1,false)
         if(!s.network.trips.length&&!s.network.mileage&&plantAt(s,3).owned){
             if(!dispatchTrip(s,1,3,0,1)) throw Error('missing transfer')
+        }
+
+        // The journal rolls over after 120 entries. Keep every posting, including simultaneous ones.
+        if(s.ledger[0]!==head) {
+            const count=head?s.ledger.indexOf(head):s.ledger.length
+            if(count<1) throw Error('journal discontinuity')
+            postings.unshift(...s.ledger.slice(0,count))
         }
         const t=s.network.trips[0]
         const events={
@@ -51,6 +60,7 @@ advance = """seen=>{
             cart:s.cart.load,
             packing:s.packing>0&&s.waiting,
             loading:s.lift.load,
+            partial:s.job?.product===24&&s.job.hauled===truckCapacity,
             lab:s.research&&s.research.remaining<=1&&s.time%MONTH>MONTH-.25,
             research:s.completedResearch===1,
             setup:s.setup&&s.setup.remaining<s.setup.duration,
@@ -65,7 +75,7 @@ advance = """seen=>{
                 panels.replaceChildren()
                 updateUI(true)
             }
-            return [name,serialize(s)]
+            return [name,serialize(s),postings]
         }
     }
     throw Error(JSON.stringify({seen,time:s.time,order:s.job?.product,delivered:s.delivered}))
@@ -89,10 +99,12 @@ def check(engine):
         qty, bench, goal = owner.evaluate(setup)
         seen = []
         bills = []
+        ledger = owner.evaluate('state.ledger')
 
         # Let the outgoing page's own lock handler flush unsaved work. Never copy a state into the other tab.
         while 'paid' not in seen:
-            event, snapshot = owner.evaluate(advance, seen)
+            event, snapshot, postings = owner.evaluate(advance, seen)
+            ledger = postings + ledger
             before = json.loads(snapshot)['state']
             seen.append(event)
             if event == 'building':
@@ -116,17 +128,23 @@ def check(engine):
             owner, idle = idle, owner
             after = json.loads(owner.evaluate('serialize(state)'))['state']
             assert after == before, (event, 'incoming state', [k for k in before if before[k] != after.get(k)])
+            assert after['ledger'] == ledger[:120], (event, 'journal after handover')
             assert after['autoBuy'] and not after['autoOrder']
             assert after['researchGoal'] == goal
             if event == 'research':
                 assert not owner.locator('#win-patents').count()
             if event == 'unloaded':
                 assert owner.evaluate('plantAt(state,3).stock[0]===state.network.trips[0].qty')
+            if event == 'partial':
+                load = after['shipment']['items']
+                assert len(load) == 1 and load[0]['lotId'] == after['job']['lotId']
+                assert load[0]['now'] == load[0]['done'] == 48 < load[0]['qty']
+                assert not after['accounts'] and not after['deliveries'] and not after['settlements']['rows']
             if event in ('setup', 'paid'):
                 bills.append(after['lastBill'])
 
         # Both signed contracts must settle once, on their respective due dates.
-        assert len(seen) == 13, seen
+        assert len(seen) == 14, seen
         assert [bill['product'] for bill in bills] == [24, 23], bills
         assert after['totalSales'] == qty and after['deliveries'] == 2 and not after['accounts']
         assert after['network']['mileage'] == 1 and not after['network']['trips']
@@ -136,7 +154,6 @@ def check(engine):
 
         # The newest posting comes first. Check each payment against the preceding cash balance.
         days = owner.evaluate('MONTH')
-        ledger = after['ledger']
         receipts = after['settlements']['rows']
         assert len(receipts) == len(bills) and not after['settlements']['open']
         assert receipts[0]['sequence'] > receipts[1]['sequence']
