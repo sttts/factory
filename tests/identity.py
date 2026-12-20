@@ -428,7 +428,7 @@ def check(engine):
         page.keyboard.press('Escape')
         page.set_viewport_size({'width': 1366, 'height': 820})
         page.wait_for_function('t=>!games.open && state.time>t', arg=clock)
-        js('setSpeed(0);state.money=321;openPanel("office");updateUI(true)')
+        js('setSpeed(0);state.money=320;openPanel("office");updateUI(true)')
         office = page.locator('#win-office')
         def rename():
             administration = office.locator('[data-fold=administration]')
@@ -449,6 +449,17 @@ def check(engine):
         assert dialog.is_visible()
         page.keyboard.press('Escape')
         assert js('state.identity.companyName==="Müller & Töchter" && !speed')
+
+        # A live balance update must not detach the next button before the pointer reaches it.
+        page.mouse.move(7, 7)
+        assert office.evaluate("""win=>{
+            const admin=win.querySelector('[data-fold=administration]')
+            admin.querySelector('summary').focus()
+            const button=admin.querySelector('[data-action=rename]'),before=win.lastText
+            state.money=321
+            refreshPanel(win)
+            return before!==win.lastText && admin.open && button.isConnected
+        }""")
 
         # Use a dictionary key as a proper name. Printed names must remain literal and historical.
         rename()

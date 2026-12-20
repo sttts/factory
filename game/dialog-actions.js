@@ -142,6 +142,11 @@ function updateDialogMarkup(root,html) {
 
   // Keep the live newspaper frame in place when a price, application or language changes.
   if(root.parentElement?.id==='win-paper') active.push(...root.querySelectorAll('ftd-banner'))
+
+  // Net worth can change while the player scrolls to the administration controls.
+  if(root.parentElement?.id==='win-office') {
+    active.push(...root.querySelectorAll('[data-fold=administration] summary,[data-fold=administration][open] button'))
+  }
   if(!active.length) {
     root.innerHTML=html
     return
