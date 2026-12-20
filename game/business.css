@@ -179,7 +179,7 @@ footer:has(#dealPreview) { z-index:199 }
   position:fixed; z-index:1; pointer-events:none; width:min(294px,100vw - 10px); height:54px;
   font-size:15px; border:2px solid var(--ink); border-radius:6px; box-shadow:2px 3px #172b3b66
 }
-#business #dealPreview[data-preview=order] { width:min(354px,100vw - 10px) }
+#business #dealPreview[data-preview=order] { width:min(396px,100vw - 10px) }
 
 /* Keep the full label and clock available to assistive technology while the phone shows one icon per job. */
 @media (max-width:599px) {
@@ -195,7 +195,7 @@ footer:has(#dealPreview) { z-index:199 }
     flex-basis:calc(100% / var(--visible,1)); gap:0; justify-content:center;
     padding:0 0 9px; border-left:0; touch-action:pan-x
   }
-  #business #deals span,#business #deals [data-deal]>b {
+  #business #deals [data-deal]:not([data-parallel]) :is(span,b) {
     position:absolute; width:1px; height:1px; padding:0; margin:0; clip-path:inset(50%); overflow:hidden
   }
   #business #deals :is(canvas,svg:not(i svg)) { width:30px; height:27px }
@@ -225,6 +225,60 @@ footer:has(#dealPreview) { z-index:199 }
   footer [data-panel=help] { width:34px; margin-inline:2px }
 }
 
+/* Parallel work shares one title and click target, with an independent bar below each product. */
+#business :is([data-deal],[data-preview])[data-parallel],
+#business #deals [data-deal][data-parallel] {
+  flex-basis:calc(100% * var(--order-slots,1) / var(--visible,1));
+  justify-content:flex-start; padding:0 6px 27px; gap:4px
+}
+#business [data-parallel]>i,#business [data-parallel] em+em::before { display:none }
+#business [data-parallel] > :is(canvas,svg),#business #deals [data-parallel] > :is(canvas,svg) { width:21px; height:18px }
+#business [data-parallel] strong { max-width:none }
+#business [data-parallel][data-lots] > b {
+  position:static; align-self:center; font-size:11px; color:var(--ink); max-width:none
+}
+#business [data-lots][data-sign=alert] > b { color:#a42617 }
+#business [data-parallel][data-sign=alert] > b[data-compact]::after { content:" !" }
+#business [data-parallel] small { position:absolute; inset:auto 2px 0; height:29px; gap:0 }
+#business [data-parallel] em {
+  position:relative; flex:1; justify-content:center; min-width:0; height:100%; padding-bottom:11px;
+  container-type:inline-size; gap:3px
+}
+#business [data-track][data-tone=normal] { --bar:#168977 }
+#business [data-parallel] em span { flex:none; margin:0; font-size:11px; color:#644f2c }
+#business [data-parallel] abbr { display:none; color:var(--ink); font-size:11px }
+#business [data-parallel] time:first-of-type { display:none }
+#business [data-parallel] time+time { display:block }
+#business [data-parallel] [data-track] img { width:17px }
+@container (max-width:245px) {
+  #business [data-parallel][data-lots] > b[data-compact] { font-size:0 }
+  #business [data-parallel][data-lots] > b[data-compact]::after { content:attr(data-compact); font-size:11px }
+  #business [data-parallel][data-sign=alert] > b[data-compact]::after { content:attr(data-compact) " !" }
+}
+@container (max-width:182px) {
+  #business [data-parallel] > :is(canvas,svg),#business #deals [data-parallel] > :is(canvas,svg) { display:none }
+  #business [data-parallel] strong { font-size:12px }
+}
+@container (max-width:151px) {
+  #business [data-parallel][data-lots] > b[data-compact]::after { content:attr(data-tiny) }
+  #business [data-parallel][data-sign=alert] > b[data-compact]::after { content:attr(data-tiny) " !" }
+  #business [data-parallel] em span { display:none }
+  #business [data-parallel] abbr { display:block }
+}
+@container (min-width:127px) {
+  #business [data-parallel]:lang(de) em span { display:block }
+  #business [data-parallel]:lang(de) abbr { display:none }
+}
+@container (max-width:86px) {
+  #business [data-parallel] abbr { display:none }
+  #business [data-parallel][data-lots] time { font-size:10px }
+  #business [data-parallel] [data-track] img { width:14px }
+}
+@media (min-width:600px) and (max-height:490px) {
+  #business :is([data-deal],[data-preview])[data-parallel],#business #deals [data-deal][data-parallel] { padding-bottom:23px }
+  #business [data-parallel] small { height:26px }
+}
+
 /* The tooltip and the supplier dialog share the same piles and location labels. */
 #buttonHelp:has(.stock-route,.task-diagram) { width:min(294px,100vw - 10px); padding:3px 8px 6px; white-space:normal }
 #buttonHelp:has(.stock-route,.task-diagram)::before { content:none }
@@ -236,45 +290,41 @@ footer:has(#dealPreview) { z-index:199 }
 .task-diagram .race-margin { padding:0; border:0; font-size:15px }
 
 /* Aligned timelines span the same calendar interval, including the wait for earlier lots. */
-#buttonHelp:has(.lot-outlook) { width:min(354px,100vw - 10px); max-width:none; padding-inline:10px }
+#buttonHelp:has(.lot-outlook) { width:min(396px,100vw - 10px); max-width:none; padding-inline:10px }
 .lot-outlook { text-align:left }
-.lot-title,.lot-header,.lot-heading,.lot-dates,.lot-stock,.lot-stock :is(strong,span) { display:flex; align-items:center; gap:6px }
-.lot-title,.lot-header,.lot-dates { justify-content:space-between }
-.lot-title { border-bottom:3px double #b19260; padding-bottom:6px; color:#594931; font-size:13px }
+.lot-title,.lot-header,.lot-lane,.lot-due,.lot-stock { display:flex; align-items:center; gap:6px }
+.lot-title { justify-content:space-between; border-bottom:2px solid #b19260; padding-bottom:6px; color:#594931; font-size:13px }
 .lot-title strong { color:#175a53; font-size:16px }
+.lot-title span::before {
+  content:""; display:inline-block; width:6px; height:6px; margin-right:6px; vertical-align:1px;
+  border-radius:50%; background:#168977; box-shadow:0 0 0 1.5px #fffde9,0 0 0 3px var(--ink)
+}
+.lot-group { padding:9px 0 3px }
+.lot-group+.lot-group,.lot-stock { border-top:1px solid #c8ae77 }
+.lot-lane { color:#006058; margin-bottom:2px }
+.lot-lane .lane-tag { height:22px; min-width:22px; font-size:13px }
+.lot-due { width:max-content; margin-left:auto; color:#654e31; font-size:13px; gap:4px }
+.lot-due svg { width:11px; height:13px; color:#181a18 }
 .lot-outlook .load-race { display:block; padding:7px 0; border-radius:0 }
-.lot-outlook .load-race+.load-race { border-top:1px solid #c8ae77 }
-.lot-heading img { width:37px; height:33px; object-fit:contain }
-.lot-heading small { display:block; color:#644f2c; font-size:13px; margin-top:2px }
-.lot-header .race-margin { text-align:right; max-width:42%; font-size:14px; margin:0 }
-.lot-dates { margin-top:5px; color:var(--ink); font-size:13px }
-.lot-dates svg { width:10px; height:12px; vertical-align:-1px; margin-right:4px }
-.lot-dates span:has(svg) { margin-left:auto }
-.lot-dates span:not(:has(svg))::before { content:""; display:inline-block; width:6px; height:6px; border:2px solid var(--race); border-radius:50%; margin-right:3px }
-.lot-outlook .load-race .race-track { margin:7px 5px 4px; background:#e9dcbf; border-radius:4px; box-shadow:inset 0 1px 2px #55320c40 }
-.lot-outlook .load-race.late .race-track { margin-top:7px }
-.lot-outlook .race-track::before,.lot-outlook .race-work::after,.lot-outlook .race-load::before { display:none }
-.lot-outlook .race-work { background:linear-gradient(#72bce2,#3982a6); border-radius:4px 0 0 4px; border-color:#28546a }
-.lot-outlook .race-track .race-wait { background:repeating-linear-gradient(130deg,#d9e2e5 0 4px,#acbcc5 4px 7px) }
-.lot-outlook .race-track .race-flag { bottom:-5px; height:18px; width:3px; background:var(--ink); box-shadow:0 0 0 1px #fff6d8; z-index:3 }
-.lot-outlook .race-track .race-load { top:-2px; width:12px; height:12px; border-radius:50%; background:var(--race); border:2px solid white; box-shadow:0 0 0 1px var(--race) }
-.lot-stock { flex-wrap:wrap; justify-content:space-evenly; gap:3px 8px; padding:5px 7px; border:1px solid #81b58d; border-radius:6px; background:#e0f6d8 }
-.lot-stock strong { width:100%; color:#14573f }
-.lot-stock i { background:#188158; color:white; border-radius:50%; font-style:normal; text-align:center; width:17px; line-height:17px; flex:none }
-.lot-stock span { font-size:13px }
-.lot-stock img { width:23px; height:23px; object-fit:contain }
-.lot-stock.short { background:#ffe29d; border-color:#c59147 }
-.lot-stock.short strong { color:#813b08 }
-.lot-stock.short i { background:#ab4c08 }
-.lot-stock.inbound { background:#daeff6; border-color:#689eb7 }
-.lot-stock.inbound strong { color:#175879 }
-.lot-stock.inbound i { background:#175879 }
+.lot-header img { width:30px; height:28px; object-fit:contain; flex:none }
+.lot-header small { display:block; color:#644f2c; font-size:12px; margin-top:2px }
+.lot-header>div:last-child { text-align:right; margin-left:auto; max-width:42% }
+.lot-header .race-margin { display:block; text-align:right; font-size:12px; margin-top:2px }
+.lot-more:not(:empty) { display:block; margin-bottom:4px; text-align:center; color:#155976 }
+.lot-stock { padding:6px 0 3px; font-size:12px; color:#14573f }
+.lot-stock img { width:22px; height:21px; object-fit:contain; flex:none }
+.lot-stock.short { color:#813b08 }
+.lot-stock.inbound { color:#175879 }
+.lot-stock+.lot-stock { border-top:0; padding-top:0 }
+.lot-outlook.dense .lot-group { padding:4px 0 0 }
 .lot-outlook.dense .load-race { padding:3px 0 }
-.lot-outlook.dense .lot-dates { margin-top:1px }
-.lot-outlook.dense .lot-heading img { width:27px; height:26px }
-.lot-outlook.dense .lot-header .race-margin { font-size:12px }
-.lot-outlook.dense .load-race .race-track { height:6px; margin-block:5px }
-.lot-outlook.dense .race-track .race-load { top:-3px }
+.lot-outlook.dense .lot-header img { width:23px; height:22px }
+.lot-outlook.dense .lot-header { font-size:13px }
+@media (max-width:389px) {
+  .lot-header,.lot-title strong { font-size:13px }
+  .lot-title,.lot-due { font-size:12px }
+  .lot-header img { width:24px; height:22px }
+}
 .lot-assumption { display:block; font-size:13px; color:#813b08; margin:4px 0 }
 .task-mode { margin-top:4px; color:#644f2c; font-size:13px }
 .task-flow,.task-samples { display:flex; justify-content:center; align-items:start; gap:5px; margin:3px 0 }
@@ -455,11 +505,11 @@ footer:has(#dealPreview) { z-index:199 }
 #business [data-material]:is([data-supply-tone=late],[data-supply-tone=blocked]) { color:#b42b19; --bar:#c13220 }
 #business [data-material]:is([data-supply-tone=low],[data-supply-tone=soon]) { --bar:#df8508 }
 #business [data-material] img { width:18px; height:17px; object-fit:contain; pointer-events:none }
-#business [data-material] u {
+#business :is([data-material],[data-track]) u {
   position:absolute; bottom:6px; inset-inline:7px; height:5px; border-radius:4px;
-  background:linear-gradient(to right,var(--bar) var(--stock),#dcc59e var(--stock)); box-shadow:inset 0 1px 1px #704f3655
+  background:linear-gradient(to right,var(--bar) var(--stock,var(--left)),#dcc59e var(--stock,var(--left))); box-shadow:inset 0 1px 1px #704f3655
 }
-#business [data-material][data-point] u::after {
+#business :is([data-material],[data-track])[data-point] u::after {
   content:""; position:absolute; left:clamp(2px,var(--point),100% - 2px); top:50%; transform:translate(-50%,-50%);
   width:2px; height:9px; background:var(--ink); border:1px solid #fff9db
 }
@@ -477,7 +527,7 @@ footer:has(#dealPreview) { z-index:199 }
   #business #deals .material-strip { height:100% }
   #business #deals [data-material] { flex-direction:column; gap:0; padding-bottom:9px; font-size:12px }
   #business #deals [data-material] img { width:24px; height:22px }
-  #business #deals [data-material] u { inset-inline:3px }
+  #business #deals :is([data-material],[data-track]) u { inset-inline:3px }
 }
 
 /* Read amounts down the columns. Freight has its own colour and is never part of available stock. */

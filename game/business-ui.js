@@ -276,14 +276,24 @@ function lotDate(day,compact=false) {
   return orderMonths.get(key).replace('#',d)
 }
 
-function lotHeading({entry,product,race}) {
-  const {order,stage,done,line}=entry
-  const name=tr(products[product].name)
-  const detail=stage==='queued'?tr('{0} Stück').replace('{0}',order.qty)+
-    (race.load==null?'':' · '+tr('Beginn')+' '+lotDate(race.start)):
-    tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
-  return '<div class="lot-heading">'+sampleImage(product,false)+'<div><strong>'+name+'</strong>'+
-    '<small>'+(line?tr('Linie '+line)+' · ':'')+detail+'</small></div></div>'
+// The scheduler emits each track's pickups and reservations in dispatch order.
+function lotGroups(lots) {
+  const groups=new Map()
+  for(const lot of lots) {
+    if(!groups.has(lot.track)) groups.set(lot.track,[])
+    groups.get(lot.track).push(lot)
+  }
+  return [...groups].sort(([a],[b])=>(a??Infinity)-(b??Infinity))
+}
+
+function lotLine(track) {
+  return track==null?tr('Linie')+' · '+tr('Offen'):lineLabel(track)
+}
+
+function lotStage({entry:{stage,order,done,line},race}) {
+  if(stage==='queued') return race.start==null?tr('Vorgemerkt'):tr('Vorgemerkt · ab {0}').replace('{0}',lotDate(race.start))
+  const progress=tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
+  return stage==='pickup'?progress+' · '+tr('Wartet auf Abholung'):progress
 }
 
 // One to three days of spare time leave little room for a setback.
@@ -291,16 +301,23 @@ function lotTone(race) {
   return race.risk==='early'&&race.gap<=3?'tight':race.risk
 }
 
-// Every marker uses the same today-to-last-event scale. A spot sale has no contractual flag.
-function lotTimeline(lot,end) {
-  const {race,product,issue}=lot
+function lotDeadline(due) {
+  return due==null?'':'<span class="lot-due">'+deliveryFlag()+tr('Frist')+' '+lotDate(due)+'</span>'
+}
+
+function lotTimeline(s,lot,end,shared) {
+  const {race,product,issue,plan,entry:{order,stage}}=lot
   const {due,load,gap}=race
-  const result=load===null?tr(issue||'Prognose offen'):gap===null?tr('Ohne Lieferfrist'):raceOutcome(gap)
-  const flag=due===null?'':'<span>'+deliveryFlag()+tr('Frist')+' <b>'+lotDate(due)+'</b></span>'
-  const estimate=load===null?'':'<span>'+tr('Geschätzt')+' <b>'+lotDate(load)+'</b></span>'
-  return '<section class="load-race '+lotTone(race)+'"><div class="lot-header">'+lotHeading(lot)+
-    '<b class="race-margin">'+result+'</b></div><div class="lot-dates">'+estimate+flag+'</div>'+
-    orderTrack(state,lot,end,true)+'</section>'
+  const name=(stage==='queued'?order.qty+' × ':'')+tr(products[product].name)
+  const estimate=load==null?tr('Prognose offen'):'≈ '+lotDate(load)
+  const result=load==null?tr(issue||'Noch keine Messung'):gap==null?tr('Ohne Lieferfrist'):raceOutcome(gap)
+  const caution=race.risk==='tight'&&gap>0&&'Frist gefährdet'
+  const warning=plan.capability===issue?caution:plan.capability||caution
+  return '<section class="load-race '+lotTone(race)+'" data-stage="'+stage+'" data-lot="'+order.lotId+'">'+
+    '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot)+'</small></div>'+
+    '<div><strong>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
+    (warning?'<small class="lot-assumption">⚠ '+tr(warning)+'</small>':'')+
+    (shared?'':lotDeadline(due))+orderTrack(s,lot,end,true)+'</section>'
 }
 
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
@@ -317,29 +334,57 @@ function lotSupplies(lots) {
     add(paid,products[product].material,incoming,product)
     for(const {type,left} of parts) add(missing,departments[type][3],left)
   }
-  const short=missing.size>0
-  const materials=[...(short?missing:paid).values()]
-  const heading=short?'Nur bei rechtzeitiger Nachbestellung':paid.size?'Unterwegs':'Bedarf gedeckt'
-  const icon=short?'!':paid.size?'↗':'✓'
-  const rows=materials.slice(0,3).map(({name,id,qty})=>'<span>'+(id==null?'':sampleImage(id,true))+qty+' × '+tr(name)+'</span>')
-  if(materials.length>3) rows.push('<span>+'+(materials.length-3)+'</span>')
-  return '<div class="lot-stock '+(short?'short':paid.size?'inbound':'covered')+'"><strong>'+
-    '<i>'+icon+'</i>'+tr(heading)+'</strong>'+rows.join('')+'</div>'
+  const note=(list,mode)=>{
+    const rows=[...list.values()]
+    const art=rows.find(row=>row.id!=null)
+    const icon=art?sampleImage(art.id,true):''
+    const names=rows.slice(0,3).map(({qty,name})=>qty+' × '+tr(name))
+    if(rows.length>3) names.push('+'+(rows.length-3))
+    const text=mode==='short'?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
+      tr('Unterwegs')+' · '+names.join(', ')
+    return '<div class="lot-stock '+mode+'">'+icon+'<span>'+text+'</span></div>'
+  }
+  if(!missing.size&&!paid.size) return '<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
+  return (missing.size?note(missing,'short'):'')+(paid.size?note(paid,'inbound'):'')
+}
+
+// Shorten the actual translated layout, keeping a current lot and a follow-up together.
+function fitLotOutlook(host) {
+  const maxHeight=$('#business').getBoundingClientRect().top-($('#deals').icons?74:13)
+  const outlook=host.querySelector('.lot-outlook')
+  host.style.maxWidth=''
+  if(!host.isConnected) document.body.append(host)
+  if(host.offsetHeight<=maxHeight) return
+  outlook.classList.add('dense')
+  if(host.offsetHeight<=maxHeight) return
+  const rows=[...outlook.querySelectorAll('.load-race')]
+  const keep=rows.find(row=>row.dataset.stage==='queued')
+  const more=outlook.querySelector('.lot-more')
+  let omitted=0
+  const trim=rows.slice(1).reverse().filter(row=>row!==keep)
+  trim.sort((a,b)=>(b.dataset.stage==='queued')-(a.dataset.stage==='queued'))
+  for(const row of trim) {
+    if(host.offsetHeight<=maxHeight) break
+    const group=row.parentElement
+    row.remove()
+    if(group.childElementCount===1) group.remove()
+    more.textContent=tr('+{0} im Auftragsbuch').replace('{0}',++omitted)
+  }
 }
 
 function orderDiagram(s,item) {
-  const {entry,race,margin,product,lots}=item
+  const {entry,race,margin,lots}=item
   if(lots?.length) {
-    // Reserve room for the enlarged phone tile. Very long queues remain available in the book.
-    const height=innerHeight-($('#deals').icons?264:206)
-    const dense=lots.length*103>height
-    const shown=lots.slice(0,Math.max(1,Math.floor(height/74)))
-    const more=lots.length-shown.length
-    const end=Math.max(...shown.map(l=>Math.max(l.race.due,l.race.load)))
+    const end=Math.max(Math.floor(s.time),...lots.map(l=>Math.max(l.race.due,l.race.load)))
     const today=tr('Heute')+' · '+lotDate(Math.floor(s.time))
-    return '<div class="lot-outlook'+(dense?' dense':'')+'"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong>'+today+'</div>'+
-      shown.map(lot=>lotTimeline(lot,end)).join('')+(more?'<small>'+tr('+{0} im Auftragsbuch').replace('{0}',more)+'</small>':'')+
-      lotSupplies(lots)+'</div>'
+    const groups=lotGroups(lots).map(([track,group])=>{
+      const due=group[0].race.due
+      const shared=group.every(l=>l.race.due===due)
+      return '<div class="lot-group"><div class="lot-lane">'+(track==null?'':laneBadge(track))+lotLine(track)+
+        (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(s,lot,end,shared)).join('')+'</div>'
+    })
+    return '<div class="lot-outlook"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong><span>'+today+'</span></div>'+
+      groups.join('')+'<small class="lot-more"></small>'+lotSupplies(lots)+'</div>'
   }
   if(race?.load!=null) {
     const clock=dealClock(Math.abs(margin))
@@ -456,9 +501,10 @@ function dealDiagram(s,item,host) {
   card+='<div class="task-mode">'+prefix+label+'</div>'
 
   // Keep the illustrated strips in place between clock ticks.
-  if(host.firstElementChild?.taskCard===card) return true
+  if(host.firstElementChild?.taskCard===card&&(!item.lots?.length||host.isConnected)) return true
   host.innerHTML='<div class="task-diagram">'+card+'</div>'
   if(!['order','production','holiday','lab'].includes(item.key)) translateTree(host)
+  if(item.lots?.length) fitLotOutlook(host)
   paintBusinessArt(host)
   if(item.key==='production') paintReviewPath(s,host)
   if(item.key==='lab') drawBuildSamples(host,s)
@@ -538,43 +584,77 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   return summary.filter(Boolean).join(' · ')
 }
 
+function lotDescription(lot) {
+  const {entry,product,race,issue,buy,incoming,parts,track,plan}=lot
+  const article=products[product]
+  const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
+  const facts=[lotLine(track),tr(status),entry.order.qty+' × '+tr(article.name),lotStage(lot)]
+  if(plan.capability&&plan.capability!==issue) facts.push(tr(plan.capability))
+  facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
+  if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
+  if(buy) facts.push(tr('Nachbestellen')+' · '+buy+' × '+tr(article.material))
+  if(incoming) facts.push(tr('Unterwegs')+' · '+incoming+' × '+tr(article.material))
+  for(const p of parts) facts.push(tr('Nachbestellen')+' · '+p.left+' × '+tr(departments[p.type][3]))
+  return facts.join(' · ')
+}
+
+// The current delivery keeps its place. When the strip fills, keep the most urgent other lines.
+function runningLots(lots) {
+  const lines=new Map()
+  for(const lot of lots) {
+    if(lot.entry.stage!=='queued'&&!lines.has(lot.track)) lines.set(lot.track,lot)
+  }
+  return [...lines.values()]
+}
+
+function lotCell({race,product,entry,track},parallel,single) {
+  const estimate=race.load==null?'—':'<time>≈ '+lotDate(race.load)+'</time><time>≈ '+lotDate(race.load,true)+'</time>'
+  const progress=single?'<span>'+entry.done+' / '+entry.order.qty+'</span>':''
+  const line=parallel?'<span>'+lotLine(track)+'</span><abbr>'+laneNumber(track)+'</abbr>':''
+  return '<em class="'+lotTone(race)+'" data-track="'+track+'" data-lot="'+entry.order.lotId+'">'+sampleImage(product,false)+
+    line+progress+estimate+(parallel?'<u></u>':'')+'</em>'
+}
+
 // The order button stays a single target. Rebuild its pictures only when a visible value changes.
-function renderOrderTile(btn,{lots,detail},clock) {
-  const first=lots[0],single=lots.length===1
-  const stamp=[language,year(state),detail,first.entry.done,...lots.map(l=>[l.product,l.entry.order.qty,
-    l.race.load,l.race.due,l.race.risk,l.issue,l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
+function renderOrderTile(btn,{lots,detail,running},clock) {
+  const list=$('#deals')
+  const single=lots.length===1,parallel=running.length>1
+  const limit=list.orderCapacity
+  const stamp=[language,year(state),detail,limit,...lots.map(l=>[l.product,l.entry.stage,l.entry.order.lotId,
+    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.issue,l.plan.capability,
+    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
   const text=btn.querySelector('small')
+  if(parallel&&running.length>limit) {
+    const rank=l=>l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3
+    const others=running.slice(1).sort((a,b)=>rank(a)-rank(b)||(a.race.due??Infinity)-(b.race.due??Infinity))
+    running=[running[0],...others.slice(0,limit-1)]
+  }
   if(text.stamp!==stamp) {
     text.stamp=stamp
-    const dates=lots.slice(0,3).map(({race,product,entry})=>{
-      const {load}=race
-      const progress=single?'<span>'+entry.done+' / '+entry.order.qty+'</span>':''
-      const estimate=load==null?'—':'<time>≈ '+lotDate(load)+'</time><time>≈ '+lotDate(load,true)+'</time>'
-      return '<em class="'+lotTone(race)+'">'+sampleImage(product,false)+progress+estimate+'</em>'
-    })
+    const visible=parallel?running:lots.slice(0,3)
+    const dates=visible.map(lot=>lotCell(lot,parallel,single))
     const extra=n=>lots.length>n?'<sub>+'+(lots.length-n)+'</sub>':''
-    text.innerHTML=dates.join('')+extra(2)+extra(3)
+    text.innerHTML=dates.join('')+(parallel?'':extra(2)+extra(3))
     setLabel(btn.querySelector('strong'),tr('Aufträge'))
-    btn.dataset.lots=String(Math.min(4,lots.length))
-    btn.lotDescription=lots.map(({entry,product,race,issue,buy,incoming,parts})=>{
-      const article=products[product]
-      const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
-      const facts=[tr(status),entry.order.qty+' × '+tr(article.name)]
-      facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
-      if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
-      if(buy||incoming) facts.push(tr(buy?'Nachbestellen':'Unterwegs')+' · '+(buy||incoming)+' × '+tr(article.material))
-      for(const p of parts) facts.push(tr('Nachbestellen')+' · '+p.left+' × '+tr(departments[p.type][3]))
-      return facts.join(' · ')
-    }).join('\n')
+    btn.dataset.lots=String(lots.length)
+    btn.lotDescription=lots.map(lotDescription).join('\n')
+    btn.toggleAttribute('data-parallel',parallel)
+    const count=btn.querySelector('b')
+    if(single) delete count.dataset.compact
+    else {
+      const active=lots.filter(l=>l.entry.stage!=='queued').length
+      count.dataset.compact=tr(active+' aktiv')+(active<lots.length?' +'+(lots.length-active):'')
+      count.dataset.tiny=active+' +'+(lots.length-active)
+      setLabel(count,tr(detail))
+    }
   }
-  const count=btn.querySelector('b')
-  if(single) delete count.dataset.compact
-  else {
-    const active=lots.filter(l=>l.entry.stage!=='queued').length
-    const compact=tr(active+' aktiv')+(active<lots.length?' +'+(lots.length-active):'')
-    if(count.dataset.compact!==compact) count.dataset.compact=compact
+
+  // Signed lots count down against the time needed. Open-market lots show actual handling progress.
+  if(parallel) for(const [index,lot] of running.entries()) {
+    const progress=lot.left==null?lot.entry.done/lot.entry.order.qty:undefined
+    dealProgress(text.children[index],{...lot,key:'order',progress})
   }
-  setLabel(count,single?clock:tr(detail))
+  if(single) setLabel(btn.querySelector('b'),clock)
   return tr('Aufträge')+' · '+tr(detail)+'\n'+btn.lotDescription
 }
 
@@ -583,6 +663,7 @@ function renderDealLabel(btn,item,clock) {
   if(item.lots?.length) return renderOrderTile(btn,item,clock)
   if(btn.dataset.lots) {
     delete btn.dataset.lots
+    delete btn.dataset.parallel
     delete btn.querySelector('b').dataset.compact
     delete btn.querySelector('small').stamp
   }
@@ -609,6 +690,7 @@ function renderDealLabel(btn,item,clock) {
 const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
 
 function dealDanger(item,tone) {
+  if(item.lots?.some(l=>l.race.risk==='late')) return 'alert'
   if(tone==='late'||tone==='blocked'||item.failedVendor) return 'alert'
   return tone==='low'||tone==='soon'?'watch':''
 }
@@ -666,11 +748,16 @@ function sizeDeals() {
     host.append(lab)
     if(focused) lab.focus({preventScroll:true})
   }
-  const slots=list.childElementCount,min=icon||170
+  // Two live lines need two dates. Keep room for the supplier and production shortcuts on phones.
+  const span=icon&&list.parallel?5:1
+  const slots=list.childElementCount+span-1,min=icon||170
   const overflow=strip.clientWidth<slots*min
   $('#earlierDeals').hidden=$('#laterDeals').hidden=!overflow
   const visible=overflow?Math.max(1,Math.floor(list.clientWidth/min)):slots
+  const orderSlots=Math.min(span,Math.max(3,visible-2))
+  list.style.setProperty('--order-slots',orderSlots)
   list.style.setProperty('--visible',visible)
+  list.orderCapacity=Math.max(2,Math.floor((list.clientWidth*orderSlots/visible-12)/80))
   dealArrows()
 }
 
@@ -743,7 +830,10 @@ function updateDeals(s,report) {
   const revealPond=pledged>0&&list.pledged!==pledged
   list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
-  if(list.keys!==keys||list.worksId!==worksId) {
+  const orders=items.find(item=>item.lots?.length)
+  if(orders) orders.running=runningLots(orders.lots)
+  const parallel=!!orders&&orders.running.length>1
+  if(list.keys!==keys||list.worksId!==worksId||list.parallel!==parallel) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
     current.delete('lab')
     const auction=items.find(item=>item.key==='auction')
@@ -756,6 +846,7 @@ function updateDeals(s,report) {
     }
     for(const btn of current.values()) btn.remove()
     list.keys=keys
+    list.parallel=parallel
     if(list.worksId!==worksId) list.scrollLeft=0
     list.worksId=worksId
     sizeDeals()
