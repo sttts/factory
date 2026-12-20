@@ -268,6 +268,23 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter .row { clear: both }
 .window .letter .group { margin-bottom: 0 }
 .window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
+.window.hire .letter > p { text-wrap:balance }
+.hire-pay {
+  clear:both; margin:10px 0 9px; border:1px solid #85b4a1; border-radius:6px;
+  background:linear-gradient(105deg,#ddf4e9,#eef9ef); color:#105652;
+  font:15px/1.2 "Trebuchet MS",system-ui,sans-serif; box-shadow:inset 0 1px #ffffffbb,0 1px #72502b20;
+}
+.hire-pay summary,.hire-pay > .hire-wage { padding:7px 10px 8px }
+.hire-pay summary { display:block; cursor:pointer; list-style:none; border-radius:5px }
+.hire-pay summary::-webkit-details-marker { display:none }
+.hire-pay summary:focus-visible { outline:2px solid #006999; outline-offset:2px }
+.hire-wage { display:flex; align-items:baseline; justify-content:space-between; gap:6px; overflow-wrap:anywhere }
+.hire-wage b { font:bold 18px Georgia,serif; white-space:nowrap }
+.hire-wage + span { display:block; margin-top:3px; color:#365653; font-size:13px }
+.hire-wage + span b { text-decoration:underline dotted #5e897e; text-underline-offset:3px; white-space:nowrap }
+.hire-pay .hire-costs { border-top:1px solid #a6cbbd; padding:6px 10px; font-size:14px }
+.hire-costs strong { display:block }
+.hire-costs div + strong { margin-top:5px }
 .hire-choices { display:flex; gap:5px; margin:8px 0 }
 .window.hire .hire-choices button { flex:1 1 0; min-width:0; padding:4px; min-height:44px; overflow-wrap:anywhere; white-space:normal }
 .hire-receipt { font-weight:700; color:#116146; background:#deefda; border-left:4px solid; padding:6px 8px }

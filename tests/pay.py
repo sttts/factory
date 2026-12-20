@@ -7,12 +7,80 @@ from playwright.sync_api import sync_playwright
 from founding import found_company
 
 
+game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+
+
+def check_application(browser):
+    with browser.new_context(viewport={'width': 1280, 'height': 820}, locale='de-DE') as context:
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(game)
+        found_company(page)
+        js = page.evaluate
+        js("""()=>{
+            setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            state=startShift(state.identity)
+            state.workers.forEach((w,i)=>w.wage=i?3:2)
+            Object.assign(state.applicants[0],{name:'Helga Kurz',wage:3.5})
+            state.applicants[1].name='Max Kurz'
+            openPanel('hire')
+        }""")
+        page.set_default_timeout(7000)
+        letters = page.locator('#win-hire .letter')
+        offer = letters.first.locator('.hire-pay')
+        summary = offer.locator('summary')
+        costs = offer.locator('.hire-costs')
+        bubble = page.locator('#buttonHelp')
+
+        # Hover exposes the two totals without enlarging the letter or hiring anyone.
+        before = js('serialize(state)')
+        assert js('payroll(state)') == 26 and costs.is_hidden()
+        assert 'Helgas Monatslohn' in summary.inner_text() and '13,5' in summary.inner_text()
+        assert 'Max’ Monatslohn' in letters.nth(1).inner_text()
+        assert '100 %' not in offer.text_content() and '29,50' not in offer.inner_text()
+        summary.scroll_into_view_if_needed()
+        box = summary.bounding_box()
+        summary.hover()
+        bubble.locator('.hire-costs').wait_for()
+        assert '26,00 M → 29,50 M' in bubble.inner_text().replace('\xa0', ' ')
+        assert costs.is_hidden() and summary.bounding_box() == box
+        page.keyboard.press('Escape')
+        assert bubble.is_hidden() and summary.is_visible()
+        page.mouse.move(1, 1)
+
+        # Space and Enter pin or collapse the same details without unpausing the simulation.
+        summary.press('Space')
+        assert costs.is_visible() and not js('speed')
+        page.set_viewport_size({'width': 320, 'height': 640})
+        for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
+            js('code=>{languageChoice=code;updateLanguage()}', code)
+            assert costs.is_visible() and 'Helga' in summary.inner_text(), code
+            assert ('Lohnkosten' in offer.inner_text()) == (code == 'de'), code
+            assert js("tr(unitMark(29.50))") in costs.text_content(), code
+            assert offer.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
+        summary.press('Enter')
+        assert costs.is_hidden() and js('serialize(state)') == before
+
+        # A successful counteroffer updates the same person's preview before the hire.
+        js('state.seed=1000')
+        letters.first.locator('[data-action="counter:0"]').click()
+        assert js("state.applicants[0].wage===3 && payroll(state)===26")
+        assert '11,5' in summary.inner_text() and '29,00' in costs.text_content()
+        letters.first.locator('[data-action="hire:0"]').click()
+        assert js("payroll(state)===29 && state.workers.at(-1).name==='Helga Kurz'")
+        assert not errors, errors[:2]
+
+
 def check(engine):
     with engine.launch() as browser:
+        check_application(browser)
         page = browser.new_page(viewport={'width': 1280, 'height': 820}, locale='de-DE', has_touch=True)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri())
+        page.goto(game)
         found_company(page)
         js = page.evaluate
         page.set_default_timeout(7000)
@@ -78,8 +146,13 @@ def check(engine):
         first = page.locator('#win-hire .letter').first
         assert js('tr(unitMark(monthlyWage(state,state.applicants[0])))') in first.text_content()
         assert js('tr(unitMark(payroll(state)+monthlyWage(state,state.applicants[0])))') in first.text_content()
+        first.locator('.hire-pay summary').tap()
+        details = first.locator('.hire-costs')
+        assert details.is_visible() and '115 %' in details.inner_text() and '+32 %' in details.inner_text()
+        after = js('bankAmount(payroll(state)+monthlyWage(state,state.applicants[0]))')
+        assert js('v=>tr(unitMark(v))', after) in details.text_content()
         first.locator('[data-action="hire:0"]').tap()
-        assert js('state.workers.length===10')
+        assert js('state.workers.length===10') and js('payroll(state)') == after
         js('state.plots=1;updateUI(true)')
         amount = js('payroll(state)')
         win = page.locator('#win-hire')
@@ -136,6 +209,7 @@ def check(engine):
         assert win.is_visible() and not win.locator('[data-action^="groupHire:"]').count()
         assert 'Verstärkung eingestellt · 15' in win.locator('[role=status]').inner_text()
         assert 'Alle Plätze belegt' in win.inner_text() and 'Lohnsumme danach' not in win.inner_text()
+        assert win.locator('.hire-wage').count() == 3 and not win.locator('.hire-pay summary').count()
         assert js('state.workers.slice(9).map(w=>[w.serial,w.name,w.job,w.wage])') == expected
         assert js('JSON.stringify(state.applicants)') == letters
         assert js('payroll(state)===65 && state.routines.counts.staff===1')

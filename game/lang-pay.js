@@ -8,7 +8,9 @@ Einzeln|Individual|Individuel|Singoli|Individual|個別|单人
 Die einzelnen Bewerbungen bleiben offen.|Individual applications remain open.|Les candidatures individuelles restent en attente.|Le singole candidature restano aperte.|Las candidaturas individuales siguen pendientes.|個別の応募は保留のままです。|单独投递的申请仍待处理。
 Freie Plätze|Vacancies|Places libres|Posti liberi|Plazas libres|空き枠|空缺名额
 Alle Plätze belegt|No vacancies left|Effectif complet|Organico al completo|Plantilla completa|空き枠なし|已满员
-Lohnsumme danach|New payroll|Nouvelle masse salariale|Nuovo totale stipendi|Nueva nómina total|採用後の賃金総額|录用后工资总额
+{0}s Monatslohn|{0}’s monthly pay|Salaire mensuel · {0}|Paga mensile di {0}|Sueldo mensual de {0}|{0}の月給|{0}的月薪
+Erhöht die Lohnkosten um {0}.|Increases payroll by {0}.|Augmente la masse salariale de {0}.|Il costo del personale aumenta del {0}.|El coste de la plantilla sube un {0}.|人件費が{0}増えます。|工资总额将增加{0}。
+Lohnkosten pro Monat|Monthly payroll|Masse salariale mensuelle|Costo mensile del personale|Coste mensual de la plantilla|毎月の人件費|每月工资总额
 Sparsam|Economy|Économe|Risparmio|Ahorro|節約|节省
 Marktüblich|Market|Marché|Di mercato|De mercado|相場並み|市场水平
 Großzügig|Generous|Généreux|Generoso|Generoso|厚遇|优厚

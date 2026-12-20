@@ -8,6 +8,31 @@ function hiringPay(s,w) {
     row('Monatslohn · '+wagePercent(s.wage)+' × '+wagePercent(shiftPercent(s)),unitMark(monthlyWage(s,w)))
 }
 
+// Compare the rounded payslip with the current workshop payroll, before the hire.
+function applicationPay(s,w,current) {
+  const wage=monthlyWage(s,w)
+  const first=w.name.split(' ')[0]
+  const label=language==='de'&&/[sxzß]$/i.test(first)?'{0}’ Monatslohn':tr('{0}s Monatslohn')
+  const heading='<span class="hire-wage"><strong translate="no">'+label.replace('{0}',()=>properName(first))+
+    '</strong><b>'+unitMark(wage)+'</b></span>'
+  if(!current) return '<div class="hire-pay">'+heading+'</div>'
+
+  const ratio=wage/current
+  const percent=ratio.toLocaleString(languageTags[language],{style:'percent',maximumFractionDigits:ratio<.001?2:1})
+  const impact=tr('Erhöht die Lohnkosten um {0}.').replace('{0}','<b>'+percent+'</b>')
+  const amounts=unitMark(current)+' → '+unitMark(current+wage)
+
+  // Keep the normal rate implicit. Explain supplements only in the expanded comparison.
+  const shift=shiftPercent(s)
+  const rates=[]
+  if(s.wage!==100) rates.push('Lohnniveau · '+wagePercent(s.wage))
+  if(shift!==100) rates.push('Überstunden · +'+(shift-100)+' %')
+  const basis=rates.length?'<div>Grundlohn · '+unitMark(w.wage)+' · '+rates.join(' · ')+'</div>':''
+  return '<details class="hire-pay" data-fold="hire-pay-'+w.serial+'"><summary class="hover-summary">'+heading+
+    '<span translate="no">'+impact+'</span></summary><div class="hire-costs">'+basis+
+    '<strong>Lohnkosten pro Monat</strong><div>'+amounts+'</div></div></details>'
+}
+
 // Choosing a size only changes the preview. New recruits never use the open letters.
 function hiringChoices(s,quote,current) {
   const limit=staffLimit(s),places=limit-s.workers.length

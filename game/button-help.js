@@ -177,7 +177,7 @@ function buttonHelp(btn) {
   return actionHelp(btn.id)
 }
 
-const helpTarget='button,#reportLink,#releaseCompare,.release-subject,[data-rating],#notifications [role=button],.work-slices:not([open]) > summary'
+const helpTarget='button,#reportLink,#releaseCompare,.release-subject,[data-rating],#notifications [role=button],details:not([open]) > .hover-summary'
 const helpBubble=document.createElement('aside')
 helpBubble.id='buttonHelp'
 helpBubble.setAttribute('role','tooltip')
@@ -253,11 +253,11 @@ function fillHelpBubble(current) {
 
   if(current.deal&&dealDiagram(state,current.deal,helpBubble)) return true
 
-  // A click or tap pins the legend in the disclosure instead of showing it twice.
-  if(current.matches('.work-slices > summary')) {
+  // A click or tap pins the details in the window instead of showing them twice.
+  if(current.matches('.hover-summary')) {
     if(current.parentElement.open) return false
-    const legend=current.nextElementSibling
-    if(!legend.isEqualNode(helpBubble.firstElementChild)) helpBubble.replaceChildren(legend.cloneNode(true))
+    const details=current.nextElementSibling
+    if(!details.isEqualNode(helpBubble.firstElementChild)) helpBubble.replaceChildren(details.cloneNode(true))
     return true
   }
   if(current.dataset.action?.startsWith('staffFile:')) {
@@ -396,7 +396,7 @@ function installButtonHelp() {
     if(hint?.mode==='touch'||held&&e.target.closest('.desk-split')) e.preventDefault()
   },true)
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&helpBubble.isConnected&&hint?.button.matches('.work-slices > summary')) e.stopPropagation()
+    if(e.key==='Escape'&&helpBubble.isConnected&&hint?.button.matches('.hover-summary')) e.stopPropagation()
     dismissButtonHelp()
   },true)
   document.addEventListener('pointercancel',dismissButtonHelp,true)

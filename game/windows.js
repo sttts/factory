@@ -803,7 +803,7 @@ function mailPanel(s,win={}) {
       const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
       seen.add(body)
       return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        hiringPay(s,w)+(full?'':row('Lohnsumme danach',unitMark(current+monthlyWage(s,w))+' / Monat'))+
+        applicationPay(s,w,full?null:current)+
         interviewPanel(w)+
         group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
     }).join('')+routineOffer(s,'staff')
