@@ -44,15 +44,22 @@ def focus(page):
 def delay_handover(owner):
     # WebKit can grant the lock before the new owner sees the last save and its receipt.
     owner.evaluate("""()=>{
-        const write=Storage.prototype.setItem
-        const batch=[]
+        const {getItem:read,setItem:write}=Storage.prototype
+        const resume=slotKey('resume'),receipt=slotKey('handover')
+        const batch=new Map()
+
+        // The writer always sees its own latest save, even when an autosave precedes release.
+        Storage.prototype.getItem=function(key) {
+            return this===localStorage&&batch.has(key)?batch.get(key):read.call(this,key)
+        }
         Storage.prototype.setItem=function(key,value) {
-            if(key!==slotKey('resume')&&key!==slotKey('handover')) return write.call(this,key,value)
-            batch.push([key,value])
-            if(key===slotKey('handover')) {
+            if(this!==localStorage||key!==resume&&key!==receipt) return write.call(this,key,value)
+            batch.set(key,String(value))
+            if(key===receipt) setTimeout(()=>{
+                for(const entry of batch) write.call(localStorage,...entry)
+                Storage.prototype.getItem=read
                 Storage.prototype.setItem=write
-                setTimeout(()=>{for(const entry of batch) write.call(localStorage,...entry)},150)
-            }
+            },150)
         }
     }""")
 
@@ -105,9 +112,15 @@ def check_switch_errors(page, other):
     choose(sibling, active)
     previous_receipt = js("readSlot('handover')")
     delay_handover(sibling)
+
+    # A periodic snapshot must not make the writer mistake its own delayed save for a conflicting edit.
+    assert sibling.evaluate("state.money=750;saveLocal('resume') && readSlot('resume')===lastResume")
+    assert js("JSON.parse(readSlot('resume')).state.money===700")
     sibling.evaluate('state.money=777')
     focus(page)
-    assert js('state.money===777') and not sibling.evaluate('hasControl')
+    assert js('state.money===777') and not sibling.evaluate('hasControl'), (
+        js("[state.money,hasControl,JSON.parse(readSlot('resume')).state.money]"),
+        sibling.evaluate("[state.money,hasControl,readSlot('resume')===lastResume]"))
     assert js("readSlot('resume')===lastResume && readSlot('control')!==readSlot('handover')")
     assert js("readSlot('handover')") != previous_receipt
     sibling.close()
