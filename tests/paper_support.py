@@ -1,4 +1,4 @@
-"""Use the packed site with all requests intercepted, including InMobi Choice and Prebid."""
+"""Use the packed site with all requests intercepted, including Zaraz and Prebid."""
 import sys
 from base64 import b64encode
 from hashlib import sha384
@@ -8,92 +8,15 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 from founding import department, found_company
+from zaraz import cmp_script, script_url as choice
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
 site = dist / 'site'
 origin = 'https://playftd.com'
-choice = 'https://cmp.inmobi.com/choice/E5yE19VJ4KQhs/playftd.com/choice.js?tag_version=V3'
 sdk = ('https://cdn.jsdelivr.net/npm/prebid.js@11.60.0/dist/bundle.js'
        '?modules=inmobiBidAdapter,consentManagementTcf,tcfControl,safeRendering')
 integrity = 'sha384-7x9WqU8JbJ0MvzpUFNGxrHJCmeK8UItUQfYMjzxWIL7kzEC5J9GZrmPwsckhuU7Z'
-
-# Emulate both a cached choice and a fresh consent screen, including the vendor tag's startup queue.
-cmp_script = """
-const queue=window.__tcfapi()
-const choiceLocale=document.documentElement.lang
-let listener
-function report(eventStatus) {
-    const yes=localStorage.fixture==='yes'
-    const purposes={1:yes,2:yes,7:yes}
-    listener({cmpStatus:'loaded',gdprApplies:true,eventStatus,tcString:'test',
-        vendor:{consents:{333:yes}},purpose:{consents:purposes},publisher:{consents:purposes}},true)
-}
-function show(settings=false) {
-    const root=document.getElementById('qc-cmp2-container')||document.createElement('div')
-    root.id='qc-cmp2-container'
-    if(!root.isConnected) document.body.prepend(root)
-    const main=document.createElement('div')
-    main.id='qc-cmp2-main'
-    main.innerHTML='<div class="qc-cmp-cleanslate" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center">'+
-        '<div id="qc-cmp2-ui" role="dialog" style="position:relative;width:min(770px,100%);height:380px">'+
-        '<div class="qc-cmp2-summary-section"><div class="qc-cmp2-consent-info">'+
-        '<div class="qc-cmp2-publisher-logo-container"><div><figure><span class="span-heading">We value your privacy</span></figure>'+
-        '<a href="https://playftd.com/privacy.html" target="_blank" rel="noreferrer">View Privacy Policy</a></div></div></div></div>'+
-        '<div class="qc-cmp2-summary-buttons"><button id="accept-btn" mode="primary"><span>Yes</span></button>'+
-        '<button id="more-options-btn" mode="secondary">Options</button><button id="disagree-btn" mode="secondary">No</button></div></div></div>'
-    let decision=localStorage.fixture||'no'
-    main.onclick=e=>{
-        const button=e.target.closest('button')
-        if(!button||button.closest('#privacyNotice')||button.id==='privacyBack') return
-        const title=main.querySelector('.qc-cmp2-publisher-logo-container')
-        if(button.id==='more-options-btn') {
-            const ui=main.querySelector('#qc-cmp2-ui')
-            ui.querySelector('.qc-cmp2-summary-section').replaceWith(ui.querySelector('.qc-cmp2-consent-info'))
-            title.querySelector('a').remove()
-            if(settings) {
-                title.style.position='relative'
-                title.insertAdjacentHTML('beforeend','<div class="qc-cmp2-close" style="position:absolute;display:flex">'+
-                    '<button class="qc-cmp2-close-icon" aria-label="Schließen"></button></div>')
-            }
-            title.insertAdjacentHTML('beforeend','<div class="description"><div>'+('Datenschutz '.repeat(130))+'</div></div>'+
-                '<div class="qc-cmp2-header-links"><button mode="link" id="reject-all-btn">Alle ablehnen</button>'+
-                '<button mode="link" id="accept-all-btn">Alle annehmen</button></div>')
-            ui.querySelector('.qc-cmp2-summary-buttons').outerHTML='<div class="qc-cmp2-scrollable-section"><ul>'+
-                '<li><button class="qc-cmp2-list-item-header">Geräteinformationen</button></li>'.repeat(12)+'</ul></div>'+
-                '<div class="qc-cmp2-footer" style="display:flex"><button id="save-and-exit" mode="primary">Speichern &amp; verlassen</button>'+
-                '<div class="qc-cmp2-footer-links"><button mode="link">Partner</button>'+
-                '<button mode="link">Berechtigtes Interesse</button></div></div>'
-            return
-        }
-        if(button.closest('.qc-cmp2-footer-links')) {
-            title.insertAdjacentHTML('afterbegin','<button class="qc-cmp2-home-button" style="position:absolute">Back</button>')
-            return
-        }
-        if(button.classList.contains('qc-cmp2-home-button')) return button.remove()
-        if(button.classList.contains('qc-cmp2-close-icon')) return main.remove()
-        if(button.closest('.qc-cmp2-header-links')) {
-            decision=button.id==='accept-all-btn'?'yes':'no'
-            return
-        }
-        localStorage.fixture=button.id==='save-and-exit'?decision:button.textContent.toLowerCase()
-        main.remove()
-        report('useractioncomplete')
-    }
-    if(settings) main.querySelector('#more-options-btn').click()
-    root.append(main)
-    report('cmpuishown')
-}
-window.__tcfapi=(command,version,cb)=>{
-    if(version!==2) throw Error('Wrong TCF version')
-    if(command==='addEventListener') {
-        listener=cb
-        if(localStorage.fixture) report('tcloaded')
-        else show()
-    } else if(command==='displayConsentUi') show(true)
-}
-for(const args of queue) window.__tcfapi(...args)
-"""
 
 # Match the auction and isolated rendering contract without sending any live traffic.
 auction_script = """
@@ -151,9 +74,16 @@ def check(browser, mode, width):
             requests.append('choice')
             if mode == 'no-cmp':
                 return route.abort()
+            if mode == 'quota':
+                return route.fulfill(status=429, content_type='text/plain', body='limit reached')
             if mode == 'silent':
                 return route.fulfill(content_type='application/javascript', body='/* No callbacks */')
             return route.fulfill(content_type='application/javascript', body=cmp_script)
+        # Beacon integrity, consent and withdrawal are covered separately in web_analytics.py.
+        if route.request.url == 'https://static.cloudflareinsights.com/beacon.min.js':
+            if mode in ('preview', 'decline', 'no-cmp', 'silent', 'quota', 'cached-no', 'back', 'languages'):
+                failures.append(route.request.url)
+            return route.abort()
         if route.request.url == sdk:
             requests.append('sdk')
             if mode == 'blocked':
@@ -205,13 +135,13 @@ def check(browser, mode, width):
     def check_hilde(message):
         note = page.locator('#privacyDialog > .privacy-note')
         note.wait_for()
-        assert note.locator('b').inner_text() == 'Hilde Band · Vorschriften' and note.locator('.hilde-portrait').is_visible()
+        assert note.locator('b').inner_text() == 'Hilde Band · Vorzimmer' and note.locator('.hilde-portrait').is_visible()
         assert message in note.inner_text()
         assert note.evaluate("""note=>{
             const n=note.getBoundingClientRect()
-            const box=document.querySelector('#qc-cmp2-ui').getBoundingClientRect()
+            const box=document.querySelector('#privacyDialog > section').getBoundingClientRect()
             return n.top>=0&&n.left>=0&&n.bottom<=innerHeight&&n.right<=innerWidth&&
-                (innerWidth>=1024?n.right<=box.left:n.bottom<=box.top)
+                (innerWidth>=761?n.right<=box.left:n.bottom<=box.top)
         }""")
         return note
 
@@ -238,7 +168,8 @@ def check(browser, mode, width):
     page.add_init_script("if(window===window.top) localStorage.setItem('factory-playgama-v1','yes')")
     page.goto(host + ('/factory/' if mode == 'github' else '/?paper=preview' if preview else '/'), timeout=60000)
     js = page.evaluate
-    screen = page.locator('#qc-cmp2-ui')
+    screen = page.locator('#privacyDialog[open]')
+    provider = screen.frame_locator('iframe')
     saved = mode in ('cached-no', 'back') or (mode == 'live' and touch) or (mode == 'decline' and not touch)
 
     # Browsing the splash, legal notice and interview must not start any consent or ad requests.
@@ -253,12 +184,22 @@ def check(browser, mode, width):
             page.reload(timeout=60000)
             click(page.locator('#newCompany'))
             screen.wait_for()
-            assert js("choiceLocale") == code
+            assert js("privacyDialog.querySelector('iframe').contentWindow.locale.split('-')[0]") == code
             assert js("document.documentElement.lang") == ('zh-Hans' if code == 'zh' else code)
             note = page.locator('.privacy-note > div > span')
             note.wait_for()
-            assert note.text_content() in js("privacyRemarks.map(([,line])=>tr(privacyIntro)+' '+tr(line))"), code
-            click(screen.locator('#disagree-btn'))
+            assert note.text_content() == js("tr(privacyIntro)"), code
+            assert provider.locator('.request:visible').count() == 3
+            assert provider.locator('.mail-art:visible').count() == 3
+            assert provider.locator('.request p').all_text_contents() == js("privacyRequests.map(tr)")
+            click(provider.locator('.ftd-settings'))
+            assert note.text_content() == js("tr(privacyOptions)")
+            assert provider.locator('input:visible').count() == 3
+            assert provider.locator('.cf_consent-buttons button:visible').count() == 2
+            assert 'Cloudflare' in provider.locator('#ftdGame1').locator('../..').inner_text()
+            click(provider.locator('.ftd-settings'))
+            assert note.text_content() == js("tr(privacyIntro)")
+            click(provider.locator('#reject'))
             page.locator('#registry[open]').wait_for()
             js("localStorage.removeItem('fixture')")
         assert requests == ['choice'] * 7 and not failures, failures
@@ -278,6 +219,8 @@ def check(browser, mode, width):
             localStorage.setItem('factory-resume',serialize(s,{...startingView,speed:0}))
             listGames()
         }""")
+    if mode == 'quota':
+        js("localStorage.fixture='yes'")
     if mode == 'cached-no':
         js("localStorage.fixture='no'")
     if mode == 'back':
@@ -294,7 +237,7 @@ def check(browser, mode, width):
                 window.titleTouches=[]
                 window.addEventListener('touchstart',e=>titleTouches.push(e.defaultPrevented))
             }""")
-        move_title(screen.locator('.span-heading'), 30)
+        move_title(screen.locator('.title'), 30)
         position = screen.bounding_box()
         click(screen.locator('a'))
         if cdp_touch:
@@ -307,7 +250,7 @@ def check(browser, mode, width):
         if not touch:
             note = reader.locator('.privacy-note')
             assert note.locator('.hilde-portrait').text_content() == ''
-            assert note.locator('b + span').text_content().startswith('Deine Spielstände')
+            assert note.locator('b + span').text_content().startswith('Den Schlüssel zum Aktenschrank')
             assert note.evaluate('e=>e.scrollHeight<=e.clientHeight+1')
         page.go_back()
         reader.wait_for(state='detached')
@@ -325,7 +268,7 @@ def check(browser, mode, width):
                 if i == 0:
                     page.go_back()
                 elif i == 1:
-                    click(screen.locator('#more-options-btn'))
+                    click(provider.locator('.ftd-settings'))
                     click(key)
                 else:
                     page.keyboard.press('Escape')
@@ -337,59 +280,97 @@ def check(browser, mode, width):
 
         # Only the last requested action may run, even after switching from a save to a new company.
         click(create)
-        click(screen.locator('#disagree-btn'))
+        click(provider.locator('#reject'))
         page.locator('#registry[open]').wait_for()
         assert js("!history.state?.factoryDialog&&!gameId&&localStorage.fixture==='no'")
         assert page.context.pages == [page] and requests == ['choice'] * 4 and not failures, failures
         page.close()
         return
     click(page.locator('#gameList [data-game="main"]' if saved else '#newCompany'))
-    if not preview and mode not in ('github', 'no-services', 'no-cmp', 'silent', 'cached-no'):
+    if not preview and mode not in ('github', 'no-services', 'no-cmp', 'quota', 'silent', 'cached-no'):
         screen.wait_for()
-        check_policy(screen.locator('a'))
+        check_policy(screen.locator('.title a'))
         assert js("""()=>{
-            const heading=document.querySelector('#qc-cmp2-ui .span-heading')
-            const title=heading.closest('figure').parentElement
+            const title=document.querySelector('#privacyDialog .title')
             const reference=getComputedStyle(document.querySelector('#imprint .title'))
-            const style=id=>getComputedStyle(document.getElementById(id))
-            const actions=Array.from(document.querySelectorAll('.qc-cmp2-summary-buttons button'))
-            return title.offsetHeight===parseInt(reference.minHeight)&&title.offsetWidth===document.getElementById('qc-cmp2-ui').clientWidth&&
-                actions.every(b=>b.offsetHeight===actions[0].offsetHeight&&Math.abs(b.offsetWidth-actions[0].offsetWidth)<=1)&&
-                getComputedStyle(heading).fontSize===reference.fontSize&&getComputedStyle(heading).textAlign==='left'&&
-                getComputedStyle(document.querySelector('#accept-btn span')).fontWeight==='900'&&
-                style('accept-btn').backgroundImage.includes('rgb(94, 212, 147)')&&
-                style('disagree-btn').backgroundImage.includes('rgb(255, 172, 149)')&&
-                style('more-options-btn').backgroundImage.includes('rgb(196, 227, 239)')
+            const frame=document.querySelector('#privacyDialog iframe')
+            const doc=frame.contentDocument
+            const actions=[...doc.querySelectorAll('.cf_consent-buttons button')].filter(b=>b.offsetWidth)
+            const style=id=>getComputedStyle(doc.getElementById(id))
+            const axis='left'
+            const order=['reject','','accept']
+            if(!doc.querySelector('.memo')?.offsetWidth||doc.querySelectorAll('.mail-art').length!==3||
+                doc.querySelectorAll('.request').length!==3||!doc.querySelector('.cf_consent-intro').offsetWidth) return false
+            if(actions.some((b,i)=>b.id!==order[i]||i&&b.getBoundingClientRect()[axis]<=actions[i-1].getBoundingClientRect()[axis])) return false
+            if(actions.length!==3||doc.querySelector('input').offsetWidth||doc.querySelector('#save').offsetWidth||
+                doc.querySelector('.ftd-settings').textContent!=='Einstellungen'||doc.querySelector('#accept').textContent!=='Akzeptieren'||
+                style('reject').fontWeight!=='700'||style('reject').boxShadow.includes('1.5px')||
+                style('accept').fontWeight!=='900'||!style('accept').backgroundImage.includes('rgb(94, 212, 147)')||
+                !style('accept').boxShadow.includes('1.5px')||!style('reject').backgroundImage.includes('rgb(255, 196, 174)')||
+                getComputedStyle(doc.querySelector('.ftd-settings')).backgroundColor!=='rgb(228, 240, 243)') return false
+            return title.offsetHeight>=parseInt(reference.minHeight)&&title.offsetWidth===frame.clientWidth&&
+                actions.every(b=>b.offsetHeight>=40&&Math.abs(b.offsetWidth-actions[0].offsetWidth)<=1)&&
+                getComputedStyle(title).fontSize===reference.fontSize&&getComputedStyle(title.querySelector('strong')).textAlign==='left'
         }""")
         assert requests == ['choice'] and page.locator('#games[open]').is_visible()
         assert js('!gameId&&!registry.open')
-        note = check_hilde('Ich mach hier den Papierkram im Spiel. Wir sehen uns noch öfter.')
+        note = check_hilde('Schauen Sie noch mal drüber?')
+        assert 'Ihren Papierkram' in note.inner_text()
+        assert 'Ab acht Stunden zählt das Laden als Schicht.' in provider.locator('.request').first.inner_text()
         if mode == 'decline' and touch:
-            click(screen.locator('#more-options-btn'))
-            assert not note.is_visible() and js('games.open&&games.inert&&!registry.open&&!localStorage.fixture')
+            click(provider.locator('.ftd-settings'))
+            assert note.is_visible() and js('games.open&&games.inert&&!registry.open&&!localStorage.fixture')
             for w, h in [(320, 640), (720, 390), (390, 844)]:
                 page.set_viewport_size(dict(width=w, height=h))
                 assert screen.evaluate("""ui=>{
-                    const list=ui.querySelector('.qc-cmp2-scrollable-section')
-                    const actions=ui.querySelectorAll('.qc-cmp2-header-links button,.qc-cmp2-footer button')
-                    return list.clientHeight>45&&list.scrollHeight>list.clientHeight&&ui.scrollWidth<=ui.clientWidth&&
-                        [...actions].every(b=>{
+                    const doc=ui.querySelector('iframe').contentDocument
+                    const list=doc.querySelector('.copy')
+                    const actions=[...doc.querySelectorAll('.cf_consent-buttons button')].filter(b=>b.offsetWidth)
+                    return list.clientHeight>45&&(list.scrollHeight<=list.clientHeight||getComputedStyle(list).overflowY==='auto')&&
+                        ui.scrollWidth<=ui.clientWidth&&doc.body.scrollWidth<=doc.body.clientWidth&&
+                        actions.length===2&&actions.every(b=>{
                             const r=b.getBoundingClientRect()
-                            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
+                            return b.scrollWidth<=b.clientWidth&&doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
                         })
                 }""")
-            click(screen.locator('#save-and-exit'))
+            assert provider.locator('.cf_consent-element:visible').count() == 3
+
+            # With an extra provider purpose fall back to the full native form, even after a redraw.
+            draft = provider.locator('.cf_modal')
+            draft.evaluate("""m=>{
+                const extra=document.createElement('li')
+                extra.className='cf_consent-element'
+                extra.textContent='Other purpose'
+                m.querySelector('ul').append(extra)
+            }""")
+            assert provider.locator('.ftd-settings').is_hidden() and provider.locator('#accept').is_visible()
+            assert provider.locator('#save').is_visible() and provider.locator('.cf_consent-element:visible').count() == 4
+            draft.evaluate("m=>m.querySelector('ul').lastElementChild.remove()")
+            assert provider.locator('.ftd-settings').is_visible() and not js('localStorage.fixture')
+            click(provider.locator('#ftdGame1'))
+            assert note.locator('b + span').text_content() == js('tr(privacyReplies[1])')
+            assert not js('localStorage.fixture')
+            click(provider.locator('.ftd-settings'))
+            assert not provider.locator('input:visible').count() and js('!localStorage.fixture')
+            click(provider.locator('.ftd-settings'))
+            assert provider.locator('#ftdGame1').is_checked()
+            assert not provider.locator('#ftdAds1').is_checked() and not provider.locator('#ftdWeb1').is_checked()
+            click(provider.locator('#save'))
         else:
-            click(screen.locator('#disagree-btn' if mode == 'decline' else '#accept-btn'))
-        screen.wait_for(state='hidden')
+            click(provider.locator('#reject' if mode == 'decline' else '#accept'))
+        # The confirmed choice must lead straight to the requested company, without a receipt or a timer.
+        screen.wait_for(state='hidden', timeout=1500)
+        assert not page.locator('.privacy-filed').count()
         assert not note.count()
+    if mode in ('quota', 'silent', 'no-cmp'):
+        page.locator('#registry[open]').wait_for()
+        assert not screen.count() and js("!window.__tcfapi&&!window.__cfBeacon&&privacySettings.hidden")
     if mode == 'partial':
         js("""()=>{
-            for(const patch of [{gdprApplies:false},{vendor:{consents:{333:false}}},{publisher:{}},
+            const child=privacyDialog.querySelector('iframe').contentWindow
+            for(const patch of [{cmpId:1},{vendor:{consents:{333:true}}},{gdprApplies:false},{vendor:{consents:{333:false}}},{publisher:{}},
                                {purpose:{consents:{1:true,2:true}}},{tcString:''},{cmpStatus:'error'}]) {
-                const approved={consents:{1:true,2:true,7:true}}
-                listener({gdprApplies:true,cmpStatus:'loaded',eventStatus:'tcloaded',tcString:'test',
-                          vendor:{consents:{333:true}},purpose:approved,publisher:approved,...patch},true)
+                child.report('tcloaded',patch)
                 if(paperSupport({classList:{contains:()=>false}},{month:0},true)) throw Error('Incomplete consent')
             }
         }""")
@@ -410,7 +391,7 @@ def check(browser, mode, width):
     joke = retro.inner_text()
     assert js('state.news[0].ad') in joke
     assert len(services) == (0 if preview or mode == 'github' else 1), services
-    if mode in ('github', 'no-services', 'no-cmp', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
+    if mode in ('github', 'no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
         assert not slot.count() and requests == ([] if preview or mode in ('github', 'no-services') else ['choice']), requests
     else:
         reasons = {'empty': 'Kein Gebot', 'blocked': 'Prebid konnte nicht geladen werden',
@@ -458,7 +439,7 @@ def check(browser, mode, width):
             assert len(calls) == (0 if mode == 'blocked' else 1)
         elif mode == 'late':
             page.wait_for_function('typeof window.finishBid==="function"')
-            js("localStorage.fixture='no';report('useractioncomplete');finishBid()")
+            js("localStorage.fixture='no';privacyDialog.querySelector('iframe').contentWindow.report('useractioncomplete');finishBid()")
             assert not paper.locator('ftd-banner,iframe').count()
         else:
             slot.scroll_into_view_if_needed()
@@ -508,9 +489,9 @@ def check(browser, mode, width):
         paper.locator('[data-action=older]').click()
         assert not slot.count() and requests == ['choice', 'sdk']
 
-        # Consent is re-read from Choice on reload. Automatic and special editions remain local.
+        # Consent is re-read from Zaraz on reload. Automatic and special editions remain local.
         page.reload(timeout=60000)
-        page.wait_for_function("typeof listener==='function'")
+        page.wait_for_function("typeof window.__tcfapi==='function'")
         assert not screen.count() and js('!!gameId&&!games.open')
         js("""()=>{
             setSpeed(0)
@@ -527,41 +508,34 @@ def check(browser, mode, width):
         slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
         assert requests == ['choice', 'sdk'] * 2 and calls == [expected] * 2
 
-        # Reopening settings adds Choice's own close control. Its wrapper must not cover the title or text.
+        # The game's close key remains separate from the provider's nested navigation.
         click(page.locator('#gameMenu'))
         click(page.locator('#showImprint'))
         check_policy(page.locator('#privacyLink'), '#de')
         click(page.locator('#privacySettings'))
-        check_hilde('Hier können Sie Ihre Meinung ändern.')
-        assert screen.evaluate("""ui=>{
-            const title=ui.querySelector('.span-heading')
-            const bar=title.closest('figure').parentElement.getBoundingClientRect()
-            const label=title.getBoundingClientRect()
-            const close=ui.querySelector('.qc-cmp2-close').getBoundingClientRect()
-            return close.left>=label.right&&close.right<=bar.right&&close.top>=bar.top&&close.bottom<=bar.bottom&&
+        check_hilde('Hier sind die Einzelanträge.')
+        assert screen.evaluate('''ui=>{
+            const title=ui.querySelector('.title')
+            const label=title.querySelector('strong').getBoundingClientRect()
+            const close=title.querySelector('button').getBoundingClientRect()
+            return close.left>=label.right&&close.right<=title.getBoundingClientRect().right&&
                 title.contains(document.elementFromPoint(label.left+10,label.top+8))
-        }""")
-
-        # Back and close sit side by side and keep their separate destinations.
-        click(screen.get_by_role('button', name='Partner'))
-        back = screen.locator('.qc-cmp2-home-button')
-        assert back.evaluate("""button=>{
-            const close=document.querySelector('.qc-cmp2-close-icon').getBoundingClientRect()
-            const b=button.getBoundingClientRect()
-            return b.right<close.left&&b.top===close.top&&b.height===close.height&&
-                getComputedStyle(button).backgroundColor==='rgb(228, 240, 243)'
-        }""")
-        click(back)
-        assert not back.count() and screen.is_visible()
-        click(screen.locator('.qc-cmp2-close-icon'))
+        }''')
+        assert provider.locator('#ftdAds1').is_visible()
+        click(provider.locator('#vendors'))
+        click(provider.locator('#return'))
+        assert screen.is_visible() and provider.locator('#return').is_hidden()
+        click(screen.locator('#privacyBack'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and js("localStorage.fixture==='yes'")
 
         # Withdraw permission through the same settings on mouse and touch.
         click(page.locator('#privacySettings'))
-        check_hilde('Hier können Sie Ihre Meinung ändern.')
-        click(screen.locator('#reject-all-btn'))
-        click(screen.locator('#save-and-exit'))
+        check_hilde('Hier sind die Einzelanträge.')
+        assert provider.locator('#ftdAds1').is_checked()
+        click(provider.locator('#ftdAds1'))
+        click(provider.locator('#save'))
+        screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()
         click(page.locator('#closeImprint'))
         click(page.locator('#leaveGames'))
@@ -578,7 +552,7 @@ assert lines[0] == 'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a
 assert len(lines) == len(set(lines)) == 37 and all(', RESELLER' in line for line in lines[1:])
 portable = (dist / 'Factory.html').read_text()
 for token in ['playgama.com/ads/', 'InMobi', 'Cloudflare', 'prebid.js@', 'factory-services.js', '__tcfapi',
-              'privacySettings', 'privacyLink', 'privacyRemarks', 'webAnalyticsConsent', 'cmp.inmobi.com']:
+              'zaraz', 'ftd-metrics', 'privacySettings', 'privacyLink', 'privacyRequests', 'webAnalyticsConsent', 'cmp.inmobi.com']:
     assert token not in portable, token
 with sync_playwright() as pw:
     for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
@@ -586,7 +560,7 @@ with sync_playwright() as pw:
             for mode, width in [('preview', 1366), ('preview', 390), ('preview', 320), ('github', 1366),
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
-                                ('no-services', 390), ('no-cmp', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
+                                ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
                                 ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390)]:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)

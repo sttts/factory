@@ -34,6 +34,14 @@ With automatic sales enabled, Hilde checks the next enquiry for the current prod
 
 The save includes both names. Change them in the office without advancing time. The local paper mentions the company and its director. Decades later, old issues still record the name you started with.
 
+## Hilde’s internal mail
+
+On the public site Hilde brings three illustrated requests to the director when a company starts or resumes and a privacy decision is due. Hilde introduces herself as the person who handles the boss’s paperwork. Judging by the pile, they will meet often. Computing asks about page views and loading times. After eight hours, loading counts as a shift. Game development asks to sample active play time, chapters reached and goals completed to find difficulties. The newspaper asks to display and measure relevant ads. The jokes belong to the departments. Hilde invites the player to review the paperwork and never praises or criticises a choice.
+
+The title bar opens the privacy notice. The first page offers **Decline**, **Settings** and **Accept** in that order. Settings keeps the three purposes separate, off by default for a fresh choice, with full explanations. A switch updates Hilde’s comment without submitting the form. Back retains that draft. A confirmed choice immediately continues the original action without another dialog or a delay. Closing an unanswered form makes no decision. Return through **Game menu → Legal notice & privacy → Privacy settings** to change or withdraw a choice.
+
+The same seven-language notice opens inside the game and at [privacy.html](https://playftd.com/privacy.html). The direct page works without the game, storage access, tracking, ads or consent scripts. Its close key retains the existing return to the game. The game statistics choice currently has no reporting code. Never treat web or advertising consent as permission for gameplay statistics. See [the release checks](docs/web-analytics.md).
+
 ## First shift at the packing plant
 
 **November 1950. The biscuit factory orders 120 cans for July 1951.** It would like the first 24 before New Year. Luckily, someone else makes the biscuits.

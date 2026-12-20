@@ -1,6 +1,6 @@
 'use strict'
 
-// Only the public game loads Choice. The explicit preview always uses local artwork.
+// Only the public game loads Zaraz. The explicit preview always uses local artwork.
 ;(()=>{
   const preview=new URLSearchParams(location.search).get('paper')==='preview'
   const hosted=location.origin==='https://playftd.com'
@@ -11,7 +11,7 @@
     document.querySelector('#imprint .deed').insertAdjacentHTML('beforeend',`
       <section id="privacy">
         <a id="privacyLink" href="/privacy.html" target="_blank" rel="noopener" referrerpolicy="origin">Datenschutzerklärung</a>
-        <p>Webstatistik von Cloudflare und Zeitungswerbung von InMobi brauchen jeweils deine Zustimmung. Du kannst ohne beides spielen.</p>
+        <p>Webstatistik, Spielstatistik und Anzeigen in der Zeitung kannst du einzeln ein- oder ausschalten.</p>
         <button type="button" id="privacySettings" data-intent="view" aria-haspopup="dialog" hidden>Datenschutzeinstellungen</button>
       </section>`)
     document.getElementById('showImprint').addEventListener('click',()=>{
@@ -20,7 +20,7 @@
     installNotice()
     window.addEventListener('popstate',()=>steps.pop()?.finish())
 
-    // InMobi treats Escape as a submitted choice. Our two window keys only navigate.
+    // Escape and the red key only navigate. Neither submits a choice.
     window.addEventListener('keydown',event=>{
       if(event.key!=='Escape'||!steps.length) return
       event.preventDefault()
@@ -30,9 +30,9 @@
   }
   const requested=new WeakMap()
   let allowed=false,nextRequest=0,prebid
-  let pendingStart,loadTimer,returnToMenu
+  let pendingStart,loadTimer,closeConsent,dismiss
 
-  // Back, Escape and the red key all remove just the top sheet, including a notice above Choice.
+  // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
   function backStep(dialog,finish) {
     const step={finish}
     try {
@@ -71,7 +71,7 @@
       // Keep the new window in the active focus trap, even when it is on the browser's modal layer.
       const owner=link.closest('[role=dialog]')||document.body
       owner.append(dialog)
-      const note=privacyNote('listen')
+      const note=privacyNote('proud')
       dialog.prepend(note)
       const frame=document.createElement('iframe')
       frame.title=tr('Datenschutzerklärung')
@@ -90,7 +90,7 @@
         link.focus({preventScroll:true})
       })
 
-      // Reuse the published summary in the selected language. Only move it out of the text on wide screens.
+      // Keep the direct page independent. Only the game displays the front-office aside.
       const fit=new ResizeObserver(()=>frame.contentDocument?.body?.classList.toggle('beside',!!note.offsetWidth))
       frame.onload=()=>{
         const doc=frame.contentDocument
@@ -102,7 +102,7 @@
           const article=doc.getElementById(picker.value)
           note.lang=article.lang
           note.querySelector('b').textContent=article.querySelector('.summary strong').textContent
-          note.querySelector('b + span').textContent=article.querySelector('.summary p').textContent
+          note.querySelector('b + span').textContent=article.dataset.hilde
         }
         summary()
         fit.observe(note)
@@ -128,143 +128,82 @@
     const note=document.createElement('aside')
     note.className='privacy-note'
     note.innerHTML=hildePortrait(face)+'<div><b></b><span></span></div>'
+    note.querySelector('b + span').setAttribute('aria-live','polite')
     return note
   }
 
-  function releaseMenu() {
-    clearTimeout(loadTimer)
-    const request=pendingStart
+  function speak(step,index) {
+    const note=dialog.querySelector('.privacy-note')
+    if(!note) return
+    const details=step==='details'
+    dialog.querySelector('strong').textContent=tr(details?'Einstellungen':'Datenschutz')
+    note.querySelector('.hilde-portrait').outerHTML=hildePortrait(details?'brow':'listen')
+    note.querySelector('b + span').textContent=tr(details?privacyReplies[index]||privacyOptions:privacyIntro)
+  }
+
+  const servicesUrl=document.currentScript.dataset.services
+  const dialog=document.createElement('dialog')
+  let services
+  if(hosted&&!preview) {
+    dialog.id='privacyDialog'
+    dialog.innerHTML='<section><div class="title"><strong></strong>'+
+      '<a href="https://playftd.com/privacy.html" target="_blank" rel="noopener"></a>'+
+      '<button type="button" id="privacyBack">×</button></div></section>'
+    document.body.append(dialog)
+  }
+
+  // Waiting for the service is bounded. An open decision is never timed out.
+  function continuePlay() {
+    if(!pendingStart||dialog.open) return
+    const {start}=pendingStart
     pendingStart=null
+    delete globalThis.beforePlay
+    clearTimeout(loadTimer)
     games.inert=false
     games.removeAttribute('aria-busy')
-    return request
+    start()
   }
 
-  // A slow or blocked script must never lock the player out. A visible decision has no time limit.
-  function continuePlay() {
-    if(!pendingStart||returnToMenu||document.getElementById('privacyDialog')?.open) return
-    delete globalThis.beforePlay
-    releaseMenu().start()
-  }
-
-  // Undo the temporary Back step before selecting a save, which writes history.state.
-  function introduceChoice(dialog,ui) {
+  function showConsent() {
+    if(dialog.open) return
     clearTimeout(loadTimer)
-    const [face,line]=pendingStart?privacyRemarks[Math.floor(Math.random()*privacyRemarks.length)]:['brow',privacyReview]
-    const note=privacyNote(face)
-    note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorschriften')
-    note.querySelector('b + span').textContent=(pendingStart?tr(privacyIntro)+' ':'')+tr(line)
-    dialog.append(note)
+    const note=privacyNote('listen')
+    note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorzimmer')
+    dialog.prepend(note)
+    const close=dialog.querySelector('button')
+    speak(dialog.querySelector('iframe').dataset.step)
+    dialog.setAttribute('aria-label',tr('Datenschutzeinstellungen'))
+    dialog.querySelector('a').textContent=tr('Datenschutzerklärung')
+    close.title=tr(pendingStart?'Zurück zum Spielmenü':'Schließen')
+    close.setAttribute('aria-label',close.title)
 
-    // Reopened settings already have a close key supplied by Choice.
-    if(pendingStart) {
-      const close=document.createElement('button')
-      close.id='privacyBack'
-      close.type='button'
-      close.textContent='×'
-      close.title=tr('Zurück zum Spielmenü')
-      close.setAttribute('aria-label',close.title)
-      ui.append(close)
-      close.onclick=returnToMenu=backStep(dialog,()=>{
-        returnToMenu=null
-        if(!dialog.open) return continuePlay()
+    // Complete the temporary Back step before changing saves. Closing alone never submits consent.
+    let answered=false
+    const back=backStep(dialog,()=>{
+      dialog.close()
 
-        // The unanswered CMP traps document clicks even when hidden. Unload it without submitting a vote.
-        const {button}=releaseMenu()
-        history.replaceState({factoryMenu:{game:button.dataset.game,splash:games.classList.contains('splash')}},'')
-        location.reload()
-      })
-    }
-
-    // Drop the aside before it could cover even a single line of the actual choice.
-    let offset
-    function place() {
-      let box=ui.getBoundingClientRect()
-
-      // Leave untouched screens centred by Choice as it switches layouts or finishes a resize.
-      if(offset) {
-        offset.x+=Math.max(0,Math.min(innerWidth-box.width,box.left))-box.left
-        offset.y+=Math.max(0,Math.min(innerHeight-box.height,box.top))-box.top
-        ui.style.translate=offset.x+'px '+offset.y+'px'
-        box=ui.getBoundingClientRect()
+      // On touch, closing a focused frame can restore focus without a top-level focus event.
+      if(document.hasFocus()&&!document.hidden&&!focused) {
+        focused=true
+        requestGame()
       }
-      const beside=box.left>=note.offsetWidth+20
-      note.classList.toggle('beside',beside)
-      const noteTop=beside?box.top+(box.height-note.offsetHeight)/2:box.top-note.offsetHeight-10
-      note.style.left=(beside?box.left-note.offsetWidth-12:(dialog.clientWidth-note.offsetWidth)/2)+'px'
-      note.style.top=noteTop+'px'
-      note.style.visibility=noteTop>=4&&noteTop+note.offsetHeight<=innerHeight?'visible':'hidden'
-    }
-    const fit=new ResizeObserver(place)
-    for(const element of [dialog,ui,note]) fit.observe(element)
-    dialog.addEventListener('close',()=>{
-      fit.disconnect()
       note.remove()
-    },{once:true})
-
-    // Like the game titles, keep a drag from starting a native fling that absorbs the next tap.
-    const handle=target=>!target.closest('button,a,input,select')&&
-      target.closest('.qc-cmp2-publisher-logo-container > div:has(.span-heading)')
-    dialog.ontouchstart=e=>{
-      if(e.cancelable&&handle(e.target)) e.preventDefault()
+      closeConsent=null
+      if(answered) return continuePlay()
+      if(!pendingStart) return dismiss?.()
+      const {button}=pendingStart
+      history.replaceState({factoryMenu:{game:button.dataset.game,splash:games.classList.contains('splash')}},'')
+      location.reload()
+    })
+    close.onclick=back
+    closeConsent=()=>{
+      answered=true
+      back()
     }
-    dialog.onpointerdown=e=>{
-      if(!e.isPrimary||e.button!==0) return
-      const bar=handle(e.target)
-      if(!bar) return
-      e.preventDefault()
-      const {x,y}=offset||{x:0,y:0}
-      trackTitleDrag(bar,e,(dx,dy)=>{
-        offset={x:x+dx,y:y+dy}
-        ui.style.translate=offset.x+'px '+offset.y+'px'
-        place()
-      })
-    }
+    dialog.showModal()
   }
 
-  // Native game dialogs make every ordinary overlay inert. Lift only the visible Choice UI above them.
-  function watchChoice() {
-    const container=document.getElementById('qc-cmp2-container')
-    if(!container) return
-    waiting.disconnect()
-    const dialog=document.createElement('dialog')
-    dialog.id='privacyDialog'
-    const sync=()=>{
-      const main=container.querySelector('#qc-cmp2-main')
-      const ui=main?.querySelector('[role=dialog]')
-      if(ui) {
-        if(dialog.open) return
-        container.append(dialog)
-        dialog.append(main)
-        dialog.showModal()
-        introduceChoice(dialog,ui)
-      } else if(dialog.isConnected) {
-        dialog.close()
-        if(main) container.append(main)
-        dialog.remove()
-        if(returnToMenu) returnToMenu()
-        else if(pendingStart) continuePlay()
-        else delete globalThis.beforePlay
-      }
-    }
-    new MutationObserver(sync).observe(container,{childList:true,subtree:true})
-    sync()
-  }
-
-  // Both integrations use the same dialog, but neither can grant permission for the other.
-  const servicesUrl=document.currentScript.dataset.services
-  let services,analytics
-  function consentChanged(tc,success) {
-    const ready=success&&tc?.cmpStatus==='loaded'&&tc.gdprApplies===true
-    const settings=document.getElementById('privacySettings')
-    settings.hidden=!ready
-    settings.onclick=()=>window.__tcfapi('displayConsentUi',2,()=>{})
-    const decided=ready&&['tcloaded','useractioncomplete'].includes(tc.eventStatus)
-    analytics?.(tc,decided)
-    const granted=!!(decided&&tc.tcString&&
-      tc.vendor?.consents?.[333]===true&&[1,2,7].every(id=>
-        tc.purpose?.consents?.[id]===true&&tc.publisher?.consents?.[id]===true))
-    if(decided||!success||tc?.cmpStatus==='error'||tc?.gdprApplies===false) continuePlay()
+  function allowAds(granted) {
     if(granted===allowed) return
     allowed=granted
     const win=document.getElementById('win-paper')
@@ -273,25 +212,41 @@
     refreshPanel(win)
   }
 
-  // Only install the provider's queues and request its script when a company starts or resumes.
-  const waiting=new MutationObserver(watchChoice)
-  async function loadChoice() {
+  async function loadConsent() {
     try {
-      // Only a start on the public domain can load the provider code. A slow download may outlive the menu.
       const request=pendingStart
       services=await import(new URL(servicesUrl,document.baseURI))
       if(request!==pendingStart) return
-      analytics=services.webAnalyticsConsent()
-      waiting.observe(document.body,{childList:true})
-      services.installChoice(continuePlay)
-      window.__tcfapi('addEventListener',2,consentChanged)
-    } catch {
-      continuePlay()
-    }
+      const frame=document.createElement('iframe')
+      frame.title=tr('Datenschutzeinstellungen')
+      frame.src='/consent.html'
+      frame.referrerPolicy='no-referrer'
+      frame.onload=()=>{
+        frame.onload=null
+        if(!frame.isConnected) return
+        const child=frame.contentWindow
+        if(!child.document.head||child.location.pathname!=='/consent.html') return continuePlay()
+        child.document.documentElement.lang=document.documentElement.lang
+        services.connectConsent(frame,{
+          locale:()=>({de:'de-DE',en:'en-US',fr:'fr-FR',it:'it-IT',es:'es-ES',ja:'ja-JP',zh:'zh-CN'})[language],
+          show:()=>{if(request===pendingStart) showConsent()},
+          finish:()=>closeConsent?closeConsent():continuePlay(),
+          back:()=>steps.at(-1)?.back(),
+          settings(open,close) {
+            dismiss=close
+            const settings=document.getElementById('privacySettings')
+            settings.hidden=false
+            settings.onclick=()=>{showConsent();open()}
+          },
+          ads:allowAds,tr,speak,requests:privacyRequests
+        })
+      }
+      dialog.querySelector('section').append(frame)
+    } catch { continuePlay() }
   }
   if(hosted&&!preview) queueMicrotask(()=>{
     // Same-tab resumes have already selected a company. Re-read consent without delaying restoration.
-    if(gameId) return loadChoice()
+    if(gameId) return loadConsent()
     const menu=history.state?.factoryMenu
     if(menu) {
       history.replaceState(null,'')
@@ -303,8 +258,12 @@
       pendingStart={button,start}
       games.inert=true
       games.setAttribute('aria-busy','true')
-      loadTimer=setTimeout(continuePlay,3500)
-      loadChoice()
+      loadTimer=setTimeout(()=>{
+        // A late provider must not re-enable a blocked request after startup continued without it.
+        dialog.querySelector('iframe')?.remove()
+        continuePlay()
+      },3500)
+      loadConsent()
     }
   })
   if(!window.customElements||!window.IntersectionObserver) return

@@ -7,7 +7,7 @@ import ja from './ja.mjs'
 import zh from './zh.mjs'
 
 const notices={de,en,fr,it,es,ja,zh}
-const updated='2026-12-19'
+const updated='2026-12-20'
 const labels={de:'Sprache',en:'Language',fr:'Langue',it:'Lingua',es:'Idioma',ja:'言語',zh:'语言'}
 
 // A script-free reader must get the same contact as the game, including on older release branches.
@@ -31,8 +31,8 @@ const sources={
     ['Cloudflare NEL','https://developers.cloudflare.com/network-error-logging/']
   ],
   choice:[
-    ['InMobi Choice','https://support.inmobi.com/choice/choice-overview/inmobi-cmp'],
-    ['InMobi CMP DPA','https://advertising.inmobi.com/cmp-dpa']
+    ['Cloudflare Zaraz','https://developers.cloudflare.com/zaraz/consent-management/'],
+    ['IAB TCF','https://developers.cloudflare.com/zaraz/consent-management/iab-tcf-compliance/']
   ],
   analytics:[
     ['Cloudflare Web Analytics','https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/'],
@@ -58,14 +58,21 @@ function section(key,[heading,...paragraphs]) {
 
 export function privacyPage(read) {
   const address=imprint(read)
+
+  // Keep the game statistics scope identical to the separate choice in Zaraz.
+  const game=JSON.parse(read('tools/zaraz-consent.json')).consent.purposesWithTranslations.ftdGame1
   const codes=Object.keys(notices)
   const language=id=>id==='zh'?'zh-Hans':id
   const nav=codes.map(id=>`<a href="#${id}" lang="${language(id)}" data-label="${labels[id]}">${notices[id].language}</a>`).join('\n')
   const pages=codes.map(id=>{
     const t=notices[id]
     const date=new Intl.DateTimeFormat(language(id),{dateStyle:'long',timeZone:'UTC'}).format(new Date(updated))
-    const sections=['local','network','choice','analytics','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
-    return `<article id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
+    const locale=Object.keys(game.name).find(code=>code.startsWith(id+'-'))
+    if(!game.description[locale]) throw Error('Missing game statistics translation for '+id)
+    const analytics=[...t.analytics.slice(0,-1),'<b>'+game.name[locale]+'</b> · '+game.description[locale],t.analytics.at(-1)]
+    const sections=['local','network','choice','analytics','ads','contact','transfers','rights']
+      .map(key=>section(key,key==='analytics'?analytics:t[key])).join('\n')
+    return `<article data-hilde="${t.hilde}" id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
   <h1>${t.title}</h1>
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>
   <aside><h2>${t.controller}</h2>${address}<time datetime="${updated}">${t.updated} ${date}</time></aside>

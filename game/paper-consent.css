@@ -3,21 +3,11 @@
 #privacySettings { min-height:40px; padding:6px 10px; white-space:normal }
 #privacySettings[hidden] { display:none }
 
-/* Keep the provider's own consent screen above native game dialogs, including the splash. */
-#privacyDialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; background:transparent; border:0 }
-#privacyDialog::backdrop { background:transparent }
 @media (pointer:coarse) {
   #privacySettings { min-height:44px }
 }
-
-/* Keep Choice's wording, navigation and branding. Give every decision the same raised rim. */
-#qc-cmp2-ui {
-  color:#14283b; background:#fff3d4; border-radius:9px;
-  box-shadow:0 0 0 2px #14283b,4px 5px #172b3b73,0 10px 24px #25180752;
-}
-
 /* Use a regular draggable title over the same notice that is available at /privacy.html. */
-#privacyNotice {
+:is(#privacyNotice,#privacyDialog) {
   position:fixed; inset:0; margin:auto; box-sizing:border-box;
   width:min(812px,96vw); height:min(800px,90dvh); max-width:none; max-height:none;
   padding:0; overflow:visible; background:transparent; color:var(--ink); border:0;
@@ -37,186 +27,8 @@
   & iframe { flex:1; min-height:0; width:100%; border:0 }
 }
 
-/* Keep the red return key separate from the provider's accept and reject controls. */
-#privacyDialog,#privacyNotice { --title-key:26px }
-#privacyDialog #privacyBack { position:absolute; top:3px; right:6px; z-index:2 }
-#privacyDialog #privacyBack,#privacyNotice .title button,#qc-cmp2-ui .qc-cmp2-close-icon {
-  display:grid; place-items:center; box-sizing:border-box; padding:0; margin:0; flex:none;
-  width:var(--title-key); height:var(--title-key); min-height:0; border:2px solid #14283b; border-radius:6px;
-  background:#e23e31; color:white; font:bold 20px/1 Arial; cursor:pointer;
-  box-shadow:inset 1px 2px #fff9,inset -1px -2px #95654042;
-}
-#qc-cmp2-ui .qc-cmp2-close-icon:empty::before { content:"×" }
-
-/* Match the game title and key heights. Choice otherwise adds viewport-relative padding above the bar. */
-#qc-cmp2-ui .qc-cmp2-consent-info:has(.span-heading) {
-  padding:0 14px 6px !important;
-}
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container > div:has(.span-heading) {
-  width:calc(100% + 28px) !important; max-width:none; margin:0 -14px 9px !important;
-}
-#privacyNotice .title,#qc-cmp2-ui .qc-cmp2-publisher-logo-container > div:has(.span-heading) {
-  cursor:move; touch-action:none; user-select:none; font:800 17px/1.1 "Trebuchet MS",sans-serif;
-  display:flex; flex:none; align-items:center; gap:4px; box-sizing:border-box; min-height:36px;
-  padding:3px 6px !important;
-  background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); border-bottom:2px solid #14283b;
-  box-shadow:inset 0 2px #fff8,inset 0 -2px #197a7140;
-}
-#qc-cmp2-ui:has(#privacyBack,.qc-cmp2-close) .qc-cmp2-publisher-logo-container > div:has(.span-heading)::after {
-  content:""; flex:none; width:var(--title-key);
-}
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container figure:has(.span-heading) {
-  flex:1; min-width:0; margin:0; text-align:left;
-}
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container .span-heading {
-  display:block; margin:0; text-align:left; color:#14283b; text-shadow:0 1px #fffead99;
-  font:800 17px/1.1 "Trebuchet MS",sans-serif; overflow-wrap:anywhere; text-wrap:balance;
-}
-@media (pointer:coarse), (max-width:760px) {
-  #privacyDialog,#privacyNotice { --title-key:38px }
-  #privacyNotice .title,#qc-cmp2-ui .qc-cmp2-publisher-logo-container > div:has(.span-heading) {
-    min-height:44px; padding-block:2px !important;
-  }
-  #qc-cmp2-ui .qc-cmp2-publisher-logo-container .span-heading { line-height:18px }
-}
-#qc-cmp2-ui .qc-cmp2-footer {
-  background:#ffedc3; box-shadow:0 -1px #aa8555; border-radius:0 0 9px 9px;
-}
-#qc-cmp2-ui .qc-cmp2-summary-buttons {
-  display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
-  align-items:stretch; width:100%; box-sizing:border-box;
-}
-#qc-cmp2-ui .qc-cmp2-summary-buttons > button {
-  box-sizing:border-box; width:100% !important; min-width:0; height:auto !important;
-  min-height:40px !important; margin:0 !important; padding:5px 8px !important;
-}
-@media (max-width:560px) {
-  #qc-cmp2-ui .qc-cmp2-summary-buttons { grid-template-columns:minmax(0,1fr); grid-auto-rows:1fr; gap:8px }
-}
-#qc-cmp2-ui a,#qc-cmp2-ui button[mode=link] { color:#063c53; text-decoration:underline }
-#qc-cmp2-ui button:is([mode=primary],[mode=secondary],#accept-all-btn,#reject-all-btn) {
-  color:#14283b; font-size:14px; font-weight:700; border:2px solid #14283b; border-radius:6px;
-  background:linear-gradient(#fffef2,#ffedc3); text-decoration:none;
-  box-shadow:inset 1px 2px #fffc,inset -1px -2px #95654042;
-  &:hover { filter:brightness(1.08) saturate(1.25) }
-}
-
-/* Link colours to the provider's action IDs. The order changes between desktop and mobile. */
-#qc-cmp2-ui button:is(#accept-btn,#accept-all-btn) {
-  color:#083e28; border-color:#154734; background:linear-gradient(#bdf6bd,#5ed493);
-  font-weight:900; -webkit-text-stroke:.25px currentColor;
-  & > span { font-weight:inherit }
-}
-#qc-cmp2-ui button:is(#disagree-btn,#reject-all-btn) {
-  color:#74251c; border-color:#903829; background:linear-gradient(#ffe4d7,#ffac95);
-}
-#qc-cmp2-ui button#more-options-btn {
-  color:#20445a; border-color:#547485; background:linear-gradient(#e4f0f3,#c4e3ef);
-}
-
-/* Choice's detail screen uses link-mode controls, which should have no background. */
-#qc-cmp2-ui .qc-cmp2-header-links button:is(#accept-all-btn,#reject-all-btn)[mode=link] {
-  min-height:38px; margin:0 !important; padding:4px 8px !important;
-  background:none; box-shadow:none; border-color:currentColor;
-  &#accept-all-btn { color:#106442 }
-  &#reject-all-btn { color:#962625 }
-}
-#qc-cmp2-ui :is(button,a):not(:where(#privacyBack,#privacyNotice *)):focus-visible { outline:3px solid #005698; outline-offset:1px }
-
-/* Options and partner lists keep their native controls and scrolling. Leave room for the footer. */
-#qc-cmp2-ui:has(> .qc-cmp2-scrollable-section) {
-  --intro-limit:34dvh;
-  display:grid !important; grid-template-rows:auto minmax(0,1fr) auto !important;
-  height:auto !important; max-height:min(95dvh,820px,100% - 12px) !important; min-height:0;
-  width:min(770px,100% - 12px) !important;
-
-  /* Reopening settings adds a native close key inside the 14px inset, beside the title. */
-  & .qc-cmp2-close { top:3px; right:-8px }
-  & .qc-cmp2-publisher-logo-container > div:not(:has(.span-heading),.qc-cmp2-header-links,.qc-cmp2-close) {
-    box-sizing:border-box; width:100%; overflow:auto; max-height:var(--intro-limit) !important; height:auto !important;
-    margin:0 !important; padding:8px 10px !important; background:#fff9e7;
-    border:1px solid #aa8555; border-radius:6px; box-shadow:inset 1px 2px #95654020;
-    &::after {
-      content:""; display:block; position:sticky; bottom:-8px; height:18px; margin:0 -10px -8px;
-      background:linear-gradient(#fff9e700,#fff9e7); pointer-events:none;
-    }
-    &, & > div {
-      font:14px/1.26 "Trebuchet MS",system-ui,sans-serif !important; color:#14283b; text-align:left !important;
-    }
-  }
-  & .qc-cmp2-header-links {
-    display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
-    margin:8px 0 0 !important; padding:0 !important;
-    & button { box-sizing:border-box; width:100%; height:auto; font:700 14px/1.12 "Trebuchet MS",sans-serif }
-  }
-  & .qc-cmp2-publisher-logo-container:has(.qc-cmp2-home-button) > div:has(.span-heading) {
-    padding-right:34% !important;
-  }
-  & .qc-cmp2-scrollable-section {
-    height:auto !important; max-height:none !important; min-height:0 !important;
-    margin:0 !important; padding:3px 14px 10px !important; overflow:auto;
-    & > ul { border:none }
-    & .qc-cmp2-list-header { margin:2px 0 6px !important; color:#146151; font-size:13px }
-    & > ul > li {
-      padding:0 !important; margin:0 0 5px !important; box-sizing:border-box;
-      background:linear-gradient(#fffef2,#ffedc3); border:1px solid #aa8555; border-radius:6px;
-      box-shadow:inset 0 2px #fff9,inset 0 -2px #95654042;
-      &:has(> [aria-expanded=true]) { border-color:#177865; background:#fff9e7 }
-      & > ul { box-sizing:border-box; margin:0 !important; padding:0 10px 10px !important }
-    }
-  }
-  & .qc-cmp2-list-item-header {
-    box-sizing:border-box; min-height:42px; width:100%; padding:7px 10px !important; border-radius:5px;
-    &:is(:hover,[aria-expanded=true]) { background:#c9f3e5 }
-    &:focus-visible { outline-offset:-3px }
-    & .titles-header { min-width:0; flex:1 }
-    & .qc-cmp2-list-item-title, & .qc-cmp2-list-item-title p {
-      color:#14283b; text-align:left; font:700 14px/1.2 "Trebuchet MS",system-ui,sans-serif;
-      overflow-wrap:anywhere; min-width:0; flex:1;
-    }
-    & .qc-cmp2-list-item-status:not(:empty) {
-      flex:none; width:auto; min-width:40px; max-width:42%; padding:3px 5px;
-      color:#20445a; background:#e4f0f3; border:1px solid #547485; border-radius:12px;
-      text-align:center; font:bold 12px/1.12 "Trebuchet MS",sans-serif; overflow-wrap:anywhere;
-    }
-    & > svg { flex:none; fill:#116552 }
-  }
-  & .qc-cmp2-expandable-info, & .qc-cmp2-expandable-info p {
-    text-align:left; font:14px/1.25 "Trebuchet MS",system-ui,sans-serif; color:#14283b;
-  }
-
-  /* Match the game navigation keys and keep the provider's save action in view. */
-  & .qc-cmp2-footer {
-    gap:8px; align-items:center; padding:10px 14px !important; margin:0 !important;
-    & > div { margin:0 !important; padding:0 !important }
-    & .qc-cmp2-footer-links { gap:8px }
-    & button {
-      margin:0 !important; padding:5px 9px !important; min-height:38px; height:auto !important;
-      box-sizing:border-box; justify-content:center; text-decoration:none; letter-spacing:normal;
-      font:bold 13px/1.14 "Trebuchet MS",system-ui,sans-serif;
-    }
-    & button[mode=link] { color:#20445a; border:1px solid #547485; border-radius:6px }
-    & button#save-and-exit {
-      width:100%; min-height:40px; font-size:14px; border:2px solid #14283b;
-      box-shadow:0 2px #14283b,inset 0 2px #fff8,inset 0 -3px #95654042;
-    }
-  }
-  @media (max-width:760px) {
-    --intro-limit:21dvh;
-    & .qc-cmp2-footer { flex-direction:column }
-    & .qc-cmp2-footer-links { width:100%; display:grid !important; grid-template-columns:1fr 2fr }
-    & .qc-cmp2-footer-links button { width:100%; min-width:0; padding-inline:4px !important; white-space:normal }
-  }
-  @media (max-height:500px) {
-    --intro-limit:16dvh;
-    & .qc-cmp2-footer { flex-direction:row; padding-block:6px !important }
-    & .qc-cmp2-footer button#save-and-exit { width:auto; flex:1 }
-    & .qc-cmp2-footer-links { flex:2 }
-  }
-}
-
 /* Both navigation keys use the game's link colours. Only the policy opens another window. */
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container :is(a[href^="https://playftd.com/privacy.html"],.qc-cmp2-home-button),#imprint #privacyLink {
+#privacyDialog .title a,#imprint #privacyLink {
   display:inline-flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
   min-height:40px; max-width:100%; padding:5px 9px; border-radius:6px; border:1px solid #547485;
   color:#20445a; background:#e4f0f3; box-shadow:inset 0 1px #fff;
@@ -224,29 +36,7 @@
   &:hover { background:#c4e3ef; border-color:#205675 }
   &:any-link::after { content:"↗"; flex:none; font:bold 15px/1 system-ui }
 }
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container :is(a[href^="https://playftd.com/privacy.html"],.qc-cmp2-home-button) {
-  flex:none; max-width:48%; min-height:var(--title-key); padding:2px 6px;
-  font:700 13px/1.1 "Trebuchet MS",sans-serif; hyphens:auto; text-wrap:balance;
-  @media (max-width:360px) { font-size:12px; padding-inline:4px }
-  &.qc-cmp2-home-button {
-    top:3px; right:calc(var(--title-key) - 4px); left:auto; z-index:1;
-    min-width:var(--title-key); max-width:32%; text-transform:none; letter-spacing:normal;
-    & svg { flex:none; width:10px; height:14px; margin:0 }
-    & svg use { fill:currentColor }
-  }
-}
-
-/* Leave the bottom business strip usable, including its help button. */
-#qc-cmp2-container #qc-cmp2-persistent-link {
-  bottom:calc(var(--bar-height) + 4px); z-index:1; background:#103748; color:#fff3d4;
-  border:2px solid #14283b; border-radius:6px 0 0 6px;
-}
-
-/* One Hilde at a time, next to the topmost window. */
-#privacyDialog { --note-space:clamp(0px,1280px - 100vw,254px) }
-#privacyDialog > .privacy-note { position:fixed; z-index:2147483647; visibility:hidden }
-#privacyDialog:has(#privacyNotice[open]) > .privacy-note { visibility:hidden !important }
-#privacyDialog > .privacy-note,#privacyNotice > .privacy-note {
+:is(#privacyNotice,#privacyDialog) > .privacy-note {
   box-sizing:border-box;
   display:none; align-items:center; gap:11px; width:min(530px,96vw); padding:7px 12px 8px 8px;
   background:#fff3d4; color:#14283b; border:2px solid #14283b; border-radius:12px;
@@ -259,38 +49,21 @@
 .privacy-note .hilde-portrait { flex:0 0 60px }
 .privacy-note b { display:block; margin-bottom:2px; color:#873329; font:bold 15px/1.1 system-ui }
 .privacy-note div { font:italic 17px/1.15 Georgia,serif }
-@media (min-height:560px) {
-  #privacyDialog:has(.qc-cmp2-summary-section,.qc-cmp2-close) > .privacy-note { display:flex }
-  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-summary-section) { box-sizing:border-box; padding-top:128px }
-  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-close) { box-sizing:border-box; padding-top:104px }
-}
-@media (min-width:1024px) {
-  #privacyDialog:has(.qc-cmp2-summary-section) > .privacy-note { display:flex; width:228px }
-  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-summary-section) { box-sizing:border-box; padding:0 0 0 var(--note-space) }
-}
-
-/* The settings list can narrow beside Hilde before the initial notice can. */
-@media (min-width:761px), (min-width:640px) and (max-height:559px) {
-  #privacyDialog:has(.qc-cmp2-close) {
-    & > .privacy-note { display:flex; width:228px }
-    & .qc-cmp-cleanslate { box-sizing:border-box; padding:0 0 0 var(--note-space) }
-  }
-}
 @media (min-width:761px) and (min-height:540px) {
-  #privacyNotice { width:min(1052px,96vw) }
-  #privacyNotice > .privacy-note { display:flex; position:relative; flex:none; width:228px }
-  #privacyNotice .privacy-note div { width:100% }
-  #privacyNotice .privacy-note div span {
+  :is(#privacyNotice,#privacyDialog) { width:min(996px,96vw) }
+  :is(#privacyNotice,#privacyDialog) > .privacy-note { display:flex; position:relative; flex:none; width:214px }
+  :is(#privacyNotice,#privacyDialog) .privacy-note div { width:100% }
+  :is(#privacyNotice,#privacyDialog) .privacy-note div span {
     display:block; float:none; white-space:normal; font:italic 17px/1.15 Georgia,serif; color:var(--ink);
   }
-  #privacyNotice .privacy-note:is(:lang(zh),:lang(ja)) div span { font-style:normal }
-  #privacyNotice .privacy-note b { display:block; color:#873329; font:bold 15px/1.1 system-ui }
-}
-:is(#privacyDialog > .privacy-note.beside,#privacyNotice > .privacy-note) {
-  flex-direction:column; padding:13px 15px 16px; text-align:center;
-  &::after { bottom:calc(50% - 8px); left:auto; right:-10px; transform:rotate(-45deg) }
-  & .hilde-portrait { flex:none; width:104px }
-  & b { margin-bottom:5px; text-wrap:balance }
+  :is(#privacyNotice,#privacyDialog) .privacy-note:is(:lang(zh),:lang(ja)) div span { font-style:normal }
+  :is(#privacyNotice,#privacyDialog) .privacy-note b { display:block; color:#873329; font:bold 15px/1.1 system-ui }
+  :is(#privacyNotice,#privacyDialog) > .privacy-note {
+    flex-direction:column; padding:13px 15px 16px; text-align:center;
+    &::after { bottom:calc(50% - 8px); left:auto; right:-10px; transform:rotate(-45deg) }
+    & .hilde-portrait { flex:none; width:104px }
+    & b { margin-bottom:5px; text-wrap:balance }
+  }
 }
 @media (max-width:480px) {
   .privacy-note .hilde-portrait { flex-basis:50px }
@@ -300,4 +73,26 @@
   #privacyDialog .privacy-note { gap:7px; padding:6px }
   .privacy-note .hilde-portrait { flex-basis:44px }
   .privacy-note div { font-size:14px }
+}
+
+#privacyDialog .title a {
+  flex:none; max-width:57%; min-height:var(--title-key); padding:2px 6px;
+  font:700 13px/1.1 "Trebuchet MS",sans-serif; text-shadow:none; hyphens:auto; text-wrap:balance;
+  @media (max-width:360px) { font-size:12px; padding-inline:4px }
+}
+body:has(#privacyNotice[open]) #privacyDialog > .privacy-note { visibility:hidden }
+@media (max-width:760px) and (min-height:720px) {
+  #privacyDialog[open] { flex-direction:column }
+  #privacyDialog > .privacy-note { display:flex; flex:none; position:relative }
+  #privacyDialog > section { width:100%; min-height:0 }
+}
+
+/* Keep the actions visible while the requests or the native provider list scroll. */
+#privacyDialog { height:min(510px,92dvh) }
+@media (max-width:950px) {
+  #privacyDialog { height:min(616px,92dvh) }
+}
+@media (max-width:760px) {
+  #privacyDialog { height:min(766px,94dvh) }
+  #privacyDialog .title strong { font-size:15px; overflow-wrap:anywhere }
 }

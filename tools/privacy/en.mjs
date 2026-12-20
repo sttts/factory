@@ -1,6 +1,7 @@
 export default {
   language:'English',title:'Privacy notice',controller:'Data controller',updated:'Updated',
   home:'Back to the game',top:'Back to top',
+  hilde:'I keep the filing cabinet key where the boss never looks. In the union contract.',
   summary:'Your saved games stay in this browser. You can play without an account or third-party ads. This page loads neither the game nor any ads.',
   local:[
     'What your browser saves',
@@ -15,15 +16,15 @@ export default {
     'We use aggregate Cloudflare statistics about requests, countries, data volumes and errors for reports and traffic spike alerts. We do not link these to saved games. Our legitimate interest is to operate a safe and reliable site (Article 6(1)(f) GDPR).'
   ],
   choice:[
-    'Your choices about advertising and web analytics',
-    'When you start or load a company, including an automatic resume, the game contacts InMobi Choice (InMobi Technology Services Pte. Ltd., Singapore). Before you decide, InMobi receives technical details such as your IP address, browser, page URL and time of access. It estimates your region from your IP address and records the visit. Choice does not run on this privacy page.',
-    'Choice uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
-    'The dialog currently appears in English and lists over 1,000 partners and additional purposes. A listing does not mean the game contacts that partner. InMobi acts as an independent controller for its own processing and lists uses including ad analytics and interest-based advertising. Review individual purposes and vendors before accepting all.',
-    '<strong>Change or withdraw consent</strong> · Once Choice is available, open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b> or use the InMobi link at the bottom if shown. You can decline and still play with the fictional ads. Withdrawal removes the banner and stops new ad requests. It does not affect earlier processing.'
+    'Your privacy choices',
+    'Starting, loading or automatically resuming a company loads Cloudflare Zaraz. Before you choose, Cloudflare receives the connection details required to deliver the service, including your IP address, browser, URL and request time. This privacy page does not load Zaraz.',
+    'Zaraz uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
+    'Website statistics, game statistics and newspaper ads are three separate, optional choices. The dialog uses the IAB TCF standard for advertising partners. Without a confirmed choice the respective service stays off.',
+    '<strong>Change or withdraw consent</strong> · Open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b>. You can decline everything and play with fictional ads. Withdrawal stops further requests for the selected purpose. It does not affect previous processing.'
   ],
   analytics:[
-    'Optional website statistics',
-    'The game loads the measurement script only if you allow <strong>Cloudflare Web Analytics</strong> and purposes 1 and 8 in InMobi Choice. This is separate from your ad decision. If the entry is missing, measurement stays off.',
+    'Optional statistics',
+    'Only explicit consent to website statistics lets the game load <strong>Cloudflare Web Analytics</strong>. Consent to advertising alone is insufficient.',
     'We want to learn which devices load the game page slowly. Cloudflare processes the page address, referring page if available, a random ID per page load, loading times and browser performance metrics. Reports include country, device type, operating system and browser. This measurement uses no cookies and receives no saves or gameplay events.',
     'The legal basis is your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)). You can withdraw it as described above to stop further measurement reports. Ordinary server statistics remain separate.'
   ],
@@ -41,7 +42,7 @@ export default {
   transfers:[
     'Retention and international transfers',
     'In the IAB vendor list InMobi reports 30 days for ad selection, 395 days by default and a maximum of 365 days for ad cookies. These figures concern advertising. We have no confirmed fixed periods for the consent service itself or individual delivery logs. Retention depends on purpose, security needs and legal duties.',
-    'Data may be processed outside the European Economic Area, including in Singapore and the US. InMobi’s Choice terms provide for EU standard contractual clauses. Adequacy decisions may also apply, for example to certified US providers. Individual advertising partners and their safeguards are not known before the request. You can ask us for information and copies of applicable safeguards using the contact above.'
+    'Data may be processed outside the European Economic Area, including in Singapore and the US. Adequacy decisions may also apply, for example to certified US providers. Individual advertising partners and their safeguards are not known before the request. You can ask us for information and copies of applicable safeguards using the contact above.'
   ],
   rights:[
     'Your rights',
