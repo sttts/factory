@@ -1,5 +1,6 @@
 // Run after pack.mjs. Only this separate offline preview gets a sample firm and temporary storage.
 import {readFileSync,writeFileSync} from 'node:fs'
+import {cornerDetour} from '../tests/model.cjs'
 
 const folder=new URL('../dist/',import.meta.url)
 const html=readFileSync(new URL('Factory.html',folder),'utf8')
@@ -16,7 +17,10 @@ localStorage.setItem('factory-language','de')
 const demo=`<script>
 {
 const sample=startShift({companyName:'Froschwerke',directorName:'Greta Dorn'},1,22)
-arrangeWorkshop(sample,2)
+
+// Use the same congested corner as the model checks, even when the starter layout changes.
+${cornerDetour}
+cornerDetour(sample)
 for(let i=0;i<60*109;i++) tick(sample,step/secondsPerDay)
 const sampleId=crypto.randomUUID().replaceAll('-','')
 const sampleGame={state:sample,session:{...startingView,speed:0}}
