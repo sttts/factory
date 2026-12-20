@@ -31,7 +31,7 @@ export default {
   ads:[
     'Banner nel giornale',
     'Con il tuo consenso, {advertiser} può selezionare banner personalizzati e misurarne l’efficacia. Se rifiuti o non ci sono annunci esterni, il giornale mostra le sue pubblicità di fantasia.',
-    'Il browser carica Prebid.js da jsDelivr solo quando apri tu il numero corrente ed è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Tra le richieste passano almeno 90 secondi. Nessun annuncio esterno nelle edizioni aperte automaticamente o nell’archivio, nessuna pubblicità a schermo intero.',
+    'Le edizioni del mattino, le edizioni speciali e i numeri d’archivio possono mostrare annunci. Con il tuo consenso, il browser carica Prebid.js da jsDelivr quando è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Tra le richieste passano almeno 90 secondi. Gli annunci rimangono nella finestra del giornale.',
     'Per l’asta, la visualizzazione e la misurazione, {advertiser} e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
   ],
   contact:[

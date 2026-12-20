@@ -565,8 +565,9 @@ function paperPanel(s,win={}) {
   const percent=key=>shareText(n[key])+paperTrend(n[key],previous?.[key],shareText)
   const report=drawReport(s,n),lucky=n.draw?.winner===0||n.draw?.winter?.winner===0
   const insert=editionInsert(s,win,n.month)
-  const extra=frontEdition(s.editions?.pages[win.extraPage],n.month)
-  const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!n.extra&&!extra)
+  const story=s.editions?.pages[win.extraPage]
+  const extra=frontEdition(story,n.month)
+  const support=globalThis.paperSupport?.(win,n,extra?story:null)
   const advert=memoryAdvert(s,n)||'<div class="advert"><small>ANZEIGE</small>'+printedAdvert(n)+'</div>'
   return paperHeading(n.month,extra,win.bundle)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+'</div>'+

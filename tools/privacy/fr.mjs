@@ -31,7 +31,7 @@ export default {
   ads:[
     'Bannières dans le journal',
     'Avec votre accord, {advertiser} peut sélectionner des bannières personnalisées et mesurer leur efficacité. Si vous refusez ou si aucune annonce externe ne se présente, le journal affiche ses publicités fictives.',
-    'Votre navigateur ne charge Prebid.js depuis jsDelivr que si vous ouvrez vous-même le numéro en cours et qu’au moins la moitié de l’emplacement publicitaire est visible. jsDelivr reçoit notamment votre adresse IP, des informations sur le navigateur et le nom du fichier demandé. Les demandes sont espacées d’au moins 90 secondes. Aucune publicité externe dans les éditions automatiques ni dans les archives, aucune publicité en plein écran.',
+    'Les éditions du matin, les éditions spéciales et les anciens numéros peuvent afficher des annonces. Avec votre accord, votre navigateur charge Prebid.js depuis jsDelivr lorsqu’au moins la moitié de l’emplacement publicitaire est visible. jsDelivr reçoit notamment votre adresse IP, des informations sur le navigateur et le nom du fichier demandé. Les demandes sont espacées d’au moins 90 secondes. Les annonces restent dans la fenêtre du journal.',
     'Pour les enchères, l’affichage et la mesure, {advertiser} et ses partenaires publicitaires peuvent traiter l’adresse IP, les caractéristiques de l’appareil, les identifiants, le code de consentement, le format, l’enchère retenue, les impressions et les clics. Ils peuvent utiliser des cookies ou des techniques similaires. L’accès à l’appareil et la synchronisation des identifiants sont désactivés dans Prebid.js. Nous ne transmettons pas vos sauvegardes. Les demandes publicitaires reposent sur votre consentement (art. 6, par. 1, a du RGPD et § 25, al. 1 TDDDG).'
   ],
   contact:[

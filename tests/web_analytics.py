@@ -59,7 +59,7 @@ def check(browser):
 
     # A cached ad grant does not imply statistics. Reject missing, stale and inconsistent signals.
     child = "privacyDialog.querySelector('iframe').contentWindow"
-    assert js("!!paperSupport({classList:{contains:()=>false}},{month:0},true)")
+    assert js("!!paperSupport({},{month:0})")
     for patch in ['{cmpStatus:"error"}', '{cmpId:10}', '{tcString:""}', '{gdprApplies:false}']:
         js(child + ".report('tcloaded'," + patch + ",{ftdWeb1:true})")
         assert not player.locator('script[data-cf-beacon]').count(), patch
@@ -71,13 +71,13 @@ def check(browser):
 
     # InMobi's old choice and the standard TCF vendor grants cannot authorize Playgama.
     js(child + ".report('tcloaded',{},{ftdAds1:true,VakN:false})")
-    assert not js("paperSupport({classList:{contains:()=>false}},{month:0},true)")
+    assert not js("paperSupport({},{month:0})")
 
     # Exercise all eight combinations of the independently stored site purposes.
     for web, game, ads in product((False, True), repeat=3):
         choice = {'ftdWeb1': web, 'ftdGame1': game, 'VakN': ads}
         player.evaluate("choice=>" + child + ".report('tcloaded',{},choice)", choice)
-        assert js("!!paperSupport({classList:{contains:()=>false}},{month:0},true)") is ads, choice
+        assert js("!!paperSupport({},{month:0})") is ads, choice
         assert bool(player.locator('script[data-cf-beacon]').count()) is web, choice
         if not web:
             assert not requests, choice
@@ -85,7 +85,7 @@ def check(browser):
     # Analytics alone can be accepted. A second cached signal cannot count the same page twice.
     grant = child + ".report('tcloaded',{vendor:{}},{ftdWeb1:true,VakN:false})"
     js(grant)
-    assert not js("paperSupport({classList:{contains:()=>false}},{month:0},true)")
+    assert not js("paperSupport({},{month:0})")
     player.wait_for_function('window.__cfBeacon?.token')
     config = json.loads(player.locator('script[data-cf-beacon]').get_attribute('data-cf-beacon'))
     assert set(config) == {'token', 'spa'} and config['spa'] is False
@@ -105,7 +105,7 @@ def check(browser):
 
     # A late cached positive callback in the first tab must not undo the withdrawal.
     js(child + ".report('tcloaded',{},{ftdWeb1:true})")
-    assert not js("window.__cfBeacon||paperSupport({classList:{contains:()=>false}},{month:0},true)")
+    assert not js("window.__cfBeacon||paperSupport({},{month:0})")
 
     # A blocked measurement script must never hold up founding or hide the form.
     blocked = launch()

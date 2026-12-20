@@ -31,7 +31,7 @@ export default {
   ads:[
     'Newspaper banners',
     'With your consent, {advertiser} may select and measure personalised banners. The newspaper shows its own fictional ads if you decline or if no external banner is available.',
-    'Only when you open the current issue yourself and at least half the ad space is visible does your browser load Prebid.js from jsDelivr. This gives jsDelivr your IP address, browser details and the requested file name. Requests are at least 90 seconds apart. There are no external ads in automatic editions or the archive and no full-screen ads.',
+    'Morning issues, special editions and back issues can show ads. With your consent, your browser loads Prebid.js from jsDelivr once at least half of the ad space is visible. This gives jsDelivr your IP address, browser details and the requested file name. Requests are at least 90 seconds apart. Ads stay within the newspaper window.',
     'For bidding, display and measurement, {advertiser} and ad partners may process your IP address, device details, identifiers, consent string, ad size, winning bid, impressions and clicks. They may use cookies or similar technology. We disable device access and ID syncing in Prebid.js. We do not send saved games. Ad requests rely on your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)).'
   ],
   contact:[
