@@ -112,7 +112,7 @@ def check(engine, touch=False):
             js("if(toolView)leaveTool();panels.replaceChildren();updateUI(true)")
 
         def menu(desk, dest):
-            click('#counter .order-shortcut' if desk == 'order' else f'#desk-{desk}')
+            click(f'#desk-{desk}')
             click(f'#deskMenu [data-destination="{dest}"]')
             expect({'buying': 'market', 'staffLetter': 'paper'}.get(dest, dest))
 
@@ -150,6 +150,21 @@ def check(engine, touch=False):
         click('[data-deal=purchase]')
         assert page.locator('#supplierMenu').is_visible()
         click('#supplierMenu [data-queue=close]')
+
+        # The entire tile opens the order book. Its regular links work on mouse and touch.
+        click('#counter')
+        expect('order')
+        action('panel:product', 'product')
+        clear()
+        for target in ('clients', 'tender', 'estimate'):
+            click('#counter')
+            click('#win-order [data-fold=order-history] > summary')
+            click(f'#win-order .order-history [data-action="panel:{target}"]')
+            expect(target)
+            clear()
+        click('[data-deal=production]')
+        expect('production')
+        clear()
 
         # Include the two contextual shortcuts that are normally hidden in November 1950.
         js("state.union=true;state.news[0].postcard=staffLetters[0];updateUI(true)")
@@ -261,7 +276,8 @@ def check(engine, touch=False):
         # A queued lot unlocks routing, a second line unlocks the roster and a second plant enables transfers.
         prepare_shared_lines(page)
         js('plantAt(state,1).owned=true;updateUI(true)')
-        menu('order', 'order')
+        click('#counter')
+        expect('order')
         action('chooseLane:' + str(js('state.orderQueue[0].lotId')), 'lineOrder')
         action('cancelStaff', 'order')
         clear()

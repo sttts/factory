@@ -179,8 +179,7 @@ footer:has(#dealPreview) { z-index:199 }
   position:fixed; z-index:1; pointer-events:none; width:min(294px,100vw - 10px); height:54px;
   font-size:15px; border:2px solid var(--ink); border-radius:6px; box-shadow:2px 3px #172b3b66
 }
-#business #dealPreview[data-preview=order] { width:min(354px,100vw - 10px); padding-left:0 }
-#business #dealPreview[data-preview=order] strong::after { content:none }
+#business #dealPreview[data-preview=order] { width:min(354px,100vw - 10px) }
 
 /* Keep the full label and clock available to assistive technology while the phone shows one icon per job. */
 @media (max-width:599px) {
@@ -196,11 +195,9 @@ footer:has(#dealPreview) { z-index:199 }
     flex-basis:calc(100% / var(--visible,1)); gap:0; justify-content:center;
     padding:0 0 9px; border-left:0; touch-action:pan-x
   }
-  #business #deals span:not(.order-shortcut),#business #deals [data-deal]>b {
+  #business #deals span,#business #deals [data-deal]>b {
     position:absolute; width:1px; height:1px; padding:0; margin:0; clip-path:inset(50%); overflow:hidden
   }
-  #business #counter .order-shortcut { flex:none; margin:0; padding:0; border:0 }
-  #business #counter[aria-expanded=false] .order-shortcut::after { display:none }
   #business #deals :is(canvas,svg:not(i svg)) { width:30px; height:27px }
   #business #deals [data-quiet]:not(:hover,:focus-visible,[aria-expanded=true]) :is(canvas,svg:not(i svg)) {
     opacity:.7; filter:grayscale(.45)
@@ -350,9 +347,7 @@ footer:has(#dealPreview) { z-index:199 }
 #suppliers button:disabled { filter:none; opacity:1; background:#e9dfcf; color:#92251a }
 
 /* A compact stack of illustrated order slips above the clocks. */
-#business [aria-haspopup=dialog] strong::after { content:" ▴"; color:#136459 }
 #business [aria-expanded=true] { background:linear-gradient(#a7ecdb,#52caba) }
-#business [aria-expanded=true] strong::after { content:" ▾" }
 .deal-menu:not([hidden]) {
   display:flex; flex-direction:column; position:fixed; z-index:20; width:min(440px,100vw - 10px);
   border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:var(--paper);

@@ -86,19 +86,8 @@ function initDeal(btn,item) {
   if(item.key==='production') btn.firstElementChild.insertAdjacentHTML('beforeend',
     '<g class="production-warning" transform="translate(20 12) scale(1.16)">'+alertIcons.warning+'</g>')
 
-  // Keep the order book one click away. The crate opens its related desks.
-  if(btn.id==='counter') {
-    const shortcut=document.createElement('span')
-    shortcut.className='order-shortcut'
-    shortcut.setAttribute('aria-hidden','true')
-    shortcut.append(btn.firstElementChild)
-    btn.prepend(shortcut)
-  }
-  btn.onclick=e=>{
-    // The single phone key opens the book first. With the book in front it offers the related desks.
-    if(btn.id==='counter'&&($('#deals').icons?btn.getAttribute('aria-expanded')==='true':e.target.closest('.order-shortcut'))) {
-      return deskTrigger===btn?closeDeskMenu():showDeskMenu(btn)
-    }
+  // The entire order tile, including the crate, has one destination.
+  btn.onclick=()=>{
     closeDeskMenu()
     openDeal(btn.deal)
   }

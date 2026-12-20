@@ -21,7 +21,7 @@ The extra Chromium pass followed 169 distinct links by activating enabled button
 | Inspect the first press | The welcome leaves the press reachable on desktop with larger text. On a short landscape phone dismiss the introduction to see the whole line. Leaving the workshop for a map destination defers the automatic welcome. |
 | Return from a map action | A parked sports car opens the collection. A trip through construction and the atlas returns to the research window. |
 
-Two details remain easy to miss. The star in the header leads to the current goal, while the star beside zoom leads to favourites. The crate in the orders strip opens shortcuts and the rest of the same tile opens the order list.
+The star in the header leads to the current goal, while the star beside zoom leads to favourites. The entire Orders tile opens the order book, including the crate icon.
 
 ## The first fifteen minutes
 

@@ -108,11 +108,7 @@ function buttonHelp(btn) {
   }
   if(command==='recall'||panel==='help'&&(building||floorPlan)) return actionHelp('hints','recall')
   if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
-  if(btn.id==='counter') {
-    const menu=tr('Kistensymbol oder ↑ öffnet das Auftragsmenü.')
-    if($('#deals').icons) return btn.getAttribute('aria-expanded')==='true'?menu:actionHelp('orderList')
-    return actionHelp('orderList')+'\n'+menu
-  }
+  if(btn.id==='counter') return actionHelp('orderList')
   if(btn.dataset.deal==='pond') return actionHelp(btn.deal?.atPond?'pondFocus':'pondFund')
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
