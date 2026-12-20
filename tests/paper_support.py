@@ -438,7 +438,7 @@ def check(browser, mode, width):
     if mode == 'partial':
         js("""()=>{
             const child=privacyDialog.querySelector('iframe').contentWindow
-            const placement=()=>paperSupport({classList:{contains:()=>false}},{month:0},true)
+            const placement=()=>paperSupport({},{month:0})
             for(const patch of [{cmpId:1},{gdprApplies:false},{tcString:''},{cmpStatus:'error'}]) {
                 child.report('tcloaded',patch,{VakN:true})
                 if(placement()) throw Error('Incomplete consent')
@@ -550,7 +550,7 @@ def check(browser, mode, width):
         assert requests == ['choice', 'sdk'] and calls == [expected]
         assert retro.text_content() == joke
 
-        # Reopening an issue, a rapid new issue and browsing the archive must not sell another impression.
+        # Reopening an issue or rapidly browsing other issues must not start another auction.
         page.keyboard.press('Escape')
         department(page, 'paper', touch=touch)
         assert not slot.count()
@@ -566,21 +566,30 @@ def check(browser, mode, width):
         paper.locator('[data-action=older]').click()
         assert not slot.count() and requests == ['choice', 'sdk']
 
-        # Consent is re-read from Zaraz on reload. Automatic and special editions remain local.
+        # A fresh visit can show a banner in an older issue or an automatic special edition.
         page.reload(timeout=60000)
         page.wait_for_function("typeof window.__tcfapi==='function'")
         assert not screen.count() and js('!!gameId&&!games.open')
-        js("""()=>{
-            setSpeed(0)
-            state.news[0].extra=true
-            openPanel('paper')
-        }""")
-        assert not slot.count()
-        page.keyboard.press('Escape')
-        js("state.news[0].extra=false;automaticWindow(state,'paper');updateUI(true)")
-        assert not slot.count()
-        page.keyboard.press('Escape')
-        department(page, 'paper', touch=touch)
+        if touch:
+            js("""()=>{
+                setSpeed(0)
+                const story=printExtra(state,'research',{tech:10})
+                automaticWindow(state,'paper',{bundle:[state.editions.pages.indexOf(story)],month:story.month})
+            }""")
+            assert paper.locator('.folio b').text_content() == 'Sonderausgabe'
+            assert js("$('#win-paper').classList.contains('automatic-window')")
+        else:
+            js("""()=>{
+                setSpeed(0)
+                if(!state.month) {
+                    state.month=1
+                    state.time=MONTH
+                    publish(state)
+                }
+                openPanel('paper',state.month)
+                act($('#win-paper'),'older')
+            }""")
+            assert js('issue<state.month') and paper.locator('[data-action=today]').is_enabled()
         slot.scroll_into_view_if_needed()
         slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
         assert requests == ['choice', 'sdk'] * 2 and calls == [expected] * 2
@@ -620,7 +629,7 @@ def check(browser, mode, width):
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()
         click(page.locator('#closeImprint'))
         click(page.locator('#leaveGames'))
-        assert js('state.news[0].ad') in retro.inner_text()
+        assert js('(state.news.find(item=>item.month===issue)||state.news[0]).ad') in retro.inner_text()
         page.keyboard.press('Escape')
         department(page, 'paper', touch=touch)
         assert not slot.count() and js('speed===0')

@@ -28,7 +28,7 @@
       if(!event.repeat) steps.at(-1).exit()
     },true)
   }
-  const requested=new WeakMap()
+  const requested=new WeakSet(),adResults=new WeakMap()
   let allowed=false,nextRequest=0,prebid,consentCurrent,auctionBanner
   let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
 
@@ -282,23 +282,25 @@
   })
   if(!window.customElements||!window.IntersectionObserver) return
 
-  // CSS exposes only the placement that fits. No space is sold in the archive or an automatic edition.
-  globalThis.paperSupport=(win,issue,ordinary)=>{
-    if(!ordinary||win.classList.contains('automatic-window')) return
-    if(!preview&&(!allowed||win.sponsorIssue!==issue&&unavailable(issue))) return
+  // CSS exposes one placement. Each special front page and its morning issue have separate attempts.
+  globalThis.paperSupport=(win,issue,special)=>{
+    const edition=special||issue
+    if(!preview&&(!allowed||win.sponsorEdition!==edition&&unavailable(edition))) return
     win.sponsorIssue=issue
-    const slot=position=>'<ftd-banner class="'+position+'" data-issue="'+issue.month+'"></ftd-banner>'
+    win.sponsorEdition=edition
+    const key=special?issue.month+':'+win.extraPage:issue.month
+    const slot=position=>'<ftd-banner class="'+position+'" data-issue="'+key+'"></ftd-banner>'
     return {inline:slot('paper-inline'),column:slot('paper-column')}
   }
 
-  function unavailable(issue) {
-    return requested.has(issue)||performance.now()<nextRequest
+  function unavailable(edition) {
+    return requested.has(edition)||performance.now()<nextRequest
   }
 
   // Keep one short result per issue in this tab. Never copy bid payloads, identifiers or consent strings.
   globalThis.paperAdReport=s=>{
-    const issue=s.news.find(n=>requested.has(n))
-    return issue?'Zeitungswerbung · '+dateAt(issue.month)+' · '+requested.get(issue):''
+    const issue=s.news.find(n=>adResults.has(n))
+    return issue?'Zeitungswerbung · '+dateAt(issue.month)+' · '+adResults.get(issue):''
   }
 
   // Prebid may also emit noBid after a network error. Prefer the specific event for this auction.
@@ -312,7 +314,7 @@
     return 'Kein Gebot'
   }
 
-  // Old issues have no reserved banner. Keep a second local advertiser distinct from the printed one.
+  // Older saves can lack a separate ad for this space.
   function houseAdvert(issue) {
     let copy=issue.houseAd
     if(!copy) {
@@ -340,7 +342,7 @@
     readable() {
       return (preview||allowed&&consentCurrent?.())&&this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
         this.clientWidth>=this.width&&!document.querySelector('dialog[open]')&&
-        this.closest('#win-paper:last-child:not(.automatic-window,.stowed)')?.sponsorIssue===this.issue
+        this.closest('#win-paper:last-child:not(.stowed)')?.sponsorEdition===this.edition
     }
 
     show() {
@@ -348,9 +350,11 @@
       const mobile=this.classList.contains('paper-inline')
       this.width=mobile?320:300
       this.height=mobile?100:250
-      this.issue=this.closest('#win-paper')?.sponsorIssue
-      if(!this.issue||!this.readable()) return
-      if(!preview&&unavailable(this.issue)) return this.collapse()
+      const paper=this.closest('#win-paper')
+      this.issue=paper?.sponsorIssue
+      this.edition=paper?.sponsorEdition
+      if(!this.edition||!this.readable()) return
+      if(!preview&&unavailable(this.edition)) return this.collapse()
       this.append(document.createElement('small'))
       if(preview) {
         const frame=document.createElement('iframe')
@@ -412,7 +416,8 @@
     }
 
     record(result) {
-      requested.set(this.issue,services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '+result)
+      requested.add(this.edition)
+      adResults.set(this.issue,services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '+result)
     }
 
     fallback(reason) {

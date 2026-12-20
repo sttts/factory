@@ -40,8 +40,8 @@ export default {
   ads:[
     'Wann Werbung in der Zeitung erscheint',
     'Mit deiner Zustimmung kann {advertiser} personalisierte Banner auswählen und messen. Bei Ablehnung oder wenn kein Banner angeboten wird, erscheinen die erfundenen Anzeigen der Redaktion.',
-    'Nur wenn du die aktuelle Ausgabe selbst öffnest und mindestens die Hälfte des Anzeigenplatzes sichtbar ist, kann das Spiel eine Anzeige anfordern. Zwischen zwei Anfragen liegen mindestens 90 Sekunden.',
-    'Automatisch geöffnete Ausgaben und das Archiv enthalten keine Anzeigen von Dritten. Vollbildwerbung gibt es nicht.',
+    'Morgenausgaben, Sonderausgaben und ältere Ausgaben können Anzeigen enthalten. Mit deiner Zustimmung kann das Spiel eine Anzeige anfordern, sobald mindestens die Hälfte des Anzeigenplatzes sichtbar ist. Zwischen zwei Anfragen liegen mindestens 90 Sekunden.',
+    'Vollbildwerbung gibt es nicht.',
     '<strong>Welche Daten anfallen.</strong> Bei der Versteigerung und Anzeige des Werbeplatzes können der Anbieter und seine Werbepartner deine IP-Adresse, Gerätedaten, Kennungen, den Einwilligungscode und das Anzeigenformat verarbeiten. Sie können Cookies oder ähnliche Techniken nutzen und erfassen, wer den Zuschlag erhält, ob die Anzeige erscheint und ob du darauf klickst.',
     '<small><strong>Anbieter.</strong> Das Spiel fragt nur bei {advertiser} an. Dein Browser lädt dafür Prebid.js von jsDelivr. Dabei erhält jsDelivr unter anderem deine IP-Adresse, Browserdaten und den Dateinamen. In Prebid.js sind der Gerätezugriff und der Abgleich von Kennungen ausgeschaltet.</small>',
     '<small><strong>Rechtsgrundlage.</strong> Deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG.</small>'
