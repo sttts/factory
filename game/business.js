@@ -71,8 +71,13 @@ function sideLoadPlan(s,line,pace,supply) {
   const start=Math.max(lineReadyAt(s,line),supply?.ready||0)
   const finish=start+(line.setup||0)/secondsPerDay+line.remaining*MONTH/pace.rate
   const shared=boxedGoods(line)
-  let gate=shared?Math.max(0,5-truckAge(s)):0
-  for(const lot of s.freight||[]) if(shared===(lot.hauled!==undefined)) gate=pickupWait(s,lot)+(shared?5:0)
+
+  // A partial mixed load frees only the units already carried away.
+  const trips=shared?Math.ceil((line.qty-hauled(line))/truckCapacity):0
+  let gate=shared?Math.max(0,5-truckAge(s))+5*(trips-1):0
+  for(const lot of s.freight||[]) {
+    if(shared===(lot.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,lot)+(shared?5:0))
+  }
   const load=Math.max(s.time+gate/secondsPerDay,finish)+pace.load
   return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured}
 }
