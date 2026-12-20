@@ -56,9 +56,11 @@ The same seven-language notice opens inside the game and at [privacy.html](https
 
 Four games and films set the tone. *Transport Tycoon* captures the joy of watching with half a dozen windows open. *Mad TV* inspires the applicants and office humor, *SimCity* the disasters large and small. *Staplerfahrer Klaus* comes to mind when you know, even before the next bend, exactly where you should have built a fence.
 
-### Two trucks, one order
+<a name="two-trucks-one-order"></a>
 
-The first lorry can take 24 units through the end of December 1950. At 1× that gives the player two minutes of running time. On handover the driver leaves with exactly 24. Any excess stays on the forklift until the replacement truck reaches the ramp. The order book counts all units loaded across both trips. Hovering over the lorry shows only that trip’s load and target.
+### The Christmas pickup
+
+The first customer wants 24 units by the end of December 1950. At 1× that gives the player two minutes of running time. The driver leaves with those 24 even though the [shared truck](#one-truck-several-customers) holds 48. Any excess stays on the forklift until the next truck backs in. When another four cans reach the dock, the truck shows 4 of 48 on board and 28 of 120 on the order.
 
 | Founder | Starting staff | Full order | First invoice | Balance at the original price |
 | --- | ---: | ---: | ---: | ---: |
@@ -67,7 +69,7 @@ The first lorry can take 24 units through the end of December 1950. At 1× that 
 | Wood & paper | 10 | 72 units of sawn timber | 24 for 108 M | 48 for 216 M |
 | Textiles | 10 | 60 bolts of cloth | 24 for 120 M | 36 for 180 M |
 
-The Christmas pickup earns a separate **32 M bonus immediately** and five points of reputation. Each truck generates an invoice. If the first 24 miss the cutoff, the lorry waits for the full order and the customer pays one invoice. The July deadline still applies. The [payment example](#profit-and-cash-arrive-at-different-times) follows both alternatives.
+The Christmas pickup earns a separate **32 M bonus immediately** and five points of reputation. Invoice those 24 at pickup and the balance when the last unit leaves. Miss the cutoff and the whole order goes on one invoice, however many trips it takes. The July deadline still applies. The [payment example](#profit-and-cash-arrive-at-different-times) follows both alternatives.
 
 ### Getting help on the first shift
 
@@ -179,7 +181,7 @@ Order margins help explain a decision. The workshop goal measures what remains i
 
 Use the company’s actual orders and upcoming bills. Mark estimates clearly and award the result only when the third payment clears. If the run falls short, show the largest expense or delay and what the next offer would need to earn. Keep the two most recent orders in view as the next one comes up. A strong run completed before the player opened the guide counts in full.
 
-For this goal, count external follow-up orders once per lot on full payment, regardless of who accepted them. A spot sale counts at pickup even if several trucks share the load. Each standing order release has its own lot. The opening contract, internal deliveries, partial payments and the Christmas rush fee never fill a slot. Preserve the source of each order so that only personal choices earn credit for the manual lessons.
+For this goal, count external follow-up orders once per lot on full payment, regardless of who accepted them. A spot sale counts at the final pickup even if the order takes several trips. Each standing order release has its own lot. The opening contract, internal deliveries, partial payments and the Christmas rush fee never fill a slot. Preserve the source of each order so that only personal choices earn credit for the manual lessons.
 
 Use the [cash book](#profit-and-cash-arrive-at-different-times) in posting order. Measure from the previous qualifying payment through the third qualifying payment. For the first follow-up receipt, start at the preceding settlement or at founding if there was none. Include all operating receipts and bills during the period once. Loans and share issues add no operating income. At zero or below, keep the last two paid orders and replace the oldest when the next qualifying payment arrives.
 
@@ -204,7 +206,7 @@ Keep the workshop picture and current status in Career. Open the goal to see the
 
 When choosing a follow-up order, give the offer its own product picture, quantity, expected margin, cost and deadline. The purchasing widget compares projected stock with the next arrival. The maintenance widget follows the individual machine. Keep the three receipt slots for **Run a profitable workshop** alone.
 
-The [Christmas pickup](#two-trucks-one-order) can earn the first invoice and payment keepsakes. Both shipments have one order identity and a single margin after final payment. It is the founder’s existing contract, so neither receipt occupies a slot in the three follow-up orders.
+The [Christmas pickup](#the-christmas-pickup) can earn the first invoice and payment keepsakes. All trips and both invoices share one order identity. Calculate one margin after final payment. It is the founder’s existing contract, so neither receipt occupies a slot in the three follow-up orders.
 
 ### 2. Standing on our own feet
 
@@ -247,7 +249,7 @@ Use the same heading and widget in the goal and its preview. Keep Career compact
 The owner learns to sell a second product, add capacity and prove that the two lines pay for themselves. The star follows four lessons. Each has one title and one illustrated widget shared by the goal and its preview. Career shows a compact summary. Buttons lead to ordinary game windows and highlight the usual way back to those controls. Purchases, staffing and production decisions happen there.
 
 1. **Sell a second product.** After the workshop lessons, show the founding product beside a different product. Prefer a viable recipe the company already knows. Otherwise show a path to the missing know-how, including public availability. All four founding industries need a route even if the first research project only improved a process. Identify reusable equipment, missing tools and costs. Follow the run through delivery and payment. A changeover on the first line is enough here if an outside buyer pays and the order margin is positive. A second line can supply that order too.
-2. **Build a second line.** Show the existing line and the proposed one, including reusable machinery, a separate packing station, staff and funding. Explain the most important obstacle first. Check demand, the two latest main-line margins, operating cash over the last three closed months, a viable order, space, crew and the cost of starting up while protecting three months of operation. Keep the plan editable before purchase. The second line counts when it has actually produced goods alongside an established first line. A machine order, an extra relief table or a changeover alone earns no credit.
+2. **Build a second line.** Show the existing line and the proposed one, including reusable machinery, a separate packing station, staff and funding. Explain the most important obstacle first. Check demand, the two latest main-line margins, operating cash over the last three closed months, a viable order, space, crew and the cost of starting up while protecting three months of operation. Use the [line planner](#pairing-a-machine-with-a-packing-table) to review the crew and edit the plan before purchase. The second line counts when it has actually produced goods alongside an established first line. A machine order, an extra relief table or a changeover alone earns no credit.
 3. **Make both lines profitable.** Show two different products, their overlapping runs and each customer's payment. Link orders by lot and line. The first profitable receipt of a qualifying pair gives partial progress. The second must also have a positive margin, even if it arrives much later. A loss rules out that pair. Another pair can qualify. Two side lines may qualify together. Preserve earned evidence through a reload.
 4. **Earn the first thousand.** Show a safe and the increase in net worth since founding against 1,000 M. Deduct net shareholder contributions. The original plant and stock already belonged to the company on day one. Alongside the meter show signed profits for the last six closed months on one zero line. Leave gaps for unavailable figures. After a profitable pair, the increase must be at least 1,000 M while those six months together show a profit. An earlier wealth record alone is insufficient. Keep the milestone and any chapter certificates already earned in older games.
 
@@ -487,6 +489,16 @@ Even one purchase creates a visible **Construction site**. An outline shows what
 
 The site board shows the project and progress. Object details give percentage and time remaining. At normal speed a path tile takes 16 seconds and a press 44. Work pauses with the clock. Placing the order charges the price once and reserves the space immediately. New production equipment, lines and extractors start after assembly. Paths, storage sites and safety measures count from the time of ordering.
 
+### Pairing a machine with a packing table
+
+The owner already bought a forming and cutting line. The can presses are busy, and a customer is waiting for 48 toolboxes. Placing a **Packing table** should take the owner straight to a preview showing the existing machine, the shared parts cart and the new table. The refit costs **70 M** for the table. The owner keeps the machine’s identity, condition and upgrades.
+
+When the player starts with a table, look first for a free machine that can make an unassigned order in the queue. Respect the owner’s line reservations and protect equipment committed to the main line. Skip equipment already paired, stopped, broken, under construction or being upgraded. Without a matching order, prefer a machine that can make the current product, then another available machine with a known recipe. Ask the player to place a press only when no suitable machine is free. Starting with a press still lets the owner select an available table. Keep relief tables on their existing line. Require free operating tiles and a route between the stations.
+
+**Plan production line** shows the product and, for a waiting order, its quantity. Each column lines up a station with its operator, trade and staffing status. Keep all three portraits, trade labels and status lines aligned even when a name wraps. Use a check for an available worker, amber arrows for a shared worker and a silhouette with a warning for an uncovered job. Show additional monthly wages separately from construction costs. Use the same assignment rules as the live shift.
+
+**Add to build plan** records an editable draft. Going back, undoing or discarding it leaves cash, hiring and job ads untouched. Check the operating spaces, route and current crew again before **Order refit** starts construction. For each trade still missing, use the existing free job ad unless a candidate or search already covers it. A construction order never hires anyone.
+
 ### People find their own way
 
 Each person has a name, shift, task and destination. A worker sent for material finds a walkable route to storage, picks up the goods and takes them to the machine. A cart needs more room than a person. A forklift fits through a factory gate. Fortunately it won’t fit through the accounts office door.
@@ -512,6 +524,16 @@ Applications land on your desk with a portrait, salary request, experience, qual
 > **Spots wear early · talkative · smoker**
 
 Hire Erna, negotiate her salary or turn her down. On the floor you’ll recognize the red headscarf from her photo. She catches damage before a machine fails. Let her train a colleague and you can build a second shift around her. Keep her on the fastest press full time and there’s little time for teaching. When someone quits or retires after years on the job, experience walks out the gate.
+
+### From a vacancy to a first shift
+
+Open the machine or table’s **Staff** tab with its own job selected. Keep **Production → Transport → Packing** in the same order as the construction preview. Selecting a portrait changes the details in place. Show which lines a shared worker covers, their stars, current assignment, shift, previous work, suitability, mood and working conditions. Conversation, training, reassignment and **Show workstation** follow that selection.
+
+At an unstaffed table, show how many units are waiting for packing. A matching letter shows the applicant’s name, trade, stars and pay. **View application** opens that exact letter in the existing **Applications inbox**. If no letter matches, show the pending search or offer **Advertise job**. Keep **Reassign staff** available.
+
+Group matching letters by trade under **Applications**, above **Unsolicited applications**. Each section folds independently. Opening a letter from a station expands the relevant section and names the job, for example **Packing · Line 1 · Packing table**. When the inbox opens directly, name a station only if the match is unambiguous. Recheck the vacancy after a transfer or hire. A single letter appears once even when several tables need help.
+
+Closing the inbox restores the role, window position and reading position. A hire or transfer clears the vacancy as soon as the worker takes the assignment. Show **Packer on the way** until they arrive. Count output only when the packer actually works.
 
 ### One trade, several lines
 
@@ -581,11 +603,17 @@ Set each machine’s product, speed, priority and maintenance schedule. Higher s
 
 First comes an uneven stroke, then a vibrating housing, then a growing oil stain. Hover for an exact diagnosis. Players with sound off must have the same chance to spot trouble.
 
-Two small bars stay on the machine. The upper one shows condition, with a red warning below 20%. The blue bar below shows how much time the machine has actually worked recently. A well-maintained press with an empty blue bar is a reason to follow the material.
+A red exclamation mark warns when a machine’s condition falls below 20%. A healthy press with an empty cyan utilization bar gives the player a reason to follow the material.
 
 ### Why has the press stopped?
 
-The machine picture, condition, utilization, product and current fault stay above **Operation**, **Upgrades** and **Staff**. Pin a machine to keep it open for comparison or star it for quick access. When output is full, **Show cause** follows the goods to the waiting station. A test run compares a second door with staggered breaks.
+During ordinary play, show miniature bars for condition, utilization, heat and smog. A packing table needs only the last three. A red head marks an unfilled job at that station. A break, sickness, training, a blocked route or a shared worker busy elsewhere can stop work without creating a vacancy.
+
+Hover or focus a station to enlarge the dark gauges. Keep the cream card clear of them, including on a 320 px screen. Show the machine, current status, installed stage and part, the operator’s portrait, name and trade, and the buffer count against capacity. Show output at the machine and input at the table. The arrow keys move between visible stations and Enter opens their properties. Keep those instructions in the accessible description of the factory floor.
+
+A full tray reads **Waiting for collection**. If the table needs a packer, the press still shows its operator and points to the vacancy downstream. A delayed cart alone must never trigger a hiring recommendation. At the table, show the applicant or search status and point to **Staff**. An actual blockage takes priority over an upgrade suggestion.
+
+The station picture, gauges, product and current fault stay above **Operation**, **Upgrades** and **Staff**. Pin a machine to keep it open for comparison or star it for quick access. When output is full, **Show cause** follows the goods to the waiting station. A test run compares a second door with staggered breaks.
 
 For bad air, trace the route from the machine through the extractor to the stack. See the reach, wall openings, missing duct sections and cost before ordering. A one-tile gap costs one pipe section if the rest is reusable. The connection warning clears at handover. Smog then disperses gradually.
 
@@ -593,7 +621,7 @@ A press comes together base first, then drive and housing. The pallet shows whic
 
 ### Fit the part that will help the line
 
-A blue double chevron means the workshop knows how to fit the next part. The [12 M](art/03-spiel/ausbau-touch-short.webp) and [200 M](art/03-spiel/ausbau-touch.webp) examples show the same marker. Cash changes too often to be useful as an icon. If the drawing is missing, inspection and the maintenance view show a [microscope](art/03-spiel/ausbau-touch-research.webp). The first line always gives the installed part and its stage. The next line describes what could replace it.
+A blue double chevron means the workshop knows how to fit the next part. The [12 M](art/03-spiel/ausbau-touch-short.webp) and [200 M](art/03-spiel/ausbau-touch.webp) examples show the same marker. Cash changes too often to be useful as an icon. If the drawing is missing, inspection and the maintenance view show a [microscope](art/03-spiel/ausbau-touch-research.webp). Keep the installed part and stage separate from the next part. On a running machine show the next part with its research requirement or its price and downtime. The symbol opens **Upgrades** for the full speed and wear comparison.
 
 In 1950 the can shop has two presses. Researching **Bending & joining** opens both drives. The player can spend 24 M on either press or keep the money. During the six-second installation the other press can still work. Moving a machine keeps its parts. Selling it passes on their remaining value. A replacement starts at stage I.
 
@@ -650,6 +678,24 @@ In the **Order book**, show each line's product, customer, progress and current 
 
 Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
 
+### One truck, several customers
+
+Boxed goods from the main line and additional lines at the same plant share a **48-unit truck**. The truck leaves when full or when the goods on board complete any one customer order. The [Christmas pickup](#the-christmas-pickup) can send it away earlier. Oversized goods and vehicles keep their own transport arrangements. Transfers between plants have separate vehicles and capacities.
+
+Take an order for 60 cans and another for 48 toolboxes. Neither has a Christmas bonus.
+
+| Trip | Cans on board | Toolboxes on board | Why the truck leaves | Order ready to bill |
+| --- | ---: | ---: | --- | --- |
+| 1 | 36 | 12 | All 48 spaces are taken | Neither |
+| 2 | 24 | 6 | All 60 cans have shipped | 60 cans |
+| 3 | 0 | 30 | All 48 toolboxes have shipped | 48 toolboxes |
+
+On trip two the toolbox row reads **6 on board** and **18 of 48** for the order. The nine visible crate positions show the approximate mix by product. Only a full truck shows all nine crates. Show exact quantities in the hover, with one row per order, product picture, customer, deadline or completion mark. Show the reason for departure only as the truck leaves. On small screens keep a completed order visible and direct the player to the order book for any remaining rows.
+
+Clicking the truck opens the **Order book**. Tapping it also puts the load at the top. Each eligible order separates **Already shipped** from **On this truck**. Loading and departure happen automatically. Keep the outgoing load visible while the next job starts.
+
+Track shipped quantities by order identity even for identical goods and buyers. Leave excess units for the returning truck. An ordinary partial delivery advances the order without booking a sale or charging freight. At the final pickup count all units still unbilled toward market share, apply the agreed terms and charge any freight once. A spot buyer pays then. An invoice customer pays on the due date. A mixed trip can finish one order while another remains open.
+
 ### Materials and market prices
 
 Purchasing counts stocks and deliveries coming by rail or from other plants. If you need fewer than twelve units, you can order just the remainder. Queue a ship contract during another job. Automatic purchasing waits for a building dock or shipyard takeover.
@@ -703,10 +749,11 @@ A regular customer pays at the start of the month following collection. A qualif
 | November opening, with tinplate already paid for | 300 M starting cash | — |
 | December pickup of 24 cans | +32 M rush fee | 72 M |
 | January opening, before payroll | +72 M | — |
-| Final pickup of 96 cans on time | −3 M freight for the order | 288 M |
+| Next truck takes 48 cans, bringing the order to 72 of 120 | — | — |
+| Last truck takes 48 cans, completing the order on time | −3 M freight for the order | 288 M |
 | Start of the following month | +288 M | — |
 
-The table isolates this order. Wages, utilities and other bills still fall due. With no December pickup, the customer pays 360 M after the single on-time delivery. If the remaining 96 cans are late after a successful Christmas pickup, only those 96 incur the 20% deduction. The final invoice rounds to 230 M. The first 72 M and bonus stand. The charge for freight applies once per order.
+This example assumes the can workshop has no other orders. Wages, utilities and other bills still fall due. Without the Christmas pickup, the three trucks carry 48, 48 and 24 cans. Completing the order on time earns a single invoice for 360 M. If the remaining 96 cans are late after a successful Christmas pickup, only those 96 incur the 20% deduction. The final invoice rounds to 230 M. The first 72 M and bonus stand. The charge for freight applies once per order.
 
 Three readings explain different parts of the same deal. The **order margin** allocates production costs to the job. **Operating cash** follows receipts and bills on their posting dates across the business. The **30-day cash trend** also reflects investment spending. Buying a press changes the trend immediately. Taking out a loan changes the balance. Neither transaction earns operating cash. Close each month at the same boundary in the plant report and the cash book so a payment on the first day of December cannot slip into November’s report.
 
@@ -1194,7 +1241,7 @@ Small buttons with clear labels, raised edges, colored title bars and custom ico
 - The game adjusts rendering resolution and frame rate to measured load. The simulation still calculates every employee’s route and the movement of all goods, even off screen. Frequently drawn elements like crates and treetops get a place in a limited graphics cache. When space runs short, the least recently used images go first.
 - The simulation computes work, travel, goods and money in fixed time steps. The renderer animates smoothly between them. A slow computer must never incur extra wages or interest.
 - Saves include shipments in progress, reservations, contracts, outstanding loan balances, tax returns, open compliance requirements, market shares, stock exchange listing, business trips, patent files and the newspaper archive. The browser saves the current session every five seconds and when you leave. When you return, the camera is back in the same place and the forklift continues its trip. A paused game stays paused. By default losing focus pauses the simulation. The [play menu](#75-years-in-15-hours) also allows visible-tab or background play. Only one tab runs a given company. Different companies can have separate active sessions.
-- The start of the month and manual saves remain independent restore points. The save format has its own version number. Version 3 puts an existing queued order first in the order list. Version 5 preserves the physical sawmill machinery across product changes. Version 6 restores supported monthly accounting and purchasing evidence. Version 7 records the two pickups under one order. A company that earned the old Christmas bonus keeps its full invoice. Loading never creates a second fee or a retrospective shipment. The [test using an earlier save](tests/save.test.cjs) checks that active orders, accounts and positions survive. An older version of the game must never automatically overwrite newer data.
+- The start of the month and manual saves remain independent restore points. The save format has its own version number. Version 3 puts an existing queued order first in the order list. Version 5 preserves the physical sawmill machinery across product changes. Version 6 restores supported monthly accounting and purchasing evidence. Version 7 links both Christmas invoices to one order. Retain the load on the departing truck and the amount already shipped for each order across reloads and tab handovers. Honor existing side-gate pickups in older saves. Split an older oversized load into normal trips without repeating a sale. A company that earned the old Christmas bonus keeps its full invoice. Loading never creates a second fee or a retrospective shipment. The [test using an earlier save](tests/save.test.cjs) checks that active orders, accounts and positions survive. An older version of the game must never automatically overwrite newer data.
 - We test growth in the browser from the first handful of workers through 200 to 2,000 employees. A shift change at a crowded gate is especially revealing. Pathfinding, scrolling and open machine windows should stay responsive even then. We use the same test scene to choose between drawn sprites, pre-rendered views and orthographic real-time 3D.
 
 ## Current browser version
@@ -1215,6 +1262,8 @@ One observation matters most in the first playtest. **Can someone work out why t
 The longer playtest spans several months, competing orders, job applications and changing interest rates. For our first coating shop we buy the adjacent lot, expand the building, sell an old press and install ventilation. This also lets us examine the relationship between tied-up capital, available cash and the signs of wealth in the office.
 
 Run the same opening with and without Hilde. With Hilde, reload before answering, check all three switches and turn off purchasing alone. Verify that only fully paid follow-ups advance the cash goal. With all switches off, leave the workshop alone for fifteen minutes. Workers may ship the opening order and the newspaper may celebrate. The player’s personal order count stays at zero. Then choose the follow-up orders yourself, change goals and reload before payment. Can the player explain which periods earned a check mark, why three profitable jobs might still leave the till short and what would make a second line affordable?
+
+For the [second-line playtest](tests/construction.py), save a can workshop with a free forming and cutting line and an unassigned toolbox order. Reload, place a table, back out, then confirm. Check the price, the shared handler and the single packing ad. Compare a delayed cart with a [vacant table](tests/retrofit-ui.py). Open the letter, return, hire the packer and [watch the first unit clear](tests/machines.py). Compare the [nine crate positions](tests/freight.py) with the order book before and after a [mixed pickup](tests/mixed-loads.test.cjs). Reload during the trip and check that each buyer pays once.
 
 Play the expansion twice, once with a new branch and once with a takeover. Reload with a shipment in transit. Follow it through partial consumption and check the saving against the outside quote. Repeat with an external buyer who pays late. Verify one opening story per company and one supply-chain story even when that shipment earns credit in two chapters.
 
