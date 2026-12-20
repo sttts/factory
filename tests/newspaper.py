@@ -1,7 +1,7 @@
 """Special editions, editorial links and quiet hours in the packed game."""
 from pathlib import Path
 import sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 from founding import department, found_company, select_language
 
@@ -253,7 +253,15 @@ def check(engine):
                 return state.month===12 && session.speed===0 && session.unreadExtra===bookmark
             }""", arg=bookmark, polling=200, timeout=12000)
             page.reload(timeout=30000)
-            page.wait_for_function('hasControl')
+            try:
+                page.wait_for_function('hasControl')
+            except PlaywrightTimeout:
+                print('Newspaper reload', engine.name, bookmark, errors, js("""()=>({
+                    selected:!!gameId, menu:games.open, warning:games.warning, protectedSlot,
+                    hidden:document.hidden, focus:document.hasFocus(), focused, playMode,
+                    pageSuspended, pending:!!pendingControl, hasControl
+                })"""))
+                raise
             assert not paper.count()
             assert js('[speed,state.month,unreadExtra]') == [0, 12, bookmark]
 
@@ -263,6 +271,16 @@ def check(engine):
         assert 'unread' in tab.get_attribute('class')
         js('setSpeed(0)')
         reload_paper(12)
+
+        # A visible reload can regain focus just after pageshow, without a second focus event.
+        js("sessionStorage.setItem('delay-focus','once')")
+        page.add_init_script("""if(sessionStorage.getItem('delay-focus')) {
+            sessionStorage.removeItem('delay-focus')
+            Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false})
+            addEventListener('pageshow',()=>requestAnimationFrame(()=>{delete document.hasFocus}),{once:true})
+        }""")
+        reload_paper(12)
+        assert js("focused && document.hasFocus() && playMode==='focus'")
         department(page, 'paper')
         assert js('issue===12') and not wire.count()
 

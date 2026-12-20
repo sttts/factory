@@ -82,9 +82,16 @@ function publishClaim(ticket) {
     return true
   } catch {
     // At quota an older ticket can still be readable. Ask the owner to release the Web Lock directly.
-    gameWatch?.postMessage({take:gameId})
+    gameWatch?.postMessage({take:gameId,ticket})
     return false
   }
+}
+
+// Both claim channels need the same storage ordering. Older broadcasts have no ticket.
+function handoverTo(ticket) {
+  releaseGame(false)
+  if(!ticket) return
+  try { localStorage.setItem(slotKey('handover'),ticket) } catch { /* The lock still transfers at quota. */ }
 }
 
 // WebKit can grant a contested lock before it delivers the previous owner's last storage write.
@@ -150,7 +157,7 @@ function requestGame(passive=!focused||document.hidden) {
     }
     const stored=publishClaim(ticket)
     return navigator.locks.request(key,async()=>{
-      if(stored&&pendingControl===ticket) await waitForReceipt(ticket)
+      if(pendingControl===ticket) await waitForReceipt(ticket)
       return acquire(stored)
     })
   }).catch(()=>{
@@ -184,7 +191,18 @@ function installHandover() {
 
   // A visibility event can follow pagehide. A cached page must not reclaim the lock it just released.
   const suspend=()=>{pageSuspended=true;focused=false;releaseGame()}
-  const resume=()=>{pageSuspended=false;visibility()}
+  const resume=()=>{
+    pageSuspended=false
+    visibility()
+
+    // On reload, focus can become observable after pageshow without another focus event.
+    // Reconcile on first paint, but never displace a different owner for a missed event.
+    if(gameId&&!focused&&!document.hidden) requestAnimationFrame(()=>{
+      if(pageSuspended||focused||document.hidden||!document.hasFocus()) return
+      focused=true
+      requestGame(true)
+    })
+  }
   window.addEventListener('blur',leave)
   window.addEventListener('focus',focus)
   window.addEventListener('pagehide',suspend)
@@ -196,8 +214,7 @@ function installHandover() {
     if(games.open&&e.key?.endsWith('-saved')) listGames()
     if(!gameId) return
     if(e.key===slotKey('control')&&hasControl&&e.newValue===readSlot('control')) {
-      releaseGame(false)
-      try { localStorage.setItem(slotKey('handover'),e.newValue) } catch { /* The lock still transfers at quota. */ }
+      handoverTo(e.newValue)
     }
 
     // The lock and the vacancy message can arrive before the last storage event, even in a hidden owner.
@@ -228,7 +245,7 @@ function installHandover() {
         }
         return
       }
-      if(e.data?.take===gameId) releaseGame(false)
+      if(e.data?.take===gameId) handoverTo(e.data.ticket)
       else if(e.data===gameId) saveLocal('resume')
     }
     setInterval(()=>{

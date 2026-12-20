@@ -41,6 +41,22 @@ def focus(page):
     page.wait_for_function('hasControl')
 
 
+def delay_handover(owner):
+    # WebKit can grant the lock before the new owner sees the last save and its receipt.
+    owner.evaluate("""()=>{
+        const write=Storage.prototype.setItem
+        const batch=[]
+        Storage.prototype.setItem=function(key,value) {
+            if(key!==slotKey('resume')&&key!==slotKey('handover')) return write.call(this,key,value)
+            batch.push([key,value])
+            if(key===slotKey('handover')) {
+                Storage.prototype.setItem=write
+                setTimeout(()=>{for(const entry of batch) write.call(localStorage,...entry)},150)
+            }
+        }
+    }""")
+
+
 def check_switch_errors(page, other):
     js = page.evaluate
     active = js('gameId')
@@ -87,9 +103,13 @@ def check_switch_errors(page, other):
     sibling = page.context.new_page()
     sibling.goto(page.url)
     choose(sibling, active)
+    previous_receipt = js("readSlot('handover')")
+    delay_handover(sibling)
     sibling.evaluate('state.money=777')
     focus(page)
     assert js('state.money===777') and not sibling.evaluate('hasControl')
+    assert js("readSlot('resume')===lastResume && readSlot('control')!==readSlot('handover')")
+    assert js("readSlot('handover')") != previous_receipt
     sibling.close()
     js("window.dispatchEvent(new Event('blur'))")
     focus(page)
@@ -306,19 +326,8 @@ def check_playback(browser, origin, errors):
 
         # A contested lock can arrive before the previous owner's storage batch. Block input until it lands.
         focus(sibling)
-        sibling.evaluate("""()=>{
-            state.money=8022
-            const write=Storage.prototype.setItem
-            const batch=[]
-            Storage.prototype.setItem=function(key,value) {
-                if(key!==slotKey('resume')&&key!==slotKey('handover')) return write.call(this,key,value)
-                batch.push([key,value])
-                if(key===slotKey('handover')) {
-                    Storage.prototype.setItem=write
-                    setTimeout(()=>{for(const entry of batch) write.call(localStorage,...entry)},150)
-                }
-            }
-        }""")
+        delay_handover(sibling)
+        sibling.evaluate('state.money=8022')
         focus(page)
         assert js("!speed && state.money===8022 && playMode==='always'")
         assert js("readSlot('resume')===lastResume && readSlot('control')===readSlot('handover')")
