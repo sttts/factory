@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Vorgemerkt · ab {0}|Queued · starts {0}|En attente · dès le {0}|In coda · dal {0}|En cola · desde el {0}|予約済み · {0}開始|已预订 · {0}开始
+Prognose bei rechtzeitiger Nachbestellung von {0}.|Forecast assumes you reorder {0} in time.|Prévision si vous recommandez à temps {0}.|Previsione se riordini in tempo {0}.|Previsión si vuelves a pedir a tiempo {0}.|{0}を適時に追加発注した場合の予測です。|预测以及时补订{0}为前提。
 Sammelladung|Mixed load|Chargement mixte|Carico misto|Carga mixta|混載|混装
 Restlieferung|Remaining load|Solde de livraison|Carico residuo|Carga restante|残りの出荷|剩余货物
 {0} geladen|{0} loaded|{0} chargés|{0} caricati|{0} cargados|{0} 積載|已装载 {0}

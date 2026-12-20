@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import found_company, prepare_shared_lines, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -395,7 +395,11 @@ def check_deal_diagrams(page):
     assert js("parseFloat($('.race-load').style.left)>parseFloat($('.race-flag').style.left)")
     js("state.strike=1;updateUI(true)")
     bubble.get_by_text('Streik').wait_for()
-    assert not bubble.locator('.race-track').count()
+    # A stoppage keeps the real progress and deadline, with no projected loading or made-up future work.
+    stopped = bubble.locator('.race-track')
+    percent = "e=>parseFloat(e.style.getPropertyValue('--done'))"
+    assert stopped.locator('.race-flag').is_visible() and stopped.evaluate(percent) == 0
+    assert not stopped.locator('.race-work,.race-load').count()
 
     # A plant-wide stoppage is not a slow station. The live bars explain potential monthly capacity.
     page.locator('[data-deal=production]').hover()
@@ -418,7 +422,6 @@ def check_deal_diagrams(page):
     holiday = page.locator('[data-deal="holiday"]')
     holiday.hover()
     bubble.locator('.race-count').wait_for()
-    percent = "e=>parseFloat(e.style.getPropertyValue('--done'))"
     assert bubble.locator('.race-track').evaluate(percent) == 50
     assert bubble.locator('.task-mode').inner_text() == 'Läuft automatisch'
     holiday.click()
@@ -461,7 +464,8 @@ def check_order_stock(page):
     rows = bubble.locator('.lot-outlook .load-race')
     rows.last.wait_for()
     assert rows.count() == 2 and 'Material fehlt' not in bubble.inner_text()
-    assert '72 / 120 verladen' in rows.first.inner_text() and '84 Stück · Beginn' in rows.last.inner_text()
+    assert '72 / 120 verladen' in rows.first.inner_text() and '84 × Blechdosen' in rows.last.inner_text()
+    assert 'Vorgemerkt · ab ' + js("lotDate($('#counter').deal.lots[1].race.start)") in rows.last.inner_text()
     assert counter.locator('small time:visible').count() == 2
     assert '12 × Weißblech' in bubble.locator('.lot-stock.short').inner_text()
     assert 'Aktiver Auftrag' in counter.get_attribute('aria-description') and 'Folgeauftrag' in counter.get_attribute('aria-description')
@@ -471,7 +475,8 @@ def check_order_stock(page):
         const [a,b]=$('#counter').deal.lots
         const marks=[...document.querySelectorAll('#buttonHelp .race-load')].map(e=>parseFloat(e.style.left))
         return a.buy===0&&b.buy===12&&a.race.load<b.race.start&&b.race.start<b.race.load&&
-          Math.abs(marks[0]/marks[1]-a.race.load/b.race.load)<.001
+          [...document.querySelectorAll('#buttonHelp .race-track')].every(e=>e.style.getPropertyValue('--today')==='30%')&&
+          Math.abs((marks[0]-30)/(marks[1]-30)-a.race.load/b.race.load)<.001
     }""")
 
     # Changing a deadline rescales both tracks without moving the active bar. A paid lorry clears the shortage.
@@ -486,6 +491,70 @@ def check_order_stock(page):
     assert '12 × Weißblech' in bubble.locator('.lot-stock.inbound').inner_text()
     assert 'Nachbestellen' not in counter.get_attribute('aria-description')
     page.mouse.move(5, 5)
+
+
+def check_parallel_strip(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 850})
+    prepare_shared_lines(page, side=2)
+    js("""() => {
+        panels.replaceChildren()
+        state.delivered=12
+        const l=state.lines[0]
+        Object.assign(l,{spot:false,due:3,remaining:12})
+        logFloorWork(state,0)
+        state.floorLog.rates[l.id].points=Array.from({length:12},(_,i)=>i%2)
+        const q=state.orderQueue[0]
+        Object.assign(q,{spot:false,due:state.job.due,routeLine:0})
+        updateUI(true)
+    }""")
+    before = js('serialize(state)')
+    tile = page.locator('#counter')
+    assert '2 aktiv · 1 vorgemerkt' in tile.inner_text()
+    assert tile.locator('[data-track] u:visible').count() == 2 and tile.locator(':scope > i').is_hidden()
+    assert tile.evaluate("""b=>{
+        const cells=[...b.querySelectorAll('[data-track]')]
+        const [main,side]=b.deal.lots
+        return main.race.load!=null&&side.race.load!=null&&main.race.load!==side.race.load&&
+            [main,side].every((lot,i)=>{
+                const cell=cells[i]
+                return +cell.dataset.track===lot.track&&+cell.dataset.lot===lot.entry.order.lotId&&
+                    cell.innerText.includes(lotDate(lot.race.load,true))&&
+                    Math.abs(parseFloat(cell.style.getPropertyValue('--point'))-100*lot.work/lot.duration)<.01&&
+                    cell.style.getPropertyValue('--left')===dealGauge(lot).width
+            })
+    }""")
+    tile.hover()
+    groups = page.locator('#buttonHelp .lot-group')
+    groups.last.wait_for()
+    assert groups.count() == 2
+    assert groups.locator('.lane-tag').all_inner_texts() == ['H', '1']
+    assert groups.first.locator('.lot-lane .lot-due').count() == 1
+    assert groups.first.locator('.load-race .lot-due').count() == 0
+    assert '12 / 120 verladen' in groups.first.inner_text() and '6 / 18 verpackt' in groups.last.inner_text()
+    assert groups.first.locator('.race-complete > i').count() == 2
+    assert groups.last.locator('.race-complete > i').count() == 1
+    assert groups.first.locator('[data-stage=queued] .race-work > i:not(.race-late-work)').count() == 6
+    assert js('serialize(state)') == before
+
+    # Changing the fixed line while the pointer stays put preserves both active estimates.
+    dates = tile.locator('time:visible').all_inner_texts()
+    assert js("() => {const ok=assignOrderLine(state,state.orderQueue[0],1);updateUI(true);return ok}")
+    groups.last.locator('[data-stage=queued]').wait_for()
+    assert not groups.first.locator('[data-stage=queued]').count()
+    assert groups.last.locator('.lot-lane .lot-due').count() == 0
+    assert groups.last.locator('.load-race .lot-due').count() == 2
+    assert tile.locator('time:visible').all_inner_texts() == dates
+
+    # Keyboard focus opens the same forecast. The entire tile routes to the ordinary book.
+    page.mouse.move(4, 5)
+    page.locator('[data-deal=purchase]').focus()
+    page.keyboard.press('Shift+Tab')
+    groups.last.locator('[data-stage=queued]').wait_for()
+    assert js("document.activeElement===$('#counter')&&hint.mode==='focus'")
+    page.keyboard.press('Enter')
+    assert page.locator('#win-order').is_visible()
+    page.keyboard.press('Escape')
 
 
 def check_queue_forecast(page):
@@ -841,6 +910,7 @@ def check(engine):
         check_supply_clocks(page)
         check_deal_diagrams(page)
         check_order_stock(page)
+        check_parallel_strip(page)
         check_queue_forecast(page)
         check_tender_card(page)
         check_research(page)

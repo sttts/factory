@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import acknowledge_party, department, found_company, select_language
+from founding import acknowledge_party, department, found_company, prepare_shared_lines, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -569,6 +569,27 @@ def check(engine):
             assert js("!$('#dealPreview') && !helpBubble.isConnected && !panels.childElementCount")
             tap('#earlierDeals')
             page.wait_for_function("!$('#earlierDeals').hasAttribute('data-alert') && $('#deals').scrollLeft===0")
+
+            # A parallel plant has independent bars, even on the smallest phone. Holding either opens one preview.
+            prepare_shared_lines(page)
+            js("""panels.replaceChildren();updateUI(true);$('#deals').scrollLeft=0""")
+            for width in (320, 360, 390):
+                resize(width, 480 if width == 320 else 790)
+                tile = page.locator('#counter')
+                assert tile.locator('[data-track] u:visible').count() == 2
+                assert tile.evaluate("""b=>[...b.querySelectorAll('strong,b,em')].every(e=>e.clientWidth>=e.scrollWidth-1)
+                    && b.getBoundingClientRect().right<$('[data-deal=production]').getBoundingClientRect().left"""), width
+                before = js('serialize(state)')
+                touch('touchStart', point('order'))
+                page.wait_for_selector('#dealPreview[data-parallel]')
+                assert page.locator('#dealPreview [data-track] u:visible').count() == 2
+                assert page.locator('#buttonHelp .lot-group [data-stage=queued]').count() == 1
+                assert js("""helpBubble.getBoundingClientRect().bottom<$('#dealPreview').getBoundingClientRect().top
+                    &&helpBubble.clientWidth>=helpBubble.scrollWidth"""), width
+                touch('touchEnd', [])
+                assert js('serialize(state)') == before
+            tap('#counter [data-track="1"]')
+            assert page.locator('#win-order').is_visible() and not page.locator('#dealPreview').count()
 
         assert not errors, errors[:2]
         print(engine.name, 'touch OK')
