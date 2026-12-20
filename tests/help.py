@@ -48,7 +48,8 @@ def check(engine):
         page.locator('#backToMenu').click()
         page.locator('#newCompany').click()
         hover('#register', 'erste Schicht')
-        found_company(page)
+        # Keep mouse input through the hover checks, even on a touch-capable desktop.
+        found_company(page, touch=False)
         js('setSpeed(0);state=startShift(state.identity);panels.replaceChildren();updateUI(true)')
 
         # Hovering a single segment previews all live shares without shifting the controls.
@@ -266,7 +267,7 @@ def check(engine):
         # A localized hint explains the effect, even on an unavailable action.
         for code, text in [('en', 'Compare rates'), ('fr', 'taux'), ('it', 'tassi'), ('es', 'tipos'),
                            ('ja', '利率'), ('zh', '利率'), ('de', 'Zinsen')]:
-            select_language(page, code)
+            select_language(page, code, touch=False)
             page.mouse.move(350, 370)
             hover('header [data-panel=bank]', text)
         page.keyboard.press('Escape')

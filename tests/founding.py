@@ -1,25 +1,26 @@
 """Use the player-facing company register and game menu."""
 
 
-def press(button):
+def press(button, *, touch=None):
     # WebKit and Firefox can emulate touch while reporting zero maxTouchPoints.
-    touch = button.page.evaluate("matchMedia('(pointer: coarse)').matches")
+    if touch is None:
+        touch = button.page.evaluate("matchMedia('(pointer: coarse)').matches")
     (button.tap if touch else button.click)()
 
 
-def found_company(page, director='Greta Dorn', company='Blech & Co.'):
+def found_company(page, director='Greta Dorn', company='Blech & Co.', *, touch=None):
     if page.locator('#games.splash[open]').is_visible() and not page.locator('#registry').is_visible():
-        press(page.locator('#newCompany'))
+        press(page.locator('#newCompany'), touch=touch)
     page.locator('#directorName').fill(director)
     page.locator('#companyName').fill(company)
     founding = page.evaluate('registry.founding')
-    press(page.locator('#register'))
+    press(page.locator('#register'), touch=touch)
     page.locator('#registry').wait_for(state='hidden')
     if founding:
         prompt = page.locator('#firstDesk[open]')
         prompt.wait_for()
         assert prompt.locator('#askHilde').is_enabled()
-        press(prompt.locator('#runMyself'))
+        press(prompt.locator('#runMyself'), touch=touch)
         assert not page.locator('#firstDesk').is_visible()
 
 
@@ -64,10 +65,10 @@ def acknowledge_party(page, *, touch=False):
         assert party.is_hidden()
 
 
-def select_language(page, code):
-    press(page.locator('#gameMenu'))
+def select_language(page, code, *, touch=None):
+    press(page.locator('#gameMenu'), touch=touch)
     page.locator('#language').select_option(code)
-    press(page.locator('#leaveGames'))
+    press(page.locator('#leaveGames'), touch=touch)
 
 
 def toggle_audio(page):
