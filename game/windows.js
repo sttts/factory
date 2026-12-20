@@ -567,6 +567,7 @@ function paperPanel(s,win={}) {
   const insert=editionInsert(s,win,n.month)
   const extra=frontEdition(s.editions?.pages[win.extraPage],n.month)
   const support=globalThis.paperSupport?.(win,n,s.month===n.month&&!n.extra&&!extra)
+  const advert=memoryAdvert(s,n)||'<div class="advert"><small>ANZEIGE</small>'+printedAdvert(n)+'</div>'
   return paperHeading(n.month,extra,win.bundle)+insert+
     '<div class="folio-actions">'+button('‹ Älter','older',n.month===0)+button('Heute','today',n.month===s.month)+button('Neuer ›','newer',n.month===s.month)+link('Chronik','archive')+link('Kiosk · Lotto','kiosk')+'</div>'+
     '<div class="news-columns"><article><h3>'+n.headline+'</h3>'+
@@ -576,10 +577,10 @@ function paperPanel(s,win={}) {
     (lucky?'':report)+(n.identity?'<div class="imprint">'+companyLabel(n.identity)+' · '+properName(n.identity.directorName)+'</div>':'')+
     (n.author?'<aside>'+personnelFace(n.author)+'<b>Aus dem Werk</b>'+paragraph(n.author.name+' · '+n.author.job+' · Grundlohn '+unitMark(n.author.wage)+paperTrend(n.author.wage,wage,unitMark))+'</aside>':'')+
     '<h4>Lokales</h4>'+(n.town?paragraph(n.town)+link('Rathaus','mayor'):'')+paragraph(n.humor)+localMailbox(n)+(s.chronicle?diaryLetter(s,n):'')+memoryColumn(n,s)+financialColumn(s,n,previous?.finance)+'</article>'+
-    '<article>'+(support?.column||'')+labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
+    '<article><div class="paper-ad-space">'+(support?.column||'')+advert+'</div>'+
+    labColumn(n,previous)+'<h4>Geld & Handel</h4>'+official('bank',n.rate<5)+creditColumn(n,previous?.finance,order)+
     row('Marktzins',percent('rate'))+row('Nachfrage',percent('demand'))+group(link('Einkauf','market'),link('Hausbank','bank'))+
-    (n.column?printColumn(s,n):'')+brandColumn(n)+(memoryAdvert(s,n)||'<div class="advert"><small>ANZEIGE</small>'+
-      printedAdvert(n)+'</div>')+
+    (n.column?printColumn(s,n):'')+brandColumn(n)+
     '</article></div>'+link('Prüfbericht','audit')
 }
 let personSerial=null, staffJob='', staffSort='Eintritt', fireSerial=null
