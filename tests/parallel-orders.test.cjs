@@ -245,3 +245,31 @@ test('the last pallet waits for a new truck and an old mixed backlog needs sever
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
+
+test('a loaded railway wagon waits for the siding across reload without restarting production',()=>{
+  const flags=model(`
+    let s=startShift()
+    s.skills.push(35)
+    grantTechnology(s,railTech)
+    s.purchase=s.job=null
+    s.money=50000
+    installBuilding(s,footprint('finish-vehicle',8,8,0))
+    const o=marketLot(s,35)
+    startJob(s,o)
+    s.delivered=o.qty
+    for(const p of activeStations(s)) p.made=o.qty
+    s.outbound={product:35,delivery:'rail',duration:8,remaining:4}
+    const missing=orderOutlook(s).get(s.job)
+    if(!buildRail(s)) throw Error('rail')
+    s=deserialize(serialize(s))
+    s.posts[7]=null
+    const plan=orderOutlook(s).get(s.job)
+    ship(s,3)
+    const held=s.outbound.remaining===4&&!s.deliveries
+    s.time=s.rail.buildUntil
+    ship(s,2)
+    ;[missing.load===null,missing.issue==='Fehlt · Gleisanschluss',plan.load===s.time+2,
+      held,!s.outbound,s.deliveries===1,s.totalSales===o.qty]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
