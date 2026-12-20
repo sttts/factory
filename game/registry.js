@@ -149,12 +149,20 @@ function showLayouts(product) {
   row.innerHTML=foundingLayouts.map(({name},i)=>
     '<label><input type="radio" name="hallPlan" value="'+i+'"'+(i===selected?' checked':'')+'>'+
     '<canvas aria-hidden="true" width="660" height="408"></canvas><span>'+tr(name)+'</span></label>').join('')
-  const initial=startShift(null,product)
-  row.querySelectorAll('canvas').forEach((canvas,i)=>{
+
+  // Let the register paint first. A branch or language change replaces the canvases.
+  const canvases=row.querySelectorAll('canvas')
+  let initial
+  function drawNext(i) {
+    const canvas=canvases[i]
+    if(!registry.open||!registry.founding||!canvas.isConnected) return
+    initial??=startShift(null,product)
     const preview=structuredClone(initial)
     arrangeWorkshop(preview,i)
     layoutPreview(canvas,preview,foundingLayouts[i])
-  })
+    if(i+1<canvases.length) requestAnimationFrame(()=>drawNext(i+1))
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(()=>drawNext(0)))
 }
 
 function labelIndustries() {

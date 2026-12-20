@@ -235,11 +235,39 @@ def check_title_menu(page):
     page.close()
 
 
+def check_layout_previews(page):
+    # Cancel and switch branches within one turn. Only the last set of plans may be painted.
+    probe = page.evaluate_handle("""() => {
+        const canvases=()=>[...document.querySelectorAll('#hallLayouts canvas')]
+        const painted=c=>c.getContext('2d').getImageData(0,c.height/2,c.width,1).data.some(value=>value)
+        $('#newCompany').click()
+        const discarded=canvases()
+        $('#registrySecondary').click()
+        $('#newCompany').click()
+        $('#hallLayouts input[value="2"]').click()
+        discarded.push(...canvases())
+        $('#industries input[value="9"]').click()
+        const current=canvases()
+        let ready
+        requestAnimationFrame(()=>{
+            ready=registry.open && registryForm.elements.hallPlan.value==='2' &&
+                current.length===3 && !current.some(painted)
+        })
+        return ()=>current.every(painted) && {ready,obsolete:discarded.some(painted)}
+    }""")
+    result = page.wait_for_function('check=>check()', arg=probe).json_value()
+    probe.dispose()
+    assert result == {'ready': True, 'obsolete': False}, result
+    page.locator('#registrySecondary').tap()
+    assert page.evaluate('!gameEntries().length')
+
+
 def check_first_desk(browser):
     # A pending answer survives a reload, without a second order or a running clock.
     page = browser.new_page(viewport={'width': 360, 'height': 740}, has_touch=True, locale='de-DE')
     page.set_default_timeout(6500)
     page.goto(url, timeout=30000)
+    check_layout_previews(page)
     page.locator('#newCompany').tap()
     page.locator('#directorName').fill('Greta Dorn')
     page.locator('#companyName').fill('Dorn & Co.')
