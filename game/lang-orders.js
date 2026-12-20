@@ -1,6 +1,10 @@
 'use strict'
 
 registerLocale(`
+Verladeprognose|Loading forecast|Prévision de chargement|Previsione di carico|Previsión de carga|積み込み予測|装货预测
++{0} im Auftragsbuch|+{0} in the order book|+{0} dans le carnet de commandes|+{0} nel registro ordini|+{0} en el libro de pedidos|ほか{0}件は受注台帳で確認|另有 {0} 笔订单，详见订单簿
+Geschätzt|Estimated|Estimation|Stima|Estimación|見込み|预计
+Nur bei rechtzeitiger Nachbestellung|Assumes timely restocking|Si le réassort arrive à temps|Se i rifornimenti arrivano in tempo|Si se repone el material a tiempo|期限内の補充が前提です|须及时补货才能按预计日期装货
 Öffne eine Anfrage für Kosten und Preise. Erst mit der Annahme läuft die Lieferfrist.|Open an enquiry to see costs and prices. The deadline starts when you accept.|Ouvrez une demande pour voir coûts et prix. Le délai court dès l’acceptation.|Apri una richiesta per vedere costi e prezzi. Il termine decorre dall’accettazione.|Abre una solicitud para ver costes y precios. El plazo empieza al aceptarla.|引き合いを開くと費用と価格を確認できます。受注すると納期のカウントが始まります。|点开询价可查看成本和价格。接单后才开始计算交货期限。
 Trotzdem annehmen|Accept anyway|Accepter malgré tout|Accetta comunque|Aceptar de todos modos|承知の上で受注|仍然接单
 Direkt produzierbar|Ready to produce|Production possible|Produzione disponibile|Listos para fabricar|生産設備あり|可直接生产

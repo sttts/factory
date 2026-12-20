@@ -34,8 +34,8 @@ test('the order hover assigns stock and paid deliveries once, even when the dead
     selectOrder(s,{name:'Erika',product:0,qty:84,price:3,due:5})
     const read=()=>orderSummary(s,orderEntries(s))
     const snapshot=()=>{
-      const {entry,supply}=read()
-      return [entry.stage,...supply.map(r=>[r.position,r.buy,r.incoming])]
+      const {entry,lots}=read()
+      return [entry.stage,...lots.map(r=>[s.orderQueue.indexOf(r.entry.order)+1,r.buy,r.incoming])]
     }
     const early=snapshot()
     s.orderQueue[0].due=14
@@ -50,16 +50,46 @@ test('the order hover assigns stock and paid deliveries once, even when the dead
     selectOrder(s,{name:'Gustav',product:0,qty:30,price:3,due:16})
     const more=snapshot()
     s.autoBuy=true
-    ;({early,late,paid,split,more,automatic:read().supply})
+    ;({early,late,paid,split,more,automatic:snapshot()})
   `)
   assert.deepEqual(structuredClone(result),{
     early:['queued',[0,0,0],[1,12,0]],
     late:['active',[0,0,0],[1,12,0]],
     paid:['active',[0,0,0],[1,0,12]],
     split:['active',[0,0,6],[1,78,6]],
-    more:['active',[0,0,0],[2,30,0]],
-    automatic:undefined
+    more:['active',[0,0,0],[1,0,12],[2,30,0]],
+    automatic:['active',[0,0,0],[1,0,12],[2,30,0]]
   })
+})
+
+test('one timeline per signed lot assumes timely replenishment without changing stock or purchasing',()=>{
+  const result=model(`
+    const s=startShift()
+    s.purchase=null
+    s.stock[0]=18
+    s.skills.push(1)
+    selectOrder(s,{name:'Erika',product:1,qty:60,price:8,due:3})
+    selectOrder(s,{name:'Gustav',product:0,qty:24,price:5,due:14})
+    const before=serialize(s)
+    const read=()=>orderSummary(s,orderEntries(s)).lots
+    const lots=read()
+    const dates=rows=>rows.map(l=>l.race.load)
+    const unchanged=serialize(s)===before&&scheduleOrders(s).get(s.job).issue==='Material fehlt'
+    s.autoBuy=true
+    const automatic=dates(read())
+    s.autoBuy=false
+    s.stock[0]=144
+    s.stock[1]=60
+    const supplied=dates(read())
+    s.strike=1
+    ;({unchanged,loads:dates(lots),automatic,supplied,missing:lots.map(l=>l.buy),
+      ordered:lots.every((l,i)=>l.race.load!=null&&(!i||l.race.start>=lots[i-1].race.load)),
+      blocked:read().every(l=>l.race.load===null&&l.issue==='Streik')})
+  `)
+  assert.ok(result.unchanged&&result.ordered&&result.blocked)
+  assert.deepEqual([...result.missing],[102,60,24])
+  assert.deepEqual(result.loads,result.automatic)
+  assert.deepEqual(result.loads,result.supplied)
 })
 
 test('one summary tracks the nearest deadline while bids and spot lots remain available',()=>{

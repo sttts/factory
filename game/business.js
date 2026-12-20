@@ -56,6 +56,14 @@ function sideLoadPlan(s,line) {
     gate+=Math.max(0,9-load.elapsed)
     if(load.line===line.id) return {load:s.time+gate/secondsPerDay}
   }
+
+  // A line waiting for blanks can use its planned pace until it has production samples again.
+  if(line.state==='Material fehlt'&&line.remaining) {
+    const issue=routeIssue(s,line,line.product)
+    if(issue) return {issue}
+    const pace=routePace(s,line,line.product)
+    return {load:s.time+Math.max(gate/secondsPerDay,line.remaining*MONTH/pace.rate)+pace.load}
+  }
   const rate=s.floorLog?.rates[line.id]
   if(!rate||rate.product!==line.product||!line.remaining||rate.points.length<12) return {issue:'Noch keine Messung'}
   const count=rate.points.reduce((sum,n)=>sum+n,0)
@@ -82,11 +90,11 @@ function deliveryRace(s,o,plan,openEnded=false) {
 
 // Use the same loading forecast as the production desk. Missing measurements are not a zero-day promise.
 function orderClock(s,entry,plan) {
-  const race=deliveryRace(s,entry.order,plan)
-  const work=race?.load==null?null:motionSeconds(Math.max(0,plan.load-s.time))
+  const race=deliveryRace(s,entry.order,plan,true)
+  const work=race.load==null||entry.left===null?null:motionSeconds(Math.max(0,plan.load-s.time))
   const margin=work==null?null:entry.left-work
   return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,race,
-    uncertain:race?.risk==='tight',issue:plan.issue}
+    uncertain:race.risk==='tight',issue:plan.issue}
 }
 
 // Estimate the first 24 units against the Christmas deadline, without changing the signed order.
@@ -103,37 +111,43 @@ function bonusClock(s,item) {
   if(entry) Object.assign(item,{entry},orderClock(s,entry,entry.plan))
 }
 
-// A later lot inherits an earlier delay. Show the lot that actually needs a purchase.
-function orderSupplyRows(s,plans,first) {
-  if(first?.entry.line||!s.orderQueue.length&&!first?.issue) return
-  if(first?.issue&&!['Material fehlt','Einkaufsautomatik aus'].includes(first.issue)) return
-  if(s.autoBuy||supervision(s,0,'buying')) return
-  const next=s.orderQueue.find(o=>plans.get(o).buy)||s.orderQueue[0]
-  return [s.job,next].filter(Boolean).map(order=>{
-    const {buy,incoming}=plans.get(order)
-    return {product:order.product,qty:order.qty,position:s.orderQueue.indexOf(order)+1,buy,incoming}
-  })
+// Both order views forecast signed work on the same assumption. This never authorizes a purchase.
+function orderOutlook(s,swaps) {
+  const plans=scheduleOrders(s,s.orderQueue,swaps,{timelySupply:true})
+  const replenished=new Set()
+  for(const [order,plan] of plans) {
+    // A repeat on the same line also relies on earlier purchases arriving in time.
+    const track=plan.track??order.id
+    if(plan.buy||plan.inputs?.issue) replenished.add(track)
+    plan.assumesSupply=replenished.has(track)
+  }
+  for(const pickup of s.freight||[]) {
+    const line=s.lines.find(l=>l.id===pickup.line)
+    if(line) plans.set(pickup,sideLoadPlan(s,line))
+  }
+  return plans
 }
 
-// Rank actionable work by spare time. Keep a clock for jobs with no measurement yet.
+// Keep every lot in production order. A later alarm must never move the active lot's marker.
 function orderSummary(s,entries) {
   const item={key:'order',title:'Aufträge',panel:'order',left:null}
   const saved=s.proposals?.length||0
   if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Kundenanfragen',ready:true}
-  const plans=scheduleOrders(s)
+  const plans=orderOutlook(s),lots=[]
   let first
   const urgency=c=>c.margin===null?0:c.margin<=0?2:c.uncertain||c.margin<=motionSeconds(3)?1:0
   for(const entry of entries) {
+    const plan=plans.get(entry.order)||{}
+    const clock={...orderClock(s,entry,plan),entry,buy:plan.buy||0,incoming:plan.incoming||0,
+      parts:plan.inputs?.issue?plan.inputs.components.filter(c=>c.left&&!c.make):[]}
+    lots.push(clock)
     if(entry.left===null) continue
-    const l=entry.line&&s.lines.find(line=>line.id===entry.line)
-    const plan=l?sideLoadPlan(s,l):plans.get(entry.order)||{}
-    const clock=orderClock(s,entry,plan)
 
     // When multiple deliveries will miss, rescue the one whose contract expires first.
-    if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first={...clock,entry}
+    if(!first||urgency(clock)>urgency(first)||urgency(clock)===urgency(first)&&clock.left<first.left) first=clock
   }
   const queued=s.orderQueue.length
-  return {...item,entry:entries[0],...first,supply:orderSupplyRows(s,plans,first),
+  return {...item,...(first||lots[0]),lots,
     detail:(entries.length-queued)+' aktiv · '+(!queued&&saved?saved+' Vorhaben':queued+' vorgemerkt')}
 }
 

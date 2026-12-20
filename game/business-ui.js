@@ -261,56 +261,99 @@ function supplyDiagram(s,item,host) {
   host.firstElementChild.stockKey=key
 }
 
-// The illustrated hover and the spoken description name the same order and the same uncovered quantity.
-function orderSupplyLabel({product,qty,position,buy,incoming}) {
-  const lot=products[product]
-  const stage=position?tr('Folgeauftrag')+(position>1?' '+position:''):tr('Aktiver Auftrag')
-  const title=stage+' · '+qty+' × '+tr(lot.name)
-  const material=tr(lot.material)
-  const note=buy?'! '+tr('Nachbestellen')+' · '+buy+' × '+material:
-    incoming?'↗ '+tr('Unterwegs')+' · '+incoming+' × '+material:'✓ '+material+' · '+tr('Bedarf gedeckt')
-  return [title,note]
+// The factory calendar has thirty days even in February. Localize the month without rolling day 30 into March.
+const orderMonths=new Map()
+function lotDate(day,compact=false) {
+  const d=day%MONTH+1,m=(10+Math.floor(day/MONTH))%12+1
+  if(compact) return ['en','ja','zh'].includes(language)?m+'/'+d:d+'.'+m+'.'
+  const key=language+m
+  if(!orderMonths.has(key)) {
+    const format=new Intl.DateTimeFormat(languageTags[language],{day:'numeric',month:'short',timeZone:'UTC'})
+    orderMonths.set(key,format.formatToParts(Date.UTC(2000,m-1,1)).map(p=>p.type==='day'?'#':p.value).join(''))
+  }
+  return orderMonths.get(key).replace('#',d)
 }
 
-function orderSupplyDiagram(rows) {
-  return rows.map(row=>{
-    const [title,note]=orderSupplyLabel(row)
-    const tone=row.buy?'short':row.incoming?'inbound':'covered'
-    return '<div class="lot-stock '+tone+'">'+sampleImage(row.product,false)+
-      '<span>'+title+'<strong>'+note+'</strong></span></div>'
-  }).join('')
+function lotHeading({entry,product,race}) {
+  const {order,stage,done,line}=entry
+  const name=tr(products[product].name)
+  const detail=stage==='queued'?tr('{0} Stück').replace('{0}',order.qty)+
+    (race.load==null?'':' · '+tr('Beginn')+' '+lotDate(race.start)):
+    tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
+  return '<div class="lot-heading">'+sampleImage(product,false)+'<div><strong>'+name+'</strong>'+
+    '<small>'+(line?tr('Linie '+line)+' · ':'')+detail+'</small></div></div>'
 }
 
-// Use the very order that won the urgency comparison, even if it is waiting on a different line.
+// One to three days of spare time leave little room for a setback.
+function lotTone(race) {
+  return race.risk==='early'&&race.gap<=3?'tight':race.risk
+}
+
+// Every marker uses the same today-to-last-event scale. A spot sale has no contractual flag.
+function lotTimeline(lot,end) {
+  const {race,product,issue}=lot
+  const {due,load,gap}=race
+  const result=load===null?tr(issue||'Prognose offen'):gap===null?tr('Ohne Lieferfrist'):raceOutcome(gap)
+  const flag=due===null?'':'<span>'+deliveryFlag()+tr('Frist')+' <b>'+lotDate(due)+'</b></span>'
+  const estimate=load===null?'':'<span>'+tr('Geschätzt')+' <b>'+lotDate(load)+'</b></span>'
+  return '<section class="load-race '+lotTone(race)+'"><div class="lot-header">'+lotHeading(lot)+
+    '<b class="race-margin">'+result+'</b></div><div class="lot-dates">'+estimate+flag+'</div>'+
+    (load===null?'':loadingTrack(product,race,0,end))+'</section>'
+}
+
+// Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
+function lotSupplies(lots) {
+  const missing=new Map(),paid=new Map()
+  const add=(list,name,qty,id)=>{
+    if(!qty) return
+    const row=list.get(name)||{name,id,qty:0}
+    row.qty+=qty
+    list.set(name,row)
+  }
+  for(const {product,buy,incoming,parts} of lots) {
+    add(missing,products[product].material,buy,product)
+    add(paid,products[product].material,incoming,product)
+    for(const {type,left} of parts) add(missing,departments[type][3],left)
+  }
+  const short=missing.size>0
+  const materials=[...(short?missing:paid).values()]
+  const heading=short?'Nur bei rechtzeitiger Nachbestellung':paid.size?'Unterwegs':'Bedarf gedeckt'
+  const icon=short?'!':paid.size?'↗':'✓'
+  const rows=materials.slice(0,3).map(({name,id,qty})=>'<span>'+(id==null?'':sampleImage(id,true))+qty+' × '+tr(name)+'</span>')
+  if(materials.length>3) rows.push('<span>+'+(materials.length-3)+'</span>')
+  return '<div class="lot-stock '+(short?'short':paid.size?'inbound':'covered')+'"><strong>'+
+    '<i>'+icon+'</i>'+tr(heading)+'</strong>'+rows.join('')+'</div>'
+}
+
 function orderDiagram(s,item) {
-  const {entry,race,margin,product}=item
-  const lanes=item.key==='order'&&s.lines.length?orderEntries(s).filter(e=>e.stage!=='queued'):[]
-  const summary=lanes.length?'<div class="order-lanes">'+lanes.slice(0,4).map(e=>
-    '<span>'+laneBadge(e.line||0)+' '+tr(products[e.order.product].name)+' '+e.done+' / '+e.order.qty+'</span>').join('')+
-    (lanes.length>4?'+'+(lanes.length-4):'')+'</div>':''
-  const stock=summary+(item.supply?orderSupplyDiagram(item.supply):'')
+  const {entry,race,margin,product,lots}=item
+  if(lots?.length) {
+    // Reserve room for the enlarged phone tile. Very long queues remain available in the book.
+    const height=innerHeight-($('#deals').icons?264:206)
+    const dense=lots.length*103>height
+    const shown=lots.slice(0,Math.max(1,Math.floor(height/74)))
+    const more=lots.length-shown.length
+    const end=Math.max(...shown.map(l=>Math.max(l.race.due,l.race.load)))
+    const today=tr('Heute')+' · '+lotDate(Math.floor(s.time))
+    return '<div class="lot-outlook'+(dense?' dense':'')+'"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong>'+today+'</div>'+
+      shown.map(lot=>lotTimeline(lot,end)).join('')+(more?'<small>'+tr('+{0} im Auftragsbuch').replace('{0}',more)+'</small>':'')+
+      lotSupplies(lots)+'</div>'
+  }
   if(race?.load!=null) {
     const clock=dealClock(Math.abs(margin))
     const result=margin<=0?'! '+tr('Verzug')+' '+clock:
       race.risk==='tight'?'! '+tr('Frist gefährdet'):'✓ '+tr('Zeitpuffer')+' '+clock
     const progress=lotProgress(entry.order,entry.done,!!entry.line)
-    const title=item.key==='holiday'?'★ '+tr('Weihnachts-Eilauftrag')+' · +32 M':tr(products[product].name)
-    const heading=race.start>race.now?entry.order.qty+' × '+title:title
-    return '<section class="load-race '+race.risk+'"><strong>'+heading+'</strong>'+raceHeading(race,progress)+
+    const title='★ '+tr('Weihnachts-Eilauftrag')+' · +32 M'
+    return '<section class="load-race '+race.risk+'"><strong>'+title+'</strong>'+raceHeading(race,progress)+
       loadingTrack(product,race,progress.percent)+
-      '<b class="race-margin">'+result+'</b></section>'+stock
+      '<b class="race-margin">'+result+'</b></section>'
   }
-
-  if(stock) return stock
   if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachts-Eilauftrag'),tr('Prognose offen'))
-
-  // Open-market sales have no deadline. A blocked job has no credible finish date.
   const offer=entry?.order||s.proposals?.[0]
   if(!offer) return dealFigure(toolMark('fleet'),tr('Keine Aufträge'))
   const id=offer.product
-  const status=entry?.stage==='pickup'?'Wartet auf Abholung':offer.spot?'Freier Markt':'Prognose offen'
-  const reason=entry?item.issue||status:'Unverbindlich'
-  return dealFigure(sampleImage(id,false),tr(products[id].name),tr(reason))
+  return dealFigure(sampleImage(id,false),tr(products[id].name),tr(entry?item.issue||'Prognose offen':'Unverbindlich'))
 }
 
 function dealFigure(art,name,note='') {
@@ -480,8 +523,54 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   return summary.filter(Boolean).join(' · ')
 }
 
+// The order button stays a single target. Rebuild its pictures only when a visible value changes.
+function renderOrderTile(btn,{lots,detail},clock) {
+  const first=lots[0],single=lots.length===1
+  const stamp=[language,year(state),detail,first.entry.done,...lots.map(l=>[l.product,l.entry.order.qty,
+    l.race.load,l.race.due,l.race.risk,l.issue,l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
+  const text=btn.querySelector('small')
+  if(text.stamp!==stamp) {
+    text.stamp=stamp
+    const dates=lots.slice(0,3).map(({race,product,entry})=>{
+      const {load}=race
+      const progress=single?'<span>'+entry.done+' / '+entry.order.qty+'</span>':''
+      const estimate=load==null?'—':'<time>≈ '+lotDate(load)+'</time><time>≈ '+lotDate(load,true)+'</time>'
+      return '<em class="'+lotTone(race)+'">'+sampleImage(product,false)+progress+estimate+'</em>'
+    })
+    const extra=n=>lots.length>n?'<sub>+'+(lots.length-n)+'</sub>':''
+    text.innerHTML=dates.join('')+extra(2)+extra(3)
+    setLabel(btn.querySelector('strong'),tr('Aufträge'))
+    btn.dataset.lots=String(Math.min(4,lots.length))
+    btn.lotDescription=lots.map(({entry,product,race,issue,buy,incoming,parts})=>{
+      const article=products[product]
+      const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
+      const facts=[tr(status),entry.order.qty+' × '+tr(article.name)]
+      facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
+      if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
+      if(buy||incoming) facts.push(tr(buy?'Nachbestellen':'Unterwegs')+' · '+(buy||incoming)+' × '+tr(article.material))
+      for(const p of parts) facts.push(tr('Nachbestellen')+' · '+p.left+' × '+tr(departments[p.type][3]))
+      return facts.join(' · ')
+    }).join('\n')
+  }
+  const count=btn.querySelector('b')
+  if(single) delete count.dataset.compact
+  else {
+    const active=lots.filter(l=>l.entry.stage!=='queued').length
+    const compact=tr(active+' aktiv')+(active<lots.length?' +'+(lots.length-active):'')
+    if(count.dataset.compact!==compact) count.dataset.compact=compact
+  }
+  setLabel(count,single?clock:tr(detail))
+  return tr('Aufträge')+' · '+tr(detail)+'\n'+btn.lotDescription
+}
+
 function renderDealLabel(btn,item,clock) {
   const {key,title,detail,left}=item
+  if(item.lots?.length) return renderOrderTile(btn,item,clock)
+  if(btn.dataset.lots) {
+    delete btn.dataset.lots
+    delete btn.querySelector('b').dataset.compact
+    delete btn.querySelector('small').stamp
+  }
 
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
   if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
@@ -494,9 +583,8 @@ function renderDealLabel(btn,item,clock) {
   const passive=btn.dataset.tone==='passive'
   const deadline=key==='auction'?'Letztes Gebot in':['offers','tender'].includes(key)?'Annahmefrist':passive?'Fertig in':'Restzeit'
   const timing=left===null?clock:left?tr(deadline)+' '+clock:tr('Abgelaufen')
-  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')+
-    (item.supply?'\n'+item.supply.map(row=>orderSupplyLabel(row).join(' · ')).join('\n'):'')
-  if(item.issue&&!item.supply) return summary+'\n'+tr(item.issue)
+  const summary=tr(title)+' · '+tr(detail)+(timing?' · '+timing:'')
+  if(item.issue) return summary+'\n'+tr(item.issue)
   if(item.work==null) return summary
   return summary+'\n'+tr(products[item.product].name)+' · '+tr('Zeit bis zur Verladung')+' ≈ '+dealClock(item.work)+
     '\n'+tr(item.margin<=0?'Frist überschritten um':'Zeitpuffer')+' '+dealClock(Math.abs(item.margin))+
@@ -536,8 +624,9 @@ function dealSignal(btn,item,active) {
 function renderDeal(btn,item) {
   const clock=item.waiting?'!':item.ready?'✓':
     item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left)
-  dealProgress(btn,item)
-  if(!item.stock) setLabel(btn.querySelector('b'),clock)
+  const current=item.lots?.[0]
+  dealProgress(btn,current?{key:item.key,...current}:item)
+  if(!item.stock&&!current) setLabel(btn.querySelector('b'),clock)
   const mode=dealResponsibility(state,item)
   const key=mode.active?'auto':'owner'
   if(btn.dataset.responsibility!==key) btn.dataset.responsibility=key
@@ -1007,7 +1096,7 @@ function refreshOrders(win,s) {
 
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
   const swaps=s.orderQueue.length>1?new Map():null
-  const plans=scheduleOrders(s,s.orderQueue,swaps)
+  const plans=orderOutlook(s,swaps)
   for(const [index,entry] of visible.entries()) {
     let row=prior.get(entry.order)
     if(row&&row.dataset.stage!==entry.stage) {
@@ -1017,12 +1106,11 @@ function refreshOrders(win,s) {
     row??=orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
-    const plan=plans.get(entry.order),figures=orderFigures(s,entry.order,plan)
+    const plan=plans.get(entry.order),figures=orderFigures(s,entry.order,entry.line?null:plan)
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
     const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const expanded=win.expandedOrder===entry.order
-    const side=entry.line&&s.lines.find(l=>l.id===entry.line)
-    const forecast=showOrderForecast(win,s,row,entry,side?sideLoadPlan(s,side):plan,bonus,n,swaps)
+    const forecast=showOrderForecast(win,s,row,entry,plan,bonus,n,swaps)
     renderOrderRow(row,entry,n,bonus?.plan||plan,figures,forecast,bonus)
     updateOrderSection(row.querySelector('.order-routing'),s.lines.length?laneStatus(s,entry,plan):'')
     row.firstElementChild.setAttribute('aria-expanded',String(expanded))
