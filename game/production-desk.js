@@ -185,18 +185,18 @@ function deliveryFlag() {
 }
 
 // Only the remaining portion measures time, on the desk, in the order book and in both previews.
-function loadingTrack(product,{due,now,start=now,load},progress=0) {
-  const end=Math.max(due??load,load)
+function loadingTrack(product,{due,now,start=now,load},progress=0,horizon) {
+  const end=horizon??Math.max(due??load,load)
   const at=d=>d===end?100:progress+(100-progress)*Math.max(0,d-now)/Math.max(1,end-now)
 
   // Keep the full wait visible even when the deadline falls before production starts.
   const begin=at(start)
   const wait=begin>progress?'<i class="race-wait" style="left:'+progress+'%;width:'+(begin-progress)+'%"></i>':''
   const deadline=due==null?'':'<i class="race-gap" style="left:'+at(Math.min(load,due))+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
-    '<i class="race-flag" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
+    '<i class="race-flag" style="left:'+at(due)+'%">'+(horizon==null?deliveryFlag():'')+'</i>'
   return '<div class="race-track" aria-hidden="true" style="--done:'+progress+'%">'+wait+
     '<i class="race-work" style="left:'+begin+'%;width:'+(at(load)-begin)+'%"></i>'+deadline+
-    '<i class="race-load" style="left:'+at(load)+'%">'+sampleImage(product,false)+'</i></div>'
+    '<i class="race-load" style="left:'+at(load)+'%">'+(horizon==null?sampleImage(product,false):'')+'</i></div>'
 }
 
 // A stack illustrates the share already handled. Other products fan out instead of stacking like cans.
@@ -232,7 +232,8 @@ function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}=
 
   // Open-market orders have an estimated completion date but no deadline or buffer.
   const chart=raceHeading(race,progress)+loadingTrack(o.product,race,progress.percent)+
-    row('Letzte Verladung erwartet',shipmentStamp(load))+deadline
+    row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
+    (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
   if(due===null) return '<section class="load-race">'+chart+'</section>'
   const caution=risk==='tight'&&gap>0?' · '+tr('Frist gefährdet'):''
   const sign=risk==='early'?'✓ ':risk==='late'?'! ':'⚠ '
@@ -254,6 +255,7 @@ function deskEstimate(s,job,plan) {
 
 function deskSummary(s,win) {
   const orders=new Map(orderEntries(s).filter(e=>e.stage!=='queued').map(e=>[e.line||0,e]))
+  const outlook=orderOutlook(s)
   const report=productionDiagnosis(s)
   const main=report.line?mainCapacity(s):report.capacity
   const cards=[null,...s.lines].filter(line=>win.scope<0||win.scope===(line?.id||0)).map(line=>{
@@ -275,9 +277,12 @@ function deskSummary(s,win) {
       const tone=live&&!['busy','overload'].includes(live.kind)?'late':'soon'
       throughput='<div class="desk-throughput">'+productionDiagram(s,{flow,id:root?.id,tone},true)+'</div>'
     }
-    const plan=job&&(line?sideLoadPlan(s,line):orderPlan(s,job))
+    const plan=outlook.get(job)
     const time=job?loadingRace(s,job,plan,entry.done,!!line)||lotProgress(job,entry.done,!!line).plain:''
-    const remedy=!line&&plan?.issue&&remedyFor(s,plan.issue)
+
+    // Keep the real purchasing obstacle actionable even when the timeline assumes a timely reorder.
+    const obstacle=!line&&job&&(plan.assumesSupply?orderPlan(s,job).issue:plan.issue)
+    const remedy=obstacle&&remedyFor(s,obstacle)
     const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
       line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
     const header=win.scope<0?'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+

@@ -177,10 +177,14 @@ def check_order_menu(page):
     assert '1 aktiv · 4 vorgemerkt' in counter.inner_text()
     assert not page.locator('#deals [data-deal="next"],#deals [data-deal^="line:"]').count()
 
-    # The only clock outside the menu follows the nearest deadline, even when it is queued.
+    # Keep the active marker on the tile, even when the most urgent deadline is queued.
     counter.click()
     assert counter.get_attribute('aria-expanded') == 'true' and queued.count() == 4
-    assert counter.locator('b').inner_text() == queued.first.locator('.order-money b').inner_text()
+    assert js("dealClock($('#counter').deal.left)") == queued.first.locator('.order-money b').inner_text()
+    assert counter.evaluate("""b=>{const current=b.deal.lots[0]
+        return current.entry.order===state.job && b.deal.entry.stage==='queued' &&
+          Math.abs(parseFloat(b.style.getPropertyValue('--point'))-100*current.work/current.duration)<.01
+    }""")
     assert 'Vorgemerkt' in queued.first.inner_text() and 'Verbindlich' in queued.last.inner_text()
     assert not queued.last.locator('[data-queue=remove]').count()
     assert menu.evaluate('m=>[...m.querySelectorAll("button")].every(b=>buttonHelp(b))')
@@ -382,7 +386,7 @@ def check_deal_diagrams(page):
     js("state.autoOrder=true;updateUI(true)")
     bubble.get_by_text('Folgeaufträge · Automatik an').wait_for()
     assert bubble.locator('.task-mode').inner_text() == 'Folgeaufträge · Automatik an'
-    assert 'Zeitpuffer' in bubble.inner_text() and '9:00' not in bubble.inner_text()
+    assert js("raceOutcome($('#counter').deal.lots[0].race.gap)") in bubble.inner_text() and '9:00' not in bubble.inner_text()
 
     # Changing the live forecast while the pointer stays put must move the shipment past the flag.
     js("state.job.due=0;updateUI(true)")
@@ -453,20 +457,32 @@ def check_order_stock(page):
     counter = page.locator('#counter')
     counter.hover()
     bubble = page.locator('#buttonHelp')
-    rows = bubble.locator('.lot-stock')
+    rows = bubble.locator('.lot-outlook .load-race')
     rows.last.wait_for()
     assert rows.count() == 2 and 'Material fehlt' not in bubble.inner_text()
-    assert 'Aktiver Auftrag' in rows.first.inner_text() and 'Bedarf gedeckt' in rows.first.inner_text()
-    assert 'Folgeauftrag' in rows.last.inner_text() and 'Nachbestellen · 12 × Weißblech' in rows.last.inner_text()
+    assert '72 / 120 verladen' in rows.first.inner_text() and '84 Stück · Beginn' in rows.last.inner_text()
+    assert counter.locator('small time:visible').count() == 2
+    assert '12 × Weißblech' in bubble.locator('.lot-stock.short').inner_text()
+    assert 'Aktiver Auftrag' in counter.get_attribute('aria-description') and 'Folgeauftrag' in counter.get_attribute('aria-description')
     assert 'Nachbestellen · 12 × Weißblech' in counter.get_attribute('aria-description')
+    assert rows.locator('.race-track').count() == 2 and rows.last.locator('.race-wait').is_visible()
+    assert js("""()=>{
+        const [a,b]=$('#counter').deal.lots
+        const marks=[...document.querySelectorAll('#buttonHelp .race-load')].map(e=>parseFloat(e.style.left))
+        return a.buy===0&&b.buy===12&&a.race.load<b.race.start&&b.race.start<b.race.load&&
+          Math.abs(marks[0]/marks[1]-a.race.load/b.race.load)<.001
+    }""")
 
-    # Keep the pointer still. A later deadline restores the timeline, a paid lorry clears the shortage.
+    # Changing a deadline rescales both tracks without moving the active bar. A paid lorry clears the shortage.
+    marker = counter.evaluate("b=>b.style.getPropertyValue('--point')")
     js('state.orderQueue[0].due=14;updateUI(true)')
-    bubble.locator('.race-track').wait_for()
-    assert 'Nachbestellen' in rows.last.inner_text()
+    rows.last.get_by_text('Frist 30. Jan.', exact=False).wait_for()
+    assert counter.evaluate("b=>b.style.getPropertyValue('--point')") == marker
+    assert bubble.locator('.lot-stock.short').is_visible()
     js('orderMaterials(state,12);updateUI(true)')
     bubble.locator('.lot-stock.inbound').wait_for()
-    assert 'Unterwegs · 12 × Weißblech' in rows.last.inner_text()
+    assert 'Unterwegs · 12 × Weißblech' in counter.get_attribute('aria-description')
+    assert '12 × Weißblech' in bubble.locator('.lot-stock.inbound').inner_text()
     assert 'Nachbestellen' not in counter.get_attribute('aria-description')
     page.mouse.move(5, 5)
 

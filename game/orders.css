@@ -206,6 +206,5 @@
 @media (pointer:coarse) {
   .window .shift-modes button,.lane-grid span,.window .lane-popup footer button { min-height:42px }
 }
-.order-lanes { display:grid; gap:4px; margin-block:5px; font-size:14px; text-align:left }
 .window .shift-modes button[aria-pressed=true] { background:#145266; color:#fff }
 .window .lane-popup footer button { border-radius:5px; border:2px solid var(--ink); padding:4px 10px }

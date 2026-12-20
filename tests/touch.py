@@ -505,6 +505,27 @@ def check(engine):
                     assert page.locator('#dealPreview i svg').is_visible()
             touch('touchEnd', [])
             assert js("!$('#dealPreview')&&!helpBubble.isConnected&&!panels.childElementCount")
+
+            # On the enlarged order key, three dates and the current deadline must fit together.
+            js("""state.purchase=null;state.stock[0]=1;state.skills.push(1)
+                selectOrder(state,{name:'Müller',qty:60,product:1,due:4,price:6})
+                selectOrder(state,{name:'Bauer',qty:24,product:0,due:5,price:5})
+                updateUI(true)""")
+            before = js('serialize(state)')
+            touch('touchStart', point('order'))
+            page.wait_for_selector('#dealPreview[data-lots="3"]')
+            assert page.locator('#buttonHelp .lot-outlook .race-track').count() == 3
+            assert page.locator('#buttonHelp .lot-stock.short').is_visible()
+            assert page.locator('#dealPreview small time:visible').count() == 3
+            assert js("""()=>{
+                const b=$('#dealPreview'), dates=b.querySelector('small')
+                return dates.scrollWidth<=dates.clientWidth &&
+                  b.style.getPropertyValue('--point')===$('#counter').style.getPropertyValue('--point') &&
+                  helpBubble.getBoundingClientRect().bottom<b.getBoundingClientRect().top
+            }""")
+            touch('touchEnd', [])
+            assert js('serialize(state)') == before
+            js("state=startShift(state.identity);updateUI(true)")
             tap('#counter')
             assert page.locator('#win-order').is_visible()
 
