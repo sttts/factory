@@ -32,12 +32,17 @@ def check(engine):
         js("Object.assign(state,{union:true,strike:1,strikeSince:state.month,mood:30});updateUI(true)")
         strike = page.locator('[data-event=strike] button')
         union = page.locator('#win-union')
+
+        # Record the first layout in the opening click, before a later frame can remove a stale alarm row.
+        js("""window.addEventListener('click',()=>{
+            window.openingHeight=$('#win-union .content').clientHeight
+        },{once:true})""")
         strike.tap()
         assert 'Streik seit' in union.inner_text()
         capture('strike')
         height = union.locator('.content').evaluate('el=>el.clientHeight')
         print(engine.name, 'negotiation space', height, flush=True)
-        assert height >= 120 and strike.is_hidden()
+        assert height == js('openingHeight') and height >= 120 and strike.is_hidden()
         assert union.evaluate("""el=>{
             const r=el.getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
             return r.left>dock.right && dock.left>$('#tools').getBoundingClientRect().right &&

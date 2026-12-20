@@ -418,6 +418,11 @@ def run(engine):
         assert card.is_visible() and js('state.guidance.call') == call
         assert js('state.orderQueue.length===0 && state.money===foundingCash && state.purchase.qty===120')
         page.set_viewport_size({'width': 390, 'height': 844})
+        assert card.evaluate("""el=>{
+            const r=el.getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
+            return r.width>=innerWidth*.94 && Math.abs(r.left+r.right-innerWidth)<1 &&
+                r.bottom<world.getBoundingClientRect().bottom && r.bottom>dock.top
+        }""")
 
         # A pending reminder choice must leave the workshop free for construction.
         replies.locator('#callClock').tap()

@@ -81,7 +81,7 @@
   .decision-actions button,.decision-times button { min-height:38px }
 }
 
-/* A call leaves the clock, the left tools and the right notification column usable. */
+/* On a wide desk a call leaves the clock, tools and notification column usable. */
 #officeCall {
   position:absolute; z-index:5; left:86px; bottom:62px;
   width:min(390px,100% - 102px); max-height:calc(100% - 78px); overflow:hidden;
@@ -161,6 +161,11 @@
 }
 @media (max-width:760px) {
   #officeCall { bottom:calc(58px - var(--zoom-gain)); max-height:calc(100% - 128px + var(--zoom-gain)); font-size:13px }
+
+  /* Only a visit from the workshop needs the map controls beside the conversation. */
+  #officeCall:not([data-subject=floor]) {
+    inset-inline:0; margin-inline:auto; width:min(374px,96%); bottom:8px; max-height:calc(100% - 78px)
+  }
   #officeCall .call-content { padding:7px }
   .call-heading p { font-size:14px }
   .call-heading .hilde-portrait,.call-heading .mug { width:48px }

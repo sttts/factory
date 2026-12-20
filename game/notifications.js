@@ -592,6 +592,11 @@ function scheduleNotices(next,now) {
   armNoticeTimer(now)
 }
 
+// A short landscape screen can show the decision in its window and keep the shelf for other emergencies.
+function panelCoversAlarm(kind) {
+  return innerHeight<=420&&['union','bank','audit','exchange','safety'].includes(kind)
+}
+
 function updateNotices(s,report) {
   if(hintBook.off&&!inboxes.has(s)&&!s.messages.length&&s.time<2) {
     onAnnouncement(s,'24 Stück bis Ende Dezember bringen 32 M extra.','info','order','intro')
@@ -628,7 +633,7 @@ function updateNotices(s,report) {
       items.delete('cart')
       open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',panel:s.job?'order':'production'})
     }
-    const front=innerHeight<=420&&panels.lastElementChild?.dataset.kind
+    const front=panels.lastElementChild?.dataset.kind
     for(const key of live.keys()) if(!open.some(a=>a.key===key)) {
       live.delete(key)
       muted.delete(key)
@@ -636,10 +641,7 @@ function updateNotices(s,report) {
     for(const action of open.reverse()) {
       if(!live.has(action.key)) live.set(action.key,++box.serial)
       action.order=live.get(action.key)
-      if(muted.has(action.key)) continue
-
-      // In landscape the active task already explains its own alarm. Keep other emergencies in reach.
-      if(front&&action.panel===front&&['union','bank','audit','exchange','safety'].includes(front)) continue
+      if(muted.has(action.key)||action.panel===front&&panelCoversAlarm(front)) continue
       cards.push(action)
     }
     if(!building) {
