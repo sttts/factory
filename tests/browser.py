@@ -170,6 +170,7 @@ def run(engine):
         close()
         tab('crew')
         act('panel:hire')
+        page.locator('#win-hire [data-fold=spontaneous] > summary').click()
         shot('-hire')
         act('hire:0')
         assert page.evaluate('state.workers.length===10')

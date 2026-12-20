@@ -801,7 +801,6 @@ function hiringNeeds(s) {
 
 // Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
 function applicationGroups(s,current,full) {
-  if(!s.applicants.length) return paragraph('Neue Post zum Monatswechsel.')
   const needed=hiringNeeds(s)
   const matches=new Map(),other=[],seen=new Set()
   s.applicants.forEach((w,i)=>{
@@ -820,11 +819,13 @@ function applicationGroups(s,current,full) {
     if(!matches.has(w.job)) matches.set(w.job,[])
     matches.get(w.job).push(card)
   })
-  if(other.length) matches.set(null,other)
-  return [...matches].map(([job,cards])=>{
-    const title=job?'Passende Bewerbungen · '+job:'Initiativbewerbungen'
-    return '<section class="hire-inbox'+(job?'':' spontaneous')+'"><h3>'+title+'</h3>'+cards.join('')+'</section>'
-  }).join('')
+
+  // Count letters rather than trades. Keep the first section even while waiting for replies.
+  const replies=[...matches].map(([job,cards])=>
+    '<section class="hire-inbox"><h3>'+job+'</h3>'+cards.join('')+'</section>').join('')
+  const count=s.applicants.length-other.length
+  return panelFold('applications','Bewerbungen · '+count,replies,true)+
+    (other.length?panelFold('spontaneous','Initiativbewerbungen · '+other.length,other.join('')):'')
 }
 
 function mailPanel(s,win={}) {
@@ -1360,7 +1361,10 @@ function refreshPanel(win) {
   const careerTop=win.id==='win-career'?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
-  const folds=new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
+
+  // The applicant file and group preview temporarily replace the entire inbox.
+  const folds=win.inboxFolds??new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
+  if(win.id==='win-hire') win.inboxFolds=win.fileView||win.hireQuote?folds:null
   updateDialogMarkup(content,text)
   if(query!==null) {
     const input=content.querySelector('.offer-filter input')

@@ -697,6 +697,8 @@ function act(win,action) {
       openPanel('hire')
       const letter=$('#win-hire [data-action="hire:'+index+'"]')?.closest('.letter')
       if(letter) {
+        const fold=letter.closest('details')
+        if(fold) fold.open=true
         letter.tabIndex=-1
         letter.focus({preventScroll:true})
         letter.scrollIntoView({block:'center',inline:'nearest'})

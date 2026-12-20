@@ -14,7 +14,6 @@ Für {0} wird dieses Teil nicht benötigt.|{0} do not use this part.|La fabricat
 Stelle ausschreiben|Advertise job|Publier une offre|Pubblica annuncio|Publicar vacante|求人を出す|发布招聘
 Stelle ausgeschrieben|Job advertised|Offre publiée|Annuncio pubblicato|Vacante publicada|求人掲載中|招聘已发布
 Bewerbung ansehen|View application|Voir la candidature|Vedi candidatura|Ver candidatura|応募書類を見る|查看申请
-Passende Bewerbungen|Matching applications|Candidatures adaptées|Candidature idonee|Candidaturas afines|募集職種への応募|匹配岗位的申请
 Initiativbewerbungen|Unsolicited applications|Candidatures spontanées|Candidature spontanee|Candidaturas espontáneas|自由応募|自荐申请
 Neue Bewerbung|New application|Nouvelle candidature|Nuova candidatura|Nueva candidatura|新しい応募|新申请
 Zurück|Back|Retour|Indietro|Volver|戻る|返回
@@ -253,7 +252,6 @@ Bei Rente nachbesetzen|Replace retirees|Remplacer les retraités|Sostituisci i p
 Stimmung|Morale|Moral|Morale|Ánimo|士気|士气
 Überstunden erhöhen Lohnkosten und Erschöpfung. Versetzte Pausen entlasten die Wege, kosten aber Stimmung.|Overtime raises wage costs and fatigue. Staggered breaks ease congestion but lower morale.|Les heures sup augmentent les salaires et la fatigue. Les pauses décalées désengorgent les allées mais sapent le moral.|Gli straordinari aumentano il costo del lavoro e la stanchezza. Le pause scaglionate liberano i passaggi ma abbassano il morale.|Las horas extra aumentan los costes salariales y el cansancio. Escalonar las pausas despeja los pasillos pero baja el ánimo.|残業すると人件費と疲労が増えます。休憩をずらすと通路の混雑が減りますが、士気が下がります。|加班会增加工资支出和疲劳。错峰休息能缓解拥堵，但会降低士气。
 Plätze im Werk|Staff capacity|Capacité d’accueil|Posti in fabbrica|Plazas de plantilla|雇用枠|员工名额
-Neue Post zum Monatswechsel.|New mail at the start of the month.|Nouveau courrier en début de mois.|Nuova posta a inizio mese.|Correo nuevo a principios de mes.|月初に新しい応募が届きます。|月初会有新来信。
 Gruppe einstellen|Hire in bulk|Embauche groupée|Assumi in gruppo|Contratar en grupo|一括採用|批量招聘
 Ich komme aus der Abteilung {0}. {1}|I work in {0}. {1}|Je viens du service « {0} ». {1}|Vengo dal reparto «{0}». {1}|Vengo del departamento de «{0}». {1}|{0}部門の出身です。{1}|我来自{0}部门。{1}
 Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.|My toolbox and I always travel first class.|Ma boîte à outils et moi voyageons toujours en première.|Io e la mia cassetta degli attrezzi viaggiamo sempre in prima classe.|Mi caja de herramientas y yo siempre viajamos en primera.|工具箱を連れて旅するときは必ず一等車です。|我和工具箱出门一向坐头等舱。

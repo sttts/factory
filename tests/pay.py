@@ -30,6 +30,13 @@ def check_application(browser):
         }""")
         page.set_default_timeout(7000)
         letters = page.locator('#win-hire .letter')
+        applications = page.locator('#win-hire [data-fold=applications]')
+        assert applications.locator('summary').inner_text() == 'Bewerbungen · 0'
+        assert applications.evaluate('el=>el.childElementCount===1')
+        unsolicited = page.locator('#win-hire [data-fold=spontaneous] > summary')
+        assert unsolicited.inner_text() == 'Initiativbewerbungen · 3' and letters.first.is_hidden()
+        unsolicited.press('Enter')
+        assert letters.first.is_visible()
         offer = letters.first.locator('.hire-pay')
         summary = offer.locator('summary')
         costs = offer.locator('.hire-costs')
@@ -88,23 +95,33 @@ def check_inbox(page):
         s.applicants.push({...candidate(s),job:'Verpackung'})
         openPanel('hire')
     }""")
-    headings = win.locator('.hire-inbox h3')
-    assert headings.all_inner_texts() == ['Passende Bewerbungen · Verpackung', 'Passende Bewerbungen · Fertigung',
-                                         'Initiativbewerbungen']
+    headings = win.locator('[data-fold=applications] > summary, [data-fold=spontaneous] > summary')
+    trades = win.locator('.hire-inbox h3')
+    assert headings.all_inner_texts() == ['Bewerbungen · 3', 'Initiativbewerbungen · 1']
+    assert trades.all_inner_texts() == ['Verpackung', 'Fertigung']
     targets = win.locator('.letter [data-action^="hire:"]')
     assert targets.evaluate_all('buttons=>buttons.map(b=>b.dataset.action)') == ['hire:1', 'hire:3', 'hire:2', 'hire:0']
     before = js('JSON.stringify(state.applicants)')
+    assert targets.first.is_visible() and targets.last.is_hidden()
+    headings.last.tap()
+    headings.first.tap()
+    assert targets.first.is_hidden() and targets.last.is_visible()
     for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
         js('code=>{languageChoice=code;updateLanguage()}', code)
         assert ('Initiativbewerbungen' in headings.last.inner_text()) == (code == 'de')
+        assert targets.first.is_hidden() and targets.last.is_visible(), code
         assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+    headings.first.tap()
+    headings.last.tap()
+    assert targets.last.is_hidden() and targets.first.is_visible()
     assert before == js('JSON.stringify(state.applicants)')
 
     # Keep the original application indices through visual reordering and a successful hire.
     chosen = js('state.applicants[3].serial')
     targets.nth(1).tap()
     assert js('employee(state,3).serial') == chosen
-    assert headings.all_inner_texts() == ['Passende Bewerbungen · Fertigung', 'Initiativbewerbungen']
+    assert headings.all_inner_texts() == ['Bewerbungen · 1', 'Initiativbewerbungen · 2']
+    assert trades.all_inner_texts() == ['Fertigung']
     assert targets.first.get_attribute('data-action') == 'hire:2'
 
     # An advert for a future line still has a direct reply after the posting disappears.
@@ -113,9 +130,17 @@ def check_inbox(page):
     assert 'Stelle ausgeschrieben · Transport' in win.inner_text()
     js('labourMonth(state);updateUI(true)')
     assert 'Stelle ausgeschrieben · Transport' not in win.inner_text()
-    assert 'Passende Bewerbungen · Transport' in headings.all_inner_texts()
+    assert 'Transport' in trades.all_inner_texts()
     assert js('state.applicants.at(-1).advertised && state.applicants.at(-1).job==="Transport"')
     assert js('deserialize(serialize(state)).applicants.at(-1).advertised')
+
+    # Only the heading remains after the last application is gone.
+    js('state.applicants=[];updateUI(true)')
+    assert headings.first.inner_text() == 'Bewerbungen · 0'
+    applications = win.locator('[data-fold=applications]')
+    assert applications.evaluate('el=>el.open && el.childElementCount===1')
+    headings.first.tap()
+    assert applications.evaluate('el=>!el.open')
 
 
 def check(engine):
@@ -188,6 +213,7 @@ def check(engine):
 
         # Each applicant and the hiring button for a group quote real monthly cost.
         first = page.locator('#win-hire .letter').first
+        page.locator('#win-hire [data-fold=spontaneous] > summary').tap()
         assert js('tr(unitMark(monthlyWage(state,state.applicants[0])))') in first.text_content()
         assert js('tr(unitMark(payroll(state)+monthlyWage(state,state.applicants[0])))') in first.text_content()
         first.locator('.hire-pay summary').tap()
@@ -215,6 +241,7 @@ def check(engine):
         before = js('serialize(state)')
         letters = js('JSON.stringify(state.applicants)')
         assert win.locator('.letter').count() == 3 and not win.locator('.primary-action').count()
+        win.locator('[data-fold=spontaneous] > summary').click()
         action('hirePreview:10').click()
         action('hirePreview:15').click()
         assert 'Alle Plätze belegt' in win.inner_text()
@@ -224,6 +251,7 @@ def check(engine):
         assert js('tr(unitMark(65))') in win.text_content()
         action('hirePreview:0').click()
         assert win.locator('.letter').count() == 3 and before == js('serialize(state)')
+        assert first.is_visible()
         action('hirePreview:15').click()
         assert js('serialize(state)') == before
 

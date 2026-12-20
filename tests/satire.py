@@ -51,6 +51,7 @@ def run(engine):
         js("openPanel('office')")
         click('office', 'panel:reception')
         click('reception', 'panel:hire')
+        page.locator('#win-hire [data-fold=spontaneous] > summary').click()
         serial = js('state.applicants[0].serial')
         click('hire', f'askApplicant:{serial}:how')
         click('hire', f'askApplicant:{serial}:why')
@@ -136,6 +137,7 @@ def run(engine):
                         capture('mobile')
         # A signed letter follows the new hire to the personnel file, including the answers actually heard.
         js("panels.replaceChildren();openPanel('hire')")
+        page.locator('#win-hire [data-fold=spontaneous] > summary').click()
         serial = js('state.applicants[0].serial')
         click('hire', f'askApplicant:{serial}:how')
         click('hire', 'hire:0')
