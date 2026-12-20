@@ -58,12 +58,12 @@
 #supplierMenu.reading-large { height:100dvh!important }
 #windows #win-lost.paper.reading-large { top:0!important; margin-block:0!important; height:100dvh!important }
 @media (max-width:760px),(max-height:500px) {
-  /* A report opened from a map tool can use the full desk until it focuses a place of its own. */
+  /* Reports can cover the map keys. A live map preview switches back to its own dock. */
+  #windows > .window { max-width:calc(100% - 10px) }
   #notifications + #windows .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large) {
     --sheet-top:max(4px,var(--reading-top,0px));
     top:var(--sheet-top); bottom:auto;
-    max-width:calc(100% - var(--tools-edge) - var(--dock-gap,0px) - 12px);
-    max-height:calc(100% - var(--sheet-top) - 55px + var(--zoom-gain));
+    max-height:calc(100% - var(--sheet-top) - 5px);
   }
   #windows .window > .title > span {
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
@@ -76,10 +76,9 @@
   }
 }
 
-/* A short landscape phone has room for a second column beside the construction keys. */
+/* Use a second column when it fits, without narrowing the report to make room. */
 @media (min-width:520px) and (min-height:290px) and (max-height:500px) {
-  #windows:has(> .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large)) {
-    --zoom-gain:50px; --dock-gap:50px;
-    & ~ .zoom { flex-direction:column; left:var(--tools-edge); bottom:6px }
+  #windows:has(> .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large)) ~ .zoom {
+    flex-direction:column; left:var(--tools-edge); bottom:6px
   }
 }

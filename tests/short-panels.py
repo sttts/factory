@@ -61,9 +61,22 @@ def check(engine):
         assert strike.is_hidden() and page.locator('#win-market').is_visible()
         page.locator('#win-market .title [data-action=close]').tap()
 
-        # A labelled back button already restores the order book on a small screen.
+        # A report uses the space over the map keys while the header and business strip stay live.
+        def covers_keys(panel, *keys):
+            assert panel.evaluate("""(el,keys)=>{
+                const r=el.getBoundingClientRect(),map=world.getBoundingClientRect()
+                const body=el.querySelector('.content'),top=map.top+deskTop()
+                return r.width>=innerWidth*.94 && r.left>=0 && r.right<=innerWidth &&
+                    r.top>=top && r.top<=top+10 && r.bottom<map.bottom &&
+                    body.scrollWidth<=body.clientWidth+1 && keys.every(selector=>{
+                        const b=$(selector).getBoundingClientRect()
+                        return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+                    })
+            }""", keys)
+
         page.set_viewport_size({'width': 390, 'height': 844})
         page.locator('#counter').tap()
+        covers_keys(page.locator('#win-order'), '[data-tool=region]')
         page.locator('#win-order [data-action="panel:product"]').tap()
         offers = page.locator('#win-product')
         capture('offers')
@@ -79,13 +92,13 @@ def check(engine):
         page.set_viewport_size({'width': 320, 'height': 480})
         page.locator('#guide').tap()
         guide = page.locator('#win-guide')
+        covers_keys(guide, '#planToggle', '#center')
+        guide.locator('[data-action="followGoal:truck"]:visible').tap()
         assert guide.evaluate("""el=>{
             const r=el.getBoundingClientRect()
-            return r.top<=world.getBoundingClientRect().top+10 && r.left>$('#tools').getBoundingClientRect().right &&
+            return el.classList.contains('map-preview') && r.left>$('#tools').getBoundingClientRect().right &&
                 r.bottom<$('.zoom').getBoundingClientRect().top
         }""")
-        guide.locator('[data-action="followGoal:truck"]:visible').tap()
-        assert guide.evaluate("el=>el.classList.contains('map-preview')")
         head = guide.locator('.title')
         more = head.locator('[data-action=windowOptions]')
         assert head.locator(':scope > span').inner_text() == 'Aktuelles Ziel' and head.locator('button:visible').count() == 2
@@ -111,6 +124,7 @@ def check(engine):
         page.locator('#coach .dismiss').tap()
         page.locator('#guide').tap()
         assert guide.evaluate("el=>el.offsetTop<=10 && !el.classList.contains('map-preview')")
+        covers_keys(guide, '#planToggle', '#center')
         guide.locator('.title [data-action=close]').tap()
         assert offers.is_visible()
         assert offers.locator('.title button:visible').count() == 2
@@ -178,8 +192,7 @@ def check(engine):
         # A market report from the works map uses the whole desk, then returns to the sites beside the map.
         group.locator('[data-action="boardOpen:0"]').first.tap()
         market = page.locator('#win-market')
-        assert market.evaluate("""el=>el.offsetTop<=10 && el.offsetWidth>innerWidth*.6 &&
-            el.getBoundingClientRect().left>$('.zoom').getBoundingClientRect().right""")
+        covers_keys(market, '#planToggle', '#center')
         market.locator('.desk-nav button').first.tap()
         desk('groupDesk', 'locate:0')
 

@@ -130,6 +130,12 @@ def check_atlas(browser, width, height):
         department(page, 'market', touch=mobile)
         search = page.locator('#win-market input[type=search]')
         search.fill('Blech')
+        if mobile:
+            # Pull the wider report below the tools without closing the filtered market.
+            market = page.locator('#win-market')
+            title = market.locator('.title > span')
+            title.drag_to(market, target_position={'x': 100, 'y': page.locator('#tools').bounding_box()['height'] + 45})
+            assert market.bounding_box()['y'] > page.locator('[data-tool=region]').bounding_box()['y']
     activate(page.locator('[data-tool=region]'))
     atlas = page.locator('#win-region').element_handle()
     activate(command('region', 'panel:groupDesk'))
