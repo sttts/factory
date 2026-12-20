@@ -144,9 +144,14 @@ def dense_floor(browser, engine, viewport, touch, errors):
         const row=layout(s,'fence',[1,11],[11,11]).cells.filter(o=>!buildingIssue(s,o))
         buildRow(s,row)
         for(let i=0;i<60*4;i++) tick(s)
-        s.presses[0].health=6
-        s.presses[1].health=14
+
+        // The group follows the more damaged press, regardless of draw order.
         Object.assign(camera,{zoom:.405/baseScale(),u:-55,v:195})
+        s.presses[0].health=16
+        s.presses[1].health=14
+        render(s,0)
+        if(!hits.some(h=>h.marker===2&&h.id==='press1')) throw Error('Wrong warning target')
+        s.presses[0].health=6
         render(s,0)
         drawPayments(s,1700)
         updateUI(true)
@@ -526,14 +531,17 @@ def check(engine):
         }""")
         capture("early")
 
-        # A healthy machine stays quiet until the pointer or maintenance view asks for details.
-        point = js("""()=>{
-            const h=hits.find(item=>item.id==='press1'),r=world.getBoundingClientRect()
-            if(hits.some(item=>item.id==='press1'&&item.marker)) throw Error('Permanent gauge')
-            return [r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale]
+        # A healthy machine has one compact gauge. Only hovering expands it into an inspector.
+        point, compact = js("""()=>{
+            const h=hits.find(item=>item.id==='press1'&&!item.marker),r=world.getBoundingClientRect()
+            const markers=shopMarkers.filter(m=>m.hit?.id==='press1')
+            if(markers.length!==1||markers[0].kind!=='station:press1'||!hits.some(m=>m.id==='press1'&&m.marker))
+                throw Error('Expected one compact station gauge')
+            return [[r.x+camera.x+(h.u+h.w/2)*camera.scale,r.y+camera.y+(h.v+h.h/2)*camera.scale],markers[0].height]
         }""")
         page.mouse.move(*point)
-        page.wait_for_function("hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
+        page.wait_for_function("""height=>shopMarkers.some(m=>m.hit?.id==='press1'&&m.kind==='inspect'&&m.height>height)
+            && hits.some(h=>h.marker&&h.id==='press1')""", arg=compact, timeout=5000)
 
         # A hover shows both local readings, even without an overlay or with a different layer selected.
         badge = js("""()=>{
@@ -587,7 +595,8 @@ def check(engine):
         capture("machine-air")
         js("delete state.air")
         page.mouse.move(10, 10)
-        page.wait_for_function("!hits.some(h=>h.marker&&h.id==='press1')", timeout=5000)
+        page.wait_for_function("""height=>shopMarkers.some(m=>m.kind==='station:press1'&&m.height===height)
+            && !shopMarkers.some(m=>m.kind==='inspect')""", arg=compact, timeout=5000)
         js("""()=>{
             overlay='Wartung'
             render(state)

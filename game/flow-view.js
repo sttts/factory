@@ -258,9 +258,12 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   if(!normal&&!critical&&!badge&&(!inspect||airView)) return
   const status=overlay==='Wartung'&&!flowFrame&&stationData(s,o).status
   const {vacant}=stationRole(s,o)
-  const width=status?134:badge?116:vacant?84:48
+
+  // Reserve room beside the bars for the warning and group nearby faults on the most worn machine.
+  const width=status?134:badge?116:critical?100:vacant?84:48
   const badgeX=vacant?51:45
-  addMarker(critical?'critical':'station:'+hit.id,x,y,height,width,critical?5:vacant?2:.1,{...target,vacant,badgeX},count=>{
+  const priority=critical?5-o.health/100:vacant?2:.1
+  addMarker(critical?'critical':'station:'+hit.id,x,y,height,width,priority,{...target,vacant,badgeX},count=>{
     miniReadings(o,smog,heat,vacant)
     if(badge) local(badgeX,0,()=>drawRetrofitBadge(badge))
     if(status) {
@@ -274,9 +277,10 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'
       const label=count>1?'×'+count:'!'
-      rect(-38,-10,count>1?26:16,17,'#c52d20','#fff3c9',1.5,8)
+      const size=count>1?26:16
+      rect(-24-size,-10,size,17,'#c52d20','#fff3c9',1.5,8)
       ctx.fillStyle='white'
-      ctx.fillText(label,count>1?-25:-30,3,23)
+      ctx.fillText(label,-24-size/2,3,23)
     }
   },shift,status?54:26)
 }

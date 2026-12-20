@@ -38,7 +38,22 @@ def site(page):
     page.wait_for_function("!sceneDirty && visibleLayer()==='Wartung'")
     assert js("overlay==='Keine' && JSON.parse(snapshot()).session.overlay==='Keine'")
     page.locator('[data-layer=machines]').click()
-    page.wait_for_function("overlay==='Wartung' && shopMarkers.some(m=>m.kind==='care')")
+    page.wait_for_function("overlay==='Wartung' && !sceneDirty && shopMarkers.some(m=>m.kind==='station:press0')")
+
+    # Maintenance adds the live status to the same gauge that is already visible in the ordinary view.
+    assert js("""()=>{
+        const marker=shopMarkers.find(m=>m.kind==='station:press0')
+        const labels=[],text=ctx.fillText
+        ctx.save()
+        try {
+            ctx.fillText=value=>labels.push(value)
+            marker.paint()
+        } finally {
+            ctx.fillText=text
+            ctx.restore()
+        }
+        return hits.some(h=>h.marker&&h.id==='press0') && labels.includes(tr(stationData(state,state.presses[0]).status))
+    }""")
     print(f'Wear in two clicks, {perf_counter()-start:.2f} s including hover preview')
     assert js("!document.querySelector('header').inert && !toolView && !speed && !panels.childElementCount")
     capture(page, 'machines')
