@@ -144,7 +144,6 @@ function shiftEditorAction(s,command,arg,win) {
   return true
 }
 
-// A blocked driver is a person the player can find. An empty post needs a different remedy.
 function laneStatus(s,{stage,order,line},plan) {
   const queued=stage==='queued'
   const id=queued?order.routeLine??plan.track:line||0
@@ -153,14 +152,26 @@ function laneStatus(s,{stage,order,line},plan) {
     button('Linie wählen','chooseLane:'+order.lotId)
   if(stage==='pickup') return badge
   const l=line&&s.lines.find(l=>l.id===line)
+  return '<span>'+badge+' · '+laneCrew(s,l,plan).reason+'</span>'
+}
+
+// Keep the order status and the trade opened from production tied to the same worker.
+function laneCrew(s,l,plan) {
   const needed=l?l.crew.find((serial,i)=>serial!=null&&sideDemand(s,l,i)&&
-    !s.workers.some(w=>w.serial===serial&&w.lineId===line&&atStation(w.agent))):
+    !s.workers.some(w=>w.serial===serial&&w.lineId===l.id&&atStation(w.agent))):
     [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w))?.serial
   const waiting=s.workers.find(w=>w.serial===needed)
-  const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||'In Produktion')
+  const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||(s.job?'In Produktion':'Kein Auftrag'))
   const trade=waiting?shiftTrade(waiting):l?missingLineJob(l):undefined
-  return '<span>'+badge+' · '+reason+'</span>'+button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')
+  return {reason,trade}
 }
+
+function deskStaffing(s,line,plan,all) {
+  const {reason,trade}=laneCrew(s,line,plan)
+  return '<div class="row desk-staff">'+(all?laneBadge(line?.id||0):'')+'<span>'+reason+'</span>'+
+    button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')+'</div>'
+}
+
 function lineReservation(s,win) {
   const {order,id}=win?.draft||{}
   if(!s.orderQueue.includes(order)) return paragraph('Auftrag nicht mehr auf der Warteliste.')
