@@ -3,7 +3,7 @@
     "enabled": true,
     "tcfCompliant": true,
     "hideModal": false,
-    "cookieName": "ftd_consent_v1",
+    "cookieName": "ftd_consent_v2",
     "purposesWithTranslations": {
       "ftdWeb1": {
         "order": 1,
@@ -47,7 +47,7 @@
           "zh-CN": "经你同意，我们可以通过 Cloudflare 抽样分析实际游戏时长、到达的章节和已完成的目标，了解玩家在哪里遇到困难，以便改进游戏。样本不含姓名、存档或玩家标识。"
         }
       },
-      "ftdAds1": {
+      "ftdAds2": {
         "order": 3,
         "name": {
           "de-DE": "Anzeigen in der Spielzeitung",
@@ -59,13 +59,13 @@
           "zh-CN": "报纸广告"
         },
         "description": {
-          "de-DE": "Wenn du die aktuelle Zeitung öffnest, darf der Anzeigenpartner passende Banner auswählen, zeigen und ihre Wirkung messen. Dazu kann er Daten auf deinem Gerät lesen oder speichern.",
-          "en-US": "When you open the current paper, the ad partner may select, show and measure relevant banners. It may read or store information on your device for this purpose.",
-          "fr-FR": "Quand vous ouvrez le dernier numéro, le partenaire publicitaire peut choisir et afficher des bannières adaptées, mesurer leur efficacité et, pour cela, lire ou stocker des données sur votre appareil.",
-          "it-IT": "Quando apri il giornale del giorno, il partner pubblicitario può scegliere e mostrare banner pertinenti e misurarne l’efficacia. A tal fine può leggere o salvare dati sul tuo dispositivo.",
-          "es-ES": "Cuando abres el periódico del día, el socio publicitario puede elegir y mostrar anuncios adecuados y medir su eficacia. Para ello puede leer o guardar datos en tu dispositivo.",
-          "ja-JP": "最新号を自分で開くと、広告事業者が適切なバナーを選んで表示し、効果を測定できます。そのために端末の情報を読み取ったり保存したりすることがあります。",
-          "zh-CN": "当你主动打开最新一期报纸时，广告合作方可以选择并展示合适的横幅广告，衡量其效果，并为此读取或保存设备上的信息。"
+          "de-DE": "Wenn du die aktuelle Zeitung öffnest, darf Playgama personalisierte Banner auswählen, anzeigen und ihre Wirkung messen. Dafür kann Playgama Geräte- und Browserdaten sowie Werbekennungen verarbeiten.",
+          "en-US": "When you open the current paper, Playgama may select, show and measure personalised banners. Playgama may process device and browser data and advertising identifiers for this purpose.",
+          "fr-FR": "Quand vous ouvrez le dernier numéro, Playgama peut choisir et afficher des bannières personnalisées et en mesurer l’efficacité. Pour cela, Playgama peut traiter des données de l’appareil, du navigateur et des identifiants publicitaires.",
+          "it-IT": "Quando apri il giornale del giorno, Playgama può scegliere e mostrare banner personalizzati e misurarne l’efficacia. A tal fine può trattare dati del dispositivo e del browser e identificatori pubblicitari.",
+          "es-ES": "Cuando abres el periódico del día, Playgama puede elegir y mostrar anuncios personalizados y medir su eficacia. Para ello puede tratar datos del dispositivo y del navegador e identificadores publicitarios.",
+          "ja-JP": "最新号を自分で開くと、Playgama はパーソナライズ広告を選んで表示し、効果を測定できます。そのために端末やブラウザーの情報、広告識別子を処理する場合があります。",
+          "zh-CN": "当你主动打开最新一期报纸时，Playgama 可以选择、展示个性化横幅广告并衡量效果，为此可能处理设备及浏览器数据与广告标识符。"
         }
       }
     },

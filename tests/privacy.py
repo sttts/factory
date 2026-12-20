@@ -115,7 +115,7 @@ def check(browser, width, javascript):
         sections = article.locator('section')
         assert sections.count() == 8
         content = article.inner_text()
-        assert '{choice}' not in content and 'Playgama' not in content
+        assert '{choice}' not in content and 'InMobi' not in content
         choice, analytics, ads = sections.nth(2), sections.nth(3), sections.nth(4).inner_text()
         assert 'Cloudflare Zaraz' in choice.inner_text() and 'IAB TCF' in choice.inner_text()
         assert 'InMobi Choice' not in content
@@ -125,7 +125,7 @@ def check(browser, width, javascript):
         locale = next(tag for tag in game_purpose['name'] if tag.startswith(code + '-'))
         assert game_purpose['description'][locale] in measurement and game_purpose['name'][locale] in measurement
         assert all(term in measurement for term in ('Cloudflare Web Analytics', 'TDDDG')), code
-        assert all(term in ads for term in ('333', '(1)', '(2)', '(7)', 'Prebid.js', 'jsDelivr', '90')), code
+        assert all(term in ads for term in ('Playgama', 'Prebid.js', 'jsDelivr', '90')), code
         headings.add(article.locator('h1').inner_text().strip())
         assert page.evaluate('document.documentElement.scrollWidth') <= width + 1, (width, code)
 
@@ -134,7 +134,7 @@ def check(browser, width, javascript):
         assert mailto in map(unquote, links), (code, 'imprint contact missing')
         hosts = {urlsplit(link).hostname for link in links if link.startswith('https://')}
         assert 'https://developers.cloudflare.com/zaraz/consent-management/iab-tcf-compliance/' in links
-        assert 'https://advertising.inmobi.com/privacy-policy' in links
+        assert 'https://playgama.com/supply-dpa' in links
         for domain in ('github.com', 'cloudflare.com', 'jsdelivr.com', 'prebid.org', 'iabeurope.eu'):
             assert any(host == domain or host.endswith('.' + domain) for host in hosts), (code, domain)
     assert len(headings) == len(languages) and '' not in headings
@@ -271,7 +271,7 @@ def check_return(browser, width):
 consent = json.loads((root / 'tools/zaraz-consent.json').read_text())['consent']
 assert consent['enabled'] and consent['tcfCompliant'] and not consent['hideModal']
 purposes = consent['purposesWithTranslations']
-assert set(purposes) == {'ftdWeb1', 'ftdGame1', 'ftdAds1'}
+assert set(purposes) == {'ftdWeb1', 'ftdGame1', 'ftdAds2'}
 assert len({purpose['order'] for purpose in purposes.values()}) == len(purposes)
 assert {lang.split('-')[0] for lang in purposes['ftdGame1']['name']} == set(languages)
 game_purpose = purposes['ftdGame1']

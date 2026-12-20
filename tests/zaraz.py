@@ -13,23 +13,34 @@ const consent={
     set modal(active){
         visible=active
         document.body.hidden=!active
-        if(visible&&listener) report('cmpuishown')
+        if(visible){
+            document.dispatchEvent(new Event('zarazConsentModalOpened'))
+            if(listener) report('cmpuishown')
+        }else document.dispatchEvent(new Event('zarazConsentModalClosed'))
     },
     get:id=>choices[id],
     getAll:()=>({...choices})
 }
 window.zaraz={consent,set:(key,value)=>{if(key==='__zarazConsentLanguage') window.locale=value}}
 const config=FTD_CONFIG
-const lang=document.documentElement.lang.split('-')[0]
+
+// The test browser is German even when the selected game language changes.
+const lang=navigator.language.split('-')[0]
 const locale=Object.keys(config.consentModalIntroHTMLWithTranslations).find(key=>key.startsWith(lang+'-'))
 const text=config.buttonTextTranslations
 const purposes=Object.entries(config.purposesWithTranslations).map(([id,p])=>
-    `<li class="cf_consent-element"><label>${p.name[locale]}<input type="checkbox" id="${id}"></label>
-     <p>${p.description[locale]}</p></li>`).join('')
-document.body.innerHTML=`
+    `<li class="cf_consent-element"><label for="${id}"><details><summary>${p.name[locale]}</summary>
+     <div><p>${p.description[locale]}</p></div></details></label>
+     <div><input type="checkbox" id="${id}" data-purpose-id="${id}"></div></li>`).join('')
+const host=document.createElement('div')
+host.className='cf_modal_container'
+document.body.append(host)
+const root=host.attachShadow({mode:'open'})
+root.innerHTML=`
     <style>
       * {box-sizing:border-box}
       .cf_modal {height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:8px 18px 12px}
+      .cf_consent-buttons {margin:0 -25px -25px}
       .copy {min-height:0;overflow:auto}
       .cf_consent-intro {margin:8px 0 0}
       ul {padding:0;margin:0;list-style:none}
@@ -42,11 +53,12 @@ document.body.innerHTML=`
         li p {font-size:14px}
       }
     </style>
-    <div class="cf_modal">
-      <div class="copy">
+    <dialog class="cf_modal" open>
+      <div id="cf_modal_body" class="copy">
         <p class="cf_consent-intro">${config.consentModalIntroHTMLWithTranslations[locale]}</p>
         <ul>${purposes}</ul>
         <button id="vendors">Anbieter und Zwecke</button>
+        <input id="webPartner" type="checkbox" data-vendor-id="nonTcf-Cloudflare" hidden>
         <button id="return" hidden>Zurück</button>
       </div>
       <div class="cf_consent-buttons">
@@ -54,28 +66,31 @@ document.body.innerHTML=`
         <button class="cf_button cf_button--save" id="save">${text.confirm_my_choices[locale]}</button>
         <button class="cf_button cf_button--reject" id="reject">${text.reject_all[locale]}</button>
       </div>
-    </div>`
-const fields=Array.from(document.querySelectorAll('input'))
+    </dialog>`
+const fields=Array.from(root.querySelectorAll('input[data-purpose-id]'))
 fields.forEach(field=>field.checked=localStorage.fixture==='yes')
-document.onclick=e=>{
+root.addEventListener('click',e=>{
     const id=e.target.id
-    if(id==='vendors') return document.querySelector('#return').hidden=false
-    if(id==='return') return e.target.hidden=true
+    if(id==='vendors'||id==='return'){
+        root.querySelector('#return').hidden=root.querySelector('#webPartner').hidden=id==='return'
+        return
+    }
     if(!['save','reject','accept'].includes(id)) return
     if(id!=='save') fields.forEach(field=>field.checked=id==='accept')
-    localStorage.fixture=document.getElementById('ftdAds1').checked?'yes':'no'
+    localStorage.fixture=root.getElementById('ftdAds2').checked?'yes':'no'
     consent.modal=false
     report('useractioncomplete',{},Object.fromEntries(fields.map(field=>[field.id,field.checked])))
     document.dispatchEvent(new Event('zarazConsentChoicesUpdated'))
-}
+})
 window.report=(eventStatus,patch={},values={},ok=true)=>{
     const yes=localStorage.fixture==='yes'
-    choices={ftdAds1:yes,...values}
+    choices={ftdAds2:yes,...values}
     const purposes={1:yes,2:yes,7:yes}
     listener({cmpId:433,cmpStatus:'loaded',gdprApplies:true,eventStatus,tcString:'test',
         vendor:{consents:{333:yes},disclosedVendors:{333:true}},purpose:{consents:purposes},
         publisher:{consents:purposes},...patch},ok)
 }
+document.dispatchEvent(new Event('zarazConsentAPIReady'))
 window.__tcfapi=(command,version,cb)=>{
     if(version!==2) throw Error('Wrong TCF version')
     if(command==='addEventListener'){
@@ -84,5 +99,5 @@ window.__tcfapi=(command,version,cb)=>{
         else consent.modal=true
     }
 }
-document.dispatchEvent(new Event('zarazConsentAPIReady'))
+
 """.replace('FTD_CONFIG', json.dumps(config))

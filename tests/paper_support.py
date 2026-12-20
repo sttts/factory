@@ -8,22 +8,28 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 from founding import department, found_company
-from zaraz import cmp_script, script_url as choice
+from zaraz import config, cmp_script, script_url as choice
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
 site = dist / 'site'
 origin = 'https://playftd.com'
 sdk = ('https://cdn.jsdelivr.net/npm/prebid.js@11.60.0/dist/bundle.js'
-       '?modules=inmobiBidAdapter,consentManagementTcf,tcfControl,safeRendering')
+       '?modules=playgamaBidAdapter,consentManagementTcf,tcfControl,safeRendering')
 integrity = 'sha384-7x9WqU8JbJ0MvzpUFNGxrHJCmeK8UItUQfYMjzxWIL7kzEC5J9GZrmPwsckhuU7Z'
 
 # Match the auction and isolated rendering contract without sending any live traffic.
 auction_script = """
 const pb=window.pbjs
+let denyBid
 pb.setConfig=options=>{
     if(options.deviceAccess!==false||options.userSync.syncEnabled!==false||
         !options.safeRendering.exclusive||options.consentManagement.gdpr.cmpApi!=='iab') throw Error('Prebid config')
+    const activities=options.allowActivities
+    if(['accessDevice','syncUser','transmitEids','transmitPreciseGeo','transmitTid','transmitUfpd']
+        .some(name=>activities[name]?.default!==false)) throw Error('Profile and storage blocking')
+    denyBid=activities.fetchBids.rules[0].condition
+    if(!denyBid({componentName:'inmobi'})) throw Error('Inactive advertiser may bid')
 }
 const auctionId='private-auction'
 pb.getEvents=()=>[
@@ -36,11 +42,12 @@ pb.getEvents=()=>[
 ]
 pb.requestBids=async({adUnits})=>{
     const [unit]=adUnits
+    if(denyBid({componentName:unit.bids[0].bidder})) throw Error('Blocked active auction')
     const [w,h]=unit.mediaTypes.banner.sizes[0]
     console.log('slot:'+JSON.stringify([unit.code,unit.bids,w,h]))
     if(['empty','network','http','timeout'].includes('MODE')) return {bids:{},auctionId,timedOut:'MODE'==='timeout'}
     if('MODE'==='late') await new Promise(resolve=>window.finishBid=resolve)
-    return {bids:{[unit.code]:{bids:[{adId:'sample',bidderCode:'inmobi',width:w,height:h,element:unit.element}]}}}
+    return {bids:{[unit.code]:{bids:[{adId:'sample',bidderCode:'playgama',width:w,height:h,element:unit.element}]}}}
 }
 pb.onEvent=(name,fn)=>pb[name]=fn
 pb.offEvent=name=>delete pb[name]
@@ -59,7 +66,11 @@ def check(browser, mode, width):
     touch = width < 500
     cdp_touch = touch and browser.browser_type.name == 'chromium'
     preview = mode == 'preview'
-    host = 'https://sttts.github.io' if mode == 'github' else origin
+    # Exercise the actual Pages bundle on CI, third-party and look-alike origins.
+    host = {'github': 'https://sttts.github.io', 'ci': 'http://localhost:8000',
+            'mirror': 'https://factory.example.org', 'staging': 'https://staging.playftd.com'}.get(mode, origin)
+    external = host != origin
+    use_services = not external and not preview
     page = browser.new_page(viewport={'width': width, 'height': 850}, has_touch=touch, locale='de-DE')
     page.set_default_timeout(6000)
     failures, calls, requests, services = [], [], [], []
@@ -81,7 +92,7 @@ def check(browser, mode, width):
             return route.fulfill(content_type='application/javascript', body=cmp_script)
         # Beacon integrity, consent and withdrawal are covered separately in web_analytics.py.
         if route.request.url == 'https://static.cloudflareinsights.com/beacon.min.js':
-            if mode in ('preview', 'decline', 'no-cmp', 'silent', 'quota', 'cached-no', 'back', 'languages'):
+            if not use_services or mode in ('decline', 'no-cmp', 'silent', 'quota', 'cached-no', 'back', 'languages'):
                 failures.append(route.request.url)
             return route.abort()
         if route.request.url == sdk:
@@ -174,7 +185,7 @@ def check(browser, mode, width):
 
     # Browsing the splash, legal notice and interview must not start any consent or ad requests.
     assert page.locator('#games[open]').is_visible() and not screen.count() and not requests and not services
-    if mode == 'github':
+    if external:
         assert not page.locator('#privacy,#privacyNotice').count()
         assert js("!window.beforePlay && !window.paperSupport && !customElements.get('ftd-banner')")
     if mode == 'languages':
@@ -189,6 +200,9 @@ def check(browser, mode, width):
             note = page.locator('.privacy-note > div > span')
             note.wait_for()
             assert note.text_content() == js("tr(privacyIntro)"), code
+            locale = next(key for key in config['buttonTextTranslations']['accept_all'] if key.startswith(code + '-'))
+            assert provider.locator('#accept').inner_text() == config['buttonTextTranslations']['accept_all'][locale]
+            assert provider.locator('summary').first.inner_text() == config['purposesWithTranslations']['ftdWeb1']['name'][locale]
             assert provider.locator('.request:visible').count() == 3
             assert provider.locator('.mail-art:visible').count() == 3
             assert provider.locator('.request p').all_text_contents() == js("privacyRequests.map(tr)")
@@ -287,14 +301,14 @@ def check(browser, mode, width):
         page.close()
         return
     click(page.locator('#gameList [data-game="main"]' if saved else '#newCompany'))
-    if not preview and mode not in ('github', 'no-services', 'no-cmp', 'quota', 'silent', 'cached-no'):
+    if use_services and mode not in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no'):
         screen.wait_for()
         check_policy(screen.locator('.title a'))
         assert js("""()=>{
             const title=document.querySelector('#privacyDialog .title')
             const reference=getComputedStyle(document.querySelector('#imprint .title'))
             const frame=document.querySelector('#privacyDialog iframe')
-            const doc=frame.contentDocument
+            const doc=frame.contentDocument.querySelector('.cf_modal_container').shadowRoot
             const actions=[...doc.querySelectorAll('.cf_consent-buttons button')].filter(b=>b.offsetWidth)
             const style=id=>getComputedStyle(doc.getElementById(id))
             const axis='left'
@@ -323,14 +337,16 @@ def check(browser, mode, width):
             for w, h in [(320, 640), (720, 390), (390, 844)]:
                 page.set_viewport_size(dict(width=w, height=h))
                 assert screen.evaluate("""ui=>{
-                    const doc=ui.querySelector('iframe').contentDocument
+                    const host=ui.querySelector('iframe').contentDocument
+                    const doc=host.querySelector('.cf_modal_container').shadowRoot
                     const list=doc.querySelector('.copy')
                     const actions=[...doc.querySelectorAll('.cf_consent-buttons button')].filter(b=>b.offsetWidth)
                     return list.clientHeight>45&&(list.scrollHeight<=list.clientHeight||getComputedStyle(list).overflowY==='auto')&&
-                        ui.scrollWidth<=ui.clientWidth&&doc.body.scrollWidth<=doc.body.clientWidth&&
+                        ui.scrollWidth<=ui.clientWidth&&host.body.scrollWidth<=host.body.clientWidth&&
                         actions.length===2&&actions.every(b=>{
                             const r=b.getBoundingClientRect()
-                            return b.scrollWidth<=b.clientWidth&&doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
+                            return r.left>=0&&r.right<=host.body.clientWidth&&r.bottom<=ui.querySelector('iframe').clientHeight&&
+                                b.scrollWidth<=b.clientWidth&&doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
                         })
                 }""")
             assert provider.locator('.cf_consent-element:visible').count() == 3
@@ -347,6 +363,13 @@ def check(browser, mode, width):
             assert provider.locator('#save').is_visible() and provider.locator('.cf_consent-element:visible').count() == 4
             draft.evaluate("m=>m.querySelector('ul').lastElementChild.remove()")
             assert provider.locator('.ftd-settings').is_visible() and not js('localStorage.fixture')
+            # A partner veto overrides the separate purpose checkbox and survives navigation.
+            click(provider.locator('#ftdWeb1'))
+            click(provider.locator('#vendors'))
+            click(provider.locator('#webPartner'))
+            click(provider.locator('#webPartner'))
+            click(provider.locator('#return'))
+            assert not provider.locator('#ftdWeb1').is_checked()
             click(provider.locator('#ftdGame1'))
             assert note.locator('b + span').text_content() == js('tr(privacyReplies[1])')
             assert not js('localStorage.fixture')
@@ -354,7 +377,7 @@ def check(browser, mode, width):
             assert not provider.locator('input:visible').count() and js('!localStorage.fixture')
             click(provider.locator('.ftd-settings'))
             assert provider.locator('#ftdGame1').is_checked()
-            assert not provider.locator('#ftdAds1').is_checked() and not provider.locator('#ftdWeb1').is_checked()
+            assert not provider.locator('#ftdAds2').is_checked() and not provider.locator('#ftdWeb1').is_checked()
             click(provider.locator('#save'))
         else:
             click(provider.locator('#reject' if mode == 'decline' else '#accept'))
@@ -368,10 +391,14 @@ def check(browser, mode, width):
     if mode == 'partial':
         js("""()=>{
             const child=privacyDialog.querySelector('iframe').contentWindow
-            for(const patch of [{cmpId:1},{vendor:{consents:{333:true}}},{gdprApplies:false},{vendor:{consents:{333:false}}},{publisher:{}},
-                               {purpose:{consents:{1:true,2:true}}},{tcString:''},{cmpStatus:'error'}]) {
-                child.report('tcloaded',patch)
-                if(paperSupport({classList:{contains:()=>false}},{month:0},true)) throw Error('Incomplete consent')
+            const placement=()=>paperSupport({classList:{contains:()=>false}},{month:0},true)
+            for(const patch of [{cmpId:1},{gdprApplies:false},{tcString:''},{cmpStatus:'error'}]) {
+                child.report('tcloaded',patch,{ftdAds2:true})
+                if(placement()) throw Error('Incomplete consent')
+            }
+            for(const choice of [{ftdAds1:true,ftdAds2:false},{ftdAds2:'true'},{ftdAds2:1}]) {
+                child.report('tcloaded',{},choice)
+                if(placement()) throw Error('Invalid Playgama consent')
             }
         }""")
 
@@ -390,9 +417,9 @@ def check(browser, mode, width):
     retro = paper.locator('.advert')
     joke = retro.inner_text()
     assert js('state.news[0].ad') in joke
-    assert len(services) == (0 if preview or mode == 'github' else 1), services
-    if mode in ('github', 'no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
-        assert not slot.count() and requests == ([] if preview or mode in ('github', 'no-services') else ['choice']), requests
+    assert len(services) == int(use_services), services
+    if external or mode in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
+        assert not slot.count() and requests == ([] if not use_services or mode == 'no-services' else ['choice']), requests
     else:
         reasons = {'empty': 'Kein Gebot', 'blocked': 'Prebid konnte nicht geladen werden',
                    'network': 'Verbindungsfehler', 'http': 'HTTP 403', 'timeout': 'Zeitlimit für Gebote erreicht',
@@ -459,7 +486,7 @@ def check(browser, mode, width):
 
     if mode == 'live':
         size = '320,100' if touch else '300,250'
-        expected = 'slot:["newspaper",[{"bidder":"inmobi","params":{"plc":"10000935789"}}],' + size + ']'
+        expected = 'slot:["newspaper",[{"bidder":"playgama","params":{"publisherId":"p_95262761-8f37-402a-817f-3e24f435ff2c","adUnitId":"banner-fffc8760"}}],' + size + ']'
         assert calls == [expected], calls
 
         # A regular redraw or language change must not reload the paid frame.
@@ -521,7 +548,7 @@ def check(browser, mode, width):
             return close.left>=label.right&&close.right<=title.getBoundingClientRect().right&&
                 title.contains(document.elementFromPoint(label.left+10,label.top+8))
         }''')
-        assert provider.locator('#ftdAds1').is_visible()
+        assert provider.locator('#ftdAds2').is_visible()
         click(provider.locator('#vendors'))
         click(provider.locator('#return'))
         assert screen.is_visible() and provider.locator('#return').is_hidden()
@@ -532,8 +559,8 @@ def check(browser, mode, width):
         # Withdraw permission through the same settings on mouse and touch.
         click(page.locator('#privacySettings'))
         check_hilde('Hier sind die Einzelanträge.')
-        assert provider.locator('#ftdAds1').is_checked()
-        click(provider.locator('#ftdAds1'))
+        assert provider.locator('#ftdAds2').is_checked()
+        click(provider.locator('#ftdAds2'))
         click(provider.locator('#save'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()
@@ -548,16 +575,20 @@ def check(browser, mode, width):
 
 
 lines = (site / 'ads.txt').read_text().splitlines()
-assert lines[0] == 'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d'
-assert len(lines) == len(set(lines)) == 37 and all(', RESELLER' in line for line in lines[1:])
+assert lines[:2] == [
+    'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d',
+    'playgama.com, p_95262761-8f37-402a-817f-3e24f435ff2c, DIRECT',
+]
+assert len(lines) == len(set(lines)) == 38 and all(', RESELLER' in line for line in lines[2:])
 portable = (dist / 'Factory.html').read_text()
-for token in ['playgama.com/ads/', 'InMobi', 'Cloudflare', 'prebid.js@', 'factory-services.js', '__tcfapi',
+for token in ['playgama.com/ads/', 'Playgama', 'InMobi', 'Cloudflare', 'prebid.js@', 'factory-services.js', '__tcfapi',
               'zaraz', 'ftd-metrics', 'privacySettings', 'privacyLink', 'privacyRequests', 'webAnalyticsConsent', 'cmp.inmobi.com']:
     assert token not in portable, token
 with sync_playwright() as pw:
     for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
         with engine.launch() as browser:
             for mode, width in [('preview', 1366), ('preview', 390), ('preview', 320), ('github', 1366),
+                                ('ci', 1366), ('mirror', 390), ('staging', 1366),
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
                                 ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),

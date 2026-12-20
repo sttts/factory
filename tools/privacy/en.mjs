@@ -30,9 +30,9 @@ export default {
   ],
   ads:[
     'Newspaper banners',
-    'The game requests banners only from InMobi (vendor 333). You must consent for both InMobi and the game to (1) store or access information on your device, (2) select ads using limited data and (7) measure ad performance. The game does not build advertising profiles.',
+    'With your consent, {advertiser} may select and measure personalised banners. The newspaper shows its own fictional ads if you decline or if no external banner is available.',
     'Only when you open the current issue yourself and at least half the ad space is visible does your browser load Prebid.js from jsDelivr. This gives jsDelivr your IP address, browser details and the requested file name. Requests are at least 90 seconds apart. There are no external ads in automatic editions or the archive and no full-screen ads.',
-    'For bidding, display and measurement, InMobi and ad partners may process your IP address, device details, identifiers, consent string, ad size, winning bid, impressions and clicks. They may use cookies or similar technology. We disable device access and ID syncing in Prebid.js. We do not send saved games. Ad requests rely on your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)).'
+    'For bidding, display and measurement, {advertiser} and ad partners may process your IP address, device details, identifiers, consent string, ad size, winning bid, impressions and clicks. They may use cookies or similar technology. We disable device access and ID syncing in Prebid.js. We do not send saved games. Ad requests rely on your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)).'
   ],
   contact:[
     'Contact and external links',
@@ -41,7 +41,7 @@ export default {
   ],
   transfers:[
     'Retention and international transfers',
-    'In the IAB vendor list InMobi reports 30 days for ad selection, 395 days by default and a maximum of 365 days for ad cookies. These figures concern advertising. We have no confirmed fixed periods for the consent service itself or individual delivery logs. Retention depends on purpose, security needs and legal duties.',
+    'Retention depends on the purpose, security needs and legal obligations. We have no confirmed fixed periods for individual consent and ad delivery logs.',
     'Data may be processed outside the European Economic Area, including in Singapore and the US. Adequacy decisions may also apply, for example to certified US providers. Individual advertising partners and their safeguards are not known before the request. You can ask us for information and copies of applicable safeguards using the contact above.'
   ],
   rights:[

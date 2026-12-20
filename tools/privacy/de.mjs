@@ -39,11 +39,11 @@ export default {
   ],
   ads:[
     'Wann Werbung in der Zeitung erscheint',
+    'Mit deiner Zustimmung kann {advertiser} personalisierte Banner auswählen und messen. Bei Ablehnung oder wenn kein Banner angeboten wird, erscheinen die erfundenen Anzeigen der Redaktion.',
     'Nur wenn du die aktuelle Ausgabe selbst öffnest und mindestens die Hälfte des Anzeigenplatzes sichtbar ist, kann das Spiel eine Anzeige anfordern. Zwischen zwei Anfragen liegen mindestens 90 Sekunden.',
     'Automatisch geöffnete Ausgaben und das Archiv enthalten keine Anzeigen von Dritten. Vollbildwerbung gibt es nicht.',
-    '<strong>Was du erlaubst.</strong> Für eine Anzeige brauchen das Spiel und der Werbeanbieter deine Zustimmung, um Informationen auf deinem Gerät zu speichern oder abzurufen, mit begrenzten Daten Werbung auszuwählen und ihre Wirkung zu messen. Das Spiel erstellt keine Werbeprofile und gibt keine Spielstände weiter.',
     '<strong>Welche Daten anfallen.</strong> Bei der Versteigerung und Anzeige des Werbeplatzes können der Anbieter und seine Werbepartner deine IP-Adresse, Gerätedaten, Kennungen, den Einwilligungscode und das Anzeigenformat verarbeiten. Sie können Cookies oder ähnliche Techniken nutzen und erfassen, wer den Zuschlag erhält, ob die Anzeige erscheint und ob du darauf klickst.',
-    '<small><strong>Anbieter.</strong> Das Spiel fragt nur bei InMobi an (Anbieter 333, TCF-Zwecke (1), (2) und (7)). Dein Browser lädt dafür Prebid.js von jsDelivr. Dabei erhält jsDelivr unter anderem deine IP-Adresse, Browserdaten und den Dateinamen. In Prebid.js sind der Gerätezugriff und der Abgleich von Kennungen ausgeschaltet.</small>',
+    '<small><strong>Anbieter.</strong> Das Spiel fragt nur bei {advertiser} an. Dein Browser lädt dafür Prebid.js von jsDelivr. Dabei erhält jsDelivr unter anderem deine IP-Adresse, Browserdaten und den Dateinamen. In Prebid.js sind der Gerätezugriff und der Abgleich von Kennungen ausgeschaltet.</small>',
     '<small><strong>Rechtsgrundlage.</strong> Deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG.</small>'
   ],
   contact:[
@@ -55,7 +55,7 @@ export default {
   ],
   transfers:[
     'Wie lange und wo Daten gespeichert werden',
-    'Für die Auswahl von Anzeigen gibt InMobi 30 Tage an. Als allgemeine Speicherdauer nennt der Anbieter 395 Tage, für Werbecookies höchstens 365 Tage. Für die Einwilligungsabfrage selbst und einzelne Protokolle zur Anzeigenauslieferung liegt uns keine bestätigte feste Frist vor. Die Dauer hängt vom Zweck, von Sicherheitsanforderungen und gesetzlichen Pflichten ab.',
+    'Die Dauer hängt vom Zweck der Verarbeitung, Sicherheitsanforderungen und gesetzlichen Pflichten ab. Für einzelne Protokolle zur Einwilligung und Anzeigenauslieferung liegt uns keine bestätigte feste Frist vor.',
     'Daten können auch außerhalb des Europäischen Wirtschaftsraums verarbeitet werden, etwa in Singapur und den USA. Je nach Empfänger können Angemessenheitsbeschlüsse gelten, beispielsweise für zertifizierte US-Anbieter.',
     'Welche Werbepartner beteiligt sind und welche Garantien gelten, steht vor dem Abruf nicht in jedem Fall fest. Über die angegebene Kontaktadresse kannst du Informationen und Kopien der geltenden Garantien anfordern.'
   ],

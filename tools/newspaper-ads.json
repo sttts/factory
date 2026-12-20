@@ -1,0 +1,22 @@
+{
+  "active": "playgama",
+  "providers": {
+    "playgama": {
+      "name": "Playgama",
+      "privacy": "https://playgama.com/supply-dpa",
+      "module": "playgamaBidAdapter",
+      "purpose": "ftdAds2",
+      "params": {
+        "publisherId": "p_95262761-8f37-402a-817f-3e24f435ff2c",
+        "adUnitId": "banner-fffc8760"
+      }
+    },
+    "inmobi": {
+      "name": "InMobi",
+      "privacy": "https://advertising.inmobi.com/privacy-policy",
+      "module": "inmobiBidAdapter",
+      "purpose": "ftdAds1",
+      "params": { "plc": "10000935789" }
+    }
+  }
+}

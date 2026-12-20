@@ -94,8 +94,14 @@ function hostedScripts() {
   if(batch.length) chunk(batch)
 
   // Only the public domain imports this optional module, after starting or resuming a company.
-  const services=bundle('factory-services.js',[read('game/zaraz.js'),read('game/web-analytics.js'),
-    read('game/prebid.js'),'export {connectConsent,loadAuction}'])
+  const {consent}=JSON.parse(read('tools/zaraz-consent.json'))
+  const {active,providers}=JSON.parse(read('tools/newspaper-ads.json'))
+  if(active!=='off'&&!Object.hasOwn(providers,active)) throw Error('Unknown newspaper advertiser: '+active)
+  const newspaperAd=active==='off'?null:{...providers[active],bidder:active}
+  const services=bundle('factory-services.js',['const consentCopy='+JSON.stringify(consent),
+    'const newspaperAd='+JSON.stringify(newspaperAd),
+    read('game/zaraz.js'),read('game/web-analytics.js'),
+    read('game/prebid.js'),'export {connectConsent,loadAuction,newspaperAd}'])
 
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
   const main=bundle('factory.js',[read('game/lang-consent.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])

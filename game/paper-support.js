@@ -29,7 +29,7 @@
     },true)
   }
   const requested=new WeakMap()
-  let allowed=false,nextRequest=0,prebid
+  let allowed=false,nextRequest=0,prebid,consentCurrent,auctionBanner
   let pendingStart,loadTimer,closeConsent,dismiss
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
@@ -227,7 +227,7 @@
         const child=frame.contentWindow
         if(!child.document.head||child.location.pathname!=='/consent.html') return continuePlay()
         child.document.documentElement.lang=document.documentElement.lang
-        services.connectConsent(frame,{
+        consentCurrent=services.connectConsent(frame,{
           locale:()=>({de:'de-DE',en:'en-US',fr:'fr-FR',it:'it-IT',es:'es-ES',ja:'ja-JP',zh:'zh-CN'})[language],
           show:()=>{if(request===pendingStart) showConsent()},
           finish:()=>closeConsent?closeConsent():continuePlay(),
@@ -324,7 +324,7 @@
     }
 
     readable() {
-      return (preview||allowed)&&this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
+      return (preview||allowed&&consentCurrent?.())&&this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
         this.clientWidth>=this.width&&!document.querySelector('dialog[open]')&&
         this.closest('#win-paper:last-child:not(.automatic-window,.stowed)')?.sponsorIssue===this.issue
     }
@@ -358,20 +358,23 @@
     }
 
     async auction() {
-      const pb=await (prebid??=services.loadAuction()).catch(()=>null)
+      const provider=services.newspaperAd
+      // The auction instance may outlive this element. Its guard reads the currently visible attempt.
+      auctionBanner=this
+      const pb=await (prebid??=services.loadAuction(()=>!!auctionBanner?.timeout&&auctionBanner.readable())).catch(()=>null)
       if(!this.timeout) return
       if(!pb) return this.fallback('Prebid konnte nicht geladen werden')
-      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
+      if(auctionBanner!==this||!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
       const element=document.createElement('div')
       const code=element.id='newspaper'
       this.append(element)
       const unit={code,element,mediaTypes:{banner:{sizes:[[this.width,this.height]]}},
-        bids:[{bidder:'inmobi',params:{plc:'10000935789'}}]}
+        bids:[{bidder:provider.bidder,params:provider.params}]}
       const result=await pb.requestBids({adUnits:[unit],timeout:2200})
       if(!this.timeout) return
       const bids=result.bids[code]?.bids
       if(!bids?.length) return this.fallback(missingBid(pb,result))
-      const bid=bids.find(b=>b.bidderCode==='inmobi'&&b.width===this.width&&b.height===this.height)
+      const bid=bids.find(b=>b.bidderCode===provider.bidder&&b.width===this.width&&b.height===this.height)
       if(!bid) return this.fallback('Kein Gebot im passenden Format')
       if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
 
@@ -395,7 +398,7 @@
     }
 
     record(result) {
-      requested.set(this.issue,'InMobi · '+this.width+' × '+this.height+' · '+result)
+      requested.set(this.issue,services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '+result)
     }
 
     fallback(reason) {
@@ -442,6 +445,7 @@
     }
 
     stop() {
+      if(auctionBanner===this) auctionBanner=null
       clearTimeout(this.timeout)
       this.timeout=null
       this.detach?.()

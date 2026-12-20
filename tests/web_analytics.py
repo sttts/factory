@@ -69,9 +69,13 @@ def check(browser):
     js(child + ".report('tcloaded',{},{ftdWeb1:true},false)")
     assert not requests and not player.locator('script[data-cf-beacon]').count()
 
-    # With a valid vendor decision, exercise all eight combinations of the three site purposes.
+    # InMobi's old choice and the standard TCF vendor grants cannot authorize Playgama.
+    js(child + ".report('tcloaded',{},{ftdAds1:true,ftdAds2:false})")
+    assert not js("paperSupport({classList:{contains:()=>false}},{month:0},true)")
+
+    # Exercise all eight combinations of the independently stored site purposes.
     for web, game, ads in product((False, True), repeat=3):
-        choice = {'ftdWeb1': web, 'ftdGame1': game, 'ftdAds1': ads}
+        choice = {'ftdWeb1': web, 'ftdGame1': game, 'ftdAds2': ads}
         player.evaluate("choice=>" + child + ".report('tcloaded',{},choice)", choice)
         assert js("!!paperSupport({classList:{contains:()=>false}},{month:0},true)") is ads, choice
         assert bool(player.locator('script[data-cf-beacon]').count()) is web, choice
@@ -79,7 +83,7 @@ def check(browser):
             assert not requests, choice
 
     # Analytics alone can be accepted. A second cached signal cannot count the same page twice.
-    grant = child + ".report('tcloaded',{vendor:{}},{ftdWeb1:true})"
+    grant = child + ".report('tcloaded',{vendor:{}},{ftdWeb1:true,ftdAds2:false})"
     js(grant)
     assert not js("paperSupport({classList:{contains:()=>false}},{month:0},true)")
     player.wait_for_function('window.__cfBeacon?.token')

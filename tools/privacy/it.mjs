@@ -30,9 +30,9 @@ export default {
   ],
   ads:[
     'Banner nel giornale',
-    'Il gioco richiede banner solo a InMobi (fornitore 333). Devi autorizzare sia InMobi sia il gioco a (1) memorizzare o leggere informazioni sul dispositivo, (2) scegliere annunci usando dati limitati e (7) misurarne l’efficacia. Il gioco non crea profili pubblicitari.',
+    'Con il tuo consenso, {advertiser} può selezionare banner personalizzati e misurarne l’efficacia. Se rifiuti o non ci sono annunci esterni, il giornale mostra le sue pubblicità di fantasia.',
     'Il browser carica Prebid.js da jsDelivr solo quando apri tu il numero corrente ed è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Tra le richieste passano almeno 90 secondi. Nessun annuncio esterno nelle edizioni aperte automaticamente o nell’archivio, nessuna pubblicità a schermo intero.',
-    'Per l’asta, la visualizzazione e la misurazione, InMobi e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
+    'Per l’asta, la visualizzazione e la misurazione, {advertiser} e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
   ],
   contact:[
     'Contatti e link esterni',
@@ -41,7 +41,7 @@ export default {
   ],
   transfers:[
     'Conservazione e trasferimenti internazionali',
-    'Nell’elenco dei fornitori IAB, InMobi dichiara 30 giorni per la selezione degli annunci, 395 giorni come durata standard e al massimo 365 giorni per i cookie pubblicitari. Queste durate riguardano la pubblicità. Non ci sono stati confermati termini fissi per il servizio di consenso o i singoli registri di distribuzione. La conservazione dipende da finalità, sicurezza e obblighi legali.',
+    'La durata dipende dalla finalità, dalle esigenze di sicurezza e dagli obblighi di legge. Non disponiamo di periodi fissi confermati per i singoli registri del consenso e della diffusione degli annunci.',
     'I dati possono essere trattati al di fuori dello Spazio economico europeo, ad esempio a Singapore e negli Stati Uniti. Possono applicarsi anche decisioni di adeguatezza, ad esempio per i fornitori statunitensi certificati. I singoli partner pubblicitari e le loro garanzie non sono noti prima della richiesta. Puoi usare i recapiti indicati per richiedere informazioni e copie delle garanzie applicabili.'
   ],
   rights:[
