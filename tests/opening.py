@@ -76,8 +76,27 @@ def play(browser, choice, width, height):
         activate(location)
         assert js("startGuide===$('#win-guide') && !speed && !floorPlan && state.money===foundingCash")
 
+    def check_passages(rows):
+        # Inspect a full redraw after the pointer preview is gone. Only new openings get the mint box.
+        painted = js("""()=>{
+            const frame=passageFrame,wire=wireBox,frames=[],boxes=[]
+            passageFrame=(x,y,rot,era,leaf)=>{
+                if(x===wallX&&rot&&!leaf&&ctx.globalAlpha<1) frames.push(y)
+                frame(x,y,rot,era,leaf)
+            }
+            wireBox=(part,color,hot)=>{
+                if(part.type==='door'&&color==='#a7ffd8') boxes.push(part.y)
+                wire(part,color,hot)
+            }
+            try { render(state) }
+            finally { passageFrame=frame; wireBox=wire }
+            return [frames,boxes]
+        }""")
+        assert painted == [rows, rows], painted
+
     def standard_plan():
         assert js("!floorPlan.compare && !floorPlan.choices && !floorPlan.result.issue")
+        check_passages(js('floorPlan.result.doorsAdded'))
         assert not page.locator('.holiday-trial').count()
         assert page.locator('#planner .plan-head strong').inner_text() == 'Bauen · 25 M'
         assert page.locator('#planner .plan-cost').first.locator('b').all_inner_texts() == ['25 M', '0 M', '0 M']
@@ -235,6 +254,7 @@ def play(browser, choice, width, height):
 
         # A player-placed door survives an accidental close, even at the original location.
         activate(page.locator('#planner [data-edit=undo]'))
+        check_passages([])
         place_door(target)
         activate(page.locator('#planToggle'))
         assert js("floorPlan.confirmExit&&floorPlan.draft.doors.size===2")

@@ -176,9 +176,9 @@ function closePlanner(commit,nextTool) {
   if(!visitor&&remedy&&!trace&&hasControl&&base===state) showProblem(remedy.cause.id)
 }
 function reviewPlan() {
-  floorPlan.parts=buildParts(worksite())
   floorPlan.tier=officeStatus(state).tier
   floorPlan.result=reviewRemodel(floorPlan)
+  floorPlan.parts=buildParts(worksite(),floorPlan.result.doorsAdded)
   if(floorPlan.base!==state||!hasControl) floorPlan.result.issue='Vorschlag veraltet. Bitte erneut prüfen.'
   else if(lostProductionSkill(floorPlan)) floorPlan.result.issue='Forschung fehlt'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
