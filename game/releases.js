@@ -191,9 +191,9 @@ function installReleaseCheck() {
 
     // Start the first hour once across short sessions, even before the first network request.
     if(!last||last.checked>now) remember({checked:now})
-    const cached=last.entries&&accept(last.entries)
+    if(last.entries) accept(last.entries)
     const remaining=last.checked+hour-now
-    const due=remaining<=0||reason==='manual'||reason==='menu'&&!cached&&!last.failed
+    const due=remaining<=0||reason==='manual'
     clearTimeout(timer)
     timer=setTimeout(wake,due?hour:remaining)
     if(!due) {
@@ -201,7 +201,7 @@ function installReleaseCheck() {
       return
     }
 
-    // Only the explicit refresh bypasses a recent result. Keep the menu and game open.
+    // Keep the menu and game open while the check is running.
     refresh.disabled=true
     display('Suche nach Updates …')
     try {
@@ -226,8 +226,9 @@ function installReleaseCheck() {
     const task=navigator.locks?navigator.locks.request(key,()=>check(reason)):check(reason)
     task.catch(()=>display('Prüfung fehlgeschlagen'))
   }
+  // Opening the report menu requests the same fresh result as the refresh button.
   refresh.onclick=()=>wake('manual')
-  reportToggle.addEventListener('click',()=>{ if(!reportMenu.hidden) wake('menu') })
+  reportToggle.addEventListener('click',()=>{ if(!reportMenu.hidden) wake('manual') })
   window.addEventListener('focus',wake)
   window.addEventListener('pageshow',wake)
   document.addEventListener('visibilitychange',wake)
