@@ -763,8 +763,12 @@ function act(win,action) {
       break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
     case 'boost': p.speed=p.speed===1.6?1:1.6; break
-    case 'compareDoor': compareDoor(); break
-    case 'talks': startComparison(s); sharedBreaks(s,!s.talks); break
+    case 'compareDoor': planDoor(); break
+    case 'talks':
+      startComparison(s)
+      sharedBreaks(s,!s.talks)
+      if(!s.talks) rememberPassage(s,'stagger')
+      break
     case 'find':
       // An inspection already leaves room for the floor. Keep the same height and scroll position.
       if(win.classList.contains('flow-view')) {

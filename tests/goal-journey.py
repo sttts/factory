@@ -272,12 +272,14 @@ def play(browser, touch):
                 state.autoOrder && state.presses.every(p=>p.auto)""")
         advance(22)
         goal('layout', 'compareDoor')
-        click(primary)
-        page.locator('.holiday-trial').wait_for(timeout=45000)
         if touch:
-            click('#planner [data-edit=pickStagger]')
-        choice = 'stagger' if touch else 'order'
-        click(f'#planner [data-edit={choice}]')
+            click('#win-guide [data-action="panel:shift"]')
+            assert js("state.talks && !floorPlan")
+            click('#win-shift [data-action=talks]')
+        else:
+            click(primary)
+            assert js("!floorPlan.compare && floorPlan.draft.doors.has(6) && !state.doors.has(6)")
+            click('#planner [data-edit=order]')
         close_windows()
         advance(121)
         assert js('state.delivered') == (24 if touch else 28)

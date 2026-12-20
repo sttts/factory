@@ -289,6 +289,8 @@ def try_views(browser, width):
         return c.scrollTop
     }""")
     action('readingDoor:6')
+    assert js("!floorPlan.compare && floorPlan.draft.doors.has(6)")
+    choose('#planner [data-edit=compare]')
     choose('[data-edit=pickStagger]')
     choose('[data-edit=pickDoor]')
     choose('[data-edit=discard]')
@@ -380,6 +382,8 @@ def try_views(browser, width):
     action('readingDoor:6')
     assert js("floorPlan?.draft.doors.has(6)&&!state.doors.has(6)") and js('state.money') == prior
     # Compare, discard, commission and reload without paying for a preview or counting the missed bonus.
+    assert js("!floorPlan.compare")
+    choose('#planner [data-edit=compare]')
     page.wait_for_selector('#planner .month-gain')
     assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['10', '22', '12']
     if touch:

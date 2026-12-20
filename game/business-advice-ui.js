@@ -142,7 +142,7 @@ function businessChoices(s,item) {
     else add('Kalkulation zeigen','estimate')
     add('Kundenanfragen','alternatives')
   } else if(item.topic==='premium') {
-    if(openingChoice(s)&&canAddDoor(s)) add('Tür und Pausen vergleichen','compare')
+    if(openingChoice(s)&&canAddDoor(s)) add('Durchgang planen','compare')
     orders()
   } else if(urgent) {
     orders()
@@ -213,7 +213,7 @@ function performBusinessChoice(s,item,id,win) {
   if(id.startsWith('track-')) openSupply(live.id??live.job.product)
   else if(id==='quote') showOffer(live.id)
   else if(id==='alternatives') showOffer()
-  else if(id==='compare') return !!compareDoor()
+  else if(id==='compare') return planDoor()
   else if(id==='suppliers') {
     marketIndex=live.id
     openPanel('market')

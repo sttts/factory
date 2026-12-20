@@ -111,8 +111,9 @@ Click the star to open **Current goal**. The small arrow beside it opens the men
 
 **Teach the regular controls.** Give each learning goal one clear, distinct heading and one visual widget. Use the same heading on the star, in Career, in tooltips and in the detail window. Reuse the widget wherever the full goal appears. The chapter overview only needs a compact progress summary. An open invoice, a shortfall and a surplus are different states of the same financial goal.
 
-- A goal button opens the ordinary game window at the relevant order, machine, supplier or setting. The player can find the same control after the lesson. **Show on map** only moves the camera.
-- Use the material path while following the first order. When parts reach the cart, switch the heading, illustration, advice and primary button together. Show the shared doorway and compare the second door with staggered breaks. Each check marks an improvement actually put in place.
+- Only **Current goal** and **Career** have dedicated goal interfaces. In every chapter, a goal button opens the same standard window the player can find through the regular menus, focused on the relevant order, machine, supplier or setting. The controls and confirmation steps stay the same during and after the lesson. **Show on map** only moves the camera.
+- Use the material path while following the first order. When parts reach the cart, switch the heading, illustration, advice and primary button together. In **Current goal**, show the shared doorway and compare the second door with staggered breaks. Each check marks an improvement actually put in place.
+- When planning a **second door**, keep the standard **Build** window and its editable plan, whether the player starts from a goal or places the door by hand. A blocked passage must never replace it with a special comparison or purchase dialog. Change break times in the regular shift settings.
 - Briefly mark the actual menu entry or machine with a click ripple. Show the menu path when the destination is inside a menu. Keep the controls usable throughout. Use a still marker for reduced motion.
 - The player makes the decision in that window or in the editable construction plan. Opening a goal link never places an order, changes shifts, starts maintenance or spends money.
 - The ordinary **×** or **Escape** reveals the goal underneath, with its position, scroll and expanded details intact. Omit a dedicated “Back to goal” button or arrow. A back control inside a product comparison can still restore the previous product and its filters.
@@ -129,7 +130,7 @@ Use pictures of the actual goods, machines and people. A check means that the pi
 
 On the current chapter page, show the selected goal and up to two useful alternatives as compact illustrated cards. Keep the remaining lessons in that chapter’s progress list. Mark the current card with a tinted background and a large gold star over its picture. Keep buttons free of stars. Keep the latest celebration inside **Keepsakes**.
 
-- Select the picture or title of an alternative to open **Goal preview** with the same evidence and explanation as the goal detail. Returning preserves the chapter, card order, scroll position and any underlying goal window.
+- Select the picture or title of an alternative to preview it within **Career** using the same evidence and explanation as the goal detail. Returning preserves the chapter, card order, scroll position and any underlying goal window.
 - **Choose goal** moves the highlight in place. Looking at a chapter, comparing costs or focusing the map leaves the selection alone.
 - **View goal** opens the next decision. Hiring, assigning a worker or placing an order always takes a separate action.
 

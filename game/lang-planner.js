@@ -11,9 +11,7 @@ Versandlager|Dispatch stock|Expédition|Spedizioni|Expedición|出荷倉庫|发�
 Baum|Tree|Arbre|Albero|Árbol|木|树
 Baum fällen|Fell tree|Abattre|Abbatti albero|Talar árbol|伐採|砍树
 Fenster|Window|Fenêtre|Finestra|Ventana|窓|窗户
-Stau am Durchgang|Blocked passage|Passage encombré|Passaggio bloccato|Paso atascado|通路の渋滞|通道拥堵
 {0} verladen|{0} loaded|{0} chargés|{0} caricati|{0} cargados|{0}個積込済み|已装车 {0} 件
-Tür bauen|Build door|Poser la porte|Costruisci porta|Construir puerta|扉を設置|建门
 Tür|Door|Porte|Porta|Puerta|扉|门
 Versetzen|Move|Déplacer|Sposta|Mover|移動|移动
 Abreißen|Demolish|Démolir|Demolisci|Demoler|撤去|拆除
@@ -23,8 +21,6 @@ Probelauf|Test run|Essai|Simula|Simular|試運転|试运行
 Verwerfen|Discard|Abandonner|Scarta|Descartar|破棄|放弃
 Entwurf verwerfen?|Discard this draft?|Abandonner ce plan ?|Scartare il progetto?|¿Descartar este plano?|この設計を破棄しますか？|放弃此方案？
 Bauplan bearbeiten|Edit draft|Modifier le plan|Modifica piano|Editar plano|設計を編集|编辑方案
-Entwurf verwerfen|Discard draft|Abandonner le plan|Scarta piano|Descartar plano|設計を破棄|放弃方案
-Ohne Änderung zurück|Return without changes|Retour sans changement|Indietro senza modifiche|Volver sin cambios|変更せず戻る|不做更改并返回
 Weiterplanen|Keep planning|Continuer le plan|Continua a progettare|Seguir diseñando|設計を続ける|继续规划
 Problem zeigen|Show problem|Voir le problème|Mostra problema|Ver problema|問題箇所を表示|查看问题位置
 Rückgängig|Undo|Annuler|Annulla|Deshacer|元に戻す|撤销
@@ -52,11 +48,10 @@ edit:select|Tippe ein Objekt an. Zieh am Pfeilkreuz zum Versetzen oder daneben z
 edit:cut edit:remove|Entferne ein Teil aus dem Plan. Der Erlös steht in der Kalkulation.|Remove a part. The quote shows any resale value.|Retire un élément. Le devis indique la valeur de revente.|Rimuovi un pezzo. Il preventivo indica il ricavo.|Retira una pieza. El presupuesto indica el ingreso.|部品を撤去。売却額は見積もりに表示されます。|移除构件，报价中显示回收金额。
 edit:proposed|Setzt das Gerät zur Probe in den Plan. Du kannst es noch verschieben oder den Schritt rückgängig machen.|Add the device to the draft. You can move it or undo this step.|Place l’appareil sur le plan. Tu peux encore le déplacer ou annuler cette étape.|Aggiungi il dispositivo al progetto. Puoi spostarlo o annullare questo passaggio.|Añade el equipo al plano. Puedes moverlo o deshacer este paso.|計画に仮置きします。あとから移動や取り消しができます。|把设备暂放在方案中，之后可以移动或撤销。
 edit:undo|Macht den letzten Bauschritt rückgängig.|Undo the last construction step.|Annule la dernière modification.|Annulla l’ultima modifica.|Deshaz el último cambio.|直前の操作を取り消します。|撤销上一步操作。
-edit:adjust edit:resume|Behalte alle Änderungen und arbeite am Entwurf weiter.|Keep all changes and continue editing this draft.|Garde tes modifications et poursuis le plan.|Conserva tutte le modifiche e continua il progetto.|Conserva los cambios y sigue editando el plano.|変更をすべて残して設計を続けます。|保留所有改动并继续规划。
+edit:resume|Behalte alle Änderungen und arbeite am Entwurf weiter.|Keep all changes and continue editing this draft.|Garde tes modifications et poursuis le plan.|Conserva tutte le modifiche e continua il progetto.|Conserva los cambios y sigue editando el plano.|変更をすべて残して設計を続けます。|保留所有改动并继续规划。
 edit:problem|Zentriert die Karte auf der rot markierten Stelle im Entwurf.|Centre the map on the spot marked in red in your draft.|Centre la carte sur la zone en rouge du plan.|Centra la mappa sul punto rosso del progetto.|Centra el mapa en el punto rojo del plano.|設計図で赤く表示された箇所を画面中央に移します。|将方案中红色标记的位置移到地图中央。
 edit:order|Prüft das gesamte Werk, bucht die Kosten und schickt die Handwerker los.|Check the whole site, pay and dispatch the builders.|Vérifie tout le site, paie et envoie les ouvriers.|Verifica il sito, paga e avvia i lavori.|Revisa todo, paga y envía a los operarios.|工場全体を確認し、支払いと工事を開始します。|检查整个厂区，付款并派出施工队。
-edit:pickWait edit:pickDoor edit:pickStagger|Zeigt die erwartete Wirkung. Erst unten bestätigen.|Preview the outcome. Confirm below to proceed.|Affiche le résultat prévu. Valide en bas pour agir.|Mostra il risultato previsto. Conferma in basso per procedere.|Muestra el resultado previsto. Confirma abajo para proceder.|予測結果を表示します。下のボタンで確定してください。|预览结果。点击下方按钮确认后才会生效。
-edit:wait|Lässt Pausen und Durchgänge unverändert. Der Entwurf kostet nichts.|Keep the current breaks and doors. No charge.|Garde les pauses et les portes actuelles, sans frais.|Mantieni pause e porte attuali, senza spese.|Conserva las pausas y puertas actuales, sin coste.|休憩と通路を変えずに待ちます。費用はかかりません。|保持当前的休息时间和通道，不产生费用。
+edit:pickWait edit:pickDoor edit:pickStagger|Nur Vorschau. Bauplan und Pausen bleiben unverändert.|Preview only. The draft and breaks stay unchanged.|Aperçu uniquement. Le plan et les pauses restent inchangés.|Solo anteprima. Il progetto e le pause restano invariati.|Solo vista previa. El plano y las pausas no cambian.|プレビューのみ。工事計画と休憩時間は変わりません。|仅供预览，不会更改施工方案或休息时间。
 edit:discard|Verlasse den Entwurf ohne Kosten und ohne Umbau.|Leave without changing the factory or paying.|Quitte sans travaux ni frais.|Esci senza lavori né costi.|Sal sin obras ni gastos.|費用も変更もなく終了します。|退出，不扣款也不改造。
 edit:compare|Simuliert vor und nach dem Umbau getrennt. Mit Leitstand über drei Monate.|Simulate both layouts, for three months with a control room.|Compare les plans sur trois mois avec le poste de contrôle.|Simula i layout, per tre mesi con la sala controllo.|Simula ambos diseños, tres meses con centro de control.|改装前後を比較。制御室があれば3か月分です。|比较改造前后。拥有控制室可模拟三个月。
 edit:plot land|Nimm angrenzendes Bauland in den Entwurf auf.|Add an adjacent plot to the plan.|Ajoute une parcelle voisine au plan.|Aggiungi un lotto adiacente.|Añade una parcela contigua.|隣の土地を追加します。|将相邻地块加入方案。
