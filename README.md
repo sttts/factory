@@ -145,17 +145,23 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 ### Business and deadlines
 
-**Orders** at the bottom counts active and queued jobs. The clock counts down to the next deadline, even for an order still waiting in the queue. The order book shows progress, margin and time left. With five or more orders, search for a customer, model or product and filter by stage. Select a batch for delivery and payment dates, costs and production problems. **New orders** opens the offers and product search.
+**Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
 
-The main line works down the list. Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order for the effects of moving it and the option to remove it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. When you enable automatic sales, Hilde can reserve a profitable follow-up while the current batch is running. Commitments you made yourself take priority. Additional lines run in parallel and appear in the same book.
+Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet. One truck can carry several pallets from different orders.
 
-**Suppliers** compares remaining stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Open the entry to compare prices and order quantities from several suppliers. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
+The customer’s price is per unit. **Sales** covers the whole order. Select a batch for costs, payment dates and production problems. With multiple lines or five or more orders, filter by customer, product, model or stage.
+
+**Which line gets the order?** The next free line with the right equipment takes it automatically. If several lines can make it, use **Choose line** on a waiting order to compare dates and see which other jobs would be delayed. Confirm to reserve a line or choose **Automatic** to release it. Running jobs stay put. For a staffing delay, open **Production → Overview → Staffing** on the affected line.
+
+Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
+
+**Suppliers** shows the three most urgent materials on desktop and the most urgent one on a phone. Hover over the heading for all materials or over an icon to compare that stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Select an icon to open that material. The illustrated list gives access to the rest. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
 **Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the research tree or find your current project in the catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, the order book highlights **Offers** if the queue is empty.
 
 Other entries cover offers, tenders, auctions, negotiations, acquisitions, deliveries, payments received and loan installments. Click one to open its window. **Auction** takes you to the contested plot to raise your bid. If you win, **Build plant** opens the product list. Track construction, then choose **Manage** to open the new plant. The check mark also leads to plant management after a takeover. On small screens, swipe sideways or page through entries with **‹** and **›**.
 
-The order book shows unit counts and progress for each active line. The **time** bar on the bottom strip turns from turquoise to yellow at a quarter of the time remaining and red at the last tenth. The clock shows minutes and seconds at your current speed. When paused it freezes and shows the time remaining at normal speed. Supplier and research bars fill as work progresses.
+For orders with a deadline, the bar on the bottom strip counts down the time left. Its marker shows how much time the work still needs. For sales without a deadline the bar fills with progress. Clocks show minutes and seconds at your current speed. Pausing freezes them at the time remaining at normal speed.
 
 ### Notifications
 
