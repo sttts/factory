@@ -271,7 +271,9 @@ def check_return(browser, width):
 consent = json.loads((root / 'tools/zaraz-consent.json').read_text())['consent']
 assert consent['enabled'] and consent['tcfCompliant'] and not consent['hideModal']
 purposes = consent['purposesWithTranslations']
-assert set(purposes) == {'ftdWeb1', 'ftdGame1', 'ftdAds2'}
+advertising = json.loads((root / 'tools/newspaper-ads.json').read_text())
+active_purpose = advertising['providers'][advertising['active']]['purpose']
+assert set(purposes) == {'ftdWeb1', 'ftdGame1', active_purpose}
 assert len({purpose['order'] for purpose in purposes.values()}) == len(purposes)
 assert {lang.split('-')[0] for lang in purposes['ftdGame1']['name']} == set(languages)
 game_purpose = purposes['ftdGame1']
