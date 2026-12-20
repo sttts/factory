@@ -35,7 +35,7 @@ Hilde rates the sawmill **Easy**, packing **Moderate**, textiles **Advanced** an
 
 Under **Factory layout**, compare the three previews of your 13 × 16 hall. **In line** is the layout used in the walkthrough below. **East gate** moves receiving to the east. **L-shaped** bends the route through the hall. Existing saves keep their original layout.
 
-In all four industries, load **24 units by the end of December 1950**. The first truck leaves with exactly 24. You earn **32 M** immediately and five reputation points. A second truck arrives for the balance. Miss the bonus and the first truck waits for the entire order. Either way, the full order is due in July 1951.
+In all four industries, load **24 units by the end of December 1950**. The customer collects those 24 early. You earn **32 M** immediately and five reputation points. Miss the bonus and the [usual truck rules](#when-does-the-truck-leave) apply from the first trip. Either way, the full order is due in July 1951.
 
 **You handle purchasing, follow-up orders and maintenance yourself at first.** You can automate each one from day one. Keep choosing orders yourself for now so you can practice comparing offers.
 
@@ -59,7 +59,7 @@ Here’s what happened when we made each decision 22 seconds into the same shift
 
 **Read the result.** With the second door, 28 cans have been loaded by the start of January. The first truck took 24 and the next already holds four. Hover over the truck for its own load. The order book shows the combined progress, 28 of 120. Either intervention can win the bonus. To earn both checks in the passage lesson, finish a second door and stagger the breaks in either order.
 
-**Watch the cash.** A December pickup of 24 cans brings in 72 M at the start of January. The remaining 96 earn 288 M, due the month after collection. If you miss the bonus, all 120 cans travel together for 360 M. These prices assume on-time delivery. A slump can delay payment by a month. Click the coins to open **Company funds** for the payment calendar, the buyer’s letter if you earned the bonus and the receipt once the first payment clears.
+**Watch the cash.** A December pickup of 24 cans brings in 72 M at the start of January. The remaining 96 travel in two loads of 48. The 288 M balance falls due at the start of the month after the last pickup. Miss the bonus and the three loads are 48, 48 and 24, with a single invoice for 360 M. These prices assume on-time delivery. A slump can delay payment by a month. Click the coins to open **Company funds** for the payment calendar, the buyer’s letter if you earned the bonus and the receipt once the first payment clears.
 
 **Line up the next job.** Open **Orders → New orders**. Compare the profit, delivery date and cash needed before the customer pays. **Queue** reserves an offer at its agreed price. Check **Suppliers** before the prepaid material runs out. A queued job still needs stock.
 
@@ -105,7 +105,7 @@ Open **Market → On sale** and click **Margin** to see the most profitable offe
 
 Select a product. **Research path** shows the processes you still need. **Product catalog** lists components and the volumes that justify your own machines. For products ready to manufacture, select **View offer** or **Prepare production**. **Purchases** takes you straight to suppliers. The arrow at the left of the title bar returns to the selection.
 
-**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. Sales count when goods leave. A Christmas shipment adds 24 cans to the figures immediately, then 96 more when the second truck leaves. Payment can follow later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
+**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. The Christmas pickup counts as 24 cans sold. The next 48 are a partial delivery. The report adds the remaining 96 together when the last 48 leave. Payment can follow later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
 
 ![Market shares after the main plant sells its first 120 tin cans](art/03-spiel/marktanteile.png)
 
@@ -163,6 +163,14 @@ Other entries cover offers, tenders, auctions, negotiations, acquisitions, deliv
 
 For orders with a deadline, the bar on the bottom strip counts down the time left. Its marker shows how much time the work still needs. For sales without a deadline the bar fills with progress. Clocks show minutes and seconds at your current speed. Pausing freezes them at the time remaining at normal speed.
 
+### When does the truck leave?
+
+The red truck carries **48 units** of boxed goods. The main line and extra lines can share a trip. It leaves automatically when full **or** as soon as the load completes any order. The Christmas pickup is the early exception.
+
+Watch the nine spaces under the tarpaulin fill with crates. Hover over the truck for exact quantities. **On board** counts this trip. **Order** includes earlier trips. Click the truck to open the **Order book**. On a phone, tap the truck to see the load at the top of that window. Expand an order for **Already shipped** and **On this truck**.
+
+Suppose two customers want 60 cans and 48 toolboxes. The first truck leaves full with 36 cans and 12 toolboxes. Neither customer owes you money yet. The next truck leaves with just 24 cans and six toolboxes because the can order is complete. You can now bill for all 60 cans. The toolbox order stands at 18 of 48. Its customer pays according to the agreed terms after the last 30 ship.
+
 ### Notifications
 
 The newest card is at the top right. Teal updates fade after ten seconds and green successes after fifteen. Hover or focus a card to keep it on screen. Violet marks an opportunity. A shrinking bar shows how long a timed decision remains open. Yellow warnings and red emergencies stay while the underlying problem lasts. Click the message to locate it, or use **↗** to open its window. Earlier events remain under **News → Company log**.
@@ -211,7 +219,7 @@ Saves live in the browser profile. A different device, web address or private wi
 
 The [save format](game/save.js) uses JSON with `format: "factory"` and a separate integer `version`. Existing games open directly on the first update. The [browser session](game/session.js) stays in `factory-resume`, the monthly snapshot in `factory-autosave` and the manual backup in `factory-manual`. Each new company gets unique storage keys. Factory saves every five seconds and on exit. Saves without timestamps show “Older save” until the next write. On the first launch after upgrading from `factory-1`, Factory opens the most advanced old save on pause and preserves the original slot. Automatic saves cannot overwrite invalid sessions or sessions from a newer format. The recovery window lists available backups.
 
-Version 7 links both invoices for a successful Christmas pickup to one order. A company that earned the bonus in an older version retains the original single invoice and bonus. [The opening-order tests](tests/opening-compare.test.cjs) cover a saved game from before the change and a reload between the two trucks.
+Version 7 links both invoices for a successful Christmas pickup to one order. A company that earned the bonus in an older version retains the original single invoice and bonus. [The opening-order tests](tests/opening-compare.test.cjs) cover a saved game from before the change and a reload between trips. A [mixed load](tests/mixed-loads.test.cjs) keeps each order’s progress on reload, even when two customers ordered the same product.
 
 Version 5 repairs the earlier bug where changing products turned sawmill equipment into presses. It uses the founding industry, keeps wear, inventory and real purchases, and supplies temporary tools for old signed orders where necessary. Later orders need the appropriate equipment. You can resume directly in the browser.
 
@@ -230,7 +238,9 @@ Open **Production** on the bottom strip for the overview. **Bottlenecks** on the
 
 If one late truck starves three machines, start with the truck. **Bottlenecks** groups the waiting stations under their common cause. Select a row to highlight the route in the moving factory, or tap a marker to open its explanation. Unrelated objects fade into the background.
 
-Select a machine to trace its inputs and outputs. Hover to check condition, utilization, heat and exhaust. If a station keeps running out of parts, [compare its stock with the buffer target](#where-should-i-put-a-buffer).
+Select a machine to trace its inputs and outputs. The small bars above it show condition, utilization, heat and smog. A packing table has the last three. Hover for exact readings, the installed upgrade, the worker’s name and trade, and the number of parts waiting. A machine shows its output, a table its input.
+
+**Waiting for collection** means the machine needs someone to take its parts away. If a packer is missing, the **red head** appears above the [table that needs staff](#who-will-run-the-line), even when the press has stopped. If the cart is simply delayed, check its route. If a station keeps running out of parts, [compare its stock with the buffer target](#where-should-i-put-a-buffer).
 
 Open **Map key** to distinguish the cause (!) from a backlog (»), waiting stations (Ⅱ), overstretched staff (♟) and risks (△). **Still map** stops the pulses and moving arrows while production continues. See the [phone layout](art/03-spiel/engpass-mobil.png).
 
@@ -256,7 +266,7 @@ Open **Production → Control** on the main line. **Automatic** favors the stati
 | Bottleneck pace | The station setting the pace limits its incoming inventory, including goods on the cart and in transit. The presses replenish stock as space opens up. If the presses set the pace, the warehouse regulates the supply of blanks. |
 | Just-in-time | Available for research from 1990 after the control room. It costs 1,250 M and normally takes five months. Once enabled, automatic purchasing orders smaller batches based on lead time and consumption. Component production accounts for assemblies already in stock. This frees up cash but leaves less protection against late deliveries. |
 
-The upper gauge on a machine shows its condition. A red exclamation mark flashes below 20%. The blue bar underneath shows smoothed utilization. Hover to read both values.
+On a press, a red exclamation mark warns that condition has fallen below 20%. If condition looks good but the cyan utilization bar is empty, check the input and output buffers before ordering maintenance.
 
 **[Erna’s shift in time-lapse](art/03-spiel/leerlauf.mp4)** shows eleven seconds of idle time. To try it, leave automatic sales off and finish the last order in the queue. After a little maintenance and cleaning, out comes the paper, then the [camp bed](art/03-spiel/feldbetten.png). Click the worker to hear what they think. The bed disappears on the next order and Erna returns to the press.
 
@@ -400,7 +410,7 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 ## Expand the plant
 
 - **Buy a machine.** **Build → Machines** shows current technology and your own early inventions. Select a machine to preview its footprint and available tiles. Rotate with right-click, Space, R or ↻. Click a tile to add the machine to your plan. You can still move it or undo the placement. Review the total and select **Order refit** to pay and start construction.
-- **Start an independent line.** Plan an extra press and packing table in either order. Leave two operating tiles free at each. You can select an existing partner that’s available. **Place order** buys the missing pieces and connects the line. Three extra workers handle manufacturing, transport and packing. The line runs independently. Set the next product, speed and maintenance at the machine. Completed batches await pickup at the side gate.
+- **[Start a second line](#who-will-run-the-line).** Pair a compatible machine with its own packing table. The two lines can share workers, the parts cart and [outbound trucks](#when-does-the-truck-leave). Set the next product, speed and maintenance at the machine.
 - **Floor space and storage.** Buy adjoining plots under **Surroundings → Land**. Drag out new factory flooring for machines. The storage shed holds 180 units including orders. An extra warehouse adds 120. Sell surplus material through **Market → Warehouse**. You can sell empty plots, fixtures and both starting presses.
 - **Move receiving.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route to the hall. Once the refit is complete the forklift uses the new location.
 - **Safety.** Three consecutive fence sections along the marked forklift route reduce accidents. Each polluting paint, plastics or recycling line needs a connected extractor within five tiles. Under **Build → Utilities → Extractor**, place the hood indoors and the stack outdoors. The preview shows the duct, wall opening and total price. **Back one step** changes the last point. Review the complete draft before paying for the new parts. Opening **Views** keeps the draft intact.
@@ -415,6 +425,19 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 - **Morning papers** can open for world news after the first 90 seconds of play, at most once in six game months. They leave the factory running. Reading any issue yourself also keeps your selected speed and never delays a company extra. A red **!** marks unread news. **Today** returns to the current issue.
 
 **Company funds → Statistics** covers the last 24 months. Operating surplus includes sales and running expenses. Find loans and machinery purchases in Company funds. Quantities count goods packed at the main plant, including its extra lines.
+
+### Who will run the line?
+
+Say you’re making cans and have a waiting order for **48 toolboxes**. You already own a free forming and cutting line.
+
+1. Choose **Build → Machines → Packing table** and place it. **Plan production line** finds the free machine and goes straight to the preview. You pay **70 M** for the table and keep the machine you already own. If the planner asks for a press, check whether a compatible machine is free and working. Leave room at both stations for the crew and a route for the cart.
+2. Read the pictures from left to right. The machine needs **Production**, the parts cart needs **Transport** and the table needs **Packing**. A check marks an available worker. The double arrow means someone like Karl already covers another line. A question mark shows a vacancy. **Pay if hired** estimates extra monthly wages.
+3. **Add to build plan** keeps the draft editable. You can still back out for free. **Order refit** starts construction and advertises any uncovered trade for free if there’s no suitable letter or pending search. You still decide whom to hire.
+4. Open the machine or table and choose **Staff**. Select a portrait to see who covers that job. **Reassign staff** lets you move someone from another job. If the search is still open, look for **Job advertised**. If you have a matching letter, **View application** takes you straight to it.
+
+In the **Applications inbox**, matching letters come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
+
+Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. To compare assignments across the whole plant, open **Production → Overview → Staffing**.
 
 ### Pay, breaks and bargaining
 
@@ -476,6 +499,9 @@ Run `python3 tests/dialog-routes.py --all --links` after packaging to check the 
 Build the portable copy first for tests that use `dist/Factory.html`. The browser checks use Python, Playwright and local browser binaries. Install Pillow for image comparisons.
 
 - `node --test tests/opening-compare.test.cjs` checks the Christmas shipment across all twelve industry and layout combinations, split payments, missed deadlines and reloading an older save.
+- `node --test tests/layout.test.cjs tests/shared-lines.test.cjs tests/mixed-loads.test.cjs` checks machine reuse, crew assignments, job ads, mixed loads and a single settlement per order.
+- `python3 tests/construction.py` checks the illustrated line plan. `python3 tests/machines.py --all` follows a vacancy through reassignment or hiring. `python3 tests/retrofit-ui.py --all` checks the floor indicators and keyboard inspection.
+- `python3 tests/freight.py --all` compares the visible cargo with the truck hover and the order book on touchscreens.
 - `python3 tests/opening.py` starts a new company and checks the three Christmas forecasts against actual shipments and morale using desktop and phone layouts.
 - `python3 tests/wealth.py` checks the wish list, seven languages and camera return on desktop, phone and tablet.
 - `python3 tests/problem-map.py --all` checks highlights, depth order and marker selection in the moving factory.

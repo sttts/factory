@@ -74,14 +74,15 @@ function usageGauge(usage,ratio=usage/100) {
 }
 
 function machineReadings(o,smog,heat) {
-  return [
-    {label:'Zustand',value:Math.ceil(o.health)+' %',ratio:o.health/100,color:conditionColor(o.health)},
+  const readings=[
     usageGauge(utilization(o),o.usage||0),
     {label:'Hitze',value:degrees(heat)+' °C',ratio:heat/climateLimit,limit:sweatLevel/climateLimit,
       color:heat>=sweatLevel?gaugePalette.alert:'#ffc05b'},
     {label:'Smog',value:smogPercent(smog)+' %',ratio:smog/climateLimit,limit:coughLevel/climateLimit,
       color:smog>=coughLevel?gaugePalette.alert:'#bcd4ff'}
   ]
+  if(o.type!=='bench') readings.unshift({label:'Zustand',value:Math.ceil(o.health)+' %',ratio:o.health/100,color:conditionColor(o.health)})
+  return readings
 }
 
 function machineBar(x,y,width,ratio,color) {
@@ -93,11 +94,12 @@ function machineBar(x,y,width,ratio,color) {
 // Use the hall thermometer and smog scale. A notch marks where workers start sweating or coughing.
 function detailedGauges(o,smog,heat) {
   const {panel,paper,rule}=gaugePalette
-  rect(-96,-63,192,75,panel,gaugeFrame(o.health),1.8,7)
+  const bench=o.type==='bench'
+  rect(-96,bench?-47:-63,192,bench?59:75,panel,gaugeFrame(bench?null:o.health),1.8,7)
   line([-88,-26,88,-26],rule,1)
   ctx.font='bold 13px "Trebuchet MS",sans-serif'
   for(const [index,{label,value,ratio,color,limit}] of machineReadings(o,smog,heat).entries()) {
-    const y=gaugeRows[index]
+    const y=gaugeRows[index+Number(bench)]
     ctx.textAlign='left'
     ctx.fillStyle=paper
     ctx.fillText(tr(label),-86,y+4,72)
@@ -181,28 +183,48 @@ function retrofitBadge(s,o,hit,inspect) {
   return {status:research?'research':'ready',phase}
 }
 
-// Benches have no motor gauge. Leave the space below their worktops selectable.
+// Keep the cut-out below the bench selectable when clicking its worktop.
 function benchMarker(s,o,hit) {
   hit.bench=o
-  const badge=retrofitBadge(s,o,hit,focusIDs.has(hit.id)||visibleLayer()==='Wartung')
-  if(!badge) return
-  addMarker('upgrade',o.x+o.w/2,o.y+o.d/2,1.7,44,.1,{...hit,bench:null,retrofit:badge.status},
-    ()=>drawRetrofitBadge(badge))
+  machineGauges(s,o,o.x+o.w/2,o.y+o.d/2,o.retrofit?2.45:1.75,hit)
+}
+
+// Tiny bars share the inspector's scales. The head belongs only to the vacant station.
+function miniReadings(o,smog,heat,vacant) {
+  const bars=machineReadings(o,smog,heat)
+  const h=bars.length*4+3
+  rect(-22,-h/2,44,h,gaugePalette.panel,'#fff1c8',1.25,4)
+  for(const [i,bar] of bars.entries()) {
+    const y=i*4-h/2+2
+    rect(-19,y,38,2.8,gaugePalette.track,null,0,1)
+    if(bar.ratio>0) rect(-19,y,38*Math.min(1,bar.ratio),2.8,bar.color,null,0,1)
+    for(let j=1;j<5;j++) line([-19+j*7.6,y,-19+j*7.6,y+2.8],gaugePalette.ticks,.8)
+  }
+  if(vacant) local(32,0,vacancyHead)
+}
+
+function vacancyHead() {
+  for(const [stroke,width] of [['#fff5ce',3.6],['#791c1f',1.5]]) {
+    poly([-8,8,-7,4,-4,1,4,1,7,4,8,8],'#dd362c',stroke,width)
+    dot(0,-3.5,5,'#ff5840',stroke,width)
+  }
+  line([-3,-5,-1,-7],'#ffe5ab',1.2)
 }
 
 // Smoke stays in the scene. The warning above a machine survives occlusion and nightfall.
 function machineGauges(s,o,x,y,height,hit,shift=0) {
   const [smog,heat]=machineAir(s,o)
   const t=motionTime(s)+x*.81+y*.47
-  if(heat>280||smog>120) at(x,y,height,()=>{
+  const bench=o.type==='bench'
+  if(!bench&&(heat>280||smog>120)) at(x,y,height,()=>{
     if(heat>280) local(-38,38,()=>heatShimmer(t,(heat-280)/800))
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
   })
-  const overlay=visibleLayer(),critical=o.health<20
+  const overlay=visibleLayer(),critical=!bench&&o.health<20
   if(flowFrame&&!critical&&hoveredHit()?.id!==hit.id) return
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
   const badge=retrofitBadge(s,o,hit,inspect)
-  const target=badge?{...hit,retrofit:badge.status}:hit
+  const target={...hit,bench:null,retrofit:badge?.status}
 
   // Keep the symbol clear of the flywheel and directly under the pointer as the gauges expand.
   const k=markerScale()/camera.scale
@@ -211,10 +233,10 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     height+=.18*k
   }
   if(!building&&hoveredHit()?.id===hit.id) {
-    return addMarker('inspect',x,y,height,badge?230:196,10,target,()=>{
+    return addMarker('inspect',x,y,height,badge?230:196,10,{...target,badgeX:96},()=>{
       local(badge?-16:0,0,()=>detailedGauges(o,smog,heat))
       if(badge) local(96,0,()=>drawRetrofitBadge(badge))
-    },badge?shift-51*k:shift,80)
+    },badge?shift-51*k:shift,bench?64:80)
   }
   const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
   const airView=showHeat||showSmog
@@ -232,11 +254,15 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.fillText(label,0,5)
     },shift)
   }
-  if(!critical&&!badge&&(!inspect||airView)) return
+  const normal=!building&&!floorPlan&&!briefingFocus&&!flowFrame&&overlay==='Keine'
+  if(!normal&&!critical&&!badge&&(!inspect||airView)) return
   const status=overlay==='Wartung'&&!flowFrame&&stationData(s,o).status
-  const width=status?134:badge?120:88
-  addMarker(critical?'critical':'care',x,y,height,width,(critical?5:1)-o.health/100,target,count=>{
-    if(badge) local(critical?51:45,0,()=>drawRetrofitBadge(badge))
+  const {vacant}=stationRole(s,o)
+  const width=status?134:badge?116:vacant?84:48
+  const badgeX=vacant?51:45
+  addMarker(critical?'critical':'station:'+hit.id,x,y,height,width,critical?5:vacant?2:.1,{...target,vacant,badgeX},count=>{
+    miniReadings(o,smog,heat,vacant)
+    if(badge) local(badgeX,0,()=>drawRetrofitBadge(badge))
     if(status) {
       rect(-65,-37,130,23,status==='Läuft'?'#135856':critical?'#a23222':'#193043','#fff3c9',1.45,5)
       ctx.textAlign='center'
@@ -244,26 +270,15 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.font='bold 13px Trebuchet MS,sans-serif'
       ctx.fillText(tr(status),0,-21,121)
     }
-    rect(-32,-12,64,23,'#193043',critical?'#fb5744':'#fff3c9',1.45,4)
-    line([-27,-3,-22,-8,-20,-8,-21,-6,-23,-6],'#ffedbc',1.9)
-    for(let i=0;i<3;i++) rect(-28+i*3,7-i*2,2,2+i*2,'#90eef7',null)
-    machineBar(-16,-8,44,o.health/100,conditionColor(o.health))
-    machineBar(-16,1,44,o.usage||0,gaugePalette.usage)
-    if(critical||count>1) {
+    if(critical) {
       ctx.textAlign='center'
       ctx.font='900 13px sans-serif'
-      if(critical) {
-        dot(33,-9,8,'#c52d20','#fff3c9',1.5)
-        ctx.fillStyle='white'
-        ctx.fillText('!',33,-4)
-      }
-      if(count>1) {
-        rect(-44,-17,26,17,critical?'#c52d20':'#226279','#fff3c9',1.5,8)
-        ctx.fillStyle='white'
-        ctx.fillText('×'+count,-31,-4,23)
-      }
+      const label=count>1?'×'+count:'!'
+      rect(-38,-10,count>1?26:16,17,'#c52d20','#fff3c9',1.5,8)
+      ctx.fillStyle='white'
+      ctx.fillText(label,count>1?-25:-30,3,23)
     }
-  },shift,status?54:34)
+  },shift,status?54:26)
 }
 
 function rackSprite(s,o,objectId) {

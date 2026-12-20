@@ -136,7 +136,11 @@ function shiftEditorAction(s,command,arg,win) {
     case 'cancelStaff': act(win,'close');break
     case 'applyStaff': {
       const w=s.workers.find(a=>a.serial===d.serial)
-      if(assignScope(s,w,selectedScope(d),d.plant)) act(win,'close')
+      if(assignScope(s,w,selectedScope(d),d.plant)) {
+        // Refresh the originating station even when the game is paused.
+        roster(s,mapOf(s))
+        act(win,'close')
+      }
       break
     }
     default:return false

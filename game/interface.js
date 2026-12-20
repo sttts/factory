@@ -336,6 +336,7 @@ function openPanel(id,subject) {
   if(id==='hire') {
     delete win.hireQuote
     delete win.hireReceipt
+    win.hiringSource=subject
   }
   if(id==='paper') {
     // Explicit opens start a new reading even if the same issue was already on the desk.
@@ -400,7 +401,10 @@ function openPanel(id,subject) {
     }
   }
   if(id==='object') {
-    if(win.objectTarget!==selected) delete win.stationTab
+    if(win.objectTarget!==selected) {
+      delete win.stationTab
+      delete win.crewTrade
+    }
     win.objectTarget=selected
     win.owner=state
     delete win.saleTarget
@@ -658,7 +662,7 @@ function act(win,action) {
     case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break
     case 'assign': {
       const worker=s.workers.find(w=>w.serial===personSerial)
-      assignJob(s,worker,arg)
+      if(assignJob(s,worker,arg)) roster(s,mapOf(s))
       break
     }
     case 'drill': startDrill(s,arg,id==='worker'?personSerial:undefined); break
@@ -694,7 +698,9 @@ function act(win,action) {
       // The inbox may have changed since the machine window was drawn. Follow the person by serial.
       const index=s.applicants.findIndex(w=>w.serial===n)
       if(index<0) break
-      openPanel('hire')
+      const machine=inspectedMachine(s,win)
+      const source=machine&&applicationSource(s,win,machine,s.applicants[index])
+      openPanel('hire',source)
       const letter=$('#win-hire [data-action="hire:'+index+'"]')?.closest('.letter')
       if(letter) {
         const fold=letter.closest('details')
@@ -736,7 +742,9 @@ function act(win,action) {
       focusLocation(win,...iso(x+.5,y+.5,.8),1.55)
       break
     }
-    case 'commission': commission(s,selected); break
+    case 'commission':
+      if(commission(s,selected)) advertiseLine(s,s.lines.at(-1))
+      break
     case 'retire': retireLine(s,selected.lineId);break
     case 'lineMaintain': service(s,s.lines.find(l=>l.id===selected.lineId));break
     case 'lineProduct': {
@@ -871,6 +879,13 @@ panels.addEventListener('input',e=>{
 function mapHit(u,v) {
   const hit=hits.findLast(h=>u>=h.u&&v>=h.v&&u<=h.u+h.w&&v<=h.v+h.h&&
     (!h.contains||h.contains(u,v))&&(!h.bench||!underBench(h.bench,u,v)))
+
+  // Only the upgrade symbol opens Ausbau. The adjacent gauges belong to the station itself.
+  if(hit?.retrofit&&hit.badgeX) {
+    const k=markerScale()/camera.scale
+    const dx=u-hit.u-hit.w/2-hit.badgeX*k,dy=v-hit.v-hit.h+14*k
+    if(Math.abs(dx)>16*k||Math.abs(dy)>18*k) return {...hit,retrofit:null}
+  }
   if(!hit?.citizen) return hit
 
   // Keep the heart of a working lorry selectable as a rider passes in front.
@@ -977,6 +992,11 @@ document.addEventListener('click',e=>{
   if (btn.dataset.panel) openPanel(btn.dataset.panel,btn.dataset.view)
   if (btn.dataset.action) {
     const win=btn.closest('.window')
+    const letter=btn.closest('[data-candidate]')
+    if(letter&&/^(hire|counter|reject):/.test(btn.dataset.action)) {
+      const index=Number(btn.dataset.action.split(':')[1])
+      if(state.applicants[index]?.serial!==Number(letter.dataset.candidate)) return refreshPanel(win)
+    }
     const entry=win&&productNavigation(win,btn.dataset.action)
     act(win,btn.dataset.action)
     if(win?.id==='win-guide') showGoalRoute(win,btn.dataset.action)

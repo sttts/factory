@@ -40,6 +40,29 @@ function confirmProject() {
   queueChange({kind:'pair',quote:projectPreview()})
 }
 
+// Quote the extra wage only for genuinely open jobs. A pending search and a letter have distinct next steps.
+function planTeam(s,product) {
+  const {crew,lines,candidates,wages}=plannedCrew(s,product)
+  const notes=[]
+  const people=crewOrder.map(job=>{
+    const worker=s.workers.find(w=>w.serial===crew[lineJobs.indexOf(job)])
+    const shared=worker&&servedLines(s,worker,lines).length>0
+    let label=tr('Kraft fehlt')
+    if(worker) {
+      const state=worker.training?'Im Lehrgang':worker.sick?'Krankgeschrieben':worker.onDuty===false?'Schichtfrei':shared?'geteilt':'Frei'
+      label=properName(worker.name.split(' ')[0])+' · '+tr(state)
+    } else {
+      const candidate=candidates.get(job)
+      const note=candidate?tr('Bewerbung von')+' '+properName(candidate.name):s.jobAds?.includes(job)?
+        tr('Stelle ausgeschrieben'):tr('Bei Baubeginn schreiben wir die Stelle kostenlos aus.')
+      notes.push('<p>'+tr(job)+' · '+note+'</p>')
+    }
+    return '<figure class="plan-person">'+crewPortrait(worker,shared)+'<figcaption>'+tr(job)+'</figcaption><strong>'+label+'</strong></figure>'
+  }).join('')
+  const wage=wages?'<p class="plan-wage">'+tr('Lohn bei Einstellung')+' <strong>≈ '+tr(unitMark(wages)+' / Monat')+'</strong></p>':''
+  return '<section class="plan-team">'+people+'</section>'+notes.join('')+wage
+}
+
 // Show the equipment being linked, including the drive already on the floor. Paint once per step.
 function showLinePreview(box,q) {
   const s=worksite()
@@ -47,22 +70,35 @@ function showLinePreview(box,q) {
   const press=q.press||machine
   const tool=press||{type:'press'}
   const id=product??(lineSupports(tool,s.product)?s.product:lineProducts(s,tool)[0])
-  const key=[language,project.positions.length,tool.type,press?.lot,q.bench?.lot,q.cost,id].join('/')
+  const ready=project.positions.length===projectPins()&&!q.issue&&id!==undefined
+  const key=[language,project.positions.length,tool.type,press?.lot,q.bench?.lot,q.cost,id,s.revision,
+    s.lineSerial,s.month,s.wage,s.hours,s.jobAds,s.applicants.map(w=>w.serial+'-'+w.wage)].join('/')
   if(project.art===key) return
   project.art=key
   const station=(type,o)=>{
     const [label,price]=buildables[type]
     const reused=o&&!q.items.includes(o)
-    const status=reused?'✓ '+tr(o.lot==null?'Im Bauplan':'Vorhanden'):tr(mark(price))
+    const status=reused?'✓ '+tr(o.lot==null?'Im Bauplan':'Vorhanden'):tr('Neu')+' · '+tr(mark(price))
     return '<figure class="'+(reused?'installed':o?'placed':'pending')+'">'+
       '<canvas aria-hidden="true" data-sample="'+type+'" data-age="'+(o?.age??s.month)+'"></canvas>'+
       '<figcaption>'+tr(label)+'</figcaption><strong>'+status+'</strong></figure>'
   }
-  const arrow='<i aria-hidden="true">→</i>'
-  const output=id===undefined?'':arrow+'<figure class="line-output">'+sampleImage(id,false)+
-    '<figcaption>'+tr(products[id].name)+'</figcaption>'+(order?'<strong>'+tr('Vorgemerkt')+' · '+order.qty+'</strong>':'')+'</figure>'
-  box.innerHTML=station(tool.type,press)+arrow+station('bench',q.bench)+output
+  const output=id===undefined?'':'<section class="plan-product">'+sampleImage(id,false)+'<section>'+lineLabel(s.lineSerial+1)+
+    (order?' · '+tr('Vorgemerkt'):'')+'<strong>'+(order?order.qty+' × ':'')+tr(products[id].name)+'</strong></section></section>'
+  const cart='<figure><canvas data-cart aria-hidden="true"></canvas><figcaption>'+tr('Teilewagen')+
+    '</figcaption><strong>↔ '+tr('geteilt')+'</strong></figure>'
+  box.innerHTML=output+'<section class="plan-tools">'+station(tool.type,press)+cart+station('bench',q.bench)+'</section>'+
+    (ready?planTeam(s,id):'')
   drawBuildSamples(box,s)
+  const canvas=box.querySelector('[data-cart]')
+  const prior=ctx
+  canvas.width=160
+  canvas.height=128
+  setup(canvas.getContext('2d'))
+  ctx.translate(80,88)
+  ctx.scale(2.25,2.25)
+  partsCart({face:1,distance:0},{type:null,product:id??s.product},0,0,true)
+  setup(prior)
 }
 
 function ventilationParts(q) {
@@ -90,8 +126,10 @@ function projectInstructions() {
   picture.hidden=air
   if(!air) showLinePreview(picture,q)
   setLabel(board.querySelector('b'),tr(first)+' · '+(n+1)+'/'+(pins+1))
-  setLabel(board.querySelector('span'),tr(issue||tip))
-  const detail=board.querySelector('small')
+  const prompt=board.querySelector(':scope > span')
+  prompt.hidden=!issue&&!air&&n===pins
+  setLabel(prompt,tr(issue||tip))
+  const detail=board.querySelector(':scope > small')
   detail.hidden=!air&&(n!==pins||q.items.length===1)
   if(!detail.hidden) setLabel(detail,air?ventilationParts(q):tr('Baukosten')+' · '+tr(mark(q.cost)))
   board.classList.toggle('issue',!!issue)

@@ -48,6 +48,52 @@
 .station-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:6px }
 .station-tabs button { padding:5px 2px; min-width:0; overflow-wrap:anywhere }
 .station-person { display:flex; align-items:center; gap:8px }
+.station-person>.mug { width:48px }
+.station-team { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:4px 0 11px }
+.window .content .station-team button {
+  position:relative; display:flex; flex-direction:column; gap:3px; align-items:center; justify-content:space-between;
+  padding:4px 2px; min-width:0; border-radius:7px; border:1.5px solid #956936; box-shadow:none;
+  background:#fff8df; color:#153247; font-size:13px; overflow-wrap:anywhere; hyphens:auto;
+}
+.station-team button>span:last-child { color:#106451 }
+.station-team button:has(.shared)>span:last-child { color:#844100 }
+.station-team button:has(.missing)>span:last-child,.plan-person:has(.missing) strong { color:#a03517 }
+.window .content .station-team button[aria-pressed=true] {
+  background:#bbefdd; color:#153247; border-color:#096254; box-shadow:inset 0 0 0 1px #096254; text-shadow:none;
+}
+.window .content .station-team button[aria-pressed=true]:has(.missing) { background:#ffdfbc; border-color:#a03517; box-shadow:inset 0 0 0 1px #a03517 }
+.station-team button[aria-pressed=true]::after {
+  content:""; position:absolute; bottom:-6px; left:calc(50% - 5px); width:9px; height:9px;
+  background:inherit; border:inherit; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.crew-face { display:inline-grid; place-items:center; position:relative; width:45px; height:43px; color:#12674c }
+.crew-face.shared { color:#995407 }
+.crew-face.missing { color:#a23118 }
+.crew-face .mug,.crew-face i {
+  width:100%; height:100%; min-height:0; object-fit:contain; background:#b9e5d6; border:1.5px solid var(--ink);
+  border-radius:50% 50% 18% 18%; float:none; margin:0;
+}
+.crew-face.shared .mug { background:#ffe2a1 }
+.crew-face i {
+  display:grid; place-items:center; background:radial-gradient(circle at 50% 41%,#c99e74 30%,transparent 32%),
+    radial-gradient(ellipse at 50% 115%,#c99e74 43%,transparent 45%),#fff6dd;
+  border:2px dashed #b78058; color:#722c1a; font:bold 21px/1 Trebuchet MS,sans-serif;
+}
+.crew-face em {
+  position:absolute; bottom:-2px; right:-6px; width:19px; height:19px; display:grid; place-items:center;
+  color:white; background:#12674c; border-radius:50%; border:1px solid #fff4d8; font:bold 13px/1 Arial;
+}
+.crew-face.shared em { background:#ffbe38; color:#593008 }
+.crew-face.missing em { background:#be3821 }
+.crew-place { display:block; font-size:13px; color:#774014; font-weight:bold; margin:2px 0 6px; overflow-wrap:anywhere }
+.crew-letter { border:1px solid #ae8051; background:#fff9e6; border-radius:5px; margin:6px 0; padding:6px }
+.crew-letter>div { display:flex; align-items:center; gap:8px; margin-bottom:6px }
+.crew-letter .mug { width:42px; height:44px; object-fit:contain }
+.crew-letter>button { width:100% }
+@media(max-width:390px) {
+  .window .content .station-team button { font-size:12px }
+  .crew-face { width:39px; height:38px }
+}
 .speed-impact { border-left:4px solid #bc6e34; padding:4px 8px; background:#ffdfaa; margin:5px 0 }
 .speed-impact .row { font-size:13px }
 .window.flow-view .content button { max-width:100%; overflow-wrap:anywhere }
@@ -82,7 +128,46 @@
 }
 
 #tip.retrofit-tip { font-size:13px; line-height:1.28; border-radius:5px }
-#tip.retrofit-tip::first-line { font-size:14px; font-weight:bold; color:#113954 }
+#tip.retrofit-tip:not(:has(.floor-card))::first-line { font-size:14px; font-weight:bold; color:#113954 }
+#tip.retrofit-tip:has(.floor-card) {
+  width:min(340px,96vw); border-radius:8px; padding:8px 10px; white-space:normal;
+  background:linear-gradient(115deg,#fffbed,#ffefc3); font-size:13px;
+}
+.floor-card { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; color:#133148 }
+.floor-title { display:flex; flex-wrap:wrap; column-gap:6px; align-items:baseline; justify-content:space-between; font-size:0 }
+.floor-title strong { font-size:15px; line-height:1.15 }
+.floor-title small { flex:0 0 100%; order:1 }
+.floor-title small,.floor-hint small { display:block; font-size:12px; margin-top:3px; color:#70421d }
+.floor-status { font-size:13px; font-weight:bold; color:#8a420d }
+.floor-status::before { content:""; display:inline-block; width:8px; height:8px; border:1px solid currentColor; border-radius:50%; margin-right:5px; background:#ffbe38 }
+.active .floor-status { color:#096248 }
+.active .floor-status::before { background:#34c88b }
+.vacant .floor-status { color:#aa3015 }
+.vacant .floor-status::before { background:#ff6850 }
+.floor-person,.floor-trade,.floor-hint { display:flex; align-items:center; gap:6px; min-width:0 }
+.floor-person { font-size:12px }
+.floor-person b { display:block; font-size:14px }
+.floor-trade>.mug {
+  flex:none; width:33px; height:34px; object-fit:contain; margin:0;
+  border:1px solid #79502b; background:#abdfd7; border-radius:50% 50% 16% 16%;
+}
+.floor-symbol,.floor-hint svg { width:24px; height:26px; flex:none }
+.vacant .floor-trade b { color:#a03517 }
+.floor-bin { flex:none; margin-left:auto; min-width:30%; text-align:right; color:#6f411d }
+.floor-bin b { display:inline; color:#143249; font-size:12px }
+.floor-bin i {
+  display:block; background:linear-gradient(to right,#1a8673 var(--level),#d8c6a0 var(--level)); height:7px;
+  margin-top:4px; border-radius:4px; box-shadow:inset 0 0 0 1px #17314b33;
+}
+.waiting .floor-bin i { background:linear-gradient(to right,#d47717 var(--level),#d8c6a0 var(--level)) }
+.floor-hint { border-top:1px solid #c49250; margin:0 -10px -8px; padding:6px 10px; border-radius:0 0 6px 6px; background:#ffe9b6 }
+.floor-hint.vacant { color:#942d11; background:#ffe1c1 }
+.floor-hint.letter-ready { color:#0a5645; background:#e4f1d6 }
+.floor-hint.upgrade { background:#e5f4f4 }
+@media(max-height:400px) {
+  .floor-card { gap:3px }
+  .floor-hint { padding-block:4px }
+}
 
 /* Current stock belongs to a port, including when several machines share it. */
 .station-flow .drum-graph { row-gap:3px; padding:2px 0 7px; border-bottom:1px solid #b69062; margin-bottom:5px }
@@ -128,12 +213,12 @@
 
 @media(max-width:760px) and (orientation:portrait) {
   /* Show both stock counts on opening and leave the top of the hall free for the map. */
-  #windows .window.flow-view:last-child:has(.station-flow) { max-height:min(82%, calc(100% - 124px)) }
-  .flow-view .content:has(.station-flow) { padding:5px 8px }
-  .flow-view:has(.station-flow) :is(.floor-period,.station-tabs,.station-summary) { margin-bottom:4px }
-  .flow-view:has(.station-flow) .station-summary { padding-bottom:4px }
-  .flow-view:has(.station-flow) .machine-gauges { padding:2px 6px; line-height:15px }
-  .flow-view:has(.station-flow) .station-state b { flex:1 1 124px }
+  #windows .window.flow-view:last-child:has(.station-flow,.station-team) { max-height:min(82%, calc(100% - 124px)) }
+  .flow-view .content:has(.station-flow,.station-team) { padding:5px 8px }
+  .flow-view:has(.station-flow,.station-team) :is(.floor-period,.station-tabs,.station-summary) { margin-bottom:4px }
+  .flow-view:has(.station-flow,.station-team) .station-summary { padding-bottom:4px }
+  .flow-view:has(.station-flow,.station-team) .machine-gauges { padding:2px 6px; line-height:15px }
+  .flow-view:has(.station-flow,.station-team) .station-state b { flex:1 1 124px }
 
   /* The floor portrait is already in the middle of the flow diagram. */
   .flow-view:has(.station-history) .machine-head canvas { display:none }

@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import found_company, prepare_shared_lines, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -164,6 +164,7 @@ def play(engine):
                 break
             page.keyboard.press('ArrowRight')
         page.wait_for_function("$('#tip').textContent.startsWith('Deckelpresse · Stufe III von VI')")
+        assert js("world.getAttribute('aria-description')===stationKeysHelp && !$('#tip').textContent.includes(tr(stationKeysHelp))")
         page.keyboard.press('Enter')
         assert 'Automatische Zuführung' in head.inner_text()
         assert js('state.money===121')
@@ -192,10 +193,13 @@ def play(engine):
             }""")
             if language != 'de':
                 assert 'Automatische Zuführung' not in tip and 'Forschung fehlt' not in tip, tip
+            trade = page.locator('#tip .floor-trade')
+            assert trade.is_visible() and js("tr('Fertigung')") in trade.inner_text()
+            required = trade.get_attribute('aria-label')
             page.mouse.click(*point())
             assert head.text_content() == tip.splitlines()[0]
             role = page.locator('#win-press1 .station-role').inner_text()
-            assert role in tip.splitlines() and role == js("tr('Benötigter Beruf · Fertigung')")
+            assert required == role == js("tr('Benötigter Beruf · Fertigung')")
             if language != 'de':
                 assert 'Benötigter Beruf' not in role
             assert js("""()=>{
@@ -234,9 +238,12 @@ def play(engine):
         reset(9)
         assert 'Besäumsäge · Stufe I von IV' in hover('press0')
         table = hover('table0')
-        assert 'Stufe I von IV' in table and 'Benötigter Beruf · Verpackung' in table
+        trade = page.locator('#tip .floor-trade')
+        assert 'Stufe I von IV' in table and 'Verpackung' in trade.inner_text()
+        assert trade.get_attribute('aria-label') == 'Benötigter Beruf · Verpackung'
         js('state.posts[3]=null;render(state);updateUI(true)')
-        assert 'Verpackung · ⚠ Unbesetzt' in hover('table0')
+        assert 'Steht · Packkraft fehlt' in hover('table0') and 'Verpackung' in trade.inner_text()
+        assert trade.get_attribute('aria-label') == 'Benötigter Beruf · Verpackung · ⚠ Unbesetzt'
         page.mouse.click(*point('table0'))
         assert 'Verpackung · ⚠ Unbesetzt' in page.locator('#win-table0 .station-role.vacant').inner_text()
         assert page.locator('#win-table0 .station-summary').inner_text().count('Unbesetzt') == 1
@@ -277,6 +284,74 @@ def play(engine):
                 render(state)
                 return retrofitLights.get(state.presses[0]).until===0
             }""", reduced)
+
+        # A blocked machine is still staffed. Only the bench has a vacancy, and a delayed cart is a different cause.
+        reset()
+        prepare_shared_lines(page)
+        machine, bench = js("""()=>{
+            const s=state,l=s.lines[0]
+            const press=lineMachine(s,l.id),table=lineBench(s,l.id)
+            for(const w of s.workers) if(department(w)==='Verpackung') assignScope(s,w,{lines:[0]})
+            roster(s,mapOf(s))
+            l.parts=l.packed=6
+            l.state='Personal fehlt'
+            Object.assign(s.applicants[0],{job:'Verpackung',name:'Lotte Binder'})
+            const [u,v]=iso(...equipmentPoint(table))
+            Object.assign(camera,{u,v:v-80,zoom:1.75})
+            render(s)
+            updateUI(true)
+            return [press,table].map(o=>'obj:'+s.objects.indexOf(o))
+        }""")
+        assert js("""ids=>ids.every((id,i)=>{
+            const h=hits.find(item=>item.id===id&&item.marker)
+            return h?.vacant===!!i&&machineReadings(floorMachine(state,h),0,0).length===4-i
+        })""", [machine, bench])
+        blocked = hover(machine)
+        assert 'Wartet auf Abtransport' in blocked and 'Am Packtisch fehlt eine Kraft' in blocked
+        assert '6 / 6' in blocked and 'Erna Kroll' in blocked and 'Nächste Stufe' not in blocked
+        vacant = hover(bench)
+        assert 'Steht · Packkraft fehlt' in vacant and 'Bewerbung von Lotte Binder' in vacant and 'Eingang 6 / 8' in vacant
+        js("""()=>{
+            const s=state
+            assignScope(s,s.workers[3],null)
+            roster(s,mapOf(s))
+            s.lines[0].state='Ausgabe voll'
+            render(s)
+            updateUI(true)
+        }""")
+        delayed = hover(machine)
+        assert 'Wartet auf Abtransport' in delayed and 'fehlt eine Kraft' not in delayed
+        assert js('id=>hits.some(h=>h.marker&&h.id===id&&h.vacant===false)', bench)
+
+        # A phone may have no free side beside the marker. Never cover its readings with the cream card.
+        page.mouse.move(10, 10)
+        js("""()=>{
+            assignScope(state,state.workers[3],{lines:[0]})
+            roster(state,mapOf(state))
+            state.lines[0].state='Personal fehlt'
+            world.focus()
+        }""")
+        for width in (320, 360):
+            page.set_viewport_size({'width': width, 'height': 820})
+            page.wait_for_function('camera.width<=innerWidth')
+            for station in (machine, bench):
+                assert js("""id=>{
+                    const [u,v]=iso(...equipmentPoint(floorMachine(state,{id})))
+                    Object.assign(camera,{u,v:v-80,zoom:1.55})
+                    keyboardStation=id
+                    render(state)
+                    updateUI(true)
+                    render(state)
+                    updateUI(true)
+                    const h=hits.findLast(h=>h.marker&&h.id===id)
+                    const canvas=world.getBoundingClientRect(),tip=$('#tip'),r=tip.getBoundingClientRect()
+                    const left=canvas.left+camera.x+h.u*camera.scale,top=canvas.top+camera.y+h.v*camera.scale
+                    return !tip.hidden&&tip.querySelector('.floor-person')&&!tip.textContent.includes(tr(stationKeysHelp))&&
+                      r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&
+                      r.right<=innerWidth&&r.width>0&&r.height>0&&tip.scrollWidth<=tip.clientWidth+1&&
+                      (r.bottom+4<=top||r.top>=top+h.h*camera.scale+4||r.right+4<=left||r.left>=left+h.w*camera.scale+4)
+                }""", station), (width, station)
+            capture(f'bench-clear-{width}')
 
         # Firefox touch emulation disables mouse pointer events. Exercise both real input modes separately.
         page.close()
