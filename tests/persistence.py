@@ -23,9 +23,9 @@ def focus(page):
     page.wait_for_function('hasControl')
 
 
-def delay_handover(owner):
+def delay_handover(owner, delay_ms=150):
     # WebKit can grant the lock before the new owner sees the last save and its receipt.
-    owner.evaluate("""()=>{
+    owner.evaluate("""delay=>{
         const {getItem:read,setItem:write}=Storage.prototype
         const resume=slotKey('resume'),receipt=slotKey('handover')
         const batch=new Map()
@@ -41,9 +41,9 @@ def delay_handover(owner):
                 for(const entry of batch) write.call(localStorage,...entry)
                 Storage.prototype.getItem=read
                 Storage.prototype.setItem=write
-            },150)
+            },delay)
         }
-    }""")
+    }""", delay_ms)
 
 
 def check_switch_errors(page, other):
@@ -93,7 +93,9 @@ def check_switch_errors(page, other):
     sibling.goto(page.url)
     choose(sibling, active)
     previous_receipt = js("readSlot('handover')")
-    delay_handover(sibling)
+
+    # Keep the save in flight past the fallback for older versions that cannot announce a receipt.
+    delay_handover(sibling, delay_ms=1250)
 
     # A periodic snapshot must not make the writer mistake its own delayed save for a conflicting edit.
     assert sibling.evaluate("state.money=750;saveLocal('resume') && readSlot('resume')===lastResume")
@@ -105,6 +107,15 @@ def check_switch_errors(page, other):
         sibling.evaluate("[state.money,hasControl,readSlot('resume')===lastResume]"))
     assert js("readSlot('resume')===lastResume && readSlot('control')!==readSlot('handover')")
     assert js("readSlot('handover')") != previous_receipt
+
+    # A full store may accept the save but reject the receipt. No announced write can arrive in that case.
+    receipt = js("window.blocked='-handover';state.money=778;readSlot('handover')")
+    focus(sibling)
+    assert sibling.evaluate('state.money===778') and not js('hasControl')
+    assert sibling.evaluate("readSlot('handover')") == receipt
+    sibling.evaluate('state.money=777')
+    focus(page)
+    assert js('state.money===777') and not sibling.evaluate('hasControl')
     sibling.close()
     js("window.dispatchEvent(new Event('blur'))")
     focus(page)

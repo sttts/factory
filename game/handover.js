@@ -91,24 +91,32 @@ function publishClaim(ticket) {
 function handoverTo(ticket) {
   releaseGame(false)
   if(!ticket) return
-  try { localStorage.setItem(slotKey('handover'),ticket) } catch { /* The lock still transfers at quota. */ }
+  try {
+    localStorage.setItem(slotKey('handover'),ticket)
+  } catch { return } // The lock still transfers at quota.
+  gameWatch?.postMessage({receipt:ticket})
 }
 
 // WebKit can grant a contested lock before it delivers the previous owner's last storage write.
-// The receipt follows the save on the same storage channel. Older pages may release without one.
-function waitForReceipt(ticket) {
+// A broadcast announces the write. Only the matching storage receipt proves that the save is visible.
+function waitForReceipt(claim) {
+  const {ticket}=claim
   if(readSlot('handover')===ticket) return
   const key=slotKey('handover')
   return new Promise(resolve=>{
     const finish=()=>{
-      clearTimeout(timer)
+      clearInterval(timer)
       window.removeEventListener('storage',receive)
       resolve()
     }
     const receive=e=>{
       if(e.key===key&&e.newValue===ticket) finish()
     }
-    const timer=setTimeout(finish,750)
+
+    // Older pages and full stores can release without a receipt. A confirmed write can take longer.
+    const timer=setInterval(()=>{
+      if(pendingControl!==claim||!claim.posted||readSlot('handover')===ticket) finish()
+    },750)
     window.addEventListener('storage',receive)
   })
 }
@@ -118,11 +126,11 @@ function requestGame(passive=!focused||document.hidden) {
   if(passive&&!navigator.locks) return
   const ticket=controlTicket()
   const key=slotKey('control')
-  pendingControl=ticket
+  const claim=pendingControl={ticket}
 
   // A later focus change can supersede a request while the browser is granting the lock.
   const acquire=stored=>{
-    if(pendingControl!==ticket) return
+    if(pendingControl!==claim) return
     pendingControl=null
     if(stored&&readSlot('control')!==ticket) return
     syncGame()
@@ -150,18 +158,18 @@ function requestGame(passive=!focused||document.hidden) {
   if(!navigator.locks) return acquire(publishClaim(ticket))
   navigator.locks.request(key,{ifAvailable:true},lock=>{
     if(lock) return acquire(false)
-    if(pendingControl!==ticket) return
+    if(pendingControl!==claim) return
     if(passive) {
       pendingControl=null
       return
     }
     const stored=publishClaim(ticket)
     return navigator.locks.request(key,async()=>{
-      if(pendingControl===ticket) await waitForReceipt(ticket)
+      if(pendingControl===claim) await waitForReceipt(claim)
       return acquire(stored)
     })
   }).catch(()=>{
-    if(pendingControl===ticket) pendingControl=null
+    if(pendingControl===claim) pendingControl=null
   })
 }
 
@@ -239,6 +247,7 @@ function installHandover() {
   if(gameWatch) {
     gameWatch.onmessage=e=>{
       if(!hasControl) {
+        if(pendingControl&&e.data?.receipt===pendingControl.ticket) pendingControl.posted=true
         if(e.data?.vacant===gameId&&!pendingControl) {
           syncGame()
           if(playMode!=='focus') requestGame(true)
