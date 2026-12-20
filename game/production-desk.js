@@ -287,7 +287,8 @@ function deskSummary(s,win) {
       line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
     const header=win.scope<0?'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
       tr(products[p].name)+'</b></div></div>':''
-    return '<section class="desk-card">'+header+throughput+time+packedTrend(s,id,p)+
+    const staffing=s.lines.length?deskStaffing(s,line,plan,win.scope<0):''
+    return '<section class="desk-card">'+header+throughput+staffing+time+packedTrend(s,id,p)+
       (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'
   })
   return cards.join('')+comparisonSummary(s)+deskServices(s,win)+routineOffer(s,'production')
