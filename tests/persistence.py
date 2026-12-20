@@ -1,33 +1,15 @@
 """Exercise browser storage at the same URL across releases, reloads and competing tabs."""
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
-from threading import Thread
 from playwright.sync_api import sync_playwright
 
 from founding import found_company, toggle_audio
+from packed_site import packed_site
 
 
 root = Path(__file__).resolve().parents[1]
 legacy = (root / 'tests/fixtures/factory-1.json').read_text()
-game = (root / 'dist/Factory.html').read_bytes()
-
-
-class Site(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path not in ('/factory/', '/previous'):
-            self.send_error(404)
-            return
-        data = game if self.path == '/factory/' else b'<!doctype html><title>Factory 1</title>'
-        self.send_response(200)
-        self.send_header('Content-type', 'text/html; charset=utf-8')
-        self.send_header('Content-length', str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def log_message(self, *args):
-        pass
 
 
 def choose(page, slot):
@@ -584,10 +566,6 @@ def check(engine, origin):
         print(engine.name, 'persistence OK')
 
 
-with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server, sync_playwright() as pw:
-    Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
-            check(engine, 'http://127.0.0.1:' + str(server.server_port))
-    finally:
-        server.shutdown()
+with packed_site() as origin, sync_playwright() as pw:
+    for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
+        check(engine, origin)

@@ -1,15 +1,11 @@
 """Hand a live production run back and forth without losing equipment, cargo or payments."""
 import json
-from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
 
 from founding import found_workshop
-
-
-root = Path(__file__).resolve().parents[1]
-url = 'https://factory.test/'
+from packed_site import packed_site
 
 # Start with the necessary skills and cash. Pay for the real bench, two works, stock and research.
 setup = """()=>{
@@ -82,10 +78,9 @@ advance = """seen=>{
 }"""
 
 
-def check(engine):
+def check(engine, url):
     errors = []
     with engine.launch() as browser, browser.new_context(locale='de-DE') as context:
-        context.route(url, lambda route: route.fulfill(path=root / 'dist/Factory.html', content_type='text/html'))
         context.on('page', lambda p: p.on('pageerror', lambda e: errors.append(str(e))))
         context.set_default_timeout(12000)
         idle = context.new_page()
@@ -181,6 +176,6 @@ def check(engine):
         print(engine.name, len(seen), 'handovers, 1 transfer, 1 research result and 2 paid orders OK', flush=True)
 
 
-with sync_playwright() as pw:
+with packed_site() as origin, sync_playwright() as pw:
     for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
-        check(engine)
+        check(engine, origin + '/factory/')
