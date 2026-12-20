@@ -145,9 +145,9 @@ function readGame(id) {
 function installPersistence() {
   installHandover()
 
-  // Only resume a company this tab selected, even when an older save has no timestamp.
+  // Read the tab's known slot directly. Restoring it does not depend on enumerating storage.
   const remembered=rememberedGame()
-  if(remembered&&gameEntries().some(e=>e.id===remembered)) selectGame(remembered)
+  if(typeof remembered==='string'&&/^(main|[a-f0-9]+)$/.test(remembered)) selectGame(remembered)
   else showGames()
 
   // A tab can be discarded without a pagehide event. Try a vacant lock without disturbing a live owner.

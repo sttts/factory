@@ -293,6 +293,9 @@ def check_playback(browser, origin, errors):
         child.locator('#games.splash[open] #boxArt').wait_for()
         assert child.locator(f'#gameList [data-game="{slot}"]').is_visible()
         assert child.evaluate('!gameId && !hasControl')
+        child.reload()
+        assert child.locator(f'#games[open] [data-game="{slot}"]').is_visible()
+        assert child.evaluate('!gameId && !hasControl')
         child.close()
         focus(page)
 

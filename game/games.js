@@ -263,24 +263,30 @@ games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTar
   openRegistry(gameId?'restart':'create')
 })
 
-// Retyping the address can create a fresh history entry. Leave the selection only on departure,
-// so another tab opened from the running game cannot inherit it, even if it drops its opener.
+// Retyping the address can create a fresh history entry. Only a departing tab leaves that marker.
 window.addEventListener('pagehide',()=>{
   if(!gameId) return
   try { sessionStorage.setItem('factory-current',gameId) } catch { /* Storage is optional. */ }
 })
 window.addEventListener('pageshow',()=>{
-  try { sessionStorage.removeItem('factory-current') } catch { /* Storage is optional. */ }
+  // A new tab may have copied its opener's session storage. Reloading its chooser must stay there.
+  try {
+    sessionStorage.removeItem('factory-current')
+    if(!gameId) sessionStorage.removeItem('factory-reload')
+  } catch { /* Storage is optional. */ }
 })
 function rememberedGame() {
+  if(history.state?.factoryMenu) return null
   if(history.state?.factory) return history.state.factory
-  try { return sessionStorage.getItem('factory-current') } catch { return null }
+  try {
+    return sessionStorage.getItem('factory-current')||(reloadedPage&&sessionStorage.getItem('factory-reload'))
+  } catch { return null }
 }
 
 function selectGame(id) {
   if(gameId===id) return games.close()
   const file=readGame(id)
-  if(!file.game) return showGames(file.warning||unreadable)
+  if(!file.game) return showGames(file.warning)
   if(canLeaveGame()) enterSlot(id,file)
 }
 
@@ -289,6 +295,9 @@ function enterSlot(id,file) {
   releaseGame()
   gameId=id
   history.replaceState({factory:id},'')
+
+  // Keep the selected slot ready for a true reload even if pagehide or history state is lost.
+  try { sessionStorage.setItem('factory-reload',id) } catch { /* History still identifies the slot. */ }
   lastResume=file.resume
   protectedSlot=file.protectedSlot
   saveWarning=file.warning

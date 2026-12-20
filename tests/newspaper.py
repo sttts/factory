@@ -248,6 +248,7 @@ def check(engine):
 
         # Check the regular autosave, independent of the final pagehide write tested in persistence.py.
         def reload_paper(bookmark):
+            slot = js('gameId')
             page.wait_for_function("""bookmark=>{
                 const {state,session}=JSON.parse(readSlot('resume'))
                 return state.month===12 && session.speed===0 && session.unreadExtra===bookmark
@@ -258,11 +259,13 @@ def check(engine):
             except PlaywrightTimeout:
                 print('Newspaper reload', engine.name, bookmark, errors, js("""()=>({
                     selected:!!gameId, menu:games.open, warning:games.warning, protectedSlot,
+                    historySlot:!!history.state?.factory, entries:gameEntries().length, reloadedPage,
                     hidden:document.hidden, focus:document.hasFocus(), focused, playMode,
                     pageSuspended, pending:!!pendingControl, hasControl
                 })"""))
                 raise
             assert not paper.count()
+            assert js('gameId') == slot
             assert js('[speed,state.month,unreadExtra]') == [0, 12, bookmark]
 
         # The next issue belongs to the quiet period even when the previous one was closed immediately.
@@ -270,6 +273,11 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===12')
         assert 'unread' in tab.get_attribute('class')
         js('setSpeed(0)')
+        reload_paper(12)
+
+        # A reload can lose its history entry and miss the departing document's pagehide write.
+        js("""history.replaceState(null,'')
+              window.addEventListener('pagehide',()=>sessionStorage.removeItem('factory-current'))""")
         reload_paper(12)
 
         # A visible reload can regain focus just after pageshow, without a second focus event.
