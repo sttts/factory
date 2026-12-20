@@ -74,6 +74,50 @@ def check_application(browser):
         assert not errors, errors[:2]
 
 
+def check_inbox(page):
+    js = page.evaluate
+    win = page.locator('#win-hire')
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        s.workers=s.workers.filter(w=>w.serial!==0&&w.serial!==3)
+        roster(s,mapOf(s))
+        s.applicants[0].job='Lager'
+        s.applicants[1].job='Verpackung'
+        s.applicants[2].job='Fertigung'
+        s.applicants.push({...candidate(s),job:'Verpackung'})
+        openPanel('hire')
+    }""")
+    headings = win.locator('.hire-inbox h3')
+    assert headings.all_inner_texts() == ['Passende Bewerbungen · Verpackung', 'Passende Bewerbungen · Fertigung',
+                                         'Initiativbewerbungen']
+    targets = win.locator('.letter [data-action^="hire:"]')
+    assert targets.evaluate_all('buttons=>buttons.map(b=>b.dataset.action)') == ['hire:1', 'hire:3', 'hire:2', 'hire:0']
+    before = js('JSON.stringify(state.applicants)')
+    for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        assert ('Initiativbewerbungen' in headings.last.inner_text()) == (code == 'de')
+        assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+    assert before == js('JSON.stringify(state.applicants)')
+
+    # Keep the original application indices through visual reordering and a successful hire.
+    chosen = js('state.applicants[3].serial')
+    targets.nth(1).tap()
+    assert js('employee(state,3).serial') == chosen
+    assert headings.all_inner_texts() == ['Passende Bewerbungen · Fertigung', 'Initiativbewerbungen']
+    assert targets.first.get_attribute('data-action') == 'hire:2'
+
+    # An advert for a future line still has a direct reply after the posting disappears.
+    win.locator('[data-fold="vacancies"] summary').tap()
+    win.locator('[data-action="advertiseJob:Transport"]').tap()
+    assert 'Stelle ausgeschrieben · Transport' in win.inner_text()
+    js('labourMonth(state);updateUI(true)')
+    assert 'Stelle ausgeschrieben · Transport' not in win.inner_text()
+    assert 'Passende Bewerbungen · Transport' in headings.all_inner_texts()
+    assert js('state.applicants.at(-1).advertised && state.applicants.at(-1).job==="Transport"')
+    assert js('deserialize(serialize(state)).applicants.at(-1).advertised')
+
+
 def check(engine):
     with engine.launch() as browser:
         check_application(browser)
@@ -215,6 +259,7 @@ def check(engine):
         assert js('payroll(state)===65 && state.routines.counts.staff===1')
         assert js('state.noticeBoard.filter(n=>n.key==="groupHire").length===1')
         assert page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count() == 1
+        check_inbox(page)
         assert not errors, errors
         print(engine.name, 'pay preview, cancellation, agreement, binding minimum, hiring and seven layouts OK', flush=True)
 

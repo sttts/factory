@@ -783,6 +783,49 @@ function vacancyList(s) {
   return panelFold('vacancies','Stelle ausschreiben',postings.join(''))
 }
 
+// Include current shift cover in the inbox. Management still hires only for permanent vacancies.
+function hiringNeeds(s) {
+  const needed=new Set(duties.filter((job,i)=>s.posts[i]===null))
+  for(const line of s.lines) {
+    if(!line.points?.every(Boolean)) continue
+    lineJobs.forEach((job,i)=>{if(line.crew[i]==null) needed.add(job)})
+  }
+  for(const o of s.objects) {
+    if(o.stopped||o.buildUntil>s.time) continue
+    if(departments[o.type]&&o.status==='Personal fehlt') needed.add('Fertigung')
+    if(reliefTable(o)&&!reliefOperator(s,o)) needed.add('Verpackung')
+  }
+  return needed
+}
+
+// Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
+function applicationGroups(s,current,full) {
+  if(!s.applicants.length) return paragraph('Neue Post zum Monatswechsel.')
+  const needed=hiringNeeds(s)
+  const matches=new Map(),other=[],seen=new Set()
+  s.applicants.forEach((w,i)=>{
+    const letter=application(w)
+    const unique=!seen.has(letter)
+    const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
+    const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
+    seen.add(body)
+    const card='<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
+      applicationPay(s,w,full?null:current)+
+      interviewPanel(w)+
+      group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
+
+    // A reply to a posted job remains a reply after the advert itself expires.
+    if(!needed.has(w.job)&&!w.advertised) return other.push(card)
+    if(!matches.has(w.job)) matches.set(w.job,[])
+    matches.get(w.job).push(card)
+  })
+  if(other.length) matches.set(null,other)
+  return [...matches].map(([job,cards])=>{
+    const title=job?'Passende Bewerbungen · '+job:'Initiativbewerbungen'
+    return '<section class="hire-inbox'+(job?'':' spontaneous')+'"><h3>'+title+'</h3>'+cards.join('')+'</section>'
+  }).join('')
+}
+
 function mailPanel(s,win={}) {
   const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
   if(win.hireQuote) return head
@@ -790,23 +833,11 @@ function mailPanel(s,win={}) {
   // The phone's notification shelf may already be occupied when the group signs.
   const full=s.workers.length>=staffLimit(s)
   const receipt=win.hireReceipt?'<div class="hire-receipt" role="status">✓ Verstärkung eingestellt · '+win.hireReceipt+'</div>':''
-  const seen=new Set()
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+vacancyList(s)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
-    (s.applicants.length?'':paragraph('Neue Post zum Monatswechsel.'))+
-    s.applicants.map((w,i)=>{
-      const letter=application(w)
-      const unique=!seen.has(letter)
-      const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
-      const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
-      seen.add(body)
-      return '<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-        applicationPay(s,w,full?null:current)+
-        interviewPanel(w)+
-        group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
-    }).join('')+routineOffer(s,'staff')
+    applicationGroups(s,current,full)+routineOffer(s,'staff')
 }
 
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.

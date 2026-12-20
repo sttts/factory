@@ -14,6 +14,8 @@ Für {0} wird dieses Teil nicht benötigt.|{0} do not use this part.|La fabricat
 Stelle ausschreiben|Advertise job|Publier une offre|Pubblica annuncio|Publicar vacante|求人を出す|发布招聘
 Stelle ausgeschrieben|Job advertised|Offre publiée|Annuncio pubblicato|Vacante publicada|求人掲載中|招聘已发布
 Bewerbung ansehen|View application|Voir la candidature|Vedi candidatura|Ver candidatura|応募書類を見る|查看申请
+Passende Bewerbungen|Matching applications|Candidatures adaptées|Candidature idonee|Candidaturas afines|募集職種への応募|匹配岗位的申请
+Initiativbewerbungen|Unsolicited applications|Candidatures spontanées|Candidature spontanee|Candidaturas espontáneas|自由応募|自荐申请
 Neue Bewerbung|New application|Nouvelle candidature|Nuova candidatura|Nueva candidatura|新しい応募|新申请
 Zurück|Back|Retour|Indietro|Volver|戻る|返回
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向

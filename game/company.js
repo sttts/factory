@@ -223,6 +223,7 @@ function train(s,w) {
 function hire(s,index,automatic=false) {
   if(s.lost||s.workers.length>=staffLimit(s)||!s.applicants[index]) return false
   const p=s.applicants.splice(index,1)[0]
+  delete p.advertised
   p.joined=s.month
   s.workers.push(p)
   s.revision++
@@ -284,7 +285,7 @@ function labourMonth(s) {
 
   // Append replies so the letter under the player's pointer keeps its index.
   if(s.jobAds) {
-    for(const job of s.jobAds) s.applicants.push({...candidate(s),job})
+    for(const job of s.jobAds) s.applicants.push({...candidate(s),job,advertised:true})
     if(supervision(s,0,'staff')!==2) announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
     delete s.jobAds
   }

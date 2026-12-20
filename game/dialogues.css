@@ -286,6 +286,11 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .hire-costs strong { display:block }
 .hire-costs div + strong { margin-top:5px }
 .hire-choices { display:flex; gap:5px; margin:8px 0 }
+.hire-inbox h3 {
+  margin:10px 0 6px; padding:4px 7px; color:#155f56; font-size:15px;
+  background:#d8f0dc; border-left:4px solid; overflow-wrap:anywhere;
+}
+.hire-inbox.spontaneous h3 { color:#644932; background:#f4e3bf }
 .window.hire .hire-choices button { flex:1 1 0; min-width:0; padding:4px; min-height:44px; overflow-wrap:anywhere; white-space:normal }
 .hire-receipt { font-weight:700; color:#116146; background:#deefda; border-left:4px solid; padding:6px 8px }
 .hire-group { overflow-wrap:anywhere }
