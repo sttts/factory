@@ -166,7 +166,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice small svg { flex:none; width:12px; height:12px }
 @media (max-width:389px) {
   .notice:has([data-panel=hire]) { gap:3px; padding-left:3px }
-  .notice-link[data-panel=hire] { max-width:none; padding-inline:3px; gap:1px; font-size:11px }
+  .notice-link[data-panel=hire] { padding-inline:3px; gap:1px; font-size:11px }
 }
 @media (max-width:355px) {
   .notice:has([data-panel=hire]) :is(span,small) { font-size:11px }
@@ -184,7 +184,9 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   height:var(--notice-action-height); min-height:0; padding:0 5px; font-size:11.5px; line-height:12px;
   color:#fffbee; background:var(--signal); border:0; border-radius:5px; box-shadow:none;
 }
-.notice-link { max-width:min(100px,43%) }
+
+/* Give the translated application link its full width and truncate the name first. */
+.notice-link:not([data-panel=hire]) { max-width:min(100px,43%) }
 .notice-link i { font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 /* Use the small, bold arrow from the game's own button typeface on every window link. */
 .notice-link::after,.alarm button:is([data-panel],[data-action])::after { content:"↗"; flex:none; font-weight:700 }

@@ -438,6 +438,15 @@ def check_application_mail(page, touch=False):
                     return rect('strong').top>=rect('.notice').top && rect('small').bottom<rect('.notice-time').top &&
                       rect('strong').right<=rect('button').left && rect('strong').width>0 && !card.querySelector('time')
                 }"""), (width, code)
+
+                # Exercise the wider Linux fallback even when the local browser has Trebuchet MS.
+                if width == 390 and code == 'fr':
+                    assert replies.first.locator('.notice-link i').evaluate("""label=>{
+                        label.style.letterSpacing='1.5px'
+                        const fits=label.scrollWidth<=label.clientWidth+1
+                        label.style.removeProperty('letter-spacing')
+                        return fits
+                    }""")
         js("languageChoice='de';updateLanguage()")
         win.locator(f'[data-candidate="{serial}"] [data-action^="hire:"]').tap()
         assert js('state.workers.at(-1).serial') == serial and replies.count() == 1
