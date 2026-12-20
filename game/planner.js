@@ -288,7 +288,16 @@ function planPlacement(plan) {
   const {target}=floorPlan
   if(target) return queueMove(target,{x,y,rot:worksite().rot})
   if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)})
-  if(building==='door') return queueChange({kind:'door',y:x===5?y:-1})
+  if(building==='door') {
+    queueChange({kind:'door',y:x===wallX?y:-1})
+
+    // Expanding the quote can cover the tile that was just tapped. Keep the chosen zoom.
+    const box=world.getBoundingClientRect()
+    if(!building&&$('#planner').contains(document.elementFromPoint(box.left+pointer.x,box.top+pointer.y))) {
+      focusPlan([x+.5,y+.5,.4],camera.zoom)
+    }
+    return
+  }
   if(!plan.cells.length) {placementError=plan.issue;return}
   if(['gate','pane','wall'].includes(building)&&plan.cells.length===1) {
     const o=plan.cells[0]

@@ -59,12 +59,14 @@ def check_priorities(browser):
     js('for(let i=0;i<60*15;i++) tick(state,step/secondsPerDay);updateUI(true)')
     assert js('state.cart.load>0 && state.cart.stopped && !speed && state.money===foundingCash')
 
-    # Both decisions must fit above the bottom bar after the camera focuses on the press.
+    # Both decisions and the cart shortcut must fit after the camera focuses on the press.
     languages = ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de')
+    breaks = guide.locator('.group [data-action="panel:shift"]').first
     cart = guide.locator('.group [data-action="followGoal:cart"]').first
     for code in languages:
         js('code=>{languageChoice=code;updateLanguage()}', code)
         assert primary.get_attribute('data-action') == 'compareDoor' and visible_action(primary), code
+        assert visible_action(breaks), code
         assert visible_action(cart), code
 
     # A patent, a ready-to-build model and an arrival share the same update. Only the file asks for action.
