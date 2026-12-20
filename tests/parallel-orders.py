@@ -68,6 +68,22 @@ def steps(track, complete, remaining):
     assert track.locator('.race-complete > i').count() == complete
     assert track.locator('.race-work > i').count() == remaining
     assert f'{complete} / {complete+remaining}' in track.get_attribute('aria-label')
+    if not complete or not remaining:
+        return
+
+    # Inspect rendered widths. A partial pallet is proportional to the number of pieces on its side of today.
+    result = track.evaluate("""el=>{
+        const done=el.querySelector('.race-complete'),work=el.querySelector('.race-work')
+        const sizes=[...done.children,...work.children].map(i=>i.getBoundingClientRect().width/+i.style.flexGrow)
+        const marker=el.querySelector('.race-today').getBoundingClientRect()
+        const x=marker.x+marker.width/2
+        const above=marker.bottom<=el.getBoundingClientRect().top+el.offsetHeight/2
+        const green=getComputedStyle(done).backgroundImage.match(/rgb\\((\\d+), (\\d+), (\\d+)\\)/)
+        return [Math.min(...sizes),Math.max(...sizes),Math.abs(done.getBoundingClientRect().right-x),
+            Math.abs(work.getBoundingClientRect().left-x),green&&+green[2]>+green[1]&&+green[2]>+green[3],above]
+    }""")
+    smallest, largest, left, right, green, above = result
+    assert 0 < smallest and largest - smallest < 0.05 and max(left, right) < 0.1 and green and above, result
 
 
 def financial_terms(cards, expected):
@@ -127,9 +143,9 @@ def check(browser, width):
                 const at=selector=>tracks.map(t=>t.querySelector(selector).getBoundingClientRect().x)
                 return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
             }""")
+            for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
+                steps(bubble.locator(f'[data-lot="{lot}"] .race-track'), *count)
             if name != 'after':
-                for i, count in enumerate([(12, 8), (0, 4), (4, 6)]):
-                    steps(bubble.locator('.race-track').nth(i), *count)
                 assert bubble.locator('.race-wait').count() == 1
                 assert '12 × Weißblech' in bubble.inner_text()
                 assert '5 Tage zu spät' in bubble.inner_text()

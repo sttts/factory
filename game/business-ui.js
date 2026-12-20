@@ -305,7 +305,7 @@ function lotDeadline(due) {
   return due==null?'':'<span class="lot-due">'+deliveryFlag()+tr('Frist')+' '+lotDate(due)+'</span>'
 }
 
-function lotTimeline(s,lot,end,shared) {
+function lotTimeline(s,lot,axis,shared) {
   const {race,product,issue,plan,entry:{order,stage}}=lot
   const {due,load,gap}=race
   const name=(stage==='queued'?order.qty+' × ':'')+tr(products[product].name)
@@ -317,7 +317,7 @@ function lotTimeline(s,lot,end,shared) {
     '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot)+'</small></div>'+
     '<div><strong>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
     (warning?'<small class="lot-assumption">⚠ '+tr(warning)+'</small>':'')+
-    (shared?'':lotDeadline(due))+orderTrack(s,lot,end,true)+'</section>'
+    (shared?'':lotDeadline(due))+orderTrack(s,lot,axis)+'</section>'
 }
 
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
@@ -346,10 +346,6 @@ function lotSupplies(lots) {
   }
   if(!missing.size&&!paid.size) return '<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
   return (missing.size?note(missing,'short'):'')+(paid.size?note(paid,'inbound'):'')
-}
-
-function lotHorizon(lots) {
-  return Math.max(...lots.map(({race})=>Math.max(race.now+1,race.start,race.due,race.load)))
 }
 
 // Keep a delayed reservation and its own line together if the translated rows no longer fit.
@@ -381,23 +377,23 @@ function fitLotOutlook(s,host,lots) {
   if(!omitted) return
   const visible=new Map(rows.filter(row=>row.isConnected).map(row=>[+row.dataset.lot,row]))
   const shown=lots.filter(lot=>visible.has(lot.entry.order.lotId))
-  const end=lotHorizon(shown)
+  const axis=loadingAxis(shown)
   for(const lot of shown) {
     const row=visible.get(lot.entry.order.lotId)
-    row.querySelector('.race-track').outerHTML=orderTrack(s,lot,end,true)
+    row.querySelector('.race-track').outerHTML=orderTrack(s,lot,axis)
   }
 }
 
 function orderDiagram(s,item) {
   const {entry,race,margin,lots}=item
   if(lots?.length) {
-    const end=lotHorizon(lots)
+    const axis=loadingAxis(lots)
     const today=tr('Heute')+' · '+lotDate(Math.floor(s.time))
     const groups=lotGroups(lots).map(([track,group])=>{
       const due=group[0].race.due
       const shared=group.every(l=>l.race.due===due)
       return '<div class="lot-group"><div class="lot-lane">'+(track==null?'':laneBadge(track))+lotLine(track)+
-        (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(s,lot,end,shared)).join('')+'</div>'
+        (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(s,lot,axis,shared)).join('')+'</div>'
     })
     return '<div class="lot-outlook"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong><span>'+today+'</span></div>'+
       groups.join('')+'<small class="lot-more"></small>'+lotSupplies(lots)+'</div>'

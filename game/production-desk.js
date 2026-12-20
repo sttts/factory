@@ -198,16 +198,37 @@ function loadSegments(from,to,units) {
   return marks
 }
 
-// Only the stretch after today measures days. A common origin lines up reservations in the hover.
-function loadingTrack(order,{due,now,start,load},progress,horizon,compact=false) {
-  const {percent,steps,packed,label,loads}=progress
+// Read the completed quantity at the same scale as the remaining work on this line.
+// Today's final load has half a day of drawing space, even with no later calendar day.
+function handledSpan({load,now},qty,done) {
+  if(load==null||!done||done>=qty) return 0
+  return Math.max(.5,load-now)*done/(qty-done)
+}
+
+// Reserve enough room to the left of the common marker for the longest completed run.
+function loadingAxis(lots) {
+  const now=lots[0].race.now
+  let end=now+1,past=0
+  for(const {race,entry} of lots) {
+    end=Math.max(end,race.start,race.due,race.load)
+    past=Math.max(past,handledSpan(race,entry.order.qty,entry.done))
+  }
+  return {end,today:Math.max(30,100*past/(past+end-now))}
+}
+
+function loadingTrack(order,race,progress,axis) {
+  const {due,now,start,load}=race
+  const {percent,steps,label,loads}=progress
   const {ready,units,complete,total}=steps
-  const today=compact?30:Math.min(92,percent)
-  const end=Math.max(now+1,horizon??0,due??0,load??0,start??0)
-  const at=d=>today+(100-today)*Math.max(0,d-now)/(end-now)
+  const compact=!!axis
+  const today=axis?.today??(percent===100?92:percent)
+  const end=axis?.end??Math.max(now+1,due,load,start)
+  const scale=(100-today)/(end-now)
+  const at=d=>today+scale*(d===now?0.5:Math.max(0,d-now))
   const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
-  const finished=ready?span('complete',0,today,loadSegments(0,ready,units)):''
-  const begin=at(start??now)
+  const width=load==null||ready===order.qty?today:scale*handledSpan(race,order.qty,ready)
+  const finished=ready?span('complete',Math.max(0,today-width),today,loadSegments(0,ready,units)):''
+  const begin=start>now?at(start)-(start===load?scale/2:0):today
   const wait=begin>today?span('wait',today,begin):''
   let work='',buffer='',product=''
   if(load!=null) {
@@ -223,7 +244,7 @@ function loadingTrack(order,{due,now,start,load},progress,horizon,compact=false)
   if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
   description.push(load==null?tr('Prognose offen'):tr('Letzte Verladung erwartet')+' '+shipmentStamp(load))
   if(due!=null) description.push(tr('Lieferfrist')+' '+shipmentStamp(due))
-  return '<div class="race-track'+(compact?' compact':'')+(packed?' packed':'')+'" role="img" aria-label="'+
+  return '<div class="race-track'+(compact?' compact':'')+'" role="img" aria-label="'+
     description.join(' · ')+'" data-steps="'+total+'" data-complete="'+complete+'" style="--done:'+percent+'%;--today:'+today+'%">'+
     finished+wait+work+buffer+flag+product+'<i class="race-today"></i></div>'
 }
@@ -234,7 +255,7 @@ function lotProgress(o,done,packed,compact=false) {
   const label=tr(packed?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+o.qty)
   const loads=tr(steps.units===1?'{0} Stück':'{0} Ladungen').replace('{0}',steps.complete+' / '+steps.total)
   const percent=o.qty?Math.max(0,Math.min(100,100*done/o.qty)):0
-  const progress={percent,steps,packed,label,loads}
+  const progress={percent,steps,label,loads}
   if(compact) return progress
 
   // The detailed card also has a product pile and the explicit pallet count.
@@ -245,7 +266,7 @@ function lotProgress(o,done,packed,compact=false) {
   const hint=tr('Paletten zu je {0} Stück, letzte ggf. kleiner').replace('{0}',steps.units)
   const countText=steps.units===1?'':'<small title="'+hint+'">'+loads+'</small>'
   const head='<div class="race-count"><span aria-hidden="true">'+pile+'</span><b>'+label+'</b>'+countText+'</div>'
-  return {...progress,head,countText,plain:head+'<div class="lot-progress'+(packed?' packed':'')+'" style="--done:'+percent+'%" aria-hidden="true"></div>'}
+  return {...progress,head,countText,plain:head+'<div class="lot-progress" style="--done:'+percent+'%" aria-hidden="true"></div>'}
 }
 
 function raceHeading(race,progress) {
@@ -264,18 +285,18 @@ function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}=
   return orderTrack(s,{race,plan,entry,holiday})
 }
 
-function orderTrack(s,{entry,plan,race=deliveryRace(s,entry.order,plan,true),holiday},end,compact=false) {
+function orderTrack(s,{entry,plan,race=deliveryRace(s,entry.order,plan,true),holiday},axis) {
   const {order,done,line}=entry
   const {due,load,gap,risk}=race
-  const progress=lotProgress(order,done,!!line,compact)
-  if(compact) return loadingTrack(order,race,progress,end,true)
+  const progress=lotProgress(order,done,!!line,!!axis)
+  if(axis) return loadingTrack(order,race,progress,axis)
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
   // Open-market orders have an estimated completion date but no deadline or buffer.
-  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress,end)+
+  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress)+
     row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
     (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
   if(due===null) return '<section class="load-race">'+chart+'</section>'

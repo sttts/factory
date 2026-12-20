@@ -247,14 +247,14 @@
 .race-track>* { display:block; position:absolute; height:100% }
 .race-track .race-wait { background:repeating-linear-gradient(130deg,#efe4ca 0 4px,#d8caab 4px 7px) }
 .race-track .race-today {
-  width:13px; height:13px; z-index:3; left:var(--today); top:50%; transform:translate(-50%,-50%);
-  border:2px solid #142d41; border-radius:50%; box-shadow:inset 0 0 0 1.5px #fff4d7; background:#138667
+  width:10px; height:10px; z-index:3; left:var(--today); top:0; transform:translate(-50%,-50%);
+  border:2px solid #142d41; border-radius:50%; box-shadow:inset 0 0 0 1px #fff4d7; background:#138667
 }
+.race-today::after { content:''; position:absolute; left:50%; top:100%; margin-left:-1px; width:2px; height:8px; background:#142d41 }
 .lot-progress::before,.race-complete {
   content:''; display:block; width:var(--done); height:100%; border-radius:8px 0 0 8px;
   background:linear-gradient(#35b787,#087456)
 }
-.lot-progress.packed::before,.race-track.packed .race-complete { background:linear-gradient(#81d0ed,#3184b4) }
 
 /* Fractional steps keep their share. At thumbnail size keep the counts in the accessible label. */
 .race-track .race-complete,.race-track .race-work { display:flex; overflow:hidden }
