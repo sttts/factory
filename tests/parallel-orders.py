@@ -127,7 +127,7 @@ def check(browser, width):
                 const at=selector=>tracks.map(t=>t.querySelector(selector).getBoundingClientRect().x)
                 return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
             }""")
-            if name == 'before':
+            if name != 'after':
                 for i, count in enumerate([(12, 8), (0, 4), (4, 6)]):
                     steps(bubble.locator('.race-track').nth(i), *count)
                 assert bubble.locator('.race-wait').count() == 1
@@ -181,6 +181,13 @@ def check(browser, width):
             updateUI(true)
         }""")
         before = js('serialize(state)')
+
+        # Compare the same two active tin orders before and after the reservation moves.
+        if not touch:
+            press(book.locator('.title [data-action=close]'))
+            hover([[1, 3], [2]], 'pinned')
+            press(tile)
+            assert js('serialize(state)') == before
         suggestion = plan.locator('[data-action^="chooseLane:"]')
         assert '16. Nov.' in plan.inner_text(), plan.inner_text()
         press(suggestion)
@@ -217,7 +224,9 @@ def check(browser, width):
         photo('blocked')
         press(cards.last.locator('[data-queue=forecast]'))
         assert cards.last.inner_text().count('Ausgabe voll') == 1, cards.last.inner_text()
-        assert 'Wartet auf ' in cards.last.locator('.order-routing').inner_text()
+        crew = cards.last.locator('.order-routing')
+        assert 'Wartet auf ' in crew.inner_text()
+        crew.scroll_into_view_if_needed()
         photo('waiting')
         assert not errors, errors[:2]
         print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
