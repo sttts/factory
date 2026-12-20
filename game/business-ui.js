@@ -945,6 +945,8 @@ function beginOrderMove(e) {
 function orderRow({order,stage,line}) {
   const row=document.createElement('article')
   row.dataset.stage=stage
+  row.ticket=orderKey(order)
+  row.product=order.product
   row.innerHTML='<button class="order-slip" data-queue="details">'+researchSample(productTech(order.product))+
     '<span><strong></strong><small></small><span class="order-terms"><small></small><small></small></span></span>'+
     '<span class="order-money"><b></b></span><i aria-hidden="true"></i></button>'+
@@ -1148,8 +1150,11 @@ function refreshOrders(win,s) {
   const tickets=new Map(lots.map(lot=>[lot.entry.order,lot]))
   refreshLoadingPlan(win,s,lots,visible)
   for(const [index,entry] of visible.entries()) {
+    // A side line keeps its object across lots. Its artwork and open controls belong to the old ticket.
     let row=prior.get(entry.order)
-    if(row&&row.dataset.stage!==entry.stage) {
+    if(row&&(row.ticket!==orderKey(entry.order)||row.product!==entry.order.product||row.dataset.stage!==entry.stage)) {
+      if(win.expandedOrder===entry.order) win.expandedOrder=null
+      win.chartChoices?.delete(entry.order)
       row.remove()
       row=null
     }
@@ -1161,7 +1166,7 @@ function refreshOrders(win,s) {
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
     const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const expanded=win.expandedOrder===entry.order
-    row.classList.toggle('plan-selection',win.selectedLot===orderKey(entry.order))
+    row.classList.toggle('plan-selection',win.selectedLot===row.ticket)
     const forecast=showOrderForecast(win,s,row,lot,bonus,n,swaps)
     renderOrderRow(row,lot,n,figures,forecast,bonus)
     updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot,forecast))
