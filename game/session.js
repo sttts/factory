@@ -22,11 +22,11 @@ function readSlot(key,id=gameId) {
 function snapshot() {
   // Store the normal camera. A briefing or tool can frame its own subject again after loading.
   const tool=toolView?.parent||toolView
-  const {u,v,zoom}=tool?.before||briefingFocus?.before||camera
+  const {u,v,zoom}=tool?.before||briefingFocus?.before||worksPan?.destination||camera
 
   // A replaced company must never inherit an issue missing from its own archive.
   const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null
-  return serialize(state,{speed,playMode,u,v,zoom,overlay:tool?.layer??overlay,unreadExtra:bookmark,
+  return serialize(state,{speed,playMode,u,v,zoom,worksId:worksId||undefined,overlay:tool?.layer??overlay,unreadExtra:bookmark,
     press:savedPress(state),nextPaperMonth,nextPaperTime:paperDeadline()})
 }
 
@@ -65,6 +65,7 @@ function enterGame(next,session,tempo) {
   updateCompanyTitle()
   clearPlanTool()
   const view=session??startingView
+  restoreWorksMenu(state,view.worksId)
   closeLayerMenu()
   overlay=view.overlay
   staffPage=0

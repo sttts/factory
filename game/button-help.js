@@ -13,6 +13,8 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
+  if(btn.id==='center'&&btn.hasAttribute('aria-haspopup')) return btn.getAttribute('aria-label')+' · '+tr('Am Titel ziehen, um das Fenster offen zu halten.')
+  if(btn.closest('#worksMenu')) return btn.dataset.works?tr('Werk zeigen')+' · '+btn.getAttribute('aria-label'):actionHelp('close')
   if(btn.classList.contains('release-subject')) return btn.scrollWidth>btn.clientWidth?btn.textContent:''
   if(btn.id==='releaseCompare') return btn.getAttribute('aria-label')
   if(btn.closest('#party')&&!btn.dataset.panel) return tr('Feier schließen. Das Bild bleibt unter Karriere → Erinnerungen.')

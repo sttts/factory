@@ -3,7 +3,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop
+from founding import acknowledge_party, found_workshop
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -126,6 +126,27 @@ def check(browser, touch):
     assert body.evaluate('el=>el.scrollTop') == scroll
     click('#win-bank .title [data-action=close]')
     assert js('!panels.childElementCount && !activeMenu && layerMenu.hidden')
+
+    # Moving the works list detaches it. A later Home tap raises it without moving it.
+    js("state.money=8000;tradeShares(state,plantAt(state,4),51);updateUI(true)")
+    acknowledge_party(page, touch=touch)
+    click('#center')
+    move('#worksMenu', 0 if touch else 245, -115)
+    assert js("worksMenu.classList.contains('floating') && getComputedStyle(worksMenu,'::after').content==='none'")
+    monitor = page.locator('#worksMenu').bounding_box()
+    click('[data-works="4"]')
+    page.wait_for_function('!worksPan')
+    assert js('worksId===4 && !worksMenu.hidden')
+    click('#plus')
+    assert js("!worksMenu.hidden && worksMenu.classList.contains('idle')")
+    click('#center')
+    assert js("!worksMenu.hidden && !worksMenu.classList.contains('idle')")
+    assert page.locator('#worksMenu').bounding_box() == monitor
+    click('#worksMenu .title button')
+    click('#center')
+    assert js("!worksMenu.classList.contains('floating')")
+    click('#minus')
+    assert js('worksMenu.hidden')
     assert not errors, errors[:2]
     page.close()
     print('Window dragging and subsequent actions OK', 'touch' if touch else 'mouse')

@@ -4,7 +4,6 @@
 .window .title .bookmark[aria-pressed=true] svg { transform:none }
 .window .desk-nav { overflow:auto }
 .window .desk-nav:has([data-action^="switchWindow"]) button:first-child { flex-basis:40% }
-.zoom [data-panel=shortcuts] { background:#ffdf86 }
 .planning .zoom [data-panel=shortcuts],main[aria-modal] .zoom [data-panel=shortcuts] { display:none }
 
 /* Keep the whole illustrated row tappable, with a separate remove key. */

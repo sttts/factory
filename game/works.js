@@ -68,7 +68,7 @@ function focusWorksTool(p,i) {
 }
 
 // Include the forecourt, supplier bays and the farthest wall, leaving room beside the works card.
-function frameWorks(id,site,win) {
+function worksBounds(id,site) {
   const plan=worksPlan(site)
   const [x,y]=worksOrigin(id)
   const corners=[]
@@ -83,11 +83,15 @@ function frameWorks(id,site,win) {
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1])
   const left=Math.min(...xs)-35,right=Math.max(...xs)+35
   const top=Math.min(...ys)-185,bottom=Math.max(...ys)+30
-  if(win) return focusLocation(win,(left+right)/2,(top+bottom)/2,1.3,right-left,bottom-top)
+  return {u:(left+right)/2,v:(top+bottom)/2,w:right-left,h:bottom-top}
+}
+function frameWorks(id,site,win) {
+  const {u,v,w,h}=worksBounds(id,site)
+  if(win) return focusLocation(win,u,v,1.3,w,h)
   const space=camera.width-(camera.width>760?505:60)
-  const scale=Math.min(space/(right-left),(camera.height-40)/(bottom-top))
+  const scale=Math.min(space/w,(camera.height-40)/h)
   const zoom=Math.max(.32,Math.min(1.3,scale/baseScale()))
-  focusMap((left+right)/2,(top+bottom)/2,zoom,false)
+  focusMap(u,v,zoom,false)
   camera.u-=(camera.width-space)/2/(baseScale()*zoom)
 }
 

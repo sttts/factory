@@ -3,6 +3,7 @@
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
 function openDeal(item,material) {
   const {key,panel,id}=item
+  if(item.branch) return openWorksCard(item)
   if(key==='order'||key==='holiday') {
     openPanel('order','all')
     const win=$('#win-order')
@@ -76,14 +77,15 @@ const dealMarker='<svg viewBox="0 0 32 32">'+
 function initDeal(btn,item) {
   btn.dataset.deal=item.key
   btn.innerHTML='<span><strong></strong><small></small></span><b></b><i aria-hidden="true">'+dealMarker+'</i>'
-  const tool={market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',production:'machines',visit:'region',rail:'cargo'}[item.panel]
+  const tool=item.art||{market:'fleet',land:'district',plant:'hall',fleet:'fleet',object:'machines',production:'machines',visit:'region',rail:'cargo'}[item.panel]
   if(item.key==='pond') btn.prepend(pondIcon())
+  else if(item.key==='worksSale') btn.prepend(panelIcon('order'))
   else if(tool) btn.insertAdjacentHTML('afterbegin',toolMark(tool))
   else btn.prepend(panelIcon({offers:'market',holiday:'account'}[item.key]||item.panel))
   if(item.stock) btn.querySelector('small').innerHTML='<em></em>'
 
   // Keep the press in place as the live diagnosis changes under the pointer.
-  if(item.key==='production') btn.firstElementChild.insertAdjacentHTML('beforeend',
+  if(item.key==='production'||item.key==='worksRun') btn.firstElementChild.insertAdjacentHTML('beforeend',
     '<g class="production-warning" transform="translate(20 12) scale(1.16)">'+alertIcons.warning+'</g>')
 
   // The entire order tile, including the crate, has one destination.
@@ -94,7 +96,7 @@ function initDeal(btn,item) {
 }
 
 // Deadlines run down. Deliveries and research fill up, then lead to the next action.
-function dealProgress(btn,item) {
+function dealGauge(item) {
   const {key='',left,duration,progress,filling,ready,waiting,work,margin,uncertain}=item
   let {tone='normal'}=item
   const passive=filling||['cash','rail','visit','lab'].includes(key)||key.startsWith('trip:')||key.startsWith('plant:')
@@ -108,6 +110,12 @@ function dealProgress(btn,item) {
   else if(progress==null&&left===null) tone='open'
   else if(passive) tone='passive'
   else if(progress==null) tone=!left?'late':fraction<=.25?'soon':'normal'
+  return {tone,width,passive}
+}
+
+function dealProgress(btn,item) {
+  const {key,left,duration,progress,ready,waiting,work}=item
+  const {tone,width,passive}=dealGauge(item)
 
   // Deadlines count down towards the required work. Passive events advance to the finish.
   if(key&&!item.stock) {
@@ -143,6 +151,7 @@ function buyingStatus(s) {
 // The mark refers to the decision on this card, not to the entire factory.
 function dealResponsibility(s,item) {
   const {key,service}=item
+  if(item.branch) return {active:item.auto,label:tr(item.auto?'Läuft automatisch':'Chefsache'),scope:siteFor(plantAt(s,item.branch)).name}
   if(item.stock) return buyingStatus(s)
   if(key==='order'||key==='offers') return {...taskStatus(s,'sales',s.autoOrder),scope:tr('Folgeaufträge')}
   if(key==='production') {
@@ -430,7 +439,12 @@ function labChoices(s) {
 
 function dealDiagram(s,item,host) {
   let card
-  if(item.key==='order'||item.key==='holiday') card=orderDiagram(s,item)
+  if(item.branch) {
+    const plant=plantAt(s,item.branch)
+    if(!plant?.owned) return false
+    const site=siteFor(plant)
+    card=businessCard(sampleImage(site.product??site.material,site.product===undefined),site.name,item.title,item.detail)
+  } else if(item.key==='order'||item.key==='holiday') card=orderDiagram(s,item)
   else if(item.key==='production') card=productionDiagram(s,item)
   else if(item.key==='lab') card=labDiagram(s,item)
   else card=businessPreview(s,item)
@@ -453,7 +467,7 @@ function dealDiagram(s,item,host) {
 }
 
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
-function supplyBar(btn,{stock:{qty,lot,cover,lead,gap,rate},left,duration,waiting,blocked}) {
+function supplyGauge({stock:{qty,lot,cover,lead,gap,rate},left,duration,waiting,blocked}) {
   if(gap) {
     cover=gap.cover
     left=gap.incoming.left
@@ -477,6 +491,11 @@ function supplyBar(btn,{stock:{qty,lot,cover,lead,gap,rate},left,duration,waitin
     }
   }
   if(blocked) tone='blocked'
+  return {tone,marker,fill}
+}
+
+function supplyBar(btn,item) {
+  const {tone,marker,fill}=supplyGauge(item)
   setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
   const width=Math.round(fill*1000)/10+'%'
@@ -589,14 +608,17 @@ function renderDealLabel(btn,item,clock) {
 
 const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
 
+function dealDanger(item,tone) {
+  if(tone==='late'||tone==='blocked'||item.failedVendor) return 'alert'
+  return tone==='low'||tone==='soon'?'watch':''
+}
+
 // Keep warnings local to the current game and material. A clock refresh must never replay a pulse.
 function dealSignal(btn,item,active) {
-  const tone=item.stock?btn.dataset.supplyTone:btn.dataset.tone
-  const alert=tone==='late'||tone==='blocked'||!!item.failedVendor
-  const watch=tone==='low'||tone==='soon'
-  const danger=alert?'alert':watch?'watch':''
+  const danger=dealDanger(item,item.stock?btn.dataset.supplyTone:btn.dataset.tone)
+  const alert=danger==='alert',watch=danger==='watch'
   const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
-  const source=item.stock?.id??item.id??item.key
+  const source=item.branch??item.stock?.id??item.id??item.key
   const fresh=btn.dealGame!==state||btn.dealSource!==source
   if(fresh||btn.danger!==danger) {
     // Separate consecutive threshold crossings, even within one animation.
@@ -605,7 +627,7 @@ function dealSignal(btn,item,active) {
       if(!fresh) void btn.offsetWidth
     }
     const warn=alert||watch&&!active
-    if(!fresh&&warn&&(item.stock||item.left!==null)&&!reducedDeals.matches) btn.dataset.pulse=danger
+    if(!fresh&&warn&&(item.branch||item.stock||item.left!==null)&&!reducedDeals.matches) btn.dataset.pulse=danger
     btn.danger=danger
     btn.dealGame=state
     btn.dealSource=source
@@ -618,8 +640,8 @@ function dealSignal(btn,item,active) {
 }
 
 function renderDeal(btn,item) {
-  const clock=item.waiting?'!':item.ready?'✓':
-    item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left)
+  const clock=item.value??(item.waiting?'!':item.ready?'✓':
+    item.progress!=null&&item.left==null?Math.floor(item.progress*100)+' %':dealClock(item.left))
   const current=item.lots?.[0]
   dealProgress(btn,current?{key:item.key,...current}:item)
   if(!item.stock&&!current) setLabel(btn.querySelector('b'),clock)
@@ -688,6 +710,7 @@ function pageDeals(arrow,direction) {
 }
 function installDeals() {
   installDealMenus()
+  installWorksMenu()
   $('#business').addEventListener('animationend',event=>{
     if(event.animationName==='tile-light') delete event.target.dataset.pulse
   })
@@ -703,10 +726,11 @@ function installDeals() {
 
 // Update existing buttons in place so the clock never interrupts a tap, hover or keyboard focus.
 function updateDeals(s,report) {
-  const list=$('#deals'),entries=orderEntries(s),items=businessItems(s,entries)
+  const list=$('#deals'),home=businessItems(s)
 
   // Keep the three workshop cards together. The research button survives a change of layout.
-  items.splice(2,0,productionItem(s,report))
+  home.splice(2,0,productionItem(s,report))
+  const items=worksDeals(s,home)
   const lab=$('[data-deal=lab]'),research=researchSummary(s)
   if(!lab.deal) initDeal(lab,research)
   renderDeal(lab,research)
@@ -719,19 +743,21 @@ function updateDeals(s,report) {
   const revealPond=pledged>0&&list.pledged!==pledged
   list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
-  if(list.keys!==keys) {
+  if(list.keys!==keys||list.worksId!==worksId) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
     current.delete('lab')
     const auction=items.find(item=>item.key==='auction')
     const newBid=auction&&current.get('auction')?.deal?.id!==auction.id
     for(const [index,item] of items.entries()) {
-      const btn=current.get(item.key)||document.createElement('button')
+      const btn=current.get(item.key)||homeButtons.get(item.key)||document.createElement('button')
       current.delete(item.key)
       if(btn.deal?.panel!==item.panel) initDeal(btn,item)
       if(list.children[index]!==btn) list.insertBefore(btn,list.children[index]||null)
     }
     for(const btn of current.values()) btn.remove()
     list.keys=keys
+    if(list.worksId!==worksId) list.scrollLeft=0
+    list.worksId=worksId
     sizeDeals()
     if(newBid) list.querySelector('[data-deal="auction"]').scrollIntoView({block:'nearest',inline:'nearest'})
   }

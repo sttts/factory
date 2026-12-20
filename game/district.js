@@ -617,12 +617,8 @@ function plantPanel(s,p) {
     const partner=product=>allPlants(s).find(other=>other.owned&&siteFor(other).product===product)?.id
     const supply=m===10?partner(9)||0:0
     const furniture=m===9?partner(10):null
-    const stopped=p.shop?.tools.findIndex(tool=>tool.paused&&tool.progress<1)??-1
-    const hold=p.director?directorPlan(s,p,site).hold:''
-    const status=!p.open?'Ruhend':stopped>=0?worksToolButton(stations[stopped])+' · Ausgeschaltet':
-      p.started?'Fertigung läuft':hold?hold:
-      depotSpace(s,p.id)<=0&&!p.stock[m]?'Ziellager voll':
-      !p.stock[m]&&(!p.sourceLocal||!s.available[m])?'Material fehlt':s.money<plantUnitFee(m)+(p.stock[m]?0:s.materials[m])?'Geld fehlt':'Bereit'
+    const run=worksRun(s,p,site)
+    const status=run.paused!=null?worksToolButton(stations[run.paused])+' · '+run.status:run.status
     return intro+row(status,Math.floor(p.work*100)+' %')+meter(p.work*100)+
       row(products[m].material,p.stock[m]+' · '+inbound(s,p.id,m)+' unterwegs')+
       row(products[m].name,p.finished+' Stück')+row('Offene Nachfrage',p.nextSales+' Stück')+

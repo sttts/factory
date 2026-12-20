@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="game/growth-lines.css">
   <link rel="stylesheet" href="game/packing-buffer.css">
   <link rel="stylesheet" href="game/business.css">
+  <link rel="stylesheet" href="game/works-menu.css">
   <link rel="stylesheet" href="game/button-help.css">
   <link rel="stylesheet" href="game/playback.css">
   <link rel="stylesheet" href="game/desk-menu.css">
@@ -348,6 +349,8 @@
   <script defer src="game/soundscape.js"></script>
   <script defer src="game/material-strip.js"></script>
   <script defer src="game/business-ui.js"></script>
+  <script defer src="game/works-strip.js"></script>
+  <script defer src="game/works-menu.js"></script>
   <script defer src="game/safety-ui.js"></script>
   <script defer src="game/notifications.js"></script>
   <script defer src="game/releases.js"></script>
@@ -442,6 +445,11 @@
         <button data-intent="accept" class="primary-action"><span>✓ Prost!</span></button>
       </div>
     </aside>
+    <output id="worksArrival" hidden></output>
+    <aside id="worksMenu" hidden role="dialog" aria-labelledby="worksTitle">
+      <div class="title"><span id="worksTitle"></span><button aria-label="Schließen">×</button></div>
+      <div class="works-list"></div>
+    </aside>
     <aside id="notifications" aria-live="polite" aria-relevant="additions" hidden></aside>
     <div id="windows"></div>
     <aside id="officeCall" role="dialog" tabindex="-1" aria-labelledby="callTitle" hidden aria-live="polite">
@@ -473,7 +481,13 @@
     </div>
     <div class="zoom">
       <button id="plus" aria-label="Vergrößern">+</button>
-      <button id="center" aria-label="Zum Werk">⌂</button>
+      <button id="center" aria-label="Zum Werk">
+        <svg aria-hidden="true" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M2.5 12 13 3 23.5 12 M5.3 10.1V23H20.7V10.1"/>
+          <path class="door" d="M11 22V15H15V22"/>
+          <path class="bang" d="M13 10.5v5M13 19h0" stroke-width="2.9"/>
+        </svg>
+      </button>
       <button id="minus" aria-label="Verkleinern">−</button>
       <button data-panel="shortcuts" aria-label="Schnellzugriff">★</button>
     </div>

@@ -1,6 +1,9 @@
 'use strict'
 
 registerLocale(`
+Mit dem Haus wechselst du Werk und Leiste. Orange und Rot warnen vor Problemen in anderen Werken.|Use the house to switch plants and their status bars. Orange and red warn of trouble at other plants.|La maison permet de changer d’usine et de barre d’état. L’orange et le rouge signalent des problèmes dans les autres usines.|Usa la casa per cambiare stabilimento e barra di stato. Arancione e rosso segnalano problemi negli altri stabilimenti.|Usa la casa para cambiar de fábrica y de barra de estado. El naranja y el rojo avisan de problemas en otras fábricas.|家のボタンで工場とステータスバーを切り替えます。オレンジと赤は他の工場の問題を知らせます。|点按小屋即可切换工厂和状态栏。橙色和红色表示其他工厂出现了问题。
+Am Titel ziehen, um das Fenster offen zu halten.|Drag the title bar to keep this window open.|Faites glisser la barre de titre pour garder cette fenêtre ouverte.|Trascina la barra del titolo per tenere aperta la finestra.|Arrastra la barra de título para mantener la ventana abierta.|タイトルバーをドラッグすると、ウィンドウが開いたままになります。|拖动标题栏即可保持窗口打开。
+Wenig Material|Low stock|Peu de matières premières|Scorte scarse|Queda poco material|資材残りわずか|原料不足
 Werksleitung|Plant manager|Direction de l’usine|Direzione dello stabilimento|Dirección de fábrica|工場長|厂长
 Werksleitung einsetzen|Appoint manager|Nommer à la direction|Nomina direttore|Nombrar gerente|工場長を任命|任命厂长
 Selbst leiten|Manage yourself|Reprendre la direction|Gestisci di persona|Gestionar en persona|自分で経営|亲自管理

@@ -173,10 +173,114 @@ def check_atlas(browser, width, height):
     page.close()
 
 
+def check_works(browser, mobile):
+    size = {'width': 360, 'height': 780} if mobile else {'width': 1366, 'height': 768}
+    page = browser.new_page(viewport=size, locale='de-DE', has_touch=mobile, is_mobile=mobile)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_default_timeout(6000)
+    page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=30000)
+    found_company(page, touch=mobile)
+    js = page.evaluate
+
+    def click(selector):
+        target = page.locator(selector)
+        (target.tap if mobile else target.click)()
+
+    # A plot, a building site or a minority stake must not replace the ordinary Home button.
+    js("""()=>{
+        setSpeed(0)
+        hideHint()
+        hintBook=newHints(1)
+        state=startShift(state.identity,0,112350)
+        state.money=100000
+        window.originalLab=$('[data-deal=lab]')
+        camera.u+=40
+        updateUI(true)
+    }""")
+    click('#center')
+    assert js('camera.u===0 && worksMenu.hidden')
+    assert js("""['#minus','.zoom [data-panel=shortcuts]'].every(selector=>
+        getComputedStyle($(selector)).background===getComputedStyle($('#plus')).background)""")
+    if mobile:
+        assert js('bidForLand(state,105) && buildBranch(state,105,0)')
+    else:
+        js('tradeShares(state,plantAt(state,4),50)')
+        assert js('holding(plantAt(state,4))===50')
+    js('updateUI(true)')
+    assert js("!worksHome.hasAttribute('aria-haspopup') && !hintBook.seen.includes('event:works')")
+    if mobile:
+        js('state.month=state.network.land[105].plan.opening;state.time=state.month*MONTH;holidayDelivery(state);openBranches(state)')
+    else:
+        js('tradeShares(state,plantAt(state,4),1)')
+    js('updateUI(true)')
+    acknowledge_party(page, touch=mobile)
+    page.locator('#coach[data-topic="event:works"]').wait_for()
+    assert js("coach.anchor===worksHome && coach.getBoundingClientRect().right<=innerWidth")
+    click('#coach [data-hint=next]')
+
+    # A stopped plant outranks a low stock warning. An active site never reports itself on Home.
+    js("""()=>{
+        const s=state
+        for(const id of [4,5]) {
+            const p=plantAt(s,id)
+            if(!p.owned) tradeShares(s,p,51)
+            p.sourceLocal=false
+            p.stock[siteFor(p).material]=5-id
+        }
+        updateUI(true)
+    }""")
+    acknowledge_party(page, touch=mobile)
+    assert js("coach.tip?.key!=='event:works' && worksHome.dataset.danger==='alert'")
+    assert js("reducedDeals.matches || worksHome.classList.contains('works-flash')")
+    click('#center')
+    assert js("""(()=>{
+        const rect=worksMenu.getBoundingClientRect(),home=worksHome.getBoundingClientRect()
+        return rect.right<=innerWidth && rect.top>=0 && rect.bottom<innerHeight &&
+            (innerWidth<760?rect.left>home.right:rect.bottom<home.top)
+    })()""")
+    assert js("""$('[data-works="5"]').dataset.danger==='alert' && $('[data-works="4"]').dataset.danger==='watch'""")
+    before = js('serialize(state)')
+    click('[data-works="5"]')
+    page.wait_for_function('!worksPan')
+    assert js('serialize(state)') == before
+    if mobile:
+        # The building clock crossed the original supply deadline. Filling the home store clears that warning.
+        assert js("worksHome.dataset.danger==='alert' && worksMenu.warnings.get(0).text==='Lieferlücke'")
+        js('state.stock[0]=120;state.purchase=null;updateUI(true)')
+    assert js("worksMenu.hidden && worksId===5 && worksHome.dataset.danger==='watch'")
+    assert js("originalLab===$('[data-deal=lab]') && $('[data-deal=worksRun]').danger==='alert' && !$('#counter')")
+    assert js("Math.abs(worksBounds(5,siteFor(plantAt(state,5))).u-camera.u)*camera.scale<camera.width/4")
+    click('[data-deal=worksRun]')
+    assert js("siteIndex===5 && !!$('#win-plant')")
+    click('#win-plant .title [data-action=close]')
+    assert js("decodeSave(snapshot()).session.worksId===5 && saveLocal('resume')")
+    page.reload(timeout=30000)
+    page.wait_for_function('hasControl && worksId===5')
+    assert js("!worksHome.classList.contains('works-flash')")
+    assert js("hintBook.seen.includes('event:works') && coach.tip?.key!=='event:works'")
+    page.emulate_media(reduced_motion='reduce')
+    if mobile:
+        click('#center')
+        click('[data-works="0"]')
+    else:
+        page.locator('#center').focus()
+        page.keyboard.press('ArrowUp')
+        assert js("document.activeElement.dataset.works==='5'")
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('Enter')
+    assert js("!worksId && !worksPan && worksMenu.hidden && $('#counter') && supplierMenu.trigger.isConnected")
+    assert js("!worksArrival.hidden && worksArrival.innerText==='Stammwerk'")
+    assert not errors, errors[:2]
+    page.close()
+
+
 with sync_playwright() as pw:
     with pw.chromium.launch() as browser:
         check(browser, 1366, 768)
         check(browser, 390, 844)
         for width, height in ((1366, 820), (390, 844), (568, 320)):
             check_atlas(browser, width, height)
+        check_works(browser, False)
+        check_works(browser, True)
         print('Group desk, management interruptions and map views OK')

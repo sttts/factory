@@ -320,7 +320,7 @@ function drawPlant(s,p,x,y,light) {
   }
   const qty=canSeeWorks(s,p)?p.stock[site.material]:0
   for(let i=0;i<Math.min(9,Math.ceil(qty/9));i++) crate(x+5.25+(i%3)*.65,y+2.35,Math.floor(i/3)*.57,.61)
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
+  if(ctx.canvas===world) hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
 }
 
 // Keep labels upright when a vehicle turns, and include the full body in its click target.
@@ -1119,6 +1119,7 @@ function drawWorkshop(s,p,x,y,light) {
       worksHand(s,p,34,5.87,8.08,t,1,busy?'notes':'idle')
     }
   })
+  if(ctx.canvas!==world) return
   hitBox('site:'+p.id,x+5.25,y+4.4,-3.3,677,484,site.name,publicOffer(p,site))
   if(!plan.rows) worksHits(s,p,plan,x,y)
 }
@@ -1160,7 +1161,7 @@ function drawShipyard(s,p,x,y,light) {
       block(a-.05,3.82,.65,.29,.29,.14,gold)
     }
   })
-  hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
+  if(ctx.canvas===world) hitBox('site:'+p.id,x+2.6,y+2,-1.7,332,305,site.name,publicOffer(p,site))
 }
 
 // From the public road, keep a clear path between the halls and around to the loading bay.
