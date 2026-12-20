@@ -76,11 +76,39 @@ def play(browser, choice, width, height):
         activate(location)
         assert js("startGuide===$('#win-guide') && !speed && !floorPlan && state.money===foundingCash")
 
+    def standard_plan():
+        assert js("!floorPlan.compare && !floorPlan.choices && !floorPlan.result.issue")
+        assert not page.locator('.holiday-trial').count()
+        assert page.locator('#planner .plan-head strong').inner_text() == 'Bauen · 25 M'
+        assert page.locator('#planner .plan-cost').first.locator('b').all_inner_texts() == ['25 M', '0 M', '0 M']
+        assert page.locator('#planner [data-edit=undo]').is_enabled()
+        assert page.locator('#planner .plan-actions [data-edit=discard]').inner_text() == 'Verwerfen'
+        assert page.locator('#planner [data-edit=order]').inner_text().startswith('Umbau beauftragen')
+        assert page.locator('#planner [data-edit=order]').is_enabled()
+
+    def place_door(target):
+        if not js('floorPlan.catalogue'):
+            activate(page.locator('#catalogue [data-edit=palette]'))
+        activate(page.locator('#catalogue [data-category=hall]'))
+        activate(page.locator('#catalogue [data-plan=door]'))
+        page.touchscreen.tap(*unobstructed([5.5, target + .5, 0]))
+        assert js("floorPlan.result.doorsAdded[0]") == target
+        unobstructed([5.5, target + .5, 0])
+        standard_plan()
+
     # Move the camera from the paid load to the machine. Keep the same guide and its expanded route.
     page.locator('#coach[data-topic="tour:0"]').wait_for()
     assert js("coach.innerText.includes(state.job.name) && coach.innerText.includes('120') && !speed")
     page.wait_for_timeout(200)
     capture('welcome')
+
+    # A hand-placed door must remain in view when the standard quote opens on a phone.
+    if mobile:
+        activate(page.locator('#planToggle'))
+        place_door(6)
+        capture('manual')
+        activate(page.locator('#planner [data-edit=discard]'))
+        assert js("!floorPlan && state.money===foundingCash && state.doors.size===1 && state.talks")
     activate(page.locator('#guide'))
     js("window.startGuide=$('#win-guide')")
     capture('flow')
@@ -117,16 +145,6 @@ def play(browser, choice, width, height):
                   [...body.querySelectorAll('button')].every(b=>buttonHelp(b))
             }"""), code
     before = js('serialize(state)')
-
-    def standard_plan():
-        assert js("!floorPlan.compare && !floorPlan.choices && !floorPlan.result.issue")
-        assert not page.locator('.holiday-trial').count()
-        assert page.locator('#planner .plan-head strong').inner_text() == 'Bauen · 25 M'
-        assert page.locator('#planner .plan-cost').first.locator('b').all_inner_texts() == ['25 M', '0 M', '0 M']
-        assert page.locator('#planner [data-edit=undo]').is_enabled()
-        assert page.locator('#planner .plan-actions [data-edit=discard]').inner_text() == 'Verwerfen'
-        assert page.locator('#planner [data-edit=order]').inner_text().startswith('Umbau beauftragen')
-        assert page.locator('#planner [data-edit=order]').is_enabled()
 
     def compare():
         standard_plan()
@@ -217,12 +235,7 @@ def play(browser, choice, width, height):
 
         # A player-placed door survives an accidental close, even at the original location.
         activate(page.locator('#planner [data-edit=undo]'))
-        activate(page.locator('#catalogue [data-edit=palette]'))
-        activate(page.locator('#catalogue [data-category=hall]'))
-        activate(page.locator('#catalogue [data-plan=door]'))
-        page.touchscreen.tap(*unobstructed([5.5, target + .5, 0]))
-        assert js("floorPlan.result.doorsAdded[0]") == target
-        standard_plan()
+        place_door(target)
         activate(page.locator('#planToggle'))
         assert js("floorPlan.confirmExit&&floorPlan.draft.doors.size===2")
         activate(page.locator('#planner [data-edit=resume]'))
