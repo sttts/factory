@@ -315,7 +315,7 @@ function lotTimeline(s,lot,axis,shared) {
   const warning=plan.capability===issue?caution:plan.capability||caution
   return '<section class="load-race '+lotTone(race)+'" data-stage="'+stage+'" data-lot="'+order.lotId+'">'+
     '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot)+'</small></div>'+
-    '<div><strong>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
+    '<div><strong'+(load==null?'':' class="lot-estimate"')+'>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
     (warning?'<small class="lot-assumption">⚠ '+tr(warning)+'</small>':'')+
     (shared?'':lotDeadline(due))+orderTrack(s,lot,axis)+'</section>'
 }

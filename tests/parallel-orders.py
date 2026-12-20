@@ -93,6 +93,23 @@ def financial_terms(cards, expected):
         assert terms == f'Umsatz {gross} M · Marge {margin} %', terms
 
 
+def calendar_marks(bubble):
+    # Read the rendered forecast pins and deadline poles against the same day scale in every row.
+    markers = bubble.locator('.race-track').evaluate_all("""tracks=>tracks.map(track=>{
+        const pin=track.querySelector('.race-load')?.getBoundingClientRect()
+        const work=track.querySelector('.race-work')?.getBoundingClientRect()
+        const flag=track.querySelector('.race-flag svg').getBoundingClientRect()
+        const today=track.querySelector('.race-today').getBoundingClientRect()
+        return {today:today.x+today.width/2,deadline:flag.x+1,forecast:pin?pin.x+pin.width/2:null,
+            end:work?.right,visible:flag.height>0&&(!work||pin?.width>0)}
+    })""")
+    for row in markers:
+        assert row['visible'], row
+        if row['forecast'] is not None:
+            assert abs(row['forecast'] - row['end']) < 0.1, row
+    return markers
+
+
 def check_illustration(page):
     # The artwork's Nov 25 date is illustrative. Exercise its labels in isolation, never the dispatch model.
     reservation = page.evaluate("""()=>{
@@ -107,6 +124,21 @@ def check_illustration(page):
             row.querySelector('.race-margin').textContent,row.querySelectorAll('.race-work > i').length]
     }""")
     assert reservation == ['Vorgemerkt · ab 11. Nov.', '≈ 25. Nov.', '5 Tage Puffer', 4], reservation
+
+    # Two missed deadlines must not collapse onto today's marker.
+    assert page.evaluate("""()=>{
+        const item=orderSummary(state,orderEntries(state))
+        const [main,side]=item.lots
+        main.race.due=main.race.now-1
+        side.race.due=side.race.now-31
+        const axis=loadingAxis(item.lots)
+        const flag=lot=>{
+            const el=document.createElement('div')
+            el.innerHTML=orderTrack(state,lot,axis)
+            return parseFloat(el.querySelector('.race-flag').style.left)
+        }
+        return flag(side)<flag(main)&&flag(main)<axis.today
+    }""")
 
 
 def check(browser, width):
@@ -143,6 +175,12 @@ def check(browser, width):
                 const at=selector=>tracks.map(t=>t.querySelector(selector).getBoundingClientRect().x)
                 return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
             }""")
+            dates = calendar_marks(bubble)
+            if name == 'before':
+                # All three flags show November 30. The diamonds mark Nov 18, Dec 5 and Nov 10.
+                for row, days in zip(dates, [17, 34, 9], strict=True):
+                    scale = (row['deadline'] - row['today']) / 29
+                    assert abs(row['forecast'] - row['today'] - scale * days) < 0.2, dates
             for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
                 steps(bubble.locator(f'[data-lot="{lot}"] .race-track'), *count)
             if name != 'after':
@@ -233,6 +271,14 @@ def check(browser, width):
         prepare(page, april=True)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load,l.race.gap,l.race.due])") == [
             [0, 12, 1305, 44, 1349], [1, 20, None, None, 1289]]
+        if not touch:
+            tile.hover()
+            bubble = page.locator('#buttonHelp .lot-outlook')
+            bubble.locator('.race-track').first.wait_for()
+            main, blocked = calendar_marks(bubble)
+            assert blocked['deadline'] < main['forecast'] < main['deadline'], (main, blocked)
+            assert blocked['forecast'] is None
+            page.mouse.move(8, 8)
         press(tile)
         assert '44 Tage Puffer' in cards.first.inner_text()
         assert 'Ausgabe voll' in book.inner_text() and '16. Jun 1954' in cards.first.inner_text()

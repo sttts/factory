@@ -205,13 +205,13 @@ function handledSpan({load,now},qty,done) {
   return Math.max(.5,load-now)*done/(qty-done)
 }
 
-// Reserve enough room to the left of the common marker for the longest completed run.
+// Include completed work and expired deadlines on the left of the shared calendar.
 function loadingAxis(lots) {
   const now=lots[0].race.now
   let end=now+1,past=0
   for(const {race,entry} of lots) {
     end=Math.max(end,race.start,race.due,race.load)
-    past=Math.max(past,handledSpan(race,entry.order.qty,entry.done))
+    past=Math.max(past,now-(race.due??now),handledSpan(race,entry.order.qty,entry.done))
   }
   return {end,today:Math.max(30,100*past/(past+end-now))}
 }
@@ -224,7 +224,7 @@ function loadingTrack(order,race,progress,axis) {
   const today=axis?.today??(percent===100?92:percent)
   const end=axis?.end??Math.max(now+1,due,load,start)
   const scale=(100-today)/(end-now)
-  const at=d=>today+scale*(d===now?0.5:Math.max(0,d-now))
+  const at=d=>Math.max(0,today+scale*(d===now?0.5:d-now))
   const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
   const width=load==null||ready===order.qty?today:scale*handledSpan(race,order.qty,ready)
   const finished=ready?span('complete',Math.max(0,today-width),today,loadSegments(0,ready,units)):''
@@ -239,7 +239,7 @@ function loadingTrack(order,race,progress,axis) {
     else if(due!=null&&due<load) buffer=span('late-work',Math.max(begin,at(due)),last)
     product='<i class="race-load" style="left:'+last+'%">'+(compact?'':sampleImage(order.product,false))+'</i>'
   }
-  const flag=due==null?'':'<i class="race-flag" style="left:'+at(due)+'%">'+(compact?'':deliveryFlag())+'</i>'
+  const flag=due==null?'':'<i class="race-flag" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
   const description=[label,loads,tr('Heute')+' '+shipmentStamp(now)]
   if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
   description.push(load==null?tr('Prognose offen'):tr('Letzte Verladung erwartet')+' '+shipmentStamp(load))
