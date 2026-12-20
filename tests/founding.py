@@ -1,28 +1,36 @@
 """Use the player-facing company register and game menu."""
 
 
+def press(button):
+    # WebKit and Firefox can emulate touch while reporting zero maxTouchPoints.
+    touch = button.page.evaluate("matchMedia('(pointer: coarse)').matches")
+    (button.tap if touch else button.click)()
+
+
 def found_company(page, director='Greta Dorn', company='Blech & Co.'):
     if page.locator('#games.splash[open]').is_visible() and not page.locator('#registry').is_visible():
-        page.locator('#newCompany').click()
+        press(page.locator('#newCompany'))
     page.locator('#directorName').fill(director)
     page.locator('#companyName').fill(company)
     founding = page.evaluate('registry.founding')
-    page.locator('#register').click()
+    press(page.locator('#register'))
     page.locator('#registry').wait_for(state='hidden')
     if founding:
         prompt = page.locator('#firstDesk[open]')
         prompt.wait_for()
         assert prompt.locator('#askHilde').is_enabled()
-        prompt.locator('#runMyself').click()
+        press(prompt.locator('#runMyself'))
         assert not page.locator('#firstDesk').is_visible()
 
 
 def found_workshop(page, company='Blech & Co.', layout=0):
     """Keep the real founding deed, full hall and district, paused on the first tick."""
     if not page.locator('#games[open]').is_visible():
-        page.locator('#gameMenu').click()
-    page.locator('#newCompany').click()
-    page.locator(f'#hallLayouts input[value="{layout}"]').check()
+        press(page.locator('#gameMenu'))
+    press(page.locator('#newCompany'))
+    plan = page.locator(f'#hallLayouts input[value="{layout}"]')
+    press(plan)
+    assert plan.is_checked()
     page.evaluate("registryForm.addEventListener('submit',()=>setSpeed(0),{once:true})")
     found_company(page, company=company)
     assert page.evaluate('state.extendedHall && hallBack(state)===-6 && state.time===0 && !speed')
@@ -57,9 +65,9 @@ def acknowledge_party(page, *, touch=False):
 
 
 def select_language(page, code):
-    page.locator('#gameMenu').click()
+    press(page.locator('#gameMenu'))
     page.locator('#language').select_option(code)
-    page.locator('#leaveGames').click()
+    press(page.locator('#leaveGames'))
 
 
 def toggle_audio(page):

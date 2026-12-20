@@ -1,4 +1,5 @@
 """Play through the January circular in the packaged game without touching any real saves."""
+from contextlib import contextmanager
 from pathlib import Path
 import sys
 
@@ -10,14 +11,48 @@ from founding import department, found_company, select_language
 root = Path(__file__).resolve().parents[1]
 
 
-def check(engine, width, touch):
+@contextmanager
+def season_page(engine, width, touch):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': width, 'height': 820}, has_touch=touch, locale='de-DE')
         page.set_default_timeout(5000)
+        trace = page.context.tracing
+        trace.start(screenshots=True, snapshots=True)
+        try:
+            yield page
+        except Exception:
+            # Keep the original error even if WebKit no longer responds to screenshots.
+            target = root / 'dist' / 'diagnostics' / f'season-{engine.name}-{width}'
+            try:
+                page.screenshot(path=target.with_suffix('.png'), timeout=3000)
+            except Exception as error:
+                print('Screenshot unavailable', error, file=sys.stderr)
+            try:
+                trace.stop(path=target.with_suffix('.zip'))
+            except Exception as error:
+                print('Trace unavailable', error, file=sys.stderr)
+            raise
+        else:
+            trace.stop()
+
+
+def check(engine, width, touch):
+    with season_page(engine, width, touch) as page:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error.stack)))
         page.goto((root / 'dist/Factory.html').as_uri(), timeout=30000)
+
+        # A touch-capable context alone does not turn a Playwright click into a tap.
+        pointers = page.evaluate_handle("""() => {
+            const events=[]
+            for(const button of document.querySelectorAll('#newCompany,#register,#runMyself')) {
+                button.addEventListener('pointerdown',e=>events.push([button.id,e.pointerType]),{once:true})
+            }
+            return events
+        }""")
         found_company(page)
+        expected = [[key, 'touch' if touch else 'mouse'] for key in ('newCompany', 'register', 'runMyself')]
+        assert pointers.json_value() == expected, pointers.json_value()
         js = page.evaluate
         book = page.locator('#win-product')
 
