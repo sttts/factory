@@ -64,7 +64,6 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .refit-result { background:#e2f5d6; padding:3px 8px 7px; border-left:4px solid #337750; margin:5px 0 }
 
 /* Ordinary plans keep preview, cancellation and commissioning together on small screens. */
-.plan-running { display:flex; align-items:center; justify-content:space-between }
 .plan-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px }
 #planner .plan-actions [data-edit=order] { grid-column:1/-1; margin:0 }
 @media(max-width:1050px) {
@@ -87,15 +86,13 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   .plan-cost span { padding:0 }
   .plan-cost b { display:inline; margin-left:3px }
 
-  /* Frame the door above the final comparison even while the forecast is still running. */
-  #planner:has(.plan-running,.holiday-trial) { height:calc(54% + var(--zoom-gain)); max-height:calc(54% + var(--zoom-gain)) }
   #planner:has(.plan-actions) { scroll-padding-bottom:100px }
   .plan-actions { position:sticky; bottom:-7px; padding:4px 0 7px; background:#fff0c8 }
 }
 
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
 @media(max-height:510px) and (min-width:480px) {
-  #planner,#planner:has(.plan-running,.holiday-trial) { height:auto; top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
+  #planner { height:auto; top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
   #catalogue:not(.folded),.planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { width:min(205px,100% - 320px); max-height:calc(100% - 65px) }
   #catalogue .categories span { display:none }
   #buildInstructions { display:none }
@@ -124,8 +121,6 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 }
 #planner:has(.holiday-trial) .projection.routes>* { padding:3px 0; border-bottom:1px solid #b89a674d; align-content:center }
 .plan-investment { display:block; font-size:13px; margin-top:8px }
-#planner:has(.holiday-trial) .plan-cost span { background:none; padding:2px }
-#planner:has(.holiday-trial) .plan-cost { margin:5px 0 0; border-top:1px solid #b89a67; padding-top:4px }
 @media (min-width:801px) and (min-height:511px) {
   #planner:has(.holiday-trial) { width:min(390px,100% - 24px) }
 }

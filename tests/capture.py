@@ -85,6 +85,7 @@ def record(page, output):
         scene(20, 2)
         assert page.evaluate('Math.abs(motionTime(state)-22)<.001')
         click('#win-guide [data-action=compareDoor]')
+        click('#planner [data-edit=compare]')
         page.locator('.holiday-trial').wait_for(timeout=40000)
         assert page.evaluate('floorPlan.draft.doors.has(6) && floorPlan.result.cost===25')
         scene(22, 3)

@@ -106,11 +106,11 @@ function openRemedyPlan(s,cause,ticket,o) {
   floorPlan.remedy={ticket,cause}
   floorPlan.catalogue=false
   if(o.site) {
-    queueChange(o.site,true)
+    queueChange(o.site)
     if(o.site.kind==='add') floorPlan.selection=floorPlan.result.added[0]
   } else beginConstruction('path')
   const pos=o.key==='harbor'?dockPoint:o.site?[o.site.x+.5,o.site.y+.5,.4]:cause.point
-  // Match the guide's door preview, including tall comparison sheets on phones.
+  // Keep the doorway clear of the quote on narrow screens.
   if(o.site?.kind==='door') {
     focusPlan(pos,1.6)
     return updateUI(true)

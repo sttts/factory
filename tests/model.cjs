@@ -36,3 +36,5 @@ module.exports=function run(code,extra=[]) {
   Object.assign(context,{console,structuredClone})
   return vm.runInContext(source+'\n'+hireLineCrew+'\n'+automatedShift+'\n'+cornerDetour+'\n{\n'+code+'\n}',context)
 }
+
+module.exports.cornerDetour=cornerDetour

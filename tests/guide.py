@@ -156,7 +156,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js('for(let i=0;i<60*22;i++) tick(state,step/secondsPerDay);updateUI(true)')
     assert js('state.cart.load>0 && state.cart.stopped')
     assert goal.get_attribute('data-score') == '0 / 2' and 'Durchgang verbessern' in goal.get_attribute('aria-label')
-    assert primary.get_attribute('data-action') == 'compareDoor' and primary.inner_text() == 'Tür und Pausen vergleichen'
+    assert primary.get_attribute('data-action') == 'compareDoor' and primary.inner_text() == 'Durchgang planen'
     primary.click()
     assert js('state.money===foundingCash&&!state.doors.has(6)&&floorPlan.draft.doors.has(6)')
     page.locator('#planner [data-edit=order]').click()

@@ -44,7 +44,7 @@ function buttonHelp(btn) {
     const title=arg==='layout'?passageLesson(state).title:guideTitles[arg]
     return tr(command==='goalPreview'?'Zielvorschau':'Ziel wählen')+' · '+tr(title)
   }
-  if(command==='compareDoor'&&!state.talks) return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
+  if(command==='compareDoor') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(command==='goalOpen') return goalHelp()
   if(command==='goalBack') return tr('Zurück')+' · '+tr('Karriere')
   if(command==='goalMemory'||command==='goalProof') return tr(command==='goalMemory'?'Erinnerungen':'Abrechnung zeigen')+' · '+tr(albumTitles[arg])
@@ -173,6 +173,7 @@ function buttonHelp(btn) {
     return tr(buildables[type][0])+' · '+sizeLabel(type)+' · '+constructionHelp(type)
   }
   if(btn.id==='moveHandle') return moveHelp()
+  if(btn.dataset.edit==='compare'&&floorPlan?.compare) return actionHelp('edit','resume')
   if(btn.dataset.edit) return actionHelp('edit',btn.dataset.edit)
   if(floorPlan&&btn.id==='orderPlan') return actionHelp('edit','add')
   if(btn.id==='audio') return actionHelp(audible?'mute':'unmute')

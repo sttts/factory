@@ -313,9 +313,6 @@
 .pace-proof { font-weight:bold; font-size:13px; color:#80421c; margin-top:3px }
 .drum-graph .here:has(button + button) button { flex-direction:row; gap:3px }
 @media (max-width:800px) and (min-height:511px) {
-  /* The first camera focus happens during the trial, before the quote replaces its progress meter. */
-  #planner:has(.plan-running,.holiday-trial) { height:auto; max-height:min(calc(73% + var(--zoom-gain,0px)),470px) }
-  #planner:has(.plan-running) { height:100% }
   #planner .holiday-trial:has(.month-gain) { gap:3px; font-size:12px }
   #planner:has(.holiday-trial) .plan-head strong { font-size:14px; line-height:1.1 }
   #planner .trial-details { font-size:12px }

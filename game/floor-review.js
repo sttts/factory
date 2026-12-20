@@ -77,7 +77,7 @@ function reviewLine({scene:{cause,id,places},role}) {
 // Offer a new inspection or a plan, never execute a remedy from an old observation.
 function reviewAction(s,scene) {
   const {cause,id}=scene
-  if(cause==='door'&&canAddDoor(s)&&s.talks&&!s.remodel) return ['Tür und Pausen vergleichen','compareDoor']
+  if(cause==='door'&&canAddDoor(s)&&s.talks&&!s.remodel) return ['Durchgang planen','compareDoor']
   if(cause==='staff'||cause==='overload') return ['Schicht & Pausen','panel:shift']
   if(id.startsWith('stock:')) return ['Einkauf','supplyFor:'+scene.product]
   if(id.startsWith('part:')) return ['Vorfertigung','panel:parts']
