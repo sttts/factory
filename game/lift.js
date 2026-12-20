@@ -352,7 +352,7 @@ function advanceLift(s,seconds) {
   if(yard.blocked===goal) return wait()
   if(docking) {
     // Let a side pickup that is already approaching finish before entering its bay.
-    const elapsed=s.freight?.[0]?.elapsed
+    const elapsed=sidePickup(s)?.elapsed
     if(lift.progress===pickupStart&&elapsed>0&&elapsed<8.2) return wait()
 
     // Do not back into a blocked exit. In a narrow bay wait for crossing traffic.

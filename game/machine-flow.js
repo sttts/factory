@@ -192,7 +192,7 @@ function machineFlow(s,target,overview=false) {
     connect(lift,ship)
   }
 
-  // Independent lines have their own runner, workbench and side gate.
+  // Cartons from every bench share the dispatch ramp. Special loads keep a separate haulier.
   for(const l of lines) {
     const press=lineMachine(s,l.id)
     const bench=lineBench(s,l.id)
@@ -201,7 +201,7 @@ function machineFlow(s,target,overview=false) {
     queues.add('line-'+l.id)
     supply(l.product,[a],availableInputs(s,l.product,l.id),l.id)
     connect(a,b)
-    const gate=add('order',sideGate,'Abholung')
+    const gate=add('order',boxedGoods(l)?shippingBay(s):sideGate,'Abholung')
     gate.detail=products[l.product].name
     connect(b,gate)
   }

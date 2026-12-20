@@ -88,15 +88,24 @@ test('all twelve workshops can ship 24 in December and resume while the second t
       check(shippingPosition(s).y>atBay.y&&truckCargo(s,shippingPosition(s).departure).n===24,'departure')
       for(let i=0;i<180;i++) tick(s,step/secondsPerDay,true)
       const incoming=shippingPosition(s)
-      check(incoming.departure>2.5&&truckCargo(s,incoming.departure).total===qty-24,'replacement truck')
+      const replacement=truckCargo(s,incoming.departure)
+      check(incoming.departure>2.5&&replacement.total===48&&replacement.n===0&&s.job.qty-s.delivered===qty-24,'replacement truck')
       s=deserialize(serialize(s))
       while(s.month<2) tick(s,step/secondsPerDay,true)
       check(s.accounts.length===0&&s.ledger.some(b=>b.reason===name&&b.amount===part),'January receipt')
       check(s.settlements.open[lotId]&&!s.settlements.rows.length&&s.achievements.receipt.amount===part,'open order')
       if(!layout) {
         s=deserialize(serialize(s))
-        while(!s.deliveries&&s.month<=8) tick(s,step/secondsPerDay,true)
-        check(s.shipment.n===qty-24&&s.totalSales===qty&&marketShare(s,id).main===qty,'goods')
+        let last=s.shipment,remaining=qty-24
+        while(!s.deliveries&&s.month<=8) {
+          tick(s,step/secondsPerDay,true)
+          if(last===s.shipment) continue
+          last=s.shipment
+          check(last.n===Math.min(48,remaining),'truck contents')
+          remaining-=last.n
+          if(remaining) check(!s.accounts.length&&s.totalSales===24,'no early balance')
+        }
+        check(!remaining&&s.totalSales===qty&&marketShare(s,id).main===qty,'goods')
         check(s.deliveries===1&&s.accounts.length===1&&s.accounts[0].amount===total-part,'balance')
         s=deserialize(serialize(s))
         while(s.accounts.length&&s.month<=10) tick(s,step/secondsPerDay,true)
@@ -165,17 +174,22 @@ test('a late final truck and an extension can change only the unpaid units, even
 test('an earned version six bonus never triggers a second truck, fee or retroactive invoice',()=>{
   const results=model(`
     let s=deserialize(${JSON.stringify(JSON.stringify(require('./fixtures/factory-6-christmas.json')))})
-    const before=[s.money,s.delivered,s.accounts.length,truckCargo(s,5).total]
+    const before=[s.money,s.delivered,s.accounts.length,s.job.qty,truckCargo(s,5).total]
     while(s.month<2) tick(s,step/secondsPerDay,true)
     s=deserialize(serialize(s))
     const interim=s.accounts.length
-    while(!s.deliveries&&s.month<=8) tick(s,step/secondsPerDay,true)
+    const trips=[]
+    while(!s.deliveries&&s.month<=8) {
+      const truck=s.shipment
+      tick(s,step/secondsPerDay,true)
+      if(s.shipment!==truck) trips.push(s.shipment.n)
+    }
     const bill=s.accounts[0]
     while(s.accounts.length&&s.month<=10) tick(s,step/secondsPerDay,true)
-    ;[...before,interim,bill.amount,s.shipment.n,s.totalSales,s.settlements.rows.length,
+    ;[...before,interim,bill.amount,trips.join('/'),s.totalSales,s.settlements.rows.length,
       s.ledger.filter(b=>b.amount===32).length,s.ledger.filter(b=>b.reason===bill.name).length]
   `)
-  assert.deepEqual([...results],[310.67,24,0,120,0,360,120,120,1,1,1])
+  assert.deepEqual([...results],[310.67,24,0,120,48,0,360,'48/48/24',120,1,1,1])
 })
 
 test('a missing, duplicate or altered Christmas receivable cannot be loaded',()=>{

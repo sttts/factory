@@ -25,7 +25,7 @@ test('a late bank transfer never lengthens the measured overlap, even after a re
     let joined=false,gate=false,invoice=false
     for(let i=0;i<16000&&!paidPair(s);i++) {
       if(!s.lines[0].remaining&&!s.orderQueue.some(o=>o.routeLine===1)&&!s.freight?.length)
-        selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
+        selectOrder(s,{...automaticOrder(s,9),qty:28,price:12,routeLine:1})
       tick(s)
       for(const lot of [s.job,...s.lines]) {
         const p=lot?.duoPack

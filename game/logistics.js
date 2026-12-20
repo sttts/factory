@@ -9,11 +9,11 @@ function shippingDock(s) {
 
   // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
   const trip=s.network.traffic?.shipment
-  if(trip?.event===s.lastShipment&&gateTime(s,'shipment',s.lastShipment)<5) return trip.dock
+  if(trip?.event===truckEvent(s)&&truckAge(s)<5) return trip.dock
 
   // The original bay remains available when the new dock is needed for unloading or side pickup.
   const dock=s.lift.dock
-  if(!dock||s.freight?.length&&dock>=10) return
+  if(!dock||dock>=10&&sidePickup(s)) return
   const incoming=s.purchase?s.purchase.dock:gateTime(s,'receipt',s.lastReceipt)<=4?s.unloadAt:null
   if(!sharedLane(dock,incoming)) return dock
 }
@@ -22,12 +22,84 @@ function shippingBay(s) {
   return [dock?dock+.9:2.94,11.94,1.4]
 }
 
-// Order progress is cumulative. Each lorry shows only the goods for its own trip.
+// A physical trip can leave the production order open. It must not restart the main line's cooldown.
+const truckCapacity=48
+function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
+function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
+function boxedGoods(o) {
+  const route=o&&!o.internal&&productionRecipe(o.product)
+  return route?.delivery==='truck'&&route.family!=='vehicle'
+}
+
+// Old saves already have a haulier on the way. Oversized goods retain their dedicated pickup too.
+function sidePickup(s) { return s.freight?.find(o=>o.hauled===undefined) }
+function hauled(o) { return o.hauled??o.firstDrop?.qty??0 }
+
+// The two gates have independent queues. Count only the trips ahead of this lot at its own gate.
+function pickupWait(s,cargo) {
+  let side=0,units=boxedGoods(s.job)?s.delivered-hauled(s.job):0
+  for(const lot of s.freight) {
+    if(lot.hauled===undefined) side+=Math.max(0,9-lot.elapsed)
+    else units+=lot.qty-lot.hauled
+    if(lot===cargo) break
+  }
+  if(cargo.hauled===undefined) return side
+  return Math.max(0,5-truckAge(s))+5*Math.floor((units-1)/truckCapacity)
+}
+
+// Derive the manifest from each lot's actual progress, never from product totals. Any excess stays on the ramp.
+function loadingList(s) {
+  const rows=[]
+  let n=0
+  function add(lot,ready,line) {
+    const sent=hauled(lot)
+    const now=Math.min(ready-sent,truckCapacity-n)
+    if(now>0) {
+      rows.push({lot,line,now,done:sent+now})
+      n+=now
+    }
+  }
+  if(boxedGoods(s.job)) add(s.job,s.delivered,0)
+  for(const o of s.freight||[]) if(o.hauled!==undefined) add(o,o.qty,o.line)
+  for(const l of s.lines) if(l.remaining&&boxedGoods(l)) add(l,l.qty-l.remaining,l.id)
+  return {n,rows}
+}
+
+// Keep the departing truck independent of edits to the next order and reloading the save.
+function truckManifest({n,rows}) {
+  const items=rows.map(({lot,line,now,done})=>({
+    product:lot.product,customer:lot.customer||lot.name,line,qty:lot.qty,now,done,
+    due:lot.spot?null:lot.due,lotId:lot.lotId
+  }))
+  return {id:items[0].product,n,total:truckCapacity,items}
+}
+
+function departLoaded(s,load) {
+  const shipment=truckManifest(load)
+  s.shipment={...shipment,departed:s.time}
+  for(const {lot,line,done} of load.rows) {
+    if(done<lot.qty) lot.hauled=done
+    else if(line) finishPickup(s,lot,shippingBay(s))
+  }
+}
+
+// Load the next truck as soon as it returns, even if the main line is idle or its operator is absent.
+function collectGoods(s) {
+  if(!s.lines.length&&!s.freight?.length&&(!s.job||s.delivered-hauled(s.job)<truckCapacity)) return
+  if(s.incident||s.strike||s.outbound||truckAge(s)<5) return
+  const load=loadingList(s)
+  if(load.n===truckCapacity||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
+}
+
 function truckCargo(s,departure) {
-  if(departure<2.5&&s.shipment) return {...s.shipment,total:s.shipment.n,last:true}
-  const sent=s.job?.firstDrop?.qty||0
-  const total=rushPending(s)?24:s.job?finalLoadQty(s.job):0
-  return {id:s.product,n:s.job?s.delivered-sent:0,total,last:false}
+  if(departure<2.5&&s.shipment) return {total:s.shipment.n,...s.shipment,last:true}
+  if(departure>=5) {
+    const load=loadingList(s)
+    if(load.n) return truckManifest(load)
+  }
+  if(boxedGoods(s.job)) return truckManifest({n:0,rows:[{lot:s.job,line:0,now:0,done:hauled(s.job)}]})
+  if(s.job&&!s.job.internal) return {id:s.product,n:s.delivered,total:s.job.qty}
+  return {id:s.product,n:0,total:s.lines.some(l=>l.remaining&&boxedGoods(l))?truckCapacity:0,items:[]}
 }
 function loadingProgress(id,loaded,total) {
   return total?loaded+' von '+total+' '+products[id].name+' verladen.':'Kein Auftrag'
@@ -67,12 +139,12 @@ function receivingPosition(s) {
   return {x,y:bayY+travel*approach,dock,left}
 }
 function shippingPosition(s) {
-  const departure=gateTime(s,'shipment',s.lastShipment)
+  const departure=truckAge(s)
   const [x,y]=shippingBay(s)
   return {x,y:y+(departure<5?Math.min(departure,5-departure)**2*1.9:0),departure}
 }
 function pickupPosition(s,dt=0) {
-  const pickup=s.freight?.[0]
+  const pickup=sidePickup(s)
   if(!pickup) return
   const [x,y]=sideGate
   const elapsed=pickup.elapsed+dt

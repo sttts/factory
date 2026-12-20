@@ -353,7 +353,7 @@ function ship(s, dt) {
   if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < dispatchTarget(s)) return
 
   // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
-  if(s.job.firstDrop&&lift.load&&gateTime(s,'shipment',s.lastShipment)<5) return
+  if(lift.load&&truckAge(s)<5) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
@@ -363,7 +363,9 @@ function ship(s, dt) {
   }
   if (lift.progress >= 1) {
     const rush=rushPending(s)
-    const lifted=rush&&s.delivered<24?Math.min(lift.load,24-s.delivered):lift.load
+    const boxed=boxedGoods(s.job)
+    const room=boxed?truckCapacity-loadingList(s).n:lift.load
+    const lifted=Math.min(room,lift.load,rush&&s.delivered<24?24-s.delivered:lift.load)
     if(!s.job.internal) {
       measureLine(s)
       firstPallet(s,lifted)
@@ -375,6 +377,7 @@ function ship(s, dt) {
 
     // A handover on the last tick of December belongs to December.
     if(rush&&s.delivered>=24) holidayDelivery(s)
+    else if(boxed&&s.delivered<s.job.qty&&lifted===room) departLoaded(s,loadingList(s))
     if (s.delivered === s.job.qty) {
       const {delivery}=productionRecipe(s.product)
       const duration=handoverSeconds[delivery]

@@ -389,7 +389,7 @@ function lineReadyAt(s,l) {
   if(!l) return Math.max(s.time,s.lastShipment+5)
   const truck=s.freight?.find(load=>load.line===l.id)
   return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0),
-    truck?s.time+(9-truck.elapsed)/secondsPerDay:0)
+    truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
 }
 
 // Compare each receiving line with the same units as the order forecast. Use measured rates when available.
@@ -403,7 +403,7 @@ function routePace(s,l,id) {
   const shared=l.crew.filter(serial=>serial!=null&&s.posts.includes(serial)).length
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
   const rate=measured?MONTH*secondsPerDay*n/points.length:nominal/(1+.35*shared)
-  return {rate,measured,fastest:rate,slowest:rate,load:9/secondsPerDay}
+  return {rate,measured,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
 }
 function routeIssue(s,l,id) {
   if(!l) {
@@ -482,6 +482,7 @@ function startSideOrder(s,l,bid) {
     else delete l[key]
   }
   delete l.duoPack
+  delete l.hauled
   Object.assign(l,{accounted:s.time,charges:{},actual:0,estimate:signed.estimate,accepted:Math.floor(signed.since/MONTH),
     started:s.time,since:signed.since,remaining:bid.qty,customer:bid.name,rate:bid.price,qty:bid.qty,due:bid.due,
     spot:!!bid.spot,lotId:signed.lotId,source:signed.source})
@@ -622,19 +623,22 @@ function operateLines(s,dt) {
             s.freight.at(-1).imprint=l.imprint
             delete l.imprint
           }
+          if(boxedGoods(l)) s.freight.at(-1).hauled=hauled(l)
+          else announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
+          delete l.hauled
           delete l.incompleteCost
           delete l.lotId
           delete l.source
-          announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
         }
       }
     }
   }
 }
 
-// A shared side gate queues finished production lots. Cash is due only after loading.
+// The main ramp and special hauliers can collect independent lots in parallel.
 function handlePickups(s,dt) {
-  const cargo=s.freight?.[0]
+  collectGoods(s)
+  const cargo=sidePickup(s)
   if(!cargo||s.incident||s.strike) return
 
   // Hold a new truck outside the yard while the forklift is manoeuvring.
@@ -642,13 +646,17 @@ function handlePickups(s,dt) {
   if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
-  const {late,income:amount,payment:due,penalty}=invoiceCustomer(s,cargo,sideGate)
+  finishPickup(s,cargo,sideGate)
+}
+
+function finishPickup(s,cargo,point) {
+  const {late,income:amount,payment:due,penalty}=invoiceCustomer(s,cargo,point)
   const first=firstInvoice(s,cargo,amount,due)
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
   soldAtHome(s,cargo.qty,cargo.product,cargo)
   recordSales(s,cargo.product,cargo.qty)
-  s.freight.shift()
+  s.freight.splice(s.freight.indexOf(cargo),1)
   announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),
     late?'warning':'success',first?'account':'cash',first?'invoice':'line:'+cargo.line,s.month)
 }
