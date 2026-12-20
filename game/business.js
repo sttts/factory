@@ -37,7 +37,7 @@ function monthWindow(month,count=1) {
 function orderEntries(s) {
   const entries=[]
   const add=(order,stage,done,line)=>{
-    const end=order.spot||order.due==null?null:(order.due+1)*MONTH
+    const end=order.spot||order.internal||order.due==null?null:(order.due+1)*MONTH
     entries.push({order,stage,done,line,...dealTiming(s,end,orderSince(order))})
   }
   if(s.job) add(s.job,'active',s.delivered)
@@ -49,29 +49,32 @@ function orderEntries(s) {
 
 // For a parallel line, the completion sample belongs to that line and product alone.
 // The main ramp and the side gate work independently while the line is still packing.
-function sideLoadPlan(s,line) {
-  if(s.strike||s.incident) return {issue:s.strike?'Streik':s.incident.name||'Stillstand'}
-  const shared=boxedGoods(line)
-  let gate=shared?Math.max(0,5-truckAge(s)):0
-  for(const load of s.freight||[]) {
-    if(load.line===line.id) return {load:s.time+pickupWait(s,load)/secondsPerDay}
-    if(shared===(load.hauled!==undefined)) gate=pickupWait(s,load)+(shared?5:0)
+function sideLoadPlan(s,line,pace,supply) {
+  const unknown=issue=>({issue,start:null,load:null,freeAt:null})
+  if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
+  const cargo=line.line!=null?line:s.freight?.find(load=>load.line===line.id)
+  if(cargo) {
+    const load=s.time+pickupWait(s,cargo)/secondsPerDay
+    return {start:s.time,load,freeAt:load}
   }
 
-  // A line waiting for blanks can use its planned pace until it has production samples again.
-  if(line.state==='Material fehlt'&&line.remaining) {
-    const issue=routeIssue(s,line,line.product)
-    if(issue) return {issue}
-    const pace=routePace(s,line,line.product)
-    return {load:s.time+Math.max(gate/secondsPerDay,line.remaining*MONTH/pace.rate)+pace.load}
+  // A nominal pace can bridge a material shortage, never a staffing or equipment fault.
+  const issue=routeIssue(s,line,line.product)||supply?.issue
+  if(issue) return unknown(issue)
+  if(s.fumes>90) return unknown('Abgase')
+  if(line.state==='Wartet auf freien Weg') return unknown(line.state)
+  pace??=routePace(s,line,line.product)
+  if(!pace.measured&&line.state!=='Material fehlt') {
+    if(line.service) return unknown('Wartung')
+    return unknown(['Ausgabe voll','Umbau'].includes(line.state)?line.state:'Noch keine Messung')
   }
-  const rate=s.floorLog?.rates[line.id]
-  if(!rate||rate.product!==line.product||!line.remaining||rate.points.length<12) return {issue:'Noch keine Messung'}
-  const count=rate.points.reduce((sum,n)=>sum+n,0)
-  if(!count||!rate.points.slice(-18).some(Boolean)||line.service) return {issue:line.state}
-  const elapsed=rate.points.length
-  const finish=line.remaining*elapsed/count
-  return {load:s.time+(Math.max(gate,finish)+(shared?0:9))/secondsPerDay}
+  const start=Math.max(lineReadyAt(s,line),supply?.ready||0)
+  const finish=start+(line.setup||0)/secondsPerDay+line.remaining*MONTH/pace.rate
+  const shared=boxedGoods(line)
+  let gate=shared?Math.max(0,5-truckAge(s)):0
+  for(const lot of s.freight||[]) if(shared===(lot.hauled!==undefined)) gate=pickupWait(s,lot)+(shared?5:0)
+  const load=Math.max(s.time+gate/secondsPerDay,finish)+pace.load
+  return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured}
 }
 
 // Settlement grants the entire promised month, including its last day.
@@ -85,7 +88,7 @@ function deliveryRace(s,o,plan,openEnded=false) {
   const risk=gap===null?'unknown':gap<0?'late':last>due||!gap?'tight':'early'
 
   // A queued lot waits for the line, its materials and any required equipment.
-  const start=load!==null&&plan.start>now&&s.orderQueue.includes(o)?Math.min(load,Math.floor(plan.start)):now
+  const start=!s.orderQueue.includes(o)?now:plan.start==null?null:Math.max(now,Math.floor(plan.start))
   return {due,now,start,load,gap,risk}
 }
 
@@ -113,18 +116,15 @@ function bonusClock(s,item) {
 }
 
 // Both order views forecast signed work on the same assumption. This never authorizes a purchase.
-function orderOutlook(s,swaps) {
-  const plans=scheduleOrders(s,s.orderQueue,swaps,{timelySupply:true})
+function orderOutlook(s,swaps,override) {
+  const plans=scheduleOrders(s,s.orderQueue,swaps,{timelySupply:true,override})
   const replenished=new Set()
-  for(const [order,plan] of plans) {
+  for(const plan of plans.values()) {
     // A repeat on the same line also relies on earlier purchases arriving in time.
-    const track=plan.track??order.id
-    if(plan.buy||plan.inputs?.issue) replenished.add(track)
-    plan.assumesSupply=replenished.has(track)
-  }
-  for(const pickup of s.freight||[]) {
-    const line=s.lines.find(l=>l.id===pickup.line)
-    if(line) plans.set(pickup,sideLoadPlan(s,line))
+    plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make)||[]
+    const needs=!!(plan.buy||plan.parts.length)
+    if(needs&&plan.track!=null) replenished.add(plan.track)
+    plan.assumesSupply=needs||replenished.has(plan.track)
   }
   return plans
 }
@@ -139,8 +139,8 @@ function orderSummary(s,entries,plans=orderOutlook(s)) {
   const urgency=c=>c.margin===null?0:c.margin<=0?2:c.uncertain||c.margin<=motionSeconds(3)?1:0
   for(const entry of entries) {
     const plan=plans.get(entry.order)||{}
-    const clock={...orderClock(s,entry,plan),entry,buy:plan.buy||0,incoming:plan.incoming||0,
-      parts:plan.inputs?.issue?plan.inputs.components.filter(c=>c.left&&!c.make):[]}
+    const clock={...orderClock(s,entry,plan),entry,plan,track:plan.track,
+      buy:plan.buy||0,incoming:plan.incoming||0,parts:plan.parts||[]}
     lots.push(clock)
     if(entry.left===null) continue
 
