@@ -44,6 +44,10 @@ function dragTitle(e) {
     sceneDirty=true
   }
   trackTitleDrag(title,e,(dx,dy,first)=>{
+    if(win===worksMenu) {
+      if(first) win.classList.add('floating')
+      return positionWorksMenu(x+dx,y+dy)
+    }
     if(first) {
       win.style.margin='0'
       win.classList.remove('cascade')
@@ -94,7 +98,7 @@ dialogLayout.observe(partyCard)
 dialogLayout.observe(notificationShelf)
 
 // A native fling can swallow the next tap. Keep title buttons on the normal tap and long-press path.
-for(const host of [panels,officeCard,partyCard,...deskDialogs,...toolWindows]) {
+for(const host of [panels,officeCard,partyCard,worksMenu,...deskDialogs,...toolWindows]) {
   host.addEventListener('pointerdown',dragTitle)
   host.addEventListener('touchstart',e=>{
     const title=titleAt(e)
@@ -435,7 +439,7 @@ function act(win,action) {
     if(win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&id===toolView.key) leaveTool()
     else win.remove()
-    if(id==='order'&&win.fromCounter) $('#counter').focus({preventScroll:true})
+    if(id==='order'&&win.fromCounter) $('#counter')?.focus({preventScroll:true})
     updateUI(true)
     if(id==='labTree'&&panels.lastElementChild?.id==='win-lab') {
       $('#win-lab [data-action="labView:tree"]')?.focus({preventScroll:true})
@@ -887,6 +891,7 @@ function updateUI(force=false) {
   tip.hidden=state.lost||!keyboardStation&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
+  if(locked) resetWorksMenu()
   if(locked) closeDealMenu()
   if(locked&&deskTrigger) closeDeskMenu()
   if($('#guide').disabled!==locked) $('#business').inert=$('#guide').disabled=$('#desk-guide').disabled=locked
@@ -1194,13 +1199,10 @@ $('#turnPiece').onclick=turnPiece
 $('#cancelBuild').onclick=()=>{clearPlanTool();updateUI(true)}
 $('#plus').onclick=()=>zoom(1.25)
 $('#minus').onclick=()=>zoom(.8)
-$('#center').onclick=()=>{
-  following=null
-  Object.assign(camera,{u:0,v:204,zoom:1})
-}
 
 const keys=new Set()
 function scrollMap(dt) {
+  if(worksPan) advanceWorksPan(dt)
   if(drag||pinch||!dt) return
   const x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
   const y=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))
@@ -1243,6 +1245,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!decisionDesk.open&&deskKeys(e)) return
+  if(!decisionDesk.open&&worksMenuKeys(e)) return
   if(e.code==='Space'&&partyCard.contains(e.target)) return
   if(e.key==='Escape'&&!partyCard.hidden&&!decisionDesk.open) {
     dismissParty()

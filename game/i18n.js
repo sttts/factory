@@ -144,7 +144,7 @@ function updateLanguage() {
   $('#languageName').textContent=languageNames[language]
   $('#business').setAttribute('aria-label',tr('Laufende Geschäfte'))
   for(const id of ['earlierDeals','laterDeals']) $('#'+id).setAttribute('aria-label',actionHelp(id))
-  $('#counter').dataset.caption=tr('Auftrag')
+  homeButtons.get('order').dataset.caption=tr('Auftrag')
   $('#guide').dataset.caption=tr('Karriere')
   if(registry.open) labelRegistry()
   if(games.open) labelGames()

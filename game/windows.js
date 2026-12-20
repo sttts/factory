@@ -1192,7 +1192,7 @@ function arrangeDesk() {
   const dockEdge=small&&dock.offsetHeight>dock.offsetWidth?dock.offsetLeft+dock.offsetWidth:0
   const left=Math.max(tools.offsetLeft+tools.offsetWidth,dockEdge)+8
   const [current]=wins.reverse()
-  $('#counter').setAttribute('aria-expanded',String(current?.id==='win-order'))
+  $('#counter')?.setAttribute('aria-expanded',String(current?.id==='win-order'))
 
   // The final edition has the whole viewport to itself, including on a phone in landscape.
   if(current?.matches('.lost.paper')) {

@@ -154,6 +154,8 @@ function surfaceHint(s) {
   if(coach.tip?.replay&&panels.lastElementChild===coach.tip.host) return replayEvent(s,coach.tip.key)
   if(panels.lastElementChild) return windowHint(panels.lastElementChild,s)
   if(hintBook.off||s.lost) return
+  if(worksHome.hasAttribute('aria-haspopup')&&(coach.tip?.key==='event:works'||!hintBook.seen.includes('event:works')))
+    return worksHint()
   if(coach.tip?.key==='controls'&&!speed) return coach.tip
   if(!hintBook.step) {
     const intro=foundingHint(s)
@@ -187,9 +189,16 @@ function eventButtons(s) {
   return buttons.size?group(...buttons.values()):''
 }
 
+// A majority purchase and a completed build unlock the same control, once per company.
+function worksHint() {
+  return {key:'event:works',event:true,anchor:worksHome,title:tr('Werke'),
+    text:tr('Mit dem Haus wechselst du Werk und Leiste. Orange und Rot warnen vor Problemen in anderen Werken.')+' '+tr('Am Titel ziehen, um das Fenster offen zu halten.')}
+}
+
 function* availableEvents(s,include) {
   const fresh=key=>include('event:'+key)
   const tip=(id,anchor,title,text)=>({key:'event:'+id,event:true,anchor,title:tr(title),text})
+  if(fresh('works')&&worksHome.hasAttribute('aria-haspopup')) yield worksHint()
 
   // Production, finance and suppliers already have advice anchored to their own controls.
   for(const band of notificationShelf.querySelectorAll('.alarm')) {
@@ -204,14 +213,14 @@ function* availableEvents(s,include) {
   }
   if(s.money<0&&fresh('debit')) yield tip('debit',$('header [data-panel=bank]'),'Hausbank',actionHelp('panel','bank'))
   if(s.cart.stopped&&fresh('jam')) yield tip('jam',toolButton('constraints'),'Durchgang blockiert',panelAdvice('constraints',s))
-  if(s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferantenpleite',actionHelp('supplierList'))
+  if(!worksId&&s.embargo===s.vendor&&fresh('embargo')) yield tip('embargo',$('[data-deal=purchase]'),'Lieferantenpleite',actionHelp('supplierList'))
   if(s.completedResearch!=null&&fresh('invention')) yield tip('invention',$('[data-deal=lab]'),'Serienreif',
     tr('Der grüne Haken führt direkt zum neuen Produkt, zur Bauvorschau oder zum verbesserten Verfahren.'))
   if(s.lastBill&&s.lastBill.due>s.month&&fresh('invoice')) yield tip('invoice',$('#account'),'Letzte Lieferung',
     tr('Die Ware ist raus. Viele Kunden zahlen erst später. Hier siehst du, wann das Geld kommt.'))
-  if(s.orderQueue.length&&fresh('queue')) yield tip('queue',$('#counter'),'Vorgemerkt',
+  if(!worksId&&s.orderQueue.length&&fresh('queue')) yield tip('queue',$('#counter'),'Vorgemerkt',
     tr('Neue Aufträge kommen ans Ende der Liste. Die Lieferfrist läuft ab Annahme.'))
-  if(s.reorderProduct!=null&&s.time-s.lastReceipt<8&&fresh('receipt')) yield tip('receipt',$('[data-deal=purchase]'),'Anlieferung',
+  if(!worksId&&s.reorderProduct!=null&&s.time-s.lastReceipt<8&&fresh('receipt')) yield tip('receipt',$('[data-deal=purchase]'),'Anlieferung',
     tr('Das Material ist da! Vergleiche hier Preis und Lieferzeit. Erst wenn du eine Menge wählst, kaufst du ein.'))
   if(s.research&&fresh('research')) yield tip('research',$('[data-deal=lab]'),'Forschung',
     tr('Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.'))
@@ -376,7 +385,7 @@ function placeHint() {
     if(box.top<shelf.top||box.bottom>shelf.bottom||!placeByPanel(coach,notificationShelf,box)) hideHint()
     return
   }
-  const side=anchor.closest('#tools')
+  const side=anchor.closest('#tools')||anchor===worksHome&&worksMenu.classList.contains('side')
   const below=box.top<innerHeight/2
   const x=box.left+box.width/2,y=box.top+box.height/2
   const zoom=$('.zoom').getBoundingClientRect()
@@ -441,6 +450,7 @@ function showHint(s,tip) {
 
 function updateHints(s,manual=false) {
   if(coach.game&&coach.game!==s) hideHint()
+  if(!worksMenu.hidden&&!worksMenu.classList.contains('idle')) return hideHint()
   if(!manual&&(!officeCard.hidden||!partyCard.hidden||panels.lastElementChild?.handbook)) return hideHint()
   if(!hasControl||registry.open||protectedSlot||document.hidden) return hideHint()
 

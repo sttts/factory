@@ -1,0 +1,85 @@
+/* The chevron never takes space from the centred Home glyph. */
+.zoom #center { position:relative; padding:0; color:var(--ink); z-index:1 }
+#center svg { width:72%; height:auto; max-width:30px }
+#center[data-danger] .door,#center:not([data-danger]) .bang { display:none }
+#center[aria-haspopup]::after {
+  content:""; position:absolute; top:3px; right:2px; border:4px solid transparent;
+  border-top:0; border-bottom:5px solid currentColor
+}
+#center[aria-expanded=true] { background:linear-gradient(#9be9db,#41b9a2) }
+.zoom #center[data-danger=watch] { color:#40200a; background:linear-gradient(#ffbd66,#ff8119) }
+.zoom #center[data-danger=alert] { color:white; background:linear-gradient(#fa5542,#c32416) }
+#center:focus-visible,#worksMenu button:focus-visible { outline:3px solid #006999; outline-offset:-3px }
+
+/* Briefly name the destination without covering controls or catching taps. */
+#worksArrival:not([hidden]) {
+  position:absolute; pointer-events:none; display:flex; align-items:center; gap:6px; padding:4px 10px;
+  transform:translateX(-50%); background:var(--paper); border:2px solid var(--ink); border-radius:7px;
+  box-shadow:2px 3px #13253565; font-size:15px; font-weight:bold; width:max-content; max-width:calc(100% - 24px)
+}
+#worksArrival img { width:34px; height:30px; object-fit:contain }
+#worksArrival::after {
+  content:""; position:absolute; width:10px; height:10px; bottom:-7px; left:calc(50% - 6px);
+  transform:rotate(45deg); background:var(--paper); border:solid var(--ink); border-width:0 2px 2px 0
+}
+
+/* Attached menus point at the house. A moved monitor sits behind other windows when inactive. */
+#worksMenu {
+  position:absolute; z-index:14; width:min(324px,100% - 12px); border:2px solid var(--ink);
+  border-radius:9px; background:linear-gradient(#fff7df,#ffedc6);
+  filter:drop-shadow(3px 4px #172b3b66) drop-shadow(0 3px 7px #12272e3d)
+}
+#worksMenu:not([hidden]) { display:flex; flex-direction:column }
+#worksMenu.floating.idle { z-index:auto }
+#worksMenu.floating.idle .title { background:#c2cec1 }
+#worksMenu:not(.floating)::after {
+  content:""; position:absolute; width:12px; height:12px; left:calc(var(--tip) - 9px); bottom:-9px;
+  transform:rotate(45deg); background:#ffedc6; border:solid var(--ink); border-width:0 2px 2px 0
+}
+#worksMenu.side:not(.floating)::after { left:-9px; top:calc(var(--tip) - 9px); transform:rotate(135deg) }
+#worksMenu .title { border-radius:7px 7px 0 0; gap:7px; font-size:16px }
+#worksMenu .title svg { width:26px; height:22px }
+.works-list { display:flex; flex-direction:column; gap:3px; padding:4px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
+.works-list button {
+  flex:none; display:grid; grid-template-columns:61px minmax(0,1fr) 22px; min-height:51px; padding:3px 6px 3px 3px;
+  text-align:left; gap:8px; border:1px solid #b48b50; font-size:15px; line-height:1.15
+}
+.works-list canvas { width:100%; height:42px; object-fit:cover; background:#eacb97; border:1px solid #856a41; border-radius:3px }
+.works-list [data-works="0"] canvas { background:#eacb97 url(career-hall.webp) no-repeat center / cover }
+.works-list strong,.works-list small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.works-list small { color:#52432f; font-size:13px; font-weight:600; margin-top:3px; line-height:1.25 }
+.works-list i { text-align:center; font:bold 22px/1 Arial; color:#28566b }
+.works-list [aria-current=true] { outline:2px solid #117655; outline-offset:-2px; background:linear-gradient(#d5f7e5,#a9e8cb) }
+.works-list [aria-current=true] i { border-radius:50%; font-size:16px; background:#117655; color:white; line-height:22px }
+.works-list [data-danger=watch] { background:linear-gradient(#ffead0,#ffbd75); border-color:#d3600a }
+.works-list [data-danger=alert] { background:linear-gradient(#ffebdb,#ffc5af); border-color:#bc3222 }
+.works-list [data-danger] small { font-weight:bold; color:#723307 }
+.works-list [data-danger=alert] small { color:#9e2112 }
+.works-list [data-danger] small::before {
+  content:"!"; display:inline-block; text-align:center; border-radius:50%; margin-right:4px;
+  background:#ff881c; color:#40200a; border:1px solid #ae4804; font:bold 12px/14px Arial; width:14px
+}
+.works-list [data-danger=alert] small::before { background:#c2321f; border-color:#a51b15; color:white }
+#business [data-deal^=works][data-tone=soon] { background:linear-gradient(#ffead0,#ffbd75) }
+#business [data-deal^=works][data-tone=late] { background:linear-gradient(#ffebdb,#ffc5af) }
+@media(hover:hover) {
+  .works-list button:hover { filter:brightness(1.05); border-color:#195470; box-shadow:inset 0 0 0 1px #195470 }
+}
+@media(max-width:760px) {
+  #worksMenu { width:min(310px,100% - 70px) }
+  #worksMenu.side~.zoom #center[aria-haspopup]::after {
+    right:3px; top:3px; border:5px solid transparent; border-right:0; border-left:6px solid currentColor
+  }
+  .works-list button { grid-template-columns:54px minmax(0,1fr) 22px; font-size:14px; gap:6px; min-height:52px }
+  .works-list small { font-size:12px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #center.works-flash { animation:works-alarm 740ms ease-in-out 2 }
+  .works-list .works-flash { animation:works-light 740ms ease-in-out 2 }
+}
+@keyframes works-alarm {
+  26%,60% { background:#fa1b09; box-shadow:0 0 0 3px #fff3ae,0 0 0 6px #c62b13,0 0 18px 9px #ed2104c7 }
+}
+@keyframes works-light {
+  26%,60% { background:#ff9e7a; box-shadow:inset 0 0 0 2px #c92010,inset 0 0 14px #f83716a6 }
+}
