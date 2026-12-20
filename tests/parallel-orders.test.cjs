@@ -178,3 +178,27 @@ test('retired pickup lines, old dedicated hauliers and open market lots retain t
   `)
   assert.deepEqual([...result],[4,57,5,1,12,2.5,1,0,2.5,null,null])
 })
+
+test('each line waits for its own paid batch and still needs an attendant when purchasing is manual',()=>{
+  const flags=model(shift+`
+    s.stock[0]=s.feeder.qty=0
+    s.job.qty=24
+    s.rail={product:0,cars:2,received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}
+    s.purchase={qty:12,product:0,vendor:1,arrives:48}
+    startSideOrder(s,l,offer(24))
+    l.state='Material fehlt'
+    const o=queued(18)
+    const snapshot=serialize(s)
+    const p=read()
+    const first=(railRun+railDrop*railCycle)/secondsPerDay
+    const flags=[p.get(s.job).start===first,p.get(l).start===first+railCycle/secondsPerDay,
+      p.get(s.job).incoming===24&&p.get(l).incoming===24,p.get(o).incoming===12&&p.get(o).buy===6,
+      snapshot===serialize(s)]
+    s.posts[8]=null
+    const stalled=read()
+    flags.push(stalled.get(o).issue==='Anlieferung · unbesetzt',stalled.get(o).load===null,
+      stalled.get(l).load===p.get(l).load,stalled.get(s.job).load===p.get(s.job).load)
+    flags
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
