@@ -70,6 +70,8 @@ def check_time_legend(page):
     page.keyboard.press('Tab')
     assert panel.locator('.stock-track').evaluate('el=>document.activeElement===el')
     page.keyboard.press('Tab')
+    # Focus can scroll the summary into view before the keyboard preview opens.
+    bar.evaluate("el=>el.scrollIntoView({block:'center'})")
     preview.wait_for()
     assert preview.locator('b').all_inner_texts() == ['47 %', '30 %', '23 %']
     page.keyboard.press('Escape')
@@ -120,6 +122,8 @@ def check_station_flow(page, capture):
             return diagram.evaluate('d=>d.getBoundingClientRect().bottom<=d.closest(".content").getBoundingClientRect().bottom')
 
         # Serial stages lead to the cart. A single cart forks to the two distinct packing tables.
+        role = window.locator('.station-role')
+        assert role.inner_text() == 'Benötigter Beruf · Fertigung'
         assert 'Kastenschalen' in diagram.locator('.in').inner_text()
         assert '5 / 6' in diagram.locator('.in').inner_text() and '1 / 6' in diagram.locator('.out').inner_text()
         assert 'Teilewagen' in diagram.locator('.out').inner_text()
@@ -153,9 +157,11 @@ def check_station_flow(page, capture):
         assert history.locator('.stock-bars i.low:last-child').get_attribute('data-qty') == '1'
         capture(f'flow-{width}')
         go('.station-flow .out button')
+        assert role.inner_text() == 'Benötigter Beruf · Transport'
         assert diagram.locator('.out button').count() == 2
         go('.station-flow .out button:last-of-type')
         assert window.get_attribute('id') == 'win-table1'
+        assert role.inner_text() == 'Benötigter Beruf · Verpackung'
         go('[data-action=stationBack]')
         assert window.get_attribute('id') == 'win-cart'
         go('[data-action=stationBack]')
@@ -164,6 +170,14 @@ def check_station_flow(page, capture):
         go('[data-action="stationBuffer:in"]')
         assert history.locator('.stock-head strong').inner_text() == 'Jetzt 5 / 6'
         assert js('serialize(state)') == before
+
+        # A missing operator remains visible even if there is no order and the station tab changes.
+        js('state.job=null;state.posts[1]=null;updateUI(true)')
+        assert role.inner_text() == 'Benötigter Beruf · Fertigung · ⚠ Unbesetzt'
+        go('[data-action="stationTab:staff"]')
+        assert role.is_visible() and window.locator('.station-role.vacant').count() == 1
+        js('assignPosts(state);updateUI(true)')
+        assert role.inner_text() == 'Benötigter Beruf · Fertigung'
 
         # No supplier is invented for a shop that pays for materials at each stroke.
         js("""()=>{

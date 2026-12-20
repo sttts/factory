@@ -14,8 +14,8 @@ function blockedTransfer(s) {
   if(s.waiting>=bufferLimit(s,'pack')) return ['pack','Packtisch voll']
 }
 
-// Keep the station's job, former occupant and walking destination together, even during training.
-function operatorSlot(s,o,line) {
+// The tooltip needs the same assignment as the inspector, without planning a walking route.
+function stationAssignment(s,o,line) {
   const part=departments[o.type]
   const station=o.type==='bench'?1:0
   const steps=activeStations(s)
@@ -25,6 +25,12 @@ function operatorSlot(s,o,line) {
   const helper=reliefTable(o)&&reliefOperator(s,o)
   const serial=post>=0?s.posts[post]:part?o.operator:helper?helper.worker.serial:line?.crew[station]
   const worker=s.workers.find(w=>w.serial===serial)
+  return {worker,post,job,helper,station,part}
+}
+
+// Keep the station's job, former occupant and walking destination together, even during training.
+function operatorSlot(s,o,line) {
+  const {worker,post,job,helper,station,part}=stationAssignment(s,o,line)
   const former=!worker&&s.workers.find(w=>(w.training||w.sick)&&
     (post>=0?(w.absentPost===post||w.serial===post&&w.job===crew[post][1]):w.lastStation===cell(o.x,o.y)))
   const point=post>=0?stationPoints(s)[post]:part?worker?.department?.spot:helper?helper.spot:line?.points?.[station]

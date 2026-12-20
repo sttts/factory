@@ -532,7 +532,8 @@ function stationPanel(s,p,site,stations) {
   const q=asset&&retrofitQuote(s,asset)
   const win=$('#win-plant')
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
-  const hardware=q?back+'<strong translate="no">'+retrofitHeading(q)+'</strong>'+retrofitOffer(s,q,win):''
+  const hardware=q?back+'<strong translate="no">'+retrofitHeading(q)+'</strong>'+
+    stationRole(s,asset).label+retrofitOffer(s,q,win):''
   if(!stagedWorkshop(p)) return hardware+row(worksToolButton(station),worksStatus(s,p,station))+
     button('Werk zeigen','locate:'+p.id)
   const tool=p.shop?.tools[siteTool]

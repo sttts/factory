@@ -159,6 +159,15 @@ function stationFlow(s,d,win) {
     drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'+stationHistory(s,d,win,feed,exit)
 }
 
+// A loose machine, a dormant cell and a branch with a shared crew have no individual vacancy.
+function stationRole(s,o,crew) {
+  const {job,worker,post}=crew||stationAssignment(s,o,o.lineId&&s.lines.find(l=>l.id===o.lineId))
+  const needsOperator=post>=0||o.lineId||reliefTable(o)||departments[o.type]
+  const vacant=!o.worksId&&!o.removed&&needsOperator&&(!worker||worker.sick||worker.training)
+  const text='Benötigter Beruf · '+(job||lineJobs[0])+(vacant?' · ⚠ Unbesetzt':'')
+  return {text,vacant,label:'<small class="station-role'+(vacant?' vacant':'')+'">'+text+'</small>'}
+}
+
 function machineHeading(s,d,win,quote) {
   const {name,status,health,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
@@ -168,12 +177,16 @@ function machineHeading(s,d,win,quote) {
     (status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
   const productLink=product===null?output:button(output,'catalog:'+product)
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
+  const role=stationRole(s,d.o,d.crew)
+
+  // When the nameplate already explains the vacancy, give the next action to this exact post.
+  const action=role.vacant&&d.cause==='staff'?staffingAction(s,d.crew.job,''):
+    '<b>'+[stationStatusLabel(status),reason,timing].filter(Boolean).join(' · ')+'</b>'+stationAction(s,d)
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
-    '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+'</div></div>'+
+    '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+role.label+'</div></div>'+
     stationGauges(s,d)+
-    '<div class="station-state" data-level="'+level+'"><b>'+[stationStatusLabel(status),reason,timing].filter(Boolean).join(' · ')+'</b>'+
-    stationAction(s,d)+back+'</div></section>'
+    '<div class="station-state" data-level="'+level+'">'+action+back+'</div></section>'
 }
 
 function speedSheet(s,d) {

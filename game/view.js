@@ -606,7 +606,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   }
   if(inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
-    hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,(employee(s,2)?.name||'Unbesetzt')+' · Transport',
+    hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,employee(s,2)?.name||'Teilewagen',
       s.cart.stopped?'Wartet am Durchgang':s.cart.load+' Paar Teile auf dem Wagen')
   })
 

@@ -926,7 +926,8 @@ function updateUI(force=false) {
   } else if(!tip.hidden&&!showRetrofitTip(state,tip,pointer.over)) {
     // Keep the operating status below the gauges when the pointer moves onto their label.
     const h=pointer.over
-    setLabel(tip,tr(h.summary)+'\n'+tr(h.detail))
+    const role=h.id==='cart'?tr(stationRole(state,state.cart).text)+'\n':''
+    setLabel(tip,tr(h.summary)+'\n'+role+tr(h.detail))
     const bottom=h.marker?camera.y+(h.v+h.h)*camera.scale:pointer.y
     const y=bottom+world.getBoundingClientRect().top
     placeTooltip(tip,new DOMRect(pointer.x,y,0,0))

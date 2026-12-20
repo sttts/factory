@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Benötigter Beruf|Required trade|Métier requis|Mansione richiesta|Oficio requerido|必要な職種|所需工种
 Dosenböden|Can bases|Fonds de boîte|Fondi per barattoli|Fondos de lata|缶底|罐底
 Dosendeckel|Can lids|Couvercles de boîte|Coperchi per barattoli|Tapas de lata|缶のふた|罐盖
 Geld für Material fehlt|Not enough cash for materials|Fonds insuffisants pour les matières|Fondi insufficienti per i materiali|Falta dinero para materiales|材料費が足りません|材料费不足

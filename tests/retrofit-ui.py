@@ -194,6 +194,10 @@ def play(engine):
                 assert 'Automatische Zuführung' not in tip and 'Forschung fehlt' not in tip, tip
             page.mouse.click(*point())
             assert head.text_content() == tip.splitlines()[0]
+            role = page.locator('#win-press1 .station-role').inner_text()
+            assert role in tip.splitlines() and role == js("tr('Benötigter Beruf · Fertigung')")
+            if language != 'de':
+                assert 'Benötigter Beruf' not in role
             assert js("""()=>{
                 const c=$('#win-press1 .content')
                 return c.scrollWidth<=c.clientWidth+1&&[...c.querySelectorAll('button')].every(b=>buttonHelp(b))
@@ -229,7 +233,16 @@ def play(engine):
         close()
         reset(9)
         assert 'Besäumsäge · Stufe I von IV' in hover('press0')
-        assert 'Stufe I von IV' in hover('table0')
+        table = hover('table0')
+        assert 'Stufe I von IV' in table and 'Benötigter Beruf · Verpackung' in table
+        js('state.posts[3]=null;render(state);updateUI(true)')
+        assert 'Verpackung · ⚠ Unbesetzt' in hover('table0')
+        page.mouse.click(*point('table0'))
+        assert 'Verpackung · ⚠ Unbesetzt' in page.locator('#win-table0 .station-role.vacant').inner_text()
+        assert page.locator('#win-table0 .station-summary').inner_text().count('Unbesetzt') == 1
+        assert page.locator('#win-table0 .station-state button').first.is_visible()
+        close()
+        js('assignPosts(state)')
 
         # Automatic public releases use the very same indicators. Restoring a save never replays their glint.
         for reduced in (False, True):

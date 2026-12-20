@@ -144,7 +144,7 @@ function showRetrofitTip(s,tip,hit) {
   if(!q) return false
   const details=o.type==='bench'?'Auslastung '+utilization(o)+' % · '+airReading(machineAir(s,o)):hit.detail
   const keys=keyboardStation?'\n'+tr(stationKeysHelp):''
-  setLabel(tip,retrofitTip(s,q)+'\n'+tr(details)+keys)
+  setLabel(tip,retrofitTip(s,q)+'\n'+tr(stationRole(s,o).text)+'\n'+tr(details)+keys)
   const bounds=world.getBoundingClientRect()
   const {x,y,scale}=camera
   const box=h=>new DOMRect(bounds.left+x+h.u*scale,bounds.top+y+h.v*scale,h.w*scale,h.h*scale)

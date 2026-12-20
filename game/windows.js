@@ -54,9 +54,10 @@ function staffingAction(s,job,label='Personal fehlt') {
   if(s.workers.length>=staffLimit(s)) return row('Plätze im Werk',s.workers.length+' / '+staffLimit(s))+
     group(link('Zur Belegschaft','crew'),link('Grundstücke','district'))
   const applicant=s.applicants.find(w=>w.job===job)
-  if(applicant) return row(label,button('Bewerbung ansehen · '+applicant.name,'showApplicant:'+applicant.serial))
-  if(s.jobAds?.includes(job)) return advertStatus(s,job)
-  return row(label,button('Stelle ausschreiben · '+job,'advertiseJob:'+job))
+  if(!applicant&&s.jobAds?.includes(job)) return advertStatus(s,job)
+  const action=applicant?button('Bewerbung ansehen · '+applicant.name,'showApplicant:'+applicant.serial):
+    button('Stelle ausschreiben · '+job,'advertiseJob:'+job)
+  return label?row(label,action):action
 }
 
 function stationStaff(s,index,label='Bedienung') {

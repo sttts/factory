@@ -26,6 +26,8 @@
 }
 .station-summary .machine-head canvas { width:82px; height:70px }
 .station-summary .machine-head button { color:#155f56; min-height:24px; padding:2px 6px; margin-top:3px }
+.station-role { display:inline-block; margin:2px 0 0 5px; font-size:13px; font-weight:700; color:#304c58 }
+.station-role.vacant { color:#9a3016 }
 .machine-gauges {
   display:grid; grid-template-columns:minmax(0,max-content) minmax(48px,1fr) max-content; align-items:center;
   column-gap:10px; padding:4px 9px; border:2px solid; border-radius:7px;

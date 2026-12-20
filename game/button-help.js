@@ -406,6 +406,8 @@ function installButtonHelp() {
   // A queued scroll can arrive after pointerover. Keep the timer while the
   // same control is under the mouse, and reposition a visible card with it.
   document.addEventListener('scroll',()=>{
+    // Tabbing to a control can scroll it into view after focusin but before its help appears.
+    if(hint?.mode==='focus'&&!helpBubble.isConnected) return
     if(hint?.mode==='mouse') refreshButtonHelp(hint.button)
     else dismissButtonHelp()
   },true)
