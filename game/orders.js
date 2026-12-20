@@ -223,7 +223,7 @@ function scheduleLot(s,o,slot) {
   const id=o.product,active=o===s.job
   const route=productionRecipe(id)
   const fixed=override?.order===o?override.line:o.routeLine
-  const routes=!active&&s.lines.length?lineChoices(s,o,slot.tails,slot.issues,slot.tooling):[]
+  const routes=!active&&(s.lines.length||slot.timelySupply)?lineChoices(s,o,slot.tails,slot.issues,slot.tooling):[]
   const choice=fixed==null?routes[0]:routes.find(q=>q.id===fixed)||routes[0]
   const side=choice?.l,track=side?.id||0
   const tool=side&&lineMachine(s,side.id)
@@ -341,7 +341,10 @@ function scheduleLot(s,o,slot) {
     slot.previousStart=start
     slot.next=load+5
   }
-  return {...dates,freeAt,track:unroutable?null:track,capability,days,months:days/MONTH,buy,incoming,vendor,inputs,
+
+  // Keep the alternatives computed at this point in the queue, before the next lot claims its route.
+  const choices=slot.timelySupply&&!active?routes:undefined
+  return {...dates,freeAt,track:unroutable?null:track,choices,capability,days,months:days/MONTH,buy,incoming,vendor,inputs,
     setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue,risk:null,...settlement(s,o,dates.load)}
 }
 
