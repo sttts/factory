@@ -18,6 +18,49 @@ const workshop=`
   const advance=days=>{for(let i=0;i<days*10;i++) tick(s,.1,false)}
 `
 
+test('only commissioning a genuinely unstaffed line posts a job, once and without hiring',()=>{
+  for(const mode of ['needed','advertised','letter','training','covered','transfer']) {
+    const result=model(`
+      const mode='${mode}'
+      const s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.money=5000
+      s.skills.push(1)
+      for(const w of s.workers) if(department(w)==='Verpackung') {
+        if(mode==='training') w.training=1
+        else if(mode!=='covered') assignScope(s,w,{lines:[0]})
+      }
+      roster(s,mapOf(s))
+      for(const w of s.applicants) w.job='Lager'
+      if(mode==='advertised') advertiseJob(s,'Verpackung')
+      if(mode==='letter') s.applicants[0].job='Verpackung'
+      const before=serialize(s)
+      const preview=plannedCrew(s,1)
+      let plan=parallelPlan(s,1).plan
+      const {cost}=reviewRemodel(plan)
+      const unchanged=serialize(s)===before
+      if(mode==='transfer') {
+        assignScope(s,s.workers[3],null)
+        if(orderRemodel(s,plan)||s.jobAds?.length) throw Error('stale plan')
+        plan=parallelPlan(s,1).plan
+      }
+      const n=s.workers.length,cash=s.money
+      if(!orderRemodel(s,plan)) throw Error('cannot confirm '+mode)
+      const restored=deserialize(serialize(s))
+      const worker=operatorSlot(restored,lineBench(restored,1),restored.lines[0]).worker
+      ;[unchanged,preview.crew[2],preview.crew[1]==null,preview.wages,
+        restored.jobAds||[],restored.workers.length===n,restored.money===cash-cost,worker?.training||0]
+    `)
+    const [unchanged,driver,missing,wages,ads,headcount,cash,training]=result
+    assert.ok(unchanged&&headcount&&cash,mode)
+    assert.equal(driver,2,mode)
+    assert.equal(missing,!['covered','training'].includes(mode),mode)
+    assert.equal(wages>0,missing,mode)
+    assert.deepEqual(Array.from(ads),['needed','advertised'].includes(mode)?['Verpackung']:[],mode)
+    assert.equal(training,mode==='training'?1:0,mode)
+  }
+})
+
 test('a waiting can lot leaves the side gate free for tools, with one payroll and no authority to sell again',()=>{
   const flags=model(workshop+`
     const [cans,tools]=s.orderQueue

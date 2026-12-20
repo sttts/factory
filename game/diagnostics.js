@@ -17,9 +17,9 @@ function blockedTransfer(s) {
 // The tooltip needs the same assignment as the inspector, without planning a walking route.
 function stationAssignment(s,o,line) {
   const part=departments[o.type]
-  const station=o.type==='bench'?1:0
+  const station=o===s.cart?2:o.type==='bench'?1:0
   const steps=activeStations(s)
-  const post=o===s.cart?2:o.fixture!==undefined?o.fixture+2:o===activeFinisher(s)?
+  const post=line?-1:o===s.cart?2:o.fixture!==undefined?o.fixture+2:o===activeFinisher(s)?
     Math.max(0,steps.findIndex((p,i)=>s.posts[i]===null||p.state==='Wartet auf Personal')):steps.indexOf(o)
   const job=post>=0?duties[post]:lineJobs[station]
   const helper=reliefTable(o)&&reliefOperator(s,o)
@@ -28,11 +28,18 @@ function stationAssignment(s,o,line) {
   return {worker,post,job,helper,station,part}
 }
 
+// Keep temporary absence separate from a missing hire in the map, the tooltip and the station tab.
+function absentOperator(s,o,line,{post,job}) {
+  if(line) return lineCover(s,line,job,true)
+  return s.workers.find(w=>(w.training||w.sick)&&coversLine(w,0,s.product)&&department(w)===job&&
+    (post>=0?(w.absentPost===post||w.serial===post&&w.job===crew[post][1]):w.lastStation===cell(o.x,o.y)))
+}
+
 // Keep the station's job, former occupant and walking destination together, even during training.
 function operatorSlot(s,o,line) {
-  const {worker,post,job,helper,station,part}=stationAssignment(s,o,line)
-  const former=!worker&&s.workers.find(w=>(w.training||w.sick)&&
-    (post>=0?(w.absentPost===post||w.serial===post&&w.job===crew[post][1]):w.lastStation===cell(o.x,o.y)))
+  const slot=stationAssignment(s,o,line)
+  const {worker,post,job,helper,station,part}=slot
+  const former=!worker&&absentOperator(s,o,line,slot)
   const point=post>=0?stationPoints(s)[post]:part?worker?.department?.spot:helper?helper.spot:line?.points?.[station]
   const spot=point||workSpots(mapOf(s),o,new Set())[0]||[o.x,o.y+o.d]
   const map=mapOf(s),at=cell(...spot)
@@ -40,9 +47,8 @@ function operatorSlot(s,o,line) {
     (!point&&(part?o.status:line?.state)==='Zugang fehlt')
   const absent=worker||former
   const status=blocked?'Zugang fehlt':absent?.training?'Im Lehrgang':absent?.sick?'Krankgeschrieben':
-    !worker?'Unbesetzt':['smoke','talk'].includes(worker.agent?.activity)?'Pause':
-    worker.onDuty===false?'Schichtfrei':''
-  const until=status==='Pause'?(worker.agent.activity==='smoke'?worker.breakEnd:s.meeting?.until):null
+    absent?.onDuty===false?'Schichtfrei':!absent?'Unbesetzt':['smoke','talk'].includes(absent.agent?.activity)?'Pause':''
+  const until=status==='Pause'?(absent.agent.activity==='smoke'?absent.breakEnd:s.meeting?.until):null
   return {worker:absent,post,job,spot,status,until}
 }
 
@@ -82,13 +88,15 @@ function stationData(s,o) {
   else if(main&&!s.job) status='Kein Auftrag'
   else if(main&&finisher&&!s.finishRun.pickup) status='Zugang fehlt'
   else if(crew.status) status=crew.status
-  else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
+  else if(line&&type==='bench'&&line.remaining&&!missingLineJob(line)&&line.points?.every(Boolean)) {
+    // The press operator can be on another line while the packer is already working.
+    const w=crew.worker
+    status=!line.packed?'Wartet auf Teile':w?.lineId===line.id&&atStation(w.agent)?'Läuft':'Bedienung unterwegs'
+  } else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
   else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
   else if(cart) status=blocked?.[1]||(o.next||o.handoff?'Unterwegs':'Bereit')
   else if(o.fixture||reliefTable(o)) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
     atWork(crew.worker,o.fixture?'pack':'assist')?'Läuft':'Bedienung unterwegs'
-  else if(line&&type==='bench'&&line.remaining&&!missingLineJob(line)&&line.points?.every(Boolean))
-    status=line.packed?'Läuft':'Wartet auf Teile'
 
   status||='Bereit'
   const data={o,idle,main,part,type,line,cart,crew,press,drive,name,product,output,usage,health,status}

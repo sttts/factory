@@ -93,7 +93,7 @@ def check_applications(page):
     serial, name = js('[state.applicants[3].serial,state.applicants[3].name]')
     assert name not in paper.inner_text() and 'Bewerbungen' not in paper.inner_text()
     assert not ad.count() and not paper.locator('[data-action^="showApplicant:"]').count()
-    target = page.locator(f'#notifications [data-applicant="{serial}"]')
+    target = page.locator(f'#notifications [data-candidate="{serial}"]')
     assert name in target.inner_text() and 'Lager' in target.inner_text()
     assert target.locator('.notice-link').get_attribute('aria-description')
 

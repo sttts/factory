@@ -389,8 +389,8 @@ def check_deadlines(page):
 def check_application_mail(page, touch=False):
     js = page.evaluate
     win = page.locator('#win-hire')
-    replies = page.locator('#notifications .memo:has([data-applicant])')
-    digest = page.locator('#notifications .memo:has([data-panel=hire]):not(:has([data-applicant]))')
+    replies = page.locator('#notifications .memo:has([data-candidate])')
+    digest = page.locator('#notifications .memo:has([data-panel=hire]):not(:has([data-candidate]))')
     serial, name = js("""()=>{
         panels.replaceChildren()
         setSpeed(0)
@@ -417,7 +417,7 @@ def check_application_mail(page, touch=False):
     if touch:
         # A tap on the text has the same destination as the purple shortcut.
         replies.first.locator('strong').tap()
-        assert win.locator('.letter:focus').get_attribute('data-applicant') == str(serial)
+        assert win.locator('.letter:focus').get_attribute('data-candidate') == str(serial)
         for width in (390, 360, 320):
             page.set_viewport_size({'width': width, 'height': 820})
             page.wait_for_function('camera.width===innerWidth')
@@ -430,7 +430,7 @@ def check_application_mail(page, touch=False):
                       !!w.querySelector('.reply-time [role=progressbar]')
                 }"""), (width, code)
                 assert page.locator('#notifications [data-panel=hire] i').evaluate_all("""labels=>labels.length===3 &&
-                    labels.every(i=>i.textContent===tr(i.closest('[data-applicant]')?'Bewerbung':'Öffnen') &&
+                    labels.every(i=>i.textContent===tr(i.closest('[data-candidate]')?'Bewerbung':'Öffnen') &&
                       i.scrollWidth<=i.clientWidth+1)"""), (width, code)
                 assert digest.locator('span').evaluate('el=>el.scrollHeight<=el.clientHeight+1'), (width, code)
                 assert replies.first.evaluate("""card=>{
@@ -439,7 +439,7 @@ def check_application_mail(page, touch=False):
                       rect('strong').right<=rect('button').left && rect('strong').width>0 && !card.querySelector('time')
                 }"""), (width, code)
         js("languageChoice='de';updateLanguage()")
-        win.locator(f'[data-applicant="{serial}"] [data-action^="hire:"]').tap()
+        win.locator(f'[data-candidate="{serial}"] [data-action^="hire:"]').tap()
         assert js('state.workers.at(-1).serial') == serial and replies.count() == 1
         assert win.is_visible()
         win.locator('.title [data-action=close]').tap()
@@ -475,7 +475,7 @@ def check_application_mail(page, touch=False):
     assert replies.count() == 1 and not digest.count() and remaining(replies.first) == (50, '0:30')
     replies.first.locator('.notice-link').click()
     letter = win.locator('[data-fold=applications][open] .letter:focus')
-    assert letter.get_attribute('data-applicant') == str(serial)
+    assert letter.get_attribute('data-candidate') == str(serial)
     assert letter.locator('.reply-time').inner_text() == 'Antwortfrist' and remaining(letter) == (50, '0:30')
     assert win.count() == 1
     replies.first.locator('span').hover()

@@ -1,6 +1,22 @@
 'use strict'
 
 registerLocale(`
+Kraft fehlt|Staff needed|Poste à pourvoir|Manca personale|Falta personal|人手不足|缺人
+geteilt|shared|partagé|in comune|compartido|兼任|共用
+Bei Baubeginn schreiben wir die Stelle kostenlos aus.|We’ll advertise the job for free when construction starts.|L’offre sera publiée gratuitement au début des travaux.|Pubblicheremo gratis l’annuncio all’inizio dei lavori.|Publicaremos la oferta gratis al iniciar las obras.|着工時に無料で求人を出します。|开工时将免费发布招聘信息。
+Lohn bei Einstellung|Pay if hired|Salaire à l’embauche|Paga in caso di assunzione|Sueldo al contratar|採用時の給与|录用后工资
+Bewerbung von|Application from|Candidature de|Candidatura di|Solicitud de|応募者|应聘者
+Unter „Personal“ ansehen|View under Staff|Voir dans Personnel|Vedi in Personale|Ver en Personal|「人員」で確認|在“员工”中查看
+Wartet auf Abtransport|Waiting for collection|En attente d’enlèvement|In attesa di ritiro|Espera la recogida|搬出待ち|等待运走
+Wartet auf Verpackung|Waiting to be packed|En attente d’emballage|In attesa di imballaggio|Pendiente de embalaje|梱包待ち|等待包装
+Packkraft unterwegs|Packer on the way|Préposé à l’emballage en route|Addetto all’imballaggio in arrivo|Embalador en camino|梱包担当が移動中|包装员正在赶来
+Steht|Stopped|À l’arrêt|Fermo|Parado|停止中|停工
+Packkraft fehlt|Packer needed|Poste d’emballage vacant|Manca un addetto all’imballaggio|Falta personal de embalaje|梱包担当が不在|缺少包装员
+Am Packtisch fehlt eine Kraft|No packer at the packing table|Poste vacant à la table d’emballage|Manca un addetto al banco di imballaggio|Falta personal en la mesa de embalaje|梱包台に担当者がいません|包装台缺人
+Am Teilewagen fehlt eine Kraft|The parts cart needs an operator|Le chariot n’a pas de conducteur|Manca un addetto al carrello|Falta personal para el carro de piezas|部品台車に担当者がいません|零件车缺人
+In der Fertigung fehlt eine Kraft|Production needs an operator|Il manque une personne à la production|Manca un addetto alla produzione|Falta personal de producción|製造担当が不足しています|生产岗位缺人
+Dort unter „Personal“ nachbesetzen|Fill the vacancy in that station’s Staff tab|Pourvoir le poste via Personnel à cette station|Copri il posto dalla scheda Personale di quella postazione|Cubre la vacante en Personal de ese puesto|その持ち場の「人員」で補充|在该工位的“员工”中补充人员
+{0} s Stillstand|{0} s downtime|{0} s d’arrêt|{0} s di fermo|{0} s de parada|停止 {0} 秒|停机 {0} 秒
 Benötigter Beruf|Required trade|Métier requis|Mansione richiesta|Oficio requerido|必要な職種|所需工种
 Dosenböden|Can bases|Fonds de boîte|Fondi per barattoli|Fondos de lata|缶底|罐底
 Dosendeckel|Can lids|Couvercles de boîte|Coperchi per barattoli|Tapas de lata|缶のふた|罐盖
@@ -67,6 +83,7 @@ stationBuffer:in|Zeigt, wie viele Teile am Eingang bereitlagen. Überfahre den V
 stationBuffer:out|Zeigt, wie viele Teile auf Abholung warteten. Überfahre den Verlauf oder tippe darauf, um die Werte zu lesen.|See how many units awaited pickup. Hover or tap the history to read the values.|Affiche les quantités en attente de collecte. Survole ou touche le graphique pour lire les valeurs.|Mostra le quantità in attesa di ritiro. Passa sul grafico o toccalo per leggere i valori.|Muestra las unidades pendientes de recogida. Pasa el cursor por el gráfico o tócalo para leer los valores.|搬出待ちの在庫の推移です。グラフにカーソルを合わせるかタップすると数値を確認できます。|显示等待运走的库存。悬停或点按图表可查看数值。
 stationTab:run|Zeigt Bestand, Takt und Auslastung.|View stock, cycle time and utilisation.|Consulte le stock, la cadence et l’utilisation.|Mostra scorte, tempi e utilizzo.|Consulta existencias, ritmo y uso.|在庫、サイクル時間、稼働率を表示。|查看库存、节拍及利用率。
 stationTab:improve|Prüfe Wirkung, Preis und Dauer vor Forschung oder Einbau.|Check effect, cost and timing before research or installation.|Vérifie l’effet, le coût et le délai avant la recherche ou l’installation.|Verifica effetto, prezzo e durata prima di ricerca o montaggio.|Revisa efecto, precio y plazo antes de investigar o instalar.|研究・設置の前に効果、価格、所要時間を確認。|研发或安装前检查效果、价格和耗时。
+stationCrew|Zeigt Besetzung und Aufgaben an dieser Station.|See who works at this station and what they do.|Afficher l’effectif et les tâches de ce poste.|Mostra il personale e le mansioni di questa postazione.|Muestra el personal y las tareas de este puesto.|この持ち場の担当者と作業を表示します。|查看该工位的人员和任务。
 stationTab:staff|Zeigt Besetzung, Eignung und Arbeitsbedingungen an diesem Platz.|See staffing, suitability and conditions at this station.|Consulte l’équipe, ses aptitudes et ses conditions de travail.|Mostra personale, idoneità e condizioni di lavoro.|Revisa personal, aptitud y condiciones del puesto.|この持ち場の配置、適性、労働環境を確認。|查看该工位的人员、适配度和工作环境。
 stationSpot|Markiert den Bedienplatz und zeigt einen versperrten Zugang rot an.|Mark the operator’s position and flag a blocked path in red.|Indique le poste et marque l’accès bloqué en rouge.|Indica il posto e l’accesso bloccato in rosso.|Señala el puesto y el acceso bloqueado en rojo.|作業位置を示し、通行不可の場所を赤く表示。|标出操作位置，以红色标识被堵的入口。
 panel:patents|Öffnet das Patentbüro mit Vorschlägen, Anträgen und laufenden Patenten.|Open the patent office to see proposals, applications and active patents.|Consulte les idées, les demandes et les brevets en vigueur au bureau des brevets.|Apri l’ufficio brevetti per vedere proposte, domande e brevetti in vigore.|Abre la oficina de patentes para ver propuestas, solicitudes y patentes vigentes.|特許室で提案、出願、保有中の特許を確認します。|打开专利办公室，查看提案、申请和有效专利。

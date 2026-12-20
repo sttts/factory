@@ -53,12 +53,12 @@ function stationAction(s,d) {
 
 // Tables and carts have a workload, but no motor to inspect.
 function stationGauges(s,d) {
-  const readings=d.health===null?[usageGauge(d.usage)]:machineReadings(d.o,...machineAir(s,d.o))
+  const readings=d.health===null&&d.type!=='bench'?[usageGauge(d.usage)]:machineReadings(d.o,...machineAir(s,d.o))
   const {panel,paper,track,ticks,rule}=gaugePalette
-  const rows=readings.map(({label,value,ratio,color,limit,tip},index)=>{
+  const rows=readings.map(({label,value,ratio,color,limit,tip})=>{
     const note=tip?' title="'+tip+'"':''
     const notch=limit?'<i style="left:'+limit*100+'%"></i>':''
-    return (index===2?'<hr>':'')+'<div style="--reading:'+color+'"'+note+'><span>'+label+'</span>'+
+    return (label==='Hitze'?'<hr>':'')+'<div style="--reading:'+color+'"'+note+'><span>'+label+'</span>'+
       '<span class="gauge-track" aria-hidden="true" style="--fill:'+ratio*100+'%">'+notch+'</span>'+
       '<b>'+value+'</b></div>'
   })
@@ -161,11 +161,57 @@ function stationFlow(s,d,win) {
 
 // A loose machine, a dormant cell and a branch with a shared crew have no individual vacancy.
 function stationRole(s,o,crew) {
-  const {job,worker,post}=crew||stationAssignment(s,o,o.lineId&&s.lines.find(l=>l.id===o.lineId))
-  const needsOperator=post>=0||o.lineId||reliefTable(o)||departments[o.type]
-  const vacant=!o.worksId&&!o.removed&&needsOperator&&(!worker||worker.sick||worker.training)
-  const text='Benötigter Beruf · '+(job||lineJobs[0])+(vacant?' · ⚠ Unbesetzt':'')
-  return {text,vacant,label:'<small class="station-role'+(vacant?' vacant':'')+'">'+text+'</small>'}
+  const line=o.lineId&&s.lines.find(l=>l.id===o.lineId)
+  const slot=crew||stationAssignment(s,o,line)
+  const {job,worker,post}=slot
+  const needsOperator=post>=0||line?.points?.every(Boolean)||reliefTable(o)||departments[o.type]
+  const vacant=!!(needsOperator&&!worker&&!o.worksId&&!o.removed&&!absentOperator(s,o,line,slot))
+  const trade=job||lineJobs[0]
+  const text='Benötigter Beruf · '+trade+(vacant?' · ⚠ Unbesetzt':'')
+  const stop=o.type==='bench'?'Steht · Packkraft fehlt':'Steht · Personal fehlt'
+  return {trade,text,vacant,stop,label:'<small class="station-role'+(vacant?' vacant':'')+'">'+text+'</small>'}
+}
+
+// The display follows the flow of parts. The simulation indexes the two operators before the runner.
+const crewOrder=['Fertigung','Transport','Verpackung']
+function servedLines(s,w,lines=s.lines) {
+  const ids=lines.filter(l=>l.crew.includes(w.serial)).map(l=>l.id)
+  if(s.posts.includes(w.serial)||w.department||maps.get(s)?.relief?.has(w.serial)) ids.unshift(0)
+  return ids
+}
+function crewPortrait(w,shared=false) {
+  const face=w?personnelFace(w):'<i aria-hidden="true">?</i>'
+  const state=!w?'missing':shared?'shared':'staffed'
+  return '<span class="crew-face '+state+'">'+face+'<em aria-hidden="true">'+(!w?'!':shared?'↔':'✓')+'</em></span>'
+}
+
+// A click on a particular press or table always keeps its own operator, even if its twin is empty.
+function crewStation(s,d,job) {
+  if(job===d.crew.job) return d.o
+  if(job==='Transport') return s.cart
+  const bench=job==='Verpackung'
+  if(d.line) return bench?lineBench(s,d.line.id):lineMachine(s,d.line.id)
+  const choices=bench?mainTables(s):activeMachines(s).filter(o=>!o.removed)
+  return choices.find(o=>stationRole(s,o).vacant)||choices[0]
+}
+function stationTeam(s,d,win) {
+  if(!d.line&&(!d.main||d.part)) return {current:d.crew,station:d.o,tiles:''}
+  const posts=crewOrder.map(job=>{
+    const o=crewStation(s,d,job)
+    if(!o) return
+    const slot=o===d.o?d.crew:operatorSlot(s,o,d.line)
+    const lines=slot.worker?servedLines(s,slot.worker):[]
+    const shared=lines.some(id=>id!==(d.line?.id||0))
+    return {station:o,current:slot,shared,lines}
+  }).filter(Boolean)
+  const selected=posts.find(p=>p.current.job===win?.crewTrade)||posts.find(p=>p.station===d.o)
+  const tiles=posts.map(p=>{
+    const {job,worker}=p.current
+    const label=worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):'Unbesetzt'
+    return '<button data-action="stationCrew:'+job+'" aria-pressed="'+(p===selected)+'"><strong>'+job+'</strong>'+
+      crewPortrait(worker,p.shared)+'<span>'+label+'</span></button>'
+  }).join('')
+  return {...selected,tiles:'<nav class="station-team">'+tiles+'</nav>'}
 }
 
 function machineHeading(s,d,win,quote) {
@@ -180,8 +226,12 @@ function machineHeading(s,d,win,quote) {
   const role=stationRole(s,d.o,d.crew)
 
   // When the nameplate already explains the vacancy, give the next action to this exact post.
-  const action=role.vacant&&d.cause==='staff'?staffingAction(s,d.crew.job,''):
-    '<b>'+[stationStatusLabel(status),reason,timing].filter(Boolean).join(' · ')+'</b>'+stationAction(s,d)
+  const staffTab=win?.stationTab==='staff'&&(d.cause==='staff'||role.vacant)
+  const label=status==='Bedienung unterwegs'&&packerTravelling(s,d.o,d.crew,d.line)?'Packkraft unterwegs':stationStatusLabel(status)
+  const stop=role.vacant&&status==='Unbesetzt'?role.stop:label
+  const action=staffTab?'<b>'+[stop,timing].filter(Boolean).join(' · ')+'</b>':
+    role.vacant&&d.cause==='staff'?staffingAction(s,d.crew.job,''):
+    '<b>'+[label,reason,timing].filter(Boolean).join(' · ')+'</b>'+stationAction(s,d)
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+role.label+'</div></div>'+
@@ -220,17 +270,63 @@ function speedSheet(s,d) {
       '<small>Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.</small></div>'
 }
 
-function stationStaffSheet(s,d) {
-  const {worker:w,job,status}=d.crew
+// Use the same physical bin as the operating diagram and the map hover.
+function crewBin(s,o,line) {
+  if(o===s.cart) return {qty:line?line.parts:cartStock(s),limit:line?6:bufferLimit(s,'cart'),label:'Eingang'}
+  const bench=o.type==='bench'
+  const bin=stationBins(s,o,line)[bench?0:1]
+  if(!bin) return
+  const limit=typeof bin.limit==='string'?bufferLimit(s,bin.limit):bin.limit
+  return {qty:bin.qty,limit,label:bench?'Eingang':'Ausgabe'}
+}
+function stationJobName(s,o,line) {
+  if(o===s.cart) return 'Teilewagen'
+  return o.name||lineToolName(o.type,line?.product??s.product)+(o.fixture?' '+o.fixture:'')
+}
+function postDescription(s,o,line) {
+  return lineLabel(line?.id||0)+' · '+tr(stationJobName(s,o,line))
+}
+
+// A signed contract fills a post immediately. The first box still has to wait for the real walk.
+function packerTravelling(s,o,crew,line) {
+  const w=crew.worker
+  if(o.type!=='bench'||!w||crew.status||o.buildUntil>s.time||o.fitting) return false
+  if(line) return sideDemand(s,line,1)&&!missingLineJob(line)&&
+    (w.lineId===line.id?!atStation(w.agent):!w.agent&&w.post<0)
+  return s.waiting>0&&!w.lineId&&!atWork(w,o.fixture?'pack':'assist')
+}
+
+function vacancySheet(s,d,station,job) {
+  const bin=crewBin(s,station,d.line)
+  const impact=bin?.qty?(station.type==='bench'?bin.qty+' × '+products[d.product].name+' · '+tr('Wartet auf Verpackung'):
+    bin.label+' · '+bin.qty+' / '+bin.limit):''
+  const person=s.applicants.find(w=>w.job===job)
+  const advert=person&&s.workers.length<staffLimit(s)?
+    '<section class="crew-letter"><div>'+personnelFace(person)+'<div><b>'+properName(person.name)+'</b> '+staffStars(person,'candidateFile')+
+    '<br>'+job+' · '+unitMark(monthlyWage(s,person))+' / Monat</div></div>'+
+    button('Bewerbung ansehen','showApplicant:'+person.serial)+'</section>':staffingAction(s,job,'')
+  return (impact?paragraph(impact):'')+advert+group(button('Personal versetzen','staffFor:'+job),button('Bedienplatz zeigen','stationSpot'))
+}
+function stationStaffSheet(s,d,win) {
+  const {station,current,tiles,lines,shared}=stationTeam(s,d,win)
+  const {worker:w,job,status}=current
+  const where=shared?lines.map(lineLabel).join(', ')+' · '+tr(stationJobName(s,station,d.line)):postDescription(s,station,d.line)
+  const place='<small class="crew-place" translate="no">'+where+'</small>'
   const vacancy=status==='Im Lehrgang'||status==='Krankgeschrieben'
-  const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||'Aktiv'))
-  const assign=group(d.cause==='access'?'':button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
-  if(!w) return role+row('Besetzung','Unbesetzt')+assign+link('Zur Belegschaft','crew')
-  const mismatch=w.job!==job&&!(w.serial===d.crew.post&&w.job===crew[w.serial][1])
+  const walking=packerTravelling(s,station,current,d.line)
+  const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||(walking?'Unterwegs':'Aktiv')))
+  const assign=group(button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
+  if(!w) {
+    if(!tiles&&(!d.part||d.idle)) return role+row('Besetzung',d.status)+assign
+    return tiles+place+vacancySheet(s,d,station,job)
+  }
+  const mismatch=department(w)!==job
   const air=workerAir(s,w)
-  const load=[s.hours>8?'Überstunden':'',airSymptoms(air),d.drive.speed>1?'160 %':''].filter(Boolean)
+  const drive=d.line||station
+  const load=[s.hours>8?'Überstunden':'',airSymptoms(air),job==='Fertigung'&&drive.speed>1?'160 %':''].filter(Boolean)
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
-  return '<div class="station-person">'+personnelFace(w,s)+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'+role+
+  const identity='<div class="station-person">'+(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'
+  return tiles+identity+place+stationBreakdown(s,{...d,crew:current},'staff')+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
     (mismatch?row('Fehlt',job):'')+
     row('Stimmung',rapport(s,w).mood+' %')+
@@ -264,7 +360,7 @@ function machineWindow(s,o,win) {
   let body
   if(tab==='improve') body=retrofitComparison(s,o,quote)+machineUpgrades(s,d.cart?{type:'cart'}:o)+
     group(link('Patentbüro','patents'),link('Forschung','lab'),link('Maschinen aufrüsten','labMachines'))
-  else if(tab==='staff') body=stationStaffSheet(s,d)
+  else if(tab==='staff') body=stationStaffSheet(s,d,win)
   else {
     const station=d.cart?cartPanel(s,d):o.fixture?tablePanel(s,o):s.presses.includes(o)?pressPanel(s,s.presses.indexOf(o)):objectPanel(s,o,d)
     body=speedSheet(s,d)+station+serviceReview(s,o)
@@ -272,6 +368,7 @@ function machineWindow(s,o,win) {
   }
   const overview=win&&tab==='run'?stationFlow(s,d,win):''
   const offer=tab==='improve'?retrofitOffer(s,quote,win):''
+  if(tab==='staff') return head+nav+body+art
   return head+nav+overview+stationBreakdown(s,d,tab)+offer+art+body
 }
 
@@ -333,12 +430,15 @@ function stationCommand(s,win,command,arg) {
   const o=inspectedMachine(s,win)
   if(!o) return true
   const d=stationData(s,o)
+  const slot=win.stationTab==='staff'?stationTeam(s,d,win).current:d.crew
   if(command==='stationTab') {
     win.stationTab=arg
     win.querySelector('.content').scrollTop=0
+  } else if(command==='stationCrew') {
+    win.crewTrade=arg
   } else if(command==='stationBuffer') win.stockSide=arg
   else if(command==='stationSpot') {
-    const [x,y]=d.crew.spot
+    const [x,y]=slot.spot
     frameMachine(s,true)
     focusInRoom(flowRoom(win),...iso(x+.5,y+.5,.4),1.7)
   } else if(command==='stationCause'||command==='stationRoute') {
@@ -354,8 +454,8 @@ function stationCommand(s,win,command,arg) {
     }
     const next=panels.lastElementChild
     if(next&&next!==win) next.returnTo=win
-  } else if(d.crew.worker&&d.crew.worker.serial===+arg) {
-    const w=d.crew.worker
+  } else if(slot.worker&&slot.worker.serial===+arg) {
+    const w=slot.worker
     if(command==='stationTrain') {
       train(s,w)
       roster(s,mapOf(s))

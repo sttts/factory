@@ -136,22 +136,103 @@ function floorMachine(s,h) {
   }
 }
 
+// The line-level stop and this station's own vacancy are different. Only identify a cause we can verify.
+function floorStatus(s,d,role,bin) {
+  const {line,o,crew,status}=d
+  const bench=d.type==='bench'
+  if(['Umbau','Defekt','Streik','Ausgeschaltet','Zugang fehlt','Wartung läuft','Anschluss fehlt'].includes(status)||s.incident)
+    return {status}
+  if(role.vacant) return {status:role.stop}
+  if(crew.status) return {status:crew.status}
+  if(bench&&packerTravelling(s,o,crew,line)) return {status:'Packkraft unterwegs'}
+  const blocked=!bench&&(status==='Ausgabe voll'||line?.remaining&&bin?.qty>=bin?.limit)
+  const job=line&&line.remaining&&missingLineJob(line)
+  if(blocked||job) {
+    const missing=job&&!lineCover(s,line,job)?job:null
+    const packing=missing==='Verpackung'||d.reason==='Verpackung unbesetzt'&&
+      mainTables(s).every(t=>stationRole(s,t).vacant)
+    const reason=packing?'Am Packtisch fehlt eine Kraft':missing==='Transport'?'Am Teilewagen fehlt eine Kraft':
+      missing==='Fertigung'?'In der Fertigung fehlt eine Kraft':line&&blocked?
+        (line.packed>=bufferLimit(s,'line-'+line.id)?'Packtisch voll':'Teilewagen'):d.reason
+    return {status:blocked?'Wartet auf Abtransport':status,reason,staff:!!missing||packing}
+  }
+  if(status==='Material fehlt'&&d.product!=null) return {status:tr('Wartet auf')+' '+tr(products[d.product].material)}
+  return {status}
+}
+
+// Reuse the same red head and upgrade symbols on the floor and in the explanation.
+function floorSymbol(symbol) {
+  const src=portraitSource('floor-'+symbol,()=>{
+    ctx.translate(73,80)
+    ctx.scale(6.5,6.5)
+    if(symbol==='vacant') vacancyHead()
+    else paintRetrofitBadge(symbol)
+  })
+  return '<img class="floor-symbol" src="'+src+'" alt="">'
+}
+
+function floorHint(s,q,role,crew,issue,badge) {
+  const hint=(type,title,detail='',icon='')=>'<section class="floor-hint '+type+'">'+icon+'<div><b>'+title+'</b>'+
+    (detail?'<small>'+detail+'</small>':'')+'</div></section>'
+  if(role.vacant&&!badge) {
+    const person=s.applicants.find(w=>w.job===crew.job)
+    if(person) return hint('letter-ready',tr('Bewerbung von')+' '+properName(person.name),tr('Unter „Personal“ ansehen'),deskIcon('hire'))
+    return s.jobAds?.includes(crew.job)?hint('',tr('Stelle ausgeschrieben'),tr(dateAt(s.month+1))):
+      hint('vacant',tr('Stelle ausschreiben'),tr('Unter „Personal“ ansehen'))
+  }
+  if(!badge&&issue.reason) return hint('vacant',tr(issue.reason),issue.staff?tr('Dort unter „Personal“ nachbesetzen'):'',
+    issue.staff?floorSymbol('vacant'):'')
+  if(q.status==='max') return hint('',tr('Voll ausgebaut'))
+  if(q.status==='working') return hint('',tr('Umbau · '+q.next),tr('noch '+Math.ceil(q.remaining)+' s'))
+  if(!badge&&['Zugang fehlt','Wartung läuft','Krankgeschrieben','Schichtfrei','Im Lehrgang','Packkraft unterwegs','Defekt'].includes(issue.status)) return ''
+  const title=tr('Nächste Stufe · '+q.next)
+  if(q.missing.length) return hint('',title,tr('Forschung fehlt · '+q.missing.map(id=>techniques[id][0]).join(' · ')),floorSymbol('research'))
+  return hint('upgrade',title,tr(q.reason||mark(q.price)+' · '+q.seconds+' s Stillstand'),floorSymbol('ready'))
+}
+
+function stationHover(s,o,q,badge) {
+  const d=stationData(s,o),crew=d.crew
+  const role=stationRole(s,o,crew)
+  const linked=d.line||d.main||d.part
+  const bin=linked&&crewBin(s,o,d.line)
+  const issue=floorStatus(s,d,role,bin)
+  const tone=role.vacant?'vacant':issue.status==='Läuft'?'active':'waiting'
+  const face=crew.worker?personnelFace(crew.worker):role.vacant?floorSymbol('vacant'):''
+  const trade=tr(role.trade)
+  const who=crew.worker?'<b>'+properName(crew.worker.name)+'</b>'+trade:role.vacant?
+    '<b>'+trade+'</b>'+lineLabel(d.line?.id||0):trade
+  const stock=bin&&bin.limit?'<div class="floor-bin">'+tr(bin.label)+' <b>'+bin.qty+' / '+bin.limit+'</b>'+
+    '<i style="--level:'+Math.min(100,bin.qty*100/bin.limit)+'%"></i></div>':''
+  const stage=tr('Stufe '+stageNumbers[q.stage]+' von '+stageNumbers[q.max]+' · '+q.part)
+  const title=role.vacant&&d.line?stationJobName(s,o,d.line):q.name
+  return '<section class="floor-card '+tone+'"><div class="floor-title"><strong>'+properName(tr(title))+
+    '</strong> · <small>'+stage+'</small>\n<span class="floor-status">'+tr(issue.status)+'</span></div>\n'+
+    '<div class="floor-person"><div class="floor-trade" role="group" aria-label="'+tr(role.text)+'">'+
+    face+'<div>'+who+'</div></div>'+stock+'</div>'+
+    floorHint(s,q,role,crew,issue,badge)+'</section>'
+}
+
 // Reuse the normal tooltip layout with the machine and other floor warnings as obstacles.
 function showRetrofitTip(s,tip,hit) {
   const o=floorMachine(s,hit)
   const q=o&&retrofitQuote(s,o,true)
   tip.classList.toggle('retrofit-tip',!!q)
   if(!q) return false
-  const details=o.type==='bench'?'Auslastung '+utilization(o)+' % · '+airReading(machineAir(s,o)):hit.detail
-  const keys=keyboardStation?'\n'+tr(stationKeysHelp):''
-  setLabel(tip,retrofitTip(s,q)+'\n'+tr(stationRole(s,o).text)+'\n'+tr(details)+keys)
+  if(o.worksId) setLabel(tip,retrofitTip(s,q)+'\n'+tr(stationRole(s,o).text)+'\n'+tr(hit.detail))
+  else {
+    const html=stationHover(s,o,q,hit.retrofit)
+    if(tip.floorCard!==html||!tip.querySelector('.floor-card')) {
+      tip.innerHTML=html
+      tip.floorCard=html
+    }
+  }
   const bounds=world.getBoundingClientRect()
   const {x,y,scale}=camera
   const box=h=>new DOMRect(bounds.left+x+h.u*scale,bounds.top+y+h.v*scale,h.w*scale,h.h*scale)
   const target=box(hits.findLast(h=>h.marker&&h.id===hit.id)||hit)
   const warnings=hits.filter(h=>h.marker&&h.id!==hit.id).map(box)
   const anchor=hit.marker?new DOMRect(target.right+180,target.bottom,0,0):target
-  if(!placeByPanel(tip,world,anchor,target,warnings)) placeTooltip(tip,target)
+  if(!placeByPanel(tip,world,anchor,target,warnings)) placeTooltip(tip,target,world,true)
   return true
 }
 

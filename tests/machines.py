@@ -5,7 +5,7 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import found_company, prepare_shared_lines, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -222,6 +222,102 @@ def check_station_flow(page, capture):
     page.set_viewport_size({'width': 1440, 'height': 850})
 
 
+def check_station_crew(page, capture):
+    js = page.evaluate
+    panel = page.locator('#win-object')
+    selected = panel.locator('.station-team [aria-pressed=true]')
+
+    def tap(action):
+        panel.locator(f'[data-action="{action}"]').tap()
+
+    for width in (1366, 320, 360):
+        page.set_viewport_size({'width': width, 'height': 850})
+        js("panels.replaceChildren();setHints('off')")
+        prepare_shared_lines(page)
+        js("""()=>{
+            const s=state,l=s.lines[0]
+            for(const w of s.workers) if(department(w)==='Verpackung') assignScope(s,w,{lines:[0]})
+            roster(s,mapOf(s))
+            for(const w of s.applicants) w.job='Lager'
+            l.parts=l.packed=6
+            l.state='Personal fehlt'
+            openStation(s,lineMachine(s,1))
+            updateUI(true)
+        }""")
+        tap('stationTab:staff')
+        assert 'Fertigung' in selected.inner_text()
+        assert panel.locator('.station-team strong').all_text_contents() == ['Fertigung', 'Transport', 'Verpackung']
+        assert js("[...document.querySelectorAll('.station-team button')].every(b=>buttonHelp(b)&&b.scrollWidth<=b.clientWidth+1)")
+        tap('stationCrew:Transport')
+        assert 'geteilt' in selected.inner_text() and 'Karl Müller' in panel.locator('.station-person').inner_text()
+        assert 'Hauptlinie, Linie 1' in panel.locator('.crew-place').inner_text()
+        assert panel.locator('[data-action="stationTrain:2"]').is_visible()
+        tap('stationSpot')
+        assert 'Transport' in selected.inner_text()
+        tap('stationCrew:Verpackung')
+        assert 'Unbesetzt' in selected.inner_text()
+        tap('advertiseJob:Verpackung')
+        assert js('state.jobAds') == ['Verpackung'] and 'Stelle ausgeschrieben' in panel.inner_text()
+
+        # Keep the existing assignment editor and let a shared worker take over immediately.
+        if width == 360:
+            tap('staffFor:Verpackung')
+            page.locator('#win-staffing [data-action="staffScope:3"]').tap()
+            page.locator('#win-staffScope [data-action="staffMode:all"]').tap()
+            page.locator('#win-staffScope [data-action=applyStaff]').tap()
+            page.locator('#win-staffing [data-action=close]').tap()
+            assert js('state.lines[0].crew[1]===3') and 'geteilt' in selected.inner_text()
+            continue
+
+        # A reply and a second matching letter must each appear once. Keep the requested worker in focus.
+        js("""()=>{
+            const s=state
+            labourMonth(s)
+            s.applicants.unshift({...candidate(s),job:'Verpackung',name:'Lotte Binder'})
+            panels.replaceChildren()
+            openStation(s,lineBench(s,1))
+            updateUI(true)
+        }""")
+        tap('stationTab:staff')
+        assert 'Verpackung' in selected.inner_text()
+        assert '6 × Werkzeugkästen' in panel.inner_text() and 'Lotte Binder' in panel.locator('.crew-letter').inner_text()
+        assert panel.locator('.machine-gauges b').count() == 3
+        assert 'Zustand' not in panel.locator('.machine-gauges').inner_text()
+        capture(f'bench-vacancy-{width}')
+
+        # The background window can temporarily lose its last row and clamp its scroll position.
+        application = panel.locator('[data-action^="showApplicant:"]')
+        application.evaluate("b=>b.scrollIntoView({block:'center'})")
+        offset = panel.locator('.content').evaluate('el=>el.scrollTop')
+        application.tap()
+        page.locator('#win-hire [data-action=close]').tap()
+        assert 'Verpackung' in selected.inner_text()
+        assert panel.locator('.content').evaluate('el=>el.scrollTop') == offset
+        application.tap()
+        letter = page.locator('#win-hire .letter:focus')
+        assert 'Lotte Binder' in letter.inner_text()
+        assert letter.locator('.crew-place').inner_text() == 'Verpackung · Linie 1 · Packtisch'
+        assert page.locator('#win-hire .hire-inbox').first.locator('.letter').count() == 2
+        letter.locator('[data-action^="hire:"]').tap()
+        page.locator('#win-hire [data-action=close]').tap()
+        assert 'Lotte' in selected.inner_text() and not panel.locator('.crew-letter').count()
+        assert 'Packkraft unterwegs' in panel.locator('.station-state').inner_text()
+        assert 'Noch keine Messung' in panel.inner_text()
+        assert js("""()=>{
+            const s=state,l=s.lines[0],o=lineBench(s,1)
+            if(stationRole(s,o).vacant||l.packed!==6||l.done) return false
+            let working=false
+            for(let i=0;i<1200;i++) {
+                tick(s,.1,false)
+                if(l.packed&&stationData(s,o).status==='Läuft') working=true
+                if(l.parts<6&&l.done>0) return working
+            }
+            return false
+        }""")
+    js('panels.replaceChildren()')
+    page.set_viewport_size({'width': 1440, 'height': 850})
+
+
 def check_production_card(page):
     js = page.evaluate
     js('setSpeed(0);panels.replaceChildren();state=startShift(state.identity);updateUI(true)')
@@ -288,6 +384,7 @@ def play(engine):
         check_time_legend(page)
         check_station_flow(page, capture)
         check_production_card(page)
+        check_station_crew(page, capture)
 
         # Use the real opening order and an actual coffee break, with no manufactured shortage.
         js("""()=>{

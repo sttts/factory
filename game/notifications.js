@@ -436,7 +436,7 @@ function showNotice(card,item) {
   const translated=item.letters?tr(item.letters+' neue Initiativbewerbungen'):tr(text)
   if(item.applicant) {
     const w=item.applicant
-    row.dataset.applicant=w.serial
+    row.dataset.candidate=w.serial
     label.innerHTML='<strong></strong><small>'+properName(w.name)+skillStar.repeat(Math.min(5,w.ability))+'</small>'
     label.querySelector('strong').textContent=tr(w.job)
   } else if((bill||item.key==='briefing')&&translated.includes('\n')) {

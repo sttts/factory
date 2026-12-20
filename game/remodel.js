@@ -459,6 +459,9 @@ function orderRemodel(s,plan) {
   startComparison(s)
   startCrossingCheck(s,q)
   applyRemodel(s,plan.draft,q)
+
+  // Only a confirmed project can post vacancies. Drafts and comparison runs never post them.
+  for(const line of q.lines) advertiseLine(s,line)
   return true
 }
 

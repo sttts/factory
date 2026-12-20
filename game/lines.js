@@ -142,8 +142,21 @@ function shiftTrade(w) {
   const job=department(w)
   return lineJobs.includes(job)||job==='Instandhaltung'?job:undefined
 }
+function availableTrade(w) {
+  const job=shiftTrade(w)
+  return lineJobs.includes(job)&&(!w.department||job!=='Fertigung')
+}
 function lineStaff(s) {
-  return s.workers.filter(w=>!w.plantId&&w.onDuty!==false&&!w.sick&&!w.training&&(!w.department||department(w)!=='Fertigung')&&lineJobs.includes(shiftTrade(w)))
+  return s.workers.filter(w=>!w.plantId&&w.onDuty!==false&&!w.sick&&!w.training&&availableTrade(w))
+}
+
+// A temporarily absent specialist still owns a post. Only a genuinely uncovered trade needs an advert.
+function lineCover(s,line,job,absentOnly=false) {
+  return s.workers.find(w=>(!absentOnly||w.training||w.sick||w.onDuty===false)&&
+    availableTrade(w)&&department(w)===job&&coversLine(w,line.id,line.product))
+}
+function advertiseLine(s,line) {
+  for(const job of lineJobs) if(!lineCover(s,line,job)) advertiseJob(s,job,true)
 }
 
 // A transfer already in hand is delivered before a new assignment takes effect.
@@ -258,6 +271,15 @@ function coverLines(s,m) {
     })
   }
   m.coverage=true
+}
+
+// Run the actual scheduler on draft rows. Shared operators can be busy on an earlier line in the same plan.
+function plannedCrew(s,product) {
+  const target={id:s.lineSerial+1,product}
+  const lines=[...s.lines.map(({id,product})=>({id,product})),target]
+  coverLines({...s,lines},{})
+  const crew=target.crew.map((serial,i)=>serial??lineCover(s,target,lineJobs[i])?.serial)
+  return {crew,lines:lines.slice(0,-1),...lineHiring(s,crew)}
 }
 function mainDemand(s,w) {
   if(!s.job||w.post<0||!coversLine(w,0,s.product)) return false
