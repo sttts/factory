@@ -145,6 +145,9 @@
 .desk-product img { object-fit:contain; height:56px; width:65px }
 .desk-product small { display:block; font-size:13px; color:#7f3b1a }
 .desk-product b { font:bold 21px/1.1 Georgia,serif }
+.desk-staff { font-size:13px }
+.desk-staff .lane-tag,.window .desk-staff button { flex:none }
+.window .desk-staff button { margin-left:auto; font-size:13px; min-height:34px }
 .desk-throughput { padding:4px 0 6px; text-align:center; font-size:14px; font-weight:700; line-height:1.14 }
 .desk-throughput .task-flow { align-items:stretch; margin:6px auto }
 .window .desk-throughput .task-flow button {

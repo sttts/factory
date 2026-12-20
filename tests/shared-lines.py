@@ -1,4 +1,4 @@
-"""Exercise the actual order book, shift editor and staff file with mouse and touch."""
+"""Exercise the order book, production desk, shift editor and staff file with mouse and touch."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from founding import found_company, prepare_shared_lines
@@ -39,7 +39,34 @@ def check(engine, width, touch):
         click('[data-action="laneChoice:0"]')
         click('[data-action="reserveLane"]')
         assert js('state.orderQueue[0].routeLine===0')
-        click('.order-routing :is([data-action="panel:staffing"],[data-action^="staffFor:"])')
+
+        # The order book reports the wait. The matching line in production opens the roster.
+        roster = ':is([data-action="panel:staffing"],[data-action^="staffFor:"])'
+        assert not page.locator('#win-order ' + roster).count()
+        waiting = 'Wartet auf ' + js('state.workers[0].name')
+        assert waiting in page.locator('.order-routing').nth(1).inner_text()
+        click('[data-deal=production]')
+        click('#win-production [data-action="floorTab:summary"]')
+        cards = page.locator('#win-production .desk-card')
+        assert cards.count() == 2 and cards.locator(roster).count() == 2
+        assert cards.locator('.desk-staff .lane-tag').all_inner_texts() == ['H', '1']
+        assert waiting in cards.last.inner_text()
+        click('#win-production .desk-card [data-action="panel:staffing"]')
+        click('#win-staffing .title [data-action=close]')
+        lines = page.locator('#win-production .desk-lines')
+        assert lines.input_value() == '-1'
+        lines.select_option('1')
+        assert cards.count() == 1 and waiting in cards.first.inner_text()
+        assert cards.locator('.desk-staff button').evaluate("""button => {
+          const label = document.createRange()
+          label.selectNodeContents(button)
+          return label.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth
+        }""")
+        photo('production')
+        click('#win-production .desk-card [data-action="staffFor:Fertigung"]')
+        assert page.locator('#win-staffing [data-action="staffTrade:0"]').get_attribute('aria-pressed') == 'true'
+        assert lines.input_value() == '1'
+        assert js('state.orderQueue[0].routeLine===0 && state.workers.every(w=>!w.assignment)')
         click('[data-action="staffTrade:2"]')
         photo('roster')
         click('[data-action="staffScope:2"]')
@@ -78,6 +105,9 @@ def check(engine, width, touch):
         click('[data-action="laneDone"]')
         click('[data-action="cancelStaff"]')
         assert js('!state.workers[2].assignment&&!state.workers[2].pendingScope')
+        click('#win-staffing .title [data-action=close]')
+        assert lines.input_value() == '1'
+        assert cards.count() == 1 and cards.first.is_visible()
 
         # Reach the same editor in the normal staff file and transfer Karl without retraining him.
         js("""() => {

@@ -523,9 +523,11 @@ Karl takes lids to the first packing table. While the packer catches up, he coll
 
 People walk the actual route. Breaks, blocked doors and long detours reduce the time available for work. A person can serve several lines in succession and can only be in one place at a time. Charge their wage once and apportion shared costs without duplicating them in the two order margins.
 
+With several lines, each line card in **Production → Overview** opens **Staffing**. When the line is waiting for someone, the editor opens on the relevant trade. The order book shows the same wait and keeps order routing separate from staffing.
+
 **Staffing** shows who serves each line, where they are now and which station is waiting. Select a trade to see time spent working, walking and waiting over the same observed period. A shared employee appears once with every line they serve.
 
-**Staff file** keeps its existing occupation, experience, training and pay controls. Add two rows immediately above **Workplace**. **Plant → Transfer** shows where a transfer would leave a vacancy and where it would fill one. This row becomes actionable when another company plant can employ the person. A confirmed transfer keeps the trade and experience, clears the old plant's restrictions and starts the person as a floater at the new plant. People never commute between plants for individual tasks. **Assignment → Change** opens the same staffing editor as the order book.
+**Staff file** keeps its existing occupation, experience, training and pay controls. Add two rows immediately above **Workplace**. **Plant → Transfer** shows where a transfer would leave a vacancy and where it would fill one. This row becomes actionable when another company plant can employ the person. A confirmed transfer keeps the trade and experience, clears the old plant's restrictions and starts the person as a floater at the new plant. People never commute between plants for individual tasks. **Assignment → Change** opens the same assignment editor as **Staffing**.
 
 Production, packing, parts transport and maintenance have line assignments. The forklift, receiving, warehouse and dispatch posts keep their plant-wide responsibilities. In a satellite plant with monthly production, each distinct transferred trade adds five percentage points of capacity while a qualified employee is available. Additional employees in the same trade provide cover during training or sickness. Show the capacity change before transfer. Bring people back as floaters if the company loses control of the plant.
 
