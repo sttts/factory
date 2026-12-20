@@ -216,3 +216,48 @@ test('automatic purchasing reports blocked limits and does not spend the operati
   `)
   assert.deepEqual([...rows],['Zu wenig Geld','Betriebsreserve',true,10,'Monatsbudget',undefined])
 })
+
+test('the material strip groups repeats and side lines without reusing freight or spending money',()=>{
+  const results=model(`
+    const s=startShift(undefined,1,112350)
+    s.purchase={qty:24,product:1,vendor:1,arrives:6}
+    s.stock[1]=18
+    s.feeder.qty=6
+    s.skills=[0,1,2,3,9]
+    s.orderQueue=[9,2,0,9].map((product,i)=>({name:'Lilo',qty:36,price:6,due:3+i,product}))
+    s.stock[9]=12
+    s.stock[0]=42
+    const read=()=>businessItems(s)[1].materials
+    const before=serialize(s)
+    const rows=read()
+    const steel=rows.find(r=>r.stock.id===1)
+    const wood=rows.find(r=>r.stock.id===9)
+    const same=serialize(s)===before
+    s.lines.push({id:1,product:0,remaining:12,qty:24,parts:0,packed:0,crew:[0],phase:0,speed:1})
+    const tin=read().find(r=>r.stock.id===0)
+    s.purchase={qty:24,product:9,vendor:1,arrives:6}
+    const paid=read().find(r=>r.stock.id===9)
+    ;[same,rows.map(r=>r.stock.id).join(','),steel.demand.missing,steel.places.inbound,steel.stock.qty,
+      wood.demand.orders,wood.demand.missing,wood.orderBy>0,tin.demand.orders,tin.demand.missing,
+      paid.demand.missing,paid.places.inbound,paid.orderBy>wood.orderBy]
+  `)
+  assert.deepEqual([...results],[true,'1,9,2,0',42,24,18,2,60,true,2,6,36,24,true])
+})
+
+test('an immediate shortage outranks a separate delivery, a covered lot and a later purchase',()=>{
+  const results=model(`
+    const s=startShift(undefined,1)
+    s.lastReceipt=0
+    s.stock[1]=s.feeder.qty=1
+    s.purchase={product:0,vendor:1,qty:36,arrives:6}
+    s.skills=[1,0,9]
+    s.orderQueue=[0,9].map((product,i)=>({name:'Lilo',qty:36,price:6,due:3+i,product}))
+    const a=businessItems(s)[1]
+    s.stock[1]=84
+    const b=businessItems(s)[1]
+    s.orderQueue=[]
+    const c=businessItems(s)[1]
+    ;[a.stock.id,a.orderBy<0,a.rank,b.stock.id,b.orderBy>0,c.stock.id,c.places.inbound,c.materials.length]
+  `)
+  assert.deepEqual([...results],[1,true,0,9,true,0,36,2])
+})

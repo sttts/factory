@@ -318,7 +318,8 @@ def check_suppliers(page):
         return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<$('#business').getBoundingClientRect().top
     }""")
     assert js('state.reorderProduct==null')
-    menu.locator('select').select_option('1')
+    menu.locator('#supplyProduct').click()
+    menu.locator('#supplyChoices [value="1"]').click()
     cost = js('blankCost(state,1,12)')
     menu.locator('[data-supply=buy]').first.click()
     assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, js('foundingCash') - cost]

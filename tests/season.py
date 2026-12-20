@@ -5,7 +5,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import found_company, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -148,7 +148,9 @@ def check(engine, width, touch):
         assert js('tenderFor(state).product===0 && finishBudget(state,0)===175')
         strip = page.locator('[data-deal="tender"]')
         assert not strip.count()
-        department(page, 'order', 'tender', touch=touch)
+        tap(page.locator('#counter'))
+        tap(page.locator('#win-order [data-fold=order-history] > summary'))
+        tap(page.locator('#win-order .order-history [data-action="panel:tender"]'))
         tender = page.locator('#win-tender')
         fold = tender.locator('[data-fold^="plant-offers"] > summary')
         letter = tender.locator('.bid-letter')

@@ -1,6 +1,17 @@
 'use strict'
 
 registerLocale(`
+{0} für einen Auftrag|{0} for one order|{0} pour une commande|{0} per un ordine|{0} para un pedido|受注1件に{0}|1 份订单需要 {0}
+{0} für {1} Aufträge|{0} for {1} orders|{0} pour {1} commandes|{0} per {1} ordini|{0} para {1} pedidos|受注{1}件に{0}|{1} 份订单需要 {0}
+{0} verfügbar|{0} available|{0} disponibles|{0} disponibili|{0} disponibles|使用可能 {0}|可用 {0}
+{0} Materialien|{0} materials|{0} matières|{0} materiali|{0} materiales|材料 {0} 種|{0} 种原料
+1 Tag fehlt|1 day short|Manque 1 jour|Manca 1 giorno|Falta 1 día|1日不足|缺 1 天
+{0} Tage fehlen|{0} days short|Manque {0} jours|Mancano {0} giorni|Faltan {0} días|{0}日不足|缺 {0} 天
+Bis {0} bestellen|Order by {0}|Commander avant le {0}|Ordinare entro il {0}|Pedir antes del {0}|{0}までに発注|{0}前订购
+Ankunft {0}|Arrival {0}|Arrivée le {0}|Arrivo {0}|Llegada {0}|{0}着|{0} 到货
+Vorrat bis {0}|Stock until {0}|Stock jusqu’au {0}|Scorta fino al {0}|Stock hasta el {0}|在庫は{0}まで|库存可用至 {0}
+Vorrat reicht|Enough stock|Stock suffisant|Scorte sufficienti|Stock suficiente|在庫十分|库存充足
+Fehlmenge|Shortfall|Manquant|Mancano|Faltan|不足数|缺口
 Umschuldung prüfen|Compare refinancing|Comparer un refinancement|Confronta rifinanziamento|Comparar refinanciación|借り換えを比較|比较再融资
 Spendenfrist|Donation deadline|Fin de la collecte|Scadenza raccolta|Fin de la colecta|寄付期限|捐款截止
 Produkt wählen|Choose product|Choisir un produit|Scegli prodotto|Elegir producto|製品を選択|选择产品
