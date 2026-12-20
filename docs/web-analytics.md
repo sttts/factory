@@ -18,7 +18,7 @@ Only the top-level game on the exact origin https://playftd.com requests the ser
 | --- | --- | --- |
 | ftdWeb1 | [Cloudflare](https://www.cloudflare.com/privacypolicy/) website measurement | Permit the pinned beacon only with an explicit web grant. |
 | ftdGame1 | [Factory Tycoon Deluxe](https://playftd.com/privacy.html) sample of chapters, completed learning goals and active play time | Record the choice in the CMP only. No Worker, event queue, sampling or transfer in this build. |
-| ftdAds2 | [Playgama](https://playgama.com/supply-dpa) newspaper ad personalization | Read this exact choice before loading the adapter and again before every eligible request. The earlier InMobi choice uses ftdAds1. |
+| VakN | [Playgama](https://playgama.com/supply-dpa) newspaper ad personalization | Read this exact choice before loading the adapter and again before every eligible request. The earlier InMobi choice uses ftdAds1. |
 
 ## Newspaper advertising
 

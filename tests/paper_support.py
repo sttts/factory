@@ -377,7 +377,7 @@ def check(browser, mode, width):
             assert not provider.locator('input:visible').count() and js('!localStorage.fixture')
             click(provider.locator('.ftd-settings'))
             assert provider.locator('#ftdGame1').is_checked()
-            assert not provider.locator('#ftdAds2').is_checked() and not provider.locator('#ftdWeb1').is_checked()
+            assert not provider.locator('#VakN').is_checked() and not provider.locator('#ftdWeb1').is_checked()
             click(provider.locator('#save'))
         else:
             click(provider.locator('#reject' if mode == 'decline' else '#accept'))
@@ -393,10 +393,10 @@ def check(browser, mode, width):
             const child=privacyDialog.querySelector('iframe').contentWindow
             const placement=()=>paperSupport({classList:{contains:()=>false}},{month:0},true)
             for(const patch of [{cmpId:1},{gdprApplies:false},{tcString:''},{cmpStatus:'error'}]) {
-                child.report('tcloaded',patch,{ftdAds2:true})
+                child.report('tcloaded',patch,{VakN:true})
                 if(placement()) throw Error('Incomplete consent')
             }
-            for(const choice of [{ftdAds1:true,ftdAds2:false},{ftdAds2:'true'},{ftdAds2:1}]) {
+            for(const choice of [{ftdAds1:true,VakN:false},{VakN:'true'},{VakN:1}]) {
                 child.report('tcloaded',{},choice)
                 if(placement()) throw Error('Invalid Playgama consent')
             }
@@ -548,7 +548,7 @@ def check(browser, mode, width):
             return close.left>=label.right&&close.right<=title.getBoundingClientRect().right&&
                 title.contains(document.elementFromPoint(label.left+10,label.top+8))
         }''')
-        assert provider.locator('#ftdAds2').is_visible()
+        assert provider.locator('#VakN').is_visible()
         click(provider.locator('#vendors'))
         click(provider.locator('#return'))
         assert screen.is_visible() and provider.locator('#return').is_hidden()
@@ -559,8 +559,8 @@ def check(browser, mode, width):
         # Withdraw permission through the same settings on mouse and touch.
         click(page.locator('#privacySettings'))
         check_hilde('Hier sind die Einzelanträge.')
-        assert provider.locator('#ftdAds2').is_checked()
-        click(provider.locator('#ftdAds2'))
+        assert provider.locator('#VakN').is_checked()
+        click(provider.locator('#VakN'))
         click(provider.locator('#save'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()

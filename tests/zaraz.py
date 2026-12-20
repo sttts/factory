@@ -77,14 +77,14 @@ root.addEventListener('click',e=>{
     }
     if(!['save','reject','accept'].includes(id)) return
     if(id!=='save') fields.forEach(field=>field.checked=id==='accept')
-    localStorage.fixture=root.getElementById('ftdAds2').checked?'yes':'no'
+    localStorage.fixture=root.getElementById('VakN').checked?'yes':'no'
     consent.modal=false
     report('useractioncomplete',{},Object.fromEntries(fields.map(field=>[field.id,field.checked])))
     document.dispatchEvent(new Event('zarazConsentChoicesUpdated'))
 })
 window.report=(eventStatus,patch={},values={},ok=true)=>{
     const yes=localStorage.fixture==='yes'
-    choices={ftdAds2:yes,...values}
+    choices={VakN:yes,...values}
     const purposes={1:yes,2:yes,7:yes}
     listener({cmpId:433,cmpStatus:'loaded',gdprApplies:true,eventStatus,tcString:'test',
         vendor:{consents:{333:yes},disclosedVendors:{333:true}},purpose:{consents:purposes},

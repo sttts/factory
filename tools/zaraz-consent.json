@@ -47,25 +47,25 @@
           "zh-CN": "经你同意，我们可以通过 Cloudflare 抽样分析实际游戏时长、到达的章节和已完成的目标，了解玩家在哪里遇到困难，以便改进游戏。样本不含姓名、存档或玩家标识。"
         }
       },
-      "ftdAds2": {
+      "VakN": {
         "order": 3,
         "name": {
           "de-DE": "Anzeigen in der Spielzeitung",
-          "en-US": "Newspaper ads",
-          "fr-FR": "Publicité du journal",
-          "it-IT": "Pubblicità sul giornale",
-          "es-ES": "Publicidad del periódico",
-          "ja-JP": "新聞広告",
-          "zh-CN": "报纸广告"
+          "en-US": "Advertising in the game newspaper",
+          "fr-FR": "Publicité dans le journal du jeu",
+          "it-IT": "Pubblicità nel giornale di gioco",
+          "es-ES": "Publicidad en el periódico del juego",
+          "ja-JP": "ゲーム内新聞の広告",
+          "zh-CN": "游戏报纸中的广告"
         },
         "description": {
-          "de-DE": "Wenn du die aktuelle Zeitung öffnest, darf Playgama personalisierte Banner auswählen, anzeigen und ihre Wirkung messen. Dafür kann Playgama Geräte- und Browserdaten sowie Werbekennungen verarbeiten.",
-          "en-US": "When you open the current paper, Playgama may select, show and measure personalised banners. Playgama may process device and browser data and advertising identifiers for this purpose.",
-          "fr-FR": "Quand vous ouvrez le dernier numéro, Playgama peut choisir et afficher des bannières personnalisées et en mesurer l’efficacité. Pour cela, Playgama peut traiter des données de l’appareil, du navigateur et des identifiants publicitaires.",
-          "it-IT": "Quando apri il giornale del giorno, Playgama può scegliere e mostrare banner personalizzati e misurarne l’efficacia. A tal fine può trattare dati del dispositivo e del browser e identificatori pubblicitari.",
-          "es-ES": "Cuando abres el periódico del día, Playgama puede elegir y mostrar anuncios personalizados y medir su eficacia. Para ello puede tratar datos del dispositivo y del navegador e identificadores publicitarios.",
-          "ja-JP": "最新号を自分で開くと、Playgama はパーソナライズ広告を選んで表示し、効果を測定できます。そのために端末やブラウザーの情報、広告識別子を処理する場合があります。",
-          "zh-CN": "当你主动打开最新一期报纸时，Playgama 可以选择、展示个性化横幅广告并衡量效果，为此可能处理设备及浏览器数据与广告标识符。"
+          "de-DE": "Playgama kann personalisierte Anzeigen in der Spielzeitung auswählen und ihre Wirkung messen.",
+          "en-US": "Playgama can select and measure personalised advertising in the game newspaper.",
+          "fr-FR": "Playgama peut sélectionner des publicités personnalisées dans le journal du jeu et mesurer leur efficacité.",
+          "it-IT": "Playgama può selezionare annunci personalizzati nel giornale di gioco e misurarne l’efficacia.",
+          "es-ES": "Playgama puede seleccionar anuncios personalizados en el periódico del juego y medir su eficacia.",
+          "ja-JP": "Playgama はゲーム内新聞に表示するパーソナライズ広告を選び、その効果を測定できます。",
+          "zh-CN": "Playgama 可以在游戏报纸中选择个性化广告并衡量效果。"
         }
       }
     },

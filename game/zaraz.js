@@ -3,7 +3,7 @@
 // Decorate only the three known requests. Never replace a provider input, disclosure or decision.
 function consentLayout(frame,{tr,requests,speak,locale}) {
   const doc=frame.contentDocument
-  const adPurpose=newspaperAd?.purpose||'ftdAds2'
+  const adPurpose=newspaperAd?.purpose||'VakN'
   const partners={ftdWeb1:'nonTcf-Cloudflare',ftdGame1:'nonTcf-Factory Tycoon Deluxe',
     [adPurpose]:'nonTcf-'+(newspaperAd?.name||'Playgama')}
   const purposes=Object.keys(partners)
