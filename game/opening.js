@@ -227,13 +227,14 @@ function openingGuide(s,goal,step,card) {
   const quote=singlePassage(s)&&!s.remodel?openingDoor(s):null
   const plan=quote&&!quote.issue&&canAddDoor(s)
   const stagger=s.talks?link('Pausen regeln','shift'):''
-  const build=plan?button(s.talks?'Tür und Pausen vergleichen':'Durchgang planen','compareDoor'):''
+  const build=plan?button('Durchgang planen','compareDoor'):''
   const site=s.doorWork?.length?focus('Baustelle zeigen','doorSite'):''
   const action=build||stagger||site||link('Engpässe','constraints')
   const tip=site?'Die Tür öffnet sich, sobald die Bauarbeiten fertig sind.':openDoorCount(s)>1?
     'Die zweite Tür ist fertig. Versetze die Pausen, damit der Weg zum Packtisch frei bleibt.':
     openingJam(s)||'Auf dem Weg zum Packtisch teilen sich Wagen und Belegschaft eine Tür.'
-  return card('fleet',goal.title,tip,[action,cart,link('Auftrag','order')],'',
+  const actions=build&&stagger?[build,stagger,cart]:[action,cart,link('Auftrag','order')]
+  return card('fleet',goal.title,tip,actions,'',
     material(quote&&!plan&&stagger?openingAlternatives(quote):''),step,quote)
 }
 

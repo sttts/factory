@@ -128,7 +128,7 @@ main { --zoom-gain:0px }
   #win-guide .content { display:grid; grid-template-columns:100%; grid-auto-rows:max-content; align-content:start }
   #win-guide .content>.group:has(>.primary-action) { grid-row:2; margin-block:3px 6px }
   #win-guide .content>.group:has(>.primary-action) button { padding-inline:5px; font-size:13px }
-  #win-guide .content>.group:has(>[data-action=compareDoor]) { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) }
+  #win-guide .content>.group:has(>[data-action=compareDoor]) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 
 /* A recalled event also has a headline. Scroll the whole explanation under the fixed close key. */

@@ -75,7 +75,7 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 .title > :is(canvas,svg) { flex: none; width: 34px; height: 28px }
 .title > :is(span,strong) { flex: 1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 1px #fffead99 }
 .title,.plan-head { --title-key:26px }
-.title button,#planner .plan-head [data-edit=discard] { flex: none; padding: 0; min-height: var(--title-key); width: var(--title-key); background: #e23e31; color: white; font: bold 20px/1 Arial }
+.title button { flex: none; padding: 0; min-height: var(--title-key); width: var(--title-key); background: #e23e31; color: white; font: bold 20px/1 Arial }
 .title,.plan-head,#catalogue [data-edit=palette],#project>b,#planner>strong { cursor:move; touch-action:none }
 .window:not(:last-child) .title { background: #c2cec1 }
 .content { overflow: auto; padding: 12px 14px; font-size: 15px }

@@ -54,11 +54,11 @@ def play(browser, choice, width, height):
         assert not errors, errors[:2]
 
     def unobstructed(point):
-        page.wait_for_function("""coord=>{
+        return page.wait_for_function("""coord=>{
             const [u,v]=iso(...coord)
             const x=camera.x+u*camera.scale, y=camera.y+v*camera.scale+world.getBoundingClientRect().top
-            return document.elementFromPoint(x,y)===world
-        }""", arg=point)
+            return document.elementFromPoint(x,y)===world&&[x,y]
+        }""", arg=point).json_value()
 
     def follow_material(target, label):
         # The main button leads to the order. The adjacent map shortcut follows the material.
@@ -113,12 +113,41 @@ def play(browser, choice, width, height):
                 const body=startGuide.querySelector('.content'),title=tr('Durchgang verbessern')
                 return body.scrollWidth<=body.clientWidth+1 && body.innerText.includes(tr(openingJam(state))) &&
                   $('#guide').lastElementChild.textContent===title && body.querySelector('.guide-head b').textContent===title &&
-                  body.querySelector('.primary-action').innerText===tr('Tür und Pausen vergleichen') &&
+                  body.querySelector('.primary-action').innerText===tr('Durchgang planen') &&
                   [...body.querySelectorAll('button')].every(b=>buttonHelp(b))
             }"""), code
     before = js('serialize(state)')
+
+    def standard_plan():
+        assert js("!floorPlan.compare && !floorPlan.choices && !floorPlan.result.issue")
+        assert not page.locator('.holiday-trial').count()
+        assert page.locator('#planner .plan-head strong').inner_text() == 'Bauen · 25 M'
+        assert page.locator('#planner .plan-cost').first.locator('b').all_inner_texts() == ['25 M', '0 M', '0 M']
+        assert page.locator('#planner [data-edit=undo]').is_enabled()
+        assert page.locator('#planner .plan-actions [data-edit=discard]').inner_text() == 'Verwerfen'
+        assert page.locator('#planner [data-edit=order]').inner_text().startswith('Umbau beauftragen')
+        assert page.locator('#planner [data-edit=order]').is_enabled()
+
+    def compare():
+        standard_plan()
+        activate(page.locator('#planner [data-edit=compare]'))
+        page.locator('.holiday-trial').wait_for(timeout=40000)
+        assert page.locator('#planner .plan-head strong').inner_text() == 'Bauen · 25 M'
+
+    def check_trial_controls(language):
+        assert js("""()=>{
+            const quote=$('#planner')
+            const rows=quote.querySelectorAll('.holiday-trial button,.plan-actions button')
+            return rows.length===6&&quote.scrollWidth<=quote.clientWidth+1&&[...rows].every(btn=>{
+                btn.scrollIntoView({block:'center'})
+                const r=btn.getBoundingClientRect()
+                return buttonHelp(btn)&&r.height>=38&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            })
+        }"""), language
+
     activate(primary)
-    page.locator('.holiday-trial').wait_for(timeout=40000)
+    standard_plan()
+    capture('plan')
     marker = page.locator('.goal-route.visible')
     marker.wait_for(timeout=2500)
     assert marker.evaluate('''el=>{
@@ -128,15 +157,16 @@ def play(browser, choice, width, height):
     check_phone_sheet(page.locator('#planner'))
     keys = page.locator('#planner .plan-head button').evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
     side = 38 if mobile else 26
-    assert keys == [[side, side]] * 3, keys
+    assert keys == [[side, side]] * 2, keys
     assert page.locator('#planner .plan-head').evaluate("""head=>[...head.querySelectorAll('button')]
-        .sort((a,b)=>a.offsetLeft-b.offsetLeft).map(b=>b.textContent)""") == ['?', '−', '×']
+        .sort((a,b)=>a.offsetLeft-b.offsetLeft).map(b=>b.textContent)""") == ['?', '−']
     assert page.locator('#planner [data-edit=discard]').count() == 1
-    assert page.locator('#planner [data-edit=discard]').get_attribute('aria-label') == 'Entwurf verwerfen'
     assert js("state.money===foundingCash && state.doors.size===1")
     assert js('serialize(state)') == before
     assert js("floorPlan.draft.doors.has(6) && floorPlan.result.cost===25 && !floorPlan.result.issue")
     unobstructed([5.5, 6.5, 0.4])
+    compare()
+
     # The summary compares the same month. December figures live in the detailed calculation.
     assert not page.locator('.trial-details').evaluate('el=>el.open')
     assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['6', '16', '18']
@@ -164,58 +194,60 @@ def play(browser, choice, width, height):
         const r=btn.getBoundingClientRect()
         return buttonHelp(btn)&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })""")
-    assert js("""['pickDoor','pickStagger','pickWait','order','adjust'].every(k=>{
-        const btn=document.querySelector('[data-edit='+k+']'),r=btn.getBoundingClientRect()
-        return buttonHelp(btn)&&r.height>=38&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-    })""")
+    check_trial_controls('de')
+    js("$('.holiday-trial').scrollIntoView({block:'start'})")
     capture('choice')
     if mobile:
-        # The diagnosis used to offer only the paid door. Check that the free alternatives precede payment here too.
+        # The diagnosis also opens the ordinary draft. Free alternatives remain available in the trial.
         activate(page.locator('#planner [data-edit=discard]'))
         activate(page.locator('#tools [data-tool=constraints]'))
         activate(page.locator('#win-constraints .problem-row').filter(has_text='Durchgang blockiert').first)
         activate(page.locator('#win-constraints [data-action^="remedy:plan:door:"]').first)
-        page.locator('.holiday-trial').wait_for(timeout=40000)
+        compare()
         target = js("floorPlan.result.doorsAdded[0]")
         unobstructed([5.5, target + .5, .4])
         capture('diagnosis')
         for language in ('en', 'fr', 'es', 'it', 'ja', 'zh', 'de'):
             js("code=>{setLanguage(code);planBoard()}", language)
-            assert js("""()=>{
-                const quote=$('#planner')
-                const rows=quote.querySelectorAll('.holiday-trial button')
-                return rows.length===5&&quote.scrollWidth<=quote.clientWidth+1&&[...rows].every(btn=>{
-                    const r=btn.getBoundingClientRect()
-                    return buttonHelp(btn)&&r.height>=38&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-                })
-            }"""), language
+            check_trial_controls(language)
         activate(page.locator('#planner [data-edit=pickStagger]'))
-        assert not page.locator('#planner [data-edit=order]').count()
-        activate(page.locator('#planner [data-edit=adjust]'))
+        assert page.locator('#planner [data-edit=order]').is_disabled()
+        activate(page.locator('#planner [data-edit=compare]'))
         assert js("!floorPlan.compare&&floorPlan.result.doorsAdded.length===1")
 
         # A player-placed door survives an accidental close, even at the original location.
         activate(page.locator('#planner [data-edit=undo]'))
-        js("y=>queueChange({kind:'door',y})", target)
-        page.wait_for_selector('.holiday-trial')
-        activate(page.locator('#planner .plan-head [data-edit=discard]'))
+        activate(page.locator('#catalogue [data-edit=palette]'))
+        activate(page.locator('#catalogue [data-category=hall]'))
+        activate(page.locator('#catalogue [data-plan=door]'))
+        page.touchscreen.tap(*unobstructed([5.5, target + .5, 0]))
+        assert js("floorPlan.result.doorsAdded[0]") == target
+        standard_plan()
+        activate(page.locator('#planToggle'))
         assert js("floorPlan.confirmExit&&floorPlan.draft.doors.size===2")
         activate(page.locator('#planner [data-edit=resume]'))
-        assert page.locator('.holiday-trial').is_visible()
-        activate(page.locator('#planner .plan-head [data-edit=discard]'))
+        standard_plan()
+        activate(page.locator('#planToggle'))
         activate(page.locator('#planner .plan-buttons [data-edit=discard]'))
         activate(page.locator('#win-constraints [data-action=close]'))
         assert js('serialize(state)') == before
         activate(primary)
-        page.locator('.holiday-trial').wait_for(timeout=40000)
+        compare()
     option = {'order': 'pickDoor', 'stagger': 'pickStagger', 'discard': 'pickWait'}[choice]
     activate(page.locator(f'#planner [data-edit={option}]'))
     assert js('serialize(state)') == before
     assert page.locator(f'[data-edit={option}]').get_attribute('aria-pressed') == 'true'
-    confirm = 'wait' if choice == 'discard' else choice
-    if choice == 'discard':
-        assert page.locator('#planner .opening-actions button').all_inner_texts() == ['Bauplan bearbeiten', 'Ohne Änderung zurück']
-    activate(page.locator(f'#planner [data-edit={confirm}]'))
+    if choice == 'order':
+        activate(page.locator('#planner [data-edit=order]'))
+    else:
+        assert page.locator('#planner [data-edit=order]').is_disabled()
+        activate(page.locator('#planner [data-edit=discard]'))
+        assert js('serialize(state)') == before
+    if choice == 'stagger':
+        activate(guide.locator('.group [data-action="panel:shift"]').first)
+        assert js("state.talks && !floorPlan && panels.lastElementChild.id==='win-shift'")
+        activate(page.locator('#win-shift [data-action=talks]'))
+        activate(page.locator('#win-shift .title [data-action=close]'))
     assert js("startGuide===$('#win-guide') && !floorPlan && !speed && startGuide.querySelector('details').open")
     assert js('[state.money,state.talks,state.doors.size]') == [275 if choice == 'order' else 300, choice != 'stagger',
                                                                  2 if choice == 'order' else 1]

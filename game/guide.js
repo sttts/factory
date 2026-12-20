@@ -66,7 +66,7 @@ function problemCard(s,problem=workProblem(s)) {
   if(!problem) return ''
   const door=problem.action==='find'&&s.chatting&&canAddDoor(s)
   return '<section class="work-problem"><strong>'+problem.title+'</strong>'+paragraph(problem.tip)+
-    group(door?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),guideView(s,problem))+otherStops(s,problem)+'</section>'
+    group(door?button('Durchgang planen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),guideView(s,problem))+otherStops(s,problem)+'</section>'
 }
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.
@@ -473,8 +473,9 @@ function guidePanel(s,win={}) {
     if(goal.key==='supply'||goal.key==='care') more+=workshopEstimate(s)
     if(proposal) return header+goalPreview(s,goal,details,more,tip)+(illustrated?voice:'')
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
-    const extra=choices.length>2?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(2))):''
-    return header+details+paragraph(tip)+group(...choices.slice(0,2))+
+    const shown=step==='layout'?3:2
+    const extra=choices.length>shown?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(shown))):''
+    return header+details+paragraph(tip)+group(...choices.slice(0,shown))+
       (illustrated?voice:'')+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }

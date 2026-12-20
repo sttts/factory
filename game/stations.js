@@ -20,10 +20,10 @@ function stationPortrait(canvas,s,o) {
   setup(prior)
 }
 
-// A blocked trolley can be rerouted or used to compare a second door with staggered breaks.
+// Offer the standard draft with a door at the blocked crossing.
 function passageAction(s) {
   if(!s.chatting) return button('Konstruktion','blueprint',!!s.remodel)
-  return canAddDoor(s)?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):''
+  return canAddDoor(s)?button('Durchgang planen','compareDoor',!!s.remodel):''
 }
 
 function stationAction(s,d) {
@@ -272,7 +272,7 @@ function cartPanel(s,d) {
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
     paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
       s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung')+
-    group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Tür und Pausen vergleichen','compareDoor',!!s.remodel):'',
+    group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Durchgang planen','compareDoor',!!s.remodel):'',
       button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),
       button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
 }

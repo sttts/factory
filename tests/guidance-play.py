@@ -107,11 +107,14 @@ def play(browser, game, product, layout, action, seconds, hints=True, delay=0):
     assert not result['calls'] and not result['windows'] and js('partyCard.hidden && !decisionDesk.open'), result
     if action != 'ignore':
         page.locator('#guide').click()
-        page.locator('#win-guide [data-action=compareDoor]').first.click()
         if action == 'stagger':
-            page.locator('#planner [data-edit=pickStagger]').click()
-        command = 'order' if action == 'door' else 'stagger'
-        page.locator(f'#planner [data-edit={command}]').click()
+            page.locator('#win-guide [data-action="panel:shift"]').first.click()
+            page.locator('#win-shift [data-action=talks]').click()
+            page.locator('#win-shift .title [data-action=close]').click()
+        else:
+            page.locator('#win-guide [data-action=compareDoor]').first.click()
+            assert js("!floorPlan.compare && floorPlan.draft.doors.has(6)")
+            page.locator('#planner [data-edit=order]').click()
         page.locator('#win-guide [data-action=close]').first.click()
         actions.append(action)
 
