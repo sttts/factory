@@ -1,12 +1,10 @@
-"""Touch tests for simultaneous workshop problems, blocked stairs and the action behind each call."""
+"""Mouse and touch reading time, simultaneous workshop problems and the action behind each call."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from founding import found_workshop
+from founding import found_workshop, press
 
 
-def check(page):
-    errors = []
-    page.on('pageerror', lambda error: errors.append(error.stack))
+def prepare(page):
     page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri())
     found_workshop(page)
     js = page.evaluate
@@ -47,6 +45,63 @@ def check(page):
         }
     }""")
 
+
+def check_reading_time(page, touch):
+    js = page.evaluate
+    assert js("matchMedia('(pointer: coarse)').matches") == touch
+
+    # The 22-second scale follows running time. Hover, keyboard focus and the orange clock stop it.
+    js("Object.assign(wornDrive(0).presses[0],{health:18,auto:false})")
+    assert js("report().key==='wear-0' && !callTimer.hidden")
+    if not touch:
+        page.mouse.move(1, 1)
+    js("""()=>{
+        let now=performance.now()
+        performance.now=()=>now
+        window.readFor=(speed,seconds)=>{
+            setSpeed(speed)
+            for(let i=0;i<seconds*2;i++) {
+                now+=500
+                updateGuidance(state)
+            }
+            setSpeed(0)
+            return Number(callTimer.getAttribute('aria-valuenow'))
+        }
+        updateGuidance(state)
+    }""")
+    assert js('[readFor(1,5),readFor(4,6),readFor(0,30)]') == [78, 50, 50]
+
+    # Only the mouse context has a persistent pointer. Isolate hover from keyboard focus.
+    if not touch:
+        page.locator('#officeCall .call-heading').hover()
+        page.wait_for_function("officeCard.matches(':hover')")
+        assert js("callOptions.hidden && !officeCard.matches(':focus-within')")
+        assert js('readFor(4,30)') == 50
+        page.mouse.move(1, 1)
+        page.wait_for_function("!officeCard.matches(':hover')")
+
+    clock = page.locator('#callClock')
+    clock.focus()
+    assert js("callOptions.hidden && officeCard.matches(':focus-within') && !officeCard.matches(':hover')")
+    assert js('readFor(2,30)') == 50
+
+    # Leave only the open picker holding the clock, then dismiss it with an outside click or tap.
+    press(clock, touch=touch)
+    if not touch:
+        page.mouse.move(1, 1)
+        js("document.activeElement.blur()")
+        page.wait_for_function("!officeCard.matches(':hover,:focus-within')")
+    assert js('!callOptions.hidden')
+    assert js('readFor(1,30)') == 50
+    press(page.locator('header [data-speed="0"]'), touch=touch)
+    page.wait_for_function("callOptions.hidden && !officeCard.matches(':hover,:focus-within')")
+    assert js('readFor(4,11)===0 && officeCard.hidden && state.briefings.current.phase==="return"')
+    js("delete performance.now")
+
+
+def check_touch(page):
+    js = page.evaluate
+
     def tap(selector):
         page.locator(selector).first.tap()
 
@@ -64,43 +119,6 @@ def check(page):
         assert js("decisionDesk.open && waitingFor.ordered && decisionDesk.innerText.includes('Beauftragt')")
         tap('[data-action="briefing:thanks"]')
         assert js('!decisionDesk.open')
-
-    # The 22-second scale follows running time. Hover, keyboard focus and the orange clock stop it.
-    js("Object.assign(wornDrive(0).presses[0],{health:18,auto:false})")
-    assert js("report().key==='wear-0' && !callTimer.hidden")
-    page.mouse.move(1, 1)
-    js("""()=>{
-        let now=performance.now()
-        performance.now=()=>now
-        window.readFor=(speed,seconds)=>{
-            setSpeed(speed)
-            for(let i=0;i<seconds*2;i++) {
-                now+=500
-                updateGuidance(state)
-            }
-            setSpeed(0)
-            return Number(callTimer.getAttribute('aria-valuenow'))
-        }
-        updateGuidance(state)
-    }""")
-    assert js('[readFor(1,5),readFor(4,6),readFor(0,30)]') == [78, 50, 50]
-
-    # Check an actual mouse hover, then resume the touch scenarios.
-    mouse = page.context.new_cdp_session(page)
-    mouse.send('Emulation.setTouchEmulationEnabled', {'enabled': False})
-    page.locator('#officeCall .call-heading').hover()
-    assert js("officeCard.matches(':hover') && readFor(4,30)===50")
-    page.mouse.move(1, 1)
-    mouse.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 1})
-    mouse.detach()
-    page.locator('#callClock').focus()
-    assert js('readFor(2,30)') == 50
-    tap('#callClock')
-    assert js('readFor(1,30)') == 50
-    js("closeCallOptions();document.activeElement.blur()")
-    page.mouse.move(1, 1)
-    assert js('readFor(4,11)===0 && officeCard.hidden && state.briefings.current.phase==="return"')
-    js("delete performance.now")
 
     # The orange clock defers only this worker's report, even after the ordinary rest period.
     js("Object.assign(wornDrive().presses[0],{health:6,auto:false})")
@@ -279,9 +297,18 @@ def check(page):
     assert js('!state.lines[0].service && lineMachine(state,1).health===100')
     assert js('state.money') == budget - 12
     assert js('state.problemFollowup.witness') == witness
-    assert not errors, errors[:2]
     print(f'Workshop calls OK, exhaust cooled {hot} → {cool} °C, 500-person crew, witness {witness}')
 
 
 with sync_playwright() as pw, pw.chromium.launch() as browser:
-    check(browser.new_page(locale='de-DE', viewport={'width': 390, 'height': 844}, has_touch=True))
+    for touch in (False, True):
+        with browser.new_context(locale='de-DE', viewport={'width': 390, 'height': 844}, has_touch=touch) as context:
+            page = context.new_page()
+            errors = []
+            page.on('pageerror', lambda error: errors.append(error.stack))
+            prepare(page)
+            check_reading_time(page, touch)
+            print('Touch' if touch else 'Mouse', 'call timer OK')
+            if touch:
+                check_touch(page)
+            assert not errors, errors[:2]
