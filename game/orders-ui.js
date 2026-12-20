@@ -773,9 +773,11 @@ function loadingPlan(s,lots,selected,visible) {
   const at=d=>100*Math.max(0,d-today)/(end-today)
   const groups=new Map(lotGroups(lots))
   const all=!visible||visible.size===lots.length
-  const lines=shiftLines(s).map(l=>l.id)
-  if(groups.has(null)) lines.push(null)
-  return lines.map(track=>{
+
+  // A truck can still be collecting a shipment after its production line has been dismantled.
+  const lines=new Set(shiftLines(s).map(l=>l.id))
+  const tracks=new Set([...lines,...groups.keys()])
+  return [...tracks].map(track=>{
     const group=groups.get(track)||[]
     const badge=track==null?'<b>?</b>':laneBadge(track)
     const row=content=>'<div class="plan-lane">'+badge+'<div>'+content+'</div></div>'
@@ -787,7 +789,7 @@ function loadingPlan(s,lots,selected,visible) {
     const lane=group.slice(0,last+1)
     const dates=new Set(lane.map(lot=>lot.race.due).filter(d=>d!=null))
     const marks=[...dates].map(d=>'<i class="plan-flag" style="left:'+at(d+1)+'%"></i>').join('')
-    const bars=[],unknown=[]
+    const slots=[],unknown=[]
     for(const [index,lot] of lane.entries()) {
       const {start,load}=lot.race
       const block=loadingBlock(lot,selected,visible)
@@ -797,18 +799,24 @@ function loadingPlan(s,lots,selected,visible) {
       else {
         const left=at(start),next=lane[index+1]?.race.start
         const right=at(Math.min(next??end,load+1))
-        bars.push('<div class="plan-slot" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+block+'</div>')
+        slots.push({left,width:Math.max(0,right-left),stage:lot.entry.stage,block})
       }
     }
+
+    // Same-day handovers share a date, never a hit target. Keep the true scale above the buttons.
+    const short=slots.some(slot=>slot.width<(innerWidth<500?19:10))
+    const bars=slots.map(({left,width,stage,block})=>'<div class="plan-slot '+stage+'" style="left:'+left+'%;width:'+width+
+      '%">'+(short?'':block)+'</div>')
     const free=group.at(-1).plan.freeAt
-    if(!unknown.length&&last===group.length-1&&free!=null) {
+    if(lines.has(track)&&!unknown.length&&last===group.length-1&&free!=null) {
       const from=Math.floor(free)
       const left=at(Math.max(from,lane.at(-1).race.load+1))
       if(left<100) bars.push('<div class="plan-free" style="left:'+left+'%"><span>'+tr('Ab {0} frei').replace('{0}',lotDate(from))+'</span></div>')
     }
-    const rail=bars.length?'<div class="plan-rail">'+marks+bars.join('')+'</div>':''
+    const rail=bars.length?'<div class="plan-rail'+(short?' compact':'')+'">'+marks+bars.join('')+'</div>':''
+    const tickets=short?'<div class="plan-tickets">'+slots.map(slot=>slot.block).join('')+'</div>':''
     const pending=unknown.length?'<div class="plan-pending">'+(!rail?marks:'')+unknown.join('')+'</div>':''
-    return row(rail+pending)
+    return row(rail+tickets+pending)
   }).join('')
 }
 
@@ -853,12 +861,13 @@ function planAdvice(s,lots) {
 
 function refreshLoadingPlan(win,s,lots,visible) {
   const section=win.querySelector('.order-plan')
-  section.hidden=!visible.length||!s.lines.length&&!s.orderQueue.length
+  const parallel=!!s.lines.length||lots.some(lot=>lot.track)
+  section.hidden=!visible.length||!parallel&&!s.orderQueue.length
   if(section.hidden) return
   const calendar=section.querySelector('summary span')
   updateOrderSection(calendar,planCalendar(s,lots))
   if(!section.ontoggle) {
-    section.open=!!s.lines.length
+    section.open=parallel
     section.ontoggle=()=>{
       if(section.open&&section.isConnected) refreshOrders(win,state)
     }
