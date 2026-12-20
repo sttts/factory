@@ -301,6 +301,8 @@ function labourMonth(s) {
 
   // Each reply is a separate decision, independent of the monthly digest.
   if(s.jobAds) {
+    // Archive the outgoing edition's vacancies before replacing them with private replies.
+    if(s.news[0]?.month===s.month-1) s.news[0].jobAds=s.jobAds
     for(const job of s.jobAds) {
       const w={...candidate(s),job,advertised:true}
       s.applicants.push(w)

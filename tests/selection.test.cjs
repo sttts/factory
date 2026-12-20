@@ -135,14 +135,15 @@ test('each of the 50 chronicle triggers and 33 desk columns has an ineligible st
   assert.deepEqual([...counts],[50,33])
 })
 
-test('a continuing alert cannot echo into the paper or erase useful payroll and application data',()=>{
+test('a continuing alert and private replies stay out of print while payroll is printed once',()=>{
   const flags=model(`
     const s=startShift()
     s.money=1000000
     s.time=MONTH
     s.month=1
     disaster(s,'Lieferengpass')
-    for(const text of ['3 neue Bewerbungen','Löhne · 9 M · Energie und Unterhalt · 4 M','3 neue Bewerbungen']) announce(s,text)
+    const payroll='Löhne · 9 M · Energie und Unterhalt · 4 M'
+    for(const text of ['3 neue Bewerbungen',payroll,'Neue Bewerbung · Lager · Vera Beispiel',payroll]) announce(s,text)
     publish(s)
     const n=s.news[0]
     const text=[n.headline,n.lead,...n.stories]
@@ -159,10 +160,36 @@ test('a continuing alert cannot echo into the paper or erase useful payroll and 
     copy.news[0].local=16
     let invalid=false
     try {deserialize(serialize(copy))} catch {invalid=true}
-    ;[relief,n.stories.filter(t=>t.includes('Bewerbungen')).length,n.stories.some(t=>t.startsWith('Löhne · ')),
+    ;[relief,n.stories.filter(t=>t.includes('Bewerbung')).length,n.stories.filter(t=>t===payroll).length,
       !!n.tribute,n.stories.some(t=>t.startsWith('Eine Million!')),date,invalid]
   `)
-  assert.deepEqual([...flags],[true,1,true,true,true,true,true])
+  assert.deepEqual([...flags],[true,0,1,true,true,true,true])
+})
+
+test('job adverts stay with the original issue after replies, reload and a new advert',()=>{
+  const result=model(`
+    const s=startShift()
+    s.applicants=[]
+    advertiseJob(s,'Transport')
+    advertiseJob(s,'Lager',true)
+    advertiseJob(s,'Transport')
+    const loaded=deserialize(serialize(s))
+    loaded.time=MONTH
+    monthEnd(loaded)
+    const saved=deserialize(serialize(loaded))
+    const replies=saved.applicants.filter(w=>w.advertised).map(w=>w.job)
+    const privateMail=!saved.news[0].jobAds&&!saved.news[0].stories.some(t=>t.includes('Bewerbung'))
+    saved.applicants=[]
+    advertiseJob(saved,'Verpackung')
+    const original=saved.news[1].jobAds.join(',')
+    let invalid=0
+    for(const ads of [['Transport','Transport'],['Fake'],42]) {
+      saved.news[1].jobAds=ads
+      try {deserialize(serialize(saved))} catch {invalid++}
+    }
+    ;[original,replies.join(','),privateMail,saved.jobAds.join(','),invalid]
+  `)
+  assert.deepEqual([...result],['Transport,Lager','Transport,Lager',true,'Verpackung',3])
 })
 
 test('four campaigns span eight decades without stale callbacks, copied alerts or repeated story arcs',()=>{

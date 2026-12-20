@@ -25,8 +25,9 @@ def check_trends(page):
         Object.assign(now.finance,{loan:6,qty:24,price:8,material:2,margin:-1})
         Object.assign(was.finance,{loan:6,qty:12,price:10,material:2,margin:-2})
         const wages=(pay,power)=>'Löhne · '+unitMark(pay)+' · Energie und Unterhalt · '+unitMark(power)
-        now.stories=['3 neue Bewerbungen',wages(18,3),'3 neue Bewerbungen']
-        was.stories=[wages(17,4),'3 neue Bewerbungen']
+        const tax='Steuern · '+unitMark(3)
+        now.stories=['3 neue Bewerbungen',wages(18,3),tax,'Neue Bewerbung · Lager · Vera Beispiel']
+        was.stories=[wages(17,4),tax,'3 neue Bewerbungen']
         now.ticker='Weißblech kostet '+unitMark(2)+' je Einheit. Kroll sucht 24 Stück für '+unitMark(8)+' pro Stück. Die Händler rechnen mit steigenden Bestellungen.'
         readPaper(2)
         updateUI(true)
@@ -39,13 +40,14 @@ def check_trends(page):
     assert paper.locator('.paper-order .paper-trend').all_text_contents() == ['↑', '↓', '→', '↑']
     assert paper.locator('.lab-quote .paper-trend').all_text_contents() == ['→', '↓']
     assert '24↑ Stück' in paper.inner_text()
-    assert paper.inner_text().count('neue Bewerbungen') == 1
-    assert '3→ neue Bewerbungen' in paper.inner_text()
+    assert 'neue Bewerbungen' not in paper.inner_text() and 'Vera Beispiel' not in paper.inner_text()
+    assert 'Steuern · 3,00 M→' in paper.inner_text().replace('\xa0', ' ')
     assert '18,00 M↑ · Energie und Unterhalt · 3,00 M↓' in paper.inner_text().replace('\xa0', ' ')
     select_language(page, 'en')
     assert rates.nth(2).get_attribute('title') == 'Down · Last month · 108 %'
     assert '24↑ units' in paper.inner_text()
-    assert '3→ new applications' in paper.inner_text()
+    assert 'new applications' not in paper.inner_text() and 'Vera Beispiel' not in paper.inner_text()
+    assert 'Taxes · 3.00 M→' in paper.inner_text().replace('\xa0', ' ')
     select_language(page, 'de')
     assert paper.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
 
@@ -63,40 +65,52 @@ def check_applications(page):
         panels.replaceChildren()
         setSpeed(0)
         state=startShift(state.identity)
-        state.month=1
-        state.time=MONTH
-        state.jobAds=['Lager']
-        labourMonth(state)
-        publish(state)
+        state.applicants=[]
         unreadExtra=null
         openPanel('paper')
         updateUI(true)
     }""")
     paper = page.locator('#win-paper')
     inbox = page.locator('#win-hire')
-    links = paper.locator('.paper-post [data-action^="showApplicant:"]')
-    assert links.count() == 4
-    assert '4 neue Bewerbungen' in paper.locator('.paper-post h4').inner_text()
+    ad = paper.locator('.paper-vacancies')
+    assert not ad.count()
+    js("""()=>{
+        advertiseJob(state,'Lager')
+        advertiseJob(state,'Verpackung',true)
+        advertiseJob(state,'Lager')
+        state=deserialize(serialize(state))
+        updateUI(true)
+    }""")
+    assert ad.locator('strong').inner_text() == js('state.identity.companyName')
+    assert ad.locator('span').all_inner_texts() == ['Lager', 'Verpackung']
+    select_language(page, 'en')
+    assert ad.locator('b').inner_text() == 'Job openings'
+    assert ad.locator('span').all_inner_texts() == ['Warehouse', 'Packing']
+    select_language(page, 'de')
+
+    # Replies appear in the existing inbox. Only the original job adverts stay in the archive.
+    js('state.time=MONTH;monthEnd(state);readPaper(1);updateUI(true)')
     serial, name = js('[state.applicants[3].serial,state.applicants[3].name]')
-    target = paper.locator(f'[data-action="showApplicant:{serial}"]')
+    assert name not in paper.inner_text() and 'Bewerbungen' not in paper.inner_text()
+    assert not ad.count() and not paper.locator('[data-action^="showApplicant:"]').count()
+    target = page.locator(f'#notifications [data-applicant="{serial}"]')
     assert name in target.inner_text() and 'Lager' in target.inner_text()
-    assert target.evaluate('btn=>buttonHelp(btn)')
+    assert target.locator('.notice-link').get_attribute('aria-description')
 
     # A previous rejection shifts every index. A link must still focus the original application.
     js("state.applicants.shift();updateUI(true)")
-    target.click()
+    target.locator('.notice-link').click()
     letter = inbox.locator('.letter:focus')
     assert name in letter.inner_text() and letter.locator('[data-action="hire:2"]').is_visible()
-    assert js('state.applicants.length===3')
+    assert js('state.applicants.length===4')
     letter.locator('[data-action="reject:2"]').click()
     page.keyboard.press('Escape')
-    assert not target.count() and links.count() == 2
+    assert not target.count() and js('state.applicants.length===3')
 
-    # Last month's notice stays in the archive without linking to a replacement with the same index.
-    js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
-    assert js('issue===1') and not links.count()
-    paper.locator('.paper-post [data-action="panel:hire"]').click()
-    assert inbox.locator('.letter').count() == 3
+    js("state.time=2*MONTH;monthEnd(state);state=deserialize(serialize(state));readPaper(0);updateUI(true)")
+    assert js('issue===0') and ad.locator('span').all_inner_texts() == ['Lager', 'Verpackung']
+    assert not ad.locator('button').count() and name not in paper.inner_text()
+    assert js('state.applicants.length===3')
 
 
 def check(engine):

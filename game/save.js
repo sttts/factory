@@ -457,8 +457,8 @@ function validateState(s,fail) {
   validateBriefings(s,fail)
   validateLottery(s,fail)
   validateSafety(s,fail)
-  if(s.jobAds!==undefined&&(!Array.isArray(s.jobAds)||!s.jobAds.every(job=>jobs.includes(job))||
-     new Set(s.jobAds).size!==s.jobAds.length)) fail()
+  const validAds=ads=>ads===undefined||(Array.isArray(ads)&&ads.every(job=>jobs.includes(job))&&new Set(ads).size===ads.length)
+  if(!validAds(s.jobAds)) fail()
   const validStory=id=>Number.isInteger(id)&&id>=0&&id<interviewCount
   for(const history of [s.interviews,s.letterHistory]) {
     if(history!==undefined&&(!Array.isArray(history)||history.length>=interviewCount||
@@ -537,6 +537,7 @@ function validateState(s,fail) {
   const technique=id=>Number.isInteger(id)&&id>=0&&id<techniques.length
   validateBriefs(s,fail)
   for(const n of s.news) {
+    if(!validAds(n.jobAds)) fail()
     if(n.postcard!==undefined&&!staffLetters.includes(n.postcard)) fail()
     validateIdentity(n.identity,fail)
     validateColumn(n,fail)

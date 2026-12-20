@@ -424,9 +424,7 @@ function showNotice(card,item) {
   const unlocked=item.source?.retrofits&&!item.key.startsWith('launch:')&&machineOfferCount(state,item.source.retrofits)
   card.item=item
   if(card.reading) holdNotice(card,true)
-  const compact=innerWidth<390&&!!(item.letters||item.applicant)
-  if(card.unlocked===unlocked&&card.language===language&&card.compact===compact&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
-  card.compact=compact
+  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
   card.unlocked=unlocked
   card.language=language
   const {text,level,panel}=item
@@ -435,17 +433,18 @@ function showNotice(card,item) {
   if(item.events||bill) row.dataset.view=item.key
   row.classList.toggle('jam',item.jam===true)
   alertLevel(row,level)
-  const translated=item.letters?tr(item.letters+(compact?' Bewerbungen ohne Anzeige':' neue Initiativbewerbungen')):tr(text)
+  const translated=item.letters?tr(item.letters+' neue Initiativbewerbungen'):tr(text)
   if(item.applicant) {
     const w=item.applicant
-    label.innerHTML='<strong><bdi></bdi><time class="reply-days"></time></strong><small>'+properName(w.name)+skillStar.repeat(Math.min(5,w.ability))+'</small>'
-    label.querySelector('bdi').textContent=tr(w.job)
+    row.dataset.applicant=w.serial
+    label.innerHTML='<strong></strong><small>'+properName(w.name)+skillStar.repeat(Math.min(5,w.ability))+'</small>'
+    label.querySelector('strong').textContent=tr(w.job)
   } else if((bill||item.key==='briefing')&&translated.includes('\n')) {
     const [headline,detail]=translated.split('\n')
     if(!label.firstElementChild) label.innerHTML=bill?'<strong></strong><small></small>':'<strong></strong><em></em>'
     setLabel(label.firstChild,headline)
     setLabel(label.lastChild,detail)
-  } else setLabel(label,translated)
+  } else setLabel(label,item.letters?translated.replace('Initiativbewerbungen','Initiativ\u00adbewerbungen'):translated)
   if(!panel) return
   const button=row.querySelector('.notice-link'),close=card.querySelector('.clear-notice')
   close.hidden=level==='critical'
@@ -471,11 +470,12 @@ function showNotice(card,item) {
     setLabel(label,tr('Serienreif')+' · '+tr(products[id].name))
   } else {
     button.dataset.panel=unlocked?'labMachines':panel
-    button.dataset.caption=unlocked?tr('Maschinen')+' ('+unlocked+')':tr(item.applicant?'Bewerbung':noticeCaptions[panel]||titles[panel])
+    const caption=item.applicant?'Bewerbung':item.letters?'Öffnen':noticeCaptions[panel]||titles[panel]
+    button.dataset.caption=unlocked?tr('Maschinen')+' ('+unlocked+')':tr(caption)
   }
   button.setAttribute('aria-label',button.dataset.caption)
   button.setAttribute('aria-description',unlocked?tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'):item.applicant?translated:label.textContent)
-  setLabel(button.querySelector('i'),compact?tr(item.applicant?'Brief':'Post'):button.dataset.caption)
+  setLabel(button.querySelector('i'),button.dataset.caption)
 }
 
 // A location only moves the camera. The adjacent shortcut owns navigation or payment.
@@ -672,11 +672,6 @@ function showNoticeTime(row,s,period,digest) {
   const bar=row.clock
   const {left,duration}=digest?{left:Math.max(0,digest.until-(digest.held??readingNow()))/1000,duration:readingTime.opportunity/1000}:
     dealTiming(s,period.end,period.start)
-  const time=row.querySelector('.reply-days')
-  if(time) {
-    const days=Math.max(0,Math.ceil(period.end-s.time))
-    setLabel(time,tr(days+(row.closest('.memo')?.compact?' T.':days===1?' Tag':' Tage')))
-  }
   const percent=Math.ceil(1000*left/duration)/10
   if(bar.percent!==percent) {
     bar.style.setProperty('--remaining',percent+'%')

@@ -160,14 +160,15 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice span :is(strong,em,small) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
 .notice small { font-size:12px; font-variant-numeric:tabular-nums }
 .notice:has([data-panel=hire]) span { font-size:12px }
-.notice span :is(strong,small):has(bdi) { display:flex; align-items:center }
+.notice[data-applicant] small { display:flex; align-items:center }
 .notice span bdi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-right:3px }
 .notice small svg { flex:none; width:12px; height:12px }
-.notice time { flex:none; font-weight:400; font-variant-numeric:tabular-nums }
-.notice time::before { content:"· " }
+@media (max-width:389px) {
+  .notice:has([data-panel=hire]) { gap:3px; padding-left:3px }
+  .notice-link[data-panel=hire] { max-width:none; padding-inline:3px; gap:1px; font-size:11px }
+}
 @media (max-width:355px) {
   .notice:has([data-panel=hire]) :is(span,small) { font-size:11px }
-  .notice-link[data-panel=hire] { padding-inline:2px; gap:1px }
   .notice small svg { width:10px; height:10px }
 }
 .notice em { font:italic 11.5px/1.28 "Trebuchet MS",sans-serif; letter-spacing:-.12px }
@@ -285,7 +286,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   clear:both; display:flex; align-items:center; gap:7px;
   font:700 13px/1.25 "Trebuchet MS",system-ui,sans-serif; color:var(--signal);
 }
-.reply-time time { order:1; white-space:nowrap; font-variant-numeric:tabular-nums }
 .reply-time .notice-time { position:static; flex:1; min-width:20px; height:5px }
 .hire-pay {
   clear:both; margin:10px 0 9px; border:1px solid #85b4a1; border-radius:6px;
@@ -387,10 +387,8 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .paper .news-columns h4 { border-block: 1px solid; font: bold 18px Georgia,serif; padding: 4px 0; margin: 0 0 7px }
 .news-columns .official,.news-columns .mug { float: right; width: 58px; margin: 1px 0 3px 8px; filter: grayscale(1) sepia(.35); mix-blend-mode: multiply }
 .news-columns aside { display: flow-root; border-top: 1px solid; padding-block: 5px }
-.paper-post { clear:both; margin-block:10px }
-.paper-post button { display:flex; align-items:baseline; justify-content:space-between; gap:5px; width:100%; margin-top:4px; text-align:left }
-.paper-post button span { font-weight:normal; font-style:italic; text-align:right }
-.paper-post button span::after { content:" ↗" }
+.paper-vacancies { clear:both; text-align:center }
+.paper-vacancies strong { display:block; margin-top:4px; font-size:17px }
 .cup-final { display:flow-root; margin:11px 0; padding-bottom:7px; border-bottom:3px double }
 .cup-final svg { float:left; width:45px; margin:1px 9px 5px 0; transform:rotate(-13deg) }
 .cup-final strong { display:inline-block; padding:0 6px; background:#392e22; color:#fff1cf; font:900 19px Georgia,serif }

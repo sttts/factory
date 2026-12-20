@@ -429,7 +429,7 @@ function openPanel(id,subject) {
   if(id==='career') revealCareer(win,subject)
 }
 
-// A paper link and a notification both lead to the same letter, even after other people have left.
+// A workstation and a notification lead to the same letter, even after other people have left.
 function showApplicant(serial) {
   if(serial!=null&&!state.applicants.some(w=>w.serial===serial)) return
   openPanel('hire')

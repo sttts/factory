@@ -538,17 +538,14 @@ function worldColumn(month) {
     paragraph(text)+'</section>'
 }
 
-// Link the applications that arrived with this edition. An inbox index may now belong to someone else.
+// The current edition carries open adverts. Old issues keep their own vacancies, never the replies.
 function paperStories(s,n,previous) {
-  const application=text=>/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text)
-  const notice=n.stories.find(application)
-  const print=text=>noticeTrends(text,previous?.stories)
-  const stories=n.stories.filter(text=>!application(text)).map(text=>paragraph(print(text))).join('')
-  const letters=s.applicants.filter(w=>w.joined===n.month)
-  if(!notice&&!letters.length) return stories
-  const links=letters.map(w=>button(properName(w.name)+'<span>'+w.job+'</span>','showApplicant:'+w.serial))
-  return stories+'<section class="paper-post"><h4>'+(notice?print(notice):'Bewerbungspost')+'</h4>'+
-    (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
+  const stories=n.stories.filter(text=>!/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text))
+    .map(text=>paragraph(noticeTrends(text,previous?.stories))).join('')
+  const ads=n.month===s.month?s.jobAds:n.jobAds
+  if(!ads?.length) return stories
+  return stories+'<section class="classified paper-vacancies"><b>Stellenangebote</b><strong>'+companyLabel(n.identity)+'</strong>'+
+    '<p>'+ads.map(job=>'<span>'+job+'</span>').join(' · ')+'</p></section>'
 }
 
 function paperHeading(month,extra,paused) {
@@ -801,7 +798,7 @@ function hiringNeeds(s) {
 
 function withdrawalSlip(w) {
   return '<div class="letter withdrawn" role="status"><b>'+properName(w.name)+'</b>'+
-    paragraph('Bewerbung zurückgezogen. 30 Tage ohne Antwort.')+'</div>'
+    paragraph('Bewerbung zurückgezogen.')+'</div>'
 }
 
 // Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
@@ -822,7 +819,7 @@ function applicationGroups(s,current,full) {
     const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
     seen.add(body)
     const card='<div class="letter" data-applicant="'+w.serial+'">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
-      (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist<time class="reply-days"></time></div>':'')+
+      (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist</div>':'')+
       applicationPay(s,w,full?null:current)+
       interviewPanel(w)+
       group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
