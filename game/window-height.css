@@ -62,7 +62,7 @@
   #notifications + #windows .window:last-child:not(.map-tool,.map-preview,.flow-view,.plant,.lost,.reading-large) {
     --sheet-top:max(4px,var(--reading-top,0px));
     top:var(--sheet-top); bottom:auto;
-    max-width:calc(100% - var(--tools-edge) - var(--dock-gap,0px) - 12px);
+    max-width:calc(100% - var(--sheet-inset,var(--tools-edge)) - var(--dock-gap,0px) - 12px);
     max-height:calc(100% - var(--sheet-top) - 55px + var(--zoom-gain));
   }
   #windows .window > .title > span {
@@ -73,6 +73,13 @@
   #windows .window.reading-large:last-child,#supplierMenu.reading-large {
     position:fixed; z-index:18; inset:0!important; margin:0!important; width:100vw!important;
     height:100dvh!important; max-height:none!important; max-width:none!important;
+  }
+}
+
+/* On narrow phones a reading window can overlap the left rail. Keep the entrances exposed for map tasks. */
+@media (max-width:460px) {
+  #windows .reading-window:not(.guide,.groupDesk,.region,.land,.district,.water,.rail,.overlays,.constraints,.fleet) {
+    --sheet-inset:0px;
   }
 }
 
