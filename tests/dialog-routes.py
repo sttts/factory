@@ -273,8 +273,8 @@ def check(engine, touch=False):
         assert js("state.visit?.stage==='out'")
         clear()
 
-        # A queued lot unlocks routing, a second line unlocks the roster and a second plant enables transfers.
-        prepare_shared_lines(page)
+        # A compatible second line unlocks routing and the roster and a second plant enables transfers.
+        prepare_shared_lines(page, side=2)
         js('plantAt(state,1).owned=true;updateUI(true)')
         click('#counter')
         expect('order')

@@ -76,10 +76,10 @@
 .sales-flags { display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:5px; font-size:13px; color:#146043 }
 .catalogSheet summary .margin { display:inline-block; width:90%; vertical-align:middle }
 .order-links button { font-size:13px; padding:4px 5px }
-.window.order { width:min(475px,96vw) }
+.window.order { width:min(495px,96vw) }
 .order-tools[hidden] { display:none }
 .order .order-links { padding-inline:0 }
-.order .at-risk > span:first-of-type small:last-child { color:#a62718 }
+#orderRows .order-steps .meter { display:none }
 .order .content { scroll-padding-bottom:56px }
 .order-new { position:sticky; bottom:-10px; padding:7px 0; background:#fff0cd; z-index:1 }
 .order-new button { width:100%; min-height:38px; gap:6px }
@@ -175,8 +175,9 @@
 .window :is(.shift-warning,.shift-good) { font-size:14px; font-weight:700; color:#8d3f0b; margin:8px 0 }
 .window .shift-good { color:#045e51 }
 .order-routing:not(:empty) { grid-column:1/-1; justify-content:space-between; padding:5px 7px; border-top:1px dashed #b49b6a; font-size:13px }
-.order-routing span:first-child { flex:1 }
-.window .order-routing button { font-size:13px }
+.order-routing span:first-child { flex:1 1 124px }
+.order-routing .late { color:#a62718 }
+.window .order-routing button { margin-left:auto; font-size:13px }
 .lane-tag,.lane-grid span {
   display:inline-grid; place-items:center; min-width:25px; padding:0 3px; height:25px; font:bold 14px/1 "Trebuchet MS",system-ui,sans-serif;
   color:#fff; vertical-align:middle; border-radius:6px; border:1.5px solid var(--ink); background:var(--lane);
@@ -208,3 +209,73 @@
 }
 .window .shift-modes button[aria-pressed=true] { background:#145266; color:#fff }
 .window .lane-popup footer button { border-radius:5px; border:2px solid var(--ink); padding:4px 10px }
+
+/* The book and the unconfirmed line choice share a calendar, including idle time before the next lot. */
+.window.lineOrder { width:min(495px,96vw) }
+.lineOrder .shift-modes button { gap:5px }
+.order-plan[open]:not([hidden]) ~ #orderRows .lot-assumption { display:none }
+.order .content > .order-plan,.lineOrder .order-plan {
+  margin:2px 0 8px; padding:0 3px; border-block:1px solid #c69860; background:#fff6dc; font-size:14px
+}
+.order-plan > b,.order .order-plan > summary { display:flex; align-items:center; gap:5px; flex-wrap:wrap; padding-block:6px; color:#155951 }
+.order-plan > summary::-webkit-details-marker { display:none }
+.order-plan > summary::before { content:'▸' }
+.order-plan[open] > summary::before { content:'▾' }
+.order-plan > :is(b,summary) span {
+  display:flex; align-items:center; margin-left:auto; gap:5px; color:#654a2e; font-weight:bold; font-size:12px
+}
+.order-plan svg { width:13px; height:15px; color:#151a20 }
+.plan-lane { display:grid; grid-template-columns:26px minmax(0,1fr); align-items:center; gap:5px; margin-bottom:6px }
+.plan-lane > b { text-align:center; color:#8f3019 }
+.plan-rail,.plan-pending { position:relative; display:flex; align-items:center; gap:4px; font-weight:bold; font-size:13px; color:#634b32 }
+.plan-rail {
+  min-height:29px; justify-content:center; border-radius:4px; background:#ebdcbf;
+  background-image:linear-gradient(to left,#a48a6947 1px,transparent 1px); background-size:25% 100%
+}
+.plan-slot,.plan-free { position:absolute; inset-block:0; container-type:inline-size }
+.plan-free { right:0; display:grid; place-items:center; overflow:hidden; font-size:12px }
+.plan-free span { white-space:nowrap; padding:0 3px; background:#ebdcbf }
+.plan-flag { position:absolute; width:2px; top:-3px; bottom:-3px; margin-left:-1px; background:#152e42; pointer-events:none }
+.order-plan .plan-lot {
+  display:flex; align-items:center; justify-content:center; position:relative; width:100%; height:100%; min-height:0;
+  padding:0; border-radius:4px; border:0; overflow:hidden; font-size:13px; font-weight:bold;
+  background:linear-gradient(#c9efff,#83c8e4); box-shadow:inset 0 -3px #14507440; color:#173c56
+}
+.order-plan .plan-lot.queued { background:repeating-linear-gradient(130deg,#dcefe9 0 5px,#fffff6 5px 10px); color:#075850 }
+.order-plan .plan-lot.late { color:#a5210a }
+.order-plan .plan-lot.queued.late { background:repeating-linear-gradient(130deg,#ffe2ae 0 5px,#fff4d8 5px 10px) }
+.order-plan .plan-lot.late::after { content:''; position:absolute; right:0; bottom:0; width:var(--late); height:4px; background:#c03516 }
+.order-plan .plan-lot.picked,.order-plan button.plan-lot:is(:hover,:focus-visible) { outline:2px solid var(--ink); outline-offset:-2px }
+.order-plan .plan-lot.dim { opacity:.52; filter:saturate(.6) }
+.plan-lot > span { display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; padding-bottom:2px }
+.plan-lot img { height:20px; width:20px; object-fit:contain; flex:none }
+.plan-lot em { display:none; font-style:normal }
+.plan-pending { flex-wrap:wrap }
+.plan-rail+.plan-pending { margin-top:3px }
+.order-plan .plan-pending .plan-lot { padding:4px; border:1px dashed #997654; height:auto; flex:1 1 130px; background:#fff3d4; color:#8f310d }
+.plan-advice { display:flex; align-items:center; gap:5px; color:#11604c; font-size:13px; font-weight:700; margin-block:7px }
+.plan-advice span { flex:1 1 125px }
+.plan-advice small { display:block; font-size:12px; margin-top:2px; color:#64462e }
+.window .plan-advice button { font-size:13px; padding:4px 8px; max-width:48% }
+.plan-advice.late,.plan-result.late { color:#a4250c }
+.order-plan .lot-stock { border-top:1px solid #d5ad76; margin:4px 0; padding:5px 0; font-size:12px; font-weight:650 }
+.plan-result { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px 6px; margin:5px 0; font-size:14px }
+.plan-result.early { color:#076754 }
+@container (max-width:112px) { .plan-free span { display:none } }
+@container (max-width:88px) { .plan-slot img { display:none } }
+@container (max-width:60px) {
+  .plan-slot b { display:none }
+  .plan-slot em { display:inline; font-size:11px }
+}
+@container (max-width:39px) {
+  .plan-slot em { display:none }
+  .plan-slot img { display:inline; width:min(20px,90cqi) }
+}
+@media (pointer:coarse) {
+  .order .order-plan > summary,.plan-rail,.window .order-routing button,.window .plan-advice button,.order-plan .plan-pending .plan-lot { min-height:42px }
+}
+@media (max-width:360px) {
+  .order-plan > :is(b,summary) span { font-size:11px }
+  .window.order .order-links { gap:3px }
+  .window.order .order-links button { font-size:12px; padding-inline:2px; text-wrap:balance }
+}

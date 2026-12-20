@@ -156,9 +156,6 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 #tip { width:max-content; max-width:min(420px,95vw); overflow-wrap:anywhere }
 #tip.truck-tip { width:min(386px,95vw); white-space:normal; padding:10px 12px; border:2px solid var(--ink); border-radius:8px; background:#fff6da }
 .order-truck:not([hidden]) { margin-bottom:8px; padding:8px; border:1px solid #bc9055; border-radius:6px; background:#fff6da }
-.order-load-meter { display:flex; background:#dfcaa7; height:7px; border-radius:3px; overflow:hidden; margin:4px 0 }
-.order-load-meter i { background:#178462 }
-.order-load-meter b { background:repeating-linear-gradient(130deg,#167b99 0 5px,#3e9ab4 5px 8px) }
 .truck-card { font-size:14px; line-height:1.2; color:var(--ink); font-variant-numeric:tabular-nums; container-type:inline-size }
 .truck-card .truck-title { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; font-size:16px }
 .truck-card .truck-title strong,.truck-card .truck-done,.truck-card .truck-reason { color:#086353 }

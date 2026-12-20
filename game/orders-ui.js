@@ -647,7 +647,9 @@ function updateTruckCard(el,load) {
 function orderBook() {
   const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
   return '<div class="order-truck" hidden></div><div class="order-tools" hidden>'+orderFilterInput('order-search')+
-    '<div class="order-links">'+tabs.join('')+'</div></div><div class="proposals"></div><div id="orderRows"></div>'+
+    '<div class="order-links">'+tabs.join('')+'</div></div>'+
+    '<details data-fold="load-plan" class="order-plan" hidden><summary>Verladeplan<span></span></summary><div></div></details>'+
+    '<div class="proposals"></div><div id="orderRows"></div>'+
     '<p class="order-empty" hidden></p>'+
     '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
     '<div class="order-new">'+button('<span aria-hidden="true">＋</span> Neue Aufträge','panel:product')+'</div>'
@@ -664,7 +666,7 @@ function orderFigures(s,o,plan) {
   const estimate=plan?orderCost(s,o,plan):null
   const gross=o.firstDrop?settlement(s,o,null).gross:(o.price??o.rate)*o.qty
   const profit=estimate?estimate.net:o.estimate?o.estimate.income-o.estimate.cost:null
-  const margin=profit===null||!gross?null:Math.round(100*profit/gross)
+  const margin=!Number.isFinite(profit)||!gross?null:Math.round(100*profit/gross)
   return {estimate,gross,profit,margin}
 }
 
@@ -674,9 +676,7 @@ function orderLoad(s,{order,stage}) {
   const truck=truckCargo(s,truckAge(s))
   const item=truck.items?.find(i=>order.lotId&&i.lotId===order.lotId)
   const now=item?.now||0,sent=hauled(order)-(truck.last?now:0)
-  const bar='<div class="order-load-meter" aria-hidden="true"><i style="width:'+100*sent/order.qty+
-    '%"></i><b style="width:'+100*now/order.qty+'%"></b></div>'
-  return '<div class="order-load">'+bar+row('Schon abgefahren',sent+' Stück')+row('Auf diesem Lkw',now+' Stück')+'</div>'
+  return '<div class="order-load">'+row('Schon abgefahren',sent+' Stück')+row('Auf diesem Lkw',now+' Stück')+'</div>'
 }
 
 function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
@@ -692,7 +692,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   if(line) {
     const pickup=stage==='pickup'
     return orderLoad(s,entry)+row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
-      (pickup&&o.hauled===undefined?meter(100*o.elapsed/9):charted?'':lotProgress(o,entry.done,true).plain)+value+
+      value+
       (charted?'':row('Liefertermin',o.spot?'Offen':dateAt(o.due)))+paragraph(payment)+
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
@@ -724,4 +724,148 @@ function updateOrderSection(el,text) {
   translateTree(el)
   for(const d of el.querySelectorAll('details')) d.open=folds.includes(d.dataset.fold)
   el.lastText=text
+}
+
+// Internal production has no sales serial. Give such a ticket a local key without changing the save.
+const internalTickets=new WeakMap()
+let internalTicket=0
+function orderKey(order) {
+  if(order.lotId!=null) return String(order.lotId)
+  if(!internalTickets.has(order)) internalTickets.set(order,'i'+(++internalTicket))
+  return internalTickets.get(order)
+}
+
+function plannedDates(lot) {
+  const {start,load,gap,risk}=lot.race
+  if(load==null) return tr(lot.plan.issue||'Termin offen')
+  const result=gap==null?tr('Ohne Lieferfrist'):risk==='tight'&&gap>0?tr('Frist gefährdet'):raceOutcome(gap)
+  return (start==null?'':tr('Beginn')+' '+lotDate(start)+' → ')+lotDate(load)+' · '+result
+}
+
+function loadingBlock(lot,selected,visible) {
+  const {entry:{order,stage},race:{start,load,due,risk},track}=lot
+  const key=orderKey(order),context=visible&&!visible.has(order)
+  const interactive=visible&&!context
+  const tag=interactive?'button':'span'
+  const action=interactive?' data-action="revealLot:'+key+'"':''
+  const classes=[stage,risk,context?'dim':'',selected===key?'picked':''].join(' ')
+  const label=lotLine(track)+' · '+order.qty+' × '+tr(products[order.product].name)+' · '+plannedDates(lot)+
+    (due==null?'':' · '+tr('Lieferfrist')+' '+lotDate(due))
+  const stamp=load==null?'? · '+tr('Termin offen'):lotDate(load)
+  const late=risk==='late'?100*Math.min(1,(load-due)/Math.max(1,load-start+1)):0
+  return '<'+tag+action+' data-show-lot="'+key+'" class="plan-lot '+classes+'" style="--late:'+late+'%"'+
+    ' title="'+label+'" aria-label="'+label+'"><span>'+sampleImage(order.product,false)+
+    '<b>'+stamp+'</b>'+(load==null?'':'<em>'+lotDate(load,true)+'</em>')+'</span></'+tag+'>'
+}
+
+function idleLine(s,id,today) {
+  const line=s.lines.find(l=>l.id===id)
+  const reason=routeIssue(s,line,line?.product??s.product)
+  if(reason) return tr(reason)
+  const ready=Math.floor(lineReadyAt(s,line))
+  return ready>today?tr('Ab {0} frei').replace('{0}',lotDate(ready)):tr('Frei')
+}
+
+// The contract marker sits at the end of the last allowed day, on the same axis for all lines.
+function loadingPlan(s,lots,selected,visible) {
+  const today=Math.floor(s.time)
+  const end=Math.max(today,...lots.map(({race})=>Math.max(race.load,race.due)))+1
+  const at=d=>100*Math.max(0,d-today)/(end-today)
+  const groups=new Map(lotGroups(lots))
+  const all=!visible||visible.size===lots.length
+  const lines=shiftLines(s).map(l=>l.id)
+  if(groups.has(null)) lines.push(null)
+  return lines.map(track=>{
+    const group=groups.get(track)||[]
+    const badge=track==null?'<b>?</b>':laneBadge(track)
+    const row=content=>'<div class="plan-lane">'+badge+'<div>'+content+'</div></div>'
+    if(all&&!group.length) return row('<div class="plan-rail">'+idleLine(s,track,today)+'</div>')
+
+    // Filtering keeps the earlier work that explains the wait without rescheduling any lot.
+    const last=all?group.length-1:group.findLastIndex(lot=>visible.has(lot.entry.order))
+    if(last<0) return ''
+    const lane=group.slice(0,last+1)
+    const dates=new Set(lane.map(lot=>lot.race.due).filter(d=>d!=null))
+    const marks=[...dates].map(d=>'<i class="plan-flag" style="left:'+at(d+1)+'%"></i>').join('')
+    const bars=[],unknown=[]
+    for(const [index,lot] of lane.entries()) {
+      const {start,load}=lot.race
+      const block=loadingBlock(lot,selected,visible)
+
+      // An unknown date must not fill a fictitious interval in the schedule.
+      if(start==null||load==null) unknown.push(block)
+      else {
+        const left=at(start),next=lane[index+1]?.race.start
+        const right=at(Math.min(next??end,load+1))
+        bars.push('<div class="plan-slot" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+block+'</div>')
+      }
+    }
+    const free=group.at(-1).plan.freeAt
+    if(!unknown.length&&last===group.length-1&&free!=null) {
+      const from=Math.floor(free)
+      const left=at(Math.max(from,lane.at(-1).race.load+1))
+      if(left<100) bars.push('<div class="plan-free" style="left:'+left+'%"><span>'+tr('Ab {0} frei').replace('{0}',lotDate(from))+'</span></div>')
+    }
+    const rail=bars.length?'<div class="plan-rail">'+marks+bars.join('')+'</div>':''
+    const pending=unknown.length?'<div class="plan-pending">'+(!rail?marks:'')+unknown.join('')+'</div>':''
+    return row(rail+pending)
+  }).join('')
+}
+
+function planCalendar(s,lots) {
+  const date=lots[0].race.due
+  const shared=date!=null&&lots.every(lot=>lot.race.due===date)
+  return tr('Heute')+' · '+lotDate(Math.floor(s.time))+(shared?' '+deliveryFlag()+lotDate(date):'')
+}
+
+// Only recompute a candidate for a waiting lot with another suitable line. Never change its reservation.
+function planAdvice(s,lots) {
+  const queued=lots.filter(lot=>lot.entry.stage==='queued')
+  queued.sort((a,b)=>(a.race.gap??Infinity)-(b.race.gap??Infinity))
+  if(s.lines.length) for(const lot of queued) {
+    const {entry:{order},track,race}=lot
+    let best
+    for(const {id,issue,load} of lot.plan.choices) {
+      // The earliest possible date rules out slower lines before pricing a complete alternative.
+      const limit=best?.day??race.load??Infinity
+      if(id===track||issue||load>=limit) continue
+      const plan=orderOutlook(s,null,{order,line:id}).get(order)
+      if(plan.track!==id||plan.issue||plan.load==null) continue
+      const day=Math.floor(plan.load)
+      if(day<limit) best={id,day}
+    }
+    if(!best) continue
+    const line=lineLabel(best.id)
+    const when=race.load==null?tr('Termin offen'):race.gap==null?lotDate(race.load):raceOutcome(race.gap)
+    const title=order.qty+' × '+tr(products[order.product].name)+' · '+when
+    const link=button(tr('{0} prüfen').replace('{0}',line)+' ›','chooseLane:'+orderKey(order)+','+best.id)
+    return '<div class="plan-advice '+race.risk+'"><span><b>'+title+'</b><small>'+
+      tr('{0} kann am {1} verladen.').replace('{0}',line).replace('{1}',lotDate(best.day))+'</small></span>'+link+'</div>'
+  }
+  const problem=lots.find(lot=>lot.race.risk==='late')||lots.find(lot=>lot.plan.issue||lot.plan.capability)||
+    lots.find(lot=>lot.race.risk==='tight')
+  if(!problem) return ''
+  const {plan,race,entry:{order}}=problem
+  const text=plan.issue||plan.capability||race.risk==='tight'&&race.gap>0&&'Frist gefährdet'
+  return '<div class="plan-advice late">⚠ '+tr(products[order.product].name)+' · '+
+    (text?tr(text):raceOutcome(race.gap))+'</div>'
+}
+
+function refreshLoadingPlan(win,s,lots,visible) {
+  const section=win.querySelector('.order-plan')
+  section.hidden=!visible.length||!s.lines.length&&!s.orderQueue.length
+  if(section.hidden) return
+  const calendar=section.querySelector('summary span')
+  updateOrderSection(calendar,planCalendar(s,lots))
+  if(!section.ontoggle) {
+    section.open=!!s.lines.length
+    section.ontoggle=()=>{
+      if(section.open&&section.isConnected) refreshOrders(win,state)
+    }
+  }
+  if(!section.open) return
+  const matches=new Set(visible.map(e=>e.order))
+  const selected=lots.filter(lot=>matches.has(lot.entry.order))
+  const bars=loadingPlan(s,lots,win.selectedLot,matches)
+  updateOrderSection(section.lastElementChild,bars+planAdvice(s,selected)+lotSupplies(lots))
 }

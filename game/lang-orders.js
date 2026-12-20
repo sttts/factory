@@ -237,3 +237,21 @@ Laufender Monat|This month|Mois en cours|Questo mese|Mes actual|今月|本月
 Arbeit|Work|Travail|Lavoro|Trabajo|作業|工作
 Weg|Walking|Marche|Spostamenti|Desplazamiento|移動|行走
 `)
+
+registerLocale(`
+1 Tag früher|1 day earlier|1 jour plus tôt|1 giorno prima|1 día antes|1日早い|提前1天
+{0} Tage früher|{0} days earlier|{0} jours plus tôt|{0} giorni prima|{0} días antes|{0}日早い|提前{0}天
+1 Tag später|1 day later|1 jour plus tard|1 giorno dopo|1 día después|1日遅い|推迟1天
+{0} Tage später|{0} days later|{0} jours plus tard|{0} giorni dopo|{0} días después|{0}日遅い|推迟{0}天
+Verladeplan|Loading schedule|Plan de chargement|Piano di carico|Plan de carga|積込予定|装货计划
+Ab {0} frei|Free from {0}|Libre dès le {0}|Libera dal {0}|Libre desde el {0}|{0}から空き|{0}起空闲
+{0} prüfen|Check {0}|Examiner {0}|Verifica {0}|Revisar {0}|{0}を確認|查看{0}
+{0} kann am {1} verladen.|{0} can load on {1}.|{0} peut charger le {1}.|{0} può caricare il {1}.|{0} puede cargar el {1}.|{0}なら{1}に積込可能です。|{0}可于{1}装货。
+{0} zuweisen|Assign {0}|Affecter à {0}|Assegna a {0}|Asignar a {0}|{0}に割り当て|分配至{0}
+Linie nicht verfügbar|Line unavailable|Ligne indisponible|Linea non disponibile|Línea no disponible|このラインは利用できません|产线不可用
+`)
+
+registerDialogHelp(`
+revealLot|Zeigt diesen Auftrag mit seinem Verladetermin im Auftragsbuch.|Show this order and its loading date in the order book.|Afficher la commande et sa date de chargement dans le carnet.|Mostra questo ordine e la data di carico nel registro.|Muestra el pedido y su fecha de carga en el libro de pedidos.|受注台帳でこの注文と積込日を表示します。|在订单簿中查看该订单和装货日期。
+orderLine|Öffnet die Produktionsübersicht dieser Linie mit dem Personaleinsatz.|Open the production overview and staffing for this line.|Voir la production et le personnel de cette ligne.|Mostra la produzione e il personale di questa linea.|Abre la vista de producción y el personal de esta línea.|このラインの生産概要と人員配置を表示します。|查看该产线的生产概况和人员安排。
+`)
