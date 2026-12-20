@@ -546,6 +546,9 @@ def check(engine):
             if(!orderRemodel(s,finishPlan(s,1).plan)) throw Error('install metal cell')
             for(let i=0;i<5000&&s.remodel;i++) tick(s)
             selectOrder(s,{...s.contracts[1],qty:48})
+            for(const w of s.workers) if(department(w)==='Verpackung') assignScope(s,w,{lines:[0]})
+            for(const w of s.applicants) w.job='Lager'
+            roster(s,mapOf(s))
             state=deserialize(serialize(s))
             updateUI(true)
         }""")
@@ -558,16 +561,41 @@ def check(engine):
         page.mouse.click(*point(2, -3))
         assert '2/2' in panel.inner_text() and 'Presse platzieren' not in panel.inner_text()
         assert '70 M' in panel.inner_text() and 'Werkzeugkästen' in panel.inner_text()
+        assert '48 × Werkzeugkästen' in panel.inner_text()
+        assert panel.locator('.plan-tools figcaption').all_text_contents() == ['Form- und Schneidlinie', 'Teilewagen', 'Packtisch']
+        assert panel.locator('.plan-team figcaption').all_text_contents() == ['Fertigung', 'Transport', 'Verpackung']
+        assert 'Karl · geteilt' in panel.locator('.plan-person').nth(1).inner_text()
+        assert 'Kraft fehlt' in panel.locator('.plan-person').last.inner_text()
+
+        # A vacancy icon and a wrapped machine name must not shift the other columns.
+        for row in ('.plan-tools', '.plan-team'):
+            for item in (':first-child', 'figcaption', 'strong'):
+                tops = panel.locator(f'{row} figure > {item}').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().top)')
+                assert len(tops) == 3 and max(tops) - min(tops) < 1, (row, item, tops)
+        assert 'Bei Baubeginn' in panel.inner_text() and 'Lohn bei Einstellung' in panel.inner_text()
         assert panel.locator('#orderPlan').text_content() == 'In Bauplan übernehmen'
         assert js("building==='bench' && !canRotate() && state.money===350.75 && !state.lines.length")
         capture('linked-bench')
         page.locator('#revisePlan').click()
         assert page.locator('#orderPlan').is_disabled() and js('canRotate()')
+        assert not panel.locator('.plan-team').count() and not js('state.jobAds?.length')
         page.mouse.click(*point(2, -3))
         page.locator('#orderPlan').click()
         assert js('floorPlan.result.cost===70 && worksite().lines[0].product===1 && !state.lines.length')
+        assert not js('state.jobAds?.length')
+        page.locator('[data-edit=discard]').click()
+        assert js('!floorPlan&&!state.lines.length&&!state.jobAds?.length&&state.money===350.75')
+        category('machines')
+        page.locator('#catalogue [data-plan=bench]').click()
+        js('focusPlan([2.5,-2.5,0],1.45)')
+        page.wait_for_function('!sceneDirty')
+        page.mouse.click(*point(2, -3))
+        page.locator('#orderPlan').click()
         order()
         assert js("state.money===280.75 && state.objects.length===2 && state.lines[0].product===1")
+        assert js("state.jobAds") == ['Verpackung']
+        assert js("state=deserialize(serialize(state));state.workers.length===9&&state.lines.length===1")
+        assert js("state.jobAds") == ['Verpackung']
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

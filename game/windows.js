@@ -786,21 +786,45 @@ function vacancyList(s) {
 
 // Include current shift cover in the inbox. Management still hires only for permanent vacancies.
 function hiringNeeds(s) {
-  const needed=new Set(duties.filter((job,i)=>s.posts[i]===null))
+  const needed=new Map()
+  const add=(job,o,line)=>{
+    if(!needed.has(job)) needed.set(job,[])
+    if(o) needed.get(job).push({o,line})
+  }
+  for(const [i,job] of duties.entries()) if(s.posts[i]===null) {
+    const o=i<2?activeStations(s)[i]:i===2?s.cart:i<=4?s.fittings[i-2]:null
+    add(job,o)
+  }
   for(const line of s.lines) {
     if(!line.points?.every(Boolean)) continue
-    lineJobs.forEach((job,i)=>{if(line.crew[i]==null) needed.add(job)})
+    lineJobs.forEach((job,i)=>{
+      if(line.crew[i]==null) add(job,i===0?lineMachine(s,line.id):i===1?lineBench(s,line.id):s.cart,line)
+    })
   }
   for(const o of s.objects) {
     if(o.stopped||o.buildUntil>s.time) continue
-    if(departments[o.type]&&o.status==='Personal fehlt') needed.add('Fertigung')
-    if(reliefTable(o)&&!reliefOperator(s,o)) needed.add('Verpackung')
+    if(departments[o.type]&&o.status==='Personal fehlt') add('Fertigung',o)
+    if(reliefTable(o)&&!reliefOperator(s,o)) add('Verpackung',o)
   }
   return needed
 }
 
+// A trade can be open at several places. Keep the exact source while it is still an open post.
+function applicationSource(s,win,machine,applicant) {
+  const d=stationData(s,machine)
+  const o=win.stationTab==='staff'?stationTeam(s,d,win).station:crewStation(s,d,applicant.job)
+  return {o,line:d.line,serial:applicant.serial}
+}
+function applicationPlace(s,w,posts,source) {
+  if(!posts?.length) return ''
+  const post=source?.serial===w.serial?posts.find(p=>p.o===source.o&&p.line===source.line):
+    posts.length===1?posts[0]:null
+  if(!post) return ''
+  return '<div class="crew-place" translate="no">'+tr(w.job)+' · '+postDescription(s,post.o,post.line)+'</div>'
+}
+
 // Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
-function applicationGroups(s,current,full) {
+function applicationGroups(s,current,full,source) {
   if(!s.applicants.length) return paragraph('Neue Post zum Monatswechsel.')
   const needed=hiringNeeds(s)
   const matches=new Map(),other=[],seen=new Set()
@@ -810,7 +834,8 @@ function applicationGroups(s,current,full) {
     const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
     const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
     seen.add(body)
-    const card='<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
+    const card='<div class="letter" data-candidate="'+w.serial+'">'+applicationPlace(s,w,needed.get(w.job),source)+
+      personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
       applicationPay(s,w,full?null:current)+
       interviewPanel(w)+
       group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
@@ -838,7 +863,7 @@ function mailPanel(s,win={}) {
   return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
     (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+vacancyList(s)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
-    applicationGroups(s,current,full)+routineOffer(s,'staff')
+    applicationGroups(s,current,full,win.hiringSource)+routineOffer(s,'staff')
 }
 
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
@@ -1332,11 +1357,15 @@ function alertLevel(el,level) {
 
 function refreshPanel(win) {
   if(win.classList.contains('stowed')||win===pressedPanel||win.querySelector('.catalog-search input:focus')) return
-  // Restore once the inspector and any comparison controls reach their final height.
-  if(win.inspectionTop!==undefined) {
+  refreshPanelContent(win)
+
+  // The flow legend disappears behind a child window. Restore scroll only after it has returned.
+  if(win.inspectionTop!==undefined&&win===panels.lastElementChild) {
     win.querySelector('.content').scrollTop=win.inspectionTop
     delete win.inspectionTop
   }
+}
+function refreshPanelContent(win) {
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
   if(win.dataset.kind==='object'&&win.owner!==state&&state.objects.includes(selected)) {
     if(win.pinned) return win.remove()
