@@ -538,17 +538,14 @@ function worldColumn(month) {
     paragraph(text)+'</section>'
 }
 
-// Link the applications that arrived with this edition. An inbox index may now belong to someone else.
+// The current edition carries open adverts. Old issues keep their own vacancies, never the replies.
 function paperStories(s,n,previous) {
-  const application=text=>/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text)
-  const notice=n.stories.find(application)
-  const print=text=>noticeTrends(text,previous?.stories)
-  const stories=n.stories.filter(text=>!application(text)).map(text=>paragraph(print(text))).join('')
-  const letters=s.applicants.filter(w=>w.joined===n.month)
-  if(!notice&&!letters.length) return stories
-  const links=letters.map(w=>button(properName(w.name)+'<span>'+w.job+'</span>','showApplicant:'+w.serial))
-  return stories+'<section class="paper-post"><h4>'+(notice?print(notice):'Bewerbungspost')+'</h4>'+
-    (links.length?links.join(''):link('Bewerbungspost · Heute','hire'))+'</section>'
+  const stories=n.stories.filter(text=>!/^\d+ neue Bewerbungen$|^Neue Bewerbung · /.test(text))
+    .map(text=>paragraph(noticeTrends(text,previous?.stories))).join('')
+  const ads=n.month===s.month?s.jobAds:n.jobAds
+  if(!ads?.length) return stories
+  return stories+'<section class="classified paper-vacancies"><b>Stellenangebote</b><strong>'+companyLabel(n.identity)+'</strong>'+
+    '<p>'+ads.map(job=>'<span>'+job+'</span>').join(' · ')+'</p></section>'
 }
 
 function paperHeading(month,extra,paused) {
@@ -809,6 +806,11 @@ function hiringNeeds(s) {
   return needed
 }
 
+function withdrawalSlip(w) {
+  return '<div class="letter withdrawn" role="status"><b>'+properName(w.name)+'</b>'+
+    paragraph('Bewerbung zurückgezogen.')+'</div>'
+}
+
 // A trade can be open at several places. Keep the exact source while it is still an open post.
 function applicationSource(s,win,machine,applicant) {
   const d=stationData(s,machine)
@@ -827,6 +829,13 @@ function applicationPlace(s,w,posts,source) {
 function applicationGroups(s,current,full,source) {
   const needed=hiringNeeds(s)
   const matches=new Map(),other=[],seen=new Set()
+  function add(job,card) {
+    if(!matches.has(job)) matches.set(job,[])
+    matches.get(job).push(card)
+  }
+
+  // Keep the withdrawal visible in this visit, without leaving any controls for a replacement.
+  for(const w of withdrawnPost.get(s)||[]) add(w.job,withdrawalSlip(w))
   s.applicants.forEach((w,i)=>{
     const letter=application(w)
     const unique=!seen.has(letter)
@@ -835,22 +844,32 @@ function applicationGroups(s,current,full,source) {
     seen.add(body)
     const card='<div class="letter" data-candidate="'+w.serial+'">'+applicationPlace(s,w,needed.get(w.job),source)+
       personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
+      (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist</div>':'')+
       applicationPay(s,w,full?null:current)+
       interviewPanel(w)+
       group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
 
     // A reply to a posted job remains a reply after the advert itself expires.
     if(!needed.has(w.job)&&!w.advertised) return other.push(card)
-    if(!matches.has(w.job)) matches.set(w.job,[])
-    matches.get(w.job).push(card)
+    add(w.job,card)
   })
 
   // Count letters rather than trades. Keep the first section even while waiting for replies.
-  const replies=[...matches].map(([job,cards])=>
-    '<section class="hire-inbox"><h3>'+job+'</h3>'+cards.join('')+'</section>').join('')
+  const replies=[...matches].map(([job,cards])=>{
+    const advertised=!s.applicants.some(w=>w.job===job&&!w.advertised)
+    const source=advertised?'<span>Auf deine Ausschreibung</span> · ':''
+    return '<section class="hire-inbox"><div class="hire-trade">'+source+'<h3>'+job+'</h3></div>'+cards.join('')+'</section>'
+  }).join('')
   const count=s.applicants.length-other.length
   return panelFold('applications','Bewerbungen · '+count,replies,true)+
     (other.length?panelFold('spontaneous','Initiativbewerbungen · '+other.length,other.join('')):'')
+}
+
+// Update the same deadline as the shelf without rebuilding the letter or moving keyboard focus.
+function refreshReplyTimes(win) {
+  for(const row of win.querySelectorAll('.reply-time')) {
+    showNoticeTime(row,state,monthWindow(+row.dataset.month))
+  }
 }
 
 function mailPanel(s,win={}) {
@@ -880,6 +899,8 @@ function staffDossier(s,w,candidate=false) {
 function staffFilePreview(s,{serial,candidate}) {
   const w=(candidate?s.applicants:s.workers).find(p=>p.serial===serial)
   const back=button('‹ Zurück','fileBack')
+  const withdrawn=candidate&&withdrawnPost.get(s)?.find(p=>p.serial===serial)
+  if(withdrawn) return back+withdrawalSlip(withdrawn)
   if(!w) return back+paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
   const record=staffDossier(s,w,candidate)
   if(candidate) return back+record
@@ -1384,7 +1405,10 @@ function refreshPanelContent(win) {
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   const query=win.id==='win-product'?offerBooks.get(state).query:null
-  if(text===win.lastText&&(query===null||win.querySelector('.offer-filter input').value===query)) return
+  if(text===win.lastText&&(query===null||win.querySelector('.offer-filter input').value===query)) {
+    if(win.id==='win-hire') refreshReplyTimes(win)
+    return
+  }
   const content=win.querySelector('.content')
   // WebKit can reset the reading position while replacing open lists.
   const careerTop=win.id==='win-career'?content.scrollTop:null
@@ -1411,6 +1435,7 @@ function refreshPanelContent(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.id==='win-hire') refreshReplyTimes(win)
   if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)

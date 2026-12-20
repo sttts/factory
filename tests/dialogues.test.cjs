@@ -73,6 +73,50 @@ test('the open application tray stays stable without disturbing future random ev
   assert.deepEqual([...result],[3,true,true,true,true])
   assert.ok(model('const a=startShift(),b=startShift();readingPost.add(a);labourMonth(a);labourMonth(b);a.seed===b.seed'))
 })
+test('one personal reply per advert expires on payroll even when the open inbox keeps unsolicited letters',()=>{
+  const result=model(`
+    const s=startShift()
+    const events=[]
+    onBulletin=(_,event)=>{if(event.panel==='hire') events.push(event.key)}
+    s.jobAds=['Verpackung','Transport']
+    s.time=MONTH
+    monthEnd(s)
+    const [a,b]=s.applicants.filter(w=>w.advertised)
+    const original=s.applicants[0]
+    const separate=events.join(',')==='applicants,applicant:'+a.serial+',applicant:'+b.serial
+    a.noticeHidden=true
+    const saved=deserialize(serialize(s))
+    const hidden=saved.applicants.find(w=>w.serial===a.serial).noticeHidden
+    hire(saved,saved.applicants.findIndex(w=>w.serial===a.serial))
+    const worker=saved.workers.at(-1)
+    s.mailReply={serial:b.serial}
+    readingPost.add(s)
+    s.time=2*MONTH
+    monthEnd(s)
+    const closed=deserialize(serialize(s))
+    ;[separate,hidden,worker.serial===a.serial,!worker.advertised&&!worker.noticeHidden,s.applicants.length,
+      s.applicants[0]===original,withdrawnPost.get(s).length,!s.mailReply,closed.applicants.length,!withdrawnPost.has(closed)]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,3,true,2,true,3,true])
+})
+test('old saves drop only expired advertised letters and automatic HR keeps its quiet inbox',()=>{
+  const result=model(`
+    const s=startShift()
+    s.time=MONTH
+    s.month=1
+    s.applicants[0].advertised=true
+    const retained=s.applicants[1].serial
+    const loaded=deserialize(serialize(s))
+    const events=[]
+    onBulletin=(_,event)=>{if(event.panel==='hire') events.push(event.key)}
+    s.management={team:{production:1},units:{0:{modes:{staff:2}}}}
+    s.jobAds=['Forschung']
+    labourMonth(s)
+    ;[loaded.applicants.length,loaded.applicants[0].serial===retained,
+      events.length,s.applicants.filter(w=>w.advertised).length]
+  `)
+  assert.deepEqual([...result],[2,true,0,1])
+})
 test('immediate aid ends one stoppage exactly once and never overdraws the account',()=>{
   const result=model(`
     const s=startShift()

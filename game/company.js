@@ -224,6 +224,7 @@ function hire(s,index,automatic=false) {
   if(s.lost||s.workers.length>=staffLimit(s)||!s.applicants[index]) return false
   const p=s.applicants.splice(index,1)[0]
   delete p.advertised
+  delete p.noticeHidden
   p.joined=s.month
   s.workers.push(p)
   s.revision++
@@ -272,21 +273,44 @@ function finishNotice(s,w) {
   announce(s,w.name+' verlässt den Betrieb.','warning','crew','notice:'+w.serial)
 }
 
+// Replies arrive on the first day of a month and expire at the next payroll, even in an open tray.
+function withdrawApplications(s) {
+  const expired=s.applicants.filter(w=>w.advertised&&w.joined<s.month)
+  if(readingPost.has(s)) withdrawnPost.set(s,expired)
+  if(!expired.length) return
+  s.applicants=s.applicants.filter(w=>!expired.includes(w))
+  if(expired.some(w=>w.serial===s.mailReply?.serial)) delete s.mailReply
+}
+
+function applicationNotice(w) {
+  return {key:'applicant:'+w.serial,text:'Neue Bewerbung · '+w.job+' · '+w.name}
+}
+
 function labourMonth(s) {
   for(const w of s.workers.filter(w=>w.notice?.until<=s.month)) finishNotice(s,w)
 
-  // Keep the letters in place while they are being read, including at the end of the month.
+  // Keep unsolicited letters in place while they are being read. Draw the same candidates either way.
+  withdrawApplications(s)
   const next=[candidate(s),candidate(s),candidate(s)]
+  const notify=supervision(s,0,'staff')!==2
   if(!readingPost.has(s)||!s.applicants.length) {
     s.applicants=next
     delete s.mailReply
-    if(s.month&&!s.jobAds&&supervision(s,0,'staff')!==2) announce(s,next.length+' neue Bewerbungen','info','hire','applicants')
+    if(s.month&&notify) announce(s,next.length+' neue Bewerbungen','info','hire','applicants')
   }
 
-  // Append replies so the letter under the player's pointer keeps its index.
+  // Each reply is a separate decision, independent of the monthly digest.
   if(s.jobAds) {
-    for(const job of s.jobAds) s.applicants.push({...candidate(s),job,advertised:true})
-    if(supervision(s,0,'staff')!==2) announce(s,'Neue Bewerbung · '+s.jobAds.join(', '),'info','hire','applicants')
+    // Archive the outgoing edition's vacancies before replacing them with private replies.
+    if(s.news[0]?.month===s.month-1) s.news[0].jobAds=s.jobAds
+    for(const job of s.jobAds) {
+      const w={...candidate(s),job,advertised:true}
+      s.applicants.push(w)
+      if(notify) {
+        const {key,text}=applicationNotice(w)
+        announce(s,text,'info','hire',key)
+      }
+    }
     delete s.jobAds
   }
   s.mood=nextPayMood(s)

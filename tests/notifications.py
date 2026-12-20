@@ -386,6 +386,110 @@ def check_deadlines(page):
     assert not patent.count() and js('state.patents.cases.mpress.filed===6')
 
 
+def check_application_mail(page, touch=False):
+    js = page.evaluate
+    win = page.locator('#win-hire')
+    replies = page.locator('#notifications .memo:has([data-candidate])')
+    digest = page.locator('#notifications .memo:has([data-panel=hire]):not(:has([data-candidate]))')
+    serial, name = js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        setHints('off')
+        const s=state=startShift(state.identity)
+        s.applicants=[]
+        advertiseJob(s,'Transport')
+        advertiseJob(s,'Verpackung')
+        s.time=MONTH
+        monthEnd(s)
+        updateUI(true)
+        const w=s.applicants.at(-1)
+        return [w.serial,w.name]
+    }""")
+    assert replies.count() == 2 and digest.count() == 1
+    assert replies.locator('.clear-notice:visible').count() == 2
+    assert digest.locator('.clear-notice:visible').count() == 1
+    assert digest.locator('span').inner_text().replace('\u00ad', '') == '3 neue Initiativbewerbungen'
+    assert digest.locator('.notice-link i').inner_text() == 'Öffnen'
+    assert replies.first.locator('.notice-link i').inner_text() == 'Bewerbung'
+    assert replies.first.locator('strong').inner_text() == 'Verpackung'
+    assert name in replies.first.inner_text() and remaining(replies.first) == (100, '1:00')
+    assert replies.first.locator('[data-level=opportunity] small svg').count() == js('state.applicants.at(-1).ability')
+    if touch:
+        # A tap on the text has the same destination as the purple shortcut.
+        replies.first.locator('strong').tap()
+        assert win.locator('.letter:focus').get_attribute('data-candidate') == str(serial)
+        for width in (390, 360, 320):
+            page.set_viewport_size({'width': width, 'height': 820})
+            page.wait_for_function('camera.width===innerWidth')
+            for code in ('de', 'fr', 'en', 'it', 'es', 'ja', 'zh'):
+                js("code=>{languageChoice=code;updateLanguage();updateUI(true)}", code)
+                assert win.evaluate("""w=>{
+                    const r=w.getBoundingClientRect(),body=w.querySelector('.content')
+                    return r.left>=0 && r.right<=innerWidth && r.width>=innerWidth-18 &&
+                      r.left<$('#tools').getBoundingClientRect().right && body.scrollWidth<=body.clientWidth+1 &&
+                      !!w.querySelector('.reply-time [role=progressbar]')
+                }"""), (width, code)
+                assert page.locator('#notifications [data-panel=hire] i').evaluate_all("""labels=>labels.length===3 &&
+                    labels.every(i=>i.textContent===tr(i.closest('[data-candidate]')?'Bewerbung':'Öffnen') &&
+                      i.scrollWidth<=i.clientWidth+1)"""), (width, code)
+                assert digest.locator('span').evaluate('el=>el.scrollHeight<=el.clientHeight+1'), (width, code)
+                assert replies.first.evaluate("""card=>{
+                    const rect=sel=>card.querySelector(sel).getBoundingClientRect()
+                    return rect('strong').top>=rect('.notice').top && rect('small').bottom<rect('.notice-time').top &&
+                      rect('strong').right<=rect('button').left && rect('strong').width>0 && !card.querySelector('time')
+                }"""), (width, code)
+        js("languageChoice='de';updateLanguage()")
+        win.locator(f'[data-candidate="{serial}"] [data-action^="hire:"]').tap()
+        assert js('state.workers.at(-1).serial') == serial and replies.count() == 1
+        assert win.is_visible()
+        win.locator('.title [data-action=close]').tap()
+        assert js("$('#tools button').contains(document.elementFromPoint(25,$('#tools').getBoundingClientRect().top+22))")
+        page.set_viewport_size({'width': 390, 'height': 844})
+        return
+
+    # Only the monthly digest uses reading time. Hover pauses its clock, but cannot delay withdrawal.
+    digest.locator('button.notice-link').hover()
+    page.clock.fast_forward(61000)
+    assert digest.count() == 1
+    digest.locator('.notice-link').click()
+    assert win.locator('[data-fold=spontaneous][open] .letter:focus').count() == 1
+    page.mouse.move(2, 2)
+    page.clock.fast_forward(30000)
+    assert 40 < remaining(digest)[0] <= 50 and remaining(replies.first) == (100, '1:00')
+    page.clock.fast_forward(31000)
+    assert not digest.count() and replies.count() == 2
+    assert js('state.applicants.length') == 5
+
+    # Dismiss one alert and shift indices. Only the remaining personal alert returns on reload.
+    replies.last.locator('.clear-notice').click()
+    assert replies.count() == 1 and js('state.applicants.length') == 5
+    js("""()=>{
+        state.applicants.shift()
+        panels.replaceChildren()
+        state.time=1.5*MONTH
+        state=deserialize(serialize(state))
+        openPanel('hire')
+        $('#win-hire [data-fold=applications]').open=false
+        updateUI(true)
+    }""")
+    assert replies.count() == 1 and not digest.count() and remaining(replies.first) == (50, '0:30')
+    replies.first.locator('.notice-link').click()
+    letter = win.locator('[data-fold=applications][open] .letter:focus')
+    assert letter.get_attribute('data-candidate') == str(serial)
+    assert letter.locator('.reply-time').text_content() == 'Antwortfrist'
+    assert remaining(letter) == (50, '0:30')
+    assert win.count() == 1
+    replies.first.locator('span').hover()
+    js('state.time=2*MONTH;monthEnd(state);updateUI(true)')
+    assert not replies.count() and not win.locator('.reply-time').count()
+    assert '30 Tage' not in win.locator('[data-fold=applications]').inner_text()
+    assert name in win.locator('.withdrawn').filter(has_text=name).inner_text()
+    assert not win.locator('.withdrawn button').count() and js('state.applicants.length') == 2
+    win.locator('.title [data-action=close]').click()
+    js("openPanel('hire')")
+    assert not win.locator('.withdrawn').count()
+
+
 def game_page(browser, errors, touch=False):
     viewport = {'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 768}
     page = browser.new_page(viewport=viewport, locale='de-DE', has_touch=touch)
@@ -421,7 +525,7 @@ def check(engine):
         assert supplier.get_attribute('data-level') == 'critical'
         assert inspection.get_attribute('data-level') == 'warning'
         assert stack.locator('.notice:has([data-action="prepare:1"])').get_attribute('data-level') == 'opportunity'
-        assert 'Löhne' in stack.inner_text() and 'Bewerbungen' in stack.inner_text()
+        assert 'Löhne' in stack.inner_text() and '3 neue Initiativbewerbungen' in stack.inner_text().replace('\u00ad', '')
 
         check_action_column(stack)
         page.set_viewport_size({'width': 390, 'height': 844})
@@ -595,8 +699,11 @@ def check(engine):
         assert not stack.locator('.alarm').count() and 'behoben' not in stack.inner_text()
         check_deadlines(page)
         check_payments(page)
+        check_application_mail(page)
         page.close()
-        check_celebrations(game_page(browser, errors, touch=True))
+        phone = game_page(browser, errors, touch=True)
+        check_application_mail(phone, touch=True)
+        check_celebrations(phone)
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

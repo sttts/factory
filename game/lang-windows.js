@@ -16,6 +16,13 @@ Stelle ausgeschrieben|Job advertised|Offre publiée|Annuncio pubblicato|Vacante 
 Bewerbung ansehen|View application|Voir la candidature|Vedi candidatura|Ver candidatura|応募書類を見る|查看申请
 Initiativbewerbungen|Unsolicited applications|Candidatures spontanées|Candidature spontanee|Candidaturas espontáneas|自由応募|自荐申请
 Neue Bewerbung|New application|Nouvelle candidature|Nuova candidatura|Nueva candidatura|新しい応募|新申请
+Bewerbung|Application|Candidature|Candidatura|Solicitud|応募|申请
+{0} neue Initiativbewerbungen|{0} new unsolicited applications|{0} candidatures spontanées|{0} nuove candidature spontanee|{0} candidaturas espontáneas|新しい自由応募{0}件|{0}份新自荐申请
+Öffnen|Open|Ouvrir|Apri|Abrir|開く|打开
+Stellenangebote|Job openings|Offres d’emploi|Offerte di lavoro|Ofertas de empleo|求人情報|招聘启事
+Auf deine Ausschreibung|In reply to your ad|En réponse à ton annonce|In risposta al tuo annuncio|En respuesta a tu oferta|求人への応募|应聘你的职位
+Antwortfrist|Reply deadline|Délai de réponse|Tempo per rispondere|Plazo de respuesta|回答期限|答复期限
+Bewerbung zurückgezogen.|Application withdrawn.|Candidature retirée.|Candidatura ritirata.|Solicitud retirada.|応募は取り下げられました。|申请已撤回。
 Zurück|Back|Retour|Indietro|Volver|戻る|返回
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向
 Stammwerk|Main plant|Usine principale|Stabilimento principale|Fábrica principal|本工場|总厂

@@ -53,8 +53,9 @@ function closePlantMonth(s,billsPending=false) {
   return s.history[0]
 }
 
-// An open tray keeps the actual applications in place. It never advances the random sequence.
+// Only an open tray shows the withdrawal slip. It never travels in a save.
 const readingPost=new WeakSet()
+const withdrawnPost=new WeakMap()
 
 // Archive order is part of the save format. A former trade need not be the job applied for.
 const previousTrades=[

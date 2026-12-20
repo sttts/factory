@@ -52,13 +52,12 @@ function freshSource(list,match,key,spoken,start=0) {
   return oldest
 }
 
-// Keep numerical comparisons and links to the original applications. Events have their own reporting
-// in the headline, local column or chronicle. Never print an alert such as "details in the paper".
+// Keep comparable accounts in print. Replies to job ads belong in the personnel office.
 function paperNotices(s) {
   const printed=new Set()
   for(const {text,time} of s.messages) {
     if(time<=(s.month-1)*MONTH) break
-    if(/^(?:Löhne · |Steuern · |\d+ neue Bewerbungen$|Neue Bewerbung · )/.test(text)) printed.add(text)
+    if(/^(Löhne|Steuern) · /.test(text)) printed.add(text)
   }
   return [...printed].slice(0,3)
 }

@@ -436,6 +436,22 @@ function openPanel(id,subject) {
   if(id==='career') revealCareer(win,subject)
 }
 
+// A workstation and a notification lead to the same letter, even after other people have left.
+function showApplicant(serial,win) {
+  const applicant=serial==null?null:state.applicants.find(w=>w.serial===serial)
+  if(serial!=null&&!applicant) return
+  const machine=inspectedMachine(state,win)
+  openPanel('hire',machine&&applicationSource(state,win,machine,applicant))
+  const letter=serial==null?$('#win-hire [data-fold=spontaneous] [data-candidate]')||$('#win-hire [data-candidate]:not(:has(.reply-time))'):
+    $('#win-hire [data-candidate="'+serial+'"]')
+  if(!letter) return
+  letter.closest('details').open=true
+  letter.tabIndex=-1
+  letter.focus({preventScroll:true})
+  const tall=letter.offsetHeight>letter.closest('.content').clientHeight
+  letter.scrollIntoView({block:tall?'start':'center',inline:'nearest'})
+}
+
 function act(win,action) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
@@ -697,23 +713,7 @@ function act(win,action) {
     case 'nextStaff': staffPage++; break
     case 'prevStaff': staffPage--; break
     case 'advertiseJob': advertiseJob(s,arg); break
-    case 'showApplicant': {
-      // The inbox may have changed since the machine window was drawn. Follow the person by serial.
-      const index=s.applicants.findIndex(w=>w.serial===n)
-      if(index<0) break
-      const machine=inspectedMachine(s,win)
-      const source=machine&&applicationSource(s,win,machine,s.applicants[index])
-      openPanel('hire',source)
-      const letter=$('#win-hire [data-action="hire:'+index+'"]')?.closest('.letter')
-      if(letter) {
-        const fold=letter.closest('details')
-        if(fold) fold.open=true
-        letter.tabIndex=-1
-        letter.focus({preventScroll:true})
-        letter.scrollIntoView({block:'center',inline:'nearest'})
-      }
-      break
-    }
+    case 'showApplicant': showApplicant(n,win); break
     case 'hire':
       if(hire(s,n)) delete win.hireReceipt
       roster(s,mapOf(s))
@@ -959,7 +959,7 @@ function updateUI(force=false) {
   updateTools()
   updateNotices(state,report)
   arrangeDesk()
-  if(!$('#win-hire')) readingPost.delete(state)
+  if(!$('#win-hire')&&readingPost.delete(state)) withdrawnPost.delete(state)
   if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
@@ -995,6 +995,8 @@ document.addEventListener('click',e=>{
   if (btn.dataset.panel) openPanel(btn.dataset.panel,btn.dataset.view)
   if (btn.dataset.action) {
     const win=btn.closest('.window')
+
+    // The payroll tick can fall between pointer-down and release, while panel refresh is suspended.
     const letter=btn.closest('[data-candidate]')
     if(letter&&/^(hire|counter|reject):/.test(btn.dataset.action)) {
       const index=Number(btn.dataset.action.split(':')[1])
