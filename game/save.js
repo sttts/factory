@@ -279,6 +279,9 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
 
+  // Older saves could keep a reply indefinitely while the hiring window was open.
+  withdrawApplications(data.state)
+
   // An incomplete diagnostic trail must never cost the player their company.
   const log=data.state.diagnosticLog
   if(log!==undefined&&(!Array.isArray(log)||log.length>factoryLogLimit||log.some(row=>

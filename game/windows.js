@@ -799,33 +799,55 @@ function hiringNeeds(s) {
   return needed
 }
 
+function withdrawalSlip(w) {
+  return '<div class="letter withdrawn" role="status"><b>'+properName(w.name)+'</b>'+
+    paragraph('Bewerbung zurückgezogen. 30 Tage ohne Antwort.')+'</div>'
+}
+
 // Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
 function applicationGroups(s,current,full) {
   const needed=hiringNeeds(s)
   const matches=new Map(),other=[],seen=new Set()
+  function add(job,card) {
+    if(!matches.has(job)) matches.set(job,[])
+    matches.get(job).push(card)
+  }
+
+  // Keep the withdrawal visible in this visit, without leaving any controls for a replacement.
+  for(const w of withdrawnPost.get(s)||[]) add(w.job,withdrawalSlip(w))
   s.applicants.forEach((w,i)=>{
     const letter=application(w)
     const unique=!seen.has(letter)
     const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
     const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
     seen.add(body)
-    const card='<div class="letter">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
+    const card='<div class="letter" data-applicant="'+w.serial+'">'+personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
+      (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist<time class="reply-days"></time></div>':'')+
       applicationPay(s,w,full?null:current)+
       interviewPanel(w)+
       group(button('Einstellen','hire:'+i,full),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Absage','reject:'+i))+'</div>'
 
     // A reply to a posted job remains a reply after the advert itself expires.
     if(!needed.has(w.job)&&!w.advertised) return other.push(card)
-    if(!matches.has(w.job)) matches.set(w.job,[])
-    matches.get(w.job).push(card)
+    add(w.job,card)
   })
 
   // Count letters rather than trades. Keep the first section even while waiting for replies.
-  const replies=[...matches].map(([job,cards])=>
-    '<section class="hire-inbox"><h3>'+job+'</h3>'+cards.join('')+'</section>').join('')
+  const replies=[...matches].map(([job,cards])=>{
+    const advertised=!s.applicants.some(w=>w.job===job&&!w.advertised)
+    const source=advertised?'<span>Auf deine Ausschreibung</span> · ':''
+    return '<section class="hire-inbox"><div class="hire-trade">'+source+'<h3>'+job+'</h3></div>'+cards.join('')+'</section>'
+  }).join('')
   const count=s.applicants.length-other.length
   return panelFold('applications','Bewerbungen · '+count,replies,true)+
     (other.length?panelFold('spontaneous','Initiativbewerbungen · '+other.length,other.join('')):'')
+}
+
+// Update the same deadline as the shelf without rebuilding the letter or moving keyboard focus.
+function refreshReplyTimes(win) {
+  for(const row of win.querySelectorAll('.reply-time')) {
+    showNoticeTime(row,state,monthWindow(+row.dataset.month))
+  }
 }
 
 function mailPanel(s,win={}) {
@@ -855,6 +877,8 @@ function staffDossier(s,w,candidate=false) {
 function staffFilePreview(s,{serial,candidate}) {
   const w=(candidate?s.applicants:s.workers).find(p=>p.serial===serial)
   const back=button('‹ Zurück','fileBack')
+  const withdrawn=candidate&&withdrawnPost.get(s)?.find(p=>p.serial===serial)
+  if(withdrawn) return back+withdrawalSlip(withdrawn)
   if(!w) return back+paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
   const record=staffDossier(s,w,candidate)
   if(candidate) return back+record
@@ -1355,7 +1379,10 @@ function refreshPanel(win) {
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
   const text=reviewing?saleReview(state,win.saleTarget):route+panelText(win.dataset.kind,state,win)
   const query=win.id==='win-product'?offerBooks.get(state).query:null
-  if(text===win.lastText&&(query===null||win.querySelector('.offer-filter input').value===query)) return
+  if(text===win.lastText&&(query===null||win.querySelector('.offer-filter input').value===query)) {
+    if(win.id==='win-hire') refreshReplyTimes(win)
+    return
+  }
   const content=win.querySelector('.content')
   // WebKit can reset the reading position while replacing open lists.
   const careerTop=win.id==='win-career'?content.scrollTop:null
@@ -1382,6 +1409,7 @@ function refreshPanel(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
+  if(win.id==='win-hire') refreshReplyTimes(win)
   if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)

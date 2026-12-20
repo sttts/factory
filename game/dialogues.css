@@ -159,6 +159,17 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice span:has(em,small) { display:block }
 .notice span :is(strong,em,small) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
 .notice small { font-size:12px; font-variant-numeric:tabular-nums }
+.notice:has([data-panel=hire]) span { font-size:12px }
+.notice span :is(strong,small):has(bdi) { display:flex; align-items:center }
+.notice span bdi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-right:3px }
+.notice small svg { flex:none; width:12px; height:12px }
+.notice time { flex:none; font-weight:400; font-variant-numeric:tabular-nums }
+.notice time::before { content:"· " }
+@media (max-width:355px) {
+  .notice:has([data-panel=hire]) :is(span,small) { font-size:11px }
+  .notice-link[data-panel=hire] { padding-inline:2px; gap:1px }
+  .notice small svg { width:10px; height:10px }
+}
 .notice em { font:italic 11.5px/1.28 "Trebuchet MS",sans-serif; letter-spacing:-.12px }
 #notifications :is(.notice,.alarm):has([role=button]) { cursor:pointer }
 #notifications [role=button]:is(:hover,:focus-visible) { text-decoration:underline; text-decoration-color:var(--signal) }
@@ -269,6 +280,13 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .window .letter .group { margin-bottom: 0 }
 .window.hire .letter:focus { outline:3px solid #006999; outline-offset:1px }
 .window.hire .letter > p { text-wrap:balance }
+.window.hire .withdrawn { color:#71432b }
+.reply-time {
+  clear:both; display:flex; align-items:center; gap:7px;
+  font:700 13px/1.25 "Trebuchet MS",system-ui,sans-serif; color:var(--signal);
+}
+.reply-time time { order:1; white-space:nowrap; font-variant-numeric:tabular-nums }
+.reply-time .notice-time { position:static; flex:1; min-width:20px; height:5px }
 .hire-pay {
   clear:both; margin:10px 0 9px; border:1px solid #85b4a1; border-radius:6px;
   background:linear-gradient(105deg,#ddf4e9,#eef9ef); color:#105652;
@@ -286,10 +304,11 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .hire-costs strong { display:block }
 .hire-costs div + strong { margin-top:5px }
 .hire-choices { display:flex; gap:5px; margin:8px 0 }
-.hire-inbox h3 {
+.hire-trade {
   margin:10px 0 6px; padding:4px 7px; color:#155f56; font-size:15px;
-  background:#d8f0dc; border-left:4px solid; overflow-wrap:anywhere;
+  background:#d8f0dc; border-left:4px solid; overflow-wrap:anywhere; font-weight:700;
 }
+.hire-trade h3 { display:inline; font:inherit }
 .window.hire [data-fold=spontaneous] { border-top:0 }
 .window.hire .desk-fold > summary { min-height:44px; padding-block:12px; overflow-wrap:anywhere }
 .window.hire [data-fold=applications]:has(> summary:only-child) { padding-bottom:0 }

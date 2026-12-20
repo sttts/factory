@@ -16,6 +16,15 @@ Stelle ausgeschrieben|Job advertised|Offre publiée|Annuncio pubblicato|Vacante 
 Bewerbung ansehen|View application|Voir la candidature|Vedi candidatura|Ver candidatura|応募書類を見る|查看申请
 Initiativbewerbungen|Unsolicited applications|Candidatures spontanées|Candidature spontanee|Candidaturas espontáneas|自由応募|自荐申请
 Neue Bewerbung|New application|Nouvelle candidature|Nuova candidatura|Nueva candidatura|新しい応募|新申请
+Bewerbung|Application|Candidature|Candidatura|Solicitud|応募|申请
+{0} neue Initiativbewerbungen|{0} new unsolicited applications|{0} candidatures spontanées|{0} nuove candidature spontanee|{0} candidaturas espontáneas|新しい自由応募{0}件|{0}份新自荐申请
+{0} Bewerbungen ohne Anzeige|{0} unsolicited applications|{0} candidatures spontanées|{0} candidature spontanee|{0} solicitudes sin oferta|自由応募{0}件|{0}份自荐申请
+Post|Mail|Courrier|Posta|Correo|郵便|信箱
+Brief|Letter|Lettre|Lettera|Carta|手紙|信件
+{0} T.|{0}d|{0} j|{0} g|{0} d|{0}日|{0}天
+Auf deine Ausschreibung|In reply to your ad|En réponse à ton annonce|In risposta al tuo annuncio|En respuesta a tu oferta|求人への応募|应聘你的职位
+Antwortfrist|Reply within|Répondre sous|Rispondi entro|Responder en|回答期限|答复期限
+Bewerbung zurückgezogen. 30 Tage ohne Antwort.|Application withdrawn after 30 days without a reply.|Candidature retirée après 30 jours sans réponse.|Candidatura ritirata dopo 30 giorni senza risposta.|Solicitud retirada tras 30 días sin respuesta.|30日間返事がなかったため、応募を取り下げました。|30天未获答复，申请已撤回。
 Zurück|Back|Retour|Indietro|Volver|戻る|返回
 Materialfluss|Material flow|Flux de matières|Flusso dei materiali|Flujo de materiales|資材の流れ|物料流向
 Stammwerk|Main plant|Usine principale|Stabilimento principale|Fábrica principal|本工場|总厂

@@ -76,6 +76,7 @@ def check_applications(page):
     inbox = page.locator('#win-hire')
     links = paper.locator('.paper-post [data-action^="showApplicant:"]')
     assert links.count() == 4
+    assert '4 neue Bewerbungen' in paper.locator('.paper-post h4').inner_text()
     serial, name = js('[state.applicants[3].serial,state.applicants[3].name]')
     target = paper.locator(f'[data-action="showApplicant:{serial}"]')
     assert name in target.inner_text() and 'Lager' in target.inner_text()

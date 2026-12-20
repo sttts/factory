@@ -86,13 +86,22 @@ function warningWindow(s,{key,panel}) {
   return false
 }
 
+function currentApplication(s,key) {
+  const serial=Number(key.slice('applicant:'.length))
+  return s.applicants.find(w=>w.serial===serial&&w.advertised&&!w.noticeHidden&&w.joined===s.month)
+}
+
 // Only specific invitations and newly available decisions get a shortcut, never a generic panel link.
 function opportunityWindow(s,key) {
   if(key==='invitation') {
     const p=pactCaller(s)
     return p&&monthWindow(rivalContact(s,p).invited,invitationMonths)
   }
-  if(key==='applicants') return s.applicants.length>0&&monthWindow(s.month)
+  if(key==='applicants') return s.applicants.some(w=>!w.advertised&&w.joined===s.month)
+  if(key.startsWith('applicant:')) {
+    const w=currentApplication(s,key)
+    return w&&monthWindow(w.joined)
+  }
   if(key.startsWith('counter:')) return !!plantAt(s,Number(key.slice(8)))?.counter
   if(key.startsWith('patent:')) {
     const file=s.patents?.cases[key.slice(7)]
@@ -115,6 +124,8 @@ function postNotice(s,box,source,restoring=false) {
   const duration=opportunity?.end?null:readingTime[level]
   if(restoring&&duration) return
   const item={...source,source,level,order:++box.serial}
+  if(key.startsWith('applicant:')) item.applicant=currentApplication(s,key)
+  if(key==='applicants') item.letters=s.applicants.filter(w=>w.joined===s.month&&!w.advertised).length
   if(duration) item.until=readingNow()+duration
   if(level==='info'||level==='success'||panel==='archive') delete item.panel
   if(key.startsWith('counter:')) item.plantId=Number(key.slice(8))
@@ -137,8 +148,10 @@ function inbox(s) {
     }
     const caller=pactCaller(s)
     if(caller) restore('invitation','reception',siteFor(caller).owner+' · Bittet um einen Termin')
-    if(s.month&&s.applicants.some(w=>w.joined===s.month)&&supervision(s,0,'staff')!==2) {
-      restore('applicants','hire',s.applicants.length+' neue Bewerbungen')
+    if(supervision(s,0,'staff')!==2) for(const w of s.applicants) {
+      if(!w.advertised||w.noticeHidden||w.joined!==s.month) continue
+      const {key,text}=applicationNotice(w)
+      restore(key,'hire',text)
     }
     for(const n of s.noticeBoard||[]) if(n.level==='warning') postNotice(s,box,n,true)
   }
@@ -364,6 +377,11 @@ function showAlarm(card,item,s) {
 }
 
 // Hover and keyboard focus hold this card in addition to any pause across the whole desk.
+// A manual pause stops rendering the factory. The digest still has a reading clock on the desk.
+function nextReadingTick(item,now) {
+  return item.letters&&!speed?Math.min(item.until,now+1000):item.until
+}
+
 function holdNotice(card,held) {
   const item=card.item
   if(!item) return
@@ -374,7 +392,8 @@ function holdNotice(card,held) {
     if(!held&&n.held!==undefined) {
       n.until+=now-n.held
       delete n.held
-      if(n.until<noticeDeadline) scheduleNotices(n.until,now)
+      const next=nextReadingTick(n,now)
+      if(next<noticeDeadline) scheduleNotices(next,now)
     }
   }
 }
@@ -405,7 +424,9 @@ function showNotice(card,item) {
   const unlocked=item.source?.retrofits&&!item.key.startsWith('launch:')&&machineOfferCount(state,item.source.retrofits)
   card.item=item
   if(card.reading) holdNotice(card,true)
-  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
+  const compact=innerWidth<390&&!!(item.letters||item.applicant)
+  if(card.unlocked===unlocked&&card.language===language&&card.compact===compact&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
+  card.compact=compact
   card.unlocked=unlocked
   card.language=language
   const {text,level,panel}=item
@@ -414,8 +435,12 @@ function showNotice(card,item) {
   if(item.events||bill) row.dataset.view=item.key
   row.classList.toggle('jam',item.jam===true)
   alertLevel(row,level)
-  const translated=tr(text)
-  if((bill||item.key==='briefing')&&translated.includes('\n')) {
+  const translated=item.letters?tr(item.letters+(compact?' Bewerbungen ohne Anzeige':' neue Initiativbewerbungen')):tr(text)
+  if(item.applicant) {
+    const w=item.applicant
+    label.innerHTML='<strong><bdi></bdi><time class="reply-days"></time></strong><small>'+properName(w.name)+skillStar.repeat(Math.min(5,w.ability))+'</small>'
+    label.querySelector('bdi').textContent=tr(w.job)
+  } else if((bill||item.key==='briefing')&&translated.includes('\n')) {
     const [headline,detail]=translated.split('\n')
     if(!label.firstElementChild) label.innerHTML=bill?'<strong></strong><small></small>':'<strong></strong><em></em>'
     setLabel(label.firstChild,headline)
@@ -446,11 +471,11 @@ function showNotice(card,item) {
     setLabel(label,tr('Serienreif')+' · '+tr(products[id].name))
   } else {
     button.dataset.panel=unlocked?'labMachines':panel
-    button.dataset.caption=unlocked?tr('Maschinen')+' ('+unlocked+')':tr(noticeCaptions[panel]||titles[panel])
+    button.dataset.caption=unlocked?tr('Maschinen')+' ('+unlocked+')':tr(item.applicant?'Bewerbung':noticeCaptions[panel]||titles[panel])
   }
   button.setAttribute('aria-label',button.dataset.caption)
-  button.setAttribute('aria-description',unlocked?tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'):label.textContent)
-  setLabel(button.querySelector('i'),button.dataset.caption)
+  button.setAttribute('aria-description',unlocked?tr('Aufrüstbare Maschinen anzeigen ('+unlocked+')'):item.applicant?translated:label.textContent)
+  setLabel(button.querySelector('i'),compact?tr(item.applicant?'Brief':'Post'):button.dataset.caption)
 }
 
 // A location only moves the camera. The adjacent shortcut owns navigation or payment.
@@ -458,12 +483,12 @@ function noticeTarget(card,item,s) {
   const label=item.title?card.querySelector('div'):card.querySelector('span')
   const point=noticePoint(s,item)
   card.point=point
-  if(point) {
+  if(point||item.applicant||item.letters) {
     if(!label.hasAttribute('role')) {
       label.setAttribute('role','button')
       label.tabIndex=0
     }
-    const description=tr('Auf der Karte zeigen')+' · '+tr(item.text||item.title+' · '+item.detail)
+    const description=tr(point?'Auf der Karte zeigen':'Bewerbungspost')+' · '+tr(item.text||item.title+' · '+item.detail)
     if(label.getAttribute('aria-label')!==description) label.setAttribute('aria-label',description)
   } else if(label.hasAttribute('role')) {
     label.removeAttribute('role')
@@ -483,6 +508,12 @@ notificationShelf.addEventListener('keydown',e=>{
 
 notificationShelf.addEventListener('click',e=>{
   const button=e.target.closest('button')
+  const item=e.target.closest('.memo')?.item
+  if((item?.applicant||item?.letters)&&!button?.classList.contains('clear-notice')) {
+    e.stopPropagation()
+    buttonSound()
+    return showApplicant(item.applicant?.serial)
+  }
   if(!button) {
     const point=e.target.closest('.alarm,.memo')?.point
     if(!point||floorPlan||building) return
@@ -500,9 +531,9 @@ notificationShelf.addEventListener('click',e=>{
     }
     return
   }
-  const item=button.closest('.memo')?.item
   const panel=button.dataset.panel
   if(item&&button.classList.contains('clear-notice')) {
+    if(item.applicant) item.applicant.noticeHidden=true
     if(item.until||item.source?.level==='info') inbox(state).notes.delete(item.key)
     else if(!item.source) inbox(state).muted.add(item.key)
     else dismissNotice(state,item.key)
@@ -583,7 +614,7 @@ function updateNotices(s,report) {
     if(active!==true) item.period=active
     if(!item.until||item.held!==undefined) continue
     if(item.until<=now) items.delete(key)
-    else next=Math.min(next,item.until)
+    else next=Math.min(next,nextReadingTick(item,now))
   }
   const cards=[]
   if(floorPlan||building) {
@@ -626,8 +657,8 @@ function updateNotices(s,report) {
 }
 
 // Match the business strip's game clock. A hover holds reading time only, never a deadline.
-function showNoticeTime(row,s,period) {
-  if(!Number.isFinite(period?.end)||!(period.end>period.start)) {
+function showNoticeTime(row,s,period,digest) {
+  if(!digest&&(!Number.isFinite(period?.end)||!(period.end>period.start))) {
     row.clock?.remove()
     row.clock=null
     return
@@ -639,7 +670,13 @@ function showNoticeTime(row,s,period) {
     row.append(row.clock)
   }
   const bar=row.clock
-  const {left,duration}=dealTiming(s,period.end,period.start)
+  const {left,duration}=digest?{left:Math.max(0,digest.until-(digest.held??readingNow()))/1000,duration:readingTime.opportunity/1000}:
+    dealTiming(s,period.end,period.start)
+  const time=row.querySelector('.reply-days')
+  if(time) {
+    const days=Math.max(0,Math.ceil(period.end-s.time))
+    setLabel(time,tr(days+(row.closest('.memo')?.compact?' T.':days===1?' Tag':' Tage')))
+  }
   const percent=Math.ceil(1000*left/duration)/10
   if(bar.percent!==percent) {
     bar.style.setProperty('--remaining',percent+'%')
@@ -681,7 +718,7 @@ function renderNotices(s,cards) {
       firstNotice=''
       showNotice(card,item)
     }
-    showNoticeTime(alarm?card:card.firstElementChild,s,item.period)
+    showNoticeTime(alarm?card:card.firstElementChild,s,item.period,item.letters?item:null)
     noticeTarget(card,item,s)
   }
   for(const card of old.values()) {
