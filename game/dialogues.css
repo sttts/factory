@@ -167,10 +167,14 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 @media (max-width:389px) {
   .notice:has([data-panel=hire]) { gap:3px; padding-left:3px }
   .notice-link[data-panel=hire] { padding-inline:3px; gap:1px; font-size:11px }
+
+  /* Fit the full two-line inbox summary beside the open button and a visible scrollbar. */
+  .notice:not([data-candidate]):has([data-panel=hire]) span { font-family:Arial,sans-serif; font-weight:400; letter-spacing:-.2px }
 }
 @media (max-width:355px) {
   .notice:has([data-panel=hire]) :is(span,small) { font-size:11px }
   .notice small svg { width:10px; height:10px }
+  .notice:has([data-panel=hire]) .alert-icon { width:15px; height:15px }
 }
 .notice em { font:italic 11.5px/1.28 "Trebuchet MS",sans-serif; letter-spacing:-.12px }
 #notifications :is(.notice,.alarm):has([role=button]) { cursor:pointer }
