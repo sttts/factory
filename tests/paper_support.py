@@ -574,8 +574,11 @@ def check(browser, mode, width):
 
 
 lines = (site / 'ads.txt').read_text().splitlines()
-assert lines[0] == 'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d'
-assert len(lines) == len(set(lines)) == 37 and all(', RESELLER' in line for line in lines[1:])
+assert lines[:2] == [
+    'inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d',
+    'playgama.com, p_95262761-8f37-402a-817f-3e24f435ff2c, DIRECT',
+]
+assert len(lines) == len(set(lines)) == 38 and all(', RESELLER' in line for line in lines[2:])
 portable = (dist / 'Factory.html').read_text()
 for token in ['playgama.com/ads/', 'InMobi', 'Cloudflare', 'prebid.js@', 'factory-services.js', '__tcfapi',
               'privacySettings', 'privacyLink', 'privacyRemarks', 'webAnalyticsConsent', 'cmp.inmobi.com']:

@@ -1,4 +1,5 @@
 inmobi.com, 26cadab88b1b400baee8ed4e0552c348, DIRECT, 83e75a7ae333ca9d
+playgama.com, p_95262761-8f37-402a-817f-3e24f435ff2c, DIRECT
 rubiconproject.com, 12266, RESELLER, 0bfd66d529a55807
 rubiconproject.com, 11726, RESELLER, 0bfd66d529a55807
 conversantmedia.com, 40881, RESELLER, 03113cd04947736d
