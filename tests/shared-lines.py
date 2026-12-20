@@ -23,6 +23,55 @@ def check(engine, width, touch):
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
 
+        book = page.locator('#win-order')
+        # A second tin press enables a real choice, including the busy main workshop.
+        prepare_shared_lines(page, side=2)
+        js("""() => {
+          state=deserialize(serialize(state))
+          panels.replaceChildren()
+          updateUI(true)
+          openPanel('order')
+        }""")
+        assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id).sort()') == [0, 1]
+        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', '1']
+        assert book.locator('.plan-lot').count() == 3
+        assert book.locator('.order-plan').evaluate('d=>d.open')
+        before = js('serialize(state)')
+        click('[data-queue=queued]')
+        assert book.locator('.plan-lot.dim').count() == 1
+        assert book.locator('#orderRows article').count() == 1
+        click('.plan-lot.queued')
+        assert book.locator('article.plan-selection .queue-warning').is_visible()
+        assert book.locator('.order-slip i:visible').count() == 0
+        click('.order-plan > summary')
+        assert not book.locator('.order-plan').evaluate('d=>d.open')
+        assert book.locator('.queue-warning').is_visible()
+        click('.order-routing [data-action^="chooseLane:"]')
+        click('[data-action="laneChoice:0"]')
+        assert page.locator('#win-lineOrder .plan-result').count() == 2
+        assert 'Vorschau · Hauptlinie' in page.locator('#win-lineOrder .plan-result').last.inner_text()
+        assert page.locator('#win-lineOrder .plan-lot.picked').get_attribute('data-show-lot') == str(js('state.orderQueue[0].lotId'))
+        photo('line-comparison')
+        click('[data-action="cancelStaff"]')
+        assert book.locator('.queue-warning').is_visible()
+        assert not book.locator('.order-plan').evaluate('d=>d.open')
+        assert js('serialize(state)') == before
+        click('.order-routing [data-action^="chooseLane:"]')
+        click('[data-action="laneChoice:0"]')
+        click('[data-action="reserveLane"]')
+        assert js('state.orderQueue[0].routeLine===0')
+        click('[data-queue=all]')
+        click('.order-plan > summary')
+        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
+
+        # A real vacancy opens the affected line without changing the staffing decision.
+        js("state.lines[0].crew[2]=null;updateUI(true)")
+        before = js('serialize(state)')
+        click('[data-action="orderLine:1"]')
+        assert page.locator('#win-production .desk-lines').input_value() == '1'
+        click('#win-production .title [data-action=close]')
+        assert book.is_visible() and js('serialize(state)') == before
+
         prepare_shared_lines(page)
         js("""() => {
           state=deserialize(serialize(state))
@@ -35,10 +84,15 @@ def check(engine, width, touch):
         # A vacancy on a station still opens the usual applicant or recruitment action.
         assert js("""staffingAction(state,'Transport').includes('data-action')""")
         photo('orders')
-        click('[data-action^="chooseLane:"]')
-        click('[data-action="laneChoice:0"]')
-        click('[data-action="reserveLane"]')
-        assert js('state.orderQueue[0].routeLine===0')
+
+        # The active toolbox line cannot take tins. The badge alone shows the only route.
+        assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id)') == [0]
+        assert not book.locator('[data-action^="chooseLane:"]').count()
+        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
+        assert not book.locator('[data-action^="orderLine:"]').count()
+        assert 'Wartet auf ' + js('state.workers[0].name') in book.locator('.order-routing').nth(1).inner_text()
+
+        assert js('assignOrderLine(state,state.orderQueue[0],0)')
 
         # The order book reports the wait. The matching line in production opens the roster.
         roster = ':is([data-action="panel:staffing"],[data-action^="staffFor:"])'

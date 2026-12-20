@@ -144,15 +144,25 @@ function shiftEditorAction(s,command,arg,win) {
   return true
 }
 
-function laneStatus(s,{stage,order,line},plan) {
-  const queued=stage==='queued'
-  const id=queued?order.routeLine??plan.track:line||0
-  const badge=laneBadge(id)+' '+lineLabel(id)
-  if(queued) return '<span>'+badge+' · '+tr(order.routeLine==null?'Automatisch':'Fest zugewiesen')+'</span>'+
-    button('Linie wählen','chooseLane:'+order.lotId)
-  if(stage==='pickup') return badge
-  const l=line&&s.lines.find(l=>l.id===line)
-  return '<span>'+badge+' · '+laneCrew(s,l,plan).reason+'</span>'
+function laneStatus(s,lot,expanded) {
+  const {entry:{stage,order},track,plan}=lot
+  if(stage==='queued') {
+    const choose=plan.choices.length>1?button(tr('Linie wählen')+' ›','chooseLane:'+orderKey(order)):''
+    const dates=expanded?'':plannedDates(lot)
+    const note=plan.capability&&plan.capability!==plan.issue?tr(plan.capability):''
+    const status=order.routeLine===track&&track!=null?tr('Fest zugewiesen'):''
+    const detail=[status,note,dates].filter(Boolean).join(' · ')
+    return (detail?'<span class="'+lot.race.risk+'">'+detail+'</span>':'')+choose
+  }
+  if(stage==='pickup'||!s.lines.length) return ''
+  const line=s.lines.find(l=>l.id===track)
+  const {reason,waiting,trade}=laneCrew(s,line,plan)
+  if(!waiting&&trade) return button('⚠ '+tr('Personal fehlt')+' · '+tr(trade)+' ›','orderLine:'+track)
+
+  // A qualified worker on another job needs time, not a second hire.
+  const obstacle=['Ausgabe voll','Wartung','Defekt','Stillstand','Umbau','Material fehlt','Wartet auf freien Weg'].includes(line?.state)
+  if(waiting||obstacle) return '<span>'+reason+'</span>'
+  return plan.issue&&!expanded?'<span>'+tr(plan.issue)+'</span>':''
 }
 
 // Keep the order status and the trade opened from production tied to the same worker.
@@ -162,8 +172,10 @@ function laneCrew(s,l,plan) {
     [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w))?.serial
   const waiting=s.workers.find(w=>w.serial===needed)
   const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||(s.job?'In Produktion':'Kein Auftrag'))
-  const trade=waiting?shiftTrade(waiting):l?missingLineJob(l):undefined
-  return {reason,trade}
+  const vacancy=l?missingLineJob(l):!s.job?null:!employee(s,2)?'Transport':!employee(s,3)&&!employee(s,4)?'Verpackung':
+    !employee(s,0)||!employee(s,1)?'Fertigung':null
+  const trade=vacancy||(waiting&&shiftTrade(waiting))
+  return {reason,trade,waiting:!vacancy&&waiting}
 }
 
 function deskStaffing(s,line,plan,all) {
@@ -172,35 +184,79 @@ function deskStaffing(s,line,plan,all) {
     button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')+'</div>'
 }
 
+// Preview the same orders, material commitments and deadlines as the book, including later reservations.
 function lineReservation(s,win) {
   const {order,id}=win?.draft||{}
   if(!s.orderQueue.includes(order)) return paragraph('Auftrag nicht mehr auf der Warteliste.')
-  const base=scheduleOrders(s)
-  const copy={...order,routeLine:id}
-  const trial=scheduleOrders(s,s.orderQueue.map(o=>o===order?copy:o))
-  const plan=trial.get(copy)
-  const risk=s.orderQueue.filter(o=>o!==order&&!base.get(o).late&&(trial.get(o).late||trial.get(o).issue&&!base.get(o).issue))
   const choices=lineChoices(s,order)
   const available=id==null||choices.some(q=>q.id===id)
+  const changing=available&&id!==order.routeLine
+  const entries=orderEntries(s)
+  const base=orderSummary(s,entries).lots
+  const proposed=changing?orderSummary(s,entries,orderOutlook(s,null,{order,line:id})).lots:base
+  const original=new Map(base.map(lot=>[lot.entry.order,lot]))
+  const before=original.get(order),after=proposed.find(lot=>lot.entry.order===order)
   const cards=shiftLines(s).map(l=>{
     const option=choices.find(q=>q.id===l.id)
     const reason=!option?'Maschine fehlt':option.issue||(option.free?'Bereit':'Belegt')
     return '<button data-action="laneChoice:'+l.id+'" aria-pressed="'+(l.id===id)+'"'+(!option?' disabled':'')+'>'+
       laneBadge(l.id)+lineLabel(l.id)+' · '+tr(reason)+'</button>'
   })
-  const effect=plan.issue?tr(plan.issue):shipmentStamp(Math.floor(plan.load))+(plan.late?' ⚠ '+tr('Liefertermin gefährdet'):'')
-  return '<div class="series-item">'+sampleImage(order.product,false)+'<b>'+order.qty+' × '+tr(products[order.product].name)+
-    '<br>'+tr(order.name)+'</b></div><div class="shift-modes">'+boardSwitch('laneChoice:auto','Automatisch',id==null)+cards.join('')+
-    '</div>'+row('Prognose',effect)+risk.map(o=>'<p class="shift-warning">⚠ '+tr(o.name)+' · '+tr('Liefertermin gefährdet')+'</p>').join('')+
-    group(button('Abbrechen','cancelStaff'),button('Übernehmen','reserveLane',!available))
+  const title='<div class="series-item">'+sampleImage(order.product,false)+'<b>'+order.qty+' × '+tr(products[order.product].name)+
+    '<br>'+properName(tr(order.name||order.customer||'Eigenfertigung'))+'</b></div>'
+  const actions=group(button('Abbrechen','cancelStaff'),button(id==null?'Automatisch':tr('{0} zuweisen').replace('{0}',lineLabel(id)),
+    'reserveLane',!changing))
+  const controls='<div class="shift-modes">'+boardSwitch('laneChoice:auto','Automatisch',id==null)+cards.join('')+'</div>'
+  if(!available) return title+paragraph('Linie nicht verfügbar')+controls+actions
+
+  const affected=[]
+  if(changing) for(const lot of proposed) {
+    const o=lot.entry.order
+    if(o===order) continue
+    const old=original.get(o)
+    const delayed=old.race.load!=null&&(lot.race.load==null||lot.race.load>old.race.load)
+    const risk=lot.race.risk!=='early'&&lot.race.due!=null
+    if(!delayed&&lot.track===old.track&&lot.race.risk===old.race.risk) continue
+    const customer=properName(tr(o.name||o.customer||products[o.product].name))
+    const was=old.race.load==null?'':lotDate(old.race.load)+' → '
+    const expected=lot.race.load==null?tr(lot.plan.issue||'Termin offen'):lotDate(lot.race.load)
+    const effect=lot.race.gap==null?'':' · '+raceOutcome(lot.race.gap)
+    affected.push('<p class="'+(risk?'shift-warning':'')+'">'+(risk?'⚠ ':'')+customer+' · '+lotLine(lot.track)+
+      ' · '+was+expected+effect+'</p>')
+  }
+  const compare=(label,lot)=>'<div class="plan-result '+lot.race.risk+'"><b>'+tr(label)+' · '+lotLine(lot.track)+'</b>'+
+    '<span>'+plannedDates(lot)+'</span></div>'
+  const gain=before.race.load!=null&&after.race.load!=null?before.race.load-after.race.load:0
+  const delta=gain?tr((Math.abs(gain)===1?'1 Tag':'{0} Tage')+(gain>0?' früher':' später')).replace('{0}',Math.abs(gain)):''
+  const dates=compare('Bisher',before)+(changing?compare('Vorschau',after):'')+(delta?'<b>'+delta+'</b>':'')
+  const diagram='<div class="order-plan"><b>'+tr('Vorschau')+'<span>'+planCalendar(s,proposed)+'</span></b>'+
+    loadingPlan(s,proposed,orderKey(order))+lotSupplies(proposed)+'</div>'
+  return title+controls+diagram+dates+affected.join('')+actions
 }
+
 function lineOrderAction(s,command,arg,win) {
-  if(command==='chooseLane') {
-    const order=s.orderQueue.find(o=>String(o.lotId)===arg)
-    if(order) openPanel('lineOrder',{order,id:order.routeLine})
+  if(command==='revealLot') {
+    const row=[...win.querySelectorAll('#orderRows article')].find(row=>orderKey(row.entry.order)===arg)
+    if(!row) return true
+    win.selectedLot=arg
+    const toggle=row.querySelector('[data-queue=forecast]')
+    win.chartChoices??=new WeakMap()
+    win.chartChoices.set(row.entry.order,{mode:toggle.mode,open:true})
+    refreshOrders(win,s)
+    row.firstElementChild.focus({preventScroll:true})
+    row.scrollIntoView({block:'nearest'})
+  } else if(command==='orderLine') {
+    if(+arg&&!s.lines.some(l=>l.id===+arg)) return true
+    openPanel('production')
+    turnDesk(s,panels.lastElementChild,'summary',+arg)
+  } else if(command==='chooseLane') {
+    const [key,target]=arg.split(',')
+    const order=s.orderQueue.find(o=>orderKey(o)===key)
+    if(order&&lineChoices(s,order).length>1) openPanel('lineOrder',{order,id:target==null?order.routeLine:+target})
   } else if(command==='laneChoice') win.draft.id=arg==='auto'?undefined:+arg
   else if(command==='reserveLane') {
-    if(assignOrderLine(s,win.draft.order,win.draft.id)) act(win,'close')
+    const {order,id}=win.draft
+    if(assignOrderLine(s,order,id)) act(win,'close')
   } else return false
   return true
 }

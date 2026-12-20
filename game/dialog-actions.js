@@ -15,7 +15,7 @@ const riskyActions=new Set([
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane',
+  'lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane','revealLot','orderLine',
   'readingSize','windowOptions',
   'readVerdict','returnVerdict','ledgerStep',
   'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',

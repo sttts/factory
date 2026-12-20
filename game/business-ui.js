@@ -946,7 +946,8 @@ function orderRow({order,stage,line}) {
   const row=document.createElement('article')
   row.dataset.stage=stage
   row.innerHTML='<button class="order-slip" data-queue="details">'+researchSample(productTech(order.product))+
-    '<span><strong></strong><small></small><small></small></span><span class="order-money"><b></b><small></small></span><i></i></button>'+
+    '<span><strong></strong><small></small><span class="order-terms"><small></small><small></small></span></span>'+
+    '<span class="order-money"><b></b></span><i aria-hidden="true"></i></button>'+
     '<button data-queue="forecast" data-intent="view"><svg aria-hidden="true" viewBox="0 0 22 8">'+
     '<path d="M2 1.5 11 6.5 20 1.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
   const detail=document.createElement('div')
@@ -1022,18 +1023,17 @@ function showQueueRescue(s,rescue,order,index,plan,swaps) {
 }
 
 // Each chevron toggles just one timeline. New delays and production starts override a manual fold.
-function showOrderForecast(win,s,row,entry,plan,bonus,n,swaps) {
-  const {order,stage,line,done}=entry
+function showOrderForecast(win,s,row,lot,bonus,n,swaps) {
+  const {entry,plan}=lot
+  const {order,stage}=entry
   const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
-  const selected=bonus||{order,plan,done}
-  const late=selected.plan&&deliveryRace(s,selected.order,selected.plan)?.risk==='late'
+  const late=(bonus?deliveryRace(s,bonus.order,bonus.plan):lot.race)?.risk==='late'
   const mode=stage+(bonus?'-bonus':'')+(late?'-late':'')
   const choice=win.chartChoices?.get(order)
   if(choice&&choice.mode!==mode) win.chartChoices.delete(order)
-  const open=choice?.mode===mode?choice.open:order===s.job||late||order===win.expandedOrder
-  const chart=open&&plan?loadingRace(s,selected.order,selected.plan,selected.done,!!line,{holiday:!!bonus,openEnded:true}):''
+  const open=choice?.mode===mode?choice.open:order===s.job||late&&!s.lines.length||order===win.expandedOrder
+  const chart=!open?'':bonus?loadingRace(s,bonus.order,bonus.plan,bonus.done,false,{holiday:true}):orderTrack(s,lot)
   toggle.mode=mode
-  toggle.hidden=!plan
   toggle.setAttribute('aria-expanded',String(!!chart))
   toggle.setAttribute('aria-label',actionHelp('queue','forecast')+' '+tr(order.name||order.customer||products[order.product].name))
   block.hidden=!chart
@@ -1046,7 +1046,7 @@ function showOrderForecast(win,s,row,entry,plan,bonus,n,swaps) {
     return true
   }
   const choices=block.querySelector('.lot-choice')
-  if(choices) choices.hidden=s.network.holiday!=='offen'||order.qty<24||done>=24
+  if(choices) choices.hidden=s.network.holiday!=='offen'||order.qty<24||entry.done>=24
   if(choices&&!choices.hidden) {
     setLabel(choices.firstElementChild,tr('Auftrag'))
     setLabel(choices.lastElementChild,'★ '+tr('Weihnachts-Eilauftrag')+' · +32 M')
@@ -1056,32 +1056,46 @@ function showOrderForecast(win,s,row,entry,plan,bonus,n,swaps) {
   return true
 }
 
-function renderOrderRow(row,entry,n,plan,figures,forecast,bonus) {
-  const {order,stage,line,done}=entry
+function renderOrderRow(row,lot,n,figures,forecast,bonus) {
+  const {entry,track}=lot
+  const {order,stage,done}=entry
+  const plan=bonus?.plan||lot.plan
   row.entry=entry
   const slip=row.firstElementChild
   const queued=stage==='queued'
-  const title=queued?n+'. ':line?tr('Linie '+line)+' · ':''
-  const model=modelCards.get(order.modelKey)
+  const title=queued&&state.orderQueue.length>1?n+'. ':''
+  const model=modelCards.get(requestModel(order))
   const product=tr(products[order.product].name)+(model?' · '+tr(model.model):'')
-  const customer=tr(order.name||order.customer)
+  const customer=tr(order.name||order.customer||'Eigenfertigung')
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))
+
   // The clock, month and warning must all refer to the displayed deadline.
   const target=bonus?.order||order
-  const due=target.spot?'':' · '+tr(dateAt(target.due))
+  const due=target.spot||target.internal||target.due==null?'':' · '+tr(dateAt(target.due))
   const left=bonus?.left??entry.left
   const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?
     order.hauled===undefined?'Seitentor':'Versand':'In Produktion'
-  const risk=plan?.issue||plan?.late
+  const risk=plan.issue||plan.capability||(bonus?plan.late:lot.race.risk==='late')
   setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)
-  setLabel(slip.querySelector('span small:last-child'),(risk?'⚠ ':'')+tr(label)+due)
+  const terms=slip.querySelector('.order-terms')
+  const badge=track==null?'':laneBadge(track)+' '
+  const status=badge+(risk?'⚠ ':'')+tr(label)+due
+  if(terms.lastStatus!==status) {
+    terms.firstElementChild.innerHTML=status
+    terms.lastStatus=status
+  }
   slip.classList.toggle('at-risk',!!risk)
   setLabel(slip.querySelector('b'),left===0?tr('Überfällig'):left===null?tr('Offen'):dealClock(left))
-  const margin=slip.querySelector('.order-money small')
-  setLabel(margin,figures.margin===null?'':tr('Marge')+' '+figures.margin+' %')
-  margin.classList.toggle('negative',figures.margin<0)
-  dealProgress(slip,{...entry,progress:queued?null:done/order.qty})
+
+  // Include all trips at the signed price, even when the last pickup is only a partial load.
+  const margin=figures.margin===null?'':' · <span class="'+(figures.margin<0?'negative':'')+'">'+tr('Marge')+' '+figures.margin+' %</span>'
+  const money=order.internal||!Number.isFinite(figures.gross)?'':tr('Umsatz')+' '+tr(unitMark(figures.gross))+margin
+  if(terms.lastMoney!==money) {
+    terms.lastElementChild.innerHTML=money
+    terms.lastMoney=money
+  }
+  dealProgress(slip,{...entry,progress:bonus?bonus.done/bonus.order.qty:done/order.qty})
   if(queued) {
     const grip=row.querySelector('[data-queue=move]')
     grip.hidden=state.orderQueue.length<2
@@ -1130,6 +1144,9 @@ function refreshOrders(win,s) {
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
   const swaps=s.orderQueue.length>1?new Map():null
   const plans=orderOutlook(s,swaps)
+  const {lots=[]}=orderSummary(s,entries,plans)
+  const tickets=new Map(lots.map(lot=>[lot.entry.order,lot]))
+  refreshLoadingPlan(win,s,lots,visible)
   for(const [index,entry] of visible.entries()) {
     let row=prior.get(entry.order)
     if(row&&row.dataset.stage!==entry.stage) {
@@ -1139,13 +1156,15 @@ function refreshOrders(win,s) {
     row??=orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
-    const plan=plans.get(entry.order),figures=orderFigures(s,entry.order,entry.line?null:plan)
+    const lot=tickets.get(entry.order)
+    const figures=orderFigures(s,entry.order,entry.line?null:lot.plan)
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
     const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const expanded=win.expandedOrder===entry.order
-    const forecast=showOrderForecast(win,s,row,entry,plan,bonus,n,swaps)
-    renderOrderRow(row,entry,n,bonus?.plan||plan,figures,forecast,bonus)
-    updateOrderSection(row.querySelector('.order-routing'),s.lines.length?laneStatus(s,entry,plan):'')
+    row.classList.toggle('plan-selection',win.selectedLot===orderKey(entry.order))
+    const forecast=showOrderForecast(win,s,row,lot,bonus,n,swaps)
+    renderOrderRow(row,lot,n,figures,forecast,bonus)
+    updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot,forecast))
     row.firstElementChild.setAttribute('aria-expanded',String(expanded))
     const detail=row.querySelector('.order-detail')
     detail.hidden=!expanded
