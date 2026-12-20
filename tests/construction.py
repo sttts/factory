@@ -552,13 +552,23 @@ def check(engine):
             state=deserialize(serialize(s))
             updateUI(true)
         }""")
-        category('machines')
-        page.locator('#catalogue [data-plan=bench]').click()
-        js('focusPlan([2.5,-2.5,0],1.45)')
-        page.wait_for_function('!sceneDirty')
         panel = page.locator('#project')
-        assert '1/2' in panel.inner_text() and panel.locator('[data-sample=finish-metal]').is_visible()
-        page.mouse.click(*point(2, -3))
+
+        def open_bench_plan():
+            category('machines')
+            page.locator('#catalogue [data-plan=bench]').click()
+
+            # The paused map needs a new frame to project the test camera before we read the tile coordinates.
+            js('focusPlan([2.5,-2.5,0],1.45);sceneDirty=true')
+            page.wait_for_function('!sceneDirty')
+            assert '1/2' in panel.inner_text() and panel.locator('[data-sample=finish-metal]').is_visible()
+
+        def place_bench():
+            page.mouse.click(*point(2, -3))
+            assert js('project.positions.map(p=>p.slice(0,2))') == [[2, -3]]
+
+        open_bench_plan()
+        place_bench()
         assert '2/2' in panel.inner_text() and 'Presse platzieren' not in panel.inner_text()
         assert '70 M' in panel.inner_text() and 'Werkzeugkästen' in panel.inner_text()
         assert '48 × Werkzeugkästen' in panel.inner_text()
@@ -579,17 +589,14 @@ def check(engine):
         page.locator('#revisePlan').click()
         assert page.locator('#orderPlan').is_disabled() and js('canRotate()')
         assert not panel.locator('.plan-team').count() and not js('state.jobAds?.length')
-        page.mouse.click(*point(2, -3))
+        place_bench()
         page.locator('#orderPlan').click()
         assert js('floorPlan.result.cost===70 && worksite().lines[0].product===1 && !state.lines.length')
         assert not js('state.jobAds?.length')
         page.locator('[data-edit=discard]').click()
         assert js('!floorPlan&&!state.lines.length&&!state.jobAds?.length&&state.money===350.75')
-        category('machines')
-        page.locator('#catalogue [data-plan=bench]').click()
-        js('focusPlan([2.5,-2.5,0],1.45)')
-        page.wait_for_function('!sceneDirty')
-        page.mouse.click(*point(2, -3))
+        open_bench_plan()
+        place_bench()
         page.locator('#orderPlan').click()
         order()
         assert js("state.money===280.75 && state.objects.length===2 && state.lines[0].product===1")
