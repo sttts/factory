@@ -221,7 +221,7 @@ function reserveBlanks(s,stock,id,raw,pace) {
 function scheduleLot(s,o,slot) {
   const {parts,stock,service,override}=slot
   const id=o.product,active=o===s.job
-  const route=productionRecipe(id)
+  const route=productionRecipe(id),exit=active&&s.outbound
   const fixed=override?.order===o?override.line:o.routeLine
   const routes=!active&&(s.lines.length||slot.timelySupply)?lineChoices(s,o,slot.tails,slot.issues,slot.tooling):[]
   const choice=fixed==null?routes[0]:routes.find(q=>q.id===fixed)||routes[0]
@@ -248,7 +248,7 @@ function scheduleLot(s,o,slot) {
   const blanks=active?Math.max(0,o.qty-Math.max(...activeStations(s).map(p=>p.made))):o.qty
 
   // A quotation can include buying a machine. A missing route must never occupy another busy line.
-  const missing=!side&&!o.legacyFinish&&equipmentRequired(s,id)
+  const missing=!side&&!exit&&!o.legacyFinish&&equipmentRequired(s,id)
   const removed=missing&&usesFoundingLine(s,id)&&s.presses.find(p=>p.removed)
   const capability=missing?'Fehlt · '+(removed?.name||finishFamilies[route.family].name):''
   const unroutable=slot.timelySupply&&missing&&!active&&s.lines.length>0
@@ -258,12 +258,21 @@ function scheduleLot(s,o,slot) {
     const lead=buildSeconds(footprint(finishType(id),0,0,0))
     start=Math.max(start,s.time+lead)
   }
-  if(active&&slot.timelySupply) {
+
+  // Once a large shipment is loaded, only the handover and its actual exit can hold it up.
+  if(!o.internal&&!o.legacyFinish&&(route.site==='dock'||route.site==='rail')) {
+    const site=route.site==='dock'?s.water:s.rail
+    start=Math.max(start,site?.buildUntil||0)
+    if((slot.timelySupply||exit)&&!(site?.buildUntil>s.time)&&!handoverReady(s,route.delivery))
+      issue||=route.site==='dock'?'Baudock fehlt':'Fehlt · Gleisanschluss'
+  }
+  if(active&&!exit&&slot.timelySupply) {
     if(missing) issue||=capability
     if(s.lift.blocked) issue||='Wartet auf freien Weg'
     if(s.fumes>90) issue||='Abgase'
   }
-  if(!choice) issue||=productionIssue(s,id,blanks,line)
+  if(exit&&s.strike) issue||='Streik'
+  if(!choice&&!exit) issue||=productionIssue(s,id,blanks,line)
   const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
   if(!slot.timelySupply) issue||=inputs.issue
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
@@ -304,8 +313,6 @@ function scheduleLot(s,o,slot) {
   if(blanks&&!bypass) {
     const packAt=side?hardwareReady(s,lineBench(s,track)):Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?hardwareReady(s,table):Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
-    if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
-    if(route.site==='rail') start=Math.max(start,s.rail?.buildUntil||0)
     for(const [i,p] of line.tools.entries()) {
       if(i&&p===machine) continue
       start=Math.max(start,hardwareReady(s,p)+(p.service||0)/serviceRate(s,p))
@@ -322,10 +329,10 @@ function scheduleLot(s,o,slot) {
   const handover=side?0:smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
   const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
-  const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
+  const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&s.lift.load&&s.delivered+s.lift.load>=o.qty
   const ramp=finalPallet?Math.max(finish,s.time+(5-truckAge(s))/secondsPerDay):finish
-  const load=ramp+dispatchTime+(active&&s.outbound?0:pace.load)*(finalPallet?1-s.lift.progress:1)
+  const load=ramp+dispatchTime+(exit?0:pace.load)*(finalPallet?1-s.lift.progress:1)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
   const elapsed=active?s.time-(o.started??s.time):0
