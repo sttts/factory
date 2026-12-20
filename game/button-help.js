@@ -110,6 +110,7 @@ function buttonHelp(btn) {
   if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
   if(btn.id==='counter') return actionHelp('orderList')
   if(btn.dataset.deal==='pond') return actionHelp(btn.deal?.atPond?'pondFocus':'pondFund')
+  if(btn.id==='supplyProduct'||btn.closest('#supplyChoices')) return actionHelp('supplierList')
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
     const key=btn.dataset.supply
@@ -242,7 +243,11 @@ function fillHelpBubble(current) {
     return showGoalHint(current,helpBubble)
   }
   if(current.deal?.stock) {
-    supplyDiagram(state,current.deal,helpBubble)
+    const rows=current.deal.materials
+    const id=hint.mode==='focus'?null:supplyColumn(document.elementFromPoint(hint.x,hint.y))
+    const row=rows.find(item=>item.stock.id===id)
+    if(rows.length>1&&!row) materialOverview(state,rows,helpBubble)
+    else supplyDiagram(state,row||current.deal,helpBubble,rows.length>1)
     return true
   }
 

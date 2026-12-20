@@ -188,11 +188,11 @@ function purchaseLots(limit) {
 }
 
 // The desk and the supplier popup quote the same first usable delivery and the same affordable lot.
-function supplyAdvice(s,id) {
-  const stock=stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=s.purchase
+function supplyAdvice(s,id,row) {
+  const stock=row?.stock??stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=s.purchase
   const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
-  const plan=purchaseWindow(s,stock,loads)
+  const plan=row?.plan??purchaseWindow(s,stock,loads)
   const {missing,lead,margin,pending}=plan
   const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,useJit(s)?jitRefill:72)
   const lots=purchaseLots(limit)

@@ -346,6 +346,7 @@
   <script defer src="game/audio/recordings.js"></script>
   <script defer src="game/sound.js"></script>
   <script defer src="game/soundscape.js"></script>
+  <script defer src="game/material-strip.js"></script>
   <script defer src="game/business-ui.js"></script>
   <script defer src="game/safety-ui.js"></script>
   <script defer src="game/notifications.js"></script>
@@ -502,7 +503,10 @@
   <section id="supplierMenu" class="deal-menu" hidden role="dialog" aria-labelledby="supplierTitle">
     <div class="title"><span id="supplierTitle"></span><button data-queue="close">×</button></div>
     <div class="deal-rows">
-      <select id="supplyProduct"></select>
+      <div class="material-picker">
+        <button id="supplyProduct" aria-haspopup="listbox" aria-expanded="false" aria-controls="supplyChoices"></button>
+        <div id="supplyChoices" hidden role="listbox" aria-labelledby="supplyProduct"></div>
+      </div>
       <div id="supplyLocations">
         <div id="supplyBreakdown"></div>
         <button id="supplySettings" data-supply="automation" hidden><span></span></button>
