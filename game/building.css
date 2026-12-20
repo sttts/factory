@@ -37,8 +37,34 @@
 #project b { margin:-8px -8px 7px; background:linear-gradient(#8ce8ce,#48caba); border-radius:6px 6px 0 0; border-bottom:2px solid; padding:5px 8px }
 #project span { font-weight:700 }
 #project small { font-size:13px; margin:4px 0 7px }
+#project small[hidden] { display:none }
 #project.issue span { color:#983519 }
 #project div { display:flex; gap:5px }
+#project:has(.line-preview:not([hidden])) { width:min(394px,100% - 72px) }
+#project .line-preview:not([hidden]) {
+  display:flex; align-items:start; padding:2px 3px 6px; margin-bottom:6px; background:linear-gradient(#fffdf1,#ffedc3);
+  border:1px solid #b68b53; border-radius:6px; box-shadow:0 2px #ad834532; font-size:13px; line-height:1.15;
+}
+#project .line-preview:not([hidden])+span { margin-bottom:6px }
+#project .line-preview figure { margin:0; flex:1; min-width:0; text-align:center; font-weight:700; hyphens:auto; overflow-wrap:anywhere }
+#project .line-preview :is(canvas,img) { width:100%; height:58px; object-fit:contain; display:block }
+#project .line-preview img { padding:7px }
+#project .line-preview figcaption { min-height:2.3em; display:grid; align-items:center }
+#project .line-preview strong { display:block; margin-top:3px; color:#80421e; font-size:12px }
+#project .line-preview .installed strong { color:#087151 }
+#project .line-preview i { font:bold 21px/58px system-ui; color:#086856 }
+#project .line-preview .pending canvas { opacity:.58 }
+#project .line-preview .pending figcaption { color:#784121 }
+@media (max-width:445px), (max-height:520px) and (max-width:790px), (max-height:360px) {
+  #project .line-preview:not([hidden]) { flex-wrap:wrap; font-size:12px }
+  #project .line-preview i:last-of-type:not(:first-of-type) { display:none }
+  #project .line-preview .line-output {
+    flex:1 0 100%; display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px;
+    padding-top:3px; border-top:1px solid #d5af70;
+  }
+  #project .line-preview .line-output img { width:32px; height:28px; padding:0 }
+  #project .line-preview .line-output strong { margin:0; font-size:11px }
+}
 #project [data-hint=recall] {
   position:absolute; top:2px; right:3px; padding:0; width:27px; min-height:25px; background:#fff0ac;
 }
@@ -48,4 +74,17 @@
   #project { bottom:5px; right:106px; width:min(280px,100% - 270px); padding:4px; font-size:12px }
   #project b { margin:-4px -4px 4px }
   #project small { margin:2px 0 3px }
+  #project .line-preview:not([hidden]) { font-size:11px; margin-bottom:3px; padding:0 2px 3px }
+  #project .line-preview :is(canvas,img) { height:36px }
+  #project .line-preview img { padding:2px }
+  #project .line-preview i { font-size:14px; line-height:36px }
+  #project .line-preview strong { font-size:11px }
+  #project:has(.line-preview:not([hidden])) { bottom:55px; right:6px; width:min(386px,50% - 24px) }
+}
+@media (max-height:520px) and (max-width:540px) {
+  #project { bottom:55px; right:6px; width:calc(100% - 65px) }
+  #project:has(.line-preview:not([hidden])) { width:calc(100% - 65px) }
+}
+@media (max-height:360px) and (min-width:541px) {
+  #project:has(.line-preview:not([hidden])) { bottom:5px; right:106px; width:clamp(246px,50% - 128px,386px) }
 }

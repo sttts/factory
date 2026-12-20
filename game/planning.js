@@ -4,19 +4,23 @@
 let project=null
 function beginProject(type) {
   project=Object.hasOwn(projectPairs,type)?{type,positions:[]}:null
+  if(type==='bench') project.connection=benchConnection(worksite())
+}
+function projectPins() {
+  return project.connection?1:2
 }
 function projectPreview(cursor=false) {
   const pos=project.positions
-  const points=cursor&&pointer.x>=0?[...pos.slice(0,1),[...tileUnderPointer(),worksite().rot]]:pos
+  const points=cursor&&pointer.x>=0?[...pos.slice(0,projectPins()-1),[...tileUnderPointer(),worksite().rot]]:pos
   const key=[worksite().revision,project.type,...points.flat()].join('/')
   if(project.key!==key) {
     project.key=key
-    project.quote=projectQuote(worksite(),project.type,points)
+    project.quote=projectQuote(worksite(),project.type,points,project.connection)
   }
   return project.quote
 }
 function projectStep() {
-  building=project.positions.length?projectPairs[project.type]:project.type
+  building=project.positions.length&&!project.connection?projectPairs[project.type]:project.type
   placementError=''
 }
 function pinProject() {
@@ -27,39 +31,78 @@ function pinProject() {
   if(building==='stack'&&hallTile(worksite(),...tileUnderPointer())) return placementError='Der Schornstein gehört ins Freie.'
   if(preview.issue) placementError=preview.issue
   else {
-    project.positions[project.positions.length?1:0]=[...tileUnderPointer(),worksite().rot]
+    project.positions[Math.min(project.positions.length,projectPins()-1)]=[...tileUnderPointer(),worksite().rot]
     projectStep()
   }
 }
 function confirmProject() {
-  if(!project||!building) return
+  if(!project||!building||project.positions.length!==projectPins()) return
   queueChange({kind:'pair',quote:projectPreview()})
+}
+
+// Show the equipment being linked, including the drive already on the floor. Paint once per step.
+function showLinePreview(box,q) {
+  const s=worksite()
+  const {machine,product,order}=project.connection||{}
+  const press=q.press||machine
+  const tool=press||{type:'press'}
+  const id=product??(lineSupports(tool,s.product)?s.product:lineProducts(s,tool)[0])
+  const key=[language,project.positions.length,tool.type,press?.lot,q.bench?.lot,q.cost,id].join('/')
+  if(project.art===key) return
+  project.art=key
+  const station=(type,o)=>{
+    const [label,price]=buildables[type]
+    const reused=o&&!q.items.includes(o)
+    const status=reused?'✓ '+tr(o.lot==null?'Im Bauplan':'Vorhanden'):tr(mark(price))
+    return '<figure class="'+(reused?'installed':o?'placed':'pending')+'">'+
+      '<canvas aria-hidden="true" data-sample="'+type+'" data-age="'+(o?.age??s.month)+'"></canvas>'+
+      '<figcaption>'+tr(label)+'</figcaption><strong>'+status+'</strong></figure>'
+  }
+  const arrow='<i aria-hidden="true">→</i>'
+  const output=id===undefined?'':arrow+'<figure class="line-output">'+sampleImage(id,false)+
+    '<figcaption>'+tr(products[id].name)+'</figcaption>'+(order?'<strong>'+tr('Vorgemerkt')+' · '+order.qty+'</strong>':'')+'</figure>'
+  box.innerHTML=station(tool.type,press)+arrow+station('bench',q.bench)+output
+  drawBuildSamples(box,s)
+}
+
+function ventilationParts(q) {
+  const items=q.items.reduce((m,o)=>{m[o.type]=(m[o.type]||0)+1;return m},{})
+  const labels=Object.entries(items).map(([k,count])=>(count>1?count+' × ':'')+tr(buildables[k][0]))
+  if(q.path&&wallCrossings(worksite(),q.path).length) labels.push(tr('Wanddurchführung'))
+  return labels.length?labels.join(' + ')+' · '+tr(mark(q.cost)):tr('Bis zur Bestätigung ist der Plan kostenlos.')
 }
 
 function projectInstructions() {
   const n=project.positions.length
+  const pins=projectPins()
   const q=projectPreview()
   const air=project.type==='fan'||project.type==='stack'
   const first=air?'Abluftanlage planen':'Fertigungslinie planen'
   let tip=building==='fan'?'Absaugung in der Halle setzen':building==='stack'?'Schornstein im Freien setzen':
     building==='press'?'Presse platzieren':'Packtisch platzieren'
-  const items=q.items.reduce((m,o)=>{m[o.type]=(m[o.type]||0)+1;return m},{})
-  const labels=Object.entries(items).map(([k,count])=>(count>1?count+' × ':'')+tr(buildables[k][0]))
-  if(q.path&&wallCrossings(worksite(),q.path).length) labels.push(tr('Wanddurchführung'))
-  if(n===2) tip=air?q.source?'Leitung prüfen und bestätigen':'Keine Maschine in Reichweite.':'Verbindung prüfen und bestätigen'
+  if(n===pins) {
+    if(air) tip=q.source?'Leitung prüfen und bestätigen':'Keine Maschine in Reichweite.'
+    else tip=project.connection&&q.items.length?'Nur der Packtisch wird neu gebaut.':'Verbindung prüfen und bestätigen'
+  }
   const issue=placementError||q.issue||(q.cost+floorPlan.result.cost>state.money?'Zu wenig Geld':'')
   const board=$('#project')
-  setLabel(board.querySelector('b'),tr(first)+' · '+Math.min(3,n+1)+'/3')
+  const picture=board.querySelector('.line-preview')
+  picture.hidden=air
+  if(!air) showLinePreview(picture,q)
+  setLabel(board.querySelector('b'),tr(first)+' · '+(n+1)+'/'+(pins+1))
   setLabel(board.querySelector('span'),tr(issue||tip))
-  setLabel(board.querySelector('small'),labels.length?labels.join(' + ')+' · '+tr(mark(q.cost)):tr('Bis zur Bestätigung ist der Plan kostenlos.'))
+  const detail=board.querySelector('small')
+  detail.hidden=!air&&(n!==pins||q.items.length===1)
+  if(!detail.hidden) setLabel(detail,air?ventilationParts(q):tr('Baukosten')+' · '+tr(mark(q.cost)))
   board.classList.toggle('issue',!!issue)
   $('#revisePlan').disabled=!n
-  $('#orderPlan').disabled=n!==2||!!q.issue
+  $('#orderPlan').disabled=n!==pins||!!q.issue
   setLabel($('#revisePlan'),tr('Schritt zurück'))
-  setLabel($('#orderPlan'),tr('In den Plan'))
+  setLabel($('#orderPlan'),tr('In Bauplan übernehmen'))
 }
 
 function projectSites(s) {
+  if(project.connection&&project.positions.length) return
   const first=project.positions[0]
   const key=[building,s.rot,s.revision,...(first||[])].join('/')
   if(project.sitesKey!==key) {
@@ -101,7 +144,8 @@ function intakeHose(fan,p) {
   pipe([x,y,x,y-24,...joint(fan,2.51),...joint(fan,1.1)],4)
 }
 function drawProject(s) {
-  const pinned=project.positions.length===2
+  const pinned=project.positions.length===projectPins()
+  if(project.connection) wireBox(project.connection.machine,'#ffe276',true)
   const hover=!pinned&&pointer.x>=0
   let q=projectPreview(hover)
   if(q.issue&&hover) {

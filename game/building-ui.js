@@ -41,8 +41,9 @@ const sampleHeights={press:126,stack:132,tree:148,crane:116,store:108,spares:108
   path:10,hall:10,road:10,duct:44,conveyor:42,bench:64}
 function drawBuildSamples(root,s) {
   const previous=ctx
-  for(const canvas of root.querySelectorAll('[data-plan] canvas')) {
-    const o=footprint(canvas.parentElement.dataset.plan,0,0,0)
+  for(const canvas of root.querySelectorAll('[data-plan] canvas,canvas[data-sample]')) {
+    const o=footprint(canvas.dataset.sample||canvas.parentElement.dataset.plan,0,0,0)
+    if(canvas.dataset.age) o.age=Number(canvas.dataset.age)
     canvas.width=160
     canvas.height=128
     setup(canvas.getContext('2d'))

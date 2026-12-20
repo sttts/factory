@@ -214,7 +214,7 @@ function canRotate() {
     return o.fixture===undefined||['bench','receiving','boiler'].includes(o.type)
   }
   if(!building) return false
-  if(project) return project.positions.length<2&&!['fan','stack'].includes(building)
+  if(project) return project.positions.length<projectPins()&&!['fan','stack'].includes(building)
   return !['plot','door','tree'].includes(building)
 }
 function selectMove(target) {

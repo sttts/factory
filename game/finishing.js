@@ -86,13 +86,40 @@ function parallelTool(s,product=s.foundingProduct??0) {
   return productionRecipe(product).paired?'press':finishType(product)
 }
 
+function readyForLine(s,o) {
+  return !o.stopped&&!o.fitting&&o.health>0&&!(o.buildUntil>s.time)&&availableForLine(s,o)
+}
+
+// An unassigned order can run on the new line. Never take the only drive promised to the main crew.
+function benchConnection(s) {
+  const reserved=new Set()
+  if(s.job&&!usesFoundingLine(s,s.job.product)) reserved.add(installedFinish(s,s.job.product))
+  for(const order of s.orderQueue) {
+    if(order.routeLine>0||usesFoundingLine(s,order.product)) continue
+    if(order.routeLine===0||order.internal||order.legacyFinish||productionRecipe(order.product).delivery!=='truck')
+      reserved.add(installedFinish(s,order.product))
+  }
+  const free=s.objects.filter(o=>!reserved.has(o)&&readyForLine(s,o))
+  if(!free.length) return
+
+  // Match actual demand first, even if an idle generic press was bought earlier.
+  for(const order of s.orderQueue) {
+    if(order.routeLine!=null||order.internal||order.legacyFinish||!s.skills.includes(order.product)) continue
+    const machine=free.find(o=>lineSupports(o,order.product))
+    if(machine) return {machine,product:order.product,order}
+  }
+  const machine=free.find(o=>lineSupports(o,s.product))||free[0]
+  const options=lineProducts(s,machine)
+  const product=[machine.tooling,s.product].find(id=>options.includes(id))??options[0]
+  return {machine,product}
+}
+
 // Spare equipment can be linked without buying it twice. Keep the drive for a signed main order.
 function parallelEquipment(s,product) {
   const type=parallelTool(s,product)
   const reserved=[s.job,...s.orderQueue].some(o=>o&&!usesFoundingLine(s,o.product)&&finishType(o.product)===type)
   const keep=reserved&&installedFinish(s,product)
-  const machine=s.objects.find(o=>o.type===type&&o!==keep&&!o.lineId&&!o.stopped&&!o.fitting&&
-    o.health>0&&!(o.buildUntil>s.time)&&availableForLine(s,o)&&lineSupports(o,product))
+  const machine=s.objects.find(o=>o.type===type&&o!==keep&&readyForLine(s,o)&&lineSupports(o,product))
   const bench=s.objects.find(looseTable)
   const cost=(machine?0:buildables[type][1])+(bench?0:buildables.bench[1])
   return {type,machine,bench,cost}
