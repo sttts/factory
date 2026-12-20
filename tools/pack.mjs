@@ -94,8 +94,14 @@ function hostedScripts() {
   if(batch.length) chunk(batch)
 
   // Only the public domain imports this optional module, after starting or resuming a company.
-  const services=bundle('factory-services.js',[read('tools/inmobi-choice.js'),read('game/web-analytics.js'),
-    read('game/prebid.js'),'export {installChoice,webAnalyticsConsent,loadAuction}'])
+  const {consent}=JSON.parse(read('tools/zaraz-consent.json'))
+  const {active,providers}=JSON.parse(read('tools/newspaper-ads.json'))
+  if(active!=='off'&&!Object.hasOwn(providers,active)) throw Error('Unknown newspaper advertiser: '+active)
+  const newspaperAd=active==='off'?null:{...providers[active],bidder:active}
+  const services=bundle('factory-services.js',['const consentCopy='+JSON.stringify(consent),
+    'const newspaperAd='+JSON.stringify(newspaperAd),
+    read('game/zaraz.js'),read('game/web-analytics.js'),
+    read('game/prebid.js'),'export {connectConsent,loadAuction,newspaperAd}'])
 
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
   const main=bundle('factory.js',[read('game/lang-consent.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
@@ -158,6 +164,10 @@ publish('index.html',html.replace('</head>',()=>head+'\n</head>'))
 
 // The notice is readable without loading the game, its storage or any advertising code.
 publish('privacy.html',privacyPage(read))
+
+// The isolated consent frame shares the game keys and their intent colours.
+const keys=read('game/buttons.css')+read('game/dialog-actions.css')
+publish('consent.html',read('tools/consent.html').replace('/* game keys */',()=>keys))
 writeFileSync(new URL('robots.txt',site),'User-agent: *\nAllow: /\n\nSitemap: '+url+'sitemap.xml\n')
 writeFileSync(new URL('sitemap.xml',site),
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+

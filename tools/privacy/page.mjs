@@ -7,7 +7,7 @@ import ja from './ja.mjs'
 import zh from './zh.mjs'
 
 const notices={de,en,fr,it,es,ja,zh}
-const updated='2026-12-19'
+const updated='2026-12-20'
 const labels={de:'Sprache',en:'Language',fr:'Langue',it:'Lingua',es:'Idioma',ja:'言語',zh:'语言'}
 
 // A script-free reader must get the same contact as the game, including on older release branches.
@@ -31,16 +31,14 @@ const sources={
     ['Cloudflare NEL','https://developers.cloudflare.com/network-error-logging/']
   ],
   choice:[
-    ['InMobi Choice','https://support.inmobi.com/choice/choice-overview/inmobi-cmp'],
-    ['InMobi CMP DPA','https://advertising.inmobi.com/cmp-dpa']
+    ['Cloudflare Zaraz','https://developers.cloudflare.com/zaraz/consent-management/'],
+    ['IAB TCF','https://developers.cloudflare.com/zaraz/consent-management/iab-tcf-compliance/']
   ],
   analytics:[
     ['Cloudflare Web Analytics','https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/'],
     ['Cloudflare · RUM','https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/']
   ],
   ads:[
-    ['InMobi','https://advertising.inmobi.com/privacy-policy'],
-    ['Prebid.js · InMobi','https://docs.prebid.org/dev-docs/bidders/inmobi.html'],
     ['jsDelivr','https://www.jsdelivr.com/terms/privacy-policy']
   ],
   transfers:[['IAB Europe · Global Vendor List','https://iabeurope.eu/vendor-list-tcf/']],
@@ -50,22 +48,36 @@ const sources={
     ['Hessen · HBDI','https://datenschutz.hessen.de/datenschutz/it-und-datenschutz/beschwerden-und-hinweise']
   ]
 }
-function section(key,[heading,...paragraphs]) {
-  const links=sources[key]?.map(([label,url])=>'<a href="'+url+'">'+label+' ↗</a>').join(' ')
+function section(key,[heading,...paragraphs],advertiser) {
+  const refs=sources[key]
+  if(key==='ads'&&!advertiser) return ''
+  const entries=key==='ads'?[[advertiser.name,advertiser.privacy],
+    ['Prebid.js','https://docs.prebid.org/dev-docs/bidders/'+advertiser.module.replace('BidAdapter','').toLowerCase()+'.html'],...refs]:refs
+  const links=entries?.map(([label,url])=>'<a href="'+url+'">'+label+' ↗</a>').join(' ')
   return '<section><h2>'+heading+'</h2>'+paragraphs.map(p=>'<p>'+p+'</p>').join('\n')+
     (links?'<p class="links">'+links+'</p>':'')+'</section>'
 }
 
 export function privacyPage(read) {
   const address=imprint(read)
+
+  // Keep the game statistics scope identical to the separate choice in Zaraz.
+  const game=JSON.parse(read('tools/zaraz-consent.json')).consent.purposesWithTranslations.ftdGame1
+  const {active,providers}=JSON.parse(read('tools/newspaper-ads.json'))
+  const advertiser=providers[active]
   const codes=Object.keys(notices)
   const language=id=>id==='zh'?'zh-Hans':id
   const nav=codes.map(id=>`<a href="#${id}" lang="${language(id)}" data-label="${labels[id]}">${notices[id].language}</a>`).join('\n')
   const pages=codes.map(id=>{
     const t=notices[id]
     const date=new Intl.DateTimeFormat(language(id),{dateStyle:'long',timeZone:'UTC'}).format(new Date(updated))
-    const sections=['local','network','choice','analytics','ads','contact','transfers','rights'].map(key=>section(key,t[key])).join('\n')
-    return `<article id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
+    const locale=Object.keys(game.name).find(code=>code.startsWith(id+'-'))
+    if(!game.description[locale]) throw Error('Missing game statistics translation for '+id)
+    const analytics=[...t.analytics.slice(0,-1),'<b>'+game.name[locale]+'</b> · '+game.description[locale],t.analytics.at(-1)]
+    const ads=t.ads.map(p=>p.replaceAll('{advertiser}',advertiser?.name||''))
+    const sections=['local','network','choice','analytics','ads','contact','transfers','rights']
+      .map(key=>section(key,key==='analytics'?analytics:key==='ads'?ads:t[key],advertiser)).join('\n')
+    return `<article data-hilde="${t.hilde}" id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
   <h1>${t.title}</h1>
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>
   <aside><h2>${t.controller}</h2>${address}<time datetime="${updated}">${t.updated} ${date}</time></aside>

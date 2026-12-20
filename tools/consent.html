@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="origin">
+  <title>Factory Tycoon Deluxe</title>
+  <style>
+    :root { --ink:#14283b; --paper:#fff3d4; --teal:#35c3b4; --line:#c78d4e }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.3 "Trebuchet MS",system-ui,sans-serif }
+  </style>
+  <template id="houseStyle">
+  <style>
+    /* Let the provider show all original controls if the list or button structure changes. */
+    dialog.cf_modal:not([data-step]) :is(.memo,.request,.mail-art,.ftd-settings) { display:none }
+    dialog.cf_modal[data-step] {
+      box-sizing:border-box; background:var(--paper); color:var(--ink); font:16px/1.3 "Trebuchet MS",system-ui,sans-serif;
+      width:100%; max-width:none; min-width:0; border:0; margin:0; border-radius:0; box-shadow:none;
+      & .title_container,& #cf_modal_body > hr { display:none }
+      & #cf_modal_vendors { overflow:auto; flex:auto; padding:12px; min-height:0 }
+      & .cf_consent-vendorlist-button { font:inherit; font-weight:bold; padding:5px; background:none; color:#175b69 }
+      & #cf_modal_body > .cf_consent-vendorlist-button { align-self:flex-start; margin:0 }
+      & #cf_modal_body .cf_consent-element + .cf_consent-element { border-top:1px solid var(--line) }
+      & #cf_modal_body .cf_consent-element > div { position:static; margin:0 }
+      & #cf_modal_body label > details > summary { list-style:none; pointer-events:none; padding:0; color:inherit; font:inherit }
+      & #cf_modal_body label > details > summary::-webkit-details-marker { display:none }
+      & label > details > div { font-size:15px; font-weight:normal; padding:0 }
+      & label > details > div p { font:inherit }
+      & label > details > div details { font-size:14px; padding:0; color:#175b69 }
+
+      display:flex; flex-direction:column; padding:0; height:100dvh; max-height:100dvh; gap:0;
+      & #cf_modal_body {
+        display:flex; flex-direction:column; min-height:0; overflow:auto;
+        padding:4px 16px 6px; flex:auto;
+        & > * { flex:none }
+        & > :has(> .cf_consent-element) { order:-1; list-style:none; margin:0; padding:0; border-bottom:3px double var(--line) }
+      }
+      & .memo {
+        display:flex; align-items:center; gap:8px; order:-2; padding:6px 0 8px;
+        border-bottom:3px double var(--line); font:bold 17px/1.2 Georgia,serif; color:#103748;
+        & svg { width:25px }
+        & span {
+          margin-left:auto; transform:rotate(-4deg); text-transform:uppercase; letter-spacing:1px;
+          color:#a43516; border:3px double; border-radius:3px; padding:2px 6px; font:bold 12px/1 system-ui;
+        }
+      }
+      & #cf_modal_body .cf_consent-element {
+        display:block; border:0; position:relative; margin:0; padding:10px 0 10px 70px; line-height:1.26;
+        & .mail-art { width:58px; position:absolute; left:0; top:50%; transform:translateY(-50%) }
+        & label { display:block; font-size:17px; font-weight:bold; margin:0; cursor:default }
+        & p { margin:2px 0 0; font:inherit }
+      }
+      & .cf_consent-intro { margin:8px 0 0; font:14px/1.25 "Trebuchet MS",system-ui,sans-serif; color:#46413b }
+      & .cf_consent-buttons {
+        margin:0; flex:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+        padding:12px 16px 14px; background:#ffedc3; border-top:1px solid var(--line);
+        /* game keys */
+        & button {
+          box-sizing:border-box; width:100%; min-width:0; min-height:44px; margin:0; line-height:1.15;
+          white-space:normal; overflow-wrap:anywhere; gap:4px;
+        }
+        & button.cf_button--accept { font-weight:900 }
+        & button.cf_button--reject {
+          color:#782415; background:linear-gradient(#fff5e8,#ffc4ae); border-color:#a44c38; font-weight:700;
+          &:hover { background:#ffad98 }
+        }
+        & button > span { font:inherit; color:inherit }
+        & button:focus-visible { outline:3px solid #0074b6; outline-offset:2px }
+        & button:is(.cf_button--accept,.cf_button--save,.cf_button--reject)::before {
+          content:""; background:currentColor; width:.9em; height:.9em; flex:none;
+          clip-path:polygon(0 46%,15% 30%,42% 60%,85% 4%,100% 20%,42% 92%);
+        }
+        & button.cf_button--reject::before {
+          clip-path:polygon(0 15%,15% 0,50% 35%,85% 0,100% 15%,65% 50%,100% 85%,85% 100%,50% 65%,15% 100%,0 85%,35% 50%);
+        }
+      }
+      &[data-step=summary] {
+        & #cf_modal_body .cf_consent-element input,& .cf_button--save { display:none }
+        & #cf_modal_body label { pointer-events:none }
+      }
+      &[data-step=details] {
+        & :is(.memo,.request,.cf_button--accept,.cf_button--reject) { display:none }
+        & .cf_consent-buttons { grid-template-columns:1fr 1.65fr }
+        & .ftd-settings::before { content:"‹" }
+        & #cf_modal_body .cf_consent-element { padding-right:78px }
+        & #cf_modal_body label { cursor:pointer }
+        & #cf_modal_body input[type=checkbox] {
+          appearance:none; cursor:pointer; position:absolute; right:0; top:50%; transform:translateY(-50%);
+          box-sizing:border-box; width:66px; height:34px; margin:0; border:2px solid #645238; border-radius:30px;
+          background:#ecdbb7; box-shadow:inset 0 2px 3px #57370042; color:var(--ink); font:bold 13px/1 system-ui;
+          &::before {
+            content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border:2px solid var(--ink);
+            border-radius:50%; background:linear-gradient(#fffdf4,#ffde97);
+          }
+          &::after { content:var(--off); position:absolute; right:7px; top:8px }
+          &:checked { background:#65ddb0; border-color:#145b4e }
+          &:checked::before { left:auto; right:3px }
+          &:checked::after { content:var(--on); right:auto; left:7px }
+          &:focus-visible { outline:3px solid #0074b6; outline-offset:2px }
+        }
+      }
+      @media (max-width:560px) {
+        font-size:14px;
+        & #cf_modal_body { padding-inline:11px }
+        & .memo { font-size:16px }
+        & #cf_modal_body .cf_consent-element { padding:8px 0 8px 53px }
+        & #cf_modal_body .cf_consent-element .mail-art { width:44px; top:10px; transform:none }
+        & #cf_modal_body .cf_consent-element label { font-size:16px }
+        &[data-step=details] .mail-art { display:none }
+        &[data-step=details] #cf_modal_body .cf_consent-element { padding-left:0 }
+        & .cf_consent-intro { font-size:13px }
+        & .cf_consent-buttons {
+          gap:6px; padding:9px 8px 11px;
+          & button { font-size:13px; padding:4px 1px; gap:2px }
+        }
+      }
+      @media (max-width:355px) {
+        & .cf_consent-buttons button::before { display:none }
+        & .cf_consent-buttons button { font-size:12px }
+        & .memo { font-size:15px; gap:5px }
+        & .memo span { font-size:10px }
+      }
+    }
+  </style>
+  </template>
+  <template id="houseMail">
+    <div class="memo">
+      <svg viewBox="0 0 32 27" aria-hidden="true">
+        <g transform="rotate(-8 16 13)" stroke="#192e3e" stroke-linejoin="round" stroke-width="1.6">
+          <rect x="2" y="6" width="28" height="19" rx="2" fill="#db9952"/>
+          <path d="M3 23 14 12H18L29 23Z" fill="#ffd28b"/>
+          <path d="M3 7 15 18Q16 19 17 18L29 7Z" fill="#ffe4a8"/>
+          <circle cx="16" cy="17" r="3.3" fill="#ce472a"/>
+          <path d="M15 16Q15 15 17 15" fill="none" stroke="#ffd99b" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <strong></strong><span></span>
+    </div>
+    <svg class="mail-art" id="ftdWeb1Art" viewBox="0 0 68 60" aria-hidden="true">
+      <defs>
+        <linearGradient id="paPlastic" x2="0.5" y2="1"><stop stop-color="#fff9dd"/><stop offset="1" stop-color="#d5aa6b"/></linearGradient>
+        <linearGradient id="paScreen" x2="0.5" y2="1"><stop stop-color="#172939"/><stop offset="1" stop-color="#196c71"/></linearGradient>
+      </defs>
+      <g stroke="#192e3e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 39 47 36 61 39 61 48 22 54 6 49Z" fill="#987146"/>
+        <path d="M6 39 45 34 61 39 22 44Z" fill="#fbe8b6"/>
+        <path d="M22 44 61 39 61 48 22 54Z" fill="url(#paPlastic)"/>
+        <path d="M9 10Q9 6 14 6L34 3Q40 2 44 4L55 7 28 44 14 40Q10 39 10 35Z" fill="#b68e59"/>
+        <path d="M22 14Q22 9 27 9L54 6Q60 5 60 11L59 34Q59 39 54 40L28 43Q22 43 22 38Z" fill="url(#paPlastic)"/>
+        <path d="M26 16Q26 13 30 13L52 10Q56 10 56 14L55 30Q55 33 51 34L30 36Q26 36 26 33Z" fill="url(#paScreen)"/>
+        <path d="M12 13 18 15M12 17 18 19M12 21 18 23M12 25 18 27M42 46 55 44" stroke-width="1.3"/>
+        <path d="M29 19 29 16 42 14" stroke="#99dacc" fill="none" stroke-width="1.4"/>
+        <path d="M33 31V26M40 30V22M47 29V17" stroke="#ffca59" stroke-width="4"/>
+        <circle cx="54" cy="37" r="1.2" fill="#2b9c69" stroke-width="1"/>
+        <path d="M22 51 54 47 66 52 65 55 31 59 21 55Z" fill="#986137"/>
+        <path d="M22 51 54 47 66 52 31 56 21 53Z" fill="#ffefc0"/>
+        <path d="M28 52 53 49M34 54 57 51" stroke-dasharray="2 2" stroke-width="1.1"/>
+      </g>
+    </svg>
+    <svg class="mail-art" id="ftdGame1Art" viewBox="0 0 68 60" aria-hidden="true">
+      <defs><linearGradient id="paBrick"><stop stop-color="#fcaa5e"/><stop offset=".45" stop-color="#ca5836"/><stop offset="1" stop-color="#873825"/></linearGradient></defs>
+      <g stroke="#152c3b" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M6 42 41 35 65 44 65 49 24 59 3 49Z" fill="#998961"/>
+        <path d="M40 38 43 6 51 6 55 36Z" fill="url(#paBrick)"/>
+        <path d="M42 6Q47 3 52 6L52 10Q47 12 42 10Z" fill="#bf4930"/>
+        <path d="M42 14 52 14 52 19 42 19Z" fill="#ffeabe" stroke-width="1"/>
+        <path d="M6 32 19 16 38 22 50 16 62 25 62 46 25 55 6 47Z" fill="url(#paBrick)"/>
+        <path d="M5 32 19 15 37 21 24 37Z" fill="#466278"/>
+        <path d="M25 35 37 21 37 32 50 17 50 29 62 22 62 46 25 55Z" fill="#e07744"/>
+        <path d="M24 37 37 21 36 32 50 17 50 29 63 21" stroke="#14283b" stroke-width="4" fill="none"/>
+        <path d="M24 36 37 20 36 31 50 16 50 28 63 20" stroke="#ecdcca" stroke-width="1.5" fill="none"/>
+        <path d="M9 35 21 39 21 47 9 43ZM29 39 36 37 36 45 29 47ZM52 33 59 31 59 39 52 41Z" fill="#a2e3e1"/>
+        <path d="M15 37V45M9 39 21 43M32 39V46M29 43 36 41M55 33V40M52 37 59 35" stroke-width="1"/>
+        <path d="M40 51 40 37 49 35 49 49Z" fill="#267258"/>
+        <path d="M44 37V49M11 30 21 19M18 32 27 22" stroke="#c6d6c6" stroke-width="1.1"/>
+        <path d="M2 50Q1 45 5 45Q6 39 11 44Q14 42 16 46Q21 46 19 52L16 54Z" fill="#68a543"/>
+        <path d="M5 47 8 45M11 47 14 48" stroke="#c3d96b"/>
+      </g>
+    </svg>
+    <svg class="mail-art" id="newspaperArt" viewBox="0 0 68 60" aria-hidden="true">
+      <defs><linearGradient id="paNews" x2="0.5" y2="1"><stop stop-color="#fffef0"/><stop offset="1" stop-color="#edcc98"/></linearGradient></defs>
+      <g stroke="#172c3c" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M4 13 51 5 64 44Q67 50 59 51L19 58Q13 59 12 54Z" fill="#ba925a"/>
+        <path d="M4 12 51 4 63 42Q64 46 59 47L16 55Q11 55 11 51Z" fill="url(#paNews)"/>
+        <path d="M9 16 48 9 50 15 11 22Z" fill="#253847"/>
+        <path d="M14 18 17 17M21 17 26 16M30 15 37 14M41 13 46 12" stroke="#fff1ce" stroke-width="2.7"/>
+        <path d="M12 26 51 19M14 30 34 26 37 38 17 41Z" fill="#a0d4ca"/>
+        <path d="M17 40 22 34 27 36 31 31 37 37Z" fill="#418676" stroke-width="1"/>
+        <path d="M39 26 52 24M40 30 54 28M41 34 55 32M43 38 56 36M19 45 38 42M20 49 40 46M44 42 57 40M21 55 60 48" stroke-width="1.4"/>
+        <path d="M46 44 65 40 66 50 47 54Z" fill="#d65137"/>
+        <path d="M51 48 61 46" stroke="#fff0b1" stroke-width="2"/>
+      </g>
+    </svg>
+  </template>
+</head>
+<body id="ftd"></body>
+</html>

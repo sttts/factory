@@ -135,6 +135,8 @@ time { display:block; padding-top:7px; border-top:1px solid var(--rule); font-si
 .copy { grid-area:copy }
 section+section { margin-top:14px; padding-top:12px; border-top:3px double var(--rule) }
 section p { margin-top:7px }
+section p small { display:block; font-size:14px; color:#4e4437 }
+section p > b:only-child { color:#145c63 }
 .links { display:flex; flex-wrap:wrap; gap:0 14px; font-size:14px }
 .links a { padding-block:6px }
 section:last-child p:nth-last-child(2) { border-left:5px solid #177668; background:#fffaf0; padding:13px }

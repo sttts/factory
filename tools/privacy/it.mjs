@@ -1,6 +1,7 @@
 export default {
   language:'Italiano',title:'Informativa sulla privacy',controller:'Titolare del trattamento',updated:'Aggiornata il',
   home:'Torna al gioco',top:'Torna in alto',
+  hilde:'Tengo la chiave dello schedario dove il capo non guarda mai. Nel contratto collettivo.',
   summary:'I tuoi salvataggi restano in questo browser. Puoi giocare senza un account e senza pubblicità di terzi. Questa pagina non avvia il gioco né carica annunci.',
   local:[
     'Cosa memorizza il browser',
@@ -15,23 +16,23 @@ export default {
     'Usiamo le statistiche aggregate di Cloudflare su richieste, paesi, volumi di dati ed errori, anche per generare rapporti e ricevere avvisi in caso di picchi di traffico. Non le colleghiamo ai salvataggi. Il nostro legittimo interesse è garantire il funzionamento sicuro e affidabile del sito (art. 6, par. 1, lett. f del GDPR).'
   ],
   choice:[
-    'Le tue scelte per pubblicità e statistiche web',
-    'Quando fondi o carichi un’azienda, anche alla ripresa automatica, il gioco contatta InMobi Choice (InMobi Technology Services Pte. Ltd., Singapore). Già prima della tua scelta InMobi riceve dati tecnici come indirizzo IP, browser, indirizzo della pagina e orario di accesso. Il servizio stima la regione dall’indirizzo IP e registra la visita. Choice non è attivo su questa pagina.',
-    'Choice memorizza la scelta, la data e un codice di consenso tramite cookie o memoria locale del browser. Possiamo così rispettare la tua decisione (art. 6, par. 1, lett. f RGPD e § 25, comma 2, n. 2 TDDDG) e dimostrare il consenso (art. 6, par. 1, lett. c e art. 7, par. 1 RGPD). Le vecchie autorizzazioni pubblicitarie del gioco non valgono qui.',
-    'La finestra è attualmente in inglese ed elenca oltre 1.000 partner e ulteriori finalità. La presenza di un partner nell’elenco non significa che il gioco lo contatti. InMobi è titolare autonomo dei propri trattamenti e indica fra gli scopi l’analisi pubblicitaria e la pubblicità basata sugli interessi. Controlla finalità e partner prima di accettare tutto.',
-    '<strong>Modifica o revoca il consenso</strong> · Quando Choice è disponibile, apri <b>Menù → Note legali e privacy → Impostazioni privacy</b> o usa il link InMobi in basso, se visibile. Anche se rifiuti puoi giocare e leggere gli annunci di fantasia. La revoca rimuove il banner e interrompe le nuove richieste pubblicitarie, senza effetti sui trattamenti precedenti.'
+    'Le tue scelte sulla privacy',
+    'Quando fondi, carichi o riprendi automaticamente un’azienda, il gioco carica Cloudflare Zaraz. Prima della scelta Cloudflare riceve i dati necessari alla connessione, tra cui indirizzo IP, browser, URL e ora della richiesta. Questa pagina non carica Zaraz.',
+    'Zaraz memorizza la scelta, la data e un codice di consenso tramite cookie o memoria locale del browser. Possiamo così rispettare la tua decisione (art. 6, par. 1, lett. f RGPD e § 25, comma 2, n. 2 TDDDG) e dimostrare il consenso (art. 6, par. 1, lett. c e art. 7, par. 1 RGPD). Le vecchie autorizzazioni pubblicitarie del gioco non valgono qui.',
+    'Puoi scegliere separatamente le statistiche web, le statistiche di gioco e gli annunci sul giornale. La finestra usa lo standard IAB TCF per i partner pubblicitari. Senza consenso confermato il relativo servizio rimane disattivato.',
+    '<strong>Modifica o revoca il consenso</strong> · Apri <b>Menù → Note legali e privacy → Impostazioni privacy</b>. Puoi rifiutare tutto e continuare a giocare con gli annunci fittizi. La revoca interrompe le nuove richieste per la finalità scelta e non incide sui trattamenti precedenti.'
   ],
   analytics:[
-    'Statistiche web facoltative',
-    'Il gioco carica lo script di misurazione solo se autorizzi <strong>Cloudflare Web Analytics</strong> e le finalità 1 e 8 in InMobi Choice. Questa scelta è indipendente dalla pubblicità. Se la voce manca, la misurazione resta disattivata.',
+    'Statistiche facoltative',
+    'Il gioco carica <strong>Cloudflare Web Analytics</strong> solo con il consenso esplicito alle statistiche web. Il consenso alla pubblicità da solo non basta.',
     'Vogliamo sapere su quali dispositivi la pagina del gioco si carica lentamente. Cloudflare tratta l’indirizzo della pagina, la pagina di provenienza se disponibile, un identificatore casuale per ogni caricamento, i tempi di caricamento e le prestazioni del browser. I rapporti indicano anche paese, tipo di dispositivo, sistema operativo e browser. La misurazione non usa cookie e non riceve salvataggi o eventi di gioco.',
     'La base giuridica è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG). Puoi revocarlo come indicato sopra per interrompere l’invio dei rapporti. Le normali statistiche del server restano indipendenti.'
   ],
   ads:[
     'Banner nel giornale',
-    'Il gioco richiede banner solo a InMobi (fornitore 333). Devi autorizzare sia InMobi sia il gioco a (1) memorizzare o leggere informazioni sul dispositivo, (2) scegliere annunci usando dati limitati e (7) misurarne l’efficacia. Il gioco non crea profili pubblicitari.',
+    'Con il tuo consenso, {advertiser} può selezionare banner personalizzati e misurarne l’efficacia. Se rifiuti o non ci sono annunci esterni, il giornale mostra le sue pubblicità di fantasia.',
     'Il browser carica Prebid.js da jsDelivr solo quando apri tu il numero corrente ed è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Tra le richieste passano almeno 90 secondi. Nessun annuncio esterno nelle edizioni aperte automaticamente o nell’archivio, nessuna pubblicità a schermo intero.',
-    'Per l’asta, la visualizzazione e la misurazione, InMobi e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
+    'Per l’asta, la visualizzazione e la misurazione, {advertiser} e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
   ],
   contact:[
     'Contatti e link esterni',
@@ -40,8 +41,8 @@ export default {
   ],
   transfers:[
     'Conservazione e trasferimenti internazionali',
-    'Nell’elenco dei fornitori IAB, InMobi dichiara 30 giorni per la selezione degli annunci, 395 giorni come durata standard e al massimo 365 giorni per i cookie pubblicitari. Queste durate riguardano la pubblicità. Non ci sono stati confermati termini fissi per il servizio di consenso o i singoli registri di distribuzione. La conservazione dipende da finalità, sicurezza e obblighi legali.',
-    'I dati possono essere trattati al di fuori dello Spazio economico europeo, ad esempio a Singapore e negli Stati Uniti. Le condizioni di Choice prevedono le clausole contrattuali tipo dell’UE. Possono applicarsi anche decisioni di adeguatezza, ad esempio per i fornitori statunitensi certificati. I singoli partner pubblicitari e le loro garanzie non sono noti prima della richiesta. Puoi usare i recapiti indicati per richiedere informazioni e copie delle garanzie applicabili.'
+    'La durata dipende dalla finalità, dalle esigenze di sicurezza e dagli obblighi di legge. Non disponiamo di periodi fissi confermati per i singoli registri del consenso e della diffusione degli annunci.',
+    'I dati possono essere trattati al di fuori dello Spazio economico europeo, ad esempio a Singapore e negli Stati Uniti. Possono applicarsi anche decisioni di adeguatezza, ad esempio per i fornitori statunitensi certificati. I singoli partner pubblicitari e le loro garanzie non sono noti prima della richiesta. Puoi usare i recapiti indicati per richiedere informazioni e copie delle garanzie applicabili.'
   ],
   rights:[
     'I tuoi diritti',

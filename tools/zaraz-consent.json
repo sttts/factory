@@ -1,0 +1,111 @@
+{
+  "consent": {
+    "enabled": true,
+    "tcfCompliant": true,
+    "hideModal": false,
+    "cookieName": "ftd_consent_v2",
+    "purposesWithTranslations": {
+      "ftdWeb1": {
+        "order": 1,
+        "name": {
+          "de-DE": "Webstatistik",
+          "en-US": "Website statistics",
+          "fr-FR": "Statistiques web",
+          "it-IT": "Statistiche web",
+          "es-ES": "Estadísticas web",
+          "ja-JP": "ウェブ統計",
+          "zh-CN": "网站统计"
+        },
+        "description": {
+          "de-DE": "Wir vergleichen Seitenaufrufe und Ladezeiten nach Land, Gerät und Browser. So sehen wir, wo der Spielstart zu lange dauert.",
+          "en-US": "We compare page views and loading times by country, device and browser to find slow starts.",
+          "fr-FR": "Nous comparons les pages vues et les temps de chargement par pays, appareil et navigateur pour repérer les démarrages trop lents.",
+          "it-IT": "Confrontiamo visite e tempi di caricamento per paese, dispositivo e browser per individuare gli avvii lenti.",
+          "es-ES": "Comparamos visitas y tiempos de carga por país, dispositivo y navegador para ver dónde tarda en arrancar el juego.",
+          "ja-JP": "国、端末、ブラウザー別に閲覧数と読み込み時間を比較して、起動に時間がかかる環境を把握します。",
+          "zh-CN": "按国家或地区、设备和浏览器比较访问量和加载时间，找出游戏启动慢的原因。"
+        }
+      },
+      "ftdGame1": {
+        "order": 2,
+        "name": {
+          "de-DE": "Spielstatistik",
+          "en-US": "Game statistics",
+          "fr-FR": "Statistiques de jeu",
+          "it-IT": "Statistiche di gioco",
+          "es-ES": "Estadísticas del juego",
+          "ja-JP": "ゲーム統計",
+          "zh-CN": "游戏统计"
+        },
+        "description": {
+          "de-DE": "Mit deiner Zustimmung dürfen wir aktive Spielzeit, erreichte Kapitel und Ziele stichprobenartig über Cloudflare auswerten. So erkennen wir, wo Spieler hängen bleiben und was wir verbessern sollten. Namen, Spielstände und Spielerkennungen gehören nicht zur Stichprobe.",
+          "en-US": "With your permission we may use Cloudflare to analyse a sample of active play time, chapters reached and goals completed. This helps us see where players get stuck and what to improve. The sample excludes names, saves and player IDs.",
+          "fr-FR": "Avec votre accord, nous pouvons analyser via Cloudflare un échantillon de temps de jeu actif, de chapitres atteints et d’objectifs accomplis. Nous repérons ainsi les difficultés et les points à améliorer. L’échantillon exclut les noms, sauvegardes et identifiants de joueurs.",
+          "it-IT": "Con il tuo consenso possiamo analizzare a campione tramite Cloudflare il tempo di gioco attivo, i capitoli raggiunti e gli obiettivi completati. Così capiamo dove i giocatori si bloccano e cosa migliorare. Il campione esclude nomi, salvataggi e ID dei giocatori.",
+          "es-ES": "Con tu permiso podemos analizar a través de Cloudflare una muestra del tiempo de juego activo, los capítulos alcanzados y los objetivos cumplidos. Así vemos dónde se atascan los jugadores y qué mejorar. La muestra excluye nombres, partidas guardadas e identificadores de jugadores.",
+          "ja-JP": "同意があれば、実際に遊んだ時間、到達した章、達成した目標を一部抽出し、Cloudflare を通じて分析できます。つまずきやすい箇所を見つけ、ゲームを改善するためです。名前、セーブデータ、プレイヤー ID は含めません。",
+          "zh-CN": "经你同意，我们可以通过 Cloudflare 抽样分析实际游戏时长、到达的章节和已完成的目标，了解玩家在哪里遇到困难，以便改进游戏。样本不含姓名、存档或玩家标识。"
+        }
+      },
+      "VakN": {
+        "order": 3,
+        "name": {
+          "de-DE": "Anzeigen in der Spielzeitung",
+          "en-US": "Advertising in the game newspaper",
+          "fr-FR": "Publicité dans le journal du jeu",
+          "it-IT": "Pubblicità nel giornale di gioco",
+          "es-ES": "Publicidad en el periódico del juego",
+          "ja-JP": "ゲーム内新聞の広告",
+          "zh-CN": "游戏报纸中的广告"
+        },
+        "description": {
+          "de-DE": "Playgama kann personalisierte Anzeigen in der Spielzeitung auswählen und ihre Wirkung messen.",
+          "en-US": "Playgama can select and measure personalised advertising in the game newspaper.",
+          "fr-FR": "Playgama peut sélectionner des publicités personnalisées dans le journal du jeu et mesurer leur efficacité.",
+          "it-IT": "Playgama può selezionare annunci personalizzati nel giornale di gioco e misurarne l’efficacia.",
+          "es-ES": "Playgama puede seleccionar anuncios personalizados en el periódico del juego y medir su eficacia.",
+          "ja-JP": "Playgama はゲーム内新聞に表示するパーソナライズ広告を選び、その効果を測定できます。",
+          "zh-CN": "Playgama 可以在游戏报纸中选择个性化广告并衡量效果。"
+        }
+      }
+    },
+    "buttonTextTranslations": {
+      "accept_all": {
+        "de-DE": "Akzeptieren",
+        "en-US": "Accept",
+        "fr-FR": "Accepter",
+        "it-IT": "Accetta",
+        "es-ES": "Aceptar",
+        "ja-JP": "同意する",
+        "zh-CN": "接受"
+      },
+      "confirm_my_choices": {
+        "de-DE": "Auswahl speichern",
+        "en-US": "Save choices",
+        "fr-FR": "Enregistrer mes choix",
+        "it-IT": "Salva scelte",
+        "es-ES": "Guardar selección",
+        "ja-JP": "選択を保存",
+        "zh-CN": "保存选择"
+      },
+      "reject_all": {
+        "de-DE": "Ablehnen",
+        "en-US": "Decline",
+        "fr-FR": "Refuser",
+        "it-IT": "Rifiuta",
+        "es-ES": "Rechazar",
+        "ja-JP": "拒否する",
+        "zh-CN": "拒绝"
+      }
+    },
+    "consentModalIntroHTMLWithTranslations": {
+      "de-DE": "Mit deiner Zustimmung dürfen Anbieter für dieses Spiel Daten auf deinem Gerät speichern oder lesen und etwa IP-Adresse und Browsertyp verarbeiten. Widerruf jederzeit im Spielmenü.",
+      "en-US": "With your permission, providers for this game may store or read data on your device and process information such as your IP address and browser type. Withdraw at any time in the game menu.",
+      "fr-FR": "Avec votre accord, les prestataires du jeu peuvent lire ou stocker des données sur votre appareil et traiter notamment votre adresse IP et le type de navigateur. Retrait possible à tout moment dans le menu.",
+      "it-IT": "Con il tuo consenso i fornitori del gioco possono leggere o salvare dati sul dispositivo e trattare ad esempio indirizzo IP e tipo di browser. Puoi revocare il consenso dal menù in qualsiasi momento.",
+      "es-ES": "Con tu permiso, los proveedores del juego pueden leer o guardar datos en tu dispositivo y tratar datos como tu IP y el tipo de navegador. Puedes retirar tu consentimiento en el menú cuando quieras.",
+      "ja-JP": "同意があれば、事業者はゲームのために端末上の情報の保存や読み取りを行い、IP アドレスやブラウザーの種類などを処理できます。ゲームメニューでいつでも撤回できます。",
+      "zh-CN": "经你同意，服务商可为本游戏在你的设备上保存或读取信息，并处理 IP 地址和浏览器类型等数据。你可以随时在游戏菜单中撤回同意。"
+    }
+  }
+}
