@@ -84,9 +84,15 @@ def check(page):
         updateGuidance(state)
     }""")
     assert js('[readFor(1,5),readFor(4,6),readFor(0,30)]') == [78, 50, 50]
+
+    # Check an actual mouse hover, then resume the touch scenarios.
+    mouse = page.context.new_cdp_session(page)
+    mouse.send('Emulation.setTouchEmulationEnabled', {'enabled': False})
     page.locator('#officeCall .call-heading').hover()
-    assert js('readFor(4,30)') == 50
+    assert js("officeCard.matches(':hover') && readFor(4,30)===50")
     page.mouse.move(1, 1)
+    mouse.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 1})
+    mouse.detach()
     page.locator('#callClock').focus()
     assert js('readFor(2,30)') == 50
     tap('#callClock')
