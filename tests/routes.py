@@ -32,6 +32,9 @@ def check(browser, width, height):
     def click(command, host='fleet'):
         choose(f'#win-{host} [data-action="{command}"]')
 
+    def routes():
+        return sorted(page.locator('[data-deal^="trip:"]').evaluate_all('cards=>cards.map(b=>b.dataset.deal)'))
+
     def check_languages(host):
         for code in locales:
             js('code=>{languageChoice=code;updateLanguage();updateUI(true)}', code)
@@ -121,11 +124,16 @@ def check(browser, width, height):
     page.screenshot(path=Path(gettempdir()) / f'factory-transport-{width}.png')
     click('close')
 
-    # Select a real entry among multiple paid journeys, then follow it and inspect its route.
+    # Each works lists only its own trips. Both views have multiple loads to choose from.
     js("""()=>{
-        dispatchTrip(state,1,0,0,1)
+        if(!dispatchTrip(state,1,0,0,1)||!dispatchTrip(state,4,0,10,0,2)) throw Error('Missing comparison trip')
         updateUI(true)
     }""")
+    assert routes() == ['trip:1:0', 'trip:4:0']
+    choose('#center')
+    choose('[data-works="4"]')
+    page.wait_for_function('worksId===4&&!worksPan')
+    assert routes() == ['trip:4:0', 'trip:4:5']
     choose('[data-deal="trip:4:5"]')
     assert js("fromSite===4&&toSite===5&&$('#win-fleet .picked').dataset.shipment==='4-5'")
     click('track:4-5')
