@@ -100,6 +100,11 @@ def check(engine):
         seen = []
         bills = []
         ledger = owner.evaluate('state.ledger')
+        forecast = """()=>{
+            const lots=orderSummary(state,orderEntries(state)).lots||[]
+            return lots.map(({entry,track,race,issue,buy,incoming})=>
+                [entry.order.lotId,entry.stage,entry.done,track,race,issue,buy,incoming])
+        }"""
 
         # Let the outgoing page's own lock handler flush unsaved work. Never copy a state into the other tab.
         while 'paid' not in seen:
@@ -115,6 +120,7 @@ def check(engine):
                 assert owner.locator('#win-patents').count(), owner.evaluate('[decisionDesk.open,state.patents.popup]')
                 assert owner.evaluate("state.messages.filter(m=>m.text===techniques[1][0]+' ist serienreif.').length===1")
 
+            schedule = owner.evaluate(forecast)
             idle.bring_to_front()
             idle.evaluate("window.dispatchEvent(new Event('focus'))")
             idle.wait_for_function('hasControl')
@@ -128,6 +134,7 @@ def check(engine):
             owner, idle = idle, owner
             after = json.loads(owner.evaluate('serialize(state)'))['state']
             assert after == before, (event, 'incoming state', [k for k in before if before[k] != after.get(k)])
+            assert owner.evaluate(forecast) == schedule, (event, 'forecast changed on handover')
             assert after['ledger'] == ledger[:120], (event, 'journal after handover')
             assert after['autoBuy'] and not after['autoOrder']
             assert after['researchGoal'] == goal

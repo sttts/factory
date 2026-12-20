@@ -1,0 +1,227 @@
+"""Exercise the same signed lots in the strip, forecast, book and route preview."""
+from functools import partial
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+from founding import found_company, prepare_shared_lines, press as activate
+
+
+dist = Path(__file__).resolve().parents[1] / 'dist'
+
+
+def prepare(page, april=False):
+    # Signed quantities and production samples drive the normal scheduler. No forecast or price is stubbed.
+    side = 1 if april else 2
+    prepare_shared_lines(page, side=side)
+    page.evaluate("""([side,april])=>{
+        const s=state
+        const a=s.job,l=s.lines[0],q=s.orderQueue[0]
+        s.month=48
+        s.time=s.month*MONTH
+        s.network.holiday='verpasst'
+        s.purchase=null
+        s.stock[0]=56
+        s.delivered=72
+        s.talks=false
+        s.atLift=s.lift.load=0
+        s.packed=4
+        s.cart.stopped=false
+        s.liftSpeed=1
+        for(const p of s.presses) Object.assign(p,{health:95,made:76,service:0})
+        Object.assign(a,{qty:120,name:'Kaufhaus Soll & Haben',price:3.36,due:48,started:s.time-19,accepted:s.time-19,hauled:48,since:s.time-19})
+        Object.assign(l,{estimate:{income:345,cost:248},qty:60,remaining:36,rate:5.75,customer:'Pralinen Prunk',due:48,spot:false,state:'Läuft',done:24,since:s.time-7})
+        Object.assign(q,{qty:24,name:'Handel Klein & Menge',price:3.65,due:48,spot:false,routeLine:0,since:s.time})
+        s.rates={0:[100]}
+        s.floorLog={count:13,at:problemSecond(s.time),rates:{},staff:{},machines:{},buffers:{}}
+        s.floorLog.rates[1]={product:side,total:24,points:Array(12).fill(2)}
+        delete l.setup
+        s.network.parts.coat=36
+        s.materials[0]=1.45
+        a.charges.materials=181
+        a.actual=costTotal(a.charges)
+        if(april) {
+            s.orderQueue=[]
+            s.month=41
+            s.time=s.month*MONTH+19
+            s.delivered=12
+            s.packed=0
+            s.stock[0]=80
+            for(const p of s.presses) p.made=12
+            s.rates={0:[27.8]}
+            Object.assign(a,{qty:60,due:44,started:s.time-12,accepted:s.time-12,since:s.time-12,hauled:0})
+            Object.assign(l,{qty:48,remaining:28,done:20,due:42,since:s.time-9,state:'Ausgabe voll'})
+            delete s.floorLog
+            a.charges.materials=36
+            a.actual=costTotal(a.charges)
+            l.estimate={income:276,cost:199}
+        }
+        panels.replaceChildren()
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""", [side, april])
+
+
+def steps(track, complete, remaining):
+    assert track.get_attribute('data-complete') == str(complete)
+    assert track.get_attribute('data-steps') == str(complete + remaining)
+    assert track.locator('.race-complete > i').count() == complete
+    assert track.locator('.race-work > i').count() == remaining
+    assert f'{complete} / {complete+remaining}' in track.get_attribute('aria-label')
+
+
+def financial_terms(cards, expected):
+    assert cards.count() == len(expected)
+    for i, (gross, margin) in enumerate(expected):
+        terms = cards.nth(i).locator('.order-terms small').last.inner_text().replace('\xa0', ' ')
+        assert terms == f'Umsatz {gross} M · Marge {margin} %', terms
+
+
+def check_illustration(page):
+    # The artwork's Nov 25 date is illustrative. Exercise its labels in isolation, never the dispatch model.
+    reservation = page.evaluate("""()=>{
+        const item=orderSummary(state,orderEntries(state))
+        const queued=item.lots.find(l=>l.entry.stage==='queued')
+        const plan={...queued.plan,track:1,start:1440+10,load:1440+24}
+        Object.assign(queued,{plan,track:1},orderClock(state,queued.entry,plan))
+        const preview=document.createElement('div')
+        preview.innerHTML=orderDiagram(state,item)
+        const row=preview.querySelectorAll('.lot-group')[1].querySelector('[data-stage=queued]')
+        return [row.querySelector('small').textContent,row.querySelector('.lot-header div:last-child strong').textContent,
+            row.querySelector('.race-margin').textContent,row.querySelectorAll('.race-work > i').length]
+    }""")
+    assert reservation == ['Vorgemerkt · ab 11. Nov.', '≈ 25. Nov.', '5 Tage Puffer', 4], reservation
+
+
+def check(browser, width):
+    touch = width < 500
+    press = partial(activate, touch=touch)
+    errors = []
+    with browser.new_context(viewport={'width': width, 'height': 850 if touch else 995}, has_touch=touch, locale='de-DE') as context:
+        page = context.new_page()
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.set_default_timeout(8000)
+        page.goto((dist / 'Factory.html').as_uri(), timeout=30000)
+        found_company(page, touch=touch)
+        js = page.evaluate
+        js("setHints('off')")
+        prepare(page)
+        tile = page.locator('#counter')
+        book = page.locator('#win-order')
+        plan = book.locator('.order-plan')
+        cards = book.locator('#orderRows article')
+        preview = page.locator('#win-lineOrder')
+
+        def photo(name):
+            if '--pictures' in sys.argv:
+                page.screenshot(path=dist / f'parallel-{width}-{name}.png')
+
+        def hover(groups, name):
+            bubble = page.locator('#buttonHelp .lot-outlook')
+            tile.hover()
+            bubble.locator('.race-track').first.wait_for()
+            lots = bubble.locator('.lot-group').evaluate_all("""rows=>rows.map(r=>
+              [...r.querySelectorAll('[data-lot]')].map(e=>Number(e.dataset.lot)))""")
+            assert lots == groups, lots
+            assert bubble.locator('.race-track').evaluate_all("""tracks=>{
+                const at=selector=>tracks.map(t=>t.querySelector(selector).getBoundingClientRect().x)
+                return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
+            }""")
+            if name == 'before':
+                for i, count in enumerate([(12, 8), (0, 4), (4, 6)]):
+                    steps(bubble.locator('.race-track').nth(i), *count)
+                assert bubble.locator('.race-wait').count() == 1
+                assert '12 × Weißblech' in bubble.inner_text()
+                assert '5 Tage zu spät' in bubble.inner_text()
+            photo(name)
+            page.mouse.move(8, 8)
+
+        # Both signed prices and the earlier partial shipment belong to the same order after reload.
+        before = js('serialize(state)')
+        assert tile.locator('[data-track] u:visible').count() == 2
+        assert tile.locator('time:visible').count() == 2
+        assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
+            [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1462, 1474, -5]]
+        if not touch:
+            hover([[1, 3], [2]], 'before')
+            check_illustration(page)
+        press(tile)
+        plan.locator('.plan-rail').first.wait_for()
+        assert plan.locator('.plan-lot').count() == 3
+        assert not plan.locator('[data-action^="chooseLane:"]').count(), 'slower changeover recommended'
+        financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 31)])
+        assert cards.locator('.order-slip > i:visible').count() == 2
+        assert cards.locator('.race-track:visible').count() == 1
+        steps(cards.first.locator('.race-track'), 12, 8)
+        assert cards.first.locator('.race-caption strong').all_inner_texts() == ['18. Nov 1954', '30. Nov 1954']
+        assert cards.first.locator('.race-flag').evaluate("""flag=>
+            flag.getBoundingClientRect().top>=flag.closest('.load-race').querySelector('.race-count').getBoundingClientRect().bottom""")
+        photo('book')
+        press(cards.first.locator('[data-queue=forecast]'))
+        assert cards.locator('.order-slip > i:visible').count() == 3 and not cards.locator('.race-track:visible').count()
+        photo('folded')
+        press(plan.locator('[data-show-lot="3"]'))
+        steps(cards.last.locator('.race-track'), 0, 4)
+        assert '23. Nov 1954' in cards.last.inner_text() and '5. Dez 1954' in cards.last.inner_text()
+        assert js('serialize(state)') == before
+
+        # A filter keeps the predecessor for context. It may not advance the start or change the reservation.
+        press(book.locator('[data-queue=queued]'))
+        assert cards.count() == 1 and plan.locator('.plan-lot.dim').count() == 1
+        assert plan.locator('button.plan-lot').count() == 1
+        press(book.locator('[data-queue=all]'))
+        assert js('serialize(state)') == before
+
+        # With both lines already making tins, the same workers can finish on the 16th without setup.
+        js("""()=>{
+            const s=state,l=s.lines[0]
+            s.stock[0]=92
+            l.product=s.floorLog.rates[1].product=0
+            lineMachine(s,1).tooling=0
+            updateUI(true)
+        }""")
+        before = js('serialize(state)')
+        suggestion = plan.locator('[data-action^="chooseLane:"]')
+        assert '16. Nov.' in plan.inner_text(), plan.inner_text()
+        press(suggestion)
+        assert '16. Nov.' in preview.inner_text() and '14 Tage Puffer' in preview.inner_text()
+        assert js('serialize(state)') == before
+        photo('trial')
+        press(preview.locator('[data-action=cancelStaff]'))
+        assert js('serialize(state)') == before and book.is_visible()
+        if touch:
+            press(suggestion)
+        else:
+            suggestion.press('Enter')
+        press(preview.locator('[data-action=reserveLane]'))
+        assert js('state.orderQueue[0].routeLine===1')
+        assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load])") == [
+            [0, 72, 1457], [1, 24, 1449], [1, 0, 1455]]
+        assert cards.last.locator('.lane-tag').inner_text() == '1'
+        assert plan.locator('.plan-lane').last.locator('[data-show-lot="3"]').count() == 1
+        photo('moved')
+        press(book.locator('.title [data-action=close]'))
+        js('state=deserialize(serialize(state));updateUI(true)')
+        if not touch:
+            hover([[1], [2, 3]], 'after')
+        assert js("$('#counter').deal.lots.at(-1).race.gap===14 && state.orderQueue[0].routeLine===1")
+
+        # A blocked side line has a deadline and real packed stock but no estimated day.
+        prepare(page, april=True)
+        assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load,l.race.gap,l.race.due])") == [
+            [0, 12, 1305, 44, 1349], [1, 20, None, None, 1289]]
+        press(tile)
+        assert '44 Tage Puffer' in cards.first.inner_text()
+        assert 'Ausgabe voll' in book.inner_text() and '16. Jun 1954' in cards.first.inner_text()
+        financial_terms(cards, [('201,60', 33), ('276,00', 28)])
+        photo('blocked')
+        assert not errors, errors[:2]
+        print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for engine in ([pw.chromium, pw.webkit, pw.firefox] if '--all' in sys.argv else [pw.chromium]):
+            with engine.launch() as browser:
+                for width in (1366, 320, 360, 390):
+                    check(browser, width)
