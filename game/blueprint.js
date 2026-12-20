@@ -104,6 +104,8 @@ function blueprintPick() {
   const [u,v]=screenToMap(pointer.x,pointer.y)
   const [x,y]=unproject(u,v)
   const hits=o=>{
+    // A proposed passage is part of the wall, not a movable item in the inventory.
+    if(o.type==='door') return false
     const z=planHeight(o)
     return Math.max(0,o.x-x,o.y-y)<=Math.min(z,o.x+(o.w||2)-x,o.y+(o.d||2)-y)
   }
@@ -127,8 +129,9 @@ function overStockArea(o,area) {
   if(o.type!=='wall'&&o.type!=='pane') return false
   return Math.max(0,o.x-area.x-area.w,o.y-area.y-area.d)<Math.min(planHeight(o),o.x+1-area.x,o.y+1-area.y)
 }
-function buildParts(s) {
+function buildParts(s,doorsAdded) {
   const parts=[...s.presses,...s.fittings,...s.objects]
+  for(const y of doorsAdded) parts.push(footprint('door',wallX,y,1))
   for(let y=hallBack(s);y<10;y++) for(let x=0;x<13;x++) {
     if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,+(y!==hallBack(s))),fixed:true})
   }
@@ -181,7 +184,8 @@ function blueprintPiece(o,hot,ghost=false) {
     const side=o.rot?-1:1
     if(outerWall(s,x,y)) drawOpening({...o,type:'pane'})
     else wall(x,y,1,side,1.88,false)
-  } else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
+  } else if(o.type==='door') passageFrame(x,y,true,shopEra(s),false)
+  else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
     const t=motionTime(s)
     drawPress(o,t,false,homeTooling(s))
@@ -220,7 +224,7 @@ function drawBlueprint(s) {
     const col=indoor?['#2b5975','#305f7b']:['#1b454f','#1f4a54']
     tile(x,y,0,1,1,col[(x+y)&1],indoor?'#6797a9':'#336a72',1)
   }
-  for(const y of s.doors) tile(5,y,.02,1,1,'#87dacf','#14736c',2)
+  for(const y of floorPlan.base.doors) tile(wallX,y,.02,1,1,'#87dacf','#14736c',2)
   for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) tile(x,y,.01,w,d,null,'#fcdb77',3)
   for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
@@ -245,7 +249,8 @@ function drawBlueprint(s) {
   }
   for(const o of floorPlan.parts) {
     const hot=hover===o||selection===o||target===o
-    const ghost=q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
+    const ghost=o.type==='door'||q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||
+      q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
   }
   const area=stockArea(s)
