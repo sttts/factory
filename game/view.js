@@ -654,7 +654,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   if(s.remodel||s.nextWork||s.fittingKeys) drawWorksite(s,enqueue)
   drawRetrofitMoments(s,enqueue)
 
-  const pickup=s.freight?.[0]
+  const pickup=sidePickup(s)
   if(pickup) {
     const {x,y}=pickupPosition(s)
     enqueue(depthAt(x,y),()=>{
@@ -674,11 +674,12 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const load=truckCargo(s,departure)
-    const leaving=departure<2.5&&s.lastBill?.product===load.id
+    const leaving=departure<2.5&&!load.items&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
     const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
-    hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),
+    const hit=hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),
       loadingProgress(load.id,load.n,load.total))
+    if(load.items&&load.total) hit.manifest=load
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)

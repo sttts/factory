@@ -154,6 +154,32 @@ footer button { border-block: 0; border-radius: 0; height: 100%; font-size: 15px
 }
 
 #tip { width:max-content; max-width:min(420px,95vw); overflow-wrap:anywhere }
+#tip.truck-tip { width:min(386px,95vw); white-space:normal; padding:10px 12px; border:2px solid var(--ink); border-radius:8px; background:#fff6da }
+.order-truck:not([hidden]) { margin-bottom:8px; padding:8px; border:1px solid #bc9055; border-radius:6px; background:#fff6da }
+.order-load-meter { display:flex; background:#dfcaa7; height:7px; border-radius:3px; overflow:hidden; margin:4px 0 }
+.order-load-meter i { background:#178462 }
+.order-load-meter b { background:repeating-linear-gradient(130deg,#167b99 0 5px,#3e9ab4 5px 8px) }
+.truck-card { font-size:14px; line-height:1.2; color:var(--ink); font-variant-numeric:tabular-nums; container-type:inline-size }
+.truck-card .truck-title { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; font-size:16px }
+.truck-card .truck-title strong,.truck-card .truck-done,.truck-card .truck-reason { color:#086353 }
+.truck-card .truck-meter { display:flex; height:8px; background:#ddc8a4; overflow:hidden; border-radius:3px; margin:7px 0 }
+.truck-card .truck-row { display:grid; grid-template-columns:minmax(0,1fr) 18% 24%; gap:4px; align-items:center; padding:7px 0; border-bottom:1px solid #c5985e }
+.truck-card .truck-labels { color:#71451e; font-weight:bold; font-size:12px; padding:2px 0 4px }
+.truck-card .truck-row>:nth-child(2) { text-align:center }
+.truck-card .truck-row>:last-child { text-align:right }
+.truck-card .truck-row>div { display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere }
+.truck-card img { width:32px; height:32px; object-fit:contain; flex:none }
+.truck-card small { display:block; font-size:12px; font-weight:normal; margin-top:2px }
+.truck-card .truck-row i { display:inline-block; width:10px; height:13px; margin-right:4px; vertical-align:-1px; border-radius:2px; box-shadow:inset 2px 0 #0002,inset 4px 0 #ffda92 }
+.truck-card .truck-reason { font-weight:bold; margin-top:7px }
+.truck-card .truck-row:last-child { padding-bottom:0; border:0 }
+@container (max-width:320px) {
+  .truck-card .truck-row { font-size:13px }
+  .truck-card .truck-row>div { gap:4px }
+  .truck-card .truck-title { font-size:14px }
+  .truck-card img { width:25px; height:25px }
+  .truck-card .truck-labels,.truck-card small { font-size:11px }
+}
 .window .row>* { min-width:0; overflow-wrap:anywhere }
 :lang(ja) .paper .content,:lang(zh) .paper .content { line-height:1.48 }
 :is(html:lang(ja),html:lang(zh)) .paper .content h3:first-of-type + p::first-letter { float:none; padding:0; font-size:1em }

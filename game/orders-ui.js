@@ -611,10 +611,42 @@ function firstDelivery(s) {
     row(pending?'Ausstehend':'Zahlungseingang',mark(b.income)+' · '+dateAt(b.due))+'</section>'
 }
 
+// The dock hover and a tap into the order book show the same trip, not the cumulative sales counter.
+function updateTruckCard(el,load) {
+  const items=load.items||[]
+  const limit=Math.max(1,Math.min(6,Math.floor((innerHeight-245)/62)))
+  const key=language+limit+JSON.stringify(load)
+  if(el.manifestKey===key&&el.firstElementChild?.classList.contains('truck-card')) return
+  el.manifestKey=key
+  const full=items.find(r=>r.done===r.qty)
+  const title=items.length>1?'Sammelladung':items[0]?.done>items[0]?.now?'Restlieferung':'Versand'
+  const total=tr('{0} geladen').replace('{0}',load.n+' / '+load.total)
+  const bars=items.map(o=>'<i style="width:'+100*o.now/load.total+'%;background:'+truckInk(o.product)[1]+'"></i>').join('')
+  const head='<div class="truck-title"><b>'+tr('Lkw')+' · '+tr(title)+'</b><strong>'+total+'</strong></div>'+
+    '<div class="truck-meter" aria-hidden="true">'+bars+'</div>'
+  const columns='<div class="truck-row truck-labels"><span>'+tr('Produkt · Kunde')+'</span><span>'+tr('Im Lkw')+'</span><span>'+tr('Auftrag')+'</span></div>'
+  const visible=items.slice(0,limit)
+  if(full&&!visible.includes(full)) visible[limit-1]=full
+  const rows=visible.map(o=>{
+    const done=o.done===o.qty
+    const due=done?'✓ '+tr('Komplett'):o.due==null?'':tr('Bis {0}').replace('{0}',lotDate((o.due+1)*MONTH-1))
+    return '<div class="truck-row"><div>'+sampleImage(o.product,false)+'<span><b>'+tr(products[o.product].name)+'</b>'+
+      '<small>'+properName(tr(o.customer))+'</small></span></div>'+
+      '<strong><i style="background:'+truckInk(o.product)[1]+'"></i>'+o.now+'</strong>'+
+      '<b'+(done?' class="truck-done"':'')+'>'+o.done+' / '+o.qty+'<small>'+due+'</small></b></div>'
+  }).join('')
+  const more=items.length>limit?'<small>'+tr('+{0} im Auftragsbuch').replace('{0}',items.length-limit)+'</small>':''
+  const reason=full?tr('Abfahrt – {0} vollständig').replace('{0}',tr(products[full.product].name)):
+    load.n===truckCapacity?tr('Abfahrt – Lkw voll'):tr('Abfahrt – Weihnachts-Eilauftrag')
+  const status=load.last?'<div class="truck-reason">'+reason+'</div>':''
+  el.innerHTML='<section class="truck-card">'+(items.length?head+columns+rows+more+status:
+    load.total?head:tr('Kein Auftrag'))+'</section>'
+}
+
 // A handful of contracts needs only the list. Keep the filter mounted when the queue grows.
 function orderBook() {
   const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
-  return '<div class="order-tools" hidden>'+orderFilterInput('order-search')+
+  return '<div class="order-truck" hidden></div><div class="order-tools" hidden>'+orderFilterInput('order-search')+
     '<div class="order-links">'+tabs.join('')+'</div></div><div class="proposals"></div><div id="orderRows"></div>'+
     '<p class="order-empty" hidden></p>'+
     '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
@@ -636,6 +668,17 @@ function orderFigures(s,o,plan) {
   return {estimate,gross,profit,margin}
 }
 
+// The order total spans trips. Only show the live truck's share against that same lot.
+function orderLoad(s,{order,stage}) {
+  if(stage==='queued'||!boxedGoods(order)||stage==='pickup'&&order.hauled===undefined) return ''
+  const truck=truckCargo(s,truckAge(s))
+  const item=truck.items?.find(i=>order.lotId&&i.lotId===order.lotId)
+  const now=item?.now||0,sent=hauled(order)-(truck.last?now:0)
+  const bar='<div class="order-load-meter" aria-hidden="true"><i style="width:'+100*sent/order.qty+
+    '%"></i><b style="width:'+100*now/order.qty+'%"></b></div>'
+  return '<div class="order-load">'+bar+row('Schon abgefahren',sent+' Stück')+row('Auf diesem Lkw',now+' Stück')+'</div>'
+}
+
 function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const {order:o,stage,line}=entry
   const active=o===s.job
@@ -648,8 +691,8 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   // Parallel lines use their own production state and signed quote, not the main line's schedule.
   if(line) {
     const pickup=stage==='pickup'
-    return row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
-      (pickup?meter(100*o.elapsed/9):charted?'':lotProgress(o,entry.done,true).plain)+value+
+    return orderLoad(s,entry)+row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
+      (pickup&&o.hauled===undefined?meter(100*o.elapsed/9):charted?'':lotProgress(o,entry.done,true).plain)+value+
       (charted?'':row('Liefertermin',o.spot?'Offen':dateAt(o.due)))+paragraph(payment)+
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
@@ -659,7 +702,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
   if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
 
-  // Both trucks serve the same founding order. The deadline only applies to the first pickup.
+  // The early deadline applies only to the Christmas pickup.
   const bonus=!openingContract(s)?'':rushPending(s)?
     panelFold('rush-fee','Weihnachts-Eilauftrag',holidayRequest(s)):openingOutcome(s)
   const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
@@ -669,7 +712,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
     group(button('Material','followGoal:market'),button('Wagen','find'))
   const actions=group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
     o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product)
-  return equipment+production+value+dates+paymentNote+actions+logistics
+  return orderLoad(s,entry)+equipment+production+value+dates+paymentNote+actions+logistics
 }
 
 function updateOrderSection(el,text) {
