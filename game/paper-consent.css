@@ -40,12 +40,13 @@
 /* Keep the red return key separate from the provider's accept and reject controls. */
 #privacyDialog,#privacyNotice { --title-key:26px }
 #privacyDialog #privacyBack { position:absolute; top:3px; right:6px; z-index:2 }
-#privacyDialog #privacyBack,#privacyNotice .title button {
+#privacyDialog #privacyBack,#privacyNotice .title button,#qc-cmp2-ui .qc-cmp2-close-icon {
   display:grid; place-items:center; box-sizing:border-box; padding:0; margin:0; flex:none;
   width:var(--title-key); height:var(--title-key); min-height:0; border:2px solid #14283b; border-radius:6px;
   background:#e23e31; color:white; font:bold 20px/1 Arial; cursor:pointer;
   box-shadow:inset 1px 2px #fff9,inset -1px -2px #95654042;
 }
+#qc-cmp2-ui .qc-cmp2-close-icon:empty::before { content:"×" }
 
 /* Match the game title and key heights. Choice otherwise adds viewport-relative padding above the bar. */
 #qc-cmp2-ui .qc-cmp2-consent-info:has(.span-heading) {
@@ -61,7 +62,7 @@
   background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf); border-bottom:2px solid #14283b;
   box-shadow:inset 0 2px #fff8,inset 0 -2px #197a7140;
 }
-#qc-cmp2-ui:has(#privacyBack) .qc-cmp2-publisher-logo-container > div:has(.span-heading)::after {
+#qc-cmp2-ui:has(#privacyBack,.qc-cmp2-close) .qc-cmp2-publisher-logo-container > div:has(.span-heading)::after {
   content:""; flex:none; width:var(--title-key);
 }
 #qc-cmp2-ui .qc-cmp2-publisher-logo-container figure:has(.span-heading) {
@@ -126,9 +127,12 @@
 #qc-cmp2-ui:has(> .qc-cmp2-scrollable-section) {
   --intro-limit:34dvh;
   display:grid !important; grid-template-rows:auto minmax(0,1fr) auto !important;
-  height:auto !important; max-height:min(95dvh,820px) !important; min-height:0;
-  width:min(770px,calc(100vw - 12px)) !important;
-  & .qc-cmp2-publisher-logo-container > div:not(:has(.span-heading),.qc-cmp2-header-links) {
+  height:auto !important; max-height:min(95dvh,820px,100% - 12px) !important; min-height:0;
+  width:min(770px,100% - 12px) !important;
+
+  /* Reopening settings adds a native close key inside the 14px inset, beside the title. */
+  & .qc-cmp2-close { top:3px; right:-8px }
+  & .qc-cmp2-publisher-logo-container > div:not(:has(.span-heading),.qc-cmp2-header-links,.qc-cmp2-close) {
     box-sizing:border-box; width:100%; overflow:auto; max-height:var(--intro-limit) !important; height:auto !important;
     margin:0 !important; padding:8px 10px !important; background:#fff9e7;
     border:1px solid #aa8555; border-radius:6px; box-shadow:inset 1px 2px #95654020;
@@ -147,11 +151,6 @@
   }
   & .qc-cmp2-publisher-logo-container:has(.qc-cmp2-home-button) > div:has(.span-heading) {
     padding-right:34% !important;
-  }
-  & .qc-cmp2-home-button {
-    top:3px !important; right:calc(var(--title-key) - 4px) !important; left:auto !important; z-index:1; min-height:26px;
-    max-width:32%; padding:2px 6px !important; border:1px solid #205675; border-radius:6px;
-    color:#14283b; font:bold 13px/1.12 "Trebuchet MS",sans-serif; text-decoration:none;
   }
   & .qc-cmp2-scrollable-section {
     height:auto !important; max-height:none !important; min-height:0 !important;
@@ -202,9 +201,6 @@
       box-shadow:0 2px #14283b,inset 0 2px #fff8,inset 0 -3px #95654042;
     }
   }
-  @media (pointer:coarse), (max-width:760px) {
-    & .qc-cmp2-home-button { min-height:36px }
-  }
   @media (max-width:760px) {
     --intro-limit:21dvh;
     & .qc-cmp2-footer { flex-direction:column }
@@ -219,19 +215,25 @@
   }
 }
 
-/* The public URL stays available for explicitly opening a separate tab. */
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container a[href^="https://playftd.com/privacy.html"],#imprint #privacyLink {
+/* Both navigation keys use the game's link colours. Only the policy opens another window. */
+#qc-cmp2-ui .qc-cmp2-publisher-logo-container :is(a[href^="https://playftd.com/privacy.html"],.qc-cmp2-home-button),#imprint #privacyLink {
   display:inline-flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
   min-height:40px; max-width:100%; padding:5px 9px; border-radius:6px; border:1px solid #547485;
   color:#20445a; background:#e4f0f3; box-shadow:inset 0 1px #fff;
   font-weight:700; line-height:1.15; text-align:center; text-decoration:none; overflow-wrap:anywhere;
   &:hover { background:#c4e3ef; border-color:#205675 }
-  &::after { content:"↗"; flex:none; font:bold 15px/1 system-ui }
+  &:any-link::after { content:"↗"; flex:none; font:bold 15px/1 system-ui }
 }
-#qc-cmp2-ui .qc-cmp2-publisher-logo-container a[href^="https://playftd.com/privacy.html"] {
+#qc-cmp2-ui .qc-cmp2-publisher-logo-container :is(a[href^="https://playftd.com/privacy.html"],.qc-cmp2-home-button) {
   flex:none; max-width:48%; min-height:var(--title-key); padding:2px 6px;
   font:700 13px/1.1 "Trebuchet MS",sans-serif; hyphens:auto; text-wrap:balance;
   @media (max-width:360px) { font-size:12px; padding-inline:4px }
+  &.qc-cmp2-home-button {
+    top:3px; right:calc(var(--title-key) - 4px); left:auto; z-index:1;
+    min-width:var(--title-key); max-width:32%; text-transform:none; letter-spacing:normal;
+    & svg { flex:none; width:10px; height:14px; margin:0 }
+    & svg use { fill:currentColor }
+  }
 }
 
 /* Leave the bottom business strip usable, including its help button. */
@@ -241,6 +243,7 @@
 }
 
 /* One Hilde at a time, next to the topmost window. */
+#privacyDialog { --note-space:clamp(0px,1280px - 100vw,254px) }
 #privacyDialog > .privacy-note { position:fixed; z-index:2147483647; visibility:hidden }
 #privacyDialog:has(#privacyNotice[open]) > .privacy-note { visibility:hidden !important }
 #privacyDialog > .privacy-note,#privacyNotice > .privacy-note {
@@ -256,15 +259,22 @@
 .privacy-note .hilde-portrait { flex:0 0 60px }
 .privacy-note b { display:block; margin-bottom:2px; color:#873329; font:bold 15px/1.1 system-ui }
 .privacy-note div { font:italic 17px/1.15 Georgia,serif }
-@media (min-width:1024px), (min-height:560px) {
-  #privacyDialog:has(.qc-cmp2-summary-section) > .privacy-note { display:flex }
+@media (min-height:560px) {
+  #privacyDialog:has(.qc-cmp2-summary-section,.qc-cmp2-close) > .privacy-note { display:flex }
   #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-summary-section) { box-sizing:border-box; padding-top:128px }
+  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-close) { box-sizing:border-box; padding-top:104px }
 }
 @media (min-width:1024px) {
-  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-summary-section) {
-    padding-top:0; padding-left:clamp(0px,1280px - 100vw,254px);
+  #privacyDialog:has(.qc-cmp2-summary-section) > .privacy-note { display:flex; width:228px }
+  #privacyDialog .qc-cmp-cleanslate:has(.qc-cmp2-summary-section) { box-sizing:border-box; padding:0 0 0 var(--note-space) }
+}
+
+/* The settings list can narrow beside Hilde before the initial notice can. */
+@media (min-width:761px), (min-width:640px) and (max-height:559px) {
+  #privacyDialog:has(.qc-cmp2-close) {
+    & > .privacy-note { display:flex; width:228px }
+    & .qc-cmp-cleanslate { box-sizing:border-box; padding:0 0 0 var(--note-space) }
   }
-  #privacyDialog > .privacy-note { width:228px }
 }
 @media (min-width:761px) and (min-height:540px) {
   #privacyNotice { width:min(1052px,96vw) }
@@ -276,13 +286,11 @@
   #privacyNotice .privacy-note:is(:lang(zh),:lang(ja)) div span { font-style:normal }
   #privacyNotice .privacy-note b { display:block; color:#873329; font:bold 15px/1.1 system-ui }
 }
-@media (min-width:761px) {
-  :is(#privacyDialog > .privacy-note.beside,#privacyNotice > .privacy-note) {
-    flex-direction:column; padding:13px 15px 16px; text-align:center;
-    &::after { bottom:calc(50% - 8px); left:auto; right:-10px; transform:rotate(-45deg) }
-    & .hilde-portrait { flex:none; width:104px }
-    & b { margin-bottom:5px; text-wrap:balance }
-  }
+:is(#privacyDialog > .privacy-note.beside,#privacyNotice > .privacy-note) {
+  flex-direction:column; padding:13px 15px 16px; text-align:center;
+  &::after { bottom:calc(50% - 8px); left:auto; right:-10px; transform:rotate(-45deg) }
+  & .hilde-portrait { flex:none; width:104px }
+  & b { margin-bottom:5px; text-wrap:balance }
 }
 @media (max-width:480px) {
   .privacy-note .hilde-portrait { flex-basis:50px }

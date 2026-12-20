@@ -29,7 +29,7 @@ function report(eventStatus) {
     listener({cmpStatus:'loaded',gdprApplies:true,eventStatus,tcString:'test',
         vendor:{consents:{333:yes}},purpose:{consents:purposes},publisher:{consents:purposes}},true)
 }
-function show() {
+function show(settings=false) {
     const root=document.getElementById('qc-cmp2-container')||document.createElement('div')
     root.id='qc-cmp2-container'
     if(!root.isConnected) document.body.prepend(root)
@@ -42,14 +42,20 @@ function show() {
         '<a href="https://playftd.com/privacy.html" target="_blank" rel="noreferrer">View Privacy Policy</a></div></div></div></div>'+
         '<div class="qc-cmp2-summary-buttons"><button id="accept-btn" mode="primary"><span>Yes</span></button>'+
         '<button id="more-options-btn" mode="secondary">Options</button><button id="disagree-btn" mode="secondary">No</button></div></div></div>'
+    let decision=localStorage.fixture||'no'
     main.onclick=e=>{
         const button=e.target.closest('button')
         if(!button||button.closest('#privacyNotice')||button.id==='privacyBack') return
+        const title=main.querySelector('.qc-cmp2-publisher-logo-container')
         if(button.id==='more-options-btn') {
             const ui=main.querySelector('#qc-cmp2-ui')
             ui.querySelector('.qc-cmp2-summary-section').replaceWith(ui.querySelector('.qc-cmp2-consent-info'))
-            const title=ui.querySelector('.qc-cmp2-publisher-logo-container')
             title.querySelector('a').remove()
+            if(settings) {
+                title.style.position='relative'
+                title.insertAdjacentHTML('beforeend','<div class="qc-cmp2-close" style="position:absolute;display:flex">'+
+                    '<button class="qc-cmp2-close-icon" aria-label="Schließen"></button></div>')
+            }
             title.insertAdjacentHTML('beforeend','<div class="description"><div>'+('Datenschutz '.repeat(130))+'</div></div>'+
                 '<div class="qc-cmp2-header-links"><button mode="link" id="reject-all-btn">Alle ablehnen</button>'+
                 '<button mode="link" id="accept-all-btn">Alle annehmen</button></div>')
@@ -60,10 +66,21 @@ function show() {
                 '<button mode="link">Berechtigtes Interesse</button></div></div>'
             return
         }
-        localStorage.fixture=button.textContent.toLowerCase()
+        if(button.closest('.qc-cmp2-footer-links')) {
+            title.insertAdjacentHTML('afterbegin','<button class="qc-cmp2-home-button" style="position:absolute">Back</button>')
+            return
+        }
+        if(button.classList.contains('qc-cmp2-home-button')) return button.remove()
+        if(button.classList.contains('qc-cmp2-close-icon')) return main.remove()
+        if(button.closest('.qc-cmp2-header-links')) {
+            decision=button.id==='accept-all-btn'?'yes':'no'
+            return
+        }
+        localStorage.fixture=button.id==='save-and-exit'?decision:button.textContent.toLowerCase()
         main.remove()
         report('useractioncomplete')
     }
+    if(settings) main.querySelector('#more-options-btn').click()
     root.append(main)
     report('cmpuishown')
 }
@@ -73,7 +90,7 @@ window.__tcfapi=(command,version,cb)=>{
         listener=cb
         if(localStorage.fixture) report('tcloaded')
         else show()
-    } else if(command==='displayConsentUi') show()
+    } else if(command==='displayConsentUi') show(true)
 }
 for(const args of queue) window.__tcfapi(...args)
 """
@@ -184,6 +201,19 @@ def check(browser, mode, width):
             page.mouse.move(x, y + dy, steps=4)
             page.mouse.up()
         assert abs(title.bounding_box()['y'] - bounds['y'] - dy) < 2
+
+    def check_hilde(message):
+        note = page.locator('#privacyDialog > .privacy-note')
+        note.wait_for()
+        assert note.locator('b').inner_text() == 'Hilde Band · Vorschriften' and note.locator('.hilde-portrait').is_visible()
+        assert message in note.inner_text()
+        assert note.evaluate("""note=>{
+            const n=note.getBoundingClientRect()
+            const box=document.querySelector('#qc-cmp2-ui').getBoundingClientRect()
+            return n.top>=0&&n.left>=0&&n.bottom<=innerHeight&&n.right<=innerWidth&&
+                (innerWidth>=1024?n.right<=box.left:n.bottom<=box.top)
+        }""")
+        return note
 
     def check_policy(link, suffix=''):
         assert link.get_attribute('href') == origin + '/privacy.html' + suffix
@@ -333,15 +363,7 @@ def check(browser, mode, width):
         }""")
         assert requests == ['choice'] and page.locator('#games[open]').is_visible()
         assert js('!gameId&&!registry.open')
-        note = page.locator('.privacy-note')
-        note.wait_for()
-        assert note.locator('b').inner_text() == 'Hilde Band · Vorschriften' and note.locator('.hilde-portrait').is_visible()
-        assert 'Ich mach hier den Papierkram im Spiel. Wir sehen uns noch öfter.' in note.inner_text()
-        assert js("""()=>{
-            const n=document.querySelector('.privacy-note').getBoundingClientRect()
-            const box=document.querySelector('#qc-cmp2-ui').getBoundingClientRect()
-            return n.top>=0&&n.left>=0&&(innerWidth>=1024?n.right<=box.left:n.bottom<=box.top)
-        }""")
+        note = check_hilde('Ich mach hier den Papierkram im Spiel. Wir sehen uns noch öfter.')
         if mode == 'decline' and touch:
             click(screen.locator('#more-options-btn'))
             assert not note.is_visible() and js('games.open&&games.inert&&!registry.open&&!localStorage.fixture')
@@ -505,12 +527,41 @@ def check(browser, mode, width):
         slot.locator('iframe').content_frame.locator('strong:text("Test")').wait_for()
         assert requests == ['choice', 'sdk'] * 2 and calls == [expected] * 2
 
-        # Reopen the CMP above both native game dialogs and withdraw permission with mouse or touch.
+        # Reopening settings adds Choice's own close control. Its wrapper must not cover the title or text.
         click(page.locator('#gameMenu'))
         click(page.locator('#showImprint'))
         check_policy(page.locator('#privacyLink'), '#de')
         click(page.locator('#privacySettings'))
-        click(screen.locator('#disagree-btn'))
+        check_hilde('Hier können Sie Ihre Meinung ändern.')
+        assert screen.evaluate("""ui=>{
+            const title=ui.querySelector('.span-heading')
+            const bar=title.closest('figure').parentElement.getBoundingClientRect()
+            const label=title.getBoundingClientRect()
+            const close=ui.querySelector('.qc-cmp2-close').getBoundingClientRect()
+            return close.left>=label.right&&close.right<=bar.right&&close.top>=bar.top&&close.bottom<=bar.bottom&&
+                title.contains(document.elementFromPoint(label.left+10,label.top+8))
+        }""")
+
+        # Back and close sit side by side and keep their separate destinations.
+        click(screen.get_by_role('button', name='Partner'))
+        back = screen.locator('.qc-cmp2-home-button')
+        assert back.evaluate("""button=>{
+            const close=document.querySelector('.qc-cmp2-close-icon').getBoundingClientRect()
+            const b=button.getBoundingClientRect()
+            return b.right<close.left&&b.top===close.top&&b.height===close.height&&
+                getComputedStyle(button).backgroundColor==='rgb(228, 240, 243)'
+        }""")
+        click(back)
+        assert not back.count() and screen.is_visible()
+        click(screen.locator('.qc-cmp2-close-icon'))
+        screen.wait_for(state='detached')
+        assert page.locator('#imprint[open]').is_visible() and js("localStorage.fixture==='yes'")
+
+        # Withdraw permission through the same settings on mouse and touch.
+        click(page.locator('#privacySettings'))
+        check_hilde('Hier können Sie Ihre Meinung ändern.')
+        click(screen.locator('#reject-all-btn'))
+        click(screen.locator('#save-and-exit'))
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()
         click(page.locator('#closeImprint'))
         click(page.locator('#leaveGames'))

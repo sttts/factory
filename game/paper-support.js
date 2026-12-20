@@ -150,18 +150,20 @@
   // Undo the temporary Back step before selecting a save, which writes history.state.
   function introduceChoice(dialog,ui) {
     clearTimeout(loadTimer)
-    const close=document.createElement('button')
-    close.id='privacyBack'
-    close.type='button'
-    close.textContent='×'
-    close.title=tr('Zurück zum Spielmenü')
-    close.setAttribute('aria-label',close.title)
-    const [face,line]=privacyRemarks[Math.floor(Math.random()*privacyRemarks.length)]
+    const [face,line]=pendingStart?privacyRemarks[Math.floor(Math.random()*privacyRemarks.length)]:['brow',privacyReview]
     const note=privacyNote(face)
     note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorschriften')
-    note.querySelector('b + span').textContent=tr(privacyIntro)+' '+tr(line)
+    note.querySelector('b + span').textContent=(pendingStart?tr(privacyIntro)+' ':'')+tr(line)
+    dialog.append(note)
+
+    // Reopened settings already have a close key supplied by Choice.
     if(pendingStart) {
-      dialog.append(note)
+      const close=document.createElement('button')
+      close.id='privacyBack'
+      close.type='button'
+      close.textContent='×'
+      close.title=tr('Zurück zum Spielmenü')
+      close.setAttribute('aria-label',close.title)
       ui.append(close)
       close.onclick=returnToMenu=backStep(dialog,()=>{
         returnToMenu=null
@@ -195,7 +197,10 @@
     }
     const fit=new ResizeObserver(place)
     for(const element of [dialog,ui,note]) fit.observe(element)
-    dialog.addEventListener('close',()=>fit.disconnect(),{once:true})
+    dialog.addEventListener('close',()=>{
+      fit.disconnect()
+      note.remove()
+    },{once:true})
 
     // Like the game titles, keep a drag from starting a native fling that absorbs the next tap.
     const handle=target=>!target.closest('button,a,input,select')&&
