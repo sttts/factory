@@ -191,6 +191,14 @@ function paidBlanks(s,id) {
   return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
 
+// On-site stock is used before the part of each paid shipment still free for this lot.
+function reserveBlanks(s,stock,id,raw) {
+  const {truck,paid,available:initial}=paidBlanks(s,id)
+  const available=stock[id]??initial
+  stock[id]=Math.max(0,available-raw)
+  return {truck,paid,available,buy:Math.max(0,raw-available),incoming:Math.max(0,Math.min(paid,available)-stock[id])}
+}
+
 function scheduleLot(s,o,slot) {
   const {parts,stock,service}=slot
   const id=o.product,active=o===s.job
@@ -226,31 +234,26 @@ function scheduleLot(s,o,slot) {
   }
   slot.blocked||=side?choice.issue:productionIssue(s,id,blanks,line)
   const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
-  slot.blocked||=inputs.issue
+  if(!slot.timelySupply) slot.blocked||=inputs.issue
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
 
   // Reserve existing stock and each paid shipment once, in queue order.
-  const {truck,paid,available:initial}=paidBlanks(s,id)
-  const available=stock[id]??initial
+  const {truck,paid,available,buy,incoming}=reserveBlanks(s,stock,id,inputs.raw)
   if(inputs.raw&&available>0&&available<=paid) {
     const delivery=nextSupply(truck?s:{...s,purchase:null},id)
     if(delivery) start=Math.max(start,s.time+delivery.left/secondsPerDay)
     if(truck&&!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
   }
-  const buy=Math.max(0,inputs.raw-available)
-  stock[id]=Math.max(0,available-inputs.raw)
 
-  // Use on-site stock first. Only the part of a paid shipment assigned to this lot is in transit.
-  const incoming=Math.max(0,Math.min(paid,available)-stock[id])
-  let vendor=s.vendor,prefetch=false
-  if(buy) {
-    const mode=supervision(s,0,'buying')
-    if(mode) {
-      const room=Math.min(s.available[id]||buy,slot.room||buy)
-      const terms=purchaseTerms(s,id,buy,room,stockForecast(s,id).cover)
-      vendor=terms.vendor
-      slot.blocked||=limitIssue(s,0,terms)||(mode===1?'Einkaufsleitung · Vorschläge':'')
-    } else if(!s.autoBuy) slot.blocked||=s.guidance?.buyingIntroduced?'Einkaufsautomatik aus':'Material fehlt'
+  // The order display assumes timely replenishment. Actual purchasing and quotes still check feasibility.
+  const mode=buy&&supervision(s,0,'buying')
+  const room=Math.min(s.available[id]||buy,slot.room||buy)
+  const terms=mode&&purchaseTerms(s,id,buy,room,stockForecast(s,id).cover)
+  const vendor=mode?terms.vendor:s.vendor
+  let prefetch=false
+  if(buy&&!slot.timelySupply) {
+    if(mode) slot.blocked||=limitIssue(s,0,terms)||(mode===1?'Einkaufsleitung · Vorschläge':'')
+    else if(!s.autoBuy) slot.blocked||=s.guidance?.buyingIntroduced?'Einkaufsautomatik aus':'Material fehlt'
     else if(s.vendor===s.embargo) slot.blocked||='Lieferant gesperrt'
     else slot.blocked||=reorderIssue(s,id)
     if(!employee(s,8)) slot.blocked||='Anlieferung · unbesetzt'
@@ -287,7 +290,7 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=side?0:smallBatchDelay(s,o,line,slot,pace,prefetch?0:buy,blanks)
+  const handover=side?0:smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
   const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
@@ -317,9 +320,20 @@ function orderSlot(s) {
   return {next:s.time,tails:{},issues:{},blocked:'',room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
 }
 
-function scheduleOrders(s,queue=s.orderQueue,swaps) {
+function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false}={}) {
   const plans=new Map(),slot=orderSlot(s)
+  slot.timelySupply=timelySupply
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
+
+  // Running secondary lines also claim shared inventory before any waiting lot does.
+  if(timelySupply) for(const line of s.lines) {
+    if(!line.remaining) continue
+    const id=line.product
+    const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,line.id)
+    const raw=Math.max(0,inputs.raw-stagedInputs(s,id,'blank',line.id))
+    const {buy,incoming}=reserveBlanks(s,slot.stock,id,raw)
+    plans.set(line,{...sideLoadPlan(s,line),buy,incoming,inputs})
+  }
   for(const [index,o] of queue.entries()) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
     const next=queue[index+1]
