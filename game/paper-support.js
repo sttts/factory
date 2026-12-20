@@ -25,15 +25,15 @@
       if(event.key!=='Escape'||!steps.length) return
       event.preventDefault()
       event.stopPropagation()
-      if(!event.repeat) steps.at(-1).back()
+      if(!event.repeat) steps.at(-1).exit()
     },true)
   }
   const requested=new WeakMap()
   let allowed=false,nextRequest=0,prebid,consentCurrent,auctionBanner
-  let pendingStart,loadTimer,closeConsent,dismiss
+  let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
-  function backStep(dialog,finish) {
+  function backStep(dialog,finish,cancel) {
     const step={finish}
     try {
       if(history.state?.factoryDialog!==dialog.id) history.pushState({...history.state,factoryDialog:dialog.id},'')
@@ -46,11 +46,12 @@
       step.leaving=true
       history.back()
     }
+    step.exit=()=>cancel?.()||step.back()
     dialog.oncancel=event=>{
       event.preventDefault()
-      step.back()
+      step.exit()
     }
-    return step.back
+    return step
   }
 
   // Register with the game's other draggable dialogs before the desk starts. Only fetch the notice on demand.
@@ -88,7 +89,7 @@
         frame.remove()
         document.body.append(dialog)
         link.focus({preventScroll:true})
-      })
+      }).exit
 
       // Keep the direct page independent. Only the game displays the front-office aside.
       const fit=new ResizeObserver(()=>frame.contentDocument?.body?.classList.toggle('beside',!!note.offsetWidth))
@@ -136,12 +137,16 @@
     const note=dialog.querySelector('.privacy-note')
     if(!note) return
     const details=step==='details'
-    dialog.querySelector('strong').textContent=tr(details?'Einstellungen':'Datenschutz')
+    dialog.querySelector('strong').textContent=tr(details?'Einzeln auswählen':'Datenschutz')
+    const close=dialog.querySelector('button')
+    close.hidden=!!step&&!details&&!pendingStart&&!managing
+    close.title=tr(details?'Einzelauswahl abbrechen':pendingStart?'Zurück zum Spielmenü':'Schließen')
+    close.setAttribute('aria-label',close.title)
     note.querySelector('.hilde-portrait').outerHTML=hildePortrait(details?'brow':'listen')
     note.querySelector('b + span').textContent=tr(details?privacyReplies[index]||privacyOptions:privacyIntro)
   }
 
-  const servicesUrl=document.currentScript.dataset.services
+  const {services:servicesUrl,consent:consentUrl}=document.currentScript.dataset
   const dialog=document.createElement('dialog')
   let services
   if(hosted&&!preview) {
@@ -170,16 +175,13 @@
     const note=privacyNote('listen')
     note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorzimmer')
     dialog.prepend(note)
-    const close=dialog.querySelector('button')
     speak(dialog.querySelector('iframe').dataset.step)
     dialog.setAttribute('aria-label',tr('Datenschutzeinstellungen'))
     dialog.querySelector('a').textContent=tr('Datenschutzerklärung')
-    close.title=tr(pendingStart?'Zurück zum Spielmenü':'Schließen')
-    close.setAttribute('aria-label',close.title)
 
     // Complete the temporary Back step before changing saves. Closing alone never submits consent.
     let answered=false
-    const back=backStep(dialog,()=>{
+    const step=backStep(dialog,()=>{
       dialog.close()
 
       // On touch, closing a focused frame can restore focus without a top-level focus event.
@@ -189,16 +191,17 @@
       }
       note.remove()
       closeConsent=null
+      managing=false
       if(answered) return continuePlay()
       if(!pendingStart) return dismiss?.()
       const {button}=pendingStart
       history.replaceState({factoryMenu:{game:button.dataset.game,splash:games.classList.contains('splash')}},'')
       location.reload()
-    })
-    close.onclick=back
+    },()=>consentLayout?.cancel())
+    dialog.querySelector('button').onclick=step.exit
     closeConsent=()=>{
       answered=true
-      back()
+      step.back()
     }
     dialog.showModal()
   }
@@ -219,7 +222,7 @@
       if(request!==pendingStart) return
       const frame=document.createElement('iframe')
       frame.title=tr('Datenschutzeinstellungen')
-      frame.src='/consent.html'
+      frame.src=consentUrl
       frame.referrerPolicy='no-referrer'
       frame.onload=()=>{
         frame.onload=null
@@ -227,19 +230,24 @@
         const child=frame.contentWindow
         if(!child.document.head||child.location.pathname!=='/consent.html') return continuePlay()
         child.document.documentElement.lang=document.documentElement.lang
-        consentCurrent=services.connectConsent(frame,{
+        consentLayout=services.connectConsent(frame,{
           locale:()=>({de:'de-DE',en:'en-US',fr:'fr-FR',it:'it-IT',es:'es-ES',ja:'ja-JP',zh:'zh-CN'})[language],
           show:()=>{if(request===pendingStart) showConsent()},
           finish:()=>closeConsent?closeConsent():continuePlay(),
-          back:()=>steps.at(-1)?.back(),
+          back:()=>steps.at(-1)?.exit(),
           settings(open,close) {
             dismiss=close
             const settings=document.getElementById('privacySettings')
             settings.hidden=false
-            settings.onclick=()=>{showConsent();open()}
+            settings.onclick=()=>{
+              managing=true
+              showConsent()
+              open()
+            }
           },
           ads:allowAds,tr,speak,requests:privacyRequests
         })
+        consentCurrent=consentLayout.current
       }
       dialog.querySelector('section').append(frame)
     } catch { continuePlay() }

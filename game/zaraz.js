@@ -1,140 +1,218 @@
 'use strict'
 
-// Decorate only the three known requests. Never replace a provider input, disclosure or decision.
+// Use the provider's original controls to commit. The individual choices are a draft until then.
 function consentLayout(frame,{tr,requests,speak,locale}) {
   const doc=frame.contentDocument
   const adPurpose=newspaperAd?.purpose||'VakN'
-  const partners={ftdWeb1:'nonTcf-Cloudflare',ftdGame1:'nonTcf-Factory Tycoon Deluxe',
-    [adPurpose]:'nonTcf-'+(newspaperAd?.name||'Playgama')}
-  const purposes=Object.keys(partners)
+  const providers=[['ftdWeb1','Cloudflare'],['ftdGame1','Factory Tycoon Deluxe'],[adPurpose,newspaperAd?.name||'Playgama']]
   const art=doc.getElementById('houseMail').content
-  let details=false,root
+  const listening=new WeakSet(),labels=new WeakMap()
+  let root,form,editing,pending,manage=false
 
-  // The provider can render in the browser language before it receives the player's override.
-  // Localise only exact matches from our own configuration, leaving all vendor disclosures alone.
+  // Localise only exact matches from our own configuration.
   function translate(node,translations) {
-    if(!node||node.childElementCount||!translations) return
+    if(!node||node.childElementCount) return
     const text=translations[locale()],current=node.textContent.trim()
     if(text&&text!==current&&Object.values(translations).includes(current)) node.textContent=text
   }
 
-  // The provider may replace individual rows or buttons while the modal stays open.
-  function decorate(item,index) {
-    if(item.querySelector('.request')) return
-    const body=doc.createElement('div')
-    body.className='request'
-    for(const line of requests.slice(index*2,index*2+2)) {
-      const p=doc.createElement('p')
-      p.textContent=tr(line)
-      body.append(p)
-    }
-    const artwork=index===2?'newspaper':purposes[index]
-    item.prepend(art.querySelector('#'+artwork+'Art').cloneNode(true))
-    item.append(body)
+  function el(tag,name,text) {
+    const node=doc.createElement(tag)
+    node.className=name
+    if(text) node.textContent=text
+    return node
   }
 
-  function render() {
-    const modal=root?.querySelector('.cf_modal')
-    const row=modal?.querySelector('.cf_consent-buttons')
-    const key=name=>row?.querySelector(':scope > button.cf_button--'+name)
-    const accept=key('accept'),reject=key('reject'),save=key('save')
-    const body=modal?.querySelector('#cf_modal_body')
-    const items=Array.from(body?.querySelectorAll('.cf_consent-element')||[])
-    const list=items[0]?.parentElement
-    const known=items.length===purposes.length&&items.every((item,i)=>{
-      const field=item.querySelector('input[type=checkbox]')
-      return item.parentElement===list&&item.querySelectorAll('input').length===1&&
-        item.querySelector('label > details > summary')&&field?.dataset.purposeId===purposes[i]
-    })
-    if(!known||!accept||!reject||!save) {
+  function decorate({item,heading,url},index) {
+    if(item.querySelector('.request')) return
+    const summary=heading.querySelector('summary')
+    const copy=el('div','request')
+    for(const line of requests.slice(index*2,index*2+2)) copy.append(el('p','',tr(line)))
+    const artwork=index===2?'newspaper':providers[index][0]
+    item.prepend(art.querySelector('#'+artwork+'Art').cloneNode(true))
+    item.append(copy)
+    const title=el('span','ftd-purpose')
+    title.append(...summary.childNodes)
+    summary.append(title)
+    if(index!==1) {
+      const name=providers[index][1]
+      summary.append(el('span','ftd-provider',name))
+      const policy=el('p','ftd-partner-policy')
+      const link=el('a','',tr('Datenschutz bei {Anbieter}').replace('{Anbieter}',name)+' ↗')
+      link.href=url
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      policy.append(link)
+      if(index===2) policy.append(' · '+tr('Außerhalb des IAB TCF'))
+      heading.lastElementChild.append(policy)
+    }
+    summary.append(el('span','ftd-excluded',' · '+tr('Ausgelassen')))
+  }
+
+  function setStep(modal,step) {
+    if(step) modal.dataset.step=frame.dataset.step=step
+    else {
       if(modal) delete modal.dataset.step
       delete frame.dataset.step
+    }
+    speak(step)
+  }
+
+  function restore() {
+    if(!form) return
+    delete form.modal.dataset.selection
+    form.rows.forEach(({item,heading,field,vendor},i)=>{
+      const [enabled,partner]=form.original[i]
+      field.checked=enabled
+      vendor.checked=partner
+      delete item.dataset.excluded
+      heading.querySelector('summary').removeAttribute('tabindex')
+    })
+    for(const button of [form.accept,form.reject,form.save]) button.textContent=labels.get(button)
+    form=null
+  }
+
+  function render(moveFocus=false) {
+    const modal=root?.querySelector('.cf_modal')
+    const footer=modal?.querySelector('.cf_consent-buttons')
+    const [accept,reject,save]=['accept','reject','save'].map(name=>footer?.querySelector(':scope > button.cf_button--'+name))
+    const body=modal?.querySelector('#cf_modal_body')
+    const list=body?.querySelector('ul')
+    const items=Array.from(list?.children||[])
+    const vendors=Array.from(modal?.querySelectorAll('input[data-vendor-id]')||[])
+    const rows=providers.map(([id,name],i)=>{
+      const item=items[i],heading=item?.querySelector('label > details')
+      const field=item?.querySelector('input[type=checkbox]')
+      const vendor=vendors.find(input=>input.dataset.vendorId==='nonTcf-'+name)
+      const url=vendor?.closest('li')?.querySelector('a[href^="https:"]')?.href
+      return {item,heading,field,vendor,url,valid:field?.dataset.purposeId===id&&item.querySelectorAll('input').length===1&&
+        item.classList.contains('cf_consent-element')&&heading?.querySelector('summary')&&url}
+    })
+    if(items.length!==rows.length||vendors.length!==rows.length||rows.some(r=>!r.valid)||
+      [accept,reject,save].some(button=>!button||button.childElementCount)) {
+      restore()
+      editing=pending=null
+      if(frame.dataset.step) setStep(modal)
       return
     }
 
-    // Attach the illustrations to the original purpose rows and preserve all provider links.
-    if(!list.parentElement.querySelector(':scope > .memo')) {
-      // Cloudflare renders a new shadow tree on each opening. Keep its vendor controls intact.
-      const sheet=doc.getElementById('houseStyle').content.cloneNode(true)
-      root.append(sheet)
+    // Only the known one-to-one purpose and partner pairs can use the illustrated summary.
+    if(!form||rows.some(({field,vendor},i)=>field!==form.rows[i].field||vendor!==form.rows[i].vendor)) {
+      restore()
+      const original=rows.map(({field,vendor})=>[field.checked,vendor.checked])
+      form={original}
+      if(manage) pending=original
+      manage=false
+    }
+    Object.assign(form,{modal,rows,accept,reject,save})
+    if(!root.querySelector('[data-ftd-consent-style]')) root.append(doc.getElementById('houseStyle').content.cloneNode(true))
+    if(!body.querySelector('.memo')) {
       const memo=art.querySelector('.memo').cloneNode(true)
       memo.querySelector('strong').textContent=tr('An die Direktion')
       memo.querySelector('span').textContent=tr('Hauspost')
       list.before(memo)
-      for(const [key,label] of [['on','Ein'],['off','Aus']]) modal.style.setProperty('--'+key,JSON.stringify(tr(label)))
+      body.append(el('p','ftd-scope'))
+      modal.style.setProperty('--on',JSON.stringify(tr('Ein')))
+      modal.style.setProperty('--off',JSON.stringify(tr('Aus')))
     }
-    const buttons=consentCopy.buttonTextTranslations
-    translate(accept,buttons.accept_all)
-    translate(reject,buttons.reject_all)
-    translate(save,buttons.confirm_my_choices)
+
+    const draft=editing||pending
+    const step=editing?'details':'summary'
     translate(body.querySelector('.cf_consent-intro'),consentCopy.consentModalIntroHTMLWithTranslations)
-    items.forEach((item,i)=>{
-      const copy=consentCopy.purposesWithTranslations[purposes[i]]
-      translate(item.querySelector('summary'),copy.name)
-      translate(item.querySelector('details p'),copy.description)
-      decorate(item,i)
-      item.querySelector('label > details').open=details
+    rows.forEach(({item,heading,field,vendor},i)=>{
+      const copy=consentCopy.purposesWithTranslations[providers[i][0]]
+      const summary=heading.querySelector('summary')
+      translate(summary.querySelector('.ftd-purpose')||summary,copy.name)
+      translate(heading.querySelector('p'),copy.description)
+      decorate(rows[i],i)
+      summary.tabIndex=-1
+      heading.open=!!editing
+      item.toggleAttribute('data-excluded',!!pending&&!pending[i][0])
+      const [enabled,partner]=(draft||form.original)[i]
+      field.checked=enabled
+      vendor.checked=partner
     })
 
-    // Only the provider's original buttons can submit. Back keeps the draft switches in place.
-    let toggle=row.querySelector('.ftd-settings')
-    if(!toggle) {
-      toggle=doc.createElement('button')
-      toggle.type='button'
-      toggle.className='ftd-settings'
-      toggle.dataset.intent='view'
-      toggle.onclick=()=>{
-        details=!details
-        render()
-        body.scrollTop=0
-        if(details) items[0].querySelector('input').focus({preventScroll:true})
+    const button=(name,label,action)=>{
+      let key=footer.querySelector('.'+name)
+      if(!key) {
+        key=el('button',name)
+        key.type='button'
+        key.dataset.intent='view'
       }
+      if(key.textContent!==label) key.textContent=label
+      key.onclick=action
+      return key
     }
-    reject.dataset.intent='decline'
-    for(const button of [accept,save]) {
-      button.dataset.intent='accept'
-      button.classList.add('primary-action')
+    const choose=button('ftd-settings',tr('Einzeln auswählen'),()=>{
+      editing=(pending||form.original).slice()
+      render(true)
+    })
+    const stage=button('ftd-stage',tr('Auswahl übernehmen'),()=>{
+      pending=editing
+      editing=null
+      render(true)
+    })
+    for(const [key,label,primary] of [
+      [reject,'Nur notwendige',false],
+      [accept,'Alle akzeptieren',true],
+      [save,'Auswahl akzeptieren',true],
+    ]) {
+      if(!labels.has(key)) labels.set(key,key.textContent)
+      if(key.textContent!==tr(label)) key.textContent=tr(label)
+      key.dataset.intent=primary?'accept':'decline'
+      key.classList.toggle('primary-action',primary)
     }
-    const keys=[reject,toggle,accept,save]
-    if(keys.some((key,i)=>row.children[i]!==key)) row.prepend(...keys)
-    const label=tr(details?'Zurück':'Einstellungen')
-    if(toggle.textContent!==label) toggle.textContent=label
-    toggle.setAttribute('aria-expanded',String(details))
-    const step=details?'details':'summary'
-    if(frame.dataset.step!==step) speak(step)
-    modal.dataset.step=frame.dataset.step=step
+    const keys=[reject,choose,accept,save,stage]
+    if(keys.some((key,i)=>footer.children[i]!==key)) footer.prepend(...keys)
+
+    const scope=body.querySelector('.ftd-scope')
+    const note=tr(pending?'„Auswahl akzeptieren“ bestätigt deine Auswahl.':'„Alle akzeptieren“ gilt für alle drei Zwecke.')
+    if(scope.textContent!==note) scope.textContent=note
+    modal.toggleAttribute('data-selection',!!pending)
+    if(frame.dataset.step!==step) setStep(modal,step)
+    if(moveFocus===true) {
+      body.scrollTop=0
+      const first=editing?rows[0].field:choose
+      first.focus({preventScroll:true})
+    }
   }
 
-  // The modal opens after the consent API is ready. Observe only its own purpose list.
+  function cancel() {
+    if(!editing) return false
+    editing=null
+    render(true)
+    return true
+  }
+
+  // The provider may replace its list or a row while the modal stays open.
   const observer=new MutationObserver(render)
   function opened() {
     observer.disconnect()
     root=doc.querySelector('.cf_modal_container')?.shadowRoot
     if(!root) return
-
-    // Zaraz exposes a second checkbox per partner. A veto on either side must survive Save.
-    root.addEventListener('change',({target})=>{
-      const index=purposes.indexOf(target.dataset.purposeId)
-      if(!target.checked&&frame.dataset.step) {
-        const partner=partners[target.dataset.purposeId]
-        const purpose=purposes.find(id=>partners[id]===target.dataset.vendorId)
-        const other=partner?root.querySelector('input[data-vendor-id="'+partner+'"]'):
-          purpose&&root.querySelector('input[data-purpose-id="'+purpose+'"]')
-        if(other) other.checked=false
-      }
-      if(index>=0&&details) speak('details',index)
-    })
+    if(!listening.has(root)) {
+      listening.add(root)
+      root.addEventListener('change',({target})=>{
+        const i=form?.rows.findIndex(({field})=>field===target)
+        if(!editing||i==null||i<0) return
+        editing[i]=[target.checked,target.checked]
+        form.rows[i].vendor.checked=target.checked
+        speak('details',i)
+      })
+    }
     render()
-    const list=root.querySelector('#cf_modal_body')
-    if(list) observer.observe(list,{childList:true,subtree:true})
+    const modal=root.querySelector('.cf_modal')
+    if(modal) observer.observe(modal,{childList:true,subtree:true})
   }
   doc.addEventListener('zarazConsentModalOpened',opened)
   doc.addEventListener('zarazConsentModalClosed',()=>{
     observer.disconnect()
     delete frame.dataset.step
-    root=null
+    form=editing=pending=root=null
+    manage=false
   })
-  return expanded=>{details=expanded}
+  return {cancel,restore,manage:()=>{manage=true}}
 }
 
 // The CMP keeps its own document so its native controls work above every modal game window.
@@ -209,10 +287,14 @@ function connectConsent(frame,options) {
       child.zaraz.set?.('__zarazConsentLanguage',locale())
       settings(()=>{
         child.zaraz.set?.('__zarazConsentLanguage',locale())
-        layout(true)
+        layout.manage()
         api.modal=true
         show()
-      },()=>{if(api.modal) api.modal=false})
+      },()=>{
+        if(!api.modal) return
+        layout.restore()
+        api.modal=false
+      })
       if(api.modal) show()
     }
 
@@ -248,5 +330,5 @@ function connectConsent(frame,options) {
   script.onload=ready
   script.onerror=finish
   doc.head.append(script)
-  return currentAdConsent
+  return {current:currentAdConsent,cancel:layout.cancel}
 }

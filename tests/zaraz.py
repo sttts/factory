@@ -32,6 +32,10 @@ const purposes=Object.entries(config.purposesWithTranslations).map(([id,p])=>
     `<li class="cf_consent-element"><label for="${id}"><details><summary>${p.name[locale]}</summary>
      <div><p>${p.description[locale]}</p></div></details></label>
      <div><input type="checkbox" id="${id}" data-purpose-id="${id}"></div></li>`).join('')
+const partners=['Cloudflare','Factory Tycoon Deluxe','Playgama']
+const policies=['https://www.cloudflare.com/privacypolicy/','https://playftd.com/privacy.html','https://playgama.com/supply-dpa']
+const vendors=partners.map((name,i)=>`<li class="cf_consent-element"><a href="${policies[i]}">${name}</a>
+    <input id="partner-${i}" type="checkbox" data-vendor-id="nonTcf-${name}"></li>`).join('')
 const host=document.createElement('div')
 host.className='cf_modal_container'
 document.body.append(host)
@@ -57,9 +61,10 @@ root.innerHTML=`
       <div id="cf_modal_body" class="copy">
         <p class="cf_consent-intro">${config.consentModalIntroHTMLWithTranslations[locale]}</p>
         <ul>${purposes}</ul>
-        <button id="vendors">Anbieter und Zwecke</button>
-        <input id="webPartner" type="checkbox" data-vendor-id="nonTcf-Cloudflare" hidden>
-        <button id="return" hidden>Zurück</button>
+        <button class="cf_consent-vendorlist-button" id="vendors">Anbieter und Zwecke</button>
+      </div>
+      <div id="cf_modal_vendors" hidden>
+        <button id="return">Zurück</button><ul>${vendors}</ul>
       </div>
       <div class="cf_consent-buttons">
         <button class="cf_button cf_button--accept" id="accept">${text.accept_all[locale]}</button>
@@ -68,18 +73,26 @@ root.innerHTML=`
       </div>
     </dialog>`
 const fields=Array.from(root.querySelectorAll('input[data-purpose-id]'))
-fields.forEach(field=>field.checked=localStorage.fixture==='yes')
+const vendorFields=Array.from(root.querySelectorAll('input[data-vendor-id]'))
+const saved=()=>localStorage.fixture?JSON.parse(localStorage.fixtureChoices||'{}'):{}
+fields.forEach((field,i)=>field.checked=vendorFields[i].checked=saved()[field.id]??localStorage.fixture==='yes')
+window.submissions=[]
+const capture=()=>Object.fromEntries(fields.map((field,i)=>[field.id,field.checked&&vendorFields[i].checked]))
 root.addEventListener('click',e=>{
     const id=e.target.id
     if(id==='vendors'||id==='return'){
-        root.querySelector('#return').hidden=root.querySelector('#webPartner').hidden=id==='return'
+        root.querySelector('#cf_modal_vendors').hidden=id==='return'
+        root.querySelector('#cf_modal_body').hidden=id==='vendors'
         return
     }
     if(!['save','reject','accept'].includes(id)) return
-    if(id!=='save') fields.forEach(field=>field.checked=id==='accept')
-    localStorage.fixture=root.getElementById('VakN').checked?'yes':'no'
+    if(id!=='save') fields.forEach((field,i)=>field.checked=vendorFields[i].checked=id==='accept')
+    const values=capture()
+    window.submissions.push({id,values})
+    localStorage.fixture=values.VakN?'yes':'no'
+    localStorage.fixtureChoices=JSON.stringify(values)
     consent.modal=false
-    report('useractioncomplete',{},Object.fromEntries(fields.map(field=>[field.id,field.checked])))
+    report('useractioncomplete',{},values)
     document.dispatchEvent(new Event('zarazConsentChoicesUpdated'))
 })
 window.report=(eventStatus,patch={},values={},ok=true)=>{
@@ -95,7 +108,7 @@ window.__tcfapi=(command,version,cb)=>{
     if(version!==2) throw Error('Wrong TCF version')
     if(command==='addEventListener'){
         listener=cb
-        if(localStorage.fixture) report('tcloaded')
+        if(localStorage.fixture) report('tcloaded',{},saved())
         else consent.modal=true
     }
 }

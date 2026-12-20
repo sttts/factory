@@ -201,17 +201,21 @@ def check(browser, mode, width):
             note.wait_for()
             assert note.text_content() == js("tr(privacyIntro)"), code
             locale = next(key for key in config['buttonTextTranslations']['accept_all'] if key.startswith(code + '-'))
-            assert provider.locator('#accept').inner_text() == config['buttonTextTranslations']['accept_all'][locale]
-            assert provider.locator('summary').first.inner_text() == config['purposesWithTranslations']['ftdWeb1']['name'][locale]
+            assert provider.locator('#accept').inner_text() == js("tr('Alle akzeptieren')")
+            assert provider.locator('summary .ftd-purpose').first.inner_text() == config['purposesWithTranslations']['ftdWeb1']['name'][locale]
             assert provider.locator('.request:visible').count() == 3
             assert provider.locator('.mail-art:visible').count() == 3
             assert provider.locator('.request p').all_text_contents() == js("privacyRequests.map(tr)")
             click(provider.locator('.ftd-settings'))
             assert note.text_content() == js("tr(privacyOptions)")
             assert provider.locator('input:visible').count() == 3
-            assert provider.locator('.cf_consent-buttons button:visible').count() == 2
-            assert 'Cloudflare' in provider.locator('#ftdGame1').locator('../..').inner_text()
-            click(provider.locator('.ftd-settings'))
+            assert provider.locator('.cf_consent-buttons button:visible').count() == 1
+            assert provider.locator('.ftd-stage').inner_text() == js("tr('Auswahl übernehmen')")
+            assert provider.locator('.ftd-provider').all_inner_texts() == ['Cloudflare', 'Playgama']
+            assert provider.locator('.ftd-partner-policy a:visible').count() == 2
+            off = provider.locator('#ftdWeb1').evaluate("e=>getComputedStyle(e,'::after').content")
+            assert off.strip('"') == js("tr('Aus')")
+            click(screen.locator('#privacyBack'))
             assert note.text_content() == js("tr(privacyIntro)")
             click(provider.locator('#reject'))
             page.locator('#registry[open]').wait_for()
@@ -278,14 +282,22 @@ def check(browser, mode, width):
             key = page.get_by_role('button', name='Zurück zum Spielmenü')
             key.wait_for()
             assert js("!gameId&&!registry.open&&games.inert&&!localStorage.fixture")
+            if i:
+                click(provider.locator('.ftd-settings'))
+                click(provider.locator('#ftdWeb1'))
+                frame = screen.locator('iframe')
+                assert frame.evaluate("f=>f.contentWindow.submissions.length") == 0
+                if i == 1:
+                    click(screen.get_by_role('button', name='Einzelauswahl abbrechen'))
+                else:
+                    page.keyboard.press('Escape')
+                assert key.is_visible() and provider.locator('#accept').is_visible()
+                assert provider.locator('.ftd-excluded:visible').count() == 0
             with page.expect_event('domcontentloaded', timeout=30000):
                 if i == 0:
                     page.go_back()
-                elif i == 1:
-                    click(provider.locator('.ftd-settings'))
-                    click(key)
                 else:
-                    page.keyboard.press('Escape')
+                    click(key)
             trigger.wait_for()
             assert js("games.open&&!games.inert&&!registry.open&&!gameId&&!localStorage.fixture")
             assert js("localStorage.getItem('factory-resume')") == original
@@ -317,7 +329,7 @@ def check(browser, mode, width):
                 doc.querySelectorAll('.request').length!==3||!doc.querySelector('.cf_consent-intro').offsetWidth) return false
             if(actions.some((b,i)=>b.id!==order[i]||i&&b.getBoundingClientRect()[axis]<=actions[i-1].getBoundingClientRect()[axis])) return false
             if(actions.length!==3||doc.querySelector('input').offsetWidth||doc.querySelector('#save').offsetWidth||
-                doc.querySelector('.ftd-settings').textContent!=='Einstellungen'||doc.querySelector('#accept').textContent!=='Akzeptieren'||
+                doc.querySelector('.ftd-settings').textContent!=='Einzeln auswählen'||doc.querySelector('#accept').textContent!=='Alle akzeptieren'||
                 style('reject').fontWeight!=='700'||style('reject').boxShadow.includes('1.5px')||
                 style('accept').fontWeight!=='900'||!style('accept').backgroundImage.includes('rgb(94, 212, 147)')||
                 !style('accept').boxShadow.includes('1.5px')||!style('reject').backgroundImage.includes('rgb(255, 196, 174)')||
@@ -343,7 +355,7 @@ def check(browser, mode, width):
                     const actions=[...doc.querySelectorAll('.cf_consent-buttons button')].filter(b=>b.offsetWidth)
                     return list.clientHeight>45&&(list.scrollHeight<=list.clientHeight||getComputedStyle(list).overflowY==='auto')&&
                         ui.scrollWidth<=ui.clientWidth&&host.body.scrollWidth<=host.body.clientWidth&&
-                        actions.length===2&&actions.every(b=>{
+                        actions.length===1&&actions.every(b=>{
                             const r=b.getBoundingClientRect()
                             return r.left>=0&&r.right<=host.body.clientWidth&&r.bottom<=ui.querySelector('iframe').clientHeight&&
                                 b.scrollWidth<=b.clientWidth&&doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b
@@ -351,34 +363,44 @@ def check(browser, mode, width):
                 }""")
             assert provider.locator('.cf_consent-element:visible').count() == 3
 
-            # With an extra provider purpose fall back to the full native form, even after a redraw.
-            draft = provider.locator('.cf_modal')
-            draft.evaluate("""m=>{
-                const extra=document.createElement('li')
-                extra.className='cf_consent-element'
-                extra.textContent='Other purpose'
-                m.querySelector('ul').append(extra)
-            }""")
-            assert provider.locator('.ftd-settings').is_hidden() and provider.locator('#accept').is_visible()
-            assert provider.locator('#save').is_visible() and provider.locator('.cf_consent-element:visible').count() == 4
-            draft.evaluate("m=>m.querySelector('ul').lastElementChild.remove()")
-            assert provider.locator('.ftd-settings').is_visible() and not js('localStorage.fixture')
-            # A partner veto overrides the separate purpose checkbox and survives navigation.
-            click(provider.locator('#ftdWeb1'))
-            click(provider.locator('#vendors'))
-            click(provider.locator('#webPartner'))
-            click(provider.locator('#webPartner'))
-            click(provider.locator('#return'))
-            assert not provider.locator('#ftdWeb1').is_checked()
+            # The illustrated flow only applies to the known providers and purposes.
+            modal = provider.locator('.cf_modal')
+            for selector in ['#cf_modal_body ul', '#cf_modal_vendors ul']:
+                modal.evaluate("""(m,selector)=>{
+                    const extra=document.createElement('li')
+                    extra.className='cf_consent-element'
+                    if(selector.includes('vendors')) extra.innerHTML='<input data-vendor-id="another-vendor">'
+                    else extra.textContent='Other purpose'
+                    m.querySelector(selector).append(extra)
+                }""", selector)
+                assert provider.locator('.ftd-settings').is_hidden() and provider.locator('#accept').is_visible()
+                assert provider.locator('#save').is_visible() and provider.locator('#vendors').is_visible()
+                modal.evaluate("(m,selector)=>m.querySelector(selector).lastElementChild.remove()", selector)
+                assert provider.locator('.ftd-settings').is_visible() and not js('localStorage.fixture')
+            assert provider.locator('#vendors').is_hidden()
+
+            # An individual draft starts off. Staging and editing do not commit a native choice.
+            click(provider.locator('.ftd-settings'))
+            assert not provider.locator('input[data-purpose-id]:checked').count()
             click(provider.locator('#ftdGame1'))
             assert note.locator('b + span').text_content() == js('tr(privacyReplies[1])')
-            assert not js('localStorage.fixture')
-            click(provider.locator('.ftd-settings'))
+            click(provider.locator('.ftd-stage'))
             assert not provider.locator('input:visible').count() and js('!localStorage.fixture')
+            assert provider.locator('#accept').is_hidden() and provider.locator('#save').is_visible()
+            assert provider.locator('#save').inner_text() == 'Auswahl akzeptieren'
+            assert provider.locator('.ftd-excluded:visible').count() == 2
+
+            # Closing the second edit retains the earlier staged choice.
             click(provider.locator('.ftd-settings'))
             assert provider.locator('#ftdGame1').is_checked()
-            assert not provider.locator('#VakN').is_checked() and not provider.locator('#ftdWeb1').is_checked()
+            click(provider.locator('#ftdGame1'))
+            click(provider.locator('#VakN'))
+            click(screen.locator('#privacyBack'))
+            assert provider.locator('.ftd-excluded:visible').count() == 2
+            assert provider.locator('#ftdGame1').is_checked() and not provider.locator('#VakN').is_checked()
+            assert screen.locator('iframe').evaluate("f=>f.contentWindow.submissions.length") == 0
             click(provider.locator('#save'))
+            assert js("JSON.parse(localStorage.fixtureChoices)") == {'ftdWeb1': False, 'ftdGame1': True, 'VakN': False}
         else:
             click(provider.locator('#reject' if mode == 'decline' else '#accept'))
         # The confirmed choice must lead straight to the requested company, without a receipt or a timer.
@@ -540,6 +562,8 @@ def check(browser, mode, width):
         click(page.locator('#showImprint'))
         check_policy(page.locator('#privacyLink'), '#de')
         click(page.locator('#privacySettings'))
+        check_hilde('Schauen Sie noch mal drüber?')
+        click(provider.locator('.ftd-settings'))
         check_hilde('Hier sind die Einzelanträge.')
         assert screen.evaluate('''ui=>{
             const title=ui.querySelector('.title')
@@ -549,18 +573,20 @@ def check(browser, mode, width):
                 title.contains(document.elementFromPoint(label.left+10,label.top+8))
         }''')
         assert provider.locator('#VakN').is_visible()
-        click(provider.locator('#vendors'))
-        click(provider.locator('#return'))
-        assert screen.is_visible() and provider.locator('#return').is_hidden()
+        click(provider.locator('#VakN'))
+        click(provider.locator('.ftd-stage'))
+        assert screen.is_visible() and provider.locator('#save').is_visible()
         click(screen.locator('#privacyBack'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and js("localStorage.fixture==='yes'")
 
         # Withdraw permission through the same settings on mouse and touch.
         click(page.locator('#privacySettings'))
+        click(provider.locator('.ftd-settings'))
         check_hilde('Hier sind die Einzelanträge.')
         assert provider.locator('#VakN').is_checked()
         click(provider.locator('#VakN'))
+        click(provider.locator('.ftd-stage'))
         click(provider.locator('#save'))
         screen.wait_for(state='detached')
         assert page.locator('#imprint[open]').is_visible() and not paper.locator('iframe').count()

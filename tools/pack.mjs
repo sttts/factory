@@ -73,6 +73,10 @@ for(const path of ['favicon.ico','icons','site.webmanifest','ads.txt','press-pre
 const siteStyles=[...styles,read('game/paper-consent.css'),read('game/releases.css')]
 const stylesheet=publish('factory.css',styleArt(siteStyles.join('\n'),false))
 
+// The isolated consent frame shares the game keys and their intent colours.
+const keys=read('game/buttons.css')+read('game/dialog-actions.css')
+const consentFrame=publish('consent.html',read('tools/consent.html').replace('/* game keys */',()=>keys))
+
 // Split only between classic scripts. Deferred tags retain document order and shared globals.
 function hostedScripts() {
   const entry=scripts.findIndex(s=>s.file==='game/games.js')
@@ -106,7 +110,7 @@ function hostedScripts() {
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
   const main=bundle('factory.js',[read('game/lang-consent.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])
   const tags=parts.map(src=>'<script defer src="'+src+'"></script>')
-  tags.push('<script defer src="'+main+'" data-services="'+services+'"></script>')
+  tags.push('<script defer src="'+main+'" data-services="'+services+'" data-consent="'+consentFrame+'"></script>')
   return tags.join('\n  ')
 }
 const url='https://playftd.com/'
@@ -165,9 +169,6 @@ publish('index.html',html.replace('</head>',()=>head+'\n</head>'))
 // The notice is readable without loading the game, its storage or any advertising code.
 publish('privacy.html',privacyPage(read))
 
-// The isolated consent frame shares the game keys and their intent colours.
-const keys=read('game/buttons.css')+read('game/dialog-actions.css')
-publish('consent.html',read('tools/consent.html').replace('/* game keys */',()=>keys))
 writeFileSync(new URL('robots.txt',site),'User-agent: *\nAllow: /\n\nSitemap: '+url+'sitemap.xml\n')
 writeFileSync(new URL('sitemap.xml',site),
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
