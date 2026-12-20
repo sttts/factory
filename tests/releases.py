@@ -199,14 +199,21 @@ def check(browser, width):
     assert js('buildHistory[0].id') == newest['id']
     assert len(requests) == 3 and len(visits) == 4 and not errors, (requests, visits, errors)
 
-    # A first visit to the GitHub menu gets a result immediately, even in a short session.
+    # Each opening checks once, even within the hour. Closing the menu must not fetch.
+    def check_version(selector):
+        with page.expect_request('**/changes.json*'):
+            click(selector)
+        js("navigator.locks.request('factory-release-check',()=>true)")
+        assert page.locator('#reportMenu').is_visible()
+
     js("localStorage.removeItem('factory-release-check')")
     page.reload(timeout=60000)
     page.wait_for_function('hasControl && gameId==="main" && !games.open')
     click('#gameMenu')
-    for lang in (['en', 'fr', 'it', 'es', 'ja', 'zh', 'de'] if touch else ['de']):
+    languages = ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de'] if touch else ['de']
+    for lang in languages:
         page.locator('#language').select_option(lang)
-        click('#reportToggle')
+        check_version('#reportToggle')
         page.wait_for_function("document.querySelector('#availableVersion').textContent==='1234567'")
         assert page.locator('#runningVersion').inner_text() == newest['id'][:7]
         assert page.locator('#viewRelease').is_hidden()
@@ -218,20 +225,33 @@ def check(browser, width):
         }"""), lang
         if lang!='de':
             click('#reportToggle')
-    assert len(requests) == 4
+    assert len(requests) == 3 + len(languages)
 
     # An explicit refresh bypasses the shared hour, even after an error. It never reloads the game.
+    before = len(requests)
     for bad in (None, [{'id': 'invalid'}], feed):
         available = bad
-        with page.expect_request('**/changes.json*'):
-            click('#checkRelease')
-        js("navigator.locks.request('factory-release-check',()=>true)")
+        check_version('#checkRelease')
         assert page.locator('#checkStatus').inner_text() == 'Prüfung fehlgeschlagen'
         assert page.locator('#viewRelease').is_hidden() and page.locator('#checkRelease').is_enabled()
+
+    # Reopening after an error recovers immediately even when the version has not changed.
+    click('#reportToggle')
+    available = updated
+    check_version('#reportToggle')
+    assert page.locator('#availableVersion').inner_text() == '1234567'
+    assert page.locator('#checkStatus').inner_text() == ''
+
+    # A deployment after a successful check must appear without touching the refresh button.
+    click('#reportToggle')
     available = [{'id': 'f'*40, 'time': newest['time']+1, 'title': 'ui/menu: show both versions'}, *updated[:39]]
-    click('#checkRelease')
-    page.locator('#viewRelease').wait_for()
-    assert len(requests) == 8 and len(visits) == 5
+    check_version('#reportToggle')
+    assert page.locator('#viewRelease').is_visible()
+    assert page.locator('#availableVersion').inner_text() == 'fffffff'
+    assert len(requests) == before + 5 and len(visits) == 5
+
+    check_version('#checkRelease')
+    assert len(requests) == before + 6 and len(visits) == 5
     assert page.locator('#availableVersion').inner_text() == 'fffffff'
     assert page.locator('#runningVersion').inner_text() == newest['id'][:7]
     assert js("!releaseDialog.open && games.open && buttonHelp($('#viewRelease')) && state.money===321.75")
