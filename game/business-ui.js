@@ -300,7 +300,7 @@ function lotTimeline(lot,end) {
   const estimate=load===null?'':'<span>'+tr('Geschätzt')+' <b>'+lotDate(load)+'</b></span>'
   return '<section class="load-race '+lotTone(race)+'"><div class="lot-header">'+lotHeading(lot)+
     '<b class="race-margin">'+result+'</b></div><div class="lot-dates">'+estimate+flag+'</div>'+
-    (load===null?'':loadingTrack(product,race,0,end))+'</section>'
+    orderTrack(state,lot,end,true)+'</section>'
 }
 
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
@@ -348,7 +348,7 @@ function orderDiagram(s,item) {
     const progress=lotProgress(entry.order,entry.done,!!entry.line)
     const title='★ '+tr('Weihnachts-Eilauftrag')+' · +32 M'
     return '<section class="load-race '+race.risk+'"><strong>'+title+'</strong>'+raceHeading(race,progress)+
-      loadingTrack(product,race,progress.percent)+
+      loadingTrack(entry.order,race,progress)+
       '<b class="race-margin">'+result+'</b></section>'
   }
   if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachts-Eilauftrag'),tr('Prognose offen'))

@@ -184,35 +184,72 @@ function deliveryFlag() {
     '<path d="M2 2h7v7H2zM15 2h7v7h-7zM9 9h6v7H9z" fill="currentColor"/></svg>'
 }
 
-// Only the remaining portion measures time, on the desk, in the order book and in both previews.
-function loadingTrack(product,{due,now,start=now,load},progress=0,horizon) {
-  const end=horizon??Math.max(due??load,load)
-  const at=d=>d===end?100:progress+(100-progress)*Math.max(0,d-now)/Math.max(1,end-now)
+// A step is one handling unit, independent of how many lots share a truck.
+// Keep the two fractional ends when a pallet straddles the current truck's capacity.
+function loadSegments(from,to,units) {
+  const count=Math.ceil(to/units)-Math.floor(from/units)
+  if(to<=from||count>120) return ''
+  let marks=''
+  for(let n=from;n<to;) {
+    const next=Math.min(to,n+units-n%units)
+    marks+='<i style="flex-grow:'+(next-n)+'"></i>'
+    n=next
+  }
+  return marks
+}
 
-  // Keep the full wait visible even when the deadline falls before production starts.
-  const begin=at(start)
-  const wait=begin>progress?'<i class="race-wait" style="left:'+progress+'%;width:'+(begin-progress)+'%"></i>':''
-  const deadline=due==null?'':'<i class="race-gap" style="left:'+at(Math.min(load,due))+'%;width:'+Math.abs(at(load)-at(due))+'%"></i>'+
-    '<i class="race-flag" style="left:'+at(due)+'%">'+(horizon==null?deliveryFlag():'')+'</i>'
-  return '<div class="race-track" aria-hidden="true" style="--done:'+progress+'%">'+wait+
-    '<i class="race-work" style="left:'+begin+'%;width:'+(at(load)-begin)+'%"></i>'+deadline+
-    '<i class="race-load" style="left:'+at(load)+'%">'+(horizon==null?sampleImage(product,false):'')+'</i></div>'
+// Only the stretch after today measures days. A common origin lines up reservations in the hover.
+function loadingTrack(order,{due,now,start,load},progress,horizon,compact=false) {
+  const {percent,steps,packed,label,loads}=progress
+  const {ready,units,complete,total}=steps
+  const today=compact?30:Math.min(92,percent)
+  const end=Math.max(now+1,horizon??0,due??0,load??0,start??0)
+  const at=d=>today+(100-today)*Math.max(0,d-now)/(end-now)
+  const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
+  const finished=ready?span('complete',0,today,loadSegments(0,ready,units)):''
+  const begin=at(start??now)
+  const wait=begin>today?span('wait',today,begin):''
+  let work='',buffer='',product=''
+  if(load!=null) {
+    // A missed deadline must not colour the wait before a machine is free as production.
+    const last=at(load)
+    work=span('work',begin,last,loadSegments(ready,order.qty,units))
+    if(due>load) buffer=span('gap',last,at(due))
+    else if(due!=null&&due<load) buffer=span('late-work',Math.max(begin,at(due)),last)
+    product='<i class="race-load" style="left:'+last+'%">'+(compact?'':sampleImage(order.product,false))+'</i>'
+  }
+  const flag=due==null?'':'<i class="race-flag" style="left:'+at(due)+'%">'+(compact?'':deliveryFlag())+'</i>'
+  const description=[label,loads,tr('Heute')+' '+shipmentStamp(now)]
+  if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
+  description.push(load==null?tr('Prognose offen'):tr('Letzte Verladung erwartet')+' '+shipmentStamp(load))
+  if(due!=null) description.push(tr('Lieferfrist')+' '+shipmentStamp(due))
+  return '<div class="race-track'+(compact?' compact':'')+(packed?' packed':'')+'" role="img" aria-label="'+
+    description.join(' · ')+'" data-steps="'+total+'" data-complete="'+complete+'" style="--done:'+percent+'%;--today:'+today+'%">'+
+    finished+wait+work+buffer+flag+product+'<i class="race-today"></i></div>'
 }
 
 // A stack illustrates the share already handled. Other products fan out instead of stacking like cans.
-function lotProgress(o,done,packed) {
+function lotProgress(o,done,packed,compact=false) {
+  const steps=handlingSteps(o,done)
+  const label=tr(packed?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+o.qty)
+  const loads=tr(steps.units===1?'{0} Stück':'{0} Ladungen').replace('{0}',steps.complete+' / '+steps.total)
   const percent=o.qty?Math.max(0,Math.min(100,100*done/o.qty)):0
+  const progress={percent,steps,packed,label,loads}
+  if(compact) return progress
+
+  // The detailed card also has a product pile and the explicit pallet count.
   const count=Math.ceil(percent*(o.product===0?12:3)/100)
   const art=count?sampleImage(o.product,false):''
   const pile=Array.from({length:count},(_,i)=>
     '<i style="left:'+i%3*15+'px;bottom:'+Math.floor(i/3)*7+'px;z-index:'+(12-i)+'">'+art+'</i>').join('')
-  const label=tr(packed?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+o.qty)
-  const head='<div class="race-count"><span aria-hidden="true">'+pile+'</span><b>'+label+'</b></div>'
-  return {percent,head,plain:head+'<div class="lot-progress" style="--done:'+percent+'%" aria-hidden="true"></div>'}
+  const hint=tr('Paletten zu je {0} Stück, letzte ggf. kleiner').replace('{0}',steps.units)
+  const countText=steps.units===1?'':'<small title="'+hint+'">'+loads+'</small>'
+  const head='<div class="race-count"><span aria-hidden="true">'+pile+'</span><b>'+label+'</b>'+countText+'</div>'
+  return {...progress,head,countText,plain:head+'<div class="lot-progress'+(packed?' packed':'')+'" style="--done:'+percent+'%" aria-hidden="true"></div>'}
 }
 
 function raceHeading(race,progress) {
-  return race.start>race.now?'<div class="race-start">'+tr('Produktionsbeginn')+' <b>'+shipmentStamp(race.start)+'</b></div>':progress.head
+  return race.start>race.now?'<div class="race-start">'+tr('Produktionsbeginn')+' <b>'+shipmentStamp(race.start)+'</b>'+progress.countText+'</div>':progress.head
 }
 
 function raceOutcome(gap) {
@@ -223,15 +260,22 @@ function raceOutcome(gap) {
 function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}={}) {
   const race=deliveryRace(s,o,plan,openEnded)
   if(!race) return ''
+  const entry={order:o,done,line:packed}
+  return orderTrack(s,{race,plan,entry,holiday})
+}
+
+function orderTrack(s,{entry,plan,race=deliveryRace(s,entry.order,plan,true),holiday},end,compact=false) {
+  const {order,done,line}=entry
   const {due,load,gap,risk}=race
-  const progress=lotProgress(o,done,packed)
+  const progress=lotProgress(order,done,!!line,compact)
+  if(compact) return loadingTrack(order,race,progress,end,true)
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
   // Open-market orders have an estimated completion date but no deadline or buffer.
-  const chart=raceHeading(race,progress)+loadingTrack(o.product,race,progress.percent)+
+  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress,end)+
     row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
     (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
   if(due===null) return '<section class="load-race">'+chart+'</section>'

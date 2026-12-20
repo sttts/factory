@@ -22,6 +22,19 @@ const workshop=`
   startSideOrder(s,s.lines[0],{...s.contracts[1],name:'Versandhaus Eil & Weile',qty:48,due:12,price:8})
 `
 
+test('handling steps follow the signed quantity, not truck capacity or the number of departures',()=>{
+  const cases=model(`
+    const steps=(qty,done,product=0)=>{
+      const {units,total,complete}=handlingSteps({qty,product},done)
+      return [units,total,complete].join('/')
+    }
+    ;[steps(120,72),steps(60,24,2),steps(24,0),steps(55,53),steps(55,54),steps(55,55),
+      steps(120,24),steps(48,20,1),steps(3,2,12),steps(2,1,59)]
+  `)
+  assert.deepEqual([...cases],['6/20/12','6/10/4','6/4/0','6/10/8','6/10/9','6/10/10',
+    '6/20/4','6/8/3','1/3/2','1/2/1'])
+})
+
 test('real packers load one shared truck, preserve mixed trips across saves and charge each customer once',()=>{
   const result=model(workshop+`
     const sent=new Map(),paid=new Set()

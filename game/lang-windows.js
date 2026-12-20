@@ -311,6 +311,8 @@ registerLocale(`
 {0} verkaufen? Der laufende Auftrag benötigt beide Maschinen. Das Fundament und vorhandene Teile bleiben erhalten.|Sell {0}? The current order needs both machines. You’ll keep the foundation and all existing parts.|Vendre « {0} » ? La commande en cours exige les deux machines. Les fondations et les pièces produites resteront sur place.|Vendere «{0}»? L’ordine in corso richiede entrambe le macchine. Restano le fondamenta e i pezzi già prodotti.|¿Vender «{0}»? El pedido actual necesita ambas máquinas. Conservarás los cimientos y las piezas existentes.|{0}を売却しますか？現在の注文には両方の機械が必要です。土台と加工済みの部品は残ります。|确定出售{0}吗？当前订单需要两台机器。地基和现有零件将会保留。
 Jetzt verkaufen|Sell now|Vendre|Vendi ora|Vender ahora|今すぐ売却|立即出售
 Ladung|Load|Chargement|Carico|Carga|積み荷|载货
+{0} Ladungen|{0} loads|{0} chargements|{0} carichi|{0} cargas|積載 {0} 回|装载 {0} 批
+Paletten zu je {0} Stück, letzte ggf. kleiner|Pallets of {0} units, last may be smaller|Palettes de {0} pièces, la dernière peut être incomplète|Bancali da {0} pezzi, l’ultimo può essere parziale|Palés de {0} unidades, el último puede ser parcial|1パレット{0}個、最後は端数可|每托盘 {0} 件，最后一托可不足
 {0} Paar|{0} pairs|{0} paires|{0} paia|{0} pares|{0}組|{0} 对
 Der Durchgang ist blockiert.|The passage is blocked.|Le passage est bloqué.|Il passaggio è bloccato.|El paso está bloqueado.|通路がふさがっています。|通道堵住了。
 Teile am Packtisch abladen|Unloading parts at the packing table|Déchargement des pièces à la table d’emballage|Scarico dei pezzi al banco d’imballaggio|Descargando piezas en la mesa de embalaje|梱包台に部品を降ろしています|正在包装台卸下零件

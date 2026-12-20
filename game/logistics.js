@@ -24,6 +24,16 @@ function shippingBay(s) {
 
 // A physical trip can leave the production order open. It must not restart the main line's cooldown.
 const truckCapacity=48
+const palletUnits=6
+
+// One forklift run may take two pallets. A mixed truck may leave part of either one behind.
+function handlingSteps(order,done) {
+  const units=boxedGoods(order)?palletUnits:1
+  const total=Math.ceil(order.qty/units)
+  const ready=Math.max(0,Math.min(order.qty,done))
+  const complete=ready===order.qty?total:Math.floor(ready/units)
+  return {units,total,complete,ready}
+}
 function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
 function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
 function boxedGoods(o) {
@@ -259,8 +269,8 @@ function handovers(s) {
   const dispatcher=employee(s,6)
   const ready=s.packed-s.atLift
   const sent=s.delivered+s.lift.load+s.atLift,target=dispatchTarget(s)
-  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&(ready>=6||sent<target&&sent+ready>=target)) {
-    s.toLift=Math.max(0,Math.min(12,ready,bufferLimit(s,'lift')-s.atLift))
+  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&(ready>=palletUnits||sent<target&&sent+ready>=target)) {
+    s.toLift=Math.max(0,Math.min(2*palletUnits,ready,bufferLimit(s,'lift')-s.atLift))
   }
   if(s.toLift&&atWork(dispatcher,'stage')) {
     s.atLift+=s.toLift

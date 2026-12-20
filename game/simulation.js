@@ -350,14 +350,14 @@ function ship(s, dt) {
   }
   if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
-  if (lift.progress === 0 && s.atLift < 6 && s.atLift + s.delivered < dispatchTarget(s)) return
+  if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + s.delivered < dispatchTarget(s)) return
 
   // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
   if(lift.load&&truckAge(s)<5) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
-    lift.load = Math.min(12,s.atLift)
+    lift.load = Math.min(2*palletUnits,s.atLift)
     s.atLift -= lift.load
     s.packed -= lift.load
   }
