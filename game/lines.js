@@ -373,22 +373,26 @@ function linePackingRate(s,packer,bench=lineBench(s,packer.lineId)) {
 // Production permissions apply to signed batches. Sales permissions apply only to new business.
 function compatibleRoute(s,o,line) {
   if(!line) return !!o.legacyFinish||!equipmentRequired(s,o.product)
-  return !o.internal&&!o.legacyFinish&&lineSupports(lineMachine(s,line.id),o.product)
+  return !o.internal&&!o.legacyFinish&&!!lineBench(s,line.id)&&lineSupports(lineMachine(s,line.id),o.product)
+}
+function eligibleRoute(s,o,id) {
+  const line=id===0?null:s.lines.find(l=>l.id===id)
+  return line!==undefined&&compatibleRoute(s,o,line)
 }
 function assignOrderLine(s,o,id) {
-  if(!s.orderQueue.includes(o)) return false
+  if(!s.orderQueue.includes(o)||id!=null&&!eligibleRoute(s,o,id)) return false
   if(id==null) delete o.routeLine
-  else {
-    const line=id===0?null:s.lines.find(l=>l.id===id)
-    if(line===undefined||!compatibleRoute(s,o,line)) return false
-    o.routeLine=id
-  }
+  else o.routeLine=id
   return true
 }
-function lineReadyAt(s,l) {
-  if(!l) return Math.max(s.time,s.lastShipment+5)
+function lineReadyAt(s,l,id=s.product) {
+  if(!l) {
+    const tools=forecastLine(s,id).tools
+    return Math.max(s.time,s.lastShipment+5,...tools.map(p=>hardwareReady(s,p)+(p.service||0)/serviceRate(s,p)))
+  }
   const truck=s.freight?.find(load=>load.line===l.id)
-  return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0),
+  return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0)/serviceRate(s,l),
+    hardwareReady(s,lineMachine(s,l.id)),hardwareReady(s,lineBench(s,l.id)),
     truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
 }
 
@@ -398,9 +402,9 @@ function routePace(s,l,id) {
   const log=s.floorLog?.rates[l.id]
   const points=log?.product===id&&log.points.length>=12?log.points:[]
   const n=points.reduce((sum,v)=>sum+v,0)
-  const measured=!!n
+  const measured=!!n&&points.slice(-18).some(Boolean)
   const press=lineMachine(s,l.id)
-  const shared=l.crew.filter(serial=>serial!=null&&s.posts.includes(serial)).length
+  const shared=(l.crew||[]).filter(serial=>serial!=null&&s.posts.includes(serial)).length
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
   const rate=measured?MONTH*secondsPerDay*n/points.length:nominal/(1+.35*shared)
   return {rate,measured,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
@@ -416,44 +420,57 @@ function routeIssue(s,l,id) {
   }
   if(s.strike) return 'Streik'
   const machine=lineMachine(s,l.id)
+  if(!machine||!lineBench(s,l.id)) return 'Maschine fehlt'
   if(machine.stopped) return 'Stillstand'
   if(!(machine.health>0)&&!l.service) return 'Defekt'
   if(l.points&&!l.points.every(Boolean)) return 'Zugang fehlt'
   if(nextLineCrew(s,l,id).some(serial=>serial==null)) return 'Personal fehlt'
   return ''
 }
-function lineChoices(s,o,tails={}) {
+
+// The previous lot in a preview may have left different tooling from the one fitted today.
+function routeSetup(s,o,key,machine,tooling) {
+  const last=tooling[key]??machine.tooling??(machine===s.presses[0]?s.foundingProduct??0:undefined)
+  return o.legacyFinish||last===undefined||last===o.product?0:productionRecipe(o.product).setup
+}
+function lineChoices(s,o,tails={},issues={},tooling={}) {
   const options=[]
   for(const l of [null,...s.lines]) {
     const id=l?.id||0
     if(!compatibleRoute(s,o,l)) continue
-    const ready=lineReadyAt(s,l)
-    const issue=routeIssue(s,l,o.product)
+    const ready=lineReadyAt(s,l,o.product)
+    const issue=issues[id]||routeIssue(s,l,o.product)
     const busy=l?l.remaining:s.job
     const pace=routePace(s,l,o.product)
     const remaining=l?l.remaining:s.job?s.job.qty-s.delivered:0
-    const occupied=busy?remaining*MONTH/routePace(s,l,l?.product??s.product).rate+pace.load:0
-    const start=Math.max(ready,tails[id]??(s.time+occupied))
-    const last=l?.product??s.product
-    const setup=last===o.product?0:productionRecipe(o.product).setup/secondsPerDay
+    const occupied=busy&&tails[id]==null?remaining*MONTH/routePace(s,l,l?.product??s.product).rate+pace.load:0
+    const start=Math.max(ready,tails[id]??(s.time+occupied),(o.release||0)*MONTH)
+    const key=productionRecipe(o.product).family+(l?'-'+id:'')
+    const machine=l?lineMachine(s,id):forecastLine(s,o.product).tools[0]
+    const setup=routeSetup(s,o,key,machine,tooling)/secondsPerDay
     const load=start+setup+o.qty*MONTH/pace.rate+pace.load
     const free=!busy&&start<=s.time&&!issue&&!l?.service&&!l?.setup&&!s.freight?.some(c=>c.line===id)
     options.push({id,l,pace,issue,start,load,free})
   }
-  return options.sort((a,b)=>Number(b.free)-Number(a.free)||Number(!!a.issue)-Number(!!b.issue)||a.load-b.load||a.id-b.id)
+
+  // Real dispatch takes the first free capable line. If several open together, compare completion.
+  return options.sort((a,b)=>Number(b.free)-Number(a.free)||Number(!!a.issue)-Number(!!b.issue)||
+    a.start-b.start||a.load-b.load||a.id-b.id)
 }
 
 // Remove the original reservation only after a compatible line has accepted it.
 function dispatchQueue(s) {
   if(!s.orderQueue.length) return
   if(!s.lines.length) {
+    // With no alternative route the original workshop can accept a job pending construction.
     if(!s.job&&s.time-s.lastShipment>5) startJob(s,s.orderQueue.shift())
     return
   }
   if(s.job&&s.lines.every(l=>l.remaining)) return
   for(const o of [...s.orderQueue]) {
-    const options=lineChoices(s,o)
-    const choice=options.find(q=>q.free&&(o.routeLine==null||o.routeLine===q.id))
+    if(o.routeLine!=null&&!eligibleRoute(s,o,o.routeLine)) delete o.routeLine
+    const fixed=o.routeLine
+    const choice=lineChoices(s,o).find(q=>q.free&&(fixed==null||fixed===q.id))
     if(!choice) continue
     s.orderQueue.splice(s.orderQueue.indexOf(o),1)
     if(choice.l) startSideOrder(s,choice.l,o)

@@ -1,0 +1,180 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+
+// Repeat tenders with the same customer, product and price remain independent signed lots.
+const shift=`
+  let s=startShift(null,0,112350)
+  s.skills.push(1,2)
+  s.autoBuy=s.autoOrder=s.talks=false
+  s.network.holiday='verpasst'
+  s.purchase=null
+  s.money=5000
+  s.stock[0]=120
+  s.feeder.qty=20
+  function equip(x=8,product=0) {
+    const press=installBuilding(s,footprint(parallelTool(s,product),x,8,0))
+    const bench=installBuilding(s,footprint('bench',x+1,5,0))
+    if(!commission(s,press,bench,product)) throw Error('missing line')
+    return s.lines.at(-1)
+  }
+  const offer=(qty,product=0)=>({...marketLot(s,product),name:'A',qty,price:3,due:3,spot:false,tender:true})
+  const queued=(qty,product=0)=>{selectOrder(s,offer(qty,product));return s.orderQueue.at(-1)}
+  const read=(override)=>orderOutlook(s,undefined,override)
+  const l=equip()
+`
+test('a preview keeps the original keys, mixed pickup and a paid replenishment release the predicted lines',()=>{
+  const flags=model(shift+`
+    hireLineCrew(s)
+    startSideOrder(s,l,offer(13))
+    const first=queued(16),second=queued(17)
+    for(let i=0;i<270;i++) tick(s,.1,true)
+    const snapshot=serialize(s)
+    const base=read(),trial=read({order:first,line:0})
+    const shown=orderSummary(s,orderEntries(s),trial).lots
+    const signed=JSON.stringify(first)
+    const missing=[...trial.values()].reduce((sum,p)=>sum+(p.buy||0),0)
+    const result=[
+      base.get(first).track===1&&base.get(first).start===base.get(l).load,
+      base.get(second).start===base.get(first).freeAt,
+      trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).load+5,
+      trial.get(second).track===1&&trial.get(second).start===trial.get(l).load,
+      trial.get(s.job).load===base.get(s.job).load&&trial.get(l).load===base.get(l).load,
+      shown.every(({entry,plan,track})=>trial.get(entry.order)===plan&&track===plan.track),
+      missing===46&&serialize(s)===snapshot
+    ]
+    if(!assignOrderLine(s,first,0)) throw Error('cannot fix main route')
+    const before=read()
+    const projected=read({order:first,line:null})
+    result.push(projected.get(first).track===1&&first.routeLine===0&&read().get(first).track===0)
+    if(!orderMaterials(s,missing)) throw Error('reorder')
+    const paid=serialize(s),after=read()
+    result.push([...after].every(([order,p])=>p.load===before.get(order).load&&!p.buy),
+      [...after.values()].reduce((sum,p)=>sum+p.incoming,0)===missing,paid===serialize(s))
+
+    // One truck carries the full thirteen-piece lot and a partial load from the opening order.
+    s=deserialize(paid)
+    const [saved]=s.orderQueue
+    const {routeLine,...terms}=saved
+    result.push(routeLine===0&&JSON.stringify(terms)===signed)
+    const sideId=l.lotId
+    let mixed=false,started=false
+    for(let i=0;i<4000&&s.orderQueue.length;i++) {
+      tick(s,.1,false)
+      started||=s.lines[0].lotId===second.lotId
+      const rows=s.shipment?.items
+      if(!mixed&&rows?.some(r=>r.lotId===sideId&&r.now===13)) {
+        mixed=rows.some(r=>r.line===0&&r.now<r.qty)
+        s=deserialize(serialize(s))
+      }
+    }
+    result.push(mixed,started,s.job?.lotId===first.lotId,
+      s.settlements.rows.filter(r=>r.lotId===sideId&&r.qty===13).length===1,
+      s.settlements.rows.filter(r=>r.lotId===second.lotId&&r.qty===17).length===1)
+    result
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('service, lost lines, an incompatible head of queue and simultaneous releases follow physical line IDs',()=>{
+  const result=model(shift+`
+    const b=equip(11)
+    l.service=5
+    b.service=3
+    const blocked=queued(18,1),cans=queued(8)
+    const plan=read(),missing=plan.get(blocked)
+    const flags=[!lineChoices(s,blocked).length,missing.track===null&&missing.load===null,
+      missing.issue==='Fehlt · '+finishFamilies.metal.name,plan.get(cans).track===2&&plan.get(cans).start===3]
+    const before=serialize(s)
+    flags.push(read({order:cans,line:1}).get(cans).start===5&&before===serialize(s))
+
+    // The previewed machine was removed. Its old number must not refer to the next surviving row.
+    retireLine(s,1)
+    flags.push(!assignOrderLine(s,cans,1),read().get(cans).track===2,b.id===2)
+    s.time=3
+    b.service=0
+    dispatchQueue(s)
+    flags.push(s.orderQueue.length===1&&s.orderQueue[0]===blocked,b.lotId===cans.lotId,
+      !assignOrderLine(s,cans,0),!s.autoOrder)
+    flags
+  `)
+  assert.ok(result.every(Boolean),JSON.stringify(result))
+})
+
+test('simultaneous work and repeated reservations allocate paid stock, staged parts and supplier orders once',()=>{
+  const result=model(shift+`
+    s.stock[2]=15
+    s.network.parts.coat=14
+    s.partLoads=[{to:1,type:'blank',product:2,qty:4},{to:1,type:'coat',qty:3}]
+    s.purchase={product:2,qty:8,arrives:20,vendor:0}
+    startSideOrder(s,l,offer(20,2))
+    l.state='Material fehlt'
+    const a=queued(12,2),b=queued(9)
+    assignOrderLine(s,a,1)
+    assignOrderLine(s,b,1)
+    const inspect=()=>{
+      const snapshot=serialize(s)
+      const plans=read()
+      const rows=[l,a,b].map(o=>{
+        const plan=plans.get(o)
+        return [plan.buy,plan.incoming,plan.parts.reduce((n,p)=>n+p.left,0),plan.assumesSupply,plan.track]
+      })
+      return [snapshot===serialize(s),rows,plans.get(a).start>=plans.get(l).freeAt,
+        plans.get(b).start>=plans.get(a).freeAt,plans.get(b).setup===productionRecipe(0).setup]
+    }
+    const manual=inspect()
+    s.autoBuy=true
+    const auto=inspect()
+    lineMachine(s,1).stopped=true
+    const stop=read()
+    ;[manual,auto,[l,a,b].every(o=>stop.get(o).issue==='Stillstand'&&stop.get(o).load===null),
+      stop.get(s.job).load!=null,stop.get(a).buy]
+  `)
+  const expected=[true,[[0,5,6,true,1],[9,3,12,true,1],[9,0,0,true,1]],true,true,true]
+  assert.deepEqual(structuredClone(result),[expected,expected,true,true,9])
+})
+
+test('a fixed reservation cannot inherit a made-up date from a stalled line or hide its deadline',()=>{
+  const flags=model(shift+`
+    startSideOrder(s,l,offer(31))
+    const o=queued(13)
+    assignOrderLine(s,o,1)
+    o.due=0
+    const unknown=read()
+    l.state='Ausgabe voll'
+    const full=read()
+    const row=orderSummary(s,orderEntries(s),full).lots.find(r=>r.entry.order===o)
+    const flags=[unknown.get(l).issue==='Noch keine Messung',full.get(l).issue==='Ausgabe voll',
+      row.track===1&&row.race.due===29&&row.race.start===null&&row.race.load===null]
+    s.time=12
+    s.floorLog={rates:{1:{points:Array(24).fill(1),product:0}}}
+    l.service=6
+    const running=read()
+    const deadline=deliveryRace(s,o,running.get(o))
+    flags.push(running.get(l).load===s.time+6+31/secondsPerDay,deadline.start>deadline.due&&deadline.risk==='late')
+    assignPosts(s)
+    assignScope(s,employee(s,2),{lines:[0]})
+    flags.push(read().get(l).issue==='Personal fehlt',read().get(o).load===null)
+    flags
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('retired pickup lines, old dedicated hauliers and open market lots retain their own gates and clocks',()=>{
+  const result=model(shift+`
+    s.job=null
+    s.lastShipment=s.time
+    const shared={...offer(57),line:4,hauled:3,elapsed:0}
+    const dedicated={...offer(12),line:1,elapsed:4}
+    s.freight=[shared,dedicated]
+    const spot=marketLot(s,0)
+    selectOrder(s,{...spot,routeLine:1})
+    const lots=orderSummary(s,orderEntries(s)).lots
+    const [a,b,c]=lots
+    ;[a.track,a.entry.done,a.plan.load,b.track,b.entry.done,b.plan.load,c.track,
+      c.entry.done,c.plan.start,c.race.due,c.race.gap]
+  `)
+  assert.deepEqual([...result],[4,57,5,1,12,2.5,1,0,2.5,null,null])
+})
