@@ -68,11 +68,11 @@ body > #gameIntro::before {
   font-size:15px; font-weight:700; min-height:37px; text-align:left;
 }
 #reportMenu svg { width:21px; height:21px; flex:none }
-#reportLink {
+#reportLink,#releaseCompare {
   color:var(--ink); text-decoration:none; border:2px solid; border-radius:6px; background:linear-gradient(#e0f8ff,#96daee);
   box-shadow:inset 0 -3px #54809b55,inset 0 2px #fff9;
 }
-#reportLink:hover { background:#c9ecfb }
+#reportLink:hover,#releaseCompare:is(:hover,:focus-visible) { background:#c9ecfb }
 #reportLink b,#reportCopy::after { margin-left:auto; font-size:17px }
 #reportCopy { margin-top:10px }
 

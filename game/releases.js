@@ -7,15 +7,6 @@ const buildHistory=JSON.parse(document.getElementById('buildHistory')?.textConte
 let releaseHistory=buildHistory
 let pendingRelease=false
 
-// The disclosure is a browser preference, independent of the company and the installed build.
-const releasePreference='factory-release-expanded'
-let expandedRelease=false
-releaseDetails.ontoggle=()=>{
-  if(expandedRelease===releaseDetails.open) return
-  expandedRelease=releaseDetails.open
-  try { localStorage.setItem(releasePreference,expandedRelease?'on':'off') } catch { /* Tab only. */ }
-}
-
 // Keep Hilde's call stable across reloads. Pick without replacement across new releases.
 const releaseReadings=new Map()
 function releaseLine(medium,id) {
@@ -73,7 +64,24 @@ function claimRelease() {
   return true
 }
 
-function showReleaseNotes() {
+// Keep the full subject for reading and copying, even when the row ends in an ellipsis.
+function appendCommit(row,entry) {
+  const title=releaseText(entry.title)
+  const area=title.match(/^[\w./-]+:(?=\s)/)
+  const subject=document.createElement('span')
+  subject.className='release-subject'
+  if(area) {
+    const label=document.createElement('strong')
+    label.textContent=area[0]
+    subject.append(label,title.slice(area[0].length))
+  } else subject.textContent=title
+
+  const id=document.createElement('code')
+  id.textContent=entry.id.slice(0,7)
+  row.append(subject,id)
+}
+
+function showReleaseNotes(event) {
   const current=buildHistory[0].id
   const stop=releaseHistory.findIndex(entry=>entry.id===current)
   const newer=stop!==0
@@ -83,14 +91,23 @@ function showReleaseNotes() {
   $('#releaseTitle').textContent=tr(newer?'Neue Version verfügbar':'Versionsverlauf')
   $('#releaseStory').hidden=!newer
   if(newer) showReleaseStory()
-  try {
-    const preference=localStorage.getItem(releasePreference)
-    expandedRelease=preference===null?!newer:preference==='on'
-  } catch { /* Tab only. */ }
-  releaseDetails.open=expandedRelease
+
+  // All three “What's new?” buttons send a click, including keyboard and touch activation.
+  releaseDetails.open=event?.type==='click'
+  const status=$('#releaseStatus')
   const versions=document.createElement('span')
   versions.textContent=current.slice(0,7)+(newer?' → '+releaseHistory[0].id.slice(0,7):'')
-  $('#releaseStatus').replaceChildren(tr(stop<0?'Letzte Änderungen':newer?'Neu seit deiner Version':'Installierte Version'),versions)
+  status.replaceChildren(tr(stop<0?'Letzte Änderungen':newer?'Neu seit deiner Version':'Installierte Version'),versions)
+  if(newer) {
+    const link=document.createElement('a')
+    link.id='releaseCompare'
+    link.href='https://github.com/sttts/factory/compare/'+current+'...'+releaseHistory[0].id
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.setAttribute('aria-label',tr('Versionen auf GitHub vergleichen'))
+    link.append($('#reportLink svg').cloneNode(true))
+    status.append(link)
+  }
   list.replaceChildren()
   let day
   for(const entry of stop>0?releaseHistory.slice(0,stop):releaseHistory) {
@@ -100,13 +117,7 @@ function showReleaseNotes() {
       heading.textContent=day=stamp
       row.append(heading)
     }
-    const title=releaseText(entry.title)
-    const area=title.match(/^([\w./-]+):\s+/)
-    const meta=document.createElement('small'),id=document.createElement('code')
-    id.textContent=entry.id.slice(0,7)
-    if(area) meta.append(area[1])
-    meta.append(id)
-    row.append(meta,area?title.slice(area[0].length):title)
+    appendCommit(row,entry)
     list.append(row)
   }
   $('#releaseActions').hidden=!newer

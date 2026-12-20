@@ -7,6 +7,7 @@ Nach Updates suchen|Check for updates|Rechercher des mises à jour|Cerca aggiorn
 Suche nach Updates …|Checking for updates…|Recherche de mises à jour…|Ricerca aggiornamenti…|Buscando actualizaciones…|更新を確認中…|正在检查更新…
 Prüfung fehlgeschlagen|Check failed|Échec de la vérification|Controllo non riuscito|Error al comprobar|確認できませんでした|检查失败
 Was ist neu?|What’s new?|Quoi de neuf ?|Novità|Novedades|更新内容|更新内容
+Versionen auf GitHub vergleichen|Compare versions on GitHub|Comparer les versions sur GitHub|Confronta le versioni su GitHub|Comparar versiones en GitHub|GitHub でバージョンを比較|在 GitHub 上比较版本
 Neue Version verfügbar|New version available|Nouvelle version disponible|Nuova versione disponibile|Nueva versión disponible|新しいバージョンがあります|有新版本可用
 Versionsverlauf|Version history|Historique des versions|Cronologia delle versioni|Historial de versiones|更新履歴|版本历史
 Update einspielen|Install update|Installer la mise à jour|Installa aggiornamento|Instalar actualización|更新を適用|安装更新

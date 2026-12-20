@@ -15,7 +15,8 @@ original = (site / 'index.html').read_text()
 feed = json.loads((site / 'changes.json').read_text())
 assert feed and feed[0]['title']
 newest = {'id': '1234567' + '9' * 33, 'time': feed[0]['time'] + 10,
-          'title': 'ui/shift: keep <b>Monday</b> &amp; Tuesday apart<script>bad()</script><img src="/bad">'}
+          'title': 'ui/shift: keep <b>Monday</b> &amp; Tuesday apart when moving shifts between distant factories'
+                   '<script>bad()</script><img src="/bad">'}
 updated = [newest, *feed[:39]]
 
 
@@ -71,6 +72,14 @@ def check(browser, width):
     assert page.locator('#releaseNotes li').count() == len(feed)
     assert page.locator('#releaseTitle').inner_text() == 'Versionsverlauf'
     assert page.locator('#releaseNotes li code').first.inner_text() == feed[0]['id'][:7]
+    assert not page.locator('#releaseNotes a').count()
+    assert js("""()=>releaseDetails.open && [...releaseDetails.querySelectorAll('li')].every(row=>{
+        const subject=row.querySelector('.release-subject'), id=row.querySelector('code')
+        const style=getComputedStyle(subject)
+        const a=subject.getBoundingClientRect(), b=id.getBoundingClientRect()
+        return style.textOverflow==='ellipsis' && style.whiteSpace==='nowrap' &&
+            a.height<=parseFloat(style.lineHeight)+1 && a.right<=b.left && a.top<b.bottom && b.top<a.bottom
+    })""")
     assert not page.locator('#applyRelease').is_visible()
     click('#closeReleases')
     click('#closeAbout')
@@ -117,12 +126,36 @@ def check(browser, width):
     assert page.locator('#releaseTitle').inner_text() == 'Neue Version verfügbar'
     assert page.locator('#applyRelease').inner_text() == 'Update einspielen'
     assert 'IBM 604' in page.locator('.release-quote').inner_text()
-    assert not page.locator('#releaseNotes li').is_visible()
-    click('#releaseStatus')
+    assert page.locator('#releaseNotes li').is_visible()
     text = page.locator('#releaseNotes li').inner_text()
     assert 'keep Monday & Tuesday apart' in text and 'bad()' not in text and '<b>' not in text
     assert not page.locator('#releaseNotes li :is(b,img,script)').count()
     assert js('releaseDialog.scrollWidth<=releaseDialog.clientWidth')
+    subject = page.locator('.release-subject')
+    assert subject.evaluate('el=>el.scrollWidth>el.clientWidth && buttonHelp(el)===el.textContent')
+    if not touch:
+        subject.hover()
+        page.locator('#releaseNotes #buttonHelp').wait_for()
+        assert page.locator('#buttonHelp').text_content() == subject.text_content()
+
+    # A single comparison link opens the exact revisions without toggling or installing the update.
+    comparison = f"https://github.com/sttts/factory/compare/{feed[0]['id']}...{newest['id']}"
+    assert page.locator('#releaseNotes a').count() == 1
+    assert page.locator('#releaseStatus a').get_attribute('href') == comparison
+    assert js("buttonHelp($('#releaseCompare'))===tr('Versionen auf GitHub vergleichen')")
+    assert js("""()=>{
+        const status=$('#releaseStatus').getBoundingClientRect(), link=$('#releaseCompare').getBoundingClientRect()
+        return Math.abs(link.right-status.right)<1 && link.left>$('#releaseStatus span').getBoundingClientRect().right &&
+            getComputedStyle($('#releaseCompare svg')).color==='rgb(0, 0, 0)'
+    }""")
+    context.route(comparison, lambda route: route.fulfill(content_type='text/html', body='Local comparison'))
+    with context.expect_page() as opened:
+        click('#releaseCompare')
+    preview = opened.value
+    preview.wait_for_url(comparison)
+    preview.close()
+    page.bring_to_front()
+    assert js('releaseDialog.open && releaseDetails.open && !!gameId')
     click('#laterRelease')
     page.locator('#reviewRelease').wait_for(state='detached')
     assert len(visits) == 2
@@ -143,8 +176,14 @@ def check(browser, width):
     assert page.locator('#releaseNotes li').is_visible()
     assert 'IBM 604' in page.locator('.release-quote').inner_text()
     click('#releaseStatus')
+    assert not page.locator('#releaseNotes li').is_visible()
     click('#laterRelease')
     click('#showReleases')
+    assert page.locator('#releaseNotes li').is_visible()
+
+    # A passive opening starts collapsed even after reading the changes manually.
+    click('#laterRelease')
+    js('showReleaseNotes()')
     assert not page.locator('#releaseNotes li').is_visible()
     click('#releaseStatus')
 
@@ -209,22 +248,31 @@ def check(browser, width):
             games.scrollTop===0 && games.scrollHeight<=games.clientHeight+1""")
     click('#viewRelease')
     assert page.locator('#releaseStatus span').inner_text() == '1234567 → fffffff'
+    assert page.locator('#releaseNotes li').is_visible()
+    assert js("""()=>{
+        const article=releaseDialog.querySelector('article'), view=article.getBoundingClientRect()
+        return article.scrollTop===0 && ['#releasePhoto','.release-quote','#releaseNotes li'].every(selector=>{
+            const rect=$(selector).getBoundingClientRect()
+            return rect.height>0 && rect.top>=view.top && rect.bottom<=view.bottom+1
+        })
+    }""")
     click('#laterRelease')
     assert page.locator('#reportMenu').is_visible()
     click('#reportToggle')
     if touch:
         page.set_viewport_size({'width': width, 'height': 820})
 
-    # A new deployment in the reloaded page remembers the expanded list, then a deliberate collapse.
+    # The old browser preference must never override an explicit request to see the changes.
     click('#showAbout')
     click('#showReleases')
     assert page.locator('#releaseNotes li').is_visible()
     assert 'IBM 604' not in page.locator('.release-quote').inner_text()
     click('#releaseStatus')
-    page.wait_for_function("localStorage.getItem('factory-release-expanded')==='off'")
-    click('#closeReleases')
-    click('#showReleases')
     assert not page.locator('#releaseNotes li').is_visible()
+    click('#closeReleases')
+    js("localStorage.setItem('factory-release-expanded','off')")
+    click('#showReleases')
+    assert page.locator('#releaseNotes li').is_visible()
 
     # Check every illustration and all translations without touching the factory's random stream.
     if touch:

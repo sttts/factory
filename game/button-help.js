@@ -13,6 +13,8 @@ function moveHelp() {
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
 }
 function buttonHelp(btn) {
+  if(btn.classList.contains('release-subject')) return btn.scrollWidth>btn.clientWidth?btn.textContent:''
+  if(btn.id==='releaseCompare') return btn.getAttribute('aria-label')
   if(btn.closest('#party')&&!btn.dataset.panel) return tr('Feier schließen. Das Bild bleibt unter Karriere → Erinnerungen.')
   if(btn.dataset.action==='readingSize') return actionHelp('readingSize',btn.getAttribute('aria-pressed')==='true'?'restore':'open')
   if(btn.dataset.news) return actionHelp(btn.dataset.news==='open'?'extraPage':'close')
@@ -177,7 +179,7 @@ function buttonHelp(btn) {
   return actionHelp(btn.id)
 }
 
-const helpTarget='button,#reportLink,[data-rating],#notifications [role=button],.work-slices:not([open]) > summary'
+const helpTarget='button,#reportLink,#releaseCompare,.release-subject,[data-rating],#notifications [role=button],.work-slices:not([open]) > summary'
 const helpBubble=document.createElement('aside')
 helpBubble.id='buttonHelp'
 helpBubble.setAttribute('role','tooltip')
