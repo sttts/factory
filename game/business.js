@@ -428,8 +428,9 @@ function materialSchedule(s,plans) {
     row.queued+=plan.inputs.raw
 
     // A waiting line can use its remaining blanks before the first shortfall.
-    if(plan.buy&&plan.start!=null&&plan.rate>0) {
-      const day=plan.start+(plan.inputs.raw-plan.buy)*MONTH/plan.rate
+    const start=plan.start??plan.inputs.afterBuild
+    if(plan.buy&&start!=null&&plan.rate>0) {
+      const day=start+(plan.inputs.raw-plan.buy)*MONTH/plan.rate
       row.first=Math.min(row.first??Infinity,motionSeconds(Math.max(0,day-s.time)))
     }
   }

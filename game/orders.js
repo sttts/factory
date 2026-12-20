@@ -189,7 +189,7 @@ function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
 function paidBlanks(s,id) {
   const truck=s.purchase?.product===id?s.purchase:null
   const paid=(truck?.qty||0)+inbound(s,0,id)
-  return {paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
+  return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
 
 // On-site stock is used before the part of each paid shipment still free for this lot.
@@ -199,7 +199,7 @@ function reserveBlanks(s,stock,id,raw,pace) {
   stock[id]=Math.max(0,available-raw)
   const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   const buy=Math.max(0,raw-available)
-  let ready=s.time,issue=''
+  let ready=s.time,issue=buy&&!employee(s,8)?'Anlieferung · unbesetzt':''
   if(incoming) {
     // Earlier reservations may have claimed an entire lorry or only the first cars of a train.
     let used=Math.max(0,paid-available),needed=incoming,cover=Math.max(0,available-paid)
@@ -282,8 +282,7 @@ function scheduleLot(s,o,slot) {
     else if(!s.autoBuy) issue||=s.guidance?.buyingIntroduced?'Einkaufsautomatik aus':'Material fehlt'
     else if(s.vendor===s.embargo) issue||='Lieferant gesperrt'
     else issue||=reorderIssue(s,id)
-    if(!employee(s,8)) issue||='Anlieferung · unbesetzt'
-    else if(!slot.room&&!available) issue||='Zu wenig Lagerplatz'
+    if(!slot.room&&!available) issue||='Zu wenig Lagerplatz'
     else if(s.money<blankCost(s,id,1,100,vendor)) issue||='Zu wenig Geld'
     const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
 
@@ -330,14 +329,17 @@ function scheduleLot(s,o,slot) {
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
   const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
   const freeAt=issue?null:load+(side?0:5)
-  if(!unroutable) {
+
+  // Purchasing can budget for construction without promising a loading date or occupying a working line.
+  if(unroutable) inputs.afterBuild=start
+  else {
     slot.tails[track]=freeAt
     slot.issues[track]=issue
-    if(!side) {
-      slot.previous=id
-      slot.previousStart=start
-      slot.next=load+5
-    }
+  }
+  if(!side) {
+    slot.previous=id
+    slot.previousStart=start
+    slot.next=load+5
   }
   return {...dates,freeAt,track:unroutable?null:track,capability,days,months:days/MONTH,buy,incoming,vendor,inputs,
     setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue,risk:null,...settlement(s,o,dates.load)}
