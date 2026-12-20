@@ -265,7 +265,7 @@ function scenePhotograph(s,event) {
       enqueue(depthAt(x,y),()=>person(w.look,x,y,t,a.face,action,a.distance*5,.4,0,workerVariant(w),shopEra(s)))
     }
     if(!localFiles) {
-      const [x,y]=event.line?sideGate:shippingBay(s)
+      const [x,y]=event.line&&!boxedGoods(event)?sideGate:shippingBay(s)
       enqueue(depthAt(x,y),()=>{
         shade(x-.94,y-1.6,1.7,3.65)
         freightTruck(x,y,290,year(s),{id:event.product,total:event.qty,n:event.qty,last:true})

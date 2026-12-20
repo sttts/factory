@@ -21,35 +21,54 @@ def check_loading(page):
     }""")
     page.locator('#world').hover(position=point)
     tip = page.locator('#tip')
-    expect(tip).to_contain_text('0 von 24 Blechdosen verladen.')
+    expect(tip).to_contain_text('0 / 48 geladen')
+    expect(tip).to_contain_text('Blechdosen')
+    expect(tip).to_contain_text('0 / 120')
     page.evaluate('state.delivered=24;holidayDelivery(state);render(state);updateUI(true)')
     acknowledge_party(page)
     page.locator('#world').hover(position=point)
-    expect(tip).to_contain_text('24 von 24 Blechdosen verladen.')
+    expect(tip).to_contain_text('24 / 48 geladen')
+    expect(tip).to_contain_text('24 / 120')
+    expect(tip).to_contain_text('Abfahrt – Weihnachts-Eilauftrag')
     page.evaluate('state.time+=3;render(state);updateUI(true)')
-    expect(tip).to_contain_text('0 von 96 Blechdosen verladen.')
+    expect(tip).to_contain_text('0 / 48 geladen')
+    expect(tip).to_contain_text('24 / 120')
     page.evaluate('state.delivered=36;render(state);updateUI(true)')
-    expect(tip).to_contain_text('12 von 96 Blechdosen verladen.')
+    expect(tip).to_contain_text('12 / 48 geladen')
+    expect(tip).to_contain_text('36 / 120')
+    expect(tip.locator('.truck-reason')).to_have_count(0)
+
+    # A full truck can leave before the contract is complete.
+    page.evaluate('state.delivered=72;collectGoods(state);render(state);updateUI(true)')
+    expect(tip).to_contain_text('48 / 48 geladen')
+    expect(tip).to_contain_text('72 / 120')
+    expect(tip).to_contain_text('Abfahrt – Lkw voll')
+    assert page.evaluate('state.accounts.length===1 && state.accounts[0].instalment')
 
     # The outgoing lorry keeps its own completed lot even after the job has been cleared.
-    page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
+    page.evaluate('state.time+=3;state.delivered=120;completeShipment(state);render(state);updateUI(true)')
 
     # This delivery can also win market leadership. Return to the same truck after the toast.
     acknowledge_party(page)
     page.locator('#world').hover(position=point)
     expect(tip).to_be_visible()
-    expect(tip).to_contain_text('96 von 96 Blechdosen verladen.')
+    expect(tip).to_contain_text('48 / 48 geladen')
+    expect(tip).to_contain_text('120 / 120')
+    expect(tip).to_contain_text('Abfahrt – Blechdosen vollständig')
     page.evaluate('state.time+=3;render(state);updateUI(true)')
     expect(tip).to_be_visible()
     expect(tip).to_contain_text('Kein Auftrag')
 
-    # A missed December pickup leaves the entire order for one truck.
+    # A missed December pickup still requires all 120 units, spread across three trucks.
     page.evaluate('state=startShift(state.identity);state.month=2;holidayDelivery(state);render(state);updateUI(true)')
-    expect(tip).to_contain_text('0 von 120 Blechdosen verladen.')
+    expect(tip).to_contain_text('0 / 120')
+    page.evaluate('state.delivered=48;collectGoods(state);state.time+=3;state.delivered=96;collectGoods(state);state.time+=3')
     page.evaluate('state.delivered=120;completeShipment(state);render(state);updateUI(true)')
     acknowledge_party(page)
     page.locator('#world').hover(position=point)
-    expect(tip).to_contain_text('120 von 120 Blechdosen verladen.')
+    expect(tip).to_contain_text('24 / 48 geladen')
+    expect(tip).to_contain_text('120 / 120')
+    expect(tip).to_contain_text('Abfahrt – Blechdosen vollständig')
 
     # At the side gate use the same loading stage as the painted cargo.
     page.evaluate("""()=>{
@@ -61,6 +80,88 @@ def check_loading(page):
     }""")
     expect(tip).to_contain_text('Linie 2 · Großhandel')
     expect(tip).to_contain_text('12 von 24 Werkzeugkästen verladen.')
+
+
+def check_mixed(page, touch=False):
+    # Two real orders at one dock. Keep the product icons and the shipper in view at both zoom levels.
+    point = page.evaluate("""()=>{
+        const s=state=startShift(state.identity)
+        s.month=42
+        s.time=42*MONTH
+        s.network.holiday='verpasst'
+        Object.assign(s.job,{name:'Kaufhaus Soll & Haben',qty:60,due:44})
+        s.delivered=24
+        s.skills.push(1)
+        const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+        const bench=installBuilding(s,footprint('bench',9,5,0))
+        if(!commission(s,machine,bench,1)) throw Error('missing second line')
+        const l=s.lines[0]
+        startSideOrder(s,l,{...s.contracts[1],name:'Versandhaus Eil & Weile',qty:48,due:42})
+        l.remaining=42
+        const {x,y}=shippingPosition(s),[u,v]=iso(x,y)
+        Object.assign(camera,{u,v:v-35,zoom:1.55})
+        render(s)
+        updateUI(true)
+        return {x:camera.width/2,y:camera.height/2}
+    }""")
+    world = page.locator('#world')
+    if touch:
+        world.tap(position=point)
+    else:
+        world.hover(position=point)
+    tip = page.locator('#win-order .order-truck' if touch else '#tip')
+    expect(tip).to_contain_text('Sammelladung')
+    expect(tip).to_contain_text('30 / 48 geladen')
+    expect(tip).to_contain_text('Kaufhaus Soll & Haben')
+    expect(tip).to_contain_text('Versandhaus Eil & Weile')
+    expect(tip.locator('.truck-reason')).to_have_count(0)
+    expect(tip.locator('img')).to_have_count(2)
+    assert page.evaluate("truckCases(truckCargo(state,5)).join()") == "0,0,0,0,0,1"
+    for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+        page.evaluate('code=>{setLanguage(code);render(state);updateUI(true)}', language)
+        assert tip.evaluate("el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth")
+        assert ('Sammelladung' in tip.inner_text()) == (language == 'de')
+    page.evaluate("""()=>{
+        state.delivered=36
+        state.lines[0].remaining=36
+        collectGoods(state)
+        state=deserialize(serialize(state))
+        camera.zoom=.88
+        render(state)
+        updateUI(true)
+    }""")
+    expect(tip).to_contain_text('Abfahrt – Lkw voll')
+    expect(tip).to_contain_text('36 / 60')
+    expect(tip).to_contain_text('12 / 48')
+    assert page.evaluate("truckCases(truckCargo(state,0)).join()") == "0,0,0,0,0,0,0,1,1"
+    page.evaluate("""()=>{
+        state.time+=3
+        state.delivered=60
+        state.lines[0].remaining=30
+        completeShipment(state)
+        render(state)
+        updateUI(true)
+    }""")
+    acknowledge_party(page)
+    if not touch:
+        world.hover(position=point)
+    expect(tip).to_contain_text('30 / 48 geladen')
+    expect(tip).to_contain_text('Abfahrt – Blechdosen vollständig')
+    expect(tip).to_contain_text('18 / 48')
+    expect(tip.locator('.truck-done')).to_have_count(1)
+    if not touch:
+        world.click(position=point)
+    expect(page.locator('#win-order')).to_be_visible()
+    expect(page.locator('#orderRows')).to_contain_text('Werkzeugkästen')
+    slip = page.locator('#orderRows .order-slip').filter(has_text='Werkzeugkästen')
+    (slip.tap if touch else slip.click)()
+    progress = page.locator('#orderRows .order-load:visible')
+    expect(progress).to_contain_text('Schon abgefahren')
+    expect(progress).to_contain_text('12 Stück')
+    expect(progress).to_contain_text('Auf diesem Lkw')
+    expect(progress).to_contain_text('6 Stück')
+    close = page.locator('#win-order .title [data-action=close]')
+    (close.tap if touch else close.click)()
 
 
 def check(engine):
@@ -167,6 +268,7 @@ def check(engine):
         }""")
 
         check_loading(page)
+        check_mixed(page)
 
         # A real click at the projected centre of the moving vehicle must open the fleet panel.
         point = page.evaluate("""() => {
@@ -183,6 +285,15 @@ def check(engine):
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
         print(engine.name, '96 freight views, wheel alignment and fleet click OK')
+        page.close()
+
+        phone = browser.new_page(locale='de-DE', viewport={'width': 360, 'height': 820}, has_touch=True)
+        phone.goto(game.as_uri())
+        found_company(phone, touch=True)
+        phone.evaluate("setSpeed(0);setHints('off')")
+        check_mixed(phone, touch=True)
+        phone.close()
+        print(engine.name, 'mixed loads, pickup and touch order book OK')
 
 
 with sync_playwright() as pw:

@@ -212,7 +212,7 @@ function pendingPayment(s,period) {
   const payer=count>1?'Nächster Eingang':bill.name
   const clock=dealClock(dealTiming(s,period.end,period.start).left)
   const text=title+'\n+'+mark(period.amount)+' in '+clock+(payer?' · '+payer:'')
-  const point=count===1?(bill.line?sideGate:shippingBay(s)):undefined
+  const point=count===1?(bill.line&&!boxedGoods(bill)?sideGate:shippingBay(s)):undefined
   return {key:'receivable:'+period.month,level:'info',period,text,point}
 }
 

@@ -111,14 +111,14 @@ function activeShipments(s,win) {
     const timing=waiting?'':['≈ '+dealClock(left),arrivalRisk(s,train.product,left)].filter(Boolean).join(' · ')
     load('rail',(vendors[train.vendor]||'Lieferant')+' → Güterbahnhof'+price,cargo,railStage(s,train),timing,link('Gleisanschluss','rail'))
   }
-  let left=0
   for(const cargo of s.freight||[]) {
-    left+=9-cargo.elapsed
-    const sale=settlement(s,cargo,s.time+left/secondsPerDay)
+    const shared=cargo.hauled!==undefined
+    const wait=pickupWait(s,cargo)
+    const sale=settlement(s,cargo,s.time+wait/secondsPerDay)
     const risk=sale.late?'−'+mark(sale.penalty):cargo.spot?'':dateAt(cargo.due)
     load('pickup-'+cargo.line,'Stammwerk → '+cargo.customer,cargo.qty+' × '+products[cargo.product].name,
-      s.strike||s.incident?'Entladung unterbrochen':'Abholung · ≈ '+dealClock(left),risk,
-      group(button('Zeigen','cargoSpot:pickup'),link('Aufträge','order')))
+      s.strike||s.incident?'Entladung unterbrochen':'Abholung · ≈ '+dealClock(wait),risk,
+      group(button('Zeigen',shared?'cargoSpot:dispatch':'cargoSpot:pickup'),link('Aufträge','order')))
   }
   return list.length?'<div class="shipments">'+list.join('')+'</div>':''
 }
@@ -207,7 +207,7 @@ function fleetAction(s,command,arg,win) {
       else openSupply(i)
       break
     case 'cargoSpot': {
-      const point=arg==='pickup'?sideGate:receivingBay(s.purchase?.dock,s)
+      const point=arg==='pickup'?sideGate:arg==='dispatch'?shippingBay(s):receivingBay(s.purchase?.dock,s)
       focusLocation(win,...iso(...point),1.6)
       break
     }

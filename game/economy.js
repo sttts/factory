@@ -349,6 +349,10 @@ function paidMainLot(s,margin) {
 }
 function sendTruck(s,qty) {
   s.lastShipment=s.time
+  if(boxedGoods(s.job)) {
+    const load=loadingList(s)
+    if(load.rows[0]?.lot===s.job) return departLoaded(s,load)
+  }
   s.shipment={id:s.product,n:qty}
 }
 function dispatch(s) {

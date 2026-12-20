@@ -434,8 +434,9 @@ function advanceGates(s,dt) {
   }
 
   // Reserve the entire manoeuvre before admitting another truck to the same drive.
-  if(traffic.shipment?.event!==s.lastShipment&&motionSeconds(s.time-s.lastShipment)<5) {
-    traffic.shipment={event:s.lastShipment,delay:0,dock:shippingDock(s)}
+  const event=truckEvent(s)
+  if(traffic.shipment?.event!==event&&motionSeconds(s.time-event)<5) {
+    traffic.shipment={event,delay:0,dock:shippingDock(s)}
   }
   if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) s.purchase.arrives+=dt/secondsPerDay
   const delivery=receivingPosition(s)
@@ -444,7 +445,7 @@ function advanceGates(s,dt) {
     else hold('receipt',s.lastReceipt)
   }
   const truck=shippingPosition(s)
-  if(truck.departure<5&&gateBlocked(s,'shipment',shipmentBody(truck))) hold('shipment',s.lastShipment)
+  if(truck.departure<5&&gateBlocked(s,'shipment',shipmentBody(truck))) hold('shipment',event)
   if(s.incident?.kind==='Feuer'&&!s.incident.brigade) {
     const age=fireAge(s)
     if(age<5&&gateBlocked(s,'fire',fireBody(age))) hold('fire',fireStart(s))

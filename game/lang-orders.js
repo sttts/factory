@@ -1,6 +1,17 @@
 'use strict'
 
 registerLocale(`
+Sammelladung|Mixed load|Chargement mixte|Carico misto|Carga mixta|混載|混装
+Restlieferung|Remaining load|Solde de livraison|Carico residuo|Carga restante|残りの出荷|剩余货物
+{0} geladen|{0} loaded|{0} chargés|{0} caricati|{0} cargados|{0} 積載|已装载 {0}
+Produkt · Kunde|Product · Customer|Produit · Client|Prodotto · Cliente|Producto · Cliente|製品・顧客|产品 · 客户
+Im Lkw|On board|À bord|A bordo|A bordo|積載数|车上
+Schon abgefahren|Already shipped|Déjà expédié|Già spediti|Ya enviado|出荷済み|已发出
+Auf diesem Lkw|On this truck|Dans ce camion|Su questo camion|En este camión|このトラックの積載数|本车装载
+Komplett|Complete|Complet|Completo|Completo|全数積載|齐全
+Abfahrt – Lkw voll|Leaving · Truck full|Départ · Camion plein|Partenza · Camion pieno|Salida · Camión lleno|出発・満載|发车 · 已满载
+Abfahrt – {0} vollständig|Leaving · {0} order complete|Départ · Commande complète de {0}|Partenza · Ordine di {0} completo|Salida · Pedido de {0} completo|出発・{0}の注文分を積載完了|发车 · {0}订单已装齐
+Abfahrt – Weihnachts-Eilauftrag|Leaving · Christmas rush order|Départ · Commande express de Noël|Partenza · Urgenza di Natale|Salida · Pedido urgente de Navidad|出発・クリスマス特急便|发车 · 圣诞急单
 Verladeprognose|Loading forecast|Prévision de chargement|Previsione di carico|Previsión de carga|積み込み予測|装货预测
 +{0} im Auftragsbuch|+{0} in the order book|+{0} dans le carnet de commandes|+{0} nel registro ordini|+{0} en el libro de pedidos|ほか{0}件は受注台帳で確認|另有 {0} 笔订单，详见订单簿
 Geschätzt|Estimated|Estimation|Stima|Estimación|見込み|预计

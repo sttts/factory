@@ -1044,7 +1044,8 @@ function renderOrderRow(row,entry,n,plan,figures,forecast,bonus) {
   const target=bonus?.order||order
   const due=target.spot?'':' · '+tr(dateAt(target.due))
   const left=bonus?.left??entry.left
-  const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?'Seitentor':'In Produktion'
+  const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?
+    order.hauled===undefined?'Seitentor':'Versand':'In Produktion'
   const risk=plan?.issue||plan?.late
   setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)
@@ -1071,6 +1072,9 @@ function renderOrderRow(row,entry,n,plan,figures,forecast,bonus) {
 
 function refreshOrders(win,s) {
   const list=win.querySelector('#orderRows'),entries=orderEntries(s)
+  const cargo=win.querySelector('.order-truck')
+  cargo.hidden=!win.truckView
+  if(win.truckView) updateTruckCard(cargo,truckCargo(s,truckAge(s)))
   const search=win.querySelector('.order-tools input')
   if(win.orderQuery!==undefined&&search.value!==win.orderQuery) search.value=win.orderQuery
   const compact=!s.lines.length&&entries.length<5&&!search.value

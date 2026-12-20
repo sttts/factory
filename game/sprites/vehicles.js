@@ -221,6 +221,28 @@ const carrierFrames=[
 ]
 const carrierRows=[[[0,0],[768,0]],[[0,529],[410,529],[475,471],[768,471]],[[0,1024],[768,1024]]]
 
+// Match the printed case to the load key, including a distinct blue for steel boxes.
+function truckInk(id) { return id===1?enamelBlue:packingInk(id) }
+
+// A partial load keeps at least one of the nine slots empty.
+function truckCases(load) {
+  if(!load.n) return []
+  const count=load.n===load.total?9:Math.max(1,Math.min(8,Math.round(9*load.n/load.total)))
+  const items=load.items||[{product:load.id,now:load.n}]
+  const cases=[]
+  let units=0
+  for(const [index,item] of items.entries()) {
+    units+=item.now
+    const proportional=Math.round(count*units/load.n)
+
+    // Reserve a case for each small consignment when there are enough slots.
+    const end=count<items.length?proportional:
+      Math.min(count-items.length+index+1,Math.max(cases.length+1,proportional))
+    while(cases.length<end) cases.push(item.product)
+  }
+  return cases
+}
+
 // Roll back the tarpaulin on the visible side, leaving the full painted cab and undercarriage.
 function cargoBay(period,load) {
   const [u,v,w,h]=period<1980?[8,-74,104,40]:period<2015?[3,-94,124,50]:[7,-97,114,63]
@@ -230,30 +252,26 @@ function cargoBay(period,load) {
     for(let i=8;i<w;i+=12) line([i,0,i,h],'#b68b564f',1.1)
     line([1,h-2,w-1,h-2],'#ffda88',2.4)
     if(load.n) {
-      const colors=packingInk(load.id)
-      const perCase=Math.max(4,Math.ceil(load.total/9))
-      const cases=Math.ceil(load.n/perCase)
-      const rows=Math.min(3,Math.ceil(cases/3))
-      const columns=Math.min(3,cases)
+      const cases=truckCases(load)
       const a=(w-8)/3,b=(h-6)/3
-      for(let j=0;j<rows;j++) for(let i=0;i<columns;i++) {
-        if(j*3+i>=cases) continue
-        const x=4+i*a,y=h-2-(j+1)*b
+      for(const [index,id] of cases.entries()) {
+        const colors=truckInk(id)
+        const x=4+index%3*a,y=h-2-(Math.floor(index/3)+1)*b
         rect(x,y,a-1,b,colors[1],ink,1.1,.8)
         line([x+1,y+1,x+a-2,y+1],colors[0],1.3)
         for(const z of [.13,.82]) rect(x+z*a,y,2,b,'#ffdea2',null)
         local(x+a*.5,y+b*.5,()=>{
-          if(load.id===2) rosette(b*.42)
+          if(id===2) rosette(b*.42)
           else {
             rect(-7,-3.5,14,7,'#fff3cd',null)
             ctx.textAlign='center'
             ctx.font='bold 7px monospace'
             ctx.fillStyle=ink
-            ctx.fillText('F'+String(load.id+1).padStart(2,'0'),0,2.5)
+            ctx.fillText('F'+String(id+1).padStart(2,'0'),0,2.5)
           }
         })
       }
-      if(load.last) {
+      if(load.last&&!load.items) {
         rect(w-17,h-12,16,10,'#fff5cf',ink,.8)
         for(let i=0;i<4;i++) rect(w-17+i*4,h-12+5*(i%2),4,5,ink,null)
       }

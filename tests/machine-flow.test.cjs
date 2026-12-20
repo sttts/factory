@@ -55,7 +55,7 @@ test('the trolley follows real doors, indicates a jam, and reroutes through an a
   assert.deepEqual([...values],[5.5,'Durchgang blockiert',5.5,undefined,6.5])
 })
 
-test('an auxiliary line uses its own table and side gate, and an unpaired press has no path',()=>{
+test('an auxiliary line feeds its own table and the common ramp, and an unpaired press has no path',()=>{
   const values=run(`
     const s=startShift()
     const a=footprint('press',1,1,0),b=footprint('bench',8,8,0)
@@ -64,7 +64,7 @@ test('an auxiliary line uses its own table and side gate, and an unpaired press 
     commission(s,a,b)
     const {nodes,links}=machineFlow(s,b)
     ;[alone,nodes.some(n=>n.name==='Teilewagen'),links.some(e=>e.from.pose===a&&e.to.pose===b),
-      links.some(e=>e.from.pose===b&&e.to.point===sideGate),nodes.find(n=>n.pose===b).blocked]
+      links.some(e=>e.from.pose===b&&e.to.point.every((v,i)=>v===shippingBay(s)[i])),nodes.find(n=>n.pose===b).blocked]
   `)
   assert.deepEqual([...values],['Anschluss fehlt',false,true,true,true])
 })

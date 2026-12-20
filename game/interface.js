@@ -347,8 +347,9 @@ function openPanel(id,subject) {
     if(subject) win.board=subject==='overview'?win.board||marketBoard(state.product):subject
     panels.layoutKey=null
   }
+  if(id==='order') win.truckView=subject==='truck'
   if(id==='order'&&subject) {
-    win.orderStage=subject
+    win.orderStage=win.truckView?'all':subject
     win.orderQuery=''
     if(subject==='queued') win.expandedOrder=null
   }
@@ -910,7 +911,14 @@ function updateUI(force=false) {
   updateDecision(state)
   if(!decisionDesk.open) patentPopup(state)
   offerLottery(state)
-  if(!tip.hidden&&!showRetrofitTip(state,tip,pointer.over)) {
+  tip.classList.toggle('truck-tip',!!pointer.over?.manifest)
+  if(!tip.hidden&&pointer.over.manifest) {
+    tip.classList.remove('retrofit-tip')
+    updateTruckCard(tip,pointer.over.manifest)
+    const h=pointer.over,{x,y,scale}=camera,bounds=world.getBoundingClientRect()
+    const truck=new DOMRect(bounds.left+x+h.u*scale,bounds.top+y+h.v*scale,h.w*scale,h.h*scale)
+    if(!placeByPanel(tip,world,truck,truck)) placeTooltip(tip,truck)
+  } else if(!tip.hidden&&!showRetrofitTip(state,tip,pointer.over)) {
     // Keep the operating status below the gauges when the pointer moves onto their label.
     const h=pointer.over
     setLabel(tip,tr(h.summary)+'\n'+tr(h.detail))
@@ -1110,6 +1118,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   const {id,fold}=pointer.over
   if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker','talk')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
+  else if(pointer.over.manifest) openPanel('order',pointer.touch?'truck':'all')
   else openPanel(id)
 
   // Reveal the collection when a car itself was the way into the office.

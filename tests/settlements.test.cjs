@@ -150,6 +150,8 @@ test('a late tender settles after two four-load spot sales, including freight an
     dispatch(s)
     const account=s.accounts[0]
     const spot=()=>{
+      // The next spot customer cannot load before the replacement lorry docks.
+      s.time+=5/secondsPerDay
       selectOrder(s,{...marketLot(s,0),qty:48,price:5})
       recordLotCost(s.job,'materials',45)
       const before=s.settlements.rows.length

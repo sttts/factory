@@ -807,6 +807,27 @@ function validateOrderValues(s,fail) {
   if(first!==undefined&&(!first||!whole(first.qty)||first.qty===0||!whole(first.income)||!whole(first.due)||
      !whole(first.penalty)||!money(first.actual)||first.due>s.month+2)) fail()
   if(s.freight!==undefined&&!Array.isArray(s.freight)) fail()
+
+  // Old saves only record a dedicated pickup or a single product. Mixed trips retain a bounded, inert receipt.
+  const trip=s.shipment
+  if(trip?.items!==undefined||trip?.departed!==undefined) {
+    if(!clock(trip.departed)||!Array.isArray(trip.items)||!trip.items.length||trip.items.length>truckCapacity||
+        trip.id!==trip.items[0]?.product||trip.total!==truckCapacity||trip.n>truckCapacity) fail()
+    let units=0
+    for(const item of trip.items) {
+      if(!item||!whole(item.product)||!boxedGoods(item)||!whole(item.now)||!item.now||
+          !whole(item.done)||!whole(item.qty)||item.now>item.done||item.done>item.qty||
+          !whole(item.line)||typeof item.customer!=='string'||item.due!=null&&!whole(item.due)) fail()
+      units+=item.now
+    }
+    if(units!==trip.n) fail()
+  }
+  for(const lot of [s.job,...s.lines,...(s.freight||[])]) {
+    if(lot?.hauled===undefined) continue
+    const ready=lot===s.job?s.delivered:lot.qty-(lot.remaining||0)
+    if(!whole(lot.hauled)||!whole(lot.qty)||!whole(ready)||!boxedGoods(lot)||lot.hauled>=lot.qty||
+        lot.hauled>ready||lot.hauled<(lot.firstDrop?.qty||0)) fail()
+  }
   for(const order of [s.job,...s.orderQueue,...s.lines,...(s.freight||[]),s.lastBill,first]) {
     if(!order) continue
     const {estimate,actual,charges,accounted,sample}=order

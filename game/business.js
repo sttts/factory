@@ -33,7 +33,7 @@ function monthWindow(month,count=1) {
   return {start:month*MONTH,end:(month+count)*MONTH}
 }
 
-// Each line has one entry from acceptance through pickup, including a loaded truck at the side gate.
+// Each line has one entry from acceptance through pickup, even when it takes several journeys.
 function orderEntries(s) {
   const entries=[]
   const add=(order,stage,done,line)=>{
@@ -48,13 +48,14 @@ function orderEntries(s) {
 }
 
 // For a parallel line, the completion sample belongs to that line and product alone.
-// Finished lots share one loading gate. A truck ahead can leave while we are still packing.
+// The main ramp and the side gate work independently while the line is still packing.
 function sideLoadPlan(s,line) {
   if(s.strike||s.incident) return {issue:s.strike?'Streik':s.incident.name||'Stillstand'}
-  let gate=0
+  const shared=boxedGoods(line)
+  let gate=shared?Math.max(0,5-truckAge(s)):0
   for(const load of s.freight||[]) {
-    gate+=Math.max(0,9-load.elapsed)
-    if(load.line===line.id) return {load:s.time+gate/secondsPerDay}
+    if(load.line===line.id) return {load:s.time+pickupWait(s,load)/secondsPerDay}
+    if(shared===(load.hauled!==undefined)) gate=pickupWait(s,load)+(shared?5:0)
   }
 
   // A line waiting for blanks can use its planned pace until it has production samples again.
@@ -70,7 +71,7 @@ function sideLoadPlan(s,line) {
   if(!count||!rate.points.slice(-18).some(Boolean)||line.service) return {issue:line.state}
   const elapsed=rate.points.length
   const finish=line.remaining*elapsed/count
-  return {load:s.time+(Math.max(gate,finish)+9)/secondsPerDay}
+  return {load:s.time+(Math.max(gate,finish)+(shared?0:9))/secondsPerDay}
 }
 
 // Settlement grants the entire promised month, including its last day.
