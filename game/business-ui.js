@@ -291,7 +291,7 @@ function lotLine(track) {
 }
 
 function lotStage({entry:{stage,order,done,line},race}) {
-  if(stage==='queued') return race.start==null?tr('Vorgemerkt'):tr('Vorgemerkt · ab {0}').replace('{0}',lotDate(race.start))
+  if(stage==='queued') return tr('Vorgemerkt')+(race.start==null?'':' · '+tr('ab {0}').replace('{0}',lotDate(race.start)))
   const progress=tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
   return stage==='pickup'?progress+' · '+tr('Wartet auf Abholung'):progress
 }
