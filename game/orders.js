@@ -238,7 +238,10 @@ function scheduleLot(s,o,slot) {
   }
   const machine=line.tools[0]
   const setup=active?s.setup?.remaining||0:routeSetup(s,o,key,machine,slot.tooling)
-  if(!o.legacyFinish) slot.tooling[key]=id
+
+  // A queued job without a qualified crew cannot hold the machine against another eligible job.
+  const bypass=!!choice?.issue
+  if(!o.legacyFinish&&!bypass) slot.tooling[key]=id
   const health=slot.health[key]??=line.tools.map(p=>side?.service||p.service?100:p.health)
   const done=active?s.delivered+s.packed+s.lift.load:0
   const remaining=Math.max(0,o.qty-done)
@@ -298,7 +301,7 @@ function scheduleLot(s,o,slot) {
 
   // Downtime of two presses overlaps. A service due during a lot adds time only once.
   let stopped=0
-  if(blanks) {
+  if(blanks&&!bypass) {
     const packAt=side?hardwareReady(s,lineBench(s,track)):Math.min(...mainTables(s).map((table,i)=>employee(s,i+3)?hardwareReady(s,table):Infinity))
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     if(products[id].sector==='sea') start=Math.max(start,s.water.buildUntil||0)
@@ -320,7 +323,9 @@ function scheduleLot(s,o,slot) {
   const duration=remaining*MONTH/pace.rate+stopped+setup/secondsPerDay+handover
   const finish=start+duration
   const dispatchTime=o.internal||o.legacyFinish?0:((active&&s.outbound?s.outbound.remaining:handoverSeconds[route.delivery])||0)/secondsPerDay
-  const load=finish+dispatchTime+(active&&s.outbound?0:pace.load)*(active&&!remaining&&s.lift.load?1-s.lift.progress:1)
+  const finalPallet=active&&s.lift.load&&s.delivered+s.lift.load>=o.qty
+  const ramp=finalPallet?Math.max(finish,s.time+(5-truckAge(s))/secondsPerDay):finish
+  const load=ramp+dispatchTime+(active&&s.outbound?0:pace.load)*(finalPallet?1-s.lift.progress:1)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
   const elapsed=active?s.time-(o.started??s.time):0
@@ -332,11 +337,11 @@ function scheduleLot(s,o,slot) {
 
   // Purchasing can budget for construction without promising a loading date or occupying a working line.
   if(unroutable) inputs.afterBuild=start
-  else {
+  else if(!bypass) {
     slot.tails[track]=freeAt
     slot.issues[track]=issue
   }
-  if(!side) {
+  if(!side&&!bypass) {
     slot.previous=id
     slot.previousStart=start
     slot.next=load+5

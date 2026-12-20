@@ -204,3 +204,44 @@ test('each line waits for its own paid batch and still needs an attendant when p
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
+
+test('a product restriction on the shared driver holds only the affected order, not the available press',()=>{
+  const flags=model(shift+`
+    assignPosts(s)
+    assignScope(s,employee(s,2),{product:0})
+    l.service=3
+    const blocked=queued(18,2)
+    if(!assignOrderLine(s,blocked,1)) throw Error('route')
+    const cans=queued(8)
+    l.service=0
+    const p=read()
+    const projected=p.get(cans)
+    dispatchQueue(s)
+    ;[p.get(blocked).issue==='Personal fehlt',p.get(blocked).load===null,projected.track===1,
+      projected.start===s.time,projected.setup===0,l.lotId===cans.lotId,
+      s.orderQueue.length===1&&s.orderQueue[0]===blocked&&blocked.routeLine===1]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('the last pallet waits for a new truck and an old mixed backlog needs several trips',()=>{
+  const flags=model(shift+`
+    s.job.qty=72
+    for(const p of s.presses) p.made=72
+    s.delivered=71
+    s.job.hauled=71
+    s.lastShipment=s.time
+    Object.assign(s.lift,{load:1,progress:.9})
+    startSideOrder(s,l,offer(119))
+    l.hauled=12
+    l.remaining=l.packed=1
+    s.floorLog={rates:{1:{points:Array(24).fill(1),product:0}}}
+    const p=read()
+    const first=p.get(s.job)
+    const pickup=p.get(l).load
+    l.hauled=72
+    const last=read().get(l).load
+    ;[first.load>5/secondsPerDay,first.freeAt===first.load+5,pickup===15/secondsPerDay,last===5/secondsPerDay]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
