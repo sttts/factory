@@ -51,6 +51,7 @@ def play(engine):
 
         # A recently hired colleague with high trust reports an actual problem, walks up and returns.
         js("openPanel('hire')")
+        page.locator('#win-hire [data-fold=spontaneous] > summary').click()
         serial = js('state.applicants[0].serial')
         act(f'askApplicant:{serial}:how', '#win-hire')
         act('hire:0', '#win-hire')

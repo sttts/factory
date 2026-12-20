@@ -72,11 +72,13 @@ def check_roster(page):
     inbox = page.locator('#win-hire')
     applicant = inbox.locator('.letter .staff-stars').last
     js("Object.assign(state.applicants.at(-1),{job:'Forschung',ability:3});updateUI(true)")
+    inbox.locator('[data-fold=spontaneous] > summary').tap()
     assert '36 %' in applicant.evaluate('el=>buttonHelp(el)')
     before = js('serialize(state)')
     applicant.tap()
     assert js('state.applicants.at(-1).name') in inbox.locator('.dossier').inner_text()
     inbox.locator('[data-action=fileBack]').tap()
+    assert applicant.is_visible()
     assert applicant.evaluate('el=>el===document.activeElement')
     assert js('serialize(state)') == before
     inbox.locator('[data-action=close]').tap()
