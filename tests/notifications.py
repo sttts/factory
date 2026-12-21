@@ -456,16 +456,35 @@ def check_application_mail(page, touch=False):
         page.set_viewport_size({'width': 390, 'height': 844})
         return
 
-    # Only the monthly digest uses reading time. Hover pauses its clock, but cannot delay withdrawal.
-    digest.locator('button.notice-link').hover()
+    # A digest arriving while paused keeps its full minute. No candidate can depart on a wall clock.
+    page.mouse.move(2, 2)
     page.clock.fast_forward(61000)
-    assert digest.count() == 1
+    assert digest.count() == 1 and remaining(digest) == (100, '1:00')
+    assert remaining(replies.first) == (100, '1:00') and js('state.applicants.length') == 5
+
+    # Releasing pause while hovering must leave the digest held until the pointer moves away.
+    digest.locator('button.notice-link').hover()
+    js('setSpeed(1);updateUI(true)')
+    page.clock.fast_forward(61000)
+    assert digest.count() == 1 and remaining(digest) == (100, '1:00')
     digest.locator('.notice-link').click()
     assert win.locator('[data-fold=spontaneous][open] .letter:focus').count() == 1
     page.mouse.move(2, 2)
     page.clock.fast_forward(30000)
-    assert 40 < remaining(digest)[0] <= 50 and remaining(replies.first) == (100, '1:00')
-    page.clock.fast_forward(31000)
+    js('setSpeed(0);updateUI(true)')
+    frozen = remaining(digest), remaining(replies.first)
+    assert 40 < frozen[0][0] <= 50
+    page.clock.fast_forward(90000)
+    js('updateUI(true)')
+    assert (remaining(digest), remaining(replies.first)) == frozen
+
+    # Resume at a different speed without resetting the digest or scaling its reading time.
+    js('setSpeed(2);updateUI(true)')
+    page.clock.fast_forward(18000)
+    js('updateUI(true)')
+    assert 10 < remaining(digest)[0] <= 20
+    page.clock.fast_forward(13000)
+    js('setSpeed(0);updateUI(true)')
     assert not digest.count() and replies.count() == 2
     assert js('state.applicants.length') == 5
 

@@ -979,6 +979,7 @@ function setSpeed(n) {
   sampleStart=nextPaint=0
   speed=state.lost?0:n
   pausePress(!speed)
+  syncApplicationPause()
   for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
 }
 document.addEventListener('click',e=>{

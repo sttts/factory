@@ -126,7 +126,11 @@ function postNotice(s,box,source,restoring=false) {
   const item={...source,source,level,order:++box.serial}
   if(key.startsWith('applicant:')) item.applicant=currentApplication(s,key)
   if(key==='applicants') item.letters=s.applicants.filter(w=>w.joined===s.month&&!w.advertised).length
-  if(duration) item.until=readingNow()+duration
+  if(duration) {
+    const now=readingNow()
+    item.until=now+duration
+    if(item.letters) syncNoticeHold(item,now)
+  }
   if(level==='info'||level==='success'||panel==='archive') delete item.panel
   if(key.startsWith('counter:')) item.plantId=Number(key.slice(8))
   box.notes.delete(key)
@@ -376,10 +380,19 @@ function showAlarm(card,item,s) {
   }
 }
 
-// Hover and keyboard focus hold this card in addition to any pause across the whole desk.
-// A manual pause stops rendering the factory. The digest still has a reading clock on the desk.
-function nextReadingTick(item,now) {
-  return item.letters&&!speed?Math.min(item.until,now+1000):item.until
+// Count overlapping pauses and hover or keyboard focus only once.
+function syncNoticeHold(item,now) {
+  if(item.reading||item.letters&&!speed) item.held??=now
+  else if(item.held!==undefined) {
+    item.until+=now-item.held
+    delete item.held
+    if(item.until<noticeDeadline) scheduleNotices(item.until,now)
+  }
+}
+
+function syncApplicationPause() {
+  const digest=inboxes.get(state)?.notes.get('applicants')
+  if(digest?.letters) syncNoticeHold(digest,readingNow())
 }
 
 function holdNotice(card,held) {
@@ -388,13 +401,8 @@ function holdNotice(card,held) {
   const now=readingNow()
   for(const n of item.events||[item]) {
     if(!n.until) continue
-    if(held&&n.held===undefined) n.held=now
-    if(!held&&n.held!==undefined) {
-      n.until+=now-n.held
-      delete n.held
-      const next=nextReadingTick(n,now)
-      if(next<noticeDeadline) scheduleNotices(next,now)
-    }
+    n.reading=held
+    syncNoticeHold(n,now)
   }
 }
 
@@ -619,7 +627,7 @@ function updateNotices(s,report) {
     if(active!==true) item.period=active
     if(!item.until||item.held!==undefined) continue
     if(item.until<=now) items.delete(key)
-    else next=Math.min(next,nextReadingTick(item,now))
+    else next=Math.min(next,item.until)
   }
   const cards=[]
   if(floorPlan||building) {
