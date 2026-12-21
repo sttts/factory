@@ -20,7 +20,7 @@ test('each catalogue product runs from empty stock through both operations to a 
         if(q.issue) throw Error(q.issue)
         if(finishBudget(s,id)&&!orderRemodel(s,q.plan)) throw Error('construction rejected')
 
-        // A single pallet exercises both operators and the complete outbound route.
+        // A twelve-unit order exercises both operators and the complete outbound route.
         const lot={...marketLot(s,id),qty:12}
         selectOrder(s,lot)
         if(s.job?.product!==id) throw Error('order rejected')

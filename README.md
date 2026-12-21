@@ -147,7 +147,7 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 **Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
 
-Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet. One truck can carry several pallets from different orders.
+Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet of up to six units. The forklift can carry two pallets per trip. One truck can carry several pallets from different orders.
 
 The customer’s price is per unit. **Sales** covers the whole order. Select a batch for costs, payment dates and production problems. With multiple lines or five or more orders, filter by customer, product, model or stage.
 
@@ -240,7 +240,15 @@ If one late truck starves three machines, start with the truck. **Bottlenecks** 
 
 Select a machine to trace its inputs and outputs. The small bars above it show condition, utilization, heat and smog. A packing table has the last three. Hover for exact readings, the installed upgrade, the worker’s name and trade, and the number of parts waiting. A machine shows its output, a table its input.
 
-**Waiting for collection** means the machine needs someone to take its parts away. If a packer is missing, the **red head** appears above the [table that needs staff](#who-will-run-the-line), even when the press has stopped. If the cart is simply delayed, check its route. If a station keeps running out of parts, [compare its stock with the buffer target](#where-should-i-put-a-buffer).
+| Message on the factory floor | What to check |
+|---|---|
+| **Waiting for collection** | The machine’s output tray is full. Follow the parts to the next station. A **red head** above the packing table means [it needs a packer](#who-will-run-the-line). |
+| **Waiting for a parts cart** | The handlers covering this route are busy. Check their trips in **Staffing**. If the queue keeps growing, [assign another handler](#who-will-run-the-line). |
+| **No driver** | Check **Transport** in **Staffing**. Assign a handler to the line or hire one to take parts to the packing table. |
+| **Awaiting pickup** | A batch of parts was set down mid-trip. Check that the receiving station is staffed and reachable. Collection resumes automatically when someone can make the trip. |
+| **Waiting for a clear path** | Follow the route to the obstruction. Let passing traffic clear or reopen the blocked aisle. |
+
+In the **Order book**, **Awaiting pickup** refers to finished goods waiting for dispatch. If a station keeps running out of parts, [compare its stock with the buffer target](#where-should-i-put-a-buffer).
 
 Open **Map key** to distinguish the cause (!) from a backlog (»), waiting stations (Ⅱ), overstretched staff (♟) and risks (△). **Still map** stops the pulses and moving arrows while production continues. See the [phone layout](art/03-spiel/engpass-mobil.png).
 
@@ -412,7 +420,7 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 - **Buy a machine.** **Build → Machines** shows current technology and your own early inventions. Select a machine to preview its footprint and available tiles. Rotate with right-click, Space, R or ↻. Click a tile to add the machine to your plan. You can still move it or undo the placement. Review the total and select **Order refit** to pay and start construction.
 - **[Start a second line](#who-will-run-the-line).** Pair a compatible machine with its own packing table. The two lines can share workers and [outbound trucks](#when-does-the-truck-leave). Each parts handler comes with a cart at no extra cost. Set the next product, speed and maintenance at the machine.
 - **Floor space and storage.** Buy adjoining plots under **Surroundings → Land**. Drag out new factory flooring for machines. The storage shed holds 180 units including orders. An extra warehouse adds 120. Sell surplus material through **Market → Warehouse**. You can sell empty plots, fixtures and both starting presses.
-- **Move receiving.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route to the hall. Once the refit is complete the forklift uses the new location.
+- **Move inbound pallets.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route from the unloading bay to the pallets for the receiving crew and a route from the pallets to the machines for the storekeeper.
 - **Safety.** Three consecutive fence sections along the marked forklift route reduce accidents. Each polluting paint, plastics or recycling line needs a connected extractor within five tiles. Under **Build → Utilities → Extractor**, place the hood indoors and the stack outdoors. The preview shows the duct, wall opening and total price. **Back one step** changes the last point. Review the complete draft before paying for the new parts. Opening **Views** keeps the draft intact.
 - **Second loading bay.** Use the placement preview to find a suitable spot along the hall edge. Run a road from the left bay tile to the property line. Assign receiving or dispatch to shorten deliveries. The original bay remains available.
 - **People.** The [Staff menu](#pay-breaks-and-bargaining) covers hiring, training, hours, pay and union agreements. An accessible bench moves the meeting spot. Excessive workloads risk absences, resignations and strikes. Payroll can grow to 2,000 people. If space runs short, the game assigns additional staff to rotating shifts.
@@ -435,13 +443,19 @@ Say you’re making cans and have a waiting order for **48 toolboxes**. You alre
 3. **Add to build plan** keeps the draft editable. You can still back out for free. **Order refit** starts construction and advertises any uncovered trade for free if there’s no suitable letter or pending search. You still decide whom to hire.
 4. Open the machine or table and choose **Staff**. Select a portrait to see who covers that job. **Reassign staff** lets you move someone from another job. If the search is still open, look for **Job advertised**. If you have a matching letter, **View application** takes you straight to it.
 
-In the **Applications inbox**, matching letters come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
+In the **Applications inbox**, matching letters and replies to your postings come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
 
 Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. To compare assignments across the whole plant, open **Production → Overview → Staffing**.
+
+**How do I hire a second handler?** Open **Staff → Applications** and select **+** beside **Job postings**, even if Karl already covers the line. Choose **Transport**, set **Minimum experience** and check the starting pay and reply month. Select **Post vacancy**. Posting is free. You can run one search per trade and withdraw it with **×**.
+
+If you post in November, a reply arrives on 1 December for one or two stars, 1 January for three stars or 1 February for four. Decide before the reply month ends. Employees earn the fifth star through practice or training.
 
 **Can two handlers work on the same line?** Yes. Karl can take casings from stamping to welding while Rita brings welded frames to the folding brake. Each new handler brings a cart and starts as a **Floater** who can help on any line, including new ones. Use **Product** or **Lines** in **Staffing** to limit where they work.
 
 **Who covers for Karl?** If all handlers assigned to a route are busy, the parts wait for a free cart. If nobody on shift covers the route, the storekeeper can fetch parts for the main line. On extra lines and in upstream workshops, the receiving machine’s operator can fetch them. **Only a transport worker can take parts to the packing table.**
+
+**Why did the cart leave my second line?** Check **Production** and **Packing** in **Staffing**. If either job is uncovered, the line stops calling for carts. The handler sets down any load and can help elsewhere. Fill the missing post to resume deliveries. The parts stay reserved for that line, even after a reload.
 
 ### Pay, breaks and bargaining
 
@@ -449,7 +463,7 @@ Open **Staff** to see how many people work at the main plant. Hover over **Emplo
 
 - **Shifts & breaks** lets you change hours, take a shared break or stagger breaks and set smoking rules. Staggering clears the doorway faster. The team misses the shared break. Switch back after you build a second door.
 - **Pay & salaries** compares the current payroll with four rates. Economy pays 85%, Market 100%, Generous 115% and Top payer 130%. Check whether the next payday needs an overdraft. **Apply** changes future payslips. Cancel to leave the rate unchanged. Opening this window keeps any custom rate.
-- **Employees → Personnel file** lets you compare one person’s pay with the usual rate for the job. Choose an extra 0.50, 1 or 1.50 M per month and confirm with **Grant raise**. The increase starts on the next payslip. This also works when someone comes upstairs to ask.
+- **Employees → Staff file** lets you compare one person’s pay with the usual rate for the job. Choose an extra 0.50, 1 or 1.50 M per month and confirm with **Grant raise**. The increase starts on the next payslip. This also works when someone comes upstairs to ask.
 - **Works canteen** lets you buy one staff dinner. A prepaid union lunch appears separately.
 - **Union** appears after staff organize. Open it to see who represents the workforce, what prompted the demand and how long any settlement runs. During a walkout, tap **Negotiate** on the alert to speak to the representative.
 
@@ -504,6 +518,8 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 
 - `node --test tests/opening-compare.test.cjs` checks the Christmas shipment across all twelve industry and layout combinations, split payments, missed deadlines and reloading an older save.
 - `node --test tests/layout.test.cjs tests/shared-lines.test.cjs tests/mixed-loads.test.cjs` checks machine reuse, crew assignments, job ads, mixed loads and a single settlement per order.
+- `node --test tests/transport-team.test.cjs tests/transfers.test.cjs` checks simultaneous cart trips, intermediate goods, staff absences and recovery of reserved loads after a reload. `python3 tests/shared-lines.py` follows the carts and checks staffing on desktop and touchscreens.
+- `node --test tests/job-ads.test.cjs` checks minimum experience, reply dates, withdrawals, newspaper archives and delegated hiring.
 - `python3 tests/construction.py` checks the illustrated line plan. `python3 tests/machines.py --all` follows a vacancy through reassignment or hiring. `python3 tests/retrofit-ui.py --all` checks the floor indicators and keyboard inspection.
 - `python3 tests/freight.py --all` compares the visible cargo with the truck hover and the order book on touchscreens.
 - `python3 tests/opening.py` starts a new company and checks the three Christmas forecasts against actual shipments and morale using desktop and phone layouts.
@@ -511,7 +527,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/problem-map.py --all` checks highlights, depth order and marker selection in the moving factory.
 - `python3 tests/problem-play.py` follows a bottleneck through construction, staff reassignment and a tab handover.
 - `python3 tests/architecture.py --all` checks the district across eras, including working and idle plants at night.
-- `node --test tests/product-smoke.test.cjs` runs a twelve-unit pallet of each product from empty stock through purchasing, construction, both operations, packing, loading and payment. Each run starts with research and capital. The separate [catalog campaign](tests/catalog.test.cjs) keeps the original 200 M test budget, below the 300 M a new player receives.
+- `node --test tests/product-smoke.test.cjs` runs a twelve-unit order for each product from empty stock through purchasing, construction, both operations, packing, loading and payment. Each run starts with research and capital. The separate [catalog campaign](tests/catalog.test.cjs) keeps the original 200 M test budget, below the 300 M a new player receives.
 - `node --test tests/*.test.cjs` checks material balances, buffers at different stations, just-in-time production, idle time, door congestion, extraction, strikes, credit, tax audits and long games, including developing and selling all 62 products.
 - `python3 tests/sound.py --all` checks the saved sound preference, playback after a reload, stereo positioning, event mapping and silence on pause. Add `--source` to test `index.html` directly.
 - `python3 tests/browser.py` needs Python with Pillow for pixel comparison, Playwright and local Chromium, WebKit and Firefox browsers. It operates the UI, builds with the mouse, loads saves, checks different workforce sizes, compares tree canopy occlusion of cars on both roads and writes screenshots to `/private/tmp`. Use `python3 tests/browser.py portable --packed` for the standalone file.

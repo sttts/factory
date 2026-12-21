@@ -519,7 +519,7 @@ Click a person for their destination, planned route and reason for stopping. The
 
 Applications land on your desk with a portrait, salary request, experience, qualifications and personal quirks. The letter itself should give you a feel for the person.
 
-> **Erna Kroll · Machine setter · 320 marks a month**<br>
+> **Erna Kroll · Machine setter · ★★★ · 3.50 M a month**<br>
 > Dear Management,<br>
 > I can tell which bearing has gone by listening to a running press. At my last job I could do it from three streets away. For references, please ask the neighbors.
 >
@@ -533,7 +533,13 @@ Open the machine or table’s **Staff** tab with its own job selected. Keep **Pr
 
 At an unstaffed table, show how many units are waiting for packing. A matching letter shows the applicant’s name, trade, stars and pay. **View application** opens that exact letter in the existing **Applications inbox**. If no letter matches, show the pending search or offer **Advertise job**. Keep **Reassign staff** available.
 
-Group matching letters by trade under **Applications**, above **Unsolicited applications**. Each section folds independently. Opening a letter from a station expands the relevant section and names the job, for example **Packing · Line 1 · Packing table**. When the inbox opens directly, name a station only if the match is unambiguous. Recheck the vacancy after a transfer or hire. A single letter appears once even when several tables need help.
+**Manual job postings.** The **+** beside **Job postings** in the inbox lets the player recruit another worker even when every post is covered or an unsolicited letter is on file. Choose **Occupation** and **Minimum experience**. Show the starting monthly pay at the current hours and pay rate and the expected reply month before **Post vacancy**. A posting is free and wages start on hire.
+
+Allow one active posting per trade. Deliver one qualified application on the first day of the next month for one or two stars, the second month for three stars or the third month for four stars. The fifth star requires practice or training at the plant. Keep the requested level and reply date across reloads. **Withdraw posting** removes the live search and preserves existing mail and past newspaper issues.
+
+Group matching letters and all replies to postings by trade under **Applications**, above **Unsolicited applications**. Each section folds independently. Opening a letter from a station expands the relevant section and names the job, for example **Packing · Line 1 · Packing table**. When the inbox opens directly, name a station only if the match is unambiguous. Recheck the vacancy after a transfer or hire. A single letter appears once even when several tables need help.
+
+The posting closes when the reply arrives. Show the player how long they have to respond. The applicant withdraws at the end of that month if the player leaves the letter unanswered. Delegated hiring respects the requested minimum while the search is open and during the reply month. The player can still hire another applicant directly.
 
 Closing the inbox restores the role, window position and reading position. A hire or transfer clears the vacancy as soon as the worker takes the assignment. Show **Packer on the way** until they arrive. Count output only when the packer actually works.
 
@@ -549,7 +555,11 @@ Each employee works in one trade during a shift. By default they serve all reach
 
 **Loads in transit.** Assign each pickup once and reserve the goods on collection. The receiving station can use them only after delivery. If a driver leaves the shift or a station becomes inaccessible, keep the load reserved at its last position for collection. Preserve that position and quantity across a reload.
 
-Karl finishes his current trip before switching lines. The next trip takes account of stalled work, delivery urgency, time already spent waiting and walking distance. An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
+**Interrupted work on an extra line.** If either Production or Packing loses coverage, stop requesting parts and cart pickups. Set down any load already in transit, keep it reserved for that line and release the handler for other work. Once both jobs are covered again, resume the same order and collect the reserved goods exactly once.
+
+For a routine reassignment, Karl finishes his current trip before switching lines. Calls from competing lines take account of stalled work, delivery urgency, time already spent waiting and walking distance. For intermediate parts, collect interrupted loads and supply empty inputs before topping up stocked bins. Give reachable trips priority over blocked routes.
+
+An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
 
 People walk the actual route. Breaks, blocked doors and long detours reduce the time available for work. A person can serve several lines in succession and can only be in one place at a time. Charge their wage once and apportion shared costs without duplicating them in the two order margins.
 
