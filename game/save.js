@@ -449,6 +449,8 @@ function validateState(s,fail) {
   if(s.runout!==undefined) {
     const lot=s.runout
     const cargo=[s.cart?.load,s.cart?.transit??0,s.waiting,s.packed,s.lift?.load,lot?.delivered]
+    const {atLift=0,toLift=0}=s
+    if(!Number.isSafeInteger(atLift)||atLift<0||!Number.isSafeInteger(toLift)||toLift<0||atLift+toLift>s.packed) fail()
     if(!lot||lot.internal||lot.legacyFinish||!s.job||s.job.internal||s.job.legacyFinish||s.job.product!==s.product||
         !lot.lotId||!s.job.lotId||lot.lotId===s.job.lotId||s.delivered!==0||
         cargo.some(n=>!Number.isSafeInteger(n)||n<0)||cargo.reduce((sum,n)=>sum+n,0)!==lot.qty||

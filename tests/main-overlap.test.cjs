@@ -68,9 +68,10 @@ test('a save cannot reassign the old pallet, lose a unit or invent a second seri
       try {deserialize(JSON.stringify(data));return false} catch {return true}
     }
     ;[bad(t=>t.runout.delivered++),bad(t=>t.runout.lotId=t.job.lotId),
-      bad(t=>t.delivered++),bad(t=>t.runout.hauled=t.runout.qty),bad(t=>delete t.job)]
+      bad(t=>t.delivered++),bad(t=>t.runout.hauled=t.runout.qty),bad(t=>delete t.job),
+      bad(t=>t.toLift=t.packed+1),bad(t=>t.atLift=-1),bad(t=>t.toLift=.5)]
   `)
-  assert.deepEqual([...result],[true,true,true,true,true])
+  assert.deepEqual([...result],Array(8).fill(true))
 })
 
 // An export from version seven, with a Christmas payment, one full truck and two signed successors.
