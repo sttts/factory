@@ -602,21 +602,35 @@ function automaticFollowUp(s,quoteSales=false) {
   return checkAutomaticSale(s,order,estimate,quoteSales)
 }
 
-// A side gate can start independently, but it shares the till and the paid stock of all signed lots.
+// All lines share the till and the paid stock of signed lots. An invoice is cash only on collection.
+function automaticFunding(s,order,{plan,transport,upkeep}) {
+  const id=order.product
+  const materials=purchaseBudget(s).committed+openingInputs(s,id,plan)
+  const cost={plan,transport,upkeep,materials}
+  let projected=s,firstPurchase=Infinity
+  if(!s.job&&!plan.track&&s.accounts.length&&plan.buy) {
+    // If the current truck or sold-out supplier blocks buying, monthEnd runs before the next purchase.
+    if(s.purchase?.arrives>=(s.month+1)*MONTH||!s.available[id]) {
+      const later=blankCost(s,id,plan.buy,100,plan.vendor)
+      projected={...s,liabilities:bankAmount((s.liabilities||0)+later)}
+      cost.materials=bankAmount(materials-later)
+    } else if(plan.buy===order.qty&&!supervision(s,0,'buying')) {
+      // With no paid inputs, replenishment needs room for at least one blank above the operating reserve.
+      firstPurchase=bankAmount(s.money-buyingReserve(s)-blankCost(s,id,1))
+    }
+  }
+  const minimum=Math.min(firstPurchase,runway(projected,order,cost).minimum)
+  return {projected,cost,minimum}
+}
+
 function checkAutomaticSale(s,order,estimate,quoteSales=false) {
   let issue=dockMissing(s,order.product)?'Baudock fehlt':salesIssue(estimate)
-
-  // Fund a reservation alongside existing commitments without spending an unbilled sale.
   let cashGap=0,shortfall=0
-  if(!issue&&(estimate.plan.track||s.job||!s.accounts.length)) {
-    const {plan,transport,upkeep}=estimate
-    const committed=purchaseBudget(s).committed
-    const materials=committed+openingInputs(s,order.product,plan)
-    const cost={plan,transport,upkeep,materials}
-    const low=runway(s,order,cost).minimum
-    if(low<0) {
-      cashGap=-low
-      if(quoteSales) shortfall=salesToCover(s,order,cost,cashGap)
+  if(!issue) {
+    const {projected,cost,minimum}=automaticFunding(s,order,estimate)
+    if(minimum<0) {
+      cashGap=-minimum
+      if(quoteSales) shortfall=salesToCover(projected,order,cost,cashGap)
       issue='Vorfinanzierung fehlt'
     }
   }
