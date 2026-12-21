@@ -33,13 +33,15 @@ function monthWindow(month,count=1) {
   return {start:month*MONTH,end:(month+count)*MONTH}
 }
 
-// Each line has one entry from acceptance through pickup, even when it takes several journeys.
+// Keep each lot through pickup, even when another job already occupies its machines.
 function orderEntries(s) {
   const entries=[]
   const add=(order,stage,done,line)=>{
     const end=order.spot||order.internal||order.due==null?null:(order.due+1)*MONTH
-    entries.push({order,stage,done,line,...dealTiming(s,end,orderSince(order))})
+    const phase=order===s.runout?(packedOnLine(s,order)<order.qty?'Verpackung':'Versand'):undefined
+    entries.push({order,stage,done,line,phase,...dealTiming(s,end,orderSince(order))})
   }
+  if(s.runout) add(s.runout,'active',s.runout.delivered)
   if(s.job) add(s.job,'active',s.delivered)
   for(const l of s.lines) if(l.remaining) add(l,'active',l.qty-l.remaining,l.id)
   for(const c of s.freight||[]) add(c,'pickup',c.qty,c.line)

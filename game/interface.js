@@ -636,7 +636,11 @@ function act(win,action) {
     case 'findFitting': findFitting(s); break
     case 'repeatSale': repeatSale(s,n); break
     case 'spot': if(currentTerms(s,n)) selectOrder(s,marketLot(s,n)); break
-    case 'extend': extendContract(s); break
+    case 'extend': {
+      const lot=[s.runout,s.job].find(o=>o&&orderKey(o)===arg)
+      if(lot) extendContract(s,lot)
+      break
+    }
     case 'focusWorker': {
       const w=s.workers.find(a=>a.serial===personSerial)
       if(!w) break

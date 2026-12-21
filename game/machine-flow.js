@@ -186,9 +186,10 @@ function machineFlow(s,target,overview=false) {
       connect(drop,table)
       connect(table,lift)
     }
-    const ship=add(s.job?.internal?'storage':'order',s.job?.internal?equipmentPoint(s.fittings[4]):shippingBay(s),
-      s.job?.internal?'Lager':'Versand',s.job?'':'Kein Auftrag')
-    ship.detail=products[s.product].name
+    const lot=dispatchLot(s)
+    const ship=add(lot?.internal?'storage':'order',lot?.internal?equipmentPoint(s.fittings[4]):shippingBay(s),
+      lot?.internal?'Lager':'Versand',lot?'':'Kein Auftrag')
+    ship.detail=products[lot?.product??s.product].name
     connect(lift,ship)
   }
 

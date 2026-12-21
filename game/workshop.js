@@ -678,9 +678,9 @@ function rollerBelt(s,o,era) {
     })
   }
   if(moving) {
-    const x=.33+1.34*s.packing
-    if(s.packing>.68) packingPiece(s.product,x,.5,.56,motionTime(s))
-    else blankPair(s.product,x,.5,.55,13)
+    const x=.33+1.34*s.packing,product=dispatchLot(s)?.product??s.product
+    if(s.packing>.68) packingPiece(product,x,.5,.56,motionTime(s))
+    else blankPair(product,x,.5,.55,13)
   }
 }
 

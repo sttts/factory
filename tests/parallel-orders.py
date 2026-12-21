@@ -141,6 +141,73 @@ def check_illustration(page):
     }""")
 
 
+def check_overlap(page, press, photo, product):
+    # Sign the successor while the founding machines still have blanks left to process.
+    js = page.evaluate
+    js("""product=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(undefined,0,112350)
+        arrangeWorkshop(s,0)
+        s.skills.push(2)
+        s.money=8000
+        s.stock[2]=100
+        s.talks=false
+        s.autoBuy=true
+        s.autoOrder=false
+        s.network.holiday='verpasst'
+        sharedBreaks(s,false)
+        buildDoor(s,6)
+        selectOrder(s,{name:'Erika',product,qty:24,price:3,due:10})
+        for(let i=0;i<3500&&!(s.runout&&s.presses.every(p=>p.made));i++) tick(s,.1,false)
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""", product)
+    assert js('[state.runout.product,state.job.product,state.runout.delivered,state.delivered]') == [0, product, 114, 0]
+    tile = page.locator('#counter')
+    assert tile.locator('[data-track="0"]:visible').count() == 2
+    assert js("""()=>{
+        const [a,b]=$('#counter').deal.lots
+        return a.entry.order===state.runout&&b.entry.order===state.job&&a.race.load<b.race.load
+    }""")
+    phase = 'Versand' if product else 'Verpackung'
+    assert phase in tile.get_attribute('aria-description')
+    press(tile)
+    book = page.locator('#win-order')
+    cards = book.locator('#orderRows article')
+    assert cards.locator('.lane-tag').all_inner_texts() == ['H', 'H']
+    assert phase in cards.first.inner_text() and 'In Produktion' in cards.last.inner_text()
+    assert '114 / 120 verladen' in cards.first.inner_text() and '0 / 24 verladen' in cards.last.inner_text()
+    assert book.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    photo('overlap')
+
+    # The two intervals start today but must never hide each other's hit area.
+    for index in (0, 1):
+        press(book.locator(f'.plan-lot[data-show-lot="{index+1}"]'))
+        assert cards.nth(index).evaluate("e=>e.classList.contains('plan-selection')")
+        press(cards.nth(index).locator('.order-slip'))
+        first = js('Math.min(...activeStations(state).map(p=>p.made))')
+        counts = cards.nth(index).locator('.order-steps b').all_inner_texts()
+        assert counts == ([str(first), '0', '0'] if index else ['120', str(js('packedOnLine(state,state.runout)')), '114'])
+        assert cards.nth(index).locator('[data-action="find"]').count() == 1-index
+    assert not cards.locator('[data-action="prepare:lot"]').count()
+    press(cards.first.locator('.order-slip'))
+    photo('outgoing')
+
+    # A click from an old slip cannot extend a different customer's order.
+    terms = js('[state.job.due,state.job.price]')
+    press(cards.first.locator('[data-action="extend:1"]'))
+    assert js('state.runout.extended && state.runout.due===11')
+    assert js('[state.job.due,state.job.price]') == terms
+    js("""()=>{
+        for(let i=0;i<500&&state.runout;i++) tick(state,.1,false)
+        updateUI(true)
+        act($('#win-order'),'extend:1')
+    }""")
+    assert js('[state.job.due,state.job.price]') == terms
+    assert cards.count() == 1 and 'Erika' in cards.first.inner_text()
+
+
 def check(browser, width):
     touch = width < 500
     press = partial(activate, touch=touch)
@@ -177,8 +244,8 @@ def check(browser, width):
             }""")
             dates = calendar_marks(bubble)
             if name == 'before':
-                # All three flags show November 30. The diamonds mark Nov 18, Dec 5 and Nov 10.
-                for row, days in zip(dates, [17, 34, 9], strict=True):
+                # All three flags show November 30. The diamonds mark Nov 18, Nov 28 and Nov 10.
+                for row, days in zip(dates, [17, 27, 9], strict=True):
                     scale = (row['deadline'] - row['today']) / 29
                     assert abs(row['forecast'] - row['today'] - scale * days) < 0.2, dates
             for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
@@ -186,7 +253,7 @@ def check(browser, width):
             if name != 'after':
                 assert bubble.locator('.race-wait').count() == 1
                 assert '12 × Weißblech' in bubble.inner_text()
-                assert '5 Tage zu spät' in bubble.inner_text()
+                assert '2 Tage Puffer' in bubble.inner_text()
             photo(name)
             page.mouse.move(8, 8)
 
@@ -195,15 +262,25 @@ def check(browser, width):
         assert tile.locator('[data-track] u:visible').count() == 2
         assert tile.locator('time:visible').count() == 2
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
-            [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1462, 1474, -5]]
+            [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1453, 1467, 2]]
         if not touch:
             hover([[1, 3], [2]], 'before')
             check_illustration(page)
+
+            # A larger follow-up lot still crosses the deadline and ends five days late.
+            js('state.orderQueue[0].qty=48;updateUI(true)')
+            tile.hover()
+            bubble = page.locator('#buttonHelp .lot-outlook')
+            late = bubble.locator('[data-lot="3"].late')
+            assert '5 Tage zu spät' in late.inner_text() and '5. Dez.' in late.inner_text()
+            assert calendar_marks(bubble)[1]['forecast'] > calendar_marks(bubble)[1]['deadline']
+            page.mouse.move(8, 8)
+            js('state.orderQueue[0].qty=24;updateUI(true)')
         press(tile)
         plan.locator('.plan-rail').first.wait_for()
         assert plan.locator('.plan-lot').count() == 3
         assert not plan.locator('[data-action^="chooseLane:"]').count(), 'slower changeover recommended'
-        financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 31)])
+        financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 51)])
         assert cards.locator('.order-slip > i:visible').count() == 2
         assert cards.locator('.race-track:visible').count() == 1
         steps(cards.first.locator('.race-track'), 12, 8)
@@ -216,7 +293,7 @@ def check(browser, width):
         photo('folded')
         press(plan.locator('[data-show-lot="3"]'))
         steps(cards.last.locator('.race-track'), 0, 4)
-        assert '23. Nov 1954' in cards.last.inner_text() and '5. Dez 1954' in cards.last.inner_text()
+        assert '14. Nov 1954' in cards.last.inner_text() and '28. Nov 1954' in cards.last.inner_text()
         assert js('serialize(state)') == before
 
         # A filter keeps the predecessor for context. It may not advance the start or change the reservation.
@@ -290,6 +367,7 @@ def check(browser, width):
         assert 'Wartet auf ' in crew.inner_text()
         crew.scroll_into_view_if_needed()
         photo('waiting')
+        check_overlap(page, press, photo, 2 if width in (320, 1366) else 0)
         assert not errors, errors[:2]
         print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
 
