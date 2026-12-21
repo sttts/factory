@@ -85,6 +85,27 @@ test('the contract wins if covered and only a funding gap justifies a smaller, p
   ])
 })
 
+test('a spot alternative needs available steel and must justify starting ahead of a pending payment',()=>{
+  const results=model(workshop+`
+    const rows=[]
+    for(const [available,stock,price] of [[23,0,6],[23,1,6],[24,0,4.65],[24,0,6]]) {
+      const s=eastGate(100)
+      s.available[1]=available
+      s.stock[1]=stock
+      s.prices[1]=price
+      s.rates={1:[14,9,41,36,34]}
+      const spot=marketLot(s,1),e=orderCost(s,spot)
+      if(!e.plan.range||salesIssue(e)) throw Error('Expected normal spot quote with variable throughput')
+      const next=quote(s)
+      handleMarket(s)
+      rows.push([next.issue,s.job?.qty,s.purchase?.qty])
+    }
+    rows
+  `)
+  const wait=['Vorfinanzierung fehlt',undefined,undefined]
+  assert.deepEqual(Array.from(results,r=>[...r]),[wait,['',24,23],wait,['',24,24]])
+})
+
 test('a manual buyer can supply the suggested smaller sale without a second purchase',()=>{
   const result=model(workshop+`
     const s=eastGate(100)

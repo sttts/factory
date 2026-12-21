@@ -613,12 +613,18 @@ function automaticFollowUp(s,quoteSales=false) {
     const preview={...s,autoBuy:true}
     if(!checkAutomaticSale(preview,order,orderCost(preview,order)).cashGap) return next
   }
-  const sale=checkAutomaticSale(s,spot,orderCost(s,spot))
-  if(sale.issue||sale.estimate.plan.track) return next
 
-  // The idle line pays wages and power during supply and loading as well as production.
-  const {plan,net}=sale.estimate
-  const extra=Math.max(0,plan.load-s.time-plan.days)
+  // A short cash sale cannot count on a new supplier quota. Paid stock is already excluded from buy.
+  const alternative=orderCost(s,spot)
+  const {plan,net}=alternative
+  if(plan.track!==0||plan.buy>s.available[s.product]) return next
+  const sale=checkAutomaticSale(s,spot,alternative)
+  if(sale.issue) return next
+
+  // Charge the idle line through pickup. If a customer will pay first, prefer waiting to a loss at the slower measured pace.
+  const canWait=plan.range&&s.accounts.some(a=>a.amount>0&&a.month<=plan.payment)
+  const pickup=canWait?plan.range[1]:plan.load
+  const extra=Math.max(0,pickup-s.time-plan.days)
   const lines=1+s.lines.filter(l=>l.remaining).length
   const overhead=(payroll(s)+costOfEnergy(s))*extra/(MONTH*lines)
   return bankAmount(net-overhead)>0?sale:next
