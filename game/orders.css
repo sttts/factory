@@ -275,6 +275,8 @@
 .plan-rail.compact:has(.plan-free) { min-height:17px }
 .plan-rail.compact .plan-slot { min-width:2px; background:#64b2d8 }
 .plan-rail.compact .plan-slot.queued { background:repeating-linear-gradient(130deg,#76c3ab 0 4px,#e6fff6 4px 8px) }
+.plan-pickup { margin-right:auto; padding-left:4px; display:flex; align-self:stretch }
+.order-plan .plan-pickup .plan-lot { padding-inline:8px; height:auto; min-height:29px }
 .plan-tickets { display:flex; flex-wrap:wrap; gap:3px; margin-top:4px }
 .order-plan .plan-tickets .plan-lot { flex:1 1 88px; min-height:29px; height:auto }
 
@@ -314,7 +316,7 @@
   .plan-slot img { display:inline; width:min(20px,90cqi) }
 }
 @media (pointer:coarse) {
-  .order .order-plan > summary,.plan-rail,.window .order-routing button,.window .plan-advice button,.order-plan :is(.plan-pending,.plan-tickets) .plan-lot { min-height:42px }
+  .order .order-plan > summary,.plan-rail,.window .order-routing button,.window .plan-advice button,.order-plan :is(.plan-pending,.plan-tickets,.plan-pickup) .plan-lot { min-height:42px }
 }
 @media (max-width:360px) {
   .order-plan > :is(b,summary) span { font-size:11px }

@@ -227,11 +227,10 @@ function loadingAxis(lots) {
   return {end,today:Math.max(30,100*past/(past+end-now))}
 }
 
-function loadingTrack(order,race,progress,axis) {
+function loadingTrack(order,race,progress,axis,compact=false) {
   const {due,now,start,load}=race
   const {percent,steps,label,loads}=progress
   const {ready,units,complete,total}=steps
-  const compact=!!axis
   const today=axis?.today??(percent===100?92:percent)
   const end=axis?.end??Math.max(now+1,due,load,start)
   const scale=(100-today)/(end-now)
@@ -300,14 +299,15 @@ function orderTrack(s,{entry,plan,race=deliveryRace(s,entry.order,plan,true),hol
   const {order,done,line}=entry
   const {due,load,gap,risk}=race
   const progress=lotProgress(order,done,!!line,!!axis)
-  if(axis) return loadingTrack(order,race,progress,axis)
+  if(axis) return loadingTrack(order,race,progress,axis,true)
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
-  // Open-market orders have an estimated completion date but no deadline or buffer.
-  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress)+
+  // A nearly finished lot can have months of slack. Give its pallets the same time scale as the hover.
+  const shipping=order===s.runout?loadingAxis([{race,entry}]):null
+  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress,shipping)+
     row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
     (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
   if(due===null) return '<section class="load-race">'+chart+'</section>'

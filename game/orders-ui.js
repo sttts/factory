@@ -822,12 +822,17 @@ function loadingPlan(s,lots,selected,visible) {
       '%">'+(short?'':block)+'</div>')
     const free=lane.at(-1).plan.freeAt
     if(final&&!unknown.length&&free!=null) {
-      const from=Math.floor(free)
-      const left=at(Math.max(from,lane.at(-1).race.load+1))
-      if(left<100) bars.push('<div class="plan-free" style="left:'+left+'%"><span>'+tr('Ab {0} frei').replace('{0}',lotDate(from))+'</span></div>')
+      const from=Math.floor(free),load=lane.at(-1).race.load
+      const left=at(Math.max(from,load+1))
+      const label=(from<load?tr('Fertigung')+' · ':'')+tr('Ab {0} frei').replace('{0}',lotDate(from))
+      if(left<100) bars.push('<div class="plan-free" style="left:'+left+'%"><span>'+label+'</span></div>')
     }
-    const rail=bars.length?'<div class="plan-rail'+(short?' compact':'')+'">'+marks+bars.join('')+'</div>':''
-    const tickets=short?'<div class="plan-tickets">'+slots.map(slot=>slot.block).join('')+'</div>':''
+
+    // A final pickup has its own rail starting today. Label the short bar without implying a full-width task.
+    const pickup=short&&lane.length===1&&lane[0].entry.order===s.runout
+    const caption=pickup?'<div class="plan-pickup" style="margin-left:'+slots[0].width+'%">'+slots[0].block+'</div>':''
+    const rail=bars.length?'<div class="plan-rail'+(short?' compact':'')+'">'+marks+bars.join('')+caption+'</div>':''
+    const tickets=short&&!pickup?'<div class="plan-tickets">'+slots.map(slot=>slot.block).join('')+'</div>':''
     const pending=unknown.length?'<div class="plan-pending">'+(!rail?marks:'')+unknown.join('')+'</div>':''
     return rail+tickets+pending
   }

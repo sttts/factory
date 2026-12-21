@@ -179,6 +179,16 @@ def check_overlap(page, press, photo, product):
     assert phase in cards.first.inner_text() and 'In Produktion' in cards.last.inner_text()
     assert '114 / 120 verladen' in cards.first.inner_text() and '0 / 24 verladen' in cards.last.inner_text()
     assert book.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    outgoing = cards.first.locator('.race-track')
+    steps(outgoing, 19, 1)
+    assert outgoing.locator('.race-complete').evaluate('e=>e.offsetWidth>e.parentElement.clientWidth/4')
+    assert book.locator('.plan-pickup button').evaluate("""el=>{
+        const ticket=el.getBoundingClientRect()
+        const rail=el.closest('.plan-rail')
+        const end=rail.querySelector('.plan-slot').getBoundingClientRect().right
+        return ticket.height>=(matchMedia('(pointer:coarse)').matches?42:29)&&
+            ticket.width<rail.clientWidth/2&&ticket.left>=end&&ticket.left<end+6
+    }""")
     photo('overlap')
 
     # The two intervals start today but must never hide each other's hit area.
@@ -199,6 +209,17 @@ def check_overlap(page, press, photo, product):
     press(cards.first.locator('[data-action="extend:1"]'))
     assert js('state.runout.extended && state.runout.due===11')
     assert js('[state.job.due,state.job.price]') == terms
+
+    # Both orders stay on the production desk with independent progress and a single set of controls.
+    press(cards.first.locator('[data-action="panel:production"]'))
+    desk = page.locator('#win-production')
+    press(desk.locator('[data-action="floorTab:summary"]'))
+    assert desk.locator('.desk-card .race-count b').all_inner_texts() == ['0 / 24 verladen', '114 / 120 verladen']
+    assert desk.locator('.desk-card .desk-throughput').count() == 1
+    assert desk.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    photo('production')
+    press(desk.locator('.title [data-action=close]'))
+    assert book.is_visible()
     js("""()=>{
         for(let i=0;i<500&&state.runout;i++) tick(state,.1,false)
         updateUI(true)
