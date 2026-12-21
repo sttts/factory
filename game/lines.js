@@ -583,7 +583,7 @@ function assignOrderLine(s,o,id) {
 function lineReadyAt(s,l,id=s.product) {
   if(!l) {
     const tools=forecastLine(s,id).tools
-    return Math.max(s.time,s.lastShipment+5,...tools.map(p=>hardwareReady(s,p)+(p.service||0)/serviceRate(s,p)))
+    return Math.max(s.time,...tools.map(p=>hardwareReady(s,p)+(p.service||0)/serviceRate(s,p)))
   }
   const truck=s.freight?.find(load=>load.line===l.id)
   return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0)/serviceRate(s,l),
@@ -637,7 +637,7 @@ function lineChoices(s,o,tails={},issues={},tooling={}) {
     if(!compatibleRoute(s,o,l)) continue
     const ready=lineReadyAt(s,l,o.product)
     const issue=issues[id]||routeIssue(s,l,o.product)
-    const busy=l?l.remaining:s.job
+    const busy=l?l.remaining:s.job&&!(mainCleared(s)&&allowsOverlap(s,o))
     const pace=routePace(s,l,o.product)
     const remaining=l?l.remaining:s.job?s.job.qty-s.delivered:0
     const occupied=busy&&tails[id]==null?remaining*MONTH/routePace(s,l,l?.product??s.product).rate+pace.load:0

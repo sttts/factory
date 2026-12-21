@@ -41,7 +41,7 @@ test('a preview keeps the original keys, mixed pickup and a paid replenishment r
       base.get(first).choices.map(q=>q.id).join(',')==='1,0',
       base.get(second).choices.find(q=>q.id===1).start===base.get(first).freeAt,
       base.get(second).start===base.get(first).freeAt,
-      trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).load+5,
+      trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).freeAt&&trial.get(first).start<trial.get(s.job).load,
       trial.get(second).track===1&&trial.get(second).start===trial.get(l).load,
       trial.get(s.job).load===base.get(s.job).load&&trial.get(l).load===base.get(l).load,
       shown.every(({entry,plan,track})=>trial.get(entry.order)===plan&&track===plan.track),
@@ -241,7 +241,7 @@ test('the last pallet waits for a new truck and an old mixed backlog needs sever
     const pickup=p.get(l).load
     l.hauled=72
     const last=read().get(l).load
-    ;[first.load>5/secondsPerDay,first.freeAt===first.load+5,pickup===15/secondsPerDay,last===5/secondsPerDay]
+    ;[first.load>5/secondsPerDay,first.freeAt===s.time,pickup===15/secondsPerDay,last===5/secondsPerDay]
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })

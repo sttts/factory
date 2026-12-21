@@ -108,7 +108,7 @@ function orderClock(s,entry,plan) {
 
 // Estimate the first 24 units against the Christmas deadline, without changing the signed order.
 function holidayLot(s) {
-  if(s.network.holiday!=='offen'||!s.job||s.job.qty<24||s.delivered>=24) return
+  if(s.network.holiday!=='offen'||s.runout||!s.job||s.job.qty<24||s.delivered>=24) return
   const order={...s.job,qty:24,due:1}
   const partial={...s,job:order}
   return {order,done:s.delivered,plan:scheduleLot(partial,order,orderSlot(partial)),
@@ -425,7 +425,7 @@ function materialSchedule(s,plans) {
     return goods.get(id)
   }
   for(const [order,plan] of plans) {
-    if(!plan.inputs) continue
+    if(order===s.runout||!plan.inputs) continue
     const row=material(order.product)
     row.orders++
     row.missing+=plan.buy
