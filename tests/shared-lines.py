@@ -6,6 +6,54 @@ from founding import found_company, prepare_shared_lines
 dist = Path(__file__).resolve().parents[1] / 'dist'
 
 
+def check_carts(page, photo):
+    js = page.evaluate
+    js("panels.replaceChildren(); setLanguage('de'); setHints('off')")
+    for dedicated in (False, True):
+        prepare_shared_lines(page)
+        if dedicated:
+            assert js("Object.assign(state.applicants[0],{job:'Transport',trait:0}); !!hire(state,0)")
+
+        # Follow actual trips at the corner, then back to the main workshop or the next side pickup.
+        for stage, zoom in [('empty', 1.4), ('loaded', 2.4), ('turn', 2.1), ('back', 1.7)]:
+            result = js("""([stage,zoom])=>{
+              const s=state,l=s.lines[0]
+              let w,a,found=false
+              for(let i=0;i<2400;i++){
+                tick(s,.1,false)
+                w=s.workers.find(p=>p.serial===l.crew[2])
+                a=w?.agent
+                if(!a?.frac||!personalCart(w)) continue
+                found=stage==='empty'&&!l.transit&&a.cartBack||stage==='loaded'&&l.transit&&!a.cartBack||
+                   stage==='turn'&&l.transit&&a.cartBack||stage==='back'&&!l.transit
+                if(found) break
+              }
+              if(!found) throw Error('missing trip: '+stage)
+              const [x,y]=staffPoint(s,w)
+              focusMap(...iso(x,y,.8),zoom,false)
+              const draw=partsCart,seen=[]
+              partsCart=(driver,load,...args)=>{
+                if(driver===a) seen.push([load?.product??null,load?.transit||0,driver.face,args[2]])
+                draw(driver,load,...args)
+              }
+              try {render(s)} finally {partsCart=draw}
+              const hit=hits.find(h=>h.id==='worker:'+s.workers.indexOf(w))
+              const main=hits.some(h=>h.id==='cart')
+              if(!hit?.detail.includes('Teilewagen')) throw Error('missing cart hover: '+hit?.detail)
+              if(l.transit&&!hit.detail.includes(l.transit+' × Werkzeugkästen')) throw Error(hit.detail)
+              if(w.post===2&&l.transit&&!cartPanel(s,stationData(s,s.cart)).includes('Linie 1 · Teile zum Packtisch'))
+                throw Error('missing trip in the cart window')
+              return [seen, l.transit||0, a.dx-a.dy, a.dx+a.dy<0, main, w.serial]
+            }""", [stage, zoom])
+            seen, qty, face, back, main, driver = result
+            assert (qty > 0) == (stage in ('loaded', 'turn')), result
+            assert seen == [[1 if qty else None, qty, face, back]], result
+            assert (driver != 2) == dedicated, result
+            if not dedicated:
+                assert not main, result
+            photo(f'cart-{"own" if dedicated else "shared"}-{stage}')
+
+
 def check(engine, width, touch):
     with engine.launch() as browser:
         errors = []
@@ -287,6 +335,7 @@ def check(engine, width, touch):
             assert js("""[...document.querySelectorAll('.lane-popup,.shift-modes')].every(el=>el.scrollWidth<=el.clientWidth+1)"""), code
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
+        check_carts(page, photo)
         assert not errors, errors
         print(engine.name, width, 'OK')
 

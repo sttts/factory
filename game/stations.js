@@ -377,10 +377,13 @@ function tablePanel(s,o) {
   return group(button('Versetzen','relocate',!!s.remodel||!!o.fitting),link('Materialfluss','production'))
 }
 function cartPanel(s,d) {
+  const driver=employee(s,2)
+  const trip=personalCart(driver)&&driver.lineId
   return comparisonSummary(s)+
-    (s.cart.stopped?paragraph('„'+workerRemark(s,employee(s,2)||s.workers[0])+'“'):'')+
+    (s.cart.stopped?paragraph('„'+workerRemark(s,driver||s.workers[0])+'“'):'')+
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
-    paragraph(s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
+    paragraph(trip?lineLabel(trip)+' · '+tr(driver.agent.task):!driver?'Fahrer fehlt':
+      s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
       s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung')+
     group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Durchgang planen','compareDoor',!!s.remodel):'',
       button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),

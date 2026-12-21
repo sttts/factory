@@ -61,6 +61,54 @@ test('only commissioning a genuinely unstaffed line posts a job, once and withou
   }
 })
 
+test('one handler takes the same cart to the other line and back, including an older save mid-trip',()=>{
+  const result=model(workshop+`
+    let pickup=false,restored=false,back=false,returned=false
+    for(let i=0;i<3200&&!returned;i++) {
+      tick(s,.1,false)
+      const w=employee(s,2),a=w.agent,l=s.lines[0]
+      if(personalCart(w)) {
+        if(a.cargo!=='trolley'||s.cart.load||s.cart.next) throw Error('missing or duplicate cart')
+        const [x,y]=cartPoint(s)
+        if(x!==a.x+a.dx*a.frac+.5||y!==a.y+a.dy*a.frac+.5) throw Error('map focus left the driver')
+        pickup||=w.lineId===1&&!l.transit
+        if(!restored&&l.transit&&a.frac) {
+          a.cargo='goods'
+          delete a.cartBack
+          const copy=deserialize(serialize(s)),driver=employee(copy,2)
+          restored=driver.agent.cargo==='trolley'&&copy.lines[0].transit===l.transit&&
+            driver.agent.cartBack===(a.dx+a.dy<0)&&cartPoint(copy)[0]===x
+          s=copy
+        }
+        back||=restored&&!w.lineId&&a.activity==='board'&&!l.transit
+      } else if(back&&!a) returned=true
+    }
+    ;[pickup,restored,back,returned]
+  `)
+  assert.deepEqual([...result],[true,true,true,true])
+})
+
+test('a second handler brings an independent trolley without a construction charge or a forklift change',()=>{
+  const result=model(workshop+`
+    const money=s.money,items=s.objects.length
+    Object.assign(s.applicants[0],{job:'Transport',trait:0})
+    if(!hire(s,0)) throw Error('hire')
+    const free=s.money===money&&s.objects.length===items
+    const driver=s.workers.at(-1)
+    let simultaneous=false,loaded=false
+    for(let i=0;i<2800&&s.lines[0].done<18;i++) {
+      tick(s,.1,false)
+      const l=s.lines[0]
+      if(!personalCart(driver)) continue
+      if(driver.agent.cargo!=='trolley'||personalCart(employee(s,7))) throw Error('wrong vehicle')
+      simultaneous||=!!s.cart.load&&!!driver.agent.frac&&employee(s,2).serial!==driver.serial
+      loaded||=l.crew[2]===driver.serial&&l.transit>0&&driver.agent.frac>0
+    }
+    ;[free,simultaneous,loaded,s.lines[0].done,s.stock[1]]
+  `)
+  assert.deepEqual([...result],[true,true,true,18,82])
+})
+
 test('a waiting can lot leaves the side gate free for tools, with one payroll and no authority to sell again',()=>{
   const flags=model(workshop+`
     const [cans,tools]=s.orderQueue

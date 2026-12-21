@@ -573,6 +573,7 @@ def check(engine):
         assert '70 M' in panel.inner_text() and 'Werkzeugkästen' in panel.inner_text()
         assert '48 × Werkzeugkästen' in panel.inner_text()
         assert panel.locator('.plan-tools figcaption').all_text_contents() == ['Form- und Schneidlinie', 'Teilewagen', 'Packtisch']
+        assert panel.locator('.plan-tools figure').nth(1).locator('strong').inner_text() == 'Pro Transportkraft inklusive'
         assert panel.locator('.plan-team figcaption').all_text_contents() == ['Fertigung', 'Transport', 'Verpackung']
         assert 'Karl · geteilt' in panel.locator('.plan-person').nth(1).inner_text()
         assert 'Kraft fehlt' in panel.locator('.plan-person').last.inner_text()

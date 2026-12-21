@@ -449,7 +449,7 @@ function followBriefing(s,v,win,action) {
   } else if(fix.plan) {
     startPlanner(fix.target)
     if(fix.fenceTool) beginConstruction('fence')
-    const point=site?.point||[s.cart.x+.5,s.cart.y+.5]
+    const point=site?.point||cartPoint(s)
     focusMap(...iso(...point),1.25)
   } else {
     if(fix.panel==='market') marketIndex=t.report.primary.product
@@ -546,7 +546,7 @@ function briefingSite(s,v,t) {
     const proposed=v.phase==='advice'&&officeRemedy(s,t)?.site
     if(proposed) return door(proposed.y)
     const [x,y]=s.meeting?.spots[0]||[wallX,5]
-    return {point:[x+.5,y+.5,.8],queue:[[s.cart.x+.5,s.cart.y+.5,.6],staffPoint(s,employee(s,6))]}
+    return {point:[x+.5,y+.5,.8],queue:[cartPoint(s,.6),staffPoint(s,employee(s,6))]}
   }
 
   // Use the active station and entrance after moves and on alternate founding layouts.
@@ -556,7 +556,7 @@ function briefingSite(s,v,t) {
   if(t.kind==='air'||t.kind==='heat') return {point:airPeak(s,t.kind==='heat'?1:0).point}
   if(!root) return
   if(typeof root.target==='object') return station(root.target)
-  if(root.stage==='cart') return {point:[s.cart.x+.5,s.cart.y+.5,.6]}
+  if(root.stage==='cart') return {point:cartPoint(s,.6)}
   if(root.stage==='pack') {
     const tables=mainTables(s)
     return station(tables.find((o,i)=>!employee(s,3+i))||tables[0])

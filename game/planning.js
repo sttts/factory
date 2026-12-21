@@ -86,7 +86,7 @@ function showLinePreview(box,q) {
   const output=id===undefined?'':'<section class="plan-product">'+sampleImage(id,false)+'<section>'+lineLabel(s.lineSerial+1)+
     (order?' · '+tr('Vorgemerkt'):'')+'<strong>'+(order?order.qty+' × ':'')+tr(products[id].name)+'</strong></section></section>'
   const cart='<figure><canvas data-cart aria-hidden="true"></canvas><figcaption>'+tr('Teilewagen')+
-    '</figcaption><strong>↔ '+tr('geteilt')+'</strong></figure>'
+    '</figcaption><strong>'+tr('Pro Transportkraft inklusive')+'</strong></figure>'
   box.innerHTML=output+'<section class="plan-tools">'+station(tool.type,press)+cart+station('bench',q.bench)+'</section>'+
     (ready?planTeam(s,id):'')
   drawBuildSamples(box,s)

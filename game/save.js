@@ -279,6 +279,13 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
 
+  // Older handlers carried the exact same in-transit parts by hand. Keep that lot and its route intact.
+  for(const w of data.state.workers) if(personalCart(w)&&w.agent.cargo!=='trolley') {
+    const a=w.agent
+    a.cargo='trolley'
+    a.cartBack=a.dx+a.dy<0
+  }
+
   // Older saves could keep a reply indefinitely while the hiring window was open.
   withdrawApplications(data.state)
 

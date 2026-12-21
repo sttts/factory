@@ -112,7 +112,7 @@ function pickDrumObject(s,win,hit) {
 }
 
 function drumPoint(s,n) {
-  if(n.id==='cart') return [s.cart.x+.5,s.cart.y+.5]
+  if(n.id==='cart') return cartPoint(s)
   if(n.id==='lift') {
     const {x,y}=liftPosition(s)
     return [x,y]

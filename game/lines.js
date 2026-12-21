@@ -367,7 +367,7 @@ function lineGoal(s,w) {
   const carrying=i===2&&!!l.transit
   const [x,y]=l.points[carrying?3:i]
   const task=i===2?carrying?'Teile zum Packtisch':'Teile abholen':lineJobs[i]
-  return {x,y,task,action:i===2?'idle':'work',cargo:carrying?'goods':undefined,face:1}
+  return {x,y,task,action:i===2?'idle':'work',face:1}
 }
 
 // The compact cell carries two tools on one drive. A formed piece stays in the jig across stops.

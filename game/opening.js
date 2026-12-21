@@ -22,7 +22,7 @@ function openingFocus(s,win,arg) {
     if(o) point=[o.x+(o.w||2)/2,o.y+(o.d||2)/2,1.3]
   }
   if(arg==='doorSite'&&s.doorWork?.length) point=[wallX+.5,s.doorWork[0].y+.5,.4]
-  if(arg==='cart') point=[s.cart.x+.5,s.cart.y+.5,.8]
+  if(arg==='cart') point=cartPoint(s,.8)
   if(arg==='table') point=[...deliveryPoint(s),.7]
   if(arg==='shipping') point=shippingBay(s)
   if(point) focusLocation(win,...iso(...point),1.6,240,160)
