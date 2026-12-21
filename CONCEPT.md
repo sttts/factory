@@ -83,12 +83,12 @@ Allow 90 seconds of active play to explore and at least 60 seconds between routi
 
 ## From workshop owner to Factory Tycoon
 
-The five chapters contain **20 regular goals** and one optional lesson about buffers. The first workshop goal has two views, following the material and improving the passage. The second view replaces the first as soon as the cart carries parts. Chapters use the evidence below. There is no separate exam.
+The five chapters contain **22 regular goals** and one optional lesson about buffers. The first workshop goal has two views, following the material and improving the passage. The second view replaces the first as soon as the cart carries parts. Chapters use the evidence below. There is no separate exam.
 
 | Chapter | What the owner learns | Completion evidence |
 | --- | --- | --- |
 | [1. First profits](#1-first-profits) | Follow an order and decide how to run the workshop | Three fully paid follow-up orders with positive combined operating cash flow |
-| [2. Standing on our own feet](#2-standing-on-our-own-feet) | Delegate routine work and invest without risking payroll | Chapter 1 and all four results, with the public research exception below |
+| [2. Standing on our own feet](#2-standing-on-our-own-feet) | Protect payroll, arrange cover and double output before expanding | Chapter 1 and all six results, with the public research exception below |
 | [3. The growing business](#3-the-growing-business) | Sell two products and run two profitable lines at one site | Two profitable overlapping lines, at least 1,000 M earned and a profitable six-month period |
 | [4. From one factory to a group](#4-from-one-factory-to-a-group) | Open or acquire a second site and make it pay | Chapter 3 and a profitable second site with a qualifying delivery |
 | [5. Factory Tycoon](#5-factory-tycoon) | Connect the works, compete for customers and lead a group | Seven simultaneous controlling stakes in neighboring firms |
@@ -210,7 +210,7 @@ The [Christmas pickup](#the-christmas-pickup) can earn the first invoice and pay
 
 ### 2. Standing on our own feet
 
-The workshop has paid its way over three deliveries. Let the routine work run, protect payroll, then invest the surplus in a machine the crew already uses. Carry the orders, people, settings and accounts forward. The following order guides the player. Credit earlier, verifiable results wherever they were earned. Once chapter 1 is complete, the chapter closes as soon as all four results are present, in any order.
+The workshop has paid its way over three deliveries. Delegate routine work, protect payroll and invest in the existing line. Arrange cover for the two operators, then find what limits the number of goods the workshop can pack. Carry the orders, people, settings and accounts forward. The following order guides the player. Credit earlier, verifiable results wherever they were earned. Once chapter 1 is complete, the chapter closes as soon as all six results are present, in any order. Keep completed chapters intact in older saves.
 
 | Learning goal | When to suggest it | What earns it |
 | --- | --- | --- |
@@ -218,6 +218,12 @@ The workshop has paid its way over three deliveries. Let the routine work run, p
 | Build a reserve | The three routines have been set up | Keep the protected amount in the company's own cash for three uninterrupted game months. |
 | Invest in the future | The reserve goal is complete and a useful project is available | Finish a research project the company paid for. Saving for it belongs to this goal. |
 | Modernize a machine | A suitable upgrade is known for an existing machine | Finish the retrofit and produce the first good unit on that same machine at its new stage. |
+| Arrange cover | After modernization, recommend a hire only if the [reserve](#protect-the-next-three-months) still covers the higher payroll | Both machine posts on the original line have operators and a third, distinct production worker can cover either as a floater at this site. Credit an existing floater immediately. |
+| Double production | After arranging cover, look for the actual bottleneck | Pack the industry target of good units of the founding product on the original line in any rolling 90 game days. Count across orders. Exclude unfinished parts, dispatches, payments and other lines. |
+
+**Arrange cover** teaches the owner to hire or assign a production floater. An application alone earns no credit. The owner need not wait for a break, illness or accident to prove the arrangement. A floater helping at packing remains available for cover. A parts handler moves goods and cannot fill either machine post.
+
+**Double production** uses a fixed target for each founding industry based on twice the sustained output of a standard workshop. Validate the rounded targets in all starting layouts before adopting them. Earlier improvements never raise the target. Keep the achievement once earned. A second parts handler with a separate cart is one option when parts pile up. A shorter route, better packing or a machine upgrade may help more elsewhere. The result depends on packed output alone.
 
 Prefer research that unlocks a useful part for a machine on the floor. If a technology becomes common knowledge, show the available part and suggest another useful project for personal research credit. A busy lab, a future invention or a fully upgraded machine needs an explanation and a viable next step. Avoid suggesting an idle faster press when the cart is already full.
 
@@ -235,12 +241,14 @@ Apply the same protection to **every investment recommendation**. Compare availa
 
 For example, a metal workshop needs 420 M to cover three months. Steel beams research costs 150 M and a new drive costs 24 M. Hilde recommends starting at **594 M**. Once research is paid, 444 M covers the remaining decision. If the bills stay the same, installing the drive leaves 420 M. A smaller shop with 180 M in bills protects 300 M and needs 474 M for the same project.
 
-#### Four views of the current goal
+#### Six views of the current goal
 
 1. **Routines.** Show the buyer, order desk and mechanic with their actual settings. Lead to the first missing switch in Purchasing, Customer enquiries or the relevant machine window.
 2. **Reserve.** Show the safe, the balance against the moving threshold and the continuous time above it. Keep the bill breakdown in the payment calendar.
 3. **Research.** Show what the protected cash leaves for the chosen project and its first part. Lead to the lab for the decision. Once commissioned, replace the savings view with research progress.
 4. **Retrofit.** Show the actual machine, the new part and its effect. Follow the same machine through installation and its first good unit. A paid invoice alone earns no check.
+5. **Cover.** Show both machines and their operators, with arrows from the floater to both posts. Mark any missing person. Open **Applications** for a hire or **Staffing** to assign someone already employed. Show the effect on payroll and the protected reserve before recommending a hire.
+6. **Output.** Show the founding product, the number packed in the last 90 game days against the target and the current limiting step. Lead to the relevant production, staffing or machine window.
 
 Use the same heading and widget in the goal and its preview. Keep Career compact. Goal buttons open ordinary game windows and briefly mark their usual entrances. The player makes the decision there. Closing the window restores the goal.
 
@@ -566,6 +574,8 @@ Protect [the bottleneck](#the-bottleneck-sets-the-pace) first. Give priority to 
 For a routine reassignment, Karl finishes his current trip before switching lines. Calls from competing lines take account of stalled work, delivery urgency, time already spent waiting and walking distance. For intermediate parts, collect interrupted loads and supply empty inputs before topping up stocked bins. Give reachable trips priority over blocked routes.
 
 An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
+
+**Automatic cover.** A free floater of the same trade can cover a break, sick leave after illness or injury, or a training course. Respect plant and assignment limits. Leave productive posts staffed and avoid chains of replacements. The floater walks to the post, works there until the regular operator returns, then resumes ordinary duties. A free production floater can help at packing at a lower rate than a packer. Regular duties and cover take priority. Use the existing assignment modes and packing assistance. Show who is covering whom and why in the existing machine and staff views. No additional settings or dialogs are needed.
 
 People walk the actual route. Breaks, blocked doors and long detours reduce the time available for work. A person can serve several lines in succession and can only be in one place at a time. Charge their wage once and apportion shared costs without duplicating them in the two order margins.
 
