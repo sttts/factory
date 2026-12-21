@@ -78,6 +78,7 @@ function flow(m,destination) {
     for(const delta of [64,-64,1,-1]) {
       const k=index+delta
       if (m.costs[k]&&dist[k]>score) {
+        if(m.parked&&crossesParkedLift(m.parked,index,k)) continue
         dist[k]=score
         queue.push(k)
       }
@@ -131,16 +132,33 @@ function picketPoint(s,w,m) {
   return spots[i%spots.length]||shiftGate(m,w)
 }
 
+// Only the driver's route needs to treat the parked forklift as a fixed obstacle.
+function walkingMap(s,w,m=mapOf(s)) {
+  if(w.post!==7) return m
+  const parked=liftPosition(s),old=m.boarding?.parked
+  if(old&&old.x===parked.x&&old.y===parked.y&&old.angle===parked.angle&&old.loaded===parked.loaded) return m.boarding
+  return m.boarding={costs:m.costs,busy:m.busy,spots:m.spots,flows:new Map(),parked}
+}
+
+// Test the whole step. A fork on a bend can cut between two clear tile centres.
+function crossesParkedLift(p,from,to) {
+  const x=(Math.floor(from/64)+Math.floor(to/64))/2-14,y=(from%64+to%64)/2-14
+  const body=walkerBody({},x,y)
+  if(Math.abs(from-to)===1) body.d+=.5
+  else body.w+=.5
+  return liftOverlap(p,body,.08)
+}
+
 // Use the parked vehicle's actual position for both the walkout and the return.
 function driverStep(s,w,m) {
   if(w.post===2) return nearGoal(m,[Math.round(s.cart.x),Math.round(s.cart.y)])
-  const p=liftPosition(s)
+  const access=walkingMap(s,w,m),p=access.parked
   const x=Math.floor(p.x),y=Math.floor(p.y)
   for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0],[0,2],[2,0],[0,-2],[-2,0]]) {
     const u=x+a,v=y+b
-    if(m.costs[cell(u,v)]&&!liftOverlap(p,walkerBody({},u,v),.08)) return [u,v]
+    if(!m.costs[cell(u,v)]||liftOverlap(p,walkerBody({},u,v),.08)) continue
+    if(!w.agent||flow(access,cell(u,v))[cell(w.agent.x,w.agent.y)]!==65535) return [u,v]
   }
-  return nearGoal(m,[x,y])
 }
 
 function staffGoal(s,w,m) {
@@ -156,7 +174,11 @@ function staffGoal(s,w,m) {
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
   const transfer=partsRun(s,w,m)
   if(transfer) return transfer
-  if(!w.lineId&&(w.post===2||w.post===7)) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
+  if(!w.lineId&&(w.post===2||w.post===7)) {
+    const stop=driverStep(s,w,m)
+    if(!stop) return target(w.agent.x,w.agent.y,'Wartet auf freien Weg')
+    return target(...stop,w.post===2?'Teilewagen':'Stapler','board')
+  }
   if(w.lineId===0&&w.station===2&&(driverLoad(s,w)||w.pickup))
     return target(...cartTarget(s,w),driverLoad(s,w)?'Teile zum Packtisch':'Teile abholen')
   const briefing=s.briefings?.current
@@ -369,6 +391,7 @@ function nextTile(a,m,handler=false) {
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
     if (!m.costs[i]||field[i]===65535) continue
+    if(m.parked&&crossesParkedLift(m.parked,from,i)) continue
     if(a.cargo==='trolley'&&m.chatting&&a.x+x===wallX&&a.y+y===5) continue
 
     // Let a pedestrian clear the lane, but don't step into a turning forklift.
@@ -398,6 +421,7 @@ function walkingPace(w) {
 function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
+    m=walkingMap(s,w,m)
     let next
     if(a.x===a.targetX&&a.y===a.targetY) {
       // An idle worker may be standing on a new detour or an old save's waiting spot.
@@ -564,7 +588,7 @@ function advanceStaff(s,dt) {
 function plannedWalk(s,w) {
   const a=w?.agent
   if(!a) return []
-  const m=mapOf(s)
+  const m=walkingMap(s,w)
   const path=[]
   const probe={...a,wait:2}
   while(!atStation(probe)&&path.length<m.spots.length) {
