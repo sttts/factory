@@ -310,11 +310,11 @@ function rackContents(s,id,n,band) {
       at(.28+j%2*.41,.27+Math.floor(j/2)*.41,z+.09,()=>{
         ctx.scale(.44,.44)
         if(id==='feed') materialLot(s.product)
-        else if(id==='lift') printedCarton(s.product,1)
+        else if(id==='lift') printedCarton(dispatchLot(s)?.product??s.product,1)
         else if(id?.startsWith('part-')) partBundle(id.slice(5),1)
         else {
           const line=id?.startsWith('line-')&&s.lines.find(l=>l.id===+id.slice(5))
-          blankPair(line?line.product:s.product,0,0,0,14)
+          blankPair(line?line.product:id==='pack'&&s.runout?s.runout.product:s.product,0,0,0,14)
         }
       })
     }

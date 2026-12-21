@@ -560,14 +560,14 @@ function orderDates(s,o,e,{charted=false,preparing=false}={}) {
       o.spot?day(plan.load):(o.firstDrop?mark(plan.payable)+' · ':'')+dateAt(plan.payment)))+
     (o.spot||charted||preparing?'':row('Lieferfrist',dateAt(o.due)))+
     (!preparing&&plan.penalty?row('Verzugsabzug','−'+mark(plan.penalty)):'')+
-    deadlineComparison(s,o,e)+
+    deadlineComparison(s,o,e)+(o===s.runout?'':
     '<details data-fold="dates-'+o.product+'"><summary>'+(plan.measured?'Gemessener Takt':'Theoretischer Takt')+
     ' · '+Math.round(plan.rate)+' Stück / Monat</summary>'+
     (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
     row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.days+' Tage')+
     (preparing?'':row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost)))+
     (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
-    '</details>'
+    '</details>')
 }
 
 // An offer on screen survives month-end in the same position, with a review step for changed terms.
@@ -681,7 +681,6 @@ function orderLoad(s,{order,stage}) {
 
 function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const {order:o,stage,line}=entry
-  const active=o===s.job
   const payment=o.spot?'Zahlung bei Abholung.':!o.standing&&s.crisis?
     'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'
   const value=o.internal?'':row('Auftragswert',mark(gross))+
@@ -698,21 +697,23 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   }
 
   const dates=orderDates(s,o,estimate,{charted})
-  const equipment=finishAdvice(s,o,estimate)
+  const equipment=o===s.runout?'':finishAdvice(s,o,estimate)
   const paymentNote=o.internal||!estimate.plan.issue?'':paragraph(payment)
-  if(!active) return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
+  if(stage==='queued') return value+dates+paymentNote+group(button('Produktion vorbereiten','prepare:lot'),product)+equipment
 
-  // The early deadline applies only to the Christmas pickup.
-  const bonus=!openingContract(s)?'':rushPending(s)?
+  // Only the order on the machines can change its settings. Keep the extension tied to its signed lot.
+  const extend=o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend:'+orderKey(o))
+  const bonus=o!==s.job||!openingContract(s)?'':rushPending(s)?
     panelFold('rush-fee','Weihnachts-Eilauftrag',holidayRequest(s)):openingOutcome(s)
-  const production=requestCard(s,o)+orderSteps(s)+problemCard(s)+bonus+
-    (employee(s,7)?'':stationStaff(s,7,'Stapler'))+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
-  const logistics=row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
-    row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)+
-    group(button('Material','followGoal:market'),button('Wagen','find'))
-  const actions=group(link('Kalkulation','estimate'),link('Materialfluss & Engpässe','production'),
-    o.spot||o.extended||bindingOrder(o)?'':button('Frist +3 Monate · Preis −8 %','extend'),product)
-  return orderLoad(s,entry)+equipment+production+value+dates+paymentNote+actions+logistics
+  const production=o!==s.job?'':problemCard(s)+bonus+(s.vacancies?link('Personal fehlt · '+s.vacancies,'crew'):'')
+  const actions=group(o===s.job?link('Kalkulation','estimate'):'',link('Materialfluss & Engpässe','production'),extend,product)
+
+  // Every box on a cart, bench or forklift still belongs to the outgoing lot.
+  const logistics=o!==dispatchLot(s)?'':(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
+    row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
+    row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)
+  const tools=group(o===s.job?button('Material','followGoal:market'):'',o===dispatchLot(s)?button('Wagen','find'):'')
+  return orderLoad(s,entry)+equipment+requestCard(s,o)+orderSteps(s,o)+production+value+dates+paymentNote+actions+logistics+tools
 }
 
 function updateOrderSection(el,text) {
@@ -749,7 +750,8 @@ function loadingBlock(lot,selected,visible) {
   const tag=interactive?'button':'span'
   const action=interactive?' data-action="revealLot:'+key+'"':''
   const classes=[stage,risk,context?'dim':'',selected===key?'picked':''].join(' ')
-  const label=lotLine(track)+' · '+order.qty+' × '+tr(products[order.product].name)+' · '+plannedDates(lot)+
+  const phase=lot.entry.phase?tr(lot.entry.phase)+' · ':''
+  const label=lotLine(track)+' · '+phase+order.qty+' × '+tr(products[order.product].name)+' · '+plannedDates(lot)+
     (due==null?'':' · '+tr('Lieferfrist')+' '+lotDate(due))
   const stamp=load==null?'? · '+tr('Termin offen'):lotDate(load)
   const late=risk==='late'?100*Math.min(1,(load-due)/Math.max(1,load-start+1)):0
@@ -786,7 +788,18 @@ function loadingPlan(s,lots,selected,visible) {
     // Filtering keeps the earlier work that explains the wait without rescheduling any lot.
     const last=all?group.length-1:group.findLastIndex(lot=>visible.has(lot.entry.order))
     if(last<0) return ''
-    const lane=group.slice(0,last+1)
+
+    // An earlier lot may still be on the ramp when the next one starts. Preserve both time spans.
+    const lanes=[[]]
+    for(const lot of group.slice(0,last+1)) {
+      const prior=lanes.at(-1).at(-1)
+      if(prior&&(prior.entry.order===s.runout||lot.race.start!=null&&lot.race.start<prior.race.load)) lanes.push([])
+      lanes.at(-1).push(lot)
+    }
+    return lanes.map(lane=>row(renderRail(lane,lines.has(track)&&lane.at(-1)===group.at(-1)))).join('')
+  }).join('')
+
+  function renderRail(lane,final) {
     const dates=new Set(lane.map(lot=>lot.race.due).filter(d=>d!=null))
     const marks=[...dates].map(d=>'<i class="plan-flag" style="left:'+at(d+1)+'%"></i>').join('')
     const slots=[],unknown=[]
@@ -807,8 +820,8 @@ function loadingPlan(s,lots,selected,visible) {
     const short=slots.some(slot=>slot.width<(innerWidth<500?19:10))
     const bars=slots.map(({left,width,stage,block})=>'<div class="plan-slot '+stage+'" style="left:'+left+'%;width:'+width+
       '%">'+(short?'':block)+'</div>')
-    const free=group.at(-1).plan.freeAt
-    if(lines.has(track)&&!unknown.length&&last===group.length-1&&free!=null) {
+    const free=lane.at(-1).plan.freeAt
+    if(final&&!unknown.length&&free!=null) {
       const from=Math.floor(free)
       const left=at(Math.max(from,lane.at(-1).race.load+1))
       if(left<100) bars.push('<div class="plan-free" style="left:'+left+'%"><span>'+tr('Ab {0} frei').replace('{0}',lotDate(from))+'</span></div>')
@@ -816,8 +829,8 @@ function loadingPlan(s,lots,selected,visible) {
     const rail=bars.length?'<div class="plan-rail'+(short?' compact':'')+'">'+marks+bars.join('')+'</div>':''
     const tickets=short?'<div class="plan-tickets">'+slots.map(slot=>slot.block).join('')+'</div>':''
     const pending=unknown.length?'<div class="plan-pending">'+(!rail?marks:'')+unknown.join('')+'</div>':''
-    return row(rail+tickets+pending)
-  }).join('')
+    return rail+tickets+pending
+  }
 }
 
 function planCalendar(s,lots) {
@@ -861,7 +874,7 @@ function planAdvice(s,lots) {
 
 function refreshLoadingPlan(win,s,lots,visible) {
   const section=win.querySelector('.order-plan')
-  const parallel=!!s.lines.length||lots.some(lot=>lot.track)
+  const parallel=!!s.runout||!!s.lines.length||lots.some(lot=>lot.track)
   section.hidden=!visible.length||!parallel&&!s.orderQueue.length
   if(section.hidden) return
   const calendar=section.querySelector('summary span')

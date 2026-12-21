@@ -437,7 +437,7 @@ function paintWorker(s,w,index,x,y,bed) {
   const air=workerAir(s,w)
   const pushing=cargo==='trolley'
   const handler=pushing&&personalCart(w)&&a.partTo==null
-  const line=handler&&w.station===2&&(w.lineId===0?{id:0,product:s.product}:s.lines.find(l=>l.id===w.lineId))
+  const line=handler&&w.station===2&&(w.lineId===0?{id:0,product:dispatchLot(s)?.product??s.product}:s.lines.find(l=>l.id===w.lineId))
   const transit=line?driverLoad(s,w):0
   if(pushing) {
     const load=handler?(transit?{transit,product:line.product}:null):partTrip(s,w)
@@ -756,12 +756,12 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const leaving=departure<2.5&&!load.items&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
     const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
-    const hit=hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:s.job)?.name||'Versand'),
+    const hit=hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:dispatchLot(s))?.name||'Versand'),
       loadingProgress(load.id,load.n,load.total))
     if(load.items&&load.total) hit.manifest=load
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
-    visualHost(s,s.job||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
+    visualHost(s,dispatchLot(s)||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
   })
   if(inDistrictView(lift.x,lift.y,210)) enqueue(depthAt(lift.x,lift.y),()=>{
     forklift(s,lift)

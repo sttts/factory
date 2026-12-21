@@ -242,7 +242,7 @@ function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
 }
 
 function isFinalPallet(s,n) {
-  return n>0&&n+s.delivered===s.job?.qty
+  return n>0&&n+loadedMain(s)===dispatchLot(s)?.qty
 }
 function blankPair(id,x,y,z,r=10) {
   if(id>=classicCount) return componentTray(id,x,y,z)
@@ -274,21 +274,22 @@ function benchStock(s,i) {
   return Math.max(0,Math.ceil((count-i)/2))
 }
 function packingBench(s,i) {
+  const lot=dispatchLot(s)||s
   const waiting=benchStock(s,i)
 
   // Keep the first batch at the working table until collection, even if a save ends the reaction.
-  const second=s.achievements?.product?.table===2&&!s.deliveries&&!s.delivered&&!s.lift.load&&!s.atLift&&!s.toLift
+  const second=s.achievements?.product?.table===2&&!s.deliveries&&!loadedMain(s)&&!s.lift.load&&!s.atLift&&!s.toLift
   const slot=second?1-i:i
   const ready=Math.ceil((s.packed-(s.atLift||0)-(s.toLift||0)-slot)/2)
   const stroke=waiting&&i===0&&!packingBelt(s)?Math.max(0,1-motionSeconds(1-s.packing)/.35):0
   for(let n=0;n<waiting;n++) {
     const z=.9+.175*(waiting-1-n)
-    if(!n&&stroke) packingPiece(s.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
-    else for(const h of [0,.086]) blankPair(s.product,.35,5.56,z+h)
+    if(!n&&stroke) packingPiece(lot.product,.4+.6*stroke,5.62,.92+.21*Math.sin(stroke*Math.PI),motionTime(s))
+    else for(const h of [0,.086]) blankPair(lot.product,.35,5.56,z+h)
   }
-  if(ready>1) at(1.47,5.39,.86,()=>printedCarton(s.product,ready-1,false,0,null,s.job?.modelKey))
+  if(ready>1) at(1.47,5.39,.86,()=>printedCarton(lot.product,ready-1,false,0,null,lot.modelKey))
   if(ready>0) at(.93,5.65,.91,()=>{
-    packingPiece(s.product,0,0,0,motionTime(s))
+    packingPiece(lot.product,0,0,0,motionTime(s))
     const first=!slot&&sceneMoment(s,'product')
     if(first) sceneGlint(first)
   })
@@ -305,7 +306,8 @@ function carriedLot(s,w) {
   if(cargo==='material') return {raw:true,id:w.post===8?s.receipt?.product??s.product:s.product}
   if(cargo!=='goods') return cargo
   if(!s.toLift) return null
-  return {id:s.product,modelKey:s.job?.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
+  const lot=dispatchLot(s)||s
+  return {id:lot.product,modelKey:lot.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
 
 // The receiving pallets share the same boards and nails, regardless of load or stack height.

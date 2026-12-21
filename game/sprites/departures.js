@@ -237,7 +237,7 @@ function departingPlane(s,exit,enqueue) {
   enqueue(x+y+z*2,()=>{
     const spin=motionTime(s)
     at(x,y,z,()=>airliner(exit.product,spin,z))
-    hitBox('order',x,y,z-1.6,272,216,products[exit.product].name,s.job?.name||s.lastBill.name)
+    hitBox('order',x,y,z-1.6,272,216,products[exit.product].name,dispatchLot(s)?.name||s.lastBill.name)
   })
 }
 
@@ -262,7 +262,7 @@ function wagonSiding(s,exit,enqueue) {
       face(1.75,.69,.79,1,()=>dot(0,0,4,red[0],ink,1))
     })
     if(!exit.age) craftsperson(motionTime(s),x+1,y+1,.05,-1,true)
-    hitBox('order',x,y,-.55,182,117,products[exit.product].name,s.job?.name||s.lastBill.name)
+    hitBox('order',x,y,-.55,182,117,products[exit.product].name,dispatchLot(s)?.name||s.lastBill.name)
   })
 }
 

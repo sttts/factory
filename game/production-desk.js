@@ -330,8 +330,13 @@ function deskEstimate(s,job,plan) {
 }
 
 function deskSummary(s,win) {
-  const orders=new Map(orderEntries(s).filter(e=>e.stage!=='queued').map(e=>[e.line||0,e]))
+  const entries=orderEntries(s)
+  const outgoing=entries.find(e=>e.order===s.runout)
+  const orders=new Map(entries.filter(e=>e.stage!=='queued'&&e!==outgoing).map(e=>[e.line||0,e]))
   const outlook=orderOutlook(s)
+  const title=(p,label)=>'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+label+'</small><b>'+
+    tr(products[p].name)+'</b></div></div>'
+  const timing=e=>loadingRace(s,e.order,outlook.get(e.order),e.done,!!e.line)||lotProgress(e.order,e.done,!!e.line).plain
   const report=productionDiagnosis(s)
   const main=report.line?mainCapacity(s):report.capacity
   const cards=[null,...s.lines].filter(line=>win.scope<0||win.scope===(line?.id||0)).map(line=>{
@@ -354,18 +359,21 @@ function deskSummary(s,win) {
       throughput='<div class="desk-throughput">'+productionDiagram(s,{flow,id:root?.id,tone},true)+'</div>'
     }
     const plan=outlook.get(job)
-    const time=job?loadingRace(s,job,plan,entry.done,!!line)||lotProgress(job,entry.done,!!line).plain:''
+    const time=job?timing(entry):''
 
     // Keep the real purchasing obstacle actionable even when the timeline assumes a timely reorder.
     const obstacle=!line&&job&&(plan.assumesSupply?orderPlan(s,job).issue:plan.issue)
     const remedy=obstacle&&remedyFor(s,obstacle)
     const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
       line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
-    const header=win.scope<0?'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
-      tr(products[p].name)+'</b></div></div>':''
+
+    // The machines already serve the next order. The loading ramp is still handling its predecessor.
+    const overlap=!line&&outgoing
+    const header=overlap?title(p,lineLabel(id)+' · '+tr('Fertigung')):win.scope<0?title(p,lineLabel(id)):''
+    const shipping=overlap?title(s.runout.product,lineLabel(id)+' · '+tr(outgoing.phase))+timing(outgoing):''
     const staffing=s.lines.length?deskStaffing(s,line,plan,win.scope<0):''
     const drivers=lineDrivers(s,id)
-    return '<section class="desk-card">'+header+throughput+(drivers.length!==1?row('Transport',driverCount(s,id,drivers)):'')+staffing+time+packedTrend(s,id,p)+
+    return '<section class="desk-card">'+header+throughput+(drivers.length!==1?row('Transport',driverCount(s,id,drivers)):'')+staffing+time+shipping+packedTrend(s,id,overlap?s.runout.product:p)+
       (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'
   })
   return cards.join('')+comparisonSummary(s)+deskServices(s,win)+routineOffer(s,'production')

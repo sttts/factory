@@ -198,7 +198,7 @@ function laneStatus(s,lot,expanded) {
     const detail=[status,note,dates].filter(Boolean).join(' · ')
     return (detail?'<span class="'+lot.race.risk+'">'+detail+'</span>':'')+choose
   }
-  if(stage==='pickup'||!s.lines.length) return ''
+  if(order===s.runout||stage==='pickup'||!s.lines.length) return ''
   const line=s.lines.find(l=>l.id===track)
   const {reason,waiting,trade}=laneCrew(s,line,plan)
   if(!waiting&&trade) return button('⚠ '+reason+' ›','orderLine:'+track)

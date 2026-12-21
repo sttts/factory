@@ -290,9 +290,10 @@ function lotLine(track) {
   return track==null?tr('Linie')+' · '+tr('Offen'):lineLabel(track)
 }
 
-function lotStage({entry:{stage,order,done,line},race}) {
+function lotStage({entry:{stage,order,done,line,phase},race}) {
   if(stage==='queued') return tr('Vorgemerkt')+(race.start==null?'':' · '+tr('ab {0}').replace('{0}',lotDate(race.start)))
   const progress=tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
+  if(phase) return tr(phase)+' · '+progress
   return stage==='pickup'?progress+' · '+tr('Wartet auf Abholung'):progress
 }
 
@@ -611,15 +612,6 @@ function lotDescription(lot) {
   return facts.join(' · ')
 }
 
-// The current delivery keeps its place. When the strip fills, keep the most urgent other lines.
-function runningLots(lots) {
-  const lines=new Map()
-  for(const lot of lots) {
-    if(lot.entry.stage!=='queued'&&!lines.has(lot.track)) lines.set(lot.track,lot)
-  }
-  return [...lines.values()]
-}
-
 function lotCell({race,product,entry,track},parallel,single) {
   const estimate=race.load==null?'—':'<time>≈ '+lotDate(race.load)+'</time><time>≈ '+lotDate(race.load,true)+'</time>'
   const progress=single?'<span>'+entry.done+' / '+entry.order.qty+'</span>':''
@@ -633,7 +625,7 @@ function renderOrderTile(btn,{lots,detail,running},clock) {
   const list=$('#deals')
   const single=lots.length===1,parallel=running.length>1
   const limit=list.orderCapacity
-  const stamp=[language,year(state),detail,limit,...lots.map(l=>[l.product,l.entry.stage,l.entry.order.lotId,
+  const stamp=[language,year(state),detail,limit,...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
     l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.issue,l.plan.capability,
     l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
   const text=btn.querySelector('small')
@@ -845,7 +837,7 @@ function updateDeals(s,report) {
   list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
   const orders=items.find(item=>item.lots?.length)
-  if(orders) orders.running=runningLots(orders.lots)
+  if(orders) orders.running=orders.lots.filter(lot=>lot.entry.stage!=='queued')
   const parallel=!!orders&&orders.running.length>1
   if(list.keys!==keys||list.worksId!==worksId||list.parallel!==parallel) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
@@ -1138,7 +1130,7 @@ function showOrderForecast(win,s,row,lot,bonus,n,swaps) {
   const mode=stage+(bonus?'-bonus':'')+(late?'-late':'')
   const choice=win.chartChoices?.get(order)
   if(choice&&choice.mode!==mode) win.chartChoices.delete(order)
-  const open=choice?.mode===mode?choice.open:order===s.job||late&&!s.lines.length||order===win.expandedOrder
+  const open=choice?.mode===mode?choice.open:order===s.job||order===s.runout||late&&!s.lines.length||order===win.expandedOrder
   const chart=!open?'':bonus?loadingRace(s,bonus.order,bonus.plan,bonus.done,false,{holiday:true}):orderTrack(s,lot)
   toggle.mode=mode
   toggle.setAttribute('aria-expanded',String(!!chart))
@@ -1153,7 +1145,7 @@ function showOrderForecast(win,s,row,lot,bonus,n,swaps) {
     return true
   }
   const choices=block.querySelector('.lot-choice')
-  if(choices) choices.hidden=s.network.holiday!=='offen'||order.qty<24||entry.done>=24
+  if(choices) choices.hidden=order!==s.job||s.network.holiday!=='offen'||order.qty<24||entry.done>=24
   if(choices&&!choices.hidden) {
     setLabel(choices.firstElementChild,tr('Auftrag'))
     setLabel(choices.lastElementChild,'★ '+tr('Weihnachts-Eilauftrag')+' · +32 M')
@@ -1181,7 +1173,7 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
   const due=target.spot||target.internal||target.due==null?'':' · '+tr(dateAt(target.due))
   const left=bonus?.left??entry.left
   const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?
-    order.hauled===undefined?'Seitentor':'Versand':'In Produktion'
+    order.hauled===undefined?'Seitentor':'Versand':entry.phase||'In Produktion'
   const risk=plan.issue||plan.capability||(bonus?plan.late:lot.race.risk==='late')
   setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
   setLabel(slip.querySelector('small'),customer+price)

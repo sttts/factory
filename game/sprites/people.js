@@ -425,7 +425,8 @@ function trolley(s) {
   }
   if(!away) driverPose()
   partsCart({face:c.heading,distance:c.distance},null,x,y,away)
-  const large=s.product>=classicCount
+  const product=dispatchLot(s)?.product??s.product
+  const large=product>=classicCount
   for(let i=0;i<c.load;i++) {
     let u=x,v=y,z=.29+i*(large?.09:.073),f=0
 
@@ -437,11 +438,11 @@ function trolley(s) {
       v+=f*(bench.y+(bench.rot?.35:.56)-y)
       z+=f*(.9+.118*benchStock(s,0)-z)+.32*Math.sin(f*Math.PI)
     }
-    if(large) componentTray(s.product,u,v,z)
+    if(large) componentTray(product,u,v,z)
     else {
       const offset=.12*(1-f)
-      blankPair(s.product,u-offset,v+offset,z,9)
-      blankPair(s.product,u+offset,v-offset,z+.061*f,9)
+      blankPair(product,u-offset,v+offset,z,9)
+      blankPair(product,u+offset,v-offset,z+.061*f,9)
     }
   }
   if(away) driverPose()

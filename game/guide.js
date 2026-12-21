@@ -70,12 +70,13 @@ function problemCard(s,problem=workProblem(s)) {
 }
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.
-function orderSteps(s) {
-  const pairs=Math.min(...activeStations(s).map(p=>p.made))
-  const boxes=s.packed+s.lift.load+s.delivered
-  const counts=[[finishingLine(s)?.done||'Gepresst',pairs],['Verpackt',boxes],['Verladen',s.delivered]]
+function orderSteps(s,order=s.job) {
+  const pairs=order===s.runout?order.qty:Math.min(...activeStations(s).map(p=>p.made))
+  const boxes=packedOnLine(s,order)
+  const delivered=order===s.runout?order.delivered:s.delivered
+  const counts=[[finishingLine(s,order.product)?.done||'Gepresst',pairs],['Verpackt',boxes],['Verladen',delivered]]
   return '<div class="order-steps">'+counts.map(([label,qty])=>
-    '<div><small>'+label+'</small><b>'+qty+'</b>'+meter(100*qty/s.job.qty)+'</div>').join('')+'</div>'
+    '<div><small>'+label+'</small><b>'+qty+'</b>'+meter(100*qty/order.qty)+'</div>').join('')+'</div>'
 }
 
 function canAddDoor(s) {

@@ -65,7 +65,7 @@ def check_deals(page):
     js("state.money=25;Object.assign(state.contracts[0],{price:8,qty:48});updateUI(true)")
     for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
         select_language(page, lang)
-        expected = js('[124.3,147.3].map(n=>tr(unitMark(n)))')
+        expected = js('[103.3,121.3].map(n=>tr(unitMark(n)))')
         assert preview.locator('.row b').all_text_contents()[:2] == expected, (lang, preview.inner_text(), expected)
         assert ('Nötiger Umsatz vor Abzügen' in preview.inner_text()) == (lang == 'de')
     js("state.money=foundingCash;Object.assign(state.contracts[0],{price:.1,qty:36});updateUI(true)")
@@ -474,7 +474,7 @@ def check_order_stock(page):
     assert js("""()=>{
         const [a,b]=$('#counter').deal.lots
         const marks=[...document.querySelectorAll('#buttonHelp .race-load')].map(e=>parseFloat(e.style.left))
-        return a.buy===0&&b.buy===12&&a.race.load<b.race.start&&b.race.start<b.race.load&&
+        return a.buy===0&&b.buy===12&&b.plan.start===a.plan.finish&&b.race.start<a.race.load&&a.race.load<b.race.load&&
           [...document.querySelectorAll('#buttonHelp .race-track')].every(e=>e.style.getPropertyValue('--today')==='30%')&&
           Math.abs((marks[0]-30)/(marks[1]-30)-a.race.load/b.race.load)<.001
     }""")
@@ -615,7 +615,7 @@ def check_queue_forecast(page):
         const plan=scheduleOrders(state)
         const wait=$('#win-order .race-wait'),work=wait.nextElementSibling
         const start=Math.floor(plan.get(second).start)
-        return plan.get(second).start>=plan.get(first).load && start>0 &&
+        return plan.get(second).start===plan.get(first).finish&&plan.get(second).start<plan.get(first).load&&start>0&&
           Math.abs(parseFloat(wait.style.width)-100*start/Math.floor(plan.get(second).load))<.001 &&
           work.style.left===wait.style.width && getComputedStyle(work,'::after').animationName==='none'
     }""")
@@ -629,10 +629,10 @@ def check_queue_forecast(page):
     js("state.orderQueue[0].due=8;updateUI(true)")
     assert warning.locator('.conflict').is_visible() and '⚠ Konserven Müller' in warning.inner_text()
     assert '−' in warning.locator('.conflict').inner_text() and 'primary-action' not in promote.get_attribute('class')
-    assert warning.inner_text().count('65 Tage zu spät') == 1 and 'Danach 4 Tage Puffer' in warning.inner_text()
+    assert warning.inner_text().count('46 Tage zu spät') == 1 and 'Danach 13 Tage Puffer' in warning.inner_text()
     assert 'Müller dann zu spät' in warning.inner_text()
     queued.last.locator('.order-slip').click()
-    assert '65 Tage zu spät' in queued.last.locator('.order-effect').inner_text()
+    assert '46 Tage zu spät' in queued.last.locator('.order-effect').inner_text()
     queued.last.locator('.order-slip').click()
     js("state.orderQueue[0].due=11;updateUI(true)")
     assert 'primary-action' in promote.get_attribute('class')
