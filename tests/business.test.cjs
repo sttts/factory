@@ -83,7 +83,10 @@ test('one timeline per signed lot assumes timely replenishment without changing 
     const supplied=dates(read())
     s.strike=1
     ;({unchanged,loads:dates(lots),automatic,supplied,missing:lots.map(l=>l.buy),
-      ordered:lots.every((l,i)=>l.race.load!=null&&(!i||l.race.start>=lots[i-1].race.load)),
+
+      // The toolbox cell is missing. Returning to the original presses can overlap its shipment.
+      ordered:lots.every(l=>l.race.load!=null)&&lots[1].plan.start===lots[0].plan.load&&
+        lots[2].plan.start===lots[1].plan.freeAt&&lots[2].plan.start<lots[1].plan.load,
       blocked:read().every(l=>l.race.load===null&&l.issue==='Streik')})
   `)
   assert.ok(result.unchanged&&result.ordered&&result.blocked)

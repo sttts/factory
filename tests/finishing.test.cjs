@@ -24,7 +24,8 @@ test('a repeat uses the same tool, reordering recosts the two transitions and ke
   assert.deepEqual([...results],['1010110','1110110',85,85,true])
 })
 
-test('single-pallet queues include handling time and warn before the urgent wardrobe is late',()=>{
+// With overlap the original deadline is met. A tighter wardrobe deadline must still warn and charge.
+for(const due of [3,1]) test('single-pallet queue includes handling and forecasts the wardrobe penalty in month '+due,()=>{
   const results=model(`
     const s=automatedShift()
     arrangeWorkshop(s,0)
@@ -33,7 +34,7 @@ test('single-pallet queues include handling time and warn before the urgent ward
     s.autoOrder=false
     s.job=s.purchase=null
     if(!orderRemodel(s,finishPlan(s,23).plan)) throw Error('missing bench')
-    for(const [i,id] of [23,23,24,24].entries()) selectOrder(s,{...s.contracts[id],qty:12,due:i===2?3:9+i})
+    for(const [i,id] of [23,23,24,24].entries()) selectOrder(s,{...s.contracts[id],qty:12,due:i===2?${due}:9+i})
     const plans=[...scheduleOrders(s).values()]
     const errors=[]
     let penalty=0
@@ -43,9 +44,9 @@ test('single-pallet queues include handling time and warn before the urgent ward
       errors.push(Math.abs(s.time-plans[errors.length].load))
       penalty+=s.lastBill.penalty
     }
-    ;[s.totalSales,plans[2].late,plans[2].penalty===penalty,errors.every(days=>days<MONTH/2)]
+    ;[s.totalSales,plans[2].late,plans[2].penalty===penalty,penalty>0,errors.every(days=>days<MONTH/2)]
   `)
-  assert.deepEqual([...results],[48,true,true,true])
+  assert.deepEqual([...results],[48,due===1,true,due===1,true])
 })
 
 test('raw material and bought parts cannot replace any missing finishing line',()=>{
