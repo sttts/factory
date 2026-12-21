@@ -662,6 +662,7 @@ function sellBuilding(s,o) {
 }
 function releaseBuilding(s,o) {
   if(o.fitting) return
+  if(!o.lineId&&isFinisher(o.type)) resetThroughput(s,o)
   if(o.assetId&&s.finishRun?.assetId===o.assetId) {
     delete s.finishRun.assetId
     delete s.finishRun.pickup

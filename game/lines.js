@@ -60,6 +60,7 @@ function commission(s,press,partner,product=s.product,handover=0) {
   const table=partner||desks.sort((a,b)=>dist(a)-dist(b))[0]
   if(!desks.includes(table)) return false
   const options=lineProducts(s,press)
+  if(!s.design&&isFinisher(press.type)) resetThroughput(s,press)
   const id=++s.lineSerial
   const line={id,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}

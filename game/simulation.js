@@ -597,6 +597,7 @@ function tradePress(s,p,duration=buildSeconds(p)) {
   const cost=p.cost
   if(p.removed) {
     if(s.money<cost) return
+    resetThroughput(s,p)
     book(s,-cost,'Ersatz · '+p.name,'investment',equipmentPoint(p))
     s.assetValue+=cost
 

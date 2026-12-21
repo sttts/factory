@@ -780,7 +780,7 @@ function act(win,action) {
     }
     case 'lineBoost': {
       const l=s.lines.find(l=>l.id===selected.lineId)
-      l.speed=l.speed===1?1.6:1
+      setDriveSpeed(s,l,l.speed===1?1.6:1)
       break
     }
     case 'reject': s.applicants.splice(n,1); break
@@ -803,7 +803,7 @@ function act(win,action) {
       if(!s.objects.includes(selected)) win.remove()
       break
     case 'autosave': case 'load': restore(readSlot(command==='load'?'manual':'autosave')); break
-    case 'boost': p.speed=p.speed===1.6?1:1.6; break
+    case 'boost': setDriveSpeed(s,p,p.speed===1.6?1:1.6); break
     case 'compareDoor': planDoor(); break
     case 'talks':
       startComparison(s)

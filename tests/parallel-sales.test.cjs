@@ -236,3 +236,51 @@ test('automatic checks do not veto a deliberate loss or cancel a signed order on
   `)
   assert.deepEqual([...result],[60,true,.50,60,0])
 })
+
+test('a real slow run follows its product through reload but not onto a changed or replaced machine',()=>{
+  const rows=model(workshop+`
+    const s=workshop(3,4.54)
+    s.job=s.purchase=null
+    const q=finishPlan(s,1)
+    if(q.issue||!orderRemodel(s,q.plan)) throw Error('missing finisher')
+    for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+    const bid=s.contracts[1]
+    s.rates={0:[13],1:[8]}
+    const before=orderPlan(s,bid)
+    const t=deserialize(serialize(s))
+    const machine=installedFinish(t,1)
+    setDriveSpeed(t,t.presses[0],1.6)
+    const unchanged=orderPlan(t,t.contracts[1])
+    setDriveSpeed(t,machine,1.6)
+    const updated=orderPlan(t,t.contracts[1])
+    sellBuilding(s,installedFinish(s,1))
+    ;[before.measured,before.days,before.penalty,unchanged.days,updated.measured,t.previousRates[1][0],
+      productionPace(s,1).measured,s.rates[0][0]]
+  `)
+  assert.deepEqual([...rows],[true,225,54,225,false,8,false,13])
+})
+
+test('speed changes split partial samples without deleting the packed history or changing other lines',()=>{
+  const rows=model(workshop+`
+    const s=workshop(),l=build(s)
+    s.rates={0:[8]}
+    s.job.sample={time:1,qty:0}
+    s.floorLog={count:13,at:problemSecond(s.time),machines:{},staff:{},rates:{
+      1:{product:1,total:0,points:[1,...Array(11).fill(0)]}
+    }}
+    const old=routePace(s,l,1)
+    setDriveSpeed(s,l,1.6)
+    const t=deserialize(serialize(s))
+    const fresh=routePace(t,t.lines[0],1)
+    const saved=t.floorLog.rates[1].points.length
+    if(!t.job.sample||!productionPace(t,0).measured) throw Error('Lost main history')
+    setDriveSpeed(t,t.presses[1],1.6)
+    for(let i=1;i<=12;i++) {
+      t.lines[0].done+=i%3===0?1:0
+      logFloorWork(t,t.floorLog.at+1)
+    }
+    const next=routePace(t,t.lines[0],1)
+    ;[old.measured,old.rate,fresh.measured,saved,!!t.job.sample,next.measured,next.rate]
+  `)
+  assert.deepEqual([...rows],[true,5,false,12,false,true,20])
+})

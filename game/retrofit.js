@@ -358,13 +358,7 @@ function advanceRetrofits(s,seconds) {
     careerFirst(s,'retrofit',upgrade)
     if(work.retained===work.price*100) careerFirst(s,'selfFunded',{...upgrade,amount:work.price})
 
-    // A previous series still belongs in the comparison, never in the new delivery estimate.
-    if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample
-    if(s.rates) for(const key of Object.keys(s.rates)) {
-      if(!feedsMainLine(s,o,+key)) continue
-      ;(s.previousRates??={})[key]=s.rates[key]
-      delete s.rates[key]
-    }
+    resetThroughput(s,o)
     if(s.trial||s.design) continue
     printMachine(s,o)
     if(typeof retrofitHandover==='function') retrofitHandover(s,o,part.part,Math.round(100*(part.rate/previous.rate-1)))

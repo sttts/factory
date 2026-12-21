@@ -291,7 +291,7 @@ function inspectionAction(s,command,arg,win) {
     const y=nextPassage(s)
     if(y!==undefined) proposeWork({kind:'door',y},[5.5,y+.5,.4])
   } else if(arg==='slow') {
-    for(const p of hotMachines(s)) p.speed=1
+    for(const p of hotMachines(s)) setDriveSpeed(s,p,1)
   } else if(machine) {
     service(s,machine)
     focusInspection(s,'Wartung',win.isConnected)

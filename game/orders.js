@@ -15,6 +15,27 @@ function recordThroughput(s) {
   j.sample={time:s.time,qty:made}
 }
 
+// Do not splice a run on the old drive into the first twelve pieces on the new one.
+function resetThroughput(s,o) {
+  if(o.lineId) {
+    const row=s.floorLog?.rates[o.lineId]
+    if(row) row.current=0
+    return
+  }
+  if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample
+  for(const key of Object.keys(s.rates||{})) {
+    if(!feedsMainLine(s,o,+key)) continue
+    ;(s.previousRates??={})[key]=s.rates[key]
+    delete s.rates[key]
+  }
+}
+
+function setDriveSpeed(s,drive,speed) {
+  if((drive.speed||1)===speed) return
+  drive.speed=speed
+  resetThroughput(s,serviceMachine(s,drive))
+}
+
 // Two stars match the standard pace of the founding crew.
 function packingSkill(w) {
   return w?.ability?1+(w.ability-2)*.05:0
