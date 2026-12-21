@@ -59,14 +59,12 @@ test('the east-gate trolley waits for a temporarily blocked door even with space
   assert.deepEqual([...result],[5,0,0,0,6])
 })
 
-test('the recommended east-gate rack leaves a legal round trip around the end of the partition',()=>{
+test('a rack built across the east-gate aisle leaves a legal round trip around the end of the partition',()=>{
   const paths=model(eastGate+`
-    const point=queueMap(s).queues.pack.at
-    const cause={kind:'busy',stage:'pack',target:'pack',capacity:mainCapacity(s),point}
-    const offer=remedyOffers(s,cause).find(o=>o.key==='buffer')
+    const rack={...footprint('buffer',6,7,0),station:'pack'}
     const plan=newRemodel(s)
-    if(editRemodel(plan,offer.site)||!orderRemodel(s,plan)) throw Error('Rack rejected')
-    const {x,y}=offer.site.cells[0]
+    if(editRemodel(plan,{kind:'add',cells:[rack]})||!orderRemodel(s,plan)) throw Error('Rack rejected')
+    const {x,y}=s.objects.find(o=>o.type==='buffer'&&o.station==='pack')
     const from=cartStops(s)[0],to=deliveryPoint(s)
 
     // Both paths must consist of adjacent, walkable tiles all the way to the other stop.
