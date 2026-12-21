@@ -182,6 +182,13 @@ def check_overlap(page, press, photo, product):
     outgoing = cards.first.locator('.race-track')
     steps(outgoing, 19, 1)
     assert outgoing.locator('.race-complete').evaluate('e=>e.offsetWidth>e.parentElement.clientWidth/4')
+    assert book.locator('.plan-pickup button').evaluate("""el=>{
+        const ticket=el.getBoundingClientRect()
+        const rail=el.closest('.plan-rail')
+        const end=rail.querySelector('.plan-slot').getBoundingClientRect().right
+        return ticket.height>=(matchMedia('(pointer:coarse)').matches?42:29)&&
+            ticket.width<rail.clientWidth/2&&ticket.left>=end&&ticket.left<end+6
+    }""")
     photo('overlap')
 
     # The two intervals start today but must never hide each other's hit area.
