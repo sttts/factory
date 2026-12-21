@@ -137,3 +137,68 @@ test('two simultaneous workshop orders share one labour and energy allocation an
   `)
   assert.deepEqual([...result],[12,undefined,10,2,30,6,40,8])
 })
+
+test('only pallets staged by pickup ride together and a blocked dispatch path cannot corrupt the next quote',()=>{
+  const flags=model(`
+    const s=startShift(null,0,112350)
+    s.autoBuy=s.autoOrder=false
+    s.purchase=null
+    s.network.holiday='verpasst'
+    s.stock[0]=100
+    for(const p of s.presses) p.made=s.job.qty
+    s.delivered=s.job.qty-12
+    s.packed=12
+    s.atLift=6
+    s.lift.progress=.49
+    selectOrder(s,{...marketLot(s,0),qty:18})
+    dispatchQueue(s)
+    const two=orderOutlook(s)
+    s.lift.progress=0
+    const one=orderOutlook(s)
+    s.objects.push({type:'wall',x:9,y:9,w:1,d:1})
+    s.revision++
+    const before=serialize(s)
+    const blocked=orderOutlook(s)
+    ;[one.get(s.runout).load===4.5,Math.abs(two.get(s.runout).load-6.795)<1e-8,
+      one.get(s.job).load<two.get(s.job).load,
+      ...[s.runout,s.job].map(o=>{
+        const plan=blocked.get(o)
+        return plan.issue==='Wartet auf freien Weg'&&plan.load===null&&plan.payment===null&&
+          Number.isFinite(plan.months)&&Number.isFinite(orderCost(s,o,plan).net)
+      }),serialize(s)===before]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('the 120 → 13 → 7 sequence leaves time for the last cart, the short pallet and the next packing run',()=>{
+  const flags=model(`
+    const s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    s.autoOrder=false
+    s.money=6000
+    s.skills.push(2)
+    s.stock[0]+=60
+    for(const qty of [13,7]) selectOrder(s,{...marketLot(s,0),qty,routeLine:0})
+    const snapshots=[],loaded=[]
+    for(let i=0;i<36000&&s.deliveries<3;i++) {
+      tick(s,step/secondsPerDay,true)
+      if(s.runout&&s.deliveries===snapshots.length) {
+        const saved=serialize(s)
+        const plans=orderOutlook(s)
+        snapshots.push({old:plans.get(s.runout),next:plans.get(s.job),unchanged:serialize(s)===saved,
+          inTransit:mainTransit(s),atLift:s.atLift,carried:s.toLift,packed:s.packed})
+      }
+      if(s.deliveries>loaded.length) loaded.push(s.time)
+    }
+    const [first,second]=snapshots
+    ;[loaded.length===3,first.unchanged,second.unchanged,
+      first.atLift===6,first.inTransit===3,first.packed===9,
+      second.carried===6,second.inTransit===1,second.packed===6,
+      Math.abs(first.old.load-loaded[0])<1.5,Math.abs(second.old.load-loaded[1])<1,
+      first.next.range[0]<=loaded[1],loaded[1]<=first.next.range[1],
+      Math.abs(first.next.load-loaded[1])<4,Math.abs(second.next.load-loaded[2])<3]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
