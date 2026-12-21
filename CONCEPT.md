@@ -543,7 +543,13 @@ In the [interactive staffing prototype](art/04-shared-lines/index.html), follow 
 
 Each employee works in one trade during a shift. By default they serve all reachable lines at their plant, including the original line. Operators tend compatible machines, handlers carry parts, packers work at packing tables and mechanics maintain equipment across the hall. A packer never fills in as a handler. If a trade is missing, show which step is waiting and let the player open staffing for that trade. Adding a line does not require three new hires.
 
-Karl takes lids to the first packing table. While the packer catches up, he collects shells for the toolboxes on line 2. If both tables run short, he finishes his current trip first. The next trip takes account of stalled work, delivery urgency, time already spent waiting and walking distance. Reserve each task and load once. An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
+**Parts transport.** Apply the same floater, product and line assignments to every transfer between production stages and to the final trip to packing. Several handlers can serve the same line at once. On the toolbox line, Karl can take stamped casings to welding while Rita delivers welded frames to the folding brake. Handlers also carry boards from the frame saw to the board edger and fabric from the loom to cloth inspection. The player never has to assign individual trips.
+
+**Cover during an absence.** When every eligible handler is busy, the next batch waits for a free cart. If no handler on shift covers the route, the storekeeper can fetch intermediate parts for the main line. On extra lines and in upstream shops, the receiving operator can collect them. Supplying raw materials remains a regular duty of the storekeeper on the main line and the operator on extra lines. The trip from production to the packing table always requires a transport worker.
+
+**Loads in transit.** Assign each pickup once and reserve the goods on collection. The receiving station can use them only after delivery. If a driver leaves the shift or a station becomes inaccessible, keep the load reserved at its last position for collection. Preserve that position and quantity across a reload.
+
+Karl finishes his current trip before switching lines. The next trip takes account of stalled work, delivery urgency, time already spent waiting and walking distance. An operator can leave a machine during an unattended cycle. A step requiring continuous attention waits for a free operator.
 
 People walk the actual route. Breaks, blocked doors and long detours reduce the time available for work. A person can serve several lines in succession and can only be in one place at a time. Charge their wage once and apportion shared costs without duplicating them in the two order margins.
 

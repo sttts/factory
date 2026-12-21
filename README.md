@@ -431,13 +431,17 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 Say you’re making cans and have a waiting order for **48 toolboxes**. You already own a free forming and cutting line.
 
 1. Choose **Build → Machines → Packing table** and place it. **Plan production line** finds the free machine and goes straight to the preview. You pay **70 M** for the table and keep the machine you already own. If the planner asks for a press, check whether a compatible machine is free and working. Leave room at both stations for the crew and a route for the cart.
-2. Read the pictures from left to right. The machine needs **Production**, the parts cart needs **Transport** and the table needs **Packing**. A check marks an available worker. The double arrow means someone like Karl already covers another line. Karl takes his cart along when switching lines. Hire a second handler to move parts on both lines at once. A question mark shows a vacancy. **Pay if hired** estimates extra monthly wages.
+2. Read the pictures from left to right. The machine needs **Production**, the parts cart needs **Transport** and the table needs **Packing**. A check marks an available worker. The double arrow means someone like Karl already covers another line. Karl takes his cart along when switching lines. A question mark shows a vacancy. **Pay if hired** estimates extra monthly wages.
 3. **Add to build plan** keeps the draft editable. You can still back out for free. **Order refit** starts construction and advertises any uncovered trade for free if there’s no suitable letter or pending search. You still decide whom to hire.
 4. Open the machine or table and choose **Staff**. Select a portrait to see who covers that job. **Reassign staff** lets you move someone from another job. If the search is still open, look for **Job advertised**. If you have a matching letter, **View application** takes you straight to it.
 
 In the **Applications inbox**, matching letters come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
 
 Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. To compare assignments across the whole plant, open **Production → Overview → Staffing**.
+
+**Can two handlers work on the same line?** Yes. Karl can take casings from stamping to welding while Rita brings welded frames to the folding brake. Each new handler brings a cart and starts as a **Floater** who can help on any line, including new ones. Use **Product** or **Lines** in **Staffing** to limit where they work.
+
+**Who covers for Karl?** If all handlers assigned to a route are busy, the parts wait for a free cart. If nobody on shift covers the route, the storekeeper can fetch parts for the main line. On extra lines and in upstream workshops, the receiving machine’s operator can fetch them. **Only a transport worker can take parts to the packing table.**
 
 ### Pay, breaks and bargaining
 
