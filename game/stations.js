@@ -278,7 +278,8 @@ function machineHeading(s,d,win,quote) {
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+heading+'</strong>'+productLink+role.label+'</div></div>'+
     stationGauges(s,d)+
-    '<div class="station-state" data-level="'+level+'">'+action+back+'</div></section>'
+    '<div class="station-state" data-level="'+level+'">'+action+back+
+    (win?.stationTab==='staff'?'':stationDuty(s,d.o,d.crew.worker,true))+'</div></section>'
 }
 
 function speedSheet(s,d) {
@@ -369,7 +370,7 @@ function stationStaffSheet(s,d,win) {
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
   const identity='<div class="station-person">'+(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'
   const riders=drivers?.length>1?driverRows(s,d.line?.id||0,w.serial,drivers):''
-  return tiles+riders+identity+place+stationBreakdown(s,{...d,crew:current},'staff')+role+
+  return tiles+riders+identity+place+stationDuty(s,station,w)+stationBreakdown(s,{...d,crew:current},'staff')+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
     (mismatch?row('Fehlt',job):'')+
     row('Stimmung',rapport(s,w).mood+' %')+

@@ -244,3 +244,15 @@
 .driver-load i { width:8px; height:7px; background:#f5e5c4; border:1px solid #b08656; border-radius:1px }
 .driver-load i:first-child:nth-last-child(12),.driver-load i:first-child:nth-last-child(12)~i { width:4px }
 .driver-load i.full { background:#63c7e6; border-color:#135879 }
+
+/* The assignment remains visible alongside the job the worker is actually doing. */
+.relief-note { display:block; font-size:14px; font-weight:700; color:#075e59; line-height:1.26; margin-top:3px; overflow-wrap:anywhere }
+.relief-note .relief-reason { color:#81431a; font-weight:600; white-space:normal }
+.floor-card .relief-note,.station-state .relief-note { font-size:13px; margin:0 }
+.crew-place+.relief-note { margin:0 0 6px }
+.dossier .relief-note { margin:5px 0; padding:2px 0; font-family:'Trebuchet MS',sans-serif }
+:is(.dossier,.speech) .relief-reason { display:block; font-size:13px; font-weight:normal; line-height:1.32 }
+.crew .row .relief-note,.speech .relief-note { font-size:13px; margin-top:1px }
+.shift-now strong:has(.relief-note) { display:block }
+#tip:has(>strong>bdi) { font-size:14px; line-height:1.25; border-radius:5px }
+#tip>strong:has(bdi) { font-size:15px }

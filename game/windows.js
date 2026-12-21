@@ -661,7 +661,7 @@ function staffRow(s,{w,i,mood=workerMood(s,w)}) {
   const notice=w.notice?'<br><b class="notice-date">'+noticeLabel(w)+'</b>':''
   const wait=staffSort==='Wartezeit'?' · '+Math.floor((w.agent?.totalWait||0)*secondsPerDay)+' s':''
   const role=[w.job,staffAbsence(w)].filter(Boolean).join(' · ')
-  return row(face+staffStars(w)+'<b title="'+trait+'">'+w.name+'</b>'+notice+'<br><small>'+role+wait+'</small>',button('Akte','worker:'+i))
+  return row(face+staffStars(w)+'<b title="'+trait+'">'+w.name+'</b>'+notice+'<br><small>'+role+wait+'</small>'+dutyNote(s,w,'list'),button('Akte','worker:'+i))
 }
 
 function staffPanel(s) {
@@ -881,7 +881,7 @@ function staffDossier(s,w,candidate=false) {
   const status=candidate?hiringPay(s,w):row('Eintritt',dateAt(w.joined))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
-    '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):skillDetails(s,w))+
+    '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):dutyNote(s,w,'file')+skillDetails(s,w))+
     status+(candidate?'':paragraph('„'+workerRemark(s,w)+'“'))+letter+'</div>'
 }
 
@@ -940,7 +940,7 @@ function workerPanel(s,win) {
   const approach=s.network.approach?approachPanel(s,w):''
   if(inWorkerTalk(win)) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
-    return speech(personnelFace(w,s),name,workerRemark(s,w))+approach+feedbackPanel(s,w)+
+    return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+approach+feedbackPanel(s,w)+
       button('Personalakte öffnen','staffFile:'+w.serial)
   }
   return staffDossier(s,w)+personalPayPanel(s,w,win)+

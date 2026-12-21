@@ -209,7 +209,7 @@ function stationHover(s,o,q,badge) {
     '</strong> · <small>'+stage+'</small>\n<span class="floor-status">'+tr(issue.status)+'</span></div>\n'+
     '<div class="floor-person"><div class="floor-trade" role="group" aria-label="'+tr(role.text)+'">'+
     face+'<div>'+who+'</div></div>'+stock+'</div>'+
-    floorHint(s,q,role,crew,issue,badge)+'</section>'
+    stationDuty(s,o,crew.worker)+floorHint(s,q,role,crew,issue,badge)+'</section>'
 }
 
 // Reuse the normal tooltip layout with the machine and other floor warnings as obstacles.

@@ -394,7 +394,7 @@ function thousandPennant(s,w,face) {
 function paintWorker(s,w,index,x,y,bed) {
   const a=w.agent
   const task=atStation(a)?a.activity:a.wait?'wait':'walk'
-  const press=task==='press'?s.presses[w.post]:null
+  const press=task==='press'?s.presses[mapOf(s).duties?.get(w.serial)?.owner?.post??w.post]:null
   const t=motionTime(s)
   let reach=.45+.4*Math.sin(t*4+w.serial)
   if(press) reach=press.state==='Läuft'?Math.cos(motionPhase(press.phase)*Math.PI)**4:press.service>0?reach:0

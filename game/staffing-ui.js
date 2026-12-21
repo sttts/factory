@@ -55,6 +55,92 @@ function driverNow(s,w) {
   const load=driverLoad(s,w)
   return badge+driverTask(s,w)+(load?' · '+load+' '+tr('Paar'):'')
 }
+
+// The same person, task and reason appear on the map, in the file and at the machine.
+function reliefRole(s,w) {
+  if(!w) return
+  const m=maps.get(s)
+  const duty=m?.duties?.get(w.serial)
+  if(duty?.bench) return {worker:w,bench:duty.bench}
+  let owner=duty?.owner,worker=w
+  if(m?.covers?.has(w.serial)) {
+    owner=w
+    worker=m.covers.get(w.serial)
+  }
+  if(!owner) for(const former of m?.absent||[]) {
+    const id=former.absentPost>=0?s.posts[former.absentPost]:former.absentLine?
+      s.lines.find(l=>l.id===former.absentLine)?.crew[lineJobs.indexOf(department(former))]:
+      former.lastStation!=null?s.objects.find(o=>cell(o.x,o.y)===former.lastStation)?.operator:null
+    if(id==null||former!==w&&id!==w.serial) continue
+    owner=former
+    worker=s.workers.find(a=>a.serial===id)
+    break
+  }
+  if(!owner||!worker) return
+  const accident=s.lastAccident
+  const hurt=accident?.victim===owner.serial&&Math.floor(accident.start/MONTH)+accident.absence>s.month
+  const reason=owner.training?'Lehrgang':owner.sick?(hurt?'Verletzung':'Krankheit'):
+    owner.agent?.activity==='smoke'?'Raucherpause':owner.agent?.activity==='talk'?'Pause':'Auf dem Rückweg'
+  return {owner,worker,reason}
+}
+function dutyLabel(label,reason='',stack=false) {
+  return '<span class="relief-note" translate="no">'+label+(reason?'<span class="relief-reason">'+
+    (stack?'':' · ')+reason+'</span>':'')+'</span>'
+}
+function staffTask(s,w) {
+  const a=w.agent
+  if(!a||w.sick||w.training) return ''
+  if(!atStation(a)) return tr(a.wait?'Wartet auf freien Weg':'Unterwegs')+' · '+tr(a.task)
+  if(a.activity==='assist') return tr('Hilft beim Verpacken')
+  if(a.activity==='press'&&!w.pastime) {
+    const i=maps.get(s)?.duties?.get(w.serial)?.owner?.post??w.post
+    const p=activeStations(s)[i]
+    if(p?.state==='Läuft') return tr('Bedient die {0}').replace('{0}',tr(p.name))
+    if(p) return tr(p.name)+' · '+tr(p.state)
+  }
+  return tr(activityName(w))
+}
+function dutyNote(s,w,view) {
+  const role=reliefRole(s,w)
+  const file=view==='file',list=view==='list',tip=view==='tip'
+  if(!role) return file&&w.agent?dutyLabel(staffTask(s,w)):''
+  const {bench,owner,worker,reason}=role
+  if(bench) {
+    const table=tr('Packtisch '+bench.fixture)
+    return tip?dutyLabel(table):dutyLabel(atWork(w,'assist')?tr('Hilft beim Verpacken'):tr('Unterwegs'),table,file)
+  }
+  if(w===owner) {
+    const off=reason==='Krankheit'&&w.sick===1?'Krank bis Monatsende':reason
+    const by=tr('Vertretung durch {0}').replace('{0}',properName(worker.name))
+    return file?dutyLabel(tr(off),by,true):dutyLabel(by)
+  }
+  const who=tr('Vertritt {0}').replace('{0}',properName(owner.name))
+  if(list) return dutyLabel(who)
+  let detail=tr(reason)
+  if(file) {
+    const name=properName(owner.name.split(' ')[0])
+    if(reason==='Raucherpause') detail=tr('{0} macht Raucherpause.').replace('{0}',name)
+    if(reason==='Krankheit'&&owner.sick===1) detail=tr('{0} ist bis Monatsende krankgeschrieben.').replace('{0}',name)
+    if(worker.agent&&!atStation(worker.agent)) detail=tr('Unterwegs')+' · '+detail
+  }
+  return dutyLabel(who,detail,file)
+}
+function stationDuty(s,o,w,short=false) {
+  const role=reliefRole(s,w)
+  if(role?.owner&&w===role.worker) {
+    if(!short) return dutyNote(s,w,'station')
+    return dutyLabel(tr('{0} vertritt {1}').replace('{0}',properName(w.name.split(' ')[0]))
+      .replace('{1}',properName(role.owner.name.split(' ')[0])),tr(role.reason))
+  }
+  if(o.type!=='bench') return ''
+  for(const [id,duty] of maps.get(s)?.duties||[]) if(duty.bench===o) {
+    const helper=s.workers.find(p=>p.serial===id)
+    if(atWork(helper,'assist')&&s.waiting&&atWork(w,'pack'))
+      return dutyLabel(tr('{0} hilft beim Verpacken').replace('{0}',properName(short?helper.name.split(' ')[0]:helper.name)))
+  }
+  return ''
+}
+
 function shiftMeter(s,w) {
   const log=w.activityLog
   if(log?.month!==s.month) return ''
@@ -72,7 +158,9 @@ function shiftRoster(s,win={}) {
   const page=Math.min(win.staffPage||0,Math.max(0,Math.ceil(workers.length/8)-1))
   const list=workers.slice(page*8,page*8+8).map(w=>{
     const ids=lanes.filter(l=>coversLine(w,l.id,l.product)).map(l=>l.id)
-    const here=trade==='Transport'?driverNow(s,w):w.lineId?lineLabel(w.lineId):w.onDuty===false?staffAbsence(w):w.agent?.task||lineLabel(0)
+    const role=reliefRole(s,w)
+    const task=trade==='Transport'?driverNow(s,w):w.onDuty===false?staffAbsence(w):w.lineId?lineLabel(w.lineId):staffTask(s,w)||lineLabel(0)
+    const here=role?.bench?dutyNote(s,w,'shift'):task+dutyNote(s,w,'shift')
     return '<section>'+staffingHead(s,w,false,ids)+
       '<div class="shift-now">'+tr('Jetzt')+'<strong>'+here+'</strong></div>'+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
   }).join('')

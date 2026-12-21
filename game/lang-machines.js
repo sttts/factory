@@ -1,6 +1,19 @@
 'use strict'
 
 registerLocale(`
+Auf dem Rückweg|On the way back|Sur le chemin du retour|Di ritorno|De regreso|持ち場に戻る途中|正在返回岗位
+Vertritt {0}|Covering for {0}|Remplace {0}|Sostituisce {0}|Sustituye a {0}|{0}の代理|替{0}顶班
+{0} vertritt {1}|{0} covers for {1}|{0} remplace {1}|{0} sostituisce {1}|{0} sustituye a {1}|{0}が{1}の代理|{0}替{1}顶班
+Vertretung durch {0}|Covered by {0}|Relève par {0}|Sostituzione affidata a {0}|Le cubre {0}|代理は{0}|由{0}顶班
+Krankheit|Sick leave|Maladie|Malattia|Baja médica|病欠|病假
+Verletzung|Injury|Blessure|Infortunio|Lesión|けが|工伤
+Krank bis Monatsende|Off sick until month-end|En arrêt jusqu’à la fin du mois|In malattia fino a fine mese|De baja hasta fin de mes|月末まで病欠|病假至月底
+{0} ist bis Monatsende krankgeschrieben.|{0} is off sick until the end of the month.|{0} est en arrêt jusqu’à la fin du mois.|{0} è in malattia fino a fine mese.|{0} está de baja hasta fin de mes.|{0}は月末まで病欠です。|{0}请病假到月底。
+{0} macht Raucherpause.|{0} is on a smoke break.|{0} fait une pause cigarette.|{0} è in pausa sigaretta.|{0} ha salido a fumar.|{0}は一服中です。|{0}正在休息抽烟。
+Hilft beim Verpacken|Helping with packing|Aide à l’emballage|Aiuta a imballare|Ayuda a embalar|梱包を応援中|协助包装
+{0} hilft beim Verpacken|{0} is helping with packing|{0} aide à l’emballage|{0} aiuta a imballare|{0} ayuda a embalar|{0}が梱包を応援中|{0}正在协助包装
+Bedient die {0}|Operating the {0}|Aux commandes de la machine « {0} »|Al lavoro su {0}|Maneja la máquina {0}|{0}を操作中|正在操作{0}
+Wartet auf Übergabe|Waiting for handover|Attend la relève|Attende il cambio|Espera el relevo|引き継ぎ待ち|等待交接
 Pro Transportkraft inklusive|Included per handler|Inclus par manutentionnaire|Incluso per addetto|Incluido por operario|運搬係に1台ずつ支給|每名搬运工配一辆
 Kraft fehlt|Staff needed|Poste à pourvoir|Manca personale|Falta personal|人手不足|缺人
 geteilt|shared|partagé|in comune|compartido|兼任|共用

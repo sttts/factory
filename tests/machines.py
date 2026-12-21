@@ -11,6 +11,53 @@ from founding import found_company, prepare_shared_lines, select_language
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_relief(page):
+    # The paused view after a real smoke break must agree across both hovers and the two personnel files.
+    page.set_viewport_size({'width': 360, 'height': 800})
+    page.evaluate("""()=>{
+        setSpeed(0)
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.talks=false
+        Object.assign(s.applicants[0],{job:'Fertigung',name:'Helga Dorn',ability:2,trait:3})
+        hire(s,0)
+        for(let i=0;i<44*secondsPerDay/step;i++) tick(s,step/secondsPerDay,true)
+        state=deserialize(serialize(s))
+        openPanel('press0')
+        updateUI(true)
+    }""")
+    window = page.locator('#win-press0')
+    window.locator('[data-action="stationTab:staff"]').tap()
+    for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
+        page.evaluate("""code=>{
+            setLanguage(code)
+            updateUI(true)
+            const s=state,p=s.presses[0],w=s.workers.at(-1),owner=s.workers[0]
+            const hover=stationHover(s,p,retrofitQuote(s,p,true),false)
+            const note=dutyNote(s,w,'tip')
+            if(!hover.includes(note)||!note.includes(owner.name)||!note.includes(tr('Raucherpause'))||
+                !staffDossier(s,owner).includes(w.name)||!staffDossier(s,w).includes(owner.name)||
+                !staffTask(s,w).includes(tr('Bodenpresse'))) throw Error('relief '+code)
+        }""", lang)
+        assert window.locator('.station-person').inner_text().startswith('Helga Dorn')
+        note = window.locator('.crew-place + .relief-note')
+        assert 'Erna Kroll' in note.inner_text()
+        assert ('Raucherpause' in note.inner_text()) == (lang == 'de')
+        assert window.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+
+    # A worker returning from the yard takes over the same station without reopening the inspector.
+    page.evaluate("""()=>{
+        setLanguage('de')
+        for(let i=0;i<14*secondsPerDay/step;i++) tick(state,step/secondsPerDay,true)
+        updateUI(true)
+    }""")
+    assert window.locator('.station-person').inner_text().startswith('Erna Kroll')
+    assert not window.locator('.relief-note').count()
+    window.locator('[data-action=close]').tap()
+    page.set_viewport_size({'width': 1440, 'height': 850})
+
+
 def check_gauges(page):
     # The window must match the painted readings, including thresholds and fractional wear.
     page.evaluate("""()=>{
@@ -380,6 +427,7 @@ def play(engine):
         def act(action, window='#windows > :last-child'):
             return page.locator(window + ' [data-action="' + action + '"]')
 
+        check_relief(page)
         check_gauges(page)
         check_time_legend(page)
         check_station_flow(page, capture)

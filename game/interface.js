@@ -970,7 +970,13 @@ function updateUI(force=false) {
     // Keep the operating status below the gauges when the pointer moves onto their label.
     const h=pointer.over
     const role=h.id==='cart'?tr(stationRole(state,state.cart).text)+'\n':''
-    setLabel(tip,tr(h.summary)+'\n'+role+tr(h.detail))
+    const w=h.id?.startsWith('worker:')&&state.workers[Number(h.id.slice(7))]
+    if(w&&w.agent) {
+      const [first,...extra]=h.detail.split('\n')
+      const task=w.agent.partTo!=null?tr(first):staffTask(state,w)
+      const html='<strong>'+properName(w.name)+'</strong><br>'+properName([task,...extra.map(tr)].join('\n'))+dutyNote(state,w,'tip')
+      if(tip.workerCard!==html||!tip.firstElementChild?.matches('strong')) tip.innerHTML=tip.workerCard=html
+    } else setLabel(tip,tr(h.summary)+'\n'+role+tr(h.detail))
     const bottom=h.marker?camera.y+(h.v+h.h)*camera.scale:pointer.y
     const y=bottom+world.getBoundingClientRect().top
     placeTooltip(tip,new DOMRect(pointer.x,y,0,0))
