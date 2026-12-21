@@ -257,9 +257,8 @@
   min-height:29px; justify-content:center; border-radius:4px; background:#ebdcbf;
   background-image:linear-gradient(to left,#a48a6947 1px,transparent 1px); background-size:25% 100%
 }
-.plan-slot,.plan-free { position:absolute; inset-block:0; container-type:inline-size }
-.plan-free { right:0; display:grid; place-items:center; overflow:hidden; font-size:12px }
-.plan-free span { white-space:nowrap; padding:0 3px; background:#ebdcbf }
+.plan-slot { position:absolute; inset-block:0; container-type:inline-size }
+.plan-free { margin-top:5px; text-align:right; color:#634b32; font-size:12px; font-weight:bold; white-space:normal }
 
 /* The deadline stays above opaque merchandise, including a ticket without a forecast. */
 .plan-flag {
@@ -272,7 +271,6 @@
   content:''; position:absolute; left:-3px; top:-1px; border-top:6px solid #152e42; border-inline:4px solid transparent
 }
 .plan-rail.compact { min-height:10px }
-.plan-rail.compact:has(.plan-free) { min-height:17px }
 .plan-rail.compact .plan-slot { min-width:2px; background:#64b2d8 }
 .plan-rail.compact .plan-slot.queued { background:repeating-linear-gradient(130deg,#76c3ab 0 4px,#e6fff6 4px 8px) }
 .plan-pickup { margin-right:auto; padding-left:4px; display:flex; align-self:stretch }
@@ -305,7 +303,6 @@
 .order-plan .lot-stock { border-top:1px solid #d5ad76; margin:4px 0; padding:5px 0; font-size:12px; font-weight:650 }
 .plan-result { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px 6px; margin:5px 0; font-size:14px }
 .plan-result.early { color:#076754 }
-@container (max-width:112px) { .plan-free span { display:none } }
 @container (max-width:88px) { .plan-slot img { display:none } }
 @container (max-width:60px) {
   .plan-slot b { display:none }
