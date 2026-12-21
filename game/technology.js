@@ -237,25 +237,34 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
   }
 }
 
-function departmentWorker(w) {
-  return shiftTrade(w)!=='Transport'&&!w.lineId&&(!w.assignment||w.assignment.lines?.includes(0))&&!['Forschung','Instandhaltung'].includes(w.job)
+function departmentWorker(s,w) {
+  return shiftTrade(w)!=='Transport'&&!w.lineId&&coversWorkshop(s,w)&&!['Forschung','Instandhaltung'].includes(w.job)
 }
 function assignDepartments(s,m) {
   const machines=s.objects.filter(o=>departments[o.type])
   if(!s.partLoads) restorePartShelves(s,machines)
   s.departments=machines.length
+  const protect=m.absent?.length||m.roster.some(w=>w.lastStation!=null)
   for(const w of s.workers) delete w.department
   if(!machines.length) return
-  const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&departmentWorker(w)&&(!s.lines.length||department(w)==='Fertigung'))
+  const pool=s.workers.filter(w=>w.onDuty&&w.post<0&&departmentWorker(s,w)&&(!s.lines.length||department(w)==='Fertigung'))
   const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
   for(const line of s.lines) for(const spot of line.points) if(spot) reserved.add(cell(...spot))
   for(const o of machines) {
+    const previous=o.operator
     delete o.operator
     if(o.buildUntil>s.time) continue
     if(o.stopped) {o.status='Ausgeschaltet';continue}
     const spot=workSpots(m,o,reserved)[0]
     if(!spot) {o.status='Zugang fehlt';continue}
-    const w=pool.shift()
+    let w
+    if(protect) {
+      const key=cell(o.x,o.y)
+      const absent=m.absent.find(p=>p.lastStation===key)
+      w=pool.find(p=>p.lastStation===key)||pool.find(p=>p.serial===previous)||
+        pool.find(p=>!p.lastStation&&(!absent||department(p)===department(absent))&&freeForCover(s,p))
+      if(w) pool.splice(pool.indexOf(w),1)
+    } else w=pool.shift()
     if(!w) {o.status='Personal fehlt';continue}
     reserved.add(cell(...spot))
     w.department={spot,type:o.type,receiver:-cell(o.x,o.y)}
@@ -297,7 +306,7 @@ function runDepartments(s,dt) {
   for(const o of s.objects) {
     if(!departments[o.type]) continue
     if(o.buildUntil>s.time) {o.status='Umbau';continue}
-    const w=o.operator===undefined?null:s.workers.find(a=>a.serial===o.operator)
+    const w=o.operator===undefined?null:onPost(s,s.workers.find(a=>a.serial===o.operator))
     const [, , ,name,fee,input]=departments[o.type]
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)

@@ -90,10 +90,30 @@ function advanceSkill(s,w,strike) {
   w.ability=practiceLevel(w,record)
 }
 
-function employee(s,post) {
+function regular(s,post) {
   return s.workers.find(w=>w.serial===s.posts[post])
 }
-function assignPosts(s) {
+function onPost(s,w) {
+  return w&&maps.get(s)?.covers?.get(w.serial)||w
+}
+function employee(s,post) {
+  const w=regular(s,post)
+  return w?.lineId?w:onPost(s,w)
+}
+
+// Keep established crews intact. A temporary vacancy is not a request to move another station.
+function availableForRelief(s,w) {
+  return !(w.breakEnd>s.time||w.chatUntil>s.time||w.entryAt>s.time||w.serial===s.briefings?.current?.serial||onLineTrip(s,w))
+}
+function withoutStation(s,w) {
+  return !w.department&&!w.lineId&&!w.plantId&&!maps.get(s)?.relief?.has(w.serial)&&
+    !s.lines?.some(l=>l.crew?.includes(w.serial))&&
+    !s.objects?.some(o=>o.operator===w.serial)
+}
+function freeForCover(s,w) {
+  return withoutStation(s,w)&&w.agent?.reliefFor==null&&availableForRelief(s,w)
+}
+function assignPosts(s,shifts=1,active=0) {
   const available=s.workers.filter(w=>!w.sick&&!w.training&&coversWorkshop(s,w))
   const posts=new Array(9).fill(null)
   const select=(post,w)=>{
@@ -105,7 +125,12 @@ function assignPosts(s) {
   }
   for(let i=0;i<9;i++) {
     if(posts[i]!==null) continue
-    const replacement=available.find(w=>w.job===duties[i])
+    const absent=s.workers.some(w=>(w.sick||w.training)&&(w.absentPost===i||w.serial===i&&w.job===crew[i][1]))
+    const qualified=w=>w.job===duties[i]
+    const spare=w=>(w.post==null||w.post<0||duties[w.post]!==w.job)&&w.serial%shifts===active&&freeForCover(s,w)
+    const replacement=available.find(w=>qualified(w)&&w.absentPost===i)||
+      (absent&&available.find(w=>qualified(w)&&w.post===i&&w.serial%shifts===active))||
+      available.find(w=>qualified(w)&&(!absent||spare(w)))
     if(replacement) select(i,replacement)
   }
   s.posts=posts
@@ -355,8 +380,6 @@ function labourMonth(s) {
       w.advancement??={month:s.month,level:w.ability}
       careerFirst(s,'course',{name:w.name,serial:w.serial,level:w.ability})
       w.training=0
-      delete w.absentPost
-      delete w.lastStation
       s.revision++
       announce(s,w.name+' hat den Lehrgang abgeschlossen.','success','crew')
     }

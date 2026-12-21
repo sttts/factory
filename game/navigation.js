@@ -186,9 +186,13 @@ function staffGoal(s,w,m) {
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)
 
   // Finish deliveries before leaving the station for a break.
-  if(serial===8&&(s.purchase||s.receipt)) return taskGoal(receivingGoal(s))
-  if(serial===5&&s.restock) return taskGoal(warehouseGoal(s))
-  if(serial===6&&s.toLift) return taskGoal(dispatchGoal(s))
+  if(m.covers?.get(w.serial)?.agent?.cargo&&!(w.breakEnd>t)) {
+    // Let a substitute finish carrying the pallet before its owner resumes the next pickup.
+    return target(...stationPoint(s,serial),'Wartet auf Übergabe')
+  }
+  if(serial===8&&!m.covers?.has(w.serial)&&(s.purchase||s.receipt)) return taskGoal(receivingGoal(s))
+  if(serial===5&&s.restock&&!m.covers?.has(w.serial)) return taskGoal(warehouseGoal(s))
+  if(serial===6&&s.toLift&&!m.covers?.has(w.serial)) return taskGoal(dispatchGoal(s))
   if(w.lineId&&w.station===2&&driverLoad(s,w)&&s.lines.some(l=>l.id===w.lineId&&l.points.every(Boolean))) return lineGoal(s,w)
 
   // A smoke break starts on arrival. Abandon an unreachable meeting point after a reasonable walk.
@@ -214,23 +218,28 @@ function staffGoal(s,w,m) {
     if(p) return target(...maintenancePoint(s,p),'Wartet die Presse','work',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
-  if (serial===8) return taskGoal(receivingGoal(s))
+  const duty=m.duties?.get(w.serial)
+  if(duty?.bench) return target(...duty.spot,'Hilft beim Packen','assist')
+  if(duty?.owner.department) return departmentGoal(s,duty.owner)
+  if(duty?.owner.lineId) return lineGoal(s,duty.owner)
+  const post=duty?.owner.post??serial
+  if(post===8) return taskGoal(receivingGoal(s))
   if(w.lineId===0&&w.station===2) return target(...cartTarget(s,w),'Teile abholen')
-  if (serial===5) return taskGoal(warehouseGoal(s))
-  if (serial===6) return taskGoal(dispatchGoal(s))
+  if(post===5) return taskGoal(warehouseGoal(s))
+  if(post===6) return taskGoal(dispatchGoal(s))
   if(w.lineId) {
     const job=lineGoal(s,w)
     if(job) return job
   }
-  if(serial<2) {
-    const p=activeStations(s)[serial]
+  if(post<2) {
+    const p=activeStations(s)[post]
     const task=p.operation?p.name:'Bedient die Presse'
-    return target(...(p.access||stations[serial]),p.state==='Läuft'?task:p.state,'press',-1)
+    return target(...(p.access||stations[post]),p.state==='Läuft'?task:p.state,'press',-1)
   }
-  if (serial===3||serial===4) {
-    if (serial===4&&s.boxes<8&&!s.bringBoxes) return target(...cartonPoint(s),'Kisten holen','cartons')
-    const cargo=serial===4&&s.bringBoxes?'boxes':undefined
-    return taskGoal([...(s.fittings[serial-2].access||stations[serial]),products[s.product].name+' verpacken','pack',cargo])
+  if(post===3||post===4) {
+    if(post===4&&s.boxes<8&&!s.bringBoxes) return target(...cartonPoint(s),'Kisten holen','cartons')
+    const cargo=post===4&&s.bringBoxes?'boxes':undefined
+    return taskGoal([...(s.fittings[post-2].access||stations[post]),products[dispatchLot(s)?.product??s.product].name+' verpacken','pack',cargo])
   }
   if(w.department) return departmentGoal(s,w)
   if(w.agent&&s.talks&&w.chatUntil>t) {
@@ -246,7 +255,7 @@ function staffGoal(s,w,m) {
   const visit=Math.floor((t+serial*3)/17)
   const [x,y,task]=posts[(serial+visit)%posts.length]
   const [u,v]=reliefPosition(m,x,y,w.slot)
-  if(w.job==='Verpackung'&&s.waiting>=4) return target(u,v,'Hilft beim Packen','assist')
+  if(w.job==='Verpackung'&&s.waiting>=4&&coversWorkshop(s,w)) return target(u,v,'Hilft beim Packen','assist')
   if(w.job==='Instandhaltung'&&s.presses.some(p=>p.health<40)) return target(u,v,'Lagergeräusch prüfen','work')
   if(w.pastime&&w.agent?.activity==='idle'&&safeWaitingSpot(w.agent.x,w.agent.y)) return target(w.agent.x,w.agent.y,task,'idle',w.agent.face)
   return target(u,v,task,'idle',u>x?-1:1)
@@ -274,6 +283,9 @@ function setTask(s,w,m) {
   const target=staffGoal(s,w,m)
   const [x,y]=nearGoal(m,[target.x,target.y])
   const a=w.agent
+  const owner=m.duties?.get(w.serial)?.owner
+  if(owner) a.reliefFor=owner.serial
+  else if(a.reliefFor!=null) delete a.reliefFor
   a.task=target.task
   a.targetX=x
   a.targetY=y
@@ -346,7 +358,7 @@ function advanceDepartures(s,m,dt) {
 
 function initAgent(s,w,m) {
   const exit=w.post===2||w.post===7?driverStep(s,w,m):null
-  const [x,y]=w.entryAt?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  const [x,y]=w.entryAt!=null?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
 
   // Finish the current step when an empty trolley changes course, preserving its exact position.
@@ -463,17 +475,123 @@ function atStation(a) {
   return a&&!a.dx&&!a.dy&&a.x===a.targetX&&a.y===a.targetY
 }
 
+// The route is saved with each walker. Rebuild only the lookup for an inspection while paused.
+function prepareRelief(s,m,staff) {
+  assignReliefTables(s,m,staff)
+  m.spares=staff.filter(w=>w.post<0&&withoutStation(s,w))
+  m.coverWait=m.absent.length?m.spares.filter(w=>w.agent?.reliefFor!=null||!availableForRelief(s,w)):null
+  planRelief(s,m,staff)
+}
+
+// Short absences leave the normal assignment intact. Keep the two directions of the lookup together.
+function planRelief(s,m,staff=m.roster) {
+  const duties=m.duties??=new Map(),covers=m.covers??=new Map()
+  duties.clear()
+  covers.clear()
+  if(!m.spares.length||evacuation(s)) return
+  const pool=m.spares.filter(w=>w.agent&&w.entryAt==null&&w.lineId==null&&!m.partJobs?.has(w.serial)&&
+    availableForRelief(s,w))
+  if(!pool.length) return
+
+  // Keep the walk with the same person. Never send a floater through a sealed wall.
+  function choose(job,point,line,owner) {
+    if(!point) return
+    const [x,y]=point
+    if(!m.costs[cell(x,y)]) return
+    const product=line?.product??(job==='Verpackung'||!owner?dispatchLot(s)?.product:null)??s.product
+    let best,distance=65535
+    for(const w of pool) {
+      if(department(w)!==job||duties.has(w.serial)||!coversLine(w,line?.id||0,product)) continue
+      const a=w.agent,d=flow(m,cell(x,y))[cell(a.x,a.y)]
+      if(d===65535) continue
+      if(a.reliefFor!=null&&a.reliefFor!==owner?.serial) continue
+      if(a.reliefFor!=null||a.targetX===x&&a.targetY===y) return w
+      if(d<distance) {best=w;distance=d}
+    }
+    return best
+  }
+  for(const owner of staff) {
+    const post=owner.post
+    const meeting=s.meeting&&(post===5||post===6)
+    const carrying=post===5?s.restock:post===6?s.toLift:post===8?s.receipt:post===4&&s.bringBoxes
+    const carrier=carrying&&pool.find(w=>department(w)===department(owner)&&w.agent.cargo&&
+      !duties.has(w.serial)&&coversWorkshop(s,w))
+    const smoking=owner.agent?.activity==='smoke'&&owner.breakEnd>s.time&&s.smoking!=='Verbot'
+
+    // Keep an occupied station running while its regular operator walks back from the yard.
+    const returning=(post===0||post===1||post===3||post===4)&&!owner.lineId&&
+      (!owner.agent||owner.agent.activity==='smoke'||!atStation(owner.agent)&&['press','pack'].includes(owner.agent.activity))
+    if(!carrier&&!meeting&&!smoking&&!returning) continue
+    const line=owner.lineId&&s.lines.find(l=>l.id===owner.lineId)
+    if(line&&(!sideStationsReady(s,line)||owner.station===2)||post===2||post===7) continue
+    const spot=line?line.points[owner.station]:owner.department?.spot||stationPoint(s,post)
+    if(!spot||m.absent.some(a=>a.absentPost===post&&post>=0||line&&a.absentLine===line.id&&department(a)===department(owner)||
+      owner.department&&a.lastStation===-owner.department.receiver)) continue
+    const w=carrier||choose(department(owner),spot,line,owner)
+    if(!w) continue
+    if(!carrier&&!meeting&&!smoking) {
+      // Clear the last tile for the returning colleague instead of blocking their approach.
+      if(owner.agent&&Math.abs(owner.agent.x-spot[0])+Math.abs(owner.agent.y-spot[1])<=1) continue
+      if(!atWork(w,post<2?'press':'pack')||w.agent.x!==spot[0]||w.agent.y!==spot[1]) continue
+    }
+    covers.set(owner.serial,w)
+    duties.set(w.serial,{owner,spot})
+  }
+
+  // Only free machinists fill unused helper places, at a real table with a qualified packer.
+  if(!s.job||!s.waiting||s.incident||!canPack(s)||!pool.some(w=>department(w)==='Fertigung'&&!duties.has(w.serial))) return
+  let left=2-reservePackers(s).length
+  if(left<=0) return
+  const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
+  reserved.add(cell(...deliveryPoint(s)))
+  for(const l of s.lines) for(const point of l.points||[]) if(point) reserved.add(cell(...point))
+  for(const w of staff) if(w.department) reserved.add(cell(...w.department.spot))
+  for(const post of [3,4]) {
+    const bench=s.fittings[post-2]
+    if(bench.buildUntil>s.time||!atWork(employee(s,post),'pack')) continue
+
+    // Face the aisle so the helper can be selected independently of the bench and its gauges.
+    const spots=workSpots(m,bench,reserved).sort(([x,y],[u,v])=>u+v-x-y)
+    for(const spot of spots) {
+      if(!safeWaitingSpot(...spot)) continue
+      const w=choose('Fertigung',spot)
+      if(!w||s.waiting<4&&w.agent.activity!=='assist') continue
+      reserved.add(cell(...spot))
+      duties.set(w.serial,{bench,spot})
+      if(!--left) return
+      break
+    }
+  }
+}
+
 // Large works run rotating crews. The roster includes off-duty employees, the hall only the active shift.
 function roster(s,m) {
   const size=Math.max(1,Math.floor(m.spots.length*.54))
   const shifts=Math.max(1,Math.ceil((s.workers.length-9)/size))
   const active=Math.floor(s.time/90)%shifts
-  if(m.shift===active&&m.size===s.workers.length) return
+  if(m.shift===active&&m.size===s.workers.length&&!m.coverWait?.some(w=>freeForCover(s,w))) return
   m.shift=active
   m.size=s.workers.length
   m.roster=[]
   m.departures=[]
-  assignPosts(s)
+
+  // The original workplace survives a sick note, an injury or a course, including a reload.
+  const absent=m.absent=[]
+  for(const w of s.workers) if(w.sick||w.training) {
+    w.absentPost??=s.posts.indexOf(w.serial)
+    if(w.absentPost<0) {
+      const o=s.objects.find(o=>o.operator===w.serial)
+      if(o) w.lastStation=cell(o.x,o.y)
+      const l=s.lines.find(l=>l.crew?.includes(w.serial))
+      if(l) w.absentLine=l.id
+    }
+    absent.push(w)
+  }
+
+  // The walk map can be new while an extra table already has its own packer.
+  if(absent.length&&s.objects.some(reliefTable)) assignReliefTables(s,m,s.workers)
+  const previous=s.posts
+  assignPosts(s,shifts,active)
   let index=0
   for(const w of s.workers) {
     const prior=w.onDuty
@@ -492,6 +610,10 @@ function roster(s,m) {
       continue
     }
     delete w.leaving
+
+    // A replacement hired after the post fell vacant must also walk in from the gate.
+    if(!w.agent&&w.post>=0&&previous[w.post]!==w.serial&&
+      (previous[w.post]!=null&&w.absentPost===w.post||absent.some(a=>a.absentPost===w.post))) w.entryAt=s.time
     if(prior===false&&w.post<0&&shifts>1) w.entryAt=s.time+index*.034
     w.slot=index++
     m.roster.push(w)
@@ -503,7 +625,12 @@ function roster(s,m) {
 
   // The design reuses the live order, loaded carts and observations. It may only calculate coverage.
   if(!s.design) updateTransportTeams(s)
-  assignReliefTables(s,m)
+  for(const w of m.roster) if(w.absentPost!=null) {
+    delete w.absentPost
+    delete w.absentLine
+    delete w.lastStation
+  }
+  prepareRelief(s,m,m.roster)
   s.shiftSize=m.roster.length
 
   // A missing receiver, storekeeper or dispatcher can halt the line like an absent driver.
@@ -521,9 +648,16 @@ function sampleShift(s,workers) {
     if(w.activityLog?.month!==s.month) w.activityLog={month:s.month,work:0,walk:0,wait:0}
     const a=w.agent
     const walking=a?!atStation(a):w.post===2&&s.cart.next&&!s.cart.stopped
-    const working=w.lineId?s.lines.some(l=>l.id===w.lineId&&(w.station===0?l.state==='Läuft':
-      w.station===1?l.packed:driverLoad(s,w))):w.lineId===0?driverLoad(s,w):w.post===2?s.cart.load||s.cart.next:
-      w.post===3||w.post===4?s.waiting:w.post>=0?activeStations(s)[w.post]?.state==='Läuft':
+
+    // A substitute earns the work sample at the covered station, never on the way there.
+    const duty=maps.get(s)?.duties?.get(w.serial)
+    const person=duty?.owner||w
+    const {post,lineId,station}=person
+    const working=duty?.bench?atWork(w,'assist')&&s.waiting:
+      person.department?s.objects.some(o=>o.operator===person.serial&&departmentStatus(s,o,w)==='Läuft'):
+      lineId?s.lines.some(l=>l.id===lineId&&(station===0?l.state==='Läuft':
+      station===1?l.packed:driverLoad(s,w))):lineId===0?driverLoad(s,w):post===2?s.cart.load||s.cart.next:
+      post===3||post===4?s.waiting:post>=0?activeStations(s)[post]?.state==='Läuft':
       a?.task==='Wartet die Presse'
     w.activityLog[walking?'walk':working&&a?.activity!=='smoke'?'work':'wait']++
   }
@@ -534,6 +668,7 @@ function advanceStaff(s,dt) {
   const plan=s.time>=(s.nextPlan||0)||s.revision!==s.planned
   if(plan) completeTransfers(s)
   const m=mapOf(s)
+  const hadCover=m.duties?.size
   roster(s,m)
   handovers(s)
   const workers=m.roster
@@ -544,17 +679,18 @@ function advanceStaff(s,dt) {
     const lineWork=(s.lines.length||m.handlers.some(w=>w.post<0))&&!evacuation(s)
     if(lineWork) planLineVisits(s,m)
     planParts(s,m)
-    if(lineWork||m.partJobs.size) sampleShift(s,m.roster)
     planBreak(s,m)
     encounters(s,workers)
     benchTalk(s,m)
+    planRelief(s,m)
+    if(lineWork||m.partJobs.size||m.spares.length||m.absent.length) sampleShift(s,m.roster)
   }
   m.chatting=s.chatting
   m.busy.fill(0)
   for(const w of workers) {
     if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)&&!m.partJobs?.has(w.serial)&&!(w.agent?.partTo!=null&&!plan)) {
       // A settled strike releases the person first. The vehicle moves once its driver is back.
-      const returning=!!w.agent
+      const returning=w.entryAt!=null||!!w.agent
       if(!returning||atWork(w,'board')) {
         delete w.agent
         continue
@@ -581,6 +717,9 @@ function advanceStaff(s,dt) {
   if(m.departures.length) advanceDepartures(s,m,dt)
   const c=s.cart
   s.chatting=friends===2&&s.meeting?.spots[0][0]===wallX&&s.talks&&!(c.x===wallX&&c.y===5)&&!(c.next?.[0]===wallX&&c.next[1]===5)
+
+  // The cached press and packing rates must not survive the end of a substitute's job.
+  if(plan&&(hadCover||m.duties.size||m.absent.some(w=>w.absentPost>=0&&s.posts[w.absentPost]!=null))) updateSpeed(s)
   if(plan) updateDowntime(s,m)
 }
 

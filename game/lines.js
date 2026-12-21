@@ -11,13 +11,13 @@ function reliefSpot(s,m,bench,reserved) {
   const access=flow(m,cell(...home))
   return workSpots(m,bench,reserved).find(point=>access[cell(...point)]!==65535)
 }
-function assignReliefTables(s,m) {
+function assignReliefTables(s,m,staff) {
   delete m.relief
   if(!s.objects.some(reliefTable)) return
   const pool=reservePackers(s).slice(0,2)
   const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
   for(const l of s.lines) for(const point of l.points) if(point) reserved.add(cell(...point))
-  for(const w of m.roster) if(w.department) reserved.add(cell(...w.department.spot))
+  for(const w of staff) if(w.department) reserved.add(cell(...w.department.spot))
   m.relief=new Map()
   for(const bench of s.objects) {
     if(!pool.length) break
@@ -381,9 +381,12 @@ function coverLines(s,m) {
   for(const w of pool) load.set(w.serial,w.post>=0?1:0)
   for(const l of s.lines) {
     l.crew=lineJobs.map((job,i)=>{
+      const absent=m.absent?.some(w=>w.absentLine===l.id&&department(w)===job)
       let best,score=Infinity
       for(const w of pool) {
         if(shiftTrade(w)!==job||!coversLine(w,l.id,l.product)) continue
+        if(w.absentLine===l.id) {best=w;break}
+        if(absent&&l.crew?.[i]!==w.serial&&(load.get(w.serial)||!freeForCover(s,w))) continue
         const current=w.lineId===l.id&&w.station===i
         const rank=current&&onLineTrip(s,w)?-10:load.get(w.serial)*2-Number(current)-Number(!!w.assignment)
         if(rank<score) {best=w;score=rank}
@@ -769,7 +772,7 @@ function operateLines(s,dt) {
     }
     const people=l.crew.map((n,i)=>{
       const w=employees.get(n)
-      if(w?.lineId===l.id&&w.station===i) return w
+      if(w?.lineId===l.id&&w.station===i) return onPost(s,w)
     })
     if(missingLineJob(l)) {l.state='Personal fehlt'; continue}
     if (s.incident||s.strike) {l.state='Stillstand';continue}

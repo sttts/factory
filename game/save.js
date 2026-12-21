@@ -307,6 +307,14 @@ function decodeSave(text) {
   restoreStations(data.state)
   restoreStreetLanes(data.state)
   validateFloorLog(data.state)
+
+  // A paused save can be inspected before the first tick rebuilds the shift.
+  const staff=data.state.workers
+  if(staff.some(w=>w.training||w.sick||w.agent&&w.post<0&&!w.department&&w.lineId==null)) {
+    const m=mapOf(data.state)
+    m.absent=staff.filter(w=>w.training||w.sick)
+    prepareRelief(data.state,m,staff.filter(w=>w.onDuty))
+  }
   for(const line of [data.state,...data.state.lines]) {
     if(!['small','normal','large'].includes(line.reserveSize)) delete line.reserveSize
     if(line!==data.state&&!['push','rope'].includes(line.releaseMode)) delete line.releaseMode

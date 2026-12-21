@@ -487,8 +487,8 @@ customerScene('untouchedSeal exactTime',s=>currentInvoice(s)&&!s.lastBill.penalt
 customerScene('fullPrice',s=>currentInvoice(s)&&!s.lastBill.penalty&&s.accounts.some(a=>a.name===s.lastBill.name))
 customerScene('repeatLabel customerChair',repeats)
 customerScene('familiarVoice',s=>s.job&&s.network.clients[s.job.name]?.orders>0)
-customerScene('dockList emptyTruck reversingBell',(s,c)=>s.job&&[5,6].every(i=>c.pair.includes(employee(s,i))),
-  {speaker:(s,c)=>c.pair.indexOf(employee(s,6)),roles:'Dispatch clerk and storekeeper'})
+customerScene('dockList emptyTruck reversingBell',(s,c)=>s.job&&[5,6].every(i=>c.pair.includes(regular(s,i))),
+  {speaker:(s,c)=>c.pair.indexOf(regular(s,6)),roles:'Dispatch clerk and storekeeper'})
 customerScene('driverKnot rearDoor',(s,c)=>s.job&&['Transport','Verpackung'].every(job=>c.pair.some(w=>w.job===job)),
   {speaker:(s,c)=>c.pair.findIndex(w=>w.job==='Transport'),roles:'Driver and packer'})
 afterRepair('customers','fullLot','halfLot reserveSheet supplierCall',s=>!s.shortage&&s.lastReceipt>=0&&s.time-s.lastReceipt<=MONTH)

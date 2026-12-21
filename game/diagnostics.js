@@ -24,7 +24,8 @@ function stationAssignment(s,o,line) {
   const job=post>=0?duties[post]:lineJobs[station]
   const helper=reliefTable(o)&&reliefOperator(s,o)
   const serial=post>=0?s.posts[post]:part?o.operator:helper?helper.worker.serial:line?.crew[station]
-  const worker=s.workers.find(w=>w.serial===serial)
+  const person=s.workers.find(w=>w.serial===serial)
+  const worker=post>=0?employee(s,post):line&&person?.lineId!==line.id?person:onPost(s,person)
   return {worker,post,job,helper,station,part}
 }
 
@@ -91,7 +92,8 @@ function stationData(s,o) {
   else if(line&&type==='bench'&&line.remaining&&!missingLineJob(line)&&line.points?.every(Boolean)) {
     // The press operator can be on another line while the packer is already working.
     const w=crew.worker
-    status=!line.packed?'Wartet auf Teile':w?.lineId===line.id&&atStation(w.agent)?'Läuft':'Bedienung unterwegs'
+    const here=w?.lineId===line.id||mapOf(s).duties?.get(w?.serial)?.owner?.lineId===line.id
+    status=!line.packed?'Wartet auf Teile':here&&atStation(w.agent)?'Läuft':'Bedienung unterwegs'
   } else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
   else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
   else if(cart) status=blocked?.[1]||cartStatus(s,crew.worker)

@@ -67,10 +67,16 @@ function packingContribution(s,live,forecast=false,selected) {
     total+=(roster?airPace(s,w):1)*packingSkill(w)*hardwareRate(s,o,forecast)
   }
   if(selected?.fixture) return total
-  let helpers=0,tables=0
+  let helpers=0,learners=0,tables=0
   if(roster) {
     const m=mapOf(s)
     for(const w of roster) if(atWork(w,'assist')) {
+      if(department(w)==='Fertigung') {
+        const duty=m.duties?.get(w.serial)
+        if(duty?.bench&&s.waiting&&atWork(employee(s,duty.bench.fixture+2),'pack')&&
+          w.agent.x===duty.spot[0]&&w.agent.y===duty.spot[1]) learners++
+        continue
+      }
       helpers++
       const table=m.relief?.get(w.serial),point=table?.spot
       if(point&&(!selected||table.bench===selected)&&point[0]===w.agent.x&&point[1]===w.agent.y)
@@ -81,7 +87,10 @@ function packingContribution(s,live,forecast=false,selected) {
     helpers=reservePackers(s).length
     for(const {bench} of assignments?.values()||[]) if(!selected||bench===selected) tables+=hardwareRate(s,bench,forecast)
   }
-  return total+(selected?0:Math.min(2,helpers)*.45)+tables*.55
+
+  // Untrained help counts half as much as a spare packer within the same two places.
+  const hands=Math.min(2,helpers)
+  return total+(selected?0:(hands+Math.min(2-hands,learners)*.5)*.45)+tables*.55
 }
 function tableCapacity(s,o,forecast=false) {
   const skill=packingContribution(s,false,forecast,o)

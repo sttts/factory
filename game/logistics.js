@@ -299,7 +299,7 @@ function handovers(s) {
 
 // Workmates meet in a quiet moment. Meeting times are independent of the market's random stream.
 function planBreak(s,m) {
-  const a=employee(s,5),b=employee(s,6)
+  const a=regular(s,5),b=regular(s,6)
   const now=s.time
   if(!s.talks||!a||!b||s.incident||s.strike) {
     s.meeting=null
@@ -373,7 +373,7 @@ function planBreak(s,m) {
 
 function meetingGoal(s,post) {
   const [x,y]=s.meeting.spots[post-5]
-  const friend=employee(s,post===5?6:5)
+  const friend=regular(s,post===5?6:5)
   return [x,y,'Plaudert mit '+friend.name.split(' ')[0],'talk']
 }
 
@@ -384,7 +384,7 @@ function encounters(s,workers) {
   let best
   for(const w of workers) {
     const a=w.agent
-    if(w.post>=0||w.lineId||w.department||w.breakEnd>s.time||w.chatAfter>s.time||!a||a.dx||a.dy) continue
+    if(w.post>=0||w.lineId||w.department||w.breakEnd>s.time||w.chatAfter>s.time||!a||a.reliefFor!=null||a.dx||a.dy) continue
     if(w.job==='Forschung'&&s.research||w.job==='Instandhaltung'&&s.presses.some(p=>p.service)) continue
     const x=cell(a.x,a.y)
     for(const delta of [64,-64,1,-1]) {
