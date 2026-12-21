@@ -508,6 +508,38 @@ test('a refill request may wait on the short route, never an accepted pickup or 
   assert.deepEqual([...tasks],['getParts','fetch','fetch'])
 })
 
+test('when the only driver leaves for training, the storekeeper finishes the raw pickup before covering',()=>{
+  const runs=model(`
+    ;[false,true].map(reload=>{
+      let s=startShift(null,9,112350)
+      arrangeWorkshop(s,1)
+      s.talks=false
+      s.smoking='Verbot'
+      const dt=step/secondsPerDay
+      while(s.time<MONTH&&employee(s,5)?.agent?.activity!=='fetch') tick(s,dt)
+      if(s.time>=MONTH||s.restock) throw Error('Expected the walk to the east stockroom')
+      const driver=employee(s,2)
+      train(s,driver)
+      if(!driver.training) throw Error('Driver did not leave')
+      if(reload) s=deserialize(serialize(s))
+
+      // The storekeeper still has to collect parts after completing the round trip for blanks.
+      const remaining=s.feeder.qty,initial=s.presses[0].made
+      let refill,covered=false
+      for(let i=0;i<MONTH/dt;i++) {
+        tick(s,dt)
+        if(s.feeder.qty>remaining) refill??=s.time
+        if(!refill&&employee(s,5).agent.partTo===0) throw Error('Interrupted raw pickup')
+        if(inputLoad(s,0,'saw')?.worker===5) covered=true
+        if(!s.feeder.qty&&s.presses[0].state==='Wartet auf Lager') throw Error('Late raw supply')
+      }
+      if(!refill||!covered||s.presses[0].made<=initial+remaining) throw Error('Incomplete fallback')
+      return [refill,s.presses[0].made]
+    })
+  `)
+  assert.deepEqual([...runs[0]],[...runs[1]])
+})
+
 test('a confirmed empty return for packing and a batch already finishing both delay the sole handler',()=>{
   const tasks=model(busyCart+`
     const tasks=[]

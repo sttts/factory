@@ -209,6 +209,14 @@ Seed 112350 only. Every row averages all twelve starting factories. Quantity is 
 - The modernization check initially exposed new work arriving behind an already full final output. The guard now waits while an intermediate piece is queued there, then reevaluates after pickup. The original modernization test and the game’s research logic are unchanged. A targeted regression checks both the hold and resumption.
 - The [benchmark](../tests/warehouse-balance.cjs) contains all comparison variants. The dispatch rule preserves speeds, wages, availability, training, automation and save data.
 
+### Follow-up review of a driver leaving mid-trip
+
+The original review found that losing the only driver could divert the storekeeper on the way to collect blanks. In the East gate sawmill (seed 112350, no smoking or conversations), the driver starts training as soon as the storekeeper leaves for the first refill. The [regression test](../tests/transfers.test.cjs) covers both uninterrupted play and a reload after training starts.
+
+The first refill moved from day 47.10 to day 28.31. The first machine had made 10 units when the driver left. Over the next 30 days it made 17 more instead of 14 and spent zero days waiting for raw stock instead of 6.45. The storekeeper still handled intermediate parts after the refill. The annual comparisons above refer to the earlier measured build.
+
+All 41 focused tests and all 1,169 model tests passed after the fix with no skips. Ten independent checks across two layouts and different reload times also passed.
+
 ## Reproduction and limitations
 
 - Run `node tests/warehouse-balance.cjs` for JSON Lines and `node tests/warehouse-balance.cjs --planning` for the large-roster sample. The historical comparison requires local commit `f7ab6576` and uses a temporary export of that version’s model and source. No checkout or modification of the working copy is required.

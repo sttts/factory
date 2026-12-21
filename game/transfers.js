@@ -407,7 +407,9 @@ function planParts(s,m) {
     else if(team.length) {
       if(!blocked) (m.partQueue??=new Map()).set(route.to+':'+slot,'Wartet auf Teilewagen')
     } else if(backup&&free(backup)) {
-      if(!route.to&&(s.meeting||s.restock||!s.feeder.qty&&!substitutesOnHand(s,s.product,0)&&availableBlanks(s,s.product))) continue
+      // Losing the last driver must not interrupt the walk to storage before s.restock is set.
+      if(!route.to&&(s.meeting||s.restock||backup.agent?.activity==='fetch'||
+        !s.feeder.qty&&!substitutesOnHand(s,s.product,0)&&availableBlanks(s,s.product))) continue
       if(route.to>0&&(backup.lineId!==route.to||route.lines[0].formed)) continue
       jobs.set(backup.serial,call)
     }
