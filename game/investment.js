@@ -18,7 +18,7 @@ function openingInputs(s,id,{buy,vendor,inputs}) {
 }
 
 // Allocate paid stock only once. Side lines use their own tools and gate but share the shelves.
-function purchaseBudget(s,lot) {
+function purchaseBudget(s,lot,proposed=s) {
   const slot=orderSlot(s)
 
   // Freight is paid at pickup, even when the last unit is already boxed.
@@ -40,7 +40,7 @@ function purchaseBudget(s,lot) {
     slot.stock[id]=Math.max(0,available-raw)
     total+=openingInputs(s,id,{buy:Math.max(0,raw-available),inputs})
   }
-  return {committed:bankAmount(total),plan:lot&&scheduleLot(s,lot,slot)}
+  return {committed:bankAmount(total),plan:lot&&scheduleLot(proposed,lot,slot)}
 }
 
 // A routine order still needs to cover its inputs and next payroll before collection.
@@ -75,24 +75,40 @@ function investmentReserve(s,{committed,recurring}={}) {
   return bankAmount(s.debt+reserveCalendar(s,committed,recurring).limit)
 }
 
+// Use the proposed floor plan for the operator's trips, including retained tools and their wear.
+function plannedLine(s,product) {
+  const q=parallelPlan(s,product)
+  const draft=q.plan.draft
+  const line=q.lines[0]
+  if(!line) return {projected:s}
+
+  // Budget the first purchase with its lead time, even when the owner will order manually.
+  const projected={...draft,money:s.money,autoBuy:true,messages:[],workers:s.workers.map(w=>({...w})),
+    lines:[...s.lines.map(l=>({...l})),line]}
+  holdLine(line,s.time+q.duration)
+  if(q.access) assignWorkplaces(projected,q)
+
+  // The regular shift assigns workers to upstream shops before staffing the new line.
+  roster(projected,mapOf(projected))
+  return {projected,line}
+}
+
 // Give the new line three months without a sale. Its own first lot comes after signed commitments.
-function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product) {
+function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product,cell=plannedLine(s,product)) {
   const lot=automaticOrder(s,product)
-  const {committed,plan}=purchaseBudget(s,lot)
+  const {projected,line}=cell
+  const {committed,plan}=purchaseBudget(s,{...lot,routeLine:line?.id},projected)
   const firstLot=openingInputs(s,product,plan)
 
-  // The side gate starts independently of the main queue. Charge its share of future payroll and energy.
-  const costs=orderCost(s,lot,plan)
-  const {transport,upkeep,months}=costs
-  const shared=payroll(s)+costOfEnergy(s)
-  const overhead=(shared+monthlyWages+extraEnergy)/(s.lines.length+2)-shared/(s.lines.length+1)
-  const profit=bankAmount(costs.net+plan.penalty-months*overhead)
+  // The quoted income already includes any penalty. Only the new hires are missing from payroll.
+  const {transport,upkeep,months,net}=orderCost(projected,lot,plan)
+  const profit=line&&plan.track===line.id?bankAmount(net-months*monthlyWages/(projected.lines.length+1)):0
 
   // Do not pay for equipment with expected receipts or an unused credit line.
   const spending=cost+firstLot+transport+upkeep
   const due=s.month+reserveMonths
   const required=bankAmount(spending+investmentReserve(s,{committed,recurring:monthlyWages+extraEnergy}))
-  return {lot,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
+  return {lot,plan,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
 }
 
 // Match each letter once. An unmatched vacancy uses the plant average.
@@ -107,7 +123,8 @@ function lineHiring(s,crew) {
 
 function parallelBudget(s,product=s.product) {
   const {type,machine,bench,cost}=parallelEquipment(s,product)
-  const crew=nextLineCrew(s,null,product)
+  const cell=plannedLine(s,product)
+  const crew=cell.line?.crew||nextLineCrew(s,null,product)
   const {staff,wages}=lineHiring(s,crew)
   const vacancies=lineJobs.length-staff
   const energy=machine?0:costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
@@ -115,7 +132,7 @@ function parallelBudget(s,product=s.product) {
   const wins=last>0?1+Number(prior>0):0
   const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
   const land=!room&&limit<2000?plotPrice(s):0
-  const budget=parallelReserve(s,cost+land,wages,energy,product)
+  const budget=parallelReserve(s,cost+land,wages,energy,product,cell)
   const market=marketShare(s,budget.lot.product)
   const demand=!budget.lot.spot||market.outside>0||!market.total
   const proof=expansionProof(s,demand)

@@ -451,7 +451,8 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=side?0:smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
+  const handover=side?lineSupplyDays(s,side,pace,inputs.raw):
+    smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
 
   // The feeder can run during the previous dispatch, up to the physical output buffer.
   const overlap=side?0:Math.max(0,(slot.load??0)-start)
@@ -474,7 +475,8 @@ function scheduleLot(s,o,slot) {
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
-  const ramp=finalPallet?Math.max(finish,s.time+(5-truckAge(s))/secondsPerDay):finish
+  const gate=side?sideGateReady(s,o):finalPallet?s.time+(5-truckAge(s))/secondsPerDay:s.time
+  const ramp=Math.max(finish,gate)
   const load=ramp+dispatchTime+(exit?0:pace.load)*(finalPallet?1-s.lift.progress:1)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
@@ -606,8 +608,7 @@ function extendedOrder(o) {
 }
 
 // Keep the estimate at signing. A later change of price or operator cannot rewrite it.
-function signedOrder(s,order) {
-  const {income,net}=orderCost(s,order)
+function signedOrder(s,order,{income,net}=orderCost(s,order)) {
   if(order.lessonId) order={...order,manualSupply:s.time}
   return labelOrder(s,{...order,since:s.time,estimate:{income,cost:income-net}})
 }

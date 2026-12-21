@@ -254,6 +254,47 @@ def check_overlap(page, press, photo, product):
     assert cards.count() == 1 and 'Erika' in cards.first.inner_text()
 
 
+def check_automatic_sales(page, press):
+    # Open the normal sales desk after commissioning. The initial can order must remain on the main line.
+    js = page.evaluate
+    for due, price, empty, profit, accepted in (
+        (0, 3.10, False, -43.40, 0), (9, .50, False, -162.40, 0), (9, 3.10, False, -6.40, 0),
+        (9, 4.54, True, 79.60, 0), (9, 4.54, False, 79.60, 60),
+    ):
+        preview = js("""([due,price,empty])=>{
+            setSpeed(0)
+            panels.replaceChildren()
+            const s=state=startShift(undefined,0,112350)
+            arrangeWorkshop(s,0)
+            s.skills.push(1)
+            s.money=8000
+            for(const job of lineJobs) {
+                Object.assign(s.applicants[0],{job,trait:0})
+                if(!hire(s,0)) throw Error(job)
+            }
+            s.stock[1]=100
+            s.autoBuy=true
+            Object.assign(s.contracts[1],{qty:60,price,due,name:'Probe'})
+            const before=serialize(s),q=parallelBudget(s,1)
+            if(before!==serialize(s)||!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('build')
+            for(let i=0;i<220&&s.remodel;i++) tick(s,.1,false)
+            for(let i=0;i<80;i++) tick(s,.1,false)
+            if(empty) s.money=s.stock[1]=0
+            state=deserialize(serialize(s))
+            updateUI(true)
+            openPanel('product')
+            return [q.profit,q.plan.penalty,q.plan.days]
+        }""", [due, price, empty])
+        assert preview == [profit, 37 if due == 0 else 0, 110], preview
+        press(page.locator('#win-product [data-action=autoOrder]'))
+        assert js('state.autoOrder')
+        js('tick(state,.1,false);updateUI(true)')
+        assert js('[state.job.product,state.lines[0].remaining,state.orderQueue.length]') == [0, accepted, 0]
+        press(page.locator('#win-product .title [data-action=close]'))
+        press(page.locator('#counter'))
+        assert page.locator('#win-order #orderRows article').count() == (2 if accepted else 1)
+
+
 def check(browser, width):
     touch = width < 500
     press = partial(activate, touch=touch)
@@ -266,6 +307,8 @@ def check(browser, width):
         found_company(page, touch=touch)
         js = page.evaluate
         js("setHints('off')")
+        if width in (1366, 360):
+            check_automatic_sales(page, press)
         prepare(page)
         tile = page.locator('#counter')
         book = page.locator('#win-order')

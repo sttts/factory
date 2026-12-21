@@ -62,6 +62,17 @@ function pickupWait(s,cargo) {
   return Math.max(0,5-truckAge(s))+5*Math.floor((units-1)/truckCapacity)
 }
 
+// Packaging can overlap the earlier trips, but the last pickup still needs a free gate.
+function sideGateReady(s,lot) {
+  const shared=boxedGoods(lot)
+  const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckCapacity):0
+  let gate=shared?Math.max(0,5-truckAge(s))+5*(trips-1):0
+  for(const cargo of s.freight||[]) {
+    if(shared===(cargo.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,cargo)+(shared?5:0))
+  }
+  return s.time+gate/secondsPerDay
+}
+
 // Derive the manifest from each lot's actual progress, never from product totals. Any excess stays on the ramp.
 function loadingList(s) {
   const rows=[]

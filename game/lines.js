@@ -591,6 +591,16 @@ function lineReadyAt(s,l,id=s.product) {
     truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
 }
 
+// The operator stops the machine to fetch each cart of blanks. A measured rate includes these walks.
+function lineSupplyDays(s,l,pace,raw) {
+  if(!raw||pace.measured||!l.points?.[0]) return 0
+  const operator=s.workers.find(w=>w.serial===l.crew[0])
+  if(!operator) return 0
+  const distance=flow(mapOf(s),cell(...stockPoint(s)))[cell(...l.points[0])]
+  if(distance===65535) return 0
+  return Math.ceil(raw/cartCapacity)*2*distance/10/walkingPace(operator)/secondsPerDay
+}
+
 // Compare each receiving line with the same units as the order forecast. Use measured rates when available.
 function routePace(s,l,id) {
   if(!l) return productionPace(s,id,forecastLine(s,id))
@@ -645,7 +655,8 @@ function lineChoices(s,o,tails={},issues={},tooling={}) {
     const key=productionRecipe(o.product).family+(l?'-'+id:'')
     const machine=l?lineMachine(s,id):forecastLine(s,o.product).tools[0]
     const setup=routeSetup(s,o,key,machine,tooling)/secondsPerDay
-    const load=start+setup+o.qty*MONTH/pace.rate+pace.load
+    const walks=l?lineSupplyDays(s,l,pace,o.qty):0
+    const load=start+setup+o.qty*MONTH/pace.rate+walks+pace.load
     const free=!busy&&start<=s.time&&!issue&&!l?.service&&!l?.setup&&!s.freight?.some(c=>c.line===id)
     options.push({id,l,pace,issue,start,load,free})
   }
@@ -718,6 +729,14 @@ function startSideOrder(s,l,bid) {
   if(s.autoBuy&&!s.purchase&&!s.job) checkSupplies(s)
 }
 
+// Price the exact line about to start, even when another compatible machine would finish sooner.
+function automaticSideOrder(s,l) {
+  const bid={...automaticOrder(s,l.product),routeLine:l.id}
+  const estimate=orderCost(s,bid)
+  if(estimate.plan.track!==l.id||checkAutomaticSale(s,bid,estimate).issue) return
+  return signedOrder(s,bid,estimate)
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -769,7 +788,9 @@ function operateLines(s,dt) {
         l.state='Kein Auftrag'
         continue
       }
-      startSideOrder(s,l,automaticOrder(s,l.product))
+      const bid=automaticSideOrder(s,l)
+      if(!bid) {l.state='Kein Auftrag';continue}
+      startSideOrder(s,l,bid)
     }
     if(press.tooling!==undefined&&press.tooling!==l.product) {
       l.setup??=productionRecipe(l.product).setup

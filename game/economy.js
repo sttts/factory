@@ -599,13 +599,18 @@ function automaticFollowUp(s,quoteSales=false) {
   if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
   const order=automaticOrder(s,s.product)
   const estimate=orderCost(s.job?{...s,orderQueue:[order]}:s,order)
-  let issue=dockMissing(s,s.product)?'Baudock fehlt':salesIssue(estimate)
+  return checkAutomaticSale(s,order,estimate,quoteSales)
+}
+
+// A side gate can start independently, but it shares the till and the paid stock of all signed lots.
+function checkAutomaticSale(s,order,estimate,quoteSales=false) {
+  let issue=dockMissing(s,order.product)?'Baudock fehlt':salesIssue(estimate)
 
   // Fund a reservation alongside existing commitments without spending an unbilled sale.
   let cashGap=0,shortfall=0
-  if(!issue&&(s.job||!s.accounts.length)) {
+  if(!issue&&(estimate.plan.track||s.job||!s.accounts.length)) {
     const {plan,transport,upkeep}=estimate
-    const committed=s.job?purchaseBudget(s).committed:0
+    const committed=purchaseBudget(s).committed
     const materials=committed+openingInputs(s,order.product,plan)
     const cost={plan,transport,upkeep,materials}
     const low=runway(s,order,cost).minimum
