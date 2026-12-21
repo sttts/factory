@@ -599,7 +599,29 @@ function automaticFollowUp(s,quoteSales=false) {
   if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
   const order=automaticOrder(s,s.product)
   const estimate=orderCost(s.job?{...s,orderQueue:[order]}:s,order)
-  return checkAutomaticSale(s,order,estimate,quoteSales)
+  const next=checkAutomaticSale(s,order,estimate,quoteSales)
+  if(!next.issue||s.job||order.spot||estimate.plan.track) return next
+
+  // Only bridge a real shipment. Older companies can retain the invoice without a settlement history.
+  if(!s.accounts.length&&!s.settlements.rows.length&&!s.lastBill) return next
+  const spot={...marketLot(s,s.product),routeLine:0}
+  if(spot.qty>=order.qty) return next
+
+  // A manual buyer may have supplied exactly the smaller lot suggested by pendingPurchase.
+  if(!next.cashGap) {
+    if(s.autoBuy||!estimate.plan.buy||supervision(s,0,'buying')) return next
+    const preview={...s,autoBuy:true}
+    if(!checkAutomaticSale(preview,order,orderCost(preview,order)).cashGap) return next
+  }
+  const sale=checkAutomaticSale(s,spot,orderCost(s,spot))
+  if(sale.issue||sale.estimate.plan.track) return next
+
+  // The idle line pays wages and power during supply and loading as well as production.
+  const {plan,net}=sale.estimate
+  const extra=Math.max(0,plan.load-s.time-plan.days)
+  const lines=1+s.lines.filter(l=>l.remaining).length
+  const overhead=(payroll(s)+costOfEnergy(s))*extra/(MONTH*lines)
+  return bankAmount(net-overhead)>0?sale:next
 }
 
 // All lines share the till and the paid stock of signed lots. An invoice is cash only on collection.
