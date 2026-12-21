@@ -242,8 +242,13 @@ function pedestrian(c,t,stride,dir,vertical,waiting) {
       line([-8,4,9,4],ink,1)
       for(const x of [-5,6]) rect(x,3,2,3,'#ffde72',ink,.65)
     })
+    const blink=cycle%4.5<.13
     local(0,-57,()=>{
       ctx.rotate(.045*Math.sin(cycle*2))
+      if(ctx.canvas!==world||camera.scale>1.3) return head()
+      cached(['pedestrian',c.look,c.tone,c.hair,c.female,back,blink].join('-'),-19,-21,39,35,head,2)
+    })
+    function head() {
       oval(-2,-1,11,11,hair,ink,1.6)
       if(c.female) oval(-10,1,5,6,hair,ink,1.3)
       if(!back) {
@@ -251,7 +256,7 @@ function pedestrian(c,t,stride,dir,vertical,waiting) {
         oval(12,2,2.7,2.2,skin,ink,1)
         dot(-5,2,3.4,skin,ink,1)
         dot(4,4,2.5,'#db725a91',null)
-        oval(8,-.4,1.25,cycle%4.5<.13?.25:2.1,ink,null)
+        oval(8,-.4,1.25,blink?.25:2.1,ink,null)
         line([5,-4,9,-4.8],hair,1.3)
         if(hat===0) {
           dot(8,-.1,4.2,'#acdedf66',ink,1.1)
@@ -276,6 +281,6 @@ function pedestrian(c,t,stride,dir,vertical,waiting) {
         else oval(8,-6,8.5,2.1,accent,ink,1)
         line([-9,-10,-5,-12,1,-12],'#ffffdaaa',1.45)
       }
-    })
+    }
   })
 }

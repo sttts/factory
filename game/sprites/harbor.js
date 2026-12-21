@@ -83,6 +83,9 @@ function harborSurface(s) {
       const [u,v]=iso(start,24)
       if(projectedInView(u+90,v+35,104,78)) cached('harbor-quay',u-10,v-40,202,150,()=>harborQuay(start),2)
     }
+
+    // Stroke matching ripples together, still below the reeds on this stretch of bank.
+    const strokes=[[],[],[],[]]
     for(let i=0;i<80;i++) {
       const [u,v]=iso(...point(rand()*3.92,.14+8.66*rand()))
       const phase=t*(1.1+rand())+i
@@ -91,7 +94,17 @@ function harborSurface(s) {
       const w=width+2*Math.cos(phase)
       const a=u+4*Math.sin(phase*.64)
       const b=v+1.6*Math.cos(phase)
-      line([a-w,b,a,b+Math.sin(phase),a+w,b-.5],i%4?'#ecffef69':'#10364655',i%3?1.35:2.45)
+      strokes[(i%4?2:0)+(i%3?1:0)].push(a-w,b,a,b+Math.sin(phase),a+w,b-.5)
+    }
+    for(const [style,points] of strokes.entries()) {
+      if(!points.length) continue
+      ctx.beginPath()
+      for(let j=0;j<points.length;j+=6) {
+        ctx.moveTo(points[j],points[j+1])
+        ctx.lineTo(points[j+2],points[j+3])
+        ctx.lineTo(points[j+4],points[j+5])
+      }
+      paint(null,style&2?'#ecffef69':'#10364655',style&1?1.35:2.45)
     }
 
     reedBank(start,south,point,true)

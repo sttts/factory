@@ -1,12 +1,19 @@
 'use strict'
 
 // The original terrain stays identical when switching between new and historic saves.
-function factoryGround(s) {
+function factoryFloor(s) {
   cached('ground',-groundWidth,groundTop,2*groundWidth,groundBottom-groundTop,terrain,1)
   const rear=hallBack(s)
   if(rear) extendedFloor(s,rear)
+}
 
-  // Paint machine outlines at their actual positions, including after a move.
+function factoryGround(s) {
+  factoryFloor(s)
+  machineOutlines(s)
+}
+
+// Keep foundations live while machines move over the same floor.
+function machineOutlines(s) {
   for(const o of [...s.presses,...mainTables(s)]) {
     if(o.removed) continue
     tile(o.x,o.y,0,o.w||2,o.d||2,null,'#fffadc',5)

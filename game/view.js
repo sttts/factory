@@ -80,13 +80,21 @@ const displayModes=[
   {fps:30,ratio:1.75,pixels:1650000},
   {fps:20,ratio:1.25,pixels:610000}
 ]
-const bestMode=compactGraphics?1:0
+
+// Even a four-core desktop can have a fast GPU. Start at 60 and measure actual frame times.
+const bestMode=touchGraphics?1:0
 let mode=bestMode,sceneDirty=true,resizePending=false,reduceEffects=false
-let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0,nextTrial=0
+const retryRateAt=displayModes.map(()=>0)
+let nextPaint=0,lastPaint=0,paintTime=0,samples=0,sampleStart=0
+let mapLevel=0,nextSharpTrial=0,shortestFrame=0,steadyMs=0
 function sizeCanvas() {
   const {width,height}=camera
-  const limit=displayModes[mode]
-  const ratio=Math.min(window.devicePixelRatio||1,limit.ratio,Math.sqrt(limit.pixels/(width*height)),4096/width,4096/height)
+  const limit=displayModes[touchGraphics?mode:bestMode]
+  const full=Math.min(window.devicePixelRatio||1,limit.ratio,Math.sqrt(limit.pixels/(width*height)),4096/width,4096/height)
+
+  // Two smaller desktop steps. Keep at least one source pixel per CSS pixel on high-density screens.
+  const floor=full>1 ? Math.max(1,full*.64) : full*.8
+  const ratio=full+(floor-full)*mapLevel/2
   const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio))
   if(world.width!==w||world.height!==h) {
     world.width=w
@@ -127,42 +135,69 @@ function fit() {
   sizeCanvas()
 }
 
-// Average several seconds of real presentation intervals as well as work on the main thread.
+// Average both main-thread work and the time between completed paints.
 function measurePaint(now,cost) {
   if(!sampleStart||now-lastPaint>500) {
+    if(now-lastPaint>500) steadyMs=0
     sampleStart=now
+    shortestFrame=Infinity
     samples=paintTime=0
   } else {
+    shortestFrame=Math.min(shortestFrame,now-lastPaint)
     samples++
     paintTime+=cost
   }
   lastPaint=now
   const span=now-sampleStart
   if(span<480) return
-  const budget=1000/displayModes[mode].fps
-  const costPerFrame=paintTime/samples
-  const slow=span/samples>budget*1.3
 
-  // Reduce effects under CPU pressure. Only lower the frame rate if frames really arrive late.
-  if((slow||costPerFrame>budget*.9)&&!reduceEffects) {
+  // A steady 50 Hz display has no missing frames. A missed 60 Hz refresh takes two intervals.
+  const budget=mode===0?Math.max(1000/60,Math.min(20,shortestFrame)):1000/displayModes[mode].fps
+  const costPerFrame=paintTime/samples
+  const interval=span/samples
+
+  // Keep the 60 FPS ceiling while the desktop can still present substantially more than 30 FPS.
+  const slow=mode===0?interval>1000/32:interval>budget*1.3
+  const missed=interval>budget*1.1
+
+  // Remove optional effects before reducing the bitmap or the animation rate.
+  if(!reduceEffects&&(slow||mode===0&&missed||costPerFrame>budget*.9)) {
     reduceEffects=true
-    sampleStart=0
+    sampleStart=steadyMs=0
     return
   }
-  if(span<1800||!slow&&mode>bestMode&&span<6500) return
-  if(!slow&&mode===bestMode&&costPerFrame<budget*.6) reduceEffects=false
-  sampleStart=0
-  if(slow&&mode<displayModes.length-1) mode++
-  else if(!slow&&mode>bestMode) {
-    const target=1000/displayModes[mode-1].fps
+  if(mode===0&&mapLevel<2&&missed&&span>=820) {
+    // Give a failed sharpness trial a longer cooldown before the next attempt.
+    if(now<nextSharpTrial) nextSharpTrial=now+30000
+    mapLevel++
+    resizePending=true
+    sampleStart=steadyMs=0
+    return
+  }
 
-    // At native resolution a return to 60 FPS costs no extra pixels. Space out retries on busy GPUs.
-    if(costPerFrame>=target*.42) {
-      if(mode!==1||world.width<Math.floor(camera.width*devicePixelRatio)||costPerFrame>=target||now<nextTrial) return
-      nextTrial=now+30000
-    }
+  // Keep the pressure sample short even during recovery. Several steady windows earn a trial.
+  const delay=mode===0?1000:1800
+  if(span<delay) return
+  sampleStart=0
+  steadyMs=missed?0:steadyMs+span
+  if(!slow&&steadyMs<6500) return
+  const target=mode>bestMode?1000/displayModes[mode-1].fps:0
+  if(slow) {
+    if(mode===displayModes.length-1) return
+    mode++
+  } else if(costPerFrame<target&&now>=retryRateAt[mode-1]) {
+    // Compositing can miss frames even with little CPU work. Limit retries per rate, including on fast CPUs.
     mode--
-  } else return
+    retryRateAt[mode]=now+30000
+  } else if(mode===bestMode&&!missed&&mapLevel&&now>=nextSharpTrial) {
+    // Test a sharper picture even when a steady 60 FPS costs more than 10 ms.
+    mapLevel--
+    nextSharpTrial=now+6500
+  } else {
+    if(!missed&&mode===bestMode&&!mapLevel&&costPerFrame<budget*.6) reduceEffects=false
+    return
+  }
+  steadyMs=0
   resizePending=true
 }
 function reducedDetail() {
@@ -337,8 +372,11 @@ function cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,upset) {
   const angle=phase*Math.PI/6
   at(x,y,0,()=>{
     if(mirror) ctx.scale(face,1)
-    cached(key,-38,-106,82,120,
-      ()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back,false,clearAir,upset),1)
+
+    // The common walking and idle frames don't need the space for tools or raised arms.
+    const draw=()=>person(w.look,0,0,angle/3,facing,pose,angle,.5+.46*Math.sin(angle),0,variant,modern,null,back,false,clearAir,upset)
+    if(mirror) cached(key,-28,-86,56,96,draw,1)
+    else cached(key,-38,-106,82,120,draw,1)
   })
 }
 
@@ -429,6 +467,36 @@ function paintWorker(s,w,index,x,y,bed) {
     signs?activity+'\n'+signs+' · '+airReading(air):activity)
 }
 
+// Reuse the exact projected terrain while the camera rests. Never cache moving equipment or its outlines.
+let lastTerrainView
+function drawTerrain(s,onsite) {
+  const {x,y,scale,width,height}=camera
+  const key=[x,y,scale,width,height,world.width,world.height,hallBack(s),s.eastGate,reduceEffects].join('/')
+  const steady=lastTerrainView===key
+  if(!steady) layers.delete('terrain-view')
+  lastTerrainView=key
+  const view=steady&&layers.get('terrain-view')
+  if(view) {
+    ctx.save()
+    ctx.resetTransform()
+    ctx.drawImage(view,0,0)
+    ctx.restore()
+  } else {
+    regionTerrain()
+    if(onsite) factoryFloor(s)
+
+    // Let a pan or zoom settle before allocating a screen-sized layer from the shared budget.
+    if(steady) {
+      const image=document.createElement('canvas')
+      image.width=world.width
+      image.height=world.height
+      image.getContext('2d',{alpha:false}).drawImage(world,0,0)
+      layers.set('terrain-view',image)
+    }
+  }
+  if(onsite) machineOutlines(s)
+}
+
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
 function drawFactory(s) {
   findFocus(s)
@@ -439,8 +507,7 @@ function drawFactory(s) {
   const sky=factoryWeather(s)
   const halfW=camera.width/(2*camera.scale),halfH=camera.height/(2*camera.scale)
   const near=(width,top,bottom)=>Math.abs(camera.u)<=halfW+width&&camera.v>=top-halfH&&camera.v<=bottom+halfH
-  regionTerrain()
-  if(near(groundWidth,groundTop,groundBottom)) factoryGround(s)
+  drawTerrain(s,near(groundWidth,groundTop,groundBottom))
   seasonalGround(sky)
   drawCountryside(s,enqueue,sky)
   drawRegion(s,enqueue,sky)
@@ -816,6 +883,14 @@ function frame(now) {
     if(running&&!pendingDecision(state)) advanceClock(elapsed)
     else stopScene()
     if(decisionDesk.open&&hasControl&&document.hasFocus()) animateAdmission(state,elapsed)
+
+    // A paused or editable map needs one sharp redraw. Never leave a low-resolution still on screen.
+    if(!running&&(mapLevel||mode!==bestMode||reduceEffects)) {
+      mode=bestMode
+      mapLevel=sampleStart=steadyMs=nextSharpTrial=0
+      reduceEffects=false
+      sceneDirty=resizePending=true
+    }
 
     // Pausing stops the expensive world pass. Receipts still animate on their own canvas.
     const changed=sceneDirty||!running&&(u!==camera.u||v!==camera.v)
