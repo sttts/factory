@@ -276,6 +276,7 @@ Wartung nötig|Service needed|Entretien requis|Serve manutenzione|Revisión nece
 // Additional production lines and deliveries.
 registerLocale(`
 Teile zum Packtisch|Taking parts to packing|Pièces vers l’emballage|Pezzi all’imballaggio|Llevar piezas a embalaje|部品を梱包台へ運ぶ|把零件送到包装台
+Wartet auf Teilewagen|Waiting for a parts cart|En attente d’un chariot|In attesa di un carrello|Esperando un carro de piezas|部品台車待ち|等待零件推车
 Teile abholen|Collecting parts|Collecte de pièces|Ritiro pezzi|Recoger piezas|部品を回収|领取零件
 Teile unterwegs|Parts on the way|Pièces en route|Pezzi in arrivo|Piezas en camino|部品を輸送中|零件运送中
 Lkw unterwegs|Truck en route|Camion en route|Camion in arrivo|Camión en ruta|トラック移動中|卡车在途

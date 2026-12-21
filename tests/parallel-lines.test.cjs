@@ -83,13 +83,15 @@ test('a folded toolbox survives reload and riveting never consumes a second shee
     for(let i=0;i<600&&!resumed.lines[0].parts;i++) tick(resumed)
     if(resumed.lines[0].parts!==1||resumed.stock[1]!==sheets-1) throw Error('legacy charge')
     for(let i=0;i<600&&!s.lines[0].formed;i++) tick(s)
-    const l=s.lines[0],stock=s.stock[1],cost=l.charges.materials
+    const l=s.lines[0],stock=s.stock[1],cost=l.charges.materials,main=s.presses[0].made
     if(!(l.formed&&l.phase>=.5&&cost>0&&lineRawNeed(l)===l.qty-1)) throw Error('fold')
     s=deserialize(serialize(s))
     for(let i=0;i<600&&s.lines[0].formed;i++) tick(s)
-    const finished=s.lines[0]
+
+    // Only the main press can withdraw more sheets while the auxiliary one rivets.
+    const finished=s.lines[0],used=s.presses[0].made-main
     ;[lineToolName(lineMachine(s,l.id).type,1),l.parts,finished.parts,!!finished.formed,
-      s.stock[1]===stock,finished.charges.materials===cost,lineRawNeed(finished)===l.qty-1]
+      s.stock[1]===stock-used,finished.charges.materials===cost,lineRawNeed(finished)===l.qty-1]
   `)
   assert.deepEqual([...result],['Abkantbank → Nietbank',0,1,false,true,true,true])
 })

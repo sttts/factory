@@ -302,6 +302,7 @@ function workCode(status) {
   if(status==='Wartet auf Freigabe') return 'h'
   if(status==='Ausgabe voll'||status==='Wartet auf freien Weg'||status==='Durchgang blockiert') return 'b'
   if(status==='Wartung'||status==='Defekt'||status==='Umbau') return 'm'
+  if(status==='Teile abholen'||status==='Teile unterwegs'||status==='Wartet auf Teilewagen') return 's'
   if(status==='Wartet auf Teile'||status==='Material fehlt'||status==='Wartet auf Lager'||status?.startsWith('Fehlt')) return 's'
   return 'i'
 }
@@ -385,8 +386,9 @@ function logFloorWork(s,at) {
   for(const [i,o] of activeMachines(s).entries()) {
     record(o,o.service?'Wartung':live?activeStations(s)[i]?.state:'',s.posts[i])
   }
-  const moving=s.cart.next||s.cart.handoff||s.cart.transit&&s.waiting<bufferLimit(s,'pack')
-  record(s.cart,!live?'':s.cart.stopped?'Durchgang blockiert':moving?'Unterwegs':
+  const status=cartStatus(s,workers.get(s.posts[2]))
+  record(s.cart,!live?'':s.cart.stopped?'Durchgang blockiert':status!=='Bereit'?status:
+    s.cart.transit&&s.waiting<bufferLimit(s,'pack')?'Unterwegs':
     mainTransit(s)?'Ausgabe voll':'Wartet auf Teile',s.posts[2])
   for(const [i,o] of mainTables(s).entries()) {
     const worker=workers.get(s.posts[i+3])
@@ -657,6 +659,10 @@ function problemPeople(s,r) {
     } else if(o==='plant'||o==='feed') activeMachines(s).forEach(occupied)
     else if(typeof o==='object') {
       stations.add(o)
+
+      // Count only drivers feeding this machine, including a floater called from another line.
+      const to=departments[o.type]?-cell(o.x,o.y):o.lineId??0
+      if(o.type!=='bench') for(const w of s.workers) if(w.agent?.partTo===to) worker(w.serial)
       if(o.lineId) {
         const line=s.lines.find(l=>l.id===o.lineId)
         worker(line.crew[o.type==='bench'?1:0])

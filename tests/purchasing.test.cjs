@@ -12,7 +12,15 @@ test('the 18 tool-box blanks are on the input pallet, not missing or counted twi
     const samples=[]
     for(const n of [18,13,8]) {
       for(let i=0;i<20000&&s.stock[1]!==n;i++) tick(s,step/secondsPerDay)
-      if(n===18) s=deserialize(serialize(s))
+      if(n===18) {
+        s=deserialize(serialize(s))
+
+        // The last delivery can still be on the way from storage. Check both sides of that handover.
+        if(s.stock[1]!==n) throw Error('Missing stock after reload')
+        const {yard,machines}=stockLocations(s,purchaseSummary(s).stock)
+        if(yard+machines!==n) throw Error('Incorrect stock in transit')
+        for(let i=0;i<600&&s.feeder.qty<n&&s.stock[1]===n;i++) tick(s,step/secondsPerDay)
+      }
       const before=serialize(s)
       const {stock}=purchaseSummary(s)
       const {yard,machines,inbound}=stockLocations(s,stock)

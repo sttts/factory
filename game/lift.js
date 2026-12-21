@@ -31,6 +31,11 @@ function liftOverlap(p,b,margin=0) {
   return overlaps(-.12,.86,.52)||overlaps(-1.39,.43,p.loaded?.42:.29)
 }
 
+// The cab reaches the next row of tiles, even on the straight part of the aisle.
+function inLiftLane([x,y]) {
+  return x>=3&&Math.abs(y+.5-liftLane)<1
+}
+
 // Leave space for the swinging load along the south side of the forklift lane.
 function railOffset(o) {
   return o.type==='fence'&&!o.rot&&o.y===11?.25:0

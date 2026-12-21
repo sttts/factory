@@ -175,15 +175,18 @@ test('an upgraded edging saw moves during a wardrobe order and returns to timber
     const benchId=bench().assetId
     for(const product of [24,9]) selectOrder(s,{...marketLot(s,product),qty:12})
     resume()
+    // The operator can oil the idle saw while the cart is still delivering the last bundles.
+    until(()=>saw().made===72)
+    const atStop=saw().health
+    until(()=>employee(s,0).pastime==='care')
+    if(saw().health!==atStop) throw Error('Oiled before care')
     until(()=>s.deliveries===1)
-    const lots=[s.lastBill.product,s.lastBill.qty],atDelivery=saw().health
+    const lots=[s.lastBill.product,s.lastBill.qty]
     if(saw().made!==72||saw().x!==1||saw().y!==3||bench().health!==100) throw Error('Wrong timber line')
 
-    // The operator oils the idle saw between lots. Measure wear from the actual change of tooling.
-    if(employee(s,0).pastime!=='care') throw Error('Saw not under care')
     until(()=>s.job?.product===24)
     const health=saw().health
-    if(health!==atDelivery+.6||saw().made!==72) throw Error('Unexpected change between lots')
+    if(health!==atStop+.6||saw().made!==72) throw Error('Unexpected change between lots')
 
     // Rebind the active bench across a real remodel and a mid-move reload.
     until(()=>s.job?.product===24&&activeStations(s)[0].made>0)

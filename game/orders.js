@@ -78,7 +78,8 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   }
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const load=9/(s.liftSpeed||1)/secondsPerDay
-  const cart=transportShare(s,0,id)*6/(trip+6*.9)
+  const supply=partTravel(s,id,pickup||feederPoint(s))
+  const cart=transportShare(s,0,id)*6/(trip+6*(.9+supply))
   return {feed,cart:cart*MONTH,pack,lift:palletUnits*MONTH/load,load}
 }
 

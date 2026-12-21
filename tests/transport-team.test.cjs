@@ -122,6 +122,45 @@ test('two actual side-line trips reserve separate loads, survive reload and fini
   assert.deepEqual([...flags],[true,true,60,0,0])
 })
 
+test('a surplus driver waiting after the side lot never blocks the main forklift lane',()=>{
+  const flags=model(side+`
+    s.applicants.push({...s.workers.at(-1),serial:s.serial++})
+    if(!hire(s,0)) throw Error('Missing second driver')
+    fixed()
+    const serial=s.workers.at(-1).serial
+    let restored=false,rested=false
+    for(let i=0;i<4200&&s.totalSales<180;i++) {
+      tick(s,.1,false)
+      if(s.lines[0].done!==60) continue
+      const w=s.workers.find(w=>w.serial===serial)
+      if(!w.pastime||!atStation(w.agent)) continue
+      if(!safeWaitingSpot(w.agent.x,w.agent.y)) throw Error('Waiting inside the aisle')
+      if(!restored) {
+        s=deserialize(serialize(s))
+        restored=true
+      } else rested=true
+    }
+    ;[restored,rested,s.delivered,s.lines[0].done,s.totalSales]
+  `)
+  assert.deepEqual([...flags],[true,true,120,60,180])
+})
+
+test('an idle driver already in the braking path steps aside before the forklift moves',()=>{
+  const flags=model(`
+    const s=startShift(),m=mapOf(s)
+    s.liftSpeed=1
+    s.lift={progress:.06,handling:true,targetDock:0,load:0}
+    const a={x:9,y:11,targetX:9,targetY:11,activity:'idle',dx:0,dy:0,frac:0,wait:0,distance:0}
+    const w={serial:12,job:'Transport',agent:a,post:-1}
+    m.roster=[w]
+    m.lift=liftPosition(s)
+    const waited=advanceLift(s,.2)===s.lift.progress&&s.lift.blocked
+    for(let i=0;i<60;i++) walk(s,w,m,step/secondsPerDay)
+    ;[waited,a.y,atStation(a),advanceLift(s,.2)>s.lift.progress]
+  `)
+  assert.deepEqual([...flags],[true,12,true,true])
+})
+
 test('a legacy single-handler save hands its original load to the same worker exactly once',()=>{
   const flags=model(side+`
     fixed()

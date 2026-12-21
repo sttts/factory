@@ -195,8 +195,7 @@ function processReady(s,p,needsStock,id=s.product,to) {
   if(to!==undefined) for(const type of partLists[id]) {
     const b=inputLoad(s,to,type)
     if(b?!readyQty(b):freeKits(s,componentFor(id,type))||freeParts(s,type)) {
-      const porter=to?s.workers.find(w=>w.serial===p.crew[0]):employee(s,5)
-      p.state=porter?.agent?.activity==='blockedParts'?'Wartet auf freien Weg':b?.carrying&&porter?'Teile unterwegs':'Wartet auf Lager'
+      p.state=partWait(s,to,type)
       return false
     }
   }
@@ -239,7 +238,7 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
 }
 
 function departmentWorker(w) {
-  return !w.lineId&&(!w.assignment||w.assignment.lines?.includes(0))&&!['Forschung','Instandhaltung'].includes(w.job)
+  return shiftTrade(w)!=='Transport'&&!w.lineId&&(!w.assignment||w.assignment.lines?.includes(0))&&!['Forschung','Instandhaltung'].includes(w.job)
 }
 function assignDepartments(s,m) {
   const machines=s.objects.filter(o=>departments[o.type])
@@ -281,7 +280,10 @@ function departmentStatus(s,o,w) {
   if(!atWork(w,'work')) return 'Bedienung unterwegs'
   if(s.incident||s.strike||s.fumes>90) return 'Stillstand'
   if((s.network.parts[o.type]||0)>=partsTarget(s,o.type)) return useJit(s)?'Wartet auf Abruf':'Fach voll'
-  if(input&&!readyQty(inputLoad(s,-cell(o.x,o.y),input))) return freeParts(s,input)?'Wartet auf Lager':'Fehlt · '+departments[input][3]
+  if(input) {
+    const to=-cell(o.x,o.y),bin=inputLoad(s,to,input)
+    if(!readyQty(bin)) return bin||freeParts(s,input)?partWait(s,to,input):'Fehlt · '+departments[input][3]
+  }
   if(s.money<fee) return 'Betriebsmittel fehlen'
   return o.health<=0?'Wartung nötig':'Läuft'
 }

@@ -487,11 +487,11 @@ function sampleProduction(s,dt) {
 
   // Two carts with one working are at half capacity. Ignore trips for other lines.
   const driver=employee(s,2)
-  let carts=driver&&!driver.lineId?1:0
-  let moving=carts&&(s.cart.next||s.cart.handoff)?1:0
-  for(const w of mapOf(s).handlers||[]) if(w.lineId===0&&w.post<0&&personalCart(w)) {
+  let carts=0,moving=0
+  for(const w of mapOf(s).handlers||[]) {
+    if(cartLine(w)!==0||w!==driver&&!personalCart(w)) continue
     carts++
-    if(w.handoff||!atStation(w.agent)) moving++
+    if(personalCart(w)?w.handoff||!atStation(w.agent):s.cart.next||s.cart.handoff) moving++
   }
   sampleOccupancy(gauge.cart,open&&carts?moving/carts:0,dt)
   const packing=open&&s.waiting&&s.packSpeed>0&&canPack(s)
@@ -524,6 +524,7 @@ const idleTasks={
 function hasWork(s,w,machine) {
   const a=w.agent
   if(evacuation(s)||!w.onDuty) return true
+  if(a?.partTo!=null) return true
   if(w.lineId===0&&w.station===2) return !!(driverLoad(s,w)||w.pickup)
   if(!w.lineId&&w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
   if(w.post===7) return !!(s.lift.progress||s.lift.load||s.atLift>=6)

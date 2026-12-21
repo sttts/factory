@@ -293,8 +293,14 @@ function planBreak(s,m) {
     s.meeting=null
     return
   }
-  // A local delivery takes precedence over a chat when the last input bin is empty.
-  if(s.job&&s.product&&partLists[s.product].some(type=>!inputLoad(s,0,type)&&
+
+  // Yield the doorway when the same cart must also feed a starved upstream shop.
+  const upstream=s.cart.stopped&&s.job&&toolChains[s.product].some(type=>{
+    const input=departments[type][5]
+    return input&&freeParts(s,input)>=2&&m.roster.some(w=>w.department?.type===type&&
+      !inputLoad(s,w.department.receiver,input))
+  })
+  if(upstream||s.job&&s.product&&partLists[s.product].some(type=>!inputLoad(s,0,type)&&
       (freeParts(s,type)||freeKits(s,componentFor(s.product,type))))) {
     s.meeting=null
     s.nextMeeting=now+12
@@ -389,15 +395,16 @@ function encounters(s,workers) {
 // A crossing worker has priority. Keep the actual near miss for the safety report.
 function crossing(s,vehicle=liftPosition(s),ahead) {
   crossingPass(s,vehicle)
-  for(const w of mapOf(s).roster||[]) {
+  const m=mapOf(s)
+  m.liftBlocker=null
+  for(const w of m.roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
     const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
-    if(!liftOverlap(vehicle,body,.08)) {
-      if(ahead&&liftOverlap(ahead,body,.08)) return body
-      continue
-    }
-    if(s.lift.crossing!==w.serial) {
+    const close=liftOverlap(vehicle,body,.08)
+    if(!close&&!(ahead&&liftOverlap(ahead,body,.08))) continue
+    m.liftBlocker=w.serial
+    if(close&&s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
       noteCrossing(s,body,w)

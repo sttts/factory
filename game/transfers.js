@@ -61,6 +61,9 @@ function releaseInputs(s,to) {
 function partLabel(b) {
   return b.type==='blank'?products[b.product].material:b.type===null?products[b.product].name:departments[b.type][3]
 }
+function partCargoLabel(b) {
+  return (b.parked?'Wartet auf Abholung':'Unterwegs')+' · '+b.carrying+' × '+partLabel(b)
+}
 function inputLoad(s,to,type) {
   return s.partLoads?.find(b=>b.to===to&&(b.slot||b.type)===type)
 }
@@ -110,80 +113,224 @@ function collectionPoint(s,m,type,available,drop,agent) {
   return best
 }
 
-// The receiving operator collects a small batch. The storekeeper supplies both
-// main presses. Stock is claimed only when a worker physically reaches it.
-function partsRun(s,w,m) {
-  const a=w.agent
-  if(!a||s.incident||s.strike) return
-  let to,drop,product,wanted,types
-  if(w.post===5&&s.job&&s.product) {
-    to=0
-    product=s.product
-    drop=feederPoint(s)
-    wanted=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
-    types=partLists[product]
-  } else if(w.station===0&&w.lineId) {
-    const l=s.lines.find(line=>line.id===w.lineId)
+// Nominal cart time per finished unit. Measured line rates already include these trips.
+// Count only physical sources, including upstream shops and locally stored kits.
+function partTravel(s,id,drop) {
+  let distance=0
+  const visit=(type,dest,kit)=>{
+    const shelf=freeKits(s,kit)>0
+    const sources=shelf?[]:s.objects.filter(o=>o.type===type&&(o.output||!o.stopped&&o.health>0))
+    if(!sources.length&&!shelf&&!freeParts(s,type)) return
+    const [x,y]=dest
+    const length=([a,b])=>Math.abs(x-a)+Math.abs(y-b)
+    const source=sources.sort((a,b)=>length([a.x,a.y])-length([b.x,b.y]))[0]
+    const point=source?[source.x,source.y]:stockPoint(s)
+    distance+=length(point)
+    if(source&&departments[type][5]) visit(departments[type][5],point)
+  }
+  for(const type of partLists[id]) visit(type,drop,componentFor(id,type))
+  return 2*distance/(cartCapacity*1.88*secondsPerDay)
+}
 
-    // Finish the clamped part before leaving the station to replenish the next batch.
-    if(!l?.remaining||l.formed||!l.points[0]||l.buildUntil>s.time) return
-    to=l.id
-    product=l.product
-    drop=l.points[0]
-    wanted=lineRawNeed(l)
-    types=['blank',...partLists[product]]
-  } else if(w.department) {
-    const {type,spot,receiver}=w.department
+// A department can supply several products. Its drivers belong to the lines that use its output.
+function partDestinations(s,m) {
+  const routes=[]
+  const main={id:0,product:s.product}
+  if(s.job&&partLists[s.product].length) {
+    const wanted=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
+    routes.push({to:0,drop:feederPoint(s),wanted,types:partLists[s.product],lines:[main],helper:s.posts[5]})
+  }
+  for(const l of s.lines) {
+    if(!l.remaining||!sideStationsReady(s,l)) continue
+    routes.push({to:l.id,drop:l.points[0],wanted:lineRawNeed(l),types:['blank',...partLists[l.product]],lines:[l],helper:l.crew[0]})
+  }
+  if(s.departments) for(const w of m.roster) if(w.department) {
+    const {receiver:to,spot:drop,type}=w.department
     const input=departments[type][5]
-    if(!input) return
-    to=receiver
-    drop=spot
-    wanted=partsTarget(s,type)-(s.network.parts[type]||0)
-    types=[input]
-  } else return
+    if(!input) continue
+    const lines=routes.filter(r=>r.to>=0&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
+    if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
+    const wanted=partsTarget(s,type)-(s.network.parts[type]||0)
+    routes.push({to,drop,wanted,types:[input],lines,helper:w.serial})
+  }
+  return routes
+}
 
+// Count each reserved bin once, including the stock already travelling in a cart.
+function partBatch(s,route,slot) {
+  const {to,wanted}=route
+  const product=to<0?undefined:route.lines[0].product
+  const bin=inputLoad(s,to,slot)
+  const need=slot==='blank'?wanted-substitutesOnHand(s,product,to):wanted
+  if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refillAt)) return
+  const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
+  const kits=freeKits(s,kit)
+  const type=kits?null:slot
+  const available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  if(available<=0||bin&&bin.type!==type) return
+  const id=kits?kit:slot==='blank'?product:undefined
+  const load=bin||{to,type,product:id,qty:0}
+  if(type===null) load.slot=slot
+  return {load,available,need}
+}
+
+// Check the path before dispatch. An unreachable bin must not occupy the only shared cart.
+function partPathOpen(s,m,drop,batch,bin,owner) {
+  const [x,y]=drop
+  if(!m.costs[cell(x,y)]) return false
+  if(batch) return !!collectionPoint(s,m,batch.load.type,batch.available,drop,{x,y})
+  const from=bin.parked?nearGoal(m,bin.parked):owner?.agent&&[owner.agent.x,owner.agent.y]
+  return !from||flow(m,cell(x,y))[cell(...from)]!==65535
+}
+
+// Match one worker to each destination and input. A busy driver is still assigned to the line.
+function planParts(s,m) {
+  const jobs=m.partJobs=new Map()
+  m.partQueue=null
+  if(s.incident||evacuation(s)||!s.departments&&!s.lines.length&&!partLists[s.product].length&&!s.partLoads?.length) return
+  const routes=partDestinations(s,m)
+  const active=new Map(m.roster.map(w=>[w.serial,w]))
+  const calls=[]
+  for(const route of routes) {
+    const {to,lines,helper}=route
+    const drivers=m.handlers.filter(w=>lines.some(l=>coversLine(w,l.id,l.product)))
+    const backup=active.get(helper)
+    for(const slot of route.types) {
+
+      // Raw stock still belongs to the feeding operation. Parts and kits use the transport team.
+      const team=slot==='blank'?[]:drivers
+      const b=inputLoad(s,to,slot)
+      const batch=b?.carrying?null:partBatch(s,route,slot)
+      if(!b?.carrying&&!batch) continue
+      const owner=b?.carrying&&active.get(b.worker)
+
+      // Retain the reason at the machine while the driver handles reachable trips.
+      const blocked=partPathOpen(s,m,route.drop,batch,b,owner)?null:batch?.load||b
+      const call={route,slot,team,backup,blocked}
+      if(blocked) (m.partQueue??=new Map()).set(to+':'+slot,'Wartet auf freien Weg')
+      if(owner&&!blocked&&(owner===backup||shiftTrade(owner)==='Transport'&&!driverLoad(s,owner))) jobs.set(owner.serial,call)
+      else calls.push(call)
+    }
+  }
+
+  // The receiving machine may have stopped, moved or lost its operator since pickup.
+  // Leave the load where the driver stood before assigning the cart to another trip.
+  for(const b of s.partLoads||[]) {
+    if(!b.carrying||b.parked||jobs.has(b.worker)) continue
+    const owner=active.get(b.worker)
+    if(owner) parkPartTrip(s,owner)
+  }
+
+  // Keep pickups in progress. Supply empty inputs before topping up a bin with working stock.
+  const rank=({route,slot,blocked})=>{
+    if(blocked) return Infinity
+    const b=inputLoad(s,route.to,slot)
+    return b?.carrying?-1:readyQty(b)
+  }
+  calls.sort((a,b)=>rank(a)-rank(b))
+  for(const call of calls) {
+    const {route,slot,team,backup,blocked}=call
+    const continuing=w=>!blocked&&w.agent?.partTo===route.to&&w.agent.partSlot===slot
+    const free=w=>!jobs.has(w.serial)&&!(w.breakEnd>s.time||w.entryAt>s.time)
+
+    // An empty return trip can turn towards a shelf at the next tile.
+    const returning=w=>w.post===2&&!w.lineId&&s.cart.next&&!s.cart.load&&!s.cart.pickup
+    const drivers=team.filter(w=>free(w)&&(!onLineTrip(s,w)||!blocked&&returning(w)))
+    const driver=drivers.find(continuing)||drivers.find(w=>{
+      if(s.job&&(w.post===2||blocked&&w.lineId===0)) {
+        if(s.cart.parked?.length||cartBatch(s)) return false
+        if(cartStock(s)&&route.to<0&&activeStations(s)[0].state==='Läuft') return false
+      }
+      return !s.lines.some(l=>(l.crew[2]===w.serial||blocked&&w.lineId===l.id)&&sideDemand(s,l,2))
+    })
+    if(driver) jobs.set(driver.serial,call)
+    else if(team.length) {
+      if(!blocked) (m.partQueue??=new Map()).set(route.to+':'+slot,'Wartet auf Teilewagen')
+    } else if(backup&&free(backup)) {
+      if(!route.to&&(s.meeting||s.restock||!s.feeder.qty&&!substitutesOnHand(s,s.product,0)&&availableBlanks(s,s.product))) continue
+      if(route.to>0&&(backup.lineId!==route.to||route.lines[0].formed)) continue
+      jobs.set(backup.serial,call)
+    }
+  }
+}
+
+function partTrip(s,w) {
+  return s.partLoads?.find(b=>b.worker===w.serial&&!b.parked)
+}
+
+// The reason belongs to the actual trip, even when the recipient never left the machine.
+function partWait(s,to,slot) {
+  const m=mapOf(s),reason=m.partQueue?.get(to+':'+slot)
+  const carrier=m.roster?.find(w=>w.agent?.partTo===to&&w.agent.partSlot===slot)
+  if(reason==='Wartet auf freien Weg'||carrier?.agent.activity==='blockedParts') return 'Wartet auf freien Weg'
+  const bin=inputLoad(s,to,slot)
+  if(bin?.parked) return 'Wartet auf Abholung'
+  if(bin?.carrying) return 'Teile unterwegs'
+  if(carrier) return 'Teile abholen'
+  return reason||'Wartet auf Lager'
+}
+function cartLine(w) {
+  return w.agent?.partLine??w.lineId??(w.post===2?0:null)
+}
+
+// A shift change leaves the consignment at the last accessible tile until another cart arrives.
+function parkPartTrip(s,w) {
+  const b=partTrip(s,w)
+  if(!b||!w.agent) return
+  b.parked=[w.agent.x,w.agent.y]
+  delete b.worker
+}
+
+// Recheck availability on arrival. Walking to a shelf neither reserves stock nor debits it.
+function partsRun(s,w,m) {
+  const call=m.partJobs?.get(w.serial)
+  if(!call||s.incident||s.strike) return
+  const a=w.agent,{route,slot}=call
+  const {to,drop}=route
+  const line=route.lines.find(l=>coversLine(w,l.id,l.product))||route.lines[0]
   const here=([x,y])=>a.x===x&&a.y===y&&!a.dx&&!a.dy
-  const goal=([x,y],task,action,cargo)=>({x,y,task,action,cargo,face:a.face})
+  const goal=([x,y],task,action,cargo)=>({x,y,task,action,cargo,face:a.face,partTo:to,partSlot:slot,partLine:line.id})
+  const blocked=b=>goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts',b.carrying&&!b.parked?'trolley':undefined)
   const deliver=b=>{
     b.worker=w.serial
     return goal(drop,partLabel(b)+' × '+b.carrying+' · '+loadDestination(s,to),'moveParts','trolley')
   }
-  const moving=s.partLoads?.find(b=>b.to===to&&b.worker!=null)
-  if(moving) {
-    if(!m.costs[cell(...drop)]||flow(m,cell(...drop))[cell(a.x,a.y)]===65535) {
-      return goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(moving),'blockedParts','trolley')
+  // Hand a batch across the last tile instead of driving through the machine operator.
+  const alongside=([x,y])=>!a.dx&&!a.dy&&Math.abs(a.x-x)+Math.abs(a.y-y)===1
+  const moving=inputLoad(s,to,slot)
+  if(call.blocked) return blocked(call.blocked)
+  if(moving?.carrying) {
+    if(moving.parked) {
+      const spot=nearGoal(m,moving.parked)
+      if(flow(m,cell(...spot))[cell(a.x,a.y)]===65535) return blocked(moving)
+      if(!here(spot)) return goal(spot,'Teile abholen · '+partLabel(moving),'getParts')
+      delete moving.parked
+      moving.worker=w.serial
     }
-    if(!here(drop)) return deliver(moving)
+    if(!m.costs[cell(...drop)]||flow(m,cell(...drop))[cell(a.x,a.y)]===65535) return blocked(moving)
+    if(!here(drop)&&!(shiftTrade(w)==='Transport'&&alongside(drop))) return deliver(moving)
+
+    // The main handler brings the same empty cart back from the delivery point.
+    if(w.post===2&&!w.lineId&&!s.cart.load&&!s.cart.next) {
+      s.cart.x=a.x
+      s.cart.y=a.y
+    }
     delete moving.worker
     delete moving.carrying
     return
   }
-  if(wanted<=0||w.breakEnd>s.time||to===0&&(s.meeting||s.restock)) return
-  const substitutes=to<0?0:substitutesOnHand(s,product,to)
-  if(!to&&!s.feeder.qty&&!substitutes&&availableBlanks(s,product)) return
-  for(const slot of types) {
-    const bin=inputLoad(s,to,slot)
-    const need=slot==='blank'?wanted-substitutes:wanted
-    if(need<=0||bin&&(to<0||bin.qty>=need||bin.qty>refillAt)) continue
-    const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
-    const kits=freeKits(s,kit)
-    const type=kits?null:slot
-    const available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
-    if(!available||bin&&bin.type!==type) continue
-    const id=kits?kit:slot==='blank'?product:undefined
-    const pickup=collectionPoint(s,m,type,available,drop,a)
-    const b=bin||{to,type,product:id,qty:0}
-    if(type===null) b.slot=slot
-    if(!pickup||flow(m,cell(...pickup.point))[cell(a.x,a.y)]===65535) {
-      return goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts')
-    }
-    if(!here(pickup.point)) return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
-    b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
-    b.qty+=b.carrying
-    if(pickup.machine) pickup.machine.output-=b.carrying
-    if(!bin) s.partLoads.push(b)
-    return deliver(b)
-  }
+  const batch=partBatch(s,route,slot)
+  if(!batch) return
+  const {load:b,available,need}=batch
+  const pickup=collectionPoint(s,m,b.type,available,drop,a)
+  if(!pickup||flow(m,cell(...pickup.point))[cell(a.x,a.y)]===65535) return blocked(b)
+  if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
+    return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
+  b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
+  b.qty+=b.carrying
+  if(pickup.machine) pickup.machine.output-=b.carrying
+  if(!moving) s.partLoads.push(b)
+  return deliver(b)
 }
 
 function loadDestination(s,to) {
@@ -221,9 +368,14 @@ function validateLoads(s,fail,legacy=false) {
     const key=b.to+':'+slot
     if(seen.has(key)) fail()
     seen.add(key)
-    if(b.worker!=null) {
-      if(!Number.isSafeInteger(b.worker)||moving.has(b.to)||!Number.isInteger(b.carrying)||b.carrying<1||b.carrying>Math.min(cartCapacity,b.qty)) fail()
-      moving.add(b.to)
+    if(b.worker!=null||b.parked!==undefined) {
+      if(!Number.isInteger(b.carrying)||b.carrying<1||b.carrying>Math.min(cartCapacity,b.qty)) fail()
+      if(b.parked!==undefined) {
+        if(b.worker!=null||!Array.isArray(b.parked)||b.parked.length!==2||!b.parked.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<32)) fail()
+      } else {
+        if(!Number.isSafeInteger(b.worker)||moving.has(b.worker)) fail()
+        moving.add(b.worker)
+      }
     } else if(b.carrying!==undefined) fail()
     const product=!b.to?s.product:s.lines.find(l=>l.id===b.to)?.product
     if(b.to<0) {

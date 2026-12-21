@@ -94,7 +94,7 @@ function stationData(s,o) {
     status=!line.packed?'Wartet auf Teile':w?.lineId===line.id&&atStation(w.agent)?'Läuft':'Bedienung unterwegs'
   } else if(['Bedienung fehlt','Wartet auf Personal'].includes(status)) status='Bedienung unterwegs'
   else if(health!==null&&health<=0) status=part?'Wartung nötig':'Defekt'
-  else if(cart) status=blocked?.[1]||(o.next||o.handoff?'Unterwegs':'Bereit')
+  else if(cart) status=blocked?.[1]||cartStatus(s,crew.worker)
   else if(o.fixture||reliefTable(o)) status=blocked?.[0]==='lift'?blocked[1]:!s.waiting?'Wartet auf Teile':
     atWork(crew.worker,o.fixture?'pack':'assist')?'Läuft':'Bedienung unterwegs'
 
@@ -102,6 +102,11 @@ function stationData(s,o) {
   const data={o,idle,main,part,type,line,cart,crew,press,drive,name,product,output,usage,health,status}
   explainStation(s,data,blocked)
   return data
+}
+
+function cartStatus(s,driver) {
+  if(driver?.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
+  return s.cart.next||s.cart.handoff||driver?.agent?.partTo!=null?'Unterwegs':'Bereit'
 }
 
 function explainStation(s,d,blocked) {

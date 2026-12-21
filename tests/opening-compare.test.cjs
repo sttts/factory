@@ -86,8 +86,10 @@ test('all twelve workshops can ship 24 in December and resume while the second t
       s=deserialize(serialize(s))
       for(let i=0;i<60;i++) tick(s,step/secondsPerDay,true)
       check(shippingPosition(s).y>atBay.y&&truckCargo(s,shippingPosition(s).departure).n===24,'departure')
-      for(let i=0;i<180;i++) tick(s,step/secondsPerDay,true)
+      // Measure four seconds of manoeuvring. Traffic may hold the truck at the gate.
+      for(let i=0;i<600&&truckAge(s)<4;i++) tick(s,step/secondsPerDay,true)
       const incoming=shippingPosition(s)
+      check(incoming.departure>=4&&incoming.departure<4.02,'manoeuvre')
       const replacement=truckCargo(s,incoming.departure)
       check(incoming.departure>2.5&&replacement.total===48&&replacement.n===0&&s.job.qty-s.delivered===qty-24,'replacement truck')
       s=deserialize(serialize(s))

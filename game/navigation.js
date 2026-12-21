@@ -154,13 +154,13 @@ function staffGoal(s,w,m) {
     return target(x,y,'Streik','talk',x%2?1:-1)
   }
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
+  const transfer=partsRun(s,w,m)
+  if(transfer) return transfer
   if(!w.lineId&&(w.post===2||w.post===7)) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
   if(w.lineId===0&&w.station===2&&(driverLoad(s,w)||w.pickup))
     return target(...cartTarget(s,w),driverLoad(s,w)?'Teile zum Packtisch':'Teile abholen')
   const briefing=s.briefings?.current
   if(briefing?.serial===w.serial&&!briefing.remote) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
-  const transfer=partsRun(s,w,m)
-  if(transfer) return transfer
   if(s.meeting&&(serial===5||serial===6)) return taskGoal(meetingGoal(s,serial),serial===5?1:-1)
 
   // Finish deliveries before leaving the station for a break.
@@ -226,7 +226,7 @@ function staffGoal(s,w,m) {
   const [u,v]=reliefPosition(m,x,y,w.slot)
   if(w.job==='Verpackung'&&s.waiting>=4) return target(u,v,'Hilft beim Packen','assist')
   if(w.job==='Instandhaltung'&&s.presses.some(p=>p.health<40)) return target(u,v,'Lagergeräusch prüfen','work')
-  if(w.pastime&&w.agent?.activity==='idle') return target(w.agent.x,w.agent.y,task,'idle',w.agent.face)
+  if(w.pastime&&w.agent?.activity==='idle'&&safeWaitingSpot(w.agent.x,w.agent.y)) return target(w.agent.x,w.agent.y,task,'idle',w.agent.face)
   return target(u,v,task,'idle',u>x?-1:1)
 }
 
@@ -236,6 +236,7 @@ function personalCart(w) {
   if(!a||w.post===7) return false
 
   // After a walkout the cart is still parked in the hall. Only a line change brings it back.
+  if(a.partTo!=null) return shiftTrade(w)==='Transport'
   if(a.activity==='board') return w.post===2&&a.cargo==='trolley'
   return a.activity==='idle'&&w.station===2&&w.lineId!=null
 }
@@ -255,6 +256,15 @@ function setTask(s,w,m) {
   a.targetX=x
   a.targetY=y
   a.activity=target.action
+  if(target.partTo!=null) {
+    a.partTo=target.partTo
+    a.partSlot=target.partSlot
+    a.partLine=target.partLine
+  } else if(a.partTo!=null) {
+    delete a.partTo
+    delete a.partSlot
+    delete a.partLine
+  }
   const cargo=personalCart(w)?'trolley':target.cargo
   if(cargo) a.cargo=cargo
   else delete a.cargo
@@ -316,6 +326,15 @@ function initAgent(s,w,m) {
   const exit=w.post===2||w.post===7?driverStep(s,w,m):null
   const [x,y]=w.entryAt?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
   w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
+
+  // Finish the current step when an empty trolley changes course, preserving its exact position.
+  if(w.post===2&&!w.lineId&&s.cart.next&&m.partJobs?.has(w.serial)) {
+    const {x,y,next:[u,v]}=s.cart,dx=Math.sign(u-x),dy=Math.sign(v-y)
+    Object.assign(w.agent,{x:u-dx,y:v-dy,dx,dy,frac:1-Math.hypot(u-x,v-y)})
+    s.cart.x=u
+    s.cart.y=v
+    s.cart.next=null
+  }
   setTask(s,w,m)
 }
 
@@ -326,12 +345,12 @@ function walkerBody(a,x=a.x,y=a.y) {
 }
 
 // A stopped forklift may leave no forward route. Back out sideways, even along the last detour.
-function clearLiftLane(a,m) {
+function clearLiftLane(a,m,blocking=false) {
   const p=m.lift
   const body=walkerBody(a)
 
   // Include the driver's braking distance while backing away from the pallet.
-  if(!liftOverlap(p,body,1.3)) return
+  if(!blocking&&!liftOverlap(p,body,1.3)) return
   const c=Math.cos(p.angle),v=Math.sin(p.angle)
   const offset=(body.y-p.y)*c-(body.x-p.x)*v
   for(const [x,y] of cardinal) {
@@ -341,7 +360,7 @@ function clearLiftLane(a,m) {
   }
 }
 
-function nextTile(a,m) {
+function nextTile(a,m,handler=false) {
   const dest=cell(a.targetX,a.targetY)
   const field=flow(m,dest)
   const from=cell(a.x,a.y)
@@ -360,7 +379,7 @@ function nextTile(a,m) {
     // At a jam allow a sideways step, then finish the detour before trying another.
     const side=field[i]>=field[from]
     if(side&&(a.wait<.35||a.detour||i===a.previous||m.busy[i])) continue
-    if(m.busy[i]&&a.wait<1.3) continue
+    if(m.busy[i]&&a.wait<(handler?.15:1.3)) continue
     const weight=field[i]+m.costs[i]+m.busy[i]*16+(i===a.previous?22:0)
     if (weight<score) {
       best=[x,y]
@@ -375,12 +394,19 @@ function nextTile(a,m) {
 function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
+    let next
     if(a.x===a.targetX&&a.y===a.targetY) {
-      if(a.cargo!=='trolley') a.face=a.lookAt
-      a.wait=0
-      return
-    }
-    const next=nextTile(a,m)||(m.lift&&s.lift.blocked&&a.wait>=.6&&clearLiftLane(a,m))
+      // An idle worker may be standing on a new detour or an old save's waiting spot.
+      if(m.lift&&s.lift.blocked&&m.liftBlocker===w.serial&&a.activity==='idle'&&!driverLoad(s,w)) next=clearLiftLane(a,m,true)
+      if(!next) {
+        if(a.cargo!=='trolley') a.face=a.lookAt
+        a.wait=0
+        return
+      }
+      m.liftBlocker=null
+      a.targetX=a.x+next[0]
+      a.targetY=a.y+next[1]
+    } else next=nextTile(a,m,a.partTo!=null&&personalCart(w))||(m.lift&&s.lift.blocked&&a.wait>=.6&&clearLiftLane(a,m))
     if (!next) {
       a.wait+=dt
       a.totalWait+=dt
@@ -427,6 +453,7 @@ function roster(s,m) {
     if(!w.onDuty) {
       const route=w.lineId?s.lines.find(l=>l.id===w.lineId):s.cart
       if(!s.design&&w.agent&&route?.loads?.[w.serial]) parkCart(route,w.serial,[w.agent.x,w.agent.y])
+      if(!s.design) parkPartTrip(s,w)
       if(prior&&shifts>1) leaveShift(s,w,m)
       if(w.leaving) m.departures.push(w)
       delete w.entryAt
@@ -482,14 +509,14 @@ function advanceStaff(s,dt) {
   roster(s,m)
   handovers(s)
   const workers=m.roster
-  m.lift=s.lift.progress?liftPosition(s):null
+  m.lift=s.lift.progress||s.lift.blocked?liftPosition(s):null
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision
-    if((s.lines.length||m.handlers.some(w=>w.post<0))&&!evacuation(s)) {
-      planLineVisits(s,m)
-      sampleShift(s,m.roster)
-    }
+    const lineWork=(s.lines.length||m.handlers.some(w=>w.post<0))&&!evacuation(s)
+    if(lineWork) planLineVisits(s,m)
+    planParts(s,m)
+    if(lineWork||m.partJobs.size) sampleShift(s,m.roster)
     planBreak(s,m)
     encounters(s,workers)
     benchTalk(s,m)
@@ -497,7 +524,7 @@ function advanceStaff(s,dt) {
   m.chatting=s.chatting
   m.busy.fill(0)
   for(const w of workers) {
-    if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)) {
+    if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)&&!m.partJobs?.has(w.serial)&&!(w.agent?.partTo!=null&&!plan)) {
       // A settled strike releases the person first. The vehicle moves once its driver is back.
       const returning=!!w.agent
       if(!returning||atWork(w,'board')) {
@@ -537,7 +564,7 @@ function plannedWalk(s,w) {
   const path=[]
   const probe={...a,wait:2}
   while(!atStation(probe)&&path.length<m.spots.length) {
-    const next=nextTile(probe,m)
+    const next=nextTile(probe,m,a.partTo!=null&&personalCart(w))
     if(!next) break
     probe.x+=next[0]
     probe.y+=next[1]
@@ -558,12 +585,21 @@ const reliefPosts={
   'Anlieferung':[[-2,10,'Auf Lkw warten'],[-3,7,'Lieferschein prüfen']],
   'Versand':[[9,8,'Frachtzettel schreiben'],[5,12,'Ausfahrt prüfen']]
 }
+
+// Keep standby staff out of both the straight aisle and the turning sweep at the pallet.
+function safeWaitingSpot(x,y) {
+  if(inLiftLane([x,y])) return false
+  if(x<9||y<8||y>12) return true
+  const body=walkerBody({},x,y)
+  return !pickupSweep.some(p=>liftOverlap(p,body,.08))&&!liftOverlap({x:forkStop,y:handoverLane,angle:0,loaded:true},body,.08)
+}
 function reliefPosition(m,x,y,index) {
   const key=cell(x,y)
   m.areas??=new Map()
   if(!m.areas.has(key)) {
     const dist=([a,b])=>Math.abs(a-x)+Math.abs(b-y)
-    const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6)
+    const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6&&safeWaitingSpot(a,b))
+    if(!near.length) for(const p of m.spots) if(safeWaitingSpot(...p)) near.push(p)
     m.areas.set(key,near.sort((a,b)=>dist(a)-dist(b)))
   }
   const places=m.areas.get(key)

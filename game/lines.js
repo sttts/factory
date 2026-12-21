@@ -116,9 +116,8 @@ function workSpots(m,o,reserved) {
   for(let i=0;i<o.w;i++) points.push([o.x+i,o.y+o.d],[o.x+i,o.y-1])
   for(let i=0;i<o.d;i++) points.push([o.x+o.w,o.y+i],[o.x-1,o.y+i])
   // Prefer a post outside the forklift lane. Keep a constrained layout usable if there is no other access.
-  const exposed=([x,y])=>x>=3&&Math.abs(y+.5-liftLane)<1
   return points.filter(([x,y])=>m.costs[cell(x,y)]&&!reserved.has(cell(x,y)))
-    .sort((a,b)=>Number(exposed(a))-Number(exposed(b)))
+    .sort((a,b)=>Number(inLiftLane(a))-Number(inLiftLane(b)))
 }
 function lineWorkplaces(m,press,bench,reserved) {
   const intake=workSpots(m,press,reserved)
@@ -212,7 +211,7 @@ function sideCartRate(s,l,product=l.product) {
   if(!count||!l.points?.[2]||!l.points[3]) return count?MONTH:0
   const [x,y]=l.points[2],[a,b]=l.points[3]
   const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay)
-  return count*4*MONTH/(trip+.52)
+  return count*4*MONTH/(trip+.52+4*partTravel(s,product,l.points[0]))
 }
 function driverLoad(s,w) {
   if(!w) return 0
@@ -247,7 +246,7 @@ function parkLoads(s,l,roster) {
     l.loads={[serial]:l.transit}
   }
   for(const key in l.loads) {
-    const w=roster.get(+key)
+    const w=roster?.get(+key)
     if(w&&w.station===2&&w.lineId===id&&shiftTrade(w)==='Transport'&&(id||w.post<0)) continue
     const a=s.workers.find(v=>v.serial===+key)?.agent
     const spot=a?[a.x,a.y]:id?l.points?.[2]:home
@@ -268,9 +267,10 @@ function recoverLoad(l,w) {
 
 // A transfer already in hand is delivered before a new assignment takes effect.
 function onLineTrip(s,w) {
+  if(partTrip(s,w)) return true
   if(w.lineId) {
     if(w.station===2) return !!driverLoad(s,w)
-    return w.station===0&&s.partLoads.some(b=>b.worker===w.serial&&b.carrying)
+    return false
   }
   if(w.post<0&&w.station===2) return !!(driverLoad(s,w)||w.pickup&&cartStock(s))
   return w.post===2&&!!(s.cart.load||s.job&&(s.cart.next||s.cart.pickup))||w.post===4&&s.bringBoxes
@@ -397,13 +397,19 @@ function plannedCrew(s,product) {
 }
 function mainDemand(s,w) {
   if(!s.job||w.post<0||!coversLine(w,0,s.product)) return false
-  if(w.post===2) return !!(s.cart.load||s.cart.next||cartStock(s))
+  if(w.post===2) return !!(s.cart.load||s.cart.next||s.cart.parked?.length||cartBatch(s))
   if(w.post===3||w.post===4) return s.waiting>0||w.post===4&&(s.bringBoxes||s.boxes<8)
   const p=activeStations(s)[w.post]
   return p&&!p.removed&&p.health>0&&!p.service&&p.made<s.job.qty&&p.buffer<bufferLimit(s,'cart')
 }
+
+// Production and packing must both be staffed before a side line can receive a cart.
+// The operator may still supply parts when only the transport post is vacant.
+function sideStationsReady(s,l) {
+  return l.crew[0]!=null&&l.crew[1]!=null&&l.points?.every(Boolean)&&!(l.buildUntil>s.time)
+}
 function sideDemand(s,l,i) {
-  if(!l.remaining||!l.points?.every(Boolean)||l.buildUntil>s.time||l.service) return false
+  if(!l.remaining||!sideStationsReady(s,l)||l.service) return false
   if(i===1) return l.packed>0
   if(i===2) return !!l.parked?.length||l.parts&&l.packed+(l.transit||0)<bufferLimit(s,'line-'+l.id)&&
     (l.parts>=4||l.parts+l.packed+(l.transit||0)===l.remaining)
@@ -416,8 +422,15 @@ function planLineVisits(s,m) {
   const tasks=new Map(),homeLine=new Map()
   for(const l of s.lines) {
     l.calls??=[null,null,null]
+
+    // Keep an interrupted load at its last tile. Another driver may collect it once the line reopens.
+    if(!sideStationsReady(s,l)) {
+      l.calls.fill(null)
+      if(l.transit) parkLoads(s,l)
+      continue
+    }
     for(const [i,serial] of l.crew.entries()) {
-      if(serial!=null&&l.points?.every(Boolean)&&!(l.buildUntil>s.time)&&!homeLine.has(serial)) homeLine.set(serial,{l,i})
+      if(serial!=null&&!homeLine.has(serial)) homeLine.set(serial,{l,i})
       if(serial==null||!sideDemand(s,l,i)) {l.calls[i]=null;continue}
       l.calls[i]??=s.time
       if(!tasks.has(serial)) tasks.set(serial,[])
@@ -436,13 +449,13 @@ function planLineVisits(s,m) {
     const extraDriver=(w.post<0||w.post===2&&!s.job)&&shiftTrade(w)==='Transport'
     if(extraDriver) {
       // Keep the sole handler close to an active side job between pickups.
-      const dedicated=homeLine.get(w.serial)?.l||s.lines.find(l=>l.crew[2]===w.serial)
+      const dedicated=homeLine.get(w.serial)?.l||s.lines.find(l=>l.buildUntil>s.time&&l.crew[2]===w.serial)
       const reserved=dedicated&&(dedicated.remaining||s.orderQueue.some(o=>o.routeLine===dedicated.id))
       const main=!reserved&&coversLine(w,0,s.product)&&!!s.job
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
       const canHelp=l=>!waiting.has(l.id)&&coversLine(w,l.id,l.product)&&l.crew[2]!==w.serial
-      const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartStock(s)))
+      const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartBatch(s)))
       if(extra) {
         choices.push({l:extra,i:2,since:s.time})
         waiting.add(extra.id)
@@ -454,7 +467,7 @@ function planLineVisits(s,m) {
         continue
       }
       if(!choices.length&&!dedicated) {
-        const idle=s.lines.find(l=>l.remaining&&l.points?.every(Boolean)&&canHelp(l))
+        const idle=s.lines.find(l=>l.remaining&&sideStationsReady(s,l)&&canHelp(l))
         if(idle) {
           waiting.add(idle.id)
           homeLine.set(w.serial,{l:idle,i:2})
@@ -760,7 +773,7 @@ function operateLines(s,dt) {
     else if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
       (!l.releaseMode&&useJit(s)&&inProcess>=limit)) l.state='Wartet auf Freigabe'
     else if(!l.formed&&stock<=0) l.state='Material fehlt'
-    else if(!l.formed&&!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state='Wartet auf Lager'
+    else if(!l.formed&&!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state=partWait(s,l.id,'blank')
     else if(l.formed||processReady(s,l,true,l.product,l.id)) {
       l.state='Läuft'
       l.phase+=lineAdvance(s,l,operator,dt,press)
@@ -782,7 +795,7 @@ function operateLines(s,dt) {
 
     // Reserve room on pickup. A second driver can collect the next batch before the first returns.
     for(const w of employees.values()) {
-      if(w.lineId!==l.id||w.station!==2||!onSite(w)) continue
+      if(w.lineId!==l.id||w.station!==2||w.agent?.partTo!=null||!onSite(w)) continue
       const a=w.agent,qty=driverLoad(s,w)
       const spot=qty?l.points[3]:parkedSpot(s,l)||l.points[2]
       if(a.x!==spot[0]||a.y!==spot[1]) continue

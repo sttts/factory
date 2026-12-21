@@ -65,6 +65,7 @@ function assignJob(s,w,job) {
   const previous=department(w)
   practice[previous]??=jobPractice(s,w)
   practice[job]??=jobPractice(s,w,job)
+  parkPartTrip(s,w)
   w.job=job
   if(!shiftTrade(w)) delete w.plantId
   delete w.assignment
@@ -289,6 +290,7 @@ function giveNotice(s,serial,voluntary=false) {
 
 // Payroll for the final month is already booked when the monthly roster is updated.
 function finishNotice(s,w) {
+  parkPartTrip(s,w)
   s.workers.splice(s.workers.indexOf(w),1)
   if(s.network.approach?.serial===w.serial) delete s.network.approach
   if(s.briefings?.current?.serial===w.serial) endBriefing(s,60)
@@ -370,6 +372,7 @@ function labourMonth(s) {
       const i=s.workers.indexOf(w)
       const managed=supervision(s,0,'staff')
       if((!s.replacement||managed)&&!canGiveNotice(s,w)) continue
+      parkPartTrip(s,w)
       s.workers.splice(i,1)
       let message=w.name+' geht in Rente.'
       if(s.replacement) {

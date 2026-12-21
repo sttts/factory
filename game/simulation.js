@@ -247,10 +247,16 @@ function runPress(s,p,dt) {
   }
 }
 
+// A short final batch and smaller just-in-time loads are also ready for pickup.
+function cartBatch(s) {
+  const batch=Math.min(6,cartStock(s))
+  return batch<(useJit(s)?3:4)&&activeStations(s).some(p=>p.made<s.job.qty)?0:batch
+}
+
 // Debit both outputs once, at the last pickup. No reservation is made just for approaching a press.
 function pickCart(s,c) {
-  const batch=Math.min(6,cartStock(s))
-  if(!batch||batch<(useJit(s)?3:4)&&activeStations(s).some(p=>p.made<s.job.qty)) {
+  const batch=cartBatch(s)
+  if(!batch) {
     if(c.pickup) c.pickup=0
     return false
   }
@@ -282,7 +288,7 @@ function transport(s, dt) {
   const c = s.cart
   if(s.job&&!s.strike&&!s.incident) for(const w of mapOf(s).handlers||[]) {
     const a=w.agent
-    if(w.lineId!==0||w.station!==2||!personalCart(w)||!atStation(a)) continue
+    if(w.lineId!==0||w.station!==2||a?.partTo!=null||!personalCart(w)||!atStation(a)) continue
     const [x,y]=cartTarget(s,w)
     if(a.x!==x||a.y!==y) continue
     if(driverLoad(s,w)) unloadCart(s,w,dt)

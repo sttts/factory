@@ -102,7 +102,8 @@ function factoryReport(s) {
     'Einkauf '+(s.autoBuy?'automatisch':'manuell')+' · '+vendors[s.vendor]+(s.vendor===s.embargo?' gesperrt':''),
     ...[8,5].map(post=>duties[post]+' '+logWorker(s,post)+logPosition(s,post)),
     ...activeStations(s).map(p=>p.name+' · '+p.state+' · '+p.made+' gefertigt · Ausgabe '+p.buffer+' · Zustand '+Math.round(p.health)+' %'),
-    ...(s.partLoads||[]).filter(b=>b.to===0).map(b=>partLabel(b)+' · '+readyQty(b)+' bereit · '+(b.carrying||0)+' unterwegs'),
+    ...(s.partLoads||[]).map(b=>partLabel(b)+' → '+loadDestination(s,b.to)+' · '+readyQty(b)+' bereit'+
+      (b.carrying?' · '+b.carrying+(b.parked?' wartet auf Abholung':' unterwegs'):'')),
     'Teilewagen '+mainTransit(s)+' · am Packtisch '+s.waiting+' · verpackt '+s.packed+' · Stapler '+s.lift.load,
     ...stops,
     ...s.lines.map(l=>'Linie '+l.id+' · '+products[l.product].name+' · '+l.state),
