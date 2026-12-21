@@ -267,3 +267,41 @@ test('a staffing preview cannot park a live load, discard throughput or alter a 
     if(serialize(s)!==original) throw Error('budget mutated the running company')
   `)
 })
+
+test('eligible carts have first choice and a newly freed handler does not take a warehouse pickup en route',()=>{
+  const owners=model(`
+    const owners=[]
+    for(const restricted of [false,true]) {
+      let s=startShift(null,9,112350)
+      arrangeWorkshop(s,0)
+      s.talks=false
+      s.smoking='Verbot'
+      Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+      if(!hire(s,0)) throw Error('Hire')
+      const helper=s.workers.at(-1)
+      s.skills.push(0)
+      if(restricted&&!assignScope(s,helper,{product:0})) throw Error('Scope')
+      let released=false
+      for(let i=0;i<3600;i++) {
+        tick(s,step/secondsPerDay,true)
+        const moving=s.workers.filter(w=>w.agent?.partTo===0)
+        if(moving.length>1) throw Error('Duplicate assignment')
+        if(!released&&moving.length) {
+          if(!s.cart.load) throw Error('Regular cart must be busy')
+          owners.push(moving[0].serial===helper.serial?'driver':'warehouse')
+          if(restricted&&!assignScope(s,helper,null)) throw Error('Release')
+          released=true
+          s=deserialize(serialize(s))
+        }
+        const b=inputLoad(s,0,'saw')
+        if(b?.carrying) {
+          if(b.worker!==(restricted?5:helper.serial)) throw Error('Pickup changed owner')
+          owners.push(b.carrying>0)
+          break
+        }
+      }
+    }
+    owners
+  `)
+  assert.deepEqual([...owners],['driver',true,'warehouse',true])
+})

@@ -183,6 +183,157 @@ function partPathOpen(s,m,drop,batch,bin,owner) {
   return !from||flow(m,cell(x,y))[cell(...from)]!==65535
 }
 
+// Follow the cached field in game days. A path costs half as much in routing but is only 32% faster.
+function coverWalk(m,from,to,pace,helper) {
+  let at=cell(...from),days=0
+  const end=cell(...to),dist=flow(m,end)
+  if(!m.costs[at]||!m.costs[end]||dist[at]===65535) return Infinity
+  while(at!==end) {
+    days+=1/(pace*secondsPerDay*(m.costs[at]===5?1.32:1))
+    at=[at+64,at-64,at+1,at-1].find(next=>m.costs[next]&&dist[at]===dist[next]+m.costs[next])
+    if(at===undefined) return Infinity
+    if(helper&&m.busy[at]&&at!==cell(helper.x,helper.y)) days+=pedestrianWait
+  }
+  return days
+}
+
+// Use the same shelf as partsRun. An interrupted trip starts at the reserved load.
+function coverPickup(s,m,{route,slot},from) {
+  const bin=inputLoad(s,route.to,slot)
+  if(bin?.parked) return nearGoal(m,bin.parked)
+  if(bin?.carrying) return from
+  const batch=partBatch(s,route,slot)
+  return batch&&collectionPoint(s,m,batch.load.type,batch.available,route.drop,{x:from[0],y:from[1]})?.point
+}
+
+// Packing has priority on the main cart. Count only goods already at the two stations.
+function coverPackingBatch(s,days) {
+  const batch=cartBatch(s)
+  if(batch) return batch
+  const [a,b]=activeStations(s)
+  if(!a.operation||!s.operators?.[1]||b.service||b.health<=0||b.fitting||b.buildUntil>s.time) return 0
+  const finished=b.buffer+Math.min(a.buffer,Math.floor(b.phase+days*pressAdvance(s,b,false)))
+  return finished<(useJit(s)?3:4)?0:Math.min(6,finished)
+}
+
+// Estimate the handler's earliest return after the current parts trip or delivery to packing.
+function handlerDelivery(s,m,w,call,job) {
+  const a=w.agent||s.cart,pace=walkingPace(w),load=driverLoad(s,w)
+  let from=[Math.round(a.x),Math.round(a.y)]
+  let days=Math.max(0,(w.breakEnd||0)-s.time,(w.entryAt||0)-s.time)
+  const walkTo=(point,speed=pace)=>{
+    days+=coverWalk(m,from,point,speed)
+    from=point
+  }
+  if(job) {
+    const pickup=coverPickup(s,m,job,from)
+    if(!pickup||job.blocked) return 0
+    walkTo(pickup)
+    walkTo(job.route.drop)
+  } else if(w.lineId) {
+    const line=s.lines.find(l=>l.id===w.lineId)
+    if(!load||!line?.points?.every(Boolean)) return 0
+    walkTo(line.points[3])
+  } else {
+    const cart=w.post===2?s.cart:w
+    const speed=cart===s.cart?1.94*(s.travel||1):pace
+    if(load) {
+      walkTo(deliveryPoint(s),speed)
+      days+=.9*(load-(cart.handoff||0))
+    }
+
+    // Only credit a confirmed return trip or pickup. A stationary empty cart can still be reassigned.
+    const batch=cart===s.cart&&call.team.length===1&&(load||cart.next||cart.pickup)&&coverPackingBatch(s,days)
+    if(batch) {
+      for(const stop of cartStops(s).slice(cart.pickup||0)) walkTo(stop,speed)
+      walkTo(deliveryPoint(s),speed)
+      days+=.9*batch
+    } else if(!load) return 0
+  }
+  const pickup=coverPickup(s,m,call,from)
+  if(!pickup) return 0
+  walkTo(pickup)
+  walkTo(call.route.drop)
+  return days
+}
+
+// A serial line can fill both output buffers before its only cart must clear more space.
+function coverStockDays(s,call,raw,ready,phase,rate,helper) {
+  const [a,b]=activeStations(s),wanted=call.route.wanted,cart=s.cart
+
+  // Only the enforced wait for this input stops consumption. Resume at full speed on delivery.
+  const supply=s.orderQueue[0]?.product===s.product?raw:Math.min(raw,wanted)
+  const idle=ready<supply?Math.max(0,helper-Math.max(0,ready-phase)/rate):0
+  const days=(supply-phase)/rate+idle
+  if(!a.operation||call.team.length!==1||call.team[0].post!==2) return days
+
+  // A follow-up cannot start until the only cart has handed over every remaining unit.
+  const sorting=.9*(cart.load-(cart.handoff||0))
+  if(raw>=wanted) return Math.max(days,sorting+.9*(a.buffer+b.buffer+wanted))
+  if(!cart.load) return days
+
+  // Earliest possible pickup, followed by enough full trips to release the remaining slots.
+  const slots=raw+a.buffer+b.buffer-2*bufferLimit(s,'cart')
+  if(slots<=0) return days
+  const way=coverWalk(mapOf(s),deliveryPoint(s),cartStops(s)[0],1.94*s.travel)
+  if(!Number.isFinite(way)) return days
+  const trips=Math.ceil(slots/6)-1
+  return Math.max(days,sorting+way+trips*(6*.9+2*way)+(slots-trips*6-phase)/rate)
+}
+
+// Allow two days for replanning and traffic beyond the occupied tiles (observed p90 1.8 days).
+// The return to storage is part of the detour. The refill covers only storage to feeder.
+function usefulCover(helper,driver,untilEmpty,stockDays,back,refill,allowance=2) {
+  return Number.isFinite(driver)&&Number.isFinite(back+refill)&&
+    Math.max(0,helper-untilEmpty)<Math.max(0,driver-untilEmpty)&&
+    helper+back+refill+allowance<=stockDays
+}
+
+// Consider one extra main-line trip only after every eligible handler has a duty.
+function storekeeperCover(s,m,call,jobs) {
+  const {route,slot,team,backup:w}=call,a=w.agent
+
+  // A refill threshold is a request. Never interrupt the walk once the storekeeper has accepted it.
+  if(!a||a.partTo!=null||a.activity==='fetch'||s.setup||s.strike||
+    s.briefings?.current?.serial===w.serial||holdRelease(s)) return false
+  const [p,other]=activeStations(s)
+  if(p.removed||p.service||p.fitting||p.health<=0||p.buildUntil>s.time||!s.operators?.[0]||
+    p.buffer>=bufferLimit(s,'cart')||s.fumes>90||dockMissing(s,s.product)) return false
+
+  // With work queued behind a full final output, the cart must clear it before more inputs can help.
+  if(p.operation&&p.buffer&&other.buffer>=bufferLimit(s,'cart')) return false
+  const missing=partsCost(s,s.product,0)
+  if(missing&&(!s.network.buyParts||s.money<missing)) return false
+
+  // Only a stroke releases the upstream shop's inventory. Moving it onto a cart does not free capacity.
+  // Count inputs already at the machine and allow a stopped press to resume at its full stroke rate.
+  const ready=readyQty(inputLoad(s,0,slot))
+  const substitutes=readyQty(inputLoad(s,0,rawSlots[s.product]))
+  const raw=Math.min(s.feeder.qty,availableBlanks(s,s.product))+substitutes
+  const rate=Math.max(pressAdvance(s,p,true),p.operation?0:pressAdvance(s,other,false))
+  const phase=p.operation?p.phase:Math.max(p.phase,other.phase)
+  if(!rate||!raw) return false
+  const stage=paceSetter(s)
+  const untilEmpty=Math.max(0,ready-phase,stage==='feed'?0:upstreamWork(s,stage))/rate
+  const drop=route.drop,pace=walkingPace(w),from=[a.x,a.y]
+  const pickup=coverPickup(s,m,call,from)
+  if(!pickup) return false
+  const helper=coverWalk(m,from,pickup,pace,a)+coverWalk(m,pickup,drop,pace,a)
+  if(!Number.isFinite(helper)) return false
+  let driver=Infinity
+  for(const handler of team) {
+    driver=Math.min(driver,handlerDelivery(s,m,handler,call,jobs.get(handler.serial)))
+    if(driver<=helper) return false
+  }
+
+  // A signed follow-up can need another refill. Protect that duty even near the end of a lot.
+  const refill=route.wanted>raw||s.orderQueue.length
+  const stockDays=refill?coverStockDays(s,call,raw,ready,phase,rate,helper):Infinity
+  const store=stockPoint(s)
+  return usefulCover(helper,driver,untilEmpty,stockDays,refill?coverWalk(m,drop,store,pace):0,
+    refill?coverWalk(m,store,drop,pace):0)
+}
+
 // Match one worker to each destination and input. A busy driver is still assigned to the line.
 function planParts(s,m) {
   const jobs=m.partJobs=new Map()
@@ -233,6 +384,14 @@ function planParts(s,m) {
     const continuing=w=>!blocked&&w.agent?.partTo===route.to&&w.agent.partSlot===slot
     const free=w=>!jobs.has(w.serial)&&!(w.breakEnd>s.time||w.entryAt>s.time)
 
+    // Keep an accepted pickup through the walk to the shelf, even if a cart becomes free.
+    const help=route.to===0&&team.length&&!blocked&&backup&&free(backup)&&!s.restock
+    const accepted=help&&continuing(backup)
+    if(accepted&&!inputLoad(s,0,slot)?.parked) {
+      jobs.set(backup.serial,call)
+      continue
+    }
+
     // An empty return trip can turn towards a shelf at the next tile.
     const returning=w=>w.post===2&&!w.lineId&&s.cart.next&&!s.cart.load&&!s.cart.pickup
     const drivers=team.filter(w=>free(w)&&(!onLineTrip(s,w)||!blocked&&returning(w)))
@@ -244,6 +403,7 @@ function planParts(s,m) {
       return !s.lines.some(l=>(l.crew[2]===w.serial||blocked&&w.lineId===l.id)&&sideDemand(s,l,2))
     })
     if(driver) jobs.set(driver.serial,call)
+    else if(accepted||help&&!s.meeting&&storekeeperCover(s,m,call,jobs)) jobs.set(backup.serial,call)
     else if(team.length) {
       if(!blocked) (m.partQueue??=new Map()).set(route.to+':'+slot,'Wartet auf Teilewagen')
     } else if(backup&&free(backup)) {

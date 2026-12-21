@@ -442,3 +442,306 @@ test('closing the welding shop mid-trip parks the shells, frees the cart and res
   `,['diagnostic-log'])
   assert.deepEqual([...results],[true,true])
 })
+
+// Six units are on the cart. Stop the saw so that every remaining input can be accounted for.
+const busyCart=`
+  function timber(layout=0,raw=24,qty=0) {
+    const s=startShift(null,9,112350)
+    arrangeWorkshop(s,layout)
+    s.talks=s.network.buyParts=s.autoOrder=false
+    s.smoking='Verbot'
+    s.purchase=null
+    s.lastReceipt=0
+    s.stock[9]=s.job.qty-6
+    s.feeder.qty=raw
+    const saw=s.objects[0]
+    saw.stopped=true
+    s.network.parts.saw=12+qty
+    saw.output=12
+    if(qty) s.partLoads=[{to:0,type:'saw',qty}]
+    for(const p of s.presses) p.made=6
+    s.cart.load=6
+    return s
+  }
+  const advance=s=>tick(s,step/secondsPerDay,true)
+  const bin=s=>inputLoad(s,0,'saw')
+`
+
+test('only time saved at the constraint counts, with the return leg and refill budgeted once',()=>{
+  const results=model(`
+    [usefulCover(3,6,0,8,1,3,1),usefulCover(3.001,6,0,8,1,3,1),
+      usefulCover(1,5,5,8,1,3,1),usefulCover(3,3,0,8,1,3,1),
+      usefulCover(3,5,4,8,1,3,1),usefulCover(3,Infinity,0,8,1,3,1)]
+  `)
+  assert.deepEqual([...results],[true,false,false,false,true,false])
+})
+
+test('raw consumption pauses for missing inputs and resumes at full stroke speed once delivered',()=>{
+  const days=model(busyCart+`
+    const s=timber()
+    roster(s,mapOf(s))
+    const call={route:{wanted:50},team:[employee(s,2)]}
+    const budget=(ready,helper)=>coverStockDays(s,call,8,ready,0,1,helper)
+    ;[budget(0,3),budget(2,3),budget(4,3),budget(8,12)]
+  `)
+  assert.deepEqual([...days],[11,9,8,8])
+})
+
+test('a refill request may wait on the short route, never an accepted pickup or an east gate detour',()=>{
+  const tasks=model(busyCart+`
+    const tasks=[]
+    for(const mode of ['near','far','accepted']) {
+      const s=timber(mode==='far'?1:0,mode==='accepted'?14:24)
+      advance(s)
+      s.feeder.qty=14
+      if(warehouseGoal(s)[3]!=='fetch') throw Error('Expected a refill request')
+      for(let i=0;i<60;i++) advance(s)
+      tasks.push(employee(s,5).agent.activity)
+      for(let i=0;i<2400;i++) {
+        advance(s)
+        if(s.presses[0].state==='Wartet auf Lager'&&!s.feeder.qty) throw Error('Late refill')
+      }
+      if(s.presses[0].made<=6||s.feeder.qty<=2) throw Error('Missing work or refill')
+    }
+    tasks
+  `)
+  assert.deepEqual([...tasks],['getParts','fetch','fetch'])
+})
+
+test('a confirmed empty return for packing and a batch already finishing both delay the sole handler',()=>{
+  const tasks=model(busyCart+`
+    const tasks=[]
+    for(const mode of ['return','idle','finishing']) {
+      const s=timber(),[a,b]=s.presses
+      s.cart.x=7
+      s.cart.y=6
+      if(mode==='finishing') {
+        // Two finished boards and two already in the second operation form the next batch during sorting.
+        a.buffer=b.buffer=2
+        a.made=8
+        s.stock[9]-=2
+        s.cart.load=4
+      } else {
+        s.cart.load=0
+        s.cart.x=6.75
+        s.cart.next=[6,6]
+        if(mode==='return') b.buffer=6
+        else s.waiting=6
+      }
+      for(let i=0;i<40;i++) advance(s)
+      tasks.push(employee(s,5).agent.activity)
+      if(mode==='return'&&(!s.cart.next||s.cart.load)) throw Error('Expected empty moving trolley')
+      let owner,second=false
+      for(let i=0;i<1700;i++) {
+        advance(s)
+        owner??=bin(s)?.worker
+        if(s.cart.load&&s.cart.x<6) second=true
+      }
+      tasks.push(owner)
+      if(mode!=='idle'&&!second) throw Error('Projected pickup did not take place')
+    }
+    tasks
+  `)
+  assert.deepEqual([...tasks],['getParts',5,'work',2,'getParts',5])
+})
+
+test('work queued at a full second station waits for the cart before requesting extra parts',()=>{
+  model(busyCart+`
+    const s=timber(),[a,b]=s.presses
+    const full=bufferLimit(s,'cart')
+    b.buffer=full
+    a.buffer=1
+    b.made+=full
+    a.made=b.made+1
+    s.stock[9]-=full+1
+    const made=a.made
+    let cleared=false,helped=false
+    for(let i=0;i<2400&&a.made===made;i++) {
+      advance(s)
+      if(b.buffer<full) cleared=true
+      if(!cleared&&employee(s,5).agent.partTo!=null) throw Error('More inputs behind a full output')
+      if(bin(s)?.worker===5) helped=true
+    }
+    if(!cleared||!helped||a.made<=made) throw Error('No relief after the cart collected the batch')
+  `)
+})
+
+test('finite output space and handover of the signed lot bound the next raw duty',()=>{
+  const result=model(busyCart+`
+    const s=timber(),[a,b]=s.presses
+    roster(s,mapOf(s))
+    s.travel=1
+    s.cart.load=4
+    a.buffer=b.buffer=2
+    const call={route:{wanted:40},team:[employee(s,2)]}
+    const budget=()=>coverStockDays(s,call,16,4,0,2,1)
+    const one=budget()
+    call.team.push({post:-1})
+    const two=budget()
+    call.team.pop()
+    call.route.wanted=16
+    s.orderQueue=[{...s.job}]
+    ;[one>10,two,budget()]
+  `)
+  assert.deepEqual([...result],[true,8,21.6])
+})
+
+test('one continuous warehouse trip supplies the stopped press exactly once across reload and shift changes',()=>{
+  const result=model(busyCart+`
+    const counts=[]
+    for(const change of ['none','before','after']) {
+      let s=timber(),started=false,picked=false,away=false,recovered=false
+      for(let i=0;i<3600;i++) {
+        advance(s)
+        const b=bin(s),w=s.workers[5]
+        if(s.presses[0].made+s.network.parts.saw!==18||s.stock[9]+s.presses[0].made!==s.job.qty||
+          freeParts(s,'saw')!==s.objects[0].output) throw Error('Input balance changed')
+        if(s.workers.filter(w=>w.agent?.partTo===0).length>1) throw Error('Two trips for one bin')
+        if(b?.worker===2) recovered=true
+        const getting=w.agent?.activity==='getParts'&&!started
+        const carrying=b?.worker===5&&!picked
+        if(!getting&&!carrying) continue
+        if(getting) {
+          if(!s.cart.load||b||s.objects[0].output!==12) throw Error('Premature reservation')
+          started=true
+        }
+        if(carrying) {
+          if(b.carrying!==12||readyQty(b)||s.objects[0].output) throw Error('Pickup')
+          picked=true
+        }
+
+        // Simulate leaving the roster on either side of the pickup. Only a physical load can be parked.
+        if(change===(getting?'before':'after')) {
+          w.training=2
+          s.revision++
+          advance(s)
+          away=true
+          if(getting?bin(s):!bin(s)?.parked||bin(s).worker!=null) throw Error('Shift handover')
+        }
+        s=deserialize(serialize(s))
+      }
+      counts.push(started,picked,away,recovered,s.presses[0].made)
+    }
+    counts
+  `)
+  assert.deepEqual([...result],[true,true,false,false,18,true,false,true,true,18,true,true,true,true,18])
+})
+
+test('a blocked shelf, a planned hold, a small pull buffer or stock lasting until handover do not need cover',()=>{
+  model(busyCart+`
+    for(const mode of ['blocked','hold','small','enough','fetch','supply','full']) {
+      const s=timber(0,mode==='small'?6:24,mode==='enough'?4:0)
+      if(mode==='blocked') {
+        for(const [x,y] of workSpots(mapOf(s),s.objects[0],new Set())) s.objects.push(footprint('wall',x,y,0))
+        s.revision++
+      }
+      if(mode==='small'||mode==='hold') {
+        s.productionMode='rope'
+        s.paceStation=mode==='hold'?'pack':'feed'
+        s.reserveSize='small'
+        if(mode==='hold') s.waiting=5
+      }
+      if(mode==='enough') {
+        s.presses[0].speed=.4
+        s.cart.load=1
+        ;[s.cart.x,s.cart.y]=deliveryPoint(s)
+      }
+      if(mode==='full') s.presses[0].buffer=bufferLimit(s,'cart')
+      if(mode==='fetch'||mode==='supply') s.feeder.qty=8
+      for(let i=0;i<(mode==='supply'?480:50);i++) {
+        advance(s)
+        if(employee(s,5).agent.partTo!=null) throw Error(mode+' interrupted')
+      }
+      if(mode==='blocked'&&partWait(s,0,'saw')!=='Wartet auf freien Weg') throw Error('Reachable shelf')
+      if(mode==='small'&&(feederTarget(s)!==6||warehouseGoal(s)[3]==='fetch')) throw Error('Not a small buffer')
+      if(mode==='hold'&&!holdRelease(s)) throw Error('No hold')
+      if(mode==='enough'&&(!s.cart.load||!readyQty(bin(s)))) throw Error('No remaining buffer')
+      if(['fetch','supply'].includes(mode)&&employee(s,5).agent.activity!==mode) throw Error('Lost refill')
+    }
+  `)
+})
+
+test('a blocked return to storage matters only if this or the next signed lot needs a refill',()=>{
+  const tasks=model(busyCart+`
+    const tasks=[]
+    for(const mode of ['last','follow','refill']) {
+      const s=timber()
+      if(mode!=='refill') s.job.qty=24
+      if(mode==='follow') s.orderQueue=[{...s.job}]
+      mapOf(s).costs[cell(...stockPoint(s))]=0
+      for(let i=0;i<60;i++) advance(s)
+      tasks.push(employee(s,5).agent.activity)
+    }
+    tasks
+  `)
+  assert.deepEqual([...tasks],['getParts','work','work'])
+})
+
+test('collecting a full upstream shelf only frees production capacity at the consuming stroke',()=>{
+  const stages=model(busyCart+`
+    const s=timber(),saw=s.objects[0],limit=partsTarget(s,'saw')
+    saw.stopped=false
+    saw.output=s.network.parts.saw=limit
+    let aboard=false,full=false
+    for(let i=0;i<1800&&s.presses[0].made===6;i++) {
+      advance(s)
+      if(bin(s)?.worker===5) aboard=saw.output===limit-12&&s.network.parts.saw===limit
+      if(readyQty(bin(s))&&saw.status==='Fach voll') full=true
+    }
+    ;[aboard,full,s.presses[0].made,s.network.parts.saw===limit-1]
+  `)
+  assert.deepEqual([...stages],[true,true,7,true])
+})
+
+test('the first of two loaded drivers can beat depletion even when the regular driver cannot',()=>{
+  const decisions=model(busyCart+`
+    const decisions=[]
+    for(const qty of [1,6]) {
+      const s=timber(0,24,4)
+      s.presses[0].speed=.5
+      Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+      if(!hire(s,0)) throw Error('Hire')
+      advance(s)
+
+      // The second cart is already at packing. Its load determines whether it can return in time.
+      const w=s.workers.at(-1),m=mapOf(s)
+      w.lineId=0
+      w.station=2
+      moveLoad(s.cart,w,qty)
+      w.handoff=.7
+      for(const p of s.presses) p.made+=qty
+      s.stock[9]-=qty
+      ;[w.agent.x,w.agent.y]=deliveryPoint(s)
+      for(let i=0;i<2;i++) {
+        planParts(s,m)
+        decisions.push(m.partJobs.has(s.posts[5]))
+        m.handlers.reverse()
+      }
+    }
+    decisions
+  `)
+  assert.deepEqual([...decisions],[false,false,true,true])
+})
+
+test('on the east gate detour unrestricted help trades a parts delay for a longer raw shortage',()=>{
+  const days=model(busyCart+`
+    const rows=[]
+    for(const rule of [storekeeperCover,()=>true]) {
+      const s=timber(1,4,4)
+      storekeeperCover=rule
+      s.operators=[true,true]
+      let raw=0,parts=0
+      for(let i=0;i<3600;i++) {
+        advance(s)
+        const state=s.presses[0].state
+        if(state==='Wartet auf Lager') raw++
+        if(state.startsWith('Teile ')||state==='Wartet auf Teilewagen') parts++
+      }
+      rows.push(raw/120,parts/120)
+    }
+    rows
+  `)
+  const [raw,parts,otherRaw,otherParts]=days
+  assert.equal(raw,0)
+  assert.ok(otherRaw>10&&otherParts<parts&&raw+parts<otherRaw+otherParts)
+})

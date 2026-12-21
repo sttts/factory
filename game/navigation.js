@@ -360,6 +360,7 @@ function clearLiftLane(a,m,blocking=false) {
   }
 }
 
+const pedestrianWait=1.3
 function nextTile(a,m,handler=false) {
   const dest=cell(a.targetX,a.targetY)
   const field=flow(m,dest)
@@ -379,7 +380,7 @@ function nextTile(a,m,handler=false) {
     // At a jam allow a sideways step, then finish the detour before trying another.
     const side=field[i]>=field[from]
     if(side&&(a.wait<.35||a.detour||i===a.previous||m.busy[i])) continue
-    if(m.busy[i]&&a.wait<(handler?.15:1.3)) continue
+    if(m.busy[i]&&a.wait<(handler?.15:pedestrianWait)) continue
     const weight=field[i]+m.costs[i]+m.busy[i]*16+(i===a.previous?22:0)
     if (weight<score) {
       best=[x,y]
@@ -391,6 +392,9 @@ function nextTile(a,m,handler=false) {
   return best
 }
 
+function walkingPace(w) {
+  return (w.trait===4?2.45:1.75)+(w.serial%5)*.064
+}
 function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
@@ -419,7 +423,7 @@ function walk(s,w,m,dt) {
     if(a.cargo==='trolley') a.cartBack=a.dx+a.dy<0
     m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
-  const pace=(w.trait===4?2.45:1.75)+(w.serial%5)*.064
+  const pace=walkingPace(w)
   const distance=Math.min(1-a.frac,motionSeconds(dt)*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
   a.frac+=distance
   a.distance+=distance
