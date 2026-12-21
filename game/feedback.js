@@ -132,10 +132,8 @@ function askWorker(s,w,topic,last) {
   return observation(key)
 }
 
-let personReply=null
-function feedbackPanel(s,w) {
+function feedbackPanel(s,w,r) {
   const {trust,mood}=rapport(s,w)
-  const r=personReply
   const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
   const controls=questions.map(([key,label])=>button(label,'interview:'+key))
   const answer=r?.idea?shopScenes.get(r.idea)[0]:r?.text

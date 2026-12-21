@@ -604,7 +604,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   floorMarkings(s)
   hallAtmosphere(s,enqueue)
   if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
-  if(document.getElementById('win-worker')) {
+  if(document.getElementById('win-worker')||document.getElementById('win-workerTalk')) {
     for(const [x,y] of plannedWalk(s,s.workers[personIndex])) {
       at(x+.5,y+.5,.04,()=>dot(0,0,5,'#4de5c7','#0d6457',1.8))
     }

@@ -105,6 +105,16 @@ def check_roster(page):
 
 def check_floor_talk(page, touch):
     js = page.evaluate
+
+    def activate(button):
+        if touch:
+            button.tap()
+        else:
+            button.click()
+
+    def position():
+        return win.evaluate("el=>[el.offsetLeft,el.offsetTop,el.querySelector('.content').scrollTop]")
+
     page.set_viewport_size({'width': 390 if touch else 1280, 'height': 844})
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
           for(let i=0;i<60*11;i++) tick(state)
@@ -117,36 +127,60 @@ def check_floor_talk(page, touch):
         return [r.left+camera.x+(h.u+h.w/2)*camera.scale,r.top+camera.y+(h.v+h.h/2)*camera.scale]
     }""")
     (page.touchscreen.tap if touch else page.mouse.click)(*point)
-    win = page.locator('#win-worker')
+    win = page.locator('#win-workerTalk')
+    file = page.locator('#win-worker')
     title = win.locator('.title span').first
     assert title.inner_text() == 'Gespräch' and win.locator('.speech img').is_visible()
     assert 'Erna Kroll' in win.inner_text() and not win.locator('.dossier').count()
     assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('interview','company'))")
     assert win.locator('[data-action^="interview:"]').count() == 3
-    win.locator('[data-action="interview:work"]').tap()
+    activate(win.locator('[data-action="interview:work"]'))
     answer = win.locator('.worker-answer').inner_text()
     before = js('serialize(state)')
     for selector in ['.content > [data-action="staffFile:0"]', '.speech .staff-stars']:
-        win.locator(selector).tap()
-        assert title.inner_text() == 'Personalakte' and 'Erna Kroll' in win.locator('.dossier').inner_text()
-        assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
-        win.locator('[data-action^="offerRaise:"]').first.tap()
-        win.locator('[data-action=cancelRaise]').tap()
-        win.locator('[data-action=fileBack]').tap()
+        trigger = win.locator(selector)
+        trigger.scroll_into_view_if_needed()
+        origin = position()
+        original = win.element_handle()
+        activate(trigger)
+        assert original.evaluate("el=>el.nextElementSibling===panels.lastElementChild && el.querySelector('.worker-answer')!==null")
+        assert touch or win.is_visible()
+        assert file.locator('.title span').first.inner_text() == 'Personalakte'
+        assert 'Erna Kroll' in file.locator('.dossier').inner_text()
+        assert not file.locator('[data-action=fileBack]').count()
+        assert file.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
+        activate(file.locator('[data-action^="offerRaise:"]').first)
+        activate(file.locator('[data-action=cancelRaise]'))
+        activate(file.locator('[data-action=close]'))
+        assert not file.count() and original.evaluate("el=>el===panels.lastElementChild")
+        assert position() == origin
         assert title.inner_text() == 'Gespräch' and win.locator('.worker-answer').inner_text() == answer
         assert js('serialize(state)') == before
-    win.locator('[data-action=close]').tap()
+
+    # Looking up somebody else must not redirect the conversation or overwrite its answer.
+    js("personIndex=1;openPanel('worker');updateUI(true)")
+    assert js('state.workers[1].name') in file.locator('.dossier').inner_text()
+    activate(file.locator('[data-action="interview:mood"]'))
+    activate(file.locator('[data-action=close]'))
+    assert 'Erna Kroll' in win.locator('.speech').inner_text() and js('personIndex') == 0
+    assert win.locator('.worker-answer').inner_text() == answer
+    activate(win.locator('[data-action=close]'))
 
     # The machine's conversation action takes the same route without losing the staffing tab.
     js("openPanel('press0')")
     machine = page.locator('#win-press0')
-    machine.locator('[data-action="stationTab:staff"]').tap()
-    machine.locator('[data-action="stationTalk:0"]').tap()
+    activate(machine.locator('[data-action="stationTab:staff"]'))
+    activate(machine.locator('[data-action="stationTalk:0"]'))
     assert title.inner_text() == 'Gespräch' and 'Erna Kroll' in win.locator('.speech').inner_text()
-    win.locator('[data-action=close]').tap()
+    stars = win.locator('.speech .staff-stars')
+    stars.press('Enter')
+    assert file.locator('[data-action=close]').evaluate('el=>el===document.activeElement')
+    page.keyboard.press('Escape')
+    assert not file.count() and stars.evaluate('el=>el===document.activeElement')
+    activate(win.locator('[data-action=close]'))
     assert machine.locator('.station-person').is_visible()
-    machine.locator('[data-action="stationAssign:0"]').tap()
-    assert title.inner_text() == 'Personalakte' and win.locator('[data-action^="assign:"]').first.is_visible()
+    activate(machine.locator('[data-action="stationAssign:0"]'))
+    assert file.locator('.title span').first.inner_text() == 'Personalakte' and file.locator('[data-action^="assign:"]').first.is_visible()
 
 
 def check(engine):

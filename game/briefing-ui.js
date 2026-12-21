@@ -216,14 +216,16 @@ function personalPayPanel(s,w,win,t) {
 
 function handleRaise(s,win,command,arg) {
   const visit=win.dataset.kind==='briefing'
-  if(!hasControl||win.fileView&&!win.talking||visit&&waitingFor!==s.briefings?.current) return
+  if(!hasControl||win.fileView||visit&&waitingFor!==s.briefings?.current) return
   const w=visit?briefingWorker(s,waitingFor):s.workers.find(a=>a.serial===personSerial)
   const quote=win.raiseQuote
   if(command==='grantRaise') {
     if(!validRaise(s,w,quote)) return updateUI(true)
     if(visit) return handleBriefing(s,quote.action,quote)
     if(!grantRaise(s,w,quote)) return
-    if(personReply?.key==='wage') personReply=null
+    for(const panel of panels.children) {
+      if(panel.reply?.key==='wage'&&panel.reply.serial===w.serial) panel.reply=null
+    }
     saveLocal('resume')
   }
   if(command==='cancelRaise'||command==='grantRaise') delete win.raiseQuote

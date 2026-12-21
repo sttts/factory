@@ -914,13 +914,18 @@ function inspectStaffFile(s,win,action) {
     return
   }
 
-  // A paused conversation and an unsigned application must retain their own controls.
+  // Only paused office visits and unsigned applications need an inline preview.
   const candidate=key==='candidateFile'
   const index=(candidate?s.applicants:s.workers).findIndex(p=>p.serial===serial)
   if(index<0) return
-  if(!candidate&&win.dataset.kind!=='briefing'&&win.dataset.kind!=='worker') {
+  if(!candidate&&win.dataset.kind!=='briefing') {
     personIndex=index
-    return openPanel('worker')
+    if(!inWorkerTalk(win)) return openPanel('worker')
+
+    // Both controls open the same record. Restore keyboard focus even if a tick repaints the speaker.
+    const fromTalk=document.activeElement.matches('.staff-stars')?'.speech .staff-stars':'.content > [data-action^="staffFile:"]'
+    openPanel('worker',{fromTalk})
+    return $('#win-worker [data-action=close]')?.focus({preventScroll:true})
   }
   win.fileView={action,serial,candidate,scroll:content.scrollTop}
   refreshPanel(win)
@@ -929,24 +934,29 @@ function inspectStaffFile(s,win,action) {
 }
 
 function inWorkerTalk(win) {
-  return win?.talking&&!win.fileView
+  return win?.id==='win-workerTalk'
+}
+
+function windowWorkerIndex(s,win) {
+  const serial=inWorkerTalk(win)?win.talkSerial:personSerial
+  return s.workers.findIndex(w=>w.serial===serial)
 }
 
 function workerPanel(s,win) {
-  const w=s.workers.find(a=>a.serial===personSerial)
+  const w=s.workers[windowWorkerIndex(s,win)]
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
 
   // On the floor the person speaks first. Opening the file keeps the last answer and scroll position.
-  const approach=s.network.approach?approachPanel(s,w):''
+  const discussion=win?.fromTalk?'':(s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w,win?.reply)
   if(inWorkerTalk(win)) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
-    return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+approach+feedbackPanel(s,w)+
+    return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+discussion+
       button('Personalakte öffnen','staffFile:'+w.serial)
   }
   return staffDossier(s,w)+personalPayPanel(s,w,win)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
-    (win?.talking?'':approach+feedbackPanel(s,w))+
+    discussion+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
     (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
       w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
@@ -1009,7 +1019,7 @@ function objectPanel(s,o,d) {
 function panelText(id,s,win) {
   if(win?.handbook) return deskPage(s,win.handbook)
   if(s.hilde?.reading?.[win?.readingPage]) return readingPage(s,win.readingPage)
-  if(win?.fileView) return win.talking?button('‹ Zurück','fileBack')+workerPanel(s,win):staffFilePreview(s,win.fileView)
+  if(win?.fileView) return staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(productionDesk(win)) return deskPageBody(s,win)
   if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
@@ -1386,7 +1396,7 @@ function refreshPanelContent(win) {
   updateWindowControls(state,win)
   if(win.dataset.kind==='guide') setLabel(win.querySelector('.title span'),tr(win.proposal?'Zielvorschau':titles.guide))
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
-  if(win.id==='win-worker') setLabel(win.querySelector('.title span'),tr(inWorkerTalk(win)?'Gespräch':titles.worker))
+  if(inWorkerTalk(win)) setLabel(win.querySelector('.title span'),tr('Gespräch'))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.id==='win-lab'||win.id==='win-labTree') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)

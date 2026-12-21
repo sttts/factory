@@ -217,7 +217,7 @@ def check(engine):
             return [b.x+camera.x+(h.u+h.w/2)*camera.scale,b.y+camera.y+(h.v+h.h/2)*camera.scale]
         }""")
         page.mouse.click(*point)
-        assert page.locator('#win-worker [data-action="retain:0"]').is_visible(), (point, js('pointer.over?.id'))
+        assert page.locator('#win-workerTalk [data-action="retain:0"]').is_visible(), (point, js('pointer.over?.id'))
         js('panels.replaceChildren()')
         page.locator('#notifications [data-event="approach"] button').click()
         assert 'Auftragsbuch' in page.locator('#win-worker').inner_text()
