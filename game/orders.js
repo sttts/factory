@@ -391,19 +391,21 @@ function scheduleLot(s,o,slot) {
   // Even the fastest measured run must wait for the preceding shipment to leave.
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+(pickupAt(n)-pickup)):null
   const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
-  const release=active&&mainCleared(s)?s.time:pickup
-  const freeAt=issue?null:side||o.internal||o.legacyFinish?load:release
+
+  // Keep the nominal machine clock for costing the next lot, without promising a date if blocked.
+  const release=side||o.internal||o.legacyFinish?load:active&&mainCleared(s)?s.time:pickup
+  const freeAt=issue?null:release
 
   // Purchasing can budget for construction without promising a loading date or occupying a working line.
   if(unroutable) inputs.afterBuild=start
   else if(!bypass) {
-    slot.tails[track]=freeAt
+    slot.tails[track]=release
     slot.issues[track]=issue
   }
   if(!side&&!bypass) {
     slot.previous=o
     slot.previousStart=start
-    slot.next=freeAt
+    slot.next=release
     slot.load=load
   }
 

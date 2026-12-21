@@ -30,6 +30,24 @@ test('a fast repeat fills only the real output buffer until its predecessor ship
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
 
+test('a blocked reservation never charges its queue time to the next offer',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.contracts[0]={...s.contracts[0],qty:84,price:4.42}
+    selectOrder(s,s.contracts[0])
+    monthEnd(s)
+    const quote=s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
+    const prior=orderPlan(s,s.orderQueue[0])
+    const {plan,net}=orderCost(s,quote)
+    s.autoBuy=true
+    const supplied=orderPlan(s,quote)
+    ;[prior.issue==='Material fehlt',prior.freeAt===null,plan.issue===prior.issue,
+      plan.start===null,plan.load===null,plan.payment===null,plan.buy===72,net>0,
+      plan.days===90,plan.days===supplied.days,supplied.start>0,supplied.load>supplied.start]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
 test('a full buffer cannot ship before the last forklift trip even at the fastest measured pace',()=>{
   const flags=model(`
     const s=startShift(null,0,112350)
