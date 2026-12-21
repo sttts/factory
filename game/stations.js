@@ -209,7 +209,7 @@ function driverFaces(s,drivers) {
 }
 function driverCount(s,id,drivers=lineDrivers(s,id)) {
   if(!drivers.length) return '⚠ '+tr('Transport')+' · '+tr('Unbesetzt')
-  const count=drivers.filter(w=>w.lineId===id||!id&&!w.lineId&&w.post===2).length
+  const count=drivers.filter(w=>cartLine(w)===id).length
   return count===1?'1 '+tr('Wagen'):tr(count+' Wagen')
 }
 function driverRows(s,id,selected,drivers=lineDrivers(s,id)) {
@@ -217,12 +217,13 @@ function driverRows(s,id,selected,drivers=lineDrivers(s,id)) {
   const buttons=selected!=null
   const tag=buttons?'button':'div'
   return '<div class="driver-rows">'+drivers.map(w=>{
-    const qty=driverLoad(s,w)
-    const here=(w.lineId??0)===id
-    const trip=here?driverTask(s,w):lineLabel(w.lineId||0)+' · '+driverTask(s,w)
+    const current=cartLine(w),parts=w.agent?.partTo!=null
+    const qty=parts?partTrip(s,w)?.carrying||0:driverLoad(s,w)
+    const limit=parts?cartCapacity:6
+    const trip=(current==null||current===id?'':lineLabel(current)+' · ')+driverTask(s,w)
     const control=buttons?' data-action="stationCrew:'+w.serial+'" aria-pressed="'+(selected===w.serial)+'"':''
-    const meter='<span class="driver-load">'+qty+' / 6 '+tr('Paar')+'<span>'+
-      Array.from({length:6},(_,i)=>'<i'+(i<qty?' class="full"':'')+'></i>').join('')+'</span></span>'
+    const meter='<span class="driver-load">'+qty+' / '+limit+(parts?'':' '+tr('Paar'))+'<span>'+
+      Array.from({length:limit},(_,i)=>'<i'+(i<qty?' class="full"':'')+'></i>').join('')+'</span></span>'
     return '<'+tag+control+'>'+personnelFace(w,s)+'<span><b>'+properName(w.name)+'</b><br>'+trip+'</span>'+meter+
       (buttons?(selected===w.serial?'▾':'▸'):'')+'</'+tag+'>'
   }).join('')+'</div>'
@@ -420,12 +421,12 @@ function tablePanel(s,o) {
 }
 function cartPanel(s,d) {
   const driver=employee(s,2)
-  const trip=personalCart(driver)&&driver.lineId
+  const trip=personalCart(driver)&&cartLine(driver)
   const drivers=lineDrivers(s)
   return comparisonSummary(s)+(!drivers.length?driverRows(s,0):'')+
     (s.cart.stopped?paragraph('„'+workerRemark(s,driver||s.workers[0])+'“'):'')+
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
-    (drivers.length>1?'':paragraph(trip?lineLabel(trip)+' · '+tr(driver.agent.task):!driver?'Fahrer fehlt':
+    (drivers.length>1?'':paragraph(driver?.agent?.partTo!=null?driverTask(s,driver):trip?lineLabel(trip)+' · '+tr(driver.agent.task):!driver?'Fahrer fehlt':
       s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
       s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung'))+
     group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Durchgang planen','compareDoor',!!s.remodel):'',

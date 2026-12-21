@@ -242,4 +242,5 @@
 .driver-load { margin-left:auto; flex:none; color:#075952; font-weight:700; font-size:12px }
 .driver-load>span { display:flex; gap:1px; margin-top:3px }
 .driver-load i { width:8px; height:7px; background:#f5e5c4; border:1px solid #b08656; border-radius:1px }
+.driver-load i:first-child:nth-last-child(12),.driver-load i:first-child:nth-last-child(12)~i { width:4px }
 .driver-load i.full { background:#63c7e6; border-color:#135879 }

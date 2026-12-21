@@ -14,7 +14,7 @@ function inspectedMachine(s,win) {
 
 const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#ff8065'}
 const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
-  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs','Kein Auftrag'])
+  'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs','Wartet auf Teilewagen','Kein Auftrag'])
 function stationStatusLabel(status) {
   return status==='Betriebsmittel fehlen'?'Geld für Material fehlt':status
 }
@@ -110,7 +110,7 @@ function machineFlow(s,target,overview=false) {
       if(substitutesRaw(product,key)&&!partAvailability(s,product,key,to)) continue
       const component=componentFor(product,key)
       const b=inputLoad(s,to,key)
-      if(b?.carrying) external.push('Unterwegs · '+b.carrying+' × '+partLabel(b))
+      if(b?.carrying) external.push(partCargoLabel(b))
       if(usesKit(product,key,to)) source(key,'Lager',products[component].name)
       else {
         for(const n of parts.get(key)||[]) for(const p of presses) connect(n,p)

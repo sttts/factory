@@ -43,13 +43,14 @@ function staffingHead(s,w,editing=false,ids=[]) {
 }
 function driverTask(s,w) {
   if(w.onDuty===false) return staffAbsence(w)
+  if(w.agent?.partTo!=null) return tr(w.agent.task)
   if(!w.lineId&&w.post===2&&s.cart.stopped) return tr('Wartet am Durchgang')
   if(w.agent&&!personalCart(w)) return tr(w.agent.task)
   if(!driverLoad(s,w)) return tr('Teile abholen')
   return tr((w.post===2&&!w.lineId?s.cart:w).handoff?'Lädt ab':'Zum Packtisch')
 }
 function driverNow(s,w) {
-  const id=w.lineId??(w.post===2?0:null)
+  const id=cartLine(w)
   const badge=id!=null&&w.onDuty!==false?shiftBadges(s,[id]):''
   const load=driverLoad(s,w)
   return badge+driverTask(s,w)+(load?' · '+load+' '+tr('Paar'):'')

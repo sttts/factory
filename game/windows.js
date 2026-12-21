@@ -74,7 +74,7 @@ function deliveryRows(s,to,output) {
     if(b.carrying) {
       const index=s.workers.findIndex(w=>w.serial===b.worker)
       const person=index<0?'':button(s.workers[index].name,'worker:'+index)
-      text+=row('Unterwegs · '+b.carrying+' × '+name,person||loadDestination(s,b.to))
+      text+=row(partCargoLabel(b),person||loadDestination(s,b.to))
     }
     if(readyQty(b)) text+=row(name+' · '+loadDestination(s,b.to),'Bereit · '+readyQty(b))
   }

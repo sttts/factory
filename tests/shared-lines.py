@@ -375,6 +375,40 @@ def check(engine, width, touch):
         assert 'Rita Brandt' in page.locator('.station-person').inner_text()
         assert 'true' == drivers.last.get_attribute('aria-pressed')
         photo('transport-team')
+
+        # One driver carries shells to the welder while another feeds frames to the press.
+        loads = js('''() => {
+            panels.replaceChildren()
+            const s=state=startShift(undefined,1,112350)
+            arrangeWorkshop(s,0)
+            s.talks=s.network.buyParts=s.autoOrder=false
+            Object.assign(s.applicants[0],{job:'Transport',name:'Rita Brandt',trait:0})
+            if(!hire(s,0)) throw Error('hire')
+            for(let i=0;i<3200&&s.partLoads.filter(b=>b.carrying).length!==2;i++) tick(s,.1,false)
+            const saved=state=deserialize(serialize(s))
+            const team=lineDrivers(saved)
+            const loads=team.map(w=>partTrip(saved,w))
+            if(loads.some(b=>!b?.carrying)||new Set(loads.map(b=>b.type)).size!==2) throw Error('missing loads')
+            focusMap(...iso(3,3,.8),1.6,false)
+            render(saved)
+            for(const w of team) {
+              const hit=hits.find(h=>h.id==='worker:'+saved.workers.indexOf(w))
+              if(!hit?.detail.includes('Teilewagen')||!hit.detail.includes(partLabel(partTrip(saved,w))))
+                throw Error('incomplete trip hover: '+hit?.detail)
+            }
+            openStation(saved,saved.presses[0])
+            updateUI(true)
+            return loads.map(b=>b.carrying)
+        }''')
+        click('[data-action="stationTab:staff"]')
+        click('[data-action="stationCrew:Transport"]')
+        assert drivers.count() == 2
+        assert meters.all_text_contents() == [f'{n} / 12' for n in loads], meters.all_text_contents()
+        assert [meters.nth(i).locator('i.full').count() for i in range(2)] == loads
+        trips = ' '.join(drivers.all_inner_texts())
+        assert 'Gehäuse' in trips and 'Schweißrahmen' in trips, trips
+        assert js('[...document.querySelectorAll(".driver-rows button")].every(el=>el.scrollWidth<=el.clientWidth+1)')
+        photo('parts-team')
         assert not errors, errors
         print(engine.name, width, 'OK')
 

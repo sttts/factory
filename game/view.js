@@ -436,11 +436,11 @@ function paintWorker(s,w,index,x,y,bed) {
   const back=task==='walk'&&a.dx+a.dy<0
   const air=workerAir(s,w)
   const pushing=cargo==='trolley'
-  const handler=pushing&&personalCart(w)
+  const handler=pushing&&personalCart(w)&&a.partTo==null
   const line=handler&&w.station===2&&(w.lineId===0?{id:0,product:s.product}:s.lines.find(l=>l.id===w.lineId))
   const transit=line?driverLoad(s,w):0
   if(pushing) {
-    const load=handler?(transit?{transit,product:line.product}:null):s.partLoads?.find(b=>b.worker===w.serial)
+    const load=handler?(transit?{transit,product:line.product}:null):partTrip(s,w)
     const away=!!a.cartBack,dir=away?-1:1
     const u=(dir+a.face)/2,v=(dir-a.face)/2
     const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
@@ -465,6 +465,10 @@ function paintWorker(s,w,index,x,y,bed) {
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }
   let detail=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
+  if(a.partLine!=null) {
+    if(a.wait&&!atStation(a)) detail+=' · '+a.task
+    detail+='\n'+tr('Teilewagen')+' · '+lineLabel(a.partLine)
+  }
   if(line) {
     detail+='\n'+tr('Teilewagen')+' · '+lineLabel(line.id)
     if(transit) detail+=' · '+transit+' × '+tr(products[line.product].name)
