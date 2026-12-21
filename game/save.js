@@ -466,6 +466,13 @@ function validateState(s,fail) {
   validateSafety(s,fail)
   const validAds=ads=>ads===undefined||(Array.isArray(ads)&&ads.every(job=>jobs.includes(job))&&new Set(ads).size===ads.length)
   if(!validAds(s.jobAds)) fail()
+  if(s.jobSearch!==undefined) {
+    if(!s.jobSearch||typeof s.jobSearch!=='object'||Array.isArray(s.jobSearch)) fail()
+    for(const [job,request] of Object.entries(s.jobSearch)) {
+      if(!s.jobAds?.includes(job)||!validJobLevel(request?.level)||
+        !Number.isInteger(request.due)||request.due<=s.month||request.due>s.month+searchMonths(request.level)) fail()
+    }
+  }
   const validStory=id=>Number.isInteger(id)&&id>=0&&id<interviewCount
   for(const history of [s.interviews,s.letterHistory]) {
     if(history!==undefined&&(!Array.isArray(history)||history.length>=interviewCount||
@@ -476,6 +483,7 @@ function validateState(s,fail) {
   // Older retirees sometimes passed on a personal title when they had no assigned station.
   const trades=new Map(crew.map((person,i)=>[person[1],duties[i]]).filter(([title,job])=>title!==job))
   for(const w of [...s.workers,...s.applicants]) {
+    if(w.advertLevel!==undefined&&(!w.advertised||!validJobLevel(w.advertLevel)||w.ability<w.advertLevel)) fail()
     if(!validScope(s,w.assignment)||!validScope(s,w.pendingScope)) fail()
     for(const plant of [w.plantId,w.pendingPlant]) if(plant&&!plantAt(s,plant)) fail()
     if(w.activityLog&&['month','work','walk','wait'].some(k=>!Number.isSafeInteger(w.activityLog[k])||w.activityLog[k]<0)) fail()

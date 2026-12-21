@@ -6,7 +6,7 @@ const surnames = ['Dorn','Schulze','Schmitz','Töpfer','Fricke','Blecher','Bergm
 const jobs = ['Fertigung','Verpackung','Transport','Instandhaltung','Forschung','Lager','Anlieferung','Versand']
 const traits = ['Geschickt','Gesprächig','Raucher','Gewissenhaft','Schnell']
 const startingWage=ability=>2+.5*ability
-function candidate(s) {
+function candidate(s,minimum=1) {
   const serial=s.serial++
   const pick=list=>list[Math.floor(random(s)*list.length)]
   const training=s.mayor?.schoolUntil>s.month?1:0
@@ -16,7 +16,8 @@ function candidate(s) {
   const name=first+' '+pick(surnames),trait=Math.floor(random(s)*traits.length)
 
   // The school adds a star to the applicant's actual starting level, including gifted recruits.
-  const ability=Math.min(4,Math.max(trait===0?2:1,base)+training)
+  const trained=Math.max(trait===0?2:1,base)+training
+  const ability=Math.min(4,Math.max(minimum,trained))
   return {serial,name,trait,job:pick(jobs),ability,wage:startingWage(ability),joined:s.month,look:looks[serial%looks.length]}
 }
 
@@ -185,12 +186,34 @@ function staffLimit(s,selling=0) {
   return 24+Math.floor((2000-24)*count/(plots.length-deedParcels(s).length))
 }
 
-// One advert per trade covers all machines looking for the same qualification.
-function advertiseJob(s,job,automatic=false) {
-  if(!jobs.includes(job)||s.jobAds?.includes(job)||s.applicants.some(w=>w.job===job)) return
+// A specialist takes longer to find. The fifth star is earned on the job.
+const validJobLevel=level=>Number.isInteger(level)&&level>=1&&level<=4
+const searchMonths=level=>Math.max(1,level-1)
+const advertMonth=(s,job)=>s.jobSearch?.[job]?.due??s.month+1
+const advertLevel=(s,job)=>s.jobSearch?.[job]?.level??1
+
+// Keep the trade list shared with the newspaper, machine shortcuts and older saves.
+function advertiseJob(s,job,automatic=false,level=1) {
+  if(!jobs.includes(job)||s.jobAds?.includes(job)||!validJobLevel(level)) return false
+  if(automatic&&s.applicants.some(w=>w.job===job)) return false
   s.jobAds??=[]
   s.jobAds.push(job)
-  if(!automatic) announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(s.month+1),'info','hire')
+  if(level>1) {
+    s.jobSearch??={}
+    s.jobSearch[job]={level,due:s.month+searchMonths(level)}
+  }
+  if(!automatic) announce(s,'Stelle ausgeschrieben · '+job+' · '+dateAt(advertMonth(s,job)),'info','hire','vacancy:'+job)
+  return true
+}
+
+function withdrawAdvert(s,job) {
+  if(!s.jobAds?.includes(job)) return
+  s.jobAds=s.jobAds.filter(other=>other!==job)
+  if(!s.jobAds.length) delete s.jobAds
+  if(s.jobSearch) {
+    delete s.jobSearch[job]
+    if(!Object.keys(s.jobSearch).length) delete s.jobSearch
+  }
 }
 
 function counterOffer(s,index) {
@@ -224,6 +247,7 @@ function hire(s,index,automatic=false) {
   if(s.lost||s.workers.length>=staffLimit(s)||!s.applicants[index]) return false
   const p=s.applicants.splice(index,1)[0]
   delete p.advertised
+  delete p.advertLevel
   delete p.noticeHidden
   p.joined=s.month
   s.workers.push(p)
@@ -301,17 +325,20 @@ function labourMonth(s) {
 
   // Each reply is a separate decision, independent of the monthly digest.
   if(s.jobAds) {
-    // Archive the outgoing edition's vacancies before replacing them with private replies.
-    if(s.news[0]?.month===s.month-1) s.news[0].jobAds=s.jobAds
+    // Archive each edition before removing the trades that have found a candidate.
+    if(s.news[0]?.month===s.month-1) s.news[0].jobAds=[...s.jobAds]
     for(const job of s.jobAds) {
-      const w={...candidate(s),job,advertised:true}
+      const request=s.jobSearch?.[job]
+      if(request?.due>s.month) continue
+      const w={...candidate(s,request?.level),job,advertised:true}
+      if(request) w.advertLevel=request.level
+      withdrawAdvert(s,job)
       s.applicants.push(w)
       if(notify) {
         const {key,text}=applicationNotice(w)
         announce(s,text,'info','hire',key)
       }
     }
-    delete s.jobAds
   }
   s.mood=nextPayMood(s)
   const strike=s.strike>0

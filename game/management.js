@@ -408,11 +408,16 @@ function staffingProposal(s) {
   if(readingPost.has(s)||s.workers.length>=staffLimit(s)) return
   const job=openTrade(s)
   if(!job) return
-  const candidates=s.applicants.filter(w=>w.job===job&&!w.interview)
+
+  // Keep the requested minimum through the reply month, even after the advert leaves the paper.
+  const pending=s.jobAds?.includes(job)
+  const letters=s.applicants.filter(w=>w.job===job)
+  const minimum=pending?advertLevel(s,job):letters.find(w=>w.advertised)?.advertLevel??1
+  const candidates=letters.filter(w=>!w.interview&&w.ability>=minimum)
   const person=candidates.sort((a,b)=>a.wage-b.wage||b.ability-a.ability)[0]
   const trade=jobs.indexOf(job)
   if(!person) {
-    if(!s.jobAds?.includes(job)&&!s.applicants.some(w=>w.job===job)) return {action:'advert',trade,why:'Personal fehlt'}
+    if(!pending&&!letters.length) return {action:'advert',trade,why:'Personal fehlt'}
     return
   }
   const cost=monthlyWage(s,person)
