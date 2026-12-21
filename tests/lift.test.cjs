@@ -231,3 +231,89 @@ test('a runner can back out of a detour beside a loaded forklift and both finish
   `)
   assert.deepEqual([...results],[true,true,true,12])
 })
+
+test('after a sawmill fire the returning driver resumes the loaded trip and dispatches the original lot',()=>{
+  const results=model(`
+    const seed=195411,found=company
+    company=(...args)=>({...found(...args),seed})
+    let s=automatedShift(null,9,seed)
+    arrangeWorkshop(s,2)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    const advance=()=>{
+      if(s.vendor===s.embargo) chooseVendor(s,s.vendor?0:1)
+      tick(s,step/secondsPerDay,true)
+    }
+    while(s.time<120&&s.incident?.kind!=='Feuer'&&!s.lost) advance()
+    if(s.incident?.kind!=='Feuer'||!s.lift.load) throw Error('Expected fire during a loaded trip')
+    const {qty,lotId}=s.job,{load,progress}=s.lift
+    const deadline=s.incident.until+12
+    while(s.incident&&s.time<deadline&&!s.lost) advance()
+    let reloaded=false
+    while(employee(s,7).agent&&s.time<deadline&&!s.lost) {
+      if(s.lift.progress!==progress||s.lift.load!==load) throw Error('Forklift moved without driver')
+      const a=employee(s,7).agent
+      if(!reloaded&&a.activity==='board'&&a.frac>.5) {
+        s=deserialize(serialize(s))
+        reloaded=true
+      }
+      advance()
+    }
+    if(!reloaded||employee(s,7).agent) throw Error('Driver did not board the parked forklift')
+    while(s.job?.lotId===lotId&&s.time<deadline+30&&!s.lost) advance()
+    ;[s.lastBill?.lotId===lotId,s.lastBill?.qty===qty,s.totalSales===qty]
+  `)
+  assert.deepEqual([...results],[true,true,true])
+})
+
+// Positions of drivers stranded by an old detour, plus two stops partway through a turn.
+const parkedDriver=`
+  function parked(frame,x,y) {
+    const s=startShift(null,9,112350)
+    arrangeWorkshop(s,2)
+    Object.assign(s.lift,{progress:frame/540,handling:true,load:frame>=270?6:0})
+    const m=mapOf(s)
+    roster(s,m)
+    const w=employee(s,7)
+    initAgent(s,w,m)
+    Object.assign(w.agent,{x,y,detour:1,wait:4,previous:cell(x+1,y)})
+    return s
+  }
+  function returnToLift(s) {
+    const p=liftPosition(s)
+    for(let i=0;i<1800;i++) {
+      const a=employee(s,7).agent
+      if(!a) return
+      const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
+      if(liftOverlap(p,body,.08)) throw Error('Walked through cab or forks')
+      tick(s,step/secondsPerDay,true)
+    }
+    throw Error('Stranded driver')
+  }
+`
+
+test('a saved detour can go around the parked cab and cannot cut across the forks on a bend',()=>{
+  model(parkedDriver+`
+    for(const [frame,x,y] of [[68,10,11],[483,8,12],[170,11,11],[385,12,9]]) {
+      const s=deserialize(serialize(parked(frame,x,y)))
+      const w=employee(s,7),a=w.agent
+      const end=plannedWalk(s,w).at(-1)
+      if(end?.[0]!==a.targetX||end?.[1]!==a.targetY) throw Error('Incomplete route preview')
+      returnToLift(s)
+    }
+  `)
+})
+
+test('the parked forklift waits for a closed pedestrian exit to reopen',()=>{
+  model(parkedDriver+`
+    const s=parked(483,11,13),{progress,load}=s.lift
+    s.objects.push(...[[10,13],[11,12],[12,13]].map(([x,y])=>footprint('wall',x,y,0)))
+    s.revision++
+    for(let i=0;i<360;i++) tick(s,step/secondsPerDay,true)
+    const a=employee(s,7).agent
+    if(a?.x!==11||a.y!==13||s.lift.progress!==progress||s.lift.load!==load) throw Error('Boarded through wall')
+    s.objects.pop()
+    s.revision++
+    returnToLift(s)
+  `)
+})
