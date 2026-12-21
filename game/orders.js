@@ -86,15 +86,16 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
 // The main line has separate feeding, transport and packing limits.
 function productionPace(s,id,line) {
   const capacity=stageCapacity(s,id,line,true)
-  const {load}=capacity
-  const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
+  const {load,feed}=capacity
+  const downstream=Math.max(.1,Math.min(capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
+  const theoretical=Math.max(.1,Math.min(feed,downstream))
   const changing=s.fittingKeys?.some(key=>feedsMainLine(s,machineByKey(s,key),id,line))
   const team=s.cart.teams?.[id]
   const stale=s.rates?.[id]&&team!==undefined&&team!==driverIds(s,0,id)
   const samples=changing||stale?[]:s.rates?.[id]||[]
   const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
   const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
-  return {rate,load,measured:!!samples.length,fastest,slowest}
+  return {rate,load,measured:!!samples.length,fastest,slowest,downstream,feed}
 }
 
 function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
@@ -224,6 +225,76 @@ function reserveBlanks(s,stock,id,raw,pace) {
   return {available,buy,incoming,ready,issue}
 }
 
+// Keep each cart's arrival separate. Wrapping can start while another driver is still on the way.
+function packingTimes(s,start,rate,travel) {
+  const dest=deliveryPoint(s),cart=s.cart,speed=1.94*(s.travel||1)
+  const items=Array(s.waiting).fill(start)
+  function unload(qty,arrival,handoff=0) {
+    for(let i=1;i<=qty;i++) items.push(start+arrival+.9*(i-handoff))
+  }
+  if(cart.load) {
+    const from=cart.next||[cart.x,cart.y]
+    const step=Math.hypot(from[0]-cart.x,from[1]-cart.y)/(speed*secondsPerDay)
+    unload(cart.load,step+travel(from,dest,speed),cart.handoff)
+  }
+  for(const [serial,qty] of Object.entries(cart.loads||{})) {
+    const w=s.workers.find(w=>w.serial===+serial)
+    if(w?.agent) unload(qty,travel([w.agent.x,w.agent.y],dest,walkingPace(w)),w.handoff)
+  }
+  for(const load of cart.parked||[]) unload(load.qty,travel(load.spot,dest,speed))
+  items.sort((a,b)=>a-b)
+  let time=start
+  return items.map((arrival,i)=>time=Math.max(arrival,time)+(1-(i?0:s.packing||0))*MONTH/rate)
+}
+
+// The dispatcher first carries a full pallet, then the short remainder when the lot is complete.
+function stagedTimes(s,start,packed,travel) {
+  const w=employee(s,6),a=w?.agent
+  const desk=s.fittings[2].drop||[9,6],bay=[9,9],speed=w?walkingPace(w):1.75
+  const staged=Array(s.atLift??0).fill(start),carried=s.toLift??0
+  const waiting=Array(Math.max(0,s.packed-staged.length-carried)).fill(start).concat(packed)
+  const walk=waiting.length?travel(desk,bay,speed):0
+  let at=start
+  if(a&&(waiting.length||carried)) at+=Math.max(0,travel([a.x,a.y],carried?bay:desk,speed)-(a.frac||0)/(speed*secondsPerDay))
+  if(carried) {
+    staged.push(...Array(carried).fill(at))
+    at+=walk
+  }
+  let i=0
+  while(i<waiting.length) {
+    at=Math.max(at,waiting[Math.min(waiting.length,i+palletUnits)-1])
+    const limit=i+2*palletUnits
+    while(i<waiting.length&&i<limit&&waiting[i]<=at) {
+      staged.push(at+walk)
+      i++
+    }
+    at+=2*walk
+  }
+  return {staged,walk}
+}
+
+// Only cargo already at the bay at the pickup midpoint can ride the same forklift trip.
+function rampTime(s,start,staged) {
+  const trip=9/(s.liftSpeed||1)/secondsPerDay
+  const gate=s.time+Math.max(0,5-truckAge(s))/secondsPerDay
+  let progress=s.lift.progress
+  let free=start
+  if(s.lift.load) {
+    free=Math.max(gate,start)+(1-progress)*trip
+    progress=0
+  }
+  let i=0
+  while(i<staged.length) {
+    const depart=Math.max(free,staged[Math.min(staged.length,i+palletUnits)-1])
+    const pickup=depart+Math.max(0,.5-progress)*trip
+    const limit=i+2*palletUnits
+    while(i<staged.length&&i<limit&&staged[i]<=pickup) i++
+    free=Math.max(gate,pickup)+.5*trip
+    progress=0
+  }
+  return free
+}
+
 // All inputs have been consumed. Only the outgoing carts, benches, lift and final handover remain.
 function runoutPlan(s) {
   const o=s.runout,exit=s.outbound,delivery=productionRecipe(o.product).delivery
@@ -233,25 +304,29 @@ function runoutPlan(s) {
   if(s.strike) issue='Streik'
   else if(exit&&!handoverReady(s,delivery)) issue=delivery==='launch'?'Baudock fehlt':'Fehlt · Gleisanschluss'
   else if(!exit) {
-    if(!employee(s,7)||!employee(s,6)&&remaining+s.packed) issue='Versand unbesetzt'
+    if(!employee(s,7)||!employee(s,6)&&remaining+s.packed>(s.atLift??0)) issue='Versand unbesetzt'
     else if(s.lift.blocked) issue='Wartet auf freien Weg'
     else if(remaining&&!rate) issue='Verpackung unbesetzt'
     else if(mainTransit(s)&&s.cart.stopped&&!s.chatting&&!s.doorWork?.length) issue='Durchgang blockiert'
   }
 
-  // Unloading overlaps wrapping. Only the last lift trip must follow the final package.
+  // Missing routes block the date. Never let an infinite walk enter costs or subsequent slots.
   const start=Math.max(s.time,s.incident?.until||0)
-  const finish=start+Math.max(mainTransit(s)*.9,remaining*MONTH/(rate||1))
-  const trips=Math.ceil((remaining+s.packed)/(2*palletUnits))+Number(s.lift.load>0)
-  const lift=9/(s.liftSpeed||1)/secondsPerDay
-  const gate=s.time+Math.max(0,5-truckAge(s))/secondsPerDay
-  const ramp=exit?start:Math.max(finish,Math.max(start,gate)+lift*Math.max(0,trips-1-s.lift.progress))+
-    lift*(trips===1?1-s.lift.progress:1)
+  function travel(from,to,pace) {
+    const days=coverWalk(mapOf(s),from,to,pace)
+    if(Number.isFinite(days)) return days
+    issue||='Wartet auf freien Weg'
+    return 0
+  }
+  const packed=packingTimes(s,start,rate||1,travel)
+  const finish=packed.at(-1)??start
+  const {staged,walk}=stagedTimes(s,start,packed,travel)
+  const ramp=exit?start:rampTime(s,start,staged)
   const load=ramp+(exit?.remaining??handoverSeconds[delivery]??0)/secondsPerDay
   const days=Math.max(1,Math.ceil(finish-(o.started??o.since??s.time)-1e-8))
   const dates=issue?{start:null,finish:null,load:null,wait:null}:{start,finish,load,wait:0}
   const inputs={raw:0,parts:0,owned:0,components:[]}
-  return {...dates,track:0,freeAt:s.time,days,months:days/MONTH,buy:0,incoming:0,vendor:s.vendor,inputs,
+  return {...dates,track:0,freeAt:s.time,walk,days,months:days/MONTH,buy:0,incoming:0,vendor:s.vendor,inputs,
     setup:0,investment:0,rate,measured:false,issue,risk:null,...settlement(s,o,dates.load)}
 }
 
@@ -324,6 +399,15 @@ function scheduleLot(s,o,slot) {
   start=Math.max(start,supply.ready)
   issue||=supply.issue
 
+  // After a changeover a paid truck still has to reach the empty feeder through the warehouse.
+  if(active&&s.runout&&incoming&&!s.stock[id]&&s.lastReceipt>=0&&s.purchase?.product===id) {
+    const w=employee(s,5),m=mapOf(s),feed=feederPoint(s),store=stockPoint(s)
+    const speed=w?walkingPace(w):1.75
+    const trip=coverWalk(m,feed,store,speed)+coverWalk(m,store,feed,speed)
+    if(Number.isFinite(trip)) start=Math.max(start,supply.ready+trip)
+    else issue||='Wartet auf freien Weg'
+  }
+
   // The order display assumes timely replenishment. Actual purchasing and quotes still check feasibility.
   const mode=buy&&supervision(s,0,'buying')
   const room=Math.min(s.available[id]||buy,slot.room||buy)
@@ -376,7 +460,17 @@ function scheduleLot(s,o,slot) {
   const balance=overlap?Math.max(0,remaining-bufferLimit(s,'cart')):0
   const pickupAt=rate=>Math.max(ready+(remaining-buffered)*MONTH/rate,overlap?slot.load+balance*MONTH/rate:0)
   const pickup=pickupAt(pace.rate)
-  const finish=pickup+handover-Math.min(overlap,handover,pace.load)
+
+  // A full output rack saves machine time, but the loaded carts and benches remain busy until dispatch.
+  const finishAt=n=>{
+    const nominal=pickupAt(n)+handover-Math.min(overlap,handover,pace.load)
+    if(side||!slot.runout||!slot.load) return nominal
+    const firstBatch=Math.max(0,Math.min(remaining,useJit(s)?3:4)-buffered)
+    const firstPickup=Math.max(slot.load,ready+firstBatch*MONTH/Math.max(.1,pace.feed))
+    const work=buffered/pace.downstream+(remaining-buffered)/Math.min(n,pace.downstream)
+    return Math.max(nominal,firstPickup+work*MONTH+slot.runout.walk)
+  }
+  const finish=finishAt(pace.rate)
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
@@ -389,7 +483,7 @@ function scheduleLot(s,o,slot) {
   const wait=(start-s.time)/MONTH
 
   // Even the fastest measured run must wait for the preceding shipment to leave.
-  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+(pickupAt(n)-pickup)):null
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+(finishAt(n)-finish)):null
   const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
 
   // Keep the nominal machine clock for costing the next lot, without promising a date if blocked.
