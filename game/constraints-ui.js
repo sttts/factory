@@ -132,6 +132,11 @@ function problemLocation(s,r) {
 }
 
 function problemName(s,r) {
+  if(r.kind==='busy'&&r.stage==='cart') {
+    const id=r.line?.id||0
+    const n=lineDrivers(s,id).filter(w=>(w.lineId??0)===id&&driverLoad(s,w)>0).length
+    if(n>1) return (id?lineLabel(id)+' · ':'')+tr(n+' Wagen ausgelastet')
+  }
   const location=tr(problemLocation(s,r))
   const reason=tr(r.kind==='overload'?'Personal am Limit':r.kind==='busy'?'Engpass':r.reason)
   return reason===location||reason.startsWith(location+' · ')?reason:location+' · '+reason
@@ -150,6 +155,10 @@ function problemStock(r) {
 
 function problemSummary(s,r) {
   const parts=[]
+  if(r.stage==='cart'&&r.kind==='busy') {
+    const waiting=r.line?!r.line.packed:!s.waiting
+    return tr(waiting?'Teile stauen sich. Die Verpackung wartet.':'Die Fertigung wartet auf freie Wagen.')
+  }
   if(r.id.startsWith('stock:')) {
     parts.push(tr('Vorrat')+' '+r.stock+(r.cover!=null?' · '+tr('Leer in')+' '+dealClock(r.cover):''))
     if(r.incoming) parts.push(tr(r.incoming.source)+' '+dealClock(r.incoming.left))

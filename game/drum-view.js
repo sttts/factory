@@ -301,10 +301,15 @@ function drumSheet(s,win) {
     hildePortrait(reading?'proud':'listen')+'<span>'+(reading?readingLabel(s):'Hilde erklärt’s')+'</span></button>':''
   const head='<div class="drum-head"><div class="guide-name"><strong>'+(home?title:node.name)+'</strong><small>'+
     (home?productionModes[mode]:'Direkte Verbindungen')+'</small></div>'+ask+'</div>'
+
+  // A compact line connects its two stations directly, with no separate cart node.
+  const route=node.id==='cart'?0:node.machine?.lineId
+  const drivers=route==null?[]:lineDrivers(s,route)
   const controls=home&&s.job?productionSwitch(s)+paceControls(s):''
   const release=!home?'':paced?(stage==='feed'?'':drumRope())+signal+reserveChoice(s):
     '<div class="rope-note">'+tr(releaseHint(mode))+'</div>'+stockHistory(s,stage)
-  return '<section class="floor-report drum-sheet">'+head+controls+diagram+release+'</section>'+
+  return '<section class="floor-report drum-sheet">'+head+controls+diagram+
+    (route!=null&&drivers.length!==1?driverRows(s,route,null,drivers):'')+release+'</section>'+
     group(toggle,back)+(v.network?'':drumRemark(s,v))
 }
 

@@ -278,6 +278,14 @@ def check(engine, width, touch):
         assert js('(state.workers[2].assignment||state.workers[2].pendingScope).lines.join()==="1"')
         click('[data-action="staffScope:2"]')
         click('[data-action="staffMode:all"]')
+        assert page.locator('.staffScope .shift-head .lane-tag').count() == 0
+        assert page.locator('.staffScope .shift-every .lane-tag').all_inner_texts() == ['H', '1']
+        badge = page.locator('.staffScope .shift-every [data-lanes="1"]')
+        if touch:
+            badge.tap()
+        else:
+            badge.hover()
+        assert 'Linie 1 · Werkzeugkästen' in page.locator('#route-tip').inner_text(timeout=3000)
         click('[data-action="applyStaff"]')
         assert js('!state.workers[2].assignment&&!state.workers[2].pendingScope')
         # A fixed list of all current lines remains a draft after closing the popup.
@@ -312,7 +320,10 @@ def check(engine, width, touch):
         }""")
         click('.worker [data-action="staffScope:2"]')
         click('[data-action="staffMode:product"]')
-        page.locator('select[data-roster="product"]').select_option('1')
+        click('[data-action="lanePopup"]')
+        assert page.locator('[data-action="staffProduct:1"] img').count() == 1
+        assert page.locator('[data-action="staffProduct:1"] [data-lane="1"]').count() == 1
+        click('[data-action="staffProduct:1"]')
         click('[data-action="applyStaff"]')
         assert js('(state.workers[2].assignment||state.workers[2].pendingScope).product===1')
         click('.worker [data-action="staffTransfer:2"]')
@@ -336,6 +347,34 @@ def check(engine, width, touch):
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_carts(page, photo)
+
+        # The second cart belongs to the new hire. Select it from the existing machine window.
+        js('''() => {
+            setLanguage('de')
+            panels.replaceChildren()
+            const s=state=startShift(undefined,0,112350)
+            arrangeWorkshop(s,0)
+            s.talks=false
+            Object.assign(s.applicants[0],{job:'Transport',name:'Rita Brandt',trait:0})
+            if(!hire(s,0)) throw Error('hire')
+            for(let i=0;i<800&&!(s.cart.load&&s.cart.transit);i++) tick(s,.1,false)
+            if(!s.cart.load||!s.cart.transit) throw Error('no parallel loads')
+            state=deserialize(serialize(s))
+            openStation(state,state.presses[0])
+            updateUI(true)
+        }''')
+        click('[data-action="stationTab:staff"]')
+        click('[data-action="stationCrew:Transport"]')
+        drivers = page.locator('.driver-rows button')
+        assert drivers.count() == 2
+        loads = js('lineDrivers(state).map(w=>driverLoad(state,w))')
+        meters = page.locator('.driver-load')
+        assert meters.all_text_contents() == [f'{n} / 6 Paar' for n in loads], (meters.all_inner_texts(), loads)
+        assert [meters.nth(i).locator('i.full').count() for i in range(2)] == loads
+        click('.driver-rows button:nth-child(2)')
+        assert 'Rita Brandt' in page.locator('.station-person').inner_text()
+        assert 'true' == drivers.last.get_attribute('aria-pressed')
+        photo('transport-team')
         assert not errors, errors
         print(engine.name, width, 'OK')
 

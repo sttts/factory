@@ -74,8 +74,13 @@ function remedyPanel(s,cause) {
   const offers=remedyOffers(s,cause)
   const advice=floorAdvice(s,cause,offers[0]?.key)
   const hardware=retrofitRemedy(s,cause)
-  if(!offers.length&&!hardware) return advice
-  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0))
+  const transport=cause?.stage==='cart'&&['busy','staff'].includes(cause.kind)
+  if(!offers.length&&!hardware&&!transport) return advice
+  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0&&!transport))
+  if(transport) {
+    cards.unshift('<article class="fix-option best"><strong>'+tr('Empfohlene Maßnahme')+'</strong>'+
+      button('Personaleinsatz','staffFor:Transport')+'<div><span>'+tr('Prüfe, ob ein Springer aushelfen kann.')+'</span></div></article>')
+  }
   if(hardware) cards.push(hardware)
   cards.splice(1,0,advice)
   return '<section class="fix-options">'+cards.join('')+'</section>'

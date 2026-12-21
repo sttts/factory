@@ -229,3 +229,17 @@
   .station-flow .drum-graph { padding-block:0 4px; margin-bottom:3px }
   .station-history .stock-track { margin-block:4px }
 }
+
+.driver-faces { display:inline-flex; align-items:center; justify-content:center; height:43px }
+.cart-rider { display:inline-flex; gap:5px; align-items:center; vertical-align:middle }
+.driver-faces .mug,.driver-rows .mug,.cart-rider .mug { width:34px; height:35px; flex:none; margin:0; border:1px solid var(--ink); border-radius:50% 50% 6px 6px; background:#fff3ca; object-fit:cover }
+.cart-rider .mug { width:27px; height:27px }
+.driver-faces .mug+.mug { margin-left:-10px }
+.driver-faces b { margin-left:2px; font-size:12px }
+.driver-rows { max-height:185px; overflow:auto; margin:6px 0 }
+.window .content .driver-rows>:is(div,button[data-action]) { border-radius:5px; display:flex; align-items:center; text-align:left; width:100%; min-height:44px; padding:3px; gap:5px; background:none; box-shadow:none; border:1px solid transparent; border-top-color:#bd9863; color:var(--ink); font-size:13px; font-weight:400; line-height:1.16 }
+.window .content .driver-rows button[data-action]:is([aria-pressed=true],:hover) { color:var(--ink); text-shadow:none; background:#e2f6e8; border-color:#216d61 }
+.driver-load { margin-left:auto; flex:none; color:#075952; font-weight:700; font-size:12px }
+.driver-load>span { display:flex; gap:1px; margin-top:3px }
+.driver-load i { width:8px; height:7px; background:#f5e5c4; border:1px solid #b08656; border-radius:1px }
+.driver-load i.full { background:#63c7e6; border-color:#135879 }

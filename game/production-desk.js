@@ -97,7 +97,18 @@ function deskCommand(s,win,command,arg) {
     const live=productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&r.lines.has(+arg))
     return turnDesk(s,win,'issues',+arg,live?0:MONTH)
   }
-  if(command==='focusLine') return openStation(s,lineMachine(s,+arg))
+  if(command==='focusLine') {
+    const [id,post]=arg.split('/')
+    const o=lineMachine(s,+id)
+    if(!o) return
+    openStation(s,o)
+    if(post==='cart') {
+      const panel=panels.lastElementChild
+      Object.assign(panel,{stationTab:'staff',crewTrade:'Transport'})
+      refreshPanel(panel)
+    }
+    return
+  }
   if(command==='deskMachine') {
     const o=s.objects.find(o=>shiftKey(s,o)===arg)||s.presses.find(o=>shiftKey(s,o)===arg)
     if(o) openStation(s,o)
@@ -353,7 +364,8 @@ function deskSummary(s,win) {
     const header=win.scope<0?'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+lineLabel(id)+'</small><b>'+
       tr(products[p].name)+'</b></div></div>':''
     const staffing=s.lines.length?deskStaffing(s,line,plan,win.scope<0):''
-    return '<section class="desk-card">'+header+throughput+staffing+time+packedTrend(s,id,p)+
+    const drivers=lineDrivers(s,id)
+    return '<section class="desk-card">'+header+throughput+(drivers.length!==1?row('Transport',driverCount(s,id,drivers)):'')+staffing+time+packedTrend(s,id,p)+
       (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'
   })
   return cards.join('')+comparisonSummary(s)+deskServices(s,win)+routineOffer(s,'production')
@@ -436,11 +448,11 @@ function reserveChoice(s,line) {
 
 function sideDeskControl(s,line) {
   const paced=line.releaseMode?line.releaseMode==='rope':useJit(s)
-  const operator=s.workers.find(w=>w.serial===line.crew[2])
+  const drivers=lineDrivers(s,line.id)
   return '<section class="floor-report drum-sheet"><div class="drum-head"><strong>Packtisch</strong>'+
     button('Maschine zeigen','focusLine:'+line.id)+'</div>'+productionSwitch(s,false,line)+
     '<div class="rope-note">'+tr(releaseHint(paced?'rope':'push'))+'</div>'+
-    (paced?reserveChoice(s,line):stockHistory(s,'line-'+line.id,line))+row('Transport',operator?properName(operator.name):'Personal fehlt')+
+    (paced?reserveChoice(s,line):stockHistory(s,'line-'+line.id,line))+(drivers.length===1?row('Transport',properName(drivers[0].name)):driverRows(s,line.id,null,drivers))+
     row('Teile unterwegs',line.transit||0)+'</section>'
 }
 
