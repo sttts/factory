@@ -551,7 +551,13 @@ Each employee works in one trade during a shift. By default they serve all reach
 
 **Parts transport.** Apply the same floater, product and line assignments to every transfer between production stages and to the final trip to packing. Several handlers can serve the same line at once. On the toolbox line, Karl can take stamped casings to welding while Rita delivers welded frames to the folding brake. Handlers also carry boards from the frame saw to the board edger and fabric from the loom to cloth inspection. The player never has to assign individual trips.
 
-**Cover during an absence.** When every eligible handler is busy, the next batch waits for a free cart. If no handler on shift covers the route, the storekeeper can fetch intermediate parts for the main line. On extra lines and in upstream shops, the receiving operator can collect them. Supplying raw materials remains a regular duty of the storekeeper on the main line and the operator on extra lines. The trip from production to the packing table always requires a transport worker.
+**Cover during an absence.** If no handler on shift covers the route, the storekeeper can fetch intermediate parts for the main line. On extra lines and in upstream shops, the receiving operator can collect them. Supplying raw materials remains a regular duty of the storekeeper on the main line and the operator on extra lines. The trip from production to the packing table always requires a transport worker.
+
+**When every eligible handler is busy.** Karl is taking a load to packing. Willi can fetch welded frames for the main line if waiting for Karl would stall production and Willi can shorten that delay. If the frames at the machine will last until Karl arrives, Willi can stay at his post. A free handler has first choice.
+
+Willi must still get the next batch of raw material to the line in time. Suppose the machine has eight days of stock. Replenishment takes three days and Willi allows one day for delays. That leaves four days for a trip, including the walk to his next duty. A three-day trip fits. A five-day trip risks stopping the same machine for lack of steel. The allowance depends on the route and working conditions.
+
+Protect [the bottleneck](#the-bottleneck-sets-the-pace) first. Give priority to a trip that will keep it supplied or clear its output. Finish one trip, then check again. Idle time is fine when helping would save no production time. The owner influences these choices through staffing, routes, buffers and machine speeds. Nobody needs to set a percentage of the shift aside for helping.
 
 **Loads in transit.** Assign each pickup once and reserve the goods on collection. The receiving station can use them only after delivery. If a driver leaves the shift or a station becomes inaccessible, keep the load reserved at its last position for collection. Preserve that position and quantity across a reload.
 
