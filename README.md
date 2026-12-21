@@ -145,7 +145,7 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 ### Business and deadlines
 
-**Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
+**Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. On the main line, the next order can already be in production while the previous one is still being packed and loaded. Select either order to see its own deadline and quantities. The date below the bar tells you when the machines will be free. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
 
 Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet of up to six units. The forklift can carry two pallets per trip. One truck can carry several pallets from different orders.
 
@@ -218,6 +218,8 @@ Saves live in the browser profile. A different device, web address or private wi
 ### Save compatibility
 
 The [save format](game/save.js) uses JSON with `format: "factory"` and a separate integer `version`. Existing games open directly on the first update. The [browser session](game/session.js) stays in `factory-resume`, the monthly snapshot in `factory-autosave` and the manual backup in `factory-manual`. Each new company gets unique storage keys. Factory saves every five seconds and on exit. Saves without timestamps show “Older save” until the next write. On the first launch after upgrading from `factory-1`, Factory opens the most advanced old save on pause and preserves the original slot. Automatic saves cannot overwrite invalid sessions or sessions from a newer format. The recovery window lists available backups.
+
+Version 8 keeps the order at dispatch separate from the one on the machines. A [version 7 save with a reservation](tests/fixtures/factory-7-queue.json) can continue through the [first handover](tests/main-overlap.test.cjs) without reordering goods or billing the first customer twice.
 
 Version 7 links both invoices for a successful Christmas pickup to one order. A company that earned the bonus in an older version retains the original single invoice and bonus. [The opening-order tests](tests/opening-compare.test.cjs) cover a saved game from before the change and a reload between trips. A [mixed load](tests/mixed-loads.test.cjs) keeps each order’s progress on reload, even when two customers ordered the same product.
 
