@@ -53,7 +53,7 @@ function advanceFloorVisits(s) {
 
   // Leave the desk free for a moment after a report, including for a waiting special edition.
   if(before?.guided&&!v&&s.guidance) pauseCalls(s)
-  if(!v||personalVisit(v)||v.key.startsWith('patent-')||v.key==='union-letter') return
+  if(!v||personalVisit(v)||transferVisit(v)||v.key.startsWith('patent-')||v.key==='union-letter') return
   if(v!==before&&s.guidance) v.guided=true
   if(!v.guided||v.phase!=='knock') return
 

@@ -25,6 +25,9 @@ function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(btn.parentElement?.classList.contains('staff-activity')) return btn.getAttribute('aria-label')+' · '+actionHelp(command,arg)
+  if(command==='transferWarning') return btn.getAttribute('aria-label')
+  if(action==='briefing:tradeFile') return tr('Personalakte öffnen')
   if(command==='hireTeam') return actionHelp('hirePreview')
   if(command==='newAdvert') return tr('Beruf und Mindesterfahrung auswählen.')
   if(command==='jobMenu') return tr('Beruf')
@@ -64,8 +67,7 @@ function buttonHelp(btn) {
   if(command==='fileBack') return btn.closest('.briefing')?tr(briefingHelp.back):actionHelp('back')
   if(command==='assign'&&!btn.disabled) {
     const w=state.workers.find(worker=>worker.serial===personSerial)
-    if(w) return tr(arg)+' · '+tr('Fähigkeit '+practiceLevel(w,jobPractice(state,w,arg))+'/5')+'\n'+
-      tr(w.practice?.[arg]?'Früheres Können bleibt erhalten.':'Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.')
+    if(w) return transferHelp(state,w,arg)
   }
   if(command==='offerRaise') {
     const w=state.workers.find(worker=>worker.serial===personSerial)
@@ -282,7 +284,7 @@ function fillHelpBubble(current) {
   if(current.dataset.action?.startsWith('staffFile:')) {
     const w=state.workers.find(worker=>worker.serial===Number(current.dataset.action.split(':')[1]))
     if(!w) return false
-    const card='<b>'+properName(w.name)+'</b>'+skillDetails(state,w,true)+
+    const card='<b>'+properName(w.name)+'</b>'+skillDetails(state,w,'hint')+
       '<div class="skill-effect">'+staffSkillEffect(current)+'</div><strong>Personalakte öffnen</strong>'
     if(card!==hint.card||language!==hint.language) {
       helpBubble.innerHTML=card

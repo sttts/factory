@@ -88,9 +88,9 @@ function packingProposal(s,cause,rows) {
 
 // Never pull a driver from a moving vehicle or take the last worker from an active process.
 function staffProposal(s,rows,job,vacant=true) {
-  const free=w=>w.job!==job&&w.post<0&&w.onDuty&&w.lineId==null&&!w.department&&
+  const free=w=>canAssignJob(w,job)&&w.post<0&&w.onDuty&&w.lineId==null&&!w.department&&
     !(w.job==='Verpackung'&&mapOf(s).relief?.has(w.serial))&&
-    !w.sick&&!w.training&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
+    !w.sick&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
     !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service))
   const packing=job==='Verpackung'
   const table=packing&&[3,4].find(post=>!employee(s,post)&&!(s.fittings[post-2].buildUntil>s.time))
@@ -99,7 +99,7 @@ function staffProposal(s,rows,job,vacant=true) {
   const available=packing?(allowed?s.workers.filter(w=>free(w)&&stars(w)>0).sort((a,b)=>stars(b)-stars(a))[0]:null):
     s.workers.find(free)
   const second=vacant&&job!=='Verpackung'&&employee(s,3)&&employee(s,4)
-  const worker=available||(second&&!second.notice?second:null)
+  const worker=available||(second&&!second.notice&&canAssignJob(second,job)?second:null)
   const assign={key:'assign',person:worker,job,blocked:worker?'':'Keine freie Kraft',
     note:available?'Die Reserve hat keinen festen Arbeitsplatz.':worker?'Ein Packplatz bleibt frei.':''}
   if(packing&&available) {

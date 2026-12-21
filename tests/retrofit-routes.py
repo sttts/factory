@@ -60,12 +60,17 @@ observe = """()=>{
         const {firstLot,minimum}=parallelReserve(s,q.cost,wages)
         const available=choice==='save'?minimum:s.money-q.cost-firstLot-forecastCash(s).payments-wages
         if(q.issue||s.applicants.length<3||available<0) return
+        if(!s.applicants.some(w=>w.job==='Fertigung'||canAssignJob(w,'Fertigung'))) {
+            advertiseJob(s,'Fertigung')
+            return
+        }
         if(!orderRemodel(s,q.plan)) throw Error('Expansion failed')
 
         // The second line needs all three trades, even when the first applicants share a profession.
         for(const job of lineJobs) {
-            const index=s.applicants.findIndex(w=>department(w)===job)
-            if(!hire(s,Math.max(index,0))) throw Error('Missing crew')
+            let index=s.applicants.findIndex(w=>department(w)===job)
+            if(index<0) index=s.applicants.findIndex(w=>canAssignJob(w,job))
+            if(index<0||!hire(s,index)) throw Error('Missing crew')
             const w=s.workers.at(-1)
             if(department(w)!==job&&!assignJob(s,w,job)) throw Error('Missing trade '+job)
         }

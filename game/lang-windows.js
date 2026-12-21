@@ -1,6 +1,24 @@
 'use strict'
 
 registerLocale(`
+Erlernter Beruf|Original trade|Métier appris|Mestiere di formazione|Oficio aprendido|専門職種|原专业
+Aktueller Einsatz|Current role|Poste actuel|Mansione attuale|Puesto actual|現在の担当|当前岗位
+Praxis im Einsatz|Time in this assignment|Expérience à ce poste|Tempo in questa mansione|Experiencia en esta tarea|担当期間|在岗经验
+Lehrgang {0}|Training in {0}|Formation en {0}|Corso di {0}|Curso de {0}|{0}の研修|{0}培训
+1 Monat abwesend|Away for 1 month|1 mois d’absence|Assente per 1 mese|1 mes de ausencia|1か月不在|离岗 1 个月
+Versetzung|Reassignment|Mutation|Trasferimento|Cambio de puesto|配置転換|调岗
+Versetzung bisher|Reassignment to date|Mutation, cumul|Totale cambio|Cambio acumulado|異動の累計|调岗累计
+Versetzung bisher −{0}|Reassignment to date −{0}|Mutation, cumul −{0}|Totale cambio −{0}|Cambio acumulado −{0}|異動の累計 −{0}|调岗累计 −{0}
+Noch +{0} Pkt.|+{0} pts left|Encore +{0} pts|Ancora +{0} pt|Faltan +{0} pts|残り +{0} 点|还差 +{0} 点
+Kündigung droht. Zurück in die {0}!|About to resign. Move back to {0}!|Démission imminente. Retour au poste de {0} !|Rischio di dimissioni. Riporta la persona in {0}!|Renuncia inminente. ¡Vuelve a asignar a {0}!|退職の恐れあり。{0}に戻してください！|即将辞职，请调回{0}！
+Laborausbildung erforderlich.|Lab training required.|Formation en laboratoire requise.|Serve una formazione di laboratorio.|Se requiere formación de laboratorio.|研究職の資格が必要です。|需要实验室专业资质。
+Ausbildung in Instandhaltung erforderlich.|Maintenance training required.|Formation en maintenance requise.|Serve una qualifica in manutenzione.|Se requiere formación en mantenimiento.|保全の資格が必要です。|需要维修专业资质。
+Maschinenkenntnisse aus Fertigung oder Instandhaltung erforderlich.|Only production and maintenance staff are trained to run machines.|Seuls les métiers de production et de maintenance permettent de conduire les machines.|Solo chi ha una qualifica in produzione o manutenzione può usare le macchine.|Solo el personal formado en producción o mantenimiento puede manejar máquinas.|機械の操作には製造または保全の資格が必要です。|操作机器需要生产或维修专业资质。
+Der Versetzungsmalus sinkt um bis zu 20 Punkte pro Monat.|The reassignment penalty falls by up to 20 points per month.|La pénalité de mutation diminue de 20 points maximum par mois.|La penalità del cambio di mansione cala fino a 20 punti al mese.|La penalización por traslado baja hasta 20 puntos al mes.|異動による士気の低下が月に最大20ポイント回復します。|调岗造成的士气损失每月最多恢复 20 点。
+Kein Stimmungsverlust.|No morale loss.|Aucune baisse de moral.|Nessun calo del morale.|Sin pérdida de ánimo.|士気は下がりません。|不损失士气。
+Mein Zeugnis gehört an die Wand. Ich gehöre an meinen alten Arbeitsplatz.|My certificate belongs on the wall. I belong at my old post.|Mon diplôme a sa place au mur. Moi, à mon ancien poste.|Il mio diploma sta bene al muro. Io stavo bene al mio vecchio posto.|Mi título va en la pared. Yo, en mi antiguo puesto.|資格証は壁に、私は元の持ち場に戻してください。|证书该挂回墙上，我该回原岗位。
+Ich habe meine Kündigung schon getippt. Noch fehlt die Unterschrift.|I’ve typed my resignation. All it needs is a signature.|Ma lettre de démission est tapée. Il y manque encore la signature.|Ho già scritto le dimissioni. Manca solo la firma.|Ya he escrito mi renuncia. Solo falta la firma.|辞表はもう打ちました。あとは署名だけです。|辞职信已经打好了，就差签字了。
+Sie wollten mich vielseitig einsetzen. Jetzt bewerbe ich mich vielseitig.|You wanted me to try different jobs. I’ve applied for quite a few.|Vous vouliez que je sois polyvalent. Mes candidatures le sont aussi.|Voleva che provassi più mestieri. Ho già mandato parecchie candidature.|Quería que probara varios puestos. Ya he enviado bastantes solicitudes.|いろんな仕事をしろとおっしゃるので、いろんな会社に応募しました。|您让我多试几个岗位，我就多投了几份简历。
 Ohne Vorstufe|No prior step|Sans étape préalable|Nessuna fase precedente|Sin etapa previa|前工程なし|无需前道工序
 Kein Abnehmer im Werk|No user in this plant|Aucun débouché dans l’usine|Nessun utilizzo in fabbrica|Sin uso en esta fábrica|工場内に供給先なし|厂内无下游工序
 Störung|Fault|Panne|Guasto|Fallo|異常|故障

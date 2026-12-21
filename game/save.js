@@ -532,6 +532,10 @@ function validateState(s,fail) {
           !Number.isInteger(record.courses)||record.courses<0||record.courses>4) fail()
       }
     }
+    if(w.qualification!==undefined&&(!jobs.includes(w.qualification)||!w.practice?.[w.qualification]||
+       !w.practice[department(w)])) fail()
+    if(w.transferLoss!==undefined&&(!w.qualification||!Number.isSafeInteger(w.transferLoss)||
+       w.transferLoss<0||w.transferLoss>20*s.month||w.transferLoss%5)) fail()
     const q=w.interview,letter=w.application,step=w.advancement
     if(step!==undefined&&(!Number.isSafeInteger(step?.month)||step.month<0||step.month>s.month||
        !Number.isInteger(step.level)||step.level<2||step.level>5)) fail()

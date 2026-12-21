@@ -35,6 +35,10 @@ function remedyCard(s,cause,o,first) {
   const details=[]
   if(person) details.push(properName(person.name)+' → '+tr(job))
   else if(job) details.push(tr(job))
+  if(key==='assign'&&person) {
+    const change=tradeChange(person,job)
+    if(change) details.push(tr('Stimmung')+' '+tr(transferDelta(change)))
+  }
   if(o.sacrifice) details.push(tr('Verpackung')+' −'+o.sacrifice+' '+tr('Stück pro Monat'))
   if(o.station) details.push((o.from?tr(o.from)+' → ':'')+tr(queueMap(s).queues[o.station].name))
   if(o.drive) details.push(tr(cause.target.name||buildables[cause.target.type][0]))

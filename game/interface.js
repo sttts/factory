@@ -653,8 +653,13 @@ function act(win,action) {
       if(!w) break
       const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
       if(a) {
+        // The narrow map preview rewraps the dossier. Keep the two map controls in place.
+        const row=win.querySelector('.staff-activity'),content=win.querySelector('.content')
+        const offset=()=>row.getBoundingClientRect().top-content.getBoundingClientRect().top
+        const top=row&&offset()
         const [u,v]=iso(a.x+.5,a.y+.5,.8)
         focusLocation(win,u,v,1.75)
+        if(row) content.scrollTop+=offset()-top
       }
       break
     }
@@ -697,10 +702,23 @@ function act(win,action) {
     }
     case 'worker': personIndex=n; openPanel('worker'); break
     case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break
-    case 'assign': {
+    case 'transferWarning': case 'assign': {
+      const target=win.querySelector('[data-action="'+action+'"]')
+      if(!target) return
+      if(command==='transferWarning'||target.hasAttribute('data-locked')) {
+        target.focus({preventScroll:true})
+        return queueButtonHelp({target},'focus',0)
+      }
+
+      // The course and staffing rows above can change height. Keep the chosen job under the pointer.
       const worker=s.workers.find(w=>w.serial===personSerial)
-      if(assignJob(s,worker,arg)) roster(s,mapOf(s))
-      break
+      if(!assignJob(s,worker,arg)) return
+      const top=target.getBoundingClientRect().top
+      roster(s,mapOf(s))
+      updateUI(true)
+      const pressed=win.querySelector('.trade-grid [aria-pressed=true]')
+      if(pressed) win.querySelector('.content').scrollTop+=pressed.getBoundingClientRect().top-top
+      return
     }
     case 'drill': startDrill(s,arg,id==='worker'?personSerial:undefined); break
     case 'brigade':
