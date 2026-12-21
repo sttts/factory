@@ -279,6 +279,143 @@ def dense_floor(browser, engine, viewport, touch, errors):
     page.close()
 
 
+def check_quality(page):
+    # A steady 50 Hz clock has no missing refreshes. Alternating single and double intervals do.
+    js = page.evaluate
+    native = js("""()=>{
+        const s=serialize(state),point=screenToMap(325,150).join()
+        let now=performance.now()+60000
+        function paint(n,step,cost=6) {
+            for(let i=0;i<n;i++) {
+                measurePaint(now+=step(i),cost)
+                if(resizePending) sizeCanvas()
+            }
+        }
+        const stable=()=>1000/60,miss=i=>i%5===4?2000/60:1000/60
+        const native=world.width
+        paint(700,()=>20)
+        if(mode||reduceEffects||world.width!==native) throw Error('Blurred a steady 50 Hz view')
+        now+=1000
+        paint(90,miss)
+        const medium=world.width
+        if(mode||medium>=native) throw Error('Missed the intermediate desktop resolution')
+        paint(60,miss)
+        if(mode||world.width>=medium||world.width<native*.79) throw Error('Invalid low resolution')
+        paint(210,()=>25,12)
+        if(mode||mapLevel!==2) throw Error('Capped a 40 FPS scene at 30 FPS')
+        paint(480,stable,13)
+        if(mode||world.width!==medium) throw Error('No recovery at 13 ms per frame')
+        paint(480,stable,13)
+        if(mode||world.width!==native) throw Error('Did not restore full desktop resolution')
+
+        // A CPU-bound 30 or 20 FPS mode must not spend its last headroom on a sharper map.
+        now+=10000
+        paint(405,()=>1000/30,21)
+        if(mode!==1||mapLevel!==2) throw Error('Raised resolution at 30 FPS')
+        paint(250,()=>50,40)
+        if(mode!==2||mapLevel!==2) throw Error('Raised resolution at 20 FPS')
+        paint(2000,stable,6)
+        if(mode||world.width!==native) throw Error('Missing recovery from the slowest mode')
+
+        // A fast main thread can still have a slow compositor. A failed 30 FPS attempt must not loop.
+        now+=31000
+        paint(150,()=>50,7)
+        if(mode!==2) throw Error('Missing reduction to 20 FPS')
+        let attempts=0
+        for(let i=0;i<600;i++) {
+            const previous=mode
+            paint(1,()=>50,7)
+            if(previous===2&&mode===1) attempts++
+        }
+        if(attempts!==1||mode!==2) throw Error('Repeated 30 FPS trials under sustained load')
+        paint(2500,stable,6)
+        if(mode||world.width!==native) throw Error('No recovery after a failed frame rate trial')
+        if(serialize(state)!==s||screenToMap(325,150).join()!==point) throw Error('Resize changed the game or hit test')
+        return native
+    }""")
+
+    # Click a live press through the real pointer path after both a backing-store change and a wheel zoom.
+    js("""()=>{
+        state=startShift(state.identity,0,22)
+        arrangeWorkshop(state,0)
+        panels.replaceChildren()
+        setSpeed(1)
+        focusMap(0,204,1,false)
+        mapLevel=2
+        resizePending=true
+    }""")
+    page.wait_for_function('!resizePending&&mapLevel===2')
+    page.mouse.move(640, 410)
+    page.mouse.wheel(0, -120)
+    page.wait_for_function('camera.zoom>1&&!sceneDirty')
+    point = js("""()=>{
+        const h=hits.find(h=>h.id==='press0'&&!h.marker),r=world.getBoundingClientRect()
+        const u=h.u+h.w/2,v=h.v+h.h/2
+        if(mapHit(u,v)?.id!=='press0'||!mapLevel) throw Error('Missing press after zoom')
+        return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+    }""")
+    page.mouse.click(*point)
+    panel = page.locator('#win-press0')
+    panel.wait_for(timeout=4000)
+    panel.locator('.title [data-action=close]').click()
+    js("setSpeed(0)")
+    page.wait_for_function('width=>world.width===width&&!reduceEffects&&!sceneDirty', arg=native)
+    js("setSpeed(1);mapLevel=2;resizePending=true")
+    page.wait_for_function('!resizePending&&mapLevel===2')
+    page.locator('#tools [data-tool=plan]').click()
+    page.wait_for_function('width=>floorPlan&&world.width===width&&!reduceEffects&&!sceneDirty', arg=native)
+
+
+def check_worker_edges(page):
+    # Paint beyond the cache rectangle and look for clipped outlines, including scarves, caps and helmets.
+    page.evaluate("""()=>{
+        const original=cached,scale=camera.scale,detail=reduceEffects
+        const canvas=document.createElement('canvas')
+        canvas.width=128
+        canvas.height=140
+        const test=canvas.getContext('2d',{willReadFrequently:true})
+        const seen=new Set()
+        cached=(key,left,top,w,h,draw,density)=>{
+            if(!/^(actor|face|pedestrian)-/.test(key)||seen.has(key)) return
+            seen.add(key)
+            const target=ctx
+            setup(test)
+            try {
+                test.resetTransform()
+                test.clearRect(0,0,128,140)
+                test.translate(8,8)
+                test.scale(density,density)
+                test.translate(-left,-top)
+                draw()
+                test.resetTransform()
+                test.clearRect(9,9,w*density-2,h*density-2)
+                const pixels=test.getImageData(0,0,128,140).data
+                for(let i=3;i<pixels.length;i+=4) if(pixels[i]) throw Error('Clipped artwork '+key)
+            } finally {setup(target)}
+        }
+        ctx.save()
+        try {
+            reduceEffects=false
+            camera.scale=1
+            for(const id of crew.keys()) for(const era of [0,1,2,3]) for(const back of [false,true]) {
+                const variant=(id+era)%7
+                person(id,0,0,0,1,'idle',0,0,0,variant,era,null,back)
+                for(let i=0;i<12;i++)
+                    cachedWorker({look:id},1,0,0,0,'walk',(i+.1)*Math.PI/6,variant,era,back,0)
+                for(let i=0;i<3;i++)
+                    cachedWorker({look:id},1,0,0,i/3,'idle',0,variant,era,back,0)
+            }
+            if(seen.size!==crew.length*4*2*16) throw Error('Missing poses '+seen.size)
+            for(const look of [0,1,2,3]) for(const dir of [-1,1]) for(const female of [false,true]) {
+                ctx.save()
+                pedestrian({look,female,hair:0,tone:0},1,1,dir,false,false)
+                ctx.restore()
+            }
+            if(seen.size!==crew.length*4*2*16+16) throw Error('Missing pedestrians '+seen.size)
+        } finally {ctx.restore();cached=original;camera.scale=scale;reduceEffects=detail}
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={"width": 1510, "height": 935}, locale="de-DE")
@@ -334,6 +471,48 @@ def check(engine):
                     }
                 }
             } finally {setup(original)}
+        }""")
+
+        check_worker_edges(page)
+
+        # A static camera reuses terrain only. Foundations follow the press and a new view gets a new bitmap.
+        js("""()=>{
+            const s=startShift(state.identity,0,22),before={...camera}
+            const draw=()=>{
+                projectCamera()
+                const k=world.width/camera.width
+                ctx.resetTransform()
+                ctx.clearRect(0,0,world.width,world.height)
+                ctx.setTransform(k*camera.scale,0,0,k*camera.scale,k*camera.x,k*camera.y)
+                drawTerrain(s,true)
+            }
+            const sample=()=>{
+                const {x,y}=s.presses[0]
+                const [u,v]=iso(x+1,y)
+                const p=ctx.getTransform().transformPoint({x:u,y:v})
+                return ctx.getImageData(p.x-5,p.y-5,10,10).data.join()
+            }
+            ctx.save()
+            try {
+                focusMap(0,90,1,false)
+                draw()
+                draw()
+                const first=layers.get('terrain-view'),outline=sample()
+                draw()
+                if(!first||sample()!==outline) throw Error('Terrain copy changed the projected image')
+                s.presses[0].x+=6
+                draw()
+                s.presses[0].x-=6
+                if(layers.get('terrain-view')!==first||sample()===outline) throw Error('Cached a moving foundation')
+                for(const change of [()=>camera.u+=80,()=>camera.zoom*=.8,
+                        ()=>s.extendedHall=!s.extendedHall,()=>s.eastGate=!s.eastGate]) {
+                    change()
+                    draw()
+                    if(layers.has('terrain-view')) throw Error('Stale terrain during a change')
+                    draw()
+                    if(!layers.has('terrain-view')) throw Error('No terrain after settling')
+                }
+            } finally {ctx.restore();Object.assign(camera,before)}
         }""")
 
         # Reuse a single walking frame across changes of mood. Only the face and its slender gauge change.
@@ -631,6 +810,8 @@ def check(engine):
             }
             if(!poses.has('coffee')||!poses.has('lunch')||breakPose(s,w,'talk')!=='talk') throw Error('Bad break')
         }""")
+
+        check_quality(page)
         page.close()
         for width, height in ((1440, 900), (390, 844), (1024, 768)):
             dense_floor(browser, engine, {"width": width, "height": height}, width < 1400, errors)

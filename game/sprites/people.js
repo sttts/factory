@@ -311,6 +311,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
       rect(-1,-10,7,5,cloth,ink,1,1)
       dot(4,-8,.9,'#ffde70',null)
       rect(-3,neck-6,7,8,skin,ink,1,2)
+      const blink=cough||wipe||(cue?cue.snap>.8:action==='doze')||detail&&cycle%3.7<.14
       local(1,neck-10,() => {
         if(cue) ctx.rotate(cue.tilt)
         else if(action==='doze') ctx.rotate(.41+.19*Math.sin(cycle*2))
@@ -318,13 +319,19 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         if(!cue&&action==='coffee') ctx.rotate(-.16*Math.max(0,Math.cos(cycle*4)))
         ctx.rotate(.085*Math.sin(cycle*3.1)+(talk?Math.sin(t*7)*.11:0))
         if(reverse) ctx.scale(-1,1)
+
+        // Share portraits at normal zoom. Mouth movements, sweat and reactions stay live.
+        if(ctx.canvas!==world||camera.scale>1.3||talk||cue||hot||cough) return drawFace()
+        const key=['face',id,variant,modern,back,upset,anxious,detail,blink].join('-')
+        cached(key,-21,-19,42,34,drawFace,2)
+      })
+      function drawFace() {
         const hair=['#86462a','#683521','#ab732e','#402821','#aca7a0'][profile]
         oval(-3,-2,10.5,10,hair)
         oval(2,1,9.7,10.6,face,ink,1.45)
         dot(-6,2,3.1,face,ink,1.2)
         oval(11,2,2.3+profile*.44,1.9+(profile%3)*.5,face,ink,1.1)
         if(hot&&!red) oval(2,1,9.3,10.1,'#f2382170',null)
-        const blink=cough||wipe||(cue?cue.snap>.8:action==='doze')||detail&&cycle%3.7<.14
         oval(7,-1,1.15,blink?.3:2,ink,null)
         if(upset&&!back) line([3,furious?-6:-5,9,red?-2:-3],ink,furious?2.3:red?1.8:1.35)
         if(detail&&!back) {
@@ -379,7 +386,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
           line([-7,-10,1,-11],'#ffffe172',1.4)
           if (!back&&(id===1||id===6)) oval(9,4,3.6,1.6,'#4d3025',null)
         }
-      })
+      }
       if(modern===1) {
         line([-6,-14,6,-14],'#91c7d7',2)
         rect(-6,-10,5,7,'#c7e9e9',ink,.8,1)

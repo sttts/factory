@@ -115,8 +115,8 @@ function randomStream(seed) {
 }
 
 // Visiting every factory must leave room for the current view. Count the pixels of the cached canvases.
-const compactGraphics=typeof window!=='undefined'&&(matchMedia('(pointer:coarse)').matches||
-  navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
+const touchGraphics=typeof window!=='undefined'&&matchMedia('(pointer:coarse)').matches
+const compactGraphics=typeof window!=='undefined'&&(touchGraphics||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
 class SpriteCache extends Map {
   pixels=0
   limit=(compactGraphics?12:16)*1024*1024
