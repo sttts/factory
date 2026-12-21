@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
-from founding import found_company, prepare_shared_lines, press as activate
+from founding import found_company, prepare_shared_lines, press as activate, select_language
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -141,10 +141,9 @@ def check_illustration(page):
     }""")
 
 
-def check_overlap(page, press, photo, product):
+def prepare_overlap(page, product, qty):
     # Sign the successor while the founding machines still have blanks left to process.
-    js = page.evaluate
-    js("""product=>{
+    page.evaluate("""([product,qty])=>{
         panels.replaceChildren()
         setSpeed(0)
         const s=state=startShift(undefined,0,112350)
@@ -158,11 +157,37 @@ def check_overlap(page, press, photo, product):
         s.network.holiday='verpasst'
         sharedBreaks(s,false)
         buildDoor(s,6)
-        selectOrder(s,{name:'Erika',product,qty:24,price:3,due:10})
+        selectOrder(s,{name:'Erika',product,qty,price:3,due:10})
         for(let i=0;i<3500&&!(s.runout&&s.presses.every(p=>p.made));i++) tick(s,.1,false)
         state=deserialize(serialize(s))
         updateUI(true)
-    }""", product)
+    }""", [product, qty])
+
+
+def check_availability(page, press, photo):
+    # The window can fit while a date inside its calendar is clipped by the end of the rail.
+    for qty in (24, 36, 48):
+        prepare_overlap(page, 2, qty)
+        press(page.locator('#counter'))
+        for lang in ('es', 'de'):
+            select_language(page, lang, touch=True)
+            caption = page.locator('#win-order .plan-free span')
+            assert caption.evaluate("""el=>{
+                const lane=el.closest('.plan-lane')
+                const box=el.parentElement.getBoundingClientRect()
+                const flag=lane.querySelector('.plan-flag').getBoundingClientRect()
+                const range=document.createRange()
+                range.selectNodeContents(el)
+                const lines=[...range.getClientRects()]
+                return lines.length&&el.textContent.startsWith(tr('Fertigung'))&&lines.every(r=>
+                    r.left>=box.left-1&&r.right<=box.right+1&&r.bottom<=box.bottom+1&&r.top>flag.bottom)
+            }"""), (qty, lang, caption.inner_text())
+            photo(f'available-{qty}-{lang}')
+
+
+def check_overlap(page, press, photo, product):
+    js = page.evaluate
+    prepare_overlap(page, product, 24)
     assert js('[state.runout.product,state.job.product,state.runout.delivered,state.delivered]') == [0, product, 114, 0]
     tile = page.locator('#counter')
     assert tile.locator('[data-track="0"]:visible').count() == 2
@@ -389,6 +414,8 @@ def check(browser, width):
         crew.scroll_into_view_if_needed()
         photo('waiting')
         check_overlap(page, press, photo, 2 if width in (320, 1366) else 0)
+        if width == 320:
+            check_availability(page, press, photo)
         assert not errors, errors[:2]
         print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
 
