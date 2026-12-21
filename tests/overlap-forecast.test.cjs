@@ -30,6 +30,46 @@ test('a fast repeat fills only the real output buffer until its predecessor ship
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
 
+test('a blocked reservation never charges its queue time to the next offer',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.contracts[0]={...s.contracts[0],qty:84,price:4.42}
+    selectOrder(s,s.contracts[0])
+    monthEnd(s)
+    const quote=s.contracts[0]={...s.contracts[0],qty:72,price:4.59}
+    const prior=orderPlan(s,s.orderQueue[0])
+    const {plan,net}=orderCost(s,quote)
+    s.autoBuy=true
+    const supplied=orderPlan(s,quote)
+    ;[prior.issue==='Material fehlt',prior.freeAt===null,plan.issue===prior.issue,
+      plan.start===null,plan.load===null,plan.payment===null,plan.buy===72,net>0,
+      plan.days===90,plan.days===supplied.days,supplied.start>0,supplied.load>supplied.start]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('a full buffer cannot ship before the last forklift trip even at the fastest measured pace',()=>{
+  const flags=model(`
+    const s=startShift(null,0,112350)
+    s.autoBuy=s.autoOrder=false
+    s.purchase=null
+    s.network.holiday='verpasst'
+    s.stock[0]=100
+    for(const p of s.presses) p.made=s.job.qty
+    s.delivered=s.job.qty-6
+    s.lift.load=6
+    s.lift.progress=.5
+    selectOrder(s,{...marketLot(s,0),qty:6})
+    dispatchQueue(s)
+    for(const p of s.presses) p.made=p.buffer=6
+    s.rates={0:[10,30]}
+    const plans=orderOutlook(s)
+    const old=plans.get(s.runout),next=plans.get(s.job)
+    ;[old.load>0,next.range[0]>old.load,next.range[0]===next.load,next.range[1]===next.load]
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
 for(const product of [0,2]) test('the original deposit, packing and lift stay with their own lot through reload, product '+product,()=>{
   const flags=model(`
     let s=startShift(null,0,112350)

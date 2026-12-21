@@ -373,11 +373,9 @@ function scheduleLot(s,o,slot) {
   const overlap=side?0:Math.max(0,(slot.load??0)-start)
   const buffered=active&&s.runout?cartStock(s):0
   const ready=start+stopped+setup/secondsPerDay
-  let pickup=ready+(remaining-buffered)*MONTH/pace.rate
-  if(overlap) {
-    const balance=Math.max(0,remaining-bufferLimit(s,'cart'))
-    pickup=Math.max(pickup,slot.load+balance*MONTH/pace.rate)
-  }
+  const balance=overlap?Math.max(0,remaining-bufferLimit(s,'cart')):0
+  const pickupAt=rate=>Math.max(ready+(remaining-buffered)*MONTH/rate,overlap?slot.load+balance*MONTH/rate:0)
+  const pickup=pickupAt(pace.rate)
   const finish=pickup+handover-Math.min(overlap,handover,pace.load)
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
@@ -389,21 +387,25 @@ function scheduleLot(s,o,slot) {
   const elapsed=active?s.time-(o.started??s.time):0
   const days=Math.max(1,Math.ceil(duration+elapsed-1e-8))
   const wait=(start-s.time)/MONTH
-  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+remaining*MONTH*(1/n-1/pace.rate)):null
+
+  // Even the fastest measured run must wait for the preceding shipment to leave.
+  const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+(pickupAt(n)-pickup)):null
   const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
-  const release=active&&mainCleared(s)?s.time:pickup
-  const freeAt=issue?null:side||o.internal||o.legacyFinish?load:release
+
+  // Keep the nominal machine clock for costing the next lot, without promising a date if blocked.
+  const release=side||o.internal||o.legacyFinish?load:active&&mainCleared(s)?s.time:pickup
+  const freeAt=issue?null:release
 
   // Purchasing can budget for construction without promising a loading date or occupying a working line.
   if(unroutable) inputs.afterBuild=start
   else if(!bypass) {
-    slot.tails[track]=freeAt
+    slot.tails[track]=release
     slot.issues[track]=issue
   }
   if(!side&&!bypass) {
     slot.previous=o
     slot.previousStart=start
-    slot.next=freeAt
+    slot.next=release
     slot.load=load
   }
 
