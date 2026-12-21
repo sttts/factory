@@ -431,7 +431,7 @@ function applyRemodel(s,d,q,site=true) {
   }
   assignWorkplaces(s,q)
   if(q.moves.some(m=>m.before.fixture!==undefined||!m.before.type)||q.gaps.length||q.openings.length) s.remodeled=true
-  s.cart.pickup=0
+  resetCartPickups(s)
 
   // A continuous stroke has one cash overlay, independent of how many pieces it buys.
   const strokesAt=new Map()

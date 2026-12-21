@@ -4,6 +4,9 @@
 function recordThroughput(s) {
   const j=s.job
   const made=s.delivered+s.packed+s.lift.load
+
+  // Switching products can leave the roster unchanged. Record the crew from the first observed pack.
+  if(!j.sample) (s.cart.teams??={})[j.product]=driverIds(s,0,j.product)
   const sample=j.sample??={time:s.time,qty:made}
   if(made-sample.qty<12||s.time<=sample.time) return
   const samples=(s.rates??={})[j.product]??=[]
@@ -75,7 +78,7 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   }
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const load=9/(s.liftSpeed||1)/secondsPerDay
-  const cart=6/(trip+6*.9)
+  const cart=transportShare(s,0,id)*6/(trip+6*.9)
   return {feed,cart:cart*MONTH,pack,lift:palletUnits*MONTH/load,load}
 }
 
@@ -85,7 +88,9 @@ function productionPace(s,id,line) {
   const {load}=capacity
   const theoretical=Math.max(.1,Math.min(capacity.feed,capacity.cart,capacity.pack||.72*MONTH,capacity.lift))
   const changing=s.fittingKeys?.some(key=>feedsMainLine(s,machineByKey(s,key),id,line))
-  const samples=changing?[]:s.rates?.[id]||[]
+  const team=s.cart.teams?.[id]
+  const stale=s.rates?.[id]&&team!==undefined&&team!==driverIds(s,0,id)
+  const samples=changing||stale?[]:s.rates?.[id]||[]
   const rate=samples.length?samples.length/samples.reduce((sum,n)=>sum+1/n,0):theoretical
   const fastest=Math.max(rate,...samples),slowest=Math.min(rate,...samples)
   return {rate,load,measured:!!samples.length,fastest,slowest}

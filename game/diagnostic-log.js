@@ -103,7 +103,7 @@ function factoryReport(s) {
     ...[8,5].map(post=>duties[post]+' '+logWorker(s,post)+logPosition(s,post)),
     ...activeStations(s).map(p=>p.name+' · '+p.state+' · '+p.made+' gefertigt · Ausgabe '+p.buffer+' · Zustand '+Math.round(p.health)+' %'),
     ...(s.partLoads||[]).filter(b=>b.to===0).map(b=>partLabel(b)+' · '+readyQty(b)+' bereit · '+(b.carrying||0)+' unterwegs'),
-    'Teilewagen '+s.cart.load+' · am Packtisch '+s.waiting+' · verpackt '+s.packed+' · Stapler '+s.lift.load,
+    'Teilewagen '+mainTransit(s)+' · am Packtisch '+s.waiting+' · verpackt '+s.packed+' · Stapler '+s.lift.load,
     ...stops,
     ...s.lines.map(l=>'Linie '+l.id+' · '+products[l.product].name+' · '+l.state),
     '', 'Materialfluss · Änderungen bei 1× in Sekunden · Gesamt/Rampe/Lager/Eingang/Reserviert',

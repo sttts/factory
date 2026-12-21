@@ -52,8 +52,15 @@ function cartStops(s) {
   if(finishingLine(s)) return [b]
   return a===b?[a]:[a,b]
 }
-function cartTarget(s) {
-  return s.cart.load?deliveryPoint(s):cartStops(s)[s.cart.pickup||0]
+function cartTarget(s,c=s.cart) {
+  if(c===s.cart?c.load:driverLoad(s,c)) return deliveryPoint(s)
+  if(c===s.cart&&c.parked?.length) return parkedSpot(s,c)
+  const stops=cartStops(s)
+  return stops[c.pickup||0]||stops[0]
+}
+function resetCartPickups(s) {
+  if(s.cart.pickup) s.cart.pickup=0
+  for(const w of s.workers) if(w.pickup) delete w.pickup
 }
 function route(s, start, end, withoutDoor) {
   const m=mapOf(s)
@@ -240,37 +247,56 @@ function runPress(s,p,dt) {
   }
 }
 
+// Debit both outputs once, at the last pickup. No reservation is made just for approaching a press.
+function pickCart(s,c) {
+  const batch=Math.min(6,cartStock(s))
+  if(!batch||batch<(useJit(s)?3:4)&&activeStations(s).some(p=>p.made<s.job.qty)) {
+    if(c.pickup) c.pickup=0
+    return false
+  }
+  if(!c.pickup&&cartStops(s).length>1) c.pickup=1
+  else {
+    c.pickup=0
+    if(c===s.cart) c.load=batch
+    else moveLoad(s.cart,c,batch)
+    if(s.job.source==='opening'&&!lessonSatisfied(s,'flow')) recordWorkshopLesson(s,'flow')
+    if(c===s.cart&&s.localPress?.door!=null) startDoorTrip(s,c)
+    if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
+    activeStations(s)[1].buffer-=batch
+  }
+  return true
+}
+
+// Sorting is work at the bench. Never put a pair into an already full input buffer.
+function unloadCart(s,c,dt) {
+  if(s.waiting>=bufferLimit(s,'pack')) return false
+  c.handoff=(c.handoff||0)+dt/.9
+  if(c.handoff<1) return false
+  c.handoff=0
+  s.waiting++
+  if(c===s.cart) return !--c.load
+  moveLoad(s.cart,c,-1)
+  return !driverLoad(s,c)
+}
 function transport(s, dt) {
   const c = s.cart
+  if(s.job&&!s.strike&&!s.incident) for(const w of mapOf(s).handlers||[]) {
+    const a=w.agent
+    if(w.lineId!==0||w.station!==2||!personalCart(w)||!atStation(a)) continue
+    const [x,y]=cartTarget(s,w)
+    if(a.x!==x||a.y!==y) continue
+    if(driverLoad(s,w)) unloadCart(s,w,dt)
+    else pickCart(s,w)
+  }
   if (!s.job||s.strike||s.incident||s.posts[2]===null||employee(s,2)?.agent) return
   if (!c.next) {
     const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
       if (c.load) {
         if(s.localPress?.trip) finishDoorTrip(s,c)
-        if(s.waiting>=bufferLimit(s,'pack')) return
-
-        // Sorting a pair at the bench is production work. Only the trip depends on travel speed.
-        c.handoff=(c.handoff||0)+dt/.9
-        if(c.handoff<1) return
-        c.handoff=0
-        s.waiting++
-        c.load--
-        if(c.load) return
-      } else {
-        const batch = Math.min(6,cartStock(s))
-        if (batch < (useJit(s)?3:4) && activeStations(s).some(p => p.made < s.job.qty)) return
-        if (!batch) return
-        if(!c.pickup&&cartStops(s).length>1) c.pickup=1
-        else {
-          c.pickup=0
-          c.load = batch
-          if(s.job.source==='opening'&&!lessonSatisfied(s,'flow')) recordWorkshopLesson(s,'flow')
-          if(s.localPress?.door!=null) startDoorTrip(s,c)
-          if(!finishingLine(s)) activeStations(s)[0].buffer-=batch
-          activeStations(s)[1].buffer-=batch
-        }
-      }
+        if(!unloadCart(s,c,dt)) return
+      } else if(c.parked?.length) recoverLoad(c)
+      else if(!pickCart(s,c)) return
     }
 
     // A relocated bench can send the trolley back on the road mid-transfer.

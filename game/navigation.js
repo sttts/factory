@@ -155,6 +155,8 @@ function staffGoal(s,w,m) {
   }
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
   if(!w.lineId&&(w.post===2||w.post===7)) return target(...driverStep(s,w,m),w.post===2?'Teilewagen':'Stapler','board')
+  if(w.lineId===0&&w.station===2&&(driverLoad(s,w)||w.pickup))
+    return target(...cartTarget(s,w),driverLoad(s,w)?'Teile zum Packtisch':'Teile abholen')
   const briefing=s.briefings?.current
   if(briefing?.serial===w.serial&&!briefing.remote) return target(...officeExit(s),briefing.key==='union-letter'?'Gewerkschaft':'Direktion','report')
   const transfer=partsRun(s,w,m)
@@ -165,7 +167,7 @@ function staffGoal(s,w,m) {
   if(serial===8&&(s.purchase||s.receipt)) return taskGoal(receivingGoal(s))
   if(serial===5&&s.restock) return taskGoal(warehouseGoal(s))
   if(serial===6&&s.toLift) return taskGoal(dispatchGoal(s))
-  if(w.lineId&&w.station===2&&s.lines.some(l=>l.id===w.lineId&&l.transit&&l.points.every(Boolean))) return lineGoal(s,w)
+  if(w.lineId&&w.station===2&&driverLoad(s,w)&&s.lines.some(l=>l.id===w.lineId&&l.points.every(Boolean))) return lineGoal(s,w)
 
   // A smoke break starts on arrival. Abandon an unreachable meeting point after a reasonable walk.
   if(w.trait===2&&s.smoking!=='Verbot') {
@@ -191,6 +193,7 @@ function staffGoal(s,w,m) {
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   if (serial===8) return taskGoal(receivingGoal(s))
+  if(w.lineId===0&&w.station===2) return target(...cartTarget(s,w),'Teile abholen')
   if (serial===5) return taskGoal(warehouseGoal(s))
   if (serial===6) return taskGoal(dispatchGoal(s))
   if(w.lineId) {
@@ -234,7 +237,7 @@ function personalCart(w) {
 
   // After a walkout the cart is still parked in the hall. Only a line change brings it back.
   if(a.activity==='board') return w.post===2&&a.cargo==='trolley'
-  return a.activity==='idle'&&w.station===2&&!!w.lineId
+  return a.activity==='idle'&&w.station===2&&w.lineId!=null
 }
 
 // The main cart keeps its return point while its driver works on another line.
@@ -346,6 +349,7 @@ function nextTile(a,m) {
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
     if (!m.costs[i]||field[i]===65535) continue
+    if(a.cargo==='trolley'&&m.chatting&&a.x+x===wallX&&a.y+y===5) continue
 
     // Let a pedestrian clear the lane, but don't step into a turning forklift.
     if(m.lift&&Math.abs(a.x-m.lift.x)<4&&Math.abs(a.y-m.lift.y)<4) {
@@ -421,6 +425,8 @@ function roster(s,m) {
     const prior=w.onDuty
     w.onDuty=!w.plantId&&!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
     if(!w.onDuty) {
+      const route=w.lineId?s.lines.find(l=>l.id===w.lineId):s.cart
+      if(!s.design&&w.agent&&route?.loads?.[w.serial]) parkCart(route,w.serial,[w.agent.x,w.agent.y])
       if(prior&&shifts>1) leaveShift(s,w,m)
       if(w.leaving) m.departures.push(w)
       delete w.entryAt
@@ -437,7 +443,11 @@ function roster(s,m) {
   }
   assignLines(s,m)
   assignDepartments(s,m)
-  if(s.lines.length) coverLines(s,m)
+  m.handlers=m.roster.filter(w=>shiftTrade(w)==='Transport')
+  if(s.lines.length||s.cart.transit) coverLines(s,m)
+
+  // The design reuses the live order, loaded carts and observations. It may only calculate coverage.
+  if(!s.design) updateTransportTeams(s)
   assignReliefTables(s,m)
   s.shiftSize=m.roster.length
 
@@ -455,9 +465,9 @@ function sampleShift(s,workers) {
     if(!shiftTrade(w)) continue
     if(w.activityLog?.month!==s.month) w.activityLog={month:s.month,work:0,walk:0,wait:0}
     const a=w.agent
-    const walking=a&&!atStation(a)
+    const walking=a?!atStation(a):w.post===2&&s.cart.next&&!s.cart.stopped
     const working=w.lineId?s.lines.some(l=>l.id===w.lineId&&(w.station===0?l.state==='Läuft':
-      w.station===1?l.packed:l.transit)):w.post===2?s.cart.load||s.cart.next:
+      w.station===1?l.packed:driverLoad(s,w))):w.lineId===0?driverLoad(s,w):w.post===2?s.cart.load||s.cart.next:
       w.post===3||w.post===4?s.waiting:w.post>=0?activeStations(s)[w.post]?.state==='Läuft':
       a?.task==='Wartet die Presse'
     w.activityLog[walking?'walk':working&&a?.activity!=='smoke'?'work':'wait']++
@@ -476,7 +486,7 @@ function advanceStaff(s,dt) {
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision
-    if(s.lines.length&&!evacuation(s)) {
+    if((s.lines.length||m.handlers.some(w=>w.post<0))&&!evacuation(s)) {
       planLineVisits(s,m)
       sampleShift(s,m.roster)
     }
@@ -484,6 +494,7 @@ function advanceStaff(s,dt) {
     encounters(s,workers)
     benchTalk(s,m)
   }
+  m.chatting=s.chatting
   m.busy.fill(0)
   for(const w of workers) {
     if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)) {
