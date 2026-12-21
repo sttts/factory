@@ -51,7 +51,7 @@ function renewCompanySigns(s) {
   }
 
   // Carry live deliveries across the change, leaving old papers and the player's identity alone.
-  for(const order of [s.job,...s.orderQueue,...s.accounts]) {
+  for(const order of [s.runout,s.job,...s.orderQueue,...s.accounts]) {
     if(formerSigns.has(order?.name)) order.name=formerSigns.get(order.name)
   }
   for(const line of [...s.lines,...(s.freight||[])]) {
@@ -755,9 +755,8 @@ function toggleRoute(s,from,to,material,type,rules={}) {
 }
 
 // Only the founding contract can earn the rush fee. A late start keeps one ordinary truck and invoice.
-function openingContract(s) {
-  // A parallel line may finish first while the opening order still has an instalment.
-  const j=s.job
+// A parallel line may finish first while the opening order still has an instalment.
+function openingContract(s,j=s.job) {
   if(!j||j.spot||j.internal||bindingOrder(j)) return false
   if(j.source==='opening') return true
 

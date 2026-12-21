@@ -94,7 +94,7 @@ function employee(s,post) {
   return s.workers.find(w=>w.serial===s.posts[post])
 }
 function assignPosts(s) {
-  const available=s.workers.filter(w=>!w.sick&&!w.training&&coversLine(w,0,s.product))
+  const available=s.workers.filter(w=>!w.sick&&!w.training&&coversWorkshop(s,w))
   const posts=new Array(9).fill(null)
   const select=(post,w)=>{
     posts[post]=w.serial

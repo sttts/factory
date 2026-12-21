@@ -4,7 +4,7 @@
 function reliefTable(o) { return o.type==='bench'&&o.relief===true&&!o.lineId }
 function looseTable(o) { return o.type==='bench'&&!o.lineId&&!o.relief }
 function reservePackers(s) {
-  return s.workers.filter(w=>w.job==='Verpackung'&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&coversLine(w,0,s.product))
+  return s.workers.filter(w=>w.job==='Verpackung'&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&coversWorkshop(s,w))
 }
 function reliefSpot(s,m,bench,reserved) {
   if(!closeToTable(s,bench)) return
@@ -135,6 +135,13 @@ function lineWorkplaces(m,press,bench,reserved) {
 function coversLine(w,id,product) {
   const scope=w.assignment
   return !w.plantId&&(!scope||(scope.lines?scope.lines.includes(id):scope.product===product))
+}
+
+// Keep the old product's handlers and packing crew on duty until their last pallet leaves.
+function coversWorkshop(s,w) {
+  const job=s.runout&&department(w)
+  const product=job==='Transport'||job==='Verpackung'?s.runout.product:s.product
+  return coversLine(w,0,product)
 }
 function shiftTrade(w) {
   if(w.post===7) return
@@ -396,7 +403,7 @@ function plannedCrew(s,product) {
   return {crew,lines:lines.slice(0,-1),...lineHiring(s,crew)}
 }
 function mainDemand(s,w) {
-  if(!s.job||w.post<0||!coversLine(w,0,s.product)) return false
+  if(!s.job||w.post<0||!coversWorkshop(s,w)) return false
   if(w.post===2) return !!(s.cart.load||s.cart.next||s.cart.parked?.length||cartBatch(s))
   if(w.post===3||w.post===4) return s.waiting>0||w.post===4&&(s.bringBoxes||s.boxes<8)
   const p=activeStations(s)[w.post]
@@ -451,7 +458,7 @@ function planLineVisits(s,m) {
       // Keep the sole handler close to an active side job between pickups.
       const dedicated=homeLine.get(w.serial)?.l||s.lines.find(l=>l.buildUntil>s.time&&l.crew[2]===w.serial)
       const reserved=dedicated&&(dedicated.remaining||s.orderQueue.some(o=>o.routeLine===dedicated.id))
-      const main=!reserved&&coversLine(w,0,s.product)&&!!s.job
+      const main=!reserved&&coversWorkshop(s,w)&&!!s.job
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
       const canHelp=l=>!waiting.has(l.id)&&coversLine(w,l.id,l.product)&&l.crew[2]!==w.serial
@@ -648,15 +655,29 @@ function lineChoices(s,o,tails={},issues={},tooling={}) {
     a.start-b.start||a.load-b.load||a.id-b.id)
 }
 
+// Keep internal transfers and legacy tooling on their original single-lot path.
+function allowsOverlap(s,next,previous=s.job) {
+  return !!previous&&!previous.internal&&!previous.legacyFinish&&!next.internal&&!next.legacyFinish&&
+    s.skills.includes(next.product)&&compatibleRoute(s,next,null)
+}
+
+// Every piece must have left both machines and still be accounted for downstream.
+function mainCleared(s) {
+  return !!s.job&&!s.runout&&!s.strike&&!s.incident&&!rushPending(s)&&
+    activeStations(s).every(p=>p.made===s.job.qty&&!p.buffer)&&
+    mainTransit(s)+s.waiting+s.packed+s.lift.load+s.delivered===s.job.qty
+}
+
 // Remove the original reservation only after a compatible line has accepted it.
 function dispatchQueue(s) {
   if(!s.orderQueue.length) return
   if(!s.lines.length) {
     // With no alternative route the original workshop can accept a job pending construction.
-    if(!s.job&&s.time-s.lastShipment>5) startJob(s,s.orderQueue.shift())
+    const next=s.orderQueue[0]
+    if(!s.job||mainCleared(s)&&allowsOverlap(s,next)) startJob(s,s.orderQueue.shift())
     return
   }
-  if(s.job&&s.lines.every(l=>l.remaining)) return
+  if(s.job&&s.lines.every(l=>l.remaining)&&!mainCleared(s)) return
   for(const o of [...s.orderQueue]) {
     if(o.routeLine!=null&&!eligibleRoute(s,o,o.routeLine)) delete o.routeLine
     const fixed=o.routeLine

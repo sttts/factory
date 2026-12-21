@@ -28,8 +28,9 @@ function runScene(s,key,product,facts) {
 
 // The packer witnesses the first new output. A proposed switch or an internal lot earns no byline.
 function rememberSwitch(s,w) {
-  if(s.runNotes?.sample||s.job?.internal||!products[s.lastBill?.product]||s.lastBill.product===s.product) return
-  runScene(s,'sample',s.product,{from:s.lastBill.product,serial:w?.serial,name:w?.name})
+  const lot=dispatchLot(s)
+  if(s.runNotes?.sample||!lot||lot.internal||!products[s.lastBill?.product]||s.lastBill.product===lot.product) return
+  runScene(s,'sample',lot.product,{from:s.lastBill.product,serial:w?.serial,name:w?.name})
 }
 
 function rememberSale(s,order,bill) {

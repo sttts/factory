@@ -22,7 +22,7 @@ function samplePlant(s,dt) {
   if(s.job&&(s.incident||s.strike||s.presses.some(p=>p.removed||p.service||p.made<s.job.qty&&p.state!=='Läuft'&&p.state!=='Ausschuss'))) m.down+=dt
 }
 function packedLifetime(s) {
-  const main=s.packed+s.lift.load+(s.job?s.delivered:0)
+  const main=s.packed+s.lift.load+(s.job?loadedMain(s):0)
   const pending=(s.freight||[]).reduce((sum,f)=>sum+f.qty,0)
   return s.totalSales+main+pending+s.lines.reduce((sum,l)=>sum+(l.remaining?l.qty-l.remaining:0),0)
 }

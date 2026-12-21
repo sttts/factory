@@ -33,7 +33,7 @@ const observationRules={
     cycles:['press0',({a})=>a&&!a.removed&&a.speed>1],
     skew:['production',({a,b})=>b&&!a.removed&&!b.removed&&Math.abs(a.made-b.made)>5],
     packing:['storage',({s})=>s.boxes<4],
-    claim:['order',({s})=>[s.job,...s.orderQueue].some(job=>job?.complaint)],
+    claim:['order',({s})=>[s.runout,s.job,...s.orderQueue].some(job=>job?.complaint)],
     supplier:['market',({s})=>s.embargo!=null&&s.embargo===s.vendor],
     lot:['clients',({s})=>Object.values(s.network.clients).some(c=>c.contract)],
     batch:['storage',({s})=>count(s,'buffer')>0]

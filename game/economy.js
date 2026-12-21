@@ -198,7 +198,8 @@ function wealth(s) {
   const open=invoiceTotal(s.accounts)
   const wear=s.objects.reduce((sum,o)=>sum+o.cost+(o.retrofit?.cost||0)-valueOf(s,o),0)
   const work=s.lines.reduce((sum,l)=>sum+((l.remaining?l.qty:0)-lineRawNeed(l))*products[l.product].cost,0)
-  const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,0)
+  const pending=s.runout?s.runout.qty*products[s.runout.product].cost:0
+  const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,pending)
   return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
     (s.job ? (activeStations(s)[0].made+activeStations(s)[1].made)/2*products[s.product].cost : 0)
 }
@@ -328,8 +329,14 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
 }
 
 function startJob(s,job,quiet=false) {
-  if (s.job || !s.skills.includes(job.product)) return
+  if(!s.skills.includes(job.product)||s.job&&(!mainCleared(s)||!allowsOverlap(s,job))) return
   accountLotTime(s)
+
+  // The loaded carts, packing tables and ramp keep working on the preceding lot.
+  if(s.job) {
+    s.runout=s.job
+    s.runout.delivered=s.delivered
+  }
   const changed=s.product!==job.product
   if(changed) {
     s.product=job.product
@@ -349,18 +356,21 @@ function paidMainLot(s,margin) {
 }
 function sendTruck(s,qty) {
   s.lastShipment=s.time
-  if(boxedGoods(s.job)) {
+  const lot=dispatchLot(s)
+  if(boxedGoods(lot)) {
     const load=loadingList(s)
-    if(load.rows[0]?.lot===s.job) return departLoaded(s,load)
+    if(load.rows[0]?.lot===lot) return departLoaded(s,load)
   }
-  s.shipment={id:s.product,n:qty}
+  s.shipment={id:lot.product,n:qty}
 }
 function dispatch(s) {
   accountLotTime(s)
-  const j=s.job
+  const j=dispatchLot(s)
   if(j.lessonId&&s.purchase?.lesson?.id===j.lessonId) s.purchase.lesson.finished=true
-  delete s.setup
-  if(s.finishRun?.legacy) delete s.finishRun
+  if(!s.runout) {
+    delete s.setup
+    if(s.finishRun?.legacy) delete s.finishRun
+  }
   if(j.internal) return storeBatch(s,j)
   const {income,payable,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
   const qty=finalLoadQty(j)
@@ -375,7 +385,10 @@ function dispatch(s) {
   soldAtHome(s,qty,j.product,j)
   recordFirstDelivery(s,j,s.lastBill)
   s.costs=0
-  s.job=null
+  if(s.runout) {
+    delete s.runout
+    if(j.product!==s.product&&s.workers.some(w=>w.assignment)) s.revision++
+  } else s.job=null
   celebrate(s,qty+' Stück ausgeliefert. '+mark(payable)+(j.spot?' sofort bezahlt.':' fällig im '+dateAt(due)+'.'),first?'account':'cash',first?'invoice':'shipment')
 }
 
@@ -394,7 +407,7 @@ function handleMarket(s) {
     announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
   }
 
-  // A reservation authorizes purchasing now. The line itself changes only after dispatch.
+  // A reservation authorizes purchasing now. The next lot needs empty machine outputs.
   if(s.orderQueue.length) dispatchQueue(s)
   else if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
     const next=automaticFollowUp(s)
@@ -562,7 +575,7 @@ function marketLot(s,i) {
 function acceptedQuote(s,quote) {
   const same=j=>j&&!j.spot&&!bindingOrder(j)&&j.product===quote.product&&j.name===quote.name&&
     j.qty===quote.qty&&j.due-(j.extended?3:0)===quote.due
-  return same(s.job)?s.job:s.orderQueue.find(same)
+  return same(s.job)?s.job:same(s.runout)?s.runout:s.orderQueue.find(same)
 }
 function quoteTaken(s,quote) {
   return !!acceptedQuote(s,quote)||s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
@@ -654,9 +667,8 @@ function moveOrder(s,order,target) {
   queue.splice(from,1)
   queue.splice(to,0,order)
 }
-function extendContract(s) {
-  const j=s.job
-  if(!j||j.spot||j.extended||bindingOrder(j)) return
+function extendContract(s,j=s.job) {
+  if(!j||j!==s.job&&j!==s.runout||j.spot||j.extended||bindingOrder(j)) return
   Object.assign(j,extendedOrder(j))
   announce(s,j.name+' gibt drei Monate Aufschub gegen acht Prozent Preisnachlass.')
 }
@@ -665,7 +677,7 @@ function orderCost(s,order,plan=orderPlan(s,order)) {
   const id=order.product
   const {raw,parts}=plan.inputs
   const reserved=raw-plan.buy
-  const consumed=order===s.job?order.charges?.materials||0:0
+  const consumed=order===s.job||order===s.runout?order.charges?.materials||0:0
   const materials=Math.ceil(consumed+parts+(reserved*blankRate(s,id)+plan.buy*blankRate(s,id,plan.vendor))/10000)
   const {months,income}=plan
   const labour=payroll(s)*months/Math.max(1,s.lines.length+1)

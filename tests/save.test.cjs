@@ -10,7 +10,7 @@ test('the first release migrates without rerolling the market, workers, position
   const text=model(`serialize(deserialize(${JSON.stringify(first)}))`)
   const copy=JSON.parse(text)
   assert.equal(copy.format,'factory')
-  assert.equal(copy.version,7)
+  assert.equal(copy.version,8)
   const {credit,...old}=JSON.parse(first).state
   const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
   const job={...old.job,lotId:1,source:'legacy',incompleteCost:true}

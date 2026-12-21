@@ -3,7 +3,7 @@
 // Keep the existing floor log as the only clock and source of waiting times. A new lot,
 // a gap in observation or a different release rule starts a fresh comparison window.
 function packingRelease(s) {
-  if(!s.job?.lotId||s.trial||s.design||s.lost||careerDone(s,'buffer')||
+  if(s.runout||!s.job?.lotId||s.trial||s.design||s.lost||careerDone(s,'buffer')||
      s.productionMode!=='rope'&&!useJit(s)||packedOnLine(s,s.job)>=s.job.qty) return
   const stage=paceSetter(s)
   if(stage!=='cart'&&stage!=='pack') return

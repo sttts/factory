@@ -14,6 +14,7 @@ function nextSeriesGoal(s,target) {
   // A staffed side line has its own machine and loading gate.
   if(s.freight?.includes(order)) return goal('pickup')
   if(s.lines.includes(order)) return goal('ship',order.qty-order.remaining+' / '+order.qty)
+  if(order&&order===s.runout) return goal('ship',order.delivered+' / '+order.qty)
   const investment=order?.legacyFinish?0:finishBudget(s,id)
   if(investment) return goal('plan',mark(investment))
   if(!order) {
@@ -21,7 +22,7 @@ function nextSeriesGoal(s,target) {
     return pending?goal('build',countdown(pending)+' s'):goal('offer')
   }
   if(order!==s.job) return goal('queue',String(1+s.orderQueue.indexOf(order)))
-  return s.packed+s.lift.load+s.delivered?goal('ship',s.delivered+' / '+order.qty):goal('sample','0 / 1')
+  return packedOnLine(s,order)?goal('ship',s.delivered+' / '+order.qty):goal('sample','0 / 1')
 }
 
 // Both the selected goal and the read-only preview show the two actual products.

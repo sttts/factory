@@ -261,7 +261,7 @@ function restoreSettlements(s,fail) {
 
   // One run is in exactly one place, from the signed queue to the outstanding receivables.
   const active=new Set()
-  const lots=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[]),...s.accounts.filter(a=>!a.instalment)]
+  const lots=[s.runout,s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[]),...s.accounts.filter(a=>!a.instalment)]
   for(const lot of lots) {
     if(!lot||lot.internal) continue
     const n=ensureLot(s,lot)
@@ -282,8 +282,8 @@ function restoreSettlements(s,fail) {
     const [lot]=split,[bill]=parts,{qty,month,amount}=lot.firstDrop
     if(!['opening','legacy'].includes(lot.source)||s.network.holiday!=='geliefert'||qty!==24||
        !natural(amount)||!amount||!natural(month)||!month||month>3||month>s.month+2||(month>s.month)!==!!bill) fail()
-    if(lot===s.job) {
-      if(!openingContract(s)||s.delivered<qty) fail()
+    if(lot===dispatchLot(s)) {
+      if(!openingContract(s,lot)||loadedMain(s)<qty) fail()
     } else if(!s.accounts.includes(lot)||lot.month<month) fail()
     if(bill&&(bill.instalment!==true||bill.lotId!==lot.lotId||bill.product!==lot.product||bill.name!==lot.name||
        bill.amount!==amount||bill.month!==month||bill.qty!==qty||bill.source!==lot.source)) fail()

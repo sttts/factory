@@ -1,7 +1,7 @@
 'use strict'
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
-const saveVersion=7
+const saveVersion=8
 const factoryLogLimit=120
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
@@ -142,8 +142,8 @@ function validateFinishing(s,fail) {
   const recipe=productionRecipe(s.product)
   if(!recipe) fail()
   if(s.outbound!==undefined) {
-    const exit=s.outbound
-    if(!exit||!s.job||s.delivered!==s.job.qty||exit.product!==s.product||exit.delivery!==recipe.delivery||
+    const exit=s.outbound,lot=dispatchLot(s)
+    if(!exit||!lot||loadedMain(s)!==lot.qty||exit.product!==lot.product||exit.delivery!==productionRecipe(lot.product)?.delivery||
        exit.duration!==handoverSeconds[exit.delivery]||!Number.isFinite(exit.remaining)||
        !(exit.remaining>0&&exit.remaining<=exit.duration)) fail()
   }
@@ -251,8 +251,13 @@ function restoreWorkshopStreak(s) {
 function migrateSixthEdition(s) {
   if(s.network?.holiday==='offen'&&s.achievements?.premium) s.network.holiday='geliefert'
 }
+
+// Before version eight one main order owned the entire line from start to pickup.
+function migrateSeventhEdition(s,fail) {
+  if(s.runout!==undefined) fail()
+}
 const migrations={1:migrateFirstEdition,2:migrateSecondEdition,3:migrateThirdEdition,4:migrateFourthEdition,
-  5:migrateFifthEdition,6:migrateSixthEdition}
+  5:migrateFifthEdition,6:migrateSixthEdition,7:migrateSeventhEdition}
 
 function deserialize(text) {
   return decodeSave(text).state
@@ -437,7 +442,20 @@ function validateState(s,fail) {
       s.quickPanels.some(k=>typeof k!=='string')||new Set(s.quickPanels).size!==s.quickPanels.length)) fail()
   if(!Array.isArray(s.orderQueue)) fail()
   if(s.shipment!==undefined&&(!product(s.shipment?.id)||!Number.isSafeInteger(s.shipment.n)||s.shipment.n<1)) fail()
-  for(const order of s.job?.standing?[s.job,...s.orderQueue]:s.orderQueue) {
+
+  // With two live lots, all work past the machines must belong to the older order.
+  const signed=[...s.orderQueue]
+  if(s.job?.standing) signed.push(s.job)
+  if(s.runout!==undefined) {
+    const lot=s.runout
+    const cargo=[s.cart?.load,s.cart?.transit??0,s.waiting,s.packed,s.lift?.load,lot?.delivered]
+    if(!lot||lot.internal||lot.legacyFinish||!s.job||s.job.internal||s.job.legacyFinish||s.job.product!==s.product||
+        !lot.lotId||!s.job.lotId||lot.lotId===s.job.lotId||s.delivered!==0||
+        cargo.some(n=>!Number.isSafeInteger(n)||n<0)||cargo.reduce((sum,n)=>sum+n,0)!==lot.qty||
+        (lot.delivered===lot.qty)!==!!s.outbound) fail()
+    signed.push(lot)
+  }
+  for(const order of signed) {
     if(!order||!s.skills.includes(order.product)||!Number.isSafeInteger(order.qty)||order.qty<1||
        !Number.isFinite(order.price)||order.price<0||!Number.isSafeInteger(order.due)||order.due<0||
        typeof order.name!=='string'||!order.name||order.since!=null&&(!Number.isFinite(order.since)||order.since<0)) fail()
@@ -858,13 +876,13 @@ function validateOrderValues(s,fail) {
     }
     if(units!==trip.n) fail()
   }
-  for(const lot of [s.job,...s.lines,...(s.freight||[])]) {
+  for(const lot of [s.runout,s.job,...s.lines,...(s.freight||[])]) {
     if(lot?.hauled===undefined) continue
-    const ready=lot===s.job?s.delivered:lot.qty-(lot.remaining||0)
+    const ready=lot===dispatchLot(s)?loadedMain(s):lot===s.job?0:lot.qty-(lot.remaining||0)
     if(!whole(lot.hauled)||!whole(lot.qty)||!whole(ready)||!boxedGoods(lot)||lot.hauled>=lot.qty||
         lot.hauled>ready||lot.hauled<(lot.firstDrop?.qty||0)) fail()
   }
-  for(const order of [s.job,...s.orderQueue,...s.lines,...(s.freight||[]),s.lastBill,first]) {
+  for(const order of [s.runout,s.job,...s.orderQueue,...s.lines,...(s.freight||[]),s.lastBill,first]) {
     if(!order) continue
     const {estimate,actual,charges,accounted,sample}=order
     if(estimate!==undefined&&(!estimate||!whole(estimate.income)||!money(estimate.cost))) fail()

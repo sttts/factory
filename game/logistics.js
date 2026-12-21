@@ -45,9 +45,14 @@ function boxedGoods(o) {
 function sidePickup(s) { return s.freight?.find(o=>o.hauled===undefined) }
 function hauled(o) { return o.hauled??o.firstDrop?.qty??0 }
 
+// Only one main lot owns the carts, tables, forklift and loading bay at a time.
+function dispatchLot(s) { return s.runout||s.job }
+function loadedMain(s) { return s.runout?.delivered??s.delivered }
+
 // The two gates have independent queues. Count only the trips ahead of this lot at its own gate.
 function pickupWait(s,cargo) {
-  let side=0,units=boxedGoods(s.job)?s.delivered-hauled(s.job):0
+  const lot=dispatchLot(s)
+  let side=0,units=boxedGoods(lot)?loadedMain(s)-hauled(lot):0
   for(const lot of s.freight) {
     if(lot.hauled===undefined) side+=Math.max(0,9-lot.elapsed)
     else units+=lot.qty-lot.hauled
@@ -69,7 +74,8 @@ function loadingList(s) {
       n+=now
     }
   }
-  if(boxedGoods(s.job)) add(s.job,s.delivered,0)
+  const lot=dispatchLot(s)
+  if(boxedGoods(lot)) add(lot,loadedMain(s),0)
   for(const o of s.freight||[]) if(o.hauled!==undefined) add(o,o.qty,o.line)
   for(const l of s.lines) if(l.remaining&&boxedGoods(l)) add(l,l.qty-l.remaining,l.id)
   return {n,rows}
@@ -95,7 +101,8 @@ function departLoaded(s,load) {
 
 // Load the next truck as soon as it returns, even if the main line is idle or its operator is absent.
 function collectGoods(s) {
-  if(!s.lines.length&&!s.freight?.length&&(!s.job||s.delivered-hauled(s.job)<truckCapacity)) return
+  const lot=dispatchLot(s)
+  if(!s.lines.length&&!s.freight?.length&&(!lot||loadedMain(s)-hauled(lot)<truckCapacity)) return
   if(s.incident||s.strike||s.outbound||truckAge(s)<5) return
   const load=loadingList(s)
   if(load.n===truckCapacity||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
@@ -107,8 +114,9 @@ function truckCargo(s,departure) {
     const load=loadingList(s)
     if(load.n) return truckManifest(load)
   }
-  if(boxedGoods(s.job)) return truckManifest({n:0,rows:[{lot:s.job,line:0,now:0,done:hauled(s.job)}]})
-  if(s.job&&!s.job.internal) return {id:s.product,n:s.delivered,total:s.job.qty}
+  const lot=dispatchLot(s)
+  if(boxedGoods(lot)) return truckManifest({n:0,rows:[{lot,line:0,now:0,done:hauled(lot)}]})
+  if(lot&&!lot.internal) return {id:lot.product,n:loadedMain(s),total:lot.qty}
   return {id:s.product,n:0,total:s.lines.some(l=>l.remaining&&boxedGoods(l))?truckCapacity:0,items:[]}
 }
 function loadingProgress(id,loaded,total) {
@@ -233,7 +241,7 @@ function dispatchGoal(s) {
 
 // In the final ten days there is time for about two forklift runs. Send the bonus pallet even if short.
 function dispatchTarget(s) {
-  const size=s.job?.qty
+  const size=dispatchLot(s)?.qty
   if(s.month===1&&s.time>=2*MONTH-10&&rushPending(s)&&s.delivered<24) return 24
   return size
 }
@@ -268,7 +276,7 @@ function handovers(s) {
   // Packed, in transit and waiting for the forklift are subsets of the same finished stock.
   const dispatcher=employee(s,6)
   const ready=s.packed-s.atLift
-  const sent=s.delivered+s.lift.load+s.atLift,target=dispatchTarget(s)
+  const sent=loadedMain(s)+s.lift.load+s.atLift,target=dispatchTarget(s)
   if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&(ready>=palletUnits||sent<target&&sent+ready>=target)) {
     s.toLift=Math.max(0,Math.min(2*palletUnits,ready,bufferLimit(s,'lift')-s.atLift))
   }
@@ -315,7 +323,7 @@ function planBreak(s,m) {
   if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null
   if(s.meeting) {
     const pair=s.meeting
-    const urgent=s.packed-s.atLift>=10||s.job&&s.delivered+s.packed+s.lift.load===s.job.qty
+    const urgent=s.packed-s.atLift>=10||s.job&&loadedMain(s)+s.packed+s.lift.load===dispatchLot(s).qty
     if(!urgent&&atWork(a,'talk')&&atWork(b,'talk')) {
       pair.until??=now+pair.duration
 

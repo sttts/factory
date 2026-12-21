@@ -23,14 +23,16 @@ function noteAchievement(s,key,facts={}) {
 // Older companies retain their existing shipment history. Never restage a first on load.
 function firstPack(s,worker) {
   rememberSwitch(s,worker)
-  if(s.packed||s.delivered||s.lift.load||s.lineLog?.loaded||s.deliveries||s.totalSales) return
+  if(s.packed||loadedMain(s)||s.lift.load||s.lineLog?.loaded||s.deliveries||s.totalSales) return
   const table=worker&&s.posts[4]===worker.serial?2:1
-  noteAchievement(s,'product',{...modelFields(s.job),qty:1,serial:worker?.serial,name:worker?.name,table})
+  const lot=dispatchLot(s)
+  noteAchievement(s,'product',{...modelFields(lot),product:lot.product,customer:lot.name,qty:1,serial:worker?.serial,name:worker?.name,table})
 }
 function firstPallet(s,qty) {
-  if(!qty||s.delivered||s.lineLog.loaded||s.deliveries||s.totalSales) return
+  if(!qty||loadedMain(s)||s.lineLog.loaded||s.deliveries||s.totalSales) return
   const worker=employee(s,7)||employee(s,6)
-  noteAchievement(s,'pallet',{...modelFields(s.job),qty,serial:worker?.serial,name:worker?.name})
+  const lot=dispatchLot(s)
+  noteAchievement(s,'pallet',{...modelFields(lot),product:lot.product,customer:lot.name,qty,serial:worker?.serial,name:worker?.name})
 }
 
 // Match the first invoice to the actual receivable, even when two customers pay in the same month.
@@ -82,7 +84,7 @@ function restoreAchievements(s) {
       !Number.isSafeInteger(e.month)||e.month<0||e.month>s.month||!validName('companyName',e.companyName)||
       e.directorName!==undefined&&!validName('directorName',e.directorName)||
       !Number.isSafeInteger(e.product)||!products[e.product]||typeof e.customer!=='string'||key==='duo'&&!validDuoEvent(e)) {
-      if(key==='duo') for(const lot of [s.job,...s.lines]) if(lot) delete lot.duoPack
+      if(key==='duo') for(const lot of [s.runout,s.job,...s.lines]) if(lot) delete lot.duoPack
       delete events[key]
       continue
     }

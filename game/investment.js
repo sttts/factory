@@ -23,6 +23,7 @@ function purchaseBudget(s,lot) {
 
   // Freight is paid at pickup, even when the last unit is already boxed.
   let total=3*(s.freight||[]).filter(load=>!load.spot).length
+  if(s.runout&&!s.runout.spot) total+=3
   for(const job of [s.job,...s.orderQueue]) {
     if(!job) continue
     const plan=scheduleLot(s,job,slot)

@@ -6,11 +6,12 @@ function measureLine(s) {
   const log=s.lineLog??={loaded:0,days:[]}
   if(log.hardware) hardwareReadingDay(s,log)
   const last=log.days.at(-1)
-  if(last?.product!==s.product) {
+  const product=dispatchLot(s)?.product??s.product
+  if(last?.product!==product) {
     log.days=[]
     if(log.refit) log.refit.changed=true
   } else if(Math.floor(last.time)===Math.floor(s.time)) return
-  log.days.push({time:s.time,product:s.product,loaded:log.loaded})
+  log.days.push({time:s.time,product,loaded:log.loaded})
   if(log.days.length>MONTH+1) log.days.shift()
 }
 function startComparison(s) {
@@ -112,14 +113,14 @@ function* planTrial(plan) {
     // original contract only, even when a queued order starts during the trial.
     if(copies.length===3&&i<=monthEnd) {
       for(const [k,s] of copies.entries()) {
-        if(jobs[k]&&s.job!==jobs[k]&&finished[k]===undefined) {
+        if(jobs[k]&&s.job!==jobs[k]&&s.runout!==jobs[k]&&finished[k]===undefined) {
           finished[k]=s.lastBill&&s.lastBill!==bills[k]?s.time:null
         }
       }
       if(i===monthEnd) {
         month=copies.map((s,k)=>{
           const job=jobs[k]
-          const plan=job&&s.job===job?orderPlan(s,job):{load:finished[k]}
+          const plan=job&&(s.job===job||s.runout===job)?orderPlan(s,job):{load:finished[k]}
           return {...trialDelta(s,start[k],1),race:job&&deliveryRace(base,job,plan)}
         })
 

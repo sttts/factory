@@ -119,7 +119,7 @@ function profitableSeries(s,row) {
 // Follow the player's choice through the queue, the gate and the customer's open account.
 function seriesWork(s) {
   const other=lot=>differentProduct(s,lot)
-  return s.accounts.find(other)||(s.freight||[]).find(other)||(other(s.job)&&s.job)||
+  return s.accounts.find(other)||(s.freight||[]).find(other)||(other(s.runout)&&s.runout)||(other(s.job)&&s.job)||
     s.lines.find(l=>l.remaining&&other(l))||s.orderQueue.find(other)
 }
 function seriesProduct(s) {
@@ -429,9 +429,9 @@ function packingMachine(s) {
 // A queued order can be much older than its production run. The founding job only has a signing date.
 function duoWitness(s,lot,worker) {
   if(!lot?.qty||lot.internal||!worker&&!lot.duoPack) return
-  const main=lot===s.job
+  const main=lot===dispatchLot(s)
   const customer=main?lot.name:lot.customer,price=main?lot.price:lot.rate
-  if(!customer||!(price>0)||(main?lot.product!==s.product:!lot.id)) return
+  if(!customer||!(price>0)||(main?lot===s.job&&lot.product!==s.product:!lot.id)) return
   const line=main?0:lot.id,started=main?lot.started??lot.since:lot.since
   const p=worker?{line,started,product:lot.product,time:s.time,serial:worker.serial,name:worker.name}:lot.duoPack
   if(!validDuoPack(p,s.time)||p.started!==started||p.line!==line||p.product!==lot.product) return
@@ -442,10 +442,10 @@ function duoWitness(s,lot,worker) {
 }
 function duoProgress(s) {
   if(careerDone(s,'duo')) return 2
-  return duoWitness(s,s.job)||s.lines.some(l=>duoWitness(s,l))?1:0
+  return duoWitness(s,dispatchLot(s))||s.lines.some(l=>duoWitness(s,l))?1:0
 }
 function noteDuoPack(s,lot,worker) {
-  if(!worker||lot!==s.job&&!s.lines.includes(lot)) return
+  if(!worker||lot!==dispatchLot(s)&&!s.lines.includes(lot)) return
   const pack=duoWitness(s,lot,worker)
   if(!pack) return
   pack.lotId=ensureLot(s,lot)
@@ -453,7 +453,7 @@ function noteDuoPack(s,lot,worker) {
   if(!s.lines.length) return
 
   // The earlier pack must fall within both runs, including when two side lines work without the main one.
-  const runs=[s.job,...s.lines]
+  const runs=[dispatchLot(s),...s.lines]
   for(const other of runs) {
     if(!other||other.product===pack.product) continue
     const first=duoWitness(s,other)
@@ -475,13 +475,13 @@ function careerPack(s,lot,worker) {
   // Do not advance to the next line until the packer has handled a real item.
   if(s.lines.length) for(const key of ['parallel','third']) {
     if((!careerDone(s,key)||s.ambition===key)&&lineGoalMet(s,key)) {
-      const line=lot===s.job?s.lines.filter(l=>l.done).at(-1)?.id:lot.id
+      const line=lot===dispatchLot(s)?s.lines.filter(l=>l.done).at(-1)?.id:lot.id
       careerFirst(s,key,{product:lot.product,line})
     }
   }
 
   // The installed conveyor and robotics affect the main packing rate only.
-  if(lot!==s.job||careerDone(s,'automatic')) return
+  if(lot!==dispatchLot(s)||careerDone(s,'automatic')) return
   const machine=packingMachine(s)
   if(!machine) {
     delete lot.autoPacks
@@ -582,13 +582,13 @@ function restoreCareer(s,fail) {
   const natural=n=>Number.isSafeInteger(n)&&n>=0
   const markValid=m=>month(m?.month)&&validName('companyName',m.companyName)&&s.skills.includes(m.product)
   if(s.houseMark!==undefined&&!markValid(s.houseMark)) fail()
-  for(const lot of [s.job,...s.lines,...(s.freight||[])]) {
+  for(const lot of [s.runout,s.job,...s.lines,...(s.freight||[])]) {
     if(lot?.duoPack!==undefined&&!validDuoPack(lot.duoPack,s.time)) delete lot.duoPack
     const m=lot?.imprint
     if(m!==undefined&&(!markValid(m)||m.product!==lot.product||!natural(m.qty)||!m.qty||m.qty>lot.qty||
        m.modelKey!==undefined&&modelCards.get(m.modelKey)?.product!==m.product)) fail()
   }
-  if(s.job?.autoPacks!==undefined&&(!natural(s.job.autoPacks)||s.job.autoPacks>automaticLot)) fail()
+  for(const lot of [s.runout,s.job]) if(lot?.autoPacks!==undefined&&(!natural(lot.autoPacks)||lot.autoPacks>automaticLot)) fail()
   for(const p of allPlants(s)) {
     const item=p.firstDecision
     if(item!==undefined&&(!month(item?.month)||!natural(item.qty)||!Number.isFinite(item.amount)||

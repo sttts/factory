@@ -261,11 +261,11 @@ function proveModernization(s,o,product) {
 }
 
 // One shared pack can be credited only to a table contributing to this stroke.
-function provePackingUpgrade(s) {
+function provePackingUpgrade(s,product=s.product) {
   if(!s.firstRetrofit||careerDone(s,'modernize')) return
   const working=o=>o.retrofit&&packingContribution(s,true,false,o)>0
   const table=mainTables(s).find(working)||s.objects.find(o=>reliefTable(o)&&working(o))
-  if(table) proveModernization(s,table,s.product)
+  if(table) proveModernization(s,table,product)
 }
 
 // Capital stays with the physical asset. A job already paid for is counted at cost until handover.

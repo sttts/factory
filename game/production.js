@@ -370,7 +370,8 @@ function upstreamWork(s,id) {
   const waiting=queueStock(s,'cart')+(finishingLine(s)?activeStations(s)[0].buffer:0)
   if(id==='cart') return waiting
   if(id==='pack') return waiting+mainTransit(s)+s.waiting
-  return Math.max(...activeStations(s).map(p=>p.made))-s.delivered-s.lift.load
+  const made=Math.max(...activeStations(s).map(p=>p.made))
+  return made+(s.runout?.qty||0)-loadedMain(s)-s.lift.load
 }
 // The order point is independent of the installed limit. Keep a complete pickup possible.
 function reserveTarget(limit,base,size,min) {

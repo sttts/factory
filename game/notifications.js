@@ -74,7 +74,7 @@ function warningWindow(s,{key,panel}) {
     const notice=s.workers.find(w=>w.serial===Number(key.slice(7)))?.notice
     return panel==='worker'&&notice&&monthWindow(notice.until-noticeMonths,noticeMonths)
   }
-  if(key.startsWith('complaint:')) return [s.job,...s.orderQueue].some(j=>j?.complaint&&j.name===key.slice(10))
+  if(key.startsWith('complaint:')) return [s.runout,s.job,...s.orderQueue].some(j=>j?.complaint&&j.name===key.slice(10))
   if(key.startsWith('risk:')) {
     const order=standingRisk(scheduleOrders(s,[...s.orderQueue,...standingJobs(s)]),true)
     return order?.name===key.slice(5)&&monthWindow(order.release,order.due+1-order.release)

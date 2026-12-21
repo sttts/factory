@@ -312,7 +312,7 @@ function workCode(status) {
 function stationBins(s,o,line) {
   const part=departments[o.type]
   const product=part?null:line?.product??s.product
-  const bin=(id,qty,name,limit)=>({id,product,qty,name,limit})
+  const bin=(id,qty,name,limit,item=product)=>({id,product:item,qty,name,limit})
   const local=(to,key,name)=>{
     const load=inputLoad(s,to,key)
     return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load))
@@ -328,8 +328,9 @@ function stationBins(s,o,line) {
     return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty)]
   }
   if(o===s.cart||o.type==='bench') {
-    const pack=bin('pack',s.waiting,'Unverpackt','pack')
-    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18)]
+    const item=dispatchLot(s)?.product??product
+    const pack=bin('pack',s.waiting,'Unverpackt','pack',item)
+    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18,item)]
     return [bin('cart',cartStock(s),finishingLine(s)?products[product].name:stages.cart.stock,'cart'),pack]
   }
 
@@ -407,7 +408,7 @@ function logFloorWork(s,at) {
       record(o,bench?status:l.state,serial,l)
     } else if(departments[o.type]) record(o,o.service?'Wartung':o.status,o.operator)
   }
-  trend(0,s.product,s.delivered+s.packed+s.lift.load)
+  trend(0,dispatchLot(s)?.product??s.product,loadedMain(s)+s.packed+s.lift.load)
   for(const l of s.lines) trend(l.id,l.product,l.done)
 
   // A transfer can appear at the output, the input and on the desk in the same interval.
@@ -418,7 +419,10 @@ function logFloorWork(s,at) {
     samples.push(qty)
     buffers[id]={product,samples}
   }
-  if(s.job) for(const stage of stageKeys) observe(stage,s.product,stage==='cart'?cartStock(s):queueStock(s,stage))
+  if(s.job) for(const stage of stageKeys) {
+    const product=stage==='pack'||stage==='lift'?dispatchLot(s).product:s.product
+    observe(stage,product,stage==='cart'?cartStock(s):queueStock(s,stage))
+  }
   s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
   logPackingRelease(s,prior)
 }
@@ -715,7 +719,7 @@ function constraintImpact(s,{primary,capacity,rates,steps,line}) {
 
   // An inbound truck will clear its own delay. The estimate ends at arrival or the end of the lot.
   const fraction=incoming?Math.min(1,incoming.left/motionSeconds(MONTH)):1
-  const remaining=line?line.remaining:s.job.qty-s.delivered-s.lift.load-s.packed
+  const remaining=line?line.remaining:lot.qty-packedOnLine(s,lot)
   const gap=Math.max(0,Math.min(remaining,Math.round((restored-rates[stage])*fraction)))
   if(!gap) return {gap,profit:0}
   const net=lot.estimate?lot.estimate.income-lot.estimate.cost:!line?orderCost(s,lot).net:null

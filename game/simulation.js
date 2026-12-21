@@ -249,6 +249,8 @@ function runPress(s,p,dt) {
 
 // A short final batch and smaller just-in-time loads are also ready for pickup.
 function cartBatch(s) {
+  // The next lot can fill the machine buffers, but cannot mix with its predecessor at packing.
+  if(s.runout) return 0
   const batch=Math.min(6,cartStock(s))
   return batch<(useJit(s)?3:4)&&activeStations(s).some(p=>p.made<s.job.qty)?0:batch
 }
@@ -350,13 +352,14 @@ function handoverReady(s,delivery) {
 }
 function completeShipment(s) {
   const exit=s.outbound
-  if(exit?.delivery==='launch'||exit?.delivery==='rail') fileBrief(s,exit.delivery,{product:s.product,qty:s.delivered})
+  if(exit?.delivery==='launch'||exit?.delivery==='rail') fileBrief(s,exit.delivery,{product:exit.product,qty:loadedMain(s)})
   delete s.outbound
   if(s.job.internal) s.shipment={id:s.product,n:s.delivered}
   dispatch(s)
 }
 function ship(s, dt) {
-  if (!s.job||s.strike||s.incident) return
+  const lot=dispatchLot(s)
+  if(!lot||s.strike||s.incident) return
   const exit=s.outbound
   if(exit) {
     if(!handoverReady(s,exit.delivery)) return
@@ -371,18 +374,18 @@ function ship(s, dt) {
       s.waiting--
       const worker=packingInventor(s)
       firstPack(s,worker)
-      careerPack(s,s.job,worker)
-      packedForRecord(s,s.product,worker)
+      careerPack(s,lot,worker)
+      packedForRecord(s,lot.product,worker,lot)
       s.packed++
-      provePackingUpgrade(s)
-      recordPatentWork(s,'bench',worker,s.product)
+      provePackingUpgrade(s,lot.product)
+      recordPatentWork(s,'bench',worker,lot.product)
       recordThroughput(s)
       s.boxes=Math.max(0,s.boxes-1)
     }
   }
   if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
-  if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + s.delivered < dispatchTarget(s)) return
+  if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + loadedMain(s) < dispatchTarget(s)) return
 
   // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
   if(lift.load&&truckAge(s)<5) return
@@ -395,28 +398,31 @@ function ship(s, dt) {
   }
   if (lift.progress >= 1) {
     const rush=rushPending(s)
-    const boxed=boxedGoods(s.job)
+    const boxed=boxedGoods(lot)
+    const before=loadedMain(s)
     const room=boxed?truckCapacity-loadingList(s).n:lift.load
-    const lifted=Math.min(room,lift.load,rush&&s.delivered<24?24-s.delivered:lift.load)
-    if(!s.job.internal) {
+    const lifted=Math.min(room,lift.load,rush&&before<24?24-before:lift.load)
+    if(!lot.internal) {
       measureLine(s)
       firstPallet(s,lifted)
       s.lineLog.loaded+=lifted
     }
-    s.delivered += lifted
+    const done=before+lifted
+    if(s.runout) lot.delivered=done
+    else s.delivered=done
     lift.load-=lifted
     lift.progress=lift.load?old:0
 
     // A handover on the last tick of December belongs to December.
-    if(rush&&s.delivered>=24) holidayDelivery(s)
-    else if(boxed&&s.delivered<s.job.qty&&lifted===room) departLoaded(s,loadingList(s))
-    if (s.delivered === s.job.qty) {
-      const {delivery}=productionRecipe(s.product)
+    if(rush&&done>=24) holidayDelivery(s)
+    else if(boxed&&done<lot.qty&&lifted===room) departLoaded(s,loadingList(s))
+    if(done===lot.qty) {
+      const {delivery}=productionRecipe(lot.product)
       const duration=handoverSeconds[delivery]
-      if(duration&&!s.job.internal&&!s.job.legacyFinish) s.outbound={product:s.product,delivery,duration,remaining:duration}
+      if(duration&&!lot.internal&&!lot.legacyFinish) s.outbound={product:lot.product,delivery,duration,remaining:duration}
       else completeShipment(s)
-    } else if(s.delivered-lifted<s.job.qty/2&&s.delivered>=s.job.qty/2) {
-      announce(s,loadingProgress(s.product,s.delivered,s.job.qty),'info','order','shipment')
+    } else if(before<lot.qty/2&&done>=lot.qty/2) {
+      announce(s,loadingProgress(lot.product,done,lot.qty),'info','order','shipment')
     }
   }
 }

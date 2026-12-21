@@ -166,7 +166,7 @@ function followOnCall(s,add,budget,committed) {
     return
   }
   if(s.autoOrder||supervision(s,0,'sales')||s.orderQueue.length||
-    s.job&&s.delivered+s.packed+s.lift.load<s.job.qty*.75) return
+    s.job&&packedOnLine(s,s.job)<s.job.qty*.75) return
   const ids=new Set([s.product,...s.skills])
   for(const id of ids) {
     const order=s.contracts[id]

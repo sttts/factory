@@ -110,7 +110,7 @@ function standingMonth(s) {
   }
 
   // A missed deadline lowers reputation immediately, even when the plant never ships the lot.
-  const orders=[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[])]
+  const orders=[s.runout,s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining),...(s.freight||[])]
   for(const job of orders) {
     if(!job?.standing||job.complaint||s.month<=job.due) continue
     job.complaint=true

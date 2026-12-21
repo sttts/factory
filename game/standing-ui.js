@@ -44,7 +44,7 @@ function clientsPanel(s) {
   if(!clients.length) return buyerMail(s)+paragraph('Noch keine Aufträge abgerechnet.')+link('Kundenanfragen','product')
   const cards=clients.map(([name,client],index)=>{
     const c=client.contract
-    const missed=[s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length
+    const missed=[s.runout,s.job,...s.orderQueue].filter(o=>o?.name===name&&o.complaint).length
     const header=clientLabel(name)+(c?' · Liefervertrag':client.orders>=2?' · Stammkunde':'')+
       '<span class="client-track">'+timelyRecord(client)+(client.orders?
         '<i aria-hidden="true" style="--timely:'+reliability(client)+'%"></i>':'')+'</span>'

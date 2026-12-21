@@ -162,7 +162,7 @@ function validReception(s) {
   const date=n=>n===undefined||Number.isInteger(n)&&n>=0&&n<=s.month
   if(d.recent!==undefined&&(!Array.isArray(d.recent)||d.recent.length>24||!d.recent.every(line))) return false
   if(s.visit?.line!==undefined&&!line(s.visit.line)||s.visit?.office!==undefined&&!key(s.visit.office)) return false
-  for(const j of [s.job,...s.orderQueue]) {
+  for(const j of [s.runout,s.job,...s.orderQueue]) {
     if(j?.office===undefined&&j?.relief===undefined) continue
     if(!j.tender||!key(j.office)||!Number.isInteger(j.relief)||j.relief<0||j.relief>s.month+rescueMonths) return false
   }

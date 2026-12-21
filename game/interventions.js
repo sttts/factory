@@ -9,7 +9,8 @@ const followupActions=[...followupBuild,'assign','hire','advert','rope','reuse',
   'buy0','buy1','buy2','wait','stagger','respond','power','parts']
 
 function packedOnLine(s,lot) {
-  return lot===s.job?s.delivered+s.packed+s.lift.load:lot.qty-lot.remaining
+  if(lot===dispatchLot(s)) return loadedMain(s)+s.packed+s.lift.load
+  return lot===s.job?0:lot.qty-lot.remaining
 }
 
 function samplePacking(s,samples,lot,second) {

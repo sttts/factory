@@ -262,7 +262,7 @@ function validateChapters(s,fail) {
     if(s.purchase.practice!==true||!lesson||lesson.auto!==true&&!validLesson(lesson.id)||
        lesson.finished!==undefined&&lesson.finished!==true) fail()
   }
-  for(const order of [s.job,...s.orderQueue,...s.lines,...s.proposals||[]]) {
+  for(const order of [s.runout,s.job,...s.orderQueue,...s.lines,...s.proposals||[]]) {
     if(order?.lessonId!==undefined&&!validLesson(order.lessonId)) fail()
   }
   const validDay=t=>Number.isFinite(t)&&t>=0&&t<=s.time
