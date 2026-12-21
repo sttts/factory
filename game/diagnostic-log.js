@@ -43,7 +43,8 @@ function observeFactoryLog(s) {
   const note=(subject,text,post)=>{
     const value=text.replace(/[<>"'\r\n]/g,' ').slice(0,160)
     if(entries.findLast(row=>row[1]===subject)?.[2]===value) return
-    const detail=(post?logPosition(s,post):'')+' · '+logInventory(s)+' · '+s.delivered+' verladen'
+    const load=s.runout?products[s.runout.product].name+' · '+s.runout.delivered:s.delivered
+    const detail=(post?logPosition(s,post):'')+' · '+logInventory(s)+' · '+load+' verladen'
     entries.push([Math.floor(s.time*100)/100,subject,value,detail])
     if(entries.length>factoryLogLimit) entries.shift()
   }
@@ -97,6 +98,8 @@ function factoryReport(s) {
     ...s.accounts.map(a=>'  '+dateAt(a.month)+' · '+unitMark(a.amount)),
     ...(advert?['',advert]:[]),
     '', 'Stammwerk · '+products[s.product].name+' · '+(s.job?s.delivered+' / '+s.job.qty+' verladen bis '+dateAt(s.job.due):'Kein Auftrag'),
+    ...(s.runout?['Versand · '+products[s.runout.product].name+' · '+s.runout.delivered+' / '+s.runout.qty+
+      ' verladen bis '+dateAt(s.runout.due)]:[]),
     'Material '+products[s.product].material+' · Gesamt/Rampe/Lager/Eingang/Reserviert = '+logInventory(s),
     'Eingangsziel '+feederTarget(s)+' · Steuerung '+productionModes[s.productionMode||'push']+' · '+logDelivery(s),
     'Einkauf '+(s.autoBuy?'automatisch':'manuell')+' · '+vendors[s.vendor]+(s.vendor===s.embargo?' gesperrt':''),

@@ -148,7 +148,7 @@ test('a rotated table and a reassigned press keep their own hardware and install
   assert.deepEqual([...result],[true,1,'roller',1,true,'drive',1,1,1])
 })
 
-test('an upgraded edging saw moves during a wardrobe order and returns to timber with its guide intact',()=>{
+for(const oil of [true,false]) test('the edging saw keeps its guide across a wardrobe order with '+(oil?'completed':'interrupted')+' care',()=>{
   const result=model(`
     ${workshop(9)}
     arrangeWorkshop(s,0)
@@ -173,20 +173,29 @@ test('an upgraded edging saw moves during a wardrobe order and returns to timber
     if(saw().retrofit.id!=='guide'||hardwareRate(s,saw())!==1.15) throw Error('Wrong guide')
     if(!orderRemodel(s,finishPlan(s,24).plan)) throw Error('Missing furniture bench')
     const benchId=bench().assetId
-    for(const product of [24,9]) selectOrder(s,{...marketLot(s,product),qty:12})
-    resume()
+    const sign=()=>{
+      for(const product of [24,9]) selectOrder(s,{...marketLot(s,product),qty:12})
+      resume()
+    }
+    if(!${oil}) sign()
+
     // The operator can oil the idle saw while the cart is still delivering the last bundles.
     until(()=>saw().made===72)
     const atStop=saw().health
     until(()=>employee(s,0).pastime==='care')
     if(saw().health!==atStop) throw Error('Oiled before care')
+    if(${oil}) {
+      until(()=>employee(s,0).pastime==='wipe')
+      sign()
+    }
+    until(()=>s.job?.product===24)
+    if(s.runout?.product!==9||s.deliveries) throw Error('Expected the timber still at dispatch')
     until(()=>s.deliveries===1)
     const lots=[s.lastBill.product,s.lastBill.qty]
     if(saw().made!==72||saw().x!==1||saw().y!==3||bench().health!==100) throw Error('Wrong timber line')
 
-    until(()=>s.job?.product===24)
     const health=saw().health
-    if(health!==atStop+.6||saw().made!==72) throw Error('Unexpected change between lots')
+    if(health!==atStop+${oil ? .6 : 0}||saw().made!==72) throw Error('Unexpected change between lots')
 
     // Rebind the active bench across a real remodel and a mid-move reload.
     until(()=>s.job?.product===24&&activeStations(s)[0].made>0)
@@ -194,11 +203,16 @@ test('an upgraded edging saw moves during a wardrobe order and returns to timber
     tick(s,.1,false)
     resume()
     if(!s.remodel||!(saw().buildUntil>s.time)||activeFinisher(s)!==bench()) throw Error('Move lost')
-    until(()=>s.deliveries===2)
-    lots.push(s.lastBill.product,s.lastBill.qty)
+    until(()=>mainCleared(s))
     const wear=bench().health
     if(wear>=100||saw().health!==health||saw().made!==72||s.remodel) throw Error('Wrong machine wore out')
+
+    // The physical saw resets its count for timber while the last wardrobes still travel to the ramp.
     until(()=>s.job?.product===9)
+    resume()
+    if(s.runout?.product!==24||saw().made!==0||s.deliveries!==1) throw Error('Wrong handover')
+    until(()=>s.deliveries===2)
+    lots.push(s.lastBill.product,s.lastBill.qty)
     resume()
     if(activeStations(s)!==s.presses||saw().assetId!==id||saw().health!==health||
        JSON.stringify(saw().retrofit)!==guide||saw().x!==2||saw().y!==-4) throw Error('Changed saw')

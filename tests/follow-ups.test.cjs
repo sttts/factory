@@ -305,7 +305,9 @@ test('a real refill arrives before the current truck leaves and does not masquer
       if(s.purchase?.automatic) bought=true
       if(bought&&!s.purchase&&s.stock[0]>=36&&!s.deliveries) arrived=true
     }
-    ;[bought,arrived,s.deliveries,s.orderQueue.length,s.purchasesLearned||0,s.stock[0]]
+
+    // The previously queued order already owns six matched pairs in the machine buffers.
+    ;[bought,arrived,s.deliveries,s.orderQueue.length,s.purchasesLearned||0,s.job.qty,cartStock(s),s.stock[0]]
   `)
-  assert.deepEqual([...results],[true,true,1,1,0,36])
+  assert.deepEqual([...results],[true,true,1,0,0,36,6,30])
 })

@@ -40,6 +40,8 @@ test('a 90 M project after the first payment still needs the 95 M cell, supplies
     advance(early,405)
     advance(s,405)
     const waiting=openingInvestment(s)
+
+    // The first blanks for the successor now add a penny to the previous month’s water bill.
     rows.push(early.money,early.skills.includes(1),!installedFinish(early,1),
       s.accounts[0].amount,waiting.actions[0].includes('panel:cash'),waiting.budget.affordable)
     advance(s,421)
@@ -51,7 +53,7 @@ test('a 90 M project after the first payment still needs the 95 M cell, supplies
     rows
   `)
   assert.deepEqual([...result],[true,336.43,true,1,90,2,95,24,true,true,true,false,true,true,true,
-    82.2,true,true,288,true,false,72,36000,false,false,true,true,true])
+    82.19,true,true,288,true,false,72,36000,false,false,true,true,true])
 })
 
 test('research, tooling, stored parts and prepaid deliveries are never charged twice',()=>{

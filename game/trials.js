@@ -6,7 +6,7 @@ function measureLine(s) {
   const log=s.lineLog??={loaded:0,days:[]}
   if(log.hardware) hardwareReadingDay(s,log)
   const last=log.days.at(-1)
-  const product=dispatchLot(s)?.product??s.product
+  const product=s.runout?.product??s.product
   if(last?.product!==product) {
     log.days=[]
     if(log.refit) log.refit.changed=true

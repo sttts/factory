@@ -56,10 +56,11 @@ advance = """seen=>{
             cart:s.cart.load,
             packing:s.packing>0&&s.waiting,
             loading:s.lift.load,
-            partial:s.job?.product===24&&s.job.hauled===truckCapacity,
+            partial:dispatchLot(s)?.product===24&&dispatchLot(s).hauled===truckCapacity,
             lab:s.research&&s.research.remaining<=1&&s.time%MONTH>MONTH-.25,
             research:s.completedResearch===1,
             setup:s.setup&&s.setup.remaining<s.setup.duration,
+            dispatch:s.lastBill?.product===24,
             invoice:s.accounts.some(a=>a.product===24&&s.time>a.month*MONTH-.25),
             paid:s.lastBill?.product===23&&s.accounts.length===0
         }
@@ -139,14 +140,19 @@ def check(engine, url):
                 assert owner.evaluate('plantAt(state,3).stock[0]===state.network.trips[0].qty')
             if event == 'partial':
                 load = after['shipment']['items']
-                assert len(load) == 1 and load[0]['lotId'] == after['job']['lotId']
+                lot = after.get('runout', after['job'])
+                assert lot['product'] == 24 and len(load) == 1 and load[0]['lotId'] == lot['lotId']
                 assert load[0]['now'] == load[0]['done'] == 48 < load[0]['qty']
                 assert not after['accounts'] and not after['deliveries'] and not after['settlements']['rows']
-            if event in ('setup', 'paid'):
+            if event == 'setup':
+                # The successor already owns the machine while the first customer still owns the pallets.
+                assert after['job']['product'] == 23 and after['runout']['product'] == 24
+                assert not after['deliveries'] and not after['accounts'] and not after['settlements']['rows']
+            if event in ('dispatch', 'paid'):
                 bills.append(after['lastBill'])
 
         # Both signed contracts must settle once, on their respective due dates.
-        assert len(seen) == 14, seen
+        assert len(seen) == 15, seen
         assert [bill['product'] for bill in bills] == [24, 23], bills
         assert after['totalSales'] == qty and after['deliveries'] == 2 and not after['accounts']
         assert after['network']['mileage'] == 1 and not after['network']['trips']

@@ -246,7 +246,7 @@ test('after a sawmill fire the returning driver resumes the loaded trip and disp
     }
     while(s.time<120&&s.incident?.kind!=='Feuer'&&!s.lost) advance()
     if(s.incident?.kind!=='Feuer'||!s.lift.load) throw Error('Expected fire during a loaded trip')
-    const {qty,lotId}=s.job,{load,progress}=s.lift
+    const {qty,lotId}=dispatchLot(s),{load,progress}=s.lift
     const deadline=s.incident.until+12
     while(s.incident&&s.time<deadline&&!s.lost) advance()
     let reloaded=false
@@ -260,7 +260,7 @@ test('after a sawmill fire the returning driver resumes the loaded trip and disp
       advance()
     }
     if(!reloaded||employee(s,7).agent) throw Error('Driver did not board the parked forklift')
-    while(s.job?.lotId===lotId&&s.time<deadline+30&&!s.lost) advance()
+    while(dispatchLot(s)?.lotId===lotId&&s.time<deadline+30&&!s.lost) advance()
     ;[s.lastBill?.lotId===lotId,s.lastBill?.qty===qty,s.totalSales===qty]
   `)
   assert.deepEqual([...results],[true,true,true])

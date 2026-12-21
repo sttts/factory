@@ -120,7 +120,7 @@ test('a live shift finishes the queue across a product switch with automation of
     for(let i=0;i<60*360&&!s.lost;i++) {
       tick(s)
       if(s.deliveries===receipts.length) continue
-      receipts.push(s.product+'/'+s.lastBill.qty)
+      receipts.push(s.lastBill.product+'/'+s.lastBill.qty)
       if(s.deliveries===1) s=deserialize(serialize(s))
     }
     ;[receipts.join(','),s.totalSales,s.job,s.orderQueue.length,s.lost]
