@@ -23,9 +23,7 @@ function heldProp(action,cargo,cycle,work) {
     ctx.translate(4,-5)
     ctx.scale(.57,.57)
     if(cargo.raw) materialLot(cargo.id)
-    else if(cargo.parts) {
-      for(let i=0;i<Math.min(cargo.n,5);i++) blankPair(cargo.id,0,0,i*.085,13)
-    } else printedCarton(cargo.id,cargo.n,cargo.last,0,null,cargo.modelKey)
+    else printedCarton(cargo.id,cargo.n,cargo.last,0,null,cargo.modelKey)
   } else if(cargo) {
     rect(-8,-18,24,20,'#dca566',ink,1.6,2)
     poly([-8,-18,-3,-23,18,-23,16,-18],'#ffda8a',ink,1.1)

@@ -607,7 +607,7 @@ function problemPoint(s,r) {
   if(key==='cart') {
     if(s.cart.stopped&&s.chatting) return [wallX+.5,5.5,.25]
     if(s.cart.stopped&&!s.doors.size&&!s.gaps?.length) return [wallX+.5,s.cart.y+.5,.25]
-    return [s.cart.x+.5,s.cart.y+.5,.4]
+    return cartPoint(s,.4)
   }
   if(key==='pack') return equipmentPoint(s.fittings[1])
   if(key==='lift') {

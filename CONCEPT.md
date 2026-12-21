@@ -491,7 +491,9 @@ The site board shows the project and progress. Object details give percentage an
 
 ### Pairing a machine with a packing table
 
-The owner already bought a forming and cutting line. The can presses are busy, and a customer is waiting for 48 toolboxes. Placing a **Packing table** should take the owner straight to a preview showing the existing machine, the shared parts cart and the new table. The refit costs **70 M** for the table. The owner keeps the machine’s identity, condition and upgrades.
+The owner already bought a forming and cutting line. The can presses are busy, and a customer is waiting for 48 toolboxes. Placing a **Packing table** should take the owner straight to a preview showing the existing machine, the handler’s parts cart and the new table. The refit costs **70 M** for the table. The owner keeps the machine’s identity, condition and upgrades.
+
+Each parts handler brings one cart at no extra cost. A shared handler finishes a loaded trip and pushes the same cart between lines. A second handler can move parts independently. Show the actual load on the cart, including after a reload. Only the worker gets the shared assignment marker. The forklift remains a separate post.
 
 When the player starts with a table, look first for a free machine that can make an unassigned order in the queue. Respect the owner’s line reservations and protect equipment committed to the main line. Skip equipment already paired, stopped, broken, under construction or being upgraded. Without a matching order, prefer a machine that can make the current product, then another available machine with a known recipe. Ask the player to place a press only when no suitable machine is free. Starting with a press still lets the owner select an available table. Keep relief tables on their existing line. Require free operating tiles and a route between the stations.
 

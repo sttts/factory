@@ -227,6 +227,23 @@ function staffGoal(s,w,m) {
   return target(u,v,task,'idle',u>x?-1:1)
 }
 
+// A handler takes one cart between posts, including the empty trip back to the main pickup.
+function personalCart(w) {
+  const a=w?.agent
+  if(!a||w.post===7) return false
+
+  // After a walkout the cart is still parked in the hall. Only a line change brings it back.
+  if(a.activity==='board') return w.post===2&&a.cargo==='trolley'
+  return a.activity==='idle'&&w.station===2&&!!w.lineId
+}
+
+// The main cart keeps its return point while its driver works on another line.
+function cartPoint(s,height) {
+  const driver=employee(s,2)
+  const [x,y]=personalCart(driver)?staffPoint(s,driver):[s.cart.x+.5,s.cart.y+.5]
+  return height===undefined?[x,y]:[x,y,height]
+}
+
 function setTask(s,w,m) {
   const target=staffGoal(s,w,m)
   const [x,y]=nearGoal(m,[target.x,target.y])
@@ -235,7 +252,8 @@ function setTask(s,w,m) {
   a.targetX=x
   a.targetY=y
   a.activity=target.action
-  if(target.cargo) a.cargo=target.cargo
+  const cargo=personalCart(w)?'trolley':target.cargo
+  if(cargo) a.cargo=cargo
   else delete a.cargo
   a.lookAt=target.face
 }
@@ -354,7 +372,7 @@ function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
     if(a.x===a.targetX&&a.y===a.targetY) {
-      a.face=a.lookAt
+      if(a.cargo!=='trolley') a.face=a.lookAt
       a.wait=0
       return
     }

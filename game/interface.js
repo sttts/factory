@@ -792,7 +792,7 @@ function act(win,action) {
       if(win.classList.contains('flow-view')) {
         frameMachine(s)
         if(flowFrame) flowFrame.showCart=true
-        focusInRoom(flowRoom(win),...iso(s.cart.x+.5,s.cart.y+.5,.8),1.6)
+        focusInRoom(flowRoom(win),...iso(...cartPoint(s,.8)),1.6)
       } else openingFocus(s,win,'cart')
       break
     case 'reset': openRegistry('restart'); break

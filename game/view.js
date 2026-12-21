@@ -397,8 +397,11 @@ function paintWorker(s,w,index,x,y,bed) {
   const cargo=evacuation(s)?null:carriedLot(s,w)
   const back=task==='walk'&&a.dx+a.dy<0
   const air=workerAir(s,w)
-  const load=cargo==='trolley'&&s.partLoads?.find(b=>b.worker===w.serial)
-  if(load) {
+  const pushing=cargo==='trolley'
+  const handler=pushing&&personalCart(w)
+  const line=handler&&w.lineId&&s.lines.find(l=>l.id===w.lineId&&l.crew[2]===w.serial)
+  if(pushing) {
+    const load=handler?(line?.transit?line:null):s.partLoads?.find(b=>b.worker===w.serial)
     const away=!!a.cartBack,dir=away?-1:1
     const u=(dir+a.face)/2,v=(dir-a.face)/2
     const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
@@ -422,11 +425,15 @@ function paintWorker(s,w,index,x,y,bed) {
     const cue=unionProp||proud||flag||cheer||free&&visualFrame&&(!visualFrame.active||visualFrame.active.actor===w)&&!rushed&&visualFor(s,w,role,x+offset,y)
     crewSprite(s,w,x+offset,y,face,pose,{stride,reach,cargo,back,air,cache,rushed,cue})
   }
-  const activity=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
+  let detail=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
+  if(line) {
+    detail+='\n'+tr('Teilewagen')+' · '+lineLabel(line.id)
+    if(line.transit) detail+=' · '+line.transit+' × '+tr(products[line.product].name)
+  }
   const signs=airSymptoms(air)
+  if(signs) detail+='\n'+signs+' · '+airReading(air)
   const lying=bed||pose==='cot'
-  hitBox('worker:'+index,x+offset,y,lying?-.29:-.04,lying?67:load?78:34,lying?60:72,w.name,
-    signs?activity+'\n'+signs+' · '+airReading(air):activity)
+  hitBox('worker:'+index,x+offset,y,lying?-.29:-.04,lying?67:pushing?78:34,lying?60:72,w.name,detail)
 }
 
 // Keep the depth queue shared, but do not build a whole factory behind a distant camera.
@@ -574,6 +581,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   const edges=benches.concat(s.objects.filter(o=>isFinisher(o.type)).map(o=>constructionPose(s,o)))
   visitingInspector(s,enqueue,benches)
   if(tasting) enqueue(walkingDepth(tasting.x,tasting.y,edges),()=>greetTown(tasting.t,1,tasting.successor,tasting))
+  const cartsByWall=[]
   for(const [index,w] of s.workers.entries()) {
     const a=w.agent||w.leaving
     if(s.incident?.victim===w.serial) continue
@@ -598,15 +606,18 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const x=bed?bed.x+(bed.rot?1.3:1):a.x+.5+a.dx*a.frac
     const y=bed?bed.y+(bed.rot?1:1.3):a.y+.5+a.dy*a.frac
     if(!inDistrictView(x,y,75,160,40)) continue
+    if(a.cargo==='trolley'&&a.x>=2&&a.x<5) cartsByWall.push(a)
     const depth=bed?benchDepth(bed)-.01:walkingDepth(x,y,edges)
     if(w.leaving) {
       const pose=s.time<a.start?'wipe':a.wait?'wait':'walk'
       enqueue(depth,()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,back:a.dx+a.dy<0,cache:true}))
     } else enqueue(depth,()=>paintWorker(s,w,index,x,y,bed))
   }
-  if(inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
+  const driver=employee(s,2)
+  const parked=driver?!personalCart(driver):!!s.cart.load
+  if(parked&&inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
-    hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,employee(s,2)?.name||'Teilewagen',
+    hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,driver?.name||'Teilewagen',
       s.cart.stopped?'Wartet am Durchgang':s.cart.load+' Paar Teile auf dem Wagen')
   })
 
@@ -620,14 +631,10 @@ function drawYard(s,enqueue,sky,fire,tasting) {
       const length=dx
       const onWall=pu>=u&&pu<u+length&&Math.abs(pv-v+(pu-u)/Math.sqrt(3)+48)<52
       ctx.save()
-      const behind=s.cart.x<5&&s.cart.x>3&&s.cart.y>=first-1&&s.cart.y<end
+      const behind=parked&&s.cart.x<5&&s.cart.x>3&&s.cart.y>=first-1&&s.cart.y<end
 
-      // Let the player follow a parts cart behind the partition just like the main trolley.
-      const hauling=s.partLoads?.some(b=>{
-        if(!b.carrying) return false
-        const a=s.workers.find(w=>w.serial===b.worker)?.agent
-        return a&&a.x>=2&&a.x<5&&a.y>=first-3&&a.y<=end
-      })
+      // Keep each trolley visible on both the loaded and empty legs of its trip.
+      const hauling=cartsByWall.some(a=>a.y>=first-3&&a.y<=end)
       if(obscuresFocus(5.1,first+.5,28,102)||onWall||building||toolView?.hover==='door'||toolView?.hover==='wall'||!opening&&(behind||hauling)) ctx.globalAlpha=hauling?.18:.35
       const era=shopEra(s)
       const paint=()=>cached('wall'+first+'-'+opening+'-'+era,u-18,v-128-dy,length+51,175+dy,()=>partition(first,end,opening,era))

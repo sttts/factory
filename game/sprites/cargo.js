@@ -304,8 +304,6 @@ function carriedLot(s,w) {
   const cargo=w.agent.cargo
   if(cargo==='material') return {raw:true,id:w.post===8?s.receipt?.product??s.product:s.product}
   if(cargo!=='goods') return cargo
-  const l=w.lineId&&s.lines.find(line=>line.id===w.lineId)
-  if(l) return {parts:true,id:l.product,n:l.transit}
   if(!s.toLift) return null
   return {id:s.product,modelKey:s.job?.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}
 }
@@ -597,7 +595,9 @@ function partsCart(a,b,x,y,away) {
     }
     if(!away) bar()
     if(b) local(0,-12,()=>{
-      if(b.type===null) industryProduct(b.product,0)
+      if(b.transit) {
+        for(let i=0;i<Math.min(6,b.transit);i++) blankPair(b.product,0,0,i*.085,13)
+      } else if(b.type===null) industryProduct(b.product,0)
       else if(b.type==='blank') materialLot(b.product)
       else partBundle(b.type,b.carrying)
     })

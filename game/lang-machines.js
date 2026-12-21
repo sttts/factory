@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Pro Transportkraft inklusive|Included per handler|Inclus par manutentionnaire|Incluso per addetto|Incluido por operario|運搬係に1台ずつ支給|每名搬运工配一辆
 Kraft fehlt|Staff needed|Poste à pourvoir|Manca personale|Falta personal|人手不足|缺人
 geteilt|shared|partagé|in comune|compartido|兼任|共用
 Bei Baubeginn schreiben wir die Stelle kostenlos aus.|We’ll advertise the job for free when construction starts.|L’offre sera publiée gratuitement au début des travaux.|Pubblicheremo gratis l’annuncio all’inizio dei lavori.|Publicaremos la oferta gratis al iniciar las obras.|着工時に無料で求人を出します。|开工时将免费发布招聘信息。
