@@ -165,6 +165,11 @@ def check_contract(page, click):
     card.locator('[data-action^="standing:0-sign-"]').click()
     assert js('state.job.standing && standingJobs(state).length===3')
     assert not card.locator('[data-action^="standing:"]').count()
+
+    # With early production the original 84 tins fit. A larger order still jeopardises the next standing delivery.
+    assert js('state.contracts[0].qty===84 && !orderPlan(state,state.contracts[0]).risk')
+    js('Object.assign(state.contracts[0],{qty:96,due:contractMonths(96,0)})')
+    assert js('orderPlan(state,state.contracts[0]).risk.name===customers[0]')
     click('clients', 'returnProduct')
     click('order', 'panel:product')
     bid = page.locator('#win-product [data-offer="0"] .bid-head')
@@ -361,6 +366,15 @@ def check(engine):
         js('state=deserialize(serialize(state));panels.replaceChildren();updateUI(true)')
         assert js('state.orderQueue.length===2 && state.orderQueue[0].product===2 && state.autoOrder')
         run_until('state.firstDecorated', 300)
+
+        # A rival can issue an ultimatum before the first decorated tins ship. Answer it before opening the book.
+        if js('!!pendingBoycott(state)'):
+            rival = js('pendingBoycott(state).id')
+            receipt = js('state.firstDecorated')
+            page.locator('#decisionDesk [data-action="aid:decline"]').click()
+            assert js('!decisionDesk.open && state.network.boycott.id') == rival
+            assert js('state.firstDecorated') == receipt
+
         page.locator('#counter').click()
         page.locator('#win-order [data-fold=order-history] > summary').click()
         bill = page.locator('#win-order .launch-bill')

@@ -110,6 +110,9 @@ def check_deals(page):
     if not js(in_view, 'order'):
         previous.click()
         page.wait_for_function(in_view, arg='order')
+
+    # The first icon can be visible just before Firefox finishes snapping the strip back to the start.
+    page.wait_for_function("$('#deals').scrollLeft===0 && $('#earlierDeals').disabled")
     for key in ['order', 'purchase', 'production', 'auction']:
         assert js(in_view, key), (key, js("[$('#deals').scrollLeft,$('#deals').clientWidth]"))
     assert not js(in_view, 'lab')
