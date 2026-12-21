@@ -16,7 +16,7 @@ const riskyActions=new Set([
 ])
 const viewCommands=new Set([
   'lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane','revealLot','orderLine',
-  'readingSize','windowOptions',
+  'readingSize','windowOptions','hireTeam','newAdvert','hirePreview:0',
   'readVerdict','returnVerdict','ledgerStep',
   'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
@@ -39,6 +39,8 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(cmd==='withdrawAdvert') return 'decline'
+  if(cmd==='advertiseJob'&&kind==='hire') return 'accept'
   if(cmd==='careerTab') return 'filter'
   if(['goalPreview','goalBack','goalOpen','goalMemory','goalProof'].includes(cmd)) return 'view'
   if(cmd==='ambition') return 'recommend'

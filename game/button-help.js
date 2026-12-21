@@ -25,6 +25,13 @@ function buttonHelp(btn) {
   const {panel,tool,speed,action}=btn.dataset
   const [command,...args]=(action||'').split(':')
   const arg=args.join(':')
+  if(command==='hireTeam') return actionHelp('hirePreview')
+  if(command==='newAdvert') return tr('Beruf und Mindesterfahrung auswählen.')
+  if(command==='jobMenu') return tr('Beruf')
+  if(command==='jobChoice') return tr(btn.disabled?'Stelle ausgeschrieben':arg)
+  if(command==='jobLevel'||command==='withdrawAdvert') return btn.getAttribute('aria-label')
+  if(command==='advertiseJob'&&btn.closest('.job-popup')) return tr('Erst bei der Einstellung fallen Löhne an.')
+  if(action==='routineDesk:staff') return tr(routineDescriptions.staff)
   if(btn.dataset.routine) return routineButtonHelp(state,btn.dataset.routine,command)
   if(command==='delegate') return routineButtonHelp(state,arg,'delegate')
   if(command==='officer') return tr(arg.endsWith('-0')?'Die Stelle entfällt in allen Werken. Die bisherigen Einstellungen gelten wieder.':'Vorgaben prüfen. Bis zur Unterschrift ändert sich nichts.')

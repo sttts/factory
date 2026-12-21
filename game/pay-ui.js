@@ -40,11 +40,10 @@ function hiringChoices(s,quote,current) {
   const count=s.workers.length+(selected?' → '+(s.workers.length+selected):'')
   const cost=unitMark(current)+(selected?' → '+unitMark(current+quote.monthly):'')
   const head=row('Plätze im Werk',count+' / '+limit)+row('Monatliche Löhne',cost)
-  if(!quote&&(!s.plots||places<1)) return head
+  if(!quote) return head
   const size=n=>button(n===1?'1 Person':n+' Personen','hirePreview:'+n,n===selected)
-  const tabs='<div class="hire-choices">'+button('Einzeln','hirePreview:0',!quote)+
+  const tabs='<div class="hire-choices">'+button('Bewerbungen','hirePreview:0')+
     (places>0?size(Math.min(10,places)):'')+(places>10?size(Math.min(50,places)):'')+'</div>'
-  if(!quote) return head+tabs
   return head+tabs+(selected?groupPreview(s,quote,current):paragraph('Vorschlag veraltet. Bitte erneut prüfen.'))
 }
 
@@ -115,4 +114,143 @@ function payPanel(s,win={}) {
     paragraph('Heute keine Zahlung. Der neue Satz gilt ab dem nächsten Zahltag.')+
     group(button('Übernehmen · '+wagePercent(wage),'wageApply:'+wage),button('Abbrechen','wageCancel')):
     paragraph('Lohnstufe wählen und vorab vergleichen.'))
+}
+
+// Use the same illustrations in the vacancy, the selected profession and the list.
+const jobSymbols={
+  Fertigung:()=>'<canvas data-sample="press"></canvas>',
+  Verpackung:()=>'<canvas data-emblem="order"></canvas>',
+  Transport:()=>toolMark('cargo'),
+  Instandhaltung:()=>sampleImage(1,false),
+  Forschung:()=>'<canvas data-emblem="lab"></canvas>',
+  Lager:()=>'<canvas data-sample="store"></canvas>',
+  Anlieferung:()=>toolMark('fleet'),
+  Versand:()=>deskIcon('hire')
+}
+function jobIcon(job) {
+  return '<span class="job-icon" aria-hidden="true">'+jobSymbols[job]()+'</span>'
+}
+
+function paintJobIcons(host) {
+  if(host.querySelector('[data-sample]')) drawBuildSamples(host,state)
+  for(const canvas of host.querySelectorAll('canvas[data-emblem]')) {
+    const source=panelCanvases.get(canvas.dataset.emblem)
+    canvas.width=source.width
+    canvas.height=source.height
+    canvas.getContext('2d').drawImage(source,0,0)
+  }
+}
+
+function jobDate(month) {
+  return '<span class="job-date" aria-label="Bewerbung im '+dateAt(month)+'">'+tenderCalendar+dateAt(month)+'</span>'
+}
+
+function vacancyList(s,win) {
+  const ads=s.jobAds||[]
+  const title='<div class="job-heading"><strong translate="no">'+tr('Ausschreibungen · {0}').replace('{0}',ads.length)+'</strong>'+
+    '<button data-action="newAdvert" aria-label="Stelle ausschreiben" aria-expanded="'+!!win.jobDraft+'"'+
+    (ads.length===jobs.length||s.workers.length>=staffLimit(s)?' disabled':'')+'>+</button></div>'
+  return title+ads.map(job=>{
+    const level=advertLevel(s,job)
+    return '<div class="job-ad">'+jobIcon(job)+'<div><b>'+job+'</b><span aria-label="Fähigkeit '+level+'/5">'+
+      skillStar.repeat(level)+'</span></div>'+jobDate(advertMonth(s,job))+
+      '<button data-action="withdrawAdvert:'+job+'" aria-label="Ausschreibung zurückziehen · '+job+'"><span>×</span></button></div>'
+  }).join('')
+}
+
+function jobForm(s,{job,level,menu}) {
+  const picker='<b>Beruf</b><button data-action="jobMenu" aria-expanded="'+menu+'">'+jobIcon(job)+job+'</button>'
+  if(menu) return picker+'<div class="job-options">'+jobs.map(trade=>{
+    const posted=s.jobAds?.includes(trade)
+    return '<button data-action="jobChoice:'+trade+'" aria-pressed="'+(trade===job)+'"'+(posted?' disabled':'')+'>'+
+      jobIcon(trade)+trade+(posted?'<small>Stelle ausgeschrieben</small>':'')+'</button>'
+  }).join('')+'</div>'
+
+  const stars=[1,2,3,4,5].map(n=>{
+    const label=n===5?'Den fünften Stern gibt’s durch Berufspraxis oder Lehrgänge im Werk.':'Fähigkeit '+n+'/5'
+    const status=n===5?'data-locked':'aria-pressed="'+(n===level)+'"'
+    return '<button data-action="jobLevel:'+n+'" aria-label="'+label+'" '+status+
+      (n>level?' class="job-empty"':'')+'>'+skillStar+'</button>'
+  }).join('')
+  const wage=unitMark(monthlyWage(s,{wage:startingWage(level)}))
+  return picker+'<div class="job-label"><b>Mindesterfahrung</b><strong>'+level+' von 5</strong></div>'+
+    '<div class="job-stars">'+stars+'</div><div class="job-terms" aria-live="polite">'+
+    '<strong>ab '+wage+' / Monat</strong>'+jobDate(s.month+searchMonths(level))+'</div>'+
+    button('Ausschreiben','advertiseJob:'+job)
+}
+
+// The draft lives on the window only. A change of focus discards it without touching the company.
+function openJobDraft(win,job='Transport',level=3) {
+  const trigger=win.querySelector('[data-action=newAdvert]')
+  if(!trigger||trigger.disabled) return
+  if(state.jobAds?.includes(job)) job=jobs.find(j=>!state.jobAds.includes(j))
+  const popup=document.createElement('div')
+  popup.className='job-popup'
+  popup.role='group'
+  popup.setAttribute('aria-label',tr('Stelle ausschreiben'))
+  win.jobDraft={job,level,popup,menu:false}
+  win.append(popup)
+  trigger.setAttribute('aria-expanded','true')
+  refreshJobDraft(win)
+  popup.querySelector('button').focus({preventScroll:true})
+}
+
+function closeJobDraft(win,focus=false) {
+  if(!win?.jobDraft) return
+  win.jobDraft.popup.remove()
+  delete win.jobDraft
+  const trigger=win.querySelector('[data-action=newAdvert]')
+  trigger?.setAttribute('aria-expanded','false')
+  if(focus) trigger?.focus({preventScroll:true})
+}
+
+function editJobDraft(win,command,arg) {
+  const draft=win.jobDraft
+  if(!draft) return
+  if(command==='jobMenu') draft.menu=!draft.menu
+  if(command==='jobChoice') {
+    draft.job=arg
+    draft.menu=false
+  }
+  if(command==='jobLevel') {
+    if(+arg===5) {
+      const button=draft.popup.querySelector('[data-locked]')
+      button.focus({preventScroll:true})
+      queueButtonHelp({target:button},'focus',0)
+      return
+    }
+    draft.level=+arg
+  }
+  refreshJobDraft(win)
+  const target=draft.menu?'jobChoice:'+draft.job:command==='jobLevel'?'jobLevel:'+arg:'jobMenu'
+  const next=draft.popup.querySelector('[data-action="'+target+'"]')
+  next.focus({preventScroll:true})
+  if(draft.menu) next.scrollIntoView({block:'nearest'})
+}
+
+// Reprice a draft on a payroll change and anchor it on the side with room for the form.
+function refreshJobDraft(win) {
+  const draft=win.jobDraft
+  const {popup,job,level,menu}=draft
+  const trigger=win.querySelector('[data-action=newAdvert]')
+  if(!trigger||trigger.disabled||state.jobAds?.includes(job)||win!==panels.lastElementChild) return closeJobDraft(win)
+  const key=[language,job,level,menu,state.month,state.wage,state.hours,state.jobAds].join('/')
+  if(key!==draft.key) {
+    draft.key=key
+    updateDialogMarkup(popup,jobForm(state,draft))
+    styleDialogActions(popup,'hire')
+    translateTree(popup)
+    paintJobIcons(popup)
+  }
+  const rect=trigger.getBoundingClientRect()
+  const above=rect.top-18,below=innerHeight-rect.bottom-18
+  const sideways=Math.max(above,below)<248
+  const up=!sideways&&below<248&&above>below
+  popup.classList.toggle('job-up',up)
+  popup.classList.toggle('job-side',sideways)
+  popup.style.right=Math.max(6,Math.min(innerWidth-270,innerWidth-(sideways?rect.left-10:rect.right+5)))+'px'
+  popup.style.top=sideways?'50%':up?'auto':rect.bottom+10+'px'
+  popup.style.bottom=up?innerHeight-rect.top+10+'px':'auto'
+  popup.style.setProperty('--job-space',(sideways?innerHeight-16:up?above:below)+'px')
+  if(sideways) popup.style.setProperty('--job-arrow',(rect.top+rect.bottom-innerHeight)/2+'px')
 }

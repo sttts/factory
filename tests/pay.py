@@ -29,6 +29,12 @@ def check_application(browser):
             openPanel('hire')
         }""")
         page.set_default_timeout(7000)
+        plus = page.locator('#win-hire [data-action=newAdvert]')
+        plus.click()
+        page.locator('#win-hire .job-stars [data-locked]').hover()
+        page.locator('#buttonHelp', has_text='fünften Stern').wait_for()
+        page.keyboard.press('Escape')
+        assert not page.locator('#win-hire .job-popup').count()
         letters = page.locator('#win-hire .letter')
         applications = page.locator('#win-hire [data-fold=applications]')
         assert applications.locator('summary').inner_text() == 'Bewerbungen · 0'
@@ -89,6 +95,98 @@ def check_application(browser):
         assert not errors, errors[:2]
 
 
+def check_postings(page):
+    js = page.evaluate
+    win = page.locator('#win-hire')
+    popup = win.locator('.job-popup')
+    trigger = win.locator('[data-action=newAdvert]')
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.applicants[0].job="Transport"
+        state.hours=10
+        state.wage=115
+        openPanel('hire')
+    }""")
+    before = js('serialize(state)')
+    page.set_viewport_size({'width': 360, 'height': 740})
+    assert win.locator('[data-fold=applications]').evaluate('el=>el.open')
+    assert not win.locator('.hire-choices').count()
+    assert trigger.get_attribute('data-intent') == 'view'
+
+    # Editing or cancelling a posting neither hires a person nor spends cash.
+    trigger.press('Enter')
+    popup.locator('[data-action=jobMenu]').press('Space')
+    choices = popup.locator('.job-options button')
+    assert choices.count() == 8
+    assert choices.locator('.job-icon > *').count() == 8
+    popup.locator('[data-action="jobChoice:Forschung"]').press('Enter')
+    popup.locator('[data-action="jobLevel:4"]').press('Space')
+    assert js("tr(unitMark(monthlyWage(state,{wage:4})))") in popup.inner_text()
+    assert js('tr(dateAt(state.month+3))') in popup.inner_text()
+    page.keyboard.press('Escape')
+    assert not popup.count() and js('serialize(state)') == before and not js('speed')
+    trigger.tap()
+    win.locator('[data-fold=applications] > summary').focus()
+    assert not popup.count() and js('serialize(state)') == before
+    trigger.tap()
+    win.locator('.row').first.tap()
+    assert not popup.count() and js('serialize(state)') == before
+    trigger.tap()
+    popup.locator('[data-action="jobLevel:5"]').tap()
+    page.locator('#buttonHelp', has_text='fünften Stern').wait_for()
+    assert popup.locator('[data-action="jobLevel:3"]').get_attribute('aria-pressed') == 'true'
+    post = popup.locator('[data-action="advertiseJob:Transport"]')
+    assert post.get_attribute('data-intent') == 'accept' and 'primary-action' in post.get_attribute('class')
+    post.tap()
+    assert not popup.count() and win.is_visible()
+    assert js("state.jobSearch.Transport.level===3 && state.jobSearch.Transport.due===state.month+2")
+    ad = win.locator('.job-ad')
+    assert ad.locator('div svg').count() == 3 and js('dateAt(state.month+2)') in ad.inner_text()
+
+    # Each role and the locked star have an explanation in the same popup on small screens.
+    for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
+        page.set_viewport_size({'width': 320, 'height': 568})
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        trigger.tap()
+        assert ('Ausschreibungen' in win.inner_text()) == (code == 'de'), code
+        assert ('Mindesterfahrung' in popup.inner_text()) == (code == 'de'), code
+        assert popup.evaluate("""el=>[...el.querySelectorAll('button')].every(b=>buttonHelp(b))"""), code
+        assert popup.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+        popup.locator('[data-action=jobMenu]').tap()
+        assert popup.locator('[data-action="jobChoice:Transport"]').is_disabled()
+        assert choices.evaluate_all('rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)'), code
+        popup.locator('[data-action="jobChoice:Instandhaltung"]').tap()
+        assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+        assert popup.evaluate("""el=>{
+            const r=el.getBoundingClientRect()
+            return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
+        }"""), (code, popup.bounding_box())
+        page.keyboard.press('Escape')
+
+    # In landscape neither side of the heading alone has enough vertical space.
+    page.set_viewport_size({'width': 640, 'height': 320})
+    trigger.tap()
+    popup.locator('[data-action=jobMenu]').tap()
+    popup.locator('[data-action="jobChoice:Versand"]').tap()
+    bounds = popup.bounding_box()
+    assert 0 <= bounds['y'] and bounds['y'] + bounds['height'] <= 320, bounds
+    page.keyboard.press('Escape')
+
+    # Delegation opens the existing personnel mandate and leaves the collapsed section alone.
+    page.set_viewport_size({'width': 360, 'height': 740})
+    summary = win.locator('[data-fold=applications] > summary')
+    summary.tap()
+    win.locator('[data-action="routineDesk:staff"]').tap()
+    assert js("deskRole==='staff' && panels.lastElementChild.id==='win-management'")
+    page.locator('#win-management [data-action=close]').tap()
+    assert win.is_visible() and summary.evaluate('el=>!el.parentElement.open')
+    undo = ad.locator('[data-action="withdrawAdvert:Transport"]')
+    assert undo.get_attribute('data-intent') == 'decline'
+    undo.tap()
+    assert not ad.count() and js('!state.jobAds && !state.jobSearch && state.applicants.length===3')
+
+
 def check_inbox(page):
     js = page.evaluate
     win = page.locator('#win-hire')
@@ -100,13 +198,17 @@ def check_inbox(page):
         s.applicants[0].job='Lager'
         s.applicants[1].job='Verpackung'
         s.applicants[2].job='Fertigung'
-        s.applicants.push({...candidate(s),job:'Verpackung'})
+        s.applicants.push({...candidate(s),job:'Verpackung',advertised:true})
         openPanel('hire')
     }""")
     headings = win.locator('[data-fold=applications] > summary, [data-fold=spontaneous] > summary')
     trades = win.locator('.hire-inbox h3')
     assert headings.all_inner_texts() == ['Bewerbungen · 3', 'Initiativbewerbungen · 1']
     assert trades.all_inner_texts() == ['Verpackung', 'Fertigung']
+    # Two letters for one trade can have different origins.
+    pair = win.locator('.hire-inbox').first.locator('.letter')
+    assert pair.count() == 2 and 'Auf deine Ausschreibung' not in pair.first.inner_text()
+    assert 'Auf deine Ausschreibung' in pair.last.inner_text()
     targets = win.locator('.letter [data-action^="hire:"]')
     assert targets.evaluate_all('buttons=>buttons.map(b=>b.dataset.action)') == ['hire:1', 'hire:3', 'hire:2', 'hire:0']
     before = js('JSON.stringify(state.applicants)')
@@ -117,6 +219,7 @@ def check_inbox(page):
     for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
         js('code=>{languageChoice=code;updateLanguage()}', code)
         assert ('Initiativbewerbungen' in headings.last.inner_text()) == (code == 'de')
+        assert pair.last.locator('.hire-source').text_content() == js("tr('Auf deine Ausschreibung')"), code
         assert targets.first.is_hidden() and targets.last.is_visible(), code
         assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
     headings.first.tap()
@@ -133,11 +236,12 @@ def check_inbox(page):
     assert targets.first.get_attribute('data-action') == 'hire:2'
 
     # An advert for a future line still has a direct reply after the posting disappears.
-    win.locator('[data-fold="vacancies"] summary').tap()
+    win.locator('[data-action=newAdvert]').tap()
+    win.locator('[data-action="jobLevel:1"]').tap()
     win.locator('[data-action="advertiseJob:Transport"]').tap()
-    assert 'Stelle ausgeschrieben · Transport' in win.inner_text()
-    js('labourMonth(state);updateUI(true)')
-    assert 'Stelle ausgeschrieben · Transport' not in win.inner_text()
+    assert 'Transport' in win.locator('.job-ad').inner_text()
+    js('state.month++;state.time+=MONTH;labourMonth(state);updateUI(true)')
+    assert not win.locator('.job-ad').count()
     assert 'Transport' in trades.all_inner_texts()
     assert js('state.applicants.at(-1).advertised && state.applicants.at(-1).job==="Transport"')
     assert js('deserialize(serialize(state)).applicants.at(-1).advertised')
@@ -236,7 +340,9 @@ def check(engine):
         win = page.locator('#win-hire')
         assert not win.locator('[data-action^="groupHire:"]').count()
         quoted = js('recruitmentGroup(state,10).monthly')
-        action('hirePreview:10').tap()
+        assert not win.locator('.hire-choices').count()
+        js("openPanel('crew')")
+        page.locator('#win-crew [data-action=hireTeam]').tap()
         batch = action('groupHire:10')
         assert js('v=>tr(unitMark(v))', quoted) in batch.text_content()
         batch.tap()
@@ -250,7 +356,9 @@ def check(engine):
         letters = js('JSON.stringify(state.applicants)')
         assert win.locator('.letter').count() == 3 and not win.locator('.primary-action').count()
         win.locator('[data-fold=spontaneous] > summary').click()
-        action('hirePreview:10').click()
+        js("openPanel('crew')")
+        page.locator('#win-crew [data-action=hireTeam]').click()
+        assert action('hirePreview:10').get_attribute('aria-pressed') == 'true'
         action('hirePreview:15').click()
         assert 'Alle Plätze belegt' in win.inner_text()
         assert action('groupHire:15').get_attribute('data-intent') == 'accept'
@@ -260,6 +368,8 @@ def check(engine):
         action('hirePreview:0').click()
         assert win.locator('.letter').count() == 3 and before == js('serialize(state)')
         assert first.is_visible()
+        js("openPanel('crew')")
+        page.locator('#win-crew [data-action=hireTeam]').click()
         action('hirePreview:15').click()
         assert js('serialize(state)') == before
 
@@ -295,6 +405,7 @@ def check(engine):
         assert js('payroll(state)===65 && state.routines.counts.staff===1')
         assert js('state.noticeBoard.filter(n=>n.key==="groupHire").length===1')
         assert page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count() == 1
+        check_postings(page)
         check_inbox(page)
         assert not errors, errors
         print(engine.name, 'pay preview, cancellation, agreement, binding minimum, hiring and seven layouts OK', flush=True)

@@ -316,13 +316,93 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   margin:10px 0 6px; padding:4px 7px; color:#155f56; font-size:15px;
   background:#d8f0dc; border-left:4px solid; overflow-wrap:anywhere; font-weight:700;
 }
-.hire-trade h3 { display:inline; font:inherit }
-.window.hire [data-fold=spontaneous] { border-top:0 }
-.window.hire .desk-fold > summary { min-height:44px; padding-block:12px; overflow-wrap:anywhere }
-.window.hire [data-fold=applications]:has(> summary:only-child) { padding-bottom:0 }
-.window.hire [data-fold=applications] > summary:only-child { min-height:36px; padding-bottom:4px }
-.window.hire [data-fold=applications]:has(> summary:only-child) + [data-fold=spontaneous] { margin-top:0; padding-top:0 }
-.window.hire [data-fold=applications]:has(> summary:only-child) + [data-fold=spontaneous] > summary { min-height:36px; padding-top:4px }
+.hire-source { color:#105f55; font:700 13px/20px "Trebuchet MS",system-ui,sans-serif }
+/* Keep delegation on the first baseline, independent of how many letters are open. */
+.hire-incoming { display:grid; align-items:baseline; margin-top:5px; border-top:1px dashed #aa8558 }
+.hire-incoming > * { grid-area:1/1; min-width:0 }
+.hire-incoming .desk-fold,.window.hire [data-fold=spontaneous] { margin:0; border-top:0; padding:0 }
+.window.hire .desk-fold > summary { min-height:40px; padding-block:10px; overflow-wrap:anywhere }
+.hire-incoming summary { margin-right:115px }
+#win-hire [data-action="routineDesk:staff"] {
+  justify-self:end; position:relative; font-size:13px; padding:3px 7px; min-height:30px; border:1px solid #446980;
+  max-width:110px; white-space:normal; overflow-wrap:anywhere;
+}
+#win-hire [data-mode="1"] { background:linear-gradient(#ffffed,#ffe9a7) }
+#win-hire [data-mode="2"] { background:linear-gradient(#d1f6d4,#86d6ad); border-color:#175c4c; color:#175c4c }
+.job-heading,.job-ad,.job-date,.job-label,.job-terms,.job-stars { display:flex; align-items:center; gap:6px }
+.job-heading,.job-label,.job-terms { justify-content:space-between }
+.job-heading { margin-top:9px; padding:6px 0 2px; border-top:1px dashed #aa8558; color:#105f55 }
+#win-hire .job-heading button,#win-hire .job-ad button {
+  flex:none; position:relative; width:30px; height:30px; min-height:30px; padding:0; font:bold 22px/1 Arial;
+}
+#win-hire .job-heading [aria-expanded=true] { box-shadow:inset 1px 2px 3px #14283b50 }
+.job-ad { padding:5px 0; gap:7px; font-size:15px; overflow-wrap:anywhere }
+.job-ad + .job-ad { border-top:1px dotted #b78955 }
+.job-ad div { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; min-width:0 }
+.job-ad div span { display:flex }
+.job-ad div svg { width:16px; height:16px }
+.job-icon { flex:none; display:grid; place-items:center; width:34px; height:31px }
+.job-icon > * { width:100%; height:100%; object-fit:contain; min-width:0; min-height:0 }
+.job-ad .job-icon { width:26px; height:26px }
+.job-date { margin-left:auto; flex:none; white-space:nowrap; font-size:14px; color:#704523; gap:4px }
+.job-date svg { width:18px; height:18px }
+.job-ad button::after,.job-heading button::after,.hire-incoming > button::after { content:""; position:absolute; inset:-6px }
+
+/* Anchor the compact editor to the plus, beyond the scrollable letter tray. */
+.job-popup {
+  position:fixed; z-index:6; width:min(264px,calc(100vw - 20px)); padding:12px 13px; border:2px solid var(--ink);
+  color:#734523; font-size:14px; background:linear-gradient(110deg,#fff9e4,#ffefc9); border-radius:9px;
+  box-shadow:inset 0 0 0 2px #fffdf2,3px 4px #14283b64,0 7px 18px #39230c39;
+}
+.job-popup::before,.job-popup::after {
+  content:""; position:absolute; right:9px; bottom:100%; border:11px solid transparent; border-top:0;
+  border-bottom:12px solid var(--ink);
+}
+.job-popup::after { right:11px; bottom:calc(100% - 1px); border-width:0 9px 10px; border-bottom-color:#fffdf2 }
+.job-popup.job-up::before,.job-popup.job-up::after { top:100%; bottom:auto; transform:rotate(180deg) }
+.job-popup.job-up::after { top:calc(100% - 1px) }
+.job-popup.job-side { transform:translateY(-50%) }
+.job-popup.job-side::before,.job-popup.job-side::after {
+  right:-17px; bottom:clamp(12px,calc(50% - var(--job-arrow) - 6px),100% - 24px); transform:rotate(90deg);
+}
+.job-popup.job-side::after { right:-13px }
+@media (max-height:286px) {
+  .job-popup { max-height:var(--job-space); overflow:auto; overscroll-behavior:contain }
+}
+.job-popup button { display:flex; align-items:center; gap:8px; width:100%; padding:4px 8px; font-size:16px; min-height:42px }
+.job-popup [data-action=jobMenu] { margin:4px 0 10px; justify-content:flex-start }
+.job-popup [data-action=jobMenu]::after {
+  content:""; margin-left:auto; border:6px solid transparent; border-top:8px solid var(--ink); border-bottom:0;
+}
+.job-popup [aria-expanded=true]::after { transform:rotate(180deg) }
+.job-popup [aria-expanded=true] { margin-bottom:3px }
+.job-options {
+  background:#fffae7; border:2px solid var(--ink); border-radius:6px; padding:2px;
+  max-height:calc(var(--job-space) - 102px); overflow:auto; overscroll-behavior:contain;
+}
+.job-options button,.job-stars button { background:none; box-shadow:none; border:none; border-radius:3px }
+.job-options button { min-height:35px; padding:2px 5px; justify-content:flex-start; font-size:15px; white-space:normal }
+.job-options button + button { border-top:1px solid #e8d2a3 }
+.job-options .job-icon { width:30px; height:26px }
+.job-options button[aria-pressed=true] { background:#c9f1d8; color:#105841 }
+.job-options button[aria-pressed=true]::after { content:"✓"; margin-left:auto }
+.job-options button small { font-size:11px; margin-left:auto; overflow-wrap:anywhere }
+.job-options button:is(:hover,:focus-visible):enabled { background:#b6e4f2 }
+.job-label strong,.job-terms strong { color:var(--ink) }
+.job-stars { gap:1px; margin:2px 0 5px }
+.job-stars button { position:relative; flex:1; justify-content:center; min-width:0; min-height:44px; padding:0 }
+.job-stars svg { width:36px; height:36px; filter:drop-shadow(0 1px #b3884c) }
+.job-stars button:hover svg { transform:translateY(-2px) }
+.job-stars .job-empty svg path { fill:#efe1bd; stroke:#897755 }
+.job-stars .job-empty svg path + path { display:none }
+.job-stars button[data-locked] { cursor:help }
+.job-stars button[data-locked]::before,.job-stars button[data-locked]::after {
+  content:""; position:absolute; z-index:1; right:4px; bottom:4px; background:#eeb750;
+  border:2px solid var(--ink); border-radius:3px; width:11px; height:8px;
+}
+.job-stars button[data-locked]::before { bottom:13px; right:6px; width:7px; height:7px; border-radius:6px; background:none }
+.job-terms { margin-bottom:10px; gap:4px; flex-wrap:wrap }
+.job-popup .primary-action { justify-content:center }
 .window.hire .hire-choices button { flex:1 1 0; min-width:0; padding:4px; min-height:44px; overflow-wrap:anywhere; white-space:normal }
 .hire-receipt { font-weight:700; color:#116146; background:#deefda; border-left:4px solid; padding:6px 8px }
 .hire-group { overflow-wrap:anywhere }

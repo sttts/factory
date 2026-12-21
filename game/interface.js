@@ -3,6 +3,12 @@
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
 
+// Changing the active control cancels only the draft, never the applications window.
+for(const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{
+  if(!e.target.closest('.job-popup,[data-action=newAdvert]')) closeJobDraft($('#win-hire'))
+},true)
+window.addEventListener('blur',()=>closeJobDraft($('#win-hire')))
+
 // A tap on the map or another control dismisses window options without consuming the tap.
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.window-options')) panels.querySelector('[data-action=windowOptions][aria-expanded=true]')?.setAttribute('aria-expanded','false')
@@ -334,7 +340,8 @@ function openPanel(id,subject) {
   }
   if(id==='guide') win.proposal=subject?.target
   if(id==='hire') {
-    delete win.hireQuote
+    closeJobDraft(win)
+    win.hireQuote=subject==='group'?recruitmentGroup(state,10):null
     delete win.hireReceipt
     win.hiringSource=subject
   }
@@ -712,7 +719,19 @@ function act(win,action) {
     case 'lastStaff': staffPage=s.workers.length;break
     case 'nextStaff': staffPage++; break
     case 'prevStaff': staffPage--; break
-    case 'advertiseJob': advertiseJob(s,arg); break
+    case 'hireTeam': return openPanel('hire','group')
+    case 'newAdvert': return win.jobDraft?closeJobDraft(win,true):openJobDraft(win)
+    case 'jobMenu':
+    case 'jobChoice':
+    case 'jobLevel': return editJobDraft(win,command,arg)
+    case 'withdrawAdvert':
+      withdrawAdvert(s,arg)
+      inbox(s).notes.delete('vacancy:'+arg)
+      break
+    case 'advertiseJob':
+      if(id!=='hire') advertiseJob(s,arg)
+      else if(win.jobDraft?.job===arg&&advertiseJob(s,arg,false,win.jobDraft.level)) closeJobDraft(win,true)
+      break
     case 'showApplicant': showApplicant(n,win); break
     case 'hire':
       if(hire(s,n)) delete win.hireReceipt
@@ -1263,6 +1282,14 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(registry.open||firstDesk.open||games.open||releaseDialog.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
+  const hiring=$('#win-hire')
+  if(hiring?.jobDraft&&e.key==='Escape') {
+    e.preventDefault()
+    if(hiring.jobDraft.menu) editJobDraft(hiring,'jobMenu')
+    else closeJobDraft(hiring,true)
+    return
+  }
+  if(e.code==='Space'&&e.target.closest('#win-hire button')) return
   if(e.key==='Escape'&&!callOptions.hidden) {
     closeCallOptions(true)
     return

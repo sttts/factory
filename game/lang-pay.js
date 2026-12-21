@@ -1,6 +1,16 @@
 'use strict'
 
 registerLocale(`
+Ausschreibungen · {0}|Job postings · {0}|Offres d’emploi · {0}|Annunci di lavoro · {0}|Ofertas de empleo · {0}|求人 · {0}|招聘 · {0}
+Ausschreibung zurückziehen|Withdraw posting|Retirer l’offre|Ritira l’annuncio|Retirar oferta|募集を取り下げる|撤销招聘
+Beruf|Occupation|Métier|Mansione|Puesto|職種|工种
+Mindesterfahrung|Minimum experience|Expérience requise|Esperienza minima|Experiencia mínima|必要な経験|最低经验
+Beruf und Mindesterfahrung auswählen.|Choose a job and minimum experience.|Choisis un métier et l’expérience requise.|Scegli mansione ed esperienza minima.|Elige el puesto y la experiencia mínima.|職種と必要な経験を選びます。|选择工种和最低经验。
+Den fünften Stern gibt’s durch Berufspraxis oder Lehrgänge im Werk.|The fifth star comes from experience or training at the factory.|La cinquième étoile se gagne par la pratique ou la formation à l’usine.|La quinta stella si ottiene con la pratica o i corsi in fabbrica.|La quinta estrella se gana con la práctica o la formación en la fábrica.|星5つ目は工場での実務経験や研修で獲得できます。|通过在厂里的工作实践或培训获得第五颗星。
+ab {0} / Monat|from {0} / month|dès {0} / mois|da {0} / mese|desde {0} / mes|月額 {0}〜|每月 {0} 起
+Bewerbung im {0}|Application in {0}|Candidature en {0}|Candidatura a {0}|Solicitud en {0}|応募予定 {0}|预计收到申请 {0}
+Ausschreiben|Post vacancy|Publier l’offre|Pubblica annuncio|Publicar oferta|募集する|发布招聘
+Erst bei der Einstellung fallen Löhne an.|Wages start when you hire.|Le salaire commence à l’embauche.|Lo stipendio decorre dall’assunzione.|Solo pagas al contratar.|雇用後から賃金が発生します。|从录用时开始支付工资。
 Einzeln|Individual|Individuel|Singoli|Individual|個別|单人
 {0} Personen|{0} people|{0} personnes|{0} persone|{0} personas|{0}人|{0}人
 1 Person|1 person|1 personne|1 persona|1 persona|1人|1人

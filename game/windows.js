@@ -46,7 +46,7 @@ function choices(list,current,key,suffix='') {
 let selected=null, issue=0, personIndex=0, staffPage=0
 
 function advertStatus(s,job) {
-  return row('Stelle ausgeschrieben · '+job,dateAt(s.month+1))
+  return row('Stelle ausgeschrieben · '+job,dateAt(advertMonth(s,job)))
 }
 
 // Offer a specific letter first, otherwise show the advert and its next delivery date.
@@ -691,7 +691,8 @@ function staffPanel(s) {
     '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Pausen','shift')+
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
-    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'))+
+    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'),
+      s.plots&&s.workers.length<staffLimit(s)?button('Gruppe einstellen','hireTeam'):'')+
     (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
@@ -767,20 +768,6 @@ function applicationNote(w) {
   return w.application?'<br><small>'+asides.earlierTrade+' · '+previousTrades[w.application.story]+'</small>':''
 }
 
-// The same trades are available through the inbox before and after a production line is built.
-function vacancyList(s) {
-  const available=lineJobs.filter(job=>!s.jobAds?.includes(job)&&!s.applicants.some(w=>w.job===job))
-  if(!available.length||s.workers.length>=staffLimit(s)) return ''
-  const target=s.lines.find(l=>!l.done)
-  const {candidates}=lineHiring(s,nextLineCrew(s,target))
-  const postings=available.map(job=>{
-    const sub=candidates.get(job)
-    return group(button('Stelle ausschreiben · '+job,'advertiseJob:'+job),
-      sub?button('Als Vertretung · '+sub.name,'showApplicant:'+sub.serial):'')
-  })
-  return panelFold('vacancies','Stelle ausschreiben',postings.join(''))
-}
-
 // Include current shift cover in the inbox. Management still hires only for permanent vacancies.
 function hiringNeeds(s) {
   const needed=new Map()
@@ -842,7 +829,8 @@ function applicationGroups(s,current,full,source) {
     const more='Ich komme aus der Abteilung '+w.job+'. '+['Mit der Werkzeugkiste reise ich grundsätzlich erster Klasse.','Ich kenne die halbe Belegschaft. Für den Rest reichen mir zwei Pausen.','Ein trockener Platz im Hof genügt mir als Pausenraum.','Mein Zeugnis ist alphabetisch sortiert.','Ich bringe zur Sicherheit schon den unterschriebenen Vertrag mit.'][w.trait]
     const body=unique?letter:seen.has(more)?'Bitte prüfen Sie meine Bewerbung unter der Nummer '+(w.serial+1)+'. Ich habe mir vorsichtshalber schon eine Personalnummer zugeteilt.':more
     seen.add(body)
-    const card='<div class="letter" data-candidate="'+w.serial+'">'+applicationPlace(s,w,needed.get(w.job),source)+
+    const card='<div class="letter" data-candidate="'+w.serial+'">'+
+      (w.advertised?'<div class="hire-source">Auf deine Ausschreibung</div>':'')+applicationPlace(s,w,needed.get(w.job),source)+
       personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
       (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist</div>':'')+
       applicationPay(s,w,full?null:current)+
@@ -855,18 +843,19 @@ function applicationGroups(s,current,full,source) {
   })
 
   // Count letters rather than trades. Keep the first section even while waiting for replies.
-  const replies=[...matches].map(([job,cards])=>{
-    const advertised=!s.applicants.some(w=>w.job===job&&!w.advertised)
-    const source=advertised?'<span>Auf deine Ausschreibung</span> · ':''
-    return '<section class="hire-inbox"><div class="hire-trade">'+source+'<h3>'+job+'</h3></div>'+cards.join('')+'</section>'
-  }).join('')
+  const replies=[...matches].map(([job,cards])=>
+    '<section class="hire-inbox"><h3 class="hire-trade">'+job+'</h3>'+cards.join('')+'</section>').join('')
   const count=s.applicants.length-other.length
-  return panelFold('applications','Bewerbungen · '+count,replies,true)+
+  const mode=supervision(s,0,'staff')
+  const label=mode===2?'✓ Delegiert':mode===1?'Nur Vorschläge':'Delegieren …'
+  return '<div class="hire-incoming">'+panelFold('applications','Bewerbungen · '+count,replies,true)+
+    '<button data-action="routineDesk:staff" data-mode="'+mode+'">'+label+'</button></div>'+
     (other.length?panelFold('spontaneous','Initiativbewerbungen · '+other.length,other.join('')):'')
 }
 
 // Update the same deadline as the shelf without rebuilding the letter or moving keyboard focus.
 function refreshReplyTimes(win) {
+  if(win.jobDraft) refreshJobDraft(win)
   for(const row of win.querySelectorAll('.reply-time')) {
     showNoticeTime(row,state,monthWindow(+row.dataset.month))
   }
@@ -881,9 +870,9 @@ function mailPanel(s,win={}) {
   const receipt=win.hireReceipt?'<div class="hire-receipt" role="status">✓ Verstärkung eingestellt · '+win.hireReceipt+'</div>':''
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
   return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
-    (s.jobAds||[]).map(job=>advertStatus(s,job)).join('')+vacancyList(s)+
+    vacancyList(s,win)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
-    applicationGroups(s,current,full,win.hiringSource)+routineOffer(s,'staff')
+    applicationGroups(s,current,full,win.hiringSource)
 }
 
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
@@ -1435,7 +1424,10 @@ function refreshPanelContent(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
-  if(win.id==='win-hire') refreshReplyTimes(win)
+  if(win.id==='win-hire') {
+    paintJobIcons(content)
+    refreshReplyTimes(win)
+  }
   if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)

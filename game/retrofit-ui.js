@@ -177,7 +177,7 @@ function floorHint(s,q,role,crew,issue,badge) {
   if(role.vacant&&!badge) {
     const person=s.applicants.find(w=>w.job===crew.job)
     if(person) return hint('letter-ready',tr('Bewerbung von')+' '+properName(person.name),tr('Unter „Personal“ ansehen'),deskIcon('hire'))
-    return s.jobAds?.includes(crew.job)?hint('',tr('Stelle ausgeschrieben'),tr(dateAt(s.month+1))):
+    return s.jobAds?.includes(crew.job)?hint('',tr('Stelle ausgeschrieben'),tr(dateAt(advertMonth(s,crew.job)))):
       hint('vacant',tr('Stelle ausschreiben'),tr('Unter „Personal“ ansehen'))
   }
   if(!badge&&issue.reason) return hint('vacant',tr(issue.reason),issue.staff?tr('Dort unter „Personal“ nachbesetzen'):'',

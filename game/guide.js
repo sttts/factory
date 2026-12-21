@@ -681,7 +681,10 @@ function guideAction(s,command,arg,win) {
   }
   if(arg.startsWith('job-')) {
     openPanel('hire')
-    revealGoalControl($('#win-hire'),'advertiseJob:'+lineJobs[Number(arg.slice(4))])
+    const job=lineJobs[Number(arg.slice(4))]
+    const inbox=$('#win-hire')
+    revealGoalControl(inbox,s.jobAds?.includes(job)?'withdrawAdvert:'+job:'newAdvert')
+    if(inbox&&!s.jobAds?.includes(job)) openJobDraft(inbox,job,1)
   }
   if(arg.startsWith('line-')||arg.startsWith('bench-')) {
     const machine=arg.startsWith('bench-')?lineBench(s,Number(arg.slice(6))):lineMachine(s,Number(arg.slice(5)))
