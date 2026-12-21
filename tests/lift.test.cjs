@@ -317,3 +317,88 @@ test('the parked forklift waits for a closed pedestrian exit to reopen',()=>{
     returnToLift(s)
   `)
 })
+
+// Recreate the gate arrivals of month 14 on the first loaded trip instead of simulating a year.
+test('a third sawmill handler yields the only retreat from the reversing forklift, including on reload',()=>{
+  const results=model(`
+    const base=automatedShift(null,9,112350),dt=step/secondsPerDay
+    arrangeWorkshop(base,0)
+    sharedBreaks(base,false)
+    buildDoor(base,6)
+
+    // The serial numbers determine the arrival lanes, walking speeds and waiting places.
+    base.serial=70
+    while(base.time<40&&(!base.lift.load||liftPosition(base).x>9.6)) tick(base,dt,true)
+    if(base.lift.load!==6||base.delivered) throw Error('Expected the first loaded trip')
+    const saved=serialize(base)
+    const results=[]
+    for(const [drivers,reload] of [[2,false],[3,false],[3,true]]) {
+      let s=deserialize(saved)
+      s.money=2000
+      for(const job of ['Fertigung',...Array(drivers-1).fill('Transport')]) {
+        const w=candidate(s)
+        Object.assign(w,{job,ability:2,wage:startingWage(2),trait:0})
+        s.applicants.unshift(w)
+        if(!hire(s,0)) throw Error('Hiring '+job)
+      }
+      let trapped=false,parked=false,backedOut=false
+      const first=dispatchLot(s).lotId
+      while(s.time<base.time+20&&s.delivered<12) {
+        const previous=liftPosition(s)
+        tick(s,dt,true)
+        const p=liftPosition(s)
+        if(Math.hypot(p.x-previous.x,p.y-previous.y)>.06) throw Error('Forklift jumped')
+
+        // Check both moving trips and the parked cab during the shared retreat.
+        if(s.lift.progress||drivers===3) for(const {agent:a} of s.workers) {
+          if(a&&liftOverlap(p,walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac))) throw Error('Worker struck')
+        }
+
+        // Reload the old blocked state and the new state between unloading and departure.
+        if(drivers===3) {
+          const [walker,cart,spare]=s.workers.slice(-3).map(w=>w.agent)
+          if(!trapped&&s.lift.blocked&&walker.x===4&&walker.y===11&&cart.activity==='getParts'&&
+            spare.x===4&&spare.y===12&&atStation(spare)) {
+            trapped=true
+            if(reload) s=deserialize(serialize(s))
+          }
+          if(trapped&&!s.delivered&&spare.dy===1&&spare.y===12) backedOut=true
+          if(!parked&&s.delivered===6) {
+            parked=true
+            if(reload) s=deserialize(serialize(s))
+          }
+        }
+      }
+      if(s.delivered!==12||dispatchLot(s).lotId!==first) throw Error('Blocked at '+s.delivered+' of 12')
+      if(drivers===3&&(!trapped||!backedOut||!parked)) throw Error('Missing retreat or handover')
+      results.push(s.delivered)
+    }
+    results
+  `)
+  assert.deepEqual([...results],[12,12,12])
+})
+
+test('two stationary neighbours clear the braking path in turn and leave the next bystander alone',()=>{
+  const results=model(yard+`
+    const m=mapOf(s)
+    const idle=(serial,x,y)=>({serial,post:-1,agent:{x,y,targetX:x,targetY:y,activity:'idle',
+      dx:0,dy:0,frac:0,wait:0,distance:0}})
+    const people=[idle(55,4,11),idle(57,4,12),idle(58,5,12)]
+    m.roster=people
+    s.atLift=s.packed=0
+    Object.assign(s.lift,{progress:526/540,load:12,handling:true})
+    for(let i=0;i<240&&!s.delivered;i++) {
+      m.lift=liftPosition(s)
+      m.busy.fill(0)
+      for(const {agent:a} of people) {
+        m.busy[cell(a.x,a.y)]++
+        if(a.dx||a.dy) m.busy[cell(a.x+a.dx,a.y+a.dy)]++
+      }
+      for(const w of people) walk(s,w,m,dt)
+      ship(s,dt)
+      if(s.lift.progress&&s.lift.load!==12) throw Error('Lost load')
+    }
+    ;[s.delivered,...people.map(w=>w.agent.distance>0)]
+  `)
+  assert.deepEqual([...results],[12,true,true,false])
+})

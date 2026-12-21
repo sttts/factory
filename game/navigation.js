@@ -379,7 +379,7 @@ function walkerBody(a,x=a.x,y=a.y) {
 }
 
 // A stopped forklift may leave no forward route. Back out sideways, even along the last detour.
-function clearLiftLane(a,m,blocking=false) {
+function liftRetreat(a,m,blocking=false) {
   const p=m.lift
   const body=walkerBody(a)
 
@@ -387,14 +387,18 @@ function clearLiftLane(a,m,blocking=false) {
   if(!blocking&&!liftOverlap(p,body,1.3)) return
   const c=Math.cos(p.angle),v=Math.sin(p.angle)
   const offset=(body.y-p.y)*c-(body.x-p.x)*v
+  let exit
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
-    if(!m.costs[i]||m.busy[i]||Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) continue
-    if(!liftOverlap(p,walkerBody(a,a.x+x,a.y+y),.08)) return [x,y]
+    if(!m.costs[i]||Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) continue
+    if(liftOverlap(p,walkerBody(a,a.x+x,a.y+y),.08)) continue
+    if(!m.busy[i]) return {step:[x,y]}
+    exit=i
   }
+  return {exit}
 }
 
-const pedestrianWait=1.3
+const pedestrianWait=1.3,liftYieldWait=.6
 function nextTile(a,m,handler=false) {
   const dest=cell(a.targetX,a.targetY)
   const field=flow(m,dest)
@@ -437,7 +441,11 @@ function walk(s,w,m,dt) {
     let next
     if(a.x===a.targetX&&a.y===a.targetY) {
       // An idle worker may be standing on a new detour or an old save's waiting spot.
-      if(m.lift&&s.lift.blocked&&m.liftBlocker===w.serial&&a.activity==='idle'&&!driverLoad(s,w)) next=clearLiftLane(a,m,true)
+      if(m.lift&&s.lift.blocked&&m.liftBlocker!=null&&a.activity==='idle'&&!driverLoad(s,w)) {
+        const yielding=m.liftExit===cell(a.x,a.y)
+        if(m.liftBlocker===w.serial||yielding) next=liftRetreat(a,m,true).step
+        if(next&&yielding) s.lift.clearing=true
+      }
       if(!next) {
         if(a.cargo!=='trolley') a.face=a.lookAt
         a.wait=0
@@ -446,7 +454,10 @@ function walk(s,w,m,dt) {
       m.liftBlocker=null
       a.targetX=a.x+next[0]
       a.targetY=a.y+next[1]
-    } else next=nextTile(a,m,a.partTo!=null&&personalCart(w))||(m.lift&&s.lift.blocked&&a.wait>=.6&&clearLiftLane(a,m))
+    } else {
+      next=nextTile(a,m,a.partTo!=null&&personalCart(w))
+      if(!next&&m.lift&&s.lift.blocked&&a.wait>=liftYieldWait) next=liftRetreat(a,m)?.step
+    }
     if (!next) {
       a.wait+=dt
       a.totalWait+=dt
@@ -672,7 +683,9 @@ function advanceStaff(s,dt) {
   roster(s,m)
   handovers(s)
   const workers=m.roster
-  m.lift=s.lift.progress||s.lift.blocked?liftPosition(s):null
+
+  // After a shared retreat the returning crew must still walk around the cab during unloading.
+  m.lift=s.lift.progress||s.lift.blocked||s.lift.clearing?liftPosition(s):null
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision

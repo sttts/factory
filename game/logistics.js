@@ -423,6 +423,10 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     const close=liftOverlap(vehicle,body,.08)
     if(!close&&!(ahead&&liftOverlap(ahead,body,.08))) continue
     m.liftBlocker=w.serial
+
+    // Ask only the person occupying the pedestrian's last retreat to make room.
+    const trapped=a.wait>=liftYieldWait||a.activity==='idle'&&atStation(a)&&!driverLoad(s,w)
+    m.liftExit=m.lift&&trapped?liftRetreat(a,m,true).exit:null
     if(close&&s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial

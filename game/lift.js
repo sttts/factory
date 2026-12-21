@@ -395,6 +395,7 @@ function advanceLift(s,seconds) {
   yard.obstruction=null
   delete lift.blocked
   delete lift.wait
+  if(lift.clearing&&!lift.load) delete lift.clearing
   if(next===end) delete lift.route
   if(next===1) delete lift.targetDock
   return next
@@ -402,6 +403,7 @@ function advanceLift(s,seconds) {
 
 function validateLift(lift,fail) {
   if(lift.handling!==undefined&&lift.handling!==true) fail()
+  if(lift.clearing!==undefined&&lift.clearing!==true) fail()
   if(lift.wait!==undefined&&(!Number.isFinite(lift.wait)||lift.wait<0)) fail()
   if(lift.targetDock!==undefined&&lift.targetDock!==0&&
      (!Number.isInteger(lift.targetDock)||lift.targetDock<6||lift.targetDock>13)) fail()
