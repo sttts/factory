@@ -159,13 +159,121 @@ function advertiseLine(s,line) {
   for(const job of lineJobs) if(!lineCover(s,line,job)) advertiseJob(s,job,true)
 }
 
+// The primary trolley retains its route and the legacy save fields. Other loads belong to a driver.
+function lineDrivers(s,id=0,product=id?s.lines.find(l=>l.id===id)?.product:s.product) {
+  return s.workers.filter(w=>w.serial!==s.posts[7]&&w.onDuty!==false&&!w.training&&!w.sick&&shiftTrade(w)==='Transport'&&coversLine(w,id,product))
+}
+
+// An idle product retains observations until the people allowed to handle it change.
+function driverIds(s,id,product) {
+  return lineDrivers(s,id,product).map(w=>w.serial).join(',')
+}
+function updateTransportTeams(s) {
+  const teams=s.cart.teams??={}
+  for(const key of new Set([...Object.keys(s.rates||{}),String(s.product)])) {
+    const next=driverIds(s,0,+key)
+    if(teams[key]!==undefined&&teams[key]!==next) {
+      if(s.rates?.[key]) {
+        ;(s.previousRates??={})[key]=s.rates[key]
+        delete s.rates[key]
+      }
+      if(s.job?.product===+key) delete s.job.sample
+    }
+    teams[key]=next
+  }
+
+  // Side lines retain their history for display. Only new observations count for forecasts.
+  for(const l of s.lines) {
+    const next=driverIds(s,l.id,l.product)
+    const row=s.floorLog?.rates[l.id]
+    if(row&&l.team!==undefined&&l.team!==next) row.current=0
+    l.team=next
+  }
+}
+
+// Only count each cart once. Floaters covering two live calls divide their time between them.
+function transportShare(s,id,product) {
+  let count=0
+  for(const w of lineDrivers(s,id,product)) {
+    const assigned=l=>l.crew?.[2]===w.serial
+    const here=id?s.lines.some(l=>l.id===id&&assigned(l)):s.posts[2]===w.serial
+    const other=Number(!!id&&!!s.job&&w.serial===s.posts[2])+s.lines.filter(l=>l.id!==id&&l.remaining&&assigned(l)).length
+    if(here) count+=1/(1+other)
+    else if(!other) {
+      const main=id&&s.job&&coversLine(w,0,s.product)
+      const otherCalls=s.lines.filter(l=>l.id!==id&&l.remaining&&coversLine(w,l.id,l.product)).length
+      count+=1/(1+Number(!!main)+otherCalls)
+    }
+  }
+  return count
+}
+function sideCartRate(s,l,product=l.product) {
+  const count=transportShare(s,l.id,product)
+  if(!count||!l.points?.[2]||!l.points[3]) return count?MONTH:0
+  const [x,y]=l.points[2],[a,b]=l.points[3]
+  const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay)
+  return count*4*MONTH/(trip+.52)
+}
+function driverLoad(s,w) {
+  if(!w) return 0
+  if(w.lineId) {
+    const l=s.lines.find(l=>l.id===w.lineId)
+    return l?.loads?.[w.serial]??(!l?.loads&&l?.crew[2]===w.serial?l.transit||0:0)
+  }
+  return w.post===2?s.cart.load:s.cart.loads?.[w.serial]||0
+}
+function mainTransit(s) {
+  return s.cart.load+(s.cart.transit||0)
+}
+function moveLoad(l,w,qty) {
+  l.loads??={}
+  l.transit=(l.transit||0)+qty
+  const load=(l.loads[w.serial]||0)+qty
+  if(load) l.loads[w.serial]=load
+  else delete l.loads[w.serial]
+}
+
+// A shift change, illness or dismissal leaves a loaded trolley at its last reachable tile.
+function parkCart(l,serial,spot) {
+  l.parked??=[]
+  l.parked.push({qty:l.loads[serial],spot})
+  delete l.loads[serial]
+}
+function parkLoads(s,l,roster) {
+  if(!l.transit) return
+  const id=l===s.cart?0:l.id
+  if(!l.loads) {
+    const serial=l.crew?.[2]
+    l.loads={[serial]:l.transit}
+  }
+  for(const key in l.loads) {
+    const w=roster.get(+key)
+    if(w&&w.station===2&&w.lineId===id&&shiftTrade(w)==='Transport'&&(id||w.post<0)) continue
+    const a=s.workers.find(v=>v.serial===+key)?.agent
+    const spot=a?[a.x,a.y]:id?l.points?.[2]:home
+    parkCart(l,key,spot||home)
+  }
+}
+
+// A remodel may have covered the tile of an unattended cart.
+function parkedSpot(s,l) {
+  return l.parked?.length?nearGoal(mapOf(s),l.parked[0].spot):null
+}
+function recoverLoad(l,w) {
+  const {qty}=l.parked.shift()
+  l.transit-=qty
+  if(w) moveLoad(l,w,qty)
+  else l.load=qty
+}
+
 // A transfer already in hand is delivered before a new assignment takes effect.
 function onLineTrip(s,w) {
   if(w.lineId) {
-    if(w.station===2) return !!s.lines.find(l=>l.id===w.lineId)?.transit
+    if(w.station===2) return !!driverLoad(s,w)
     return w.station===0&&s.partLoads.some(b=>b.worker===w.serial&&b.carrying)
   }
-  return w.post===2&&!!(s.cart.load||s.cart.next||s.cart.pickup)||w.post===4&&s.bringBoxes
+  if(w.post<0&&w.station===2) return !!(driverLoad(s,w)||w.pickup&&cartStock(s))
+  return w.post===2&&!!(s.cart.load||s.job&&(s.cart.next||s.cart.pickup))||w.post===4&&s.bringBoxes
 }
 function validScope(s,scope) {
   if(scope==null) return true
@@ -183,6 +291,7 @@ function assignScope(s,w,scope,plant=0) {
   }
   delete w.pendingScope
   delete w.pendingPlant
+  delete w.pickup
   delete w.lineId
   delete w.station
   if(plant) w.plantId=plant
@@ -255,6 +364,11 @@ function assignLines(s,m) {
   }
 }
 function coverLines(s,m) {
+  if(m.roster&&!s.design) {
+    const active=new Map(m.handlers.map(w=>[w.serial,w]))
+    parkLoads(s,s.cart,active)
+    for(const l of s.lines) parkLoads(s,l,active)
+  }
   const pool=lineStaff(s),load=new Map()
   for(const w of pool) load.set(w.serial,w.post>=0?1:0)
   for(const l of s.lines) {
@@ -291,8 +405,8 @@ function mainDemand(s,w) {
 function sideDemand(s,l,i) {
   if(!l.remaining||!l.points?.every(Boolean)||l.buildUntil>s.time||l.service) return false
   if(i===1) return l.packed>0
-  if(i===2) return l.transit||l.parts&&l.packed<bufferLimit(s,'line-'+l.id)&&
-    (l.parts>=4||l.parts+l.packed===l.remaining)
+  if(i===2) return !!l.parked?.length||l.parts&&l.packed+(l.transit||0)<bufferLimit(s,'line-'+l.id)&&
+    (l.parts>=4||l.parts+l.packed+(l.transit||0)===l.remaining)
   return l.formed||lineRawNeed(l)>0&&l.parts<6
 }
 
@@ -310,12 +424,51 @@ function planLineVisits(s,m) {
       tasks.get(serial).push({l,i,since:l.calls[i]})
     }
   }
+
+  // A second call goes to a free handler when a batch is ready while the regular driver is away.
+  const calls=s.lines.filter(l=>sideDemand(s,l,2))
+  const waiting=new Set()
   for(const w of m.roster) {
     if(onLineTrip(s,w)) continue
     const choices=tasks.get(w.serial)||[]
 
+    // When the main line has no order, its driver can take the same calls as any other floater.
+    const extraDriver=(w.post<0||w.post===2&&!s.job)&&shiftTrade(w)==='Transport'
+    if(extraDriver) {
+      // Keep the sole handler close to an active side job between pickups.
+      const dedicated=homeLine.get(w.serial)?.l||s.lines.find(l=>l.crew[2]===w.serial)
+      const reserved=dedicated&&(dedicated.remaining||s.orderQueue.some(o=>o.routeLine===dedicated.id))
+      const main=!reserved&&coversLine(w,0,s.product)&&!!s.job
+
+      // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
+      const canHelp=l=>!waiting.has(l.id)&&coversLine(w,l.id,l.product)&&l.crew[2]!==w.serial
+      const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartStock(s)))
+      if(extra) {
+        choices.push({l:extra,i:2,since:s.time})
+        waiting.add(extra.id)
+      } else if(!choices.length&&main&&!waiting.has(0)) {
+        waiting.add(0)
+        w.lineId=0
+        w.station=2
+        delete w.arrived
+        continue
+      }
+      if(!choices.length&&!dedicated) {
+        const idle=s.lines.find(l=>l.remaining&&l.points?.every(Boolean)&&canHelp(l))
+        if(idle) {
+          waiting.add(idle.id)
+          homeLine.set(w.serial,{l:idle,i:2})
+        }
+      }
+      if(w.lineId===0) {
+        delete w.pickup
+        delete w.lineId
+        delete w.station
+      }
+    }
+
     // A dedicated operator can stay by an idle machine instead of walking out between strokes.
-    if(!choices.length&&w.post<0&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
+    if(!choices.length&&(w.post<0||extraDriver)&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
     if(!choices.length&&!w.lineId) {
       delete w.mainCall
       continue
@@ -364,8 +517,8 @@ function lineGoal(s,w) {
   const l=s.lines.find(l=>l.id===w.lineId)
   if(!l||!l.points.every(Boolean)) return null
   const i=w.station
-  const carrying=i===2&&!!l.transit
-  const [x,y]=l.points[carrying?3:i]
+  const carrying=i===2&&!!driverLoad(s,w)
+  const [x,y]=i===2&&!carrying&&parkedSpot(s,l)||l.points[carrying?3:i]
   const task=i===2?carrying?'Teile zum Packtisch':'Teile abholen':lineJobs[i]
   return {x,y,task,action:i===2?'idle':'work',face:1}
 }
@@ -422,13 +575,15 @@ function lineReadyAt(s,l,id=s.product) {
 function routePace(s,l,id) {
   if(!l) return productionPace(s,id,forecastLine(s,id))
   const log=s.floorLog?.rates[l.id]
-  const points=log?.product===id&&log.points.length>=12?log.points:[]
+  const count=log?.current??log?.points.length
+  const points=log?.product===id&&count>=12?log.points.slice(-count):[]
   const n=points.reduce((sum,v)=>sum+v,0)
   const measured=!!n&&points.slice(-18).some(Boolean)
   const press=lineMachine(s,l.id)
   const shared=(l.crew||[]).filter(serial=>serial!=null&&s.posts.includes(serial)).length
+  const cart=sideCartRate(s,l,id)
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
-  const rate=measured?MONTH*secondsPerDay*n/points.length:nominal/(1+.35*shared)
+  const rate=measured?MONTH*secondsPerDay*n/points.length:Math.min(cart||Infinity,nominal/(1+.35*shared))
   return {rate,measured,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
 }
 function routeIssue(s,l,id) {
@@ -565,7 +720,7 @@ function operateLines(s,dt) {
     if(missingLineJob(l)) {l.state='Personal fehlt'; continue}
     if (s.incident||s.strike) {l.state='Stillstand';continue}
     if (s.fumes>90) {l.state='Abgase';continue}
-    const [operator,packer,runner]=people
+    const [operator,packer]=people
 
     // Wait before taking on a new contract so the player can still choose another product.
     if(dockMissing(s,l.product)) {l.state='Baudock fehlt';continue}
@@ -624,13 +779,22 @@ function operateLines(s,dt) {
         press.health=Math.max(0,press.health-pressWear(l.speed)*hardwareWear(s,press))
       }
     }
-    if(onSite(runner)) {
-      if(l.transit&&runner.agent.task==='Teile zum Packtisch') {
-        l.packed+=l.transit
-        l.transit=0
-      } else if(!l.transit&&l.parts&&l.packed<limit&&runner.agent.task==='Teile abholen'&&(l.parts>=4||l.parts+l.packed===l.remaining)) {
-        l.transit=Math.min(l.parts,limit-l.packed)
-        l.parts-=l.transit
+
+    // Reserve room on pickup. A second driver can collect the next batch before the first returns.
+    for(const w of employees.values()) {
+      if(w.lineId!==l.id||w.station!==2||!onSite(w)) continue
+      const a=w.agent,qty=driverLoad(s,w)
+      const spot=qty?l.points[3]:parkedSpot(s,l)||l.points[2]
+      if(a.x!==spot[0]||a.y!==spot[1]) continue
+      if(qty) {
+        const accepted=Math.min(qty,Math.max(0,limit-l.packed))
+        l.packed+=accepted
+        moveLoad(l,w,-accepted)
+      } else if(l.parked?.length) recoverLoad(l,w)
+      else if(sideDemand(s,l,2)) {
+        const batch=Math.min(6,l.parts,limit-l.packed-(l.transit||0))
+        l.parts-=batch
+        moveLoad(l,w,batch)
       }
     }
     const bench=lineBench(s,l.id)

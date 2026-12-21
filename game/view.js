@@ -437,9 +437,10 @@ function paintWorker(s,w,index,x,y,bed) {
   const air=workerAir(s,w)
   const pushing=cargo==='trolley'
   const handler=pushing&&personalCart(w)
-  const line=handler&&w.lineId&&s.lines.find(l=>l.id===w.lineId&&l.crew[2]===w.serial)
+  const line=handler&&w.station===2&&(w.lineId===0?{id:0,product:s.product}:s.lines.find(l=>l.id===w.lineId))
+  const transit=line?driverLoad(s,w):0
   if(pushing) {
-    const load=handler?(line?.transit?line:null):s.partLoads?.find(b=>b.worker===w.serial)
+    const load=handler?(transit?{transit,product:line.product}:null):s.partLoads?.find(b=>b.worker===w.serial)
     const away=!!a.cartBack,dir=away?-1:1
     const u=(dir+a.face)/2,v=(dir-a.face)/2
     const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
@@ -466,7 +467,7 @@ function paintWorker(s,w,index,x,y,bed) {
   let detail=atStation(a)?activityName(w):a.wait?'Wartet auf freien Weg':'Unterwegs · '+a.task
   if(line) {
     detail+='\n'+tr('Teilewagen')+' · '+lineLabel(line.id)
-    if(line.transit) detail+=' · '+line.transit+' × '+tr(products[line.product].name)
+    if(transit) detail+=' · '+transit+' × '+tr(products[line.product].name)
   }
   const signs=airSymptoms(air)
   if(signs) detail+='\n'+signs+' · '+airReading(air)
@@ -685,7 +686,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   if(parked&&inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
     hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,driver?.name||'Teilewagen',
-      s.cart.stopped?'Wartet am Durchgang':s.cart.load+' Paar Teile auf dem Wagen')
+      lineLabel(0)+' · '+(driver?driverTask(s,driver):tr('Fahrer fehlt'))+'\n'+s.cart.load+' / 6 '+tr('Paar'))
   })
 
   // Each wall segment occludes only people on its far side.

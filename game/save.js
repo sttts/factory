@@ -456,6 +456,8 @@ function validateState(s,fail) {
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
   if(s.rates!==undefined&&(!s.rates||Object.entries(s.rates).some(([id,values])=>!product(+id)||
     !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
+  if(s.cart.teams!==undefined&&(!s.cart.teams||typeof s.cart.teams!=='object'||Array.isArray(s.cart.teams)||
+    Object.entries(s.cart.teams).some(([id,ids])=>!product(+id)||typeof ids!=='string'||!/^(?:\d+(?:,\d+)*)?$/.test(ids)))) fail()
   if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
     !product(+id)||!Number.isFinite(value)||value<0))) fail()
   validateOrderValues(s,fail)
@@ -604,6 +606,21 @@ function validateState(s,fail) {
   }
   const extra=count(s,'buffer')*rackSize
   if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
+
+  // Legacy side lines stored only the total. New saves must account for every moving or parked load.
+  for(const line of [s.cart,...s.lines]) {
+    const transit=line.transit??0
+    const validLoad=n=>Number.isSafeInteger(n)&&n>=1&&n<=6
+    if(!Number.isSafeInteger(transit)||transit<0||!line.loads&&(line===s.cart&&transit||transit>6||line.parked)) fail()
+    if(!line.loads) continue
+    const loads=Object.entries(line.loads)
+    const parked=line.parked??[]
+    if(typeof line.loads!=='object'||Array.isArray(line.loads)||!Array.isArray(parked)||
+      loads.some(([id,n])=>!/^\d+$/.test(id)||!validLoad(n))||
+      parked.some(c=>!validLoad(c?.qty)||!Array.isArray(c.spot)||c.spot.length!==2||
+        !c.spot.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<32))||
+      loads.reduce((sum,[,n])=>sum+n,0)+parked.reduce((sum,c)=>sum+c.qty,0)!==transit) fail()
+  }
   if(!Number.isFinite(s.cart.load)||s.cart.load<0||s.cart.load>6) fail()
   if(s.cart.handoff!==undefined&&(!Number.isFinite(s.cart.handoff)||s.cart.handoff<0||s.cart.handoff>=1)) fail()
   if(!s.network||!Array.isArray(s.posts)||s.posts.length!==9||typeof s.replacement!=='boolean') fail()

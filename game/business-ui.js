@@ -440,6 +440,7 @@ function productionDiagram(s,item,desk=false) {
     const art='<canvas data-stop="'+stop+'" aria-hidden="true"></canvas><i><i style="width:'+width+'%"></i></i>'
     const label=(issue?'! ':'')+tr(stages[k].name)
     const tone=issue?item.tone:limit?'soon':''
+    if(desk&&line&&k==='cart') return '<button data-action="focusLine:'+line.id+'/cart" class="'+tone+'">'+art+label+'</button>'
     if(desk) return '<button data-action="drumNode:'+stop+'" class="'+tone+'">'+art+label+'</button>'
     return '<span class="'+tone+'">'+art+label+'</span>'
   })

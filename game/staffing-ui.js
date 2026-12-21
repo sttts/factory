@@ -23,9 +23,36 @@ function staffPlacement(s,w) {
   return row('Werk',staffSite(s,w.plantId)+' '+transfer)+row('Einsatz',scopeLabel(w.assignment)+' '+edit)+
     (w.pendingScope!==undefined?row('Nach der Fahrt',w.pendingPlant?staffSite(s,w.pendingPlant):scopeLabel(w.pendingScope)):'')
 }
-function staffingHead(s,w,editing=false) {
-  return '<div class="shift-head">'+personnelFace(w,s)+'<div><b>'+properName(w.name)+'</b><br>'+tr(shiftTrade(w))+' · '+
-    staffSite(s,w.plantId)+'<small>'+(editing?tr('Bisher')+' · ':'')+scopeLabel(w.assignment)+'</small></div></div>'
+
+// Keep the permitted routes separate from the single trip the handler is making now.
+function shiftBadges(s,ids,limit=2,more='…') {
+  const tag=(list,label)=>{
+    const hint=list.map(id=>lineLabel(id)+' · '+tr(products[id?s.lines.find(l=>l.id===id)?.product:s.product]?.name||'–')).join('\n')
+    return '<span tabindex="0" data-lanes="'+list.join(',')+'" data-route-tip="'+hint+'" aria-label="'+hint+'">'+label+'</span>'
+  }
+  const visible=ids.length<=limit+1?ids.length:limit
+  const rest=ids.slice(visible)
+  return '<span class="route-tags">'+ids.slice(0,visible).map(id=>tag([id],laneBadge(id))).join('')+
+    (rest.length?tag(rest,'<b class="lane-more">'+(more==='+'?'+'+rest.length:more)+'</b>'):'')+'</span>'
+}
+function staffingHead(s,w,editing=false,ids=[]) {
+  const fixed=w.assignment?.lines
+  const label=fixed?tr('Feste Linien'):scopeLabel(w.assignment)
+  return '<div class="shift-head">'+personnelFace(w,s)+'<div><div class="route-name"><b tabindex="0" data-route-tip="">'+properName(w.name)+'</b>'+(ids.length?shiftBadges(s,ids,2,'+'):'')+'</div>'+tr(shiftTrade(w))+' · '+
+    staffSite(s,w.plantId)+'<small>'+(editing?tr('Bisher')+' · ':'')+label+'</small></div></div>'
+}
+function driverTask(s,w) {
+  if(w.onDuty===false) return staffAbsence(w)
+  if(!w.lineId&&w.post===2&&s.cart.stopped) return tr('Wartet am Durchgang')
+  if(w.agent&&!personalCart(w)) return tr(w.agent.task)
+  if(!driverLoad(s,w)) return tr('Teile abholen')
+  return tr((w.post===2&&!w.lineId?s.cart:w).handoff?'Lädt ab':'Zum Packtisch')
+}
+function driverNow(s,w) {
+  const id=w.lineId??(w.post===2?0:null)
+  const badge=id!=null&&w.onDuty!==false?shiftBadges(s,[id]):''
+  const load=driverLoad(s,w)
+  return badge+driverTask(s,w)+(load?' · '+load+' '+tr('Paar'):'')
 }
 function shiftMeter(s,w) {
   const log=w.activityLog
@@ -33,7 +60,7 @@ function shiftMeter(s,w) {
   const n=log.work+log.walk+log.wait
   if(!n) return ''
   const items=[['Arbeit',log.work],['Weg',log.walk],['Wartezeit',log.wait]]
-  return '<small>'+tr('Laufender Monat')+' · '+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/n)+' %').join(' · ')+
+  return '<small>'+tr('Monat')+' · '+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/n)+' %').join(' · ')+
     '</small><div class="shift-meter">'+items.map(([,v])=>'<i style="flex:'+v+'"></i>').join('')+'</div>'
 }
 function shiftRoster(s,win={}) {
@@ -44,9 +71,9 @@ function shiftRoster(s,win={}) {
   const page=Math.min(win.staffPage||0,Math.max(0,Math.ceil(workers.length/8)-1))
   const list=workers.slice(page*8,page*8+8).map(w=>{
     const ids=lanes.filter(l=>coversLine(w,l.id,l.product)).map(l=>l.id)
-    const here=w.lineId?lineLabel(w.lineId):w.onDuty===false?staffAbsence(w):w.agent?.task||lineLabel(0)
-    return '<section>'+staffingHead(s,w)+row('Linien',ids.length?laneTags(ids):'–')+
-      row('Jetzt',here)+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
+    const here=trade==='Transport'?driverNow(s,w):w.lineId?lineLabel(w.lineId):w.onDuty===false?staffAbsence(w):w.agent?.task||lineLabel(0)
+    return '<section>'+staffingHead(s,w,false,ids)+
+      '<div class="shift-now">'+tr('Jetzt')+'<strong>'+here+'</strong></div>'+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
   }).join('')
   const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversLine(w,l.id,l.product)))
   return '<div class="shift-modes">'+jobs.map((j,i)=>boardSwitch('staffTrade:'+i,j,trade===j)).join('')+'</div>'+
@@ -83,6 +110,18 @@ function selectLanes(s,draft,gaps) {
     (draft.open?'<div class="lane-popup"><div>'+options+'</div><footer>✓ '+draft.ids.length+' / '+(s.lines.length+1)+
       ' '+tr('gewählt')+button('Fertig','laneDone')+'</footer></div>':'')
 }
+function selectShiftProduct(s,d) {
+  const item=id=>sampleImage(id,false)+'<strong>'+tr(products[id].name)+'</strong>'
+  const field='<button class="lane-select" aria-expanded="'+d.open+'" data-action="lanePopup">'+item(d.product)+
+    '<em>'+(d.open?'▴':'▾')+'</em></button>'
+  if(!d.open) return field
+  const lanes=shiftLines(s)
+  return field+'<div class="lane-popup"><div class="shift-products">'+s.skills.map(id=>{
+    const ids=lanes.filter(l=>l.product===id).map(l=>l.id)
+    return '<button data-action="staffProduct:'+id+'" aria-pressed="'+(d.product===id)+'">'+item(id)+(d.product===id?' ✓':'')+
+      '<span>'+ids.slice(0,3).map(laneBadge).join('')+(ids.length>3?' …':'')+'</span></button>'
+  }).join('')+'</div></div>'
+}
 function staffEditor(s,win) {
   const d=win?.draft,w=d&&s.workers.find(a=>a.serial===d.serial)
   if(!w||!shiftTrade(w)) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
@@ -101,9 +140,8 @@ function staffEditor(s,win) {
   } else {
     const modes=[['all','Springer'],['product','Produkt'],['lines','Linien']]
     body='<div class="shift-modes">'+modes.map(([key,label])=>boardSwitch('staffMode:'+key,(d.mode===key?'✓ ':'')+tr(label),d.mode===key)).join('')+'</div>'
-    if(d.mode==='all') body+=paragraph('Alle erreichbaren Linien, auch künftige.')
-    if(d.mode==='product') body+='<select data-roster="product" aria-label="'+tr('Produkt')+'">'+s.skills.map(id=>
-      '<option value="'+id+'"'+(id===d.product?' selected':'')+'>'+tr(products[id].name)+'</option>').join('')+'</select>'
+    if(d.mode==='all') body+='<div class="shift-every">'+shiftBadges(s,shiftLines(s).map(l=>l.id),innerWidth<350?6:7)+'</div>'
+    if(d.mode==='product') body+=selectShiftProduct(s,d)
     if(d.mode==='lines') body+=selectLanes(s,d,gaps)
     if(!d.open) body+=placementStatus(s,w,gaps)
   }
@@ -131,6 +169,7 @@ function shiftEditorAction(s,command,arg,win) {
     case 'staffTrade': win.trade=[...lineJobs,'Instandhaltung'][+arg];win.staffPage=0;break
     case 'staffPage': win.staffPage=+arg;break
     case 'staffMode': d.open=false;d.mode=arg;break
+    case 'staffProduct': if(s.skills.includes(+arg)) {d.product=+arg;d.open=false} break
     case 'lanePopup': d.open=!d.open;break
     case 'laneDone': d.open=false;break
     case 'cancelStaff': act(win,'close');break
@@ -176,8 +215,8 @@ function laneCrew(s,l,plan) {
     !employee(s,0)||!employee(s,1)?'Fertigung':null
   if(vacancy) return {reason:tr('Personal fehlt')+' · '+tr(vacancy),trade:vacancy}
   const needed=l?l.crew.find((serial,i)=>serial!=null&&sideDemand(s,l,i)&&
-    !s.workers.some(w=>w.serial===serial&&w.lineId===l.id&&atStation(w.agent))):
-    [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w))?.serial
+    !s.workers.some(w=>w.lineId===l.id&&(i===2?w.station===2:w.serial===serial)&&atStation(w.agent))):
+    [0,1,2,3,4].map(i=>employee(s,i)).find(w=>w?.lineId&&mainDemand(s,w)&&(w.post!==2||!s.cart.transit))?.serial
   const waiting=s.workers.find(w=>w.serial===needed)
   const reason=waiting?tr('Wartet auf')+' '+properName(waiting.name):tr(l?.state||plan?.issue||(s.job?'In Produktion':'Kein Auftrag'))
   return {reason,trade:waiting&&shiftTrade(waiting),waiting}
@@ -302,7 +341,8 @@ window.addEventListener('keydown',foldLanes,true)
 
 // Only borrow the camera for the preview. Use the same access points and routing as the simulation.
 let lanePreview=null
-function clearLane() {
+function clearLane(keepTip=false) {
+  if(!keepTip) document.getElementById('route-tip')?.remove()
   if(!lanePreview) return
   const {original,follow,owner}=lanePreview
   lanePreview=null
@@ -313,7 +353,19 @@ function clearLane() {
   sceneDirty=true
 }
 function showLane(el) {
-  const target=el?.closest?.('[data-lane],[data-lanes]')
+  const tip=el?.closest?.('[data-route-tip]')
+  document.getElementById('route-tip')?.remove()
+  if(tip) {
+    const box=document.createElement('span')
+    box.id='route-tip'
+    box.textContent=tip.dataset.routeTip||tip.textContent
+    document.body.append(box)
+    const r=tip.getBoundingClientRect()
+    box.style.left=Math.max(4,Math.min(innerWidth-box.offsetWidth-5,r.left))+'px'
+    box.style.top=(r.top>=box.offsetHeight+6?r.top-box.offsetHeight-5:r.bottom+5)+'px'
+    if(!tip.dataset.lanes) return clearLane(true)
+  }
+  const target=tip||el?.closest?.('[data-lane],[data-lanes]')
   if(!target) return clearLane()
   const win=target.closest('.window')
   if(!win||lanePreview?.target===target) return
@@ -333,7 +385,9 @@ function showLane(el) {
     const way=path.length?[start,...path].flatMap(([x,y])=>iso(x+.5,y+.5,.1)):[]
     markers.push({id,a,b,way})
   }
-  if(!markers.length) return clearLane()
+
+  // Text remains useful even for a line that has no visible station yet.
+  if(!markers.length) return clearLane(!!tip)
   const original=lanePreview?.original||cameraPosition(),follow=lanePreview?lanePreview.follow:following
   lanePreview={original,follow,target,markers,owner:state}
   const all=markers.flatMap(m=>[m.a,m.b])
@@ -378,6 +432,6 @@ function drawLanePreview(s) {
 }
 document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showLane(e.target)})
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showLane(e.target)},true)
-document.addEventListener('pointerout',e=>{if(lanePreview&&e.pointerType==='mouse') showLane(e.relatedTarget)})
+document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&(lanePreview||document.getElementById('route-tip'))) showLane(e.relatedTarget)})
 document.addEventListener('focusin',e=>showLane(e.target))
-document.addEventListener('focusout',e=>{if(lanePreview) showLane(e.relatedTarget)})
+document.addEventListener('focusout',e=>{if(lanePreview||document.getElementById('route-tip')) showLane(e.relatedTarget)})

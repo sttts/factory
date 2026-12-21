@@ -88,7 +88,7 @@ function packingProposal(s,cause,rows) {
 
 // Never pull a driver from a moving vehicle or take the last worker from an active process.
 function staffProposal(s,rows,job,vacant=true) {
-  const free=w=>w.job!==job&&w.post<0&&w.onDuty&&!w.lineId&&!w.department&&
+  const free=w=>w.job!==job&&w.post<0&&w.onDuty&&w.lineId==null&&!w.department&&
     !(w.job==='Verpackung'&&mapOf(s).relief?.has(w.serial))&&
     !w.sick&&!w.training&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
     !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service))
@@ -219,6 +219,7 @@ function remedyOffers(s,cause) {
     }
   } else if(kind==='delivery'||kind==='material') materialProposals(s,cause,rows)
   else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
+  else if(stage==='cart'&&kind==='busy') staffProposal(s,rows,'Transport',false)
   else if(kind==='staff'||kind==='overload') {
     const line=target?.lineId&&s.lines.find(l=>l.id===target.lineId)
     const job=line?missingLineJob(line)||'Fertigung':stage==='lift'&&!employee(s,6)?'Versand':

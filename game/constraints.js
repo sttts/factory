@@ -193,11 +193,11 @@ function problemCauses(s,capacity) {
         if(root.stage==='feed'&&p.state!=='Läuft'&&p.state!=='Wartet auf Freigabe') effect(physical(p),p.state==='Ausgabe voll'?'back':'waiting')
         if(root.stage!=='feed'&&p.state==='Ausgabe voll') effect(physical(p),'back')
       }
-      if(root.stage==='feed'&&!s.cart.load&&!s.cart.next) effect('cart','waiting')
-      if(root.stage==='pack'&&s.cart.load&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
+      if(root.stage==='feed'&&!mainTransit(s)&&!s.cart.next) effect('cart','waiting')
+      if(root.stage==='pack'&&mainTransit(s)&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
       if(root.stage==='lift'&&!canPack(s)) {
         effect('pack','back')
-        if(s.cart.load&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
+        if(mainTransit(s)&&s.waiting>=bufferLimit(s,'pack')) effect('cart','back')
       }
       if(['feed','cart'].includes(root.stage)&&!s.waiting) effect('pack','waiting')
       if(root.stage!=='lift'&&!s.packed&&!s.lift.load&&!s.waiting) effect('lift','waiting')
@@ -218,8 +218,12 @@ function problemCauses(s,capacity) {
     else if(l.state?.startsWith('Fehlt · ')) root=partCause(missingParts(s,l.product,l.id)[0],l)
     else if(['Zugang fehlt','Wartet auf freien Weg','Personal fehlt','Defekt','Baudock fehlt','Abgase'].includes(l.state)) {
       const kind=l.state==='Personal fehlt'?'staff':press.health<=0?'repair':l.state==='Baudock fehlt'||l.state==='Abgase'?'stop':'road'
-      root=add(l,press,'feed',l.state,kind)
+      const transport=kind==='staff'&&missingLineJob(l)==='Transport'
+      root=add(l,press,transport?'cart':'feed',transport?'Fahrer fehlt':l.state,kind)
     } else if(l.parts>=6&&l.packed&&utilization(bench)>=85) root=add(l,bench,'pack','Packtisch','busy')
+    else if(l.parts>=6&&!l.packed&&sideDemand(s,l,2)&&l.transit&&sideCartRate(s,l)<MONTH*lineAdvance(s,l,s.workers.find(w=>w.serial===l.crew[0]))) {
+      root=add(l,press,'cart','Teilewagen','busy')
+    }
     if(!root) {
       const blockage=blockedWorker(l,0)||blockedWorker(l,2)
       if(blockage) {
@@ -373,13 +377,17 @@ function logFloorWork(s,at) {
     const points=carry?old.points.slice(1-reviewSeconds):[]
     if(carry) points.push(total-old.total)
     rates[id]={product,total,points}
+
+    // Keep the whole history for the chart. Only the suffix after a drive change predicts new orders.
+    if(carry&&old.current!=null&&old.current+1<points.length) rates[id].current=old.current+1
   }
   const live=s.job&&!s.incident&&!s.strike
   for(const [i,o] of activeMachines(s).entries()) {
     record(o,o.service?'Wartung':live?activeStations(s)[i]?.state:'',s.posts[i])
   }
-  record(s.cart,!live?'':s.cart.stopped?'Durchgang blockiert':s.cart.next||s.cart.handoff?'Unterwegs':
-    s.cart.load?'Ausgabe voll':'Wartet auf Teile',s.posts[2])
+  const moving=s.cart.next||s.cart.handoff||s.cart.transit&&s.waiting<bufferLimit(s,'pack')
+  record(s.cart,!live?'':s.cart.stopped?'Durchgang blockiert':moving?'Unterwegs':
+    mainTransit(s)?'Ausgabe voll':'Wartet auf Teile',s.posts[2])
   for(const [i,o] of mainTables(s).entries()) {
     const worker=workers.get(s.posts[i+3])
     record(o,!live?'':!canPack(s)?'Ausgabe voll':!s.waiting?'Wartet auf Teile':
@@ -429,6 +437,7 @@ function validateFloorLog(s) {
   const codes=v=>typeof v==='string'&&v.length<=reviewSeconds&&/^[whbmsiapt]+$/.test(v)
   const rate=v=>v&&Number.isSafeInteger(v.total)&&v.total>=0&&Number.isInteger(v.product)&&!!products[v.product]&&
     !Object.hasOwn(v,'n')&&Array.isArray(v.points)&&v.points.length<=reviewSeconds&&
+    (v.current===undefined||Number.isInteger(v.current)&&v.current>=0&&v.current<=v.points.length)&&
     v.points.every(n=>Number.isSafeInteger(n)&&n>=0)
   const buffer=(v,key)=>v&&(v.product===null?/^(part-|input:)/.test(key):Number.isInteger(v.product)&&!!products[v.product])&&
     Array.isArray(v.samples)&&v.samples.length>0&&v.samples.length<=reviewSeconds&&v.samples.every(n=>Number.isSafeInteger(n)&&n>=0)
@@ -510,7 +519,7 @@ function observeSerialLine(s,h) {
   const trace=(target,places)=>recordFloorScene(s,h,{id:floorKey(s,target),target,kind:'pace',stage:'feed',
     product:s.product,effects:new Map(places)})
   if(a.state==='Ausgabe voll'&&b.state==='Läuft') trace(b,[[a,'back']])
-  else if(b.state==='Wartet auf Teile'&&!b.buffer&&!s.cart.load&&!s.waiting) {
+  else if(b.state==='Wartet auf Teile'&&!b.buffer&&!mainTransit(s)&&!s.waiting) {
     if(a.state==='Läuft') trace(a,[[b,'waiting']])
     if(a.state==='Wartet auf Lager'&&s.stock[s.product]>0) trace('warehouse',[[a,'waiting'],[b,'waiting']])
   }
@@ -630,7 +639,10 @@ function problemPeople(s,r) {
     if(serial!=null) workers.add(serial)
   }
   function occupied(o) {
-    if(o==='cart') worker(s.posts[2])
+    if(o==='cart') {
+      worker(s.posts[2])
+      for(const w of s.workers) if(w.lineId===0&&w.station===2) worker(w.serial)
+    }
     else if(o==='lift') {
       worker(s.posts[6])
       worker(s.posts[7])
@@ -648,7 +660,10 @@ function problemPeople(s,r) {
       if(o.lineId) {
         const line=s.lines.find(l=>l.id===o.lineId)
         worker(line.crew[o.type==='bench'?1:0])
-        if(!line.transit&&!line.parts||o.type==='bench'&&line.packed) worker(line.crew[2])
+        if(r.stage==='cart'||!line.transit&&!line.parts||o.type==='bench'&&line.packed) {
+          worker(line.crew[2])
+          for(const w of s.workers) if(w.lineId===line.id&&w.station===2) worker(w.serial)
+        }
       } else if(isFinisher(o.type)) {
         worker(s.posts[0])
         worker(s.posts[1])
@@ -672,7 +687,8 @@ function problemRates(s,line,main) {
   if(!line) return {capacity:main,steps:stageKeys}
   const [operator,packer]=line.crew.map(n=>s.workers.find(w=>w.serial===n))
   const capacity={feed:operator?MONTH*lineAdvance(s,line,operator):0,pack:packer?MONTH*linePackingRate(s,packer,lineBench(s,line.id)):0}
-  return {capacity,steps:['feed','pack']}
+  capacity.cart=sideCartRate(s,line)
+  return {capacity,steps:['feed','cart','pack']}
 }
 
 function problemReport(s,primary,capacity,steps,line) {

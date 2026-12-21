@@ -135,7 +135,7 @@ function bufferChoice(s,r) {
   if(!s.job||r.line||r.part||s.job.internal||s.remodel||s.incident||s.strike||s.demand<=0||
     !['pack','cart'].includes(r.stage)||!['busy','overload','out'].includes(r.kind)||!r.repeats||
     !s.waiting||s.job.qty<=packedOnLine(s,s.job)||!employee(s,2)) return false
-  if(!activeStations(s).some(p=>p.state==='Ausgabe voll')||!s.cart.load) return false
+  if(!activeStations(s).some(p=>p.state==='Ausgabe voll')||!mainTransit(s)) return false
   const parts=stockForecast(s,s.product)
   if(parts.needed&&!parts.qty||missingParts(s,s.product,0).length) return false
   return true

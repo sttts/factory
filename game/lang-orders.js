@@ -221,6 +221,16 @@ Werk|Plant|Usine|Stabilimento|Planta|工場|工厂
 Werk wechseln|Transfer to plant|Changer d’usine|Cambia stabilimento|Cambiar de planta|工場を異動|调往其他工厂
 Neues Werk|New plant|Nouvelle usine|Nuovo stabilimento|Nueva planta|異動先|目标工厂
 Beruf und Erfahrung bleiben. Der Einsatz beginnt als Springer.|Keeps the same trade and experience. Starts as a floater.|Le métier et l’expérience sont conservés. Arrivée en renfort mobile.|Mansione ed esperienza restano. Inizio come jolly.|Conserva el oficio y la experiencia. Empieza como volante.|職種と経験を引き継ぎ、応援要員として勤務します。|保留工种和经验，以机动岗开始工作。
+Prüfe, ob ein Springer aushelfen kann.|Check whether a floater can help.|Vérifie si un renfort peut aider.|Verifica se può aiutare un jolly.|Mira si alguien de refuerzo puede ayudar.|応援に回れる人がいないか確認しよう。|看看是否有机动人员可以帮忙。
+{0} Wagen ausgelastet|{0} carts fully occupied|{0} chariots tous occupés|{0} carrelli occupati|{0} carros ocupados|台車{0}台がフル稼働|{0}辆推车满负荷
+Teile stauen sich. Die Verpackung wartet.|Parts are piling up. Packing is waiting.|Les pièces s’accumulent. L’emballage attend.|I pezzi si accumulano. L’imballaggio aspetta.|Se acumulan piezas. Embalaje está esperando.|部品が滞留し、梱包が待機中です。|零件堆积，包装工位正在等待。
+Die Fertigung wartet auf freie Wagen.|Production is waiting for a free cart.|La production attend un chariot libre.|La produzione attende un carrello libero.|Producción espera un carro libre.|製造工程は台車が空くのを待っています。|生产线正在等待空推车。
+Lädt ab|Unloading|Décharge|Scarica|Descarga|荷下ろし中|正在卸货
+Feste Linien|Fixed lines|Lignes fixes|Linee fisse|Líneas fijas|固定ライン|固定产线
+Zum Packtisch|To packing|Vers l’emballage|All’imballaggio|Al embalaje|梱包台へ|前往包装台
+Paar|pairs|paires|paia|pares|組|对
+Transportkräfte|Handlers|Manutentionnaires|Trasportatori|Transportistas|運搬担当|搬运工
+{0} Wagen|{0} carts|{0} chariots|{0} carrelli|{0} carros|台車{0}台|{0}辆推车
 Linien|Lines|Lignes|Linee|Líneas|ライン|产线
 Nach der Fahrt|After the trip|Après le trajet|Dopo il viaggio|Tras el viaje|運搬が終わり次第|本趟结束后
 Alle erreichbaren Linien, auch künftige.|All reachable lines, including future ones.|Toutes les lignes accessibles, même à venir.|Tutte le linee raggiungibili, anche future.|Todas las líneas accesibles, incluidas las futuras.|今後増えるラインも含め、行ける場所すべて。|所有能到达的产线，包括新建产线。

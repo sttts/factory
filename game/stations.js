@@ -114,7 +114,8 @@ function stationFlow(s,d,win) {
   const cost=part?'<span class="station-stock"><b>'+unitMark(part[4])+' / Stück</b></span>':''
   const incoming=feed?stationStock(feed.name,feed.qty,feed.limit):cost
   const outgoing=stationStock(exit.name,exit.qty,exit.limit)
-  const center=d.cart?stationStock('Ladung',s.cart.load,6):input?cost:''
+  const handlers=lineDrivers(s,d.line?.id||0)
+  const center=d.cart?stationStock('Ladung',driverLoad(s,employee(s,2))||s.cart.load,6):input?cost:''
   const dest=d.line?.id||0
   const from=node.from.filter(n=>!n.id.startsWith('stock:')||needsBlank(s,product,dest))
   const to=node.to
@@ -146,17 +147,22 @@ function stationFlow(s,d,win) {
   win.stationStops=new Map()
   const card=n=>{
     win.stationStops.set(n.id,n)
-    const note=n.note?'<small>'+n.note+'</small>':''
+    const hint=n.machine===s.cart&&n!==node&&handlers.length!==1?driverCount(s,0,handlers):n.note
+    const note=hint?'<small>'+hint+'</small>':''
     const image='<canvas aria-hidden="true" data-stop="'+n.id+'"></canvas><span>'+n.name+note+'</span>'
     if(n===node) return '<div class="stop">'+image+'</div>'
     const action=n.action||(n.id.startsWith('stock:')?'supplyFor:'+product:
       'stationRoute:'+(n.machine===s.cart?'cart':n.machine?machineKey(n.machine):'dispatch'))
     return '<button class="stop" data-action="'+action+'">'+image+'</button>'
   }
+
+  // The graph is the selected trolley. Other drivers have separate cargo meters below it.
+  const others=d.cart?handlers.filter(w=>w.serial!==s.posts[2]):[]
+  const fleet=others.length?driverRows(s,0,null,others):d.line?row('Transport',driverCount(s,d.line.id,handlers)):''
   if(target!==o) Object.assign(node,{machine:o,name:d.name})
   return '<section class="drum-sheet station-flow"><div class="drum-graph">'+
     drumColumn(from.map(card),'Eingang','in',incoming)+drumColumn([card(node)],'Jetzt','here',center)+
-    drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'+stationHistory(s,d,win,feed,exit)
+    drumColumn(to.map(card),'Ausgabe','out',outgoing)+'</div></section>'+fleet+stationHistory(s,d,win,feed,exit)
 }
 
 // A loose machine, a dormant cell and a branch with a shared crew have no individual vacancy.
@@ -175,6 +181,7 @@ function stationRole(s,o,crew) {
 // The display follows the flow of parts. The simulation indexes the two operators before the runner.
 const crewOrder=['Fertigung','Transport','Verpackung']
 function servedLines(s,w,lines=s.lines) {
+  if(shiftTrade(w)==='Transport') return shiftLines(s).filter(l=>coversLine(w,l.id,l.product)).map(l=>l.id)
   const ids=lines.filter(l=>l.crew.includes(w.serial)).map(l=>l.id)
   if(s.posts.includes(w.serial)||w.department||maps.get(s)?.relief?.has(w.serial)) ids.unshift(0)
   return ids
@@ -194,22 +201,54 @@ function crewStation(s,d,job) {
   const choices=bench?mainTables(s):activeMachines(s).filter(o=>!o.removed)
   return choices.find(o=>stationRole(s,o).vacant)||choices[0]
 }
+
+// The route portrait shows coverage. The per-person rows show where each trolley actually is.
+function driverFaces(s,drivers) {
+  return '<span class="driver-faces">'+drivers.slice(0,2).map(w=>personnelFace(w,s)).join('')+
+    (drivers.length>2?'<b>+'+(drivers.length-2)+'</b>':'')+'</span>'
+}
+function driverCount(s,id,drivers=lineDrivers(s,id)) {
+  if(!drivers.length) return '⚠ '+tr('Transport')+' · '+tr('Unbesetzt')
+  const count=drivers.filter(w=>w.lineId===id||!id&&!w.lineId&&w.post===2).length
+  return count===1?'1 '+tr('Wagen'):tr(count+' Wagen')
+}
+function driverRows(s,id,selected,drivers=lineDrivers(s,id)) {
+  if(!drivers.length) return group(button('Personaleinsatz','staffFor:Transport'),button('Bewerbungen','panel:hire'))
+  const buttons=selected!=null
+  const tag=buttons?'button':'div'
+  return '<div class="driver-rows">'+drivers.map(w=>{
+    const qty=driverLoad(s,w)
+    const here=(w.lineId??0)===id
+    const trip=here?driverTask(s,w):lineLabel(w.lineId||0)+' · '+driverTask(s,w)
+    const control=buttons?' data-action="stationCrew:'+w.serial+'" aria-pressed="'+(selected===w.serial)+'"':''
+    const meter='<span class="driver-load">'+qty+' / 6 '+tr('Paar')+'<span>'+
+      Array.from({length:6},(_,i)=>'<i'+(i<qty?' class="full"':'')+'></i>').join('')+'</span></span>'
+    return '<'+tag+control+'>'+personnelFace(w,s)+'<span><b>'+properName(w.name)+'</b><br>'+trip+'</span>'+meter+
+      (buttons?(selected===w.serial?'▾':'▸'):'')+'</'+tag+'>'
+  }).join('')+'</div>'
+}
 function stationTeam(s,d,win) {
   if(!d.line&&(!d.main||d.part)) return {current:d.crew,station:d.o,tiles:''}
   const posts=crewOrder.map(job=>{
     const o=crewStation(s,d,job)
     if(!o) return
-    const slot=o===d.o?d.crew:operatorSlot(s,o,d.line)
+    const slot=o===d.o?{...d.crew}:operatorSlot(s,o,d.line)
+    const drivers=job==='Transport'?lineDrivers(s,d.line?.id||0):[]
+    if(drivers.length) {
+      slot.worker=drivers.find(w=>w.serial===win?.crewDriver)||drivers.find(w=>w===slot.worker)||drivers[0]
+      if(slot.status!=='Zugang fehlt') slot.status=['smoke','talk'].includes(slot.worker.agent?.activity)?'Pause':''
+    }
     const lines=slot.worker?servedLines(s,slot.worker):[]
     const shared=lines.some(id=>id!==(d.line?.id||0))
-    return {station:o,current:slot,shared,lines}
+    return {station:o,current:slot,shared,lines,drivers}
   }).filter(Boolean)
   const selected=posts.find(p=>p.current.job===win?.crewTrade)||posts.find(p=>p.station===d.o)
   const tiles=posts.map(p=>{
     const {job,worker}=p.current
-    const label=worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):'Unbesetzt'
+    const many=p.drivers.length>1
+    const label=many?p.drivers.length+' '+tr('Transportkräfte'):worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):'Unbesetzt'
     return '<button data-action="stationCrew:'+job+'" aria-pressed="'+(p===selected)+'"><strong>'+job+'</strong>'+
-      crewPortrait(worker,p.shared)+'<span>'+label+'</span></button>'
+      (many?driverFaces(s,p.drivers):crewPortrait(worker,p.shared))+'<span>'+label+'</span></button>'
   }).join('')
   return {...selected,tiles:'<nav class="station-team">'+tiles+'</nav>'}
 }
@@ -228,13 +267,15 @@ function machineHeading(s,d,win,quote) {
   // When the nameplate already explains the vacancy, give the next action to this exact post.
   const staffTab=win?.stationTab==='staff'&&(d.cause==='staff'||role.vacant)
   const label=status==='Bedienung unterwegs'&&packerTravelling(s,d.o,d.crew,d.line)?'Packkraft unterwegs':stationStatusLabel(status)
+  const driver=d.cart&&employee(s,2)
+  const heading=driver?'<span class="cart-rider">'+personnelFace(driver,s)+properName(driver.name)+'</span>':quote?retrofitHeading(quote):tr(name)
   const stop=role.vacant&&status==='Unbesetzt'?role.stop:label
   const action=staffTab?'<b>'+[stop,timing].filter(Boolean).join(' · ')+'</b>':
     role.vacant&&d.cause==='staff'?staffingAction(s,d.crew.job,''):
-    '<b>'+[label,reason,timing].filter(Boolean).join(' · ')+'</b>'+stationAction(s,d)
+    '<b>'+(driver&&(status==='Unterwegs'||driver.lineId)?driverNow(s,driver):[label,reason,timing].filter(Boolean).join(' · '))+'</b>'+stationAction(s,d)
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
-    '<div><strong translate="no">'+(quote?retrofitHeading(quote):tr(name))+'</strong>'+productLink+role.label+'</div></div>'+
+    '<div><strong translate="no">'+heading+'</strong>'+productLink+role.label+'</div></div>'+
     stationGauges(s,d)+
     '<div class="station-state" data-level="'+level+'">'+action+back+'</div></section>'
 }
@@ -308,7 +349,7 @@ function vacancySheet(s,d,station,job) {
   return (impact?paragraph(impact):'')+advert+group(button('Personal versetzen','staffFor:'+job),button('Bedienplatz zeigen','stationSpot'))
 }
 function stationStaffSheet(s,d,win) {
-  const {station,current,tiles,lines,shared}=stationTeam(s,d,win)
+  const {station,current,tiles,lines,shared,drivers}=stationTeam(s,d,win)
   const {worker:w,job,status}=current
   const where=shared?lines.map(lineLabel).join(', ')+' · '+tr(stationJobName(s,station,d.line)):postDescription(s,station,d.line)
   const place='<small class="crew-place" translate="no">'+where+'</small>'
@@ -326,7 +367,8 @@ function stationStaffSheet(s,d,win) {
   const load=[s.hours>8?'Überstunden':'',airSymptoms(air),job==='Fertigung'&&drive.speed>1?'160 %':''].filter(Boolean)
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
   const identity='<div class="station-person">'+(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'
-  return tiles+identity+place+stationBreakdown(s,{...d,crew:current},'staff')+role+
+  const riders=drivers?.length>1?driverRows(s,d.line?.id||0,w.serial,drivers):''
+  return tiles+riders+identity+place+stationBreakdown(s,{...d,crew:current},'staff')+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
     (mismatch?row('Fehlt',job):'')+
     row('Stimmung',rapport(s,w).mood+' %')+
@@ -379,12 +421,13 @@ function tablePanel(s,o) {
 function cartPanel(s,d) {
   const driver=employee(s,2)
   const trip=personalCart(driver)&&driver.lineId
-  return comparisonSummary(s)+
+  const drivers=lineDrivers(s)
+  return comparisonSummary(s)+(!drivers.length?driverRows(s,0):'')+
     (s.cart.stopped?paragraph('„'+workerRemark(s,driver||s.workers[0])+'“'):'')+
     row('Wartezeit',Math.floor(motionSeconds(s.cart.waits))+' s')+
-    paragraph(trip?lineLabel(trip)+' · '+tr(driver.agent.task):!driver?'Fahrer fehlt':
+    (drivers.length>1?'':paragraph(trip?lineLabel(trip)+' · '+tr(driver.agent.task):!driver?'Fahrer fehlt':
       s.cart.stopped?'Der Durchgang ist blockiert.':s.cart.handoff?'Teile am Packtisch abladen':
-      s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung')+
+      s.cart.load?'Unterwegs zum Packtisch':'Unterwegs zur Fertigung'))+
     group(d.status!=='Durchgang blockiert'&&canAddDoor(s)&&s.talks?button('Durchgang planen','compareDoor',!!s.remodel):'',
       button('Durchgang · '+mark(DOOR_COST),'construct:door',s.money<DOOR_COST||s.doors.size===doors.length),
       button('Pausenbank · 12 M','construct:seat',s.money<12),link('Pausen regeln','shift'))
@@ -438,7 +481,10 @@ function stationCommand(s,win,command,arg) {
     win.stationTab=arg
     win.querySelector('.content').scrollTop=0
   } else if(command==='stationCrew') {
-    win.crewTrade=arg
+    if(/^\d+$/.test(arg)) {
+      win.crewTrade='Transport'
+      win.crewDriver=+arg
+    } else win.crewTrade=arg
   } else if(command==='stationBuffer') win.stockSide=arg
   else if(command==='stationSpot') {
     const [x,y]=slot.spot

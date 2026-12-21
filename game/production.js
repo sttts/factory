@@ -135,7 +135,7 @@ function bindFinisher(s) {
 function startStations(s,changed) {
   delete s.setup
   delete s.finishRun
-  if(s.cart.pickup) s.cart.pickup=0
+  resetCartPickups(s)
   if(usesFoundingLine(s)) {
     prepareTool(s,s.presses[0])
     for(const p of s.presses) {
@@ -369,7 +369,7 @@ function upstreamWork(s,id) {
   if(id==='feed') return queueStock(s,'feed')
   const waiting=queueStock(s,'cart')+(finishingLine(s)?activeStations(s)[0].buffer:0)
   if(id==='cart') return waiting
-  if(id==='pack') return waiting+s.cart.load+s.waiting
+  if(id==='pack') return waiting+mainTransit(s)+s.waiting
   return Math.max(...activeStations(s).map(p=>p.made))-s.delivered-s.lift.load
 }
 // The order point is independent of the installed limit. Keep a complete pickup possible.
@@ -471,9 +471,12 @@ function partsTarget(s,type) {
 
 // Smooth actual running time, independent of production speed, over twelve game days.
 function sampleUsage(machine,working,dt) {
+  sampleOccupancy(machine,working?1:0,dt)
+}
+function sampleOccupancy(machine,share,dt) {
   const elapsed=Math.min(12,(machine.observed||0)+dt)
   machine.observed=elapsed
-  machine.usage=(machine.usage||0)+((working?1:0)-(machine.usage||0))*dt/elapsed
+  machine.usage=(machine.usage||0)+(share-(machine.usage||0))*dt/elapsed
 }
 function utilization(o) { return Math.round((o.usage||0)*100) }
 function sampleProduction(s,dt) {
@@ -481,7 +484,16 @@ function sampleProduction(s,dt) {
   if(s.finishRun) for(const p of s.presses) sampleUsage(p,false,dt)
   for(const p of activeStations(s)) sampleUsage(p,!p.removed&&p.state==='Läuft'&&!p.service,dt)
   const open=s.job&&!s.incident&&!s.strike
-  sampleUsage(gauge.cart,open&&(s.cart.next||s.cart.handoff)&&s.posts[2]!==null,dt)
+
+  // Two carts with one working are at half capacity. Ignore trips for other lines.
+  const driver=employee(s,2)
+  let carts=driver&&!driver.lineId?1:0
+  let moving=carts&&(s.cart.next||s.cart.handoff)?1:0
+  for(const w of mapOf(s).handlers||[]) if(w.lineId===0&&w.post<0&&personalCart(w)) {
+    carts++
+    if(w.handoff||!atStation(w.agent)) moving++
+  }
+  sampleOccupancy(gauge.cart,open&&carts?moving/carts:0,dt)
   const packing=open&&s.waiting&&s.packSpeed>0&&canPack(s)
   sampleUsage(gauge.pack,packing,dt)
   for(let i=1;i<=2;i++) {
@@ -512,13 +524,14 @@ const idleTasks={
 function hasWork(s,w,machine) {
   const a=w.agent
   if(evacuation(s)||!w.onDuty) return true
+  if(w.lineId===0&&w.station===2) return !!(driverLoad(s,w)||w.pickup)
   if(!w.lineId&&w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
   if(w.post===7) return !!(s.lift.progress||s.lift.load||s.atLift>=6)
   if(!atStation(a)||a.cargo||['smoke','talk','cartons','fetch','unload','supply','assist'].includes(a.activity)) return true
   if(machine) return machine.service>0||machine.state==='Läuft'||machine.status==='Läuft'
   if(w.lineId) {
     const l=s.lines.find(line=>line.id===w.lineId)
-    return w.station===1?l.packed>0:!!(l.transit||l.parts>=4)
+    return w.station===1?l.packed>0:!!(driverLoad(s,w)||l.parts>=4)
   }
   switch(a.activity) {
     case 'receive':return !!s.purchase
