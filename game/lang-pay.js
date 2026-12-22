@@ -1,6 +1,12 @@
 'use strict'
 
 registerLocale(`
+Vereinbart|Agreed pay|Salaire convenu|Paga concordata|Sueldo acordado|合意額|议定工资
+Stimmung nach {0} Monaten|Morale after {0} months|Moral après {0} mois|Morale dopo {0} mesi|Ánimo tras {0} meses|{0}か月後の士気|{0} 个月后士气
+Stimmung ab Eintritt|Morale from day one|Moral dès l’embauche|Morale dal primo giorno|Ánimo desde el primer día|入社時からの士気|入职时士气
+Stimmung unverändert|Morale unchanged|Moral inchangé|Morale invariato|Ánimo sin cambios|士気に影響なし|士气不变
+Stimmung durch niedrigen Lohn|Morale from low pay|Effet du bas salaire sur le moral|Morale per la paga bassa|Ánimo por el sueldo bajo|低賃金による士気低下|低工资对士气的影响
+Die Probezeit ist vorbei. Gilt das auch für meinen Probelohn?|My trial period’s over. Is my trial pay over too?|Ma période d’essai est finie. Et mon salaire d’essai ?|Il periodo di prova è finito. E la paga di prova?|Ya terminó mi periodo de prueba. ¿Y mi sueldo de prueba?|試用期間は終わりました。試用給もそろそろ終わりませんか？|试用期过了，试用期工资是不是也该结束了？
 Ausschreibungen · {0}|Job postings · {0}|Offres d’emploi · {0}|Annunci di lavoro · {0}|Ofertas de empleo · {0}|求人 · {0}|招聘 · {0}
 Ausschreibung zurückziehen|Withdraw posting|Retirer l’offre|Ritira l’annuncio|Retirar oferta|募集を取り下げる|撤销招聘
 Beruf|Occupation|Métier|Mansione|Puesto|職種|工种

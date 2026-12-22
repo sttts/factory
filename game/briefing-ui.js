@@ -190,9 +190,11 @@ function payHelp(s,w,action) {
 // Both the personnel file and the visitor use the same amounts, preview and explicit approval.
 function personalPayPanel(s,w,win,t) {
   const current=monthlyWage(s,w),usual=usualWage(s,w)
+  const loss=payMoodLoss(s,w)
   const level=amount=>Math.round(amount*100/usual)+' %'
   const facts=row('Aktueller Monatslohn',unitMark(current)+' · '+level(current))+
     row('Üblicher Monatslohn',unitMark(usual)+' · 100 %')+
+    (loss?row('Stimmung durch niedrigen Lohn','<span class="loss">−'+loss+'</span>'):'')+
     (t?.peer?row(properName(t.peer.name),unitMark(monthlyWage(s,t.peer))+' / Monat'):'')
   const quote=win?.raiseQuote
   let body=''
@@ -339,7 +341,7 @@ function briefingPanel(s,win) {
   const quip=beat=>floorLine(s,v,t,beat)
   if(decisionDesk.classList.contains('show-floor')) return row('Engpass',root.reason)+group(officeChoice('Zurück','back'))
   if(v.phase==='talk'&&personalVisit(v)) {
-    const quote=payReasons[t.cause]||lines[mood<42?2:voice%2]
+    const quote=payReasons[t.cause]||t.cause==='market'&&trialPayRemark(s,w)||lines[mood<42?2:voice%2]
     return header+say(quote)+demandPanel(s,t,w,win)
   }
   if(v.phase==='talk'&&!t) return header+say(pastProblem)+officeChoice('Was schlägst du vor?','advice')

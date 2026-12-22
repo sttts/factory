@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import found_company, press
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -54,7 +54,10 @@ def check_application(browser):
         assert 'Helgas Monatslohn' in summary.inner_text() and '13,5' in summary.inner_text()
         assert 'Max’ Monatslohn' in letters.nth(1).inner_text()
         assert '100 %' not in offer.text_content() and '29,50' not in offer.inner_text()
-        summary.scroll_into_view_if_needed()
+
+        # Scroll the current summary synchronously. A refresh can detach it during Playwright's stability wait.
+        page.mouse.move(1, 1)
+        summary.evaluate("el=>el.scrollIntoView({block:'nearest'})")
         box = summary.bounding_box()
         summary.hover()
         bubble.locator('.hire-costs').wait_for()
@@ -92,7 +95,82 @@ def check_application(browser):
         assert '11,5' in summary.inner_text() and '29,00' in costs.text_content()
         letters.first.locator('[data-action="hire:0"]').click()
         assert js("payroll(state)===29 && state.workers.at(-1).name==='Helga Kurz'")
+        check_negotiation(page, touch=False)
         assert not errors, errors[:2]
+
+
+def check_negotiation(page, *, touch):
+    js = page.evaluate
+    width = 320 if touch else 1366
+    page.set_viewport_size({'width': width, 'height': 640 if touch else 768})
+
+    def capture(name):
+        if '--capture' in sys.argv and page.context.browser.browser_type.name == 'chromium':
+            page.screenshot(path=Path(__file__).resolve().parents[1] / 'dist' / f'pay-{name}-{width}.png')
+
+    # Give the rest of the crew market pay so there is just one genuine request.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        Object.assign(s,{month:2,time:2*MONTH,seed:1000})
+        for(const w of s.workers) w.wage=startingWage(w.ability)
+        Object.assign(s.applicants[0],{ability:4,wage:4,job:'Fertigung'})
+        updateUI(true)
+        openPanel('hire')
+    }""")
+    press(page.locator('#win-hire [data-fold=spontaneous] > summary'), touch=touch)
+    letter = page.locator('#win-hire .letter').first
+    terms = letter.locator('.counter-terms')
+    before = js('serialize(state)')
+    codes = ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de')
+    for code in codes:
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        assert terms.is_visible() and terms.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+        assert js('tr(unitMark(3.50))') in terms.text_content() and '−4' in terms.text_content(), code
+        assert ('Stimmung nach 6 Monaten' in terms.inner_text()) == (code == 'de'), code
+    assert js('serialize(state)') == before
+    letter.evaluate("el=>el.scrollIntoView({block:'nearest'})")
+    capture('offer')
+    press(letter.locator('[data-action="counter:0"]'), touch=touch)
+    assert 'Vereinbart' in terms.inner_text() and '−4' in terms.inner_text()
+    press(letter.locator('[data-action="hire:0"]'), touch=touch)
+    assert js('state.workers.at(-1).negotiated && state.workers.at(-1).wage===3.5')
+
+    # The visit keeps its original speaker, quoted wage and morale after saving and resuming.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state
+        for(let i=0;i<6;i++) {s.time+=MONTH;monthEnd(s)}
+        tick(s)
+        const t=staffDemand(s)
+        if(t?.cause!=='market'||t.speaker!==s.workers.at(-1).serial) throw Error('Wrong pay request')
+        s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:t.key,phase:'knock',start:s.time,serial:t.speaker}}
+        updateUI(true)
+    }""")
+    office = page.locator('#win-briefing')
+    press(office.locator('[data-action="briefing:admit"]'), touch=touch)
+    assert js("saveLocal('resume')")
+    page.reload(timeout=30000)
+    page.wait_for_function('hasControl')
+    pay = office.locator('.personal-pay')
+    for code in codes:
+        js('code=>{languageChoice=code;updateLanguage()}', code)
+        quote = office.locator('.briefing-quote').inner_text()
+        assert js('tr(trialPayRemark(state,state.workers.at(-1)))') in quote, (code, quote)
+        assert ('Probelohn' in quote) == (code == 'de'), code
+        assert ('Stimmung durch niedrigen Lohn' in pay.inner_text()) == (code == 'de'), code
+        assert '−4' in pay.inner_text() and pay.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
+    assert pay.evaluate("""el=>{
+        const area=el.closest('.content').getBoundingClientRect()
+        return [...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().bottom<=area.bottom+1)
+    }""")
+    capture('visit')
+    press(pay.locator('[data-action="briefing:raise"]'), touch=touch)
+    press(pay.locator('[data-action="grantRaise"]'), touch=touch)
+    assert js("""()=>{
+        const w=state.workers.at(-1)
+        return monthlyWage(state,w)===4 && !payMoodLoss(state,w) && !trialPayRemark(state,w)
+    }""")
 
 
 def check_postings(page):
@@ -413,6 +491,7 @@ def check(engine):
         assert page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count() == 1
         check_postings(page)
         check_inbox(page)
+        check_negotiation(page, touch=True)
         assert not errors, errors
         print(engine.name, 'pay preview, cancellation, agreement, binding minimum, hiring and seven layouts OK', flush=True)
 

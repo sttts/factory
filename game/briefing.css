@@ -22,6 +22,7 @@
 .personal-pay .raise-title+.group small { font-size:.92em; font-weight:500 }
 .personal-pay { overflow-wrap:anywhere; margin-block:8px }
 .personal-pay .row { font-size:14px; gap:8px }
+.personal-pay .loss,.counter-terms .loss { color:#a12718 }
 .personal-pay .group button { min-height:44px }
 #win-crew .notice-date { color:#a32e19 }
 #decisionDesk .briefing-speaker>div:first-of-type { flex:1; container-type:inline-size }
@@ -92,6 +93,10 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
   #win-briefing .row { font-size:13px }
   #briefingShelf #win-briefing .briefing-mood span:first-child { display:none }
   #briefingShelf #win-briefing .group { flex-basis:100% }
+}
+/* Keep the pay choices below the wage comparison in sight, with room for the office above. */
+@media (max-width:760px) and (min-height:568px) {
+  #decisionDesk.show-site #win-briefing:has(.personal-pay) { max-height:min(70dvh,100dvh - 185px) }
 }
 @media (max-width:365px) {
   .personal-pay .raise-title+.group { gap:3px }

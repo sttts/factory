@@ -261,12 +261,13 @@ function withdrawAdvert(s,job) {
   }
 }
 
+const counterWage=wage=>wage-.5
 function counterOffer(s,index) {
   const w=s.applicants[index]
   if (!w||w.negotiated) return
   w.negotiated=true
   if (random(s)>.36) {
-    w.wage-=.5
+    w.wage=counterWage(w.wage)
     announce(s,w.name+' akzeptiert den niedrigeren Lohn.','success','hire')
   } else {
     s.applicants.splice(index,1)

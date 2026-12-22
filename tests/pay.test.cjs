@@ -2,6 +2,88 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('a negotiated starting wage affects personal morale after six months on the job, including after reload',()=>{
+  const {losses,remarks,demand,raised}=model(`
+    let s=startShift()
+    s.month=2
+    s.time=2*MONTH
+    for(const w of s.workers) w.wage=startingWage(w.ability)
+    Object.assign(s.applicants[0],{ability:4,wage:4,job:'Fertigung'})
+    s.seed=1000
+    const before=serialize(s),preview=counterTerms(s,s.applicants[0])
+    if(before!==serialize(s)||!preview.includes('3,50 M')||!preview.includes('−4')) throw Error(preview)
+    negotiatePay(s,0)
+    s=deserialize(serialize(s))
+    if(!hire(s,0)) throw Error('hire')
+
+    // Compare the same person with a full starting wage before and at the first review.
+    const losses=[],remarks=[]
+    for(let i=0;i<6;i++) {
+      s.time+=MONTH
+      monthEnd(s)
+      s=deserialize(serialize(s))
+      const w=s.workers.at(-1)
+      losses.push(workerMood(s,{...w,wage:4})-workerMood(s,w))
+      remarks.push(!!trialPayRemark(s,w))
+    }
+    tick(s)
+    const w=s.workers.at(-1),ask=staffDemand(s)
+    const team=s.mood
+    const demand=[monthlyWage(s,w),ask?.cause,ask?.speaker===w.serial,workerRemark(s,w)===trialPayRemark(s,w)]
+    grantRaise(s,w,raiseQuote(s,w,'raise'))
+    const raised=[monthlyWage(s,w),payMoodLoss(s,w),!!trialPayRemark(s,w),!staffDemand(s),s.mood===team]
+    ;({losses,remarks,demand,raised})
+  `,['pay-ui'])
+  assert.deepEqual([...losses],[0,0,0,0,0,4])
+  assert.deepEqual([...remarks],[false,false,false,false,false,true])
+  assert.deepEqual([...demand],[3.5,'market',true,true])
+  assert.deepEqual([...raised],[4,0,false,true,true])
+})
+
+test('counteroffers use actual rounded pay and distinguish immediate, delayed and absent losses',()=>{
+  const results=model(`
+    const results=[]
+    for(const [ability,wage,hours] of [[4,85,8],[2,115,10],[4,130,8]]) {
+      const s=startShift(),w=s.applicants[0]
+      Object.assign(s,{wage,hours,seed:1000})
+      Object.assign(w,{ability,wage:startingWage(ability)})
+      results.push(counterTerms(s,w).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim())
+      negotiatePay(s,0)
+      hire(s,0)
+      results.push(monthlyWage(s,w),payMoodLoss(s,w))
+      s.month+=6
+      results.push(payMoodLoss(s,w))
+    }
+    results
+  `,['pay-ui'])
+  assert.deepEqual([...results],[
+    'Gegenangebot 2,98 M Stimmung ab Eintritt −5 → −8',2.98,8,8,
+    'Gegenangebot 3,80 M Stimmung nach 6 Monaten −1',3.80,0,1,
+    'Gegenangebot 4,55 M Stimmung unverändert',4.55,0,0
+  ])
+})
+
+test('a pay gap alone does not imply a counteroffer, especially after training, transfers or a raise',()=>{
+  const flags=model(`
+    const s=startShift(),w=s.applicants[0]
+    s.seed=1
+    negotiatePay(s,0)
+    const result=[!s.applicants.includes(w)]
+    s.seed=1000
+    negotiatePay(s,0)
+    hire(s,0)
+    s.month=8
+    const hiree=s.workers.at(-1)
+    result.push(!!trialPayRemark(s,hiree),!trialPayRemark(s,s.workers[0]))
+    for(const change of [{negotiated:false},{ability:hiree.ability+1},{qualification:hiree.job},{lastRaise:{month:6}}])
+      result.push(!trialPayRemark(s,{...hiree,...change}))
+    s.wage=85
+    result.push(!trialPayRemark(s,hiree))
+    result
+  `)
+  assert.ok(flags.every(Boolean))
+})
+
 test('a free preview preserves legacy levels, the payroll, personal agreements and the ledger',()=>{
   const results=model(`
     const amounts=[]

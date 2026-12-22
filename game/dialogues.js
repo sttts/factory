@@ -659,6 +659,13 @@ function tradeMemory(s,w) {
   if(story===21&&s.deliveries>0) return 'Ich frage beim Kunden lieber gleich nach. Auf die Reklamation habe ich früher schon gewartet.'
 }
 
+// Only an unchanged counteroffer can still be described as starting pay.
+function trialPayRemark(s,w) {
+  if(w.negotiated&&!w.notice&&!w.lastRaise&&!w.qualification&&!w.advancement&&s.wage>=100&&
+     w.wage===counterWage(startingWage(w.ability))&&payMoodLoss(s,w))
+    return 'Die Probezeit ist vorbei. Gilt das auch für meinen Probelohn?'
+}
+
 // A remark in a dossier should tell the player something about this person, on this shift.
 function workerRemark(s,w) {
   if(w.sick) return 'Den Krankenschein habe ich abgegeben. Den Husten behalte ich wohl noch ein paar Tage.'
@@ -680,7 +687,7 @@ function workerRemark(s,w) {
   if(s.fumes>35) return 'Wenn ich die Uhr am anderen Ende der Halle wieder erkennen kann, sage ich Ihnen, wie spät es ist.'
   if(w.department) return 'Meine Abteilung liefert '+departments[w.department.type][3]+'. Ich habe jede einzelne Kiste im Blick.'
   if(w.onDuty===false) return 'Wenn es um die nächste Schicht geht, hinterlassen Sie bitte eine Nachricht beim Pförtner.'
-  return ['Das Werkzeug lege ich immer an dieselbe Stelle. Leider weiß das Werkzeug das nicht.',
+  return trialPayRemark(s,w)||['Das Werkzeug lege ich immer an dieselbe Stelle. Leider weiß das Werkzeug das nicht.',
     'Ich kenne jetzt '+Math.max(0,s.workers.length-1)+' Leute hier. Die meisten sogar beim Vornamen.',
     'Die Stechuhr geht vor. Meine Pause übrigens auch.',
     'Die letzte Inventur hat genau einen Bleistift gekostet. Der fehlt jetzt in der Inventur.',

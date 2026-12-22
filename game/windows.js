@@ -938,7 +938,7 @@ function applicationGroups(s,current,full,source) {
       personnelFace(w)+'<b>'+properName(w.name)+'</b> '+staffStars(w,'candidateFile')+'<br>'+w.job+' · '+traits[w.trait]+applicationNote(w)+paragraph(body)+
       (w.advertised?'<div class="reply-time" data-level="opportunity" data-month="'+w.joined+'">Antwortfrist</div>':'')+
       applicationPay(s,w,full?null:current)+
-      interviewPanel(w)+
+      interviewPanel(w)+counterTerms(s,w)+
       group(button('Absage','reject:'+i),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Einstellen','hire:'+i,full))+'</div>'
 
     // A reply to a posted job remains a reply after the advert itself expires.
