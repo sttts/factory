@@ -599,24 +599,66 @@ function automaticFollowUp(s,quoteSales=false) {
   if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
   const order=automaticOrder(s,s.product)
   const estimate=orderCost(s.job?{...s,orderQueue:[order]}:s,order)
-  return checkAutomaticSale(s,order,estimate,quoteSales)
+  const next=checkAutomaticSale(s,order,estimate,quoteSales)
+  if(!next.issue||s.job||order.spot||estimate.plan.track) return next
+
+  // Only bridge a real shipment. Older companies can retain the invoice without a settlement history.
+  if(!s.accounts.length&&!s.settlements.rows.length&&!s.lastBill) return next
+  const spot={...marketLot(s,s.product),routeLine:0}
+  if(spot.qty>=order.qty) return next
+
+  // A manual buyer may have supplied exactly the smaller lot suggested by pendingPurchase.
+  if(!next.cashGap) {
+    if(s.autoBuy||!estimate.plan.buy||supervision(s,0,'buying')) return next
+    const preview={...s,autoBuy:true}
+    if(!checkAutomaticSale(preview,order,orderCost(preview,order)).cashGap) return next
+  }
+
+  // A short cash sale cannot count on a new supplier quota. Paid stock is already excluded from buy.
+  const alternative=orderCost(s,spot)
+  const {plan,net}=alternative
+  if(plan.track!==0||plan.buy>s.available[s.product]) return next
+  const sale=checkAutomaticSale(s,spot,alternative)
+  if(sale.issue) return next
+
+  // Charge the idle line through pickup. If a customer will pay first, prefer waiting to a loss at the slower measured pace.
+  const canWait=plan.range&&s.accounts.some(a=>a.amount>0&&a.month<=plan.payment)
+  const pickup=canWait?plan.range[1]:plan.load
+  const extra=Math.max(0,pickup-s.time-plan.days)
+  const lines=1+s.lines.filter(l=>l.remaining).length
+  const overhead=(payroll(s)+costOfEnergy(s))*extra/(MONTH*lines)
+  return bankAmount(net-overhead)>0?sale:next
 }
 
-// A side gate can start independently, but it shares the till and the paid stock of all signed lots.
+// All lines share the till and the paid stock of signed lots. An invoice is cash only on collection.
+function automaticFunding(s,order,{plan,transport,upkeep}) {
+  const id=order.product
+  const materials=purchaseBudget(s).committed+openingInputs(s,id,plan)
+  const cost={plan,transport,upkeep,materials}
+  let projected=s,firstPurchase=Infinity
+  if(!s.job&&!plan.track&&s.accounts.length&&plan.buy) {
+    // If the current truck or sold-out supplier blocks buying, monthEnd runs before the next purchase.
+    if(s.purchase?.arrives>=(s.month+1)*MONTH||!s.available[id]) {
+      const later=blankCost(s,id,plan.buy,100,plan.vendor)
+      projected={...s,liabilities:bankAmount((s.liabilities||0)+later)}
+      cost.materials=bankAmount(materials-later)
+    } else if(plan.buy===order.qty&&!supervision(s,0,'buying')) {
+      // With no paid inputs, replenishment needs room for at least one blank above the operating reserve.
+      firstPurchase=bankAmount(s.money-buyingReserve(s)-blankCost(s,id,1))
+    }
+  }
+  const minimum=Math.min(firstPurchase,runway(projected,order,cost).minimum)
+  return {projected,cost,minimum}
+}
+
 function checkAutomaticSale(s,order,estimate,quoteSales=false) {
   let issue=dockMissing(s,order.product)?'Baudock fehlt':salesIssue(estimate)
-
-  // Fund a reservation alongside existing commitments without spending an unbilled sale.
   let cashGap=0,shortfall=0
-  if(!issue&&(estimate.plan.track||s.job||!s.accounts.length)) {
-    const {plan,transport,upkeep}=estimate
-    const committed=purchaseBudget(s).committed
-    const materials=committed+openingInputs(s,order.product,plan)
-    const cost={plan,transport,upkeep,materials}
-    const low=runway(s,order,cost).minimum
-    if(low<0) {
-      cashGap=-low
-      if(quoteSales) shortfall=salesToCover(s,order,cost,cashGap)
+  if(!issue) {
+    const {projected,cost,minimum}=automaticFunding(s,order,estimate)
+    if(minimum<0) {
+      cashGap=-minimum
+      if(quoteSales) shortfall=salesToCover(projected,order,cost,cashGap)
       issue='Vorfinanzierung fehlt'
     }
   }

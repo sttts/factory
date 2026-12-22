@@ -17,10 +17,12 @@ function scopeLabel(scope) {
   return scope?.lines?laneTags(scope.lines):scope?tr(products[scope.product].name):tr('Springer')
 }
 function staffPlacement(s,w) {
-  if(!shiftTrade(w)) return ''
-  const transfer=managementSites(s).length>1?button('Wechseln ›','staffTransfer:'+w.serial):''
+  const movable=shiftTrade(w)
+  const transfer=movable&&managementSites(s).length>1?button('Wechseln ›','staffTransfer:'+w.serial):''
+  const plant=row('Werk',staffSite(s,w.plantId)+' '+transfer)
+  if(!movable) return plant
   const edit=w.plantId?'':button('Ändern ›','staffScope:'+w.serial)
-  return row('Werk',staffSite(s,w.plantId)+' '+transfer)+row('Einsatz',scopeLabel(w.assignment)+' '+edit)+
+  return plant+row('Einsatz',scopeLabel(w.assignment)+' '+edit)+
     (w.pendingScope!==undefined?row('Nach der Fahrt',w.pendingPlant?staffSite(s,w.pendingPlant):scopeLabel(w.pendingScope)):'')
 }
 

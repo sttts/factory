@@ -161,10 +161,22 @@ function driverStep(s,w,m) {
   }
 }
 
+// Standby and departure follow the same break schedule. Receiving has its own cycle.
+function smokeWindow(w,serial,t,lead=0) {
+  const elapsed=serial===8?t:t+serial*7
+  const period=serial===8?21:58
+  const cycle=Math.floor(elapsed/period)
+  const until=(serial===8?0:42)-elapsed%period
+  if(until<=lead&&until>-8&&w.smokeCycle!==cycle) return cycle
+}
+
+function smokeSpot(s,receiving=false) {
+  return s.smoking==='Halle'?[3,8]:[receiving?0:1,12]
+}
+
 function staffGoal(s,w,m) {
   const t=s.time
   const serial=w.post>=0?w.post:9+w.serial
-  const resting=(t+serial*7)%58
   const target=(x,y,task,action='idle',face=1)=>({x,y,task,action,face})
   const taskGoal=([x,y,task,action,cargo],face=1)=>({x,y,task,action,face,cargo})
   if(s.strike) {
@@ -197,9 +209,8 @@ function staffGoal(s,w,m) {
 
   // A smoke break starts on arrival. Abandon an unreachable meeting point after a reasonable walk.
   if(w.trait===2&&s.smoking!=='Verbot') {
-    const cycle=serial===8?Math.floor(t/21):Math.floor((t+serial*7)/58)
-    const due=serial===8?t%21<8:resting>=42&&resting<50
-    if(due&&w.smokeCycle!==cycle) {
+    const cycle=smokeWindow(w,serial,t)
+    if(cycle!=null) {
       w.smokeCycle=cycle
       w.breakEnd=t+16
       w.lit=false
@@ -210,8 +221,8 @@ function staffGoal(s,w,m) {
     }
   }
   if(w.breakEnd>t&&s.smoking!=='Verbot') {
-    if (s.smoking==='Halle') return target(3,8,'Raucherpause','smoke')
-    return target(serial===8?0:1,12,'Raucherpause im Hof','smoke',serial===8?1:-1)
+    const inside=s.smoking==='Halle'
+    return target(...smokeSpot(s,serial===8),inside?'Raucherpause':'Raucherpause im Hof','smoke',inside||serial===8?1:-1)
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
     const p=maintenanceTask(s,w)
@@ -219,6 +230,7 @@ function staffGoal(s,w,m) {
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   const duty=m.duties?.get(w.serial)
+  if(duty?.standby) return target(...duty.standby,reliefPosts[department(w)][0][2])
   if(duty?.bench) return target(...duty.spot,'Hilft beim Packen','assist')
   if(duty?.owner.department) return departmentGoal(s,duty.owner)
   if(duty?.owner.lineId) return lineGoal(s,duty.owner)
@@ -494,6 +506,53 @@ function prepareRelief(s,m,staff) {
   planRelief(s,m,staff)
 }
 
+// Reserve a nearby waiting place off the route to the yard, clear of doors and workstations.
+function breakStandby(s,m,spot,reserved,w) {
+  const post=cell(...spot),toPost=flow(m,post)
+  const toBreak=flow(m,cell(...smokeSpot(s)))
+  const a=w.agent
+  const here=cell(a.x,a.y),next=cell(a.x+a.dx,a.y+a.dy)
+
+  // A free 2×2 area leaves room to pass. Never wait in a one-tile corridor.
+  function room(x,y) {
+    for(const dx of [-1,1]) for(const dy of [-1,1]) {
+      if(m.costs[cell(x+dx,y)]&&m.costs[cell(x,y+dy)]&&m.costs[cell(x+dx,y+dy)]) return true
+    }
+    return false
+  }
+
+  // Stay within the walking cost of six ordinary steps.
+  let best,distance=Infinity
+  for(const point of m.spots) {
+    const [x,y]=point,i=cell(x,y)
+    if(toPost[i]>60||toPost[i]>=distance||reserved.has(i)||!safeWaitingSpot(x,y)) continue
+    if(Math.abs(x-wallX)===1&&s.doors.has(y)||m.busy[i]&&i!==here&&i!==next) continue
+    if(!room(x,y)) continue
+
+    // Reverse the distance field's entry costs to exclude the owner's shortest route to the break.
+    const fromPost=toPost[i]+m.costs[i]-m.costs[post]
+    if(fromPost+toBreak[i]<=toBreak[post]) continue
+    best=point
+    distance=toPost[i]
+  }
+  return best
+}
+
+// Hand the post back at the last step. A detour past the entrance is not a handover.
+function keepRelief(m,owner,w,[x,y],activity) {
+  const back=owner.agent,a=w.agent
+  if(a.activity!==activity||a.targetX!==x||a.targetY!==y) return false
+  if(back&&Math.abs(back.x-x)+Math.abs(back.y-y)<=1&&
+    (!back.dx&&!back.dy||back.x+back.dx===x&&back.y+back.dy===y)) return false
+  if(atStation(a)) return true
+  if(a.reliefFor!==owner.serial||!back) return false
+
+  // Keep the walk already in progress if it is shorter, including the unfinished step.
+  const path=flow(m,cell(x,y))
+  const remaining=p=>path[cell(p.x,p.y)]*(1-p.frac)+path[cell(p.x+p.dx,p.y+p.dy)]*p.frac
+  return remaining(a)<remaining(back)
+}
+
 // Short absences leave the normal assignment intact. Keep the two directions of the lookup together.
 function planRelief(s,m,staff=m.roster) {
   const duties=m.duties??=new Map(),covers=m.covers??=new Map()
@@ -521,6 +580,8 @@ function planRelief(s,m,staff=m.roster) {
     }
     return best
   }
+
+  const upcoming=[]
   for(const owner of staff) {
     const post=owner.post
     const meeting=s.meeting&&(post===5||post===6)
@@ -529,9 +590,12 @@ function planRelief(s,m,staff=m.roster) {
       !duties.has(w.serial)&&coversWorkshop(s,w))
     const smoking=owner.agent?.activity==='smoke'&&owner.breakEnd>s.time&&s.smoking!=='Verbot'
 
-    // Keep an occupied station running while its regular operator walks back from the yard.
-    const returning=(post===0||post===1||post===3||post===4)&&!owner.lineId&&
-      (!owner.agent||owner.agent.activity==='smoke'||!atStation(owner.agent)&&['press','pack'].includes(owner.agent.activity))
+    // Allow four days to walk into position. A real absence always has priority over standby.
+    const fixed=!owner.lineId&&(post===0||post===1||post===3||post===4)
+    const activity=post<2?'press':'pack'
+    if(fixed&&owner.trait===2&&s.smoking!=='Verbot'&&atWork(owner,activity)&&
+      smokeWindow(owner,post,s.time,4)!=null&&!m.absent.some(a=>a.absentPost===post)) upcoming.push(owner)
+    const returning=fixed&&(!owner.agent||owner.agent.activity==='smoke'||owner.agent.activity===activity&&!atStation(owner.agent))
     if(!carrier&&!meeting&&!smoking&&!returning) continue
     const line=owner.lineId&&s.lines.find(l=>l.id===owner.lineId)
     if(line&&(!sideStationsReady(s,line)||owner.station===2)||post===2||post===7) continue
@@ -540,23 +604,37 @@ function planRelief(s,m,staff=m.roster) {
       owner.department&&a.lastStation===-owner.department.receiver)) continue
     const w=carrier||choose(department(owner),spot,line,owner)
     if(!w) continue
-    if(!carrier&&!meeting&&!smoking) {
-      // Clear the last tile for the returning colleague instead of blocking their approach.
-      if(owner.agent&&Math.abs(owner.agent.x-spot[0])+Math.abs(owner.agent.y-spot[1])<=1) continue
-      if(!atWork(w,post<2?'press':'pack')||w.agent.x!==spot[0]||w.agent.y!==spot[1]) continue
-    }
+    if(!carrier&&!meeting&&!smoking&&!keepRelief(m,owner,w,spot,activity)) continue
     covers.set(owner.serial,w)
     duties.set(w.serial,{owner,spot})
   }
 
-  // Only free machinists fill unused helper places, at a real table with a qualified packer.
-  if(!s.job||!s.waiting||s.incident||!canPack(s)||!pool.some(w=>department(w)==='Fertigung'&&!duties.has(w.serial))) return
-  let left=2-reservePackers(s).length
-  if(left<=0) return
+  // Reserve distinct, accessible places for standby and for packing helpers.
+  const help=s.job&&s.waiting&&!s.incident&&canPack(s)&&pool.some(w=>department(w)==='Fertigung'&&!duties.has(w.serial))
+  let left=help?2-reservePackers(s).length:0
+  if(!upcoming.length&&left<=0) return
   const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
   reserved.add(cell(...deliveryPoint(s)))
   for(const l of s.lines) for(const point of l.points||[]) if(point) reserved.add(cell(...point))
   for(const w of staff) if(w.department) reserved.add(cell(...w.department.spot))
+
+  // Standby is an idle destination. The regular operator still owns the station.
+  if(upcoming.length) {
+    for(const point of [...cartStops(s),feederPoint(s),cartonPoint(s)]) reserved.add(cell(...point))
+    for(const table of m.relief?.values()||[]) reserved.add(cell(...table.spot))
+    for(const owner of upcoming) {
+      const spot=stationPoint(s,owner.post)
+      const w=choose(department(owner),spot,null,owner)
+      if(!w) continue
+      const standby=breakStandby(s,m,spot,reserved,w)
+      if(!standby) continue
+      reserved.add(cell(...standby))
+      duties.set(w.serial,{standby})
+    }
+  }
+
+  // Only free machinists fill unused helper places, at a real table with a qualified packer.
+  if(left<=0) return
   for(const post of [3,4]) {
     const bench=s.fittings[post-2]
     if(bench.buildUntil>s.time||!atWork(employee(s,post),'pack')) continue

@@ -180,9 +180,11 @@ function payHelp(s,w,action) {
   const extra=payOffers[action]
   const before=rapport(s,w),after=rapport(s,{...w,...payResponse(s,w,action,true)})
   const change=key=>before[key]+' % → '+after[key]+' %'
+  const transfer=tradeChange(w,department(w))
   return tr(extra?briefingHelp.raise:briefingHelp.decline)+'\n'+
     tr('Stimmung')+' '+change('mood')+'\n'+tr('Vertrauen')+' '+change('trust')+'\n'+
-    tr('Kündigungsrisiko unverändert. Teamstimmung '+s.mood+' %, kritisch unter '+resignationThreshold+' %.')
+    (transfer?tr(transferBalance(w))+' · '+tr(transferDelta(transfer)):
+      tr('Kündigungsrisiko unverändert. Teamstimmung '+s.mood+' %, kritisch unter '+resignationThreshold+' %.'))
 }
 
 // Both the personnel file and the visitor use the same amounts, preview and explicit approval.
@@ -216,14 +218,16 @@ function personalPayPanel(s,w,win,t) {
 
 function handleRaise(s,win,command,arg) {
   const visit=win.dataset.kind==='briefing'
-  if(!hasControl||win.fileView&&!win.talking||visit&&waitingFor!==s.briefings?.current) return
+  if(!hasControl||win.fileView||visit&&waitingFor!==s.briefings?.current) return
   const w=visit?briefingWorker(s,waitingFor):s.workers.find(a=>a.serial===personSerial)
   const quote=win.raiseQuote
   if(command==='grantRaise') {
     if(!validRaise(s,w,quote)) return updateUI(true)
     if(visit) return handleBriefing(s,quote.action,quote)
     if(!grantRaise(s,w,quote)) return
-    if(personReply?.key==='wage') personReply=null
+    for(const panel of panels.children) {
+      if(panel.reply?.key==='wage'&&panel.reply.serial===w.serial) panel.reply=null
+    }
     saveLocal('resume')
   }
   if(command==='cancelRaise'||command==='grantRaise') delete win.raiseQuote
@@ -257,7 +261,7 @@ function demandPanel(s,t,w,win) {
 function knockSubject(v,file,key) {
   if(file) return row('Patentvorschlag',patentTitle(key))
   const kind=v.key.split('-')[0]
-  const labels={raise:'Löhne',shift:'Arbeitsbedingungen',mentor:'Lehrgang',relief:'Personal',wear:'Wartung',
+  const labels={raise:'Löhne',shift:'Arbeitsbedingungen',mentor:'Lehrgang',relief:'Personal',wear:'Wartung',transfer:'Versetzung',
     repair:'Wartung',air:'Abgase',heat:'Hitze',crossing:'Sicherheit',delivery:'Anlieferung',material:'Materiallager',
     make:'Eigenfertigung',part:'Bauteile',credit:'Zukauf',cash:'Kasse',staff:'Personal',out:'Versand'}
   return row(v.urgent?'⚠ Dringend':v.remote?'Anruf':'Werkstatt',labels[kind]||'Engpass')
@@ -300,6 +304,14 @@ function briefingPanel(s,win) {
     return header+say(briefingLines.door[retry&&b.last===w.serial?4:voice%4])+subject+
       group(officeChoice(v.remote?'Anruf annehmen':'Reinlassen','admit'),
         retry?'':officeChoice('Später','later'),officeChoice('Abwimmeln','dismiss'))
+  }
+
+  if(transferVisit(v)) {
+    const remarks=['Mein Zeugnis gehört an die Wand. Ich gehöre an meinen alten Arbeitsplatz.',
+      'Ich habe meine Kündigung schon getippt. Noch fehlt die Unterschrift.',
+      'Sie wollten mich vielseitig einsetzen. Jetzt bewerbe ich mich vielseitig.']
+    return header+say(remarks[voice%remarks.length])+paragraph(transferAdvice(w))+
+      group(officeChoice('Personalakte öffnen','tradeFile'),officeChoice('Zur Kenntnis genommen','resolved'))
   }
 
   // Keep the payment explicit on the compact strip above an open file.
@@ -491,6 +503,8 @@ function handleBriefing(s,action,quote) {
   const v=pendingBriefing(s)
   if(!hasControl||!v||waitingFor!==v) return
   const win=$('#win-briefing')
+  const showFile=action==='tradeFile'&&transferVisit(v)
+  if(showFile) action='resolved'
   if(action==='fire'||action==='cancel') {
     dismissalVisitor=action==='fire'?v:null
   } else if(action==='terminate') {
@@ -513,6 +527,11 @@ function handleBriefing(s,action,quote) {
     if(action==='admit'&&!v.remote) admissions.set(v,0)
     if(v.phase==='return') {
       closeDecision()
+      if(showFile) {
+        personIndex=s.workers.findIndex(w=>w.serial===v.serial)
+        openPanel('worker')
+        $('#win-worker .trade-grid')?.scrollIntoView({block:'center'})
+      }
       if(action!=='later'&&action!=='resolved') briefingReceipt(s,briefingWorker(s,v),action)
     }
   }
@@ -595,7 +614,7 @@ function syncBriefingSite(s,v) {
 
   // Wage negotiations and patent reviews stay in the office throughout the visit.
   const previous=briefingFocus
-  const atOffice=!v.remote&&(v.phase==='knock'||v.key.startsWith('patent-')||
+  const atOffice=!v.remote&&(v.phase==='knock'||transferVisit(v)||v.key.startsWith('patent-')||
     v.phase==='talk'&&(admissions.has(v)||v.key.startsWith('raise-')))
   const phase=atOffice?'knock':v.phase
   if(previous?.visit===v&&previous.phase===phase&&previous.ordered===v.ordered) return

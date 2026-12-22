@@ -59,7 +59,7 @@ function workerMood(s,w,[smog,heat]=workerAir(s,w)) {
   const notice=w.notice?(w.notice.voluntary?10:25):0
   const response=w.payRefused>s.month-3?-3:w.lastRaise?.month>s.month-3?3:0
   return staffScore(s.mood+response-exposure-strain-underpaid-notice+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-
-    (concerns.smoke.open(s,w)?22:0)-(w.sick?12:0))
+    (concerns.smoke.open(s,w)?22:0)-(w.sick?12:0)-(w.transferLoss||0))
 }
 function rapport(s,w) {
   const mood=workerMood(s,w)
@@ -132,10 +132,8 @@ function askWorker(s,w,topic,last) {
   return observation(key)
 }
 
-let personReply=null
-function feedbackPanel(s,w) {
+function feedbackPanel(s,w,r,showMood) {
   const {trust,mood}=rapport(s,w)
-  const r=personReply
   const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
   const controls=questions.map(([key,label])=>button(label,'interview:'+key))
   const answer=r?.idea?shopScenes.get(r.idea)[0]:r?.text
@@ -151,6 +149,6 @@ function feedbackPanel(s,w) {
   const response=r?context+'<div class="worker-answer">'+(r.problem?'<b>'+follow+'</b>':'')+
     '<blockquote>„'+answer+'“</blockquote>'+action+'</div>':''
   const air=workerAir(s,w),signs=airSymptoms(air)
-  return '<section class="feedback">'+row('Vertrauen',trust+' %')+row('Stimmung',mood+' %')+
+  return '<section class="feedback">'+row('Vertrauen',trust+' %')+(showMood?row('Stimmung',mood+' %'):'')+
     (signs?row(signs,airReading(air)):'')+group(...controls)+response+'</section>'
 }

@@ -112,7 +112,7 @@ def check(engine):
                 return [r.left+camera.x+(h.u+h.w/2)*camera.scale,r.top+camera.y+(h.v+h.h/2)*camera.scale]
             }""")
             (target.touchscreen.tap if touch else target.mouse.click)(x, y)
-            target.locator('#win-worker').wait_for()
+            target.locator('#win-workerTalk').wait_for()
             assert target.evaluate("state.workers[personIndex]===unionRepresentative(state)")
 
         mouse = browser.new_page(viewport={'width': 1280, 'height': 810}, locale='de-DE')

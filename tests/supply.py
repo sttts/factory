@@ -34,7 +34,12 @@ def check(engine):
             s.autoOrder=true
             s.guidance={...newGuidance(),level:3}
             for(let i=0;i<20000&&s.stock[1]!==18;i++) tick(s,step/secondsPerDay)
-            if(s.feeder.qty!==18||s.stock[1]!==18) throw Error('A pallet vanished')
+
+            // Let the warehouse finish its last delivery during a real maintenance stop.
+            service(s,s.presses[0])
+            for(let i=0;i<1000&&s.presses[0].service;i++) tick(s,step/secondsPerDay)
+            if(s.presses[0].service||s.feeder.qty!==18||s.stock[1]!==18) throw Error('Expected 18 sheets at the press')
+
             // Reopen the running company, as the player would after a break.
             state=deserialize(serialize(s))
             hintBook.off=true

@@ -591,7 +591,7 @@ With several lines, each line card in **Production → Overview** opens **Staffi
 
 **Staffing** shows who serves each line, where they are now and which station is waiting. Select a trade to see time spent working, walking and waiting over the same observed period. A shared employee appears once with every line they serve.
 
-**Staff file** keeps its existing occupation, experience, training and pay controls. Add two rows immediately above **Workplace**. **Plant → Transfer** shows where a transfer would leave a vacancy and where it would fill one. This row becomes actionable when another company plant can employ the person. A confirmed transfer keeps the trade and experience, clears the old plant's restrictions and starts the person as a floater at the new plant. People never commute between plants for individual tasks. **Assignment → Change** opens the same assignment editor as **Staffing**.
+**Staff file** groups the plant and line assignment below the trade buttons. **Plant → Transfer** shows where a transfer would leave a vacancy and where it would fill one. This row offers a transfer when another company plant can employ the person. A confirmed transfer keeps the trade and experience, clears the old plant's restrictions and starts the person as a floater at the new plant. People never commute between plants for individual tasks. **Assignment → Change** opens the same assignment editor as **Staffing**.
 
 Production, packing, parts transport and maintenance have line assignments. The forklift, receiving, warehouse and dispatch posts keep their plant-wide responsibilities. In a satellite plant with monthly production, each distinct transferred trade adds five percentage points of capacity while a qualified employee is available. Additional employees in the same trade provide cover during training or sickness. Show the capacity change before transfer. Bring people back as floaters if the company loses control of the plant.
 
@@ -608,6 +608,43 @@ Set wages, shifts, breaks, staffing and overtime. Employees care about pay, rest
 The stars on the application and personnel file describe the current trade. A month of eligible practice adds one point. Most staff need 24 points for a star, fast learners 18. The maximum is five stars. The progress bar shows the remaining practice. Changing jobs previews how much skill carries over and keeps the previous trade’s record for a later return.
 
 A course costs 16 M and takes the employee off the floor until the next monthly assessment. Check who can cover the post first. The course adds one star in that trade. Afterward the worker returns to the roster. A better packing team speeds up packing. It leaves the press cycle to the press crew.
+
+### Changing trades
+
+The trade someone was hired for determines which jobs they can do. Stars measure how well they do the current job. A skilled packer still needs a machine operator to run a press. A mechanic already knows the machinery and can take over production.
+
+Use the trade buttons in the personnel file for a permanent change. Logistics groups four separate trades for this rule only — receiving, warehouse, transport (including forklift duty) and dispatch. Each keeps its own experience record.
+
+| Original qualification | Assigned trade | Change in personal morale per game month |
+| --- | --- | --- |
+| Maintenance | Production | −5 points |
+| Maintenance | Packing | −20 points |
+| Maintenance | Logistics | −20 points |
+| Production | Packing | −10 points |
+| Production | Logistics | −10 points |
+| Research | Packing | −20 points |
+| Research | Logistics | −20 points |
+| Packing | Logistics | 0 points |
+| Logistics | Packing | 0 points |
+| Logistics | Another logistics trade | 0 points |
+| Any | Return to the original qualification | +20 points until the transfer penalty is gone |
+| Any | Any other first-time move | Locked |
+
+Anyone can return to a previously held trade once a course in progress ends. A return restores eligibility and experience. The original qualification still sets the monthly cost. A mechanic moved through production into packing loses 20 points per month, even if they worked in packing before.
+
+**Temporary duties.** Only an explicit change of trade switches the active experience record and sets a new monthly rate. Same-trade cover and occasional packing help by a free production worker leave the trade, experience records and morale penalty untouched. Changing lines, products or plants also preserves these values. Making someone a floater leaves any existing monthly loss running. Keep the original qualification throughout.
+
+**Experience and pay.** Keep the agreed wage. On first entry, carry over the first two stars and half the remaining practice, including partial progress. One through five full stars give one, two, two, three and three stars respectively. On return, restore the saved stars, progress and courses for that trade. Training improves the current trade only. Apply the same rules to every route that changes a trade, including bottleneck remedies.
+
+**Morale and notice.** Apply the rate once per game month, in percentage points of individual morale. Switching jobs preserves the balance and changes only the next monthly rate. The loss keeps growing without a time limit until the worker returns to suitable work or resigns. On return to the original qualification, remove 20 points of accumulated loss each month or the remaining balance if smaller. Leave pay, workload, working conditions and other sources of morale intact. For example, six months in production take a mechanic from 78% to 48%. Back in maintenance, the next two assessments give 68% and 78% with everything else unchanged.
+
+Use the existing knock at the office door to warn the owner when the next deduction would take personal morale below 30%. The employee names the original trade and can take the player straight to their personnel file. If the deduction takes morale below 30%, that employee gives three months’ notice even if team morale is high. The last employee must stay. Never select an unrelated colleague for this reason or issue duplicate notices.
+
+**In the file.** Give the original trade a thick frame and its own stars at the top of the existing personnel file. Show a different current assignment underneath. Put the course beside the progress it improves, with the trade, star gain, price and time away. Centre two labelled map icons in their own row above the full-width task and waiting time. The pin locates the employee. The road opens the traffic view. Disable those controls for satellite staff who have no route on the main floor. Place morale, the original trade and the current job immediately above the trade choices. Show the plant and assignment scope below them. Keep **Floater** and **Change** on one line. Keep the chosen button in place while the rest of the file updates.
+
+Keep all eight trade buttons in the same order, with specialist roles first. Frame the original trade. The current trade stays visibly pressed with a green check, even when it also carries the frame. Use cream for available moves, bright red for negative monthly changes, green for recovery and a grey lock for unavailable trades. Preview stars for each permitted job. Explain the effect or missing qualification on hover, keyboard focus and touch. Put personal morale and the accumulated penalty with its monthly change on two lines. A red resignation warning spans both lines between the labels and values. Use the existing help and visit controls in all seven languages.
+
+Save the original qualification, current trade, practice in each trade and outstanding morale loss. For older saves, keep all recorded experience and return options, treat the current trade as qualified and start with zero loss. Loading a save never applies another month's penalty or recovery.
 
 ### A word in private
 

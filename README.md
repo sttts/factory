@@ -457,6 +457,12 @@ Close the inbox to return to the same job. **Packer on the way** means you’ve 
 
 If you post in November, a reply arrives on 1 December for one or two stars, 1 January for three stars or 1 February for four. Decide before the reply month ends. Employees earn the fifth star through practice or training.
 
+**Who can change jobs?** Open **Staff → Employees → Staff file**. The thick frame marks the original trade. The pressed button with a green check marks the current job. A mechanic can run a machine, but a packer needs an operator for that. A lock explains the missing qualification. Each job keeps its own stars and progress. Training costs 16 M, takes one month and adds one star in the current job. A transfer keeps the agreed pay.
+
+**What does the red number mean?** Personal morale falls by that many points every month. A mechanic loses 5 in production. In packing or logistics, production staff lose 10 and mechanics or researchers lose 20. Moves between packing and logistics jobs cost no morale. Temporary cover and helping at a packing table leave the job unchanged. Selecting **Floater** keeps any existing penalty running.
+
+The red warning means the next deduction could take morale below 30% and trigger three months’ notice. Select the framed trade to return. Each month restores up to 20 points until the transfer penalty is gone.
+
 **Can two handlers work on the same line?** Yes. Karl can take casings from stamping to welding while Rita brings welded frames to the folding brake. Each new handler brings a cart and starts as a **Floater** who can help on any line, including new ones. Use **Product** or **Lines** in **Staffing** to limit where they work.
 
 **Who covers for Karl?** If all handlers assigned to a route are busy, the parts wait for a free cart. If nobody on shift covers the route, the storekeeper can fetch parts for the main line. On extra lines and in upstream workshops, the receiving machine’s operator can fetch them. **Only a transport worker can take parts to the packing table.**

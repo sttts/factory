@@ -3,6 +3,41 @@
 // Reuse legal construction quotes. A recommendation never occupies a tile or touches the ledger.
 const remedySites=new WeakMap()
 const harborSite={kind:'harbor'}
+
+// Compare the complete circuit on an unoccupied floor. Conversations and passing workers are temporary.
+function rackTrips(d,q) {
+  const s={...d,chatting:false}
+  if(q) {
+    // The planner can relocate access points. Keep its undo history and the running order untouched.
+    s.presses=d.presses.map(p=>({...p}))
+    s.fittings=d.fittings.map(o=>({...o}))
+    assignWorkplaces(s,q)
+    if(s.finishRun) {
+      s.finishRun=structuredClone(s.finishRun)
+      bindFinisher(s)
+    }
+    const rack=q.added[0]
+    if(queueMap(s).links.get(rack)?.queue?.id!==rack.station) return
+  }
+
+  // The main trolley returns to the first pickup, visiting a second one for separate halves.
+  const stops=[...cartStops(s),deliveryPoint(s)]
+  const trips=stops.map((to,i)=>{
+    const from=stops.at(i-1)
+    if(cell(...from)===cell(...to)) return 0
+    return route(s,from,to).length||Infinity
+  })
+
+  // Each side line has its own pickup and drop. Its drivers can use the whole walkable floor.
+  const m=mapOf(s),reserved=new Set(stationPoints(s).map(point=>cell(...point)))
+  for(const l of s.lines) {
+    const [,,from,to]=lineWorkplaces(m,lineMachine(s,l.id),lineBench(s,l.id),reserved)
+    if(!from||!to) return
+    trips.push(cartPath(m,from,to)?.length,cartPath(m,to,from)?.length)
+  }
+  if(trips.every(Number.isFinite)) return trips
+}
+
 function remedySite(s,type,station,point) {
   const [a,b]=point.map(Math.floor)
   let cache=remedySites.get(s)
@@ -10,7 +45,7 @@ function remedySite(s,type,station,point) {
     cache={revision:s.revision,places:new Map()}
     remedySites.set(s,cache)
   }
-  const key=[type,station,a,b].join()
+  const key=[type,station,a,b,type==='buffer'?cartStops(s):''].join()
   if(cache.places.has(key)) return cache.places.get(key)
   const choices=[]
   if(type==='press') {
@@ -31,6 +66,8 @@ function remedySite(s,type,station,point) {
   choices.sort((x,y)=>distance(x)-distance(y))
   const draft=newRemodel(s)
   const site=draft.draft
+  const before=type==='buffer'?rackTrips(s):null
+  let best=null,detour=Infinity
   for(const choice of choices) for(const rot of type==='bench'||devices[type]?[0,1]:[0]) {
     const {x,y}=choice
     if(choice.kind==='add') {
@@ -45,14 +82,22 @@ function remedySite(s,type,station,point) {
     }
     if(editRemodel(draft,choice)) continue
     const q=reviewRemodel(draft)
-    if(!q.issue) {
-      choice.duration=q.duration
-      cache.places.set(key,choice)
-      return choice
-    }
+    const after=!q.issue&&type==='buffer'?rackTrips(draft.draft,q):[]
     undoRemodel(draft)
+    if(q.issue||!after) continue
+
+    // Prefer the nearest site with no extra steps. A shorter return cannot hide a longer loaded trip.
+    const extra=after.reduce((n,length,i)=>n+Math.max(0,length-(before?.[i]??0)),0)
+    if(extra>=detour) continue
+    best={...choice,duration:q.duration}
+    detour=extra
+    if(!extra) {
+      cache.places.set(key,best)
+      return best
+    }
   }
-  cache.places.set(key,null)
+  cache.places.set(key,best)
+  return best
 }
 
 // Extra capacity is useful only until the next station or the remaining order becomes binding.
@@ -91,9 +136,9 @@ function packingProposal(s,cause,rows) {
 
 // Never pull a driver from a moving vehicle or take the last worker from an active process.
 function staffProposal(s,rows,job,vacant=true) {
-  const free=w=>w.job!==job&&w.post<0&&w.onDuty&&w.lineId==null&&!w.department&&
+  const free=w=>canAssignJob(w,job)&&w.post<0&&w.onDuty&&w.lineId==null&&!w.department&&
     !(w.job==='Verpackung'&&mapOf(s).relief?.has(w.serial))&&
-    !w.sick&&!w.training&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
+    !w.sick&&!w.notice&&!(w.job==='Forschung'&&s.research)&&
     !(w.job==='Instandhaltung'&&s.presses.some(p=>p.service))
   const packing=job==='Verpackung'
   const table=packing&&[3,4].find(post=>!employee(s,post)&&!(s.fittings[post-2].buildUntil>s.time))
@@ -102,7 +147,7 @@ function staffProposal(s,rows,job,vacant=true) {
   const available=packing?(allowed?s.workers.filter(w=>free(w)&&stars(w)>0).sort((a,b)=>stars(b)-stars(a))[0]:null):
     s.workers.find(free)
   const second=vacant&&job!=='Verpackung'&&employee(s,3)&&employee(s,4)
-  const worker=available||(second&&!second.notice?second:null)
+  const worker=available||(second&&!second.notice&&canAssignJob(second,job)?second:null)
   const assign={key:'assign',person:worker,job,blocked:worker?'':'Keine freie Kraft',
     note:available?'Die Reserve hat keinen festen Arbeitsplatz.':worker?'Ein Packplatz bleibt frei.':''}
   if(packing&&available) {
@@ -170,10 +215,25 @@ function materialProposals(s,cause,rows) {
   rows.push(...choices)
 }
 
+// A single handoff is normal. Require a day's worth of full readings at this station's current limit.
+function bufferPressure(s,cause,station,limit) {
+  if(s.floorLog?.at!==problemSecond(s.time)) return false
+  const product=cause.part?null:station==='cart'?s.product:dispatchLot(s)?.product
+  const stock=observedStock(s,station,product)
+  if(!stock||stock.samples.filter(n=>n>=limit).length<secondsPerDay) return false
+
+  // A shared supplier can run out after being unable to build ahead for several orders.
+  if(cause.part) return !freeParts(s,cause.part)&&partsTarget(s,cause.part)>=limit&&cause.demand?.needed>limit
+  if(station==='cart') return !s.runout&&cartStock(s)>=limit&&activeStations(s).some(p=>p.state==='Ausgabe voll')
+  if(queueStock(s,station)<limit) return false
+  if(station==='pack') return mainTransit(s)>0
+  return station==='lift'&&s.packed>limit
+}
+
 function bufferProposals(s,cause,rows) {
   const station=cause.part?'part-'+cause.part:cause.target?.lineId?'line-'+cause.target.lineId:cause.stage
   const {links,queues}=queueMap(s)
-  if(!queues[station]) return
+  if(!queues[station]||!bufferPressure(s,cause,station,queues[station].limit)) return
   const note='Der Puffer nimmt zwölf Teile auf. Der Maschinentakt bleibt gleich.'
   for(const [rack,{options,queue}] of links) {
     if(queue?.id===station||rack.buildUntil>s.time||rackLoad(s,rack)||!options.some(q=>q.id===station)) continue

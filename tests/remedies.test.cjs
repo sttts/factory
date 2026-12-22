@@ -9,6 +9,11 @@ const setup=`
   const supply={id:'stock0',kind:'material',product:0,stage:'feed',target:'stock:0',point:[3,7]}
   const quote=(key,c=pack)=>remedyOffers(s,c).find(x=>x.key===key)
   const ticket=(key,c=pack)=>remedyTicket(s,c,quote(key,c))
+  const observeDay=()=>{
+    observeProblems(s)
+    s.time+=1/secondsPerDay
+    observeProblems(s)
+  }
 `
 const check=(src,expected,extra=[])=>assert.deepEqual([...model(setup+src,extra)],expected)
 
@@ -150,6 +155,145 @@ test('service follows the exact press and refuses company, job, target and affor
   `,[false,false,false,false,false,false,true,false,true,false,188])
 })
 
+test('packing needs a measured backlog before a rack is offered, even at a busy table',()=>{
+  check(`
+    const offers=()=>remedyOffers(s,pack).some(o=>['buffer','reuse'].includes(o.key))
+    const flags=[offers()]
+    s.cart.load=3
+    s.waiting=bufferLimit(s,'pack')
+    observeProblems(s)
+    flags.push(offers())
+    s.time+=1/secondsPerDay
+    observeProblems(s)
+    flags.push(offers())
+    const t=ticket('buffer')
+
+    // No fresh floor measurements during background playback, even if the table still looks full.
+    const away=deserialize(serialize(s))
+    for(let i=0;i<60;i++) tick(away,step/secondsPerDay,false)
+    if(away.waiting!==s.waiting||!mainTransit(away)||away.floorLog.at===problemSecond(away.time)) throw Error('Not stale')
+    if(remedyOffers(away,pack).some(o=>o.key==='buffer')) throw Error('Stale observations')
+
+    // History from a different product, or an empty table with no supply, cannot justify a purchase.
+    s.floorLog.buffers.pack.product=1
+    flags.push(offers())
+    s.floorLog.buffers.pack.product=0
+    s.cart.load=0
+    flags.push(offers())
+    s.waiting=0
+    flags.push(offers(),!!checkedRemedy(s,pack,t))
+    flags
+  `,[false,false,true,false,false,false,false])
+})
+
+test('a cart rack needs matched halves and a blocked press',()=>{
+  check(`
+    const cause={kind:'busy',stage:'cart',target:'cart',point:home}
+    const offered=()=>!!quote('buffer',cause)
+    for(const p of s.presses) p.buffer=bufferLimit(s,'cart')
+    observeDay()
+    const result=[offered()]
+    s.presses[1].state='Ausgabe voll'
+    result.push(offered())
+    s.presses[0].buffer=0
+    result.push(offered())
+    result
+  `,[false,true,false])
+})
+
+test('a main-line rack leaves both trips of an existing side line short',()=>{
+  const result=model(`
+    const distances=[]
+    for(const automatic of [false,true]) {
+      const s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.money=2000
+      const press=footprint('press',8,3,0),bench=footprint('bench',8,8,0)
+      const line=newRemodel(s)
+      if(editRemodel(line,{kind:'pair',quote:{items:[press,bench],press,bench,product:0}})) throw Error('Pair')
+      const q=reviewRemodel(line)
+      if(q.issue) throw Error(q.issue)
+      applyRemodel(s,line.draft,q,false)
+
+      // The closest rack occupies the driver's drop. Check the actual new workplace after construction.
+      function record() {
+        const m=mapOf(s)
+        roster(s,m)
+        const [,,a,b]=s.lines[0].points
+        distances.push(coverWalk(m,a,b,1)*secondsPerDay,coverWalk(m,b,a,1)*secondsPerDay)
+      }
+      record()
+      const site=automatic?remedySite(s,'buffer','pack',deliveryPoint(s)):
+        {kind:'add',cells:[{...footprint('buffer',8,7,0),station:'pack'}]}
+      const plan=newRemodel(s)
+      if(editRemodel(plan,site)||!orderRemodel(s,plan)) throw Error('Rack rejected')
+      record()
+    }
+    distances
+  `)
+  assert.deepEqual([...result],[3,3,8,8,3,3,3,3])
+})
+
+test('a busy east-gate table gets a connected rack off the round trip, after real backpressure and reload',()=>{
+  for(const drivers of [1,2]) {
+    const result=model(`
+      let s=startShift(null,1,112350)
+      arrangeWorkshop(s,1)
+      sharedBreaks(s,false)
+      s.money=2000
+      s.autoBuy=true
+      if(${drivers}===2) {
+        Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+        if(!hire(s,0)) throw Error('Could not hire a second driver')
+      }
+      assignJob(s,s.workers[4],'Lager')
+      for(const p of s.presses) {
+        setDriveSpeed(s,p,1.6)
+        p.auto=true
+        p.health=100
+      }
+      const pack=()=>productionDiagnosis(s).ranked.find(r=>r.stage==='pack'&&['busy','overload'].includes(r.kind))
+      const proposal=()=>remedyOffers(s,pack()).find(o=>o.key==='buffer')
+      let partial=false,full=false
+      for(let i=1;i<=120*100;i++) {
+        tick(s,step/secondsPerDay,true)
+        if(i%60||!pack()) continue
+        const {max,samples}=observedStock(s,'pack',s.product)
+        if(max<8) {
+          if(proposal()) throw Error('The table has never filled up')
+          partial=true
+        }
+        if(s.waiting===8&&mainTransit(s)&&samples.filter(n=>n===8).length>=4) {
+          full=true
+          break
+        }
+      }
+      if(!partial||!full) throw Error('Missing observations')
+      s=deserialize(serialize(s))
+
+      // A passing employee or a conversation in the door must not change a permanent site.
+      const before=serialize(s)
+      const clean=proposal()
+      if(!clean?.site||serialize(s)!==before) throw Error('No safe preview')
+      s=deserialize(before)
+      s.chatting=true
+      mapOf(s).busy[cell(6,7)]++
+      const offer=proposal()
+      if(!offer?.site||offer.site.x!==clean.site.x||offer.site.y!==clean.site.y) throw Error('Unstable site')
+      s.chatting=false
+      mapOf(s).busy.fill(0)
+      const roundTrip=()=>{
+        const [from]=cartStops(s),to=deliveryPoint(s)
+        return [route(s,from,to).length,route(s,to,from).length]
+      }
+      const old=roundTrip(),plan=newRemodel(s)
+      if(editRemodel(plan,offer.site)||!orderRemodel(s,plan)) throw Error('Invalid rack')
+      ;[...old,...roundTrip(),bufferLimit(s,'pack'),!!proposal()]
+    `)
+    assert.deepEqual([...result],[6,6,6,6,20,false])
+  }
+})
+
 test('a valid new door, an edited route and a reusable upstream buffer carry independent quotes',()=>{
   check(`
     const c={id:'road',kind:'road',stage:'cart',target:'cart',point:[5,5]}
@@ -158,6 +302,9 @@ test('a valid new door, an edited route and a reusable upstream buffer carry ind
     const q=reviewRemodel(p)
     const path=quote('route',c)
     const buffer=newRemodel(s)
+    s.cart.load=3
+    s.waiting=bufferLimit(s,'pack')
+    observeDay()
     editRemodel(buffer,quote('buffer').site)
     orderRemodel(s,buffer)
     const o=s.objects.find(o=>o.type==='buffer')
@@ -165,6 +312,10 @@ test('a valid new door, an edited route and a reusable upstream buffer carry ind
     finishWork(s)
     const before=o.station
     const lift={id:'lift',stage:'lift',kind:'busy',target:'lift',point:[9,9]}
+    if(quote('reuse',lift)) throw Error('No queue at the forklift')
+    s.atLift=bufferLimit(s,'lift')
+    s.packed=s.atLift+6
+    observeDay()
     const moved=enactRemedy(s,lift,ticket('reuse',lift))
     ;[q.issue,q.doorsAdded.length,path.cost,s.money,before,moved,o.station]
   `,['',1,0,255,'pack',true,'lift'])

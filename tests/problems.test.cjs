@@ -240,6 +240,16 @@ test('a shared planer has one rate across three lots and storage never promises 
     roster(s,mapOf(s))
     runMainLine(s,.2)
     const r=productionDiagnosis(s).primary
+    if(remedyOffers(s,r).some(o=>o.key==='buffer')) throw Error('A slow supplier alone does not need a rack')
+
+    // The shared shelf hit its physical limit before the current shortage. A rack can hold more, never cut faster.
+    s.network.parts.plane=o.output=partCapacity
+    observeProblems(s)
+    s.time+=1/secondsPerDay
+    observeProblems(s)
+    s.network.parts.plane=o.output=0
+    s.time+=1/secondsPerDay
+    observeProblems(s)
     const before=serialize(s)
     const proposals=remedyOffers(s,r)
     const planFor=key=>{

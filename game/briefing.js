@@ -216,6 +216,11 @@ function briefingTopics(s) {
   if(fence) add('crossing','',{urgent:true,fence})
   const demand=staffDemand(s)
   if(demand) topics.unshift(demand)
+
+  // The person facing the next deduction must be able to ask before payday.
+  for(const w of s.workers) if(w.qualification&&transferWarning(s,w)) {
+    add('transfer',w.serial,{speaker:w.serial,urgent:true})
+  }
   const drive=preventiveDrive(s,report)
   if(drive) {
     const press=serviceMachine(s,drive)
@@ -248,6 +253,11 @@ function briefingWorker(s,v) {
   return s.workers.find(w=>w.serial===v.serial)
 }
 
+// Seated drivers have no walking agent. Satellite staff work outside the main workshop's roster.
+function canCallAboutTransfer(w) {
+  return (w.onDuty||w.plantId)&&!w.leaving&&!w.notice&&!w.sick&&!w.training
+}
+
 function briefingCandidate(s,b,topic) {
   const m=mapOf(s),exit=cell(...officeExit(s))
   const distance=!s.visit&&!(s.fittings[0].buildUntil>s.time)&&m.costs[exit]&&flow(m,exit)
@@ -256,12 +266,18 @@ function briefingCandidate(s,b,topic) {
   const operator=station?.operator??s.posts[s.presses.indexOf(station)]
   let best,score=-Infinity
   for(const w of s.workers) {
+    if(topic.speaker!=null&&topic.speaker!==w.serial) continue
+
+    // Let a driver or a lone operator call without abandoning cargo or interrupting a trip.
+    if(topic.kind==='transfer'&&canCallAboutTransfer(w)&&!canReport(s,w)) {
+      return {worker:w,remote:true,trust:rapport(s,w).trust}
+    }
+
     // A witness on a dedicated line can call without abandoning their station or cargo.
     const a=w.agent
     if(!a||!w.onDuty||w.notice||w.sick||w.training||w.leaving||a.cargo||[2,7].includes(w.post)) continue
-    if(topic.speaker!=null&&topic.speaker!==w.serial) continue
     const remote=!distance||distance[cell(a.x,a.y)]===65535||!canReport(s,w)
-    if(remote&&(topic.speaker!=null||topic.kind==='patent'||s.visit&&!topic.urgent)) continue
+    if(remote&&topic.kind!=='transfer'&&(topic.speaker!=null||topic.kind==='patent'||s.visit&&!topic.urgent)) continue
     const {trust,mood}=rapport(s,w)
     const direct=operator===w.serial||topic.kind==='crossing'&&w.serial===topic.fence?.spot.witness||
       w.lineId&&root?.line?.id===w.lineId||
@@ -374,7 +390,8 @@ function advanceBriefings(s,busy=false) {
   const v=b.current
   if(v) {
     const w=briefingWorker(s,v),elapsed=s.time-v.start
-    if(!w?.agent||!w.onDuty||w.training||w.sick||s.lost||s.incident||s.strike) return endBriefing(s,5)
+    const available=w&&(v.remote&&transferVisit(v)?canCallAboutTransfer(w):w.agent&&w.onDuty&&!w.training&&!w.sick)
+    if(!available||s.lost||s.incident||s.strike) return endBriefing(s,5)
     if(v.phase==='return') {
       if(v.remote||elapsed>=stairDays) endBriefing(s,v.delay)
       return
@@ -418,6 +435,7 @@ const briefingResponses={thanks:4,five:9,twenty:16,dismiss:-8,later:0,...demandR
 const briefingBonuses={five:5,twenty:20}
 const briefingGoodwill=(w,action)=>Math.max(-28,Math.min(40,(w.goodwill||0)+briefingResponses[action]))
 const personalVisit=v=>/^(raise|relief|mentor)-/.test(v.key)
+const transferVisit=v=>v.key==='transfer-'+v.serial
 function answerBriefing(s,action,quote) {
   const b=s.briefings,v=b?.current
   if(!v||s.lost) return false
@@ -433,10 +451,11 @@ function answerBriefing(s,action,quote) {
     v.phase=action==='admit'?'talk':'advice'
     return true
   }
-  if(!Object.hasOwn(briefingResponses,action)) return false
+  const acknowledge=transferVisit(v)&&v.phase==='talk'&&action==='resolved'
+  if(!acknowledge&&!Object.hasOwn(briefingResponses,action)) return false
   const waiting=action==='later'||action==='dismiss'
   const personal=Object.hasOwn(demandResponses,action)
-  if(waiting?v.phase!=='knock':personal?v.phase!=='talk':v.phase!=='advice') return false
+  if(!acknowledge&&(waiting?v.phase!=='knock':personal?v.phase!=='talk':v.phase!=='advice')) return false
   const w=briefingWorker(s,v)
   const bonus=briefingBonuses[action]||0
   if(!w||bonus&&s.money<bonus||action==='later'&&b.deferred===v.key) return false
@@ -446,7 +465,7 @@ function answerBriefing(s,action,quote) {
     book(s,-bonus,'Prämie · '+w.name,'payroll')
     b.bonuses++
   }
-  if(!payOffers[action]) w.goodwill=briefingGoodwill(w,action)
+  if(!acknowledge&&!payOffers[action]) w.goodwill=briefingGoodwill(w,action)
   if(bonus) s.mood=staffScore(s.mood+1)
 
   // Postponing buys one reminder, all other decisions stand until the fault clears.

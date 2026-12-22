@@ -69,7 +69,7 @@ function dialogIntent(btn,kind) {
     if(['admit','service','coach','recruit','advert'].includes(arg)) return 'accept'
     if(arg==='dismiss'||arg==='decline') return 'decline'
     if(arg==='fire'||arg==='terminate') return 'danger'
-    if(['show','bank','advice','open','back','door'].includes(arg)) return 'view'
+    if(['show','bank','advice','open','back','door','tradeFile'].includes(arg)) return 'view'
   }
   if(cmd==='followGoal') return arg==='door'?'':'view'
   if(cmd==='tradePress') return kind.startsWith('trade')?'danger':'view'
@@ -108,7 +108,7 @@ const dialogSteps={
   worker:'.worker-answer button:enabled',
   reception:'.hilde-actions [data-action="hilde:go"]',
   patents:'[data-action^="patentFile:"]:enabled',
-  briefing:'.invention button:enabled, [data-action="briefing:admit"], [data-action="briefing:advice"], '+
+  briefing:'.invention button:enabled, [data-action="briefing:admit"], [data-action="briefing:advice"], [data-action="briefing:tradeFile"], '+
     '[data-action="briefing:door"], [data-action="briefing:service"], [data-action="briefing:open"]',
   safety:'[data-action="repair"]:enabled, [data-action="releaseFloor"]:enabled',
   exhaust:'[data-action="ductQuote"]'

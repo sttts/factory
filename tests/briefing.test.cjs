@@ -55,15 +55,15 @@ test('fixed problems do not knock, and a missing employee cannot strand the game
 
 test('one reminder only for an unresolved fault and a refusal lowers trust',()=>{
   const flags=model(hall+`
-    // A structural blockage lasts longer than the ordinary coffee break.
-    s.doors.clear()
+    // Blocking just the door leaves a detour around the partition. Block the actual drop instead.
+    s.objects.push(footprint('wall',...deliveryPoint(s),0))
     s.talks=false
     s.revision++
     const a=runTo('knock')
     answerBriefing(s,'later')
     const short=a.delay
     const b=runTo('knock',43),w=briefingWorker(s,b)
-    const reminder=s.briefings.deferred===b.key
+    const reminder=a.key===b.key&&s.briefings.deferred===b.key
     answerBriefing(s,'dismiss')
     const trust=w.goodwill
     s.time+=2

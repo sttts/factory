@@ -94,7 +94,7 @@ def check_roster(page):
     file = page.locator('#win-worker')
     assert '9 Monate bis zum nächsten Stern' in file.locator('.dossier').inner_text()
     switch = file.locator('[data-action="assign:Lager"]')
-    assert '2 ★' in switch.inner_text()
+    assert switch.locator('b').inner_text().strip() == '2' and switch.locator('b svg').count() == 1
     switch.tap()
     assert 'Lager' in file.locator('.job-skill').inner_text()
     assert '0 Monate' in file.locator('.job-skill').inner_text()
@@ -103,8 +103,150 @@ def check_roster(page):
     file.locator('[data-action=close]').tap()
 
 
+def check_trades(page, touch):
+    js = page.evaluate
+    page.set_viewport_size({'width': 320 if touch else 1366, 'height': 820})
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity)
+        const w=Object.assign(s.applicants[0],{job:'Instandhaltung',trait:1,ability:4,wage:5})
+        if(!hire(s,0)||!assignJob(s,w,'Fertigung')) throw Error('missing mechanic')
+        roster(s,mapOf(s))
+        for(let i=0;i<9;i++) {s.time=++s.month*MONTH;labourMonth(s)}
+        const topic=briefingTopics(s).find(t=>t.kind==='transfer')
+        s.briefings={count:0,bonuses:0,heard:[],next:0,current:{key:topic.key,serial:w.serial,
+            phase:'knock',start:s.time,urgent:true,remote:true}}
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+
+    def hit(button):
+        (button.tap if touch else button.click)()
+
+    # The warning uses the existing visit and opens this employee's ordinary file.
+    hit(page.locator('[data-action="briefing:admit"]'))
+    office = page.locator('#win-briefing')
+    assert 'Zurück in die Instandhaltung' in office.inner_text()
+    hit(office.locator('[data-action="briefing:tradeFile"]'))
+    file = page.locator('#win-worker')
+    assert 'Lehrgang Fertigung' in file.locator('[data-action=training]').inner_text()
+    assert 'Instandhaltung' in file.locator('.trade-title').inner_text()
+    assert file.locator('.trade-now .skill-scale > svg').count() == 3
+
+    # A check alone is insufficient. Exactly one key must stay physically pressed after every redraw.
+    def pressed(job):
+        key = file.locator('.trade-grid [aria-pressed=true]')
+        assert key.get_attribute('data-action') == 'assign:' + job
+        assert key.locator('.trade-check').count() == 1
+        assert key.evaluate("""b=>{
+            const css=getComputedStyle(b)
+            return css.boxShadow.includes('inset') && parseFloat(css.paddingTop)>parseFloat(css.paddingBottom)
+        }""")
+        assert file.locator('.trade-grid .qualified').get_attribute('data-action') == 'assign:Instandhaltung'
+
+    pressed('Fertigung')
+    mood = file.locator('.trade-mood')
+    assert '−45' in mood.inner_text() and '−5 / Monat' in mood.inner_text()
+
+    # Keep scope and its control on one baseline. No staffing rows may split morale and trade choices.
+    assert file.evaluate("""win=>{
+        const scope=win.querySelector('[data-action^="staffScope:"]')
+        const label=document.createRange()
+        label.selectNodeContents(scope.parentElement.firstChild)
+        const text=label.getBoundingClientRect(),button=scope.getBoundingClientRect()
+        const mood=win.querySelector('.trade-mood'),grid=win.querySelector('.trade-grid'),job=grid.previousElementSibling
+        const roles=[...job.querySelectorAll('b')].map(el=>el.textContent)
+        const activity=win.querySelector('.staff-activity'),plant=grid.nextElementSibling
+        const [pin,traffic,task]=[...activity.children].map(c=>c.getBoundingClientRect())
+        const frame=activity.getBoundingClientRect()
+        const icons=[...grid.querySelectorAll('.job-icon')]
+        return plant.textContent.trim()==='WerkStammwerk' && plant.nextElementSibling.contains(scope) &&
+          icons.length===8 && icons.every(i=>i.offsetWidth>=20 && i.offsetHeight>=20) &&
+          activity.querySelectorAll('button[aria-label] svg').length===2 &&
+          Math.abs(pin.left+traffic.right-frame.left-frame.right)<2 && pin.top===traffic.top &&
+          pin.right<=traffic.left && traffic.left-pin.right<10 && task.top>pin.bottom && task.width>=frame.width-11 &&
+          pin.width===traffic.width && pin.height===traffic.height &&
+          label.toString().trim()==='Springer' && label.getClientRects().length===1 &&
+          text.right<=button.left && text.top>=button.top && text.bottom<=button.bottom &&
+          button.top>=grid.getBoundingClientRect().bottom && roles.join('/')==='Instandhaltung/Fertigung' &&
+          mood.parentElement.nextElementSibling===job && job.textContent.includes('Arbeitsplatz') &&
+          job.getBoundingClientRect().top-mood.getBoundingClientRect().bottom<12
+    }""")
+    warning = mood.locator('[data-action=transferWarning]')
+    assert warning.evaluate("""b=>{
+        const sign=b.getBoundingClientRect(),labels=b.parentElement.querySelectorAll('span')
+        const top=labels[0].getBoundingClientRect(),bottom=labels[1].getBoundingClientRect()
+        return sign.left>=top.right && sign.top<top.bottom && sign.bottom>bottom.top && sign.height>35
+    }""")
+    hit(warning)
+    page.locator('#buttonHelp', has_text='Kündigung droht').wait_for()
+    locked = file.locator('[data-action="assign:Forschung"]')
+    if touch:
+        # A locked job explains the qualification when touched without performing a transfer.
+        box = locked.bounding_box()
+        page.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    else:
+        file.locator('.trade-grid .qualified').focus()
+        page.keyboard.press('Shift+Tab')
+        assert locked.evaluate('b=>b===document.activeElement')
+    page.locator('#buttonHelp', has_text='Laborausbildung').wait_for()
+    page.keyboard.press('Enter')
+    pressed('Fertigung')
+    assert js("state.workers.at(-1).transferLoss===45")
+
+    # Reassignment and training update the same file, including the state where both marks coincide.
+    original = file.locator('.trade-grid .qualified')
+    top = original.bounding_box()['y']
+    hit(original)
+    pressed('Instandhaltung')
+    assert abs(original.bounding_box()['y'] - top) <= 1
+    assert not warning.count() and '+20 / Monat' in mood.inner_text()
+    assert not file.locator('.trade-now').count()
+    hit(file.locator('[data-action=training]'))
+    pressed('Instandhaltung')
+    assert js("state.workers.at(-1).training===1")
+    assert file.locator('.trade-grid button:disabled').count() == 8
+    hit(file.locator('[data-action=close]'))
+
+    # A worker at another plant can call even though the main workshop has no walking agent.
+    js("""()=>{
+        const s=state=startShift(state.identity,0,112350),w=s.workers[1]
+        plantAt(s,1).owned=true
+        if(!assignJob(s,w,'Verpackung')||!assignScope(s,w,null,1)) throw Error('missing transfer')
+        roster(s,mapOf(s))
+        for(let i=0;i<4;i++) {s.time=++s.month*MONTH;labourMonth(s)}
+        advanceBriefings(s)
+        s.time+=3
+        advanceBriefings(s)
+        state=deserialize(serialize(s))
+        advanceBriefings(state)
+        updateUI(true)
+    }""")
+    assert 'Anruf annehmen' in office.inner_text()
+    hit(office.locator('[data-action="briefing:admit"]'))
+    assert 'Zurück in die Fertigung' in office.inner_text()
+    hit(office.locator('[data-action="briefing:tradeFile"]'))
+    assert js('personSerial===1 && state.workers[1].plantId===1')
+    assert 'Schichtfrei' not in file.locator('.staff-activity').inner_text()
+    assert file.locator('.staff-activity button:disabled').count() == 2
+    assert file.locator('.trade-grid + .row [data-action^="staffTransfer:"]').count() == 1
+    hit(file.locator('[data-action="assign:Fertigung"]'))
+    assert '+20 / Monat' in mood.inner_text()
+    hit(file.locator('[data-action=close]'))
+
+
 def check_floor_talk(page, touch):
     js = page.evaluate
+
+    def activate(button):
+        if touch:
+            button.tap()
+        else:
+            button.click()
+
+    def position():
+        return win.evaluate("el=>[el.offsetLeft,el.offsetTop,el.querySelector('.content').scrollTop]")
+
     page.set_viewport_size({'width': 390 if touch else 1280, 'height': 844})
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
           for(let i=0;i<60*11;i++) tick(state)
@@ -117,36 +259,60 @@ def check_floor_talk(page, touch):
         return [r.left+camera.x+(h.u+h.w/2)*camera.scale,r.top+camera.y+(h.v+h.h/2)*camera.scale]
     }""")
     (page.touchscreen.tap if touch else page.mouse.click)(*point)
-    win = page.locator('#win-worker')
+    win = page.locator('#win-workerTalk')
+    file = page.locator('#win-worker')
     title = win.locator('.title span').first
     assert title.inner_text() == 'Gespräch' and win.locator('.speech img').is_visible()
     assert 'Erna Kroll' in win.inner_text() and not win.locator('.dossier').count()
     assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('interview','company'))")
     assert win.locator('[data-action^="interview:"]').count() == 3
-    win.locator('[data-action="interview:work"]').tap()
+    activate(win.locator('[data-action="interview:work"]'))
     answer = win.locator('.worker-answer').inner_text()
     before = js('serialize(state)')
     for selector in ['.content > [data-action="staffFile:0"]', '.speech .staff-stars']:
-        win.locator(selector).tap()
-        assert title.inner_text() == 'Personalakte' and 'Erna Kroll' in win.locator('.dossier').inner_text()
-        assert win.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
-        win.locator('[data-action^="offerRaise:"]').first.tap()
-        win.locator('[data-action=cancelRaise]').tap()
-        win.locator('[data-action=fileBack]').tap()
+        trigger = win.locator(selector)
+        trigger.scroll_into_view_if_needed()
+        origin = position()
+        original = win.element_handle()
+        activate(trigger)
+        assert original.evaluate("el=>el.nextElementSibling===panels.lastElementChild && el.querySelector('.worker-answer')!==null")
+        assert touch or win.is_visible()
+        assert file.locator('.title span').first.inner_text() == 'Personalakte'
+        assert 'Erna Kroll' in file.locator('.dossier').inner_text()
+        assert not file.locator('[data-action=fileBack]').count()
+        assert file.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
+        activate(file.locator('[data-action^="offerRaise:"]').first)
+        activate(file.locator('[data-action=cancelRaise]'))
+        activate(file.locator('[data-action=close]'))
+        assert not file.count() and original.evaluate("el=>el===panels.lastElementChild")
+        assert position() == origin
         assert title.inner_text() == 'Gespräch' and win.locator('.worker-answer').inner_text() == answer
         assert js('serialize(state)') == before
-    win.locator('[data-action=close]').tap()
+
+    # Looking up somebody else must not redirect the conversation or overwrite its answer.
+    js("personIndex=1;openPanel('worker');updateUI(true)")
+    assert js('state.workers[1].name') in file.locator('.dossier').inner_text()
+    activate(file.locator('[data-action="interview:mood"]'))
+    activate(file.locator('[data-action=close]'))
+    assert 'Erna Kroll' in win.locator('.speech').inner_text() and js('personIndex') == 0
+    assert win.locator('.worker-answer').inner_text() == answer
+    activate(win.locator('[data-action=close]'))
 
     # The machine's conversation action takes the same route without losing the staffing tab.
     js("openPanel('press0')")
     machine = page.locator('#win-press0')
-    machine.locator('[data-action="stationTab:staff"]').tap()
-    machine.locator('[data-action="stationTalk:0"]').tap()
+    activate(machine.locator('[data-action="stationTab:staff"]'))
+    activate(machine.locator('[data-action="stationTalk:0"]'))
     assert title.inner_text() == 'Gespräch' and 'Erna Kroll' in win.locator('.speech').inner_text()
-    win.locator('[data-action=close]').tap()
+    stars = win.locator('.speech .staff-stars')
+    stars.press('Enter')
+    assert file.locator('[data-action=close]').evaluate('el=>el===document.activeElement')
+    page.keyboard.press('Escape')
+    assert not file.count() and stars.evaluate('el=>el===document.activeElement')
+    activate(win.locator('[data-action=close]'))
     assert machine.locator('.station-person').is_visible()
-    machine.locator('[data-action="stationAssign:0"]').tap()
-    assert title.inner_text() == 'Personalakte' and win.locator('[data-action^="assign:"]').first.is_visible()
+    activate(machine.locator('[data-action="stationAssign:0"]'))
+    assert file.locator('.title span').first.inner_text() == 'Personalakte' and file.locator('[data-action^="assign:"]').first.is_visible()
 
 
 def check(engine):
@@ -159,6 +325,7 @@ def check(engine):
         found_company(page)
         js = page.evaluate
         check_roster(page)
+        check_trades(page, engine.name != 'chromium')
         check_floor_talk(page, engine.name != 'chromium')
 
         # Capture text from the real bubble painter. There must be no archive or replay targets.

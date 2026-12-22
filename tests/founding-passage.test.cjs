@@ -39,6 +39,81 @@ test('staff and the loaded trolley share one passage until a second door opens i
   for(const [label,...paths] of results) assert.deepEqual(paths,['5','6','5'],label)
 })
 
+const eastGate=`
+  let s=startShift(null,1,112350)
+  arrangeWorkshop(s,1)
+  s.money=2000
+`
+
+test('the east-gate trolley waits for a temporarily blocked door even with space beyond the aisle',()=>{
+  const result=model(eastGate+`
+    const from=cartStops(s)[0],to=deliveryPoint(s)
+    const crossings=()=>route(s,from,to).filter(([x])=>x===wallX).map(([,y])=>y)
+    const normal=crossings()
+    const omitted=route(s,from,to,5)
+    s.chatting=true
+    const blocked=[route(s,from,to).length,route(s,to,from).length]
+    buildDoor(s,6,0)
+    ;[...normal,omitted.length,...blocked,...crossings()]
+  `)
+  assert.deepEqual([...result],[5,0,0,0,6])
+})
+
+test('a rack built across the east-gate aisle leaves a legal round trip around the end of the partition',()=>{
+  const paths=model(eastGate+`
+    const rack={...footprint('buffer',6,7,0),station:'pack'}
+    const plan=newRemodel(s)
+    if(editRemodel(plan,{kind:'add',cells:[rack]})||!orderRemodel(s,plan)) throw Error('Rack rejected')
+    const {x,y}=s.objects.find(o=>o.type==='buffer'&&o.station==='pack')
+    const from=cartStops(s)[0],to=deliveryPoint(s)
+
+    // Both paths must consist of adjacent, walkable tiles all the way to the other stop.
+    const crossing=(start,end)=>{
+      const path=route(s,start,end)
+      let [a,b]=start
+      for(const [x,y] of path) {
+        if(!mapOf(s).costs[cell(x,y)]||Math.abs(x-a)+Math.abs(y-b)!==1) throw Error('Invalid step')
+        a=x
+        b=y
+      }
+      if(a!==end[0]||b!==end[1]) throw Error('No route from '+start+' to '+end)
+      return path.find(([x])=>x===wallX)[1]
+    }
+    ;[x,y,...from,...to,crossing(from,to),crossing(to,from)]
+  `)
+  assert.deepEqual([...paths],[6,7,4,6,7,7,9,9])
+})
+
+test('a trolley saved with its load behind a manually placed rack resumes and ships the order once',()=>{
+  const result=model(eastGate+`
+    const plan=newRemodel(s)
+    const edit={kind:'add',cells:[footprint('buffer',6,7,0)]}
+    if(editRemodel(plan,edit)||!orderRemodel(s,plan)) throw Error('Rack rejected')
+
+    // Recreate the old stop at the pickup tile with the real first load debited from the machine.
+    for(let i=0;i<60*60&&!s.cart.load;i++) tick(s,step/secondsPerDay,true)
+    if(!s.cart.load) throw Error('No pickup')
+    Object.assign(s.cart,{x:4,y:6,next:null,stopped:true})
+    s=deserialize(serialize(s))
+
+    // Follow loaded and empty trips and reconcile every riveted piece until dispatch.
+    let loaded=false,empty=false
+    for(let i=0;i<60*600&&s.job;i++) {
+      tick(s,step/secondsPerDay,true)
+      const c=s.cart
+      if(c.next&&!mapOf(s).costs[cell(...c.next)]) throw Error('Driving through equipment')
+      if(c.x===wallX&&c.y===9) {
+        if(c.load) loaded=true
+        else empty=true
+      }
+      const p=s.presses[1]
+      if(p.made!==p.buffer+mainTransit(s)+s.waiting+s.packed+s.lift.load+s.delivered) throw Error('Lost or duplicated toolbox')
+    }
+    ;[loaded,empty,s.cart.stopped,s.totalSales,s.deliveries,s.lastBill?.qty]
+  `)
+  assert.deepEqual([...result],[true,true,false,84,1,84])
+})
+
 test('old east-gate saves retain their original route and a later custom bench move across reloads',()=>{
   const result=model(`
     // Freeze the old east-gate deed, tools and handover squares independently of the new plans.

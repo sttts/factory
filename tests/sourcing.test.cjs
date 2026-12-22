@@ -5,15 +5,19 @@ const journey=require('./production-journey.cjs')
 function staffed(opening) {
   const s=deserialize(opening)
   const n=Math.max(...toolChains.map(list=>list.length))
-  for(let i=0;i<240&&s.workers.length<9+n;i++) {
-    if(!hire(s,0)) {
+
+  // A posting guarantees one qualified reply next month, even without unsolicited applications.
+  const deadline=s.month+n
+  while(s.workers.length<9+n) {
+    const index=s.applicants.findIndex(w=>w.job==='Fertigung')
+    if(index<0) {
+      if(s.lost||s.month>=deadline) throw Error('Insufficient recruits')
+      advertiseJob(s,'Fertigung')
       tick(s,1,false)
       continue
     }
-    const w=s.workers.at(-1)
-    if(w.job!=='Fertigung') assignJob(s,w,'Fertigung')
+    if(!hire(s,index)) throw Error('Could not hire an operator')
   }
-  if(s.workers.length<9+n) throw Error('Insufficient recruits')
   return serialize(s)
 }
 

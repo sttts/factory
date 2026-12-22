@@ -84,7 +84,11 @@ def check(engine, width, touch):
         book = page.locator('#win-order')
         open_orders(2)
         assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id).sort()') == [0, 1]
-        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', '1']
+
+        # The queued lot can start on H while its predecessor is still being loaded.
+        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', 'H', '1']
+        tickets = book.locator('.plan-lane .plan-lot').evaluate_all('lots=>lots.map(lot=>Number(lot.dataset.showLot))')
+        assert tickets == js('[state.job.lotId,state.orderQueue[0].lotId,state.lines[0].lotId]')
         assert book.locator('.plan-lot').count() == 3
         assert book.locator('.order-plan').evaluate('d=>d.open')
         before = js('serialize(state)')

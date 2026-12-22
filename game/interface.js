@@ -284,11 +284,6 @@ function openPanel(id,subject) {
   }
   if(['district','land','constraints'].includes(id)&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
-  if(id==='worker') {
-    personReply=null
-    personSerial=state.workers[personIndex]?.serial
-    fireSerial=null
-  }
   if(id==='hire') readingPost.add(state)
   if(id==='paper') {
     // Only this month's and last month's headlines can take precedence over today's customer mail.
@@ -297,8 +292,9 @@ function openPanel(id,subject) {
   }
   const previous=panels.lastElementChild
 
-  // A read-only preview uses the same detail view without moving the open goal out of its stack.
-  const panelId=id==='guide'&&subject?.target?'win-goalPreview':'win-'+id
+  // Conversations and goal previews have their own place in the window stack.
+  const talking=id==='worker'&&subject==='talk'
+  const panelId=talking?'win-workerTalk':id==='guide'&&subject?.target?'win-goalPreview':'win-'+id
   let win=id==='object'?objectWindow(selected):document.getElementById(panelId)
   if(!win) {
     win=createPanel(id)
@@ -316,7 +312,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
   }
 
@@ -332,7 +328,16 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
-  if(id==='worker') win.talking=subject==='talk'
+  if(id==='worker') {
+    const serial=state.workers[personIndex]?.serial
+    win.reply=null
+    if(talking) win.talkSerial=serial
+    else {
+      personSerial=serial
+      fireSerial=null
+      win.fromTalk=subject?.fromTalk
+    }
+  }
   if(id==='career'||id==='guide') delete win.inspectionTop
   if(id==='career') {
     win.albumFirst=subject==='album'
@@ -471,6 +476,8 @@ function act(win,action) {
     else win.remove()
     if(id==='order'&&win.fromCounter) $('#counter')?.focus({preventScroll:true})
     updateUI(true)
+    const talk=panels.lastElementChild
+    if(win.fromTalk&&talk?.talkSerial===personSerial) talk.querySelector(win.fromTalk)?.focus({preventScroll:true})
     if(id==='labTree'&&panels.lastElementChild?.id==='win-lab') {
       $('#win-lab [data-action="labView:tree"]')?.focus({preventScroll:true})
     }
@@ -646,8 +653,13 @@ function act(win,action) {
       if(!w) break
       const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
       if(a) {
+        // The narrow map preview rewraps the dossier. Keep the two map controls in place.
+        const row=win.querySelector('.staff-activity'),content=win.querySelector('.content')
+        const offset=()=>row.getBoundingClientRect().top-content.getBoundingClientRect().top
+        const top=row&&offset()
         const [u,v]=iso(a.x+.5,a.y+.5,.8)
         focusLocation(win,u,v,1.75)
+        if(row) content.scrollTop+=offset()-top
       }
       break
     }
@@ -681,19 +693,32 @@ function act(win,action) {
     case 'smoking': s.smoking=arg; break
     case 'declare': s.declaration=n; break
     case 'interview': {
-      const w=s.workers.find(a=>a.serial===personSerial)
+      const w=s.workers[windowWorkerIndex(s,win)]
       if(!w) break
-      personReply=askWorker(s,w,arg,personReply)
+      win.reply=askWorker(s,w,arg,win.reply)
       updateUI(true)
       win.querySelector('.worker-answer')?.scrollIntoView({block:'nearest'})
       return
     }
     case 'worker': personIndex=n; openPanel('worker'); break
     case 'retain': case 'refuseOffer': keepEmployee(s,n,command==='retain'); break
-    case 'assign': {
+    case 'transferWarning': case 'assign': {
+      const target=win.querySelector('[data-action="'+action+'"]')
+      if(!target) return
+      if(command==='transferWarning'||target.hasAttribute('data-locked')) {
+        target.focus({preventScroll:true})
+        return queueButtonHelp({target},'focus',0)
+      }
+
+      // The course and staffing rows above can change height. Keep the chosen job under the pointer.
       const worker=s.workers.find(w=>w.serial===personSerial)
-      if(assignJob(s,worker,arg)) roster(s,mapOf(s))
-      break
+      if(!assignJob(s,worker,arg)) return
+      const top=target.getBoundingClientRect().top
+      roster(s,mapOf(s))
+      updateUI(true)
+      const pressed=win.querySelector('.trade-grid [aria-pressed=true]')
+      if(pressed) win.querySelector('.content').scrollTop+=pressed.getBoundingClientRect().top-top
+      return
     }
     case 'drill': startDrill(s,arg,id==='worker'?personSerial:undefined); break
     case 'brigade':
@@ -989,7 +1014,8 @@ function updateUI(force=false) {
   updateNotices(state,report)
   arrangeDesk()
   if(!$('#win-hire')&&readingPost.delete(state)) withdrawnPost.delete(state)
-  if($('#win-worker')) personIndex=state.workers.findIndex(w=>w.serial===personSerial)
+  const staff=[...panels.children].findLast(win=>win.dataset.kind==='worker')
+  if(staff) personIndex=windowWorkerIndex(state,staff)
   setLabel($('#date'),tr(dateAt(state.month)))
   updateAccount(state,force)
 

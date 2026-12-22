@@ -363,3 +363,96 @@ test('a running extra table is never stripped of its packer for a long absence',
     check(employee(s,3)?.serial===${spare?10:undefined},'ignored free reserve')
   `)
 })
+
+// The last step to the east-gate brake is still useful when Erna starts the long walk back.
+test('a nearer substitute finishes the trip from the aisle and hands the machine back in person',()=>{
+  for(const saved of [false,true]) model(setup+`
+    s=startShift(null,1,112350)
+    arrangeWorkshop(s,1)
+    s.talks=false
+    recruit()
+    advance(18)
+    const owner=regular(s,0),spare=s.workers.at(-1)
+    const place=(w,x,y,targetX,targetY,activity)=>Object.assign(w.agent,
+      {x,y,targetX,targetY,activity,dx:0,dy:0,frac:0,wait:0,detour:0})
+    place(owner,1,12,1,12,'smoke')
+    Object.assign(owner,{breakEnd:s.time,lit:true})
+    place(spare,4,5,4,4,'press')
+    spare.agent.reliefFor=owner.serial
+    s.nextPlan=0
+    if(${saved}) reload()
+    advance(.05)
+    check(employee(s,0)===s.workers.at(-1),'sent away one step before arrival')
+    check(!s.operators[0]&&s.workers.at(-1).agent.y===5,'operating en route')
+    advance(2)
+    check(s.operators[0]&&atWork(s.workers.at(-1),'press')&&!atStation(regular(s,0).agent),'missing cover')
+    if(${saved}) reload()
+    advance(10)
+    check(employee(s,0)===regular(s,0)&&atWork(regular(s,0),'press'),'no handback')
+    check(s.workers.at(-1).agent.reliefFor==null&&!atWork(s.workers.at(-1),'press'),'second operator')
+  `)
+})
+
+test('the east-gate spare walks to a safe standby position before the scheduled break',()=>{
+  model(setup+`
+    s=startShift(null,1,112350)
+    arrangeWorkshop(s,1)
+    s.talks=false
+
+    // Keep the spare free. Otherwise Käthe calls them to the stamping machine until day 39.
+    s.workers[9].trait=3
+    recruit()
+    advance(37)
+    const m=mapOf(s),spare=s.workers.at(-1)
+    const positions=[...stationPoints(s),...cartStops(s),deliveryPoint(s),feederPoint(s),cartonPoint(s)]
+    for(const w of s.workers) if(w.department) positions.push(w.department.spot)
+    const distance=flow(m,cell(...stationPoint(s,0)))
+    const before=spare.agent.distance
+    advance(4.9)
+    const a=spare.agent,here=cell(a.x,a.y)
+    check(a.distance>before&&atWork(spare,'idle')&&distance[here]<=40,'no nearby standby')
+    check(!positions.some(p=>cell(...p)===here)&&safeWaitingSpot(a.x,a.y),'blocked workplace')
+    check(a.x!==wallX&&!(s.doors.has(a.y)&&Math.abs(a.x-wallX)===1),'blocked door')
+    check(employee(s,0)===regular(s,0)&&a.reliefFor==null&&atWork(regular(s,0),'press'),'premature handover')
+    reload()
+    advance(2.5)
+    check(atWork(s.workers.at(-1),'press')&&regular(s,0).agent.activity==='smoke','late relief')
+  `)
+})
+
+test('a nearer returning operator keeps the last approach, even after reloading the two walks',()=>{
+  model(setup+`
+    const spare=recruit()
+    advance(18)
+    const owner=regular(s,0)
+    Object.assign(owner.agent,{x:3,y:2,dx:0,dy:1,frac:.5})
+    Object.assign(spare.agent,{x:1,y:9,dx:0,dy:-1,frac:.5,activity:'press',targetX:3,targetY:4,reliefFor:owner.serial})
+    s.nextPlan=0
+    updateSpeed(s)
+    reload()
+    advance(.05)
+    check(employee(s,0)===regular(s,0)&&s.workers.at(-1).agent.reliefFor==null,'longer walk won')
+    check(!s.operators[0],'started during return')
+    advance(2)
+    check(atWork(regular(s,0),'press')&&s.operators[0],'regular blocked on return')
+  `)
+})
+
+test('standby never displaces a real substitute or anticipates a forbidden or out-of-scope break',()=>{
+  for(const reason of ['occupied','scope','ban']) model(setup+`
+    s=startShift(null,1,112350)
+    arrangeWorkshop(s,1)
+    s.talks=false
+    const spare=recruit()
+    if('${reason}'==='ban') s.smoking='Verbot'
+    if('${reason}'==='scope') check(assignScope(s,spare,{product:0}),'scope')
+    advance(38.5)
+    if('${reason}'==='occupied') check(spare.agent.reliefFor===9&&atWork(spare,'work'),'abandoned the stamping machine')
+    else {
+      advance(3)
+      check(!mapOf(s).duties.get(spare.serial)?.standby,'unexpected standby')
+      advance(3)
+      check(employee(s,0)===regular(s,0),'ineligible cover')
+    }
+  `)
+})

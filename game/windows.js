@@ -629,30 +629,95 @@ function practiceDuration(months) {
   return time.map(t=>'<span>'+t+'</span>').join(' ')
 }
 
-// Keep the same explanation accessible in the personnel file, including on touch screens.
-function skillDetails(s,w,showStars=false) {
+function skillScale(level) {
+  return '<span class="skill-scale" role="img" aria-label="Fähigkeit '+level+'/5">'+
+    skillStar.repeat(level)+'<span>'+skillStar.repeat(5-level)+'</span></span>'
+}
+
+// Keep the qualification fixed. Training and practice belong to the assigned trade only.
+function skillDetails(s,w,view='preview') {
   const record=jobPractice(s,w),period=monthsPerStar(w)
   const earned=w.ability,progress=record.points%period
   const remaining=period-progress
   const next=remaining+(remaining===1?' Monat':' Monate')+' bis zum nächsten Stern'
   const trait=traits[w.trait]+(w.trait===0?' · Lernt schneller':'')
-  const stars=showStars?'<span class="skill-scale" role="img" aria-label="Fähigkeit '+earned+'/5">'+
-    skillStar.repeat(earned)+'<span>'+skillStar.repeat(5-earned)+'</span></span>':''
-  return '<div class="job-skill"><div>'+stars+'<strong>'+w.job+'</strong></div>'+
-    '<div>'+trait+'</div><div><span>Praxis im Beruf</span> · '+practiceDuration(record.months)+'</div>'+
+  const original=qualifiedTrade(w),job=department(w)
+  const level=practiceLevel(w,jobPractice(s,w,original))
+  const heading=view==='hint'?'<div>'+skillScale(earned)+'<strong>'+w.job+'</strong></div>':
+    '<div class="trade-title">'+jobIcon(original)+'<div><span>Erlernter Beruf</span><strong>'+original+'</strong></div>'+
+    '<span class="skill-scale">'+staffStars({job:original,ability:level},null)+'<span>'+skillStar.repeat(5-level)+'</span></span></div>'+
+    (original===job?'':'<div class="trade-now"><span>Aktueller Einsatz</span><span>'+job+'</span>'+skillScale(earned)+'</div>')
+  const course=w.training?'Im Lehrgang · +1 ★':next
+  const offer=view==='edit'&&earned<5?button('<span>Lehrgang '+job+' · +1 '+skillStar+'</span><small>'+
+    (w.training?'Im Lehrgang':'16 M · 1 Monat abwesend')+'</small>','training',!canTrain(s,w)):''
+  return '<div class="job-skill">'+heading+'<div>'+trait+'</div><div><span>'+
+    (job===original?'Praxis im Beruf':'Praxis im Einsatz')+'</span> · '+practiceDuration(record.months)+'</div>'+
     (record.courses?'<div>Lehrgänge · '+record.courses+'</div>':'')+
     (earned===5?'<strong>Höchste Stufe erreicht</strong>':
-      meter(progress*100/period)+'<strong>'+(w.training?'Im Lehrgang · +1 ★':next)+'</strong>')+'</div>'
+      meter(progress*100/period)+'<strong>'+course+'</strong>')+offer+'</div>'
+}
+
+// Specialist posts first, then the material route. Never reorder buttons under a pointer.
+const tradeOrder=['Forschung','Instandhaltung','Fertigung','Verpackung','Anlieferung','Lager','Transport','Versand']
+const transferDelta=n=>n>0&&n<20?'Noch +'+n+' Pkt.':(n>0?'+':'−')+Math.abs(n)+' / Monat'
+const transferBalance=w=>w.transferLoss?'Versetzung bisher −'+w.transferLoss:'Versetzung'
+function transferAdvice(w) {
+  return tr('Kündigung droht. Zurück in die '+qualifiedTrade(w)+'!')
+}
+function transferHelp(s,w,job) {
+  const change=tradeChange(w,job)
+  if(change===null) return tr(job)+' · '+tr(job==='Forschung'?'Laborausbildung erforderlich.':
+    job==='Instandhaltung'?'Ausbildung in Instandhaltung erforderlich.':'Maschinenkenntnisse aus Fertigung oder Instandhaltung erforderlich.')
+  const level=practiceLevel(w,jobPractice(s,w,job))
+  const skill=department(w)===job?'Aktueller Einsatz':w.practice?.[job]?'Früheres Können bleibt erhalten.':
+    'Die ersten zwei Sterne zählen voll, weitere Fortschritte zur Hälfte.'
+  const effect=change>0?tr('Der Versetzungsmalus sinkt um bis zu 20 Punkte pro Monat.'):
+    change<0?tr('Stimmung')+' '+tr(transferDelta(change)):tr('Kein Stimmungsverlust.')
+  return tr(job)+' · '+tr('Fähigkeit '+level+'/5')+'\n'+tr(skill)+'\n'+effect
+}
+
+// Keep map shortcuts with the live task, even for a floater waiting for a first assignment.
+function staffActivity(s,w) {
+  // A satellite worker contributes at the other plant and has no route on the main floor.
+  const task=w.plantId&&!w.training&&!w.sick?department(w):
+    staffAbsence(w)||activityName(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'Frei')
+  const title=w.agent&&!w.pastime&&!atStation(w.agent)?'Ziel':'Tätigkeit'
+  const wait=w.pastime?Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf':
+    w.agent?Math.floor((w.agent.totalWait||0)*secondsPerDay)+' s':''
+
+  // Use the same map pin and traffic illustration as the views on the main toolbar.
+  const focus='<button data-action="focusWorker" aria-label="In der Halle zeigen"'+(w.onDuty===false||w.plantId?' disabled':'')+'>'+toolMark('region')+'</button>'
+  const traffic='<button data-action="overlay:Verkehr" aria-label="Verkehr"'+(w.plantId?' disabled':'')+'>'+toolMark('ways')+'</button>'
+  return '<div class="staff-activity">'+focus+traffic+'<div>'+row(title,task)+(wait?row('Wartezeit',wait):'')+'</div></div>'
+}
+
+function tradeMood(s,w) {
+  const mood=workerMood(s,w),change=tradeChange(w,department(w)),loss=w.transferLoss||0
+  const risk=transferWarning(s,w,mood)
+  const sign=risk?'<button data-action="transferWarning" aria-label="'+transferAdvice(w)+'">'+
+    '<svg viewBox="0 0 24 24" aria-hidden="true">'+alertIcons.warning+'</svg></button>':''
+  const delta=w.notice||!change?'':transferDelta(change)
+  const penalty=loss||delta?'<span class="trade-loss">'+transferBalance(w)+
+    '</span><b class="'+(change>0?'trade-plus':'trade-loss')+'">'+delta+'</b>':''
+  return '<div class="trade-info">'+staffActivity(s,w)+
+    '<div class="trade-mood"><span>Stimmung</span><b>'+mood+' %</b>'+penalty+sign+'</div></div>'
 }
 
 function jobChoices(s,w) {
   const current=department(w)
-  if(w.training) return paragraph('Berufswechsel nach dem Lehrgang.')
-  return group(...jobs.map(job=>{
+  const buttons=tradeOrder.map(job=>{
+    const change=tradeChange(w,job),locked=change===null
     const level=practiceLevel(w,jobPractice(s,w,job))
-    const preview=level===w.ability?'':' · '+level+' ★'
-    return button((current===job?'✓ ':'')+job+preview,'assign:'+job,current===job)
-  }))
+    const mark=current===job?'<i class="trade-check">✓</i>':locked?'<i class="trade-lock"></i>':''
+    const delta=change&&!w.notice?'<span class="'+(change>0?'trade-plus':'trade-minus')+'">'+transferDelta(change)+'</span>':''
+    const preview=locked?'':'<span><b aria-label="Fähigkeit '+level+'/5">'+level+' '+skillStar+'</b>'+delta+'</span>'
+    return '<button data-action="assign:'+job+'"'+(job===qualifiedTrade(w)?' class="qualified"':'')+
+      (locked?' data-locked':'')+' aria-pressed="'+(current===job)+'" aria-disabled="'+(!canAssignJob(w,job))+'"'+
+      (w.training?' disabled':'')+'>'+jobIcon(job)+'<span><span>'+job+mark+'</span>'+preview+'</span></button>'
+  })
+  return '<div class="trade-roles">'+row('Beruf',qualifiedTrade(w))+row('Arbeitsplatz',current)+'</div>'+
+    '<div class="trade-grid">'+buttons.join('')+'</div>'+
+    (w.training?paragraph('Berufswechsel nach dem Lehrgang.'):'')
 }
 
 function staffRow(s,{w,i,mood=workerMood(s,w)}) {
@@ -880,12 +945,13 @@ function mailPanel(s,win={}) {
 }
 
 // The same personnel file can be read during a mandatory visit without granting a raise or ending it.
-function staffDossier(s,w,candidate=false) {
+function staffDossier(s,w,candidate=false,view='preview') {
   const heading=candidate?'Bewerbungsakte':'PERSONALAKTE'
   const status=candidate?hiringPay(s,w):row('Eintritt',dateAt(w.joined))
   const letter=candidate&&!w.application?paragraph(application(w)):applicationRecord(w)
   return '<div class="letter dossier">'+personnelFace(w,candidate?undefined:s)+'<small>'+heading+' · NR. '+(w.serial+1)+'</small>'+
-    '<h3>'+properName(w.name)+' '+staffStars(w,null)+'</h3>'+(candidate?paragraph(w.job+' · '+traits[w.trait]):dutyNote(s,w,'file')+skillDetails(s,w))+
+    '<h3>'+properName(w.name)+(candidate?' '+staffStars(w,null):'')+'</h3>'+
+    (candidate?paragraph(w.job+' · '+traits[w.trait]):dutyNote(s,w,'file')+skillDetails(s,w,view))+
     status+(candidate?'':paragraph('„'+workerRemark(s,w)+'“'))+letter+'</div>'
 }
 
@@ -918,13 +984,18 @@ function inspectStaffFile(s,win,action) {
     return
   }
 
-  // A paused conversation and an unsigned application must retain their own controls.
+  // Only paused office visits and unsigned applications need an inline preview.
   const candidate=key==='candidateFile'
   const index=(candidate?s.applicants:s.workers).findIndex(p=>p.serial===serial)
   if(index<0) return
-  if(!candidate&&win.dataset.kind!=='briefing'&&win.dataset.kind!=='worker') {
+  if(!candidate&&win.dataset.kind!=='briefing') {
     personIndex=index
-    return openPanel('worker')
+    if(!inWorkerTalk(win)) return openPanel('worker')
+
+    // Both controls open the same record. Restore keyboard focus even if a tick repaints the speaker.
+    const fromTalk=document.activeElement.matches('.staff-stars')?'.speech .staff-stars':'.content > [data-action^="staffFile:"]'
+    openPanel('worker',{fromTalk})
+    return $('#win-worker [data-action=close]')?.focus({preventScroll:true})
   }
   win.fileView={action,serial,candidate,scroll:content.scrollTop}
   refreshPanel(win)
@@ -933,30 +1004,32 @@ function inspectStaffFile(s,win,action) {
 }
 
 function inWorkerTalk(win) {
-  return win?.talking&&!win.fileView
+  return win?.id==='win-workerTalk'
+}
+
+function windowWorkerIndex(s,win) {
+  const serial=inWorkerTalk(win)?win.talkSerial:personSerial
+  return s.workers.findIndex(w=>w.serial===serial)
 }
 
 function workerPanel(s,win) {
-  const w=s.workers.find(a=>a.serial===personSerial)
+  const w=s.workers[windowWorkerIndex(s,win)]
   if(!w) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')+link('Zur Belegschaft','crew')
 
   // On the floor the person speaks first. Opening the file keeps the last answer and scroll position.
-  const approach=s.network.approach?approachPanel(s,w):''
-  if(inWorkerTalk(win)) {
+  const talking=inWorkerTalk(win)
+  const discussion=win?.fromTalk?'':(s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w,win?.reply,talking)
+  if(talking) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
-    return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+approach+feedbackPanel(s,w)+
+    return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+discussion+
       button('Personalakte öffnen','staffFile:'+w.serial)
   }
-  return staffDossier(s,w)+personalPayPanel(s,w,win)+
+  return staffDossier(s,w,false,'edit')+
+    tradeMood(s,w)+jobChoices(s,w)+staffPlacement(s,w)+personalPayPanel(s,w,win)+
     workerMemory(s,w)+(w.notice?'<div class="dismiss"><b>'+noticeLabel(w)+'</b></div>':'')+
     (w.advancement?row(asides.stepup,dateAt(w.advancement.month)+' · '+w.advancement.level+'/5'):'')+
-    (win?.talking?'':approach+feedbackPanel(s,w))+
+    discussion+
     (s.chronicle?diaryAside(s,e=>e.serial===w.serial):'')+
-    (w.pastime?row(activityName(w),Math.floor((s.time-w.idleSince)*secondsPerDay)+' s Leerlauf'):
-      w.agent?row(atStation(w.agent)?'Tätigkeit':'Ziel',w.agent.task)+row('Wartezeit',Math.floor((w.agent.totalWait)*secondsPerDay)+' s'):paragraph(staffAbsence(w)||(w.post===2?'Am Wagen':w.post===7?'Auf dem Stapler':'')))+
-    group(button('In der Halle zeigen','focusWorker',w.onDuty===false),button('Verkehr','overlay:Verkehr'))+
-    staffPlacement(s,w)+row('Arbeitsplatz',w.job)+jobChoices(s,w)+
-    button('Lehrgang · 1 Monat · 16 M','training',!canTrain(s,w))+
     workerSafety(s,w)+
     (w.notice?'':fireSerial===w.serial?confirmDismissal(s,w,'dismiss:'+w.serial,'cancelDismiss'):
       button('Kündigung prüfen','fire',!canGiveNotice(s,w)))
@@ -1013,7 +1086,7 @@ function objectPanel(s,o,d) {
 function panelText(id,s,win) {
   if(win?.handbook) return deskPage(s,win.handbook)
   if(s.hilde?.reading?.[win?.readingPage]) return readingPage(s,win.readingPage)
-  if(win?.fileView) return win.talking?button('‹ Zurück','fileBack')+workerPanel(s,win):staffFilePreview(s,win.fileView)
+  if(win?.fileView) return staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(productionDesk(win)) return deskPageBody(s,win)
   if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
@@ -1390,7 +1463,7 @@ function refreshPanelContent(win) {
   updateWindowControls(state,win)
   if(win.dataset.kind==='guide') setLabel(win.querySelector('.title span'),tr(win.proposal?'Zielvorschau':titles.guide))
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
-  if(win.id==='win-worker') setLabel(win.querySelector('.title span'),tr(inWorkerTalk(win)?'Gespräch':titles.worker))
+  if(inWorkerTalk(win)) setLabel(win.querySelector('.title span'),tr('Gespräch'))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.id==='win-lab'||win.id==='win-labTree') return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
@@ -1403,8 +1476,9 @@ function refreshPanelContent(win) {
     return
   }
   const content=win.querySelector('.content')
+
   // WebKit can reset the reading position while replacing open lists.
-  const careerTop=win.id==='win-career'?content.scrollTop:null
+  const readingTop=win.id==='win-career'||win.id==='win-worker'?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
@@ -1428,10 +1502,8 @@ function refreshPanelContent(win) {
   const portrait=win.id==='win-office'&&content.querySelector('[data-tribute]')
   if(portrait) portrait.src=assets[portrait.dataset.tribute].src
   translateTree(content)
-  if(win.id==='win-hire') {
-    paintJobIcons(content)
-    refreshReplyTimes(win)
-  }
+  if(win.id==='win-hire'||content.querySelector('.trade-title')) paintJobIcons(content)
+  if(win.id==='win-hire') refreshReplyTimes(win)
   if(win.matches('.lost.paper')) bindLastEdition(win)
   if(win.id==='win-order') refreshOrders(win,state)
   if(win.id==='win-office') drawWealthPreview(content)
@@ -1480,6 +1552,6 @@ function refreshPanelContent(win) {
     setup(prior)
   }
   win.lastText=text
-  if(careerTop!=null) content.scrollTop=careerTop
+  if(readingTop!=null) content.scrollTop=readingTop
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }

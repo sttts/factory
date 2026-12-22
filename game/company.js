@@ -34,6 +34,24 @@ function department(w) {
   return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
 }
 
+// Until the first explicit transfer, the current trade is also the qualification in older files.
+const qualifiedTrade=w=>w.qualification??department(w)
+function tradeChange(w,job) {
+  const original=qualifiedTrade(w)
+  if(job===original) return Math.min(w.transferLoss||0,20)
+  if(job==='Fertigung'&&original==='Instandhaltung') return -5
+  if(['Fertigung','Instandhaltung','Forschung'].includes(job)) {
+    // Keep a documented return route from saves predating qualification restrictions.
+    return w.practice?.[job]?0:null
+  }
+  if(original==='Fertigung') return -10
+  if(original==='Instandhaltung'||original==='Forschung') return -20
+  return 0
+}
+function canAssignJob(w,job) {
+  return !!w&&!w.training&&jobs.includes(job)&&job!==department(w)&&tradeChange(w,job)!==null
+}
+
 // A point represents one month of practice. A course earns a full star in the current trade.
 function monthsPerStar(w) {
   return w.trait===0?18:24
@@ -60,9 +78,10 @@ function jobPractice(s,w,job=department(w),month=s.month) {
 }
 
 function assignJob(s,w,job) {
-  if(!w||w.training||!jobs.includes(job)||job===department(w)) return false
+  if(!canAssignJob(w,job)) return false
   const practice=w.practice??={}
   const previous=department(w)
+  w.qualification??=previous
   practice[previous]??=jobPractice(s,w)
   practice[job]??=jobPractice(s,w,job)
   parkPartTrip(s,w)
@@ -288,6 +307,25 @@ function hire(s,index,automatic=false) {
 // Notice is tied to a person, not a row in the personnel list. At least one employee must stay.
 const noticeMonths=3
 const resignationThreshold=30
+function transferWarning(s,w,mood) {
+  const change=tradeChange(w,department(w))
+  return change<0&&(mood??workerMood(s,w))+change<resignationThreshold&&canGiveNotice(s,w)
+}
+
+// Only the transferred employee can resign on this account. Ordinary team unrest is separate.
+function settleTransfers(s) {
+  let resigned=false
+  for(const w of s.workers) {
+    if(!w.qualification||w.notice) continue
+    const change=tradeChange(w,department(w))
+    if(!change) continue
+    w.transferLoss=(w.transferLoss||0)-change
+    if(!w.transferLoss) delete w.transferLoss
+    if(change<0&&workerMood(s,w)<resignationThreshold&&giveNotice(s,w.serial,true)) resigned=true
+  }
+  return resigned
+}
+
 function canGiveNotice(s,w) {
   return !s.lost&&w&&!w.notice&&s.workers.some(other=>other!==w&&!other.notice)
 }
@@ -370,7 +408,7 @@ function labourMonth(s) {
   s.mood=nextPayMood(s)
   const strike=s.strike>0
   unionMonth(s)
-  if(s.mood<resignationThreshold) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
+  if(!settleTransfers(s)&&s.mood<resignationThreshold) giveNotice(s,s.workers.findLast(w=>!w.notice)?.serial,true)
   for(const w of [...s.workers]) {
     followUp(s,w)
     advanceSkill(s,w,strike)

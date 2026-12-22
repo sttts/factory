@@ -65,9 +65,19 @@ function resetCartPickups(s) {
 function route(s, start, end, withoutDoor) {
   const m=mapOf(s)
 
-  // Every founding layout uses the transfer aisle. Only a refit or a trip outside it needs the wider floor.
+  // Keep the founding aisle whenever it connects the stops, even if a door is temporarily blocked.
   const inAisle=(x,y)=>x>=4&&x<=7&&y>=1&&y<=8
   const flexible=s.remodeled||s.finishRun||!inAisle(...start)||!inAisle(...end)||s.objects.some(o=>o.type==='wall')
+  if(!flexible) {
+    const path=cartPath(m,start,end,inAisle,s.chatting,withoutDoor)
+    if(path) return path
+    if((s.chatting||withoutDoor!=null)&&cartPath(m,start,end,inAisle)) return []
+  }
+
+  // A new rack can cut the aisle without moving a machine. Use the same walkable floor as the planner.
+  return cartPath(m,start,end,null,s.chatting,withoutDoor)||[]
+}
+function cartPath(m,start,end,inside,chatting,withoutDoor) {
   const queue = [[...start, [],0]]
   const best = new Map([[cell(...start),0]])
   while(queue.length) {
@@ -76,8 +86,8 @@ function route(s, start, end, withoutDoor) {
     if(cost>best.get(cell(x,y))) continue
     for (const [dx,dy] of cardinal) {
       const a=x+dx,b=y+dy,i=cell(a,b)
-      if(!flexible&&!inAisle(a,b)||!m.costs[i]) continue
-      if(a===wallX&&(b===withoutDoor||b===5&&s.chatting)) continue
+      if(inside&&!inside(a,b)||!m.costs[i]) continue
+      if(a===wallX&&(b===withoutDoor||b===5&&chatting)) continue
       const next=cost+m.costs[i]+m.busy[i]*12
       if(next>=(best.get(i)??Infinity)) continue
       best.set(i,next)
@@ -85,7 +95,7 @@ function route(s, start, end, withoutDoor) {
       queue.splice(pos<0?queue.length:pos,0,[a,b,[...path,[a,b]],next])
     }
   }
-  return []
+  return null
 }
 
 function buildDoor(s,y,seconds=6) {
