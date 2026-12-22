@@ -603,6 +603,7 @@ function lotDescription(lot) {
   const article=products[product]
   const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
   const facts=[lotLine(track),tr(status),entry.order.qty+' × '+tr(article.name),lotStage(lot)]
+  if(lot.left===0) facts.push(tr('Überfällig'))
   if(plan.capability&&plan.capability!==issue) facts.push(tr(plan.capability))
   facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
   if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
@@ -626,7 +627,7 @@ function renderOrderTile(btn,{lots,detail,running},clock) {
   const single=lots.length===1,parallel=running.length>1
   const limit=list.orderCapacity
   const stamp=[language,year(state),detail,limit,...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
-    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.issue,l.plan.capability,
+    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
     l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
   const text=btn.querySelector('small')
   if(parallel&&running.length>limit) {
@@ -659,7 +660,7 @@ function renderOrderTile(btn,{lots,detail,running},clock) {
     const progress=lot.left==null?lot.entry.done/lot.entry.order.qty:undefined
     dealProgress(text.children[index],{...lot,key:'order',progress})
   }
-  if(single) setLabel(btn.querySelector('b'),clock)
+  if(single) setLabel(btn.querySelector('b'),lots[0].left===0?tr('Überfällig'):clock)
   return tr('Aufträge')+' · '+tr(detail)+'\n'+btn.lotDescription
 }
 
@@ -695,30 +696,92 @@ function renderDealLabel(btn,item,clock) {
 const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
 
 function dealDanger(item,tone) {
-  if(item.lots?.some(l=>l.race.risk==='late')) return 'alert'
+  if(item.lots?.some(l=>l.left===0||l.race.risk==='late')) return 'alert'
   if(tone==='late'||tone==='blocked'||item.failedVendor) return 'alert'
   return tone==='low'||tone==='soon'?'watch':''
 }
 
+// Follow signed lots and materials across sorting, line changes and pickup. A forecast is not a missed deadline.
+function deliveryAlarms(item) {
+  if(item.key!=='order'&&item.key!=='purchase') return
+  const alarms=new Map()
+  for(const lot of item.lots||[]) {
+    if(lot.left===0) alarms.set(lot.entry.order.lotId,lot)
+  }
+
+  // Use the buyer's urgent rows, except unsigned offers and the ordinary handover at the dock.
+  for(const row of item.materials||[]) {
+    if(row.rank!==0||row.pending) continue
+    if(!row.waiting||!employee(state,8)) alarms.set(row.stock.id,row)
+  }
+  if(item.failedVendor) alarms.set(item.failedVendor,item)
+  return alarms
+}
+
+// Keep the decoration outside the scrolling footer, in front of windows and out of hit testing.
+function positionDealAlarms() {
+  let edge=0
+  for(const btn of homeButtons.values()) {
+    if(!btn.hop?.isConnected) continue
+    const box=btn.getBoundingClientRect()
+    const scale=Math.min(1,(box.width-4)/68)
+    const x=box.right-Math.min(42,box.width/2)
+    const center=Math.max(34*scale,Math.min(innerWidth-34*scale,x))
+
+    // Two warnings beyond the same scroll arrow stack above one another.
+    const lift=center-34*scale<edge?62:0
+    edge=center+34*scale
+    btn.hop.style.left=center+'px'
+    btn.hop.style.top=box.top-lift+'px'
+    btn.hop.style.transform='scale('+scale+')'
+  }
+}
+
+function announceDealAlarm(btn,item) {
+  if(reducedDeals.matches) return
+  btn.dataset.pulse='delivery'
+  const hop=btn.hop=document.createElement('div')
+  hop.className='deal-hop'
+  hop.setAttribute('aria-hidden','true')
+  hop.innerHTML='<span>'+sampleImage(item.stock?.id??item.product,!!item.stock)+'</span>'
+  hop.onanimationend=hop.onanimationcancel=e=>{
+    if(e.animationName!=='deal-hop') return
+    hop.remove()
+    if(btn.hop===hop) btn.hop=null
+  }
+  document.body.append(hop)
+  positionDealAlarms()
+}
+
 // Keep warnings local to the current game and material. A clock refresh must never replay a pulse.
 function dealSignal(btn,item,active) {
-  const danger=dealDanger(item,item.stock?btn.dataset.supplyTone:btn.dataset.tone)
+  const alarms=deliveryAlarms(item)
+  const pending=!!alarms?.size,previous=!!btn.alarms?.size
+  const raised=pending&&btn.dealGame===state&&[...alarms].find(([key])=>!btn.alarms?.has(key))
+  const danger=pending?'alert':dealDanger(item,item.stock?btn.dataset.supplyTone:btn.dataset.tone)
   const alert=danger==='alert',watch=danger==='watch'
   const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
   const source=item.branch??item.stock?.id??item.id??item.key
-  const fresh=btn.dealGame!==state||btn.dealSource!==source
-  if(fresh||btn.danger!==danger) {
+  const fresh=btn.dealGame!==state||!pending&&btn.dealSource!==source
+  if(fresh||raised||btn.danger!==danger||pending!==previous) {
+    btn.hop?.remove()
+    btn.hop=null
+    btn.toggleAttribute('data-alarm',pending)
+
     // Separate consecutive threshold crossings, even within one animation.
     if(btn.hasAttribute('data-pulse')) {
       delete btn.dataset.pulse
       if(!fresh) void btn.offsetWidth
     }
-    const warn=alert||watch&&!active
-    if(!fresh&&warn&&(item.branch||item.stock||item.left!==null)&&!reducedDeals.matches) btn.dataset.pulse=danger
+    const warn=(alert||watch&&!active)&&!pending&&!previous
+    const timed=item.branch||item.left!==null||item.stock&&!item.waiting
+    if(raised) announceDealAlarm(btn,raised[1])
+    else if(!fresh&&warn&&timed&&!reducedDeals.matches) btn.dataset.pulse=danger
     btn.danger=danger
     btn.dealGame=state
     btn.dealSource=source
   }
+  btn.alarms=alarms
   if(btn.dataset.sign!==sign) {
     if(sign==='alert'||btn.dataset.sign==='alert') $('#deals').checkAlerts=true
     btn.dataset.sign=sign
@@ -770,6 +833,7 @@ function sizeDeals() {
 // Point to the nearest red card on each side, including a card cut off halfway through a swipe.
 function dealArrows() {
   const list=$('#deals'),before=$('#earlierDeals'),after=$('#laterDeals')
+  positionDealAlarms()
   let left=null,right=null
   if(!before.hidden) {
     before.disabled=list.scrollLeft<1
@@ -850,7 +914,11 @@ function updateDeals(s,report) {
       if(btn.deal?.panel!==item.panel) initDeal(btn,item)
       if(list.children[index]!==btn) list.insertBefore(btn,list.children[index]||null)
     }
-    for(const btn of current.values()) btn.remove()
+    for(const btn of current.values()) {
+      btn.hop?.remove()
+      btn.dealGame=null
+      btn.remove()
+    }
     list.keys=keys
     list.parallel=parallel
     if(list.worksId!==worksId) list.scrollLeft=0

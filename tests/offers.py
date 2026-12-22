@@ -379,6 +379,107 @@ def check_supply_clocks(page):
     assert supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
 
 
+def check_delivery_alarms(page):
+    js = page.evaluate
+    page.emulate_media(reduced_motion='no-preference')
+    page.set_viewport_size({'width': 1366, 'height': 768})
+
+    # A bad forecast is still a countdown. Expiry is a separate event even when already red.
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(undefined,0,112350)
+        s.job.due=0
+        s.time=MONTH-.01
+        s.purchase=null
+        s.lastReceipt=1
+        s.stock[0]=s.job.qty
+        updateUI(true)
+    }""")
+    order = page.locator('#counter')
+    before = order.bounding_box()
+    assert order.get_attribute('data-sign') == 'alert' and 'Überfällig' not in order.inner_text()
+    assert js("""()=>{
+        const btn=$('#counter')
+        state.time=MONTH
+        state.month=1
+        updateUI(true)
+        const light=btn.getAnimations()[0],hop=btn.hop
+        for(let i=0;i<5;i++) updateUI(true)
+        return light.animationName==='tile-light' && light.effect.getTiming().iterations===3 &&
+            light===btn.getAnimations()[0] && hop===btn.hop && hop.querySelector('img').src===btn.querySelector('img').src &&
+            getComputedStyle(hop).pointerEvents==='none' && hop.getAttribute('aria-hidden')==='true'
+    }""")
+    assert 'Überfällig' in order.inner_text() and order.bounding_box() == before
+    page.wait_for_function("!$('.deal-hop')&&!$('#counter').hasAttribute('data-pulse')")
+    assert order.get_attribute('data-alarm') == ''
+    js('state=deserialize(serialize(state));updateUI(true)')
+    assert order.get_attribute('data-alarm') == '' and not page.locator('.deal-hop').count()
+
+    # While the original alarm remains red, a different lot deserves its own product image.
+    prepare_shared_lines(page)
+    assert js("""()=>{
+        const s=state,btn=$('#counter'),side=s.lines[0]
+        Object.assign(side,{spot:false,due:1})
+        s.job.due=0
+        s.time=MONTH
+        s.month=1
+        updateUI(true)
+        const first=btn.hop
+        s.time=2*MONTH
+        s.month=2
+        updateUI(true)
+        return !!first && first!==btn.hop && !first.isConnected &&
+            btn.hop.querySelector('img').src===btn.querySelector('[data-track="1"] img').src
+    }""")
+
+    # Leaving a works cancels a jump. Coming back to a newly overdue order never replays it.
+    assert js("""()=>{
+        const s=state
+        s.money=100000
+        tradeShares(s,plantAt(s,4),51)
+        updateUI(true)
+        chooseWorks(4)
+        updateUI(true)
+        if($('#counter')||$('.deal-hop')) return false
+        s.job.due=2
+        s.time=3*MONTH
+        s.month=3
+        updateUI(true)
+        chooseWorks(0)
+        updateUI(true)
+        return $('#counter[data-alarm]')&&!$('.deal-hop')&&!$('#counter').hasAttribute('data-pulse')
+    }""")
+
+    # Ordinary receipt is silent. Real shortages show the material even on a narrow phone.
+    page.set_viewport_size({'width': 320, 'height': 740})
+    js("""()=>{
+        const s=state=startShift(undefined,0,112350)
+        updateUI(true)
+        s.time=s.purchase.arrives
+        updateUI(true)
+    }""")
+    supply = page.locator('[data-deal=purchase]')
+    assert supply.get_attribute('data-pulse') is None and not page.locator('.deal-hop').count()
+    assert js("""()=>{
+        const s=state,b=$('[data-deal=purchase]')
+        s.lastReceipt=0
+        s.stock[0]=6
+        s.purchase.arrives=s.time+9
+        updateUI(true)
+        return b.dataset.pulse==='delivery' && b.hop.querySelector('img').outerHTML===sampleImage(0,true)
+    }""")
+    js("state.stock[0]=40;updateUI(true)")
+    assert supply.get_attribute('data-alarm') is None and not page.locator('.deal-hop').count()
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function("reducedDeals.matches")
+    js("disaster(state,'Lieferantenpleite');updateUI(true)")
+    assert supply.get_attribute('data-alarm') == '' and supply.get_attribute('data-sign') == 'alert'
+    assert not page.locator('.deal-hop,[data-pulse=delivery]').count()
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_function("!reducedDeals.matches")
+
+
 def check_deal_diagrams(page):
     js = page.evaluate
     page.set_viewport_size({'width': 1366, 'height': 768})
@@ -930,6 +1031,7 @@ def check(engine):
         check_order_menu(page)
         check_suppliers(page)
         check_supply_clocks(page)
+        check_delivery_alarms(page)
         check_deal_diagrams(page)
         check_order_stock(page)
         check_parallel_strip(page)

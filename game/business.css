@@ -145,7 +145,7 @@
   #business :is([data-deal],[data-preview])[data-point] { padding-block:0 10px }
 }
 
-/* One pulse per new warning. The frame stays inside the tile and never covers a label. */
+/* Forecasts pulse once. A missed delivery or a supply interruption gets three pulses. */
 #business [data-pulse=watch] { --hot:#f78000; --light:#ffd430; --flash:#ffba1894; --glow:#ffa70097 }
 #business [data-pulse=alert] { --hot:#c52315; --light:#ff7251; --flash:#ff503485; --glow:#ff3b1491 }
 #business [data-pulse]::before {
@@ -158,11 +158,13 @@
   #business [data-pulse] { animation:tile-light 720ms ease-out 1 }
   #business [data-pulse]::before { animation:tile-rim 720ms ease-out 1 }
   #business [data-pulse] i svg { animation:tile-pop 720ms ease-out 1 }
+  #business [data-pulse=delivery] { --flash:#ff392f24; --glow:#ff392f66; animation:tile-light 720ms ease-in-out 3 }
+  #business [data-pulse=delivery]::before,#business [data-pulse=delivery] i svg { animation:none }
 }
 @keyframes tile-light {
-  0%,100% { box-shadow:inset 0 0 0 50px #ffffff00 }
-  13% { box-shadow:inset 0 0 0 50px var(--flash) }
-  42% { box-shadow:inset 0 0 0 50px var(--glow) }
+  0%,100% { box-shadow:var(--alarm-rim,inset 0 0 transparent),inset 0 0 0 50px #ffffff00 }
+  13% { box-shadow:var(--alarm-rim,inset 0 0 transparent),inset 0 0 0 50px var(--flash) }
+  42% { box-shadow:var(--alarm-rim,inset 0 0 transparent),inset 0 0 0 50px var(--glow) }
 }
 @keyframes tile-rim { 0%,100% { opacity:0 } 12%,43% { opacity:1 } }
 @keyframes tile-pop {
@@ -385,11 +387,70 @@ footer:has(#dealPreview) { z-index:199 }
   #deals [data-supply-tone] b { padding-inline:2px }
 }
 
-/* An unavailable supplier needs a replacement even after the initial flash has faded. */
-#business [data-supplier-failed] {
-  background:linear-gradient(#ffddd1,#ffa996); box-shadow:inset 0 0 0 2px #b23122
+/* Keep counts, dates and stock clocks readable after the animation and with reduced motion. */
+#business #deals [data-deal][data-alarm],#business #dealPreview[data-alarm] {
+  background:linear-gradient(#ffdcc0,#ffa487); color:#321a13;
+  --alarm-rim:inset 0 0 0 2px #a32616,inset 0 0 0 3px #fff3d4; box-shadow:var(--alarm-rim)
+}
+#business [data-alarm] strong { color:#48160e }
+#business [data-alarm][data-lots="1"] :is(time,em) { color:#761d11 }
+#business [data-alarm][data-lots="1"] > b {
+  top:5px; right:6px; color:#fff9e9; background:linear-gradient(#c93422,#9f170f); box-shadow:0 1px 0 #ffe2b7;
+  font:bold 12px/16px 'Trebuchet MS',sans-serif; border:1px solid #80140e; border-radius:4px; padding:0 5px 0 3px
+}
+#business [data-alarm][data-lots="1"] > b::before {
+  content:"!"; display:inline-block; text-align:center; font:900 11px/12px 'Trebuchet MS',sans-serif;
+  width:12px; margin-right:4px; border-radius:50%; color:#ad291c; background:#fff0d6
+}
+#business [data-alarm][data-lots="1"] strong { max-width:calc(100% - 94px) }
+@container (max-width:192px) {
+  #business [data-alarm][data-lots="1"] strong { max-width:calc(100% - 72px) }
+  #business [data-alarm][data-lots="1"] > b { font-size:11px; max-width:70px; padding-inline:2px }
+  #business [data-alarm][data-lots="1"] > b::before { display:none }
+}
+#business #deals [data-deal][data-alarm]::after {
+  content:"!"; position:absolute; top:3px; left:3px; width:14px; border-radius:50%;
+  font:900 12px/14px 'Trebuchet MS',sans-serif; background:#b11f12; color:white; box-shadow:0 0 0 1px #fff3d4
+}
+@media (min-width:600px) {
+  #business #deals [data-alarm]:is([data-lots="1"],[data-tone=waiting]:not([data-multi]))::after { display:none }
+}
+@media (max-width:599px) {
+  #business #deals [data-deal][data-alarm]:not([data-parallel])::after { right:3px; left:auto }
+  #business #deals [data-deal][data-alarm][data-lots="1"] > b { border:0 }
 }
 #business [data-supplier-failed] strong { font-size:clamp(12px,7cqw,15px); color:#831711 }
+
+/* The tile and its touch target stay fixed. Only the illustrated product or material leaves the strip. */
+.deal-hop { position:fixed; z-index:198; pointer-events:none }
+.deal-hop::before {
+  content:""; position:absolute; top:-4px; left:-17px; width:34px; height:5px; background:#561d1094;
+  filter:blur(1px); border-radius:100%; animation:deal-shadow 1550ms linear both
+}
+.deal-hop span { position:absolute; width:26px; height:24px; left:-13px; top:-20px; animation:deal-hop 1550ms linear both }
+.deal-hop img {
+  width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px #fff2ce) drop-shadow(0 1.5px 1.5px #32170e88)
+}
+.deal-hop span::after {
+  content:"!"; position:absolute; right:-3px; top:-2px; box-shadow:0 1px 1.5px #17263b7a;
+  width:12px; height:12px; color:#fff4cd; background:#cc341b; text-align:center; border-radius:50%;
+  border:1px solid #fff4cd; font:900 9px/10px 'Trebuchet MS',sans-serif
+}
+@keyframes deal-hop {
+  0%,100% { opacity:0 }
+  4%,96% { opacity:1 }
+  0%,48%,79%,100% { transform:none; animation-timing-function:cubic-bezier(.33,.67,.67,1) }
+  24%,63.5%,89.5% { animation-timing-function:cubic-bezier(.33,0,.67,.33) }
+  24% { transform:translateY(-106px) rotate(-9deg) scale(2.15) }
+  63.5% { transform:translateY(-48px) rotate(6deg) scale(1.54) }
+  89.5% { transform:translateY(-23px) rotate(-3deg) scale(1.24) }
+}
+@keyframes deal-shadow {
+  0%,100% { opacity:0 }
+  4%,48%,79%,96% { opacity:.55 }
+  24%,63.5%,89.5% { opacity:.17; transform:scaleX(1.35) }
+}
+@media (prefers-reduced-motion:reduce) { .deal-hop { display:none } }
 .stock-mode s,#suppliers button:disabled strong,.vendor-options s {
   text-decoration:line-through 2px #a32916; color:#92251a
 }
