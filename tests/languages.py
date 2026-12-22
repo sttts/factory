@@ -19,6 +19,67 @@ locales = [
 ]
 
 
+def browser_language(page, tag):
+    page.evaluate("""tag=>{
+      Object.defineProperty(navigator,'languages',{configurable:true,value:['nl',tag]})
+      window.dispatchEvent(new Event('languagechange'))
+    }""", tag)
+
+
+def check_trade_labels(page):
+    js = page.evaluate
+
+    # The first shipment is paid. A different supplier for future orders has just failed.
+    js("""()=>{
+        panels.replaceChildren()
+        setHints('off')
+        const s=state=startShift(state.identity,0,112350)
+        chooseVendor(s,1)
+        disaster(s,'Lieferantenpleite')
+        updateUI(true)
+    }""")
+    purchase = page.locator('[data-deal=purchase]')
+    menu = page.locator('#supplierMenu')
+    browser_language(page, 'en-US')
+    purchase.hover()
+    tip = page.locator('#buttonHelp .stock-mode')
+    assert tip.locator('strong').first.inner_text() == 'Meyer & Sons'
+    assert tip.locator('s').inner_text() == 'Fair & Middling'
+    purchase.click()
+    assert menu.locator('#suppliers strong').all_inner_texts() == ['Meyer & Sons', 'Fair & Middling', 'Rush & Charge']
+    for code, tag, *_ in locales:
+        browser_language(page, tag)
+        names = js('vendors.map(tr)')
+        assert menu.locator('#suppliers strong').all_inner_texts() == names, code
+        assert menu.locator('#inbound').inner_text().startswith(names[0])
+        assert menu.locator('.stock-mode strong').first.inner_text() == names[0]
+        assert menu.locator('.stock-mode s').inner_text() == names[1]
+        assert names[1] in purchase.get_attribute('aria-description')
+        assert menu.locator('[data-queue=close]').get_attribute('aria-label') == js("tr('Schließen')")
+        assert menu.locator('[data-action=readingSize]').get_attribute('aria-label') == js("tr('Fenster maximieren')")
+
+    # Keep the comparison open under the enquiry and its production checklist.
+    menu.locator('#suppliers button').last.click()
+    menu.locator('[data-supply=market]').click()
+    market = page.locator('#win-market')
+    market.locator('[data-fold=vendors] summary').click()
+    market.locator('[data-action="reviewOffer:0"]').click()
+    offer = page.locator('#win-product')
+    offer.locator('[data-action="prepare:0"]').click()
+    saved = js('serialize(state)')
+    for code, tag, *_ in locales:
+        browser_language(page, tag)
+        names, pair = js("[vendors.map(tr), state.presses.map(p=>tr(p.name)).join(' + ')]")
+        if code == 'en':
+            assert pair == 'Base press + Lid press'
+        assert market.locator('.vendor-options button span').all_text_contents() == names, code
+        assert names[0] in market.locator('.incoming-order').text_content()
+        assert offer.locator('.finish-line b').first.text_content() == pair
+        assert pair in page.locator('#win-prepare .proposal-step strong').all_text_contents()
+        assert js('state.vendor===2 && state.purchase.vendor===0')
+        assert js('serialize(state)') == saved
+
+
 def run(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='fr-CA')
@@ -26,7 +87,7 @@ def run(engine):
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_default_timeout(6000)
         page.goto(game.as_uri(), timeout=20000)
-        found_company(page)
+        found_company(page, company='Bodenpresse + Deckelpresse')
         js = page.evaluate
         page.wait_for_function('document.documentElement.lang==="fr"')
         js('setSpeed(0)')
@@ -41,10 +102,7 @@ def run(engine):
 
         # Redraw the same open newspaper without mutating its saved articles or losing time.
         for code, tag, build, cans, title in locales:
-            js("""tag=>{
-              Object.defineProperty(navigator,'languages',{configurable:true,value:['nl',tag]})
-              window.dispatchEvent(new Event('languagechange'))
-            }""", tag)
+            browser_language(page, tag)
             assert js("document.documentElement.lang") == ('zh-Hans' if code == 'zh' else code)
             hammer = page.locator('#tools #planToggle')
             assert hammer.text_content() == hammer.get_attribute('aria-label') == build
@@ -53,6 +111,7 @@ def run(engine):
             assert page.locator('#counter strong').text_content() == js("tr('Aufträge')")
             assert page.locator('#win-paper h2').text_content() == title
             assert 'Erna Kroll' in page.locator('#win-paper').text_content()
+            assert 'Bodenpresse + Deckelpresse' in page.locator('#win-paper .imprint').text_content()
             assert js('document.documentElement.scrollWidth<=innerWidth')
             assert js('serialize(state)') == original
             assert not errors, errors[:2]
@@ -109,6 +168,9 @@ def run(engine):
         page.locator('[data-category=cargo]').click()
         page.locator('[data-prerequisite=production]').click()
         assert 'Flux de matières' in page.locator('#win-production .title').text_content()
+        page.locator('#win-production [data-action=close]').click()
+        page.locator('#planToggle').click()
+        check_trade_labels(page)
         assert not errors, errors[:2]
         print(engine.name, 'all languages OK')
 

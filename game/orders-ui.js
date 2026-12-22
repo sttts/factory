@@ -415,7 +415,7 @@ function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
   const base=usesFoundingLine(s,id)
   const machine=plan.track?lineMachine(s,plan.track):saleMachine(s,id)
   const tools=base?s.presses:machine?[machine]:[]
-  const line=base?s.presses.map(o=>o.name).join(' + '):buildables[finishType(id)][0]
+  const line=base?foundingMachineLabel(s):buildables[finishType(id)][0]
   const {investment,balance}=budget
   const side=s.lines.find(l=>l.id===plan.track)
   const posts=side?nextLineCrew(s,side,id):s.posts
