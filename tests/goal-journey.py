@@ -162,6 +162,8 @@ def play(browser, touch):
             const s=state
             while(!s.lost && motionTime(s)+1e-6<seconds) {
                 tick(s,step/secondsPerDay)
+                if(until==='repeat' && !s.job && s.accounts.length && s.time-s.lastShipment>5) break
+                if(until==='third' && s.settlements.rows.length===3 && s.job) break
                 if(until==='loaded' && s.job?.product===1 && s.delivered && (!s.houseMark||s.job.imprint?.qty)) break
                 if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold ||
                     until==='customer' && workshopInvoice(s)) break
@@ -451,6 +453,17 @@ def play(browser, touch):
         research('followGoal:lab')
         advance(245)
         assert js('state.skills.includes(1) && !installedFinish(state,1)')
+
+        # Compare Hilde's affordable spot sale with the owner's deliberate choice of a larger contract.
+        js('state.autoOrder=false;updateUI(true)')
+        advance(405, 'repeat')
+        assert js("""()=>{
+            const next=automaticFollowUp({...state,autoOrder:true})
+            return !state.job && !state.orderQueue.length && state.contracts[0].qty===48 &&
+                !next.issue && next.order.spot && next.order.qty===24
+        }""")
+        js("selectOrder(state,state.contracts[0]);updateUI(true)")
+        assert js("state.job.source==='manual' && state.job.qty===48")
     advance(405)
     close_windows()
     assert js("""state.accounts.some(a=>a.amount===288 && a.qty===96 && a.firstDrop.amount===72 &&
@@ -496,9 +509,9 @@ def play(browser, touch):
         state.settlements.rows[0].qty===120 && state.settlements.rows[0].proceeds===36000""")
     assert js("nextGuideGoal(state).key==='paidStreak' && !personalWindow(state).length && !workshopPayments(state).length")
     capture('receipt')
+    assert js('state.job.product===0 && !state.orderQueue.length')
     if touch:
         # Reserve only one repeat. Wait a full month after the receipt before investing.
-        assert js('state.job.product===0 && !state.orderQueue.length')
         js('state.autoOrder=false;updateUI(true)')
         advance(481)
         assert js("""()=>{
@@ -562,8 +575,8 @@ def play(browser, touch):
         js('price=>{state.prices[1]=price;updateUI(true)}', spot_price)
     else:
         advance(476)
-        # Use the legacy quote on the loss route. Today's higher toolbox price covers even the late penalty.
-        js("state.sales[0].bids[1]=state.contracts[1].price=4.37;updateUI(true)")
+        # A narrow initial margin turns into a loss after the accident, even with an on-time delivery.
+        js("state.sales[0].bids[1]=state.contracts[1].price=3.10;updateUI(true)")
     goal('series', 'followGoal:spot-1')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
@@ -602,10 +615,10 @@ def play(browser, touch):
     click('#win-product .primary-action[data-action="accept:1"]')
     assert js('state.job.product===0 && !state.runNotes?.sample')
     assert js('state.orderQueue.map(o=>[o.product,o.name,o.qty])') == [[1, buyer, qty]]
-    if touch:
-        js('state.autoOrder=true;updateUI(true)')
+    js('state.autoOrder=true;updateUI(true)')
     close_windows()
-    advance(605)
+
+    # Inspect the reservation before the first free press can start the overlapping lot.
     goal('series', 'followGoal:order-' + str(js('state.orderQueue[0].lotId')))
     click(primary)
     assert js("$('#win-order').expandedOrder===state.orderQueue[0]")
@@ -652,13 +665,22 @@ def play(browser, touch):
     if touch:
         start('Bügel & Brett', legacy=True)
         close_windows()
-        advance(900)
+
+        # The opening invoice does not count towards the three follow-ups.
+        advance(900, 'third')
         assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries>=2')
         assert js("""!!state.careerChoices.layout && !careerDone(state,'paidStreak') && !careerDone(state,'chapter1') &&
             personalWindow(state).length===0 && state.settlements.rows.length===3 && workshopPayments(state).length===2""")
         goal('paidStreak', 'followGoal:order-4')
         career()
         assert js("activeChapter(state)===0 && !careerOptions(state).has('invention')")
+
+        # The fourth payment now arrives within fifteen minutes. Hilde's three repeats count.
+        advance(900)
+        assert js('state.skills.length===1 && !state.research && !state.ambition && state.deliveries===4')
+        assert js("""!personalWindow(state).length && state.settlements.rows.length===4 &&
+            workshopPayments(state).length===3 && paidWindow(state,workshopPayments(state))>0 &&
+            careerDone(state,'paidStreak') && careerDone(state,'chapter1') && activeChapter(state)===1""")
 
         # Advance reservations change when the presses back up. Test the packaging recommendation at a real backlog.
         js("""()=>{
@@ -667,7 +689,6 @@ def play(browser, touch):
             updateUI(true)
         }""")
         assert js('!state.lost && workshopProject(state).tech===9')
-        legacy_chapter(1)
         if js("state.guideTarget.key!=='invention'"):
             career('invention')
         goal('invention', 'readTech:9')
@@ -746,9 +767,10 @@ def play(browser, touch):
     assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
     close_windows()
 
-    # At exactly 900 s month-end may still be one simulation tick away.
-    advance(900)
-    advance(901)
+    # The customer's payment month depends on dispatch. Cross its actual boundary by one second.
+    due = js('state.lastBill.due*MONTH*secondsPerDay')
+    advance(due)
+    advance(due + 1)
     assert js("""state.runNotes.paid.product===1 && !state.accounts.some(a=>a.product===1) &&
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
@@ -768,8 +790,14 @@ def play(browser, touch):
         assert js("!state.ambition && state.guideTarget.key==='parallel'")
         career('capital')
     career('parallel')
-    review_cash = js("nextGuideGoal(state).need==='quarter' && operatingQuarter(state)<0")
-    goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
+
+    # When only funding is missing, the current order comes before the free construction preview.
+    need = js('nextGuideGoal(state).need')
+    review_cash = need == 'quarter' and js('operatingQuarter(state)<0')
+    if need == 'cash':
+        goal(next_goal, 'followGoal:order-' + str(js('state.job.lotId')))
+    else:
+        goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
     assert js("""(()=>{
         const q=parallelBudget(state,state.guideTarget.product),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
@@ -780,7 +808,7 @@ def play(browser, touch):
     assert not requirements.evaluate('e=>e.open')
     assert guide.locator('.growth-lanes .line-blueprint').is_visible()
     assert 'Noch zu verladen' not in guide.inner_text()
-    if js('operatingQuarter(state)<0') and js("nextGuideGoal(state).need==='quarter'"):
+    if review_cash:
         assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
     capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
@@ -804,11 +832,13 @@ def play(browser, touch):
     click('#win-guide [data-fold=budget-parallel] > summary')
     before = js('[state.money,state.lines.length,state.objects.length]')
     # Check the companion action without losing the free preview or the open budget.
-    review = primary if review_cash else '#win-guide .primary-action + button'
+    review = primary if review_cash or need == 'cash' else '#win-guide .primary-action + button'
     action = page.locator(review).get_attribute('data-action')
     target = '#win-account' if review_cash else '#win-order' if action.startswith('followGoal:order-') else '#win-product'
     click(review)
     assert page.locator(target).is_visible()
+    if need == 'cash':
+        assert js("$('#win-order').expandedOrder===state.job")
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
     else:
