@@ -95,17 +95,41 @@ def exercise(browser, mobile):
     choose('#planner [data-edit=discard]')
     assert js('!floorPlan && serialize(state)') == company
     assert page.locator('#win-table0 [data-action="construct:conveyor"]').is_visible()
-    # A busy table is worth improving only while downstream freight and materials can keep up.
+
+    # A brief slowdown at a table does not justify a purchase, even with money to spare.
     js("""()=>{
         panels.replaceChildren()
-        const s=state=startShift(state.identity)
+        const s=state=startShift(state.identity,0,112350)
         grantTechnology(s,9)
+        s.money=1000
         s.stock[0]=114
         s.waiting=bufferLimit(s,'pack')
         s.packSpeed=.22
         showProblem('pack')
     }""")
     fix = '#win-constraints .fix-option [data-action^="inspectRetrofit:"]'
+    assert js("""mainCapacity(state).pack<mainCapacity(state).cart &&
+        stageCapacity(state,0).cart<stageCapacity(state,0).pack""")
+    assert not page.locator(fix).count()
+
+    # Two drivers, a belt, faster presses and faster loading make packing the sustained bottleneck.
+    js("""()=>{
+        const s=state
+        delete s.packSpeed
+        Object.assign(s.applicants[0],{job:'Transport',ability:2})
+        if(!hire(s,0)) throw Error('Second driver')
+        installBuilding(s,remedySite(s,'conveyor','pack',[9,7]).cells[0])
+        roster(s,mapOf(s))
+        for(const p of s.presses) setDriveSpeed(s,p,1.6)
+        s.output=1.25
+        s.travel=s.liftSpeed=1.5
+        s.money=investmentReserve(s)+retrofitQuote(s,mainTables(s)[0]).price-.01
+        showProblem('pack')
+    }""")
+    assert js("""()=>{
+        const {feed,cart,pack,lift}=stageCapacity(state,0)
+        return pack<Math.min(feed,cart,lift) && retrofitQuote(state,mainTables(state)[0]).gain>0
+    }""")
     assert not page.locator(fix).count()
     js("state.money=investmentReserve(state)+retrofitQuote(state,mainTables(state)[0]).price;updateUI(true)")
     assert page.locator(fix).count() == 1
