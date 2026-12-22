@@ -47,7 +47,7 @@ Vorfinanzierung fehlt|Not enough cash until payment|Trésorerie insuffisante ava
 Kundenanfragen|Customer enquiries|Demandes clients|Richieste clienti|Peticiones de clientes|取引先からの引き合い|客户询单
 Vertrieb automatisch|Automatic sales|Ventes automatiques|Vendite automatiche|Ventas automáticas|自動受注|自动接单
 Vertrieb manuell|Manual sales|Ventes manuelles|Vendite manuali|Ventas manuales|手動受注|手动接单
-Automatik wartet|Auto-sales on hold|Ventes auto en attente|Vendite automatiche in attesa|Ventas automáticas en espera|自動受注を保留中|自动接单等待中
+Automatik wartet|Automation on hold|Mode auto en attente|Automazione in attesa|Automatización en espera|自動処理を保留中|自动操作暂停
 Automatisch vorgesehen|Planned by auto-sales|Prévu par les ventes auto|Previsto in automatico|Previsto automáticamente|自動受注の予定|预计自动接单
 Empfohlen|Recommended|Recommandé|Consigliato|Recomendado|おすすめ|推荐
 Liefertermin gefährdet|Deadline at risk|Délai menacé|Consegna a rischio|Plazo en riesgo|納期遅延の恐れ|可能延期

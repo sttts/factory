@@ -695,6 +695,25 @@ footer:has(#dealPreview) { z-index:199 }
 #supplyTiming:not(:empty) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px; background:#e4f6e8; padding:5px 7px; border:1px solid #68a88c; border-radius:5px }
 #supplyTiming.order-by { background:#fff1ce; border-color:#ce8a42; color:#7e410a }
 #supplyTiming.loss { background:#ffe6d8; border-color:#be6149 }
+
+/* Give the extra explanation room before the supplier list needs to scroll. */
+#supplierMenu:has(.supply-hold) .deal-rows { max-height:none }
+.supply-action .row>b { flex:none; max-width:67% }
+.supply-trail { color:#0b675e; font-size:13px; margin-top:4px }
+.supply-trail span { display:inline-block }
+.supply-hold {
+  margin:6px 0; padding:6px 8px; background:#fff9e9; border:1px solid #ca924b; border-left:4px solid #cd7624;
+  border-radius:5px; font-size:14px; text-align:left; overflow-wrap:anywhere; line-height:1.26;
+}
+.supply-hold>div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 6px }
+.supply-hold>div:first-child { margin-bottom:3px }
+.supply-hold>div:last-child { margin-top:4px }
+.supply-hold span { font-size:13px }
+.supply-hold strong { color:#963618 }
+.supply-hold button { min-height:32px; font-size:14px; padding:4px 8px }
+@media (pointer:coarse) {
+  .supply-hold button { min-height:44px }
+}
 #suppliers button[aria-pressed=true]:enabled strong::before { content:"✓ " }
 #win-tender [data-action^="tenderBid:"],#win-land [data-action^="raiseLot:"] { flex-direction:column; gap:2px }
 #win-land .branchChoices button img { width:28px; height:28px; object-fit:contain; vertical-align:middle }

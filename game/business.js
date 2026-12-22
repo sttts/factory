@@ -436,6 +436,24 @@ function purchaseIntervention(s,id) {
   return reorderIssue(s,id)||(minimum>reorderLimits(s).available?'Betriebsreserve':'')
 }
 
+// The routine can buy just one unit. A purchasing director needs the whole proposed lot.
+function purchaseHold(s,stock,plan=purchaseWindow(s,stock)) {
+  const {id,qty}=stock
+  if(!plan.missing||s.lost||s.purchase||s.vendor===s.embargo||dockMissing(s,id)) return
+  const mode=supervision(s,0,'buying')
+  if(mode===1||!mode&&!s.autoBuy) return
+  const proposal=mode===2?executiveProposal(s,0,'buying'):null
+  if(mode===2&&proposal?.product!==id) return
+  if(!mode&&(!reorderDue(s,stock,plan)||!purchaseLot(s,id,plan.missing,qty))) return
+  const issue=proposal?proposal.issue:purchaseIntervention(s,id)
+  if(issue==='Monatsbudget'||issue==='Preisgrenze') return {issue}
+  if(issue!=='Betriebsreserve'&&issue!=='Zu wenig Geld') return
+  const cost=proposal?.cost??blankCost(s,id,1)
+  const reserve=buyingReserve(s)
+  const gap=bankAmount(reserve+cost-s.money)
+  return {issue,cost,reserve,gap,proposal,payment:nextReceivable(s)}
+}
+
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
 function purchaseSummary(s) {
   const p=s.purchase
@@ -506,7 +524,10 @@ function materialSchedule(s,plans) {
   for(const demand of goods.values()) {
     const {id,missing,first,queued}=demand
     const stock=stockForecast(s,id),loads=incomingSupplies(s,id)
-    let plan=purchaseWindow(s,stock,loads)
+
+    // The automatic buyer handles a signed repeat only. The strip also previews later reservations.
+    const reorder=purchaseWindow(s,stock,loads)
+    let plan=reorder
     const places=stockLocations(s,stock)
     if(queued) {
       stock.lot=queued+(stock.needed?stock.lot:0)
@@ -525,7 +546,7 @@ function materialSchedule(s,plans) {
     const orderBy=missing?plan.margin:null
     const urgent=item.waiting||item.blocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
     const rank=urgent?0:missing?1:places.inbound?2:3
-    rows.push({...item,demand,places,plan,slack,orderBy,rank})
+    rows.push({...item,demand,places,plan,reorder,slack,orderBy,rank})
   }
   const urgency=row=>Math.min(row.orderBy??Infinity,row.slack??Infinity)
   return rows.sort((a,b)=>a.rank-b.rank||urgency(a)-urgency(b)||a.stock.id-b.stock.id)

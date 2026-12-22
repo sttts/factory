@@ -24,6 +24,13 @@ Erwartet im {0}|Expected in {0}|Prévu en {0}|Previsto per {0}|Previsto en {0}|{
 Entladen in|Unloaded in|Déchargé dans|Scarico tra|Descarga en|荷下ろし完了まで|卸完还需
 Termin|Meeting|Rendez-vous|Appuntamento|Cita|面会|会面
 {0} bestellen|Order {0}|Commander {0}|Ordina {0}|Pedir {0}|{0}を発注|订购{0}
+{0} manuell bestellen|Order {0} manually|Commander {0} manuellement|Ordina {0} manualmente|Pedir {0} manualmente|{0}を手動で発注|手动订购{0}
+Manuell bestellen|Order manually|Commander manuellement|Ordina manualmente|Pedir manualmente|手動で発注|手动订购
+1 Blech|1 sheet|1 tôle|1 lamiera|1 chapa|板材1枚|1 张板材
+Mit Rücklage fehlen für das erste Blech {0}.|You need {0} more for the first sheet to keep the reserve intact.|Il manque {0} pour acheter la première tôle sans toucher à la réserve.|Mancano {0} per la prima lamiera senza intaccare la riserva.|Faltan {0} para comprar la primera chapa sin tocar la reserva.|準備金を残すと、板材1枚の購入にあと{0}必要です。|保留备用金后，购买第一张板材还差{0}。
+Mit Rücklage fehlen für den Einkauf {0}.|You need {0} more for this purchase to keep the reserve intact.|Il manque {0} pour cet achat sans toucher à la réserve.|Mancano {0} per l’acquisto senza intaccare la riserva.|Faltan {0} para esta compra sin tocar la reserva.|準備金を残すと、発注にはあと{0}必要です。|保留备用金后，采购还差{0}。
+Für den Einkauf fehlen {0}.|You need {0} more for this purchase.|Il manque {0} pour cet achat.|Mancano {0} per l’acquisto.|Faltan {0} para esta compra.|発注にはあと{0}必要です。|采购还差{0}。
+{0} im {1} erwartet|{0} expected in {1}|{0} attendus en {1}|Incasso previsto a {1} di {0}|Se esperan {0} en {1}|{1}に{0}入金予定|预计{1}到账{0}
 Kein Zutritt zur Halle|Shop floor off limits|Accès à l’atelier interdit|Reparto non accessibile|Sin acceso al taller|工場内立入禁止|车间禁止入内
 Bitte die Direktion um eine Werksführung.|Ask the boss for a tour.|Demande une visite à la direction.|Chiedi una visita alla direzione.|Pide una visita a la dirección.|社長に見学を頼みましょう。|请经理带你参观。
 Die Direktion zeigt dir die Halle ab Vertrauen {0}. Am Tor zählt manchmal auch Bargeld.|The boss gives tours at trust {0}. At the gate, cash sometimes works too.|Visite avec la direction dès {0} de confiance. À l’entrée, les billets passent parfois aussi.|Visita con la direzione da fiducia {0}. Al cancello a volte basta qualche banconota.|Visita con la dirección a partir de confianza {0}. En la puerta a veces aceptan efectivo.|信頼度{0}から社長が案内します。門では現金が物を言うことも。|信任度达到{0}后经理会带你参观。门口有时现金也管用。

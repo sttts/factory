@@ -225,6 +225,67 @@ test('automatic purchasing reports blocked limits and does not spend the operati
   assert.deepEqual([...rows],['Zu wenig Geld','Betriebsreserve',true,10,'Monatsbudget',undefined])
 })
 
+test('a patent can leave enough cash for a manual purchase while automatic buying waits for payment',()=>{
+  const rows=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{month:17,time:17*MONTH,money:239,purchase:null,autoBuy:true,autoOrder:false})
+    s.nextIncident+=s.month
+    s.job.due=26
+    learn(s,9)
+    for(let i=0;i<2;i++) {s.time+=MONTH;monthEnd(s)}
+    changeLawyers(s,1)
+    filePatent(s,'t9')
+    s.accounts.push({month:20,name:'Kaufhaus Soll & Haben',amount:185,product:0})
+    const hold=f=>purchaseHold(f,stockForecast(f,0))
+    const before=serialize(s)
+    const h=hold(s)
+    const rows=[s.money,h.cost,h.reserve,h.gap,h.payment.month,h.payment.amount,affordableBlanks(s,0),serialize(s)===before]
+    for(const n of [31,34.99,35]) {
+      const copy=deserialize(before)
+      copy.money=n
+      rows.push(hold(copy)?.gap)
+      checkSupplies(copy)
+      rows.push(copy.purchase?.qty)
+    }
+    for(let i=0;i<3800&&!s.purchase;i++) tick(s,step/secondsPerDay,true)
+    ;[...rows,s.month,s.purchase.qty,s.purchase.cost,s.purchase.automatic,s.money,hold(s)]
+  `)
+  assert.deepEqual([...rows],[31,2,33,4,20,185,23,true,4,undefined,.01,undefined,undefined,1,20,120,162,true,30,undefined])
+})
+
+test('a purchase explanation belongs to a due refill or the actual delegated lot',()=>{
+  const rows=model(`
+    const s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:10,purchase:null,autoOrder:false})
+    s.accounts=[{month:1,amount:45},{month:2,amount:200},{month:1,amount:12}]
+    const hold=(id=0)=>purchaseHold(s,stockForecast(s,id))
+    const rows=[hold().payment.amount,hold(1)]
+    s.stock[0]=s.job.qty
+    rows.push(hold())
+    s.stock[0]=72
+    rows.push(hold())
+    s.stock[0]=0
+    s.purchase={product:1,qty:12,arrives:3,vendor:1}
+    rows.push(hold())
+    s.purchase=null
+    s.autoBuy=false
+    rows.push(hold())
+    s.autoBuy=true
+    managementUnit(s,0).policy.budget=0
+    rows.push(hold().issue,hold().gap)
+    delete s.management.units[0].policy.budget
+    appointExecutive(s,0,'buying',1)
+    rows.push(hold())
+    setMandate(s,0,'buying',2)
+    const proposal=executiveProposal(s,0,'buying')
+    rows.push(proposal.qty>1,hold().cost===proposal.cost,hold().gap===proposal.cost+buyingReserve(s)-s.money)
+    rows
+  `)
+  assert.deepEqual([...rows],[57,undefined,undefined,undefined,undefined,undefined,'Monatsbudget',undefined,undefined,true,true,true])
+})
+
 test('the material strip groups repeats and side lines without reusing freight or spending money',()=>{
   const results=model(`
     const s=startShift(undefined,1,112350)
