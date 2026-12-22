@@ -183,7 +183,9 @@ function eligibleCall(s,item,level) {
   // The welcome covers the bonus. Its live target stays on the business strip through December.
   if(topic==='premium'&&(g.welcome&&!level||g.history.some(n=>n.topic==='first'))) return false
   if(g.history.some(n=>n.key===key)||rank<70&&reminder!==0&&familiarBusiness(s,topic)) return false
-  const last=g.history.find(n=>n.topic===topic)
+
+  // An expired forecast is not an answer to a new emergency about the same subject.
+  const last=g.history.find(n=>n.topic===topic&&(!n.outdated||!urgentCall(item)))
   return !last||s.time-last.at>=(rank>=90?8:rank>=70?24:MONTH*3)
 }
 
@@ -225,6 +227,7 @@ function finishCall(s,action,minutes) {
     delete g.interrupted
   }
   if(action!=='later') {
+    if(action==='expired') n.outdated=true
     if(action==='mute'&&!g.muted.includes(n.topic)) g.muted.push(n.topic)
     if(n.topic==='first') g.welcome=false
     if(g.reminders) delete g.reminders[n.key]
@@ -258,19 +261,19 @@ function chooseCall(s,items,level) {
   const g=s.guidance
   pruneReminders(g,key=>items.some(item=>item.key===key))
   if(g.decisions||g.history.length||g.call||g.reminders) g.decisions=decisionIndex(g,items)
-  let item
-  if(g.call) {
-    // Withdraw stale commands immediately, but only the player can acknowledge the message.
-    const live=g.call.outdated?undefined:items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
-    if(!live) g.call.outdated=true
-    if(!g.interrupted) {
-      const higher=items.filter(i=>i.rank>(live?.rank||0)&&i.key!==g.call.key)
-      item=officeCandidate(s,higher,level)
-    }
-    if(!item) return live
-    g.interrupted=g.call
-  } else item=officeCandidate(s,items,level)
-  if(!item) return
+
+  // Closing an expired warning can uncover an older call. Check it against the same snapshot.
+  let live
+  while(g.call) {
+    if(!g.call.outdated) live=items.find(i=>i.key===g.call.key&&i.topic===g.call.topic)
+    if(live) break
+    finishCall(s,'expired')
+  }
+  if(g.interrupted) return live
+  const candidates=live?items.filter(i=>i.rank>live.rank&&i.key!==live.key):items
+  const item=officeCandidate(s,candidates,level)
+  if(!item) return live
+  if(g.call) g.interrupted=g.call
   const {key,topic}=item
   const subject=officeSubject(s,item)
   const previous=g.history.find(n=>(n.subject||n.topic)===subject)

@@ -115,6 +115,12 @@ def check_desktop(browser, errors):
     card.locator('[data-call=do-research]').click()
     assert page.locator('#win-lab [data-action="research:1"].press-pick').is_visible()
     assert js("!state.research && state.money===414 && activeChapter(state)===0 && state.guideTarget.key==='paidStreak'")
+
+    # A proposal can expire in its linked file. Closing the lab must not bring back the old quote.
+    js("book(state,-1,'Miete','service');updateUI(true)")
+    page.locator('#win-lab .title [data-action=close]').first.click()
+    assert js("""officeCard.hidden && !state.guidance.call && state.guidance.history[0].topic==='research' &&
+        state.guidance.history[0].outdated && !state.research && state.money===413 && !speed""")
     page.close()
 
 
@@ -185,16 +191,47 @@ def check_reading_time(browser, errors):
     assert js('clockRunning() && speed===4 && callPause.hidden') and js('state.guidance.call') == welcome
     assert card.locator('[data-fold=first-route]').evaluate('details=>details.open')
 
-    # Once the job is gone the old note stays, but neither a reminder nor a stale command is possible.
+    # An expired call closes its reminder picker without changing the player's pause or answering another call.
+    card.locator('#callClock').focus()
+    page.keyboard.press('Enter')
+    assert js("!callOptions.hidden && document.activeElement.dataset.call==='remind-2'")
     js("setSpeed(0);state.job=null;state.time+=2;updateUI(true)")
-    assert card.locator('.call-filed').is_visible()
-    assert not card.locator('[data-call^=do-],#callClock').count() and card.locator('#callGear').is_hidden()
+    assert card.is_hidden() and js("callOptions.hidden && !state.guidance.reminders && !state.guidance.call")
+    page.wait_for_function('!officeCard.contains(document.activeElement)')
     for language in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
         js('l=>{setLanguage(l);updateUI(true)}', language)
-        assert card.locator('.call-filed').inner_text() == js("tr('Dieser Hinweis ist nicht mehr aktuell.')")
-        assert js('officeCard.scrollWidth<=officeCard.clientWidth+1 && !speed')
+        assert js("officeCard.hidden && !speed && !state.guidance.call && state.guidance.history[0].outdated")
+    assert js("state.guidance.history.map(n=>n.topic).join()==='first,cash'")
+
+    # Neither a held Space key nor a cancelled WebKit tap may close the returning call.
+    js("""()=>{
+        const s=state=startShift(state.identity)
+        s.time=2
+        s.guidance=newGuidance(true)
+        setSpeed(4)
+        updateUI(true)
+        book(s,-foundingCash-45,'Miete','service')
+        updateGuidance(s,true)
+    }""")
+    assert js("!clockRunning() && state.guidance.call.topic==='cash' && state.guidance.interrupted.topic==='first'")
+    close = card.locator('[data-call=close]')
+    close.focus()
+    page.keyboard.down('Space')
+    close.evaluate("""button=>{
+        button.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true}))
+        book(state,100,'Kunde','sale')
+        updateUI(true)
+        if(state.guidance.call.topic!=='cash') throw Error('Swapped a pressed call')
+        button.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,isPrimary:true}))
+        updateUI(true)
+        button.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))
+    }""")
+    page.keyboard.up('Space')
+    assert js("""clockRunning() && speed===4 && !officeCard.hidden && callPause.hidden &&
+        state.guidance.call.topic==='first' && !state.guidance.interrupted &&
+        state.guidance.history.length===1 && state.guidance.history[0].topic==='cash' && state.guidance.history[0].outdated""")
     ok.tap()
-    assert js("!speed && !state.guidance.call && state.guidance.history.map(n=>n.topic).join()==='first,cash'")
+    assert js("!state.guidance.call && state.guidance.history.map(n=>n.topic).join()==='first,cash'")
 
     # A grouped success notice delays the welcome while an overdue order still interrupts.
     js("""()=>{

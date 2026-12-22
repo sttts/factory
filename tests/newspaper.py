@@ -147,12 +147,11 @@ def check(engine):
         }""")
         page.wait_for_timeout(120)
         js('nextIssue()')
-        assert not paper.count() and js('unreadExtra===null')
+        assert not paper.count() and js("unreadExtra===null && state.guidance.call.topic==='premium'")
         js('nextIssue()')
-        # A monthly headline waits behind the now outdated Christmas note.
-        assert not paper.count() and js("unreadExtra===2 && state.guidance.call.topic==='premium'")
-        page.locator('#officeCall [data-call=read]').click()
-        assert not paper.count()
+        # Christmas advice expires automatically. The newspaper still respects the reading break.
+        assert not paper.count() and js("""unreadExtra===2 && !state.guidance.call && officeCard.hidden &&
+            state.guidance.history[0].topic==='premium' && state.guidance.history[0].outdated && speed===4""")
         js("advanceWindowClock(state,60);updateUI(true)")
         assert paper.locator('h3').inner_text() == 'Die Dose lernt Farbe'
         wire = paper.locator('.world-wire')

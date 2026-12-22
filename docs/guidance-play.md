@@ -8,7 +8,7 @@ New companies get 90 seconds of active exploration before the first optional hin
 
 Hilde queues topic IDs and reads the current terms when her turn arrives. The floor keeps evidence of unresolved problems while staff work. A completed order or a cleared passage removes the corresponding introduction. Urgent safety issues, binding deadlines and financial emergencies take precedence. An optional bonus stays visible on the business strip.
 
-Hilde waits for a reply. If the underlying offer expires, the same card explains the change and removes its actions. An emergency may interrupt a call. Acknowledging the emergency returns to the previous note, even after reloading the game. Routine floor reports keep gathering evidence while the employee works. Only a problem that still exists needs a visit.
+Hilde waits for a reply while her advice still applies. The card closes automatically when the offer expires or the problem is resolved. An emergency may interrupt a call. When the warning closes, Hilde returns to the previous note if it still applies, even after a reload. Routine floor reports keep gathering evidence while the employee works. Only a problem that still exists needs a visit.
 
 Important calls (rank 70 or higher) and urgent floor reports pause the clock and show a pause badge. Following a link to a decision window preserves the pause. The selected speed, including manual pause, survives the conversation. Routine knocks have a 22-second bar that stops during pause, hover, keyboard focus or an open reminder menu. The clock uses real playing time at every speed.
 

@@ -102,7 +102,6 @@
 }
 #callTimer { height:4px; margin:0 10px 5px; background:#d7c9a6; border-radius:2px; overflow:hidden }
 #callTimer i { display:block; height:100%; background:#178675; transform-origin:left }
-.call-filed { margin:7px 0; color:#155f56; font-weight:700 }
 #officeCall .call-content { min-height:0; overflow:auto; overscroll-behavior:contain; padding:10px 12px 8px }
 #windows:not(:empty) + #officeCall:not(:focus-within) { z-index:3 }
 #windows:not(:empty) + #officeCall:not(:focus-within) .title { background:#c2cec1 }

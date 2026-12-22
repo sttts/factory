@@ -177,7 +177,7 @@ test('a rich month cannot interrupt the three-month reserve lesson with a resear
   assert.deepEqual([...stages],['routines',false,'reserve',false,'invention',true])
 })
 
-test('old research calls lose their action when the balance can no longer cover the project',()=>{
+test('old research calls close when the balance can no longer cover the project',()=>{
   const flags=run(`
     const s=startShift()
     s.month=3
@@ -191,8 +191,8 @@ test('old research calls lose their action when the balance can no longer cover 
     const copy=deserialize(serialize(s))
     copy.money=100
     const next=chooseCall(copy,businessAdvice(copy),0)
-    const note=copy.guidance.call
-    ;[offer.topic,!next,note.key===offer.key&&note.outdated&&!pendingDecisions(copy).length,!copy.research,copy.money]
+    const note=copy.guidance.history[0]
+    ;[offer.topic,!next&&!copy.guidance.call,note.key===offer.key&&note.outdated&&!pendingDecisions(copy).length,!copy.research,copy.money]
   `)
   assert.deepEqual([...flags],['research',true,true,true,100])
 })
@@ -301,8 +301,9 @@ test('applications survive acknowledgement and explicit reminders, and disappear
     copy.money=500
     chooseCall(copy,businessAdvice(copy),3)
     const after=deserialize(serialize(copy))
-    ;[cards.length,visible.length,!!early,reminded?.key===job.key,!!after.guidance.reminders,
-      pendingDecisions(after).length,after.guidance.call?.key===job.key&&after.guidance.call.outdated,!!executive(after,cards[1].role)]
+    const g=after.guidance
+    ;[cards.length,visible.length,!!early,reminded?.key===job.key,!!g.reminders,
+      pendingDecisions(after).length,!g.call&&g.history[0].key===job.key&&g.history[0].outdated,!!executive(after,cards[1].role)]
   `)
   assert.deepEqual([...values],[2,1,false,true,false,0,true,false])
 })

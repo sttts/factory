@@ -124,26 +124,8 @@ function callBody(face,name,quip,details,buttons,{later=true,opening=false}={}) 
     '<div class="call-replies">'+callControl('read',opening)+clock+'</div>'
 }
 
-// An outdated note stays readable, but has no prices, expired shortcuts or reminder.
-const filedLines={
-  first:'Der erste Auftrag ist vom Tisch. Ich habe ihn gerade erst aufgeräumt.',
-  premium:'Die Frist für den Eilauftrag ist um. Der Kalender lässt nicht mit sich handeln.',
-  order:'Die Auftragslage hat sich geändert. Lassen Sie den Füller noch zu.',
-  supply:'Der Materialbedarf hat sich geändert. Der alte Bestellzettel kommt ins Altpapier.',
-  invoice:'Die Rechnung steht nicht mehr auf der offenen Liste. Ein Platz weniger zum Staubwischen.',
-  cash:'Neue Zahlen in der Kasse. Die alte Rechnung darf in den Reißwolf.',
-  research:'Die Laborpläne haben sich geändert. Den alten Antrag habe ich zurückgezogen.',
-  expansion:'Der Ausbauvorschlag ist überholt. Gut, dass der Bleistift einen Radiergummi hat.'
-}
 function officeContent(s,item) {
   const {topic,line}=s.guidance.call
-  if(!item) {
-    const won=topic==='premium'&&s.achievements?.premium?.amount
-    const quip=won?'Die Prämie ist da. Ich habe sie zweimal gezählt und einmal gebucht.':
-      filedLines[topic]||'Die Lage hat sich geändert. Ich lege die alte Notiz ab.'
-    return callBody(hildePortrait(won?'joy':'listen'),'Deine Chefsekretärin',quip,
-      '<div class="call-filed">Dieser Hinweis ist nicht mehr aktuell.</div>',[],{later:false,opening:true})
-  }
   if(topic==='reading') return readingContent(s,item)
   const quip=officeLine(s,topic,line,item)
 
@@ -191,7 +173,7 @@ function hideCall() {
   closeCallOptions()
   if(!officeCard.hidden) officeCard.hidden=true
   officeCard.last=null
-  if(officeCard.token!==state.guidance?.call) releaseBorrowedPause()
+  if(!officeCard.token||officeCard.token!==state.guidance?.call) releaseBorrowedPause()
 }
 
 // Keep the selected speed intact, including a manual pause. A linked file borrows the same pause.
@@ -300,6 +282,9 @@ function updateGuidance(s,force=false) {
     const note=readingCall(s)
     if(note) items.push(note)
     officeCard.offer=chooseCall(s,items,level)
+
+    // A held Space key must not activate the same title button on the returning call.
+    if(officeCard.token?.outdated&&officeCard.contains(document.activeElement)) document.activeElement.blur()
     if(knock&&officeCard.offer) {
       knock=false
       officeCard.last=null
@@ -321,12 +306,11 @@ function updateGuidance(s,force=false) {
     }
     subject=g.call.topic
     html=officeContent(s,officeCard.offer)
-    officeCard.pose=officeCard.offer?hildePose(officeCard.offer):'file'
+    officeCard.pose=hildePose(officeCard.offer)
   }
   const live=knock?v:g.call
-  showCallTiming(knock?v.urgent:officeCard.offer?.rank>=officeMinimum[2],knock&&!v.urgent)
-  callGear.hidden=knock||!!live.outdated
-  if(live.outdated) closeCallOptions()
+  showCallTiming(knock?v.urgent:officeCard.offer.rank>=officeMinimum[2],knock&&!v.urgent)
+  callGear.hidden=knock
   const place=officeCard.token!==live&&readingPlaces.get(live)
   if(officeCard.token!==live) {
     reserveWindow(s)
@@ -402,7 +386,6 @@ function handleCall(btn,keyboard) {
         if(!v.remote) admissions.set(v,0)
       }
     } else if(g.call&&officeCard.token===g.call) {
-      if(g.call.outdated&&code!=='read') return
       if(minutes) finishCall(s,'later',minutes)
       else if(code==='settings') {
         openPanel('reception')

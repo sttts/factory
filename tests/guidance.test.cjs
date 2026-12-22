@@ -150,13 +150,59 @@ test('emergencies return to the same unread call after a reload and never revive
     if(JSON.stringify(g.call)!==original||g.history.length!==1) throw Error('Lost interrupted note')
     if(chooseCall(c,businessAdvice(c),0)?.key!==first.key) throw Error('Duplicate alert')
     dispatch(c)
-    if(chooseCall(c,businessAdvice(c),0)||!g.call.outdated) throw Error('Expired offer still active')
+    if(chooseCall(c,businessAdvice(c),0)||g.call||!g.history[0].outdated) throw Error('Expired offer still active')
     const end=deserialize(serialize(c))
     if(chooseCall(end,[first],0)) throw Error('Obsolete command restored')
-    finishCall(end,'read')
     ;[urgent.topic,g.welcome,end.guidance.history.map(n=>n.topic).join(),!!end.guidance.call]
   `)
-  assert.deepEqual([...flags],['cash',true,'first,cash',false])
+  assert.deepEqual([...flags],['cash',false,'first,cash',false])
+})
+
+test('a resolved warning restores only a live interruption and leaves queued offers for their turn',()=>{
+  const rows=run(`
+    const rows=[]
+    for(const mode of ['live','expired','legacy']) {
+      const s=startShift()
+      s.guidance=newGuidance(true)
+      const first=businessAdvice(s).find(t=>t.topic==='first')
+      const research={topic:'research',key:'research.9',rank:48}
+      chooseCall(s,[first,research],0)
+      reserveWindow(s)
+      book(s,-foundingCash-45,'Miete','service')
+      chooseCall(s,businessAdvice(s),0)
+      if(mode==='legacy') s.guidance.interrupted.outdated=true
+      const c=deserialize(serialize(s)),g=c.guidance
+      book(c,100,'Kunde','sale')
+      const items=mode==='expired'?[research]:[first,research]
+      const resumed=chooseCall(c,items,0)
+      if(g.interrupted||resumed?.key!==g.call?.key||g.waiting.join()!==research.key) throw Error(mode)
+      rows.push([resumed?.topic,g.history.map(n=>n.topic).join(),g.history.every(n=>n.outdated)])
+      if(resumed) finishCall(c,'read')
+      c.time+=6
+      advanceWindowClock(c,59)
+      if(chooseCall(c,items,0)) throw Error('Skipped quiet time')
+      advanceWindowClock(c,1)
+      if(chooseCall(c,items,0)!==research) throw Error('Lost queued offer')
+    }
+    JSON.stringify(rows)
+  `)
+  assert.deepEqual(JSON.parse(rows),[['first','cash',true],[null,'first,cash',true],[null,'first,cash',true]])
+})
+
+test('an expired payroll forecast cannot silence an actual overdraft or consume the interrupted welcome',()=>{
+  const result=run(`
+    const s=startShift()
+    s.guidance=newGuidance(true)
+    const next=()=>chooseCall(s,businessAdvice(s),0)
+    const welcome=next()
+    book(s,1-foundingCash,'Miete','service')
+    const warning=next()
+    book(s,-46,'Miete','service')
+    const debt=next(),g=s.guidance
+    ;[warning.risk,debt?.risk,g.history.length,g.history[0].outdated,g.interrupted?.key===welcome.key,
+      g.call?.key===debt?.key&&pendingDecisions(s).some(d=>d.key===debt?.key)]
+  `)
+  assert.deepEqual([...result],['forecast','debit',1,true,true,true])
 })
 
 test('opening queue survives a reload, refreshes current terms and drops a resolved topic',()=>{
