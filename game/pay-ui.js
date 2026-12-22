@@ -184,12 +184,17 @@ function openJobDraft(win,job='Transport',level=3) {
   const trigger=win.querySelector('[data-action=newAdvert]')
   if(!trigger||trigger.disabled) return
   if(state.jobAds?.includes(job)) job=jobs.find(j=>!state.jobAds.includes(j))
+
+  // Keep the pointer outside the form's scrollable area, including in landscape.
+  const anchor=document.createElement('div')
+  anchor.className='job-anchor'
   const popup=document.createElement('div')
   popup.className='job-popup'
   popup.role='group'
   popup.setAttribute('aria-label',tr('Stelle ausschreiben'))
-  win.jobDraft={job,level,popup,menu:false}
-  win.append(popup)
+  win.jobDraft={job,level,anchor,popup,menu:false}
+  anchor.append(popup)
+  win.append(anchor)
   trigger.setAttribute('aria-expanded','true')
   refreshJobDraft(win)
   popup.querySelector('button').focus({preventScroll:true})
@@ -197,7 +202,7 @@ function openJobDraft(win,job='Transport',level=3) {
 
 function closeJobDraft(win,focus=false) {
   if(!win?.jobDraft) return
-  win.jobDraft.popup.remove()
+  win.jobDraft.anchor.remove()
   delete win.jobDraft
   const trigger=win.querySelector('[data-action=newAdvert]')
   trigger?.setAttribute('aria-expanded','false')
@@ -231,7 +236,7 @@ function editJobDraft(win,command,arg) {
 // Reprice a draft on a payroll change and anchor it on the side with room for the form.
 function refreshJobDraft(win) {
   const draft=win.jobDraft
-  const {popup,job,level,menu}=draft
+  const {anchor,popup,job,level,menu}=draft
   const trigger=win.querySelector('[data-action=newAdvert]')
   if(!trigger||trigger.disabled||state.jobAds?.includes(job)||win!==panels.lastElementChild) return closeJobDraft(win)
   const key=[language,job,level,menu,state.month,state.wage,state.hours,state.jobAds].join('/')
@@ -249,11 +254,11 @@ function refreshJobDraft(win) {
   const height=Math.ceil(popup.getBoundingClientRect().height)
   const sideways=Math.max(above,below)<height
   const up=!sideways&&below<height&&above>below
-  popup.classList.toggle('job-up',up)
-  popup.classList.toggle('job-side',sideways)
-  popup.style.right=Math.max(6,Math.min(innerWidth-270,innerWidth-(sideways?rect.left-10:rect.right+5)))+'px'
-  popup.style.top=sideways?'50%':up?'auto':rect.bottom+10+'px'
-  popup.style.bottom=up?innerHeight-rect.top+10+'px':'auto'
+  anchor.classList.toggle('job-up',up)
+  anchor.classList.toggle('job-side',sideways)
+  anchor.style.right=Math.max(6,Math.min(innerWidth-270,innerWidth-(sideways?rect.left-10:rect.right+5)))+'px'
+  anchor.style.top=sideways?'50%':up?'auto':rect.bottom+10+'px'
+  anchor.style.bottom=up?innerHeight-rect.top+10+'px':'auto'
   popup.style.setProperty('--job-space',(sideways?innerHeight-16:up?above:below)+'px')
-  if(sideways) popup.style.setProperty('--job-arrow',(rect.top+rect.bottom-innerHeight)/2+'px')
+  if(sideways) anchor.style.setProperty('--job-arrow',(rect.top+rect.bottom-innerHeight)/2+'px')
 }

@@ -146,6 +146,7 @@ def check_postings(page):
 
     # Both the open menu and the translated form must fit in the viewport.
     def check_popup(code):
+        assert popup.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
         assert popup.evaluate("""el=>{
             const r=el.getBoundingClientRect()
             return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
@@ -160,7 +161,6 @@ def check_postings(page):
         assert ('Ausschreibungen' in win.inner_text()) == (code == 'de'), code
         assert ('Mindesterfahrung' in popup.inner_text()) == (code == 'de'), code
         assert popup.evaluate("""el=>[...el.querySelectorAll('button')].every(b=>buttonHelp(b))"""), code
-        assert popup.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
         popup.locator('[data-action=jobMenu]').tap()
         check_popup(code)
         assert popup.locator('[data-action="jobChoice:Transport"]').is_disabled()
@@ -175,8 +175,8 @@ def check_postings(page):
     trigger.tap()
     popup.locator('[data-action=jobMenu]').tap()
     popup.locator('[data-action="jobChoice:Versand"]').tap()
-    bounds = popup.bounding_box()
-    assert 0 <= bounds['y'] and bounds['y'] + bounds['height'] <= 320, bounds
+    assert win.locator('.job-anchor.job-side').is_visible()
+    check_popup('landscape')
     page.keyboard.press('Escape')
 
     # Delegation opens the existing personnel mandate and leaves the collapsed section alone.
