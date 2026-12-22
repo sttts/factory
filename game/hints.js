@@ -239,7 +239,7 @@ function* availableEvents(s,include) {
   if(s.estate?.level&&fresh('estate')) yield tip('estate',$('[data-tool=region]'),'Anwesen',actionHelp('panel','office'))
   if(purchasedPlots(s)&&fresh('plot')) yield tip('plot',toolButton('hall'),'Halle',actionHelp('construct','hall'))
   if(s.remodel&&fresh('remodel')) yield tip('remodel',$('#planToggle'),'Umbau',actionHelp('edit','order'))
-  if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungspost',actionHelp('panel','hire'))
+  if(s.applicants.length&&fresh('hire')) yield tip('hire',$('header [data-panel=crew]'),'Bewerbungen',actionHelp('panel','hire'))
   if(s.union&&fresh('union')) yield tip('union',$('header [data-panel=crew]'),'Gewerkschaft',actionHelp('panel','union'))
   if(s.crisis&&fresh('crisis')) yield tip('crisis',$('header [data-panel=paper]'),'Wirtschaftskrise',actionHelp('panel','paper'))
   if(s.shortage&&fresh('shortage')) yield tip('shortage',$('header [data-panel=market]'),'Lieferengpass',actionHelp('supplierList'))

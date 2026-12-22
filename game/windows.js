@@ -10,7 +10,7 @@ const titles = {
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
   clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',labTree:'Forschungsbaum',tax:'Steuererklärung',audit:'Betriebsprüfung',
-  street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungspost',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
+  street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungen',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Kundenanfragen',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
 
@@ -812,6 +812,10 @@ function applicationPlace(s,w,posts,source) {
   return '<div class="crew-place" translate="no">'+tr(w.job)+' · '+postDescription(s,post.o,post.line)+'</div>'
 }
 
+function unsolicitedApplication(w,needed) {
+  return !needed.has(w.job)&&!w.advertised
+}
+
 // Group the cards without changing the mailbox indices used by interviews, hiring and rejection.
 function applicationGroups(s,current,full,source) {
   const needed=hiringNeeds(s)
@@ -838,7 +842,7 @@ function applicationGroups(s,current,full,source) {
       group(button('Absage','reject:'+i),button('0,50 M weniger','counter:'+i,!!w.negotiated),button('Einstellen','hire:'+i,full))+'</div>'
 
     // A reply to a posted job remains a reply after the advert itself expires.
-    if(!needed.has(w.job)&&!w.advertised) return other.push(card)
+    if(unsolicitedApplication(w,needed)) return other.push(card)
     add(w.job,card)
   })
 

@@ -1,0 +1,372 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+const run=code=>model(code,['business-advice','guide','guide-stages','career-ui','series-goal','exchange-ui','career-desk','workshop-goals'])
+
+test('only a funded upgrade of the limiting station can promise more units on the line',()=>{
+  const rows=run(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.stock[0]=120
+    s.purchase=null
+    s.money=1000
+    grantTechnology(s,1)
+    grantTechnology(s,9)
+    const results=[!throughputUpgrade(s,'feed')]
+    Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:startingWage(2),trait:0})
+    if(!hire(s,0)) throw Error('recruitment')
+    roster(s,mapOf(s))
+    const before=serialize(s)
+    const best=throughputUpgrade(s)
+    results.push(best.machine===s.presses[1],best.q.gain===2.7,best.q.gain<best.q.pairGain,
+      !throughputUpgrade(s,'cart'),!throughputUpgrade(s,'pack'),serialize(s)===before)
+    const busy={kind:'busy'}
+    if(bottleneckUpgrade(s,'feed',{kind:'staff'})||bottleneckUpgrade(s,'feed',busy,[{gain:3}])||
+        bottleneckUpgrade(s,'feed',busy,[{gain:4,blocked:'Umbau'},{gain:2}])?.machine!==best.machine)
+      throw Error('A weaker purchase or a blocked option took priority')
+
+    // Neither a single remaining unit nor idle, unfunded or interrupted machines justify the purchase.
+    for(const patch of [{money:investmentReserve(s)+23},{job:null},{delivered:119},{incident:{kind:'Feuer'}},
+      {stock:s.stock.map(()=>0)},{job:{...s.job,estimate:{income:1,cost:300}}}]) {
+      const copy=deserialize(before)
+      Object.assign(copy,patch)
+      results.push(!throughputUpgrade(copy))
+    }
+    results
+  `)
+  assert.deepEqual([...rows],Array(13).fill(true))
+})
+
+test('automatic feeding changes only the fitted machine and remains below the next stage in every founding shop',()=>{
+  const results=run(`
+    const rows=[]
+    for(const id of [0,1,9,16]) {
+      const s=startShift(null,id,112350)
+      s.money=1000
+      grantTechnology(s,productTech(startingIndustries[id].next))
+      grantTechnology(s,9)
+      const p=s.presses[1],path=retrofitPath(s,p)
+      const base=pressAdvance(s,p,false)
+      for(let stage=2;stage<=3;stage++) {
+        const q=retrofitQuote(s,p)
+        if(!orderRetrofit(s,q.token)) throw Error(q.status)
+        advanceRetrofits(s,q.seconds)
+      }
+      const copy=deserialize(serialize(s))
+      rows.push(Math.abs(pressAdvance(s,p,false)/base-1.4)<1e-8&&path[3].rate>1.4&&
+        hardwareRate(copy,copy.presses[1])===1.4&&hardwareRate(copy,copy.presses[0])===1&&
+        copy.presses.every(o=>o.speed===1)&&copy.hours===8&&s.money===921)
+    }
+    rows
+  `)
+  assert.deepEqual([...results],[true,true,true,true])
+})
+
+test('all twelve workshops need a third free operator even before upstream jobs are assigned',()=>{
+  const results=run(`
+    const rows=[]
+    for(const id of [0,1,9,16]) for(let layout=0;layout<3;layout++) {
+      let s=startShift(null,id,112350)
+      arrangeWorkshop(s,layout)
+      checkIndependence(s,true)
+      if(workshopCover(s).count!==2||careerDone(s,'cover')) throw Error('Unassigned starter '+id)
+      const recruit=job=>{
+        const w=candidate(s)
+        w.job=job
+        s.applicants.unshift(w)
+        if(!hire(s,0)) throw Error('Could not hire')
+        tick(s,.1,false)
+        return w
+      }
+      recruit('Transport')
+      if(careerDone(s,'cover')) throw Error('Driver or upstream operator counted')
+      const w=recruit('Fertigung')
+      checkIndependence(s,true)
+      const proof=s.achievements?.cover
+      s=deserialize(serialize(s))
+      rows.push(proof?.serial===w.serial&&careerDone(s,'cover')&&!careerDone(s,'chapter1'))
+    }
+    rows
+  `)
+  assert.deepEqual([...results],Array(12).fill(true))
+})
+
+test('relief must be possible on both posts without pulling someone from another duty',()=>{
+  const result=run(`
+    const s=startShift(null,0,112350)
+    tick(s,.1,false)
+    const w={...candidate(s),job:'Fertigung',onDuty:true,post:-1,agent:{x:3,y:6}}
+    s.workers.push(w)
+    const counts=[]
+    const count=()=>counts.push(workshopCover(s).count)
+    for(const patch of [{job:'Transport'},{lineId:1},{plantId:2},{sick:1},{training:1},{onDuty:false},
+      {department:{}},{entryAt:2},{assignment:{lines:[2]}},{assignment:{product:1}}]) {
+      s.workers[s.workers.length-1]={...w,...patch}
+      count()
+    }
+    s.workers[s.workers.length-1]=w
+    s.lines.push({crew:[w.serial,null,null]})
+    count()
+    s.lines.pop()
+    s.posts[1]=s.posts[0]
+    count()
+    s.posts[1]=1
+    w.agent.activity='assist'
+    const map=mapOf(s),dst=cell(...stationPoint(s,1))
+    const cost=map.costs[dst]
+    map.costs[dst]=0
+    count()
+    map.costs[dst]=cost
+    count()
+    checkIndependence(s,true)
+    ;[...counts,careerDone(s,'cover')]
+  `)
+  assert.deepEqual([...result],[...Array(13).fill(2),3,true])
+})
+
+test('one real floater remains the third person while covering a break and after reload',()=>{
+  const rows=run(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.talks=false
+    Object.assign(s.applicants[0],{job:'Fertigung',trait:3,ability:2,wage:3})
+    if(!hire(s,0)) throw Error('recruitment')
+    const advance=days=>{
+      for(let i=0;i<Math.round(days*secondsPerDay/step);i++) tick(s,step/secondsPerDay,true)
+    }
+    const row=()=>{
+      const {operators,spare,count}=workshopCover(s)
+      return [...operators.map(w=>w.serial),spare.serial,count,employee(s,0).serial,s.achievements.cover.serial]
+    }
+    advance(43.8)
+    const rows=[row()]
+    s=deserialize(serialize(s))
+    rows.push(row())
+    advance(12)
+    rows.push(row())
+    rows
+  `)
+  assert.deepEqual(Array.from(rows,r=>[...r]),[[0,1,9,3,9,9],[0,1,9,3,9,9],[0,1,9,3,0,9]])
+})
+
+test('only new main packs of the founding product count across a handover and the open left edge',()=>{
+  const result=run(`
+    const s=startShift(null,0,112350),w=s.workers[3]
+    const results=[]
+    const read=()=>results.push(workshopOutput(s).count)
+    s.time=1
+    const old=s.job
+    s.runout=old
+    s.job={...old,product:1}
+    s.product=1
+    careerPack(s,s.job,w)
+    careerPack(s,{...old},w)
+    s.delivered=36
+    read()
+    s.waiting=1
+    s.packSpeed=1
+    s.packing=.99
+    ship(s,.1)
+    read()
+    delete s.runout
+    s.time=10
+    careerPack(s,s.job,w)
+    read()
+    s.job={...old,lotId:22}
+    s.product=0
+    careerPack(s,s.job,w)
+    read()
+    s.time=90.99
+    read()
+    s.time=91
+    read()
+    s.time=100
+    read()
+    results
+  `)
+  assert.deepEqual([...result],[0,1,1,2,2,1,0])
+})
+
+test('a late lesson can be earned early, survive a reload and become the final proof exactly once',()=>{
+  const rows=run(`
+    const rows=[]
+    for(const id of [0,1,9,16]) {
+      let s=startShift(null,id,112350)
+      const n=workshopTarget,book=[]
+      onAchievement=(s,e)=>{if(e.key==='chapter2') book.push(e.time)}
+      for(const key of ['chapter1','routines','invention']) careerFirst(s,key)
+      s.money=1000
+      for(let i=0;i<90;i++) tick(s,1,false)
+      const machine=s.presses[0]
+      grantTechnology(s,productTech(startingIndustries[id].next))
+      const quote=retrofitQuote(s,machine,true)
+      if(!orderRetrofit(s,quote.token)) throw Error('Upgrade '+id)
+      advanceRetrofits(s,quote.seconds)
+      proveModernization(s,machine,id)
+      chooseAmbition(s,'auto')
+      if(nextGuideGoal(s).key!=='cover') throw Error('Lesson order')
+      chooseAmbition(s,'doubleOutput')
+      for(let i=workshopOutput(s).count;i<n-1;i++) {
+        s.time+=.1
+        careerPack(s,s.job,s.workers[3])
+      }
+      s=deserialize(serialize(s))
+      const expected=(n-1)+' / '+n
+      const scores=[nextGuideGoal(s).score,careerOptions(s).get('doubleOutput').score,requirementValue(s,'doubleOutput')]
+      if(scores.some(x=>x!==expected)||careerDone(s,'chapter2')) throw Error('Premature or wrong counter '+scores)
+      s.time+=.1
+      careerPack(s,s.job,s.workers[3])
+      checkChapters(s)
+      if(s.guideTarget.key!=='cover'||s.workshopPacks||book.length) throw Error('Missing cover')
+      s=deserialize(serialize(s))
+      s.applicants[0].job='Fertigung'
+      hire(s,0)
+      tick(s,.1,false)
+      checkChapters(s)
+      s.time+=95
+      checkChapters(s)
+      const proof=s.achievements.chapter2
+      rows.push([workshopOutput(s).count===n,proof?.lessons,book.length,activeChapter(s),currentGoalKey(s)])
+    }
+    rows
+  `)
+  for(const row of rows) assert.deepEqual([...row],[true,6,1,2,'series'])
+})
+
+test('legacy certificates keep their original evidence and malformed recent readings give no credit',()=>{
+  const result=run(`
+    const s=startShift(null,0,112350)
+    careerFirst(s,'chapter1')
+    careerFirst(s,'chapter2')
+    s.packed=6
+    s.time=6
+    const rows=[]
+    for(const data of [undefined,{},[-1],[1,1],[2,1],[7],[null],Array(100).fill(1)]) {
+      s.workshopPacks=data
+      const copy=deserialize(serialize(s))
+      if(workshopOutput(copy).count||careerDone(copy,'cover')||activeChapter(copy)!==2) throw Error('Invented progress')
+      rows.push(chapterGoals(chapters[1],copy.achievements.chapter2).length)
+    }
+    rows.push(chapterGoals(chapters[1],{required:30}).length)
+    rows
+  `)
+  assert.deepEqual([...result],[...Array(8).fill(4),1])
+})
+
+test('hiring protects the minimum and exactly three extra payslips for each suggested trade',()=>{
+  const results=run(`
+    const s=startShift()
+    tick(s,.1,false)
+    const rows=[]
+    for(const job of ['Fertigung','Transport']) {
+      const w=candidate(s)
+      Object.assign(w,{job,wage:3.5})
+      s.applicants=[w]
+      for(const wage of [2,13]) {
+        for(const worker of s.workers) worker.wage=wage
+        s.debt=50
+        const base=reserveCalendar(s)
+        s.money=bankAmount(50+Math.max(300,base.bills+3*monthlyWage(s,w))-.01)
+        const rejected=workshopHireQuote(s,job)
+        s.money=bankAmount(s.money+.01)
+        const ready=workshopHireQuote(s,job)
+        rows.push([rejected.gap,ready.gap,ready.candidate===w])
+      }
+    }
+    rows
+  `)
+  for(const row of results) assert.deepEqual([...row],[.01,0,true])
+})
+
+test('the production hint follows observed main-line restrictions and live faults, never side lines or a chosen pace',()=>{
+  const results=run(`
+    const s=startShift(null,0,112350)
+    s.paceStation='pack'
+    const observe=(id,lines,product=0)=>{
+      s.problemHistory={tick:80,scenes:[{id,lines,product,start:50,end:76,cause:'busy',places:[]}],rows:[]}
+      return workshopLimit(s).stage
+    }
+    const before=[observe('cart',[1]),observe('feed',[0],1),observe('cart',[0]),observe('pack',[0])]
+    s.cart.stopped=true
+    const blocked=workshopLimit(s)
+    s.job=null
+    ;[...before,blocked.stage,blocked.root?.kind,workshopLimit(s).stage]
+  `)
+  assert.deepEqual([...results],[undefined,undefined,'cart','pack','cart','road',undefined])
+})
+
+test('east-gate route advice follows measured waits and leaves the workshop untouched until confirmation',()=>{
+  const rows=run(`
+    const rows=[]
+    for(const product of [1,0]) for(const paved of [false,true]) {
+      const s=startShift(null,product,112350)
+      arrangeWorkshop(s,1)
+      s.money=1000
+      sharedBreaks(s,false)
+      buildDoor(s,6)
+      if(paved&&!addBuilding(s,footprint('path',6,5,0))) throw Error('Path')
+      if(workshopRoutePlan(s)) throw Error('No observations yet')
+      let suggestion
+      for(let i=0;i<60*secondsPerDay/step;i++) {
+        tick(s,step/secondsPerDay)
+        if(i%60===0&&(suggestion=workshopRoutePlan(s))) break
+      }
+      if(!suggestion) throw Error('Never offered a shorter route')
+      const saved=serialize(s)
+      const {plan,quote,before,after}=workshopRoutePlan(s)
+      if(serialize(s)!==saved||after.supply>=before.supply) throw Error('Unsafe preview')
+      if(before.between!==(product?0:2)||before.between!==after.between) throw Error('Skipped a pickup')
+      const cash=s.money
+      const price=quote.fees-quote.resale
+      if(!orderRemodel(s,plan)) throw Error('Confirmation failed')
+      const copy=deserialize(serialize(s))
+      const route=workshopWays(copy)
+      rows.push([before.out,before.back,after.out,after.back,quote.moves.length,quote.sales.length,
+        quote.fees,price,bankAmount(cash-copy.money),route.out,route.back,!!workshopRoutePlan(copy)])
+    }
+    rows
+  `)
+  assert.deepEqual([...rows].map(row=>[...row]),[
+    [4,4,2,2,2,0,13,13,13,2,2,false],[4,4,2,2,2,1,13,11,11,2,2,false],
+    [4,6,2,4,2,0,13,13,13,2,4,false],[4,6,2,4,2,1,13,11,11,2,4,false]
+  ])
+})
+
+test('a route suggestion respects reserve, actual obstructions, measured backlogs and other layouts',()=>{
+  const rows=run(`
+    const rows=[]
+    for(const layout of [0,1,2]) {
+      const s=startShift(null,1,112350)
+      arrangeWorkshop(s,layout)
+      s.money=1000
+      buildDoor(s,6)
+      sharedBreaks(s,false)
+      for(let i=0;i<1800;i++) tick(s,step/secondsPerDay,false)
+      const at=problemSecond(s.time)
+      const observe=(ready,pack,when=at)=>{
+        s.floorLog={at:when,buffers:{cart:{product:1,samples:ready},pack:{product:1,samples:pack}}}
+        return !!workshopRoutePlan(s)
+      }
+      if(layout!==1) {
+        if(observe([6,6],[0,0])) throw Error('Changed another workshop')
+        continue
+      }
+      rows.push(observe([6],[0]),observe([6,6],[0,1]),observe([6,6],[0,0],at-1),observe([6,6],[0,0]))
+      const allowed=()=>!!workshopRoutePlan(s)
+      s.money=investmentReserve(s)+12.99
+      rows.push(allowed())
+      s.money=bankAmount(s.money+.01)
+      rows.push(allowed())
+      s.cart.stopped=true
+      rows.push(allowed())
+      s.cart.stopped=false
+      s.money=1000
+      if(!addBuilding(s,footprint('buffer',8,3,0))) throw Error('Buffer')
+      rows.push(allowed())
+    }
+    rows
+  `)
+  assert.deepEqual([...rows],[false,false,false,true,false,true,false,false])
+})

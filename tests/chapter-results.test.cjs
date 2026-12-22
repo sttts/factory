@@ -152,7 +152,7 @@ test('an exact mid-month recovery starts 90 days of protection without waiting f
   assert.deepEqual([...results],[1,'reserve',false,300,true,false,true,3,1,'invention',false])
 })
 
-test('the fourth lesson completes chapter two exactly once on the first good unit from the selected machine',()=>{
+test('with cover and output already proved the first modernized unit closes chapter two exactly once',()=>{
   const results=model(workshop+`
     s=startShift(null,0,112350)
     s.money=1000
@@ -174,6 +174,8 @@ test('the fourth lesson completes chapter two exactly once on the first good uni
     for(let i=0;i<90;i++) tick(s,1,false)
     s=deserialize(serialize(s))
     const {machine,tech}=s.guideTarget
+    careerFirst(s,'cover',{name:'Erna',qty:3})
+    careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
     steps.push(s.guideTarget.key)
     learn(s,tech)
     for(let i=0;i<90&&s.research;i++) tick(s,1,false)
@@ -450,6 +452,8 @@ test('growth requires a paid overlap, retained wealth and all six closing statem
       const result=[careerDone(s,'paidDuo'),careerDone(s,'capital')]
 
       // Complete the laboratory and production lessons first. The reserve still needs all 90 days.
+      careerFirst(s,'cover',{name:'Erna',qty:3})
+      careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
       learn(s,1)
       for(let i=1;i<=6;i++) {
         s.time=i*MONTH-step

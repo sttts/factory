@@ -95,6 +95,8 @@ function selectedGoal(s,choices) {
   const count=(n,total)=>({...goal,score:n+' / '+total,progress:n})
   if(Object.hasOwn(workshopTitles,key)) return {...goal,score:''}
   if(key==='routines') return count(routineStatus(s).count,3)
+  if(key==='cover') return count(workshopCover(s).count,3)
+  if(key==='doubleOutput') return count(workshopOutput(s).count,workshopTarget)
   if(key==='reserve') return count(Math.floor(reserveStatus(s).days/MONTH),3)
   if(key==='layout') return {...goal,...passageLesson(s)}
   if(key==='buffer') {
@@ -305,8 +307,8 @@ function guideAdvice(s,goal,card) {
   if(!goal.missing&&goal.key==='series') return seriesGuide(s,goal,card)
   if(goal.missing) return card('hall',goal.title,goal.missing,[button('Andere Ziele','guidePick')])
   if(independenceGoals.includes(goal.key)) {
-    const {picture,tip,actions,voice}=independenceAdvice(s,goal)
-    let more=''
+    const {picture,tip,actions,voice,extra}=independenceAdvice(s,goal)
+    let more=extra||''
     if(goal.key==='invention'&&goal.need==='cash'&&goal.project.phase!=='running') {
       const step=incomeStep(s)
       more=panelFold('funding-invention','Wie berechnet sich das Sparziel?',
@@ -354,7 +356,7 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='siteProfit'||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
+  if(!goal.score||goal.key==='doubleOutput'||goal.key==='siteProfit'||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
     goal.project?.phase==='running'||goal.project?.phase==='trial') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
@@ -534,6 +536,7 @@ function goalEntrance(win) {
   if(id==='account') return [$('#account'),tr(titles.account)]
 
   if(id==='production') return [$('[data-deal=production]'),tr('Produktion')]
+  if(id==='staffing') return [$('[data-deal=production]'),tr('Produktion')+' › '+tr('Personaleinsatz')]
   if(id==='order') return [$('#counter'),tr(titles.order)]
   if(id==='product') return [$('#counter'),tr(titles.order)+' › '+tr('Neue Aufträge')]
   if(['clients','tender','estimate'].includes(id)) {
@@ -582,7 +585,7 @@ function showGoalRoute(source,action) {
     revealGoalControl(win,'imprint:'+catalogId)
   if(win?.dataset.kind==='shift') revealGoalControl(win,'talks')
   if(source.querySelector('[data-goal=routines]')&&action.startsWith('followGoal:care-')) revealGoalControl(win,'care')
-  if(source.querySelector('[data-goal=reserve],[data-goal=invention],[data-goal=modernize]')&&win?.dataset.kind==='cash') {
+  if(source.querySelector('.independence')&&win?.dataset.kind==='cash') {
     const reserve=win.querySelector('[data-fold="operating-reserve"]')
     if(reserve) reserve.open=true
   }
@@ -670,12 +673,30 @@ function guideAction(s,command,arg,win) {
     openingFocus(s,win,arg)
     return true
   }
-  if(arg==='parallel'&&!floorPlan) {
+  if((arg==='parallel'||arg==='shorterRoute')&&!floorPlan) {
     const scroll=win?.querySelector('.content')?.scrollTop
-    proposeParallel(s,s.guideTarget?.product)
+    if(arg==='parallel') proposeParallel(s,s.guideTarget?.product)
+    else {
+      const proposal=workshopRoutePlan(s)
+      if(!proposal||!preparePlan()) return true
+      Object.assign(floorPlan,proposal.plan)
+      reviewPlan()
+      focusPlan([8,5,0],1.35)
+    }
     if(floorPlan&&win) floorPlan.returnDesk={win,scroll}
   }
   if(arg.startsWith('order-')) showGoalOrder(Number(arg.slice(6)))
+  if(arg.startsWith('recruit-')) {
+    // Reveal the normal posting or its plus button. Only a deliberate click opens a draft.
+    const job=arg.slice(8)
+    openPanel('hire')
+    const inbox=$('#win-hire')
+    const posted=inbox.querySelector('[data-action="withdrawAdvert:'+job+'"]')?.closest('.job-ad')
+    const target=posted||inbox.querySelector('[data-action=newAdvert]')
+    target?.scrollIntoView({block:'center'})
+    if(target) target.animate([{outline:'3px solid #197692',outlineOffset:'2px'},{outline:'3px solid transparent'}],
+      {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1600})
+  }
   if(arg.startsWith('care-')) {
     const o=machineByKey(s,arg.slice(5))
     if(o&&activeMachines(s).includes(o)) openService(s,o)

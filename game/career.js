@@ -2,7 +2,8 @@
 
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
-const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',buffer:'Den Packtisch versorgen'}
+const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',cover:'Vertretung sicherstellen',
+  doubleOutput:'Produktion verdoppeln',buffer:'Den Packtisch versorgen'}
 const careerTitles={
   secondSite:'Zweites Werk sichern',siteDelivery:'Das neue Werk in Gang bringen',siteProfit:'Das zweite Werk trägt sich',
   chain:'Die Lieferkette beherrschen',managedPair:'Den Konzern führen',marketLead:'Marktführer werden',
@@ -102,7 +103,7 @@ const guideTitles={
   operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
-  paidStreak:'orders',parallel:'lines',reserve:'months',invention:'percent',capital:'cash',
+  paidStreak:'orders',parallel:'lines',reserve:'months',invention:'percent',cover:'people',doubleOutput:'units',capital:'cash',
   siteProfit:'months',marketLead:'months',managedPair:'works',magnate:'works'
 }
 function knownAmbition(key) {
@@ -465,6 +466,7 @@ function noteDuoPack(s,lot,worker) {
 const automaticLot=12
 function careerPack(s,lot,worker) {
   if(s.design||s.trial||s.lost) return
+  if(lot===dispatchLot(s)&&lot.product===(s.foundingProduct??0)) recordWorkshopOutput(s,lot.product)
   noteDuoPack(s,lot,worker)
   if(!lot.internal&&s.houseMark?.product===lot.product) {
     lot.imprint??={...s.houseMark,modelKey:lot.modelKey||modelFor(s,lot.product),qty:0,
@@ -578,6 +580,10 @@ function directorResult(s,p,action,qty,amount) {
 }
 
 function restoreCareer(s,fail) {
+  // Discard incomplete or impossible readings. Old sales records cannot tell us when packing finished.
+  const times=s.workshopPacks
+  if(times!==undefined&&(!Array.isArray(times)||times.length>=workshopTarget||
+     times.some((t,i)=>!Number.isFinite(t)||t<0||t>s.time||i&&t<=times[i-1]))) delete s.workshopPacks
   const month=m=>Number.isSafeInteger(m)&&m>=0&&m<=s.month
   const natural=n=>Number.isSafeInteger(n)&&n>=0
   const markValid=m=>month(m?.month)&&validName('companyName',m.companyName)&&s.skills.includes(m.product)

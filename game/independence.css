@@ -74,3 +74,38 @@
 @media (pointer:coarse) {
   .window.guide .independence+p+.group button { min-height:44px }
 }
+
+/* The middle portrait can cover either machine. Keep each name attached to its own station. */
+.cover-crew {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; text-align:center;
+  padding-bottom:7px; border-bottom:1px dotted #bb955b
+}
+.cover-post {
+  position:relative; display:grid; justify-items:center; grid-template-rows:58px 40px auto 1fr;
+  gap:3px; font-size:clamp(12px,4.2cqi,15px); overflow-wrap:anywhere; line-height:1.12
+}
+.cover-post canvas { width:100%; height:58px; object-fit:contain }
+.cover-post>span { grid-row:2; position:relative }
+.cover-post .mug { width:40px; height:40px; object-fit:contain; margin:0 }
+.cover-post .condition-mark { position:absolute; bottom:-1px; right:-8px }
+.cover-post.vacant .mug { opacity:.35; filter:grayscale(.8) }
+.cover-post.vacant small { color:#924316 }
+.guide .hire-rate { white-space:nowrap }
+.guide .hire-budget { display:block; margin-top:4px; color:#11604e; font-weight:bold }
+.cover-post:nth-child(2)>span { align-self:end }
+.cover-post:nth-child(2) .mug { width:52px; height:52px }
+.cover-post:nth-child(2)::before,.cover-post:nth-child(2)::after {
+  content:"↖"; position:absolute; top:15px; left:0; color:#11604e; font:800 27px/1 system-ui
+}
+.cover-post:nth-child(2)::after { content:"↗"; right:0; left:auto }
+
+/* The number belongs to the wrapped product. The highlighted station is the current limit. */
+.output-total { display:grid; grid-template-columns:18% 1fr; align-items:center; gap:9px; font-weight:700 }
+.output-total img { width:100%; max-height:56px; object-fit:contain }
+.output-total strong { float:right; margin-left:6px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.output-total .meter { clear:both; margin:5px 0 0 }
+.independence .packing-route { padding:7px 0 0; border-top:1px dotted #bb955b; border-bottom:none }
+.independence .packing-route>div { padding:3px; font-size:clamp(12px,4cqi,15px); border:1px solid transparent }
+.independence .packing-route .limiting { border-color:#c37a1a; background:#ffe5a0; border-radius:7px }
+.independence .packing-route small { display:block; font-size:inherit }
+.independence .packing-route .limiting small { font-weight:bold; color:#82350e }

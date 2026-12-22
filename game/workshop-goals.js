@@ -162,12 +162,13 @@ function workshopProfit(s) {
 
 // The active goal and its preview both lead to the ordinary decision window.
 function independenceAdvice(s,goal) {
-  const render={routines:routineAdvice,reserve:reserveGoalAdvice,invention:projectAdvice,modernize:modernizationAdvice}[goal.key]
+  const render={routines:routineAdvice,reserve:reserveGoalAdvice,invention:projectAdvice,modernize:modernizationAdvice,
+    cover:coverAdvice,doubleOutput:outputAdvice}[goal.key]
   if(!render) return
-  const {picture,tip,actions,remark,machine,face}=render(s,goal.project)
+  const {picture,tip,actions,remark,machine,face,extra}=render(s,goal.project)
   const voice=workshopVoice(s,remark,machine,face)
   return {picture:'<section class="workshop-picture independence" data-step="'+goal.key+'">'+picture+'</section>',
-    tip,actions,voice}
+    tip,actions,voice,extra}
 }
 
 function workshopVoice(s,remark,machine,face='proud') {
@@ -182,6 +183,196 @@ function workshopVoice(s,remark,machine,face='proud') {
   }
   return '<aside class="goal-voice'+(machine?' shop':'')+'">'+portrait+'<div><b>'+name+
     '</b><p>„'+remark+'“</p></div></aside>'
+}
+
+// Use the advertised minimum until a named applicant has quoted an actual wage.
+function workshopHireQuote(s,job) {
+  const candidate=s.applicants.filter(w=>w.job===job).sort((a,b)=>a.wage-b.wage)[0]
+  const posted=s.jobAds?.includes(job)
+  const wage=monthlyWage(s,candidate||{wage:startingWage(posted?advertLevel(s,job):3)})
+  const gap=Math.max(0,bankAmount(investmentReserve(s,{recurring:wage})-s.money))
+  return {candidate,posted,wage,gap}
+}
+
+// Both lessons use the ordinary inbox, including unsolicited letters and pending adverts.
+function workshopRecruitment(s,job) {
+  const staffing=button('Personaleinsatz','staffFor:'+job)
+  const staffed=tip=>({tip,actions:[staffing],team:true})
+  const transport=job==='Transport'
+  if(s.workers.length>=staffLimit(s)) return staffed('Alle Plätze belegt')
+  const team=s.workers.filter(w=>shiftTrade(w)===job&&!w.plantId)
+  if(team.some(w=>!s.posts.includes(w.serial)&&withoutStation(s,w)))
+    return staffed('Prüfe zuerst, wer im Team für die Hauptlinie verfügbar ist.')
+
+  const {candidate,posted,wage,gap}=workshopHireQuote(s,job)
+  const rate='<span class="hire-rate">'+(candidate?'':'≈ ')+unitMark(wage)+' / '+tr('Monat')+'</span>'
+  if(gap>0) return {tip:rate+' · '+tr('Mit dem neuen Lohn fehlen der Rücklage {0}.').replace('{0}',bankMark(gap)),
+    actions:[link('Zahlungskalender','cash'),staffing],team:true,shortfall:gap}
+  const open=button('Bewerbungen öffnen',candidate?'showApplicant:'+candidate.serial:'followGoal:recruit-'+job)
+  let tip
+  if(candidate) {
+    const unsolicited=unsolicitedApplication(candidate,hiringNeeds(s))
+    tip=tr('Prüfe die Bewerbung von {0} für {1}.').replace('{0}',properName(candidate.name)).replace('{1}',tr(job))+
+      ' '+tr(unsolicited?'Initiativbewerbungen':'Bewerbungen')
+  } else if(posted) {
+    tip=tr('Für {0} läuft schon eine Ausschreibung. Antworten ab {1}.').replace('{0}',tr(job)).replace('{1}',dateAt(advertMonth(s,job)))
+  } else {
+    tip=tr('Keine passende Bewerbung. Wähle bei den Ausschreibungen + und dann „{0}“.').replace('{0}',tr(job))
+  }
+  return {tip:tip+'<small class="hire-budget">'+rate+' · '+tr('Rücklage gedeckt')+'</small>',
+    actions:[open,transport?staffing:'']}
+}
+
+function coverAdvice(s) {
+  const {operators,spare}=workshopCover(s)
+  const person=(w,name,art='')=>'<div class="cover-post'+(w?'':' vacant')+'">'+art+
+    '<span>'+personnelFace(w||{look:0,serial:0})+conditionMark(!!w)+'</span><b>'+name+'</b>'+
+    '<small>'+(w?properName(w.name):'Unbesetzt')+'</small></div>'
+  const machine=i=>person(operators[i],s.presses[i].name,
+    '<canvas aria-hidden="true" data-goal-machine="'+machineKey(s.presses[i])+'"></canvas>')
+  const picture='<div class="cover-crew">'+machine(0)+person(spare,'Springer')+machine(1)+'</div>'+
+    '<span>'+goalStories.cover[1]+'</span>'
+  const missing=s.presses.some(p=>p.removed||p.buildUntil>s.time)
+  const advice=missing?{tip:'Richte zuerst eine Fertigung ein.',actions:[link('Produktion','production')]}:
+    workshopRecruitment(s,'Fertigung')
+  const extra=panelFold('cover-tips','Wer kann vertreten?',
+    paragraph('Nur eine Fertigungskraft kann beide Maschinen vertreten. Eine Transportkraft kann das nicht.')+
+    (advice.team?'':group(button('Personaleinsatz','staffFor:Fertigung'))))
+  return {...advice,picture,extra,machine:s.presses[operators[0]?0:1],
+    remark:'Ich kann die Pause gern mit der Maschine abstimmen. Bisher macht sie einfach mit.'}
+}
+
+// Use the diagnosis for this line only. A manually chosen pace setter is not proof of a bottleneck.
+function workshopLimit(s) {
+  if(!s.job||s.product!==(s.foundingProduct??0)) return {}
+  const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0))
+  if(root) return {stage:root.stage,root}
+  return {stage:monthlyPace(s)}
+}
+
+// Compare the walks on an empty floor. A passing worker or a conversation is not a permanent detour.
+function workshopWays(s) {
+  const floor={...s,chatting:false}
+  const stops=cartStops(floor),drop=deliveryPoint(floor)
+  const supply=flow(mapOf(floor),cell(...feederPoint(floor)))[cell(...stockPoint(floor))]
+  const between=stops.length>1?route(floor,stops[0],stops[1]).length:0
+  return {out:route(floor,stops.at(-1),drop).length,back:route(floor,drop,stops[0]).length,between,supply}
+}
+
+// A busy cart may have no fault to report. Match full outputs with an empty packing table at the same time.
+function workshopCartDelay(s) {
+  if(s.floorLog?.at!==problemSecond(s.time)) return false
+  const ready=observedStock(s,'cart',s.product)?.samples
+  const waiting=observedStock(s,'pack',s.product)?.samples
+  if(!ready||!waiting) return false
+  const limit=bufferLimit(s,'cart')
+  let blocked=0
+  for(let i=1;i<=Math.min(ready.length,waiting.length);i++) {
+    if(ready.at(-i)>=limit&&!waiting.at(-i)&&++blocked>=secondsPerDay) return true
+  }
+  return false
+}
+
+// The two moves were tested together in the east-gate can and toolbox workshops.
+function workshopRoutePlan(s,{stage,root}=workshopLimit(s)) {
+  if(!s.eastGate||![0,1].includes(s.product)||s.product!==(s.foundingProduct??0)||!s.job||s.lines.length||s.remodel||s.doorWork?.length||
+    careerDone(s,'doubleOutput')||s.incident||s.strike||s.runout||stage&&stage!=='cart'||
+    root&&!['busy','overload'].includes(root.kind)) return
+  if(monthlyPace(s)!=='cart'&&!workshopCartDelay(s)) return
+  const table=s.fittings[1],inbound=stockArea(s)
+  if(table.x!==7||table.y!==6||table.rot||changedPlace(inbound,eastStockArea)||
+    [table,inbound].some(o=>o.buildUntil>s.time||o.fitting)) return
+  const plan=newRemodel(s)
+  const tile=plan.draft.objects.find(o=>o.type==='path'&&o.x===6&&o.y===5)
+  if(tile&&editRemodel(plan,{kind:'remove',target:tile})) return
+  if(editRemodel(plan,{kind:'move',target:plan.draft.fittings[1],x:6,y:5})||
+    editRemodel(plan,{kind:'move',target:stockArea(plan.draft),x:8,y:3})) return
+  const quote=reviewRemodel(plan)
+  if(quote.issue||bankAmount(s.money-quote.cost)<investmentReserve(s)) return
+
+  // The planner shares unchanged fixtures with its undo history. Bind access points on a copy.
+  const d=plan.draft
+  const floor={...d,presses:d.presses.map(o=>({...o})),fittings:d.fittings.map(o=>({...o}))}
+  assignWorkplaces(floor,quote)
+  const before=workshopWays(s),after=workshopWays(floor)
+  if(!after.out||!after.back||after.out>=before.out||after.back>=before.back||
+    after.between>before.between||before.between&&!after.between||
+    before.supply===65535||after.supply>=before.supply) return
+  return {plan,quote,before,after}
+}
+
+function outputAdvice(s) {
+  const {count,target}=workshopOutput(s)
+  const product=s.foundingProduct??0
+  const limit=workshopLimit(s)
+  const proposal=workshopRoutePlan(s,limit)
+  const root=limit.root
+  const upgrade=!proposal&&s.product===product?bottleneckUpgrade(s,limit.stage,root):null
+  const stage=proposal?'cart':limit.stage||upgrade?.stage
+  const press=upgrade?.stage==='feed'?upgrade.machine:s.presses.find(p=>p===root?.target)||s.presses[0]
+  const table=upgrade?.machine.type==='bench'?upgrade.machine:mainTables(s)[0]
+  const stop=(id,machine)=>{
+    const selected=id===stage
+    const key=id==='cart'?'cart':machine&&machineKey(machine)
+    const icon=key?'<canvas aria-hidden="true" data-goal-machine="'+key+'"></canvas>':''
+    const state=selected?(!limit.stage&&!proposal?'Gibt das Tempo vor':'! '+tr('Engpass')):id==='feed'&&s.presses.some(p=>p.state==='Ausgabe voll')?'Ausgabe voll':
+      id==='pack'&&s.job&&!s.waiting?'Wartet auf Teile':''
+    return '<div'+(selected?' class="limiting"':'')+'>'+icon+'<b>'+stages[id].name+'</b><small>'+state+'</small></div>'
+  }
+  const picture='<div class="output-total">'+sampleImage(product,false)+'<div>'+products[product].name+
+    '<strong>'+count+' / '+target+'</strong>'+meter(100*count/target)+'</div></div>'+
+    '<small>In den letzten 90 Tagen auf der Hauptlinie verpackt</small>'+
+    '<div class="packing-route">'+stop('feed',press)+stop('cart',s.cart)+stop('pack',table)+'</div>'
+  const issues=button('Engpässe',root?'problem:'+root.id:upgrade||!stage?'problemList':'deskCause:0/'+stage)
+  const route='Prüfe den Weg von den Maschinen zum Packtisch.'
+  if(!s.job||s.product!==product) return {picture,tip:tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[product].name)),
+    actions:[button('Auftrag auswählen','followGoal:compare')]}
+  if(stage==='lift'||root&&!['busy','overload'].includes(root.kind)) {
+    const fix=root&&remedyFor(s,root.reason)
+    return {picture,tip:fix?.tip||root?.reason||stages.lift.name,actions:[issues]}
+  }
+  if(upgrade) {
+    const {q,machine}=upgrade
+    return {picture:picture+row('<b>'+q.next+'</b>',mark(q.price)),machine,tip:outputEstimate(q),
+      actions:[button(q.name+' öffnen','inspectRetrofit:'+q.key),issues]}
+  }
+  if(stage==='cart') {
+    const drivers=lineDrivers(s)
+    if(proposal) {
+      const {before,after,quote}=proposal
+      const distance=tr('Zum Packtisch · {0} → {1} Felder').replace('{0}',before.out).replace('{1}',after.out)
+      const removal=quote.sales.length?'<small>'+tr('Ein Wegstück wird verkauft.')+'</small>':''
+      const staffing=drivers.length<2?workshopRecruitment(s,'Transport'):
+        {tip:'',actions:[button('Personaleinsatz','staffFor:Transport')]}
+      const summary=row('<b>Transportwege verkürzen</b>',mark(quote.cost))+
+        '<small>'+distance+' · '+tr('Umbau')+' '+countdown(quote.duration)+' s</small>'
+      return {picture:picture+summary+removal,machine:s.cart,
+        tip:'Versetze Packtisch 1 und Materialanlieferung. Während des Umbaus steht der Tisch still.',
+        actions:[button('Umbau ansehen','followGoal:shorterRoute')],
+        extra:panelFold('output-tips','Weitere Tipps',(staffing.tip?paragraph(staffing.tip):'')+group(...staffing.actions,issues)),
+        remark:'Wenn mir der Packtisch entgegenkommt, spare ich mir die halbe Reise.'}
+    }
+    if(drivers.length<2) {
+      const advice=workshopRecruitment(s,'Transport')
+      if(advice.shortfall) return {picture,tip:advice.tip+' '+tr(route),actions:[issues,advice.actions[0]]}
+      return {picture:picture+'<b>Den Teiletransport verstärken</b>',...advice,machine:s.cart,
+        extra:panelFold('output-tips','Weitere Tipps',paragraph(route)+group(issues)),
+        remark:'Links stapeln sich die Teile, rechts wartet der Packtisch. Dazwischen bin ich. Einmal.'}
+    }
+    return {picture,tip:route,actions:[issues,button('Personaleinsatz','staffFor:Transport')]}
+  }
+  const extra=panelFold('output-tips','Weitere Tipps',group(issues,stage==='pack'?
+    button('Personaleinsatz','staffFor:Verpackung'):link('Maschinen aufrüsten','labMachines')))
+  if(stage==='pack'&&table) return {picture,machine:table,extra,tip:'Die Teile stauen sich. Prüfe Besetzung und Ausbau am Packtisch.',
+    actions:[link('Packtisch','table0')],remark:'Für die Warteschlange vor meinem Tisch brauche ich bald eine Nummernausgabe.'}
+  if(stage==='feed') {
+    const hot=overheatedPress(s)
+    const machine=hot||press
+    return {picture,machine,extra,tip:hot?'Prüfe die Abluft oder senke vorübergehend das Tempo.':'Prüfe Tempo und Ausbau der Maschine.',
+      remark:hot?'Für die Sauna fehlen nur noch die Handtücher.':'',
+      actions:[link(machine.name,'press'+s.presses.indexOf(machine))]}
+  }
+  return {picture,tip:'Beobachte in der Produktion, wo die Linie Zeit verliert.',actions:[link('Produktion','production')]}
 }
 
 // Every row opens its own switch. The large button goes to the first gap, even with partial service coverage.

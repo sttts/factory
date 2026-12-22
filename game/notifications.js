@@ -496,7 +496,7 @@ function noticeTarget(card,item,s) {
       label.setAttribute('role','button')
       label.tabIndex=0
     }
-    const description=tr(point?'Auf der Karte zeigen':'Bewerbungspost')+' · '+tr(item.text||item.title+' · '+item.detail)
+    const description=tr(point?'Auf der Karte zeigen':'Bewerbungen')+' · '+tr(item.text||item.title+' · '+item.detail)
     if(label.getAttribute('aria-label')!==description) label.setAttribute('aria-label',description)
   } else if(label.hasAttribute('role')) {
     label.removeAttribute('role')

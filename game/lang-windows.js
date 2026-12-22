@@ -43,7 +43,6 @@ Einkauf und Absatz|Purchasing & sales|Achats et ventes|Acquisti e vendite|Compra
 Hausbank Blechstadt|Bank of Blechstadt|Banque de Blechstadt|Banca di Blechstadt|Banco de Blechstadt|ブレヒシュタット銀行|布莱希施塔特银行
 Steuererklärung|Tax return|Déclaration fiscale|Dichiarazione dei redditi|Declaración fiscal|税務申告|纳税申报
 Betriebsprüfung|Inspection|Contrôle de l’usine|Ispezione|Inspección|工場検査|工厂检查
-Bewerbungspost|Applications inbox|Courrier des candidats|Posta dei candidati|Buzón de candidatos|応募書類|求职信箱
 Eigenschaften|Properties|Propriétés|Proprietà|Propiedades|詳細|属性
 Spielmenü|Game menu|Menu|Menù|Menú|メニュー|游戏菜单
 Spielstände|Saved games|Parties sauvegardées|Partite salvate|Partidas guardadas|セーブデータ|游戏存档

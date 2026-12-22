@@ -130,7 +130,7 @@ function receptionPanel(s,win) {
   const intro=appointmentRequest(s)+receptionMessage(s,win)+decisionTray(s,win)+
     '<div class="book-bar">'+readingInvitation(s)+button('Nachschlagen','deskBook:index')+'</div>'+
     panelFold('guidance','Hinweise anpassen',guidanceSettings(s))+deskMemory(s)+
-    '<div class="reception-links">'+link('Werkskantine','canteen')+link('Bewerbungspost','hire')+
+    '<div class="reception-links">'+link('Werkskantine','canteen')+link('Bewerbungen','hire')+
     managementLink()+link('Engpässe','constraints')+'</div>'+
     '<hr><b>Betriebsberatung</b>'
   const summary=intro+adviceComparison(s,report)

@@ -1,4 +1,4 @@
-"""Run the four independence lessons through their usual windows in the offline game."""
+"""Run the six independence lessons through their usual windows in the offline game."""
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -36,6 +36,11 @@ def play(browser, width, out):
                 titles[lang].add(title)
                 assert title == page.locator('#guide span').inner_text(), (key, lang)
                 assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (key, lang)
+                if key in ['cover', 'doubleOutput'] and lang != 'de':
+                    body = guide.inner_text()
+                    assert not any(term in body for term in ('Keine passende Bewerbung', 'Fertigungskraft',
+                                   'In den letzten', 'Bewerbungen öffnen', 'Den Teiletransport', 'Prüfe die Bewerbung',
+                                   'Rücklage gedeckt')), body
         if out:
             page.mouse.move(2, 2)
             guide.screenshot(path=out / f'chapter2-{label or key}-{width}.png')
@@ -117,6 +122,19 @@ def play(browser, width, out):
     proof = js("certificateDetail(state,state.achievements.reserve)")
     assert 'Eigene Kasse' in proof and 'NaN' not in proof and 'undefined' not in proof
 
+    # Preview the two later lessons from the compact chapter list without changing the pin.
+    press(guide.locator('[data-action="panel:career"]'))
+    career = page.locator('#win-career')
+    assert not career.locator('.independence').count()
+    for key in ['cover', 'doubleOutput']:
+        press(career.locator(f'.chapter-checks [data-action="goalPreview:{key}"]'))
+        candidate = page.locator('#win-goalPreview')
+        assert candidate.locator(f'.independence[data-step="{key}"]').is_visible()
+        assert not candidate.locator('[data-action^="hire:"],[data-action=newAdvert],[data-action^="advertiseJob:"]').count()
+        press(candidate.locator('[data-action=goalBack]'))
+        assert career.is_visible() and js('serialize(state)') == before_study
+    close(career)
+
     # Show the same project's funding gap and full price without posting a lab bill on navigation.
     js("state.money=428;updateUI(true)")
     assert js("nextGuideGoal(state).need==='cash' && nextGuideGoal(state).funding.required===474")
@@ -150,11 +168,203 @@ def play(browser, width, out):
     assert js("state.firstRetrofit && !careerDone(state,'modernize') && !careerDone(state,'chapter2')")
     snapshot('modernize', 'trial')
     advance('output')
-    assert js("careerDone(state,'chapter2') && state.achievements.modernize.machine") == key
+    assert js("!careerDone(state,'chapter2') && state.achievements.modernize.machine") == key
+
+    # A transport applicant cannot fill in at a machine. Opening the inbox does not post an advert.
+    js("""()=>{
+        const s=state
+        s.money=650
+        s.applicants=[{...candidate(s),job:'Transport'}]
+        updateUI(true)
+    }""")
+    snapshot('cover')
+    assert 'Keine passende Bewerbung' in guide.inner_text(), guide.inner_text()
+    assert '≈' in guide.locator('.hire-rate').inner_text()
+    inbox = visit('hire')
+    assert 'Bewerbungen' in inbox.locator('.title').inner_text()
+    assert not inbox.locator('.job-popup').count()
+    press(inbox.locator('[data-action=newAdvert]'))
+    press(inbox.locator('[data-action=jobMenu]'))
+    press(inbox.locator('[data-action="jobChoice:Fertigung"]'))
+    press(inbox.locator('[data-action="advertiseJob:Fertigung"]'))
+    close(inbox)
+    assert 'Ausschreibung' in guide.inner_text() and js("state.jobAds.includes('Fertigung')")
+
+    # An unsolicited production applicant belongs in the normal mailbox. Check the wage before hiring.
+    js("""()=>{
+        const s=state
+        withdrawAdvert(s,'Fertigung')
+        s.applicants.push({...candidate(s),job:'Fertigung',name:'Greta Dorn'})
+        s.money=220
+        updateUI(true)
+    }""")
+    assert 'fehlen der Rücklage' in guide.inner_text() and not guide.locator('.hire-budget').count()
+    close(visit('cash'))
+    js('state.money=650; updateUI(true)')
+    assert 'Initiativbewerbungen' in guide.inner_text()
+    snapshot('cover','application')
+    assert 'Rücklage gedeckt' in guide.inner_text() and '≈' not in guide.locator('.hire-rate').inner_text()
+    inbox = visit('hire')
+    assert inbox.locator('[data-fold=spontaneous]').evaluate('el=>el.open')
+    press(inbox.locator('[data-action="hire:1"]'))
+    close(inbox)
+    advance(js('state.time+5'))
+    assert js("careerDone(state,'cover')&&!careerDone(state,'chapter2')")
+
+    # Observe a cart constraint in this product's time series, then open the real transport letter.
+    js("""()=>{
+        const s=state
+        s.workshopPacks=Array.from({length:68},(_,i)=>s.time-68+i)
+        const now=problemSecond(s.time)
+        s.problemHistory={tick:now,rows:[],scenes:[{start:now-16,end:now,id:'cart',product:s.product,cause:'busy',places:[]}]}
+        updateUI(true)
+    }""")
+    snapshot('doubleOutput')
+    assert '68 / ' in guide.inner_text() and 'Transport' in guide.inner_text(), guide.inner_text()
+
+    # Keep the whole driver in the portrait when the cart reverses.
+    assert js("""()=>{
+        const s=state
+        const canvas=document.createElement('canvas')
+        for(const away of [false,true]) for(const heading of [-1,1]) {
+            const scene={...s,cart:{...s.cart,heading,away,next:null,handoff:0,load:0,stopped:false}}
+            stationPortrait(canvas,scene,scene.cart)
+            const c=canvas.getContext('2d')
+            for(const y of [0,canvas.height-1])
+                if(c.getImageData(0,y,canvas.width,1).data.some(v=>v)) return false
+        }
+        return true
+    }""")
+    if width == 360:
+        page.set_viewport_size({'width': 320, 'height': 655})
+        for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        page.set_viewport_size({'width': width, 'height': 820})
+    inbox = visit('hire')
+    assert inbox.locator('[data-fold=spontaneous]').evaluate('el=>el.open')
+    close(inbox)
+    js("""()=>{
+        const s=state
+        s.applicants=[]
+        updateUI(true)
+    }""")
+    assert 'Keine passende Bewerbung' in guide.inner_text() and 'Transport' in guide.inner_text()
+    close(visit('hire'))
+    js("""()=>{
+        const s=state
+        const n=workshopTarget
+        s.workshopPacks=Array.from({length:n-1},(_,i)=>s.time-80+i*80/n)
+        careerPack(s,dispatchLot(s),employee(s,3))
+        checkChapters(s)
+        updateUI(true)
+    }""")
     assert js("careerDone(deserialize(serialize(state)),'chapter2') && activeChapter(state)===2")
+
+    # When a second cart relieves transport, both views point to the slower press and the ordinary quote.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.money=1000
+        s.stock[0]=120
+        s.purchase=null
+        grantTechnology(s,1)
+        grantTechnology(s,9)
+        Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:startingWage(2),trait:0})
+        if(!hire(s,0)) throw Error('recruitment')
+        roster(s,mapOf(s))
+        careerFirst(s,'chapter1')
+        chooseAmbition(s,'doubleOutput')
+        updateUI(true)
+        openPanel('guide')
+    }""")
+    key = js('machineKey(state.presses[1])')
+    action = f'inspectRetrofit:{key}'
+    assert primary.get_attribute('data-action') == action, guide.inner_text()
+    if width == 360:
+        page.set_viewport_size({'width': 320, 'height': 655})
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            body = guide.inner_text()
+            assert '{0}' not in body and ('Schätzung für die Linie' in body) == (lang == 'de'), body
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), body
+        page.set_viewport_size({'width': width, 'height': 820})
+    estimate = js('outputEstimate(throughputUpgrade(state).q)')
+    assert estimate in guide.inner_text() and '2,7' in estimate and '24 M' in guide.inner_text(), guide.inner_text()
+    snapshot('doubleOutput', 'capacity')
+    station = visit('press1')
+    assert station.locator('.retrofit-offer').is_visible()
+    close(station)
+    before = js('serialize(state)')
+    press(guide.locator('[data-action="problemList"]'))
+    issues = page.locator('#win-constraints')
+    assert estimate in issues.inner_text(), issues.inner_text()
+    recommendation = issues.locator('.fix-option.best button')
+    assert recommendation.get_attribute('data-action') == action
+    if out:
+        issues.screenshot(path=out / f'chapter2-constraint-{width}.png')
+    press(issues.locator('[data-action="floorPeriod:month"]'))
+    assert estimate in issues.inner_text() and recommendation.get_attribute('data-action') == action
+    press(issues.locator('[data-action="floorPeriod:live"]'))
+    press(recommendation)
+    assert station.locator('.retrofit-offer').is_visible()
+    assert js('serialize(state)') == before
+
+    # A real cart backlog opens an editable draft. A path sale must be visible before committing.
+    for product in [0, 1]:
+        js("""([paved,product])=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,product,112350)
+            arrangeWorkshop(s,1)
+            s.money=1000
+            careerFirst(s,'chapter1')
+            chooseAmbition(s,'doubleOutput')
+            sharedBreaks(s,false)
+            buildDoor(s,6)
+            if(paved) addBuilding(s,footprint('path',6,5,0))
+            for(let i=0;i<60*secondsPerDay/step;i++){
+                tick(s,step/secondsPerDay)
+                if(i%60===0&&workshopRoutePlan(s)) break
+            }
+            updateUI(true)
+            openPanel('guide')
+        }""", [touch, product])
+        shortcut = guide.locator('[data-action="followGoal:shorterRoute"]')
+        assert shortcut.is_visible() and '4 → 2' in guide.inner_text(), guide.inner_text()
+        assert ('Ein Wegstück wird verkauft.' in guide.inner_text()) == touch, guide.inner_text()
+        snapshot('doubleOutput', 'shorter-route' if product else 'shorter-route-cans')
+        if product and width == 360:
+            page.set_viewport_size({'width': 320, 'height': 655})
+            for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+                select_language(page, lang)
+                text = guide.inner_text()
+                assert '4 → 2' in text and '{0}' not in text and '{1}' not in text, text
+                assert ('Umbau ansehen' in text) == (lang == 'de'), text
+                assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+        before = js('serialize(state)')
+        price = 11 if touch else 13
+        planner = page.locator('#planner')
+        press(shortcut)
+        assert planner.is_visible() and js('floorPlan.result.moves.length===2')
+        assert js('floorPlan.result.cost') == price and js('serialize(state)') == before
+        if out:
+            kind = 'route-plan' if product else 'route-plan-cans'
+            page.screenshot(path=out / f'chapter2-{kind}-{width}.png')
+        press(planner.locator('[data-edit=undo]'))
+        assert js('floorPlan.result.moves.length===1')
+        press(planner.locator('[data-edit=discard]'))
+        assert shortcut.is_visible() and js('serialize(state)') == before
+        cash = js('state.money')
+        press(shortcut)
+        press(planner.locator('[data-edit=order]'))
+        assert guide.is_visible() and not shortcut.count() and js('bankAmount(state.money)') == round(cash - price, 2)
+        route = js('workshopWays(deserialize(serialize(state)))')
+        assert (route['out'], route['back'], route['between']) == ((2, 2, 0) if product else (2, 4, 2))
 
     # Reload an old lab goal after the final public release. The other lessons keep their own evidence.
     if width == 360:
+        page.set_viewport_size({'width': width, 'height': 820})
         js("""data=>{
             panels.replaceChildren()
             const s=deserialize(data)
@@ -187,11 +397,12 @@ def play(browser, width, out):
         press(lab.locator('.title [data-action=close]'))
         assert career.is_visible() and js('serialize(state)') == before
         assert js("orderRetrofit(state,nextGuideGoal(state).project.quote.token)")
+        js("careerFirst(state,'cover',{name:'Erna',qty:3});careerFirst(state,'doubleOutput',{qty:workshopTarget,since:0})")
         advance('output')
         assert js("careerDone(state,'chapter2') && !careerDone(state,'invention')")
         assert 'Entfällt · Allgemeinwissen' in js('certificateDetail(state,state.achievements.chapter2)')
     assert not errors, errors
-    print(browser.browser_type.name, width, 'routines, reserve, research and verified machine output passed')
+    print(browser.browser_type.name, width, 'routines, reserve, research, upgrade, cover, packed output and route plan passed')
     page.close()
 
 

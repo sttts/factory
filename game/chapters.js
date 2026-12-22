@@ -1,7 +1,7 @@
 'use strict'
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
-const independenceGoals=['routines','reserve','invention','modernize']
+const independenceGoals=['routines','reserve','invention','modernize','cover','doubleOutput']
 const growthGoals=['series','parallel','paidDuo','capital']
 const expansionGoals=['secondSite','siteDelivery','siteProfit']
 const empireGoals=['chain','marketLead','managedPair','magnate']
@@ -28,8 +28,9 @@ chapters.forEach((c,i)=>{
 for(const key of Object.keys(chapterTitles)) achievementKeys.add(key)
 
 function chapterGoals(c,certificate) {
-  // An older chapter certificate only proved the balance, not the other three lessons.
+  // Show only what the original certificate proved, even after the curriculum grows.
   if(c.key==='chapter2'&&certificate?.required!=null) return ['reserve']
+  if(c.key==='chapter2'&&certificate&&!certificate.lessons) return independenceGoals.slice(0,4)
   if(c.key==='chapter4'&&certificate&&!certificate.site) return ['operated']
   if(c.key==='chapter4'||c.key==='chapter5') return c.goals
   return c.finalGoal?[c.finalGoal]:c.needs
@@ -159,9 +160,62 @@ function routineStatus(s) {
   return {buy,orders,care,maintained,total,machine:missing[0]||tools[0],count:Number(buy)+Number(orders)+Number(care)}
 }
 
+// Read the permanent posts even while a floater is standing in for an operator on a break.
+function workshopCover(s) {
+  const eligible=w=>w&&department(w)==='Fertigung'&&coversWorkshop(s,w)&&!w.sick&&!w.training&&
+    w.onDuty!==false&&withoutStation(s,w)
+  const operators=s.presses.slice(0,2).map((p,i)=>{
+    const w=regular(s,i)
+    if(!p.removed&&!(p.buildUntil>s.time)&&eligible(w)) return w
+  })
+  if(operators[0]===operators[1]) operators[1]=null
+
+  // Packing help and a break cover keep the post free. A sealed aisle prevents real cover.
+  const spare=s.workers.find(w=>{
+    if(!(w.post<0&&w.onDuty&&w.agent)||w.entryAt!=null||s.posts.includes(w.serial)||
+      !eligible(w)||!availableForRelief(s,w)) return false
+    const m=mapOf(s)
+    if(m.partJobs?.has(w.serial)) return false
+    return operators.every((_,i)=>{
+      const dest=cell(...stationPoint(s,i))
+      return m.costs[dest]&&flow(m,dest)[cell(w.agent.x,w.agent.y)]<65535
+    })
+  })
+  return {operators,spare,count:operators.filter(Boolean).length+Number(!!spare)}
+}
+
+// Keep exact pack times until the first qualifying 90-day run. Counting from the
+// dispatched lot preserves the final packs when production has already switched.
+const workshopDays=90,workshopTarget=100
+function workshopOutput(s) {
+  const count=s.achievements?.doubleOutput?.qty??s.workshopPacks?.reduce((n,t)=>n+Number(t>s.time-workshopDays),0)??0
+  return {count,target:workshopTarget}
+}
+function recordWorkshopOutput(s,product) {
+  if(careerDone(s,'doubleOutput')) return
+  const packs=s.workshopPacks??=[]
+  while(packs.length&&packs[0]<=s.time-workshopDays) packs.shift()
+  packs.push(s.time)
+  if(packs.length<workshopTarget) return
+  careerFirst(s,'doubleOutput',{product,qty:packs.length,since:packs[0]})
+  delete s.workshopPacks
+}
+
+// Recheck shifts daily and immediately after a staffing change, without scanning large rosters per frame.
+const coverChecks=new WeakMap()
+function checkWorkshopCover(s,force) {
+  if(careerDone(s,'cover')) return
+  const day=Math.floor(s.time),last=coverChecks.get(s),posts=s.posts
+  if(!force&&last?.day===day&&last.revision===s.revision&&last.posts===posts) return
+  coverChecks.set(s,{day,revision:s.revision,posts})
+  const {spare,count}=workshopCover(s)
+  if(count===3) careerFirst(s,'cover',{serial:spare.serial,name:spare.name,qty:count})
+}
+
 // Evaluate the final state of an action or a tick. The reserve clock also runs between statements.
 function checkIndependence(s,force=false) {
   if(s.trial||s.design||s.lost) return
+  checkWorkshopCover(s,force)
   if(!careerDone(s,'routines')&&routineEnabled(s,'buying',s.autoBuy)&&automaticSales(s)) {
     const {count,total}=routineStatus(s)
     if(count===3) careerFirst(s,'routines',{qty:total})
@@ -176,6 +230,7 @@ function checkRequirements(s,c) {
   if(careerDone(s,c.key)||!c.needs.every(key=>key==='capital'?growthFinanced(s):lessonSatisfied(s,key))) return
   const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
   const facts=proof?{eventId:proof.eventId}:{}
+  if(c.key==='chapter2') facts.lessons=c.needs.length
   if(c.key==='chapter3') Object.assign(facts,{amount:earnedWealth(s),halfYear:tradingWindow(s,6,'profit')})
   careerFirst(s,c.key,facts)
 }

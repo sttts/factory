@@ -48,6 +48,8 @@ function milestoneRoute(s,key,choices) {
   if(next==='modernize') return {action:'panel:labMachines'}
   if(next==='invention') return {action:'panel:lab'}
   if(next==='reserve') return {action:'panel:cash'}
+  if(next==='cover') return {action:'panel:hire'}
+  if(next==='doubleOutput') return {action:'panel:production'}
   return {action:next==='parallel'?'panel:production':'panel:groupDesk'}
 }
 
@@ -64,6 +66,8 @@ function lessonProgress(s,key) {
     case 'paidStreak':return workshopPayments(s).length/3
     case 'reserve':return reserveStatus(s).days/(3*MONTH)
     case 'routines':return routineStatus(s).count/3
+    case 'cover':return workshopCover(s).count/3
+    case 'doubleOutput':return workshopOutput(s).count/workshopTarget
     case 'invention':return s.research?researchProgress(s):0
     case 'paidDuo':return paidDuoProgress(s)/2
     case 'capital':return earnedWealth(s)/1000
@@ -111,6 +115,8 @@ const goalStories={
   routines:['hand','Automatisiere Einkauf, Folgeaufträge und Wartung.'],
   reserve:['cash','Halte die Rücklage drei Monate lang ohne Unterbrechung.'],
   modernize:['machine','Baue eine Maschine aus und fertige damit das erste gute Teil.'],
+  cover:['hand','Besetze beide Maschinen und halte eine dritte Fertigungskraft als Springer bereit.'],
+  doubleOutput:['pack','Verdopple die Verpackungsmenge deines Gründungsprodukts auf der Hauptlinie in 90 Tagen.'],
   capital:['cash','Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.'],
   buffer:['pack','Halte genug Teile bereit, damit der Packtisch seltener wartet.'],
   invention:['office','Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.'],

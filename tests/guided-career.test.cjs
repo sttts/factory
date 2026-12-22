@@ -271,11 +271,12 @@ test('a standard part qualifies even when the owner picks an unrelated product i
       advanceRetrofits(s,goal.project.quote.seconds)
       const premature=careerDone(s,'chapter2')
       for(let i=0;i<500&&!careerDone(s,'modernize');i++) tick(s,.1,false)
-      return [s.firstResearch===proposal.tech,premature,s.achievements.modernize?.machine===goal.project.quote.key,careerDone(s,'chapter2')]
+      return [s.firstResearch===proposal.tech,premature,s.achievements.modernize?.machine===goal.project.quote.key,
+        s.guideTarget.key,careerDone(s,'chapter2')]
     })
   `)
   assert.equal(rows.length,4)
-  for(const row of rows) assert.deepEqual([...row],[true,false,true,true])
+  for(const row of rows) assert.deepEqual([...row],[true,false,true,'cover',false])
 })
 
 test('a fully public catalogue retires even an old lab pin without inventing personal research',()=>{
@@ -296,6 +297,8 @@ test('a fully public catalogue retires even an old lab pin without inventing per
       const goal=nextGuideGoal(s)
       if(goal.key!=='modernize'||s.ambition||careerOptions(s).has('invention')) throw Error('Stale lab target')
       if(careerDone(s,'chapter2')||!orderRetrofit(s,goal.project.quote.token)) throw Error('Missing trial')
+      careerFirst(s,'cover',{name:'Erna',qty:3})
+      careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
       advanceRetrofits(s,goal.project.quote.seconds)
       for(let i=0;i<500&&!careerDone(s,'modernize');i++) tick(s,.1,false)
       s=deserialize(serialize(s))

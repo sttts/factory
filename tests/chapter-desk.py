@@ -222,7 +222,7 @@ def play(engine, width, height):
         # The third payment releases the pin and opens the first unmet lesson of chapter two.
         assert js("activeChapter(state)===1 && state.guideTarget.key==='routines' && !state.ambition")
         assert not fold('keepsake-chapter2').count()
-        assert panel.locator('.chapter-checks button').count() == 4
+        assert panel.locator('.chapter-checks button').count() == 6
 
         # Protect the balance through payroll. Neither three routines nor 90 days alone finish chapter two.
         assert js('''()=>{
@@ -258,10 +258,15 @@ def play(engine, width, height):
         assert panel.locator('.chapter-checks i.passed').count() == 3
         assert js('''()=>{
             const s=state
-            for(let i=0;i<250&&!careerDone(s,'chapter2');i++) tick(s,.1,false)
+            for(let i=0;i<250&&!careerDone(s,'modernize');i++) tick(s,.1,false)
+            if(careerDone(s,'chapter2')||s.guideTarget.key!=='cover') return false
+            careerFirst(s,'cover',{name:'Erna',qty:3})
+            if(careerDone(s,'chapter2')||s.guideTarget.key!=='doubleOutput') return false
+            careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
+            checkChapters(s)
             refreshPanel(document.querySelector('#win-career'))
             return s.achievements.modernize.machine===machineKey(s.presses[0])&&
-              s.achievements.chapter2.time===s.achievements.modernize.time&&activeChapter(s)===2&&
+              s.achievements.chapter2.time===s.achievements.doubleOutput.time&&activeChapter(s)===2&&
               s.guideTarget.key==='series' && !s.ambition
         }''')
 
@@ -271,7 +276,8 @@ def play(engine, width, height):
         evidence = fold('album-proof-chapter2')
         assert js('chapterStories[1]') in second.inner_text() and not evidence.evaluate('el=>el.open')
         act(evidence.locator(':scope > summary'))
-        for label in ('Routine automatisieren', 'Rücklagen bilden', 'In die Zukunft investieren', 'Maschine modernisieren'):
+        for label in ('Routine automatisieren', 'Rücklagen bilden', 'In die Zukunft investieren', 'Maschine modernisieren',
+                      'Vertretung sicherstellen', 'Produktion verdoppeln'):
             assert label in evidence.inner_text(), evidence.inner_text()
         act(evidence.locator(':scope > summary'))
         act(second.locator(':scope > summary'))

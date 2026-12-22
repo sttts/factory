@@ -9,8 +9,10 @@ function stationPortrait(canvas,s,o) {
   const cart=o===s.cart
   const w=o.w||2,d=o.d||2
   const height=o.retrofit||o.fitting?planHeight(o)*unit-24:100
-  const scale=cart?1.52:Math.min(1.05,156/((w+d)*dx),134/((w+d)*dy+height))
-  ctx.translate(83,cart?126:135)
+
+  // Leave room for the driver's cap on the outbound trip and boots on the return trip.
+  const scale=cart?1.2:Math.min(1.05,156/((w+d)*dx),134/((w+d)*dy+height))
+  ctx.translate(83,cart?(o.away?110:126):135)
   ctx.scale(scale,scale)
   const [u,v]=iso(o.x+(cart?.5:w/2),o.y+(cart?.5:d/2))
   ctx.translate(-u,-v-(cart?0:(w+d)*dy/2))

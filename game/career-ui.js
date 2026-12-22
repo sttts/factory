@@ -75,6 +75,9 @@ function careerOptions(s) {
       case 'modernize':
         if(!modernizationPlan(s).machine) continue
         break
+      case 'cover':case 'doubleOutput':
+        option.score=requirementValue(s,key)
+        break
       case 'series':
         option.id=nextSeriesGoal(s)?.id
         if(option.id==null) continue
@@ -195,6 +198,7 @@ function careerSuggestions(s,choices,selected) {
   for(const [key,option] of choices) {
     if(key===selected) continue
     if(key==='modernize'&&(!careerDone(s,'reserve')||modernizationPlan(s).cost>careerFunds(s))) continue
+    if(key==='cover'&&!careerDone(s,'modernize')||key==='doubleOutput'&&!careerDone(s,'cover')) continue
     if(key==='invention'&&!s.research&&(!careerDone(s,'reserve')||option.tech!==workshopResearch(s,careerFunds(s)))) continue
     if(key==='parallel'&&!careerDone(s,'series')||key==='capital'&&!careerDone(s,'paidDuo')) continue
     alternatives.set(key,goalCaption(option))
@@ -455,6 +459,8 @@ function certificateDetail(s,e,scope='album') {
   if(e.key==='buffer') detail=packingBufferPicture(s,e)
   if(e.key==='routines') detail=row('Automatik','3 / 3')+row('Maschinen',e.qty)
   if(e.key==='modernize') detail=row('Erste Aufrüstung',e.upgrade)+row('Produkt',products[e.product].name)
+  if(e.key==='cover') detail=row('Fertigung',e.qty+' / 3')
+  if(e.key==='doubleOutput') detail=row(products[e.product].name,e.qty)+row('Beginn',shipmentStamp(Math.floor(e.since)))
   if(e.key==='operated') detail=row(e.works,e.directed?'Werksleitung':'Eigenregie')+row(products[e.product].name,e.qty)
   if(e.key==='course') detail=row('Lehrgang',e.level+' ★')
   if(e.key==='delegated') detail=row('Monatsbudget',mark(e.budget))+row('Preisgrenze',unitMark(e.price))
@@ -527,6 +533,8 @@ function requirementValue(s,key) {
   switch(key) {
     case 'paidStreak':return paymentProgress(s,workshopPayments(s)).score
     case 'routines':return routineStatus(s).count+' / 3'
+    case 'cover':return workshopCover(s).count+' / 3'
+    case 'doubleOutput':return workshopOutput(s).count+' / '+workshopTarget
     case 'reserve':return Math.floor(reserveStatus(s).days/MONTH)+' / 3'
     case 'invention':return s.research?Math.floor(100*researchProgress(s))+' %':'0 / 1'
     case 'paidDuo':return paidDuoProgress(s)+' / 2'

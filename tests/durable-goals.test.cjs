@@ -168,6 +168,9 @@ test('a later loss, manual settings and a spent reserve leave the paid run and i
     if(!orderRetrofit(s,drive.token)) throw Error('No retrofit')
     advanceRetrofits(s,drive.seconds)
     for(let i=0;i<120&&!careerDone(s,'modernize');i++) tick(s,.2,false)
+    if(careerDone(s,'chapter2')) throw Error('Missing cover and output')
+    careerFirst(s,'cover',{name:'Erna',qty:3})
+    careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
     checkChapters(s)
     tradePress(s,s.presses[0])
     s.autoBuy=s.autoOrder=false
@@ -176,7 +179,7 @@ test('a later loss, manual settings and a spent reserve leave the paid run and i
     s.money=1
     checkChapters(s)
     if(paidWindow(s,personalWindow(s))>=0||routineStatus(s).count||reserveStatus(s).days) throw Error('Missing setback')
-    retained('paidStreak chapter1 routines reserve invention modernize chapter2')
+    retained('paidStreak chapter1 routines reserve invention modernize cover doubleOutput chapter2')
   `),true)
 })
 
