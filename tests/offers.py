@@ -510,7 +510,10 @@ def check_delivery_alarms(page):
     }""")
     page.wait_for_function("$('#counter[data-parallel]')&&$('#deals').icons")
     assert js("""()=>{
-        const s=state,b=$('#counter'),p=$('[data-deal=purchase]')
+        const s=state,b=$('#counter'),p=$('[data-deal=purchase]'),strip=$('#deals')
+
+        // A resize can leave the strip snapped to another tile. Start with both alerts in view.
+        strip.scrollLeft=0
         const pictures=(btn,ids,stock=false)=>{
             const images=[...btn.hop.querySelectorAll('img')].map(img=>img.outerHTML)
             return images.length===ids.length&&ids.every(id=>images.includes(sampleImage(id,stock)))
@@ -529,6 +532,14 @@ def check_delivery_alarms(page):
         }
         const [left,right]=jumps.map(h=>h.firstChild.getBoundingClientRect())
         if(left.left<0||left.right>=right.left||right.right>innerWidth) return false
+
+        // When the tiles scroll off the left edge, the same alerts must stack without touching.
+        strip.scrollLeft=strip.scrollWidth
+        dealArrows()
+        const [lower,upper]=jumps.map(h=>h.firstChild.getBoundingClientRect())
+        if(!strip.scrollLeft||lower.left<0||upper.left<0||upper.bottom>=lower.top) return false
+        strip.scrollLeft=0
+        dealArrows()
         s.stock[1]=100
         updateUI(true)
         s.stock[1]=0
