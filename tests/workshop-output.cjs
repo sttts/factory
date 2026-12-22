@@ -51,7 +51,7 @@ function compare(seeds,mode) {
     if(s.lost||s.hours!==8||s.presses.some(p=>p.speed!==1)) throw Error('Invalid production run')
     let best=0,start=0
     packed.forEach((time,i)=>{
-      while(packed[start]<=time-90) start++
+      while(!recentWorkshopPack(time,packed[start])) start++
       best=Math.max(best,i-start+1)
     })
     return {mean:packed.length/months,best}

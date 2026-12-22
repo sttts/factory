@@ -187,14 +187,19 @@ function workshopCover(s) {
 // Keep exact pack times until the first qualifying 90-day run. Counting from the
 // dispatched lot preserves the final packs when production has already switched.
 const workshopDays=90,workshopTarget=100
+
+// The left edge is open. Allow for rounding across 10,800 ticks at normal speed.
+function recentWorkshopPack(now,time) {
+  return now-time<workshopDays-1e-7
+}
 function workshopOutput(s) {
-  const count=s.achievements?.doubleOutput?.qty??s.workshopPacks?.reduce((n,t)=>n+Number(t>s.time-workshopDays),0)??0
+  const count=s.achievements?.doubleOutput?.qty??s.workshopPacks?.reduce((n,t)=>n+Number(recentWorkshopPack(s.time,t)),0)??0
   return {count,target:workshopTarget}
 }
 function recordWorkshopOutput(s,product) {
   if(careerDone(s,'doubleOutput')) return
   const packs=s.workshopPacks??=[]
-  while(packs.length&&packs[0]<=s.time-workshopDays) packs.shift()
+  while(packs.length&&!recentWorkshopPack(s.time,packs[0])) packs.shift()
   packs.push(s.time)
   if(packs.length<workshopTarget) return
   careerFirst(s,'doubleOutput',{product,qty:packs.length,since:packs[0]})

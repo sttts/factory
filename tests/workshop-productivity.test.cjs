@@ -402,3 +402,34 @@ test('east-gate plans keep active and unfinished conveyors within reach after th
   `)
   assert.deepEqual(Array.from(results,r=>[...r]),[[0,1.3,1.3],[0,1,1.3],[1,1.3,1.3],[1,1,1.3]])
 })
+
+test('the 90-day boundary expires the first pack on the same tick before and after reload',()=>{
+  const results=run(`
+    const rows=[]
+    for(const start of [0,120,3900]) {
+      let s=startShift()
+      s.job=null
+      s.money=8000
+      s.time=start
+      s.month=start/MONTH
+      const ticks=Math.round(90*secondsPerDay/step)
+      let packed=0
+      for(let i=0;i<=ticks+1;i++) {
+        if(packed<99&&i===Math.round(packed*ticks/99)) {
+          recordWorkshopOutput(s,0)
+          if(++packed===99) s=deserialize(serialize(s))
+        }
+        if(i>=ticks-1) {
+          const copy=deserialize(serialize(s))
+          const count=workshopOutput(s).count
+          if(count!==workshopOutput(copy).count) throw Error('Count changed during reload')
+          recordWorkshopOutput(copy,0)
+          rows.push([count,workshopOutput(copy).count,careerDone(copy,'doubleOutput')])
+        }
+        tick(s,step/secondsPerDay,true)
+      }
+    }
+    rows
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),Array(3).fill([[99,100,true],[98,99,false],[98,99,false]]).flat())
+})
