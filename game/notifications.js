@@ -140,7 +140,7 @@ function postNotice(s,box,source,restoring=false) {
 
 function inbox(s) {
   if(!inboxes.has(s)) {
-    const box={notes:new Map(),live:new Map(),muted:new Set(),serial:0,board:s.noticeBoard}
+    const box={notes:new Map(),live:new Map(),muted:new Set(),serial:0,board:s.noticeBoard,seenAppeal:s.mayor?.appeal}
     inboxes.set(s,box)
 
     // Suggestions, letters and invitations are not stored as warnings. Restore only current decisions.
@@ -182,6 +182,7 @@ onBulletin=(s,note,point)=>{
 function noticePoint(s,item) {
   const {key,point,plantId}=item
   if(point) return point
+  if(item.pond) return bathingPond
   if(plantId) return plantPoint(plantId)
   if(item.events) return item.events.find(n=>n.point)?.point
   if(item.speaker!==undefined||key.startsWith('notice:')||key==='approach') {
@@ -261,6 +262,7 @@ function outstandingNotices(s,report) {
     const cause=townCauses[appeal.kind]
     add('appeal:'+appeal.opened,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),
       'mayor','Rathaus',monthWindow(appeal.opened,appealDuration))
+    if(appeal.kind==='pond') actions.at(-1).pond=appeal
   }
 
   // Only surface offers the player set aside. The business strip already covers the full market.
@@ -359,6 +361,37 @@ function alarmCard() {
   card.className='alarm'
   card.innerHTML='<div><strong></strong><span></span></div><button></button>'
   return card
+}
+
+// Only a letter arriving during play pulses. Restoring a company or returning from the planner is silent.
+function showPondNotice(card,s,appeal) {
+  const box=inbox(s)
+  if(!card.pond) {
+    card.classList.add('pond-alarm')
+    card.pond=pondIcon()
+    card.prepend(card.pond)
+  }
+  if(box.seenAppeal!==appeal) {
+    box.seenAppeal=appeal
+    if(!reducedDeals.matches) card.pond.animate([
+      {boxShadow:'0 0 0 0 #146c7dce'}, {transform:'scale(1.11)',offset:.3}, {boxShadow:'0 0 0 7px #146c7d00'}
+    ],{duration:1150,iterations:2,easing:'ease-out'})
+  }
+
+  // Keep the action and the existing deadline in place when the mayor follows up.
+  if(card.clock.percent>25) {
+    card.reminder?.remove()
+    card.reminder=null
+    return
+  }
+  if(!card.reminder||card.successor!==s.mayor.successor) {
+    card.successor=s.mayor.successor
+    card.reminder??=document.createElement('em')
+    card.reminder.className='pond-reminder'
+    card.reminder.innerHTML=mayorPortrait(mayorMood(s).standing,card.successor)+'<span></span>'
+    card.append(card.reminder)
+  }
+  setLabel(card.reminder.lastElementChild,tr('„Das Wasser ist inzwischen grün. Ihre Zusage wäre uns in jeder anderen Farbe recht.“'))
 }
 
 function showAlarm(card,item,s) {
@@ -728,7 +761,7 @@ function showNoticeTime(row,s,period,digest) {
 function renderNotices(s,cards) {
   const shelf=notificationShelf
   const old=new Map([...shelf.children].map(card=>[card.key,card]))
-  let firstAlarm='alarmBand',firstNotice='notice'
+  let firstAlarm='alarmBand',firstNotice='notice',pond
   for(const [index,item] of cards.entries()) {
     const alarm=!!item.title
     const key=(alarm?'alarm:':item.panel?'action:':'note:')+item.key
@@ -749,6 +782,10 @@ function renderNotices(s,cards) {
       showNotice(card,item)
     }
     showNoticeTime(alarm?card:card.firstElementChild,s,item.period,item.letters?item:null)
+    if(item.pond) {
+      showPondNotice(card,s,item.pond)
+      pond=card
+    }
     noticeTarget(card,item,s)
   }
   for(const card of old.values()) {
@@ -768,6 +805,20 @@ function renderNotices(s,cards) {
   const critical=emergency<0?cards.findIndex(c=>c.level==='critical'):emergency
   const urgent=critical>=0?cards[critical].key:cards.find(c=>c.plantId)?.key
   for(const card of shelf.children) card.classList.toggle('urgent',card===shelf.children[critical])
-  if(urgent&&shelf.urgent!==urgent) shelf.scrollTop=0
+  const incoming=pond&&pond!==shelf.pond&&pond===shelf.firstElementChild
+  if(urgent?shelf.urgent!==urgent:incoming) shelf.scrollTop=0
   shelf.urgent=urgent
+  shelf.pond=pond
+  if(pond) fitPondNotice()
 }
+
+// Fit the visible row only. A narrow, translated appeal may wrap above the portrait.
+function fitPondNotice() {
+  const shelf=notificationShelf,pond=shelf.pond
+  if(!pond) return
+  const height=Math.abs(pond.offsetTop-shelf.scrollTop)<24?pond.offsetHeight:47
+  if(shelf.pondHeight===height) return
+  shelf.pondHeight=height
+  shelf.style.setProperty('--pond-height',height+'px')
+}
+notificationShelf.addEventListener('scroll',fitPondNotice)

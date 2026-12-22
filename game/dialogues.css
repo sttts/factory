@@ -208,6 +208,38 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alarm strong { font-size:14px; color:var(--signal) }
 .alarm button { max-width:min(94px,48%); text-wrap:balance }
 
+/* Keep the urgency badge over the pond. The mayor's reminder shares the same button and deadline. */
+.alarm.pond-alarm {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:minmax(35px,auto);
+  gap:0 6px; height:auto; container-type:inline-size; padding-right:7px;
+}
+.pond-alarm canvas,.pond-alarm .alert-icon { grid-area:1/1 }
+.pond-alarm canvas { width:32px; border-radius:50%; margin-left:-3px }
+.pond-alarm .alert-icon { width:13px; height:13px; justify-self:end; transform:translate(1px,9px) }
+.pond-alarm button { max-width:none; margin-right:22px }
+.pond-alarm :is(strong,span) { white-space:normal }
+.pond-reminder {
+  display:flex; align-items:center; gap:7px; grid-column:1/-1;
+  margin-top:3px; padding-top:2px; min-height:49px; border-top:1px dashed #bb8b52;
+  font:italic 13px/1.14 Georgia,serif; text-wrap:balance;
+}
+.pond-reminder .official { width:34px; border:0; border-radius:0; background:none }
+.pond-alarm:is(:lang(en),:lang(es)) strong { font-size:13px }
+.pond-alarm:lang(es) button { margin-right:0 }
+@container (max-width:288px) {
+  .pond-alarm button { margin-right:0 }
+  .pond-alarm strong { font-size:13px }
+}
+@container (max-width:260px) {
+  .pond-alarm canvas { width:26px }
+  .pond-alarm button { padding-inline:3px; font-size:11px }
+  .pond-reminder { font-size:12px }
+}
+
+/* Leave room to scroll a short final card all the way up past the expanded appeal. */
+#notifications.compact:has(.pond-alarm) { max-height:calc(var(--pond-height,47px) + 7px) }
+#notifications.compact:has(.pond-alarm) > :last-child:not(.pond-alarm) { margin-bottom:calc(var(--pond-height,47px) - 47px) }
+
 /* Extend the tap target through the padding without enlarging the painted button. */
 .alarm button,.notice-link { position:relative }
 .alarm button::before,.notice-link::before { content:""; position:absolute; inset:-5px 0 }

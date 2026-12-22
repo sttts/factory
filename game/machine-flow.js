@@ -232,6 +232,9 @@ function flowRoom(win) {
   // A right-docked landscape sheet and the diagnosis share the same camera bounds.
   const beside=win.offsetLeft>width/3||win.id==='win-constraints'&&width>=520&&innerHeight<=490
   if(width<=760&&!beside) {
+    // The mayor's reminder can occupy more than one line above a phone's map.
+    if(notificationShelf.pond) room.top=Math.max(room.top,deskTop())
+
     // A tall bottom sheet can start above the first third. Use the larger free space.
     if(win.offsetTop>height-win.offsetTop-win.offsetHeight) room.bottom=win.offsetTop-5
     else room.top=win.offsetTop+win.offsetHeight+5
