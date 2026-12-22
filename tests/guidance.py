@@ -454,7 +454,10 @@ def run(engine):
         page.locator('#win-order .title [data-action=close]').first.click()
         assert card.is_visible() and js('state.guidance.call') == call
         assert js('state.orderQueue.length===0 && state.money===foundingCash && state.purchase.qty===120')
+
+        # WebKit can report the new viewport before the game's resize handler has fitted the map.
         page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_function('camera.width===390')
         assert card.evaluate("""el=>{
             const r=el.getBoundingClientRect(),dock=$('.zoom').getBoundingClientRect()
             return r.width>=innerWidth*.94 && Math.abs(r.left+r.right-innerWidth)<1 &&
