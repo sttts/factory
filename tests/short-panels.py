@@ -107,6 +107,10 @@ def check(engine):
         head = guide.locator('.title')
         more = head.locator('[data-action=windowOptions]')
         assert head.locator(':scope > span').inner_text() == 'Aktuelles Ziel' and head.locator('button:visible').count() == 2
+        assert more.evaluate("""key=>{
+            const close=key.closest('.title').querySelector('[data-action=close]').getBoundingClientRect()
+            return Math.abs(close.left-key.getBoundingClientRect().right-close.width/2)<.5
+        }""")
         assert guide.locator('.desk-nav').is_hidden() and guide.locator('.content').evaluate('el=>el.clientHeight') >= 100
         capture('career')
         more.tap()

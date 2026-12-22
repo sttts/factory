@@ -521,7 +521,9 @@ function addHintButton(head) {
     }
     updateHints(state,true)
   }
-  head.insertBefore(button,head.querySelector(':scope > [data-edit=fold]'))
+
+  // Keep the help key first and the close or collapse key last, including in keyboard order.
+  head.insertBefore(button,head.querySelector(':scope > button'))
 }
 
 function installHints() {

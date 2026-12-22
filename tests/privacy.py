@@ -90,6 +90,10 @@ def check(browser, width, javascript):
     close = header.locator('.home')
     assert close.inner_text() == '×'
     assert close.evaluate('el => el.offsetHeight === el.offsetWidth && el.offsetWidth') == (38 if touch else 26)
+    assert close.evaluate("""el=>{
+        const key=el.getBoundingClientRect()
+        return Math.abs(key.left-el.previousElementSibling.getBoundingClientRect().right-key.width/2)<.5
+    }""")
 
     # Visit every language through the controls a reader uses, including without JavaScript.
     headings = set()

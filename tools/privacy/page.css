@@ -25,10 +25,12 @@ main {
 
 /* Match the game's title bar without loading the game stylesheet. */
 header {
+  --title-key:26px;
+  --title-gap:6px;
   display:flex;
   align-items:center;
   min-height:36px;
-  gap:6px;
+  gap:var(--title-gap);
   padding:3px 6px;
   background:linear-gradient(#8ce8ce,#48caba 54%,#37bdaf);
   border-bottom:2px solid var(--ink);
@@ -76,7 +78,8 @@ nav select:hover,nav summary:hover,nav a:hover,footer a:hover { background:#ffda
 
 /* Use the same close key as the game, including its larger touch target. */
 header .home {
-  display:grid; place-items:center; flex:none; width:26px; height:26px;
+  display:grid; place-items:center; flex:none; width:var(--title-key); height:var(--title-key);
+  margin-inline-start:calc(var(--title-key)/2 - var(--title-gap));
   background:#e23e31; color:white; border:2px solid var(--ink); border-radius:6px;
   box-shadow:inset 1px 2px #fff9,inset -1px -2px #95654042;
   font:bold 20px/1 Arial; text-shadow:none; text-decoration:none;
@@ -146,8 +149,7 @@ footer {
 }
 footer a { background:linear-gradient(#e9faff,#abdff2) }
 @media (pointer:coarse),(max-width:760px) {
-  header { min-height:44px; padding-block:2px; line-height:18px }
-  header .home { width:38px; height:38px }
+  header { --title-key:38px; min-height:44px; padding-block:2px; line-height:18px }
   nav { --key:38px }
   footer a { min-height:44px }
 }

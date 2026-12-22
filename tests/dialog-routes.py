@@ -93,9 +93,20 @@ def check(engine, touch=False):
             assert win.locator('.content').inner_text().strip(), name
 
             # Back arrows, help, bookmarks and close controls share one square size.
-            sizes = win.locator('.title button:visible').evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
+            buttons = win.locator('.title button:visible')
+            sizes = buttons.evaluate_all("bs=>bs.map(b=>[b.offsetWidth,b.offsetHeight])")
             side = 38 if touch else 26
             assert sizes and all(size == [side, side] for size in sizes), (name, sizes)
+
+            # Measure the actual gap to the nearest key, regardless of help, pin or favourite.
+            if len(sizes) > 1:
+                gap = buttons.evaluate_all("""keys=>{
+                    const close=keys.find(b=>b.dataset.action==='close')
+                    if(!close) return null
+                    const others=keys.filter(b=>b!==close)
+                    return close.getBoundingClientRect().left-Math.max(...others.map(b=>b.getBoundingClientRect().right))
+                }""")
+                assert gap is None or abs(gap - side / 2) < .5, (name, gap)
 
             assert js("""()=>{const win=decisionDesk.querySelector('.window')||panels.lastElementChild
                 return win?.dataset.kind}""") == name, name
