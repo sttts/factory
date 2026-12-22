@@ -3,21 +3,33 @@
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
 
-// Tiles and notices may move or change their action while the button stays in the DOM.
+// The same button can serve another caller or quote before a touch browser delivers the click.
 function pressTarget(target) {
+  const btn=target.closest('#officeCall button,#party button')
+  if(btn) return [btn,officeCard.contains(btn)?officeCard.token:parties.get(state)]
   return dealPressTarget(target)||noticePressTarget(target)||[]
 }
 
-// WebKit can cancel the original pointer and still send a click on the new target.
-let pressedControl=null
+// Keep the window in place through click dispatch. A release outside the button may have no click.
+let pressedPanel=null,pressedControl=null
 window.addEventListener('pointerdown',e=>{
-  if(e.isPrimary&&e.button===0) pressedControl=pressTarget(e.target)
+  if(!e.isPrimary||e.button!==0) return
+  pressedControl=pressTarget(e.target)
+  pressedPanel=e.target.closest('button')?.closest('.window,#officeCall,#party')
 },true)
+window.addEventListener('pointerup',e=>{
+  if(!e.isPrimary||!pressedPanel) return
+  const press=pressedControl
+  requestAnimationFrame(()=>{if(press===pressedControl) pressedPanel=null})
+},true)
+
+// WebKit can cancel the original pointer and still send a click on the new target.
+for(const event of ['pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 window.addEventListener('click',e=>{
   // Keyboard activation has no corresponding pointer press.
   if(!e.detail||!pressedControl) return
   const start=pressedControl,end=pressTarget(e.target)
-  pressedControl=null
+  pressedPanel=pressedControl=null
   if(start.length===end.length&&start.every((value,i)=>value===end[i])) return
   e.preventDefault()
   e.stopImmediatePropagation()
@@ -33,11 +45,6 @@ window.addEventListener('blur',()=>closeJobDraft($('#win-hire')))
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.window-options')) panels.querySelector('[data-action=windowOptions][aria-expanded=true]')?.setAttribute('aria-expanded','false')
 },true)
-
-// Touch browsers keep :active after a tap. Only protect the button until the pointer is released.
-let pressedPanel=null
-panels.addEventListener('pointerdown',e=>{pressedPanel=e.target.closest('.window button')?.closest('.window')},true)
-for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,()=>{pressedPanel=null})
 
 function titleHandle(target) {
   return target.closest('#catalogue [data-edit=palette]')||

@@ -477,10 +477,13 @@ function updateHints(s,manual=false) {
     const reading=decisionDesk.open||floorPlan?.compare||tip.host?.classList.contains('paper')||['guide','patents','help'].includes(panel)||panel&&innerHeight<=420
     if(reading&&!(current?.key===tip.key&&current.host===tip.host)) return hideHint()
     if(current?.key===tip.key) {
-      if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language) return
+      // Starting a project or changing an alarm's remedy can change the advice on the same control.
+      if(coach.isConnected&&current.host===tip.host&&current.anchor===tip.anchor&&coach.lang===language&&
+        current.title===tip.title&&current.text===tip.text) return
+      tip.recalled=current.recalled
     } else if(hintBook.off||hintBook.seen.includes(tip.key)) return hideHint()
   }
-  tip.recalled=manual
+  if(manual) tip.recalled=true
   showHint(s,tip)
 }
 

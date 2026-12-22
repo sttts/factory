@@ -275,6 +275,84 @@ def debut_over_window(browser, touch):
     page.close()
 
 
+def pending_click(browser, touch):
+    """Deliver pending news and interruptions after the button the player is already pressing."""
+    page = browser.new_page(viewport={'width': 390 if touch else 1366, 'height': 820}, locale='en-US', has_touch=touch)
+    page.set_default_timeout(7000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(url, timeout=30000)
+    found_workshop(page)
+    js = page.evaluate
+
+    def hit(selector):
+        button = page.locator(selector).first
+        (button.tap if touch else button.click)()
+
+    # Reach the first illustrated issue at 3×. Its printing deadline expires during an 80 ms press.
+    js("""()=>{
+        frame=()=>{}
+        let now=performance.now()
+        performance.now=()=>now
+        setSpeed(3)
+        openPanel('guide')
+        openPanel('shift')
+        for(let i=0;i<60*90&&!state.editions.made[0];i++) {
+            now+=1000/60
+            advanceClock(step)
+            if(!(i%6)) updateUI(true)
+        }
+        now+=printDelay-10
+        updateUI(true)
+        window.pressFrame=()=>{
+            now+=80
+            advanceClock(.08)
+            updateUI(true)
+        }
+        $('#win-shift [data-action=talks]').addEventListener('pointerdown',pressFrame,{once:true})
+    }""")
+    assert js("state.talks && editionDesks.has(state) && clockRunning()")
+    hit('#win-shift [data-action=talks]')
+    assert js("!state.talks && state.passageCheck?.action==='stagger'")
+    assert js("specialReading()?.length===1 && !clockRunning() && speed===3")
+    hit('#win-paper .title [data-action=close]')
+    assert js("clockRunning() && panels.lastElementChild===$('#win-shift') && !state.talks")
+    hit('#win-shift .title [data-action=close]')
+    assert js("panels.lastElementChild===$('#win-guide')")
+    hit('#win-guide .title [data-action=close]')
+
+    # An overdraft requires its own answer, even as the player releases the close button.
+    # Closing the welcome uses the same button as the warning that follows.
+    for selector, event in (('#party .primary-action', 'pointerdown'), ('#party .title button', 'pointerup'),
+                            ('#officeCall [data-call=close]', 'pointerdown')):
+        welcome = selector.startswith('#officeCall')
+        js("""welcome=>{
+            const s=state=startShift(state.identity)
+            s.time=2
+            if(welcome) s.guidance=newGuidance(true)
+            else careerFirst(s,'chapter1')
+            updateUI(true)
+            advanceClock(.6)
+        }""", welcome)
+        if welcome:
+            assert js("state.guidance.call.topic==='first' && !officeCard.hidden")
+        else:
+            assert page.locator('#party strong').inner_text() == 'First profits'
+        page.locator(selector).evaluate("""(b,event)=>b.addEventListener(event,()=>{
+            book(state,-foundingCash-45,'Miete','service')
+            pressFrame()
+        },{once:true})""", event)
+        hit(selector)
+        js("updateUI(true)")
+        assert js("!parties.has(state) && !officeCard.hidden && state.guidance.call?.topic==='cash' && !clockRunning()")
+        if welcome:
+            assert js("!state.guidance.interrupted && state.guidance.history[0].topic==='first'")
+        hit('#officeCall [data-call=read]')
+        assert js("clockRunning() && speed===3 && partyCard.hidden && state.guidance.history[0].topic==='cash'")
+    assert not errors, errors
+    page.close()
+
+
 def modal_clocks(browser):
     """Only time spent outside blocking dialogs counts, including for a nested game menu."""
     page = browser.new_page(locale='de-DE')
@@ -630,6 +708,8 @@ with sync_playwright() as pw:
             exercise(browser, True)
             debut_over_window(browser, False)
             debut_over_window(browser, True)
+            pending_click(browser, False)
+            pending_click(browser, True)
             modal_clocks(browser)
             sawmill(browser)
             proofs(browser)

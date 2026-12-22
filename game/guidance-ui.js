@@ -32,7 +32,7 @@ function readingBreak(s) {
 }
 
 function waitForWindow(s) {
-  return !!s.briefings?.current||readingBreak(s)||specialPriority(s)
+  return !!pressedPanel||!!s.briefings?.current||readingBreak(s)||specialPriority(s)
 }
 
 function automaticWindow(s,id,subject) {
@@ -47,7 +47,7 @@ function advanceFloorVisits(s) {
 
   // Keep observing the hall while a file is open. Do not send a packer to an occupied desk.
   const occupied=occupiedDesk()||specialPriority(s)
-  if(occupied&&!officeCard.hidden&&officeCard.dataset.subject==='floor') hideCall()
+  if(occupied&&pressedPanel!==officeCard&&!officeCard.hidden&&officeCard.dataset.subject==='floor') hideCall()
   advanceBriefings(s,briefingBusy(s)||!before&&occupied)
   const b=s.briefings,v=b?.current
 
@@ -261,6 +261,9 @@ function updateGuidance(s,force=false) {
   let knock=v?.guided&&v.phase==='knock'&&(v.urgent||!s.guidance?.call)
   const reading=v?.guided&&s.guidance?.call
   if(specialReading()||callsBlocked(s)||v&&v.phase!=='return'&&!knock&&!reading) return hideCall()
+
+  // An urgent call may interrupt a celebration or another caller, but let a pending reply land first.
+  if(pressedPanel===partyCard||pressedPanel===officeCard) return
   if(!knock&&!s.guidance?.call&&(v||!speed||s.time<1||specialPriority(s))) return hideCall()
   const g=s.guidance??=newGuidance()
   if(officeCard.owner!==s) {
