@@ -43,7 +43,7 @@ function retrofitReadings(s,o,q) {
 
 // The goal and the bottleneck panel quote the same limit, not the motor's unloaded speed.
 function outputEstimate(q) {
-  return tr('Schätzung für die Linie · bis zu {0} Stück mehr pro Monat').replace('{0}',q.gain.toLocaleString(languageTags[language]))
+  return tr('Schätzung für die Linie')+' · '+tr('bis zu {0} Stück mehr pro Monat').replace('{0}',q.gain.toLocaleString(languageTags[language]))
 }
 function retrofitRemedy(q,first) {
   return fixOption(button(q.name,'inspectRetrofit:'+q.key)+

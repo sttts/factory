@@ -340,7 +340,7 @@ function outputAdvice(s) {
     const drivers=lineDrivers(s)
     if(proposal) {
       const {before,after,quote}=proposal
-      const distance=tr('Zum Packtisch · {0} → {1} Felder').replace('{0}',before.out).replace('{1}',after.out)
+      const distance=tr('Zum Packtisch')+' · '+before.out+' → '+tr('{0} Felder').replace('{0}',after.out)
       const removal=quote.sales.length?'<small>'+tr('Ein Wegstück wird verkauft.')+'</small>':''
       const staffing=drivers.length<2?workshopRecruitment(s,'Transport'):
         {tip:'',actions:[button('Personaleinsatz','staffFor:Transport')]}

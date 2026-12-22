@@ -1,7 +1,8 @@
 'use strict'
 
 registerLocale(`
-Schätzung für die Linie · bis zu {0} Stück mehr pro Monat|Line estimate · up to {0} more units per month|Estimation pour la ligne · jusqu’à {0} unités de plus par mois|Stima per la linea · fino a {0} pezzi in più al mese|Estimación para la línea · hasta {0} unidades más al mes|ラインの見込み · 月あたり最大{0}個増|生产线预估 · 每月最多增产 {0} 件
+Schätzung für die Linie|Line estimate|Estimation pour la ligne|Stima per la linea|Estimación para la línea|ラインの見込み|生产线预估
+bis zu {0} Stück mehr pro Monat|up to {0} more units per month|jusqu’à {0} unités de plus par mois|fino a {0} pezzi in più al mese|hasta {0} unidades más al mes|月あたり最大{0}個増|每月最多增产 {0} 件
 Erste Aufrüstung|First retrofit|Première amélioration|Primo aggiornamento|Primera mejora|最初の改造|首次改装
 Wähle eine Maschine. Erst der fertige Einbau zählt.|Choose one machine. Only a finished installation counts.|Choisis une machine. Seule une installation achevée compte.|Scegli una macchina. Conta solo il montaggio completato.|Elige una máquina. Solo cuenta la instalación terminada.|機械を選びましょう。取り付けが完了すると達成です。|选择一台机器。安装完成才算达成。
 Mechanische Presse|Mechanical press|Presse mécanique|Pressa meccanica|Prensa mecánica|機械式プレス|机械压力机
