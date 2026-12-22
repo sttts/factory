@@ -27,6 +27,7 @@ function officeDraw(lines,seed,index) {
 
 // A newline lets the existing translator resolve both sentences inside a single quotation.
 function officeLine(s,topic,index,item) {
+  if(item?.urgent&&item.race) return deadlineLine(item)
   if(item?.change) {
     if(item.change.season&&item.change.price<0) return tr('Die Weihnachtsgans ist gegessen, Chef. Den Festpreis für Dosen hat der Kunde gleich mitverputzt. Vergleichen Sie die neuen Anfragen.')
     return tr('Der Kunde würde sich über den Auftrag freuen. Wir zahlen schließlich drauf. Sehen wir uns die anderen Anfragen an.')

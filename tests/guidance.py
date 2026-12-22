@@ -233,7 +233,7 @@ def check_reading_time(browser, errors):
     ok.tap()
     assert js("!state.guidance.call && state.guidance.history.map(n=>n.topic).join()==='first,cash'")
 
-    # A grouped success notice delays the welcome while an overdue order still interrupts.
+    # A grouped success notice delays the welcome but a forecast miss still interrupts until expiry.
     js("""()=>{
         const s=state=startShift(state.identity)
         s.time=2
@@ -246,9 +246,102 @@ def check_reading_time(browser, errors):
     }""")
     assert page.locator('#notifications [data-view^="moment:"]').is_visible()
     assert card.is_hidden() and js('!state.guidance.call')
-    js("""state.month=state.job.due+1;state.time=state.month*MONTH
+    js("""state.month=state.job.due;state.time=(state.month+1)*MONTH-1
         setSpeed(1);updateUI(true);setSpeed(0)""")
     assert js("state.guidance.call.topic==='order' && !officeCard.hidden && !callPause.hidden && partyCard.hidden")
+    js("state.month++;state.time=state.month*MONTH;updateUI(true)")
+    assert js("!state.guidance.call && officeCard.hidden && $('#counter').hasAttribute('data-overdue')")
+    page.close()
+
+
+def check_deadlines(browser, errors, touch):
+    width = 320 if touch else 1366
+    page = browser.new_page(locale='de-DE', viewport={'width': width, 'height': 568 if touch else 844}, has_touch=touch)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(game.as_uri())
+    found_workshop(page)
+    js = page.evaluate
+    card = page.locator('#officeCall')
+
+    def press(selector):
+        button = page.locator(selector).first
+        (button.tap if touch else button.click)()
+
+    def photo(name):
+        if '--photos' in sys.argv:
+            page.screenshot(path=game.parent / f'frist-{width}-{name}.png')
+
+    def prepare(age, done, rate, stock):
+        js("""([age,done,rate,stock])=>{
+            const s=state=startShift(undefined,0,112350)
+            arrangeWorkshop(s,0)
+            s.money=250
+            s.autoOrder=true
+            s.deliveries=2
+            s.network.holiday='verpasst'
+            s.time=40*MONTH+age
+            s.month=Math.floor(s.time/MONTH)
+            s.purchase=null
+            s.stock[0]=s.feeder.qty=stock
+            s.delivered=done
+            for(const p of s.presses) Object.assign(p,{health:95,made:done})
+            Object.assign(s.job,{qty:60,name:'Kaufhaus Soll & Haben',price:3.36,due:42,started:1170,since:1170,
+                hauled:done,source:'manual',charges:{materials:done*1.25},actual:done*1.25})
+            s.rates={0:[rate]}
+            s.guidance=newGuidance()
+            setSpeed(1)
+            updateUI(true)
+            setSpeed(0)
+        }""", [age, done, rate, stock])
+
+    # The same calendar deadline needs no call for good or tight margins, nor once it has passed.
+    for rate, age, attr in [(45, 60, None), (30, 60, 'data-tight'), (30, 90, 'data-overdue')]:
+        prepare(age, 36, rate, 24)
+        assert card.is_hidden() and js('!state.guidance.call')
+        assert js("['data-tight','data-overdue'].filter(a=>$('#counter').hasAttribute(a))") == ([attr] if attr else [])
+        photo(attr or 'safe')
+
+    # A forecast outside the last month may justify an extension. Only the signed lot can change.
+    prepare(30, 12, 24, 48)
+    assert card.is_visible()
+    text = card.inner_text().replace(' ', ' ')
+    assert all(t in text for t in ['5 Tage zu spät', '41 M', '8 %', '24 M', '5. Juni']), text
+    photo('late')
+    press('[data-call=do-order]')
+    assert js("$('#win-order').expandedOrder===state.job && state.job.due===42 && state.money===250")
+    photo('order')
+    press('#win-order [data-action="extend:1"]')
+    press('#win-order .title [data-action=close]')
+    assert card.is_hidden() and js('state.job.due===45 && !state.guidance.call')
+
+    # No direct order from the call. The actual truck must match the comparison and forecast.
+    prepare(30, 12, 26.6, 4)
+    assert card.is_visible() and card.locator('.group [data-intent=view]').count() == 2
+    assert not card.locator('[data-call^=do-buy]').count()
+    text = card.inner_text().replace(' ', ' ')
+    assert all(t in text for t in ['44 × Weißblech', '66 M statt 55 M', 'Eil & Teuer', '29. Mai', '41 M']), text
+    photo('supply')
+    js('state.money=58;updateUI(true)')
+    assert 'Mit Meyer' in card.inner_text() and 'Aufschub' not in card.inner_text() and 'Eil & Teuer' not in card.inner_text()
+    js('state.money=250;updateUI(true)')
+    for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+        js('l=>{setLanguage(l);updateUI(true)}', lang)
+        text = card.inner_text()
+        assert ('kommt das Material' in text) == (lang == 'de') and '{0}' not in text, text
+        assert js('officeCard.scrollWidth<=officeCard.clientWidth+1')
+    press('[data-call=do-suppliers]')
+    assert js("$('#win-market [data-fold=vendors]').open && state.money===250 && !state.purchase")
+    photo('suppliers')
+    assert js("""()=>{
+        const option=$('#win-market [data-action="vendor:2"]'), r=option.getBoundingClientRect()
+        return [r.top+2,r.bottom-2].every(y=>option.contains(document.elementFromPoint(r.x+r.width/2,y)))
+    }""")
+    press('#win-market [data-action="vendor:2"]')
+    assert js('state.vendor===2 && state.money===250 && !state.purchase')
+    press('#win-market [data-action="buy:44"]')
+    press('#win-market .title [data-action=close]')
+    assert card.is_hidden() and js("""state.money===184 && state.purchase.qty===44 && state.purchase.vendor===2 &&
+        lotDate(Math.floor(orderOutlook(state).get(state.job).load))==='29. Mai'""")
     page.close()
 
 
@@ -593,6 +686,8 @@ def run(engine):
         assert other.evaluate("state.guidance.history.filter(n=>n.topic==='cash').length===1 && state.money===-45")
         check_desktop(browser, errors)
         check_reading_time(browser, errors)
+        check_deadlines(browser, errors, touch=False)
+        check_deadlines(browser, errors, touch=True)
         check_book_advice(browser, errors, touch=False)
         check_book_advice(browser, errors, touch=True)
         assert not errors, errors[:2]

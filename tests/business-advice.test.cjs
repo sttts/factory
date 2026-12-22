@@ -334,3 +334,94 @@ test('a save cannot inject a command into the decision tray',()=>{
     assert.throws(()=>run(`const s=startShift();s.guidance=newGuidance();s.guidance.decisions=${decisions};deserialize(serialize(s))`),/Dateiformat/)
   }
 })
+
+// April 1, forty-eight tins to go and the entire month of May still available for delivery.
+const deadline=`
+  const s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.month=41
+  s.time=s.month*MONTH
+  s.money=250
+  s.autoOrder=true
+  s.network.holiday='verpasst'
+  s.deliveries=2
+  s.purchase=null
+  s.stock[0]=s.feeder.qty=48
+  s.delivered=12
+  for(const p of s.presses) p.made=12
+  Object.assign(s.job,{qty:60,price:3.36,due:42,started:1170,since:1170,hauled:12})
+  s.rates={0:[24]}
+  s.guidance=newGuidance()
+  const warning=t=>businessAdvice(t).find(i=>i.urgent)
+  const ring=t=>chooseCall(t,businessAdvice(t),0)
+`
+
+test('only a projected miss calls Hilde, once per lot and deadline unless explicitly postponed',()=>{
+  const flags=run(deadline+`
+    const before=serialize(s)
+    const item=warning(s)
+    if(item.race.gap!==-5||item.penalty!==41||item.gain!==24) throw Error('incorrect terms')
+    const result=[before===serialize(s),ring(s).key===item.key]
+    finishCall(s,'later',2)
+    const saved=deserialize(serialize(s))
+    advanceReminders(saved,119)
+    result.push(!ring(saved))
+    advanceReminders(saved,1)
+    result.push(ring(saved).key===item.key)
+    finishCall(saved,'read')
+    saved.time+=25
+    result.push(!ring(saved))
+    extendContract(s)
+    result.push(!ring(s),!s.guidance.call,!pendingDecisions(s).length)
+
+    // Blocked or safely covered orders never sound the alarm, even in the final month.
+    s.job.due=42
+    s.time=1260
+    s.month=42
+    s.lift.blocked=true
+    result.push(!warning(s))
+    s.lift.blocked=false
+    s.rates[0]=[58]
+    result.push(!warning(s))
+    s.rates[0]=[24]
+    result.push(warning(s).gain===undefined)
+    s.month=43
+    s.time=1290
+    result.push(!warning(s))
+    result
+  `)
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+})
+
+test('the purchase behind a supplier warning really meets the deadline and never spends money on preview',()=>{
+  const rows=run(deadline+`
+    s.stock[0]=s.feeder.qty=4
+    s.rates[0]=[26.6]
+    const before=serialize(s)
+    const {race,rescue,current,penalty}=warning(s)
+    if(serialize(s)!==before||businessAdvice(s).some(i=>i.topic==='supply')) throw Error('duplicate purchase')
+    const result=[race.gap,rescue.qty,current.cost,rescue.cost,rescue.days,rescue.load,penalty]
+    for(const q of [current,rescue]) {
+      const t=deserialize(before)
+      chooseVendor(t,q.vendor)
+      if(!orderMaterials(t,rescue.qty)) throw Error('truck unavailable')
+      const plan=orderOutlook(t).get(t.job)
+      result.push(plan.penalty,Math.floor(plan.load),t.purchase.cost)
+    }
+
+    // Reject unaffordable, embargoed or uneconomic substitutions. The book assumes on-time inputs.
+    for(const change of [{money:58},{embargo:2},{job:{...s.job,price:.5}}]) {
+      const t=Object.assign(deserialize(before),change)
+      const warningNow=warning(t)
+      if(!warningNow.current||warningNow.gain||warningNow.rescue) throw Error('unavailable remedy')
+    }
+
+    // When two trucks suffice, the less expensive alternative takes priority.
+    s.rates[0]=[27]
+    result.push(warning(s).rescue.cost)
+    chooseVendor(s,2)
+    result.push(!warning(s))
+    result
+  `)
+  assert.deepEqual([...rows],[-4,44,55,66,3,1288,41,41,1293,55,0,1288,66,60,true])
+})

@@ -29,13 +29,7 @@ function businessAdvice(s) {
   if(opening&&reminder===undefined&&s.network.holiday==='offen'&&s.time>=3&&s.time<2*MONTH&&s.delivered<24) {
     add('premium',job.product,62,'brow',{job,left:2*MONTH-s.time})
   }
-  const urgent=orderEntries(s).filter(e=>e.left!==null&&!e.order.internal&&e.left<=motionSeconds(MONTH))
-    .sort((a,b)=>a.left-b.left)[0]
-  if(urgent) {
-    const {order,line,left}=urgent
-    const penalty=settlement(s,order,(order.due+1)*MONTH).penalty
-    add('order',['due',order.product,order.due,line||0].join('.'),left?78:85,'worry',{urgent,penalty})
-  }
+  const shortage=deadlineCalls(s,add)
 
   // Follow the invoice through settlement. Another customer's payment is not a match.
   const invoice=s.achievements?.invoice,receipt=s.achievements?.receipt
@@ -46,7 +40,7 @@ function businessAdvice(s) {
       a.product===invoice.product&&a.month===invoice.due)
     if(open) add('invoice',invoice.time,60,'listen',{invoice})
   }
-  supplyCall(s,add)
+  supplyCall(s,add,shortage)
 
   // Three manual receipts teach the free switch. A salary needs a separate, live reason.
   if(routineSuggested(s,'buying')) {
@@ -67,6 +61,35 @@ function businessAdvice(s) {
     if(s.deliveries) investmentCalls(s,add,committed)
   }
   return calls.sort((a,b)=>b.rank-a.rank)
+}
+
+// Follow the signed lot through queue, overlapping production and pickup. The strip takes over after expiry.
+function deadlineCalls(s,add) {
+  const entries=orderEntries(s).filter(e=>e.left>0).sort((a,b)=>a.left-b.left)
+  if(!entries.length) return
+  const plans=orderOutlook(s)
+  let shortage
+  for(const urgent of entries) {
+    const {order:o}=urgent,plan=plans.get(o)
+    const outlook=deliveryRace(s,o,plan)
+    if(!outlook||outlook.load===null) continue
+
+    // The order book assumes timely replenishment. A late supplier needs one call, never a competing buy button.
+    const delivery=o===s.job&&outlook.gap>=0?deliveryRescue(s,plan):null
+    const race=delivery?.race||outlook
+    if(race.risk!=='late') continue
+    if(delivery) shortage=o.product
+    const signed=o.price==null?{...o,price:o.rate}:o
+    const bill=settlement(s,signed,race.load)
+    let gain
+    if(!delivery&&(o===s.job||o===s.runout)&&!o.extended&&!bindingOrder(o)) {
+      const after=settlement(s,extendedOrder(o),race.load)
+      if(!after.late&&after.income>bill.income) gain=after.income-bill.income
+    }
+    add('order','due.'+o.lotId+'.'+o.due,78,'worry',
+      {urgent,id:o.product,race,penalty:bill.penalty,gain,...delivery})
+  }
+  return shortage
 }
 
 // One call per issue. A signed lot keeps its agreed price and a recovered quote needs no warning.
@@ -108,10 +131,10 @@ function buyerOpportunity(s) {
 }
 
 // Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
-function supplyCall(s,add) {
+function supplyCall(s,add,shortage) {
   const ids=new Set([s.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
   for(const id of ids) {
-    if(id==null||dockMissing(s,id)) continue
+    if(id==null||id===shortage||dockMissing(s,id)) continue
     const stock=stockForecast(s,id)
     const loads=incomingSupplies(s,id),next=loads[0]
 

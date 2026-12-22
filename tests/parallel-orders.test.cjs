@@ -389,3 +389,38 @@ test('a loaded railway wagon waits for the siding across reload without restarti
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
+
+test('Hilde keeps separate deadlines and actual deductions for identical products on different lines',()=>{
+  const rows=model(shift+`
+    hireLineCrew(s)
+    startSideOrder(s,l,offer(13))
+    queued(16)
+    queued(17)
+    for(let i=0;i<270;i++) tick(s,.1,true)
+    for(const {order} of orderEntries(s)) order.due=s.month
+    const calls=t=>businessAdvice(t).filter(i=>i.urgent).map(i=>[i.urgent.order.lotId,i.penalty,i.gain??0])
+    const result=calls(s)
+    if(new Set(businessAdvice(s).filter(i=>i.urgent).map(i=>i.key)).size!==4) throw Error('merged calls')
+    if(JSON.stringify(calls(deserialize(serialize(s))))!==JSON.stringify(result)) throw Error('reload')
+    result
+  `,['business-advice'])
+  assert.deepEqual(structuredClone(rows),[[1,72,0],[2,8,0],[3,10,0],[4,10,0]])
+})
+
+test('overlapping lots on H have independent remedies even with the same product and deadline',()=>{
+  const flags=model(shift+`
+    s.time=MONTH-1
+    for(const p of s.presses) p.made=120
+    s.delivered=114
+    s.packed=s.atLift=6
+    selectOrder(s,{...offer(12),routeLine:0,tender:false})
+    s.runout.due=s.job.due=0
+    s=deserialize(serialize(s))
+    const warnings=()=>businessAdvice(s).filter(i=>i.urgent)
+    const [old,next]=warnings()
+    extendContract(s,old.urgent.order)
+    const [after]=warnings()
+    ;[old.urgent.order===s.runout,old.gain,next.urgent.order===s.job,next.gain,after.key===next.key,s.job.due]
+  `,['business-advice'])
+  assert.deepEqual([...flags],[true,43,true,4,true,0])
+})

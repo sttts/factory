@@ -12,7 +12,7 @@
   border:0; border-right:var(--bar-divider); gap:5px; scroll-snap-align:start; container-type:inline-size;
   white-space:nowrap; line-height:1.15;
 }
-#business :is([data-deal=pond],[data-preview=pond])[data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
+#business [data-tight],#business :is([data-deal=pond],[data-preview=pond])[data-tone=soon] { background:linear-gradient(#fff9da,#ffdf94) }
 #business :is([data-deal=pond],[data-preview=pond])[data-tone=normal] { --bar:#168499; background:linear-gradient(#f4fff4,#b2edeb) }
 #deals button:last-child { border:0 }
 #business button:focus-visible { outline:3px solid #006999; outline-offset:-3px }

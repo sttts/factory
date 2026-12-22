@@ -724,6 +724,7 @@ function orderWarning(item) {
 function dealDanger(item,tone) {
   if(orderWarning(item)) return item.followUps?.length?'alert':'watch'
   if(item.lots?.some(l=>l.race.risk==='late')) return 'alert'
+  if(item.lots?.some(l=>lotTone(l.race)==='tight')) return 'watch'
   if(tone==='late'||tone==='blocked'||item.failedVendor) return 'alert'
   return tone==='low'||tone==='soon'?'watch':''
 }
@@ -860,6 +861,8 @@ function renderDeal(btn,item) {
   if(item.key==='order') {
     const warning=orderWarning(item)
     btn.toggleAttribute('data-overdue',warning==='Auftrag überfällig')
+    btn.toggleAttribute('data-tight',!warning&&item.lots?.some(l=>lotTone(l.race)==='tight')&&
+      !item.lots.some(l=>l.race.risk==='late'))
     setLabel(btn.querySelector('strong'),tr(warning||item.title))
     if(item.followUps?.length) summary=followUpLabel(item)+'\n'+summary
   }

@@ -11,6 +11,12 @@ Offene Kundenbeträge|Still owed to us|Reste à encaisser|Da incassare|Por cobra
 Löhne im Rückstand|Unpaid wages|Salaires impayés|Salari arretrati|Salarios pendientes|未払い賃金|拖欠工资
 Zusage verpasst|Promise missed|Promesse non tenue|Promessa mancata|Promesa incumplida|約束の期限切れ|承诺逾期
 Voraussichtlicher Abzug|Possible deduction|Retenue possible|Possibile penale|Posible descuento|遅延時の減額|可能扣款
+Bei diesem Tempo sind wir {0}.|At this pace we'll be {0}.|À ce rythme, nous aurons {0}.|Di questo passo avremo {0}.|A este ritmo llevaremos {0}.|このペースでは{0}です。|按这个速度，我们会{0}。
+Drei Monate Aufschub kosten 8 % vom Preis. Damit blieben uns {0} mehr.|Three more months cost 8% of the price. We'd still keep {0} more.|Trois mois de plus coûtent 8 % du prix. On gagnerait quand même {0} de plus.|Tre mesi in più costano l’8% del prezzo. Ci resterebbero {0} in più.|Tres meses más cuestan el 8 % del precio. Nos quedarían {0} más.|3か月の延長には8%の値引きが必要です。それでも{0}多く残ります。|延期三个月需降价8%，但我们仍能多赚{0}。
+Mit {0} kommt das Material zu spät.|With {0}, supplies will arrive too late.|Avec {0}, les matières arriveront trop tard.|Con {0} il materiale arriverà troppo tardi.|Con {0} el material llegará tarde.|{0}の納品では間に合いません。|等{0}送来原料就太晚了。
+{0} liefert in {1} Tagen. So könnten wir am {2} verladen.|{0} delivers in {1} days. We could load on {2}.|{0} livre en {1} jours. On pourrait charger le {2}.|{0} consegna in {1} giorni. Potremmo caricare il {2}.|{0} entrega en {1} días. Podríamos cargar el {2}.|{0}なら{1}日で届き、{2}に積み込めそうです。|{0}可在{1}天内送达，我们有望在{2}装车。
+{0} statt {1}|{0} instead of {1}|{0} au lieu de {1}|{0} anziché {1}|{0} en vez de {1}|{1}から{0}に変更|原价{1}，现需{0}
+Bei Verzug drohen {0} Abzug.|Late delivery could cost us {0}.|Un retard risque de coûter {0}.|Il ritardo potrebbe costarci {0}.|El retraso puede costarnos {0}.|遅れると{0}の減額です。|逾期可能扣款{0}。
 Kasse nach Fälligkeiten|Cash after bills|Solde après échéances|Saldo dopo le scadenze|Caja tras vencimientos|支払後の残高|到期结算后余额
 Kalkulation zeigen|Show estimate|Voir les calculs|Vedi calcolo|Ver cálculo|試算を見る|查看成本估算
 Forschung prüfen|Review research|Étudier le projet|Esamina ricerca|Revisar investigación|研究を検討|查看研发计划
@@ -22,6 +28,18 @@ function salesExplanation(s) {
   if(supervision(s,0,'sales')) return 'Die Vertriebsleitung prüft die Anfragen nach deinen Vorgaben.'
   return s.autoOrder?'Ich übernehme rentable Folgeaufträge für dieses Produkt, wenn der Termin passt. Unter „Kundenanfragen“ können Sie selbst wählen.':
     'Die Automatik ist aus. Unter „Kundenanfragen“ wählen Sie den nächsten Auftrag.'
+}
+
+// Keep the amount and its currency together on narrow call cards.
+const callAmount=n=>tr(mark(n)).replace(' ',' ')
+
+function deadlineLine({race,current,rescue,gain}) {
+  const cause=current?tr('Mit {0} kommt das Material zu spät.').replace('{0}',tr(current.name)):
+    tr('Bei diesem Tempo sind wir {0}.').replace('{0}',raceOutcome(race.gap))
+  if(rescue) return cause+' '+tr('{0} liefert in {1} Tagen. So könnten wir am {2} verladen.')
+    .replace('{0}',tr(rescue.name)).replace('{1}',rescue.days).replace('{2}',lotDate(rescue.load).replace(' ',' '))
+  return gain?cause+' '+tr('Drei Monate Aufschub kosten 8 % vom Preis. Damit blieben uns {0} mehr.')
+    .replace('{0}',callAmount(gain)):cause
 }
 
 // All figures come from the same live offer as the controls. Escape names before inserting HTML.
@@ -51,8 +69,16 @@ function businessFacts(s,item) {
     line('Weihnachts-Eilauftrag','+32 M',dealClock(motionSeconds(item.left)))
     line('Verpackt',s.packed,'Verladen',s.delivered+' / 24')
   } else if(urgent) {
-    lot(urgent.order)
-    line('Lieferfrist',dateAt(urgent.order.due),'Voraussichtlicher Abzug',mark(item.penalty))
+    const {race,rescue,current,penalty}=item
+    const deduction=tr('Bei Verzug drohen {0} Abzug.').replace('{0}',callAmount(penalty))
+    if(rescue) {
+      line(rescue.qty+' × '+products[id].material,tr('{0} statt {1}')
+        .replace('{0}',callAmount(rescue.cost)).replace('{1}',callAmount(current.cost)))
+      line(deduction)
+    } else {
+      lot(urgent.order)
+      line('≈ '+lotDate(race.load),deduction)
+    }
   } else if(item.change) {
     lot(order)
     line(priceReason(s,id,item.change)||'Preise und Nachfrage')
@@ -145,8 +171,9 @@ function businessChoices(s,item) {
     if(openingChoice(s)&&canAddDoor(s)) add('Durchgang planen','compare')
     orders()
   } else if(urgent) {
+    if(item.current) add('Lieferanten vergleichen','suppliers')
     orders()
-    add('Engpässe','constraints')
+    if(!item.current&&urgent.order===s.job) add('Engpässe','constraints')
   } else if(item.change) {
     add('Angebote vergleichen','alternatives')
     add('Preisentwicklung','quote')
@@ -215,11 +242,10 @@ function performBusinessChoice(s,item,id,win) {
   else if(id==='alternatives') showOffer()
   else if(id==='compare') return planDoor()
   else if(id==='suppliers') {
-    marketIndex=live.id
-    openPanel('market')
-    const vendors=$('#win-market [data-fold=vendors]')
-    if(vendors) vendors.open=true
-  } else if(id==='order') openPanel('order','all')
+    openSupplySection(live.id,'vendors')
+    if(live.rescue) $('#win-market [data-action="vendor:'+live.rescue.vendor+'"]')?.scrollIntoView({block:'center'})
+  } else if(id==='order'&&live.urgent) showGoalOrder(live.urgent.order.lotId)
+  else if(id==='order') openPanel('order','all')
   else if(id==='research') openPanel('lab',live.tech)
   else if(id==='upgrade') inspectRetrofit(s,machineByKey(s,live.upgrade.key))
   else if(id==='stake') visitSite(live.plant.id)
@@ -274,7 +300,7 @@ function decisionView(s,item) {
     if(tech!==undefined) title=techniques[tech][0]
     if(plant) title=siteFor(plant).name
     if(stock) title=products[item.id].material
-    if(urgent||order) title=(urgent?.order||order).name||'Auftrag'
+    if(urgent||order) title=(urgent?.order||order).name||urgent?.order.customer||'Auftrag'
     if(upgrade) title=upgrade.name
     if(item.topic==='premium') title='Weihnachts-Eilauftrag'
     details=businessFacts(s,item)

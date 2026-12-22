@@ -378,25 +378,30 @@ function materialQuotes(s,id,quantity) {
   return {id,qty,cover,rows,onTime}
 }
 
-// A deadline is actionable when an affordable truck can still rescue a late loading forecast.
-function deliveryRescue(s) {
-  const o=s.job
-  if(!o||o.spot||o.internal||!Number.isInteger(o.due)||s.purchase||supervision(s,0,'buying')===2) return
-  const id=o.product
+// Compare complete, payable deliveries against the same loading clock as a real purchase.
+function deliveryRescue(s,plan) {
+  const o=s.job,id=o.product
+  if(!plan.buy||plan.parts.length||s.purchase||supervision(s,0,'buying')===2) return
   const quotes=materialQuotes(s,id)
-  if(!quotes) return
-  const baseline={...s,autoBuy:true}
-  const plan=scheduleLot(baseline,o,orderSlot(baseline))
-  if(plan.buy>quotes.qty||!plan.buy||deliveryRace(s,o,plan)?.risk!=='late') return
-  for(const q of quotes.rows) {
-    if(!q.usable||q.days>=quotes.rows[s.vendor].days) continue
-    const test={...s,vendor:q.vendor,purchase:{product:id,qty:quotes.qty,vendor:q.vendor,arrives:s.time+q.days}}
-    const slot=orderSlot(test)
-    const stock=stockForecast(s,id)
-    if(stock.cover!=null) slot.next+=Math.max(0,q.days-stock.cover/secondsPerDay)
-    const fixed=scheduleLot(test,o,slot)
-    if(deliveryRace(test,o,fixed)?.gap>=0&&fixed.load!=null) return {...q,qty:quotes.qty,id}
+  const current=quotes?.rows[s.vendor]
+  if(!current?.usable||plan.buy>quotes.qty) return
+  const {qty}=quotes
+  function arrival(q) {
+    const purchase={product:id,qty,vendor:q.vendor,arrives:s.time+q.days}
+    const test={...s,vendor:q.vendor,purchase}
+    return deliveryRace(test,o,scheduleLot(test,o,{...orderSlot(test),timelySupply:true}))
   }
+  const race=arrival(current)
+  if(race.risk!=='late') return
+  const penalty=settlement(s,o,race.load).penalty
+
+  // Keep the cheapest timely quote, only if switching costs less than the deduction.
+  const options=quotes.rows.filter(q=>q.usable&&q.days<current.days&&q.cost-current.cost<penalty)
+  for(const q of options.sort((a,b)=>a.cost-b.cost)) {
+    const fixed=arrival(q)
+    if(fixed.load!=null&&fixed.gap>=0) return {race,current,rescue:{...q,qty,load:fixed.load}}
+  }
+  return {race,current}
 }
 
 // Only name a faster supplier if a real, affordable order can close the gap.
