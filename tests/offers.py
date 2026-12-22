@@ -479,6 +479,57 @@ def check_delivery_alarms(page):
     page.emulate_media(reduced_motion='no-preference')
     page.wait_for_function("!reducedDeals.matches")
 
+    # Three lots share two products. Simultaneous raw-material interruptions get their own group.
+    prepare_shared_lines(page)
+    js("""()=>{
+        const s=state
+        s.lastReceipt=1
+        s.purchase=null
+        s.stock[0]=200
+        for(const lot of [s.job,s.lines[0],...s.orderQueue]) Object.assign(lot,{spot:false,due:0})
+        updateUI(true)
+    }""")
+    page.wait_for_function("$('#counter[data-parallel]')&&$('#deals').icons")
+    assert js("""()=>{
+        const s=state,b=$('#counter'),p=$('[data-deal=purchase]')
+        const pictures=(btn,ids,stock=false)=>{
+            const images=[...btn.hop.querySelectorAll('img')].map(img=>img.outerHTML)
+            return images.length===ids.length&&ids.every(id=>images.includes(sampleImage(id,stock)))
+        }
+        s.month=1
+        s.time=MONTH
+        s.stock[0]=s.stock[1]=s.feeder.qty=0
+        updateUI(true)
+        if(b.alarms.size!==3||!pictures(b,[0,1])||!pictures(p,[0,1],true)) return false
+        const jumps=[b.hop,p.hop]
+        for(const hop of jumps) {
+            const a=hop.firstChild.getAnimations()[0]
+            a.pause()
+            a.currentTime=370
+        }
+        const [left,right]=jumps.map(h=>h.firstChild.getBoundingClientRect())
+        if(left.left<0||left.right>=right.left||right.right>innerWidth) return false
+        s.stock[1]=100
+        updateUI(true)
+        s.stock[1]=0
+        updateUI(true)
+        return b.hop===jumps[0]&&p.hop!==jumps[1]&&pictures(p,[1],true)
+    }""")
+
+    # A failed vendor needs a replacement even if all orders are already covered.
+    assert js("""()=>{
+        const s=state,b=$('[data-deal=purchase]')
+        s.stock[0]=200
+        s.stock[1]=100
+        updateUI(true)
+        disaster(s,'Lieferantenpleite')
+        updateUI(true)
+        if(!b.hop.querySelector('svg')||b.hop.querySelector('img')) return false
+        s.stock[1]=0
+        updateUI(true)
+        return b.hop.firstChild.childElementCount===1&&b.hop.querySelector('img').outerHTML===sampleImage(1,true)
+    }""")
+
 
 def check_deal_diagrams(page):
     js = page.evaluate
