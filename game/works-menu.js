@@ -127,7 +127,6 @@ function announceWorksAlarm(s,id,warning,name) {
   hop.innerHTML='<div><canvas width="183" height="126"></canvas></div><section><strong></strong><span></span><b></b></section>'
   const lens=hop.firstChild,tile=hop.lastChild
   if(id) paintWorksPreview(lens.firstChild,s,plantAt(s,id))
-  lens.append(worksHome.querySelector('svg').cloneNode(true))
   tile.firstChild.textContent=name
   tile.lastChild.textContent=tr(text)
   const icons=tile.querySelector('span')

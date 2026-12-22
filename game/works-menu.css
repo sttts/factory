@@ -94,11 +94,6 @@
 .works-hop > div::after {
   content:""; position:absolute; inset:5px; border-radius:50%; box-shadow:inset 4px 5px 3px #fff8, inset -5px -5px 6px #1433425e
 }
-.works-hop > div svg {
-  position:absolute; z-index:1; right:-2px; bottom:-5px; height:34px; padding:2px; border-radius:50%;
-  background:#ce321c; color:white; border:2px solid #fff3d4; box-shadow:0 0 0 2px var(--ink)
-}
-.works-hop .bang { display:none }
 .works-hop section {
   display:grid; grid-template-columns:1fr 44px; align-items:center; gap:2px 6px; padding:7px 7px 7px 24px;
   margin-left:-18px; border:2px solid var(--ink); border-radius:9px; background:linear-gradient(#fff5dc,#ffc5af);

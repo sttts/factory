@@ -243,8 +243,7 @@ def check_works(browser, mobile):
         const hop=$('.works-hop'),home=worksHome.getBoundingClientRect()
         if(reducedDeals.matches) return !hop
         if(!hop || hop.dataset.remote!=='5' || getComputedStyle(hop).pointerEvents!=='none') return false
-        if(getComputedStyle(hop.querySelector('.bang')).display!=='none'||
-           getComputedStyle(worksHome.querySelector('.bang')).display==='none') return false
+        if(hop.firstChild.querySelector('svg')||getComputedStyle(worksHome.querySelector('.bang')).display==='none') return false
         const plant=plantAt(state,5),site=siteFor(plant)
         const lens=hop.getAnimations()[0]
         lens.pause()
@@ -254,7 +253,7 @@ def check_works(browser, mobile):
         if(!hop.textContent.includes(tr(site.name))||!hop.textContent.includes('Material fehlt')||
             hop.querySelector('img')?.outerHTML!==sampleImage(site.material,true)) return false
 
-        // The image in the lens moves. The actual house must stay at the centre throughout all three flashes.
+        // Only the lens moves. The house must stay at the centre throughout all three flashes.
         const flashes=worksHome.getAnimations({subtree:true})
         const alarm=flashes.find(a=>a.animationName==='works-alarm')
         if(!alarm || alarm.effect.getTiming().iterations!==3) return false
