@@ -30,9 +30,10 @@ def check(browser, touch):
             target.click()
 
     def acknowledge_order():
-        # Both calendar jumps leave the founding order due. Its warning has priority over the toast.
+        # A forecast miss must interrupt before the deadline. After expiry only the strip warns.
         js('setSpeed(1);updateUI(true);setSpeed(0)')
-        assert js("state.guidance.call?.topic==='order' && !callPause.hidden") and party.is_hidden()
+        assert js("state.guidance.call?.topic==='order' && officeCard.offer.urgent.left>0")
+        assert not js('callPause.hidden') and party.is_hidden()
         click('#officeCall [data-call=read]')
         assert js('!state.guidance.call && partyCard.hidden')
         js('advanceWindowClock(state,60)')
@@ -172,6 +173,7 @@ def check(browser, touch):
     js("""()=>{
         state.month=840
         state.time=state.month*MONTH
+        state.job.due=state.month
         advanceWindowClock(state,60)
         publish(state)
         printExtra(state,'research',{tech:9})
@@ -210,6 +212,7 @@ def check(browser, touch):
         state=startShift({...state.identity,companyName:'Greta & Co.'})
         state.month=8
         state.time=state.month*MONTH
+        state.job.due=state.month
         noteAchievement(state,'relief',{before:10,after:16})
         noteAchievement(state,'pallet',{qty:12})
         noteAchievement(state,'premium',{amount:32,qty:24})

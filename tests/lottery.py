@@ -68,17 +68,18 @@ def check(engine):
         assert js('!state.lottery.ticket&&!state.lottery.auto && editionDesks.get(state)?.month===2')
 
         # An October decline never spends cash or nags. The November counter still sells one ticket.
-        october = """state.month=releaseMonth(1951,10);state.time=state.month*MONTH
-            advanceWindowClock(state,12*60);setSpeed(1);updateUI(true);setSpeed(0)"""
+        check_invitation = 'advanceWindowClock(state,12*60);setSpeed(1);updateUI(true);setSpeed(0)'
+        october = 'state.month=releaseMonth(1951,10);state.time=state.month*MONTH;' + check_invitation
         before = js('state.money')
         js(october)
         assert js('!editionDesks.has(state) && unreadExtra===2')
         invite.locator('[data-action="lotto:pass"]').click()
-        js(october)
+
+        # A forecast miss the following day may interrupt. The declined invitation must stay closed.
+        js('state.job.due=state.month;state.time++;' + check_invitation)
         assert not invite.count() and js('state.money') == before
         assert js('deserialize(readSlot("resume")).lottery.invited===state.month')
-        # A binding order is overdue in this time jump. Acknowledge it before the next annual offer.
-        assert js("state.guidance.call.topic==='order' && !callPause.hidden")
+        assert js("state.guidance.call.topic==='order' && !callPause.hidden && officeCard.offer.urgent.left>0")
         page.locator('#officeCall [data-call=read]').click()
         page.set_viewport_size({'width': 390, 'height': 844})
         js("state.month++;state.time=state.month*MONTH;publish(state);openPanel('kiosk');updateUI(true)")

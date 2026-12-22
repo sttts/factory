@@ -136,6 +136,9 @@ def check(engine):
             state=startShift(state.identity)
             state.money=4000
             state.nextIncident=1000
+
+            // These calendar jumps run no production. Keep the order feasible until the interruption test.
+            state.job.due=24
             setSpeed(4)
             window.nextIssue=()=>{
                 state.time=(state.month+1)*MONTH
@@ -256,9 +259,12 @@ def check(engine):
         assert js("panels.lastElementChild===$('#win-crew') && !editionDesks.has(state)")
         page.keyboard.press('Escape')
 
-        # Give the next issue a fresh slot while Hilde is waiting.
+        # Give the next issue a fresh slot while Hilde is waiting for a reply about a projected miss.
+        js('state.job.due=state.month+1;state.time++;updateUI(true)')
+        assert js('!callPause.hidden && officeCard.offer.urgent.left>0 && officeCard.offer.race.gap<0')
         js('nextPaperMonth=nextPaperTime=0;advanceWindowClock(state,60);alertIssue()')
         assert js("!callPause.hidden && state.guidance.call.topic==='order' && !$('#win-winter')")
+        assert not paper.count() and js('unreadExtra===11')
         page.locator('#officeCall [data-call=read]').click()
         assert not paper.count()
         js("advanceWindowClock(state,60);updateUI(true)")
