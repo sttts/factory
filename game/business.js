@@ -611,7 +611,8 @@ function nextReceivable(s) {
   const month=Math.min(...s.accounts.map(b=>b.month))
   const due=s.accounts.filter(b=>b.month===month)
   const start=Math.min(...due.map(b=>b.since??(month-1)*MONTH))
-  return {month,amount:invoiceTotal(due),start,end:month*MONTH}
+  const count=due.length,title=count>1?count+' Eingänge':'Zahlung'
+  return {month,count,title,amount:invoiceTotal(due),start,end:month*MONTH}
 }
 
 // Only the interface applies the player's game speed to the remaining seconds.
@@ -679,7 +680,7 @@ function businessItems(s,entries=orderEntries(s)) {
 
   // Keep the cash calendar reachable until outstanding sales are actually paid.
   const payment=nextReceivable(s)
-  if(payment) add('cash','Zahlungseingänge','+'+mark(payment.amount)+' · '+dateAt(payment.month),'account',payment.end,payment.start)
+  if(payment) add('cash',payment.title,'+'+mark(payment.amount)+' · '+dateAt(payment.month),'account',payment.end,payment.start)
   if(s.debt) {
     const bill=bankBill(s).total
     add('credit','Bank','−'+unitMark(bill)+' · Rate im '+dateAt(s.month+1),'bank',(s.month+1)*MONTH,s.month*MONTH)

@@ -698,7 +698,7 @@ function renderDealLabel(btn,item,clock) {
   // Dates and descriptions change less often than the timer. Keep their full text in the help.
   if(!btn.deal||btn.deal.title!==title||btn.deal.detail!==detail||btn.deal.ready!==item.ready||btn.lang!==language) {
     btn.lang=language
-    const label={auction:'Auktion',holiday:'Eilauftrag',tender:'Ausschreibung',cash:'Zahlungen'}[key]||title
+    const label={auction:'Auktion',holiday:'Eilauftrag',tender:'Ausschreibung'}[key]||title
     const brief=['offers','tender','auction'].includes(key)?detail.replace(/ · [^·]+$/,''):detail
     setLabel(btn.querySelector('strong'),tr(label))
     setLabel(btn.querySelector('small'),(item.ready?'→ ':'')+tr(brief))
@@ -1589,14 +1589,22 @@ function receiptCard(a) {
   const icon=products[a.product]?sampleImage(a.product,false):toolMark('cargo')
   const title=a.instalment?'Teilrechnung':a.firstDrop?'Restzahlung':''
   const detail=title?tr(title)+' · '+a.qty+' × '+tr(products[a.product].name)+' · '+dateAt(a.month):'Erwartet im '+dateAt(a.month)
-  return businessCard(icon,a.name,detail,flowAmount(a.amount,true),'gain')
+  const fee=a.penalty?'<br>Verzugsabzug von '+mark(a.penalty/100)+' berücksichtigt':''
+  return businessCard(icon,a.name,detail+fee,flowAmount(a.amount,true),'gain')
+}
+function receiptGroup(payment) {
+  return businessCard(toolMark('cargo'),payment.title,'Erwartet im '+dateAt(payment.month),flowAmount(payment.amount,true),'gain')
 }
 function receiptCards(s) {
-  if(!s.accounts.length) return ''
+  const payment=nextReceivable(s)
+  if(!payment) return ''
   const cards=Object.entries(s.accounts).sort(([,a],[,b])=>a.month-b.month).map(([i,a])=>
     '<div data-receipt="'+i+'">'+receiptCard(a)+'</div>')
-  return '<section class="receipt-cards">'+cards[0]+link('Zahlungskalender','cash')+
-    (cards.length>1?panelFold('receipts','Zahlungseingänge · '+cards.length,cards.slice(1).join('')):'')+'</section>'
+
+  // Match the countdown total before listing individual invoices, including those due later.
+  const summary=payment.count>1?receiptGroup(payment):cards.shift()
+  return '<section class="receipt-cards">'+summary+link('Zahlungskalender','cash')+
+    (cards.length?panelFold('receipts','Zahlungseingänge · '+cards.length,cards.join('')):'')+'</section>'
 }
 function offerFigure(o) {
   return businessCard(sampleImage(o.product,false),o.qty+' × '+products[o.product].name,o.name,unitMark(o.price)+' je Stück')
@@ -1698,9 +1706,7 @@ function businessPreview(s,item) {
   if(key==='cash') {
     const payment=nextReceivable(s)
     if(!payment) return ''
-    const due=s.accounts.filter(a=>a.month===payment.month)
-    return due.length===1?receiptCard(due[0]):businessCard(toolMark('cargo'),'Zahlungseingänge · '+due.length,
-      'Erwartet im '+dateAt(payment.month),flowAmount(payment.amount,true),'gain')
+    return payment.count>1?receiptGroup(payment):receiptCard(s.accounts.find(a=>a.month===payment.month))
   }
   if(key==='credit') {
     const bill=bankBill(s)

@@ -1202,11 +1202,12 @@ function panelText(id,s,win) {
       const e=orderCost(s,o)
       const b=s.lastBill
       return row(o.name,o.qty+' × '+products[o.product].name)+orderDates(s,o,e)+
-        row('Produktionszeit',e.plan.days+' Tage')+row('Rechnungsbetrag',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
+        row('Produktionszeit',e.plan.days+' Tage')+row(o.firstDrop?'Umsatz':'Rechnungsbetrag',mark(e.income))+row('Material zum Tagespreis',mark(-e.materials))+
         row('Lohnanteil',mark(-e.labour))+row('Energieanteil',mark(-e.energy))+row('Fracht und Wartung',mark(-e.transport-e.upkeep))+
         row('Vor Zinsen und Steuern',mark(e.net))+
-        (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+brandHint(b.modelKey)+row('Rechnungsbetrag',mark(b.income))+
-          row('Verzugsabzug',mark(Math.max(0,b.penalty)))+row('Eingang',dateAt(b.due))+
+        (b?'<hr>'+row('Letzte Lieferung',b.qty+' Stück')+brandHint(b.modelKey)+
+          (b.penalty?row('Auftragswert',mark(b.income+b.penalty))+row('Verzugsabzug',flowAmount(-b.penalty)):'')+
+          (b.firstDrop?openingPayment(s):row('Rechnungsbetrag',mark(b.income))+row('Eingang',dateAt(b.due)))+
           row('Betriebsausgaben seit voriger Lieferung',mark(b.costs)):'')+link('Zahlungskalender','cash')
     }
     case 'order': return orderBook()
