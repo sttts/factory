@@ -26,6 +26,7 @@ def check_installation_preview(page):
         arrangeWorkshop(s,0)
         s.time=17*MONTH
         s.month=17
+        s.nextIncident+=s.month
         s.money=850
         s.stock[0]=200
         s.purchase=null
@@ -48,6 +49,19 @@ def check_installation_preview(page):
             assert button.get_attribute('aria-pressed') == 'true'
             assert name in note.inner_text()
         assert '43,2 → 46,4' in note.inner_text()
+
+        # The help bubble explains the controls. Hilde prices the same installation and order.
+        before = js('serialize(state)')
+        page.keyboard.press('?')
+        coach = page.locator('#coach')
+        assert 'Zum Ausbau' in coach.inner_text()
+        press(coach.locator('[data-hint=ask]'), touch=touch)
+        book = page.locator('#win-reception')
+        answer = book.locator('.reading').inner_text()
+        assert all(t in answer for t in (rate, limit, 'Packtisch 1', '125 M', '32 M', '157 M')), answer
+        assert book.locator('.reading .hilde-portrait').bounding_box()['width'] >= 40
+        press(book.locator('[data-action="deskBook:closed"]'), touch=touch)
+        assert before == js('serialize(state)') and flow.is_visible()
 
         # Inspect the exact table without paying or losing the selected station on return.
         link = flow.locator('[data-action="inspectRetrofit:f1"]')
@@ -83,12 +97,25 @@ def check_installation_preview(page):
             cart.tap()
     check_stations('24,1 → 25,4', 'Teilewagen', touch=True)
 
+    # The conveyor is a second purchase, distinct from the roller on one table.
+    outlook = lab.locator('[data-fold="lab-outlook"]')
+    toggle = outlook.locator(':scope > summary')
+    toggle.tap()
+    assert 'Förderband · separate Anschaffung' in outlook.inner_text() and '75 M' in outlook.inner_text()
+    toggle.tap()
+
     # Two months of research release the design. Installation requires a separate order.
     buy.tap()
     assert js('state.money===725 && state.research.id===9 && state.research.remaining===2')
-    js("monthEnd(state);monthEnd(state);updateUI(true)")
+    js("for(let i=0;i<2;i++){state.time+=MONTH;monthEnd(state)}updateUI(true)")
     assert js("""hasTech(state,9) && mainTables(state).every(t=>
         !t.fitting && !t.retrofit && retrofitQuote(state,t).status==='ready')""")
+    page.locator('#win-patents .title [data-action=close]').tap()
+    cash = js('state.money')
+    flow.locator('[data-action="inspectRetrofit:f1"]').tap()
+    page.locator('#win-table0 [data-action^="orderRetrofit:"]').tap()
+    assert js('state.money') == round(cash - 32, 2)
+    assert js('mainTables(state)[0].fitting && !mainTables(state)[1].fitting')
 
 
 def check_machine_list(page, engine):

@@ -206,8 +206,7 @@ function labFlowNote({machine,flow,quote:q},pick) {
     if(!rates) return {parts:'Liefert Bauteile an die Fertigung.',make:'Fertigt Teile für den Packtisch.',
       cart:'Bringt Teile zum Packtisch.',pack:'Verpackt die Ware für den Versand.'}[pick]
     const name=step==='pack'&&!machine.lineId?'Alle Packtische':stages[step]?.name||step
-    const value=rates.before===rates.after?numberFormat.format(rates.after):
-      numberFormat.format(rates.before)+' → '+numberFormat.format(rates.after)
+    const value=rates.before===rates.after?numberFormat.format(rates.after):researchChange(rates.before,rates.after)
     return '<span>'+name+'</span> · <span>Kapazität</span> <bdi translate="no">'+value+'</bdi> <span>Stück / Monat</span>'
   }
   if(!flow) return 'Keine Versandprognose'
@@ -240,8 +239,8 @@ function labFlow(s,b,preview) {
     return '<button data-action="labFlow:'+id+'" aria-pressed="'+(pick===id)+'"'+(limit?' class="limit"':'')+'>'+
       art+change+warning+'<span>'+name+'</span></button>'
   }).join('<span aria-hidden="true">→</span>')
-  const count=flow?'<strong translate="no" class="'+(q.gain>0?'gain':'')+'">'+numberFormat.format(q.before)+' → '+
-    numberFormat.format(q.after)+'</strong> '+products[product].name:'<b>'+q.nextBottleneck+'</b>'
+  const count=flow?'<strong translate="no" class="'+(q.gain>0?'gain':'')+'">'+researchChange(q.before,q.after)+
+    '</strong> '+products[product].name:'<b>'+q.nextBottleneck+'</b>'
   const label=flow?'<small>Versand pro Monat · geschätzt</small>':'<small>Versand</small>'
   return '<section class="lab-flow" data-key="'+q.key+'" data-project="'+b.id+'">'+
     labProject(s,b.id,q)+

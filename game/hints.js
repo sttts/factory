@@ -108,6 +108,8 @@ function windowHint(win,s) {
   if(inWorkerTalk(win)) return {key:'panel:worker:talk',host:win,
     text:actionHelp('interview','company')+' '+actionHelp('interview','idea')}
   const id=productionDesk(win)?win.deskTab==='issues'?'constraints':'production':win.dataset.kind
+  if(visibleLabPreview(win)) return {key:'panel:'+id,host:win,
+    text:tr('Tippe auf eine Station, um ihre Leistung zu prüfen. „Zum Ausbau“ zeigt dir die Maschine, ohne etwas zu kaufen.')}
   const variant=id==='object'?selected?.type:id==='overlays'?overlay:id==='audit'?waitingFor?.authority:
     id==='visit'?s.visit?.stage:id==='plant'&&plantAt(s,siteIndex)?.owned?'owned':null
   const key='panel:'+id+(variant?':'+variant:'')

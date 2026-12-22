@@ -387,7 +387,9 @@ A **blue double chevron** beside a machine means the next part is available. The
 
 For example, **Bending & joining** unlocks a better drive for both can presses. On **Upgrades**, the green **Upgrade · 24 M** button buys one drive. A mechanic takes six seconds at normal speed. That press then cycles 15% faster. The other press keeps its motor. **Modernize a machine** completes when the upgraded machine makes its first good unit.
 
-Compare the local speed gain with the shipment forecast before you buy. If the parts cart is already full, a faster drive may ship no more cans. Find Hilde’s shortlist under **Research → Upgrade machines**. Compare the [four starting workshops](docs/retrofit-routes.md) and check the [machines and research needed for each upgrade](docs/retrofit-coverage.md).
+In **Research → Roller conveyors**, check the shipment estimate before you buy. Select a station to compare its capacity before and after the upgrade. A roller feed speeds up one packing table by 15%, but shipments can stay flat if the presses supply too few parts. **View upgrade** opens that table without spending money. Research unlocks the design. Fitting the roller feed and building a conveyor are separate purchases.
+
+Find Hilde’s shortlist under **Research → Upgrade machines**. Compare the [four starting workshops](docs/retrofit-routes.md) and check the [machines and research needed for each upgrade](docs/retrofit-coverage.md).
 
 Shared equipment takes floor space. From the base press, **Toolmaking** leads to the spare parts store. Select **Suggest a spot** or choose a tile yourself. Move the outline or undo it before ordering the work. Once built, the store cuts new maintenance jobs from 12 to 7 seconds at normal speed.
 

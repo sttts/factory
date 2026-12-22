@@ -97,7 +97,7 @@
 .reading-invite b { flex:none; padding:4px 3px 4px 5px; background:linear-gradient(90deg,#18413c,#196353 20%,#123b3c);
   color:#ffe19b; border:1px solid #142b39; border-radius:3px 1px 1px 3px; box-shadow:inset 2px 0 #092a29,0 1px #b58b47;
   text-align:center; font:bold 8px/1.1 Georgia,serif }
-.reading .drum-guide { margin-top:1px; border:none }
+.reading .drum-guide { display:flex; align-items:start; gap:9px; margin-top:1px; border:none }
 .reading .group { display:flex; gap:5px; margin:9px 0 0 }
 .reading .group button { flex:auto }
 .window .reading-ps { border-left:3px solid #b34022; padding:6px 9px; color:#803114; margin:8px 0 2px;

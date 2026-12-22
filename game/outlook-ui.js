@@ -58,11 +58,14 @@ function launchComparison(s,id,product,plan) {
     '<small>Schätzung mit heutigen Preisen, Platz und Material. Neue Aufträge sind ungewiss.</small></details>'
 }
 
+function researchChange(a,b) {
+  const number=n=>numberFormat.format(Math.round(n*10)/10)
+  return number(a)+' → '+number(b)
+}
+
 function processComparison(s,id) {
   if(id===hydraulicTech) return paragraph('Der Umbau wird für jede Maschine einzeln bestellt.')
   const q=processOutlook(s,id)
-  const number=n=>(Math.round(n*10)/10).toLocaleString('de-DE')
-  const change=(a,b)=>number(a)+' → '+number(b)
   let result=''
   if(q.stock) {
     const {tied,value,level,delivery,risk,cover}=q.stock
@@ -72,13 +75,18 @@ function processComparison(s,id) {
       (risk?'<small>⚠ <span>Die nächste Lieferung könnte zu spät kommen.</span></small>':'')+group(link('Materialfluss','production'))
   } else if(q.base) {
     const a=q.base,b=q.withUpgrade
-    if(q.key) result+=row(stages[q.key].name,change(a.capacity[q.key],b.capacity[q.key]))
-    result+=row('Stück pro Monat',change(a.rate,b.rate))+row('Engpass',b.label)
+    if(q.key) result+=row(stages[q.key].name,researchChange(a.capacity[q.key],b.capacity[q.key]))
+    result+=row('Stück pro Monat',researchChange(a.rate,b.rate))+row('Engpass',b.label)
   } else {
     const unit=id===11?' s':id===12?' M':id===13?' %':''
-    result=row(q.label,change(q.before,q.after)+unit)
+    result=row(q.label,researchChange(q.before,q.after)+unit)
   }
-  if(q.type) result+=row(devices[q.type][0],q.active?'✓ Aktiv':mark(q.cost))+paragraph(devices[q.type][3])
+
+  // The conveyor and the roller feed have separate prices and different effects on shipping.
+  if(q.type) {
+    const name=devices[q.type][0]+(q.type==='conveyor'&&q.cost?' · separate Anschaffung':'')
+    result=row(name,q.active?'✓ Aktiv':mark(q.cost))+paragraph(devices[q.type][3])+result
+  }
   if(id===railTech) result+=row('Gleisanschluss',q.active?'✓ Aktiv':mark(q.cost))+group(link('Güterbahnhof','rail'))
   if(!q.type&&id!==railTech) result+=row(techniques[id][0],q.active?'✓ Aktiv':id===jitTech?'Im Materialfluss einschalten':'Nach Forschung aktiv')
   return result

@@ -14,7 +14,7 @@ const deskReplies=Object.fromEntries(Object.entries(deskTopics).map(([id,[,,orig
 const deskGroups={
   cart:'cart table0 table1',door:'shift',parts:'parts component',stock:'market suppliers purchase',
   buffer:'storage',pace:'production',wear:'press0 press1 object',orders:'order product volumes',
-  cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labMachines patents',
+  cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labTree labMachines patents',
   rivals:'exchange plant district visit rivals',people:'crew staff hire worker union pay management'
 }
 function deskHeading(key) {
@@ -122,14 +122,22 @@ function hildeReply(s,key,follow=false,fromNote=false) {
   return {key,aside,index,face:['listen','brow','proud','laugh'][index]}
 }
 
+// The phone list hides the selected research sheet until a project is opened.
+function visibleLabPreview(win) {
+  const flow=win?.lab&&win.querySelector('.lab-flow')
+  if(flow?.offsetWidth) return {id:win.lab.id,machine:flow.dataset.key}
+}
+
 function askAtDesk(s,win,key) {
+  const example=key==='lab'&&visibleLabPreview(win)
   const created=!$('#win-reception')
   if(win?.dataset.kind!=='reception') openPanel('reception','handbook')
   const target=panels.lastElementChild
   if(target?.dataset.kind!=='reception') return
   const scroll=target.querySelector('.content').scrollTop
   target.handbook={created,scroll}
-  if(Object.hasOwn(deskReplies,key)) target.handbook.answer=hildeReply(s,key)
+  if(example) target.handbook.answer={key,example,face:'listen',index:0}
+  else if(Object.hasOwn(deskReplies,key)) target.handbook.answer=hildeReply(s,key)
   else target.handbook.index=true
   refreshBook(target)
 }
@@ -204,13 +212,39 @@ function deskIndex(s,file) {
     '<div class="book-index">'+list+'</div><p class="book-empty" hidden>Keine Treffer</p>'
 }
 
+function labAdvice({quote:q,flow,stage}) {
+  if(!flow) return 'Für die Versandprognose fehlen mir gerade verlässliche Zahlen. Den Einbau bezahlen Sie extra.'
+  if(stage==='pack'&&q.nextBottleneck==='Fertigung'&&!q.gain)
+    return 'Die Fertigung liefert zu wenig Teile. Mit dem schnelleren Packtisch wären wir bloß früher mit dem Warten dran.'
+  if(stage==='pack'&&q.nextBottleneck==='Teilewagen'&&q.gain>0)
+    return 'Mit dem schnelleren Packtisch schaffen wir mehr. Dann bestimmt der Teilewagen, wie viel am Lkw ankommt.'
+  return q.gain>0?'Ich habe denselben Auftrag mit und ohne das neue Teil durchgerechnet. Erst nach dem Einbau kann diese Maschine mehr zum Versand beitragen.':
+    'Die Maschine wird schneller. Für diesen Auftrag kommt aber genauso viel am Lkw an. Prüfen Sie zuerst den Engpass.'
+}
+
+// Recalculate for the chosen machine even if another is now a better buy.
+function explainLabPreview(s,{id,machine}) {
+  const preview=researchRetrofitPreview(s,id,machine)
+  if(!preview) return
+  const {quote:q,flow}=preview
+  const {cost,total}=researchGoalPlan(s,id)
+  const details=row(q.name,q.next+' · '+retrofitChange(q.rate,q.nextRate))+
+    (total?row('Forschungsweg',mark(cost)+' · '+total+' Mon.'):'')+
+    row('Einbau',mark(q.price)+' · '+retrofitTime(q))+
+    (cost?row('Forschungsweg und Einbau',mark(cost+q.price)):'')+
+    (flow?row('Versand pro Monat',researchChange(q.before,q.after)):'')+
+    row('Engpass',q.nextBottleneck)
+  return {text:labAdvice(preview),details}
+}
+
 function deskPage(s,file) {
   if(file.index) return deskIndex(s,file)
-  const {key,index,face,aside}=file.answer
+  const {key,index,face,aside,example}=file.answer
   const [label,action]=deskTopics[key]
   const archived=s.hilde?.reading?.findIndex(n=>n.key===key)??-1
   const note=file.original&&archived>=0
-  const text=note?readingTips[key][2]:deskReplies[key][index]
+  const preview=example&&explainLabPreview(s,example)
+  const text=note?readingTips[key][2]:preview?.text||deskReplies[key][index]
   const ps=note?readingPostscript[archived+1]:aside
   const header='<div class="drum-head"><strong>'+deskHeading(key)+'</strong>'+button('Nachschlagen','deskBook:index')+'</div>'
   const details='<div class="hilde-speech drum-guide">'+hildePortrait(face)+'<div><strong>Hilde Band</strong>'+
@@ -218,7 +252,8 @@ function deskPage(s,file) {
   const extra=ps?'<p class="reading-ps">'+tr(ps)+'</p>':''
   const original=archived>=0&&!note?button('Hildes Randnotizen','deskBook:original'):''
   const date=note?'<small>'+dateAt(s.hilde.reading[archived].month)+'</small>':''
-  return '<section class="floor-report drum-sheet lesson reading">'+header+date+details+extra+readingShortcut(s,key)+group(button(label,action),original)+
+  const next=preview?.details||readingShortcut(s,key)+group(button(label,action),original)
+  return '<section class="floor-report drum-sheet lesson reading">'+header+date+details+extra+next+
     '</section>'+group(button('Noch ein Tipp','deskBook:more'),button('Fertig','deskBook:closed'))
 }
 
