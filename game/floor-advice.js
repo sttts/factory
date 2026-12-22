@@ -9,7 +9,7 @@ function preventiveDrive(s,report) {
     if(!o||!Number.isFinite(o.health)||o.health<=0||o.health>=25||o.buildUntil>s.time||serviceIssue(s,drive)) continue
     const own=machines.includes(drive)
     if(report.ranked.some(r=>r.level==='fault'&&r.lines.has(own?0:drive.id))) continue
-    if(careEnabled(s,drive)&&careAuthority(s,drive)!==1&&o.health<serviceThreshold(s,drive)) continue
+    if(routineCoversWear(s,drive)) continue
     if(!own) {
       if(drive.remaining&&drive.state==='Läuft'&&drive.parts<6&&drive.crew.every(n=>n!=null)) return drive
       continue

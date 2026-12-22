@@ -459,6 +459,14 @@ function serviceThreshold(s,drive) {
   return s.management.team.technical===1?Math.max(38,threshold):threshold
 }
 
+// A quality inspection can require earlier service than the owner's automatic threshold.
+function routineCoversWear(s,drive) {
+  if(serviceIssue(s,drive)) return false
+  if(s.checks.some(c=>c.authority==='Qualitätsaudit')&&activeMachines(s).includes(drive)) return false
+  const mode=careAuthority(s,drive)
+  return mode?mode===2&&!limitIssue(s,0,{cost:SERVICE_COST}):drive.auto!==false
+}
+
 function proposedDrive(s,q) {
   if(q.line) return s.lines.find(l=>l.id===q.at)
   if(q.asset) return s.objects.find(o=>o.assetId===q.asset&&!o.lineId)

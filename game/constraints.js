@@ -130,6 +130,14 @@ function problemCauses(s,capacity) {
     return add(null,'pack','pack',reason,lone?'overload':'busy')
   }
 
+  // Keep the wear marker at 25% even when the owner has already arranged service.
+  function wear(machine,line=null) {
+    if(!(machine.health<25)) return
+    const drive=line||machine
+    const reason=routineCoversWear(s,drive)?'Wartung < '+serviceThreshold(s,drive)+' %':'Wartung nötig'
+    add(line,machine,'feed',reason,'wear',machine,'risk')
+  }
+
   function pressCause(p,i) {
     if(p.made>=s.job.qty||p.buildUntil>s.time||p.service||p.state==='Wartet auf Freigabe') return
     const target=physical(p)
@@ -157,7 +165,7 @@ function problemCauses(s,capacity) {
       return add(null,target,'feed',reason,kind)
     }
     if((p.state==='Material fehlt'||p.state==='Wartet auf Lager')&&!s.feeder.qty&&!availableInputs(s,s.product)) return missing()
-    if(!s.finishRun&&p.health<25) return add(null,p,'feed','Wartung nötig','wear',p,'risk')
+    if(!s.finishRun) wear(p)
   }
 
   function mainLine() {
@@ -176,7 +184,7 @@ function problemCauses(s,capacity) {
       if(s.lift.blocked&&!causes.has('lift')) add(null,'lift','lift','Wartet auf freien Weg','road')
       if(!blocked) {
         for(const [i,p] of steps.entries()) pressCause(p,i)
-        if(machine?.health<25) add(null,machine,'feed','Wartung nötig','wear',machine,'risk')
+        if(machine) wear(machine)
       }
     }
 
@@ -229,7 +237,7 @@ function problemCauses(s,capacity) {
       if(blockage) {
         root=add(l,press,'feed','Wartet auf freien Weg','traffic')
         root.blockage=blockage
-      } else if(press.health<25) add(l,press,'feed','Wartung nötig','wear',press,'risk')
+      } else wear(press,l)
     }
     if(!root) continue
     if(root.target!==press) root.effects.set(press,root.target===bench?'back':'waiting')
