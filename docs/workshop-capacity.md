@@ -43,7 +43,7 @@ These differences are sensitivity measurements, not upgrade quotes. The tool sho
 
 ## Cross-check with the newer main-branch fixes
 
-The following check included the east-gate path, sales and relief fixes by reading `simulation.js`, `economy.js` and `navigation.js` from ef472a2a into the chapter model and retaining the chapter's `cartUnloadDays` change. This was an in-memory comparison, without a Git merge. The third command reproduces the practical comparison on a tree with these fixes. It tests an extra driver, the two east-gate moves, or the next available upstream upgrades individually in fresh copies only for workshops below 100. A dash means the option did not apply. The numbers are the best rolling 90 days per six-month trial.
+The integration build a6eee3e8 includes the east-gate route, sales and relief fixes from ef472a2a. Its 24 practical results matched the earlier isolated comparison exactly. The third command reproduces the practical comparison on a tree with these fixes. It tests an extra driver, the two east-gate moves, or the next available upstream upgrades individually in fresh copies only for workshops below 100. A dash means the option did not apply. The numbers are the best rolling 90 days per six-month trial.
 
 | Product | Layout | Seed | Stage III | Third driver | Move | Upstream |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
