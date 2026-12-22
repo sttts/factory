@@ -146,6 +146,9 @@ Namen ändern|Change names|Modifier les noms|Modifica i nomi|Cambiar nombres|名
 Namen eintragen|Enter names|Saisir les noms|Inserisci i nomi|Introducir nombres|名前の登録|登记名称
 Dein Name|Your name|Ton nom|Il tuo nome|Tu nombre|あなたの名前|你的姓名
 Firmenname|Company name|Nom de l’entreprise|Nome dell’impresa|Nombre de la empresa|会社名|公司名称
+z. B. {0}|e.g. {0}|p. ex. {0}|es. {0}|p. ej. {0}|例：{0}|例如：{0}
+Bitte gib deinen Namen ein.|Enter your name.|Indique ton nom.|Inserisci il tuo nome.|Escribe tu nombre.|あなたの名前を入力してください。|请输入你的姓名。
+Bitte gib einen Firmennamen ein.|Enter a company name.|Indique un nom d’entreprise.|Inserisci il nome dell’impresa.|Escribe el nombre de la empresa.|会社名を入力してください。|请输入公司名称。
 Firma gründen|Start company|Créer l’entreprise|Crea l’impresa|Crear empresa|会社を設立|成立公司
 Beide Namen kannst du später in der Direktion ändern.|You can change both names later in the boss’s office.|Tu pourras changer les deux noms plus tard dans le bureau de la direction.|Puoi cambiare entrambi i nomi in seguito in direzione.|Puedes cambiar los dos nombres más tarde en la dirección.|どちらの名前も後から社長室で変更できます。|以后可以在老板办公室修改这两个名称。
 Die bisherigen Zeitungsausgaben behalten die alten Namen.|Past newspaper issues keep the original names.|Les anciens numéros du journal conservent les noms d’origine.|I vecchi numeri del giornale mantengono i nomi originali.|Los números anteriores del periódico conservan los nombres originales.|過去の新聞には当時の名前が残ります。|往期报纸保留原来的名称。

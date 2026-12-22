@@ -19,14 +19,14 @@ def run(engine):
         if page.locator('#games.splash[open]').is_visible() and not page.locator('#registry').is_visible():
             page.locator('#newCompany').click()
         director, company = page.locator('#directorName'), page.locator('#companyName')
-        assert director.get_attribute('placeholder') == 'Willi Falz'
-        assert company.get_attribute('placeholder') == 'Falz & Fertig'
+        assert director.get_attribute('placeholder') == 'z. B. Willi Falz'
+        assert company.get_attribute('placeholder') == 'z. B. Falz & Fertig'
         assert not director.input_value() and not company.input_value()
         director.fill('Anna Stahl')
         company.fill('Funk & Co.')
         for value, example in [(1, 'Niet & Nagel'), (9, 'Kern & Kante'), (16, 'Saum & Seide'), (0, 'Falz & Fertig')]:
             page.locator(f'#industries label:has(input[value="{value}"])').click()
-            assert company.get_attribute('placeholder') == example
+            assert company.get_attribute('placeholder') == 'z. B. ' + example
             assert director.input_value() == 'Anna Stahl' and company.input_value() == 'Funk & Co.'
         found_company(page)
         js = page.evaluate

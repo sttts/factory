@@ -255,6 +255,12 @@ bdi[translate=no] { overflow-wrap:anywhere; white-space:normal; letter-spacing:n
     position:sticky; bottom:0; padding-block:4px; background:var(--paper);
   }
 }
+@media (max-width:440px) {
+  /* Give each example room beside its label, including the translated prefix. */
+  .deed:has(#industry:not([hidden]))>label {
+    grid-column:1/-1; display:grid; grid-template-columns:32% minmax(0,1fr); align-items:center; gap:4px; overflow-wrap:anywhere;
+  }
+}
 @media (max-width:385px) {
   #foundingFunds canvas { display:none }
   #industries label { grid-template-columns:30px minmax(0,1fr); gap:3px; font-size:13px }
