@@ -42,6 +42,35 @@ function researchRetrofitPreview(s,id,key) {
   return {...preview,flow}
 }
 
+// Keep the pinned choice. Compare only the same active lot and the same baseline as its machine window.
+function modernizationForecast(s,plan) {
+  const {machine,phase}=plan
+  if(!['ready','research'].includes(phase)||!machine||machine.worksId||!workshopUses(s,machine)) return
+  const lot=machine.lineId?s.lines.find(l=>l.id===machine.lineId):s.job
+  if(!lot||lot.internal) return
+  const current=plan.quote.before==null?retrofitQuote(s,machine):plan.quote
+  if(!current.before||current.reason) return
+  const view={product:lot.product,current,funds:careerFunds(s)}
+  if(current.gain>0) return view
+
+  // A single obtainable study can unlock the alternative. Never suggest a whole chain as one purchase.
+  const options=[]
+  for(const other of machineAssets(s)) {
+    if(other===machine||other.worksId||other.lineId!==machine.lineId||other.fitting||!workshopUses(s,other)) continue
+    const option=workshopUpgrade(s,false,null,other)
+    if(!option||option.quote.reason) continue
+    const {quote,phase,tech}=option
+    if(phase!=='ready'&&(phase!=='research'||quote.missing.length!==1||waitForStandard(s,tech))) continue
+    Object.assign(quote,retrofitForecast(s,other,quote))
+    if(quote.before===current.before&&quote.gain>0&&quote.payback>0) options.push(option)
+  }
+
+  // Put affordable alternatives first, then prefer parts the workshop can already install.
+  view.alternative=options.sort((a,b)=>Number(a.cost>view.funds)-Number(b.cost>view.funds)||
+    Number(a.phase==='research')-Number(b.phase==='research')||b.quote.gain-a.quote.gain||a.cost-b.cost)[0]
+  return view
+}
+
 function overheatedPress(s) {
   return s.presses.find((p,i)=>{
     const worker=employee(s,i)

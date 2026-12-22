@@ -445,6 +445,77 @@ def play(browser, width, out):
         advance('output')
         assert js("careerDone(state,'chapter2') && !careerDone(state,'invention')")
         assert 'Entfällt · Allgemeinwissen' in js('certificateDetail(state,state.achievements.chapter2)')
+
+    # A second driver can move the bottleneck off the pinned table without changing the goal.
+    if width == 360:
+        page.set_viewport_size({'width': 320, 'height': 820})
+    js("""()=>{
+        panels.replaceChildren()
+        setLanguage('de')
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.month=17
+        s.time=s.month*MONTH
+        s.nextIncident+=17
+        s.money=850
+        s.stock[0]=200
+        s.purchase=null
+        s.feeder.qty=15
+        s.job.due=26
+        grantTechnology(s,9)
+        careerFirst(s,'chapter1')
+        chooseAmbition(s,'modernize')
+        openPanel('guide')
+        updateUI(true)
+    }""")
+    options = guide.locator('.upgrade-options')
+    links = guide.locator('.upgrade-links button')
+    assert links.count() == 1 and '25,4' in options.inner_text() and '+1,3 pro Monat' in options.inner_text()
+    assert primary.get_attribute('data-action') == 'inspectRetrofit:f1'
+    if width == 360:
+        for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            label = js("tr('{0} öffnen').replace('{0}',tr('Packtisch 1'))")
+            assert primary.inner_text() == label and label in js('goalHelp()'), lang
+    table = visit('table0')
+    assert '24,1 → 25,4' in table.locator('.retrofit-offer').inner_text()
+    close(table)
+
+    js("""()=>{
+        Object.assign(state.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+        if(!hire(state,0)) throw Error('Second driver')
+        updateUI(true)
+    }""")
+    assert links.count() == 2 and 'Forschung · 90 M' in options.inner_text() and 'Einbau · 24 M' in options.inner_text()
+    assert primary.get_attribute('data-action') == 'inspectRetrofit:a2'
+    station = visit('press1')
+    press(station.locator('[data-action="upgradePath:1"]').first)
+    assert js("panels.lastElementChild.id==='win-lab' && panels.lastElementChild.labSource==='a2'")
+    press(page.locator('#win-lab .title [data-action=close]'))
+    assert station.is_visible() and js('!state.research && !state.fittingKeys')
+
+    # The full project counts against the reserve. Only the calendar is highlighted while funds are short.
+    close(station)
+    js("state.money=320;updateUI(true)")
+    assert '94 M' in guide.locator('.goal-voice').inner_text()
+    js("grantTechnology(state,1);updateUI(true)")
+    assert links.count() == 3 and ' 4 M.' in guide.locator('.goal-voice').inner_text()
+    assert primary.get_attribute('data-action') == 'panel:cash'
+    calendar = visit('cash')
+    assert calendar.locator('[data-fold=operating-reserve]').evaluate('el=>el.open')
+    close(calendar)
+    js("state.money=324;updateUI(true)")
+    assert primary.get_attribute('data-action') == 'inspectRetrofit:a2' and links.count() == 2
+    assert 'kein Zuwachs' in options.inner_text() and '+2,7 pro Monat' in options.inner_text()
+    if width == 360:
+        for lang in ['en', 'fr', 'es', 'it', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+            assert primary.inner_text() in js('goalHelp()'), lang
+    station = visit('press1')
+    assert '33,9 → 36,6' in station.locator('.retrofit-offer').inner_text()
+    close(station)
+    assert js("state.guideTarget.machine==='f1' && state.money===324")
     assert not errors, errors
     print(browser.browser_type.name, width, 'routines, reserve, research, upgrade, cover, packed output and route plan passed')
     page.close()

@@ -478,8 +478,11 @@ function guidePanel(s,win={}) {
     const choices=[...new Set(actions.filter(Boolean))].slice(0,3)
     const shown=step==='layout'?3:2
     const extra=choices.length>shown?panelFold('more-'+goal.key,'Weitere Möglichkeiten',group(...choices.slice(shown))):''
-    return header+details+paragraph(tip)+group(...choices.slice(0,shown))+
-      (illustrated?voice:'')+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
+
+    // A comparison already contains its destinations. Keep the advice beside them, ahead of the goal condition.
+    const advice=illustrated?voice:''
+    const body=choices.length?paragraph(tip)+group(...choices.slice(0,shown))+advice:advice+paragraph(tip)
+    return header+details+body+more+extra+problemFollowup(s)+estimate+guidePages(s,win,goal)
   })
 }
 
@@ -764,9 +767,11 @@ function goalHelp(arg='') {
   if(arg.startsWith('site-')) return tr('Zeigt Rendite und Kaufpreise dieses Werks. Du kaufst noch keine Anteile.')
 
   // The star explains the benefit and the same first action that its window offers.
-  return guideAdvice(state,nextGuideGoal(state),(icon,title,tip,actions)=>{
+  return guideAdvice(state,nextGuideGoal(state),(icon,title,tip,actions,details)=>{
     const preview=document.createElement('template')
-    preview.innerHTML=actions.find(Boolean)
-    return tr(title)+' · '+tr(preview.content.textContent)+'\n'+tr(tip)
+    const first=actions.find(Boolean)
+    preview.innerHTML=first||details||''
+    const action=first?preview.content:preview.content.querySelector(dialogSteps.guide)
+    return tr(title)+(action?' · '+tr(action.textContent):'')+'\n'+tr(tip)
   })
 }
