@@ -144,24 +144,30 @@ def check_postings(page):
     ad = win.locator('.job-ad')
     assert ad.locator('div svg').count() == 3 and js('dateAt(state.month+2)') in ad.inner_text()
 
+    # Both the open menu and the translated form must fit in the viewport.
+    def check_popup(code):
+        assert popup.evaluate("""el=>{
+            const r=el.getBoundingClientRect()
+            return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
+        }"""), (code, popup.bounding_box())
+
     # Each role and the locked star have an explanation in the same popup on small screens.
     for code in ('fr', 'it', 'es', 'ja', 'zh', 'en', 'de'):
         page.set_viewport_size({'width': 320, 'height': 568})
         js('code=>{languageChoice=code;updateLanguage()}', code)
         trigger.tap()
+        check_popup(code)
         assert ('Ausschreibungen' in win.inner_text()) == (code == 'de'), code
         assert ('Mindesterfahrung' in popup.inner_text()) == (code == 'de'), code
         assert popup.evaluate("""el=>[...el.querySelectorAll('button')].every(b=>buttonHelp(b))"""), code
         assert popup.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
         popup.locator('[data-action=jobMenu]').tap()
+        check_popup(code)
         assert popup.locator('[data-action="jobChoice:Transport"]').is_disabled()
         assert choices.evaluate_all('rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)'), code
         popup.locator('[data-action="jobChoice:Instandhaltung"]').tap()
         assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
-        assert popup.evaluate("""el=>{
-            const r=el.getBoundingClientRect()
-            return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth
-        }"""), (code, popup.bounding_box())
+        check_popup(code)
         page.keyboard.press('Escape')
 
     # In landscape neither side of the heading alone has enough vertical space.

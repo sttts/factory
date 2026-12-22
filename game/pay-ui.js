@@ -244,8 +244,11 @@ function refreshJobDraft(win) {
   }
   const rect=trigger.getBoundingClientRect()
   const above=rect.top-18,below=innerHeight-rect.bottom-18
-  const sideways=Math.max(above,below)<248
-  const up=!sideways&&below<248&&above>below
+
+  // Translated job names and wages can wrap onto another line.
+  const height=Math.ceil(popup.getBoundingClientRect().height)
+  const sideways=Math.max(above,below)<height
+  const up=!sideways&&below<height&&above>below
   popup.classList.toggle('job-up',up)
   popup.classList.toggle('job-side',sideways)
   popup.style.right=Math.max(6,Math.min(innerWidth-270,innerWidth-(sideways?rect.left-10:rect.right+5)))+'px'
