@@ -287,6 +287,9 @@ function workshopRoutePlan(s,{stage,root}=workshopLimit(s)) {
   if(tile&&editRemodel(plan,{kind:'remove',target:tile})) return
   if(editRemodel(plan,{kind:'move',target:plan.draft.fittings[1],x:6,y:5})||
     editRemodel(plan,{kind:'move',target:stockArea(plan.draft),x:8,y:3})) return
+
+  // Keep each connected belt in reach, including one still being installed.
+  if(s.objects.some(o=>o.type==='conveyor'&&servesProcess(s,o)&&!servesProcess(plan.draft,o))) return
   const quote=reviewRemodel(plan)
   if(quote.issue||bankAmount(s.money-quote.cost)<investmentReserve(s)) return
 

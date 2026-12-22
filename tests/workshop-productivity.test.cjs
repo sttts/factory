@@ -370,3 +370,35 @@ test('a route suggestion respects reserve, actual obstructions, measured backlog
   `)
   assert.deepEqual([...rows],[false,false,false,true,false,true,false,false])
 })
+
+test('east-gate plans keep active and unfinished conveyors within reach after the move and reload',()=>{
+  const results=run(`
+    const rows=[]
+    for(const id of [0,1]) for(const delay of [0,25]) for(const [x,y] of [[6,8],[7,8],[8,8],[9,7]]) {
+      let s=startShift(null,id,112350)
+      arrangeWorkshop(s,1)
+      s.money=1000
+      sharedBreaks(s,false)
+      buildDoor(s,6)
+      grantTechnology(s,9)
+      if(!addBuilding(s,footprint('conveyor',x,y,0),undefined,delay)) throw Error('Belt '+[x,y])
+      for(let i=0;i<20*secondsPerDay/step;i++) {
+        tick(s,step/secondsPerDay)
+        if(i%60) continue
+        const suggestion=workshopRoutePlan(s)
+        if(!suggestion) continue
+        if(y===8) throw Error('Disconnected belt '+[id,x,y,delay])
+
+        // The belt at (9,7) stays in range. Do not suppress a useful move.
+        const before=conveyorRate(s)
+        if(!orderRemodel(s,suggestion.plan)) throw Error('Confirmation failed')
+        s=deserialize(serialize(s))
+        for(let j=0;j<30*secondsPerDay/step;j++) tick(s,step/secondsPerDay)
+        rows.push([id,before,conveyorRate(s)])
+        break
+      }
+    }
+    rows
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[[0,1.3,1.3],[0,1,1.3],[1,1.3,1.3],[1,1,1.3]])
+})
