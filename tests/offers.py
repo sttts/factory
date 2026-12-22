@@ -591,6 +591,17 @@ def check_deal_diagrams(page):
     assert 'Wartung nötig' not in bubble.inner_text()
     assert bubble.locator('.task-flow canvas').evaluate_all("""nodes=>nodes.length===4&&nodes.every(c=>
         c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean))""")
+
+    # A running machine can show wear before the next automatic service, without calling for action.
+    tile = page.locator('[data-deal=production]')
+    assert 'Wartung nötig' in tile.inner_text()
+    js("Object.assign(state.presses[1],{health:22,auto:true});updateUI(true)")
+    assert 'Wartung < 20 %' in tile.inner_text() and tile.get_attribute('data-sign') == 'gear'
+    assert tile.locator('small').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    bubble.get_by_text('Wartung · Automatik an').wait_for()
+    assert bubble.locator('.task-mode').inner_text() == 'Wartung · Automatik an'
+    js("state.money=11;updateUI(true)")
+    assert 'Wartung nötig' in tile.inner_text()
     page.mouse.move(5, 5)
 
     # The same twelve shipped cans count towards two different targets and deadlines.

@@ -36,6 +36,45 @@ test('a worn limiting drive reports through the office and measures downtime on 
   assert.deepEqual([...result],[true,false,false,true,true,0,0,false])
 })
 
+test('a worn saw shows the funded routine without asking the owner to service it early',()=>{
+  const result=model(`
+    let s=startShift(null,9,112350)
+    arrangeWorkshop(s,1)
+    startRoutines(s,true)
+    for(let i=0;i<2000;i++) tick(s,step/secondsPerDay,true)
+    s.purchase=null
+    s.stock[9]=120
+    s.feeder.qty=10
+    Object.assign(s.presses[0],{health:22,speed:.5,state:'Läuft'})
+    s=deserialize(serialize(s))
+    const saw=s.presses[0]
+    const risk=()=>productionDiagnosis(s).ranked.find(r=>r.target===saw)
+    const visit=()=>preventiveDrive(s,productionDiagnosis(s))===saw
+    const before=[risk().level,risk().reason,visit()]
+
+    // Both the quality inspector and the owner can require an earlier stop.
+    s.checks.push({authority:'Qualitätsaudit',due:s.month+1})
+    const audit=risk().reason
+    s.checks=[]
+    setLocalCare(s,saw,false)
+    const manual=[risk().reason,visit()]
+    setLocalCare(s,saw,true)
+    s.money=SERVICE_COST-1
+    const broke=risk().reason
+    saw.health=0
+    const fault=risk().kind
+
+    // A mechanic only speeds up the work. The routine can start without one.
+    s.money=SERVICE_COST
+    saw.health=19.99
+    s.nextCheck=0
+    tick(s)
+    ;[...before,audit,...manual,broke,fault,saw.service>0,saw.mechanic,s.money,!!risk()]
+  `)
+  assert.deepEqual([...result],['risk','Wartung < 20 %',false,'Wartung nötig','Wartung nötig',true,
+    'Wartung nötig','repair',true,undefined,0,false])
+})
+
 test('a real pack vacancy is checked against the named reserve and the whole roster a second time',()=>{
   const results=model(`
     const s=startShift()

@@ -272,6 +272,7 @@ Wartet auf Abruf|Awaiting demand|En attente de demande|In attesa di richiesta|Es
 Fach voll|Bin full|Bac plein|Vano pieno|Cajón lleno|部品箱が満杯|料箱已满
 Betriebsmittel fehlen|Insufficient funds|Fonds insuffisants|Fondi insufficienti|Faltan fondos|運転資金不足|流动资金不足
 Wartung nötig|Service needed|Entretien requis|Serve manutenzione|Revisión necesaria|要整備|需要检修
+Wartung < {0} %|Service < {0}%|Entretien < {0} %|Manut. < {0}%|Revisión < {0} %|{0}%未満で整備|低于 {0}% 维护
 `)
 
 // Additional production lines and deliveries.

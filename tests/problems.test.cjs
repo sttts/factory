@@ -115,6 +115,27 @@ test('a full shift, ordinary collection, a planned hold and an unused machine ar
   assert.deepEqual([...flags],[0,0,'risk','wear',true,0,0,true])
 })
 
+test('a second line uses its own maintenance mandate, threshold and remaining monthly budget',()=>{
+  const result=model(shop+`
+    const {line,press}=extra(0)
+    press.health=17
+    line.state='Läuft'
+    line.auto=true
+    line.threshold=10
+    const warning=()=>productionDiagnosis(s).ranked.find(r=>r.target===press)?.reason
+    const local=warning()
+    appointExecutive(s,0,'technical',2)
+    const advice=warning()
+    setMandate(s,0,'technical',2)
+    const unit=managementUnit(s,0)
+    unit.policy.budget=10
+    const blocked=warning()
+    changeLimit(s,0,'budget',1)
+    ;[local,advice,blocked,warning()]
+  `)
+  assert.deepEqual([...result],['Wartung < 10 %','Wartung nötig','Wartung nötig','Wartung < 10 %'])
+})
+
 test('traffic and the blocked doorway identify exact positions independently of a later machine move',()=>{
   const flags=model(shop+`
     s.chatting=s.cart.stopped=true
