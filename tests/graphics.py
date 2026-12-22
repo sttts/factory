@@ -84,11 +84,13 @@ def check_benches(page):
     }""")
 
     # Clicking through the gap selects the sleeper. The wooden surface still selects the bench.
-    for (x, y), panel in zip(points, ("worker", "table0")):
+    for (x, y), panel in zip(points, ("workerTalk", "table0")):
         page.mouse.click(x, y)
-        page.locator('#win-' + panel).wait_for()
-        if panel == "worker":
+        window = page.locator('#win-' + panel)
+        window.wait_for()
+        if panel == "workerTalk":
             assert page.evaluate("personIndex===3")
+            assert window.evaluate("win=>win.talkSerial===state.workers[3].serial")
         page.keyboard.press("Escape")
     page.wait_for_function("!flowFrame&&!sceneDirty")
 
