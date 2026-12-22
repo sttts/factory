@@ -339,8 +339,9 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
+    if(previous.lab) rememberLabView(previous)
   }
 
   // Restore the route or lot's map when its facilities window closes.
@@ -410,13 +411,19 @@ function openPanel(id,subject) {
   if(id==='labTree') {
     win.classList.add('lab')
     win.lab={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
+    if(previous?.lab?.id===win.lab.id) win.lab.machine=previous.lab.machine
   }
   if(id==='lab') {
+    // A research path opened from a specific table must lead back to that table.
+    const machine=inspectedMachine(state,previous)
+    if(machine&&machine!==state.cart) win.labSource=machineKey(machine)
+    else delete win.labSource
     win.upgradeGoal=subject
     if(subject!==undefined) {
       const {next}=researchPath(state,subject)
       win.lab={...labBook(next??subject),detail:true,locate:true}
     }
+    if(win.labSource&&win.lab) delete win.lab.machine
   }
   if(id==='street'&&subject) win.interview={person:subject,id:state.product}
   if(id==='reception'&&subject!=='handbook') {
@@ -633,7 +640,7 @@ function act(win,action) {
       if(o) focusLocation(win,...iso(...retrofitPoint(s,o)),1.6,240,170)
       break
     }
-    case 'labView':case 'labZoom':case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':
+    case 'labView':case 'labZoom':case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':case 'labFlow':
       labAction(win,command,arg)
       break
     case 'readTech': readTechnology(n); break

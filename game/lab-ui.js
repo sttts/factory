@@ -116,12 +116,13 @@ function labList(s,b) {
     }).join(''):empty)+'<div class="lab-pages">'+pager+'</div>'
 }
 
-function labProject(s,id) {
+function labProject(s,id,quote) {
   const {name,outcome,year,sector,product}=labIndex[id]
   const tool=product===null?'':buildables[finishType(product)][0]
   const cost=tool&&finishBudget(s,product)
+  const release=quote?'<span><b>'+(quote.missing.length?'Schaltet frei':'Freigeschaltet')+'</b> · '+quote.next+'</span>':''
   return '<div class="lab-project">'+researchSample(id)+'<div><small>'+labSectors[sector]+' · '+year+'</small>'+
-    '<strong>'+name+'</strong>'+(name===outcome?'':'<span>'+outcome+'</span>')+
+    '<strong>'+name+'</strong>'+(name===outcome||quote&&product===null?'':'<span>'+outcome+'</span>')+release+
     (tool?'<small>'+tool+(cost?' · '+mark(cost):' ✓')+'</small>':'')+'</div></div>'
 }
 function labEdge(s,from,to,forward) {
@@ -196,19 +197,92 @@ function labWorkshop(s,t) {
     (leads.length?group(...leads.map(p=>button(siteFor(p).name,'visit:'+p.id))):'')
 }
 
-function labDetail(s,b) {
+// A station's capacity and the order's expected shipments answer different questions.
+const labFlowStages={parts:'Vorfertigung',make:'feed',cart:'cart',pack:'pack'}
+function labFlowNote({machine,flow,quote:q},pick) {
+  const step=labFlowStages[pick]
+  if(step) {
+    const rates=flow?.[step]
+    if(!rates) return {parts:'Liefert Bauteile an die Fertigung.',make:'Fertigt Teile für den Packtisch.',
+      cart:'Bringt Teile zum Packtisch.',pack:'Verpackt die Ware für den Versand.'}[pick]
+    const name=step==='pack'&&!machine.lineId?'Alle Packtische':stages[step]?.name||step
+    const value=rates.before===rates.after?numberFormat.format(rates.after):
+      numberFormat.format(rates.before)+' → '+numberFormat.format(rates.after)
+    return '<span>'+name+'</span> · <span>Kapazität</span> <bdi translate="no">'+value+'</bdi> <span>Stück / Monat</span>'
+  }
+  if(!flow) return 'Keine Versandprognose'
+  const limit=q.nextBottleneck
+  if(limit==='Fertigung') return 'Die Fertigung begrenzt den Versand.'
+  if(limit==='Teilewagen') return 'Der Teilewagen begrenzt den Versand.'
+  if(limit==='Packtisch') return 'Die Verpackung begrenzt den Versand.'
+  if(limit==='Stapler') return 'Der Stapler begrenzt den Versand.'
+  return '<span>Engpass</span> · <span>'+limit+'</span>'
+}
+
+function labFlow(s,b,preview) {
+  const {quote:q,flow,product,stage,machine}=preview
+  const line=machine.lineId
+  const tools={
+    parts:machine, make:line?lineMachine(s,line):activeMachines(s).find(o=>!o.removed),
+    pack:line?lineBench(s,line):mainTables(s)[0]
+  }
+  const nodes=stage==='Vorfertigung'?['parts','make','cart','pack']:['make','cart','pack']
+  const pick=b.flow
+  const path=nodes.map(id=>{
+    const key=labFlowStages[id],name=stages[key]?.name||key
+    const target=key===stage
+    const limit=flow&&q.nextBottleneck===name
+    const o=target?machine:tools[id]
+    const tool=o?machineKey(o):id==='cart'?'cart':null
+    const art=tool?'<canvas data-tool="'+tool+'" aria-hidden="true"></canvas>':toolMark('machines')
+    const change=target?'<b>'+retrofitChange(q.rate,q.nextRate)+'</b>':''
+    const warning=limit?'<i aria-label="Engpass">!</i>':''
+    return '<button data-action="labFlow:'+id+'" aria-pressed="'+(pick===id)+'"'+(limit?' class="limit"':'')+'>'+
+      art+change+warning+'<span>'+name+'</span></button>'
+  }).join('<span aria-hidden="true">→</span>')
+  const count=flow?'<strong translate="no" class="'+(q.gain>0?'gain':'')+'">'+numberFormat.format(q.before)+' → '+
+    numberFormat.format(q.after)+'</strong> '+products[product].name:'<b>'+q.nextBottleneck+'</b>'
+  const label=flow?'<small>Versand pro Monat · geschätzt</small>':'<small>Versand</small>'
+  return '<section class="lab-flow" data-key="'+q.key+'" data-project="'+b.id+'">'+
+    labProject(s,b.id,q)+
+    '<div class="lab-flow-paper"><div class="lab-flow-head"><b>Nach dem Einbau</b><span>'+q.name+' · '+
+    stageNumbers[q.stage]+' → '+stageNumbers[q.stage+1]+'</span></div>'+
+    '<div class="lab-flow-path">'+path+'</div><div class="lab-flow-note" aria-live="polite">'+labFlowNote(preview,pick)+'</div>'+
+    '<div class="lab-flow-shipping">'+workshopTruck(s)+'<div>'+label+count+'</div></div></div>'+
+    '<div class="lab-flow-cost"><div><b>Einbau · '+mark(q.price)+'</b><small>'+retrofitTime(q)+'</small></div>'+
+    button('Zum Ausbau','inspectRetrofit:'+q.key)+'</div></section>'
+}
+
+// Draw the next stage on the intended machine only. All other equipment stays as built.
+function paintLabFlow(s,host) {
+  for(const canvas of host.querySelectorAll('canvas[data-tool]')) {
+    const key=canvas.dataset.tool
+    const machine=key==='cart'?s.cart:machineByKey(s,key)
+    if(key===host.dataset.key) retrofitPreview(canvas,s,machine,(machine.retrofit?.stage||1)+1)
+    else stationPortrait(canvas,s,machine)
+  }
+  paintBusinessArt(host)
+}
+
+function labDetail(s,b,source) {
   const t=labIndex[b.id],id=t.id
   const issue=techIssue(s,id)
   const cost=researchQuote(s,id).cost
   const price=issue?researchTerms(s,id):'<span>'+t.name+'</span> · Erforschen · '+mark(cost)+' · '+labDuration(s,id)+' Mon.'
   const start='<button class="press-pick" data-action="research:'+id+'" '+(issue?'disabled':'')+'>'+price+'</button>'
   const blocked=issue&&!hasTech(s,id)&&!waitForStandard(s,id)&&s.research?.id!==id
-  const spending=issue?0:workshopProject(s,id).cost
+
+  // Keep the original machine through changes of shift and use its actual installation price.
+  const from=source&&machineByKey(s,source)
+  if(from&&retrofitPath(s,from).some(part=>part.requirements.includes(id))) b.machine=source
+  const preview=researchRetrofitPreview(s,id,b.machine)
+  if(preview) b.machine=preview.quote.key
+  const spending=issue?0:preview?cost+preview.quote.price:workshopProject(s,id).cost
   const prompt=blocked?'<small>'+issue+'</small>':issue?'':row('Kasse danach',unitMark(s.money-cost))+
     investmentWarning(s,Math.max(cost,spending),spending>cost)
   const forecast=researchOutlook(s,id)
   return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
-    labProject(s,id)+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
+    (preview?labFlow(s,b,preview):labProject(s,id))+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
     labRetrofitUses(s,id)+labConnections(s,t)+'<hr>'+labWorkshop(s,t)
 }
 function labIntro(s,b) {
@@ -223,6 +297,14 @@ function labIntro(s,b) {
 
 function defaultLabProject(s) {
   return s.research?.id??s.researchGoal??guideResearch(s)
+}
+
+// On a narrow desk, opening a machine can temporarily collapse both inner scrollports.
+function rememberLabView(win) {
+  const sheet=win.querySelector('.lab-sheet'),stack=win.querySelector('.lab-stack')
+  if(!sheet||!stack) return
+  const focus=win.querySelector('button:focus-visible')
+  win.lab.restore={sheet:sheet.scrollTop,stack:stack.scrollTop,focus:focus?.dataset.action}
 }
 
 // Keep the search and both scroll positions stable while hands are typing or the simulation is ticking.
@@ -257,6 +339,8 @@ function refreshLab(win,s,route) {
     translateTree(target)
     for(const f of target.querySelectorAll('details[data-fold]')) f.open=folds.includes(f.dataset.fold)
     if(target.querySelector('[data-plan] canvas')) drawBuildSamples(target,s)
+    const preview=target.querySelector('.lab-flow')
+    if(preview) paintLabFlow(s,preview)
     target.scrollTop=saved
     target.fragment=text
   }
@@ -270,7 +354,13 @@ function refreshLab(win,s,route) {
     update('.lab-modes',labViewControls(b))
     refreshLabMap(s,b,content.querySelector('.lab-stack'))
   }
-  update('.lab-sheet',labDetail(s,b))
+  update('.lab-sheet',labDetail(s,b,win.labSource))
+  if(b.restore&&win===panels.lastElementChild) {
+    content.querySelector('.lab-sheet').scrollTop=b.restore.sheet
+    content.querySelector('.lab-stack').scrollTop=b.restore.stack
+    if(b.restore.focus) content.querySelector('[data-action="'+b.restore.focus+'"]')?.focus({preventScroll:true})
+    delete b.restore
+  }
   if(focus&&!content.contains(document.activeElement)) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
 }
 
@@ -297,10 +387,16 @@ function labAction(win,command,arg) {
   }
   if(command==='labPick') {
     if(!b.detail) b.beforePick=content.scrollTop
+    if(b.id!==+arg) {
+      delete b.flow
+      delete b.machine
+    }
     b.id=+arg
     if(win.upgradeGoal!==undefined&&!researchPath(state,win.upgradeGoal).steps.includes(b.id)) delete win.upgradeGoal
     b.detail=true
     b.locate=!b.list||labMatches(state,b,labIndex[b.id])
+  } else if(command==='labFlow') {
+    b.flow=b.flow===arg?null:arg
   } else if(command==='labList') b.detail=false
   else if(command==='labPage') b.page+=Number(arg)
   else if(command==='labClear') Object.assign(b,labBook(b.id),{detail:false})
