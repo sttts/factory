@@ -337,7 +337,7 @@ function outputAdvice(s) {
   if(upgrade) {
     const {q,machine}=upgrade
     return {picture:picture+row('<b>'+q.next+'</b>',mark(q.price)),machine,tip:outputEstimate(q),
-      actions:[button(q.name+' öffnen','inspectRetrofit:'+q.key),issues]}
+      actions:[upgradeLink(q),issues]}
   }
   if(stage==='cart') {
     const drivers=lineDrivers(s)
@@ -529,11 +529,53 @@ function projectAdvice(s,plan) {
   return {picture,tip,actions,remark,face:saving?'brow':'proud'}
 }
 
+// Translate the numbered station first so that “open” applies to the whole name.
+function upgradeLink(q,short=false) {
+  return button(short?q.name:tr('{0} öffnen').replace('{0}',tr(q.name)),'inspectRetrofit:'+q.key)
+}
+
+// Show the line's shipment estimate, not the speed of the motor on its own.
+function modernizationChoice(s,plan,{product,current,alternative,funds}) {
+  const preferred=alternative||plan
+  const gap=bankAmount(preferred.cost-funds)
+  const study=plan.research||preferred.research
+  const ship='<div class="upgrade-ship">'+workshopTruck(s)+'<div><b>Versand pro Monat</b><small>'+
+    products[product].name+' · geschätzt</small></div><div><small>Bisher</small><b>'+retrofitUnits(current.before)+'</b></div></div>'
+  const choice=({machine,part,quote:q,research},label)=>{
+    const partArt='<div class="upgrade-parts"><canvas aria-hidden="true" data-goal-machine="'+q.key+'"></canvas>'+
+      partSample(s,machine,part)+'</div>'
+    const cost=(research?'<span>Forschung · '+bankMark(research)+'</span>':'')+
+      '<span>'+(study?'Einbau · ':'')+bankMark(q.price)+'</span>'
+    const change=q.gain?'+'+retrofitUnits(q.gain)+' pro Monat':'kein Zuwachs'
+    return '<div>'+(label?'<small>'+label+'</small>':'')+'<b>'+q.name+'</b>'+partArt+'<span>'+q.next+'</span>'+
+      '<b>'+cost+'</b><strong class="'+(q.gain?'gain':'flat')+'">'+retrofitUnits(q.after)+'<small>'+change+'</small></strong></div>'
+  }
+  const options=choice({...plan,quote:current},alternative?'Vorgemerkt':'')+(alternative?choice(alternative,'Alternative'):'')
+  const controls=upgradeLink(current,!!alternative)+(alternative?upgradeLink(alternative.quote,true):'')+
+    (gap>0?link('Zahlungskalender','cash'):'')
+  const picture=ship+'<div class="upgrade-options">'+options+'</div><div class="group upgrade-links">'+controls+'</div>'
+
+  // The target stays pinned even when another installation is more useful.
+  const name=preferred.quote.name
+  const lids=plan.machine.type==='bench'&&alternative?.machine.kind==='dieLid'
+  const remark=gap>0?'Für den Ausbau von »'+name+'« fehlen mit Rücklage noch '+bankMark(gap)+'. Prüfen Sie die nächste Zahlung.':
+    preferred.research?'Öffnen Sie unter »'+name+'« den Forschungsweg für »'+techniques[preferred.tech][0]+'«.':
+    lids?'Der Packtisch wartet auf Deckel. Ein schnellerer Tisch hilft da wenig. Schauen Sie sich die Deckelpresse an.':
+    alternative?'Mehr Ware auf dem Lkw? Dann prüfen Sie zuerst den Ausbau von '+name+'.':
+    !current.gain?'Der Motor dreht schneller. Der Lkw fährt mit derselben Ladung. Prüfen Sie den Engpass »'+current.nextBottleneck+'«.':
+    plan.machine.type==='bench'&&current.improved.cart>current.capacity.cart?'Der Wagen kann die Teile schneller abladen. Dann schafft es auch mehr Ware zum Lkw.':
+      'Jetzt kommt das zusätzliche Tempo auch am Lkw an.'
+  return {picture,actions:[],tip:'Jede modernisierte Maschine zählt ab dem ersten guten Stück.',remark,
+    face:gap>0?'worry':alternative||!current.gain?'brow':'proud'}
+}
+
 function modernizationAdvice(s,plan) {
   const {machine,part,quote,phase,tech,cost}=plan
   if(!machine||!part) return {picture:chapterArt(1),actions:[link('Maschinen aufrüsten','labMachines')],
     tip:phase==='done'?'Das erste gute Teil ist fertig.':'Prüfe, welche Maschine du als Nächstes ausbauen kannst.'}
-  const actions=[button(quote.name+' öffnen','inspectRetrofit:'+quote.key)]
+  const forecast=modernizationForecast(s,plan)
+  if(forecast) return modernizationChoice(s,plan,forecast)
+  const actions=[upgradeLink(quote)]
   const installed=phase==='trial'||phase==='done',building=phase==='building'
   const machineView='<canvas aria-hidden="true" data-goal-machine="'+quote.key+'"></canvas>'
   const newPart=installed||building?'':'<span>'+partSample(s,machine,part)+'</span>'

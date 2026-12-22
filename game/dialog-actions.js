@@ -101,7 +101,7 @@ const dialogSteps={
   tender:'.tender-next button',
   lost:'[data-action="readVerdict"], .inside-page + .group [data-action="reset"]',
   career:'.goal-card[aria-current] [data-action=goalOpen]:last-child',
-  guide:'.goal-select [data-action^="ambition:"], .guide-head ~ p + .group > button:first-child',
+  guide:'.goal-select [data-action^="ambition:"], .upgrade-links button:last-child, .guide-head ~ p + .group > button:first-child',
   product:'.offer-slip.picked .bid-body > .group :is([data-intent=accept],[data-action^="reviewTerms:"],[data-action^="prepare:"]:only-child,.unprofitable [data-action^="prepare:"])',
   prepare:'.proposal-next button:enabled',
   visit:'[data-action="appointment:resume"]',

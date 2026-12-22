@@ -9,19 +9,19 @@
 
 /* The routine list links to ordinary controls. A tick records a live setting, never an action on this card. */
 .independence[data-step=routines] { gap:0; padding-block:4px }
-.content .independence button[data-action] {
+.content .independence[data-step=routines] button[data-action] {
   display:flex; text-align:left; justify-content:space-between; gap:6px; min-height:51px; padding:5px 0;
   background:none; border:0; border-radius:0; box-shadow:none; font-size:clamp(14px,5cqi,15px)
 }
-.content .independence button[data-action]+button { border-top:1px dashed #cda769 }
-.content .independence button[data-action]:is(:hover,:focus-visible) { background:#e4f2f6 }
-.independence button::after { content:"›"; font:800 21px/1 system-ui }
-.independence button img { width:clamp(34px,13cqi,43px); height:42px; object-fit:contain; flex:none }
-.independence button>span { flex:1; min-width:0 }
-.independence button small { display:block; font-size:clamp(12px,4cqi,13px); color:#714a2b; font-weight:400 }
-.independence button :is(strong,b) { max-width:42%; font-size:clamp(13px,4.5cqi,14px); text-align:right }
-.independence button strong { display:flex; align-items:center; gap:4px }
-.independence button i {
+.content .independence[data-step=routines] button[data-action]+button { border-top:1px dashed #cda769 }
+.content .independence[data-step=routines] button[data-action]:is(:hover,:focus-visible) { background:#e4f2f6 }
+.independence[data-step=routines] button::after { content:"›"; font:800 21px/1 system-ui }
+.independence[data-step=routines] button img { width:clamp(34px,13cqi,43px); height:42px; object-fit:contain; flex:none }
+.independence[data-step=routines] button>span { flex:1; min-width:0 }
+.independence[data-step=routines] button small { display:block; font-size:clamp(12px,4cqi,13px); color:#714a2b; font-weight:400 }
+.independence[data-step=routines] button :is(strong,b) { max-width:42%; font-size:clamp(13px,4.5cqi,14px); text-align:right }
+.independence[data-step=routines] button strong { display:flex; align-items:center; gap:4px }
+.independence[data-step=routines] button i {
   flex:none; width:18px; border-radius:50%; text-align:center; font:800 13px/18px system-ui; background:#157452; color:white
 }
 
@@ -60,6 +60,49 @@
 .reserve-fund i:last-child,.independence .meter i { background:linear-gradient(#5dc6af,#12866f) }
 .independence .meter { margin:0 }
 
+/* Keep each machine, extra cost, shipment gain and destination in the same column. */
+.window.guide .guide-head[data-goal=modernize] .goal-score { max-width:44% }
+.independence:has(.upgrade-ship) { padding:0; gap:0 }
+.upgrade-ship {
+  display:flex; align-items:center; gap:8px; padding:6px 9px; color:#fff9de; background:#103a4b;
+  border-radius:7px 7px 0 0; font-size:clamp(14px,4.4cqi,16px)
+}
+.upgrade-ship canvas { width:15%; flex:none }
+.upgrade-ship div:last-child { margin-left:auto; text-align:right }
+.upgrade-ship div:last-child b { font-size:19px }
+.upgrade-ship small { display:block }
+.upgrade-options,.window.guide .content .upgrade-links {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; text-align:center
+}
+.upgrade-options>div {
+  display:grid; grid-row:span 6; grid-template-rows:subgrid; align-items:center; row-gap:2px;
+  padding:7px 4px; font-size:clamp(13px,4.3cqi,15px)
+}
+.upgrade-options>div+div { border-left:1px solid #bf985c }
+.upgrade-options>div>small { color:#70421e; font-weight:bold }
+.upgrade-options b span,.upgrade-options strong small { display:block }
+.upgrade-options strong { display:block; font-size:18px }
+.upgrade-options strong.flat { color:#8d3c13 }
+.upgrade-parts { position:relative; width:min(100%,115px); margin:auto }
+.upgrade-parts canvas:first-child { width:78%; display:block }
+.upgrade-parts canvas:last-child { position:absolute; width:45%; top:1px; right:0 }
+.upgrade-options>div:only-child {
+  grid-column:1/-1; grid-row:auto; grid-template-columns:38% 1fr; grid-template-rows:auto;
+  padding:8px; text-align:left; column-gap:8px
+}
+.upgrade-options>div:only-child .upgrade-parts { grid-column:1; grid-row:1/5 }
+.upgrade-options>div:only-child b span { display:inline-block; margin-right:6px }
+.window.guide .content .upgrade-links { padding:2px 8px; gap:9px }
+.window.guide .upgrade-links button { min-width:0; padding-inline:4px; font-size:clamp(13px,4.3cqi,15px) }
+.upgrade-links button:only-child,.upgrade-links [data-action="panel:cash"] { grid-column:1/-1 }
+.independence:has(.upgrade-ship)~p:first-of-type { display:flex; align-items:baseline; gap:7px; font-size:14px }
+.independence:has(.upgrade-ship)~p:first-of-type::before {
+  content:""; flex:none; width:12px; height:12px; border:1.5px solid #a46818; border-radius:50%
+}
+@media (pointer:coarse) {
+  .window.guide .content .upgrade-links button,.window.guide .independence+p+.group button { min-height:44px }
+}
+
 /* Keep the component separate until the on-machine animation takes over. */
 .goal-retrofit { display:grid; grid-template-columns:1.13fr 1fr; gap:6px; align-items:center; font-size:14px }
 .goal-retrofit>div:first-child { position:relative }
@@ -71,9 +114,6 @@
 .goal-retrofit>div+div>b:first-child { font-size:16px }
 .installed-stage { color:#164466; background:#d9ecf4; border-radius:5px; padding:3px 6px; font-weight:bold }
 .goal-retrofit .meter { width:100% }
-@media (pointer:coarse) {
-  .window.guide .independence+p+.group button { min-height:44px }
-}
 
 /* The middle portrait can cover either machine. Keep each name attached to its own station. */
 .cover-crew {

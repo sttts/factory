@@ -281,3 +281,51 @@ test('a saved production proof must match its physical machine and installed sta
   `)
   assert.deepEqual([...flags],[true,true,true])
 })
+
+test('the goal keeps its table and compares eligible upgrades at the same shipping rate as the lab',()=>{
+  const results=model(workshop+`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.month=17
+    s.time=s.month*MONTH
+    s.nextIncident+=17
+    s.money=850
+    s.stock[0]=200
+    s.purchase=null
+    s.feeder.qty=15
+    s.job.due=26
+    grantTechnology(s,9)
+    noteAchievement(s,'chapter1')
+    chooseAmbition(s,'modernize')
+    const view=s=>{
+      const before=serialize(s)
+      const plan=modernizationPlan(s),v=modernizationForecast(s,plan)
+      if(before!==serialize(s)||s.guideTarget.machine!=='f1') throw Error('Changed the pinned subject')
+      if(!v) return 'no estimate'
+      const {current,alternative}=v
+      for(const q of [current,alternative?.quote].filter(Boolean)) {
+        const lab=researchRetrofitPreview(s,q.tech,q.key).quote
+        if(q.before!==current.before||q.after!==lab.after||q.gain!==lab.gain) throw Error('Different forecast')
+      }
+      return [v.product,current.before,current.after,alternative?.quote.key,alternative?.quote.after,
+        alternative?.phase,alternative?.cost].join()
+    }
+    const single=view(s)
+    Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+    hire(s,0)
+    const study=view(resume(s))
+    grantTechnology(s,1)
+    const installed=view(resume(s))
+    const blocked=view({...s,incident:{kind:'Stromausfall'}})
+    const limited=view({...s,job:{...s.job,qty:10}})
+
+    // Following the alternative must be sufficient. Navigation alone cannot grant the award.
+    const option=modernizationForecast(s,modernizationPlan(s)).alternative
+    fit(s,option.machine)
+    const trial=modernizationPlan(s)
+    for(let i=0;i<800&&!careerDone(s,'modernize');i++) tick(s,.1,false)
+    ;[single,study,installed,blocked,limited,trial.phase,s.achievements.modernize.machine]
+  `)
+  assert.deepEqual([...results],['0,24.1,25.4,,,,','0,33.9,33.9,a2,36.6,research,114',
+    '0,33.9,33.9,a2,36.6,ready,24','no estimate','0,10,10,,,,','trial','a2'])
+})
