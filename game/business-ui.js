@@ -1167,6 +1167,8 @@ function beginOrderMove(e) {
     target?.removeAttribute('data-drop')
     source.classList.remove('moving')
     if(grip.dragged&&game===state) {
+      // A completed drag has no pending tap. Release the panel before redrawing the new order.
+      if(pressedPanel===grip.closest('.window')) pressedPanel=null
       updateUI(true)
       if(grip.isConnected) grip.scrollIntoView({block:'nearest'})
     }

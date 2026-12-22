@@ -525,6 +525,7 @@ def check(engine):
                     touch('touchMove', [(a['x'] + 16, a['y'] + 30 + (b['y'] - a['y']) * step / 5)])
                 touch(end, [])
                 assert js('state.orderQueue.indexOf(window.originalQueue[0])') == index
+                assert grips.nth(index).evaluate("g=>g.closest('article').entry.order===originalQueue[0]")
                 assert not page.locator('#orderRows .order-detail:visible').count()
 
             # The first tap must open the moved lot exactly once. A tap on its grip still closes it.
