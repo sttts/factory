@@ -116,3 +116,58 @@ test('a second handler uses the same inlet and cannot unload through a full buff
   `)
   assert.deepEqual([...result],[true,0,true,0])
 })
+
+test('removing a conveyor cannot mix eleven earlier packs with the final pack of the outgoing lot',()=>{
+  const results=model(`
+    let s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    s.autoOrder=false
+    s.money=8000
+    s.stock[0]+=80
+    grantTechnology(s,9)
+    const advance=until=>{
+      for(let i=0;i<180*secondsPerDay/step;i++) {
+        if(until()) return
+        tick(s,step/secondsPerDay,true)
+      }
+      throw Error('Timed out')
+    }
+    advance(()=>loadedMain(s)+s.packed+s.lift.load>=7)
+    if(!addBuilding(s,remedySite(s,'conveyor','pack',[9,7]).cells[0])) throw Error('Belt')
+    selectOrder(s,{...marketLot(s,0),qty:24,routeLine:0})
+    advance(()=>s.runout)
+    const old=s.runout.sample,qty=loadedMain(s)+s.packed+s.lift.load
+    const saved=serialize(s)
+    const rows=[]
+    for(const reload of [false,true]) {
+      if(reload) s=deserialize(saved)
+      sellBuilding(s,s.objects.find(o=>o.type==='conveyor'))
+      if(reload) s=deserialize(serialize(s))
+      const gone=!s.runout.sample
+      advance(()=>loadedMain(s)+s.packed+s.lift.load===120)
+      rows.push([old.qty,qty,gone,!s.rates[0],s.previousRates[0].length>0,s.runout.sample?.qty])
+    }
+    rows
+  `)
+  for(const row of results) assert.deepEqual([...row],[108,119,true,true,true,120])
+})
+
+test('resetting the pace preserves independent lines and separates transport teams by product',()=>{
+  const results=model(`
+    const s=startShift()
+    s.floorLog={rates:{1:{current:3},2:{current:4}}}
+    s.runout={product:1,sample:{time:1,qty:12}}
+    s.job.sample={time:2,qty:0}
+    s.rates={0:[35]}
+    s.cart.teams={1:'retired'}
+    resetThroughput(s,{lineId:1})
+    if(!s.runout.sample||!s.job.sample||!s.rates[0]) throw Error('Cleared the main line')
+    updateTransportTeams(s)
+    const result=[!s.runout.sample,!!s.job.sample,s.rates[0]?.[0]]
+    resetThroughput(s,s.fittings[1])
+    ;[...result,!s.job.sample,s.floorLog.rates[1].current,s.floorLog.rates[2].current]
+  `)
+  assert.deepEqual([...results],[true,true,35,true,0,4])
+})

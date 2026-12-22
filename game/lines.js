@@ -177,16 +177,10 @@ function driverIds(s,id,product) {
 }
 function updateTransportTeams(s) {
   const teams=s.cart.teams??={}
-  for(const key of new Set([...Object.keys(s.rates||{}),String(s.product)])) {
-    const next=driverIds(s,0,+key)
-    if(teams[key]!==undefined&&teams[key]!==next) {
-      if(s.rates?.[key]) {
-        ;(s.previousRates??={})[key]=s.rates[key]
-        delete s.rates[key]
-      }
-      if(s.job?.product===+key) delete s.job.sample
-    }
-    teams[key]=next
+  for(const id of measuredProducts(s)) {
+    const next=driverIds(s,0,id)
+    if(teams[id]!==undefined&&teams[id]!==next) resetProductPace(s,id)
+    teams[id]=next
   }
 
   // Side lines retain their history for display. Only new observations count for forecasts.

@@ -15,6 +15,21 @@ function recordThroughput(s) {
   j.sample={time:s.time,qty:made}
 }
 
+// A new lot can be in production while the outgoing lot is still being measured at packing.
+function measuredProducts(s) {
+  const ids=new Set(Object.keys(s.rates||{}).map(Number))
+  ids.add(s.product)
+  if(s.runout) ids.add(s.runout.product)
+  return ids
+}
+function resetProductPace(s,id) {
+  if(s.job?.product===id) delete s.job.sample
+  if(s.runout?.product===id) delete s.runout.sample
+  if(!s.rates?.[id]) return
+  ;(s.previousRates??={})[id]=s.rates[id]
+  delete s.rates[id]
+}
+
 // Do not splice a run on the old drive into the first twelve pieces on the new one.
 function resetThroughput(s,o) {
   if(o.lineId) {
@@ -22,12 +37,7 @@ function resetThroughput(s,o) {
     if(row) row.current=0
     return
   }
-  if(s.job&&feedsMainLine(s,o,s.job.product)) delete s.job.sample
-  for(const key of Object.keys(s.rates||{})) {
-    if(!feedsMainLine(s,o,+key)) continue
-    ;(s.previousRates??={})[key]=s.rates[key]
-    delete s.rates[key]
-  }
+  for(const id of measuredProducts(s)) if(feedsMainLine(s,o,id)) resetProductPace(s,id)
 }
 
 function setDriveSpeed(s,drive,speed) {
