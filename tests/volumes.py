@@ -181,7 +181,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('!state.purchase') and js('state.money') == opening
     cost = js('blankCost(state,0,12)')
     assert '12 × Weißblech' in action('buy:12').inner_text()
-    assert str(cost)+' M' in action('buy:12').inner_text()
+    assert str(cost)+'\u00a0M' in action('buy:12').inner_text()
     action('buy:12').tap()
     assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [0, 2, 12, opening-cost]
     assert not market.locator('[data-action^="buy:"]').count()

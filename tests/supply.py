@@ -4,7 +4,7 @@ import re
 import sys
 
 from playwright.sync_api import sync_playwright
-from founding import found_company
+from founding import found_company, press
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -302,6 +302,8 @@ def check(engine):
 
         check_follow_up(page, False)
         check_materials(page, False)
+        check_reserve(page, False)
+        assert not errors, errors[:2]
 
         # Mouse and touch need separate browser contexts in Firefox.
         page.close()
@@ -359,6 +361,8 @@ def check(engine):
         check_follow_up(page, True)
         check_buyer_call(page)
         check_materials(page, True)
+        page.set_viewport_size({'width': 320, 'height': 650})
+        check_reserve(page, True)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
 
@@ -457,6 +461,65 @@ def check_materials(page, touch):
     buy.tap() if touch else buy.click()
     assert js('state.money') < balance and js('state.purchase.product===9&&state.purchase.qty===60')
     assert menu.is_visible()
+
+
+def check_reserve(page, touch):
+    # The next invoice protects wages, power and one repair. A manual order may still spend the cash.
+    js = page.evaluate
+    js("""()=>{
+        closeDealMenu()
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        Object.assign(s,{money:31,purchase:null,autoBuy:true,autoOrder:false})
+        s.guidance={...newGuidance(),level:3}
+        s.accounts=[{month:1,name:'Kaufhaus Soll & Haben',amount:185,product:0}]
+        s.materials[0]=1.32
+        s.skills.push(1)
+        checkSupplies(s)
+        updateUI(true)
+    }""")
+    menu = page.locator('#supplierMenu')
+    market = page.locator('#win-market')
+    cash = page.locator('#win-cash')
+
+    def click(target):
+        press(target, touch=touch)
+
+    click(page.locator('[data-deal=purchase]'))
+    note = menu.locator('.supply-hold')
+    before = note.inner_text()
+    assert 'Automatik an' in menu.inner_text() and 'manuell bestellen' in menu.inner_text()
+    assert all(t in before.replace('\u00a0', ' ') for t in ('Kasse 31 M', '1 Blech 2 M', '185 M', 'Rücklage 33 M'))
+    assert note.locator('b').inner_text() == '4\u00a0M'
+    click(menu.locator('#supplyProduct'))
+    click(menu.locator('#supplyChoices [value="1"]'))
+    assert note.count() == 0
+    click(menu.locator('#supplyProduct'))
+    click(menu.locator('#supplyChoices [value="0"]'))
+    click(note.locator('button'))
+    assert menu.is_hidden() and cash.is_visible()
+    click(cash.locator('[data-action=close]'))
+    assert note.is_visible() and note.inner_text() == before and js('supplierMenu.product===0')
+
+    # Open the same explanation in Purchasing and return with the comparison still expanded.
+    click(menu.locator('[data-supply=market]'))
+    note = market.locator('.supply-hold')
+    assert note.inner_text() == before and 'Manuell bestellen' in market.inner_text()
+    assert market.locator('.supply-trail').inner_text() == 'Unterwegs 0 ➜ Lager 0 ➜ Maschinen 0'
+    click(market.locator('[data-fold=vendors] summary'))
+    click(note.locator('button'))
+    click(cash.locator('[data-action=close]'))
+    assert market.locator('[data-fold=vendors][open]').is_visible()
+    for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
+        js("code=>{setLanguage(code);updateUI(true)}", lang)
+        assert ('Mit Rücklage' in note.inner_text()) == (lang == 'de')
+        assert market.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
+    assert js('state.money===31&&!state.purchase&&state.autoBuy')
+    click(market.locator('.supply-action [data-action="buy:23"]'))
+    assert js('state.money===0&&state.purchase.qty===23&&!state.purchase.automatic&&state.autoBuy')
+    assert not note.count()
 
 
 def check_follow_up(page, touch):

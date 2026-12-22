@@ -75,7 +75,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .desk-focus small.loss,#supplyTiming.loss { color:#a62718 }
 .vendor-options { display:grid; gap:4px }
 .vendor-options button { justify-content:space-between; gap:5px }
-.vendor-options b { white-space:nowrap; font-size:13px }
+.vendor-options b { font-size:13px; text-align:right; text-wrap:balance }
 .staff-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin-block:7px }
 .desk-focus.staff-warning { border-left-color:#b55716; background:#fff0d5 }
 

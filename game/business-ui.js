@@ -247,7 +247,7 @@ function supplyDiagram(s,item,host,detail=false) {
   const locations=stockLocations(s,stock)
   const {yard,unloading,moving,machines,substitutes,inbound}=locations
   const stored=yard+unloading+substitutes
-  const mode=host===helpBubble?buyingStatus(s).label:''
+  const mode=host===helpBubble||!s.guidance?.buyingIntroduced?buyingStatus(s).label:''
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
@@ -1028,6 +1028,8 @@ function closeDealMenu(restore=false) {
 function showSupplierMenu(material) {
   const menu=supplierMenu
   if(floorPlan||state.lost) return
+  const calendar=$('#win-cash')
+  if(calendar) delete calendar.fromSupplier
   if(activeMenu===menu) {
     if(material==null||material===menu.product) return closeDealMenu()
     toggleMaterials(false)
@@ -1421,6 +1423,24 @@ function refreshOrders(win,s) {
   }
 }
 
+// The compact supplier popup sits outside the window stack. Keep its place for the calendar.
+function supplierCalendar() {
+  const menu=supplierMenu,scroll=menu.querySelector('.deal-rows').scrollTop
+  const fromSupplier={game:state,id:menu.product,scroll,inset:menu.style.inset,large:menu.classList.contains('reading-large')}
+  closeDealMenu()
+  openPanel('cash',{fromSupplier})
+}
+
+function resumeSupplier({game,id,scroll,inset,large}) {
+  if(activeMenu||game!==state||state.lost||floorPlan||!supplierMenu.trigger.isConnected) return
+  showSupplierMenu(id)
+  if(inset) supplierMenu.style.inset=inset
+  if(large) expandReading(supplierMenu,true)
+  positionDealMenu()
+  supplierMenu.querySelector('.deal-rows').scrollTop=scroll
+  supplierMenu.querySelector('[data-supply=cash]')?.focus({preventScroll:true})
+}
+
 // Compare suppliers without changing the order in transit. Only a priced lot spends money.
 function installSuppliers() {
   installMaterialPicker()
@@ -1437,6 +1457,7 @@ function installSuppliers() {
     const btn=e.target.closest('[data-supply]')
     if(!btn||state!==supplierMenu.game) return
     const action=btn.dataset.supply,id=supplierMenu.product
+    if(action==='cash') return supplierCalendar()
     if(action==='vendor') chooseVendor(state,+btn.value)
     else if(action==='buy') {
       if(+btn.value<=affordableBlanks(state,id)) orderMaterials(state,+btn.value,id)
@@ -1456,7 +1477,7 @@ function refreshSuppliers(s) {
   const rows=supplierMenu.trigger.deal.materials
   const row=rows.find(item=>item.stock.id===id)
   const free=storage(s).free
-  const {stock,loads,plan,next,timing:forecast,gap,lots:qty,suggested,limit,issue,compare}=supplyAdvice(s,id,row)
+  const {stock,loads,plan,next,timing:forecast,gap,lots:qty,suggested,limit,issue,compare,hold}=supplyAdvice(s,id,row)
   const failed=s.vendor===s.embargo
   const mode=s.guidance?.buyingIntroduced?buyingStatus(s):null
   $('#supplySettings').hidden=!mode
@@ -1479,6 +1500,11 @@ function refreshSuppliers(s) {
     }))
   }
   line.classList.toggle('loss',row?.rank===0||gap<0)
+  const note=$('#supplyHold'),text=purchaseHoldPanel(s,id,hold,true)
+  if(note.lastText!==text) {
+    updateDialogMarkup(note,text)
+    note.lastText=text
+  }
   refreshMaterialPicker(s,rows)
   setLabel($('#supplyStock'),tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
   const scope=$('#supplyScope')
@@ -1517,7 +1543,8 @@ function refreshSuppliers(s) {
     return
   }
   if(failed) return setLabel(inbound,'')
-  setLabel(inbound,limit?tr(products[id].material+' bestellen'):tr(issue))
+  const order=tr(hold?'{0} manuell bestellen':'{0} bestellen').replace('{0}',tr(products[id].material))
+  setLabel(inbound,limit?order:tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{
       const btn=document.createElement('button')

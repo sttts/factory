@@ -208,7 +208,41 @@ function supplyAdvice(s,id,row) {
   const compare=!p&&!next&&margin!==null
   const covered=plan.covered&&!next&&!p&&s.vendor!==s.embargo
   const timing=covered?tr(coveredOrder):times.filter(Boolean).join(' · ')+balance
-  return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing}
+  const hold=purchaseHold(s,stock,row?.reorder??plan)
+  return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing,hold}
+}
+
+// Keep the desk's compact route in step with the three illustrated stops in the supplier menu.
+function supplyTrail(s,stock) {
+  const {inbound,machines,moving,unloading,yard,substitutes}=stockLocations(s,stock)
+  const stop=(label,n)=>'<span>'+tr(label)+' '+n+'</span>'
+  return '<div class="supply-trail" translate="no">'+[stop('Unterwegs',inbound),
+    stop(unloading?'Wird entladen':'Lager',unloading+yard+substitutes),
+    moving?stop('Im Werk unterwegs',moving):'',stop('Maschinen',machines)].filter(Boolean).join(' ➜ ')+'</div>'
+}
+
+// Keep the currency attached to the amount on a narrow purchase button.
+const supplyAmount=n=>bankMark(bankAmount(n)).replace(' ',' ')
+
+// Show the rounded invoice, not the quoted unit rate. A future payment is not available today.
+function purchaseHoldPanel(s,id,hold,menu=false) {
+  if(!hold) return ''
+  const {issue,cost,reserve,gap,proposal,payment}=hold
+  const title='<strong>'+tr(proposal?'Einkaufsleitung':'Automatik wartet')+'</strong>'
+  const box='<div class="supply-hold" translate="no">'
+  if(!gap) return box+title+' · '+tr(issue)+'</div>'
+  const money=n=>tr(supplyAmount(n))
+  const sheet=!proposal&&products[id].material.endsWith('blech')
+  const lot=proposal?tr(vendors[proposal.vendor])+' · '+proposal.qty+' × '+tr(products[id].material):tr(sheet?'1 Blech':'1 Stück')
+  const total=[tr('Kasse')+' '+money(s.money),reserve?tr('Rücklage')+' '+money(reserve):'',lot+' '+money(cost)]
+  const detail=reserve?sheet?'Mit Rücklage fehlen für das erste Blech {0}.':'Mit Rücklage fehlen für den Einkauf {0}.':
+    'Für den Einkauf fehlen {0}.'
+  const calendar=menu?'<button data-intent="view" data-supply="cash">'+tr('Zahlungskalender')+'</button>':
+    link(tr('Zahlungskalender'),'cash')
+  const receipt=payment?tr('{0} im {1} erwartet').replace('{0}',money(payment.amount)).replace('{1}',tr(dateAt(payment.month))):''
+  return box+'<div>'+title+'<span>'+total.filter(Boolean).join(' · ')+'</span></div>'+
+    tr(detail).replace('{0}','<b>'+money(gap)+'</b>')+
+    '<div><span>'+receipt+'</span>'+calendar+'</div></div>'
 }
 
 const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
@@ -243,15 +277,15 @@ function marketPanel(s) {
       group(button('Forschungsweg','upgradePath:'+productTech(i)))+
       '<div class="market-next">'+button('Einkauf · '+current.name+' · '+current.material,'supplyFor:'+s.product)+'</div>'
   }
-  const {stock,next,limit,waiting,issue,suggested,lots,gap,timing}=supplyAdvice(s,i)
-  const quote=n=>button(n+' × '+p.material+' · '+mark(blankCost(s,i,n)),'buy:'+n)
+  const {stock,next,limit,waiting,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
+  const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
   const cargo=delivery?delivery.qty+' × '+products[delivery.product].material:''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
   const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
     row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase'))+'</div>':''
   const failed=s.embargo===s.vendor
-  const action=failed?'':!limit?row(issue,cause):suggested?row('Bestellen',quote(suggested)):''
+  const action=failed?'':!limit?row(issue,cause):suggested?row(hold?'Manuell bestellen':'Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))
   const dock=activeDock(s,'Eingang')
   const comparison=materialQuotes(s,i)
@@ -268,9 +302,10 @@ function marketPanel(s) {
     row('✓ '+saved.qty+' × '+p.material,mark(saved.other)+' → '+mark(saved.cost)+' · +'+mark(saved.other-saved.cost)):''
   return buyingChoice(s,i)+receipt+'<section class="desk-focus">'+
     row('<strong>'+p.material+'</strong>',button('Produktkatalog','catalog:'+i))+
-    row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+
+    row('Vorrat',stock.qty+' Stück')+meter(100*stock.qty/Math.max(1,stock.lot))+supplyTrail(s,stock)+
     (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
     (next&&next.source!=='Lieferant'?row(next.source,'+'+next.incoming+' Stück'):'')+
+    purchaseHoldPanel(s,i,hold)+
     (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
     (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
     incoming+'<small class="vendor-scope">'+supplierScope+'</small>'+

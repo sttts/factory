@@ -356,6 +356,7 @@ function openPanel(id,subject) {
   delete win.returnTo
   delete win.fileView
   delete win.raiseQuote
+  if(id==='cash') win.fromSupplier=subject?.fromSupplier
   if(id==='worker') {
     const serial=state.workers[personIndex]?.serial
     win.reply=null
@@ -505,11 +506,13 @@ function act(win,action) {
   if(command==='staffFile'||command==='candidateFile'||command==='fileBack') return inspectStaffFile(s,win,action)
   if(command==='close') {
     if(win.parentElement!==panels||id==='lost') return
+    const suppliers=win===panels.lastElementChild&&win.fromSupplier
     if(win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&id===toolView.key) leaveTool()
     else win.remove()
     if(id==='order'&&win.fromCounter) $('#counter')?.focus({preventScroll:true})
     updateUI(true)
+    if(suppliers) resumeSupplier(suppliers)
     const talk=panels.lastElementChild
     if(win.fromTalk&&talk?.talkSerial===personSerial) talk.querySelector(win.fromTalk)?.focus({preventScroll:true})
     if(id==='labTree'&&panels.lastElementChild?.id==='win-lab') {

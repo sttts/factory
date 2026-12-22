@@ -416,13 +416,18 @@ function handleMarket(s) {
   checkSupplies(s)
 }
 
+// The desks must distinguish a blocked refill from one that is not due yet.
+function reorderDue(s,stock,{margin,planned}) {
+  const early=planned&&stock.qty<=reorderPoint(s,stock.rate)
+  return useJit(s)||early||stock.qty<16||margin!==null&&margin<=motionSeconds(1)
+}
+
 // Recheck all lines on the market clock, even when a machine is still drawing blanks.
 function checkSupplies(s) {
   if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
-  for(const {stock,margin,planned} of purchaseNeeds(s)) {
-    // A signed repeat needs the same receiving time as the sales desk allowed.
-    const early=planned&&stock.qty<=reorderPoint(s,stock.rate)
-    if(!useJit(s)&&!early&&stock.qty>=16&&(margin===null||margin>motionSeconds(1))) continue
+  for(const need of purchaseNeeds(s)) {
+    const {stock,planned}=need
+    if(!reorderDue(s,stock,need)) continue
     replenish(s,stock.id,stock.needed+planned,stock.qty)
     if(s.purchase) break
   }
