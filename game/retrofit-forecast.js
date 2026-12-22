@@ -7,9 +7,39 @@ function retrofitLimit(capacity) {
 }
 function retrofitEstimate(capacity,stage,current,replacement,other=Infinity,changes={}) {
   const next=stage==='pack'?capacity.pack+replacement-current:Math.min(replacement,other)
+  const improved={...capacity,...changes,[stage]:next}
   const before=retrofitLimit(capacity).units
-  const {name,units:after}=retrofitLimit({...capacity,...changes,[stage]:next})
-  return {before,after,gain:Math.round((after-before)*10)/10,nextBottleneck:name}
+  const {name,units:after}=retrofitLimit(improved)
+  return {before,after,gain:Math.round((after-before)*10)/10,nextBottleneck:name,capacity,improved}
+}
+
+// Show one real installation. A later stage or a second missing design cannot follow this study alone.
+function researchRetrofitPreview(s,id,key) {
+  const matches=o=>{
+    if(!o||o.worksId||o.fitting) return false
+    const next=retrofitPath(s,o)[o.retrofit?.stage||1]
+    return next?.requirements.includes(id)&&next.requirements.every(k=>k===id||hasTech(s,k))
+  }
+  let machine=machineByKey(s,key??s.guideTarget?.machine)
+  if(!matches(machine)) {
+    if(key!=null) return
+    const choices=machineAssets(s).filter(matches)
+    machine=choices.find(o=>(o.lineId||s.job&&!s.job.internal)&&workshopUses(s,o)&&!retrofitIssue(s,o))||choices[0]
+  }
+  if(!machine) return
+
+  // Never substitute the main lot for a side order. The rates come from the very same machine quote.
+  const lot=machine.lineId?s.lines.find(l=>l.id===machine.lineId):s.job
+  const stage=machine.type==='bench'?'pack':departments[machine.type]?'Vorfertigung':'feed'
+  const quote=retrofitQuote(s,machine)
+  const preview={machine,quote,stage,product:lot?.product}
+  if(!quote.before&&!quote.after) return preview
+  const units=n=>Math.round(n*10)/10
+  const flow={}
+  for(const k of [...stageKeys,'Vorfertigung']) {
+    if(quote.capacity[k]!=null) flow[k]={before:units(quote.capacity[k]),after:units(quote.improved[k])}
+  }
+  return {...preview,flow}
 }
 
 function overheatedPress(s) {
@@ -52,7 +82,7 @@ function retrofitForecast(s,o,q) {
   const idle=reason=>({before:0,after:0,nextBottleneck:reason})
   if(q.reason||!lot||lot.internal) return idle(q.reason||'Kein Auftrag')
   const id=lot.product
-  const remaining=side?side.remaining:lot.qty-s.delivered-s.lift.load-s.packed
+  const remaining=side?side.remaining:lot.qty-packedOnLine(s,lot)
   if(!remaining) return idle('Kein Auftrag')
   const main=!side&&forecastLine(s,id)
   const index=main?main.tools.indexOf(o):-1
