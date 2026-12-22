@@ -84,8 +84,8 @@ foundingAdvice.onclick=()=>showFoundingAdvice(true)
 function showFirstOrder(advance=false) {
   const id=+registryForm.elements.industryProduct.value
   const {director,company}=foundingChoices.get(id)
-  $('#directorName').placeholder=tr(director)
-  $('#companyName').placeholder=tr(company)
+  $('#directorName').placeholder=tr('z. B. '+director)
+  $('#companyName').placeholder=tr('z. B. '+company)
   const {qty}=startingIndustries[id]
   const {name,material,price}=products[id]
   const tools=toolChains[id].map(type=>tr(buildables[type][0]))
@@ -210,6 +210,15 @@ function registryError(message='') {
   $('#registryError').textContent=tr(message)
 }
 
+// On the cover, use the most recent readable company without opening or changing its slot.
+function foundingDirector() {
+  if(gameId&&state.identity) return state.identity.directorName
+  for(const {id} of gameEntries()) {
+    const name=readGame(id).game?.state.identity?.directorName
+    if(name) return name
+  }
+}
+
 function openRegistry(mode) {
   if(registry.open) return
 
@@ -221,8 +230,11 @@ function openRegistry(mode) {
   setSpeed(0)
   keys.clear()
   pointer.x=pointer.y=-1
+
+  // Set defaults once. Changing the language or the trade only updates the examples.
+  const identity=registry.founding?{directorName:foundingDirector()}:state.identity
   for(const input of nameInputs) {
-    input.value=registry.founding?'':state.identity?.[input.name]??''
+    input.value=identity?.[input.name]??''
     input.removeAttribute('aria-invalid')
   }
   $('#registryCar').innerHTML=carPortrait(directorCar(registry.founding?0:wealth(state)),registry.founding?0:directorEra(state))
@@ -265,6 +277,7 @@ registryForm.onsubmit=e=>{
     if(!validName(input.name,value)) {
       input.setAttribute('aria-invalid','true')
       input.focus()
+      if(!value) return registryError(input.name==='directorName'?'Bitte gib deinen Namen ein.':'Bitte gib einen Firmennamen ein.')
       return registryError('Bitte beide Namen ausfüllen. Spitze Klammern sind nicht erlaubt.')
     }
     identity[input.name]=value

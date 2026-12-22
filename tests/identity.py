@@ -232,6 +232,24 @@ def check_title_menu(page):
     assert page.locator('#gameList button').count() == 2 and not page.evaluate('gameId')
     check_cover(page)
     assert len(report_labels) == 7
+
+    # A fresh tab uses the most recent readable slot, leaving both saved companies untouched.
+    expected = page.evaluate("""()=>{
+        const latest=gameEntries()[0]
+        const identity=JSON.parse(readSlot('resume',latest.id)).state.identity
+        storeResume('bad', JSON.stringify({state:{identity:{directorName:'Invalid',companyName:'Broken'}}}))
+        localStorage.setItem(slotKey('saved','bad'),latest.at+1)
+        return identity.directorName
+    }""")
+    assert expected in ('花子', 'Greta')
+    page.locator('#newCompany').click()
+    assert page.locator('#directorName').input_value() == expected
+    assert page.locator('#companyName').input_value() == ''
+    page.locator('#directorName').fill('Discarded draft')
+    page.locator('#registrySecondary').click()
+    page.locator('#newCompany').click()
+    assert page.locator('#directorName').input_value() == expected
+    assert page.evaluate("!gameId && !hasControl && gameEntries().length===3 && !JSON.stringify(localStorage).includes('Discarded draft')")
     page.close()
 
 
@@ -320,6 +338,7 @@ def check(engine):
         assert not js('posterView.open')
         page.keyboard.press('Enter')
         dialog.wait_for()
+        assert not page.locator('#directorName').input_value() and not page.locator('#companyName').input_value()
         drag_dialog(page, '#registry', 80, 16)
         page.wait_for_function('Object.values(assets).every(a=>a.naturalWidth)')
         assert js('!speed && state.time===0 && !readSlot("resume")')
@@ -328,7 +347,7 @@ def check(engine):
         assert js('!gameId && !gameEntries().length')
         page.locator('#newCompany').click()
         page.locator('#register').click()
-        assert dialog.is_visible() and page.locator('#registryError').inner_text()
+        assert dialog.is_visible() and page.locator('#registryError').inner_text() == 'Bitte gib deinen Namen ein.'
         page.locator('#directorName').fill('   ')
         page.locator('#register').click()
         assert js('!speed && !state.identity')
@@ -345,9 +364,13 @@ def check(engine):
         check_founding_advice(page)
         page.locator('#industries input[value="9"]').check()
         current = js('foundingChoices.get(9).turn')
-        for language in ('en', 'fr', 'es', 'it', 'zh', 'ja', 'de'):
+        examples = {'en': 'e.g. Wood & Grain', 'fr': 'p. ex. Dupré & Dubois', 'es': 'p. ej. Robles y Pinos',
+                    'it': 'es. Legno & Figli', 'zh': '例如：成材木业', 'ja': '例：木戸製材', 'de': 'z. B. Kern & Kante'}
+        for language, example in examples.items():
             page.locator('#registryLanguage').select_option(language)
             assert page.locator('#directorName').input_value() == "Rita O'Neil"
+            assert page.locator('#companyName').input_value() == '  Müller & Töchter  '
+            assert page.locator('#companyName').get_attribute('placeholder') == example
             assert js('!speed && state.time===0 && !state.rot')
             assert ('Dein Name' in dialog.inner_text()) == (language == 'de')
             assert page.locator('#industries input:checked').input_value() == '9'
@@ -480,8 +503,14 @@ def check(engine):
         page.locator('#registrySecondary').click()
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
+        assert page.locator('#directorName').input_value() == '花子'
         assert page.locator('#companyName').input_value() == ''
+        page.locator('#register').click()
+        assert page.locator('#registryError').inner_text() == 'Enter a company name.'
+        assert js("registry.open && document.activeElement.id==='companyName' && gameEntries().length===1")
+        page.locator('#directorName').fill('Discarded draft')
         page.locator('#industries input[value="1"]').check()
+        assert page.locator('#directorName').input_value() == 'Discarded draft'
         page.keyboard.press('Escape')
         assert js('state.money===321 && state.identity.directorName==="花子" && state.product===0')
 
@@ -496,6 +525,7 @@ def check(engine):
         # An independent company keeps the selected industry through the first reload and game switch.
         page.locator('header [data-panel=clock]').click()
         page.locator('#newCompany').click()
+        assert page.locator('#directorName').input_value() == '花子'
         assert page.locator('#industries input:checked').input_value() == '0'
         page.locator('#industries input[value="16"]').check()
         found_company(page, 'Greta', 'Weberei')
@@ -531,7 +561,24 @@ def check(engine):
         phone.goto(url, timeout=30000)
         phone.locator('#newCompany').tap()
         assert phone.locator('#directorLabel').inner_text() == 'あなたの名前'
-        assert phone.locator('#registry').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        assert phone.locator('#companyName').get_attribute('placeholder') == '例：折田包装'
+
+        # A clipped placeholder does not make the surrounding dialog overflow.
+        for language in ('de', 'en', 'fr', 'it', 'es', 'zh', 'auto'):
+            phone.locator('#registryLanguage').select_option(language)
+            assert phone.evaluate("""()=>{
+                const ctx=document.createElement('canvas').getContext('2d')
+                for(const trade of registryForm.elements.industryProduct) {
+                    trade.click()
+                    for(const field of nameInputs) {
+                        const css=getComputedStyle(field)
+                        ctx.font=css.font
+                        const width=field.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)
+                        if(field.value||!field.placeholder||ctx.measureText(field.placeholder).width>width) return false
+                    }
+                }
+                return registry.scrollWidth<=registry.clientWidth
+            }"""), language
         phone.locator('#registrySecondary').tap()
         assert phone.locator('#games.splash').is_visible() and not phone.evaluate('gameEntries().length')
         check_imprint(phone)
@@ -580,6 +627,16 @@ def check(engine):
         check_cover(phone)
         phone.locator('#leaveGames').tap()
         assert phone.evaluate('!games.open && !speed && state.identity.companyName==="青空工業"')
+
+        # A registered legacy slot provides the player's name, never the next factory's name.
+        phone.locator('#gameMenu').tap()
+        phone.locator('#newCompany').tap()
+        assert phone.locator('#directorName').input_value() == '山田 太郎'
+        assert phone.locator('#companyName').input_value() == ''
+        phone.locator('#register').tap()
+        assert phone.locator('#registryError').inner_text() == '会社名を入力してください。'
+        phone.locator('#registrySecondary').tap()
+        assert phone.evaluate('state.identity.companyName==="青空工業" && gameEntries().length===1')
 
         # End a real shift in debt, reload it and reach the manual fallback through the loss window.
         phone.evaluate("""()=>{
