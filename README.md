@@ -86,10 +86,14 @@ The star tracks what you’re learning. The newspaper and the album record miles
 | Career chapter | How to complete it |
 |---|---|
 | [1. First profits](CONCEPT.md#1-first-profits) | Collect payment on three orders you chose yourself. Operating cash flow across the last three such payments must be positive. |
-| [2. Standing on our own feet](CONCEPT.md#2-standing-on-our-own-feet) | After chapter 1, automate purchases, follow-up orders and machine maintenance. Hold your reserve for three months, fund [research](#research-and-component-production) and make a good unit on an upgraded machine. |
+| [2. Standing on our own feet](CONCEPT.md#2-standing-on-our-own-feet) | Automate purchasing, follow-up orders and maintenance. Hold your reserve for three months, fund [research](#research-and-component-production) and make a good unit on an upgraded machine. Arrange cover for both operators, then pack 100 units of your founding product on the main line within 90 game days. |
 | [3. The growing business](CONCEPT.md#3-the-growing-business) | Run two lines for different products at the same time. Both orders must earn a positive margin on payment. Gain 1,000 M in net worth from the business while the last six closed months show a combined profit. |
 | [4. From one factory to a group](CONCEPT.md#4-from-one-factory-to-a-group) | Build or acquire a second factory. To finish after chapter 3, deliver its output and show a positive contribution from that site over three full months combined. |
 | [5. Becoming a Factory Tycoon](CONCEPT.md#5-factory-tycoon) | Hold at least 51% of each of seven different neighboring companies at once. You can earn the title at any point and keep playing. |
+
+**Which machine should I upgrade?** Check **Double production** or **Production → Bottlenecks → Now**. The highlighted station can limit the line even when nothing has stopped. The estimate shows how many extra units the whole line could handle per month. Open the machine to check installation time and cost. Once it is back in service, check again. The next delay may be in transport or component production.
+
+**How can I shorten a transport route?** In the east-gate can or toolbox workshop, open **Double production** when the cart is holding up the line. If both routes can be shortened within your budget, **View plan** shows how to move packing table 1 and the inbound pallets together. The table stops during construction. Check the price and any path tile being sold, then edit, discard or confirm the plan. Only packed units count toward the goal.
 
 **Which orders count?** The two Christmas invoices belong to one order arranged for you. Neither fills a slot in chapter 1. Automatic orders also leave those slots open. On the goal card, a check means operating cash rose during that interval. One loss can be offset by the other two gains. The 30-day graph in the header covers a different period.
 
@@ -445,7 +449,7 @@ Say you’re making cans and have a waiting order for **48 toolboxes**. You alre
 3. **Add to build plan** keeps the draft editable. You can still back out for free. **Order refit** starts construction and advertises any uncovered trade for free if there’s no suitable letter or pending search. You still decide whom to hire.
 4. Open the machine or table and choose **Staff**. Select a portrait to see who covers that job. **Reassign staff** lets you move someone from another job. If the search is still open, look for **Job advertised**. If you have a matching letter, **View application** takes you straight to it.
 
-In the **Applications inbox**, matching letters and replies to your postings come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
+In the **Applications** window, matching letters and replies to your postings come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
 
 Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. To compare assignments across the whole plant, open **Production → Overview → Staffing**.
 
