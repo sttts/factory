@@ -401,6 +401,7 @@ function fitLotOutlook(s,host,lots) {
 
 function orderDiagram(s,item) {
   const {entry,race,margin,lots}=item
+  const missing=item.followUps?.length?'<div class="loss">'+followUpLabel(item)+'</div>':''
   if(lots?.length) {
     const axis=loadingAxis(lots)
     const today=tr('Heute')+' · '+lotDate(Math.floor(s.time))
@@ -411,7 +412,7 @@ function orderDiagram(s,item) {
         (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(s,lot,axis,shared)).join('')+'</div>'
     })
     return '<div class="lot-outlook"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong><span>'+today+'</span></div>'+
-      groups.join('')+'<small class="lot-more"></small>'+lotSupplies(lots)+'</div>'
+      missing+groups.join('')+'<small class="lot-more"></small>'+lotSupplies(lots)+'</div>'
   }
   if(race?.load!=null) {
     const clock=dealClock(Math.abs(margin))
@@ -424,6 +425,7 @@ function orderDiagram(s,item) {
       '<b class="race-margin">'+result+'</b></section>'
   }
   if(item.key==='holiday'&&!entry) return dealFigure(toolMark('fleet'),tr('Weihnachts-Eilauftrag'),tr('Prognose offen'))
+  if(missing) return dealFigure(deliveryAlarmImages(item.followUps),followUpLabel(item),tr('Kundenanfragen'))
   const offer=entry?.order||s.proposals?.[0]
   if(!offer) return dealFigure(toolMark('fleet'),tr('Keine Aufträge'))
   const id=offer.product
@@ -612,6 +614,12 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   return summary.filter(Boolean).join(' · ')
 }
 
+function followUpLabel(item) {
+  const lines=item.followUps.map(f=>lotLine(f.track)+' · '+tr(products[f.product].name))
+  const reason=item.followUps[0].autoFailed?'Die Automatik findet keinen passenden Auftrag.':'Folgeauftrag fehlt'
+  return tr(reason)+' · '+lines.join(', ')
+}
+
 function lotDescription(lot) {
   const {entry,product,race,issue,buy,incoming,parts,track,plan}=lot
   const article=products[product]
@@ -636,16 +644,16 @@ function lotCell({race,product,entry,track},parallel,single) {
 }
 
 // The order button stays a single target. Rebuild its pictures only when a visible value changes.
-function renderOrderTile(btn,{lots,detail,running},clock) {
+function renderOrderTile(btn,{lots,detail,running,followUps},clock) {
   const list=$('#deals')
   const single=lots.length===1,parallel=running.length>1
   const limit=list.orderCapacity
-  const stamp=[language,year(state),detail,limit,...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
+  const stamp=[language,year(state),detail,limit,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
     l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
     l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
   const text=btn.querySelector('small')
   if(parallel&&running.length>limit) {
-    const rank=l=>l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3
+    const rank=l=>followUps?.some(f=>f.track===l.track)?-1:l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3
     const others=running.slice(1).sort((a,b)=>rank(a)-rank(b)||(a.race.due??Infinity)-(b.race.due??Infinity))
     running=[running[0],...others.slice(0,limit-1)]
   }
@@ -655,7 +663,6 @@ function renderOrderTile(btn,{lots,detail,running},clock) {
     const dates=visible.map(lot=>lotCell(lot,parallel,single))
     const extra=n=>lots.length>n?'<sub>+'+(lots.length-n)+'</sub>':''
     text.innerHTML=dates.join('')+(parallel?'':extra(2)+extra(3))
-    setLabel(btn.querySelector('strong'),tr('Aufträge'))
     btn.dataset.lots=String(lots.length)
     btn.lotDescription=lots.map(lotDescription).join('\n')
     btn.toggleAttribute('data-parallel',parallel)
@@ -709,19 +716,23 @@ function renderDealLabel(btn,item,clock) {
 
 const reducedDeals=matchMedia('(prefers-reduced-motion: reduce)')
 
+function orderWarning(item) {
+  if(item.followUps?.length) return 'Folgeauftrag fehlt'
+  if(item.lots?.some(l=>l.left===0)) return 'Auftrag überfällig'
+}
+
 function dealDanger(item,tone) {
-  if(item.lots?.some(l=>l.left===0||l.race.risk==='late')) return 'alert'
+  if(orderWarning(item)) return item.followUps?.length?'alert':'watch'
+  if(item.lots?.some(l=>l.race.risk==='late')) return 'alert'
   if(tone==='late'||tone==='blocked'||item.failedVendor) return 'alert'
   return tone==='low'||tone==='soon'?'watch':''
 }
 
-// Follow signed lots and materials across sorting, line changes and pickup. A forecast is not a missed deadline.
+// Follow the same gap from the last units through pickup, even after the bill has been sent.
 function deliveryAlarms(item) {
   if(item.key!=='order'&&item.key!=='purchase') return
   const alarms=new Map()
-  for(const lot of item.lots||[]) {
-    if(lot.left===0) alarms.set(lot.entry.order.lotId,lot)
-  }
+  for(const gap of item.followUps||[]) alarms.set(gap.track,gap)
 
   // Use the buyer's urgent rows, except unsigned offers and the ordinary handover at the dock.
   for(const row of item.materials||[]) {
@@ -748,6 +759,11 @@ function deliveryAlarmImages(items) {
   return vendor&&!images.size?toolMark('fleet'):[...images.values()].join('')
 }
 
+function showAlarmGoods(host,items) {
+  host.innerHTML=deliveryAlarmImages(items)
+  host.style.setProperty('--cols',Math.ceil(Math.sqrt(host.childElementCount)))
+}
+
 // Keep the decoration outside the scrolling footer, in front of windows and out of hit testing.
 function positionDealAlarms() {
   let edge=0,clearance=0
@@ -772,13 +788,15 @@ function positionDealAlarms() {
 }
 
 function announceDealAlarm(btn,items) {
+  stampSound()
   if(reducedDeals.matches) return
   btn.dataset.pulse='delivery'
   const hop=btn.hop=document.createElement('div')
   hop.className='deal-hop'
   hop.setAttribute('aria-hidden','true')
-  hop.innerHTML='<span>'+deliveryAlarmImages(items)+'</span>'
-  hop.style.setProperty('--cols',Math.ceil(Math.sqrt(hop.firstChild.childElementCount)))
+  const icons=document.createElement('span')
+  hop.append(icons)
+  showAlarmGoods(icons,items)
   hop.onanimationend=hop.onanimationcancel=e=>{
     if(e.animationName!=='deal-hop') return
     hop.remove()
@@ -798,7 +816,8 @@ function dealSignal(btn,item,active) {
   }
   const danger=pending?'alert':dealDanger(item,item.stock?btn.dataset.supplyTone:btn.dataset.tone)
   const alert=danger==='alert',watch=danger==='watch'
-  const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
+  const gear=(active||item.incoming)&&!(watch&&item.key==='order')
+  const sign=alert?'alert':gear?'gear':watch?'watch':'manual'
   const source=item.branch??item.stock?.id??item.id??item.key
   const fresh=btn.dealGame!==state||!pending&&btn.dealSource!==source
   if(fresh||raised.length||btn.danger!==danger||pending!==previous) {
@@ -836,8 +855,14 @@ function renderDeal(btn,item) {
   const mode=dealResponsibility(state,item)
   const key=mode.active?'auto':'owner'
   if(btn.dataset.responsibility!==key) btn.dataset.responsibility=key
-  const summary=item.stock?renderSupply(btn,item,clock,mode):renderDealLabel(btn,item,clock)+'\n'+
+  let summary=item.stock?renderSupply(btn,item,clock,mode):renderDealLabel(btn,item,clock)+'\n'+
     [mode.scope,mode.label,mode.owner].filter(Boolean).join(' · ')
+  if(item.key==='order') {
+    const warning=orderWarning(item)
+    btn.toggleAttribute('data-overdue',warning==='Auftrag überfällig')
+    setLabel(btn.querySelector('strong'),tr(warning||item.title))
+    if(item.followUps?.length) summary=followUpLabel(item)+'\n'+summary
+  }
   if(btn.getAttribute('aria-description')!==summary) btn.setAttribute('aria-description',summary)
   dealSignal(btn,item,mode.active)
   btn.deal=item

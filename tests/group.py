@@ -239,7 +239,37 @@ def check_works(browser, mobile):
     acknowledge_party(page, touch=mobile)
     assert js("coach.tip?.key!=='event:works' && worksHome.dataset.danger==='alert'")
     assert js("reducedDeals.matches || worksHome.classList.contains('works-flash')")
+    assert js("""()=>{
+        const hop=$('.works-hop'),home=worksHome.getBoundingClientRect()
+        if(reducedDeals.matches) return !hop
+        if(!hop || hop.dataset.remote!=='5' || getComputedStyle(hop).pointerEvents!=='none') return false
+        if(getComputedStyle(hop.querySelector('.bang')).display!=='none'||
+           getComputedStyle(worksHome.querySelector('.bang')).display==='none') return false
+        const plant=plantAt(state,5),site=siteFor(plant)
+        const lens=hop.getAnimations()[0]
+        lens.pause()
+        lens.currentTime=900
+        const box=hop.getBoundingClientRect()
+        if(box.left<0||box.right>innerWidth||box.top<0||box.bottom>=home.top) return false
+        if(!hop.textContent.includes(tr(site.name))||!hop.textContent.includes('Material fehlt')||
+            hop.querySelector('img')?.outerHTML!==sampleImage(site.material,true)) return false
+
+        // The image in the lens moves. The actual house must stay at the centre throughout all three flashes.
+        const flashes=worksHome.getAnimations({subtree:true})
+        const alarm=flashes.find(a=>a.animationName==='works-alarm')
+        if(!alarm || alarm.effect.getTiming().iterations!==3) return false
+        for(const ms of [0,190,420,810,1560,2000]) {
+            for(const a of flashes){a.pause();a.currentTime=ms}
+            const icon=worksHome.querySelector('svg').getBoundingClientRect()
+            if(Math.abs(icon.left+icon.right-home.left-home.right)>1||
+               Math.abs(icon.top+icon.bottom-home.top-home.bottom)>1) return false
+        }
+        for(const a of flashes) a.play()
+        updateUI(true)
+        return hop===$('.works-hop') && worksMenu.target===5
+    }""")
     click('#center')
+    assert not page.locator('.works-hop').count()
     assert js("""(()=>{
         const rect=worksMenu.getBoundingClientRect(),home=worksHome.getBoundingClientRect()
         return rect.right<=innerWidth && rect.top>=0 && rect.bottom<innerHeight &&
@@ -263,9 +293,10 @@ def check_works(browser, mobile):
     assert js("decodeSave(snapshot()).session.worksId===5 && saveLocal('resume')")
     page.reload(timeout=30000)
     page.wait_for_function('hasControl && worksId===5')
-    assert js("!worksHome.classList.contains('works-flash')")
+    assert js("!worksHome.classList.contains('works-flash')&&!$('.works-hop')")
     assert js("hintBook.seen.includes('event:works') && coach.tip?.key!=='event:works'")
     page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function('reducedDeals.matches')
     if mobile:
         click('#center')
         click('[data-works="0"]')

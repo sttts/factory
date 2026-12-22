@@ -384,11 +384,12 @@ def check_delivery_alarms(page):
     page.emulate_media(reduced_motion='no-preference')
     page.set_viewport_size({'width': 1366, 'height': 768})
 
-    # A bad forecast is still a countdown. Expiry is a separate event even when already red.
+    # Missing a deadline is less urgent than running out of work. Only the latter should ring.
     js("""()=>{
         panels.replaceChildren()
         setSpeed(0)
         const s=state=startShift(undefined,0,112350)
+        s.autoOrder=false
         s.job.due=0
         s.time=MONTH-.01
         s.purchase=null
@@ -400,55 +401,71 @@ def check_delivery_alarms(page):
     before = order.bounding_box()
     assert order.get_attribute('data-sign') == 'alert' and 'Überfällig' not in order.inner_text()
     assert js("""()=>{
-        const btn=$('#counter')
+        const b=$('#counter')
+        window.stamps=0
+        window.originalStamp=stampSound
+        stampSound=()=>{stamps++;originalStamp()}
         state.time=MONTH
         state.month=1
         updateUI(true)
+        return !b.hop&&!stamps&&b.dataset.sign==='watch'&&b.hasAttribute('data-overdue')
+    }""")
+    assert 'Auftrag überfällig' in order.inner_text() and order.bounding_box() == before
+    assert js("""()=>{
+        const btn=$('#counter')
+        for(const p of state.presses) p.made=state.job.qty-6
+        updateUI(true)
         const light=btn.getAnimations()[0],hop=btn.hop
         for(let i=0;i<5;i++) updateUI(true)
-        return light.animationName==='tile-light' && light.effect.getTiming().iterations===3 &&
+        return stamps===1 && light.animationName==='tile-light' && light.effect.getTiming().iterations===3 &&
             light===btn.getAnimations()[0] && hop===btn.hop && hop.querySelector('img').src===btn.querySelector('img').src &&
+            getComputedStyle(hop.firstChild,'::after').content==='none' &&
             getComputedStyle(hop).pointerEvents==='none' && hop.getAttribute('aria-hidden')==='true'
     }""")
-    assert 'Überfällig' in order.inner_text() and order.bounding_box() == before
+    assert 'Folgeauftrag fehlt' in order.inner_text() and order.bounding_box() == before
     page.wait_for_function("!$('.deal-hop')&&!$('#counter').hasAttribute('data-pulse')")
     assert order.get_attribute('data-alarm') == ''
     js('state=deserialize(serialize(state));updateUI(true)')
     assert order.get_attribute('data-alarm') == '' and not page.locator('.deal-hop').count()
 
-    # While the original alarm remains red, a different lot deserves its own product image.
+    # While the original alarm remains red, a different line deserves its own product image.
     prepare_shared_lines(page)
     assert js("""()=>{
         const s=state,btn=$('#counter'),side=s.lines[0]
-        Object.assign(side,{spot:false,due:1})
-        s.job.due=0
-        s.time=MONTH
-        s.month=1
+        s.autoOrder=false
+        s.orderQueue=[]
+        updateUI(true)
+        for(const p of s.presses) p.made=s.job.qty-5
         updateUI(true)
         const first=btn.hop
-        s.time=2*MONTH
-        s.month=2
+        Object.assign(side,{remaining:5,done:side.qty-5})
         updateUI(true)
         return !!first && first!==btn.hop && !first.isConnected &&
             btn.hop.querySelector('img').src===btn.querySelector('[data-track="1"] img').src
     }""")
 
-    # Leaving a works cancels a jump. Coming back to a newly overdue order never replays it.
+    # Leaving a works cancels a jump. A remote follow-up appears on Home but never plays twice.
     assert js("""()=>{
         const s=state
         s.money=100000
+        s.purchase=null
+        s.stock[0]=200
+        s.lastReceipt=1
+        for(const p of s.presses) p.made=0
         tradeShares(s,plantAt(s,4),51)
         updateUI(true)
         chooseWorks(4)
         updateUI(true)
         if($('#counter')||$('.deal-hop')) return false
-        s.job.due=2
-        s.time=3*MONTH
-        s.month=3
+        for(const p of s.presses) p.made=s.job.qty-5
         updateUI(true)
+        const hop=$('.works-hop')
+        if(!hop||hop.dataset.remote!=='0'||hop.querySelector('img')?.outerHTML!==sampleImage(0,false)||
+           !hop.innerText.includes('Folgeauftrag fehlt')) return false
+        const before=stamps
         chooseWorks(0)
         updateUI(true)
-        return $('#counter[data-alarm]')&&!$('.deal-hop')&&!$('#counter').hasAttribute('data-pulse')
+        return $('#counter[data-alarm]')&&!$('.deal-hop,.works-hop')&&!$('#counter').hasAttribute('data-pulse')&&stamps===before
     }""")
 
     # Ordinary receipt is silent. Real shortages show the material even on a narrow phone.
@@ -479,12 +496,14 @@ def check_delivery_alarms(page):
     page.emulate_media(reduced_motion='no-preference')
     page.wait_for_function("!reducedDeals.matches")
 
-    # Three lots share two products. Simultaneous raw-material interruptions get their own group.
+    # Two lines need new work. Simultaneous raw-material interruptions get their own group.
     prepare_shared_lines(page)
     js("""()=>{
         const s=state
         s.lastReceipt=1
+        s.autoOrder=false
         s.purchase=null
+        s.orderQueue=[]
         s.stock[0]=200
         for(const lot of [s.job,s.lines[0],...s.orderQueue]) Object.assign(lot,{spot:false,due:0})
         updateUI(true)
@@ -496,11 +515,12 @@ def check_delivery_alarms(page):
             const images=[...btn.hop.querySelectorAll('img')].map(img=>img.outerHTML)
             return images.length===ids.length&&ids.every(id=>images.includes(sampleImage(id,stock)))
         }
-        s.month=1
-        s.time=MONTH
+        for(const q of s.presses) q.made=s.job.qty-5
+        Object.assign(s.lines[0],{remaining:5,done:s.lines[0].qty-5})
         s.stock[0]=s.stock[1]=s.feeder.qty=0
         updateUI(true)
-        if(b.alarms.size!==3||!pictures(b,[0,1])||!pictures(p,[0,1],true)) return false
+        const duplicate=deliveryAlarmImages([...b.alarms.values(),...b.alarms.values()])
+        if(b.alarms.size!==2||!pictures(b,[0,1])||!pictures(p,[0,1],true)||duplicate!==b.hop.firstChild.innerHTML) return false
         const jumps=[b.hop,p.hop]
         for(const hop of jumps) {
             const a=hop.firstChild.getAnimations()[0]
@@ -529,6 +549,7 @@ def check_delivery_alarms(page):
         updateUI(true)
         return b.hop.firstChild.childElementCount===1&&b.hop.querySelector('img').outerHTML===sampleImage(1,true)
     }""")
+    js("stampSound=window.originalStamp;delete window.originalStamp;delete window.stamps")
 
 
 def check_deal_diagrams(page):

@@ -145,7 +145,7 @@
   #business :is([data-deal],[data-preview])[data-point] { padding-block:0 10px }
 }
 
-/* Forecasts pulse once. A missed delivery or a supply interruption gets three pulses. */
+/* Forecasts pulse once. A missing follow-up or a supply interruption gets three pulses. */
 #business [data-pulse=watch] { --hot:#f78000; --light:#ffd430; --flash:#ffba1894; --glow:#ffa70097 }
 #business [data-pulse=alert] { --hot:#c52315; --light:#ff7251; --flash:#ff503485; --glow:#ff3b1491 }
 #business [data-pulse]::before {
@@ -393,21 +393,13 @@ footer:has(#dealPreview) { z-index:199 }
   --alarm-rim:inset 0 0 0 2px #a32616,inset 0 0 0 3px #fff3d4; box-shadow:var(--alarm-rim)
 }
 #business [data-alarm] strong { color:#48160e }
-#business [data-alarm][data-lots="1"] :is(time,em) { color:#761d11 }
-#business [data-alarm][data-lots="1"] > b {
-  top:5px; right:6px; color:#fff9e9; background:linear-gradient(#c93422,#9f170f); box-shadow:0 1px 0 #ffe2b7;
-  font:bold 12px/16px 'Trebuchet MS',sans-serif; border:1px solid #80140e; border-radius:4px; padding:0 5px 0 3px
+#business [data-overdue] {
+  background:linear-gradient(#fff0cc,#ffbe5e); box-shadow:inset 0 0 0 2px #c3690e;
+  --bar:#c46000; --label:#743d00
 }
-#business [data-alarm][data-lots="1"] > b::before {
-  content:"!"; display:inline-block; text-align:center; font:900 11px/12px 'Trebuchet MS',sans-serif;
-  width:12px; margin-right:4px; border-radius:50%; color:#ad291c; background:#fff0d6
-}
-#business [data-alarm][data-lots="1"] strong { max-width:calc(100% - 94px) }
-@container (max-width:192px) {
-  #business [data-alarm][data-lots="1"] strong { max-width:calc(100% - 72px) }
-  #business [data-alarm][data-lots="1"] > b { font-size:11px; max-width:70px; padding-inline:2px }
-  #business [data-alarm][data-lots="1"] > b::before { display:none }
-}
+#business [data-overdue] em.late { --bar:#c46000; color:#743d00 }
+#business :is([data-deal=order],[data-preview=order]):is([data-alarm],[data-overdue]) strong { max-width:none }
+#business :is([data-deal=order],[data-preview=order]):is([data-alarm],[data-overdue]) > b { display:none }
 #business #deals [data-deal][data-alarm]:not([data-parallel])::after {
   content:"!"; position:absolute; top:3px; left:3px; width:14px; border-radius:50%;
   font:900 12px/14px 'Trebuchet MS',sans-serif; background:#b11f12; color:white; box-shadow:0 0 0 1px #fff3d4
@@ -417,7 +409,6 @@ footer:has(#dealPreview) { z-index:199 }
 }
 @media (max-width:599px) {
   #business #deals [data-deal][data-alarm]:not([data-parallel])::after { right:3px; left:auto }
-  #business #deals [data-deal][data-alarm][data-lots="1"] > b { border:0 }
 }
 #business [data-supplier-failed] strong { font-size:clamp(12px,7cqw,15px); color:#831711 }
 
@@ -435,12 +426,6 @@ footer:has(#dealPreview) { z-index:199 }
 .deal-hop :is(img,svg) {
   width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px #fff2ce) drop-shadow(0 1.5px 1.5px #32170e88)
 }
-.deal-hop span::after {
-  content:"!"; position:absolute; right:-3px; top:-2px; box-shadow:0 1px 1.5px #17263b7a;
-  width:12px; height:12px; color:#fff4cd; background:#cc341b; text-align:center; border-radius:50%;
-  border:1px solid #fff4cd; font:900 9px/10px 'Trebuchet MS',sans-serif
-}
-.deal-hop span:has(img+img)::after { right:calc(50% - 6px); top:-5px }
 @keyframes deal-hop {
   0%,100% { opacity:0 }
   4%,96% { opacity:1 }

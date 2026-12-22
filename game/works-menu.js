@@ -23,6 +23,7 @@ function restoreWorksMenu(s,id=0) {
 function resetWorksMenu() {
   worksPan=null
   worksArrival.hidden=true
+  clearWorksHop()
   if(!worksMenu.hidden) closeWorksMenu()
 }
 
@@ -99,20 +100,62 @@ function worksSignal(node,danger,pulse) {
   }
 }
 
+function clearWorksHop() {
+  worksHome.hop?.remove()
+  worksHome.hop=null
+}
+
+// Keep the lens above open windows, with its handle pointing to the actual Home control.
+function positionWorksHop() {
+  const hop=worksHome.hop
+  if(!hop) return
+  const home=worksHome.getBoundingClientRect()
+  const x=home.left+home.width/2
+  const left=Math.max(6,Math.min(innerWidth-hop.offsetWidth-6,x-16))
+  const top=Math.max(20,worksHome.parentElement.getBoundingClientRect().top-hop.offsetHeight-27)
+  hop.style.left=left+'px'
+  hop.style.top=top+'px'
+  hop.style.transformOrigin=(x-left)+'px '+(home.top-top+home.height/2)+'px'
+}
+
+function announceWorksAlarm(s,id,warning,name) {
+  const {item,text,raised}=warning
+  const hop=document.createElement('div')
+  hop.className='works-hop'
+  hop.dataset.remote=id
+  hop.setAttribute('aria-hidden','true')
+  hop.innerHTML='<div><canvas width="183" height="126"></canvas></div><section><strong></strong><span></span><b></b></section>'
+  const lens=hop.firstChild,tile=hop.lastChild
+  if(id) paintWorksPreview(lens.firstChild,s,plantAt(s,id))
+  lens.append(worksHome.querySelector('svg').cloneNode(true))
+  tile.firstChild.textContent=name
+  tile.lastChild.textContent=tr(text)
+  const icons=tile.querySelector('span')
+  if(raised.length) showAlarmGoods(icons,raised)
+  else if(id&&text==='Material fehlt') icons.innerHTML=sampleImage(siteFor(plantAt(s,id)).material,true)
+  else icons.innerHTML=toolMark(item.art||'machines')
+  hop.onanimationend=hop.onanimationcancel=e=>{
+    if(e.target===hop&&worksHome.hop===hop) clearWorksHop()
+  }
+  worksHome.hop=hop
+  document.body.append(hop)
+  positionWorksHop()
+}
+
 // Only new red conditions pulse. Changing the current works, opening the list or reloading never does.
 function updateWorksMenu(s,cards) {
   const previous=worksMenu.warnings,warnings=new Map()
-  let worst,flash=false
+  let worst
   for(const [id,items] of cards) {
-    const warning=worksWarning(items)
+    const warning=worksWarning(items,previous?.get(id))
     warnings.set(id,warning)
-    const pulse=!!previous&&warning?.danger==='alert'&&previous.get(id)?.danger!=='alert'
-    if(!worksMenu.hidden) updateWorksRow(s,id,warning,pulse)
+    if(!worksMenu.hidden) updateWorksRow(s,id,warning,previous&&warning?.pulse)
     if(id===worksId||!warning) continue
-    if(pulse) flash=true
-    if(!worst||worst.danger!=='alert'&&warning.danger==='alert') worst={...warning,id}
+    if(!worst||warning.rank>worst.rank||warning.rank===worst.rank&&worksMenu.target===id) worst={...warning,id}
   }
   worksMenu.warnings=warnings
+  const flash=previous&&worst?.pulse
+  if(worksHome.hop&&(flash||!worst||worst.id!==worksMenu.target||previous?.get(worst.id)?.text!==worst.text)) clearWorksHop()
   worksMenu.target=worst?.id??worksId
   if(!worksHome.hasAttribute('aria-haspopup')) {
     worksHome.setAttribute('aria-haspopup','dialog')
@@ -123,6 +166,10 @@ function updateWorksMenu(s,cards) {
   const label=tr('Werke')+' · '+name(worksId)+(worst?' · ⚠ '+name(worst.id)+' · '+tr(worst.text):'')
   if(worksHome.getAttribute('aria-label')!==label) worksHome.setAttribute('aria-label',label)
   worksSignal(worksHome,worst?.danger,flash)
+  if(flash&&worst.actual) {
+    if(worst.raised.length||worst.text==='Material fehlt') stampSound()
+    if(worksMenu.hidden&&!reducedDeals.matches) announceWorksAlarm(s,worst.id,worst,name(worst.id))
+  }
   if(worksMenu.hidden) return
   for(const row of [...worksMenu.lastElementChild.children]) if(!cards.has(+row.dataset.works)) row.remove()
   setLabel($('#worksTitle'),tr('Werke'))
@@ -152,6 +199,7 @@ function positionWorksMenu(x=worksMenu.offsetLeft,y=worksMenu.offsetTop) {
 }
 
 function showWorksMenu(focus) {
+  clearWorksHop()
   const opening=worksMenu.hidden
   if(!opening&&!worksMenu.classList.contains('floating')) return closeWorksMenu()
   worksMenu.hidden=false
@@ -205,7 +253,10 @@ function installWorksMenu() {
   document.addEventListener('focusin',focus)
   window.addEventListener('blur',leaveWorksMenu)
   document.addEventListener('visibilitychange',()=>{if(document.hidden) leaveWorksMenu()})
-  const observer=new ResizeObserver(()=>positionWorksMenu())
+  const observer=new ResizeObserver(()=>{
+    positionWorksMenu()
+    positionWorksHop()
+  })
   for(const el of [world,worksHome.parentElement,worksMenu]) observer.observe(el)
 }
 

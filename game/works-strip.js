@@ -70,18 +70,48 @@ function openWorksCard(item) {
   $('#win-plant [data-action^="'+command+'"]')?.scrollIntoView({block:'center'})
 }
 
+function worksProblem(item,danger) {
+  if(item.stock) {
+    if(item.failedVendor) return 'Lieferantenpleite'
+    return item.blocked||(danger==='alert'?'Lieferlücke':'Wenig Material')
+  }
+  if(item.key==='order') {
+    const late=item.lots?.find(lot=>lot.race.risk==='late')
+    return orderWarning(item)||(late||item.lots?.[0])?.issue||'Liefertermin gefährdet'
+  }
+  if(item.key==='worksStock') return 'Wenig Material'
+  return item.key==='production'||item.branch?item.detail:item.title
+}
+
 // Use the very same gauges as the visible strip, even when headquarters is off screen.
-function worksWarning(items) {
+function worksWarning(items,previous) {
+  const active=new Set()
   let warning
   for(const item of items) {
+    const alarms=deliveryAlarms(item)
     const gauge=item.stock?supplyGauge(item):dealGauge(item.lots?.[0]||item)
-    const danger=dealDanger(item,gauge.tone)
+    const danger=alarms?.size?'alert':dealDanger(item,gauge.tone)
     if(!danger||warning&&danger==='watch') continue
-    const text=item.stock?item.blocked||(item.failedVendor?'Lieferantenpleite':danger==='alert'?'Lieferlücke':'Wenig Material'):
-      item.key==='order'?item.lots?.[0]?.issue||'Liefertermin gefährdet':
-      item.key==='worksStock'?'Wenig Material':item.key==='production'||item.branch?item.detail:item.title
-    warning={danger,text}
-    if(danger==='alert') return warning
+
+    // Track every idle line even behind an earlier forecast or an unrelated red tile.
+    const key=item.branch?item.key+':'+item.detail:item.key
+    const raised=[]
+    if(danger==='alert') {
+      active.add(key)
+      for(const [id,row] of alarms||[]) {
+        const event=key+':'+id
+        active.add(event)
+        if(!previous?.active.has(event)) raised.push(row)
+      }
+    }
+
+    // Keep a new problem selected ahead of forecasts until it clears or another one arrives.
+    const actual=!!alarms?.size||!!item.branch||item.key==='production'
+    const pulse=danger==='alert'&&(raised.length>0||!previous?.active.has(key))
+    const rank=danger==='watch'?0:!actual?1:pulse?3:2
+    if(warning&&(warning.rank>rank||warning.rank===rank&&previous?.key!==key)) continue
+    const text=worksProblem(item,danger)
+    warning={danger,text,key,item,active,raised,pulse,rank,actual}
   }
   return warning
 }
