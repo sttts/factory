@@ -1618,8 +1618,8 @@ function lotFigure(s,lot,title) {
   return businessCard(toolMark('district'),lot.town,'<span>Zuschlag</span> · '+name,mark(title.price))
 }
 function boycottFigure(p,d) {
-  const threat=d.kind==='pressure'
-  const title=threat?'Lieferboykott angedroht':'Lieferboykott gegen dich'
+  const threat=d.kind==='pressure'&&d.withheld===undefined
+  const title=threat?'Lieferboykott angedroht':d.withheld===undefined?'Lieferboykott gegen dich':'Lieferboykott bis zur Prüfung'
   const amount=threat?'<small>Schutzgeld</small>'+mark(d.amount):''
   return businessCard(sampleImage(d.product,true),siteFor(p).name,
     '<span>'+title+'</span> · <span>'+products[d.product].material+'</span>',amount,'risk')

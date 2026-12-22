@@ -251,6 +251,21 @@ test('all rival biographies, newspaper reports and diplomacy actions have transl
   assert.deepEqual([...missing],[])
 })
 
+test('each rival demands the actual amount in its own voice across all seven languages',()=>{
+  run(`
+    for(const code of Object.keys(languageNames)) {
+      setLanguage(code)
+      const voices=new Set()
+      for(const line of boycottLines) {
+        const demand=line.replace('{0}',mark(37)),spoken=tr('„'+demand+'“')
+        if(!spoken.includes('37 M')||code!=='de'&&spoken.includes(demand)||spoken.includes('{')) throw Error(code+' · '+spoken)
+        voices.add(spoken)
+      }
+      if(voices.size!==regionalFirms.length-1) throw Error(code+' · '+voices.size)
+    }
+  `)
+})
+
 test('career cards and speaker lines have text in each supported language',()=>{
   const desk=fs.readFileSync(path.resolve(__dirname,'../game/career-desk.js'),'utf8')
   const voices=desk.match(/„[^“]+“/g).map(text=>text.slice(1,-1))

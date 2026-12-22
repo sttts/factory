@@ -330,7 +330,7 @@ Open **Surroundings → Negotiate**. Choose whom to meet under **Business visit*
 
 For an appointment, the boss [walks from the office to the car](art/03-spiel/besuch-treppe.png). [Ride along](art/03-spiel/besuch-fahrt.png) or pan the map yourself. After the [reception](art/03-spiel/besuch-empfang.png), negotiate and select **Return trip**. An offer may draw a counteroffer. A bribe that comes to light costs money and reputation and gets you barred for six months.
 
-Rivals can also demand money. Check which material is at stake before you pay or refuse. If there’s time, an inspection can expose the cartel and stop the boycott. Otherwise, refusal can leave you with only a quarter of the usual market supply for three months. Your stock and confirmed deliveries are safe.
+When rivals demand **protection money**, check your stock of the threatened material. Paying keeps the market open. Refusing leaves you with only a quarter of the free supply for three months. If the city can investigate before the deadline, you can report either partner for **5 M**. Only a quarter of the free supply is available until the verdict. If the city confirms the cartel, the demand goes away. Your stock and confirmed deliveries are safe in every case.
 
 ### A look inside the gates
 

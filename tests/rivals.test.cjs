@@ -206,7 +206,9 @@ test('a threat targets our original input, independent of signed business with t
     roles.push(boycottTrade(s,p))
     s.purchase.source=p.id
     roles.push(boycottTrade(s,p))
-    s.orderQueue=[]
+    s.runout=s.orderQueue.pop()
+    roles.push(boycottTrade(s,p))
+    delete s.runout
     roles.push(boycottTrade(s,p))
     s.network.clients[name].contract={end:s.month+2}
     roles.push(boycottTrade(s,p))
@@ -222,7 +224,7 @@ test('a threat targets our original input, independent of signed business with t
     ;[flags,roles]
   `)
   assert.ok(checks.every(Boolean))
-  assert.deepEqual([...roles],['Kein Handel','Dein Kunde','Kunde und Lieferant','Dein Lieferant','Kunde und Lieferant'])
+  assert.deepEqual([...roles],['Kein Handel','Dein Kunde','Kunde und Lieferant','Kunde und Lieferant','Dein Lieferant','Kunde und Lieferant'])
 })
 
 test('only an investigation before the deadline can stand in for a decision',()=>{
@@ -242,6 +244,96 @@ test('only an investigation before the deadline can stand in for a decision',()=
       !helpRival(s,p,'pay'),s.money===baseline-amount]
   `)
   assert.ok(flags.every(Boolean))
+})
+
+test('reporting either conspirator costs five marks once and limits only free supplies until the verdict',()=>{
+  model(`
+    for(const id of [2,3]) {
+      let s=startShift()
+      s.month=s.network.lastMonth=18
+      s.time=MONTH*s.month+12
+      s.available[0]=59
+      const other=s.available[1],stock=s.stock[0],signed=JSON.stringify(s.purchase)
+      finishTalks(s,{from:2,to:3,kind:'alliance'})
+      const p=plantAt(s,id)
+      s.money=4.99
+      const before=serialize(s)
+      if(influenceRival(s,p,'report')||serialize(s)!==before) throw Error('short of cash')
+      s.money=5
+      if(!influenceRival(s,p,'report')||s.money!==0||s.ledger[0].amount!==-5||p.rival.audit.due!==19) throw Error('fee')
+      if(s.available[0]!==14||s.available[1]!==other||s.stock[0]!==stock||JSON.stringify(s.purchase)!==signed) throw Error('supply')
+      s=deserialize(serialize(s))
+      s.money=300
+      const leader=plantAt(s,2),paid=serialize(s)
+      if(pendingBoycott(s)||helpRival(s,leader,'decline')||helpRival(s,leader,'pay')||
+         influenceRival(s,leader,'report')||influenceRival(s,plantAt(s,3),'report')||serialize(s)!==paid) throw Error('second decision')
+      if(businessItems(s).some(t=>t.key.startsWith('rival:'))) throw Error('resolved demand in the business strip')
+
+      // Even a purchase during the investigation must not restore or spend next month's supply.
+      s.purchase=null
+      if(!orderMaterials(s,50)||s.purchase.qty!==14||s.available[0]) throw Error('orders still unrestricted')
+      s=deserialize(serialize(s))
+      const market=deserialize(serialize(s))
+      market.month++
+      delete plantAt(market,2).rival.deal
+      refreshMarket(market)
+      s.month++
+      s.time=s.month*MONTH
+      refreshMarket(s)
+      inspectRival(s,plantAt(s,id))
+      if(plantAt(s,2).rival.deal||s.network.boycott||s.available[0]!==market.available[0]) throw Error('new market')
+    }
+  `)
+})
+
+test('an early breakup releases only withheld supply and a late tip never replaces a decision',()=>{
+  model(`
+    for(const id of [2,3]) {
+      const s=startShift()
+      s.month=s.network.lastMonth=18
+      s.time=s.month*MONTH
+      s.money=10000
+      s.available[0]=59
+      s.purchase=null
+      finishTalks(s,{from:2,to:3,kind:'alliance'})
+      const p=plantAt(s,id)
+      s.mayor=newMayor()
+      s.mayor.favor=0
+      if(influenceRival(s,p,'report')||!pendingBoycott(s)||s.money!==10000||s.available[0]!==59) throw Error('late tip')
+      s.mayor.favor=50
+      if(!influenceRival(s,p,'report')||!orderMaterials(s,3)) throw Error('early tip')
+      if(!tradeShares(s,p,51)||s.available[0]!==56||s.purchase.qty!==3) throw Error('early breakup')
+    }
+  `)
+})
+
+test('paying protects the whole offer, declining quarters three months, and ordinary reports remain free',()=>{
+  model(`
+    for(const option of ['pay','decline']) {
+      const s=startShift()
+      s.month=s.network.lastMonth=18
+      s.time=s.month*MONTH
+      s.money=1000
+      s.available[0]=97
+      const p=plantAt(s,2)
+      finishTalks(s,{from:2,to:3,kind:'alliance'})
+      if(!helpRival(s,p,option)) throw Error('decision')
+      const fee=option==='pay'?40:0
+      const free=fee?97:24
+      if(s.money!==1000-fee||s.available[0]!==free) throw Error('immediate')
+      if(!influenceRival(s,plantAt(s,4),'report')||s.money!==1000-fee||s.available[0]!==free) throw Error('ordinary tip')
+      for(let month=19;month<=21;month++) {
+        s.month=month
+        s.time=month*MONTH
+        const ordinary=structuredClone(s)
+        delete ordinary.network.boycott
+        refreshMarket(ordinary)
+        refreshMarket(s)
+        const divisor=!fee&&month<21?4:1
+        if(s.available[0]!==Math.floor(ordinary.available[0]/divisor)) throw Error('duration '+month)
+      }
+    }
+  `)
 })
 
 test('a report can dismantle a purchasing alliance, but hearsay alone never proves a violation',()=>{
