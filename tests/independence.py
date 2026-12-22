@@ -185,6 +185,23 @@ def play(browser, width, out):
     assert key == 'a1'
     before = js('state.money')
     machine = visit('press0')
+
+    # Wider fallback fonts can move the cart label onto the selected press on a narrow phone.
+    if width == 360:
+        assert js("""()=>{
+            const measure=ctx.measureText, press=state.presses[0]
+            try {
+                for(const ratio of [1,1.14,1.25,1.5]) {
+                    ctx.measureText=function(t){return {width:measure.call(this,t).width*ratio}}
+                    render(state)
+                    if(!goalMachinePoint(press)) return false
+                }
+                return true
+            } finally {
+                ctx.measureText=measure
+                render(state)
+            }
+        }""")
     press(machine.locator('.retrofit-offer button[data-action^="orderRetrofit:"]').first)
     close(machine)
     assert js('bankAmount(state.money+24)') == before

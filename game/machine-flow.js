@@ -491,6 +491,14 @@ function drawMachineFlow(s) {
   const taken=[]
   const shelf=notificationShelf
   if(!shelf.hidden) taken.push({x:shelf.offsetLeft,y:shelf.offsetTop,w:shelf.offsetWidth,h:shelf.offsetHeight})
+
+  // Keep the selected machine's click area clear even when neighbouring labels grow wider.
+  const selected=nodes.find(n=>n.level==='selected'&&n.machine)
+  const hit=selected&&hits.find(h=>h.id===selected.id)
+  if(hit) {
+    const {x,y,scale}=camera
+    taken.push({x:x+(hit.u+hit.w*.25)*scale,y:y+(hit.v+hit.h*.35)*scale,w:hit.w*.5*scale,h:hit.h*.45*scale})
+  }
   for(const n of nodes) if(n.workplace&&!n.breakAt) {
     const [x,y]=screen([n.workplace[0]+.5,n.workplace[1]+.5,.25])
     dot(x,y,9,'#16775f','#fff0bc',2)
