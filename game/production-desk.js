@@ -218,6 +218,7 @@ function handledSpan({load,now},qty,done) {
 
 // Include completed work and expired deadlines on the left of the shared calendar.
 function loadingAxis(lots) {
+  if(!lots.length) return
   const now=lots[0].race.now
   let end=now+1,past=0
   for(const {race,entry} of lots) {
@@ -288,26 +289,28 @@ function raceOutcome(gap) {
   return tr(gap===0?'Am letzten Tag · kein Puffer':daysText+(gap>0?' Puffer':' zu spät'))
 }
 
-function loadingRace(s,o,plan,done,packed=false,{holiday=false,openEnded=false}={}) {
-  const race=deliveryRace(s,o,plan,openEnded)
+function loadingRace(s,o,plan,done,packed=false) {
+  const race=deliveryRace(s,o,plan)
   if(!race) return ''
   const entry={order:o,done,line:packed}
-  return orderTrack(s,{race,plan,entry,holiday})
+  return orderTrack(s,{race,plan,entry})
 }
 
-function orderTrack(s,{entry,plan,race=deliveryRace(s,entry.order,plan,true),holiday},axis) {
+function orderTrack(s,{entry,plan,race,holiday},axis,compact=false) {
   const {order,done,line}=entry
   const {due,load,gap,risk}=race
-  const progress=lotProgress(order,done,!!line,!!axis)
-  if(axis) return loadingTrack(order,race,progress,axis,true)
+  const progress=lotProgress(order,done,!!line,compact)
+
+  // Keep the shared calendar even when a blocked line can show only its stock and deadline.
+  const shipping=axis??(order===s.runout?loadingAxis([{race,entry}]):null)
+  const track=axis||load!==null?loadingTrack(order,race,progress,shipping,compact):''
+  if(compact) return track
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
-  if(load===null) return '<section class="load-race unknown">'+progress.plain+deadline+
+  if(load===null) return '<section class="load-race unknown">'+(track?progress.head+track:progress.plain)+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 
-  // A nearly finished lot can have months of slack. Give its pallets the same time scale as the hover.
-  const shipping=order===s.runout?loadingAxis([{race,entry}]):null
-  const chart=raceHeading(race,progress)+loadingTrack(order,race,progress,shipping)+
+  const chart=raceHeading(race,progress)+track+
     row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
     (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
   if(due===null) return '<section class="load-race">'+chart+'</section>'

@@ -6,6 +6,8 @@ The schedule uses the selected plant's signed lots and physical lines. A reserva
 
 The green circle marks today. A dark diamond below each bar marks the expected last load and matches the diamond beside its date. A checkered flag above the bar marks the delivery deadline. Orders due on the same day share the flag position even when their forecasts differ. A missed deadline stays to the left of today. Unknown forecasts have no diamond. Spot sales have no contractual flag.
 
+The order book opens the forecasts for all active lots, including goods awaiting pickup. As in the tile preview, every visible forecast uses the same width per game day. Today and identical dates line up across rows. Pallet steps are narrower on faster lines. Opening or folding a forecast adjusts the scale to fit the displayed dates.
+
 Changing the line in a comparison is a preview. Confirmation checks the reservation and equipment again. Production keeps its current assignment, and a pending pickup keeps its original line number even after removal of that equipment. A busy employee and a missing qualification are separate conditions. The production overview still leads to the existing staffing editor.
 
 ## Reproducible examples

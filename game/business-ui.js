@@ -332,7 +332,7 @@ function lotTimeline(s,lot,axis,shared) {
     '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot)+'</small></div>'+
     '<div><strong'+(load==null?'':' class="lot-estimate"')+'>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
     (warning?'<small class="lot-assumption">⚠ '+tr(warning)+'</small>':'')+
-    (shared?'':lotDeadline(due))+orderTrack(s,lot,axis)+'</section>'
+    (shared?'':lotDeadline(due))+orderTrack(s,lot,axis,true)+'</section>'
 }
 
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
@@ -395,7 +395,7 @@ function fitLotOutlook(s,host,lots) {
   const axis=loadingAxis(shown)
   for(const lot of shown) {
     const row=visible.get(lot.entry.order.lotId)
-    row.querySelector('.race-track').outerHTML=orderTrack(s,lot,axis)
+    row.querySelector('.race-track').outerHTML=orderTrack(s,lot,axis,true)
   }
 }
 
@@ -1251,16 +1251,23 @@ function showQueueRescue(s,rescue,order,index,plan,swaps) {
 }
 
 // Each chevron toggles just one timeline. New delays and production starts override a manual fold.
-function showOrderForecast(win,s,row,lot,bonus,n,swaps) {
-  const {entry,plan}=lot
-  const {order,stage}=entry
-  const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
-  const late=(bonus?deliveryRace(s,bonus.order,bonus.plan):lot.race)?.risk==='late'
-  const mode=stage+(bonus?'-bonus':'')+(late?'-late':'')
+function orderForecast(win,s,lot) {
+  const {order,stage}=lot.entry
+  const bonus=win.bonusOrder===order&&order===s.job?holidayLot(s):null
+  const view=bonus?{entry:bonus,plan:bonus.plan,race:deliveryRace(s,bonus.order,bonus.plan),holiday:true}:lot
+  const late=view.race.risk==='late'
+  const mode=orderKey(order)+'-'+stage+(bonus?'-bonus':'')+(late?'-late':'')
   const choice=win.chartChoices?.get(order)
   if(choice&&choice.mode!==mode) win.chartChoices.delete(order)
-  const open=choice?.mode===mode?choice.open:order===s.job||order===s.runout||late&&!s.lines.length||order===win.expandedOrder
-  const chart=!open?'':bonus?loadingRace(s,bonus.order,bonus.plan,bonus.done,false,{holiday:true}):orderTrack(s,lot)
+  const open=choice?.mode===mode?choice.open:stage!=='queued'||late&&!s.lines.length||order===win.expandedOrder
+  return {bonus,mode,late,view:open?view:null}
+}
+
+function showOrderForecast(s,{row,lot,bonus,mode,late,view},axis,n,swaps) {
+  const {entry,plan}=lot
+  const {order}=entry
+  const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
+  const chart=view?orderTrack(s,view,axis):''
   toggle.mode=mode
   toggle.setAttribute('aria-expanded',String(!!chart))
   toggle.setAttribute('aria-label',actionHelp('queue','forecast')+' '+tr(order.name||order.customer||products[order.product].name))
@@ -1375,7 +1382,7 @@ function refreshOrders(win,s) {
   const {lots=[]}=orderSummary(s,entries,plans)
   const tickets=new Map(lots.map(lot=>[lot.entry.order,lot]))
   refreshLoadingPlan(win,s,lots,visible)
-  for(const [index,entry] of visible.entries()) {
+  const cards=visible.map((entry,index)=>{
     // A side line keeps its object across lots. Its artwork and open controls belong to the old ticket.
     let row=prior.get(entry.order)
     if(row&&(row.ticket!==orderKey(entry.order)||row.product!==entry.order.product||row.dataset.stage!==entry.stage)) {
@@ -1388,12 +1395,20 @@ function refreshOrders(win,s) {
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
     const lot=tickets.get(entry.order)
+    return {row,lot,...orderForecast(win,s,lot)}
+  })
+  for(const row of prior.values()) row.remove()
+
+  // Only open charts set the zoom. A folded reservation may be months beyond the current shipments.
+  const axis=loadingAxis(cards.map(card=>card.view).filter(Boolean))
+  for(const card of cards) {
+    const {row,lot,bonus}=card
+    const {entry}=lot
     const figures=orderFigures(s,entry.order,entry.line?null:lot.plan)
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
-    const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const expanded=win.expandedOrder===entry.order
     row.classList.toggle('plan-selection',win.selectedLot===row.ticket)
-    const forecast=showOrderForecast(win,s,row,lot,bonus,n,swaps)
+    const forecast=showOrderForecast(s,card,axis,n,swaps)
     renderOrderRow(row,lot,n,figures,forecast,bonus)
     updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot,forecast))
     row.firstElementChild.setAttribute('aria-expanded',String(expanded))
@@ -1404,7 +1419,6 @@ function refreshOrders(win,s) {
       updateOrderSection(detail.firstElementChild,orderDetail(s,entry,figures,forecast&&!bonus))
     }
   }
-  for(const row of prior.values()) row.remove()
 }
 
 // Compare suppliers without changing the order in transit. Only a priced lot spends money.

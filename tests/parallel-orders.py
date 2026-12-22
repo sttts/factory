@@ -93,21 +93,34 @@ def financial_terms(cards, expected):
         assert terms == f'Umsatz {gross} M · Marge {margin} %', terms
 
 
-def calendar_marks(bubble):
+def calendar_marks(container):
     # Read the rendered forecast pins and deadline poles against the same day scale in every row.
-    markers = bubble.locator('.race-track').evaluate_all("""tracks=>tracks.map(track=>{
+    markers = container.locator('.race-track').evaluate_all("""tracks=>tracks.map(track=>{
         const pin=track.querySelector('.race-load')?.getBoundingClientRect()
         const work=track.querySelector('.race-work')?.getBoundingClientRect()
-        const flag=track.querySelector('.race-flag svg').getBoundingClientRect()
+        const flag=track.querySelector('.race-flag').getBoundingClientRect()
         const today=track.querySelector('.race-today').getBoundingClientRect()
-        return {today:today.x+today.width/2,deadline:flag.x+1,forecast:pin?pin.x+pin.width/2:null,
+        return {today:today.x+today.width/2,deadline:flag.x+flag.width/12,forecast:pin?pin.x+pin.width/2:null,
             end:work?.right,visible:flag.height>0&&(!work||pin?.width>0)}
     })""")
     for row in markers:
         assert row['visible'], row
+        assert abs(row['today'] - markers[0]['today']) < 0.1, markers
         if row['forecast'] is not None:
             assert abs(row['forecast'] - row['end']) < 0.1, row
     return markers
+
+
+def check_november(container, days):
+    # Equal dates align across the main line, the faster side line and an optional reservation.
+    markers = calendar_marks(container)
+    start = markers[0]['today']
+    deadline = markers[0]['deadline']
+    scale = (deadline - start) / 29
+    assert scale > 0, markers
+    for row, day in zip(markers, days, strict=True):
+        assert abs(row['deadline'] - deadline) < 0.1, markers
+        assert abs(row['forecast'] - start - scale * day) < 0.2, markers
 
 
 def check_illustration(page):
@@ -206,7 +219,11 @@ def check_overlap(page, press, photo, product):
     assert book.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     outgoing = cards.first.locator('.race-track')
     steps(outgoing, 19, 1)
-    assert outgoing.locator('.race-complete').evaluate('e=>e.offsetWidth>e.parentElement.clientWidth/4')
+    early, later = calendar_marks(cards)
+    assert early['forecast'] < later['forecast'] < early['deadline'] < later['deadline']
+    today = int(js('state.time'))
+    scale = (later['deadline'] - early['today']) / (329 - today)
+    assert abs(early['deadline'] - early['today'] - scale * (269 - today)) < 0.2
     assert book.locator('.plan-pickup button').evaluate("""el=>{
         const ticket=el.getBoundingClientRect()
         const rail=el.closest('.plan-rail')
@@ -215,6 +232,14 @@ def check_overlap(page, press, photo, product):
             ticket.width<rail.clientWidth/2&&ticket.left>=end&&ticket.left<end+6
     }""")
     photo('overlap')
+
+    # The successor's September deadline sets the shared zoom. Folding it restores July's full scale.
+    toggle = cards.last.locator('[data-queue=forecast]')
+    press(toggle)
+    assert outgoing.locator('.race-complete').evaluate('e=>e.offsetWidth>e.parentElement.clientWidth/4')
+    assert calendar_marks(cards)[0]['deadline'] > early['deadline']
+    press(toggle)
+    assert abs(calendar_marks(cards)[0]['deadline'] - early['deadline']) < 0.1
 
     # The two intervals start today but must never hide each other's hit area.
     for index in (0, 1):
@@ -331,12 +356,11 @@ def check(browser, width):
                 const at=selector=>tracks.map(t=>t.querySelector(selector).getBoundingClientRect().x)
                 return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
             }""")
-            dates = calendar_marks(bubble)
             if name == 'before':
                 # All three flags show November 30. The diamonds mark Nov 18, Nov 28 and Nov 10.
-                for row, days in zip(dates, [17, 27, 9], strict=True):
-                    scale = (row['deadline'] - row['today']) / 29
-                    assert abs(row['forecast'] - row['today'] - scale * days) < 0.2, dates
+                check_november(bubble, [17, 27, 9])
+            else:
+                calendar_marks(bubble)
             for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
                 steps(bubble.locator(f'[data-lot="{lot}"] .race-track'), *count)
             if name != 'after':
@@ -370,17 +394,32 @@ def check(browser, width):
         assert plan.locator('.plan-lot').count() == 3
         assert not plan.locator('[data-action^="chooseLane:"]').count(), 'slower changeover recommended'
         financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 51)])
-        assert cards.locator('.order-slip > i:visible').count() == 2
-        assert cards.locator('.race-track:visible').count() == 1
+        toggles = cards.locator('[data-queue=forecast]')
+        assert toggles.evaluate_all('buttons=>buttons.map(b=>b.ariaExpanded)') == ['true', 'true', 'false']
+        assert cards.locator('.order-slip > i:visible').count() == 1
+        assert cards.locator('.race-track:visible').count() == 2
         steps(cards.first.locator('.race-track'), 12, 8)
+        steps(cards.nth(1).locator('.race-track'), 4, 6)
+        check_november(cards, [17, 9])
         assert cards.first.locator('.race-caption strong').all_inner_texts() == ['18. Nov 1954', '30. Nov 1954']
         assert cards.first.locator('.race-flag').evaluate("""flag=>
             flag.getBoundingClientRect().top>=flag.closest('.load-race').querySelector('.race-count').getBoundingClientRect().bottom""")
         photo('book')
-        press(cards.first.locator('[data-queue=forecast]'))
+        if '--pictures' in sys.argv:
+            cards.first.evaluate("e=>e.scrollIntoView({block:'start'})")
+            photo('aligned')
+        press(toggles.first)
+        js('updateUI(true)')
+        assert cards.locator('.order-slip > i:visible').count() == 2
+        assert cards.locator('.race-track:visible').count() == 1
+        steps(cards.nth(1).locator('.race-track'), 4, 6)
+        press(toggles.nth(1))
         assert cards.locator('.order-slip > i:visible').count() == 3 and not cards.locator('.race-track:visible').count()
         photo('folded')
+        press(toggles.first)
+        press(toggles.nth(1))
         press(plan.locator('[data-show-lot="3"]'))
+        check_november(cards, [17, 9, 27])
         steps(cards.last.locator('.race-track'), 0, 4)
         assert '14. Nov 1954' in cards.last.inner_text() and '28. Nov 1954' in cards.last.inner_text()
         assert js('serialize(state)') == before
@@ -449,13 +488,16 @@ def check(browser, width):
         assert '44 Tage Puffer' in cards.first.inner_text()
         assert 'Ausgabe voll' in book.inner_text() and '16. Jun 1954' in cards.first.inner_text()
         financial_terms(cards, [('201,60', 33), ('276,00', 28)])
+        main, blocked = calendar_marks(cards)
+        assert blocked['deadline'] < main['forecast'] < main['deadline'] and blocked['forecast'] is None
         photo('blocked')
-        press(cards.last.locator('[data-queue=forecast]'))
         assert cards.last.inner_text().count('Ausgabe voll') == 1, cards.last.inner_text()
         crew = cards.last.locator('.order-routing')
         assert 'Wartet auf ' in crew.inner_text()
         crew.scroll_into_view_if_needed()
         photo('waiting')
+        press(cards.last.locator('[data-queue=forecast]'))
+        assert cards.last.inner_text().count('Ausgabe voll') == 1 and 'Wartet auf ' in crew.inner_text()
         check_overlap(page, press, photo, 2 if width in (320, 1366) else 0)
         if width == 320:
             check_availability(page, press, photo)

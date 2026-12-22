@@ -790,10 +790,15 @@ def check_queue_forecast(page):
         const [first,second]=state.orderQueue
         const plan=scheduleOrders(state)
         const wait=$('#win-order .race-wait'),work=wait.nextElementSibling
-        const start=Math.floor(plan.get(second).start)
+        const start=Math.floor(plan.get(second).start),load=Math.floor(plan.get(second).load)
+        const [active,queued]=[...document.querySelectorAll('#orderRows .race-track')]
+        const today=el=>parseFloat(el.style.getPropertyValue('--today'))
+        const at=el=>parseFloat(el.querySelector('.race-load').style.left)
+        const scale=(at(active)-today(active))/Math.floor(plan.get(state.job).load)
         return plan.get(second).start===plan.get(first).finish&&plan.get(second).start<plan.get(first).load&&start>0&&
-          Math.abs(parseFloat(wait.style.width)-100*start/Math.floor(plan.get(second).load))<.001 &&
-          work.style.left===wait.style.width && getComputedStyle(work,'::after').animationName==='none'
+          today(active)===today(queued)&&Math.abs(at(queued)-today(queued)-scale*load)<.001&&
+          Math.abs(parseFloat(wait.style.width)-scale*start)<.001&&
+          Math.abs(parseFloat(work.style.left)-today(queued)-scale*start)<.001&&getComputedStyle(work,'::after').animationName==='none'
     }""")
     queued.last.locator('.order-slip').click()
     assert queued.last.locator('.load-race:visible').count() == 1
