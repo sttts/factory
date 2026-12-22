@@ -96,9 +96,15 @@ body.planning #briefingShelf .group:has([data-action="briefing:open"]) { display
 }
 /* Keep the pay choices below the wage comparison in sight, with room for the office above. */
 @media (max-width:760px) and (min-height:568px) {
-  #decisionDesk.show-site #win-briefing:has(.personal-pay) { max-height:min(70dvh,100dvh - 185px) }
+  #decisionDesk.show-site #win-briefing:has(.personal-pay) { max-height:min(78dvh,100dvh - 144px) }
 }
 @media (max-width:365px) {
+  /* Wide system fonts can put the third offer on its own row. Keep the refusal in view too. */
+  #win-briefing:has(.personal-pay) .briefing-quote { font-size:15px; margin:4px 0 }
+  #win-briefing .personal-pay { margin:4px 0 0 }
+  #win-briefing .personal-pay .raise-title { font-size:15px; margin-top:5px }
+  #win-briefing .personal-pay .group { gap:3px; margin-top:4px }
+  #win-briefing .personal-pay .row { gap:4px; padding:0 }
   .personal-pay .raise-title+.group { gap:3px }
   .personal-pay .raise-title+.group button { word-spacing:-1px; letter-spacing:-.2px }
 }

@@ -25,6 +25,11 @@
 .pressure-key > span {display:flex; gap:3px; align-items:center}
 .pressure-key i { display:grid; place-items:center; width:19px; height:19px; border-radius:50%; border:1.6px solid #14283b; font:bold 13px/1 system-ui; color:#152634 }
 #business :is([data-deal=production],[data-preview=production]) small { color:var(--label) }
+/* The percentage shares the heading. The service threshold needs the whole second line. */
+@media (min-width:600px) {
+  #business [data-deal=production] > b { position:absolute; top:3px; right:7px }
+  #business [data-deal=production] strong { padding-right:42px }
+}
 .production-warning { display:none; fill:#ffda50; stroke-width:2 }
 .production-warning path:last-child { fill:none; stroke-width:3.4 }
 #business [data-tone=soon] .production-warning { display:inline }

@@ -12,6 +12,10 @@ dialog .title,#games #boxArt { cursor: move; touch-action: none }
   content: "Ⅱ  " attr(data-prompt); color: #fff7db; font-size: 12px; line-height: 1.15;
   background: var(--ink); padding: 4px 7px; border-radius: 4px; max-width: 35%;
 }
+@media (max-width:365px) {
+  #decisionDesk :is(.boycott,.briefing) .title { font-size:14px }
+  #decisionDesk :is(.boycott,.briefing) .title::after { max-width:30% }
+}
 #decisionDesk.waiting .cheeks { animation: hot-face 20s linear both }
 #decisionDesk.waiting .brows { animation: frown 20s linear both }
 #decisionDesk.waiting .manager { animation: blush 20s linear both }

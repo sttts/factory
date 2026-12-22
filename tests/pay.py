@@ -160,10 +160,10 @@ def check_negotiation(page, *, touch):
         assert ('Probelohn' in quote) == (code == 'de'), code
         assert ('Stimmung durch niedrigen Lohn' in pay.inner_text()) == (code == 'de'), code
         assert '−4' in pay.inner_text() and pay.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
-    assert pay.evaluate("""el=>{
-        const area=el.closest('.content').getBoundingClientRect()
-        return [...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().bottom<=area.bottom+1)
-    }""")
+        assert pay.evaluate("""el=>{
+            const area=el.closest('.content').getBoundingClientRect()
+            return [...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().bottom<=area.bottom+1)
+        }"""), code
     capture('visit')
     press(pay.locator('[data-action="briefing:raise"]'), touch=touch)
     press(pay.locator('[data-action="grantRaise"]'), touch=touch)
