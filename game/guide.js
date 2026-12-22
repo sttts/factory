@@ -570,10 +570,12 @@ function goalMachinePoint(machine) {
   const hit=hits.find(h=>floorMachine(state,h)===machine)
   if(!hit) return
   const rect=world.getBoundingClientRect()
-  for(const height of [.58,.4,.72]) {
-    const u=hit.u+hit.w/2,v=hit.v+hit.h*height
+
+  // People and gauges can cover the centre. Match the actual machine even when mapHit splits off its badge.
+  for(const width of [.5,.3,.7]) for(const height of [.58,.4,.72]) {
+    const u=hit.u+hit.w*width,v=hit.v+hit.h*height
     const x=rect.left+camera.x+u*camera.scale,y=rect.top+camera.y+v*camera.scale
-    if(mapHit(u,v)===hit&&document.elementFromPoint(x,y)===world) return [x,y]
+    if(floorMachine(state,mapHit(u,v))===machine&&document.elementFromPoint(x,y)===world) return [x,y]
   }
 }
 

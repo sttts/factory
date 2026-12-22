@@ -58,16 +58,43 @@ def play(browser, width, out):
                     setTimeout(()=>style.remove(),700)
                 },{once:true,capture:true})
             }""")
+
+        # Observe the first visible frame even if the browser reports the tap after the animation.
+        js("""()=>{
+            window.routeHit=null
+            function watch() {
+                const el=document.querySelector('.goal-route.visible')
+                if(!el) return requestAnimationFrame(watch)
+                const {left,top,width,height}=el.getBoundingClientRect()
+                const hit=document.elementFromPoint(left,top)
+                window.routeHit=width>0 && height>0 && getComputedStyle(el).visibility==='visible' &&
+                    (hit===world||!!hit?.closest('button'))
+            }
+            document.addEventListener('click',()=>requestAnimationFrame(watch),{once:true,capture:true})
+        }""")
         press(primary)
         window = page.locator('#win-' + name)
         assert window.is_visible(), js('panels.lastElementChild.id')
-        marker = page.locator('.goal-route.visible')
-        marker.wait_for()
-        assert marker.evaluate("""el=>{
-            const {left,top}=el.getBoundingClientRect()
-            const hit=document.elementFromPoint(left,top)
-            return hit===world||!!hit?.closest('button')
-        }"""), name
+        page.wait_for_function('window.routeHit!==null')
+        assert js('window.routeHit'), name
+
+        # A covered centre must leave a clickable point on the very same machine.
+        if width == 390 and name == 'press0':
+            assert js("""()=>{
+                const machine=state.presses[0], hit=hits.find(h=>floorMachine(state,h)===machine)
+                const rect=world.getBoundingClientRect()
+                const x=rect.left+camera.x+(hit.u+hit.w/2)*camera.scale
+                const cover=document.createElement('div')
+                cover.style.cssText='position:fixed;inset:0 auto 0 '+(x-3)+'px;width:6px;z-index:999'
+                document.body.append(cover)
+                try {
+                    const [px,py]=goalMachinePoint(machine)
+                    return document.elementFromPoint(px,py)===world &&
+                        floorMachine(state,mapHit(...screenToMap(px-rect.left,py-rect.top)))===machine
+                } finally {
+                    cover.remove()
+                }
+            }""")
         assert js('serialize(state)') == before, name
         return window
 
