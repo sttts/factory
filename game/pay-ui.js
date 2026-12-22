@@ -33,6 +33,18 @@ function applicationPay(s,w,current) {
     '<strong>Lohnkosten pro Monat</strong><div>'+amounts+'</div></div></details>'
 }
 
+// Show the next payslip at today's rates. A signed counteroffer already includes the cut.
+function counterTerms(s,w) {
+  const offer=w.negotiated?w:{...w,wage:counterWage(w.wage)}
+  const loss=payMoodLoss(s,offer,probationMonths)
+  const before=w.negotiated?0:payMoodLoss(s,w,probationMonths)
+  const label=w.negotiated?'Vereinbart':'Gegenangebot'
+  const when=s.wage<100?'Stimmung ab Eintritt':'Stimmung nach '+probationMonths+' Monaten'
+  const impact=loss?when+' <b>'+(before?'−'+before+' → ':'')+'−'+loss+'</b>':'Stimmung unverändert'
+  return '<div class="counter-terms"><span>'+label+' <b>'+unitMark(monthlyWage(s,offer))+'</b></span>'+
+    '<span'+(loss?' class="loss"':'')+'>'+impact+'</span></div>'
+}
+
 // Choosing a size only changes the preview. New recruits never use the open letters.
 function hiringChoices(s,quote,current) {
   const limit=staffLimit(s),places=limit-s.workers.length

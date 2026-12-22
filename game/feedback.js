@@ -55,7 +55,7 @@ function workerMood(s,w,[smog,heat]=workerAir(s,w)) {
   const exposure=(smog>=coughLevel?8:0)+(heat>=sweatLevel?6:0)
   const burden=teamBurden(s,w)
   const strain=burden?.kind==='relief'?20:burden?12:0
-  const underpaid=Math.min(15,Math.round(payGap(s,w)*8))
+  const underpaid=payMoodLoss(s,w)
   const notice=w.notice?(w.notice.voluntary?10:25):0
   const response=w.payRefused>s.month-3?-3:w.lastRaise?.month>s.month-3?3:0
   return staffScore(s.mood+response-exposure-strain-underpaid-notice+(s.wage-100)*.3-Math.max(0,s.hours-8)*6-

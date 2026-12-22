@@ -66,17 +66,23 @@ function grantRaise(s,w,q,voluntary=true) {
   return true
 }
 
-// A negotiated starting rate can fall behind after a promotion or a cut to the general wage.
-function payGap(s,w) {
-  if(s.wage>=100&&s.month-w.joined<6) return 0
+// A below-market company rate removes the usual grace period, even on the first day.
+const probationMonths=6
+function payGap(s,w,months=s.month-w.joined) {
+  if(s.wage>=100&&months<probationMonths) return 0
   return Math.max(0,usualWage(s,w)-monthlyWage(s,w))*100/shiftPercent(s)
+}
+
+// Price the same shortfall in the counteroffer, the personnel file and the actual mood score.
+function payMoodLoss(s,w,months) {
+  return Math.min(15,Math.round(payGap(s,w,months)*8))
 }
 
 // Index recent recruits once per review, never once for every veteran in a large workforce.
 function recentRecruits(s) {
   const hires=new Map()
   for(const w of s.workers) {
-    if(w.notice||s.month-w.joined>=6) continue
+    if(w.notice||s.month-w.joined>=probationMonths) continue
     const key=department(w)+'-'+w.ability
     if(!hires.has(key)||hires.get(key).wage<w.wage) hires.set(key,w)
   }
@@ -84,7 +90,7 @@ function recentRecruits(s) {
 }
 
 function payComparison(s,w,hires=recentRecruits(s)) {
-  if(s.month-w.joined<6) return
+  if(s.month-w.joined<probationMonths) return
   const peer=hires.get(department(w)+'-'+w.ability)
   if(peer&&monthlyWage(s,peer)>monthlyWage(s,w)) return peer
 }

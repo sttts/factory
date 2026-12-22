@@ -311,6 +311,11 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .hire-pay .hire-costs { border-top:1px solid #a6cbbd; padding:6px 10px; font-size:14px }
 .hire-costs strong { display:block }
 .hire-costs div + strong { margin-top:5px }
+.counter-terms {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; margin-top:8px;
+  font:14px/1.3 "Trebuchet MS",system-ui,sans-serif; color:#624220;
+}
+.counter-terms b { white-space:nowrap }
 .hire-choices { display:flex; gap:5px; margin:8px 0 }
 .hire-trade {
   margin:10px 0 6px; padding:4px 7px; color:#155f56; font-size:15px;
