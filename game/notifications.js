@@ -285,7 +285,8 @@ function outstandingNotices(s,report) {
     if(!d||p===pendingBoycott(s)) continue
     const key='boycott:'+p.id+':'+d.until
     const audit=d.kind==='pressure'?boycottAudit(s,p):Infinity
-    const status=audit<d.until?'Boykottdrohung · Prüfung · '+dateAt(audit):boycottHeadline(d)
+    const subject=d.withheld===undefined?'Boykottdrohung':products[d.product].material
+    const status=audit<d.until?subject+' · Prüfung · '+dateAt(audit):boycottHeadline(d)
     const text=status+'\n'+siteFor(p).name+' · '+boycottTrade(s,p)
     const start=d.until-(d.kind==='pressure'?2:3)
     actions.push({key,level:'warning',text,panel:'plant',plantId:p.id,period:monthWindow(start,Math.min(audit,d.until)-start)})

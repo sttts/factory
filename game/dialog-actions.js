@@ -39,6 +39,7 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
   const [cmd,arg,rate]=action.split(':')
+  if(cmd==='requestAudit'&&btn.closest('.paid-report')) return 'accept'
   if(cmd==='withdrawAdvert') return 'decline'
   if(cmd==='advertiseJob'&&kind==='hire') return 'accept'
   if(cmd==='careerTab') return 'filter'

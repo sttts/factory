@@ -657,7 +657,7 @@ function businessItems(s,entries=orderEntries(s)) {
   }
   for(const p of allPlants(s)) {
     const d=p.rival?.deal
-    if(d?.kind==='pressure'&&!d.declined&&!p.offer) {
+    if(d?.kind==='pressure'&&!d.declined&&!p.offer&&boycottAudit(s,p)>=d.until) {
       add('rival:'+p.id,'Boykottdrohung',siteFor(p).name,'plant',d.until*MONTH,(d.until-2)*MONTH,p.id)
     }
     if(!p.offer&&!p.counter&&!p.handover) continue

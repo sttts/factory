@@ -1,7 +1,7 @@
 'use strict'
 
 const titles = {
-  reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Boykottdrohung',
+  reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Schutzgeld',
   constraints:'Engpässe',labMachines:'Maschinen aufrüsten',career:'Karriere',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Aktuelles Ziel',mayor:'Rathaus',production:'Materialfluss · Stammwerk',

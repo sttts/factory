@@ -166,6 +166,61 @@ def check_boycott(page):
     assert js('!decisionDesk.open && !state.network.boycott && speed===0 && state.money===960')
     assert not notice.count()
 
+    # Filing a complaint shows the charge, date and current supply risk before committing.
+    page.set_viewport_size({'width': 320, 'height': 640})
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.month=state.network.lastMonth=24
+        state.time=state.month*MONTH
+        state.money=4.99
+        state.available[0]=59
+        finishTalks(state,{from:2,to:6,kind:'alliance'})
+        updateUI(true)
+    }""")
+    report = prompt.locator('[data-action="requestAudit:2"]')
+    assert report.is_disabled() and 'Zu wenig Geld' in report.inner_text()
+    assert '4,99' in prompt.inner_text()
+    js("state.money=5; updateUI(true)")
+    for lang in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+        js('code=>{languageChoice=code;updateLanguage();updateUI(true)}', lang)
+        for text in js("[tr('Stadtprüfung'),tr('Weißblech'),tr(dateAt(25)),'14','59','5 M']"):
+            assert text in report.inner_text(), (lang, text, report.inner_text())
+        assert report.is_enabled() and report.get_attribute('data-intent') == 'accept'
+        assert prompt.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth'), lang
+        assert prompt.locator('[data-action="aid:decline"]').evaluate("""el=>
+            el.getBoundingClientRect().bottom<=el.closest('.content').getBoundingClientRect().bottom"""), lang
+    report.tap()
+    assert js('!decisionDesk.open && !speed && !state.money && state.available[0]===14')
+    page.reload()
+    page.wait_for_function('hasControl && state.month===24')
+    assert js('!decisionDesk.open && !state.money && state.available[0]===14')
+    notice.locator('.notice-link').tap()
+    assert 'Lieferboykott bis zur Prüfung' in plant.inner_text()
+    assert not plant.locator('[data-action^="aid:"]').count()
+
+    # A pending takeover bid leaves town hall accessible. Reporting the partner has the same price and risk.
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity)
+        state.month=state.network.lastMonth=24
+        state.time=state.month*MONTH
+        state.money=1000
+        state.available[0]=59
+        finishTalks(state,{from:2,to:6,kind:'alliance'})
+        if(!bidForPlant(state,2,1)) throw Error('bid')
+        openPanel('mayor')
+        updateUI(true)
+    }""")
+    mayor = page.locator('#win-mayor')
+    for rival in (2, 6):
+        request = mayor.locator(f'[data-action="requestAudit:{rival}"]')
+        assert 'einmalig 5 M' in request.inner_text()
+        assert 'Weißblech · 14 statt 59 Stück' in request.inner_text()
+    mayor.locator('[data-action="requestAudit:6"]').tap()
+    assert js('state.money===995 && state.available[0]===14 && plantAt(state,6).rival.audit.due===25')
+    assert mayor.is_visible() and not mayor.locator('[data-action^="requestAudit:"]').count()
+
 
 def check(engine):
     with engine.launch() as browser:
@@ -312,7 +367,7 @@ def check(engine):
         assert 'Lieferboykott' in page.locator('#decisionDesk').inner_text()
         capture('demand')
         page.locator('#decisionDesk [data-action="requestAudit:2"]').click()
-        assert js('!decisionDesk.open && plantAt(state,2).rival.audit.tip')
+        assert js('!decisionDesk.open && state.money===99995 && plantAt(state,2).rival.audit.tip')
         pending = page.locator('#notifications .notice:has([data-panel=plant])')
         assert 'Prüfung' in pending.inner_text()
         js('visitSite(1)')

@@ -8,7 +8,9 @@ function rivalStatus(s,p) {
   if(p.owned) return ''
   if(!p.open) return 'Zum Verkauf'
   if(rescueWindow(s,p)) return 'Kapital gesucht'
-  if(r?.deal?.kind==='pressure'&&!r.deal.declined&&r.deal.until>s.month) return 'Boykottdrohung'
+  if(r?.deal?.kind==='pressure'&&!r.deal.declined&&r.deal.until>s.month) {
+    return boycottAudit(s,p)<r.deal.until?'Stadtprüfung':'Boykottdrohung'
+  }
   return ''
 }
 
@@ -25,7 +27,7 @@ function boycottAction(s,win,command,arg) {
   const p=pendingBoycott(s)
   if(!hasControl||!p||waitingFor!==p||win.demand!==p.rival.deal) return
   if(command==='aid') helpRival(s,p,arg)
-  if(command==='requestAudit'&&+arg===p.id&&rivalAuditMonth(s)<win.demand.until) influenceRival(s,p,'report')
+  if(command==='requestAudit'&&+arg===p.id) influenceRival(s,p,'report')
   if(pendingBoycott(s)!==p) saveLocal('resume')
 }
 
@@ -34,31 +36,39 @@ function boycottDecision(s) {
   if(!p) return ''
   const site=siteFor(p)
   const art='<img class="manager" src="'+portrait(site.look,site.look)+'" alt="">'
-  return speech(art,site.owner+' · '+site.name,'Wir könnten den Markt leerkaufen. Sie könnten uns auch einfach bezahlen.')+
-    row('Forderung an',companyLabel(s.identity))+row('Kasse',mark(s.money))+boycottPanel(s,p,true)
+  const voice=boycottLines[(p.charter?.kind??ownerId(p))-1]
+  const cash=Number.isInteger(s.money)?mark(s.money):unitMark(s.money)
+  return speech(art,site.owner+' · '+site.name,voice.replace('{0}',mark(p.rival.deal.amount)))+
+    row('Forderung an',companyLabel(s.identity))+row('Kasse',cash)+boycottPanel(s,p,true)
 }
 
 function boycottPanel(s,p,decision=false) {
   const d=boycottAt(s,p)
   if(!d) return ''
   const threat=d.kind==='pressure',ally=p.rival?.ally
-  const deadline=threat?'Zahlungsfrist':'Letzter Boykottmonat'
-  const due=threat?boycottAudit(s,p):Infinity
-  const investigate=decision&&!p.rival.audit&&(s.network.reportAfter??0)<=s.month&&rivalAuditMonth(s)<d.until
-  const choices=threat?group(button('Zahlen · '+mark(d.amount),'aid:pay',!!p.offer||d.amount>s.money),
-    button('Ablehnen · Boykott beginnt','aid:decline',!!p.offer)):''
+  const audit=threat?boycottAudit(s,p):Infinity
+  const reviewing=audit<d.until
+  const deadline=reviewing?'Stadtprüfung':threat?'Zahlungsfrist':'Letzter Boykottmonat'
   const allyName=threat&&ally?.until>s.month?siteAt(s,ally.id).name:''
-  return '<section class="bid boycott-case">'+boycottFigure(p,d)+
-    (allyName?row('Verbündet mit',allyName):'')+row(deadline,dateAt(d.until-1))+
-    meter((d.until*MONTH-s.time)*100/(MONTH*(threat?2:3)))+
-    paragraph(threat?'Wenn du ablehnst oder die Frist verpasst, kannst du drei Monate lang nur ein Viertel der freien Ware kaufen.':
-      'Du kannst nur ein Viertel der freien Ware kaufen.')+
+  const start=d.until-(threat?2:3),end=Math.min(audit,d.until)
+
+  // A report filed before the threat (or in an older save) had no fee or market restriction.
+  let response=paragraph('Du kannst nur ein Viertel der freien Ware kaufen.')
+  if(reviewing) response=paragraph(d.withheld===undefined?
+    'Das Rathaus prüft vor der Frist. Bei einem Kartell entfällt die Forderung.':boycottWarning(audit))
+  else if(threat) response='<div class="boycott-choices">'+
+    button('Zahlen · '+mark(d.amount)+'<small>Der Einkauf bleibt frei.</small>','aid:pay',!!p.offer||d.amount>s.money)+
+    reportButton(s,p)+
+    button('Ablehnen · Boykott beginnt<small>Drei Monate lang nur ¼ der freien Ware.</small>','aid:decline',!!p.offer)+'</div>'
+  const stock='Vorrat · '+s.stock[d.product]+' × '+products[d.product].material
+  const card=decision?businessCard(sampleImage(d.product,true),'Lieferboykott angedroht',stock,boycottTrade(s,p),'risk'):
+    boycottFigure(p,d)+row(stock,boycottTrade(s,p))
+  return '<section class="bid boycott-case">'+card+
+    (allyName?row('Verbündet mit',allyName):'')+
+    row(deadline,dateAt(reviewing?audit:d.until-1))+
+    meter((end*MONTH-s.time)*100/(MONTH*(end-start)))+
     '<small>Dein Lager und bestätigte Lieferungen bleiben unangetastet.</small>'+
-    '<small>'+boycottTrade(s,p)+'</small>'+
-    (threat&&p.offer?paragraph('Prüft Gebot'):'')+choices+
-    (due<d.until?row('Prüfung',dateAt(due)):'')+
-    (investigate?row(reportButton(s,p),dateAt(rivalAuditMonth(s)))+
-      '<small>Das Rathaus prüft vor der Frist. Bei einem Kartell entfällt die Forderung.</small>':'')+'</section>'
+    (threat&&p.offer?paragraph('Prüft Gebot'):'')+response+'</section>'
 }
 
 function rescueDetails(amount,until) {
@@ -85,10 +95,20 @@ function rescuePanel(s,p) {
     options+group(button(remembered?'Absagen · Der Chef hat leider keine Zeit für Sie.':'Absagen','aid:decline'))+'</div>'
 }
 
+function boycottWarning(due) {
+  return 'Bis Anfang '+dateAt(due)+' gibt es nur ¼ der freien Ware. Bei einem Kartell entfällt die Forderung.'
+}
 function reportButton(s,p) {
-  const r=p.rival
-  if(r?.audit) return row('Prüfung',dateAt(r.audit.due))
-  return button('Prüfung beantragen','requestAudit:'+p.id,s.network.reportAfter>s.month)
+  const {demand,due,pending,blocked}=rivalReport(s,p)
+  if(pending!==Infinity) return row('Prüfung',dateAt(pending))
+  const action='requestAudit:'+p.id
+  if(!demand) return button('Prüfung beantragen',action,blocked)
+  if(s.network.reportAfter>s.month) return row('Nächster Hinweis',dateAt(s.network.reportAfter))
+  if(due>=demand.until) return row('Prüfung zu spät',dateAt(due))
+  const free=s.available[demand.product]
+  const terms=products[demand.product].material+' · '+boycottShare(free)+' statt '+free+' Stück'
+  const title='Stadtprüfung · einmalig '+mark(boycottFee)+(blocked?' · Zu wenig Geld':'')
+  return '<span class="paid-report">'+button(title+'<small>'+boycottWarning(due)+'</small><small>'+terms+'</small>',action,blocked)+'</span>'
 }
 function rivalReports(s) {
   const entries=allPlants(s).filter(p=>!p.owned&&(p.rival?.rumor>s.month||p.rival?.audit))

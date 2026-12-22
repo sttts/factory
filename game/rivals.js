@@ -114,6 +114,7 @@ function rivalTerms(s,p) {
 function helpRival(s,p,option) {
   const r=p?.rival,d=r?.deal
   if(!d||d.declined||p.owned||s.lost||p.offer||s.month>=d.until) return false
+  if(d.kind==='pressure'&&boycottAudit(s,p)<d.until) return false
   if(option==='decline') {
     if(d.kind==='pressure') startBoycott(s,p)
     else d.declined=true
@@ -192,6 +193,21 @@ function boycottAudit(s,p) {
   return Math.min(r.audit?.due??Infinity,partner?.rival?.audit?.due??Infinity)
 }
 
+// Either conspirator can be reported. The mayor, the works and the summons quote the same terms.
+const boycottFee=5
+function rivalReport(s,p) {
+  const ally=p.rival?.ally
+  const partner=ally?.until>s.month?plantAt(s,ally.id):null
+  const leader=partner?.rival?.ally?.id===p.id&&partner.rival.deal?.kind==='pressure'?partner:p
+  const d=leader.rival?.deal
+  const demand=d?.kind==='pressure'&&d.until>s.month?d:null
+  const due=rivalAuditMonth(s)
+  const pending=demand?boycottAudit(s,leader):p.rival?.audit?.due??Infinity
+  const blocked=pending!==Infinity||s.network.reportAfter>s.month||
+    !!demand&&(s.money<boycottFee||due>=demand.until)
+  return {demand,due,pending,blocked}
+}
+
 function pendingBoycott(s) {
   if(s.lost) return
   return s.network.plants.find(p=>{
@@ -216,7 +232,7 @@ function boycottHeadline(d) {
 function rivalTrade(s,p) {
   const name=siteFor(p).name
   const matches=order=>order?.name===name&&(!order.office||order.office===rivalOffice(p))
-  const buyer=matches(s.job)||s.orderQueue.some(matches)||s.network.clients[name]?.contract?.end>s.month||
+  const buyer=matches(s.runout)||matches(s.job)||s.orderQueue.some(matches)||s.network.clients[name]?.contract?.end>s.month||
     s.lines.some(l=>l.remaining&&l.customer===name)||s.freight?.some(f=>f.customer===name)
   if(s.purchase?.source===p.id) return buyer?'Kunde und Lieferant':'Dein Lieferant'
   return buyer?'Dein Kunde':''
@@ -241,16 +257,39 @@ function rescueRisk(s,p) {
   if(activeAccord(s,p)?.product===null) return 'Lieferpakt'
 }
 
+const boycottShare=free=>Math.floor(free/4)
+function withholdSupply(s,product) {
+  const free=s.available[product]
+  s.available[product]=boycottShare(free)
+  return free-s.available[product]
+}
+
+// The new market replaces last month's unsold goods before the mayor announces the verdict.
+function refreshBoycott(s) {
+  const b=s.network?.boycott
+  if(b?.until>s.month) withholdSupply(s,b.product)
+  for(const p of s.network?.plants||[]) {
+    const d=p.rival?.deal
+    if(d?.withheld!==undefined) d.withheld=boycottAudit(s,p)>s.month?withholdSupply(s,d.product):0
+  }
+}
+
 function startBoycott(s,p) {
   const r=p.rival
   const product=r.deal.product
-  if(s.network.boycott?.product!==product||s.network.boycott.until<=s.month) {
-    s.available[product]=Math.floor(s.available[product]/4)
-  }
+  if(s.network.boycott?.product!==product||s.network.boycott.until<=s.month) withholdSupply(s,product)
   s.network.boycott={until:s.month+3,id:p.id,product}
   rivalNews(s,p,'boycott',0,0,product)
   announce(s,siteFor(p).name+' · '+boycottHeadline(s.network.boycott),'warning',null)
   changeTrust(p,-2)
+  delete r.deal
+}
+
+// A takeover can break the cartel mid-month. Release exactly what it held back, never purchases.
+function withdrawDemand(s,r) {
+  const d=r.deal
+  if(d?.kind!=='pressure') return
+  if(d.withheld) s.available[d.product]+=d.withheld
   delete r.deal
 }
 
@@ -260,9 +299,9 @@ function disband(s,p) {
   const partner=plantAt(s,r.ally.id)
   if(partner.rival?.ally?.id===p.id) {
     delete partner.rival.ally
-    if(partner.rival.deal?.kind==='pressure') delete partner.rival.deal
+    withdrawDemand(s,partner.rival)
   }
-  if(r.deal?.kind==='pressure') delete r.deal
+  withdrawDemand(s,r)
   delete r.ally
 }
 
@@ -272,6 +311,7 @@ function takeGroup(s,p,amount) {
   if(r) {
     // Loan receivables become internal balances at control. A takeover never creates free cash.
     if(r.loan) s.assetValue+=r.loan.amount
+    disband(s,p)
     delete r.audit
     delete r.loan
     delete r.deal
@@ -280,7 +320,6 @@ function takeGroup(s,p,amount) {
     delete r.tourUntil
     delete r.intelUntil
     delete r.insight
-    disband(s,p)
     delete r.liquidation
     if(!r.incident) p.open=true
   }
@@ -438,9 +477,14 @@ function influenceRival(s,p,kind) {
   if(s.lost||!p||p.owned) return false
   const r=rivalAccount(p)
   if(kind==='report') {
-    if(r.audit||s.network.reportAfter>s.month) return false
+    const {demand,due,blocked}=rivalReport(s,p)
+    if(blocked) return false
+    if(demand) {
+      book(s,-boycottFee,'Stadtprüfung · '+siteFor(p).name,'expense',plantPoint(p.id))
+      demand.withheld=withholdSupply(s,demand.product)
+    }
     s.network.reportAfter=s.month+3
-    r.audit={due:rivalAuditMonth(s),tip:r.rumor>s.month}
+    r.audit={due,tip:r.rumor>s.month}
     announce(s,siteFor(p).name+' · Prüfung · '+dateAt(r.audit.due),'info','mayor','rival-audit')
     changeTrust(p,-2)
     return true
@@ -746,6 +790,7 @@ function validateCompetition(s,fail) {
        r.loan!==undefined&&(!natural(r.loan?.due)||!natural(r.loan.amount))) fail()
     const d=r.deal
     if(d&&(p.owned||!['help','pressure'].includes(d.kind)||d.kind==='pressure'&&(!natural(d.amount)||!product(d.product))||
+       d.withheld!==undefined&&(d.kind!=='pressure'||!natural(d.withheld)||boycottAudit(s,p)>=d.until)||
        d.counter!==undefined&&![.85,.95].includes(d.counter))) fail()
   }
   for(const issue of [...s.news,{industry:n.industryNews}]) if(issue.industry!==undefined) {

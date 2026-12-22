@@ -244,8 +244,7 @@ function refreshMarket(s) {
     s.materials[i]=Math.round(p.cost*(1+.08*Math.sin(i+s.month*.7))*(s.shortage>0?1.52:1)*100)/100
     s.available[i]=s.shortage>0?18:72+Math.round(random(i<classicCount?s:expansion)*90)
   }
-  const boycott=s.network?.boycott
-  if(boycott?.until>s.month) s.available[boycott.product]=Math.floor(s.available[boycott.product]/4)
+  refreshBoycott(s)
   s.contracts=products.map((p,i)=>{
     let qty=i<classicCount?24+12*Math.max(1,Math.round((random(s)*4+1)*s.demand)):demandFor(s,i)
     if(priceRing(s,i)) qty=Math.max(1,Math.floor(qty*.8))
