@@ -389,17 +389,38 @@ const localQuips=[
   'hat ein zweites schwarzes Brett beantragt. Auf dem ersten hängen nur noch Anweisungen zur Benutzung.',
   'bekam für einen Verbesserungsvorschlag eine Urkunde. Den Rahmen steuert die Schicht bei.',
   'fand die Ursache für den kurzen Weg im neuen Hallenplan. Der Zeichner hatte die Wand vergessen.',
-  'braucht für den Weg zur Stechuhr jetzt zwei Minuten weniger. Sie hängt inzwischen am Werkstor. Auf der Außenseite.'
+  'braucht für den Weg zur Stechuhr jetzt zwei Minuten weniger. Sie hängt inzwischen am Werkstor. Auf der Außenseite.',
+  'hat die gesuchte Schraube gefunden. Sie gehörte zum Suchscheinwerfer.',
+  'hat den dritten Füller verlegt. Die Polizei vermutet eine Serie.',
+  'gründete einen Ausschuss gegen Ausschuss und bestand die Eingangskontrolle nicht.',
+  'hat den Pausenpfiff verlängert. Erst beim Ausatmen fiel es auf.',
+  'liefert den neuen Musterkoffer leer. „Damit man sich etwas vorstellen kann.“',
+  'bemängelt die Qualität der Suppe. Der Löffel sei schon wieder zu kurz.'
 ]
 
-// Once an incident has had its own joke, give the next issue a fresh column even if the fault persists.
+// Draw separately for each founding trade and issue without advancing the simulation.
+function paperStream(s,round=s.month) {
+  const editor=districtStream(s.network.district?.seed??0,s.foundingProduct??0)
+  return districtStream(editor.seed,round)
+}
+const paperPick=(stream,options)=>options[Math.floor(random(stream)*options.length)]
+
+// Keep the original sixteen-month interval for eyewitnesses, even as the pool of ordinary jokes grows.
 function localStory(s) {
   const incident=s.strike?'strike':s.incident?.kind==='Feuer'?'fire':s.cart.stopped?'jam':''
-  const recent=new Set(s.news.slice(0,localQuips.length-1).filter(n=>n.month<s.month).map(n=>n.local))
+  const recent=new Set(s.news.slice(0,15).filter(n=>n.month<s.month).map(n=>n.local))
   if(incident&&!recent.has(incident)) return incident
-  let index=s.month%localQuips.length
-  while(recent.has(index)) index=(index+1)%localQuips.length
-  return index
+
+  // Shuffle once per rotation and skip recent stories across the boundary, including those from older saves.
+  const deck=[...localQuips.keys()]
+  const stream=paperStream(s,Math.floor(s.month/deck.length))
+  for(let i=deck.length-1;i>0;i--) {
+    const j=Math.floor(random(stream)*(i+1))
+    ;[deck[i],deck[j]]=[deck[j],deck[i]]
+  }
+  let slot=s.month%deck.length
+  while(recent.has(deck[slot])) slot=(slot+1)%deck.length
+  return deck[slot]
 }
 
 // Front pages are frozen when printed. Later market swings cannot rewrite back issues.
@@ -545,22 +566,46 @@ function issueAdverts(s) {
   return {ad,houseAd}
 }
 
+const openingHeadlines={
+  0:['Zwei Pressen für eine Keksdose','Der Keks bekommt ein Blechdach','Erste Schicht in der Dosenfabrik'],
+  1:['Ein Kasten für den Hammer','Vom Stahlblech zum Werkzeugkasten','Erster Auftrag für die Nietbank'],
+  9:['Erster Schnitt im Sägewerk','Vom Stamm zum Bretterstapel','Blechstadt macht jetzt in Holz'],
+  16:['Der Webstuhl gibt den Takt an','Vom Faden zum Stoffballen','Erste Schicht in der Weberei']
+}
+const stockHeadline='Ein Blick ins Lager von Blechstadt'
+
+// Compare the German originals in the archive. A new customer, quantity or interviewee alone is not a new story.
+function headlineTopic(title,author) {
+  const text=String(title)
+  return text.includes(' sucht ')?'Kaufgesuch':text.replace(author?.name,'…').replace(/\d+/g,'#')
+}
+
+// Give the shortcut story to a real witness. Hold the warehouse headline if an incident needs the lead paragraph.
+function ordinaryHeadline(s,w,local) {
+  const stream=paperStream(s)
+  if(!s.month) return paperPick(stream,openingHeadlines[s.foundingProduct??0])
+  if(local==='jam'&&employee(s,2)===w) return w.name+' und die Kunst der kurzen Wege'
+  const bid=s.contracts[s.product]
+  const goods=products[s.product]
+  const titles=[
+    bid.name+' sucht '+bid.qty+' × '+goods.name,
+    goods.material+' im Preisvergleich',s.demand>1?'Zusatzschichten im Gespräch':'Handel bestellt auf Sicht',
+    'Die Kasse von Blechstadt',s.baseRate>5?'Teure Zeiten für Bauherren':'Bank wirbt um den Mittelstand',
+    'Was verdient '+w.name+'?','Im Werk mit '+w.name,'Werk meldet '+s.workers.length+' Beschäftigte',
+    s.research?'Neues aus dem Versuchslabor':'Das Geschäft mit dem nächsten Auftrag',
+    'Was kostet ein Kredit?','Was bleibt pro Stück?','Ein Blick auf die Börsentafel','Wie viel zahlt der Handel?'
+  ]
+  if(!s.strike&&!s.incident&&s.money>=0&&!s.cart.stopped) titles.push(stockHeadline)
+  const recent=new Set(s.news.slice(0,12).map(n=>headlineTopic(n.headline,n.author)))
+  return paperPick(stream,titles.filter(title=>!recent.has(headlineTopic(title,w))))
+}
+
 function frontPage(s,completed=null) {
   const witness=s.strike?spokesperson(s):s.incident?.kind==='Feuer'?employee(s,0):s.cart.stopped?employee(s,2):null
   const local=localStory(s)
   const w=typeof local==='string'&&witness||freshSource(s.workers,()=>true,a=>'worker/'+a.serial,recentSubjects(s),s.month*7)
   const people=witness?.name||w.name
-  const bid=s.contracts[s.product]
-  const goods=products[s.product]
   const special=anniversary(s)
-  const leads=[
-    people+' und die Kunst der kurzen Wege',bid.name+' sucht '+bid.qty+' '+goods.name,
-    goods.material+' im Preisvergleich',s.demand>1?'Zusatzschichten im Gespräch':'Handel bestellt auf Sicht',
-    'Die Kasse von Blechstadt',s.baseRate>5?'Teure Zeiten für Bauherren':'Bank wirbt um den Mittelstand',
-    'Was verdient '+people+'?',goods.name+' für '+bid.name,
-    'Im Werk mit '+people,'Werk meldet '+s.workers.length+' Beschäftigte',
-    'Ein Blick ins Lager von Blechstadt',s.research?'Neues aus dem Versuchslabor':'Das Geschäft mit dem nächsten Auftrag'
-  ]
   const acquisition=s.network.plants.find(p=>p.bought===s.month-1&&!reportedDeal(s,p))
   const opening=(s.month+10)%12===0&&s.network.plants.find(p=>p.id>foundingWorks&&openingYear(siteFor(p))===year(s))
   const project=upcomingWorks(s)
@@ -578,7 +623,7 @@ function frontPage(s,completed=null) {
   const [alert,report]=frontPageAlert(s)
   const urgent=alert&&alert!==s.news[0]?.alert
   const extra=!!(urgent||special||regionStory||breakthrough||feature)
-  const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||leads[s.month%leads.length]
+  const headline=(urgent&&report)||special||regionStory||breakthrough||feature?.[0]||ordinaryHeadline(s,w,local)
   const lead=headline===feature?.[0]?feature[1]:s.strike?people+' führt die Verhandlungen. Der Betrieb ruht, bis die Schichtfrage geklärt ist.':
     s.incident?.victim!==undefined?injuries[s.incident.kind].story:
     s.incident?people+' meldet Stillstand. Die Löhne laufen weiter.':
@@ -586,7 +631,7 @@ function frontPage(s,completed=null) {
     s.cart.stopped?people+' wartet im Durchgang. Eine zweite Tür oder versetzte Pausen könnten helfen.':
     s.month===0&&finishingLine(s)?.intro?finishingLine(s).intro:
     s.month===0?'Die erste Schicht hat begonnen. '+people+' nimmt heute die Bodenpresse in Betrieb.':
-    s.month%12===10?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+goods.material+'. Noch '+storage(s).free+' Plätze sind frei.':''
+    headline===stockHeadline?'Im Lager liegen '+s.stock[s.product]+' Einheiten '+products[s.product].material+'. Noch '+storage(s).free+' Plätze sind frei.':''
   const forecast=s.baseRate>=5?'Die Wirtschaftsweisen warnen vor hohen Zinsen. Vor einem Kredit lohne ein Blick auf die nächste Rate.':
     s.demand<1?'Die Händler bauen Vorräte ab. Kleine Lose binden weniger Kapital.':'Die Hausbank erwartet günstige Investitionsbedingungen.'
   const postcard=staffPostcard(s)

@@ -2,6 +2,70 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('opening copy belongs to the trade, with fresh local columns and seven complete editions',()=>{
+  model(`
+    compileMessages()
+    const printed=new Set()
+    for(const id of Object.keys(startingIndustries).map(Number)) {
+      const titles=new Set(),jokes=new Set()
+      for(let seed=0;seed<16;seed++) {
+        const n=startShift(null,id,seed).news[0]
+        if(n.extra||n.headline.includes('Kunst der kurzen Wege')) throw Error(n.headline)
+        titles.add(n.headline)
+        jokes.add(n.local)
+        for(const code of Object.keys(languageNames)) {
+          setLanguage(code)
+          for(const text of [n.headline,n.lead,n.humor]) {
+            if(!text||code!=='de'&&tr(text)===text) throw Error(code+' '+text)
+          }
+        }
+      }
+      if(titles.size!==openingHeadlines[id].length||jokes.size<2) throw Error('Uniform opening for '+id)
+      for(const title of titles) {
+        if(printed.has(title)) throw Error('Shared opening '+title)
+        printed.add(title)
+      }
+    }
+    setLanguage('en')
+    if(!tr(startShift(null,9).news[0].ticker).startsWith('The unit price for Logs is ')) throw Error('Timber quote')
+  `,['i18n','lang-action-help','lang-stories','lang-industry','lang-satire','lang-products'])
+})
+
+test('quiet years avoid recent headlines and preserve old issues and the next draw on reload',()=>{
+  model(`
+    const s=startShift(null,0,112350)
+    const legacy=s.news[0]
+    legacy.headline='Erna Kroll und die Kunst der kurzen Wege'
+    const jokes=new Set()
+    for(let month=1;month<=96;month++) {
+      s.month=month
+      s.time=month*MONTH
+      s.contracts[0].name=customers[month%customers.length]
+      s.contracts[0].qty=month*6
+      const seed=s.seed,n=frontPage(s)
+      if(s.seed!==seed) throw Error('Story changed the simulation')
+      if(!n.extra&&s.news.slice(0,12).some(old=>old.headline===n.headline)) throw Error('Repeated '+n.headline)
+      if(n.headline.includes(' sucht ')&&s.news.slice(0,12).some(old=>old.headline.includes(' sucht '))) throw Error('Repeated offer')
+      if(n.headline.includes('Kunst der kurzen Wege')) throw Error('No blocked door')
+      if(n.headline==='Ein Blick ins Lager von Blechstadt'&&!n.lead.includes('Im Lager')) throw Error('Missing stock')
+      if(s.news.slice(0,15).some(old=>old.local===n.local)) throw Error('Recent quip')
+      jokes.add(n.local)
+      if(month%12===0) {
+        const copy=deserialize(serialize(s))
+        if(copy.news.at(-1).headline!==legacy.headline) throw Error('Rewritten archive')
+        const next=frontPage(copy)
+        if(n.headline!==next.headline||n.humor!==next.humor) throw Error('Rerolled the paper')
+      }
+      publish(s)
+    }
+    if(jokes.size!==localQuips.length) throw Error('Unreachable column')
+    s.month++
+    s.cart.stopped=true
+    const n=frontPage(s)
+    if(n.local!=='jam'||n.headline!==employee(s,2).name+' und die Kunst der kurzen Wege') throw Error(n.headline)
+  `)
+})
+
 test('both ad spaces respect the year and avoid recent neighbours without moving the simulation clock or random stream',()=>{
   const result=model(`
     const launches=new Map(classifiedCampaigns.map(c=>[c.text,c.since]))

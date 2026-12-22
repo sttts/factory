@@ -157,7 +157,7 @@ test('a continuing alert and private replies stay out of print while payroll is 
     const copy=deserialize(serialize(s))
     delete copy.news[0].local
     deserialize(serialize(copy))
-    copy.news[0].local=16
+    copy.news[0].local=localQuips.length
     let invalid=false
     try {deserialize(serialize(copy))} catch {invalid=true}
     ;[relief,n.stories.filter(t=>t.includes('Bewerbung')).length,n.stories.filter(t=>t===payroll).length,
