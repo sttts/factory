@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import found_company, press, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
@@ -252,6 +252,56 @@ def check_notice_press(page, touch=False):
     supplier = page.locator('#notifications [data-event=supplier] button')
     (supplier.tap if touch else supplier.click)()
     assert page.locator('#win-market').is_visible()
+
+
+def check_map_notices(page, touch=False):
+    js = page.evaluate
+    page.set_viewport_size({'width': 390, 'height': 844} if touch else {'width': 1366, 'height': 768})
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,0,112350)
+        s.time=2
+        s.skills.push(1)
+        rememberOffer(s,0)
+        rememberOffer(s,1)
+        updateUI(true)
+    }""")
+    press(page.locator('[data-tool=fleet]'), touch=touch)
+    page.wait_for_function("!sceneDirty && notificationShelf.inert && !!$('#win-fleet')")
+
+    # Put an actual neighbouring plant behind each target, then press the screen coordinate.
+    def hit(selector, gap=False):
+        x, y = js("""([selector,gap])=>{
+            const r=$(selector).getBoundingClientRect(),map=world.getBoundingClientRect()
+            const x=r.left+r.width/2,y=gap?r.bottom+2:r.top+r.height/2
+            const site=hits.find(h=>h.id==='site:1')
+            const [u,v]=screenToMap(x-map.left,y-map.top)
+            camera.u+=site.u+site.w/2-u
+            camera.v+=site.v+site.h/2-v
+            projectCamera()
+            render(state)
+            if(mapHit(...screenToMap(x-map.left,y-map.top))?.id!=='site:1') throw Error('Plant out of reach')
+            return [x,y]
+        }""", [selector, gap])
+        (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+        assert page.locator('#win-plant').is_visible() == gap, (selector, gap)
+
+    # Neither a visible inactive message nor its pager may dispatch a tap to the map.
+    first = '#notifications > :first-child'
+    hit(first + ' .notice-link')
+    hit(first + ' .clear-notice')
+    if touch:
+        assert page.locator('#nextNotice').is_visible()
+        hit('#nextNotice')
+    assert js("panels.childElementCount===1 && notificationShelf.childElementCount===2"), js("notificationShelf.innerText")
+
+    # The gap between rows (below the single visible row on phones) is still map space.
+    hit(first, gap=True)
+    for key in ('plant', 'fleet'):
+        press(page.locator(f'#win-{key} .title [data-action=close]'), touch=touch)
+    press(page.locator(first + ' .notice-link'), touch=touch)
+    assert page.locator('#win-product').is_visible()
 
 
 def check_payments(page):
@@ -787,11 +837,13 @@ def check(engine):
         check_payments(page)
         check_application_mail(page)
         check_notice_press(page)
+        check_map_notices(page)
         page.close()
         phone = game_page(browser, errors, touch=True)
         check_application_mail(phone, touch=True)
         check_celebrations(phone)
         check_notice_press(phone, touch=True)
+        check_map_notices(phone, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

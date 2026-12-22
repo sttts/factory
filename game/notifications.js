@@ -333,6 +333,17 @@ function outstandingNotices(s,report) {
   return actions
 }
 
+// Inert controls pass clicks to the map. Shield only the pager and the visible parts of each card.
+function noticeCoversMap({clientX:x,clientY:y}) {
+  const shelf=notificationShelf
+  if(!shelf.inert||shelf.hidden) return false
+  const covers=element=>{
+    const r=element.getBoundingClientRect()
+    return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom
+  }
+  return covers(nextNotice)||covers(shelf)&&[...shelf.children].some(covers)
+}
+
 // Keep the action stable while the shelf moves, countdowns tick and map targets travel.
 function noticePressTarget(target) {
   if(!notificationShelf.contains(target)) return null

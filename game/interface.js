@@ -1152,6 +1152,7 @@ function releasePointer(e) {
   sceneDirty=true
 }
 world.onpointerdown=moveHandle.onpointerdown=e=>{
+  if(noticeCoversMap(e)) return
   following=null
   if(!fingers.size) pinch=null
   world.setPointerCapture(e.pointerId)
@@ -1218,7 +1219,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
     return turnPiece()
   }
   const {citizen,station}=drag
-  const single=!drag.moved&&e.button===0
+  const single=!drag.moved&&e.button===0&&!noticeCoversMap(e)
   const build=building&&(drag.start||single)
   const plan=build&&!project&&building!=='plot'&&building!=='door'?proposal():null
   drag=null
