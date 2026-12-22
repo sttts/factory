@@ -33,10 +33,7 @@ module.exports=()=>Array.from(model(`
     const since=classifiedCampaigns.find(c=>c.text===text)?.since||1950
     add('ad.'+index,'Advertiser','Rotation '+index,since+'+',text)
   })
-  for(let m=0;m<16;m++) {
-    s.month=m
-    add('humour.'+m,'Employee','Monthly column '+m,'1950+',localColumn(s,employee0))
-  }
+  for(const id of localQuips.keys()) add('humour.'+id,'Employee','Monthly column '+id,'1950+',localColumn(s,employee0,id))
   for(const [key,values] of Object.entries({strike:{strike:1},fire:{strike:0,incident:{kind:'Feuer'}},jam:{incident:null,cart:{stopped:true}}})) {
     Object.assign(s,values)
     add('humour.'+key,'Employee',key,'1950+',localColumn(s,employee0))
