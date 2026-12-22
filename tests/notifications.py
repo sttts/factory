@@ -227,6 +227,105 @@ def double_speed(card):
     }""")
 
 
+def check_pond_notice(page, touch=False):
+    js = page.evaluate
+    page.set_viewport_size({'width': 320, 'height': 568} if touch else {'width': 1366, 'height': 768})
+    shelf = page.locator('#notifications')
+    card = shelf.locator('[data-event="appeal:8"]')
+    reminder = card.locator('.pond-reminder')
+    panel = page.locator('#win-mayor')
+
+    # Only the incoming letter pulses. A UI refresh must preserve the animation and game speed.
+    def receive(motion):
+        page.emulate_media(reduced_motion=motion)
+        page.wait_for_function('reduce=>reducedDeals.matches===reduce', arg=motion == 'reduce')
+        assert js("""animate=>{
+            panels.replaceChildren()
+            setHints('off')
+            const s=state=startShift(state.identity)
+            s.network.holiday='verpasst'
+            s.job.due=20
+            s.month=7
+            s.time=7*MONTH
+            updateUI(true)
+            s.month=8
+            s.time=8*MONTH
+            setSpeed(2)
+            mayorMonth(s)
+            updateUI(true)
+            const icon=$('.pond-alarm canvas'),pulse=icon.getAnimations()[0],running=speed===2
+            setSpeed(0)
+            updateUI(true)
+            return running&&!panels.childElementCount&&!!pulse===animate&&icon.getAnimations()[0]===pulse
+        }""", motion == 'no-preference')
+
+    receive('no-preference')
+    assert remaining(card)[0] == 100 and not reminder.count()
+    assert card.get_attribute('data-level') == 'warning'
+    press(card.locator('[data-panel=mayor]'), touch=touch)
+    js('state.month=9;state.time=285-.01;updateUI(true)')
+    assert remaining(card)[0] > 25 and not reminder.count()
+
+    # Cross the boundary with an open town hall. Keep the card, action and list order.
+    assert card.evaluate("""card=>{
+        const rows=[...notificationShelf.children],link=card.querySelector('button')
+        state.time=285
+        updateUI(true)
+        return rows.length===notificationShelf.childElementCount&&rows.every((r,i)=>r===notificationShelf.children[i])&&
+            link===card.querySelector('button')&&card.querySelector('.alert-icon').getBoundingClientRect().right<=
+                card.querySelector('div').getBoundingClientRect().left
+    }""")
+    assert remaining(card)[0] == 25 and reminder.locator('.official').is_visible()
+    assert 'inzwischen grün' in reminder.inner_text()
+    if touch:
+        assert js("notificationShelf.getBoundingClientRect().bottom<$('#win-mayor').getBoundingClientRect().top")
+        assert shelf.evaluate("s=>s.clientHeight===s.querySelector('.pond-alarm').offsetHeight+7")
+        press(page.locator('#nextNotice'), touch=True)
+        page.wait_for_function('notificationShelf.scrollTop>47&&notificationShelf.clientHeight===54')
+        press(page.locator('#nextNotice'), touch=True)
+        page.wait_for_function('notificationShelf.scrollTop<5&&notificationShelf.clientHeight>54')
+    press(panel.locator('.title [data-action=close]').first, touch=touch)
+
+    # Rebuild from the save, show the pond and answer in the same window.
+    js("renderNotices(state,[]);state=deserialize(serialize(state));updateUI(true)")
+    assert remaining(card)[0] == 25 and reminder.count() == 1
+    assert not card.locator('canvas').evaluate('el=>el.getAnimations().length')
+    press(card.locator('[data-panel=mayor]'), touch=touch)
+    original = panel.element_handle()
+    press(panel.locator('.appeal [data-action=pondFocus]'), touch=touch)
+    page.wait_for_function('!sceneDirty && hits.some(h=>h.summary==="Fischsterben")')
+    assert js("""()=>{
+        const b=world.getBoundingClientRect(),[u,v]=iso(...bathingPond)
+        return document.elementFromPoint(b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale)===world
+    }""")
+    assert original.is_visible() and not js('state.mayor.appeal.answer')
+    action = 'appealGive' if touch else 'appealNo'
+    press(panel.locator(f'[data-action="{action}:8"]'), touch=touch)
+    assert js('state.mayor.appeal.answer') == (20 if touch else -1)
+    assert not card.count() and original.is_visible()
+
+    # A newer message and emergency keep their place when the reminder appears.
+    receive('reduce')
+    assert js("""()=>{
+        announce(state,'Neue Meldung','info')
+        updateUI(true)
+        disaster(state,'Feuer')
+        updateUI(true)
+        const rows=[...notificationShelf.children]
+        state.month=9
+        state.time=285
+        updateUI(true)
+        return rows[0].matches('.urgent[data-event=incident]')&&rows[1].innerText.includes('Neue Meldung')&&
+            rows[2].querySelector('.pond-reminder')&&rows.every((r,i)=>r===notificationShelf.children[i])
+    }""")
+
+    # Expiry clears the appeal. The school collection next summer remains an ordinary warning.
+    js("state.time=300;state.month=10;mayorMonth(state);updateUI(true)")
+    assert not card.count() and js('state.mayor.appeal.answer===-1')
+    js("state.time=600;state.month=20;mayorMonth(state);state.time+=45;state.month++;updateUI(true)")
+    assert shelf.locator('[data-event="appeal:20"]').count() == 1 and not shelf.locator('.pond-alarm').count()
+
+
 def check_notice_press(page, touch=False):
     js = page.evaluate
     fire = page.locator('#notifications [data-event=incident] button')
@@ -910,12 +1009,14 @@ def check(engine):
         check_application_mail(page)
         check_notice_press(page)
         check_map_notices(page)
+        check_pond_notice(page)
         page.close()
         phone = game_page(browser, errors, touch=True)
         check_application_mail(phone, touch=True)
         check_celebrations(phone)
         check_notice_press(phone, touch=True)
         check_map_notices(phone, touch=True)
+        check_pond_notice(phone, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

@@ -332,6 +332,14 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
     left:60px; right:6px; top:auto; bottom:calc(54px - var(--zoom-gain));
     width:calc(100% - 66px); max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
   }
+
+  /* Keep the pond visible between the expanded appeal and the mayor's reply sheet. */
+  @media (max-width:479px), (min-height:491px) {
+    #notifications.compact:has(.pond-alarm) + #windows #win-mayor.map-preview {
+      max-height:calc(min(46%,100% - var(--reading-top) - 54px - 80px) + var(--zoom-gain)) !important;
+    }
+  }
+
   /* Keep the editable amount and its confirmation together on a phone. */
   #windows #win-plant:last-child:has([data-action=restoreBid]) { max-height:calc(62% + var(--zoom-gain)) !important }
   main[aria-modal] .lot { grid-template-columns:37px 1fr 1.65fr }
@@ -368,6 +376,7 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
   .groupDesk .report-heading > button { flex:none }
 
   #windows.under-notices { --map-inset:68px }
+  #notifications.compact:has(.pond-alarm) + #windows { --map-inset:calc(var(--reading-top) + 4px) }
   @media (max-height:420px) {
     #notifications:not(:has(.alarm,.jam,[data-level=critical])) + #windows { --map-inset:8px }
   }
