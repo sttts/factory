@@ -130,7 +130,7 @@ function orderOutlook(s,swaps,override) {
 
 // Keep every lot in production order. A later alarm must never move the active lot's marker.
 function orderSummary(s,entries,plans=orderOutlook(s)) {
-  const item={key:'order',title:'Aufträge',panel:'order',left:null}
+  const item={key:'order',title:'Aufträge',panel:'order',left:null,followUps:missingFollowUps(s,plans)}
   const saved=s.proposals?.length||0
   if(!entries.length&&s.lastBill&&!saved) return {...item,detail:'Kundenanfragen',ready:true}
   const lots=[]
@@ -152,20 +152,82 @@ function orderSummary(s,entries,plans=orderOutlook(s)) {
 }
 
 // Serial lines take blanks at the first station. For cans the leading half draws the blank.
+function mainBlankDemand(s) {
+  const stations=activeStations(s),lot=s.job.qty
+  const made=Math.max(...stations.map(p=>p.made))
+  let rate=0,phase=0
+  for(const [i,p] of stations.entries()) {
+    if(p.removed||p.health<=0||made>=lot||i&&p.operation) continue
+    rate=Math.max(rate,pressAdvance(s,p,i===0))
+    if(p.made===made) phase=Math.max(phase,p.phase)
+  }
+  return {lot,remaining:lot-made,rate,phase}
+}
+
+function lineBlankRate(s,l) {
+  const operator=s.workers.find(w=>w.serial===l.crew[0])
+  if(operator) return lineAdvance(s,l,operator)
+}
+
+// Keep the last signed lot through pickup and payment. Never infer work from an unused machine.
+function lastSideOrder(s,line) {
+  if(line.remaining) return line
+  const cargo=s.freight?.find(o=>o.line===line.id)
+  if(cargo||!line.done) return cargo
+  return s.accounts.findLast(o=>o.line===line.id&&o.since>=line.started)||
+    s.settlements.rows.find(o=>o.line===line.id&&o.shipped>=line.started)||line
+}
+
+// A reservation covers exactly one line, even when both machines make the same product.
+function missingFollowUps(s,plans) {
+  const gaps=[]
+  if(s.lost) return gaps
+  const covered=new Set(s.orderQueue.map(o=>plans.get(o)?.track??o.routeLine))
+  const mode=supervision(s,0,'sales')
+  const auto=mode?mode===2:s.autoOrder
+
+  function check(lot,{remaining=0,rate=0},line) {
+    // Keep a pallet of notice, capped at half a short order. A folded part still needs its last stroke.
+    if(remaining>lot.qty/2) return
+    if(remaining>palletUnits&&remaining>reorderPoint(s,line?lineBlankRate(s,line)||0:rate)) return
+
+    // Only run the real sales check once the line needs work. An affordable offer can go to another machine.
+    if(auto&&!mode) {
+      if(!line) {
+        const next=automaticFollowUp(s)
+        if(next&&!next.issue) covered.add(next.estimate.plan.track)
+        if(covered.has(0)) return
+      } else if(!s.orderQueue.some(o=>o.routeLine==null&&compatibleRoute(s,o,line))) {
+        const next=line.nextProduct==null?line:{...line,product:line.nextProduct}
+        if(automaticSideOrder(s,next)) return
+      }
+    }
+    const product=line?line.nextProduct??line.product:lot.product
+    gaps.push({track:line?.id||0,product,lotId:lot.lotId,autoFailed:auto})
+  }
+  const main=s.job||s.lastBill
+  if(main&&!main.internal&&!covered.has(0)) check(main,s.job?mainBlankDemand(s):{})
+  for(const l of s.lines) {
+    if(covered.has(l.id)) continue
+    const lot=lastSideOrder(s,l)
+    if(lot) check(lot,{remaining:lineRawNeed(l)+(l.formed?1:0)},l)
+  }
+
+  // A delegated sale covers just the line the director can actually book.
+  if(mode===2&&gaps.length) {
+    const bid=executiveProposal(s,0,'sales')
+    if(bid&&!bid.issue) {
+      const {track}=orderPlan(s,s.contracts[bid.product])
+      return gaps.filter(g=>g.track!==track)
+    }
+  }
+  return gaps
+}
+
 function stockForecast(s,id) {
   // Only free sets and loads assigned to this product can cover its outstanding demand.
   let qty=s.stock[id]+substitutesOnHand(s,id,0)
-  let rate=0,phase=0,lot=0,remaining=0
-  if(s.job?.product===id) {
-    const made=Math.max(...activeStations(s).map(p=>p.made))
-    for(const [i,p] of activeStations(s).entries()) {
-      if(p.removed||p.health<=0||made>=s.job.qty||i&&p.operation) continue
-      rate=Math.max(rate,pressAdvance(s,p,i===0))
-      if(p.made===made) phase=Math.max(phase,p.phase)
-    }
-    lot=s.job.qty
-    remaining=lot-made
-  }
+  let {rate,phase,lot,remaining}=s.job?.product===id?mainBlankDemand(s):{rate:0,phase:0,lot:0,remaining:0}
 
   // Only unfinished work that uses this material competes for the same stock.
   let needed=remaining
@@ -174,9 +236,9 @@ function stockForecast(s,id) {
     if(rawSlots[id]) qty+=stagedInputs(s,id,rawSlots[id],l.id)
     const blanks=lineRawNeed(l)
     if(blanks<=0) continue
-    const operator=s.workers.find(w=>w.serial===l.crew[0])
-    if(!operator) continue
-    rate+=lineAdvance(s,l,operator)
+    const advance=lineBlankRate(s,l)
+    if(advance==null) continue
+    rate+=advance
     phase+=l.phase
     lot+=l.qty
     needed+=blanks

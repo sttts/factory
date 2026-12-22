@@ -25,6 +25,122 @@ const shift=`
   const read=(override)=>orderOutlook(s,undefined,override)
   const l=equip()
 `
+
+test('a late deadline alone never signals a missing order and each line uses its own lead time',()=>{
+  const rows=model(shift+`
+    const readGaps=()=>orderSummary(s,orderEntries(s)).followUps.map(g=>g.track)
+    s.job.due=0
+    s.month=1
+    s.time=MONTH
+    const result=[readGaps()]
+    hireLineCrew(s)
+    startSideOrder(s,l,offer(24))
+    for(let i=0;i<30;i++) tick(s,.1,true)
+    const at=left=>{s.presses[0].made=s.job.qty-left;return readGaps()}
+    const lead=reorderPoint(s,pressAdvance(s,s.presses[0],true))
+    if(reorderPoint(s,stockForecast(s,0).rate)<=lead) throw Error('missing parallel demand')
+    result.push(at(lead+1),at(lead))
+
+    // Neither the unused machine nor the first stroke of a short order should signal an idle line.
+    s.presses[0].made=0
+    l.qty=l.remaining=6
+    l.parts=l.packed=l.transit=0
+    result.push(readGaps())
+    l.parts=3
+    result.push(readGaps())
+    l.qty=l.remaining=1
+    l.parts=0
+    result.push(readGaps())
+    l.parts=1
+    result.push(readGaps())
+    result
+  `)
+  assert.deepEqual(structuredClone(rows),[[],[],[0],[],[1],[],[1]])
+})
+
+test('one signed reservation covers one line, including product changes and an overlapping predecessor',()=>{
+  const rows=model(shift+`
+    hireLineCrew(s)
+    startSideOrder(s,l,offer(24,2))
+    l.remaining=6
+    l.done=18
+    for(const p of s.presses) p.made=114
+    s.delivered=108
+    const gaps=(t=s)=>orderSummary(t,orderEntries(t)).followUps.map(g=>[g.track,g.product,g.lotId])
+    const result=[gaps()]
+    const next=queued(18,2)
+    if(read().get(next).track!==0) throw Error('wrong automatic allocation')
+    result.push(gaps())
+    if(!assignOrderLine(s,next,1)) throw Error('could not reserve the side line')
+    result.push(gaps())
+
+    // The opening order is still at the ramp, but the main machines have their next job.
+    for(const p of s.presses) p.made=120
+    s.delivered=114
+    s.packed=6
+    selectOrder(s,{...offer(12,2),routeLine:0})
+    if(s.runout?.lotId!==1||s.job.product!==2) throw Error('no overlap')
+    result.push(gaps(),gaps(deserialize(serialize(s))))
+    result
+  `)
+  assert.deepEqual(structuredClone(rows),[[[0,0,1],[1,2,2]],[[1,2,2]],[[0,0,1]],[],[]])
+})
+
+test('follow-up warnings keep their lot through the side gate, invoice, payment and an empty book',()=>{
+  const rows=model(shift+`
+    hireLineCrew(s)
+    s.stock[2]=80
+    startSideOrder(s,l,offer(24,2))
+    const result=[]
+    function until(ready) {
+      for(let i=0;i<2400&&!ready();i++) tick(s,.1,true)
+      if(!ready()) throw Error('missing transition at '+s.time)
+      const read=t=>businessItems(t)[0].followUps.map(g=>[g.track,g.product,g.lotId,g.autoFailed])
+      const before=serialize(s)
+      const gaps=read(s)
+      if(before!==serialize(s)||JSON.stringify(gaps)!==JSON.stringify(read(deserialize(before)))) throw Error('reload')
+      result.push(gaps)
+    }
+    until(()=>s.freight?.length)
+    until(()=>s.accounts.some(a=>a.line===1))
+    until(()=>s.settlements.rows.some(a=>a.line===1))
+    until(()=>s.lastBill&&!orderEntries(s).length)
+    result
+  `)
+  const main=[0,0,1,false],side=[1,2,2,false]
+  assert.deepEqual(structuredClone(rows),[[side],[side],[side],[main,side]])
+})
+
+test('only failed automatic sales require attention and checking the quote never signs it',()=>{
+  const rows=model(shift+`
+    hireLineCrew(s)
+    startSideOrder(s,l,offer(24,2))
+    s.stock[2]=80
+    for(let i=0;i<301;i++) tick(s,.1,true)
+    s.autoBuy=s.autoOrder=true
+    for(const p of s.presses) p.made=114
+    s.delivered=108
+    for(const id of [0,2]) Object.assign(s.contracts[id],{qty:24,due:20,name:'Quote '+id})
+    const check=(a,b)=>{
+      s.contracts[0].price=a
+      s.contracts[2].price=b
+      const before=serialize(s)
+      const gaps=orderSummary(s,orderEntries(s)).followUps
+      if(before!==serialize(s)||gaps.some(g=>!g.autoFailed)) throw Error('automatic preview')
+      return gaps.map(g=>[g.track,g.product])
+    }
+    const result=[check(8,8),check(.01,8),check(8,.01),check(.01,.01)]
+    l.nextProduct=0
+    result.push(check(.01,8))
+    delete l.nextProduct
+    result.push(check(8,8))
+    handleMarket(s)
+    if(s.orderQueue[0]?.source!=='hilde') throw Error('expected a real reservation')
+    result
+  `)
+  assert.deepEqual(structuredClone(rows),[[],[[0,0]],[[1,2]],[[0,0],[1,2]],[[0,0],[1,0]],[]])
+})
+
 test('a preview keeps the original keys, mixed pickup and a paid replenishment release the predicted lines',()=>{
   const flags=model(shift+`
     hireLineCrew(s)
