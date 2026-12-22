@@ -9,6 +9,7 @@ Maschinen|Machines|Machines|Macchine|Máquinas|機械|机器
 Wege|Paths|Voies|Percorsi|Vías|通路|道路
 Logistik|Logistics|Logistique|Logistica|Logística|物流|物流
 Schutz|Safety|Sécurité|Sicurezza|Seguridad|安全|安全
+Erst {0} schließen.|Close {0} first.|Ferme d’abord « {0} ».|Prima chiudi «{0}».|Primero cierra «{0}».|先に「{0}」を閉じてください。|请先关闭“{0}”。
 Fuhrpark|Fleet|Flotte|Flotta|Flota|車両|车队
 Gewerbegebiet Blechstadt|Blechstadt Industrial Park|Zone industrielle de Blechstadt|Zona industriale di Blechstadt|Polígono industrial de Blechstadt|ブレヒシュタット工業団地|布莱希施塔特工业园
 Betriebsbesuch|Plant visit|Visite d’usine|Visita in fabbrica|Visita a la fábrica|工場訪問|参观工厂

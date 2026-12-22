@@ -270,6 +270,22 @@ def check_map_notices(page, touch=False):
     press(page.locator('[data-tool=fleet]'), touch=touch)
     page.wait_for_function("!sceneDirty && notificationShelf.inert && !!$('#win-fleet')")
 
+    # Use physical coordinates. An inert control has no click handler and does not receive focus.
+    cue = page.locator('#fleetCue')
+    exit_key = page.locator('#win-fleet .title [data-action=close]')
+
+    def tap(x, y):
+        (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+
+    for selector in ('#desk-crew', '#counter', '#account'):
+        rect = page.locator(selector).bounding_box()
+        tap(rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] / 2)
+        assert cue.is_visible() and cue.inner_text() == 'Erst Transport schließen.', selector
+        assert cue.bounding_box()['y'] + cue.bounding_box()['height'] < exit_key.bounding_box()['y']
+        assert js("deskMenu.hidden && panels.childElementCount===1 && !speed")
+        press(page.locator('[data-speed="0"]'), touch=touch)
+        assert cue.is_hidden()
+
     # Put an actual neighbouring plant behind each target, then press the screen coordinate.
     def hit(selector, gap=False):
         x, y = js("""([selector,gap])=>{
@@ -284,8 +300,14 @@ def check_map_notices(page, touch=False):
             if(mapHit(...screenToMap(x-map.left,y-map.top))?.id!=='site:1') throw Error('Plant out of reach')
             return [x,y]
         }""", [selector, gap])
-        (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+        if not touch and not gap:
+            page.mouse.move(x, y)
+            page.wait_for_function("!sceneDirty && $('#tip').hidden && pointer.x<0")
+        tap(x, y)
         assert page.locator('#win-plant').is_visible() == gap, (selector, gap)
+        assert cue.is_visible() != gap, (selector, gap)
+        if not gap:
+            assert js("!keyboardStation && $('#tip').hidden"), selector
 
     # Neither a visible inactive message nor its pager may dispatch a tap to the map.
     first = '#notifications > :first-child'
@@ -298,10 +320,21 @@ def check_map_notices(page, touch=False):
 
     # The gap between rows (below the single visible row on phones) is still map space.
     hit(first, gap=True)
-    for key in ('plant', 'fleet'):
-        press(page.locator(f'#win-{key} .title [data-action=close]'), touch=touch)
+    press(page.locator('#win-plant .title [data-action=close]'), touch=touch)
+    press(exit_key, touch=touch)
+    assert not js("notificationShelf.inert || $('footer').inert || $('#desk-crew').closest('[inert]')")
     press(page.locator(first + ' .notice-link'), touch=touch)
     assert page.locator('#win-product').is_visible()
+    press(page.locator('#win-product .title [data-action=close]'), touch=touch)
+
+    # Running and pausing the clock must not close Transport or reinstate the locked shortcuts.
+    fleet = page.locator('[data-tool=fleet]')
+    press(fleet, touch=touch)
+    for speed in (2, 0):
+        press(page.locator(f'[data-speed="{speed}"]'), touch=touch)
+        assert js("speed") == speed and exit_key.is_visible() and js("notificationShelf.inert")
+    press(fleet, touch=touch)
+    assert exit_key.is_hidden() and not js("toolView || notificationShelf.inert")
 
 
 def check_payments(page):

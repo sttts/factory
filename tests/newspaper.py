@@ -245,7 +245,11 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===8')
         js("building=false;drag={};alertIssue();drag=null")
         assert not paper.count() and js('unreadExtra===9')
-        js("openPanel('crew');openTool('district');advanceWindowClock(state,60);alertIssue()")
+
+        # The transport map exposes playback controls, but the queued issue still waits for the map to close.
+        js("openPanel('crew');openTool('fleet');advanceWindowClock(state,60);alertIssue()")
+        assert not paper.count() and js('unreadExtra===10 && editionDesks.get(state)?.month===10')
+        js("openTool('district')")
         assert not paper.count() and js('unreadExtra===10 && editionDesks.get(state)?.month===10')
         page.locator('#win-district .title [data-action=close]').first.click()
         assert paper.is_visible() and js("issue===10 && unreadExtra===null && panels.lastElementChild===$('#win-paper')")

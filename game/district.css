@@ -1,3 +1,31 @@
+/* Dim the locked shortcuts, leaving the clock and the active map tools bright. */
+.fleet-map header > button,.fleet-map .desk-split,.fleet-map > footer,.fleet-map #notifications,.fleet-map #nextNotice {
+  filter:brightness(.77) saturate(.8)
+}
+.fleet-map .desk-split { position:relative }
+.fleet-map header > [aria-controls=deskMenu]::after,.fleet-map .desk-split::after {
+  content:""; position:absolute; right:1px; bottom:1px; width:15px; height:18px; border-radius:4px;
+  background:#fff0c1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 19'%3E%3Cpath d='M4 9V6a4 4 0 1 1 8 0v3' fill='none' stroke='%23162d40' stroke-width='2'/%3E%3Crect x='1' y='8' width='14' height='10' rx='2' fill='%23162d40'/%3E%3Cpath stroke='%23fff0c1' stroke-width='2' stroke-linecap='round' d='M8 12v2'/%3E%3C/svg%3E") center/contain no-repeat;
+  box-shadow:0 0 0 1px var(--ink); filter:brightness(1.3)
+}
+
+/* Point to the close key without intercepting the next tap or moving the window. */
+#fleetCue {
+  position:fixed; z-index:200; pointer-events:none; width:max-content; max-width:calc(100vw - 10px);
+  background:#fff5cb; color:var(--ink); border:2px solid; border-radius:10px; padding:8px 12px;
+  font-size:15px; font-weight:700; box-shadow:inset 0 0 0 2px #fffef1,0 3px 4px #19233047
+}
+#fleetCue::after {
+  content:""; position:absolute; top:100%; left:var(--arrow-x); width:14px; height:14px;
+  transform:translate(-50%,-50%) rotate(45deg); background:inherit; border:solid; border-width:0 2px 2px 0
+}
+#fleetCue.below::after { top:0; transform:translate(-50%,-50%) rotate(225deg) }
+.title .fleet-exit { outline:3px solid #ffe177; outline-offset:-2px; box-shadow:0 0 0 1px #523304 }
+@media (prefers-reduced-motion:no-preference) {
+  .title .fleet-exit { animation:fleet-exit .57s 2 }
+}
+@keyframes fleet-exit { 50% { transform:scale(1.09); box-shadow:0 0 0 2px #ffdc61 } }
+
 /* Keep the map filters and building palette one gutter away from the labelled tools. */
 main { --tools-width:84px; --tools-edge:calc(var(--tools-width) + 16px) }
 main:is(:lang(en),:lang(ja)) { --tools-width:96px }
@@ -283,7 +311,7 @@ main[aria-modal] :is(#catalogue,#windows) button.lit:not([aria-pressed=true]):en
 main[aria-modal] :is(#catalogue,#windows) button.lit {
   outline:2px solid #08797b; box-shadow:inset 0 0 0 2px #52fff1,0 0 8px #0ae4dc;
 }
-body:has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
+body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(.6) brightness(.87) }
 @media (max-width:760px) {
   main[aria-modal] #windows .window:where(.map-tool),
   #windows .window.plant:last-child, #windows .window.map-preview:last-child {

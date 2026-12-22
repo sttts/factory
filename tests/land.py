@@ -51,8 +51,11 @@ def check_tools(page):
             assert page.locator('#layerMenu').is_hidden() and js(view) == original
             continue
 
-        assert js("document.querySelector('header').inert") == (key != 'constraints')
-        assert js("document.querySelector('main').getAttribute('aria-modal')") == ('false' if key == 'constraints' else 'true')
+        live = key in ('constraints', 'fleet')
+        assert js("document.querySelector('header').inert") == (not live)
+        assert js("document.querySelector('main').getAttribute('aria-modal')") == ('false' if live else 'true')
+        assert js("!!$('#desk-crew').closest('[inert]') && $('footer').inert")
+        assert js("!!$('.speeds').closest('[inert]')") == (not live)
         assert not page.locator('#win-bank').is_visible()
         assert js(view) != original
         if key == 'plan':

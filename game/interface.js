@@ -1180,6 +1180,9 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
 world.onpointermove=moveHandle.onpointermove=e=>{
   if(e.currentTarget===moveHandle&&!drag&&!pinch) return
   if(e.pointerType==='touch'&&!fingers.has(e.pointerId)) return
+
+  // Hovering a locked message must not show the machine behind it.
+  if(!drag&&!pinch&&toolView?.key==='fleet'&&noticeCoversMap(e)) return world.onpointerleave()
   trackPointer(e)
 
   // With the primary button held, a second mouse button produces pointermove, not pointerdown.

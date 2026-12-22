@@ -439,6 +439,9 @@ function deliverWaitingPaper(s) {
   if(special&&(!specialPriority(s)||pressNow()<desk.ready)) return
   if(!special&&(readingBreak(s)||s.patents?.popup)) return
   if(pendingDecision(s)||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
+
+  // Transport still owns the map even though the speed buttons remain accessible.
+  if(toolView?.key==='fleet') return
   if(building||drag||pinch||pressedPanel||deskTrigger||activeMenu||keys.size) return
 
   editionDesks.delete(s)

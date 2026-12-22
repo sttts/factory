@@ -59,10 +59,14 @@ function networkPanel(id,s,win) {
 let toolView=null
 function toolModal(button) {
   const area=world.parentElement
+
   // Keep the live map pausable without reopening the other business windows.
-  const watch=button?.dataset.tool==='constraints'
+  const fleet=button?.dataset.tool==='fleet'
+  const watch=fleet||button?.dataset.tool==='constraints'
+  clearFleetCue()
+  document.body.classList.toggle('fleet-map',fleet)
   document.querySelector('header').inert=!!button&&!watch
-  for(const el of document.querySelectorAll('header > :not(.speeds)')) el.inert=watch
+  for(const el of document.querySelectorAll('header > :not(.speeds,#calendar)')) el.inert=watch
   for(const el of document.querySelectorAll('footer,#notifications,#nextNotice')) el.inert=!!button
   if(!button) {
     for(const attr of ['role','aria-modal','aria-label']) area.removeAttribute(attr)
@@ -71,6 +75,46 @@ function toolModal(button) {
   area.setAttribute('role','dialog')
   area.setAttribute('aria-modal',String(!watch))
   area.setAttribute('aria-label',button.getAttribute('aria-label'))
+}
+
+// The fleet window is also available on the ordinary desk. Only the map locks navigation.
+const fleetCue=document.createElement('output')
+fleetCue.id='fleetCue'
+function clearFleetCue() {
+  if(!fleetCue.isConnected) return
+  clearTimeout(fleetCue.timer)
+  fleetCue.key.classList.remove('fleet-exit')
+  fleetCue.key=null
+  fleetCue.remove()
+}
+
+function fleetMapPress(e) {
+  clearFleetCue()
+  if(toolView?.key!=='fleet'||!e.isPrimary||e.button!==0) return
+
+  // Inert controls retarget presses to the header, body or map. Preserve gaps between notices.
+  const blocked=e.target.matches('header')||e.target===document.body&&e.clientY>=$('body > footer').getBoundingClientRect().top||
+    e.target===world&&noticeCoversMap(e)
+  if(!blocked) return
+
+  // Giving the canvas focus here would select the first machine for keyboard inspection.
+  e.preventDefault()
+
+  // A detail window may hide the map's own close button. Point at the visible exit.
+  const win=panels.lastElementChild,key=win?.querySelector('.title [data-action=close]')
+  if(!key?.offsetWidth) return
+  fleetCue.key=key
+  fleetCue.textContent=tr('Erst {0} schließen.').replace('{0}',()=>win.querySelector('.title span').textContent)
+  document.body.append(fleetCue)
+  const r=key.getBoundingClientRect(),center=r.left+r.width/2
+  const x=hintClamp(r.right+6-fleetCue.offsetWidth,5,innerWidth-fleetCue.offsetWidth-5)
+  const y=r.top-fleetCue.offsetHeight-12
+  fleetCue.classList.toggle('below',y<5)
+  fleetCue.style.left=x+'px'
+  fleetCue.style.top=(y<5?r.bottom+12:y)+'px'
+  fleetCue.style.setProperty('--arrow-x',center-x-fleetCue.clientLeft+'px')
+  key.classList.add('fleet-exit')
+  fleetCue.timer=setTimeout(clearFleetCue,3200)
 }
 
 // Only an explicit navigation action (such as visiting a plant) keeps the new destination.
@@ -150,6 +194,8 @@ function frameTool(dialog) {
 
 function installTools() {
   const toolbar=$('#tools')
+  document.addEventListener('pointerdown',fleetMapPress,true)
+  document.addEventListener('keydown',clearFleetCue,true)
 
   // Repaint even when paused, but only when crossing a register row boundary.
   for(const event of ['pointerover','pointerout']) world.parentElement.addEventListener(event,e=>{
@@ -161,6 +207,7 @@ function installTools() {
   })
   window.addEventListener('resize',()=>{
     if(!toolView||floorPlan) return
+    clearFleetCue()
     const dialog=$('#win-'+toolView.key)
     if(dialog) frameTool(dialog)
   })
@@ -184,6 +231,7 @@ function installTools() {
     if(!key) return
     if(key==='overlays') return toggleLayerMenu()
     if(floorPlan) return switchPlannerTool(key)
+    if(key==='fleet'&&toolView?.key===key) return act($('#win-fleet'),'close')
     openTool(key)
   }
 }
