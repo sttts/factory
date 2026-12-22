@@ -323,6 +323,12 @@ def check(engine):
               Object.keys(toolGroups).every(k=>actionHelp('tool',k)) &&
               Object.keys(buildables).every(constructionHelp) &&
               coach.querySelector('p').textContent===panelAdvice('lab',state)"""), language
+
+        # Starting research changes the advice, even in the same window and language.
+        before = bubble.locator('p').inner_text()
+        js("learn(state,19);updateUI(true)")
+        assert js("state.research?.id===19 && coach.querySelector('p').textContent===panelAdvice('lab',state)")
+        assert bubble.locator('p').inner_text() != before
         close_panel('lab')
         help_action('tour')
         topic('tour:0')
