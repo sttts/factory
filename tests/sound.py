@@ -35,9 +35,19 @@ def check(engine):
         page.locator('#leaveGames').click()
         js("async()=>{await soundReady}")
         page.wait_for_function("audio.state==='running'")
-        assert js("""()=>audible&&audio.state==='running'&&soundBuffers.size===Object.keys(recordings).length+3&&soundBuffers.has('forkHorn')&&soundBuffers.has('knock')&&
-                     Object.keys(recordings).every(k=>soundBuffers.has(k))&&soundBuffers.has('reverse')&&
-                     [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))""")
+        assert js("""()=>{
+            const names=[...Object.keys(recordings),'reverse','forkHorn','knock','stamp']
+            return audible&&audio.state==='running'&&soundBuffers.size===names.length&&names.every(k=>soundBuffers.has(k))&&
+              [...soundBuffers.values()].every(b=>b.duration>.12&&b.getChannelData(0).some(v=>Math.abs(v)>.1))
+        }""")
+
+        # The stamp lifts and lands once, followed by a quiet tail at any device sample rate.
+        assert js("""()=>{
+            const b=soundBuffers.get('stamp'),pcm=b.getChannelData(0)
+            const peak=(a,z)=>pcm.subarray(a*b.sampleRate,z*b.sampleRate).reduce((p,v)=>Math.max(p,Math.abs(v)),0)
+            return Math.abs(b.duration-.55)<.001&&peak(0,.04)>.30&&peak(.1,.129)<.09&&peak(.129,.16)>.4&&
+                peak(.4,.55)<.01&&peak(0,.55)<.55
+        }""")
 
         # Keep the samples and their actual graph connected. Observe the source nodes as they start.
         js("""()=>{
@@ -48,6 +58,13 @@ def check(engine):
                 played.push(voice.name)
                 return voice
             }
+
+            // A late customer order and a supply failure can arrive on the same frame.
+            stampSound()
+            stampSound()
+            const stamps=[...effects].filter(v=>v.name==='stamp')
+            if(stamps.length!==1||stamps[0].world||stamps[0].source.loop) throw Error('Expected one desk stamp')
+
             openPanel('paper')
             if(played.filter(n=>n==='paper').length!==2) throw Error('Newspaper did not unfold')
             lastCue.delete('paper')
@@ -84,6 +101,8 @@ def check(engine):
 
         # Fast-forward can trigger a press stroke on delivery. Let it fade before testing the next stroke.
         page.wait_for_function('!soundScene&&!effects.size')
+        js('stampSound()')
+        assert js("played.filter(n=>n==='stamp').length===2")
 
         # Loan proceeds and dispatch on account are not sales receipts. Two same-tick payments ring once.
         js("""()=>{
@@ -304,7 +323,8 @@ def check(engine):
         js("window.dispatchEvent(new Event('focus'))")
         page.wait_for_function('hasControl&&soundScene')
         toggle_audio(page)
-        assert js('!audible&&!soundScene&&!effects.size')
+        js("lastCue.delete('stamp');stampSound()")
+        assert js("!audible&&!soundScene&&!effects.size&&!lastCue.has('stamp')")
 
         # A muted reload must neither allocate an audio context nor start playback on input.
         page.reload()
