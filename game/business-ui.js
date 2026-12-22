@@ -725,39 +725,60 @@ function deliveryAlarms(item) {
 
   // Use the buyer's urgent rows, except unsigned offers and the ordinary handover at the dock.
   for(const row of item.materials||[]) {
-    if(row.rank!==0||row.pending) continue
-    if(!row.waiting||!employee(state,8)) alarms.set(row.stock.id,row)
+    const urgent=row.rank===0&&!row.pending&&(!row.waiting||!employee(state,8))
+    if(urgent||row.failedVendor&&row.demand.missing) alarms.set(row.stock.id,row)
   }
   if(item.failedVendor) alarms.set(item.failedVendor,item)
   return alarms
 }
 
+// A lot can share a product with another lot. The supplier itself only stands in for unspecified shortages.
+function deliveryAlarmImages(items) {
+  const images=new Map()
+  let vendor=false
+  for(const item of items) {
+    if(item.materials) {
+      vendor=true
+      continue
+    }
+    const id=item.stock?.id??item.product
+    const key=item.stock?'stock'+id:id
+    if(!images.has(key)) images.set(key,sampleImage(id,!!item.stock))
+  }
+  return vendor&&!images.size?toolMark('fleet'):[...images.values()].join('')
+}
+
 // Keep the decoration outside the scrolling footer, in front of windows and out of hit testing.
 function positionDealAlarms() {
-  let edge=0
+  let edge=0,clearance=0
   for(const btn of homeButtons.values()) {
     if(!btn.hop?.isConnected) continue
     const box=btn.getBoundingClientRect()
+    const wide=btn.hop.firstChild.childElementCount>1&&(box.width>=100||btn.parentElement.parallel)
     const scale=Math.min(1,(box.width-4)/68)
-    const x=box.right-Math.min(42,box.width/2)
-    const center=Math.max(34*scale,Math.min(innerWidth-34*scale,x))
+    const radius=(wide?49:34)*scale
+    const x=box.right-Math.min(radius+8,box.width/2)
+    const center=Math.max(radius,Math.min(innerWidth-radius,x))
 
     // Two warnings beyond the same scroll arrow stack above one another.
-    const lift=center-34*scale<edge?62:0
-    edge=center+34*scale
+    const lift=center-radius<edge?clearance:0
+    edge=center+radius
+    clearance=(wide?160:147)*scale
+    btn.hop.classList.toggle('wide',wide)
     btn.hop.style.left=center+'px'
     btn.hop.style.top=box.top-lift+'px'
     btn.hop.style.transform='scale('+scale+')'
   }
 }
 
-function announceDealAlarm(btn,item) {
+function announceDealAlarm(btn,items) {
   if(reducedDeals.matches) return
   btn.dataset.pulse='delivery'
   const hop=btn.hop=document.createElement('div')
   hop.className='deal-hop'
   hop.setAttribute('aria-hidden','true')
-  hop.innerHTML='<span>'+sampleImage(item.stock?.id??item.product,!!item.stock)+'</span>'
+  hop.innerHTML='<span>'+deliveryAlarmImages(items)+'</span>'
+  hop.style.setProperty('--cols',Math.ceil(Math.sqrt(hop.firstChild.childElementCount)))
   hop.onanimationend=hop.onanimationcancel=e=>{
     if(e.animationName!=='deal-hop') return
     hop.remove()
@@ -771,13 +792,16 @@ function announceDealAlarm(btn,item) {
 function dealSignal(btn,item,active) {
   const alarms=deliveryAlarms(item)
   const pending=!!alarms?.size,previous=!!btn.alarms?.size
-  const raised=pending&&btn.dealGame===state&&[...alarms].find(([key])=>!btn.alarms?.has(key))
+  const raised=[]
+  if(pending&&btn.dealGame===state) {
+    for(const [key,row] of alarms) if(!btn.alarms?.has(key)) raised.push(row)
+  }
   const danger=pending?'alert':dealDanger(item,item.stock?btn.dataset.supplyTone:btn.dataset.tone)
   const alert=danger==='alert',watch=danger==='watch'
   const sign=alert?'alert':active||item.incoming?'gear':watch?'watch':'manual'
   const source=item.branch??item.stock?.id??item.id??item.key
   const fresh=btn.dealGame!==state||!pending&&btn.dealSource!==source
-  if(fresh||raised||btn.danger!==danger||pending!==previous) {
+  if(fresh||raised.length||btn.danger!==danger||pending!==previous) {
     btn.hop?.remove()
     btn.hop=null
     btn.toggleAttribute('data-alarm',pending)
@@ -789,7 +813,7 @@ function dealSignal(btn,item,active) {
     }
     const warn=(alert||watch&&!active)&&!pending&&!previous
     const timed=item.branch||item.left!==null||item.stock&&!item.waiting
-    if(raised) announceDealAlarm(btn,raised[1])
+    if(raised.length) announceDealAlarm(btn,raised)
     else if(!fresh&&warn&&timed&&!reducedDeals.matches) btn.dataset.pulse=danger
     btn.danger=danger
     btn.dealGame=state
