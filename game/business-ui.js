@@ -252,12 +252,12 @@ function supplyDiagram(s,item,host,detail=false) {
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
   const source=stock.gap?.incoming.source??item.source
-  const supplier=source&&source!=='Lieferant'?tr(source):s.purchase?.product===id?
-    vendors[s.purchase.vendor]||tr('Nachbarwerk'):vendors[s.vendor]
+  const supplier=tr(source&&source!=='Lieferant'?source:s.purchase?.product===id?
+    vendors[s.purchase.vendor]||'Nachbarwerk':vendors[s.vendor])
   const late=margin<0
   const timely=left!==null&&margin>=0
   const status=late?'! '+supplier:timely?'✓ '+tr('Pünktlich')+' · '+supplier:supplier
-  const failure=failedVendor?'<strong class="loss"><s>'+failedVendor+'</s> · '+tr('pleite')+'</strong>':''
+  const failure=failedVendor?'<strong class="loss"><s>'+tr(failedVendor)+'</s> · '+tr('pleite')+'</strong>':''
   const carrier=failedVendor&&!source?'':'<strong class="'+(late?'loss':timely?'timely':'')+'">'+status+'</strong>'
   const coverage=item.covered&&host===helpBubble?'<small>'+tr(item.detail)+'</small>':''
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
@@ -584,7 +584,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
   summary.push(label,owner)
-  if(item.failedVendor) summary.push(item.failedVendor+' · '+tr('pleite'))
+  if(item.failedVendor) summary.push(tr(item.failedVendor)+' · '+tr('pleite'))
   if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
   else if(follow) summary.push(tr('Für den Folgeauftrag'))
   if(incoming) summary.push(tr(item.source)+' +'+incoming)
@@ -1040,8 +1040,6 @@ function showSupplierMenu(material) {
   menu.game=state
   menu.hidden=false
   menu.trigger.setAttribute('aria-expanded','true')
-  translateTree(menu.querySelector('[data-action=readingSize]'),true)
-  menu.querySelector('[data-queue=close]').setAttribute('aria-label',tr('Schließen'))
   menu.querySelector('.deal-rows').scrollTop=0
   menu.product=material??menu.trigger.deal.stock.id
   delete state.reorderProduct
@@ -1467,7 +1465,6 @@ function refreshSuppliers(s) {
     }))
   }
   line.classList.toggle('loss',row?.rank===0||gap<0)
-  setLabel($('#supplierTitle'),tr('Lieferanten'))
   refreshMaterialPicker(s,rows)
   setLabel($('#supplyStock'),tr('Angebot')+' '+s.available[id]+' · '+tr('Lagerplätze frei')+' '+free)
   const scope=$('#supplyScope')

@@ -53,6 +53,11 @@ function equipmentStatus(s,id,tool,investment,setup) {
   return pending?row('Vorgemerkt','—'):row('Vorhanden','✓')
 }
 
+// Translate each station before joining the pair in enquiries and preparation checklists.
+function foundingMachineLabel(s) {
+  return s.presses.map(p=>tr(p.name)).join(' + ')
+}
+
 // A contract is not a purchase order. Keep the two commitments visibly separate.
 function finishAdvice(s,o,e,compact=false) {
   const id=o.product
@@ -67,7 +72,7 @@ function finishAdvice(s,o,e,compact=false) {
   const base=usesFoundingLine(s,id)
   const tool=base?s.presses[0]:installedFinish(s,id)
   const type=finishType(id)
-  const name=base?s.presses.map(p=>p.name).join(' + '):buildables[type][0]
+  const name=base?foundingMachineLabel(s):buildables[type][0]
   const fit=investment&&!compact&&!s.remodel?finishFit(s,id):null
   const issue=fit?.issue
   const when=issue||plan.issue||plan.load==null?'Termin offen':dateAt(Math.floor(plan.load/MONTH))
