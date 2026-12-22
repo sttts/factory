@@ -2,6 +2,19 @@
 
 registerLocale(`
 Forschungsbaum|Research tree|Arbre de recherche|Albero della ricerca|Árbol de investigación|研究ツリー|科技树
+Schaltet frei|Unlocks|Débloque|Sblocca|Desbloquea|解放する装備|可解锁
+Freigeschaltet|Unlocked|Débloqué|Sbloccato|Desbloqueado|解放済み|已解锁
+Nach dem Einbau|After fitting|Après montage|Dopo il montaggio|Tras la instalación|取付後|安装后
+Zum Ausbau|View upgrade|Voir le montage|Vedi modifica|Ver mejora|改良を見る|查看升级
+Keine Versandprognose|No shipping estimate|Expéditions non estimées|Spedizioni non stimabili|Sin previsión de envíos|出荷数を予測できません|暂无出货预测
+Die Fertigung begrenzt den Versand.|Production limits shipments.|La production limite les expéditions.|La produzione limita le spedizioni.|La producción limita los envíos.|製造能力が出荷数の上限を決めます。|生产能力限制了出货量。
+Der Teilewagen begrenzt den Versand.|The parts cart limits shipments.|Le chariot à pièces limite les expéditions.|Il carrello dei pezzi limita le spedizioni.|El carro de piezas limita los envíos.|部品台車の運搬量が出荷数を制限します。|零件推车的运力限制了出货量。
+Die Verpackung begrenzt den Versand.|Packing limits shipments.|L’emballage limite les expéditions.|L’imballaggio limita le spedizioni.|El embalaje limita los envíos.|梱包能力が出荷数の上限を決めます。|包装能力限制了出货量。
+Der Stapler begrenzt den Versand.|The forklift limits shipments.|Le chariot élévateur limite les expéditions.|Il muletto limita le spedizioni.|La carretilla elevadora limita los envíos.|フォークリフトの運搬量が出荷数を制限します。|叉车的运力限制了出货量。
+Liefert Bauteile an die Fertigung.|Supplies components to production.|Fournit les pièces à l’atelier.|Fornisce componenti alla produzione.|Suministra componentes a producción.|製造工程に部品を供給します。|为生产环节提供零部件。
+Fertigt Teile für den Packtisch.|Makes the parts sent to packing.|Fabrique les pièces à emballer.|Produce i pezzi da imballare.|Fabrica las piezas que se van a embalar.|梱包台に送る部品を作ります。|制造将送到包装台的零件。
+Bringt Teile zum Packtisch.|Takes parts to the packing table.|Transporte les pièces à la table d’emballage.|Porta i pezzi al banco imballaggi.|Lleva piezas a la mesa de embalaje.|部品を梱包台まで運びます。|将零件运到包装台。
+Verpackt die Ware für den Versand.|Packs goods for shipping.|Emballe les produits à expédier.|Imballa la merce da spedire.|Embala la mercancía para su envío.|製品を出荷用に梱包します。|将商品包装好以便发货。
 Projektliste|Project list|Liste des projets|Elenco progetti|Lista de proyectos|研究一覧|项目列表
 Auswahl zentrieren|Centre selection|Centrer la sélection|Centra selezione|Centrar selección|選択を中央へ|居中选择
 Maschinen aufrüsten|Upgrade machines|Moderniser les machines|Potenzia le macchine|Mejorar máquinas|機械を改良|升级机器
@@ -46,6 +59,7 @@ Vorfertigung · optional|Optional component work|Préfabrication facultative|Pre
 `)
 
 registerDialogHelp(`
+labFlow|Zeigt die Kapazität dieser Station vor und nach dem Einbau. Erneut wählen für den Engpass.|Compare this stage’s capacity before and after fitting. Select again to see the bottleneck.|Compare la capacité du poste avant et après montage. Sélectionne à nouveau pour voir le goulot.|Confronta la capacità della fase prima e dopo il montaggio. Seleziona di nuovo per vedere il collo di bottiglia.|Compara la capacidad de esta etapa antes y después de la instalación. Vuelve a pulsar para ver el cuello de botella.|取付前後の工程能力を比較します。もう一度選ぶとボトルネックを表示します。|比较此环节安装前后的产能。再次选择可查看瓶颈。
 panel:labMachines labMachines|Vergleiche Einbaukosten und voraussichtlichen Mehrversand deiner Maschinen.|Compare installation costs and expected extra shipments for your machines.|Compare le prix du montage et les expéditions supplémentaires prévues pour chaque machine.|Confronta i costi di montaggio e le spedizioni aggiuntive previste per ogni macchina.|Compara costes de instalación y envíos adicionales previstos para tus máquinas.|機械ごとの取付費用と出荷増加の見込みを比較します。|比较各台机器的安装费和预计增加的出货量。
 labLocate|Zeigt diese Maschine auf der Karte. Die Liste bleibt geöffnet.|Show this machine on the map and keep the list open.|Montre cette machine sur la carte en gardant la liste ouverte.|Mostra questa macchina sulla mappa tenendo aperto l’elenco.|Muestra esta máquina en el mapa y deja la lista abierta.|一覧を開いたまま、この機械を地図上に表示します。|在地图上定位这台机器，列表保持打开。
 labMachineFilter|Grenzt die Liste nach Verfügbarkeit, Preis oder Ausbaustand ein.|Filter machines by availability, cost or installed upgrades.|Filtre les machines par disponibilité, prix ou niveau installé.|Filtra le macchine per disponibilità, prezzo o livello installato.|Filtra las máquinas por disponibilidad, coste o mejoras instaladas.|利用状況、価格、改良段階で機械を絞り込みます。|按可用性、价格或升级进度筛选机器。

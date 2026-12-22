@@ -5,14 +5,13 @@ const stageNumbers=['','I','II','III','IV','V','VI']
 function retrofitHeading(q) {
   return tr(q.name+' · Stufe '+stageNumbers[q.stage]+' von '+stageNumbers[q.max]+' · '+q.part)
 }
+function retrofitChange(before,after) {
+  const n=Number(((after/before-1)*100).toFixed(2))
+  return n?(n>0?'+':'')+retrofitUnits(n)+' %':''
+}
 function retrofitBenefit(q) {
-  const change=(a,b)=>Number(((b/a-1)*100).toFixed(2))
-  const signed=n=>(n>0?'+':'')+retrofitUnits(n)
-  const speed=change(q.rate,q.nextRate),wear=change(q.wear,q.nextWear)
-  const parts=[]
-  if(speed) parts.push(signed(speed)+' % Maschinentakt')
-  if(wear) parts.push(signed(wear)+' % Verschleiß')
-  return parts.join(' · ')
+  const speed=retrofitChange(q.rate,q.nextRate),wear=retrofitChange(q.wear,q.nextWear)
+  return [speed&&speed+' Maschinentakt',wear&&wear+' Verschleiß'].filter(Boolean).join(' · ')
 }
 function retrofitTerms(q) {
   if(q.status==='max') return 'Voll ausgebaut'
