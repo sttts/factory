@@ -354,7 +354,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           state.money=10.80;state.materials[0]=1.33;state.presses[0].state='Material fehlt';updateUI(true)""")
     alert.click()
     buy = page.locator('#win-market [data-action="buy:7"]')
-    assert '10 M' in buy.inner_text() and buy.is_enabled()
+    assert buy.inner_text() == '7 × Weißblech · 10\xa0M' and buy.is_enabled()
     assert buy.get_attribute('data-intent') == 'accept' and buy.is_visible()
     assert 'primary-action' in buy.get_attribute('class')
     buy.click()
