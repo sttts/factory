@@ -439,7 +439,7 @@ function deliverWaitingPaper(s) {
   if(special&&(!specialPriority(s)||pressNow()<desk.ready)) return
   if(!special&&(readingBreak(s)||s.patents?.popup)) return
   if(pendingDecision(s)||s.visit?.stage==='out'||$('dialog[open],[aria-modal=true]')) return
-  if(building||drag||pinch||deskTrigger||activeMenu||keys.size) return
+  if(building||drag||pinch||pressedPanel||deskTrigger||activeMenu||keys.size) return
 
   editionDesks.delete(s)
   if(special) {
