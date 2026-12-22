@@ -63,6 +63,63 @@ function doorKnock() {
   return buffer
 }
 
+// A wooden handle lifts, lands on the desk and returns against a felt stop.
+const stampDuration=.55
+function deskStamp() {
+  const hz=audio.sampleRate,noise=randomStream(1276)
+  const buffer=audio.createBuffer(1,Math.round(hz*stampDuration),hz)
+  const data=buffer.getChannelData(0),tau=2*Math.PI
+
+  // Each partial rings for a different length of time.
+  function strike(time,volume,root,attack,modes) {
+    const start=Math.round(time*hz)
+    for(const [ratio,strength,decay,phase=0] of modes) {
+      const gain=volume*strength,frequency=tau*root*ratio
+      const stop=start+Math.ceil(7.5*decay*hz)
+      for(let i=start;i<stop;i++) {
+        const t=(i-start)/hz
+        data[i]+=gain*(1-Math.exp(-t/attack))*Math.exp(-t/decay)*Math.sin(frequency*t+phase)
+      }
+    }
+  }
+
+  // Filter the brief contact noise separately from the wood's pitched response.
+  function contact(time,volume,cutoff,decay) {
+    const start=Math.round(time*hz),stop=start+Math.ceil(7*decay*hz)
+    const fast=1-Math.exp(-tau*cutoff/hz),slow=1-Math.exp(-tau*cutoff*.18/hz)
+    let top=0,bottom=0
+    for(let i=start;i<stop;i++) {
+      const t=(i-start)/hz
+      top+=fast*(2*noise()-1-top)
+      bottom+=slow*(top-bottom)
+      data[i]+=volume*(top-bottom)*(1-Math.exp(-t/.0012))*Math.exp(-t/decay)
+    }
+  }
+
+  for(const [start,root,volume] of [[0,638,.65],[.129,440,1]]) {
+    contact(start,1.3*volume,3400,.015)
+    strike(start,volume,root,.0016,[
+      [.47,.53,.045],[1,.93,.042],[1.48,.21,.026,.55],[2.79,.27,.019,1.4],[4.11,.16,.012]
+    ])
+  }
+  contact(.171,.49,2110,.018)
+  strike(.165,.30,205,.001,[[1,.67,.031],[1.89,.44,.024],[4.19,.33,.017]])
+
+  // Let the desk reflect the dry impacts, then soften the peaks and the very end.
+  const dry=data.slice()
+  const reflections=[[.0132,.064],[.0185,-.05],[.0312,.052],[.0368,.04],
+    [.0513,-.03],[.0677,.021],[.0751,-.018],[.099,.015]]
+  for(const [time,gain] of reflections) {
+    const delay=Math.round(time*hz)
+    for(let i=delay;i<data.length;i++) data[i]+=gain*dry[i-delay]
+  }
+  for(let i=0;i<data.length;i++) {
+    const tail=Math.min(1,(data.length-1-i)/(.046*hz))
+    data[i]=.524*Math.tanh(data[i]*.95)*tail*tail*(3-2*tail)
+  }
+  return buffer
+}
+
 async function loadSounds() {
   master=audio.createDynamicsCompressor()
   master.threshold.value=-16
@@ -91,6 +148,7 @@ async function loadSounds() {
   soundBuffers.set('reverse',reversingSignal())
   soundBuffers.set('forkHorn',forkliftHorn())
   soundBuffers.set('knock',doorKnock())
+  soundBuffers.set('stamp',deskStamp())
 }
 
 function resumeSound() {
@@ -191,6 +249,11 @@ function cue(name,level,pan=0,rate=1,interval=.08,world=false) {
   if(now-lastCue.get(name)<interval||world&&effects.size>=10) return
   lastCue.set(name,now)
   return playClip(name,level,pan,rate,world?'impact':'ui')
+}
+
+// Orders and supplies share the same one-shot, even when both warnings arrive together.
+function stampSound() {
+  if(hasControl) cue('stamp',1,0,1,stampDuration)
 }
 
 function buttonSound() {cue('click',.17,0,.98+Math.random()*.06)}
