@@ -133,6 +133,37 @@ def check_celebrations(page):
     page.clock.fast_forward(16000)
     assert not bonus.count() and invoice.count()==1
 
+    # A late final collection cannot charge the already-paid 24 units a second time.
+    js("""()=>{
+        const s=state
+        s.time=MONTH
+        monthEnd(s)
+        s.job.due=0
+        openPanel('estimate')
+        updateUI(true)
+    }""")
+    estimate = page.locator('#win-estimate')
+    estimate.locator('[data-fold=dates-0] > summary').tap()
+    assert '−58 M' in estimate.locator('[data-fold=dates-0]').inner_text()
+    js("""()=>{
+        const s=state
+        s.delivered=s.job.qty
+        dispatch(s)
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+    assert '+230 M' in invoice.inner_text()
+    assert '72 M · Zahlung erhalten' in estimate.inner_text() and '230 M · Jan 1951' in estimate.inner_text()
+    estimate.locator('.title [data-action=close]').first.tap()
+    page.locator('[data-deal=cash]').tap()
+    receipt = page.locator('#win-account .receipt-cards')
+    assert 'Restzahlung' in receipt.inner_text() and js('flowAmount(230,true)') in receipt.inner_text()
+    assert 'Verzugsabzug von 58 M berücksichtigt' in receipt.inner_text()
+    page.locator('#win-account .title [data-action=close]').first.tap()
+    js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
+    assert js("state.settlements.rows[0].proceeds===30200 && state.settlements.rows[0].penalty===5800")
+    assert '+230 M eingegangen' in shelf.locator('[data-view=settled]').inner_text()
+
     # A separate cash sale combines the invoice and receipt without leaving a receivable.
     js("""()=>{
         const s=state=startShift(state.identity)
@@ -432,6 +463,14 @@ def check_payments(page):
     }""")
     assert invoice.count() == 1 and '3 Rechnungen offen' in invoice.inner_text()
     assert '+102 M in 0:32' in invoice.inner_text() and remaining(invoice) == (80, '0:32')
+    tile = page.locator('[data-deal=cash]')
+    assert '2 Eingänge' in invoice.inner_text() and '2 Eingänge' in tile.inner_text()
+    tile.click()
+    receipts = page.locator('#win-account .receipt-cards')
+    assert '2 Eingänge' in receipts.inner_text() and js('flowAmount(102,true)') in receipts.inner_text()
+    receipts.locator('summary').click()
+    assert receipts.locator('[data-receipt] strong').all_inner_texts() == js('[72,30,361].map(n=>flowAmount(n,true))')
+    page.locator('#win-account .title [data-action=close]').first.click()
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
     assert '+102 M eingegangen' in paid.inner_text() and '2 Rechnungen bezahlt' in paid.inner_text()
     assert 'Zahlung ausstehend' in invoice.inner_text() and '+361 M in 1:00' in invoice.inner_text()

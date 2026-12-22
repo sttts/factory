@@ -551,7 +551,7 @@ function deadlineComparison(s,o,e) {
 
 function orderDates(s,o,e,{charted=false,preparing=false}={}) {
   const plan=e.plan,cost=e.income-e.net
-  const reduced=settlement(s,o,(o.due+1)*MONTH).income
+  const late=settlement(s,o,(o.due+1)*MONTH)
   const day=d=>dateAt(Math.floor(d/MONTH))+' · Tag '+(1+Math.floor(d%MONTH))
   const load=plan.range?plan.range.map(day).join(' – '):day(plan.load)
   // Keep the forecast range and accounting details when the line already shows the two dates.
@@ -566,7 +566,7 @@ function orderDates(s,o,e,{charted=false,preparing=false}={}) {
     (plan.issue?'':row('Produktionsbeginn',day(plan.start))+row('Fertigstellung',day(plan.finish)))+
     row('Wartezeit',plan.issue?'—':Math.ceil(plan.wait*MONTH)+' Tage')+row('Produktionszeit',plan.days+' Tage')+
     (preparing?'':row('Auftragswert',mark(plan.gross))+row('Produktionskosten',unitMark(cost)))+
-    (o.spot?'':row('Verzugsabzug · 20 %',mark(reduced)+' · Geschätzter Gewinn · '+flowAmount(reduced-cost,true)))+
+    (o.spot?'':row('Verzugsabzug · 20 %',flowAmount(-late.penalty)+' · Geschätzter Gewinn · '+flowAmount(late.income-cost,true)))+
     '</details>')
 }
 

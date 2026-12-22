@@ -226,7 +226,7 @@ function pendingPayment(s,period) {
   const count=s.accounts.length,bill=s.accounts[0]
   const lot=bill.qty&&products[bill.product]
   const title=count>1?count+' Rechnungen offen':lot?bill.qty+' × '+lot.name+' ausgeliefert':'Zahlung ausstehend'
-  const payer=count>1?'Nächster Eingang':bill.name
+  const payer=period.count>1?period.title:count>1?'Nächster Eingang':bill.name
   const clock=dealClock(dealTiming(s,period.end,period.start).left)
   const text=title+'\n+'+mark(period.amount)+' in '+clock+(payer?' · '+payer:'')
   const point=count===1?(bill.line&&!boxedGoods(bill)?sideGate:shippingBay(s)):undefined

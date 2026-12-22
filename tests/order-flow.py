@@ -132,6 +132,7 @@ def check_rush(page, click):
     assert expected in offer.inner_text()
     offer.locator('[data-fold=dates-2] > summary').click()
     assert 'Wartezeit' in offer.inner_text() and 'Produktionszeit' in offer.inner_text()
+    assert '−120 M' in offer.locator('[data-fold=dates-2]').inner_text()
     click('product', 'accept:2')
     click('product', 'orderList:all')
     todo = page.locator('#orderRows article[data-stage=queued]')

@@ -5,6 +5,8 @@ registerLocale(`
 Zahlung ausstehend|Payment pending|Paiement en attente|Pagamento in sospeso|Pago pendiente|入金待ち|等待付款
 {0} Rechnungen offen|{0} unpaid invoices|{0} factures en attente|{0} fatture in sospeso|{0} facturas pendientes|未入金の請求書 {0} 件|{0} 笔待收款
 Nächster Eingang|Next payment|Prochain versement|Prossimo incasso|Próximo cobro|次の入金|下笔收款
+Zahlung|Payment|Paiement|Pagamento|Pago|入金|收款
+Verzugsabzug von {0} berücksichtigt|Late penalty of {0} already deducted|Pénalité de retard de {0} déjà déduite|Penale di {0} già detratta|Penalización de {0} ya descontada|遅延違約金 {0} を控除済み|已扣除逾期款 {0}
 +{0} in {1}|+{0} in {1}|+{0} dans {1}|+{0} tra {1}|+{0} en {1}|あと {1} で +{0}|{1} 后到账 +{0}
 +{0} eingegangen|+{0} received|+{0} reçus|+{0} incassati|+{0} recibidos|+{0} 入金済み|已到账 +{0}
 {0} hat bezahlt.|{0} paid.|Paiement de {0}.|Pagamento da {0}.|Pago de {0}.|{0} から入金。|{0} 已付款。

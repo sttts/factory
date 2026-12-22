@@ -120,6 +120,39 @@ test('one summary tracks the nearest deadline while bids and spot lots remain av
     '1 aktiv · 2 vorgemerkt','1 aktiv · 1 vorgemerkt',true,true,false])
 })
 
+test('a late tin invoice matches the payment countdown and the cash book before simultaneous bills',()=>{
+  const result=model(`
+    let s=startShift()
+    const order=s.contracts[0]
+    cancelLot(s,s.job)
+    s.job=null
+    selectOrder(s,order)
+    s.time=(order.due+1)*MONTH+139
+    s.month=Math.floor(s.time/MONTH)
+    s.delivered=order.qty
+    dispatch(s)
+    s=deserialize(serialize(s))
+    const single=nextReceivable(s)
+    const strip=()=>businessItems(s).find(t=>t.key==='cash')
+    const before=[order.qty,order.price,s.lastBill.penalty,single.amount,strip().title,strip().detail]
+
+    // A second invoice is due with the cans. A third customer pays one month later.
+    for(const [name,price] of [['B',4],['C',2]]) {
+      s.crisis=name==='C'?2:0
+      invoiceCustomer(s,{name,qty:25,price,product:0,due:s.month})
+    }
+    s=deserialize(serialize(s))
+    const batch=nextReceivable(s),cash=s.money,group=strip()
+    s.time=batch.end
+    monthEnd(s)
+    const amount=name=>s.ledger.find(b=>b.reason===name)?.amount
+    ;[...before,group.title,group.detail,amount(order.name),amount('B'),amount('C'),
+      nextReceivable(s).amount,s.money-cash,amount('Löhne'),amount('Energie und Unterhalt')]
+  `)
+  assert.deepEqual([...result],[84,4.43,74,298,'Zahlung','+298 M · Dez 1951',
+    '2 Eingänge','+398 M · Dez 1951',298,100,undefined,50,377,-18,-3])
+})
+
 test('a side line stays on the same contract until pickup and a waiting supplier loses its arrival timer',()=>{
   const result=model(`
     const s=startShift()
