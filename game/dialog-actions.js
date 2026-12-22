@@ -54,7 +54,7 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.routine||cmd==='draftAdvice'||cmd==='mandate') return 'filter'
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'
-  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod','autoOrder'].includes(cmd)) return 'filter'
+  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
   if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
   if(cmd==='cancelRaise') return 'decline'

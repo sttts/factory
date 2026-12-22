@@ -5,11 +5,90 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop, select_language
+from founding import found_workshop, press, select_language
 from outlook import check_goal
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
+
+
+def check_installation_preview(page):
+    js = page.evaluate
+    page.set_viewport_size({'width': 1366, 'height': 850})
+    lab = page.locator('#win-lab')
+    flow = lab.locator('.lab-flow[data-key=f1][data-project="9"]')
+    shipping = flow.locator('.lab-flow-shipping')
+    note = flow.locator('.lab-flow-note')
+    buy = lab.locator('.lab-cost [data-action="research:9"]')
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.time=17*MONTH
+        s.month=17
+        s.money=850
+        s.stock[0]=200
+        s.purchase=null
+        s.feeder.qty=15
+        s.job.due=26
+        s.presses.forEach(p=>setDriveSpeed(s,p,.6))
+        readTechnology(9)
+    }""")
+
+    def check_stations(rate, limit, *, touch):
+        assert rate in shipping.inner_text()
+        assert limit in note.inner_text() and limit in flow.locator('button.limit').inner_text()
+        terms = flow.inner_text()
+        assert all(t in terms for t in ('Packtisch 1', '+15 %', '32 M', '6 s')), terms
+        price = buy.inner_text()
+        assert '125 M' in price and '2 Mon' in price, price
+        for stage, name in [('make', 'Fertigung'), ('cart', 'Teilewagen'), ('pack', 'Alle Packtische')]:
+            button = flow.locator(f'[data-action="labFlow:{stage}"]')
+            press(button, touch=touch)
+            assert button.get_attribute('aria-pressed') == 'true'
+            assert name in note.inner_text()
+        assert '43,2 → 46,4' in note.inner_text()
+
+        # Inspect the exact table without paying or losing the selected station on return.
+        link = flow.locator('[data-action="inspectRetrofit:f1"]')
+        link.evaluate("e=>e.scrollIntoView({block:'center'})")
+        body = lab.locator('.content' if touch else '.lab-sheet')
+        scroll = body.evaluate("e=>e.scrollTop")
+        press(link, touch=touch)
+        station = page.locator('#win-table0')
+        assert station.locator('.retrofit-offer[data-status=research]').is_visible()
+        press(station.locator('[data-action=stationBack]'), touch=touch)
+        assert abs(body.evaluate("e=>e.scrollTop") - scroll) <= 1
+        selected = flow.locator('[aria-pressed=true]')
+        assert selected.get_attribute('data-action') == 'labFlow:pack'
+        selected.press('Enter')
+        assert not selected.count()
+        assert js('state.money===850 && !state.research && !hasTech(state,9)')
+
+    # A faster table cannot make up for missing parts. Faster presses move the constraint to the cart.
+    check_stations('20,3 → 20,3', 'Fertigung', touch=False)
+    page.set_viewport_size({'width': 320, 'height': 740})
+    js("state.presses.forEach(p=>setDriveSpeed(state,p,1));updateUI(true)")
+    for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
+        select_language(page, lang, touch=True)
+        assert flow.evaluate("""el=>[el,el.closest('.lab-sheet'),...el.querySelectorAll('button')].every(
+            b=>b.clientWidth>0&&b.scrollWidth<=b.clientWidth+1)"""), lang
+        labels = js("['Schaltet frei','Rolleneinzug','Teilewagen','Zum Ausbau'].map(tr)")
+        text = flow.inner_text()
+        assert all(label in text for label in labels), (lang, text)
+        if lang == 'en':
+            cart = flow.locator('[data-action="labFlow:cart"]')
+            cart.tap()
+            assert 'Parts cart' in note.inner_text() and '24.1 → 25.4' in note.inner_text()
+            cart.tap()
+    check_stations('24,1 → 25,4', 'Teilewagen', touch=True)
+
+    # Two months of research release the design. Installation requires a separate order.
+    buy.tap()
+    assert js('state.money===725 && state.research.id===9 && state.research.remaining===2')
+    js("monthEnd(state);monthEnd(state);updateUI(true)")
+    assert js("""hasTech(state,9) && mainTables(state).every(t=>
+        !t.fitting && !t.retrofit && retrofitQuote(state,t).status==='ready')""")
 
 
 def check_machine_list(page, engine):
@@ -322,6 +401,7 @@ def check(engine):
         assert lab.locator('.treeIntro .meter').is_visible()
         check_goal(page)
         check_machine_list(page, engine)
+        check_installation_preview(page)
         assert not errors, errors[:2]
         print(engine.name, 'all 73 research projects, dependencies, pinning and translated touch navigation OK')
 

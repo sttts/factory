@@ -51,8 +51,56 @@
 .lab .tree button.tech:hover { filter:brightness(1.05); border-color:#003c53 }
 .lab .lab-back { display:none }
 
+/* Only the marked machine gets the new part. The lorry shows the effect on the whole order. */
+.lab-flow { container-type:inline-size }
+.lab-flow .lab-project { border:none; margin:0; padding:0 0 5px }
+.lab-flow-paper { border:1px solid #224957; border-radius:7px; background:#fffbea }
+.lab-flow-head,.lab-flow-cost,.lab-flow-shipping { display:flex; align-items:center; gap:7px }
+.lab-flow-head { justify-content:space-between; background:#23545d; color:#fff9dd; padding:5px 8px; border-radius:5px 5px 0 0 }
+.lab-flow-head span { font-weight:bold; text-align:right }
+.lab-flow-path { display:flex; align-items:stretch; gap:2px; padding:5px; background:linear-gradient(#fffbef,#ffefc5) }
+.lab-flow-path>span { align-self:center; font:bold 19px/1 "Trebuchet MS",sans-serif; color:#205762 }
+.window.lab .lab-flow-path button {
+  position:relative; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-start; gap:2px; padding:3px 1px; border-radius:8px; border:1px solid transparent;
+  color:var(--ink); background:transparent; box-shadow:none; white-space:normal; overflow-wrap:anywhere; hyphens:auto
+}
+.lab-flow-path button :is(canvas,svg) { display:block; width:100%; height:58px; object-fit:contain }
+.lab-flow-path button b,.lab-flow-path button i {
+  position:absolute; top:0; right:0; padding:1px 3px; border-radius:5px; border:1px solid #245745;
+  color:#114837; background:#b9edae; font-size:12px
+}
+.lab-flow-path button i { right:auto; left:0; background:#ffbe4a; color:#51260a; border-color:#782e0c; font:bold 15px/1 "Trebuchet MS",sans-serif; border-radius:50%; width:19px }
+.window.lab .lab-flow-path button.limit[aria-pressed=false] { background:#ffe5a7; border-color:#bc7222 }
+.window.lab .lab-flow-path button.limit[aria-pressed=false]:hover { background:#ffdf92; border-color:#945015 }
+.window.lab .lab-flow-path button[aria-pressed=true] {
+  color:#143e51; border-color:#184356; background:#c9ebf2; box-shadow:inset 0 2px 3px #17475555,inset 0 0 0 1px #184356
+}
+.lab-flow-note { background:#ffedc0; color:#803905; border-block:1px solid #dfbe82; padding:5px 3px; text-align:center; text-wrap:balance; font-weight:bold }
+.lab-flow-note bdi,.lab-flow-note bdi+span { white-space:nowrap }
+.lab-flow-shipping { padding:5px 9px }
+.lab-flow-shipping canvas { width:56px; flex:none }
+.lab-flow-shipping strong { font-size:19px; margin-right:3px; white-space:nowrap }
+.lab-flow-shipping strong.gain { color:#00694f }
+.lab-flow-shipping small,.lab-flow-cost small { display:block; font-size:13px }
+.lab-flow-cost { justify-content:space-between; margin-block:7px 3px }
+.lab-flow-cost button { max-width:45%; white-space:normal }
+.lab-flow+.lab-cost button.press-pick { width:100%; white-space:normal; min-height:38px; justify-content:center }
+@container (width > 620px) {
+  #win-lab .lab-sheet:has(.lab-flow) { max-height:clamp(410px,53vh,540px) }
+}
+@container (max-width:330px) {
+  .lab-flow-head { font-size:13px; padding:5px }
+  .lab-flow-path { gap:0; padding:4px 2px }
+  .lab-flow-path>span { font-size:14px }
+  .window.lab .lab-flow-path button,.lab-flow-note { font-size:13px }
+  .lab-flow-shipping { padding:5px }
+  .lab-flow-shipping canvas { width:46px }
+}
+
 @container (max-width:620px) {
   .lab .tree { display:block }
+  #win-lab .lab-detail:has(.lab-flow) .lab-header { order:4 }
   .lab .lab-back { display:block }
   .lab-tools input { flex-basis:100% }
   .lab-preview,.lab .lab-detail :is(.lab-stack,.lab-tools,.lab-filters),.lab .content:not(.lab-detail) .lab-sheet { display:none }
