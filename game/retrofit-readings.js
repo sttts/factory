@@ -41,17 +41,14 @@ function retrofitReadings(s,o,q) {
   return text+link('Engpässe','constraints')
 }
 
-// A stronger drive cannot clear a traffic jam or staff an empty workstation.
-function retrofitRemedy(s,cause) {
-  if(!cause||!['busy','overload'].includes(cause.kind)||!['feed','pack'].includes(cause.stage)) return ''
-  const candidates=cause.line?[cause.target]:cause.stage==='pack'?
-    [...mainTables(s),...s.objects.filter(reliefTable)]:activeMachines(s)
-  const q=candidates.map(o=>retrofitQuote(s,o)).filter(q=>q?.status==='ready'&&q.gain>0&&q.score>0)
-    .sort((a,b)=>b.score-a.score)[0]
-  if(!q) return ''
-  return '<article class="fix-option">'+button(q.name,'inspectRetrofit:'+q.key)+
+// The goal and the bottleneck panel quote the same limit, not the motor's unloaded speed.
+function outputEstimate(q) {
+  return tr('Schätzung für die Linie · bis zu {0} Stück mehr pro Monat').replace('{0}',q.gain.toLocaleString(languageTags[language]))
+}
+function retrofitRemedy(q,first) {
+  return fixOption(button(q.name,'inspectRetrofit:'+q.key)+
     '<div><b>'+q.next+' · '+mark(q.price)+'</b><small>'+retrofitTime(q)+'</small>'+
-    '<span>Schätzung · +'+retrofitUnits(q.gain)+' · Stück pro Monat</span></div></article>'
+    '<span>'+outputEstimate(q)+'</span></div>',first)
 }
 
 // A remote station has a fixed position in its works. Its floor coordinates are never persisted.

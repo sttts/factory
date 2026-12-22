@@ -83,6 +83,11 @@ function retrofitComparison(s,o,q) {
   const percent=n=>Math.round(n*100)+' %'
   const compare=(a,b)=>q.status==='max'?a:a+' → '+b
   let rows=row('Maschinentakt',compare(percent(q.rate),percent(q.nextRate)))
+  if(o.type==='bench'&&o.fixture) {
+    const now=priceFormat.format(cartUnloadDays(s))
+    const next=q.nextRate&&priceFormat.format(cartUnloadDays(s,{bench:o,rate:q.nextRate}))
+    rows+=row('Abladen · Tage je Stück',compare(now,next))
+  }
   if(q.wear!=null&&o.type!=='bench') rows+=row('Verschleiß je Stück',compare(percent(q.wear),percent(q.nextWear)))
   if(q.status!=='max'&&q.status!=='working'&&q.before!=null&&q.after!=null) {
     if(q.status!=='ready') rows+=row('Versand pro Monat',retrofitDelivery(q))

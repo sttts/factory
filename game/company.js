@@ -681,7 +681,9 @@ function sellBuilding(s,o) {
   if(o.type==='buffer'&&rackLoad(s,o)) return announce(s,'Erst das Zwischenlager leeren.')
   if(o.type==='hall'&&s.objects.some(it=>it!==o&&onMap(it,o.x,o.y))) return announce(s,'Erst die Einrichtung verkaufen.')
   if(o.type==='store'&&storage(s).free<120) return announce(s,'Zuerst das Lager leeren.')
+  const belt=conveyorRate(s)
   releaseBuilding(s,o)
+  if(conveyorRate(s)!==belt) resetThroughput(s,s.fittings[1])
 }
 function releaseBuilding(s,o) {
   if(o.fitting) return

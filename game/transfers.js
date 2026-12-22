@@ -237,9 +237,10 @@ function handlerDelivery(s,m,w,call,job) {
   } else {
     const cart=w.post===2?s.cart:w
     const speed=cart===s.cart?1.94*(s.travel||1):pace
+    const unload=cartUnloadDays(s)
     if(load) {
       walkTo(deliveryPoint(s),speed)
-      days+=.9*(load-(cart.handoff||0))
+      days+=unload*(load-(cart.handoff||0))
     }
 
     // Only credit a confirmed return trip or pickup. A stationary empty cart can still be reassigned.
@@ -247,7 +248,7 @@ function handlerDelivery(s,m,w,call,job) {
     if(batch) {
       for(const stop of cartStops(s).slice(cart.pickup||0)) walkTo(stop,speed)
       walkTo(deliveryPoint(s),speed)
-      days+=.9*batch
+      days+=unload*batch
     } else if(!load) return 0
   }
   const pickup=coverPickup(s,m,call,from)
@@ -268,8 +269,8 @@ function coverStockDays(s,call,raw,ready,phase,rate,helper) {
   if(!a.operation||call.team.length!==1||call.team[0].post!==2) return days
 
   // A follow-up cannot start until the only cart has handed over every remaining unit.
-  const sorting=.9*(cart.load-(cart.handoff||0))
-  if(raw>=wanted) return Math.max(days,sorting+.9*(a.buffer+b.buffer+wanted))
+  const unload=cartUnloadDays(s),sorting=unload*(cart.load-(cart.handoff||0))
+  if(raw>=wanted) return Math.max(days,sorting+unload*(a.buffer+b.buffer+wanted))
   if(!cart.load) return days
 
   // Earliest possible pickup, followed by enough full trips to release the remaining slots.
@@ -278,7 +279,7 @@ function coverStockDays(s,call,raw,ready,phase,rate,helper) {
   const way=coverWalk(mapOf(s),deliveryPoint(s),cartStops(s)[0],1.94*s.travel)
   if(!Number.isFinite(way)) return days
   const trips=Math.ceil(slots/6)-1
-  return Math.max(days,sorting+way+trips*(6*.9+2*way)+(slots-trips*6-phase)/rate)
+  return Math.max(days,sorting+way+trips*(6*unload+2*way)+(slots-trips*6-phase)/rate)
 }
 
 // Allow two days for replanning and traffic beyond the occupied tiles (observed p90 1.8 days).

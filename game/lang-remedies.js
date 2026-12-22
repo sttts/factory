@@ -16,7 +16,6 @@ Vorschlag veraltet. Bitte erneut prüfen.|The proposal has changed. Check it aga
 Eine Aushilfe packt am eigenen Tisch.|A helper gets a dedicated packing table.|Un renfort dispose de sa propre table d’emballage.|Un aiutante avrà un banco di imballaggio tutto suo.|Un ayudante tendrá su propia mesa de embalaje.|応援の作業員が専用の台で梱包できます。|帮工可用专属工作台包装。
 Eine freie Packkraft wird zusätzlich gebraucht.|Another available packer is needed.|Il faut une personne de plus à l’emballage.|Serve un addetto libero in più all’imballaggio.|Hace falta otra persona libre en embalaje.|梱包担当がもう一人必要です。|还需一名空闲的包装工。
 Beide Hilfsplätze sind eingerichtet.|Both helper stations are in place.|Les deux postes de renfort sont installés.|Entrambe le postazioni ausiliarie sono pronte.|Los dos puestos de apoyo ya están instalados.|補助作業台は2台とも設置済みです。|两个辅助工位均已设置。
-Das Band beschleunigt besetzte Tische um 30 %.|The conveyor speeds up staffed tables by 30%.|Le convoyeur accélère de 30 % les tables occupées.|Il nastro velocizza del 30% i banchi presidiati.|La cinta acelera un 30 % las mesas con personal.|コンベヤーで作業中の台の梱包速度が30%上がります。|传送带可使有人操作的工作台提速30%。
 Bereits eingebaut|Already installed|Déjà installé|Già installato|Ya instalado|設置済み|已安装
 Bereits aktiv|Already active|Déjà actif|Già attivo|Ya activo|使用中|已启用
 Die Reserve hat keinen festen Arbeitsplatz.|The relief worker has no fixed post.|Le renfort n’a pas de poste fixe.|L’aiutante non ha una postazione fissa.|El refuerzo no tiene un puesto fijo.|応援要員には固定の持ち場がありません。|机动人员没有固定岗位。

@@ -168,7 +168,7 @@ const downstream=products.map((p,id)=>ingredients.flatMap((list,i)=>list.include
 const devices={
   ...ecoAssets,
   transformer:['Transformator',145,0,'Erweitert den Netzanschluss um 100 kW.'],
-  conveyor:['Förderband',75,9,'Am Packtisch bis zu zwei Felder entfernt. 30 % schneller verpacken.'],
+  conveyor:['Förderband',75,9,'Bis zu zwei Felder vom Packtisch entfernt. 30 % schneller abladen und verpacken.'],
   crane:['Portalkran',155,10,'In Reihe 11 oder 12. Verkürzt die Staplerfahrt um ein Fünftel.'],
   spares:['Ersatzteillager',180,11,'Ein Lager verkürzt jede laufende Wartung.'],
   control:['Qualitätsprüfung',310,13,'Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.']
@@ -338,8 +338,18 @@ function servesProcess(s,o) {
 function deviceActive(s,type) {
   return s.objects.some(o=>o.type===type&&!(o.buildUntil>s.time)&&servesProcess(s,o))
 }
+const conveyorBoost=1.3
+function conveyorRate(s) {
+  return deviceActive(s,'conveyor')?conveyorBoost:1
+}
+
+// Both fixed benches share a receiving buffer. Each equipped inlet helps half the load.
+function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
+  const inlet=o=>o===bench?rate:o.buildUntil>s.time?1:Math.max(1,hardwareRate(s,o,forecast))
+  return .9/(belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
+}
 function applyUpgrades(s) {
-  if(deviceActive(s,'conveyor')) s.packSpeed*=1.3
+  s.packSpeed*=conveyorRate(s)
   if(deviceActive(s,'crane')) s.liftSpeed*=1.25
   if(hasTech(s,14)) s.travel*=1.15
   if(hasTech(s,16)) s.packSpeed*=1.25

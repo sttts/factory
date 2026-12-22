@@ -278,7 +278,7 @@ function pickCart(s,c) {
 // Sorting is work at the bench. Never put a pair into an already full input buffer.
 function unloadCart(s,c,dt) {
   if(s.waiting>=bufferLimit(s,'pack')) return false
-  c.handoff=(c.handoff||0)+dt/.9
+  c.handoff=(c.handoff||0)+dt/cartUnloadDays(s)
   if(c.handoff<1) return false
   c.handoff=0
   s.waiting++

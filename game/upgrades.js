@@ -4,7 +4,7 @@
 const upgradeEffects={
   spares:'Wartung in '+motionSeconds(serviceDuration(true))+' statt '+motionSeconds(serviceDuration(false))+' Sekunden bei 1×',
   control:'Kein Ausschuss im Schnelllauf',
-  conveyor:'30 % schneller verpacken',
+  conveyor:'30 % schneller abladen und verpacken',
   crane:'20 % kürzere Staplerfahrt',
   gen:'Überbrückt Stromausfälle'
 }

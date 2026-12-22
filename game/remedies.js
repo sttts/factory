@@ -56,12 +56,13 @@ function remedySite(s,type,station,point) {
 }
 
 // Extra capacity is useful only until the next station or the remaining order becomes binding.
-function packingGain(s,cause,extra) {
+function packingGain(s,cause,extra,cart=cause.capacity.cart) {
   if(!s.job) return 0
-  const {feed,cart,pack,lift}=cause.capacity
+  const {feed,pack,lift}=cause.capacity
   const demand=Math.max(0,s.job.qty-s.packed-s.delivered-s.lift.load)
-  const downstream=Math.min(feed,cart,lift,demand)
-  return Math.floor(Math.max(0,Math.min(extra,downstream-pack)))
+  const limit=Math.min(feed,lift,demand)
+  const before=Math.min(limit,cause.capacity.cart,pack)
+  return Math.floor(Math.max(0,Math.min(limit,cart,pack+extra)-before))
 }
 
 function packingProposal(s,cause,rows) {
@@ -70,19 +71,21 @@ function packingProposal(s,cause,rows) {
   const installed=s.objects.filter(reliefTable).length
   const staffed=helpers.length>installed
   const vacant=!employee(s,3)||!employee(s,4)
-  const base=.72*MONTH*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)
+  const base=.72*MONTH*conveyorRate(s)*(hasTech(s,16)?1.25:1)
   const worker=staffProposal(s,rows,'Verpackung',vacant)
   worker.gain=packingGain(s,cause,base*(vacant||helpers.length<installed?1:helpers.length<2?.45:0))
 
   // A helper already contributes 45 percent without a table. Only the difference is new capacity.
-  const belt=deviceActive(s,'conveyor')
+  const belt=conveyorRate(s)>1
   const tech=devices.conveyor[2]
   rows.push({key:'bench',build:'bench',note:staffed?'Eine Aushilfe packt am eigenen Tisch.':'Eine freie Packkraft wird zusätzlich gebraucht.',
     blocked:installed>=2?'Beide Hilfsplätze sind eingerichtet.':'',gain:staffed?packingGain(s,cause,base*.55):0})
-  rows.push({key:'conveyor',build:'conveyor',note:'Das Band beschleunigt besetzte Tische um 30 %.',
-    tech:!hasTech(s,tech)?tech:undefined,blocked:belt?'Bereits eingebaut':'',gain:belt?0:packingGain(s,cause,pack*.3)})
+  const cart=belt?0:mainCartRate(s,s.product,forecastLine(s,s.product),cartUnloadDays(s,{belt:conveyorBoost}))
+  rows.push({key:'conveyor',build:'conveyor',note:'30 % schneller abladen und verpacken',
+    tech:!hasTech(s,tech)?tech:undefined,blocked:belt?'Bereits eingebaut':'',gain:belt?0:packingGain(s,cause,pack*(conveyorBoost-1),cart)})
   if(vacant||!worker.blocked&&worker.key==='assign') return
-  const upgrade=rows.find(o=>o.gain>0&&o.build&&!o.blocked&&o.tech===undefined&&s.money>=buildables[o.build][1])
+  const upgrade=rows.filter(o=>o.gain>0&&o.build&&!o.blocked&&o.tech===undefined&&s.money>=buildables[o.build][1])
+    .sort((a,b)=>b.gain-a.gain)[0]
   if(upgrade) upgrade.preferred=true
 }
 
@@ -250,6 +253,16 @@ function remedyOffers(s,cause) {
   }
   const best=rows.find(o=>o.preferred&&!o.blocked)??rows.find(o=>!o.blocked&&o.tech===undefined)
   return best?[best,...rows.filter(o=>o!==best)]:rows
+}
+
+// Keep immediate fixes ahead of hardware. Compare only actions available for this live constraint.
+function bottleneckUpgrade(s,stage,cause,offers) {
+  if(cause&&cause.kind!=='busy') return
+  const option=throughputUpgrade(s,stage)
+  if(!option||!cause) return option
+  const alternatives=offers||remedyOffers(s,cause)
+  if(alternatives.some(o=>!o.blocked&&o.tech===undefined&&o.gain>=option.q.gain)) return
+  return option
 }
 
 // A ticket belongs to a single live company and job. Rebuild the offer before every commitment.

@@ -17,6 +17,10 @@ function remedyHelp(action) {
   return actionHelp(({watch:'focusStage',replace:'buyPress',reuse:'rack',parts:'buyParts',advert:'advertiseJob',rope:'pace',respond:'repair'})[key]||
     (key.startsWith('buy')?'buy':key))
 }
+function fixOption(body,first) {
+  const clue=first?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''
+  return '<article class="fix-option'+(first?' best':'')+'">'+clue+body+'</article>'
+}
 function remedyCard(s,cause,o,first) {
   if(o.key==='shipbuilding') return '<article class="fix-option">'+button('Küstenfrachter · Labor','catalog:14')+
     '<div>'+o.note+'</div></article>'
@@ -45,13 +49,12 @@ function remedyCard(s,cause,o,first) {
   if(key==='capacity') details.push(tr('Kapazität bei freiem Zulauf')+' +'+o.rate+' '+tr('Stück pro Monat'))
   if(o.gain!==undefined) details.push(tr('Schätzung')+' +'+o.gain+' '+tr('Stück pro Monat'))
   if(o.perUnit) details.push(tr(unitMark(o.perUnit))+' × '+tr(departments[cause.part][3]))
-  const clue=first&&!blocked?'<strong>'+tr('Empfohlene Maßnahme')+'</strong>':''
   const note=key==='stagger'?'Der Wagen kommt durch. Getrennte Pausen drücken die Stimmung.':o.note
   const costs=key==='route'||view?'':tr('Einmalig')+' '+tr(mark(o.cost))+' · '+tr('Monatlich')+' '+tr(mark(o.monthly))
-  return '<article class="fix-option'+(clue?' best':'')+'">'+clue+control+
+  return fixOption(control+
     '<div translate="no">'+(details.length?'<b>'+details.join(' · ')+'</b>':'')+
     (costs?'<small>'+costs+'</small>':'')+'<span>'+tr(note)+'</span>'+
-    (o.blocked?'<em>'+tr(o.blocked)+'</em>':'')+'</div></article>'
+    (o.blocked?'<em>'+tr(o.blocked)+'</em>':'')+'</div>',first&&!blocked)
 }
 // Use a colleague who knows this station. Unstaffed lines get an unsigned workshop note.
 function shopVoice(s,workers,job) {
@@ -72,16 +75,17 @@ function remedyPanel(s,cause) {
   if(cause?.reason==='Abgase'&&clearingAir(s))
     return paragraph('Ohne neue Abgase sinkt die Belastung jeden Monat um 30 Prozentpunkte.')
   const offers=remedyOffers(s,cause)
-  const advice=floorAdvice(s,cause,offers[0]?.key)
-  const hardware=retrofitRemedy(s,cause)
+  const best=cause&&!cause.line&&bottleneckUpgrade(s,cause.stage,cause,offers)
+  const side=cause?.line&&['busy','overload'].includes(cause.kind)&&['pack','feed'].includes(cause.stage)?
+    retrofitQuote(s,cause.target):null
+  const advice=best?'':floorAdvice(s,cause,offers[0]?.key)
   const transport=cause?.stage==='cart'&&['busy','staff'].includes(cause.kind)
-  if(!offers.length&&!hardware&&!transport) return advice
-  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0&&!transport))
-  if(transport) {
-    cards.unshift('<article class="fix-option best"><strong>'+tr('Empfohlene Maßnahme')+'</strong>'+
-      button('Personaleinsatz','staffFor:Transport')+'<div><span>'+tr('Prüfe, ob ein Springer aushelfen kann.')+'</span></div></article>')
-  }
-  if(hardware) cards.push(hardware)
+  const cards=offers.map((o,i)=>remedyCard(s,cause,o,i===0&&!transport&&!best))
+  if(transport) cards.unshift(fixOption(button('Personaleinsatz','staffFor:Transport')+
+    '<div><span>'+tr('Prüfe, ob ein Springer aushelfen kann.')+'</span></div>',!best))
+  if(best) cards.unshift(retrofitRemedy(best.q,true))
+  if(side?.status==='ready'&&side.gain>0&&side.score>0) cards.push(retrofitRemedy(side,false))
+  if(!cards.length) return advice
   cards.splice(1,0,advice)
   return '<section class="fix-options">'+cards.join('')+'</section>'
 }

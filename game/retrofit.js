@@ -7,7 +7,7 @@ function retrofitStage(id,part,price,seconds,rate,wear,...requirements) {
 const retrofitSeries=(()=>{
   const base=part=>retrofitStage('base',part,0,0,1,1)
   const drive=tech=>retrofitStage('drive','Verbesserter Antrieb',24,6,1.15,.96,tech)
-  const rollers=retrofitStage('rollers','Automatische Zuführung',55,9,1.3,.92,9)
+  const rollers=retrofitStage('rollers','Automatische Zuführung',55,9,1.4,.92,9)
   const hydraulic=retrofitStage('ram','Hydraulikantrieb',105,12,1.5,.9,hydraulicTech)
   const cabinet=retrofitStage('control','Elektronische Steuerung',190,15,1.65,.8,5)
   const robot=retrofitStage('robot','Roboterbeschickung',340,20,1.9,.75,16,productTech(46))
@@ -184,7 +184,7 @@ function workshopUpgrade(s,study,tech,selected) {
   const options=[],studies=new Map()
 
   // A normal six-piece handoff can fill a buffer briefly. Require a whole handoff of sustained backlog.
-  const presses=activeMachines(s),blocked='b'.repeat(Math.ceil(motionSeconds(6*.9)))
+  const presses=activeMachines(s),blocked='b'.repeat(Math.ceil(motionSeconds(6*cartUnloadDays(s))))
   const full=s.cart.stopped||presses.some(o=>s.floorLog?.machines[shiftKey(s,o)]?.endsWith(blocked))
   for(const machine of selected?[selected]:machineAssets(s)) {
     const quote=retrofitQuote(s,machine,true)

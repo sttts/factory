@@ -22,25 +22,25 @@ Each row requires the preceding stage on that machine. Prices and downtime apply
 | Family and stage | Installed part | Required project IDs | Cost (M) | Downtime (s) | Cycle rate | Wear per stroke |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | press 2 | Improved drive | 1 | 24 | 6 | 115% | 96% |
-| press 3 | Automatic feed | 9 | 55 | 9 | 130% | 92% |
+| press 3 | Automatic feed | 9 | 55 | 9 | 140% | 92% |
 | press 4 | Hydraulic drive | 72 | 105 | 12 | 150% | 90% |
 | press 5 | Electronic control | 5 | 190 | 15 | 165% | 80% |
 | press 6 | Robotic handling | 16 + 56 | 340 | 20 | 190% | 75% |
 | metal 2 | Improved drive | 25 | 24 | 6 | 115% | 96% |
-| metal 3 | Automatic feed | 9 | 55 | 9 | 130% | 92% |
+| metal 3 | Automatic feed | 9 | 55 | 9 | 140% | 92% |
 | metal 4 | Hydraulic drive | 72 | 105 | 12 | 150% | 90% |
 | metal 5 | Electronic control | 5 | 190 | 15 | 165% | 80% |
 | metal 6 | Robotic handling | 16 + 56 | 340 | 20 | 190% | 75% |
 | industry 2 | Improved drive | 4 | 24 | 6 | 115% | 96% |
-| industry 3 | Automatic feed | 9 | 55 | 9 | 130% | 92% |
+| industry 3 | Automatic feed | 9 | 55 | 9 | 140% | 92% |
 | industry 4 | Hydraulic drive | 72 | 105 | 12 | 150% | 90% |
 | industry 5 | Electronic control | 5 | 190 | 15 | 165% | 80% |
 | industry 6 | Robotic handling | 16 + 56 | 340 | 20 | 190% | 75% |
 | wood 2 | Precision guide | 20 | 24 | 6 | 115% | 90% |
-| wood 3 | Automatic feed | 9 | 55 | 9 | 130% | 92% |
+| wood 3 | Automatic feed | 9 | 55 | 9 | 140% | 92% |
 | wood 4 | CNC stop | 51 | 145 | 14 | 165% | 78% |
 | textile 2 | Fabric tensioner | 27 | 24 | 6 | 115% | 92% |
-| textile 3 | Automatic feed | 9 | 55 | 9 | 130% | 92% |
+| textile 3 | Automatic feed | 9 | 55 | 9 | 140% | 92% |
 | textile 4 | Thread sensor | 5 | 128 | 12 | 155% | 72% |
 | bench 2 | Roller feed | 9 | 32 | 6 | 115% | — |
 | bench 3 | Checkweigher | 13 | 70 | 8 | 132% | — |

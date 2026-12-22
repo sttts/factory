@@ -48,6 +48,10 @@ function finishWork(s) {
     else if(o.buildUntil!==undefined) {
       // Reassign operators at delivery without invalidating the cached walking routes.
       if(departments[o.type]||reliefTable(o)) delete mapOf(s).shift
+
+      // Only the first working belt changes the measured pace of the main line.
+      if(o.type==='conveyor'&&servesProcess(s,o)&&!s.objects.some(b=>b.type==='conveyor'&&b.buildUntil===undefined&&servesProcess(s,b)))
+        resetThroughput(s,s.fittings[1])
       if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) {
         ready.add(buildables[o.type][0])
         completed??=o
@@ -363,6 +367,7 @@ function reviewRemodel(plan) {
 // Called only after a full review, on the live factory or an isolated forecast copy.
 function applyRemodel(s,d,q,site=true) {
   const until=s.time+q.duration
+  const belt=conveyorRate(s)
   const jobs=[]
   const originals=[...s.objects]
   const byDraft=new Map(d.objects.map(o=>[o,originals[o.lot]]))
@@ -449,6 +454,7 @@ function applyRemodel(s,d,q,site=true) {
   for(const l of q.lines) {
     commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product,site?until:0)
   }
+  if(conveyorRate(s)!==belt) resetThroughput(s,s.fittings[1])
   s.revision++
   if(site&&jobs.length) s.remodel={start:s.time,until,jobs}
 }

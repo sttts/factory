@@ -5,11 +5,40 @@ function retrofitLimit(capacity) {
   const [key,rate]=Object.entries(capacity).reduce((a,b)=>a[1]<=b[1]?a:b)
   return {name:stages[key]?.name||key,units:Math.max(0,Math.round(rate*10)/10)}
 }
-function retrofitEstimate(capacity,stage,current,replacement,other=Infinity) {
+function retrofitEstimate(capacity,stage,current,replacement,other=Infinity,changes={}) {
   const next=stage==='pack'?capacity.pack+replacement-current:Math.min(replacement,other)
   const before=retrofitLimit(capacity).units
-  const {name,units:after}=retrofitLimit({...capacity,[stage]:next})
+  const {name,units:after}=retrofitLimit({...capacity,...changes,[stage]:next})
   return {before,after,gain:Math.round((after-before)*10)/10,nextBottleneck:name}
+}
+
+function overheatedPress(s) {
+  return s.presses.find((p,i)=>{
+    const worker=employee(s,i)
+    return worker&&workerAir(s,worker)[1]>=sweatLevel
+  })
+}
+
+// A quiet floor can still be capacity-limited. Never treat a packer's short absence as a slow table.
+function throughputUpgrade(s,observed) {
+  if(!s.job||s.job.internal||s.runout||s.strike||s.incident||s.job.product!==s.product||
+    !employee(s,3)||!employee(s,4)) return
+  const capacity=stageCapacity(s,s.product)
+  const stage=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
+  if(observed&&stage!==observed||stage==='lift'||stage==='cart'&&lineDrivers(s).length<2) return
+  if(stage==='feed'&&overheatedPress(s)) return
+  const tools=stage==='feed'?activeMachines(s):stage==='cart'?mainTables(s):
+    [...mainTables(s),...s.objects.filter(reliefTable)]
+
+  // Compare whole-line gains after the paired machine, signed orders and material are accounted for.
+  let best
+  for(const machine of tools) {
+    if(!workshopUses(s,machine)) continue
+    const q=retrofitQuote(s,machine)
+    if(q?.status!=='ready'||!(q.payback>0&&q.score>0&&q.gain>0)) continue
+    if(!best||q.gain>best.q.gain||q.gain===best.q.gain&&q.score>best.q.score) best={stage,machine,q}
+  }
+  return best
 }
 
 // Use signed lots, actual stock and staffed stations. Never turn hypothetical market demand into a sale.
@@ -69,9 +98,12 @@ function retrofitForecast(s,o,q) {
     other=feedCapacity(s,id,mate,1-index)
   }
   const upgraded=current*q.nextRate/q.rate
+
+  // Upgrading one fixed table changes both wrapping and unloading, but never the travel time.
+  const receiving=pack&&o.fixture?{cart:mainCartRate(s,id,main,cartUnloadDays(s,{bench:o,rate:q.nextRate}))}:undefined
   const result=component?
     retrofitEstimate(limits,'Vorfertigung',current,component.capacity+upgraded-current):
-    retrofitEstimate(limits,stage,current,upgraded,other)
+    retrofitEstimate(limits,stage,current,upgraded,other,receiving)
   if(mate) {
     const peer=retrofitQuote(s,mate,true)
     if(peer&&['ready','funds'].includes(peer.status)) {

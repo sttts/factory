@@ -68,6 +68,7 @@
 .pressure-stages .row span { min-width:0 }
 .window.constraints .problem-controls button {font-size:12px; min-height:34px}
 @media (pointer:coarse) {
+  #win-constraints:not(.reading-large) .title > span { font-size:15px }
   .problem-guide summary,.pressure-stages summary,.window.constraints .problem-controls button,.window.constraints .problem-back button { min-height:44px }
   .problem-guide summary,.pressure-stages summary { padding-top:12px }
 }

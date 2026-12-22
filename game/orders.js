@@ -94,11 +94,9 @@ function packingContribution(s,live,forecast=false,selected) {
 }
 function tableCapacity(s,o,forecast=false) {
   const skill=packingContribution(s,false,forecast,o)
-  return MONTH*.72*skill*(deviceActive(s,'conveyor')?1.3:1)*(hasTech(s,16)?1.25:1)*patentSpeed(s,'pack','bench')
+  return MONTH*.72*skill*conveyorRate(s)*(hasTech(s,16)?1.25:1)*patentSpeed(s,'pack','bench')
 }
-function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
-  const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
-  const pack=tableCapacity(s,undefined,forecast)
+function mainCartRate(s,id,line,unloadDays) {
   const pickup=line.installed&&finishSpots(s,line.installed)[2]
   const stops=pickup?[pickup,deliveryPoint(s)]:[...cartStops(s),deliveryPoint(s)]
   let path=0
@@ -107,10 +105,15 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
     path+=Math.abs(x-a)+Math.abs(y-b)
   }
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
-  const load=9/(s.liftSpeed||1)/secondsPerDay
   const supply=partTravel(s,id,pickup||feederPoint(s))
-  const cart=transportShare(s,0,id)*6/(trip+6*(.9+supply))
-  return {feed,cart:cart*MONTH,pack,lift:palletUnits*MONTH/load,load}
+  return transportShare(s,0,id)*6*MONTH/(trip+6*(unloadDays+supply))
+}
+function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
+  const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
+  const pack=tableCapacity(s,undefined,forecast)
+  const cart=mainCartRate(s,id,line,cartUnloadDays(s,{forecast}))
+  const load=9/(s.liftSpeed||1)/secondsPerDay
+  return {feed,cart,pack,lift:palletUnits*MONTH/load,load}
 }
 
 // The main line has separate feeding, transport and packing limits.
@@ -259,8 +262,9 @@ function reserveBlanks(s,stock,id,raw,pace) {
 function packingTimes(s,start,rate,travel) {
   const dest=deliveryPoint(s),cart=s.cart,speed=1.94*(s.travel||1)
   const items=Array(s.waiting).fill(start)
+  const days=cartUnloadDays(s)
   function unload(qty,arrival,handoff=0) {
-    for(let i=1;i<=qty;i++) items.push(start+arrival+.9*(i-handoff))
+    for(let i=1;i<=qty;i++) items.push(start+arrival+days*(i-handoff))
   }
   if(cart.load) {
     const from=cart.next||[cart.x,cart.y]

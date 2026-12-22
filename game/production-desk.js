@@ -487,7 +487,8 @@ function deskPageBody(s,win) {
     const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)+
       (win.scope>0?'':productionPanel(s))
     const followup=issue&&current&&(win.scope<0||win.scope===(s.problemFollowup?.line||0))?problemFollowup(s):''
-    body=head+followup+detail
+    const now=issue&&current&&!live&&!win.review.rows.length?lineOpportunity(s,win.scope):''
+    body=head+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
   }
   if(tab==='control') {
     const l=deskLine(s,win)

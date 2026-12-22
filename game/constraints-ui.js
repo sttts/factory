@@ -237,6 +237,12 @@ function problemLegend() {
     problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+button(productionModes.rope,'floorPeriod:drum')+'</div>'
 }
 
+// A healthy line can have scope for improvement even when the retrospective has no incidents.
+function lineOpportunity(s,scope) {
+  const option=scope>0?null:throughputUpgrade(s,monthlyPace(s))
+  return option?'<section class="fix-options">'+retrofitRemedy(option.q,true)+'</section>':''
+}
+
 function constraintPanel(s,win) {
   const {ranked:all,capacity}=pressureHistory.get(s)||readPressure(s)
   const ranked=win?.scope>=0?all.filter(r=>r.lines.has(win.scope)):all
@@ -254,12 +260,12 @@ function constraintPanel(s,win) {
     body=remedyPanel(s,lead)+station+compare+problemEvidence(s,lead)
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
-    body='<h4 class="problem-heading">Optimierungspotenzial</h4>'+
-      paragraph(s.job?flowAdvice(s,next):'Der nächste Auftrag zeigt, wo Zeit verloren geht.')+
+    body=(lineOpportunity(s,win?.scope)||'<h4 class="problem-heading">Optimierungspotenzial</h4>'+
+      paragraph(s.job?flowAdvice(s,next):'Der nächste Auftrag zeigt, wo Zeit verloren geht.'))+
       group(pressureActions(s))
   }
   const guide='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
-  return problemFollowup(s,ranked)+head+guide+body
+  return problemFollowup(s,ranked)+head+(lead?guide+body:body+guide)
 }
 
 // The same graph supplies both station inspections and the full, coloured factory view.
