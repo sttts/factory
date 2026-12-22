@@ -896,6 +896,9 @@ function frame(now) {
     else stopScene()
     if(decisionDesk.open&&hasControl&&document.hasFocus()) animateAdmission(state,elapsed)
 
+    // Map tools and analysis layers need their signal colours even when the clock stops.
+    world.parentElement.classList.toggle('paused',!!gameId&&!running&&!toolView&&visibleLayer()==='Keine')
+
     // A paused or editable map needs one sharp redraw. Never leave a low-resolution still on screen.
     if(!running&&(mapLevel||mode!==bestMode||reduceEffects)) {
       mode=bestMode

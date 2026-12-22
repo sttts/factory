@@ -242,7 +242,20 @@ function syncReadingClock() {
 }
 
 // Observe modal transitions even when the paused game has no frame to render.
-const modalChanges=new MutationObserver(syncReadingClock)
+const modalStack=new Set()
+const modalChanges=new MutationObserver(changes=>{
+  syncReadingClock()
+
+  // Native dialogs stack in opening order, independently of DOM order and keyboard focus.
+  if(!changes.some(change=>change.attributeName==='open')) return
+  for(const {target,attributeName} of changes) if(attributeName==='open') {
+    modalStack.delete(target)
+    if(target.matches(':modal')) modalStack.add(target)
+  }
+  const front=[...modalStack].at(-1)
+  document.body.toggleAttribute('data-modal',!!gameId&&!!front)
+  for(const dialog of modalStack) dialog.classList.toggle('covered',dialog!==front)
+})
 for(const dialog of document.querySelectorAll('dialog')) modalChanges.observe(dialog,{attributeFilter:['open']})
 for(const el of [officeCard,callPause]) modalChanges.observe(el,{attributeFilter:['hidden']})
 for(const el of [panels,briefingShelf]) modalChanges.observe(el,{childList:true})

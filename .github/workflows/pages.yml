@@ -241,6 +241,7 @@ jobs:
           python tests/industries.py
           python tests/lab.py --all
           python tests/layers.py --all
+          python tests/pause.py --all
       - name: Check every window, link and compact layout across browsers
         if: matrix.suite == 'navigation'
         run: |
