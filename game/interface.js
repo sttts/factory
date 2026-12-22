@@ -3,6 +3,26 @@
 const $ = selector => document.querySelector(selector)
 const panels=$('#windows')
 
+// Tiles and notices may move or change their action while the button stays in the DOM.
+function pressTarget(target) {
+  return dealPressTarget(target)||noticePressTarget(target)||[]
+}
+
+// WebKit can cancel the original pointer and still send a click on the new target.
+let pressedControl=null
+window.addEventListener('pointerdown',e=>{
+  if(e.isPrimary&&e.button===0) pressedControl=pressTarget(e.target)
+},true)
+window.addEventListener('click',e=>{
+  // Keyboard activation has no corresponding pointer press.
+  if(!e.detail||!pressedControl) return
+  const start=pressedControl,end=pressTarget(e.target)
+  pressedControl=null
+  if(start.length===end.length&&start.every((value,i)=>value===end[i])) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+},true)
+
 // Changing the active control cancels only the draft, never the applications window.
 for(const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{
   if(!e.target.closest('.job-popup,[data-action=newAdvert]')) closeJobDraft($('#win-hire'))

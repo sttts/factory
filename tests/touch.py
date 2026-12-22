@@ -24,6 +24,48 @@ def check_tile_anchor(page, key, *, compact):
         bottom = rect['y']
 
 
+def check_moving_deals(page, *, touch):
+    js = page.evaluate
+    page.set_viewport_size({'width': 390 if touch else 1366, 'height': 768})
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(null,0,112350)
+        s.network.holiday='verpasst'
+        s.purchase=null
+        for(const p of s.presses) p.made=s.job.qty
+        s.job.hauled=96
+        s.delivered=114
+        Object.assign(s.lift,{load:6,progress:.999})
+        updateUI(true)
+        $('#deals').scrollLeft=0
+    }""")
+    suppliers = page.locator('#business [data-deal=purchase]')
+    menu = page.locator('#supplierMenu')
+    press = page.touchscreen.tap if touch else page.mouse.click
+    tile = suppliers.bounding_box()
+    x, y = round(tile['x'] + tile['width'] * .83), round(tile['y'] + tile['height'] / 2)
+    hit = "([x,y])=>document.elementFromPoint(x,y).closest('[data-deal]')?.dataset.deal"
+    assert js(hit, [x, y]) == 'purchase' and js('!state.accounts.length')
+
+    # The last pallet creates an invoice tile during the press. Production now sits under the finger.
+    suppliers.evaluate("""b=>b.addEventListener('pointerdown',()=>{
+        tick(state,step/secondsPerDay)
+        updateUI(true)
+    },{once:true})""")
+    press(x, y)
+    assert js('state.delivered===120 && state.accounts.length===1')
+    assert js(hit, [x, y]) == 'production'
+    assert menu.is_hidden() and js('!panels.childElementCount')
+
+    # A fresh press at the same spot belongs to production. Refreshing a stable tile still opens it.
+    press(x, y)
+    assert page.locator('#win-production').is_visible()
+    suppliers.evaluate("b=>b.addEventListener('pointerdown',()=>updateUI(true),{once:true})")
+    (suppliers.tap if touch else suppliers.click)()
+    assert menu.is_visible()
+
+
 def check_zoom(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1280, 'height': 800}, locale='de-DE')
@@ -86,6 +128,8 @@ def check_zoom(engine):
             page.locator(f'#business [data-deal="{key}"]').hover()
             check_tile_anchor(page, key, compact=False)
         assert page.locator('#win-order').is_visible() and not errors, errors
+        check_moving_deals(page, touch=False)
+        assert not errors, errors
         print(engine.name, 'map zoom OK')
 
 
@@ -614,6 +658,7 @@ def check(engine):
             tap('#counter [data-track="1"]')
             assert page.locator('#win-order').is_visible() and not page.locator('#dealPreview').count()
 
+        check_moving_deals(page, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'touch OK')
 

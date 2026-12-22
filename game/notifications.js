@@ -333,6 +333,15 @@ function outstandingNotices(s,report) {
   return actions
 }
 
+// Keep the action stable while the shelf moves, countdowns tick and map targets travel.
+function noticePressTarget(target) {
+  if(!notificationShelf.contains(target)) return null
+  const card=target.closest('.alarm,.memo')
+  if(!card) return null
+  const button=target.closest('button')
+  return [card,button,button?.dataset.panel,button?.dataset.action,card.item?.source,card.event,card.cost]
+}
+
 function alarmCard() {
   const card=document.createElement('aside')
   card.className='alarm'
@@ -349,12 +358,15 @@ function showAlarm(card,item,s) {
   setLabel(action,tr(caption))
   const description=tr(title)+' · '+tr(detail)
   if(action.getAttribute('aria-description')!==description) action.setAttribute('aria-description',description)
+
   // A persistent alarm can change from the bank route to affordable aid and back.
   if(panel||item.action) {
-    if(card.event) {
+    if(item.key==='incident'||item.key==='accident') {
       action.onclick=null
-      card.event=null
+      card.event=s.incident
+      card.cost=s.incident.cost
     }
+    if(item.key==='approach') card.event=s.network.approach
     if(item.action) {
       delete action.dataset.panel
       action.dataset.action=item.action
@@ -368,14 +380,15 @@ function showAlarm(card,item,s) {
 
   delete action.dataset.panel
 
-  // A stale gesture must not pay for a different emergency.
-  const event=s.incident
-  const disabled=s.money<event.cost
+  // Both the gesture and the payment must match the incident and price last shown.
+  const event=s.incident,cost=event.cost
+  const disabled=s.money<cost
   if(action.disabled!==disabled) action.disabled=disabled
-  if(card.event===event) return
+  if(action.onclick&&card.event===event&&card.cost===cost) return
   card.event=event
+  card.cost=cost
   action.onclick=()=>{
-    if(s===state&&s.incident===event) respondToIncident(s)
+    if(s===state&&s.incident===event&&event.cost===cost) respondToIncident(s)
     updateUI(true)
   }
 }

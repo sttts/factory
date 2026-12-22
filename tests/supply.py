@@ -402,8 +402,15 @@ def check_materials(page, touch):
         assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' in detail.inner_text()
         assert 'Ankunft' in page.locator('#buttonHelp .material-dates').inner_text()
 
-        # A change in urgency cannot move the material between pointing and clicking.
+        # A release across columns must not open the default material on the shared button.
         wood = tile.locator('[data-material="9"]')
+        wood.hover()
+        page.mouse.down()
+        tile.locator('[data-material="2"]').hover()
+        page.mouse.up()
+        assert menu.is_hidden()
+
+        # A change in urgency cannot move the material between pointing and clicking.
         wood.hover()
         page.wait_for_function("document.querySelector('#buttonHelp .material-detail')?.textContent.includes('Rundholz')")
         js('state.stock[9]=80;updateUI(true)')

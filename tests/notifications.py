@@ -196,6 +196,64 @@ def double_speed(card):
     }""")
 
 
+def check_notice_press(page, touch=False):
+    js = page.evaluate
+    fire = page.locator('#notifications [data-event=incident] button')
+
+    def during_press(button, change):
+        button.evaluate("""b=>b.addEventListener('pointerdown',()=>{
+            """ + change + """
+            updateUI(true)
+        },{once:true})""")
+        (button.tap if touch else button.click)()
+
+    # Two saved quotes expire as new mail arrives. The bank and the payment share the same button.
+    js("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        setHints('off')
+        const s=state=startShift(state.identity,0,112350)
+        s.money=33
+        invoiceCustomer(s,{name:'Kunde',qty:30,product:0,price:3,due:2})
+        s.time=MONTH-.001
+        disaster(s,'Feuer')
+        updateUI(true)
+        s.skills.push(1)
+        rememberOffer(s,0)
+        rememberOffer(s,1)
+        updateUI(true)
+    }""")
+    assert fire.get_attribute('data-panel') == 'bank' and js('state.money===30')
+    incident = page.evaluate_handle('state.incident')
+    during_press(fire, 'tick(state,step/secondsPerDay,true)')
+    assert js('state.month===1&&!state.accounts.length&&state.money===99&&!panels.childElementCount')
+    assert js('previous=>state.incident===previous', incident) and '55 M' in fire.inner_text()
+
+    # Even on a stationary button, a different price or incident needs a new gesture.
+    during_press(fire, 'state.incident.cost=40')
+    assert js('state.money===99') and '40 M' in fire.inner_text()
+    during_press(fire, 'state.incident={...state.incident}')
+    assert js('previous=>state.incident&&state.incident!==previous&&state.money===99', incident)
+
+    # Losing the funds does not turn an attempted payment into a visit to the bank.
+    during_press(fire, 'state.money=30')
+    assert fire.get_attribute('data-panel') == 'bank' and js('!panels.childElementCount')
+    during_press(fire, "book(state,69,'Kunde','sale')")
+    assert js('state.money===99&&!panels.childElementCount')
+
+    # A fresh press survives a countdown refresh and pays for the same incident exactly once.
+    during_press(fire, 'state.time++')
+    assert js('!state.incident&&state.money===59')
+
+    # A newly inserted alarm may occupy the bank shortcut's original screen position.
+    js("state=startShift(state.identity);state.money=-3;updateUI(true)")
+    during_press(page.locator('#notifications [data-event=debit] button'), "disaster(state,'Lieferantenpleite')")
+    assert js('!panels.childElementCount')
+    supplier = page.locator('#notifications [data-event=supplier] button')
+    (supplier.tap if touch else supplier.click)()
+    assert page.locator('#win-market').is_visible()
+
+
 def check_payments(page):
     js = page.evaluate
     shelf = page.locator('#notifications')
@@ -728,10 +786,12 @@ def check(engine):
         check_deadlines(page)
         check_payments(page)
         check_application_mail(page)
+        check_notice_press(page)
         page.close()
         phone = game_page(browser, errors, touch=True)
         check_application_mail(phone, touch=True)
         check_celebrations(phone)
+        check_notice_press(phone, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

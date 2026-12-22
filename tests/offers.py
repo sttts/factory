@@ -750,9 +750,16 @@ def check_research(page):
 
     assert page.locator('#win-lab .treeIntro .meter i').evaluate('bar=>bar.style.width') == '25%'
 
+    # A running project and its product reuse the same button but have different destinations.
+    js("panels.replaceChildren();state.time=MONTH;monthEnd(state);updateUI(true)")
+    lab.hover()
+    page.mouse.down()
+    js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
+    page.mouse.up()
+    assert js("state.completedResearch===1 && !$('#win-product,#win-lab')")
+
     # Finishing a project gives a direct link after reloading. It never signs the contract.
-    js("""panels.replaceChildren();state.time=MONTH;monthEnd(state);state.time=2*MONTH;monthEnd(state)
-          state=deserialize(serialize(state));updateUI(true)""")
+    js("state=deserialize(serialize(state));updateUI(true)")
     assert lab.get_attribute('data-tone') == 'ready' and 'Werkzeugkästen' in lab.inner_text()
     page.mouse.move(5, 5)
     lab.hover()

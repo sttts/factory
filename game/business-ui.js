@@ -1,5 +1,19 @@
 'use strict'
 
+// Compare the destination, not the live item that gets replaced on every refresh.
+function dealPressTarget(target) {
+  const btn=target.closest('#business [data-deal]')
+  const item=btn?.deal
+  if(!item) return null
+  const {key,panel,id,stock,branch,station,route}=item
+  if(stock) {
+    const column=supplyColumn(target)
+    return [btn,key,column,column??stock.id]
+  }
+  if(branch) return [btn,key,branch,station,route&&routeKey(route)]
+  return [btn,key,panel,id,item.atPond,item.device,item.target]
+}
+
 // Keep the target tied to the entry, even when a new auction arrives or a truck leaves the list.
 function openDeal(item,material) {
   const {key,panel,id}=item
