@@ -280,7 +280,7 @@ function labDetail(s,b,source) {
   const prompt=blocked?'<small>'+issue+'</small>':issue?'':row('Kasse danach',unitMark(s.money-cost))+
     investmentWarning(s,Math.max(cost,spending),spending>cost)
   const forecast=researchOutlook(s,id)
-  return '<div class="lab-back">'+button('‹ Zurück','labList')+'</div>'+
+  return (b.list?'<div class="lab-back">'+button('‹ Zurück','labList')+'</div>':'')+
     (preview?labFlow(s,b,preview):labProject(s,id))+'<div class="lab-cost">'+start+prompt+'</div>'+forecast+
     labRetrofitUses(s,id)+labConnections(s,t)+'<hr>'+labWorkshop(s,t)
 }
@@ -298,41 +298,60 @@ function defaultLabProject(s) {
   return s.research?.id??s.researchGoal??guideResearch(s)
 }
 
+// Keep the tree and its floating project in sync, including after returning from a product.
+function setLabBook(win,book) {
+  win.lab=book
+  if(book.list) return
+  const peer=$(win.dataset.kind==='labSheet'?'#win-labTree':'#win-labSheet')
+  if(peer) peer.lab=book
+}
+
+function labFolds(element) {
+  return [...element.querySelectorAll('details[open]')].map(f=>f.dataset.fold)
+}
+
 // On a narrow desk, opening a machine can temporarily collapse both inner scrollports.
 function rememberLabView(win) {
   const sheet=win.querySelector('.lab-sheet'),stack=win.querySelector('.lab-stack')
-  if(!sheet||!stack) return
+  if(!sheet||!win.lab.list&&!sheet.offsetWidth) return
   const focus=win.querySelector('button:focus-visible')
-  win.lab.restore={sheet:sheet.scrollTop,stack:stack.scrollTop,focus:focus?.dataset.action}
+  win.lab.restore={sheet:sheet.scrollTop,stack:stack?.scrollTop,focus:focus?.dataset.action,folds:labFolds(sheet)}
 }
 
 // Keep the search and both scroll positions stable while hands are typing or the simulation is ticking.
 function refreshLab(win,s,route) {
   const b=win.lab??={...labBook(defaultLabProject(s)),locate:true}
   const content=win.querySelector('.content')
-  if(!content.querySelector('.lab-stack')||win.labLanguage!==language) {
+  const project=win.dataset.kind==='labSheet'
+  const tree=win.dataset.kind==='labTree'
+  const detached=tree&&!!$('#win-labSheet')
+  const sheet='<aside class="lab-sheet" tabindex="-1"></aside>'
+  if(project) {
+    if(!content.firstElementChild||win.labLanguage!==language) content.innerHTML=sheet
+  } else if(!content.querySelector('.lab-stack')||win.labLanguage!==language) {
     const tools=b.list?'<div class="lab-route"></div><div class="lab-header"></div>'+labTools()+'<div class="lab-switches"></div>':'<div class="lab-modes"></div>'
     content.innerHTML=tools+'<div class="tree">'+
-      '<div class="lab-stack"></div><aside class="lab-sheet" tabindex="-1"></aside></div>'+(b.list?'<div class="lab-footer"></div>':'')
+      '<div class="lab-stack"></div>'+sheet+'</div>'+(b.list?'<div class="lab-footer"></div>':'')
     content.classList.toggle('lab-graph',!b.list)
     if(b.list) {
       translateTree(content.querySelector('.lab-tools'))
       content.querySelector('input').placeholder=tr('Produkte und Technik suchen')
     }
-    win.labLanguage=language
   }
+  win.labLanguage=language
   if(b.list) {
     const input=content.querySelector('.lab-tools input')
     if(input.value!==b.query) input.value=b.query
     for(const select of content.querySelectorAll('.lab-tools select')) select.value=b[select.name]
   }
   const focus=content.contains(document.activeElement)?document.activeElement?.dataset.action:null
-  content.classList.toggle('lab-detail',!!b.detail)
-  function update(selector,text) {
+  content.classList.toggle('lab-detail',b.list&&!!b.detail)
+  content.classList.toggle('lab-detached',detached)
+  function update(selector,text,open) {
     const target=content.querySelector(selector)
     if(target.fragment===text) return
     const saved=target.scrollTop
-    const folds=[...target.querySelectorAll('details[open]')].map(f=>f.dataset.fold)
+    const folds=open??labFolds(target)
     updateDialogMarkup(target,text)
     styleDialogActions(target,'lab')
     translateTree(target)
@@ -349,18 +368,31 @@ function refreshLab(win,s,route) {
     update('.lab-switches',labFilters(b))
     update('.lab-stack',labList(s,b))
     update('.lab-footer',labLinks(s)+group(link('Materialfluss','production'),link('Vorfertigung','parts'),link('Forschung einstellen','hire'),link('Aufträge','product')))
-  } else {
+  } else if(tree) {
     update('.lab-modes',labViewControls(b))
     refreshLabMap(s,b,content.querySelector('.lab-stack'))
   }
-  update('.lab-sheet',labDetail(s,b,win.labSource))
+  const detach=tree?'<button class="lab-pop" data-action="labView:detach" aria-label="Projektdetails ablösen">↗</button>':''
+  update('.lab-sheet',detached?'':detach+labDetail(s,b,win.labSource),b.restore?.folds)
   if(b.restore&&win===panels.lastElementChild) {
     content.querySelector('.lab-sheet').scrollTop=b.restore.sheet
-    content.querySelector('.lab-stack').scrollTop=b.restore.stack
+    if(b.list) content.querySelector('.lab-stack').scrollTop=b.restore.stack
     if(b.restore.focus) content.querySelector('[data-action="'+b.restore.focus+'"]')?.focus({preventScroll:true})
     delete b.restore
   }
   if(focus&&!content.contains(document.activeElement)) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
+}
+
+// Keep one project selection and one set of purchase controls as the sheet leaves the tree.
+function showLabSheet(tree) {
+  openPanel('labSheet')
+  const win=$('#win-labSheet')
+  if(!win.style.top&&innerWidth>760&&innerHeight>500) {
+    win.classList.remove('cascade')
+    const toolbar=tree.querySelector('.lab-modes').getBoundingClientRect()
+    moveWindow(win,deskWidth()-win.offsetWidth-8,tree.offsetTop+toolbar.bottom-tree.getBoundingClientRect().top+6)
+  }
+  return win.querySelector('.lab-sheet')
 }
 
 function labAction(win,command,arg) {
@@ -370,7 +402,7 @@ function labAction(win,command,arg) {
   if(command==='labZoom') {
     const view=content.querySelector('.lab-viewport')
     if(arg==='all') {
-      sizeLabMap(view,b.scale=Math.min(view.clientWidth/labMap.width,view.clientHeight/labMap.height))
+      sizeLabMap(view,b.scale=fitLabScale(view))
       view.scrollTo(0,0)
     } else if(arg==='focus') {
       sizeLabMap(view,b.scale=view.clientWidth<390 ? .75 : .92)
@@ -382,6 +414,7 @@ function labAction(win,command,arg) {
   if(command==='labView') {
     content.querySelector('.lab-preview')?.remove()
     if(arg==='tree') return openPanel('labTree',b.id)
+    if(arg==='detach') return showLabSheet(win)
     return act(win,'close')
   }
   if(command==='labPick') {
@@ -393,7 +426,9 @@ function labAction(win,command,arg) {
     b.id=+arg
     if(win.upgradeGoal!==undefined&&!researchPath(state,win.upgradeGoal).steps.includes(b.id)) delete win.upgradeGoal
     b.detail=true
-    b.locate=!b.list||labMatches(state,b,labIndex[b.id])
+
+    // A card on the mobile map is already visible. Keep its exact position behind the sheet.
+    b.locate=b.list?labMatches(state,b,labIndex[b.id]):!!content.querySelector('.lab-sheet').offsetWidth
   } else if(command==='labFlow') {
     b.flow=b.flow===arg?null:arg
   } else if(command==='labList') b.detail=false
@@ -407,7 +442,8 @@ function labAction(win,command,arg) {
   refreshPanel(win)
   if(command==='labFilter'||command==='labPage'||command==='labClear') content.querySelector('.lab-stack').scrollTop=0
   if(command==='labPick') {
-    const sheet=content.querySelector('.lab-sheet')
+    let sheet=content.querySelector('.lab-sheet')
+    if(win.dataset.kind==='labTree'&&!sheet.offsetWidth) sheet=showLabSheet(win)
     if(keyboard) sheet.focus({preventScroll:true})
     sheet.scrollTop=0
     sheet.scrollIntoView({block:sheet.clientHeight>content.clientHeight?'start':'nearest'})

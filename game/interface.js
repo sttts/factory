@@ -424,10 +424,15 @@ function openPanel(id,subject) {
   }
 
   // The tree owns its selection and viewport. Direct opens use the same starting project as the list.
-  if(id==='labTree') {
+  if(id==='labTree'||id==='labSheet') {
     win.classList.add('lab')
-    win.lab={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
-    if(previous?.lab?.id===win.lab.id) win.lab.machine=previous.lab.machine
+    const tree=id==='labSheet'&&$('#win-labTree')
+    if(tree) win.lab=tree.lab
+    else {
+      const book={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
+      if(previous?.lab?.id===book.id) book.machine=previous.lab.machine
+      setLabBook(win,book)
+    }
   }
   if(id==='lab') {
     // A research path opened from a specific table must lead back to that table.
@@ -522,6 +527,7 @@ function act(win,action) {
   if(command==='close') {
     if(win.parentElement!==panels||id==='lost') return
     const suppliers=win===panels.lastElementChild&&win.fromSupplier
+    if(id==='labSheet') rememberLabView(win)
     if(win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&id===toolView.key) leaveTool()
     else win.remove()
@@ -1292,16 +1298,19 @@ function zoomAt(value,x,y,[u,v]) {
 function zoom(factor,x=camera.width/2,y=camera.height/2) {
   zoomAt(camera.zoom*factor,x,y,screenToMap(x,y))
 }
+function wheelZoomFactor(e,height) {
+  // Trackpad pinches arrive as Ctrl-wheel with a logarithmic scale in hundredths.
+  const pixels=e.deltaMode===1?32:e.deltaMode===2?height:1
+  const sensitivity=e.ctrlKey&&pixels===1 ? .01 : .0015
+  return Math.exp(-e.deltaY*pixels*sensitivity)
+}
 world.onwheel=moveHandle.onwheel=e=>{
   e.preventDefault()
   if(pinch) return
   following=null
   trackPointer(e)
 
-  // Trackpad pinches arrive as Ctrl-wheel with a logarithmic scale in hundredths.
-  const pixels=e.deltaMode===1?32:e.deltaMode===2?camera.height:1
-  const sensitivity=e.ctrlKey&&pixels===1 ? .01 : .0015
-  zoom(Math.exp(-e.deltaY*pixels*sensitivity),pointer.x,pointer.y)
+  zoom(wheelZoomFactor(e,camera.height),pointer.x,pointer.y)
 }
 
 // Safari on Mac sends cumulative gesture scales. On a touchscreen the pointers own the pinch.

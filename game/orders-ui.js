@@ -75,7 +75,7 @@ function productNavigation(win,action) {
   const content=win.querySelector('.content'),book=offerBooks.get(state)
   const goal=win.classList.contains('overview')?{...win.board}:win.preparedLot||win.partAdvice||win.upgradeGoal
   return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
-    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
+    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack')?.scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
     models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
@@ -114,7 +114,7 @@ function returnToProduct(win) {
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
   if(entry.lab) {
-    target.lab=entry.lab.book
+    setLabBook(target,entry.lab.book)
     refreshPanel(target)
   }
   setProductReturn(target,entry.previous)
@@ -131,7 +131,7 @@ function returnToProduct(win) {
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
   if(entry.lab) {
     content.querySelector('.lab-sheet').scrollTop=entry.lab.sheet
-    content.querySelector('.lab-stack').scrollTop=entry.lab.list
+    if(entry.lab.list!=null) content.querySelector('.lab-stack').scrollTop=entry.lab.list
   }
   const models=content.querySelector('.models')
   if(models) models.scrollLeft=entry.models

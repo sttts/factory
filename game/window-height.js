@@ -3,7 +3,7 @@
 // Only long records, lists and reports get extra chrome. Choices and modal questions keep their natural size.
 const readingWindows=new Set([
   'order','product','prepare','estimate','market','catalog','clients','component','parts','storage','shipping','fleet','rail',
-  'production','constraints','lab','labMachines','patents','object','press0','press1','table0','table1','cart',
+  'production','constraints','lab','labTree','labSheet','labMachines','patents','object','press0','press1','table0','table1','cart',
   'paper','archive','help','career','guide','shortcuts','office','reception','crew','worker','hire','pay',
   'account','cash','stats','bank','exchange','volumes','groupDesk','management','invest','plant','region','tender','district','land',
   'water','safety','exhaust','audit','lost'
@@ -26,9 +26,10 @@ function restoreHeight(win) {
   const key=readingKey(win)
   if(win.readingKey===key) return
   win.readingKey=key
-  let height
-  try {height=Number(localStorage.getItem(key))} catch {}
+  let height,width
+  try {[height,width]=(localStorage.getItem(key)||'').split(',').map(Number)} catch {}
   setReadingHeight(win,Number.isFinite(height)&&height>=140?height:0)
+  if(win.dataset.kind==='labTree') win.style.width=Number.isFinite(width)&&width>0?width+'px':''
 }
 
 function expandReading(win,large) {
@@ -43,13 +44,27 @@ function expandReading(win,large) {
   if(coach.tip?.host===win) placeHint()
 }
 
+// Some touch-enabled browsers emit only mouse events for a connected mouse.
+function trackMouseDrag(move,end) {
+  const release=e=>{
+    end(e)
+    window.removeEventListener('mousemove',move)
+    window.removeEventListener('mouseup',release)
+    window.removeEventListener('blur',release)
+  }
+  window.addEventListener('mousemove',move)
+  window.addEventListener('mouseup',release)
+  window.addEventListener('blur',release)
+}
+
 // Capture the original bounds once. Moving the upper edge leaves the lower one in place.
 function stretchReading(win,grip,e) {
-  if(!e.isPrimary||e.button!==0) return
+  if(e.isPrimary===false||e.button!==0||grip.onpointermove) return
   e.preventDefault()
   const top=grip.classList.contains('upper')
   const paper=win.matches('.lost.paper'),fixed=paper||win===supplierMenu
-  const y=win.offsetTop,x=win.offsetLeft,height=win.offsetHeight
+  const y=win.offsetTop,x=win.offsetLeft,height=win.offsetHeight,width=win.offsetWidth
+  const corner=grip.classList.contains('corner')
   const bottom=fixed?innerHeight:world.parentElement.clientHeight
   const limit=top?y+height-(fixed?0:deskTop()):bottom-y
   const minimum=Math.min(limit,paper?280:180)
@@ -57,15 +72,15 @@ function stretchReading(win,grip,e) {
 
   // Raise a background report before capturing the pointer on its rim.
   if(win.parentElement===panels&&panels.lastElementChild!==win) panels.append(win)
-  grip.setPointerCapture(e.pointerId)
-  grip.onpointermove=event=>{
+  function move(event) {
     if(event.pointerId!==e.pointerId) return
-    const delta=event.clientY-e.clientY
-    if(!changed&&Math.abs(delta)<3) return
+    const delta=event.clientY-e.clientY,dx=corner?event.clientX-e.clientX:0
+    if(!changed&&Math.max(Math.abs(delta),Math.abs(dx))<3) return
     changed=true
     const h=Math.round(Math.max(minimum,Math.min(limit,height+(top?-delta:delta))))
     if(win.parentElement===panels) win.style.maxHeight=''
     setReadingHeight(win,h)
+    if(corner) win.style.width=Math.max(0,Math.min(width+dx,world.parentElement.clientWidth-x))+'px'
     if(win.parentElement===panels||win.style.top) {
       win.classList.remove('cascade')
       win.style.margin='0'
@@ -74,12 +89,17 @@ function stretchReading(win,grip,e) {
     }
     if(coach.tip?.host===win) placeHint()
   }
-  grip.onlostpointercapture=event=>{
+  function end(event) {
     if(event.pointerId!==e.pointerId) return
     grip.onpointermove=grip.onlostpointercapture=null
     if(!changed) return
-    try {localStorage.setItem(win.readingKey,String(win.offsetHeight))} catch {}
+    const size=win.dataset.kind==='labTree'&&win.style.width?[win.offsetHeight,win.offsetWidth]:win.offsetHeight
+    try {localStorage.setItem(win.readingKey,String(size))} catch {}
   }
+  if(e.pointerId==null) return trackMouseDrag(move,end)
+  grip.setPointerCapture(e.pointerId)
+  grip.onpointermove=move
+  grip.onlostpointercapture=end
 }
 
 function installReadingWindow(win) {
@@ -103,11 +123,13 @@ function installReadingWindow(win) {
   }
 
   // The supplier list opens right above the business strip and grows upwards.
-  for(const edge of supplier?['upper']:['upper','lower']) {
+  const edges=supplier?['upper']:['upper','lower']
+  if(win.dataset.kind==='labTree') edges.push('corner')
+  for(const edge of edges) {
     const grip=document.createElement('div')
     grip.className='height-grip '+edge
     grip.setAttribute('aria-hidden','true')
-    grip.onpointerdown=e=>stretchReading(win,grip,e)
+    grip.onpointerdown=grip.onmousedown=e=>stretchReading(win,grip,e)
     win.append(grip)
   }
   restoreHeight(win)
