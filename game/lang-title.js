@@ -19,6 +19,46 @@ Der Chef|The boss|Le patron|Il capo|El jefe|社長|老板
 Nächste Frage|Next question|Question suivante|Prossima domanda|Siguiente pregunta|次の質問|下一个问题
 `)
 
+// Translate saved diagnostic entries at export so the same trace can be read in any language.
+registerLocale(`
+Diagnose 1|Diagnostics 1|Diagnostic 1|Diagnostica 1|Diagnóstico 1|診断 1|诊断 1
+Spielstand|Save|Sauvegarde|Salvataggio|Partida guardada|セーブデータ|存档
+Monatsabschluss im Minus seit|Negative month-end balance since|Solde mensuel négatif depuis|Saldo di fine mese negativo da|Saldo de fin de mes negativo desde|月末残高の赤字開始|月末余额为负始于
+versäumte Raten|missed payments|échéances impayées|rate insolute|cuotas impagadas|未払い回数|逾期未还期数
+Zinsen|Interest|Intérêts|Interessi|Intereses|利息|利息
+offene Forderungen|outstanding receivables|créances en attente|crediti da incassare|cobros pendientes|売掛金|应收账款
+{0} verladen bis {1}|{0} loaded, due {1}|{0} chargés, échéance {1}|{0} caricati, scadenza {1}|{0} cargados, plazo {1}|積込済み {0}、期限 {1}|已装车 {0}，期限 {1}
+Gesamt/Rampe/Lager/Eingang/Reserviert|Total/Dock/Warehouse/Input/Reserved|Total/Quai/Entrepôt/Entrée/Réservé|Totale/Banchina/Magazzino/Ingresso/Riservato|Total/Muelle/Almacén/Entrada/Reservado|合計/荷受場/倉庫/投入口/確保済み|总量/卸货区/仓库/进料口/已预留
+Eingangsziel|Target input stock|Stock cible à l’entrée|Scorta obiettivo in ingresso|Existencias objetivo en la entrada|投入待ちの目標在庫|目标进料库存
+automatisch|automatic|automatique|automatico|automático|自動|自动
+manuell|manual|manuel|manuale|manual|手動|手动
+gesperrt|blocked|bloqué|bloccato|bloqueado|取引停止|已冻结
+{0} bereit|{0} ready|{0} prêts|{0} pronti|{0} listos|準備済み {0}|已备好 {0}
+{0} wartet auf Abholung|Awaiting pickup: {0}|En attente d’enlèvement : {0}|In attesa di ritiro: {0}|Pendiente de recogida: {0}|引き取り待ち {0}|待取货 {0}
+am Packtisch|at packing table|à la table d’emballage|al banco di imballaggio|en la mesa de embalaje|梱包台|包装台上
+verpackt|packed|emballés|imballati|embalados|梱包済み|已包装
+Änderungen bei 1× in Sekunden|Changes in seconds at 1× speed|Changements en secondes à vitesse 1×|Variazioni in secondi a velocità 1×|Cambios en segundos a velocidad 1×|等速時の経過秒数と変化|1 倍速下的变化（秒）
+Noch keine Beobachtungen.|No observations yet.|Aucune observation pour l’instant.|Ancora nessuna osservazione.|Aún no hay observaciones.|まだ記録はありません。|暂无记录。
+Kassenentwicklung|Cash balance history|Évolution de la trésorerie|Andamento di cassa|Evolución de caja|現金残高の推移|现金余额变化
+letzte sechs Monate mit laufendem Monat|last six months including this month|six derniers mois, mois en cours inclus|ultimi sei mesi, mese in corso incluso|últimos seis meses incluido el actual|今月を含む直近6か月|含本月在内的最近六个月
+Betrag und Kontostand|Amount and balance|Montant et solde|Importo e saldo|Importe y saldo|金額と残高|金额和余额
+ab Protokollbeginn|since logging began|depuis le début du journal|dall’inizio del registro|desde el inicio del registro|記録開始時点から|自开始记录以来
+ohne Laufauftrag|no task assigned|aucune mission|nessun incarico|sin tarea asignada|作業指示なし|暂无任务
+wartet auf freien Weg|waiting for a clear path|attend que la voie se libère|attende il passaggio libero|espera a que se despeje el paso|通路が空くのを待機中|等待通道畅通
+wartet|wait time|attente|attesa|espera|待ち時間|等待时间
+Keine Bestellung unterwegs|No order in transit|Aucune commande en route|Nessun ordine in viaggio|Ningún pedido en camino|配送中の注文なし|没有在途订单
+Ankunft fällig, noch nicht angenommen|Delivery due, not yet received|Livraison attendue, pas encore réceptionnée|Consegna prevista, non ancora ricevuta|Entrega prevista, aún sin recibir|到着予定時刻を過ぎても未受領|已到预计时间，尚未收货
+erwartet {0} Tag {1}|expected {0} day {1}|prévu en {0}, jour {1}|arrivo previsto {0}, giorno {1}|llegada prevista en {0}, día {1}|到着予定 {0} {1}日|预计到达 {0}{1}日
+keine Störung|no disruption|aucun incident|nessun guasto|sin incidencias|異常なし|无异常
+{0} × {1} bis {2}|{0} × {1} due {2}|{0} × {1} pour {2}|{0} × {1} entro {2}|{0} × {1} para {2}|{0} × {1}、期限 {2}|{0} × {1}，期限 {2}
+vorgemerkt|queued|en attente|in coda|en cola|予約済み|已排队
+{0} × {1} an der Rampe|{0} × {1} at the dock|{0} × {1} sur le quai|{0} × {1} alla banchina|{0} × {1} en el muelle|荷受場に {0} × {1}|卸货区有 {0} × {1}
+Nachschub unterwegs|Resupply in transit|Réapprovisionnement en route|Rifornimento in viaggio|Suministros en camino|補給品を運搬中|补给在途
+Station {0}|Station {0}|Poste {0}|Postazione {0}|Puesto {0}|工程 {0}|工位 {0}
+{0} Lieferungen|Deliveries: {0}|Livraisons : {0}|Consegne: {0}|Entregas: {0}|配送 {0}件|已交付 {0} 批
+frei|clear|libre|libero|libre|通行可|畅通
+`)
+
 registerDialogHelp(`
 reportToggle|Öffnet das Menü für Fehlermeldungen, Diagnoseprotokoll und Spielversion.|Open the menu for bug reports, diagnostics and the game version.|Ouvrir le menu des signalements, du journal de diagnostic et de la version du jeu.|Apri il menù per errori, diagnostica e versione del gioco.|Abre el menú de errores, diagnóstico y versión del juego.|不具合報告、診断ログ、ゲームのバージョンを確認するメニューを開きます。|打开问题报告、诊断日志和游戏版本菜单。
 reportLink|Öffnet das öffentliche GitHub-Formular in einem neuen Tab. Das Protokoll wird nicht mitgeschickt.|Open the public GitHub issue form in a new tab. The log stays here.|Ouvrir le formulaire public de GitHub dans un nouvel onglet. Le journal reste ici.|Apri il modulo pubblico di GitHub in una nuova scheda. Il registro non viene inviato.|Abre el formulario público de GitHub en otra pestaña. No se envía el registro.|新しいタブで GitHub の公開報告フォームを開きます。ログは送信されません。|在新标签页中打开 GitHub 的公开反馈表单。不会发送日志。

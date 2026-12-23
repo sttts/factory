@@ -113,6 +113,37 @@ def check_research_and_sale(page):
         assert js('serialize(state)') == saved
 
 
+def check_diagnostic_log(page):
+    # Keep one saved trace across language changes, including coordinates, a delivery and a payday.
+    js = page.evaluate
+    saved = js("""()=>{
+        const s=startShift(null,0,112350)
+        observeFactoryLog(s)
+        for(let i=0;i<2000;i++){
+            tick(s)
+            if(i%30===0) observeFactoryLog(s)
+        }
+        return serialize(s)
+    }""")
+    for code, tag, _, product, _ in locales:
+        browser_language(page, tag)
+        report = js("""saved=>{
+            const s=deserialize(saved),before=serialize(s)
+            const report=factoryReport(s)
+            if(serialize(s)!==before) throw Error('Export changed the save')
+            return report
+        }""", saved)
+        assert product in report and '120 × ' in report and '0/0/0/0/0' in report, (code, report[:500])
+        assert '(-3,8 → -3,8,' in report and '0.0s)' in report, code
+        assert report.count(js("tr('Meyer & Söhne')")) >= 2, code
+        for label in ('Spielstand', 'Materialfluss', 'Bodenpresse', 'Kassenentwicklung', 'Löhne', 'Letzte Buchungen'):
+            assert page.evaluate('label=>tr(label)', label) in report, (code, label)
+        if code != 'de':
+            for word in ('Spielstand', 'Störung', 'Forderungen', 'verladen', 'Weißblech', ' Tag ', 'wartet',
+                         'unterwegs', 'Lieferungen', 'erwartet', 'an der Rampe', 'Laufauftrag', 'Löhne', 'Buchungen'):
+                assert word not in report, (code, word, next(line for line in report.splitlines() if word in line))
+
+
 def run(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='fr-CA')
@@ -205,6 +236,7 @@ def run(engine):
         page.locator('#planToggle').click()
         check_trade_labels(page)
         check_research_and_sale(page)
+        check_diagnostic_log(page)
         assert not errors, errors[:2]
         print(engine.name, 'all languages OK')
 

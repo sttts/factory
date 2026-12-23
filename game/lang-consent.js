@@ -50,6 +50,27 @@ Darf die Anzeigenabteilung Werbung passend zu deinen Interessen zeigen und die A
 Unter „Verwendungszweck“ steht „Gehälter der Anzeigenabteilung“.|Under “Purpose” they’ve written “Ad desk salaries”.|À la rubrique « Motif », elle a écrit « Salaires de la régie ».|Alla voce «Finalità» si legge «Stipendi dell’ufficio pubblicità».|En «Finalidad» pone «Sueldos de Publicidad».|「用途」の欄には「広告部の給料」とあります。|“用途”一栏填着“广告部的工资”。
 `)
 
+// Only the hosted edition can report a newspaper ad request.
+registerLocale(`
+Zeitungswerbung|Newspaper ads|Publicité du journal|Pubblicità sul giornale|Publicidad del periódico|新聞広告|报纸广告
+Zeitlimit für Gebote erreicht|Bid timeout|Délai d’enchère dépassé|Tempo per le offerte scaduto|Tiempo de puja agotado|入札時間切れ|竞价超时
+Verbindungsfehler|Connection error|Erreur de connexion|Errore di connessione|Error de conexión|接続エラー|连接错误
+Prebid hat das Gebot verworfen|Prebid rejected the bid|Prebid a rejeté l’enchère|Prebid ha rifiutato l’offerta|Prebid rechazó la puja|Prebid が入札を却下|Prebid 已拒绝出价
+Keine Gebotsanfrage gestartet|No bid request sent|Aucune demande d’enchère envoyée|Nessuna richiesta di offerta inviata|No se envió ninguna solicitud de puja|入札リクエスト未送信|未发送竞价请求
+Kein Gebot|No bid|Aucune enchère|Nessuna offerta|Sin puja|入札なし|无人出价
+Anfrage läuft|Request in progress|Demande en cours|Richiesta in corso|Solicitud en curso|リクエスト中|正在请求
+Ladezeit überschritten|Loading timed out|Délai de chargement dépassé|Tempo di caricamento scaduto|Tiempo de carga agotado|読み込み時間切れ|加载超时
+Gebotsanfrage fehlgeschlagen|Bid request failed|Échec de la demande d’enchère|Richiesta di offerta non riuscita|Falló la solicitud de puja|入札リクエスト失敗|竞价请求失败
+Prebid konnte nicht geladen werden|Prebid failed to load|Impossible de charger Prebid|Impossibile caricare Prebid|No se pudo cargar Prebid|Prebid を読み込めませんでした|无法加载 Prebid
+Anzeigenplatz nicht mehr sichtbar|Ad slot no longer visible|Emplacement publicitaire hors champ|Spazio pubblicitario non più visibile|El espacio publicitario ya no está visible|広告枠が表示範囲外|广告位已不可见
+Kein Gebot im passenden Format|No bid in a matching format|Aucune enchère au bon format|Nessuna offerta nel formato adatto|Sin pujas en el formato adecuado|適合する形式の入札なし|没有格式匹配的出价
+Darstellung fehlgeschlagen|Display failed|Échec de l’affichage|Visualizzazione non riuscita|Error de visualización|表示に失敗|显示失败
+Banner eingeblendet|Banner displayed|Bannière affichée|Banner visualizzato|Anuncio mostrado|バナー表示済み|已显示横幅
+Banner aus Archiv|Archived banner|Bannière archivée|Banner dall’archivio|Anuncio del archivo|保存済みバナー|来自存档的横幅
+Eigenanzeige|House ad|Annonce maison|Annuncio interno|Anuncio propio|自社広告|自家广告
+Anfrage abgebrochen|Request cancelled|Demande annulée|Richiesta annullata|Solicitud cancelada|リクエスト中止|请求已取消
+`)
+
 registerDialogHelp(`
 privacySettings|Webstatistik, Spielstatistik und Werbung getrennt erlauben oder widerrufen.|Allow or withdraw website statistics, game statistics and ads separately.|Accepter ou retirer séparément les statistiques web, les statistiques du jeu et la publicité.|Consenti o revoca separatamente statistiche del sito, del gioco e pubblicità.|Autoriza o revoca por separado las estadísticas web, las del juego y los anuncios.|ウェブ統計、ゲーム統計、広告の設定を個別に変更または撤回します。|分别允许网站统计、游戏统计和广告或撤回同意。
 `)
