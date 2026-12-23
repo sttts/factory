@@ -12,6 +12,39 @@ from outlook import check_goal
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 
 
+def check_tree_pair(page, tree):
+    # A floating project can overlap the map even when two cascaded windows would not fit.
+    project = page.locator('#win-labSheet')
+    toggle = tree.locator('[data-action=readingSize]')
+    for width in (820, 1024, 1100, 1366):
+        page.set_viewport_size({'width': width, 'height': 850})
+        page.wait_for_function('camera.width===innerWidth')
+        for large in (False, True):
+            if large:
+                toggle.click()
+            tree.locator('[data-action="labZoom:focus"]').click()
+            before = tree.bounding_box()
+            tree.locator('[data-action="labView:detach"]').click()
+            assert tree.is_visible() and project.is_visible(), (width, large)
+            assert tree.bounding_box() == before, (width, large, before, tree.bounding_box())
+
+            # Select a different card at its visible centre, without asking Playwright to scroll.
+            point = tree.evaluate("""el=>{
+                for(const card of el.querySelectorAll('.lab-viewport .tech:not(.selected)')) {
+                    const r=card.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+                    if(card.contains(document.elementFromPoint(x,y))) return [x,y,card.dataset.action.split(':')[1]]
+                }
+            }""")
+            assert point, (width, large)
+            x, y, selected = point
+            page.mouse.click(x, y)
+            assert project.locator(f'[data-action="research:{selected}"]').is_visible()
+            project.locator('[data-action=close]').click()
+            assert tree.bounding_box() == before
+            if large:
+                toggle.click()
+
+
 def check_tree_window(page, tree):
     # Wheel zoom anchors the project under the cursor. The map below must stay put.
     view = tree.locator('.lab-viewport')
@@ -330,6 +363,7 @@ def check(engine):
         page.mouse.move(box['x'] + 70, box['y'] + 90, steps=6)
         page.mouse.up()
         assert view.evaluate('v=>v.scrollLeft') > left + 60
+        check_tree_pair(page, tree)
         act(tree, 'labZoom:focus').click()
         act(tree.locator('.lab-stack'), 'labPick:22').click()
         assert 'Fahrzeugmontage' in tree.locator('.lab-sheet').inner_text()
@@ -354,6 +388,24 @@ def check(engine):
             else:
                 page.keyboard.press('Escape')
             assert not tree.count() and lab.is_visible() and search.input_value() == 'Schnittholz'
+
+        # Back from the tree also dismisses its detached project and reveals the original search.
+        page.set_viewport_size({'width': 820, 'height': 850})
+        page.wait_for_function('camera.width===innerWidth')
+        search.fill('e')
+        act(lab, 'labFilter:goods').click()
+        offset = cards.evaluate('el=>{el.scrollTop=95;return el.scrollTop}')
+        assert offset > 0
+        act(lab, 'labView:tree').click()
+        act(tree, 'labView:detach').click()
+        assert page.locator('#win-labSheet').is_visible()
+        act(tree, 'labView:list').click()
+        assert lab.is_visible() and js('panels.lastElementChild===window.savedLab')
+        assert not tree.count() and not page.locator('#win-labSheet').count()
+        assert search.input_value() == 'e' and act(lab, 'labFilter:goods').get_attribute('aria-pressed') == 'true'
+        assert cards.evaluate('el=>el.scrollTop') == offset
+        page.set_viewport_size({'width': 1366, 'height': 850})
+        page.wait_for_function('camera.width===innerWidth')
         search.fill('')
         act(cards, 'labClear').click()
         act(cards, 'labPick:1').click()

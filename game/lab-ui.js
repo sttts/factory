@@ -415,6 +415,12 @@ function labAction(win,command,arg) {
     content.querySelector('.lab-preview')?.remove()
     if(arg==='tree') return openPanel('labTree',b.id)
     if(arg==='detach') return showLabSheet(win)
+
+    // Return both parts of the tree to the existing list without reopening or resetting it.
+    $('#win-labSheet')?.remove()
+    const list=$('#win-lab')
+    if(list) panels.append(list)
+    else openPanel('lab')
     return act(win,'close')
   }
   if(command==='labPick') {
