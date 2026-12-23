@@ -550,7 +550,10 @@ def check(engine):
         }""")
         assert all(abs(gap - 10) < 1 for gap in gaps), gaps
         page.locator('#gameList button', has_text='Blechdosen').click()
-        page.wait_for_function('state.product===0 && state.money===430')
+        page.wait_for_function('hasControl && state.product===0 && state.money===430')
+
+        # Keep the second tab's list and most recent director stable across the two registration attempts.
+        assert js("setSpeed(0);saveLocal('resume')")
         check_title_menu(context.new_page())
         assert not errors, errors[:2]
         check_first_desk(browser)
@@ -720,8 +723,12 @@ def check(engine):
         phone.evaluate("navigator.clipboard.writeText=async text=>{window.report=text}")
         phone.locator('#reportCopy').tap()
         phone.locator('#reportCopy.copied').wait_for()
-        report = phone.evaluate('window.report')
-        assert 'Betrieb · Insolvenz' in report and 'Umbau · -300' in report and '青空工業' not in report
+
+        # The saved trace keeps its original labels. The clipboard follows the player's language.
+        original, report = phone.evaluate('[factoryReport(state, String), window.report]')
+        assert 'Betrieb · Insolvenz' in original and 'Umbau · -300' in original
+        assert '運転 · 倒産' in report and '改装 · -300.00\xa0M → -100.00\xa0M' in report
+        assert '青空工業' not in report and '山田 太郎' not in report
         phone.locator('#reportToggle').tap()
         assert phone.locator('#reportMenu').is_hidden()
         phone.locator('#showAbout').tap()
