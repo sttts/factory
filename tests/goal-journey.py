@@ -1,4 +1,4 @@
-"""Follow the star from a 200 M workshop to the first payment for a second product."""
+"""Run a 200 M workshop, change its product and compare the second-line plan with the savings goal."""
 from pathlib import Path
 import sys
 from tempfile import gettempdir
@@ -187,7 +187,8 @@ def play(browser, touch):
             const star=$('#guide'),head=$('#win-guide .guide-head')
             return star.dataset.goal===key && head.dataset.goal===key && head.dataset.score===star.dataset.score &&
                 head.querySelector('b').innerText===star.lastElementChild.textContent &&
-                (head.querySelector('.goal-score')?.innerText||'')===star.dataset.score &&
+                (key==='expansion'?!head.querySelector('.goal-score'):
+                    (head.querySelector('.goal-score')?.innerText||'')===star.dataset.score) &&
                 star.getAttribute('aria-label').includes(star.dataset.score)
         }""", key), (key, label)
         titles = {'order': 'Folgeauftrag wählen', 'supply': 'Material nachbestellen',
@@ -537,39 +538,53 @@ def play(browser, touch):
         spot_price = js('state.prices[1]')
         js('state.prices[1]=3.10;updateUI(true)')
     legacy_chapter(2)
-    goal('series')
+    goal('expansion', 'panel:product')
     career()
-    first = goal('series')
-    assert js("nextGuideGoal(state).need==='cash' && nextGuideGoal(state).funding.required>=300+95")
-    assert '95 M' not in guide.inner_text()
-    click('#win-guide [data-fold=funding-series] > summary')
-    assert 'Werkzeugkästen' in guide.inner_text() and '95 M' in guide.inner_text()
-    assert js("nextSeriesGoal(state).score==='95 M'")
-    assert first == 'finishPlan:1' and js('!!state.job')
-    assert 'Zweites Produkt verkaufen' in guide.inner_text() and 'Fehlbetrag' in guide.inner_text()
-    assert js("$('#guide').dataset.score==='0 / 1'")
+    goal('expansion', 'panel:product')
+    assert js("""(()=>{
+        const g=nextGuideGoal(state)
+        return state.job && g.id===1 && g.score===expansionScore(state) && !('product' in state.guideTarget) &&
+            !careerOptions(state).has('series') && !careerDone(state,'parallel')
+    })()""")
+    assert 'Expansion finanzieren' in guide.inner_text() and '95 M' not in guide.inner_text()
     if touch:
+        # The regular quote would miss its deadline. The alternative at the weak spot price is not profitable.
         assert js("""(()=>{
-            const g=nextGuideGoal(state),q=g.funding
-            const spot=orderCost(state,marketLot(state,1)),contract=orderCost(state,state.contracts[1])
-            return g.id===1 && spot.net<0 && contract.net>0 && q.profit===contract.net &&
-                q.required>state.money && q.payment===contract.plan.payment
+            const g=nextGuideGoal(state)
+            return g.phase==='offer' && g.line.issue==='Liefertermin gefährdet' && !expansionQuote(state) &&
+                orderCost(state,marketLot(state,1)).net<0 && orderCost(state,state.contracts[1]).net>0
         })()""")
-        spot = guide.locator('[data-fold=series-spot]')
-        click('#win-guide [data-fold=series-spot] summary')
-        assert spot.locator('.row').filter(has_text='Gewinn').locator('.loss').inner_text() == js(
-            'unitMark(orderCost(state,marketLot(state,1)).net)')
-        assert 'Fehlbetrag' in guide.inner_text() and not spot.locator('button').count()
+        assert 'Werkzeugkästen' in guide.inner_text() and 'Liefertermin gefährdet' in guide.inner_text()
+        assert not guide.locator('.growth-budget').count()
+    else:
+        assert js("nextGuideGoal(state).need==='cash'")
+        amounts = js("""()=>{
+            const q=expansionQuote(state)
+            return [q.required,q.launch,q.reserve,-q.minimum].map(n=>bankMark(n))
+        }""")
+        budget = guide.locator('.growth-budget').text_content()
+        assert all(amount in budget for amount in amounts), budget
+        click('#win-guide [data-fold=funding-expansion] > summary')
+        assert 'Werkzeugkästen' in guide.inner_text() and 'Mindestrücklage' in guide.inner_text()
+        click('#win-guide [data-fold=expansion-left] > summary')
+        assert 'Fehlbetrag' in guide.inner_text() and amounts[-1] in guide.inner_text()
     capture('guide')
-    if touch:
-        click('#win-guide [data-action="followGoal:order-' + str(js('state.job.lotId')) + '"]')
-        assert js("$('#win-order').expandedOrder===state.job")
-        click('#win-order .title [data-action=close]')
-        assert guide.locator('[data-fold=funding-series]').evaluate('e=>e.open')
-    click('#win-guide [data-action="finishPlan:1"]')
+
+    # Use the normal offer and preparation windows to retool the existing line instead of buying a second one.
+    click(primary)
+    click('#win-product [data-fold=plant-offers] > summary')
+    bid = '#win-product [data-offer="1"]'
+    click(bid + ' .bid-head')
+    assert '95 M' in page.locator(bid + ' .bid-total').inner_text()
+    click(bid + ' [data-action="prepare:1"]')
+    assert page.locator('#win-prepare .proposal-result').first.locator('b').text_content() == js(
+        'flowAmount(offerQuote(state,1).net,true)')
+    assert js('!state.orderQueue.length') and js('state.money') == cash
+    click('#win-prepare [data-action="finishPlan:1"]')
     assert js('floorPlan.forProduct===1 && floorPlan.result.cost===95') and js('state.money') == cash
     click('#planner [data-edit=order]')
     assert js('state.money') == round(cash - 95, 2) and js('!state.orderQueue.length'), js('[state.money,state.orderQueue]')
+    assert page.locator('#win-prepare').is_visible()
     if touch:
         # The market recovers. The contractual price is unchanged throughout the comparison.
         js('price=>{state.prices[1]=price;updateUI(true)}', spot_price)
@@ -577,50 +592,43 @@ def play(browser, touch):
         advance(476)
         # A narrow initial margin turns into a loss after the accident, even with an on-time delivery.
         js("state.sales[0].bids[1]=state.contracts[1].price=3.10;updateUI(true)")
-    goal('series', 'followGoal:spot-1')
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
-    assert guide.locator('.series-item b').all_text_contents() == ['Blechdosen', 'Werkzeugkästen']
-    assert '24 Stück' in guide.locator('[data-step=series]').inner_text()
-    offer = guide.locator('[data-fold=series-budget] .row').filter(has_text=buyer).first
-    assert offer.locator('b').text_content() == f'{qty} Stück'
+    click('#win-prepare [data-action="reviewOffer:1"]')
+    offer = page.locator(bid)
+    assert offer.evaluate("e=>e.classList.contains('picked')")
+    assert f'{qty} × Werkzeugkästen' in offer.inner_text() and buyer in offer.inner_text()
+    assert offer.locator('.bid-result b').text_content() == js('flowAmount(offerQuote(state,1).net,true)')
 
-    # With the station placed, the smaller lot is viable on both routes. Reviewing it never signs it.
-    click(primary)
-    quote = page.locator('#win-product .offer-slip.picked [data-action="spot:1"][data-intent=accept]')
+    # Reviewing the smaller spot lot never signs it. Its payment is immediate even when the regular invoice is not.
+    assert offer.locator('[data-fold=picked-terms-1]').evaluate('e=>e.open')
+    quote = offer.locator('[data-action="spot:1"][data-intent=accept]')
     assert quote.is_visible() and quote.is_enabled() and '24 ×' in quote.inner_text()
-    assert js('!state.orderQueue.length')
-    click('#win-product .title [data-action=close]')
-    spot = guide.locator('[data-fold=series-spot]')
-    assert spot.evaluate('e=>e.open') == touch
-    if not touch:
-        click('#win-guide [data-fold=series-spot] summary')
-    assert guide.is_visible() and spot.evaluate('e=>e.open')
-    assert 'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.' in guide.inner_text()
-    assert spot.locator('.row').filter(has_text='Gewinn').locator('.gain').inner_text() == js(
-        'unitMark(orderCost(state,marketLot(state,1)).net)')
-    assert '24 Stück' in spot.inner_text() and not guide.locator('[data-action^="spot:"]').count()
-    assert 'Der Käufer zahlt bei Abholung.' in spot.inner_text()
-    budget = guide.locator('[data-fold=series-budget]')
-    assert 'Offene Rechnungen zählen erst am erwarteten Zahlungstag.' in budget.text_content()
-    click('#win-guide [data-fold=series-spot] [data-action="followGoal:spot-1"]')
-    assert quote.is_visible() and js('!state.orderQueue.length')
-    click('#win-product .title [data-action=close]')
+    assert js('unitMark(state.prices[1])') in quote.text_content()
+    assert js("""(()=>{
+        const small=openingBudget(state,1,marketLot(state,1)),full=openingBudget(state,1,state.contracts[1])
+        return small.affordable && small.net>0 && small.minimum>=0 && small.order.qty===24 &&
+            openingBudgetRows(state,small).includes('Der Käufer zahlt bei Abholung.') &&
+            openingBudgetRows(state,full).includes('Offene Rechnungen zählen erst am erwarteten Zahlungstag.') &&
+            full.order.qty>small.order.qty && !state.orderQueue.length
+    })()""")
     capture('alternative')
-    assert js('!state.orderQueue.length')
+    click('#win-product .title [data-action=close]')
+    assert page.locator('#win-prepare').is_visible() and js('!state.orderQueue.length')
+    click('#win-prepare [data-action="reviewOffer:1"]')
+    assert quote.is_visible() and js('!state.orderQueue.length')
 
-    # The player can still deliberately take the larger contract after reading the shortfall.
-    click('#win-guide [data-action="reviewOffer:1"]')
-    assert page.locator('#win-product .offer-slip.picked').get_attribute('data-offer') == '1'
-    click('#win-product .primary-action[data-action="accept:1"]')
+    # The player can still deliberately take the larger contract after reading both offers.
+    click(bid + ' .primary-action[data-action="accept:1"]')
     assert js('state.job.product===0 && !state.runNotes?.sample')
     assert js('state.orderQueue.map(o=>[o.product,o.name,o.qty])') == [[1, buyer, qty]]
     js('state.autoOrder=true;updateUI(true)')
     close_windows()
 
     # Inspect the reservation before the first free press can start the overlapping lot.
-    goal('series', 'followGoal:order-' + str(js('state.orderQueue[0].lotId')))
-    click(primary)
+    goal('expansion')
+    click('#counter')
+    click('#win-order [data-stage=queued] .order-slip')
     assert js("$('#win-order').expandedOrder===state.orderQueue[0]")
     assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=queued]').inner_text()
     click('#win-order [data-action=close]')
@@ -722,8 +730,9 @@ def play(browser, touch):
     capture('resumed')
 
     # A house label is earned on shipment. A sample or a signed order alone cannot clear the goal.
-    career('series')
-    goal('series', 'followGoal:order-' + str(js('nextSeriesGoal(state).order.lotId')))
+    career('expansion')
+    goal('expansion', 'panel:product')
+    assert js("nextGuideGoal(state).id===0 && !('product' in state.guideTarget) && !careerDone(state,'series')")
     if not touch:
         department(page, 'market', 'catalog')
         assert js("catalogId===1 && state.product===1 && !state.houseMark")
@@ -731,7 +740,7 @@ def play(browser, touch):
         click('#win-catalog .models [data-action="catalog:0"]')
         assert js("catalogId===0 && !state.houseMark")
         click('#win-catalog [data-action=returnProduct]')
-        assert js("catalogId===1 && state.guideTarget.key==='series'")
+        assert js("catalogId===1 && state.guideTarget.key==='expansion'")
         click('#win-catalog [data-action="imprint:1"]')
         click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')
@@ -742,10 +751,12 @@ def play(browser, touch):
     )
     if not touch:
         assert js('state.job.imprint.qty>0 && !state.achievements.brand')
-    goal('series', 'followGoal:order-' + str(js('state.job.lotId')))
-    assert js("$('#guide').dataset.score==='0 / 1' && state.guideTarget.product===1")
+    goal('expansion')
+    assert js("!careerDone(state,'series') && !careerDone(state,'parallel') && !state.lines.length")
     capture('running')
-    click(primary)
+    click('#counter')
+    click('#win-order [data-stage=active] .order-slip')
+    assert js("$('#win-order').expandedOrder===state.job")
     assert 'Werkzeugkästen' in page.locator('#win-order [data-stage=active]').inner_text()
     click('#win-order [data-action=close]')
 
@@ -754,17 +765,15 @@ def play(browser, touch):
     assert js("""state.lastBill.product===1 && state.runNotes.sold.qty===state.lastBill.qty && !state.runNotes.paid &&
         state.accounts.some(a=>a.product===1 && a.amount===state.lastBill.income && a.name===state.lastBill.name)""")
     if not touch:
-        assert js("""state.ambition==='series' && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
+        assert js("""state.ambition==='expansion' && state.achievements.brand.product===1 && state.achievements.regular.qty===2 &&
             state.achievements.regular.customer===state.lastBill.name""")
-        goal('series')
+        goal('expansion')
         career()
-    goal('series', 'panel:cash')
-    assert js("$('#guide').dataset.score==='0 / 1' && nextGuideGoal(state).sold.amount===state.lastBill.income")
-    if not touch:
-        assert guide.locator('.primary-action + [data-action="reviewOffer:1"]').is_visible()
-    capture('invoice')
-    click(primary)
+    goal('expansion')
+    assert js("!careerDone(state,'series') && !careerDone(state,'parallel')")
+    department(page, 'bank', 'cash', touch=touch)
     assert js('mark(state.lastBill.income)') in page.locator('#win-cash').inner_text()
+    capture('invoice')
     close_windows()
 
     # The customer's payment month depends on dispatch. Cross its actual boundary by one second.
@@ -775,19 +784,18 @@ def play(browser, touch):
         state.ledger.filter(b=>b.month===state.lastBill.due && b.reason===state.lastBill.name &&
             b.amount===state.lastBill.income).length===1""")
 
-    # The loss keeps the goal on the next lot, including when sales already booked the repeat.
+    # Only the paid profit earns the sales milestone. Neither result opens a second line or binds a product.
     assert js("""touch=>{
         const row=state.settlements.rows.find(r=>r.lotId===state.runNotes.sold.lotId)
-        if(touch) return row.margin>0 && state.achievements.series?.lotId===row.lotId && !nextSeriesGoal(state)
-        const retry=nextSeriesGoal(state)
-        return row.margin<0 && !careerDone(state,'series') && state.guideTarget.key==='series' &&
-            retry.id===1 && !retry.sold && (state.job?retry.order===state.job && retry.order.lotId!==row.lotId:retry.phase==='offer')
-    }""", touch), js('[state.guideTarget,state.settlements.rows[0],nextSeriesGoal(state)]')
+        if(touch) return row.margin>0 && state.achievements.series?.lotId===row.lotId
+        return row.margin<0 && !careerDone(state,'series') &&
+            (!state.job||state.job.product===1 && state.job.lotId!==row.lotId)
+    }""", touch), js('[state.guideTarget,state.settlements.rows[0]]')
+    assert js("""state.ambition==='expansion' && !('product' in state.guideTarget) &&
+        !careerDone(state,'parallel') && !careerDone(state,'expansion') && !state.lines.length""")
     next_goal = 'parallel'
-    goal(js('state.guideTarget.key'))
+    goal('expansion')
     if touch:
-        # The positive payment selected the line automatically. Change lessons, then pin it again.
-        assert js("!state.ambition && state.guideTarget.key==='parallel'")
         career('capital')
     career('parallel')
 
@@ -799,7 +807,7 @@ def play(browser, touch):
     else:
         goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
     assert js("""(()=>{
-        const q=parallelBudget(state,state.guideTarget.product),g=nextGuideGoal(state)
+        const q=expansionQuote(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
             state.ambition==='parallel' && g.title==='Zweite Linie aufbauen' && g.need===(q.wins<2?'proof':q.proof||'cash') &&
             !careerOptions(state).has('control') && !businessAdvice(state).some(c=>c.parallel)
@@ -814,21 +822,24 @@ def play(browser, touch):
     click('#win-guide [data-fold=funding-parallel] > summary')
     assert guide.locator('.line-plan canvas').count() == 2
 
-    # A profitable new series frees the other line for tins. The loss route keeps the toolbox tooling.
-    product, machine = (0, 'press') if touch else (1, 'finish-metal')
-    assert js('state.guideTarget.product') == product
-    assert guide.locator('.line-plan').get_attribute('data-product') == str(product)
-    assert guide.locator(f'.line-plan [data-tooling="{machine}"]').is_visible()
+    # Tins are the live example on both routes, since the main line now makes toolboxes.
+    assert js("state.product===1 && nextGuideGoal(state).id===0 && !('product' in state.guideTarget)")
+    assert js("$('#guide').dataset.score==='1 / 2' && !careerDone(state,'parallel')")
+    assert guide.locator('.line-plan').get_attribute('data-product') == '0'
+    assert guide.locator('.line-plan [data-tooling=press]').is_visible()
     assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
     assert guide.locator('.line-crew [data-job]').count() == 3
-    assert 'Fehlbetrag' in requirements.inner_text()
+    assert 'Es fehlen' in requirements.inner_text()
     quarter = guide.locator('.line-checks > div').last
     assert quarter.locator('.loss' if js('operatingQuarter(state)<0') else '.gain').is_visible()
     assert quarter.locator('.present' if js('operatingQuarter(state)>0') else '.missing').is_visible()
     assert guide.locator('.growth-budget .funds-track').is_visible()
     capture('paid-details')
     click('#win-guide [data-fold=budget-parallel] > summary')
-    assert 'Betriebsreserve' in requirements.inner_text() and 'Löhne' in requirements.inner_text()
+    details = guide.locator('[data-fold=budget-parallel]')
+    assert 'Mindestrücklage' in details.inner_text() and 'Beide Linien' in details.inner_text()
+    required = js('bankMark(expansionQuote(state).required)')
+    assert required in details.text_content()
     click('#win-guide [data-fold=budget-parallel] > summary')
     before = js('[state.money,state.lines.length,state.objects.length]')
     # Check the companion action without losing the free preview or the open budget.
@@ -849,11 +860,17 @@ def play(browser, touch):
 
     # A product change is still a single line. Planning stays available even after a weak quarter.
     click('#win-guide [data-action="followGoal:parallel"]')
-    assert js("""floorPlan.result.cost===parallelBudget(state,state.guideTarget.product).cost && floorPlan.result.lines.length===1 &&
+    assert js("""floorPlan.result.cost===expansionQuote(state).cost && floorPlan.result.lines.length===1 &&
         floorPlan.result.added.some(o=>o.type==='bench') &&
-        floorPlan.result.added.some(o=>o.type===parallelTool(state,state.guideTarget.product))""")
+        floorPlan.result.added.some(o=>o.type===parallelTool(state,0))""")
     assert js('[state.money,state.lines.length,state.objects.length]') == before
+    assert 'Blechdosen' in page.locator('#planner .line-project').inner_text()
+    click('#planner [data-fold=line-budget] > summary')
+    assert required in page.locator('#planner [data-fold=line-budget]').text_content()
     capture('parallel')
+    click('#planner [data-edit=discard]')
+    assert guide.is_visible() and requirements.evaluate('e=>e.open')
+    assert js('[state.money,state.lines.length,state.objects.length]') == before
     receipt = js('[state.lastBill.qty,state.lastBill.name,state.lastBill.income]')
     assert receipt[:2] == [qty, buyer]
     print(width, 'toolboxes, customer, receipt, next goal', receipt, next_goal, flush=True)

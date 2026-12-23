@@ -1,14 +1,11 @@
 'use strict'
 
 registerLocale(`
-Bau & Bauland|Build & land|Travaux et terrain|Lavori e terreno|Obra y terreno|工事と土地|施工和地皮
 Verlust|Loss|Perte|Perdita|Pérdida|赤字|亏损
 Kein Gewinn|No profit|Aucun bénéfice|Nessun utile|Sin beneficio|利益なし|未盈利
 Plane die Fertigung für {0}. Nimm dann einen passenden Auftrag an.|Plan production for {0}, then accept a matching order.|Planifiez la production de {0}, puis acceptez une commande adaptée.|Pianifica la produzione di {0}, poi accetta un ordine adatto.|Planifica la producción de {0} y acepta un pedido adecuado.|{0}の生産を計画し、対応する注文を受けてください。|规划{0}的生产，再接受匹配的订单。
 Zweite Linie|Second line|Deuxième ligne|Seconda linea|Segunda línea|第2ライン|第二条生产线
-Betrieb & Rücklage|Operations & reserve|Exploitation et réserve|Gestione e riserva|Operación y reserva|運転費と準備金|运营和备用金
 Was braucht die zweite Linie?|What does the second line need?|Que faut-il pour la deuxième ligne ?|Che cosa serve per la seconda linea?|¿Qué necesita la segunda línea?|第2ラインに何が必要？|第二条生产线需要什么？
-Prüfe, wie die zweite Linie in die Halle passt. Erst der Bauauftrag kostet Geld.|See how the second line fits in the workshop. You only pay when you order the work.|Vérifie où installer la deuxième ligne. Tu ne paies qu’en commandant les travaux.|Controlla dove sistemare la seconda linea. Paghi solo quando ordini i lavori.|Comprueba dónde cabe la segunda línea. Solo pagas al encargar la obra.|第2ラインをどこに置けるか確認しよう。費用がかかるのは工事を発注した時だけ。|看看第二条生产线能放在哪里。确认施工后才扣款。
 Für den zweiten Tisch habe ich zwei Hände übrig. Die brauchen wir allerdings noch am ersten.|I have two hands to spare for the second table. Trouble is, we still need them at the first one.|J’ai deux mains pour la deuxième table. Le hic, c’est qu’on en a encore besoin à la première.|Per il secondo banco ho due mani libere. Peccato che servano ancora al primo.|Me sobran dos manos para la segunda mesa. La pega es que aún las necesitamos en la primera.|2台目に回せる手なら2本ありますよ。1台目でもまだ必要ですけどね。|第二张包装台还缺两只手？我有。就是第一张也还得用。
 Gestern sollte ich an zwei Tischen gleichzeitig packen. Heute kriegt der zweite Tisch sogar Personal.|Yesterday they wanted me packing at two tables at once. Today the second one even gets staff.|Hier, je devais emballer à deux tables à la fois. Aujourd’hui, la deuxième a même droit à du personnel.|Ieri dovevo imballare su due banchi insieme. Oggi il secondo avrà persino del personale.|Ayer tenía que embalar en dos mesas a la vez. Hoy hasta le ponen personal a la segunda.|昨日は2台同時に梱包しろって。今日は2台目に人までつけてくれるんですって。|昨天还要我同时管两张包装台。今天第二张居然要配人了。
 Wann zählt das Paar?|When does the pair count?|Quand le duo est-il validé ?|Quando vale la coppia?|¿Cuándo cuenta la pareja?|2本のラインが認められる条件は？|怎样才算两条线都达标？
