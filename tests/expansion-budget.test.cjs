@@ -56,9 +56,56 @@ test('the quote prices the same trades and wages before and after the actual hir
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
 
+test('fund the cheaper profitable batch without declining the customer or changing the default order',()=>{
+  const results=model(workshop+`
+    s.money=730
+    const saved=serialize(s)
+    const normal=parallelBudget(s,1)
+    const best=expansionQuote(s)
+    const review=expansionBudget(s,1,parallelPlan(s,1))
+    const restored=expansionQuote(deserialize(saved))
+    const unchanged=saved===serialize(s)
+    const contract=s.contracts[1]
+    s.contracts[1]={...contract,declined:true}
+    const only=expansionQuote(s)
+    s.contracts[1]={...contract,qty:18}
+    const small=expansionQuote(s)
+    ;[normal.lot.qty,normal.required,normal.profit,best.lot.qty,best.required,best.profit,best.minimum,
+      best.lot.spot,review.required,restored.required,only.required,unchanged,small.lot.qty,small.required]
+  `)
+  assert.deepEqual([...results],[60,800.88,72.17,24,720.75,40.86,9.25,true,720.75,720.75,720.75,true,18,710.06])
+})
+
+test('matching capital requirements keep the regular quote, unless it has already been accepted',()=>{
+  const results=model(workshop+`
+    const seen=[]
+    const quote=lot=>{
+      seen.push(lot.qty)
+      return {lot,required:710,issue:''}
+    }
+    const first=expansionOffer(s,1,quote)
+    selectOrder(s,s.contracts[1])
+    const second=expansionOffer(s,1,quote)
+    ;[first.lot.qty,second.lot.spot,...seen]
+  `)
+  assert.deepEqual([...results],[60,true,60,24,24])
+})
+
+test('a cheaper cash sale without outside demand cannot displace a valid customer',()=>{
+  const results=model(workshop+`
+    const report=updateVolumes(s)
+    const demand=marketShare(s,1).outside
+    report.main[1]=demand
+    const normal=expansionQuote(s)
+    s.contracts[1].declined=true
+    const empty=expansionPreview(s)
+    ;[demand,marketShare(s,1).outside,normal.lot.qty,normal.required,empty.quote,empty.fallback.issue]
+  `)
+  assert.deepEqual([...results],[85,0,60,800.88,null,'Nachfrage'])
+})
+
 test('a late or loss-making contract needs a real profitable fallback, without reusing a signed offer',()=>{
   const flags=model(workshop+`
-    const contract=expansionQuote(s)
     s.contracts[1].due=0
     const late=parallelBudget(s,1)
     const cash=expansionQuote(s)
@@ -68,6 +115,7 @@ test('a late or loss-making contract needs a real profitable fallback, without r
     s.prices[1]=.1
     const blocked=expansionPreview(s)
     s.contracts[1].price=8
+    const contract=expansionQuote(s)
     s.contracts[1].declined=true
     const declined=expansionQuote(s)
     delete s.contracts[1].declined
@@ -88,12 +136,14 @@ test('existing reservations take the planned machine and paid supplies once befo
     s.stock[0]=s.job.qty
     selectOrder(s,{...marketLot(s,1),qty:42})
     const saved=serialize(s)
-    const q=expansionQuote(s)
     const first=parallelPlan(s,1)
-    ;[q.cost,q.plan.start>first.duration+42,q.plan.buy,q.firstLot,q.committed,q.lot.qty,q.required,
-      bankAmount(q.launch+500+3+42*.4),saved===serialize(s)]
+    const facts=q=>[q.cost,q.plan.start>first.duration+42,q.plan.buy,q.firstLot,q.committed,q.lot.qty,
+      q.required,bankAmount(q.launch+500+3+42*.4)]
+    ;[facts(parallelBudget(s,1)),facts(expansionQuote(s)),saved===serialize(s)]
   `)
-  assert.deepEqual([...result],[165,true,2,28,19.8,60,718.68,718.68,true])
+  assert.deepEqual([...result[0]],[165,true,2,28,19.8,60,718.68,718.68])
+  assert.deepEqual([...result[1]],[165,true,0,9.6,19.8,24,695.55,695.55])
+  assert.equal(result[2],true)
 })
 
 test('a manually edited floor plan prices actual geometry even when the owner cannot buy yet',()=>{
