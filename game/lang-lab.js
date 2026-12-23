@@ -16,6 +16,9 @@ Fertigt Teile für den Packtisch.|Makes the parts sent to packing.|Fabrique les 
 Bringt Teile zum Packtisch.|Takes parts to the packing table.|Transporte les pièces à la table d’emballage.|Porta i pezzi al banco imballaggi.|Lleva piezas a la mesa de embalaje.|部品を梱包台まで運びます。|将零件运到包装台。
 Verpackt die Ware für den Versand.|Packs goods for shipping.|Emballe les produits à expédier.|Imballa la merce da spedire.|Embala la mercancía para su envío.|製品を出荷用に梱包します。|将商品包装好以便发货。
 Projektliste|Project list|Liste des projets|Elenco progetti|Lista de proyectos|研究一覧|项目列表
+Weitere Themen|Other projects|Autres projets|Altri progetti|Otros proyectos|その他の研究|其他项目
+Voraussetzung|Prerequisite|Prérequis|Prerequisito|Requisito previo|前提となる研究|前置研究
+Alles zeigen|Show all|Tout afficher|Mostra tutto|Mostrar todo|全体を表示|显示全部
 Auswahl zentrieren|Centre selection|Centrer la sélection|Centra selezione|Centrar selección|選択を中央へ|居中选择
 Maschinen aufrüsten|Upgrade machines|Moderniser les machines|Potenzia le macchine|Mejorar máquinas|機械を改良|升级机器
 Aufrüstbare Maschinen anzeigen ({0})|Show machines to upgrade ({0})|Voir les machines à moderniser ({0})|Mostra macchine da potenziare ({0})|Ver máquinas mejorables ({0})|改良できる機械を表示（{0}台）|查看可升级机器（{0} 台）

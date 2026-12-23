@@ -45,7 +45,7 @@ function labViewControls(b) {
   if(b.list) return button('<svg viewBox="0 0 32 26" width="25" height="21" aria-hidden="true" fill="#ffcc5e" stroke="#17334b" stroke-width="2">'+
     '<path d="M16 7v5H6v6m10-6h10v6" fill="none"/><rect x="11" y="1" width="10" height="7" rx="2"/>'+
     '<rect x="1" y="17" width="10" height="7" rx="2" fill="#77d7af"/><rect x="21" y="17" width="10" height="7" rx="2" fill="#77d7af"/></svg> Forschungsbaum','labView:tree')
-  return button('‹ Projektliste','labView:list')+'<span class="lab-legend"><b>✓ Serienreif</b><b>Voraussetzung</b><b>Direkt danach</b></span>'+
+  return button('‹ '+tr('Projektliste'),'labView:list')+'<span class="lab-legend"><b>✓ Serienreif</b><b>Voraussetzung</b><b>Direkt danach</b></span>'+
     '<div>'+zoom('all','⛶','Alles zeigen')+zoom('out','−','Verkleinern')+zoom('focus','◎','Auswahl zentrieren')+zoom('in','+','Vergrößern')+'</div>'
 }
 

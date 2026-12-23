@@ -1104,6 +1104,7 @@ function finishMachinePanel(s,o) {
 function objectPanel(s,o,d) {
   if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
   const line=d?.line
+  const sale=tr('{0} verkaufen').replace('{0}',tr(buildables[o.type][0]))
   const details=d?.part?departmentSheet(s,o,d):line?(o.type==='bench'?'':deliveryRows(s,line.id)):
     row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
   return (!d&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
@@ -1115,7 +1116,7 @@ function objectPanel(s,o,d) {
     (o.type==='seat'?link('Werkskantine','canteen'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
     '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel||!!o.fitting):'',
-      button(buildables[o.type][0]+' verkaufen · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||o.type==='buffer'&&rackLoad(s,o)>0))
+      button(sale+' · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||o.type==='buffer'&&rackLoad(s,o)>0))
 }
 
 function panelText(id,s,win) {

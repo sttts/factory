@@ -80,6 +80,39 @@ def check_trade_labels(page):
         assert js('serialize(state)') == saved
 
 
+def check_research_and_sale(page):
+    # Render the actual controls. Matching a translated word alone can leave a German argument behind.
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        state=startShift(state.identity,0,112350)
+        if(!addBuilding(state,footprint('bench',9,7,0))) throw Error('Missing packing table')
+        observeReserve(state,true)
+        selected=state.objects.find(o=>o.type==='bench')
+        openPanel('object')
+        openPanel('lab')
+    }""")
+    saved = js('serialize(state)')
+    lab = page.locator('#win-lab')
+    tree = page.locator('#win-labTree')
+    back = tree.locator('[data-action="labView:list"]')
+    for code, tag, *_ in locales:
+        browser_language(page, tag)
+        heading = lab.locator('.lab-section').nth(1).text_content()
+        sale = page.locator('[data-action=reviewSale]').text_content().split(' · ')[0]
+        lab.locator('[data-action="labView:tree"]').click()
+        controls = [heading, back.text_content(), tree.locator('.lab-legend b').nth(1).text_content(),
+                    tree.locator('[data-action="labZoom:all"]').get_attribute('aria-label'), sale]
+        back.click()
+        expected = js("""()=>[tr('Weitere Themen'),'‹ '+tr('Projektliste'),tr('Voraussetzung'),
+            tr('Alles zeigen'),tr('{0} verkaufen').replace('{0}',tr('Packtisch'))]""")
+        assert controls == expected, (code, controls, expected)
+        if code != 'de':
+            for word in ('Weitere Themen', 'Projektliste', 'Voraussetzung', 'Alles', 'verkaufen'):
+                assert all(word not in label for label in controls), (code, word, controls)
+        assert js('serialize(state)') == saved
+
+
 def run(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1366, 'height': 768}, locale='fr-CA')
@@ -171,6 +204,7 @@ def run(engine):
         page.locator('#win-production [data-action=close]').click()
         page.locator('#planToggle').click()
         check_trade_labels(page)
+        check_research_and_sale(page)
         assert not errors, errors[:2]
         print(engine.name, 'all languages OK')
 
