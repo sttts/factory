@@ -69,6 +69,11 @@ function lessonProgress(s,key) {
     case 'cover':return workshopCover(s).count/3
     case 'doubleOutput':return workshopOutput(s).count/workshopTarget
     case 'invention':return s.research?researchProgress(s):0
+    case 'expansion': {
+      const q=expansionQuote(s)
+      return q?Math.max(0,s.money/q.required):0
+    }
+    case 'parallel':return parallelProgress(s)/2
     case 'paidDuo':return paidDuoProgress(s)/2
     case 'capital':return earnedWealth(s)/1000
     case 'siteProfit':return (siteProgress(s)?.months.length||0)/3
@@ -120,8 +125,8 @@ const goalStories={
   capital:['cash','Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.'],
   buffer:['pack','Halte genug Teile bereit, damit der Packtisch seltener wartet.'],
   invention:['office','Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.'],
-  series:['stock','Verkaufe ein anderes Produkt als dein Gründungsprodukt. Die erste bezahlte Lieferung mit Gewinn zählt.'],
-  parallel:['line','Plane deine zweite Fertigungslinie kostenlos.'],
+  expansion:['cash','Spare für den Bau, das erste Los und die Rücklage für beide Linien.'],
+  parallel:['line','Verpacke auf der zweiten Linie das erste Stück eines anderen Produkts.'],
   paidDuo:['pack','Zwei verschiedene Produkte gleichzeitig fertigen und beide mit Gewinn bezahlt bekommen.'],
   secondSite:['land','Vergleiche Neubau und Übernahme und sichere die Rücklage für beide Werke.'],
   siteDelivery:['delivery','Liefere an einen Kunden oder verarbeite die Ware im Stammwerk.'],
@@ -188,7 +193,7 @@ function sameProposal(target,now) {
 function careerProgress(s,goal) {
   const {key,score,funding}=goal
   if(goal.missing) return ''
-  if(funding&&s.money<funding.required) return meter(100*s.money/funding.required)+
+  if(funding&&!funding.line?.issue&&s.money<funding.required) return meter(100*s.money/funding.required)+
     row('Fehlbetrag',unitMark(funding.required-s.money))
   if(key==='reserve') return meter(100*reserveStatus(s).days/(3*MONTH))
   if(key==='capital') return meter(earnedWealth(s)/10)
@@ -235,7 +240,7 @@ function careerRemark(s,goal,step) {
     paidStreak:step==='review'&&workshopInvoice(s)?'„Für »bezahlt« habe ich einen Stempel, Chef. Den Haken gibt’s nur bei positivem Cashflow.“':
       '„Drei Rechnungen, Chef. Wenn nach allen Kosten Geld übrig ist, rahme ich den Kontoauszug ein.“',
     invention:'„Wenn alle es schon wissen, ist es für unsere Patentabteilung ein bisschen spät.“',
-    series:'„Das zweite Produkt ist erst dann ein Erfolg, wenn jemand dafür bezahlt. Möglichst jemand von außerhalb.“',
+    expansion:'„Ich habe das Geld schon mal auf dem Papier ausgegeben. Da lässt es sich leichter zurückholen.“',
     capital:'„Die erste Tausend wollten Sie selbst verdienen. Die Bank habe ich wieder ausgeladen.“'
   }
   if(floor) {

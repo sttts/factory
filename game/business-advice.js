@@ -245,9 +245,10 @@ function investmentCalls(s,add,committed) {
   }
   const lines=productiveLines(s)
   if(!s.remodel&&s.lastBill&&lines&&s.lines.length===lines-1&&
-    ((!goal||goal==='parallel')&&lines===1||goal==='third'&&lines===2)) {
-    const q=parallelBudget(s,target?.key==='parallel'||target?.key==='third'?target.product:s.product)
-    if(parallelReady(s,q)) {
+    ((!goal||goal==='parallel'||goal==='expansion')&&lines===1||goal==='third'&&lines===2)) {
+    const growth=target?.key==='parallel'||target?.key==='expansion'
+    const q=growth?expansionQuote(s):lines===1?expansionBudget(s,s.product):parallelBudget(s,target?.product)
+    if(q&&parallelReady(s,q)) {
       add('expansion','parallel.'+lines,46,'proud',{parallel:q,cost:q.cost})
     }
   }

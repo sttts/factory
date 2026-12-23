@@ -78,12 +78,11 @@ function careerOptions(s) {
       case 'cover':case 'doubleOutput':
         option.score=requirementValue(s,key)
         break
-      case 'series':
-        option.id=nextSeriesGoal(s)?.id
-        if(option.id==null) continue
+      case 'expansion':case 'parallel':
+        option.score=requirementValue(s,key)
         break
       case 'paidDuo':
-        if(!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) continue
+        if(!lessonSatisfied(s,'parallel')) continue
         option.score=requirementValue(s,key)
         break
       case 'buffer': {
@@ -200,7 +199,7 @@ function careerSuggestions(s,choices,selected) {
     if(key==='modernize'&&(!careerDone(s,'reserve')||modernizationPlan(s).cost>careerFunds(s))) continue
     if(key==='cover'&&!careerDone(s,'modernize')||key==='doubleOutput'&&!careerDone(s,'cover')) continue
     if(key==='invention'&&!s.research&&(!careerDone(s,'reserve')||option.tech!==workshopResearch(s,careerFunds(s)))) continue
-    if(key==='parallel'&&!careerDone(s,'series')||key==='capital'&&!careerDone(s,'paidDuo')) continue
+    if(key==='parallel'&&!lessonSatisfied(s,'expansion')||key==='capital'&&!careerDone(s,'paidDuo')) continue
     alternatives.set(key,goalCaption(option))
     if(alternatives.size===2) break
   }
@@ -453,7 +452,7 @@ function certificateDetail(s,e,scope='album') {
   let detail='',story=''
   if(c) detail=chapterGoals(c,e).map(k=>{
     const proof=k==='capital'?e:s.achievements[k]
-    const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):careerDone(s,k)?'✓':'—'
+    const value=lessonWaived(s,k)?requirementValue(s,k):proof?dateAt(proof.month):lessonSatisfied(s,k)?'✓':'—'
     return row(guideTitles[k]||albumTitles[k],value)
   }).join('')
   if(e.key==='buffer') detail=packingBufferPicture(s,e)
@@ -485,6 +484,8 @@ function certificateDetail(s,e,scope='album') {
   if(e.key==='reserve') {
     if(e.since!=null) detail+=row('Beginn',shipmentStamp(Math.floor(e.since)))
     detail+=row('Eigene Kasse',unitMark(e.amount))+row('Betriebsreserve',unitMark(e.required))
+  } else if(e.key==='expansion') {
+    detail+=row('Kasse',bankMark(e.amount))+row('Benötigtes Kapital',bankMark(e.required))
   } else if(e.key==='chapter3'&&e.halfYear!=null) {
     detail+=row('Selbst erwirtschaftet',unitMark(e.amount))+row('Gewinn · 6 Monate',profitLabel(e.halfYear))
   } else if(e.amount!=null) detail+=row(e.customer||albumTitles[e.key],unitMark(e.amount))
@@ -540,7 +541,8 @@ function requirementValue(s,key) {
     case 'paidDuo':return paidDuoProgress(s)+' / 2'
     case 'siteProfit':case 'managedPair':return siteScore(s,key)
     case 'marketLead':return marketLeadScore(s)
-    case 'parallel':return Math.min(2,productiveLines(s))+' / 2'
+    case 'expansion':return expansionScore(s)
+    case 'parallel':return parallelProgress(s)+' / 2'
     case 'magnate':return magnateScore(s)
     default:return '0 / 1'
   }
