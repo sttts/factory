@@ -124,7 +124,12 @@ function expansionReserve(s,payment,launch,orders,recurring) {
 // The proposed cell takes the next lot after all signed commitments, including on the other lines.
 function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product,cell=plannedLine(s,product),lot=automaticOrder(s,product)) {
   const {projected,line}=cell
-  const {committed,plan}=purchaseBudget(projected,{...lot,routeLine:line?.id})
+  const bid={...lot,routeLine:line?.id}
+
+  // The order book also schedules future releases. A profitable lot must not delay a standing delivery.
+  const standing=s.runout?.standing||s.job?.standing||s.orderQueue.some(o=>o.standing)||
+    Object.values(s.network.clients).some(c=>c.contract)
+  const {committed,plan=orderPlan(projected,bid)}=purchaseBudget(projected,standing?undefined:bid)
   const firstLot=openingInputs(s,product,plan)
 
   // The quoted income already includes any penalty. Only the new hires are missing from payroll.
