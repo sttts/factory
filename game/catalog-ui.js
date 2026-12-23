@@ -201,7 +201,7 @@ function catalogShelf(s,v,items) {
   const page=(d,sign,title)=>items.length<=slice.length?'':'<button data-action="catalogPage:'+d+'" aria-label="'+title+'">'+sign+'</button>'
   const status=catalogStatus(s,catalogId)
   const tag=status==='ready'?'✓ <span>Serienreif</span>':status==='later'?'Ab '+researchYear(s,productTech(catalogId)):'Forschung fehlt'
-  return head+'<div class="catalog-count"><button data-action="catalogList" aria-expanded="'+!!v.list+'">'+label+(v.list?' ▴':' ▾')+'</button>'+
+  return head+'<div class="catalog-count"><button data-action="catalogList" aria-expanded="'+!!v.list+'">'+label+'</button>'+
     '<span>'+range+'</span></div>'+results+
     '<div class="models">'+page(-1,'‹','Vorige Produkte')+icons.join('')+page(1,'›','Weitere Produkte')+'</div>'+
     '<div class="catalog-product"><b>'+products[catalogId].name+'</b><small class="'+status+'">'+tag+'</small></div>'

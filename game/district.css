@@ -191,7 +191,11 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 #win-catalog :is(.catalog-count,.catalog-raw,.catalog-sheet .row) button {
   background:none;border:none;box-shadow:none;padding:2px 0;color:#09566c;min-height:26px;font-size:14px;text-decoration:underline;text-underline-offset:2px
 }
-#win-catalog .catalog-count button {display:block;text-decoration:none}
+#win-catalog .catalog-count button[aria-expanded] {display:block;color:#167742;text-decoration:none}
+#win-catalog .catalog-count button::before {
+  content:"";display:inline-block;margin-right:6px;border-block:6px solid transparent;border-left:10px solid;vertical-align:-1px
+}
+#win-catalog .catalog-count button[aria-expanded=true]::before {transform:rotate(90deg)}
 #win-catalog .catalog-count button:hover {text-decoration:underline}
 #win-catalog .catalog-results:not(:empty) {margin:0 0 5px;border-radius:5px}
 .catalog-results:not(:empty)+.models {display:none}
