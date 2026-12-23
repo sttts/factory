@@ -155,6 +155,19 @@ function mainWins(s) {
   return last>0?1+Number(prior>0):0
 }
 
+// Quote both sales against the same line. Keep the contract if both require the same capital.
+function expansionOffer(s,product,quote,allowSpot=true) {
+  let budget=quote(automaticOrder(s,product))
+  const market=marketShare(s,product)
+  const spotDemand=market.outside>0||!market.total
+  if(allowSpot&&spotDemand&&!budget.lot.spot) {
+    const spot=quote(marketLot(s,product))
+    if(!spot.issue&&(budget.issue||spot.required<budget.required)) budget=spot
+  }
+  const demand=!budget.lot.spot||spotDemand
+  return {...budget,demand,issue:budget.issue||(demand?'':'Nachfrage')}
+}
+
 function parallelBudget(s,product=s.product,review,allowSpot=false) {
   const cell=plannedLine(s,product,review)
   const crew=cell.crew||nextLineCrew(s,null,product)
@@ -166,16 +179,7 @@ function parallelBudget(s,product=s.product,review,allowSpot=false) {
   const limit=staffLimit(projected),room=limit-s.workers.length>=vacancies
   const land=!room&&limit<2000?plotPrice(projected):0
   const quote=lot=>parallelReserve(s,cost+land,wages,energy,product,cell,lot)
-  let budget=quote()
-
-  // Never budget a late or loss-making contract when an ordinary cash sale would work.
-  if(allowSpot&&budget.issue&&!budget.lot.spot&&cell.line) {
-    const spot=quote(marketLot(s,product))
-    if(!spot.issue) budget=spot
-  }
-  const market=marketShare(s,product)
-  const demand=!budget.lot.spot||market.outside>0||!market.total
-  if(!demand) budget.issue||='Nachfrage'
+  const {demand,...budget}=expansionOffer(s,product,quote,allowSpot&&!!cell.line)
   if(!room&&!land) budget.issue||='Personal fehlt'
   const proof=expansionProof(s,demand)
   return {product,type:parallelTool(s,product),cost,equipment:cost,reuse,reuseMachine,
