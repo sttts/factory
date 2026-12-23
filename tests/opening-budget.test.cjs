@@ -123,19 +123,24 @@ test('each founding industry quotes its own project and only missing equipment',
   assert.deepEqual([...result],[1,95,true,15,0,true,10,85,true,17,0,true])
 })
 
-test('a concurrent line reserves its own first lot and three months of extra wages without a sale',()=>{
+test('a second line protects six months of staff costs as well as signed bills and its first lot',()=>{
   const results=guide(`
     const s=startShift()
+    Object.assign(s.contracts[0],{qty:24,due:9})
     const minimum=parallelReserve(s,230,6)
     const staffedMinimum=parallelReserve(s,230,0)
     s.liabilities=300
+    const invoices=parallelReserve(s,230,6)
+
+    // Once even base payroll exceeds the floor, another hire costs six monthly payslips.
+    s.workers[0].wage=70
     const before=serialize(s)
     const staffed=parallelReserve(s,230,0)
     const newCrew=parallelReserve(s,230,6)
     const cheaper=parallelReserve(s,160,6)
     ;[newCrew.lot.product,newCrew.firstLot>0,newCrew.due-s.month,bankAmount(staffed.minimum-newCrew.minimum),
       bankAmount(cheaper.minimum-newCrew.minimum),before===serialize(s),
-      minimum.required===staffedMinimum.required,bankAmount(newCrew.required-minimum.required)]
+      minimum.required===staffedMinimum.required,bankAmount(invoices.required-minimum.required),newCrew.bills]
   `)
-  assert.deepEqual([...results],[0,true,3,18,70,true,true,84])
+  assert.deepEqual([...results],[0,true,6,36,70,true,true,300,570])
 })

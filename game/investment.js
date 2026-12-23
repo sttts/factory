@@ -18,7 +18,7 @@ function openingInputs(s,id,{buy,vendor,inputs}) {
 }
 
 // Allocate paid stock only once. Side lines use their own tools and gate but share the shelves.
-function purchaseBudget(s,lot,proposed=s) {
+function purchaseBudget(s,lot) {
   const slot=orderSlot(s)
 
   // Freight is paid at pickup, even when the last unit is already boxed.
@@ -40,7 +40,7 @@ function purchaseBudget(s,lot,proposed=s) {
     slot.stock[id]=Math.max(0,available-raw)
     total+=openingInputs(s,id,{buy:Math.max(0,raw-available),inputs})
   }
-  return {committed:bankAmount(total),plan:lot&&scheduleLot(proposed,lot,slot)}
+  return {committed:bankAmount(total),plan:lot&&scheduleLot(s,lot,slot)}
 }
 
 // A routine order still needs to cover its inputs and next payroll before collection.
@@ -75,40 +75,69 @@ function investmentReserve(s,{committed,recurring}={}) {
   return bankAmount(s.debt+reserveCalendar(s,committed,recurring).limit)
 }
 
-// Use the proposed floor plan for the operator's trips, including retained tools and their wear.
-function plannedLine(s,product) {
-  const q=parallelPlan(s,product)
-  const draft=q.plan.draft
-  const line=q.lines[0]
-  if(!line) return {projected:s}
-
-  // Budget the first purchase with its lead time, even when the owner will order manually.
-  const projected={...draft,money:s.money,autoBuy:true,messages:[],workers:s.workers.map(w=>({...w})),
-    lines:[...s.lines.map(l=>({...l})),line]}
-  holdLine(line,s.time+q.duration)
-  if(q.access) assignWorkplaces(projected,q)
-
-  // The regular shift assigns workers to upstream shops before staffing the new line.
-  roster(projected,mapOf(projected))
-  return {projected,line}
+// The first expansion protects the original trade. Further lines use the ordinary investment reserve.
+const expansionMinimum=500
+const expansionMonths=6
+function expansionBase(s) {
+  return bankAmount(expansionMinimum+s.debt+(s.liabilities||0)+s.taxesDue)
 }
 
-// Give the new line three months without a sale. Its own first lot comes after signed commitments.
-function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product,cell=plannedLine(s,product)) {
-  const lot=automaticOrder(s,product)
+// Quote the actual draft even if the owner is still saving. The ordinary confirmation still checks cash.
+function plannedLine(s,product,q=parallelPlan({...s,money:Infinity},product)) {
+  const draft=q.plan.draft
+  if(q.issue==='Zu wenig Geld') q=reviewRemodel({...q.plan,base:{...s,money:Infinity}})
+  if(q.issue||!q.lines.length) return {projected:s,issue:q.issue||'Nicht verfügbar'}
+
+  // A planner visit can resume this very draft. Keep all workplace and shift assignments on copies.
+  const projected={...newRemodel(draft).draft,autoBuy:true,messages:[],workers:s.workers.map(w=>({...w})),
+    lines:draft.lines.map(l=>({...l}))}
+  const line=projected.lines.find(l=>l.id===q.lines[0].id)
+  line.product=product
+  holdLine(line,s.time+q.duration)
+  assignWorkplaces(projected,q)
+  roster(projected,mapOf(projected))
+
+  // Price a fully staffed shift, preserving the actual vacancies for the hiring decision.
+  const crew=line.crew.slice()
+  const hiring=lineHiring(s,crew)
+  for(const [job,letter] of hiring.candidates) {
+    const i=lineJobs.indexOf(job)
+    const serial=letter?.serial??s.serial+i
+    projected.workers.push({job,serial,trait:letter?.trait,assignment:{lines:[line.id]},wage:0,post:-1})
+    line.crew[i]=serial
+  }
+  return {projected,line,crew,hiring,cost:q.cost,
+    reuse:!q.added.includes(lineBench(draft,line.id)),reuseMachine:!q.added.includes(lineMachine(draft,line.id))}
+}
+
+// Keep signed purchases and outstanding invoices available on top of the protected operating balance.
+function expansionReserve(s,payment,launch,orders,recurring) {
+  const due=Math.max(s.month+expansionMonths,payment??0)
+  const {breakdown}=fundedRunway(s,due,orders+launch,recurring)
+  const invoices=(s.liabilities||0)+s.taxesDue
+  const committed=bankAmount(orders+invoices)
+  const bills=bankAmount(Object.values(breakdown).reduce((sum,n)=>sum+n,0)-invoices)
+  const reserve=bankAmount(s.debt+committed+Math.max(expansionMinimum,bills))
+  return {due,months:due-s.month,bills,committed,debt:s.debt,reserve}
+}
+
+// The proposed cell takes the next lot after all signed commitments, including on the other lines.
+function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product,cell=plannedLine(s,product),lot=automaticOrder(s,product)) {
   const {projected,line}=cell
-  const {committed,plan}=purchaseBudget(s,{...lot,routeLine:line?.id},projected)
+  const {committed,plan}=purchaseBudget(projected,{...lot,routeLine:line?.id})
   const firstLot=openingInputs(s,product,plan)
 
   // The quoted income already includes any penalty. Only the new hires are missing from payroll.
   const {transport,upkeep,months,net}=orderCost(projected,lot,plan)
   const profit=line&&plan.track===line.id?bankAmount(net-months*monthlyWages/(projected.lines.length+1)):0
-
-  // Do not pay for equipment with expected receipts or an unused credit line.
-  const spending=cost+firstLot+transport+upkeep
-  const due=s.month+reserveMonths
-  const required=bankAmount(spending+investmentReserve(s,{committed,recurring:monthlyWages+extraEnergy}))
-  return {lot,plan,firstLot,committed,profit,minimum:bankAmount(s.money-required),due,required}
+  const other=bankAmount(transport+upkeep)
+  const launch=bankAmount(cost+firstLot+other)
+  const recurring=monthlyWages+extraEnergy
+  const protection=s.lines.length?{committed,due:s.month+reserveMonths,months:reserveMonths,
+    reserve:investmentReserve(s,{committed,recurring})}:expansionReserve(s,line&&plan.payment,launch,committed,recurring)
+  const required=bankAmount(launch+protection.reserve)
+  const issue=cell.issue||salesIssue({plan,net:profit})
+  return {lot,plan,firstLot,other,launch,profit,minimum:bankAmount(s.money-required),required,issue,...protection}
 }
 
 // Match each letter once. An unmatched vacancy uses the plant average.
@@ -121,22 +150,76 @@ function lineHiring(s,crew) {
   return {wages,candidates,staff:lineJobs.length-roles.length}
 }
 
-function parallelBudget(s,product=s.product) {
-  const {type,machine,bench,cost}=parallelEquipment(s,product)
-  const cell=plannedLine(s,product)
-  const crew=cell.line?.crew||nextLineCrew(s,null,product)
-  const {staff,wages}=lineHiring(s,crew)
-  const vacancies=lineJobs.length-staff
-  const energy=machine?0:costOfEnergy({...s,objects:[...s.objects,{type}]})-costOfEnergy(s)
+function mainWins(s) {
   const [last,prior]=s.mainMargins||[]
-  const wins=last>0?1+Number(prior>0):0
-  const limit=staffLimit(s),room=limit-s.workers.length>=vacancies
-  const land=!room&&limit<2000?plotPrice(s):0
-  const budget=parallelReserve(s,cost+land,wages,energy,product,cell)
-  const market=marketShare(s,budget.lot.product)
+  return last>0?1+Number(prior>0):0
+}
+
+function parallelBudget(s,product=s.product,review,allowSpot=false) {
+  const cell=plannedLine(s,product,review)
+  const crew=cell.crew||nextLineCrew(s,null,product)
+  const {staff,wages}=cell.hiring||lineHiring(s,crew)
+  const vacancies=lineJobs.length-staff
+  const {projected,reuse=false,reuseMachine=false}=cell
+  const cost=cell.cost??parallelEquipment(s,product).cost
+  const energy=costOfEnergy(projected)-costOfEnergy(s)
+  const limit=staffLimit(projected),room=limit-s.workers.length>=vacancies
+  const land=!room&&limit<2000?plotPrice(projected):0
+  const quote=lot=>parallelReserve(s,cost+land,wages,energy,product,cell,lot)
+  let budget=quote()
+
+  // Never budget a late or loss-making contract when an ordinary cash sale would work.
+  if(allowSpot&&budget.issue&&!budget.lot.spot&&cell.line) {
+    const spot=quote(marketLot(s,product))
+    if(!spot.issue) budget=spot
+  }
+  const market=marketShare(s,product)
   const demand=!budget.lot.spot||market.outside>0||!market.total
+  if(!demand) budget.issue||='Nachfrage'
+  if(!room&&!land) budget.issue||='Personal fehlt'
   const proof=expansionProof(s,demand)
-  return {type,cost,reuse:!!bench,reuseMachine:!!machine,crew,staff,wages,wins,room,land,proof,...budget}
+  return {product,type:parallelTool(s,product),cost,equipment:cost,reuse,reuseMachine,
+    crew,staff,wages,energy,wins:mainWins(s),room,land,proof,...budget}
+}
+
+function expansionBudget(s,product,review) {
+  return parallelBudget(s,product,review,true)
+}
+function expansionOptions(s) {
+  const current=s.job?.product??s.product
+  return s.skills.filter(id=>id!==current&&lineSupports({type:parallelTool(s,id)},id))
+}
+
+// Even a free set of parts cannot replace a required blank. Ignore replaceable stock for this lower bound.
+function expansionFloor(s,id) {
+  const {cost}=parallelEquipment(s,id)
+  if(!productionRecipe(id).inputs.some(input=>input.type==='blank')) return cost
+  const qty=Math.min(automaticOrder(s,id).qty,marketLot(s,id).qty)
+  const buy=Math.max(0,qty-paidBlanks(s,id).available)
+  return cost+Math.min(...vendors.map((_,i)=>blankCost(s,id,buy,100,i)))
+}
+
+// A family shares one physical layout, but product assignments, inputs and sales are quoted separately.
+function expansionPreview(s) {
+  if(s.lines.length) return {quote:null,fallback:null}
+  const plans=new Map()
+  let quote=null,fallback=null
+  const base=expansionBase(s)
+  for(const id of expansionOptions(s)) {
+    // Don't run the floor planner for a design which cannot possibly improve the current offer.
+    if(quote&&bankAmount(base+expansionFloor(s,id))>=quote.required) continue
+    const type=parallelTool(s,id)
+    if(!plans.has(type)) plans.set(type,parallelPlan({...s,money:Infinity},id))
+    const budget=expansionBudget(s,id,plans.get(type))
+    if(!budget.issue) {
+      if(!quote||budget.required<quote.required) quote=budget
+    } else if(!fallback||budget.profit>fallback.profit) fallback=budget
+  }
+  return {quote,fallback}
+}
+
+function expansionQuote(s) {
+  return expansionPreview(s).quote
 }
 
 // Physical expansion stays optional. Only recommend extra capacity against real sales.
@@ -148,7 +231,8 @@ function expansionProof(s,demand) {
   if(!(tradingWindow(s,6,'profit')>0)) return 'stable'
 }
 
-function parallelReady(s,q=parallelBudget(s)) {
+function parallelReady(s,q=s.lines.length?parallelBudget(s):expansionBudget(s,s.product)) {
+  if(!q||!s.lines.length&&q.issue) return false
   return !q.proof&&q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
     !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s,q.lot.product).issue
 }
