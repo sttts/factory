@@ -1,6 +1,6 @@
 'use strict'
 
-let selectedLot=0,branchProduct=0
+let selectedLot=0,branchProduct=null
 
 function landLink(s) {
   const a=s.network.auction
@@ -13,7 +13,7 @@ function showLot(id) {
   const page=survey?null:atlasPage(id||undefined)
   const list=$('#win-land .content')
   if(survey&&!selectedLot&&id) toolView.lots={top:list.scrollTop,position:cameraPosition()}
-  if(!survey||id!==selectedLot) branchProduct=state.product
+  if(!survey||id!==selectedLot) branchProduct=null
   selectedLot=id
   if(!survey) {
     openTool('land')
@@ -47,13 +47,16 @@ function auctionPanel(s,a) {
 }
 function branchPlan(s,lot) {
   const list=branchProducts(s)
-  const id=list.includes(branchProduct)?branchProduct:list[0]
+  const id=list.length===1?list[0]:list.includes(branchProduct)?branchProduct:null
+  const choices='<b>Produkt wählen</b><div class="branchChoices">'+group(...list.map(i=>
+    button(sampleImage(i,false)+'<span>'+products[i].name+'</span>','lotProduct:'+i,i===id)))+'</div>'
+  if(id===null) return choices+link('Forschung','lab')
   const site=branchSpec(lot.id,id)
   const margin=s.prices[id]-s.materials[id]-plantUnitFee(id)
-  return '<b>Produkt wählen</b><div class="branchChoices">'+group(...list.map(i=>
-    button(sampleImage(i,false)+'<span>'+products[i].name+'</span>','lotProduct:'+i,i===id)))+'</div>'+
+  return choices+
     row('Monatliche Kapazität',site.lot+' Stück')+row('Marge je Stück',unitMark(margin))+
     row('Fixkosten',mark(site.fee)+' / Monat')+row('Eröffnung',dateAt(s.month+mayorMood(s).build))+
+    siteFunding(s,branchBudget(s,site))+
     group(button('Werk bauen · '+mark(site.base),'buildBranch:'+id,s.money<site.base),link('Forschung','lab'))+
     paragraph('Die Halle wird für ein Produkt eingerichtet. Schiffbau braucht einen Hafen.')
 }

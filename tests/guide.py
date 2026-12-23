@@ -278,7 +278,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     js("checkChapters(state);updateUI(true)")
     goal.click()
     assert goal.get_attribute('data-goal') == 'siteDelivery'
-    assert panel.locator('[data-action="manageSite:1"]:visible').is_visible()
+    assert panel.locator('[data-action="visitDirector:1"]:visible').is_visible()
     panel.locator('[data-fold=guide-stages] > summary').click()
     assert '1 / 7' in panel.inner_text()
 

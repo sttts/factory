@@ -1119,7 +1119,9 @@ function networkAction(s,command,arg,win) {
       if(tool) tool.paused=!tool.paused
       break
     }
-    case 'visit':case 'stakeAt': {
+    case 'visit':case 'stakeAt':case 'visitDirector':case 'visitSales': {
+      const target=plantAt(s,i)
+      if(!target||((command==='visitDirector'||command==='visitSales')&&!target.owned)) break
       const page=atlasPage(i)
       switchWorks(s,i)
 
@@ -1128,6 +1130,8 @@ function networkAction(s,command,arg,win) {
       visitSite(i)
       atlasDestination(page)
       if(command==='stakeAt') $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
+      else if(command==='visitDirector') revealGoalControl($('#win-plant'),'managePlant:'+(target.director?'off':'on'))
+      else if(command==='visitSales') revealGoalControl($('#win-plant'),'wholesale')
       else if(win.dataset.kind==='groupDesk') $('#win-plant .bid')?.scrollIntoView({block:'start'})
       break
     }

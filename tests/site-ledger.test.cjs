@@ -344,3 +344,100 @@ test('the plant visit shows the last complete booked month even after a later op
   `,['career-ui'])
   assert.deepEqual([...results],[true,true,false,true,'-30.48,29.04'])
 })
+
+test('the site estimate compares feasible complete budgets without choosing a product',()=>{
+  const results=model(`
+    const examples=[]
+    for(const founder of [0,1,9,16]) {
+      let s=startShift(null,founder,112350)
+      s.skills=[...new Set([...s.skills,0,1,9,16])]
+      s.money=10000
+      const before=serialize(s)
+      const build=sitePlans(s).build
+      const expected=branchProducts(s).map(id=>{
+        const site=branchSpec(build.site.id,id)
+        const {monthly,startup}=siteStartup(s,site)
+        return bankAmount(build.price+site.base+startup+investmentReserve(s,{recurring:monthly}))
+      })
+      if(serialize(s)!==before) throw Error('A preview changed the company')
+      if(build.site.product!=null) throw Error('A preview chose a product')
+      if(build.required!==Math.min(...expected)) throw Error('Incomplete budget')
+      s.skills.reverse()
+      if(sitePlans(s).build.required!==build.required) throw Error('Recipe order changed the budget')
+      bidForLand(s,build.site.id)
+      const owned=sitePlans(s).build
+      if(owned.price||owned.site.product!=null) throw Error('Bare land is not a factory')
+      const other=founder===9?16:9
+      const cost=branchSpec(owned.site.id,other).base
+      const cash=s.money
+      buildBranch(s,owned.site.id,other)
+      s=deserialize(serialize(s))
+      const q=sitePlans(s).build
+      examples.push([q.site.product,q.price,q.works,q.cost===q.startup,s.money===cash-cost,!!q.opening])
+    }
+    examples
+  `,['site-lessons'])
+  assert.deepEqual(Array.from(results,r=>[...r]),[9,9,16,9].map(p=>[p,0,0,true,true,true]))
+})
+
+test('the supply suggestion needs an actual shortage and leaves manual transfers available',()=>{
+  const result=model(`
+    const trial=(id,mode)=>{
+      const s=startShift(null,id,112350),p=plantAt(s,1)
+      s.money=5000
+      tradeShares(s,p,51)
+      s.skills.push(0)
+      s.purchase=null
+      s.stock[0]=mode==='stock'?200:0
+      if(mode==='incoming') s.purchase={product:0,qty:200,arrives:100,vendor:0}
+      if(mode==='idle') s.job=null
+      return [groupSupply(s,p)?.to,siteHomeRoute(s,p)?.to]
+    }
+    ;[trial(9),trial(0),trial(0,'stock'),trial(0,'incoming'),trial(0,'idle')]
+  `,['site-lessons'])
+  assert.deepEqual(Array.from(result,r=>[...r]),[[0,undefined],[0,0],[0,undefined],[0,undefined],[0,undefined]])
+})
+
+test('actual construction quotes cover every available product and respect the reserve to the cent',()=>{
+  const results=model(`
+    const s=startShift()
+    s.skills=products.map((p,i)=>i)
+    s.debt=100
+    s.liabilities=350
+    const eligible=branchProducts(s)
+    for(const id of eligible) {
+      const site=branchSpec(105,id),q=branchBudget(s,site)
+      const {startup,monthly}=siteStartup(s,site)
+      const cash=bankAmount(site.base+startup+investmentReserve(s,{recurring:monthly}))
+      s.money=bankAmount(cash-.01)
+      if(branchBudget(s,site).gap!==-.01) throw Error('Missed shortfall for '+id)
+      s.money=cash
+      if(branchBudget(s,site).gap!==0) throw Error('Missed coverage for '+id)
+    }
+    ;[eligible.length,products.filter(p=>p.sector!=='sea').length]
+  `,['site-lessons'])
+  assert.ok(results[0]>0)
+  assert.equal(results[0],results[1])
+})
+
+test('the open auction uses the next payable bid, including an outbid owner',()=>{
+  const results=model(`
+    const s=startShift()
+    const {id}=activeLots(s)[0]
+    const auction=s.network.auction={id,leader:0,price:200}
+    const leading=sitePlans(s).build
+    auction.leader=3
+    const second=sitePlans(s).build
+    s.skills=[]
+    ;[leading.site.id===id,leading.price,second.price,bankAmount(second.required-leading.required),!!sitePlans(s).build]
+  `,['site-lessons'])
+  assert.deepEqual([...results],[true,200,210,10,false])
+})
+
+test('the next positive period needs one cent above break-even on the retained months',()=>{
+  const results=model(`
+    const next=(...values)=>nextSiteResult(values.map(net=>({net})))
+    ;[next(),next(5),next(-30.48,29.04),next(-46,10,26),next(34,12,-12)]
+  `,['site-lessons'])
+  assert.deepEqual([...results],[undefined,undefined,1.45,-35.99,.01])
+})

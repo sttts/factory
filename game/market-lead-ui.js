@@ -1,8 +1,8 @@
 'use strict'
 
 // A month switch changes the two bars only. The open month never gets a winner's check.
-function raceChoice(command,id,active,caption) {
-  return '<button data-action="'+command+':'+id+'" aria-pressed="'+(id===active)+'">'+caption+'</button>'
+function raceChoice(command,id,active,caption,disabled=false) {
+  return '<button data-action="'+command+':'+id+'" aria-pressed="'+(id===active)+'"'+(disabled?' disabled':'')+'>'+caption+'</button>'
 }
 function raceResult(s,entry) {
   if(!entry) return paragraph('Für diesen Monat fehlen Verkaufszahlen.')
