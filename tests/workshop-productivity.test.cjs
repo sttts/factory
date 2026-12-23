@@ -408,41 +408,61 @@ test('east-gate route advice follows measured waits and leaves the workshop unto
   ])
 })
 
-test('a route suggestion respects reserve, actual obstructions, measured backlogs and other layouts',()=>{
+test('all founders get the same east-gate draft for matching backlogs, subject to staffing, reserve and space',()=>{
   const rows=run(`
     const rows=[]
-    for(const layout of [0,1,2]) {
-      const s=startShift(null,1,112350)
+    for(const product of Object.keys(startingIndustries).map(Number)) for(const layout of [0,1,2]) {
+      const s=startShift(null,product,112350)
       arrangeWorkshop(s,layout)
       s.money=1000
       buildDoor(s,6)
       sharedBreaks(s,false)
       for(let i=0;i<1800;i++) tick(s,step/secondsPerDay,false)
-      const at=problemSecond(s.time)
-      const observe=(ready,pack,when=at)=>{
-        s.floorLog={at:when,buffers:{cart:{product:1,samples:ready},pack:{product:1,samples:pack}}}
+      const at=problemSecond(s.time),limit=bufferLimit(s,'cart'),full=[limit,limit]
+      const observe=(ready,pack,when=at,id=product)=>{
+        s.floorLog={at:when,buffers:{cart:{product:id,samples:ready},pack:{product:id,samples:pack}}}
         return !!workshopRoutePlan(s)
       }
       if(layout!==1) {
-        if(observe([6,6],[0,0])) throw Error('Changed another workshop')
+        if(observe(full,[0,0])) throw Error('Changed another workshop')
         continue
       }
-      rows.push(observe([6],[0]),observe([6,6],[0,1]),observe([6,6],[0,0],at-1),observe([6,6],[0,0]))
-      const allowed=()=>!!workshopRoutePlan(s)
+      const other=startingIndustries[product].next
+      if(observe([limit],[0])||observe(full,[0,1])||observe(full,[0,0],at-1)||observe(full,[0,0],at,other))
+        throw Error('Missing, stale or unrelated measurements '+product)
+      if(!observe(full,[0,0])) throw Error('Missed matching backlog '+product)
+      const {before,after,quote}=workshopRoutePlan(s)
+      rows.push([product,before.out,after.out,before.back,after.back,before.between,after.between,before.supply,after.supply,quote.cost])
+
+      // Recheck the live floor when the owner opens the draft.
+      const reject=reason=>{if(workshopRoutePlan(s)) throw Error(reason+' '+product)}
       s.money=investmentReserve(s)+12.99
-      rows.push(allowed())
+      reject('Short of reserve')
       s.money=bankAmount(s.money+.01)
-      rows.push(allowed())
+      if(!workshopRoutePlan(s)) throw Error('Fully funded '+product)
+      s.job.product=other
+      reject('Changed order')
+      s.job.product=product
+      const driver=regular(s,2)
+      driver.sick=30
+      reject('Absent driver')
+      delete driver.sick
       s.cart.stopped=true
-      rows.push(allowed())
+      reject('Blocked aisle')
       s.cart.stopped=false
       s.money=1000
+      if(!workshopRoutePlan(s)) throw Error('Cleared aisle '+product)
       if(!addBuilding(s,footprint('buffer',8,3,0))) throw Error('Buffer')
-      rows.push(allowed())
+      reject('Occupied destination')
     }
     rows
   `)
-  assert.deepEqual([...rows],[false,false,false,true,false,true,false,false])
+  assert.deepEqual(Array.from(rows,r=>[...r]),[
+    [0,4,2,6,4,2,2,160,60,13],
+    [1,4,2,4,2,0,0,180,60,13],
+    [9,4,2,4,2,0,0,180,60,13],
+    [16,4,2,4,2,0,0,180,60,13]
+  ])
 })
 
 test('east-gate plans keep active and unfinished conveyors within reach after the move and reload',()=>{

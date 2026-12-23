@@ -428,7 +428,7 @@ def play(browser, width, out):
     assert guide.is_visible() and js('serialize(state)') == before
 
     # A real cart backlog opens an editable draft. A path sale must be visible before committing.
-    for product in [0, 1]:
+    for product in js('Object.keys(startingIndustries).map(Number)'):
         js("""([paved,product])=>{
             panels.replaceChildren()
             const s=state=startShift(state.identity,product,112350)
@@ -439,7 +439,7 @@ def play(browser, width, out):
             sharedBreaks(s,false)
             buildDoor(s,6)
             if(paved) addBuilding(s,footprint('path',6,5,0))
-            for(let i=0;i<60*secondsPerDay/step;i++){
+            for(let i=0;i<workshopDays*secondsPerDay/step;i++){
                 tick(s,step/secondsPerDay)
                 if(i%60===0&&workshopRoutePlan(s)) break
             }
@@ -449,8 +449,9 @@ def play(browser, width, out):
         shortcut = guide.locator('[data-action="followGoal:shorterRoute"]')
         assert shortcut.is_visible() and '4 → 2' in guide.inner_text(), guide.inner_text()
         assert ('Ein Wegstück wird verkauft.' in guide.inner_text()) == touch, guide.inner_text()
-        snapshot('doubleOutput', 'shorter-route' if product else 'shorter-route-cans')
-        if product and width == 360:
+        snapshot('doubleOutput', f'shorter-route-{product}')
+        pickups = js('cartStops(state).length')
+        if width == 360:
             page.set_viewport_size({'width': 320, 'height': 655})
             for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
                 select_language(page, lang)
@@ -465,8 +466,7 @@ def play(browser, width, out):
         assert planner.is_visible() and js('floorPlan.result.moves.length===2')
         assert js('floorPlan.result.cost') == price and js('serialize(state)') == before
         if out:
-            kind = 'route-plan' if product else 'route-plan-cans'
-            page.screenshot(path=out / f'chapter2-{kind}-{width}.png')
+            page.screenshot(path=out / f'chapter2-route-plan-{product}-{width}.png')
         press(planner.locator('[data-edit=undo]'))
         assert js('floorPlan.result.moves.length===1')
         press(planner.locator('[data-edit=discard]'))
@@ -476,7 +476,7 @@ def play(browser, width, out):
         press(planner.locator('[data-edit=order]'))
         assert guide.is_visible() and not shortcut.count() and js('bankAmount(state.money)') == round(cash - price, 2)
         route = js('workshopWays(deserialize(serialize(state)))')
-        assert (route['out'], route['back'], route['between']) == ((2, 2, 0) if product else (2, 4, 2))
+        assert (route['out'], route['back'], route['between']) == ((2, 4, 2) if pickups == 2 else (2, 2, 0))
 
     # Reload an old lab goal after the final public release. The other lessons keep their own evidence.
     if width == 360:

@@ -69,17 +69,25 @@ The comparison uses all four industries, three layouts and seeds 112350, 48290 a
 
 The outcome is a chapter award **and** a solvent firm at month 60. The script keeps operating after the award. These are matched model runs with a scripted owner. The separate browser checks cover the actual decisions and navigation.
 
-| Industry | Before (efc5c48c) | Revised | Highest rolling counts in the unfinished workshops |
-| --- | ---: | ---: | --- |
-| Cans | 3/9 | 7/9 | 97 and 96 |
-| Toolboxes | 2/9 | 8/9 | 99 |
-| Sawn timber | 6/9 | 9/9 | — |
-| Fabric | 5/9 | 8/9 | 97 |
-| Total | 16/36 | 32/36 | All four at the east gate |
+| Industry | Baseline (efc5c48c) | Revised advice (de6fd0a4) | Route assessed for every founder | Highest rolling counts in unfinished workshops |
+| --- | ---: | ---: | ---: | --- |
+| Cans | 3/9 | 7/9 | 7/9 | 97 and 96 |
+| Toolboxes | 2/9 | 8/9 | 8/9 | 99 |
+| Sawn timber | 6/9 | 9/9 | 9/9 | — |
+| Fabric | 5/9 | 8/9 | 9/9 | — |
+| Total | 16/36 | 32/36 | 33/36 | All three at the east gate |
 
-Two baseline companies went bankrupt. All 36 survived the revised run. The median time to the first qualifying 90 days among successful starts fell from 54.3 to 33.2 months. The populations differ. One toolbox run regressed from 105 to 99 at the east gate (112350). With a longer horizon that workshop reached 100 in month 63. Fabric (48290) and cans (48290) crossed in month 62. Cans (15731) took until month 104. The game has no deadline for this goal.
+Two baseline companies went bankrupt. All 36 survived both revisions and completed the first five lessons. The median time to the first qualifying 90 days among successful starts was 54.3, 33.2 and 33.1 months respectively. The populations differ. One toolbox run regressed from 105 to 99 at the east gate (112350). With a longer horizon that workshop reached 100 in month 63. Cans (48290) crossed in month 62. Cans (15731) took until month 104. The game has no deadline for this goal.
 
-The general Production link still appeared in 5,382 of 6,724 checks (80.0%), compared with 10,397 of 12,807 (81.2%) before. In 701 of those 5,382 checks, the last month was already fast enough and the owner was advised to maintain that pace. The generic observation tip therefore remained in 4,681 checks (69.6%). Long waits contribute more checks than quick successes.
+All twelve east-gate workshops used the draft. Only the six sawmills and weaving mills at that gate changed results in the final comparison. Their peaks rose from 103/101/105 to 114/114/121 and from 104/97/105 to 114/120/114 respectively, in seed order. The last weaving mill reached 100 later despite its higher peak (month 58 instead of 55).
+
+The general Production link appeared in 4,559 of 5,796 checks (78.7%), down from 5,382 of 6,724 at de6fd0a4 and 10,397 of 12,807 at baseline. In 511 of the final 4,559 checks, the last month was already fast enough and the owner was advised to maintain that pace. The generic observation tip remained in 4,048 checks (69.8%). Long waits contribute more checks than quick successes.
+
+### Same backlog, same decision
+
+With the same full cart queue and empty packing table over two current readings, each founder can preview the two moves for 13 M on the unpaved east-gate floor. The return trip starts at the packing table and ends at the first required pickup. It shrinks from six tiles to four for two pickups and from four to two for one. The loaded trip shrinks from four to two in both cases. A missing driver, a blocked aisle, an occupied destination, stale observations or a reserve shortfall of 0.01 M rules out the proposal.
+
+The packaged game test in `tests/independence.py` waits for real congestion with seed 112350, staggered breaks and a second door. With an unpaved floor the first proposal appeared around days 12, 18, 67 and 67 in table order. It opens the ordinary editable plan. Discarding restores the original workshop, and confirmation with a paved tile credits its 2 M resale.
 
 ### Can workshops below target after five years
 

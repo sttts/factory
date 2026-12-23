@@ -242,9 +242,14 @@ function coverAdvice(s) {
     remark:'Ich kann die Pause gern mit der Maschine abstimmen. Bisher macht sie einfach mit.'}
 }
 
+// The founding machines can also run other recipes. Only this product earns the output lesson.
+function makingWorkshopProduct(s) {
+  return s.job?.product===s.product&&s.product===(s.foundingProduct??0)
+}
+
 // Use the diagnosis for this line only. A manually chosen pace setter is not proof of a bottleneck.
 function workshopLimit(s) {
-  if(!s.job||s.product!==(s.foundingProduct??0)) return {}
+  if(!makingWorkshopProduct(s)) return {}
   const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0))
   if(root) return {stage:root.stage,root}
   return {stage:monthlyPace(s)}
@@ -273,12 +278,13 @@ function workshopCartDelay(s) {
   return false
 }
 
-// The two moves were tested together in the east-gate can and toolbox workshops.
+// The same east-gate draft must shorten the routes for the actual pickup points of this recipe.
 function workshopRoutePlan(s,{stage,root}=workshopLimit(s)) {
-  if(!s.eastGate||![0,1].includes(s.product)||s.product!==(s.foundingProduct??0)||!s.job||s.lines.length||s.remodel||s.doorWork?.length||
-    careerDone(s,'doubleOutput')||s.incident||s.strike||s.runout||stage&&stage!=='cart'||
+  if(!s.eastGate||!makingWorkshopProduct(s)||s.lines.length||s.remodel||s.doorWork?.length||
+    careerDone(s,'doubleOutput')||s.lost||s.incident||s.strike||s.runout||stage&&stage!=='cart'||
     root&&!['busy','overload'].includes(root.kind)) return
   if(monthlyPace(s)!=='cart'&&!workshopCartDelay(s)) return
+  if(!lineDrivers(s).length) return
   const table=s.fittings[1],inbound=stockArea(s)
   if(table.x!==7||table.y!==6||table.rot||changedPlace(inbound,eastStockArea)||
     [table,inbound].some(o=>o.buildUntil>s.time||o.fitting)) return
@@ -370,7 +376,7 @@ function outputMonth(s) {
 }
 
 function outputInvestment(s,limit,recent=outputMonth(s)) {
-  if(!s.job||s.job.internal||s.product!==(s.foundingProduct??0)||s.job.product!==s.product||
+  if(!makingWorkshopProduct(s)||s.job.internal||
     s.runout||s.lost||s.incident||s.strike||s.remodel||s.research||s.fittingKeys?.length||
     recent.onPace||s.cart.stopped||s.lift.blocked||s.fumes>90||overheatedPress(s)||careerDone(s,'doubleOutput')) return
   limit??=workshopLimit(s)
@@ -385,10 +391,11 @@ function outputInvestment(s,limit,recent=outputMonth(s)) {
 function outputAdvice(s) {
   const {count,target}=workshopOutput(s)
   const product=s.foundingProduct??0
+  const active=makingWorkshopProduct(s)
   const limit=workshopLimit(s)
   const proposal=workshopRoutePlan(s,limit)
   const root=limit.root
-  const upgrade=!proposal&&s.product===product?bottleneckUpgrade(s,limit.stage,root):null
+  const upgrade=active&&!proposal?bottleneckUpgrade(s,limit.stage,root):null
   const recent=outputMonth(s)
   const next=!proposal&&!upgrade&&outputInvestment(s,limit,recent)
   const focus=upgrade?.machine||next?.machine
@@ -409,7 +416,7 @@ function outputAdvice(s) {
     '<div class="packing-route">'+stop('feed',press)+stop('cart',s.cart)+stop('pack',table)+'</div>'
   const issues=button('Engpässe',root?'problem:'+root.id:upgrade||!stage?'problemList':'deskCause:0/'+stage)
   const route='Prüfe den Weg von den Maschinen zum Packtisch.'
-  if(!s.job||s.product!==product) return {picture,tip:tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[product].name)),
+  if(!active) return {picture,tip:tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[product].name)),
     actions:[button('Auftrag auswählen','followGoal:compare')]}
   if(stage==='lift'||root&&!['busy','overload'].includes(root.kind)) {
     const fix=root&&remedyFor(s,root.reason)
