@@ -87,7 +87,9 @@ def play(engine, width, height):
         # Only missing shares have to be bought. An unavailable route cannot select an unrelated plan.
         start('secondSite', 'tradeShares(s,linkedPlant(s).p,20);s.skills=[]')
         assert guide.locator('[data-action="sitePlan:build"]').is_disabled()
-        assert '20 % → 51 %' in guide.locator('[data-step=secondSite]').inner_text()
+        stake = guide.locator('[data-step=secondSite] .row').filter(has_text='Beteiligung · sofort')
+        assert '20 % → 51 %' in stake.inner_text()
+        assert not guide.locator('[data-step=secondSite] > p').count()
         assert js('sitePlans(state).buy.price===stakeValue(sitePlans(state).buy.p,31)')
 
         # Opening Land commits no product. Even a purchased plot can still change its intended output.

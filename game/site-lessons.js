@@ -82,8 +82,7 @@ function secondSiteWidget(s,win,key) {
       group(inspect,link('Kassenbuch','account'))
   }
 
-  const details=p?row(site.name,siteOutput(site))+row('Beteiligung',holding(p)+' % → 51 %')+
-    paragraph('Mit der Mehrheit leitest du den laufenden Betrieb sofort.'):
+  const details=p?row(site.name,siteOutput(site))+row('Beteiligung · sofort',holding(p)+' % → 51 %'):
     row(site.name,'Bauzeit · '+mayorMood(s).build+' Monate')+paragraph('Das Produkt wählst du beim Bau. Der Preis ist ein Einstiegsbeispiel.')
   const income=gap<0?incomeStep(s):null
   return sitePicture(key,options+details+siteFunding(s,plan))+
