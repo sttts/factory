@@ -54,6 +54,12 @@ def check(engine, width):
         assert js('catalogId===12') and catalog.locator('.catalog-product b').inner_text() == 'Autos'
         assert catalog.locator('[data-action="catalogFilter:all"]').get_attribute('aria-pressed') == 'true'
         catalog.locator('[data-command=catalogPart]').select_option('mirror')
+        action('catalogList')
+        action('catalogList')
+        assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
+        action('catalogFilter:later')
+        assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
+        action('catalogFilter:all')
         action('proposalParts:12')
         parts = page.locator('#win-parts')
         assert parts.locator('.part-chain').first.get_attribute('data-output') == 'mirror'
@@ -140,6 +146,7 @@ def check(engine, width):
         js("for(let i=0;i<2400&&state.remodel;i++)tick(state,step/secondsPerDay,true);updateUI(true)")
         assert 'Vorhanden' in catalog.locator('.chain [data-action^="locateTool:join-"]').inner_text()
         assert '95 M' in catalog.locator('.chain').inner_text().replace('\xa0',' ')
+
         # Each founding industry owns the right pair. Research may finish under an open filter.
         for founder in (0, 1, 9, 16):
             js('''id=>{

@@ -32,7 +32,7 @@ function showCatalog(id,query='') {
   openPanel('catalog',view)
 }
 function changeCatalog(s,win,command,arg) {
-  const v=win.catalog
+  const v=win.catalog,previous=catalogId
   if(command==='catalogLine') v.extra=arg==='extra'
   if(command==='catalogPart') v.part=arg
   if(command==='catalogLine'||command==='catalogPart') return
@@ -50,7 +50,7 @@ function changeCatalog(s,win,command,arg) {
   if(command!=='catalogList') v.list=false
   v.empty=!items.length
   if(!v.empty&&!items.includes(catalogId)) catalogId=items[0]
-  delete v.part
+  if(v.empty||catalogId!==previous) delete v.part
   input.blur()
   updateSearch(input,'')
   content.scrollTop=0
