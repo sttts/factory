@@ -147,8 +147,10 @@ test('an installed copy and switching the recipe on a used line need a fresh pac
     }
     const proof=s.achievements.parallel
     const done=s.lines[0].done
+    if(requirementValue(s,'expansion')!=='✓') throw Error('A productive line still needs financing')
     retireLine(s,1)
     s=deserialize(serialize(s))
+    if(requirementValue(s,'expansion')!=='✓') throw Error('Retirement erased financing proof')
     ;[proof.product,proof.line,done,lessonSatisfied(s,'expansion'),lessonSatisfied(s,'parallel'),!!s.achievements.expansion]
   `)
   assert.deepEqual([...result],[2,1,7,true,true,false])

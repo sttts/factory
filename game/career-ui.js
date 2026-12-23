@@ -119,6 +119,36 @@ function expansionBlocker(s,{issue}) {
   return {tip,actions:[link('Angebote vergleichen','product'),link('Forschung','lab')]}
 }
 
+// The usual sales window dispatches to the first free line. Check both live offers on that same route.
+function launchOffer(s,product) {
+  const {committed}=purchaseBudget(s)
+  return expansionOffer(s,product,lot=>{
+    const estimate=orderCost(s,lot)
+    const {plan,transport,upkeep}=estimate
+    const {issue}=checkAutomaticSale(s,lot,estimate)
+    const launch=openingInputs(s,product,plan)+transport+upkeep
+    const {reserve}=expansionReserve(s,plan.payment,launch,committed,0)
+    const track=lineChoices(s,lot).find(choice=>choice.free)?.id
+    return {lot,track,issue,required:bankAmount(launch+reserve)}
+  })
+}
+
+// Keep the main trade running when an idle main machine would take the new product.
+function launchAdvice(s,product,inspect) {
+  const offer=launchOffer(s,product)
+  const main=offer.track===0
+  const next=main?launchOffer(s,s.product):offer
+  if(next.issue) return expansionBlocker(s,next)
+  if(next.track==null||main&&next.track!==0)
+    return {tip:'Beobachte in der Produktion, wo die Linie Zeit verliert.',actions:[link('Produktion','production'),inspect]}
+  const {lot}=next
+  const action=lot.spot?button(tr('Tagespreis')+' · '+lot.qty+' × '+tr(products[lot.product].name),'followGoal:spot-'+lot.product):
+    button('Angebot ansehen','reviewOffer:'+lot.product)
+  const tip=main?tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[s.product].name)):
+    'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.'
+  return {tip,actions:[action,inspect]}
+}
+
 // Follow the actual equipment as soon as the plan has been commissioned.
 function parallelAdvice(s,{current,phase,need,line}) {
   const shop=link('Belegschaft','crew')
@@ -139,10 +169,10 @@ function parallelAdvice(s,{current,phase,need,line}) {
       return show('Wähle für eine der beiden Linien ein anderes Produkt.',link('Angebote vergleichen','product'),link('Forschung','lab'))
     }
     const order=current.remaining?current:s.orderQueue.find(o=>(o.routeLine==null||o.routeLine===current.id)&&compatibleRoute(s,o,current))
-    const step=order&&signedOrderStep(s,order)
-    if(step?.blocked) return show(step.tip,step.action,inspect)
-    const next=step?inspect:button('Angebot ansehen','reviewOffer:'+product)
-    return show('Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',next,step?step.action:inspect)
+    if(!order) return launchAdvice(s,product,inspect)
+    const step=signedOrderStep(s,order)
+    if(step.blocked) return show(step.tip,step.action,inspect)
+    return show('Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',inspect,step.action)
   }
 
   // Planning is free. Keep access to the plan alongside the most important obstacle.
@@ -535,7 +565,7 @@ function requirementValue(s,key) {
   if(lessonWaived(s,key)) return 'Entfällt · Allgemeinwissen'
   if(key==='capital') return lessonSatisfied(s,key)?'✓':capitalScore(s)
   const e=s.achievements?.[key]
-  if(careerDone(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
+  if(lessonSatisfied(s,key)) return '✓'+(e?' '+dateAt(e.month):'')
   switch(key) {
     case 'paidStreak':return paymentProgress(s,workshopPayments(s)).score
     case 'routines':return routineStatus(s).count+' / 3'

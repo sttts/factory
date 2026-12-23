@@ -39,7 +39,8 @@ function expansionResearch(s,goal,card) {
 // Use the same startup costs in the savings example and the player's editable plan.
 function expansionCosts(s,line) {
   const {cost,land,firstLot,other,launch,months,bills,committed,debt,reserve,required}=line
-  const start=row('Baukosten',bankMark(cost))+(land?row('Bauland',bankMark(land)):'')+
+  const start=row('Erstes Los',line.lot.spot?'Tagespreis':properName(line.lot.name))+
+    row('Baukosten',bankMark(cost))+(land?row('Bauland',bankMark(land)):'')+
     row('Material und Zukaufteile',bankMark(firstLot))+row('Fracht und Wartung',bankMark(other))+
     row('Bau und erstes Los',bankMark(launch))
   const protection=row(tr('Beide Linien · {0} Monate Betrieb').replace('{0}',months),bankMark(bills))+

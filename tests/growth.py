@@ -134,6 +134,62 @@ def play(browser, width, out):
     selector.select_option(str(other))
     press(planner.locator('[data-edit=order]'))
     assert js(f"state.lines[0].product==={other} && !!state.remodel && state.job.product===1 && state.product===1")
+
+    # Both presses can make tins. Start the regular business first if it would otherwise take the jewellery order.
+    for idle in (True, False):
+        js("""idle=>{
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,0,112350)
+            arrangeWorkshop(s,0)
+            grantTechnology(s,productTech(2))
+            s.autoBuy=true
+            s.autoOrder=s.talks=false
+            s.money=8000
+            if(idle) s.job=null
+            s.purchase=null
+            s.lastBill={product:0}
+            s.deliveries=2
+            s.stock[2]=60
+            s.month=3
+            s.time=90
+            s.mainMargins=[12,10]
+            s.history=[2,1,0].map(month=>({month,operating:10,profit:10}))
+            careerFirst(s,'chapter1')
+            careerFirst(s,'chapter2')
+            refreshMarket(s)
+            checkExpansion(s)
+            chooseAmbition(s,'auto')
+            updateUI(true)
+            openPanel('guide')
+        }""", idle)
+        press(guide.locator('[data-action="followGoal:parallel"]').first)
+        assert js('floorPlan.lineBudget.lot.spot && floorPlan.lineBudget.lot.product===2')
+        press(planner.locator('[data-edit=order]'))
+        js("""()=>{
+            for(let i=0;i<220&&state.remodel;i++) tick(state,.1,false)
+            updateUI(true)
+        }""")
+        for product in ([0, 2] if idle else [2]):
+            command = f'followGoal:spot-{product}'
+            primary = guide.locator('.primary-action').first
+            assert primary.get_attribute('data-action') == command, guide.inner_text()
+            before = js('serialize(state)')
+            press(primary)
+            book = page.locator('#win-product')
+            offer = book.locator(f'[data-action="spot:{product}"]')
+            assert offer.is_visible() and js('serialize(state)') == before
+            assert offer.evaluate('el=>el.getBoundingClientRect().bottom<=el.closest(".content").getBoundingClientRect().bottom+1')
+            press(offer)
+            assert js("state.job.product===0")
+            if book.is_visible():
+                press(book.locator('.title [data-action=close]'))
+        assert js("state.lines[0].product===2 && state.lines[0].remaining===24 && !careerDone(state,'parallel')")
+        assert js("""()=>{
+            const s=state=deserialize(serialize(state))
+            for(let i=0;i<20000&&!s.lines[0].done;i++) tick(s,step/secondsPerDay,true)
+            return s.lines[0].done===1 && careerDone(s,'parallel') && currentGoalKey(s)==='paidDuo'
+        }""")
+
     check('paidDuo', """
         s.money=8000
         s.autoOrder=s.talks=false
