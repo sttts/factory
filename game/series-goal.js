@@ -1,118 +1,93 @@
 'use strict'
 
-// A proposal is only a suggestion. The first different customer lot at the home factory takes priority.
-function nextSeriesGoal(s,target) {
-  if(careerDone(s,'series')) return null
-  const order=seriesWork(s)
-  if(!s.deliveries&&!order&&!careerDone(s,'chapter2')) return null
-  const suggested=target===(s.foundingProduct??0)?undefined:target
-  const id=order?.product??suggested??seriesSuggestion(s)
-  if(s.accounts.includes(order)) return {key:'series',id,phase:'payment',score:mark(order.amount),sold:order}
-  const goal=(phase,score='')=>({key:'series',id,phase,score,order})
-  if(!order&&!s.skills.includes(id)) return {...goal('research'),tech:productTech(id)}
-
-  // A staffed side line has its own machine and loading gate.
-  if(s.freight?.includes(order)) return goal('pickup')
-  if(s.lines.includes(order)) return goal('ship',order.qty-order.remaining+' / '+order.qty)
-  if(order&&order===s.runout) return goal('ship',order.delivered+' / '+order.qty)
-  const investment=order?.legacyFinish?0:finishBudget(s,id)
-  if(investment) return goal('plan',mark(investment))
-  if(!order) {
-    const {pending}=launchTiming(s,id)
-    return pending?goal('build',countdown(pending)+' s'):goal('offer')
+// A quote is an example, never a saved product selection. Recheck it when the player opens the plan.
+function expansionProduct(s,preview=expansionPreview(s)) {
+  return (preview.quote||preview.fallback)?.product
+}
+function expansionGoal(s,goal) {
+  const current=expansionLine(s)
+  if(current) {
+    const phase=current.buildUntil>s.time?'build':current.done&&current.product!==s.product&&parallelProgress(s)===2?'ship':'sample'
+    return {...goal,current,id:current.product,phase,score:goal.key==='expansion'?'':goal.score}
   }
-  if(order!==s.job) return goal('queue',String(1+s.orderQueue.indexOf(order)))
-  return packedOnLine(s,order)?goal('ship',s.delivered+' / '+order.qty):goal('sample','0 / 1')
+  const preview=expansionPreview(s)
+  const id=expansionProduct(s,preview)
+  const score=goal.key==='expansion'?expansionScore(s,preview.quote):goal.score
+  if(id==null) return {...goal,score,id:expansionStudy(s),phase:'research'}
+  return {...goal,score,id,line:preview.quote||preview.fallback,phase:preview.quote?'plan':'offer'}
 }
 
-// Both the selected goal and the read-only preview show the two actual products.
-function seriesGuide(s,goal,card) {
-  const {id,phase,order,sold}=goal
-  const item=(product,badge='')=>'<div>'+sampleImage(product,false)+'<b>'+products[product].name+'</b>'+badge+'</div>'
-  const pair='<div class="project-pair series-item">'+item(s.foundingProduct??0)+'<i aria-hidden="true">→</i>'+
-    item(id,'<span>Neu</span>')+'</div>'
-  const view=phase==='research'?seriesResearch(s,goal):
-    sold||order&&phase!=='plan'?seriesDelivery(s,goal):seriesOffer(s,goal)
-  const details='<section class="workshop-picture" data-step="series">'+pair+view.picture+'</section>'
-  const market=button('Markt','boardOpen:'+id)
-  const voice=workshopVoice(s,view.remark)
-  return card('cargo',goal.title,view.tip,[...view.actions,market],details,view.more||'','growth',voice)
-}
-
-// A current quote expires during research. Show the real project and its free public date instead.
-function seriesResearch(s,goal) {
-  const {tech}=goal,running=s.research?.id===tech
-  const name=techniques[tech][0],months=labDuration(s,tech)
+// A process improvement in chapter two need not have added a product to the catalogue.
+function expansionResearch(s,goal,card) {
+  const {id}=goal
+  const tech=id==null?null:productTech(id)
+  const actions=[tech==null?link('Forschung','lab'):button('Forschung öffnen','readTech:'+tech),link('Angebote vergleichen','product')]
+  const tip='Erforsche ein zweites Produkt für die neue Linie.'
+  if(tech==null) return card('machines',goal.title,tip,actions)
+  const running=s.research?.id===tech
   const wait=!running&&waitForStandard(s,tech)
-  const cost=running?'In Arbeit':wait?standardLabel(s,tech):mark(researchQuote(s,tech).cost)
-  const timing=running?meter(100*researchProgress(s)):wait?'':row('Forschungszeit',months+' Mon.')
-  const picture=row(name,cost)+timing
-  const reason=running||wait?'':techIssue(s,tech)
-  const tip=wait?'Warte auf die Freigabe oder wähle im Markt ein anderes Produkt.':
-    running?'Das Angebot gilt diesen Monat. Prüfe nach der Forschung den neuen Preis.':
-    (reason?reason+' · ':'')+'Erforsche das Verfahren oder wähle im Markt ein anderes Produkt.'
-  const actions=[button('Forschung öffnen','readTech:'+tech)]
-  const more=panelFold('funding-series','Voraussetzungen',row(name,standardLabel(s,tech))+fundingRows(s,goal))
+  const cost=running?'In Arbeit':wait?standardLabel(s,tech):bankMark(researchQuote(s,tech).cost)
+  const timing=running?meter(100*researchProgress(s)):wait?'':row('Forschungszeit',labDuration(s,tech)+' Mon.')
+  const picture='<section class="workshop-picture" data-step="'+goal.key+'"><div class="workshop-offer">'+
+    sampleImage(id,false)+'<b>'+products[id].name+'</b></div>'+row(techniques[tech][0],cost)+timing+'</section>'
   const remark='Eine Zeichnung verkauft sich schlecht. Unsere Kunden verlangen das Original.'
-  return {picture,tip,actions,more,remark}
+  return card('machines',goal.title,running?'Das Angebot gilt diesen Monat. Prüfe nach der Forschung den neuen Preis.':tip,
+    actions,picture,'','growth',workshopVoice(s,remark))
 }
 
-function seriesDelivery(s,{sold,order}) {
-  const lot=sold||order
-  const customer=row(properName(tr(lot.customer||lot.name||'')),lot.qty?lot.qty+' Stück':'—')
-  const {margin}=receiptFigures(lot)
-  const profit=margin==null?'':row(sold?'Marge':'Geschätzter Gewinn',profitLabel(margin/100))
-  if(sold) {
-    const picture=customer+row(dateAt(sold.month),'+'+unitMark(sold.amount))+profit
-    const tip=margin>0?'Die Ware ist beim Kunden. Die Rechnung ist noch offen.':
-      'Diese Lieferung bringt keinen belegten Gewinn. Vergleiche die nächsten Angebote.'
-    const actions=[link('Zahlungskalender','cash')]
-    if(!(margin>0)) actions.push(button('Angebote vergleichen','reviewOffer:'+sold.product))
-    const remark='Die Rechnung ist schon unterwegs. Das Geld nimmt gern den längeren Weg.'
-    return {picture,tip,actions,remark}
+// Use the same startup costs in the savings example and the player's editable plan.
+function expansionCosts(s,line) {
+  const {cost,land,firstLot,other,launch,months,bills,committed,debt,reserve,required}=line
+  const start=row('Baukosten',bankMark(cost))+(land?row('Bauland',bankMark(land)):'')+
+    row('Material und Zukaufteile',bankMark(firstLot))+row('Fracht und Wartung',bankMark(other))+
+    row('Bau und erstes Los',bankMark(launch))
+  const protection=row(tr('Beide Linien · {0} Monate Betrieb').replace('{0}',months),bankMark(bills))+
+    row('Mindestrücklage',mark(expansionMinimum))+row('Höherer Betrag zählt',bankMark(Math.max(bills,expansionMinimum)))+
+    (committed?row('Laufende Aufträge und Rechnungen',bankMark(committed)):'')+
+    (debt?row('Schulden',bankMark(debt)):'')
+  return '<div class="expansion-costs">'+start+'</div><div class="expansion-costs">'+protection+
+    row('Rücklage',bankMark(reserve))+'</div>'+row('Benötigtes Kapital',bankMark(required))
+}
+
+// The shaded end shows the uncovered balance. Cash below zero cannot pay for any part of the launch.
+function growthBudget(s,{required,launch,reserve,minimum},illustrate=false) {
+  const width=n=>100*Math.max(0,Math.min(1,n/required))+'%'
+  const caption=minimum<0?'<b class="loss">Es fehlen '+bankMark(-minimum)+'</b>':'<strong>Finanzierung gesichert</strong>'
+  const status=conditionMark(minimum>=0)+' '+caption
+  const hero=illustrate?'<div class="reserve-balance">'+reserveSafe+'<div><b>Kapital für die zweite Linie</b>'+
+    '<div>'+bankMark(s.money)+' <small>/ '+bankMark(required)+'</small></div>'+status+'</div></div>':row('Kasse',bankMark(s.money))
+  return '<div class="growth-budget">'+hero+
+    '<div class="funds-track" aria-hidden="true" style="--build:'+width(launch)+'">'+
+    '<i style="width:'+width(s.money)+'"></i></div>'+
+    '<div class="budget-key"><span>Bau und erstes Los <b>'+bankMark(launch)+'</b></span>'+
+    '<span>Rücklage <b>'+bankMark(reserve)+'</b></span></div>'+(illustrate?'':status)+'</div>'
+}
+
+function expansionAdvice(s,goal,card) {
+  const {line}=goal
+  const ledger=link('Kassenbuch','account')
+  const offers=link('Angebote vergleichen','product')
+  const example='<div class="growth-product">'+sampleImage(line.product,false)+'<div><b>Beispiel · '+
+    line.lot.qty+' × '+products[line.product].name+'</b><small>'+(line.issue?properName(tr(line.lot.name)):'Günstigste rentable Variante')+'</small></div></div>'
+  const wrap=body=>'<section class="workshop-picture" data-step="expansion">'+body+'</section>'
+
+  // An inaccessible or loss-making draft must never set a savings target.
+  if(line.issue) {
+    const {tip,actions}=expansionBlocker(s,line)
+    return card('machines',goal.title,tip,actions,wrap(example),'','growth',
+      workshopVoice(s,'Der Kunde vergleicht Preise. Wir vergleichen, was übrig bleibt.'))
   }
-  const step=signedOrderStep(s,order)
-  const picture=customer+step.detail+profit
-  const tip=step.blocked?step.tip:'Der Auftrag zählt, sobald der Kunde bezahlt und ein Gewinn bleibt.'
-  const remark='Für das Muster gab es schon Beifall. Den nimmt die Bank leider nicht.'
-  return {picture,tip,actions:[step.action],remark}
-}
-
-// Keep the comparison openable, even when the small spot lot is the only funded option.
-function seriesOffer(s,goal) {
-  const {id,order,phase,need,funding}=goal
-  const quote=openingBudget(s,id,order||automaticOrder(s,id))
-  const spot=!order&&!quote.order.spot&&(!quote.affordable||quote.net<=0)?openingBudget(s,id,marketLot(s,id)):null
-  const plan=phase==='plan',short=!quote.affordable&&!spot?.affordable
-  const canSpot=spot&&!plan&&currentTerms(s,id)
-  const small=canSpot&&spot.affordable&&spot.net>0&&!need
-  const show=small?spot:quote
-  const buyer=q=>row(properName(tr(q.order.name)),q.order.qty+' Stück')
-  const timing=show.order.spot?'':row('Liefertermin',dateAt(show.order.due))
-  const picture=buyer(show)+timing+row('Geschätzter Gewinn',profitLabel(show.net))
-  const offer=button('Angebote vergleichen','reviewOffer:'+id)
-  const actions=[]
-  if(plan&&!s.remodel) actions.push(button('Fertigung planen','finishPlan:'+id))
-  if(plan&&short&&!order) actions.push(incomeStep(s).action)
-  if(small) actions.push(button('Tagespreis · 24 Stück','followGoal:spot-'+id))
-  if(order) actions.push(orderLink(order))
-  else if(actions.length<2) actions.push(offer)
-
-  const tip=plan&&s.remodel?'Erst den laufenden Umbau abschließen.':
-    need==='profit'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':
-    plan&&short?'Halte genug Geld für Material und Löhne zurück. Du kannst den Bau schon planen.':
-    plan?'Lege den Standort fest. Erst die Bauzusage kostet Geld.':
-    small?'Mit 24 Stück zum Tagespreis bleibt die Kasse im Plus.':
-    short?'Halte genug Geld für Material und Löhne zurück.':
-    phase==='build'?'Die Montage läuft. Prüfe schon jetzt die Lieferfrist.':
-    'Nutze die vorhandene Linie. Die erste bezahlte Lieferung mit Gewinn zählt.'
-  const remark='Der Kunde vergleicht Preise. Wir vergleichen, was übrig bleibt.'
-  const gap=need==='cash'?row('Fehlbetrag',unitMark(funding.required-s.money)):''
-  const funds=need?panelFold('funding-series','Voraussetzungen',openingEquipment(s,quote)+fundingRows(s,goal)):''
-  const budget=q=>row('Gewinn',profitLabel(q.net))+openingBudgetRows(s,q)
-  const prepare=group(button('Produktion vorbereiten','prepare:'+id),!order&&!actions.includes(offer)?offer:'')
-  const estimate=panelFold('series-budget','Kalkulation',buyer(quote)+budget(quote)+prepare)
-  const alternative=spot?panelFold('series-spot','Tagespreis · 24 Stück · Zahlung bei Abholung.',
-    budget(spot)+(canSpot?group(button('Kundenanfragen','followGoal:spot-'+id)):'')):''
-  return {picture:picture+gap,tip,actions,remark,more:funds+alternative+estimate}
+  const covered=line.minimum>=0
+  const tip=covered?'Die günstigste zweite Linie ist finanzierbar. Was sie herstellen soll, entscheidest du beim Bauen.':
+    line.months>expansionMonths?'Die nächste Zahlung kommt später. Die Rücklage muss bis dahin reichen.':
+    line.bills>expansionMinimum?'Sechs Monate Betrieb kosten mehr als die Mindestrücklage. Spare den höheren Betrag an.':
+    'Verdiene mit der Hauptlinie weiter. Nach dem Bau und dem ersten Los muss die Rücklage übrig bleiben.'
+  const estimate=panelFold('funding-expansion','Wie ergibt sich das Sparziel?',example+expansionCosts(s,line))
+  const rest=panelFold('expansion-left','Was bleibt nach dem Start?',row('Kasse',bankMark(s.money))+
+    row('Bau und erstes Los',bankMark(-line.launch))+row('Nach dem Start',bankMark(bankAmount(s.money-line.launch)))+
+    row('Rücklage',bankMark(line.reserve))+row(covered?'Frei verfügbar':'Fehlbetrag',bankMark(Math.abs(line.minimum))))
+  const next=covered?button('Fertigungslinie planen','followGoal:parallel'):offers
+  const remark=covered?'Die Maschine können wir uns leisten. Die Leute davor sogar nächsten Monat noch.':
+    'Die Hauptlinie bezahlt die zweite. Ich würde sie ungern vom Dienst freistellen.'
+  return card('machines',goal.title,tip,[next,ledger],wrap(growthBudget(s,line,true)),estimate+rest,'growth',workshopVoice(s,remark))
 }
