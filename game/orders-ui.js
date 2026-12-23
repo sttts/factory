@@ -68,7 +68,7 @@ function productNavigation(win,action) {
   if(win.dataset.kind==='guide') return
   const [command,target]=action.split(':')
   if(command==='volumes'&&win.dataset.kind==='volumes') return
-  const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','proposalParts','readTech','upgradePath','locateTool']
+  const routes=['boardOpen','volumes','showMachine','catalog','component','supplyFor','reviewOffer','prepare','proposalParts','readTech','upgradePath','locateTool','sector']
   if(win.dataset.kind==='lab') routes.push('visit')
   if(command==='panel') {
     if(!['catalog','product','press0','press1','table0','table1','bank','crew','hire','parts','lab','storage','clients','water'].includes(target)) return

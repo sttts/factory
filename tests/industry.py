@@ -54,7 +54,7 @@ def play(engine):
         assert js("siteIndex===7")
         shot('cars')
         click('catalog:12')
-        catalog.locator('[data-command=sector]').select_option('wood')
+        catalog.locator('[data-command=catalogSector]').select_option('wood')
         catalog.locator('[data-fold=catalog-study] > summary').click()
         assert js('catalogId===9')
         click('research:19')

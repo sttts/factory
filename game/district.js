@@ -120,12 +120,13 @@ function fleetMapPress(e) {
 // Only an explicit navigation action (such as visiting a plant) keeps the new destination.
 function leaveTool(restore=true) {
   if(!toolView) return
-  const {before,layer,tracking,windows,button}=toolView
+  const {before,layer,tracking,windows,button,catalogId:savedProduct}=toolView
   toolView.lit?.classList.remove('lit')
   toolView=restore?toolView.parent:null
   toolModal(toolView?.button)
   overlay=layer
   if(restore) {
+    if(savedProduct!=null) catalogId=savedProduct
     panels.replaceChildren(...windows)
     Object.assign(camera,before)
     following=tracking
@@ -162,6 +163,9 @@ function openTool(key) {
   const windows=[...panels.children]
   const button=toolButton(key)
   toolView={key,button,parent,windows,before:cameraPosition(),layer:overlay,tracking:following}
+
+  // The atlas or planner can open its own catalogue while the original is off the desk.
+  if(windows.some(win=>win.catalog)) toolView.catalogId=catalogId
   panels.replaceChildren()
   panels.layoutKey=null
   following=null

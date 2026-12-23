@@ -69,7 +69,7 @@ def check(engine, width):
         assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
 
         # A filter may have no matches. Clearing it must return to the whole catalogue.
-        catalog.locator('[data-command=sector]').select_option('wood')
+        catalog.locator('[data-command=catalogSector]').select_option('wood')
         action('catalogFilter:ready')
         action('catalogReset')
         action('catalogFilter:lab')
@@ -100,11 +100,34 @@ def check(engine, width):
         assert abs(root.evaluate('el=>el.scrollTop')-top) <= 1, (top, root.evaluate('el=>el.scrollTop'))
         assert js('serialize(state)') == before
 
+        # The harbour opens a sector from outside the catalogue, even under an incompatible filter.
+        action('catalogFilter:ready')
+        if touch:
+            hit(catalog.locator('.title [data-action=close]'))
+            hit(market.locator('.title [data-action=close]'))
+        hit(page.locator('[data-tool=region]'))
+        hit(page.locator('#win-region [data-action="atlasTab:routes"]'))
+        hit(page.locator('#win-region [data-action="panel:water"]'))
+        hit(page.locator('#win-water [data-action="sector:sea"]'))
+        assert js("panels.lastElementChild.id==='win-catalog' && products[catalogId].sector==='sea'"), errors
+        assert catalog.locator('[data-command=catalogSector]').input_value() == 'sea'
+        assert catalog.locator('[data-action="catalogFilter:all"]').get_attribute('aria-pressed') == 'true'
+        if touch:
+            action('returnProduct')
+        else:
+            hit(catalog.locator('.title [data-action=close]'))
+        assert js("panels.lastElementChild.id==='win-water'")
+        hit(page.locator('#win-water .title [data-action=close]'))
+        hit(page.locator('#win-region .title [data-action=close]'))
+        assert js('!toolView && serialize(state)') == before
+        if not touch:
+            assert js('catalogId===1') and catalog.locator('[data-action="catalogFilter:ready"]').get_attribute('aria-pressed') == 'true'
+
         # Test all input branches against the real recipe graph, including kit alternatives.
         assert js("""()=>{
-          const c=$('#win-catalog')
           for(let id=0;id<products.length;id++) {
             showCatalog(id)
+            const c=$('#win-catalog')
             for(const type of partLists[id]) {
               const pick=c.querySelector('[data-command=catalogPart]')
               if(pick) {pick.value=type;pick.dispatchEvent(new Event('change',{bubbles:true}))}

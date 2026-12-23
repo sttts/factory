@@ -40,7 +40,7 @@ function changeCatalog(s,win,command,arg) {
   const input=content.querySelector('input')
   if(command==='catalogList') v.list=!v.list&&!input.value.trim()
   if(command==='catalogFilter') v.filter=arg
-  if(command==='sector') v.sector=arg
+  if(command==='catalogSector') v.sector=arg
   if(command==='catalogReset') v.sector=v.filter='all'
   const items=catalogItems(s,v)
   if(command==='catalogPage') {
@@ -117,7 +117,13 @@ function industryAction(s,command,arg,win) {
       showCatalog(id,win?.querySelector('.catalog-search input')?.value)
       break
     case 'component':selectedPart=arg;openPanel('component');break
-    case 'sector':case 'catalogFilter':case 'catalogLine':case 'catalogPart':case 'catalogPage':case 'catalogList':case 'catalogReset':
+    case 'sector': {
+      const view={sector:arg,filter:'all'}
+      catalogId=catalogItems(s,view)[0]
+      openPanel('catalog',view)
+      break
+    }
+    case 'catalogSector':case 'catalogFilter':case 'catalogLine':case 'catalogPart':case 'catalogPage':case 'catalogList':case 'catalogReset':
       changeCatalog(s,win,command,arg)
       break
     case 'ownBatch':companyOrder(s,id);openPanel('order');break
@@ -181,7 +187,7 @@ function catalogSelect(command,label,options,choice) {
 }
 function catalogShelf(s,v,items) {
   const pills=Object.entries(catalogFilters).map(([key,label])=>boardSwitch('catalogFilter:'+key,label,v.filter===key))
-  const sector=catalogSelect('sector','Alle Branchen',{all:'Alle Branchen',...sectors},v.sector)
+  const sector=catalogSelect('catalogSector','Alle Branchen',{all:'Alle Branchen',...sectors},v.sector)
   const head='<div class="catalog-head">'+searchField('catalog-search','Suche','Produkt, Rohstoff, Maschine')+sector+'</div>'+
     '<div class="catalog-filters">'+pills.join('')+'</div>'
   const results='<div class="catalog-results" aria-live="polite">'+(v.list?catalogMatches(s,items,v):'')+'</div>'
