@@ -1,13 +1,14 @@
 'use strict'
 
 registerLocale(`
-Zweites Produkt verkaufen|Sell a second product|Vendre un deuxième produit|Vendere un secondo prodotto|Vender un segundo producto|2種類目の製品を売る|销售第二种产品
+Expansion finanzieren|Fund the expansion|Financer l’agrandissement|Finanziare l’espansione|Financiar la ampliación|増設資金を貯める|筹集扩建资金
 Zweite Linie aufbauen|Build a second line|Créer une deuxième ligne|Allestire una seconda linea|Montar una segunda línea|第2ラインを作る|建造第二条生产线
 Zwei Linien mit Gewinn|Two profitable lines|Deux lignes rentables|Due linee in utile|Dos líneas rentables|2本のラインで利益を出す|两条生产线都盈利
 Den Packtisch versorgen|Keep packing supplied|Alimenter le poste d’emballage|Rifornire il banco d’imballaggio|Abastecer el puesto de embalaje|梱包台に部品を届ける|为包装台供料
 Halte genug Teile bereit, damit der Packtisch seltener wartet.|Keep parts on hand so packing spends less time waiting.|Garde assez de pièces pour réduire l’attente à l’emballage.|Tieni abbastanza pezzi pronti per ridurre le attese all’imballaggio.|Ten suficientes piezas para reducir la espera en embalaje.|梱包台での待ち時間を減らすため、部品を確保しよう。|备足零件，减少包装台等待的时间。
 Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.|Earn 1,000 M and turn a profit over the last six months.|Gagne 1 000 M et dégage un bénéfice sur les six derniers mois.|Guadagna 1.000 M e chiudi gli ultimi sei mesi in utile.|Gana 1.000 M y cierra los últimos seis meses con beneficios.|1,000 Mを稼ぎ、直近6か月の合計を黒字にしよう。|赚取 1,000 M，且过去六个月合计盈利。
-Verkaufe ein anderes Produkt als dein Gründungsprodukt. Die erste bezahlte Lieferung mit Gewinn zählt.|Sell something other than your original product. The first paid delivery at a profit counts.|Vends un produit différent du tout premier. La première livraison payée et rentable compte.|Vendi un prodotto diverso da quello iniziale. Conta la prima consegna pagata in utile.|Vende un producto distinto al inicial. Cuenta la primera entrega cobrada con beneficios.|創業時と違う製品を売ろう。初めて代金を受け取り、利益が出たら達成だ。|销售与创业时不同的产品。首次交货后收到货款且有利润即达成。
+Spare für den Bau, das erste Los und die Rücklage für beide Linien.|Save enough to build the line, make the first batch and keep a reserve for both lines.|Épargne de quoi construire la ligne, fabriquer le premier lot et garder une réserve pour les deux lignes.|Metti da parte i soldi per costruire la linea, produrre il primo lotto e mantenere una riserva per entrambe le linee.|Ahorra para construir la línea, producir el primer lote y mantener una reserva para ambas líneas.|建設費と初回ロットの費用に加え、両ラインの準備金も貯めよう。|攒够建线和生产首批产品的钱，再为两条生产线留足备用金。
+Verpacke auf der zweiten Linie das erste Stück eines anderen Produkts.|Pack the first unit of a different product on the second line.|Emballe le premier exemplaire d’un autre produit sur la deuxième ligne.|Confeziona il primo pezzo di un prodotto diverso sulla seconda linea.|Embala la primera unidad de un producto distinto en la segunda línea.|第2ラインで別の製品を1個梱包しよう。|在第二条生产线上包装好另一种产品的第一件成品。
 Selbst erwirtschaftet|Earned by the company|Gagné par l’entreprise|Guadagnato dall’azienda|Ganado por la empresa|自社で稼いだ額|自主创收
 Tausend erreicht|Thousand reached|Le millier est atteint|Mille raggiunti|Mil alcanzados|1,000 M達成|已达一千
 Was zählt zum Vermögen?|What counts as wealth?|Comment calculer le patrimoine ?|Cosa conta nel patrimonio?|¿Qué cuenta como patrimonio?|資産の計算方法|如何计算资产？
