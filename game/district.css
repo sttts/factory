@@ -171,7 +171,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 .labLinks span {margin-left:auto}
 .window.catalog {width:min(358px,96vw)}
 #win-catalog .content {padding:9px 10px 6px;font-size:14px;line-height:1.16;background:linear-gradient(112deg,#fff8df,#ffefc9)}
-.catalog-head,.catalog-count,.catalog-product,.catalog-cap,.catalog-raw,.catalog-actions {
+.catalog-head,.catalog-product,.catalog-cap,.catalog-raw,.catalog-actions {
   display:flex;align-items:center;justify-content:space-between;gap:6px
 }
 #win-catalog .catalog-search {flex:1;min-width:0;margin:0}
@@ -187,14 +187,12 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 #win-catalog .catalog-filters button {flex:auto;font-size:13px;line-height:1.05;padding:5px 3px;min-height:28px;border-radius:16px}
 #win-catalog .catalog-cap button {padding-inline:8px}
 #win-catalog .catalog-filters button[aria-pressed=true] {color:white;background:linear-gradient(#1b687c,#135061);box-shadow:inset 0 1px 5px #18394a69}
-.catalog-count,.catalog-cap small {font-size:13px;color:#705129;font-weight:bold}
-#win-catalog :is(.catalog-count,.catalog-raw,.catalog-sheet .row) button {
+.catalog-cap small {font-size:13px;color:#705129;font-weight:bold}
+#win-catalog :is(.catalog-raw,.catalog-sheet .row) button {
   background:none;border:none;box-shadow:none;padding:2px 0;color:#09566c;min-height:26px;font-size:14px;text-decoration:underline;text-underline-offset:2px
 }
-#win-catalog .catalog-count button {display:block;text-decoration:none}
-#win-catalog .catalog-count button:hover {text-decoration:underline}
 #win-catalog .catalog-results:not(:empty) {margin:0 0 5px;border-radius:5px}
-.catalog-results:not(:empty)+.models {display:none}
+[data-fold=catalog-list][open]+.models {display:none}
 .catalog-matches>b {display:block;margin:6px 0 3px;color:#145c58}
 #win-catalog .catalog-matches button {display:flex;gap:7px;align-items:center;width:100%;font-size:14px;margin-bottom:3px;padding:3px 6px}
 .catalog-matches img,.catalog-downstream img {width:32px;height:32px;object-fit:contain}
@@ -248,7 +246,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 .catalog-actions {margin:6px 0}
 #win-catalog .catalog-actions button {flex:1;font-size:14px;padding:5px;min-height:32px}
 #win-catalog .desk-fold {border-top:1px solid #c4a26c;margin:0;padding:0}
-#win-catalog .desk-fold>summary {color:#145c58;padding:8px 3px;font-size:14px;font-weight:bold;cursor:pointer}
+#win-catalog [data-fold=catalog-list] {border-top:0}
 #win-catalog .desk-fold>summary>b {float:right;color:#63502c;font-size:13px}
 #win-catalog .desk-fold>summary.negative>b {color:#a0391f}
 .catalog-downstream {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:6px}
@@ -256,7 +254,6 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 #win-catalog .desk-fold .row>span {min-width:0}
 @media (pointer:coarse) {
   #win-catalog .catalog-filters button {min-height:32px}
-  #win-catalog .desk-fold>summary {padding-block:10px}
 }
 @media (max-width:380px) {
   #win-catalog .catalog-flow button[data-action^="supplyFor"] {flex-basis:76px}

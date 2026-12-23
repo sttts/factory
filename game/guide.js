@@ -583,7 +583,8 @@ function guideAction(s,command,arg,win) {
   if(arg==='catalog') {
     catalogId=s.job?.product??s.product
     const filter=expansionOptions(s).length?'ready':'all'
-    openPanel('catalog',{sector:'all',filter,extra:true,list:true})
+    openPanel('catalog',{sector:'all',filter,extra:true})
+    updateSearch($('#win-catalog .catalog-search input'),'',true)
   }
   if((arg==='parallel'||arg==='shorterRoute'||arg==='packingBelt')&&!floorPlan) {
     const scroll=win?.querySelector('.content')?.scrollTop

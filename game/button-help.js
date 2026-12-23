@@ -30,7 +30,6 @@ function buttonHelp(btn) {
   if(action==='briefing:tradeFile') return tr('Personalakte öffnen')
   if(command==='catalogLine') return tr(arg==='main'?'Ausstattung der Hauptlinie prüfen':'Zusätzliche Maschine und eigenen Packtisch prüfen')
   if(command==='catalogFilter') return tr(catalogFilters[arg])
-  if(command==='catalogList') return tr('Produktliste')
   if(command==='catalogReset') return tr('Filter zurücksetzen')
   if(command==='catalogPage'||command==='catalog'&&btn.hasAttribute('aria-label')) return btn.getAttribute('aria-label')
   if(command==='hireTeam') return actionHelp('hirePreview')

@@ -194,12 +194,14 @@ def play(browser, width, out):
     follow('followGoal:catalog', '#win-catalog .catalog-matches [data-action="catalog:1"]')
     assert js("""()=>{
         const c=$('#win-catalog').catalog
-        return catalogId===state.product && c.extra && c.list && c.filter==='ready' && c.sector==='all'
+        return catalogId===state.product && c.extra && c.filter==='ready' && c.sector==='all'
     }""")
+    products_list = catalog.locator('[data-fold=catalog-list]')
+    assert products_list.evaluate('el=>el.open')
     assert catalog.locator('.content').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     for product, machine, total in [(2, 'press', 230), (1, 'finish-metal', 165)]:
         if product == 1:
-            press(catalog.locator('[data-action=catalogList]'))
+            press(products_list.locator('summary'))
         press(catalog.locator(f'.catalog-matches [data-action="catalog:{product}"]'))
         assert js("$('#win-catalog').catalog.extra && catalogId") == product
         assert f'{total} M' in catalog.locator('.catalog-sheet').first.inner_text().replace('\xa0', ' ')

@@ -38,7 +38,6 @@ function changeCatalog(s,win,command,arg) {
   if(command==='catalogLine'||command==='catalogPart') return
   const content=win.querySelector('.content')
   const input=content.querySelector('input')
-  if(command==='catalogList') v.list=!v.list&&!input.value.trim()
   if(command==='catalogFilter') v.filter=arg
   if(command==='catalogSector') v.sector=arg
   if(command==='catalogReset') v.sector=v.filter='all'
@@ -47,7 +46,6 @@ function changeCatalog(s,win,command,arg) {
     const page=Math.floor(items.indexOf(catalogId)/catalogPageSize),n=Math.ceil(items.length/catalogPageSize)
     catalogId=items[((page+n+Number(arg))%n)*catalogPageSize]
   }
-  if(command!=='catalogList') v.list=false
   v.empty=!items.length
   if(!v.empty&&!items.includes(catalogId)) catalogId=items[0]
   if(v.empty||catalogId!==previous) delete v.part
@@ -123,7 +121,7 @@ function industryAction(s,command,arg,win) {
       openPanel('catalog',view)
       break
     }
-    case 'catalogSector':case 'catalogFilter':case 'catalogLine':case 'catalogPart':case 'catalogPage':case 'catalogList':case 'catalogReset':
+    case 'catalogSector':case 'catalogFilter':case 'catalogLine':case 'catalogPart':case 'catalogPage':case 'catalogReset':
       changeCatalog(s,win,command,arg)
       break
     case 'ownBatch':companyOrder(s,id);openPanel('order');break
@@ -190,7 +188,7 @@ function catalogShelf(s,v,items) {
   const sector=catalogSelect('catalogSector','Alle Branchen',{all:'Alle Branchen',...sectors},v.sector)
   const head='<div class="catalog-head">'+searchField('catalog-search','Suche','Produkt, Rohstoff, Maschine')+sector+'</div>'+
     '<div class="catalog-filters">'+pills.join('')+'</div>'
-  const results='<div class="catalog-results" aria-live="polite">'+(v.list?catalogMatches(s,items,v):'')+'</div>'
+  const results='<div class="catalog-results" aria-live="polite"></div>'
   if(!items.length) return head+results+paragraph('Keine Treffer')+button('Filter zurücksetzen','catalogReset')
   const start=Math.floor(items.indexOf(catalogId)/catalogPageSize)*catalogPageSize
   const slice=items.slice(start,start+catalogPageSize)
@@ -201,8 +199,7 @@ function catalogShelf(s,v,items) {
   const page=(d,sign,title)=>items.length<=slice.length?'':'<button data-action="catalogPage:'+d+'" aria-label="'+title+'">'+sign+'</button>'
   const status=catalogStatus(s,catalogId)
   const tag=status==='ready'?'✓ <span>Serienreif</span>':status==='later'?'Ab '+researchYear(s,productTech(catalogId)):'Forschung fehlt'
-  return head+'<div class="catalog-count"><button data-action="catalogList" aria-expanded="'+!!v.list+'">'+label+(v.list?' ▴':' ▾')+'</button>'+
-    '<span>'+range+'</span></div>'+results+
+  return head+panelFold('catalog-list','<b>'+range+'</b>'+label,results)+
     '<div class="models">'+page(-1,'‹','Vorige Produkte')+icons.join('')+page(1,'›','Weitere Produkte')+'</div>'+
     '<div class="catalog-product"><b>'+products[catalogId].name+'</b><small class="'+status+'">'+tag+'</small></div>'
 }

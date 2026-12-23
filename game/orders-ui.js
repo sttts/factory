@@ -20,7 +20,7 @@ function matchesOrder(order,match) {
 }
 function searchResults(query,v) {
   const ids=catalogItems(state,v)
-  if(!query.trim()) return v.list?catalogMatches(state,ids,v):''
+  if(!query.trim()) return catalogMatches(state,ids,v)
   const match=productMatcher(query)
   const section=(title,rows)=>rows.length?'<strong>'+title+'</strong>'+group(...rows):''
   const goods=[],raw=[],inputs=[],machines=[],projects=[]
@@ -45,15 +45,24 @@ function searchResults(query,v) {
   return section('Produkte',goods)+section('Rohstoff',raw)+section('Vorprodukte',inputs)+section('Maschinen',machines)+section('Forschung',projects)+catalogMatches(state,related,v)||
     paragraph('Keine Treffer')
 }
-function updateSearch(input,query) {
+function updateSearch(input,query,expanded=!!query.trim()) {
   const win=input.closest('.window'),results=win.querySelector('.catalog-results')
-  const list=win.querySelector('[data-action=catalogList]')
-  if(list) list.setAttribute('aria-expanded',!!query.trim()||!!win.catalog.list)
+  const list=results.closest('details')
+  if(list) list.open=expanded
   input.value=query
-  updateDialogMarkup(results,searchResults(query,win.catalog))
+  updateDialogMarkup(results,expanded?searchResults(query,win.catalog):'')
   styleDialogActions(results,'search')
   translateTree(results)
 }
+
+// Load the whole catalogue only when opened. Typing already populates the same fold.
+document.addEventListener('toggle',e=>{
+  const list=e.target
+  if(!list.isConnected||list.dataset.fold!=='catalog-list') return
+  if(list.open!==list.querySelector('.catalog-results').hasChildNodes()) {
+    updateSearch(list.closest('.content').querySelector('.catalog-search input'),'',list.open)
+  }
+},true)
 document.addEventListener('input',e=>{
   if(e.target.matches('.order-tools input')) {
     const win=e.target.closest('.window')
@@ -126,7 +135,7 @@ function returnToProduct(win) {
   const content=target.querySelector('.content')
   const input=content.querySelector('.catalog-search input')
   if(input) {
-    updateSearch(input,entry.query||'')
+    updateSearch(input,entry.query||'',entry.open.includes('catalog-list')||!!entry.query?.trim())
     content.querySelector('.catalog-results').scrollTop=entry.results
   }
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
