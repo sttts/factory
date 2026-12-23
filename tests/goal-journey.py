@@ -246,9 +246,16 @@ def play(browser, touch):
                 assert js("!floorPlan && panels.lastElementChild.id==='win-staffing'")
                 click('#win-staffing .title [data-action=close]')
             elif js('!!benchConnection(state)'):
-                # The completed cell can be connected to the actual reserved toolbox order.
-                assert action == 'construct:bench'
+                # With only one paid win, the current order comes first. The bench can still be planned.
+                assert js("""()=>{
+                    const g=nextGuideGoal(state)
+                    return g.need==='proof' && mainWins(state)===1 && g.line.lot.lotId===state.orderQueue[0].lotId
+                }""")
+                assert action == 'followGoal:order-' + str(js('state.job.lotId'))
                 click(primary)
+                assert js("$('#win-order').expandedOrder===state.job")
+                click('#win-order .title [data-action=close]')
+                click('#win-guide [data-action="construct:bench"]')
                 assert js("project.connection.order===state.orderQueue[0] && building==='bench'")
                 assert 'Werkzeugkästen' in page.locator('#project .plan-product').inner_text()
                 click('#planToggle')
