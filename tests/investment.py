@@ -16,6 +16,12 @@ def check(browser, width, height, touch):
     js("""setSpeed(0); hintBook.off=true; hideHint(); panels.replaceChildren()
         state=startShift(state.identity); state.money=10000; updateUI(true); showCatalog(2)""")
     before = js('JSON.stringify(state)')
+    summary = page.locator('#win-catalog [data-fold=catalog-tools] > summary')
+    if touch:
+        summary.tap()
+    else:
+        summary.focus()
+        page.keyboard.press('Enter')
     quote = page.locator('#win-catalog [data-action="invest:2-coat"]').first
     if touch:
         quote.tap()

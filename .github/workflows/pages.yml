@@ -202,6 +202,7 @@ jobs:
           python tests/machines.py
           python tests/problem-map.py
           python tests/problem-play.py
+          python tests/product-catalog.py
           python tests/investment.py
           python tests/parts.py
           python tests/proposals.py

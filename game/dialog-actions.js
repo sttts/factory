@@ -28,13 +28,13 @@ const viewCommands=new Set([
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'staffFile','candidateFile','fileBack',
-  'older','newer','today','extraPage','cashPage','diplomacy','compareDoor','stationTalk','sector','groupView',
+  'older','newer','today','extraPage','cashPage','diplomacy','compareDoor','stationTalk','catalogList','catalogPage','catalogReset','groupView',
   'inspection:show','inspection:heat','inspection:area','inspection:water','inspection:tax','inspection:trace','appointment:follow'
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','hirePreview','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceMonth','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
+const viewFilters=new Set(['catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceMonth','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action
@@ -88,7 +88,7 @@ function dialogIntent(btn,kind) {
     return 'filter'
   }
   const localTab=cmd==='groupView'&&kind==='groupDesk'||cmd==='manageSite'&&kind==='management'
-  if(localTab||choiceFilters.has(cmd)||btn.closest('.sectors,.volume-list,.patentRegister')) {
+  if(localTab||choiceFilters.has(cmd)||btn.closest('.volume-list,.patentRegister')) {
     btn.setAttribute('aria-pressed',String(btn.disabled))
     return 'filter'
   }
@@ -128,8 +128,7 @@ function primaryStep(content,kind) {
   if(kind==='parts') return content.querySelector('.part-focus .part-next button:enabled')
   if(kind==='briefing'&&content.querySelector('.make-quote')) return content.querySelector('[data-action="briefing:open"],[data-action="briefing:advice"]')
   if(kind==='catalog') {
-    return content.querySelector('.catalogSheet [data-action^="research:"]:enabled')||
-      content.querySelector('.catalogSheet [data-action^="upgradePath:"]')
+    return content.querySelector('.catalog-actions [data-action^="upgradePath:"]')
   }
   if(kind==='visit'&&state.visit?.result) return content.querySelector('[data-action="appointment:return"]')
   if(kind==='order'&&content.querySelector('.order-new')) return content.querySelector('.order-new button')

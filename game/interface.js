@@ -354,7 +354,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
     if(previous.lab) rememberLabView(previous)
   }
@@ -418,6 +418,18 @@ function openPanel(id,subject) {
   if(['staffScope','staffTransfer','lineOrder'].includes(id)) win.draft=subject
   if(id==='staffing'&&subject) {win.trade=subject;win.staffPage=0}
   if(id==='parts') win.partAdvice=subject
+  if(id==='catalog') {
+    win.catalog=subject||catalogView(state,catalogId)
+    delete win.inspectionTop
+    const input=win.querySelector('.catalog-search input')
+    if(input) {
+      input.blur()
+      input.value=''
+      win.querySelector('.catalog-results').replaceChildren()
+    }
+    win.querySelector('.content').scrollTop=0
+    win.lastText=null
+  }
   if(id==='labMachines') {
     win.machineOffer=subject
     win.machineFilter=subject?'fresh':'all'
@@ -599,7 +611,9 @@ function act(win,action) {
     if(arg) {
       const suggest=!floorPlan&&(devices[arg]||arg==='gen')&&win.querySelector('.upgrades')
       const anchor=suggest&&(inspectedMachine(s,win)||win.objectTarget||s.fittings[1])
+      const desk=!floorPlan&&win?{win,scroll:win.querySelector('.content').scrollTop}:null
       beginConstruction(arg)
+      if(desk&&floorPlan) floorPlan.returnDesk=desk
       if(anchor&&building===arg&&!project) floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
     } else startPlanner()
     return updateUI(true)

@@ -47,7 +47,7 @@ function networkPanel(id,s,win) {
   if(id==='component') return componentPanel(s)
   if(id==='rail') return railPanel(s)
   if(id==='water') return waterPanel(s)
-  if(id==='catalog') return catalogPanel(s)
+  if(id==='catalog') return catalogPanel(s,win?.catalog)
   if(id==='region') return regionPanel(s,win?.atlasTab)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
   if(id==='fleet') return fleetPanel(s,win)
@@ -1028,11 +1028,12 @@ function partsPanel(s,win) {
   const to=note?.proposal!=null?undefined:focus&&order!==s.job?order.id:0
   const needs=partLists[id],tools=toolChains[id]
   const highlighted=focus&&needs.find(key=>machineChain(key).includes(focus.type))
-  const list=highlighted?[highlighted,...needs.filter(t=>t!==highlighted)]:needs
+  const first=highlighted||(needs.length>1&&needs.includes(note?.part)?note.part:null)
+  const list=first?[first,...needs.filter(t=>t!==first)]:needs
   const other=Object.keys(departments).filter(type=>!tools.includes(type)&&listedForConstruction(s,type))
   const controls=row('Produkt',button(product,'catalog:'+id))+
     (rawSlots[id]?paragraph('Eigene Sätze ersetzen die Lieferung Stück für Stück.'):'')+
-    (needs.length?row('Zukauf je Stück',unitMark(partsCost(s,id,to))):
+    (needs.length?row(needs.length>1?'Alle Teile je Endprodukt':'Zukauf je Stück',unitMark(partsCost(s,id,to))):
       paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
     group(button((s.network.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts'))
   const sections=list.map(type=>{
@@ -1041,8 +1042,8 @@ function partsPanel(s,win) {
     const title=recipeInputName(id,type)
     const q=payback(s,id,type,note?.proposal!=null?s.contracts[id]:focus?.order||s.job||s.contracts[id])
     const next=recommended&&q.extra>0?q.missing[0]:null
-    const comparison='Zukauf / Eigenfertigung'+(recommended?' · '+unitMark(q.buying)+' / '+unitMark(q.unit):'')
-    return '<section class="part-chain'+(recommended?' part-focus':'')+'" data-output="'+type+'">'+
+    const comparison='Zukauf / Eigenfertigung'+(type===first?' · '+unitMark(q.buying)+' / '+unitMark(q.unit):'')
+    return '<section class="part-chain'+(type===first?' part-focus':'')+'" data-output="'+type+'">'+
       '<div class="part-output"><b>1 × '+title+'</b><small>→ <span>'+product+'</span></small></div>'+
       (recommended?'<div class="part-note">'+personnelFace(focus.worker,s,workerMood(s,focus.worker))+
         '<div><b>'+properName(focus.worker.name)+'</b><br>'+focus.text+'</div></div>':'')+

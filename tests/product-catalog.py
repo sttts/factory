@@ -1,0 +1,166 @@
+"""Compare main and additional lines, inspect inputs and return from the normal building tool."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from founding import department, found_workshop, press, select_language
+
+
+def check(engine, width):
+    touch = width <= 400
+    with engine.launch() as browser:
+        page = browser.new_page(viewport={'width': width, 'height': 800}, has_touch=touch, locale='de-DE')
+        page.set_default_timeout(10000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(e.stack))
+        page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=50000)
+        js = page.evaluate
+        found_workshop(page)
+        js("""setHints('off'); panels.replaceChildren()
+              state.money=900; grantTechnology(state,productTech(1)); updateUI(true)""")
+        before = js('serialize(state)')
+        department(page, 'market', 'catalog', touch=touch)
+        catalog = page.locator('#win-catalog')
+        root = catalog.locator('.content')
+
+        def hit(locator):
+            press(locator, touch=touch)
+
+        def action(key):
+            hit(catalog.locator(f'[data-action="{key}"]:visible').first)
+
+        def line(*expected):
+            sheet = catalog.locator('.catalog-sheet').first
+            text = sheet.inner_text().replace('\xa0', ' ')
+            assert all(t in text for t in expected), text
+            assert sheet.locator('.catalog-flow button').count() == 3
+
+        assert catalog.evaluate('w=>w.offsetWidth<=360')
+        line('Bodenpresse', 'Deckelpresse', 'Packtisch', '0 M')
+        action('catalogLine:extra')
+        line('Zusatzpresse', '160 M', '70 M', '230 M')
+        action('catalog:1')
+        line('Form- und Schneidlinie', '95 M', '70 M', '165 M')
+        action('catalogLine:main')
+        line('Form- und Schneidlinie', '95 M', '✓ Vorhanden')
+        assert js('serialize(state)') == before
+        assert root.evaluate("""e=>e.querySelector('.chain').getBoundingClientRect().bottom<=e.getBoundingClientRect().bottom+1""")
+
+        # An external selection must not silently show a different product under an old filter.
+        action('catalogFilter:ready')
+        action('boardOpen:1')
+        market = page.locator('#win-market')
+        market.locator('.market-tools input').fill('Autos')
+        hit(market.locator('[data-action="boardPick:12"]'))
+        hit(market.locator('[data-action="catalog:12"]'))
+        assert js('catalogId===12') and catalog.locator('.catalog-product b').inner_text() == 'Autos'
+        assert catalog.locator('[data-action="catalogFilter:all"]').get_attribute('aria-pressed') == 'true'
+        catalog.locator('[data-command=catalogPart]').select_option('mirror')
+        action('proposalParts:12')
+        parts = page.locator('#win-parts')
+        assert parts.locator('.part-chain').first.get_attribute('data-output') == 'mirror'
+        assert 'Alle Teile je Endprodukt' in parts.inner_text()
+        assert js("""$('#win-parts .part-chain summary').innerText.includes(unitMark(payback(state,12,'mirror').buying))""")
+        hit(parts.locator('[data-action=returnProduct]').first)
+        assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
+
+        # A filter may have no matches. Clearing it must return to the whole catalogue.
+        catalog.locator('[data-command=sector]').select_option('wood')
+        action('catalogFilter:ready')
+        action('catalogReset')
+        action('catalogFilter:lab')
+        assert js('catalogId===9')
+        hit(catalog.locator('.margin'))
+        assert js("""()=>{
+          const {job,profit,margin}=marketQuote(state,9)
+          const text=$('#win-catalog [data-fold=margin]').innerText
+          return [unitMark(profit),margin+' %',job.qty+' Stück'].every(t=>text.includes(t))
+        }""")
+        study = catalog.locator('[data-fold=catalog-study] > summary').inner_text().replace('\xa0', ' ')
+        assert '65 M' in study and '2 Mon.' in study
+        hit(catalog.locator('.margin'))
+        action('catalogFilter:all')
+        action('catalogList')
+        assert catalog.locator('.catalog-matches button').count() == js('products.length')
+        hit(catalog.locator('.catalog-matches [data-action="catalog:1"]'))
+        assert not catalog.locator('.catalog-results button').count()
+        hit(catalog.locator('[data-fold=catalog-tools] > summary'))
+        root.evaluate('el=>el.scrollTop=el.scrollHeight')
+        top = root.evaluate('el=>el.scrollTop')
+        assert top > 0
+        action('construct:join')
+        assert js("!!floorPlan && building==='join' && !state.remodel")
+        hit(page.locator('#planToggle' if touch else '#planner [data-edit=discard]'))
+        assert js('!floorPlan && catalogId===1')
+        assert catalog.locator('[data-fold=catalog-tools]').evaluate('el=>el.open')
+        assert abs(root.evaluate('el=>el.scrollTop')-top) <= 1, (top, root.evaluate('el=>el.scrollTop'))
+        assert js('serialize(state)') == before
+
+        # Test all input branches against the real recipe graph, including kit alternatives.
+        assert js("""()=>{
+          const c=$('#win-catalog')
+          for(let id=0;id<products.length;id++) {
+            showCatalog(id)
+            for(const type of partLists[id]) {
+              const pick=c.querySelector('[data-command=catalogPart]')
+              if(pick) {pick.value=type;pick.dispatchEvent(new Event('change',{bubbles:true}))}
+              const actual=[...c.querySelectorAll('.chain [data-plan]')].map(e=>e.dataset.plan)
+              if(actual.join()!==machineChain(type).join()) throw Error(id+' '+type+' '+actual)
+            }
+          }
+          return true
+        }""")
+        for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
+            select_language(page, code, touch=touch)
+            assert js("""()=>{
+              for(const id of [0,1,9,10,12,24,53]) {
+                showCatalog(id)
+                const el=$('#win-catalog .content')
+                for(const d of el.querySelectorAll('details'))d.open=true
+                if(el.scrollWidth>el.clientWidth+1) throw Error(language+' '+id+' '+[el.scrollWidth,el.clientWidth])
+                if(el.querySelector('.catalog-product b').textContent!==tr(products[id].name)) return false
+              }
+              return true
+            }"""), code
+        assert js('serialize(state)') == before
+        # Follow a machine into the regular plan. Only ordering it may debit the account.
+        js("panels.replaceChildren();showCatalog(1);updateUI(true)")
+        action('construct:join')
+        pos = js("""()=>{
+          focusPlan([2.5,-2.5,0],1.45)
+          render(state)
+          const [u,v]=iso(2.5,-2.5,0),b=world.getBoundingClientRect()
+          return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+        }""")
+        if touch:
+            page.touchscreen.tap(*pos)
+        else:
+            page.mouse.click(*pos)
+        assert js("count(worksite(),'join')===1 && !count(state,'join') && state.money===900")
+        hit(page.locator('#planner [data-edit=order]'))
+        assert js("count(state,'join')===1 && state.money===900-buildables.join[1]")
+        js("for(let i=0;i<2400&&state.remodel;i++)tick(state,step/secondsPerDay,true);updateUI(true)")
+        assert 'Vorhanden' in catalog.locator('.chain [data-action^="locateTool:join-"]').inner_text()
+        assert '95 M' in catalog.locator('.chain').inner_text().replace('\xa0',' ')
+        # Each founding industry owns the right pair. Research may finish under an open filter.
+        for founder in (0, 1, 9, 16):
+            js('''id=>{
+                panels.replaceChildren()
+                state=startShift(state.identity,id,112350)
+                arrangeWorkshop(state,0)
+                showCatalog(id)
+                updateUI(true)
+            }''', founder)
+            line(*js('state.presses.map(o=>o.name)'), '0 M')
+            action('catalogLine:extra')
+            line(js('buildables[parallelTool(state,catalogId)][0]'), 'Packtisch', js("mark(parallelEquipment(state,catalogId).cost)").replace('\xa0', ' '))
+        action('catalogFilter:lab')
+        chosen = js('catalogId')
+        assert js("!state.skills.includes(catalogId)")
+        js('grantTechnology(state,productTech(catalogId));updateUI(true)')
+        assert js('catalogId') == chosen and 'Serienreif' in catalog.locator('.catalog-product').inner_text()
+        assert not errors, errors[:2]
+        print(engine.name, width, 'catalogue routes, costs, components and seven languages OK')
+
+
+with sync_playwright() as pw:
+    check(pw.chromium, 1366)
+    check(pw.webkit, 360)

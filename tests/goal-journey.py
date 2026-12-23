@@ -732,6 +732,7 @@ def play(browser, touch):
         assert js("catalogId===0 && !state.houseMark")
         click('#win-catalog [data-action=returnProduct]')
         assert js("catalogId===1 && state.guideTarget.key==='series'")
+        click('#win-catalog [data-fold=catalog-study] > summary')
         click('#win-catalog [data-action="imprint:1"]')
         click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')

@@ -18,7 +18,7 @@
 .launch-bill { border-left:4px double #137268 }
 .window .preparation button,.window .launch-card button,.window .offer-slip button { font-size:13px; padding:5px }
 .window .preparation .row,.offer-slip summary { font-size:13px }
-.offer-slip summary,.catalogSheet summary { color:#155951; cursor:pointer }
+.offer-slip summary { color:#155951; cursor:pointer }
 
 /* The whole illustrated row opens an estimate. Only the controls below it can commit an order. */
 .bid-caption,.bid-history small,.offer-book [data-fold^="plant-offers"] > summary {
@@ -74,7 +74,6 @@
 .sales-preview .row { margin:2px 0 }
 .sales-preview small { display:block; font-size:13px }
 .sales-flags { display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:5px; font-size:13px; color:#146043 }
-.catalogSheet summary .margin { display:inline-block; width:90%; vertical-align:middle }
 .order-links button { font-size:13px; padding:4px 5px }
 .window.order { width:min(495px,96vw) }
 .order-tools[hidden] { display:none }

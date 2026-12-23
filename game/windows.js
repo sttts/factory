@@ -362,22 +362,20 @@ function showOffer(id) {
   openPanel('product')
 }
 
-function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
+function offerCard(s,id,picked,e,status) {
   const {order,net,rate,plan}=e
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
   const loss=bankAmount(net)<0
-  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken,compact&&loss)
+  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken,loss)
   const floor=!taken&&!order.declined&&openingPrice(s,id)
   const terms=row(unitMark(order.price)+' je Stück',order.spot?'Tagespreis':'Bis '+dateAt(order.due))+
     (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')
   const header='<article class="offer-slip'+badge+(loss?' unprofitable':'')+'" data-offer="'+id+'">'
   const monthly='<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div>'
   const impacts=standingImpact(s,plan,id)+dockAdvice(s,id)
-  if(!compact) return header+'<div class="offer-heading">'+productChip(id,'<b>'+order.qty+' × '+products[id].name+'</b><small>'+order.name+'</small>')+
-    monthly+'</div>'+terms+bidCalculation(s,e)+finishAdvice(s,order,e)+impacts+details+actions.main+(actions.more||'')+'</article>'
 
   // A direct link still opens the selected quote, even for an expansion or a signed lot.
   const investment=finishBudget(s,id)
@@ -450,7 +448,7 @@ function offerGroup(s,book,ids,key,next) {
     if(next?.order===e.order&&next.issue) continue
     if(!best||e.rate>best.rate) best=e
   }
-  return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager
+  return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,e,offerStatus(s,e,next,best))).join('')+pager
 }
 
 function expansionOffers(key,count,content,open=false) {
@@ -1515,7 +1513,7 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'?content.scrollTop:null
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
@@ -1559,6 +1557,9 @@ function refreshPanelContent(win) {
   else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(win.catalog) for(const canvas of content.querySelectorAll('canvas[data-press]')) {
+    stationPortrait(canvas,state,state.presses[+canvas.dataset.press])
+  }
   const expansion=content.querySelector('.line-plan')
   if(expansion) drawExpansionPicture(state,expansion)
   if(win.dataset.kind==='guide') {

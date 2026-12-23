@@ -718,7 +718,6 @@ footer:has(#dealPreview) { z-index:199 }
 #win-tender [data-action^="tenderBid:"],#win-land [data-action^="raiseLot:"] { flex-direction:column; gap:2px }
 #win-land .branchChoices button img { width:28px; height:28px; object-fit:contain; vertical-align:middle }
 #win-land .branchChoices button { height:auto; min-height:36px }
-#win-product .offer-heading button small { display:block; font-size:12px; font-weight:600; color:#614421 }
 .offer-slip .sales-flags:has(.loss) { padding:6px; border:1px solid #cc7a3a; background:#ffedd6; border-radius:6px; justify-content:space-between }
 .offer-slip .quote-risk { font-size:13px; font-weight:bold; margin-top:4px }
 #win-bank .bank-contract small .row { margin-top:0; font-size:13px; color:#64462e }

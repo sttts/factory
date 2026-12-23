@@ -105,6 +105,7 @@ def run(engine):
         assert js('state.brandBook.wolf.replaced')
         js('showCatalog(12)')
         assert page.locator('.model-catalogue .model-stamp').count() == 3
+        page.locator('#win-catalog [data-fold=catalog-study] > summary').click()
         capture('models', '.model-catalogue')
         js('panels.replaceChildren();openPanel("clients")')
         letter = page.locator('.buyer-mail details').first
@@ -144,6 +145,7 @@ def run(engine):
                   showCatalog(45)
                   updateUI(true)
                 }""", lang)
+                page.locator('#win-catalog [data-fold=catalog-study] > summary').click()
                 sheet = page.locator('#win-catalog .content')
                 assert sheet.evaluate('el=>el.scrollWidth<=el.clientWidth+1'), (width, lang)
                 assert js("""()=>{

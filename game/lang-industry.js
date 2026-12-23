@@ -1,6 +1,19 @@
 'use strict'
 
 registerLocale(`
+Mit Forschung|Researchable|À étudier|Da studiare|Investigar|要研究|可研究
+Vorprodukt|Component|Composant|Componente|Componente|部品|零部件
+Vorige Produkte|Previous products|Produits précédents|Prodotti precedenti|Productos anteriores|前の製品|上一组产品
+Weitere Produkte|More products|Autres produits|Altri prodotti|Más productos|次の製品|更多产品
+Produktliste|Product list|Liste des produits|Elenco prodotti|Lista de productos|製品一覧|产品列表
+Forschung & Marke|Research & brand|Recherche et marque|Ricerca e marchio|Investigación y marca|研究とブランド|研究与品牌
+Alle Teile je Endprodukt|All parts per finished unit|Toutes les pièces par produit fini|Tutti i pezzi per prodotto finito|Todas las piezas por producto final|完成品1個分の全部品|每件成品所需的全部零件
+Zukauf & Eigenfertigung|Buy or make|Achat ou fabrication|Acquisto o produzione|Comprar o fabricar|購入と内製|外购与自产
+Oder selbst herstellen|Or make in-house|Ou fabriquer sur place|O produci in proprio|O fabricar en planta|または自社で製造|或自行生产
+Kein zusätzliches Vorprodukt nötig.|No extra parts required.|Aucune pièce supplémentaire requise.|Non servono altri componenti.|No se necesitan más piezas.|追加の部品は不要です。|无需其他零部件。
+Vergleichen|Compare|Comparer|Confronta|Comparar|比較|比较
+Ausstattung der Hauptlinie prüfen|Check the main line’s equipment|Vérifier l’équipement de la ligne principale|Verifica le attrezzature della linea principale|Comprobar el equipo de la línea principal|主ラインの設備を確認|查看主线设备
+Zusätzliche Maschine und eigenen Packtisch prüfen|Check the extra machine and dedicated packing table|Vérifier la machine supplémentaire et sa table d’emballage|Verifica la macchina aggiuntiva e il banco d’imballaggio dedicato|Comprobar la máquina adicional y su mesa de embalaje|追加の機械と専用の梱包台を確認|查看新增机器和专用包装台
 Eigenfertigung vergleichen|Compare making in-house|Comparer la fabrication interne|Confronta produzione interna|Comparar fabricación propia|内製と比較|比较自产成本
 Ersparnis je Stück|Savings per unit|Économie par unité|Risparmio per pezzo|Ahorro por unidad|1個あたりの節約額|每件节省
 Mehrkosten je Stück|Extra cost per unit|Surcoût par unité|Costo aggiuntivo per pezzo|Sobrecoste por unidad|1個あたりの追加費用|每件增加

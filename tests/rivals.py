@@ -322,6 +322,7 @@ def check(engine):
         assert js("()=>{render(state);return !hits.some(h=>h.id?.startsWith('site:5:'))}")
         assert js('state.network.dossiers.includes(10) && !state.skills.includes(10)')
         click('catalog:10')
+        page.locator('#win-catalog [data-fold=catalog-study] > summary').click()
         assert page.locator('#win-catalog [data-action="research:20"]').is_disabled()
         assert 'Fremde Pläne' in page.locator('#win-catalog').inner_text()
 
