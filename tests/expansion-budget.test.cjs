@@ -129,6 +129,47 @@ test('a late or loss-making contract needs a real profitable fallback, without r
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
 
+test('future releases of a standing contract constrain each offer before and after reload',()=>{
+  const results=model(`
+    const s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    grantTechnology(s,productTech(2))
+    s.autoOrder=false
+    s.money=800
+    s.stock[2]=100
+    const receipt={month:0,product:2,qty:24,price:5,income:120,penalty:0,late:false}
+    s.network.clients.Hinz={orders:2,late:0,history:[receipt]}
+    const offer=standingQuote(s,'Hinz')
+    if(!acceptStanding(s,'Hinz','sign',standingTerms(offer))) throw Error('Contract declined')
+    const checks=[]
+    for(const state of [s,deserialize(serialize(s))]) {
+      const saved=serialize(state)
+      const {projected,line}=plannedLine(state,2)
+      const next=standingJobs(projected)[0]
+      const spot={...marketLot(state,2),routeLine:line.id}
+      const arrival=lots=>scheduleOrders(projected,[...projected.orderQueue,...lots,next]).get(next).load
+      const preview=expansionPreview(state)
+      if(preview.quote) throw Error('A profitable sale would delay Hinz')
+      checks.push(arrival([])<(next.due+1)*MONTH,arrival([spot])>(next.due+1)*MONTH,
+        preview.fallback.plan.risk?.name==='Hinz',serialize(state)===saved)
+
+      // Even if only the spot sale is left, it still must honour the next fixed release.
+      state.contracts[2].declined=true
+      const {quote,fallback}=expansionPreview(state)
+      checks.push(!quote,fallback.lot.spot,fallback.profit>0,fallback.minimum>0,
+        fallback.issue===salesIssue(orderCost(projected,spot)),fallback.plan.risk?.release===3,fallback.plan.risk?.due===5)
+
+      // Finishing the current order frees enough capacity for both the cash sale and the next release.
+      state.delivered=state.job.qty
+      dispatch(state)
+      const available=expansionQuote(state)
+      checks.push(available.lot.spot,available.profit>0,!available.plan.risk)
+    }
+    checks
+  `)
+  assert.ok(results.every(Boolean),JSON.stringify(results))
+})
+
 test('existing reservations take the planned machine and paid supplies once before the next sale',()=>{
   const result=model(workshop+`
     s.stock[1]=40
