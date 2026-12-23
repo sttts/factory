@@ -3,45 +3,42 @@
 // The same quote powers the illustrated blueprint, the detailed tools and the editable building plan.
 function lineGrowthAdvice(s,goal,card) {
   if(goal.key==='paidDuo'&&!goal.rebuild) return pairGrowthAdvice(s,goal,card)
-  return parallelAdvice(s,goal,(icon,title,tip,actions,details='')=>{
-    const current=s.lines.find(l=>!l.done)
-    const {line}=goal.funding||{}
-    if(!current&&!line) return card(icon,title,tip,actions)
-    const type=line?.type||lineMachine(s,current.id).type
-    const building=current?.buildUntil>s.time
-    const label=current?'Linie '+current.id:'Zweite Linie'
-    const state=current?(building?'Im Bau':current.state):'In Planung'
-    const lane=(name,status,product,machine,bench,plan)=>'<div><div><b>'+name+'</b>'+
-      '<small>'+products[product].name+'</small><small>'+status+'</small></div>'+
-      '<div aria-hidden="true" class="'+(plan?'line-blueprint':'')+'"><canvas data-draw="'+machine+'"></canvas><i>›</i>'+
-      '<canvas data-draw="'+bench+'"></canvas><i>›</i>'+sampleImage(product,false)+'</div></div>'
-    const picture='<section class="workshop-picture" data-step="'+goal.key+'"><div class="growth-lanes">'+
-      lane('Hauptlinie',s.job?'Fertigung':'Kein Auftrag',s.product,'main','table',false)+
-      lane(label,state,goal.id,type,'bench',!current||building)+'</div>'+
-      (line?growthBudget(s,line):details)+'</section>'
-    const more=panelFold('funding-parallel','Was braucht die zweite Linie?',
-      expansionPicture(s,goal,current)+(line?fundingRows(s,goal):''))
+  const {current,line,id,phase}=goal
+  const crew=line?.crew??(current.crew.length?current.crew:nextLineCrew(s,current))
+  const staff=lineHeadcount({crew})
+  const {tip,actions}=parallelAdvice(s,goal)
+  const type=line?.type||lineMachine(s,current.id).type
+  const lane=(name,status,product,machine,bench,plan)=>'<div><div><b>'+name+'</b>'+
+    '<small>'+products[product].name+'</small><small>'+status+'</small></div>'+
+    '<div aria-hidden="true" class="'+(plan?'line-blueprint':'')+'"><canvas data-draw="'+machine+'"></canvas><i>›</i>'+
+    '<canvas data-draw="'+bench+'"></canvas><i>›</i>'+sampleImage(product,false)+'</div></div>'
 
-    const staff=goal.need==='staff'||current&&missingLineJob(current)
-    const remark=staff?'Für den zweiten Tisch habe ich zwei Hände übrig. Die brauchen wir allerdings noch am ersten.':
-      'Gestern sollte ich an zwei Tischen gleichzeitig packen. Heute kriegt der zweite Tisch sogar Personal.'
-    return card(icon,title,tip,actions,picture,more,'growth',workshopVoice(s,remark,mainTables(s)[0]))
-  })
+  // Leave the product out of the blueprint until the player has chosen one in the construction window.
+  const second=current?lane('Linie '+current.id,phase==='build'?'Im Bau':current.state,id,type,'bench',phase==='build'):
+    '<div><div><b>Zweite Linie</b><small>In Planung</small></div><div class="line-blueprint unbuilt">'+
+    '<span><canvas data-draw="'+type+'"></canvas>Maschine</span><i>+</i><span><canvas data-draw="bench"></canvas>Packtisch</span></div></div>'
+  const main=lane('Hauptlinie',s.job?'Fertigung':'Kein Auftrag',s.product,'main','table',false)
+  const picture='<section class="workshop-picture" data-step="'+goal.key+'"><div class="growth-lanes">'+
+    main+second+'</div>'+lineRequirements(s,staff,phase)+'</section>'
+  const budget=line&&!line.issue?growthBudget(s,line)+fundingRows(s,goal):''
+  const more=panelFold('funding-parallel','Was braucht die zweite Linie?',expansionPicture(s,goal,crew)+budget)
+
+  const remark=staff<lineJobs.length?'Für den zweiten Tisch habe ich zwei Hände übrig. Die brauchen wir allerdings noch am ersten.':
+    'Gestern sollte ich an zwei Tischen gleichzeitig packen. Heute kriegt der zweite Tisch sogar Personal.'
+  return card('machines',goal.title,tip,actions,picture,more,'growth',workshopVoice(s,remark,mainTables(s)[0]))
 }
 
-// Land, the first lot and ongoing commitments all have to fit in the till. Show each cent only once.
-function growthBudget(s,{required,cost,land,minimum}) {
-  const build=cost+land
-  const scale=Math.max(required,s.money)
-  const width=n=>100*Math.max(0,n)/scale+'%'
-  const costEnd=width(build),reserveEnd=width(required)
-  const result=minimum<0?'<b class="loss">Es fehlen '+bankMark(-minimum)+'</b>':'<strong>✓ Finanzierung gesichert</strong>'
-  return '<div class="growth-budget">'+row('Kasse',bankMark(s.money))+
-    '<div class="funds-track" aria-hidden="true" style="--build:'+costEnd+';--held:'+reserveEnd+'">'+
-    '<i style="width:'+width(s.money)+'"></i></div>'+
-    '<div class="budget-key"><span>'+(land?'Bau & Bauland':'Baukosten')+' <b>'+bankMark(build)+'</b></span>'+
-    '<span>Betrieb & Rücklage <b>'+bankMark(bankAmount(required-build))+'</b></span></div>'+
-    '<div>'+result+(minimum>0?'<span>Frei · '+bankMark(minimum)+'</span>':'')+'</div></div>'
+// A quarter in the red changes the advice, not the proof that a packer has started production.
+function lineRequirements(s,staff,phase) {
+  const wins=mainWins(s)
+  const quarter=operatingQuarter(s)
+  const check=(mark,text,value='')=>'<div>'+mark+'<span>'+text+'</span><b>'+value+'</b></div>'
+  const trade=wins<2?check(conditionMark(false,false,wins/2),'Bezahlte Aufträge mit Gewinn',wins+' / 2'):
+    quarter>0?check(conditionMark(true),'Zwei Aufträge und Quartal im Plus'):
+    check(conditionMark(false,quarter!=null),'Operativer Cashflow · 3 Monate',quarter==null?'—':profitLabel(quarter))
+  return '<div class="growth-evidence">'+trade+
+    check(conditionMark(staff===lineJobs.length,false,staff/lineJobs.length),'Personal verfügbar',staff+' / '+lineJobs.length)+
+    check(conditionMark(phase==='ship'),'Erstes Stück verpackt')+'</div>'
 }
 
 // Resolve both stable lot IDs through packing, pickup and settlement, even if the first receipt has left the book.
@@ -83,6 +80,7 @@ function pairGrowthAdvice(s,goal,card) {
   const production=link('Produktion','production')
   const tracks=pair?growthTimeline(pair.rows):[]
   const evidence=tracks.length?paragraph('Die Balken reichen vom Produktionsbeginn bis zum letzten verpackten Stück.')+
+    paragraph('Gelb schraffiert ist die gemeinsame Fertigungszeit.')+
     tracks.map(({start,end},i)=>row(products[pair.rows[i].product].name,
       shipmentStamp(start)+(start===end?'':' – '+shipmentStamp(end)))).join(''):''
   const budget=!pair&&goal.funding?fundingRows(s,goal):''
@@ -121,7 +119,7 @@ function pairGrowthAdvice(s,goal,card) {
     let status='Fertigung'
     if(r.paid!=null) {
       const result=r.margin>0?'✓ Gewinn':r.margin<0?'Verlust':'Kein Gewinn'
-      status='<b class="'+(r.margin>0?'gain':'loss')+'">'+result+' · '+bankMark(r.margin/100)+'</b>'
+      status=tr('Zahlung erhalten')+' · <b class="'+(r.margin>0?'gain':'loss')+'">'+result+' · '+bankMark(r.margin/100)+'</b>'
     } else if(s.accounts.includes(r)) status='Ausstehend · '+dateAt(r.month)
     else if(s.freight?.includes(r)) status='Wartet auf Abholung'
     return product(r.product,products[r.product].name,name+' · '+status,tracks[i]?.bar)
@@ -137,6 +135,6 @@ function pairGrowthAdvice(s,goal,card) {
   if(phase==='due') return show(picture,'Beide Aufträge sind ausgeliefert. Jetzt zählt der Zahlungseingang.',
     [link('Zahlungskalender','cash'),production],'Der Kunde hat »sofort« überwiesen. Das ist bei seiner Bank offenbar eine Jahreszeit.')
   const next=orderStep(s,entry)
-  return show(picture,next.tip,[next.action,production],
+  return show(picture,next.tip,[next.action,link('Zahlungskalender','cash')],
     'Zwei Sorten gleichzeitig. Ich habe zur Sicherheit zwei Rechnungsblöcke bestellt.')
 }

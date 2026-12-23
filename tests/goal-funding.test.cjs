@@ -58,6 +58,7 @@ test('old jobs without tracked costs remain playable without treating their whol
 test('Hilde needs capital, staff and a feasible plan even for a pinned line goal',()=>{
   const flags=run(`
     const s=startShift()
+    s.skills.push(1)
     dispatch(s)
     chooseAmbition(s,'parallel')
     const offer=()=>businessAdvice(s).find(t=>t.parallel)
@@ -69,7 +70,7 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     const unstaffed=offer()
     hireLineCrew(s)
     s.liabilities=300
-    const q=parallelBudget(s)
+    const q=expansionQuote(s)
     s.overdraft.limit=500
     s.money=q.required-1
     const low=offer()
@@ -82,12 +83,13 @@ test('Hilde needs capital, staff and a feasible plan even for a pinned line goal
     const bills=offer()
     s.liabilities--
     s.remodel={}
-    ;[!early,!unstaffed,!low,pinned.funding.required===q.required,ready.parallel.required===q.required,!bills,!offer()]
+    ;[!early,!unstaffed,!low,pinned.funding.required===q.required,ready.parallel.required===q.required,
+      ready.parallel.product===1,!bills,!offer()]
   `)
   assert.ok(flags.every(Boolean))
 })
 
-test('a fixed second line keeps its subject and units while its funding and staff needs change',()=>{
+test('a pinned second line keeps its units and suggests another product while funding and staff needs change',()=>{
   const flags=run(`
     const s=startShift()
     s.skills.push(1)
@@ -107,9 +109,10 @@ test('a fixed second line keeps its subject and units while its funding and staf
     hireLineCrew(s)
     const ready=next()
     ;[prove.need,cash.need,crew.need,ready.need,!!businessAdvice(s).find(c=>c.parallel),
-      [prove,cash,crew,ready].every(g=>g.id===0&&g.title==='Zweite Linie aufbauen'&&g.score==='1 / 2')]
+      s.guideTarget.product==null,
+      [prove,cash,crew,ready].every(g=>g.id===1&&g.title==='Zweite Linie aufbauen'&&g.score==='1 / 2')]
   `)
-  assert.deepEqual([...flags],['proof','cash','staff',undefined,true,true])
+  assert.deepEqual([...flags],['proof','cash','staff',undefined,true,true,true])
 })
 
 test('expansion, plan and payroll price the same three application letters, including partial hiring',()=>{
@@ -146,6 +149,9 @@ test('all founders can staff the line at the saved target, including the cost of
       dispatch(s)
       s.mainMargins=[12,15]
       ${quarter}
+
+      // Quote an open contract in this quarter, not the expired founding offer.
+      Object.assign(s.contracts[s.product],{due:s.month+12,price:8})
       const q=parallelBudget(s)
       s.money=q.required
       hireLineCrew(s)
@@ -160,17 +166,19 @@ test('all founders can staff the line at the saved target, including the cost of
 test('even a wealthy company with two profitable receipts should avoid a loss on its next line',()=>{
   const flags=run(`
     const s=startShift()
+    s.skills.push(1)
     dispatch(s)
     s.money=10000
     s.mainMargins=[20,21]
     ${quarter}
+    Object.assign(s.contracts[1],{due:s.month+12,price:8})
     for(let i=0;i<3;i++) hire(s,0)
     chooseAmbition(s,'parallel')
     const advice=()=>businessAdvice(s).some(c=>c.parallel)
     const good=advice()
-    s.contracts[0].price=s.prices[0]=.1
+    s.contracts[1].price=s.prices[1]=.1
     const blocked=nextGuideGoal(s,null)
-    ;[good,blocked.need==='profit',blocked.funding.profit<0,!advice()]
+    ;[good,blocked.need==='profit',blocked.funding.profit<0,!advice(),!expansionQuote(s)]
   `)
   assert.ok(flags.every(Boolean))
 })
@@ -202,18 +210,19 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     s.money=1000
     s.liabilities=300
     s.prices[1]=.1
-    const order=s.contracts[1]
-    order.price=10
-    const goal={key:'series',id:1}
-    const q=goalFunding(s,goal)
-    const cost=orderCost(s,order),p=cost.plan
-    const purchase=p.investment+openingInputs(s,1,p)+cost.transport+cost.upkeep
+    const order=Object.assign(s.contracts[1],{price:10,due:9})
+    chooseAmbition(s,'expansion')
+    const {line:q}=nextGuideGoal(s)
+    const {projected,line}=plannedLine(s,1)
+    const contract={...order,routeLine:line.id}
+    const cost=orderCost(projected,contract),p=cost.plan
+    const purchase=q.cost+openingInputs(s,1,p)+cost.transport+cost.upkeep
     order.price=.1
-    ;[orderCost(s,marketLot(s,1)).net<0,q.profit===cost.net,q.price===purchase,
-      q.required>Math.ceil(purchase+investmentReserve(s)),q.payment===4,
-      q.required===Math.ceil(purchase+s.liabilities+4*(payroll(s)+costOfEnergy(s))),goalFunding(s,goal).profit<0]
+    ;[orderCost(s,marketLot(s,1)).net<0,!q.lot.spot,q.profit===bankAmount(cost.net),q.launch===bankAmount(purchase),
+      q.required>Math.ceil(purchase+investmentReserve(s)),q.plan.payment===7,q.months===7,
+      q.required===bankAmount(purchase+s.liabilities+500),nextGuideGoal(s).line.profit<0,!expansionQuote(s)]
   `)
-  assert.ok(flags.every(Boolean))
+  assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })
 
 test('paid goals keep a reserve for running orders, wages and bills and resume at the threshold',()=>{
@@ -234,9 +243,18 @@ test('paid goals keep a reserve for running orders, wages and bills and resume a
       s.taxesDue=0
       return !!blocked.aim&&!ready.aim&&!!tax.aim&&required>investmentReserve(s)
     }
-    const tests=[check('invention',{tech:1}),check('modernize'),check('series',{id:1})]
+    const tests=[check('invention',{tech:1}),check('modernize')]
     grantTechnology(s,1)
     tests.push(check('modernize'))
+    chooseAmbition(s,'expansion')
+    const goal=()=>nextGuideGoal(s)
+    const required=goal().funding.required
+    s.money=bankAmount(required-.01)
+    tests.push(goal().need==='cash')
+    s.money=required
+    tests.push(!goal().need)
+    s.taxesDue=.01
+    tests.push(goal().need==='cash',goal().funding.required===bankAmount(required+.01),required>investmentReserve(s))
     for(const key of ['automatic','director','link','stake','control','retrofit','regular']) {
       if(knownAmbition(key)||goalFunding(s,{key})) throw Error('Retired investment: '+key)
     }

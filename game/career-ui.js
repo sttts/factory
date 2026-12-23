@@ -107,53 +107,58 @@ function careerOptions(s) {
   return choices
 }
 
-// Only the extra table can prove that a new line has started. A second recipe uses the same floor.
-function parallelAdvice(s,goal,card) {
-  const title=goal.title
-  const crew=link('Bewerbungen','hire')
-  const shop=link('Belegschaft','crew')
-  const line=s.lines.find(l=>!l.done)
-  if(line) {
-    const inspect=button('Linie '+line.id,'followGoal:line-'+line.id)
-    const building=line.buildUntil>s.time
-    const status=building?'Im Bau · '+countdown(line.buildUntil-s.time)+' s':line.state
-    const info=row(products[line.product].name,status)+row('Besetzung',lineHeadcount(line)+' / 3')
-    const offer=!building&&!line.remaining&&!s.orderQueue.some(o=>(o.routeLine==null||o.routeLine===line.id)&&compatibleRoute(s,o,line))
-    const actions=missingLineJob(line)?[crew,inspect,shop]:offer?[button('Angebot ansehen','reviewOffer:'+line.product),inspect]:[inspect,shop]
-    return card('machines',title,'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions,info)
-  }
-  const removed=s.presses.findIndex(p=>p.removed)
-  if(removed>=0) return card('machines',title,'Fertigung planen',[link('Werkstatt','press'+removed)])
-  const {need,funding}=goal
-  const {room}=funding.line
-  const second=goal.key==='parallel'||goal.rebuild
-  const more=second?'':panelFold('funding-'+goal.key,need?'Was fehlt noch?':'Voraussetzungen',fundingRows(s,goal))
-  const show=(tip,actions,details='')=>card('machines',title,tip,actions,details,more)
-  if(s.remodel) return show('Erst den laufenden Umbau abschließen.',[link('Produktion','production')])
-  const issue=parallelPlan(s,goal.id).issue
-  if(issue&&issue!=='Zu wenig Geld') return show(issue,[link('Bauland','land'),shop])
+// A failed quote always leads back to the existing decision that can make a new quote viable.
+function expansionBlocker(s,{issue}) {
+  if(s.remodel) return {tip:'Erst den laufenden Umbau abschließen.',actions:[link('Produktion','production')]}
+  const fix=remedyFor(s,issue)
+  if(fix) return {tip:fix.tip,actions:[button(fix.label,fix.action)]}
+  if(issue==='Kein Platz im Werk.') return {tip:issue,actions:[link('Bauland','land'),link('Produktion','production')]}
+  if(issue==='Personal fehlt') return {tip:issue,actions:[link('Personaleinsatz','staffing'),link('Belegschaft','crew')]}
+  const tip=issue==='Voraussichtlich unrentabel'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':
+    issue==='Nachfrage'?expansionChecks.demand[1]:issue
+  return {tip,actions:[link('Angebote vergleichen','product'),link('Forschung','lab')]}
+}
 
-  // Planning is free. A financial warning changes the next action, never the chosen product.
-  const plan=button('Fertigungslinie planen','followGoal:parallel')
-  const team=room?crew:shop
-  if(need==='land') return show('Für die offenen Stellen brauchst du mehr Platz.',[link('Bauland','land'),plan])
-  if(need==='staff') return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
-    [team,plan])
-  if(need==='pair') return show(expansionChecks.pair[1],[plan,pairedOrderAction(s)])
-  if(need==='demand'||need==='profit') return show(need==='demand'?expansionChecks.demand[1]:
-    'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.',
-    [plan,button('Angebot ansehen','reviewOffer:'+goal.id)])
-  if(need) {
-    const step=incomeStep(s,{mainOnly:need==='proof'})
-    if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',second?[step.action,plan]:[plan,step.action])
-    if(need==='proof') return show('Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.',[plan,step.action])
-    const loss=need==='quarter'&&operatingQuarter(s)<0
-    return show(loss?'Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.':
-      expansionChecks[need][1],second&&loss?[link('Kassenbuch','account'),plan]:[plan,step.action])
+// Follow the actual equipment as soon as the plan has been commissioned.
+function parallelAdvice(s,{current,phase,need,line}) {
+  const shop=link('Belegschaft','crew')
+  const floor=link('Produktion','production')
+  const crew=link('Bewerbungen','hire')
+  const show=(tip,...actions)=>({tip,actions})
+  const removed=s.presses.findIndex(p=>p.removed)
+  if(removed>=0) return show('Fertigung planen',link('Werkstatt','press'+removed))
+  if(current) {
+    const inspect=button('Linie '+current.id,'followGoal:line-'+current.id)
+    if(phase==='build') return show('Die zweite Linie ist im Bau. Sobald sie läuft, zählt das erste verpackte Stück.',floor,shop)
+    if(phase==='ship') return show('Die erste Packung ist fertig. Prüfe jetzt beide Aufträge im Auftragsbuch.',link('Auftragsbuch','order'),floor)
+    if(missingLineJob(current)) return show('Besetze den freien Arbeitsplatz.',link('Personaleinsatz','staffing'),crew)
+    const product=current.nextProduct??current.product
+    if(product===s.product) {
+      const match=lineProducts(s,lineMachine(s,current.id)).some(id=>id!==s.product)
+      if(match) return show('Plane ein anderes Produkt für die zweite Linie.',inspect,link('Angebote vergleichen','product'))
+      return show('Wähle für eine der beiden Linien ein anderes Produkt.',link('Angebote vergleichen','product'),link('Forschung','lab'))
+    }
+    const order=current.remaining?current:s.orderQueue.find(o=>(o.routeLine==null||o.routeLine===current.id)&&compatibleRoute(s,o,current))
+    const step=order&&signedOrderStep(s,order)
+    if(step?.blocked) return show(step.tip,step.action,inspect)
+    const next=step?inspect:button('Angebot ansehen','reviewOffer:'+product)
+    return show('Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',next,step?step.action:inspect)
   }
-  if(second) return show('Prüfe, wie die zweite Linie in die Halle passt. Erst der Bauauftrag kostet Geld.',[plan,link('Kassenbuch','account')])
-  return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
-    [plan,team,link('Zahlungskalender','cash')])
+
+  // Planning is free. Keep access to the plan alongside the most important obstacle.
+  if(line.issue) return expansionBlocker(s,line)
+  const plan=button('Fertigungslinie planen','followGoal:parallel')
+  if(need==='land') return show('Für die offenen Stellen brauchst du mehr Platz.',link('Bauland','land'),plan)
+  if(need==='staff') return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
+    line.room?crew:shop,plan)
+  if(need==='proof') return show('Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.',
+    plan,incomeStep(s,{mainOnly:true}).action)
+  if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',incomeStep(s).action,plan)
+  if(need==='quarter'&&operatingQuarter(s)<0)
+    return show('Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.',
+      link('Kassenbuch','account'),plan)
+  if(need) return show(expansionChecks[need][1],plan,incomeStep(s).action)
+  return show('Wähle beim Bauen das zweite Produkt. Die Hauptlinie arbeitet weiter.',plan,shop)
 }
 
 function otherLineProduct(s,side) {

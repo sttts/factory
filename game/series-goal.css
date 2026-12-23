@@ -1,9 +1,23 @@
-/* Keep both illustrations on one row, leaving room below each sample for long product names. */
-.series-item.project-pair { padding-bottom:7px; border-bottom:1px dashed #bb9859 }
-.series-item.project-pair > div { position:relative; min-width:0 }
-.series-item.project-pair img { width:min(100%,98px); height:66px }
-.series-item.project-pair b { overflow-wrap:anywhere }
-.series-item.project-pair span {
-  position:absolute; top:-5px; right:0; transform:rotate(5deg); border:1px solid #703f19; border-radius:4px;
-  padding:1px 5px; background:#ffdf72; color:#4b2e18; font-size:11px; font-weight:800; text-transform:uppercase
+/* One scale for the opening lot and the protected reserve. Only the uncovered part is hatched. */
+.growth-budget { margin-top:8px; padding-top:5px; border-top:1px solid #caab75; font-size:14px }
+.workshop-picture>.growth-budget { margin:0; padding:0; border:0 }
+.growth-budget .reserve-balance>div { min-width:0; flex:1; overflow-wrap:anywhere }
+.growth-budget .reserve-balance>div>div { font-size:clamp(19px,6.6cqi,23px) }
+.growth-budget .reserve-balance small,.growth-budget .budget-key b { display:inline-block; letter-spacing:0 }
+.growth-budget .funds-track {
+  background:repeating-linear-gradient(130deg,#ea9274 0 4px,#f9c9b3 4px 8px); border-width:1px; border-radius:4px;
+  height:16px; container-type:inline-size
 }
+.growth-budget .funds-track i { overflow:hidden }
+.growth-budget .funds-track i::before {
+  content:""; display:block; height:100%; width:100cqi;
+  background:linear-gradient(to right,#377fa3 var(--build),#158871 var(--build))
+}
+.growth-budget .budget-key { display:flex; gap:4px; justify-content:space-between; margin-bottom:4px; font-size:13px }
+.growth-budget .budget-key span::before {
+  content:""; display:inline-block; width:10px; height:10px; margin-right:4px; border-radius:2px; background:#377fa3
+}
+.growth-budget .budget-key span+span { text-align:right }
+.growth-budget .budget-key span+span::before { background:#158871 }
+.expansion-costs .row:last-child { padding-top:4px; border-top:1px solid #bc9652; color:#145654; font-weight:700 }
+.expansion-costs+.expansion-costs { margin-top:12px }

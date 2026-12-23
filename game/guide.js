@@ -113,7 +113,7 @@ function selectedGoal(s,choices) {
   if(key==='paidDuo') {
     if(productiveLines(s)>=2) return count(paidDuoProgress(s,true),2)
     if(!lessonSatisfied(s,'parallel')) return gone()
-    return {...count(0,2),rebuild:true,id:s.lines.find(l=>!l.done)?.product??s.product}
+    return {...count(0,2),rebuild:true}
   }
   if(key==='paidStreak') return {...goal,...paymentProgress(s,workshopPayments(s))}
   if(key==='invention'||key==='modernize') {
@@ -123,14 +123,8 @@ function selectedGoal(s,choices) {
       project.phase==='trial'?'Probelauf':project.phase==='ready'?'Ausbau':''
     return {...goal,tech:project.tech,project,progress,score}
   }
-  if(key==='series') {
-    const series=nextSeriesGoal(s,product)
-    return series?{...series,...goal}:gone()
-  }
-  if(key==='parallel') {
-    const id=s.lines.find(l=>!l.done)?.product??product
-    return s.skills.includes(id)?{...count(productiveLines(s),2),id}:gone()
-  }
+  if(key==='expansion') return expansionGoal(s,goal)
+  if(key==='parallel') return count(parallelProgress(s),2)
   return gone()
 }
 
@@ -139,12 +133,16 @@ function nextGuideGoal(s,choices) {
   return goal.missing?goal:fundedGoal(s,goal)
 }
 function fundedGoal(s,goal) {
+  // The HUD only needs the line counter. Quote the construction plan when the decision is open.
+  if(goal.key==='parallel'||goal.rebuild) goal=expansionGoal(s,goal)
   const funding=goalFunding(s,goal)
   if(!funding) return goal
   const {line,required}=funding
 
   // Keep the counter in its own units. The next step and cost belong inside the window.
   const waiting=need=>({...goal,aim:goal.title,need,funding})
+  if(line?.issue) return waiting(line.profit<=0?'profit':'issue')
+  if(goal.key==='expansion') return s.money<required?waiting('cash'):{...goal,funding}
   if(line&&line.wins<2) return waiting('proof')
   if(line?.proof) return waiting(line.proof)
   if(funding.profit<=0) return waiting('profit')
@@ -167,17 +165,10 @@ function goalFunding(s,goal) {
     for(const step of researchPath(s,id).steps) if(step!==s.research?.id) studies.add(step)
   }
   let price=0,recurring=0,lot,upgrade
-  if(key==='parallel'||key==='third'||goal.rebuild) {
-    if(s.lines.some(l=>!l.done)||s.presses.some(p=>p.removed)) return
-    const line=parallelBudget(s,goal.id)
-    return {line,required:line.required,price:line.cost,profit:line.profit}
-  }
+  const {line}=goal
+  if(line) return {line,required:line.required,price:line.cost,profit:line.profit}
   if(key==='research') study(goal.tech??guideResearch(s))
-  if(key==='series'&&!goal.order&&!goal.sold) {
-    study(productTech(goal.id))
-    lot=marketLot(s,goal.id)
-  }
-  if(key==='paidDuo'&&!currentLotLinks(s).length) {
+  if(key==='paidDuo'&&!goal.rebuild&&!currentLotLinks(s).length) {
     const side=s.lines.find(l=>l.remaining)||s.lines.find(l=>l.done)
     if(!side||[s.job,...s.orderQueue,...s.lines.filter(l=>l.remaining)].some(o=>o&&!o.internal&&o.product!==side.product)) return
     const id=otherLineProduct(s,side)
@@ -230,17 +221,9 @@ function fundingRows(s,goal) {
     return projects+purchase+orders+row('Betriebsreserve',unitMark(required-price-research-committed))+sum+
       '<small>'+note+'</small>'
   }
-  const {firstLot,lot,committed,wages,staff,land}=line
-  const proof=row('Besetzung',staff+' / '+lineJobs.length)+row('Verfügbar',bankMark(s.money))+
-    row('Finanzbedarf',bankMark(required))+(s.money<required?row('Fehlbetrag',unitMark(required-s.money)):'')
-  const investment=(land?row('Bauland',mark(land)):'')+row('Baukosten',mark(price))+
-    row('Material für '+lot.qty+' Stück',unitMark(firstLot))+
-    (committed?row('Laufende Aufträge',unitMark(committed)):'')+
-    row('Zusätzliche Löhne · 3 Monate',unitMark(3*wages))+
-    row('Betriebsreserve · 3 Monate',unitMark(required-price-land-firstLot-committed-3*wages))
   const results=row('Hauptlinie',(s.mainMargins||[]).map(profitLabel).join(' · ')||'—')+
-    row('Gewinn · '+products[lot.product].name,'≈&nbsp;'+profitLabel(line.profit))
-  return proof+panelFold('budget-'+goal.key,'Finanzbedarf · Schätzung',investment)+
+    row('Gewinn · '+products[line.product].name,'≈&nbsp;'+profitLabel(line.profit))
+  return panelFold('budget-'+goal.key,'Finanzbedarf · Schätzung',expansionCosts(s,line))+
     panelFold('results-'+goal.key,'Aufträge im Vergleich',results)
 }
 
@@ -304,8 +287,9 @@ function incomeStep(s,{mainOnly=false,shipment=false,preferWork=false}={}) {
 }
 
 function guideAdvice(s,goal,card) {
-  if(!goal.missing&&goal.key==='series') return seriesGuide(s,goal,card)
   if(goal.missing) return card('hall',goal.title,goal.missing,[button('Andere Ziele','guidePick')])
+  if(goal.phase==='research'&&(goal.key==='expansion'||goal.key==='parallel'||goal.rebuild)) return expansionResearch(s,goal,card)
+  if(goal.key==='expansion'&&!goal.current) return expansionAdvice(s,goal,card)
   if(independenceGoals.includes(goal.key)) {
     const {picture,tip,actions,voice,extra}=independenceAdvice(s,goal)
     let more=extra||''
@@ -316,7 +300,7 @@ function guideAdvice(s,goal,card) {
     }
     return card('machines',goal.title,tip,actions,picture,more,'independence',voice)
   }
-  if(goal.key==='parallel'||goal.key==='paidDuo') return lineGrowthAdvice(s,goal,card)
+  if(goal.key==='parallel'||goal.key==='expansion'||goal.key==='paidDuo') return lineGrowthAdvice(s,goal,card)
   if(goal.key==='buffer') return packingBufferAdvice(s,goal,card)
   if(goal.key==='capital') return capitalAdvice(s,goal,card)
   return guideContents(s,goal,card)
@@ -356,18 +340,16 @@ function goalAttributes(goal) {
   return 'data-goal="'+goal.key+'" data-score="'+tr(goal.score)+'"'
 }
 function goalScore(goal) {
-  if(!goal.score||goal.key==='doubleOutput'||goal.key==='siteProfit'||goal.key==='capital'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
+  if(!goal.score||goal.key==='doubleOutput'||goal.key==='siteProfit'||goal.key==='capital'||goal.key==='expansion'||goal.key==='paidCash'||goal.key==='paidStreak'&&goal.progress===3||
     goal.project?.phase==='running'||goal.project?.phase==='trial') return ''
   const loss=/^-/.test(goal.score)?' loss':''
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
 
 // The quoted drive, packing table and new shift reflect the equipment the plan will actually use.
-function expansionPicture(s,goal,current) {
-  const line=goal.funding?.line
-  const {type,crew,reuse,reuseMachine,cost,wins}=line||{type:lineMachine(s,current.id).type,
-    crew:nextLineCrew(s,current),reuse:true,reuseMachine:true}
-  const id=goal.id,tools=cellTooling(id)
+function expansionPicture(s,{current,line,id},crew) {
+  const {type,reuse,reuseMachine,cost,wins}=line||{type:lineMachine(s,current.id).type,reuse:true,reuseMachine:true}
+  const tools=cellTooling(id)
 
   // Open requirements are still attainable. Fill the ring only for proven progress.
   const ready=(ok,progress=0)=>ok?'<i class="line-mark present" role="img" aria-label="'+tr('Abgeschlossen')+'">✓</i>':
@@ -410,7 +392,7 @@ function expansionPicture(s,goal,current) {
   const milestone=(text,icon,value)=>'<div>'+icon+'<span>'+text+'</span><b>'+value+'</b></div>'
   return kit+'<div class="line-checks">'+milestone('Bezahlte Aufträge mit Gewinn',ready(wins===2,wins/2),wins+' / 2')+
     milestone('Operativer Cashflow · 3 Monate',ready(quarter>0,months/3),quarter==null?months+' / 3':profitLabel(quarter))+
-    '</div>'+(goal.key==='parallel'?'':fundingPicture(s,goal))+'</section>'
+    '</div></section>'
 }
 function drawExpansionPicture(s,plan) {
   const product=Number(plan.dataset.product)
@@ -434,16 +416,6 @@ function drawExpansionPicture(s,plan) {
       copy.getContext('2d').drawImage(canvas,0,0)
     }
   }
-}
-
-// Show how much of the full quote is funded. The remaining hatched part is the gap.
-function fundingPicture(s,goal) {
-  const {required}=goal.funding
-  const covered=required>0?Math.max(0,Math.min(1,s.money/required)):1
-  const caption=covered<1?'<span>Fehlbetrag</span> <b>'+unitMark(required-s.money)+'</b>':'✓ Finanzierung gesichert'
-  return '<figure class="line-funds"><figcaption>'+caption+'</figcaption>'+
-    '<div class="funds-track" aria-hidden="true"><i style="width:'+100*covered+'%"></i></div>'+
-    '<small><span>Mit Betriebsreserve</span><b>'+bankMark(s.money)+' / '+mark(required)+'</b></small></figure>'
 }
 
 function guidePanel(s,win={}) {
@@ -680,7 +652,7 @@ function guideAction(s,command,arg,win) {
   }
   if((arg==='parallel'||arg==='shorterRoute'||arg==='packingBelt')&&!floorPlan) {
     const scroll=win?.querySelector('.content')?.scrollTop
-    if(arg==='parallel') proposeParallel(s,s.guideTarget?.product)
+    if(arg==='parallel') proposeParallel(s,expansionProduct(s))
     else {
       const proposal=arg==='packingBelt'?outputInvestment(s):workshopRoutePlan(s)
       if(!proposal?.plan||!preparePlan()) return true
