@@ -421,8 +421,13 @@ function gateBlocked(s,key,next,current) {
 
   // Leave extra room when crossing a road from the yard, so through traffic can still pass.
   const clearance=current?next:next.d>next.w?{...next,d:next.d+.16}:{...next,w:next.w+.16}
-  // At the pallet turn the empty corners of the forklift's bounding box must not trap a departing ambulance.
-  const occupied=(body,area)=>body.forklift?liftOverlap(body.forklift,area,.06):roadOverlap(body,area,.06)
+
+  // Use yard clearance around the stopped forklift so two braking margins cannot lock each other.
+  const yielding=(key==='rescue'||key==='fire')&&(s.lift.blocked||s.incident)
+  const occupied=(body,area)=>{
+    if(!body.forklift) return roadOverlap(body,area,.06)
+    return yielding?!liftClear(body.forklift,[area]):liftOverlap(body.forklift,area,.06)
+  }
   return others.some(body=>occupied(body,clearance)||next.corner&&occupied(body,next.corner))
 }
 

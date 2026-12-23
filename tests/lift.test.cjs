@@ -188,6 +188,38 @@ test('a new order cannot move the ramp during a trip and malformed saved paths a
   assert.deepEqual([...result],[12,true])
 })
 
+test('a stopped pallet leaves room for emergency vehicles to complete both legs of the trip',()=>{
+  const cases=model(yard+`
+    const results=[]
+    for(const kind of ['rescue','fire']) for(const age of kind==='fire'?[4.1]:[4.1,14.9]) {
+      s.time=40
+      s.network.traffic=initialTraffic(motionTime(s),false)
+      const start=s.time-age/secondsPerDay
+      s.rescue=kind==='rescue'?{start}:null
+      s.incident=kind==='fire'?{kind:'Feuer',start,until:s.time+24,cost:55}:null
+      s.lift={progress:187/270,load:6,handling:true,targetDock:0,blocked:kind==='rescue'}
+      s.packed=s.atLift=s.delivered=0
+      const body=()=>kind==='fire'?s.incident&&fireBody(fireAge(s)):s.rescue&&ambulanceBody(gateTime(s,kind,start))
+      let parked=false
+      for(let i=0;i<1800;i++){
+        s.time+=dt
+        advanceRoads(s,step)
+        const vehicle=body()
+        if(vehicle&&vehicle.x===9.48) parked=true
+        if(vehicle&&!liftClear(liftPosition(s),[vehicle])) throw Error('Gate collision')
+        ship(s,dt)
+        if(vehicle&&!liftClear(liftPosition(s),[vehicle])) throw Error('Fork collision')
+        if(s.incident&&parked) respondToIncident(s)
+      }
+      results.push([kind,age,parked,!s.rescue,s.delivered,s.lift.load])
+    }
+    results
+  `)
+  assert.deepEqual(JSON.parse(JSON.stringify(cases)),[
+    ['rescue',4.1,true,true,6,0],['rescue',14.9,false,true,6,0],['fire',4.1,true,true,6,0]
+  ])
+})
+
 test('an ambulance can reverse past the clear corner of a loaded forklift after a handover',()=>{
   const result=model(yard+`
     s.time=20
