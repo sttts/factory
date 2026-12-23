@@ -202,7 +202,6 @@ jobs:
           python tests/machines.py
           python tests/problem-map.py
           python tests/problem-play.py
-          python tests/product-catalog.py
           python tests/investment.py
           python tests/parts.py
           python tests/proposals.py
@@ -236,10 +235,11 @@ jobs:
         run: |
           python tests/persistence.py --all
           python tests/production-handover.py --all
-      - name: Verify the full research tree, resuming production and clearing map filters
+      - name: Verify the product catalogue, research tree, resuming production and clearing map filters
         if: matrix.suite == 'research'
         run: |
           python tests/industries.py
+          python tests/product-catalog.py
           python tests/lab.py --all
           python tests/layers.py --all
           python tests/pause.py --all

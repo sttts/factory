@@ -52,6 +52,7 @@ def play(engine, width, height):
         assert page.locator('#win-career .goal-card[aria-current]').get_attribute('data-goal') == 'layout'
         open_item('header [data-panel=market]')
         open_item('#deskMenu [data-destination=catalog]')
+        open_item('#win-catalog [data-fold=catalog-study] > summary')
         assert not js('!!state.houseMark')
         act('catalog', 'imprint:0')
         assert js("state.houseMark.product===0 && state.money===foundingCash && !state.achievements?.brand")
