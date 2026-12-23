@@ -21,7 +21,8 @@ function expansionGoal(s,goal) {
 function expansionResearch(s,goal,card) {
   const {id}=goal
   const tech=id==null?null:productTech(id)
-  const actions=[tech==null?link('Forschung','lab'):button('Forschung öffnen','readTech:'+tech),link('Angebote vergleichen','product')]
+  const actions=tech==null?[link('Forschung','lab'),link('Angebote vergleichen','product')]:
+    [button('Forschung öffnen','readTech:'+tech),button('Markt','boardOpen:'+id)]
   const tip='Erforsche ein zweites Produkt für die neue Linie.'
   if(tech==null) return card('machines',goal.title,tip,actions)
   const running=s.research?.id===tech

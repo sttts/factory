@@ -54,7 +54,7 @@ def play(browser, width, out):
 
         # Leave the automatic lesson through the chapter checklist, then select it again by its picture.
         preview = page.locator('#win-goalPreview')
-        if key in ('series', 'parallel', 'paidDuo'):
+        if key in ('expansion', 'parallel', 'paidDuo'):
             assert career.locator('.goal-card[aria-current]').get_attribute('data-goal') == key
             press(career.locator('.chapter-checks [data-action="goalPreview:capital"]'))
             press(preview.locator('[data-action="ambition:capital"]'))
@@ -86,9 +86,54 @@ def play(browser, width, out):
         assert not errors, errors
         snapshot(key)
 
-    check('series', 's.skills.push(9)')
-    check('parallel', 's.skills.push(9); careerFirst(s,"series",{product:9}); s.mainMargins=[12,10]')
-    assert js('state.guideTarget.product===9 && nextGuideGoal(state).id===9')
+    check('expansion', 's.skills.push(9)')
+    assert js("!('product' in state.guideTarget) && expansionQuote(state).product===9")
+    press(guide.locator('[data-fold=funding-expansion] summary'))
+    assert js("""()=>{
+        const q=expansionQuote(state),el=$('#win-guide [data-fold=funding-expansion]')
+        return el.textContent.includes(bankMark(q.required))&&el.textContent.includes(products[q.product].name)
+    }""")
+    check('parallel', """
+        s.skills.push(9)
+        s.mainMargins=[12,10]
+        s.money=1100
+        s.month=3
+        s.time=MONTH*3
+        s.history=[2,1,0].map(month=>({month,operating:10,profit:10}))
+        for(const job of lineJobs) {
+            Object.assign(s.applicants[0],{job,trait:0})
+            hire(s,0)
+        }
+        checkExpansion(s)
+    """)
+    assert js("!('product' in state.guideTarget) && careerDone(state,'expansion')")
+    before = js('serialize(state)')
+    press(guide.locator('.primary-action[data-action="followGoal:parallel"]'))
+    planner = page.locator('#planner')
+    selector = planner.locator('[data-line-product]')
+    assert selector.is_visible()
+    assert js("""floorPlan.lineBudget.product===expansionQuote(state).product &&
+        floorPlan.lineBudget.required===expansionQuote(state).required""")
+    start = int(selector.input_value())
+    other = 0 if start == 9 else 9
+    selector.select_option(str(other))
+    assert js(f"""floorPlan.lineBudget.product==={other} && floorPlan.result.lines[0].product==={other} &&
+        floorPlan.lineBudget.required===expansionBudget(state,{other}).required""")
+    press(planner.locator('[data-fold=line-budget] summary'))
+    assert js("$('#planner').textContent.includes(bankMark(floorPlan.lineBudget.required))")
+    assert planner.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    press(planner.locator('[data-edit=discard]'))
+    assert guide.is_visible() and js('serialize(state)') == before
+
+    # A player can make exactly the same decision without going through a lesson.
+    press(guide.locator('.title [data-action=close]'))
+    press(page.locator('#tools [data-tool=plan]'))
+    press(page.locator('#catalogue [data-category=machines]'))
+    press(page.locator('#catalogue [data-edit=line]'))
+    assert int(selector.input_value()) == start
+    selector.select_option(str(other))
+    press(planner.locator('[data-edit=order]'))
+    assert js(f"state.lines[0].product==={other} && !!state.remodel && state.job.product===1 && state.product===1")
     check('paidDuo', """
         s.money=8000
         s.autoOrder=s.talks=false

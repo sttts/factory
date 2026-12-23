@@ -262,8 +262,10 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert js('sitePlans(state).buy.p.id!==1')
     assert not js("careerOptions(state).has('secondSite')")
     js("""state.earlierFirsts=['chapter1','chapter2'];chooseAmbition(state,'auto');updateUI(true)""")
-    assert js("careerOptions(state).has('series')")
-    assert goal.get_attribute('data-goal') == 'series'
+    # The cash already on hand after buying shares covers the example, so the next lesson is construction.
+    assert js("""careerDone(state,'expansion') && state.achievements.expansion.amount >= state.achievements.expansion.required &&
+        !careerOptions(state).has('expansion') && careerOptions(state).has('parallel')""")
+    assert goal.get_attribute('data-goal') == 'parallel'
     js("""state.earlierFirsts.push('chapter3');plantAt(state,1).offer=null;
           chooseAmbition(state,'auto');updateUI(true)""")
     assert goal.get_attribute('data-goal') == 'secondSite'

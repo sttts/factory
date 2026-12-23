@@ -163,26 +163,29 @@ def play(engine, width, height):
             const s=state=startShift(state.identity)
             s.deliveries=1
             s.skills.push(1)
-            chooseAmbition(s,'series')
+            chooseAmbition(s,'expansion')
             openPanel('guide')
             updateUI(true)
         }""")
         before = js('serialize(state)')
         check_plan = """goal=>{
-            const title=tr('Fertigung planen'),body=goal.closest('.content'),star=$('#guide')
-            return star.dataset.goal==='series'&&star.getAttribute('aria-label').includes(tr('Zweites Produkt verkaufen')+' · 0 / 1')&&
-                body.querySelectorAll('[data-step=series] .series-item img').length===2&&
-                goal.dataset.goal==='series'&&goal.dataset.score==='0 / 1'&&goal.textContent.includes(tr('Zweites Produkt verkaufen'))&&body.textContent.includes('95')&&
-                body.textContent.includes(tr('Werkzeugkästen'))&&body.textContent.includes(tr('Löhne bis zur Zahlung'))&&
-                body.querySelector('[data-action="finishPlan:1"]').textContent.includes(title)&&
+            const q=expansionQuote(state),body=goal.closest('.content'),star=$('#guide')
+            const title=tr('Expansion finanzieren'),score=tr(expansionScore(state,q))
+            const details=body.querySelector('[data-fold=funding-expansion]')
+            return q.product===1&&star.dataset.goal==='expansion'&&star.getAttribute('aria-label').includes(title+' · '+score)&&
+                body.querySelector('[data-step=expansion] .funds-track')&&
+                goal.dataset.goal==='expansion'&&goal.dataset.score===score&&goal.textContent.includes(title)&&
+                details.textContent.includes(tr(bankMark(q.required)))&&details.textContent.includes(tr('Werkzeugkästen'))&&
+                details.textContent.includes(tr('Material und Zukaufteile'))&&!details.open&&
+                body.querySelector('[data-action="panel:product"]').textContent.includes(tr('Angebote vergleichen'))&&
                 body.scrollWidth<=body.clientWidth+1
         }"""
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             act('panel:career')
             select_language(page, code)
             card = page.locator('#win-career .goal-card[aria-current]')
-            assert card.get_attribute('data-goal') == 'series' and card.get_attribute('data-score') == '0 / 1'
-            assert js("tr('Zweites Produkt verkaufen')") in card.inner_text(), code
+            assert card.get_attribute('data-goal') == 'expansion' and card.get_attribute('data-score') == js('tr(expansionScore(state))')
+            assert js("tr('Expansion finanzieren')") in card.inner_text(), code
             if mobile:
                 assert page.locator('#win-career .desk-nav').is_hidden()
                 page.locator('#win-career .title [data-action=close]').tap()
@@ -200,12 +203,12 @@ def play(engine, width, height):
             s.month=16
             s.time=s.month*MONTH
             grantTechnology(s,9)
-            chooseAmbition(s,'series')
+            chooseAmbition(s,'expansion')
             openPanel('guide')
             updateUI(true)
         }""")
         assert page.locator('#win-guide .primary-action').get_attribute('data-action') == 'readTech:1'
-        capture('series-research')
+        capture('expansion-research')
         before = js('serialize(state)')
         for command, destination in (('readTech:1', 'lab'), ('boardOpen:1', 'market')):
             act(command)
@@ -218,7 +221,7 @@ def play(engine, width, height):
             close = window.locator('.title [data-action=close]')
             (close.tap if mobile else close.click)()
             assert js('serialize(state)') == before
-            assert page.locator('#win-guide [data-step=series]').is_visible()
+            assert page.locator('#win-guide [data-step=expansion]').is_visible()
 
         # Let the guide find recurring tasks and the purchase/production comparison.
         js("""()=>{
