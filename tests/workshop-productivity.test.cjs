@@ -5,6 +5,80 @@ const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 const run=code=>model(code,['business-advice','guide','guide-stages','career-ui','series-goal','exchange-ui','career-desk','workshop-goals'])
 
+const supplied=`
+  const s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.stock[0]=120
+  s.purchase=null
+  s.money=1000
+  Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:startingWage(2),trait:0})
+  if(!hire(s,0)) throw Error('recruitment')
+  roster(s,mapOf(s))
+`
+
+test('a quiet line can research one profitable part, preserving both its purchase price and the reserve',()=>{
+  const rows=run(supplied+`
+    const before=serialize(s)
+    const pick=outputInvestment(s)
+    const rows=[pick.machine===s.presses[1],pick.tech===1,pick.q.gain===2.7,pick.cost===114,serialize(s)===before]
+    s.money=investmentReserve(s)+pick.cost
+    rows.push(outputInvestment(deserialize(serialize(s))).tech===1)
+    s.money-=.01
+    rows.push(!outputInvestment(s))
+    s.money=1000
+    s.workshopPacks=Array(34).fill(s.time)
+    rows.push(!outputInvestment(s))
+    s.workshopPacks.pop()
+    rows.push(outputInvestment(s).tech===1)
+    for(const override of [{incident:{}},{strike:true},{runout:{}},{research:{id:9}},{product:1},
+      {job:{...s.job,internal:true}},{job:null},{job:{...s.job,estimate:{income:1,cost:2}}}]) {
+      rows.push(!outputInvestment({...s,...override}))
+    }
+    grantTechnology(s,1)
+    rows.push(!outputInvestment(s),throughputUpgrade(s).machine===pick.machine)
+    rows
+  `)
+  assert.ok(rows.every(Boolean),JSON.stringify(rows))
+})
+
+test('a combined upgrade costs only the remaining parts, includes a working belt site and stops on pace',()=>{
+  const rows=run(supplied+`
+    function fit(machine) {
+      const q=retrofitQuote(s,machine)
+      if(!orderRetrofit(s,q.token)) throw Error(q.status)
+      if(outputInvestment(s)) throw Error('purchase suggested during fitting')
+      advanceRetrofits(s,q.seconds)
+    }
+    grantTechnology(s,1)
+    grantTechnology(s,9)
+    s.job=signedOrder(s,s.job)
+    for(const o of [...s.presses,mainTables(s)[0]]) fit(o)
+    recordWorkshopOutput(s,0)
+    const before=serialize(s)
+    const pick=outputInvestment(s)
+    const rows=[pick.cost===217,serialize(s)===before,outputInvestment(deserialize(before)).cost===217]
+    s.money=investmentReserve(s)+pick.cost-.01
+    rows.push(!outputInvestment(s))
+    s.money=1000
+    fit(s.presses[1])
+    rows.push(outputInvestment(s).cost===162)
+    fit(s.presses[0])
+    const belt=outputInvestment(s)
+    rows.push(belt.cost===107,belt.price===75,!!belt.plan,!!servesProcess(belt.plan.draft,reviewRemodel(belt.plan).added[0]))
+    const old=s.workshopPacks
+    s.workshopPacks=Array(34).fill(s.time)
+    rows.push(!outputInvestment(s))
+    s.workshopPacks=old
+    rows.push(orderRemodel(s,belt.plan),!outputInvestment(s))
+    for(let i=0;i<1800&&s.remodel;i++) tick(s,step/secondsPerDay,true)
+    rows.push(conveyorRate(s)===conveyorBoost,outputInvestment(s)?.cost===32)
+    fit(mainTables(s)[1])
+    rows.push(!outputInvestment(s))
+    rows
+  `)
+  assert.ok(rows.every(Boolean),JSON.stringify(rows))
+})
+
 test('only a funded upgrade of the limiting station can promise more units on the line',()=>{
   const rows=run(`
     const s=startShift(null,0,112350)

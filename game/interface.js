@@ -293,10 +293,12 @@ function checkpointMonth() {
 }
 
 // Opening an invention from the paper or a machine only pins the relevant sheet.
-function readTechnology(id) {
+function readTechnology(id,source) {
   openPanel('lab')
   const win=$('#win-lab')
-  if(win&&labIndex[id]) labAction(win,'labPick',id)
+  if(!win||!labIndex[id]) return
+  if(source) win.labSource=source
+  labAction(win,'labPick',id)
 }
 
 // Construct a window without touching the map tools or the existing desktop.
@@ -659,7 +661,11 @@ function act(win,action) {
     case 'labView':case 'labZoom':case 'labPick':case 'labList':case 'labPage':case 'labFilter':case 'labClear':case 'labFlow':
       labAction(win,command,arg)
       break
-    case 'readTech': readTechnology(n); break
+    case 'readTech': {
+      const [tech,source]=arg.split('/')
+      readTechnology(+tech,source)
+      break
+    }
     case 'upgradePath': openPanel('lab',n); break
     case 'researchGoal': setResearchGoal(s,n); break
     case 'clearResearchGoal': setResearchGoal(s); break

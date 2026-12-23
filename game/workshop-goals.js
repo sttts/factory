@@ -304,6 +304,84 @@ function workshopRoutePlan(s,{stage,root}=workshopLimit(s)) {
   return {plan,quote,before,after}
 }
 
+// Quote the actual packing-table site. A belt must not lengthen either leg of the parts run.
+function workshopBeltPlan(s) {
+  const site=remedySite(s,'conveyor','pack',[shipmentFeed[0]-1,shipmentFeed[1]-1])
+  if(!site) return
+  const plan=newRemodel(s)
+  if(editRemodel(plan,site)) return
+  const quote=reviewRemodel(plan)
+  if(quote.issue||!servesProcess(plan.draft,site.cells[0])) return
+  const before=rackTrips(s),after=rackTrips(plan.draft,quote)
+  if(!after||!before||after.some((n,i)=>n>before[i])) return
+  return {plan,price:quote.cost,point:[site.x+.5,site.y+.5,.4]}
+}
+
+// Only suggest a study if this one design unlocks a profitable improvement on the current order.
+function outputStudy(s,budget) {
+  const tools=[...s.presses,...mainTables(s),...s.objects.filter(o=>departments[o.type]&&!o.lineId)]
+  let best
+  for(const machine of tools) {
+    if(!workshopUses(s,machine)) continue
+    const q=retrofitQuote(s,machine,true)
+    if(q?.status!=='research'||q.missing.length!==1||q.reason||techIssue(s,q.tech)) continue
+    const cost=researchQuote(s,q.tech).cost+q.price
+    if(cost>budget) continue
+    Object.assign(q,retrofitForecast(s,machine,q))
+    if(q.gain>0&&q.payback>0&&(!best||q.gain>best.q.gain||q.gain===best.q.gain&&cost<best.cost))
+      best={machine,q,cost,tech:q.tech}
+  }
+  return best
+}
+
+// Compare the matching inlets, feed rollers and belt as a set. No individual gain is implied.
+function outputCombination(s,budget) {
+  const tech=devices.conveyor[2]
+  const estimate=s.job.estimate
+  if(!hasTech(s,tech)||s.lines.length||s.finishRun||lineDrivers(s).length<2||!estimate||estimate.income<=estimate.cost) return
+
+  const steps=[],tables=[]
+  for(const machine of [...s.presses,...mainTables(s)]) {
+    if(!workshopUses(s,machine)||retrofitIssue(s,machine)||machine.fitting) return
+    const path=retrofitPath(s,machine)
+    const target=path.findIndex(part=>part.requirements.includes(tech))
+    if(target<0) return
+    if((machine.retrofit?.stage||1)>target) continue
+    const q=retrofitQuote(s,machine)
+    if(q.stage!==target||q.status!=='ready'||!(q.localAfter>q.local&&q.before>0)) return
+    const group=machine.fixture?tables:steps
+    group.push({machine,q,price:q.price})
+  }
+  if(!deviceActive(s,'conveyor')) {
+    if(count(s,'conveyor')) return
+    const belt=workshopBeltPlan(s)
+    if(!belt) return
+    steps.push(belt)
+  }
+  steps.push(...tables)
+  const cost=steps.reduce((n,p)=>n+p.price,0)
+  if(steps.length&&cost<=budget) return {...steps[0],steps,cost}
+}
+
+// Compare the most recent month with the long-run target before suggesting optional spending.
+function outputMonth(s) {
+  const packed=s.workshopPacks?.filter(t=>s.time-t<MONTH-1e-7).length||0
+  return {packed,onPace:packed*workshopDays>=workshopTarget*MONTH}
+}
+
+function outputInvestment(s,limit,recent=outputMonth(s)) {
+  if(!s.job||s.job.internal||s.product!==(s.foundingProduct??0)||s.job.product!==s.product||
+    s.runout||s.lost||s.incident||s.strike||s.remodel||s.research||s.fittingKeys?.length||
+    recent.onPace||s.cart.stopped||s.lift.blocked||s.fumes>90||overheatedPress(s)||careerDone(s,'doubleOutput')) return
+  limit??=workshopLimit(s)
+  if(limit.stage||limit.root) return
+  const budget=bankAmount(s.money-investmentReserve(s))
+  if(budget<=0) return
+  const study=outputStudy(s,budget)
+  if(study) return study
+  if(recent.packed) return outputCombination(s,budget)
+}
+
 function outputAdvice(s) {
   const {count,target}=workshopOutput(s)
   const product=s.foundingProduct??0
@@ -311,14 +389,17 @@ function outputAdvice(s) {
   const proposal=workshopRoutePlan(s,limit)
   const root=limit.root
   const upgrade=!proposal&&s.product===product?bottleneckUpgrade(s,limit.stage,root):null
-  const stage=proposal?'cart':limit.stage||upgrade?.stage
-  const press=upgrade?.stage==='feed'?upgrade.machine:s.presses.find(p=>p===root?.target)||s.presses[0]
-  const table=upgrade?.machine.type==='bench'?upgrade.machine:mainTables(s)[0]
+  const recent=outputMonth(s)
+  const next=!proposal&&!upgrade&&outputInvestment(s,limit,recent)
+  const focus=upgrade?.machine||next?.machine
+  const stage=proposal?'cart':limit.stage||upgrade?.stage||(next&&(!focus||focus.fixture?'pack':'feed'))
+  const press=stage==='feed'&&focus?focus:s.presses.find(p=>p===root?.target)||s.presses[0]
+  const table=focus?.type==='bench'?focus:mainTables(s)[0]
   const stop=(id,machine)=>{
     const selected=id===stage
     const key=id==='cart'?'cart':machine&&machineKey(machine)
     const icon=key?'<canvas aria-hidden="true" data-goal-machine="'+key+'"></canvas>':''
-    const state=selected?(!limit.stage&&!proposal?'Gibt das Tempo vor':'! '+tr('Engpass')):id==='feed'&&s.presses.some(p=>p.state==='Ausgabe voll')?'Ausgabe voll':
+    const state=selected?(next?'Ausbau prüfen':!limit.stage&&!proposal?'Gibt das Tempo vor':'! '+tr('Engpass')):id==='feed'&&s.presses.some(p=>p.state==='Ausgabe voll')?'Ausgabe voll':
       id==='pack'&&s.job&&!s.waiting?'Wartet auf Teile':''
     return '<div'+(selected?' class="limiting"':'')+'>'+icon+'<b>'+stages[id].name+'</b><small>'+state+'</small></div>'
   }
@@ -338,6 +419,18 @@ function outputAdvice(s) {
     const {q,machine}=upgrade
     return {picture:picture+row('<b>'+q.next+'</b>',mark(q.price)),machine,tip:outputEstimate(q),
       actions:[upgradeLink(q),issues]}
+  }
+  if(next) {
+    const {q,machine,tech,cost,steps}=next
+    if(tech!=null) return {picture:picture+row(techniques[tech][0],mark(cost-q.price))+row(q.name+' · '+q.next,mark(q.price)),
+      machine,tip:tr('Erst forschen, dann einbauen.')+' '+outputEstimate(q),
+      actions:[button('Forschung öffnen','readTech:'+tech+'/'+q.key),upgradeLink(q,true)]}
+    const name=part=>part.q?part.q.name+' · '+part.q.next:devices.conveyor[0]
+    return {picture:picture+row(name(next),mark(next.price)),machine,
+      tip:'Stimme Zuführung, Förderband und Packtische aufeinander ab. Prüfe danach den Durchsatz.',
+      actions:[q?upgradeLink(q):button('Umbau ansehen','followGoal:packingBelt'),link('Produktion','production')],
+      extra:steps.length>1?panelFold('output-tips',tr('Gemeinsamer Ausbau')+' · '+mark(cost),
+        steps.map(part=>row(name(part),mark(part.price))).join('')):''}
   }
   if(stage==='cart') {
     const drivers=lineDrivers(s)
@@ -375,7 +468,9 @@ function outputAdvice(s) {
       remark:hot?'Für die Sauna fehlen nur noch die Handtücher.':'',
       actions:[link(machine.name,'press'+s.presses.indexOf(machine))]}
   }
-  return {picture,tip:'Beobachte in der Produktion, wo die Linie Zeit verliert.',actions:[link('Produktion','production')]}
+  const tip=recent.onPace?'Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.':
+    'Beobachte in der Produktion, wo die Linie Zeit verliert.'
+  return {picture,tip,actions:[link('Produktion','production')]}
 }
 
 // Every row opens its own switch. The large button goes to the first gap, even with partial service coverage.

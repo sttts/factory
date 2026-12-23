@@ -678,15 +678,15 @@ function guideAction(s,command,arg,win) {
     openingFocus(s,win,arg)
     return true
   }
-  if((arg==='parallel'||arg==='shorterRoute')&&!floorPlan) {
+  if((arg==='parallel'||arg==='shorterRoute'||arg==='packingBelt')&&!floorPlan) {
     const scroll=win?.querySelector('.content')?.scrollTop
     if(arg==='parallel') proposeParallel(s,s.guideTarget?.product)
     else {
-      const proposal=workshopRoutePlan(s)
-      if(!proposal||!preparePlan()) return true
+      const proposal=arg==='packingBelt'?outputInvestment(s):workshopRoutePlan(s)
+      if(!proposal?.plan||!preparePlan()) return true
       Object.assign(floorPlan,proposal.plan)
       reviewPlan()
-      focusPlan([8,5,0],1.35)
+      focusPlan(proposal.point||[8,5,0],1.35)
     }
     if(floorPlan&&win) floorPlan.returnDesk={win,scroll}
   }

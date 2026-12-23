@@ -62,3 +62,45 @@ Seventeen cases reached 100 with stage III alone on the prepared floor. All seve
 Eight east-gate toolbox games (seeds 112350, 15731, 1, 7, 42, 314159, 242, 20261221) began with the normal starting balance. The scripted owner checked decisions every three days, responded to emergencies, hired through applications and protected the investment reserve. The sequence included roller conveyors, upgraded packing tables, relief, a second driver, a belt, a shorter route when the planner offered it and steel research for the production upgrades. With the new relief logic and automatic feed, the best rolling 90 days in the first 60 months were 116, 120, 113, 120, 122, 119, 124 and 110 units. These are peaks from a specific owner strategy. They do not establish that the other industries can finance the same sequence.
 
 In eight separate month-32 snapshots, changing relief alone reduced average operator waiting over 180 days from 24.25 to 18.06 days and increased packed toolboxes from 139 to 145.88. These runs include the chapter's faster handoff. Their absolute counts therefore differ from a main-only benchmark.
+
+## Following the chapter 2 widget with normal costs
+
+The comparison uses all four industries, three layouts and seeds 112350, 48290 and 15731. Each owner starts with 300 M, keeps eight-hour shifts and normal machine speed, adds the door, staggers breaks and trades and services manually until chapter 1 ends. The script then delegates the three routine tasks. It checks the rendered goal actions every three game days, responds to incidents and embargoes, compares offers when prompted, hires through applications and can inspect the indicated station. It pays the actual cost of research, equipment and construction. A generic invitation to observe production triggers no purchase.
+
+The outcome is a chapter award **and** a solvent firm at month 60. The script keeps operating after the award. These are matched model runs with a scripted owner. The separate browser checks cover the actual decisions and navigation.
+
+| Industry | Before (efc5c48c) | Revised | Highest rolling counts in the unfinished workshops |
+| --- | ---: | ---: | --- |
+| Cans | 3/9 | 7/9 | 97 and 96 |
+| Toolboxes | 2/9 | 8/9 | 99 |
+| Sawn timber | 6/9 | 9/9 | — |
+| Fabric | 5/9 | 8/9 | 97 |
+| Total | 16/36 | 32/36 | All four at the east gate |
+
+Two baseline companies went bankrupt. All 36 survived the revised run. The median time to the first qualifying 90 days among successful starts fell from 54.3 to 33.2 months. The populations differ. One toolbox run regressed from 105 to 99 at the east gate (112350). With a longer horizon that workshop reached 100 in month 63. Fabric (48290) and cans (48290) crossed in month 62. Cans (15731) took until month 104. The game has no deadline for this goal.
+
+The general Production link still appeared in 5,382 of 6,724 checks (80.0%), compared with 10,397 of 12,807 (81.2%) before. In 701 of those 5,382 checks, the last month was already fast enough and the owner was advised to maintain that pace. The generic observation tip therefore remained in 4,681 checks (69.6%). Long waits contribute more checks than quick successes.
+
+### Can workshops below target after five years
+
+Four old month-60 snapshots started with both drives at II and the two tables at II and I. The table gives the best rolling count over the next 24 months. Each of the first eight rows keeps the old investment policy outside the named purchases. The final row follows the revised widget, including the editable plan, timing and installation downtime. Prices are specific to these snapshots.
+
+| Additional equipment | Cost | East 48290 | Layout 2 112350 | Layout 2 48290 | Layout 2 15731 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 0 M | 88 | 95 | 96 | 91 |
+| Second roller inlet | 32 M | 89 | 98 | 95 | 93 |
+| Conveyor | 75 M | 94 | 102 | 96 | 96 |
+| Inlet and conveyor | 107 M | 101 | 101 | 95 | 95 |
+| Both automatic feeds | 110 M | 95 | 96 | 96 | 96 |
+| Feeds and inlet | 142 M | 97 | 99 | 99 | 97 |
+| Feeds and conveyor | 185 M | 99 | 106 | 107 | 100 |
+| All four parts | 217 M | 103 | 106 | 106 | 106 |
+| Revised widget | Requoted after each step | 100 | 109 | 102 | 106 |
+
+Every workshop has a cheaper successful combination. The widget shows one option and the remaining budget. It cannot guarantee the gain or identify the cheapest future purchase sequence. The individual quote stays at zero extra units when the current order, material or next station limits the line.
+
+### Two stoppages found during the comparison
+
+The first occurred after moving the packing table at the east gate. The loaded forklift and ambulance each waited for the other. The second appeared after the faster line had earned the award. A visitor returning to works 9 waited across the receiving drive while the opposite lane waited behind a paid delivery. The firm ran out of cash despite having already paid for 48 sheets.
+
+In the packaged game, four old forklift saves resumed unloading after 7.52 or 8.23 days. Both old delivery saves received exactly 48 sheets once in 3.00 or 3.03 days. Repeated reloads every 79 ticks reproduced those outcomes in Chromium, WebKit and Firefox. The permanent regressions cover emergency vehicles, left turns, clearance after the turn, funding, actual parts and the normal lab and construction paths.

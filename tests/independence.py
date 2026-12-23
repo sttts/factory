@@ -355,6 +355,78 @@ def play(browser, width, out):
     assert station.locator('.retrofit-offer').is_visible()
     assert js('serialize(state)') == before
 
+    # A missing profitable design opens the ordinary lab. The price includes no automatic purchase.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.money=1000
+        s.stock[0]=120
+        s.purchase=null
+        Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:startingWage(2),trait:0})
+        if(!hire(s,0)) throw Error('recruitment')
+        roster(s,mapOf(s))
+        careerFirst(s,'chapter1')
+        chooseAmbition(s,'doubleOutput')
+        updateUI(true)
+        openPanel('guide')
+    }""")
+
+    def check_investment(label, text):
+        snapshot('doubleOutput', label)
+        if width != 360:
+            return
+        page.set_viewport_size({'width': 320, 'height': 655})
+        for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
+            select_language(page, lang)
+            body = guide.inner_text()
+            assert '{0}' not in body and (text in body) == (lang == 'de'), body
+            assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), body
+        page.set_viewport_size({'width': width, 'height': 820})
+
+    assert primary.get_attribute('data-action') == 'readTech:1/a2', guide.inner_text()
+    check_investment('output-study', 'Erst forschen')
+    lab = visit('lab')
+    assert lab.locator('[data-action="research:1"]').is_visible()
+    flow = lab.locator('.lab-flow[data-key="a2"]')
+    assert '33,9 → 36,6' in flow.locator('.lab-flow-shipping').inner_text()
+    before = js('serialize(state)')
+    press(flow.locator('[data-action="inspectRetrofit:a2"]'))
+    assert station.locator('.retrofit-offer').is_visible() and js('serialize(state)') == before
+    press(station.locator('.title [data-action=close]').first)
+    assert lab.is_visible() and flow.is_visible()
+    close(lab)
+
+    # Pay for real parts, restore the partly modernised line, then discard a connected conveyor proposal.
+    js("""()=>{
+        const s=state
+        s.job=signedOrder(s,s.job)
+        grantTechnology(s,1)
+        grantTechnology(s,9)
+        for(const machine of [...s.presses,...mainTables(s).slice(0,1),...s.presses]) {
+            const q=retrofitQuote(s,machine)
+            if(!orderRetrofit(s,q.token)) throw Error(q.status)
+            advanceRetrofits(s,q.seconds)
+        }
+        recordWorkshopOutput(s,0)
+        state=deserialize(serialize(s))
+        updateUI(true)
+    }""")
+    assert primary.get_attribute('data-action') == 'followGoal:packingBelt', guide.inner_text()
+    assert '107 M' in guide.inner_text() and '75 M' in guide.inner_text()
+    check_investment('output-belt', 'Stimme Zuführung')
+    before = js('serialize(state)')
+    if touch:
+        press(primary)
+    else:
+        primary.press('Enter')
+    planner = page.locator('#planner')
+    assert planner.is_visible() and js('floorPlan.result.cost===75 && servesProcess(floorPlan.draft,floorPlan.result.added[0])')
+    assert js('serialize(state)') == before
+    press(planner.locator('[data-edit=undo]'))
+    press(planner.locator('[data-edit=discard]'))
+    assert guide.is_visible() and js('serialize(state)') == before
+
     # A real cart backlog opens an editable draft. A path sale must be visible before committing.
     for product in [0, 1]:
         js("""([paved,product])=>{
