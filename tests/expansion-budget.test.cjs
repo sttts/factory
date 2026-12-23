@@ -148,15 +148,15 @@ test('future releases of a standing contract constrain each offer before and aft
       const next=standingJobs(projected)[0]
       const spot={...marketLot(state,2),routeLine:line.id}
       const arrival=lots=>scheduleOrders(projected,[...projected.orderQueue,...lots,next]).get(next).load
-      const preview=expansionPreview(state)
-      if(preview.quote) throw Error('A profitable sale would delay Hinz')
+      const launch=expansionQuote(state),additional=parallelBudget(state,2)
       checks.push(arrival([])<(next.due+1)*MONTH,arrival([spot])>(next.due+1)*MONTH,
-        preview.fallback.plan.risk?.name==='Hinz',serialize(state)===saved)
+        launch.lot===state.orderQueue[0],launch.plan.track===line.id,!launch.plan.risk,
+        additional.plan.risk?.name==='Hinz',!!additional.issue,serialize(state)===saved)
 
       // Even if only the spot sale is left, it still must honour the next fixed release.
       state.contracts[2].declined=true
-      const {quote,fallback}=expansionPreview(state)
-      checks.push(!quote,fallback.lot.spot,fallback.profit>0,fallback.minimum>0,
+      const fallback=parallelBudget(state,2)
+      checks.push(expansionQuote(state).lot===launch.lot,fallback.lot.spot,fallback.profit>0,fallback.minimum>0,
         fallback.issue===salesIssue(orderCost(projected,spot)),fallback.plan.risk?.release===3,fallback.plan.risk?.due===5)
 
       // Finishing the current order frees enough capacity for both the cash sale and the next release.
@@ -179,12 +179,40 @@ test('existing reservations take the planned machine and paid supplies once befo
     const saved=serialize(s)
     const first=parallelPlan(s,1)
     const facts=q=>[q.cost,q.plan.start>first.duration+42,q.plan.buy,q.firstLot,q.committed,q.lot.qty,
-      q.required,bankAmount(q.launch+500+3+42*.4)]
-    ;[facts(parallelBudget(s,1)),facts(expansionQuote(s)),saved===serialize(s)]
+      q.required,bankAmount(q.launch+500+3+(q.lot===s.orderQueue[0]?0:42*.4))]
+    const additional=parallelBudget(s,1),launch=expansionQuote(s)
+    if(saved!==serialize(s)) throw Error('preview changed the order book')
+    s.contracts[1].declined=true
+    ;[facts(additional),facts(parallelBudget(s,1)),facts(launch)]
   `)
   assert.deepEqual([...result[0]],[165,true,2,28,19.8,60,718.68,718.68])
   assert.deepEqual([...result[1]],[165,true,0,9.6,19.8,24,695.55,695.55])
-  assert.equal(result[2],true)
+  assert.deepEqual([...result[2]],[165,false,0,16.8,3,42,686.82,686.82])
+})
+
+test('with two signed lots the automatic line starts the quoted one and honours both stock reservations',()=>{
+  const rows=model(workshop+`
+    s.money=8000
+    installBuilding(s,footprint('finish-metal',1,-4,0))
+    s.autoBuy=s.autoOrder=true
+    s.stock[1]=65
+    const rows=[]
+    for(const fixed of [false,true]) {
+      const state=deserialize(serialize(s))
+      const contract=state.contracts[1]
+      selectOrder(state,fixed?{...contract,routeLine:0}:contract)
+      selectOrder(state,{...marketLot(state,1),qty:7})
+      const q=expansionBudget(state,1)
+      if(!orderRemodel(state,parallelPlan(state,1).plan)) throw Error('assembly')
+      const line=state.lines[0]
+      for(let i=0;i<2400&&!line.remaining;i++) tick(state,step/secondsPerDay,true)
+      if(q.lot.lotId!==line.lotId||q.plan.track!==line.id||q.lot.qty!==line.qty) throw Error('different launch order')
+      rows.push([line.lotId,state.orderQueue[0].lotId,q.cost,q.firstLot,q.committed,q.required])
+    }
+    rows
+  `)
+  assert.deepEqual([...rows[0]],[2,3,70,24,9.8,609.68])
+  assert.deepEqual([...rows[1]],[3,2,165,6.8,30,702.14])
 })
 
 test('a manually edited floor plan prices actual geometry even when the owner cannot buy yet',()=>{
