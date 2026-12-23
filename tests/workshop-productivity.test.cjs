@@ -302,11 +302,12 @@ test('a late lesson can be earned early, survive a reload and become the final p
       s.time+=95
       checkChapters(s)
       const proof=s.achievements.chapter2
-      rows.push([workshopOutput(s).count===n,proof?.lessons,book.length,activeChapter(s),currentGoalKey(s)])
+      const funded=careerDone(s,'expansion')
+      rows.push([workshopOutput(s).count===n,proof?.lessons,book.length,activeChapter(s),funded,currentGoalKey(s)])
     }
     rows
   `)
-  for(const row of rows) assert.deepEqual([...row],[true,6,1,2,'series'])
+  for(const row of rows) assert.deepEqual([...row],[true,6,1,2,true,'parallel'])
 })
 
 test('legacy certificates keep their original evidence and malformed recent readings give no credit',()=>{

@@ -462,6 +462,9 @@ function orderRemodel(s,plan) {
   if(s!==plan.base) return false
   const q=reviewRemodel(plan)
   if(q.issue||q.empty) return false
+
+  // Keep the last pre-purchase balance when the owner builds while the clock is paused.
+  if(q.lines.length) checkExpansion(s)
   startComparison(s)
   startCrossingCheck(s,q)
   applyRemodel(s,plan.draft,q)

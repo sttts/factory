@@ -316,6 +316,9 @@ test('the guide, goal menu and chapter track the same paid pair across losses, c
     }
     careerFirst(s,'chapter1')
     careerFirst(s,'chapter2')
+
+    // The pair is selectable after a different product has actually left the second table.
+    careerFirst(s,'parallel',{product:2,line:2,qty:1})
     chooseAmbition(s,'paidDuo')
     const invoice=(line,margin=5)=>{
       const a={name:'Z',qty:12,since:s.time,amount:20,month:1,product:line===2?2:0,

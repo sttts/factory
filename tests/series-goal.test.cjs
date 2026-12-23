@@ -14,15 +14,16 @@ test('each founding trade can commission or reuse its own line, then pack, ship 
       s.autoOrder=false
       s.money=10000
       s.job=s.purchase=null
-      if(nextSeriesGoal(s)) throw Error('No first delivery yet')
+      if(knownAmbition('series')||careerDone(s,'series')) throw Error('Sale treated as a lesson')
       s.deliveries=1
       s.lastBill={product:founder}
-      chooseAmbition(s,'series')
+      chooseAmbition(s,'parallel')
       const phases=new Set()
       function observe() {
-        const goal=nextSeriesGoal(s)
-        if(goal&&goal.id!==id) throw Error('Wrong product for '+founder)
-        phases.add(goal?.phase||'done')
+        const item=s.achievements?.series
+        if(item&&item.product!==id||s.job&&s.job.product!==id) throw Error('Wrong product for '+founder)
+        phases.add(item?'done':s.remodel?'build':finishBudget(s,id)?'plan':
+          !s.job?'offer':packedOnLine(s,s.job)?'ship':'sample')
       }
       observe()
       if(finishBudget(s,id)) {
@@ -38,7 +39,8 @@ test('each founding trade can commission or reuse its own line, then pack, ship 
         tick(s)
       }
       observe()
-      if(s.ambition||s.runNotes?.paid?.product!==id||s.runNotes.sold.qty!==24) throw Error('Missing receipt '+id)
+      if(s.ambition!=='parallel'||lessonSatisfied(s,'parallel')||
+        s.runNotes?.paid?.product!==id||s.runNotes.sold.qty!==24) throw Error('Missing receipt '+id)
       return [founder,...phases].join(' ')
     })
   `)
@@ -48,41 +50,45 @@ test('each founding trade can commission or reuse its own line, then pack, ship 
   ])
 })
 
-test('prioritise signed work over proposals, ignore internal work and never restart an old sale',()=>{
+test('neither proposals, internal orders, shipments nor an unpaid bill count as a second sale',()=>{
   const result=journey(`
     const s=startShift()
     s.deliveries=1
     s.skills.push(1,9,10)
     s.orderQueue=[{product:9,internal:true}]
     rememberOffer(s,10)
-    const proposal=nextSeriesGoal(s).id
+    const proposal=savedProposal(s,10).product
+    const internal=s.orderQueue[0]
+    if(differentProduct(s,internal)) throw Error('Internal work counted')
     s.orderQueue.push(s.contracts[1])
     const snapshot=serialize(s)
-    const signed=nextSeriesGoal(s).id
+    const signed=orderEntries(s).find(e=>differentProduct(s,e.order)).order.product
     const untouched=serialize(s)===snapshot
     recordSales(s,9,24)
-    if(!nextSeriesGoal(s)) throw Error('A shipment alone is not proof of profit')
+    if(careerDone(s,'series')) throw Error('A shipment alone is not proof of profit')
 
     // The historic sale also needs evidence of a paid margin. Check a separate archived company.
     const archive=structuredClone(s)
     settleCustomer(archive,{product:9,name:'Weber',qty:24,month:0,amount:112,mainMargin:10,spot:true})
-    const older=nextSeriesGoal(archive)
+    const older=archive.achievements.series
+    settleCustomer(archive,{product:1,name:'Hans',qty:5,month:0,amount:30,mainMargin:20,spot:true})
+    if(older!==archive.achievements.series) throw Error('Earlier sale replaced')
     const sold={customer:'Weber',qty:24,amount:112,due:s.month+1}
     runScene(s,'sold',9,sold)
     const account={name:sold.customer,product:9,qty:24,amount:112,since:s.time,month:sold.due,mainMargin:10}
     ensureLot(s,account)
     s.accounts.push(account)
-    const phase=nextSeriesGoal(s).phase
+    const missing=!careerDone(s,'series')
     receiptForInvoice(s,{...account,amount:113})
-    const unpaid=nextSeriesGoal(s).phase
+    const unpaid=!s.runNotes.paid&&!careerDone(s,'series')
     s.month=sold.due
     s.time=s.month*MONTH
     receiptForInvoice(s,account)
     if(careerDone(s,'series')) throw Error('Diary entry awarded a certificate')
     settleCustomer(s,account)
-    ;[proposal,signed,untouched,older,phase,unpaid,nextSeriesGoal(s)]
+    ;[proposal,signed,untouched,older.product,missing,unpaid,s.achievements.series.product]
   `)
-  assert.deepEqual([...result],[10,1,true,null,'payment','payment',null])
+  assert.deepEqual([...result],[10,1,true,9,true,true,9])
 })
 
 test('a process in chapter two still leaves every founder a funded design and a real product route',()=>{
@@ -95,18 +101,24 @@ test('a process in chapter two still leaves every founder a funded design and a 
       s.time=s.month*MONTH
       s.money=900
       grantTechnology(s,9)
-      chooseAmbition(s,'series')
+      chooseAmbition(s,'expansion')
       const id=startingIndustries[founder].next,tech=productTech(id)
       const g=nextGuideGoal(s)
-      if(g.id!==id||g.tech!==tech||g.phase!=='research'||g.need||
-        g.funding.research!==researchQuote(s,tech).cost||g.funding.required>900) throw Error('Bad research '+founder)
+      if(!expansionOptions(s).length&&(g.phase!=='research'||g.id!==id)) throw Error('Missing lab')
+      if(g.id===founder||g.phase!=='research'&&g.id!==expansionQuote(s)?.product) throw Error('Wrong product')
+      const before=s.money,cost=researchQuote(s,tech).cost
+      if(expansionStudy(s)!==id) throw Error('Bad research '+founder)
       learn(s,tech)
-      if(s.research?.id!==tech||nextGuideGoal(s).funding.research) throw Error('Double lab charge')
+      if(before-s.money!==cost) throw Error('Funding '+founder)
+      const paid=s.money
+      nextGuideGoal(s)
+      if(s.research?.id!==tech||s.money!==paid) throw Error('Double lab charge')
       grantTechnology(s,tech)
-      return nextGuideGoal(s).phase
+      const after=nextGuideGoal(s)
+      return [expansionOptions(s).includes(id),after.phase,after.funding.required<=before]
     })
   `)
-  assert.deepEqual([...results],['plan','offer','plan','offer'])
+  for(const row of results) assert.deepEqual([...row],[true,'plan',true])
 })
 
 test('a payment in the diary, a loss, no cost evidence and a zero margin all leave a retry after reload',()=>{
@@ -114,14 +126,14 @@ test('a payment in the diary, a loss, no cost evidence and a zero margin all lea
     let s=startShift()
     s.deliveries=1
     s.skills.push(1,9)
-    chooseAmbition(s,'series')
+    chooseAmbition(s,'expansion')
     const account={name:'Weber',product:9,amount:112,qty:24,since:s.time,month:s.month,mainMargin:-1}
     ensureLot(s,account,'manual')
     s.accounts.push(account)
     runScene(s,'sample',9,{from:0})
     runScene(s,'sold',9,{customer:'Weber',qty:24,amount:112,due:s.month,lotId:account.lotId})
     receiptForInvoice(s,{...account,amount:113})
-    const unpaid=!s.runNotes.paid&&nextGuideGoal(s).phase==='payment'
+    const unpaid=!s.runNotes.paid&&s.accounts[0].lotId===account.lotId
     s=deserialize(serialize(s))
     settleCustomer(s,s.accounts[0])
     for(const [product,margin] of [[9,undefined],[1,0],[0,20]]) {
@@ -129,14 +141,14 @@ test('a payment in the diary, a loss, no cost evidence and a zero margin all lea
       delete row.lotId
       settleCustomer(s,row)
       s=deserialize(serialize(s))
-      if(careerDone(s,'series')||s.ambition!=='series') throw Error('False proof')
+      if(careerDone(s,'series')||s.ambition!=='expansion') throw Error('False proof')
     }
     const retry=nextGuideGoal(s)
     const paid=settleCustomer(s,{name:'Weber',product:9,amount:112,qty:24,month:s.month,mainMargin:.01,spot:true})
     const copy=deserialize(serialize(s)),e=copy.achievements.series
-    ;[unpaid,s.runNotes.paid.product,retry.phase,e.product,e.lotId===paid.lotId,e.amount,copy.ambition,nextSeriesGoal(copy)]
+    ;[unpaid,s.runNotes.paid.product,retry.phase,e.product,e.lotId===paid.lotId,e.amount,copy.ambition,lessonSatisfied(copy,'parallel')]
   `)
-  assert.deepEqual([...result],[true,9,'plan',9,true,.01,undefined,null])
+  assert.deepEqual([...result],[true,9,'plan',9,true,.01,'expansion',false])
 })
 
 test('a staffed side line proves a second product through real packing, pickup and settlement',()=>{
@@ -155,11 +167,11 @@ test('a staffed side line proves a second product through real packing, pickup a
     const stages=new Set()
     for(let i=0;i<5000&&!careerDone(s,'series');i++) {
       tick(s,.1,false)
-      const goal=nextSeriesGoal(s)
-      if(!goal) continue
-      if(goal.id!==9) throw Error('Wrong product')
-      if(!stages.has(goal.phase)) s=deserialize(serialize(s))
-      stages.add(goal.phase)
+      const stage=orderEntries(s).find(entry=>entry.order.product===9)?.stage||
+        (s.accounts.some(a=>a.product===9)?'payment':null)
+      if(!stage) continue
+      if(!stages.has(stage)) s=deserialize(serialize(s))
+      stages.add(stage)
     }
     const event=s.achievements.series
     const actual=s.settlements.rows.find(r=>r.lotId===event.lotId)
@@ -168,5 +180,5 @@ test('a staffed side line proves a second product through real packing, pickup a
     const legacy=deserialize(serialize(s))
     ;[...stages,event.product,event.line,paid,s.ambition,careerDone(legacy,'series'),!!legacy.achievements.series]
   `)
-  assert.deepEqual([...result],['queue','ship','pickup','payment',9,1,true,'invention',true,false])
+  assert.deepEqual([...result],['queued','active','pickup','payment',9,1,true,'invention',true,false])
 })
