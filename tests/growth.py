@@ -169,6 +169,31 @@ def play(browser, width, out):
             for(let i=0;i<220&&state.remodel;i++) tick(state,.1,false)
             updateUI(true)
         }""")
+
+        # Manual purchasing must open on the raw material for the next order, even while the other line is busy.
+        original = js('serialize(state)')
+        needed = 0 if idle else 2
+        js("""id=>{
+            state.autoBuy=false
+            state.guidance={...newGuidance(),buyingIntroduced:id!==0}
+            state.stock[id]=0
+            state.purchase=null
+            updateUI(true)
+        }""", needed)
+        primary = guide.locator('.primary-action').first
+        assert primary.get_attribute('data-action') == f'supplyFor:{needed}', guide.inner_text()
+        material = js(f'products[{needed}].material')
+        assert js(f'products[{needed}].name') in guide.inner_text() and material in guide.inner_text()
+        before = js('serialize(state)')
+        press(primary)
+        market = page.locator('#win-market')
+        assert market.is_visible() and js('marketIndex') == needed
+        assert market.locator('.desk-focus strong').first.inner_text() == material
+        assert js('serialize(state)') == before
+        press(market.locator('[data-action="buy:36"]'))
+        assert js('state.purchase.product') == needed
+        press(market.locator('.title [data-action=close]'))
+        js('save=>{state=deserialize(save);updateUI(true)}', original)
         for product in ([0, 2] if idle else [2]):
             command = f'followGoal:spot-{product}'
             primary = guide.locator('.primary-action').first

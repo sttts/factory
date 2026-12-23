@@ -108,8 +108,13 @@ function careerOptions(s) {
 }
 
 // A failed quote always leads back to the existing decision that can make a new quote viable.
-function expansionBlocker(s,{issue}) {
+function expansionBlocker(s,{issue,lot}) {
   if(s.remodel) return {tip:'Erst den laufenden Umbau abschließen.',actions:[link('Produktion','production')]}
+  if(lot&&(issue==='Material fehlt'||issue==='Einkaufsautomatik aus')) {
+    const p=products[lot.product]
+    const tip=tr('Für {0} brauchst du noch {1}.').replace('{0}',tr(p.name)).replace('{1}',tr(p.material))
+    return {tip,actions:[button('Zum Einkauf','supplyFor:'+lot.product)]}
+  }
   const fix=remedyFor(s,issue)
   if(fix) return {tip:fix.tip,actions:[button(fix.label,fix.action)]}
   if(issue==='Kein Platz im Werk.') return {tip:issue,actions:[link('Bauland','land'),link('Produktion','production')]}

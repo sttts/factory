@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Für {0} brauchst du noch {1}.|You still need {1} to make {0}.|Pour fabriquer {0}, il te faut encore {1}.|Per produrre {0} ti serve ancora {1}.|Para fabricar {0} aún necesitas {1}.|{0}の生産には、まだ{1}が必要です。|生产{0}还需要{1}。
 Forschungszeit|Research time|Durée de recherche|Tempo di ricerca|Tiempo de investigación|研究期間|研发时间
 Eine Zeichnung verkauft sich schlecht. Unsere Kunden verlangen das Original.|Drawings don’t sell well. Customers insist on the real thing.|Un dessin, ça se vend mal. Les clients exigent l’original.|I disegni si vendono male. I clienti pretendono l’originale.|Los planos se venden mal. Los clientes exigen el original.|図面は売れませんね。お客様は現物をご所望です。|图纸不太好卖。客户非要实物不可。
 Der Kunde vergleicht Preise. Wir vergleichen, was übrig bleibt.|The customer compares prices. We compare what’s left over.|Le client compare les prix. Nous, on compare ce qu’il reste.|Il cliente confronta i prezzi. Noi confrontiamo quello che resta.|El cliente compara precios. Nosotros, lo que queda.|お客様が比べるのは値段。私たちが比べるのは手元に残る額です。|客户比的是价格。我们比的是剩下多少钱。
