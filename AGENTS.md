@@ -2,6 +2,30 @@
 
 - Write all project documentation in English.
 
+# Strengthen core mechanics and reduce special cases
+
+- Build features from a few basic actions players can combine and reuse throughout the game. If an action is missing a capability, extend it at the source so every use benefits.
+- Avoid new special cases and actively remove existing ones in the area you change. Route equivalent actions through the same rules for availability, cost and outcome. Keep an exception only when a specific gameplay constraint requires it.
+- Start with the decision the player needs to make. Find the existing mechanic and the window where players already make that decision. Improve them in place. Do not introduce a new mechanic or an alternative dialog for the same task.
+- Keep one place to make each decision. Goals and advice may explain the trade-off and open the standard window at the relevant item. Leave the choice and confirmation there. Players must be able to repeat the action after the goal is gone.
+- Teach players how to do a task manually before introducing automation. Let them decide when to switch it on.
+- When several views cover the same task, consolidate them. Share the calculation, terminology, widgets and actions. Put any missing detail in the standard window and remove redundant steps.
+
+# Make goals work across industries
+
+- Each goal should teach a decision that fits its stage of the game. It must be achievable for every industry and product available at that stage, using only tools and upgrades players can obtain by then.
+- Derive goal progress from ordinary play. Avoid extra selection, tracking or confirmation steps just for a goal. For example, choose the second product when planning the line. A savings estimate needs no saved product choice.
+- Celebrate milestones in the newspaper and at company parties. A milestone can also complete a goal when it demonstrates the skill being taught. Never manufacture a breakdown or require a problem to occur just to advance a goal.
+- Apply the same rules to prerequisites, scoring, widgets and recommendations. Equivalent operating conditions must lead to equivalent advice. Derive differences from shared recipes, equipment capabilities, measured bottlenecks, layout and costs. Do not hard-code lists of eligible product or industry IDs in goal code.
+- For example, recommend a shorter cart route when the measured backlog, a feasible floor plan and the operating reserve justify the move. Check the actual pickup, return and supply paths for the current workshop.
+- Test each stage across its available industries and products. Verify that the widget offers a usable action and that following it can earn credit without later unlocks. Include equivalent situations across industries and a case where a real constraint changes the advice.
+
+# Help players understand decisions
+
+- Before a purchase, show the price, expected benefit and main risk beside the decision. If the current bottleneck prevents a gain, say so. Label forecasts clearly and show the measured outcome once available.
+- Show relationships visually using real game data. Keep the few numbers needed to decide beside the graphic. Put supporting figures and calculations in expandable details.
+- Hilde explains what happened, why it matters and what the player can do next. Check queued advice before showing it and close an open hint as soon as its cause no longer applies.
+
 # Google Search and the public build
 
 - Keep the title and description in ordinary visible HTML on the first visit, both before and after the game starts. Reuse that content on the cover. Canvas artwork, metadata and `noscript` alone are insufficient.
@@ -10,11 +34,16 @@
 
 # Dialogs and buttons in Factory
 
+- For UI changes, show a screenshot of the current game beside a clickable prototype of the same situation. Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
 - The button colour communicates intent. Use light blue for navigation and map focus, cream for ordinary actions, yellow for the recommended next step, green for agreement or purchase, light red for declining or cancelling and dark red for risky or destructive actions. Filters use rounded, visibly pressed switches. Use the existing symbols and text so colour is never the only cue.
 - A heavy rim identifies the primary action. Keep its intent colour on navigation and confirmation buttons. Give equally valid alternatives equal emphasis. Classify actions by stable command IDs in `game/dialog-actions.js` before translating their labels.
 - Window lifetime follows the task. Only an explicit close or back action, or a successful decision that completes a one-off prompt, may dismiss it. Never infer dismissal from colour or emphasis. A failed action leaves its context intact. A choice inside a persistent window updates the affected section while the window stays open.
 - Showing a location only moves the camera. Keep the same window, position, scroll, expanded details, selections and unsubmitted input. Frame the target beside the window or above it on narrow displays. Opening a detail view preserves the source on the stack. A construction tool may temporarily make room for the map and must provide a way back.
-- Exercise navigation in the packaged game with mouse and touch. Check that the original window and its state survive immediately after the click, that the target is unobstructed, and that the player can complete the next action without reopening the window.
+
+# Verify changes in the packaged game
+
+- Play through the affected scenario in `dist/Factory.html` on desktop with a mouse and on a small screen with touch. Reach the decision through ordinary play, take the action and follow the simulation until its effect is visible.
+- When testing navigation, check that the original window and its state survive immediately after the click, that the target is unobstructed, and that the player can complete the next action without reopening the window.
 
 # Factory notifications
 
