@@ -289,28 +289,33 @@ test('a director gap restarts the period, a same-instant handover keeps it, and 
 
 test('control and director service use the same complete month despite accumulated clock drift',()=>{
   const counts=model(`
-    const cases=[]
-    for(const reload of [false,true]) for(const delta of [0,1.10238e-8,step/secondsPerDay,10]) {
-      let s=startShift()
-      s.money=10000
-      s.month=65
-      s.time=65*MONTH+delta
-      const p=plantAt(s,1)
-      tradeShares(s,p,51)
-      setPlantDirector(s,p,true)
-      checkSiteLedger(s)
-      if(reload) s=deserialize(serialize(s))
-      for(let m=66;m<=68;m++) {
-        s.time=m*MONTH
-        s.month=m
+    const cases=[],dt=step/secondsPerDay
+    let time=0,ticks=0
+    for(const month of [65,600,930]) {
+      // Accumulate the same clock as 1× play instead of rounding the start to a whole day.
+      while(ticks<month*MONTH/dt) {time+=dt;ticks++}
+      for(const reload of [false,true]) for(const start of [month*MONTH,time,time+dt,time+10]) {
+        let s=startShift()
+        s.money=10000
+        s.month=month
+        s.time=start
+        const p=plantAt(s,1)
+        tradeShares(s,p,51)
+        setPlantDirector(s,p,true)
         checkSiteLedger(s)
+        if(reload) s=deserialize(serialize(s))
+        for(let m=month+1;m<=month+3;m++) {
+          s.time=m*MONTH
+          s.month=m
+          checkSiteLedger(s)
+        }
+        const a=siteProgress(s)
+        cases.push([a.months.length,a.managedMonths.length])
       }
-      const a=siteProgress(s)
-      cases.push([a.months.length,a.managedMonths.length])
     }
     cases
   `)
-  assert.deepEqual(Array.from(counts,c=>[...c]),Array(2).fill([[3,3],[3,3],[2,2],[2,2]]).flat())
+  assert.deepEqual(Array.from(counts,c=>[...c]),Array(6).fill([[3,3],[3,3],[2,2],[2,2]]).flat())
 })
 
 test('the plant visit shows the last complete booked month even after a later operating cycle',()=>{
@@ -440,4 +445,27 @@ test('the next positive period needs one cent above break-even on the retained m
     ;[next(),next(5),next(-30.48,29.04),next(-46,10,26),next(34,12,-12)]
   `,['site-lessons'])
   assert.deepEqual([...results],[undefined,undefined,1.45,-35.99,.01])
+})
+
+test('a zero balance cannot complete the three-month goal but one cent can',()=>{
+  const results=model(`
+    function finish(last) {
+      const s=startShift()
+      s.money=100000
+      s.time=1
+      const p=plantAt(s,4)
+      tradeShares(s,p,100)
+      runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+      sellFinished(s,p)
+      const close=()=>{s.time=(s.month+1)*MONTH;monthEnd(s,true)}
+      close()
+      for(const amount of [-30.48,29.04,last]) {
+        book(s,amount,'Operations',amount>0?'sale':'works',null,p.id)
+        close()
+      }
+      return [siteProgress(s).total,!!s.achievements.siteProfit]
+    }
+    ;[finish(1.44),finish(1.45)]
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[[0,false],[.01,true]])
 })

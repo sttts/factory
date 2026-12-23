@@ -23,9 +23,9 @@ function newSiteMonth(s,p) {
   return {month:s.month,sales:0,savings:0,costs:0,freight:0,salary:0,director:siteManager(p),uses:[]}
 }
 
-// Match the simulation's day tolerance without accepting even one tick of partial ownership.
+// Compare on the simulation clock. Accumulated day fractions can drift even at an exact tick.
 function fullSiteMonth(month,since) {
-  return since<=month*MONTH+1e-7
+  return Math.round((since-month*MONTH)*secondsPerDay/step)<=0
 }
 function siteRun(s,p,since=s.time) {
   if(!p?.owned||holding(p)<51||s.trial||s.design||s.lost) return
