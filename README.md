@@ -93,7 +93,7 @@ The star tracks what you’re learning. The newspaper and the album record miles
 
 **Which machine should I upgrade?** Check **Double production** or **Production → Bottlenecks → Now**. The highlighted station can limit the line even when nothing has stopped. The estimate shows how many extra units the whole line could handle per month. Open the machine to check installation time and cost. Once it is back in service, check again. The next delay may be in transport or component production.
 
-**How can I shorten a transport route?** In the east-gate can or toolbox workshop, open **Double production** when the cart is holding up the line. If both routes can be shortened within your budget, **View plan** shows how to move packing table 1 and the inbound pallets together. The table stops during construction. Check the price and any path tile being sold, then edit, discard or confirm the plan. Only packed units count toward the goal.
+**How can I shorten a transport route?** In the **East gate** layout, open **Double production** if the parts cart is holding up your workshop. All four starting industries can get the same suggestion. Select **View plan** to see how moving packing table 1 and the inbound pallets would shorten the cart’s outward and return trips and the supply route. The plan must preserve your reserve and conveyor connections. The table stops during construction. Check the cost, including any refund for paving, then edit, discard or confirm the plan.
 
 **Which orders count?** The two Christmas invoices belong to one order arranged for you. Neither fills a slot in chapter 1. Automatic orders also leave those slots open. On the goal card, a check means operating cash rose during that interval. One loss can be offset by the other two gains. The 30-day graph in the header covers a different period.
 
@@ -161,7 +161,7 @@ Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queue
 
 **Suppliers** shows the three most urgent materials on desktop and the most urgent one on a phone. Hover over the heading for all materials or over an icon to compare that stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Select an icon to open that material. The illustrated list gives access to the rest. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
-**Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the research tree or find your current project in the catalog. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, the order book highlights **Offers** if the queue is empty.
+**Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the project list or inspect your current research. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, the order book highlights **Offers** if the queue is empty.
 
 Other entries cover offers, tenders, auctions, negotiations, acquisitions, deliveries, payments received and loan installments. Click one to open its window. **Auction** takes you to the contested plot to raise your bid. If you win, **Build plant** opens the product list. Track construction, then choose **Manage** to open the new plant. The check mark also leads to plant management after a takeover. On small screens, swipe sideways or page through entries with **‹** and **›**.
 
@@ -369,6 +369,10 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 Open **Research** and pick one of 62 products or eleven processes. Hover or focus a project for a preview, or tap for the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects.
 
+Open **Research tree** to follow the connections. Drag the background to pan. Zoom with the wheel at the pointer or pinch with two fingers. Drag the window corner to resize it, or maximize and restore it from the title bar.
+
+On a wide screen, **↗** detaches the project details so you can keep them open while selecting other projects. On a phone, tap a project to bring its details to the front. Close the details with **×** to keep your place and zoom. **Project list** takes you back to your search, filter and scroll position.
+
 The lab runs one project at a time. It can work without specialists. Each star of a researcher at work adds 12% to the base speed, up to twice the normal pace. Where a product quote credits machinery you already have, each matching machine cuts the base cost and research time by 12% up to 45%. A matching dossier cuts the remaining quote to a quarter.
 
 **Research or wait?** Compare the three dates in the lab. For rail, a strong team can start as early as 1955. The regular price applies from 1960 and the design becomes free in January 1965.
@@ -410,12 +414,12 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 
 ### From supplier to car maker
 
-![Car assembly alongside the product catalog with prices, margins and required machines](art/03-spiel/autowerk.png)
+![The product catalog beside a car factory. A mirror set costs 6.26 M to buy. A glass furnace and mirror coating equipment would cost 500 M.](art/03-spiel/autowerk.png)
 
-1. Open **Research → Product catalog → Vehicles → Cars**. Required parts appear on the left. Click **Rear-view mirrors**. Links on the right lead to cars, trucks and electric cars. Dates and prerequisites matter only when you start research.
-2. Under **Special machinery**, compare the cost per set of buying and making parts. **Break-even** covers the cost of equipment you still need. Parts shared across products may justify a purchase sooner. A machine you already own lists every product that uses it.
-3. Research rear-view mirrors and take a customer order or choose **12 for internal use** to reserve a batch for further processing. The rack holds 36 finished sets of each type. Storing an internal batch earns no cash. Assembly draws parts automatically. Sell surplus sets in the catalog.
-4. Compare **Demand**, **Complexity** and **Margin**. The margin estimates earnings before interest and taxes for the offered order. Idle capacity, breakdowns and missed deadlines can lower actual returns.
+1. Open **Market → Product catalog**. Select **All**, then **Vehicles → Cars**. Choose **Mirror sets** under **Component**.
+2. Select **Purchase** to see the cost of the mirror set alongside the total for all parts in one car. Back in the catalog, expand **Buy or make**. In the example above, a set costs 6.26 M to buy and 1.39 M to make. At that saving, **Break-even** is 103 sets for 500 M of equipment.
+3. Follow **Internal use → Rear-view mirrors**. Open **Goes into** to see which other products use them. **Research & brand** shows the project details.
+4. Once you can make mirrors, take a customer order or choose **12 for internal use** under **Goes into**. The rack holds 36 finished sets of each type. Assembly draws parts automatically. You earn cash when you sell the finished goods or the surplus sets.
 
 ### Freight trains and the shipyard
 
@@ -426,7 +430,8 @@ Apply within one game year. Hiring an attorney costs 10 M plus 3 M per month, ev
 ## Expand the plant
 
 - **Buy a machine.** **Build → Machines** shows current technology and your own early inventions. Select a machine to preview its footprint and available tiles. Rotate with right-click, Space, R or ↻. Click a tile to add the machine to your plan. You can still move it or undo the placement. Review the total and select **Order refit** to pay and start construction.
-- **[Start a second line](#who-will-run-the-line).** In **Research → Product catalog**, compare **Ready** products under **Second line**. Select a machine to open its building plan, or go straight to **Build → Machines**. The savings goal uses the cheapest viable example. Budget for construction and the first batch, then keep at least 500 M or six months of expenses for both lines, whichever is higher. A later payment can extend that period. Give the machine its own packing table and check staffing. Both lines can share workers and [outbound trucks](#when-does-the-truck-leave). Each parts handler brings a cart. To set the product on a machine that makes several, open **Operation → Next batch**. This leaves its current order intact.
+- **Compare products.** Open **Market → Product catalog**. **Ready** means you know how to make a product. Check machines, staff, space and cash separately. **Researchable** means all missing research steps have reached their starting year. **Later** means at least one step must wait. Switch between **Main line** and **Second line** to compare equipment costs without committing to a product.
+- **[Start a second line](#who-will-run-the-line).** The savings goal uses the cheapest viable example. Budget for construction and the first batch, then keep at least 500 M or six months of expenses for both lines, whichever is higher. A later payment can extend that period. Under **Second line**, select a missing machine with a price to open its building plan, or go straight to **Build → Machines**. Give the machine its own packing table and check staffing. Both lines can share workers and [outbound trucks](#when-does-the-truck-leave). Each parts handler brings a cart. On a machine that makes several products, choose **Operation → Next batch**. The current order keeps running.
 - **Floor space and storage.** Buy adjoining plots under **Surroundings → Land**. Drag out new factory flooring for machines. The storage shed holds 180 units including orders. An extra warehouse adds 120. Sell surplus material through **Market → Warehouse**. You can sell empty plots, fixtures and both starting presses.
 - **Move inbound pallets.** Select any of the six **Inbound pallets** spaces to move or rotate the whole group. Leave a route from the unloading bay to the pallets for the receiving crew and a route from the pallets to the machines for the storekeeper.
 - **Safety.** Three consecutive fence sections along the marked forklift route reduce accidents. Each polluting paint, plastics or recycling line needs a connected extractor within five tiles. Under **Build → Utilities → Extractor**, place the hood indoors and the stack outdoors. The preview shows the duct, wall opening and total price. **Back one step** changes the last point. Review the complete draft before paying for the new parts. Opening **Views** keeps the draft intact.
@@ -540,6 +545,8 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/wealth.py` checks the wish list, seven languages and camera return on desktop, phone and tablet.
 - `python3 tests/problem-map.py --all` checks highlights, depth order and marker selection in the moving factory.
 - `python3 tests/problem-play.py` follows a bottleneck through construction, staff reassignment and a tab handover.
+- `python3 tests/lab.py --all` covers the 73 projects, tree navigation, detached details and the return to the project list.
+- `python3 tests/product-catalog.py` checks equipment costs, component selection and construction. `python3 tests/growth.py` checks the expansion goals and their links to the regular windows on desktop and touchscreens.
 - `python3 tests/architecture.py --all` checks the district across eras, including working and idle plants at night.
 - `node --test tests/product-smoke.test.cjs` runs a twelve-unit order for each product from empty stock through purchasing, construction, both operations, packing, loading and payment. Each run starts with research and capital. The separate [catalog campaign](tests/catalog.test.cjs) keeps the original 200 M test budget, below the 300 M a new player receives.
 - `node --test tests/*.test.cjs` checks material balances, buffers at different stations, just-in-time production, idle time, door congestion, extraction, strikes, credit, tax audits and long games, including developing and selling all 62 products.

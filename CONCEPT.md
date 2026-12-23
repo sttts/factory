@@ -941,6 +941,8 @@ After losses the caretaker brings the smaller figure out again. The save keeps e
 
 The research tree covers **62 product designs and 11 process technologies**. The date on a node is the normal year to start research. The market can trade goods the company cannot yet make. Each project lists its prerequisites, duration, cost, compatible machines and downstream uses. One laboratory runs one paid project at a time. The base lab works without a specialist. Researchers present at their posts add 12% per star, up to twice the base pace.
 
+The tree opens from the project list in a window players can resize, maximize and restore. Drag to pan, turn the wheel to zoom around the pointer or pinch to zoom on touchscreens. Detaching the project details leaves the tree in place. The same detail window follows the selection. On narrow screens it opens in front. Closing it preserves the zoom and position and docks the details when space permits. **Project list** closes both views and restores the list’s search, filter and scroll position.
+
 **From machine to lab.** If you’re watching the packing table and want to shorten the queue, you’ll find the relevant improvements right there at the table. A conveyor belt speeds up packing by 30%. First research roller conveyors, then build the belt next to the table. Later, robotics adds another 25% as soon as research finishes. The machine window shows the benefit and current status. One click opens the research path with all outstanding prerequisites, costs and times. In parts production you can also see which products your existing machines make easier to develop.
 
 Here’s one example of how skills and products branch out, with approximate periods in the game.
@@ -976,6 +978,10 @@ You have one year to file. After another year of review, protection lasts ten ye
 
 The product catalog connects industries. Each entry shows when the product appears in the game, its predecessors, material, machines, parts and selling price. The dates set the pace in Blechstadt. An aircraft can roll off the line before the first computer-controlled mill. Develop that mill later and you gain access to precision parts, alloy wheels and more vehicle types.
 
+**Market → Product catalog** keeps all 62 products in one window. Players can browse by industry or search for a product, material, component, machine or technology. **All** includes every stage. **Ready** means the company knows the recipe, including techniques that have become public. **Researchable** means every missing step has reached its earliest research year. **Later** means at least one step must wait for a future year. Space, staffing and financing are separate checks.
+
+Where both setups are possible, **Main line** and **Second line** compare installed equipment with what the player would have to buy. The second line needs its own packing table. Switching the preview leaves production and orders unchanged. Selecting a priced machine opens the regular building plan. **Lab** leads to the missing technology. The player chooses the product at the machine if it supports several recipes.
+
 * **Wood and paper.** A sawmill and planer supply cut stock for chairs, tables and cabinets. Upholstered furniture also needs fabric. Paper rolls lead to book printing.
 * **Textiles.** The loom turns fibers into cloth. Dyeing and sewing produce clothing, umbrella canopies and eventually jackets made from recycled fibers.
 * **Steel and vehicles.** Rolled steel goes into structures and body panels. Tires come from the vulcanizing press and mirrors from the coating line. Assembly uses complete sets of parts. Cars, trucks and motorcycles share suppliers. A missing set of tires can slow three lines at once.
@@ -998,7 +1004,7 @@ Version 5 restores the founding pair from the industry recorded at incorporation
 
 ### Who makes the rear-view mirrors?
 
-The [car factory’s product catalog](art/03-spiel/autowerk.png) shows required parts on the left, the selected product in the middle and its buyers on the right. Click **Rear-view mirrors** to change perspective. Mirror glass and the necessary parts appear on the left, cars, trucks and eventually electric cars on the right. Each machine window lists every product it can help make. The research tree shows which processes the workforce still has to master.
+In the [car factory example](art/03-spiel/autowerk.png), select **Mirror sets** under **Component**. **Purchase** opens the parts breakdown with the selected set first and the total for all parts in one car above it. **Buy or make** in the catalog compares unit costs and shows how many sets would cover the missing equipment. Follow **Internal use** to **Rear-view mirrors** and open **Goes into** to find other uses, including trucks and electric cars. Each machine window lists every product it can help make. The research tree shows which processes the workforce still has to master.
 
 You can enter the supply chain with a single operation. Sell glass sheets straight from the glass furnace. Coat them and you can offer mirror sets. Take an order for rear-view mirrors and you make the complete assembly. The car company also needs sheet metal, bodies, engines and tires. A rolling mill can supply steel for both bodywork and engines. A stoppage hits two branches at once.
 
