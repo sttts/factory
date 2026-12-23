@@ -23,11 +23,15 @@ function purchaseBudget(s,lot) {
 
   // Freight is paid at pickup, even when the last unit is already boxed.
   let total=3*(s.freight||[]).filter(load=>!load.spot).length
+  let scheduled
   if(s.runout&&!s.runout.spot) total+=3
   for(const job of [s.job,...s.orderQueue]) {
     if(!job) continue
     const plan=scheduleLot(s,job,slot)
-    total+=plan.investment+openingInputs(s,job.product,plan)+(job.spot||job.internal?0:3)
+
+    // A signed launch order keeps its place in the stock allocation but is priced in the launch itself.
+    if(job===lot) scheduled=plan
+    else total+=plan.investment+openingInputs(s,job.product,plan)+(job.spot||job.internal?0:3)
   }
   for(const line of s.lines) {
     if(line.remaining&&!line.spot) total+=3
@@ -40,7 +44,7 @@ function purchaseBudget(s,lot) {
     slot.stock[id]=Math.max(0,available-raw)
     total+=openingInputs(s,id,{buy:Math.max(0,raw-available),inputs})
   }
-  return {committed:bankAmount(total),plan:lot&&scheduleLot(s,lot,slot)}
+  return {committed:bankAmount(total),plan:scheduled||lot&&scheduleLot(s,lot,slot)}
 }
 
 // A routine order still needs to cover its inputs and next payroll before collection.
@@ -121,15 +125,17 @@ function expansionReserve(s,payment,launch,orders,recurring) {
   return {due,months:due-s.month,bills,committed,debt:s.debt,reserve}
 }
 
-// The proposed cell takes the next lot after all signed commitments, including on the other lines.
+// Only unsigned sales need a new reservation on the proposed line.
 function parallelReserve(s,cost,monthlyWages,extraEnergy=0,product=s.product,cell=plannedLine(s,product),lot=automaticOrder(s,product)) {
   const {projected,line}=cell
-  const bid={...lot,routeLine:line?.id}
+  const signed=projected.orderQueue.includes(lot)
+  const bid=signed?lot:{...lot,routeLine:line?.id}
 
   // The order book also schedules future releases. A profitable lot must not delay a standing delivery.
   const standing=s.runout?.standing||s.job?.standing||s.orderQueue.some(o=>o.standing)||
     Object.values(s.network.clients).some(c=>c.contract)
-  const {committed,plan=orderPlan(projected,bid)}=purchaseBudget(projected,standing?undefined:bid)
+  const {committed,plan:scheduled}=purchaseBudget(projected,standing&&!signed?undefined:bid)
+  const plan=standing?orderPlan(projected,bid):scheduled
   const firstLot=openingInputs(s,product,plan)
 
   // The quoted income already includes any penalty. Only the new hires are missing from payroll.
@@ -173,7 +179,7 @@ function expansionOffer(s,product,quote,allowSpot=true) {
   return {...budget,demand,issue:budget.issue||(demand?'':'Nachfrage')}
 }
 
-function parallelBudget(s,product=s.product,review,allowSpot=false) {
+function parallelBudget(s,product=s.product,review,startup=false) {
   const cell=plannedLine(s,product,review)
   const crew=cell.crew||nextLineCrew(s,null,product)
   const {staff,wages}=cell.hiring||lineHiring(s,crew)
@@ -184,7 +190,15 @@ function parallelBudget(s,product=s.product,review,allowSpot=false) {
   const limit=staffLimit(projected),room=limit-s.workers.length>=vacancies
   const land=!room&&limit<2000?plotPrice(projected):0
   const quote=lot=>parallelReserve(s,cost+land,wages,energy,product,cell,lot)
-  const {demand,...budget}=expansionOffer(s,product,quote,allowSpot&&!!cell.line)
+
+  // For startup, use the first order actually routed to this machine before looking for a new customer.
+  const opening=startup&&!!cell.line
+  let first
+  if(opening&&projected.orderQueue.some(o=>o.product===product&&o.routeLine==null)) {
+    const plans=scheduleOrders(projected)
+    first=projected.orderQueue.find(o=>plans.get(o).track===cell.line.id)
+  }
+  const {demand,...budget}=first?.product===product?{...quote(first),demand:true}:expansionOffer(s,product,quote,opening)
   if(!room&&!land) budget.issue||='Personal fehlt'
   const proof=expansionProof(s,demand)
   return {product,type:parallelTool(s,product),cost,equipment:cost,reuse,reuseMachine,
@@ -203,7 +217,8 @@ function expansionOptions(s) {
 function expansionFloor(s,id) {
   const {cost}=parallelEquipment(s,id)
   if(!productionRecipe(id).inputs.some(input=>input.type==='blank')) return cost
-  const qty=Math.min(automaticOrder(s,id).qty,marketLot(s,id).qty)
+  const queued=s.orderQueue.filter(o=>o.product===id&&o.routeLine==null)
+  const qty=Math.min(automaticOrder(s,id).qty,marketLot(s,id).qty,...queued.map(o=>o.qty))
   const buy=Math.max(0,qty-paidBlanks(s,id).available)
   return cost+Math.min(...vendors.map((_,i)=>blankCost(s,id,buy,100,i)))
 }

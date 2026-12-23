@@ -136,15 +136,28 @@ test('the next signed main contract keeps its drive even before work starts',()=
     arrangeWorkshop(s,0)
     s.skills.push(1)
     s.money=3000
+    s.autoBuy=true
     const machine=parallelPlan(s,1).added[0]
     delete machine.lineId
     addBuilding(s,machine)
     for(let i=0;i<5000&&s.objects.some(o=>o.buildUntil>s.time);i++) tick(s)
     const before=parallelPlan(s,1).cost
-    s.orderQueue.push({...s.contracts[1]})
-    ;[before,parallelBudget(s,1).cost,parallelPlan(s,1).cost]
+    selectOrder(s,{...s.contracts[1],routeLine:0})
+    s.autoOrder=true
+    const rows=[]
+    for(const state of [s,deserialize(serialize(s))]) {
+      const main=state.job.lotId,order=state.orderQueue[0]
+      const budget=expansionBudget(state,1),extra=parallelBudget(state,1),review=parallelPlan(state,1)
+      if(benchConnection(state)||!orderRemodel(state,review.plan)) throw Error('drive already reserved')
+      const line=state.lines[0]
+      for(let i=0;i<2400&&!line.remaining;i++) tick(state,step/secondsPerDay,true)
+      if(state.job.lotId!==main||state.orderQueue[0]!==order||order.routeLine!==0) throw Error('lost main order')
+      if(budget.plan.track!==line.id||line.lotId===order.lotId||line.qty!==budget.lot.qty||!line.spot) throw Error('wrong sale')
+      rows.push([before,extra.cost,review.cost,budget.committed,budget.required,extra.required,line.qty])
+    }
+    rows
   `)
-  assert.deepEqual([...result],[70,165,165])
+  for(const row of result) assert.deepEqual([...row],[70,165,165,133,850.75,850.75,24])
 })
 
 test('only an unassigned extra table can be reused and only the new machine joins it',()=>{
