@@ -131,8 +131,9 @@ def play(engine):
             state.talks=state.network.buyParts=false
             for(let i=0;i<5000;i++) {
                 tick(state,step/secondsPerDay)
-                const a=employee(state,5).agent
-                if(a.cargo==='trolley'&&a.frac>.55) break
+                const load=inputLoad(state,0,'join')
+                const a=load?.carrying&&employee(state,load.worker).agent
+                if(a?.cargo==='trolley'&&a.frac>.55) break
             }
             showSite(0)
             openPanel('press0')
