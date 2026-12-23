@@ -22,6 +22,11 @@ function siteManager(p) {
 function newSiteMonth(s,p) {
   return {month:s.month,sales:0,savings:0,costs:0,freight:0,salary:0,director:siteManager(p),uses:[]}
 }
+
+// Match the simulation's day tolerance without accepting even one tick of partial ownership.
+function fullSiteMonth(month,since) {
+  return since<=month*MONTH+1e-7
+}
 function siteRun(s,p,since=s.time) {
   if(!p?.owned||holding(p)<51||s.trial||s.design||s.lost) return
   const ledger=s.siteLedger??={serial:0,sites:{},home:[]}
@@ -29,7 +34,7 @@ function siteRun(s,p,since=s.time) {
     stock:[],months:[],current:newSiteMonth(s,p)}
   if(run.current.month!==s.month) {
     const r=run.current
-    if(r.month===s.month-1&&run.controlledSince<=r.month*MONTH+1e-8) {
+    if(r.month===s.month-1&&fullSiteMonth(r.month,run.controlledSince)) {
       run.months.push(r)
       if(run.months.length>3) run.months.shift()
     } else run.months=[]
@@ -195,7 +200,7 @@ function siteProgress(s,id=s.siteLedger?.second) {
   if(!run||!p?.owned||holding(p)<51) return null
   const months=run.months.map(siteStatement)
   const director=siteManager(p)
-  const managedMonths=director?months.filter(r=>r.director&&r.month*MONTH+1e-8>=run.managedSince):[]
+  const managedMonths=director?months.filter(r=>r.director&&fullSiteMonth(r.month,run.managedSince)):[]
   const shipment=run.delivery||pendingSiteLot(s,id,0)
   return {...siteFacts(p,run),output:run.output,shipment,delivery:run.delivery||null,months,total:siteTotal(months),
     director,managedMonths,managedTotal:siteTotal(managedMonths)}

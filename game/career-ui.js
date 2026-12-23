@@ -8,9 +8,12 @@ function raceRows(r) {
 }
 function plantContribution(s,p) {
   const site=siteFor(p)
-  const result=p.bought!=null&&p.bought<s.month&&p.profit!=null
+
+  // The valuation cycle includes inventory and next month's sale. Report only closed ledger entries.
+  const last=s.siteLedger?.sites[p.id]?.months.at(-1)
+  const result=last?.month===s.month-1?siteStatement(last):null
   return row(siteOutput(site),site.lot*activeHalls(s,p)+' Stück / Monat')+
-    row(result?'Monatsergebnis':'Monatsprognose',unitMark(result?p.profit:outsideResult(s,p)))+
+    row(result?'Monatsergebnis · '+dateAt(result.month):'Monatsprognose',unitMark(result?result.net:outsideResult(s,p)))+
     partnership(s,p)
 }
 const firstDecisions={express:'Nachschub fürs Stammwerk',sell:'Verkauf',kit:'Fertigung begonnen',produce:'Produktion'}

@@ -286,3 +286,61 @@ test('a director gap restarts the period, a same-instant handover keeps it, and 
   `)
   assert.deepEqual([...results],[2,-4,true,27,36,3,5,true])
 })
+
+test('control and director service use the same complete month despite accumulated clock drift',()=>{
+  const counts=model(`
+    const cases=[]
+    for(const reload of [false,true]) for(const delta of [0,1.10238e-8,step/secondsPerDay,10]) {
+      let s=startShift()
+      s.money=10000
+      s.month=65
+      s.time=65*MONTH+delta
+      const p=plantAt(s,1)
+      tradeShares(s,p,51)
+      setPlantDirector(s,p,true)
+      checkSiteLedger(s)
+      if(reload) s=deserialize(serialize(s))
+      for(let m=66;m<=68;m++) {
+        s.time=m*MONTH
+        s.month=m
+        checkSiteLedger(s)
+      }
+      const a=siteProgress(s)
+      cases.push([a.months.length,a.managedMonths.length])
+    }
+    cases
+  `)
+  assert.deepEqual(Array.from(counts,c=>[...c]),Array(2).fill([[3,3],[3,3],[2,2],[2,2]]).flat())
+})
+
+test('the plant visit shows the last complete booked month even after a later operating cycle',()=>{
+  const results=model(`
+    let s=startShift()
+    s.money=10000
+    bidForLand(s,105)
+    buildBranch(s,105,0)
+    s.month=s.network.land[105].plan.opening
+    s.time=s.month*MONTH
+    openBranches(s)
+    const post=amount=>book(s,amount,'Branch',amount>0?'sale':'works',plantPoint(105),105)
+    const close=()=>{s.time+=MONTH;monthEnd(s,true)}
+    post(-30.48)
+    close()
+    post(71.04)
+    post(-12)
+    const p=plantAt(s,105)
+    p.profit=28.56
+    const cash=s.money
+    Object.assign(globalThis,{row:(k,v)=>k+v,partnership:()=>'',siteOutput:()=>''})
+    const visit=()=>plantContribution(s,plantAt(s,105))
+    const first=visit()
+    s=deserialize(serialize(s))
+    const restored=visit()
+    const changed=s.money!==cash
+    post(-30)
+    close()
+    ;[first.includes(unitMark(-30.48)),restored===first,changed,visit().includes(unitMark(29.04)),
+      siteProgress(s).months.map(m=>m.net).join(',')]
+  `,['career-ui'])
+  assert.deepEqual([...results],[true,true,false,true,'-30.48,29.04'])
+})
