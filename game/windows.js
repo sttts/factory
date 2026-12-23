@@ -1565,8 +1565,6 @@ function refreshPanelContent(win) {
   if(win.catalog) for(const canvas of content.querySelectorAll('canvas[data-press]')) {
     stationPortrait(canvas,state,state.presses[+canvas.dataset.press])
   }
-  const expansion=content.querySelector('.line-plan')
-  if(expansion) drawExpansionPicture(state,expansion)
   if(win.dataset.kind==='guide') {
     for(const station of content.querySelectorAll('[data-goal-machine]')) {
       const key=station.dataset.goalMachine

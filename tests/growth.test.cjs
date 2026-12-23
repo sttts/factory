@@ -122,6 +122,81 @@ test('the first viable offer can fund growth early without buying the quoted pro
   assert.deepEqual([...data],[5000,true,true,true,true,'invention','parallel',undefined])
 })
 
+test('the widget follows the machine set to run another product without crediting its next batch early',()=>{
+  const results=run(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.money=8000
+    grantTechnology(s,productTech(2))
+    for(let i=0;i<2;i++) {
+      const plan=parallelPlan(s,0)
+      if(plan.issue||!orderRemodel(s,plan.plan)) throw Error(plan.issue||'Construction failed')
+      for(let j=0;j<500&&s.remodel;j++) tick(s,.1,false)
+    }
+
+    // Both lines still display the old lot while the game is paused.
+    const [first,second]=s.lines
+    second.nextProduct=2
+    const saved=serialize(s)
+    const result=[s,deserialize(saved)].map(shop=>{
+      const goal=expansionGoal(shop,{key:'parallel'})
+      return goal.current.id===second.id&&goal.current.product===s.product&&
+        goal.current.nextProduct===2&&!lessonSatisfied(shop,'parallel')
+    })
+    if(serialize(s)!==saved) throw Error('Opening the goal changed a production order')
+    startSideOrder(s,first,{...marketLot(s,2),qty:6})
+    result.push(expansionLine(s)===first)
+    result
+  `)
+  assert.deepEqual([...results],[true,true,true])
+})
+
+// Exercise the actual equipment rather than the cheapest example from the previous goal.
+test('each truck product on every founding floor uses the installed drive and its own table',()=>{
+  run(`
+    for(const founder of Object.keys(startingIndustries).map(Number)) {
+      const company=startShift(null,founder,112350)
+      company.month=releaseMonth(lastStandardYear)
+      company.time=company.month*MONTH
+      adoptStandards(company)
+      for(const id of expansionOptions(company)) {
+        const s=structuredClone(company)
+        const drive=installBuilding(s,footprint(parallelTool(s,id),8,8,0))
+        const loose=lineSetup(s)
+        if(loose.machine!==drive||loose.table||loose.product!=null) throw Error('Premature choice '+id)
+        const table=installBuilding(s,footprint('bench',9,5,0))
+        if(!commission(s,drive,table,id)) throw Error('Cannot commission '+id)
+        const view=lineSetup(s,expansionLine(s))
+        if(!view.compatible||view.next!==id||view.product!==id||view.table!==table||view.machine!==drive)
+          throw Error('Wrong equipment for '+founder+' / '+id)
+      }
+    }
+  `)
+})
+
+test('pair advice keeps the established product after a main-line changeover in every founding trade',()=>{
+  const results=run(`
+    Object.keys(startingIndustries).map(Number).map(founder=>{
+      const s=startShift(null,founder,112350)
+      s.month=releaseMonth(lastStandardYear)
+      s.time=s.month*MONTH
+      adoptStandards(s)
+      refreshMarket(s)
+
+      // Both the original equipment and a later investment are usable at no additional cost.
+      const options=expansionOptions(s)
+      const current=options.find(id=>!usesFoundingLine(s,id))
+      const side=options.find(id=>finishType(id)!==finishType(current))
+      installBuilding(s,footprint(finishType(current),8,8,0))
+      s.job=null
+      startJob(s,marketLot(s,current))
+      return s.product===current&&otherLineProduct(s,{product:side})===current
+    })
+  `)
+  assert.equal(results.length,4)
+  assert.ok(results.every(Boolean))
+})
+
 test('an installed copy and switching the recipe on a used line need a fresh pack of the new product',()=>{
   const result=run(`
     let s=automatedShift(null,0,112350)

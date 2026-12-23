@@ -346,78 +346,6 @@ function goalScore(goal) {
   return '<small class="goal-score'+loss+'">'+goal.score+'</small>'
 }
 
-// The quoted drive, packing table and new shift reflect the equipment the plan will actually use.
-function expansionPicture(s,{current,line,id},crew) {
-  const {type,reuse,reuseMachine,cost,wins}=line||{type:lineMachine(s,current.id).type,reuse:true,reuseMachine:true}
-  const tools=cellTooling(id)
-
-  // Open requirements are still attainable. Fill the ring only for proven progress.
-  const ready=(ok,progress=0)=>ok?'<i class="line-mark present" role="img" aria-label="'+tr('Abgeschlossen')+'">✓</i>':
-    '<i class="line-mark missing" role="img" aria-label="'+tr('Offen')+'" style="--progress:'+100*progress+'%"></i>'
-  const gear=(kind,present)=>{
-    const plan=current?'followGoal:'+(kind==='bench'?'bench-':'line-')+current.id:
-      s.remodel?'panel:production':'followGoal:parallel'
-    const building=current?.buildUntil>s.time
-    const price=building?'Im Bau':present?'Vorhanden':mark(buildables[kind][1])
-    const name=kind===type&&tools?tools.names.map(t=>'<span>'+t+'</span>').join('<span aria-hidden="true">→</span>'):
-      '<span>'+buildables[kind][0]+'</span>'
-    return '<button data-action="'+plan+'" data-tooling="'+kind+'">'+ready(present&&!building)+
-      '<canvas aria-hidden="true"></canvas><b>'+name+'</b><small>'+price+'</small></button>'
-  }
-
-  // A candidate is a suggestion, never a hire. A free hand is the same person the scheduler would pick.
-  const {candidates}=lineHiring(s,crew)
-  const team=lineJobs.map((job,i)=>{
-    const worker=s.workers.find(w=>w.serial===crew[i])
-    const candidate=candidates.get(job)
-    const trained=candidate?.job===job
-    const full=s.workers.length>=staffLimit(s)
-    const action=worker?'staffFile:'+worker.serial:full?'panel:land':trained?'showApplicant:'+candidate.serial:'followGoal:job-'+i
-    const face=worker||candidate||{look:[1,3,6][i],serial:i}
-    return '<button data-action="'+action+'" data-job="'+i+'">'+ready(!!worker)+personnelFace(face)+
-      '<b>'+job+'</b><small>'+(worker?properName(worker.name):full?'Bauland':trained?'Bewerbung ansehen':
-        s.jobAds?.includes(job)?'Bewerbungen':'Unbesetzt')+'</small></button>'
-  }).join('')
-  const budget=current?'<b>Linie '+current.id+'</b>':'<span>Baukosten</span><b>'+mark(cost)+'</b>'
-  const kit='<section class="line-plan" data-product="'+id+'" data-line="'+(current?.id||0)+'">'+
-    '<div class="line-caption">'+sampleImage(id,false)+'<strong>'+products[id].name+'</strong>'+
-      budget+'</div>'+
-    '<div class="line-tools">'+gear(type,reuseMachine)+gear('bench',reuse)+'</div>'+
-    '<div class="line-crew">'+team+'</div>'
-  if(current) return kit+'</section>'
-
-  // Only consecutive closed months qualify. A full but negative quarter stays open.
-  const quarter=operatingQuarter(s)
-  const months=quarter==null?[2,1].find(n=>tradingWindow(s,n,'operating')!=null)||0:0
-  const milestone=(text,icon,value)=>'<div>'+icon+'<span>'+text+'</span><b>'+value+'</b></div>'
-  return kit+'<div class="line-checks">'+milestone('Bezahlte Aufträge mit Gewinn',ready(wins===2,wins/2),wins+' / 2')+
-    milestone('Operativer Cashflow · 3 Monate',ready(quarter>0,months/3),quarter==null?months+' / 3':profitLabel(quarter))+
-    '</div></section>'
-}
-function drawExpansionPicture(s,plan) {
-  const product=Number(plan.dataset.product)
-  const id=Number(plan.dataset.line)
-  const {machine,bench}=id?{machine:lineMachine(s,id),bench:lineBench(s,id)}:parallelEquipment(s,product)
-  const lanes=plan.closest('.content')?.querySelector('.growth-lanes')
-  if(lanes) {
-    const press=activeMachines(s).find(o=>!o.removed)
-    if(press) stationPortrait(lanes.querySelector('[data-draw=main]'),s,press)
-    stationPortrait(lanes.querySelector('[data-draw=table]'),s,mainTables(s)[0])
-  }
-  for(const canvas of plan.querySelectorAll('canvas')) {
-    const type=canvas.parentElement.dataset.tooling
-    const existing=type==='bench'?bench:machine
-    const o=existing||{...footprint(type,0,0,0),age:s.month,health:100}
-    stationPortrait(canvas,s,{...o,tooling:product})
-    if(lanes) {
-      const copy=lanes.querySelector('[data-draw="'+type+'"]')
-      copy.width=canvas.width
-      copy.height=canvas.height
-      copy.getContext('2d').drawImage(canvas,0,0)
-    }
-  }
-}
-
 function guidePanel(s,win={}) {
   const proposal=win.proposal
   const goal=proposal?proposalGoal(s,proposal):nextGuideGoal(s)
@@ -650,9 +578,16 @@ function guideAction(s,command,arg,win) {
     openingFocus(s,win,arg)
     return true
   }
+
+  // Browsing another product never assigns it to a machine.
+  if(arg==='catalog') {
+    catalogId=s.job?.product??s.product
+    const filter=expansionOptions(s).length?'ready':'all'
+    openPanel('catalog',{sector:'all',filter,extra:true,list:true})
+  }
   if((arg==='parallel'||arg==='shorterRoute'||arg==='packingBelt')&&!floorPlan) {
     const scroll=win?.querySelector('.content')?.scrollTop
-    if(arg==='parallel') proposeParallel(s,expansionProduct(s))
+    if(arg==='parallel') openTool('machines')
     else {
       const decision=outputDecision(s)
       const proposal=arg==='packingBelt'?decision.next:decision.proposal
@@ -686,12 +621,19 @@ function guideAction(s,command,arg,win) {
     revealGoalControl(inbox,s.jobAds?.includes(job)?'withdrawAdvert:'+job:'newAdvert')
     if(inbox&&!s.jobAds?.includes(job)) openJobDraft(inbox,job,1)
   }
+
+  // Reveal the operating control on the actual machine, even if its previous visit ended on another tab.
+  if(arg==='looseDrive'||arg.startsWith('nextLot-')) {
+    const machine=arg==='looseDrive'?benchConnection(s)?.machine:lineMachine(s,Number(arg.slice(8)))
+    if(machine) {
+      const panel=openStationRun(s,machine)
+      const other=lineProducts(s,machine).find(id=>id!==s.product)
+      revealGoalControl(panel,arg==='looseDrive'?'commission':'lineProduct:'+other)
+    }
+  }
   if(arg.startsWith('line-')||arg.startsWith('bench-')) {
     const machine=arg.startsWith('bench-')?lineBench(s,Number(arg.slice(6))):lineMachine(s,Number(arg.slice(5)))
-    if(machine) {
-      selected=machine
-      openPanel('object')
-    }
+    if(machine) openStation(s,machine)
   }
   if(arg==='compare') showOffer()
   if(arg.startsWith('spot-')) {
@@ -728,6 +670,9 @@ function goalHelp(arg='') {
   if(arg==='dock') return actionHelp('panel','water')
   if(openingHelp(arg)) return tr(openingHelp(arg))
   if(arg==='lab') return tr('Zeigt das Projekt im Labor. Du entscheidest dort, ob du es finanzierst.')
+  if(arg==='catalog') return tr('Produktkatalog')+' · '+tr('Zweite Linie')
+  if(arg==='looseDrive') return tr('Mit freiem Packtisch verbinden')
+  if(arg.startsWith('nextLot-')) return tr('Betrieb')+' · '+tr('Nächstes Los')
   if(arg==='parallel') return tr('Öffnet einen änderbaren Bauplan. Erst der Auftrag kostet Geld.')
   if(arg.startsWith('order-')) return actionHelp('panel','order')
   if(arg.startsWith('care-')) return tr('Zeigt die Wartung an dieser Maschine. Du entscheidest, wann sie stillsteht.')

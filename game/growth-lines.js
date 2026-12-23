@@ -1,44 +1,97 @@
 'use strict'
 
-// The same quote powers the illustrated blueprint, the detailed tools and the editable building plan.
-function lineGrowthAdvice(s,goal,card) {
-  if(goal.key==='paidDuo'&&!goal.rebuild) return pairGrowthAdvice(s,goal,card)
-  const {current,line,id,phase}=goal
-  const crew=line?.crew??(current.crew.length?current.crew:nextLineCrew(s,current))
-  const staff=lineHeadcount({crew})
-  const {tip,actions}=parallelAdvice(s,goal)
-  const type=line?.type||lineMachine(s,current.id).type
-  const lane=(name,status,product,machine,bench,plan)=>'<div><div><b>'+name+'</b>'+
-    '<small>'+products[product].name+'</small><small>'+status+'</small></div>'+
-    '<div aria-hidden="true" class="'+(plan?'line-blueprint':'')+'"><canvas data-draw="'+machine+'"></canvas><i>›</i>'+
-    '<canvas data-draw="'+bench+'"></canvas><i>›</i>'+sampleImage(product,false)+'</div></div>'
+// A sealed parcel stands in for the owner's choice until a second product is actually set.
+const plannedParcel='<svg viewBox="0 0 60 50" fill="#82bac8" stroke="#1b5266" stroke-width="2.2" stroke-linejoin="round">'+
+  '<path d="M5 15 30 3 55 15 30 27Z" fill="#d8eefa"/><path d="M5 15v20l25 12V27Z"/>'+
+  '<path d="M55 15v20L30 47V27Z" fill="#5893a8"/><path d="m16 10 25 12v8l5-3v-8L21 7Z" fill="#fff1bc"/>'+
+  '<path d="m10 28 8 4m-8 0 8 4"/></svg>'
 
-  // Leave the product out of the blueprint until the player has chosen one in the construction window.
-  const second=current?lane('Linie '+current.id,phase==='build'?'Im Bau':current.state,id,type,'bench',phase==='build'):
-    '<div><div><b>Zweite Linie</b><small>In Planung</small></div><div class="line-blueprint unbuilt">'+
-    '<span><canvas data-draw="'+type+'"></canvas>Maschine</span><i>+</i><span><canvas data-draw="bench"></canvas>Packtisch</span></div></div>'
-  const main=lane('Hauptlinie',s.job?'Fertigung':'Kein Auftrag',s.product,'main','table',false)
-  const picture='<section class="workshop-picture" data-step="'+goal.key+'"><div class="growth-lanes">'+
-    main+second+'</div>'+lineRequirements(s,staff,phase)+'</section>'
-  const budget=line&&!line.issue?growthBudget(s,line)+fundingRows(s,goal):''
-  const more=panelFold('funding-parallel','Was braucht die zweite Linie?',expansionPicture(s,goal,crew)+budget)
+function growthLane(s,current,{machine,table,building,running,product},packed) {
+  const main='<div class="existing">'+sampleImage(s.product,false)+'<span>Hauptlinie<b>'+products[s.product].name+'</b></span>'+
+    '<small>'+(s.job?'In Fertigung':'Kein Auftrag')+'</small></div>'
+  const status=building?'Im Bau':!machine?'In Planung':running?'Laufendes Los · '+current.qty+' Stück':!current?'Noch nicht verbunden':''
+  const title='<div class="label"><b>'+(current?'Linie '+current.id:'Zweite Linie')+'</b><small>'+status+'</small></div>'
 
-  const remark=staff<lineJobs.length?'Für den zweiten Tisch habe ich zwei Hände übrig. Die brauchen wir allerdings noch am ersten.':
-    'Gestern sollte ich an zwei Tischen gleichzeitig packen. Heute kriegt der zweite Tisch sogar Personal.'
-  return card('machines',goal.title,tip,actions,picture,more,'growth',workshopVoice(s,remark,mainTables(s)[0]))
+  // Once linked, both stations open their own inspectors, even during construction.
+  const node=(art,label,ready,planned,o)=>{
+    const inspect=o&&current
+    const action=inspect?' data-action="followGoal:'+(o===table?'bench-':'line-')+current.id+'"':''
+    const tool=o?' data-tooling="'+o.type+'"':''
+    const tag=inspect?'button':'div'
+    return '<'+tag+action+tool+' class="node'+(planned?' planned':'')+'">'+conditionMark(ready)+
+      '<span class="art" data-plan aria-hidden="true">'+art+'</span><b>'+label+'</b></'+tag+'>'
+  }
+  const sample=(type,age=s.month)=>'<canvas data-sample="'+type+'" data-age="'+age+'"></canvas>'
+  const drives=machine?sample(machine.type,machine.age):
+    [...new Set(expansionOptions(s).map(i=>parallelTool(s,i)))].slice(0,2).map(type=>sample(type)).join('')
+  const drive=node(drives,machine?buildables[machine.type][0]:'Maschine',!!machine&&!building,!machine||building,machine)
+  const price=machine&&!table?'<small>'+mark(buildables.bench[1])+'</small>':''
+  const bench=node(sample('bench',table?.age),'Packtisch'+price,!!table&&!building,!table||building,table)
+  const output=product==null?node(plannedParcel,'Anderes Produkt',false,true):node(sampleImage(product,false),products[product].name,packed)
+  const arrow='<i aria-hidden="true">›</i>'
+  return main+title+'<div class="rig line-tools">'+drive+arrow+bench+arrow+output+'</div>'
 }
 
-// A quarter in the red changes the advice, not the proof that a packer has started production.
-function lineRequirements(s,staff,phase) {
-  const wins=mainWins(s)
+// A signed batch, the following product setting and the first actual pack are separate facts.
+function lineRequirements(s,current,{machine,building,vacancy,queued,next},packed,missing) {
+  const check=(done,label,value='',failed=false,part=0)=>'<div>'+conditionMark(done,failed,part)+'<span>'+label+'</span>'+
+    (value?'<b class="'+(done?'':'problem')+'">'+value+'</b>':'')+'</div>'
+  if(!machine) {
+    const wins=mainWins(s),quarter=operatingQuarter(s)
+    const months=quarter==null?[2,1].find(n=>tradingWindow(s,n,'operating')!=null)||0:0
+    const result=quarter==null?'Offen':quarter>0?'Im Plus':quarter<0?'Im Minus':'Betrieb ausgeglichen'
+    return check(wins===2,'Aufträge mit Gewinn',wins+' / 2',false,wins/2)+
+      check(quarter>0,'Letztes Quartal',result,quarter<=0,months/3)
+  }
+  const status=vacancy?'Unbesetzt':!current||building?'Einsatz möglich':'Besetzt'
+  const staff=check(!vacancy,vacancy||'Personal',status)
+  if(queued) return staff+row('Nächstes Los',products[next].name)
+  if(missing) return staff+check(false,missing,'Zukauf aus')
+  return staff+(current&&!building&&next!==s.product?check(packed,'Erstes Stück verpackt'):'')
+}
+
+// Match a vacancy to the same letter and wage as the plan, without hiring or posting anything.
+function growthTeam(s,crew) {
+  const {candidates,wages}=lineHiring(s,crew)
+  const full=s.workers.length>=staffLimit(s)
+  const team=lineJobs.map((job,i)=>{
+    const worker=s.workers.find(w=>w.serial===crew[i])
+    const letter=candidates.get(job)
+    const action=worker?'staffFile:'+worker.serial:full?'panel:land':letter?'showApplicant:'+letter.serial:'followGoal:job-'+i
+    const text=worker?properName(worker.name):full?'Bauland':letter?'Bewerbung ansehen':s.jobAds?.includes(job)?'Bewerbungen':'Unbesetzt'
+    const person=worker||(!full&&letter)
+    return '<button data-job="'+i+'" data-action="'+action+'">'+conditionMark(!!worker)+
+      '<span>'+job+'<b>'+text+'</b></span><small>'+(person?bankMark(monthlyWage(s,person)):'')+'</small></button>'
+  }).join('')
+  const extra=wages?row('Lohn bei Einstellung','≈ '+unitMark(wages)+' / Monat'):''
+  return '<div class="line-crew">'+team+'</div>'+extra+group(link('Personaleinsatz','staffing'))
+}
+
+function growthDetails(s,goal,{machine,crew}) {
+  if(machine) return panelFold('team-new-line','Wer arbeitet hier?',growthTeam(s,crew))
+  const {line,need}=goal
+  if(!need||!line||line.issue) return ''
   const quarter=operatingQuarter(s)
-  const check=(mark,text,value='')=>'<div>'+mark+'<span>'+text+'</span><b>'+value+'</b></div>'
-  const trade=wins<2?check(conditionMark(false,false,wins/2),'Bezahlte Aufträge mit Gewinn',wins+' / 2'):
-    quarter>0?check(conditionMark(true),'Zwei Aufträge und Quartal im Plus'):
-    check(conditionMark(false,quarter!=null),'Operativer Cashflow · 3 Monate',quarter==null?'—':profitLabel(quarter))
-  return '<div class="growth-evidence">'+trade+
-    check(conditionMark(staff===lineJobs.length,false,staff/lineJobs.length),'Personal verfügbar',staff+' / '+lineJobs.length)+
-    check(conditionMark(phase==='ship'),'Erstes Stück verpackt')+'</div>'
+  const result=row('Operativer Cashflow · 3 Monate',quarter==null?'—':profitLabel(quarter))
+  const plan=button('Maschine auswählen','followGoal:parallel')
+  return panelFold('funding-parallel','Was braucht die zweite Linie?',expansionExample(line)+growthBudget(s,line)+result+
+    fundingRows(s,goal)+group(plan,link('Kassenbuch','account'))+growthTeam(s,line.crew))
+}
+
+function lineGrowthAdvice(s,goal,card) {
+  if(goal.key==='paidDuo'&&!goal.rebuild) return pairGrowthAdvice(s,goal,card)
+  const {current}=goal
+  const setup=lineSetup(s,current)
+  const {machine,product,next}=setup
+  const {tip,actions,remark,missing}=parallelAdvice(s,goal,setup)
+  const packed=!!current?.duoPack&&current.duoPack.product===product&&product!==s.product
+  const picture='<section class="workshop-picture growth-lanes" data-step="'+goal.key+'">'+growthLane(s,current,setup,packed)+
+    '<div class="growth-evidence">'+lineRequirements(s,current,setup,packed,missing)+'</div></section>'
+  const voice=remark||(!machine?'Die erste Linie verdient uns das Geld für die zweite. Die lassen wir schön weiterlaufen.':
+    !current?'Eine Maschine allein macht noch kein Paket.':
+    next===s.product?'Zwei Maschinen, zweimal dasselbe? Ich würde die zweite für eine andere Sorte nutzen.':
+    'Den ersten Karton mache ich selbst zu. Dann wissen wir, dass alles zusammenpasst.')
+  return card('machines',goal.title,tip,actions,picture,growthDetails(s,goal,setup),'growth',workshopVoice(s,voice))
 }
 
 // Resolve both stable lot IDs through packing, pickup and settlement, even if the first receipt has left the book.

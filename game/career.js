@@ -58,9 +58,11 @@ function productiveLines(s) {
   return Number(productiveMain(s))+s.lines.filter(l=>l.done>0).length
 }
 
-// The total may include another product. Only the current pack can demonstrate the new recipe.
+// Prefer a different product already running, then the operator's next batch even while paused.
 function expansionLine(s) {
-  return s.lines.find(l=>l.product!==s.product)||s.lines[0]
+  return s.lines.find(l=>l.remaining&&l.product!==s.product)||
+    s.lines.find(l=>(l.nextProduct??l.product)!==s.product)||
+    s.lines.find(l=>lineProducts(s,lineMachine(s,l.id)).some(id=>id!==s.product))||s.lines[0]
 }
 function parallelProgress(s) {
   return lessonSatisfied(s,'parallel')?2:Number(productiveMain(s))
