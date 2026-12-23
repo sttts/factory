@@ -83,6 +83,25 @@ All twelve east-gate workshops used the draft. Only the six sawmills and weaving
 
 The general Production link appeared in 4,559 of 5,796 checks (78.7%), down from 5,382 of 6,724 at de6fd0a4 and 10,397 of 12,807 at baseline. In 511 of the final 4,559 checks, the last month was already fast enough and the owner was advised to maintain that pace. The generic observation tip remained in 4,048 checks (69.8%). Long waits contribute more checks than quick successes.
 
+### Transport, upgrading and the 30-day pace check
+
+The next revision repeated the same 36 starts. At the five-year checkpoint 35 workshops had earned the award, up from 33. All 36 remained solvent. The median time among successful companies moved from 33.1 to 32.4 months. East-gate cans (48290) improved from 97 to 102 and east-gate toolboxes (112350) from 99 to 120. East-gate cans (15731) still peaked at 96 by month 60 and qualified in month 104 in an extended run. Some companies took longer. For example, toolboxes in layout 2 (48290) first reached 100 in month 47 instead of month 34.
+
+The workshop checks the current team before interpreting recurring full outputs and idle packers. In an intermediate run, interpreting these readings alone as a transport constraint kept the old advice after the second hire. Only 32 workshops qualified. The current rate check stops an obsolete queue from blocking other improvements.
+
+A separate matched comparison started from twelve funded workshops with a floater, staggered breaks and a second door. Use seed 112350 except for east-gate cans, where that seed had insufficient funds after 72 months and seed 48290 supplied the common starting save. Each extra two-star handler costs 36 M per year. The full installation includes two stage III machines, two stage II tables and a connected conveyor for 297 M. The table shows first-year averages under normal trading, including installation downtime and wages. Cash change includes capital spending and payment timing.
+
+| Equipment | Total handlers | Packed | Shipped | Cash change |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 1 | 255 | 245 | +254 M |
+| Original | 2 | 311 | 288 | +390 M |
+| Original | 3 | 311 | 297 | +365 M |
+| Full installation | 1 | 295 | 271 | +33 M |
+| Full installation | 2 | 344 | 329 | +136 M |
+| Full installation | 3 | 348 | 332 | +71 M |
+
+After two years the full installation with three handlers averaged 122 M less cash than the same machinery with two. The third handler can still improve a short peak. In the first year 11 of 12 reached 100 with three handlers versus 7 of 12 with two. The owner can hire freely in the normal windows. The goal stops suggesting more wages after the second handler.
+
 ### Same backlog, same decision
 
 With the same full cart queue and empty packing table over two current readings, each founder can preview the two moves for 13 M on the unpaved east-gate floor. The return trip starts at the packing table and ends at the first required pickup. It shrinks from six tiles to four for two pickups and from four to two for one. The loaded trip shrinks from four to two in both cases. A missing driver, a blocked aisle, an occupied destination, stale observations or a reserve shortfall of 0.01 M rules out the proposal.

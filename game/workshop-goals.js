@@ -201,7 +201,9 @@ function workshopRecruitment(s,job) {
   const transport=job==='Transport'
   if(s.workers.length>=staffLimit(s)) return staffed('Alle Plätze belegt')
   const team=s.workers.filter(w=>shiftTrade(w)===job&&!w.plantId)
-  if(team.some(w=>!s.posts.includes(w.serial)&&withoutStation(s,w)))
+
+  // A second handler may be on leave or assigned elsewhere. Check the roster before adding another wage.
+  if((transport&&team.length>=2)||team.some(w=>!s.posts.includes(w.serial)&&withoutStation(s,w)))
     return staffed('Prüfe zuerst, wer im Team für die Hauptlinie verfügbar ist.')
 
   const {candidate,posted,wage,gap}=workshopHireQuote(s,job)
@@ -252,7 +254,12 @@ function workshopLimit(s) {
   if(!makingWorkshopProduct(s)) return {}
   const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0))
   if(root) return {stage:root.stage,root}
-  return {stage:monthlyPace(s)}
+  const stage=monthlyPace(s)
+  if(stage||s.runout||!workshopCartDelay(s)) return {stage}
+
+  // The buffer history can still describe a smaller team. Check the current line before hiring.
+  const {cart,feed,pack,lift}=stageCapacity(s,s.product)
+  return cart<Math.min(feed,pack,lift)?{stage:'cart'}:{}
 }
 
 // Compare the walks on an empty floor. A passing worker or a conversation is not a permanent detour.
@@ -279,9 +286,9 @@ function workshopCartDelay(s) {
 }
 
 // The same east-gate draft must shorten the routes for the actual pickup points of this recipe.
-function workshopRoutePlan(s,{stage,root}=workshopLimit(s)) {
+function workshopRoutePlan(s,{stage,root}=workshopLimit(s),recent=outputMonth(s)) {
   if(!s.eastGate||!makingWorkshopProduct(s)||s.lines.length||s.remodel||s.doorWork?.length||
-    careerDone(s,'doubleOutput')||s.lost||s.incident||s.strike||s.runout||stage&&stage!=='cart'||
+    careerDone(s,'doubleOutput')||s.lost||s.incident||s.strike||s.runout||stage&&stage!=='cart'||recent.onPace||
     root&&!['busy','overload'].includes(root.kind)) return
   if(monthlyPace(s)!=='cart'&&!workshopCartDelay(s)) return
   if(!lineDrivers(s).length) return
@@ -340,12 +347,20 @@ function outputStudy(s,budget) {
   return best
 }
 
+// Compare a standalone belt with the same capacity increase shown in the bottleneck window.
+function outputConveyor(s,budget) {
+  if(count(s,'conveyor')||blockedTransfer(s)||!employee(s,3)||!employee(s,4)) return
+  const capacity=mainCapacity(s)
+  if(capacity.cart>=capacity.pack) return
+  const gain=conveyorGain(s,capacity)
+  if(!gain) return
+  const belt=workshopBeltPlan(s)
+  if(belt&&belt.price<=budget) return {...belt,gain}
+}
+
 // Compare the matching inlets, feed rollers and belt as a set. No individual gain is implied.
 function outputCombination(s,budget) {
   const tech=devices.conveyor[2]
-  const estimate=s.job.estimate
-  if(!hasTech(s,tech)||s.lines.length||s.finishRun||lineDrivers(s).length<2||!estimate||estimate.income<=estimate.cost) return
-
   const steps=[],tables=[]
   for(const machine of [...s.presses,...mainTables(s)]) {
     if(!workshopUses(s,machine)||retrofitIssue(s,machine)||machine.fitting) return
@@ -380,24 +395,43 @@ function outputInvestment(s,limit,recent=outputMonth(s)) {
     s.runout||s.lost||s.incident||s.strike||s.remodel||s.research||s.fittingKeys?.length||
     recent.onPace||s.cart.stopped||s.lift.blocked||s.fumes>90||overheatedPress(s)||careerDone(s,'doubleOutput')) return
   limit??=workshopLimit(s)
-  if(limit.stage||limit.root) return
+  if(limit.stage&&limit.stage!=='cart'||limit.root&&limit.root.kind!=='busy') return
   const budget=bankAmount(s.money-investmentReserve(s))
   if(budget<=0) return
-  const study=outputStudy(s,budget)
-  if(study) return study
-  if(recent.packed) return outputCombination(s,budget)
+  if(!limit.stage) {
+    const study=outputStudy(s,budget)
+    if(study||!recent.packed) return study
+  }
+
+  // Both belt options need a profitable signed order and an established transport team.
+  const estimate=s.job.estimate
+  if(!hasTech(s,devices.conveyor[2])||s.lines.length||s.finishRun||lineDrivers(s).length<2||!estimate||estimate.income<=estimate.cost) return
+  return limit.stage==='cart'?outputConveyor(s,budget):outputCombination(s,budget)
+}
+
+// Recheck the same decision when opening a draft. Capacity advice never takes priority over a live fault.
+function outputDecision(s) {
+  const limit=workshopLimit(s)
+  const {root}=limit
+  if(!makingWorkshopProduct(s)||root&&!['busy','overload'].includes(root.kind)) return limit
+  const recent=outputMonth(s)
+  if(recent.onPace) return {onPace:true}
+  if(s.runout||s.remodel) return {}
+  const proposal=workshopRoutePlan(s,limit,recent)
+  if(proposal) return {...limit,proposal}
+  const upgrade=bottleneckUpgrade(s,limit.stage,root)
+  if(upgrade&&limit.stage!=='cart') return {...limit,upgrade}
+  const next=outputInvestment(s,limit,recent)
+  if(upgrade&&(!next||upgrade.q.gain>=next.gain)) return {...limit,upgrade}
+  return {...limit,next}
 }
 
 function outputAdvice(s) {
   const {count,target}=workshopOutput(s)
   const product=s.foundingProduct??0
   const active=makingWorkshopProduct(s)
-  const limit=workshopLimit(s)
-  const proposal=workshopRoutePlan(s,limit)
-  const root=limit.root
-  const upgrade=active&&!proposal?bottleneckUpgrade(s,limit.stage,root):null
-  const recent=outputMonth(s)
-  const next=!proposal&&!upgrade&&outputInvestment(s,limit,recent)
+  const limit=outputDecision(s)
+  const {proposal,root,upgrade,next}=limit
   const focus=upgrade?.machine||next?.machine
   const stage=proposal?'cart':limit.stage||upgrade?.stage||(next&&(!focus||focus.fixture?'pack':'feed'))
   const press=stage==='feed'&&focus?focus:s.presses.find(p=>p===root?.target)||s.presses[0]
@@ -429,6 +463,9 @@ function outputAdvice(s) {
   }
   if(next) {
     const {q,machine,tech,cost,steps}=next
+    if(next.gain) return {picture:picture+row(devices.conveyor[0],mark(next.price)),machine:s.cart,
+      tip:tr('Das Förderband beschleunigt das Abladen und Verpacken.')+' '+outputEstimate(next),
+      actions:[button('Umbau ansehen','followGoal:packingBelt'),issues]}
     if(tech!=null) return {picture:picture+row(techniques[tech][0],mark(cost-q.price))+row(q.name+' · '+q.next,mark(q.price)),
       machine,tip:tr('Erst forschen, dann einbauen.')+' '+outputEstimate(q),
       actions:[button('Forschung öffnen','readTech:'+tech+'/'+q.key),upgradeLink(q,true)]}
@@ -445,14 +482,11 @@ function outputAdvice(s) {
       const {before,after,quote}=proposal
       const distance=tr('Zum Packtisch')+' · '+before.out+' → '+tr('{0} Felder').replace('{0}',after.out)
       const removal=quote.sales.length?'<small>'+tr('Ein Wegstück wird verkauft.')+'</small>':''
-      const staffing=drivers.length<2?workshopRecruitment(s,'Transport'):
-        {tip:'',actions:[button('Personaleinsatz','staffFor:Transport')]}
       const summary=row('<b>Transportwege verkürzen</b>',mark(quote.cost))+
         '<small>'+distance+' · '+tr('Umbau')+' '+countdown(quote.duration)+' s</small>'
       return {picture:picture+summary+removal,machine:s.cart,
         tip:'Versetze Packtisch 1 und Materialanlieferung. Während des Umbaus steht der Tisch still.',
-        actions:[button('Umbau ansehen','followGoal:shorterRoute')],
-        extra:panelFold('output-tips','Weitere Tipps',(staffing.tip?paragraph(staffing.tip):'')+group(...staffing.actions,issues)),
+        actions:[button('Umbau ansehen','followGoal:shorterRoute'),issues],
         remark:'Wenn mir der Packtisch entgegenkommt, spare ich mir die halbe Reise.'}
     }
     if(drivers.length<2) {
@@ -475,7 +509,7 @@ function outputAdvice(s) {
       remark:hot?'Für die Sauna fehlen nur noch die Handtücher.':'',
       actions:[link(machine.name,'press'+s.presses.indexOf(machine))]}
   }
-  const tip=recent.onPace?'Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.':
+  const tip=limit.onPace?'Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.':
     'Beobachte in der Produktion, wo die Linie Zeit verliert.'
   return {picture,tip,actions:[link('Produktion','production')]}
 }
