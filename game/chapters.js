@@ -2,7 +2,7 @@
 
 // Recognition follows the evidence, even when the owner is reading a different chapter.
 const independenceGoals=['routines','reserve','invention','modernize','cover','doubleOutput']
-const growthGoals=['series','parallel','paidDuo','capital']
+const growthGoals=['expansion','parallel','paidDuo','capital']
 const expansionGoals=['secondSite','siteDelivery','siteProfit']
 const empireGoals=['chain','marketLead','managedPair','magnate']
 const chapters=[
@@ -31,6 +31,7 @@ function chapterGoals(c,certificate) {
   // Show only what the original certificate proved, even after the curriculum grows.
   if(c.key==='chapter2'&&certificate?.required!=null) return ['reserve']
   if(c.key==='chapter2'&&certificate&&!certificate.lessons) return independenceGoals.slice(0,4)
+  if(c.key==='chapter3'&&certificate&&!certificate.lessons) return ['series','parallel','paidDuo','capital']
   if(c.key==='chapter4'&&certificate&&!certificate.site) return ['operated']
   if(c.key==='chapter4'||c.key==='chapter5') return c.goals
   return c.finalGoal?[c.finalGoal]:c.needs
@@ -54,7 +55,10 @@ function lessonSatisfied(s,key) {
   if(s.workshopLessons?.[key]===true) return true
   if(key==='supply') return !!(s.purchasesLearned||s.careerChoices?.supply||careerDone(s,'buying'))
   if(key==='capital') return careerDone(s,'chapter3')
-  if((key==='series'||key==='parallel')&&careerDone(s,'paidDuo')) return true
+
+  // A working second line is stronger evidence than an estimate, even if it predates the lesson.
+  if(key==='expansion'&&careerDone(s,'parallel')) return true
+  if((key==='expansion'||key==='parallel')&&(careerDone(s,'paidDuo')||careerDone(s,'chapter3'))) return true
   return careerDone(s,key)||lessonWaived(s,key)
 }
 
@@ -138,8 +142,10 @@ function closingChanged(s) {
   const prior=closingChecks.get(s),day=Math.floor(s.time)
   const sequence=s.settlements.sequence
   if(prior&&prior.sequence===sequence&&prior.day===day&&prior.revision===s.revision&&prior.money===s.money&&
-     prior.job===s.job&&prior.queue===s.orderQueue.length&&prior.lines===s.lines.length) return false
-  closingChecks.set(s,{day,sequence,revision:s.revision,money:s.money,job:s.job,queue:s.orderQueue.length,lines:s.lines.length})
+     prior.job===s.job&&prior.queue===s.orderQueue.length&&prior.lines===s.lines.length&&
+     prior.skills===s.skills.length&&prior.debt===s.debt&&prior.vendor===s.vendor) return false
+  closingChecks.set(s,{day,sequence,revision:s.revision,money:s.money,job:s.job,queue:s.orderQueue.length,
+    lines:s.lines.length,skills:s.skills.length,debt:s.debt,vendor:s.vendor})
   return true
 }
 
@@ -226,16 +232,25 @@ function checkIndependence(s,force=false) {
     if(count===3) careerFirst(s,'routines',{qty:total})
   }
   checkReserve(s,force)
+  if(force) checkExpansion(s)
 
   // A good stroke or a switch can finish a chapter without changing the order, date or till.
   if(careerDone(s,'chapter1')) checkRequirements(s,chapters[1])
 }
 
+// Capture the cheapest viable plan, never the player's later product selection.
+function checkExpansion(s) {
+  if(s.trial||s.design||s.lost||s.remodel||s.lines.length||lessonSatisfied(s,'expansion')) return
+  if(s.money<expansionBase(s)) return
+  const q=expansionQuote(s)
+  if(q&&s.money>=q.required) careerFirst(s,'expansion',{product:q.lot.product,amount:s.money,required:q.required})
+}
+
 function checkRequirements(s,c) {
   if(careerDone(s,c.key)||!c.needs.every(key=>key==='capital'?growthFinanced(s):lessonSatisfied(s,key))) return
   const proof=c.needs.map(key=>s.achievements?.[key]).find(e=>e?.time===s.time&&e.eventId)
-  const facts=proof?{eventId:proof.eventId}:{}
-  if(c.key==='chapter2') facts.lessons=c.needs.length
+  const facts={lessons:c.needs.length}
+  if(proof) facts.eventId=proof.eventId
   if(c.key==='chapter3') Object.assign(facts,{amount:earnedWealth(s),halfYear:tradingWindow(s,6,'profit')})
   careerFirst(s,c.key,facts)
 }
@@ -245,6 +260,7 @@ function checkChapters(s) {
   checkIndependence(s)
   const closing=closingChanged(s)
   if(closing) {
+    checkExpansion(s)
     checkRequirements(s,chapters[2])
     checkSiteLedger(s)
     checkMarketLead(s)

@@ -3,7 +3,7 @@
 // A first belongs to the event that caused it. Older books can prove a milestone without
 // preserving its first date. Never invent a date or replay the celebration in that case.
 const lessonTitles={routines:'Routine automatisieren',modernize:'Maschine modernisieren',cover:'Vertretung sicherstellen',
-  doubleOutput:'Produktion verdoppeln',buffer:'Den Packtisch versorgen'}
+  doubleOutput:'Produktion verdoppeln',expansion:'Expansion finanzieren',buffer:'Den Packtisch versorgen'}
 const careerTitles={
   secondSite:'Zweites Werk sichern',siteDelivery:'Das neue Werk in Gang bringen',siteProfit:'Das zweite Werk trägt sich',
   chain:'Die Lieferkette beherrschen',managedPair:'Den Konzern führen',marketLead:'Marktführer werden',
@@ -49,14 +49,31 @@ function paidSideLot(s,id,margin) {
   else line.paidMargin=margin
 }
 
-// A completed lot at the main works and real output at separate packing tables count once each.
-// A product change, a relief table and a pair of machines under construction add no capacity.
-function productiveLines(s) {
-  const main=s.lastBill&&!s.presses.some(p=>p.removed)
-  return Number(!!main)+s.lines.filter(l=>l.done>0).length
+// A first pack establishes the main line, even while the opening order is still being shipped.
+function productiveMain(s) {
+  const main=dispatchLot(s)
+  return !equipmentRequired(s)&&!!(s.lastBill||s.achievements?.product||main&&packedOnLine(s,main))
 }
-function lineGoalMet(s,key) {
-  return key==='parallel'&&productiveLines(s)>=2||key==='third'&&productiveLines(s)>=3
+function productiveLines(s) {
+  return Number(productiveMain(s))+s.lines.filter(l=>l.done>0).length
+}
+
+// The total may include another product. Only the current pack can demonstrate the new recipe.
+function expansionLine(s) {
+  return s.lines.find(l=>l.product!==s.product)||s.lines[0]
+}
+function parallelProgress(s) {
+  return lessonSatisfied(s,'parallel')?2:Number(productiveMain(s))
+}
+function recordParallelPack(s,lot) {
+  if(lessonSatisfied(s,'parallel')||!productiveMain(s)) return
+
+  // If the side crew finished first, accept its signed pack when the original crew catches up.
+  const line=lot===dispatchLot(s)?s.lines.find(l=>l.product!==s.product&&l.duoPack?.product===l.product&&
+    l.duoPack.time>=(lot.started??lot.since)):lot
+  if(!line||line.product===s.product||!s.lines.includes(line)||!line.done||!(packedOnLine(s,line)>0)||
+    line.buildUntil>s.time||!lineMachine(s,line.id)||!lineBench(s,line.id)) return
+  careerFirst(s,'parallel',{product:line.product,line:line.id,qty:1})
 }
 
 // Older companies have no permanent lab receipt. Before public release only in-house work can prove a discovery.
@@ -99,11 +116,11 @@ const workshopTitles={order:'Folgeauftrag wählen',supply:'Material nachbestelle
 const guideTitles={
   ...workshopTitles,...careerTitles,...lessonTitles,paidCash:'Die Werkstatt trägt sich',layout:'Durchgang verbessern',paidStreak:'Rentabel wirtschaften',choice:'Selbst entscheiden',
   reserve:'Rücklagen bilden',invention:'In die Zukunft investieren',
-  series:'Zweites Produkt verkaufen',parallel:'Zweite Linie aufbauen',paidDuo:'Zwei Linien mit Gewinn',
+  parallel:'Zweite Linie aufbauen',paidDuo:'Zwei Linien mit Gewinn',
   operated:'Das zweite Werk arbeitet',record:'Ziele & Erinnerungen',delegated:'Einkauf abgeben'
 }
 const goalUnits={
-  paidStreak:'orders',parallel:'lines',reserve:'months',invention:'percent',cover:'people',doubleOutput:'units',capital:'cash',
+  paidStreak:'orders',expansion:'cash',parallel:'lines',reserve:'months',invention:'percent',cover:'people',doubleOutput:'units',capital:'cash',
   siteProfit:'months',marketLead:'months',managedPair:'works',magnate:'works'
 }
 function knownAmbition(key) {
@@ -117,46 +134,20 @@ function profitableSeries(s,row) {
   return row.site===0&&row.margin>0&&row.proceeds>0&&differentProduct(s,row)
 }
 
-// Follow the player's choice through the queue, the gate and the customer's open account.
-function seriesWork(s) {
-  const other=lot=>differentProduct(s,lot)
-  return s.accounts.find(other)||(s.freight||[]).find(other)||(other(s.runout)&&s.runout)||(other(s.job)&&s.job)||
-    s.lines.find(l=>l.remaining&&other(l))||s.orderQueue.find(other)
-}
-function seriesProduct(s) {
-  return seriesWork(s)?.product??seriesSuggestion(s)
-}
-function seriesSuggestion(s) {
-  const kept=s.proposals?.find(o=>differentProduct(s,o))
-  if(kept) return kept.product
-
-  // Start with a known product which can use the current machines. Avoid recommending
-  // a loss on both markets while another design could earn the certificate today.
-  const founder=s.foundingProduct??0,preferred=startingIndustries[founder].next
-  const known=s.skills.filter(id=>id!==founder&&id!==0)
-  const ready=known.filter(id=>!finishBudget(s,id))
-  const options=new Set([...ready,...known])
-  for(const id of options) {
-    if(orderCost(s,marketLot(s,id)).net>0||orderCost(s,automaticOrder(s,id)).net>0) return id
-  }
-  if(known.length) return known[0]
-
-  // Process research gives the tin works no second design. Open the appropriate lab sheet.
+// When the first project was a process, suggest a design for a separate, truck-served line.
+function expansionStudy(s) {
   const running=techProduct(s.research?.id)
-  if(running!=null&&running!==founder) return running
-  if(founder&&year(s)<researchYear(s,productTech(preferred))) return 0
-  return preferred
+  const preferred=startingIndustries[s.foundingProduct??0].next
+  const fits=id=>id!=null&&id!==s.product&&!s.skills.includes(id)&&lineSupports({type:parallelTool(s,id)},id)
+  if(fits(running)) return running
+  if(fits(preferred)&&year(s)>=researchYear(s,productTech(preferred))) return preferred
+  return productionRecipes.find(({id,tech})=>fits(id)&&year(s)>=researchYear(s,tech)&&
+    requirements(tech).every(k=>hasTech(s,k)))?.id
 }
 
-// Prefer the other proven recipe for the new table. Keep a project already under construction.
-function secondLineProduct(s) {
-  const building=s.lines.find(l=>!l.done)
-  if(building) return building.product
-  if(!careerDone(s,'series')) return s.product
-  const sold=s.achievements?.series?.product
-  const candidates=[sold,s.foundingProduct??0,...s.skills]
-  return candidates.find(id=>id!==s.product&&s.skills.includes(id)&&
-    lineSupports({type:parallelTool(s,id)},id))??s.product
+function expansionScore(s,q=expansionQuote(s)) {
+  if(s.lines.length) return ''
+  return q?unitMark(s.money)+' / '+unitMark(q.required):'—'
 }
 
 function careerFunds(s) {
@@ -277,13 +268,7 @@ function automaticGoal(s) {
     if(key) return {key}
   }
 
-  // The order and its payment belong to one lesson, as do the two overlapping runs.
-  if(!careerDone(s,'chapter3')) {
-    if(!lessonSatisfied(s,'series')) return {key:'series'}
-    if(!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) return {key:'parallel'}
-    if(!careerDone(s,'paidDuo')) return {key:'paidDuo'}
-    return {key:'capital'}
-  }
+  if(!careerDone(s,'chapter3')) return {key:growthGoals.find(k=>!lessonSatisfied(s,k))}
   return groupGoal(s)
 }
 
@@ -307,9 +292,7 @@ function ambitionSubject(s,key,product=s.product,choice) {
       target.stage=part.stage
     }
   }
-  if(key==='series') target.product=choice?.id??seriesProduct(s)
   if(key==='buffer') target.product=s.product
-  if(key==='parallel') target.product=choice?.id??secondLineProduct(s)
   return target
 }
 function chooseAmbition(s,key,product,choice) {
@@ -340,7 +323,8 @@ function automaticStepOver(s,goal) {
   // Lost prerequisites change the next action. Only unfinished lessons can become unavailable.
   if(key==='layout') return !passageAvailable(s)
   if((key==='siteDelivery'||key==='siteProfit')&&site!==s.siteLedger?.second) return true
-  if(key==='paidDuo'&&!lessonSatisfied(s,'parallel')&&productiveLines(s)<2) return true
+  if(key==='parallel'&&!lessonSatisfied(s,'expansion')) return true
+  if(key==='paidDuo'&&!lessonSatisfied(s,'parallel')) return true
   if(expansionGoals.includes(key)&&careerDone(s,'chapter4')) return true
   if(growthGoals.includes(key)&&careerDone(s,'chapter3')) return true
   return key==='invention'&&tech!=null&&s.research?.id!==tech&&hasTech(s,tech)
@@ -356,7 +340,6 @@ function syncCareerGoal(s) {
 function matchesGoal(s,key,facts) {
   const goal=s.guideTarget
   if(goal?.key!==key) return false
-  if(key==='series'||key==='parallel') return true
   if(key==='capital') return false
   if(key==='invention') return goal.tech==null||facts.tech===goal.tech
   if(key==='marketLead') return facts.product===goal.product
@@ -467,19 +450,18 @@ const automaticLot=12
 function careerPack(s,lot,worker) {
   if(s.design||s.trial||s.lost) return
   if(lot===dispatchLot(s)&&lot.product===(s.foundingProduct??0)) recordWorkshopOutput(s,lot.product)
+  if(s.lines.length) {
+    recordParallelPack(s,lot)
+    if(!careerDone(s,'third')&&productiveLines(s)>=3) {
+      const line=lot===dispatchLot(s)?s.lines.filter(l=>l.done).at(-1)?.id:lot.id
+      careerFirst(s,'third',{product:lot.product,line})
+    }
+  }
   noteDuoPack(s,lot,worker)
   if(!lot.internal&&s.houseMark?.product===lot.product) {
     lot.imprint??={...s.houseMark,modelKey:lot.modelKey||modelFor(s,lot.product),qty:0,
       name:worker?.name,serial:worker?.serial}
     lot.imprint.qty++
-  }
-
-  // Do not advance to the next line until the packer has handled a real item.
-  if(s.lines.length) for(const key of ['parallel','third']) {
-    if((!careerDone(s,key)||s.ambition===key)&&lineGoalMet(s,key)) {
-      const line=lot===dispatchLot(s)?s.lines.filter(l=>l.done).at(-1)?.id:lot.id
-      careerFirst(s,key,{product:lot.product,line})
-    }
   }
 
   // The installed conveyor and robotics affect the main packing rate only.
@@ -618,6 +600,9 @@ function restoreCareer(s,fail) {
 
   // Preserve the selected subject even if a different buyer earned the first certificate.
   recordEarlierFirsts(s)
+
+  // Earlier line goals pinned a suggested recipe. Only the player's building plan chooses it now.
+  if(s.guideTarget?.key==='parallel'||s.guideTarget?.key==='expansion') delete s.guideTarget.product
   if(s.guideTarget?.key==='reserve'&&s.guideTarget.unit==='cash') s.guideTarget.unit='months'
   if((careerDone(s,'magnate')||careerDone(s,'chapter5'))&&s.guideTarget?.key!=='record') return chooseAmbition(s,'auto')
   if(validCareerTarget(s,natural)) return
@@ -645,7 +630,7 @@ function recordEarlierFirsts(s) {
   if(s.network.routes.length) prior.add('link')
   if(s.network.branches?.some(p=>p.owned)) prior.add('branch')
   if(s.estate?.level) prior.add('estate')
-  for(const key of ['parallel','third']) if(lineGoalMet(s,key)) prior.add(key)
+  if(productiveLines(s)>=3) prior.add('third')
   if(s.wealthGoals?.first.car1!=null) prior.add('car')
   if(s.foundingWealth==null&&earnedWealth(s)>=1000) prior.add('capital')
   if(Object.values(s.network.clients).some(c=>c.orders>=4)) prior.add('loyal')

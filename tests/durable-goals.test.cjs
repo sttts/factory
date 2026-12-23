@@ -102,6 +102,7 @@ test('losing a line or an acquired plant changes the next action, not the earned
   const result=run(`
     let s=startShift()
     s.money=100000
+    s.skills.push(1)
     for(const key of ['chapter1','chapter2','series','parallel']) careerFirst(s,key)
     function active() {
       chooseAmbition(s,'auto')
@@ -204,7 +205,7 @@ test('the first profitable pair and retained thousand survive new losses, empty 
     monthEnd(s,true)
     checkChapters(s)
     if(growthFinanced(s)||productiveLines(s)>=2) throw Error('Missing setback')
-    retained('series parallel paidDuo capital chapter3')
+    retained('series expansion parallel paidDuo capital chapter3')
   `),true)
 })
 
