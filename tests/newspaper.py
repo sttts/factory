@@ -117,13 +117,18 @@ def check(engine):
     # Exercise offline reloads with a fresh disk-backed profile. Chromium can drop an incognito file URL's
     # entire local storage area between documents even when its history entry survives.
     with engine.launch_persistent_context('', viewport={'width': 1440, 'height': 904}, locale='de-DE') as context:
-        page = context.pages[0] if context.pages else context.new_page()
-        page.set_default_timeout(6000)
         errors = []
+        observer = context.pages[0] if context.pages else context.new_page()
+        observer.on('pageerror', lambda error: errors.append(str(error)))
+        observer.goto(url, timeout=30000)
+
+        # Set the retired preference once, before the game starts. Reloads must only see real saved data.
+        observer.evaluate("localStorage.setItem('factory-paper-auto','off')")
+        page = context.new_page()
+        page.set_default_timeout(6000)
         page.on('pageerror', lambda error: errors.append(str(error)))
-        # A retired preference must not suppress the first special edition in older browsers.
-        page.add_init_script("localStorage.setItem('factory-paper-auto','off')")
         page.goto(url, timeout=30000)
+        assert page.evaluate("localStorage.getItem('factory-paper-auto')") == 'off'
         found_company(page)
         page.wait_for_function('typeof speed !== "undefined" && Object.values(assets).every(a=>a.naturalWidth)')
         js = page.evaluate
@@ -273,14 +278,22 @@ def check(engine):
         page.keyboard.press('Escape')
 
         # Check the regular autosave, independent of the final pagehide write tested in persistence.py.
-        def reload_paper(bookmark):
+        def reload_paper(bookmark, witness=None):
             slot = js('gameId')
-            page.wait_for_function("""bookmark=>{
-                const {state,session}=JSON.parse(readSlot('resume'))
-                return state.month===12 && session.speed===0 && session.unreadExtra===bookmark
-            }""", arg=bookmark, polling=200, timeout=12000)
+            saved = """([slot,bookmark])=>{
+                const file=JSON.parse(readSlot('resume',slot))
+                return file?.state.month===12 && file.session.speed===0 && file.session.unreadExtra===bookmark
+            }"""
+            page.wait_for_function(saved, arg=[slot, bookmark], polling=200, timeout=12000)
+
+            # Confirm the first autosave has reached the other document before replacing the writer.
+            if witness is not None:
+                witness.wait_for_function(saved, arg=[slot, bookmark], polling=200, timeout=12000)
+                assert witness.evaluate('!gameId && !hasControl')
             page.reload(timeout=30000)
-            assert js("id=>!!readSlot('resume',id)", slot), ('Missing offline save after reload', engine.name, bookmark)
+            assert js("id=>!!readSlot('resume',id)", slot), (
+                'Missing offline save after reload', engine.name, bookmark,
+                js("[localStorage.length, localStorage.getItem('factory-paper-auto'), !!history.state?.factory]"))
             try:
                 page.wait_for_function('hasControl')
             except PlaywrightTimeout:
@@ -300,7 +313,8 @@ def check(engine):
         assert not paper.count() and js('unreadExtra===12')
         assert 'unread' in tab.get_attribute('class')
         js('setSpeed(0)')
-        reload_paper(12)
+        reload_paper(12, observer)
+        observer.close()
 
         # A reload can lose its history entry and miss the departing document's pagehide write.
         js("""history.replaceState(null,'')
