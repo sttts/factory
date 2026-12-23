@@ -38,11 +38,15 @@ def play(engine):
         click('panel:catalog')
         assert js('catalogId===12')
         assert 'Marge' in page.locator('#win-catalog .margin').inner_text()
-        assert 'Rentabel ab' in page.locator('#win-catalog .toolHeader').inner_text()
+        catalog = page.locator('#win-catalog')
+        catalog.locator('[data-fold=catalog-tools] > summary').click()
+        assert 'Rentabel ab' in catalog.locator('[data-fold=catalog-tools]').inner_text()
+        catalog.locator('[data-command=catalogPart]').select_option('mirror')
         page.locator('.chain [data-action="catalog:20"]').click()
         assert js('catalogId===20')
-        page.locator('.chain [data-action="catalog:12"]').click()
-        click('component:mirror')
+        catalog.locator('[data-fold=catalog-uses] > summary').click()
+        catalog.locator('.catalog-downstream [data-action="catalog:12"]').click()
+        catalog.locator('[data-fold=catalog-tools] [data-action="component:mirror"]').click()
         click('component:glass')
         assert js("selectedPart==='glass'")
         page.keyboard.press('Escape')
@@ -50,13 +54,16 @@ def play(engine):
         assert js("siteIndex===7")
         shot('cars')
         click('catalog:12')
-        click('sector:wood')
+        catalog.locator('[data-command=catalogSector]').select_option('wood')
+        catalog.locator('[data-fold=catalog-study] > summary').click()
         assert js('catalogId===9')
         click('research:19')
         assert js("state.research.id===19")
         js("monthEnd(state);monthEnd(state);updateUI(true)")
         assert js("state.skills.includes(9)&&!hasTech(state,9)")
         page.locator('#win-patents .title [data-action="close"]').click()
+        if not catalog.locator('[data-fold=catalog-uses]').evaluate('el=>el.open'):
+            catalog.locator('[data-fold=catalog-uses] > summary').click()
         click('ownBatch:9')
         assert js("state.orderQueue[0].internal&&state.orderQueue[0].qty===12")
 
@@ -65,12 +72,12 @@ def play(engine):
         js("state.skills=products.map((p,i)=>i);showCatalog(53)")
         for lang in ['de', 'en', 'fr', 'es', 'it', 'ja', 'zh']:
             select_language(page, lang)
-            assert js("document.querySelector('.hub b').textContent===tr(products[53].name)")
-            assert js("document.querySelector('.margin span').textContent===tr('Marge')")
+            assert js("document.querySelector('.catalog-product b').textContent===tr(products[53].name)")
+            assert js("document.querySelector('.margin span').textContent===tr('Marge · Schätzung')")
         assert js("""()=>{
             for(let i=0;i<products.length;i++) {
               showCatalog(i)
-              if(!document.querySelector('.hub img')||!document.querySelector('.margin')) return false
+              if(!document.querySelector('.models [aria-pressed=true] img')||!document.querySelector('.margin')) return false
             }
             return true
         }""")
@@ -131,8 +138,9 @@ def play(engine):
             state.talks=state.network.buyParts=false
             for(let i=0;i<5000;i++) {
                 tick(state,step/secondsPerDay)
-                const a=employee(state,5).agent
-                if(a.cargo==='trolley'&&a.frac>.55) break
+                const load=inputLoad(state,0,'join')
+                const a=load?.carrying&&employee(state,load.worker).agent
+                if(a?.cargo==='trolley'&&a.frac>.55) break
             }
             showSite(0)
             openPanel('press0')

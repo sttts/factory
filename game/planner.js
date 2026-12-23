@@ -193,7 +193,7 @@ function closePlanner(commit,nextTool) {
     if(!document.getElementById(win.id)) panels.append(win)
   }
   updateUI(true)
-  if(!nextTool&&returnDesk?.win.isConnected) returnDesk.win.querySelector('.content').scrollTop=returnDesk.scroll
+  if((!nextTool||nextTool==='plan')&&returnDesk?.win.isConnected) returnDesk.win.querySelector('.content').scrollTop=returnDesk.scroll
   if(commit) {
     saveLocal('resume')
     if(!remedy&&!visitor&&trace&&exhaustTarget(state,trace)) inspectExhaust(state,trace)

@@ -8,10 +8,6 @@ function searchField(className,label,hint) {
 function orderFilterInput(className) {
   return searchField(className,'Filtern','Kunde, Produkt oder Modell …')
 }
-function productSearch() {
-  return searchField('catalog-search','Suche','Produkt, Rohstoff, Maschine')+
-    '<div class="catalog-results" aria-live="polite"></div>'
-}
 function productMatcher(query) {
   const clean=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('ß','ss')
   const term=clean(query.trim())
@@ -22,13 +18,17 @@ function productMatcher(query) {
 function matchesOrder(order,match) {
   return match(order.name||order.customer||'')||match(products[order.product].name)||match(modelLabel(requestModel(order)))
 }
-function searchResults(query) {
-  if(!query.trim()) return ''
+function searchResults(query,v) {
+  const ids=catalogItems(state,v)
+  if(!query.trim()) return v.list?catalogMatches(state,ids,v):''
   const match=productMatcher(query)
   const section=(title,rows)=>rows.length?'<strong>'+title+'</strong>'+group(...rows):''
   const goods=[],raw=[],inputs=[],machines=[],projects=[]
-  for(const [id,p] of products.entries()) {
+  const related=[]
+  for(const id of ids) {
+    const p=products[id]
     if(match(p.name)||brandMatch(state,id,match)) goods.push(button(p.name+brandHint(modelFor(state,id)),'catalog:'+id))
+    else if(!match(p.material)&&boardMatches(state,id,match)) related.push(id)
     if(match(p.material)) raw.push(button(p.material+' · '+p.name,'catalog:'+id))
   }
   for(const [key,[name,,,item]] of Object.entries(departments)) {
@@ -42,13 +42,15 @@ function searchResults(query) {
   }
   for(const [i,p] of state.presses.entries()) if(match(p.name)) machines.push(link(p.name,'press'+i))
   for(const [tech,[name]] of techniques.entries()) if(match(name)) projects.push(button(name,'upgradePath:'+tech))
-  return section('Produkte',goods)+section('Rohstoff',raw)+section('Vorprodukte',inputs)+section('Maschinen',machines)+section('Forschung',projects)||
+  return section('Produkte',goods)+section('Rohstoff',raw)+section('Vorprodukte',inputs)+section('Maschinen',machines)+section('Forschung',projects)+catalogMatches(state,related,v)||
     paragraph('Keine Treffer')
 }
 function updateSearch(input,query) {
-  const results=input.closest('.window').querySelector('.catalog-results')
+  const win=input.closest('.window'),results=win.querySelector('.catalog-results')
+  const list=win.querySelector('[data-action=catalogList]')
+  if(list) list.setAttribute('aria-expanded',!!query.trim()||!!win.catalog.list)
   input.value=query
-  updateDialogMarkup(results,searchResults(query))
+  updateDialogMarkup(results,searchResults(query,win.catalog))
   styleDialogActions(results,'search')
   translateTree(results)
 }
@@ -73,11 +75,10 @@ function productNavigation(win,action) {
     if(!['catalog','product','order','prepare','component','market','lab','clients'].includes(win.dataset.kind)) return
   } else if(!routes.includes(command)) return
   const content=win.querySelector('.content'),book=offerBooks.get(state)
-  const goal=win.classList.contains('overview')?{...win.board}:win.preparedLot||win.partAdvice||win.upgradeGoal
+  const goal=win.classList.contains('overview')?{...win.board}:win.catalog?{...win.catalog}:win.preparedLot||win.partAdvice||win.upgradeGoal
   return {kind:win.dataset.kind,goal,issue,catalogId,selectedPart,selected,marketIndex,prepareId,volumeProduct,
-    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack').scrollTop},
+    lab:win.lab&&{book:{...win.lab},sheet:content.querySelector('.lab-sheet').scrollTop,list:content.querySelector('.lab-stack')?.scrollTop},
     query:content.querySelector('.catalog-search input')?.value,top:content.scrollTop,view:cameraPosition(),book:book&&{...book,list:book.list.slice()},
-    models:content.querySelector('.models')?.scrollLeft||0,
     results:content.querySelector('.catalog-results')?.scrollTop||0,
     open:[...content.querySelectorAll('details[open]')].map(el=>el.dataset.fold),previous:win.previousProduct}
 }
@@ -114,7 +115,7 @@ function returnToProduct(win) {
   openPanel(entry.kind,entry.goal)
   const target=panels.lastElementChild
   if(entry.lab) {
-    target.lab=entry.lab.book
+    setLabBook(target,entry.lab.book)
     refreshPanel(target)
   }
   setProductReturn(target,entry.previous)
@@ -131,10 +132,8 @@ function returnToProduct(win) {
   for(const el of content.querySelectorAll('details')) el.open=entry.open.includes(el.dataset.fold)
   if(entry.lab) {
     content.querySelector('.lab-sheet').scrollTop=entry.lab.sheet
-    content.querySelector('.lab-stack').scrollTop=entry.lab.list
+    if(entry.lab.list!=null) content.querySelector('.lab-stack').scrollTop=entry.lab.list
   }
-  const models=content.querySelector('.models')
-  if(models) models.scrollLeft=entry.models
   content.scrollTop=entry.top
   frameMachine(state)
   Object.assign(camera,entry.view)
@@ -163,12 +162,6 @@ function researchSummaryCard(s,id) {
 function toolInvestment(s,id) {
   return toolChains[id].filter(key=>!count(s,key)).reduce((sum,key)=>sum+buildables[key][1],0)
 }
-function productionInvestment(s,id) {
-  const required=finishBudget(s,id)
-  const optional=toolInvestment(s,id)
-  return row('Pflichtanschaffungen',mark(required))+(optional?row('Selbst herstellen',mark(optional)):'')
-}
-
 function priceTrend(s,id) {
   const previous=s.sales[1]?.prices[id]??s.prices[id]
   return previous===s.prices[id]?'→':previous>s.prices[id]?'↘':'↗'
@@ -281,16 +274,14 @@ function donationUnitsRow(job) {
 }
 function productMargin(s,id) {
   const {job,estimate:e,profit,margin}=marketQuote(s,id)
-  return '<div class="catalogSheet"><strong>Auftragskalkulation · Schätzung</strong>'+
+  return '<details class="desk-fold" data-fold="margin"><summary class="margin '+(profit<0?'negative':'')+'">'+
+    '<b>'+unitMark(profit)+' · '+margin+' %</b><span>Marge · Schätzung</span></summary>'+
     industryIndex(sectorOutlook(s,id))+row('Nachfrage',job.qty+' Stück')+donationUnitsRow(job)+
     row('Verkaufspreis',unitMark(job.price)+' '+priceTrend(s,id))+
-    '<details data-fold="margin"><summary><span class="margin '+(profit<0?'negative':'')+'">'+
-    row('Marge',unitMark(profit)+' · '+margin+' %')+'</span></summary>'+
     row('Material zum Tagespreis',unitMark(e.materials/job.qty))+row('Lohnanteil',unitMark(e.labour/job.qty))+
     row('Energieanteil',unitMark(e.energy/job.qty))+row('Fracht und Wartung',unitMark((e.transport+e.upkeep)/job.qty))+
     row('Verzugsabzug',unitMark(e.plan.penalty/job.qty))+row('Ausgaben je Stück',unitMark((e.income-e.net)/job.qty))+
-    row('Technische Schwierigkeit','◆'.repeat(difficulty(id))+'◇'.repeat(5-difficulty(id)))+'</details>'+
-    productionInvestment(s,id)+'</div>'
+    row('Technische Schwierigkeit','◆'.repeat(difficulty(id))+'◇'.repeat(5-difficulty(id)))+marketPanelLink(s,id)+'</details>'
 }
 
 // Test the intended product even when the previous order still uses clean sheet metal.
@@ -529,14 +520,6 @@ function preparePanel(s,win={}) {
       'Angebot ansehen · '+orderLabel(s.contracts[id]):'Angebote vergleichen','reviewOffer:'+id),
       button('Produktkatalog','catalog:'+id))+'</section>'
 }
-function productOffers(s,id) {
-  if(!s.skills.includes(id)) return row('Forschung fehlt',button('Forschungsweg','upgradePath:'+productTech(id)))
-  const filter=offerBooks.get(s)?.filter
-  const reset=filter&&filter!=='all'&&filter!==(products[id].sector||'classic')?
-    button('Filter zurücksetzen','offerSector:all'):''
-  return reset+offerCard(s,id,false)
-}
-
 // Compare the two real invoices against the same production slot, including per-piece rounding.
 function deadlineComparison(s,o,e) {
   if(e.plan.issue||o.spot||o.internal||bindingOrder(o)||o.extended) return ''

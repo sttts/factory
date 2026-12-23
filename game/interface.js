@@ -354,7 +354,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
     if(previous.lab) rememberLabView(previous)
   }
@@ -418,16 +418,33 @@ function openPanel(id,subject) {
   if(['staffScope','staffTransfer','lineOrder'].includes(id)) win.draft=subject
   if(id==='staffing'&&subject) {win.trade=subject;win.staffPage=0}
   if(id==='parts') win.partAdvice=subject
+  if(id==='catalog') {
+    win.catalog=subject||catalogView(state,catalogId)
+    delete win.inspectionTop
+    const input=win.querySelector('.catalog-search input')
+    if(input) {
+      input.blur()
+      input.value=''
+      win.querySelector('.catalog-results').replaceChildren()
+    }
+    win.querySelector('.content').scrollTop=0
+    win.lastText=null
+  }
   if(id==='labMachines') {
     win.machineOffer=subject
     win.machineFilter=subject?'fresh':'all'
   }
 
   // The tree owns its selection and viewport. Direct opens use the same starting project as the list.
-  if(id==='labTree') {
+  if(id==='labTree'||id==='labSheet') {
     win.classList.add('lab')
-    win.lab={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
-    if(previous?.lab?.id===win.lab.id) win.lab.machine=previous.lab.machine
+    const tree=id==='labSheet'&&$('#win-labTree')
+    if(tree) win.lab=tree.lab
+    else {
+      const book={...labBook(subject??defaultLabProject(state)),list:false,locate:true}
+      if(previous?.lab?.id===book.id) book.machine=previous.lab.machine
+      setLabBook(win,book)
+    }
   }
   if(id==='lab') {
     // A research path opened from a specific table must lead back to that table.
@@ -522,6 +539,7 @@ function act(win,action) {
   if(command==='close') {
     if(win.parentElement!==panels||id==='lost') return
     const suppliers=win===panels.lastElementChild&&win.fromSupplier
+    if(id==='labSheet') rememberLabView(win)
     if(win.atlasPage&&(id==='plant'||win.atlasPage.win===win.previousElementSibling)) return returnAtlas(win)
     if(toolView&&!floorPlan&&id===toolView.key) leaveTool()
     else win.remove()
@@ -593,7 +611,9 @@ function act(win,action) {
     if(arg) {
       const suggest=!floorPlan&&(devices[arg]||arg==='gen')&&win.querySelector('.upgrades')
       const anchor=suggest&&(inspectedMachine(s,win)||win.objectTarget||s.fittings[1])
+      const desk=!floorPlan&&win?{win,scroll:win.querySelector('.content').scrollTop}:null
       beginConstruction(arg)
+      if(desk&&floorPlan) floorPlan.returnDesk=desk
       if(anchor&&building===arg&&!project) floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
     } else startPlanner()
     return updateUI(true)
@@ -1292,16 +1312,19 @@ function zoomAt(value,x,y,[u,v]) {
 function zoom(factor,x=camera.width/2,y=camera.height/2) {
   zoomAt(camera.zoom*factor,x,y,screenToMap(x,y))
 }
+function wheelZoomFactor(e,height) {
+  // Trackpad pinches arrive as Ctrl-wheel with a logarithmic scale in hundredths.
+  const pixels=e.deltaMode===1?32:e.deltaMode===2?height:1
+  const sensitivity=e.ctrlKey&&pixels===1 ? .01 : .0015
+  return Math.exp(-e.deltaY*pixels*sensitivity)
+}
 world.onwheel=moveHandle.onwheel=e=>{
   e.preventDefault()
   if(pinch) return
   following=null
   trackPointer(e)
 
-  // Trackpad pinches arrive as Ctrl-wheel with a logarithmic scale in hundredths.
-  const pixels=e.deltaMode===1?32:e.deltaMode===2?camera.height:1
-  const sensitivity=e.ctrlKey&&pixels===1 ? .01 : .0015
-  zoom(Math.exp(-e.deltaY*pixels*sensitivity),pointer.x,pointer.y)
+  zoom(wheelZoomFactor(e,camera.height),pointer.x,pointer.y)
 }
 
 // Safari on Mac sends cumulative gesture scales. On a touchscreen the pointers own the pinch.

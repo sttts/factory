@@ -187,7 +187,7 @@
   .lab .lab-modes div button { width:30px }
 }
 
-/* Keep both routes together in the list. The separate map uses the full desk. */
+/* Keep both routes together in the list. */
 #win-lab .content { display:flex; flex-direction:column; gap:0 }
 #win-lab .content>* { flex:none }
 #win-lab .content .treeIntro { min-height:46px; margin-bottom:0 }
@@ -204,11 +204,26 @@
 #win-lab .lab-section+.tech { margin-top:1px }
 .window.lab .lab-stack .tech small { line-height:1.04 }
 .window.lab .lab-stack .tech { user-select:none }
-#windows #win-labTree { top:4px!important; left:4px !important; height:calc(100% - 8px)!important; max-height:calc(100% - 8px)!important; width:calc(100% - 8px); max-width:none!important; bottom:auto }
+
+/* Let the map and its project sheet scroll independently inside the player-sized desk. */
+#win-labTree { width:min(1020px,96vw); min-width:min(340px,100% - 10px); max-width:calc(100% - 10px); height:min(600px,85%) }
+#win-labTree.reading-large { left:0!important; width:100%!important; max-width:none }
+#win-labTree .height-grip.corner { inset:auto 0 0 auto; width:22px; height:22px; cursor:nwse-resize; clip-path:polygon(100% 0,100% 100%,0 100%) }
 #win-labTree .lab-graph { display:flex; flex-direction:column; flex:1; min-height:0; padding:6px 10px 8px }
 #win-labTree .lab-graph .tree { flex:1; grid-template-columns:minmax(0,1fr) clamp(322px,32%,420px); min-height:0; grid-template-rows:minmax(0,1fr); margin:7px 0 0 }
 #win-labTree .lab-graph :is(.lab-sheet,.lab-stack,.lab-viewport) { height:100%; min-height:0; max-height:none }
 #win-labTree .lab-graph .lab-sheet { overflow:auto }
+.lab .lab-pop { float:right; margin:0 0 3px 4px; padding:2px; width:30px; height:30px; font-size:19px }
+#win-labTree .lab-detached .tree { grid-template-columns:minmax(0,1fr) }
+#win-labTree .lab-detached .lab-sheet { display:none }
+#win-labSheet { width:min(390px,96vw); height:min(590px,76%) }
+#win-labSheet .content { padding:0 }
+#win-labSheet .content .lab-sheet { display:block; height:100%; max-height:none; overflow:auto; border:0; border-radius:0 }
+@media (max-width:760px),(max-height:500px) {
+  #win-labSheet { height:min(590px,90%) }
+  #win-labTree .lab-graph .tree { display:block }
+  #win-labTree .lab-graph .lab-sheet { display:none }
+}
 #win-labTree .lab-graph .lab-modes { flex:none; margin:0; justify-content:space-between }
 #win-labTree .lab-graph .lab-modes div { margin-left:0 }
 #win-labTree .lab-graph .lab-modes div button { width:36px; height:35px }
@@ -232,7 +247,6 @@
   #win-lab .content .tree { order:3 }
   #win-lab .content .lab-footer { order:4 }
   #win-labTree .lab-graph .lab-modes { display:flex }
-  #win-labTree .lab-graph.lab-detail .lab-modes div { display:none }
   #win-labTree .lab-graph .lab-modes div button { width:32px }
 }
 @container (max-width:340px) {

@@ -123,12 +123,15 @@ function centreLabMap(view,b) {
   const {x,y}=labMap.places[b.id]
   view.scrollTo(x*b.scale-view.clientWidth/2,(y+labCardHeight/2)*b.scale-view.clientHeight*.42)
 }
+function fitLabScale(view) {
+  return Math.min(view.clientWidth/labMap.width,view.clientHeight/labMap.height)
+}
 
 // Preserve the point under the wheel or the midpoint of both fingers, including while panning.
 function zoomLabMap(view,scale,x=view.clientWidth/2,y=view.clientHeight/2,dx=0,dy=0) {
   const b=view.book
   if(!b) return
-  const next=Math.max(Math.min(.16,view.clientWidth/labMap.width),Math.min(1.6,scale)),ratio=next/b.scale
+  const next=Math.max(Math.min(.16,fitLabScale(view)),Math.min(1.6,scale)),ratio=next/b.scale
   const left=(view.scrollLeft+x)*ratio-x-dx,top=(view.scrollTop+y)*ratio-y-dy
   sizeLabMap(view,b.scale=next)
   view.scrollTo(left,top)
@@ -142,10 +145,12 @@ function bindLabMap(view) {
     view.book.mapY=view.scrollTop
   })
   view.addEventListener('wheel',e=>{
-    if(!e.ctrlKey&&!e.metaKey) return
+    // Keep horizontal scrolling available for wide branches.
+    if(!view.book||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)) return
     e.preventDefault()
     const box=view.getBoundingClientRect()
-    zoomLabMap(view,view.book.scale*Math.exp(-e.deltaY*.008),e.clientX-box.left,e.clientY-box.top)
+    zoomLabMap(view,view.book.scale*wheelZoomFactor(e,view.clientHeight),
+      e.clientX-box.left-view.clientLeft,e.clientY-box.top-view.clientTop)
   },{passive:false})
   function gesture() {
     const [a,b=a]=points.values()
@@ -184,19 +189,10 @@ function bindLabMap(view) {
   view.addEventListener('pointermove',move)
   for(const name of ['pointerup','pointercancel','lostpointercapture']) view.addEventListener(name,end)
 
-  // Some touch-enabled browsers emit only mouse events for a connected mouse.
   view.addEventListener('mousedown',e=>{
     if(points.size||e.button!==0) return
     start(e)
-    const release=e=>{
-      end(e)
-      window.removeEventListener('mousemove',move)
-      window.removeEventListener('mouseup',release)
-      window.removeEventListener('blur',release)
-    }
-    window.addEventListener('mousemove',move)
-    window.addEventListener('mouseup',release)
-    window.addEventListener('blur',release)
+    trackMouseDrag(move,end)
   })
   view.addEventListener('click',e=>{
     if(dragging&&e.detail) e.stopPropagation()

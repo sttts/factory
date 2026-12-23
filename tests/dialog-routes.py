@@ -224,6 +224,9 @@ def check(engine, touch=False):
             elif name == 'lab':
                 action('labView:tree', 'labTree')
                 assert page.locator('#win-lab').count() == 1
+                action('labView:detach', 'labSheet')
+                click('#win-labSheet [data-action=close]')
+                expect('labTree')
                 click('#win-labTree [data-action=close]')
                 expect('lab')
                 action('panel:labMachines', 'labMachines')

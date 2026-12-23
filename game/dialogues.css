@@ -83,7 +83,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .offer-slip > .desk-fold > summary { font-size:13px }
 .offer-book { font-size:14px; overflow-wrap:anywhere }
 .offer-book > .row { font-weight:800; font-size:16px; margin-block:0 }
-.offer-sort,.offer-book > .group,.offer-heading { display:flex; align-items:center; gap:5px }
+.offer-sort,.offer-book > .group { display:flex; align-items:center; gap:5px }
 .offer-book > .group { justify-content:space-between }
 .offer-sort button,.offer-slip .group button { flex:auto; min-width:0 }
 .offer-slip {
@@ -93,9 +93,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 .offer-slip.picked { border:2px solid #b97415; background:#fff1b7 }
 .offer-slip.queued { border-color:#198465; background:#e2f5d6 }
-.offer-heading { justify-content:space-between; padding-bottom:6px; border-bottom:1px dashed #b49466 }
-.window .offer-heading button { padding:2px 6px; text-align:left; gap:4px; min-width:0 }
-.offer-heading img { width:36px; height:36px; flex:none; object-fit:contain }
 .offer-rate { flex:none; text-align:right; color:#145b4e; line-height:1.15 }
 .offer-rate small,.offer-rate b { display:block }
 .offer-rate b { font-size:16px }

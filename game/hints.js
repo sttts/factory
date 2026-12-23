@@ -96,6 +96,7 @@ function panelAdvice(id,s) {
     case 'press0': case 'press1': return tr('Die Balken zeigen Zustand und Auslastung. Unter „Ausbau“ findest du die nächste Stufe.')
     case 'product': return tr('Öffne eine Anfrage für Kosten und Preise. Erst mit der Annahme läuft die Lieferfrist.')
     case 'labTree': return actionHelp('labView','tree')+' '+actionHelp('labView','list')
+    case 'labSheet': return actionHelp('labView','detach')
     case 'lab': return tr(s.research?'Der Balken füllt sich, während wir forschen. Ein Klick zeigt das laufende Projekt.':
       'Gelbe Felder kannst du erforschen. Folge den Linien zu den Voraussetzungen. Geld und Zeit stehen am Projekt.')
     case 'welcome': return tr('Das Original bleibt bis zur Auswahl geschützt.')

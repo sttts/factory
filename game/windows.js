@@ -9,7 +9,7 @@ const titles = {
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
   table0:'Packtisch',table1:'Packtisch',worker:'Personalakte',cart:'Transportwagen',paper:'Morgenausgabe',help:'Factory · Bedienung',
-  clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',labTree:'Forschungsbaum',tax:'Steuererklärung',audit:'Betriebsprüfung',
+  clients:'Kundenkartei',market:'Markt',prepare:'Angebot & Vorbereitung',bank:'Hausbank Blechstadt',lab:'Forschung',labTree:'Forschungsbaum',labSheet:'Forschungsprojekt',tax:'Steuererklärung',audit:'Betriebsprüfung',
   street:'Straßenumfrage',briefing:'Besuch in der Direktion',hire:'Bewerbungen',object:'Eigenschaften',lost:'Insolvenz',office:'Direktion',archive:'Chronik',
   safety:'Arbeitsschutz',overlays:'Betriebsansichten',product:'Kundenanfragen',district:'Grundstücke',storage:'Lager',shift:'Schicht & Pausen',pay:'Löhne & Gehälter',union:'Gewerkschaft'
 }
@@ -362,22 +362,20 @@ function showOffer(id) {
   openPanel('product')
 }
 
-function offerCard(s,id,picked,compact=false,e=offerQuote(s,id),status='') {
+function offerCard(s,id,picked,e,status) {
   const {order,net,rate,plan}=e
   const taken=quoteTaken(s,s.contracts[id])
   const blocked=dockMissing(s,id)&&!s.job&&!s.orderQueue.length
   const badge=taken?' queued':picked?' picked':''
   const details=requestCard(s,order,true,customerNote(id,order))+orderDates(s,order,e)
   const loss=bankAmount(net)<0
-  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken,compact&&loss)
+  const actions=blocked?{main:group(button('Vorhaben ansehen','prepare:'+id))}:offerActions(s,id,taken,loss)
   const floor=!taken&&!order.declined&&openingPrice(s,id)
   const terms=row(unitMark(order.price)+' je Stück',order.spot?'Tagespreis':'Bis '+dateAt(order.due))+
     (floor?row('Mindestpreis pro Stück',unitMark(floor))+'<small>Gründerpreis bis zur zweiten Lieferung, höchstens ein Jahr.</small>':'')
   const header='<article class="offer-slip'+badge+(loss?' unprofitable':'')+'" data-offer="'+id+'">'
   const monthly='<div class="offer-rate '+flowSign(net)+'"><small>Gewinn / Monat</small><b>'+flowAmount(rate,true)+'</b></div>'
   const impacts=standingImpact(s,plan,id)+dockAdvice(s,id)
-  if(!compact) return header+'<div class="offer-heading">'+productChip(id,'<b>'+order.qty+' × '+products[id].name+'</b><small>'+order.name+'</small>')+
-    monthly+'</div>'+terms+bidCalculation(s,e)+finishAdvice(s,order,e)+impacts+details+actions.main+(actions.more||'')+'</article>'
 
   // A direct link still opens the selected quote, even for an expansion or a signed lot.
   const investment=finishBudget(s,id)
@@ -450,7 +448,7 @@ function offerGroup(s,book,ids,key,next) {
     if(next?.order===e.order&&next.issue) continue
     if(!best||e.rate>best.rate) best=e
   }
-  return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,true,e,offerStatus(s,e,next,best))).join('')+pager
+  return quotes.map(e=>offerCard(s,e.order.product,book.pick===e.order.product,e,offerStatus(s,e,next,best))).join('')+pager
 }
 
 function expansionOffers(key,count,content,open=false) {
@@ -1387,9 +1385,13 @@ function arrangeDesk() {
   }
   const wasCompact=notificationShelf.classList.contains('compact')
 
+  // A floating project shares the tree's desk. It must not move the map or take its cascade slot.
+  const overTree=!small&&current?.id==='win-labSheet'&&wins[1]?.id==='win-labTree'&&!current.classList.contains('reading-large')
+  const anchor=overTree?wins[1]:current
+
   // Keep the workshop clickable even after closing the last window on a portrait phone.
   const partyOnDesk=!current&&!partyCard.hidden
-  const right=current?left+current.offsetWidth:partyOnDesk?partyCard.offsetLeft+partyCard.offsetWidth:0
+  const right=anchor?left+anchor.offsetWidth:partyOnDesk?partyCard.offsetLeft+partyCard.offsetWidth:0
   const compact=!notificationShelf.hidden&&(right+8>notificationShelf.offsetLeft||
     !current&&area.clientWidth<=760&&innerHeight>560)
   notificationShelf.classList.toggle('compact',compact)
@@ -1416,6 +1418,7 @@ function arrangeDesk() {
     }
     count=1
   } else if(toolView||small) count=compareWindows([current],left,width)
+  else if(overTree) count=1+(anchor.classList.contains('reading-large')?1:cascadeWindows(wins.slice(1),left,width,area.clientHeight))
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
@@ -1441,7 +1444,7 @@ function arrangeDesk() {
 function panelIcon(id) {
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
-    labTree:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
+    labTree:'lab',labSheet:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
     staffing:'crew',staffScope:'crew',staffTransfer:'crew',lineOrder:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
@@ -1502,7 +1505,7 @@ function refreshPanelContent(win) {
   if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
   if(inWorkerTalk(win)) setLabel(win.querySelector('.title span'),tr('Gespräch'))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
-  if(win.id==='win-lab'||win.id==='win-labTree') return refreshLab(win,state,route)
+  if(win.classList.contains('lab')) return refreshLab(win,state,route)
   if(win.classList.contains('overview')) return refreshMarketBoard(win,state)
   if(win.id==='win-order'&&win.lastText) return refreshOrders(win,state)
   const reviewing=win.saleTarget===win.objectTarget&&state.objects.includes(win.saleTarget)
@@ -1515,7 +1518,7 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'?content.scrollTop:null
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
@@ -1559,6 +1562,9 @@ function refreshPanelContent(win) {
   else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(win.catalog) for(const canvas of content.querySelectorAll('canvas[data-press]')) {
+    stationPortrait(canvas,state,state.presses[+canvas.dataset.press])
+  }
   const expansion=content.querySelector('.line-plan')
   if(expansion) drawExpansionPicture(state,expansion)
   if(win.dataset.kind==='guide') {

@@ -214,7 +214,7 @@ def run(engine):
         lab.locator('.standards [data-action="readTech:19"]').click()
         assert js("$('#win-lab').lab.id===19 && !state.research")
         lab.locator('.lab-sheet [data-action="catalog:9"]').first.click()
-        assert 'Schnittholz' in page.locator('#win-catalog .hub').inner_text()
+        assert 'Schnittholz' in page.locator('#win-catalog .catalog-product').inner_text()
         assert page.locator('#win-catalog [data-action="reviewOffer:9"]').first.is_enabled()
         staff_proposal(page, False)
         staff_proposal(page, True)

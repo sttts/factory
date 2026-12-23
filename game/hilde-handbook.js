@@ -14,7 +14,7 @@ const deskReplies=Object.fromEntries(Object.entries(deskTopics).map(([id,[,,orig
 const deskGroups={
   cart:'cart table0 table1',door:'shift',parts:'parts component',stock:'market suppliers purchase',
   buffer:'storage',pace:'production',wear:'press0 press1 object',orders:'order product volumes',
-  cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labTree labMachines patents',
+  cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labTree labSheet labMachines patents',
   rivals:'exchange plant district visit rivals',people:'crew staff hire worker union pay management'
 }
 function deskHeading(key) {

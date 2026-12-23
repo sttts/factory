@@ -52,8 +52,9 @@ document.addEventListener('input',e=>{
 function boardMatches(s,id,match) {
   const p=products[id]
   if(match(p.name)||match(p.material)||match(techniques[productTech(id)][0])||brandMatch(s,id,match)) return true
-  if(!toolChains[id].length&&s.presses.some(press=>match(press.name))) return true
-  return toolChains[id].some(key=>match(departments[key][0])||match(departments[key][3]))
+  if(usesFoundingLine(s,id)&&s.presses.some(press=>match(press.name))) return true
+  if(match(buildables[finishType(id)][0])||match(buildables[parallelTool(s,id)][0])) return true
+  return toolChains[id].some(key=>match(departments[key][0])||match(recipeInputName(id,key))||match(departments[key][3]))
 }
 
 // Keep the order stable within a month while updating live costs on the visible page.
