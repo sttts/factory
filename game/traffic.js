@@ -141,6 +141,7 @@ function cornerSpace(t) {
   const exit=tripPose({...t,leg:t.leg+1,offset:0})
   const corner=fleetBody(t,exit)
   corner.turn=true
+  if(t.kind&&pose.vx===-1&&exit.end&&exit.vy===1) corner.left=true
   if(roadOverlap(corner,crossroads)&&!roadOverlap(fleetBody(t,pose),crossroads,-.00001)) return
 
   // A right turn across the near cycle lane sweeps the tail past the gate.
@@ -332,10 +333,19 @@ function freeRoute(t,pose,distance,road) {
   const body=bodies.find(b=>b.trip===t)
   distance=Math.min(distance,stopDistance(body,pose.vx,pose.vy,seconds,bodies))
   const proposed={...t,offset:t.offset+distance}
-  const next=fleetBody(proposed),corner=cornerSpace(proposed)
+  const corner=cornerSpace(proposed)
+
+  // A visitor can clear a neighbouring entrance in its own lane, then wait for the full turn.
+  // Stop just short of the crossing even if the remaining step would overshoot it.
+  if(corner?.left&&bodies.some(b=>b.trip!==t&&roadOverlap(corner,b,turnClearance))) {
+    distance=Math.min(distance,Math.max(0,pose.length-t.offset-.01))
+    proposed.offset=t.offset+distance
+  }
+  const next=fleetBody(proposed)
   for(const other of bodies) {
     if(other.trip===t) continue
-    if(sameGate(next,other)||corner&&roadOverlap(corner,other,turnClearance)) return 0
+    if(sameGate(next,other)) return 0
+    if(corner&&(!corner.left||other.turn||other.trip)&&roadOverlap(corner,other,turnClearance)) return 0
     if(!roadOverlap(next,other,.1)) continue
     if(!roadOverlap(body,other,.1)) return 0
 

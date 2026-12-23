@@ -602,7 +602,7 @@ function tripPose(t) {
   const [x,y]=points[t.leg],[a,b]=points[t.leg+1]
   const vx=Math.sign(a-x),vy=Math.sign(b-y)
   const length=Math.abs(a-x)+Math.abs(b-y)
-  let py=y+vy*t.offset,turn=0
+  let px=x+vx*t.offset,py=y+vy*t.offset,turn=0
 
   // Cut the northern corners at 45° in world space. The tail stays out of the opposing lane.
   // Keep the original leg lengths and offsets so a saved journey still resumes on the same road.
@@ -617,11 +617,16 @@ function tripPose(t) {
     }
   } else if(vy&&Math.max(y,b)===15.82) py-=cut*(py-Math.min(y,b))/length
 
+  // The longest saloon needs its extra half-length before pivoting. Keep the driveway
+  // centre unchanged for vehicles already beside a stopped car in a saved game.
+  if(t.kind&&t.returning&&t.from===9&&t.car===4&&vx<0&&t.leg===points.length-3)
+    px-=.12*Math.max(0,1-(length-t.offset)/cut)
+
   // A single-lane driveway belongs to one truck until the rear axle is clear of the gate.
   let gate
   if(!t.leg||t.leg===1&&t.offset<2.6) gate=t.returning?t.to:t.from
   if(t.leg===points.length-2||t.leg===points.length-3&&length-t.offset<=turnDistance) gate=t.returning?t.from:t.to
-  return {x:x+vx*t.offset,y:py,vx,vy,turn,length,end:t.leg===points.length-2,gate}
+  return {x:px,y:py,vx,vy,turn,length,end:t.leg===points.length-2,gate}
 }
 
 function drive(s,t,dt,road) {

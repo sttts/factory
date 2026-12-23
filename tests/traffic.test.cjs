@@ -380,6 +380,8 @@ test('a rival returning to works nine frees the cycle lane and the steel deliver
     const distance=p=>freeRoute(t,tripPose(t),.06,{
       bodies:[fleetBody(t),streetBody({...cars[0],p},false)],seconds:motionTime(s)})
     const progress=distance(cars[0].p),blocked=distance(-7.89)
+    const long=fleetBody({...t,car:4})
+    if(roadOverlap(long,streetBody(cars[0],false),turnClearance)) throw Error('Saved driveway obstructed')
     checkRoad(s)
     for(let i=0;i<60*20&&s.time<s.purchase.arrives;i++) {
       s.time+=step/secondsPerDay
@@ -389,6 +391,39 @@ test('a rival returning to works nine frees the cycle lane and the steel deliver
     ;[progress,blocked,!s.network.meeting,s.time>=s.purchase.arrives,s.purchase.qty]
   `)
   assert.deepEqual([...results],[.06,0,true,true,48])
+})
+
+test('visitors clear the receiving drive before waiting for a gap in the opposing lane',()=>{
+  const results=model(checkRoad+`
+    function crossing(to,car,dt) {
+      const s=startShift(null,0,15731)
+      s.month=36
+      s.time=1080
+      s.lastShipment=1021
+      s.purchase={cost:59,qty:48,product:0,vendor:0,arrives:s.time+4.75/secondsPerDay}
+      const leg=itinerary(to,9,9).length-3
+      const trip=s.network.meeting={from:9,to,kind:'alliance',car,departure:32,type:0,leg,offset:0,wait:0,returning:true}
+      trip.offset=tripPose(trip).length-3.665
+      const cars=[[0,-6.12],[2,-7.98],[2,-5.76]].map(([lane,p])=>({...streetCar(lane,p,motionTime(s),s.month),speed:0}))
+      s.network.traffic={seconds:motionTime(s),cars,walkers:[]}
+      let waited=false
+      checkRoad(s)
+      for(let i=0;i<20/dt;i++) {
+        s.time+=dt/secondsPerDay
+        const before=trip.offset
+        advanceRoads(s,dt)
+        if(trip.leg===leg&&trip.offset===before&&tripPose(trip).x< -5.85) waited=true
+        checkRoad(s)
+      }
+      return waited&&!s.network.meeting&&s.time>=s.purchase.arrives&&s.purchase.qty===48
+    }
+    const bad=[]
+    for(const to of [2,3,6,7,8,12]) for(const car of [2,3,4]) for(const dt of [step,.2]) {
+      if(!crossing(to,car,dt)) bad.push([to,car,dt])
+    }
+    bad
+  `)
+  assert.deepEqual([...results],[])
 })
 
 test('a rider clears a reserved turn before a visitor pulls out and the supply truck can enter',()=>{
