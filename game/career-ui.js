@@ -113,7 +113,8 @@ function expansionBlocker(s,{issue,lot}) {
   if(lot&&(issue==='Material fehlt'||issue==='Einkaufsautomatik aus')) {
     const p=products[lot.product]
     const tip=tr('Für {0} brauchst du noch {1}.').replace('{0}',tr(p.name)).replace('{1}',tr(p.material))
-    return {tip,actions:[button('Zum Einkauf','supplyFor:'+lot.product)]}
+    return {tip,actions:[button('Zum Einkauf','supplyFor:'+lot.product)],
+      remark:'Vor dem ersten Auftrag schaue ich lieber ins Lager.'}
   }
   const fix=remedyFor(s,issue)
   if(fix) return {tip:fix.tip,actions:[button(fix.label,fix.action)]}
@@ -122,6 +123,10 @@ function expansionBlocker(s,{issue,lot}) {
   const tip=issue==='Voraussichtlich unrentabel'?'Zu diesen Preisen bleibt kein Gewinn. Vergleiche die Angebote oder warte auf bessere Preise.':
     issue==='Nachfrage'?expansionChecks.demand[1]:issue
   return {tip,actions:[link('Angebote vergleichen','product'),link('Forschung','lab')]}
+}
+
+function expansionCatalog() {
+  return button('Produktkatalog','followGoal:catalog')
 }
 
 // The usual sales window dispatches to the first free line. Check both live offers on that same route.
@@ -134,8 +139,19 @@ function launchOffer(s,product) {
     const launch=openingInputs(s,product,plan)+transport+upkeep
     const {reserve}=expansionReserve(s,plan.payment,launch,committed,0)
     const track=lineChoices(s,lot).find(choice=>choice.free)?.id
-    return {lot,track,issue,required:bankAmount(launch+reserve)}
+    return {lot,track,issue,inputs:plan.inputs,required:bankAmount(launch+reserve)}
   })
+}
+
+// Check the same inputs as the offer, including parts already waiting at the line.
+function partsAdvice(s,id,inputs,inspect) {
+  if(s.network.buyParts) return
+  const part=inputs.components.find(c=>c.left&&!c.make)
+  if(!part) return
+  const missing=recipeInputName(id,part.type)
+  return {missing,tip:'Für '+products[id].name+' fehlen '+missing+'. Prüfe die Eigenfertigung oder schalte den Zukauf ein.',
+    actions:[button('Vorfertigung','proposalParts:'+id),inspect],
+    remark:'Zukaufen geht schnell. Selbst herstellen lohnt sich, wenn wir genug davon brauchen.'}
 }
 
 // Keep the main trade running when an idle main machine would take the new product.
@@ -143,62 +159,115 @@ function launchAdvice(s,product,inspect) {
   const offer=launchOffer(s,product)
   const main=offer.track===0
   const next=main?launchOffer(s,s.product):offer
+  const {lot}=next
+  const parts=partsAdvice(s,lot.product,next.inputs,inspect)
+  if(parts) return parts
   if(next.issue) return expansionBlocker(s,next)
   if(next.track==null||main&&next.track!==0)
     return {tip:'Beobachte in der Produktion, wo die Linie Zeit verliert.',actions:[link('Produktion','production'),inspect]}
-  const {lot}=next
   const action=lot.spot?button(tr('Tagespreis')+' · '+lot.qty+' × '+tr(products[lot.product].name),'followGoal:spot-'+lot.product):
     button('Angebot ansehen','reviewOffer:'+lot.product)
   const tip=main?tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[s.product].name)):
-    'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.'
+    'Die Linie ist bereit. Wähle jetzt einen Auftrag für '+products[product].name+'.'
   return {tip,actions:[action,inspect]}
 }
 
-// Follow the actual equipment as soon as the plan has been commissioned.
-function parallelAdvice(s,{current,phase,need,line}) {
-  const shop=link('Belegschaft','crew')
-  const floor=link('Produktion','production')
-  const crew=link('Bewerbungen','hire')
-  const show=(tip,...actions)=>({tip,actions})
-  const removed=s.presses.findIndex(p=>p.removed)
-  if(removed>=0) return show('Fertigung planen',link('Werkstatt','press'+removed))
-  if(current) {
-    const inspect=button('Linie '+current.id,'followGoal:line-'+current.id)
-    if(phase==='build') return show('Die zweite Linie ist im Bau. Sobald sie läuft, zählt das erste verpackte Stück.',floor,shop)
-    if(phase==='ship') return show('Die erste Packung ist fertig. Prüfe jetzt beide Aufträge im Auftragsbuch.',link('Auftragsbuch','order'),floor)
-    if(missingLineJob(current)) return show('Besetze den freien Arbeitsplatz.',link('Personaleinsatz','staffing'),crew)
-    const product=current.nextProduct??current.product
-    if(product===s.product) {
-      const match=lineProducts(s,lineMachine(s,current.id)).some(id=>id!==s.product)
-      if(match) return show('Plane ein anderes Produkt für die zweite Linie.',inspect,link('Angebote vergleichen','product'))
-      return show('Wähle für eine der beiden Linien ein anderes Produkt.',link('Angebote vergleichen','product'),link('Forschung','lab'))
-    }
-    const order=current.remaining?current:s.orderQueue.find(o=>(o.routeLine==null||o.routeLine===current.id)&&compatibleRoute(s,o,current))
-    if(!order) return launchAdvice(s,product,inspect)
-    const step=signedOrderStep(s,order)
-    if(step.blocked) return show(step.tip,step.action,inspect)
-    return show('Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',inspect,step.action)
-  }
-
-  // Planning is free. Keep access to the plan alongside the most important obstacle.
+// The catalogue and the building tool are independent. Neither one reserves an example product.
+function linePlanningAdvice(s,{need,line}) {
+  const catalog=expansionCatalog()
+  const plan=button('Maschine auswählen','followGoal:parallel')
+  if(s.remodel) return {tip:'Der Umbau läuft. Sobald er fertig ist, kannst du die nächste Maschine bauen.',
+    actions:[link('Produktion','production')]}
   if(line.issue) return expansionBlocker(s,line)
-  const plan=button('Fertigungslinie planen','followGoal:parallel')
-  if(need==='land') return show('Für die offenen Stellen brauchst du mehr Platz.',link('Bauland','land'),plan)
-  if(need==='staff') return show('Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
-    line.room?crew:shop,plan)
-  if(need==='proof') return show('Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.',
-    plan,incomeStep(s,{mainOnly:true}).action)
-  if(need==='cash') return show('Du kannst schon planen. Für den Bau fehlt noch Geld.',incomeStep(s).action,plan)
-  if(need==='quarter'&&operatingQuarter(s)<0)
-    return show('Dein Betrieb hat in den letzten drei Monaten mehr ausgegeben als eingenommen. Plane jetzt, baue später.',
-      link('Kassenbuch','account'),plan)
-  if(need) return show(expansionChecks[need][1],plan,incomeStep(s).action)
-  return show('Wähle beim Bauen das zweite Produkt. Die Hauptlinie arbeitet weiter.',plan,shop)
+  if(need==='proof') return {tip:'Verdiene zuerst an zwei Aufträgen hintereinander.',
+    actions:[incomeStep(s,{mainOnly:true}).action,catalog]}
+  if(need==='quarter') {
+    const quarter=operatingQuarter(s)
+    const tip=quarter<0?'Dein Betrieb gibt noch mehr aus, als er einnimmt. Prüfe vor dem Bau das Kassenbuch.':
+      expansionChecks.quarter[1]
+    return {tip,actions:[link('Kassenbuch','account'),catalog]}
+  }
+  if(need==='cash') return {tip:'Du kannst schon planen. Für den Bau fehlt noch Geld.',
+    actions:[incomeStep(s).action,catalog]}
+  if(need==='land') return {tip:'Für die offenen Stellen brauchst du mehr Platz.',actions:[link('Bauland','land'),catalog]}
+  if(need==='staff') return {tip:'Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
+    actions:[link('Personaleinsatz','staffing'),catalog]}
+  if(need) return {tip:expansionChecks[need][1],actions:[incomeStep(s).action,catalog]}
+  return {tip:'Im Produktkatalog siehst du, welche Maschine du für ein anderes Produkt brauchst.',actions:[catalog,plan]}
+}
+
+// Follow the machine that the standard packing table tool would connect, even before a line exists.
+function lineSetup(s,current) {
+  const loose=current?null:benchConnection(s)
+  const machine=current?lineMachine(s,current.id):loose?.machine||
+    s.objects.find(o=>o.buildUntil>s.time&&availableForLine(s,o))
+  const table=current?lineBench(s,current.id):s.objects.find(looseTable)
+  if(!machine) return {table}
+  const building=current?.buildUntil>s.time||machine.buildUntil>s.time||table?.buildUntil>s.time
+  const choices=lineProducts(s,machine)
+  const compatible=choices.some(id=>id!==s.product)
+  const next=current?.nextProduct??current?.product
+  const running=!!current?.remaining
+  const queued=running&&next!==current.product
+  const product=running?current.product:next!==s.product?next:null
+
+  // Keep the crew of a signed lot until it finishes. Product assignments can change with the next batch.
+  const scheduled=current?.crew.length&&!building&&(running||current.product===next)
+  const crew=scheduled?current.crew:nextLineCrew(s,current,next??loose?.product??choices[0])
+  const vacancy=missingLineJob({crew})
+  return {machine,table,building,compatible,next,running,queued,product,crew,vacancy}
+}
+
+function parallelAdvice(s,goal,setup) {
+  const {current}=goal
+  const {machine,table,building,compatible,next,running,queued,product,vacancy}=setup
+  const removed=s.presses.findIndex(p=>p.removed)
+  if(removed>=0) return {tip:'Fertigung planen',actions:[link('Werkstatt','press'+removed)]}
+  if(!machine) return linePlanningAdvice(s,goal)
+  if(building) return {
+    tip:table?'Der Umbau läuft. Prüfe schon jetzt, wer die neue Linie bedienen kann.':
+      'Sobald die Maschine steht, kannst du ihren Packtisch bauen. Prüfe schon jetzt den Personaleinsatz.',
+    actions:[link('Personaleinsatz','staffing')],remark:'Bis der Monteur fertig ist, kann ich schon mal den Schichtplan prüfen.'}
+  if(!compatible) return {tip:'Diese Maschine kann bisher nur das Stammprodukt fertigen. Prüfe die anderen Maschinen.',
+    actions:[expansionCatalog(),link('Forschung','lab')]}
+  if(!table) {
+    if(s.remodel) return expansionBlocker(s,{})
+    const plan=button('Packtisch planen','construct:bench')
+    if(s.money<buildables.bench[1]) return {tip:'Du kannst schon planen. Für den Bau fehlt noch Geld.',actions:[incomeStep(s).action,plan]}
+    return {tip:'Die Maschine steht. Stelle einen eigenen Packtisch dazu. Beim Platzieren siehst du die Verbindung.',actions:[plan]}
+  }
+  if(!current) return {tip:'Maschine und Packtisch sind frei. Verbinde die beiden an der Maschine.',
+    actions:[button('Maschine ansehen','followGoal:looseDrive')]}
+  if(vacancy) return {tip:'Prüfe, wer die zweite Linie mitbetreuen kann, bevor du jemanden einstellst.',
+    actions:[link('Personaleinsatz','staffing'),link('Bewerbungen','hire')],
+    remark:'Ein Blick in den Schichtplan kostet uns noch keinen zusätzlichen Lohn.'}
+
+  // The actual lot owns the product until handover, irrespective of today's automation settings.
+  const inspect=button('Maschine ansehen','followGoal:line-'+current.id)
+  if(queued) return {tip:'Der laufende Auftrag für '+products[product].name+' bleibt auf der Linie. Danach sind '+products[next].name+' eingestellt.',
+    actions:[link('Auftragsbuch','order'),inspect],
+    remark:'Der Kunde bekommt, was wir ihm versprochen haben. Die neue Sorte kommt danach.'}
+  if(next===s.product) {
+    const automatic=current.source==='auto'||current.source==='hilde'
+    const tip=running?(automatic?'Die Automatik hat schon einen Auftrag angenommen. ':'Der Auftrag läuft bereits. ')+
+      'Wähle jetzt die nächste Sorte an der Maschine.':'Öffne an der Maschine „Betrieb“ und wähle unter „Nächstes Los“ ein anderes Produkt.'
+    return {tip,actions:[button('Nächstes Los wählen','followGoal:nextLot-'+current.id)]}
+  }
+  const order=running?current:s.orderQueue.find(o=>(o.routeLine==null||o.routeLine===current.id)&&compatibleRoute(s,o,current))
+  if(!order) return launchAdvice(s,next,inspect)
+  if(running&&lineRawNeed(current)>0&&!s.network.buyParts) {
+    const parts=partsAdvice(s,product,quoteInputs(s,product,1,{},current.id),inspect)
+    if(parts) return parts
+  }
+  const step=signedOrderStep(s,order)
+  if(step.blocked) return {tip:step.tip,actions:[step.action,inspect]}
+  return {tip:'Sobald das erste Stück am eigenen Packtisch verpackt ist, zählt die Linie.',actions:[inspect,step.action]}
 }
 
 function otherLineProduct(s,side) {
   const options=s.skills.filter(id=>id!==side.product)
-  return options.find(i=>!finishBudget(s,i))??options.find(i=>i!==0)??options[0]
+  if(options.includes(s.product)&&!finishBudget(s,s.product,true)) return s.product
+  return options.map(id=>({id,cost:finishBudget(s,id)})).sort((a,b)=>a.cost-b.cost)[0]?.id
 }
 
 // Follow the partner of a paid lot before suggesting a fresh pair or an unrelated receipt.
