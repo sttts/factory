@@ -155,7 +155,7 @@ function partsAdvice(s,id,inputs,inspect) {
 }
 
 // Keep the main trade running when an idle main machine would take the new product.
-function launchAdvice(s,product,inspect) {
+function launchAdvice(s,product,current,inspect) {
   const offer=launchOffer(s,product)
   const main=offer.track===0
   const next=main?launchOffer(s,s.product):offer
@@ -168,6 +168,7 @@ function launchAdvice(s,product,inspect) {
   const action=lot.spot?button(tr('Tagespreis')+' · '+lot.qty+' × '+tr(products[lot.product].name),'followGoal:spot-'+lot.product):
     button('Angebot ansehen','reviewOffer:'+lot.product)
   const tip=main?tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[s.product].name)):
+    next.track!==current.id?tr('Den Auftrag für {0} übernimmt voraussichtlich Linie {1}.').replace('{0}',tr(products[product].name)).replace('{1}',next.track):
     'Die Linie ist bereit. Wähle jetzt einen Auftrag für '+products[product].name+'.'
   return {tip,actions:[action,inspect]}
 }
@@ -221,8 +222,11 @@ function lineSetup(s,current) {
 function parallelAdvice(s,goal,setup) {
   const {current}=goal
   const {machine,table,building,compatible,next,running,queued,product,vacancy}=setup
-  const removed=s.presses.findIndex(p=>p.removed)
-  if(removed>=0) return {tip:'Fertigung planen',actions:[link('Werkstatt','press'+removed)]}
+  if(equipmentRequired(s)) {
+    const action=usesFoundingLine(s)?link('Werkstatt','press'+s.presses.findIndex(p=>p.removed)):
+      button('Fertigung planen','finishPlan:'+s.product)
+    return {tip:'Fertigung planen',actions:[action]}
+  }
   if(!machine) return linePlanningAdvice(s,goal)
   if(building) return {
     tip:table?'Der Umbau läuft. Prüfe schon jetzt, wer die neue Linie bedienen kann.':
@@ -238,7 +242,11 @@ function parallelAdvice(s,goal,setup) {
   }
   if(!current) return {tip:'Maschine und Packtisch sind frei. Verbinde die beiden an der Maschine.',
     actions:[button('Maschine ansehen','followGoal:looseDrive')]}
-  if(vacancy) return {tip:'Prüfe, wer die zweite Linie mitbetreuen kann, bevor du jemanden einstellst.',
+
+  // An idle machine may have a full crew for a different product already.
+  const staffedChoice=vacancy&&!running&&next===s.product&&lineProducts(s,machine).some(id=>
+    id!==s.product&&!missingLineJob({crew:nextLineCrew(s,current,id)}))
+  if(vacancy&&!staffedChoice) return {tip:'Prüfe, wer die zweite Linie mitbetreuen kann, bevor du jemanden einstellst.',
     actions:[link('Personaleinsatz','staffing'),link('Bewerbungen','hire')],
     remark:'Ein Blick in den Schichtplan kostet uns noch keinen zusätzlichen Lohn.'}
 
@@ -253,8 +261,11 @@ function parallelAdvice(s,goal,setup) {
       'Wähle jetzt die nächste Sorte an der Maschine.':'Öffne an der Maschine „Betrieb“ und wähle unter „Nächstes Los“ ein anderes Produkt.'
     return {tip,actions:[button('Nächstes Los wählen','followGoal:nextLot-'+current.id)]}
   }
-  const order=running?current:s.orderQueue.find(o=>(o.routeLine==null||o.routeLine===current.id)&&compatibleRoute(s,o,current))
-  if(!order) return launchAdvice(s,next,inspect)
+
+  // A compatible machine need not be the destination in the shipping plan.
+  const plans=!running&&s.orderQueue.length?scheduleOrders(s):null
+  const order=running?current:s.orderQueue.find(o=>o.product===next&&plans.get(o).track===current.id)
+  if(!order) return launchAdvice(s,next,current,inspect)
   if(running&&lineRawNeed(current)>0&&!s.network.buyParts) {
     const parts=partsAdvice(s,product,quoteInputs(s,product,1,{},current.id),inspect)
     if(parts) return parts

@@ -128,13 +128,13 @@ def play(browser, width, out):
         }""")
         assert js("!state.remodel && !careerDone(state,'parallel')")
 
-    def book_spot(product):
+    def book_spot(product, main=0):
         follow(f'followGoal:spot-{product}', f'#win-product [data-action="spot:{product}"]')
         book = page.locator('#win-product')
         offer = book.locator(f'[data-action="spot:{product}"]')
         assert offer.evaluate('el=>el.getBoundingClientRect().bottom<=el.closest(".content").getBoundingClientRect().bottom+1')
         press(offer)
-        assert js('state.job.product===0')
+        assert js('state.job.product') == main
         if book.is_visible():
             press(book.locator('.title [data-action=close]'))
 
@@ -309,6 +309,26 @@ def play(browser, width, out):
         book_spot(2)
         first_pack(2)
 
+    # A crew dedicated to decorative tins can start there even with a pending order for plain tins.
+    js("""saved=>{
+        const s=state=deserialize(saved)
+        for(const w of s.workers) if(shiftTrade(w)) assignScope(s,w,{lines:[0]})
+        for(const job of lineJobs) {
+            Object.assign(s.applicants[0],{job,trait:0})
+            if(!hire(s,0)) throw Error('missing specialist')
+            assignScope(s,s.workers.at(-1),{product:2})
+        }
+        selectOrder(s,marketLot(s,0))
+        tick(s,.1,false)
+        updateUI(true)
+    }""", ready)
+    assert js('state.orderQueue[0].product===0 && !state.lines[0].remaining')
+    pick_next()
+    js('state=deserialize(serialize(state));updateUI(true)')
+    book_spot(2)
+    assert js('state.orderQueue[0].product===0 && state.lines[0].product===2')
+    first_pack(2)
+
     # The automatic desk takes the first tin order on the newly built press. Switch only the next lot.
     js("""saved=>{
         const s=state=deserialize(saved)
@@ -326,6 +346,47 @@ def play(browser, width, out):
     assert 'Blechdosen' in guide.locator('.rig').inner_text()
     assert 'Schmuckdosen' in guide.locator('.growth-evidence').inner_text()
     follow('panel:order', '#win-order')
+
+    # The workshop now makes tools. Selling a retired tin press must not demand a replacement.
+    start(0, """
+        s.money=8000
+        s.autoOrder=false
+        s.autoBuy=true
+        s.stock[1]=100
+        s.stock[0]=300
+        grantTechnology(s,productTech(1))
+        installBuilding(s,footprint('finish-metal',1,-4,0))
+        for(let i=0;s.job&&i<3000;i++) tick(s,.2,false)
+        selectOrder(s,marketLot(s,1))
+        tradePress(s,s.presses[0])
+        careerFirst(s,'expansion')
+        if(!orderRemodel(s,parallelPlan(s,0).plan)) throw Error('missing spare press')
+    """, 'guide')
+    complete_build()
+    js('state=deserialize(serialize(state));updateUI(true)')
+    assert js('state.presses[0].removed && productiveMain(state)')
+    book_spot(0, main=1)
+    first_pack(0)
+
+    # The machine selected for a later batch does not override the ordinary dispatch decision.
+    start(0, """
+        s.money=8000
+        s.autoOrder=false
+        s.autoBuy=true
+        s.stock[2]=100
+        s.stock[0]=300
+        grantTechnology(s,productTech(2))
+        careerFirst(s,'expansion')
+        for(let n=0;n<2;n++) {
+            if(!orderRemodel(s,parallelPlan(s,0).plan)) throw Error('missing line')
+            for(let i=0;s.remodel&&i<500;i++) tick(s,.1,false)
+        }
+        s.lines[0].nextProduct=2
+    """, 'guide')
+    assert 'Linie 1' in guide.locator('.growth-lanes').inner_text()
+    assert 'voraussichtlich Linie 2' in guide.inner_text()
+    book_spot(2)
+    assert js('!state.lines[0].remaining && state.lines[1].product===2 && state.lines[1].remaining===24')
 
     check('paidDuo', """
         s.money=8000

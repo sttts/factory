@@ -242,8 +242,9 @@ function expansionProof(s,demand) {
 
 function parallelReady(s,q=s.lines.length?parallelBudget(s):expansionBudget(s,s.product)) {
   if(!q||!s.lines.length&&q.issue) return false
+  if(equipmentRequired(s)||activeMachines(s).some(o=>!o.health)) return false
   return !q.proof&&q.wins===2&&q.profit>0&&s.money>=q.required&&q.staff===lineJobs.length&&!s.remodel&&
-    !s.strike&&!s.incident&&s.fumes<=90&&!s.presses.some(p=>p.removed||!p.health)&&!parallelPlan(s,q.lot.product).issue
+    !s.strike&&!s.incident&&s.fumes<=90&&!parallelPlan(s,q.lot.product).issue
 }
 
 // Only incremental electricity and grid peaks count. An installed machine is sunk capital.

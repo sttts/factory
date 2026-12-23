@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Den Auftrag für {0} übernimmt voraussichtlich Linie {1}.|Line {1} will probably take the order for {0}.|La ligne {1} devrait prendre la commande de {0}.|La linea {1} dovrebbe occuparsi dell’ordine di {0}.|La línea {1} probablemente se encargará del pedido de {0}.|{0}の注文はライン{1}が担当する見込みです。|{0}的订单预计由{1}号线接手。
 Verlust|Loss|Perte|Perdita|Pérdida|赤字|亏损
 Kein Gewinn|No profit|Aucun bénéfice|Nessun utile|Sin beneficio|利益なし|未盈利
 Plane die Fertigung für {0}. Nimm dann einen passenden Auftrag an.|Plan production for {0}, then accept a matching order.|Planifiez la production de {0}, puis acceptez une commande adaptée.|Pianifica la produzione di {0}, poi accetta un ordine adatto.|Planifica la producción de {0} y acepta un pedido adecuado.|{0}の生産を計画し、対応する注文を受けてください。|规划{0}的生产，再接受匹配的订单。

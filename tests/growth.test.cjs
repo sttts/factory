@@ -151,6 +151,32 @@ test('the widget follows the machine set to run another product without creditin
   assert.deepEqual([...results],[true,true,true])
 })
 
+test('only machinery needed by the current main product can block the expansion recommendation',()=>{
+  const ready=run(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.autoBuy=true
+    s.money=8000
+    s.stock[1]=100
+    s.stock[0]=300
+    grantTechnology(s,productTech(1))
+    const metal=installBuilding(s,footprint('finish-metal',1,-4,0))
+    for(let i=0;s.job&&i<3000;i++) tick(s,.2,false)
+    s.mainMargins=[12,10]
+    s.history=[1,2,3].map(i=>({month:s.month-i,operating:10,profit:10}))
+    const quote=expansionBudget(s,0)
+    const original=parallelReady(s,quote)
+    tradePress(s,s.presses[0])
+    const missing=parallelReady(s,quote)
+    selectOrder(s,marketLot(s,1))
+    const next=expansionBudget(s,0)
+    const working=parallelReady(s,next)
+    metal.health=0
+    ;[original,missing,working,parallelReady(s,next)]
+  `)
+  assert.deepEqual([...ready],[true,false,true,false])
+})
+
 // Exercise the actual equipment rather than the cheapest example from the previous goal.
 test('each truck product on every founding floor uses the installed drive and its own table',()=>{
   run(`
