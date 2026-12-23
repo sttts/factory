@@ -1385,9 +1385,13 @@ function arrangeDesk() {
   }
   const wasCompact=notificationShelf.classList.contains('compact')
 
+  // A floating project shares the tree's desk. It must not move the map or take its cascade slot.
+  const overTree=!small&&current?.id==='win-labSheet'&&wins[1]?.id==='win-labTree'&&!current.classList.contains('reading-large')
+  const anchor=overTree?wins[1]:current
+
   // Keep the workshop clickable even after closing the last window on a portrait phone.
   const partyOnDesk=!current&&!partyCard.hidden
-  const right=current?left+current.offsetWidth:partyOnDesk?partyCard.offsetLeft+partyCard.offsetWidth:0
+  const right=anchor?left+anchor.offsetWidth:partyOnDesk?partyCard.offsetLeft+partyCard.offsetWidth:0
   const compact=!notificationShelf.hidden&&(right+8>notificationShelf.offsetLeft||
     !current&&area.clientWidth<=760&&innerHeight>560)
   notificationShelf.classList.toggle('compact',compact)
@@ -1414,6 +1418,7 @@ function arrangeDesk() {
     }
     count=1
   } else if(toolView||small) count=compareWindows([current],left,width)
+  else if(overTree) count=1+(anchor.classList.contains('reading-large')?1:cascadeWindows(wins.slice(1),left,width,area.clientHeight))
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
   else count=cascadeWindows(inspecting?[current]:wins,left,width,area.clientHeight)
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))

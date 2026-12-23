@@ -51,7 +51,7 @@
 }
 .height-grip:hover,.height-grip:active { background:#12696f77 }
 .reading-large > .height-grip { display:none }
-#windows .window.reading-large:last-child {
+#windows .window.reading-large:last-child,#win-labTree.reading-large {
   top:var(--reading-top,0px)!important; bottom:auto!important;
   height:calc(100% - var(--reading-top,0px))!important; max-height:none!important;
 }
