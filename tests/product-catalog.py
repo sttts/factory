@@ -1,6 +1,6 @@
 """Compare main and additional lines, inspect inputs and return from the normal building tool."""
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from founding import department, found_workshop, press, select_language
 
 
@@ -54,8 +54,10 @@ def check(engine, width):
         assert js('catalogId===12') and catalog.locator('.catalog-product b').inner_text() == 'Autos'
         assert catalog.locator('[data-action="catalogFilter:all"]').get_attribute('aria-pressed') == 'true'
         catalog.locator('[data-command=catalogPart]').select_option('mirror')
-        action('catalogList')
-        action('catalogList')
+        products_list = catalog.locator('[data-fold=catalog-list] > summary')
+        hit(products_list)
+        expect(catalog.locator('.catalog-matches button')).to_have_count(js('products.length'))
+        hit(products_list)
         assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
         action('catalogFilter:later')
         assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
@@ -84,15 +86,21 @@ def check(engine, width):
         assert '65 M' in study and '2 Mon.' in study
         hit(catalog.locator('.margin'))
         action('catalogFilter:all')
-        action('catalogList')
-        assert catalog.locator('.catalog-matches button').count() == js('products.length')
+        hit(products_list)
+        expect(catalog.locator('.catalog-matches button')).to_have_count(js('products.length'))
         hit(catalog.locator('.catalog-matches [data-action="catalog:1"]'))
         assert not catalog.locator('.catalog-results button').count()
+        action('returnProduct')
+        assert catalog.locator('[data-fold=catalog-list]').evaluate('el=>el.open')
+        hit(catalog.locator('.catalog-matches [data-action="catalog:1"]'))
         hit(catalog.locator('[data-fold=catalog-tools] > summary'))
         root.evaluate('el=>el.scrollTop=el.scrollHeight')
+        machine = catalog.locator('[data-action="construct:join"]').first
+        machine.scroll_into_view_if_needed()
         top = root.evaluate('el=>el.scrollTop')
         assert top > 0
-        action('construct:join')
+        hit(machine)
+        assert abs(js('floorPlan.returnDesk.scroll')-top) <= 1
         assert js("!!floorPlan && building==='join' && !state.remodel")
         hit(page.locator('#planToggle' if touch else '#planner [data-edit=discard]'))
         assert js('!floorPlan && catalogId===1')
@@ -187,6 +195,20 @@ def check(engine, width):
         assert js("!state.skills.includes(catalogId)")
         js('grantTechnology(state,productTech(catalogId));updateUI(true)')
         assert js('catalogId') == chosen and 'Serienreif' in catalog.locator('.catalog-product').inner_text()
+        # Match the application's native disclosure markers in both states on the same browser.
+        assert js('''()=>{
+            const titles=[...document.querySelectorAll('#win-catalog .content > .desk-fold > summary')]
+            openPanel('hire')
+            const reference=document.querySelector('#win-hire [data-fold=applications] > summary')
+            const style=el=>{
+                const css=getComputedStyle(el)
+                return [css.color,css.fontSize,css.fontWeight,css.listStyleType].join()
+            }
+            return titles.length>=5 && [false,true].every(open=>{
+                for(const el of [reference,...titles]) el.parentElement.open=open
+                return titles.every(el=>style(el)===style(reference))
+            })
+        }''')
         assert not errors, errors[:2]
         print(engine.name, width, 'catalogue routes, costs, components and seven languages OK')
 

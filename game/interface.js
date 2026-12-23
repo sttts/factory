@@ -424,8 +424,7 @@ function openPanel(id,subject) {
     const input=win.querySelector('.catalog-search input')
     if(input) {
       input.blur()
-      input.value=''
-      win.querySelector('.catalog-results').replaceChildren()
+      updateSearch(input,'')
     }
     win.querySelector('.content').scrollTop=0
     win.lastText=null

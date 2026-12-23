@@ -5,7 +5,6 @@ Mit Forschung|Researchable|À étudier|Da studiare|Investigar|要研究|可研�
 Vorprodukt|Component|Composant|Componente|Componente|部品|零部件
 Vorige Produkte|Previous products|Produits précédents|Prodotti precedenti|Productos anteriores|前の製品|上一组产品
 Weitere Produkte|More products|Autres produits|Altri prodotti|Más productos|次の製品|更多产品
-Produktliste|Product list|Liste des produits|Elenco prodotti|Lista de productos|製品一覧|产品列表
 Forschung & Marke|Research & brand|Recherche et marque|Ricerca e marchio|Investigación y marca|研究とブランド|研究与品牌
 Alle Teile je Endprodukt|All parts per finished unit|Toutes les pièces par produit fini|Tutti i pezzi per prodotto finito|Todas las piezas por producto final|完成品1個分の全部品|每件成品所需的全部零件
 Zukauf & Eigenfertigung|Buy or make|Achat ou fabrication|Acquisto o produzione|Comprar o fabricar|購入と内製|外购与自产

@@ -355,7 +355,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .hire-incoming { display:grid; align-items:baseline; margin-top:5px; border-top:1px dashed #aa8558 }
 .hire-incoming > * { grid-area:1/1; min-width:0 }
 .hire-incoming .desk-fold,.window.hire [data-fold=spontaneous] { margin:0; border-top:0; padding:0 }
-.window.hire .desk-fold > summary { min-height:40px; padding-block:10px; overflow-wrap:anywhere }
+.window:is(.hire,.catalog) .desk-fold > summary { font-size:15px; min-height:40px; padding-block:10px; overflow-wrap:anywhere }
 .hire-incoming summary { margin-right:115px }
 #win-hire [data-action="routineDesk:staff"] {
   justify-self:end; position:relative; font-size:13px; padding:3px 7px; min-height:30px; border:1px solid #446980;
