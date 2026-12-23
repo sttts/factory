@@ -67,15 +67,15 @@ function growthTeam(s,crew) {
   return '<div class="line-crew">'+team+'</div>'+extra+group(link('Personaleinsatz','staffing'))
 }
 
-function growthDetails(s,goal,{machine,crew}) {
-  if(machine) return panelFold('team-new-line','Wer arbeitet hier?',growthTeam(s,crew))
+function growthDetails(s,goal,{machine,table,building,crew}) {
   const {line,need}=goal
-  if(!need||!line||line.issue) return ''
+  const team=machine?panelFold('team-new-line','Wer arbeitet hier?',growthTeam(s,crew)):''
+  if(!need||!line||line.issue||building||machine&&table) return team
   const quarter=operatingQuarter(s)
   const result=row('Operativer Cashflow · 3 Monate',quarter==null?'—':profitLabel(quarter))
-  const plan=button('Maschine auswählen','followGoal:parallel')
+  const plan=machine?'':button('Maschine auswählen','followGoal:parallel')
   return panelFold('funding-parallel','Was braucht die zweite Linie?',expansionExample(line)+growthBudget(s,line)+result+
-    fundingRows(s,goal)+group(plan,link('Kassenbuch','account'))+growthTeam(s,line.crew))
+    fundingRows(s,goal)+group(plan,link('Kassenbuch','account'))+(machine?'':growthTeam(s,line.crew)))+team
 }
 
 function lineGrowthAdvice(s,goal,card) {

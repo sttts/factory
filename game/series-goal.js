@@ -7,7 +7,11 @@ function expansionGoal(s,goal) {
     const phase=current.buildUntil>s.time?'build':current.done&&current.product!==s.product&&parallelProgress(s)===2?'ship':'sample'
     return {...goal,current,id:current.product,phase,score:goal.key==='expansion'?'':goal.score}
   }
-  const preview=expansionPreview(s)
+
+  // After installation, price only recipes the bench can actually serve. Saving still compares every option.
+  const drive=goal.key!=='expansion'&&benchConnection(s)?.machine
+  const recipes=drive&&lineProducts(s,drive).filter(id=>id!==s.product)
+  const preview=expansionPreview(s,recipes?.length?recipes:undefined)
   const line=preview.quote||preview.fallback
   const id=line?.product
   const score=goal.key==='expansion'?expansionScore(s,preview.quote):goal.score

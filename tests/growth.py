@@ -226,6 +226,19 @@ def play(browser, width, out):
     press(page.locator('#win-staffing .title [data-action=close]'))
     complete_build()
     snapshot('machine')
+
+    # A paid machine does not waive the reserve or the quarter check before buying the bench.
+    installed = js('serialize(state)')
+    js('state.money=70;updateUI(true)')
+    assert js("nextGuideGoal(state).need==='cash' && nextGuideGoal(state).line.type==='finish-metal'")
+    assert js('bankMark(nextGuideGoal(state).funding.required-state.money)') in guide.inner_text()
+    assert primary.get_attribute('data-action') != 'construct:bench'
+    assert guide.locator('[data-action="construct:bench"]').first.is_visible()
+    js('state.money=8000;state.history[0].operating=-50;updateUI(true)')
+    assert js("nextGuideGoal(state).need==='quarter'")
+    assert primary.get_attribute('data-action') == 'panel:account'
+    assert guide.locator('[data-action="construct:bench"]').first.is_visible()
+    js('save=>{state=deserialize(save);updateUI(true)}', installed)
     follow('construct:bench', '#project')
     assert js("building==='bench' && project.connection.machine.type==='finish-metal' && !state.lines.length")
     place(2, -3)

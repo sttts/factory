@@ -174,27 +174,26 @@ function launchAdvice(s,product,current,inspect) {
 }
 
 // The catalogue and the building tool are independent. Neither one reserves an example product.
-function linePlanningAdvice(s,{need,line}) {
-  const catalog=expansionCatalog()
-  const plan=button('Maschine auswählen','followGoal:parallel')
+function linePlanningAdvice(s,{need,line},browse=expansionCatalog()) {
   if(s.remodel) return {tip:'Der Umbau läuft. Sobald er fertig ist, kannst du die nächste Maschine bauen.',
     actions:[link('Produktion','production')]}
   if(line.issue) return expansionBlocker(s,line)
   if(need==='proof') return {tip:'Verdiene zuerst an zwei Aufträgen hintereinander.',
-    actions:[incomeStep(s,{mainOnly:true}).action,catalog]}
+    actions:[incomeStep(s,{mainOnly:true}).action,browse]}
   if(need==='quarter') {
     const quarter=operatingQuarter(s)
     const tip=quarter<0?'Dein Betrieb gibt noch mehr aus, als er einnimmt. Prüfe vor dem Bau das Kassenbuch.':
       expansionChecks.quarter[1]
-    return {tip,actions:[link('Kassenbuch','account'),catalog]}
+    return {tip,actions:[link('Kassenbuch','account'),browse]}
   }
-  if(need==='cash') return {tip:'Du kannst schon planen. Für den Bau fehlt noch Geld.',
-    actions:[incomeStep(s).action,catalog]}
-  if(need==='land') return {tip:'Für die offenen Stellen brauchst du mehr Platz.',actions:[link('Bauland','land'),catalog]}
+  if(need==='cash') return {tip:tr('Mit Rücklage fehlen für den Umbau noch {0}.').replace('{0}',bankMark(line.required-s.money)),
+    actions:[incomeStep(s).action,browse]}
+  if(need==='land') return {tip:'Für die offenen Stellen brauchst du mehr Platz.',actions:[link('Bauland','land'),browse]}
   if(need==='staff') return {tip:'Ein eigener Packtisch ist nötig. Fertigung, Transport und Verpackung können sich die Linien teilen.',
-    actions:[link('Personaleinsatz','staffing'),catalog]}
-  if(need) return {tip:expansionChecks[need][1],actions:[incomeStep(s).action,catalog]}
-  return {tip:'Im Produktkatalog siehst du, welche Maschine du für ein anderes Produkt brauchst.',actions:[catalog,plan]}
+    actions:[link('Personaleinsatz','staffing'),browse]}
+  if(need) return {tip:expansionChecks[need][1],actions:[incomeStep(s).action,browse]}
+  return {tip:'Im Produktkatalog siehst du, welche Maschine du für ein anderes Produkt brauchst.',
+    actions:[browse,button('Maschine auswählen','followGoal:parallel')]}
 }
 
 // Follow the machine that the standard packing table tool would connect, even before a line exists.
@@ -237,7 +236,7 @@ function parallelAdvice(s,goal,setup) {
   if(!table) {
     if(s.remodel) return expansionBlocker(s,{})
     const plan=button('Packtisch planen','construct:bench')
-    if(s.money<buildables.bench[1]) return {tip:'Du kannst schon planen. Für den Bau fehlt noch Geld.',actions:[incomeStep(s).action,plan]}
+    if(goal.need&&goal.line) return linePlanningAdvice(s,goal,plan)
     return {tip:'Die Maschine steht. Stelle einen eigenen Packtisch dazu. Beim Platzieren siehst du die Verbindung.',actions:[plan]}
   }
   if(!current) return {tip:'Maschine und Packtisch sind frei. Verbinde die beiden an der Maschine.',

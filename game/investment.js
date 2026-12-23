@@ -224,12 +224,12 @@ function expansionFloor(s,id) {
 }
 
 // A family shares one physical layout, but product assignments, inputs and sales are quoted separately.
-function expansionPreview(s) {
+function expansionPreview(s,options=expansionOptions(s)) {
   if(s.lines.length) return {quote:null,fallback:null}
   const plans=new Map()
   let quote=null,fallback=null
   const base=expansionBase(s)
-  for(const id of expansionOptions(s)) {
+  for(const id of options) {
     // Don't run the floor planner for a design which cannot possibly improve the current offer.
     if(quote&&bankAmount(base+expansionFloor(s,id))>=quote.required) continue
     const type=parallelTool(s,id)
