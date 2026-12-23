@@ -518,8 +518,13 @@
     <div class="title"><span id="supplierTitle">Lieferanten</span><button data-queue="close" aria-label="Schließen">×</button></div>
     <div class="deal-rows">
       <div class="material-picker">
-        <button id="supplyProduct" aria-haspopup="listbox" aria-expanded="false" aria-controls="supplyChoices"></button>
-        <div id="supplyChoices" hidden role="listbox" aria-labelledby="supplyProduct"></div>
+        <button id="supplyProduct" aria-expanded="false" aria-controls="supplyChoices"><strong></strong><span></span></button>
+        <div class="material-options">
+          <button data-material-page="-1" aria-label="Vorige Materialien">‹</button>
+          <div id="supplyChoices" role="listbox" aria-orientation="horizontal" aria-label="Material"></div>
+          <button data-material-page="1" aria-label="Weitere Materialien">›</button>
+        </div>
+        <div class="material-caption"><strong></strong><small></small></div>
       </div>
       <div id="supplyLocations">
         <div id="supplyBreakdown"></div>

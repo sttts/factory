@@ -95,81 +95,130 @@ function materialDetail(s,row) {
   return {header,dates}
 }
 
-// The list stays mounted while open. Quantities can tick without moving the next choice under the pointer.
+// Both presentations use the same material buttons. Refresh amounts without reordering a live choice.
+const materialsPerPage=5
 function refreshMaterialPicker(s,rows) {
   const picker=$('#supplyProduct'),list=$('#supplyChoices'),id=supplierMenu.product
   const byId=new Map(rows.map(row=>[row.stock.id,row]))
-  const inventory=key=>tr((byId.get(key)?.stock.qty??stockForecast(s,key).qty)+' auf Lager')
-  const name=tr(products[id].material),stock=inventory(id)
-  if(+picker.value!==id||!picker.firstChild||picker.lang!==language) {
-    picker.value=id
-    picker.lang=language
-    picker.innerHTML=sampleImage(id,true)+'<strong>'+name+'</strong><span></span>'
-  }
-  setLabel(picker.lastElementChild,stock)
-  picker.setAttribute('aria-label',tr('Einkauf')+' · '+name+' · '+stock)
-  if(list.hidden) return
   const ids=new Set([...byId.keys(),...purchaseProducts(s,id)])
   const options=new Map([...list.children].map(btn=>[+btn.value,btn]))
+  const caption=$('.material-caption')
+  let changed=options.size!==ids.size
+  setLabel(picker.firstElementChild,tr('{0} Materialien').replace('{0}',ids.size))
+  for(const [key,btn] of options) if(!ids.has(key)) btn.remove()
   for(const key of ids) {
-    const row=byId.get(key)
-    const btn=options.get(key)||document.createElement('button')
+    const row=byId.get(key),btn=options.get(key)||document.createElement('button')
     if(!btn.firstChild) {
+      changed=true
       btn.setAttribute('role','option')
-      btn.tabIndex=-1
       btn.value=key
-      btn.innerHTML=sampleImage(key,true)+'<strong></strong><span></span><small></small>'
+      btn.innerHTML=sampleImage(key,true)+'<strong></strong><span></span><small></small><data></data>'
       list.append(btn)
     }
-    btn.setAttribute('aria-selected',key===id)
-    btn.dataset.rank=row?.rank??3
-    setLabel(btn.querySelector('strong'),tr(products[key].material))
-    setLabel(btn.querySelector('span'),inventory(key))
-    setLabel(btn.lastElementChild,row?materialNote(s,row):'')
+    const selected=key===id
+    const name=tr(products[key].material),qty=row?.stock.qty??stockForecast(s,key).qty
+    const inventory=tr(qty+' auf Lager'),note=row?materialNote(s,row):''
+    const label=[name,inventory,note].filter(Boolean).join(' · '),rank=String(row?.rank??3)
+    if(btn.ariaSelected===String(selected)&&btn.ariaLabel===label&&btn.dataset.rank===rank) continue
+    btn.tabIndex=selected?0:-1
+    btn.ariaSelected=String(selected)
+    btn.ariaLabel=label
+    btn.dataset.rank=rank
+    setLabel(btn.querySelector('strong'),name)
+    setLabel(btn.querySelector('span'),inventory)
+    setLabel(btn.querySelector('small'),note)
+    setLabel(btn.lastElementChild,String(qty))
+    if(selected) {
+      caption.dataset.rank=rank
+      setLabel(caption.firstElementChild,name)
+      setLabel(caption.lastElementChild,note)
+    }
   }
+
+  // Follow an external selection from the business strip, never snap back during a swipe.
+  if(!changed&&picker.value===String(id)) return
+  picker.value=id
+  picker.hidden=ids.size===1
+  list.classList.toggle('named',ids.size<=2)
+  list.style.setProperty('--slots',Math.min(materialsPerPage,ids.size))
+  if(picker.hidden) toggleMaterials(false)
+  else revealMaterial()
+}
+
+function materialRange() {
+  const list=$('#supplyChoices'),count=list.childElementCount
+  const pages=count>materialsPerPage&&list.ariaOrientation==='horizontal'
+  const extent=Math.max(1,list.scrollWidth-list.clientWidth)
+  const first=pages?Math.round(list.scrollLeft/extent*(count-materialsPerPage)):0
+  setLabel($('#supplyProduct span'),pages?(first+1)+'–'+(first+materialsPerPage)+' / '+count:'')
+  list.previousElementSibling.disabled=first<=0
+  list.nextElementSibling.disabled=first+materialsPerPage>=count
+}
+
+// Reveal just the selected entry without moving the map or scrolling the supplier prices out of view.
+function revealMaterial() {
+  const list=$('#supplyChoices'),chosen=list.querySelector('[aria-selected=true]')
+  if(!chosen) return
+  const vertical=list.ariaOrientation==='vertical'
+  const hide=vertical||list.childElementCount<=materialsPerPage
+  list.previousElementSibling.hidden=hide
+  list.nextElementSibling.hidden=hide
+
+  // WebKit can snap back to the old column when the rows fold into a strip.
+  if(!vertical) {
+    list.style.scrollSnapType='none'
+    requestAnimationFrame(()=>list.style.removeProperty('scroll-snap-type'))
+  }
+  const pos=vertical?'scrollTop':'scrollLeft'
+  const offset=vertical?chosen.offsetTop:chosen.offsetLeft
+  const size=vertical?chosen.offsetHeight:chosen.offsetWidth
+  const room=vertical?list.clientHeight:list.clientWidth
+  list[pos]=Math.max(0,Math.min(offset,Math.max(list[pos],offset+size-room)))
+  materialRange()
 }
 
 function toggleMaterials(open,focus=false) {
   const list=$('#supplyChoices'),picker=$('#supplyProduct')
-  list.hidden=!open
   picker.setAttribute('aria-expanded',open)
-  list.replaceChildren()
-  if(!open) {
-    if(focus) picker.focus({preventScroll:true})
-    return
-  }
-  refreshMaterialPicker(state,supplierMenu.trigger.deal.materials)
-  const chosen=list.querySelector('[aria-selected=true]')
-  chosen.focus({preventScroll:true})
-  list.scrollTop=chosen.offsetTop-(list.clientHeight-chosen.offsetHeight)/2
+  list.ariaOrientation=open?'vertical':'horizontal'
+  revealMaterial()
+  if(focus) (open?list.querySelector('[aria-selected=true]'):picker).focus({preventScroll:true})
+}
+
+// Pick up current priorities when the player opens another material from the business strip.
+function resetMaterialPicker() {
+  $('#supplyChoices').replaceChildren()
+  toggleMaterials(false)
 }
 
 function installMaterialPicker() {
   const picker=$('#supplyProduct'),list=$('#supplyChoices')
-  picker.onclick=()=>toggleMaterials(list.hidden)
+  picker.onclick=()=>toggleMaterials(picker.getAttribute('aria-expanded')!=='true')
   picker.onkeydown=e=>{
     if(!['ArrowDown','ArrowUp'].includes(e.key)) return
     e.preventDefault()
-    toggleMaterials(true)
+    toggleMaterials(true,true)
   }
-  list.onclick=e=>{
-    const option=e.target.closest('button')
-    if(!option) return
-    supplierMenu.product=+option.value
-    toggleMaterials(false,true)
+  list.onscroll=materialRange
+  new ResizeObserver(materialRange).observe(list)
+  list.parentElement.onclick=e=>{
+    const btn=e.target.closest('button')
+    if(!btn) return
+    if(btn.dataset.materialPage) {
+      list.scrollBy({left:Number(btn.dataset.materialPage)*list.clientWidth,behavior:reducedDeals.matches?'instant':'smooth'})
+      return
+    }
+    supplierMenu.product=+btn.value
     refreshSuppliers(state)
+    if(list.ariaOrientation==='vertical') toggleMaterials(false,true)
   }
   list.onkeydown=e=>{
-    const selected=document.activeElement
+    const selected=e.target
     const next={ArrowDown:selected.nextElementSibling,ArrowUp:selected.previousElementSibling,
+      ArrowRight:selected.nextElementSibling,ArrowLeft:selected.previousElementSibling,
       Home:list.firstElementChild,End:list.lastElementChild}
     if(!Object.hasOwn(next,e.key)) return
     e.preventDefault()
     next[e.key]?.focus()
   }
-  const outside=e=>{
-    if(!list.hidden&&!list.parentElement.contains(e.target)) toggleMaterials(false)
-  }
-  supplierMenu.addEventListener('pointerdown',outside)
-  supplierMenu.addEventListener('focusin',outside)
 }
