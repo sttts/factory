@@ -444,42 +444,51 @@ def play(engine, width, height):
             openPanel('guide')
         }''')
         primary = guide.locator('.primary-action')
-        plan = guide.locator('.line-plan')
-        assert 'Noch zu verladen' not in guide.inner_text() and '48 ×' not in guide.inner_text()
-        assert primary.get_attribute('data-action') == 'followGoal:parallel'
-        assert guide.locator('.growth-lanes .line-blueprint').is_visible()
-        assert not guide.locator('.line-blueprint img').count()
-        assert js('state.guideTarget.product==null && expansionQuote(state).product===0 && state.job.product===1')
-        act(guide.locator('[data-fold=funding-parallel] > summary'))
-        assert all(t in plan.inner_text() for t in ('Blechdosen', 'Zusatzpresse', 'Packtisch', '230 M', '160 M', '70 M'))
-        assert plan.locator('.line-tools canvas').count() == 2
-        assert plan.locator('.line-crew img').count() == plan.locator('.line-crew .missing').count() == 3
-        assert plan.locator('.line-checks b').all_text_contents() == ['1 / 2', '0 / 3']
-        assert plan.locator('.line-mark.missing').all_text_contents() == [''] * 7
-        assert plan.locator('.line-checks i').evaluate_all(
-            "els=>els.map(e=>e.style.getPropertyValue('--progress'))") == ['50%', '0%']
-        progress = guide.locator('.growth-budget .funds-track i').evaluate('e=>parseFloat(e.style.width)')
-        assert abs(progress - js('100*state.money/expansionQuote(state).required')) < .01
-        assert js("goalHelp().includes('Fertigungslinie planen')")
-        assert not guide.locator('[data-action="followGoal:compare"]').count()
+        plan = guide.locator('.growth-lanes')
+        funding = guide.locator('[data-fold=funding-parallel]')
+        evidence = plan.locator('.growth-evidence')
         follow = f"followGoal:order-{js('state.job.lotId')}"
-        act(guide.locator(f'[data-action="{follow}"]'))
+        assert 'Noch zu verladen' not in guide.inner_text() and '48 ×' not in guide.inner_text()
+        assert primary.get_attribute('data-action') == follow
+        assert js("label=>goalHelp().includes(label)", primary.inner_text())
+        assert not guide.locator('[data-action="followGoal:compare"]').count()
+        assert js('state.guideTarget.product==null && expansionQuote(state).product===0 && state.job.product===1')
+        assert plan.locator('.rig .node.planned').count() == 3
+        assert not plan.locator('.rig img').count() and 'Blechdosen' not in plan.inner_text()
+        assert plan.locator('.rig canvas').count() == 2
+        assert evidence.locator('.pending').evaluate_all(
+            "els=>els.map(e=>e.style.getPropertyValue('--part'))") == ['50%', '0%']
+        assert '1 / 2' in evidence.inner_text()
+        act(funding.locator(':scope > summary'))
+        assert funding.locator('.line-crew [data-job]').count() == funding.locator('.line-crew .pending').count() == 3
+        progress = funding.locator('.growth-budget .funds-track i').evaluate('e=>parseFloat(e.style.width)')
+        assert abs(progress - js('100*state.money/expansionQuote(state).required')) < .01
+        before = js('serialize(state)')
+        act(primary)
         assert js("$('#win-order').expandedOrder===state.job")
         act(page.locator('#win-order .title [data-action=close]'))
-        assert plan.is_visible()
-        act(primary)
-        assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===0 && !state.lines.length")
-        act(page.locator('#planner [data-edit=discard]'))
-        assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
-        assert js("!floorPlan && state.money===83 && !state.lines.length && !state.remodel && state.guideTarget.key==='parallel'")
+        assert plan.is_visible() and funding.evaluate('e=>e.open')
 
-        # Both drawings open one complete plan. Viewing an application or posting a vacancy never signs a contract.
+        # Browse both pieces of equipment at the real price even when the company cannot afford them.
+        act(guide.locator('[data-action="followGoal:catalog"]'))
+        catalog = page.locator('#win-catalog')
+        act(catalog.locator('.catalog-matches [data-action="catalog:0"]'))
+        sheet = catalog.locator('.catalog-sheet').first
+        assert 'Blechdosen' in catalog.locator('.catalog-product').inner_text()
+        prices = sheet.inner_text().replace('\xa0', ' ')
+        assert all(t in prices for t in ('Zusatzpresse', 'Packtisch', '230 M', '160 M', '70 M'))
         for gear in ['press', 'bench']:
-            act(plan.locator(f'[data-tooling="{gear}"]'))
-            assert js("floorPlan.result.cost===230 && floorPlan.result.lines.length===1 && state.money===83")
-            act(page.locator('#planner [data-edit=discard]'))
-            assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
-        act(plan.locator('[data-job="0"]'))
+            act(sheet.locator(f'[data-action="construct:{gear}"]'))
+            assert js("building") == gear and js("floorPlan.result.empty && state.money===83")
+            assert not page.locator('[data-line-product], #project .plan-product').count()
+            act(page.locator('#planToggle'))
+            assert catalog.is_visible() and js("catalogId===0 && $('#win-catalog').catalog.extra")
+        act(catalog.locator('.title [data-action=close]'))
+        assert guide.is_visible() and funding.evaluate('e=>e.open')
+        assert js('serialize(state)') == before
+
+        # Viewing an application or posting a vacancy never signs a contract.
+        act(funding.locator('[data-job="0"]'))
         assert not js("state.jobAds?.includes('Fertigung')")
         assert not guide.locator('[data-action^="advertiseJob:"]').count()
         act(page.locator('#win-hire [data-action="advertiseJob:Fertigung"]'))
@@ -487,14 +496,14 @@ def play(engine, width, height):
         act(page.locator('#win-hire .title [data-action=close]'))
         js("state.applicants[0].job='Transport';updateUI(true)")
         serial = js('state.applicants[0].serial')
-        act(plan.locator('[data-job="2"]'))
+        act(funding.locator('[data-job="2"]'))
         assert js('state.applicants[0].serial') == serial
         act(page.locator('#win-hire [data-action="hire:0"]'))
         act(page.locator('#win-hire [data-action=close]'))
-        assert plan.locator('[data-job="2"] .present').is_visible()
-        assert plan.locator('[data-job="2"]').get_attribute('data-action') == f'staffFile:{serial}'
-        assert plan.locator('.line-crew .missing').count() == 2
-        act(plan.locator('[data-job="2"]'))
+        assert funding.locator('[data-job="2"] .passed').is_visible()
+        assert funding.locator('[data-job="2"]').get_attribute('data-action') == f'staffFile:{serial}'
+        assert funding.locator('.line-crew .pending').count() == 2
+        act(funding.locator('[data-job="2"]'))
         assert page.locator('#win-worker').is_visible() and js('state.workers[personIndex].serial') == serial
         page.locator('.goal-route.visible').wait_for(timeout=2500)
         assert page.locator('.goal-route').inner_text().endswith('Mitarbeiter')
@@ -538,17 +547,31 @@ def play(engine, width, height):
             if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
             updateUI(true)
         }''')
-        act(guide.locator('[data-fold=funding-parallel] > summary'))
-        assert plan.locator('.line-tools .missing').count() == 2
-        assert plan.locator('.line-tools small').all_text_contents() == ['Im Bau', 'Im Bau']
+        assert plan.locator('.rig [data-tooling] .pending').count() == 2
+        assert 'Im Bau' in plan.inner_text() and primary.get_attribute('data-action') == 'panel:staffing'
         for gear, label in [('bench', 'Packtisch'), ('finish-metal', 'Abkantbank → Nietbank')]:
             act(plan.locator(f'[data-tooling="{gear}"]'))
             assert js('selected.type') == gear and label in page.locator('#win-object .machine-head').inner_text()
             act(page.locator('#win-object [data-action=close]'))
             assert plan.is_visible()
         js("for(let i=0;i<1000&&state.lines[0].buildUntil;i++) tick(state);updateUI(true)")
-        assert plan.locator('.line-tools .present').all_text_contents() == ['✓', '✓']
-        assert plan.locator('[data-job="2"] .present').is_visible()
+        assert plan.locator('.rig [data-tooling] .passed').all_text_contents() == ['✓', '✓']
+        act(guide.locator('[data-fold=team-new-line] > summary'))
+        assert guide.locator('[data-job="2"] .passed').is_visible()
+        assert guide.locator('.line-crew .pending').count() == 2
+
+        # A second toolbox station still needs another compatible product before its team can be the next step.
+        assert primary.get_attribute('data-action') == 'followGoal:catalog'
+        js('''()=>{
+            const id=finishFamilies.metal.products.find(id=>id!==state.product && lineSupports(lineMachine(state,1),id))
+            grantTechnology(state,productTech(id))
+            updateUI(true)
+        }''')
+        assert primary.get_attribute('data-action') == 'panel:staffing', guide.inner_text()
+        act(primary)
+        assert page.locator('#win-staffing').is_visible()
+        act(page.locator('#win-staffing .title [data-action=close]'))
+        assert guide.locator('[data-fold=team-new-line]').evaluate('e=>e.open')
 
         # A paid partner on another line should point to this order and then to this invoice.
         js('''()=>{
@@ -596,16 +619,21 @@ def play(engine, width, height):
         assert guide.locator('.growth-evidence .missed').is_visible()
         act(guide.locator('[data-fold=funding-parallel] > summary'))
         assert 'Finanzierung gesichert' in guide.inner_text() and 'Ziel erreicht' not in guide.inner_text()
-        assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
-        assert plan.locator('.line-checks .present').all_text_contents() == ['✓']
-        assert plan.locator('.line-checks .missing').all_text_contents() == ['']
-        assert plan.locator('.line-checks .loss').is_visible()
+        assert 'mehr aus, als er einnimmt' in guide.inner_text()
+        assert evidence.locator('.passed').all_text_contents() == ['✓']
+        assert evidence.locator('.missed').all_text_contents() == ['✕']
+        assert funding.locator('.row .loss').is_visible()
+        before = js('serialize(state)')
+        act(primary)
+        assert page.locator('#win-account').is_visible()
+        act(page.locator('#win-account .title [data-action=close]'))
+        assert guide.is_visible() and funding.evaluate('e=>e.open') and js('serialize(state)') == before
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             text = guide.inner_text()
             assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), lang
             if lang != 'de':
-                assert all(n not in text for n in ('Finanzierung gesichert', 'mehr ausgegeben', 'In Planung')), text
+                assert all(n not in text for n in ('Finanzierung gesichert', 'mehr aus, als er einnimmt', 'In Planung')), text
         assert not errors, errors
         print(engine.name, width, 'chapter evidence, back, payment dates and seven languages passed', flush=True)
 

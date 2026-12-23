@@ -1,4 +1,4 @@
-"""Run a 200 M workshop, change its product and compare the second-line plan with the savings goal."""
+"""Run a 200 M workshop, change its product and compare the second-line equipment with the savings goal."""
 from pathlib import Path
 import sys
 from tempfile import gettempdir
@@ -218,7 +218,7 @@ def play(browser, touch):
             assert preview.locator('.guide-head').get_attribute('data-goal') == choice
             assert js('state.guideTarget') == previous
             if choice == 'parallel':
-                quote = preview.locator('.line-plan').text_content()
+                quote = preview.locator('.growth-lanes, .line-crew, .growth-budget').all_text_contents()
             click(f'#win-goalPreview [data-action="ambition:{choice}"]')
             assert js('state.ambition') == choice
             assert page.locator('.goal-card[aria-current]').get_attribute('data-goal') == choice
@@ -237,22 +237,32 @@ def play(browser, touch):
         click('#win-career .goal-card[aria-current] button:last-child')
         action = page.locator(primary).get_attribute('data-action')
         if choice == 'parallel':
-            kit = guide.locator('.line-plan')
-            assert quote == kit.text_content()
-            assert not guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
-            click('#win-guide [data-fold=funding-parallel] > summary')
-            before = js('[state.money, state.lines.length]')
-            building = js('!!state.remodel')
-            click('#win-guide .line-tools [data-tooling=bench]')
-            if building:
+            assert quote == guide.locator('.growth-lanes, .line-crew, .growth-budget').all_text_contents()
+            before = js('serialize(state)')
+            if js('!!state.remodel'):
                 # The tool cell is still being fitted on the late route. No competing plan may open.
-                assert js("!floorPlan && panels.lastElementChild.id==='win-production'")
-                click('#win-production .title [data-action=close]')
+                assert action == 'panel:staffing'
+                click(primary)
+                assert js("!floorPlan && panels.lastElementChild.id==='win-staffing'")
+                click('#win-staffing .title [data-action=close]')
+            elif js('!!benchConnection(state)'):
+                # The completed cell can be connected to the actual reserved toolbox order.
+                assert action == 'construct:bench'
+                click(primary)
+                assert js("project.connection.order===state.orderQueue[0] && building==='bench'")
+                assert 'Werkzeugkästen' in page.locator('#project .plan-product').inner_text()
+                click('#planToggle')
             else:
-                assert js("floorPlan.returnDesk.win.id==='win-guide'")
-                click('[data-edit=discard]')
-            assert kit.is_visible() and before == js('[state.money, state.lines.length]')
-            click('#win-guide [data-fold=funding-parallel] > summary')
+                # A cell occupied by the main job cannot be borrowed. Return to the same expanded estimate.
+                funding = guide.locator('[data-fold=funding-parallel]')
+                assert not funding.evaluate('e=>e.open')
+                click('#win-guide [data-fold=funding-parallel] > summary')
+                click('#win-guide [data-action="followGoal:parallel"]')
+                assert js("floorPlan.category==='machines' && floorPlan.returnDesk.win.id==='win-guide'")
+                click('#planToggle')
+                assert funding.evaluate('e=>e.open')
+                click('#win-guide [data-fold=funding-parallel] > summary')
+            assert guide.is_visible() and js('serialize(state)') == before
         assert page.locator(primary).get_attribute('data-action') == action
 
     def start(company, legacy=False):
@@ -800,13 +810,10 @@ def play(browser, touch):
         career('capital')
     career('parallel')
 
-    # When only funding is missing, the current order comes before the free construction preview.
+    # The current order comes before a free construction preview while proof or funding is still missing.
     need = js('nextGuideGoal(state).need')
-    review_cash = need == 'quarter' and js('operatingQuarter(state)<0')
-    if need == 'cash':
-        goal(next_goal, 'followGoal:order-' + str(js('state.job.lotId')))
-    else:
-        goal(next_goal, 'panel:account' if review_cash else 'followGoal:parallel')
+    assert need == ('cash' if touch else 'proof')
+    goal(next_goal, 'followGoal:order-' + str(js('state.job.lotId')))
     assert js("""(()=>{
         const q=expansionQuote(state),g=nextGuideGoal(state)
         return state.mainMargins.length===2 && q.minimum<0 && g.funding.required>state.money &&
@@ -815,25 +822,21 @@ def play(browser, touch):
     })()""")
     requirements = guide.locator('[data-fold=funding-parallel]')
     assert not requirements.evaluate('e=>e.open')
-    assert guide.locator('.growth-lanes .line-blueprint').is_visible()
-    assert 'Noch zu verladen' not in guide.inner_text()
-    if review_cash:
-        assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
+    assert guide.locator('.growth-lanes .rig .node.planned').count() == 3
+    assert 'Noch zu verladen' not in guide.inner_text() and 'Blechdosen' not in guide.inner_text()
     capture('paid')
     click('#win-guide [data-fold=funding-parallel] > summary')
-    assert guide.locator('.line-plan canvas').count() == 2
 
     # Tins are the live example on both routes, since the main line now makes toolboxes.
     assert js("state.product===1 && nextGuideGoal(state).id===0 && !('product' in state.guideTarget)")
     assert js("$('#guide').dataset.score==='1 / 2' && !careerDone(state,'parallel')")
-    assert guide.locator('.line-plan').get_attribute('data-product') == '0'
-    assert guide.locator('.line-plan [data-tooling=press]').is_visible()
-    assert guide.locator('.line-plan [data-tooling=bench]').is_visible()
+    assert 'Blechdosen' in requirements.inner_text() and 'Beispielrechnung' in requirements.inner_text()
+    assert guide.locator('.rig [data-sample=press]').is_visible()
+    assert guide.locator('.rig [data-sample=bench]').is_visible()
     assert guide.locator('.line-crew [data-job]').count() == 3
     assert 'Es fehlen' in requirements.inner_text()
-    quarter = guide.locator('.line-checks > div').last
-    assert quarter.locator('.loss' if js('operatingQuarter(state)<0') else '.gain').is_visible()
-    assert quarter.locator('.present' if js('operatingQuarter(state)>0') else '.missing').is_visible()
+    assert guide.locator('.growth-evidence > div').last.locator('.passed').is_visible()
+    assert requirements.locator('.row .gain').first.is_visible()
     assert guide.locator('.growth-budget .funds-track').is_visible()
     capture('paid-details')
     click('#win-guide [data-fold=budget-parallel] > summary')
@@ -842,36 +845,36 @@ def play(browser, touch):
     required = js('bankMark(expansionQuote(state).required)')
     assert required in details.text_content()
     click('#win-guide [data-fold=budget-parallel] > summary')
-    before = js('[state.money,state.lines.length,state.objects.length]')
-    # Check the companion action without losing the free preview or the open budget.
-    review = primary if review_cash or need == 'cash' else '#win-guide .primary-action + button'
-    action = page.locator(review).get_attribute('data-action')
-    target = '#win-account' if review_cash else '#win-order' if action.startswith('followGoal:order-') else '#win-product'
-    click(review)
-    assert page.locator(target).is_visible()
-    if need == 'cash':
-        assert js("$('#win-order').expandedOrder===state.job")
+    before = js('serialize(state)')
+
+    # Reviewing the signed order leaves the budget open, including when a phone stows its parent window.
+    click(primary)
+    assert page.locator('#win-order').is_visible() and js("$('#win-order').expandedOrder===state.job")
     if touch:
         assert guide.evaluate("e=>e.classList.contains('stowed')")
     else:
         assert guide.is_visible()
-    click(target + ' .title [data-action=close]')
+    click('#win-order .title [data-action=close]')
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
-    assert js('[state.money,state.lines.length,state.objects.length]') == before
+    assert js('serialize(state)') == before
 
-    # A product change is still a single line. Planning stays available even after a weak quarter.
-    click('#win-guide [data-action="followGoal:parallel"]')
-    assert js("""floorPlan.result.cost===expansionQuote(state).cost && floorPlan.result.lines.length===1 &&
-        floorPlan.result.added.some(o=>o.type==='bench') &&
-        floorPlan.result.added.some(o=>o.type===parallelTool(state,0))""")
-    assert js('[state.money,state.lines.length,state.objects.length]') == before
-    assert 'Blechdosen' in page.locator('#planner .line-project').inner_text()
-    click('#planner [data-fold=line-budget] > summary')
-    assert required in page.locator('#planner [data-fold=line-budget]').text_content()
+    # Compare both tools against the estimate, then try the normal press tool without ordering anything.
+    click('#win-guide [data-action="followGoal:catalog"]')
+    catalog = page.locator('#win-catalog')
+    assert js("catalogId===1 && $('#win-catalog').catalog.extra && $('#win-catalog').catalog.filter==='ready'")
+    click('#win-catalog .catalog-matches [data-action="catalog:0"]')
+    assert js("catalogId===0 && $('#win-catalog .catalog-sheet').innerText.includes(mark(expansionQuote(state).cost))")
+    assert catalog.locator('.catalog-flow [data-action="construct:bench"]').is_visible()
+    click('#win-catalog .catalog-flow [data-action="construct:press"]')
+    assert js("building==='press' && floorPlan.result.empty && project.positions.length===0")
+    assert not page.locator('[data-line-product], #project .plan-product').count()
+    assert js('serialize(state)') == before
     capture('parallel')
-    click('#planner [data-edit=discard]')
+    click('#planToggle')
+    assert catalog.is_visible() and js('catalogId===0')
+    click('#win-catalog .title [data-action=close]')
     assert guide.is_visible() and requirements.evaluate('e=>e.open')
-    assert js('[state.money,state.lines.length,state.objects.length]') == before
+    assert required in details.text_content() and js('serialize(state)') == before
     receipt = js('[state.lastBill.qty,state.lastBill.name,state.lastBill.income]')
     assert receipt[:2] == [qty, buyer]
     print(width, 'toolboxes, customer, receipt, next goal', receipt, next_goal, flush=True)

@@ -17,6 +17,12 @@ def play(browser, width, out):
     page.goto((Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri(), timeout=50000)
     found_company(page, company='Kleineisen & Co.')
     guide = page.locator('#win-guide')
+    catalog = page.locator('#win-catalog')
+    planner = page.locator('#planner')
+    palette = page.locator('#catalogue')
+    project = page.locator('#project')
+    primary = guide.locator('.primary-action').first
+
     titles = {}
 
     def press(control):
@@ -30,23 +36,26 @@ def play(browser, width, out):
             page.wait_for_timeout(350)
             guide.screenshot(path=out / f'chapter3-{key}-{width}.png')
 
-    def check(key, setup):
-        js("""()=>{
+    def start(founder, setup, panel):
+        js("""([founder,panel])=>{
             setSpeed(0)
             setHints('off')
             panels.replaceChildren()
-            const s=state=startShift(state.identity,1,112350)
+            const s=state=startShift(state.identity,founder,112350)
             arrangeWorkshop(s,0)
             careerFirst(s,'chapter1')
             careerFirst(s,'chapter2')
             s.deliveries=2
-            s.lastBill={name:'Z',product:1,qty:12}
+            s.lastBill={name:'Z',product:founder,qty:12}
             """ + setup + """
             chooseAmbition(s,'auto')
             updateUI(true)
-            openPanel('career')
-        }""")
+            openPanel(panel)
+        }""", [founder, panel])
         assert not errors, errors
+
+    def check(key, setup, founder=1):
+        start(founder, setup, 'career')
         career = page.locator('#win-career')
         assert career.locator('#chapter-2[aria-selected=true]').is_visible()
         assert career.locator('[role=tab][aria-disabled=true]').count() == 2
@@ -86,6 +95,70 @@ def play(browser, width, out):
         assert not errors, errors
         snapshot(key)
 
+    def follow(action, target):
+        assert primary.get_attribute('data-action') == action, guide.inner_text()
+        before = js('serialize(state)')
+        press(primary)
+        assert page.locator(target).first.is_visible() and js('serialize(state)') == before, action
+
+    def place(x, y):
+        # Centre the real map on the tile, then let its normal hit test and drafting rules handle the click.
+        point = js("""([x,y])=>{
+            focusPlan([x+.5,y+.5,0],1.45)
+            render(state)
+            const [u,v]=iso(x+.5,y+.5,0),b=world.getBoundingClientRect()
+            const pos=[b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+            if(document.elementFromPoint(...pos)!==world) throw Error('Obstructed floor tile '+pos)
+            return pos
+        }""", [x, y])
+        page.touchscreen.tap(*point) if touch else page.mouse.click(*point)
+
+    def order(cost):
+        assert js('floorPlan.result.cost') == cost
+        assert not planner.locator('[data-line-product], .line-project').count()
+        assert planner.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        cash = js('state.money')
+        press(planner.locator('[data-edit=order]'))
+        assert js('!!state.remodel && !floorPlan && state.money') == cash - cost
+
+    def complete_build():
+        js("""()=>{
+            for(let i=0;i<2400&&state.remodel;i++) tick(state,step/secondsPerDay,true)
+            updateUI(true)
+        }""")
+        assert js("!state.remodel && !careerDone(state,'parallel')")
+
+    def book_spot(product):
+        follow(f'followGoal:spot-{product}', f'#win-product [data-action="spot:{product}"]')
+        book = page.locator('#win-product')
+        offer = book.locator(f'[data-action="spot:{product}"]')
+        assert offer.evaluate('el=>el.getBoundingClientRect().bottom<=el.closest(".content").getBoundingClientRect().bottom+1')
+        press(offer)
+        assert js('state.job.product===0')
+        if book.is_visible():
+            press(book.locator('.title [data-action=close]'))
+
+    def first_pack(product):
+        assert js("""id=>{
+            const l=state.lines[0]
+            return l.product===id && l.remaining===24 && !l.done && !careerDone(state,'parallel')
+        }""", product)
+        assert js("""()=>{
+            const s=state=deserialize(serialize(state))
+            for(let i=0;i<22000&&!s.lines[0].done;i++) tick(s,step/secondsPerDay,true)
+            updateUI(true)
+            return s.lines[0].done===1 && careerDone(s,'parallel') && currentGoalKey(s)==='paidDuo'
+        }""")
+
+    def pick_next():
+        follow('followGoal:nextLot-1', '#win-object [data-action="lineProduct:2"]')
+        machine = page.locator('#win-object')
+        assert machine.locator('.lot-pulse').inner_text() == 'Nächstes Los'
+        press(machine.locator('[data-action="lineProduct:2"]'))
+        assert js('state.lines[0].nextProduct===2 && state.product===0')
+        press(machine.locator('.title [data-action=close]'))
+        assert 'Schmuckdosen' in guide.inner_text()
+
     check('expansion', 's.skills.push(9)')
     assert js("!('product' in state.guideTarget) && expansionQuote(state).product===9")
     press(guide.locator('[data-fold=funding-expansion] summary'))
@@ -93,82 +166,111 @@ def play(browser, width, out):
         const q=expansionQuote(state),el=$('#win-guide [data-fold=funding-expansion]')
         return el.textContent.includes(bankMark(q.required))&&el.textContent.includes(products[q.product].name)
     }""")
-    check('parallel', """
-        s.skills.push(9)
+    assert 'Beispielrechnung' in guide.inner_text() and 'Bau und Anlauf' in guide.inner_text()
+
+    # Each new production line starts with a profitable first quarter.
+    funded = """
+        grantTechnology(s,productTech(2))
         s.mainMargins=[12,10]
-        s.money=1100
         s.month=3
         s.time=MONTH*3
         s.history=[2,1,0].map(month=>({month,operating:10,profit:10}))
-        for(const job of lineJobs) {
-            Object.assign(s.applicants[0],{job,trait:0})
-            hire(s,0)
-        }
+        s.autoBuy=true
+        s.purchase=null
+        s.autoOrder=s.talks=false
+    """
+    check('parallel', funded + """
+        grantTechnology(s,productTech(1))
+        s.money=1300
+        refreshMarket(s)
         checkExpansion(s)
-    """)
+    """, founder=0)
     assert js("!('product' in state.guideTarget) && careerDone(state,'expansion')")
+    assert 'Schmuckdosen' not in guide.inner_text() and 'Werkzeugkästen' not in guide.inner_text()
+    assert guide.locator('.growth-lanes .rig .node').count() == 3
     before = js('serialize(state)')
-    press(guide.locator('.primary-action[data-action="followGoal:parallel"]'))
-    planner = page.locator('#planner')
-    selector = planner.locator('[data-line-product]')
-    assert selector.is_visible()
-    assert js("""floorPlan.lineBudget.product===expansionQuote(state).product &&
-        floorPlan.lineBudget.required===expansionQuote(state).required""")
-    start = int(selector.input_value())
-    other = 0 if start == 9 else 9
-    selector.select_option(str(other))
-    assert js(f"""floorPlan.lineBudget.product==={other} && floorPlan.result.lines[0].product==={other} &&
-        floorPlan.lineBudget.required===expansionBudget(state,{other}).required""")
-    press(planner.locator('[data-fold=line-budget] summary'))
-    assert js("$('#planner').textContent.includes(bankMark(floorPlan.lineBudget.required))")
-    assert planner.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    press(planner.locator('[data-edit=discard]'))
-    assert guide.is_visible() and js('serialize(state)') == before
 
-    # A player can make exactly the same decision without going through a lesson.
-    press(guide.locator('.title [data-action=close]'))
-    press(page.locator('#tools [data-tool=plan]'))
-    press(page.locator('#catalogue [data-category=machines]'))
-    press(page.locator('#catalogue [data-edit=line]'))
-    assert int(selector.input_value()) == start
-    selector.select_option(str(other))
-    press(planner.locator('[data-edit=order]'))
-    assert js(f"state.lines[0].product==={other} && !!state.remodel && state.job.product===1 && state.product===1")
+    # The catalogue compares equipment without choosing a product, reserving stock or charging the player.
+    follow('followGoal:catalog', '#win-catalog .catalog-matches [data-action="catalog:1"]')
+    assert js("""()=>{
+        const c=$('#win-catalog').catalog
+        return catalogId===state.product && c.extra && c.list && c.filter==='ready' && c.sector==='all'
+    }""")
+    assert catalog.locator('.content').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    for product, machine, total in [(2, 'press', 230), (1, 'finish-metal', 165)]:
+        if product == 1:
+            press(catalog.locator('[data-action=catalogList]'))
+        press(catalog.locator(f'.catalog-matches [data-action="catalog:{product}"]'))
+        assert js("$('#win-catalog').catalog.extra && catalogId") == product
+        assert f'{total} M' in catalog.locator('.catalog-sheet').first.inner_text().replace('\xa0', ' ')
+        assert js("id=>expansionBudget(state,id).cost", product) == total
+        press(catalog.locator(f'[data-action="construct:{machine}"]').first)
+        assert js('building') == machine and js('floorPlan.result.empty && !state.lines.length')
+        assert not page.locator('[data-line-product], #project .plan-product').count()
+        assert js('serialize(state)') == before
+        if product == 2:
+            press(page.locator('#planToggle'))
+            assert catalog.is_visible() and js('catalogId===2 && !floorPlan')
 
-    # Both presses can make tins. Start the regular business first if it would otherwise take the jewellery order.
+    # The cell can stand on its own. Only the later bench purchase creates a line.
+    place(1, -4)
+    assert js("count(worksite(),'finish-metal')===1 && !count(state,'finish-metal') && !state.lines.length")
+    assert js('serialize(state)') == before
+    order(95)
+    assert catalog.is_visible() and js('catalogId===1 && !state.lines.length')
+    press(catalog.locator('.title [data-action=close]'))
+    assert 'Im Bau' in guide.inner_text() and 'Form- und Schneidlinie' in guide.inner_text()
+    follow('panel:staffing', '#win-staffing')
+    press(page.locator('#win-staffing .title [data-action=close]'))
+    complete_build()
+    snapshot('machine')
+    follow('construct:bench', '#project')
+    assert js("building==='bench' && project.connection.machine.type==='finish-metal' && !state.lines.length")
+    place(2, -3)
+    assert not project.locator('.plan-product').count()
+    assert project.locator('.plan-team figure').count() == 3
+    press(project.locator('#orderPlan'))
+    assert js('worksite().lines[0].product===1 && !state.lines.length')
+    order(70)
+    assert js('state.lines[0].product===1 && state.job.product===0 && state.product===0')
+    complete_build()
+    assert guide.is_visible() and 'Werkzeugkästen' in guide.inner_text()
+    book_spot(1)
+    first_pack(1)
+
+    # The normal palette builds a press and bench together. The product is set at the machine afterwards.
     for idle in (True, False):
-        js("""idle=>{
-            panels.replaceChildren()
-            const s=state=startShift(state.identity,0,112350)
-            arrangeWorkshop(s,0)
-            grantTechnology(s,productTech(2))
-            s.autoBuy=true
-            s.autoOrder=s.talks=false
+        start(0, funded + ("s.job=null" if idle else "") + """
             s.money=8000
-            if(idle) s.job=null
-            s.purchase=null
-            s.lastBill={product:0}
-            s.deliveries=2
             s.stock[2]=60
-            s.month=3
-            s.time=90
-            s.mainMargins=[12,10]
-            s.history=[2,1,0].map(month=>({month,operating:10,profit:10}))
-            careerFirst(s,'chapter1')
-            careerFirst(s,'chapter2')
             refreshMarket(s)
             checkExpansion(s)
-            chooseAmbition(s,'auto')
-            updateUI(true)
-            openPanel('guide')
-        }""", idle)
-        press(guide.locator('[data-action="followGoal:parallel"]').first)
-        assert js('floorPlan.lineBudget.lot.spot && floorPlan.lineBudget.lot.product===2')
-        press(planner.locator('[data-edit=order]'))
-        js("""()=>{
-            for(let i=0;i<220&&state.remodel;i++) tick(state,.1,false)
-            updateUI(true)
-        }""")
+        """, 'guide')
+        assert js("expansionQuote(state).lot.spot && expansionQuote(state).lot.product===2")
+        before = js('serialize(state)')
+        press(guide.locator('[data-action="followGoal:parallel"]'))
+        tile = palette.locator('[data-plan=press]')
+        assert 'Schmuckdosen' in tile.locator('.makes').inner_text()
+        assert not palette.locator('[data-edit=line]').count()
+        assert js("floorPlan.category==='machines' && floorPlan.result.empty && !building")
+        press(page.locator('#planToggle'))
+        assert guide.is_visible() and js('serialize(state)') == before
+        press(guide.locator('.title [data-action=close]'))
+        press(page.locator('#tools [data-tool=plan]'))
+        press(palette.locator('[data-category=machines]'))
+        press(tile)
+        place(1, -4)
+        place(3, -3)
+        assert not project.locator('.plan-product').count()
+        press(project.locator('#orderPlan'))
+        assert js('worksite().lines[0].product===0 && !state.lines.length')
+        assert js('serialize(state)') == before
+        order(230)
+        complete_build()
+        press(page.locator('#guide'))
+        ready = js('serialize(state)')
+        pick_next()
+        assert js('!state.lines[0].remaining')
 
         # Manual purchasing must open on the raw material for the next order, even while the other line is busy.
         original = js('serialize(state)')
@@ -180,40 +282,48 @@ def play(browser, width, out):
             state.purchase=null
             updateUI(true)
         }""", needed)
-        primary = guide.locator('.primary-action').first
-        assert primary.get_attribute('data-action') == f'supplyFor:{needed}', guide.inner_text()
         material = js(f'products[{needed}].material')
         assert js(f'products[{needed}].name') in guide.inner_text() and material in guide.inner_text()
-        before = js('serialize(state)')
-        press(primary)
+        follow(f'supplyFor:{needed}', '#win-market')
         market = page.locator('#win-market')
-        assert market.is_visible() and js('marketIndex') == needed
+        assert js('marketIndex') == needed
         assert market.locator('.desk-focus strong').first.inner_text() == material
-        assert js('serialize(state)') == before
         press(market.locator('[data-action="buy:36"]'))
         assert js('state.purchase.product') == needed
         press(market.locator('.title [data-action=close]'))
         js('save=>{state=deserialize(save);updateUI(true)}', original)
-        for product in ([0, 2] if idle else [2]):
-            command = f'followGoal:spot-{product}'
-            primary = guide.locator('.primary-action').first
-            assert primary.get_attribute('data-action') == command, guide.inner_text()
-            before = js('serialize(state)')
-            press(primary)
-            book = page.locator('#win-product')
-            offer = book.locator(f'[data-action="spot:{product}"]')
-            assert offer.is_visible() and js('serialize(state)') == before
-            assert offer.evaluate('el=>el.getBoundingClientRect().bottom<=el.closest(".content").getBoundingClientRect().bottom+1')
-            press(offer)
-            assert js("state.job.product===0")
-            if book.is_visible():
-                press(book.locator('.title [data-action=close]'))
-        assert js("state.lines[0].product===2 && state.lines[0].remaining===24 && !careerDone(state,'parallel')")
-        assert js("""()=>{
-            const s=state=deserialize(serialize(state))
-            for(let i=0;i<20000&&!s.lines[0].done;i++) tick(s,step/secondsPerDay,true)
-            return s.lines[0].done===1 && careerDone(s,'parallel') && currentGoalKey(s)==='paidDuo'
-        }""")
+        if idle:
+            book_spot(0)
+
+        # Parts purchases remain a separate decision in the normal sourcing window.
+        js('state.network.buyParts=false;updateUI(true)')
+        follow('proposalParts:2', '#win-parts')
+        parts = page.locator('#win-parts')
+        assert 'Schmuckdosen' in parts.inner_text()
+        press(parts.locator('[data-action=buyParts]'))
+        assert js("state.network.buyParts && !state.lines[0].remaining")
+        press(parts.locator('.title [data-action=close]'))
+
+        book_spot(2)
+        first_pack(2)
+
+    # The automatic desk takes the first tin order on the newly built press. Switch only the next lot.
+    js("""saved=>{
+        const s=state=deserialize(saved)
+        s.autoOrder=true
+        s.contracts[0].declined=true
+        for(let i=0;i<120&&!s.lines[0].remaining;i++) tick(s,step/secondsPerDay,true)
+        updateUI(true)
+    }""", ready)
+    line = js('state.lines[0]')
+    assert line['remaining'] == 24 and line['product'] == 0 and line['source'] == 'auto', line
+    assert 'Laufendes Los' in guide.inner_text() and 'Schmuckdosen' not in guide.inner_text()
+    pick_next()
+    assert js('state.lines[0].lotId') == line['lotId']
+    assert js('state.lines[0].product===0 && state.lines[0].remaining===24')
+    assert 'Blechdosen' in guide.locator('.rig').inner_text()
+    assert 'Schmuckdosen' in guide.locator('.growth-evidence').inner_text()
+    follow('panel:order', '#win-order')
 
     check('paidDuo', """
         s.money=8000
@@ -239,7 +349,7 @@ def play(browser, width, out):
     assert js("nextGuideGoal(state).score==='1 / 2'")
     assert guide.locator('.growth-time').count() == 2
 
-    # Removing a productive line must offer a new plan within the unfinished pair lesson.
+    # The unfinished pair lesson reconnects a retired line using its existing equipment.
     js("""()=>{
         retireLine(state,state.lines[0].id)
         chooseAmbition(state,'auto')
@@ -247,8 +357,10 @@ def play(browser, width, out):
         refreshPanel($("#win-guide"))
     }""")
     assert js("lessonSatisfied(state,'parallel') && currentGoalKey(state)==='paidDuo'")
-    assert guide.locator('[data-step=paidDuo] .growth-lanes').is_visible()
-    assert guide.locator('[data-action="followGoal:parallel"]').first.is_visible()
+    assert guide.locator('[data-step=paidDuo] .rig').is_visible()
+    follow('followGoal:looseDrive', '#win-object [data-action=commission]')
+    press(page.locator('#win-object [data-action=commission]'))
+    assert js("state.lines.length===1 && state.lines[0].product===9")
     check('capital', """
         s.month=6
         s.time=MONTH*6
