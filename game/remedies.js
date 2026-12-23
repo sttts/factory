@@ -110,8 +110,14 @@ function packingGain(s,cause,extra,cart=cause.capacity.cart) {
   return Math.floor(Math.max(0,Math.min(limit,cart,pack+extra)-before))
 }
 
+// A conveyor speeds up unloading and wrapping together, up to the next constraint.
+function conveyorGain(s,capacity) {
+  if(conveyorRate(s)>1) return 0
+  const cart=mainCartRate(s,s.product,forecastLine(s,s.product),cartUnloadDays(s,{belt:conveyorBoost}))
+  return packingGain(s,{capacity},capacity.pack*(conveyorBoost-1),cart)
+}
+
 function packingProposal(s,cause,rows) {
-  const {pack}=cause.capacity
   const helpers=reservePackers(s)
   const installed=s.objects.filter(reliefTable).length
   const staffed=helpers.length>installed
@@ -125,9 +131,8 @@ function packingProposal(s,cause,rows) {
   const tech=devices.conveyor[2]
   rows.push({key:'bench',build:'bench',note:staffed?'Eine Aushilfe packt am eigenen Tisch.':'Eine freie Packkraft wird zusätzlich gebraucht.',
     blocked:installed>=2?'Beide Hilfsplätze sind eingerichtet.':'',gain:staffed?packingGain(s,cause,base*.55):0})
-  const cart=belt?0:mainCartRate(s,s.product,forecastLine(s,s.product),cartUnloadDays(s,{belt:conveyorBoost}))
   rows.push({key:'conveyor',build:'conveyor',note:'30 % schneller abladen und verpacken',
-    tech:!hasTech(s,tech)?tech:undefined,blocked:belt?'Bereits eingebaut':'',gain:belt?0:packingGain(s,cause,pack*(conveyorBoost-1),cart)})
+    tech:!hasTech(s,tech)?tech:undefined,blocked:belt?'Bereits eingebaut':'',gain:conveyorGain(s,cause.capacity)})
   if(vacant||!worker.blocked&&worker.key==='assign') return
   const upgrade=rows.filter(o=>o.gain>0&&o.build&&!o.blocked&&o.tech===undefined&&s.money>=buildables[o.build][1])
     .sort((a,b)=>b.gain-a.gain)[0]

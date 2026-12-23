@@ -682,7 +682,8 @@ function guideAction(s,command,arg,win) {
     const scroll=win?.querySelector('.content')?.scrollTop
     if(arg==='parallel') proposeParallel(s,s.guideTarget?.product)
     else {
-      const proposal=arg==='packingBelt'?outputInvestment(s):workshopRoutePlan(s)
+      const decision=outputDecision(s)
+      const proposal=arg==='packingBelt'?decision.next:decision.proposal
       if(!proposal?.plan||!preparePlan()) return true
       Object.assign(floorPlan,proposal.plan)
       reviewPlan()

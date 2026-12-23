@@ -113,6 +113,104 @@ test('only a funded upgrade of the limiting station can promise more units on th
   assert.deepEqual([...rows],Array(13).fill(true))
 })
 
+test('34 recent packs suppress optional purchases and hiring, while current stoppages still take priority',()=>{
+  const rows=run(supplied+`
+    grantTechnology(s,1)
+    s.time=40
+    s.month=1
+    s.workshopPacks=Array.from({length:34},(_,i)=>10+i*.8)
+    const results=[!!outputDecision(s).upgrade]
+
+    // Exactly 30 days ago does not count. Just inside the window the very same purchase is unnecessary.
+    s.workshopPacks[0]+=.001
+    const copy=deserialize(serialize(s))
+    for(const shop of [s,copy]) {
+      results.push(outputDecision(shop).onPace)
+      const tick=problemSecond(shop.time)
+      shop.problemHistory={tick,rows:[],scenes:[{start:tick-16,end:tick,id:'cart',product:0,cause:'busy',places:[]}]}
+      shop.workers.pop()
+      results.push(outputDecision(shop).onPace)
+      shop.cart.stopped=true
+      results.push(outputDecision(shop).root?.kind==='road')
+      shop.cart.stopped=false
+      shop.workshopPacks.shift()
+      results.push(outputDecision(shop).stage==='cart')
+    }
+    results
+  `)
+  assert.deepEqual([...rows],Array(9).fill(true))
+})
+
+test('matching full outputs and idle packers guide a second handler until the new team clears the constraint',()=>{
+  const rows=run(`
+    const rows=[]
+    for(const product of Object.keys(startingIndustries).map(Number)) for(const layout of [0,1,2]) {
+      const s=startShift(null,product,112350)
+      arrangeWorkshop(s,layout)
+      s.stock[product]=120
+      s.purchase=null
+      s.money=1000
+      const full=bufferLimit(s,'cart')
+      const pack={product,samples:[0,1]}
+      s.floorLog={at:problemSecond(s.time),count:2,machines:{},rates:{},staff:{},
+        buffers:{cart:{product,samples:[full,full]},pack}}
+      if(workshopLimit(s).stage) throw Error('A single sample is insufficient')
+      pack.samples[1]=0
+      const before=outputDecision(s)
+      Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:3,trait:0})
+      if(!hire(s,0)) throw Error('No second handler')
+      roster(s,mapOf(s))
+      rows.push([before.stage,lineDrivers(s).length,workshopLimit(s).stage])
+    }
+    rows
+  `)
+  assert.deepEqual(Array.from(rows,r=>[...r]),Array(12).fill(['cart',2,undefined]))
+})
+
+test('a stand-alone belt must improve the whole line and keep the reserve even after reopening the plan',()=>{
+  const rows=run(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    s.stock[1]=120
+    s.purchase=null
+    s.money=1000
+    Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:3,trait:0})
+    hire(s,0)
+    roster(s,mapOf(s))
+    s.job=signedOrder(s,s.job)
+    grantTechnology(s,9)
+    grantTechnology(s,productTech(startingIndustries[1].next))
+    s.time=12
+    s.travel=.7
+    const tick=problemSecond(s.time)
+    s.problemHistory={tick,rows:[],scenes:[{start:tick-16,end:tick,id:'cart',product:1,cause:'busy',places:[]}]}
+    const results=[!outputDecision(s).next]
+    for(const machine of [...s.presses,...s.presses]) {
+      const q=retrofitQuote(s,machine)
+      if(!orderRetrofit(s,q.token)) throw Error(q.status)
+      advanceRetrofits(s,q.seconds)
+    }
+    const before=serialize(s)
+    const belt=outputDecision(s).next
+    results.push(serialize(s)===before,belt.price===75,belt.gain===3,
+      belt.gain===conveyorGain(s,mainCapacity(s)),reviewRemodel(belt.plan).cost===belt.price)
+    s.money=investmentReserve(s)+belt.price-.01
+    results.push(!outputDecision(s).next)
+    s.money=bankAmount(s.money+.01)
+    results.push(!!outputDecision(s).next)
+    s.job.estimate.cost=s.job.estimate.income
+    results.push(!outputDecision(s).next)
+    s.job.estimate.cost-=100
+    s.workshopPacks=Array(34).fill(s.time)
+    results.push(outputDecision(s).onPace,!outputInvestment(s))
+    s.workshopPacks=[]
+    s.delivered=s.job.qty-1
+    results.push(!outputDecision(s).next)
+    results
+  `)
+  assert.deepEqual([...rows],Array(12).fill(true))
+})
+
 test('automatic feeding changes only the fitted machine and remains below the next stage in every founding shop',()=>{
   const results=run(`
     const rows=[]

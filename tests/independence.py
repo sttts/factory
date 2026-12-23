@@ -295,6 +295,11 @@ def play(browser, width, out):
     }""")
     assert 'Keine passende Bewerbung' in guide.inner_text() and 'Transport' in guide.inner_text()
     close(visit('hire'))
+
+    # A busy cart does not justify another wage when last month's packing rate is already sufficient.
+    js("state.workshopPacks=Array.from({length:34},(_,i)=>state.time-29+i*.8);updateUI(true)")
+    assert primary.get_attribute('data-action') == 'panel:production' and 'Tempo' in guide.inner_text()
+    assert not guide.locator('[data-action^="followGoal:recruit"]').count()
     js("""()=>{
         const s=state
         const n=workshopTarget
@@ -311,6 +316,8 @@ def play(browser, width, out):
         const s=state=startShift(state.identity,0,112350)
         arrangeWorkshop(s,0)
         s.money=1000
+        s.time=40
+        s.month=1
         s.stock[0]=120
         s.purchase=null
         grantTechnology(s,1)
@@ -337,6 +344,10 @@ def play(browser, width, out):
     estimate = js('outputEstimate(throughputUpgrade(state).q)')
     assert estimate in guide.inner_text() and '2,7' in estimate and '24 M' in guide.inner_text(), guide.inner_text()
     snapshot('doubleOutput', 'capacity')
+    js("state.workshopPacks=Array.from({length:34},(_,i)=>state.time-29+i*.8);updateUI(true)")
+    assert primary.get_attribute('data-action') == 'panel:production'
+    assert not guide.locator('[data-action^="inspectRetrofit:"]').count()
+    js("delete state.workshopPacks;updateUI(true)")
     station = visit('press1')
     assert station.locator('.retrofit-offer').is_visible()
     close(station)
@@ -427,6 +438,52 @@ def play(browser, width, out):
     press(planner.locator('[data-edit=discard]'))
     assert guide.is_visible() and js('serialize(state)') == before
 
+    # With two handlers the unloading time still limits this order. A third application is never the shortcut.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,1,112350)
+        arrangeWorkshop(s,0)
+        s.money=1000
+        s.stock[1]=120
+        s.purchase=null
+        Object.assign(s.applicants[0],{job:'Transport',ability:2,wage:3,trait:0})
+        if(!hire(s,0)) throw Error('recruitment')
+        roster(s,mapOf(s))
+        grantTechnology(s,9)
+        grantTechnology(s,productTech(startingIndustries[1].next))
+        s.job=signedOrder(s,s.job)
+        for(const m of [...s.presses,...s.presses]){
+            const q=retrofitQuote(s,m)
+            if(!orderRetrofit(s,q.token)) throw Error(q.status)
+            advanceRetrofits(s,q.seconds)
+        }
+        s.time=12
+        s.travel=.7
+        const tick=problemSecond(s.time)
+        s.problemHistory={tick,rows:[],scenes:[{start:tick-16,end:tick,id:'cart',product:1,cause:'busy',places:[]}]}
+        careerFirst(s,'chapter1')
+        chooseAmbition(s,'doubleOutput')
+        updateUI(true)
+        openPanel('guide')
+    }""")
+    assert primary.get_attribute('data-action') == 'followGoal:packingBelt', guide.inner_text()
+    assert '75 M' in guide.inner_text() and 'bis zu 3 Stück' in guide.inner_text()
+    check_investment('unloading', 'Das Förderband beschleunigt')
+    js("state.workers.at(-1).sick=5;updateUI(true)")
+    assert primary.get_attribute('data-action') == 'staffFor:Transport', guide.inner_text()
+    assert not guide.locator('[data-action^="showApplicant:"],[data-action^="followGoal:recruit"]').count()
+    close(visit('staffing'))
+    js("delete state.workers.at(-1).sick;updateUI(true)")
+    before = js('serialize(state)')
+    press(primary)
+    assert planner.is_visible() and js('floorPlan.result.cost===75 && serialize(state)') == before
+    cash = js('state.money')
+    press(planner.locator('[data-edit=order]'))
+    assert guide.is_visible() and js('bankAmount(state.money+75)') == cash
+    advance(js('state.time+20'))
+    assert js('conveyorRate(deserialize(serialize(state)))===conveyorBoost')
+    assert not guide.locator('[data-action="followGoal:packingBelt"]').count()
+
     # A real cart backlog opens an editable draft. A path sale must be visible before committing.
     for product in js('Object.keys(startingIndustries).map(Number)'):
         js("""([paved,product])=>{
@@ -450,6 +507,7 @@ def play(browser, width, out):
         assert shortcut.is_visible() and '4 → 2' in guide.inner_text(), guide.inner_text()
         assert ('Ein Wegstück wird verkauft.' in guide.inner_text()) == touch, guide.inner_text()
         snapshot('doubleOutput', f'shorter-route-{product}')
+        assert not guide.locator('[data-action^="showApplicant:"],[data-action^="followGoal:recruit"]').count()
         pickups = js('cartStops(state).length')
         if width == 360:
             page.set_viewport_size({'width': 320, 'height': 655})
