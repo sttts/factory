@@ -94,10 +94,11 @@ def play(engine, width, height):
             assert abs(card.bounding_box()['y'] - top) < 4, (key, top, card.bounding_box())
 
         # A later lesson is reachable through its chapter checklist without a global picker.
-        js("noteAchievement(state,'chapter2');chooseAmbition(state,'auto');updateUI(true)")
-        assert panel.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'series'
+        js("grantTechnology(state,productTech(1));noteAchievement(state,'chapter2');chooseAmbition(state,'auto');updateUI(true)")
+        assert panel.locator('.goal-card[aria-current]').get_attribute('data-goal') == 'expansion'
+        assert not panel.locator('[data-action="goalPreview:series"]').count()
         act(panel.locator('.chapter-checks [data-action="goalPreview:capital"]'))
-        assert js("state.guideTarget.key==='series' && !state.ambition")
+        assert js("state.guideTarget.key==='expansion' && state.guideTarget.product==null && !state.ambition")
         act(page.locator('#win-goalPreview [data-action="ambition:capital"]'))
         card = panel.locator('.goal-card[aria-current][data-goal=capital]')
         card.evaluate("e=>e.scrollIntoView({block:'center'})")
@@ -140,9 +141,10 @@ def play(engine, width, height):
         origin = guide.locator('.content').evaluate('e=>e.scrollTop')
         act(career_link)
         for how in ('goalBack', 'close', 'Escape'):
-            act(panel.locator('.chapter-checks [data-action="goalPreview:series"]'))
-            assert page.locator('#win-goalPreview .guide-head').get_attribute('data-goal') == 'series'
-            assert page.locator('#win-goalPreview [data-step=series]').is_visible()
+            act(panel.locator('.chapter-checks [data-action="goalPreview:expansion"]'))
+            assert page.locator('#win-goalPreview .guide-head').get_attribute('data-goal') == 'expansion'
+            assert page.locator('#win-goalPreview [data-step=expansion] .growth-budget').is_visible()
+            assert not page.locator('#win-goalPreview [data-line-product]').count()
             if how == 'Escape':
                 page.keyboard.press('Escape')
             else:
@@ -265,9 +267,13 @@ def play(engine, width, height):
             careerFirst(s,'doubleOutput',{qty:workshopTarget,since:0})
             checkChapters(s)
             refreshPanel(document.querySelector('#win-career'))
+
+            // The earlier cash injection funded expansion before research and installation consumed the reserve.
+            const funded=s.achievements.expansion
             return s.achievements.modernize.machine===machineKey(s.presses[0])&&
               s.achievements.chapter2.time===s.achievements.doubleOutput.time&&activeChapter(s)===2&&
-              s.guideTarget.key==='series' && !s.ambition
+              funded.time<s.achievements.chapter2.time&&funded.amount>=funded.required&&s.money<expansionQuote(s).required&&
+              s.guideTarget.key==='parallel'&&s.guideTarget.product==null&&!s.ambition
         }''')
 
         # The second certificate also has a readable story without unfolding the accounts.
@@ -442,8 +448,10 @@ def play(engine, width, height):
         assert 'Noch zu verladen' not in guide.inner_text() and '48 ×' not in guide.inner_text()
         assert primary.get_attribute('data-action') == 'followGoal:parallel'
         assert guide.locator('.growth-lanes .line-blueprint').is_visible()
+        assert not guide.locator('.line-blueprint img').count()
+        assert js('state.guideTarget.product==null && expansionQuote(state).product===0 && state.job.product===1')
         act(guide.locator('[data-fold=funding-parallel] > summary'))
-        assert all(t in plan.inner_text() for t in ('Abkantbank', 'Nietbank', 'Packtisch', '165 M', '95 M', '70 M'))
+        assert all(t in plan.inner_text() for t in ('Blechdosen', 'Zusatzpresse', 'Packtisch', '230 M', '160 M', '70 M'))
         assert plan.locator('.line-tools canvas').count() == 2
         assert plan.locator('.line-crew img').count() == plan.locator('.line-crew .missing').count() == 3
         assert plan.locator('.line-checks b').all_text_contents() == ['1 / 2', '0 / 3']
@@ -451,7 +459,7 @@ def play(engine, width, height):
         assert plan.locator('.line-checks i').evaluate_all(
             "els=>els.map(e=>e.style.getPropertyValue('--progress'))") == ['50%', '0%']
         progress = guide.locator('.growth-budget .funds-track i').evaluate('e=>parseFloat(e.style.width)')
-        assert abs(progress - js('100*state.money/parallelBudget(state).required')) < .01
+        assert abs(progress - js('100*state.money/expansionQuote(state).required')) < .01
         assert js("goalHelp().includes('Fertigungslinie planen')")
         assert not guide.locator('[data-action="followGoal:compare"]').count()
         follow = f"followGoal:order-{js('state.job.lotId')}"
@@ -460,15 +468,15 @@ def play(engine, width, height):
         act(page.locator('#win-order .title [data-action=close]'))
         assert plan.is_visible()
         act(primary)
-        assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===1 && !state.lines.length")
+        assert js("floorPlan.result.lines.length===1 && floorPlan.result.lines[0].product===0 && !state.lines.length")
         act(page.locator('#planner [data-edit=discard]'))
         assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
         assert js("!floorPlan && state.money===83 && !state.lines.length && !state.remodel && state.guideTarget.key==='parallel'")
 
         # Both drawings open one complete plan. Viewing an application or posting a vacancy never signs a contract.
-        for gear in ['finish-metal', 'bench']:
+        for gear in ['press', 'bench']:
             act(plan.locator(f'[data-tooling="{gear}"]'))
-            assert js("floorPlan.result.cost===165 && floorPlan.result.lines.length===1 && state.money===83")
+            assert js("floorPlan.result.cost===230 && floorPlan.result.lines.length===1 && state.money===83")
             act(page.locator('#planner [data-edit=discard]'))
             assert guide.is_visible() and guide.locator('[data-fold=funding-parallel]').evaluate('e=>e.open')
         act(plan.locator('[data-job="0"]'))
@@ -551,7 +559,8 @@ def play(engine, width, height):
             const machine=installBuilding(s,footprint('finish-metal',8,8,0))
             const table=installBuilding(s,footprint('bench',9,5,0))
             if(!commission(s,machine,table,1)) throw Error('missing second line')
-            s.lines[0].done=12
+            Object.assign(s.lines[0],{done:12,qty:12})
+            recordParallelPack(s,s.lines[0])
             const side={name:'Z',line:1,product:1,qty:12,amount:42,month:0,lineMargin:12}
             ensureLot(s,side,'manual')
             linkLots(s,side.lotId,s.job.lotId)
@@ -573,7 +582,8 @@ def play(engine, width, height):
             s.lastBill={name:'Z',product:s.product,qty:24,due:0}
             s.deliveries=2
             s.mainMargins=[12,13]
-            s.money=860
+            s.skills.push(1)
+            s.money=820
             s.month=3
             s.history=[0,1,2].map((n)=>({month:2-n,operating:n===0?-91.25:0}))
             chooseAmbition(s,'parallel')
@@ -582,6 +592,8 @@ def play(engine, width, height):
             openPanel('guide')
         }''')
         assert js("nextGuideGoal(state).need==='quarter' && state.money>nextGuideGoal(state).funding.required")
+        assert primary.get_attribute('data-action') == 'panel:account'
+        assert guide.locator('.growth-evidence .missed').is_visible()
         act(guide.locator('[data-fold=funding-parallel] > summary'))
         assert 'Finanzierung gesichert' in guide.inner_text() and 'Ziel erreicht' not in guide.inner_text()
         assert 'mehr ausgegeben als eingenommen' in guide.inner_text()
