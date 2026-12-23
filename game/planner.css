@@ -30,6 +30,10 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 .matrix button { flex-direction:column; min-width:0; justify-content:space-between; gap:2px; padding:2px!important }
 .matrix button span { line-height:1.04; font-size:11px; max-width:100%; overflow-wrap:anywhere; hyphens:auto }
 .matrix button small { font-size:10px; color:#743716 }
+#catalogue .matrix .makes { font-size:.88em; color:#075954; font-weight:bold; margin-top:3px; white-space:normal; hyphens:auto }
+#catalogue .matrix button:has(.makes) { background:linear-gradient(#fffdf4,#d6f1e8); border-color:#227062 }
+.matrix button:has(.makes) small { line-height:1.18 }
+.lot-pulse { outline:2px solid #b96808; outline-offset:1px; border-radius:4px; background:#ffdf8a; padding-inline:4px }
 .matrix canvas { width:66px; height:52px; max-width:100% }
 #planner { right:9px; width:min(287px,100% - 24px) }
 .plan-head { display:flex; gap:5px; justify-content:space-between; align-items:center; width:auto; margin:-7px -7px 5px; padding:3px 6px 3px 10px; border-bottom:2px solid }
@@ -39,14 +43,6 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 #planner .plan-head button { flex:none; width:var(--title-key); min-height:var(--title-key); height:var(--title-key); padding:0 }
 #planner .plan-head [data-edit=fold] { font:bold 17px/1 Arial }
 #planner p { margin:5px 0; font-size:14px }
-.line-project { margin:5px 0; padding:6px; border:1px solid #b78a50; border-radius:6px; background:#fff9e6; overflow-wrap:anywhere }
-.line-project>div:first-child,.line-project .row { display:flex; align-items:center; gap:6px; justify-content:space-between }
-.line-project img { width:38px; height:32px; object-fit:contain }
-.line-project select { flex:1; min-width:0; height:36px; border-radius:6px; border:2px solid; color:inherit; font:inherit; font-weight:bold; background:#fffcf1 }
-.line-project .row { margin:3px 0 }
-.line-project .row b { flex-shrink:0 }
-.line-project summary { color:#006557; cursor:pointer; padding:6px 0; font-weight:bold }
-.line-project .gain { color:#086448 }
 .plan-buttons,.plan-cost { display:flex; align-items:stretch; gap:4px; margin-top:5px; flex-wrap:wrap }
 .plan-buttons button,.plan-cost span { flex:auto }
 .plan-cost span { font-size:12px; text-align:center; border-radius:5px; background:#e9d8b8; padding:3px }

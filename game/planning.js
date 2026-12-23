@@ -83,8 +83,10 @@ function showLinePreview(box,q) {
       '<canvas aria-hidden="true" data-sample="'+type+'" data-age="'+(o?.age??s.month)+'"></canvas>'+
       '<figcaption>'+tr(label)+'</figcaption><strong>'+status+'</strong></figure>'
   }
-  const output=id===undefined?'':'<section class="plan-product">'+sampleImage(id,false)+'<section>'+lineLabel(s.lineSerial+1)+
-    (order?' · '+tr('Vorgemerkt'):'')+'<strong>'+(order?order.qty+' × ':'')+tr(products[id].name)+'</strong></section></section>'
+
+  // Only a reserved order has a known output. Otherwise the player chooses the next batch on the machine.
+  const output=order?'<section class="plan-product">'+sampleImage(id,false)+'<section>'+lineLabel(s.lineSerial+1)+
+    ' · '+tr('Vorgemerkt')+'<strong>'+order.qty+' × '+tr(products[id].name)+'</strong></section></section>':''
   const cart='<figure><canvas data-cart aria-hidden="true"></canvas><figcaption>'+tr('Teilewagen')+
     '</figcaption><strong>'+tr('Pro Transportkraft inklusive')+'</strong></figure>'
   box.innerHTML=output+'<section class="plan-tools">'+station(tool.type,press)+cart+station('bench',q.bench)+'</section>'+

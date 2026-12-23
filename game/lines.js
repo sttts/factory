@@ -932,7 +932,7 @@ function lineInfo(s,o) {
     stroke+
     row('Vor dem Packtisch',queueStock(s,'line-'+l.id)+' / '+bufferLimit(s,'line-'+l.id))+
     row(products[l.product].name,l.done+' gefertigt')+meter(press.health)+
-    maintenanceControls(s,l)+row('Nächstes Los',products[l.nextProduct??l.product].name)+
+    maintenanceControls(s,l)+row('<span class="lot-pulse">Nächstes Los</span>',products[l.nextProduct??l.product].name)+
     group(...lineProducts(s,press).map(i=>button(products[i].name,'lineProduct:'+i,i===(l.nextProduct??l.product))))+
     group(press.health<=0?'':button('Wartung · '+mark(SERVICE_COST),'lineMaintain',!!serviceIssue(s,l)),
       button(l.speed===1?'Beschleunigen':'Normaltempo','lineBoost'),button('Linie trennen','retire'))+

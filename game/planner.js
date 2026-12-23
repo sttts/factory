@@ -76,44 +76,19 @@ function proposeFinish(s,id) {
 
 // Open a reversible, connected machine and table. The construction desk owns confirmation.
 function proposeParallel(s,product=s.product) {
-  if(s.remodel||floorPlan&&(floorPlan.confirmExit||floorPlan.base!==s||project||!floorPlan.result.empty&&!canSwitchLine())) return
+  if(floorPlan||s.remodel) return
   const q=parallelPlan(s,product)
   if(q.issue&&q.issue!=='Zu wenig Geld') {
-    if(!floorPlan) beginConstruction('hall')
+    beginConstruction('hall')
     placementError=q.issue
     return updateUI(true)
   }
   if(!preparePlan()) return
   const machine=lineMachine(q.plan.draft,q.lines[0].id)
-  Object.assign(floorPlan,q.plan,{selection:machine,lineProposal:q.plan.draft})
+  Object.assign(floorPlan,q.plan,{selection:machine})
   reviewPlan()
   focusPlan(equipmentPoint(machine),1.35)
 }
-
-// Changing the recipe may replace both pieces of equipment. Preserve manual edits until undo.
-function canSwitchLine() {
-  return floorPlan.lineProposal===worksite()&&!building&&!floorPlan.target&&floorPlan.mode==='select'
-}
-
-function linePlanSummary(s,q) {
-  const {product,lot,minimum,issue,launch}=q
-  const options=canSwitchLine()?expansionOptions(s):[]
-  const select=options.length>1&&options.includes(product)?'<select data-line-product aria-label="'+tr('Produkt')+'">'+
-    options.map(id=>'<option value="'+id+'"'+(id===product?' selected':'')+'>'+tr(products[id].name)+'</option>').join('')+
-    '</select>':'<b>'+tr(products[product].name)+'</b>'
-  const result=minimum<0?tr('Es fehlen {0}').replace('{0}',tr(bankMark(-minimum))):tr('Rücklage gedeckt')
-  const warning=issue||q.wins<2&&'Planen ist kostenlos. Baue erst, wenn zwei Aufträge in Folge bezahlt sind und Gewinn bringen.'||
-    q.proof&&expansionChecks[q.proof][1]
-  return '<div class="line-project"><div>'+sampleImage(product,false)+select+'</div>'+
-    row(tr('Erstes Los')+' · '+tr(lot.qty+' Stück'),tr(bankMark(bankAmount(q.firstLot+q.other))))+
-    row(tr('Nach dem Start'),tr(bankMark(bankAmount(s.money-launch))))+
-    row(tr('Rücklage'),tr(bankMark(q.reserve)))+
-    (issue?'':'<strong class="'+(minimum<0?'plan-error':'gain')+'">'+result+'</strong>')+
-    (warning?'<p class="plan-error">'+tr(warning)+'</p>':'')+
-    panelFold('line-budget',tr('Kosten im Detail'),expansionCosts(s,q)+row('Geschätzter Gewinn',bankMark(q.profit))+
-      investmentPreview(s,floorPlan.result.added,floorPlan.result))+'</div>'
-}
-
 function proposeWork(edit,point) {
   if(!preparePlan()) return
   queueChange(edit)
@@ -207,10 +182,6 @@ function reviewPlan() {
   if(floorPlan.base!==state||!hasControl) floorPlan.result.issue='Vorschlag veraltet. Bitte erneut prüfen.'
   else if(lostProductionSkill(floorPlan)) floorPlan.result.issue='Forschung fehlt'
   if(floorPlan.remedy&&!floorPlan.result.issue) floorPlan.result.issue=remedyPlanIssue(floorPlan)
-  const q=floorPlan.result
-  const line=!state.lines.length&&q.lines?.length===1&&q.lines[0]
-  floorPlan.lineBudget=line&&(!q.issue||q.issue==='Zu wenig Geld')?
-    expansionBudget(state,line.product,{...q,plan:floorPlan}):null
   floorPlan.compare=null
   floorPlan.choices=null
   updateUI(true)
@@ -465,22 +436,12 @@ function installPlanner() {
     const action=e.target.closest('button')?.dataset.edit
     if(action) plannerAction(action)
   }
-  $('#planner').onchange=e=>{
-    if(!e.target.matches('[data-line-product]')||!canSwitchLine()) return
-    proposeParallel(state,Number(e.target.value))
-    const select=$('#planner [data-line-product]')
-    if(select) {
-      select.value=floorPlan.lineBudget.product
-      select.focus({preventScroll:true})
-    }
-  }
   $('#catalogue').onclick=e=>{
     const b=e.target.closest('button')
     if(!b) return
     const {edit,category,plan,prerequisite,tech}=b.dataset
     if(prerequisite) return visitFromPlan(prerequisite,tech)
     if(category) return showCategory(category,e.detail>0)
-    if(edit==='line') return proposeParallel(state,expansionProduct(state))
     if(edit==='palette'&&e.detail&&b.moved) return
     if(edit==='palette') floorPlan.catalogue=!floorPlan.catalogue
     else if(edit==='matrix') return showCategory('all',e.detail>0)
@@ -508,7 +469,7 @@ function showCategory(category,pointer) {
 }
 
 // A valid quote and a repair prompt are mutually exclusive in the planner.
-const planIntents={order:'accept',discard:'decline',cut:'danger',problem:'view',line:'view'}
+const planIntents={order:'accept',discard:'decline',cut:'danger',problem:'view'}
 function planControl(key,label,disabled=false,active=false) {
   const layer=Object.hasOwn(serviceLayers,key)
   const intent=layer?'filter':planIntents[key]
@@ -516,6 +477,16 @@ function planControl(key,label,disabled=false,active=false) {
   const cls=primary?'primary-action':active?'active':''
   return '<button data-edit="'+key+'"'+(cls?' class="'+cls+'"':'')+(intent?' data-intent="'+intent+'"':'')+
     (layer?' aria-pressed="'+active+'"':'')+(disabled?' disabled':'')+'>'+tr(label)+'</button>'
+}
+
+// Show only unlocked alternatives that a machine can actually run on its own line.
+function planOutputs(site,type) {
+  const options=lineProducts(site,{type})
+  const other=options.filter(id=>id!==site.product)
+  if(!other.length) return ''
+  const names=other.slice(0,2).map(id=>tr(products[id].name)).join(' · ')+(other.length>2?' +'+(other.length-2):'')
+  const label=options.includes(site.product)?tr('Auch {0}').replace('{0}',names):names
+  return '<small class="makes">'+label+'</small>'
 }
 
 // A locked design opens its research card. A red price still permits a trial or a trade-in.
@@ -527,17 +498,14 @@ function planTile(site,type,budget) {
   const warning=cost>budget?'<small class="plan-error">! '+tr('Zu wenig Geld')+'</small>':''
   const need=locked?'<small>'+tr('Forschung')+' · '+tr(techniques[tech][0])+'</small>':''
   const link=locked?' data-prerequisite="lab" data-tech="'+tech+'" data-intent="view"':''
+  const outputs=floorPlan.category==='machines'?planOutputs(site,type):''
   return '<button data-plan="'+type+'" data-map="'+type+'"'+link+'><canvas aria-hidden="true"></canvas><span>'+
-    tr(name)+'</span><small>'+price+'</small>'+need+warning+'</button>'
+    tr(name)+'</span><small>'+price+'</small>'+need+warning+outputs+'</button>'
 }
 function planShortcuts(site,category) {
   const inspect=id=>'<button data-prerequisite="'+id+'" data-intent="view">'+tr(titles[id])+'</button>'
   const actions=[]
-  if(category==='machines') {
-    if(floorPlan.result.empty&&!site.lines.length&&expansionOptions(state).length)
-      actions.push(planControl('line','Fertigungslinie planen'))
-    actions.push(inspect('catalog'),inspect('lab'))
-  }
+  if(category==='machines') actions.push(inspect('catalog'),inspect('lab'))
   if(category==='safe') actions.push(inspect('safety'))
   if(category==='utilities') actions.push(inspect('exhaust'),inspect('water'))
   if(category==='cargo') actions.push(inspect('production'),inspect('rail'),inspect('water'))
@@ -553,7 +521,7 @@ function planCatalogue(site) {
   const {catalogue:visible,category,result}=floorPlan
   const budget=state.money-result.cost
   box.classList.toggle('folded',!visible)
-  const key=[visible,language,category,budget,result.empty,!!site.rail,hasDock(site),camera.height<460].join('/')
+  const key=[visible,language,category,budget,!!site.rail,hasDock(site),camera.height<460].join('/')
 
   // Time and research are frozen for one draft, but may have changed since the previous one.
   if(floorPlan.catalogueKey!==key) {
@@ -589,8 +557,6 @@ function planBoard() {
   const html=planContents()
   if(panel.lastHTML!==html) {
     panel.innerHTML=html
-    const breakdown=panel.querySelector('[data-fold=line-budget]')
-    if(breakdown) translateTree(breakdown)
     const head=panel.querySelector('.plan-head')
     if(head) addHintButton(head)
     panel.lastHTML=html
@@ -630,12 +596,11 @@ function planContents() {
   const discard=planControl('discard','Verwerfen')
   const actions='<div class="plan-actions">'+test+discard+order+'</div>'
   const suggestion=floorPlan.deviceSite?planControl('proposed','Platz vorschlagen'):''
-  const launch=!compare&&floorPlan.lineBudget?linePlanSummary(state,floorPlan.lineBudget):''
   return title+suggestion+(compact?'<p>'+tr(tip)+'</p>':(
-    purpose+'<div class="plan-cost">'+totals+'</div>'+launch+'<p>'+details+prompt+'</p>'+
+    purpose+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(!compare&&!launch&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+forecast+work+actions))
+    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+forecast+work+actions))
 }
 
 // The same fixed timestep as the live game keeps trolley handoffs and break times comparable.
