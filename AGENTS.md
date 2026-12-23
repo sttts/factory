@@ -2,6 +2,13 @@
 
 - Write all project documentation in English.
 
+# Git across sessions
+
+- Give each parallel feature one owning session and a separate worktree based on current `main`. Coordinate overlapping edits before changing shared files.
+- For substantial changes, give an independent reviewer the worktree path, commit and test evidence. The reviewer checks the change read-only. The owner fixes findings and requests another review until the reviewer explicitly approves.
+- The owner performs the requested local merge into `main`. If integration changes the reviewed behaviour, repeat the review. Test the merged result before removing the clean, fully merged worktree.
+- For each user-authorized push, designate one session to push, handle CI failures and verify the deployed revision on Pages.
+
 # Strengthen core mechanics and reduce special cases
 
 - Build features from a few basic actions players can combine and reuse throughout the game. If an action is missing a capability, extend it at the source so every use benefits.
@@ -34,7 +41,8 @@
 
 # Dialogs and buttons in Factory
 
-- For UI changes, show a screenshot of the current game beside a clickable prototype of the same situation. Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
+- For UI changes, capture the existing windows in the packaged game before editing them. Show each original screenshot beside a clickable prototype for the same situation and screen size. Include desktop and touch layouts.
+- Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
 - The button colour communicates intent. Use light blue for navigation and map focus, cream for ordinary actions, yellow for the recommended next step, green for agreement or purchase, light red for declining or cancelling and dark red for risky or destructive actions. Filters use rounded, visibly pressed switches. Use the existing symbols and text so colour is never the only cue.
 - A heavy rim identifies the primary action. Keep its intent colour on navigation and confirmation buttons. Give equally valid alternatives equal emphasis. Classify actions by stable command IDs in `game/dialog-actions.js` before translating their labels.
 - Window lifetime follows the task. Only an explicit close or back action, or a successful decision that completes a one-off prompt, may dismiss it. Never infer dismissal from colour or emphasis. A failed action leaves its context intact. A choice inside a persistent window updates the affected section while the window stays open.
