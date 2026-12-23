@@ -139,6 +139,21 @@ def play(engine, width, height):
             assert guide.is_visible()
         assert js('state.money') == original
 
+        # The local sales switch also controls what the delegated sales office can offer.
+        js("appointExecutive(state,1,'sales',1);setMandate(state,1,'sales',2);updateUI(true)")
+        sales = guide.locator('.workshop-picture .row').filter(has_text='Überschüsse verkaufen')
+        assert 'Vertrieb' in sales.inner_text()
+        click('visitSales:1')
+        click('wholesale', plant)
+        click('close', plant)
+        assert not js('plantAt(state,1).wholesale')
+        assert 'Aus' in sales.inner_text() and 'Vertrieb' not in sales.inner_text()
+        assert 'Der automatische Verkauf ist aus.' in guide.inner_text()
+        click('visitSales:1')
+        click('wholesale', plant)
+        click('close', plant)
+        assert 'Vertrieb' in sales.inner_text() and 'Der automatische Verkauf ist aus.' not in guide.inner_text()
+
         # A real load qualifies only at the consuming station. Both lessons use the very same lot.
         truck = """
             const p=plantAt(s,1)

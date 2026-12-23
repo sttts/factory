@@ -121,7 +121,7 @@ function siteSaleStatus(s,p,site) {
   const supplier=site.product===undefined
   const sales=supervision(s,p.id,'sales')
   const owner=siteManager(p)||'Eigenregie'
-  const mode=sales?'Vertrieb':p.wholesale?'Ein':'Aus'
+  const mode=!p.wholesale?'Aus':sales?'Vertrieb':'Ein'
   const retain=supplier&&!sales&&!p.director&&p.wholesale?
     row('Mindestbestand',Math.max(site.lot,routeReserve(s,p.id,site.material))+' Stück'):''
   return row('Werksleitung',owner)+row(supplier?'Überschüsse verkaufen':'Monatsverkauf',mode)+retain
@@ -158,7 +158,7 @@ function siteShipment(s,key) {
   const body=status+routeView+'<div class="site-steps">'+captions+'</div>'+evidence
   if(!chain&&!route) {
     const advice=!p.open?'Das Werk ruht. Prüfe den Betrieb vor dem Verkauf.':
-      !p.wholesale&&!supervision(s,p.id,'sales')?'Der automatische Verkauf ist aus. Verkaufe neue Ware beim Betriebsbesuch.':
+      !p.wholesale?'Der automatische Verkauf ist aus. Verkaufe neue Ware beim Betriebsbesuch.':
       'Für das Ziel zählt erst der Verkauf neuer Ware. Übernommene Bestände zählen nicht.'
     return sitePicture(key,body+siteSaleStatus(s,p,source))+
       group(p.open?siteSalesLink(from):button('Werk ansehen','visit:'+from),directorLink(from))+
