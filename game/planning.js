@@ -2,9 +2,13 @@
 
 // Connector tools share one reversible draft. A click changes a pin, never the company balance.
 let project=null
-function beginProject(type) {
+function beginProject(type,equipment) {
   project=Object.hasOwn(projectPairs,type)?{type,positions:[]}:null
-  if(type==='bench') project.connection=benchConnection(worksite())
+  if(type!=='bench') return
+  project.connection=benchConnection(worksite(),equipment)
+
+  // Only a press can be placed with its table. A missing specialist leaves the table free for later.
+  if(equipment&&equipment.type!==projectPairs.bench&&!project.connection) project=null
 }
 function projectPins() {
   return project.connection?1:2

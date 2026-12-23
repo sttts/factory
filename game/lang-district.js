@@ -290,7 +290,7 @@ Linie {0} ist fertig. Abholung am Seitentor.|Line {0} is done. Pickup at the sid
 Linie {0} hat {1} Stück ausgeliefert. 20 % Abzug wegen Verspätung.|Line {0} shipped {1} units. Late delivery cost us 20%.|La ligne {0} a livré {1} pièces. Retenue de 20 % pour retard.|La linea {0} ha spedito {1} pezzi. Penale del 20% per il ritardo.|La línea {0} entregó {1} unidades. Penalización del 20 % por retraso.|第{0}ラインから{1}個出荷。納期遅れで20%減額されました。|{0} 号线已交付 {1} 件。因延误扣款 20%。
 Linie {0} hat {1} Stück ausgeliefert.|Line {0} shipped {1} units.|La ligne {0} a livré {1} pièces.|La linea {0} ha spedito {1} pezzi.|La línea {0} entregó {1} unidades.|第{0}ラインから{1}個出荷しました。|{0} 号线已交付 {1} 件。
 Mit freiem Packtisch verbinden|Link to a free packing table|Relier à une table libre|Collega a un banco libero|Conectar a una mesa libre|空いている梱包台に接続|连接空闲包装台
-Ordne die zusätzliche Presse diesem Packtisch zu.|Assign the extra press to this packing table.|Affecte la presse supplémentaire à cette table d’emballage.|Assegna la pressa aggiuntiva a questo banco d’imballaggio.|Asigna la prensa adicional a esta mesa de embalaje.|追加のプレス機をこの梱包台に割り当てます。|将新增冲床分配给这张包装台。
+Öffne die Maschine und verbinde sie mit dem freien Packtisch.|Open the machine and link it to the free packing table.|Ouvre la machine et relie-la à la table d’emballage libre.|Apri la macchina e collegala al banco di imballaggio libero.|Abre la máquina y conéctala a la mesa de embalaje libre.|機械の画面を開き、空いている梱包台に接続してください。|打开机器界面，将机器连接到空闲的包装台。
 Besetzung|Staffing|Effectif|Addetti|Dotación|配置人数|配备人数
 Vor dem Packtisch|Waiting for packing|Avant l’emballage|In attesa d’imballaggio|Antes del embalaje|梱包待ち|等待包装
 {0} gefertigt|{0} made|{0} fabriqués|{0} prodotti|{0} fabricados|{0}個製造済み|已生产 {0} 件

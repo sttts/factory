@@ -612,7 +612,8 @@ function act(win,action) {
       const suggest=!floorPlan&&(devices[arg]||arg==='gen')&&win.querySelector('.upgrades')
       const anchor=suggest&&(inspectedMachine(s,win)||win.objectTarget||s.fittings[1])
       const desk=!floorPlan&&win?{win,scroll:win.querySelector('.content').scrollTop}:null
-      beginConstruction(arg)
+      const equipment=arg==='bench'&&win.catalog?.extra?parallelEquipment(s,catalogId):undefined
+      beginConstruction(arg,equipment)
       if(desk&&floorPlan) floorPlan.returnDesk=desk
       if(anchor&&building===arg&&!project) floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
     } else startPlanner()

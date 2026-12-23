@@ -31,12 +31,12 @@ function portraitSource(key,draw) {
 function tileUnderPointer() {
   return unproject(...screenToMap(pointer.x,pointer.y)).map(Math.floor)
 }
-function beginConstruction(type) {
+function beginConstruction(type,equipment) {
   if(!preparePlan()) return
   floorPlan.layer=sourceLayer(type)
   if(!inDistrictView(6,5,0)||toolView.parent?.key==='fleet') showSite(0)
   if(type==='duct') type='fan'
-  beginProject(type)
+  beginProject(type,equipment)
   building=type
   if(type==='buffer') rackTarget=paceSetter(state)
 }

@@ -922,7 +922,7 @@ function lineInfo(s,o) {
   if(!l) {
     if(availableForLine(s,o)) return button('Mit freiem Packtisch verbinden','commission',!s.objects.some(looseTable))
     if(reliefTable(o)) return row('Packtisch',reliefOperator(s,o)?.worker.name||'Unbesetzt')
-    return o.type==='bench'?paragraph('Ordne die zusätzliche Presse diesem Packtisch zu.'):''
+    return o.type==='bench'?paragraph('Öffne die Maschine und verbinde sie mit dem freien Packtisch.'):''
   }
   const press=lineMachine(s,l.id)
   const tools=cellTooling(l.product)

@@ -91,7 +91,7 @@ function readyForLine(s,o) {
 }
 
 // An unassigned order can run on the new line. Never take the only drive promised to the main crew.
-function benchConnection(s) {
+function benchConnection(s,equipment) {
   const reserved=new Set()
   if(s.job&&!usesFoundingLine(s,s.job.product)) reserved.add(installedFinish(s,s.job.product))
   for(const order of s.orderQueue) {
@@ -99,7 +99,10 @@ function benchConnection(s) {
     if(order.routeLine===0||order.internal||order.legacyFinish||productionRecipe(order.product).delivery!=='truck')
       reserved.add(installedFinish(s,order.product))
   }
-  const free=s.objects.filter(o=>!reserved.has(o)&&readyForLine(s,o))
+
+  // Match the catalogue's machine in the draft by asset ID, even after a move. The palette considers all machines.
+  const candidates=equipment?s.objects.filter(o=>o.assetId&&o.assetId===equipment.machine?.assetId):s.objects
+  const free=candidates.filter(o=>!reserved.has(o)&&readyForLine(s,o))
   if(!free.length) return
 
   // Match actual demand first, even if an idle generic press was bought earlier.
