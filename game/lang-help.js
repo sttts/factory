@@ -5,6 +5,8 @@ registerLocale(`
 {0} für {1} Aufträge|{0} for {1} orders|{0} pour {1} commandes|{0} per {1} ordini|{0} para {1} pedidos|受注{1}件に{0}|{1} 份订单需要 {0}
 {0} verfügbar|{0} available|{0} disponibles|{0} disponibili|{0} disponibles|使用可能 {0}|可用 {0}
 {0} Materialien|{0} materials|{0} matières|{0} materiali|{0} materiales|材料 {0} 種|{0} 种原料
+Vorige Materialien|Previous materials|Matières précédentes|Materiali precedenti|Materiales anteriores|前の材料|上一组原料
+Weitere Materialien|More materials|Matières suivantes|Altri materiali|Más materiales|次の材料|下一组原料
 1 Tag fehlt|1 day short|Manque 1 jour|Manca 1 giorno|Falta 1 día|1日不足|缺 1 天
 {0} Tage fehlen|{0} days short|Manque {0} jours|Mancano {0} giorni|Faltan {0} días|{0}日不足|缺 {0} 天
 Bis {0} bestellen|Order by {0}|Commander avant le {0}|Ordinare entro il {0}|Pedir antes del {0}|{0}までに発注|{0}前订购

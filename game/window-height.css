@@ -1,7 +1,6 @@
 /* Retain the original width and let each report use a single vertical reading area. */
 .reading-window > .content { min-height:0; flex:auto; overflow-y:auto; overscroll-behavior:contain }
 #supplierMenu .deal-rows { flex:auto }
-#supplierMenu.reading-large .deal-rows { max-height:none }
 
 #win-lost.paper .title button[data-action=readingSize],
 .reading-window .title button[data-action=readingSize] {

@@ -432,22 +432,51 @@ def check_materials(page, touch):
         assert js('supplierMenu.product===3')
         picker.click()
         page.keyboard.press('Escape')
-        assert menu.is_visible() and choices.is_hidden() and picker.evaluate('p=>document.activeElement===p')
+        assert menu.is_visible() and picker.evaluate('p=>document.activeElement===p && p.ariaExpanded==="false"')
+        assert choices.get_attribute('aria-orientation') == 'horizontal' and choices.locator('small').first.is_hidden()
 
-    # The dropdown also exposes lower priorities and spare materials, without a destination product.
+    # Both views expose the same stock. Only the open rows include every material's status.
     for lang in ('fr', 'es', 'it', 'en', 'ja', 'zh', 'de'):
-        js(f"setLanguage('{lang}');updateUI(true)")
-        picker.tap() if touch else picker.click()
+        js(f"languageChoice='{lang}';updateLanguage()")
+        assert menu.locator('[data-material-page]:visible').count() == 0
+        assert menu.locator('[data-material-page="1"]').get_attribute('aria-label') == js("tr('Weitere Materialien')")
+        assert choices.locator('data:visible').all_inner_texts() == ['18', '12', '0', '42', '0']
+        press(picker, touch=touch)
+        assert choices.get_attribute('aria-orientation') == 'vertical'
         assert choices.locator('[role=option] img').count() == 5
         assert choices.evaluate('l=>l.scrollWidth<=l.clientWidth+1')
         assert choices.locator('button').evaluate_all("bs=>bs.map(b=>+b.value)") == [1, 9, 2, 0, 3]
         assert choices.locator('[aria-selected=true]').count() == 1
         if lang == 'de':
             assert 'Blechdosen' not in choices.inner_text() and 'Weißblech' in choices.inner_text()
-        fourth = choices.locator('[value="0"]')
-        fourth.tap() if touch else fourth.click()
-        assert choices.is_hidden() and js('supplierMenu.product===0')
+        press(choices.locator('[value="0"]'), touch=touch)
+        assert picker.get_attribute('aria-expanded') == 'false' and js('supplierMenu.product===0')
+        assert choices.get_attribute('aria-orientation') == 'horizontal'
+        assert choices.locator('[aria-selected=true] img').is_visible() and choices.locator('small').first.is_hidden()
         assert menu.locator('.stock-stop b').all_inner_texts() == ['0', '42', '0']
+
+    # Paging must not select or order anything, even when the supply priority changes mid-scroll.
+    js('state.skills.push(10,16,19);updateUI(true)')
+    back = menu.locator('[data-material-page="-1"]')
+    forward = menu.locator('[data-material-page="1"]')
+    assert back.is_disabled() and picker.locator('span').inner_text() == '1–5 / 8'
+    press(forward, touch=touch)
+    page.wait_for_function("""()=>{
+        const list=$('#supplyChoices')
+        return list.scrollLeft+list.clientWidth>=list.scrollWidth-1 && list.nextElementSibling.disabled
+    }""")
+    js('state.stock[9]=80;updateUI(true)')
+    assert forward.is_disabled() and picker.locator('span').inner_text() == '4–8 / 8'
+    assert js('supplierMenu.product===0') and choices.locator('[value="9"] data').inner_text() == '80'
+    press(choices.locator('button').last, touch=touch)
+    assert js('supplierMenu.product===19')
+    press(picker, touch=touch)
+    assert back.is_hidden() and forward.is_hidden() and choices.locator('[value="1"] small').is_visible()
+    assert choices.locator('[value="19"][aria-selected=true]').is_visible()
+    press(choices.locator('button').first, touch=touch)
+    assert js('supplierMenu.product===1') and back.is_disabled()
+    assert choices.evaluate('l=>Math.abs(l.scrollLeft)<1')
+    js('state.stock[9]=12;state.skills=[0,1,2,3,9];updateUI(true)')
     assert js('[state.money,state.purchase.product,state.purchase.qty,state.product]') == [balance, 1, 24, 1]
 
     # Only the normal confirmation buys the selected raw material, never the active product by accident.
@@ -476,7 +505,6 @@ def check_reserve(page, touch):
         s.guidance={...newGuidance(),level:3}
         s.accounts=[{month:1,name:'Kaufhaus Soll & Haben',amount:185,product:0}]
         s.materials[0]=1.32
-        s.skills.push(1)
         checkSupplies(s)
         updateUI(true)
     }""")
@@ -493,7 +521,10 @@ def check_reserve(page, touch):
     assert 'Automatik an' in menu.inner_text() and 'manuell bestellen' in menu.inner_text()
     assert all(t in before.replace('\u00a0', ' ') for t in ('Kasse 31 M', '1 Blech 2 M', '185 M', 'Rücklage 33 M'))
     assert note.locator('b').inner_text() == '4\u00a0M'
-    click(menu.locator('#supplyProduct'))
+    assert menu.locator('#supplyProduct').is_hidden() and menu.locator('#supplyChoices strong').inner_text() == 'Weißblech'
+    js('state.skills.push(1);updateUI(true)')
+    assert menu.locator('#supplyChoices strong:visible').all_inner_texts() == ['Weißblech', 'Stahlblech']
+    assert menu.locator('#supplyChoices span:visible').count() == 2
     click(menu.locator('#supplyChoices [value="1"]'))
     assert note.count() == 0
     click(menu.locator('#supplyProduct'))
