@@ -675,7 +675,8 @@ def play(engine):
         assert js("floorPlan.selection.type==='duct' && Math.abs(camera.u-joint(floorPlan.selection)[0])<1")
         capture('duct-draft')
         page.locator('[data-edit=order]').click()
-        assert js('state.money') == balance - 6 and 'Im Bau' in duct.inner_text()
+        assert js('[state.money,state.ledger[0].amount]') == [round(balance - 6, 2), -6]
+        assert 'Im Bau' in duct.inner_text()
         assert js("!!problems(state).Umweltamt")
         js("""()=>{
             enterGame(deserialize(serialize(state)),null,0)
