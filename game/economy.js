@@ -310,7 +310,7 @@ function scheduleDelivery(s,dock,order) {
 
 // The supplier carries blanks and parts on the same truck. Parts are billed only when used.
 function deliveryCargo(p) {
-  const cargo=p.parts?.map(({type,qty})=>qty+' × '+departments[type][3])||[]
+  const cargo=p.parts?.map(({type,qty})=>qty+' × '+recipeInputName(p.product,type))||[]
   if(p.qty||!cargo.length) cargo.unshift(p.qty+' × '+products[p.product].material)
   return cargo.join(' · ')
 }
@@ -363,7 +363,10 @@ function bundleComponents(s,p) {
 
 function orderComponents(s,id,terms) {
   const automatic=terms===undefined
-  if(s.purchase||s.receipt?.parts||automatic&&!s.stock[id]) return false
+  if(s.purchase||s.receipt?.parts) return false
+
+  // A prepared set or an internal lot can replace the blanks, even when staged at another line.
+  if(automatic&&!s.stock[id]&&(!rawSlots[id]||!stockForecast(s,id).qty)) return false
   const quote=componentQuote(s,id)
   if(!quote||!automatic&&terms!==quote.terms) return false
   if(automatic&&quote.parts.every(({type})=>suppliedParts(s,type)>refillAt)) return false

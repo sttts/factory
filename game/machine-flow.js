@@ -118,7 +118,7 @@ function machineFlow(s,target,overview=false) {
         if(!byType.has(key)||!stocked&&s.network.buyParts) {
           const mode=stocked?'Lager':!s.network.buyParts?'Fehlt':pendingPart(s,key)?'Unterwegs':
             unloadingPart(s,key)?'Wird entladen':'Zukauf'
-          source(key,mode,departments[key][3])
+          source(key,mode,recipeInputName(product,key))
         }
       }
     }

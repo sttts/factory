@@ -75,3 +75,39 @@ test('one truck carries the signed sets, with stock and raw substitutes counted 
   `)
   assert.deepEqual([...result],[12,4,6,12,true,48,true,true])
 })
+
+// Paper held as rolls or as an internal lot replaces raw printing paper, but books still need covers.
+for(const side of [false,true]) test('order covers with paper substitutes on the '+(side?'side':'main')+' line',()=>{
+  const results=model(`
+    const results=[]
+    for(const kit of [false,true]) {
+      let s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.skills.push(25,26)
+      s.money=8000
+      s.job=s.purchase=null
+      s.lastReceipt=0
+      s.autoBuy=s.autoOrder=s.talks=false
+      if(${side}) hireLineCrew(s)
+      const q=${side}?parallelPlan(s,26):finishPlan(s,26)
+      if(q.issue||!orderRemodel(s,q.plan)) throw Error(q.issue||'commission')
+      for(let i=0;i<500&&s.remodel;i++) tick(s,.1,false)
+      selectOrder(s,{...marketLot(s,26),qty:12,routeLine:${side}?s.lines[0].id:0})
+      tick(s,.1,false)
+      results.push(!s.purchase)
+
+      // Restore just the paper and let the normal buyer procure exactly one set of covers.
+      if(kit) s.components={25:12}
+      else s.network.parts.pulp=12
+      s=deserialize(serialize(s))
+      for(let i=0;i<50&&!s.purchase;i++) tick(s,.1,false)
+      results.push(s.purchase?.automatic===true,s.purchase?.qty===0,pendingPart(s,'stamp')===12,
+        !pendingPart(s,'pulp'),s.purchase&&deliveryCargo(s.purchase)==='12 × Buchdeckel')
+      s=deserialize(serialize(s))
+      for(let i=0;i<1350&&!s.deliveries;i++) tick(s,.1,false)
+      results.push(s.deliveries===1,!s.stock[26],!s.network.parts.pulp,!stores(s,25),!suppliedParts(s,'stamp'),!s.purchase)
+    }
+    results
+  `)
+  assert.ok(results.every(Boolean),JSON.stringify(results))
+})

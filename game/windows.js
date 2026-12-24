@@ -278,7 +278,7 @@ function componentControls(s,id) {
   const state=rows.map(({type,needed})=>{
     const arriving=pendingPart(s,type),ramp=unloadingPart(s,type),qty=suppliedParts(s,type)
     const status=arriving?'Unterwegs':ramp?'Wird entladen':qty?'Vorrat':needed?'Fehlmenge':'Vorrat'
-    return row(departments[type][3],tr(status)+' · '+(arriving||ramp||qty||needed))
+    return row(recipeInputName(id,type),tr(status)+' · '+(arriving||ramp||qty||needed))
   }).join('')
   const modes=settingSwitch('buyParts',s.network.buyParts)
   if(!rows.length) return modes
@@ -290,7 +290,7 @@ function componentPurchasePanel(s,id) {
   if(!rows.length) return ''
   const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
   const details=rows.map(({type,needed})=>{
-    const title=departments[type][3],qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
+    const title=recipeInputName(id,type),qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
     const amount=quote?.parts.find(p=>p.type===type)?.qty
     return row('<strong>'+title+'</strong>',unitMark(purchasePrice(s,id,type))+' / '+tr('Stück'))+
       row('Vorrat',qty+(ramp?' · '+tr('Wird entladen')+' +'+ramp:''))+

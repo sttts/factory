@@ -138,7 +138,7 @@ function stationFlow(s,d,win) {
   // The raw material has its own bar. Show other components at their actual feed point.
   if(node.supplies) for(const n of from) {
     const key=n.machine?.type
-    if(departments[key]) n.note=departments[key][3]+' · '+readyQty(inputLoad(s,dest,key))
+    if(departments[key]) n.note=recipeInputName(product,key)+' · '+readyQty(inputLoad(s,dest,key))
   }
   for(const {key,mode,label} of node.supplies||[]) {
     const local=from.find(n=>n.machine?.type===key)

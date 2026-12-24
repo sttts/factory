@@ -146,7 +146,7 @@ function researchPath(s,goal) {
   return {steps,next}
 }
 
-// Parts move from one department to the next. With outsourcing enabled a missing part is bought at the press.
+// Parts come from the upstream department or the supplier's consignment stock.
 const departments={
   stamp:['Stanzerei',95,0,'Gehäuse',.08],
   join:['Schweißerei',145,1,'Schweißrahmen',.12,'stamp'],
@@ -204,7 +204,7 @@ function processReady(s,p,needsStock,id=s.product,to) {
   const absent=missingParts(s,id,to).find(type=>!s.network.buyParts||!suppliedParts(s,type))
   if(!absent&&s.money>=cost) return true
   p.state=!absent?'Zulieferer wartet auf Geld':s.network.buyParts&&unloadingPart(s,absent)?'Material einlagern':
-    s.network.buyParts&&pendingPart(s,absent)?'Wartet auf Lieferung':'Fehlt · '+departments[absent][3]
+    s.network.buyParts&&pendingPart(s,absent)?'Wartet auf Lieferung':'Fehlt · '+recipeInputName(id,absent)
   return false
 }
 

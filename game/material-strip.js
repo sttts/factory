@@ -5,7 +5,7 @@ function materialKey(row) {
   return row.part??row.stock.id
 }
 function materialName(row) {
-  return tr(row.part?departments[row.part][3]:products[row.stock.id].material)
+  return tr(recipeInputName(row.stock.id,row.part||'blank'))
 }
 function materialId(value) {
   return Object.hasOwn(departments,value)?value:+value
