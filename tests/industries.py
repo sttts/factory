@@ -23,7 +23,12 @@ def order_inputs(page, product):
     js = page.evaluate
     js('panels.replaceChildren();updateUI(true)')
     assert js('!state.autoBuy && !state.purchase && state.job.qty===24')
-    page.locator('[data-deal=purchase]').click()
+
+    # A click in the middle of a multi-material tile can open a component instead of the raw stock.
+    tile = page.locator('[data-deal=purchase]')
+    raw = tile.locator(f'[data-material="{product}"]') if tile.locator('.material-strip').count() else tile
+    raw.click()
+    assert js('supplierMenu.product') == product
     lot = page.locator('#purchaseLots button.primary-action')
     assert lot.is_visible(), js('[state.product, state.money, supplyAdvice(state,state.product).plan]')
     lot.click()
