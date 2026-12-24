@@ -675,6 +675,9 @@ def check_application_mail(page, touch=False):
         setSpeed(0)
         setHints('off')
         const s=state=startShift(state.identity)
+
+        // Receive the opening truck before the month jump so its notice can't move the digest off the pointer.
+        while(s.purchase&&s.time<MONTH-1) tick(s,step/secondsPerDay)
         s.applicants=[]
         advertiseJob(s,'Transport')
         advertiseJob(s,'Verpackung')
@@ -684,6 +687,7 @@ def check_application_mail(page, touch=False):
         const w=s.applicants.at(-1)
         return [w.serial,w.name]
     }""")
+    assert js('!state.purchase')
     assert replies.count() == 2 and digest.count() == 1
     assert replies.locator('.clear-notice:visible').count() == 2
     assert digest.locator('.clear-notice:visible').count() == 1
@@ -743,9 +747,11 @@ def check_application_mail(page, touch=False):
 
     # Releasing pause while hovering must leave the digest held until the pointer moves away.
     digest.locator('button.notice-link').hover()
+    assert digest.evaluate("card=>card.matches(':hover')")
     js('setSpeed(1);updateUI(true)')
     page.clock.fast_forward(61000)
     assert digest.count() == 1 and remaining(digest) == (100, '1:00')
+    assert digest.evaluate("card=>card.matches(':hover')")
     digest.locator('.notice-link').click()
     assert win.locator('[data-fold=spontaneous][open] .letter:focus').count() == 1
     page.mouse.move(2, 2)
