@@ -80,6 +80,82 @@ def play(engine, width, height):
         click(f'lot:{lot}')
         assert page.locator('#win-land').is_visible() and js('state.money') == original
 
+        land = page.locator('#win-land')
+        click('close', land)
+        assert guide.is_visible()
+
+        # Only missing shares have to be bought. An unavailable route cannot select an unrelated plan.
+        start('secondSite', 'tradeShares(s,linkedPlant(s).p,20);s.skills=[]')
+        assert guide.locator('[data-action="sitePlan:build"]').is_disabled()
+        stake = guide.locator('[data-step=secondSite] .row').filter(has_text='Beteiligung · sofort')
+        assert '20 % → 51 %' in stake.inner_text()
+        assert not guide.locator('[data-step=secondSite] > p').count()
+        assert js('sitePlans(state).buy.price===stakeValue(sitePlans(state).buy.p,31)')
+
+        # Opening Land commits no product. Even a purchased plot can still change its intended output.
+        start('secondSite', 's.skills.push(9)')
+        inspect('build')
+        assert js('sitePlans(state).build.site.product===undefined')
+        click('lot:105')
+        click('buyLot:105', land)
+        assert not land.locator('[data-action^="buildBranch:"]').count()
+        click('lotProduct:0', land)
+        assert land.locator('[data-action="buildBranch:0"]').is_visible()
+        click('lotProduct:9', land)
+        assert not js("state.network.land[105].plan")
+        click('buildBranch:9', land)
+        assert js("state.network.land[105].plan.product===9")
+        click('close', land)
+        inspect('building')
+        assert not guide.locator('.site-plans').count()
+        assert 'Schnittholz' in guide.locator('[data-step=secondSite]').inner_text()
+
+        # A known recipe is not a request for supplies. Both actions open the owned plant.
+        start('siteDelivery', """
+            s.job=null
+            s.purchase=null
+            tradeShares(s,plantAt(s,1),51)
+        """)
+        plant = page.locator('#win-plant')
+        assert not guide.locator('[data-action="supplyRoute:1"]').count()
+        assert 'Kunde' in guide.locator('.site-road').inner_text()
+        inspect('sales')
+        original = js('state.money')
+        click('visitSales:1')
+        assert js('[siteIndex,state.money]') == [1, original]
+        in_view = '''b=>{
+            const r=b.getBoundingClientRect(), c=b.closest('.content').getBoundingClientRect()
+            return r.top>=c.top-1 && r.bottom<=c.bottom+1 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }'''
+        assert plant.locator('[data-action=wholesale]').evaluate(in_view)
+        click('close', plant)
+        for choice in ('on','off'):
+            click('visitDirector:1')
+            action = 'managePlant:' + choice
+            assert js('[siteIndex,state.money]') == [1, original]
+            control = plant.locator('[data-action="' + action + '"]')
+            assert control.evaluate(in_view)
+            click(action, plant)
+            assert js('!!plantAt(state,1).director') == (choice == 'on')
+            click('close', plant)
+            assert guide.is_visible()
+        assert js('state.money') == original
+
+        # The local sales switch also controls what the delegated sales office can offer.
+        js("appointExecutive(state,1,'sales',1);setMandate(state,1,'sales',2);updateUI(true)")
+        sales = guide.locator('.workshop-picture .row').filter(has_text='Überschüsse verkaufen')
+        assert 'Vertrieb' in sales.inner_text()
+        click('visitSales:1')
+        click('wholesale', plant)
+        click('close', plant)
+        assert not js('plantAt(state,1).wholesale')
+        assert 'Aus' in sales.inner_text() and 'Vertrieb' not in sales.inner_text()
+        assert 'Der automatische Verkauf ist aus.' in guide.inner_text()
+        click('visitSales:1')
+        click('wholesale', plant)
+        click('close', plant)
+        assert 'Vertrieb' in sales.inner_text() and 'Der automatische Verkauf ist aus.' not in guide.inner_text()
+
         # A real load qualifies only at the consuming station. Both lessons use the very same lot.
         truck = """
             const p=plantAt(s,1)
@@ -106,6 +182,28 @@ def play(engine, width, height):
         js("""state.feeder.qty=24;consumeInputs(state,0,state.presses[0],0);checkChapters(state);updateUI(true)""")
         assert js("""state.achievements.chain.shipment.lot===state.achievements.siteDelivery.shipment.lot &&
                    state.editions.pages.filter(e=>e.kind==='chain').length===1""")
+
+        # A partial opening month is excluded. An unfinished month cannot earn a check.
+        start('siteProfit', """
+            s.time=1
+            const p=plantAt(s,4)
+            tradeShares(s,p,100)
+            runWorkshop(s,p,siteFor(p),MONTH/siteFor(p).lot)
+            sellFinished(s,p)
+            close()
+            for(const net of [-30.48,29.04]) {
+                book(s,net,'werk',net>0?'sale':'works',plantPoint(4),4)
+                close()
+            }
+        """)
+        assert '1,45' in guide.inner_text() and '-1,44' in guide.inner_text()
+        assert 'Läuft' in guide.locator('.site-blank').inner_text()
+        click('siteMonth:4-2')
+        inspect('subtotal')
+        click('visit:4')
+        assert '29,04' in plant.locator('.acquisition').inner_text()
+        click('close', plant)
+        assert guide.locator('.site-detail').is_visible()
 
         # The opening month is partial. Inspect a loss before the fourth full closing rolls it away.
         start('siteProfit', """

@@ -96,8 +96,8 @@ function siteGuide(s) {
   const compare=button('Übernahmekandidaten','groupView:bids')
   if(!p) return powers+group(compare)
   return row(siteFor(p).name,holding(p)+' %')+powers+
-    (partnership(s,p)||paragraph('Prüfe, welcher Betrieb den Rohstoff deines Werks benötigt.'))+
-    group(button('Werk ansehen · '+siteFor(p).name,'followGoal:site-'+p.id),managementLink(p.id),link('Fuhrpark','fleet'),compare)
+    (siteHomeRoute(s,p)?partnership(s,p):row(siteOutput(siteFor(p)),siteSalesLink(p.id)))+
+    group(button('Werk ansehen · '+siteFor(p).name,'followGoal:site-'+p.id),directorLink(p.id),link('Fuhrpark','fleet'),compare)
 }
 
 function empireGuide(s) {

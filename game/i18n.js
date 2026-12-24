@@ -143,6 +143,7 @@ function updateLanguage() {
   selector.setAttribute('aria-label',selector.title)
   $('#languageName').textContent=languageNames[language]
   $('#business').setAttribute('aria-label',tr('Laufende Geschäfte'))
+  $('#supplyChoices').setAttribute('aria-label',tr('Material'))
   for(const id of ['earlierDeals','laterDeals']) $('#'+id).setAttribute('aria-label',actionHelp(id))
   homeButtons.get('order').dataset.caption=tr('Auftrag')
   $('#guide').dataset.caption=tr('Karriere')
@@ -150,7 +151,7 @@ function updateLanguage() {
   if(games.open) labelGames()
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
-  const labels='header,#playMenu,#tools,.zoom,#buildActions,#world,footer [data-panel=help],#supplierMenu .title,#suppliers strong'
+  const labels='header,#playMenu,#tools,.zoom,#buildActions,#world,footer [data-panel=help],#supplierMenu .title,[data-material-page],#suppliers strong'
   for(const element of document.querySelectorAll(labels)) translateTree(element,true)
   labelSound()
   panels.layoutKey=null

@@ -265,11 +265,15 @@ def play(engine, width, height):
         page.locator('#win-market .title [data-action=close]').click()
         assert chapter.is_visible()
 
-        # A first majority connects real depots. Following it does not dispatch a truck.
+        # The paid supply covers the job. A later shortage makes a real route useful.
+        assert js("!purchaseWindow(state,stockForecast(state,0)).missing")
         js("tradeShares(state,plantAt(state,1),51);updateUI(true)")
         guide(browse=True)
         act('guideStep:3')
         assert 'Vom Werk zum Konzern' in chapter.locator('h4').inner_text() and 'Weißblech' in chapter.inner_text()
+        assert chapter.locator('[data-action="visitSales:1"]').is_visible()
+        js("state.purchase=null;state.stock[0]=state.feeder.qty=0;updateUI(true)")
+        assert js("purchaseWindow(state,stockForecast(state,0)).missing>0")
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')

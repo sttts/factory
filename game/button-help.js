@@ -124,7 +124,8 @@ function buttonHelp(btn) {
   if(btn.dataset.hint) return actionHelp('hints',btn.dataset.hint)
   if(btn.id==='counter') return actionHelp('orderList')
   if(btn.dataset.deal==='pond') return actionHelp(btn.deal?.atPond?'pondFocus':'pondFund')
-  if(btn.id==='supplyProduct'||btn.closest('#supplyChoices')) return actionHelp('supplierList')
+  if(btn.id==='supplyProduct') return actionHelp('supplierList')
+  if(btn.closest('.material-options')) return btn.getAttribute('aria-label')
   if(btn.dataset.deal==='purchase') return actionHelp(btn.deal?.left!=null&&btn.deal.stock.cover!==null?'stockClock':'supplierList')
   if(btn.dataset.supply) {
     const key=btn.dataset.supply

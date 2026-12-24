@@ -1022,7 +1022,7 @@ function closeDealMenu(restore=false) {
   if(!activeMenu) return
   const menu=activeMenu
   activeMenu=null
-  toggleMaterials(false)
+  resetMaterialPicker()
   sceneDirty=true
   menu.hidden=true
   resetDialogPosition(menu)
@@ -1045,7 +1045,7 @@ function showSupplierMenu(material) {
   if(calendar) delete calendar.fromSupplier
   if(activeMenu===menu) {
     if(material==null||material===menu.product) return closeDealMenu()
-    toggleMaterials(false)
+    resetMaterialPicker()
     menu.product=material
     menu.querySelector('.deal-rows').scrollTop=0
     return refreshSuppliers(state)
@@ -1066,7 +1066,7 @@ function dealMenuKeys(e) {
   if(!activeMenu) return false
   if(e.key==='Escape') {
     e.preventDefault()
-    if(!$('#supplyChoices').hidden) toggleMaterials(false,true)
+    if($('#supplyProduct').getAttribute('aria-expanded')==='true') toggleMaterials(false,true)
     else closeDealMenu(true)
     return true
   }
@@ -1505,9 +1505,9 @@ function refreshSuppliers(s) {
   const timing=rest?tr(demand.orders===1?'{0} für einen Auftrag':'{0} für {1} Aufträge')
     .replace('{0}',rest+' × '+tr(products[id].material)).replace('{1}',demand.orders)+'\n'+materialNote(s,row):forecast
   line.classList.toggle('order-by',!!rest)
-  const split=timing.split('\n')
   if(line.text!==timing) {
     line.text=timing
+    const split=timing?timing.split('\n'):[]
     line.replaceChildren(...split.map((text,i)=>{
       const part=document.createElement(i?'strong':'span')
       part.textContent=text
