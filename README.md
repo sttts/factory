@@ -88,7 +88,7 @@ The star tracks what you’re learning. The newspaper and the album record miles
 | [1. First profits](CONCEPT.md#1-first-profits) | Collect payment on three orders you chose yourself. Operating cash flow across the last three such payments must be positive. |
 | [2. Standing on our own feet](CONCEPT.md#2-standing-on-our-own-feet) | Automate purchasing, follow-up orders and maintenance. Hold your reserve for three months, fund [research](#research-and-component-production) and make a good unit on an upgraded machine. Arrange cover for both operators, then pack 100 units of your founding product on the main line within 90 game days. |
 | [3. The growing business](CONCEPT.md#3-the-growing-business) | Run two lines for different products at the same time. Both orders must earn a positive margin on payment. Gain 1,000 M in net worth from the business while the last six closed months show a combined profit. |
-| [4. From one factory to a group](CONCEPT.md#4-from-one-factory-to-a-group) | Build or acquire a second factory. To finish after chapter 3, deliver its output and show a positive contribution from that site over three full months combined. |
+| [4. From one factory to a group](CONCEPT.md#4-from-one-factory-to-a-group) | [Build](#building-a-plant-from-scratch) or [acquire](#buying-a-stake) a second factory. Collect payment for its new output or use it at the founding plant. The same site must earn a positive total over its latest three full months under your control. |
 | [5. Becoming a Factory Tycoon](CONCEPT.md#5-factory-tycoon) | Hold at least 51% of each of seven different neighboring companies at once. You can earn the title at any point and keep playing. |
 
 **Which machine should I upgrade?** Check **Double production** or **Production → Bottlenecks → Now**. The highlighted station can limit the line even when nothing has stopped. The estimate shows how many extra units the whole line could handle per month. Open the machine to check installation time and cost. Once it is back in service, check again. The next delay may be in transport or component production.
@@ -99,7 +99,11 @@ The star tracks what you’re learning. The newspaper and the album record miles
 
 **How much can I spend?** Keep the larger of 300 M or the next three months of bills in your own cash. Borrowed money and unpaid invoices don’t count toward the reserve. Even a brief dip restarts the three-month timer. If the reserve is 300 M, allow another 90 M for **Bending & joining** and 24 M for one drive. That makes **414 M** before starting research.
 
-**What counts as a delivery from a new site?** Sell something the site made under your ownership and collect payment, or send its own parts to the founding workshop and consume them in production. Leaving the parts in a warehouse won’t do. The [site accounts](#scope-of-this-version) show how the game values those parts.
+**Should I build or buy?** In **Secure a second factory**, compare **Build** and **Acquisition** without spending anything. Both estimates include the first batch. Open **Shareholdings** to buy the shares you need to reach 51%. You take control immediately and keep the plant’s product. A new plant takes time to open. Its starting price is an example. Choose the product in **Land** when you build.
+
+**What counts as a delivery from a new site?** Open **View sales** to check how the plant sells its output. Use **Plant manager** to appoint a director or take charge yourself. Either way, a customer must pay for goods made under your ownership, or the founding workshop must use those goods in production. Selling inherited stock or unloading parts into storage won’t count.
+
+**Why is the subtotal different from my cash?** The subtotal covers only the second factory’s full, closed months under your control. Select a month to see sales, [purchases saved](#scope-of-this-version) and costs. If June lost 30.48 M and July earned 29.04 M, you’re down 1.44 M. August needs to earn at least 1.45 M. When September closes, it replaces June. Your cash balance covers the whole company.
 
 **How do I run the group?** Connect plants, lead a market and put directors in charge. Track your stakes under **Surroundings**. The founding works and any branches you build yourself don’t count toward the seven majorities. In **Boss’s office → Estate**, watch the [boss’s cabin](art/03-spiel/anwesen-0.png) grow through six stages into a [palace with parkland](art/03-spiel/anwesen-5.png).
 
@@ -309,6 +313,8 @@ Open **Surroundings → Start a branch plant**. Choose **Locate** to jump to the
 Nearby companies can bid against you for a plot such as the meadow in Lindenau. **Place binding bid** starts the [auction](art/03-spiel/bieterrennen.png). Each bid resets the clock to 20 game seconds. When someone outbids you, raise by 10, 30 or 100 M or drop out. Only the winner pays. The orange **Land** button takes you back to the current price while bidding continues.
 
 After buying the land, choose a product you know how to make and confirm **Build plant**. Until then you can sell the land back for 85% of its purchase price. Depending on the mayor’s mood, your [branch plant](art/03-spiel/zweigwerk.png) opens in one to three monthly turns. You’ll see the date before building starts. Initially it buys locally and sells at month-end. Change both under **Surroundings → Manage**. For instance, use **Transport** to deliver sawn timber from your sawmill to a second factory making wooden chairs.
+
+After you pay for the land and building, budget for the first batch. For example, a 44.40 M estimate for tin cans included 12 M in fixed costs and 32.40 M for materials and processing. With a 300 M reserve, that left 73.19 M free out of 417.59 M in cash. Expand **Funding needed · Estimate** to check your reserve.
 
 ### Office hours with Bruno Stempel
 
