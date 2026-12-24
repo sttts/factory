@@ -809,7 +809,7 @@ function act(win,action) {
       break
     case 'training': train(s,s.workers.find(w=>w.serial===personSerial)); break
     case 'counter': negotiatePay(s,n); break
-    case 'replacement': s.replacement=!s.replacement; break
+    case 'replacement': s.replacement=arg==='1'; break
     case 'fire': fireSerial=personSerial; break
     case 'cancelDismiss': fireSerial=null; break
     case 'dismiss': {

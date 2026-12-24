@@ -676,8 +676,10 @@ function plantPanel(s,p) {
       row(products[m].material,p.stock[m]+' · '+inbound(s,p.id,m)+' unterwegs')+
       row(products[m].name,p.finished+' Stück')+row('Offene Nachfrage',p.nextSales+' Stück')+
       row('Verkaufspreis',unitMark(s.prices[m]))+
-      group(button('Verkaufen · '+unitMark(sale.revenue),'finishedSale',!sale.qty),button((p.wholesale?'✓ ':'')+'Monatsverkauf','wholesale'))+
-      group(button((p.sourceLocal?'✓ ':'')+'Vor Ort zukaufen','sourceLocal'),button('Anlieferung planen','feedPlant:'+supply),
+      button('Verkaufen · '+unitMark(sale.revenue),'finishedSale',!sale.qty)+
+      settingSwitch('wholesale',p.wholesale)+
+      settingSwitch('sourceLocal',p.sourceLocal)+
+      group(button('Anlieferung planen','feedPlant:'+supply),
         furniture?button('Holz zur Möbelfabrik','plankRoute:'+furniture):'',button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident))+
       paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.')+
       info+row('Zukauf je Stück',unitMark(s.materials[m]))+row('Bearbeitung',unitMark(plantUnitFee(m)))+
@@ -686,7 +688,8 @@ function plantPanel(s,p) {
       chain+group(button('Werk zeigen','locate:'+p.id),link('Werkskarte','region'))+inventory
   }
   return intro+info+row('Zuletzt gefertigt',p.output)+row('Seit Übernahme',mark(p.net))+
-    group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident),button((p.wholesale?'✓ ':'')+'Überschüsse verkaufen','wholesale'))+
+    group(button('Transport planen','shipFrom:'+p.id),button(p.open?'Stilllegen':'Anfahren','runPlant',!!p.rival?.incident))+
+    settingSwitch('wholesale',p.wholesale,'Überschüsse verkaufen')+
     (p.director?paragraph('Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.'):
       paragraph('Automatik verkauft den Bestand über '+site.lot+' Stück. '+(m?'Angeliefertes Weißblech spart je 0,92 M.':'')))+
     (inventory||paragraph('Das Lager ist leer.'))+expansion+chain+
@@ -1039,7 +1042,7 @@ function partsPanel(s,win) {
     (rawSlots[id]?paragraph('Eigene Sätze ersetzen die Lieferung Stück für Stück.'):'')+
     (needs.length?row(needs.length>1?'Alle Teile je Endprodukt':'Zukauf je Stück',unitMark(partsCost(s,id,to))):
       paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
-    group(button((s.network.buyParts?'✓ ':'')+'Fehlende Teile zukaufen','buyParts'))
+    settingSwitch('buyParts',s.network.buyParts)
   const sections=list.map(type=>{
     const recommended=type===highlighted
     const chain=machineChain(type)
@@ -1162,7 +1165,7 @@ function networkAction(s,command,arg,win) {
       if(p.sold>sold) manualRoutine(s,'director')
       break
     }
-    case 'sourceLocal': if(p.owned) p.sourceLocal=!p.sourceLocal;break
+    case 'sourceLocal': if(p.owned) p.sourceLocal=arg==='1';break
     case 'feedPlant': case 'plankRoute': {
       const from=command==='plankRoute'?p.id:i,to=command==='plankRoute'?i:p.id
       openFreight({from,to,material:siteFor(plantAt(s,to)).material})
@@ -1174,7 +1177,7 @@ function networkAction(s,command,arg,win) {
         manualRoutine(s,'director')
       }
       break
-    case 'wholesale': if(p.owned) p.wholesale=!p.wholesale;break
+    case 'wholesale': if(p.owned) p.wholesale=arg==='1';break
     case 'invest': investmentAction(s,arg);break
     case 'managePlant':
       if(arg==='on'||arg==='off') setPlantDirector(s,p,arg==='on')
@@ -1185,7 +1188,7 @@ function networkAction(s,command,arg,win) {
     case 'land': planFixed('plot',i);break
     case 'mapLots': planFixed('plot');break
     case 'tenderBid': submitTender(s,i);break
-    case 'buyParts': s.network.buyParts=!s.network.buyParts;break
+    case 'buyParts': s.network.buyParts=arg==='1';break
     case 'partSpot': {
       const o=s.objects.find(o=>departments[o.type]&&cell(o.x,o.y)===i)
       if(o) focusLocation(win,...iso(...equipmentPoint(o)),1.6,240,160)

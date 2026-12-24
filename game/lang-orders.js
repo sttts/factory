@@ -114,6 +114,7 @@ Keine Treffer|No matches|Aucun résultat|Nessun risultato|Sin resultados|該当�
 Filter zurücksetzen|Reset filters|Réinitialiser les filtres|Azzera filtri|Restablecer filtros|絞り込みを解除|重置筛选
 Pflichtanschaffungen|Required purchases|Achats nécessaires|Acquisti necessari|Compras necesarias|必須の購入品|必购设备
 Selbst herstellen|Make in-house|Produire en interne|Produci in proprio|Fabricar en planta|自社製造|自行生产
+Vorfertigung öffnen|Open components|Ouvrir la préfabrication|Apri semilavorati|Abrir componentes|部品製造を開く|打开零件预制
 Zukaufen|Buy parts|Acheter|Acquista|Comprar|外部調達|外购
 Forschung öffnen|Open research|Voir la recherche|Apri ricerca|Abrir investigación|研究室を開く|打开研发
 Forschung fehlt|Research required|Recherche requise|Ricerca richiesta|Requiere investigación|研究が必要|需要研发

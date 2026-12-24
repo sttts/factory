@@ -250,7 +250,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 #win-catalog .desk-fold>summary>b {float:right;color:#63502c;font-size:13px}
 #win-catalog .desk-fold>summary.negative>b {color:#a0391f}
 .catalog-downstream {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:6px}
-#win-catalog .desk-fold button {padding:4px 6px;font-size:13px}
+#win-catalog .desk-fold button:not(.setting-switch *) {padding:4px 6px;font-size:13px}
 #win-catalog .desk-fold .row>span {min-width:0}
 @media (pointer:coarse) {
   #win-catalog .catalog-filters button {min-height:32px}
@@ -480,6 +480,18 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
 /* Three independent choices stay legible in a narrow machine or order window. */
 .routine-switch,.lead-contact { display:flex; flex-wrap:wrap; align-items:stretch; gap:4px; margin:5px 0 }
 .window .routine-switch button { flex:1 1 auto; min-width:0; margin:0; padding:6px 5px; font-size:14px; line-height:1.15 }
+.setting-switch { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:8px 0 }
+.setting-switch > span { font-weight:bold; line-height:1.45; overflow-wrap:anywhere }
+.setting-switch .routine-switch { margin:0 }
+.window .setting-switch .routine-switch button { flex:none; white-space:nowrap; font-size:13px; padding:4px 6px }
+@media (max-width:349px) {
+  .window .setting-switch .routine-switch button { font-size:12px; padding-inline:3px }
+}
+
+/* Reserve space for the check mark so changing modes leaves both click targets in place. */
+.setting-switch button[aria-pressed=false]::before,.setting-switch button[aria-pressed=false]::after {
+  content:""; flex:none; width:.6em
+}
 .lead-contact { align-items:center; justify-content:space-between; font-size:14px; font-weight:bold }
 .lead-contact button { margin:0 }
 .window.management .lead-review .policy-line { grid-template-columns:minmax(0,1fr) auto minmax(68px,auto) auto }

@@ -46,8 +46,8 @@ Fertigung läuft|In production|Production en cours|In produzione|En producción|
 Geld fehlt|Insufficient funds|Fonds insuffisants|Fondi insufficienti|Fondos insuficientes|資金不足|资金不足
 Offene Nachfrage|Remaining demand|Demande restante|Domanda residua|Demanda pendiente|残り需要|剩余需求
 Verkaufspreis|Selling price|Prix de vente|Prezzo di vendita|Precio de venta|販売価格|售价
-Monatsverkauf|Auto-sell monthly|Vente mensuelle auto|Vendita mensile auto|Venta mensual automática|毎月自動販売|每月自动出售
-Vor Ort zukaufen|Buy locally|Acheter sur place|Acquista in loco|Comprar en el lugar|現地調達|本地采购
+Monatsverkauf|Monthly sales|Vente mensuelle|Vendita mensile|Venta mensual|月ごとの販売|每月销售
+Vor Ort zukaufen|Buy locally|Achat local|Acquisto locale|Compra local|現地調達|本地采购
 Anlieferung planen|Plan delivery|Prévoir une livraison|Pianifica consegna|Planificar entrega|搬入を計画|安排送货
 Holz zur Möbelfabrik|Timber to furniture plant|Bois vers la fabrique de meubles|Legno al mobilificio|Madera a la fábrica de muebles|家具工場へ木材を送る|向家具厂送木材
 Zuerst gehen Sendungen an eigene Werke ab. Die Automatik verkauft den Rest bis zur Nachfragegrenze.|Shipments to your own plants leave first. Automatic sales then meet remaining demand from stock.|Tes usines sont livrées en premier. La vente automatique écoule le reste selon la demande.|Prima partono le consegne per le tue fabbriche. La vendita automatica smaltisce il resto nei limiti della domanda.|Primero salen los envíos a tus fábricas. La venta automática cubre la demanda con las existencias restantes.|自社工場への出荷が優先です。残りは需要の範囲内で自動販売します。|优先向自家工厂发货。剩余库存按市场需求自动出售。

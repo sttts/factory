@@ -1,6 +1,15 @@
 'use strict'
 
 registerLocale(`
+Teileversorgung|Parts supply|Approvisionnement en pièces|Fornitura di pezzi|Suministro de piezas|部品の調達|零件供应
+Nur Eigenfertigung|In-house only|Tout fabriquer|Solo pezzi propri|Fabricar todo|自社製造のみ|仅自产
+Fehlende zukaufen|Buy missing parts|Acheter le reste|Compra il resto|Comprar lo que falte|不足分を購入|外购缺件
+Materialbezug|Material supply|Approvisionnement|Fornitura di materiali|Suministro de material|資材の調達|原料供应
+Nur Lieferung|Deliveries only|Livraison seule|Solo consegne|Solo entregas|納入分のみ|仅接收入库
+Nachbestellung|Reordering|Réapprovisionnement|Riordino|Reposición|再発注|补货
+Bei Renteneintritt|On retirement|Au départ en retraite|Al pensionamento|Al jubilarse|定年退職時|员工退休时
+Stelle frei lassen|Leave vacant|Laisser vacant|Posto vacante|Dejar vacante|欠員のまま|保留空缺
+Nachbesetzen|Hire a replacement|Remplacer|Assumi un sostituto|Cubrir la vacante|後任を採用|补招人员
 Mit Forschung|Researchable|À étudier|Da studiare|Investigar|要研究|可研究
 Vorprodukt|Component|Composant|Componente|Componente|部品|零部件
 Vorige Produkte|Previous products|Produits précédents|Prodotti precedenti|Productos anteriores|前の製品|上一组产品

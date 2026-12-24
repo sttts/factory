@@ -789,7 +789,7 @@ function staffPanel(s) {
     '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Pausen','shift')+
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
-    button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement')+
+    settingSwitch('replacement',s.replacement)+
     (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
@@ -1513,7 +1513,7 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog?content.scrollTop:null
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog||content.querySelector('.setting-switch')?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 

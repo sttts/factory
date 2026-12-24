@@ -41,9 +41,27 @@ function routineButtonHelp(s,role,action) {
   const note=person?' '+tr('Das Gehalt läuft bis zur Abberufung weiter.'):''
   return tr(routineHelp[role][action==='manual'?0:1])+note
 }
+function modeButton(command,label,current,role) {
+  const task=role?' data-routine="'+role+'"':''
+  return '<button data-action="'+command+'"'+task+' aria-pressed="'+current+'">'+(current?'✓ ':'')+tr(label)+'</button>'
+}
+
+// The same setting keeps its two modes in every window.
+const settingModes={
+  buyParts:['Teileversorgung','Nur Eigenfertigung','Fehlende zukaufen'],
+  sourceLocal:['Materialbezug','Nur Lieferung','Vor Ort zukaufen'],
+  railAuto:['Nachbestellung','Manuell','Automatisch'],
+  replacement:['Bei Renteneintritt','Stelle frei lassen','Nachbesetzen'],
+  wholesale:['Monatsverkauf','Manuell','Automatisch']
+}
+function settingSwitch(command,enabled,label=settingModes[command][0]) {
+  const [,first,second]=settingModes[command]
+  return '<div class="setting-switch" role="group" aria-label="'+label+'"><span>'+label+'</span>'+
+    '<div class="routine-switch">'+modeButton(command+':0',first,!enabled)+modeButton(command+':1',second,!!enabled)+'</div></div>'
+}
 function delegateButton(s,role,mode) {
   const label=mode===2?'Delegiert':mode===1?'Nur Vorschläge':'Delegieren …'
-  return '<button data-action="delegate:'+role+'" aria-pressed="'+!!mode+'">'+(mode?'✓ ':'')+tr(label)+'</button>'
+  return modeButton('delegate:'+role,label,!!mode)
 }
 function officeContact(s,role) {
   const person=executive(s,role)
@@ -54,10 +72,8 @@ function officeContact(s,role) {
 function routineSwitch(s,role,enabled,drive) {
   const mode=drive?careAuthority(s,drive):supervision(s,0,role)
   const automatic={buying:'autoBuy',sales:'autoOrder',technical:'care'}[role]
-  const choice=(cmd,label,current)=>'<button data-action="'+cmd+'" data-routine="'+role+'" aria-pressed="'+current+'">'+
-    (current?'✓ ':'')+tr(label)+'</button>'
-  return '<div class="routine-switch">'+choice('manual:'+role,'Manuell',!mode&&!enabled)+
-    choice(automatic,'Automatik',!mode&&!!enabled)+delegateButton(s,role,mode)+'</div>'+officeContact(s,role)
+  return '<div class="routine-switch">'+modeButton('manual:'+role,'Manuell',!mode&&!enabled,role)+
+    modeButton(automatic,'Automatik',!mode&&!!enabled,role)+delegateButton(s,role,mode)+'</div>'+officeContact(s,role)
 }
 function routineOffer(s,role) {
   // The pacemaker and the shift plan are independent. Never make one overwrite the other.

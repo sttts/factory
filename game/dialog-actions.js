@@ -52,6 +52,7 @@ function dialogIntent(btn,kind) {
     return btn.parentElement.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],[data-action="drumRead:open"]')?'':'accept'
   }
   if(cmd==='drumNode'&&arg==='all') return 'filter'
+  if(btn.hasAttribute('aria-pressed')&&Object.hasOwn(settingModes,cmd)) return 'filter'
   if(btn.dataset.routine||cmd==='draftAdvice'||cmd==='mandate') return 'filter'
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'

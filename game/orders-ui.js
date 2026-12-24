@@ -365,17 +365,19 @@ function preparation(s,id) {
     (o.removed?' · '+mark(o.cost):''))).join('')
   const pack=mainTables(s).map((o,i)=>row(link('Packtisch '+(i+1),'table'+i),machineReadiness(s,o,!!s.job))).join('')
   const workers=s.posts.map((serial,i)=>serial===null?stationStaff(s,i,duties[i]):'').join('')
+  let short=false
   const parts=partLists[id].map(type=>{
     if(substitutesRaw(id,type)) return ''
     const available=partAvailability(s,id,type,0)
-    return row(componentLink(type,id),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))+
-      (available>=qty?'':group(button((s.network.buyParts?'✓ ':'')+'Zukaufen','buyParts'),button('Selbst herstellen','proposalParts:'+id)))
+    if(available<qty) short=true
+    return row(componentLink(type,id),available+' / '+qty+' · '+unitMark(purchasePrice(s,id,type)))
   }).join('')
   return '<section class="preparation">'+row('<strong>'+p.name+'</strong>','Produktion vorbereiten')+
     materialRows(s,id,qty)+row('Finanzbedarf · Schätzung',mark(cash))+
     (cash>s.money?row('Es fehlen '+mark(cash-s.money),link('Hausbank','bank')):'')+
     (buy?group(button('Einkauf','supplyFor:'+id)):'')+
-    parts+press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
+    parts+(short?settingSwitch('buyParts',s.network.buyParts)+button('Vorfertigung öffnen','proposalParts:'+id):'')+
+    press+pack+row('Personal',link((9-s.posts.filter(x=>x===null).length)+' / 9 · Belegschaft','crew'))+workers+
     (products[id].exhaust?row(names[0]+' · Abgase',!source&&finishInvestment(s,id)?'Abluftanlage planen':
       needsExtraction(s,id)?button('Absaugung fehlt · Abluftanlage planen',source?'planAir:'+id:'planAir'):'✓ Abluft'):'')+
     (toolChains[id].length?'<hr><strong>Selbst herstellen · Freie Kapazität</strong>'+
