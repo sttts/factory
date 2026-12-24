@@ -15,6 +15,7 @@ Verkaufe drei Monate in Folge mehr als jeder Konkurrent beim selben Produkt.|Out
 Beide Werksleitungen müssen im selben Dreimonatszeitraum im Plus liegen.|Both managers must turn a profit in the same three months.|Les deux directions doivent être bénéficiaires sur les trois mêmes mois.|Entrambi i direttori devono chiudere in utile lo stesso trimestre mobile.|Ambas direcciones deben lograr beneficios en los mismos tres meses.|同じ3か月で両工場長がそれぞれ黒字を出す必要がある。|两位厂长必须在同一段三个月内各自实现盈利。
 Neubau|Build|Construction|Costruzione|Construcción|新設|新建
 Erste Produktion|First batch|Premier lot|Primo lotto|Primer lote|初回生産|首批生产
+Material und Verarbeitung|Materials and processing|Matières et transformation|Materiali e lavorazione|Materiales y elaboración|材料費と加工費|材料与加工费
 Nach dem Start|Cash after launch|Après le démarrage|Dopo l’avvio|Tras el arranque|稼働後の残金|投产后余额
 Erst die Rücklage sichern.|Build up the reserve first.|Constituez d’abord la réserve.|Prima accantona la riserva.|Primero reúne la reserva.|まず運転資金を確保しよう。|先留足备用金。
 Besetze die Werksleitung an zwei Standorten.|Appoint managers at two sites.|Nommez deux chefs d’usine.|Nomina due direttori di stabilimento.|Nombra directores en dos fábricas.|2つの工場に工場長を任命しよう。|为两座工厂任命厂长。

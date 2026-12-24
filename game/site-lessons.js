@@ -7,7 +7,7 @@ function siteBudget(s,price,works,plants,committed) {
   const reserve=investmentReserve(s,{recurring,committed})
   const cost=bankAmount(price+works+startup)
   const required=bankAmount(cost+reserve)
-  return {price,works,startup,cost,reserve,required,left:bankAmount(s.money-cost),gap:bankAmount(s.money-required)}
+  return {price,works,startup,recurring,cost,reserve,required,left:bankAmount(s.money-cost),gap:bankAmount(s.money-required)}
 }
 
 function branchBudget(s,site,price=0,ordered=false,committed) {
@@ -47,10 +47,17 @@ function sitePlans(s) {
 }
 
 function siteFunding(s,plan) {
-  const {price,works,startup,reserve,required,gap,p,opening}=plan
-  const fees=opening?'':p?row('Anteile · '+(51-holding(p))+' %',bankMark(price)):
-    (price?row('Bauland',bankMark(price)):'')+row('Baukosten',bankMark(works))
-  const detail=fees+(opening?'':row('Erste Produktion',bankMark(startup)))+row('Betriebsreserve',bankMark(reserve))
+  const {price,works,startup,recurring,reserve,required,gap,p,opening}=plan
+  let detail
+  if(opening) {
+    // The total for the first batch is already visible above the fold.
+    detail=row('Fixkosten',bankMark(recurring))+row('Material und Verarbeitung',bankMark(bankAmount(startup-recurring)))
+  } else {
+    const fees=p?row('Anteilskauf · '+(51-holding(p))+' %',bankMark(price)):
+      (price?row('Bauland',bankMark(price)):'')+row('Baukosten',bankMark(works))
+    detail=fees+row('Erste Produktion',bankMark(startup))
+  }
+  detail+=row('Betriebsreserve',bankMark(reserve))
   const scale=Math.max(required,s.money,1)*1.02
   const bar='<div class="site-cash" aria-hidden="true"><i class="'+(gap<0?'short':'')+'" style="width:'+
     100*Math.max(0,s.money)/scale+'%"></i><b style="left:'+100*required/scale+'%"></b></div>'

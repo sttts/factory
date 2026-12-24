@@ -53,9 +53,26 @@ def play(engine, width, height):
             assert badges.evaluate_all("""nodes=>nodes.every(n=>n.getAttribute('aria-label') &&
                 n.offsetWidth===n.offsetHeight && n.offsetWidth>0)""")
 
-        def inspect(goal):
+        def inspect(goal, shares=None):
+            funding = guide.locator('[data-fold=site-cost]') if shares or goal == 'building' else None
+            if funding:
+                summary = funding.locator('summary')
+                if touch:
+                    summary.tap()
+                else:
+                    summary.click()
+
             for language in ('de', 'fr', 'es', 'it', 'en', 'zh', 'ja', 'de'):
                 js('l=>{setLanguage(l);updateUI(true);refreshPanel($("#win-guide"))}', language)
+                if funding:
+                    assert funding.locator('.row').first.is_visible()
+                    labels = funding.locator('.row span').all_inner_texts()
+                    if shares:
+                        assert labels[0] == js("tr('Anteilskauf')") + f' · {shares} %', (language, labels)
+                    else:
+                        assert labels[:2] == js("[tr('Fixkosten'), tr('Material und Verarbeitung')]"), (language, labels)
+                    if language != 'de':
+                        assert not any(word in funding.inner_text() for word in ('Anteil', 'Fixkosten', 'Verarbeitung'))
                 if goal == 'sales' and language == 'en':
                     assert guide.locator('.site-steps > span').last.inner_text().strip() == 'Paid'
                     assert guide.locator('.row').filter(has_text='Sell surplus').locator('b').inner_text() == 'On'
@@ -71,7 +88,7 @@ def play(engine, width, height):
         marks('[data-step=secondSite]', '')
         original = js('state.money')
         click('sitePlan:buy')
-        inspect('secondSite')
+        inspect('secondSite', shares=51)
         marks('[data-step=secondSite]', '✓')
         plant = js('sitePlans(state).buy.p.id')
         click(f'stakeAt:{plant}')
@@ -94,6 +111,7 @@ def play(engine, width, height):
         assert '20 % → 51 %' in stake.inner_text()
         assert not guide.locator('[data-step=secondSite] > p').count()
         assert js('sitePlans(state).buy.price===stakeValue(sitePlans(state).buy.p,31)')
+        inspect('partialStake', shares=31)
 
         # Opening Land commits no product. Even a purchased plot can still change its intended output.
         start('secondSite', 's.skills.push(9)')
@@ -110,6 +128,14 @@ def play(engine, width, height):
         assert js("state.network.land[105].plan.product===9")
         click('close', land)
         inspect('building')
+
+        # The disclosed first batch excludes the paid land and building.
+        expected = js('''()=>{
+            const plan=sitePlans(state).build
+            const fixed=plan.site.fee
+            return [fixed,bankAmount(plan.startup-fixed),plan.reserve].map(bankMark)
+        }''')
+        assert guide.locator('[data-fold=site-cost] .row b').all_inner_texts() == expected
         assert not guide.locator('.site-plans').count()
         assert 'Schnittholz' in guide.locator('[data-step=secondSite]').inner_text()
 
