@@ -59,6 +59,28 @@ for(const auto of [false,true]) test('toolbox frames from the supplier travel to
   assert.ok(result.every(Boolean),JSON.stringify(result))
 })
 
+test('a newly hired receiver can take over a consignment before the first walking tick',()=>{
+  const result=model(workshop+`
+    s.network.buyParts=true
+    until(()=>s.receipt?.parts)
+    const clerk=employee(s,8)
+    train(s,clerk)
+    roster(s,mapOf(s))
+    const vacancy=outlook().issue
+    s.applicants.unshift({...candidate(s),job:clerk.job,trait:0})
+    if(!hire(s,0)) throw Error('hire')
+    roster(s,mapOf(s))
+    const replacement=employee(s,8),before=serialize(s)
+    const plan=outlook()
+    const stable=before===serialize(s)&&!replacement.agent&&replacement.entryAt===s.time
+    reload()
+    const ramp=outlook().inputs.components[0].unloading
+    until(()=>!line().remaining)
+    ;[vacancy,stable,plan.issue!=='Anlieferung · unbesetzt',ramp,bankAmount(amount()),suppliedParts(s,'join')]
+  `)
+  assert.deepEqual([...result],['Anlieferung · unbesetzt',true,true,18,7.2,0])
+})
+
 test('a measured one-piece repeat waits for its frame before loading, even after a reload',()=>{
   const result=model(workshop+`
     s.network.buyParts=true

@@ -286,12 +286,19 @@ function reserveInputs(s,stock,id,inputs,pace,staged=0) {
       issue||='Anlieferung · unbesetzt'
       continue
     }
+    const map=mapOf(s)
     const unload=(at,from,cover)=>{
-      const walk=coverWalk(mapOf(s),from,stockDrop(s),walkingPace(clerk))
+      const walk=coverWalk(map,from,stockDrop(s),walkingPace(clerk))
       if(!Number.isFinite(walk)) issue||='Wartet auf freien Weg'
       else ready=Math.max(ready,at+walk-cover*MONTH/pace.rate)
     }
-    if(part.unloading) unload(s.time,[clerk.agent.x,clerk.agent.y],part.cover)
+
+    // While paused a new receiver can already hold the post before their first step through the gate.
+    if(part.unloading) {
+      const {agent,entryAt}=clerk
+      const from=agent?[agent.x,agent.y]:entryAt!=null?shiftGate(map,clerk):stationPoint(s,8)
+      unload(Math.max(s.time,entryAt??0),from,part.cover)
+    }
     if(part.incoming) {
       const arrival=Math.max(s.time,s.purchase.arrives)
       const cover=part.cover+part.unloading
