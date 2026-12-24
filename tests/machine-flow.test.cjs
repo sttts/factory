@@ -30,14 +30,17 @@ test('toolboxes go from welding to folding and riveting in order, missing stages
     const inspect=()=>machineFlow(s,s.presses[0]).nodes.find(n=>n.level==='selected')
     const missing=inspect()
     s.network.buyParts=true
+    const arriving=inspect()
+    s.purchase=null
     const purchase=inspect()
     s.network.parts.join=2
     ;[nodes.find(n=>n.pose===stamp).level,edges.includes('Stanzerei>Schweißerei'),
       edges.includes('Schweißerei>Abkantbank'),edges.includes('Abkantbank>Nietbank'),edges.includes('Nietbank>Teilewagen'),
       edges.includes('Schweißerei>Nietbank'),edges.includes('Abkantbank>Teilewagen'),
-      machineFlow(s,stamp).links.length,missing.source[0],missing.blocked,purchase.source[0],inspect().source[0]]
+      machineFlow(s,stamp).links.length,missing.source[0],missing.blocked,arriving.source[0],purchase.source[0],inspect().source[0]]
   `)
-  assert.deepEqual([...values],['input',true,true,true,true,false,false,0,'Fehlt · Schweißrahmen',true,'Zukauf · Schweißrahmen','Lager · Schweißrahmen'])
+  assert.deepEqual([...values],['input',true,true,true,true,false,false,0,'Fehlt · Schweißrahmen',true,
+    'Unterwegs · Schweißrahmen','Zukauf · Schweißrahmen','Lager · Schweißrahmen'])
 })
 
 test('the trolley follows real doors, indicates a jam, and reroutes through an added passage',()=>{
@@ -86,6 +89,7 @@ test('a resumed sawmill diagnoses a single physical assembly cell, never the idl
     finishWork(s)
     s.operators=[true,true]
     s.stock[24]=s.feeder.qty=8
+    for(const type of partLists[24]) storeSupply(s,type,8)
 
     // A broken founding machine neither works on the wardrobe nor blocks the new job.
     const p=activeFinisher(s)

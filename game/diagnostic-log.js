@@ -29,7 +29,7 @@ function logDelivery(s) {
   const p=s.purchase
   if(!p) return 'Keine Bestellung unterwegs'
   const buyer=p.automatic===undefined?'':p.automatic?'automatisch · ':'manuell · '
-  return buyer+vendors[p.vendor??s.vendor]+' · '+p.qty+' × '+products[p.product].material+' · '+
+  return buyer+vendors[p.vendor??s.vendor]+' · '+deliveryCargo(p)+' · '+
     (p.arrives<=s.time?'Ankunft fällig, noch nicht angenommen':'erwartet '+logTime(p.arrives))
 }
 function logBusinessState(s) {
@@ -55,7 +55,7 @@ function observeFactoryLog(s) {
   note('Folgeauftrag',queued?queued.qty+' × '+products[queued.product].name+' · '+source:
     s.autoOrder?'Vertrieb automatisch · offen':'Vertrieb manuell · offen')
   note('Lkw',logDelivery(s))
-  note('Anlieferung',logWorker(s,8)+(s.receipt?' · '+s.receipt.qty+' × '+products[s.receipt.product].material+' an der Rampe':''),8)
+  note('Anlieferung',logWorker(s,8)+(s.receipt?' · '+deliveryCargo(s.receipt)+' an der Rampe':''),8)
   note('Lager',logWorker(s,5)+(s.restock?' · Nachschub unterwegs':'')+(stockArea(s).buildUntil>s.time?' · Umbau':''),5)
   for(const [i,p] of activeStations(s).entries()) note('Station '+(i+1),p.name+' · '+p.state)
   note('Transport',s.deliveries+' Lieferungen · '+(blockedTransfer(s)?.[1]||'frei'))

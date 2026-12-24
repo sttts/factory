@@ -8,7 +8,7 @@ function dealPressTarget(target) {
   const {key,panel,id,stock,branch,station,route}=item
   if(stock) {
     const column=supplyColumn(target)
-    return [btn,key,column,column??stock.id]
+    return [btn,key,column,column??materialKey(item)]
   }
   if(branch) return [btn,key,branch,station,route&&routeKey(route)]
   return [btn,key,panel,id,item.atPond,item.device,item.target]
@@ -166,6 +166,7 @@ function buyingStatus(s) {
 function dealResponsibility(s,item) {
   const {key,service}=item
   if(item.branch) return {active:item.auto,label:tr(item.auto?'Läuft automatisch':'Chefsache'),scope:siteFor(plantAt(s,item.branch)).name}
+  if(item.part) return taskStatus(s,'buying',s.network.buyParts,0)
   if(item.stock) return buyingStatus(s)
   if(key==='order'||key==='offers') return {...taskStatus(s,'sales',s.autoOrder),scope:tr('Folgeaufträge')}
   if(key==='production') {
@@ -232,7 +233,8 @@ function supplyPictures(s,item,canvases,quantities) {
       }
       if(i===1||n) local(i===1?83:107,i===1?94:104,()=>{
         ctx.scale(1.62,1.62)
-        inputPallet(id,n)
+        if(item.part) partBundle(item.part,n)
+        else inputPallet(id,n)
       })
     }
   } finally {
@@ -244,10 +246,11 @@ function supplyPictures(s,item,canvases,quantities) {
 function supplyDiagram(s,item,host,detail=false) {
   const {stock,left,failedVendor}=item
   const {id}=stock
-  const locations=stockLocations(s,stock)
+  const locations=item.places??stockLocations(s,stock)
   const {yard,unloading,moving,machines,substitutes,inbound}=locations
   const stored=yard+unloading+substitutes
-  const mode=host===helpBubble||!s.guidance?.buyingIntroduced?buyingStatus(s).label:''
+  const mode=item.part?dealResponsibility(s,item).label:
+    host===helpBubble||!s.guidance?.buyingIntroduced?buyingStatus(s).label:''
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
@@ -574,13 +577,14 @@ function supplyBar(btn,item) {
   const {tone,marker,fill}=supplyGauge(item)
   setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
-  const width=Math.round(fill*1000)/10+'%'
+  const level=item.part&&item.incoming&&item.duration?1-item.left/item.duration:fill
+  const width=Math.round(level*1000)/10+'%'
   if(btn.style.getPropertyValue('--stock')!==width) btn.style.setProperty('--stock',width)
 }
 
 function renderSupply(btn,item,clock,{active,label,owner}) {
   const {stock:{id,qty,cover,lead,gap,follow},incoming,left,waiting}=item
-  const material=tr(products[id].material)
+  const material=materialName(item)
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
   summary.push(label,owner)
@@ -609,7 +613,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   supplyBar(btn,item)
   renderMaterialStrip(btn,item.materials)
   if(item.materials.length>1) return [tr('Lieferanten'),label,owner,...item.materials.map(row=>
-    row.stock.qty+' × '+tr(products[row.stock.id].material)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
+    (row.incoming?'+'+row.incoming:row.stock.qty)+' × '+materialName(row)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
   summary.push(stockLedger(item.places))
   return summary.filter(Boolean).join(' · ')
 }
@@ -738,7 +742,7 @@ function deliveryAlarms(item) {
   // Use the buyer's urgent rows, except unsigned offers and the ordinary handover at the dock.
   for(const row of item.materials||[]) {
     const urgent=row.rank===0&&!row.pending&&(!row.waiting||!employee(state,8))
-    if(urgent||row.failedVendor&&row.demand.missing) alarms.set(row.stock.id,row)
+    if(urgent||row.failedVendor&&row.demand.missing) alarms.set(materialKey(row),row)
   }
   if(item.failedVendor) alarms.set(item.failedVendor,item)
   return alarms
@@ -753,7 +757,7 @@ function deliveryAlarmImages(items) {
       vendor=true
       continue
     }
-    const id=item.stock?.id??item.product
+    const id=item.stock?materialKey(item):item.product
     const key=item.stock?'stock'+id:id
     if(!images.has(key)) images.set(key,sampleImage(id,!!item.stock))
   }
@@ -1031,6 +1035,12 @@ function closeDealMenu(restore=false) {
 function showSupplierMenu(material) {
   const menu=supplierMenu
   if(floorPlan||state.lost) return
+  if(typeof material==='string') {
+    const row=menu.trigger.deal.materials.find(item=>item.part===material)
+    if(!row) return
+    closeDealMenu()
+    return openSupplySection(row.stock.id,'component-buy')
+  }
   const calendar=$('#win-cash')
   if(calendar) delete calendar.fromSupplier
   if(activeMenu===menu) {
@@ -1480,7 +1490,7 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,dock=activeDock(s,'Eingang')
   const rows=supplierMenu.trigger.deal.materials
-  const row=rows.find(item=>item.stock.id===id)
+  const row=rows.find(item=>materialKey(item)===id)
   const free=storage(s).free
   const {stock,loads,plan,next,timing:forecast,gap,lots:qty,suggested,limit,issue,compare,hold}=supplyAdvice(s,id,row)
   const failed=s.vendor===s.embargo
@@ -1543,7 +1553,7 @@ function refreshSuppliers(s) {
     const waiting=p.arrives<=s.time
     const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
     if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'
-    setLabel(inbound.firstElementChild,name+' · '+p.qty+' × '+tr(products[p.product].material)+' · '+status)
+    setLabel(inbound.firstElementChild,name+' · '+tr(deliveryCargo(p))+' · '+status)
     inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }

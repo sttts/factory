@@ -4,7 +4,7 @@
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
   'applyStaff','reserveLane','research','wageApply','orderRetrofit','refinance','tenderBid',
-  'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
+  'buy','buyComponents','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
@@ -22,7 +22,7 @@ const viewCommands=new Set([
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
-  'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
+  'lotto:locate','orderList','supplyFor','supplyParts','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause','stationRoute',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',

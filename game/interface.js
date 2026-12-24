@@ -695,6 +695,10 @@ function act(win,action) {
       break
     case 'marketItem': marketIndex=n; break
     case 'supplyFor': marketIndex=n;openPanel('market');break
+    case 'supplyParts': openSupplySection(n,'component-buy');break
+    case 'buyComponents':
+      if(!orderComponents(s,marketIndex??s.product,arg)) announce(s,'Konditionen geändert · Prüfen','warning','market')
+      break
     case 'buy': {
       const product=marketIndex??s.product
       const terms=win.querySelector('.supply-action')?.dataset.terms

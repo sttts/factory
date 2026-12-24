@@ -269,7 +269,7 @@ function fillHelpBubble(current) {
   if(current.deal?.stock) {
     const rows=current.deal.materials
     const id=hint.mode==='focus'?null:supplyColumn(document.elementFromPoint(hint.x,hint.y))
-    const row=rows.find(item=>item.stock.id===id)
+    const row=rows.find(item=>materialKey(item)===id)
     if(rows.length>1&&!row) materialOverview(state,rows,helpBubble)
     else supplyDiagram(state,row||current.deal,helpBubble,rows.length>1)
     return true

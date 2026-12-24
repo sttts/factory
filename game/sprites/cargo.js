@@ -453,7 +453,7 @@ function receiving(s,enqueue,depthAt) {
   const {x,y,dock,left,east}=pose
   if(inDistrictView(x,y,200)) enqueue(depthAt(x,y),()=>{
     deliveryTruck(x,y,year(s))
-    if(order) hitBox('market',x,y,-1.2,192,166,'Wareneingang',order.qty+' × '+products[order.product].material)
+    if(order) hitBox('market',x,y,-1.2,192,166,'Wareneingang',deliveryCargo(order))
   })
   if(!order) return
   const progress=atWork(employee(s,8),'receive')?Math.min(1,Math.max(0,1-left/1.48)):0
@@ -476,6 +476,7 @@ function receiving(s,enqueue,depthAt) {
       dot(u,v-66,4,gold[1])
     }
     local(u,v,()=>{
+      if(!order.qty&&order.parts) return partBundle(order.parts[0].type,order.parts[0].qty)
       const count=Math.min(4,Math.ceil(order.qty/24))
       for(let i=0;i<count;i++) at((i%2-.5)*.64,(Math.floor(i/2)-.5)*.64,0,()=>{
         ctx.scale(.84,.84)

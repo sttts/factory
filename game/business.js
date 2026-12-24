@@ -245,7 +245,7 @@ function stockForecast(s,id) {
   }
 
   // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
-  const starting=s.lastReceipt<0&&s.purchase?.product===id&&qty===0
+  const starting=s.lastReceipt<0&&blankTruck(s,id)&&qty===0
   const cover=rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
   return {id,qty,cover,rate,remaining,needed,lot:lot||storage(s).capacity}
 }
@@ -254,7 +254,7 @@ function stockForecast(s,id) {
 function incomingSupplies(s,id) {
   const p=s.purchase,t=s.rail?.train
   const loads=[]
-  if(p?.product===id) {
+  if(blankTruck(s,id)) {
     const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
     loads.push({incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)})
   }
@@ -474,7 +474,7 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   const {id}=stock
   const failedVendor=s.embargo===s.vendor?vendors[s.vendor]:null
   const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock,failedVendor}
-  if(s.purchase?.product===id&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
+  if(blankTruck(s,id)&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const next=loads[0]
   if(next) {
     if(loads.length>1) stock.gap=supplyGap(stock,loads)
@@ -494,6 +494,29 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   }
   if(s.reorderProduct===id) return {...item,ready:true,detail:'Nachbestellen · '+products[s.reorderProduct].material}
   return {...item,detail:vendors[s.vendor]}
+}
+
+// One supplier bin per component, even when two products need the same part.
+function componentDeliveries(s,goods) {
+  const rows=new Map()
+  for(const id of goods.keys()) for(const {type,needed,local,active} of componentDemand(s,id)) {
+    const yard=suppliedParts(s,type),unloading=unloadingPart(s,type),incoming=pendingPart(s,type)
+    // Keep an idle backup at an operating shop in purchasing. Show all actual lorry movements.
+    if(!unloading&&!incoming&&(local||!yard&&!active)) continue
+    const p=s.purchase
+    const destination=incoming&&p.product===id||unloading&&s.receipt.product===id
+    if(rows.has(type)&&!destination) continue
+    const missing=needed&&!yard&&!incoming&&!unloading&&!local
+    const waiting=!!incoming&&p.arrives<=s.time
+    const rank=missing?0:incoming||unloading?1:3
+    const detail=waiting?'Anlieferung prüfen':incoming?'Unterwegs':unloading?'Wird entladen':missing?'Bestellen':'Vorrat'
+    const stock={id,qty:yard+unloading,lot:Math.max(partCapacity,yard+unloading),cover:null}
+    const places={yard,unloading,moving:0,machines:0,substitutes:0,inbound:incoming}
+    const timing=incoming?dealTiming(s,p.arrives,Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))):{left:null}
+    rows.set(type,{key:'purchase',panel:'market',title:'Lieferanten',part:type,stock,places,incoming,
+      source:'Lieferant',rank,detail,waiting,blocked:missing?'Fehlmenge':'',...timing,demand:{missing:needed}})
+  }
+  return rows.values()
 }
 
 // Reuse the order book's allocation of stock, kits and freight. A signed repeat consumes each blank once.
@@ -521,6 +544,7 @@ function materialSchedule(s,plans) {
 
   // The truck, last wagon or works vehicle may outlive its original order.
   if(s.purchase) material(s.purchase.product)
+  if(s.receipt?.parts) material(s.receipt.product)
   const train=s.rail?.train
   if(train&&train.unloaded<train.cars) material(train.product)
   for(const trip of s.network.trips) if(!trip.returning&&trip.to===0) material(trip.material)
@@ -553,6 +577,7 @@ function materialSchedule(s,plans) {
     const rank=urgent?0:missing?1:places.inbound?2:3
     rows.push({...item,demand,places,plan,reorder,slack,orderBy,rank})
   }
+  rows.push(...componentDeliveries(s,goods))
   const urgency=row=>Math.min(row.orderBy??Infinity,row.slack??Infinity)
   return rows.sort((a,b)=>a.rank-b.rank||urgency(a)-urgency(b)||a.stock.id-b.stock.id)
 }

@@ -222,6 +222,7 @@ test('a missing or unfinished cell never uses stock and both posts share its wea
     selectOrder(s,marketLot(s,24))
     s.operators=[true,true]
     s.stock[24]=s.feeder.qty=8
+    for(const type of partLists[24]) storeSupply(s,type,8)
     for(let i=0;i<100;i++) runMainLine(s,.1)
     const missing=equipmentRequired(s)&&activeStations(s).every(o=>!o.made&&!o.phase)&&s.stock[24]===8
     const offer=finishPlan(s,24)

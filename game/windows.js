@@ -267,6 +267,42 @@ function openSupplySection(id,fold) {
   if(target) target.scrollIntoView({block:'center'})
 }
 
+function componentSupplyNote(s) {
+  const text=s.network.buyParts?'Der Lkw bringt die Teile. Du zahlst erst bei Verbrauch.':'Das Werk verwendet nur selbst gefertigte Teile.'
+  return '<small>'+tr(text)+'</small>'
+}
+
+// Show the supplier's stock separately from the parts made here and their trolley loads.
+function componentControls(s,id) {
+  const rows=componentDemand(s,id)
+  const state=rows.map(({type,needed})=>{
+    const arriving=pendingPart(s,type),ramp=unloadingPart(s,type),qty=suppliedParts(s,type)
+    const status=arriving?'Unterwegs':ramp?'Wird entladen':qty?'Vorrat':needed?'Fehlmenge':'Vorrat'
+    return row(departments[type][3],tr(status)+' · '+(arriving||ramp||qty||needed))
+  }).join('')
+  const modes=settingSwitch('buyParts',s.network.buyParts)
+  if(!rows.length) return modes
+  return modes+componentSupplyNote(s)+state+group(button('Einkauf','supplyParts:'+id))
+}
+
+function componentPurchasePanel(s,id) {
+  const rows=componentDemand(s,id)
+  if(!rows.length) return ''
+  const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
+  const details=rows.map(({type,needed})=>{
+    const title=departments[type][3],qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
+    const amount=quote?.parts.find(p=>p.type===type)?.qty
+    return row('<strong>'+title+'</strong>',unitMark(purchasePrice(s,id,type))+' / '+tr('Stück'))+
+      row('Vorrat',qty+(ramp?' · '+tr('Wird entladen')+' +'+ramp:''))+
+      (amount?row('Bestellen',amount+' × '+title):needed?row('Fehlmenge',needed):'')
+  }).join('')
+  const cost=quote&&quote.parts.reduce((sum,p)=>sum+purchasePrice(s,id,p.type)*p.qty,0)
+  const eta=dealClock(motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang'))))
+  return panelFold('component-buy','Zukauf · '+products[id].name,details+componentSupplyNote(s)+
+    (quote?row('Lieferzeit',eta)+group(button('Bestellen · ≈ '+unitMark(cost),'buyComponents:'+quote.terms)):'')+
+    group(button('Vorfertigung','proposalParts:'+id)),!!s.purchase?.parts&&s.purchase.product===id)
+}
+
 function marketPanel(s) {
   const i=marketIndex??s.product,p=products[i],delivery=s.purchase
   if(!marketListed(s,i)) {
@@ -279,7 +315,7 @@ function marketPanel(s) {
   }
   const {stock,next,limit,waiting,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
   const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
-  const cargo=delivery?delivery.qty+' × '+products[delivery.product].material:''
+  const cargo=delivery?deliveryCargo(delivery):''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
   const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
@@ -308,7 +344,7 @@ function marketPanel(s) {
     purchaseHoldPanel(s,i,hold)+
     (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
     (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
-    incoming+'<small class="vendor-scope">'+supplierScope+'</small>'+
+    incoming+componentPurchasePanel(s,i)+'<small class="vendor-scope">'+supplierScope+'</small>'+
     supplier+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+

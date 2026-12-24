@@ -89,8 +89,8 @@ function activeShipments(s,win) {
     const left=motionSeconds(p.arrives-s.time)
     const timing=left>0?'Lieferzeit · ≈ '+dealClock(left):'Anlieferung prüfen'
     const price=p.cost==null?'':' · '+unitMark(p.cost)
-    load('purchase',source+' → Stammwerk',p.qty+' × '+products[p.product].material+price,timing,
-      arrivalRisk(s,p.product,left),group(button('Zeigen','cargoSpot:purchase'),left>0?link('Lager','storage'):link('Belegschaft','crew')))
+    load('purchase',source+' → Stammwerk',deliveryCargo(p)+price,timing,
+      p.qty?arrivalRisk(s,p.product,left):'Zukauf',group(button('Zeigen','cargoSpot:purchase'),left>0?link('Lager','storage'):link('Belegschaft','crew')))
   }
   for(const [i,t] of s.network.trips.entries()) {
     const {left}=deliveryClock(t)

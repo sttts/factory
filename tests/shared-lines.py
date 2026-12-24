@@ -413,6 +413,58 @@ def check(engine, width, touch):
         assert 'Gehäuse' in trips and 'Schweißrahmen' in trips, trips
         assert js('[...document.querySelectorAll(".driver-rows button")].every(el=>el.scrollWidth<=el.clientWidth+1)')
         photo('parts-team')
+        # A frame on the side line must lead to the toolbox order, even while the home line makes cans.
+        js("""()=>{
+          panels.replaceChildren()
+          const s=state=startShift(undefined,0,112350)
+          arrangeWorkshop(s,0)
+          s.skills.push(1)
+          s.money=8000
+          s.talks=s.network.buyParts=false
+          s.stock[1]=100
+          for(const job of lineJobs) {
+            Object.assign(s.applicants[0],{job,trait:0})
+            if(!hire(s,0)) throw Error(job)
+          }
+          if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+          for(let i=0;i<220&&s.lines[0].buildUntil>s.time;i++) tick(s,.1,false)
+          selectOrder(s,{...marketLot(s,1),qty:18,routeLine:s.lines[0].id})
+          for(let i=0;i<40;i++) tick(s,.1,false)
+          openStation(s,lineMachine(s,s.lines[0].id))
+          updateUI(true)
+        }""")
+        click('.station-flow .in [data-action^="proposalParts:"]')
+        parts = page.locator('#win-parts')
+        assert js("state.product===0 && $('#win-parts').partAdvice.proposal===1")
+        assert 'Werkzeugkästen' in parts.inner_text() and 'Schweißrahmen' in parts.inner_text()
+        assert parts.locator('[data-action="buyParts:0"]').text_content() == '✓ Nur Eigenfertigung'
+        assert 'nur selbst gefertigte Teile' in parts.inner_text() and 'Der Lkw bringt' not in parts.inner_text()
+        click('#win-parts [data-action="buyParts:1"]')
+        assert parts.locator('[data-action="buyParts:1"]').text_content() == '✓ Fehlende zukaufen'
+        assert 'Der Lkw bringt die Teile' in parts.inner_text()
+        assert parts.locator('[data-action="buyParts:1"]').get_attribute('aria-pressed') == 'true'
+        click('#win-parts [data-action^="supplyParts:"]')
+        assert js('marketIndex===1 && !state.purchase')
+        click('#win-market [data-action^="buyComponents:"]')
+        assert js("pendingPart(state,'join')===18 && !state.purchase.qty && !state.purchase.automatic")
+        click('#win-market .title [data-action=close]')
+        click('#win-parts .title [data-action=close]')
+        column = page.locator('#deals [data-material=join]')
+        assert column.locator('data').inner_text() == '+18'
+        if not touch:
+            column.hover()
+            page.locator('#buttonHelp .material-detail').wait_for()
+            assert 'Schweißrahmen' in page.locator('#buttonHelp').inner_text()
+        click('#deals [data-material=join]')
+        assert js("marketIndex===1 && $('#win-market [data-fold=component-buy]').open")
+        assert '18 × Schweißrahmen' in page.locator('#win-market .incoming-order').inner_text()
+        photo('supplier-parts')
+        assert js("""()=>{
+          const s=state=deserialize(serialize(state))
+          for(let i=0;i<650&&suppliedParts(s,'join')!==17;i++) tick(s,.1,false)
+          updateUI(true)
+          return s.lines[0].formed && suppliedParts(s,'join')===17 && s.stock[1]===99
+        }""")
         assert not errors, errors
         print(engine.name, width, 'OK')
 

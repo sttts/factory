@@ -35,6 +35,7 @@ function startShift(identity,product=0,districtSeed) {
   }
   refreshMarket(s)
   ensureLot(s,s.job,'opening')
+  bundleComponents(s,s.purchase)
   labelOrder(s,s.job)
   updateVolumes(s)
   s.foundingWealth=wealth(s)

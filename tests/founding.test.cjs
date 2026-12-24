@@ -74,6 +74,7 @@ test('wood, textiles and metal use a serial handover and the trolley only takes 
       s.operators=[true,true]
       s.stock[id]=s.feeder.qty=8
       s.network.buyParts=true
+      for(const type of partLists[id]) storeSupply(s,type,8)
       runPress(s,b,1)
       if(b.phase||b.made||b.state!=='Wartet auf Teile'||stationData(s,b).cause!==a) throw Error('Vorlauf '+id)
       a.phase=.99

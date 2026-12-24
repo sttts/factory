@@ -1032,7 +1032,7 @@ function partsPanel(s,win) {
   const active=order&&(order===s.job||s.lines.includes(order)&&order.remaining)
   const focus=active&&order.product===note.id?note:null
   const id=note?.proposal??focus?.id??s.product,product=products[id].name
-  const to=note?.proposal!=null?undefined:focus&&order!==s.job?order.id:0
+  const to=note?.proposal!=null?note.line:focus&&order!==s.job?order.id:0
   const needs=partLists[id],tools=toolChains[id]
   const highlighted=focus&&needs.find(key=>machineChain(key).includes(focus.type))
   const first=highlighted||(needs.length>1&&needs.includes(note?.part)?note.part:null)
@@ -1042,7 +1042,7 @@ function partsPanel(s,win) {
     (rawSlots[id]?paragraph('Eigene Sätze ersetzen die Lieferung Stück für Stück.'):'')+
     (needs.length?row(needs.length>1?'Alle Teile je Endprodukt':'Zukauf je Stück',unitMark(partsCost(s,id,to))):
       paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
-    settingSwitch('buyParts',s.network.buyParts)
+    componentControls(s,id)
   const sections=list.map(type=>{
     const recommended=type===highlighted
     const chain=machineChain(type)
@@ -1232,7 +1232,11 @@ function goodsSample(id,raw) {
     const before=ctx,canvas=document.createElement('canvas')
     canvas.width=canvas.height=90
     setup(canvas.getContext('2d'))
-    if(raw) {
+    if(raw&&typeof id==='string') {
+      ctx.translate(45,55)
+      ctx.scale(1.9,1.9)
+      partBundle(id,4)
+    } else if(raw) {
       ctx.translate(45,69)
       const scale=id===4?2:1.55
       ctx.scale(scale,scale)

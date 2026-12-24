@@ -209,6 +209,7 @@ test('the first invoice includes paid blanks, component purchases, water, repair
     valueDelivery(s,{qty:4,cost:12,product:2})
     s.stock[2]=4
     valueDelivery(s,{qty:6,cost:12,product:2})
+    storeSupply(s,'coat',1)
     const fee=partsCost(s,2,0)
     consumeParts(s,2,s.presses[0],0)
     service(s,s.presses[0])

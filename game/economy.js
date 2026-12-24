@@ -305,6 +305,70 @@ function scheduleDelivery(s,dock,order) {
   delete s.reorderProduct
   s.purchase={...order,arrives:s.time+deliveryDays(order.vendor,dock),dock:dock?.x}
   s.available[order.product]-=order.qty
+  bundleComponents(s,s.purchase)
+}
+
+// The supplier carries blanks and parts on the same truck. Parts are billed only when used.
+function deliveryCargo(p) {
+  const cargo=p.parts?.map(({type,qty})=>qty+' × '+departments[type][3])||[]
+  if(p.qty||!cargo.length) cargo.unshift(p.qty+' × '+products[p.product].material)
+  return cargo.join(' · ')
+}
+function blankTruck(s,id) {
+  return s.purchase?.product===id&&s.purchase.qty?s.purchase:null
+}
+function pendingPart(s,type) {
+  return s.purchase?.parts?.find(item=>item.type===type)?.qty||0
+}
+function unloadingPart(s,type) {
+  return s.receipt?.parts?.find(item=>item.type===type)?.qty||0
+}
+function suppliedParts(s,type) {
+  return s.network.supplied?.[type]||0
+}
+
+// Allocate a common bin once across simultaneous orders. Raw substitutes already travel as blanks.
+function componentDemand(s,id) {
+  const rows=[]
+  for(const type of partLists[id]) {
+    if(substitutesRaw(id,type)) continue
+    const {orders}=partCommitments(s,type)
+    let held=suppliedParts(s,type)+pendingPart(s,type)+unloadingPart(s,type),needed=0
+    for(const {lot,qty,queued} of orders) {
+      if(queued&&lot!==s.orderQueue[0]) continue
+      const reserved=Math.min(held,qty)
+      held-=reserved
+      if(lot.product===id) needed+=qty-reserved
+    }
+    const active=orders.some(o=>!o.queued&&o.lot.product===id)
+    const local=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0))
+    rows.push({type,needed,local,active})
+  }
+  return rows
+}
+function componentQuote(s,id,limit=useJit(s)?jitRefill:partCapacity) {
+  if(s.lost||s.vendor===s.embargo||!s.skills.includes(id)||!s.network.buyParts) return
+  const parts=componentDemand(s,id).filter(r=>r.needed).map(({type,needed})=>({type,qty:Math.min(needed,limit)}))
+  if(!parts.length) return
+  const terms=[id,s.vendor,...parts.map(p=>p.type+'-'+p.qty+'-'+Math.round(purchasePrice(s,id,p.type)*100))].join('/')
+  return {parts,terms}
+}
+
+// Load the signed lot's components alongside its blanks, including the founding pallet.
+function bundleComponents(s,p) {
+  if(!s.network.buyParts||p.vendor==null||!p.qty) return
+  const quote=componentQuote(s,p.product,p.qty)
+  if(quote) p.parts=quote.parts
+}
+
+function orderComponents(s,id,terms) {
+  const automatic=terms===undefined
+  if(s.purchase||s.receipt?.parts||automatic&&!s.stock[id]) return false
+  const quote=componentQuote(s,id)
+  if(!quote||!automatic&&terms!==quote.terms) return false
+  if(automatic&&quote.parts.every(({type})=>suppliedParts(s,type)>refillAt)) return false
+  scheduleDelivery(s,activeDock(s,'Eingang'),{qty:0,parts:quote.parts,product:id,vendor:s.vendor,automatic})
+  return true
 }
 
 function orderMaterials(s,qty,product=s.product,automatic=false) {
@@ -395,7 +459,7 @@ function handleMarket(s) {
   if (s.purchase&&s.time>=s.purchase.arrives&&receiveBlanks(s,s.purchase)) {
     const p=s.purchase
     s.lastReceipt=s.time
-    s.reorderProduct=p.product
+    if(p.qty) s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null
     const quote=p.alternative
@@ -403,7 +467,8 @@ function handleMarket(s) {
       s.supplySaving={id:p.product,qty:p.qty,cost:p.cost,other:quote.cost,month:s.month}
     }
     receivePractice(s,p)
-    announce(s,p.qty+' Einheiten '+products[p.product].material+' angekommen.','info','market','receipt:'+p.product)
+    const message=p.parts?deliveryCargo(p)+' · Wareneingang':p.qty+' Einheiten '+products[p.product].material+' angekommen.'
+    announce(s,message,'info','market','receipt:'+p.product)
   }
 
   // A reservation authorizes purchasing now. The next lot needs empty machine outputs.
@@ -413,6 +478,11 @@ function handleMarket(s) {
     if(next&&!next.issue) selectOrder(s,next.order,'hilde')
   }
   checkSupplies(s)
+  if(s.network.buyParts&&!s.purchase&&!s.receipt?.parts) {
+    if(s.job) orderComponents(s,s.product)
+    for(const l of s.lines) if(!s.purchase&&lineRawNeed(l)>0) orderComponents(s,l.product)
+    if(!s.purchase&&s.orderQueue.length) orderComponents(s,s.orderQueue[0].product)
+  }
 }
 
 // The desks must distinguish a blocked refill from one that is not due yet.

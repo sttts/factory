@@ -200,8 +200,11 @@ function processReady(s,p,needsStock,id=s.product,to) {
     }
   }
   const cost=partsCost(s,id,to)
-  if(!cost||s.network.buyParts&&s.money>=cost) return true
-  p.state=s.network.buyParts?'Zulieferer wartet auf Geld':'Fehlt · '+departments[missingParts(s,id,to)[0]][3]
+  if(!cost) return true
+  const absent=missingParts(s,id,to).find(type=>!s.network.buyParts||!suppliedParts(s,type))
+  if(!absent&&s.money>=cost) return true
+  p.state=!absent?'Zulieferer wartet auf Geld':s.network.buyParts&&unloadingPart(s,absent)?'Material einlagern':
+    s.network.buyParts&&pendingPart(s,absent)?'Wartet auf Lieferung':'Fehlt · '+departments[absent][3]
   return false
 }
 
@@ -221,7 +224,10 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
   const fee=partsCost(s,id,to)
   consumeOrderInput(s,id,to,fee,waterCost(s.water.current,year(s))-water)
   if(!id) return
-  if(fee) book(s,-fee,'Zulieferteile · '+products[id].name,'material',equipmentPoint(press))
+  if(fee) {
+    for(const type of missingParts(s,id,to)) s.network.supplied[type]--
+    book(s,-fee,'Zulieferteile · '+products[id].name,'material',equipmentPoint(press))
+  }
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
     if(load) useLoad(s,load)

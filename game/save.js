@@ -786,6 +786,18 @@ function validateDistrict(s,fail) {
   for(const [key,qty] of Object.entries(n.parts)) {
     if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()
   }
+  for(const [type,qty] of Object.entries(n.supplied||{})) {
+    if(!Object.hasOwn(departments,type)||!natural(qty)) fail()
+  }
+  for(const load of [s.purchase,s.receipt]) if(load?.parts!==undefined) {
+    if(!natural(load.qty)||!natural(load.product)||!products[load.product]||!Array.isArray(load.parts)||!load.parts.length) fail()
+    const seen=new Set()
+    for(const item of load.parts) {
+      if(!item||!partLists[load.product].includes(item.type)||substitutesRaw(load.product,item.type)||seen.has(item.type)||
+        !natural(item.qty)||!item.qty) fail()
+      seen.add(item.type)
+    }
+  }
   if(n.worksElapsed!==undefined&&(!Number.isFinite(n.worksElapsed)||n.worksElapsed<0||n.worksElapsed>=.125)) fail()
   if(n.worksDays!==undefined&&(!Number.isFinite(n.worksDays)||n.worksDays<0)) fail()
   validateLand(s,fail)

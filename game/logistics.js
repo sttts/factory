@@ -210,14 +210,28 @@ function receiveBlanks(s,p) {
       (!s.missedMeal||s.month-s.missedMeal.month>=12)) {
     s.missedMeal={receiver:receiver.serial,month:s.month}
   }
-  valueDelivery(s,p)
+  if(p.qty) valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 
   // The first lorry drops a starter pallet directly at the presses.
   const starter=s.lastReceipt<0?Math.min(feederTarget(s),24,p.qty):0
   if(starter) s.feeder={product:p.product,qty:starter}
   s.receipt={product:p.product,qty:p.qty-starter}
+  if(p.parts) {
+    const rest=[]
+    for(const {type,qty} of p.parts) {
+      const first=Math.min(starter,qty)
+      if(first) storeSupply(s,type,first)
+      if(qty>first) rest.push({type,qty:qty-first})
+    }
+    if(rest.length) s.receipt.parts=rest
+  }
   return true
+}
+
+function storeSupply(s,type,qty) {
+  const stock=s.network.supplied??={}
+  stock[type]=(stock[type]||0)+qty
 }
 
 function receivingGoal(s) {
@@ -267,7 +281,10 @@ function handovers(s) {
     s.restock=false
   }
   const open=!(stockArea(s).buildUntil>s.time)
-  if(open&&atWork(employee(s,8),'unload')) s.receipt=null
+  if(open&&s.receipt&&atWork(employee(s,8),'unload')) {
+    for(const {type,qty} of s.receipt.parts||[]) storeSupply(s,type,qty)
+    s.receipt=null
+  }
   const warehouse=employee(s,5)
   if(open&&atWork(warehouse,'fetch')) s.restock=true
   if(atWork(warehouse,'supply')&&s.restock) {

@@ -237,7 +237,7 @@ function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
 }
 
 function paidBlanks(s,id) {
-  const truck=s.purchase?.product===id?s.purchase:null
+  const truck=blankTruck(s,id)
   const paid=(truck?.qty||0)+inbound(s,0,id)
   return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
@@ -444,7 +444,7 @@ function scheduleLot(s,o,slot) {
   issue||=supply.issue
 
   // After a changeover a paid truck still has to reach the empty feeder through the warehouse.
-  if(active&&s.runout&&incoming&&!s.stock[id]&&s.lastReceipt>=0&&s.purchase?.product===id) {
+  if(active&&s.runout&&incoming&&!s.stock[id]&&s.lastReceipt>=0&&blankTruck(s,id)) {
     const w=employee(s,5),m=mapOf(s),feed=feederPoint(s),store=stockPoint(s)
     const speed=w?walkingPace(w):1.75
     const trip=coverWalk(m,feed,store,speed)+coverWalk(m,store,feed,speed)

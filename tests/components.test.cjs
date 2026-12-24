@@ -39,6 +39,7 @@ test('inventory and sales distinguish outsourced parts, machine stock and a batc
     const s=startShift()
     s.components={20:1}
     s.network.parts={mirror:1}
+    for(const type of partLists[12]) storeSupply(s,type,2)
     const price=partsCost(s,12)
     consumeParts(s,12)
     const left=s.network.parts.mirror

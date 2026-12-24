@@ -1,9 +1,18 @@
 'use strict'
 
 // Use the same ID for the stock bar, its hover and the material selected on release.
+function materialKey(row) {
+  return row.part??row.stock.id
+}
+function materialName(row) {
+  return tr(row.part?departments[row.part][3]:products[row.stock.id].material)
+}
+function materialId(value) {
+  return Object.hasOwn(departments,value)?value:+value
+}
 function supplyColumn(node) {
   const part=node?.closest('[data-material]')
-  return part?+part.dataset.material:null
+  return part?materialId(part.dataset.material):null
 }
 
 function materialDate(s,seconds) {
@@ -11,6 +20,7 @@ function materialDate(s,seconds) {
 }
 
 function materialNote(s,row) {
+  if(row.part) return tr(row.detail)
   const {orderBy,slack,waiting,blocked,places,demand}=row
   if(blocked||waiting) return tr(blocked||row.detail)
   if(slack<0||orderBy<0) {
@@ -43,17 +53,17 @@ function renderMaterialStrip(btn,rows) {
   let visible=rows.slice(0,3)
   const reading=btn.matches(':active,:focus-visible,[data-preview]')||!$('#deals').icons&&btn.matches(':hover')
   if(reading&&btn.dealGame===state) {
-    const fixed=[...strip.children].map(col=>rows.find(r=>r.stock.id===+col.dataset.material)).filter(Boolean)
+    const fixed=[...strip.children].map(col=>rows.find(r=>materialKey(r)===supplyColumn(col))).filter(Boolean)
     visible=[...new Set([...fixed,...visible])].slice(0,3)
   }
-  const key=visible.map(r=>r.stock.id).join(',')
+  const key=visible.map(materialKey).join(',')
   if(strip.key!==key) {
     strip.key=key
-    strip.innerHTML=visible.map(({stock:{id}})=>'<em data-material="'+id+'">'+sampleImage(id,true)+'<data></data><u></u></em>').join('')
+    strip.innerHTML=visible.map(materialKey).map(id=>'<em data-material="'+id+'">'+sampleImage(id,true)+'<data></data><u></u></em>').join('')
   }
   for(const [i,row] of visible.entries()) {
     const slot=strip.children[i]
-    setLabel(slot.querySelector('data'),String(row.stock.qty))
+    setLabel(slot.querySelector('data'),row.part&&row.incoming?'+'+row.incoming:String(row.stock.qty))
     supplyBar(slot,row)
     slot.toggleAttribute('data-order-by',row.orderBy!=null&&row.left==null)
   }
@@ -67,7 +77,7 @@ function materialOverview(s,rows,host) {
   const value=n=>n?'<b>'+n+'</b>':'<b class="empty">0</b>'
   const contents=shown.map(row=>{
     const {stock:{id},places:{inbound,machines},rank}=row
-    return '<div class="material-row" data-rank="'+rank+'"><div>'+sampleImage(id,true)+tr(products[id].material)+
+    return '<div class="material-row" data-rank="'+rank+'"><div>'+sampleImage(materialKey(row),true)+materialName(row)+
       '<small>'+materialNote(s,row)+'</small></div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'</div>'
   }).join('')
   const count=tr('{0} Materialien').replace('{0}',rows.length)
@@ -87,7 +97,7 @@ function materialDetail(s,row) {
   const {stock:{id,qty,cover,gap},left}=row
   const eta=gap?.incoming.left??left
   const until=gap?.cover??cover
-  const header='<div class="material-detail">'+sampleImage(id,true)+'<strong>'+tr(products[id].material)+'</strong><span>'+
+  const header='<div class="material-detail">'+sampleImage(materialKey(row),true)+'<strong>'+materialName(row)+'</strong><span>'+
     tr('{0} verfügbar').replace('{0}',qty)+'</span></div>'
   const status=eta==null?materialNote(s,row):tr('Ankunft {0}').replace('{0}',materialDate(s,eta))
   const stock=!qty||until==null?'':tr('Vorrat bis {0}').replace('{0}',materialDate(s,until))
@@ -98,7 +108,7 @@ function materialDetail(s,row) {
 // The list stays mounted while open. Quantities can tick without moving the next choice under the pointer.
 function refreshMaterialPicker(s,rows) {
   const picker=$('#supplyProduct'),list=$('#supplyChoices'),id=supplierMenu.product
-  const byId=new Map(rows.map(row=>[row.stock.id,row]))
+  const byId=new Map(rows.map(row=>[materialKey(row),row]))
   const inventory=key=>tr((byId.get(key)?.stock.qty??stockForecast(s,key).qty)+' auf Lager')
   const name=tr(products[id].material),stock=inventory(id)
   if(+picker.value!==id||!picker.firstChild||picker.lang!==language) {
@@ -110,7 +120,7 @@ function refreshMaterialPicker(s,rows) {
   picker.setAttribute('aria-label',tr('Einkauf')+' · '+name+' · '+stock)
   if(list.hidden) return
   const ids=new Set([...byId.keys(),...purchaseProducts(s,id)])
-  const options=new Map([...list.children].map(btn=>[+btn.value,btn]))
+  const options=new Map([...list.children].map(btn=>[materialId(btn.value),btn]))
   for(const key of ids) {
     const row=byId.get(key)
     const btn=options.get(key)||document.createElement('button')
@@ -123,7 +133,7 @@ function refreshMaterialPicker(s,rows) {
     }
     btn.setAttribute('aria-selected',key===id)
     btn.dataset.rank=row?.rank??3
-    setLabel(btn.querySelector('strong'),tr(products[key].material))
+    setLabel(btn.querySelector('strong'),row?materialName(row):tr(products[key].material))
     setLabel(btn.querySelector('span'),inventory(key))
     setLabel(btn.lastElementChild,row?materialNote(s,row):'')
   }
@@ -155,7 +165,9 @@ function installMaterialPicker() {
   list.onclick=e=>{
     const option=e.target.closest('button')
     if(!option) return
-    supplierMenu.product=+option.value
+    const key=materialId(option.value)
+    if(typeof key==='string') return showSupplierMenu(key)
+    supplierMenu.product=key
     toggleMaterials(false,true)
     refreshSuppliers(state)
   }
