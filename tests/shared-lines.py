@@ -459,12 +459,45 @@ def check(engine, width, touch):
         assert js("marketIndex===1 && $('#win-market [data-fold=component-buy]').open")
         assert '18 × Schweißrahmen' in page.locator('#win-market .incoming-order').inner_text()
         photo('supplier-parts')
+
+        # The standard supplier picker must point to the same shipment, without placing a second order.
+        click('#win-market .title [data-action=close]')
+        page.locator('#deals [data-deal=purchase]').first.press('Enter')
+        click('#supplyProduct')
+        click('#supplyChoices [value=join]')
+        assert js("marketIndex===1 && $('#win-market [data-fold=component-buy]').open && pendingPart(state,'join')===18")
+        click('#win-market .title [data-action=close]')
+
+        def verify_supply(label):
+            tile = page.locator('#counter')
+            description = tile.get_attribute('aria-description')
+            assert 'Nachbestellen' not in description, description
+            if 'Schweißrahmen' in label:
+                assert label in description, description
+            else:
+                assert 'Schweißrahmen' not in description, description
+            if not touch:
+                tile.hover()
+                note = page.locator('#buttonHelp .lot-stock')
+                note.wait_for()
+                assert note.inner_text() == label, note.inner_text()
+                page.mouse.move(20, 20)
+
+        verify_supply('Unterwegs · 18 × Schweißrahmen')
+        assert js("""()=>{
+          const s=state=deserialize(serialize(state))
+          for(let i=0;i<500&&!s.receipt?.parts;i++) tick(s,.1,false)
+          updateUI(true)
+          return unloadingPart(s,'join')===18 && !suppliedParts(s,'join')
+        }""")
+        verify_supply('Wird entladen · 18 × Schweißrahmen')
         assert js("""()=>{
           const s=state=deserialize(serialize(state))
           for(let i=0;i<650&&suppliedParts(s,'join')!==17;i++) tick(s,.1,false)
           updateUI(true)
           return s.lines[0].formed && suppliedParts(s,'join')===17 && s.stock[1]===99
         }""")
+        verify_supply('✓ Bedarf gedeckt')
         assert not errors, errors
         print(engine.name, width, 'OK')
 

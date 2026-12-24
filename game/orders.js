@@ -182,21 +182,32 @@ function quoteInputs(s,id,qty,stock,to) {
     const loose=take(type,freeParts(s,type),qty-staged-stored)
     const kits=stored+(bin?.type===null?staged:0)
     const local=loose+(bin?.type===type?staged:0)
-    const left=qty-kits-local
+    const needed=qty-kits-local
     owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
 
     // One prepared set or one internal kit replaces one blank. Never order or cost both.
     if(substitutesRaw(id,type)) {
-      raw=left
+      raw=needed
       continue
     }
+
+    // Supplier stock is reserved once across lots. Even the sets on the shelf still cost money on use.
+    const supplied=s.network.buyParts?take('shelf:'+type,suppliedParts(s,type),needed):0
+    const unloading=s.network.buyParts?take('bay:'+type,unloadingPart(s,type),needed-supplied):0
+    const pending=s.network.buyParts?pendingPart(s,type):0
+    const starter=pending?Math.min(pending,starterPallet(s,s.purchase)):0
+    const rest=needed-supplied-unloading
+    const direct=take('starter:'+type,starter,rest)
+    const incoming=direct+take('truck:'+type,pending-starter,rest-direct)
+    const left=needed-supplied-unloading-incoming
     const make=left>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
       (o.operator!==undefined||o.buildUntil>s.time)))
-    components.push({type,left,make})
-    if(!left) continue
-    const unit=make?materialRate(type):purchasePrice(s,id,type)
-    parts+=left*unit
-    if(!make&&!s.network.buyParts) issue||='Fehlt · '+departments[type][3]+' · Teilezukauf aus'
+    components.push({type,left,make,incoming,direct,unloading,cover:qty-needed+supplied})
+    if(!needed) continue
+    const price=purchasePrice(s,id,type)
+    const unit=make?materialRate(type):price
+    parts+=(needed-left)*price+left*unit
+    if(!make&&!s.network.buyParts) issue||='Fehlt · '+recipeInputName(id,type)+' · Teilezukauf aus'
     if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
   return {raw,owned,parts:parts+owned,issue,components}
@@ -242,8 +253,9 @@ function paidBlanks(s,id) {
   return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
 
-// On-site stock is used before the part of each paid shipment still free for this lot.
-function reserveBlanks(s,stock,id,raw,pace) {
+// On-site stock is used before the part of each shipment still free for this lot.
+function reserveInputs(s,stock,id,inputs,pace,staged=0) {
+  const raw=Math.max(0,inputs.raw-staged)
   const {paid,available:initial}=paidBlanks(s,id)
   const available=stock[id]??initial
   stock[id]=Math.max(0,available-raw)
@@ -264,6 +276,29 @@ function reserveBlanks(s,stock,id,raw,pace) {
       if(!needed) break
     }
     if(needed) issue='Wartet auf Lieferung'
+  }
+
+  // The receiving clerk walks each truckload to the shelf. Only the starter pallet bypasses the walk.
+  for(const part of inputs.components) {
+    if(!part.incoming&&!part.unloading) continue
+    const clerk=employee(s,8)
+    if(!clerk) {
+      issue||='Anlieferung · unbesetzt'
+      continue
+    }
+    const unload=(at,from,cover)=>{
+      const walk=coverWalk(mapOf(s),from,stockDrop(s),walkingPace(clerk))
+      if(!Number.isFinite(walk)) issue||='Wartet auf freien Weg'
+      else ready=Math.max(ready,at+walk-cover*MONTH/pace.rate)
+    }
+    if(part.unloading) unload(s.time,[clerk.agent.x,clerk.agent.y],part.cover)
+    if(part.incoming) {
+      const arrival=Math.max(s.time,s.purchase.arrives)
+      const cover=part.cover+part.unloading
+      ready=Math.max(ready,arrival-cover*MONTH/pace.rate)
+      const bay=s.purchase.dock==null?stationPoint(s,8):[s.purchase.dock,11]
+      if(part.incoming>part.direct) unload(arrival,bay,cover+part.direct)
+    }
   }
   return {available,buy,incoming,ready,issue}
 }
@@ -438,7 +473,7 @@ function scheduleLot(s,o,slot) {
   if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
 
   // Reserve existing stock and each paid shipment once, in queue order.
-  const supply=reserveBlanks(s,stock,id,inputs.raw,pace)
+  const supply=reserveInputs(s,stock,id,inputs,pace)
   const {available,buy,incoming}=supply
   start=Math.max(start,supply.ready)
   issue||=supply.issue
@@ -574,9 +609,8 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     if(!line.remaining) continue
     const id=line.product,track=line.id
     const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,track)
-    const raw=Math.max(0,inputs.raw-stagedInputs(s,id,'blank',track))
     const pace=routePace(s,line,id)
-    const supply=reserveBlanks(s,slot.stock,id,raw,pace)
+    const supply=reserveInputs(s,slot.stock,id,inputs,pace,stagedInputs(s,id,'blank',track))
     const plan=sideLoadPlan(s,line,pace,supply)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.issue

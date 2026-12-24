@@ -202,6 +202,11 @@ function atWork(w,activity) {
   return w?.agent?.activity===activity&&atStation(w.agent)
 }
 
+// The first lorry drops a starter pallet directly at the presses.
+function starterPallet(s,p) {
+  return s.lastReceipt<0?Math.min(feederTarget(s),24,p.qty):0
+}
+
 function receiveBlanks(s,p) {
   const receiver=employee(s,8)
   if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
@@ -213,8 +218,7 @@ function receiveBlanks(s,p) {
   if(p.qty) valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 
-  // The first lorry drops a starter pallet directly at the presses.
-  const starter=s.lastReceipt<0?Math.min(feederTarget(s),24,p.qty):0
+  const starter=starterPallet(s,p)
   if(starter) s.feeder={product:p.product,qty:starter}
   s.receipt={product:p.product,qty:p.qty-starter}
   if(p.parts) {

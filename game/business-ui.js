@@ -338,32 +338,41 @@ function lotTimeline(s,lot,axis,shared) {
     (shared?'':lotDeadline(due))+orderTrack(s,lot,axis,true)+'</section>'
 }
 
+// The order hover and the accessible label describe the same reserved quantities.
+function lotMaterials({product,buy,incoming,parts},add) {
+  const raw=products[product].material
+  if(buy) add('Nachbestellen',raw,buy,product)
+  if(incoming) add('Unterwegs',raw,incoming,product)
+  for(const p of parts) {
+    const name=recipeInputName(product,p.type)
+    if(p.left&&!p.make) add('Nachbestellen',name,p.left)
+    if(p.incoming) add('Unterwegs',name,p.incoming)
+    if(p.unloading) add('Wird entladen',name,p.unloading)
+  }
+}
+
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
 function lotSupplies(lots) {
-  const missing=new Map(),paid=new Map()
-  const add=(list,name,qty,id)=>{
-    if(!qty) return
+  const groups={'Nachbestellen':new Map(),'Unterwegs':new Map(),'Wird entladen':new Map()}
+  for(const lot of lots) lotMaterials(lot,(status,name,qty,id)=>{
+    const list=groups[status]
     const row=list.get(name)||{name,id,qty:0}
     row.qty+=qty
     list.set(name,row)
-  }
-  for(const {product,buy,incoming,parts} of lots) {
-    add(missing,products[product].material,buy,product)
-    add(paid,products[product].material,incoming,product)
-    for(const {type,left} of parts) add(missing,departments[type][3],left)
-  }
-  const note=(list,mode)=>{
+  })
+  const notes=Object.entries(groups).map(([status,list])=>{
+    if(!list.size) return ''
+    const mode=status==='Nachbestellen'?'short':'inbound'
     const rows=[...list.values()]
     const art=rows.find(row=>row.id!=null)
     const icon=art?sampleImage(art.id,true):''
     const names=rows.slice(0,3).map(({qty,name})=>qty+' × '+tr(name))
     if(rows.length>3) names.push('+'+(rows.length-3))
     const text=mode==='short'?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
-      tr('Unterwegs')+' · '+names.join(', ')
+      tr(status)+' · '+names.join(', ')
     return '<div class="lot-stock '+mode+'">'+icon+'<span>'+text+'</span></div>'
-  }
-  if(!missing.size&&!paid.size) return '<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
-  return (missing.size?note(missing,'short'):'')+(paid.size?note(paid,'inbound'):'')
+  }).join('')
+  return notes||'<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
 }
 
 // Keep a delayed reservation and its own line together if the translated rows no longer fit.
@@ -625,7 +634,7 @@ function followUpLabel(item) {
 }
 
 function lotDescription(lot) {
-  const {entry,product,race,issue,buy,incoming,parts,track,plan}=lot
+  const {entry,product,race,issue,track,plan}=lot
   const article=products[product]
   const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
   const facts=[lotLine(track),tr(status),entry.order.qty+' × '+tr(article.name),lotStage(lot)]
@@ -633,9 +642,7 @@ function lotDescription(lot) {
   if(plan.capability&&plan.capability!==issue) facts.push(tr(plan.capability))
   facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
   if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
-  if(buy) facts.push(tr('Nachbestellen')+' · '+buy+' × '+tr(article.material))
-  if(incoming) facts.push(tr('Unterwegs')+' · '+incoming+' × '+tr(article.material))
-  for(const p of parts) facts.push(tr('Nachbestellen')+' · '+p.left+' × '+tr(departments[p.type][3]))
+  lotMaterials(lot,(status,name,qty)=>facts.push(tr(status)+' · '+qty+' × '+tr(name)))
   return facts.join(' · ')
 }
 
@@ -654,7 +661,7 @@ function renderOrderTile(btn,{lots,detail,running,followUps},clock) {
   const limit=list.orderCapacity
   const stamp=[language,year(state),detail,limit,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
     l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
-    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
+    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left,p.make,p.incoming,p.unloading])])].join('|')
   const text=btn.querySelector('small')
   if(parallel&&running.length>limit) {
     const rank=l=>followUps?.some(f=>f.track===l.track)?-1:l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3

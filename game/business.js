@@ -120,8 +120,8 @@ function orderOutlook(s,swaps,override) {
   const replenished=new Set()
   for(const plan of plans.values()) {
     // A repeat on the same line also relies on earlier purchases arriving in time.
-    plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make)||[]
-    const needs=!!(plan.buy||plan.parts.length)
+    plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make||c.incoming||c.unloading)||[]
+    const needs=!!plan.buy||plan.parts.some(c=>c.left&&!c.make)
     if(needs&&plan.track!=null) replenished.add(plan.track)
     plan.assumesSupply=needs||replenished.has(plan.track)
   }

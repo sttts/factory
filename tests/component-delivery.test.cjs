@@ -13,8 +13,9 @@ const workshop=`
   s.stock[1]=100
   hireLineCrew(s)
   if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
-  const until=check=>{
-    for(let i=0;i<1800&&!check();i++) tick(s,.1,false)
+  const until=(check,observe=false)=>{
+    const dt=observe?step/secondsPerDay:.1
+    for(let i=0;i<180/dt&&!check();i++) tick(s,dt,observe)
     if(!check()) throw Error('Stalled at '+s.time)
   }
   until(()=>!s.remodel)
@@ -22,6 +23,7 @@ const workshop=`
   const line=()=>s.lines[0]
   const amount=()=>s.ledger.filter(e=>e.reason==='Zulieferteile · Werkzeugkästen').reduce((n,e)=>n-e.amount,0)
   const row=()=>materialSchedule(s,orderOutlook(s)).find(r=>r.part==='join')
+  const outlook=()=>orderOutlook(s).get(line())
   const reload=()=>{s=deserialize(serialize(s))}
 `
 
@@ -37,20 +39,71 @@ for(const auto of [false,true]) test('toolbox frames from the supplier travel to
     reload()
     checks.push(s.purchase.product===1,s.purchase.automatic===${auto},deliveryCargo(s.purchase)==='18 × Schweißrahmen',
       !incomingSupplies(s,1).length,row().incoming===18,!row().stock.qty,!orderComponents(s,1,terms))
+    checks.push(!outlook().assumesSupply,outlook().inputs.components[0].incoming===18)
     until(()=>s.receipt?.parts)
     reload()
     checks.push(row().places.unloading===18,!suppliedParts(s,'join'),!amount(),s.stock[1]===100,!line().formed)
+    checks.push(!outlook().assumesSupply,outlook().inputs.components[0].unloading===18)
     until(()=>!s.receipt)
     reload()
     checks.push(suppliedParts(s,'join')===18,!amount(),!componentQuote(s,1))
+    checks.push(!outlook().assumesSupply,!outlook().inputs.components[0].left)
     until(()=>line().formed)
     reload()
     checks.push(suppliedParts(s,'join')===17,amount()===.4,s.stock[1]===99)
+    checks.push(!outlook().assumesSupply,!outlook().inputs.components[0].left)
     until(()=>!line().remaining)
     checks.push(!suppliedParts(s,'join'),bankAmount(amount())===7.2,s.stock[1]===82,!s.purchase)
     checks
   `)
   assert.ok(result.every(Boolean),JSON.stringify(result))
+})
+
+test('a measured one-piece repeat waits for its frame before loading, even after a reload',()=>{
+  const result=model(workshop+`
+    s.network.buyParts=true
+    until(()=>!line().remaining&&!s.freight?.length,true)
+    selectOrder(s,{...marketLot(s,1),qty:1,routeLine:line().id})
+    until(()=>s.purchase,true)
+    const due=s.purchase.arrives
+    const first=outlook()
+    reload()
+    const second=outlook()
+    until(()=>!line().remaining,true)
+    ;[first.measured,first.start>=due,first.load>due,second.start===first.start,second.load===first.load,
+      s.time>due,bankAmount(amount())===7.6]
+  `)
+  assert.ok(result.every(Boolean),JSON.stringify(result))
+})
+
+test('two signed lots reserve consigned frames once, still payable on use',()=>{
+  const result=model(workshop+`
+    s.network.buyParts=true
+    storeSupply(s,'join',10)
+    s.purchase={product:1,qty:0,vendor:0,arrives:s.time+9,parts:[{type:'join',qty:11}]}
+    selectOrder(s,{...marketLot(s,1),qty:7,routeLine:line().id})
+    const before=serialize(s)
+    const plans=orderOutlook(s)
+    const rows=[line(),s.orderQueue[0]].map(o=>{
+      const p=plans.get(o),c=p.inputs.components[0]
+      return [c.left,c.incoming,p.assumesSupply,bankAmount(p.inputs.parts-p.inputs.owned)]
+    })
+    ;[rows,!amount(),before===serialize(s)]
+  `)
+  assert.deepEqual(structuredClone(result),[[[0,8,false,7.2],[4,3,true,2.8]],true,true])
+})
+
+test('the first toolbox pallet bypasses the warehouse walk and covers the clerk unloading the balance',()=>{
+  const result=model(`
+    const s=startShift(null,1,112350)
+    const before=orderOutlook(s).get(s.job)
+    const expected=s.purchase.arrives
+    for(let i=0;i<200&&!s.receipt?.parts;i++) tick(s,.1,false)
+    const after=orderOutlook(s).get(s.job)
+    ;[before.start===expected,before.inputs.components[0].direct,suppliedParts(s,'join'),
+      after.inputs.components[0].unloading,after.start===s.time,!after.assumesSupply]
+  `)
+  assert.deepEqual([...result],[true,24,24,60,true,true])
 })
 
 test('one truck carries the signed sets, with stock and raw substitutes counted once',()=>{

@@ -441,9 +441,10 @@ function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
   const material=rawSlots[id]?'Ein Satz je Stück':products[id].material
   const delivery=arriving?' · '+tr('Unterwegs')+' '+dealClock(arriving.left):''
   add(!plan.buy,material,supplied+' / '+order.qty+delivery,plan.buy?'Einkauf':'','supplyFor:'+id)
-  for(const {type,left,make} of plan.inputs.components) {
+  for(const {type,left,make,incoming,unloading} of plan.inputs.components) {
     const source=make?'Eigenfertigung':s.network.buyParts?'Zukauf':'Fehlt'
-    const detail=(order.qty-left)+' / '+order.qty+(left?' · '+tr(source):'')
+    const delivery=incoming?'Unterwegs':unloading?'Wird entladen':''
+    const detail=(order.qty-left)+' / '+order.qty+(delivery?' · '+tr(delivery):'')+(left?' · '+tr(source):'')
     add(!left||make||s.network.buyParts,recipeInputName(id,type),detail,'Vorfertigung','proposalParts:'+id)
   }
   add(staff===posts.length,'Personal',staff+' / '+posts.length,staff<posts.length?'Einstellen':'','panel:hire')
