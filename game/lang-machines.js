@@ -78,7 +78,7 @@ Abholung fehlt|Waiting for collection|En attente d’enlèvement|In attesa di ri
 Wartet auf Teile|Waiting for parts|En attente de pièces|In attesa di pezzi|Esperando piezas|部品待ち|等待零件
 Bedienplatz zeigen|Show workstation|Voir le poste|Mostra postazione|Ver puesto|操作位置を表示|查看操作位置
 Ursache zeigen|Show cause|Voir la cause|Mostra causa|Ver causa|原因を表示|查看原因
-Bezahlt|Prepaid|Payé|Pagato|Pagado|支払い済み|已付款
+Bezahlt|Paid|Payé|Pagato|Pagado|支払い済み|已付款
 Takt|Cycle time|Temps de cycle|Tempo di ciclo|Tiempo de ciclo|サイクル時間|节拍
 Verschleiß je Stück|Wear per unit|Usure par pièce|Usura per pezzo|Desgaste por unidad|1個当たりの摩耗|每件磨损
 Mehr Hitze belastet das Personal. Der Engpass begrenzt den Gewinn.|Extra heat strains staff. The bottleneck limits gains.|La chaleur fatigue l’équipe. Le goulot limite les gains.|Il calore affatica il personale. Il collo di bottiglia limita il guadagno.|El calor agota al personal. El cuello de botella limita la mejora.|熱で作業者の負担が増えます。効果はボトルネック次第です。|热量增加会加重员工负担。收益受瓶颈限制。

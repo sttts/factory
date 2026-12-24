@@ -56,6 +56,9 @@ def play(engine, width, height):
         def inspect(goal):
             for language in ('de', 'fr', 'es', 'it', 'en', 'zh', 'ja', 'de'):
                 js('l=>{setLanguage(l);updateUI(true);refreshPanel($("#win-guide"))}', language)
+                if goal == 'sales' and language == 'en':
+                    assert guide.locator('.site-steps > span').last.inner_text().strip() == 'Paid'
+                    assert guide.locator('.row').filter(has_text='Sell surplus').locator('b').inner_text() == 'On'
                 assert guide.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), (goal, language,
                     guide.locator('.content').evaluate("""e=>Array.from(e.querySelectorAll('*')).filter(n=>
                         n.getBoundingClientRect().right>e.getBoundingClientRect().right+1).slice(0,4)

@@ -20,8 +20,6 @@ Datenschutz bei {Anbieter}|Privacy at {Anbieter}|Confidentialité chez {Anbieter
 Außerhalb des IAB TCF|Outside the IAB TCF|En dehors de l’IAB TCF|Al di fuori dello IAB TCF|Fuera del IAB TCF|IAB TCF 対象外|不属于 IAB TCF
 „Alle akzeptieren“ gilt für alle drei Zwecke.|“Accept all” applies to all three purposes.|« Tout accepter » s’applique aux trois finalités.|«Accetta tutto» vale per tutte e tre le finalità.|«Aceptar todo» se aplica a los tres fines.|「すべてに同意」は3つすべての目的に適用されます。|“全部接受”适用于全部三项用途。
 „Auswahl akzeptieren“ bestätigt deine Auswahl.|“Accept selection” confirms your choices.|« Accepter la sélection » confirme vos choix.|«Accetta la selezione» conferma le tue scelte.|«Aceptar selección» confirma tus opciones.|「選択した項目に同意」で選択を確定します。|“接受所选项”将确认你的选择。
-Ein|On|Oui|Sì|Sí|オン|开
-Aus|Off|Non|No|No|オフ|关
 Webstatistik, Spielstatistik und Anzeigen in der Zeitung kannst du einzeln ein- oder ausschalten.|You can turn website statistics, game statistics and newspaper ads on or off separately.|Vous pouvez activer ou désactiver séparément les statistiques web, les statistiques de jeu et les annonces du journal.|Puoi attivare o disattivare separatamente statistiche web, statistiche di gioco e annunci sul giornale.|Puedes activar o desactivar por separado las estadísticas web, las del juego y los anuncios del periódico.|ウェブ統計、ゲーム統計、新聞広告は個別に設定できます。|你可以分别开启或关闭网站统计、游戏统计和报纸广告。
 `)
 

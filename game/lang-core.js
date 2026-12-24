@@ -4,6 +4,8 @@
 registerLocale(`
 Automatische Sprachwahl|Browser language|Langue du navigateur|Lingua del browser|Idioma del navegador|ブラウザーの言語|浏览器语言
 Sprache|Language|Langue|Lingua|Idioma|言語|语言
+Ein|On|Oui|Sì|Sí|オン|开
+Aus|Off|Non|No|No|オフ|关
 Umgebung|Surroundings|Environs|Dintorni|Entorno|周辺|周边
 Bauen|Build|Construire|Costruisci|Construir|建設|建造
 Mitarbeiter|Employees|Personnel de l’atelier|Dipendenti|Empleados|従業員|员工
