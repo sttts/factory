@@ -27,11 +27,13 @@ def check(browser, touch):
         (item.tap if touch else item.click)()
 
     def move(selector, dx, dy, handle='.title'):
-        # Opening a map tool can move the camera on its first paint.
-        page.wait_for_function('!sceneDirty')
+        # A quiet map can still precede the tap's click. Wait for the handle, then for the camera.
         win = page.locator(selector)
         title = win.locator(handle).first
+        title.wait_for(state='visible')
+        page.wait_for_function('!sceneDirty')
         box, head = win.bounding_box(), title.bounding_box()
+        assert box and head, (selector, box, head, errors)
         x, y = head['x'] + 50, head['y'] + head['height'] / 2
         camera = js('cameraPosition()')
         assert title.evaluate('(el,p)=>el.contains(document.elementFromPoint(...p))', [x, y]), selector
@@ -130,6 +132,7 @@ def check(browser, touch):
     # Moving the works list detaches it. A later Home tap raises it without moving it.
     js("state.money=8000;tradeShares(state,plantAt(state,4),51);updateUI(true)")
     acknowledge_party(page, touch=touch)
+    assert js("plantAt(state,4).owned && worksHome.hasAttribute('aria-haspopup')")
     click('#center')
     move('#worksMenu', 0 if touch else 245, -115)
     assert js("worksMenu.classList.contains('floating') && getComputedStyle(worksMenu,'::after').content==='none'")
