@@ -407,7 +407,7 @@ def check(engine):
         action('close').tap()
         js("""state=startShift(state.identity);state.wage=115;state.hours=10;openPanel('hire')""")
 
-        # Each applicant and the hiring button for a group quote real monthly cost.
+        # The amount on the application must match payroll after hiring.
         first = page.locator('#win-hire .letter').first
         page.locator('#win-hire [data-fold=spontaneous] > summary').tap()
         assert js('tr(unitMark(monthlyWage(state,state.applicants[0])))') in first.text_content()
@@ -422,51 +422,60 @@ def check(engine):
         js('state.plots=1;updateUI(true)')
         amount = js('payroll(state)')
         win = page.locator('#win-hire')
-        assert not win.locator('[data-action^="groupHire:"]').count()
-        quoted = js('recruitmentGroup(state,10).monthly')
-        assert not win.locator('.hire-choices').count()
-        js("openPanel('crew')")
-        page.locator('#win-crew [data-action=hireTeam]').tap()
-        batch = action('groupHire:10')
-        assert js('v=>tr(unitMark(v))', quoted) in batch.text_content()
-        batch.tap()
+        # Owning land must not create a shortcut around individual applications.
+        def open_applications():
+            js("openPanel('crew')")
+            crew = page.locator('#win-crew')
+            assert not crew.locator('[data-action=hireTeam]').count()
+            assert 'Gruppe einstellen' not in crew.inner_text()
+            press(crew.locator('[data-action="panel:hire"]'), touch=True)
+            assert win.is_visible() and win.locator('[data-action=newAdvert]').is_visible()
+            assert not win.locator('[data-action^=groupHire], [data-action^=hirePreview], .hire-choices').count()
+
+        def apply(count):
+            return js("""n=>{
+                const people=Array.from({length:n},()=>candidate(state))
+                state.applicants.unshift(...people)
+                updateUI(true)
+                return people.map(w=>[w.serial,w.name,w.job,w.wage])
+            }""", count)
+
+        def hire_each(people):
+            spontaneous = win.locator('[data-fold=spontaneous]')
+            if not spontaneous.evaluate('el=>el.open'):
+                spontaneous.locator('summary').tap()
+            for serial, name, job, wage in people:
+                letter = win.locator(f'[data-candidate="{serial}"]')
+                assert name in letter.text_content() and job in letter.text_content()
+                due = js('wage=>tr(unitMark(monthlyWage(state,{wage})))', wage)
+                assert due in letter.locator('.hire-wage').text_content()
+                letter.locator('[data-action="hire:0"]').tap()
+                assert js('state.workers.at(-1).serial') == serial
+
+        open_applications()
+        hires = apply(10)
+        quoted = js('payroll({...state,workers:state.applicants.slice(0,10)})')
+        hire_each(hires)
         assert js('state.workers.length===20') and round(js('payroll(state)') - amount, 2) == quoted
 
-        # The founder sees the letters first. Neither changing group size nor discarding it commits a hire.
-        action('close').click()
+        # Revisiting either window keeps the original applications, even with 15 free places.
         page.set_viewport_size({'width': 1366, 'height': 768})
-        js('state=startShift(state.identity);arrangeWorkshop(state,0);openPanel("hire")')
+        js('panels.replaceChildren();state=startShift(state.identity);arrangeWorkshop(state,0)')
         before = js('serialize(state)')
         letters = js('JSON.stringify(state.applicants)')
+        open_applications()
         assert win.locator('.letter').count() == 3 and not win.locator('.primary-action').count()
+        assert '9 / 24' in win.inner_text()
         win.locator('[data-fold=spontaneous] > summary').click()
-        js("openPanel('crew')")
-        page.locator('#win-crew [data-action=hireTeam]').click()
-        assert action('hirePreview:10').get_attribute('aria-pressed') == 'true'
-        action('hirePreview:15').click()
-        assert 'Alle Plätze belegt' in win.inner_text()
-        assert action('groupHire:15').get_attribute('data-intent') == 'accept'
-        assert action('hirePreview:15').get_attribute('aria-pressed') == 'true'
-        assert '9 → 24 / 24' in win.inner_text()
-        assert js('tr(unitMark(65))') in win.text_content()
-        action('hirePreview:0').click()
-        assert win.locator('.letter').count() == 3 and before == js('serialize(state)')
-        assert first.is_visible()
-        js("openPanel('crew')")
-        page.locator('#win-crew [data-action=hireTeam]').click()
-        action('hirePreview:15').click()
-        assert js('serialize(state)') == before
+        open_applications()
+        assert first.is_visible() and before == js('serialize(state)')
 
-        # A stale preview cannot still be signed, even when the headcount itself would fit.
+        # Use the same 15 applicants and final payroll as the former group, one signed letter at a time.
+        expected = apply(15)
         js('state.hours=10;updateUI(true)')
-        assert not action('groupHire:15').count() and 'Vorschlag veraltet' in win.inner_text()
-        js('state.hours=8;updateUI(true)')
-        expected = js('recruitmentGroup(state,15).workers.map(w=>[w.serial,w.name,w.job,w.wage])')
-        roles = win.locator('.hire-roles .row').evaluate_all(
-            'rows=>Object.fromEntries(rows.map(r=>[r.firstChild.innerText,+r.lastChild.innerText]))')
-        jobs = [worker[2] for worker in expected]
-        assert roles == {job: jobs.count(job) for job in set(jobs)}
-        js('random(state);updateUI(true)')
+        assert js('tr(unitMark(monthlyWage(state,state.applicants[0])))') in first.locator('.hire-wage').text_content()
+        js('state.hours=8;random(state);updateUI(true)')
+        assert js('state.workers.length===9')
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.screenshot(path=Path(gettempdir()) / 'factory-hiring-desktop.png')
 
@@ -474,21 +483,20 @@ def check(engine):
             page.set_viewport_size({'width': 320, 'height': 568})
             js('code=>{languageChoice=code;updateLanguage()}', code)
             assert win.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), code
-            assert ('Bewerbungen bleiben' in win.inner_text()) == (code == 'de'), code
-            assert js('''[...document.querySelectorAll('#win-hire .content button')].every(b=>buttonHelp(b))''')
+            assert ('Initiativbewerbungen' in win.inner_text()) == (code == 'de'), code
+            assert js("""[...document.querySelectorAll('#win-hire .content button')].every(b=>buttonHelp(b))""")
             if '--capture' in sys.argv and engine.name == 'chromium':
                 page.screenshot(path=Path(gettempdir()) / f'factory-hiring-{code}.png')
 
-        action('groupHire:15').tap()
-        assert win.is_visible() and not win.locator('[data-action^="groupHire:"]').count()
-        assert 'Verstärkung eingestellt · 15' in win.locator('[role=status]').inner_text()
-        assert 'Alle Plätze belegt' in win.inner_text() and 'Lohnsumme danach' not in win.inner_text()
+        hire_each(expected)
+        assert win.is_visible() and 'Alle Plätze belegt' in win.inner_text() and '24 / 24' in win.inner_text()
         assert win.locator('.hire-wage').count() == 3 and not win.locator('.hire-pay summary').count()
+        assert win.locator('[data-action^="hire:"]:disabled').count() == 3
         assert js('state.workers.slice(9).map(w=>[w.serial,w.name,w.job,w.wage])') == expected
         assert js('JSON.stringify(state.applicants)') == letters
-        assert js('payroll(state)===65 && state.routines.counts.staff===1')
-        assert js('state.noticeBoard.filter(n=>n.key==="groupHire").length===1')
-        assert page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count() == 1
+        assert js('payroll(state)===65 && state.routines.counts.staff===15')
+        assert not js('state.noticeBoard.some(n=>n.key==="groupHire")')
+        assert not page.locator('#notifications .notice', has_text='Verstärkung eingestellt').count()
         check_postings(page)
         check_inbox(page)
         check_negotiation(page, touch=True)

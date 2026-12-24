@@ -4,9 +4,9 @@
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
   'applyStaff','reserveLane','research','wageApply','orderRetrofit','refinance','tenderBid',
-  'buy','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
+  'buy','buyComponents','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
-  'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','groupHire','retain','authorize','counterBid','patentFile','lawyers:1',
+  'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
 ])
 const refusals=new Set(['cancelStaff','cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
@@ -16,13 +16,13 @@ const riskyActions=new Set([
 ])
 const viewCommands=new Set([
   'lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane','revealLot','orderLine',
-  'readingSize','windowOptions','hireTeam','newAdvert','hirePreview:0','problem','problemList',
+  'readingSize','windowOptions','newAdvert','problem','problemList',
   'readVerdict','returnVerdict','ledgerStep',
   'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
-  'lotto:locate','orderList','supplyFor','volumes','patentOffice','patentCase','showApplicant','worker',
+  'lotto:locate','orderList','supplyFor','supplyParts','volumes','patentOffice','patentCase','showApplicant','worker',
   'visit','visitDirector','visitSales','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause','stationRoute',
   'stationSpot','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',
@@ -33,7 +33,7 @@ const viewCommands=new Set([
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
-const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','hirePreview','offerSector','manageTab','marketItem','lotProduct'])
+const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
 const viewFilters=new Set(['catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceMonth','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
@@ -52,6 +52,7 @@ function dialogIntent(btn,kind) {
     return btn.parentElement.querySelector('[data-action="drumLesson:next"],[data-action="drumRead:next"],[data-action="drumRead:open"]')?'':'accept'
   }
   if(cmd==='drumNode'&&arg==='all') return 'filter'
+  if(btn.hasAttribute('aria-pressed')&&Object.hasOwn(settingModes,cmd)) return 'filter'
   if(btn.dataset.routine||cmd==='draftAdvice'||cmd==='mandate') return 'filter'
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'

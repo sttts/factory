@@ -140,7 +140,7 @@ function supplyCall(s,add,shortage) {
 
     // The persistent failure alert already links to the comparison. Do not quote the bankrupt supplier.
     if(!next&&s.vendor===s.embargo) continue
-    const truck=s.purchase?.product===id?s.purchase:null
+    const truck=blankTruck(s,id)
     const gap=supplyGap(stock,loads)
     const {lead,missing,margin,preview,planned,pending}=purchaseWindow(s,stock,loads)
     if(pending) {

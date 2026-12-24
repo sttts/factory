@@ -185,6 +185,76 @@ def routine_checks(page, width, action):
         sibling.close()
 
 
+def check_settings(page, width):
+    js = page.evaluate
+    js("""()=>{
+        const s=state=startShift(state.identity,1,112350)
+        s.money=8000
+        s.rail={product:1,cars:2,auto:true,train:null,received:0}
+        tradeShares(s,plantAt(s,4),51)
+    }""")
+    for window, command, prop, modes in [
+        ('parts', 'buyParts', 'state.network.buyParts', ('Nur Eigenfertigung', 'Fehlende zukaufen')),
+        ('rail', 'railAuto', 'state.rail.auto', ('Manuell', 'Automatisch')),
+        ('crew', 'replacement', 'state.replacement', ('Stelle frei lassen', 'Nachbesetzen')),
+        ('plant', 'wholesale', 'plantAt(state,4).wholesale', ('Manuell', 'Automatisch')),
+        ('plant', 'sourceLocal', 'plantAt(state,4).sourceLocal', ('Nur Lieferung', 'Vor Ort zukaufen')),
+    ]:
+        js("""id=>{
+            panels.replaceChildren()
+            if(id==='plant') visitSite(4)
+            else openPanel(id)
+            updateUI(true)
+        }""", window)
+        if window == 'crew':
+            assert page.locator('#win-crew [data-action="panel:hire"]').is_visible()
+            assert not page.locator('#win-crew [data-action=hireTeam]').count()
+        group = page.locator(f'#win-{window} .setting-switch:has([data-action="{command}:1"])')
+        if window == 'crew':
+            assert group.get_attribute('aria-label') == 'Bei Renteneintritt'
+        group.evaluate("el=>el.scrollIntoView({block:'center'})")
+
+        # A second click on the selected value must not flip it back or move the window to the top.
+        for value in (0, 1, 1):
+            choice = group.locator(f'[data-action="{command}:{value}"]')
+            (choice.tap if width < 800 else choice.click)()
+            assert js(prop) == bool(value), command
+            assert group.locator('[aria-pressed=true]').count() == 1
+            assert choice.get_attribute('aria-pressed') == 'true'
+            assert choice.text_content() == '✓ ' + modes[value]
+            assert group.locator('[aria-pressed=false]').text_content() == modes[1-value]
+            assert choice.get_attribute('data-intent') == 'filter'
+            if window == 'rail':
+                assert ('bei 24 Stück oder weniger' in page.locator('#win-rail').inner_text()) == bool(value)
+            assert group.evaluate("""el=>{
+                const [a,b]=el.querySelectorAll('button')
+                return a.offsetTop===b.offsetTop && [a,b].every(button=>{
+                    const text=document.createRange()
+                    text.selectNodeContents(button)
+                    const box=button.getBoundingClientRect(), label=text.getBoundingClientRect()
+                    const centerOffset=(label.left+label.right-box.left-box.right)/2
+                    return Math.abs(centerOffset)<1 && label.width<box.width && label.height<26
+                })
+            }"""), command
+            assert choice.evaluate("""el=>{
+                const r=el.getBoundingClientRect(), c=el.closest('.content').getBoundingClientRect()
+                return r.top>=c.top-1 && r.bottom<=c.bottom+1
+            }"""), command
+    assert js('!state.rail.train && !plantAt(state,4).sold')
+
+    # Opening the parts window must keep the selected procurement mode.
+    js("panels.replaceChildren();showCatalog(1);updateUI(true)")
+    details = page.locator('#win-catalog [data-fold=catalog-ready]')
+    if not details.evaluate("el=>el.open"):
+        summary = details.locator('summary').first
+        (summary.tap if width < 800 else summary.click)()
+    link = details.locator('.preparation [data-action="proposalParts:1"]')
+    assert link.inner_text() == 'Vorfertigung öffnen'
+    assert link.get_attribute('data-intent') == 'view'
+    (link.tap if width < 800 else link.click)()
+    assert js("state.network.buyParts && $('#win-parts').partAdvice.proposal===1")
+
+
 def check(browser, width, height):
     context = browser.new_context(viewport={'width': width, 'height': height}, locale='de-DE', has_touch=width < 800)
     page = context.new_page()
@@ -254,6 +324,7 @@ def check(browser, width, height):
         assert js('role=>supervision(state,0,role)===2', role)
         assert entry.get_attribute('aria-pressed') == 'true'
     assert js('state.autoOrder && careAuthority(state,state.presses[0])===2 && !careEnabled(state,state.presses[1])')
+    check_settings(page, width)
     assert not errors, errors[:2]
     context.close()
 

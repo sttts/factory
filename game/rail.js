@@ -133,8 +133,8 @@ function railPanel(s) {
     group(...[1,2,3].map(n=>button(n+' × '+railLoad,'railCars:'+n,r.cars===n)))+
     row('Bahnfracht',qty+' × '+products[r.product].material+' · '+mark(cost))+
     row('Ersparnis gegenüber Lkw',mark(saving))+
-    group(button(issue||'Zug bestellen','railOrder',!!issue),button((r.auto?'✓ ':'')+'Bei 24 nachbestellen','railAuto'))+
-    (r.auto?paragraph('Die Bahn bestellt das gewählte Material nach, sobald höchstens 24 Einheiten im Lager oder unterwegs sind.'):'')+
+    button(issue||'Zug bestellen','railOrder',!!issue)+settingSwitch('railAuto',r.auto)+
+    (r.auto?paragraph('Die Bahn bestellt bei '+railLoad+' Stück oder weniger nach. Ware unterwegs zählt mit.'):'')+
     row('Per Bahn geliefert',r.received)+group(link('Markt','market'),link('Lager','storage'))
 }
 
@@ -157,7 +157,7 @@ function railAction(s,command,arg,win) {
       break
     case 'railOrder': orderRail(s);break
     case 'railAuto':
-      if(r) r.auto=!r.auto
+      if(r) r.auto=arg==='1'
       break
     default: return false
   }

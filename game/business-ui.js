@@ -8,7 +8,7 @@ function dealPressTarget(target) {
   const {key,panel,id,stock,branch,station,route}=item
   if(stock) {
     const column=supplyColumn(target)
-    return [btn,key,column,column??stock.id]
+    return [btn,key,column,column??materialKey(item)]
   }
   if(branch) return [btn,key,branch,station,route&&routeKey(route)]
   return [btn,key,panel,id,item.atPond,item.device,item.target]
@@ -166,6 +166,7 @@ function buyingStatus(s) {
 function dealResponsibility(s,item) {
   const {key,service}=item
   if(item.branch) return {active:item.auto,label:tr(item.auto?'Läuft automatisch':'Chefsache'),scope:siteFor(plantAt(s,item.branch)).name}
+  if(item.part) return taskStatus(s,'buying',s.network.buyParts,0)
   if(item.stock) return buyingStatus(s)
   if(key==='order'||key==='offers') return {...taskStatus(s,'sales',s.autoOrder),scope:tr('Folgeaufträge')}
   if(key==='production') {
@@ -232,7 +233,8 @@ function supplyPictures(s,item,canvases,quantities) {
       }
       if(i===1||n) local(i===1?83:107,i===1?94:104,()=>{
         ctx.scale(1.62,1.62)
-        inputPallet(id,n)
+        if(item.part) partBundle(item.part,n)
+        else inputPallet(id,n)
       })
     }
   } finally {
@@ -244,10 +246,11 @@ function supplyPictures(s,item,canvases,quantities) {
 function supplyDiagram(s,item,host,detail=false) {
   const {stock,left,failedVendor}=item
   const {id}=stock
-  const locations=stockLocations(s,stock)
+  const locations=item.places??stockLocations(s,stock)
   const {yard,unloading,moving,machines,substitutes,inbound}=locations
   const stored=yard+unloading+substitutes
-  const mode=host===helpBubble||!s.guidance?.buyingIntroduced?buyingStatus(s).label:''
+  const mode=item.part?dealResponsibility(s,item).label:
+    host===helpBubble||!s.guidance?.buyingIntroduced?buyingStatus(s).label:''
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
@@ -335,32 +338,41 @@ function lotTimeline(s,lot,axis,shared) {
     (shared?'':lotDeadline(due))+orderTrack(s,lot,axis,true)+'</section>'
 }
 
+// The order hover and the accessible label describe the same reserved quantities.
+function lotMaterials({product,buy,incoming,parts},add) {
+  const raw=products[product].material
+  if(buy) add('Nachbestellen',raw,buy,product)
+  if(incoming) add('Unterwegs',raw,incoming,product)
+  for(const p of parts) {
+    const name=recipeInputName(product,p.type)
+    if(p.left&&!p.make) add('Nachbestellen',name,p.left)
+    if(p.incoming) add('Unterwegs',name,p.incoming)
+    if(p.unloading) add('Wird entladen',name,p.unloading)
+  }
+}
+
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
 function lotSupplies(lots) {
-  const missing=new Map(),paid=new Map()
-  const add=(list,name,qty,id)=>{
-    if(!qty) return
+  const groups={'Nachbestellen':new Map(),'Unterwegs':new Map(),'Wird entladen':new Map()}
+  for(const lot of lots) lotMaterials(lot,(status,name,qty,id)=>{
+    const list=groups[status]
     const row=list.get(name)||{name,id,qty:0}
     row.qty+=qty
     list.set(name,row)
-  }
-  for(const {product,buy,incoming,parts} of lots) {
-    add(missing,products[product].material,buy,product)
-    add(paid,products[product].material,incoming,product)
-    for(const {type,left} of parts) add(missing,departments[type][3],left)
-  }
-  const note=(list,mode)=>{
+  })
+  const notes=Object.entries(groups).map(([status,list])=>{
+    if(!list.size) return ''
+    const mode=status==='Nachbestellen'?'short':'inbound'
     const rows=[...list.values()]
     const art=rows.find(row=>row.id!=null)
     const icon=art?sampleImage(art.id,true):''
     const names=rows.slice(0,3).map(({qty,name})=>qty+' × '+tr(name))
     if(rows.length>3) names.push('+'+(rows.length-3))
     const text=mode==='short'?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
-      tr('Unterwegs')+' · '+names.join(', ')
+      tr(status)+' · '+names.join(', ')
     return '<div class="lot-stock '+mode+'">'+icon+'<span>'+text+'</span></div>'
-  }
-  if(!missing.size&&!paid.size) return '<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
-  return (missing.size?note(missing,'short'):'')+(paid.size?note(paid,'inbound'):'')
+  }).join('')
+  return notes||'<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
 }
 
 // Keep a delayed reservation and its own line together if the translated rows no longer fit.
@@ -574,13 +586,14 @@ function supplyBar(btn,item) {
   const {tone,marker,fill}=supplyGauge(item)
   setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
-  const width=Math.round(fill*1000)/10+'%'
+  const level=item.part&&item.incoming&&item.duration?1-item.left/item.duration:fill
+  const width=Math.round(level*1000)/10+'%'
   if(btn.style.getPropertyValue('--stock')!==width) btn.style.setProperty('--stock',width)
 }
 
 function renderSupply(btn,item,clock,{active,label,owner}) {
   const {stock:{id,qty,cover,lead,gap,follow},incoming,left,waiting}=item
-  const material=tr(products[id].material)
+  const material=materialName(item)
   const estimate=cover===null?'':'≈'+dealClock(cover)
   const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
   summary.push(label,owner)
@@ -609,7 +622,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   supplyBar(btn,item)
   renderMaterialStrip(btn,item.materials)
   if(item.materials.length>1) return [tr('Lieferanten'),label,owner,...item.materials.map(row=>
-    row.stock.qty+' × '+tr(products[row.stock.id].material)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
+    (row.incoming?'+'+row.incoming:row.stock.qty)+' × '+materialName(row)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
   summary.push(stockLedger(item.places))
   return summary.filter(Boolean).join(' · ')
 }
@@ -621,7 +634,7 @@ function followUpLabel(item) {
 }
 
 function lotDescription(lot) {
-  const {entry,product,race,issue,buy,incoming,parts,track,plan}=lot
+  const {entry,product,race,issue,track,plan}=lot
   const article=products[product]
   const status=entry.stage==='queued'?'Folgeauftrag':'Aktiver Auftrag'
   const facts=[lotLine(track),tr(status),entry.order.qty+' × '+tr(article.name),lotStage(lot)]
@@ -629,9 +642,7 @@ function lotDescription(lot) {
   if(plan.capability&&plan.capability!==issue) facts.push(tr(plan.capability))
   facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
   if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
-  if(buy) facts.push(tr('Nachbestellen')+' · '+buy+' × '+tr(article.material))
-  if(incoming) facts.push(tr('Unterwegs')+' · '+incoming+' × '+tr(article.material))
-  for(const p of parts) facts.push(tr('Nachbestellen')+' · '+p.left+' × '+tr(departments[p.type][3]))
+  lotMaterials(lot,(status,name,qty)=>facts.push(tr(status)+' · '+qty+' × '+tr(name)))
   return facts.join(' · ')
 }
 
@@ -650,7 +661,7 @@ function renderOrderTile(btn,{lots,detail,running,followUps},clock) {
   const limit=list.orderCapacity
   const stamp=[language,year(state),detail,limit,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
     l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
-    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left])])].join('|')
+    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left,p.make,p.incoming,p.unloading])])].join('|')
   const text=btn.querySelector('small')
   if(parallel&&running.length>limit) {
     const rank=l=>followUps?.some(f=>f.track===l.track)?-1:l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3
@@ -738,7 +749,7 @@ function deliveryAlarms(item) {
   // Use the buyer's urgent rows, except unsigned offers and the ordinary handover at the dock.
   for(const row of item.materials||[]) {
     const urgent=row.rank===0&&!row.pending&&(!row.waiting||!employee(state,8))
-    if(urgent||row.failedVendor&&row.demand.missing) alarms.set(row.stock.id,row)
+    if(urgent||row.failedVendor&&row.demand.missing) alarms.set(materialKey(row),row)
   }
   if(item.failedVendor) alarms.set(item.failedVendor,item)
   return alarms
@@ -753,7 +764,7 @@ function deliveryAlarmImages(items) {
       vendor=true
       continue
     }
-    const id=item.stock?.id??item.product
+    const id=item.stock?materialKey(item):item.product
     const key=item.stock?'stock'+id:id
     if(!images.has(key)) images.set(key,sampleImage(id,!!item.stock))
   }
@@ -1031,6 +1042,12 @@ function closeDealMenu(restore=false) {
 function showSupplierMenu(material) {
   const menu=supplierMenu
   if(floorPlan||state.lost) return
+  if(typeof material==='string') {
+    const row=menu.trigger.deal.materials.find(item=>item.part===material)
+    if(!row) return
+    closeDealMenu()
+    return openSupplySection(row.stock.id,'component-buy')
+  }
   const calendar=$('#win-cash')
   if(calendar) delete calendar.fromSupplier
   if(activeMenu===menu) {
@@ -1480,7 +1497,7 @@ function installSuppliers() {
 function refreshSuppliers(s) {
   const id=supplierMenu.product,dock=activeDock(s,'Eingang')
   const rows=supplierMenu.trigger.deal.materials
-  const row=rows.find(item=>item.stock.id===id)
+  const row=rows.find(item=>materialKey(item)===id)
   const free=storage(s).free
   const {stock,loads,plan,next,timing:forecast,gap,lots:qty,suggested,limit,issue,compare,hold}=supplyAdvice(s,id,row)
   const failed=s.vendor===s.embargo
@@ -1543,7 +1560,7 @@ function refreshSuppliers(s) {
     const waiting=p.arrives<=s.time
     const status=waiting?tr('Anlieferung prüfen'):tr('Unterwegs')+' · '+dealClock(motionSeconds(p.arrives-s.time))
     if(!inbound.firstElementChild) inbound.innerHTML='<button data-supply="crew"></button>'
-    setLabel(inbound.firstElementChild,name+' · '+p.qty+' × '+tr(products[p.product].material)+' · '+status)
+    setLabel(inbound.firstElementChild,name+' · '+tr(deliveryCargo(p))+' · '+status)
     inbound.firstElementChild.dataset.supply=waiting?'crew':'fleet'
     return
   }

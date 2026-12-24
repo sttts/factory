@@ -81,7 +81,11 @@ function industryAction(s,command,arg,win) {
       break
     case 'rememberOffer': if(currentTerms(s,id)) rememberOffer(s,id);break
     case 'forgetOffer': forgetOffer(s,id);break
-    case 'proposalParts': openPanel('parts',{proposal:id,part:win?.catalog&&(win.catalog.part||partLists[id][0])});break
+    case 'proposalParts': {
+      const [product,part,line]=arg.split('/')
+      openPanel('parts',{proposal:+product,part:part||win?.catalog?.part||partLists[product][0],line:line==null?undefined:+line})
+      break
+    }
     case 'prepare': {
       const lot=arg==='lot'?win.expandedOrder:null
       if(arg==='lot'&&!lot) break

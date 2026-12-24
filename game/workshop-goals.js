@@ -38,7 +38,7 @@ function workshopFlow(s) {
   const packed=packedOnLine(s,s.job)
   const stop=(art,label,value)=>'<div>'+art+'<b>'+label+'</b><small>'+value+'</small></div>'
   return '<b>'+s.job.qty+' × '+product.name+'</b><div class="workshop-path">'+
-    stop(sampleImage(s.product,true),product.material,s.purchase?.product===s.product?'Unterwegs':'Vorrat')+
+    stop(sampleImage(s.product,true),product.material,blankTruck(s,s.product)?'Unterwegs':'Vorrat')+
     stop(station,'Fertigung',press?.name||buildables[press?.type]?.[0]||'—')+
     stop(sampleImage(s.product,false),'Verpackt',packed+' / '+s.job.qty)+
     stop(workshopTruck(s),'Verladen',s.delivered+' / '+s.job.qty)+'</div>'

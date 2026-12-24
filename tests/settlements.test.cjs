@@ -374,6 +374,7 @@ test('a loss on the first overlapping pair does not hide a later profitable one,
     s.autoOrder=s.talks=false
     s.skills.push(9)
     s.stock[9]=200
+    storeSupply(s,'saw',200)
     hireLineCrew(s)
     addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))

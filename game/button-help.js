@@ -32,7 +32,6 @@ function buttonHelp(btn) {
   if(command==='catalogFilter') return tr(catalogFilters[arg])
   if(command==='catalogReset') return tr('Filter zurücksetzen')
   if(command==='catalogPage'||command==='catalog'&&btn.hasAttribute('aria-label')) return btn.getAttribute('aria-label')
-  if(command==='hireTeam') return actionHelp('hirePreview')
   if(command==='newAdvert') return tr('Beruf und Mindesterfahrung auswählen.')
   if(command==='jobMenu') return tr('Beruf')
   if(command==='jobChoice') return tr(btn.disabled?'Stelle ausgeschrieben':arg)
@@ -271,7 +270,7 @@ function fillHelpBubble(current) {
   if(current.deal?.stock) {
     const rows=current.deal.materials
     const id=hint.mode==='focus'?null:supplyColumn(document.elementFromPoint(hint.x,hint.y))
-    const row=rows.find(item=>item.stock.id===id)
+    const row=rows.find(item=>materialKey(item)===id)
     if(rows.length>1&&!row) materialOverview(state,rows,helpBubble)
     else supplyDiagram(state,row||current.deal,helpBubble,rows.length>1)
     return true

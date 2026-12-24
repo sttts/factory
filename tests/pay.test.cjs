@@ -131,19 +131,19 @@ test('apply requires a current quote, an available rate and an expired or respec
   assert.deepEqual([...results],[true,true,true,true,true,true,85])
 })
 
-test('per-person rounding, group recruiting and delegation all respect the amount due at payday',()=>{
+test('per-person rounding, individual hires and delegation all respect the amount due at payday',()=>{
   const results=model(`
     const s=startShift()
     Object.assign(s,{wage:115,hours:10,plots:1})
-    const before=serialize(s)
-    const recruits=recruitmentGroup(s,10)
-    if(serialize(s)!==before||recruits.workers.length!==10) throw Error('preview consumed applicants')
     const cost=payroll(s)
+    let quoted=0
     for(let i=0;i<10;i++) {
-      s.applicants.push(candidate(s))
-      hire(s,s.applicants.length-1)
+      const w=candidate(s)
+      quoted+=monthlyWage(s,w)
+      s.applicants.push(w)
+      if(!hire(s,s.applicants.length-1)) throw Error('hire')
     }
-    const group=bankAmount(payroll(s)-cost)===recruits.monthly
+    const total=bankAmount(payroll(s)-cost)===bankAmount(quoted)
     const t=startShift()
     appointExecutive(t,0,'production',1)
     setMandate(t,0,'staff',2)
@@ -157,46 +157,48 @@ test('per-person rounding, group recruiting and delegation all respect the amoun
     rule.policy.wage=6
     runExecutives(t)
     const report=t.management.reports[0]
-    ;[group,blocked,proposal.wage,proposal.cost,report.wage,t.workers.length,
+    ;[total,blocked,proposal.wage,proposal.cost,report.wage,t.workers.length,
       payroll({workers:[{wage:3.5},{wage:3.5}],wage:115,hours:8}),payslipCents({wage:2.55},50)]
   `)
   assert.deepEqual([...results],[true,true,5.31,5.31,5.31,9,8.06,128])
 })
 
-test('a recruitment preview preserves its exact team, salaries, mail and intervening events',()=>{
+test('each hire preserves the chosen person, the other letters and the exact payroll through reload',()=>{
   const results=model(`
-    const s=startShift()
+    let s=startShift()
     arrangeWorkshop(s,0)
-    const start=serialize(s),letters=JSON.stringify(s.applicants)
-    const full=recruitmentGroup(s,50)
-    const untouched=start===serialize(s)
+    const letters=JSON.stringify(s.applicants)
+    const applicants=Array.from({length:15},()=>candidate(s))
+    const expected=JSON.stringify(applicants)
+    s.applicants.push(...applicants)
     random(s)
-    const small=recruitmentGroup(s,10,full.origin)
-    const expected=JSON.stringify(full.workers)
-    const prefix=JSON.stringify(small.workers)===JSON.stringify(full.workers.slice(0,10))
-    const after=recruitmentGroup(s,15).seed
-    const accepted=hireGroup(s,full)
+    const {serial,seed}=s
+    for(let i=0;i<15;i++) {
+      if(!hire(s,3)||s.workers.at(-1).serial!==applicants[i].serial) throw Error('wrong applicant')
+      if(i===9) s=deserialize(serialize(s))
+    }
     const saved=deserialize(serialize(s))
-    ;[untouched,prefix,accepted,!hireGroup(s,full),!hireGroup(s,small),s.seed===after,
-      s.serial===full.serial,s.workers.length===staffLimit(s),JSON.stringify(s.workers.slice(9))===expected,
-      letters===JSON.stringify(s.applicants),s.routines.counts.staff,s.noticeBoard.filter(n=>n.key==='groupHire').length,
-      payroll(s),payroll(saved),saved.workers.length,!hireGroup(s,recruitmentGroup(s,10))]
+    ;[s.serial===serial,s.seed===seed,s.workers.length===staffLimit(s),
+      JSON.stringify(saved.workers.slice(9))===expected,JSON.stringify(saved.applicants)===letters,
+      s.routines.counts.staff,s.noticeBoard.some(n=>n.key==='groupHire'),
+      payroll(s),payroll(saved),saved.workers.length,!hire(s,0)]
   `)
-  assert.deepEqual([...results],[true,true,true,true,true,true,true,true,true,true,1,1,65,65,24,true])
+  assert.deepEqual([...results],[true,true,true,true,true,15,false,65,65,24,true])
 })
 
-test('stale group offers cannot silently hire fewer people or charge a different rate',()=>{
+test('an expired or unavailable application cannot silently add employees or change payroll',()=>{
   const all=model(`
-    const stale=change=>{
+    const blocked=change=>{
       const s=startShift()
       arrangeWorkshop(s,0)
-      const offer=recruitmentGroup(s,15)
+      const index=s.applicants.length-1
       change(s)
       const before=serialize(s)
-      return !hireGroup(s,offer)&&serialize(s)===before
+      return !hire(s,index)&&serialize(s)===before
     }
-    ;[s=>s.wage=130,s=>s.hours=10,s=>s.workers[1].wage+=.5,s=>hire(s,0),s=>s.plots++,
-      s=>s.serial++,s=>s.month++,s=>s.lost=true].every(stale)
+    ;[s=>s.applicants.pop(),s=>s.lost=true,s=>{
+      while(s.workers.length<staffLimit(s)) s.workers.push(candidate(s))
+    }].every(blocked)
   `)
   assert.equal(all,true)
 })

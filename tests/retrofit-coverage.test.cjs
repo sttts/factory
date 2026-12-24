@@ -119,6 +119,7 @@ test('every founding tool and both operations of all 62 recipes use the installe
     function checkPair(s,asset) {
       const pair=activeStations(s)
       s.stock[s.product]=s.feeder.qty=120
+      for(const type of partLists[s.product]) storeSupply(s,type,120)
       s.operators=[true,true]
       const dt=.04*cycleTime(s.product)
       const baseline=pair.map((p,i)=>pressAdvance(s,p,!i,dt))

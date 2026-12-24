@@ -28,6 +28,12 @@ function passageAction(s) {
   return canAddDoor(s)?button('Durchgang planen','compareDoor',!!s.remodel):''
 }
 
+function stationParts(d,type) {
+  const {product,line}=d
+  if(product==null) return 'panel:parts'
+  return 'proposalParts:'+product+'/'+(type||'')+'/'+(line?.id||0)
+}
+
 function stationAction(s,d) {
   const {cause,status,product,drive,o,crew,line,part}=d
   if(o.removed) return button(o.name+' · '+mark(o.cost),'tradePress',!!s.remodel)
@@ -45,7 +51,7 @@ function stationAction(s,d) {
   if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')
   if(d.reason==='Zu wenig Lagerplatz') return link('Lager','storage')
   if(cause==='supply') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
-  if(cause==='parts') return link('Vorfertigung','parts')
+  if(cause==='parts') return button('Vorfertigung',stationParts(d,part?.[5]||missingParts(s,product,line?.id||0)[0]))
   if(cause==='access') return button('Bedienplatz zeigen','stationSpot')
   if(cause==='exhaust') return inspectionButton('Leitung prüfen','trace')
   if(cause) return button('Ursache zeigen','stationCause')
@@ -121,7 +127,7 @@ function stationFlow(s,d,win) {
   const dest=d.line?.id||0
   const from=node.from.filter(n=>!n.id.startsWith('stock:')||needsBlank(s,product,dest))
   const to=node.to
-  const partCard=(key,name)=>({id:'part:'+key,name,action:'panel:parts',part:key})
+  const partCard=(key,name)=>({id:'part:'+key,name,part:key,action:stationParts(d,key)})
   if(part&&!input) from.push({id:'cost',name:'Materialkosten',action:'panel:bank'})
   if(input&&!from.length) {
     const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
@@ -132,7 +138,7 @@ function stationFlow(s,d,win) {
   // The raw material has its own bar. Show other components at their actual feed point.
   if(node.supplies) for(const n of from) {
     const key=n.machine?.type
-    if(departments[key]) n.note=departments[key][3]+' · '+readyQty(inputLoad(s,dest,key))
+    if(departments[key]) n.note=recipeInputName(product,key)+' · '+readyQty(inputLoad(s,dest,key))
   }
   for(const {key,mode,label} of node.supplies||[]) {
     const local=from.find(n=>n.machine?.type===key)

@@ -28,7 +28,6 @@ Gleis frei in|Track clear in|Voie libre dans|Binario libero tra|Vía libre en|�
 Freie Lagerplätze|Free storage slots|Places libres|Posti liberi|Espacio libre|倉庫の空き|空余库位
 Ersparnis gegenüber Lkw|Saving vs truck|Économie sur le camion|Risparmio sul camion|Ahorro frente al camión|トラックとの差額|比卡车节省
 Zug bestellen|Order train|Commander un train|Ordina treno|Pedir tren|列車を手配|预订列车
-Bei 24 nachbestellen|Reorder at 24|Réassort à 24|Riordina a 24|Reponer al llegar a 24|残り24個で再発注|剩 24 件时补货
-Die Bahn bestellt das gewählte Material nach, sobald höchstens 24 Einheiten im Lager oder unterwegs sind.|Rail orders repeat when stock and incoming shipments of this material total 24 units or less.|La commande se répète quand le stock et les arrivages de cette matière totalisent 24 unités ou moins.|L’ordine si ripete quando le scorte di questo materiale, comprese le consegne in arrivo, scendono a 24 unità o meno.|El pedido se repite cuando quedan 24 unidades de este material o menos, sumando almacén y envíos en curso.|選択した資材の在庫と輸送中の合計が24個以下になると、鉄道で再発注します。|所选材料的库存和在途数量合计不超过 24 件时，自动通过铁路补货。
+Die Bahn bestellt bei {0} Stück oder weniger nach. Ware unterwegs zählt mit.|Rail orders repeat at {0} units or fewer, including goods in transit.|Le train réapprovisionne à partir de {0} unités restantes ou moins, livraisons en cours comprises.|Il treno riordina quando restano {0} unità o meno, incluse quelle in viaggio.|El tren repone el material cuando quedan {0} unidades o menos, incluidas las que están en camino.|在庫と輸送中の合計が{0}個以下になると、鉄道で再発注します。|库存和在途货物合计不超过 {0} 件时，自动通过铁路补货。
 Per Bahn geliefert|Delivered by rail|Livré par train|Consegnato per ferrovia|Recibido por tren|鉄道での納入実績|铁路累计到货
 `)

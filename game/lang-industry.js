@@ -1,6 +1,17 @@
 'use strict'
 
 registerLocale(`
+Teileversorgung|Parts supply|Approvisionnement en pièces|Fornitura di pezzi|Suministro de piezas|部品の調達|零件供应
+Nur Eigenfertigung|In-house only|Tout fabriquer|Solo pezzi propri|Fabricar todo|自社製造のみ|仅自产
+Fehlende zukaufen|Buy missing parts|Acheter le reste|Compra il resto|Comprar lo que falte|不足分を購入|外购缺件
+Materialbezug|Material supply|Approvisionnement|Fornitura di materiali|Suministro de material|資材の調達|原料供应
+Nur Lieferung|Deliveries only|Livraison seule|Solo consegne|Solo entregas|納入分のみ|仅接收入库
+Nachbestellung|Reordering|Réapprovisionnement|Riordino|Reposición|再発注|补货
+Bei Renteneintritt|On retirement|Au départ en retraite|Al pensionamento|Al jubilarse|定年退職時|员工退休时
+Stelle frei lassen|Leave vacant|Laisser vacant|Posto vacante|Dejar vacante|欠員のまま|保留空缺
+Nachbesetzen|Hire a replacement|Remplacer|Assumi un sostituto|Cubrir la vacante|後任を採用|补招人员
+Das Werk verwendet nur selbst gefertigte Teile.|The plant uses only parts it makes itself.|L’usine utilise uniquement les pièces qu’elle fabrique.|Lo stabilimento usa solo pezzi di produzione propria.|La fábrica solo usa piezas de fabricación propia.|自社で製造した部品だけを使います。|工厂只使用自产零件。
+Der Lkw bringt die Teile. Du zahlst erst bei Verbrauch.|Parts arrive by truck. You pay only for what you use.|Les pièces arrivent par camion. Tu paies seulement ce que tu utilises.|I pezzi arrivano in camion. Paghi solo quelli che usi.|Las piezas llegan en camión. Solo pagas por las que usas.|部品はトラックで届き、使った分だけ支払います。|零件由卡车送达，按实际用量付费。
 Mit Forschung|Researchable|À étudier|Da studiare|Investigar|要研究|可研究
 Vorprodukt|Component|Composant|Componente|Componente|部品|零部件
 Vorige Produkte|Previous products|Produits précédents|Prodotti precedenti|Productos anteriores|前の製品|上一组产品

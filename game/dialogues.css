@@ -345,7 +345,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   font:14px/1.3 "Trebuchet MS",system-ui,sans-serif; color:#624220;
 }
 .counter-terms b { white-space:nowrap }
-.hire-choices { display:flex; gap:5px; margin:8px 0 }
 .hire-trade {
   margin:10px 0 6px; padding:4px 7px; color:#155f56; font-size:15px;
   background:#d8f0dc; border-left:4px solid; overflow-wrap:anywhere; font-weight:700;
@@ -438,12 +437,6 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .job-stars button[data-locked]::before { bottom:13px; right:6px; width:7px; height:7px; border-radius:6px; background:none }
 .job-terms { margin-bottom:10px; gap:4px; flex-wrap:wrap }
 .job-popup .primary-action { justify-content:center }
-.window.hire .hire-choices button { flex:1 1 0; min-width:0; padding:4px; min-height:44px; overflow-wrap:anywhere; white-space:normal }
-.hire-receipt { font-weight:700; color:#116146; background:#deefda; border-left:4px solid; padding:6px 8px }
-.hire-group { overflow-wrap:anywhere }
-.hire-group .hire-roles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; margin-bottom:8px }
-.hire-group .row { font-size:14px; margin:3px 0 }
-.window.hire .hire-group button { width:100%; min-height:44px; white-space:normal }
 .window .letter.dossier { margin-top: 5px; background: #eddaaa; border-left: 10px solid #b7844a }
 .dossier h3 { margin: 5px 0 0; font-size: 1.35em }
 .dossier small { font: 700 12px monospace; color: #995030 }

@@ -100,7 +100,8 @@ for(const product of [0,2]) test('the original deposit, packing and lift stay wi
       result.push(cartStock(w)>0,plans.size===2,old.track===0,live.track===0,old.load>w.time,live.load>old.load,
         old.income===180,old.payable===108,old.inputs.raw===0,old.buy===0,old.incoming===0,
         live.inputs.raw===w.job.qty-Math.max(...activeStations(w).map(p=>p.made)),
-        rows.length===1,rows[0].demand.orders===1,rows[0].demand.id===w.product,
+        rows.length===1+partLists[w.product].length,rows[0].demand.orders===1,rows[0].demand.id===w.product,
+        partLists[w.product].every(type=>rows.some(r=>r.part===type&&r.stock.id===w.product)),
         orderCost(w,w.runout).plan.payable===108)
       return [old.load,old.payment,live.load,live.payment,live.inputs.raw].join(',')
     }

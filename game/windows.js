@@ -267,6 +267,42 @@ function openSupplySection(id,fold) {
   if(target) target.scrollIntoView({block:'center'})
 }
 
+function componentSupplyNote(s) {
+  const text=s.network.buyParts?'Der Lkw bringt die Teile. Du zahlst erst bei Verbrauch.':'Das Werk verwendet nur selbst gefertigte Teile.'
+  return '<small>'+tr(text)+'</small>'
+}
+
+// Show the supplier's stock separately from the parts made here and their trolley loads.
+function componentControls(s,id) {
+  const rows=componentDemand(s,id)
+  const state=rows.map(({type,needed})=>{
+    const arriving=pendingPart(s,type),ramp=unloadingPart(s,type),qty=suppliedParts(s,type)
+    const status=arriving?'Unterwegs':ramp?'Wird entladen':qty?'Vorrat':needed?'Fehlmenge':'Vorrat'
+    return row(recipeInputName(id,type),tr(status)+' · '+(arriving||ramp||qty||needed))
+  }).join('')
+  const modes=settingSwitch('buyParts',s.network.buyParts)
+  if(!rows.length) return modes
+  return modes+componentSupplyNote(s)+state+group(button('Einkauf','supplyParts:'+id))
+}
+
+function componentPurchasePanel(s,id) {
+  const rows=componentDemand(s,id)
+  if(!rows.length) return ''
+  const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
+  const details=rows.map(({type,needed})=>{
+    const title=recipeInputName(id,type),qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
+    const amount=quote?.parts.find(p=>p.type===type)?.qty
+    return row('<strong>'+title+'</strong>',unitMark(purchasePrice(s,id,type))+' / '+tr('Stück'))+
+      row('Vorrat',qty+(ramp?' · '+tr('Wird entladen')+' +'+ramp:''))+
+      (amount?row('Bestellen',amount+' × '+title):needed?row('Fehlmenge',needed):'')
+  }).join('')
+  const cost=quote&&quote.parts.reduce((sum,p)=>sum+purchasePrice(s,id,p.type)*p.qty,0)
+  const eta=dealClock(motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang'))))
+  return panelFold('component-buy','Zukauf · '+products[id].name,details+componentSupplyNote(s)+
+    (quote?row('Lieferzeit',eta)+group(button('Bestellen · ≈ '+unitMark(cost),'buyComponents:'+quote.terms)):'')+
+    group(button('Vorfertigung','proposalParts:'+id)),!!s.purchase?.parts&&s.purchase.product===id)
+}
+
 function marketPanel(s) {
   const i=marketIndex??s.product,p=products[i],delivery=s.purchase
   if(!marketListed(s,i)) {
@@ -279,7 +315,7 @@ function marketPanel(s) {
   }
   const {stock,next,limit,waiting,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
   const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
-  const cargo=delivery?delivery.qty+' × '+products[delivery.product].material:''
+  const cargo=delivery?deliveryCargo(delivery):''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
   const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
@@ -308,7 +344,7 @@ function marketPanel(s) {
     purchaseHoldPanel(s,i,hold)+
     (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
     (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
-    incoming+'<small class="vendor-scope">'+supplierScope+'</small>'+
+    incoming+componentPurchasePanel(s,i)+'<small class="vendor-scope">'+supplierScope+'</small>'+
     supplier+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
@@ -789,8 +825,7 @@ function staffPanel(s) {
     '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Pausen','shift')+
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
-    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'),
-      s.plots&&s.workers.length<staffLimit(s)?button('Gruppe einstellen','hireTeam'):'')+
+    settingSwitch('replacement',s.replacement)+
     (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
@@ -964,14 +999,10 @@ function refreshReplyTimes(win) {
 }
 
 function mailPanel(s,win={}) {
-  const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
-  if(win.hireQuote) return head
-
-  // The phone's notification shelf may already be occupied when the group signs.
-  const full=s.workers.length>=staffLimit(s)
-  const receipt=win.hireReceipt?'<div class="hire-receipt" role="status">✓ Verstärkung eingestellt · '+win.hireReceipt+'</div>':''
+  const current=payroll(s),limit=staffLimit(s),full=s.workers.length>=limit
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
-  return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
+  return row('Plätze im Werk',s.workers.length+' / '+limit)+row('Monatliche Löhne',unitMark(current))+
+    (full?paragraph('Alle Plätze belegt'):'')+
     vacancyList(s,win)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     applicationGroups(s,current,full,win.hiringSource)
@@ -1518,13 +1549,13 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog?content.scrollTop:null
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.catalog||content.querySelector('.setting-switch')?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
-  // The applicant file and group preview temporarily replace the entire inbox.
+  // The applicant file temporarily replaces the entire inbox.
   const folds=win.inboxFolds??new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
-  if(win.id==='win-hire') win.inboxFolds=win.fileView||win.hireQuote?folds:null
+  if(win.id==='win-hire') win.inboxFolds=win.fileView?folds:null
   updateDialogMarkup(content,text)
   if(query!==null) {
     const input=content.querySelector('.offer-filter input')

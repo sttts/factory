@@ -390,8 +390,6 @@ function openPanel(id,subject) {
   if(id==='guide') win.proposal=subject?.target
   if(id==='hire') {
     closeJobDraft(win)
-    win.hireQuote=subject==='group'?recruitmentGroup(state,10):null
-    delete win.hireReceipt
     win.hiringSource=subject
   }
   if(id==='paper') {
@@ -697,6 +695,10 @@ function act(win,action) {
       break
     case 'marketItem': marketIndex=n; break
     case 'supplyFor': marketIndex=n;openPanel('market');break
+    case 'supplyParts': openSupplySection(n,'component-buy');break
+    case 'buyComponents':
+      if(!orderComponents(s,marketIndex??s.product,arg)) announce(s,'Konditionen geändert · Prüfen','warning','market')
+      break
     case 'buy': {
       const product=marketIndex??s.product
       const terms=win.querySelector('.supply-action')?.dataset.terms
@@ -811,7 +813,7 @@ function act(win,action) {
       break
     case 'training': train(s,s.workers.find(w=>w.serial===personSerial)); break
     case 'counter': negotiatePay(s,n); break
-    case 'replacement': s.replacement=!s.replacement; break
+    case 'replacement': s.replacement=arg==='1'; break
     case 'fire': fireSerial=personSerial; break
     case 'cancelDismiss': fireSerial=null; break
     case 'dismiss': {
@@ -824,7 +826,6 @@ function act(win,action) {
     case 'lastStaff': staffPage=s.workers.length;break
     case 'nextStaff': staffPage++; break
     case 'prevStaff': staffPage--; break
-    case 'hireTeam': return openPanel('hire','group')
     case 'newAdvert': return win.jobDraft?closeJobDraft(win,true):openJobDraft(win)
     case 'jobMenu':
     case 'jobChoice':
@@ -839,21 +840,8 @@ function act(win,action) {
       break
     case 'showApplicant': showApplicant(n,win); break
     case 'hire':
-      if(hire(s,n)) delete win.hireReceipt
+      hire(s,n)
       roster(s,mapOf(s))
-      break
-    case 'hirePreview':
-      delete win.hireReceipt
-      win.hireQuote=n?recruitmentGroup(s,n,win.hireQuote?.origin):null
-      win.querySelector('.content').scrollTop=0
-      break
-    case 'groupHire':
-      if(win.hireQuote?.workers.length===n&&hireGroup(s,win.hireQuote)) {
-        delete win.hireQuote
-        win.hireReceipt=n
-        roster(s,mapOf(s))
-        win.querySelector('.content').scrollTop=0
-      }
       break
     case 'dock': selected.mode=arg; break
     case 'rack': assignRack(s,selected,arg); break

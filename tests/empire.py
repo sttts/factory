@@ -156,7 +156,14 @@ def play(engine, width, height):
             const r=b.getBoundingClientRect(), c=b.closest('.content').getBoundingClientRect()
             return r.top>=c.top-1 && r.bottom<=c.bottom+1 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
         }'''
-        assert plant.locator('[data-action=wholesale]').evaluate(in_view)
+
+        def verify_sales(automatic):
+            for enabled in (False, True):
+                button = plant.locator(f'[data-action="wholesale:{int(enabled)}"]')
+                assert button.evaluate(in_view)
+                assert button.get_attribute('aria-pressed') == str(enabled == automatic).lower()
+
+        verify_sales(True)
         click('close', plant)
         for choice in ('on','off'):
             click('visitDirector:1')
@@ -175,13 +182,17 @@ def play(engine, width, height):
         sales = guide.locator('.workshop-picture .row').filter(has_text='Überschüsse verkaufen')
         assert 'Vertrieb' in sales.inner_text()
         click('visitSales:1')
-        click('wholesale', plant)
+        verify_sales(True)
+        click('wholesale:0', plant)
+        verify_sales(False)
         click('close', plant)
         assert not js('plantAt(state,1).wholesale')
         assert 'Aus' in sales.inner_text() and 'Vertrieb' not in sales.inner_text()
         assert 'Der automatische Verkauf ist aus.' in guide.inner_text()
         click('visitSales:1')
-        click('wholesale', plant)
+        verify_sales(False)
+        click('wholesale:1', plant)
+        verify_sales(True)
         click('close', plant)
         assert 'Vertrieb' in sales.inner_text() and 'Der automatische Verkauf ist aus.' not in guide.inner_text()
 

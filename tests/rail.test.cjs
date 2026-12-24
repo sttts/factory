@@ -58,7 +58,8 @@ test('reordering respects road freight, supplier stoppages, available stock and 
     s.network.upgrades.push(railTech)
     s.money=1000
     buildRail(s)
-    railAction(s,'railAuto')
+    railAction(s,'railAuto','1')
+    railAction(s,'railAuto','1')
     advanceRail(s,step)
     const noDuplicate=!s.rail.train
     s.purchase=null

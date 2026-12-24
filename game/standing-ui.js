@@ -30,7 +30,7 @@ function agreementTerms(s,index,c,mode) {
 function standingRemedies(s,o) {
   return '<div class="agreement-risk">'+standingWarning(o)+
     group(button('Produktion vorbereiten','prepare:'+o.product),
-      !s.network.buyParts&&partLists[o.product].length?button('Zukaufen','buyParts'):'',
+      !s.network.buyParts&&partLists[o.product].length?button('Zukaufen','buyParts:1'):'',
       s.orderQueue.length?button('Warteliste zeigen','orderList:queued'):'',
       link('Zum Auftragsbuch','order'))+'</div>'
 }

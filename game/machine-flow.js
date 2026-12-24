@@ -116,13 +116,14 @@ function machineFlow(s,target,overview=false) {
         for(const n of parts.get(key)||[]) for(const p of presses) connect(n,p)
         const stocked=b||freeParts(s,key)>0
         if(!byType.has(key)||!stocked&&s.network.buyParts) {
-          const mode=stocked?'Lager':s.network.buyParts?'Zukauf':'Fehlt'
-          source(key,mode,departments[key][3])
+          const mode=stocked?'Lager':!s.network.buyParts?'Fehlt':pendingPart(s,key)?'Unterwegs':
+            unloadingPart(s,key)?'Wird entladen':'Zukauf'
+          source(key,mode,recipeInputName(product,key))
         }
       }
     }
     const stock=nodes.find(n=>n.stock===product)||add('storage',[...stockPallet(stockArea(s),0).slice(0,2),.4],products[product].material,
-      available>0?'':s.purchase?.product===product?'Unterwegs':'Material fehlt','input')
+      available>0?'':blankTruck(s,product)?'Unterwegs':'Material fehlt','input')
     stock.stock=product
     stock.detail=String(available)
     for(const p of presses) {

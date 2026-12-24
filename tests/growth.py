@@ -315,7 +315,7 @@ def play(browser, width, out):
         follow('proposalParts:2', '#win-parts')
         parts = page.locator('#win-parts')
         assert 'Schmuckdosen' in parts.inner_text()
-        press(parts.locator('[data-action=buyParts]'))
+        press(parts.locator('[data-action="buyParts:1"]'))
         assert js("state.network.buyParts && !state.lines[0].remaining")
         press(parts.locator('.title [data-action=close]'))
 

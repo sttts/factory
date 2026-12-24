@@ -116,7 +116,7 @@ function hildeOptions(s) {
   if(s.shortage||s.embargo===s.vendor) add('orders.short',69,s.vendor,vendors[s.vendor])
   if(s.purchase) {
     const p=s.purchase
-    add('orders.truck',24,p.arrives,vendors[p.vendor]||'',p.qty+' × '+products[p.product].material)
+    add('orders.truck',24,p.arrives,vendors[p.vendor]||'',deliveryCargo(p))
   }
   if(!job&&!s.orderQueue.length) add('orders.idle',48)
   const invoice=s.accounts.reduce((a,b)=>a&&a.month<=b.month?a:b,null)

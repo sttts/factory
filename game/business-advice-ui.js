@@ -59,9 +59,9 @@ function businessFacts(s,item) {
       lines.push('<div class="call-bonus"><b>Die ersten 24 von '+job.qty+' zählen für den Eilauftrag.</b>'+
         row('Bis Ende Dezember · +32 M',s.delivered+' / 24')+meter(100*s.delivered/24)+'</div>')
     }
-    if(s.purchase?.product===job.product) timetable(nextSupply(s,job.product))
+    if(blankTruck(s,job.product)) timetable(nextSupply(s,job.product))
     else line('Vorrat',s.stock[job.product]+' × '+products[job.product].material)
-    if(s.lastReceipt<0&&s.purchase?.product===job.product) line(s.autoBuy?'Die erste Lieferung ist bezahlt. Du musst nichts bestellen.':
+    if(s.lastReceipt<0&&blankTruck(s,job.product)) line(s.autoBuy?'Die erste Lieferung ist bezahlt. Du musst nichts bestellen.':
       'Die erste Lieferung ist bezahlt. Danach kaufen Sie selbst ein.')
     line(salesExplanation(s))
     return lines.map(text=>'<div>'+text+'</div>').join('')+panelFold('first-route',crew[0][0]+' · Der Weg zum Versand',machineRoute(s))

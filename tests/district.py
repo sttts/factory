@@ -171,7 +171,7 @@ def play(engine):
         page.locator('#win-order [data-fold=order-history] > summary').click()
         click('panel:parts')
         shot('parts')
-        click('buyParts')
+        click('buyParts:0')
         assert js('state.network.buyParts===false')
 
         # Inspect the bottleneck, switch to a paced release and reassign a real rack on the factory floor.
