@@ -1134,7 +1134,7 @@ function networkAction(s,command,arg,win) {
       atlasDestination(page)
       if(command==='stakeAt') $('#win-plant .share-sheet')?.scrollIntoView({block:'start'})
       else if(command==='visitDirector') revealGoalControl($('#win-plant'),'managePlant:'+(target.director?'off':'on'))
-      else if(command==='visitSales') revealGoalControl($('#win-plant'),'wholesale')
+      else if(command==='visitSales') revealGoalControl($('#win-plant'),target.wholesale?'wholesale:0':'wholesale:1')
       else if(win.dataset.kind==='groupDesk') $('#win-plant .bid')?.scrollIntoView({block:'start'})
       break
     }
