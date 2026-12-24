@@ -789,8 +789,7 @@ function staffPanel(s) {
     '<div class="staff-links">'+link('Bewerbungen','hire')+link('Schicht & Pausen','shift')+
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
-    group(button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement'),
-      s.plots&&s.workers.length<staffLimit(s)?button('Gruppe einstellen','hireTeam'):'')+
+    button((s.replacement?'✓ ':'')+'Bei Rente nachbesetzen','replacement')+
     (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
@@ -964,14 +963,10 @@ function refreshReplyTimes(win) {
 }
 
 function mailPanel(s,win={}) {
-  const current=payroll(s),head=hiringChoices(s,win.hireQuote,current)
-  if(win.hireQuote) return head
-
-  // The phone's notification shelf may already be occupied when the group signs.
-  const full=s.workers.length>=staffLimit(s)
-  const receipt=win.hireReceipt?'<div class="hire-receipt" role="status">✓ Verstärkung eingestellt · '+win.hireReceipt+'</div>':''
+  const current=payroll(s),limit=staffLimit(s),full=s.workers.length>=limit
   const reply=s.mailReply&&s.applicants.find(w=>w.serial===s.mailReply.serial)
-  return receipt+head+(full?paragraph('Alle Plätze belegt'):'')+
+  return row('Plätze im Werk',s.workers.length+' / '+limit)+row('Monatliche Löhne',unitMark(current))+
+    (full?paragraph('Alle Plätze belegt'):'')+
     vacancyList(s,win)+
     (s.mailReply?speech(personnelFace(s.mailReply),properName(s.mailReply.name)+' '+staffStars(reply,'candidateFile'),s.mailReply.text):'')+
     applicationGroups(s,current,full,win.hiringSource)
@@ -1522,9 +1517,9 @@ function refreshPanelContent(win) {
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
-  // The applicant file and group preview temporarily replace the entire inbox.
+  // The applicant file temporarily replaces the entire inbox.
   const folds=win.inboxFolds??new Map([...content.querySelectorAll('details[data-fold]')].map(el=>[el.dataset.fold,el.open]))
-  if(win.id==='win-hire') win.inboxFolds=win.fileView||win.hireQuote?folds:null
+  if(win.id==='win-hire') win.inboxFolds=win.fileView?folds:null
   updateDialogMarkup(content,text)
   if(query!==null) {
     const input=content.querySelector('.offer-filter input')

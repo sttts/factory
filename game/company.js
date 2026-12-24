@@ -194,32 +194,6 @@ function applyPayLevel(s,review) {
   return true
 }
 
-// A new shift, pay agreement or change in headcount requires a fresh hiring decision.
-function recruitmentKey(s,current=payroll(s)) {
-  return [s.month,s.serial,staffLimit(s),s.workers.length,s.hours,s.wage,current].join('/')
-}
-
-// Keep a common pool while comparing group sizes, even when the simulation is running.
-function recruitmentGroup(s,n,origin=s.seed) {
-  const draft={...s,seed:origin}
-  const size=Math.min(n,staffLimit(s)-s.workers.length)
-  const workers=Array.from({length:size},()=>candidate(draft))
-  return {workers,monthly:payroll({...s,workers}),origin,seed:draft.seed,serial:draft.serial,key:recruitmentKey(s)}
-}
-
-function hireGroup(s,quote) {
-  if(s.lost||!quote?.workers.length||quote.key!==recruitmentKey(s)) return false
-  const {workers,monthly}=quote
-
-  // Keep the promised people. Advance from today's random stream without rewinding intervening events.
-  s.seed=s.seed===quote.origin?quote.seed:recruitmentGroup(s,workers.length).seed
-  s.serial=quote.serial
-  s.workers.push(...workers)
-  s.revision++
-  manualRoutine(s,'staff')
-  announce(s,'Verstärkung eingestellt · '+workers.length+' · +'+unitMark(monthly)+' / Monat','success','crew','groupHire')
-  return true
-}
 function purchasedPlots(s) {
   return s.plots-(s.extendedHall?deedParcels(s).length:0)
 }

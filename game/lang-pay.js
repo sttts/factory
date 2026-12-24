@@ -20,8 +20,6 @@ Erst bei der Einstellung fallen Löhne an.|Wages start when you hire.|Le salaire
 Einzeln|Individual|Individuel|Singoli|Individual|個別|单人
 {0} Personen|{0} people|{0} personnes|{0} persone|{0} personas|{0}人|{0}人
 1 Person|1 person|1 personne|1 persona|1 persona|1人|1人
-1 Person einstellen|Hire 1 person|Embaucher 1 personne|Assumi 1 persona|Contratar a 1 persona|1人採用|录用1人
-Die einzelnen Bewerbungen bleiben offen.|Individual applications remain open.|Les candidatures individuelles restent en attente.|Le singole candidature restano aperte.|Las candidaturas individuales siguen pendientes.|個別の応募は保留のままです。|单独投递的申请仍待处理。
 Freie Plätze|Vacancies|Places libres|Posti liberi|Plazas libres|空き枠|空缺名额
 Alle Plätze belegt|No vacancies left|Effectif complet|Organico al completo|Plantilla completa|空き枠なし|已满员
 {0}s Monatslohn|{0}’s monthly pay|Salaire mensuel · {0}|Paga mensile di {0}|Sueldo mensual de {0}|{0}の月給|{0}的月薪
@@ -44,8 +42,6 @@ Lohnstufe wählen und vorab vergleichen.|Choose a rate to preview its effects.|C
 `)
 
 registerDialogHelp(`
-hirePreview:0|Zurück zu den einzelnen Bewerbungen. Niemand wird eingestellt.|Return to individual applications without hiring anyone.|Revenir aux candidatures individuelles sans embaucher.|Torna alle singole candidature senza assumere.|Vuelve a las candidaturas individuales sin contratar a nadie.|採用せずに個別の応募へ戻ります。|返回个人申请，不录用任何人。
-hirePreview|Zeigt Berufe, freie Plätze und Lohnkosten vor der Einstellung.|Preview jobs, vacancies and payroll before hiring.|Affiche les métiers, les postes vacants et les salaires avant embauche.|Mostra mansioni, posti liberi e salari prima di assumere.|Muestra oficios, vacantes y salarios antes de contratar.|採用前に職種、空き枠、賃金を確認します。|录用前查看工种、空缺名额和工资。
 wageApply|Legt den neuen Prozentsatz für alle fest. Die Grundlöhne bleiben gleich.|Set the new rate for everyone. Base pay stays the same.|Fixe le nouveau taux pour tous. Les salaires de base restent inchangés.|Imposta il nuovo tasso per tutti. Le paghe base restano invariate.|Aplica el nuevo porcentaje a todos. Los sueldos base se mantienen.|全員に新しい率を適用します。基本給は変わりません。|对全员应用新比例，底薪不变。
 wageCancel|Verwirft die Vorschau. Die Löhne bleiben gleich.|Discard the preview and keep current pay.|Annule l’aperçu et conserve les salaires actuels.|Annulla l’anteprima e mantieni le paghe attuali.|Descarta la vista previa y mantiene los sueldos actuales.|試算を取り消し、今の賃金を維持します。|放弃预览，保持当前工资。
 `)

@@ -32,7 +32,6 @@ function buttonHelp(btn) {
   if(command==='catalogFilter') return tr(catalogFilters[arg])
   if(command==='catalogReset') return tr('Filter zurücksetzen')
   if(command==='catalogPage'||command==='catalog'&&btn.hasAttribute('aria-label')) return btn.getAttribute('aria-label')
-  if(command==='hireTeam') return actionHelp('hirePreview')
   if(command==='newAdvert') return tr('Beruf und Mindesterfahrung auswählen.')
   if(command==='jobMenu') return tr('Beruf')
   if(command==='jobChoice') return tr(btn.disabled?'Stelle ausgeschrieben':arg)
