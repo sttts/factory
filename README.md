@@ -159,11 +159,17 @@ Click **Orders** to open the **Order book**. With parallel lines, pick a block i
 
 The customer’s price is per unit. **Sales** covers the whole order. Select a batch for costs, payment dates and production problems. With multiple lines or five or more orders, filter by customer, product, model or stage.
 
+On the **Open market**, accepting **Today’s price** locks in the unit price. The buyer pays at pickup. The loading date is an estimate. There is no delivery deadline or late penalty.
+
 **Which line gets the order?** The next free line with the right equipment takes it automatically. If several lines can make it, use **Choose line** on a waiting order to compare dates and see which other jobs would be delayed. Confirm to reserve a line or choose **Automatic** to release it. Running jobs stay put. For a staffing delay, open **Production → Overview → Staffing** on the affected line.
 
 Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
 
-**Suppliers** shows the three most urgent materials on desktop and the most urgent one on a phone. Hover over the heading for all materials or over an icon to compare that stock with the next delivery. A **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Select an icon to open that material. The illustrated list gives access to the rest. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
+**Suppliers** shows up to three materials on desktop and the most urgent one on a phone. Hover anywhere on the tile, focus it or press and hold to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
+
+The clock on a stock bar marks the last safe ordering point at the current pace. Check the date in **Suppliers**. Sheet steel and welded frames can run out on different days. An empty bin needs no refill if the last boxes are already waiting for packing.
+
+On the delivery timeline, a **+** means the truck should arrive with time to spare. A **−** warns how long the line may run dry. Trucks already on the road keep their agreed prices and arrival times. After receipt, **Reorder** opens the material you just received.
 
 **Research** stays on the right of the bottom bar as you browse orders. On small phones, look for the flask and its progress bar. Select it to open the project list or inspect your current research. Once a green check appears, a click opens the first matching offer, construction preview or improved part of the business. You decide whether to buy or sign. After the last shipment, the order book highlights **Offers** if the queue is empty.
 
