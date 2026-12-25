@@ -457,6 +457,22 @@ def check(engine, width, touch):
             overview.wait_for()
             assert 'Schweißrahmen' in overview.locator('[data-pointed]').inner_text()
             assert all(text in overview.inner_text() for text in ['Ankunft', 'Stahlblech', 'Weißblech'])
+
+            # The parts switch is independent of the raw-material buyer and their mandate.
+            modes = overview.locator('.stock-mode span')
+            tile = page.locator('#deals [data-deal=purchase]')
+            assert modes.all_inner_texts() == ['Rohstoffe · Manuell', 'Teilezukauf · Ein']
+            js("appointExecutive(state,0,'buying',1)")
+            for mode, label in [(1, 'Nur Vorschläge'), (2, 'Delegiert')]:
+                js("m=>{setMandate(state,0,'buying',m); updateUI(true)}", mode)
+                modes.filter(has_text=label).wait_for()
+                assert modes.all_inner_texts() == ['Rohstoffe · ' + label, 'Teilezukauf · Ein']
+                desc = tile.get_attribute('aria-description')
+                assert 'Rohstoffe · ' + label + ' · Rosa Vorrat' in desc and 'Teilezukauf · Ein' in desc
+            js("appointExecutive(state,0,'buying',0);state.autoBuy=true;state.network.buyParts=false;updateUI(true)")
+            modes.filter(has_text='Teilezukauf · Aus').wait_for()
+            assert modes.all_inner_texts() == ['Rohstoffe · Automatisch', 'Teilezukauf · Aus']
+            js("state.autoBuy=false;state.network.buyParts=true;updateUI(true)")
         click('#deals [data-material=join]')
         if touch:
             # A single icon represents the whole assortment on narrow screens.

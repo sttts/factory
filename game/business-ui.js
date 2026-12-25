@@ -622,7 +622,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
   renderMaterialStrip(btn,item.materials)
-  if(item.materials.length>1) return [tr('Lieferanten'),label,owner,...item.materials.map(row=>
+  if(item.materials.length>1) return [tr('Lieferanten'),...materialModes(state,item.materials,true),...item.materials.map(row=>
     (row.incoming?'+'+row.incoming:row.stock.qty)+' × '+materialName(row)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
   summary.push(stockLedger(item.places))
   return summary.filter(Boolean).join(' · ')

@@ -123,6 +123,8 @@ Absaugung fehlt|Extractor missing|Aspiration absente|Aspiratore mancante|Falta e
 Nicht vorhanden|Missing|Absent|Assente|Ausente|未設置|未配备
 Ausgelastet|Busy|Occupé|Occupato|Ocupada|使用中|忙碌
 Freie Kapazität|Spare capacity|Capacité disponible|Capacità disponibile|Capacidad libre|空き能力|闲置产能
+Rohstoffe|Raw materials|Matières premières|Materie prime|Materias primas|原材料|原材料
+Teilezukauf|Parts purchasing|Achat de pièces|Acquisto parti|Compra de piezas|部品購入|零件外购
 Teilezukauf aus|Parts purchasing off|Achats de pièces désactivés|Acquisto parti disattivato|Compra de piezas desactivada|部品購入停止中|零件外购已关闭
 Einkaufsautomatik aus|Auto-buy off|Achats auto désactivés|Acquisti automatici disattivati|Compra automática desactivada|自動仕入れ停止中|自动采购已关闭
 Produktionsbeginn|Production starts|Début de production|Inizio produzione|Inicio de producción|生産開始|开工
