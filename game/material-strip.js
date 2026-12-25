@@ -85,6 +85,18 @@ function materialDates(s,row) {
   return [total,note,arrives,lasts].filter(Boolean).join(' · ')
 }
 
+// A buying mandate covers raw materials. The decision to source parts stays separate.
+function materialModes(s,rows,includeOwner=false) {
+  const modes=[]
+  if(rows.some(row=>!row.part)) {
+    const buyer=supervision(s,0,'buying')&&buyingStatus(s)
+    const raw=buyer?buyer.label:tr(s.autoBuy?'Automatisch':'Manuell')
+    modes.push(tr('Rohstoffe')+' · '+raw+(includeOwner&&buyer?' · '+buyer.owner:''))
+  }
+  if(rows.some(row=>row.part)) modes.push(tr('Teilezukauf')+' · '+tr(s.network.buyParts?'Ein':'Aus'))
+  return modes
+}
+
 // Keep every material on the same ledger while the pointer moves between columns.
 function materialOverview(s,rows,host,id,order) {
   for(const entry of rows) {
@@ -100,10 +112,12 @@ function materialOverview(s,rows,host,id,order) {
     return '<div class="material-row" data-rank="'+rank+'" data-material="'+key+'"><div>'+sampleImage(key,true)+materialName(row)+
       '</div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'<small>'+materialDates(s,row)+'</small></div>'
   }).join('')
+
+  const modes=materialModes(s,rows)
   const count=tr('{0} Materialien').replace('{0}',rows.length)
-  const card='<div class="material-table"><div class="material-row"><strong>'+tr('Material')+'</strong>'+
+  const card='<div class="material-table"><div class="material-row"><strong>'+count+'</strong>'+
     heading('Unterwegs')+heading('Lager')+heading('Maschinen')+'</div>'+contents+
-    '<div class="stock-mode"><strong>'+count+'</strong><span>'+buyingStatus(s).label+'</span></div></div>'
+    '<div class="stock-mode"><span>'+modes.join('</span><span>')+'</span></div></div>'
   const key=[card,year(s),s.product].join('|')
   if(host.firstElementChild?.stockKey!==key) {
     host.innerHTML=card
@@ -121,7 +135,7 @@ function fitMaterialOverview(host,height) {
   if(table.fitSize===size) return
   table.fitSize=size
   const entries=[...table.querySelectorAll('[data-rank]')]
-  const label=table.querySelector('.stock-mode strong')
+  const label=table.querySelector('.material-row strong')
   label.textContent=tr('{0} Materialien').replace('{0}',entries.length)
   table.classList.remove('dense','compact')
   for(const row of entries) row.hidden=false
@@ -139,7 +153,7 @@ function fitMaterialOverview(host,height) {
     row.hidden=true
     visible--
   }
-  label.prepend(visible+' / ')
+  label.textContent=visible+' / '+entries.length
 }
 
 // A component opens Purchasing directly, so show its deadline before the click.

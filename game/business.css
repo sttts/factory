@@ -610,8 +610,14 @@ footer:has(#dealPreview) { z-index:199 }
 .material-row small,#supplyChoices small { display:block; font-size:12px; color:#056857 }
 :is(.material-row,.material-caption,#supplyChoices button)[data-rank="0"] small { color:#af2819 }
 :is(.material-row,.material-caption,#supplyChoices button)[data-rank="1"] small { color:#914900 }
+.material-table .stock-mode span { margin:0 }
 .material-row small { grid-column:1/-1 }
 .material-row[data-pointed] { background:#a1e9d680; box-shadow:-3px 0 #08736d }
+@media (max-width:349px) {
+  #buttonHelp:has(.material-table) { padding-inline:6px }
+  .material-row { font-size:13px }
+  .material-row span { font-size:11px }
+}
 .material-table.dense .material-row { min-height:0; line-height:1.08; padding-block:2px }
 .material-row[hidden],.material-table.dense canvas { display:none }
 .material-table.dense span::before,.material-table.compact .material-row[data-rank="3"] small { display:none }
