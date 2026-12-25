@@ -202,7 +202,8 @@ function quoteInputs(s,id,qty,stock,to) {
     const left=needed-supplied-unloading-incoming
     const make=left>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
       (o.operator!==undefined||o.buildUntil>s.time)))
-    components.push({type,left,make,incoming,direct,unloading,cover:qty-needed+supplied})
+    const substitutes=kits+local
+    components.push({type,left,make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
     const unit=make?materialRate(type):price

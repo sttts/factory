@@ -340,9 +340,7 @@ function componentDemand(s,id) {
       held-=reserved
       if(lot.product===id) needed+=qty-reserved
     }
-    const active=orders.some(o=>!o.queued&&o.lot.product===id)
-    const local=machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0))
-    rows.push({type,needed,local,active})
+    rows.push({type,needed})
   }
   return rows
 }
