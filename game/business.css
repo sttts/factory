@@ -569,10 +569,12 @@ footer:has(#dealPreview) { z-index:199 }
   content:""; position:absolute; left:clamp(2px,var(--point),100% - 2px); top:50%; transform:translate(-50%,-50%);
   width:2px; height:9px; background:var(--ink); border:1px solid #fff9db
 }
-#business [data-material][data-order-by] u::after {
-  width:10px; height:10px; border-radius:50%;
-  background:linear-gradient(#422400,#422400) 50% 25%/1.5px 5px no-repeat,
-    linear-gradient(30deg,transparent 42%,#422400 42% 65%,transparent 65%) 77% 76% / 5px 4px no-repeat,#ffac21
+/* An order deadline stays distinct from the moving arrival tick, even on a short rail. */
+#business [data-material][data-order-by] u::after,#supplyChoices time::before {
+  content:""; display:inline-block; box-sizing:border-box; width:13px; height:13px;
+  border:1.5px solid var(--ink); border-radius:50%; box-shadow:0 0 0 1px #fff9db;
+  background:linear-gradient(var(--ink),var(--ink)) 50% 20%/1.5px 5px no-repeat,
+    linear-gradient(32deg,transparent 35%,var(--ink) 35% 64%,transparent 64%) 84% 78%/5px 4px no-repeat,#ffc538
 }
 @media (hover:hover) {
   #business [data-material]:hover { color:#005c77 }
@@ -582,7 +584,11 @@ footer:has(#dealPreview) { z-index:199 }
   #business #deals [data-multi]>svg,#deals [data-material]:not(:first-child) { display:none }
   #business #deals .material-strip { height:100% }
   #business #deals [data-material] { flex-direction:column; gap:0; padding-bottom:9px; font-size:12px }
-  #business #deals [data-material] img { width:24px; height:22px }
+  #business #deals [data-material] img { width:20px; height:22px; margin-right:12px }
+  #business #deals :not([data-alarm])>.material-strip::after {
+    content:"+" attr(data-more); position:absolute; top:3px; right:0; pointer-events:none; font:bold 10px/14px sans-serif;
+    background:#225061; color:white; border-radius:4px; padding-inline:2px
+  }
   #business #deals :is([data-material],[data-track]) u { inset-inline:3px }
 }
 
@@ -644,7 +650,16 @@ footer:has(#dealPreview) { z-index:199 }
 .material-caption small { text-align:right; font-size:13px; font-weight:bold; color:#056857 }
 .material-options:has(.named,[aria-orientation=vertical])+.material-caption,
 #supplyChoices:not(.named)[aria-orientation=horizontal] :is(strong,span),
-#supplyChoices[aria-orientation=horizontal] small,#supplyChoices.named data,#supplyChoices[aria-orientation=vertical] data { display:none }
+#supplyChoices:not(.named)[aria-orientation=horizontal] small,#supplyChoices.named :is(data,time),
+#supplyChoices[aria-orientation=vertical] :is(data,time),#supplyChoices :is(small,time):empty { display:none }
+#supplyChoices time { display:flex; align-items:center; gap:3px; white-space:nowrap; font-size:12px; color:#7b4007 }
+#supplyChoices [data-rank="0"] time { color:#a32916 }
+#supplyChoices:not(.named)[aria-orientation=horizontal] button { justify-content:flex-start; container-type:inline-size }
+#supplyChoices.named[aria-orientation=horizontal] img { grid-row:1/4 }
+@container (max-width:75px) {
+  #supplyChoices time::before { display:none }
+  #supplyChoices time { font-size:11px; white-space:normal; overflow-wrap:normal }
+}
 
 /* Unfold in place so the current stock, deadline and price can still be inspected below. */
 #supplyChoices[aria-orientation=vertical] {

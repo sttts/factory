@@ -272,13 +272,30 @@ function componentSupplyNote(s) {
   return '<small>'+tr(text)+'</small>'
 }
 
+// Reuse the strip's allocation when quoting parts shared by several orders.
+function componentAdvice(s,id) {
+  const rows=componentDemand(s,id)
+  if(!rows.length||s.network.buyParts&&!rows.some(r=>r.needed)) return rows
+  const supply=materialSchedule(s,orderOutlook(s))
+  for(const entry of rows) {
+    const item=supply.find(r=>r.part===entry.type)
+    if(item?.blocked||entry.needed&&item?.orderBy!=null) entry.note=materialNote(s,item)
+  }
+  return rows
+}
+
+function componentShortage(note,needed) {
+  if(!note) return needed?row('Fehlmenge',needed):''
+  return row(note,needed?tr('Fehlmenge')+' · '+needed:'')
+}
+
 // Show the supplier's stock separately from the parts made here and their trolley loads.
 function componentControls(s,id) {
-  const rows=componentDemand(s,id)
-  const state=rows.map(({type,needed})=>{
+  const rows=componentAdvice(s,id)
+  const state=rows.map(({type,needed,note})=>{
     const arriving=pendingPart(s,type),ramp=unloadingPart(s,type),qty=suppliedParts(s,type)
-    const status=arriving?'Unterwegs':ramp?'Wird entladen':qty?'Vorrat':needed?'Fehlmenge':'Vorrat'
-    return row(recipeInputName(id,type),tr(status)+' · '+(arriving||ramp||qty||needed))
+    const status=arriving?'Unterwegs':ramp?'Wird entladen':'Vorrat'
+    return row(recipeInputName(id,type),tr(status)+' · '+(arriving||ramp||qty))+componentShortage(note,needed)
   }).join('')
   const modes=settingSwitch('buyParts',s.network.buyParts)
   if(!rows.length) return modes
@@ -286,15 +303,15 @@ function componentControls(s,id) {
 }
 
 function componentPurchasePanel(s,id) {
-  const rows=componentDemand(s,id)
+  const rows=componentAdvice(s,id)
   if(!rows.length) return ''
   const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
-  const details=rows.map(({type,needed})=>{
+  const details=rows.map(({type,needed,note})=>{
     const title=recipeInputName(id,type),qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
     const amount=quote?.parts.find(p=>p.type===type)?.qty
     return row('<strong>'+title+'</strong>',unitMark(purchasePrice(s,id,type))+' / '+tr('Stück'))+
       row('Vorrat',qty+(ramp?' · '+tr('Wird entladen')+' +'+ramp:''))+
-      (amount?row('Bestellen',amount+' × '+title):needed?row('Fehlmenge',needed):'')
+      (amount?row(note||'Bestellen',amount+' × '+title):componentShortage(note,needed))
   }).join('')
   const cost=quote&&quote.parts.reduce((sum,p)=>sum+purchasePrice(s,id,p.type)*p.qty,0)
   const eta=dealClock(motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang'))))

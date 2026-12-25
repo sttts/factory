@@ -15,12 +15,11 @@ function supplyColumn(node) {
   return part?materialId(part.dataset.material):null
 }
 
-function materialDate(s,seconds) {
-  return lotDate(Math.floor(s.time+seconds/secondsPerDay))
+function materialDate(s,seconds,compact=false) {
+  return lotDate(Math.floor(s.time+seconds/secondsPerDay),compact)
 }
 
 function materialNote(s,row) {
-  if(row.part) return tr(row.detail)
   const {orderBy,slack,waiting,blocked,places,demand}=row
   if(blocked||waiting) return tr(blocked||row.detail)
   if(slack<0||orderBy<0) {
@@ -28,12 +27,14 @@ function materialNote(s,row) {
     return days===1?tr('1 Tag fehlt'):tr('{0} Tage fehlen').replace('{0}',days)
   }
   if(orderBy!=null) return tr('Bis {0} bestellen').replace('{0}',materialDate(s,orderBy))
+  if(row.part&&(row.incoming||places.unloading)) return tr(row.detail)
   if(demand.missing) return tr('Fehlmenge')+' '+demand.missing
   if(slack!=null) {
     const days=Math.floor(slack/secondsPerDay)
     return days===0?tr('Pünktlich'):days===1?tr('1 Tag Puffer'):tr('{0} Tage Puffer').replace('{0}',days)
   }
-  return places.inbound?tr('Unterwegs'):demand.orders?tr('Vorrat reicht'):''
+  if(places.inbound) return tr('Unterwegs')
+  return row.part||demand.orders?tr('Bedarf gedeckt'):''
 }
 
 // The button stays a single control. While reading it, leave every material under the same finger or cursor.
@@ -50,6 +51,8 @@ function renderMaterialStrip(btn,rows) {
     strip.className='material-strip'
     btn.append(strip)
   }
+  const more=String(rows.length-1)
+  if(strip.dataset.more!==more) strip.dataset.more=more
   let visible=rows.slice(0,3)
   const reading=btn.matches(':active,:focus-visible,[data-preview]')||!$('#deals').icons&&btn.matches(':hover')
   if(reading&&btn.dealGame===state) {
@@ -105,6 +108,14 @@ function materialDetail(s,row) {
   return {header,dates}
 }
 
+// A component opens Purchasing directly, so show its deadline before the click.
+function materialDeadline(s,by) {
+  if(by==null) return ''
+  if(by>=0) return materialDate(s,by,true)
+  const days=Math.ceil(-by/secondsPerDay)
+  return '−'+(days===1?tr('1 Tag'):tr('{0} Tage').replace('{0}',days))
+}
+
 // Both presentations use the same material buttons. Refresh amounts without reordering a live choice.
 const materialsPerPage=5
 function refreshMaterialPicker(s,rows) {
@@ -122,7 +133,7 @@ function refreshMaterialPicker(s,rows) {
       changed=true
       btn.setAttribute('role','option')
       btn.value=key
-      btn.innerHTML=sampleImage(key,true)+'<strong></strong><span></span><small></small><data></data>'
+      btn.innerHTML=sampleImage(key,true)+'<strong></strong><span></span><small></small><data></data><time></time>'
       list.append(btn)
     }
     const selected=key===id
@@ -138,7 +149,8 @@ function refreshMaterialPicker(s,rows) {
     setLabel(btn.querySelector('strong'),name)
     setLabel(btn.querySelector('span'),inventory)
     setLabel(btn.querySelector('small'),note)
-    setLabel(btn.lastElementChild,String(qty))
+    setLabel(btn.querySelector('data'),String(qty))
+    setLabel(btn.lastElementChild,materialDeadline(s,row?.orderBy))
     if(selected) {
       caption.dataset.rank=rank
       setLabel(caption.firstElementChild,name)

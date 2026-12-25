@@ -456,6 +456,11 @@ def check(engine, width, touch):
             page.locator('#buttonHelp .material-detail').wait_for()
             assert 'Schweißrahmen' in page.locator('#buttonHelp').inner_text()
         click('#deals [data-material=join]')
+        if touch:
+            # A single icon represents the whole assortment on narrow screens.
+            assert page.locator('#supplierMenu').is_visible()
+            assert set(page.locator('#supplyChoices button').evaluate_all("bs=>bs.map(b=>b.value)")) == {'0', '1', 'join'}
+            click('#supplyChoices [value=join]')
         assert js("marketIndex===1 && $('#win-market [data-fold=component-buy]').open")
         assert '18 × Schweißrahmen' in page.locator('#win-market .incoming-order').inner_text()
         photo('supplier-parts')
@@ -498,6 +503,48 @@ def check(engine, width, touch):
           return s.lines[0].formed && suppliedParts(s,'join')===17 && s.stock[1]===99
         }""")
         verify_supply('✓ Bedarf gedeckt')
+
+        # Both inputs have a common supplier but run out on different days. The tile and the
+        # supplier window must use the same deadlines, including when a component leads the strip.
+        supply = page.locator('#deals [data-deal=purchase]')
+        frame = supply.locator('[data-material=join]')
+        assert frame.get_attribute('data-point') is None
+        js("state.network.supplied.join=13;state.stock[1]=15;updateUI(true)")
+        assert supply.locator('[data-order-by]').count() == 2
+        assert frame.get_attribute('data-order-by') is not None
+        assert frame.evaluate("""col=>{
+          const clock=getComputedStyle(col.querySelector('u'),'::after')
+          return clock.content!=='none'&&parseFloat(clock.width)>=12&&
+            parseFloat(col.style.getPropertyValue('--stock'))>parseFloat(col.style.getPropertyValue('--point'))
+        }""")
+        if touch:
+            supply.tap()
+        else:
+            supply.locator('[data-material="1"]').click()
+        choices = page.locator('#supplyChoices')
+        due = choices.locator('[value=join] time')
+        assert due.is_visible() and choices.locator('time:visible').count() == 2
+        assert due.inner_text() != choices.locator('[value="1"] time').inner_text()
+        click('#supplyProduct')
+        deadline = choices.locator('[value=join] small').inner_text()
+        assert 'bestellen' in deadline and deadline in supply.get_attribute('aria-description')
+        click('#supplyChoices [value=join]')
+        assert deadline in page.locator('#win-market [data-fold=component-buy]').inner_text()
+        click('#win-market .title [data-action=close]')
+
+        # One frame is still in stock. Only the frame is at risk. Buying parts cannot order extra steel.
+        js("state.stock[1]=17;state.network.supplied.join=1;updateUI(true)")
+        assert supply.evaluate("b=>b.hasAttribute('data-alarm') && b.alarms.size===1 && b.alarms.has('join')")
+        assert frame.get_attribute('data-supply-tone') == 'late'
+        click('#deals [data-material=join]')
+        if touch:
+            assert '−' in due.inner_text()
+            click('#supplyChoices [value=join]')
+        assert 'Tage fehlen' in page.locator('#win-market [data-fold=component-buy]').inner_text()
+        click('#win-market [data-action^="buyComponents:"]')
+        assert js("pendingPart(state,'join')===16 && !state.purchase.qty && !state.purchase.automatic")
+        assert frame.get_attribute('data-order-by') is None
+        assert frame.locator('data').inner_text() == '+16'
         assert not errors, errors
         print(engine.name, width, 'OK')
 

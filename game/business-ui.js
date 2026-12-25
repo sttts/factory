@@ -32,7 +32,9 @@ function openDeal(item,material) {
     }
     return
   }
-  if(key==='purchase') return showSupplierMenu(material)
+
+  // The phone tile shows one icon for the whole assortment. Its picker keeps every material reachable.
+  if(key==='purchase') return showSupplierMenu($('#deals').icons?null:material)
   if(item.atPond) return focusTownSite(bathingPond,$('#win-mayor'))
   if(key==='lab') {
     if(!item.ready) return id==null?openPanel('lab'):readTechnology(id)
@@ -586,7 +588,7 @@ function supplyBar(btn,item) {
   const {tone,marker,fill}=supplyGauge(item)
   setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
-  const level=item.part&&item.incoming&&item.duration?1-item.left/item.duration:fill
+  const level=tone==='transit'&&item.duration?1-item.left/item.duration:fill
   const width=Math.round(level*1000)/10+'%'
   if(btn.style.getPropertyValue('--stock')!==width) btn.style.setProperty('--stock',width)
 }
