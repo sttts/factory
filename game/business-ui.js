@@ -245,7 +245,7 @@ function supplyPictures(s,item,canvases,quantities) {
 }
 
 // Count freight separately from stock. Goods being carried are between the two piles.
-function supplyDiagram(s,item,host,detail=false) {
+function supplyDiagram(s,item,host) {
   const {stock,left,failedVendor}=item
   const {id}=stock
   const locations=item.places??stockLocations(s,stock)
@@ -267,10 +267,9 @@ function supplyDiagram(s,item,host,detail=false) {
   const coverage=item.covered&&host===helpBubble?'<small>'+tr(item.detail)+'</small>':''
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
-  const {header,dates}=detail?materialDetail(s,item):{header:'',dates:''}
-  const card=header+'<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
+  const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div>'+dates+'<div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
+    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
   const description=tr('Verfügbar')+' '+stock.qty+' · '+stockLedger(locations)
   const key=[card,id,year(s),item.source,description].join('|')
 

@@ -391,20 +391,38 @@ def check_materials(page, touch):
     choices = menu.locator('#supplyChoices')
     balance = js('state.money')
     assert tile.locator('[data-material]:visible data').all_inner_texts() == (['18'] if touch else ['18', '12', '0'])
+    overview = page.locator('#buttonHelp .material-table')
     if touch:
+        tile.tap(trial=True)
+        pos = tile.bounding_box()
+        point = {'pointerType': 'touch', 'clientX': pos['x'] + pos['width']/2, 'clientY': pos['y'] + pos['height']/2}
+        tile.dispatch_event('pointerdown', point)
+        overview.wait_for()
+        assert overview.locator('img').count() == 4 and 'Ankunft' in overview.inner_text()
+        assert overview.evaluate("el=>el.getBoundingClientRect().bottom<$('#dealPreview').getBoundingClientRect().top")
+        tile.dispatch_event('pointerup', point)
+        assert menu.is_hidden()
         tile.tap()
         assert js('supplierMenu.product===1')
     else:
-        tile.locator('strong').hover()
-        overview = page.locator('#buttonHelp .material-table')
+        page.locator('#counter').focus()
+        page.keyboard.press('Tab')
         overview.wait_for()
+        assert tile.evaluate("b=>b===document.activeElement")
+        keyboard = overview.inner_text()
+        page.keyboard.press('Tab')
+        tile.locator('strong').hover()
+        overview.wait_for()
+        assert overview.inner_text() == keyboard
         assert overview.locator('canvas').count() == 3 and overview.locator('img').count() == 4
         assert overview.locator('.material-row').nth(1).locator('b').all_inner_texts() == ['24', '12', '6']
         tile.locator('[data-material="1"]').hover()
-        detail = page.locator('#buttonHelp .material-detail')
+        detail = overview.locator('[data-pointed]')
         detail.wait_for()
         assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' in detail.inner_text()
-        assert 'Ankunft' in page.locator('#buttonHelp .material-dates').inner_text()
+        assert 'Ankunft' in detail.inner_text() and 'Vorrat bis' in detail.inner_text()
+        assert overview.inner_text() == keyboard
+        bounds = overview.bounding_box()
 
         # A release across columns must not open the default material on the shared button.
         wood = tile.locator('[data-material="9"]')
@@ -416,8 +434,11 @@ def check_materials(page, touch):
 
         # A change in urgency cannot move the material between pointing and clicking.
         wood.hover()
-        page.wait_for_function("document.querySelector('#buttonHelp .material-detail')?.textContent.includes('Rundholz')")
+        page.wait_for_function("document.querySelector('#buttonHelp [data-pointed]')?.textContent.includes('Rundholz')")
+        assert overview.inner_text() == keyboard and overview.bounding_box() == bounds
         js('state.stock[9]=80;updateUI(true)')
+        page.wait_for_function("document.querySelector('#buttonHelp [data-pointed] b:nth-of-type(2)')?.textContent==='80'")
+        assert overview.locator('[data-material]').nth(1).get_attribute('data-material') == '9'
         assert tile.locator('[data-material]').nth(1).get_attribute('data-material') == '9'
         wood.click()
         assert js('supplierMenu.product===9')

@@ -260,6 +260,7 @@ function placeDealHelp(button,rect) {
     node.style.top=bottom+'px'
   }
   if($('#deals').icons) above(previewDeal(button))
+  if(button.deal.materials?.length>1) fitMaterialOverview(helpBubble,bottom-12)
   above(helpBubble)
 }
 
@@ -269,10 +270,11 @@ function fillHelpBubble(current) {
   }
   if(current.deal?.stock) {
     const rows=current.deal.materials
-    const id=hint.mode==='focus'?null:supplyColumn(document.elementFromPoint(hint.x,hint.y))
-    const row=rows.find(item=>materialKey(item)===id)
-    if(rows.length>1&&!row) materialOverview(state,rows,helpBubble)
-    else supplyDiagram(state,row||current.deal,helpBubble,rows.length>1)
+    if(rows.length===1) supplyDiagram(state,current.deal,helpBubble)
+    else {
+      const id=hint.mode==='mouse'?supplyColumn(document.elementFromPoint(hint.x,hint.y)):null
+      materialOverview(state,rows,helpBubble,id,hint.materialOrder??=new Map())
+    }
     return true
   }
 

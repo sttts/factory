@@ -453,8 +453,10 @@ def check(engine, width, touch):
         assert column.locator('data').inner_text() == '+18'
         if not touch:
             column.hover()
-            page.locator('#buttonHelp .material-detail').wait_for()
-            assert 'Schweißrahmen' in page.locator('#buttonHelp').inner_text()
+            overview = page.locator('#buttonHelp .material-table')
+            overview.wait_for()
+            assert 'Schweißrahmen' in overview.locator('[data-pointed]').inner_text()
+            assert all(text in overview.inner_text() for text in ['Ankunft', 'Stahlblech', 'Weißblech'])
         click('#deals [data-material=join]')
         if touch:
             # A single icon represents the whole assortment on narrow screens.

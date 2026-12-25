@@ -72,40 +72,74 @@ function renderMaterialStrip(btn,rows) {
   }
 }
 
-// All materials share one transport illustration. The warehouse count includes goods being put away.
-function materialOverview(s,rows,host) {
-  const limit=Math.max(1,Math.floor((innerHeight-222)/56))
-  const shown=rows.slice(0,limit)
+// The date of the order and the arrival of an existing load answer different questions.
+function materialDates(s,row) {
+  const {stock:{qty,gap,cover},left,waiting,orderBy,slack}=row
+  const eta=gap?.incoming.left??left,until=gap?.cover??cover
+  const arrival=eta!=null&&!waiting
+  const note=!arrival||orderBy!=null||slack<0?materialNote(s,row):''
+  const arrives=arrival?tr('Ankunft {0}').replace('{0}',materialDate(s,eta)):''
+  const lasts=qty&&until!=null&&(arrival||orderBy!=null)?tr('Vorrat bis {0}').replace('{0}',materialDate(s,until)):''
+  const split=row.places.machines>0&&row.places.machines<qty
+  const total=split?tr('{0} verfügbar').replace('{0}',qty):''
+  return [total,note,arrives,lasts].filter(Boolean).join(' · ')
+}
+
+// Keep every material on the same ledger while the pointer moves between columns.
+function materialOverview(s,rows,host,id,order) {
+  for(const entry of rows) {
+    const key=materialKey(entry)
+    if(!order.has(key)) order.set(key,order.size)
+  }
+  const sorted=[...rows].sort((a,b)=>order.get(materialKey(a))-order.get(materialKey(b)))
   const heading=name=>'<span><canvas></canvas>'+tr(name)+'</span>'
   const value=n=>n?'<b>'+n+'</b>':'<b class="empty">0</b>'
-  const contents=shown.map(row=>{
+  const contents=sorted.map(row=>{
     const {places:{inbound,machines},rank}=row
-    return '<div class="material-row" data-rank="'+rank+'"><div>'+sampleImage(materialKey(row),true)+materialName(row)+
-      '<small>'+materialNote(s,row)+'</small></div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'</div>'
+    const key=materialKey(row)
+    return '<div class="material-row" data-rank="'+rank+'" data-material="'+key+'"><div>'+sampleImage(key,true)+materialName(row)+
+      '</div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'<small>'+materialDates(s,row)+'</small></div>'
   }).join('')
   const count=tr('{0} Materialien').replace('{0}',rows.length)
   const card='<div class="material-table"><div class="material-row"><strong>'+tr('Material')+'</strong>'+
     heading('Unterwegs')+heading('Lager')+heading('Maschinen')+'</div>'+contents+
-    '<div class="stock-mode"><strong>'+(rows.length>limit?shown.length+' / ':'')+count+'</strong><span>'+
-    buyingStatus(s).label+'</span></div></div>'
+    '<div class="stock-mode"><strong>'+count+'</strong><span>'+buyingStatus(s).label+'</span></div></div>'
   const key=[card,year(s),s.product].join('|')
-  if(host.firstElementChild?.stockKey===key) return
-  host.innerHTML=card
-  const line=rows.find(row=>row.stock.id===s.product)||rows[0]
-  supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0])
-  host.firstElementChild.stockKey=key
+  if(host.firstElementChild?.stockKey!==key) {
+    host.innerHTML=card
+    const line=rows.find(row=>row.stock.id===s.product)||rows[0]
+    supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0])
+    host.firstElementChild.stockKey=key
+  }
+  for(const entry of host.querySelectorAll('[data-material]')) entry.toggleAttribute('data-pointed',supplyColumn(entry)===id)
 }
 
-function materialDetail(s,row) {
-  const {stock:{qty,cover,gap},left}=row
-  const eta=gap?.incoming.left??left
-  const until=gap?.cover??cover
-  const header='<div class="material-detail">'+sampleImage(materialKey(row),true)+'<strong>'+materialName(row)+'</strong><span>'+
-    tr('{0} verfügbar').replace('{0}',qty)+'</span></div>'
-  const status=eta==null?materialNote(s,row):tr('Ankunft {0}').replace('{0}',materialDate(s,eta))
-  const stock=!qty||until==null?'':tr('Vorrat bis {0}').replace('{0}',materialDate(s,until))
-  const dates='<div class="material-dates"><span>'+status+'</span><span>'+stock+'</span></div>'
-  return {header,dates}
+// Fit the real translated rows above the tile. Drop decoration before deferring low-priority stock.
+function fitMaterialOverview(host,height) {
+  const table=host.firstElementChild
+  const size=height+'/'+host.offsetWidth
+  if(table.fitSize===size) return
+  table.fitSize=size
+  const entries=[...table.querySelectorAll('[data-rank]')]
+  const label=table.querySelector('.stock-mode strong')
+  label.textContent=tr('{0} Materialien').replace('{0}',entries.length)
+  table.classList.remove('dense','compact')
+  for(const row of entries) row.hidden=false
+  for(const mode of ['dense','compact']) {
+    if(host.offsetHeight<=height) return
+    table.classList.add(mode)
+  }
+  if(host.offsetHeight<=height) return
+
+  // Keep the most urgent rows in view on low landscape displays. Resizing can restore all of them.
+  entries.reverse().sort((a,b)=>b.dataset.rank-a.dataset.rank)
+  let visible=entries.length
+  for(const row of entries) {
+    if(host.offsetHeight<=height||visible<=1) break
+    row.hidden=true
+    visible--
+  }
+  label.prepend(visible+' / ')
 }
 
 // A component opens Purchasing directly, so show its deadline before the click.

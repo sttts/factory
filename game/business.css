@@ -593,7 +593,7 @@ footer:has(#dealPreview) { z-index:199 }
 }
 
 /* Read amounts down the columns. Freight has its own colour and is never part of available stock. */
-#buttonHelp:has(.material-table,.material-detail) { width:min(350px,100vw - 10px); max-width:none; white-space:normal; padding:7px 10px }
+#buttonHelp:has(.material-table) { width:min(350px,100vw - 10px); max-width:none; white-space:normal; padding:7px 10px }
 #buttonHelp:has(.material-table)::before { content:none }
 .material-row {
   display:grid; grid-template-columns:2fr repeat(3,minmax(0,1fr)); align-items:center; overflow-wrap:anywhere;
@@ -606,15 +606,17 @@ footer:has(#dealPreview) { z-index:199 }
 .material-row b { justify-self:center; color:white; background:#046552; font-size:15px; padding:1px 5px; border-radius:5px }
 .material-row b:first-of-type { background:#17628a }
 .material-row b.empty { color:#8a7656; background:transparent }
-.material-row img,.material-detail img { width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:4px }
+.material-row img { width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:4px }
 .material-row small,#supplyChoices small { display:block; font-size:12px; color:#056857 }
 :is(.material-row,.material-caption,#supplyChoices button)[data-rank="0"] small { color:#af2819 }
 :is(.material-row,.material-caption,#supplyChoices button)[data-rank="1"] small { color:#914900 }
-.material-detail,.material-dates { display:flex; align-items:center; gap:3px; flex-wrap:wrap; line-height:1.25; font-size:13px }
-.material-detail { padding-bottom:5px; border-bottom:1px solid #d5b987; margin-bottom:4px }
-.material-detail strong { font-size:16px }
-.material-detail span { margin-left:auto; color:#056857 }
-.material-dates { margin-top:6px; border-top:1px solid #d5b987; padding-top:5px; justify-content:space-between }
+.material-row small { grid-column:1/-1 }
+.material-row[data-pointed] { background:#a1e9d680; box-shadow:-3px 0 #08736d }
+.material-table.dense .material-row { min-height:0; line-height:1.08; padding-block:2px }
+.material-row[hidden],.material-table.dense canvas { display:none }
+.material-table.dense span::before,.material-table.compact .material-row[data-rank="3"] small { display:none }
+.material-table.compact .material-row { font-size:12px; padding:0 }
+.material-table.compact .material-row b { font-size:12px }
 
 /* A short list fits names beside the artwork. Larger assortments show five counts at a time. */
 .material-picker { margin-bottom:5px }
