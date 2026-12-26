@@ -362,7 +362,7 @@ def check(engine):
             touch('touchEnd', [])
             page.wait_for_function('!drag && !fingers.size && !sceneDirty')
             assert js("window.fenceStroke")
-            assert js("count(worksite(),'fence')===3 && !count(state,'fence') && state.money===foundingCash")
+            assert js("building==='fence' && count(worksite(),'fence')===3 && !count(state,'fence') && state.money===foundingCash")
 
             # Tap the visible sticky button without scrolling the quote between the stroke and the tap.
             point = page.locator('#planner [data-edit=order]').evaluate("""button=>{

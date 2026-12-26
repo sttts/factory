@@ -205,7 +205,8 @@ def check(engine):
         page.keyboard.up('Space')
         assert js("worksite().rot===1 && speed===0 && state.money===foundingCash")
         page.mouse.click(*point(8, 8))
-        assert js("!building && state.money===foundingCash && !state.objects.length && worksite().objects[0].x===8")
+        assert js("""!building && floorPlan.catalogue && floorPlan.category==='machines' &&
+            state.money===foundingCash && !state.objects.length && worksite().objects[0].x===8""")
         assert js("worksite().objects[0].rot===1 && worksite().objects[0].d===2")
         draft = js("floorPlan.result.cost")
         capture('quote')
@@ -604,6 +605,37 @@ def check(engine):
         assert js("state.jobAds") == ['Verpackung']
         assert js("state=deserialize(serialize(state));state.workers.length===9&&state.lines.length===1")
         assert js("state.jobAds") == ['Verpackung']
+
+        # A new road tile needs one click, with the same tool ready for the next field.
+        js("setSpeed(0);setHints('off');state=startShift(state.identity);state.money=800;panels.replaceChildren();updateUI(true)")
+        category('ways')
+        page.locator('#catalogue [data-plan=road]').click()
+        for n, x in enumerate((8, 9), start=1):
+            js("x=>{focusMap(...iso(x+.5,13.5,.4),1.2,false);projectCamera();render(state)}", x)
+            if n==1:
+                # A tiny movement across a cell edge still places only the tile at release.
+                a, b = js("""x=>{
+                    const margin=1.65/(Math.hypot(dx,dy)*camera.scale)
+                    return [x-margin,x+margin].map(x=>{
+                        const [u,v]=iso(x,13.5),r=world.getBoundingClientRect()
+                        return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+                    })
+                }""", x)
+                page.mouse.move(*a)
+                assert js('tileUnderPointer()') == [x-1, 13], js('tileUnderPointer()')
+                page.mouse.down()
+                page.mouse.move(*b)
+                assert js('!drag.moved && tileUnderPointer()[0]===8'), js('[drag.moved,tileUnderPointer()]')
+                page.mouse.up()
+            else:
+                page.mouse.click(*point(x, 13))
+            assert js("""n=>building==='road'&&floorPlan.history.length===n&&count(worksite(),'road')===n&&
+                !count(state,'road')&&state.money===800&&!floorPlan.catalogue""", n)
+            assert js("x=>worksite().objects.some(o=>o.type==='road'&&o.x===x&&o.y===13)", x)
+        page.mouse.click(*point(9, 13))
+        assert js("building==='road'&&floorPlan.history.length===2&&placementError==='Schon gebaut'"), js('[building,placementError,tileUnderPointer()]')
+        order()
+        assert js("count(state,'road')===2&&state.money===790")
         assert not errors, errors[:2]
         print(engine.name, 'construction OK')
 

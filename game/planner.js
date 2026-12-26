@@ -136,6 +136,9 @@ function clearPlanTool() {
   placementError=''
   if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false,deviceSite:null})
 }
+function repeatsPlacement() {
+  return !project&&(toolGroups.hall.includes(building)||toolGroups.ways.includes(building)||['fence','tree'].includes(building))
+}
 function lostProductionSkill(plan) {
   return plan.forProduct!==undefined&&!state.skills.includes(plan.forProduct)
 }
@@ -143,7 +146,8 @@ function closePlanner(commit,nextTool) {
   if(!floorPlan) return
   const {remedy,base,exhaustSource:trace,source,visitor,visitDoor,returnDesk}=floorPlan
   if(commit) {
-    if(building||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||!orderRemodel(state,floorPlan)) return reviewPlan()
+    if(building&&!repeatsPlacement()||!hasControl||lostProductionSkill(floorPlan)||remedy&&remedyPlanIssue(floorPlan)||
+      !orderRemodel(state,floorPlan)) return reviewPlan()
     if(doorTrial(floorPlan)) rememberPassage(state,'door')
     if(visitor&&waitingFor===visitor) {
       if(visitDoor!==undefined&&state.doors.has(visitDoor)) visitor.site='door:'+visitDoor
@@ -186,7 +190,7 @@ function reviewPlan() {
   floorPlan.choices=null
   updateUI(true)
 }
-function queueChange(edit) {
+function queueChange(edit,{placement=false}={}) {
   // Keep the grip attached after a turn in place so another turn needs no new selection.
   const {target}=edit
   const turn=edit.kind==='move'&&target===floorPlan.selection&&edit.x===target.x&&edit.y===target.y
@@ -199,9 +203,14 @@ function queueChange(edit) {
 
   // The first successful edit needs space for undo and the quote, especially on phones.
   if(coach.tip?.key==='plan:select') hideHint()
-  if(camera.width<800||camera.height<510) floorPlan.catalogue=false
+  const tool=placement&&repeatsPlacement()?building:false
+  if(placement&&!tool) {
+    floorPlan.catalogue=true
+    floorPlan.category??=Object.keys(toolGroups).find(key=>toolGroups[key].includes(building))||'all'
+  } else if(camera.width<800||camera.height<510) floorPlan.catalogue=false
   floorPlan.folded=false
   clearPlanTool()
+  building=tool
   if(turn) floorPlan.selection=remodelParts(worksite(),target)[index]
   if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
@@ -283,28 +292,30 @@ function planClick() {
   if(target?.type==='receiving'&&camera.width<800) floorPlan.folded=true
   updateUI(true)
 }
+function placeInDraft(edit,x,y) {
+  const length=floorPlan.history.length
+  queueChange(edit,{placement:true})
+  if(!repeatsPlacement()||floorPlan.history.length===length) return
+
+  // Keep the last field in view when the quote expands after a placement.
+  const box=world.getBoundingClientRect()
+  if($('#planner').contains(document.elementFromPoint(box.left+pointer.x,box.top+pointer.y))) {
+    focusPlan([x+.5,y+.5,.4],camera.zoom)
+  }
+}
 function planPlacement(plan) {
   const [x,y]=tileUnderPointer()
   const {target}=floorPlan
   if(target) return queueMove(target,{x,y,rot:worksite().rot})
-  if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)})
-  if(building==='door') {
-    queueChange({kind:'door',y:x===wallX?y:-1})
-
-    // Expanding the quote can cover the tile that was just tapped. Keep the chosen zoom.
-    const box=world.getBoundingClientRect()
-    if(!building&&$('#planner').contains(document.elementFromPoint(box.left+pointer.x,box.top+pointer.y))) {
-      focusPlan([x+.5,y+.5,.4],camera.zoom)
-    }
-    return
-  }
+  if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)},{placement:true})
+  if(building==='door') return placeInDraft({kind:'door',y:x===wallX?y:-1},x,y)
   if(!plan.cells.length) {placementError=plan.issue;return}
   if(['gate','pane','wall'].includes(building)&&plan.cells.length===1) {
     const o=plan.cells[0]
     const b=worksite().objects.find(b=>b.x===x&&b.y===y&&['wall','gate','pane'].includes(b.type))
     if(b||fixedWall(worksite(),x,y)) o.rot=b?.rot??Number(y!==hallBack(worksite())&&(x===0||x===5&&y>=0))
   }
-  queueChange({kind:'add',cells:plan.cells})
+  placeInDraft({kind:'add',cells:plan.cells},x,y)
 }
 
 // Step out of the current tool before leaving a draft. Only an explicit discard loses edits.
@@ -342,7 +353,7 @@ function plannerAction(action) {
 
   // Treat the suggested site like a manual placement. It can still move or be undone.
   if(action==='proposed'&&floorPlan.deviceSite) {
-    queueChange(floorPlan.deviceSite)
+    queueChange(floorPlan.deviceSite,{placement:!!building})
     if(!building) {
       floorPlan.selection=floorPlan.result.added[0]
       planBoard()
@@ -377,6 +388,7 @@ function plannerAction(action) {
   if(action==='discard') return closePlanner(false,floorPlan.confirmExit&&floorPlan.exitTool)
   if(action==='resume') return escapePlanner()
   if(action==='compare') {
+    if(repeatsPlacement()) clearPlanTool()
     if(!floorPlan.compare) return comparePlans(floorPlan)
     floorPlan.compare=null
     floorPlan.choices=null
@@ -569,7 +581,8 @@ function planContents() {
   const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
-  const canOrder=!q.empty&&!q.issue&&!target&&!building
+  const repeat=repeatsPlacement()
+  const canOrder=!q.empty&&!q.issue&&!target&&(!building||repeat)
   const heading=tr('Bauen')+' · '+tr(mark(q.cost))
   const title='<div class="plan-head"><strong>'+heading+'</strong>'+planControl('fold',folded?'+':'−')+'</div>'
   if(folded) return title
@@ -590,7 +603,7 @@ function planContents() {
   const prompt=o&&!placementError?(movable(o)?'<br>'+tr(hint):''):(name?'<br>':'')+tr(tip)
   const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
     planControl('remove','Abreißen',false,mode==='remove')
-  const compact=!!building&&(camera.width<800||camera.height<460)
+  const compact=!!building&&(!repeat||q.empty)&&(camera.width<800||camera.height<460)
   const order=planControl('order','Umbau beauftragen',!canOrder||alternative).replace('</button>',(q.empty?'':' · '+countdown(q.duration)+' s')+'</button>')
   const test=planControl('compare',compare?'Bauplan bearbeiten':'Probelauf',!canOrder,!!compare)
   const discard=planControl('discard','Verwerfen')

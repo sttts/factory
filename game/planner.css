@@ -94,6 +94,13 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
   .plan-actions { position:sticky; bottom:-7px; padding:4px 0 7px; background:#fff0c8 }
 }
 
+@media(max-width:520px) {
+  #catalogue .categories button { min-height:42px }
+  #catalogue:not(.folded) { max-height:calc(54% - 71px) }
+  .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 122px) }
+  .matrix canvas { height:43px; width:54px }
+}
+
 /* The two side panels need room for the 175 px catalogue and the 230 px quote. */
 @media(max-height:510px) and (min-width:480px) {
   #planner { height:auto; top:5px; bottom:auto; max-height:calc(100% - 60px); width:230px }
@@ -111,12 +118,6 @@ html[lang=de] #catalogue [data-category=yard] span { font-size:10px; letter-spac
 
 @media(max-width:354px) {
   #catalogue .categories span { display:none }
-}
-@media(max-width:520px) {
-  #catalogue .categories button { min-height:42px }
-  #catalogue:not(.folded) { max-height:calc(54% - 71px) }
-  .planning:has(#planner .plan-head:last-child) #catalogue:not(.folded) { max-height:calc(100% - 122px) }
-  .matrix canvas { height:43px; width:54px }
 }
 
 /* Keep detailed costs on the same sheet as the comparison. */

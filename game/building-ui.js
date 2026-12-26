@@ -65,7 +65,8 @@ function buildInstructions() {
   bar.hidden=!building||building==='plot'||building==='relocate'||!!project||!!floorPlan?.confirmExit
   if(bar.hidden) return
   const [name,price]=buildables[building]
-  const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':strokes.includes(building)?'Zum Bauen über die Karte ziehen':'Grünes Feld wählen')
+  const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':
+    strokes.includes(building)?'Feld anklicken oder über die Karte ziehen':'Grünes Feld wählen')
   bar.classList.toggle('issue',!!placementError)
   const details=[tr(name),sizeLabel(building,worksite().rot),tr(mark(price)),tr(instruction)]
   if(canRotate()&&!pointer.touch) details.push(tr('Drehen mit Rechtsklick, R oder Leertaste'))
