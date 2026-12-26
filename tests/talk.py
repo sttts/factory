@@ -466,7 +466,8 @@ def check(engine):
             }"""), lang
         plan.tap()
         assert js("!!floorPlan && building==='bench' && !floorPlan.history.length")
-        page.keyboard.press('Escape')
+        page.locator('[data-edit=discard]').tap()
+        assert not js('floorPlan')
         select_language(page, 'de')
         check_worker_recall(page, engine.name != 'chromium')
         assert not errors, errors[:2]
