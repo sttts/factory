@@ -692,7 +692,7 @@ function automaticLineQuote(s,line,quoteSales=false) {
   const order={...offer,routeLine:track}
   const busy=line?line.remaining:s.job
   const preview=busy?{...s,orderQueue:[...s.orderQueue,order]}:s
-  const estimate=orderCost(preview,order)
+  const estimate=orderCost(preview,order,orderPlan(preview,order,{safePickup:!!line}))
   if(estimate.plan.track!==track) return
   return {offer,...checkAutomaticSale(s,order,estimate,quoteSales)}
 }

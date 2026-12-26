@@ -577,7 +577,7 @@ function scheduleLot(s,o,slot) {
   let handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
     smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
 
-  const repeat=side&&(side.remaining||side.done)
+  const repeat=slot.safePickup&&side&&(side.remaining||side.done)
   if(repeat) {
     // The final cart and packing cycle still follow the last piece out of the machine.
     handover+=sidePackingTail(s,side,id,true)
@@ -655,10 +655,11 @@ function orderSlot(s) {
     room:storage(s).free,parts:{},stock:{},health:{},tooling:{},refillAt:{},assets:new Set(),sites:new Set(),service}
 }
 
-function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}={}) {
+function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override,safePickup=false}={}) {
   const plans=new Map(),slot=orderSlot(s)
   slot.timelySupply=timelySupply
   slot.override=override
+  slot.safePickup=safePickup
   if(s.runout) plans.set(s.runout,slot.runout)
   if(s.job) plans.set(s.job,scheduleLot(s,s.job,slot))
 
@@ -669,7 +670,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,track)
     const pace=routePace(s,line,id)
     const supply=reserveInputs(s,slot.stock,id,inputs,pace,track)
-    const plan=sideLoadPlan(s,line,pace,supply,timelySupply)
+    const plan=sideLoadPlan(s,line,pace,supply,!safePickup)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.issue
     slot.tooling[productionRecipe(id).family+'-'+track]=id
@@ -703,9 +704,9 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
   }
   return plans
 }
-function orderPlan(s,order) {
+function orderPlan(s,order,{safePickup=false}={}) {
   const queue=order===s.job||order===s.runout||s.orderQueue.includes(order)?s.orderQueue:[...s.orderQueue,order]
-  const plans=scheduleOrders(s,[...queue,...standingJobs(s)])
+  const plans=scheduleOrders(s,[...queue,...standingJobs(s)],undefined,{safePickup})
   const plan=plans.get(order)
   plan.risk=standingRisk(plans)
   return plan
