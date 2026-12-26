@@ -518,9 +518,15 @@ function validateState(s,fail) {
     for(const plant of [w.plantId,w.pendingPlant]) if(plant&&!plantAt(s,plant)) fail()
     // Old monthly totals cannot be assigned to individual days.
     delete w.activityLog
-    if(w.activityDays!==undefined&&(!Array.isArray(w.activityDays)||w.activityDays.length>shiftHistoryDays+1||
-      w.activityDays.some((row,i,days)=>!Array.isArray(row)||row.length!==4||
-        row.some(n=>!Number.isSafeInteger(n)||n<0)||!(row[1]+row[2]+row[3])||(i>0&&row[0]<=days[i-1][0])))) fail()
+    const history=w.activityDays
+    if(history!==undefined) {
+      if(!Array.isArray(history)||history.length>shiftHistoryDays+1||
+        history.some((row,i)=>!Array.isArray(row)||row.length!==4||
+          row.some(n=>!Number.isSafeInteger(n)||n<0)||!(row[1]+row[2]+row[3])||(i>0&&row[0]<=history[i-1][0]))) fail()
+
+      // Keep completed observations and let the next live sample resume chronological recording.
+      while(history.at(-1)?.[0]>s.time) history.pop()
+    }
     if(w.serial>=crew.length&&trades.has(w.job)) w.job=trades.get(w.job)
     if(w.practice!==undefined) {
       if(!w.practice||typeof w.practice!=='object'||Array.isArray(w.practice)) fail()

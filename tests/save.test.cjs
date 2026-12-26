@@ -54,6 +54,19 @@ test('a malformed or unlearned future order cannot enter a loaded game',()=>{
   }
 })
 
+test('a future staffing observation cannot poison the next save',()=>{
+  const counts=model(`
+    let s=startShift()
+    s.time=12.5
+    s.workers[0].activityDays=[[11,2,1,1],[13,1,0,0],[14,1,0,0]]
+    s=deserialize(serialize(s))
+    sampleShift(s,[s.workers[0]])
+    const w=deserialize(serialize(s)).workers[0]
+    ;[w.activityDays.length,w.activityDays[0][0],w.activityDays.at(-1)[0]]
+  `)
+  assert.deepEqual([...counts],[2,11,12])
+})
+
 test('paused sessions preserve their camera, overlay and in-progress simulation',()=>{
   const values=model(`
     const s=startShift()
