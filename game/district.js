@@ -935,12 +935,20 @@ function processStep(s,type) {
     (cost>s.money?link('Hausbank','bank'):'')
 }
 
+// A shared department belongs to the orders whose recipes use its output.
+function partDestinationOrders(s,type) {
+  const options=machineProducts[type]
+  const usesPart=order=>options.includes(order.product)
+  const active=s.job&&usesPart(s.job)?s.job:s.lines.find(l=>l.remaining&&usesPart(l))
+  const queued=s.orderQueue.find(usesPart)
+  return {active,queued}
+}
+
 // Trace the selected part towards a current customer, then a queued or researchable product.
 function partDestination(s,type) {
   const options=machineProducts[type]
   if(!options.length) return ''
-  const active=[s.job,...s.lines].find(order=>order&&options.includes(order.product))
-  const queued=s.orderQueue.find(order=>options.includes(order.product))
+  const {active,queued}=partDestinationOrders(s,type)
   const id=active?.product??queued?.product??options.find(i=>s.skills.includes(i))??techProduct(nextRecipe(s,type))
   const tech=productTech(id),ready=hasTech(s,tech)
   const path=partLists[id].map(machineChain).find(chain=>chain.includes(type))

@@ -266,6 +266,38 @@ def check_station_flow(page, capture):
         assert history.locator('.stock-head strong').inner_text() == 'Jetzt 3 / 12'
         go('.station-flow .in button')
         assert js("inspectedMachine(state,panels.lastElementChild)===lineMachine(state,state.lines[0].id)")
+
+        # A shared welder must follow its toolbox order, including a missing intermediate input.
+        prepare_shared_lines(page)
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state
+            s.network.buyParts=false
+            const welder={...footprint('join',2,3,0),health:100,status:'Fehlt · Gehäuse'}
+            s.objects.push(welder)
+            openStation(s,welder)
+            render(s)
+            updateUI(true)
+        }""")
+        before = js('serialize(state)')
+        assert js('state.job.product===0 && state.lines[0].product===1 && state.lines[0].remaining>0')
+        assert 'Gehäuse' in diagram.locator('.in').inner_text()
+        go('.station-flow .in button')
+        parts = page.locator('#win-parts')
+        assert js("""(()=>{
+            const a=$('#win-parts').partAdvice
+            return a?.proposal===1 && a.line===1 && a.part==='join'
+        })()""")
+        chain = parts.locator('[data-output=join]')
+        assert 'Werkzeugkästen' in chain.inner_text() and 'Stanzerei' in chain.inner_text()
+        go('.title [data-action=close]')
+        assert 'Schweißerei' in diagram.locator('.here').inner_text()
+        assert js('serialize(state)') == before
+
+        # With no compatible order, the same control opens the actual part's standard page.
+        js('state.lines[0].remaining=0;state.orderQueue=[];updateUI(true)')
+        go('.station-flow .in button')
+        assert page.locator('#win-component').is_visible() and js("selectedPart==='stamp'")
     page.set_viewport_size({'width': 1440, 'height': 850})
 
 

@@ -28,10 +28,21 @@ function passageAction(s) {
   return canAddDoor(s)?button('Durchgang planen','compareDoor',!!s.remodel):''
 }
 
-function stationParts(d,type) {
-  const {product,line}=d
+function stationParts(s,d,type) {
+  let {product}=d
+  let line=d.line?.id??0
+  if(d.part) {
+    const {active,queued}=partDestinationOrders(s,d.type)
+    if(!active&&!queued) return 'component:'+(type||d.type)
+    product=(active||queued).product
+    line=active?active===s.job?0:active.id:queued.routeLine
+  }
   if(product==null) return 'panel:parts'
-  return 'proposalParts:'+product+'/'+(type||'')+'/'+(line?.id||0)
+
+  // An upstream input can be a step of a purchased assembly rather than a separate recipe item.
+  const needs=partLists[product]
+  const part=needs.includes(type)?type:needs.find(key=>machineChain(key).includes(type))
+  return ['proposalParts:'+product,part||'',line].filter(value=>value!=null).join('/')
 }
 
 function stationAction(s,d) {
@@ -51,7 +62,7 @@ function stationAction(s,d) {
   if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')
   if(d.reason==='Zu wenig Lagerplatz') return link('Lager','storage')
   if(cause==='supply') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
-  if(cause==='parts') return button('Vorfertigung',stationParts(d,part?.[5]||missingParts(s,product,line?.id||0)[0]))
+  if(cause==='parts') return button('Vorfertigung',stationParts(s,d,part?.[5]||missingParts(s,product,line?.id||0)[0]))
   if(cause==='access') return button('Bedienplatz zeigen','stationSpot')
   if(cause==='exhaust') return inspectionButton('Leitung prüfen','trace')
   if(cause) return button('Ursache zeigen','stationCause')
@@ -127,7 +138,7 @@ function stationFlow(s,d,win) {
   const dest=d.line?.id||0
   const from=node.from.filter(n=>!n.id.startsWith('stock:')||needsBlank(s,product,dest))
   const to=node.to
-  const partCard=(key,name)=>({id:'part:'+key,name,part:key,action:stationParts(d,key)})
+  const partCard=(key,name)=>({id:'part:'+key,name,part:key,action:stationParts(s,d,key)})
   if(part&&!input) from.push({id:'cost',name:'Materialkosten',action:'panel:bank'})
   if(input&&!from.length) {
     const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
