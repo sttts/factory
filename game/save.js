@@ -339,6 +339,10 @@ function decodeSave(text) {
   adoptStandards(data.state)
   if(automaticStepOver(data.state,data.state.guideTarget)) chooseAmbition(data.state,'auto')
 
+  // Saves made before the car had a retained level start at the current upgrade threshold.
+  const level=data.state.directorCarLevel
+  if(!Number.isInteger(level)||!directorCars[level]) data.state.directorCarLevel=directorCarRank(wealth(data.state))
+
   // Before public records, only the last audience and an open collection carried evidence of a gift.
   const m=data.state.mayor
   if(civicActions[m?.action]?.donation) rememberContribution(data.state,m.action,m.met)

@@ -106,6 +106,34 @@ def check(browser, width, height):
     fund(2600)
     visit('car1', [14, 5, .45])
 
+    # The name on the map and in the office stays stable around the threshold, including reload.
+    def shown_car(name):
+        label = 'Dienstwagen · ' + name
+        assert win.locator('.speech b').inner_text() == label
+        assert js("label=>hits.some(hit=>hit.id==='office'&&hit.summary===label)", label)
+
+    for capital in (2599.99, 2600.01, 2080):
+        fund(capital)
+        shown_car('Käfer de Luxe')
+    js("state=deserialize(serialize(state));render(state);updateUI(true)")
+    shown_car('Käfer de Luxe')
+    if not touch:
+        action('focusCar')
+        page.wait_for_function('!sceneDirty')
+        x, y = js("""()=>{
+            const [u,v]=iso(14,5,.5),b=world.getBoundingClientRect()
+            return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+        }""")
+        page.mouse.move(x, y)
+        tip = page.locator('#tip')
+        tip.wait_for()
+        assert 'Dienstwagen · Käfer de Luxe' in tip.inner_text()
+        shown_car('Käfer de Luxe')
+    fund(2079.99)
+    shown_car('Alter VW Käfer')
+    fund(2599.99)
+    shown_car('Alter VW Käfer')
+
     # The original date stays while a downturn removes the current badge and its visit.
     fund(1850)
     assert not win.locator('[data-action^="wealthShow:"]').count()

@@ -28,8 +28,8 @@ function hildeDeadline(s) {
 }
 
 // A first-class car can reappear after losses. Record the first arrival only, including the wage status then.
-function hildeDay(s,capital) {
-  if(s.visit||s.hilde?.car||directorCar(capital)!==directorCars.at(-1)) return
+function hildeDay(s) {
+  if(s.visit||s.hilde?.car||companyCar(s)!==directorCars.at(-1)) return
   const h=s.hilde??={}
   h.car={month:s.month,late:!!h.arrears}
   if(s.wage<100&&!h.arrears) h.car.curb=true

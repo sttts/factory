@@ -488,7 +488,7 @@ function parkedDirector(s,car,sky,enqueue,a,b,vx,vy,target,detail) {
 }
 
 function parkDirectorCar(s,capital,sky,enqueue) {
-  const car=s.visit?directorCars[s.visit.car]:directorCar(capital)
+  const car=directorCars[s.visit?.car]??companyCar(s,capital)
   const bay=directorParking(s),{x,y,w,d}=bay
   const a=x+w/2,b=y+d/2
   if(bay!==staffParking) tile(x,y,0,w,d,'#d7c6a9','#a79681')
@@ -501,6 +501,6 @@ function parkDirectorCar(s,capital,sky,enqueue) {
     at(signX,y+.18,0,parkingSign)
     hitBox('office',signX,y+.18,.9,53,32,info,'Zur Direktion')
   })
-  parkSportsCars(s,0,directorCars.indexOf(directorCar(capital)),sky,enqueue,capital)
+  parkSportsCars(s,0,directorCarRank(capital),sky,enqueue,capital)
   if(!s.visit) parkedDirector(s,car,sky,enqueue,a,b,0,1,'office','Zur Direktion')
 }

@@ -42,26 +42,53 @@ test('a partial trolley handoff survives a reload and counts each pair once', ()
   assert.deepEqual([...result],[true,1,1,0,2,0])
 })
 
-test('the director upgrades and downgrades on net wealth, including after a reload', () => {
-  const result=model(`
-    const s=startShift()
-    const name=()=>directorCar(wealth(s)).name
-    const cars=[name()]
-    for (const amount of [2600,8000,27000,90000]) {
-      s.money+=amount-wealth(s)
-      cars.push(name())
+test('every company car keeps its class to 80 percent of its upgrade threshold across reload', () => {
+  const ranks=model(`
+    let s=startShift()
+    const rank=()=>directorCars.indexOf(companyCar(s))
+    const at=capital=>{
+      s.money+=capital-wealth(s)
+      checkLandmarks(s)
+      return rank()
     }
-    cars.push(directorCar(wealth(deserialize(serialize(s)))).name)
-    s.money-=1
+    const result=[rank()]
+    for(const {at:threshold} of directorCars.slice(1)) {
+      const floor=threshold*.8
+      result.push(at(threshold-.01),at(threshold),at(threshold-.01),at(floor))
+      s=deserialize(serialize(s))
+      result.push(rank(),at(floor-.01),at(threshold-.01),at(threshold))
+    }
     borrow(s,100,true)
     if(!s.debt) throw Error('Kredit fehlt')
-    cars.push(name())
-    s.money-=90000
-    cars.push(name())
-    cars
+    result.push(rank(),at(22000),at(2000))
+    result
   `)
-  assert.deepEqual([...result],['Alter VW Käfer','Käfer de Luxe','Ponton-Limousine','Direktionslimousine',
-    'Rolls-Royce','Rolls-Royce','Direktionslimousine','Alter VW Käfer'])
+  assert.deepEqual([...ranks],[0,
+    0,1,1,1,1,0,0,1,
+    1,2,2,2,2,1,1,2,
+    2,3,3,3,3,2,2,3,
+    3,4,4,4,4,3,3,4,
+    4,3,0])
+})
+
+test('old saves initialise the available car, and a visit keeps its departure class', () => {
+  const ranks=model(`
+    let s=startShift()
+    const at=capital=>{s.money+=capital-wealth(s);checkLandmarks(s)}
+    at(8000)
+    at(6399.99)
+    at(95000)
+    at(80000)
+    const current=s.directorCarLevel
+    if(!beginVisit(s,1,'sell')) throw Error('Visit refused')
+    at(1000)
+    const trip=deserialize(serialize(s)).visit.car,home=s.directorCarLevel
+    delete s.directorCarLevel
+    s.money+=7999-wealth(s)
+    const old=deserialize(serialize(s))
+    ;[current,trip,home,old.directorCarLevel]
+  `)
+  assert.deepEqual([...ranks],[4,4,0,1])
 })
 
 test('parking excludes construction and pedestrians, with overflow parking for existing yards', () => {

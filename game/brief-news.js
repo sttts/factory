@@ -138,7 +138,7 @@ function printBriefs(s,issue) {
   const desk=localPress(s)
   reportMarket(s,desk)
   if(!s.visit&&!desk.seen.includes('car')) {
-    const car=directorCars.indexOf(directorCar(wealth(s)))
+    const car=directorCars.indexOf(companyCar(s))
     if(desk.car!=null&&car!==desk.car) fileBrief(s,'car',{before:desk.car,after:car})
     desk.car=car
   }

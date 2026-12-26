@@ -129,7 +129,7 @@ function wealthSite(s,g,capital) {
   if(g.kind==='house') return residences[estateStage(s,capital)]
   if(g.kind==='fence') return fences[fenceGrade(capital)]
   if(g.kind==='gift') return visibleTribute(s,capital)?.name
-  if(g.kind==='car') return directorBadge(directorCar(capital),directorEra(s)).name
+  if(g.kind==='car') return directorBadge(companyCar(s,capital),directorEra(s)).name
 }
 
 function wealthPanel(s,win={}) {

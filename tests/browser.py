@@ -395,6 +395,7 @@ def run(engine):
                               (90000,'Rolls-Royce'), (1000,'Alter VW Käfer')]:
             page.evaluate("""amount => {
                 state.money+=amount-wealth(state)
+                checkLandmarks(state)
                 render(state)
                 updateUI(true)
             }""", capital)

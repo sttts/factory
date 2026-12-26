@@ -18,7 +18,7 @@ test('the first release migrates without rerolling the market, workers, position
   const guideTarget={key:'paidStreak',unit:'orders',condition:'paidStreak',chosen:old.time}
   assert.deepEqual(copy.state,{...old,job,settlements,guideTarget,presses,assetSerial:2,orderQueue:[],loans:[{...credit,id:1,balance:old.debt}],
     finance:{surplus:0,equity:0,clearMonths:0,observed:1},runningMonth:{...old.runningMonth,incomplete:true},
-    lastLoan:1,overdraft:{limit:0,used:0}})
+    lastLoan:1,overdraft:{limit:0,used:0},directorCarLevel:0})
   assert.equal(copy.state.debt,100)
   assert.deepEqual(copy.state.doors,[5,6])
   assert.equal(model(`serialize(deserialize(${JSON.stringify(text)}))`),text)

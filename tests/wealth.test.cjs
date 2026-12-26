@@ -49,11 +49,11 @@ test('the same ambition survives a downturn and a reload without another catalog
     at(2600)
     const month=s.wealthGoals.first.car1
     at(2300)
-    const poorer=directorCar(wealth(s)).name
+    const poorer=companyCar(s).name
     s=deserialize(serialize(s))
     next()
     at(2600)
-    const recovered=directorCar(wealth(s)).name
+    const recovered=companyCar(s).name
     const pinned=wealthGoal(s).id
     chooseWealthGoal(s,'next')
     const auto=wealthGoal(s).id
@@ -61,7 +61,7 @@ test('the same ambition survives a downturn and a reload without another catalog
     ;[first,after,later,month,poorer,recovered,pinned,s.wealthGoals.first.car1,s.wealthGoals.cards.car1,
       auto,wealthGoal(s).id,baseline===cash(),s.wealthGoals.recent]
   `)
-  assert.deepEqual([...results],['car1','car1',undefined,2,'Alter VW Käfer','Käfer de Luxe','car1',2,0,'office6','office6',true,undefined])
+  assert.deepEqual([...results],['car1','car1',undefined,2,'Käfer de Luxe','Käfer de Luxe','car1',2,0,'office6','office6',true,undefined])
 })
 
 test('an overnight fortune still needs the actual staff collections for the wreath and fountain',()=>{

@@ -505,7 +505,8 @@ function estateStage(s,capital=wealth(s)) {
 // Completed extensions can reappear after a loss without a second construction ceremony.
 function checkLandmarks(s) {
   const capital=wealth(s)
-  hildeDay(s,capital)
+  updateCompanyCar(s,capital)
+  hildeDay(s)
   const routes=maps.get(s)
   if(routes&&routes.motorCourt!==homeMotorCourt(s,capital)) s.revision++
 
@@ -556,7 +557,7 @@ function staffGift(s) {
   }
 }
 
-// Like the director's rings, the car follows net worth without a separate purchase or saved balance.
+// The company car is assigned by net worth without a separate purchase.
 const directorCars=[
   {at:0,name:'Alter VW Käfer',quote:'Wenn er morgens anspringt, bekommt er den ganzen Tag frei.'},
   {at:2600,name:'Käfer de Luxe',quote:'Derselbe Käfer. Nur der Rost hat jetzt Hausverbot.'},
@@ -569,8 +570,18 @@ const fenceThresholds=[2600,12000,90000]
 function fenceGrade(capital) {
   return fenceThresholds.findLastIndex(n=>capital>=n)+1
 }
+function directorCarRank(capital,held=0) {
+  // A car already assigned keeps its class down to 80 percent of its upgrade threshold.
+  return Math.max(0,directorCars.findLastIndex((car,i)=>capital>=car.at*(i<=held ? .8 : 1)))
+}
 function directorCar(capital) {
-  return directorCars.findLast(car=>capital>=car.at)||directorCars[0]
+  return directorCars[directorCarRank(capital)]
+}
+function companyCar(s,capital) {
+  return directorCars[s.directorCarLevel]??directorCar(capital??wealth(s))
+}
+function updateCompanyCar(s,capital=wealth(s)) {
+  s.directorCarLevel=directorCarRank(capital,s.directorCarLevel)
 }
 
 // Wealth determines the class. The same class is available in successive model years.
@@ -922,6 +933,7 @@ function publish(s,completed,closed=closePlantMonth(s)) {
   const {milestone,...paper}=issue
   const stories=paperNotices(s)
   if(milestone&&milestone!==issue.headline) stories.unshift(milestone)
+  updateCompanyCar(s)
   printBriefs(s,paper)
   s.news.unshift({...paper,stories})
   for(const item of s.network.industryNews||[]) {

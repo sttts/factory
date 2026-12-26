@@ -88,8 +88,10 @@ test('only an uncovered wage debit at first luxury arrival prompts the early shi
       const first=JSON.stringify(s.hilde.car)
       const note=s.hilde.history[0].id
       s.month++
-      hildeDay(s,500)
-      hildeDay(s,110000)
+      s.assetValue=500
+      checkLandmarks(s)
+      s.assetValue=110000
+      checkLandmarks(s)
       if(first!==JSON.stringify(s.hilde.car)) throw Error('second first car')
       return [note,s.hilde.arrears||0].join('/')
     })

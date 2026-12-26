@@ -79,7 +79,7 @@ function beginVisit(s,id,kind) {
     announce(s,'Durchgang blockiert')
     return false
   }
-  const car=directorCars.indexOf(directorCar(wealth(s)))
+  const car=directorCars.indexOf(companyCar(s))
   const {office}=rivalDesk(s,p)
   s.visit={id,office,kind,stage:'out',elapsed:0,trip,car,departure:s.month,carpet:access.carpet,counter:0,bribe:0,result:null}
   announce(s,'Geschäftsbesuch · '+siteAt(s,id).name+' · '+visitRoles[kind])
