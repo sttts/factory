@@ -209,20 +209,23 @@ def check(engine):
         select_language(page, 'de')
         for width, height in [(320, 480), (390, 844), (691, 390)]:
             page.set_viewport_size({'width': width, 'height': height})
+            page.wait_for_function('width=>innerWidth===width', arg=width)
             caption = page.locator('#guide span')
+            caption.wait_for()
             assert caption.inner_text() == 'Durchgang verbessern'
-            assert caption.evaluate("""caption=>{
+            words = caption.evaluate("""caption=>{
                 const text=caption.firstChild,box=caption.getBoundingClientRect()
                 let start=0
-                return text.data.split(' ').every(word=>{
+                return text.data.split(' ').map(word=>{
                     const range=document.createRange()
                     range.setStart(text,start)
                     range.setEnd(text,start+word.length)
                     start+=word.length+1
-                    const rects=range.getClientRects(),r=rects[0]
-                    return rects.length===1 && r.right<=box.right+1 && r.bottom<=box.bottom+2
+                    const rects=range.getClientRects()
+                    return [word,rects.length,[...rects].every(r=>r.right<=box.right+1 && r.bottom<=box.bottom+2)]
                 })
-            }"""), (engine.name, width)
+            }""")
+            assert words == [['Durchgang', 1, True], ['verbessern', 1, True]], (engine.name, width, words)
         assert not errors, errors[:2]
         print(engine.name, 'department menus, live shortcuts and saved input OK')
 

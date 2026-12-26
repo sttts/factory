@@ -85,6 +85,9 @@ main { --zoom-gain:0px }
   .alarm .alert-icon,.notice .alert-icon { width:20px; height:20px }
   .window .content .group button { max-width:100% }
 }
+@media (max-width:339px) {
+  header { grid-template-columns:auto repeat(4,30px) repeat(4,minmax(0,1fr)) }
+}
 @media (max-height:490px) {
   #tools { max-height:calc(100% - 60px) }
   #tools button { flex-shrink:0 }
@@ -96,6 +99,8 @@ main { --zoom-gain:0px }
   header { --goal-width:clamp(100px,100vw - 468px,148px); grid-template-columns:auto repeat(5,minmax(30px,1fr)) var(--goal-width) 124px 64px 83px; grid-template-rows:var(--bar-height) }
   #calendar { padding-inline:0 }
   #date { font-size:11px }
+  .balance,.cashflow { padding-inline:1px }
+  .cashflow.long { gap:0 }
   header > .reading-keys { --goal-width:inherit; grid-column:span 2 }
   header > .speeds,header > #calendar,header > #account { grid-column:auto }
   header button:has(>canvas) canvas,#desk-production svg { width:min(100%,33px) }
