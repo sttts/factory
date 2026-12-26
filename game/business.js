@@ -73,7 +73,7 @@ function sideLoadPlan(s,line,pace,supply) {
   const start=Math.max(lineReadyAt(s,line),supply?.ready||0)
   const finish=start+(line.setup||0)/secondsPerDay+line.remaining*MONTH/pace.rate
   const load=Math.max(sideGateReady(s,line),finish)+pace.load
-  return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured}
+  return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 
 // Settlement grants the entire promised month, including its last day.
@@ -93,11 +93,23 @@ function deliveryRace(s,o,plan,openEnded=false) {
 
 // Use the same loading forecast as the production desk. Missing measurements are not a zero-day promise.
 function orderClock(s,entry,plan) {
-  const race=deliveryRace(s,entry.order,plan,true)
+  const {supplyDelay:supply,forecastIssue}=plan
+  const issue=plan.issue||forecastIssue
+  const race=deliveryRace(s,entry.order,forecastIssue?{...plan,start:null,issue}:plan,true)
+  if(race.load!==null&&supply?.empty) race.resume=Math.floor(supply.start)
   const work=race.load==null||entry.left===null?null:motionSeconds(Math.max(0,plan.load-s.time))
   const margin=work==null?null:entry.left-work
-  return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,race,
-    uncertain:race.risk==='tight',issue:plan.issue}
+  return {left:entry.left,duration:entry.duration,product:entry.order.product,work,margin,race,supply,
+    uncertain:race.risk==='tight',issue}
+}
+
+// Show purchasing only when an active lot has run out or a booked shipment sets its actual schedule.
+function orderSupplyDelay(s,plan) {
+  const raw=plan.inputs?.raw
+  if(!raw||plan.issue) return
+  if(plan.buy===raw&&plan.start===s.time) return {missing:true}
+  const wait=plan.rawWait
+  if(wait&&wait.start===plan.start&&wait.start>s.time) return wait
 }
 
 // Estimate the first 24 units against the Christmas deadline, without changing the signed order.
@@ -117,13 +129,24 @@ function bonusClock(s,item) {
 // Both order views forecast signed work on the same assumption. This never authorizes a purchase.
 function orderOutlook(s,swaps,override) {
   const plans=scheduleOrders(s,s.orderQueue,swaps,{timelySupply:true,override})
-  const replenished=new Set()
-  for(const plan of plans.values()) {
+  const replenished=new Set(),waiting=new Set()
+  for(const [order,plan] of plans) {
     // A repeat on the same line also relies on earlier purchases arriving in time.
     plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make||c.incoming||c.unloading)||[]
     const needs=!!plan.buy||plan.parts.some(c=>c.left&&!c.make)
     if(needs&&plan.track!=null) replenished.add(plan.track)
     plan.assumesSupply=needs||replenished.has(plan.track)
+
+    // Hide dates that depend on an unavailable input. Keep the underlying estimates for purchasing.
+    if(order===s.job||s.lines.includes(order)) {
+      plan.supplyDelay=orderSupplyDelay(s,plan)
+      if(plan.supplyDelay?.missing) {
+        plan.forecastIssue='Material fehlt'
+        waiting.add(plan.track)
+      }
+    } else if(s.orderQueue.includes(order)&&waiting.has(plan.track)) {
+      plan.forecastIssue='Wartet auf den vorherigen Auftrag'
+    }
   }
   return plans
 }

@@ -733,7 +733,7 @@ function orderKey(order) {
 
 function plannedDates(lot) {
   const {start,load,gap,risk}=lot.race
-  if(load==null) return tr(lot.plan.issue||'Termin offen')
+  if(load==null) return tr(lot.issue||lot.plan.issue||'Termin offen')
   const result=gap==null?marketTerms(lot.entry.order)||tr('Ohne Lieferfrist'):risk==='tight'&&gap>0?tr('Frist gefährdet'):raceOutcome(gap)
   return (start==null?'':tr('Beginn')+' '+lotDate(start)+' → ')+lotDate(load)+' · '+result
 }
@@ -853,7 +853,7 @@ function planAdvice(s,lots) {
       const limit=best?.day??race.load??Infinity
       if(id===track||issue||load>=limit) continue
       const plan=orderOutlook(s,null,{order,line:id}).get(order)
-      if(plan.track!==id||plan.issue||plan.load==null) continue
+      if(plan.track!==id||plan.issue||plan.forecastIssue||plan.load==null) continue
       const day=Math.floor(plan.load)
       if(day<limit) best={id,day}
     }

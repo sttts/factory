@@ -827,9 +827,9 @@ def check_queue_forecast(page):
     assert js("""()=>{
         const [first,second]=state.orderQueue
         const plan=scheduleOrders(state)
-        const wait=$('#win-order .race-wait'),work=wait.nextElementSibling
         const start=Math.floor(plan.get(second).start),load=Math.floor(plan.get(second).load)
         const [active,queued]=[...document.querySelectorAll('#orderRows .race-track')]
+        const wait=queued.querySelector('.race-wait'),work=wait.nextElementSibling
         const today=el=>parseFloat(el.style.getPropertyValue('--today'))
         const at=el=>parseFloat(el.querySelector('.race-load').style.left)
         const scale=(at(active)-today(active))/Math.floor(plan.get(state.job).load)

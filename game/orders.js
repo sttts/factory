@@ -285,6 +285,7 @@ function reserveBlanks(s,stock,id,inputs,track) {
 function reserveInputs(s,stock,id,inputs,pace,track) {
   const {available,paid,incoming,buy,staged}=reserveBlanks(s,stock,id,inputs,track)
   let ready=s.time,issue=buy&&!employee(s,8)?'Anlieferung · unbesetzt':''
+  let rawWait
   if(incoming) {
     // Earlier reservations may have claimed an entire lorry or only the first cars of a train.
     let used=Math.max(0,paid-available),needed=incoming,cover=staged+Math.max(0,available-paid)
@@ -293,7 +294,12 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       used=Math.max(0,used-load.incoming)
       if(!n) continue
       if(load.source==='Lieferant'&&!employee(s,8)) issue='Anlieferung · unbesetzt'
-      ready=Math.max(ready,s.time+load.left/secondsPerDay-cover*MONTH/pace.rate)
+      const arrival=s.time+load.left/secondsPerDay
+      const start=arrival-cover*MONTH/pace.rate
+      if(start>ready) {
+        ready=start
+        rawWait={start,arrival,source:load.source,empty:!cover}
+      }
       needed-=n
       cover+=n
       if(!needed) break
@@ -330,7 +336,7 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       if(part.incoming>part.direct) unload(arrival,bay,cover+part.direct)
     }
   }
-  return {available:available+staged,buy,incoming,ready,issue}
+  return {available:available+staged,buy,incoming,ready,issue,rawWait}
 }
 
 // Keep each cart's arrival separate. Wrapping can start while another driver is still on the way.
@@ -508,6 +514,7 @@ function scheduleLot(s,o,slot) {
   // Reserve existing stock and each paid shipment once, in queue order.
   const supply=reserveInputs(s,stock,id,inputs,pace,track)
   const {available,buy,incoming}=supply
+  let rawWait=supply.rawWait
   start=Math.max(start,supply.ready)
   issue||=supply.issue
 
@@ -516,7 +523,11 @@ function scheduleLot(s,o,slot) {
     const w=employee(s,5),m=mapOf(s),feed=feederPoint(s),store=stockPoint(s)
     const speed=w?walkingPace(w):1.75
     const trip=coverWalk(m,feed,store,speed)+coverWalk(m,store,feed,speed)
-    if(Number.isFinite(trip)) start=Math.max(start,supply.ready+trip)
+    if(Number.isFinite(trip)) {
+      const stockedAt=supply.ready+trip
+      if(rawWait?.start===supply.ready) rawWait={...rawWait,start:stockedAt}
+      start=Math.max(start,stockedAt)
+    }
     else issue||='Wartet auf freien Weg'
   }
 
@@ -598,7 +609,7 @@ function scheduleLot(s,o,slot) {
 
   // Even the fastest measured run must wait for the preceding shipment to leave.
   const range=pace.fastest>pace.slowest*1.1?[pace.fastest,pace.slowest].map(n=>load+(finishAt(n)-finish)):null
-  const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range}
+  const dates=issue?{start:null,finish:null,load:null,wait:null,range:null}:{start,finish,load,wait,range,rawWait}
 
   // Keep the nominal machine clock for costing the next lot, without promising a date if blocked.
   const release=side||o.internal||o.legacyFinish?load:active&&mainCleared(s)?s.time:pickup

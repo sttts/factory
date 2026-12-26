@@ -234,7 +234,7 @@ function loadOffset(day,now) {
 }
 
 function loadingTrack(order,race,progress,axis,compact=false) {
-  const {due,now,start,load}=race
+  const {due,now,start,resume,load}=race
   const {percent,steps,label,loads}=progress
   const {ready,units,complete,total}=steps
   const today=axis?.today??(percent===100?92:percent)
@@ -244,7 +244,8 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
   const width=load==null||ready===order.qty?today:scale*handledSpan(race,order.qty,ready)
   const finished=ready?span('complete',Math.max(0,today-width),today,loadSegments(0,ready,units)):''
-  const begin=start>now?at(start)-(start===load?scale/2:0):today
+  const workFrom=resume??start
+  const begin=workFrom>now?at(workFrom)-(workFrom===load?scale/2:0):today
   const wait=begin>today?span('wait',today,begin):''
   let work='',buffer='',product=''
   if(load!=null) {
@@ -257,7 +258,8 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   }
   const flag=due==null?'':'<i class="race-flag" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
   const description=[label,loads,tr('Heute')+' '+shipmentStamp(now)]
-  if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
+  if(resume>now) description.push(tr('Weiterfertigung erwartet')+' '+shipmentStamp(resume))
+  else if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
   description.push(load==null?tr('Prognose offen'):tr('Letzte Verladung erwartet')+' '+shipmentStamp(load))
   if(due!=null) description.push(tr('Lieferfrist')+' '+shipmentStamp(due))
   return '<div class="race-track'+(compact?' compact':'')+'" role="img" aria-label="'+
@@ -294,14 +296,38 @@ function raceOutcome(gap) {
   return tr(gap===0?'Am letzten Tag · kein Puffer':daysText+(gap>0?' Puffer':' zu spät'))
 }
 
-function loadingRace(s,o,plan,done,packed=false) {
-  const race=deliveryRace(s,o,plan)
-  if(!race) return ''
-  const entry={order:o,done,line:packed}
-  return orderTrack(s,{race,plan,entry})
+function loadingRace(s,entry,plan) {
+  const clock=orderClock(s,entry,plan)
+  return clock.race.due==null?'':orderTrack(s,{...clock,plan,entry})
 }
 
-function orderTrack(s,{entry,plan,race,holiday},axis,compact=false) {
+function orderForecastNote(s,{entry,track,supply}) {
+  const {order,stage}=entry
+  const parts=[]
+  if(supply) {
+    const material=tr(products[order.product].material)
+    const status=tr(supply.missing?'{0} fehlt.':'{0} unterwegs.').replace('{0}',material)
+    const arrival=supply.missing?tr('Bitte nachbestellen.'):
+      tr(supply.source==='Lieferant'?'Lkw erwartet am {0}':'Ankunft erwartet am {0}').replace('{0}',lotDate(Math.floor(supply.arrival+1e-8)))
+    parts.push('<div class="forecast-supply'+(supply.missing?' loss':'')+'"><span><b>'+status+'</b> '+arrival+'</span>'+
+      button(tr('Lieferanten')+' ↗','supplyFor:'+order.product)+'</div>')
+  }
+
+  // Report the observed count over complete game days, even if the forecast uses a shorter sample.
+  const log=s.floorLog?.rates[track??entry.line??0]
+  if(stage==='active'&&order!==s.runout&&log?.product===order.product) {
+    const days=Math.floor(log.points.length/secondsPerDay)
+    if(days) {
+      const packed=log.points.slice(-motionSeconds(days)).reduce((sum,n)=>sum+n,0)
+      const label=days===1?'Zuletzt verpackt · {0} Stück in einem Tag':'Zuletzt verpackt · {0} Stück in {1} Tagen'
+      parts.push('<small>'+tr(label).replace('{0}',packed).replace('{1}',days)+'</small>')
+    }
+  }
+  return parts.length?'<div class="forecast-context">'+parts.join('')+'</div>':''
+}
+
+function orderTrack(s,lot,axis,compact=false) {
+  const {entry,plan,race,holiday,supply,issue,forecastDetails}=lot
   const {order,done,line}=entry
   const {due,load,gap,risk}=race
   const progress=lotProgress(order,done,!!line,compact)
@@ -313,12 +339,15 @@ function orderTrack(s,{entry,plan,race,holiday},axis,compact=false) {
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
   const deadline=order.spot&&!order.internal&&!holiday?row('Marktpreis',tr('Zahlung bei Abholung.')):
     due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
+  const note=forecastDetails?orderForecastNote(s,lot):''
+  if(load===null&&forecastDetails&&supply?.missing) return '<section class="load-race unknown supply-blocked">'+
+    (track?progress.head+track:progress.plain)+row('Letzte Verladung',tr('Termin offen'))+deadline+note+'</section>'
   if(load===null) return '<section class="load-race unknown">'+(track?progress.head+track:progress.plain)+deadline+
-    '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
+    '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(issue||plan.issue||'Noch keine Messung')+'</small>'+note+'</section>'
 
   const chart=raceHeading(race,progress)+track+
-    row('Letzte Verladung erwartet',shipmentStamp(load))+deadline+
-    (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')
+    row(forecastDetails&&entry.stage==='active'?'Letzte Verladung':'Letzte Verladung erwartet',shipmentStamp(load))+deadline+
+    (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')+note
   if(due===null) return '<section class="load-race">'+chart+'</section>'
   const caution=risk==='tight'&&gap>0?' · '+tr('Frist gefährdet'):''
   const sign=risk==='early'?'✓ ':risk==='late'?'! ':'⚠ '
@@ -345,7 +374,7 @@ function deskSummary(s,win) {
   const outlook=orderOutlook(s)
   const title=(p,label)=>'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+label+'</small><b>'+
     tr(products[p].name)+'</b></div></div>'
-  const timing=e=>loadingRace(s,e.order,outlook.get(e.order),e.done,!!e.line)||lotProgress(e.order,e.done,!!e.line).plain
+  const timing=e=>loadingRace(s,e,outlook.get(e.order))||lotProgress(e.order,e.done,!!e.line).plain
   const report=productionDiagnosis(s)
   const main=report.line?mainCapacity(s):report.capacity
   const cards=[null,...s.lines].filter(line=>win.scope<0||win.scope===(line?.id||0)).map(line=>{

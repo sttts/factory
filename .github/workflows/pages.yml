@@ -254,6 +254,7 @@ jobs:
           python tests/staff-desk.py --all
           python tests/shared-lines.py
           python tests/parallel-orders.py
+          python tests/order-forecast.py
           python tests/pay.py
           python tests/raises.py --all
           python tests/union.py

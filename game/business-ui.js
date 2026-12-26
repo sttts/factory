@@ -379,7 +379,7 @@ function lotSupplies(lots) {
     const icon=art?sampleImage(art.id,true):''
     const names=rows.slice(0,3).map(({qty,name})=>qty+' × '+tr(name))
     if(rows.length>3) names.push('+'+(rows.length-3))
-    const text=mode==='short'?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
+    const text=mode==='short'&&!lots.some(lot=>lot.supply?.missing)?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
       tr(status)+' · '+names.join(', ')
     return '<div class="lot-stock '+mode+'">'+icon+'<span>'+text+'</span></div>'
   }).join('')
@@ -1324,7 +1324,7 @@ function showOrderForecast(s,{row,lot,bonus,mode,late,view},axis,n,swaps) {
   const {entry,plan}=lot
   const {order}=entry
   const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
-  const chart=view?orderTrack(s,view,axis):''
+  const chart=view?orderTrack(s,{...view,forecastDetails:true},axis):''
   toggle.mode=mode
   toggle.setAttribute('aria-expanded',String(!!chart))
   toggle.setAttribute('aria-label',actionHelp('queue','forecast')+' '+tr(order.name||order.customer||products[order.product].name))

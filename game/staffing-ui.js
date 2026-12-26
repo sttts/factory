@@ -290,6 +290,7 @@ function laneStatus(s,lot,expanded) {
   }
   if(order===s.runout||stage==='pickup'||!s.lines.length) return ''
   const line=s.lines.find(l=>l.id===track)
+  if(expanded&&lot.supply&&line?.state==='Material fehlt') return ''
   const {reason,waiting,trade}=laneCrew(s,line,plan)
   if(!waiting&&trade) return button('⚠ '+reason+' ›','orderLine:'+track)
 
@@ -354,7 +355,7 @@ function lineReservation(s,win) {
     if(!delayed&&lot.track===old.track&&lot.race.risk===old.race.risk) continue
     const customer=properName(tr(o.name||o.customer||products[o.product].name))
     const was=old.race.load==null?'':lotDate(old.race.load)+' → '
-    const expected=lot.race.load==null?tr(lot.plan.issue||'Termin offen'):lotDate(lot.race.load)
+    const expected=lot.race.load==null?tr(lot.issue||'Termin offen'):lotDate(lot.race.load)
     const effect=lot.race.gap==null?'':' · '+raceOutcome(lot.race.gap)
     affected.push('<p class="'+(risk?'shift-warning':'')+'">'+(risk?'⚠ ':'')+customer+' · '+lotLine(lot.track)+
       ' · '+was+expected+effect+'</p>')

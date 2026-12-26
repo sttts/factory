@@ -138,6 +138,16 @@ Produktionskosten|Production costs|Coûts de production|Costi di produzione|Cost
 Produktionszeit|Production time|Temps de production|Tempo di produzione|Tiempo de producción|生産期間|生产时间
 Vorkalkulation|Quoted profit|Bénéfice prévu|Utile previsto|Beneficio previsto|予想利益|预计利润
 Termin offen|Date unknown|Date indéterminée|Data incerta|Sin fecha|日程未定|日期未定
+Wartet auf den vorherigen Auftrag|Waiting for the previous order|En attente de la commande précédente|In attesa dell’ordine precedente|A la espera del pedido anterior|前の受注の完了待ち|等待上一笔订单完成
+Letzte Verladung|Last load|Dernier chargement|Ultimo carico|Última carga|最終積込|最后装货
+Weiterfertigung erwartet|Production expected to resume|Reprise de la production prévue|Ripresa della produzione prevista|Reanudación de la producción prevista|生産再開見込み|预计恢复生产
+{0} fehlt.|Out of {0}.|{0} en rupture de stock.|Scorte di {0} esaurite.|Sin existencias de {0}.|{0}が不足しています。|缺少{0}。
+{0} unterwegs.|{0} in transit.|{0} en cours de livraison.|{0} in arrivo.|{0} en camino.|{0}は輸送中です。|{0}正在运输中。
+Bitte nachbestellen.|Reorder needed.|Réapprovisionnement nécessaire.|Occorre riordinare.|Hay que reponer existencias.|再発注が必要です。|需要补货。
+Lkw erwartet am {0}|Truck expected {0}|Camion attendu le {0}|Camion previsto il {0}|Llegada del camión prevista el {0}|トラック到着予定は{0}|货车预计{0}到达
+Ankunft erwartet am {0}|Arrival expected {0}|Arrivée prévue le {0}|Arrivo previsto il {0}|Llegada prevista el {0}|到着予定は{0}|预计{0}到达
+Zuletzt verpackt · {0} Stück in {1} Tagen|Recently packed · {0} units in {1} days|Emballage récent · {0} unités en {1} jours|Imballaggio recente · {0} pezzi in {1} giorni|Embalaje reciente · {0} unidades en {1} días|直近{1}日間の梱包数 · {0}個|最近{1}天已包装{0}件
+Zuletzt verpackt · {0} Stück in einem Tag|Recently packed · {0} units in one day|Emballage récent · {0} unités en un jour|Imballaggio recente · {0} pezzi in un giorno|Embalaje reciente · {0} unidades en un día|直近1日間の梱包数 · {0}個|最近1天已包装{0}件
 Theoretischer Takt|Design rate|Cadence théorique|Ritmo teorico|Ritmo teórico|理論生産量|理论产速
 Gemessener Takt|Measured rate|Cadence mesurée|Ritmo rilevato|Ritmo medido|実測生産量|实测产速
 `)

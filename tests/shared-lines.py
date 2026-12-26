@@ -216,7 +216,8 @@ def check(engine, width, touch):
             const s=state,l=s.lines[0]
             s.month=48
             s.time=s.month*MONTH
-            s.stock[0]=100
+            // Both active lots and the successor have enough stock for the dates being compared.
+            s.stock[0]=145
             s.job.due=48
             Object.assign(l,{product:0,remaining:1,qty:60,done:59,hauled:54,due:48,spot:false,state:'Läuft'})
             delete l.setup
