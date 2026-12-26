@@ -121,8 +121,8 @@ function workerFloorReport(s,w,previous) {
   const {ranked}=productionDiagnosis(s)
   const live=ranked.filter(r=>r.level!=='opportunity'&&(scope.line==null||r.lines.has(scope.line))&&
     (r.workers.has(w.serial)||here(floorKey(s,r.target))||[...r.effects.keys()].some(o=>here(floorKey(s,o)))))
-  const rows=floorReview(s,null,false,workerReviewDays,scope.line??-1,e=>
-    here(e.id)||e.places.some(p=>here(p[0]))||scope.line!=null&&e.witness===w.serial)
+  const includes=e=>here(e.id)||e.places.some(p=>here(p[0]))||scope.line!=null&&e.witness===w.serial
+  const rows=floorReview(s,null,false,workerReviewDays,scope.line??-1,{includes,calendar:true})
   const remembered=rows.filter(row=>row.time>=secondsPerDay)
   const urgent=live.find(r=>r.level==='fault'&&['stop','repair'].includes(r.kind))
   const repeated=remembered.find(row=>live.some(r=>r.level==='fault'&&sameFault(r,row.scene)))
@@ -130,9 +130,9 @@ function workerFloorReport(s,w,previous) {
   const active=prior?live.find(r=>sameFault(r,prior)):
     urgent||(repeated&&live.find(r=>sameFault(r,repeated.scene)))||live[0]
   const past=active?remembered.find(row=>sameFault(active,row.scene)):
-    prior?remembered.find(row=>same(row.scene,prior)):remembered[0]
+    prior?remembered.find(row=>same(row.scene,prior)&&row.scene.cause===prior.cause):remembered[0]
   const scene=past?.scene
-  if(!active&&!scene) return previous
+  if(!active&&!scene) return previous&&{...previous,scene:undefined,time:0}
   const source=active||scene
   const id=active?floorKey(s,active.target):scene.places[0][0]
   const role=scene?.places.find(p=>here(p[0]))?.[1]||'cause'
@@ -150,7 +150,7 @@ function workerFloorTip(s,report) {
     if(ref.startsWith('stock:')&&nextSupply(s,product))
       return {text:'Die Lieferung ist schon unterwegs. Im Einkauf steht, wann sie ankommt.',action:['Einkauf','supplyFor:'+product]}
     return {text:scene?'Im Moment hält uns das nicht mehr auf. Im Rückblick steht, wann es passiert ist.':'Das hat sich inzwischen erledigt.',
-      action:scene?['Rückblick öffnen','deskCause:'+scope+'/'+ref+'/quarter']:undefined}
+      action:scene?['Rückblick öffnen','deskCause:'+scope+'/'+scene.id+'/quarter/'+scene.cause+'/'+scene.product]:undefined}
   }
   if(r.id.startsWith('stock:')) {
     const stock=stockForecast(s,product),incoming=r.incoming||nextSupply(s,product)
@@ -205,7 +205,8 @@ function workerAnswer(s,w,topic,last) {
   if(topic==='idea') {
     if(last?.floor&&last.serial===w.serial&&last.topic==='work') {
       const report=workerFloorReport(s,w,last.floor)
-      return {...last,topic,problem:last.text,...(report?workerFloorTip(s,report):{text:'Das hat sich inzwischen erledigt.'})}
+      const tip=report?workerFloorTip(s,report):{text:'Das hat sich inzwischen erledigt.'}
+      return {...last,topic,problem:last.text,stale:!report?.active&&!report?.scene,...tip}
     }
     if(!last?.key||last.serial!==w.serial||last.topic==='idea') return
     const issue=concerns[last.key]
@@ -255,7 +256,7 @@ function workerAnswer(s,w,topic,last) {
 }
 
 function workerFloorEvidence(s,r) {
-  if(!r.floor) return ''
+  if(!r.floor||r.stale&&r.arrival==null) return ''
   const {id,reason,time}=r.floor
   const where=id==='plant'?'Werk':reviewStation(s,id)
   const label=tr(where),cause=tr(reason)
@@ -273,20 +274,31 @@ function feedbackPanel(s,w,r,showMood) {
   const answer=r?.idea?shopScenes.get(r.idea)[0]:r?.text
   const issue=concerns[r?.key]
   const follow='Was schlägst du vor?'
-  const quote=(text,voice)=>{
-    const observed=voice==='past'&&r.floor?.scene?reviewLine(r.floor):text
-    return '<blockquote translate="no">'+tr('„{0}“').replace('{0}',()=>workerSpeech(observed,voice,r.variant))+'</blockquote>'
+  const where=r?.floor?r.floor.id==='plant'?'Werk':reviewStation(s,r.floor.id):
+    r?.press?.name||(issue?.plan?buildables[issue.plan]?.[0]:r?.panel&&titles[r.panel])
+  const reason=r?.floor?.reason||({first:'Wartung nötig',second:'Wartung nötig',stock:'Material fehlt',
+    bench:'Packtisch fehlt',air:'Abgase',heat:'Hitze'}[r?.key])
+  const quote=(text,voice,destination)=>{
+    const resolved=voice==='tip'&&r.stale&&!destination
+    const placed=r.variant!=null&&(voice==='quiet'||resolved||destination||where&&reason&&voice)
+    const line=placed?workerCoreSpeech(resolved?'resolved':voice,r.variant,destination||where,reason):
+      tr('„{0}“').replace('{0}',()=>workerSpeech(text,voice,r.variant))
+    return '<blockquote translate="no">'+line+'</blockquote>'
   }
   const context=r?.problem?quote(r.problem,r.contextVoice):''
-  let action=''
+  let action='',destination=''
   if((issue||r?.floor)&&r.topic!=='idea') action=button(follow,'interview:idea')
-  else if(r?.action) action=button(...r.action)
-  else if(r?.view) action=button(r.view,'overlay:'+r.view)
-  else if(issue?.plan) action=button(issue.label,'blueprint:'+issue.plan,!!s.remodel)
-  else if(r?.key==='stock') action=button('Einkauf','supplyFor:'+r.product)
-  else if(r?.panel) action=link((r.press?'Wartung · ':'')+titles[r.panel],r.panel)
+  else {
+    const next=r?.action||(r?.view?[r.view,'overlay:'+r.view]:issue?.plan?[issue.label,'blueprint:'+issue.plan,!!s.remodel]:
+      r?.key==='stock'?['Einkauf','supplyFor:'+r.product]:r?.panel?[(r.press?'Wartung · ':'')+titles[r.panel],'panel:'+r.panel]:null)
+    if(next) {
+      action=button(...next)
+      if(r.variant!=null&&r.topic==='idea') destination=issue?.plan?'Bauen':next[1].startsWith('deskCause:')?'Rückblick':next[0]
+    }
+  }
+  const detail=destination?'<p>'+answer+'</p>':''
   const response=r?context+'<div class="worker-answer">'+(r.problem?'<b>'+follow+'</b>':'')+
-    quote(answer,r.voice)+workerFloorEvidence(s,r)+action+'</div>':''
+    quote(answer,r.voice,destination)+detail+workerFloorEvidence(s,r)+action+'</div>':''
   const air=workerAir(s,w),signs=airSymptoms(air)
   return '<section class="feedback">'+row('Vertrauen',trust+' %')+(showMood?row('Stimmung',mood+' %'):'')+
     (signs?row(signs,airReading(air)):'')+group(...controls)+response+'</section>'

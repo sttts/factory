@@ -11,22 +11,22 @@ const sources=['i18n','lang-core','lang-district','lang-windows','lang-stories',
   fs.readFileSync(path.resolve(__dirname,'../game/'+name+'.js'),'utf8')).join('\n;\n')
 const run=code=>model(sources+'\ncompileMessages();\n'+code)
 
-test('work observations and tips have ten distinct fact-preserving voices in every language',()=>{
+test('employee conversations change the core sentence in every language without changing the observation or destination',()=>{
   const count=run(`
     let languages=0
     for(const code of Object.keys(languageNames)) {
       setLanguage(code)
-      for(const [voice,fact,patterns] of [
-        ['active','Das bremst uns bei der Arbeit.',workerReportVoices],
-        ['past','Das hat uns zuletzt am längsten aufgehalten. Im Moment läuft es an der Stelle wieder.',workerReportVoices],
-        ['quiet','In meinem Bereich ist mir gerade kein Engpass aufgefallen.',workerReportVoices],
-        ['risk','Hier zeichnet sich ein Problem ab.',workerReportVoices],
-        ['tip','Die Lieferung ist schon unterwegs. Im Einkauf steht, wann sie ankommt.',workerTipVoices]
+      for(const [voice,patterns,hasPlace,hasReason] of [
+        ['active',workerStationVoices,true,true],['risk',workerStationVoices,true,true],
+        ['past',workerMemoryVoices,true,false],['quiet',workerClearVoices,false,false],
+        ['resolved',workerResolvedVoices,false,false],
+        ['tip',workerActionVoices,true,false]
       ]) {
         const words=new Set(patterns.map((pattern,i)=>{
-          if(code!=='de'&&(tr(fact)===fact||tr(pattern)===pattern)) throw Error(code+'/'+voice+' not translated')
-          const text=workerSpeech(fact,voice,i)
-          if(!text.includes(tr(fact))) throw Error(code+'/'+voice+' changed the fact')
+          if(code!=='de'&&tr(pattern)===pattern) throw Error(code+'/'+voice+' not translated')
+          const text=workerCoreSpeech(voice,i,'Packtisch','Material fehlt')
+          if(hasPlace&&!text.includes(tr('Packtisch'))||hasReason&&!text.includes(tr('Material fehlt')))
+            throw Error(code+'/'+voice+' changed the data')
           return text
         }))
         if(words.size<10) throw Error(code+'/'+voice+' needs more variants')

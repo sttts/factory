@@ -28,15 +28,30 @@ test('packing remembers a local bottleneck for two months and still reports it a
     s=deserialize(serialize(s))
     const loaded=askWorker(s,s.workers[3],'work')
     const advice=askWorker(s,s.workers[3],'idea',loaded)
-    const until=s.problemHistory.tick+workerReviewDays*secondsPerDay
-    s.problemHistory.tick=until
+    s.time+=workerReviewDays
     const expired=askWorker(s,s.workers[3],'work')
     ;[record.floor.ref,record.floor.role,record.voice,JSON.stringify(loaded.floor)===JSON.stringify(record.floor),
       advice.action[1],!expired.floor]
   `)
-  assert.deepEqual([...results],['cart','waiting','past',true,'deskCause:0/cart/quarter',true])
+  assert.deepEqual([...results],['cart','waiting','past',true,'deskCause:0/cart/quarter/busy/1',true])
 })
 
+test('calendar memory ages while the factory is in the background, even for an open conversation',()=>{
+  const result=model(`
+    let s=startShift(undefined,1,22)
+    arrangeWorkshop(s,2)
+    for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
+    const first=askWorker(s,s.workers[3],'work'),earlier=s.problemHistory.tick
+    const until=s.time+100
+    while(s.time<until) tick(s,.1,false)
+    s=deserialize(serialize(s))
+    const reply=askWorker(s,s.workers[3],'work')
+    const follow=askWorker(s,s.workers[3],'idea',first)
+    ;[first.floor.scene.stamp===first.floor.scene.end,earlier===s.problemHistory.tick,
+      reply.voice!=='past',!follow.action,follow.text]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,'Das hat sich inzwischen erledigt.'])
+})
 test('a live missing input on line one stays on that line and a confirmed delivery changes the advice',()=>{
   const result=model(`
     const s=startShift(null,0,112350)

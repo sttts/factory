@@ -427,9 +427,9 @@ def check(engine):
             follow.tap()
             assert feedback.locator('blockquote').all_text_contents() == js("""()=>{
                 const {variant}=document.querySelector('#win-worker').reply
-                const quote=(text,voice)=>tr('„{0}“').replace('{0}',workerSpeech(text,voice,variant))
-                return [quote(concerns.bench.text,'report'),quote(concerns.bench.advice,'tip')]
+                return [workerCoreSpeech('report',variant,'Packtisch','Packtisch fehlt'),workerCoreSpeech('tip',variant,'Bauen')]
             }"""), lang
+            assert js("tr(concerns.bench.advice)") in feedback.locator('.worker-answer').inner_text()
             assert feedback.evaluate("""e=>e.scrollWidth<=e.clientWidth+1&&
                 [...e.querySelectorAll('button')].every(b=>buttonHelp(b))"""), lang
             plan = feedback.locator('[data-action="blueprint:bench"]')

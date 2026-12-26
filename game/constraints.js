@@ -291,7 +291,7 @@ function restoreProblemHistory(raw,time) {
     }
   }
   const h={tick,since,rows}
-  if(validFloorScenes(raw.scenes,tick)) h.scenes=raw.scenes
+  if(validFloorScenes(raw.scenes,tick,problemSecond(time))) h.scenes=raw.scenes
   if(!rows.length&&!h.scenes?.length) return
   if(skipped) h.skipped=skipped
   return h
@@ -554,24 +554,28 @@ function recordFloorScene(s,h,r) {
   paceHistory.delete(h)
   const scenes=h.scenes??=[]
   const lines=[...(r.lines||[0])].sort((a,b)=>a-b)
+  const stamp=h.tick+(h.skipped||0)
   const last=scenes.findLast(e=>e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
-  if(last&&last.end===h.tick-1&&last.cause===cause&&last.places.length===places.length&&
+  if(last&&last.end===h.tick-1&&last.stamp===stamp-1&&last.cause===cause&&last.places.length===places.length&&
     places.every(([key,role],i)=>key===last.places[i][0]&&role===last.places[i][1])) {
     last.end=h.tick
+    last.stamp=stamp
     return
   }
   const post=r.stage==='cart'?2:r.stage==='pack'?3:r.stage==='lift'?7:r.target===s.presses[1]?1:0
   const witness=r.target?.operator??s.posts[post]
-  scenes.push({start:h.tick,end:h.tick,id:r.id,cause,product:r.product,places,witness,lines})
+  scenes.push({start:h.tick,end:h.tick,stamp,id:r.id,cause,product:r.product,places,witness,lines})
 }
 
 // Ignore optional, damaged observations without discarding the factory or its live fault history.
-function validFloorScenes(scenes,tick) {
+function validFloorScenes(scenes,tick,now) {
   const key=k=>typeof k==='string'&&/^[a-zA-Z0-9:-]{1,60}$/.test(k)
   const coordinate=x=>Number.isFinite(x)&&Math.abs(x)<1000
   return Array.isArray(scenes)&&scenes.length<=problemRowLimit*problemWindow&&scenes.every(e=>
     e&&(e.witness==null||Number.isSafeInteger(e.witness))&&Number.isSafeInteger(e.start)&&Number.isSafeInteger(e.end)&&e.start>=0&&e.start<=e.end&&
-    e.end<=tick&&e.end>tick-problemWindow&&(e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&Number.isInteger(e.product)&&
+    e.end<=tick&&e.end>tick-problemWindow&&(e.stamp===undefined||
+      Number.isSafeInteger(e.stamp)&&e.stamp>=e.end&&e.stamp<=now)&&
+    (e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&Number.isInteger(e.product)&&
     e.product>=0&&e.product<products.length&&Array.isArray(e.places)&&e.places.length&&e.places.length<=80&&
     e.places.every((p,i)=>Array.isArray(p)&&key(p[0])&&(i?['waiting','back'].includes(p[1]):p[1]==='cause')&&
       coordinate(p[2])&&coordinate(p[3])))
@@ -582,13 +586,17 @@ function sceneIncludes(e,line) {
   return line==null||line===-1||(e.lines?e.lines.includes(line):e.id.startsWith('line:')?+e.id.split(':')[1]===line:line===0)
 }
 
-function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,includes) {
+function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{includes,calendar=false}={}) {
   const h=s.problemHistory
   if(!h?.scenes) return []
   const focus=target&&floorKey(s,target)
   const rows=new Map()
+  const now=calendar?problemSecond(s.time):h.tick
+  const since=now-days*secondsPerDay+1
   for(const e of h.scenes) {
-    if(e.end<=h.tick-days*secondsPerDay||!sceneIncludes(e,line)||includes&&!includes(e)) continue
+    // Older saves have no calendar stamp. Treat their observed index as the earliest possible date.
+    const end=calendar?e.stamp??e.end:e.end
+    if(end<since||end>now||!sceneIncludes(e,line)||includes&&!includes(e)) continue
     const role=focus?e.places.find(p=>p[0]===focus)?.[1]:'cause'
     if(!role) continue
     const key=e.id+'/'+e.cause+'/'+e.product
@@ -597,9 +605,9 @@ function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,inclu
       row={key,role,scene:e,days:Array(days).fill(0),time:0}
       rows.set(key,row)
     }
-    const start=Math.max(h.tick-days*secondsPerDay+1,e.start)
-    for(let i=start;i<=e.end;i++) row.days[days-1-Math.floor((h.tick-i)/secondsPerDay)]++
-    row.time+=e.end-start+1
+    const start=Math.max(since,end-(e.end-e.start))
+    for(let i=start;i<=end;i++) row.days[days-1-Math.floor((now-i)/secondsPerDay)]++
+    row.time+=end-start+1
     if(e.places.length>=row.scene.places.length) row.scene=e
   }
 

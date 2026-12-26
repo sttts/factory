@@ -119,9 +119,11 @@ function deskCommand(s,win,command,arg) {
     openPanel('constraints')
     const board=panels.lastElementChild
     if(!productionDesk(board)) return
-    const [scope,id,period]=arg.split('/')
+    const [scope,id,period,cause,product]=arg.split('/')
     setDeskPage(s,board,'issues',+scope,period==='quarter'?3*MONTH:MONTH)
-    board.review.index=Math.max(0,board.review.rows.findIndex(row=>row.scene.id===id))
+    const index=board.review.rows.findIndex(row=>cause?row.key===id+'/'+cause+'/'+product:row.scene.id===id)
+    if(index<0&&cause) setDeskPage(s,board,'issues',+scope,0)
+    else board.review.index=Math.max(0,index)
     updateUI(true)
     return frameMachine(s,true)
   }
