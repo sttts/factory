@@ -372,8 +372,7 @@ function comparisonLot(s,id,missing,limit=72) {
   if(!size) return 0
   // A pull order compares a single refill. The supplier's lead affects when to order.
   const room=Math.min(size,storage(s).free,s.available[id],useJit(s)?jitRefill:limit)
-  const budget=Math.floor(Math.max(0,s.money))*10000
-  const limits=vendors.map((_,k)=>k===s.embargo?0:Math.floor(budget/blankRate(s,id,k)))
+  const limits=vendors.map((_,k)=>k===s.embargo?0:blanksForBudget(s,id,s.money,k))
   return Math.min(room,Math.max(...limits))
 }
 
@@ -438,12 +437,31 @@ function refillProducts(s,reservations) {
   return ids
 }
 
-function purchaseNeeds(s,reservations=refillDemand(s)) {
+function purchaseNeeds(s,reservations=refillDemand(s),careful) {
   const needs=[]
   for(const id of refillProducts(s,reservations)) {
     const stock=stockForecast(s,id)
     const timing=purchaseWindow(s,stock,undefined,reservations)
-    if(timing.missing) needs.push({stock,...timing})
+    if(timing.missing) needs.push({stock,...timing,limit:timing.missing})
+  }
+
+  // Signed lots share each bin. Protect only the uncovered blanks of other running products.
+  const current=n=>Math.max(0,n.missing-n.planned)
+  const vendor=n=>careful===undefined?s.vendor:purchaseVendor(s,n.stock.id,n.cover,careful)
+  for(const need of needs) {
+    if(!need.planned) continue
+    let space=0,cost=0
+    for(const other of needs) {
+      const qty=current(other)
+      if(other===need||!qty) continue
+      space+=qty
+      cost+=blankCost(s,other.stock.id,qty,100,vendor(other))
+    }
+    if(!space) continue
+
+    // Only the advance portion is limited. Buying material for use now may free the very last slot.
+    const affordable=blanksForBudget(s,need.stock.id,reorderLimits(s).available-cost,vendor(need))
+    need.limit=Math.max(current(need),Math.min(need.missing,storage(s).free-space,affordable))
   }
   return needs.sort((a,b)=>(a.margin??Infinity)-(b.margin??Infinity))
 }
