@@ -18,7 +18,7 @@ def check_staff_tracking(browser):
         page.set_default_timeout(10000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(game.as_uri())
+        page.goto(game.as_uri(), timeout=30000)
         found_company(page, touch=touch)
         js = page.evaluate
         js("""()=>{
@@ -58,6 +58,18 @@ def check_staff_tracking(browser):
             const mask=flowShade.getContext('2d')
             const alpha=mask.getImageData(x*flowShade.width/camera.width,y*flowShade.height/camera.height,1,1).data[3]
             return document.elementFromPoint(box.x+x,box.y+y)===world&&alpha<30&&mask.getImageData(3,3,1,1).data[3]>130
+        }""")
+        assert js("""()=>{
+            const index=state.workers.findIndex(w=>w.serial===following.workerSerial)
+            const agent=state.workers[index].agent
+            const original={...agent}
+            Object.assign(agent,{x:4,y:3,dx:1,dy:0,frac:.35})
+            render(state)
+            const hit=hits.find(h=>h.id==='worker:'+index&&!h.flow)
+            const cutaway=hit&&focusPoints.some(p=>p.u===hit.u+hit.w/2&&p.hidden)
+            Object.assign(agent,original)
+            render(state)
+            return cutaway
         }""")
 
         # A click on a specific transport row follows that employee through actual work.

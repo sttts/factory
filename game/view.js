@@ -237,6 +237,17 @@ function findFocus(s) {
     else focusIDs.add('obj:'+s.objects.indexOf(machine))
   }
   if(flowFrame?.showCart) focusIDs.add('cart')
+
+  // Use the ordinary map cutaway for a followed worker, including a driver still at the shared cart.
+  if(s===state&&following?.workerSerial!=null) {
+    const index=s.workers.findIndex(w=>w.serial===following.workerSerial)
+    if(index>=0) {
+      focusIDs.add('worker:'+index)
+      const w=s.workers[index]
+      if(w.post===2&&!w.agent) focusIDs.add('cart')
+    }
+  }
+
   const hover=hoveredHit()
   if(hover) focusIDs.add(hover.id)
   for(const win of panels.children) {
