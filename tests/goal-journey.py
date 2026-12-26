@@ -164,6 +164,7 @@ def play(browser, touch):
                 tick(s,step/secondsPerDay)
                 if(until==='repeat' && !s.job && s.accounts.length && s.time-s.lastShipment>5) break
                 if(until==='third' && s.settlements.rows.length===3 && s.job) break
+                if(until==='product' && s.job?.product===1) break
                 if(until==='loaded' && s.job?.product===1 && s.delivered && (!s.houseMark||s.job.imprint?.qty)) break
                 if(until==='incident' && s.incident || until==='invoice' && s.runNotes?.sold ||
                     until==='customer' && workshopInvoice(s)) break
@@ -551,9 +552,9 @@ def play(browser, touch):
     # The guide can recommend waiting. Inspect that alternative, then buy just the missing 95 M cell.
     cash = js('state.money')
     if touch:
-        # Model a weak spot market so even a day-accurate 31-day run loses money.
+        # A tight contract deadline and a weak spot market leave no safe first order for the faster line.
         spot_price = js('state.prices[1]')
-        js('state.prices[1]=3.10;updateUI(true)')
+        js('state.contracts[1].due--;state.prices[1]=3.10;updateUI(true)')
     legacy_chapter(2)
     goal('expansion', 'panel:product')
     career()
@@ -607,8 +608,8 @@ def play(browser, touch):
         js('price=>{state.prices[1]=price;updateUI(true)}', spot_price)
     else:
         advance(476)
-        # A narrow initial margin turns into a loss after the accident, even with an on-time delivery.
-        js("state.sales[0].bids[1]=state.contracts[1].price=3.10;updateUI(true)")
+        # Keep the on-time loss case below the cost of 145.73 M for 48 units, even with prefetched steel.
+        js("state.sales[0].bids[1]=state.contracts[1].price=3.00;updateUI(true)")
     buyer, qty = js('[state.contracts[1].name,state.contracts[1].qty]')
     assert qty == (60 if touch else 48)
     click('#win-prepare [data-action="reviewOffer:1"]')
@@ -731,6 +732,22 @@ def play(browser, touch):
     goal('parallel')
     close_windows()
 
+    # Label the first toolboxes before the last pieces are packed, even when steel arrives ahead of production.
+    if not touch:
+        advance(750, 'product')
+        assert js('state.job.product===1 && !state.incident && !state.delivered')
+        department(page, 'market', 'catalog')
+        assert js("catalogId===1 && state.product===1 && !state.houseMark")
+        assert not page.locator('#win-catalog [data-action=returnProduct]').count()
+        click('#win-catalog .models [data-action="catalog:0"]')
+        assert js("catalogId===0 && !state.houseMark")
+        click('#win-catalog [data-action=returnProduct]')
+        assert js("catalogId===1 && state.guideTarget.key==='parallel'")
+        click('#win-catalog [data-fold=catalog-study] > summary')
+        click('#win-catalog [data-action="imprint:1"]')
+        click('#win-catalog .title [data-action=close]')
+        assert js('state.houseMark.product===1 && !state.achievements.brand')
+
     # The unmodified simulation produces a shop-floor accident. Pay for immediate help via its alert.
     advance(750, 'incident')
     cost = js('state.incident.cost')
@@ -750,18 +767,6 @@ def play(browser, touch):
     career('expansion')
     goal('expansion', 'panel:product')
     assert js("nextGuideGoal(state).id===0 && !('product' in state.guideTarget) && !careerDone(state,'series')")
-    if not touch:
-        department(page, 'market', 'catalog')
-        assert js("catalogId===1 && state.product===1 && !state.houseMark")
-        assert not page.locator('#win-catalog [data-action=returnProduct]').count()
-        click('#win-catalog .models [data-action="catalog:0"]')
-        assert js("catalogId===0 && !state.houseMark")
-        click('#win-catalog [data-action=returnProduct]')
-        assert js("catalogId===1 && state.guideTarget.key==='expansion'")
-        click('#win-catalog [data-fold=catalog-study] > summary')
-        click('#win-catalog [data-action="imprint:1"]')
-        click('#win-catalog .title [data-action=close]')
-        assert js('state.houseMark.product===1 && !state.achievements.brand')
     advance(900, 'loaded')
     assert js("""state.job?.product===1 && state.runNotes?.sample?.product===1 && !state.runNotes.sold &&
         installedFinish(state).health<100 && state.delivered>0 && state.delivered<state.job.qty"""), js(

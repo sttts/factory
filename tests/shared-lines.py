@@ -54,6 +54,50 @@ def check_carts(page, photo):
             photo(f'cart-{"own" if dedicated else "shared"}-{stage}')
 
 
+def check_restock(page, click):
+    # A can reservation is ahead of the next toolbox lot. Only the current 18 frames are on the road.
+    prepare_shared_lines(page)
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state
+        s.stock[1]=18
+        s.guidance??=newGuidance()
+        s.guidance.buyingIntroduced=true
+        selectOrder(s,{...marketLot(s,1),qty:60,routeLine:s.lines[0].id})
+        updateUI(true)
+    }""")
+    assert js("!state.autoBuy && pendingPart(state,'join')===18 && state.orderQueue[0].product===0")
+    click('#deals [data-deal=purchase]')
+    click('#supplySettings')
+    click('#win-market [data-action=autoBuy]')
+    click('#win-market .title [data-action=close]')
+    assert js("state.autoBuy && pendingPart(state,'join')===18 && !state.purchase.qty")
+
+    # Reload with a cart in transit. One later truck must bring both inputs before the line changes lots.
+    trip = js("""()=>{
+        const s=state,l=s.lines[0]
+        for(let i=0;i<6000;i++){
+            tick(s,step/secondsPerDay)
+            const bin=inputLoad(s,l.id,'blank')
+            if(!bin?.carrying) continue
+            const w=s.workers.find(w=>w.serial===bin.worker)
+            state=deserialize(serialize(s))
+            return [shiftTrade(w),personalCart(w),bin.carrying,l.lotId]
+        }
+    }""")
+    assert trip and trip[:3] == ['Transport', True, 12], trip
+    assert js("""lot=>{
+        const s=state,l=s.lines[0]
+        for(let i=0;i<12000&&l.lotId===lot;i++){
+            tick(s,step/secondsPerDay)
+            if(blankTruck(s,1)) return l.lotId===lot&&l.remaining>0&&s.purchase.qty===60&&
+                pendingPart(s,'join')===60&&s.purchase.automatic
+        }
+        return false
+    }""", trip[3])
+
+
 def check(engine, width, touch):
     with engine.launch() as browser:
         errors = []
@@ -577,6 +621,8 @@ def check(engine, width, touch):
         assert js("pendingPart(state,'join')===16 && !state.purchase.qty && !state.purchase.automatic")
         assert frame.get_attribute('data-order-by') is None
         assert frame.locator('data').inner_text() == '+16'
+
+        check_restock(page, click)
         assert not errors, errors
         print(engine.name, width, 'OK')
 

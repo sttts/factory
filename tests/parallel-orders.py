@@ -331,8 +331,8 @@ def check_automatic_sales(page, press):
     # Open the normal sales desk after commissioning. The initial can order must remain on the main line.
     js = page.evaluate
     for due, price, empty, profit, accepted in (
-        (0, 3.10, False, -43.40, 0), (9, .50, False, -162.40, 0), (9, 3.10, False, -6.40, 0),
-        (9, 4.54, True, 79.60, 0), (9, 4.54, False, 79.60, 60),
+        (0, 3.10, False, -38.31, 0), (9, .50, False, -157.31, 0), (9, 3.10, False, -1.31, 0),
+        (9, 4.54, True, 84.69, 0), (9, 4.54, False, 84.69, 60),
     ):
         preview = js("""([due,price,empty])=>{
             setSpeed(0)
@@ -358,7 +358,7 @@ def check_automatic_sales(page, press):
             openPanel('product')
             return [q.profit,q.plan.penalty,q.plan.days]
         }""", [due, price, empty])
-        assert preview == [profit, 37 if due == 0 else 0, 110], preview
+        assert preview == [profit, 37 if due == 0 else 0, 100], preview
         press(page.locator('#win-product [data-action=autoOrder]'))
         assert js('state.autoOrder')
         js('tick(state,.1,false);updateUI(true)')

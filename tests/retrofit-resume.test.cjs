@@ -190,9 +190,13 @@ for(const oil of [true,false]) test('the edging saw keeps its guide across a war
     }
     until(()=>s.job?.product===24)
     if(s.runout?.product!==9||s.deliveries) throw Error('Expected the timber still at dispatch')
+    if(bench().health!==100) throw Error('Bench wore before the changeover')
+
+    // Prefetched material lets the bench start work while the timber is still on its way out.
     until(()=>s.deliveries===1)
     const lots=[s.lastBill.product,s.lastBill.qty]
-    if(saw().made!==72||saw().x!==1||saw().y!==3||bench().health!==100) throw Error('Wrong timber line')
+    if(saw().made!==72||saw().x!==1||saw().y!==3) throw Error('Wrong timber line')
+    if((activeStations(s)[0].made>0)!==(bench().health<100)) throw Error('Bench wear does not match output')
 
     const health=saw().health
     if(health!==atStop+${oil ? .6 : 0}||saw().made!==72) throw Error('Unexpected change between lots')
