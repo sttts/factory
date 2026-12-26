@@ -136,3 +136,74 @@ test('a later main reservation cannot claim the next side lot’s sheets, frames
     assert.deepEqual([steel,frames,reorder,overview],[expected,expected,expected,all])
   }
 })
+
+// Rolls can arrive after a driver has already picked up paper for the current batch.
+const books=`
+  let s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.skills.push(25,26)
+  s.money=8000
+  s.job=s.purchase=null
+  s.lastReceipt=0
+  s.autoBuy=s.autoOrder=s.talks=false
+  hireLineCrew(s)
+  const until=check=>{
+    for(let i=0;i<1000&&!check();i++) tick(s,.1,false)
+    if(!check()) throw Error('stalled on day '+s.time)
+  }
+  if(!orderRemodel(s,parallelPlan(s,26).plan)) throw Error('commission')
+  until(()=>!s.remodel)
+  s.stock[26]=12
+  s.available[26]=100
+  storeSupply(s,'stamp',24)
+  const sign=()=>selectOrder(s,{...marketLot(s,26),qty:12,routeLine:1})
+  sign()
+  until(()=>inputLoad(s,1,'blank')?.carrying===12)
+  sign()
+  const missing=()=>purchaseNeeds(s)[0]?.missing||0
+  const forecast=()=>orderOutlook(s).get(s.orderQueue[0]).buy
+`
+
+test('paper left on a line covers its next books after local rolls or kits replace the first lot',()=>{
+  const results=model(books+`
+    const saved=serialize(s),results=[]
+    for(const kit of [false,true]) for(const reload of [false,true]) {
+      s=deserialize(saved)
+      if(kit) s.components={25:12}
+      else s.network.parts.pulp=12
+      s.autoBuy=true
+      const row=[missing(),forecast()]
+      until(()=>lineRawNeed(s.lines[0])===3)
+      if(reload) s=deserialize(serialize(s))
+      row.push(inputLoad(s,1,'blank').qty,inputLoad(s,1,'pulp').qty,missing(),forecast(),purchaseBudget(s).committed)
+      until(()=>s.deliveries===2)
+      results.push([...row,s.stock[26],s.money])
+    }
+    results
+  `)
+  for(const row of results) assert.deepEqual([...row],[0,0,12,3,0,0,2.4,0,8018.72])
+})
+
+test('only unused paper rolls over, and the next books can claim it only once',()=>{
+  const result=model(books+`
+    s.network.parts.pulp=6
+    sign()
+    s=deserialize(serialize(s))
+    const [next,later]=s.orderQueue
+    ;[missing(),forecast(),purchaseBudget(s,next).plan.buy,orderOutlook(s).get(later).buy]
+  `)
+  assert.deepEqual([...result],[6,6,6,12])
+})
+
+test('moving the next books to a different line does not release reserved paper',()=>{
+  const result=model(books+`
+    s.network.parts.pulp=12
+    if(!orderRemodel(s,finishPlan(s,26).plan)) throw Error('commission')
+    until(()=>!s.remodel)
+    const before=missing()
+    if(!assignOrderLine(s,s.orderQueue[0],0)) throw Error('assignment')
+    s=deserialize(serialize(s))
+    ;[before,inputLoad(s,1,'blank').qty,missing(),forecast()]
+  `)
+  assert.deepEqual([...result],[0,12,12,12])
+})

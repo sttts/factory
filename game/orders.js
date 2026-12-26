@@ -261,23 +261,33 @@ function paidBlanks(s,id) {
   return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
 
-// On-site stock is used before the part of each shipment still free for this lot.
-function reserveBlanks(s,stock,id,inputs,staged=0) {
-  const raw=Math.max(0,inputs.raw-staged)
+function reserveBlanks(s,stock,id,inputs,track) {
+  // A substitute can leave blanks on the cart. Only the same line and product can use them again.
+  const load=track?inputLoad(s,track,'blank'):null
+  let staged=0
+  if(load?.product===id) {
+    const key='line:'+track
+    const held=stock[key]??load.qty
+    staged=Math.min(inputs.raw,held)
+    stock[key]=held-staged
+  }
+
+  // On-site stock is used before the part of each shipment still free for this lot.
+  const raw=inputs.raw-staged
   const {paid,available:initial}=paidBlanks(s,id)
   const available=stock[id]??initial
   stock[id]=Math.max(0,available-raw)
   const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   const buy=Math.max(0,raw-available)
-  return {available,paid,incoming,buy}
+  return {available,paid,incoming,buy,staged}
 }
 
-function reserveInputs(s,stock,id,inputs,pace,staged=0) {
-  const {available,paid,incoming,buy}=reserveBlanks(s,stock,id,inputs,staged)
+function reserveInputs(s,stock,id,inputs,pace,track) {
+  const {available,paid,incoming,buy,staged}=reserveBlanks(s,stock,id,inputs,track)
   let ready=s.time,issue=buy&&!employee(s,8)?'Anlieferung · unbesetzt':''
   if(incoming) {
     // Earlier reservations may have claimed an entire lorry or only the first cars of a train.
-    let used=Math.max(0,paid-available),needed=incoming,cover=Math.max(0,available-paid)
+    let used=Math.max(0,paid-available),needed=incoming,cover=staged+Math.max(0,available-paid)
     for(const load of incomingSupplies(s,id)) {
       const n=Math.max(0,Math.min(needed,load.incoming-used))
       used=Math.max(0,used-load.incoming)
@@ -320,7 +330,7 @@ function reserveInputs(s,stock,id,inputs,pace,staged=0) {
       if(part.incoming>part.direct) unload(arrival,bay,cover+part.direct)
     }
   }
-  return {available,buy,incoming,ready,issue}
+  return {available:available+staged,buy,incoming,ready,issue}
 }
 
 // Keep each cart's arrival separate. Wrapping can start while another driver is still on the way.
@@ -496,7 +506,7 @@ function scheduleLot(s,o,slot) {
   if(!slot.timelySupply) issue||=inputs.issue
 
   // Reserve existing stock and each paid shipment once, in queue order.
-  const supply=reserveInputs(s,stock,id,inputs,pace)
+  const supply=reserveInputs(s,stock,id,inputs,pace,track)
   const {available,buy,incoming}=supply
   start=Math.max(start,supply.ready)
   issue||=supply.issue
@@ -633,7 +643,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     const id=line.product,track=line.id
     const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,track)
     const pace=routePace(s,line,id)
-    const supply=reserveInputs(s,slot.stock,id,inputs,pace,stagedInputs(s,id,'blank',track))
+    const supply=reserveInputs(s,slot.stock,id,inputs,pace,track)
     const plan=sideLoadPlan(s,line,pace,supply)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.issue
@@ -661,7 +671,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     const plan=scheduleLot(s,o,slot)
     if(refill&&plan.successor) {
       const inputs=lotInputs(s,o,refill.parts)
-      const {buy}=reserveBlanks(s,refill.stock,o.product,inputs)
+      const {buy}=reserveBlanks(s,refill.stock,o.product,inputs,plan.track)
       plan.refill={inputs,buy}
     }
     plans.set(o,plan)
