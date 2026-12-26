@@ -324,19 +324,37 @@ test('a staffed additional line delivers its own batches and survives saving dur
     addBuilding(s,footprint('press',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     commission(s,s.objects[0])
-    for(let i=0;i<3000&&!s.lines[0].transit;i++)tick(s)
-    const copy=deserialize(serialize(s))
-    for(let i=0;i<15000;i++){tick(s);tick(copy)}
     const l=s.lines[0]
+
+    // The automatic sale may wait for a viable contract. Save only after the cart has picked up its load.
+    for(let i=0;i*step<12*MONTH&&!l.transit;i++)tick(s)
+    const {transit,qty,lotId}=l
+    const copy=deserialize(serialize(s))
+    const restored=copy.lines[0].transit===transit&&copy.lines[0].lotId===lotId
+
+    // Count only new departures for this customer, including partial loads on shared trucks.
+    function deliver(state) {
+      let shipped=0
+      for(let i=0;i<15000;i++) {
+        const previous=state.shipment
+        tick(state)
+        if(previous===state.shipment) continue
+        for(const item of state.shipment.items) if(item.lotId===lotId) shipped+=item.now
+      }
+      return {shipped,done:state.lines[0].done,money:state.money}
+    }
+    const original=deliver(s),reloaded=deliver(copy)
     const clear=l.points.every(([x,y])=>!liftOverlap({x:x+.5,y:liftLane,angle:0,loaded:true},{x:x+.5,y:y+.5,w:.23,d:.23}))
-    ;[l.crew.length,new Set(l.points.map(p=>cell(...p))).size,l.done,copy.lines[0].done,s.money,copy.money,clear]
+    ;({crew:l.crew.length,points:new Set(l.points.map(p=>cell(...p))).size,clear,transit,restored,qty,original,reloaded})
   `)
-  assert.equal(result[0],3)
-  assert.equal(result[1],4)
-  assert.ok(result[2]>=48)
-  assert.equal(result[2],result[3])
-  assert.equal(result[4],result[5])
-  assert.ok(result[6])
+  assert.equal(result.crew,3)
+  assert.equal(result.points,4)
+  assert.ok(result.clear)
+  assert.ok(result.transit>0&&result.restored)
+  assert.equal(result.qty,48)
+  assert.ok(result.original.done>=48)
+  assert.equal(result.original.shipped,result.qty)
+  assert.deepEqual(result.reloaded,result.original)
 })
 
 test('a dismissed driver stops the cart and can be replaced without losing its load', () => {
