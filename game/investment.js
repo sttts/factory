@@ -25,25 +25,26 @@ function purchaseBudget(s,lot) {
   let total=3*(s.freight||[]).filter(load=>!load.spot).length
   let scheduled
   if(s.runout&&!s.runout.spot) total+=3
-  for(const job of [s.job,...s.orderQueue]) {
-    if(!job) continue
+  function reserve(job) {
     const plan=scheduleLot(s,job,slot)
 
     // A signed launch order keeps its place in the stock allocation but is priced in the launch itself.
     if(job===lot) scheduled=plan
     else total+=plan.investment+openingInputs(s,job.product,plan)+(job.spot||job.internal?0:3)
   }
+
+  // Match the order book. Every running line reserves its inputs before the queued lots.
+  if(s.job) reserve(s.job)
   for(const line of s.lines) {
     if(line.remaining&&!line.spot) total+=3
     const qty=lineRawNeed(line)
     if(qty<=0) continue
     const id=line.product
     const inputs=quoteInputs(s,id,qty,slot.parts,line.id)
-    const raw=Math.max(0,inputs.raw-stagedInputs(s,id,'blank',line.id))
-    const available=slot.stock[id]??paidBlanks(s,id).available
-    slot.stock[id]=Math.max(0,available-raw)
-    total+=openingInputs(s,id,{buy:Math.max(0,raw-available),inputs})
+    const {buy}=reserveBlanks(s,slot.stock,id,inputs,line.id)
+    total+=openingInputs(s,id,{buy,inputs})
   }
+  for(const job of s.orderQueue) reserve(job)
   return {committed:bankAmount(total),plan:scheduled||lot&&scheduleLot(s,lot,slot)}
 }
 
