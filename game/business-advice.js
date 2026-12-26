@@ -133,7 +133,7 @@ function buyerOpportunity(s) {
 
 // Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
 function supplyCall(s,add,shortage,reservations) {
-  const ids=new Set([s.product,...purchaseProducts(s,reservations)])
+  const ids=new Set([s.product,...refillProducts(s,reservations)])
   for(const id of ids) {
     if(id==null||id===shortage||dockMissing(s,id)) continue
     const stock=stockForecast(s,id)
