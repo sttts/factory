@@ -44,15 +44,17 @@ function renderMaterialStrip(btn,rows) {
   let strip=btn.querySelector('.material-strip')
   if(!multi) {
     strip?.remove()
+    btn.querySelector('.material-more')?.remove()
     return
   }
   if(!strip) {
     strip=document.createElement('em')
     strip.className='material-strip'
     btn.append(strip)
+    btn.querySelector('strong').after(Object.assign(document.createElement('sub'),{className:'material-more'}))
   }
-  const more=String(rows.length-1)
-  if(strip.dataset.more!==more) strip.dataset.more=more
+  const hidden=rows.length-($('#deals').icons?2:3)
+  setLabel(btn.querySelector('.material-more'),hidden>0?'+'+hidden:'')
   let visible=rows.slice(0,3)
   const reading=btn.matches(':active,:focus-visible,[data-preview]')||!$('#deals').icons&&btn.matches(':hover')
   if(reading&&btn.dealGame===state) {
@@ -67,9 +69,14 @@ function renderMaterialStrip(btn,rows) {
   for(const [i,row] of visible.entries()) {
     const slot=strip.children[i]
     setLabel(slot.querySelector('data'),row.part&&row.incoming?'+'+row.incoming:String(row.stock.qty))
-    supplyBar(slot,row)
-    slot.toggleAttribute('data-order-by',row.orderBy!=null&&row.left==null)
+    materialBar(slot,row)
   }
+}
+
+// Timing marks have the same meaning on the tile and beside the stock counts in the hover.
+function materialBar(el,row) {
+  supplyBar(el,row)
+  el.toggleAttribute('data-order-by',row.orderBy!=null&&row.left==null)
 }
 
 // The date of the order and the arrival of an existing load answer different questions.
@@ -80,9 +87,7 @@ function materialDates(s,row) {
   const note=!arrival||orderBy!=null||slack<0?materialNote(s,row):''
   const arrives=arrival?tr('Ankunft {0}').replace('{0}',materialDate(s,eta)):''
   const lasts=qty&&until!=null&&(arrival||orderBy!=null)?tr('Vorrat bis {0}').replace('{0}',materialDate(s,until)):''
-  const split=row.places.machines>0&&row.places.machines<qty
-  const total=split?tr('{0} verfügbar').replace('{0}',qty):''
-  return [total,note,arrives,lasts].filter(Boolean).join(' · ')
+  return [note,arrives,lasts].filter(Boolean).map(date=>'<i>'+date+'</i>').join('')
 }
 
 // A buying mandate covers raw materials. The decision to source parts stays separate.
@@ -110,7 +115,7 @@ function materialOverview(s,rows,host,id,order) {
     const {places:{inbound,machines},rank}=row
     const key=materialKey(row)
     return '<div class="material-row" data-rank="'+rank+'" data-material="'+key+'"><div>'+sampleImage(key,true)+materialName(row)+
-      '</div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'<small>'+materialDates(s,row)+'</small></div>'
+      '</div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'<u aria-hidden="true"></u><small>'+materialDates(s,row)+'</small></div>'
   }).join('')
 
   const modes=materialModes(s,rows)
@@ -125,7 +130,10 @@ function materialOverview(s,rows,host,id,order) {
     supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0])
     host.firstElementChild.stockKey=key
   }
-  for(const entry of host.querySelectorAll('[data-material]')) entry.toggleAttribute('data-pointed',supplyColumn(entry)===id)
+  for(const [i,entry] of host.querySelectorAll('[data-material]').entries()) {
+    entry.toggleAttribute('data-pointed',materialKey(sorted[i])===id)
+    materialBar(entry,sorted[i])
+  }
 }
 
 // Fit the real translated rows above the tile. Drop decoration before deferring low-priority stock.

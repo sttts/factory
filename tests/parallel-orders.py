@@ -228,7 +228,8 @@ def check_overlap(page, press, photo, product):
         const ticket=el.getBoundingClientRect()
         const rail=el.closest('.plan-rail')
         const end=rail.querySelector('.plan-slot').getBoundingClientRect().right
-        return ticket.height>=(matchMedia('(pointer:coarse)').matches?42:29)&&
+        return ticket.height>=(matchMedia('(pointer:coarse)').matches?27:24)&&
+            ticket.height<=rail.getBoundingClientRect().height&&
             ticket.width<rail.clientWidth/2&&ticket.left>=end&&ticket.left<end+6
     }""")
     photo('overlap')
@@ -374,6 +375,15 @@ def check(browser, width):
         before = js('serialize(state)')
         assert tile.locator('[data-track] u:visible').count() == 2
         assert tile.locator('time:visible').count() == 2
+        assert tile.locator('[data-track] time').all_inner_texts() == ['30.11.', '30.11.']
+        assert tile.locator('[data-track="0"] sub').all_inner_texts() == ['+1']
+        assert not tile.locator('[data-track="1"] sub').count()
+        assert tile.evaluate("""b=>[...b.querySelectorAll('[data-track]')].every((cell,i)=>{
+            const pin=parseFloat(cell.style.getPropertyValue('--point'))
+            const bar=cell.querySelector('u')
+            return Math.abs(pin-[17,9][i]*100/29)<.01&&getComputedStyle(bar,'::after').content!=='none'&&
+                getComputedStyle(bar).backgroundImage.includes('rgb(179, 228, 200)')
+        })""")
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
             [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1453, 1467, 2]]
         if not touch:
@@ -392,6 +402,14 @@ def check(browser, width):
         press(tile)
         plan.locator('.plan-rail').first.wait_for()
         assert plan.locator('.plan-lot').count() == 3
+        assert plan.locator('.plan-lane').evaluate_all("""rows=>rows.every(row=>{
+            const badge=row.querySelector('.lane-tag').getBoundingClientRect()
+            const lot=row.querySelector('.plan-lot').getBoundingClientRect()
+            const caption=row.querySelector('.plan-free')
+            return lot.height===(matchMedia('(pointer:coarse)').matches?27:24)&&
+                Math.abs(badge.y+badge.height/2-lot.y-lot.height/2)<1&&
+                (!caption||caption.getBoundingClientRect().top>=lot.bottom)
+        })""")
         assert not plan.locator('[data-action^="chooseLane:"]').count(), 'slower changeover recommended'
         financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 51)])
         toggles = cards.locator('[data-queue=forecast]')

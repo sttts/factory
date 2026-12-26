@@ -96,6 +96,7 @@ Kunde, Produkt oder Modell …|Customer, product or model…|Client, produit ou 
 Vorziehen|Move up|Avancer|Anticipa|Adelantar|順番を早める|提前
 {0} dann zu spät|{0} would be late|{0} serait en retard|{0} in ritardo|{0} se retrasaría|{0}は納期遅れ|{0} 将逾期
 Bleibt pünktlich|Still on time|Toujours à temps|Ancora in tempo|Sigue a tiempo|納期に間に合う|仍能按时交付
+Marktpreis|Market price|Prix du marché|Prezzo di mercato|Precio de mercado|市場価格|市场价
 Ohne Lieferfrist|No deadline|Sans délai imposé|Nessuna scadenza|Sin fecha límite|納期なし|无交付期限
 Bereits als Nächstes geplant|Already next in line|Déjà en tête de file|Già in cima alla coda|Ya es el siguiente|すでに次の順番です|已排在下一位
 Kein Zeitgewinn durch Vorziehen|Moving up saves no time|Avancer ne fait pas gagner de temps|Anticipare non fa guadagnare tempo|Adelantar no ahorra tiempo|順番を早めても短縮できません|提前排产也无法节省时间

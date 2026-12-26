@@ -228,6 +228,11 @@ function loadingAxis(lots) {
   return {end,today:Math.max(30,100*past/(past+end-now))}
 }
 
+// Both the small tile and the chart reserve half a day for a load due today.
+function loadOffset(day,now) {
+  return day===now?0.5:day-now
+}
+
 function loadingTrack(order,race,progress,axis,compact=false) {
   const {due,now,start,load}=race
   const {percent,steps,label,loads}=progress
@@ -235,7 +240,7 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   const today=axis?.today??(percent===100?92:percent)
   const end=axis?.end??Math.max(now+1,due,load,start)
   const scale=(100-today)/(end-now)
-  const at=d=>Math.max(0,today+scale*(d===now?0.5:d-now))
+  const at=d=>Math.max(0,today+scale*loadOffset(d,now))
   const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
   const width=load==null||ready===order.qty?today:scale*handledSpan(race,order.qty,ready)
   const finished=ready?span('complete',Math.max(0,today-width),today,loadSegments(0,ready,units)):''
@@ -306,7 +311,8 @@ function orderTrack(s,{entry,plan,race,holiday},axis,compact=false) {
   const track=axis||load!==null?loadingTrack(order,race,progress,shipping,compact):''
   if(compact) return track
   const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
-  const deadline=due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
+  const deadline=order.spot&&!order.internal&&!holiday?row('Marktpreis',tr('Zahlung bei Abholung.')):
+    due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   if(load===null) return '<section class="load-race unknown">'+(track?progress.head+track:progress.plain)+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(plan.issue||'Noch keine Messung')+'</small></section>'
 

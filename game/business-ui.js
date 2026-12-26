@@ -7,6 +7,7 @@ function dealPressTarget(target) {
   if(!item) return null
   const {key,panel,id,stock,branch,station,route}=item
   if(stock) {
+    if(target.closest('.material-more')) return [btn,key,'list']
     const column=supplyColumn(target)
     return [btn,key,column,column??materialKey(item)]
   }
@@ -33,7 +34,7 @@ function openDeal(item,material) {
     return
   }
 
-  // The phone tile shows one icon for the whole assortment. Its picker keeps every material reachable.
+  // The compact rows share one tap target. Every material remains reachable in the picker.
   if(key==='purchase') return showSupplierMenu($('#deals').icons?null:material)
   if(item.atPond) return focusTownSite(bathingPond,$('#win-mayor'))
   if(key==='lab') {
@@ -107,7 +108,10 @@ function initDeal(btn,item) {
   // The entire order tile, including the crate, has one destination.
   btn.onclick=e=>{
     closeDeskMenu()
-    openDeal(btn.deal,supplyColumn(e.target))
+    if(e.target.closest('.material-more')) {
+      if(activeMenu!==supplierMenu) showSupplierMenu()
+      if(activeMenu===supplierMenu) toggleMaterials(true)
+    } else openDeal(btn.deal,supplyColumn(e.target))
   }
 }
 
@@ -324,12 +328,18 @@ function lotDeadline(due) {
   return due==null?'':'<span class="lot-due">'+deliveryFlag()+tr('Frist')+' '+lotDate(due)+'</span>'
 }
 
+// A spot order has no customer deadline. Its price and pickup terms stay together.
+function marketTerms(order,price='') {
+  if(order.spot&&!order.internal) return tr('Marktpreis')+price+' · '+tr('Zahlung bei Abholung.')
+}
+
 function lotTimeline(s,lot,axis,shared) {
   const {race,product,issue,plan,entry:{order,stage}}=lot
   const {due,load,gap}=race
   const name=(stage==='queued'?order.qty+' × ':'')+tr(products[product].name)
   const estimate=load==null?tr('Prognose offen'):'≈ '+lotDate(load)
-  const result=load==null?tr(issue||'Noch keine Messung'):gap==null?tr('Ohne Lieferfrist'):raceOutcome(gap)
+  const result=load==null?tr(issue||'Noch keine Messung'):gap!=null?raceOutcome(gap):
+    marketTerms(order)||tr('Ohne Lieferfrist')
   const caution=race.risk==='tight'&&gap>0&&'Frist gefährdet'
   const warning=plan.capability===issue?caution:plan.capability||caution
   return '<section class="load-race '+lotTone(race)+'" data-stage="'+stage+'" data-lot="'+order.lotId+'">'+
@@ -642,56 +652,72 @@ function lotDescription(lot) {
   if(lot.left===0) facts.push(tr('Überfällig'))
   if(plan.capability&&plan.capability!==issue) facts.push(tr(plan.capability))
   facts.push(race.load==null?tr(issue||'Prognose offen'):tr('Geschätzt')+' '+shipmentStamp(race.load))
+  const payment=marketTerms(entry.order)
+  if(payment&&race.due==null) facts.push(payment)
   if(race.due!=null) facts.push(tr('Frist')+' '+shipmentStamp(race.due))
   lotMaterials(lot,(status,name,qty)=>facts.push(tr(status)+' · '+qty+' × '+tr(name)))
   return facts.join(' · ')
 }
 
-function lotCell({race,product,entry,track},parallel,single) {
-  const estimate=race.load==null?'—':'<time>≈ '+lotDate(race.load)+'</time><time>≈ '+lotDate(race.load,true)+'</time>'
-  const progress=single?'<span>'+entry.done+' / '+entry.order.qty+'</span>':''
-  const line=parallel?'<span>'+lotLine(track)+'</span><abbr>'+laneNumber(track)+'</abbr>':''
+function lotCell({race,product,entry,track},queued) {
+  const day=race.due??race.load
+  const date=day==null?'—':(race.due==null?'≈':'')+lotDate(day,true)
+  const count=queued?'<sub>+'+queued+'</sub>':''
   return '<em class="'+lotTone(race)+'" data-track="'+track+'" data-lot="'+entry.order.lotId+'">'+sampleImage(product,false)+
-    line+progress+estimate+(parallel?'<u></u>':'')+'</em>'
+    '<abbr>'+laneNumber(track)+'</abbr><time>'+date+'</time>'+count+'<u></u></em>'
 }
 
-// The order button stays a single target. Rebuild its pictures only when a visible value changes.
-function renderOrderTile(btn,{lots,detail,running,followUps},clock) {
-  const list=$('#deals')
-  const single=lots.length===1,parallel=running.length>1
-  const limit=list.orderCapacity
-  const stamp=[language,year(state),detail,limit,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
-    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
-    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left,p.make,p.incoming,p.unloading])])].join('|')
-  const text=btn.querySelector('small')
-  if(parallel&&running.length>limit) {
+// The pin and both colours use the same calendar as the enlarged forecast.
+function lotBar(cell,{now,load,due},end) {
+  if(load==null) return
+  const at=d=>Math.max(0,loadOffset(d,now))/(end-now)
+  const stop=at(load),flag=due==null?stop:at(due)
+  setDealPoint(cell,stop)
+  cell.style.setProperty('--until',Math.min(stop,flag)*100+'%')
+  cell.style.setProperty('--end',Math.max(stop,flag)*100+'%')
+}
+
+// Show the line's reservation count only once, including when two active lots share the ramp.
+function runningCells(btn,text,{lots,running,detail,followUps},limit) {
+  const queued=new Map()
+  for(const lot of lots) if(lot.entry.stage==='queued') queued.set(lot.track,(queued.get(lot.track)||0)+1)
+  const overflow=running.length>limit
+  if(overflow) {
     const rank=l=>followUps?.some(f=>f.track===l.track)?-1:l.race.risk==='late'?0:l.issue?1:lotTone(l.race)==='tight'?2:3
     const others=running.slice(1).sort((a,b)=>rank(a)-rank(b)||(a.race.due??Infinity)-(b.race.due??Infinity))
     running=[running[0],...others.slice(0,limit-1)]
   }
+  text.innerHTML=running.map((lot,i)=>{
+    const last=!running.slice(i+1).some(l=>l.track===lot.track)
+    const n=last&&queued.get(lot.track)
+    if(n) queued.delete(lot.track)
+    return lotCell(lot,n)
+  }).join('')
+  const rest=[...queued.values()].reduce((a,b)=>a+b,0)
+  setLabel(btn.querySelector('b'),!running.length?tr(detail):rest?'+'+rest:overflow?'…':'')
+  const {end}=loadingAxis(lots)
+  for(const [i,lot] of running.entries()) lotBar(text.children[i],lot.race,end)
+}
+
+// Keep the button under the pointer. Replace the contents only when a visible value changes.
+function renderOrderTile(btn,item,clock) {
+  const {lots,detail,running,followUps}=item
+  const single=!item.stacked
+  const limit=$('#deals').orderCapacity
+  const stamp=[language,year(state),detail,limit,lots[0].race.now,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
+    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
+    l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left,p.make,p.incoming,p.unloading])])].join('|')
+  const text=btn.querySelector('small')
   if(text.stamp!==stamp) {
     text.stamp=stamp
-    const visible=parallel?running:lots.slice(0,3)
-    const dates=visible.map(lot=>lotCell(lot,parallel,single))
-    const extra=n=>lots.length>n?'<sub>+'+(lots.length-n)+'</sub>':''
-    text.innerHTML=dates.join('')+(parallel?'':extra(2)+extra(3))
     btn.dataset.lots=String(lots.length)
     btn.lotDescription=lots.map(lotDescription).join('\n')
-    btn.toggleAttribute('data-parallel',parallel)
-    const count=btn.querySelector('b')
-    if(single) delete count.dataset.compact
-    else {
-      const active=lots.filter(l=>l.entry.stage!=='queued').length
-      count.dataset.compact=tr(active+' aktiv')+(active<lots.length?' +'+(lots.length-active):'')
-      count.dataset.tiny=active+' +'+(lots.length-active)
-      setLabel(count,tr(detail))
-    }
-  }
-
-  // Signed lots count down against the time needed. Open-market lots show actual handling progress.
-  if(parallel) for(const [index,lot] of running.entries()) {
-    const progress=lot.left==null?lot.entry.done/lot.entry.order.qty:undefined
-    dealProgress(text.children[index],{...lot,key:'order',progress})
+    btn.toggleAttribute('data-parallel',!single)
+    if(single) {
+      const {race,entry,product}=running[0]
+      const estimate=race.load==null?'—':'<time>≈ '+lotDate(race.load)+'</time><time>≈ '+lotDate(race.load,true)+'</time>'
+      text.innerHTML='<em class="'+lotTone(race)+'">'+sampleImage(product,false)+'<span>'+entry.done+' / '+entry.order.qty+'</span>'+estimate+'</em>'
+    } else runningCells(btn,text,item,limit)
   }
   if(single) setLabel(btn.querySelector('b'),lots[0].left===0?tr('Überfällig'):clock)
   return tr('Aufträge')+' · '+tr(detail)+'\n'+btn.lotDescription
@@ -703,7 +729,6 @@ function renderDealLabel(btn,item,clock) {
   if(btn.dataset.lots) {
     delete btn.dataset.lots
     delete btn.dataset.parallel
-    delete btn.querySelector('b').dataset.compact
     delete btn.querySelector('small').stamp
   }
 
@@ -783,7 +808,7 @@ function positionDealAlarms() {
   for(const btn of homeButtons.values()) {
     if(!btn.hop?.isConnected) continue
     const box=btn.getBoundingClientRect()
-    const wide=btn.hop.firstChild.childElementCount>1&&(box.width>=100||btn.parentElement.parallel)
+    const wide=btn.hop.firstChild.childElementCount>1&&box.width>=100
     const scale=Math.min(1,(box.width-4)/68)
     const radius=(wide?49:34)*scale
     const x=box.right-Math.min(radius+8,box.width/2)
@@ -875,7 +900,8 @@ function renderDeal(btn,item) {
     btn.toggleAttribute('data-overdue',warning==='Auftrag überfällig')
     btn.toggleAttribute('data-tight',!warning&&item.lots?.some(l=>lotTone(l.race)==='tight')&&
       !item.lots.some(l=>l.race.risk==='late'))
-    setLabel(btn.querySelector('strong'),tr(warning||item.title))
+    const compact=$('#deals').icons&&item.stacked
+    setLabel(btn.querySelector('strong'),tr(!compact&&warning||item.title))
     if(item.followUps?.length) summary=followUpLabel(item)+'\n'+summary
   }
   if(btn.getAttribute('aria-description')!==summary) btn.setAttribute('aria-description',summary)
@@ -886,7 +912,8 @@ function renderDeal(btn,item) {
 // On narrow displays research joins the swipeable row. Move its live button when rotating the phone.
 function sizeDeals() {
   const strip=$('#dealPages'),list=$('#deals'),lab=$('[data-deal=lab]')
-  const icon=parseInt(getComputedStyle(strip).getPropertyValue('--icon-width'))
+  const style=getComputedStyle(strip)
+  const icon=parseInt(style.getPropertyValue('--icon-width'))
   list.icons=!!icon
   const host=icon?list:$('#business')
   if(lab.parentElement!==host) {
@@ -895,16 +922,18 @@ function sizeDeals() {
     if(focused) lab.focus({preventScroll:true})
   }
 
-  // Two live lines need two dates. Keep room for the supplier and production shortcuts on phones.
-  const span=icon&&list.parallel?5:1
-  const slots=list.childElementCount+span-1,min=icon||170
-  const overflow=strip.clientWidth<slots*min
+  // Stack orders and materials on phones. Divide the rest of the strip among whole buttons.
+  const stacked=icon?list.summaries||0:0
+  const wide=stacked*(parseInt(style.getPropertyValue('--summary-width'))||0)
+  const slots=list.childElementCount-stacked
+  const min=icon||170
+  const overflow=strip.clientWidth<wide+slots*min
   $('#earlierDeals').hidden=$('#laterDeals').hidden=!overflow
-  const visible=overflow?Math.max(1,Math.floor(list.clientWidth/min)):slots
-  const orderSlots=Math.min(span,Math.max(3,visible-2))
-  list.style.setProperty('--order-slots',orderSlots)
+  const room=list.clientWidth-wide
+  const visible=Math.max(1,overflow?Math.floor(room/min):slots)
+  list.style.setProperty('--reserved',wide+'px')
   list.style.setProperty('--visible',visible)
-  list.orderCapacity=Math.max(2,Math.floor((list.clientWidth*orderSlots/visible-12)/80))
+  list.orderCapacity=icon?2:Math.max(2,Math.floor((room/visible-4)/85))
   dealArrows()
 }
 
@@ -979,9 +1008,12 @@ function updateDeals(s,report) {
   list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')
   const orders=items.find(item=>item.lots?.length)
-  if(orders) orders.running=orders.lots.filter(lot=>lot.entry.stage!=='queued')
-  const parallel=!!orders&&orders.running.length>1
-  if(list.keys!==keys||list.worksId!==worksId||list.parallel!==parallel) {
+  if(orders) {
+    orders.running=orders.lots.filter(lot=>lot.entry.stage!=='queued')
+    orders.stacked=orders.lots.length>1||!orders.running.length
+  }
+  const summaries=items.filter(i=>i.stacked||i.materials?.length>1).length
+  if(list.keys!==keys||list.worksId!==worksId||list.summaries!==summaries) {
     const current=new Map([...list.children].map(btn=>[btn.dataset.deal,btn]))
     current.delete('lab')
     const auction=items.find(item=>item.key==='auction')
@@ -998,7 +1030,7 @@ function updateDeals(s,report) {
       btn.remove()
     }
     list.keys=keys
-    list.parallel=parallel
+    list.summaries=summaries
     if(list.worksId!==worksId) list.scrollLeft=0
     list.worksId=worksId
     sizeDeals()
@@ -1337,7 +1369,8 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
     order.hauled===undefined?'Seitentor':'Versand':entry.phase||'In Produktion'
   const risk=plan.issue||plan.capability||(bonus?plan.late:lot.race.risk==='late')
   setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
-  setLabel(slip.querySelector('small'),customer+price)
+  const spot=!bonus&&marketTerms(order,price)
+  setLabel(slip.querySelector('small'),spot||customer+price)
   const terms=slip.querySelector('.order-terms')
   const badge=track==null?'':laneBadge(track)+' '
   const status=badge+(risk?'⚠ ':'')+tr(label)+due
@@ -1346,7 +1379,7 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
     terms.lastStatus=status
   }
   slip.classList.toggle('at-risk',!!risk)
-  setLabel(slip.querySelector('b'),left===0?tr('Überfällig'):left===null?tr('Offen'):dealClock(left))
+  setLabel(slip.querySelector('b'),spot?'':left===0?tr('Überfällig'):left===null?tr('Offen'):dealClock(left))
 
   // Include all trips at the signed price, even when the last pickup is only a partial load.
   const margin=figures.margin===null?'':' · <span class="'+(figures.margin<0?'negative':'')+'">'+tr('Marge')+' '+figures.margin+' %</span>'

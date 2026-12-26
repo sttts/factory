@@ -177,7 +177,9 @@ def check_order_menu(page):
     book.locator('[data-action="spot:0"]').click()
     js('submitTender(state,10);updateUI(true)')
     assert js('state.job.product===0 && state.orderQueue.length===4')
-    assert '1 aktiv · 4 vorgemerkt' in counter.inner_text()
+    assert '1 aktiv · 4 vorgemerkt' in counter.get_attribute('aria-description')
+    assert counter.locator('[data-track="0"] sub').all_inner_texts() == ['+4']
+    assert counter.locator('[data-track]').count() == 1
     assert not page.locator('#deals [data-deal="next"],#deals [data-deal^="line:"]').count()
 
     # Keep the active marker on the tile, even when the most urgent deadline is queued.
@@ -221,7 +223,9 @@ def check_order_menu(page):
     queued.first.locator('.order-slip').click()
     queued.first.locator('[data-queue=remove]').click()
     assert js('state.orderQueue[0].product===1 && state.orderQueue[1].tender && state.orderQueue[2].spot')
-    assert '1 aktiv · 3 vorgemerkt' in counter.inner_text()
+    assert '1 aktiv · 3 vorgemerkt' in counter.get_attribute('aria-description')
+    assert counter.locator('[data-track="0"] sub').all_inner_texts() == ['+3']
+    assert counter.locator('[data-track]').count() == 1
     assert menu.locator('.order-tools').is_hidden() and menu.locator('[data-stage=active]').is_visible()
     page.keyboard.press('Escape')
     assert menu.is_hidden() and book.is_visible() and counter.evaluate('b=>document.activeElement===b')
@@ -245,9 +249,14 @@ def check_order_menu(page):
     # Everything remains reachable on a small phone, including two identical lots in a long list.
     js("""panels.replaceChildren();for(let i=0;i<9;i++)selectOrder(state,marketLot(state,0));updateUI(true)""")
     page.set_viewport_size({'width': 320, 'height': 480})
-    page.wait_for_function("$('#counter').offsetWidth>=40 && $('#counter').offsetWidth<60 && $('#counter b').offsetWidth<=1")
+    page.wait_for_function("$('#counter').offsetWidth===74 && $('#counter b').offsetWidth<=1")
     counter.click()
+    assert counter.locator('[data-track] sub').all_inner_texts() == ['+11']
+    assert counter.locator('[data-track]').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     assert queued.count() == 11
+    spot = queued.last.locator('.order-slip')
+    assert 'Marktpreis' in spot.inner_text() and 'Zahlung bei Abholung.' in spot.inner_text()
+    assert not spot.locator('.order-money b').inner_text()
     assert menu.evaluate("""m=>{
         const r=m.getBoundingClientRect(),list=m.querySelector('.content')
         return r.top>=0 && r.bottom<=$('#business').getBoundingClientRect().top &&
@@ -664,7 +673,8 @@ def check_order_stock(page):
     assert rows.count() == 2 and 'Material fehlt' not in bubble.inner_text()
     assert '72 / 120 verladen' in rows.first.inner_text() and '84 × Blechdosen' in rows.last.inner_text()
     assert 'Vorgemerkt · ab ' + js("lotDate($('#counter').deal.lots[1].race.start)") in rows.last.inner_text()
-    assert counter.locator('small time:visible').count() == 2
+    assert counter.locator('small time:visible').count() == 1
+    assert counter.locator('small sub').all_inner_texts() == ['+1']
     assert '12 × Weißblech' in bubble.locator('.lot-stock.short').inner_text()
     assert 'Aktiver Auftrag' in counter.get_attribute('aria-description') and 'Folgeauftrag' in counter.get_attribute('aria-description')
     assert 'Nachbestellen · 12 × Weißblech' in counter.get_attribute('aria-description')
@@ -708,7 +718,9 @@ def check_parallel_strip(page):
     }""")
     before = js('serialize(state)')
     tile = page.locator('#counter')
-    assert '2 aktiv · 1 vorgemerkt' in tile.inner_text()
+    assert '2 aktiv · 1 vorgemerkt' in tile.get_attribute('aria-description')
+    assert tile.locator('[data-track="0"] sub').all_inner_texts() == ['+1']
+    assert tile.locator('[data-track]').count() == 2
     assert tile.locator('[data-track] u:visible').count() == 2 and tile.locator(':scope > i').is_hidden()
     assert tile.evaluate("""b=>{
         const cells=[...b.querySelectorAll('[data-track]')]
@@ -716,10 +728,12 @@ def check_parallel_strip(page):
         return main.race.load!=null&&side.race.load!=null&&main.race.load!==side.race.load&&
             [main,side].every((lot,i)=>{
                 const cell=cells[i]
+                const {due,load,now}=lot.race
+                const days=loadingAxis(b.deal.lots).end-now
                 return +cell.dataset.track===lot.track&&+cell.dataset.lot===lot.entry.order.lotId&&
-                    cell.innerText.includes(lotDate(lot.race.load,true))&&
-                    Math.abs(parseFloat(cell.style.getPropertyValue('--point'))-100*lot.work/lot.duration)<.01&&
-                    cell.style.getPropertyValue('--left')===dealGauge(lot).width
+                    cell.querySelector('time').innerText===lotDate(due,true)&&
+                    Math.abs(parseFloat(cell.style.getPropertyValue('--point'))-100*(load-now)/days)<.01&&
+                    Math.abs(parseFloat(cell.style.getPropertyValue('--end'))-100*(Math.max(due,load)-now)/days)<.01
             })
     }""")
     tile.hover()
@@ -743,6 +757,8 @@ def check_parallel_strip(page):
     assert groups.last.locator('.lot-lane .lot-due').count() == 0
     assert groups.last.locator('.load-race .lot-due').count() == 2
     assert tile.locator('time:visible').all_inner_texts() == dates
+    assert tile.locator('[data-track="1"] sub').all_inner_texts() == ['+1']
+    assert not tile.locator('[data-track="0"] sub').count()
 
     # Keyboard focus opens the same forecast. The entire tile routes to the ordinary book.
     page.mouse.move(4, 5)
@@ -861,7 +877,9 @@ def check_queue_forecast(page):
     js("state.strike=0;selectOrder(state,marketLot(state,0));updateUI(true)")
     queued.last.locator('[data-queue=forecast]').click()
     assert queued.last.locator('.race-wait').is_visible() and not queued.last.locator('.race-flag').count()
-    assert 'Offen' in queued.last.locator('.load-race').inner_text()
+    description = queued.last.locator('.load-race').inner_text()
+    assert 'Marktpreis' in description and 'Zahlung bei Abholung.' in description
+    assert 'Offen' not in description and 'Lieferfrist' not in description
 
 
 def check_tender_card(page):

@@ -1,6 +1,6 @@
 # Orders on parallel production lines
 
-The Orders tile opens the ordinary order book. Each running line has its own product, expected loading day and progress bar. Hover, focus or hold the tile to compare active orders and reservations on a common time scale. Selecting a block in the book opens the matching order. Two orders changing hands on the same day get separate buttons below the scale.
+The Orders tile opens the ordinary order book. Each active lot shows its product, line and delivery deadline in the shared tile. A bold +N after the date counts reservations on that line. A spot sale shows the estimated loading date with ≈ and pays the market price on pickup. The vertical tick marks the expected last load. Dark green leads up to that date, pale green shows time to spare and red shows a delay. Hover, focus or hold the tile to compare active orders and reservations on a common time scale. Selecting a block in the book opens the matching order. Two orders changing hands on the same day get separate buttons below the scale.
 
 The schedule uses the selected plant's signed lots and physical lines. A reservation can start once its own line, tools, staff and supplies are ready. A forecast that needs a purchase names the missing material. It assumes replenishment in time and leaves purchasing to the player or the existing automation.
 

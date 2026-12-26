@@ -532,10 +532,24 @@ def check(engine, width, touch):
         assert frame.get_attribute('data-order-by') is not None
         assert frame.evaluate("""col=>{
           const clock=getComputedStyle(col.querySelector('u'),'::after')
-          return clock.content!=='none'&&parseFloat(clock.width)>=12&&
+          const width=matchMedia('(max-width:599px)').matches?8:13
+          return clock.content!=='none'&&parseFloat(clock.width)===width&&
             parseFloat(col.style.getPropertyValue('--stock'))>parseFloat(col.style.getPropertyValue('--point'))
         }""")
         if touch:
+            # Holding the two compact rows reveals both full-size clocks at the same positions.
+            pos = supply.bounding_box()
+            point = dict(pointerType='touch', clientX=pos['x']+8, clientY=pos['y']+12)
+            supply.dispatch_event('pointerdown', point)
+            table = page.locator('#buttonHelp .material-table')
+            table.wait_for()
+            assert table.locator('[data-order-by]').count() == 2
+            assert table.locator('[data-material=join]').evaluate("""col=>{
+              const tile=$('#deals [data-material=join]')
+              return col.style.getPropertyValue('--point')===tile.style.getPropertyValue('--point')&&
+                parseFloat(getComputedStyle(col.querySelector('u'),'::after').width)===13
+            }""")
+            supply.dispatch_event('pointerup', point)
             supply.tap()
         else:
             supply.locator('[data-material="1"]').click()

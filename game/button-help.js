@@ -236,6 +236,10 @@ function previewDeal(button) {
   tile.inert=true
   tile.setAttribute('aria-hidden','true')
   tile.dataset.preview=tile.dataset.deal
+  if(tile.dataset.deal==='order'&&tile.hasAttribute('data-parallel')) {
+    const warning=orderWarning(button.deal)
+    if(warning) setLabel(tile.querySelector('strong'),tr(warning))
+  }
   delete tile.dataset.deal
   delete tile.dataset.pulse
   delete tile.dataset.quiet

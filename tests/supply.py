@@ -390,8 +390,17 @@ def check_materials(page, touch):
     picker = menu.locator('#supplyProduct')
     choices = menu.locator('#supplyChoices')
     balance = js('state.money')
-    assert tile.locator('[data-material]:visible data').all_inner_texts() == (['18'] if touch else ['18', '12', '0'])
+    assert tile.locator('[data-material]:visible data').all_inner_texts() == (['18', '12'] if touch else ['18', '12', '0'])
+    assert tile.locator('.material-more').inner_text() == ('+2' if touch else '+1')
     overview = page.locator('#buttonHelp .material-table')
+
+    # The overflow count opens the normal picker already expanded, without buying anything.
+    more = tile.locator('.material-more')
+    more.tap() if touch else more.click()
+    assert picker.get_attribute('aria-expanded') == 'true' and choices.get_attribute('aria-orientation') == 'vertical'
+    assert js('state.money') == balance
+    tile.tap() if touch else tile.locator('strong').click()
+    assert menu.is_hidden()
     if touch:
         tile.tap(trial=True)
         pos = tile.bounding_box()
@@ -419,7 +428,10 @@ def check_materials(page, touch):
         tile.locator('[data-material="1"]').hover()
         detail = overview.locator('[data-pointed]')
         detail.wait_for()
-        assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' in detail.inner_text()
+        assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' not in detail.inner_text()
+        assert overview.locator('[data-material] u:visible').count() == 4
+        assert detail.locator('u').evaluate("""el=>getComputedStyle(el,'::after').content!=='none'&&
+            el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top""")
         assert 'Ankunft' in detail.inner_text() and 'Vorrat bis' in detail.inner_text()
         assert overview.inner_text() == keyboard
         bounds = overview.bounding_box()

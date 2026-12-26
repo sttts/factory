@@ -687,7 +687,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
     const pickup=stage==='pickup'
     return orderLoad(s,entry)+row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
       value+
-      (charted?'':row('Liefertermin',o.spot?'Offen':dateAt(o.due)))+paragraph(payment)+
+      (charted||o.spot?'':row('Liefertermin',dateAt(o.due)))+paragraph(payment)+
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
 
@@ -734,7 +734,7 @@ function orderKey(order) {
 function plannedDates(lot) {
   const {start,load,gap,risk}=lot.race
   if(load==null) return tr(lot.plan.issue||'Termin offen')
-  const result=gap==null?tr('Ohne Lieferfrist'):risk==='tight'&&gap>0?tr('Frist gefährdet'):raceOutcome(gap)
+  const result=gap==null?marketTerms(lot.entry.order)||tr('Ohne Lieferfrist'):risk==='tight'&&gap>0?tr('Frist gefährdet'):raceOutcome(gap)
   return (start==null?'':tr('Beginn')+' '+lotDate(start)+' → ')+lotDate(load)+' · '+result
 }
 
