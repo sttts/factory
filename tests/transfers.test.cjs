@@ -366,7 +366,7 @@ test('an absent handler leaves a reserved batch for another driver, at its actua
   assert.deepEqual([...results],[true,true,1])
 })
 
-test('side-line parts use the eligible driver and raw sheets still belong to the operator',()=>{
+test('side-line parts and raw sheets use an eligible driver or fall back to the operator',()=>{
   const results=model(`
     ;['floater','line','product','excluded'].map(mode=>{
       const s=startShift(null,0,112350)
@@ -388,14 +388,18 @@ test('side-line parts use the eligible driver and raw sheets still belong to the
       for(let i=0;i<300&&!l.remaining;i++) tick(s,.1,false)
       if(!l.remaining) throw Error('Order not started')
       if(mode==='excluded') assignScope(s,driver,{product:0})
+      const expected=mode==='excluded'?l.crew[0]:driver.serial
       let arrived=false,raw=false
       for(let i=0;i<1200&&!(arrived&&raw);i++) {
         tick(s,.1,false)
         const blank=inputLoad(s,l.id,'blank')
-        if(blank?.carrying) raw=blank.worker===l.crew[0]
+        if(blank?.carrying) {
+          if(blank.worker!==expected) throw Error('Wrong blank pickup '+mode)
+          raw=true
+        }
         const bin=inputLoad(s,l.id,'join')
         if(bin?.carrying) {
-          if(bin.worker!==(mode==='excluded'?l.crew[0]:driver.serial)) throw Error('Misrouted '+mode)
+          if(bin.worker!==expected) throw Error('Misrouted '+mode)
           arrived=cartLine(s.workers.find(w=>w.serial===bin.worker))===l.id
         }
       }
@@ -403,6 +407,84 @@ test('side-line parts use the eligible driver and raw sheets still belong to the
     })
   `)
   assert.deepEqual([...results],[true,true,true,true])
+})
+
+test('packing keeps its cart on each busy line before another handler can collect blanks',()=>{
+  const rows=model(`
+    const s=startShift(null,0,112350)
+    s.money=8000
+    s.stock[0]=48
+    s.talks=false
+    hireLineCrew(s)
+    if(!orderRemodel(s,parallelPlan(s,0).plan)) throw Error('Second line')
+    selectOrder(s,{...marketLot(s,0),routeLine:1,qty:24})
+    for(let i=0;i<5000&&!s.lines[0].remaining;i++) tick(s,step/secondsPerDay,true)
+    const l=s.lines[0],m=mapOf(s)
+    ;[[6,6],[0,6],[6,0]].map(([main,side])=>{
+      for(const p of activeStations(s)) p.buffer=p.made=main
+      l.parts=side
+      planParts(s,m)
+      return [...m.partJobs.keys()]
+    })
+  `)
+  assert.deepEqual(Array.from(rows,r=>[...r]),[[],[2],[11]])
+})
+
+test('two side carts reserve steel and frames once through a sick note or plant transfer and reload',()=>{
+  const rows=model(`
+    ;['transfer','sick'].map(mode=>{
+      let s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.money=8000
+      s.skills.push(1)
+      s.talks=s.network.buyParts=s.autoOrder=s.autoBuy=false
+      s.smoking='Verbot'
+      s.stock[1]=s.network.parts.join=36
+      hireLineCrew(s)
+      s.applicants.push({...s.workers.at(-1),serial:s.serial++})
+      if(!hire(s,0)||!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('Second line')
+      for(const w of lineDrivers(s,1)) assignScope(s,w,{lines:[w.serial===2?0:1]})
+      selectOrder(s,{...marketLot(s,1),routeLine:1,qty:36})
+      const advance=()=>tick(s,step/secondsPerDay,true)
+      const blanks=()=>inputLoad(s,1,'blank')
+
+      // Interrupt a real trip while both drivers hold distinct loads.
+      for(let i=0;i<6000;i++) {
+        advance()
+        if(blanks()?.carrying&&inputLoad(s,1,'join')?.carrying) break
+      }
+      const raw=blanks(),frames=inputLoad(s,1,'join')
+      if(raw.carrying!==12||frames.carrying!==12||raw.worker===frames.worker) throw Error('Missing parallel trips')
+      const serial=raw.worker,driver=s.workers.find(w=>w.serial===serial)
+      if(mode==='sick') {
+        const spot=[driver.agent.x,driver.agent.y]
+        driver.sick=3
+        s.revision++
+        advance()
+        if(raw.worker!=null||raw.parked?.join()!==spot.join()) throw Error('Missing parked load')
+      } else {
+        plantAt(s,1).owned=true
+        if(!assignScope(s,driver,null,1)||driver.plantId||driver.pendingPlant!==1) throw Error('Premature transfer')
+      }
+      s=deserialize(serialize(s))
+      const l=s.lines[0],handler=s.workers.find(w=>w.serial===serial)
+      let recovered=false
+      for(let i=0;i<24000&&l.done<36;i++) {
+        advance()
+        const b=blanks()
+        if(s.stock[1]!==lineRawNeed(l)||s.stock[1]!==s.network.parts.join||
+          freeStock(s,0,1)+(b?.qty||0)!==s.stock[1]) throw Error('Wrong inventory')
+        for(const w of s.workers) {
+          if(driverLoad(s,w)&&partTrip(s,w)) throw Error('Double load')
+          if(w.agent?.partSlot==='blank'&&(w.serial===l.crew[0]||w.serial===2||w.plantId)) throw Error('Wrong driver')
+        }
+        if(b?.worker!=null&&b.worker!==serial) recovered=true
+        if(mode==='transfer'&&handler.plantId===1&&(handler.agent||handler.onDuty)) throw Error('Working at two sites')
+      }
+      return [l.done,s.stock[1],s.delivered>0,recovered,handler.plantId===1]
+    })
+  `)
+  assert.deepEqual(Array.from(rows,r=>[...r]),[[36,0,true,true,true],[36,0,true,true,false]])
 })
 
 test('closing the welding shop mid-trip parks the shells, frees the cart and resumes after reload',()=>{

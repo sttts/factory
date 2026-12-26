@@ -210,7 +210,7 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     s.money=1000
     s.liabilities=300
     s.prices[1]=.1
-    const order=Object.assign(s.contracts[1],{price:10,due:9})
+    const order=Object.assign(s.contracts[1],{qty:84,price:10,due:9})
     chooseAmbition(s,'expansion')
     const {line:q}=nextGuideGoal(s)
     const {projected,line}=plannedLine(s,1)

@@ -538,7 +538,7 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=side?lineSupplyDays(s,side,pace,inputs.raw):
+  const handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
     smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
 
   // The feeder can run during the previous dispatch, up to the physical output buffer.

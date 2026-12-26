@@ -102,10 +102,12 @@ test('consumed frames stay visible alongside the empty steel bin while the last 
   const result=model(workshop+`
     selectOrder(s,{...marketLot(s,0),qty:24,routeLine:0})
     s.stock[0]+=24
-    while(s.time<67) tick(s,.1,false)
+
+    // Let the first twelve pallets leave before launching the faster, driver-fed side line.
+    while(s.delivered<72&&s.time<130) tick(s,.1,false)
     start()
     storeSupply(s,'join',36)
-    while(!s.runout&&s.time<250) {
+    while((!s.runout||s.lines[0].remaining>2)&&s.time<250) {
       if(frame()?.rank===0) throw Error('Unnecessary order')
       tick(s,.1,false)
     }
@@ -115,7 +117,7 @@ test('consumed frames stay visible alongside the empty steel bin while the last 
     while(s.lines[0].remaining&&s.time<250) tick(s,.1,false)
     ;[...answer,!!frame()]
   `)
-  assert.deepEqual(structuredClone(result),[108,24,2,0,[[0,24,3,null],[1,0,3,null],['join',0,3,null]],false])
+  assert.deepEqual(structuredClone(result),[114,24,2,0,[[0,18,3,null],[1,0,3,null],['join',0,3,null]],false])
 })
 
 test('a repeat reserves the remaining frames once and only receives a deadline with a start forecast',()=>{
