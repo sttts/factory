@@ -116,6 +116,10 @@ function deskCommand(s,win,command,arg) {
   }
   if(command==='deskCause') {
     if(arg==='control') return openPackingControl(s)
+    if(win?.reply?.action?.[1]==='deskCause:'+arg) {
+      const w=s.workers[windowWorkerIndex(s,win)]
+      if(!currentWorkerReply(s,w,win.reply).action) return updateUI(true)
+    }
     openPanel('constraints')
     const board=panels.lastElementChild
     if(!productionDesk(board)) return

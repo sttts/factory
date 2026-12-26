@@ -108,10 +108,19 @@ function workerFloorScope(s,w) {
 function workerSupplyScope(scope,id) {
   return id.startsWith('stock:')&&(scope.keys.has('warehouse')||scope.keys.has('feed'))
 }
+function workerFloorPlace(scope) {
+  return [scope.line??-1,...scope.keys].join('/')
+}
+function workerFloorHistory(s,w,scope,match=()=>true) {
+  const here=id=>scope.keys.has(id)||workerSupplyScope(scope,id)
+  const includes=e=>match(e)&&(here(e.id)||e.places.some(p=>here(p[0]))||scope.line!=null&&e.witness===w.serial)
+  return floorReview(s,null,false,workerReviewDays,scope.line??-1,{includes,calendar:true})
+    .filter(row=>row.time>=secondsPerDay)
+}
 function workerFloorReport(s,w,previous) {
   const scope=workerFloorScope(s,w)
   if(!scope) return
-  const place=[scope.line??-1,...scope.keys].join('/')
+  const place=workerFloorPlace(scope)
   if(previous&&previous.place!==place) return
   const same=(a,b)=>a.id===b.id&&a.product===b.product
   const sameFault=(r,e)=>same(r,e)&&(r.kind===e.cause||
@@ -121,9 +130,7 @@ function workerFloorReport(s,w,previous) {
   const {ranked}=productionDiagnosis(s)
   const live=ranked.filter(r=>r.level!=='opportunity'&&(scope.line==null||r.lines.has(scope.line))&&
     (r.workers.has(w.serial)||here(floorKey(s,r.target))||[...r.effects.keys()].some(o=>here(floorKey(s,o)))))
-  const includes=e=>here(e.id)||e.places.some(p=>here(p[0]))||scope.line!=null&&e.witness===w.serial
-  const rows=floorReview(s,null,false,workerReviewDays,scope.line??-1,{includes,calendar:true})
-  const remembered=rows.filter(row=>row.time>=secondsPerDay)
+  const remembered=workerFloorHistory(s,w,scope)
   const urgent=live.find(r=>r.level==='fault'&&['stop','repair'].includes(r.kind))
   const repeated=remembered.find(row=>live.some(r=>r.level==='fault'&&sameFault(r,row.scene)))
   const prior=previous&&{id:previous.ref,product:previous.product,cause:previous.cause}
@@ -206,7 +213,8 @@ function workerAnswer(s,w,topic,last) {
     if(last?.floor&&last.serial===w.serial&&last.topic==='work') {
       const report=workerFloorReport(s,w,last.floor)
       const tip=report?workerFloorTip(s,report):{text:'Das hat sich inzwischen erledigt.'}
-      return {...last,topic,problem:last.text,stale:!report?.active&&!report?.scene,...tip}
+      const floor=report?.scene&&!report.active?{...last.floor,cause:report.scene.cause}:last.floor
+      return {...last,topic,floor,problem:last.text,stale:!report?.active&&!report?.scene,...tip}
     }
     if(!last?.key||last.serial!==w.serial||last.topic==='idea') return
     const issue=concerns[last.key]
@@ -267,7 +275,18 @@ function workerFloorEvidence(s,r) {
   return '<p class="worker-evidence" translate="no"><b>'+label+'</b>'+(cause===label?'':' · '+cause)+duration+status+arrival+'</p>'
 }
 
+// A reply can outlive its evidence while the window stays open.
+function currentWorkerReply(s,w,r) {
+  if(!(r?.voice==='past'||r?.action?.[1].startsWith('deskCause:'))) return r
+  const scope=w&&workerFloorScope(s,w)
+  const {place,ref,cause,product}=r.floor
+  if(scope&&workerFloorPlace(scope)===place&&
+      workerFloorHistory(s,w,scope,e=>e.id===ref&&e.cause===cause&&e.product===product).length) return r
+  return {...r,voice:'tip',text:'Das hat sich inzwischen erledigt.',stale:true,action:undefined}
+}
+
 function feedbackPanel(s,w,r,showMood) {
+  r=currentWorkerReply(s,w,r)
   const {trust,mood}=rapport(s,w)
   const questions=[['work','Wo hakt es?'],['mood','Wie geht’s dir?'],['company',r?.idea?'Und sonst?':'Wie findest du die Firma?']]
   const controls=questions.map(([key,label])=>button(label,'interview:'+key))
@@ -287,7 +306,7 @@ function feedbackPanel(s,w,r,showMood) {
   }
   const context=r?.problem?quote(r.problem,r.contextVoice):''
   let action='',destination=''
-  if((issue||r?.floor)&&r.topic!=='idea') action=button(follow,'interview:idea')
+  if((issue||r?.floor)&&r.topic!=='idea'&&!r.stale) action=button(follow,'interview:idea')
   else {
     const next=r?.action||(r?.view?[r.view,'overlay:'+r.view]:issue?.plan?[issue.label,'blueprint:'+issue.plan,!!s.remodel]:
       r?.key==='stock'?['Einkauf','supplyFor:'+r.product]:r?.panel?[(r.press?'Wartung · ':'')+titles[r.panel],'panel:'+r.panel]:null)

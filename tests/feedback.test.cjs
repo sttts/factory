@@ -42,15 +42,18 @@ test('calendar memory ages while the factory is in the background, even for an o
     arrangeWorkshop(s,2)
     for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
     const first=askWorker(s,s.workers[3],'work'),earlier=s.problemHistory.tick
+    const tip=askWorker(s,s.workers[3],'idea',first)
+    if(currentWorkerReply(s,s.workers[3],tip)!==tip) throw Error('A valid link must remain available')
     const until=s.time+100
     while(s.time<until) tick(s,.1,false)
     s=deserialize(serialize(s))
     const reply=askWorker(s,s.workers[3],'work')
     const follow=askWorker(s,s.workers[3],'idea',first)
     ;[first.floor.scene.stamp===first.floor.scene.end,earlier===s.problemHistory.tick,
-      reply.voice!=='past',!follow.action,follow.text]
+      reply.voice!=='past',!follow.action,follow.text,currentWorkerReply(s,s.workers[3],first).stale,
+      currentWorkerReply(s,s.workers[3],tip).stale,!currentWorkerReply(s,s.workers[3],tip).action]
   `)
-  assert.deepEqual([...result],[true,true,true,true,'Das hat sich inzwischen erledigt.'])
+  assert.deepEqual([...result],[true,true,true,true,'Das hat sich inzwischen erledigt.',true,true,true])
 })
 test('a live missing input on line one stays on that line and a confirmed delivery changes the advice',()=>{
   const result=model(`

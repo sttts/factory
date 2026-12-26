@@ -318,6 +318,32 @@ def check_floor_talk(page, touch):
     assert file.locator('.title span').first.inner_text() == 'Personalakte' and file.locator('[data-action^="assign:"]').first.is_visible()
 
 
+def check_worker_recall(page, touch):
+    js = page.evaluate
+    activate = lambda locator: locator.tap() if touch else locator.click()
+    js("""setSpeed(0);setHints('off');state=startShift(state.identity,1,22);arrangeWorkshop(state,2)
+          for(let i=0;i<60*109;i++)tick(state,step/secondsPerDay)
+          state=deserialize(serialize(state));panels.replaceChildren();personIndex=3;openPanel('worker');updateUI(true)""")
+    worker = page.locator('#win-worker')
+    activate(worker.locator('[data-action="interview:work"]'))
+    activate(worker.locator('[data-action="interview:idea"]'))
+    link = worker.locator('[data-action="deskCause:0/cart/quarter/busy/1"]')
+    link.wait_for()
+    activate(link)
+    report = page.locator('#win-constraints')
+    assert report.locator('.review-title b').inner_text() == 'Teilewagen'
+    activate(report.locator('[data-action="close"]'))
+    link.wait_for()
+
+    # Expire the evidence before the next refresh, then activate the still-rendered link.
+    js("""()=>{state.time+=workerReviewDays;
+          document.querySelector('#win-worker [data-action^="deskCause:"]').click()}""")
+    assert not report.count()
+    assert worker.is_visible() and not link.count() and not worker.locator('.worker-evidence').count()
+    assert js("""()=>{const win=document.querySelector('#win-worker')
+          return win.querySelector('.worker-answer blockquote').textContent===workerCoreSpeech('resolved',win.reply.variant)}""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(viewport={'width': 1280, 'height': 820}, locale='de-DE', has_touch=True)
@@ -440,6 +466,9 @@ def check(engine):
             }"""), lang
         plan.tap()
         assert js("!!floorPlan && building==='bench' && !floorPlan.history.length")
+        page.keyboard.press('Escape')
+        select_language(page, 'de')
+        check_worker_recall(page, engine.name != 'chromium')
         assert not errors, errors[:2]
         print(engine.name, 'shop conversations OK')
 
