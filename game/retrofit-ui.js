@@ -191,7 +191,7 @@ function floorHint(s,q,role,crew,issue,badge) {
   if(!badge&&['Zugang fehlt','Wartung läuft','Krankgeschrieben','Schichtfrei','Im Lehrgang','Packkraft unterwegs','Defekt'].includes(issue.status)) return ''
   const title=tr('Nächste Stufe · '+q.next)
   if(q.missing.length) return hint('',title,tr('Forschung fehlt · '+q.missing.map(id=>techniques[id][0]).join(' · ')),floorSymbol('research'))
-  return hint('upgrade',title,tr(q.reason||mark(q.price)+' · '+q.seconds+' s Stillstand'),floorSymbol('ready'))
+  return hint('floor-upgrade',title,tr(q.reason||mark(q.price)+' · '+q.seconds+' s Stillstand'),floorSymbol('ready'))
 }
 
 function stationHover(s,o,q,badge) {

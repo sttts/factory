@@ -163,7 +163,7 @@
 .floor-hint { border-top:1px solid #c49250; margin:0 -10px -8px; padding:6px 10px; border-radius:0 0 6px 6px; background:#ffe9b6 }
 .floor-hint.vacant { color:#942d11; background:#ffe1c1 }
 .floor-hint.letter-ready { color:#0a5645; background:#e4f1d6 }
-.floor-hint.upgrade { background:#e5f4f4 }
+.floor-hint.floor-upgrade { background:#e5f4f4 }
 @media(max-height:400px) {
   .floor-card { gap:3px }
   .floor-hint { padding-block:4px }

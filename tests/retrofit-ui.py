@@ -98,6 +98,13 @@ def play(engine):
         page.wait_for_function('!sceneDirty')
         capture('ready')
         assert '24 M' in hover(badge=True)
+        hint = page.locator('#tip .floor-hint')
+        # A district upgrade card must not squeeze the hover text into a narrow column.
+        assert hint.evaluate("""hint=>{
+            const icon=hint.querySelector('.floor-symbol')
+            const text=hint.querySelector('div')
+            return icon.offsetWidth===24&&text.offsetWidth>icon.offsetWidth&&hint.offsetHeight<100
+        }""")
         capture('hover')
         page.mouse.click(*point())
         page.locator('#win-press1 [data-action="stationTab:improve"]').click()
