@@ -249,14 +249,9 @@ function flowRoom(win) {
   return room
 }
 
-// Use the actual window bounds for a one-off map preview, including a manually moved window.
-function focusLocation(win,u,v,zoom,w=0,h=0) {
-  sceneDirty=true
-  const preview=win?.isConnected
-  if(preview&&win.classList.contains('reading-large')) expandReading(win,false)
-  if(preview) win.classList.add('map-preview')
-  const room=preview?flowRoom(win):{left:0,right:camera.width,top:0,bottom:camera.height}
-  if(preview&&camera.width>760) {
+function locationRoom(win,w=0) {
+  const room=flowRoom(win)
+  if(camera.width>760) {
     room.top=deskTop()
     room.bottom=camera.height
 
@@ -274,6 +269,16 @@ function focusLocation(win,u,v,zoom,w=0,h=0) {
       else if(room.bottom-bottom>=100) room.top=Math.max(room.top,bottom)
     }
   }
+  return room
+}
+
+// Use the actual window bounds for a map preview, including a manually moved window.
+function focusLocation(win,u,v,zoom,w=0,h=0) {
+  sceneDirty=true
+  const preview=win?.isConnected
+  if(preview&&win.classList.contains('reading-large')) expandReading(win,false)
+  if(preview) win.classList.add('map-preview')
+  const room=preview?locationRoom(win,w):{left:0,right:camera.width,top:0,bottom:camera.height}
   if(w&&h) zoom=Math.max(.32,Math.min(zoom,(room.right-room.left)/(w*baseScale()),(room.bottom-room.top)/(h*baseScale())))
   if(preview) return focusInRoom(room,u,v,zoom)
   following=null
@@ -289,9 +294,39 @@ function cameraPosition() {
   return {u,v,zoom}
 }
 
+function staffOnMap(s,w) {
+  return w&&!w.plantId&&w.onDuty!==false&&!w.training&&!w.sick&&s.incident?.victim!==w.serial&&
+    (w.agent||w.post===2||w.post===7)
+}
+
+function followStationPerson(s,win,w) {
+  if(!staffOnMap(s,w)) {
+    if(following?.workerSerial!=null) following=null
+    return
+  }
+  win.inspectionTop=win.querySelector('.content').scrollTop
+  focusLocation(win,...iso(...staffPoint(s,w)),1.75)
+  following={win,workerSerial:w.serial}
+}
+
+function frameFollowedWorker(s,force) {
+  const track=following
+  const {win,workerSerial}=track
+  const w=s.workers.find(person=>person.serial===workerSerial)
+  if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
+     win.classList.contains('stowed')||win.stationTab!=='staff'||!staffOnMap(s,w)) {
+    following=null
+    return false
+  }
+  focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
+  following=track
+  return true
+}
+
 // A build tool, a different window or a restored session can all dismiss an inspection without a close click.
 let flowFrame
 function frameMachine(s,force=false) {
+  if(s===state&&following?.workerSerial!=null&&frameFollowedWorker(s,force)) return
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
   const review=win?.review
@@ -400,8 +435,8 @@ function flowArrow(points,color,time,blocked) {
 // Move crowded labels around their anchors, prioritising the selected machine and interruptions.
 function flowBadge(n,room,taken) {
   if(!n.name) return
-  const selected=n.level==='selected',color=flowColors[n.blocked?'blocked':n.level]
-  const symbol=n.blocked?'! ':n.level==='input'?'↘ ':n.level==='output'?'↗ ':'◆ '
+  const selected=n.level==='selected',color=n.color??flowColors[n.blocked?'blocked':n.level]
+  const symbol=n.symbol??(n.blocked?'! ':n.level==='input'?'↘ ':n.level==='output'?'↗ ':'◆ ')
   const rows=[symbol+tr(n.name)]
   if(n.detail) rows.push(tr(n.detail))
   if(n.status&&(n.blocked||selected||n.status==='Unterwegs')) rows.push((n.blocked?'! ':'')+tr(stationStatusLabel(n.status)))
@@ -449,8 +484,35 @@ function refreshMachineFlow(s,now) {
   return flowFrame.data
 }
 
+function drawFollowedWorker(s,win,serial) {
+  const index=s.workers.findIndex(w=>w.serial===serial)
+  const w=s.workers[index]
+  const id='worker:'+index
+  const hit=hits.findLast(h=>h.id===id)
+  const [u,v]=hit?[hit.u+hit.w/2,hit.v+hit.h/2]:iso(...staffPoint(s,w))
+  const {x,y,scale}=camera
+  const node={id,x:x+u*scale,y:y+v*scale,name:w.name,level:'selected',symbol:'',color:flowColors.input,pose:true}
+  shadeFlow([node])
+
+  // Draw the label and ground mark in screen coordinates, like the station badges.
+  ctx.save()
+  ctx.translate(-x/scale,-y/scale)
+  ctx.scale(1/scale,1/scale)
+  if(hit) {
+    ctx.beginPath()
+    ctx.ellipse(node.x,y+(hit.v+hit.h)*scale,15,5,0,0,Math.PI*2)
+    ctx.strokeStyle=flowColors.input
+    ctx.lineWidth=2
+    ctx.stroke()
+  }
+  flowBadge(node,locationRoom(win),[])
+  ctx.restore()
+  return true
+}
+
 function drawMachineFlow(s) {
   const win=panels.lastElementChild
+  if(s===state&&following?.workerSerial!=null) return drawFollowedWorker(s,win,following.workerSerial)
   if(!flowFrame) return false
   const now=motionTime(s)
   const {nodes,links,queues,range}=refreshMachineFlow(s,now)

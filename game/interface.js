@@ -1298,6 +1298,7 @@ function zoomAt(value,x,y,[u,v]) {
   projectCamera()
 }
 function zoom(factor,x=camera.width/2,y=camera.height/2) {
+  if(following?.workerSerial!=null) following=null
   zoomAt(camera.zoom*factor,x,y,screenToMap(x,y))
 }
 function wheelZoomFactor(e,height) {
@@ -1363,6 +1364,10 @@ function scrollMap(dt) {
   if(drag||pinch||!dt) return
   const x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
   const y=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))
+  if(following?.workerSerial!=null) {
+    if(!x&&!y) return
+    following=null
+  }
   if(following&&(x||y||following!==state.visit&&!state.network.trips.includes(following))) following=null
   if(following&&following===state.visit) return centerVisit(state)
   if(following) {

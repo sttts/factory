@@ -387,7 +387,9 @@ function stationStaffSheet(s,d,win) {
   const drive=d.line||station
   const load=[s.hours>8?'Überstunden':'',airSymptoms(air),job==='Fertigung'&&drive.speed>1?'160 %':''].filter(Boolean)
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
-  const identity='<div class="station-person">'+(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b></div>'
+  const person=(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b>'
+  const identity=!tiles&&staffOnMap(s,w)?'<button class="station-person" data-action="stationFollow:'+w.serial+'">'+person+'</button>':
+    '<div class="station-person">'+person+'</div>'
   const riders=drivers?.length>1?driverRows(s,d.line?.id||0,w.serial,drivers):''
   return tiles+riders+identity+place+stationDuty(s,station,w)+stationBreakdown(s,{...d,crew:current},'staff')+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
@@ -502,10 +504,16 @@ function stationCommand(s,win,command,arg) {
     win.stationTab=arg
     win.querySelector('.content').scrollTop=0
   } else if(command==='stationCrew') {
-    if(/^\d+$/.test(arg)) {
+    const driver=/^\d+$/.test(arg)
+    if(driver) {
       win.crewTrade='Transport'
       win.crewDriver=+arg
     } else win.crewTrade=arg
+    const team=stationTeam(s,d,win)
+    const w=team.current?.worker
+    if(driver?w?.serial===+arg:(team.drivers?.length||0)<2) followStationPerson(s,win,w)
+  } else if(command==='stationFollow') {
+    if(slot.worker?.serial===+arg) followStationPerson(s,win,slot.worker)
   } else if(command==='stationBuffer') win.stockSide=arg
   else if(command==='stationSpot') {
     const [x,y]=slot.spot

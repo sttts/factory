@@ -5,10 +5,92 @@ from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, prepare_shared_lines, select_language
+from founding import found_company, prepare_shared_lines, press, select_language
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
+
+
+def check_staff_tracking(browser):
+    for width in (1366, 390):
+        touch = width < 500
+        page = browser.new_page(viewport={'width': width, 'height': 850}, has_touch=touch, locale='de-DE')
+        page.set_default_timeout(10000)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(game.as_uri())
+        found_company(page, touch=touch)
+        js = page.evaluate
+        js("""()=>{
+            setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,0,112350)
+            arrangeWorkshop(s,0)
+            s.autoBuy=s.autoOrder=s.talks=false
+            for(const name of ['Rita Brandt','Max Schuster']) {
+                Object.assign(s.applicants[0],{job:'Transport',name,trait:0})
+                if(!hire(s,0)) throw Error('missing driver')
+            }
+            for(let i=0;i<115;i++) tick(s,.1,false)
+            openStation(s,mainTables(s)[1])
+            updateUI(true)
+        }""")
+        window = page.locator('#win-table1')
+        press(window.locator('[data-action="stationTab:staff"]'), touch=touch)
+        js("window.focusSource=document.querySelector('#win-table1')")
+        press(window.locator('[data-action="stationCrew:Transport"]'), touch=touch)
+        assert window.locator('.driver-rows button').count() == 3
+        assert js('following===null')
+        press(window.locator('[data-action="stationCrew:Verpackung"]'), touch=touch)
+        assert js("""(()=>{
+            const win=document.querySelector('#win-table1')
+            const serial=state.workers.find(w=>w.name==='Lotte Kurz').serial
+            return following?.win===win&&following.workerSerial===serial&&win===focusSource&&!speed
+        })()""")
+        page.wait_for_function("""()=>{
+            const index=state.workers.findIndex(w=>w.serial===following?.workerSerial)
+            const hit=hits.find(h=>h.id==='worker:'+index&&h.flow)
+            if(!hit||!flowShade) return false
+            const [u,v]=iso(...staffPoint(state,state.workers[index]))
+            const box=world.getBoundingClientRect()
+            const x=camera.x+u*camera.scale,y=camera.y+v*camera.scale
+            const mask=flowShade.getContext('2d')
+            const alpha=mask.getImageData(x*flowShade.width/camera.width,y*flowShade.height/camera.height,1,1).data[3]
+            return document.elementFromPoint(box.x+x,box.y+y)===world&&alpha<30&&mask.getImageData(3,3,1,1).data[3]>130
+        }""")
+
+        # A click on a specific transport row follows that employee through actual work.
+        press(window.locator('[data-action="stationCrew:Transport"]'), touch=touch)
+        press(window.locator('.driver-rows button').filter(has_text='Rita Brandt'), touch=touch)
+        assert js("state.workers.find(w=>w.serial===following?.workerSerial)?.name==='Rita Brandt'")
+        assert js("""()=>{
+            const s=state,w=s.workers.find(w=>w.serial===following.workerSerial)
+            const [x,y]=staffPoint(s,w),before=cameraPosition()
+            for(let i=0;i<5500;i++) {
+                tick(s,step/secondsPerDay,false)
+                const [u,v]=staffPoint(s,w)
+                if(Math.hypot(u-x,v-y)>.3) break
+            }
+            render(s)
+            return following?.workerSerial===w.serial&&Math.hypot(camera.u-before.u,camera.v-before.v)>10
+        }""")
+        if touch:
+            page.locator('#plus').tap()
+        else:
+            point = js("""()=>{
+                const room=locationRoom(following.win)
+                const box=world.getBoundingClientRect()
+                return [box.x+(room.left+room.right)/2,box.y+(room.top+room.bottom)/2]
+            }""")
+            page.mouse.move(*point)
+            page.mouse.down()
+            page.mouse.move(point[0]+22,point[1],steps=4)
+            page.mouse.up()
+        assert js('following===null && panels.lastElementChild===focusSource')
+        assert not errors, errors[:2]
+        print(f'{browser.browser_type.name} {width} staff selection, lighting, tracking and manual camera OK')
+        page.close()
 
 
 def check_relief(page):
@@ -444,6 +526,7 @@ def check_production_card(page):
 
 def play(engine):
     with engine.launch() as browser:
+        check_staff_tracking(browser)
         page = browser.new_page(viewport={'width': 1440, 'height': 850}, locale='de-DE', has_touch=True)
         page.set_default_timeout(5000)
         errors = []
