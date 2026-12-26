@@ -9,17 +9,17 @@ Run `node tools/pack.mjs`, then `python tests/goal-journey.py --capture` with Pl
 | Milestone | Early research, mouse | Later research, touch |
 | --- | --- | --- |
 | 121 seconds | Start toolbox research for 90 M | Defer research |
-| 405 seconds | −13.80 M, bank action, first invoice visible | Wait for the first 360 M in the payment calendar |
-| 421 seconds | First receipt shown | First receipt shown |
-| Research complete | Plan the 95 M cell at 451 seconds | Start research at 480 seconds, plan at 605 |
+| 405 seconds | Positive balance, bank action after a 50 M repair in a copy | Check 72 M received and 288 M outstanding |
+| 421 seconds | First order paid in full | First order paid in full |
+| Research complete | Plan the 95 M cell at 451 seconds | Start research at 481 seconds, plan at 605 |
 | Order | 48 toolboxes for Handel Klein & Menge | 60 for Großmarkt Winzig, also inspect 24 for cash |
-| First new payment | 169 M, then inspect the second line | 268 M, then inspect the second line |
+| First new payment | 144 M, loss on 48 units | 289 M, profit on 60 units |
 
-The test follows a signed order through the queue, packing, loading and the unpaid bill. The first monthly settlement just beyond 900 seconds must produce exactly one matching payment. A third company waits 900 seconds without researching. It still has the research suggestion and no other company's pinned goal.
+The mouse case quotes 3 M per toolbox to keep the loss case after advance purchasing. The touch case shortens the delivery deadline by one month to test a risky offer despite faster transport. The test follows each signed order through the queue, packing, loading and the unpaid bill. Crossing the actual payment month must produce exactly one matching credit. A third company waits 900 seconds without researching and keeps its own research suggestion.
 
 ## What the tests guard
 
-* **GA05, GA07, GD02**. [The budget tests](../tests/opening-budget.test.cjs) distinguish a forecast from a ledger entry. The early forecast for a 24-unit lot reserves material and committed purchases immediately, then wages through collection. At 121 seconds its projected low is −180.42 M. The observed −13.80 M at 405 seconds is a different case where only the lab was paid. [Four starter workshops](../tests/series-goal.test.cjs) either reuse their equipment or install the missing cell before shipping a real second product. Internal transfers and pending proposals cannot count as paid sales.
+* **GA05, GA07, GD02**. [The budget tests](../tests/opening-budget.test.cjs) distinguish a forecast from a ledger entry. The early forecast for a 24-unit lot reserves material and committed purchases immediately, then wages through collection. At 121 seconds its projected low is −180.42 M. [Four starter workshops](../tests/series-goal.test.cjs) either reuse their equipment or install the missing cell before shipping a real second product. Internal transfers and pending proposals cannot count as paid sales.
 * **GD01, GE01, GG05**. [The browser journey](../tests/goal-journey.py) compares the star, guide and career card, clicks the main actions, pins automatic packing, reopens the windows, reloads, transfers control across tabs and resolves a real safety incident. The previous choice returns. The long-term magnate counter stays separate.
 * **GE06**. [The guide](../tests/guide.py) and [goal selection tests](../tests/guide-choice.test.cjs) cover an affordable bid, payroll risk, an appointment after takeover, an explicit further majority and a reachable market target after seven sites. [Career trials](../tests/career-goals.py) exercise the physical office and the next actions.
 * **GB06, GD06**. [Notification tests](../tests/notifications.py) verify one card with individual names, dates, payments and links for coincident events. [First-use hints](../tests/hints.py) and [patent prompts](../tests/patents.py) exercise touch, 568 × 320 landscape, manual help and the return to play. The 390 × 844 career test clicks the office keepsake through the normal map.

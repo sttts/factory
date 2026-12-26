@@ -165,7 +165,9 @@ On the **Open market**, accepting **Today’s price** locks in the unit price. T
 
 Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
 
-**Suppliers** shows up to three materials on desktop and the most urgent one on a phone. Hover anywhere on the tile, focus it or press and hold to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
+**Suppliers** shows up to three materials on desktop and two on a phone, with urgent shortages first. Hover anywhere on the tile, focus it or press and hold to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
+
+With automatic purchasing on, Hilde can order materials for the next accepted job on each line while the current batch is running. She counts shared supplies and incoming deliveries once. For example, a truck bringing sheet steel for toolboxes can also carry missing welded frames if you allow outside parts.
 
 The clock on a stock bar marks the last safe ordering point at the current pace. Check the date in **Suppliers**. Sheet steel and welded frames can run out on different days. An empty bin needs no refill if the last boxes are already waiting for packing.
 
@@ -482,9 +484,9 @@ If you post in November, a reply arrives on 1 December for one or two stars, 1 J
 
 The red warning means the next deduction could take morale below 30% and trigger three months’ notice. Select the framed trade to return. Each month restores up to 20 points until the transfer penalty is gone.
 
-**Can two handlers work on the same line?** Yes. Karl can take casings from stamping to welding while Rita brings welded frames to the folding brake. Each new handler brings a cart and starts as a **Floater** who can help on any line, including new ones. Use **Product** or **Lines** in **Staffing** to limit where they work.
+**Can two handlers work on the same line?** Yes. Karl can take casings from stamping to welding while Rita brings welded frames to the folding brake. On extra lines, handlers also bring raw materials from storage to the machine. Each new handler brings a cart and starts as a **Floater** who can help on any line, including new ones. Use **Product** or **Lines** in **Staffing** to limit where they work.
 
-**Who covers for Karl?** If all handlers assigned to a route are busy, the parts wait for a free cart. If nobody on shift covers the route, the storekeeper can fetch parts for the main line. On extra lines and in upstream workshops, the receiving machine’s operator can fetch them. **Only a transport worker can take parts to the packing table.**
+**Who covers for Karl?** If all handlers assigned to a route are busy, the parts wait for a free cart. If nobody on shift covers the route, the storekeeper can fetch parts for the main line. In upstream workshops, the operator can fetch parts. On extra lines the operator can also collect raw materials, which stops production during the trip. **Only a transport worker can take parts to the packing table.**
 
 **Why did the cart leave my second line?** Check **Production** and **Packing** in **Staffing**. If either job is uncovered, the line stops calling for carts. The handler sets down any load and can help elsewhere. Fill the missing post to resume deliveries. The parts stay reserved for that line, even after a reload.
 
