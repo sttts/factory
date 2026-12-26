@@ -465,7 +465,7 @@ function salesPreview(s,next) {
   if(supervision(s,0,'sales')) return '<section class="sales-preview">'+toggle+'</section>'
   const checks='Hilde prüft den Folgeauftrag, bevor das Material ausgeht.'
   let detail=''
-  if(s.orderQueue.length) detail='Die Warteliste hat Vorrang.'
+  if(hasFollowUp(s,0)) detail='Die Warteliste hat Vorrang.'
   else if(s.autoOrder&&!next) detail=checks
   else if(!next) detail='Wähle den nächsten Auftrag selbst.'
   else {

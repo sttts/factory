@@ -481,9 +481,13 @@ function handleMarket(s) {
 
   // A reservation authorizes purchasing now. The next lot needs empty machine outputs.
   if(s.orderQueue.length) dispatchQueue(s)
-  else if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
+  if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
     const next=automaticFollowUp(s)
-    if(next&&!next.issue) selectOrder(s,next.order,'hilde')
+    if(next&&!next.issue) selectOrder(s,next.order,'hilde',next.estimate)
+  }
+  for(const line of s.lines) if(line.remaining&&followUpDue(s,line)) {
+    const next=automaticLineQuote(s,line)
+    if(next&&!next.issue) selectOrder(s,next.order,'auto',next.estimate)
   }
   if(s.purchase) return
   const components=s.network.buyParts&&!s.receipt?.parts
@@ -681,12 +685,22 @@ function salesIssue(estimate) {
 }
 
 // Quote the next lot as a reservation so the forecast includes the same prefetch as the signed queue.
+function automaticLineQuote(s,line,quoteSales=false) {
+  const product=line?line.nextProduct??line.product:s.product
+  const track=line?.id||0
+  const order={...automaticOrder(s,product),routeLine:track}
+  const busy=line?line.remaining:s.job
+  const preview=busy?{...s,orderQueue:[...s.orderQueue,order]}:s
+  const estimate=orderCost(preview,order)
+  if(estimate.plan.track!==track) return
+  return checkAutomaticSale(s,order,estimate,quoteSales)
+}
+
 function automaticFollowUp(s,quoteSales=false) {
-  if(s.lost||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return
-  const order=automaticOrder(s,s.product)
-  const estimate=orderCost(s.job?{...s,orderQueue:[order]}:s,order)
-  const next=checkAutomaticSale(s,order,estimate,quoteSales)
-  if(!next.issue||s.job||order.spot||estimate.plan.track) return next
+  if(!canAutoBook(s)||hasFollowUp(s,0)) return
+  const next=automaticLineQuote(s,null,quoteSales)
+  if(!next||!next.issue||s.job||next.order.spot) return next
+  const {order,estimate}=next
 
   // Only bridge a real shipment. Older companies can retain the invoice without a settlement history.
   if(!s.accounts.length&&!s.settlements.rows.length&&!s.lastBill) return next
@@ -755,10 +769,10 @@ function bindingOrder(o) {
   return !!(o.tender||o.standing)
 }
 
-function selectOrder(s,order,source='manual') {
+function selectOrder(s,order,source='manual',estimate) {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
-  const quote=order===s.contracts[order.product]
+  const quote=order===s.contracts[order.product]||estimate&&!order.spot
   order=practiceOrder(s,order,source)
   if(quote) {
     forgetOffer(s,order.product)
@@ -767,12 +781,12 @@ function selectOrder(s,order,source='manual') {
   if(source==='manual'&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
 
   // Only acceptance assigns a serial. Previewing a quote must leave both the offer and the company alone.
-  const signed={...order}
+  const signed=estimate?signedOrder(s,order,estimate):{...order}
   ensureLot(s,signed,source)
   if(personalOrder(signed)) recordWorkshopLesson(s,'order')
   const mainOnly=signed.routeLine===0||signed.routeLine==null&&!s.lines.some(l=>compatibleRoute(s,signed,l))
   if(!s.job&&!s.orderQueue.length&&mainOnly) return startJob(s,signed,source==='manager')
-  s.orderQueue.push(signedOrder(s,signed))
+  s.orderQueue.push(estimate?signed:signedOrder(s,signed))
   if(s.lines.length) {
     dispatchQueue(s)
     if(!s.orderQueue.some(o=>o.lotId===signed.lotId)) return

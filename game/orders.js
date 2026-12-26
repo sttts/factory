@@ -655,7 +655,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,track)
     const pace=routePace(s,line,id)
     const supply=reserveInputs(s,slot.stock,id,inputs,pace,track)
-    const plan=sideLoadPlan(s,line,pace,supply)
+    const plan=sideLoadPlan(s,line,pace,supply,timelySupply)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.issue
     slot.tooling[productionRecipe(id).family+'-'+track]=id

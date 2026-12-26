@@ -51,7 +51,7 @@ function orderEntries(s) {
 
 // For a parallel line, the completion sample belongs to that line and product alone.
 // The main ramp and the side gate work independently while the line is still packing.
-function sideLoadPlan(s,line,pace,supply) {
+function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   const unknown=issue=>({issue,start:null,load:null,freeAt:null})
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
   const cargo=line.line!=null?line:s.freight?.find(load=>load.line===line.id)
@@ -66,7 +66,7 @@ function sideLoadPlan(s,line,pace,supply) {
   if(s.fumes>90) return unknown('Abgase')
   if(line.state==='Wartet auf freien Weg') return unknown(line.state)
   pace??=routePace(s,line,line.product)
-  if(!pace.measured&&line.state!=='Material fehlt') {
+  if(measuredOnly&&!pace.measured&&line.state!=='Material fehlt') {
     if(line.service) return unknown('Wartung')
     return unknown(['Ausgabe voll','Umbau'].includes(line.state)?line.state:'Noch keine Messung')
   }
@@ -218,18 +218,12 @@ function missingFollowUps(s,plans) {
   function check(lot,{remaining=0,rate=0},line) {
     // Keep a pallet of notice, capped at half a short order. A folded part still needs its last stroke.
     if(remaining>lot.qty/2) return
-    if(remaining>palletUnits&&remaining>reorderPoint(s,line?lineBlankRate(s,line)||0:rate)) return
+    if(remaining>palletUnits&&remaining>reorderPoint(s,line?lineBlankRate(s,line)||0:rate,line)) return
 
-    // Only run the real sales check once the line needs work. An affordable offer can go to another machine.
+    // Only run the real sales check once this line needs work.
     if(auto&&!mode) {
-      if(!line) {
-        const next=automaticFollowUp(s)
-        if(next&&!next.issue) covered.add(next.estimate.plan.track)
-        if(covered.has(0)) return
-      } else if(!s.orderQueue.some(o=>o.routeLine==null&&compatibleRoute(s,o,line))) {
-        const next=line.nextProduct==null?line:{...line,product:line.nextProduct}
-        if(automaticSideOrder(s,next)) return
-      }
+      const next=line?automaticLineQuote(s,line):automaticFollowUp(s)
+      if(next&&!next.issue) return
     }
     const product=line?line.nextProduct??line.product:lot.product
     gaps.push({track:line?.id||0,product,lotId:lot.lotId,autoFailed:auto})
@@ -341,21 +335,37 @@ function pendingPurchase(s,id) {
 }
 
 // Allow one day of slack plus the dock walk and the warehouse round trip to the active station.
-function reorderPoint(s,rate) {
+function reorderPoint(s,rate,line) {
   const dock=activeDock(s,'Eingang')
   const receive=dock?[dock.x,11]:stationPoint(s,8)
   const walk=([x,y],[a,b])=>Math.abs(x-a)+Math.abs(y-b)
-  const distance=walk(receive,stockDrop(s))+2*walk(stockPoint(s),feederPoint(s))
-  const days=deliveryDays(s.vendor,dock)+Math.ceil(distance/(1.75*secondsPerDay))+1
+  const speed=1.75*secondsPerDay
+  const trip=line?lineRefillTrip(s,line):2*walk(stockPoint(s),feederPoint(s))/speed
+  const days=deliveryDays(s.vendor,dock)+Math.ceil(walk(receive,stockDrop(s))/speed+trip)+1
   return Math.ceil(rate*days)
 }
 
-// The leading press consumes the sheet. Loading may continue long after both presses have finished.
-function followUpDue(s) {
-  const job=s.job
-  if(!job||job.internal||!s.autoOrder||s.orderQueue.length||supervision(s,0,'sales')) return false
-  const {remaining,rate}=stockForecast(s,job.product)
-  return remaining<=reorderPoint(s,rate)
+function canAutoBook(s) {
+  return !s.lost&&s.autoOrder&&!supervision(s,0,'sales')
+}
+
+// A reservation on another line does not prevent this line from preparing its next lot.
+function hasFollowUp(s,track) {
+  if(s.orderQueue.some(o=>o.routeLine===track)) return true
+  if(!s.orderQueue.some(o=>o.routeLine==null)) return false
+  const plans=orderOutlook(s)
+  return s.orderQueue.some(o=>(plans.get(o)?.track??o.routeLine)===track)
+}
+
+// The last blank sets the booking window. The previous lot keeps its machines and its freight.
+function followUpDue(s,line) {
+  const job=line||s.job
+  if(!job||job.internal||!canAutoBook(s)) return false
+  const {remaining,rate}=line?{remaining:lineRawNeed(line)+(line.formed?1:0),rate:lineBlankRate(s,line)}:
+    mainBlankDemand(s)
+  if(remaining>0&&!(rate>0)) return false
+  const limit=reorderPoint(s,rate||0,line)
+  return Number.isFinite(limit)&&remaining<=limit&&!hasFollowUp(s,line?.id||0)
 }
 
 // Extend coverage only with deliveries that can arrive before a stoppage.
@@ -378,7 +388,7 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=
   const planned=demand?.queued||0
   const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
   const missing=demand?.missing??Math.max(0,needed-qty-paid)
-  const open=!s.orderQueue.length&&s.job?.product===id&&!s.job.internal
+  const open=s.job?.product===id&&!s.job.internal&&!hasFollowUp(s,0)
   const offer=!s.autoBuy&&!missing&&open&&needed>0&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
   const pending=missing?0:pendingPurchase(s,id)

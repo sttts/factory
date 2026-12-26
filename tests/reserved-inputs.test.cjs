@@ -58,6 +58,94 @@ test('one truck replenishes both steel and frames while the old side lot is stil
   assert.ok(results.every(Boolean),JSON.stringify(results))
 })
 
+test('automatic sales reserve the next lot on the same line in time for a shared truck of steel and frames',()=>{
+  model(workshop+`
+    start(36)
+    const first=line().lotId,main=s.orderQueue[0].lotId
+    s.autoOrder=true
+
+    function until(check) {
+      for(let i=0;i<18000&&!check();i++) {
+        Object.assign(s.contracts[1],{qty:60,price:8,due:20})
+        tick(s,step/secondsPerDay,true)
+      }
+      if(!check()) throw Error('stalled on day '+s.time)
+    }
+    const followUps=()=>s.orderQueue.filter(o=>o.routeLine===line().id)
+    if(followUps().length) throw Error('follow-up accepted before the booking window')
+    until(()=>followUps().length)
+    const next=followUps()[0],at=s.time
+    if(next.product!==1||next.qty!==60||next.source!=='auto'||line().lotId!==first||!line().remaining||
+      !s.orderQueue.some(o=>o.lotId===main&&o.routeLine===0)) throw Error('wrong lot or route')
+    reload()
+    until(()=>s.purchase?.product===1)
+    if(s.purchase.qty!==60||pendingPart(s,'join')!==60||!s.purchase.automatic||line().lotId!==first)
+      throw Error('purchase deferred until the previous lot was gone')
+    reload()
+    until(()=>!s.purchase&&!s.receipt)
+    if(line().lotId!==first||s.stock[1]<60||followUps().length!==1)
+      throw Error('refill did not arrive before the first pickup')
+    until(()=>line().lotId===next.lotId)
+    const shipped=s.settlements.rows.find(r=>r.lotId===first)
+    if(!shipped||shipped.shipped<=at||line().since!==next.since||line().estimate.cost!==next.estimate.cost||
+      followUps().length||s.ledger.filter(r=>r.reason==='Stahlblech × 60').length!==1)
+      throw Error('signed job or shared supplies were duplicated')
+  `)
+})
+
+test('a manually reserved lot on line 1 leaves the main line free to reserve its own successor',()=>{
+  model(workshop+`
+    s.stock[1]=65
+    s.stock[0]=70
+    storeSupply(s,'join',65)
+    sign(1,10,1)
+    sign(1,12,1)
+    const manual=s.orderQueue[0],job=s.job
+    s.job.qty=72
+    for(const p of s.presses) p.made=67
+    s.autoBuy=s.autoOrder=true
+    Object.assign(s.contracts[0],{qty:48,price:8,due:20})
+    handleMarket(s)
+    const [existing,next]=s.orderQueue
+    if(existing!==manual||s.job!==job||next?.routeLine!==0||next.source!=='hilde'||next.qty!==48)
+      throw Error('A reservation on line 1 blocked or displaced the follow-up on H')
+    reload()
+    handleMarket(s)
+    if(s.orderQueue.length!==2||s.orderQueue[0].lotId!==manual.lotId||s.orderQueue[1].lotId!==next.lotId)
+      throw Error('Duplicate or lost follow-up after reload')
+  `)
+})
+
+test('the early sales window on a side line keeps existing reservations and checks terms and purchasing',()=>{
+  const results=model(workshop+`
+    start(4)
+    s.autoOrder=true
+    const saved=serialize(s),checks=[]
+    for(const mode of ['manual sales','manual purchase','no funds','loss','late','manual lot','paid truck']) {
+      s=deserialize(saved)
+      const offer=s.contracts[1]
+      Object.assign(offer,{qty:60,price:8,due:20})
+      if(mode==='manual sales') s.autoOrder=false
+      if(mode==='manual purchase') s.autoBuy=s.network.buyParts=false
+      if(mode==='no funds') s.money=0
+      if(mode==='loss') offer.price=.10
+      if(mode==='late') offer.due=s.month
+      if(mode==='manual lot') sign(1,12,1)
+      if(mode==='paid truck') {
+        s.purchase={...s.purchase,product:1,vendor:0,qty:60,parts:[{type:'join',qty:60}],arrives:s.time+8}
+      }
+      const before=s.purchase
+      handleMarket(s)
+      const queued=s.orderQueue.filter(o=>o.routeLine===1)
+      if(mode==='manual lot') checks.push(queued.length===1&&queued[0].qty===12&&queued[0].source==='manual')
+      else if(mode==='paid truck') checks.push(queued.length===1&&queued[0].qty===60&&s.purchase===before)
+      else checks.push(!queued.length&&s.purchase===before)
+    }
+    checks
+  `)
+  assert.ok(results.every(Boolean),JSON.stringify(results))
+})
+
 test('a short side order needs no pace sample to pre-order, but a quote alone spends nothing',()=>{
   const results=model(workshop+`
     start(4)

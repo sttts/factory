@@ -589,20 +589,25 @@ function lineReadyAt(s,l,id=s.product) {
     truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
 }
 
+function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
+  const drop=l.points?.[0]
+  const carrier=s.workers.find(w=>w.serial===(driver??operator))
+  if(!drop||!carrier) return Infinity
+  const m=mapOf(s),store=stockPoint(s),speed=walkingPace(carrier)
+  return coverWalk(m,drop,store,speed)+coverWalk(m,store,drop,speed)
+}
+
 // A measured rate already includes the handler's deliveries from storage.
 function lineSupplyDays(s,l,pace,raw,id) {
-  if(!raw||pace.measured||!l.points?.[0]) return 0
-  const [operator,,driver]=nextLineCrew(s,l,id)
-  const carrier=s.workers.find(w=>w.serial===(driver??operator))
-  if(!carrier) return 0
-  const m=mapOf(s),store=stockPoint(s),drop=l.points[0],speed=walkingPace(carrier)
-  const trip=coverWalk(m,drop,store,speed)+coverWalk(m,store,drop,speed)
+  if(!raw||pace.measured) return 0
+  const crew=nextLineCrew(s,l,id)
+  const trip=lineRefillTrip(s,l,crew)
   if(!Number.isFinite(trip)) return 0
   const trips=Math.ceil(raw/cartCapacity)
 
   // Only refills can overlap production. Leave enough cart time for parts and packing.
   const cycle=MONTH/pace.rate
-  const spare=driver!=null&&pace.cart?raw*Math.max(0,cycle-MONTH/pace.cart):0
+  const spare=crew[2]!=null&&pace.cart?raw*Math.max(0,cycle-MONTH/pace.cart):0
   const overlap=(trips-1)*Math.min(trip,refillAt*cycle)
   return trips*trip-Math.min(spare,overlap)
 }
@@ -735,12 +740,10 @@ function startSideOrder(s,l,bid) {
   if(s.autoBuy&&!s.purchase&&!s.job) checkSupplies(s)
 }
 
-// Price the exact line about to start, even when another compatible machine would finish sooner.
+// Keep the quotation and the price recorded at signing on the same line.
 function automaticSideOrder(s,l) {
-  const bid={...automaticOrder(s,l.product),routeLine:l.id}
-  const estimate=orderCost(s,bid)
-  if(estimate.plan.track!==l.id||checkAutomaticSale(s,bid,estimate).issue) return
-  return signedOrder(s,bid,estimate)
+  const quote=automaticLineQuote(s,l)
+  if(quote&&!quote.issue) return signedOrder(s,quote.order,quote.estimate)
 }
 
 function operateLines(s,dt) {
@@ -789,8 +792,7 @@ function operateLines(s,dt) {
     }
     if(!l.remaining) {
       // A new cell alone gives no authority to buy a contract or sell on the spot market.
-      if(!s.autoOrder||supervision(s,0,'sales')||s.orderQueue.some(o=>
-        (o.routeLine==null||o.routeLine===l.id)&&compatibleRoute(s,o,l))) {
+      if(!canAutoBook(s)||hasFollowUp(s,l.id)) {
         l.state='Kein Auftrag'
         continue
       }
