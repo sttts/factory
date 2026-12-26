@@ -26,6 +26,29 @@ const shift=`
   const l=equip()
 `
 
+test('an unfixed manual successor gets the first compatible line even if its preview shows a different one',()=>{
+  model(shift+`
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    hireLineCrew(s)
+    s.stock[2]=65
+    s.stock[0]=145
+    startSideOrder(s,l,{...marketLot(s,2),qty:4})
+    const first=l.lotId,manual=queued(18,2)
+    if(read().get(manual).track!==0) throw Error('Fixture must forecast the manual order on H')
+    s.autoBuy=s.autoOrder=true
+    Object.assign(s.contracts[2],{name:'Monatsangebot',qty:24,price:8,due:20})
+    let i=0
+    while((!s.lines[0].remaining||s.lines[0].lotId===first)&&i++<9000) {
+      tick(s,step/secondsPerDay,false)
+      if(s.orderQueue.some(o=>o.lotId===manual.lotId)&&s.orderQueue.some(o=>o.routeLine===1&&o.source==='auto'))
+        throw Error('A tentative route displaced manual priority')
+      if(i===240) s=deserialize(serialize(s))
+    }
+    if(s.lines[0].lotId!==manual.lotId) throw Error('The manual lot did not take the first compatible free line')
+  `)
+})
+
 test('a late deadline alone never signals a missing order and each line uses its own lead time',()=>{
   const rows=model(shift+`
     const readGaps=()=>orderSummary(s,orderEntries(s)).followUps.map(g=>g.track)

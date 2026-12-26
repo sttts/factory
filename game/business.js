@@ -71,7 +71,13 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
     return unknown(['Ausgabe voll','Umbau'].includes(line.state)?line.state:'Noch keine Messung')
   }
   const start=Math.max(lineReadyAt(s,line),supply?.ready||0)
-  const finish=start+(line.setup||0)/secondsPerDay+line.remaining*MONTH/pace.rate
+  let finish=start+(line.setup||0)/secondsPerDay+line.remaining*MONTH/pace.rate
+
+  // A nominal cycle lacks the remaining stock trips and the last delivery to the packer.
+  if(!measuredOnly&&!pace.measured) {
+    const raw=Math.max(0,(supply?.raw||0)-readyQty(inputLoad(s,line.id,'blank')))
+    finish+=lineSupplyDays(s,line,pace,raw,line.product)+lastSideCartTrip(s,line)
+  }
   const load=Math.max(sideGateReady(s,line),finish)+pace.load
   return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
@@ -349,12 +355,10 @@ function canAutoBook(s) {
   return !s.lost&&s.autoOrder&&!supervision(s,0,'sales')
 }
 
-// A reservation on another line does not prevent this line from preparing its next lot.
+// Dispatch gives an unfixed reservation to whichever capable line frees up first.
 function hasFollowUp(s,track) {
-  if(s.orderQueue.some(o=>o.routeLine===track)) return true
-  if(!s.orderQueue.some(o=>o.routeLine==null)) return false
-  const plans=orderOutlook(s)
-  return s.orderQueue.some(o=>(plans.get(o)?.track??o.routeLine)===track)
+  const line=track?s.lines.find(l=>l.id===track):null
+  return s.orderQueue.some(o=>o.routeLine===track||o.routeLine==null&&(!s.lines.length||compatibleRoute(s,o,line)))
 }
 
 // The last blank sets the booking window. The previous lot keeps its machines and its freight.

@@ -289,6 +289,29 @@ test('manual reservations win, and each switch authorizes only its own job',()=>
   assert.deepEqual([...results],[true,true,true,true,1,'manual',12])
 })
 
+test('Hilde keeps a manually ordered delivery attached to the saved quote she signs',()=>{
+  model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    Object.assign(s,{autoOrder:true,autoBuy:false,purchase:null,money:1000})
+    s.stock[0]=s.feeder.qty=22
+    s.job.qty=24
+    for(const p of s.presses) p.made=21
+    Object.assign(s.contracts[0],{name:'Probe',qty:24,price:8,due:6})
+    rememberOffer(s,0)
+    if(!orderMaterials(s,6,0)) throw Error('Manual delivery did not leave the supplier')
+    const lesson=s.purchase.lesson.id
+    handleMarket(s)
+    const [order]=s.orderQueue
+    if(order?.lessonId!==lesson||order.routeLine!==0||order.source!=='hilde') throw Error('Lost delivery lesson at booking')
+    s=deserialize(serialize(s))
+    for(let i=0;i<2400&&s.purchase;i++) tick(s,step/secondsPerDay,false)
+    if(s.purchase||s.purchasesLearned!==1) throw Error('Manual purchase was not credited')
+  `)
+})
+
 test('a real refill arrives before the current truck leaves and does not masquerade as a manual lesson',()=>{
   const results=model(`
     const s=automatedShift(undefined,0,112350)

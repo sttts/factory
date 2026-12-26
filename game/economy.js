@@ -483,11 +483,11 @@ function handleMarket(s) {
   if(s.orderQueue.length) dispatchQueue(s)
   if(s.job?followUpDue(s):s.time-s.lastShipment>5) {
     const next=automaticFollowUp(s)
-    if(next&&!next.issue) selectOrder(s,next.order,'hilde',next.estimate)
+    if(next&&!next.issue) selectOrder(s,next.offer||next.order,'hilde',next)
   }
   for(const line of s.lines) if(line.remaining&&followUpDue(s,line)) {
     const next=automaticLineQuote(s,line)
-    if(next&&!next.issue) selectOrder(s,next.order,'auto',next.estimate)
+    if(next&&!next.issue) selectOrder(s,next.offer,'auto',next)
   }
   if(s.purchase) return
   const components=s.network.buyParts&&!s.receipt?.parts
@@ -688,12 +688,13 @@ function salesIssue(estimate) {
 function automaticLineQuote(s,line,quoteSales=false) {
   const product=line?line.nextProduct??line.product:s.product
   const track=line?.id||0
-  const order={...automaticOrder(s,product),routeLine:track}
+  const offer=automaticOrder(s,product)
+  const order={...offer,routeLine:track}
   const busy=line?line.remaining:s.job
   const preview=busy?{...s,orderQueue:[...s.orderQueue,order]}:s
   const estimate=orderCost(preview,order)
   if(estimate.plan.track!==track) return
-  return checkAutomaticSale(s,order,estimate,quoteSales)
+  return {offer,...checkAutomaticSale(s,order,estimate,quoteSales)}
 }
 
 function automaticFollowUp(s,quoteSales=false) {
@@ -769,10 +770,10 @@ function bindingOrder(o) {
   return !!(o.tender||o.standing)
 }
 
-function selectOrder(s,order,source='manual',estimate) {
+function selectOrder(s,order,source='manual',approval) {
   if(!order||order.declined||s.lost||!s.skills.includes(order.product)) return
   if(!order.spot&&!bindingOrder(order)&&quoteTaken(s,order)) return
-  const quote=order===s.contracts[order.product]||estimate&&!order.spot
+  const quote=order===s.contracts[order.product]
   order=practiceOrder(s,order,source)
   if(quote) {
     forgetOffer(s,order.product)
@@ -781,12 +782,12 @@ function selectOrder(s,order,source='manual',estimate) {
   if(source==='manual'&&!order.internal&&!bindingOrder(order)) manualRoutine(s,'sales')
 
   // Only acceptance assigns a serial. Previewing a quote must leave both the offer and the company alone.
-  const signed=estimate?signedOrder(s,order,estimate):{...order}
+  const signed=approval?signedOrder(s,{...order,routeLine:approval.order.routeLine},approval.estimate):{...order}
   ensureLot(s,signed,source)
   if(personalOrder(signed)) recordWorkshopLesson(s,'order')
   const mainOnly=signed.routeLine===0||signed.routeLine==null&&!s.lines.some(l=>compatibleRoute(s,signed,l))
   if(!s.job&&!s.orderQueue.length&&mainOnly) return startJob(s,signed,source==='manager')
-  s.orderQueue.push(estimate?signed:signedOrder(s,signed))
+  s.orderQueue.push(approval?signed:signedOrder(s,signed))
   if(s.lines.length) {
     dispatchQueue(s)
     if(!s.orderQueue.some(o=>o.lotId===signed.lotId)) return

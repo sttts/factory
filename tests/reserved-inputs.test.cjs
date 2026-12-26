@@ -116,6 +116,39 @@ test('a manually reserved lot on line 1 leaves the main line free to reserve its
   `)
 })
 
+test('the predecessor’s unmeasured stock and packing trips can rule out a tight deadline',()=>{
+  model(workshop+`
+    start(24)
+    s.stock[1]=48
+    storeSupply(s,'join',24)
+    s.autoOrder=true
+    const offer=s.contracts[1]
+    Object.assign(offer,{qty:24,price:8,due:2})
+    const first=line().lotId
+    const quote=automaticLineQuote(s,line())
+    if(!followUpDue(s,line())||quote.issue!=='Liefertermin gefährdet') throw Error('Impossible quote accepted')
+    handleMarket(s)
+    if(s.orderQueue.some(o=>o.routeLine===1)) throw Error('Promised an impossible pickup')
+    const trial=deserialize(serialize(s))
+    while(trial.time<59) {
+      // Hold the original quote through the next market refresh.
+      Object.assign(trial.contracts[1],offer)
+      tick(trial,step/secondsPerDay,true)
+      if(trial.orderQueue.some(o=>o.routeLine===1)||trial.lines[0].remaining&&trial.lines[0].lotId!==first)
+        throw Error('A packing burst hid the next lot’s first stock trip')
+    }
+    offer.due=3
+    handleMarket(s)
+    const next=s.orderQueue.find(o=>o.routeLine===1)
+    if(!next||line().lotId!==first) throw Error('Rejected a feasible successor')
+    s.autoOrder=false
+    reload()
+    while(s.time<120&&!s.settlements.rows.some(r=>r.lotId===next.lotId)) tick(s,step/secondsPerDay,true)
+    const paid=s.settlements.rows.find(r=>r.lotId===next.lotId)
+    if(!paid||paid.penalty) throw Error('The promised successor missed its deadline')
+  `)
+})
+
 test('the early sales window on a side line keeps existing reservations and checks terms and purchasing',()=>{
   const results=model(workshop+`
     start(4)

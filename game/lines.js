@@ -612,6 +612,14 @@ function lineSupplyDays(s,l,pace,raw,id) {
   return trips*trip-Math.min(spare,overlap)
 }
 
+function lastSideCartTrip(s,l) {
+  if(l.remaining<=l.packed||!l.points?.[2]||!l.points[3]) return 0
+  const w=lineDrivers(s,l.id,l.product)[0]
+  if(!w) return 0
+  const trip=coverWalk(mapOf(s),l.points[2],l.points[3],walkingPace(w))
+  return Number.isFinite(trip)?trip:0
+}
+
 // Compare each receiving line with the same units as the order forecast. Use measured rates when available.
 function routePace(s,l,id) {
   if(!l) return productionPace(s,id,forecastLine(s,id))

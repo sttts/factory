@@ -336,7 +336,7 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       if(part.incoming>part.direct) unload(arrival,bay,cover+part.direct)
     }
   }
-  return {available:available+staged,buy,incoming,ready,issue,rawWait}
+  return {available:available+staged,buy,incoming,ready,issue,rawWait,raw:inputs.raw,staged}
 }
 
 // Keep each cart's arrival separate. Wrapping can start while another driver is still on the way.
@@ -574,8 +574,14 @@ function scheduleLot(s,o,slot) {
       health[i]-=wear
     }
   }
-  const handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
+  let handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
     smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
+
+  // A measured run includes routine refills. A successor with an empty feeder still needs its first trip.
+  if(side&&pace.measured&&(side.remaining||side.done)&&inputs.raw&&!supply.staged) {
+    const trip=lineRefillTrip(s,side,nextLineCrew(s,side,id))
+    if(Number.isFinite(trip)) handover+=trip
+  }
 
   // The feeder can run during the previous dispatch, up to the physical output buffer.
   const overlap=side?0:Math.max(0,(slot.load??0)-start)
