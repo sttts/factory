@@ -316,6 +316,11 @@ footer:has(#dealPreview) { z-index:199 }
 .lot-stock.short { color:#813b08 }
 .lot-stock.inbound { color:#175879 }
 .lot-stock+.lot-stock { border-top:0; padding-top:0 }
+
+/* Leave room for the forecast date even when the product and load counts wrap. */
+.lot-outlook.dense { line-height:1.05 }
+.lot-outlook.dense .lot-header>div:last-child { flex:0 0 30% }
+.lot-outlook.dense .lot-stock { padding-block:3px 0 }
 .lot-outlook.dense .lot-group { padding:4px 0 0 }
 .lot-outlook.dense .load-race { padding:3px 0 }
 .lot-outlook.dense .lot-header img { width:23px; height:22px }

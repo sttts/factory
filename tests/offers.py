@@ -795,19 +795,25 @@ def check_parallel_strip(page):
     js("""state.orderQueue[0].due=0
         for(let i=0;i<17;i++) selectOrder(state,marketLot(state,0))
         updateUI(true)""")
-    tile.hover()
-    page.locator('#buttonHelp .lot-more:not(:empty)').wait_for()
-    assert js("""()=>{
-        const late=helpBubble.querySelector('[data-stage=queued].late')
-        const shown=helpBubble.querySelectorAll('.load-race').length
-        const omitted=$('#counter').deal.lots.length-shown
-        return +late?.dataset.lot===state.orderQueue[0].lotId&&
-            late.parentElement.querySelector('.lane-tag').dataset.lane==='1'&&
-            helpBubble.querySelector('.lot-more').textContent==='+'+omitted+' im Auftragsbuch'&&
-            [...helpBubble.querySelectorAll('.race-load,.race-flag')].some(mark=>mark.style.left==='100%')&&
-            helpBubble.getBoundingClientRect().bottom<$('#dealPreview').getBoundingClientRect().top
-    }""")
-    page.mouse.move(4, 5)
+
+    # A wider system font may wrap a delivery date onto a second line.
+    for spacing in (0, 1):
+        style = page.add_style_tag(content=f'.lot-header {{ letter-spacing:{spacing}px }}')
+        tile.hover()
+        page.locator('#buttonHelp .lot-more:not(:empty)').wait_for()
+        assert js("""()=>{
+            const late=helpBubble.querySelector('[data-stage=queued].late')
+            const shown=helpBubble.querySelectorAll('.load-race').length
+            const omitted=$('#counter').deal.lots.length-shown
+            return +late?.dataset.lot===state.orderQueue[0].lotId&&
+                late.parentElement.querySelector('.lane-tag').dataset.lane==='1'&&
+                helpBubble.querySelector('.lot-more').textContent==='+'+omitted+' im Auftragsbuch'&&
+                [...helpBubble.querySelectorAll('.race-load,.race-flag')].some(mark=>mark.style.left==='100%')
+        }""")
+        bottom, top = js("[helpBubble.getBoundingClientRect().bottom,$('#dealPreview').getBoundingClientRect().top]")
+        assert bottom < top, (spacing, bottom, top)
+        page.mouse.move(4, 5)
+        style.evaluate('s=>s.remove()')
 
 
 def check_queue_forecast(page):
