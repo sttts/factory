@@ -54,7 +54,7 @@ test('two extra crews pack and ship the founding product after reload without st
         tick(s,.2,false)
         for(const cargo of s.freight||[]) if(cargo.product===id&&cargo.spot&&cargo.qty===24) loads.add(cargo.line)
       }
-      if(s.lost||s.totalSales<48||!s.delivered&&!s.lastBill||s.freight?.length||
+      if(s.lost||s.totalSales<48||!loadedMain(s)&&!s.lastBill||s.freight?.length||
         s.lines.some(l=>l.product!==id||l.crew.length!==3||l.done<24||!loads.has(l.id))) throw Error('shipping '+id)
       if(s.objects.some(o=>departments[o.type]&&!(o.health<100))) throw Error('idle shop '+id)
       const saved=deserialize(serialize(s))

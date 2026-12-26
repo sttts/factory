@@ -335,7 +335,10 @@ test('the order warning considers supplier lead time and disappears once the rem
     s.stock[0]=2
     for(const p of s.presses) p.made=s.job.qty-2
     const covered=warning()
-    s.orderQueue.push({product:0})
+
+    // Two pieces still need pressing. The next signed lot starts inside the express delivery window.
+    s.delivered=s.job.qty-2
+    selectOrder(s,{...marketLot(s,0),qty:24})
     const more=warning()
     for(const p of s.presses) p.made=s.job.qty
     ;[slow,fast,empty,covered,more,purchaseSummary(s).stock.cover]

@@ -469,8 +469,8 @@ function scheduleLot(s,o,slot) {
   const unroutable=slot.timelySupply&&missing&&!active&&s.lines.length>0
 
   // Only the first signed successor on each usable line authorizes a refill.
-  const successor=!active&&!capability&&!slot.reserved[track]&&s.orderQueue.includes(o)
-  if(successor) slot.reserved[track]=true
+  const signed=!active&&!capability&&s.orderQueue.includes(o)
+  const successor=signed&&slot.refillAt[track]==null
   let issue=unroutable?capability:slot.issues[track]||choice?.issue||''
   let start=Math.max(choice?.start??tails[0]??slot.next,(o.release||0)*MONTH,s.time,s.incident?.until||0)
   if(investment&&missing) {
@@ -525,10 +525,10 @@ function scheduleLot(s,o,slot) {
     else if(s.money<blankCost(s,id,1,100,vendor)) issue||='Zu wenig Geld'
     const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
 
-    // A signed repeat can share the previous lot's delivery and already be staged at changeover.
+    // A later reservation becomes the next refill when the preceding lot starts on this line.
     const automatic=mode?mode===2:s.autoBuy
-    prefetch=successor&&automatic&&s.available[id]>=buy&&slot.room>=buy
-    const orderAt=prefetch?s.time:start
+    prefetch=signed&&automatic&&s.available[id]>=buy&&slot.room>=buy
+    const orderAt=prefetch?slot.refillAt[track]??s.time:start
     const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
@@ -600,6 +600,7 @@ function scheduleLot(s,o,slot) {
     slot.tails[track]=release
     slot.issues[track]=issue
   }
+  if(signed) slot.refillAt[track]=start
   if(!side&&!bypass) {
     slot.previous=o
     slot.next=release
@@ -616,7 +617,7 @@ function orderSlot(s) {
   const service=serviceDuration(deviceActive(s,'spares'))
   const runout=s.runout&&runoutPlan(s)
   return {next:s.time,runout,load:runout?.load,tails:{},issues:runout?{0:runout.issue}:{},
-    room:storage(s).free,parts:{},stock:{},health:{},tooling:{},reserved:{},assets:new Set(),sites:new Set(),service}
+    room:storage(s).free,parts:{},stock:{},health:{},tooling:{},refillAt:{},assets:new Set(),sites:new Set(),service}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}={}) {
@@ -653,7 +654,7 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     const next=queue[index+1]
     if(swaps&&next) {
       const trial={...slot,tails:{...slot.tails},issues:{...slot.issues},parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
-        reserved:{...slot.reserved},assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
+        refillAt:{...slot.refillAt},assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
       const earlier=scheduleLot(s,next,trial)
       swaps.set(o,{...scheduleLot(s,o,trial),earlier})
     }
