@@ -492,7 +492,8 @@ def check(engine, origin):
             !personalWindow(state).length && !workshopPayments(state).length""")
         loan = {**old.pop('credit'), 'id': 1, 'balance': old['debt']}
         assert js('JSON.parse(serialize(state)).state') == {
-            **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0}
+            **old, 'orderQueue': [], 'loans': [loan], 'lastLoan': 1, 'overdraft': {'limit': 0, 'used': 0},
+            'directorCarLevel': 0
         }
 
         page.locator('#registrySecondary').click()
