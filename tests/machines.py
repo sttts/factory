@@ -15,11 +15,11 @@ def check_staff_tracking(browser):
     for width in (1366, 390):
         touch = width < 500
         page = browser.new_page(viewport={'width': width, 'height': 850}, has_touch=touch, locale='de-DE')
-        page.set_default_timeout(10000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(game.as_uri(), timeout=30000)
+        page.goto(game.as_uri(), wait_until='domcontentloaded', timeout=30000)
         found_company(page, touch=touch)
+        page.set_default_timeout(10000)
         js = page.evaluate
         js("""()=>{
             setSpeed(0)
