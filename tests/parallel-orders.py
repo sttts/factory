@@ -177,6 +177,53 @@ def prepare_overlap(page, product, qty):
     }""", [product, qty])
 
 
+def check_compact_strip(page):
+    # A two-digit queue must fit beside either a signed deadline or a spot estimate.
+    prepare(page)
+    page.evaluate("""()=>{
+        for(let i=0;i<10;i++) selectOrder(state,{...marketLot(state,0),routeLine:0})
+        updateUI(true)
+    }""")
+    tile = page.locator('#counter')
+    for spot in [False, True]:
+        page.evaluate("spot=>{state.job.spot=spot;updateUI(true)}", spot)
+        cell = tile.locator('[data-track="0"]')
+        assert cell.locator('time').inner_text() == ('≈18.11.' if spot else '30.11.')
+        assert cell.locator('sub').inner_text() == '+11'
+        assert cell.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), cell.inner_text()
+
+    # A narrow desktop column must also fit the pickup estimate and the reservation count.
+    size = page.viewport_size
+    for width in (860, 1024):
+        page.set_viewport_size(dict(width=width, height=size['height']))
+        page.wait_for_function("!$('#deals').icons")
+        assert cell.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), (width, cell.inner_text())
+    page.set_viewport_size(size)
+    page.wait_for_function("$('#deals').icons")
+
+    # An overdue alert must leave the overflow hint visible when a third active lot is on the ramp.
+    prepare(page)
+    page.evaluate("""()=>{
+        state.freight=[{...state.orderQueue[0],line:4,product:0,qty:57,hauled:3,elapsed:0,lotId:99}]
+        state.job.due=47
+        updateUI(true)
+    }""")
+    assert tile.get_attribute('data-overdue') is not None
+    assert tile.locator('[data-track]:visible').count() == 2
+    assert tile.locator(':scope > b:visible').all_inner_texts() == ['…']
+
+    # A pending order can already be overdue before any line has started work.
+    page.evaluate("""()=>{
+        state.freight=[]
+        state.job=null
+        state.lines=[]
+        state.orderQueue[0].due=47
+        updateUI(true)
+    }""")
+    assert tile.locator('[data-track]').count() == 0
+    assert tile.locator(':scope > b:visible').all_inner_texts() == ['0 aktiv · 1 vorgemerkt']
+
+
 def check_availability(page, press, photo):
     # The window can fit while a date inside its calendar is clipped by the end of the rail.
     for qty in (24, 36, 48):
@@ -519,6 +566,7 @@ def check(browser, width):
         check_overlap(page, press, photo, 2 if width in (320, 1366) else 0)
         if width == 320:
             check_availability(page, press, photo)
+            check_compact_strip(page)
         assert not errors, errors[:2]
         print(browser.browser_type.name, width, 'parallel book, handling steps, route and blocked output OK')
 

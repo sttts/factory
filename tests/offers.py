@@ -249,7 +249,7 @@ def check_order_menu(page):
     # Everything remains reachable on a small phone, including two identical lots in a long list.
     js("""panels.replaceChildren();for(let i=0;i<9;i++)selectOrder(state,marketLot(state,0));updateUI(true)""")
     page.set_viewport_size({'width': 320, 'height': 480})
-    page.wait_for_function("$('#counter').offsetWidth===74 && $('#counter b').offsetWidth<=1")
+    page.wait_for_function("$('#counter').offsetWidth===80 && $('#counter b').offsetWidth<=1")
     counter.click()
     assert counter.locator('[data-track] sub').all_inner_texts() == ['+11']
     assert counter.locator('[data-track]').evaluate("e=>e.scrollWidth<=e.clientWidth+1")

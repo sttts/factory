@@ -171,7 +171,7 @@ footer:has(#dealPreview) { z-index:199 }
 @media (max-width:599px) {
   footer { --bar-height:48px }
   footer [data-panel=help] { width:40px; margin-inline:3px; min-width:0 }
-  #dealPages { --icon-width:40px; --summary-width:74px }
+  #dealPages { --icon-width:40px; --summary-width:80px }
   #dealPages > button { min-width:34px; font-size:30px }
   #dealPages > button[data-alert] {
     color:white; background:linear-gradient(#e85439,#b21d15); text-shadow:0 1px #711609;
@@ -242,7 +242,10 @@ footer:has(#dealPreview) { z-index:199 }
   #business [data-parallel] > :is(canvas,svg) { display:none }
   #business [data-parallel] strong { font-size:12px }
 }
-@container (max-width:89px) {
+@container (max-width:220px) {
+  #business [data-parallel] [data-track] { gap:2px }
+}
+@container (max-width:106px) {
   #business [data-parallel] :is(abbr,time,sub) { font-size:10.5px; letter-spacing:-.3px }
   #business [data-parallel] [data-track] img { width:14px }
 }
@@ -369,7 +372,7 @@ footer:has(#dealPreview) { z-index:199 }
 }
 #business [data-overdue] em.late { --bar:#c46000; color:#743d00 }
 #business :is([data-deal=order],[data-preview=order]):is([data-alarm],[data-overdue]) strong { max-width:none }
-#business :is([data-deal=order],[data-preview=order]):is([data-alarm],[data-overdue]) > b { display:none }
+#business :is([data-deal=order],[data-preview=order]):is([data-alarm],[data-overdue]):not([data-parallel]) > b { display:none }
 #business #deals [data-deal][data-alarm]:not([data-parallel],[data-multi])::after {
   content:"!"; position:absolute; top:3px; left:3px; width:14px; border-radius:50%;
   font:900 12px/14px 'Trebuchet MS',sans-serif; background:#b11f12; color:white; box-shadow:0 0 0 1px #fff3d4
@@ -565,7 +568,7 @@ footer:has(#dealPreview) { z-index:199 }
   #business #deals :is([data-parallel],[data-multi]) strong {
     font-size:10.5px; line-height:11px; letter-spacing:-.25px; max-width:100%; text-align:center
   }
-  #business #deals [data-parallel] > b:not(:empty) { font-size:10px; margin-right:3px }
+  #business #deals [data-parallel] > b:not(:empty) { font-size:10px; margin:2px 3px 0 0; align-self:start }
   #business #deals [data-parallel]:not(:has([data-track])) > b {
     position:absolute; inset:17px 3px auto; max-width:none; white-space:normal
   }
@@ -580,10 +583,10 @@ footer:has(#dealPreview) { z-index:199 }
   #business :is(#deals,#dealPreview) [data-material]:nth-child(n+3),
   #business #deals :is([data-material],[data-track])::before { display:none }
   #business #deals :is([data-track],[data-material]) img { width:13px; height:13px }
-  #business #deals [data-track] abbr { order:-1; width:9px; text-align:center }
+  #business #deals [data-track] abbr { order:-1; width:8px; text-align:center }
   #business #deals :is([data-track] time,[data-material] data) { margin-left:auto; letter-spacing:-.4px; font-size:11px }
-  #business #deals [data-track]:has(sub) time { font-size:10.5px }
-  #business #deals [data-track] sub { margin-left:2px; letter-spacing:-.5px }
+  #business #deals [data-track]:has(sub) time { font-size:10px }
+  #business #deals [data-track] sub { margin-left:1px; font-size:10px; letter-spacing:-.5px }
   #business #deals [data-material]:not([data-supply-tone=late],[data-supply-tone=blocked]) data { color:#12654e }
   #business #deals :is([data-material],[data-track]) u { inset-inline:0; bottom:0; height:2.5px }
   #business #deals :is([data-track],[data-material]:not([data-order-by])) u::after {
