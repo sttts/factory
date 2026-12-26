@@ -147,6 +147,7 @@ def check(engine):
               refreshMarket(state)
               openIndustries(state)
               advanceNetwork(state,3)
+              updateCompanyCar(state)
               state=deserialize(serialize(state))
               updateUI(true)""")
         check_parking(page)
