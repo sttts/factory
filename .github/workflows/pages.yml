@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Abort a stalled Git transfer so checkout can retry instead of holding the whole release.
+  GIT_HTTP_LOW_SPEED_LIMIT: '10240'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
+
 jobs:
   simulation:
     runs-on: ubuntu-24.04
@@ -16,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [product-smoke, catalog, endless, simulation, reachability, sourcing, guide-choice, model]
+        suite: [product-smoke, reachability, model, campaigns, progression]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,13 +30,17 @@ jobs:
         with:
           node-version: 24
       - name: Test simulation and save migrations
-        # Report the fast product check immediately and isolate long campaigns. New test files go to the model suite by default.
+        # Report the fast product check immediately. New test files go to the model suite by default.
         run: |
           files=()
           for file in tests/*.test.cjs; do
             case "$file" in
-              tests/product-smoke.test.cjs|tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs|tests/reachability.test.cjs|tests/sourcing.test.cjs|tests/guide-choice.test.cjs)
+              tests/product-smoke.test.cjs|tests/reachability.test.cjs)
                 suite=$(basename "$file" .test.cjs) ;;
+              tests/catalog.test.cjs|tests/endless.test.cjs|tests/simulation.test.cjs)
+                suite=campaigns ;;
+              tests/sourcing.test.cjs|tests/guide-choice.test.cjs)
+                suite=progression ;;
               *) suite=model ;;
             esac
             if [[ "$suite" == "${{ matrix.suite }}" ]]; then files+=("$file"); fi
@@ -46,7 +55,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [opening, controls, goals, career, industry, transport, navigation, staff, research, persistence, equipment]
+        suite:
+          - opening
+          - career
+          - independence
+          - research
+          - catalogue
+          - staff
+          - labour
+          - controls
+          - transport
+          - goals
+          - navigation
+          - persistence
+          - handover
+          - industry
+          - workshop
+          - characters
+          - equipment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,7 +103,7 @@ jobs:
       # All multi-browser jobs use the same signed Ubuntu packages. A slow mirror once added
       # ten minutes to WebKit setup alone. Only cache downloads, never installed system state.
       - name: Identify the browser dependency set
-        if: contains(fromJSON('["navigation","staff","research","persistence","goals","career"]'), matrix.suite)
+        if: contains(fromJSON('["navigation","staff","labour","research","catalogue","persistence","handover","goals","career","independence"]'), matrix.suite)
         run: echo "BROWSER_DEBS=noble-playwright-1.58.0-${ImageVersion}" >> "$GITHUB_ENV"
       - name: Reuse Firefox and WebKit dependency downloads
         if: env.BROWSER_DEBS
@@ -128,7 +154,7 @@ jobs:
           python tests/touch.py
           python tests/window-drag.py
       - name: Check characters, visits and the seven localisations
-        if: matrix.suite == 'opening'
+        if: matrix.suite == 'characters'
         run: |
           python tests/languages.py --packed
           python tests/district-roll.py
@@ -153,7 +179,6 @@ jobs:
         if: matrix.suite == 'career'
         run: |
           python tests/season.py --all
-          python tests/independence.py
           python tests/growth.py
           python tests/empire.py
           python tests/career.py
@@ -167,6 +192,9 @@ jobs:
           path: dist/diagnostics/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Check independence, research and workshop capacity
+        if: matrix.suite == 'independence'
+        run: python tests/independence.py
       - name: Check button help, inspections and progression in the packaged game
         if: matrix.suite == 'controls'
         run: |
@@ -183,7 +211,7 @@ jobs:
           python tests/talk.py --packed
           python tests/offers.py --packed
           python tests/order-flow.py --packed
-      - name: Check ownership, market reports, visits and patents in the packaged game
+      - name: Check ownership, market reports, visits and offers in the packaged game
         if: matrix.suite == 'industry'
         run: |
           python tests/volumes.py
@@ -193,6 +221,13 @@ jobs:
           python tests/management.py
           python tests/supply.py
           python tests/group.py
+          python tests/investment.py
+          python tests/proposals.py
+          python tests/rivals.py
+          python tests/destinations.py
+      - name: Check factory artwork, machinery and bottlenecks
+        if: matrix.suite == 'workshop'
+        run: |
           python tests/graphics.py
           python tests/nature.py
           python tests/goods.py
@@ -202,11 +237,7 @@ jobs:
           python tests/machines.py
           python tests/problem-map.py
           python tests/problem-play.py
-          python tests/investment.py
           python tests/parts.py
-          python tests/proposals.py
-          python tests/rivals.py
-          python tests/destinations.py
       - name: Check land, road traffic, deliveries and sound
         if: matrix.suite == 'transport'
         run: |
@@ -230,37 +261,44 @@ jobs:
           python tests/newspaper.py
           python tests/editions.py
           python tests/lottery.py
-      - name: Restore old factories and transfer ownership across browser tabs
+      - name: Restore old factories and saved games across browser tabs
         if: matrix.suite == 'persistence'
-        run: |
-          python tests/persistence.py --all
-          python tests/production-handover.py --all
-      - name: Verify the product catalogue, research tree, resuming production and clearing map filters
-        if: matrix.suite == 'research'
+        run: python tests/persistence.py --all
+      - name: Transfer live production across browser tabs
+        if: matrix.suite == 'handover'
+        run: python tests/production-handover.py --all
+      - name: Verify the product catalogue and map layers
+        if: matrix.suite == 'catalogue'
         run: |
           python tests/industries.py
           python tests/product-catalog.py
-          python tests/lab.py --all
           python tests/layers.py --all
+      - name: Check the research tree and pause in each browser
+        if: matrix.suite == 'research'
+        run: |
+          python tests/lab.py --all
           python tests/pause.py --all
       - name: Check every window, link and compact layout across browsers
         if: matrix.suite == 'navigation'
         run: |
           python tests/dialog-routes.py --all --links
           python tests/short-panels.py --all
-      - name: Check staffing, bargaining and the return to work across browsers
+      - name: Check staffing, shared transport and order forecasts
         if: matrix.suite == 'staff'
         run: |
           python tests/staff-desk.py --all
           python tests/shared-lines.py
           python tests/parallel-orders.py
           python tests/order-forecast.py
+          python tests/union.py
+          python tests/staff-workload.py
+      - name: Check pay, bargaining and the return to work across browsers
+        if: matrix.suite == 'labour'
+        run: |
           python tests/pay.py
           python tests/raises.py --all
-          python tests/union.py
           python tests/picket.py
           python tests/pay-voices.py
-          python tests/staff-workload.py
       - name: Record the tested site for verification after publication
         if: matrix.suite == 'opening'
         run: |
