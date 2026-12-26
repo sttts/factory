@@ -490,7 +490,7 @@ function handleMarket(s) {
   const reservations=refillDemand(s)
   checkSupplies(s,reservations)
   if(!components||s.purchase) return
-  for(const id of purchaseProducts(s,reservations)) if(orderComponents(s,id,undefined,reservations)) break
+  for(const id of refillProducts(s,reservations)) if(orderComponents(s,id,undefined,reservations)) break
 }
 
 // The desks must distinguish a blocked refill from one that is not due yet.

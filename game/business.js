@@ -431,7 +431,7 @@ function timelyVendor(s,stock) {
 }
 
 // Use one priority order for the strip and the buyer. A shared product is ordered only once.
-function purchaseProducts(s,reservations) {
+function refillProducts(s,reservations) {
   if(reservations) return reservations.keys()
   const ids=new Set(s.job?[s.job.product]:[])
   for(const line of s.lines) if(line.remaining) ids.add(line.product)
@@ -440,7 +440,7 @@ function purchaseProducts(s,reservations) {
 
 function purchaseNeeds(s,reservations=refillDemand(s)) {
   const needs=[]
-  for(const id of purchaseProducts(s,reservations)) {
+  for(const id of refillProducts(s,reservations)) {
     const stock=stockForecast(s,id)
     const timing=purchaseWindow(s,stock,undefined,reservations)
     if(timing.missing) needs.push({stock,...timing})
