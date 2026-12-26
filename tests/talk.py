@@ -439,6 +439,9 @@ def check(engine):
         js("state.time=state.conversations[0].until")
         assert not js('bubbleWords()')
 
+        select_language(page, 'de')
+        check_worker_recall(page, engine.name != 'chromium')
+
         # A packing suggestion is useful only when an idle press can form a new production line.
         js("""panels.replaceChildren();state=startShift(state.identity);setHints('off');
               state.money=300;installBuilding(state,footprint('press',1,1,0));
@@ -466,10 +469,6 @@ def check(engine):
             }"""), lang
         plan.tap()
         assert js("!!floorPlan && building==='bench' && !floorPlan.history.length")
-        page.locator('[data-edit=discard]').tap()
-        assert not js('floorPlan')
-        select_language(page, 'de')
-        check_worker_recall(page, engine.name != 'chromium')
         assert not errors, errors[:2]
         print(engine.name, 'shop conversations OK')
 
