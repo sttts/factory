@@ -64,7 +64,8 @@ def check(engine):
         assert supply.get_attribute('data-responsibility') == 'owner'
         assert js("""[...document.querySelectorAll('#business [data-deal]')].every(b=>
           b.dataset.responsibility&&b.getAttribute('aria-description')&&
-          (!b.hasAttribute('data-point')||b.querySelector('i svg').clientWidth===15))""")
+          (b.dataset.lots ? b.querySelector('.lot-pin').getBoundingClientRect().width===2 :
+            !b.hasAttribute('data-point')||b.querySelector('i svg').clientWidth===15))""")
         assert page.locator('#counter').get_attribute('data-responsibility') == 'auto'
         assert page.locator('[data-deal=lab]').get_attribute('data-responsibility') == 'owner'
         js('state.autoOrder=false;updateUI(true)')
