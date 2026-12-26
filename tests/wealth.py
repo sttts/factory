@@ -109,7 +109,8 @@ def check(browser, width, height):
     # The name on the map and in the office stays stable around the threshold, including reload.
     def shown_car(name):
         label = 'Dienstwagen · ' + name
-        assert win.locator('.speech b').inner_text() == label
+        assigned = win.locator('.speech b').text_content()
+        assert assigned == label, (assigned, label)
         assert js("label=>hits.some(hit=>hit.id==='office'&&hit.summary===label)", label)
 
     for capital in (2599.99, 2600.01, 2080):
@@ -183,6 +184,23 @@ def check(browser, width, height):
                             ('house', 'house5', [-9.75, -4, 1.3]), ('suit', 'office12', js('officeDesk(state)'))]:
         aim(tab, goal)
         visit(goal, spot)
+
+    # A downgrade during a visit updates the assignment, including after reload.
+    fund(95000)
+    assert js("beginVisit(state,1,'sell')")
+    fund(1000)
+    js("""()=>{
+        state=deserialize(serialize(state))
+        panels.replaceChildren()
+        focusMap(...iso(14,5),2.3,false)
+        openPanel('office')
+        render(state)
+        updateUI(true)
+    }""")
+    assert js("companyCar(state)===directorCars[0]&&state.visit?.car===4")
+    shown_car('Alter VW Käfer')
+    assert 'Käfer de Luxe' in win.locator('[data-fold="possessions"]').text_content()
+    assert js("hits.some(hit=>hit.id==='visit'&&hit.detail==='Dienstwagen · Rolls-Royce')")
     assert not errors, errors[:2]
     page.close()
 

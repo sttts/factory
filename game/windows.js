@@ -1265,9 +1265,8 @@ function panelText(id,s,win) {
     case 'estate': return estatePanel(s)
     case 'office': {
       const {capital,gift,tier}=officeStatus(s),next=officeThresholds[tier],stakes=minorityValue(s)
-      const assigned=companyCar(s,capital),upgrade=directorCars[directorCars.indexOf(assigned)+1]
-      const car=directorCars[s.visit?.car]??assigned
-      const era=directorEra(s,s.visit),badge=directorBadge(car,era)
+      const car=companyCar(s,capital),upgrade=directorCars[directorCars.indexOf(car)+1]
+      const era=directorEra(s),badge=directorBadge(car,era)
       const collection=sportsCollection(s,directorCarRank(capital))
       const holdings=(upgrade?row('Ab '+mark(upgrade.at),directorBadge(upgrade,era).name):'')+
         (collection.length?row('Sportwagen',collection.map(c=>c.name).join('<br>')):'')+
