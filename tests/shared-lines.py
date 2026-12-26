@@ -210,7 +210,7 @@ def check(engine, width, touch):
         assert not book.locator('[data-action^="chooseLane:"]').count()
         assert js('state.orderQueue[0].routeLine==null')
 
-        # Both lots change hands today. Neither button may hide behind the other.
+        # Both lots share the same handover day. Neither button may hide behind the other.
         open_orders(2)
         js("""()=>{
             const s=state,l=s.lines[0]
@@ -219,7 +219,7 @@ def check(engine, width, touch):
             // Both active lots and the successor have enough stock for the dates being compared.
             s.stock[0]=145
             s.job.due=48
-            Object.assign(l,{product:0,remaining:1,qty:60,done:59,hauled:54,due:48,spot:false,state:'Läuft'})
+            Object.assign(l,{product:0,remaining:1,qty:60,done:59,hauled:54,truckReady:54,due:48,spot:false,state:'Läuft'})
             delete l.setup
             lineMachine(s,1).tooling=0
             s.floorLog={count:13,at:problemSecond(s.time),staff:{},machines:{},buffers:{},
@@ -227,8 +227,8 @@ def check(engine, width, touch):
             Object.assign(s.orderQueue[0],{qty:24,due:48,spot:false,routeLine:1})
             updateUI(true)
         }""")
-        assert js("$('#counter').deal.lots[1].race.load===1440")
-        assert js("$('#counter').deal.lots.at(-1).race.start===1440")
+        assert js("$('#counter').deal.lots[1].race.load===1453")
+        assert js("$('#counter').deal.lots.at(-1).race.start===1453")
         lane = book.locator('.plan-lane').nth(1)
         photo('handover')
         for stage in ('active', 'queued'):

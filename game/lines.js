@@ -538,6 +538,12 @@ function lineGoal(s,w) {
   const i=w.station
   const carrying=i===2&&!!driverLoad(s,w)
   const [x,y]=i===2&&!carrying&&parkedSpot(s,l)||l.points[carrying?3:i]
+
+  // An empty cart can wait away from the pickup sweep until there is work at the station.
+  if(i===2&&!carrying&&!sideDemand(s,l,i)&&!safeWaitingSpot(x,y,true)) {
+    const [u,v]=reliefPosition(mapOf(s),x,y,w.slot,true)
+    return {x:u,y:v,task:'Auf Fahrauftrag warten',action:'idle',face:1}
+  }
   const task=i===2?carrying?'Teile zum Packtisch':'Teile abholen':lineJobs[i]
   return {x,y,task,action:i===2?'idle':'work',face:1}
 }

@@ -148,7 +148,7 @@ test('a manually reserved lot on line 1 leaves the main line free to reserve its
 test('automatic quotes allow the stock, packing and pickup time for both side lots',()=>{
   model(workshop+`
     const saved=serialize(s)
-    for(const [qty,nextQty,due] of [[4,36,2],[18,60,4],[24,24,2],[24,36,3]]) {
+    for(const [qty,nextQty,due,extended] of [[4,36,2,5],[18,60,4,10],[24,24,2,6],[24,36,3,7],[4,24,3,4],[24,24,4,6]]) {
       s=deserialize(saved)
       start(qty)
       s.stock[1]=qty+nextQty
@@ -171,7 +171,7 @@ test('automatic quotes allow the stock, packing and pickup time for both side lo
             throw Error('A packing burst hid the next lot’s first stock trip')
         }
       }
-      offer.due=due+3
+      offer.due=extended
       handleMarket(s)
       const next=s.orderQueue.find(o=>o.routeLine===1)
       if(!next||line().lotId!==first) throw Error('Rejected a feasible successor with more time')

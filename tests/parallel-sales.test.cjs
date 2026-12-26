@@ -234,7 +234,7 @@ test('active and queued lines keep their materials and finance ahead of a new au
     for(const qty of [36,20]) selectOrder(s,{...marketLot(s,1),routeLine:a.id,qty})
     Object.assign(s.contracts[1],{qty:60,price:8,due:10})
     const order={...s.contracts[1],routeLine:b.id}
-    const {plan,transport,upkeep}=orderCost(s,order)
+    const {plan,transport,upkeep}=orderCost(s,order,orderPlan(s,order,{safePickup:true}))
 
     // Both earlier lots are spot sales. Only the opening order still needs 3 M freight.
     const materials=3+(36+20+60)*.40+blankCost(s,1,36)

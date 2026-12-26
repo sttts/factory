@@ -878,19 +878,20 @@ const reliefPosts={
 }
 
 // Keep standby staff out of both the straight aisle and the turning sweep at the pallet.
-function safeWaitingSpot(x,y) {
+function safeWaitingSpot(x,y,cart=false) {
   if(inLiftLane([x,y])) return false
   if(x<9||y<8||y>12) return true
-  const body=walkerBody({},x,y)
+  const body=walkerBody({cargo:cart?'trolley':null},x,y)
   return !pickupSweep.some(p=>liftOverlap(p,body,.08))&&!liftOverlap({x:forkStop,y:handoverLane,angle:0,loaded:true},body,.08)
 }
-function reliefPosition(m,x,y,index) {
-  const key=cell(x,y)
+function reliefPosition(m,x,y,index,cart=false) {
+  const key=cart?-cell(x,y):cell(x,y)
   m.areas??=new Map()
   if(!m.areas.has(key)) {
     const dist=([a,b])=>Math.abs(a-x)+Math.abs(b-y)
-    const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6&&safeWaitingSpot(a,b))
-    if(!near.length) for(const p of m.spots) if(safeWaitingSpot(...p)) near.push(p)
+    const safe=([a,b])=>safeWaitingSpot(a,b,cart)
+    const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6&&safe([a,b]))
+    if(!near.length) for(const p of m.spots) if(safe(p)) near.push(p)
     m.areas.set(key,near.sort((a,b)=>dist(a)-dist(b)))
   }
   const places=m.areas.get(key)

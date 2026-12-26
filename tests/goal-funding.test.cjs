@@ -219,7 +219,7 @@ test('a loss on a small spot sale cannot lower the savings target for a larger v
     const purchase=q.cost+openingInputs(s,1,p)+cost.transport+cost.upkeep
     order.price=.1
     ;[orderCost(s,marketLot(s,1)).net<0,!q.lot.spot,q.profit===bankAmount(cost.net),q.launch===bankAmount(purchase),
-      q.required>Math.ceil(purchase+investmentReserve(s)),q.plan.payment===7,q.months===7,
+      q.required>Math.ceil(purchase+investmentReserve(s)),q.plan.payment===8,q.months===8,
       q.required===bankAmount(purchase+s.liabilities+500),nextGuideGoal(s).line.profit<0,!expansionQuote(s)]
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))

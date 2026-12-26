@@ -84,14 +84,16 @@ test('a newly hired receiver can take over a consignment before the first walkin
 test('a measured one-piece repeat waits for its frame before loading, even after a reload',()=>{
   const result=model(workshop+`
     s.network.buyParts=true
-    until(()=>!line().remaining&&!s.freight?.length,true)
+    until(()=>!line().remaining,true)
     selectOrder(s,{...marketLot(s,1),qty:1,routeLine:line().id})
+    const lotId=s.orderQueue[0].lotId
+    const forecast=()=>orderOutlook(s).get(s.orderQueue.find(o=>o.lotId===lotId))
     until(()=>s.purchase,true)
     const due=s.purchase.arrives
-    const first=outlook()
+    const first=forecast()
     reload()
-    const second=outlook()
-    until(()=>!line().remaining,true)
+    const second=forecast()
+    until(()=>s.settlements.rows.some(o=>o.lotId===lotId),true)
     ;[first.measured,first.start>=due,first.load>due,second.start===first.start,second.load===first.load,
       s.time>due,bankAmount(amount())===7.6]
   `)

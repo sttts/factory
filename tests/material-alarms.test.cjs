@@ -117,7 +117,7 @@ test('consumed frames stay visible alongside the empty steel bin while the last 
     while(s.lines[0].remaining&&s.time<250) tick(s,.1,false)
     ;[...answer,!!frame()]
   `)
-  assert.deepEqual(structuredClone(result),[114,24,2,0,[[0,18,3,null],[1,0,3,null],['join',0,3,null]],false])
+  assert.deepEqual(structuredClone(result),[108,24,2,0,[[0,18,3,null],[1,0,3,null],['join',0,3,null]],false])
 })
 
 test('a repeat reserves the remaining frames once and only receives a deadline with a start forecast',()=>{

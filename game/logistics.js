@@ -328,11 +328,17 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   const point=sideDispatchPoint(s,source)
   if(!point) return {...total,issue:'Wartet auf freien Weg'}
   const m=mapOf(s),speed=walkingPace(dispatcher),stand=nearGoal(m,dispatchStand)
-  const trips=coverWalk(m,stand,point,speed)+coverWalk(m,point,stand,speed)
-  if(!Number.isFinite(trips)) return {...total,issue:'Wartet auf freien Weg'}
-  const tail=trips+liftTravelDays(s)
+  const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+liftTravelDays(s)
+  const tail=trip(point)
+  if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
   const pallet=safe?palletUnits:2*palletUnits
-  return {tail,days:Math.ceil(n/pallet)*tail,issue:''}
+  const turns=Math.ceil(n/pallet)
+
+  // The shared dispatcher gives the main line a turn between side pallets when its bench is ready.
+  const main=dispatchLot(s)
+  const ahead=safe&&boxedGoods(main)?Math.min(turns,Math.ceil((main.qty-loadedMain(s))/palletUnits)):0
+  const shared=ahead?trip(nearGoal(m,s.fittings[2].drop||[9,6])):0
+  return {tail,days:turns*tail+(Number.isFinite(shared)?ahead*shared:0),issue:''}
 }
 
 function carryingDispatch(s) { return s.toLift||s.sideDispatch?.stage==='carry' }
