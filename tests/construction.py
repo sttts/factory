@@ -500,7 +500,7 @@ def check(engine):
         page.keyboard.press('Escape')
 
         # A first-hand observation should lead to the relevant machine or the plan.
-        js("personIndex=0;openPanel('worker')")
+        js("setSpeed(0);state=startShift(state.identity);panels.replaceChildren();personIndex=0;openPanel('worker')")
         feedback = page.locator('#win-worker .feedback')
         assert feedback.locator('[data-action^="interview:"]').count() == 3
         assert not feedback.locator('[data-action="interview:idea"]').count()
@@ -515,14 +515,14 @@ def check(engine):
         feedback.locator('[data-action="panel:press0"]').click()
         assert page.locator('#win-press0').is_visible()
 
-        # The driver's advice should preselect a door, without spending money or losing the conversation.
-        js("personIndex=2;openPanel('worker')")
+        # A real obstruction opens the existing diagnosis and leaves the conversation available.
+        js("state.cart.stopped=true;personIndex=2;openPanel('worker')")
         click('interview:work')
         click('interview:idea')
         money = js('state.money')
-        feedback.locator('[data-action="blueprint:door"]').click()
-        assert js("!!floorPlan && building==='door' && !floorPlan.history.length")
-        page.locator('[data-edit=discard]').click()
+        feedback.locator('[data-action="problem:cart"]').click()
+        assert page.locator('#win-constraints .problem-back').is_visible()
+        page.locator('#win-constraints [data-action=close]').click()
         assert not js('floorPlan') and js('state.money') == money and feedback.is_visible()
 
         # Replacement on an existing foundation must be editable, cancellable and billed only once.

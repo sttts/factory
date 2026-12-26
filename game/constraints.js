@@ -582,13 +582,13 @@ function sceneIncludes(e,line) {
   return line==null||line===-1||(e.lines?e.lines.includes(line):e.id.startsWith('line:')?+e.id.split(':')[1]===line:line===0)
 }
 
-function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1) {
+function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,includes) {
   const h=s.problemHistory
   if(!h?.scenes) return []
   const focus=target&&floorKey(s,target)
   const rows=new Map()
   for(const e of h.scenes) {
-    if(e.end<=h.tick-days*secondsPerDay||!sceneIncludes(e,line)) continue
+    if(e.end<=h.tick-days*secondsPerDay||!sceneIncludes(e,line)||includes&&!includes(e)) continue
     const role=focus?e.places.find(p=>p[0]===focus)?.[1]:'cause'
     if(!role) continue
     const key=e.id+'/'+e.cause+'/'+e.product

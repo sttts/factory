@@ -119,8 +119,8 @@ function deskCommand(s,win,command,arg) {
     openPanel('constraints')
     const board=panels.lastElementChild
     if(!productionDesk(board)) return
-    const [scope,id]=arg.split('/')
-    setDeskPage(s,board,'issues',+scope,MONTH)
+    const [scope,id,period]=arg.split('/')
+    setDeskPage(s,board,'issues',+scope,period==='quarter'?3*MONTH:MONTH)
     board.review.index=Math.max(0,board.review.rows.findIndex(row=>row.scene.id===id))
     updateUI(true)
     return frameMachine(s,true)

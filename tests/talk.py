@@ -247,7 +247,8 @@ def check_floor_talk(page, touch):
     def position():
         return win.evaluate("el=>[el.offsetLeft,el.offsetTop,el.querySelector('.content').scrollTop]")
 
-    page.set_viewport_size({'width': 390 if touch else 1280, 'height': 844})
+    # Keep an actual scroll range after the file closes, even when WebKit expands the restored window.
+    page.set_viewport_size({'width': 390 if touch else 1280, 'height': 670 if touch else 844})
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
           for(let i=0;i<60*11;i++) tick(state)
           focusMap(0,175,1.35,false);render(state);updateUI(true)""")
@@ -285,7 +286,9 @@ def check_floor_talk(page, touch):
         activate(file.locator('[data-action=cancelRaise]'))
         activate(file.locator('[data-action=close]'))
         assert not file.count() and original.evaluate("el=>el===panels.lastElementChild")
-        assert position() == origin
+        # A toast can expire while the file is open and give the conversation more visible height.
+        max_scroll = win.locator('.content').evaluate('el=>el.scrollHeight-el.clientHeight')
+        assert position() == [*origin[:2], min(origin[2], max_scroll)]
         assert title.inner_text() == 'Gespräch' and win.locator('.worker-answer').inner_text() == answer
         assert js('serialize(state)') == before
 
@@ -422,8 +425,11 @@ def check(engine):
             assert follow.inner_text() == js("tr('Was schlägst du vor?')")
             assert 'primary-action' in follow.get_attribute('class')
             follow.tap()
-            assert feedback.locator('blockquote').all_text_contents() == js("""[
-                tr('„'+concerns.bench.text+'“'),tr('„'+concerns.bench.advice+'“')]"""), lang
+            assert feedback.locator('blockquote').all_text_contents() == js("""()=>{
+                const {variant}=document.querySelector('#win-worker').reply
+                const quote=(text,voice)=>tr('„{0}“').replace('{0}',workerSpeech(text,voice,variant))
+                return [quote(concerns.bench.text,'report'),quote(concerns.bench.advice,'tip')]
+            }"""), lang
             assert feedback.evaluate("""e=>e.scrollWidth<=e.clientWidth+1&&
                 [...e.querySelectorAll('button')].every(b=>buttonHelp(b))"""), lang
             plan = feedback.locator('[data-action="blueprint:bench"]')

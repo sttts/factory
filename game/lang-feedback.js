@@ -47,3 +47,66 @@ interview:work|Fragt nach konkreten Problemen bei der Arbeit.|Ask what gets in t
 interview:mood|Fragt nach Lohn, Schicht oder Pausen.|Ask about pay, shifts or breaks.|Parle du salaire, des horaires ou des pauses.|Chiedi di paga, turni o pause.|Pregunta por el sueldo, los turnos o las pausas.|給料や勤務、休憩について聞く。|询问工资、班次和休息。
 interview:idea|Bittet um eine Verbesserungsidee. Wer zuhört und handelt, gewinnt Vertrauen.|Ask for a suggestion. Following up builds trust.|Demande une idée. Agir renforce la confiance.|Chiedi un consiglio. Agire dà fiducia.|Pide una sugerencia. Actuar genera confianza.|改善案を聞き、対応すると信頼が高まります。|征求建议并采取行动可赢得信任。
 `)
+
+registerLocale(`
+Ich arbeite in einem anderen Werk. Hier kann ich das nicht beurteilen.|I work at another plant. I can’t judge what’s happening here.|Je travaille dans une autre usine. Je ne peux pas juger d’ici.|Lavoro in un altro stabilimento. Qui non posso giudicare.|Trabajo en otra fábrica. No puedo valorar lo que pasa aquí.|別の工場で働いているので、ここのことは判断できません。|我在另一家工厂工作，这里的情况不好判断。
+Die Wartung läuft schon. Danach schauen wir noch einmal.|Maintenance is already under way. Let’s check again when it’s done.|La maintenance est déjà en cours. On reverra ça ensuite.|La manutenzione è già in corso. Controlliamo di nuovo dopo.|El mantenimiento ya está en marcha. Volvamos a comprobarlo cuando acabe.|すでに整備中です。終わったらもう一度確認しましょう。|已经在检修了，等结束后再看看。
+Die Lieferung ist schon unterwegs. Im Einkauf steht, wann sie ankommt.|The delivery is already on its way. Purchasing has the arrival time.|La livraison est déjà en route. Les achats ont l’heure d’arrivée.|La consegna è già in viaggio. Negli acquisti trova l’orario di arrivo.|El envío ya está en camino. Compras indica cuándo llegará.|納品はすでに向かっています。購買で到着予定が分かります。|货已经在路上了，采购窗口里有到达时间。
+Im Moment hält uns das nicht mehr auf. Im Rückblick steht, wann es passiert ist.|It isn’t holding us up now. The history shows when it happened.|Ça ne nous retarde plus. L’historique indique quand c’est arrivé.|Ora non ci rallenta più. Il riepilogo indica quando è successo.|Ahora ya no nos retrasa. El historial muestra cuándo ocurrió.|今はもう支障がありません。履歴で発生時期を確認できます。|现在已经不耽误工作了，回顾里能看到发生的时间。
+Die Lieferung ist da. Erst einlagern, dann weiterproduzieren.|The delivery is here. Put it into stock so we can carry on.|La livraison est arrivée. Rangeons-la en stock pour reprendre.|La consegna è arrivata. Prima stocchiamola, poi riprendiamo.|El envío ya llegó. Guardemos el material para seguir produciendo.|荷が着きました。入庫したら作業を再開できます。|货已经到了，先入库才能继续生产。
+Prüfen Sie im Einkauf den fehlenden Vorrat und den nächsten Liefertermin.|Check the shortfall and the next delivery date in Purchasing.|Vérifiez le manque et la prochaine date de livraison dans les achats.|Controlli la quantità mancante e la prossima consegna negli acquisti.|Revise las existencias que faltan y la próxima entrega en Compras.|購買で不足量と次の納品予定を確認してください。|到采购窗口核对缺货数量和下一次到货时间。
+Schauen Sie sich die blockierte Stelle an. Wenn der Weg wieder frei ist, kann ich weiterarbeiten.|Look at the blocked spot. I can carry on once the route is clear.|Regardez l’endroit bloqué. Je pourrai reprendre dès que le passage sera libre.|Guardi il punto bloccato. Appena il passaggio è libero posso riprendere.|Mire el punto bloqueado. En cuanto se libere el paso, podré seguir trabajando.|通れない箇所を見てください。道が空けば作業に戻れます。|请看看堵住的位置，通道一清开我就能接着干。
+Prüfen Sie an der Maschine, wann wir sie warten können.|Check the machine to see when we can service it.|Vérifiez sur la machine quand on pourra la réviser.|Controlli sulla macchina quando possiamo fare la manutenzione.|Consulte en la máquina cuándo podemos hacer el mantenimiento.|機械の画面で、いつ整備できるか確認してください。|到机器窗口看看什么时候能安排检修。
+Im Personaleinsatz sehen Sie, wer hier aushelfen kann und welche Stelle frei ist.|The staffing window shows who can cover here and which post is open.|Le planning du personnel indique qui peut aider ici et quel poste est libre.|Nelle assegnazioni vede chi può aiutare qui e quale posto è libero.|En Asignación de personal verá quién puede ayudar aquí y qué puesto está libre.|人員配置で応援できる人と空いている持ち場を確認できます。|人员调配里能看到谁能来帮忙、哪个岗位空着。
+Prüfen Sie in der Vorfertigung zuerst den Zulauf für dieses Teil.|Check the supply for this part in Pre-production first.|Vérifiez d’abord l’approvisionnement de cette pièce en préproduction.|Controlli prima la disponibilità di questo componente nella prefabbricazione.|Compruebe primero el suministro de esta pieza en Preproducción.|まず前工程で、この部品の供給を確認してください。|先到预生产里查查这个零件的供应情况。
+Im Versand sehen Sie, welche Ladung festhängt und was noch abgeholt werden muss.|Shipping shows which load is stuck and what still needs collecting.|Les expéditions indiquent le chargement bloqué et ce qui reste à enlever.|Nelle spedizioni vede quale carico è bloccato e cosa va ancora ritirato.|En Expedición verá qué carga está atascada y cuál falta por recoger.|出荷で、滞っている荷と残りの引き取り分を確認できます。|在发货窗口能看到哪批货卡住了，以及还有什么没提走。
+Erst den Packtisch entlasten. Eine schnellere Fertigung würde hier nur den Stapel vergrößern.|Take the pressure off packing first. Faster production would only make the pile bigger.|Soulagez d’abord l’emballage. Produire plus vite ne ferait que grossir la pile.|Prima alleggeriamo l’imballaggio. Produrre più in fretta farebbe solo crescere la pila.|Desatasque primero el embalaje. Producir más deprisa solo aumentaría el montón.|まず梱包台を空けましょう。生産を速めても山が大きくなるだけです。|先给包装台减压。生产再快也只会堆得更多。
+Schauen Sie zuerst nach, was an dieser Stelle fehlt.|First check what’s missing at this spot.|Vérifiez d’abord ce qui manque à cet endroit.|Controlli prima cosa manca qui.|Compruebe primero qué falta en ese punto.|まずこの場所で何が足りないか見てください。|先查查这个地方到底缺什么。
+Letzte 60 Spieltage|Last 60 game days|60 derniers jours de jeu|Ultimi 60 giorni di gioco|Últimos 60 días de juego|直近60ゲーム日|最近60个游戏日
+Rückblick öffnen|Open history|Ouvrir l’historique|Apri lo storico|Abrir historial|履歴を開く|打开回顾
+Das bremst uns bei der Arbeit.|This is slowing our work down.|Ça nous ralentit au travail.|Questo ci rallenta sul lavoro.|Esto nos retrasa en el trabajo.|これが作業の妨げです。|就是这个拖慢了我们的工作。
+Hier zeichnet sich ein Problem ab.|There’s a problem brewing here.|Un problème se prépare ici.|Qui si profila un problema.|Aquí se avecina un problema.|ここに問題の兆しがあります。|这里有个问题的苗头。
+Das hat uns zuletzt am längsten aufgehalten. Im Moment läuft es an der Stelle wieder.|This held us up the longest recently. It’s clear for now.|C’est ce qui nous a le plus retardés récemment. Pour le moment, ça va.|È ciò che ci ha rallentato di più di recente. Per ora il problema è passato.|Esto fue lo que más nos retrasó últimamente. De momento ya se resolvió.|最近いちばん長く足を止めたのはこれです。今は解消しています。|最近这个耽误得最久，目前已经恢复了。
+In meinem Bereich ist mir gerade kein Engpass aufgefallen.|I haven’t noticed a bottleneck in my area right now.|Je n’ai pas remarqué de blocage dans mon secteur pour le moment.|Al momento non vedo intoppi nel mio reparto.|Ahora mismo no veo un atasco en mi zona.|私の担当では今のところ滞りは見当たりません。|我这边暂时没发现瓶颈。
+`)
+
+// The same observations and recommendations can be phrased differently without changing the facts.
+const workerReportVoices=registerLocale(`
+Aus meiner Sicht: {0}|The way I see it: {0}|De mon point de vue : {0}|Per come la vedo io: {0}|Así lo veo yo: {0}|私から見ると、{0}|在我看来：{0}
+Mein Eindruck aus der Schicht: {0}|What I’ve seen on shift: {0}|Mon impression pendant le service : {0}|La mia impressione durante il turno: {0}|Mi impresión del turno: {0}|シフト中の印象です。{0}|这是我在这班的印象：{0}
+Ich sag’s geradeheraus: {0}|I’ll tell you straight: {0}|Je vais vous le dire franchement : {0}|Glielo dico senza giri di parole: {0}|Se lo digo sin rodeos: {0}|率直に言いますね。{0}|我就直说吧：{0}
+{0} So sieht es von meinem Platz aus.|{0} That’s how it looks from my station.|{0} C’est ce que je vois de mon poste.|{0} È quel che vedo dal mio posto.|{0} Así se ve desde mi puesto.|{0} 私の持ち場からはそう見えます。|{0} 从我的岗位看就是这样。
+Wenn Sie mich fragen: {0}|If you ask me: {0}|Si vous me demandez : {0}|Se lo chiede a me: {0}|Si me pregunta a mí: {0}|私に聞くなら、こう答えます。{0}|您问我的话：{0}
+So würde ich es beschreiben: {0}|Here’s how I’d describe it: {0}|Voilà comment je décrirais la situation : {0}|La descriverei così: {0}|Yo lo describiría así: {0}|こういう状況です。{0}|我会这么描述：{0}
+Ich halte es kurz. {0}|I’ll keep it short. {0}|Je fais court. {0}|La faccio breve. {0}|Seré breve. {0}|手短に言います。{0}|我简短说两句。{0}
+So viel kann ich Ihnen sagen: {0}|Here’s what I can tell you: {0}|Voilà ce que je peux vous dire : {0}|Questo posso dirle: {0}|Esto sí puedo decírselo: {0}|分かる範囲で言うと、{0}|我能告诉您的是：{0}
+{0} Das ist mein Eindruck.|{0} That’s my impression.|{0} C’est mon impression.|{0} Questa è la mia impressione.|{0} Esa es mi impresión.|{0} それが私の印象です。|{0} 这是我的印象。
+Von hier aus betrachtet: {0}|From where I’m standing: {0}|Vu de mon poste : {0}|Da dove sono io: {0}|Desde donde estoy: {0}|私のいる場所から見ると、{0}|从我这边看：{0}
+`)
+const workerTipVoices=registerLocale(`
+Mein Rat dazu: {0}|My advice on that: {0}|Mon conseil là-dessus : {0}|Il mio consiglio al riguardo: {0}|Mi consejo en esto: {0}|私からの助言です。{0}|我的建议是：{0}
+Das wäre mein erster Schritt. {0}|This would be my first step. {0}|Ce serait ma première étape. {0}|Questo sarebbe il mio primo passo. {0}|Ese sería mi primer paso. {0}|私ならまずこうします。{0}|我会先这么做。{0}
+{0} So würde ich weitermachen.|{0} That’s how I’d carry on.|{0} C’est comme ça que je continuerais.|{0} Io proseguirei così.|{0} Así es como seguiría.|{0} 私ならそう進めます。|{0} 我会这样继续。
+Ich würde es so angehen: {0}|Here’s how I’d go about it: {0}|Voilà comment je m’y prendrais : {0}|Io farei così: {0}|Yo lo plantearía así: {0}|私ならこう進めます。{0}|我会这么处理：{0}
+{0} Das ist mein Vorschlag.|{0} That’s my suggestion.|{0} C’est ma proposition.|{0} È la mia proposta.|{0} Esa es mi propuesta.|{0} これが私の提案です。|{0} 这是我的建议。
+Wenn ich entscheiden müsste: {0}|If it were my call: {0}|Si c’était à moi de décider : {0}|Se dovessi decidere io: {0}|Si yo tuviera que decidir: {0}|私が決めるなら、{0}|要是让我决定：{0}
+Bei uns würde ich das so machen. {0}|On the floor, I’d do this. {0}|Dans l’atelier, je ferais comme ça. {0}|In reparto farei così. {0}|En el taller, yo haría esto. {0}|現場なら、私はこうします。{0}|在车间里，我会这么办。{0}
+{0} Daran würde ich mich halten.|{0} That’s what I’d stick with.|{0} C’est ce que je ferais.|{0} È quello che seguirei.|{0} Eso es lo que haría.|{0} 私ならこの方針にします。|{0} 我会照这个思路做。
+Mein Vorschlag für die Schicht: {0}|My suggestion for the shift: {0}|Ma proposition pour le service : {0}|La mia proposta per il turno: {0}|Mi propuesta para el turno: {0}|シフトへの提案です。{0}|我给本班的建议是：{0}
+Wenn Sie meinen Rat hören wollen: {0}|If you want my advice: {0}|Si vous voulez mon avis : {0}|Se vuole il mio consiglio: {0}|Si quiere mi consejo: {0}|助言が必要なら、こうです。{0}|如果您想听我的建议：{0}
+`)
+
+registerLocale(`
+Der Wagen kommt mit dem Abholen nicht hinterher. Prüfen Sie Auslastung und Strecke, bevor wir schneller fertigen.|The trolley can’t keep up with pickups. Check its workload and route before speeding up production.|Le chariot ne suit plus les enlèvements. Vérifiez sa charge et son trajet avant d’accélérer la production.|Il carrello non sta dietro ai ritiri. Controlli carico e percorso prima di accelerare la produzione.|El carro no da abasto con las recogidas. Revise la carga y el recorrido antes de acelerar la producción.|台車の回収が追いつきません。増速する前に稼働率と経路を確認してください。|小车来不及取货，提速前先查查负荷和路线。
+`)
+
+function workerSpeech(text,voice,index) {
+  const variants=voice==='tip'?workerTipVoices:workerReportVoices
+  const fact=tr(text)
+  return voice&&index!=null?tr(variants[index]).replace('{0}',()=>fact):fact
+}
+
+registerLocale(`
+{0} gebremst|{0} of delays|{0} de ralentissement|{0} di ritardi|{0} de demoras|{0}の遅れ|耽误了{0}
+Zurzeit kein Stillstand|No stoppage right now|Pas d’arrêt en ce moment|Nessun fermo al momento|Ahora no hay parón|現在は停止していません|目前没有停工
+`)

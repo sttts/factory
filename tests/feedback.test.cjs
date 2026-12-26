@@ -14,9 +14,55 @@ test('a useful tip comes from this worker, and trust improves only after action'
     account.presses[0].health=100
     askWorker(account,worker,'work')
     const gain=rapport(account,worker).trust-before
-    ;[first.panel,second.panel,w.request.key,driver.request.key,gain,!worker.request,w.goodwill===undefined]
+    ;[first.panel,second.voice,w.request.key,!driver.request,gain,!worker.request,w.goodwill===undefined]
   `)
-  assert.deepEqual([...results],['press0','blueprint','first','traffic',12,true,true])
+  assert.deepEqual([...results],['press0','quiet','first',true,12,true,true])
+})
+
+test('packing remembers a local bottleneck for two months and still reports it after reload',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,22)
+    arrangeWorkshop(s,2)
+    for(let i=0;i<60*109;i++) tick(s,step/secondsPerDay)
+    const w=s.workers[3],record=askWorker(s,w,'work')
+    s=deserialize(serialize(s))
+    const loaded=askWorker(s,s.workers[3],'work')
+    const advice=askWorker(s,s.workers[3],'idea',loaded)
+    const until=s.problemHistory.tick+workerReviewDays*secondsPerDay
+    s.problemHistory.tick=until
+    const expired=askWorker(s,s.workers[3],'work')
+    ;[record.floor.ref,record.floor.role,record.voice,JSON.stringify(loaded.floor)===JSON.stringify(record.floor),
+      advice.action[1],!expired.floor]
+  `)
+  assert.deepEqual([...results],['cart','waiting','past',true,'deskCause:0/cart/quarter',true])
+})
+
+test('a live missing input on line one stays on that line and a confirmed delivery changes the advice',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    s.money=5000
+    s.autoBuy=false
+    s.purchase=null
+    s.skills.push(1,2)
+    const press=installBuilding(s,footprint(parallelTool(s,2),8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,press,bench,2)) throw Error('Start line')
+    hireLineCrew(s)
+    const l=s.lines[0]
+    startSideOrder(s,l,{...marketLot(s,2),qty:24})
+    for(let i=0;i<60;i++) tick(s,step/secondsPerDay,false)
+    l.state='Material fehlt'
+    s.stock[2]=0
+    const w=s.workers.find(a=>a.serial===l.crew[0])
+    w.lineId=l.id
+    const first=askWorker(s,w,'work')
+    const other=askWorker(s,s.workers[0],'work')
+    const before=askWorker(s,w,'idea',first)
+    if(!orderMaterials(s,24,2)) throw Error('Order the actual missing material')
+    const after=askWorker(s,w,'idea',first)
+    ;[first.floor.ref,first.floor.product,other.floor?.ref,before.action[1],after.action[1],after.arrival>0,after.text!==before.text]
+  `)
+  assert.deepEqual([...result],['stock:2',2,'stock:0','supplyFor:2','supplyFor:2',true,true])
 })
 
 test('a follow-up explains the same issue even when another problem takes priority',()=>{
