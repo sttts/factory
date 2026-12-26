@@ -283,12 +283,15 @@ function reorderIssue(s,id) {
 }
 
 // Proposals are computed from the current save and never mutate it. The screen and daily run share them.
-function purchaseTerms(s,product,missing,space,cover,careful=s.management.team.buying===1) {
-  const rule=managementPolicy(s,0)
+function purchaseVendor(s,product,cover,careful,rule=managementPolicy(s,0)) {
   const dock=activeDock(s,'Eingang')
   const candidates=vendors.map((_,i)=>i).filter(i=>i!==s.embargo)
   const timely=i=>motionSeconds(deliveryDays(i,dock))<cover&&offer(s,product,i)<=rule.price
-  const vendor=careful&&cover!=null?candidates.find(timely)??candidates[0]:candidates[0]
+  return careful&&cover!=null?candidates.find(timely)??candidates[0]:candidates[0]
+}
+function purchaseTerms(s,product,missing,space,cover,careful=s.management.team.buying===1) {
+  const rule=managementPolicy(s,0)
+  const vendor=purchaseVendor(s,product,cover,careful,rule)
   const qty=Math.min(missing,space,Math.max(12,rule.stock+(careful?24:6)))
   const price=offer(s,product,vendor)
   const cost=blankCost(s,product,qty,100,vendor)
@@ -320,14 +323,14 @@ function buyingProposal(s,id,plant,rule,careful) {
     return {action:'restock',product:m,qty,cost:Math.round(qty*price*100)/100,price,why:'Material fehlt'}
   }
   if(s.purchase) return
-  for(const {stock,missing,cover} of purchaseNeeds(s)) {
+  for(const {stock,limit,cover,planned} of purchaseNeeds(s,undefined,careful)) {
     const product=stock.id
     if(dockMissing(s,product)) continue
     const earliest=vendors.findIndex((_,i)=>i!==s.embargo)
     const lead=deliveryDays(earliest,activeDock(s,'Eingang'))
     const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
-    if(!urgent&&stock.qty>rule.stock+(careful?12:0)) continue
-    const terms=purchaseTerms(s,product,missing,Math.min(s.available[product],storage(s).free),cover,careful)
+    if(!urgent&&(planned&&!stock.needed&&cover!==null||stock.qty>rule.stock+(careful?12:0))) continue
+    const terms=purchaseTerms(s,product,limit,Math.min(s.available[product],storage(s).free),cover,careful)
     if(terms.qty>0) return {action:'buy',product,...terms,why:'Material fehlt'}
   }
 }

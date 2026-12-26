@@ -276,10 +276,12 @@ function blankRate(s,id,vendor) {
 function blankCost(s,id,qty,percent=100,vendor) {
   return Math.ceil(qty*blankRate(s,id,vendor)*percent/1000000)
 }
+function blanksForBudget(s,id,cash,vendor) {
+  return Math.floor(Math.floor(Math.max(0,cash))*10000/blankRate(s,id,vendor))
+}
 function affordableBlanks(s,id=s.product) {
   if(s.lost||s.purchase||s.embargo===s.vendor) return 0
-  const budget=Math.floor(Math.max(0,s.money))*10000
-  return Math.min(s.available[id],storage(s).free,Math.floor(budget/blankRate(s,id)))
+  return Math.min(s.available[id],storage(s).free,blanksForBudget(s,id,s.money))
 }
 
 // The purchase window already deducted all stock and booked freight.
@@ -289,8 +291,7 @@ function replenish(s,id,missing,onHand=s.stock[id]) {
   const lot=purchaseLot(s,id,missing,onHand)
   if(lot<=0||reorderIssue(s,id)) return
   const {available,left}=reorderLimits(s)
-  const room=Math.floor(available)*10000
-  const qty=Math.min(lot,affordableBlanks(s,id),Math.floor(room/blankRate(s,id)))
+  const qty=Math.min(lot,affordableBlanks(s,id),blanksForBudget(s,id,available))
   if(qty&&orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,s.purchase.cost)
 }
 
@@ -495,17 +496,20 @@ function handleMarket(s) {
 
 // The desks must distinguish a blocked refill from one that is not due yet.
 function reorderDue(s,stock,{margin,planned}) {
+  // An empty bin for a different product is expected until the changeover approaches.
+  const due=margin!==null&&margin<=motionSeconds(1)
+  if(planned&&!stock.needed&&margin!==null) return due
   const early=planned&&stock.qty<=reorderPoint(s,stock.rate)
-  return useJit(s)||early||stock.qty<16||margin!==null&&margin<=motionSeconds(1)
+  return useJit(s)||early||stock.qty<16||due
 }
 
 // Recheck all lines on the market clock, even when a machine is still drawing blanks.
 function checkSupplies(s,reservations) {
   if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
   for(const need of purchaseNeeds(s,reservations)) {
-    const {stock,missing}=need
+    const {stock,limit}=need
     if(!reorderDue(s,stock,need)) continue
-    replenish(s,stock.id,missing,stock.qty)
+    replenish(s,stock.id,limit,stock.qty)
     if(s.purchase) break
   }
 }
