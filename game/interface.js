@@ -1391,6 +1391,9 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(registry.open||firstDesk.open||games.open||releaseDialog.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
+
+  // Arrow keys, Space and Escape belong to the native picker while it has focus.
+  if(e.target.matches('select.desk-lines')) return
   const hiring=$('#win-hire')
   if(hiring?.jobDraft&&e.key==='Escape') {
     e.preventDefault()

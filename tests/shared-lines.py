@@ -288,6 +288,36 @@ def check(engine, width, touch):
         waiting = 'Wartet auf ' + js('state.workers[0].name')
         assert waiting in page.locator('.order-routing').nth(1).inner_text()
         click('[data-deal=production]')
+        click('#win-production [data-action="floorTab:flow"]')
+        click('#win-production [data-action="floorPeriod:live"]')
+        lines = page.locator('#win-production .desk-lines')
+        refresh = lines.evaluate("""select => {
+          const win = select.closest('.window')
+          const options = [...select.options]
+          const old = win.lastText
+          select.focus()
+          state.waiting++
+          updateUI(true)
+          return [win.lastText !== old, document.activeElement === select,
+            options.every((option, i) => select.options[i] === option)]
+        }""")
+        assert refresh == [True, True, True], refresh
+        for key, code in (('ArrowDown', 'ArrowDown'), (' ', 'Space'), ('Escape', 'Escape')):
+            assert lines.evaluate("""(select, [key, code]) =>
+              select.dispatchEvent(new KeyboardEvent('keydown', {key, code, bubbles: true, cancelable: true}))
+            """, [key, code])
+        assert lines.evaluate("""select => {
+          select.blur()
+          const win = select.closest('.window')
+          const old = win.lastText
+          state.waiting--
+          updateUI(true)
+          return win.lastText !== old && select.isConnected
+        }""")
+        lines.select_option('1')
+        assert lines.input_value() == '1'
+        lines.select_option('-1')
+
         click('#win-production [data-action="floorTab:summary"]')
         cards = page.locator('#win-production .desk-card')
         assert cards.count() == 2 and cards.locator(roster).count() == 2

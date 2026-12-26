@@ -143,6 +143,9 @@ function primaryStep(content,kind) {
 function updateDialogMarkup(root,html) {
   const active=[...root.querySelectorAll(':is(button,.hover-summary,.offer-book summary,.stock-track,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
 
+  // The native line picker can stay open between pointer events and without DOM focus.
+  active.push(...root.querySelectorAll('select.desk-lines'))
+
   // Keep the live newspaper frame in place when a price, application or language changes.
   if(root.parentElement?.id==='win-paper') active.push(...root.querySelectorAll('ftd-banner'))
 
@@ -166,6 +169,8 @@ function updateDialogMarkup(root,html) {
               current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call) {
         current.replaceWith(next)
       } else {
+        // Replacing even an option can dismiss an open native picker.
+        if(current.matches('select.desk-lines')&&current.isEqualNode(next)) continue
         if(current.localName==='ftd-banner') {
           if(current.dataset.view===next.dataset.view) current.refreshLabel()
           else current.replaceWith(next)
