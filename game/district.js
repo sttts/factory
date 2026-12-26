@@ -246,7 +246,10 @@ function updateTools() {
   planBoard()
   buildInstructions()
   $('#buildActions').hidden=!building
-  $('#turnPiece').hidden=!canRotate()
+  const turn=$('#turnPiece'),target=floorPlan?.target
+  turn.hidden=!canRotate()
+  if(isWallPanel(target?.type||building)) turn.dataset.edge=worksite().rot||0
+  else delete turn.dataset.edge
   const key=floorPlan?'plan':toolView?.button.dataset.tool
   const current=toolButton(key)
   const bid=$('#auctionShortcut')

@@ -68,18 +68,65 @@ function drawFittings(s,enqueue,tier) {
     })
   }
 }
-function drawOpening(o) {
-  const {x,y,rot}=o
-  const side=rot?-1:1
+// Rotations 0 and 1 retain the original two edges for saved wall panels.
+function wallPanelBox(o) {
+  const alongY=o.rot&1,offset=o.rot&2?.8:0
+  return {x:o.x+(alongY?offset:0),y:o.y+(alongY?0:offset),w:alongY?.2:1,d:alongY?1:.2}
+}
+function wallPanelHeight(o) { return o.type==='pane'?2.1:1.88 }
+function drawWallPanel(o) {
+  const {x,y}=wallPanelBox(o),alongY=o.rot&1
+  const side=alongY?-1:1,era=machineEra(o)
+  if(o.type==='wall') return wall(x,y,1,side,wallPanelHeight(o),false,era)
   if(o.type==='pane') {
-    wall(x,y,1,side,2.1,false,machineEra(o))
-    face(x+(rot?.22:0),y+(rot?1:.22),1.9,side,()=>{
+    wall(x,y,1,side,wallPanelHeight(o),false,era)
+    face(x+(alongY?.22:0),y+(alongY?1:.22),1.9,side,()=>{
       rect(4,0,40,58,gradient(0,0,0,58,'#78bbd1','#fff6bd'),ink,3)
       for(const i of [16,30]) line([i,0,i,58],ink,2)
       for(const i of [20,39]) line([4,i,44,i],ink,2)
       rect(2,58,44,4,'#f3d9b3')
     })
-  } else passageFrame(x,y,rot,machineEra(o),true)
+  } else passageFrame(x,y,alongY,era,true)
+}
+
+// Match perpendicular endpoints on the grid, then fill the square between the two masonry faces.
+function wallCorners(parts) {
+  const vertices=new Map(),corners=new Map()
+  for(const o of parts) {
+    if(o.type!=='wall'&&o.type!=='pane') continue
+    const alongY=o.rot&1,opposite=(o.rot&2)>>1
+    const x=o.x+(alongY?opposite:0),y=o.y+(alongY?0:opposite)
+    for(let end=0;end<2;end++) {
+      const key=cell(x+(alongY?0:end),y+(alongY?end:0))
+      if(!vertices.has(key)) vertices.set(key,[[],[]])
+      vertices.get(key)[alongY].push(o)
+    }
+  }
+  for(const [across,down] of vertices.values()) {
+    for(const a of across) for(const b of down) {
+      const {x,w}=wallPanelBox(b),{y}=wallPanelBox(a)
+      const key=x+'/'+y,height=Math.min(wallPanelHeight(a),wallPanelHeight(b))
+      const corner=corners.get(key)
+      const joint={panels:[a,b],height}
+      if(corner) corner.joints.push(joint)
+      else corners.set(key,{x,y,w,joints:[joint]})
+    }
+  }
+  return [...corners.values()]
+}
+
+const wallCornerCache=new WeakMap()
+function workshopCorners(s) {
+  const cached=wallCornerCache.get(s)
+  if(cached?.revision===s.revision) return cached.corners
+  const corners=wallCorners(s.objects)
+  wallCornerCache.set(s,{revision:s.revision,corners})
+  return corners
+}
+function drawWallCorner({x,y,w,height,panels}) {
+  const era=machineEra(panels[0])
+  wall(x,y,w,1,height,false,era)
+  face(x+w,y+w,height,-1,()=>wallTexture(w*unit,height*unit,false,era))
 }
 function partName(o) {
   return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager',receiving:'Materialanlieferung'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
@@ -107,7 +154,9 @@ function blueprintPick() {
     // A proposed passage is part of the wall, not a movable item in the inventory.
     if(o.type==='door') return false
     const z=planHeight(o)
-    return Math.max(0,o.x-x,o.y-y)<=Math.min(z,o.x+(o.w||2)-x,o.y+(o.d||2)-y)
+    const panel=isWallPanel(o.type)
+    const {x:a,y:b,w=2,d=2}=panel?wallPanelBox(o):o
+    return panel&&onMap(o,x,y)||Math.max(0,a-x,b-y)<=Math.min(z,a+w-x,b+d-y)
   }
   const front=floorPlan.parts.findLast(hits)
 
@@ -156,7 +205,8 @@ function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
 }
 // Transparent cuboids keep the actual factory art visible. Only hidden rear edges are dashed.
 function wireBox(o,color,hot=false) {
-  const {x,y,w=2,d=2}=o,h=planHeight(o)
+  const {x,y,w=2,d=2}=isWallPanel(o.type)?wallPanelBox(o):o
+  const h=planHeight(o)
   const bottom=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]]
   ctx.save()
   const weight=(hot?2.45:1.15)/camera.scale
@@ -181,9 +231,7 @@ function blueprintPiece(o,hot,ghost=false) {
   else if(!hot&&overStockArea(o,stockArea(s))) ctx.globalAlpha=.16
   tile(x,y,.02,w,d,hot?'#fdcd586e':'#8afaff26',hot?'#ffdc6b':'#92eff4bb',hot?3:1)
   if(o.fixed) {
-    const side=o.rot?-1:1
-    if(outerWall(s,x,y)) drawOpening({...o,type:'pane'})
-    else wall(x,y,1,side,1.88,false)
+    drawWallPanel(outerWall(s,x,y)?{...o,type:'pane'}:o)
   } else if(o.type==='door') passageFrame(x,y,true,shopEra(s),false)
   else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
@@ -204,6 +252,11 @@ function drawBlueprint(s) {
   const {result:q,selection,target}=floorPlan
   const moving=handlePreview()
   const hover=building||moving||pointer.touch?null:blueprintPick()
+  const placing=building&&building!=='plot'&&(pointer.x>=0||floorPlan.deviceSite)
+  const preview=!project&&(moving||(placing&&(pointer.x<0?floorPlan.deviceSite:proposal())))
+  const wallPreview=preview&&!preview.issue&&preview.cells.filter(o=>isWallPanel(o.type))
+  const corners=wallPreview?.length?previewWallCorners(s,wallPreview,moving?selection:target):workshopCorners(s)
+  const previewCorners=[]
   ctx.save()
   regionTerrain()
   factoryGround(s)
@@ -253,6 +306,11 @@ function drawBlueprint(s) {
       q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
     blueprintPiece(o,hot,ghost)
   }
+  for(const {joints,...corner} of corners) {
+    const join=cornerJoint(joints)
+    if(wallPreview?.length&&join.panels.some(o=>wallPreview.includes(o))) previewCorners.push({...corner,...join})
+    else drawWallCorner({...corner,...join})
+  }
   const area=stockArea(s)
   if(selection===area||hover===area||q.moves.some(m=>m.after===area)) {
     const points=q.furnitureAccess?.[area.fixture]
@@ -277,16 +335,30 @@ function drawBlueprint(s) {
     planLabel({...o,w:o.w||1,d:o.d||1},'! '+tr(q.issue),'#a02e24',1.26)
   }
   if(project) drawProject(s)
-  else if(moving||building&&building!=='plot'&&(pointer.x>=0||floorPlan.deviceSite)) {
-    const {cells,issue}=moving||(pointer.x<0?floorPlan.deviceSite:proposal())
+  else if(preview) {
+    const {cells,issue}=preview
     for(const o of cells) {
       blueprintPiece(o,true,true)
       wireBox(o,issue?'#ef754b':'#ffea70',true)
       tile(o.x,o.y,.06,o.w||2,o.d||2,null,issue?'#f36640':'#16765b',3)
       if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
     }
+    for(const corner of previewCorners) drawWallCorner(corner)
   }
   ctx.restore()
+}
+
+function previewWallCorners(s,panels,moved) {
+  const covered=new Set(panels.map(o=>cell(o.x,o.y)))
+  const existing=s.objects.filter(o=>moved?o!==moved:!covered.has(cell(o.x,o.y)))
+  return wallCorners([...existing,...panels])
+}
+function cornerJoint(joints,time=Infinity) {
+  let match
+  for(const join of joints) {
+    if((!match||join.height>match.height)&&join.panels.every(o=>!(o.buildUntil>time))) match=join
+  }
+  return match
 }
 
 // Separate floor tape, warning lights and fitters use the normal isometric depth queue.

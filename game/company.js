@@ -589,6 +589,7 @@ function directorBadge(car,era) {
 }
 
 function count(s,type) { return s.objects.filter(o=>o.type===type).length }
+function isWallPanel(type) { return type==='wall'||type==='pane'||type==='gate' }
 function footprint(type,x,y,rotate) {
   const [,cost,w,h]=buildables[type]
   return {type,x,y,w:rotate?h:w,d:rotate?w:h,cost,rot:rotate}
@@ -615,7 +616,7 @@ function buyPlot(s,index) {
   book(s,-cost,'Grundstück','investment',plotCenter(index))
   announce(s,'Neues Grundstück. Jetzt kannst du die Halle erweitern.')
 }
-function buildingIssue(s,o,ignore) {
+function buildingIssue(s,o,ignore,replaceWall=false) {
   if(o.type==='aed'&&year(s)<aedYear) return 'Ab '+aedYear
   const [name]=buildables[o.type]
   const parking=ignore?directorParking({...s,objects:s.objects.filter(it=>it!==ignore)}):directorParking(s)
@@ -631,18 +632,20 @@ function buildingIssue(s,o,ignore) {
     if(workSpots(mapOf(s),o,reserved).length<2) return 'Zwei freie Bedienfelder nötig'
   }
   if(o.type==='door') return o.x===5&&doors.includes(o.y)&&!s.doors.has(o.y)&&!s.gaps?.includes(o.y)?'':'Nur in der Trennwand'
+  const replacingPanel=replaceWall&&isWallPanel(o.type)
   for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y;y<o.y+o.d;y++) {
     if(!owned(s,x,y)) return 'Grundstück kaufen'
     if(standingTree(s,x,y)) return 'Baum fällen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     const indoor=originalHall(s,x,y)
-    const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
+    const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y)&&
+      !(replacingPanel&&isWallPanel(it.type)))
     if(x===tributeSquare.x&&y===tributeSquare.y&&!resident.length&&visibleTribute(s)) return 'Ehrenplatz am Werkstor'
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
     if(s.presses.some(p=>p!==ignore&&x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)&&o.type!=='hall') return 'Feld belegt'
     if(o.type==='tree'&&(indoor||floor)) return 'Kein Platz im Werk.'
-    if(['wall','pane','gate'].includes(o.type)&&!indoor&&!floor) return name+' braucht Hallenboden'
+    if(isWallPanel(o.type)&&!indoor&&!floor) return name+' braucht Hallenboden'
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
     if((departments[o.type]||isFinisher(o.type)||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
@@ -654,7 +657,7 @@ function buildingIssue(s,o,ignore) {
     const driveway=s.eastGate?eastLane(x,y)||x===12&&y===-2:y>=6&&x>=-5&&x<=-3
     if(driveway&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
-    if (fixedWall(s,x,y)||(x===5&&s.doors.has(y)&&o.type!=='path')||
+    if ((!replacingPanel&&fixedWall(s,x,y))||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
     const aisle=s.eastGate?y===5||y===6:y>=1&&y<=8
     if(!ignore&&x>=4&&x<=7&&aisle&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
@@ -928,26 +931,29 @@ const strokes=['path','road','fence','duct','hall','wall']
 function layout(s,type,start,end) {
   const [x0,y0]=start,[x1,y1]=end
   const cells=[]
-  const place=(x,y,r=s.rot)=>cells.push(footprint(type,x,y,r))
+  const wall=isWallPanel(type)
+  const place=(x,y,rot=s.rot)=>cells.push(footprint(type,x,y,wall?existingWallRotation(s,x,y)??rot:rot))
   if(type==='hall') {
     for(let i=Math.min(x0,x1);i<=Math.max(x0,x1);i++) {
       for(let j=Math.min(y0,y1);j<=Math.max(y0,y1);j++) place(i,j)
     }
   } else if(!strokes.includes(type)||x0===x1&&y0===y1) place(x1,y1)
   else {
-    let x=x0,y=y0
+    let x=x0,y=y0,rot=0
     const vertical=Math.abs(y1-y0)>Math.abs(x1-x0)
+    const opposite=wall?s.rot&2:0
     while(x!==x1||y!==y1) {
       const alongY=y!==y1&&(vertical||x===x1)
-      place(x,y,+alongY)
+      rot=opposite+Number(alongY)
+      place(x,y,rot)
       if(alongY) y+=Math.sign(y1-y)
       else x+=Math.sign(x1-x)
     }
-    place(x,y,cells.at(-1).rot)
+    place(x,y,rot)
   }
   const fresh=cells.filter(o=>!strokes.includes(type)||!s.objects.some(it=>it.type===type&&it.x===o.x&&it.y===o.y))
   const cost=fresh.reduce((sum,o)=>sum+o.cost,0)
-  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':fresh.map(o=>buildingIssue(s,o)).find(Boolean)
+  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':fresh.map(o=>buildingIssue(s,o,undefined,wall)).find(Boolean)
   return {cells:fresh,cost,issue}
 }
 

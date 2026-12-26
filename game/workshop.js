@@ -36,6 +36,7 @@ function beginConstruction(type,equipment) {
   floorPlan.layer=sourceLayer(type)
   if(!inDistrictView(6,5,0)||toolView.parent?.key==='fleet') showSite(0)
   if(type==='duct') type='fan'
+  if(!isWallPanel(type)) worksite().rot&=1
   beginProject(type,equipment)
   building=type
   if(type==='buffer') rackTarget=paceSetter(state)
@@ -158,8 +159,9 @@ function safetyRail(x,y,side,era) {
 }
 
 function equipment(s,i,o) {
-    const {x,y,w,d,type}=o
+    const {type}=o,panel=isWallPanel(type)
     if (o.raised||yardSurfaces.includes(type)) return
+    const {x,y,w,d}=panel?wallPanelBox(o):o
     const u=x+w/2, v=y+d/2
     if(i>=0&&o.buildUntil>s.time&&o===s.objects[i]) {
       assemblePart(o,assemblyProgress(s,o),()=>equipment(s,-1,o))
@@ -197,8 +199,7 @@ function equipment(s,i,o) {
         chimney(u,v,0,motionTime(s),year({month:o.age??0}),i>=0&&!floorPlan&&s.fumes>0,o.rot)
         break
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
-      case 'pane': case 'gate': drawOpening(o);break
-      case 'wall': wall(x,y,1,o.rot?-1:1,1.88,false,machineEra(o));break
+      case 'wall': case 'pane': case 'gate': drawWallPanel(o);break
       case 'fence': safetyRail(x,y+railOffset(o),o.rot?-1:1,machineEra(o));break
       default:
         departmentSprite(s,o)
@@ -208,7 +209,7 @@ function equipment(s,i,o) {
     const machine=type==='press'||isFinisher(type)||departments[type]
     const cell=isFinisher(type)
     const span=cell?(w+d)*dx:machine?120:70
-    const height=cell?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
+    const height=cell||panel?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
     const name=cell?lineToolName(type,l?.product??(activeFinisher(s)===o?s.product:o.tooling)):buildables[type][0]
     const hit=hitBox('obj:'+i,u,v,-.3,span,height,name,
       l?l.state:o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))

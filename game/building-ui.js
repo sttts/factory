@@ -136,7 +136,7 @@ function drawOpenTiles(s,type) {
     for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
       if(!owned(s,x,y)) continue
       const o=footprint(type,x,y,s.rot)
-      const issue=draft?projectIssue(draft,o):buildingIssue(s,o)
+      const issue=draft?projectIssue(draft,o):buildingIssue(s,o,undefined,isWallPanel(type))
       if(!issue) tiles.push([x,y])
     }
     openTiles={state:s,key,tiles}

@@ -1340,13 +1340,15 @@ $('#revisePlan').onclick=()=>{
 function turnPiece() {
   if(!canRotate()) return
   const o=floorPlan?.selection
+  const type=floorPlan?.target?.type||o?.type||building
+  const turn=rot=>(Number(rot||0)+1)%(isWallPanel(type)?4:2)
   if(drag?.handle) {
     // Keep a drag and all its turns in a single undo step, even before leaving the first tile.
-    drag.rot=1-drag.rot
+    drag.rot=turn(drag.rot)
     drag.moved=true
     hideHint()
-  } else if(o) return queueMove(o,{x:o.x,y:o.y,rot:o.rot?0:1})
-  else worksite().rot=1-worksite().rot
+  } else if(o) return queueMove(o,{x:o.x,y:o.y,rot:turn(o.rot)})
+  else worksite().rot=turn(worksite().rot)
   placementError=''
   updateUI(true)
 }

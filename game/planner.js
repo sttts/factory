@@ -261,7 +261,7 @@ function releaseHandle(e) {
 
   // A deliberate turn can end on the starting tile. A drop over the toolbar cancels it.
   const next=preview.cells[0]
-  if(handle.x===next.x&&handle.y===next.y&&!!handle.rot===!!next.rot) return
+  if(!changedPlace(handle,next)) return
   if(document.elementFromPoint(e.clientX,e.clientY)===world) queueMove(handle,next)
 }
 
@@ -271,7 +271,8 @@ function positionHandle() {
   const hidden=!movable(o)||floorPlan.confirmExit||!!(drag?.handle&&drag.moved)
   if(moveHandle.hidden!==hidden) moveHandle.hidden=hidden
   if(hidden) return
-  const [u,v]=iso(o.x+(o.w||2)/2,o.y+(o.d||2)/2,planHeight(o)/2)
+  const {x,y,w=2,d=2}=isWallPanel(o.type)?wallPanelBox(o):o
+  const [u,v]=iso(x+w/2,y+d/2,planHeight(o)/2)
   moveHandle.classList.toggle('compact',camera.scale<.7)
   moveHandle.style.left=camera.x+u*camera.scale+'px'
   moveHandle.style.top=camera.y+v*camera.scale+'px'
@@ -310,11 +311,6 @@ function planPlacement(plan) {
   if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)},{placement:true})
   if(building==='door') return placeInDraft({kind:'door',y:x===wallX?y:-1},x,y)
   if(!plan.cells.length) {placementError=plan.issue;return}
-  if(['gate','pane','wall'].includes(building)&&plan.cells.length===1) {
-    const o=plan.cells[0]
-    const b=worksite().objects.find(b=>b.x===x&&b.y===y&&['wall','gate','pane'].includes(b.type))
-    if(b||fixedWall(worksite(),x,y)) o.rot=b?.rot??Number(y!==hallBack(worksite())&&(x===0||x===5&&y>=0))
-  }
   placeInDraft({kind:'add',cells:plan.cells},x,y)
 }
 
