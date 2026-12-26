@@ -570,7 +570,7 @@ def check(engine):
                 if key == 'order':
                     assert page.locator('#buttonHelp .race-track').is_visible()
                     assert page.locator('#dealPreview b').inner_text() == '9:00'
-                    assert page.locator('#dealPreview i svg').is_visible()
+                    assert page.locator('#dealPreview .lot-pin').is_visible()
             touch('touchEnd', [])
             assert js("!$('#dealPreview')&&!helpBubble.isConnected&&!panels.childElementCount")
 
@@ -589,7 +589,8 @@ def check(engine):
             assert js("""()=>{
                 const b=$('#dealPreview'), dates=b.querySelector('small')
                 return dates.scrollWidth<=dates.clientWidth &&
-                  b.style.getPropertyValue('--point')===$('#counter').style.getPropertyValue('--point') &&
+                  b.querySelector('.lot-bar').style.cssText===$('#counter .lot-bar').style.cssText &&
+                  b.querySelector('.lot-pin').getBoundingClientRect().width>0 &&
                   helpBubble.getBoundingClientRect().bottom<b.getBoundingClientRect().top
             }""")
             touch('touchEnd', [])

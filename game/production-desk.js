@@ -217,9 +217,9 @@ function loadSegments(from,to,units) {
 
 // Read the completed quantity at the same scale as the remaining work on this line.
 // Today's final load has half a day of drawing space, even with no later calendar day.
-function handledSpan({load,now},qty,done) {
+function handledSpan({load,now,start,resume},qty,done) {
   if(load==null||!done||done>=qty) return 0
-  return Math.max(.5,load-now)*done/(qty-done)
+  return Math.max(.5,load-Math.max(now,resume??start??now))*done/(qty-done)
 }
 
 // Include completed work and expired deadlines on the left of the shared calendar.
@@ -228,13 +228,13 @@ function loadingAxis(lots) {
   const now=lots[0].race.now
   let end=now+1,past=0
   for(const {race,entry} of lots) {
-    end=Math.max(end,race.start,race.due,race.load)
+    end=Math.max(end,race.start,race.resume??now,race.due,race.load)
     past=Math.max(past,now-(race.due??now),handledSpan(race,entry.order.qty,entry.done))
   }
   return {end,today:Math.max(30,100*past/(past+end-now))}
 }
 
-// Both the small tile and the chart reserve half a day for a load due today.
+// Keep a visible interval for a load due today.
 function loadOffset(day,now) {
   return day===now?0.5:day-now
 }
@@ -248,21 +248,24 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   const scale=(100-today)/(end-now)
   const at=d=>Math.max(0,today+scale*loadOffset(d,now))
   const span=(kind,left,right,content='')=>'<i class="race-'+kind+'" style="left:'+left+'%;width:'+Math.max(0,right-left)+'%">'+content+'</i>'
-  const width=load==null||ready===order.qty?today:scale*handledSpan(race,order.qty,ready)
-  const finished=ready?span('complete',Math.max(0,today-width),today,loadSegments(0,ready,units)):''
+  const width=load==null||ready===order.qty?today*percent/100:scale*handledSpan(race,order.qty,ready)
+  const left=Math.max(0,today-width)
+  const finished=ready?span('complete',left,today,loadSegments(0,ready,units)):''
+  const expired=due!=null&&due<now
+  const missed=expired&&ready&&load!=null?span('late-done',Math.max(left,at(due)),today):''
   const workFrom=resume??start
   const begin=workFrom>now?at(workFrom)-(workFrom===load?scale/2:0):today
   const wait=begin>today?span('wait',today,begin):''
-  let work='',buffer='',product=''
+  let work='',buffer='',pin=''
   if(load!=null) {
     // A missed deadline must not colour the wait before a machine is free as production.
     const last=at(load)
     work=span('work',begin,last,loadSegments(ready,order.qty,units))
     if(due>load) buffer=span('gap',last,at(due))
     else if(due!=null&&due<load) buffer=span('late-work',Math.max(begin,at(due)),last)
-    product='<i class="race-load" style="left:'+last+'%">'+(compact?'':sampleImage(order.product,false))+'</i>'
+    pin='<i class="race-load" style="left:'+last+'%"></i>'
   }
-  const flag=due==null?'':'<i class="race-flag" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
+  const flag=due==null?'':'<i class="race-flag'+(expired?' missed':'')+'" style="left:'+at(due)+'%">'+deliveryFlag()+'</i>'
   const description=[label,loads,tr('Heute')+' '+shipmentStamp(now)]
   if(resume>now) description.push(tr('Weiterfertigung erwartet')+' '+shipmentStamp(resume))
   else if(start>now) description.push(tr('Produktionsbeginn')+' '+shipmentStamp(start))
@@ -270,7 +273,11 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   if(due!=null) description.push(tr('Lieferfrist')+' '+shipmentStamp(due))
   return '<div class="race-track'+(compact?' compact':'')+'" role="img" aria-label="'+
     description.join(' · ')+'" data-steps="'+total+'" data-complete="'+complete+'" style="--done:'+percent+'%;--today:'+today+'%">'+
-    finished+wait+work+buffer+flag+product+'<i class="race-today"></i></div>'
+    span('rail',0,load==null?100:at(load))+finished+missed+wait+work+buffer+flag+pin+'<i class="race-today"></i></div>'
+}
+
+function lotFraction(order,done) {
+  return order.qty?Math.max(0,Math.min(1,done/order.qty)):0
 }
 
 // A stack illustrates the share already handled. Other products fan out instead of stacking like cans.
@@ -278,7 +285,7 @@ function lotProgress(o,done,packed,compact=false) {
   const steps=handlingSteps(o,done)
   const label=tr(packed?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+o.qty)
   const loads=tr(steps.units===1?'{0} Stück':'{0} Ladungen').replace('{0}',steps.complete+' / '+steps.total)
-  const percent=o.qty?Math.max(0,Math.min(100,100*done/o.qty)):0
+  const percent=100*lotFraction(o,done)
   const progress={percent,steps,label,loads}
   if(compact) return progress
 

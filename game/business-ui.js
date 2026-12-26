@@ -312,9 +312,9 @@ function lotLine(track) {
   return track==null?tr('Linie')+' · '+tr('Offen'):lineLabel(track)
 }
 
-function lotStage({entry:{stage,order,done,line,phase},race}) {
+function lotStage({entry:{stage,order,done,line,phase},race},label) {
   if(stage==='queued') return tr('Vorgemerkt')+(race.start==null?'':' · '+tr('ab {0}').replace('{0}',lotDate(race.start)))
-  const progress=tr(line?'{0} verpackt':'{0} verladen').replace('{0}',done+' / '+order.qty)
+  const progress=label||lotProgress(order,done,!!line,true).label
   if(phase) return tr(phase)+' · '+progress
   return stage==='pickup'?progress+' · '+tr('Wartet auf Abholung'):progress
 }
@@ -333,8 +333,10 @@ function marketTerms(order,price='') {
   if(order.spot&&!order.internal) return tr('Marktpreis')+price+' · '+tr('Zahlung bei Abholung.')
 }
 
-function lotTimeline(s,lot,axis,shared) {
-  const {race,product,issue,plan,entry:{order,stage}}=lot
+function lotTimeline(lot,axis,shared) {
+  const {race,product,issue,plan,entry:{order,stage,done,line}}=lot
+  const progress=lotProgress(order,done,!!line,true)
+  const loads=progress.steps.units===1?'':' · '+progress.loads
   const {due,load,gap}=race
   const name=(stage==='queued'?order.qty+' × ':'')+tr(products[product].name)
   const estimate=load==null?tr('Prognose offen'):'≈ '+lotDate(load)
@@ -343,10 +345,10 @@ function lotTimeline(s,lot,axis,shared) {
   const caution=race.risk==='tight'&&gap>0&&'Frist gefährdet'
   const warning=plan.capability===issue?caution:plan.capability||caution
   return '<section class="load-race '+lotTone(race)+'" data-stage="'+stage+'" data-lot="'+order.lotId+'">'+
-    '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot)+'</small></div>'+
+    '<div class="lot-header">'+sampleImage(product,false)+'<div><strong>'+name+'</strong><small>'+lotStage(lot,progress.label)+loads+'</small></div>'+
     '<div><strong'+(load==null?'':' class="lot-estimate"')+'>'+estimate+'</strong><b class="race-margin">'+result+'</b></div></div>'+
     (warning?'<small class="lot-assumption">⚠ '+tr(warning)+'</small>':'')+
-    (shared?'':lotDeadline(due))+orderTrack(s,lot,axis,true)+'</section>'
+    (shared?'':lotDeadline(due))+loadingTrack(order,race,progress,axis,true)+'</section>'
 }
 
 // The order hover and the accessible label describe the same reserved quantities.
@@ -432,7 +434,7 @@ function orderDiagram(s,item) {
       const due=group[0].race.due
       const shared=group.every(l=>l.race.due===due)
       return '<div class="lot-group"><div class="lot-lane">'+(track==null?'':laneBadge(track))+lotLine(track)+
-        (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(s,lot,axis,shared)).join('')+'</div>'
+        (shared?lotDeadline(due):'')+'</div>'+group.map(lot=>lotTimeline(lot,axis,shared)).join('')+'</div>'
     })
     return '<div class="lot-outlook"><div class="lot-title"><strong>'+tr('Verladeprognose')+'</strong><span>'+today+'</span></div>'+
       missing+groups.join('')+'<small class="lot-more"></small>'+lotSupplies(lots)+'</div>'
@@ -659,12 +661,13 @@ function lotDescription(lot) {
   return facts.join(' · ')
 }
 
-function lotCell({race,product,entry,track},queued) {
+function lotCell(lot,queued) {
+  const {race,product,entry,track}=lot
   const day=race.due??race.load
   const date=day==null?'—':(race.due==null?'≈':'')+lotDate(day,true)
-  const count=queued?'<sub>+'+queued+'</sub>':''
+  const count=queued?'<sub'+(queued>9?' data-wide':'')+'>+'+queued+'</sub>':''
   return '<em class="'+lotTone(race)+'" data-track="'+track+'" data-lot="'+entry.order.lotId+'">'+sampleImage(product,false)+
-    '<abbr>'+laneNumber(track)+'</abbr><time>'+date+'</time>'+count+'<u></u></em>'
+    '<abbr>'+laneNumber(track)+'</abbr><time>'+date+'</time>'+count+lotBar(lot)+'</em>'
 }
 
 function lotTileStart({entry:{order},race:{now}}) {
@@ -672,34 +675,20 @@ function lotTileStart({entry:{order},race:{now}}) {
   return Number.isFinite(started)?Math.min(now,Math.floor(started)):now
 }
 
-// Place signed deadlines on the active lots' calendar. Reserve the right edge for overruns.
-function lotTileAxis(lots) {
-  const now=lots[0].race.now
-  const deadlines=lots.flatMap(({race})=>race.due==null?[]:[race.due])
-  const first=Math.min(now,...lots.map(lotTileStart),...deadlines.map(day=>day-1))
-  const due=Math.max(...deadlines)
-  const end=deadlines.length?due+(due-first)/6:Math.max(now,...lots.map(({race})=>race.load??now))+1
-  return day=>(day-first)/(end-first)
-}
-
-function lotBar(cell,lot,axis) {
-  const {load,due}=lot.race
-  const at=day=>Math.min(1,axis(day))*100+'%'
-  if(due!=null) {
-    cell.setAttribute('data-deadline','')
-    cell.style.setProperty('--deadline',at(due))
-  }
-  if(load==null) return
-
+// Each tile row runs to the later of its own deadline and last load. Only the detailed views share a calendar.
+function lotBar(lot) {
+  const {race:{load,due,now},entry:{order,done}}=lot
   const start=lotTileStart(lot)
-  const flag=due??load
-  const estimate=axis(load)
-  cell.toggleAttribute('data-beyond',estimate>1)
-  setDealPoint(cell,estimate)
-  cell.style.setProperty('--start',at(start))
-  cell.style.setProperty('--until',at(Math.max(start,Math.min(load,flag))))
-  cell.style.setProperty('--tail-start',at(Math.min(load,flag)))
-  cell.style.setProperty('--end',at(Math.max(load,flag)))
+  const days=Math.max(1,(load??now)-start)
+  const term=due==null?days:Math.max(1,due-start)
+  const span=Math.max(days,term)
+  const target=load==null?1:days/span
+  const filled=target*lotFraction(order,done)
+  const color=load==null?' unknown':due==null?'':due<now?' missed':due<load?' late':''
+  const pin=load==null?'':'<span class="lot-pin"></span>'
+  const limit=due==null?'':' data-deadline'
+  const style='--filled:'+filled*100+'%;--target:'+target*100+'%;--deadline:'+term/span*100+'%'
+  return '<u class="lot-bar'+color+'" aria-hidden="true"'+limit+' style="'+style+'">'+pin+'</u>'
 }
 
 // Show the line's reservation count only once, including when two active lots share the ramp.
@@ -720,9 +709,6 @@ function runningCells(btn,text,{lots,running,detail,followUps},limit) {
   }).join('')
   const rest=[...queued.values()].reduce((a,b)=>a+b,0)
   setLabel(btn.querySelector('b'),!running.length?tr(detail):rest?'+'+rest:overflow?'…':'')
-  if(!running.length) return
-  const axis=lotTileAxis(running)
-  for(const [i,lot] of running.entries()) lotBar(text.children[i],lot,axis)
 }
 
 // Keep the button under the pointer. Replace the contents only when a visible value changes.
@@ -741,9 +727,13 @@ function renderOrderTile(btn,item,clock) {
     btn.toggleAttribute('data-parallel',!single)
     if(single) {
       const {race,entry,product}=running[0]
+      btn.querySelector('i').innerHTML=lotBar(running[0])
       const estimate=race.load==null?'—':'<time>≈ '+lotDate(race.load)+'</time><time>≈ '+lotDate(race.load,true)+'</time>'
       text.innerHTML='<em class="'+lotTone(race)+'">'+sampleImage(product,false)+'<span>'+entry.done+' / '+entry.order.qty+'</span>'+estimate+'</em>'
-    } else runningCells(btn,text,item,limit)
+    } else {
+      btn.querySelector('i').replaceChildren()
+      runningCells(btn,text,item,limit)
+    }
   }
   if(single) setLabel(btn.querySelector('b'),lots[0].left===0?tr('Überfällig'):clock)
   return tr('Aufträge')+' · '+tr(detail)+'\n'+btn.lotDescription
@@ -753,6 +743,7 @@ function renderDealLabel(btn,item,clock) {
   const {key,title,detail,left}=item
   if(item.lots?.length) return renderOrderTile(btn,item,clock)
   if(btn.dataset.lots) {
+    btn.querySelector('i').innerHTML=dealMarker
     delete btn.dataset.lots
     delete btn.dataset.parallel
     delete btn.querySelector('small').stamp
@@ -1414,7 +1405,7 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
     terms.lastElementChild.innerHTML=money
     terms.lastMoney=money
   }
-  dealProgress(slip,{...entry,progress:bonus?bonus.done/bonus.order.qty:done/order.qty})
+  dealProgress(slip,{...entry,progress:lotFraction(target,bonus?.done??done)})
   if(queued) {
     const grip=row.querySelector('[data-queue=move]')
     grip.hidden=state.orderQueue.length<2
