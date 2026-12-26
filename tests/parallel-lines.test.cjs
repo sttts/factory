@@ -52,7 +52,13 @@ test('two extra crews pack and ship the founding product after reload without st
       const loads=new Set()
       for(let i=0;i<1800&&(loads.size<2||s.freight?.length);i++) {
         tick(s,.2,false)
-        for(const cargo of s.freight||[]) if(cargo.product===id&&cargo.spot&&cargo.qty===24) loads.add(cargo.line)
+        for(const cargo of s.freight||[]) if(cargo.product===id&&cargo.spot&&cargo.qty===24&&!loads.has(cargo.line)) {
+          const start=s.lines.find(l=>l.id===cargo.line).started
+          if(!Number.isFinite(start)||cargo.started!==start) throw Error('production start '+id)
+          const saved=deserialize(serialize(s))
+          if(saved.freight.find(c=>c.lotId===cargo.lotId)?.started!==start) throw Error('saved start '+id)
+          loads.add(cargo.line)
+        }
       }
       if(s.lost||s.totalSales<48||!loadedMain(s)&&!s.lastBill||s.freight?.length||
         s.lines.some(l=>l.product!==id||l.crew.length!==3||l.done<24||!loads.has(l.id))) throw Error('shipping '+id)

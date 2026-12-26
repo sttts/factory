@@ -667,14 +667,39 @@ function lotCell({race,product,entry,track},queued) {
     '<abbr>'+laneNumber(track)+'</abbr><time>'+date+'</time>'+count+'<u></u></em>'
 }
 
-// The pin and both colours use the same calendar as the enlarged forecast.
-function lotBar(cell,{now,load,due},end) {
+function lotTileStart({entry:{order},race:{now}}) {
+  const started=Number.isFinite(order.started)?order.started:orderSince(order)
+  return Number.isFinite(started)?Math.min(now,Math.floor(started)):now
+}
+
+// Place signed deadlines on the active lots' calendar. Reserve the right edge for overruns.
+function lotTileAxis(lots) {
+  const now=lots[0].race.now
+  const deadlines=lots.flatMap(({race})=>race.due==null?[]:[race.due])
+  const first=Math.min(now,...lots.map(lotTileStart),...deadlines.map(day=>day-1))
+  const due=Math.max(...deadlines)
+  const end=deadlines.length?due+(due-first)/6:Math.max(now,...lots.map(({race})=>race.load??now))+1
+  return day=>(day-first)/(end-first)
+}
+
+function lotBar(cell,lot,axis) {
+  const {load,due}=lot.race
+  const at=day=>Math.min(1,axis(day))*100+'%'
+  if(due!=null) {
+    cell.setAttribute('data-deadline','')
+    cell.style.setProperty('--deadline',at(due))
+  }
   if(load==null) return
-  const at=d=>Math.max(0,loadOffset(d,now))/(end-now)
-  const stop=at(load),flag=due==null?stop:at(due)
-  setDealPoint(cell,stop)
-  cell.style.setProperty('--until',Math.min(stop,flag)*100+'%')
-  cell.style.setProperty('--end',Math.max(stop,flag)*100+'%')
+
+  const start=lotTileStart(lot)
+  const flag=due??load
+  const estimate=axis(load)
+  cell.toggleAttribute('data-beyond',estimate>1)
+  setDealPoint(cell,estimate)
+  cell.style.setProperty('--start',at(start))
+  cell.style.setProperty('--until',at(Math.max(start,Math.min(load,flag))))
+  cell.style.setProperty('--tail-start',at(Math.min(load,flag)))
+  cell.style.setProperty('--end',at(Math.max(load,flag)))
 }
 
 // Show the line's reservation count only once, including when two active lots share the ramp.
@@ -695,8 +720,9 @@ function runningCells(btn,text,{lots,running,detail,followUps},limit) {
   }).join('')
   const rest=[...queued.values()].reduce((a,b)=>a+b,0)
   setLabel(btn.querySelector('b'),!running.length?tr(detail):rest?'+'+rest:overflow?'…':'')
-  const {end}=loadingAxis(lots)
-  for(const [i,lot] of running.entries()) lotBar(text.children[i],lot.race,end)
+  if(!running.length) return
+  const axis=lotTileAxis(running)
+  for(const [i,lot] of running.entries()) lotBar(text.children[i],lot,axis)
 }
 
 // Keep the button under the pointer. Replace the contents only when a visible value changes.
@@ -705,7 +731,7 @@ function renderOrderTile(btn,item,clock) {
   const single=!item.stacked
   const limit=$('#deals').orderCapacity
   const stamp=[language,year(state),detail,limit,lots[0].race.now,followUps?.map(f=>f.track),...lots.map(l=>[l.product,l.entry.stage,l.entry.phase,l.entry.order.lotId,
-    l.entry.order.qty,l.entry.done,l.track,l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
+    l.entry.order.qty,l.entry.done,l.track,lotTileStart(l),l.race.start,l.race.load,l.race.due,l.race.risk,l.left===0,l.issue,l.plan.capability,
     l.buy,l.incoming,...l.parts.map(p=>[p.type,p.left,p.make,p.incoming,p.unloading])])].join('|')
   const text=btn.querySelector('small')
   if(text.stamp!==stamp) {

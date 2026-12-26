@@ -30,7 +30,7 @@ def prepare(page, april=False):
         s.liftSpeed=1
         for(const p of s.presses) Object.assign(p,{health:95,made:76,service:0})
         Object.assign(a,{qty:120,name:'Kaufhaus Soll & Haben',price:3.36,due:48,started:s.time-19,accepted:s.time-19,hauled:48,since:s.time-19})
-        Object.assign(l,{estimate:{income:345,cost:248},qty:60,remaining:36,rate:5.75,customer:'Pralinen Prunk',due:48,spot:false,state:'Läuft',done:24,since:s.time-7})
+        Object.assign(l,{estimate:{income:345,cost:248},qty:60,remaining:36,rate:5.75,customer:'Pralinen Prunk',due:48,spot:false,state:'Läuft',done:24,started:s.time-7,since:s.time-14})
         Object.assign(q,{qty:24,name:'Handel Klein & Menge',price:3.65,due:48,spot:false,routeLine:0,since:s.time})
         s.rates={0:[100]}
         s.floorLog={count:13,at:problemSecond(s.time),rates:{},staff:{},machines:{},buffers:{}}
@@ -368,6 +368,58 @@ def check_automatic_sales(page, press):
         assert page.locator('#win-order #orderRows article').count() == (2 if accepted else 1)
 
 
+def tile_calendar(tile):
+    return tile.locator('[data-track]').evaluate_all("""cells=>cells.map(cell=>{
+        const bar=cell.querySelector('u')
+        const at=name=>parseFloat(cell.style.getPropertyValue('--'+name))||0
+        return {start:at('start'),forecast:at('point'),due:at('deadline'),until:at('until'),
+            tail:at('tail-start'),end:at('end'),paint:getComputedStyle(bar).backgroundImage,
+            beyond:cell.hasAttribute('data-beyond'),marker:getComputedStyle(bar,'::after').clipPath,
+            cap:getComputedStyle(bar,'::before').content!=='none'}
+    })""")
+
+
+def check_tile_calendar(page, tile, photo):
+    js = page.evaluate
+    main, side = tile_calendar(tile)
+    assert main['start'] == 0 < side['start'] < side['forecast'] < main['forecast'] < main['due'], (main, side)
+    assert side['forecast'] < side['due'] == main['due'] < 100 and main['cap'] and side['cap']
+    assert abs(side['start'] - 12 / 48 * main['due']) < .01
+    for bar in (main, side):
+        assert abs(bar['forecast'] - bar['until']) < .01 and bar['until'] == bar['tail']
+        assert bar['end'] == bar['due'] and 'rgb(179, 228, 200)' in bar['paint']
+    photo('tile-buffer')
+
+    # A slower main line extends past the same deadline. Signed follow-ups do not scale these bars.
+    saved = js('serialize(state)')
+    js('state.rates[0]=[42];updateUI(true)')
+    late, steady = tile_calendar(tile)
+    assert steady == side and late['due'] == main['due'] < late['forecast'], (late, steady)
+    assert late['until'] == late['tail'] == late['due'] and abs(late['end'] - late['forecast']) < .01
+    assert abs((main['due'] - main['forecast']) - 2 * (late['forecast'] - late['due'])) < .03
+    assert 'rgb(203, 72, 40)' in late['paint'] and not late['beyond']
+    photo('tile-late')
+
+    # Very long delays use the same scale and show an arrow when they extend beyond it.
+    for rate in (20, 10):
+        js('rate=>{state.rates[0]=[rate];updateUI(true)}', rate)
+        beyond, steady = tile_calendar(tile)
+        assert beyond['beyond'] and beyond['marker'].startswith('polygon'), beyond
+        assert beyond['due'] == main['due'] and steady == side and beyond['end'] == beyond['forecast'] == 100
+    photo('tile-beyond')
+
+    # On a pickup at market price, only the forecast is marked.
+    js('state.lines[0].spot=true;updateUI(true)')
+    spot = tile_calendar(tile)[1]
+    assert not spot['cap'] and spot['forecast'] > spot['start']
+    assert spot['end'] == spot['until'] == spot['tail']
+    assert tile.locator('[data-track="1"] time').inner_text() == '≈10.11.'
+    photo('tile-spot')
+
+    js('saved=>{state=deserialize(saved);updateUI(true)}', saved)
+    assert tile_calendar(tile) == [main, side]
+
+
 def check(browser, width):
     touch = width < 500
     press = partial(activate, touch=touch)
@@ -425,12 +477,7 @@ def check(browser, width):
         assert tile.locator('[data-track] time').all_inner_texts() == ['30.11.', '30.11.']
         assert tile.locator('[data-track="0"] sub').all_inner_texts() == ['+1']
         assert not tile.locator('[data-track="1"] sub').count()
-        assert tile.evaluate("""b=>[...b.querySelectorAll('[data-track]')].every((cell,i)=>{
-            const pin=parseFloat(cell.style.getPropertyValue('--point'))
-            const bar=cell.querySelector('u')
-            return Math.abs(pin-[17,9][i]*100/29)<.01&&getComputedStyle(bar,'::after').content!=='none'&&
-                getComputedStyle(bar).backgroundImage.includes('rgb(179, 228, 200)')
-        })""")
+        check_tile_calendar(page, tile, photo)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
             [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1453, 1467, 2]]
         if not touch:
@@ -541,6 +588,9 @@ def check(browser, width):
         prepare(page, april=True)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load,l.race.gap,l.race.due])") == [
             [0, 12, 1305, 44, 1349], [1, 20, None, None, 1289]]
+        main_bar, blocked_bar = tile_calendar(tile)
+        assert 0 < blocked_bar['due'] < main_bar['forecast'] < main_bar['due']
+        assert blocked_bar['cap'] and not blocked_bar['forecast'] and blocked_bar['paint'] == 'none'
         if not touch:
             tile.hover()
             bubble = page.locator('#buttonHelp .lot-outlook')

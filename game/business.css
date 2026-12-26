@@ -229,13 +229,24 @@ footer:has(#dealPreview) { z-index:199 }
 #business [data-parallel] abbr { color:var(--ink); font-size:12px }
 #business [data-parallel] sub { font-weight:900; font-size:13px; color:var(--ink); -webkit-text-stroke:.3px }
 #business [data-parallel] [data-track] img { width:17px }
-#business [data-parallel] [data-track] u {
+#business [data-parallel] [data-track] u { background:#e7d8b8 }
+#business [data-parallel] [data-track][data-point] u {
   --tail:var(--load-buffer);
-  background:linear-gradient(to right,#076448 0 var(--until),var(--tail) 0 var(--end),#e7d8b8 0)
+  background:linear-gradient(to right,transparent 0 var(--start),#076448 0 var(--until),transparent 0),
+    linear-gradient(to right,transparent 0 var(--tail-start),var(--tail) 0 var(--end),transparent 0),#e7d8b8
 }
-#business [data-track].late u { --tail:var(--load-late) }
-#business [data-track]:not([data-point]) u { background:#e7d8b8 }
-#business [data-parallel] [data-track][data-point] u::after { left:var(--point); border:0; box-shadow:0 0 0 1px #fff6d8 }
+#business [data-parallel] [data-track].late u { --tail:var(--load-late) }
+#business [data-parallel] [data-track][data-deadline] u::before {
+  content:""; position:absolute; left:var(--deadline); top:50%; transform:translate(-50%,-50%);
+  width:3px; height:7px; border:1px solid #684b35; border-left:0; border-radius:0 1px 1px 0;
+}
+#business [data-parallel] [data-track][data-point] u::after {
+  left:clamp(1px,var(--point),100% - 1px); border:0; box-shadow:0 0 0 1px #fff6d8
+}
+#business [data-parallel] [data-track][data-beyond] u::after {
+  left:auto; right:-1px; width:5px; height:7px; transform:translateY(-50%);
+  clip-path:polygon(0 0,100% 50%,0 100%); box-shadow:none
+}
 #business :is([data-track]+[data-track],[data-material]+[data-material])::before {
   content:""; position:absolute; left:0; top:3px; bottom:10px; width:1px; background:#a0734882
 }
@@ -589,6 +600,7 @@ footer:has(#dealPreview) { z-index:199 }
   #business #deals :is([data-track],[data-material]) img { width:13px; height:13px }
   #business #deals [data-track] abbr { order:-1; width:8px; text-align:center }
   #business #deals :is([data-track] time,[data-material] data) { margin-left:auto; letter-spacing:-.4px; font-size:11px }
+  #business #deals [data-track][data-deadline] u::before { width:2px; height:5px }
   #business #deals [data-track]:has(sub) time { font-size:10px }
   #business #deals [data-track] sub { margin-left:1px; font-size:10px; letter-spacing:-.5px }
   #business #deals [data-material]:not([data-supply-tone=late],[data-supply-tone=blocked]) data { color:#12654e }
@@ -596,6 +608,7 @@ footer:has(#dealPreview) { z-index:199 }
   #business #deals :is([data-track],[data-material]:not([data-order-by])) u::after {
     width:1.5px; height:4.5px; border:0; box-shadow:0 0 0 .75px #fff6d8
   }
+  #business #deals [data-track][data-beyond] u::after { width:4px; height:6px; box-shadow:none }
   #business #deals [data-material][data-order-by] u::after {
     width:8px; height:8px; top:calc(50% - 1px); border-width:1px; background-size:1px 3px,3px 2px,auto
   }

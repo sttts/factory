@@ -878,7 +878,8 @@ function operateLines(s,dt) {
           s.freight??=[]
           s.freight.push({...modelFields(l),lotId:l.lotId,source:l.source,line:l.id,product:l.product,
             qty:l.qty,customer:l.customer||'Großhandel',price:l.rate,incompleteCost:l.incompleteCost,
-            run:packingRun(l),since:l.since,due:l.due,spot:l.spot,elapsed:0,actual:l.actual,charges:l.charges,estimate:l.estimate})
+            run:packingRun(l),started:l.started,since:l.since,due:l.due,spot:l.spot,elapsed:0,
+            actual:l.actual,charges:l.charges,estimate:l.estimate})
           for(const key of sideTerms) if(l[key]!==undefined) {
             s.freight.at(-1)[key]=l[key]
             delete l[key]
