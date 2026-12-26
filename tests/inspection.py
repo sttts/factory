@@ -219,7 +219,9 @@ def check(engine):
         worker = page.locator('#win-worker')
         assert js("hits.find(h=>h.id==='worker:0').detail.includes('Hustet')")
         assert 'Smog' in worker.inner_text()
-        click(worker, 'interview:work')
+
+        # Personal exposure belongs to the mood question. Work can instead recall a recent supply stop.
+        click(worker, 'interview:mood')
         click(worker, 'interview:idea')
         click(worker, 'overlay:Abluft')
         assert 'Dichtester Smog' in views.inner_text()

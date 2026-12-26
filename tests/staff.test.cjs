@@ -24,25 +24,40 @@ test('each person has three lines and each independent exchange has at least two
   }
 })
 
-test('the same people recognise a repair after a reload and the original witness answers direct questions',()=>{
+test('the original witness recognises the repair after reload while direct reports stay local',()=>{
   const checks=model(`
     let s=startShift()
     s.presses[0].health=80
     s.presses[1].health=20
     const a=employee(s,5),b=employee(s,6)
     const chat=recordTalk(s,a,b,12,'door')
-    const reply=askWorker(s,a,'work')
-    b.goodwill=-28
-    const shy=askWorker(s,b,'work')
+    const local=askWorker(s,a,'work')
+    const operator=employee(s,1)
+    const risk=askWorker(s,operator,'work')
+    const action=askWorker(s,operator,'idea',risk).action[1]
+    const press=action==='deskMachine:'+shiftKey(s,s.presses[1])
     s=deserialize(serialize(s))
     s.presses[1].health=98
     const other=recordTalk(s,employee(s,3),employee(s,4),12,'pack')
     const thanks=recordTalk(s,employee(s,6),employee(s,5),12,'door')
     const again=recordTalk(s,employee(s,6),employee(s,5),12,'door')
-    ;[chat.topic,reply.panel,shy.panel,other.topic!=='steadyBeat',thanks.topic,
+    ;[chat.topic,local.voice,risk.floor.id,press,other.topic!=='steadyBeat',thanks.topic,
       thanks.people[thanks.voice].serial===chat.people[chat.voice].serial,again.topic!=='steadyBeat']
   `)
-  assert.deepEqual([...checks],['press','press1','overlays',true,'steadyBeat',true,true])
+  assert.deepEqual([...checks],['press','quiet','press:1',true,true,'steadyBeat',true,true])
+})
+
+test('the press operator names the worn machine or recommends a walk when wary',()=>{
+  const answers=model(`
+    const s=startShift(),operator=employee(s,1)
+    s.presses[0].health=80
+    s.presses[1].health=30
+    const reply=askWorker(s,operator,'work')
+    operator.goodwill=-18
+    const shy=askWorker(s,operator,'work')
+    ;[reply.panel,shy.panel]
+  `)
+  assert.deepEqual([...answers],['press1','overlays'])
 })
 
 test('all production scenes are playable and observations stay tied to the current job',()=>{
