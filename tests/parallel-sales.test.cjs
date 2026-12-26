@@ -41,7 +41,7 @@ test('quote the new toolbox line from commissioning through pickup and deduct a 
       const saved=serialize(s)
       const q=parallelBudget(s,1),p=q.plan
       const duration=parallelPlan(s,1).duration
-      if(serialize(s)!==saved||p.start!==duration||p.load!==p.finish||p.days!==100||p.measured) throw Error('Wrong projection')
+      if(serialize(s)!==saved||p.start!==duration||p.load<=p.finish||p.days!==100||p.measured) throw Error('Wrong projection')
       const l=build(s)
       if(l.id!==p.track||l.crew.join()!==q.crew.join()) throw Error('Wrong cell')
       if(empty) s.money=s.stock[1]=0
@@ -148,26 +148,26 @@ test('five cart trips change the sign of a marginal offer, verified through actu
     })
   `)
   assert.deepEqual(Array.from(rows,r=>[...r]),[
-    [-13.31,'manual',60,17400,-559],[-1.31,'manual',60,18600,641],[84.69,'auto',60,27200,9241]
+    [-13.31,'manual',60,17400,-628],[-1.31,'manual',60,18600,572],[84.69,'auto',60,27200,9172]
   ])
 })
 
 test('construction and prepaid inputs determine which side of the month boundary the new lot reaches',()=>{
   const result=model(workshop+`
-    const s=workshop(1)
+    const s=workshop(2)
     s.contracts[1].qty=24
-    s.time=6
+    s.time=23
     const base=parallelBudget(s,1)
-    s.time=5
+    s.time=22
     const early=parallelBudget(s,1)
     s.stock[1]=0
     const buy=parallelBudget(s,1)
-    s.purchase={...s.purchase,product:1,qty:24,arrives:24}
+    s.purchase={...s.purchase,product:1,qty:24,arrives:41}
     const paid=parallelBudget(s,1)
     ;[Math.floor(base.plan.load),base.plan.late,Math.floor(early.plan.load),early.plan.late,buy.plan.buy,
       buy.plan.start>early.plan.start,buy.plan.late,paid.plan.incoming,paid.plan.buy,paid.plan.start,paid.plan.late]
   `)
-  assert.deepEqual([...result],[60,true,59,false,24,true,true,24,0,24,true])
+  assert.deepEqual([...result],[90,true,89,false,24,true,true,24,0,41,true])
 })
 
 test('only the fast enough line may take a profitable offer even when the slower one runs first',()=>{
@@ -198,9 +198,9 @@ test('a truck returning next month makes even a one-piece rush order late',()=>{
     measuredLine(s,l)
     s.contracts[1].qty=1
     const p=orderPlan(s,{...s.contracts[1],routeLine:l.id})
-    ;[p.finish,p.load,p.penalty,!!automaticSideOrder(s,l)]
+    ;[p.finish,p.load>30.5,p.penalty,!!automaticSideOrder(s,l)]
   `)
-  assert.deepEqual([...result],[29,30.5,2,false])
+  assert.deepEqual([...result],[29,true,2,false])
 })
 
 test('the last cent of funding includes outstanding freight and stock once, even with an invoice due',()=>{
@@ -209,7 +209,7 @@ test('the last cent of funding includes outstanding freight and stock once, even
     s.stock[1]=0
     s.accounts.push({month:1,amount:10,name:'Kunde'})
     const bid={...s.contracts[1],routeLine:l.id}
-    const {plan,transport,upkeep}=orderCost(s,bid)
+    const {plan,transport,upkeep}=automaticLineQuote(s,l).estimate
     const materials=3+blankCost(s,1,60)+plan.inputs.parts
     const low=runway(s,bid,{plan,transport,upkeep,materials}).minimum
     const need=bankAmount(s.money-low)

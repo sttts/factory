@@ -370,7 +370,7 @@ function completeShipment(s) {
 }
 function ship(s, dt) {
   const lot=dispatchLot(s)
-  if(!lot||s.strike||s.incident) return
+  if(s.strike||s.incident) return
   const exit=s.outbound
   if(exit) {
     if(!handoverReady(s,exit.delivery)) return
@@ -378,7 +378,7 @@ function ship(s, dt) {
     if(exit.remaining<=0) completeShipment(s)
     return
   }
-  if (s.waiting > 0&&canPack(s)) {
+  if (lot&&s.waiting > 0&&canPack(s)) {
     s.packing += dt*packingRate(s)
     if (s.packing >= 1) {
       s.packing -= 1
@@ -396,6 +396,8 @@ function ship(s, dt) {
   }
   if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
+  if(shipSidePallet(s,dt)) return
+  if(!lot&&!lift.progress) return
   if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + loadedMain(s) < dispatchTarget(s)) return
 
   // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
@@ -408,6 +410,7 @@ function ship(s, dt) {
     s.packed -= lift.load
   }
   if (lift.progress >= 1) {
+    if(!lot) {lift.progress=0;return}
     const rush=rushPending(s)
     const boxed=boxedGoods(lot)
     const before=loadedMain(s)
@@ -436,6 +439,36 @@ function ship(s, dt) {
       announce(s,loadingProgress(lot.product,done,lot.qty),'info','order','shipment')
     }
   }
+}
+
+// A side-line pallet travels through the same apron and forklift route as the main load.
+function shipSidePallet(s,dt) {
+  const pallet=s.sideDispatch
+  if(!pallet) return false
+  const lift=s.lift
+  if(pallet.stage==='stage'&&!lift.progress&&!s.toLift) pallet.stage='pickup'
+  if(pallet.stage!=='pickup'&&pallet.stage!=='forks') return false
+  if(pallet.stage==='forks'&&truckAge(s)<truckTurnaround) return true
+
+  const old=lift.progress,dock=lift.targetDock
+  lift.progress=advanceLift(s,motionSeconds(dt))
+  if(old<.5&&lift.progress>=.5) pallet.stage='forks'
+  if(lift.progress<1) return true
+
+  const lot=dispatchPalletLot(s)
+  const n=Math.min(truckCapacity-loadingList(s).n,pallet.n)
+  lift.progress=0
+  if(lot) {
+    lot.truckReady+=n
+    pallet.n-=n
+    if(pallet.n) {
+      lift.progress=old
+      lift.targetDock=dock
+    }
+  }
+  if(!lift.progress) delete s.sideDispatch
+  collectGoods(s)
+  return true
 }
 
 function updateSpeed(s) {

@@ -654,6 +654,9 @@ function pallet(x,y,z,n,id,last=false,modelKey) {
 
 function waitingPallet(s,offset=0) {
   const {x,y,w,d}=palletStand
+  const side=sidePalletAtStand(s),dispatch=side&&dispatchPalletLot(s)
+  if(dispatch&&(!s.lift.progress||s.sideDispatch.stage==='pickup'))
+    return pallet(x-w,y-d-offset,.34,side,dispatch.product,finalLiftPallet(s,dispatch,side),dispatch.modelKey)
   const n=s.atLift||0,lot=dispatchLot(s)||s
   pallet(x-w,y-d-offset,.34,Math.min(n,12),lot.product,isFinalPallet(s,n+s.lift.load)&&n<=12,lot.modelKey)
 }
@@ -671,8 +674,9 @@ function loadingCart(s,lift,run) {
   }
   for(const u of [.04,.68]) block(x+u,y+.76,.24,.1,.06,.09,red)
   const n=s.atLift||0,lot=dispatchLot(s)||s
-  const feed=s.lift.load?liftPace(Math.max(0,Math.min(1,(s.lift.progress-.59)/.08)),.2):1
+  const feed=lift.loaded?liftPace(Math.max(0,Math.min(1,(s.lift.progress-.59)/.08)),.2):1
   if(n>12&&feed===1&&run) pallet(x,y-run,.34,Math.min(n-12,12),lot.product,isFinalPallet(s,n+s.lift.load)&&n<=24,lot.modelKey)
   if((run||feed===1)&&(!lift.inserting||lift.loaded)) waitingPallet(s,run*(1-feed))
-  hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',n+' Stück bereit · '+(s.toLift||0)+' unterwegs')
+  const carried=s.sideDispatch?.stage==='carry'?s.sideDispatch.n:s.toLift||0
+  hitBox('order',x+.37,y+.37,-.22,68,84,'Übergabe an den Stapler',(n+sidePalletAtStand(s))+' Stück bereit · '+carried+' unterwegs')
 }

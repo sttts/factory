@@ -31,6 +31,35 @@ const workshop=`
   const reload=()=>{s=deserialize(serialize(s))}
 `
 
+test('a toolbox pallet leaves its table by hand and reaches the lorry by forklift across reloads',()=>{
+  model(workshop+`
+    start(24)
+    const id=line().lotId
+    const lot=()=>sideDispatchLots(s).find(l=>l.lotId===id)
+    function until(check) {
+      for(let i=0;i<18000&&!check();i++) tick(s,step/secondsPerDay,false)
+      if(!check()) throw Error('Toolbox dispatch stalled at '+s.time)
+    }
+
+    until(()=>sideTableStock(s,lot())>=3)
+    if(loadingList(s).rows.some(r=>r.lot.lotId===id)) throw Error('Boxes on the table already counted for the lorry')
+    until(()=>s.sideDispatch?.lotId===id&&s.sideDispatch.stage==='carry'&&employee(s,6)?.agent?.cargo==='goods')
+    const n=s.sideDispatch.n
+    if(sideTableStock(s,lot())+n!==lot().qty-lot().remaining||liftCargo(s)&&liftCargoLot(s)===lot())
+      throw Error('The dispatcher took the wrong pallet')
+    reload()
+    until(()=>s.sideDispatch?.lotId===id&&s.sideDispatch.stage==='forks')
+    if(liftCargo(s)!==n||liftCargoLot(s)!==lot()||!liftPosition(s).loaded||lot().truckReady)
+      throw Error('The forklift did not collect the dispatcher’s pallet')
+    reload()
+    until(()=>lot().truckReady===n)
+    if(!loadingList(s).rows.some(r=>r.lot.lotId===id&&r.now===n)) throw Error('The pallet did not reach the lorry')
+    until(()=>s.settlements.rows.some(r=>r.lotId===id))
+    const paid=s.settlements.rows.filter(r=>r.lotId===id)
+    if(paid.length!==1||paid[0].qty!==24||s.sideDispatch?.lotId===id) throw Error('Duplicate or missing shipment')
+  `)
+})
+
 test('one truck replenishes both steel and frames while the old side lot is still running',()=>{
   const results=model(workshop+`
     start(36)
@@ -142,13 +171,13 @@ test('automatic quotes allow the stock, packing and pickup time for both side lo
             throw Error('A packing burst hid the next lot’s first stock trip')
         }
       }
-      offer.due=due+1
+      offer.due=due+3
       handleMarket(s)
       const next=s.orderQueue.find(o=>o.routeLine===1)
       if(!next||line().lotId!==first) throw Error('Rejected a feasible successor with more time')
       s.autoOrder=false
       reload()
-      while(s.time<(due+2)*MONTH&&!s.settlements.rows.some(r=>r.lotId===next.lotId)) tick(s,step/secondsPerDay,true)
+      while(s.time<(offer.due+2)*MONTH&&!s.settlements.rows.some(r=>r.lotId===next.lotId)) tick(s,step/secondsPerDay,true)
       const paid=s.settlements.rows.find(r=>r.lotId===next.lotId)
       if(!paid||paid.penalty) throw Error('The promised successor missed its deadline')
     }
@@ -308,7 +337,7 @@ test('paper left on a line covers its next books after local rolls or kits repla
     }
     results
   `)
-  for(const row of results) assert.deepEqual([...row],[0,0,12,3,0,0,2.4,0,8018.72])
+  for(const row of results) assert.deepEqual([...row],[0,0,12,3,0,0,2.4,0,7988.22])
 })
 
 test('only unused paper rolls over, and the next books can claim it only once',()=>{

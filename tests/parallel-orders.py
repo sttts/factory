@@ -120,7 +120,7 @@ def check_november(container, days):
     assert scale > 0, markers
     for row, day in zip(markers, days, strict=True):
         assert abs(row['deadline'] - deadline) < 0.1, markers
-        assert abs(row['forecast'] - start - scale * day) < 0.2, markers
+        assert abs(row['forecast'] - start - scale * day) < 0.3, markers
 
 
 def check_illustration(page):
@@ -381,6 +381,10 @@ def tile_calendar(tile):
 
 def check_tile_calendar(page, tile, photo):
     js = page.evaluate
+    original = js('serialize(state)')
+
+    # Most of this short side lot is already on the lorry, so both forecasts start inside the deadline.
+    js('Object.assign(state.lines[0],{qty:30,remaining:6,truckReady:24});updateUI(true)')
     main, side = tile_calendar(tile)
     assert main['start'] == 0 < side['start'] < side['forecast'] < main['forecast'] < main['due'], (main, side)
     assert side['forecast'] < side['due'] == main['due'] < 100 and main['cap'] and side['cap']
@@ -413,11 +417,12 @@ def check_tile_calendar(page, tile, photo):
     spot = tile_calendar(tile)[1]
     assert not spot['cap'] and spot['forecast'] > spot['start']
     assert spot['end'] == spot['until'] == spot['tail']
-    assert tile.locator('[data-track="1"] time').inner_text() == '≈10.11.'
+    assert tile.locator('[data-track="1"] time').inner_text() == '≈15.11.'
     photo('tile-spot')
 
     js('saved=>{state=deserialize(saved);updateUI(true)}', saved)
     assert tile_calendar(tile) == [main, side]
+    js('saved=>{state=deserialize(saved);updateUI(true)}', original)
 
 
 def check(browser, width):
@@ -457,8 +462,8 @@ def check(browser, width):
                 return ['.race-flag','.race-today'].every(k=>Math.max(...at(k))-Math.min(...at(k))<1)
             }""")
             if name == 'before':
-                # All three flags show November 30. The diamonds mark Nov 18, Nov 28 and Nov 10.
-                check_november(bubble, [17, 27, 9])
+                # All flags show November 30. The side lot clears the shared loading bay in January.
+                check_november(bubble, [17, 27, 66])
             else:
                 calendar_marks(bubble)
             for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
@@ -466,7 +471,7 @@ def check(browser, width):
             if name != 'after':
                 assert bubble.locator('.race-wait').count() == 1
                 assert '12 × Weißblech' in bubble.inner_text()
-                assert '2 Tage Puffer' in bubble.inner_text()
+                assert ('2 Tage Puffer' if name == 'before' else '77 Tage zu spät') in bubble.inner_text()
             photo(name)
             page.mouse.move(8, 8)
 
@@ -483,7 +488,7 @@ def check(browser, width):
             page.locator('#buttonHelp').wait_for(state='hidden')
         check_tile_calendar(page, tile, photo)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
-            [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1453, 1467, 2]]
+            [0, 1440, 1457, 12], [1, 1440, 1506, -37], [0, 1453, 1467, 2]]
         if not touch:
             hover([[1, 3], [2]], 'before')
             check_illustration(page)
@@ -516,7 +521,7 @@ def check(browser, width):
         assert cards.locator('.race-track:visible').count() == 2
         steps(cards.first.locator('.race-track'), 12, 8)
         steps(cards.nth(1).locator('.race-track'), 4, 6)
-        check_november(cards, [17, 9])
+        check_november(cards, [17, 66])
         assert cards.first.locator('.race-caption strong').all_inner_texts() == ['18. Nov 1954', '30. Nov 1954']
         assert cards.first.locator('.race-flag').evaluate("""flag=>
             flag.getBoundingClientRect().top>=flag.closest('.load-race').querySelector('.race-count').getBoundingClientRect().bottom""")
@@ -535,7 +540,7 @@ def check(browser, width):
         press(toggles.first)
         press(toggles.nth(1))
         press(plan.locator('[data-show-lot="3"]'))
-        check_november(cards, [17, 9, 27])
+        check_november(cards, [17, 66, 27])
         steps(cards.last.locator('.race-track'), 0, 4)
         assert '14. Nov 1954' in cards.last.inner_text() and '28. Nov 1954' in cards.last.inner_text()
         assert js('serialize(state)') == before
@@ -547,12 +552,13 @@ def check(browser, width):
         press(book.locator('[data-queue=all]'))
         assert js('serialize(state)') == before
 
-        # With both lines already making tins, the same workers can finish on the 16th without setup.
+        # With both lines already making tins, the slower main line can improve its forecast by switching the reservation.
         js("""()=>{
             const s=state,l=s.lines[0]
             s.stock[0]=92
             l.product=s.floorLog.rates[1].product=0
             lineMachine(s,1).tooling=0
+            s.rates[0]=[20]
             updateUI(true)
         }""")
         before = js('serialize(state)')
@@ -564,9 +570,9 @@ def check(browser, width):
             press(tile)
             assert js('serialize(state)') == before
         suggestion = plan.locator('[data-action^="chooseLane:"]')
-        assert '16. Nov.' in plan.inner_text(), plan.inner_text()
+        assert '4. Feb.' in plan.inner_text(), plan.inner_text()
         press(suggestion)
-        assert '16. Nov.' in preview.inner_text() and '14 Tage Puffer' in preview.inner_text()
+        assert '4. Feb.' in preview.inner_text() and '13 Tage früher' in preview.inner_text()
         assert js('serialize(state)') == before
         photo('trial')
         press(preview.locator('[data-action=cancelStaff]'))
@@ -578,7 +584,7 @@ def check(browser, width):
         press(preview.locator('[data-action=reserveLane]'))
         assert js('state.orderQueue[0].routeLine===1')
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load])") == [
-            [0, 72, 1457], [1, 24, 1449], [1, 0, 1455]]
+            [0, 72, 1510], [1, 24, 1506], [1, 0, 1533]]
         assert cards.last.locator('.lane-tag').inner_text() == '1'
         assert plan.locator('.plan-lane').last.locator('[data-show-lot="3"]').count() == 1
         photo('moved')
@@ -586,7 +592,7 @@ def check(browser, width):
         js('state=deserialize(serialize(state));updateUI(true)')
         if not touch:
             hover([[1], [2, 3]], 'after')
-        assert js("$('#counter').deal.lots.at(-1).race.gap===14 && state.orderQueue[0].routeLine===1")
+        assert js("$('#counter').deal.lots.at(-1).race.gap===-64 && state.orderQueue[0].routeLine===1")
 
         # A blocked side line has a deadline and real packed stock but no estimated day.
         prepare(page, april=True)

@@ -390,11 +390,11 @@ function stagedTimes(s,start,packed,travel) {
 
 // Only cargo already at the bay at the pickup midpoint can ride the same forklift trip.
 function rampTime(s,start,staged) {
-  const trip=9/(s.liftSpeed||1)/secondsPerDay
+  const trip=liftTravelDays(s)
   const gate=s.time+Math.max(0,5-truckAge(s))/secondsPerDay
   let progress=s.lift.progress
   let free=start
-  if(s.lift.load) {
+  if(s.lift.load||s.sideDispatch?.stage==='pickup'||s.sideDispatch?.stage==='forks') {
     free=Math.max(gate,start)+(1-progress)*trip
     progress=0
   }
@@ -576,6 +576,8 @@ function scheduleLot(s,o,slot) {
   }
   let handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
     smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
+  const sideDelivery=side&&boxedGoods(o)?sideDispatchTiming(s,side,o.qty,{safe:slot.safePickup}):null
+  if(sideDelivery?.issue) issue||=sideDelivery.issue
 
   const repeat=slot.safePickup&&side&&(side.remaining||side.done)
   if(repeat) {
@@ -613,7 +615,8 @@ function scheduleLot(s,o,slot) {
   const gate=side?sideGateReady(s,o):finalPallet?s.time+(5-truckAge(s))/secondsPerDay:s.time
   // The shared lorry may have left with another load just before this lot clears packing.
   const gateWait=repeat&&boxedGoods(o)?truckTurnaround/secondsPerDay:0
-  const ramp=Math.max(finish+gateWait,gate)
+  const dispatchLead=sideDelivery?.days&&slot.safePickup?Math.min(o.qty,palletUnits)*MONTH/pace.rate:0
+  const ramp=Math.max(finish+gateWait+(sideDelivery?.tail||0),gate,start+dispatchLead+(sideDelivery?.days||0))
   const load=ramp+dispatchTime+(exit?0:pace.load)*(finalPallet?1-s.lift.progress:1)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.

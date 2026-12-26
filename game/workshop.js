@@ -189,7 +189,11 @@ function equipment(s,i,o) {
           if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
-        if(l?.remaining&&l.done) at(u+.33,v,.88,()=>printedCarton(l.product,l.done,false,0,null,l.modelKey))
+        if(l) {
+          const lot=l.remaining?l:s.freight?.find(o=>o.line===l.id)
+          const ready=lot&&sideTableStock(s,lot)
+          if(ready) at(u+.33,v,.88,()=>printedCarton(lot.product,ready,false,0,null,lot.modelKey))
+        }
         break
       case 'kit': case 'aed': case 'extinguisher':
         at(u,v,0,()=>drawSafetyGear(type,o.rot))

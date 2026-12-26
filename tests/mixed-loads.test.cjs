@@ -79,6 +79,7 @@ test('a split pallet waits for the replacement truck, a completed order leaves w
   const result=model(workshop+`
     s.delivered=31
     s.lines[0].remaining=36
+    s.lines[0].truckReady=12
     s.job.spot=true
     s.liftSpeed=1
     const before=s.money
@@ -95,6 +96,7 @@ test('a split pallet waits for the replacement truck, a completed order leaves w
     s.time+=1/secondsPerDay
     ship(s,step/secondsPerDay)
     s.lines[0].remaining-=6
+    s.lines[0].truckReady+=6
     pallet(12)
     pallet(5)
     const second=s.shipment
