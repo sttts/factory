@@ -100,7 +100,7 @@ main { --zoom-gain:0px }
   #calendar { padding-inline:0 }
   #date { font-size:11px }
   .balance,.cashflow { padding-inline:1px }
-  .cashflow.long { gap:0 }
+  .cashflow.long { gap:0; font-family:Arial,sans-serif; font-size:10px; line-height:1.2; letter-spacing:-.03em }
   header > .reading-keys { --goal-width:inherit; grid-column:span 2 }
   header > .speeds,header > #calendar,header > #account { grid-column:auto }
   header button:has(>canvas) canvas,#desk-production svg { width:min(100%,33px) }
