@@ -319,7 +319,7 @@ function orderForecastNote(s,{entry,track,supply}) {
     const days=Math.floor(log.points.length/secondsPerDay)
     if(days) {
       const packed=log.points.slice(-motionSeconds(days)).reduce((sum,n)=>sum+n,0)
-      const label=days===1?'Zuletzt verpackt · {0} Stück in einem Tag':'Zuletzt verpackt · {0} Stück in {1} Tagen'
+      const label=days===1?'Zuletzt {0} Stück in einem Tag verpackt':'Zuletzt {0} Stück in {1} Tagen verpackt'
       parts.push('<small>'+tr(label).replace('{0}',packed).replace('{1}',days)+'</small>')
     }
   }

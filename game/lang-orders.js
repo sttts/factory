@@ -146,8 +146,8 @@ Weiterfertigung erwartet|Production expected to resume|Reprise de la production 
 Bitte nachbestellen.|Reorder needed.|Réapprovisionnement nécessaire.|Occorre riordinare.|Hay que reponer existencias.|再発注が必要です。|需要补货。
 Lkw erwartet am {0}|Truck expected {0}|Camion attendu le {0}|Camion previsto il {0}|Llegada del camión prevista el {0}|トラック到着予定は{0}|货车预计{0}到达
 Ankunft erwartet am {0}|Arrival expected {0}|Arrivée prévue le {0}|Arrivo previsto il {0}|Llegada prevista el {0}|到着予定は{0}|预计{0}到达
-Zuletzt verpackt · {0} Stück in {1} Tagen|Recently packed · {0} units in {1} days|Emballage récent · {0} unités en {1} jours|Imballaggio recente · {0} pezzi in {1} giorni|Embalaje reciente · {0} unidades en {1} días|直近{1}日間の梱包数 · {0}個|最近{1}天已包装{0}件
-Zuletzt verpackt · {0} Stück in einem Tag|Recently packed · {0} units in one day|Emballage récent · {0} unités en un jour|Imballaggio recente · {0} pezzi in un giorno|Embalaje reciente · {0} unidades en un día|直近1日間の梱包数 · {0}個|最近1天已包装{0}件
+Zuletzt {0} Stück in {1} Tagen verpackt|Packed {0} units in the last {1} days|{0} unités emballées ces {1} derniers jours|{0} pezzi imballati negli ultimi {1} giorni|{0} unidades embaladas en los últimos {1} días|直近{1}日間に{0}個を梱包|最近{1}天已包装{0}件
+Zuletzt {0} Stück in einem Tag verpackt|Packed {0} units in the last day|{0} unités emballées sur la dernière journée|{0} pezzi imballati nell’ultima giornata|{0} unidades embaladas en el último día|直近1日間に{0}個を梱包|最近1天已包装{0}件
 Theoretischer Takt|Design rate|Cadence théorique|Ritmo teorico|Ritmo teórico|理論生産量|理论产速
 Gemessener Takt|Measured rate|Cadence mesurée|Ritmo rilevato|Ritmo medido|実測生産量|实测产速
 `)
