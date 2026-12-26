@@ -577,10 +577,16 @@ function scheduleLot(s,o,slot) {
   let handover=side?lineSupplyDays(s,side,pace,inputs.raw,id):
     smallBatchDelay(s,o,line,slot,pace,prefetch||slot.timelySupply?0:buy,blanks)
 
-  // A measured run includes routine refills. A successor with an empty feeder still needs its first trip.
-  if(side&&pace.measured&&(side.remaining||side.done)&&inputs.raw&&!supply.staged) {
-    const trip=lineRefillTrip(s,side,nextLineCrew(s,side,id))
-    if(Number.isFinite(trip)) handover+=trip
+  const repeat=side&&(side.remaining||side.done)
+  if(repeat) {
+    // The final cart and packing cycle still follow the last piece out of the machine.
+    handover+=sidePackingTail(s,side,id,true)
+
+    // A measured run includes routine refills. An empty feeder still needs its first trip.
+    if(pace.measured&&inputs.raw&&!supply.staged) {
+      const trip=lineRefillTrip(s,side,nextLineCrew(s,side,id))
+      if(Number.isFinite(trip)) handover+=trip
+    }
   }
 
   // The feeder can run during the previous dispatch, up to the physical output buffer.
@@ -605,7 +611,9 @@ function scheduleLot(s,o,slot) {
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
   const gate=side?sideGateReady(s,o):finalPallet?s.time+(5-truckAge(s))/secondsPerDay:s.time
-  const ramp=Math.max(finish,gate)
+  // The shared lorry may have left with another load just before this lot clears packing.
+  const gateWait=repeat&&boxedGoods(o)?truckTurnaround/secondsPerDay:0
+  const ramp=Math.max(finish+gateWait,gate)
   const load=ramp+dispatchTime+(exit?0:pace.load)*(finalPallet?1-s.lift.progress:1)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.

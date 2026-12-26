@@ -76,7 +76,7 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   // A nominal cycle lacks the remaining stock trips and the last delivery to the packer.
   if(!measuredOnly&&!pace.measured) {
     const raw=Math.max(0,(supply?.raw||0)-readyQty(inputLoad(s,line.id,'blank')))
-    finish+=lineSupplyDays(s,line,pace,raw,line.product)+lastSideCartTrip(s,line)
+    finish+=lineSupplyDays(s,line,pace,raw,line.product)+sidePackingTail(s,line,line.product,line.remaining>line.packed)
   }
   const load=Math.max(sideGateReady(s,line),finish)+pace.load
   return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}

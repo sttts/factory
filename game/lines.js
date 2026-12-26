@@ -612,12 +612,17 @@ function lineSupplyDays(s,l,pace,raw,id) {
   return trips*trip-Math.min(spare,overlap)
 }
 
-function lastSideCartTrip(s,l) {
-  if(l.remaining<=l.packed||!l.points?.[2]||!l.points[3]) return 0
-  const w=lineDrivers(s,l.id,l.product)[0]
-  if(!w) return 0
-  const trip=coverWalk(mapOf(s),l.points[2],l.points[3],walkingPace(w))
-  return Number.isFinite(trip)?trip:0
+function sidePackingTail(s,l,id,needsCart) {
+  const [,pack,transport]=nextLineCrew(s,l,id)
+  const driver=s.workers.find(w=>w.serial===transport),packer=s.workers.find(w=>w.serial===pack)
+  const packing=packer?1/linePackingRate(s,packer,lineBench(s,l.id)):0
+  let trip=0
+  if(needsCart&&driver&&l.points?.[2]&&l.points[3]) {
+    // When the final goods are ready, the cart may still be returning from its previous load.
+    const m=mapOf(s),speed=walkingPace(driver),pickup=l.points[2],drop=l.points[3]
+    trip=coverWalk(m,drop,pickup,speed)+coverWalk(m,pickup,drop,speed)
+  }
+  return (Number.isFinite(trip)?trip:0)+(Number.isFinite(packing)?packing:0)
 }
 
 // Compare each receiving line with the same units as the order forecast. Use measured rates when available.

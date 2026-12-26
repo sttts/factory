@@ -36,6 +36,7 @@ function handlingSteps(order,done) {
 }
 function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
 function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
+const truckTurnaround=5
 function boxedGoods(o) {
   const route=o&&!o.internal&&productionRecipe(o.product)
   return route?.delivery==='truck'&&route.family!=='vehicle'
@@ -59,16 +60,16 @@ function pickupWait(s,cargo) {
     if(lot===cargo) break
   }
   if(cargo.hauled===undefined) return side
-  return Math.max(0,5-truckAge(s))+5*Math.floor((units-1)/truckCapacity)
+  return Math.max(0,truckTurnaround-truckAge(s))+truckTurnaround*Math.floor((units-1)/truckCapacity)
 }
 
 // Packaging can overlap the earlier trips, but the last pickup still needs a free gate.
 function sideGateReady(s,lot) {
   const shared=boxedGoods(lot)
   const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckCapacity):0
-  let gate=shared?Math.max(0,5-truckAge(s))+5*(trips-1):0
+  let gate=shared?Math.max(0,truckTurnaround-truckAge(s))+truckTurnaround*(trips-1):0
   for(const cargo of s.freight||[]) {
-    if(shared===(cargo.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,cargo)+(shared?5:0))
+    if(shared===(cargo.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,cargo)+(shared?truckTurnaround:0))
   }
   return s.time+gate/secondsPerDay
 }
@@ -114,7 +115,7 @@ function departLoaded(s,load) {
 function collectGoods(s) {
   const lot=dispatchLot(s)
   if(!s.lines.length&&!s.freight?.length&&(!lot||loadedMain(s)-hauled(lot)<truckCapacity)) return
-  if(s.incident||s.strike||s.outbound||truckAge(s)<5) return
+  if(s.incident||s.strike||s.outbound||truckAge(s)<truckTurnaround) return
   const load=loadingList(s)
   if(load.n===truckCapacity||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
 }

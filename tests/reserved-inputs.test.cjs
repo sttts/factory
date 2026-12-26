@@ -116,36 +116,42 @@ test('a manually reserved lot on line 1 leaves the main line free to reserve its
   `)
 })
 
-test('the predecessor’s unmeasured stock and packing trips can rule out a tight deadline',()=>{
+test('automatic quotes allow the stock, packing and pickup time for both side lots',()=>{
   model(workshop+`
-    start(24)
-    s.stock[1]=48
-    storeSupply(s,'join',24)
-    s.autoOrder=true
-    const offer=s.contracts[1]
-    Object.assign(offer,{qty:24,price:8,due:2})
-    const first=line().lotId
-    const quote=automaticLineQuote(s,line())
-    if(!followUpDue(s,line())||quote.issue!=='Liefertermin gefährdet') throw Error('Impossible quote accepted')
-    handleMarket(s)
-    if(s.orderQueue.some(o=>o.routeLine===1)) throw Error('Promised an impossible pickup')
-    const trial=deserialize(serialize(s))
-    while(trial.time<59) {
-      // Hold the original quote through the next market refresh.
-      Object.assign(trial.contracts[1],offer)
-      tick(trial,step/secondsPerDay,true)
-      if(trial.orderQueue.some(o=>o.routeLine===1)||trial.lines[0].remaining&&trial.lines[0].lotId!==first)
-        throw Error('A packing burst hid the next lot’s first stock trip')
+    const saved=serialize(s)
+    for(const [qty,nextQty,due] of [[4,36,2],[18,60,4],[24,24,2],[24,36,3]]) {
+      s=deserialize(saved)
+      start(qty)
+      s.stock[1]=qty+nextQty
+      storeSupply(s,'join',nextQty)
+      s.autoOrder=true
+      const offer=s.contracts[1]
+      Object.assign(offer,{qty:nextQty,price:8,due})
+      const first=line().lotId
+      const quote=automaticLineQuote(s,line())
+      if(!followUpDue(s,line())||quote.issue!=='Liefertermin gefährdet') throw Error('Impossible quote accepted')
+      handleMarket(s)
+      if(s.orderQueue.some(o=>o.routeLine===1)) throw Error('Promised an impossible pickup')
+      if(qty===24) {
+        const trial=deserialize(serialize(s))
+        while(trial.time<59) {
+          // Hold the original quote through the next market refresh and the first pickup.
+          Object.assign(trial.contracts[1],offer)
+          tick(trial,step/secondsPerDay,true)
+          if(trial.orderQueue.some(o=>o.routeLine===1)||trial.lines[0].remaining&&trial.lines[0].lotId!==first)
+            throw Error('A packing burst hid the next lot’s first stock trip')
+        }
+      }
+      offer.due=due+1
+      handleMarket(s)
+      const next=s.orderQueue.find(o=>o.routeLine===1)
+      if(!next||line().lotId!==first) throw Error('Rejected a feasible successor with more time')
+      s.autoOrder=false
+      reload()
+      while(s.time<(due+2)*MONTH&&!s.settlements.rows.some(r=>r.lotId===next.lotId)) tick(s,step/secondsPerDay,true)
+      const paid=s.settlements.rows.find(r=>r.lotId===next.lotId)
+      if(!paid||paid.penalty) throw Error('The promised successor missed its deadline')
     }
-    offer.due=3
-    handleMarket(s)
-    const next=s.orderQueue.find(o=>o.routeLine===1)
-    if(!next||line().lotId!==first) throw Error('Rejected a feasible successor')
-    s.autoOrder=false
-    reload()
-    while(s.time<120&&!s.settlements.rows.some(r=>r.lotId===next.lotId)) tick(s,step/secondsPerDay,true)
-    const paid=s.settlements.rows.find(r=>r.lotId===next.lotId)
-    if(!paid||paid.penalty) throw Error('The promised successor missed its deadline')
   `)
 })
 
