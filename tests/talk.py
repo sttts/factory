@@ -247,7 +247,8 @@ def check_floor_talk(page, touch):
     def position():
         return win.evaluate("el=>[el.offsetLeft,el.offsetTop,el.querySelector('.content').scrollTop]")
 
-    page.set_viewport_size({'width': 390 if touch else 1280, 'height': 844})
+    # Keep an actual scroll range after the file closes, even when WebKit expands the restored window.
+    page.set_viewport_size({'width': 390 if touch else 1280, 'height': 670 if touch else 844})
     js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren()
           for(let i=0;i<60*11;i++) tick(state)
           focusMap(0,175,1.35,false);render(state);updateUI(true)""")
@@ -285,7 +286,9 @@ def check_floor_talk(page, touch):
         activate(file.locator('[data-action=cancelRaise]'))
         activate(file.locator('[data-action=close]'))
         assert not file.count() and original.evaluate("el=>el===panels.lastElementChild")
-        assert position() == origin
+        # A toast can expire while the file is open and give the conversation more visible height.
+        max_scroll = win.locator('.content').evaluate('el=>el.scrollHeight-el.clientHeight')
+        assert position() == [*origin[:2], min(origin[2], max_scroll)]
         assert title.inner_text() == 'Gespräch' and win.locator('.worker-answer').inner_text() == answer
         assert js('serialize(state)') == before
 
@@ -313,6 +316,32 @@ def check_floor_talk(page, touch):
     assert machine.locator('.station-person').is_visible()
     activate(machine.locator('[data-action="stationAssign:0"]'))
     assert file.locator('.title span').first.inner_text() == 'Personalakte' and file.locator('[data-action^="assign:"]').first.is_visible()
+
+
+def check_worker_recall(page, touch):
+    js = page.evaluate
+    activate = lambda locator: locator.tap() if touch else locator.click()
+    js("""setSpeed(0);setHints('off');state=startShift(state.identity,1,22);arrangeWorkshop(state,2)
+          for(let i=0;i<60*109;i++)tick(state,step/secondsPerDay)
+          state=deserialize(serialize(state));panels.replaceChildren();personIndex=3;openPanel('worker');updateUI(true)""")
+    worker = page.locator('#win-worker')
+    activate(worker.locator('[data-action="interview:work"]'))
+    activate(worker.locator('[data-action="interview:idea"]'))
+    link = worker.locator('[data-action="deskCause:0/cart/quarter/busy/1"]')
+    link.wait_for()
+    activate(link)
+    report = page.locator('#win-constraints')
+    assert report.locator('.review-title b').inner_text() == 'Teilewagen'
+    activate(report.locator('[data-action="close"]'))
+    link.wait_for()
+
+    # Expire the evidence before the next refresh, then activate the still-rendered link.
+    js("""()=>{state.time+=workerReviewDays;
+          document.querySelector('#win-worker [data-action^="deskCause:"]').click()}""")
+    assert not report.count()
+    assert worker.is_visible() and not link.count() and not worker.locator('.worker-evidence').count()
+    assert js("""()=>{const win=document.querySelector('#win-worker')
+          return win.querySelector('.worker-answer blockquote').textContent===workerCoreSpeech('resolved',win.reply.variant)}""")
 
 
 def check(engine):
@@ -422,8 +451,11 @@ def check(engine):
             assert follow.inner_text() == js("tr('Was schlägst du vor?')")
             assert 'primary-action' in follow.get_attribute('class')
             follow.tap()
-            assert feedback.locator('blockquote').all_text_contents() == js("""[
-                tr('„'+concerns.bench.text+'“'),tr('„'+concerns.bench.advice+'“')]"""), lang
+            assert feedback.locator('blockquote').all_text_contents() == js("""()=>{
+                const {variant}=document.querySelector('#win-worker').reply
+                return [workerCoreSpeech('report',variant,'Packtisch','Packtisch fehlt'),workerCoreSpeech('tip',variant,'Bauen')]
+            }"""), lang
+            assert js("tr(concerns.bench.advice)") in feedback.locator('.worker-answer').inner_text()
             assert feedback.evaluate("""e=>e.scrollWidth<=e.clientWidth+1&&
                 [...e.querySelectorAll('button')].every(b=>buttonHelp(b))"""), lang
             plan = feedback.locator('[data-action="blueprint:bench"]')
@@ -434,6 +466,10 @@ def check(engine):
             }"""), lang
         plan.tap()
         assert js("!!floorPlan && building==='bench' && !floorPlan.history.length")
+        page.locator('[data-edit=discard]').tap()
+        assert not js('floorPlan')
+        select_language(page, 'de')
+        check_worker_recall(page, engine.name != 'chromium')
         assert not errors, errors[:2]
         print(engine.name, 'shop conversations OK')
 

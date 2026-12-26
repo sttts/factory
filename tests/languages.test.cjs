@@ -11,6 +11,33 @@ const sources=['i18n','lang-core','lang-district','lang-windows','lang-stories',
   fs.readFileSync(path.resolve(__dirname,'../game/'+name+'.js'),'utf8')).join('\n;\n')
 const run=code=>model(sources+'\ncompileMessages();\n'+code)
 
+test('employee conversations change the core sentence in every language without changing the observation or destination',()=>{
+  const count=run(`
+    let languages=0
+    for(const code of Object.keys(languageNames)) {
+      setLanguage(code)
+      for(const [voice,patterns,hasPlace,hasReason] of [
+        ['active',workerStationVoices,true,true],['risk',workerStationVoices,true,true],
+        ['past',workerMemoryVoices,true,false],['quiet',workerClearVoices,false,false],
+        ['resolved',workerResolvedVoices,false,false],
+        ['tip',workerActionVoices,true,false]
+      ]) {
+        const words=new Set(patterns.map((pattern,i)=>{
+          if(code!=='de'&&tr(pattern)===pattern) throw Error(code+'/'+voice+' not translated')
+          const text=workerCoreSpeech(voice,i,'Packtisch','Material fehlt')
+          if(hasPlace&&!text.includes(tr('Packtisch'))||hasReason&&!text.includes(tr('Material fehlt')))
+            throw Error(code+'/'+voice+' changed the data')
+          return text
+        }))
+        if(words.size<10) throw Error(code+'/'+voice+' needs more variants')
+      }
+      languages++
+    }
+    languages
+  `)
+  assert.equal(count,7)
+})
+
 test('all seven languages have five distinct opening exchanges and both replies',()=>{
   const count=run(`
     const readings=new Set()
