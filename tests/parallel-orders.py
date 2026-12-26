@@ -136,7 +136,7 @@ def check_illustration(page):
         return [row.querySelector('small').textContent,row.querySelector('.lot-header div:last-child strong').textContent,
             row.querySelector('.race-margin').textContent,row.querySelectorAll('.race-work > i').length]
     }""")
-    assert reservation == ['Vorgemerkt · ab 11. Nov.', '≈ 25. Nov.', '5 Tage Puffer', 4], reservation
+    assert reservation == ['Vorgemerkt · ab 11. Nov. · 0 / 4 Ladungen', '≈ 25. Nov.', '5 Tage Puffer', 4], reservation
 
     # Two missed deadlines must not collapse onto today's marker.
     assert page.evaluate("""()=>{
@@ -185,19 +185,25 @@ def check_compact_strip(page):
         updateUI(true)
     }""")
     tile = page.locator('#counter')
+    # A two-digit count and the date need separate space even at the narrowest cell size.
+    fits = """e=>{
+        const date=e.querySelector('time').getBoundingClientRect()
+        return e.scrollWidth<=e.clientWidth+1&&date.right+1<=e.querySelector('sub').getBoundingClientRect().left&&
+            date.left>=e.querySelector('img').getBoundingClientRect().right
+    }"""
     for spot in [False, True]:
         page.evaluate("spot=>{state.job.spot=spot;updateUI(true)}", spot)
         cell = tile.locator('[data-track="0"]')
         assert cell.locator('time').inner_text() == ('≈18.11.' if spot else '30.11.')
         assert cell.locator('sub').inner_text() == '+11'
-        assert cell.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), cell.inner_text()
+        assert cell.evaluate(fits), cell.inner_text()
 
     # A narrow desktop column must also fit the pickup estimate and the reservation count.
     size = page.viewport_size
     for width in (860, 1024):
         page.set_viewport_size(dict(width=width, height=size['height']))
         page.wait_for_function("!$('#deals').icons")
-        assert cell.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), (width, cell.inner_text())
+        assert cell.evaluate(fits), (width, cell.inner_text())
     page.set_viewport_size(size)
     page.wait_for_function("$('#deals').icons")
 
@@ -369,13 +375,15 @@ def check_automatic_sales(page, press):
 
 
 def tile_calendar(tile):
-    return tile.locator('[data-track]').evaluate_all("""cells=>cells.map(cell=>{
-        const bar=cell.querySelector('u')
-        const at=name=>parseFloat(cell.style.getPropertyValue('--'+name))||0
-        return {start:at('start'),forecast:at('point'),due:at('deadline'),until:at('until'),
-            tail:at('tail-start'),end:at('end'),paint:getComputedStyle(bar).backgroundImage,
-            beyond:cell.hasAttribute('data-beyond'),marker:getComputedStyle(bar,'::after').clipPath,
-            cap:getComputedStyle(bar,'::before').content!=='none'}
+    return tile.locator('.lot-bar').evaluate_all("""bars=>bars.map(bar=>{
+        const at=name=>parseFloat(bar.style.getPropertyValue('--'+name))
+        const box=bar.getBoundingClientRect(),pin=bar.querySelector('.lot-pin')?.getBoundingClientRect()
+        const cap=getComputedStyle(bar,'::before'),paint=getComputedStyle(bar)
+        const row=bar.closest('em')
+        return {forecast:at('target'),done:at('filled'),due:at('deadline'),paint:paint.backgroundImage,
+            cap:cap.content!=='none',tail:paint.getPropertyValue('--load-spare').trim(),hasPin:!!pin,
+            pin:pin?.width>0&&Math.abs(pin.x+pin.width/2-box.x-box.width*at('target')/100)<.1,
+            width:box.width,date:row?.querySelector('time').getBoundingClientRect().right-box.right}
     })""")
 
 
@@ -383,42 +391,65 @@ def check_tile_calendar(page, tile, photo):
     js = page.evaluate
     original = js('serialize(state)')
 
+    # Both active lots start filling at the left edge, independent of start date and time remaining.
+    main, side = tile_calendar(tile)
+    assert abs(main['done'] / main['forecast'] - .6) < .001
+    assert abs(side['done'] / side['forecast'] - .4) < .001
+    assert abs(main['date'] - side['date']) < .1 and abs(main['width'] - side['width']) < .1, (main, side)
+    assert main['forecast'] == 75 and main['due'] == side['forecast'] == 100
+    assert abs(side['due'] - 100 * 36 / 73) < .01
+    for done in (0, 24, 72, 120):
+        js('done=>{state.delivered=done;updateUI(true)}', done)
+        bar = tile_calendar(tile)[0]
+        assert abs(bar['done'] - bar['forecast'] * done / 120) < .01, bar
+    js('saved=>{state=deserialize(saved);updateUI(true)}', original)
+
     # Most of this short side lot is already on the lorry, so both forecasts start inside the deadline.
     js('Object.assign(state.lines[0],{qty:30,remaining:6,truckReady:24});updateUI(true)')
     main, side = tile_calendar(tile)
-    assert main['start'] == 0 < side['start'] < side['forecast'] < main['forecast'] < main['due'], (main, side)
-    assert side['forecast'] < side['due'] == main['due'] < 100 and main['cap'] and side['cap']
-    assert abs(side['start'] - 12 / 48 * main['due']) < .01
-    for bar in (main, side):
-        assert abs(bar['forecast'] - bar['until']) < .01 and bar['until'] == bar['tail']
-        assert bar['end'] == bar['due'] and 'rgb(179, 228, 200)' in bar['paint']
+    assert 0 < side['forecast'] < main['forecast'] < main['due'], (main, side)
+    assert side['due'] == main['due'] == 100
+    for bar, days, term, share in [(main, 36, 48, .6), (side, 21, 36, .8)]:
+        assert bar['cap'] and bar['pin'] and abs(bar['forecast'] - 100 * days / term) < .01, bar
+        assert abs(bar['done'] - bar['forecast'] * share) < .01
+        assert 'rgb(7, 100, 72)' in bar['paint'] and 'rgb(178, 220, 239)' in bar['paint']
+        assert bar['tail'] == ('#b6a98d' if page.viewport_size['width'] < 500 else '#77746b')
     photo('tile-buffer')
 
-    # A slower main line extends past the same deadline. Signed follow-ups do not scale these bars.
+    # A six-day overrun moves only the main deadline. Other lots still use their full width.
     saved = js('serialize(state)')
     js('state.rates[0]=[42];updateUI(true)')
     late, steady = tile_calendar(tile)
-    assert steady == side and late['due'] == main['due'] < late['forecast'], (late, steady)
-    assert late['until'] == late['tail'] == late['due'] and abs(late['end'] - late['forecast']) < .01
-    assert abs((main['due'] - main['forecast']) - 2 * (late['forecast'] - late['due'])) < .03
-    assert 'rgb(203, 72, 40)' in late['paint'] and not late['beyond']
+    assert late['pin'] and late['forecast'] == 100 and steady == side, (late, steady)
+    assert abs(late['due'] - 100 * 48 / 54) < .01
+    assert 'rgb(255, 162, 142)' in late['paint'] and 'rgb(255, 162, 142)' not in steady['paint']
     photo('tile-late')
 
-    # Very long delays use the same scale and show an arrow when they extend beyond it.
+    # Even long delays show the entire interval without moving the other line.
+    previous = late['due']
     for rate in (20, 10):
         js('rate=>{state.rates[0]=[rate];updateUI(true)}', rate)
         beyond, steady = tile_calendar(tile)
-        assert beyond['beyond'] and beyond['marker'].startswith('polygon'), beyond
-        assert beyond['due'] == main['due'] and steady == side and beyond['end'] == beyond['forecast'] == 100
+        days = js("$('#counter').deal.running[0].race.load") - 1421
+        assert beyond['pin'] and beyond['forecast'] == 100 and beyond['due'] < previous, beyond
+        assert abs(beyond['due'] - 100 * 48 / days) < .01 and steady == side
+        previous = beyond['due']
     photo('tile-beyond')
 
     # On a pickup at market price, only the forecast is marked.
     js('state.lines[0].spot=true;updateUI(true)')
     spot = tile_calendar(tile)[1]
-    assert not spot['cap'] and spot['forecast'] > spot['start']
-    assert spot['end'] == spot['until'] == spot['tail']
+    assert not spot['cap'] and spot['pin'] and spot['forecast'] == spot['due'] == 100
+    assert abs(spot['done'] - 80) < .01 and abs(spot['width'] - main['width']) < .1
     assert tile.locator('[data-track="1"] time').inner_text() == '≈15.11.'
     photo('tile-spot')
+
+    # A missed deadline cuts through completed work. Past and forecast overruns use different reds.
+    js('saved=>{state=deserialize(saved);state.job.due=47;state.time+=8;updateUI(true)}', saved)
+    missed = tile_calendar(tile)[0]
+    assert missed['due'] < missed['done'] < missed['forecast'] and missed['pin'], missed
+    assert 'rgb(229, 89, 67)' in missed['paint'] and 'rgb(255, 162, 142)' in missed['paint']
+    photo('tile-missed')
 
     js('saved=>{state=deserialize(saved);updateUI(true)}', saved)
     assert tile_calendar(tile) == [main, side]
@@ -599,8 +630,9 @@ def check(browser, width):
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load,l.race.gap,l.race.due])") == [
             [0, 12, 1305, 44, 1349], [1, 20, None, None, 1289]]
         main_bar, blocked_bar = tile_calendar(tile)
-        assert 0 < blocked_bar['due'] < main_bar['forecast'] < main_bar['due']
-        assert blocked_bar['cap'] and not blocked_bar['forecast'] and blocked_bar['paint'] == 'none'
+        assert 0 < main_bar['forecast'] < main_bar['due'] == blocked_bar['due'] == 100
+        assert blocked_bar['cap'] and not blocked_bar['hasPin'] and abs(blocked_bar['done'] - 100 * 20 / 48) < .01
+        assert 'rgb(233, 220, 191)' in blocked_bar['paint'] and 'rgb(178, 220, 239)' not in blocked_bar['paint']
         if not touch:
             tile.hover()
             bubble = page.locator('#buttonHelp .lot-outlook')

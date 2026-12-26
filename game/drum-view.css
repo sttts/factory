@@ -251,9 +251,9 @@
 .race-start { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; padding:6px 3px; font-size:14px; color:#445566 }
 .race-start::before { content:""; width:13px; height:9px; border:1px solid #536576; background:#bbc6cd; border-radius:2px }
 .race-track {
-  position:relative; height:10px; margin:24px 22px 30px 9px; border-radius:6px; background:#e9dcbf;
-  box-shadow:inset 0 1px 2px #55320c40
+  position:relative; height:10px; margin:24px 22px 30px 9px
 }
+.race-rail { border-radius:6px 0 0 6px; background:#e9dcbf }
 .race-track>* { display:block; position:absolute; height:100% }
 .race-track .race-wait { background:repeating-linear-gradient(130deg,#efe4ca 0 4px,#d8caab 4px 7px) }
 .race-track .race-today {
@@ -263,15 +263,17 @@
 .race-today::after { content:''; position:absolute; left:50%; top:100%; margin-left:-1px; width:2px; height:8px; background:#142d41 }
 .lot-progress::before,.race-complete {
   content:''; display:block; width:var(--done); height:100%; border-radius:8px 0 0 8px;
-  background:linear-gradient(#4fc599,#239372)
+  background:linear-gradient(#38b484,#127b54)
 }
 
 /* Fractional steps keep their share. At thumbnail size keep the counts in the accessible label. */
 .race-track .race-complete,.race-track .race-work { display:flex; overflow:hidden }
 .race-complete>i,.race-work>i { position:relative; flex-basis:0; container-type:inline-size; z-index:1 }
 .race-complete>i+i { box-shadow:inset 1px 0 #fffff59c }
-.race-work { background:linear-gradient(#168260,#075e45) }
-.race-late-work { background:linear-gradient(#fb9670,var(--load-late)) }
+.race-work { background:linear-gradient(#93d0e7,#58a9c5) }
+.race-work>i+i { box-shadow:inset 1px 0 #fff9e26b }
+.race-late-work { background:linear-gradient(#ffad99,#eb806b) }
+.race-late-done { background:linear-gradient(#f57961,#cf4934) }
 .race-work>i::after {
   content:""; position:absolute; left:50%; top:50%; width:5px; height:6px; border:solid white;
   border-width:1.5px 1.5px 0 0; transform:translate(-70%,-50%) rotate(45deg)
@@ -281,30 +283,23 @@
   .race-work>i::after { width:3px; height:3px; border-width:1px 1px 0 0 }
 }
 @container (max-width:3px) { .race-work>i::after { display:none } }
-.race-gap { background:var(--load-buffer) }
-.race-flag { bottom:4px; height:29px; width:23px; margin-left:-2px; color:#152836; z-index:2 }
+.race-gap { top:4px; height:2px; background:var(--load-spare) }
+.race-flag { bottom:4px; height:29px; width:23px; margin-left:-2px; color:#644c2e; z-index:2 }
 .race-flag svg { width:100%; height:100% }
-.race-load { top:9px; height:28px; width:32px; z-index:2; transform:translateX(-50%) }
-.race-load img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 1px 0 white) }
-.race-load::before {
-  content:''; position:absolute; top:-3px; left:calc(50% - 1px); width:2px; height:9px; background:var(--race); z-index:-1
+.race-flag.missed { color:#a63a2b }
+.race-flag::after { content:''; position:absolute; inset:auto auto -5px 1px; width:2px; height:12px; background:currentColor }
+.race-load {
+  top:-1px; width:2px; height:14px; transform:translateX(-50%); background:var(--ink); z-index:2;
+  box-shadow:0 0 0 1px #fff6d8
 }
 
-/* The flag above the bar marks the contract. The solid pin below it matches the forecast date. */
+/* The tick matches the forecast beside the date. Only a signed deadline gets a flag. */
 .race-track.compact { margin:15px 5px 6px }
-.race-track.compact .race-flag {
-  bottom:100%; height:13px; width:11px; margin-left:-1px
+.race-track.compact .race-flag { bottom:100%; height:13px; width:11px; margin-left:-1px }
+.race-track.compact .race-flag::after { left:0; bottom:-11px }
+.lot-header .lot-estimate::before {
+  content:""; display:inline-block; width:2px; height:10px; vertical-align:-1px; margin-right:5px; background:var(--ink)
 }
-.race-track.compact .race-flag::after {
-  content:""; position:absolute; top:100%; left:0; height:10px; border-left:2px dashed #654e31
-}
-.race-track.compact .race-load { top:-1px; width:2px; height:13px; background:var(--ink); box-shadow:0 0 0 1px #fff6d8 }
-.race-track.compact .race-load::before { display:none }
-.race-track.compact .race-load::after,.lot-header .lot-estimate::before {
-  content:""; display:inline-block; width:6px; height:6px; background:var(--ink); transform:rotate(45deg)
-}
-.race-track.compact .race-load::after { position:absolute; top:100%; left:-2px; margin-top:-2px }
-.lot-header .lot-estimate::before { vertical-align:2px; margin-right:5px }
 .race-count small,.race-start small { margin-left:auto; font-size:12px; color:#61492e; text-align:right }
 @media (max-width:402px) {
   .window .desk-throughput .task-flow button,.race-caption { font-size:12px }

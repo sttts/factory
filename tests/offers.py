@@ -35,10 +35,11 @@ def check_deals(page):
         state.time=15
         for(const rate of [1,4,0]) {
             setSpeed(rate);updateUI(true)
-            samples.push([order.querySelector('b').textContent,order.style.getPropertyValue('--left')])
+            samples.push([order.querySelector('b').textContent,order.style.getPropertyValue('--left'),
+                order.querySelector('.lot-bar').style.getPropertyValue('--filled')])
         }
         return samples
-    }""") == [['8:30', '94.5%'], ['2:08', '94.5%'], ['8:30', '94.5%']]
+    }""") == [['8:30', '94.5%', '0%'], ['2:08', '94.5%', '0%'], ['8:30', '94.5%', '0%']]
     page.locator('[data-deal="offers"]').click()
     assert page.locator('#win-product').is_visible()
     assert js('state.job.qty===120 && !state.orderQueue.length')
@@ -105,8 +106,9 @@ def check_deals(page):
     assert js("$('#deals').lastElementChild.dataset.deal==='lab' && $('footer').offsetHeight<=48")
     assert js("""()=>[...$('#deals').children].every(b=>
         b.offsetWidth>=40&&b.offsetHeight>=44&&b.querySelector('b').offsetWidth<=1&&
-        getComputedStyle(b.querySelector('i svg')).display==='none'&&
-        (!b.hasAttribute('data-point')||getComputedStyle(b.querySelector('i'),'::after').width==='3px'))""")
+        (b.dataset.lots ? b.querySelector('.lot-pin').getBoundingClientRect().width===1.5 :
+          getComputedStyle(b.querySelector('i svg')).display==='none'&&
+          (!b.hasAttribute('data-point')||getComputedStyle(b.querySelector('i'),'::after').width==='3px')))""")
     if not js(in_view, 'order'):
         previous.click()
         page.wait_for_function(in_view, arg='order')
@@ -187,7 +189,9 @@ def check_order_menu(page):
     assert counter.get_attribute('aria-expanded') == 'true' and queued.count() == 4
     assert js("dealClock($('#counter').deal.left)") == queued.first.locator('.order-money b').inner_text()
     assert counter.evaluate("""b=>{const current=b.deal.lots[0]
+        const bar=b.querySelector('.lot-bar'),{load,due}=current.race
         return current.entry.order===state.job && b.deal.entry.stage==='queued' &&
+          Math.abs(parseFloat(bar.style.getPropertyValue('--target'))-100*load/Math.max(load,due))<.01&&
           Math.abs(parseFloat(b.style.getPropertyValue('--point'))-100*current.work/current.duration)<.01
     }""")
     assert 'Vorgemerkt' in queued.first.inner_text() and 'Verbindlich' in queued.last.inner_text()
@@ -585,6 +589,16 @@ def check_deal_diagrams(page):
     assert bubble.locator('.task-mode').inner_text() == 'Folgeaufträge · Automatik an'
     assert js("raceOutcome($('#counter').deal.lots[0].race.gap)") in bubble.inner_text() and '9:00' not in bubble.inner_text()
 
+    # A single active lot uses the same quantity scale as the multi-line strip.
+    bar = page.locator('#counter .lot-bar')
+    for done in (0, 24, 72, 120):
+        js("done=>{state.delivered=done;updateUI(true)}", done)
+        assert bar.evaluate("""(el,done)=>{
+            const at=name=>parseFloat(el.style.getPropertyValue('--'+name))
+            return at('target')>0&&Math.abs(at('filled')/at('target')-done/120)<.001
+        }""", done), done
+    js("state.delivered=0;updateUI(true)")
+
     # Changing the live forecast while the pointer stays put must move the shipment past the flag.
     js("state.job.due=0;updateUI(true)")
     bubble.locator('.load-race.late').wait_for()
@@ -596,6 +610,8 @@ def check_deal_diagrams(page):
     percent = "e=>parseFloat(e.style.getPropertyValue('--done'))"
     assert stopped.locator('.race-flag').is_visible() and stopped.evaluate(percent) == 0
     assert not stopped.locator('.race-work,.race-load').count()
+    assert not bar.locator('.lot-pin').count() and bar.get_attribute('data-deadline') is not None
+    assert 'rgb(178, 220, 239)' not in bar.evaluate("el=>getComputedStyle(el).backgroundImage")
 
     # A plant-wide stoppage is not a slow station. The live bars explain potential monthly capacity.
     page.locator('[data-deal=production]').hover()
@@ -688,10 +704,10 @@ def check_order_stock(page):
     }""")
 
     # Changing a deadline rescales both tracks without moving the active bar. A paid lorry clears the shortage.
-    marker = counter.evaluate("b=>b.style.getPropertyValue('--point')")
+    marker = counter.locator(".lot-bar").evaluate("b=>b.style.getPropertyValue('--target')")
     js('state.orderQueue[0].due=14;updateUI(true)')
     rows.last.get_by_text('Frist 30. Jan.', exact=False).wait_for()
-    assert counter.evaluate("b=>b.style.getPropertyValue('--point')") == marker
+    assert counter.locator(".lot-bar").evaluate("b=>b.style.getPropertyValue('--target')") == marker
     assert bubble.locator('.lot-stock.short').is_visible()
     js('orderMaterials(state,12);updateUI(true)')
     bubble.locator('.lot-stock.inbound').wait_for()
@@ -725,19 +741,18 @@ def check_parallel_strip(page):
     assert tile.evaluate("""b=>{
         const cells=[...b.querySelectorAll('[data-track]')]
         const [main,side]=b.deal.running
-        const first=Math.min(main.race.now,...[main,side].map(({entry:{order}})=>
-          Math.floor(order.started??orderSince(order))))
-        const last=Math.max(main.race.due,side.race.due)
-        const at=day=>Math.min(100,(day-first)*600/((last-first)*7))
         return main.race.load!=null&&side.race.load!=null&&main.race.load!==side.race.load&&
             [main,side].every((lot,i)=>{
                 const cell=cells[i]
                 const {due,load}=lot.race
-                const position=key=>parseFloat(cell.style.getPropertyValue('--'+key))
+                const first=Math.floor(lot.entry.order.started??orderSince(lot.entry.order))
+                const at=day=>100*(day-first)/(Math.max(due,load)-first)
+                const bar=cell.querySelector('.lot-bar')
+                const position=key=>parseFloat(bar.style.getPropertyValue('--'+key))
                 return +cell.dataset.track===lot.track&&+cell.dataset.lot===lot.entry.order.lotId&&
-                    cell.querySelector('time').innerText===lotDate(due,true)&&cell.hasAttribute('data-deadline')&&
-                    Math.abs(position('deadline')-at(due))<.01&&Math.abs(position('point')-at(load))<.01&&
-                    Math.abs(position('end')-at(Math.max(due,load)))<.01
+                    cell.querySelector('time').innerText===lotDate(due,true)&&bar.hasAttribute('data-deadline')&&
+                    Math.abs(position('deadline')-at(due))<.01&&Math.abs(position('target')-at(load))<.01&&
+                    Math.abs(position('filled')-at(load)*lot.entry.done/lot.entry.order.qty)<.01
             })
     }""")
     tile.hover()
@@ -748,6 +763,7 @@ def check_parallel_strip(page):
     assert groups.first.locator('.lot-lane .lot-due').count() == 1
     assert groups.first.locator('.load-race .lot-due').count() == 0
     assert '12 / 120 verladen' in groups.first.inner_text() and '6 / 18 verpackt' in groups.last.inner_text()
+    assert '2 / 20 Ladungen' in groups.first.inner_text() and '1 / 3 Ladungen' in groups.last.inner_text()
     assert groups.first.locator('.race-complete > i').count() == 2
     assert groups.last.locator('.race-complete > i').count() == 1
     assert groups.first.locator('[data-stage=queued] .race-work > i:not(.race-late-work)').count() == 6
