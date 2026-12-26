@@ -4,7 +4,7 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import department, department_menu, found_workshop
+from founding import department, department_menu, found_workshop, prepare_shared_lines
 
 
 def check(engine, *, touch):
@@ -107,8 +107,38 @@ def check(engine, *, touch):
         assert badge('union') == '24 Monate' and 'Tarifessen' in badge('canteen')
         capture('peace')
         press('Escape')
+
+        # Daily staffing balances stay unchanged while the activity shown under Now changes.
+        if touch:
+            page.set_viewport_size({'width': 360, 'height': 780})
+        prepare_shared_lines(page)
+        js("""()=>{
+            state.time=29.25
+            state.month=0
+            state.workers[0].activityDays=[[27,3,1,0],[28,1,1,2],[29,0,0,8]]
+            updateUI(true)
+        }""")
+        department(page, 'crew', 'staffing', touch=touch)
+        staffing = page.locator('#win-staffing')
+        fabrication = staffing.locator('[data-action="staffTrade:0"]')
+        (fabrication.tap if touch else fabrication.click)()
+        employee = staffing.locator('section:has(.shift-now)').first
+        assert 'Letzte 30 abgeschlossene Spieltage' in staffing.inner_text()
+        balance = employee.locator('small').last
+        expected = '2 Tage erfasst · Arbeit 50 % · Weg 25 % · Wartezeit 25 %'
+        assert balance.inner_text().replace('\xa0', ' ') == expected
+        js("""()=>{
+            state.workers[0].onDuty=false
+            state.workers[0].sick=1
+            state.workers[0].activityDays.at(-1)[3]++
+            updateUI(true)
+        }""")
+        assert 'Krankgeschrieben' in employee.locator('.shift-now').inner_text()
+        assert balance.inner_text().replace('\xa0', ' ') == expected
+        js('state.time=30.25;state.month=1;state=deserialize(serialize(state));updateUI(true)')
+        assert balance.inner_text().replace('\xa0', ' ') == '3 Tage erfasst · Arbeit 24 % · Weg 12 % · Wartezeit 65 %'
         assert not errors, errors[:2]
-        print(engine.name, 'touch' if touch else 'mouse', 'live headcount, breaks, preview, personal raise, lunch and peace OK')
+        print(engine.name, 'touch' if touch else 'mouse', 'headcount, breaks, pay, union and completed-day staffing history OK')
 
 
 with sync_playwright() as pw:

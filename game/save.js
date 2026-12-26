@@ -516,7 +516,11 @@ function validateState(s,fail) {
     if(w.advertLevel!==undefined&&(!w.advertised||!validJobLevel(w.advertLevel)||w.ability<w.advertLevel)) fail()
     if(!validScope(s,w.assignment)||!validScope(s,w.pendingScope)) fail()
     for(const plant of [w.plantId,w.pendingPlant]) if(plant&&!plantAt(s,plant)) fail()
-    if(w.activityLog&&['month','work','walk','wait'].some(k=>!Number.isSafeInteger(w.activityLog[k])||w.activityLog[k]<0)) fail()
+    // Old monthly totals cannot be assigned to individual days.
+    delete w.activityLog
+    if(w.activityDays!==undefined&&(!Array.isArray(w.activityDays)||w.activityDays.length>shiftHistoryDays+1||
+      w.activityDays.some((row,i,days)=>!Array.isArray(row)||row.length!==4||
+        row.some(n=>!Number.isSafeInteger(n)||n<0)||!(row[1]+row[2]+row[3])||(i>0&&row[0]<=days[i-1][0])))) fail()
     if(w.serial>=crew.length&&trades.has(w.job)) w.job=trades.get(w.job)
     if(w.practice!==undefined) {
       if(!w.practice||typeof w.practice!=='object'||Array.isArray(w.practice)) fail()

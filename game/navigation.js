@@ -740,11 +740,20 @@ function roster(s,m) {
   s.vacancies=vacancies
 }
 
-// Count actual planning samples in the current calendar month, excluding off-duty staff.
+const shiftHistoryDays=30
+
+// Keep one compact row per observed game day: day, work, walking, waiting.
 function sampleShift(s,workers) {
+  const day=Math.floor(s.time)
   for(const w of workers) {
     if(!shiftTrade(w)) continue
-    if(w.activityLog?.month!==s.month) w.activityLog={month:s.month,work:0,walk:0,wait:0}
+    const history=w.activityDays??=[]
+    let counts=history.at(-1)
+    if(counts?.[0]!==day) {
+      while(history.length&&history[0][0]<day-shiftHistoryDays) history.shift()
+      counts=[day,0,0,0]
+      history.push(counts)
+    }
     const a=w.agent
     const walking=a?!atStation(a):w.post===2&&s.cart.next&&!s.cart.stopped
 
@@ -758,8 +767,22 @@ function sampleShift(s,workers) {
       station===1?l.packed:driverLoad(s,w))):lineId===0?driverLoad(s,w):post===2?s.cart.load||s.cart.next:
       post===3||post===4?s.waiting:post>=0?activeStations(s)[post]?.state==='Läuft':
       a?.task==='Wartet die Presse'
-    w.activityLog[walking?'walk':working&&a?.activity!=='smoke'?'work':'wait']++
+    counts[walking?2:working&&a?.activity!=='smoke'?1:3]++
   }
+}
+
+// Exclude today so a break or journey cannot change the long-term display during a shift.
+function shiftHistory(s,w) {
+  const today=Math.floor(s.time)
+  const totals={days:0,work:0,walk:0,wait:0}
+  for(const [day,work,walk,wait] of w.activityDays||[]) {
+    if(day<today-shiftHistoryDays||day>=today) continue
+    totals.days++
+    totals.work+=work
+    totals.walk+=walk
+    totals.wait+=wait
+  }
+  return totals
 }
 
 function advanceStaff(s,dt) {

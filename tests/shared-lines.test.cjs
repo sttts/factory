@@ -140,7 +140,7 @@ test('a waiting can lot leaves the side gate free for tools, with one payroll an
     const bills=s.settlements.rows.filter(r=>r.lotId===sign)
     ;[parallel,active,trade,book.detail==='2 aktiv · 1 vorgemerkt',hauling,main,shared,before===s.workers.length,
       payroll(s)===wages,s.lines[0].done===18&&s.lines[0].state==='Kein Auftrag',bills.length===1&&bills[0].qty===18,
-      s.stock[1]===82,s.job.lotId===cans.lotId,!!s.workers[2].activityLog]
+      s.stock[1]===82,s.job.lotId===cans.lotId,!!s.workers[2].activityDays?.length]
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))
 })

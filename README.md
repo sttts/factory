@@ -472,7 +472,7 @@ Say you’re making cans and have a waiting order for **48 toolboxes**. You alre
 
 In the **Applications** window, matching letters and replies to your postings come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
 
-Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. When the plant has a second line, open **Staff → Staffing** in the top bar to compare assignments.
+Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. When the plant has a second line, open **Staff → Staffing** in the top bar to compare assignments. The work, walking and waiting meters cover the last 30 completed game days. **Now** shows the current task.
 
 **How do I hire a second handler?** Open **Staff → Applications** and select **+** beside **Job postings**, even if Karl already covers the line. Choose **Transport**, set **Minimum experience** and check the starting pay and reply month. Select **Post vacancy**. Posting is free. You can run one search per trade and withdraw it with **×**.
 

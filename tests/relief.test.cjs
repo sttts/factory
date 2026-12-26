@@ -20,7 +20,47 @@ const setup=`
   }
   const check=(v,msg)=>{if(!v) throw Error(msg)}
   const reload=()=>{s=deserialize(serialize(s))}
+  const workSamples=w=>w?.activityDays?.reduce((sum,[,work])=>sum+work,0)||0
 `
+test('staffing shows the last 30 completed days across month boundaries and reloads',()=>{
+  model(setup+`
+    s.workers[0].activityLog={month:0,work:120,walk:10,wait:2}
+    reload()
+    let w=s.workers[0]
+    check(!shiftHistory(s,w).days,'monthly totals were treated as daily observations')
+    const clock=time=>{s.time=time;s.month=Math.floor(time/MONTH)}
+    const sample=(time,working)=>{
+      clock(time)
+      w.post=0
+      s.presses[0].state=working?'Läuft':'Material fehlt'
+      sampleShift(s,[w])
+    }
+    const equals=(days,work,wait)=>{
+      const h=shiftHistory(s,w)
+      check(h.days===days&&h.work===work&&h.walk===0&&h.wait===wait,JSON.stringify(h))
+    }
+
+    sample(0,true)
+    equals(0,0,0)
+    for(let i=1;i<30;i++) sample(i,true)
+    sample(30.25,false)
+    equals(30,30,0)
+    sample(30.75,false)
+    equals(30,30,0)
+    reload()
+    w=s.workers[0]
+    equals(30,30,0)
+    sample(31,true)
+    equals(30,29,2)
+    check(w.activityDays[0][0]===1&&w.activityDays.length===31,'history did not prune the oldest day')
+    clock(70)
+    equals(0,0,0)
+    sample(70,false)
+    check(w.activityDays.length===1,'expired observations were retained on return to work')
+    equals(0,0,0)
+  `)
+})
+
 test('the regular smoker keeps her post while the floater actually walks, works and hands back after reload',()=>{
   model(setup+`
     recruit()
@@ -150,9 +190,9 @@ test('parallel staffing stays local, including an unrestricted absence and a fix
     check(who?.serial===id&&atWork(who,'work'),'line cover')
     check(who.agent.x===line.points[0][0]&&who.agent.y===line.points[0][1],'wrong station')
     if('${reason}'==='break') {
-      const work=who.activityLog?.work||0
-      for(let i=0;i<80&&who.activityLog.work===work;i++) advance(.1)
-      check(who.activityLog.work>work,'productive relief counted as waiting')
+      const work=workSamples(who)
+      for(let i=0;i<80&&workSamples(who)===work;i++) advance(.1)
+      check(workSamples(who)>work,'productive relief counted as waiting')
     }
     advance(19)
     check(employee(s,0).serial===0&&stationAssignment(s,o,line).worker.serial===regular.serial,'line return')
@@ -316,15 +356,15 @@ test('the saw respects the product scope and credits working time to the substit
     advance(6)
     const snapshot=serialize(s)
     advance(4)
-    const continuous=JSON.stringify(w.activityLog)
+    const continuous=JSON.stringify(w.activityDays)
     s=deserialize(snapshot)
     check((operator()?.serial===w.serial)===${product===9},'wrong scope')
-    const work=operator()?.activityLog?.work||0
+    const work=workSamples(operator())
     advance(4)
     if(${product===9}) {
       check(atWork(operator(),'work'),'operator not at saw')
-      check(operator().activityLog.work>work,'saw work counted as waiting')
-      check(JSON.stringify(operator().activityLog)===continuous,'lost work sample on reload')
+      check(workSamples(operator())>work,'saw work counted as waiting')
+      check(JSON.stringify(operator().activityDays)===continuous,'lost work sample on reload')
     }
     advance(15)
     check(operator()?.serial===owner.serial,'no return')

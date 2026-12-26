@@ -144,12 +144,12 @@ function stationDuty(s,o,w,short=false) {
 }
 
 function shiftMeter(s,w) {
-  const log=w.activityLog
-  if(log?.month!==s.month) return ''
-  const n=log.work+log.walk+log.wait
-  if(!n) return ''
-  const items=[['Arbeit',log.work],['Weg',log.walk],['Wartezeit',log.wait]]
-  return '<small>'+tr('Monat')+' · '+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/n)+' %').join(' · ')+
+  const {days,work,walk,wait}=shiftHistory(s,w)
+  if(!days) return '<small>'+tr('Noch keine abgeschlossenen Tage erfasst')+'</small>'
+  const total=work+walk+wait
+  const items=[['Arbeit',work],['Weg',walk],['Wartezeit',wait]]
+  const coverage=days===shiftHistoryDays?'':tr(days===1?'1 Tag erfasst':'{0} Tage erfasst').replace('{0}',days)+' · '
+  return '<small>'+coverage+items.map(([name,count])=>tr(name)+' '+Math.round(count*100/total)+' %').join(' · ')+
     '</small><div class="shift-meter">'+items.map(([,v])=>'<i style="flex:'+v+'"></i>').join('')+'</div>'
 }
 function shiftRoster(s,win={}) {
@@ -169,7 +169,7 @@ function shiftRoster(s,win={}) {
   const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversLine(w,l.id,l.product)))
   return '<div class="shift-modes">'+jobs.map((j,i)=>boardSwitch('staffTrade:'+i,j,trade===j)).join('')+'</div>'+
     (gaps.length?'<p class="shift-warning">⚠ '+tr('Unbesetzt')+' '+gaps.map(l=>laneBadge(l.id)).join(' ')+'</p>':'')+
-    (list||button('Bewerbungen','panel:hire'))+
+    (list?'<small>'+tr('Letzte 30 abgeschlossene Spieltage')+'</small>'+list:button('Bewerbungen','panel:hire'))+
     (workers.length>8?group(button('‹','staffPage:'+(page-1),!page),button('›','staffPage:'+(page+1),8*(page+1)>=workers.length)):'')
 }
 function selectedScope(draft) {

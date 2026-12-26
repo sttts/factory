@@ -258,6 +258,10 @@ Fest zugewiesen|Reserved|Réservée|Riservata|Reservada|固定|已固定
 Automatisch|Automatic|Automatique|Automatico|Automático|自動|自动
 Auftrag nicht mehr auf der Warteliste.|This order has left the queue.|La commande a quitté la file.|L’ordine non è più in coda.|El pedido ya no está en la cola.|この注文は待ち行列を離れました。|此订单已离开队列。
 Laufender Monat|This month|Mois en cours|Questo mese|Mes actual|今月|本月
+Letzte 30 abgeschlossene Spieltage|Last 30 completed game days|30 derniers jours de jeu écoulés|Ultimi 30 giorni di gioco conclusi|Últimos 30 días de juego completos|完了した直近30ゲーム日|最近已结束的30个游戏日
+Noch keine abgeschlossenen Tage erfasst|No completed days recorded yet|Aucun jour écoulé enregistré|Nessun giorno concluso registrato|Aún no hay días completos registrados|完了した日の記録はまだありません|尚无已结束日期的记录
+1 Tag erfasst|1 day recorded|1 jour enregistré|1 giorno registrato|1 día registrado|1日を記録|已记录1天
+{0} Tage erfasst|{0} days recorded|{0} jours enregistrés|{0} giorni registrati|{0} días registrados|{0}日を記録|已记录{0}天
 Arbeit|Work|Travail|Lavoro|Trabajo|作業|工作
 Weg|Walking|Marche|Spostamenti|Desplazamiento|移動|行走
 `)
