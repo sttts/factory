@@ -26,6 +26,12 @@
   #guide::after { grid-column:2; font-size:10px; word-spacing:-2px; overflow:hidden }
   #guide span { grid-column:1/-1 }
 }
+/* On a shallow landscape bar, keep the star and count at the smallest key size. */
+@container goal-key (width<88px) {
+  #guide { display:flex; flex-direction:column; gap:0; padding:0 }
+  #guide span { display:none }
+  #guide::after { white-space:pre; max-width:100% }
+}
 .guide-head { display:flex; align-items:center; gap:11px; font-size:1.28em; line-height:1.1; margin-bottom:9px }
 .guide-head svg { flex:none; width:50px }
 .goal-score {

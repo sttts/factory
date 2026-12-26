@@ -91,6 +91,16 @@ main { --zoom-gain:0px }
   .window { bottom:4px; max-height:calc(100% - 8px) }
 }
 
+/* Use one row on short landscape screens to leave room for windows. */
+@media (min-width:568px) and (max-width:690px) and (max-height:490px) {
+  header { --goal-width:clamp(100px,100vw - 468px,148px); grid-template-columns:auto repeat(5,minmax(30px,1fr)) var(--goal-width) 124px 64px 83px; grid-template-rows:var(--bar-height) }
+  #calendar { padding-inline:0 }
+  #date { font-size:11px }
+  header > .reading-keys { --goal-width:inherit; grid-column:span 2 }
+  header > .speeds,header > #calendar,header > #account { grid-column:auto }
+  header button:has(>canvas) canvas,#desk-production svg { width:min(100%,33px) }
+}
+
 /* Keep the star reachable without proposing a second task during a decision. */
 @media (max-width:760px), (max-height:490px) {
   body:has(#win-patents:last-child .invention.idea,#decisionDesk[open]) #guide { display:flex }
