@@ -382,17 +382,17 @@ function forklift(s,pose=liftPosition(s)) {
       stripe(-1.79,b,reach+.036,-.92,b,reach+.036,'#96acb7',2.7)
     }
     const cargo=()=>{
-      const count=s.lift.load
+      const count=liftCargo(s)
 
       // During insertion the pallet stays at its world position, above the tines
       // and behind the mast. It follows the carriage only after the lift starts.
       if(pose.inserting&&!count) return local(...iso(-x,-y),()=>waitingPallet(s))
       if(!count) return
-      const lot=dispatchLot(s)||s
-      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,lot.product,isFinalPallet(s,count),lot.modelKey)
+      const lot=liftCargoLot(s)||s,last=finalLiftPallet(s,lot,count)
+      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,lot.product,last,lot.modelKey)
       for(const b of [-.395,-.075,.245]) shell(-1.78,b,reach,.77,.1,.07,wood)
       shell(-1.78,-.41,reach+.07,.77,.77,.083,wood)
-      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(lot.product,count,isFinalPallet(s,count),angle,shell,lot.modelKey))
+      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(lot.product,count,last,angle,shell,lot.modelKey))
     }
     if(!front) cargo()
     shell(-1.01,-.36,reach+.07,.07,.75,.49,steel)
@@ -422,7 +422,7 @@ function forklift(s,pose=liftPosition(s)) {
       rect(-37,-24,67,48,'#16263a36',null,0,10)
 
       // Keep the contact shadow inside the pallet footprint, clear of the mast.
-      if(s.lift.load&&!pose.inserting) rect(-1.78*unit,-.41*unit,.77*unit,.77*unit,'#16263a35',null,0,5)
+      if(pose.loaded&&!pose.inserting) rect(-1.78*unit,-.41*unit,.77*unit,.77*unit,'#16263a35',null,0,5)
     })
     if(!front) forks()
     for(const a of [-.56,.45]) tyre(a,-near)

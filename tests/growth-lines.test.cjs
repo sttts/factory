@@ -17,9 +17,10 @@ test('a late bank transfer never lengthens the measured overlap, even after a re
     addBuilding(s,footprint('finish-wood',8,8,0))
     addBuilding(s,footprint('bench',9,7,0))
     if(!commission(s,s.objects[0])) throw Error('missing second line')
-    // Make both invoices outstanding together around the month boundary.
+    // Slow payments keep both invoices open while the shared forklift works through both lots.
     s.job.qty=30
     s.job.price=12
+    s.crisis=6
     s.autoBuy=true
     const observed=new Map()
     let joined=false,gate=false,invoice=false

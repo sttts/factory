@@ -260,7 +260,7 @@ function queueStock(s,id) {
     case 'feed':return s.feeder?.qty||0
     case 'cart':return finishingLine(s)?cartStock(s):Math.max(...activeStations(s).map(p=>p.buffer))
     case 'pack':return s.waiting
-    case 'lift':return s.atLift+s.toLift
+    case 'lift':return s.atLift+s.toLift+sidePalletAtStand(s)+(s.sideDispatch?.stage==='carry'?s.sideDispatch.n:0)
   }
   if(id.startsWith('part-')) return s.network.parts[id.slice(5)]||0
   const line=s.lines.find(l=>l.id===+id.slice(5))
@@ -537,7 +537,7 @@ function hasWork(s,w,machine) {
   }
   switch(a.activity) {
     case 'receive':return !!s.purchase
-    case 'collect':return s.packed>s.atLift
+    case 'collect':return s.packed>s.atLift||s.sideDispatch?.stage==='collect'
     case 'pack':return s.waiting>0&&canPack(s)
     case 'work':return w.post!==5
     case 'idle':return false

@@ -155,7 +155,7 @@ function problemRoute(s,{from,to,via}) {
   if(from.id==='order'&&to.id==='order') {
     const road=s.lift.route?.points
     const pickup=[[forkStop,handoverLane],...pickupCurve.slice().reverse()]
-    if(road) return pickup.concat(s.lift.load?road:road.slice().reverse())
+    if(road) return pickup.concat(liftCargo(s)?road:road.slice().reverse())
     const end=liftRamp(s),steps=Math.ceil(Math.abs(liftBay-end))||1
     for(let i=1;i<=steps;i++) pickup.push([liftBay+(end-liftBay)*i/steps,liftLane])
     return pickup

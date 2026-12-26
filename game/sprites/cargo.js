@@ -244,6 +244,9 @@ function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
 function isFinalPallet(s,n) {
   return n>0&&n+loadedMain(s)===dispatchLot(s)?.qty
 }
+function finalLiftPallet(s,lot,n) {
+  return lot.truckReady!==undefined?lot.truckReady+n===lot.qty:isFinalPallet(s,n)
+}
 function blankPair(id,x,y,z,r=10) {
   if(id>=classicCount) return componentTray(id,x,y,z)
   if(id===2) return at(x,y,z,()=>{
@@ -305,6 +308,10 @@ function carriedLot(s,w) {
   const cargo=w.agent.cargo
   if(cargo==='material') return {raw:true,id:w.post===8?s.receipt?.product??s.product:s.product}
   if(cargo!=='goods') return cargo
+  if(s.sideDispatch?.stage==='carry') {
+    const lot=dispatchPalletLot(s),n=s.sideDispatch.n
+    if(lot) return {id:lot.product,modelKey:lot.modelKey,n,last:finalLiftPallet(s,lot,n)}
+  }
   if(!s.toLift) return null
   const lot=dispatchLot(s)||s
   return {id:lot.product,modelKey:lot.modelKey,n:s.toLift,last:isFinalPallet(s,s.toLift+s.lift.load+s.atLift)}

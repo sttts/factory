@@ -89,6 +89,7 @@ function retireLine(s,id) {
   if(line?.remaining) {
     buyerResult(s,{...line,price:line.rate},'failed')
     cancelLot(s,line)
+    if(s.sideDispatch?.lotId===line.lotId) delete s.sideDispatch
   }
   s.lines=s.lines.filter(l=>l.id!==id)
   releaseInputs(s,id)
@@ -537,6 +538,12 @@ function lineGoal(s,w) {
   const i=w.station
   const carrying=i===2&&!!driverLoad(s,w)
   const [x,y]=i===2&&!carrying&&parkedSpot(s,l)||l.points[carrying?3:i]
+
+  // An empty cart can wait away from the pickup sweep until there is work at the station.
+  if(i===2&&!carrying&&!sideDemand(s,l,i)&&!safeWaitingSpot(x,y,true)) {
+    const [u,v]=reliefPosition(mapOf(s),x,y,w.slot,true)
+    return {x:u,y:v,task:'Auf Fahrauftrag warten',action:'idle',face:1}
+  }
   const task=i===2?carrying?'Teile zum Packtisch':'Teile abholen':lineJobs[i]
   return {x,y,task,action:i===2?'idle':'work',face:1}
 }
@@ -584,9 +591,10 @@ function lineReadyAt(s,l,id=s.product) {
     return Math.max(s.time,...tools.map(p=>hardwareReady(s,p)+(p.service||0)/serviceRate(s,p)))
   }
   const truck=s.freight?.find(load=>load.line===l.id)
+  const delivery=truck&&truck.truckReady!==undefined?sideDispatchTiming(s,truck,truck.qty-truck.truckReady,{live:true}):null
   return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0)/serviceRate(s,l),
     hardwareReady(s,lineMachine(s,l.id)),hardwareReady(s,lineBench(s,l.id)),
-    truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
+    truck?s.time+Math.max(pickupWait(s,truck)/secondsPerDay,delivery?.days||0):0)
 }
 
 function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
@@ -746,6 +754,7 @@ function startSideOrder(s,l,bid) {
   }
   delete l.duoPack
   delete l.hauled
+  if(boxedGoods(signed)) l.truckReady=0
   Object.assign(l,{accounted:s.time,charges:{},actual:0,estimate:signed.estimate,accepted:Math.floor(signed.since/MONTH),
     started:s.time,since:signed.since,remaining:bid.qty,customer:bid.name,rate:bid.price,qty:bid.qty,due:bid.due,
     spot:!!bid.spot,lotId:signed.lotId,source:signed.source})
@@ -781,7 +790,7 @@ function operateLines(s,dt) {
     }
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
     if(!l.remaining) {
-      if(s.freight?.some(load=>load.line===l.id)) {l.state='Lkw unterwegs';continue}
+      if(s.freight?.some(load=>load.line===l.id)) {l.state='Wartet auf Abholung';continue}
       if(s.time<l.next) {l.state='Wartet auf Abholung';continue}
     }
     if(!l.remaining&&l.nextProduct!==undefined) {
@@ -881,6 +890,7 @@ function operateLines(s,dt) {
       if (l.packing>=1) {
         l.packing--
         l.packed--
+        if(boxedGoods(l)) l.truckReady??=l.qty-l.remaining
         if(l.remaining===1) accountLotTime(s)
         l.remaining--
         l.done++
@@ -903,9 +913,11 @@ function operateLines(s,dt) {
             s.freight.at(-1).imprint=l.imprint
             delete l.imprint
           }
-          if(boxedGoods(l)) s.freight.at(-1).hauled=hauled(l)
+          if(boxedGoods(l)) Object.assign(s.freight.at(-1),{hauled:hauled(l),truckReady:l.truckReady,
+            dispatchPoint:sideDispatchPoint(s,l)})
           else announce(s,'Linie '+l.id+' ist fertig. Abholung am Seitentor.','info','production','line:'+l.id)
           delete l.hauled
+          delete l.truckReady
           delete l.incompleteCost
           delete l.lotId
           delete l.source

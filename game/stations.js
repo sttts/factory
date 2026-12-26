@@ -577,7 +577,7 @@ function openService(s,o) {
 function shippingPanel(s) {
   return row('Versandbereit',queueStock(s,'lift')+' / '+bufferLimit(s,'lift'))+
     row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+
-    row('Stapler',s.lift.load+' / 12')+
+    row('Stapler',liftCargo(s)+' / 12')+
     stationStaff(s,6,'Versand')+stationStaff(s,7,'Stapler')+
     group(link('Zur Belegschaft','crew'),button('Verkehr','overlay:Verkehr'),link('Auftragsbuch','order'))
 }

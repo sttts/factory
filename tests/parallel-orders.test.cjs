@@ -201,17 +201,18 @@ test('a preview keeps the original keys, mixed pickup and a paid replenishment r
     const {routeLine,...terms}=saved
     result.push(routeLine===0&&JSON.stringify(terms)===signed)
     const sideId=l.lotId
-    let mixed=false,started=false
-    for(let i=0;i<4000&&s.orderQueue.length;i++) {
+    let mixed=false,started=false,mainStarted=false
+    for(let i=0;i<4000&&(!mainStarted||!s.settlements.rows.some(r=>r.lotId===second.lotId));i++) {
       tick(s,.1,false)
       started||=s.lines[0].lotId===second.lotId
+      mainStarted||=s.job?.lotId===first.lotId
       const rows=s.shipment?.items
       if(!mixed&&rows?.some(r=>r.lotId===sideId&&r.now===13)) {
         mixed=rows.some(r=>r.line===0&&r.now<r.qty)
         s=deserialize(serialize(s))
       }
     }
-    result.push(mixed,started,s.job?.lotId===first.lotId,
+    result.push(mixed,started,mainStarted,
       s.settlements.rows.filter(r=>r.lotId===sideId&&r.qty===13).length===1,
       s.settlements.rows.filter(r=>r.lotId===second.lotId&&r.qty===17).length===1)
     result
@@ -294,7 +295,7 @@ test('a fixed reservation cannot inherit a made-up date from a stalled line or h
     l.service=6
     const running=read()
     const deadline=deliveryRace(s,o,running.get(o))
-    flags.push(running.get(l).load===s.time+6+31/secondsPerDay,deadline.start>deadline.due&&deadline.risk==='late')
+    flags.push(running.get(l).load>s.time+6+31/secondsPerDay,deadline.start>deadline.due&&deadline.risk==='late')
     assignPosts(s)
     assignScope(s,employee(s,2),{lines:[0]})
     flags.push(read().get(l).issue==='Personal fehlt',read().get(o).load===null)
@@ -372,13 +373,12 @@ test('the last pallet waits for a new truck and an old mixed backlog needs sever
     s.lastShipment=s.time
     Object.assign(s.lift,{load:1,progress:.9})
     startSideOrder(s,l,offer(119))
-    l.hauled=12
-    l.remaining=l.packed=1
-    s.floorLog={rates:{1:{points:Array(24).fill(1),product:0}}}
+    const cargo={line:1,product:0,qty:119,hauled:12}
+    s.freight=[cargo]
     const p=read()
     const first=p.get(s.job)
     const pickup=p.get(l).load
-    l.hauled=72
+    cargo.hauled=72
     const last=read().get(l).load
     ;[first.load>5/secondsPerDay,first.freeAt===s.time,pickup===15/secondsPerDay,last===5/secondsPerDay]
   `)

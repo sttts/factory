@@ -414,7 +414,7 @@ function paintWorker(s,w,index,x,y,bed) {
   if(press?.service||task==='work'&&a.task==='Wartet die Presse') pose='repair'
   if(w.job==='Forschung'&&pose==='work') pose='notes'
   if(task==='receive'&&!s.purchase) pose='idle'
-  if(task==='collect'&&s.packed>s.atLift) pose='notes'
+  if(task==='collect'&&(s.packed>s.atLift||s.sideDispatch?.stage==='collect')) pose='notes'
   if(w.pastime&&atStation(a)&&!a.cargo&&!press?.service) pose=bed?'tucked':w.pastime
 
   // Alternate a glance at the watch with a look towards the incoming truck.
@@ -762,7 +762,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   receiving(s,enqueue,depthAt)
   if(inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
-    const bounce=s.lift.load&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
+    const bounce=liftCargo(s)&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const load=truckCargo(s,departure)
     const leaving=departure<2.5&&!load.items&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
@@ -778,7 +778,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     forklift(s,lift)
     const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
     const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))
-    const status=s.lift.blocked?'Wartet auf freien Weg':s.lift.load+' Stück auf der Gabel'
+    const status=s.lift.blocked?'Wartet auf freien Weg':liftCargo(s)+' Stück auf der Gabel'
     hitBox('order',lift.x-.54*c,lift.y-.54*v,-1,width,165,(employee(s,7)?.name||'Unbesetzt')+' · Stapler',status).drum='lift'
   })
   for(const [i,o] of s.objects.entries()) {

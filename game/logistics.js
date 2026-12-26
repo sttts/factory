@@ -46,6 +46,31 @@ function boxedGoods(o) {
 function sidePickup(s) { return s.freight?.find(o=>o.hauled===undefined) }
 function hauled(o) { return o.hauled??o.firstDrop?.qty??0 }
 
+function sideDispatchLots(s) {
+  return [...(s.freight||[]),...s.lines].filter(o=>o.truckReady!==undefined)
+}
+
+function dispatchPalletLot(s) {
+  const load=s.sideDispatch
+  if(load) return s.lines.find(o=>o.lotId===load.lotId)||s.freight?.find(o=>o.lotId===load.lotId)
+}
+
+function sideTableStock(s,o) {
+  const load=s.sideDispatch
+  const inTransit=load&&load.lotId===o.lotId&&load.stage!=='collect'?load.n:0
+  return Math.max(0,o.qty-(o.remaining||0)-(o.truckReady??hauled(o))-inTransit)
+}
+
+function liftCargo(s) {
+  return s.sideDispatch?.stage==='forks'?s.sideDispatch.n:s.lift.load
+}
+
+function liftCargoLot(s) {
+  return s.sideDispatch?.stage==='forks'?dispatchPalletLot(s):dispatchLot(s)
+}
+
+function liftTravelDays(s) { return 9/(s.liftSpeed||1)/secondsPerDay }
+
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
 function dispatchLot(s) { return s.runout||s.job }
 function loadedMain(s) { return s.runout?.delivered??s.delivered }
@@ -88,8 +113,8 @@ function loadingList(s) {
   }
   const lot=dispatchLot(s)
   if(boxedGoods(lot)) add(lot,loadedMain(s),0)
-  for(const o of s.freight||[]) if(o.hauled!==undefined) add(o,o.qty,o.line)
-  for(const l of s.lines) if(l.remaining&&boxedGoods(l)) add(l,l.qty-l.remaining,l.id)
+  for(const o of s.freight||[]) if(o.hauled!==undefined) add(o,o.truckReady??o.qty,o.line)
+  for(const l of s.lines) if(l.remaining&&boxedGoods(l)) add(l,l.truckReady??l.qty-l.remaining,l.id)
   return {n,rows}
 }
 
@@ -264,9 +289,73 @@ function warehouseGoal(s) {
   return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }
 
+const dispatchStand=[9,9]
+function sideDispatchPoint(s,o) {
+  const id=o.line??o.id,bench=lineBench(s,id)
+  const m=mapOf(s),distances=flow(m,cell(...nearGoal(m,dispatchStand)))
+  const reachable=p=>p&&m.costs[cell(...p)]&&distances[cell(...p)]!==65535
+  if(!bench) {
+    const point=o.dispatchPoint&&nearGoal(m,o.dispatchPoint)
+    return reachable(point)?point:undefined
+  }
+  const reserved=new Set()
+  for(const l of s.lines) for(const p of l.points||[]) if(p) reserved.add(cell(...p))
+  for(const p of stationPoints(s)) reserved.add(cell(...p))
+  const spots=workSpots(m,bench,reserved)
+  const first=spots.filter(reachable).sort((a,b)=>distances[cell(...a)]-distances[cell(...b)])[0]
+  if(first) return first
+  const handover=s.lines.find(l=>l.id===id)?.points?.[3]
+  if(reachable(handover)) return handover
+}
+
+// Estimate the final delivery separately from production, since earlier pallets travel while the bench works.
+function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
+  const total={tail:0,days:0,issue:''}
+  if(!n) return total
+  const dispatcher=employee(s,6)
+  if(!employee(s,7)) return {...total,issue:'Versand unbesetzt'}
+  if(s.lift.blocked) return {...total,issue:'Wartet auf freien Weg'}
+
+  // Once the last pallet has reached the apron, a second trip to the bench is unnecessary.
+  const load=live?s.sideDispatch:null
+  if(load&&load.lotId===source.lotId&&load.n===n&&['stage','pickup','forks'].includes(load.stage)) {
+    const progress=s.lift.progress
+    const remaining=1-progress+(load.stage==='stage'&&progress?1:0)
+    const tail=liftTravelDays(s)*remaining
+    return {tail,days:tail,issue:''}
+  }
+  if(!dispatcher) return {...total,issue:'Versand unbesetzt'}
+  const point=sideDispatchPoint(s,source)
+  if(!point) return {...total,issue:'Wartet auf freien Weg'}
+  const m=mapOf(s),speed=walkingPace(dispatcher),stand=nearGoal(m,dispatchStand)
+  const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+liftTravelDays(s)
+  const tail=trip(point)
+  if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
+  const pallet=safe?palletUnits:2*palletUnits
+  const turns=Math.ceil(n/pallet)
+
+  // The shared dispatcher gives the main line a turn between side pallets when its bench is ready.
+  const main=dispatchLot(s)
+  const ahead=safe&&boxedGoods(main)?Math.min(turns,Math.ceil((main.qty-loadedMain(s))/palletUnits)):0
+  const shared=ahead?trip(nearGoal(m,s.fittings[2].drop||[9,6])):0
+  return {tail,days:turns*tail+(Number.isFinite(shared)?ahead*shared:0),issue:''}
+}
+
+function carryingDispatch(s) { return s.toLift||s.sideDispatch?.stage==='carry' }
+
 function dispatchGoal(s) {
-  if(s.toLift) return [9,9,'Palette zum Stapler bringen','stage','goods']
+  if(carryingDispatch(s)) return [...dispatchStand,'Palette zum Stapler bringen','stage','goods']
+  const pallet=s.sideDispatch
+  if(pallet?.stage==='collect') {
+    const lot=dispatchPalletLot(s),point=lot&&sideDispatchPoint(s,lot)
+    if(point) return [...point,'Verpackte Ware abholen','collect']
+  }
   return [...(s.fittings[2].drop||[9,6]),'Verpackte Ware abholen','collect']
+}
+
+function sidePalletAtStand(s) {
+  const p=s.sideDispatch
+  return p?.stage==='stage'||p?.stage==='pickup'?p.n:0
 }
 
 // In the final ten days there is time for about two forklift runs. Send the bonus pallet even if short.
@@ -307,11 +396,50 @@ function handovers(s) {
   }
 
   // Packed, in transit and waiting for the forklift are subsets of the same finished stock.
+  dispatchHandovers(s)
+}
+
+function dispatchHandovers(s) {
   const dispatcher=employee(s,6)
+  if(!dispatcher) return
+  const pallet=s.sideDispatch,side=dispatchPalletLot(s)
+  if(pallet&&!side) delete s.sideDispatch
+  if(side&&(s.strike||s.incident||pallet.stage==='pickup'||pallet.stage==='forks')) return
+  if(side&&pallet.stage==='collect') {
+    const point=sideDispatchPoint(s,side),a=dispatcher.agent
+    if(point) {
+      if(atWork(dispatcher,'collect')&&a.x===point[0]&&a.y===point[1]) pallet.stage='carry'
+      return
+    }
+
+    // A changed layout may cut off a table before collection. Leave its stock at the bench.
+    delete s.sideDispatch
+  }
+  if(side&&pallet.stage==='carry') {
+    if(atWork(dispatcher,'stage')) pallet.stage='stage'
+    return
+  }
   const ready=s.packed-s.atLift
   const sent=loadedMain(s)+s.lift.load+s.atLift,target=dispatchTarget(s)
-  if(!s.toLift&&atWork(dispatcher,'collect')&&ready>0&&(ready>=palletUnits||sent<target&&sent+ready>=target)) {
-    s.toLift=Math.max(0,Math.min(2*palletUnits,ready,bufferLimit(s,'lift')-s.atLift))
+  const mainReady=ready>0&&(ready>=palletUnits||sent<target&&sent+ready>=target)
+  const free=bufferLimit(s,'lift')-s.atLift-sidePalletAtStand(s)
+  const christmas=rushPending(s)&&s.month===1&&s.time>=2*MONTH-10
+  if((s.lines.length||s.freight?.length)&&!s.toLift&&free>0&&!christmas&&!s.strike&&!s.incident&&
+     (!mainReady||s.sideDispatchNext)&&!s.sideDispatch) {
+    for(const o of sideDispatchLots(s)) {
+      const n=sideTableStock(s,o)
+      if(n<palletUnits&&(o.remaining||!n)||!sideDispatchPoint(s,o)) continue
+      s.sideDispatch={lotId:o.lotId,n:Math.min(2*palletUnits,free,n),stage:'collect'}
+      delete s.sideDispatchNext
+      return
+    }
+  }
+  if(!s.toLift&&mainReady&&free>0&&atWork(dispatcher,'collect')) {
+    const a=dispatcher.agent,table=nearGoal(mapOf(s),s.fittings[2].drop||[9,6])
+    if(a.x===table[0]&&a.y===table[1]) {
+      s.toLift=Math.min(2*palletUnits,ready,free)
+      if(s.lines.length) s.sideDispatchNext=true
+    }
   }
   if(s.toLift&&atWork(dispatcher,'stage')) {
     s.atLift+=s.toLift
@@ -356,7 +484,7 @@ function planBreak(s,m) {
   if(s.meeting&&s.meeting.revision!==s.revision) s.meeting=null
   if(s.meeting) {
     const pair=s.meeting
-    const urgent=s.packed-s.atLift>=10||s.job&&loadedMain(s)+s.packed+s.lift.load===dispatchLot(s).qty
+    const urgent=!!s.sideDispatch||s.packed-s.atLift>=10||s.job&&loadedMain(s)+s.packed+s.lift.load===dispatchLot(s).qty
     if(!urgent&&atWork(a,'talk')&&atWork(b,'talk')) {
       pair.until??=now+pair.duration
 
@@ -372,7 +500,7 @@ function planBreak(s,m) {
   }
 
   // Meet after the first delivery, before the loaded trolley reaches the doorway.
-  if(now<(s.nextMeeting??3)||s.toLift||s.restock||a.agent.cargo||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
+  if(now<(s.nextMeeting??3)||s.sideDispatch||s.toLift||s.restock||a.agent.cargo||s.packed>s.atLift+4||s.job&&s.feeder.qty<12) return
 
   // Use only pairs of walkable seats both colleagues can actually reach.
   const eligible=spot=>m.costs[cell(...spot)]&&[a,b].every(w=>{

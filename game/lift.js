@@ -258,7 +258,7 @@ function pickupPose(progress,loaded) {
 
 function liftPosition(s,progress=s.lift.progress) {
   const {route,handling}=s.lift
-  const loaded=!!s.lift.load,ramp=liftRamp(s)
+  const loaded=!!liftCargo(s),ramp=liftRamp(s)
   if(handling&&progress>=pickupStart&&progress<=pickupEnd) return pickupPose(progress,loaded)
   const toward=progress<.5
   const span=handling?pickupStart:.5
@@ -395,7 +395,7 @@ function advanceLift(s,seconds) {
   yard.obstruction=null
   delete lift.blocked
   delete lift.wait
-  if(lift.clearing&&!lift.load) delete lift.clearing
+  if(lift.clearing&&!liftCargo(s)) delete lift.clearing
   if(next===end) delete lift.route
   if(next===1) delete lift.targetDock
   return next

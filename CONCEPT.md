@@ -793,6 +793,8 @@ On trip two the toolbox row reads **6 on board** and **18 of 48** for the order.
 
 Clicking the truck opens the **Order book**. Tapping it also puts the load at the top. Each eligible order separates **Already shipped** from **On this truck**. Loading and departure happen automatically. Keep the outgoing load visible while the next job starts.
 
+The dispatch worker collects pallets of boxed goods from both the main and additional packing tables. The same forklift takes them from the apron to the shared truck. The count on a table shows the boxed goods of its current lot still waiting there. Assign the pallet to its lot throughout the walk, the forklift trip and any reload. Only goods delivered to the truck can join its manifest. Forecasts include the walk and forklift time. A vacant post or blocked route can hold the shipment.
+
 Track shipped quantities by order identity even for identical goods and buyers. Leave excess units for the returning truck. An ordinary partial delivery advances the order without booking a sale or charging freight. At the final pickup count all units still unbilled toward market share, apply the agreed terms and charge any freight once. A spot buyer pays then. An invoice customer pays on the due date. A mixed trip can finish one order while another remains open.
 
 ### Materials and market prices

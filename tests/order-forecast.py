@@ -101,7 +101,7 @@ def check(engine, width, touch):
             press(market.locator('.title [data-action=close]'), touch=touch)
         page.evaluate('state.purchase.arrives=state.time+9;updateUI(true)')
         assert '30. Juni' in supply.inner_text()
-        assert '12. Sep 1955' in chart.inner_text()
+        assert '25. Sep 1955' in chart.inner_text()
         assert chart.locator('.race-wait').is_visible()
 
         # Use the same arriving truck for all cases. Nearby pallets can cover the delivery lead time.

@@ -56,7 +56,10 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
   const cargo=line.line!=null?line:s.freight?.find(load=>load.line===line.id)
   if(cargo) {
-    const load=s.time+pickupWait(s,cargo)/secondsPerDay
+    const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
+    const delivery=sideDispatchTiming(s,cargo,outstanding,{safe:!measuredOnly,live:true})
+    if(delivery.issue) return unknown(delivery.issue)
+    const load=s.time+Math.max(delivery.days,pickupWait(s,cargo)/secondsPerDay)
     return {start:s.time,load,freeAt:load}
   }
 
@@ -78,7 +81,10 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
     const raw=Math.max(0,(supply?.raw||0)-readyQty(inputLoad(s,line.id,'blank')))
     finish+=lineSupplyDays(s,line,pace,raw,line.product)+sidePackingTail(s,line,line.product,line.remaining>line.packed)
   }
-  const load=Math.max(sideGateReady(s,line),finish)+pace.load
+  const delivery=sideDispatchTiming(s,line,boxedGoods(line)?line.qty-(line.truckReady??hauled(line)):0,{safe:!measuredOnly,live:true})
+  if(delivery.issue) return unknown(delivery.issue)
+  const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
+  const load=Math.max(sideGateReady(s,line),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
   return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 

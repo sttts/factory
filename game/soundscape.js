@@ -114,8 +114,8 @@ function yardSounds(s,previous,frame) {
       reverseAlarm('lift',point,backing,1.12)
     }
   }
-  if(previous&&s.lift.load!==previous.load) {
-    impact('wood',point,.4,s.lift.load?1.13:.83)
+  if(previous&&frame.load!==previous.load) {
+    impact('wood',point,.4,frame.load?1.13:.83)
     impact('air',point,.077,1.37)
   }
 
@@ -245,7 +245,7 @@ function soundFrame(s) {
     soundScene={game:s,loops:new Map(),sources:[],phases:new WeakMap(),positions:new WeakMap()}
   }
   const previous=soundScene.previous
-  const frame={time:motionTime(s),month:s.month,incident:s.incident,packing:s.packing,load:s.lift.load,
+  const frame={time:motionTime(s),month:s.month,incident:s.incident,packing:s.packing,load:liftCargo(s),
     receipt:s.lastReceipt,product:s.purchase?.product,unloaded:s.rail?.train?.unloaded}
 
   // An interruption in this hall must not stop traffic or the neighbours' workshops.

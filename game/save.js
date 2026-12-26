@@ -902,6 +902,25 @@ function validateOrderValues(s,fail) {
      !whole(first.penalty)||!money(first.actual)||first.due>s.month+2)) fail()
   if(s.freight!==undefined&&!Array.isArray(s.freight)) fail()
 
+  // A reserved side pallet belongs to one open lot from the bench to the truck.
+  const sideLots=[...s.lines,...(s.freight||[])]
+  for(const lot of sideLots) if(lot.truckReady!==undefined) {
+    if(!boxedGoods(lot)||!whole(lot.truckReady)||lot.truckReady<hauled(lot)||
+      !whole(lot.qty)||lot.truckReady>lot.qty-(lot.remaining||0)) fail()
+    if(lot.dispatchPoint!==undefined&&(!Array.isArray(lot.dispatchPoint)||lot.dispatchPoint.length!==2||
+      !lot.dispatchPoint.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<64))) fail()
+  }
+  const pallet=s.sideDispatch
+  if(pallet!==undefined) {
+    const lot=sideLots.find(o=>o.lotId===pallet?.lotId)
+    if(!lot||lot.truckReady===undefined||!whole(pallet.n)||!pallet.n||pallet.n>2*palletUnits||
+      pallet.n+lot.truckReady>lot.qty-(lot.remaining||0)||!['collect','carry','stage','pickup','forks'].includes(pallet.stage)||
+      ['pickup','forks'].includes(pallet.stage)&&s.lift?.load||
+      pallet.stage==='pickup'&&s.lift?.progress>=.5||
+      pallet.stage==='forks'&&s.lift?.progress<.5) fail()
+  }
+  if(s.sideDispatchNext!==undefined&&s.sideDispatchNext!==true) fail()
+
   // Old saves only record a dedicated pickup or a single product. Mixed trips retain a bounded, inert receipt.
   const trip=s.shipment
   if(trip?.items!==undefined||trip?.departed!==undefined) {
