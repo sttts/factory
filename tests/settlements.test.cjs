@@ -387,7 +387,7 @@ test('a loss on the first overlapping pair does not hide a later profitable one,
     let gate=false,waiting=false
     for(let i=0;i<16500&&!paidPair(s);i++) {
       if(!s.lines[0].remaining&&!s.orderQueue.some(o=>o.routeLine===1)&&!s.freight?.length)
-        selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
+        selectOrder(s,{...automaticOrder(s,9),qty:18,price:12,routeLine:1})
       tick(s)
       if(s.freight?.length&&!gate) {
         gate=s.freight[0].lotId

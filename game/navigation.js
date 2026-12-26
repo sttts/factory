@@ -150,8 +150,11 @@ function crossesParkedLift(p,from,to) {
 }
 
 // Use the parked vehicle's actual position for both the walkout and the return.
+function cartStep(s,m) {
+  return nearGoal(m,[Math.round(s.cart.x),Math.round(s.cart.y)])
+}
 function driverStep(s,w,m) {
-  if(w.post===2) return nearGoal(m,[Math.round(s.cart.x),Math.round(s.cart.y)])
+  if(w.post===2) return cartStep(s,m)
   const access=walkingMap(s,w,m),p=access.parked
   const x=Math.floor(p.x),y=Math.floor(p.y)
   for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0],[0,2],[2,0],[0,-2],[-2,0]]) {
@@ -368,10 +371,13 @@ function advanceDepartures(s,m,dt) {
   }
 }
 
+function walkerAt(s,[x,y]) {
+  return {x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
+}
 function initAgent(s,w,m) {
   const exit=w.post===2||w.post===7?driverStep(s,w,m):null
-  const [x,y]=w.entryAt!=null?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
-  w.agent={x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
+  const spot=w.entryAt!=null?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
+  w.agent=walkerAt(s,spot)
 
   // Finish the current step when an empty trolley changes course, preserving its exact position.
   if(w.post===2&&!w.lineId&&s.cart.next&&m.partJobs?.has(w.serial)) {
@@ -699,6 +705,10 @@ function roster(s,m) {
       continue
     }
     delete w.leaving
+
+    // A handler switching off the original trolley starts where it stopped, not at the shift gate.
+    if(!s.design&&prior&&!w.agent&&previous[2]===w.serial&&w.post<0&&shiftTrade(w)==='Transport')
+      w.agent=walkerAt(s,cartStep(s,m))
 
     // A replacement hired after the post fell vacant must also walk in from the gate.
     if(!w.agent&&w.post>=0&&previous[w.post]!==w.serial&&

@@ -345,12 +345,9 @@ function planParts(s,m) {
   const calls=[]
   for(const route of routes) {
     const {to,lines,helper}=route
-    const drivers=m.handlers.filter(w=>lines.some(l=>coversLine(w,l.id,l.product)))
+    const team=m.handlers.filter(w=>lines.some(l=>coversLine(w,l.id,l.product)))
     const backup=active.get(helper)
     for(const slot of route.types) {
-
-      // Raw stock still belongs to the feeding operation. Parts and kits use the transport team.
-      const team=slot==='blank'?[]:drivers
       const b=inputLoad(s,to,slot)
       const batch=b?.carrying?null:partBatch(s,route,slot)
       if(!b?.carrying&&!batch) continue

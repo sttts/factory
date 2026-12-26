@@ -589,14 +589,22 @@ function lineReadyAt(s,l,id=s.product) {
     truck?s.time+pickupWait(s,truck)/secondsPerDay:0)
 }
 
-// The operator stops the machine to fetch each cart of blanks. A measured rate includes these walks.
-function lineSupplyDays(s,l,pace,raw) {
+// A measured rate already includes the handler's deliveries from storage.
+function lineSupplyDays(s,l,pace,raw,id) {
   if(!raw||pace.measured||!l.points?.[0]) return 0
-  const operator=s.workers.find(w=>w.serial===l.crew[0])
-  if(!operator) return 0
-  const distance=flow(mapOf(s),cell(...stockPoint(s)))[cell(...l.points[0])]
-  if(distance===65535) return 0
-  return Math.ceil(raw/cartCapacity)*2*distance/10/walkingPace(operator)/secondsPerDay
+  const [operator,,driver]=nextLineCrew(s,l,id)
+  const carrier=s.workers.find(w=>w.serial===(driver??operator))
+  if(!carrier) return 0
+  const m=mapOf(s),store=stockPoint(s),drop=l.points[0],speed=walkingPace(carrier)
+  const trip=coverWalk(m,drop,store,speed)+coverWalk(m,store,drop,speed)
+  if(!Number.isFinite(trip)) return 0
+  const trips=Math.ceil(raw/cartCapacity)
+
+  // Only refills can overlap production. Leave enough cart time for parts and packing.
+  const cycle=MONTH/pace.rate
+  const spare=driver!=null&&pace.cart?raw*Math.max(0,cycle-MONTH/pace.cart):0
+  const overlap=(trips-1)*Math.min(trip,refillAt*cycle)
+  return trips*trip-Math.min(spare,overlap)
 }
 
 // Compare each receiving line with the same units as the order forecast. Use measured rates when available.
@@ -612,7 +620,7 @@ function routePace(s,l,id) {
   const cart=sideCartRate(s,l,id)
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
   const rate=measured?MONTH*secondsPerDay*n/points.length:Math.min(cart||Infinity,nominal/(1+.35*shared))
-  return {rate,measured,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
+  return {rate,measured,cart,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
 }
 function routeIssue(s,l,id) {
   if(!l) {
@@ -653,7 +661,7 @@ function lineChoices(s,o,tails={},issues={},tooling={}) {
     const key=productionRecipe(o.product).family+(l?'-'+id:'')
     const machine=l?lineMachine(s,id):forecastLine(s,o.product).tools[0]
     const setup=routeSetup(s,o,key,machine,tooling)/secondsPerDay
-    const walks=l?lineSupplyDays(s,l,pace,o.qty):0
+    const walks=l?lineSupplyDays(s,l,pace,o.qty,o.product):0
     const load=start+setup+o.qty*MONTH/pace.rate+walks+pace.load
     const free=!busy&&start<=s.time&&!issue&&!l?.service&&!l?.setup&&!s.freight?.some(c=>c.line===id)
     options.push({id,l,pace,issue,start,load,free})

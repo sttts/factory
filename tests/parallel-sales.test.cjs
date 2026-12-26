@@ -41,7 +41,7 @@ test('quote the new toolbox line from commissioning through pickup and deduct a 
       const saved=serialize(s)
       const q=parallelBudget(s,1),p=q.plan
       const duration=parallelPlan(s,1).duration
-      if(serialize(s)!==saved||p.start!==duration||p.load!==p.finish||p.days!==110||p.measured) throw Error('Wrong projection')
+      if(serialize(s)!==saved||p.start!==duration||p.load!==p.finish||p.days!==100||p.measured) throw Error('Wrong projection')
       const l=build(s)
       if(l.id!==p.track||l.crew.join()!==q.crew.join()) throw Error('Wrong cell')
       if(empty) s.money=s.stock[1]=0
@@ -61,8 +61,8 @@ test('quote the new toolbox line from commissioning through pickup and deduct a 
     rows
   `)
   const expected=[
-    [-43.40,37,'Liefertermin gefährdet',0],[-6.40,0,'Voraussichtlich unrentabel',0],[-162.40,0,'Voraussichtlich unrentabel',0],
-    [79.60,0,'Zulieferer wartet auf Geld',0],[79.60,0,'',60],[191.60,96,'Liefertermin gefährdet',0]
+    [-38.31,37,'Liefertermin gefährdet',0],[-1.31,0,'Voraussichtlich unrentabel',0],[-157.31,0,'Voraussichtlich unrentabel',0],
+    [84.69,0,'Zulieferer wartet auf Geld',0],[84.69,0,'',60],[196.69,96,'Liefertermin gefährdet',0]
   ]
   assert.deepEqual(Array.from(results,row=>[...row]),expected.flatMap(row=>[row,row]))
 })
@@ -97,9 +97,25 @@ test('a measured pace already includes supply trips and can make the same offer 
   assert.deepEqual([...rows],[true,60,19.02,60,true,60,19.02,60])
 })
 
+test('refills use the assigned driver’s pace and only overlap work while cart capacity is free',()=>{
+  const result=model(workshop+`
+    const s=workshop(),l=build(s)
+    const [operator,,driver]=l.crew.map(n=>s.workers.find(w=>w.serial===n))
+    const days=qty=>lineSupplyDays(s,l,routePace(s,l,l.product),qty,l.product)
+    const trip=days(12),two=days(24)
+    operator.trait=4
+    const same=days(12)
+    driver.trait=4
+    const quick=days(12)
+    s.network.parts.join=60
+    ;[two===2*trip-refillAt,same===trip,quick<trip,days(24)===2*quick]
+  `)
+  assert.deepEqual([...result],[true,true,true,true])
+})
+
 test('five cart trips change the sign of a marginal offer, verified through actual payment at 1×',()=>{
   const rows=model(workshop+`
-    ;[3.10,4.54].map(price=>{
+    ;[2.90,3.10,4.54].map(price=>{
       const s=workshop(9,price)
 
       // Keep the new handler on the toolbox line while the order is being prepared.
@@ -114,21 +130,35 @@ test('five cart trips change the sign of a marginal offer, verified through actu
       // Run the rejected offer manually on the same layout to check the forecast against its settlement.
       if(!l.remaining) selectOrder(s,{...s.contracts[1],routeLine:l.id})
       const id=l.lotId,t=deserialize(serialize(s))
-      while(t.time<330&&!t.settlements.rows.some(r=>r.lotId===id)) tick(t,step/secondsPerDay,true)
+      const driver=t.workers.find(w=>w.serial===handler.serial)
+      let trips=0,moving=false,overlap=false
+      while(t.time<330&&!t.settlements.rows.some(r=>r.lotId===id)) {
+        tick(t,step/secondsPerDay,true)
+        const load=inputLoad(t,l.id,'blank')
+        if(load?.carrying) {
+          if(!moving) trips++
+          if(load.worker!==handler.serial) throw Error('Wrong carrier')
+        }
+        moving=!!load?.carrying
+        if(driver.agent?.partSlot==='blank'&&t.lines[0].state==='Läuft') overlap=true
+      }
+      if(trips!==5||!overlap) throw Error('Missing parallel refill')
       const pay=t.settlements.rows.find(r=>r.lotId===id)
       return [preview.profit,pay.source,pay.qty,pay.proceeds,pay.margin]
     })
   `)
-  assert.deepEqual(Array.from(rows,r=>[...r]),[[-6.40,'manual',60,18600,-624],[79.60,'auto',60,27200,7976]])
+  assert.deepEqual(Array.from(rows,r=>[...r]),[
+    [-13.31,'manual',60,17400,-559],[-1.31,'manual',60,18600,641],[84.69,'auto',60,27200,9241]
+  ])
 })
 
 test('construction and prepaid inputs determine which side of the month boundary the new lot reaches',()=>{
   const result=model(workshop+`
     const s=workshop(1)
     s.contracts[1].qty=24
-    s.time=5
+    s.time=6
     const base=parallelBudget(s,1)
-    s.time=4
+    s.time=5
     const early=parallelBudget(s,1)
     s.stock[1]=0
     const buy=parallelBudget(s,1)

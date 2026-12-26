@@ -73,7 +73,7 @@ test('fund the cheaper profitable batch without declining the customer or changi
     ;[normal.lot.qty,normal.required,normal.profit,best.lot.qty,best.required,best.profit,best.minimum,
       best.lot.spot,review.required,restored.required,only.required,unchanged,small.lot.qty,small.required]
   `)
-  assert.deepEqual([...results],[60,800.88,72.17,24,720.75,40.86,9.25,true,720.75,720.75,720.75,true,18,710.06])
+  assert.deepEqual([...results],[60,800.88,89.67,24,720.75,46.46,9.25,true,720.75,720.75,720.75,true,18,710.06])
 })
 
 test('matching capital requirements keep the regular quote, unless it has already been accepted',()=>{
@@ -137,6 +137,7 @@ test('future releases of a standing contract constrain each offer before and aft
     s.autoOrder=false
     s.money=800
     s.stock[2]=100
+    s.time=5
     const receipt={month:0,product:2,qty:24,price:5,income:120,penalty:0,late:false}
     s.network.clients.Hinz={orders:2,late:0,history:[receipt]}
     const offer=standingQuote(s,'Hinz')

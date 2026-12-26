@@ -213,14 +213,23 @@ test('after dispatch the main driver helps another cart on a long route as readi
     ;[false,true].map(fixed=>{
       s=deserialize(before)
       const start=s.time,drivers=lineDrivers(s,1)
-      if(fixed) for(const w of drivers) assignScope(s,w,{lines:[1]})
+
+      // Start both assignments on the same planning tick at the parked cart.
+      const parked=[Math.round(s.cart.x),Math.round(s.cart.y)]
+      for(const w of drivers) assignScope(s,w,fixed?{lines:[1]}:null)
       selectOrder(s,{...marketLot(s,0),routeLine:1,qty:120})
-      let parallel=false
+      let parallel=false,started=false
       runUntil(()=>{
+        const a=drivers[0].agent
+        if(!started&&a?.partSlot==='blank') {
+          if(a.x!==parked[0]||a.y!==parked[1]) throw Error('Driver left via shift gate')
+          started=true
+        }
         if(drivers.every(w=>w.lineId===1&&driverLoad(s,w)>0)) parallel=true
         return s.lines[0].done>=120
       })
-      return [drivers.length,parallel,Math.round(s.time-start)]
+      if(!started) throw Error('No blank pickup')
+      return [drivers.length,parallel,s.time-start]
     })
   `)
   const [floating,fixed]=Array.from(results,r=>[...r])
