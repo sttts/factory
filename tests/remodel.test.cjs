@@ -200,6 +200,19 @@ test('wall panels retain all four edges after construction and inherit the edge 
   assert.deepEqual([...result],[0,1,...Array.from({length:4},(_,edge)=>[edge,true,true,edge,0,(edge+2)%4]).flat()])
 })
 
+test('replacing a fixed partition panel gives the same preview and remodel verdict',()=>{
+  const result=model(`
+    const s=startShift(),plan=newRemodel(s)
+    plan.draft.rot=3
+    const tile=[5,4],target=layout(plan.draft,'pane',tile,tile)
+    const free=layout(plan.draft,'pane',[6,4],[6,4])
+    editRemodel(plan,{kind:'add',cells:target.cells})
+    const quote=reviewRemodel(plan)
+    ;[!target.issue,target.cells[0].rot,quote.issue,quote.cost,free.issue]
+  `)
+  assert.deepEqual([...result],[true,1,'',14,'Transportweg freihalten'])
+})
+
 test('one quote combines a plot, a loading lane, a plant and a sale, with no draft postings',()=>{
   const result=model(`
     const s=startShift()

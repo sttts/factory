@@ -104,6 +104,7 @@ function wallCorners(parts) {
   }
   for(const [across,down] of vertices.values()) {
     for(const a of across) for(const b of down) {
+      if(a.fixed&&b.fixed) continue
       const {x,w}=wallPanelBox(b),{y}=wallPanelBox(a)
       const key=x+'/'+y,height=Math.min(wallPanelHeight(a),wallPanelHeight(b))
       const corner=corners.get(key)
@@ -119,7 +120,8 @@ const wallCornerCache=new WeakMap()
 function workshopCorners(s) {
   const cached=wallCornerCache.get(s)
   if(cached?.revision===s.revision) return cached.corners
-  const corners=wallCorners(s.objects)
+  const panels=s.objects.filter(o=>o.type==='wall'||o.type==='pane')
+  const corners=panels.length?wallCorners(panels.concat(fixedWallPanels(s))):[]
   wallCornerCache.set(s,{revision:s.revision,corners})
   return corners
 }
@@ -178,12 +180,22 @@ function overStockArea(o,area) {
   if(o.type!=='wall'&&o.type!=='pane') return false
   return Math.max(0,o.x-area.x-area.w,o.y-area.y-area.d)<Math.min(planHeight(o),o.x+1-area.x,o.y+1-area.y)
 }
+function fixedWallPanels(s) {
+  const parts=[],back=hallBack(s)
+  const add=(x,y,rot)=>{
+    if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,rot),fixed:true})
+  }
+  for(let x=0;x<13;x++) add(x,back,0)
+  for(let y=back+1;y<10;y++) {
+    add(0,y,1)
+    add(wallX,y,1)
+  }
+  return parts
+}
 function buildParts(s,doorsAdded) {
   const parts=[...s.presses,...s.fittings,...s.objects]
   for(const y of doorsAdded) parts.push(footprint('door',wallX,y,1))
-  for(let y=hallBack(s);y<10;y++) for(let x=0;x<13;x++) {
-    if(fixedWall(s,x,y)) parts.push({...footprint('wall',x,y,+(y!==hallBack(s))),fixed:true})
-  }
+  parts.push(...fixedWallPanels(s))
   for(const [a,b] of trees) {
     const x=Math.floor(a),y=Math.floor(b)
     if(owned(s,x,y)&&plotClear(s,a,b)) parts.push({...footprint('tree',x,y,0),wild:true})
@@ -349,8 +361,8 @@ function drawBlueprint(s) {
 }
 
 function previewWallCorners(s,panels,moved) {
-  const covered=new Set(panels.map(o=>cell(o.x,o.y)))
-  const existing=s.objects.filter(o=>moved?o!==moved:!covered.has(cell(o.x,o.y)))
+  const covered=new Set((moved?[moved]:panels).map(o=>cell(o.x,o.y)))
+  const existing=s.objects.concat(fixedWallPanels(s)).filter(o=>!covered.has(cell(o.x,o.y)))
   return wallCorners([...existing,...panels])
 }
 function cornerJoint(joints,time=Infinity) {

@@ -638,8 +638,8 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     if(standingTree(s,x,y)) return 'Baum fällen'
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     const indoor=originalHall(s,x,y)
-    const resident=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y)&&
-      !(replacingPanel&&isWallPanel(it.type)))
+    const occupants=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
+    const resident=replacingPanel?occupants.filter(it=>!isWallPanel(it.type)):occupants
     if(x===tributeSquare.x&&y===tributeSquare.y&&!resident.length&&visibleTribute(s)) return 'Ehrenplatz am Werkstor'
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
@@ -657,10 +657,14 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     const driveway=s.eastGate?eastLane(x,y)||x===12&&y===-2:y>=6&&x>=-5&&x<=-3
     if(driveway&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
-    if ((!replacingPanel&&fixedWall(s,x,y))||(x===5&&s.doors.has(y)&&o.type!=='path')||
+    const fixed=fixedWall(s,x,y)
+    if ((!replacingPanel&&fixed)||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
     const aisle=s.eastGate?y===5||y===6:y>=1&&y<=8
-    if(!ignore&&x>=4&&x<=7&&aisle&&!['path','wall'].includes(o.type)) return 'Transportweg freihalten'
+    if(!ignore&&x>=4&&x<=7&&aisle&&!['path','wall'].includes(o.type)) {
+      // Replacing a solid panel leaves the lane as it was. The remodel still checks the complete route.
+      if(!replacingPanel||!fixed&&!occupants.some(it=>it.type==='wall'||it.type==='pane')) return 'Transportweg freihalten'
+    }
   }
   return ''
 }

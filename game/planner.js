@@ -235,7 +235,7 @@ function selectMove(target) {
   floorPlan.mode='select'
 }
 function moveProposal([x,y],target=floorPlan.target,rot=worksite().rot) {
-  const o=shiftPart(target,x,y,rot)
+  const o=target.fixed?footprint('wall',x,y,rot):shiftPart(target,x,y,rot)
   return {cells:[o],issue:!owned(worksite(),x,y)?'Grundstück kaufen':''}
 }
 function queueMove(target,{x,y,rot}) {

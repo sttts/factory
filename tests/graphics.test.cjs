@@ -32,6 +32,23 @@ test('right-angle wall and window joins fill the meeting corner without an extra
   assert.deepEqual([...result],[12,0,1,1,18,0,0,0])
 })
 
+test('a corner can join an original partition and disappears when that section is removed',()=>{
+  const result=model(`
+    const plan=newRemodel(startShift()),panel=footprint('wall',4,9,0)
+    const before=workshopCorners(plan.draft).length
+    const preview=previewWallCorners(plan.draft,[panel])
+    editRemodel(plan,{kind:'add',cells:[panel]})
+    const built=workshopCorners(plan.draft)
+    const original=fixedWallPanels(plan.draft).find(o=>o.x===5&&o.y===8)
+    const moving=previewWallCorners(plan.draft,[footprint('wall',6,9,1)],original).length
+    editRemodel(plan,{kind:'gap',y:8})
+    const opened=workshopCorners(plan.draft).length
+    undoRemodel(plan)
+    ;[before,preview.map(o=>[o.x,o.y]),built.map(o=>[o.x,o.y]),moving,opened,workshopCorners(plan.draft).length]
+  `,['blueprint'])
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[0,[[5,9]],[[5,9]],0,0,1])
+})
+
 test('press modules arrive, unload and mount in order across saves on an accessible site',()=>{
   const results=model(`
     let s=startShift()
