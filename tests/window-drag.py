@@ -130,7 +130,14 @@ def check(browser, touch):
     assert js('!panels.childElementCount && !activeMenu && layerMenu.hidden')
 
     # Moving the works list detaches it. A later Home tap raises it without moving it.
-    js("state.money=8000;tradeShares(state,plantAt(state,4),51);updateUI(true)")
+    assert js("""()=>{
+        // The founding district randomises the business and the price of this majority.
+        const plant=plantAt(state,4)
+        state.money=bankAmount(state.money+stakeValue(plant,51))
+        const bought=tradeShares(state,plant,51)
+        updateUI(true)
+        return bought
+    }""")
     acknowledge_party(page, touch=touch)
     assert js("plantAt(state,4).owned && worksHome.hasAttribute('aria-haspopup')")
     click('#center')
