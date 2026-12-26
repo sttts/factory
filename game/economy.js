@@ -282,10 +282,9 @@ function affordableBlanks(s,id=s.product) {
   return Math.min(s.available[id],storage(s).free,Math.floor(budget/blankRate(s,id)))
 }
 
-// Both lines use the same supplier and may already have freight on the way by rail or road.
-function replenish(s,id,needed,onHand=s.stock[id]) {
+// The purchase window already deducted all stock and booked freight.
+function replenish(s,id,missing,onHand=s.stock[id]) {
   if(!s.autoBuy||s.purchase||supervision(s,0,'buying')||dockMissing(s,id)) return
-  const missing=needed-onHand-inbound(s,0,id)
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
   if(lot<=0||reorderIssue(s,id)) return
@@ -328,14 +327,20 @@ function suppliedParts(s,type) {
 }
 
 // Allocate a common bin once across simultaneous orders. Raw substitutes already travel as blanks.
-function componentDemand(s,id) {
+function componentDemand(s,id,standalone) {
   const rows=[]
+  if(!partLists[id].length) return rows
+  const reservations=standalone||refillDemand(s)
   for(const type of partLists[id]) {
     if(substitutesRaw(id,type)) continue
+    if(reservations) {
+      const part=reservations.get(id)?.parts?.[type]
+      rows.push({type,needed:(standalone?part?.standalone:part?.needed)||0})
+      continue
+    }
     const {orders}=partCommitments(s,type)
     let held=suppliedParts(s,type)+pendingPart(s,type)+unloadingPart(s,type),needed=0
-    for(const {lot,qty,queued} of orders) {
-      if(queued&&lot!==s.orderQueue[0]) continue
+    for(const {lot,qty} of orders) {
       const reserved=Math.min(held,qty)
       held-=reserved
       if(lot.product===id) needed+=qty-reserved
@@ -344,9 +349,9 @@ function componentDemand(s,id) {
   }
   return rows
 }
-function componentQuote(s,id,limit=useJit(s)?jitRefill:partCapacity) {
+function componentQuote(s,id,limit=useJit(s)?jitRefill:partCapacity,standalone) {
   if(s.lost||s.vendor===s.embargo||!s.skills.includes(id)||!s.network.buyParts) return
-  const parts=componentDemand(s,id).filter(r=>r.needed).map(({type,needed})=>({type,qty:Math.min(needed,limit)}))
+  const parts=componentDemand(s,id,standalone).filter(r=>r.needed).map(({type,needed})=>({type,qty:Math.min(needed,limit)}))
   if(!parts.length) return
   const terms=[id,s.vendor,...parts.map(p=>p.type+'-'+p.qty+'-'+Math.round(purchasePrice(s,id,p.type)*100))].join('/')
   return {parts,terms}
@@ -359,13 +364,14 @@ function bundleComponents(s,p) {
   if(quote) p.parts=quote.parts
 }
 
-function orderComponents(s,id,terms) {
+function orderComponents(s,id,terms,reservations) {
   const automatic=terms===undefined
   if(s.purchase||s.receipt?.parts) return false
 
   // A prepared set or an internal lot can replace the blanks, even when staged at another line.
   if(automatic&&!s.stock[id]&&(!rawSlots[id]||!stockForecast(s,id).qty)) return false
-  const quote=componentQuote(s,id)
+  if(automatic) reservations??=refillDemand(s)
+  const quote=componentQuote(s,id,undefined,reservations)
   if(!quote||!automatic&&terms!==quote.terms) return false
   if(automatic&&quote.parts.every(({type})=>suppliedParts(s,type)>refillAt)) return false
   scheduleDelivery(s,activeDock(s,'Eingang'),{qty:0,parts:quote.parts,product:id,vendor:s.vendor,automatic})
@@ -478,12 +484,13 @@ function handleMarket(s) {
     const next=automaticFollowUp(s)
     if(next&&!next.issue) selectOrder(s,next.order,'hilde')
   }
-  checkSupplies(s)
-  if(s.network.buyParts&&!s.purchase&&!s.receipt?.parts) {
-    if(s.job) orderComponents(s,s.product)
-    for(const l of s.lines) if(!s.purchase&&lineRawNeed(l)>0) orderComponents(s,l.product)
-    if(!s.purchase&&s.orderQueue.length) orderComponents(s,s.orderQueue[0].product)
-  }
+  if(s.purchase) return
+  const components=s.network.buyParts&&!s.receipt?.parts
+  if(!s.autoBuy&&!components) return
+  const reservations=refillDemand(s)
+  checkSupplies(s,reservations)
+  if(!components||s.purchase) return
+  for(const id of purchaseProducts(s,reservations)) if(orderComponents(s,id,undefined,reservations)) break
 }
 
 // The desks must distinguish a blocked refill from one that is not due yet.
@@ -493,12 +500,12 @@ function reorderDue(s,stock,{margin,planned}) {
 }
 
 // Recheck all lines on the market clock, even when a machine is still drawing blanks.
-function checkSupplies(s) {
+function checkSupplies(s,reservations) {
   if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
-  for(const need of purchaseNeeds(s)) {
-    const {stock,planned}=need
+  for(const need of purchaseNeeds(s,reservations)) {
+    const {stock,missing}=need
     if(!reorderDue(s,stock,need)) continue
-    replenish(s,stock.id,stock.needed+planned,stock.qty)
+    replenish(s,stock.id,missing,stock.qty)
     if(s.purchase) break
   }
 }

@@ -347,20 +347,23 @@ function replenishmentWindow(s,stock,loads,missing,preview=false) {
   return {lead,cover,missing,margin}
 }
 
-function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id)) {
+function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=refillDemand(s)) {
   const {id,qty,needed}=stock
 
   // A signed follow-up can be bought ahead. An unsigned quote is only a preview for the owner.
-  const next=s.job?.product===id?s.orderQueue[0]:null
-  const planned=next?.product===id?next.qty??1:0
+  const demand=reservations?.get(id)
+  const planned=demand?.queued||0
   const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
-  const missing=Math.max(0,needed+planned-qty-paid)
-  const offer=!s.autoBuy&&!missing&&!next&&needed>0&&s.job?.product===id&&!s.job.internal&&
+  const missing=demand?.missing??Math.max(0,needed-qty-paid)
+  const open=!s.orderQueue.length&&s.job?.product===id&&!s.job.internal
+  const offer=!s.autoBuy&&!missing&&open&&needed>0&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
   const pending=missing?0:pendingPurchase(s,id)
   const preview=!!offer&&needed+offer.qty>qty+paid
-  const covered=s.autoBuy&&!missing&&!next&&s.job?.product===id&&!s.job.internal&&!supervision(s,0,'buying')
-  return {...replenishmentWindow(s,stock,loads,missing,preview),preview,planned,pending,covered}
+  const covered=s.autoBuy&&!missing&&open&&!supervision(s,0,'buying')
+  const timing=replenishmentWindow(s,stock,loads,missing,preview)
+  const plan=planned?plannedSupply(stock,paid,demand,timing):timing
+  return {...plan,preview,planned,pending,covered}
 }
 
 // Compare a fixed basket. Switching supplier may change affordability, never the number of units.
@@ -428,13 +431,18 @@ function timelyVendor(s,stock) {
 }
 
 // Use one priority order for the strip and the buyer. A shared product is ordered only once.
-function purchaseNeeds(s) {
+function purchaseProducts(s,reservations) {
+  if(reservations) return reservations.keys()
   const ids=new Set(s.job?[s.job.product]:[])
-  for(const l of s.lines) if(l.remaining) ids.add(l.product)
+  for(const line of s.lines) if(line.remaining) ids.add(line.product)
+  return ids
+}
+
+function purchaseNeeds(s,reservations=refillDemand(s)) {
   const needs=[]
-  for(const id of ids) {
+  for(const id of purchaseProducts(s,reservations)) {
     const stock=stockForecast(s,id)
-    const timing=purchaseWindow(s,stock)
+    const timing=purchaseWindow(s,stock,undefined,reservations)
     if(timing.missing) needs.push({stock,...timing})
   }
   return needs.sort((a,b)=>(a.margin??Infinity)-(b.margin??Infinity))
@@ -476,9 +484,10 @@ function purchaseHold(s,stock,plan=purchaseWindow(s,stock)) {
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
 function purchaseSummary(s) {
   const p=s.purchase
-  const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]?.stock:null
-  const id=p?.product??urgent?.id??(s.job?s.product:s.reorderProduct??s.product)
-  return purchaseStatus(s,urgent||stockForecast(s,id))
+  const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]:null
+  if(urgent) return purchaseStatus(s,urgent.stock,undefined,urgent)
+  const id=p?.product??(s.job?s.product:s.reorderProduct??s.product)
+  return purchaseStatus(s,stockForecast(s,id))
 }
 
 const coveredOrder='Material reicht für den laufenden Auftrag. Folgeauftrag noch offen.'
@@ -537,14 +546,21 @@ function materialStatus(item,demand,places,plan,reorder=plan) {
 }
 
 // A reservation starts using the shelf only after earlier work on its line.
-function plannedSupply(stock,places,loads,demand,reorder) {
+function plannedSupply(stock,paid,demand,reorder) {
   const {queued,missing,first}=demand
   if(!queued) return reorder
-  stock.lot=queued+(stock.needed?stock.lot:0)
-  const cover=stock.needed<=stock.qty+places.inbound?first:reorder.cover
+  const cover=stock.needed<=stock.qty+paid?first:reorder.cover
   const margin=missing&&cover!=null?cover-reorder.lead:null
-  if(!loads.length&&missing) stock.cover=cover
   return {lead:reorder.lead,missing,planned:queued,margin,cover}
+}
+
+function displaySupply(stock,places,loads,demand,reorder) {
+  const plan=plannedSupply(stock,places.inbound,demand,reorder)
+  if(demand.queued) {
+    stock.lot=demand.queued+(stock.needed?stock.lot:0)
+    if(!loads.length&&demand.missing) stock.cover=plan.cover
+  }
+  return plan
 }
 
 // Use the order book's stock allocation. A shared bin has one clock even with several consumers.
@@ -559,19 +575,19 @@ function componentDeliveries(s,plans) {
     if(lot===s.runout||!plan.inputs?.components.length) continue
     const queued=s.orderQueue.includes(lot)
 
-    // Only the first signed repeat can order parts. A missing production line has no buying deadline.
-    if(queued&&(lot!==s.orderQueue[0]||plan.capability)) continue
+    if(queued&&!plan.successor) continue
     const main=lot===s.job?mainBlankDemand(s):null
     const remaining=queued?0:main?main.remaining:lineRawNeed(lot)
     const rate=remaining&&(main?main.rate:lineBlankRate(s,lot))
-    for(const part of plan.inputs.components) {
+    for(const part of (plan.refill||plan).inputs.components) {
       const row=bin(part.type,lot.product)
       if(!row.missing&&part.left) row.id=lot.product
       row.orders++
       row.missing+=part.left
       if(queued) {
-        row.queued=lot.qty
-        if(part.left) row.first=queuedShortfall(s,plan,lot.qty-part.left)
+        row.queued+=lot.qty
+        const first=part.left?queuedShortfall(s,plan,lot.qty-part.left):null
+        if(first!=null) row.first=Math.min(row.first??Infinity,first)
         continue
       }
       row.needed+=remaining
@@ -606,7 +622,7 @@ function componentDeliveries(s,plans) {
     const loads=incoming?[{...timing,incoming}]:[]
     const waiting=!!incoming&&p.arrives<=s.time
     const timingPlan=replenishmentWindow(s,stock,loads,demand.missing)
-    const plan=plannedSupply(stock,places,loads,demand,timingPlan)
+    const plan=displaySupply(stock,places,loads,demand,timingPlan)
     if(blocked) plan.margin=null
     if(!incoming) markOrderPoint(stock,plan)
     const detail=waiting?'Anlieferung prüfen':incoming?'Unterwegs':unloading?'Wird entladen':demand.missing?'Bestellen':'Vorrat'
@@ -617,25 +633,48 @@ function componentDeliveries(s,plans) {
   return rows
 }
 
+function materialBin(goods,id) {
+  if(!goods.has(id)) goods.set(id,{id,orders:0,missing:0,queued:0,first:null})
+  return goods.get(id)
+}
+
 // Reuse the order book's allocation of stock, kits and freight. A signed repeat consumes each blank once.
-function materialSchedule(s,plans) {
+function materialDemand(s,plans,refill=false) {
   const goods=new Map()
-  function material(id) {
-    if(!goods.has(id)) goods.set(id,{id,orders:0,missing:0,queued:0,first:null})
-    return goods.get(id)
-  }
   for(const [order,plan] of plans) {
     if(order===s.runout||!plan.inputs) continue
-    const row=material(order.product)
+    const queued=s.orderQueue.includes(order)
+    if(refill&&queued&&!plan.successor) continue
+    const {inputs,buy}=refill&&plan.refill||plan
+    const row=materialBin(goods,order.product)
     row.orders++
-    row.missing+=plan.buy
-    if(!s.orderQueue.includes(order)) continue
-    row.queued+=plan.inputs.raw
+    row.missing+=buy
+
+    // Keep the truck free for a combined refill if the next lot still needs its blanks.
+    if(refill) for(const {type,left} of inputs.components) {
+      const part=(row.parts??={})[type]??={needed:0,standalone:0}
+      part.needed+=left
+      part.standalone+=queued?Math.max(0,left-buy):left
+    }
+    if(!queued) continue
+    row.queued+=inputs.raw
 
     // A waiting line can use its remaining blanks before the first shortfall.
-    const first=plan.buy?queuedShortfall(s,plan,plan.inputs.raw-plan.buy):null
+    const first=buy?queuedShortfall(s,plan,inputs.raw-buy):null
     if(first!=null) row.first=Math.min(row.first??Infinity,first)
   }
+  return goods
+}
+
+// Keep the routine stock check cheap when there are no signed reservations.
+function refillDemand(s,plans) {
+  return s.orderQueue.length?materialDemand(s,plans||orderOutlook(s),true):null
+}
+
+function materialSchedule(s,plans) {
+  const goods=materialDemand(s,plans)
+  const reservations=refillDemand(s,plans)
+  const material=id=>materialBin(goods,id)
 
   // The truck, last wagon or works vehicle may outlive its original order.
   if(s.purchase) material(s.purchase.product)
@@ -650,9 +689,9 @@ function materialSchedule(s,plans) {
     const stock=stockForecast(s,id),loads=incomingSupplies(s,id)
 
     // The automatic buyer handles a signed repeat only. The strip also previews later reservations.
-    const reorder=purchaseWindow(s,stock,loads)
+    const reorder=purchaseWindow(s,stock,loads,reservations)
     const places=stockLocations(s,stock)
-    const plan=plannedSupply(stock,places,loads,demand,reorder)
+    const plan=displaySupply(stock,places,loads,demand,reorder)
 
     // Preserve the single-line replenishment clock. An extra load cannot delay fully covered jobs in the overview.
     if(goods.size>1&&loads.length&&stock.needed+queued<=stock.qty) stock.cover=null

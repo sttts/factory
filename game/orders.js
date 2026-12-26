@@ -214,6 +214,13 @@ function quoteInputs(s,id,qty,stock,to) {
   return {raw,owned,parts:parts+owned,issue,components}
 }
 
+// Internal work supplies a kit to later orders in the same forecast.
+function lotInputs(s,o,parts,qty=o.qty,to) {
+  const inputs=quoteInputs(s,o.product,qty,parts,to)
+  if(o.internal) parts[o.product]=(parts[o.product]??freeKits(s,o.product))+o.qty
+  return inputs
+}
+
 // One signed quantity survives both pickups. Only the balance is on the last lorry.
 function finalLoadQty(o) {
   return o.qty-(o.firstDrop?.qty||0)
@@ -255,13 +262,18 @@ function paidBlanks(s,id) {
 }
 
 // On-site stock is used before the part of each shipment still free for this lot.
-function reserveInputs(s,stock,id,inputs,pace,staged=0) {
+function reserveBlanks(s,stock,id,inputs,staged=0) {
   const raw=Math.max(0,inputs.raw-staged)
   const {paid,available:initial}=paidBlanks(s,id)
   const available=stock[id]??initial
   stock[id]=Math.max(0,available-raw)
   const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   const buy=Math.max(0,raw-available)
+  return {available,paid,incoming,buy}
+}
+
+function reserveInputs(s,stock,id,inputs,pace,staged=0) {
+  const {available,paid,incoming,buy}=reserveBlanks(s,stock,id,inputs,staged)
   let ready=s.time,issue=buy&&!employee(s,8)?'Anlieferung · unbesetzt':''
   if(incoming) {
     // Earlier reservations may have claimed an entire lorry or only the first cars of a train.
@@ -455,6 +467,10 @@ function scheduleLot(s,o,slot) {
   const removed=missing&&usesFoundingLine(s,id)&&s.presses.find(p=>p.removed)
   const capability=missing?'Fehlt · '+(removed?.name||finishFamilies[route.family].name):''
   const unroutable=slot.timelySupply&&missing&&!active&&s.lines.length>0
+
+  // Only the first signed successor on each usable line authorizes a refill.
+  const successor=!active&&!capability&&!slot.reserved[track]&&s.orderQueue.includes(o)
+  if(successor) slot.reserved[track]=true
   let issue=unroutable?capability:slot.issues[track]||choice?.issue||''
   let start=Math.max(choice?.start??tails[0]??slot.next,(o.release||0)*MONTH,s.time,s.incident?.until||0)
   if(investment&&missing) {
@@ -476,9 +492,8 @@ function scheduleLot(s,o,slot) {
   }
   if(exit&&s.strike) issue||='Streik'
   if(!choice&&!exit) issue||=productionIssue(s,id,blanks,line)
-  const inputs=quoteInputs(s,id,blanks,parts,active?0:undefined)
+  const inputs=lotInputs(s,o,parts,blanks,active?0:undefined)
   if(!slot.timelySupply) issue||=inputs.issue
-  if(o.internal) parts[id]=(parts[id]??freeKits(s,id))+o.qty
 
   // Reserve existing stock and each paid shipment once, in queue order.
   const supply=reserveInputs(s,stock,id,inputs,pace)
@@ -512,8 +527,8 @@ function scheduleLot(s,o,slot) {
 
     // A signed repeat can share the previous lot's delivery and already be staged at changeover.
     const automatic=mode?mode===2:s.autoBuy
-    prefetch=!side&&automatic&&slot.previous?.product===id&&s.orderQueue.includes(o)&&s.available[id]>=buy&&slot.room>=buy
-    const orderAt=prefetch?slot.previousStart:start
+    prefetch=successor&&automatic&&s.available[id]>=buy&&slot.room>=buy
+    const orderAt=prefetch?s.time:start
     const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
@@ -587,14 +602,13 @@ function scheduleLot(s,o,slot) {
   }
   if(!side&&!bypass) {
     slot.previous=o
-    slot.previousStart=start
     slot.next=release
     slot.load=load
   }
 
   // Keep the alternatives computed at this point in the queue, before the next lot claims its route.
   const choices=slot.timelySupply&&!active?routes:undefined
-  return {...dates,freeAt,track:unroutable?null:track,choices,capability,days,months:days/MONTH,buy,incoming,vendor,inputs,
+  return {...dates,freeAt,track:unroutable?null:track,choices,capability,successor,days,months:days/MONTH,buy,incoming,vendor,inputs,
     setup,investment:investment+siteCost,rate:pace.rate,measured:pace.measured,issue,risk:null,...settlement(s,o,dates.load)}
 }
 
@@ -602,7 +616,7 @@ function orderSlot(s) {
   const service=serviceDuration(deviceActive(s,'spares'))
   const runout=s.runout&&runoutPlan(s)
   return {next:s.time,runout,load:runout?.load,tails:{},issues:runout?{0:runout.issue}:{},
-    room:storage(s).free,parts:{},stock:{},health:{},tooling:{},assets:new Set(),sites:new Set(),service}
+    room:storage(s).free,parts:{},stock:{},health:{},tooling:{},reserved:{},assets:new Set(),sites:new Set(),service}
 }
 
 function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}={}) {
@@ -631,16 +645,25 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override}
     slot.issues[cargo.line]=plan.issue
     plans.set(cargo,{...plan,track:cargo.line})
   }
+
+  // A later reservation on H must not take supplies from the first successor on another line.
+  const refill=timelySupply&&s.lines.length&&queue.length>1?{parts:{...slot.parts},stock:{...slot.stock}}:null
   for(const [index,o] of queue.entries()) {
     // Reuse the prefix. Each pair gets the exact same incoming stock, wear and elapsed time.
     const next=queue[index+1]
     if(swaps&&next) {
       const trial={...slot,tails:{...slot.tails},issues:{...slot.issues},parts:{...slot.parts},stock:{...slot.stock},tooling:{...slot.tooling},
-        assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
+        reserved:{...slot.reserved},assets:new Set(slot.assets),sites:new Set(slot.sites),health:Object.fromEntries(Object.entries(slot.health).map(([k,v])=>[k,v.slice()]))}
       const earlier=scheduleLot(s,next,trial)
       swaps.set(o,{...scheduleLot(s,o,trial),earlier})
     }
-    plans.set(o,scheduleLot(s,o,slot))
+    const plan=scheduleLot(s,o,slot)
+    if(refill&&plan.successor) {
+      const inputs=lotInputs(s,o,refill.parts)
+      const {buy}=reserveBlanks(s,refill.stock,o.product,inputs)
+      plan.refill={inputs,buy}
+    }
+    plans.set(o,plan)
   }
   return plans
 }

@@ -29,7 +29,8 @@ function businessAdvice(s) {
   if(opening&&reminder===undefined&&s.network.holiday==='offen'&&s.time>=3&&s.time<2*MONTH&&s.delivered<24) {
     add('premium',job.product,62,'brow',{job,left:2*MONTH-s.time})
   }
-  const shortage=deadlineCalls(s,add)
+  const plans=s.orderQueue.length?orderOutlook(s):null
+  const shortage=deadlineCalls(s,add,plans)
 
   // Follow the invoice through settlement. Another customer's payment is not a match.
   const invoice=s.achievements?.invoice,receipt=s.achievements?.receipt
@@ -40,7 +41,7 @@ function businessAdvice(s) {
       a.product===invoice.product&&a.month===invoice.due)
     if(open) add('invoice',invoice.time,60,'listen',{invoice})
   }
-  supplyCall(s,add,shortage)
+  supplyCall(s,add,shortage,refillDemand(s,plans))
 
   // Three manual receipts teach the free switch. A salary needs a separate, live reason.
   if(routineSuggested(s,'buying')) {
@@ -64,10 +65,10 @@ function businessAdvice(s) {
 }
 
 // Follow the signed lot through queue, overlapping production and pickup. The strip takes over after expiry.
-function deadlineCalls(s,add) {
+function deadlineCalls(s,add,plans) {
   const entries=orderEntries(s).filter(e=>e.left>0).sort((a,b)=>a.left-b.left)
   if(!entries.length) return
-  const plans=orderOutlook(s)
+  plans??=orderOutlook(s)
   let shortage
   for(const urgent of entries) {
     const {order:o}=urgent,plan=plans.get(o)
@@ -131,8 +132,8 @@ function buyerOpportunity(s) {
 }
 
 // Count committed road, plant and rail loads once, including a lorry still waiting at the gate.
-function supplyCall(s,add,shortage) {
-  const ids=new Set([s.product,...s.lines.filter(l=>l.remaining).map(l=>l.product)])
+function supplyCall(s,add,shortage,reservations) {
+  const ids=new Set([s.product,...purchaseProducts(s,reservations)])
   for(const id of ids) {
     if(id==null||id===shortage||dockMissing(s,id)) continue
     const stock=stockForecast(s,id)
@@ -142,7 +143,7 @@ function supplyCall(s,add,shortage) {
     if(!next&&s.vendor===s.embargo) continue
     const truck=blankTruck(s,id)
     const gap=supplyGap(stock,loads)
-    const {lead,missing,margin,preview,planned,pending}=purchaseWindow(s,stock,loads)
+    const {lead,missing,margin,preview,planned,pending}=purchaseWindow(s,stock,loads,reservations)
     if(pending) {
       add('supply',[id,'pending',s.deliveries].join('.'),71,'phone',
         {id,stock,lead,pending,follow:true,vendor:s.vendor})
