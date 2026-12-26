@@ -98,6 +98,7 @@ def check_mixed(page, touch=False):
         const l=s.lines[0]
         startSideOrder(s,l,{...s.contracts[1],name:'Versandhaus Eil & Weile',qty:48,due:42})
         l.remaining=42
+        l.truckReady=6
         const {x,y}=shippingPosition(s),[u,v]=iso(x,y)
         Object.assign(camera,{u,v:v-35,zoom:1.55})
         render(s)
@@ -124,6 +125,7 @@ def check_mixed(page, touch=False):
     page.evaluate("""()=>{
         state.delivered=36
         state.lines[0].remaining=36
+        state.lines[0].truckReady=12
         collectGoods(state)
         state=deserialize(serialize(state))
         camera.zoom=.88
@@ -138,6 +140,7 @@ def check_mixed(page, touch=False):
         state.time+=3
         state.delivered=60
         state.lines[0].remaining=30
+        state.lines[0].truckReady=18
         completeShipment(state)
         render(state)
         updateUI(true)

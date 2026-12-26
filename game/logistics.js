@@ -292,13 +292,16 @@ function warehouseGoal(s) {
 const dispatchStand=[9,9]
 function sideDispatchPoint(s,o) {
   const id=o.line??o.id,bench=lineBench(s,id)
-  if(!bench) return o.dispatchPoint
-  const m=mapOf(s),reserved=new Set()
+  const m=mapOf(s),distances=flow(m,cell(...nearGoal(m,dispatchStand)))
+  const reachable=p=>p&&m.costs[cell(...p)]&&distances[cell(...p)]!==65535
+  if(!bench) {
+    const point=o.dispatchPoint&&nearGoal(m,o.dispatchPoint)
+    return reachable(point)?point:undefined
+  }
+  const reserved=new Set()
   for(const l of s.lines) for(const p of l.points||[]) if(p) reserved.add(cell(...p))
   for(const p of stationPoints(s)) reserved.add(cell(...p))
   const spots=workSpots(m,bench,reserved)
-  const distances=flow(m,cell(...nearGoal(m,dispatchStand)))
-  const reachable=p=>p&&distances[cell(...p)]!==65535
   const first=spots.filter(reachable).sort((a,b)=>distances[cell(...a)]-distances[cell(...b)])[0]
   if(first) return first
   const handover=s.lines.find(l=>l.id===id)?.points?.[3]
@@ -398,8 +401,13 @@ function dispatchHandovers(s) {
   if(side&&(s.strike||s.incident||pallet.stage==='pickup'||pallet.stage==='forks')) return
   if(side&&pallet.stage==='collect') {
     const point=sideDispatchPoint(s,side),a=dispatcher.agent
-    if(point&&atWork(dispatcher,'collect')&&a.x===point[0]&&a.y===point[1]) pallet.stage='carry'
-    return
+    if(point) {
+      if(atWork(dispatcher,'collect')&&a.x===point[0]&&a.y===point[1]) pallet.stage='carry'
+      return
+    }
+
+    // A changed layout may cut off a table before collection. Leave its stock at the bench.
+    delete s.sideDispatch
   }
   if(side&&pallet.stage==='carry') {
     if(atWork(dispatcher,'stage')) pallet.stage='stage'
