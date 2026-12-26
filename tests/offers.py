@@ -724,16 +724,20 @@ def check_parallel_strip(page):
     assert tile.locator('[data-track] u:visible').count() == 2 and tile.locator(':scope > i').is_hidden()
     assert tile.evaluate("""b=>{
         const cells=[...b.querySelectorAll('[data-track]')]
-        const [main,side]=b.deal.lots
+        const [main,side]=b.deal.running
+        const first=Math.min(main.race.now,...[main,side].map(({entry:{order}})=>
+          Math.floor(order.started??orderSince(order))))
+        const last=Math.max(main.race.due,side.race.due)
+        const at=day=>Math.min(100,(day-first)*600/((last-first)*7))
         return main.race.load!=null&&side.race.load!=null&&main.race.load!==side.race.load&&
             [main,side].every((lot,i)=>{
                 const cell=cells[i]
-                const {due,load,now}=lot.race
-                const days=loadingAxis(b.deal.lots).end-now
+                const {due,load}=lot.race
+                const position=key=>parseFloat(cell.style.getPropertyValue('--'+key))
                 return +cell.dataset.track===lot.track&&+cell.dataset.lot===lot.entry.order.lotId&&
-                    cell.querySelector('time').innerText===lotDate(due,true)&&
-                    Math.abs(parseFloat(cell.style.getPropertyValue('--point'))-100*(load-now)/days)<.01&&
-                    Math.abs(parseFloat(cell.style.getPropertyValue('--end'))-100*(Math.max(due,load)-now)/days)<.01
+                    cell.querySelector('time').innerText===lotDate(due,true)&&cell.hasAttribute('data-deadline')&&
+                    Math.abs(position('deadline')-at(due))<.01&&Math.abs(position('point')-at(load))<.01&&
+                    Math.abs(position('end')-at(Math.max(due,load)))<.01
             })
     }""")
     tile.hover()

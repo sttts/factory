@@ -477,6 +477,10 @@ def check(browser, width):
         assert tile.locator('[data-track] time').all_inner_texts() == ['30.11.', '30.11.']
         assert tile.locator('[data-track="0"] sub').all_inner_texts() == ['+1']
         assert not tile.locator('[data-track="1"] sub').count()
+        if not touch:
+            # Close the previous hover before cycling through the spot and delay fixtures.
+            page.mouse.move(8, 8)
+            page.locator('#buttonHelp').wait_for(state='hidden')
         check_tile_calendar(page, tile, photo)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
             [0, 1440, 1457, 12], [1, 1440, 1449, 20], [0, 1453, 1467, 2]]
