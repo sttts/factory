@@ -41,7 +41,7 @@ function pinProject() {
 }
 function confirmProject() {
   if(!project||!building||project.positions.length!==projectPins()) return
-  queueChange({kind:'pair',quote:projectPreview()})
+  queueChange({kind:'pair',quote:projectPreview()},{placement:true})
 }
 
 // Quote the extra wage only for genuinely open jobs. A pending search and a letter have distinct next steps.

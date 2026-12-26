@@ -43,7 +43,8 @@ function beginConstruction(type,equipment) {
 function proposal() {
   const end=tileUnderPointer()
   if(floorPlan?.target) return moveProposal(end)
-  const plan=layout(worksite(),building,drag?.start||end,end)
+  const start=drag?.moved&&drag.start
+  const plan=layout(worksite(),building,start||end,end)
   if(building==='buffer'&&!plan.issue) {
     const rack=plan.cells[0]
     rack.station=rackDestination(worksite(),rack,rackTarget)?.id

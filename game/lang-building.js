@@ -18,7 +18,7 @@ Demontage|Dismantling|Démontage|Smontaggio|Desmontaje|解体|拆卸
 Bauvorbereitung|Site preparation|Préparation du chantier|Preparazione|Preparación|整地|施工准备
 Platzieren|Place|Placer|Posiziona|Colocar|配置|放置
 Grünes Feld wählen|Choose a green tile|Choisis une case verte|Scegli una casella verde|Elige una casilla verde|緑のマスを選択|选择绿色格子
-Zum Bauen über die Karte ziehen|Drag across the map to build|Glisse sur la carte pour construire|Trascina sulla mappa per costruire|Arrastra sobre el mapa para construir|マップ上をドラッグして建設|在地图上拖动建造
+Feld anklicken oder über die Karte ziehen|Click a tile or drag across the map|Clique sur une case ou glisse sur la carte|Fai clic su una casella o trascina sulla mappa|Haz clic en una casilla o arrastra por el mapa|マスをクリックするか、マップ上をドラッグ|点击一格或在地图上拖动
 Freie Fläche|Clear space|Surface libre|Spazio libero|Espacio libre|空きスペース|空地
 Gelb zeigt die Bedienplätze.|Yellow marks operator positions.|Le jaune indique les places des opérateurs.|Il giallo indica i posti di lavoro.|El amarillo marca los puestos de trabajo.|黄色は作業場所です。|黄色标记操作位置。
 `)
