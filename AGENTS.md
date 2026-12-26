@@ -43,6 +43,7 @@
 
 - For UI changes, capture the existing windows in the packaged game before editing them. Show each original screenshot beside a clickable prototype for the same situation and screen size. Include desktop and touch layouts.
 - Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
+- Give each general-purpose window a direct entry in its department menu in the top bar. Open windows for a single machine, product or employee from that specific item.
 - The button colour communicates intent. Use light blue for navigation and map focus, cream for ordinary actions, yellow for the recommended next step, green for agreement or purchase, light red for declining or cancelling and dark red for risky or destructive actions. Filters use rounded, visibly pressed switches. Use the existing symbols and text so colour is never the only cue.
 - A heavy rim identifies the primary action. Keep its intent colour on navigation and confirmation buttons. Give equally valid alternatives equal emphasis. Classify actions by stable command IDs in `game/dialog-actions.js` before translating their labels.
 - Window lifetime follows the task. Only an explicit close or back action, or a successful decision that completes a one-off prompt, may dismiss it. Never infer dismissal from colour or emphasis. A failed action leaves its context intact. A choice inside a persistent window updates the affected section while the window stays open.

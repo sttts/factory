@@ -4,13 +4,14 @@ import sys
 from tempfile import gettempdir
 
 from playwright.sync_api import sync_playwright
-from founding import department, department_menu, found_workshop, select_language
+from founding import department, department_menu, found_workshop, prepare_shared_lines, select_language
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 destinations = {
     'crew': ['crew', 'hire', 'shift', 'pay', 'safety', 'canteen', 'management'],
-    'market': ['market', 'buying', 'storage', 'catalog', 'volumes'],
+    'market': ['market', 'order', 'product', 'clients', 'tender', 'buying', 'storage', 'catalog', 'volumes'],
+    'production': ['production', 'parts', 'lab', 'labTree'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
     'paper': ['paper', 'archive', 'kiosk'],
     'guide': ['guide', 'career']
@@ -36,6 +37,7 @@ def check(engine):
         assert menu.is_hidden()
         crew.click()
         assert menu.is_visible()
+        assert menu.locator('[data-destination=staffing]').is_hidden()
         assert menu.locator('[data-destination=hire] small').inner_text() == str(js('state.applicants.length'))
         page.locator('#desk-market').hover()
         assert page.locator('#desk-market').get_attribute('aria-expanded') == 'true'
@@ -141,10 +143,15 @@ def check(engine):
                 press('Escape')
 
         # Labels, the help text and all tap targets survive narrow, short and long-language layouts.
-        for width, height in [(390, 844), (568, 320), (834, 1112)]:
+        for width, height in [(320, 480), (390, 844), (568, 320), (834, 1112)]:
             page.set_viewport_size({'width': width, 'height': height})
             for lang in ['de', 'fr', 'it', 'es', 'ja', 'zh', 'en']:
                 select_language(page, lang)
+                assert js("""()=> {
+                    const h=$('header'),b=$('#desk-production'),r=b.getBoundingClientRect()
+                    return h.scrollWidth<=h.clientWidth+1&&r.width>=30&&r.height>=40&&
+                        b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                }"""), (engine.name, width, lang)
                 assert js("""()=>[...document.querySelectorAll('.desk-split')].every(pair=>{
                     const [main,arrow]=pair.children
                     const a=main.getBoundingClientRect(),b=arrow.getBoundingClientRect()
@@ -182,6 +189,40 @@ def check(engine):
             department(page, 'crew', 'canteen', touch=True)
             page.locator('#win-canteen .menu-dish button').first.wait_for()
             page.locator('#win-canteen [data-action=close]').tap()
+
+        # A second line adds a direct entry in the department menu, while the roster stays in its own window.
+        prepare_shared_lines(page)
+        department(page, 'crew', 'crew', touch=True)
+        assert not page.locator('#win-crew [data-action="panel:staffing"]').count()
+        page.locator('#win-crew [data-action=close]').tap()
+        before = js('serialize(state)')
+        department_menu(page, 'crew', touch=True)
+        assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination).slice(0,2)") == [
+            'crew', 'staffing']
+        menu.locator('[data-destination=staffing]').tap()
+        assert page.locator('#win-staffing').is_visible() and menu.is_hidden()
+        assert page.locator('#win-staffing [data-action="staffTrade:2"]').is_visible()
+        assert js('serialize(state)') == before
+        page.locator('#win-staffing [data-action=close]').tap()
+
+        # The extra menu cannot push a short goal title into clipped or mid-word fragments.
+        select_language(page, 'de')
+        for width, height in [(320, 480), (390, 844), (691, 390)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            caption = page.locator('#guide span')
+            assert caption.inner_text() == 'Durchgang verbessern'
+            assert caption.evaluate("""caption=>{
+                const text=caption.firstChild,box=caption.getBoundingClientRect()
+                let start=0
+                return text.data.split(' ').every(word=>{
+                    const range=document.createRange()
+                    range.setStart(text,start)
+                    range.setEnd(text,start+word.length)
+                    start+=word.length+1
+                    const rects=range.getClientRects(),r=rects[0]
+                    return rects.length===1 && r.right<=box.right+1 && r.bottom<=box.bottom+2
+                })
+            }"""), (engine.name, width)
         assert not errors, errors[:2]
         print(engine.name, 'department menus, live shortcuts and saved input OK')
 

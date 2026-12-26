@@ -2,15 +2,16 @@
 
 // A destination reuses the same panel and status as the corresponding shortcut in a window.
 const deskMenus={
-  crew:['crew','hire','shift','pay','union','safety','canteen','management'],
-  market:['market','buying','storage','catalog','volumes'],
+  crew:['crew','staffing','hire','shift','pay','union','safety','canteen','management'],
+  market:['market','order','product','clients','tender','buying','storage','catalog','volumes'],
+  production:['production','parts','lab','labTree'],
   bank:['bank','account','cash','exchange','tax','stats'],
   paper:['paper','staffLetter','archive','kiosk'],
   guide:['guide','career']
 }
 const deskLabels={guide:'Aktuelles Ziel',career:'Karriere',crew:'Mitarbeiter',hire:'Bewerbungen',market:'Marktübersicht',
-  buying:'Einkauf',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
-const deskSymbols={safety:'safe',storage:'cargo',catalog:'overlays'}
+  buying:'Einkauf',production:'Produktionssteuerung',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
+const deskSymbols={safety:'safe',storage:'cargo',catalog:'overlays',production:'machines'}
 const deskMenu=document.getElementById('deskMenu')
 let deskTrigger=null
 const deskButton='header button[aria-controls=deskMenu]'
@@ -98,6 +99,7 @@ function staffBadges(s) {
 
 function deskBadges(key,s) {
   if(key==='crew') {
+    deskMenu.querySelector('[data-destination=staffing]').hidden=!s.lines.length
     deskMenu.querySelector('[data-destination=union]').hidden=!s.union
     return staffBadges(s)
   }
@@ -217,6 +219,7 @@ function deskKeys(e) {
 
 function installDeskMenus() {
   const header=document.querySelector('header')
+  header.querySelector('[data-panel=production]').insertAdjacentHTML('afterbegin',toolMark(deskSymbols.production))
 
   // A split key reserves its main face for direct navigation.
   for(const button of header.querySelectorAll(':scope > [data-panel], [data-department]')) {

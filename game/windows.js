@@ -843,7 +843,6 @@ function staffPanel(s) {
       link('Löhne & Gehälter','pay')+(s.union?link('Gewerkschaft','union'):'')+
       link('Arbeitsschutz','safety')+link('Werkskantine','canteen')+'</div>'+
     settingSwitch('replacement',s.replacement)+
-    (s.lines.length?button('Personaleinsatz','panel:staffing'):'')+
     (s.network.approach?approachPanel(s):'')+routineOffer(s,'staff')+
     panelFold('staff-filters','Filtern und sortieren · '+(staffJob||'Alle')+' · '+staffSort,filters)+
     pager+

@@ -181,6 +181,11 @@ def check(engine, touch=False):
         js("state.union=true;state.news[0].postcard=staffLetters[0];updateUI(true)")
         for desk, destinations in menus.items():
             for dest in destinations:
+                if dest == 'staffing':
+                    click('#desk-crew')
+                    assert page.locator('#deskMenu [data-destination=staffing]').is_hidden()
+                    page.keyboard.press('Escape')
+                    continue
                 menu(desk, dest)
                 if dest == 'crew':
                     action('worker:0', 'worker')
@@ -295,8 +300,7 @@ def check(engine, touch=False):
         action('chooseLane:' + str(js('state.orderQueue[0].lotId')), 'lineOrder')
         action('cancelStaff', 'order')
         clear()
-        menu('crew', 'crew')
-        action('panel:staffing', 'staffing')
+        menu('crew', 'staffing')
         action('staffScope:2', 'staffScope')
         action('cancelStaff', 'staffing')
         clear()

@@ -383,7 +383,7 @@ The board reviews performance quarterly. Profits add 15 confidence points. Losse
 
 Open **Research** and pick one of 62 products or eleven processes. Hover or focus a project for a preview, or tap for the same details on a phone. Choose a distant goal, such as a car, to keep the missing steps, cost and timing together after a reload. The arrows also lead forward to buyers, upgrades and later projects.
 
-Open **Research tree** to follow the connections. Drag the background to pan. Zoom with the wheel at the pointer or pinch with two fingers. Drag the window corner to resize it, or maximize and restore it from the title bar.
+Open **Production → Research tree** in the top bar to follow the connections. Drag the background to pan. Zoom with the wheel at the pointer or pinch with two fingers. Drag the window corner to resize it, or maximize and restore it from the title bar.
 
 On a wide screen, **↗** detaches the project details so you can keep them open while selecting other projects. On a phone, tap a project to bring its details to the front. Close the details with **×** to keep your place and zoom. **Project list** takes you back to your search, filter and scroll position.
 
@@ -472,7 +472,7 @@ Say you’re making cans and have a waiting order for **48 toolboxes**. You alre
 
 In the **Applications** window, matching letters and replies to your postings come first. Check the workplace above the letter, for example **Packing · Line 1 · Packing table**. You can interview the applicant, negotiate pay or hire them there.
 
-Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. To compare assignments across the whole plant, open **Production → Overview → Staffing**.
+Close the inbox to return to the same job. **Packer on the way** means you’ve filled the post. Packing starts once the worker reaches the table and there are parts to pack. When the plant has a second line, open **Staff → Staffing** in the top bar to compare assignments.
 
 **How do I hire a second handler?** Open **Staff → Applications** and select **+** beside **Job postings**, even if Karl already covers the line. Choose **Transport**, set **Minimum experience** and check the starting pay and reply month. Select **Post vacancy**. Posting is free. You can run one search per trade and withdraw it with **×**.
 
@@ -569,7 +569,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `python3 tests/district.py --all --packed` plays through a takeover and counteroffer, transport, land purchase, machine construction, research and a buffer rack in the standalone file.
 - `python3 tests/mayor.py --all` visits town hall, tests a bribery fine, reloads and tracks press coverage and rehabilitation until the next donation.
 - `python3 tests/land.py --all` checks bidding, a save after the first counterbid, construction, first sales and outright purchase on a narrow screen.
-- `python3 tests/departments.py --all` opens all five department menus with mouse, keyboard and touch, checks the staff canteen shortcut and preserves an unfinished market search.
+- `python3 tests/departments.py --all` opens all six department menus with mouse, keyboard and touch, checks staffing after an extra line is built and preserves an unfinished market search.
 - `python3 tests/talk.py --all --packed` checks live speech bubbles, speakers after reloading, reactions to poor working conditions and switching among seven languages.
 - `python3 tests/offers.py --all --packed` checks offer comparison, industry filters, updates after a raise and navigation from the catalog to the building dock.
 - `python3 tests/industry.py --all --packed` checks product dependencies, internal batches, dock and treatment plant construction, pollution and reloading during train unloading.

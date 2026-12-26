@@ -1,4 +1,5 @@
 /* Keep the star, the current suggestion and its count together above the map. */
+.goal-key { container:goal-key / inline-size }
 #guide {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto auto;
   align-content:center; gap:2px 6px; min-width:0;
@@ -18,17 +19,12 @@
 @media (max-width:1030px) {
   #guide { padding-inline:4px; font-size:12px; column-gap:3px }
 }
-@media (max-width:359px), (min-width:651px) and (max-width:686px), (min-width:596px) and (max-width:610px) and (max-height:490px) {
+@container goal-key (width<146px) {
   #guide { grid-template-columns:auto minmax(0,1fr); gap:1px; font-size:10px; padding:1px; text-align:center }
   #guide::before { display:none }
   #guide svg { grid-row:1; width:17px }
   #guide::after { grid-column:2; font-size:10px; word-spacing:-2px; overflow:hidden }
   #guide span { grid-column:1/-1 }
-}
-@media (min-width:560px) and (max-width:595px) and (max-height:490px) {
-  #guide { display:flex; flex-direction:column; gap:0; padding:0 }
-  #guide span,#guide::before { display:none }
-  #guide::after { font-size:10px; white-space:pre; word-spacing:-2px; max-width:100%; overflow:hidden }
 }
 .guide-head { display:flex; align-items:center; gap:11px; font-size:1.28em; line-height:1.1; margin-bottom:9px }
 .guide-head svg { flex:none; width:50px }
