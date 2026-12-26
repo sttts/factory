@@ -44,8 +44,8 @@ function visitGate(id) {
   if(id===3) return {bay:[a+.05,b-2.45],door:[a+.05,b-1.49,0],meet:[a-2.08,b-1.49,0],host:[a-1.95,b-2.84],vx:-1,vy:0}
   const end=id<=2?b-1.42:b-2.15
 
-  // Keep the visitors' parking space next to the loading bay free for the duration of a meeting.
-  return {bay:[a+4.1,b-.3],door:[a+3.2,b-.3,0],meet:[a+3.2,end,0],host:[a+2.06,end+.11],vx:0,vy:-1}
+  // Keep the rear of a parked limousine clear of the cycle lane while it waits for a gap.
+  return {bay:[a+4.1,b-.45],door:[a+3.2,b-.45,0],meet:[a+3.2,end,0],host:[a+2.06,end+.11],vx:0,vy:-1}
 }
 
 // Follow the public roads, changing lanes on the return trip. Drive through the actual side gate.

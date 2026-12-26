@@ -63,6 +63,32 @@ test('queued departures, turning trucks and a director visit share space and all
   assert.deepEqual([...results],[true,true,true,9,0,true])
 })
 
+test('returning visitors and cyclists clear the same turn after a reload',()=>{
+  assert.equal(model(`
+    for(const [id,car] of [[2,1],[6,1],[3,1],[2,4]]) {
+      let s=startShift(null,0,112350)
+      s.directorCarLevel=car
+      if(!beginVisit(s,id,'buy')) throw Error('Could not start visit '+id)
+      let reloaded=false
+      for(let i=0;i<60*90&&s.visit;i++) {
+        if(s.visit.stage==='meeting'&&!returnFromVisit(s)) throw Error('Could not leave visit '+id)
+        tick(s,step/secondsPerDay,false)
+        if(visitWhere(s)?.stage!=='road') continue
+        const body=directorBody(s),modern=year(s)>=1980
+        if(s.network.traffic.cars.some(c=>roadOverlap(body,streetBody(c,modern)))) {
+          throw Error('Director collided during visit '+id+' with car '+car)
+        }
+        if(!reloaded&&s.visit.stage==='back') {
+          s=deserialize(serialize(s))
+          reloaded=true
+        }
+      }
+      if(s.visit||!reloaded) throw Error('Director did not complete visit '+id+' with car '+car)
+    }
+    true
+  `,['sprites/visit']),true)
+})
+
 test('loading bay manoeuvres and ordinary traffic yield to one another over a full game year',()=>{
   const results=model(checkRoad+`
     const s=startShift()

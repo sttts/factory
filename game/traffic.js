@@ -11,7 +11,7 @@ const streetLanes=[
   {fixed:19.19,vertical:true,dir:-1,start:-27,speed:1.72,spacing:48}
 ]
 const scooterDebut=releaseMonth(2019,6)
-const turnDistance=3.65,turnClearance=.04
+const turnDistance=3.65,turnClearance=.04,roadClearance=.06
 const crossroads={x:17.5,y:16.5,w:2.68,d:2.68}
 
 // Each direction gets five seconds of green, one of amber and two for clearing the junction.
@@ -435,8 +435,8 @@ function gateBlocked(s,key,next,current) {
   // Use yard clearance around the stopped forklift so two braking margins cannot lock each other.
   const yielding=(key==='rescue'||key==='fire')&&(s.lift.blocked||s.incident)
   const occupied=(body,area)=>{
-    if(!body.forklift) return roadOverlap(body,area,.06)
-    return yielding?!liftClear(body.forklift,[area]):liftOverlap(body.forklift,area,.06)
+    if(!body.forklift) return roadOverlap(body,area,roadClearance)
+    return yielding?!liftClear(body.forklift,[area]):liftOverlap(body.forklift,area,roadClearance)
   }
   return others.some(body=>occupied(body,clearance)||next.corner&&occupied(body,next.corner))
 }
@@ -480,13 +480,13 @@ function streetGap(body,{vertical,dir},seconds,bodies,count) {
     // A rider already inside a reserved turn must clear it. The actual vehicle still blocks its own lane.
     if(other.turn&&roadOverlap(body,other,turnClearance)) continue
 
-    // Include obstructions along the entire approach to the driveway.
+    // Use the same lateral clearance in a lane and at a driveway, so both vehicles can yield.
     const dx=dir*(other.x-body.x),dy=dir*(other.y-body.y)
     if(vertical) {
-      if(dy<=0||Math.abs(dx)>=other.w+body.w+.08) continue
+      if(dy<=0||Math.abs(dx)>=other.w+body.w+roadClearance) continue
       gap=Math.min(gap,dy-body.d-other.d-.42)
     } else {
-      if(dx<=0||Math.abs(dy)>=other.d+body.d+.08) continue
+      if(dx<=0||Math.abs(dy)>=other.d+body.d+roadClearance) continue
       gap=Math.min(gap,dx-body.w-other.w-.42)
     }
   }
