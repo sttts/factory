@@ -172,6 +172,47 @@ test('doors, windows, paths and tree planting survive a save and change walkabil
   assert.deepEqual([...result],[true,41,259,true,0,10,5,false])
 })
 
+test('wall panels retain all four edges after construction and inherit the edge when replaced',()=>{
+  const result=model(`
+    const results=[]
+    const original=startShift(),back=[8,hallBack(original)],side=[0,4]
+    original.rot=3
+    results.push(layout(original,'pane',back,back).cells[0].rot)
+    results.push(layout(original,'pane',side,side).cells[0].rot)
+    for(let edge=0;edge<4;edge++) {
+      const s=startShift(),plan=newRemodel(s)
+      const tile=[8,8]
+      plan.draft.rot=edge
+      editRemodel(plan,{kind:'add',cells:layout(plan.draft,'wall',tile,tile).cells})
+      plan.draft.rot=(edge+1)%4
+      const window=layout(plan.draft,'pane',tile,tile)
+      results.push(window.cells[0].rot, !window.issue)
+      editRemodel(plan,{kind:'add',cells:window.cells})
+      results.push(orderRemodel(s,plan))
+      for(let i=0;i<1800&&s.remodel;i++) tick(s)
+      const saved=deserialize(serialize(s)),panel=saved.objects.at(-1),move=newRemodel(saved)
+      results.push(panel.rot,mapOf(saved).costs[cell(...tile)])
+      editRemodel(move,{kind:'move',target:move.draft.objects.at(-1),x:tile[0],y:tile[1],rot:(edge+2)%4})
+      results.push(reviewRemodel(move).moves[0]?.after.rot)
+    }
+    results
+  `)
+  assert.deepEqual([...result],[0,1,...Array.from({length:4},(_,edge)=>[edge,true,true,edge,0,(edge+2)%4]).flat()])
+})
+
+test('replacing a fixed partition panel gives the same preview and remodel verdict',()=>{
+  const result=model(`
+    const s=startShift(),plan=newRemodel(s)
+    plan.draft.rot=3
+    const tile=[5,4],target=layout(plan.draft,'pane',tile,tile)
+    const free=layout(plan.draft,'pane',[6,4],[6,4])
+    editRemodel(plan,{kind:'add',cells:target.cells})
+    const quote=reviewRemodel(plan)
+    ;[!target.issue,target.cells[0].rot,quote.issue,quote.cost,free.issue]
+  `)
+  assert.deepEqual([...result],[true,1,'',14,'Transportweg freihalten'])
+})
+
 test('one quote combines a plot, a loading lane, a plant and a sale, with no draft postings',()=>{
   const result=model(`
     const s=startShift()

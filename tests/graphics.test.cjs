@@ -2,6 +2,53 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('right-angle wall and window joins fill the meeting corner without an extra build item',()=>{
+  const result=model(`
+    let pairs=0
+    for(const x of [8,9]) for(const y of [7,8]) {
+      for(const vx of [8,9]) for(const vy of [7,8]) {
+        if(x===vx&&y===vy) continue
+        const a=footprint('wall',x,y,y===7?2:0),b=footprint('pane',vx,vy,vx===8?3:1)
+        const [corner,...extra]=wallCorners([a,b])
+        if(extra.length||corner.x!==(vx===8?8.8:9)||corner.y!==(y===7?7.8:8)) throw Error('Wrong corner')
+        if(cornerJoint(corner.joints).height!==1.88) throw Error('Corner exceeds the lower panel')
+        b.buildUntil=10
+        if(cornerJoint(corner.joints,9)||!cornerJoint(corner.joints,10)) throw Error('Early corner')
+        pairs++
+      }
+    }
+    const s=startShift(),plan=newRemodel(s)
+    const a=footprint('wall',8,7,2),b=footprint('pane',9,8,1)
+    editRemodel(plan,{kind:'add',cells:[a]})
+    const initial=workshopCorners(plan.draft).length
+    const preview=previewWallCorners(plan.draft,[b]).length
+    editRemodel(plan,{kind:'add',cells:[b]})
+    const applied=workshopCorners(plan.draft).length,cost=reviewRemodel(plan).cost
+    undoRemodel(plan)
+    const straight=wallCorners([a,footprint('wall',9,7,2)]).length
+    const opening=wallCorners([a,footprint('gate',9,8,1)]).length
+    ;[pairs,initial,preview,applied,cost,workshopCorners(plan.draft).length,straight,opening]
+  `,['blueprint'])
+  assert.deepEqual([...result],[12,0,1,1,18,0,0,0])
+})
+
+test('a corner can join an original partition and disappears when that section is removed',()=>{
+  const result=model(`
+    const plan=newRemodel(startShift()),panel=footprint('wall',4,9,0)
+    const before=workshopCorners(plan.draft).length
+    const preview=previewWallCorners(plan.draft,[panel])
+    editRemodel(plan,{kind:'add',cells:[panel]})
+    const built=workshopCorners(plan.draft)
+    const original=fixedWallPanels(plan.draft).find(o=>o.x===5&&o.y===8)
+    const moving=previewWallCorners(plan.draft,[footprint('wall',6,9,1)],original).length
+    editRemodel(plan,{kind:'gap',y:8})
+    const opened=workshopCorners(plan.draft).length
+    undoRemodel(plan)
+    ;[before,preview.map(o=>[o.x,o.y]),built.map(o=>[o.x,o.y]),moving,opened,workshopCorners(plan.draft).length]
+  `,['blueprint'])
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[0,[[5,9]],[[5,9]],0,0,1])
+})
+
 test('press modules arrive, unload and mount in order across saves on an accessible site',()=>{
   const results=model(`
     let s=startShift()

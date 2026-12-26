@@ -101,7 +101,7 @@ function shiftPart(o,x,y,rot=o.rot||0) {
 }
 function changedPlace(a,b) {
   // Square machines turn without changing their footprint. Older presses omit the default angle.
-  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||!!a.rot!==!!b.rot
+  return a.x!==b.x||a.y!==b.y||a.w!==b.w||a.d!==b.d||Number(a.rot||0)!==Number(b.rot||0)
 }
 
 // Copy only the edited items so an undo does not copy up to 2,000 employee records.
@@ -189,10 +189,10 @@ function editRemodel(plan,edit) {
     }
   } else if(kind==='add') {
     for(const o of edit.cells) {
-      if(['wall','pane','gate'].includes(o.type)) {
+      if(isWallPanel(o.type)) {
         const {x,y}=o
         if(fixedWall(d,x,y)) gap(x,y)
-        d.objects=d.objects.filter(b=>b.x!==x||b.y!==y||!['wall','pane','gate'].includes(b.type))
+        d.objects=d.objects.filter(b=>b.x!==x||b.y!==y||!isWallPanel(b.type))
       }
       add(o)
 
@@ -629,6 +629,11 @@ function partitionRow(s,y) {return Number.isInteger(y)&&y>=(s.extendedHall?0:1)&
 function fixedWall(s,x,y) {
   if(outerWall(s,x,y)) return !wallGap(s,x,y)
   return x===5&&partitionRow(s,y)&&!s.doors.has(y)&&!s.gaps?.includes(y)
+}
+function existingWallRotation(s,x,y) {
+  const panel=s.objects.find(o=>o.x===x&&o.y===y&&isWallPanel(o.type))
+  if(panel) return Number(panel.rot||0)
+  if(fixedWall(s,x,y)) return Number(y!==hallBack(s))
 }
 function fittingsIssue(s,o) {
   if(o.type==='receiving') return buildingIssue(s,{...o,type:'store'},o)

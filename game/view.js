@@ -782,6 +782,13 @@ function drawYard(s,enqueue,sky,fire,tasting) {
       ctx.restore()
     })
   }
+  for(const {joints,...corner} of workshopCorners(s)) {
+    const {x,y,w}=corner,u=x+w/2,v=y+w/2
+    if(!inDistrictView(u,v,140)) continue
+    const join=cornerJoint(joints,s.time)
+    if(!join) continue
+    enqueue(depthAt(u,v),()=>drawWallCorner({...corner,...join}))
+  }
   if(fire) {
     enqueue(fire.x+fire.y+.32,()=>{
       drawPressFire(fire)

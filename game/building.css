@@ -15,6 +15,11 @@
 #buildActions button { justify-content:center; width:44px; height:44px; font-size:24px }
 #cancelBuild { background:#b73628; color:#fff }
 #turnPiece { background:#72ddc4 }
+#turnPiece svg { display:none }
+#turnPiece[data-edge]:not([hidden]) { display:flex; flex-direction:column; gap:0; line-height:.85 }
+#turnPiece[data-edge] svg { display:block; width:24px; height:15px; fill:none; stroke:#316d64; stroke-width:1.6 }
+#turnPiece[data-edge="0"] path:nth-child(1),#turnPiece[data-edge="1"] path:nth-child(2),
+#turnPiece[data-edge="2"] path:nth-child(3),#turnPiece[data-edge="3"] path:nth-child(4) { stroke:var(--ink); stroke-width:3.5 }
 #buildInstructions {
   position:absolute; bottom:7px; left:50%; transform:translateX(-50%); pointer-events:none; z-index:4;
   color:#fff8df; background:#123c40f5; box-shadow:2px 3px #16233463; border:2px solid #6fdfc5;
