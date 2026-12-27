@@ -77,7 +77,12 @@ function lessonProgress(s,key) {
     case 'paidDuo':return paidDuoProgress(s)/2
     case 'capital':return earnedWealth(s)/1000
     case 'siteProfit':return (siteProgress(s)?.months.length||0)/3
-    case 'marketLead':return marketLeadCount(s)/3
+    case 'marketLead': {
+      if(careerDone(s,'marketLead')) return 1
+      const books=marketYear(s)
+      const race=marketComparison(s,marketLeadProduct(s),books)
+      return books.length/leadMonths*Math.min(1,race.qty/(race.units+1))
+    }
     case 'managedPair':return profitableDirectors(s)/2
     case 'magnate':return magnateCount(s)/magnateGoal
     default:return 0
@@ -132,7 +137,7 @@ const goalStories={
   siteDelivery:['delivery','Liefere an einen Kunden oder verarbeite die Ware im Stammwerk.'],
   siteProfit:['cash','Das neue Werk muss über drei volle Monate zusammen Gewinn erzielen.'],
   chain:['line','Verarbeite ein eigenes Zwischenprodukt in einem anderen Werk.'],
-  marketLead:['office','Verkaufe drei Monate in Folge mehr als jeder Konkurrent beim selben Produkt.'],
+  marketLead:['office','Verkaufe in 12 abgeschlossenen Monaten mehr als jeder Konkurrent beim selben Produkt.'],
   managedPair:['hand','Beide Werksleitungen müssen im selben Dreimonatszeitraum im Plus liegen.'],
   magnate:['yard','Für den Titel zählen sieben Werke mit je mindestens 51 % Anteil.'],
   record:['yard','Alle Etappen im Blick. Wähle dein nächstes Ziel selbst.']
@@ -258,7 +263,7 @@ function careerRemark(s,goal,step) {
 // A separate callout needs space beside the actual window, including after a drag or resize.
 function placeCareerVoice(win) {
   if(win?.dataset.kind!=='guide') return
-  const voice=win.querySelector('.goal-voice:not(.shop)')
+  const voice=win.querySelector('.goal-voice:not(.shop,.race-voice)')
   if(!voice) return
   const box=win.getBoundingClientRect()
   const left=box.left>336
@@ -275,7 +280,7 @@ function goalPreview(s,goal,details,more,tip) {
   preview.innerHTML=details+more
   for(const node of preview.content.querySelectorAll('.group,.passage-note')) node.remove()
   for(const btn of preview.content.querySelectorAll('button')) {
-    if(btn.matches('[data-action^="raceProduct:"],[data-action^="raceMonth:"],[data-action^="sitePlan:"],[data-action^="siteMonth:"]')) continue
+    if(btn.matches('[data-action^="raceProduct:"],[data-action^="raceDetail:"],[data-action^="sitePlan:"],[data-action^="siteMonth:"]')) continue
     if(btn.closest('.line-tools,.line-crew')||independenceGoals.includes(goal.key)) {
       btn.disabled=true
       btn.removeAttribute('data-action')

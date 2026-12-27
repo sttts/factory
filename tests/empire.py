@@ -284,23 +284,45 @@ def play(engine, width, height):
 
         start('marketLead', """
             s.skills.push(1)
-            s.month=2
-            s.time=2*MONTH
-            s.volumes=[2,1,0].map(month=>({month,main:{0:month===2?46:52},branches:{},local:{},outside:{0:month===2?96:102}}))
+            s.month=12
+            s.time=12*MONTH
+            s.volumes=Array.from({length:12},(_,i)=>({month:11-i,main:{0:30,1:0},branches:{},local:{0:40},
+                sources:{0:{4:40}},outside:{},loads:[{day:12,product:0,qty:30,total:i===11?72:30,lot:i+1}]}))
+            s.volumes[4].branches[1]=1
+            s.volumes[4].outside[1]=2000
+            s.volumes[4].local[0]=s.volumes[4].sources[0][4]=0
+            s.volumes[4].paused=[4]
+            s.volumes[2].stops={0:{order:[[18,25]],material:[[0,9]],maintenance:[[9,17]]}}
+            updateVolumes(s)
         """)
         inspect('marketLead')
-        marks('.race-months', '✓', '✓', '')
-        click('raceMonth:1')
-        assert guide.locator('[data-action="raceMonth:1"]').get_attribute('aria-pressed') == 'true'
+        assert guide.locator('.race-sales.own b').inner_text() == '360 Stück'
+        assert guide.locator('.race-sales.rival b').inner_text() == '440 Stück'
+        assert guide.locator('.race-sales.rival').inner_text().startswith(js('siteFor(plantAt(state,4)).name'))
+        assert guide.locator('.race-volume [data-action*="gap"]').count() == 2
+        assert guide.locator('.race-timeline button').count() == 2
+        for rail in ('.own', '.rival'):
+            assert 'gradient' in guide.locator(rail+' .race-volume button').first.evaluate('b=>getComputedStyle(b).background')
+        assert guide.locator('.race-causes button').first.evaluate('b=>getComputedStyle(b).borderWidth') == '0px'
+        guide.locator('[data-fold=race-product] summary').click()
+        click('raceProduct:1')
+        assert guide.locator('.race-sales.own b').inner_text() == '1 Stück'
+        click('raceProduct:0')
+        guide.locator('[data-fold=race-product] summary').click()
+        click('raceDetail:0-0-own0')
+        assert '30 von 72' in guide.locator('.race-detail').inner_text()
+        click('raceDetail:0-0-maintenance')
+        assert 'Wartung' in guide.locator('.race-voice').inner_text()
         click('volumes:0')
         assert page.locator('#win-volumes').is_visible()
         click('close', page.locator('#win-volumes'))
-        assert guide.locator('[data-action="raceMonth:1"]').get_attribute('aria-pressed') == 'true'
+        assert guide.locator('[data-action="raceDetail:0-0-maintenance"]').get_attribute('aria-pressed') == 'true'
 
-        # A tie in a completed month fails. A live lead and missing history are both open.
-        js("""state.volumes[0].main[0]=58;state.volumes[1].main[0]=51
-              state.volumes[2].incomplete=true;updateUI(true);refreshPanel($("#win-guide"))""")
-        marks('.race-months', '', '✕', '')
+        # The open month cannot change the comparison. A missing close shortens the history.
+        js("""state.volumes[0].main[0]=5000;state.volumes[2].incomplete=true
+              updateUI(true);refreshPanel($("#win-guide"))""")
+        assert guide.locator('.race-sales.own b').inner_text() == '30 Stück'
+        assert guide.locator('.guide-head').get_attribute('data-score') == '1 / 12'
 
         start('managedPair', """
             for(const id of [4,5]) {

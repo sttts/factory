@@ -1,35 +1,155 @@
 'use strict'
 
-// Compare outside sales for one calendar month. The competition's works belong to the
-// company recorded when the volume was booked, even after a merger or a takeover.
-function marketLeadMonth(s,product,month) {
-  const m=s.volumes?.find(entry=>entry.month===month)
-  if(!m||m.incomplete) return
+const leadMonths=12
+const marketStopKinds=['order','material','machine','maintenance']
+
+// Retain the union of simultaneous stops for the same product, including parallel lines.
+function recordMarketStop(s,product,kind,dt) {
+  const m=s.volumes?.[0]
+  if(m?.month!==s.month||s.trial||s.design) return
+  const to=Math.min(MONTH,s.time-s.month*MONTH),from=Math.max(0,to-dt)
+  if(to<=from) return
+  const stops=m.stops??={}
+  const book=stops[product]??={}
+  const spans=book[kind]??=[]
+  const last=spans.at(-1)
+  if(last&&from<=last[1]+1e-7) last[1]=to
+  else spans.push([from,to])
+}
+
+function observeMarketStops(s,dt) {
+  const missing=state=>state==='Material fehlt'||state==='Wartet auf Lieferung'||state?.startsWith('Fehlt · ')
+  if(!s.job) {
+    if(!s.runout&&!hasFollowUp(s,0)) recordMarketStop(s,s.product,'order',dt)
+  } else if(!s.job.internal&&activeStations(s).some(p=>missing(p.state))) recordMarketStop(s,s.product,'material',dt)
+  for(const l of s.lines) {
+    if(!l.remaining&&l.state==='Kein Auftrag'&&!hasFollowUp(s,l.id)) recordMarketStop(s,l.product,'order',dt)
+    else if(l.remaining&&missing(l.state)) recordMarketStop(s,l.product,'material',dt)
+  }
+}
+
+function validateRaceHistory(m,fail) {
+  const valid=n=>Number.isSafeInteger(n)&&n>=0
+  const day=n=>Number.isFinite(n)&&n>=0&&n<=MONTH
+  if(m.paused!==undefined&&(!Array.isArray(m.paused)||!m.paused.every(id=>valid(id)&&id&&addresses[id]))) fail()
+  if(m.loads!==undefined) {
+    if(!Array.isArray(m.loads)) fail()
+    const counts={}
+    for(const l of m.loads) {
+      if(!valid(l?.product)||!products[l.product]||!day(l.day)||!valid(l.lot)||!valid(l.qty)||!l.qty||
+        !valid(l.total)||l.total<l.qty) fail()
+      const id=l.product
+      counts[id]=(counts[id]||0)+l.qty
+      if(counts[id]>(m.main?.[id]||0)+(m.branches?.[id]||0)) fail()
+    }
+  }
+  if(m.stops===undefined) return
+  const book=o=>o&&typeof o==='object'&&!Array.isArray(o)
+  if(!book(m.stops)) fail()
+  for(const [product,causes] of Object.entries(m.stops)) {
+    if(!products[product]||String(+product)!==product||!book(causes)) fail()
+    for(const [kind,spans] of Object.entries(causes)) {
+      if(!marketStopKinds.includes(kind)||!Array.isArray(spans)) fail()
+      let end=0
+      for(const pair of spans) {
+        if(!Array.isArray(pair)||pair.length!==2||!day(pair[0])||!day(pair[1])||pair[0]<end||pair[0]>=pair[1]) fail()
+        end=pair[1]
+      }
+    }
+  }
+}
+
+// Freeze attribution at sale. An undivided local estimate from an old save competes as one firm.
+function raceStatement(m,product) {
   const qty=(m.main[product]||0)+(m.branches[product]||0)
-  const firms=new Map()
+  const firms=new Map([[0,Math.max(0,(m.outside[product]||0)-qty)]])
   let unknown=m.local[product]||0
   for(const [id,n] of Object.entries(m.sources?.[product]||{})) {
     const owner=m.owners?.[id]??+id
     firms.set(owner,(firms.get(owner)||0)+n)
     unknown-=n
   }
+  if(unknown) firms.set(-1,unknown)
+  return {month:m.month,qty,firms}
+}
 
-  // Use the same estimate as Market shares. An old unsplit local total can only
-  // prove a lead if even the entire total is smaller than the company's sales.
-  let units=Math.max(0,(m.outside[product]||0)-qty),site=0,rival='Auswärtige Anbieter'
-  if(unknown>units) {units=unknown;rival='Andere Werke am Ort'}
-  for(const [id,n] of firms) {
-    if(n<=units) continue
-    const p=plantAt(s,id)
-    units=n
-    site=id
-    rival=p?siteFor(p).name:'Andere Werke am Ort'
+// Choose the strongest firm over the entire period, then compare that same firm in every month.
+function marketComparison(s,product,books) {
+  const rows=books.map(m=>raceStatement(m,product))
+  const totals=new Map()
+  let qty=0
+  for(const row of rows) {
+    qty+=row.qty
+    for(const [owner,n] of row.firms) totals.set(owner,(totals.get(owner)||0)+n)
   }
-  return {month,qty,rival,site,units,gap:qty-units}
+  const [owner,units]=[...totals].sort((a,b)=>b[1]-a[1])[0]||[0,0]
+  const site=Math.max(0,owner),p=site&&plantAt(s,site)
+  const rival=p?siteFor(p).name:owner?'Andere Werke am Ort':'Auswärtige Anbieter'
+  const rank=1+[...totals.values()].filter(n=>n>qty).length
+  const races=rows.map(({month,qty,firms})=>{
+    const units=firms.get(owner)||0
+    return {month,qty,rival,site,units,gap:qty-units}
+  })
+  return {product,rival,site,qty,units,gap:qty-units,rank,races}
+}
+function marketLeadMonth(s,product,month) {
+  const m=s.volumes?.find(entry=>entry.month===month)
+  if(m&&!m.incomplete) return marketComparison(s,product,[m]).races[0]
+}
+
+// Stop at the first missing close. An empty month with a statement is still part of the year.
+function marketYear(s) {
+  const books=[]
+  for(const m of [...(s.volumes||[]),s.previousVolume]) {
+    if(m?.month===s.month) continue
+    if(!m||m.incomplete||m.month!==s.month-books.length-1||books.length===leadMonths) break
+    books.unshift(m)
+  }
+  return books
+}
+
+// Count each order's shipments inside this window. A split order has one striped portion at either edge.
+function marketHistory(books,race) {
+  const own=[],rival=[],orders=new Map(),causes=new Map()
+  function stop(kind,from,to) {
+    if(!causes.has(kind)) causes.set(kind,[])
+    const list=causes.get(kind),last=list.at(-1)
+    if(last&&from-last.to<1e-6) last.to=to
+    else list.push({kind,from,to})
+  }
+  const id=race.product
+  for(const [i,m] of books.entries()) {
+    const base=m.month*MONTH
+    const row=race.races[i]
+    let untracked=row.qty
+    for(const load of m.loads||[]) {
+      if(load.product!==id) continue
+      untracked-=load.qty
+      const time=base+Math.min(MONTH-1e-7,load.day)
+      let part=load.lot&&orders.get(load.lot)
+      if(!part) {
+        part={from:time,qty:0,total:load.total}
+        if(load.lot) orders.set(load.lot,part)
+        own.push(part)
+      }
+      part.qty+=load.qty
+      part.to=time
+    }
+
+    // Older books and neighbouring firms only have monthly statements.
+    if(untracked) own.push({from:base,qty:untracked,monthly:true})
+    if(row.units) rival.push({from:base,qty:row.units,monthly:true})
+    else if(race.site&&m.paused?.some(n=>m.sources?.[id]?.[n]===0&&(m.owners?.[n]??n)===race.site))
+      stop('rival',base,base+MONTH)
+    for(const [kind,spans] of Object.entries(m.stops?.[id]||{}))
+      for(const [a,b] of spans) stop(kind,base+a,base+b)
+  }
+  const events=[...causes.values()].flat().sort((a,b)=>a.to-b.to)
+  return {own,rival,events}
 }
 
 // A sale stays eligible through a changeover. Knowing a recipe alone is not production.
-function marketLeadProducts(s) {
+function marketLeadProducts(s,books=marketYear(s)) {
   const ids=new Set([s.product])
   for(const line of s.lines) ids.add(line.product)
   for(const p of allPlants(s)) {
@@ -37,59 +157,60 @@ function marketLeadProducts(s) {
     const {product}=siteFor(p)
     if(product!=null) ids.add(product)
   }
-  for(const m of s.volumes||[]) {
-    if(m.month<s.month-3) break
+  for(const m of books) {
     for(const book of [m.main,m.branches]) for(const id of Object.keys(book)) if(book[id]) ids.add(+id)
   }
   return [...ids]
 }
 
-// Stop at the first missing statement, loss, tie or zero. Never count the open month.
-function marketLeadRun(s,product) {
-  const races=[]
-  for(let i=1;i<=3;i++) {
-    const result=marketLeadMonth(s,product,s.month-i)
-    if(!result||result.gap<=0) break
-    races.unshift(result)
-  }
-  return races
-}
-function marketLeadCount(s,product=marketLeadProduct(s)) {
-  return s.achievements?.marketLead?.product===product?3:marketLeadRun(s,product).length
-}
-function marketLeadScore(s,product) {
-  return marketLeadCount(s,product)+' / 3'
+function marketLeadScore(s,product=marketLeadProduct(s)) {
+  if(s.achievements?.marketLead?.product===product) return '✓ Platz 1'
+  const books=marketYear(s)
+  if(books.length<leadMonths) return books.length+' / '+leadMonths
+  const race=marketComparison(s,product,books)
+  return !race.qty?'Noch kein Absatz':!race.gap?'Gleichstand':'Platz '+race.rank
 }
 function marketLeadProduct(s) {
   const goal=s.guideTarget
   if(goal?.key==='marketLead'&&products[goal.product]) return goal.product
   if(s.achievements?.marketLead) return s.achievements.marketLead.product
-  const options=marketLeadProducts(s).map(product=>({product,wins:marketLeadCount(s,product),
-    gap:marketLeadMonth(s,product,s.month)?.gap??0}))
-  return options.sort((a,b)=>b.wins-a.wins||b.gap-a.gap)[0].product
+  const books=marketYear(s)
+  const options=marketLeadProducts(s,books).map(product=>marketComparison(s,product,books))
+  return options.sort((a,b)=>Number(!!b.qty)-Number(!!a.qty)||b.gap-a.gap)[0].product
 }
 
 function checkMarketLead(s) {
-  if(s.month<3||s.trial||s.design||s.lost||careerDone(s,'marketLead')) return
-  const closed=s.volumes?.find(m=>m.month===s.month-1)
-  if(!closed) return
+  if(s.month<leadMonths||s.trial||s.design||s.lost||careerDone(s,'marketLead')) return
+  const books=marketYear(s)
+  if(books.length!==leadMonths) return
 
   // The paper can cover another product while the player pursues a particular market.
-  // Check that choice first if several products qualify in the same month.
   const goal=s.guideTarget
   const pinned=goal?.key==='marketLead'?goal.product:null
   const ids=new Set(pinned==null?[]:[pinned])
-  for(const book of [closed.main,closed.branches]) for(const id of Object.keys(book)) ids.add(+id)
+  for(const id of marketLeadProducts(s,books)) ids.add(id)
   for(const product of ids) {
-    const races=marketLeadRun(s,product)
-    if(races.length!==3) continue
-    const {month,qty,rival,units,gap}=races[2]
-    const facts={product,month,from:races[0].month,through:month,qty,rival,units,gap,races}
+    const {qty,rival,units,gap,races}=marketComparison(s,product,books)
+    if(gap<=0) continue
+    const month=s.month-1
+    const facts={product,month,from:books[0].month,through:month,qty,rival,units,gap,races}
     if(pinned==null||pinned===product) careerFirst(s,'marketLead',facts)
     else if(typeof printCareerFeature==='function'&&!s.editions?.pages.some(e=>e.kind==='marketLead'))
       printCareerFeature(s,{key:'marketLead',...facts})
     break
   }
+}
+
+// Preserve previously earned three-month titles without applying their streak rule to a year.
+function validMarketWin(win) {
+  const {races,from,through}=win
+  const valid=n=>Number.isSafeInteger(n)&&n>=0
+  if(!Array.isArray(races)||!valid(from)||through!==from+races.length-1||
+    !races.every((r,i)=>r?.month===from+i&&valid(r.qty)&&valid(r.units))) return false
+  if(races.length===3) return races.every(r=>r.qty>r.units)
+  return races.length===leadMonths&&win.qty===races.reduce((n,r)=>n+r.qty,0)&&
+    win.units===races.reduce((n,r)=>n+r.units,0)&&win.gap===win.qty-win.units&&win.gap>0&&
+    races.every(r=>r.rival===win.rival&&r.site===races[0].site)
 }
 
 // Only the neighbouring companies have voting shares. Their additional branches
@@ -127,9 +248,8 @@ function majorityQuote(s) {
 function restoreMarketLead(s,fail) {
   const win=s.achievements?.marketLead
   const natural=n=>Number.isSafeInteger(n)&&n>=0
-  if(win&&(!Array.isArray(win.races)||win.races.length!==3||win.month>=s.month||
-      !win.races.every((r,i)=>natural(r?.month)&&r.month===win.month-2+i&&natural(r.qty)&&natural(r.units)&&
-        r.qty>r.units&&r.gap===r.qty-r.units&&typeof r.rival==='string'&&natural(r.site)&&(!r.site||addresses[r.site])))) fail()
+  if(win&&(!validMarketWin(win)||win.through!==win.month||win.month>=s.month||
+      !win.races.every(r=>r.gap===r.qty-r.units&&typeof r.rival==='string'&&natural(r.site)&&(!r.site||addresses[r.site])))) fail()
 
   // Legacy titles do not identify their original seven neighbours. Keep them undated.
   const title=s.achievements?.magnate

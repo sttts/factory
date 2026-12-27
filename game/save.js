@@ -989,6 +989,7 @@ function validateOrderValues(s,fail) {
     if(units!==trip.n) fail()
   }
   for(const lot of [s.runout,s.job,...s.lines,...(s.freight||[])]) {
+    if(lot?.volumeSent!==undefined&&(!whole(lot.volumeSent)||lot.volumeSent!==hauled(lot)||lot.volumeSent>=lot.qty)) fail()
     if(lot?.hauled===undefined) continue
     const ready=lot===dispatchLot(s)?loadedMain(s):lot===s.job?0:lot.qty-(lot.remaining||0)
     if(!whole(lot.hauled)||!whole(lot.qty)||!whole(ready)||!boxedGoods(lot)||lot.hauled>=lot.qty||

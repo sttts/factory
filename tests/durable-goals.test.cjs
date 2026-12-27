@@ -228,7 +228,7 @@ test('a lost shipment source, an empty sales history and fewer votes cannot undo
     while(s.network.trips.length) drive(s,s.network.trips[0],.25)
     s.feeder.qty=24
     for(let i=0;i<6;i++) consumeInputs(s,0,s.presses[0],0)
-    for(let i=0;i<3;i++) {
+    for(let i=0;i<12;i++) {
       for(const id of [1,4]) {
         const p=plantAt(s,id)
         settleDirector(s,p,siteFor(p))

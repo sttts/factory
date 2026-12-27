@@ -1,18 +1,44 @@
-/* Each month has a full touch target. Text labels carry the result independently of colour. */
-.race-pick,.race-months { display:flex; gap:5px; margin:7px 0 }
-.race-pick { flex-wrap:wrap }
-.race-pick button,.race-months button { min-width:0; min-height:44px; padding:4px; font-size:14px; white-space:normal }
-.window .race-months button { flex:1 1 0; flex-direction:column; gap:3px; line-height:1.16; padding-inline:2px }
-.race-months b { display:block; overflow-wrap:anywhere; font-size:13px }
-.race-months button[aria-pressed=true] { outline:2px solid #12665d; outline-offset:0 }
-.race-result { padding:7px 9px; border:1px solid #c7ac75; background:#fffdf6; border-radius:6px }
-.race-result small { color:#745431; font-weight:700 }
-.race-result .row { align-items:baseline }
-.race-result .row b { flex-shrink:0; white-space:nowrap }
-.race-volume,.vote-bar { display:flex; height:12px; background:#e9ddc9; border-radius:4px; box-shadow:inset 0 1px 2px #86654675 }
-.race-volume + .row { margin-top:7px }
-.race-volume i,.vote-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(#45b896,#0b725e) }
-.race-volume:last-child i { background:linear-gradient(#efae56,#b45e25) }
+/* Both firms share a unit scale. Only the stop strip measures calendar time. */
+.workshop-picture[data-step=marketLead] { background:none; border:0; box-shadow:none; padding:2px 0 }
+.race-pick { display:flex; flex-wrap:wrap; gap:5px; margin:7px 0 }
+.race-pick button { min-width:0; min-height:44px; padding:4px; font-size:14px; white-space:normal }
+.race-period { display:flex; align-items:center; gap:9px; color:#804d26; font-weight:bold; margin:7px 0 }
+.race-period::after { content:""; flex:1; height:1px; background:#d6b87b }
+.race-sales { margin:9px 0; font-size:16px; font-weight:bold; --paint:linear-gradient(#35b097,#007363) }
+.race-sales.rival { --paint:linear-gradient(#eda267,#c96834) }
+.race-sales b { color:#006959; flex:none }
+.race-sales.rival b { color:#9b4219 }
+.race-sales .row span,.race-stops b { overflow-wrap:anywhere }
+.race-volume,.race-timeline,.vote-bar {
+  position:relative; display:flex; height:10px; background:#ead7b4; border-radius:3px; box-shadow:inset 0 1px 2px #86654655
+}
+:is(#win-guide,#win-goalPreview) :is(.race-volume,.race-timeline,.race-causes) button {
+  position:relative; flex:none; margin:0; padding:0; min-width:0; min-height:0; height:100%;
+  border:0; border-radius:0; box-shadow:none; transform:none; background:var(--paint); color:#68401e
+}
+:is(#win-guide,#win-goalPreview) .race-volume button:first-child { border-radius:3px 0 0 3px }
+:is(#win-guide,#win-goalPreview) .race-volume button+button { box-shadow:inset 1px 0 #fff8df }
+:is(#win-guide,#win-goalPreview) .race-volume button.partial {
+  background:repeating-linear-gradient(125deg,#fff5 0 3px,transparent 3px 6px),var(--paint)
+}
+:is(#win-guide,#win-goalPreview) .race-volume button.gap {
+  position:absolute; width:8px; background:white; left:clamp(0px,calc(var(--boundary) - 4px),calc(100% - 8px))
+}
+:is(#win-guide,#win-goalPreview) :is(.race-volume,.race-timeline) button::after { content:""; position:absolute; inset:-5px 0 }
+:is(#win-guide,#win-goalPreview) :is(.race-volume,.race-timeline,.race-causes) button:is(:hover,:focus-visible,[aria-pressed=true]) {
+  outline:1px solid #163e51; outline-offset:1px; z-index:1
+}
+.race-stops { --maintenance:#e69c13; --material:#df4c34; --machine:#9c4c7b; margin:12px 0 0; font-size:14px }
+.race-timeline { margin:4px 0 2px; background:repeating-linear-gradient(90deg,#e9d7b5 0 calc(100% / var(--months) - 1px),#bea479 0 calc(100% / var(--months))) }
+:is(#win-guide,#win-goalPreview) .race-timeline button { position:absolute; background:var(--stop); min-width:1px }
+.race-dates { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; color:#72451e; font-size:11px }
+.race-dates span:last-child { text-align:right }
+.race-causes { display:flex; gap:0 12px; flex-wrap:wrap }
+:is(#win-guide,#win-goalPreview) .race-causes button { background:transparent; padding:5px 0; font-size:13px; font-weight:normal; gap:5px }
+:is(#win-guide,#win-goalPreview) .race-causes button::before { content:""; width:9px; height:9px; background:var(--stop); border-radius:2px }
+.race-detail { display:block; margin-top:4px; overflow-wrap:anywhere }
+:is(#win-guide,#win-goalPreview) .race-voice { border:none }
+.vote-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(#45b896,#0b725e) }
 
 /* Keep all seven stakes aligned, with the same majority marker in the enlarged quote. */
 .title-stakes { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center }
@@ -38,5 +64,5 @@
 @container (max-width:305px) {
   .title-stakes { gap:3px }
   .title-stakes b { font-size:12px; letter-spacing:-.4px }
-  .race-months button,.race-months b { font-size:12px }
+  .race-sales { font-size:14px }
 }

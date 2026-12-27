@@ -117,3 +117,44 @@ test('scrap at high speed uses the inspection on the physical finishing machine'
   `)
   assert.deepEqual([...results],[true,1,'Ausschuss',72])
 })
+
+test('service overlapping a material shortage is paid but does not displace production',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    s.money=1300
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    grantTechnology(s,productTech(1))
+    s.autoBuy=s.autoOrder=false
+    s.stock[0]=200
+    s.stock[1]=6
+    s.purchase=null
+    s.job.qty=96
+    hireLineCrew(s)
+    const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,machine,bench,1)) throw Error('missing line')
+    let line=s.lines[0]
+    startSideOrder(s,line,{...automaticOrder(s,1),price:8,qty:96,due:14})
+    for(let i=0;i<24000&&(line.state!=='Material fehlt'||!line.done);i++) tick(s,step/secondsPerDay,false)
+    const starved=line.state==='Material fehlt'&&line.done>0
+    const key=machineKey(machine)
+    const before=line.done
+    machine.health=19
+    for(let i=0;i<360;i++) tick(s,step/secondsPerDay,false)
+    s=deserialize(serialize(s))
+    line=s.lines[0]
+    for(let i=0;i<1200&&line.service;i++) tick(s,step/secondsPerDay,false)
+    const log=s.driveStops[key]
+    const recorded=log.service>5.99&&!(log.productionLost>0)&&!s.volumes.some(m=>m.stops?.[1]?.maintenance)
+    const held=line.done===before
+    s.stock[1]=500
+    s.network.parts.join=500
+    for(let i=0;i<8000&&line.state!=='Läuft';i++) tick(s,step/secondsPerDay,false)
+    const working=line.state==='Läuft'
+    machineByKey(s,key).health=19
+    for(let i=0;i<240&&!(s.driveStops[key]?.productionLost>0);i++) tick(s,step/secondsPerDay,false)
+    ;[starved,recorded,held,working,s.driveStops[key]?.productionLost>0&&!!s.volumes[0].stops?.[1]?.maintenance]
+  `)
+  assert.deepEqual([...results],[true,true,true,true,true])
+})

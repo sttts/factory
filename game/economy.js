@@ -445,7 +445,7 @@ function dispatch(s) {
   if(j.internal) return storeBatch(s,j)
   const {income,payable,payment:due,penalty}=invoiceCustomer(s,j,shippingBay(s))
   const qty=finalLoadQty(j)
-  recordSales(s,j.product,qty)
+  recordLotSales(s,j,j.qty)
   sendTruck(s,qty)
   s.lastBill={...modelFields(j),lotId:j.lotId,source:j.source,delivery:productionRecipe(j.product).delivery,
     month:s.month,qty:j.qty,income,name:j.name,due,penalty,product:j.product,estimate:j.estimate,

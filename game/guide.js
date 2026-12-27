@@ -354,6 +354,7 @@ function guidePanel(s,win={}) {
     delete goal.funding
   }
   if(!goal.missing&&(expansionGoals.includes(goal.key)||empireGoals.includes(goal.key)||goal.key==='record')) {
+    if(goal.key==='marketLead'&&proposal&&win.marketProduct!=null) goal.score=marketLeadScore(s,win.marketProduct)
     const view=goal.key==='marketLead'?marketLeadWidget(s,goal,win):
       goal.key==='magnate'||goal.key==='record'?magnateWidget(s,goal,win):siteWidget(s,goal,win)
     const header='<div class="guide-head" '+goalAttributes(goal)+'>'+skillStar+'<b>'+goal.title+'</b>'+goalScore(goal)+'</div>'
@@ -541,18 +542,18 @@ function showGoalRoute(source,action) {
 }
 
 function guideAction(s,command,arg,win) {
-  if(command==='raceMonth') {
-    win.marketMonth=+arg
+  if(command==='raceDetail') {
+    win.raceDetail=win.raceDetail===arg?null:arg
     return true
   }
   if(command==='raceProduct') {
     if(!marketLeadProducts(s).includes(+arg)) return true
     if(win.proposal) {
       win.marketProduct=+arg
-      win.marketMonth=undefined
+      win.raceDetail=undefined
     } else if(s.guideTarget?.key==='marketLead') {
       s.guideTarget.product=+arg
-      win.marketMonth=undefined
+      win.raceDetail=undefined
       saveLocal('resume')
     }
     return true

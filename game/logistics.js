@@ -176,7 +176,10 @@ function departLoaded(s,load) {
   s.shipment={...shipment,departed:s.time}
   if(s.motorPool?.truck) s.shipment.motor=s.motorPool.truck
   for(const {lot,line,done} of load.rows) {
-    if(done<lot.qty) lot.hauled=done
+    if(done<lot.qty) {
+      lot.hauled=done
+      recordLotSales(s,lot,done)
+    }
     else if(line) finishPickup(s,lot,shippingBay(s))
   }
 }

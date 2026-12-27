@@ -45,11 +45,11 @@ function invoiceFirstDrop(s,qty) {
   const j=s.job
   const part={...j,qty}
   const {income:amount,payment:month}=settlement(s,part,s.month*MONTH)
+  recordLotSales(s,j,qty)
   j.firstDrop={qty,amount,month}
   s.accounts.push({company:s.settlements.company,lotId:j.lotId,source:j.source,name:j.name,product:j.product,
     qty,amount,month,since:s.time,instalment:true,...modelFields(j)})
   firstInvoice(s,part,amount,month)
-  recordSales(s,j.product,qty)
   soldAtHome(s,qty,j.product,j)
 }
 

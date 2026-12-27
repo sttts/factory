@@ -26,7 +26,7 @@ function preventiveDrive(s,report) {
 }
 
 // Track only maintenance and failures. The same physical asset must complete both lots.
-function driveStopped(s,o,lot,dt,service) {
+function driveStopped(s,o,lot,dt,service,producing=false) {
   if(!o||!lot?.lotId||s.trial||s.design) return
   const key=machineKey(o)
   const log=s.driveStops??={}
@@ -35,6 +35,8 @@ function driveStopped(s,o,lot,dt,service) {
     entry=log[key]={line:o.lineId||0,lot:lot.lotId,service:0,failure:0,previous:entry?.previous}
   }
   entry[service?'service':'failure']+=dt
+  if(service&&producing) entry.productionLost=(entry.productionLost||0)+dt
+  if(producing) recordMarketStop(s,lot.product,service?'maintenance':'machine',dt)
 }
 
 function completeDriveRun(s,order) {
@@ -181,7 +183,8 @@ function restoreFloorAdvice(s) {
   const time=n=>Number.isFinite(n)&&n>=0
   const spot=r=>r&&count(r.x)&&count(r.y)&&r.x<64&&r.y<64
   const traffic=r=>r&&count(r.traffic)&&count(r.hits)
-  const stop=r=>r&&count(r.lot)&&time(r.service)&&time(r.failure)
+  const stop=r=>r&&count(r.lot)&&time(r.service)&&time(r.failure)&&
+    (r.productionLost===undefined||time(r.productionLost)&&r.productionLost<=r.service)
   const recent=r=>count(r?.month)&&r.month<=s.month
   if(!Array.isArray(s.crossingLog)||s.crossingLog.length>12||!s.crossingLog.every(r=>
     spot(r)&&traffic(r)&&time(r.since)&&time(r.last)&&r.last<=s.time&&count(r.witness)&&

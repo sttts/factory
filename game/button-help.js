@@ -52,7 +52,7 @@ function buttonHelp(btn) {
   if(btn.dataset.department) return deskMenus[btn.dataset.department].filter(id=>id!=='staffLetter'||state.news.some(n=>n.postcard))
     .map(id=>tr(deskLabels[id]||titles[id])).join(' · ')
   if(btn.dataset.destination) return deskMenuHelp(btn.dataset.destination)
-  if(command==='raceMonth'||command==='siteMonth') return tr('Abrechnung zeigen')+' · '+btn.innerText
+  if(command==='siteMonth') return tr('Abrechnung zeigen')+' · '+btn.innerText
   if(command==='raceProduct'||command==='sitePlan') return tr('Zielvorschau')+' · '+btn.innerText
   if(command==='careerTab') return chapterHelp(state,+arg)
   if(command==='goalPreview'||command==='ambition') {

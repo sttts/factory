@@ -302,6 +302,34 @@ function servicePending(s,p,dt) {
   return true
 }
 
+function pressNeedsStock(p,first,other) {
+  return p.operation?first:p.made>=other.made
+}
+function pressIssue(s,p,first,other,servicing=false) {
+  const needsStock=pressNeedsStock(p,first,other)
+  const raw=needsStock&&needsBlank(s,s.product,0)
+  const inputs=processIssue(s,p,needsStock,s.product,0)
+  if(inputs) return inputs
+  if(!s.job) return 'Kein Auftrag'
+  if(p.made>=s.job.qty) return 'Los fertig'
+  if(!s.operators[first?0:1]) return 'Wartet auf Personal'
+  if(s.fumes>90) return 'Abgase'
+  if(raw&&s.stock[s.product]<=0) return 'Material fehlt'
+  if(raw&&!s.feeder.qty) return 'Wartet auf Lager'
+  if(!servicing&&p.health<=0) return 'Defekt'
+  if(p.operation&&!first&&!other.buffer) return 'Wartet auf Teile'
+  if(p.buffer>=bufferLimit(s,'cart')) return 'Ausgabe voll'
+  if(needsStock&&holdRelease(s)) return 'Wartet auf Freigabe'
+  return ''
+}
+
+function serviceDisplacesPressWork(s,machine) {
+  if(evacuation(s)||s.incident||s.strike||s.setup) return false
+  if(s.finishRun&&cellBlocker(s,machine,true)) return false
+  return activeStations(s).some((p,i,pair)=> (p===machine||s.finishRun)&&
+    !p.removed&&!p.fitting&&!(p.buildUntil>s.time)&&!pressIssue(s,p,i===0,pair[1-i],true))
+}
+
 function runPress(s,p,dt) {
   if(p.removed) return
   if(p.fitting||p.buildUntil>s.time) {p.state='Umbau';return}
@@ -315,21 +343,10 @@ function runPress(s,p,dt) {
   const first=pair[0]===p
   const other=pair[first?1:0]
 
-  const needsStock=p.operation?first:p.made>=other.made
-  const raw=needsStock&&needsBlank(s,s.product,0)
-  if(!processReady(s,p,needsStock,s.product,0))return
-  if (!s.job) p.state='Kein Auftrag'
-  else if (p.made >= s.job.qty) p.state = 'Los fertig'
-  else if (!s.operators[first?0:1]) p.state='Wartet auf Personal'
-  else if (s.fumes>90) p.state='Abgase'
-  else if (raw&&s.stock[s.product]<=0) p.state='Material fehlt'
-  else if (raw&&!s.feeder.qty) p.state='Wartet auf Lager'
-  else if (p.health <= 0) p.state = 'Defekt'
-  else if (p.operation&&!first&&!other.buffer) p.state='Wartet auf Teile'
-  else if (p.buffer >= bufferLimit(s,'cart')) p.state = 'Ausgabe voll'
-  else if (needsStock&&holdRelease(s)) p.state='Wartet auf Freigabe'
-  else p.state = 'Läuft'
-  if (p.state !== 'Läuft') return
+  const reason=pressIssue(s,p,first,other)
+  p.state=reason||'Läuft'
+  if(reason) return
+  const needsStock=pressNeedsStock(p,first,other)
   p.phase+=pressAdvance(s,p,first,dt)
   if (p.phase >= 1) {
     p.phase -= 1
@@ -604,7 +621,7 @@ function updateSpeed(s) {
 }
 
 // Both workers must reach the same cell. The trolley collects from a third free face.
-function cellBlocker(s,o) {
+function cellBlocker(s,o,servicing=false) {
   if(!s.job) return 'Kein Auftrag'
   if(s.finishRun.legacy) return
   if(dockMissing(s,s.product)) return 'Baudock fehlt'
@@ -613,8 +630,8 @@ function cellBlocker(s,o) {
   if(!o) return 'Fehlt · '+finishFamilies[productionRecipe(s.product).family].name
   if(o.fitting||o.buildUntil>s.time) return 'Umbau'
   if(o.stopped) return 'Stillstand'
-  if(o.service>0) return 'Wartung'
-  if(o.health<=0) return 'Defekt'
+  if(!servicing&&o.service>0) return 'Wartung'
+  if(!servicing&&o.health<=0) return 'Defekt'
   if(!s.finishRun.pickup) return 'Zugang fehlt'
 }
 
@@ -711,12 +728,14 @@ function tick(s, dt = step, observe=true) {
 
   if(s.job&&!s.trial&&!s.design) {
     for(const o of s.finishRun?[activeFinisher(s)]:s.presses) {
-      if(o&&!o.removed&&(o.service>0||o.health<=0)) driveStopped(s,o,s.job,dt,o.service>0)
+      if(o&&!o.removed&&(o.service>0||o.health<=0))
+        driveStopped(s,o,s.job,dt,o.service>0,serviceDisplacesPressWork(s,o))
     }
   }
   operateLines(s,dt)
   samplePlant(s,dt)
   runMainLine(s,dt)
+  observeMarketStops(s,dt)
   transport(s,dt)
   ship(s,dt)
   sampleProduction(s,dt)

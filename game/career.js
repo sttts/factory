@@ -487,20 +487,7 @@ function careerSale(s,lot,amount) {
 // Local rivals keep their identities even after a takeover. Outside sales are a single
 // estimate. Compare against the whole estimate, never a speculative division into firms.
 function marketRace(s,product,report=marketShare(s,product)) {
-  const sources=new Map()
-  for(const entry of s.volumes||[]) {
-    for(const [id,n] of Object.entries(entry.sources?.[product]||{})) sources.set(id,(sources.get(id)||0)+n)
-  }
-  let rival='Auswärtige Anbieter',units=report.outside,unknown=report.local
-  for(const [id,qty] of sources) {
-    unknown-=qty
-    const p=plantAt(s,+id)
-    if(qty>units) {
-      rival=p?siteFor(p).name:'Andere Werke am Ort'
-      units=qty
-    }
-  }
-  if(unknown>units) {rival='Andere Werke am Ort';units=unknown}
+  const {rival,units}=marketComparison(s,product,s.volumes||[])
   const gap=report.own-units
   return {product,rival,units,gap,lead:gap>0,from:s.volumes?.at(-1)?.month??s.month,
     through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}

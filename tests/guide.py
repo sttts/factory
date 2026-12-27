@@ -284,7 +284,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # Check the regular market window before a seventh majority permanently closes the guide.
     js("state.earlierFirsts.push('chapter4');chooseAmbition(state,'marketLead');updateUI(true)")
-    panel.locator('[data-step=marketLead] + p + .group [data-action^="volumes:"]').click()
+    panel.locator('[data-step=marketLead] + .group [data-action^="volumes:"]').click()
     assert page.locator('#win-volumes').is_visible()
     js("""panels.replaceChildren();chooseAmbition(state,'magnate');state.money=100000;
           for(let id=2;id<=magnateGoal;id++) tradeShares(state,plantAt(state,id),51);

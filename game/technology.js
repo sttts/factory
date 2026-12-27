@@ -187,25 +187,26 @@ function partsCost(s,id,to) {
 function dockMissing(s,id) {
   return products[id].sector==='sea'&&!hasDock(s)
 }
-function processReady(s,p,needsStock,id=s.product,to) {
-  if(dockMissing(s,id)) {p.state='Baudock fehlt';return false}
-  if(!id||!needsStock||p.made!==undefined&&(!s.job||p.made>=s.job.qty)) return true
+function processIssue(s,p,needsStock,id=s.product,to) {
+  if(dockMissing(s,id)) return 'Baudock fehlt'
+  if(!id||!needsStock||p.made!==undefined&&(!s.job||p.made>=s.job.qty)) return ''
 
   // Wait for stock we already own. Only a genuinely missing part may be bought from outside.
   if(to!==undefined) for(const type of partLists[id]) {
     const b=inputLoad(s,to,type)
-    if(b?!readyQty(b):freeKits(s,componentFor(id,type))||freeParts(s,type)) {
-      p.state=partWait(s,to,type)
-      return false
-    }
+    if(b?!readyQty(b):freeKits(s,componentFor(id,type))||freeParts(s,type)) return partWait(s,to,type)
   }
   const cost=partsCost(s,id,to)
-  if(!cost) return true
+  if(!cost) return ''
   const absent=missingParts(s,id,to).find(type=>!s.network.buyParts||!suppliedParts(s,type))
-  if(!absent&&s.money>=cost) return true
-  p.state=!absent?'Zulieferer wartet auf Geld':s.network.buyParts&&unloadingPart(s,absent)?'Material einlagern':
+  if(!absent&&s.money>=cost) return ''
+  return !absent?'Zulieferer wartet auf Geld':s.network.buyParts&&unloadingPart(s,absent)?'Material einlagern':
     s.network.buyParts&&pendingPart(s,absent)?'Wartet auf Lieferung':'Fehlt · '+recipeInputName(id,absent)
-  return false
+}
+function processReady(s,p,needsStock,id=s.product,to) {
+  const issue=processIssue(s,p,needsStock,id,to)
+  if(issue) p.state=issue
+  return !issue
 }
 
 // Both the main line and an extra line withdraw physical stock at the first stroke only.

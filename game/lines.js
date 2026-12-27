@@ -732,7 +732,7 @@ function dispatchQueue(s) {
   }
 }
 
-const sideTerms=['release','standing','tender','extended','complaint','lessonId','modelKey','requestKey','repeat']
+const sideTerms=['volumeSent','release','standing','tender','extended','complaint','lessonId','modelKey','requestKey','repeat']
 function setLineProduct(s,l,product) {
   if(l.product===product) return
   releaseInputs(s,l.id)
@@ -768,6 +768,39 @@ function automaticSideOrder(s,l) {
   if(quote&&!quote.issue) return signedOrder(s,quote.order,quote.estimate)
 }
 
+function lineWorkIssue(s,l,press) {
+  if(missingLineJob(l)) return 'Personal fehlt'
+  if(s.incident||s.strike) return 'Stillstand'
+  if(s.fumes>90) return 'Abgase'
+  if(dockMissing(s,l.product)) return 'Baudock fehlt'
+  if(!l.legacyFinish&&!lineSupports(press,l.product)) return 'Fertigung planen'
+  return ''
+}
+
+function sideProductionIssue(s,l,press,operator,servicing=false) {
+  if(press.fitting) return 'Umbau'
+  if(!servicing&&press.health<=0) return 'Defekt'
+  if(!operator) return 'Wartet auf Personal'
+  if(operator.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
+  if(operator.agent?.activity==='getParts') return 'Teile abholen'
+  if(operator.agent?.activity==='moveParts') return 'Teile unterwegs'
+  if(!atWork(operator,'work')) return 'Bedienung fehlt'
+  const inProcess=l.parts+(l.transit||0)+l.packed
+  if(l.parts>=6||inProcess>=l.remaining) return 'Ausgabe voll'
+  if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
+    (!l.releaseMode&&useJit(s)&&inProcess>=bufferLimit(s,'line-'+l.id))) return 'Wartet auf Freigabe'
+  if(l.formed) return ''
+  if(availableInputs(s,l.product,l.id)<=0) return 'Material fehlt'
+  const blanks=inputLoad(s,l.id,'blank')
+  if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) return partWait(s,l.id,'blank')
+  return processIssue(s,l,true,l.product,l.id)
+}
+
+function linePost(s,l,employees,i) {
+  const w=employees.get(l.crew[i])
+  return w?.lineId===l.id&&w.station===i?onPost(s,w):undefined
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -777,7 +810,12 @@ function operateLines(s,dt) {
     if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
     startLocalService(s,l)
-    if(l.remaining&&(l.service>0||press.health<=0)) driveStopped(s,press,l,dt,l.service>0)
+    if(l.remaining&&(l.service>0||press.health<=0)) {
+      const producing=l.points?.every(Boolean)&&!l.setup&&
+        (press.tooling===undefined||press.tooling===l.product)&&!lineWorkIssue(s,l,press)&&
+        !sideProductionIssue(s,l,press,linePost(s,l,employees,0),true)
+      driveStopped(s,press,l,dt,l.service>0,producing)
+    }
     if(l.service>0) {
       if(!s.incident&&!s.strike) servicePending(s,l,dt)
       continue
@@ -791,21 +829,9 @@ function operateLines(s,dt) {
       setLineProduct(s,l,l.nextProduct)
       delete l.nextProduct
     }
-    const people=l.crew.map((n,i)=>{
-      const w=employees.get(n)
-      if(w?.lineId===l.id&&w.station===i) return onPost(s,w)
-    })
-    if(missingLineJob(l)) {l.state='Personal fehlt'; continue}
-    if (s.incident||s.strike) {l.state='Stillstand';continue}
-    if (s.fumes>90) {l.state='Abgase';continue}
-    const [operator,packer]=people
-
-    // Wait before taking on a new contract so the player can still choose another product.
-    if(dockMissing(s,l.product)) {l.state='Baudock fehlt';continue}
-    if(!l.legacyFinish&&!lineSupports(press,l.product)) {
-      l.state='Fertigung planen'
-      continue
-    }
+    const issue=lineWorkIssue(s,l,press)
+    if(issue) {l.state=issue;continue}
+    const operator=linePost(s,l,employees,0),packer=linePost(s,l,employees,1)
     if(!l.remaining) {
       // A new cell alone gives no authority to buy a contract or sell on the spot market.
       if(!canAutoBook(s)||hasFollowUp(s,l.id)) {
@@ -823,24 +849,11 @@ function operateLines(s,dt) {
       delete l.setup
     }
     press.tooling=l.product
-    const blanks=inputLoad(s,l.id,'blank')
-    const stock=availableInputs(s,l.product,l.id)
-    const inProcess=l.parts+(l.transit||0)+l.packed
     const onSite=w=>w&&atStation(w.agent)&&w.agent.activity!=='smoke'
     const limit=bufferLimit(s,'line-'+l.id)
-    if(press.fitting) l.state='Umbau'
-    else if(press.health<=0) l.state='Defekt'
-    else if(!operator) l.state='Wartet auf Personal'
-    else if(operator.agent?.activity==='blockedParts') l.state='Wartet auf freien Weg'
-    else if(operator.agent?.activity==='getParts') l.state='Teile abholen'
-    else if(operator.agent?.activity==='moveParts') l.state='Teile unterwegs'
-    else if(!atWork(operator,'work')) l.state='Bedienung fehlt'
-    else if(l.parts>=6||inProcess>=l.remaining) l.state='Ausgabe voll'
-    else if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
-      (!l.releaseMode&&useJit(s)&&inProcess>=limit)) l.state='Wartet auf Freigabe'
-    else if(!l.formed&&stock<=0) l.state='Material fehlt'
-    else if(!l.formed&&!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) l.state=partWait(s,l.id,'blank')
-    else if(l.formed||processReady(s,l,true,l.product,l.id)) {
+    const blocked=sideProductionIssue(s,l,press,operator)
+    if(blocked) l.state=blocked
+    else {
       l.state='Läuft'
       l.phase+=lineAdvance(s,l,operator,dt,press)
       if(!l.formed&&l.phase>=.5&&cellTooling(l.product)) {
@@ -949,7 +962,7 @@ function finishPickup(s,cargo,point) {
   recordFirstDelivery(s,cargo,{qty:cargo.qty,income:amount,due,penalty})
   s.deliveries++
   soldAtHome(s,cargo.qty,cargo.product,cargo)
-  recordSales(s,cargo.product,cargo.qty)
+  recordLotSales(s,cargo,cargo.qty)
   s.freight.splice(s.freight.indexOf(cargo),1)
   announce(s,'Linie '+cargo.line+' hat '+cargo.qty+' Stück ausgeliefert.'+(late?' 20 % Abzug wegen Verspätung.':''),
     late?'warning':'success',first?'account':'cash',first?'invoice':'line:'+cargo.line,s.month)

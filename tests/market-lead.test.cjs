@@ -13,46 +13,86 @@ const chairRace=`
   s.volumes=[report(2,46,50),report(1,48,45),report(0,44,40)]
 `
 
-test('only the third close wins, preserving both the rival and all three dated scores after a takeover',()=>{
-  check(chairRace+`
+const yearBooks=chairRace+`
+  s.month=11
+  s.time=11*MONTH
+  for(const m of s.volumes) m.month+=9
+  for(let i=8;i>=0;i--) s.volumes.push(report(i,12,12))
+`
+
+test('only twelve closes win, preserving the actual rival and the entire record after a takeover',()=>{
+  check(yearBooks+`
     s.money=100000
     tradeShares(s,plantAt(s,5),51)
-    const gap=marketLeadMonth(s,id,2).gap
+    const gap=marketLeadMonth(s,id,11).gap
     const product=marketLeadProduct(s)
     recordSales(s,id,6,5)
     checkMarketLead(s)
     const before=marketLeadScore(s,id)
     s=deserialize(serialize(s))
-    s.time=3*MONTH
-    s.month=3
+    s.time=12*MONTH
+    s.month=12
     updateVolumes(s)
     checkMarketLead(s)
     const proof=s.achievements.marketLead
-    for(let i=4;i<=16;i++) {s.month=i;s.time=i*MONTH;updateVolumes(s);checkMarketLead(s)}
+    for(let i=13;i<=26;i++) {s.month=i;s.time=i*MONTH;updateVolumes(s);checkMarketLead(s)}
     s=deserialize(serialize(s))
     restoreMarketLead(s,()=>{throw Error('valid lead')})
     ;[gap,product===id,before,proof.month,proof.qty,proof.units,proof.rival===siteFor(plantAt(s,5)).name,
       proof.races.map(r=>r.gap).join(),marketLeadScore(s,id),s.achievements.marketLead.month]
-  `,[-4,true,'2 / 3',2,52,50,true,'4,3,2','3 / 3',2])
+  `,[-4,true,'11 / 12',11,252,243,true,'0,0,0,0,0,0,0,0,0,4,3,2','✓ Platz 1',11])
 })
 
-test('ties, empty, missing or incomplete months and product switches break the streak',()=>{
-  check(chairRace+`
+test('empty months count. Missing or incomplete closes, ties and a different pinned product do not qualify',()=>{
+  check(yearBooks+`
     const results=[]
-    for(const entry of [report(1,45,45),report(1,0,0),null,{...report(1,48,45),incomplete:true},
-      {...report(1,0,1),main:{0:200}}]) {
-      s.volumes=[report(2,52,50),entry,report(0,44,40)].filter(Boolean)
-      s.month=3
-      s.time=3*MONTH
+    s.month=12
+    s.time=12*MONTH
+    const books=s.volumes
+    s.guideTarget={key:'marketLead',product:id}
+    for(const entry of [report(10,41,45),report(10,0,1),null,{...report(10,48,45),incomplete:true},
+      {...report(10,0,1),main:{0:200}}]) {
+      s.volumes=[books[0],entry,...books.slice(2)].filter(Boolean)
       checkMarketLead(s)
-      results.push(marketLeadCount(s,id))
+      results.push(marketYear(s).length,!!s.achievements?.marketLead)
     }
-    s.volumes=[report(2,52,50),report(1,48,45),report(0,44,40)]
+    s.volumes=[report(11,0,0),...books.slice(1)]
     s.guideTarget={key:'marketLead',product:0}
     checkMarketLead(s)
     results.push(!!s.achievements?.marketLead,marketLeadProduct(s))
+    s.guideTarget.product=id
+    checkMarketLead(s)
+    results.push(s.achievements.marketLead.qty)
     results
-  `,[1,1,1,1,1,false,0])
+  `,[12,false,12,false,1,false,1,false,12,false,false,0,200])
+})
+
+test('compare one annual competitor, not the sum of twelve monthly winners',()=>{
+  check(yearBooks+`
+    s.month=12
+    s.time=12*MONTH
+    for(const m of s.volumes) {
+      m.main[id]=20
+      m.local[id]=32
+      m.sources[id]={[m.month%2?4:5]:32}
+    }
+    const a=marketComparison(s,id,marketYear(s))
+    for(const m of s.volumes) m.owners={4:5}
+    const b=marketComparison(s,id,marketYear(s))
+    ;[a.qty,a.units,a.gap,b.units,b.site,b.rank]
+  `,[240,192,48,384,5,2])
+})
+
+test('a legacy three-close certificate remains valid, a forged annual total fails',()=>{
+  check(yearBooks+`
+    s.month=12
+    s.time=12*MONTH
+    const a=marketComparison(s,id,marketYear(s))
+    const legacy={...a,month:2,through:2,from:0,races:[0,1,2].map(month=>({month,qty:30,units:20,gap:10,site:5,rival:a.rival}))}
+    noteAchievement(s,'marketLead',legacy)
+    s=deserialize(serialize(s))
+    ;[s.achievements.marketLead.races.length,validMarketWin({...a,from:0,through:11,qty:a.qty+1})]
+  `,[3,false])
 })
 
 test('commercial groups and sales estimates are frozen, never the sum of unrelated rivals',()=>{
@@ -74,6 +114,72 @@ test('commercial groups and sales estimates are frozen, never the sum of unrelat
     s.volumes[0].outside={}
     ;[separate,group,frozen,outside,read()]
   `,[30,50,50,63,50])
+})
+
+test('real first drop, full truck and closing invoice credit only their own slice, including after reload',()=>{
+  check(`
+    let s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    s.money=10000
+    s.autoOrder=false
+    let sent
+    const counts=[]
+    for(let n=0;n<36000&&!s.lost&&!s.lastBill;n++) {
+      tick(s,step/secondsPerDay,true)
+      if(s.job?.volumeSent===sent) continue
+      sent=s.job?.volumeSent
+      s=deserialize(serialize(s))
+      counts.push(marketShare(s,0).own)
+    }
+    const compare=books=>marketHistory(books,marketComparison(s,0,books)).own[0]
+    const books=[...s.volumes].reverse()
+    const first=compare(books.slice(0,4))
+    const last=compare(books.slice(2))
+    ;[...counts,first.qty,last.qty,last.total,compare(books).qty,s.lastBill.qty,s.deliveries]
+  `,[24,72,120,72,96,120,120,120,1])
+})
+
+test('service spans join across closing and reload, idle orders do not masquerade as an equipment fault',()=>{
+  check(`
+    let s=startShift()
+    s.time=MONTH
+    recordMarketStop(s,0,'maintenance',3)
+    recordMarketStop(s,0,'maintenance',3)
+    s.month++
+    updateVolumes(s)
+    s.time+=2
+    recordMarketStop(s,0,'maintenance',2)
+    s=deserialize(serialize(s))
+    s.time+=1
+    s.job=null
+    observeMarketStops(s,1)
+    const books=[...s.volumes].reverse()
+    const result=marketHistory(books,marketComparison(s,0,books))
+    const [repair,idle]=result.events
+    let bad=false
+    s.volumes[0].stops[0].maintenance.push([3,MONTH+1])
+    try {deserialize(serialize(s))} catch {bad=true}
+    ;[result.events.length,repair.kind,repair.to-repair.from,idle.kind,bad]
+  `,[2,'maintenance',5,'order',true])
+})
+
+test('a rival pause requires a documented closure or incident, not merely a zero-sales statement',()=>{
+  check(`
+    const s=startShift(null,0,112350),p=plantAt(s,5),id=siteFor(p).product
+    const first={month:0,main:{},branches:{},local:{[id]:80},outside:{},sources:{[id]:{5:80}}}
+    p.open=false
+    p.output=0
+    s.month++
+    const m=updateVolumes(s)
+    m.outside={}
+    const books=[first,m],race=marketComparison(s,id,books)
+    const read=()=>marketHistory(books,race).events
+    const stop=read()[0]
+    delete m.paused
+    ;[race.site,stop.kind,stop.to-stop.from,read().length]
+  `,[5,'rival',30,0])
 })
 
 test('six majorities, two half shares and a branch do not suffice. The title survives a change of stakes',()=>{
@@ -116,14 +222,14 @@ test('six majorities, two half shares and a branch do not suffice. The title sur
 })
 
 test('the first market headline can belong to a different product from the player’s goal',()=>{
-  check(chairRace+`
+  check(yearBooks+`
     let editions=0
     globalThis.printCareerFeature=(s,e)=>{
       s.editions.pages.push({kind:e.key,product:e.product})
       editions++
     }
-    s.month=3
-    s.time=MONTH*3
+    s.month=12
+    s.time=MONTH*12
     s.volumes[0].main[id]=52
     s.guideTarget={key:'marketLead',product:0}
     checkMarketLead(s)
@@ -138,11 +244,11 @@ test('both chapter five widgets and their switches explain the numbers in seven 
     const translations=[]
     for(const code of Object.keys(languageNames)) {
       setLanguage(code)
-      const labels=['Marktführer werden','Drei Monate in Folge Platz 1','✓ Platz 1','Zwischenstand',
+      const labels=['Marktführer werden','In 12 Monaten am meisten verkaufen','✓ Platz 1','Zwischenstand',
         'Bis zur Mehrheit','+11 %-Punkte','Welche Werke zählen?','Welche Verkäufe zählen?',
-        dialogHelp.get('raceMonth'),dialogHelp.get('raceProduct')]
+        dialogHelp.get('raceDetail'),dialogHelp.get('raceProduct')]
       if(labels.some(text=>!tr(text)||code!=='de'&&tr(text)===text)) throw Error(code)
-      translations.push(tr('Bei gleichem Absatz der Konkurrenz brauchst du diesen Monat noch 5 Stück.'))
+      translations.push(tr('Nur die in diesen Monaten ausgelieferten Stücke zählen.'))
     }
     new Set(translations).size
   `,['i18n','lang-action-help','lang-windows','lang-market-lead'])

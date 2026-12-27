@@ -1,58 +1,141 @@
 'use strict'
 
-// A month switch changes the two bars only. The open month never gets a winner's check.
 function raceChoice(command,id,active,caption,disabled=false) {
   return '<button data-action="'+command+':'+id+'" aria-pressed="'+(id===active)+'"'+(disabled?' disabled':'')+'>'+caption+'</button>'
 }
-function raceResult(s,entry) {
-  if(!entry) return paragraph('Für diesen Monat fehlen Verkaufszahlen.')
-  const {month,qty,rival,units}=entry
-  const scale=Math.max(1,qty,units)
-  const bar=(name,n)=>row(name,n+' Stück')+'<div class="race-volume" aria-hidden="true"><i style="width:'+100*n/scale+'%"></i></div>'
-  return '<div class="race-result"><small>'+(month===s.month?'Zwischenstand':'Abgeschlossen')+' · '+dateAt(month)+'</small>'+
-    bar(companyLabel(s.identity),qty)+bar(properName(tr(rival)),units)+'</div>'
+
+const marketQuips={
+  "order": [
+    "Die Maschinen stehen. Der Vertrieb möchte das gern als Einsparung melden.",
+    "Wir könnten mit emissionsfreier Produktion werben. Wir müssten nur weiter nichts produzieren.",
+    "Ich hab beim Vertrieb nach dem nächsten Auftrag gefragt. Die Antwort kam prompt. Das war’s dann auch.",
+    "Schau im Markt nach einer passenden Kundenanfrage."
+  ],
+  "material": [
+    "Der Schichtplan war da. Hat sich leider nicht stanzen lassen.",
+    "Das Lager hatte Platz für alles. Das hat es gründlich genutzt.",
+    "Ich habe den Materialbestand nachgezählt. Es war eine kurze Sitzung.",
+    "Prüf den Materialvorrat vor dem nächsten Los."
+  ],
+  "maintenance": [
+    "Die Maschine war bei der Wartung. Der einzige Termin, der pünktlich anfing.",
+    "Ich habe den Wartungszettel zu den Aufträgen gelegt. Die beiden waren sich beim Termin sofort uneinig.",
+    "Das Schmieröl ist jetzt da, wo es hingehört. Der Liefertermin hätte sich dieselbe Behandlung gewünscht.",
+    "Wenn es die Lieferfrist erlaubt, leg die Wartung zwischen zwei Lose."
+  ],
+  "machine": [
+    "Die Maschine hat sich krankgemeldet. Eine Vertretung hat sie nicht organisiert.",
+    "Ich habe der Maschine gut zugeredet. Sie hat das als Einladung zu einer längeren Pause verstanden.",
+    "Die Maschine ist jetzt in der Verwaltung. Sie produziert derzeit Rückfragen.",
+    "Prüf den Zustand der Maschine im Eigenschaftenfenster."
+  ]
+}
+
+const raceStopLabels={order:'Ohne Folgeauftrag',material:'Materialmangel',machine:'Maschinenausfall',maintenance:'Wartung'}
+
+function racePeriod(a,b) {
+  return tr(dateAt(a))+(a===b?'':' – '+tr(dateAt(b)))
+}
+function raceDates(from,to) {
+  const start=Math.floor(from),end=Math.max(start,Math.ceil(to-1e-7)-1)
+  return lotDate(start)+(end===start?'':' – '+lotDate(end))
+}
+
+function raceResult(s,race,books,win) {
+  const {own,rival,events}=marketHistory(books,race)
+  const scale=Math.max(1,race.qty,race.units)
+  const first=books[0].month,span=books.length*MONTH
+  const keyPrefix=race.product+'-'+first+'-'
+  let selected,detail=''
+  function inspect(key,style,text,label,kind='',cls='',caption='') {
+    const action=keyPrefix+key
+    const active=win.raceDetail===action
+    if(active) {
+      selected=kind
+      if(text) detail='<small class="race-detail">'+text+'</small>'
+    }
+    return '<button class="'+cls+'" data-action="raceDetail:'+action+'" aria-label="'+label+'" aria-pressed="'+active+
+      '" style="'+style+'">'+caption+'</button>'
+  }
+
+  // Gaps belong between deliveries on the unit scale, never on the downtime calendar.
+  function volume(name,loads,value,other) {
+    const prefix=other?'rival':'own'
+    const bars=loads.map(({from,to,monthly,qty,total},i)=>{
+      const partial=qty<total
+      const when=monthly?tr(dateAt(from/MONTH)):raceDates(from,to+1e-6)
+      const n=partial?tr('{0} von {1} Stück').replace('{0}',qty).replace('{1}',total):tr(qty+' Stück')
+      const label=when+' · '+n
+      return inspect(prefix+i,'width:'+100*qty/scale+'%',name+' · '+label,label,'',partial?'partial':'')
+    })
+    let last=-1
+    for(const e of events) {
+      if(e.kind!==(other?'rival':'order')) continue
+      const at=loads.reduce((n,l)=>n+(l.from<e.from?l.qty:0),0)
+      if(last===at) continue
+      last=at
+      const label=tr(other?'Betriebsunterbrechung':'Ohne Folgeauftrag')+' · '+raceDates(e.from,e.to)
+      bars.push(inspect(prefix+'gap'+at,'--boundary:'+100*at/scale+'%',name+' · '+label,label,other?'':'order','gap'))
+    }
+    return '<div class="race-sales '+prefix+'">'+row(name,value+' Stück')+'<div class="race-volume">'+bars.join('')+'</div></div>'
+  }
+  const sales=volume(companyLabel(s.identity),own,race.qty,false)+volume(properName(tr(race.rival)),rival,race.units,true)
+  const stops=events.filter(e=>e.kind!=='order'&&e.kind!=='rival')
+  const totals=new Map()
+  const marks=stops.map(({kind,from,to},i)=>{
+    totals.set(kind,(totals.get(kind)||0)+to-from)
+    const label=tr(raceStopLabels[kind])+' · '+raceDates(from,to)
+    const style='--stop:var(--'+kind+');left:'+100*(from-first*MONTH)/span+'%;width:'+100*(to-from)/span+'%'
+    return inspect('stop'+i,style,label,label,kind)
+  }).join('')
+  const keys=[...totals].map(([kind,t])=>{
+    const days=Math.round(t)
+    const label=tr(raceStopLabels[kind])+' '+(days>1?tr(days+' Tage'):(days?'':'&lt; ')+tr('1 Tag'))
+    return inspect(kind,'--stop:var(--'+kind+')','',label,kind,'',label)
+  }).join('')
+  const months=books.map(({month},i)=>{
+    const show=i===books.length-1||i%3===0&&i!==books.length-2
+    const parts=monthFormat.formatToParts(Date.UTC(2000,(10+month)%12,1))
+    return '<span>'+(show?parts.find(p=>p.type==='month').value:'')+'</span>'
+  }).join('')
+  const timeline=marks?'<div class="race-stops"><b>'+tr('Produktionsstopps')+' · '+companyLabel(s.identity)+'</b>'+
+    '<div class="race-timeline" style="--months:'+books.length+'">'+marks+'</div><div class="race-dates">'+months+
+    '</div><div class="race-causes">'+keys+'</div></div>':''
+  const reason=selected||events.findLast(e=>e.kind!=='rival')?.kind
+  const label=racePeriod(first,books.at(-1).month)
+  return {reason,html:'<div class="race-period">'+label+'</div>'+sales+timeline+detail}
+}
+
+function marketVoice(s,reason,id) {
+  const lines=marketQuips[reason]
+  if(!lines) return workshopVoice(s,'Der zweite Platz ist auch schön. Den überlassen wir gern der Konkurrenz.')
+  const face=reason==='order'?'brow':'worry'
+  const quote=lines[(s.month+id)%3]
+  return '<aside class="goal-voice race-voice">'+hildePortrait(face)+'<div><b>Hilde Band · Vorzimmer</b>'+
+    '<p>„'+tr(quote)+'“</p><span>'+tr(lines[3])+'</span></div></aside>'
 }
 
 function marketLeadWidget(s,goal,win={}) {
   const proof=s.achievements?.marketLead
   const id=proof?.product??win.marketProduct??goal.product??goal.subject?.product??marketLeadProduct(s)
-  const options=marketLeadProducts(s)
+  const books=marketYear(s)
+  const options=marketLeadProducts(s,books)
   const pick=!proof&&options.some(n=>n!==id)?panelFold('race-product','Produkt wählen',
     '<div class="race-pick">'+options.map(n=>raceChoice('raceProduct',n,id,products[n].name)).join('')+'</div>'):''
   const origin='<div class="workshop-stock">'+sampleImage(id,false)+'<div><b>'+products[id].name+
-    '</b><div>Drei Monate in Folge Platz 1</div></div></div>'
-  const end=proof?.month??s.month
-  const months=[end-2,end-1,end].filter(m=>m>=0)
-  const active=months.includes(win.marketMonth)?win.marketMonth:end
-  const result=m=>proof?proof.races.find(r=>r.month===m):marketLeadMonth(s,id,m)
-  const tabs=months.map(m=>{
-    const race=result(m)
-    const closed=race&&m<s.month
-    const mark=conditionMark(closed&&race.gap>0,closed&&race.gap<=0)
-    const status=!race?'—':m===s.month?'Prognose':race.gap>0?'Platz 1':
-      !race.qty?'Noch kein Absatz':race.gap?'Rückstand':'Gleichstand'
-    const text='<span>'+dateAt(m)+'</span>'+mark+'<b>'+status+'</b>'
-    return raceChoice('raceMonth',m,active,text)
-  }).join('')
-  const picture='<section class="workshop-picture" data-step="marketLead">'+origin+pick+
-    '<div class="race-months">'+tabs+'</div>'+raceResult(s,result(active))+'</section>'
-
-  // Keep the action on today's market even while the player inspects an earlier result.
-  const current=result(end)
-  const tip=proof?'Dreimal hintereinander vorn. Die Urkunde bleibt dir.':
-    !current?'Für diesen Monat fehlen Verkaufszahlen.':current.gap>0?
-      'Du liegst vorn. Erst der Monatsabschluss zählt.':
-      tr('Bei gleichem Absatz der Konkurrenz brauchst du diesen Monat noch {0}.').replace('{0}',tr((1-current.gap)+' Stück'))
+    '</b><div>In 12 Monaten am meisten verkaufen</div></div></div>'
+  const race=marketComparison(s,id,books)
+  const view=books.length?raceResult(s,race,books,win):{html:paragraph('Für diesen Monat fehlen Verkaufszahlen.')}
+  const picture='<section class="workshop-picture" data-step="marketLead">'+origin+pick+view.html+'</section>'
   const facts=panelFold('race-rule','Welche Verkäufe zählen?',
-    paragraph('Verkaufe jeden Monat mehr als der stärkste Konkurrent. Nur Verkäufe an Kunden zählen. Bei Gleichstand beginnt die Serie neu.')+
+    paragraph('Vergleiche die letzten 12 abgeschlossenen Monate mit dem stärksten Konkurrenten. Schraffiert sind Teillieferungen.')+
+    paragraph('Nur die in diesen Monaten ausgelieferten Stücke zählen.')+
     paragraph('Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.'))
   const site=allPlants(s).find(p=>p.owned&&siteFor(p).product===id)
   const order=s.skills.includes(id)?button('Angebote vergleichen','reviewOffer:'+id):link('Aufträge','order')
   const market=button('Marktanteile','volumes:'+id)
   const extra=site&&!s.skills.includes(id)?button('Werk ansehen','visit:'+site.id):''
-  const voice=proof?'Die Konkurrenz gratuliert. Sie bittet, den nächsten Monat auszulassen.':
-    'Der zweite Platz ist auch schön. Den überlassen wir gern der Konkurrenz.'
-  return picture+paragraph(tip)+group(order,market,extra)+workshopVoice(s,voice)+facts
+  return picture+group(order,market,extra)+marketVoice(s,view.reason,id)+facts
 }
 
 // One scale for all seven neighbours. The dark marker is always at 51 percent.

@@ -4,7 +4,7 @@
 function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
-  const local={},outside={},sources={},owners={}
+  const local={},outside={},sources={},owners={},paused=[]
   for(const p of allPlants(s)) {
     const id=siteFor(p).product
     if(!p.owned&&id!==undefined) {
@@ -12,6 +12,7 @@ function updateVolumes(s) {
       local[id]=(local[id]||0)+units
       const book=sources[id]??={}
       book[p.id]=units
+      if(!units&&!rivalAbility(s,p)) paused.push(p.id)
       if(p.parent) owners[p.id]=p.parent
     }
   }
@@ -21,23 +22,37 @@ function updateVolumes(s) {
     outside[id]=Math.max(0,demand-(local[id]||0))
   }
   const entry={month:s.month,main:{},branches:{},local,outside,sources}
+  if(paused.length) entry.paused=paused
   if(Object.keys(owners).length) entry.owners=owners
   // A legacy company can start keeping volume records partway through its first recorded month.
   if(history[0]?.month!==s.month-1&&s.time>s.month*MONTH+step) entry.incomplete=true
   history.unshift(entry)
-  history.length=Math.min(12,history.length)
+
+  // Market shares include this month. Keep its outgoing comparator for the closed year.
+  if(history.length>12) s.previousVolume=history.pop()
   if(history.length===12) checkRollingLead(s)
   return history[0]
 }
 
 // Count units when shipped. Payment, stock movements and changes of ownership have no volume.
-function recordSales(s,id,qty,plant=0) {
+function recordSales(s,id,qty,plant=0,lot) {
   if(!qty||!products[id]) return
   const report=updateVolumes(s)
   if(s.finance.crisis&&!s.trial&&!s.design) s.finance.crisis.traded=true
   const book=plant?report.branches:report.main
   book[id]=(book[id]||0)+qty
+  const loads=report.loads??=[]
+  loads.push({product:id,day:Math.max(0,Math.min(MONTH,s.time-report.month*MONTH)),qty,
+    total:lot?.qty??qty,lot:lot?.lotId??0})
   checkLead(s,id,plant)
+}
+
+// A mixed truck can leave before the invoice. Old saves have uncredited cargo on the road.
+function recordLotSales(s,lot,sent) {
+  const prior=lot.volumeSent??lot.firstDrop?.qty??0
+  if(sent<=prior) return
+  recordSales(s,lot.product,sent-prior,0,lot)
+  if(sent<lot.qty) lot.volumeSent=sent
 }
 
 function marketShare(s,id) {
@@ -61,10 +76,12 @@ function validateVolumes(s,fail) {
   if(s.volumes===undefined) return
   if(!Array.isArray(s.volumes)||s.volumes.length>12) fail()
   let newer=s.month+1
-  for(const entry of s.volumes) {
+  if(s.previousVolume!==undefined&&s.volumes.length!==12) fail()
+  for(const entry of s.previousVolume===undefined?s.volumes:[...s.volumes,s.previousVolume]) {
     if(!Number.isSafeInteger(entry?.month)||entry.month<0||entry.month>=newer) fail()
     newer=entry.month
     if(entry.incomplete!==undefined&&entry.incomplete!==true) fail()
+    validateRaceHistory(entry,fail)
     if(entry.owners!==undefined) {
       if(!entry.owners||typeof entry.owners!=='object'||Array.isArray(entry.owners)) fail()
       for(const [id,owner] of Object.entries(entry.owners)) {

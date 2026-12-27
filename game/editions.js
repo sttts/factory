@@ -100,6 +100,10 @@ function printExtra(s,kind,details) {
 // Print a buyer only when removing that single delivery would cost the company the lead.
 function decisiveDelivery(s,race) {
   function qualifies(bill) {
+    if(race.races?.length===leadMonths) {
+      const loaded=marketYear(s).at(-1)?.loads?.filter(l=>l.lot&&l.lot===bill?.lotId)
+      if(!loaded||loaded.reduce((sum,l)=>sum+l.qty,0)!==bill?.qty) return false
+    }
     return bill?.month===race.through&&bill.product===race.product&&bill.qty>=race.gap&&bill.qty<=race.qty
   }
   if(qualifies(s.lastBill)) {
@@ -300,8 +304,7 @@ function validateEditions(s,fail) {
       case 'marketLead':
         if(e.decisiveDelivery!==undefined&&(!name(e.decisiveDelivery?.name)||!whole(e.decisiveDelivery.qty)||
           e.decisiveDelivery.qty<e.gap||e.decisiveDelivery.qty>e.qty)) fail()
-        if(!product(e.product)||!whole(e.from)||e.through!==e.from+2||!name(e.rival)||!whole(e.gap)||!e.gap||!Array.isArray(e.races)||
-          e.races.length!==3||!e.races.every((r,i)=>r?.month===e.from+i&&whole(r.qty)&&whole(r.units)&&r.qty>r.units)) fail()
+        if(!product(e.product)||!name(e.rival)||!whole(e.gap)||!e.gap||!validMarketWin(e)) fail()
         break
       case 'takeover':
         if(!product(e.product)||!whole(e.site)||e.rival?.site!==e.site||!whole(e.rival.units)||!e.rival.units||!whole(e.rival.month)) fail()
