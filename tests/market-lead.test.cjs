@@ -246,6 +246,7 @@ test('both chapter five widgets and their switches explain the numbers in seven 
       setLanguage(code)
       const labels=['Marktführer werden','In 12 Monaten am meisten verkaufen','✓ Platz 1','Zwischenstand',
         'Bis zur Mehrheit','+11 %-Punkte','Welche Werke zählen?','Welche Verkäufe zählen?',
+        'Bei voller Betreuung bis zu {0} % weniger Wartungsstopps.','Stelle ausschreiben',
         dialogHelp.get('raceDetail'),dialogHelp.get('raceProduct')]
       if(labels.some(text=>!tr(text)||code!=='de'&&tr(text)===text)) throw Error(code)
       translations.push(tr('Nur die in diesen Monaten ausgelieferten Stücke zählen.'))
@@ -281,4 +282,57 @@ test('old month-to-date sales precede every new trip and order gap recorded afte
     const history=marketHistory(s.volumes,marketComparison(s,0,s.volumes))
     ;[history.own.map(l=>l.qty).join(),history.own[0].monthly,history.events[0].at]
   `,['30,20',true,30])
+})
+
+test('maintenance advice uses only service that displaced work for this product in the displayed closes',()=>{
+  check(`
+    const s=startShift(null,0,112350)
+    s.month=14
+    s.time=s.month*MONTH
+    s.money=1500
+    s.applicants=[]
+    s.volumes=Array.from({length:14},(_,i)=>({month:14-i,main:{},branches:{},local:{},outside:{}}))
+    const [open,closed]=s.volumes
+    const maintenance=[[9,17]]
+    open.stops={0:{maintenance}}
+    s.volumes.at(-1).stops={0:{maintenance}}
+    closed.stops={0:{machine:[[0,1]],material:[[1,9]]},1:{maintenance}}
+    const read=()=>marketMaintenancePlan(s,0)
+    const unrelated=!read()
+    closed.stops[0].maintenance=maintenance
+    const initial=read()
+    const blank=!initial.candidate&&!initial.posted&&initial.wage===3
+    advertiseJob(s,marketMaintenanceJob,false,4)
+    const pending=read()
+    const posted=pending.posted&&pending.wage===4
+    const w=Object.assign(candidate(s),{job:marketMaintenanceJob,wage:6})
+    s.applicants=[w]
+    const letter=read()?.candidate===w&&read()?.wage===6
+    s.money=100
+    const protectedReserve=!read()
+    s.money=1500
+    hire(s,0)
+    const staffed=!read()
+    s.workers.find(a=>a.serial===w.serial).assignment={product:1}
+    const otherScope=!!read()
+    ;[unrelated,blank,posted,letter,protectedReserve,staffed,otherScope]
+  `,[true,true,true,true,true,true,true])
+})
+
+test('a directly sold component can show maintenance advice only while its equipment is available',()=>{
+  check(`
+    const s=startShift(null,0,112350),id=componentSource.plane
+    s.month=1
+    s.time=MONTH
+    s.money=2000
+    s.applicants=[]
+    s.volumes=[{month:1,main:{},branches:{},local:{},outside:{}},
+      {month:0,main:{[id]:12},branches:{},local:{},outside:{},stops:{[id]:{maintenance:[[4,10]]}}}]
+    const read=()=>marketMaintenancePlan(s,id)
+    const missing=!read()
+    const o=installBuilding(s,footprint('plane',7,2,0))
+    const available=!!read()
+    o.stopped=true
+    ;[missing,available,!read()]
+  `,[true,true,true])
 })

@@ -6,6 +6,7 @@ raceProduct|Wähle ein Produkt für den Jahresvergleich.|Choose a product for th
 `)
 
 registerLocale(`
+Bei voller Betreuung bis zu {0} % weniger Wartungsstopps.|Up to {0}% fewer service stops with full coverage.|Jusqu’à {0} % d’arrêts d’entretien en moins avec un suivi complet.|Fino al {0}% di fermi per manutenzione in meno con copertura completa.|Hasta un {0}% menos de paradas de mantenimiento con cobertura completa.|十分な点検で整備による停止を最大{0}％削減。|充分维护时，检修停机最多减少{0}%。
 Bedingung erfüllt|Requirement met|Condition remplie|Condizione soddisfatta|Condición cumplida|条件達成|条件已达成
 Bedingung verfehlt|Requirement missed|Condition manquée|Condizione non soddisfatta|Condición incumplida|条件未達成|条件未达成
 Bedingung noch offen|Requirement pending|Condition en attente|Condizione in sospeso|Condición pendiente|判定待ち|条件待定

@@ -22,7 +22,7 @@ const viewCommands=new Set([
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',
   'routineDesk','askApplicant','hilde','recall',
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
-  'lotto:locate','orderList','supplyFor','supplyParts','volumes','patentOffice','patentCase','showApplicant','worker',
+  'lotto:locate','orderList','supplyFor','supplyParts','volumes','raceMaintenance','patentOffice','patentCase','showApplicant','worker',
   'visit','visitDirector','visitSales','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause','stationRoute',
   'stationSpot','stationFollow','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',

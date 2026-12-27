@@ -542,6 +542,10 @@ function showGoalRoute(source,action) {
 }
 
 function guideAction(s,command,arg,win) {
+  if(command==='raceMaintenance') {
+    openMarketMaintenance(s,win,+arg)
+    return true
+  }
   if(command==='raceDetail') {
     win.raceDetail=win.raceDetail===arg?null:arg
     return true

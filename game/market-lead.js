@@ -160,6 +160,26 @@ function marketHistory(books,race) {
   return {own,rival,events}
 }
 
+const marketMaintenanceJob='Instandhaltung', marketMaintenanceLevel=2
+
+// Count only recorded production losses in the same closed books as the visible sales comparison.
+function marketMaintenancePlan(s,product,books=marketYear(s)) {
+  if(s.lost||s.workers.length>=staffLimit(s)||!books.some(m=>m.stops?.[product]?.maintenance?.length)) return
+  const drives=[
+    ...(s.product===product?activeMachines(s):[]),
+    ...s.lines.filter(l=>l.product===product),
+    ...s.objects.filter(o=>componentSource[o.type]===product)
+  ]
+  const uncovered=drives.some(drive=>{
+    const o=serviceMachine(s,drive)
+    return o&&!o.removed&&!o.stopped&&!(o.buildUntil>s.time)&&!(drive.buildUntil>s.time)&&
+      !s.workers.some(w=>maintenanceScope(s,w,drive))
+  })
+  if(!uncovered) return
+  const quote=workshopHireQuote(s,marketMaintenanceJob,marketMaintenanceLevel)
+  if(!quote.gap) return quote
+}
+
 // A sale stays eligible through a changeover. Knowing a recipe alone is not production.
 function marketLeadProducts(s,books=marketYear(s)) {
   const ids=new Set([s.product])

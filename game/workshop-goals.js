@@ -184,15 +184,6 @@ function workshopVoice(s,remark,machine,face='proud') {
     '</b><p>„'+remark+'“</p></div></aside>'
 }
 
-// Use the advertised minimum until a named applicant has quoted an actual wage.
-function workshopHireQuote(s,job) {
-  const candidate=s.applicants.filter(w=>w.job===job).sort((a,b)=>a.wage-b.wage)[0]
-  const posted=s.jobAds?.includes(job)
-  const wage=monthlyWage(s,candidate||{wage:startingWage(posted?advertLevel(s,job):3)})
-  const gap=Math.max(0,bankAmount(investmentReserve(s,{recurring:wage})-s.money))
-  return {candidate,posted,wage,gap}
-}
-
 // Both lessons use the ordinary inbox, including unsolicited letters and pending adverts.
 function workshopRecruitment(s,job) {
   const staffing=button('Personaleinsatz','staffFor:'+job)

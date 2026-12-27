@@ -37,7 +37,6 @@
 :is(#win-guide,#win-goalPreview) .race-causes button { background:transparent; padding:5px 0; font-size:13px; font-weight:normal; gap:5px }
 :is(#win-guide,#win-goalPreview) .race-causes button::before { content:""; width:9px; height:9px; background:var(--stop); border-radius:2px }
 .race-detail { display:block; margin-top:4px; overflow-wrap:anywhere }
-:is(#win-guide,#win-goalPreview) .race-voice { border:none }
 .vote-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(#45b896,#0b725e) }
 
 /* Keep all seven stakes aligned, with the same majority marker in the enlarged quote. */

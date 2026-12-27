@@ -106,18 +106,45 @@ function raceResult(s,race,books,win) {
   return {reason,html:'<div class="race-period">'+label+'</div>'+sales+timeline+detail}
 }
 
-function marketVoice(s,reason,id) {
+function marketMaintenanceAdvice(s,plan,id) {
+  const wage=tr(plan.candidate?'{0} / Monat':'ab {0} / Monat').replace('{0}',bankMark(plan.wage))
+  const action=plan.candidate?button('Bewerbung ansehen','showApplicant:'+plan.candidate.serial):
+    plan.posted?row('Stelle ausgeschrieben',dateAt(advertMonth(s,marketMaintenanceJob))):
+    button('Stelle ausschreiben','raceMaintenance:'+id)
+  const benefit=tr('Bei voller Betreuung bis zu {0} % weniger Wartungsstopps.')
+    .replace('{0}',Math.round(100*(1-maintainedWear)))
+  return '<span>'+benefit+'</span>'+row(marketMaintenanceJob,wage)+group(action)
+}
+
+function marketVoice(s,reason,id,books) {
   const lines=marketQuips[reason]
   if(!lines) return workshopVoice(s,'Der zweite Platz ist auch schön. Den überlassen wir gern der Konkurrenz.')
   const face=reason==='order'?'brow':'worry'
   const quote=lines[(s.month+id)%3]
+  const maintenance=reason==='maintenance'&&marketMaintenancePlan(s,id,books)
+  const advice=maintenance?marketMaintenanceAdvice(s,maintenance,id):'<span>'+tr(lines[3])+'</span>'
   return '<aside class="goal-voice race-voice">'+hildePortrait(face)+'<div><b>Hilde Band · Vorzimmer</b>'+
-    '<p>„'+tr(quote)+'“</p><span>'+tr(lines[3])+'</span></div></aside>'
+    '<p>„'+tr(quote)+'“</p>'+advice+'</div></aside>'
+}
+
+function marketLeadId(s,goal,win) {
+  return s.achievements?.marketLead?.product??win.marketProduct??goal.product??goal.subject?.product??marketLeadProduct(s)
+}
+
+function openMarketMaintenance(s,win,id) {
+  const goal=win.proposal?proposalGoal(s,win.proposal):nextGuideGoal(s)
+  if(goal.key!=='marketLead'||marketLeadId(s,goal,win)!==id) return
+  const plan=marketMaintenancePlan(s,id)
+  if(!plan||plan.candidate||plan.posted) return
+  openPanel('hire')
+  const inbox=$('#win-hire')
+  revealGoalControl(inbox,'newAdvert')
+  openJobDraft(inbox,marketMaintenanceJob,marketMaintenanceLevel)
 }
 
 function marketLeadWidget(s,goal,win={}) {
   const proof=s.achievements?.marketLead
-  const id=proof?.product??win.marketProduct??goal.product??goal.subject?.product??marketLeadProduct(s)
+  const id=marketLeadId(s,goal,win)
   const books=marketYear(s)
   const options=marketLeadProducts(s,books)
   const pick=!proof&&options.some(n=>n!==id)?panelFold('race-product','Produkt wählen',
@@ -135,7 +162,7 @@ function marketLeadWidget(s,goal,win={}) {
   const order=s.skills.includes(id)?button('Angebote vergleichen','reviewOffer:'+id):link('Aufträge','order')
   const market=button('Marktanteile','volumes:'+id)
   const extra=site&&!s.skills.includes(id)?button('Werk ansehen','visit:'+site.id):''
-  return picture+group(order,market,extra)+marketVoice(s,view.reason,id)+facts
+  return picture+group(order,market,extra)+marketVoice(s,view.reason,id,books)+facts
 }
 
 // One scale for all seven neighbours. The dark marker is always at 51 percent.

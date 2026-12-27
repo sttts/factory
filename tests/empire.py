@@ -284,6 +284,7 @@ def play(engine, width, height):
 
         start('marketLead', """
             s.skills.push(1)
+            s.applicants=[]
             s.month=12
             s.time=12*MONTH
             s.volumes=Array.from({length:12},(_,i)=>({month:11-i,main:{0:30,1:0},branches:{},local:{0:40},
@@ -317,12 +318,54 @@ def play(engine, width, height):
         guide.locator('[data-fold=race-product] summary').click()
         click('raceProduct:1')
         assert guide.locator('.race-sales.own b').inner_text() == '1 Stück'
+        assert guide.locator('[data-action^=raceMaintenance]').count() == 0
         click('raceProduct:0')
         guide.locator('[data-fold=race-product] summary').click()
         click('raceDetail:0-0-own0')
         assert '30 von 72' in guide.locator('.race-detail').inner_text()
+        click('raceDetail:0-0-material')
+        voice = guide.locator('.race-voice')
+        assert voice.locator('[data-action^=raceMaintenance]').count() == 0
         click('raceDetail:0-0-maintenance')
-        assert 'Wartung' in guide.locator('.race-voice').inner_text()
+        assert '80 %' in voice.inner_text() and 'ab 3 M / Monat' in voice.inner_text()
+        # The market advice uses the normal inline Hilde frame and portrait.
+        assert voice.evaluate("""el=>{
+            const reference=el.cloneNode(true)
+            reference.classList.remove('race-voice')
+            el.after(reference)
+            const a=getComputedStyle(el),b=getComputedStyle(reference)
+            const keys=['border','borderRadius','backgroundColor','padding','gap']
+            const portrait=el.querySelector('.hilde-portrait').getBoundingClientRect()
+            const equal=keys.every(key=>a[key]===b[key])&&a.borderTopWidth==='1px'&&
+                portrait.width===58&&portrait.height===58
+            reference.remove()
+            return equal
+        }""")
+        assert voice.locator('[data-action="raceMaintenance:0"]').is_visible()
+        js("""state.money=100; updateUI(true); refreshPanel($("#win-guide"))""")
+        assert voice.locator('[data-action^=raceMaintenance]').count() == 0
+        # A stale click must still check the reserve.
+        js("""act($("#win-guide"),"raceMaintenance:0")""")
+        assert not page.locator('#win-hire').count()
+        js("""state.money=100000; updateUI(true); refreshPanel($("#win-guide"))""")
+        click('raceMaintenance:0')
+        inbox = page.locator('#win-hire')
+        assert inbox.locator('.job-popup [data-action=jobMenu]').inner_text() == 'Instandhaltung'
+        assert js("!state.jobAds?.includes('Instandhaltung')")
+        click('advertiseJob:Instandhaltung', inbox)
+        click('close', inbox)
+        assert voice.locator('[data-action^=raceMaintenance]').count() == 0
+        assert 'Stelle ausgeschrieben' in voice.inner_text()
+        serial = js("""()=>{
+            const applicant=Object.assign(candidate(state),{job:'Instandhaltung',ability:2,wage:3})
+            state.applicants=[applicant]
+            updateUI(true)
+            refreshPanel($("#win-guide"))
+            return applicant.serial
+        }""")
+        click(f'showApplicant:{serial}')
+        assert inbox.locator(f'[data-candidate="{serial}"]').is_visible()
+        click('close', inbox)
         click('volumes:0')
         assert page.locator('#win-volumes').is_visible()
         click('close', page.locator('#win-volumes'))
