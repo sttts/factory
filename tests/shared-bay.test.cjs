@@ -250,12 +250,15 @@ for(const moving of [false,true]) test('a shared dock accepts supplies with a '+
   assert.deepEqual([...results],[true,true,0,false,9.9])
 })
 
-test('a material order during the return trip preserves the actual unloading point after reload',()=>{
+for(const qty of [36,120]) test('a material order during the return trip preserves the bay after reload, lot '+qty,()=>{
   model(yard(9)+`
+    s.job.qty=${qty}
     let ordered=false,unloaded=false
     const receipt=s.lastReceipt
-    for(let i=0;i<8000;i++) {
-      if(!ordered&&s.lift.progress>.8&&liftCargo(s)) {
+
+    // Include the departing lorry's entire turnaround before the shared lane admits incoming stock.
+    for(let i=0;i<12000;i++) {
+      if(!ordered&&s.lift.progress>.8&&liftCargo(s)&&(s.job.qty===120||s.delivered+liftCargo(s)===s.job.qty)) {
         if(!orderMaterials(s,5)||s.purchase.dock!==9) throw Error('Missing order')
         s=deserialize(serialize(s))
         ordered=true
@@ -266,12 +269,14 @@ test('a material order during the return trip preserves the actual unloading poi
       if(ordered&&Math.hypot(after.x-before.x,after.y-before.y)>.15) throw Error('Jump from '+before.x+' to '+after.x)
       if(ordered&&!unloaded&&!s.lift.progress) {
         s=deserialize(serialize(s))
-        if(liftPosition(s).x!==10.4||!s.delivered) throw Error('Wrong bay after unloading')
+        if(liftPosition(s).x!==10.4||!(s.delivered||s.lastBill)) throw Error('Wrong bay after unloading')
+        if(s.lastBill&&shippingPosition(s).x!==9.9) throw Error('Departed from another dock')
         unloaded=true
       }
+      if(unloaded&&!shippingTruckReturned(s)&&shippingPosition(s).x!==9.9) throw Error('Changed dock on departure')
       if(unloaded&&!s.purchase&&s.lastReceipt>receipt) break
     }
-    if(!unloaded||s.purchase||s.lastReceipt===receipt) throw Error('Unfinished delivery')
+    if(!unloaded||s.purchase||s.lastReceipt===receipt||${qty}===36&&s.lastBill?.qty!==36) throw Error('Unfinished delivery')
   `)
 })
 

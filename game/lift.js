@@ -455,7 +455,6 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
     // Keep the actual stop when the next truck uses a different lane.
     if(ramp===forkBay(lift.dock)) delete lift.parkedX
     else lift.parkedX=ramp
-    if(!lift.hoist) delete lift.targetDock
   }
   return next
 }

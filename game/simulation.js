@@ -369,6 +369,19 @@ function completeShipment(s) {
   dispatch(s)
 }
 function ship(s, dt) {
+  loadGoods(s,dt)
+  const {lift}=s
+  if(lift.progress) return
+
+  // Bind a departing truck to the unloading bay before releasing it for the next order.
+  if(lift.targetDock!==undefined&&(!lift.blocked||lift.hoist)) {
+    reserveShipmentBay(s)
+    delete lift.hoist
+    delete lift.targetDock
+  }
+  if(lift.motor) delete lift.motor
+}
+function loadGoods(s,dt) {
   const lot=dispatchLot(s)
   if(s.strike||s.incident) return
   const exit=s.outbound
@@ -453,7 +466,7 @@ function shipSidePallet(s,dt) {
   if(pallet.stage!=='pickup'&&pallet.stage!=='forks') return false
   if(pallet.stage==='forks'&&!shippingTruckReady(s)) return true
 
-  const old=lift.progress,dock=lift.targetDock
+  const old=lift.progress
   const lot=dispatchPalletLot(s)
   lift.progress=advanceLift(s,motionSeconds(dt),lot)
   if(old<.5&&lift.progress>=.5) pallet.stage='forks'
@@ -464,10 +477,7 @@ function shipSidePallet(s,dt) {
   if(lot) {
     lot.truckReady+=n
     pallet.n-=n
-    if(pallet.n) {
-      lift.progress=old
-      lift.targetDock??=dock
-    }
+    if(pallet.n) lift.progress=old
   }
   if(!lift.progress) delete s.sideDispatch
   collectGoods(s)
@@ -615,11 +625,6 @@ function tick(s, dt = step, observe=true) {
   runMainLine(s,dt)
   transport(s,dt)
   ship(s,dt)
-  if(!s.lift.progress&&s.lift.hoist) {
-    delete s.lift.hoist
-    delete s.lift.targetDock
-  }
-  if(!s.lift.progress&&s.lift.motor) delete s.lift.motor
   sampleProduction(s,dt)
   observeProblems(s,observe)
   if(s.packingTrial) finishPackingTrial(s)

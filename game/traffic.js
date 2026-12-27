@@ -702,6 +702,15 @@ function roadGateBlocked(s,key,next,dt,actor,current,vx=0,vy=0) {
   return !waitOnRoad(s,actor,dt,ready)
 }
 
+// A truck keeps its departure lane until it has completed the whole round trip.
+function reserveShipmentBay(s) {
+  const traffic=s.network.traffic,event=truckEvent(s)
+  if(!traffic||traffic.shipment?.event===event||motionSeconds(s.time-event)>=truckTurnaround*truckFactor(s)) return
+  const dock=shippingDock(s)
+  clearRoadWait(s,traffic.shipment)
+  traffic.shipment={event,delay:0,dock}
+}
+
 function advanceGates(s,dt) {
   const traffic=s.network.traffic
   function holdFor(key,event) {
@@ -714,10 +723,7 @@ function advanceGates(s,dt) {
 
   // Reserve the entire manoeuvre before admitting another truck to the same drive.
   const event=truckEvent(s)
-  if(traffic.shipment?.event!==event&&motionSeconds(s.time-event)<truckTurnaround*truckFactor(s)) {
-    const dock=shippingDock(s)
-    holdFor('shipment',event).dock=dock
-  }
+  reserveShipmentBay(s)
   if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) {
     clearRoadWait(s,s.purchase)
     s.purchase.arrives+=dt/secondsPerDay
