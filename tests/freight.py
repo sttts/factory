@@ -281,14 +281,38 @@ def check_motor_art(page):
                     if(Math.abs(up[i]-down[i])+Math.abs(up[i+1]-down[i+1])>32) changed++
                 }
                 if(changed<350) throw Error('Drop side obscured '+detail)
+                if(year===1950&&!size) {
+                    // Sample the painted panel above and below the hinge, excluding the cab.
+                    const {rail,span}=shippingDeck(model),[x,y,a,b]=rail
+                    function turquoise(view,offset) {
+                        let found=0
+                        for(let j=2;j<18;j++) for(let h=5;h<=8;h++) {
+                            const p=matrix.transformPoint({x:x+(a-x)*j/20,y:y+(b-y)*j/20+(offset+h)*fleetSheets[0].width/span})
+                            const i=4*((Math.floor(p.y)-180)*240+Math.floor(p.x)-180)
+                            if(view[i+1]>view[i]+30&&view[i+2]>view[i]+30) found++
+                        }
+                        return found
+                    }
+                    const raised=turquoise(up,0),lowered=turquoise(down,13)
+                    if(raised<32||lowered<32) throw Error('Lost turquoise drop side '+[raised,lowered])
+                }
                 gate(undefined,true,0)
                 s.shipment={...load,departed:s.time,motor:model}
                 gate(undefined,false,0)
             }
 
-            // Check both straight roads and both bends of real inter-plant trips.
+            // Read the full painted vehicle and its margins. WebKit occasionally
+            // rounds a handful of edge channels differently on identical empty runs.
+            function checkEmpty(pixels,unloaded,detail) {
+                let noise=0
+                for(let i=0;i<pixels.length;i++) if(pixels[i]!==unloaded[i]) {
+                    if(Math.abs(pixels[i]-unloaded[i])>4||++noise>64)
+                        throw Error('Return carrying goods '+detail+' at '+i+' '+pixels[i]+' vs '+unloaded[i])
+                }
+            }
             for(const zoom of [.65,1.8]) for(const size of [0,1,2]) for(const year of years) {
                 const motor={year,size}
+                const half=Math.ceil(zoom*130),above=Math.ceil(zoom*155),below=Math.ceil(zoom*80)
                 for(const [leg,offset] of [[0,.3],[1,6],[1,.25],[1,-.8],[2,.3]]) {
                     const frames=new Set()
                     let unloaded
@@ -297,13 +321,19 @@ def check_motor_art(page):
                         if(offset<0) t.offset+=tripPose(t).length
                         t.qty=tripLimit(t)*fraction
                         const pose=tripPose(t),frame=freightFrame(t,pose),[x,y]=iso(pose.x,pose.y)
-                        const detail=JSON.stringify({year,leg,offset,size,zoom,returning})
+                        const detail=JSON.stringify({year,leg,offset,size,zoom,returning,fraction})
                         matrix=null
                         ctx.resetTransform()
                         ctx.clearRect(0,0,600,600)
                         ctx.setTransform(zoom,0,0,zoom,300-zoom*x,370-zoom*y)
                         hits.length=0
-                        freightCar(state,t,pose)
+                        const paintLot=materialLot
+                        let lots=0
+                        materialLot=id=>{lots++;paintLot(id)}
+                        try {freightCar(state,t,pose)} finally {materialLot=paintLot}
+                        if((returning||!fraction)&&lots) throw Error('Painted cargo on empty run '+detail)
+                        if(!returning&&fraction&&frame.bed&&lots!==Math.ceil(fraction*frame.bed.length))
+                            throw Error('Missing cargo on open truck '+detail)
                         const next={...t}
                         drive(state,next,.05)
                         const dest=tripPose(next),[a,b]=iso(dest.x,dest.y)
@@ -317,12 +347,15 @@ def check_motor_art(page):
                         }
                         if(!hits.some(h=>h.trip===t&&x>=h.u&&x<=h.u+h.w&&y-20>=h.v&&y-20<=h.v+h.h))
                             throw Error('Missing truck target '+detail)
-                        const rgba=ctx.getImageData(0,0,600,600).data
-                        let hash=0
-                        for(let i=0;i<rgba.length;i+=28) hash=Math.imul(31,hash)+rgba[i]|0
-                        if(!returning&&!fraction) unloaded=hash
-                        if(returning&&hash!==unloaded) throw Error('Return carrying goods '+detail)
-                        frames.add(hash)
+                        const rgba=ctx.getImageData(300-half,370-above,2*half,above+below).data
+                        if(returning) checkEmpty(rgba,unloaded,detail)
+                        else {
+                            if(!fraction) unloaded=rgba
+                            const pixels=new Uint32Array(rgba.buffer)
+                            let hash=0
+                            for(let i=0;i<pixels.length;i++) hash=Math.imul(31,hash)+pixels[i]|0
+                            frames.add(hash)
+                        }
                     }
                     if(frames.size!==3) throw Error('Wrong load or return view '+[leg,offset,size,zoom,frames.size])
                 }

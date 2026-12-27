@@ -273,26 +273,38 @@ function truckDeckHeight(model=foundingMotor) {return [.64,.7,.77][model.size]}
 
 // A lowered drop side hangs from the sill. The hinge shares the near edge of
 // the deck so the opposite wall, cab and cargo stay fixed when the gate moves.
-function dropSide(model,rail,scale,height) {
+function dropSide(model,rail,scale,height,body) {
   const [x,y,a,b]=rail
-  const length=(a-x)*scale
+  const length=(a-x)*scale,h=height/scale,slope=(b-y)/(a-x)
   const index=model.year===2030?5:Math.min(4,(model.year-1950)/10)
-  const crop=[8+index%2*627,205+Math.floor(index/2)*315,610,244]
+  const crop=[8+index%2*627,205+Math.floor(index/2)*315,610,62]
+
+  // Reflect the truck's painted side below the hinge. Crop the top lip and wheel arches.
+  local(0,0,()=>{
+    const stretch=1.6,top=.2*h
+    path([x,y+h,a,b+h,a,b+2*h,x,y+2*h])
+    ctx.clip()
+    ctx.transform(1,(1+stretch)*slope,0,-stretch,0,(1+stretch)*(y-slope*x)+2*h+stretch*top)
+    body()
+  })
+
+  // Extend the truck's own floorboards across the gap up to the hinge.
+  local(0,0,()=>{
+    const depth=h+3/scale
+    path([x,y-2/scale,a,b-2/scale,a,b+h,x,y+h])
+    ctx.clip()
+    ctx.translate(-depth*.68,depth*(1-.68*slope))
+    body()
+  })
   local(x,y,()=>{
     ctx.transform(1/scale,(b-y)/length,0,1/scale,0,0)
-
-    // Continue the planking down to the sill, leaving the rear corner post standing.
-    const floor=model.year===1990&&model.size===2?['#afa59c','#c7bcb0','#645853']:['#b97e5b','#cc926b','#815138']
-    rect(0,-2,length,height+2,gradient(0,0,0,height,...floor),null)
-    for(let i=2;i<height;i+=4) {
-      line([0,i,length,i],'#43221166',.8)
-      line([1,i+.7,length-1,i+.7],'#ffe8be73',.6)
-    }
     line([0,-2,0,height,length,height],'#4b3828',2.4)
     line([.6,-1,.6,height-1,length-1,height-1],'#ffeac5',.9)
-    atlasSprite(assets.bordwaende,crop,-1,height-2,length+2,height+2,1254,1254)
+    line([0,height,0,height*2,length,height*2,length,height],'#38261f',1.25)
+    line([1,height*2-1,length-1,height*2-1],'#fff4d8ac',.95)
+    atlasSprite(assets.bordwaende,crop,-1,height-1.6,length+2,4,1254,1254)
   })
-  return [x,y+height/scale,a,b+height/scale,...rail.slice(4)]
+  return [x,y+h,a,b+h,...rail.slice(4)]
 }
 
 function openTruck(model,load,sideDown) {
@@ -303,12 +315,14 @@ function openTruck(model,load,sideDown) {
   const scale=span/(frame.crop?.[2]||sheet.width)
   const [x,y,a,b,c,d]=deck
   alignVehicle(frame,scale,-truckDeckHeight(model),[(x+a)/2,(y+b)/2])
-  if(art) {
+  function body() {
+    if(!art) return truckPainting(img,frame)
     const w=img.naturalWidth,h=img.naturalHeight
     ctx.drawImage(img,0,h/2,w/2,h/2,0,0,sheet.width,sheet.height)
-  } else truckPainting(img,frame)
+  }
+  body()
   const gate=[13,16,16][model.size]
-  const edge=sideDown&&assets.bordwaende.naturalWidth?dropSide(model,rail,scale,gate):rail
+  const edge=sideDown&&assets.bordwaende.naturalWidth?dropSide(model,rail,scale,gate,body):rail
   if(!load.n) return
   clipBed(edge)
 
