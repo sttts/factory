@@ -142,10 +142,9 @@ function workshopSupplies(s) {
 
 function workshopService(s) {
   const o=workshopDrive(s)
-  const time=motionSeconds(serviceDuration(deviceActive(s,'spares')))
   return '<div class="workshop-service"><canvas data-goal-machine="'+machineKey(o)+'"></canvas>'+
     '<div><b>'+(o.name||buildables[o.type][0])+'</b>'+row('Zustand',Math.ceil(o.health)+' %')+meter(o.health)+
-    row('Wartung',mark(SERVICE_COST)+' · '+time+' s · 1×')+'</div></div>'
+    row('Wartung',mark(SERVICE_COST)+' · '+serviceTimeLabel(s,o))+'</div></div>'
 }
 
 // Compare like units at the same scale. The chosen goal's score already shows the difference.
@@ -516,17 +515,18 @@ function outputAdvice(s) {
 
 // Every row opens its own switch. The large button goes to the first gap, even with partial service coverage.
 function routineAdvice(s) {
-  const {buy,orders,care,maintained,total,machine}=routineStatus(s)
-  const product=products[s.product],motors=workshopMotors(s)
+  const {buy,orders,care,maintained,total,machine,tools:motors}=routineStatus(s)
+  const product=products[s.product]
   const name=o=>o.name||buildables[o.type][0]
   const target=machine||motors[0]
-  const maintenance=target?'followGoal:care-'+machineKey(target):'panel:production'
-  const destination=target?name(target)+' öffnen':'Fertigung'
+  const asset=target&&serviceMachine(s,target)
+  const maintenance=asset?'followGoal:care-'+machineKey(asset):'panel:production'
+  const destination=asset?name(asset)+' öffnen':'Fertigung'
   const modes=[supervision(s,0,'buying'),supervision(s,0,'sales'),target?careAuthority(s,target):0]
   const tasks=[
     [buy,'Einkauf',product.material,sampleImage(s.product,true),'guideAuto:buying','Einkauf öffnen'],
     [orders,'Folgeaufträge',product.name,routineOrders,'guideAuto:sales','Kundenanfragen öffnen'],
-    [care,'Wartung',motors.map(name).join(' · ')||'Fertigung',routineTools,maintenance,destination]
+    [care,'Wartung',motors.map(o=>name(serviceMachine(s,o))).join(' · ')||'Fertigung',routineTools,maintenance,destination]
   ]
   const next=tasks.findIndex(([enabled])=>!enabled)
   const picture=tasks.map(([enabled,label,detail,icon,cmd],i)=>{
@@ -545,7 +545,7 @@ function routineAdvice(s) {
     'Sollen wir die Lager ölen, wenn sie quietschen, oder erst, wenn man den Chef nicht mehr hört?'
   ][next]||'Drei Unterschriften am Tag gespart. Ich vermisse schon die dritte.'
   const actions=next<0?[]:[button(tasks[next][5],tasks[next][4])]
-  return {picture,tip,actions,remark,machine:next===2?target:null}
+  return {picture,tip,actions,remark,machine:next===2?asset:null}
 }
 
 // A dashed threshold follows the actual bills. Gaps in the book stay blank, even when both ends are covered.

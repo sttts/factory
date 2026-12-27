@@ -412,7 +412,7 @@ function paintWorker(s,w,index,x,y,bed) {
   if(press) reach=press.state==='Läuft'?Math.cos(motionPhase(press.phase)*Math.PI)**4:press.service>0?reach:0
   if(task==='pack') reach=s.waiting?.5+.48*Math.sin(motionPhase(s.packing)*6.28):.12
   let pose=press?'work':task==='assist'?'pack':breakPose(s,w,task)
-  if(press?.service||task==='work'&&a.task==='Wartet die Presse') pose='repair'
+  if(press?.service||task==='work'&&a.task==='Wartet die Presse'||task==='preventive') pose='repair'
   if(w.job==='Forschung'&&pose==='work') pose='notes'
   if(task==='receive'&&!s.purchase) pose='idle'
   if(task==='collect'&&(s.packed>s.atLift||s.sideDispatch?.stage==='collect')) pose='notes'

@@ -134,6 +134,19 @@ def play(browser, width, out):
         target = visit(name)
         press(target.locator('[data-action=' + command + ']').first)
         close(target)
+    # The workshop also uses component machines. Follow each remaining action at its real station.
+    uncovered = js("""()=>{
+        const s=state
+        const {tools}=routineStatus(s)
+        return tools.filter(drive=>!careEnabled(s,drive)).map(drive=>machineKey(serviceMachine(s,drive)))
+    }""")
+    assert uncovered, 'toolboxes must include their active component workshop'
+    for key in uncovered:
+        assert js('routineStatus(state).count') == 2
+        target = visit('object')
+        assert js('machineKey($("#win-object").objectTarget)') == key
+        press(target.locator('[data-action=care]').first)
+        close(target)
     assert js("careerDone(state,'routines')&&!careerDone(state,'reserve')")
     advance(66)
     snapshot('reserve')

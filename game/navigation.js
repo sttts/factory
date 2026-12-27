@@ -229,7 +229,10 @@ function staffGoal(s,w,m) {
   }
   if(!w.lineId&&w.job==='Instandhaltung') {
     const p=maintenanceTask(s,w)
-    if(p) return target(...maintenancePoint(s,p),'Wartet die Presse','work',-1)
+    const spot=p&&maintenancePoint(s,p)
+    if(spot) return target(...spot,'Wartet die Presse','work',-1)
+    const round=m.maintenance?.get(w.serial)
+    if(round) return target(...round.spot,'Wartet die Maschine','preventive',-1)
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   const duty=m.duties?.get(w.serial)
@@ -781,7 +784,7 @@ function sampleShift(s,workers) {
       lineId?s.lines.some(l=>l.id===lineId&&(station===0?l.state==='Läuft':
       station===1?l.packed:driverLoad(s,w))):lineId===0?driverLoad(s,w):post===2?s.cart.load||s.cart.next:
       post===3||post===4?s.waiting:post>=0?activeStations(s)[post]?.state==='Läuft':
-      a?.task==='Wartet die Presse'
+      a?.task==='Wartet die Presse'||a?.activity==='preventive'
     counts[walking?2:working&&a?.activity!=='smoke'?1:3]++
   }
 }
@@ -822,6 +825,7 @@ function advanceStaff(s,dt) {
     encounters(s,workers)
     benchTalk(s,m)
     planRelief(s,m)
+    planMaintenance(s,m)
     if(lineWork||m.partJobs.size||m.spares.length||m.absent.length) sampleShift(s,m.roster)
   }
   m.chatting=s.chatting

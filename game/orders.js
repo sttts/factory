@@ -159,7 +159,7 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
     if(p.removed) return name+' · Verkauft'
     if(p.stopped) return 'Stillstand'
     if(!employee(s,i)) return name+' · Unbesetzt'
-    if(!p.service&&p.health<=0&&(!p.auto||s.money<SERVICE_COST)) return name+' · Defekt'
+    if(!p.service&&p.health<=0&&(!careEnabled(s,p)||s.money<SERVICE_COST)) return name+' · Defekt'
   }
   return ''
 }
@@ -564,9 +564,13 @@ function scheduleLot(s,o,slot) {
     if(Number.isFinite(packAt)) start=Math.max(start,packAt)
     for(const [i,p] of line.tools.entries()) {
       if(i&&p===machine) continue
-      start=Math.max(start,hardwareReady(s,p)+(p.service||0)/serviceRate(s,p))
       const drive=side||p
-      const wear=blanks*pressWear(drive.speed||1)*hardwareWear(s,p,true)*(line.tools[1]===machine?2:1)
+      start=Math.max(start,hardwareReady(s,p)+(drive.service||0)/serviceRate(s,drive))
+      // Count only the part of this lot protected by a confirmed round.
+      const factor=wearFactor(s,drive,p)
+      const protectedQty=factor<1?Math.min(blanks,Math.max(0,p.inspection.at+maintenanceInterval-start)*pace.rate/MONTH):0
+      const strokes=blanks-protectedQty*(1-factor)
+      const wear=strokes*pressWear(drive.speed||1)*hardwareWear(s,p,true)*(line.tools[1]===machine?2:1)
       if(careEnabled(s,drive)&&careAuthority(s,drive)!==1&&health[i]-wear<serviceThreshold(s,drive)) {
         if(health[i]<serviceThreshold(s,drive)) start=Math.max(start,s.time+service)
         else stopped=service

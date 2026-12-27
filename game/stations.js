@@ -323,9 +323,7 @@ function speedSheet(s,d) {
   if(!powered) return sheet
   const wear=speed=>cents.format(pressWear(speed)*hardwareWear(s,d.o))+' %'
   const risk=line||deviceActive(s,'control')?0:scrapRisk(press.health)
-  const spare=deviceActive(s,'spares')
   return sheet+row('Tempo',Math.round(speed*100)+' %')+
-    row('Wartung'+(spare?' · Ersatzteillager':''),motionSeconds(serviceDuration(spare))+' s · 1×')+
     '<div class="speed-impact"><b>100 % → 160 %</b>'+
       row('Verschleiß je Stück',wear(1)+' → '+wear(1.6))+
       row('Ausschuss','0 % → '+cents.format(100*risk)+' %')+
@@ -570,7 +568,7 @@ function openStationRun(s,o) {
 
 function openService(s,o) {
   const panel=openStationRun(s,o)
-  const action=panel.querySelector('[data-action="service"],[data-action="lineMaintain"]')
+  const action=panel.querySelector('[data-action="service"],[data-action="lineMaintain"],[data-action="machineCare"]')
   action?.scrollIntoView({block:'center'})
   action?.focus({preventScroll:true})
 }

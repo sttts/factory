@@ -475,7 +475,7 @@ function goalMachinePoint(machine) {
   const rect=world.getBoundingClientRect()
 
   // People and gauges can cover the centre. Match the actual machine even when mapHit splits off its badge.
-  for(const width of [.5,.3,.7]) for(const height of [.58,.4,.72]) {
+  for(const width of [.5,.3,.7,.15,.85]) for(const height of [.58,.4,.72,.88,.23]) {
     const u=hit.u+hit.w*width,v=hit.v+hit.h*height
     const x=rect.left+camera.x+u*camera.scale,y=rect.top+camera.y+v*camera.scale
     if(floorMachine(state,mapHit(u,v))===machine&&document.elementFromPoint(x,y)===world) return [x,y]
@@ -613,7 +613,7 @@ function guideAction(s,command,arg,win) {
   }
   if(arg.startsWith('care-')) {
     const o=machineByKey(s,arg.slice(5))
-    if(o&&activeMachines(s).includes(o)) openService(s,o)
+    if(o&&serviceDrives(s).includes(s.lines.find(l=>l.id===o.lineId)||o)) openService(s,o)
   }
   if(arg.startsWith('job-')) {
     openPanel('hire')

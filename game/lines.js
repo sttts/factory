@@ -776,16 +776,10 @@ function operateLines(s,dt) {
     const press=lineMachine(s,l.id)
     if(l.buildUntil>s.time) {l.state='Umbau';continue}
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
-    if(!s.incident&&!s.strike&&!careAuthority(s,l)&&l.auto!==false&&press.health<serviceThreshold(s,l)&&!l.service) service(s,l,true)
+    startLocalService(s,l)
     if(l.remaining&&(l.service>0||press.health<=0)) driveStopped(s,press,l,dt,l.service>0)
-    if (l.service>0) {
-      l.state='Wartung'
-      l.service=Math.max(0,l.service-dt*serviceRate(s,l))
-      if(!l.service) {
-        finishManualService(s,l)
-        press.health=100
-        announce(s,'Linie '+l.id+' ist wieder einsatzbereit.','success','overlays','Linie '+l.id)
-      }
+    if(l.service>0) {
+      if(!s.incident&&!s.strike) servicePending(s,l,dt)
       continue
     }
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
@@ -861,7 +855,7 @@ function operateLines(s,dt) {
         l.parts++
         proveModernization(s,press,l.product)
         if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
-        press.health=Math.max(0,press.health-pressWear(l.speed)*hardwareWear(s,press))
+        press.health=Math.max(0,press.health-pressWear(l.speed)*hardwareWear(s,press)*wearFactor(s,l,press))
       }
     }
 

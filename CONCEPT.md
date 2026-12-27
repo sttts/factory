@@ -690,6 +690,10 @@ Every step needs materials, a suitable process, working equipment, a trained ope
 
 Set each machine’s product, speed, priority and maintenance schedule. Higher speed boosts output briefly at the cost of wear, heat and rejects. Planned service stops the machine while someone brings parts to the service point. A breakdown picks its own time.
 
+The founding presses, additional lines and component machines use the same service controls. A service costs 12 M, stops the machine and restores its condition on completion. Spare parts reduce the standard service from 12 to 7 simulation seconds at 1×. A qualified worker accelerates the remaining work by 1.9× after reaching the machine.
+
+Maintenance workers use spare time for rounds while machines keep running. A completed inspection can reduce wear by 80% for up to twelve game days while its mechanic is available and still covers the machine. At full coverage, regular service stops are about one fifth as frequent. Actual coverage depends on travel, other work and the worker’s line or product assignment. Assigning a mechanic defaults the covered machines to automatic service. The owner can explicitly choose manual service in Operation.
+
 First comes an uneven stroke, then a vibrating housing, then a growing oil stain. Hover for an exact diagnosis. Players with sound off must have the same chance to spot trouble.
 
 A red exclamation mark warns when a machine’s condition falls below 20%. A healthy press with an empty cyan utilization bar gives the player a reason to follow the material.

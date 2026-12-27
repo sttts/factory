@@ -431,13 +431,15 @@ function staffingProposal(s) {
 
 // A machine can opt in or out while the technical director is employed. Keep its former automatic setting.
 function serviceDrives(s) {
-  return [...s.presses,...s.lines,...s.objects.filter(o=>isFinisher(o.type)&&!o.lineId)]
+  return [...s.presses,...s.lines,...s.objects.filter(o=>(isFinisher(o.type)||departments[o.type])&&!o.lineId)]
 }
 function clearCareAssignments(s) {
   for(const drive of serviceDrives(s)) delete drive.careLead
 }
-function setLocalCare(s,drive,enabled) {
+function setLocalCare(s,drive,enabled,explicit=false) {
   drive.auto=enabled
+  if(explicit&&!enabled) drive.careManual=true
+  else delete drive.careManual
   if(supervision(s,0,'technical')) drive.careLead=false
   else delete drive.careLead
 }
@@ -454,7 +456,11 @@ function careAuthority(s,drive) {
   return (drive.careLead??(drive.auto!==false))?supervision(s,0,'technical'):0
 }
 function careEnabled(s,drive) {
-  return drive.auto!==false||!!careAuthority(s,drive)
+  return localCare(s,drive)||!!careAuthority(s,drive)
+}
+function localCare(s,drive) {
+  return !drive.careManual&&(drive.auto===true||drive.auto===undefined&&!departments[drive.type]||
+    s.workers.some(w=>maintenanceScope(s,w,drive)))
 }
 function serviceThreshold(s,drive) {
   const threshold=drive.threshold||20
@@ -467,7 +473,7 @@ function routineCoversWear(s,drive) {
   if(serviceIssue(s,drive)) return false
   if(s.checks.some(c=>c.authority==='Qualitätsaudit')&&activeMachines(s).includes(drive)) return false
   const mode=careAuthority(s,drive)
-  return mode?mode===2&&!limitIssue(s,0,{cost:SERVICE_COST}):drive.auto!==false
+  return mode?mode===2&&!limitIssue(s,0,{cost:SERVICE_COST}):localCare(s,drive)
 }
 
 function proposedDrive(s,q) {
