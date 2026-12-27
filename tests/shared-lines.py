@@ -143,11 +143,17 @@ def check(engine, width, touch):
         assert cards.locator('.order-detail').is_visible()
         change = cards.locator('[data-action^="chooseLane:"]')
         assert 'Linie wechseln' in change.inner_text()
-        assert change.evaluate("""button=>{
-            const arrow=button.closest('article').querySelector('.order-disclosure').getBoundingClientRect()
-            const box=button.getBoundingClientRect()
-            return box.left>=arrow.right-1&&box.height<=arrow.height+1
-        }""")
+
+        # A wider fallback face can wrap the line switch. Keep both controls separately tappable.
+        for spacing in (0, 2):
+            style = page.add_style_tag(content=f'.order-routing button {{ letter-spacing:{spacing}px }}')
+            left, right, height, target, fits = change.evaluate("""button=>{
+                const arrow=button.closest('article').querySelector('.order-disclosure').getBoundingClientRect()
+                const box=button.getBoundingClientRect()
+                return [box.left,arrow.right,box.height,arrow.height,button.scrollWidth<=button.clientWidth+1]
+            }""")
+            assert left >= right - 1 and height <= target + 1 and fits, (spacing, left, right, height, target, fits)
+            style.evaluate('el=>el.remove()')
         click('.order-routing [data-action^="chooseLane:"]')
         click('[data-action="laneChoice:0"]')
         assert page.locator('#win-lineOrder .plan-result').count() == 2

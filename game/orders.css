@@ -176,7 +176,7 @@
 .window :is(.shift-warning,.shift-good) { font-size:14px; font-weight:700; color:#8d3f0b; margin:8px 0 }
 .window .shift-good { color:#045e51 }
 .order-routing:not(:empty) {
-  grid-area:1/1; display:grid; grid-template-columns:40% 40%; justify-content:space-between;
+  grid-area:1/1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--fold-width);
   align-items:center; font-size:12px; padding-block:2px
 }
 .order-routing .late { color:#a62718 }

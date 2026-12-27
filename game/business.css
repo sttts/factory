@@ -495,12 +495,12 @@ footer:has(#dealPreview) { z-index:199 }
 .order-notes .lot-stock img { width:17px; height:17px }
 .order-notes .plan-free { margin:0 0 0 auto; order:1 }
 /* The original fold arrow controls the same account as the title. */
-.order-footer { grid-column:1/-1; display:grid; align-items:center; padding:0 8px }
+.order-footer { --fold-width:44px; grid-column:1/-1; display:grid; align-items:center; padding:0 8px }
 #orderRows .order-disclosure {
   grid-area:1/1; min-height:22px; padding:0; gap:6px; justify-content:center;
   color:#196458; border:none; border-radius:3px; background:transparent; box-shadow:none
 }
-.order-routing:not(:empty) + .order-disclosure { justify-self:center; width:20% }
+.order-routing:not(:empty) + .order-disclosure { justify-self:center; align-self:stretch; width:var(--fold-width) }
 .order-disclosure svg { width:20px; height:8px; pointer-events:none }
 .order-disclosure[aria-expanded=true] svg { transform:rotate(180deg) }
 .order-disclosure::before,.order-disclosure::after {
