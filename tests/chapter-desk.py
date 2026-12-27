@@ -230,8 +230,7 @@ def play(engine, width, height):
         assert js('''()=>{
             const s=state
             book(s,500,'Einlage','capital')
-            s.autoOrder=s.autoBuy=true
-            for(const o of workshopMotors(s)) o.auto=true
+            startRoutines(s,true)
             checkChapters(s)
             while(!s.lost&&s.time<3*MONTH-.25) tick(s,.25,false)
             const early=careerDone(s,'reserve')
