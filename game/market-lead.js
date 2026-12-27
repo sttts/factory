@@ -110,14 +110,15 @@ function marketYear(s) {
 
 // Count each order's shipments inside this window. A split order has one striped portion at either edge.
 function marketHistory(books,race) {
-  const own=[],rival=[],orders=new Map(),causes=new Map()
-  function stop(kind,from,to) {
+  const trips=[],rival=[],causes=new Map()
+  function stop(kind,from,to,at) {
     if(!causes.has(kind)) causes.set(kind,[])
     const list=causes.get(kind),last=list.at(-1)
     if(last&&from-last.to<1e-6) last.to=to
-    else list.push({kind,from,to})
+    else list.push({kind,from,to,at})
   }
   const id=race.product
+  let competing=0
   for(const [i,m] of books.entries()) {
     const base=m.month*MONTH
     const row=race.races[i]
@@ -126,25 +127,37 @@ function marketHistory(books,race) {
       if(load.product!==id) continue
       untracked-=load.qty
       const time=base+Math.min(MONTH-1e-7,load.day)
-      let part=load.lot&&orders.get(load.lot)
-      if(!part) {
-        part={from:time,qty:0,total:load.total}
-        if(load.lot) orders.set(load.lot,part)
-        own.push(part)
-      }
-      part.qty+=load.qty
-      part.to=time
+      trips.push({from:time,to:time,lot:load.lot,qty:load.qty,total:load.total})
     }
 
     // Older books and neighbouring firms only have monthly statements.
-    if(untracked) own.push({from:base,qty:untracked,monthly:true})
+    if(untracked) trips.push({from:base,qty:untracked,monthly:true})
     if(row.units) rival.push({from:base,qty:row.units,monthly:true})
     else if(race.site&&m.paused?.some(n=>m.sources?.[id]?.[n]===0&&(m.owners?.[n]??n)===race.site))
-      stop('rival',base,base+MONTH)
+      stop('rival',base,base+MONTH,competing)
+    competing+=row.units
     for(const [kind,spans] of Object.entries(m.stops?.[id]||{}))
       for(const [a,b] of spans) stop(kind,base+a,base+b)
   }
   const events=[...causes.values()].flat().sort((a,b)=>a.to-b.to)
+
+  // Combine consecutive trips only. Preserve the running shipment total at each break.
+  const own=[]
+  const gaps=causes.get('order')||[]
+  let next=0,sold=0
+  for(const trip of trips) {
+    let last=own.at(-1)
+    while(next<gaps.length&&gaps[next].from<trip.from-1e-7) {
+      gaps[next++].at=sold
+      last=null
+    }
+    if(trip.lot&&trip.lot===last?.lot) {
+      last.qty+=trip.qty
+      last.to=trip.to
+    } else own.push(trip)
+    sold+=trip.qty
+  }
+  while(next<gaps.length) gaps[next++].at=sold
   return {own,rival,events}
 }
 

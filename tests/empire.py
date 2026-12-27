@@ -292,6 +292,13 @@ def play(engine, width, height):
             s.volumes[4].outside[1]=2000
             s.volumes[4].local[0]=s.volumes[4].sources[0][4]=0
             s.volumes[4].paused=[4]
+            for(const i of [5,6,7]) {
+                s.volumes[i].main={}
+                s.volumes[i].loads=[]
+            }
+            s.volumes[2].main[0]=120
+            s.volumes[2].loads=[[21,48,96,2],[22,24,24,7],[21,48,96,29]].map(([lot,qty,total,day])=>
+                ({lot,qty,total,day,product:0}))
             s.volumes[2].stops={0:{order:[[18,25]],material:[[0,9]],maintenance:[[9,17]]}}
             updateVolumes(s)
         """)
@@ -300,6 +307,9 @@ def play(engine, width, height):
         assert guide.locator('.race-sales.rival b').inner_text() == '440 Stück'
         assert guide.locator('.race-sales.rival').inner_text().startswith(js('siteFor(plantAt(state,4)).name'))
         assert guide.locator('.race-volume [data-action*="gap"]').count() == 2
+        # Six prior lots plus the first two shipments before the gap, excluding the returning lot's final 48.
+        boundary = guide.locator('.own .gap').evaluate('b=>parseFloat(b.style.getPropertyValue("--boundary"))')
+        assert abs(boundary - (6*30+48+24)/440*100) < .001, boundary
         assert guide.locator('.race-timeline button').count() == 2
         for rail in ('.own', '.rival'):
             assert 'gradient' in guide.locator(rail+' .race-volume button').first.evaluate('b=>getComputedStyle(b).background')

@@ -71,7 +71,7 @@ function raceResult(s,race,books,win) {
     let last=-1
     for(const e of events) {
       if(e.kind!==(other?'rival':'order')) continue
-      const at=loads.reduce((n,l)=>n+(l.from<e.from?l.qty:0),0)
+      const at=e.at
       if(last===at) continue
       last=at
       const label=tr(other?'Betriebsunterbrechung':'Ohne Folgeauftrag')+' · '+raceDates(e.from,e.to)

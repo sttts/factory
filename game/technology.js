@@ -285,10 +285,10 @@ function departmentGoal(s,w) {
 }
 
 // Use the same reason in the window and the simulation, including after a sale while paused.
-function departmentStatus(s,o,w) {
+function departmentStatus(s,o,w,servicing=false) {
   const [,,,,fee,input]=departments[o.type]
   if(o.fitting||o.buildUntil>s.time) return 'Umbau'
-  if(o.service>0) return 'Wartung'
+  if(!servicing&&o.service>0) return 'Wartung'
   if(o.stopped) return 'Ausgeschaltet'
   if(o.operator===undefined) return o.status||'Einrichtung'
   if(w?.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
@@ -302,7 +302,7 @@ function departmentStatus(s,o,w) {
     if(!readyQty(bin)) return bin||freeParts(s,input)?partWait(s,to,input):'Fehlt · '+departments[input][3]
   }
   if(s.money<fee) return 'Betriebsmittel fehlen'
-  return o.health<=0?'Wartung nötig':'Läuft'
+  return !servicing&&o.health<=0?'Wartung nötig':'Läuft'
 }
 
 function departmentRate(s,o,w) {
@@ -314,11 +314,16 @@ function runDepartments(s,dt) {
   for(const o of s.objects) {
     if(!departments[o.type]) continue
     if(o.buildUntil>s.time) {o.status='Umbau';continue}
+    const w=o.operator===undefined?null:onPost(s,s.workers.find(a=>a.serial===o.operator))
+
+    // Only saleable parts have their own market. Check the same operator, inputs and free shelf as a real stroke.
+    const market=componentSource[o.type]
+    if(market!==undefined&&(o.service>0||o.health<=0)&&w&&departmentStatus(s,o,w,true)==='Läuft')
+      recordMarketStop(s,market,o.service>0?'maintenance':'machine',dt)
     if(o.service>0&&!s.incident&&!s.strike&&servicePending(s,o,dt)) {
       sampleUsage(o,false,dt)
       continue
     }
-    const w=o.operator===undefined?null:onPost(s,s.workers.find(a=>a.serial===o.operator))
     const [, , ,name,fee,input]=departments[o.type]
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)

@@ -178,8 +178,8 @@ test('a rival pause requires a documented closure or incident, not merely a zero
     const read=()=>marketHistory(books,race).events
     const stop=read()[0]
     delete m.paused
-    ;[race.site,stop.kind,stop.to-stop.from,read().length]
-  `,[5,'rival',30,0])
+    ;[race.site,stop.kind,stop.to-stop.from,stop.at,read().length]
+  `,[5,'rival',30,80,0])
 })
 
 test('six majorities, two half shares and a branch do not suffice. The title survives a change of stakes',()=>{
@@ -253,4 +253,16 @@ test('both chapter five widgets and their switches explain the numbers in seven 
     new Set(translations).size
   `,['i18n','lang-action-help','lang-windows','lang-market-lead'])
   assert.equal(results,7)
+})
+
+test('a later trip of the first lot stays behind the gap, even with an interleaved second order',()=>{
+  check(`
+    const s=startShift()
+    const m=s.volumes[0]
+    m.main[0]=120
+    m.loads=[[1,48,96,2],[2,24,24,7],[1,48,96,20]].map(([lot,qty,total,day])=>({lot,qty,total,day,product:0}))
+    m.stops={0:{order:[[7,16]]}}
+    const history=marketHistory([m],marketComparison(s,0,[m]))
+    ;[history.own.map(l=>l.qty).join(),history.events[0].at]
+  `,['48,24,48',72])
 })

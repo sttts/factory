@@ -158,3 +158,31 @@ test('service overlapping a material shortage is paid but does not displace prod
   `)
   assert.deepEqual([...results],[true,true,true,true,true])
 })
+
+test('servicing a productive parts machine interrupts sales of its actual output even without an assembly order for it',()=>{
+  const results=model(`
+    let s=startShift(null,9,112350)
+    s.money=10000
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    s.skills.push(10)
+    const o=installBuilding(s,footprint('plane',7,2,0))
+    Object.assign(s.applicants[0],{job:'Fertigung',trait:0})
+    hire(s,0)
+    for(let i=0;i<12000&&!freeParts(s,'plane');i++) tick(s,step/secondsPerDay,true)
+    sellParts(s,'plane')
+    o.health=75
+    const control=deserialize(serialize(s))
+    if(!service(s,o)) throw Error('missing service')
+    for(let i=0;i<600;i++){
+      tick(s,step/secondsPerDay,true)
+      tick(control,step/secondsPerDay,true)
+      if(i===240) s=deserialize(serialize(s))
+    }
+    const book=s.volumes[0]
+    const stopped=book.stops?.[9]?.maintenance||[]
+    const lost=stopped.reduce((days,[a,b])=>days+b-a,0)
+    ;[book.main[9],freeParts(s,'plane'),freeParts(control,'plane')>0,lost>0&&lost<=5.001,!!book.stops?.[10]]
+  `)
+  assert.deepEqual([...results],[1,0,true,true,false])
+})
