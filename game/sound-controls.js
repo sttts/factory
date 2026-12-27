@@ -124,5 +124,4 @@ function installSoundControls() {
   },true)
   window.addEventListener('resize',()=>closeVolumeMenu())
   window.addEventListener('blur',()=>closeVolumeMenu())
-  document.getElementById('games').addEventListener('close',()=>closeVolumeMenu())
 }

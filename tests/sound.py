@@ -44,6 +44,14 @@ def check(engine):
         assert page.locator('#soundButton [data-wave="2"]').is_visible()
         assert page.locator('#soundButton [data-wave="3"]').is_hidden()
 
+        # Keyboard navigation can open a modal while the header's slider is still visible.
+        arrow.click()
+        page.locator('#gameMenu').focus()
+        page.keyboard.press('Enter')
+        assert page.locator('#games').is_visible() and js('volumeMenu.hidden')
+        page.keyboard.press('Escape')
+        assert page.locator('#games').is_hidden()
+
         # The menu and the mixer must remember the choice independently of the company save.
         page.reload()
         page.wait_for_function("hasControl")

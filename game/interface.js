@@ -255,6 +255,8 @@ const modalChanges=new MutationObserver(changes=>{
   const front=[...modalStack].at(-1)
   document.body.toggleAttribute('data-modal',!!gameId&&!!front)
   for(const dialog of modalStack) dialog.classList.toggle('covered',dialog!==front)
+  if(front&&!playMenu.hidden) closePlayMenu()
+  if(!volumeMenu.hidden&&volumeMenu.closest('dialog')!==(front??null)) closeVolumeMenu()
 })
 for(const dialog of document.querySelectorAll('dialog')) modalChanges.observe(dialog,{attributeFilter:['open']})
 for(const el of [officeCard,callPause]) modalChanges.observe(el,{attributeFilter:['hidden']})
