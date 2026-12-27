@@ -7,6 +7,7 @@ const posterView=document.getElementById('posterView')
 const boxArt=document.getElementById('boxArt')
 const reportToggle=document.getElementById('reportToggle')
 const reportMenu=document.getElementById('reportMenu')
+const saveDialog=document.getElementById('saveDialog')
 const reloadedPage=performance.getEntriesByType('navigation')[0]?.type==='reload'&&!history.state?.factoryMenu?.splash
 const wideMenu=matchMedia('(min-width:960px) and (min-height:500px)')
 const imprint=document.getElementById('imprint')
@@ -101,11 +102,10 @@ function labelGames() {
   translateTree(reportMenu,true)
   $('#showImprint').textContent=tr(legalTitle)
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
-  $('#showAbout span').textContent=tr('Über das Spiel')
-  $('#downloadGame').hidden=$('#anonymizeGameLabel').hidden=!gameId
-  translateTree($('#downloadGame'),true)
+  $('#showAbout span').textContent=tr('Über')
+  $('#saveGame').hidden=!gameId
+  translateTree($('#saveGame'),true)
   translateTree($('#importGame'),true)
-  translateTree($('#anonymizeGameLabel'),true)
   $('#menuPoster').setAttribute('aria-label',tr('Titelbild vergrößern'))
   $('#closePoster').setAttribute('aria-label',tr('Schließen'))
   $('#leaveGames').hidden=!gameId
@@ -268,18 +268,59 @@ games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTar
   openRegistry(gameId?'restart':'create')
 })
 
-games.querySelector('#downloadGame').onclick=()=>{
+let shareRequest=0
+games.querySelector('#saveGame').onclick=()=>{
   if(!gameId) return
+  shareRequest++
+  $('#anonymizeGame').checked=false
+  $('#saveStatus').textContent=''
+  translateTree(saveDialog,true)
+  $('#saveCompany').textContent=state.identity?.companyName??tr('Blechstadt')
+  saveDialog.showModal()
+}
+saveDialog.onclose=()=>{
+  if(games.open) $('#saveGame').focus({preventScroll:true})
+}
+
+function exportSave() {
   const saved=snapshot(),anonymous=$('#anonymizeGame').checked
   const contents=anonymous?anonymizeSave(saved):saved
-  const url=URL.createObjectURL(new Blob([contents],{type:'application/json'}))
+  const name=anonymous?'factory-anonymized.json':'factory-save.json'
+  return {contents,name}
+}
+
+saveDialog.querySelector('#downloadGame').onclick=()=>{
+  const {contents,name}=exportSave(),url=URL.createObjectURL(new Blob([contents],{type:'application/json'}))
   const link=document.createElement('a')
   link.href=url
-  link.download=anonymous?'factory-anonymized.json':'factory-save.json'
-  games.append(link)
+  link.download=name
+  saveDialog.append(link)
   link.click()
   link.remove()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+
+saveDialog.querySelector('#sendGame').onclick=async()=>{
+  const request=++shareRequest,status=saveDialog.querySelector('#saveStatus')
+  const show=message=>{
+    if(saveDialog.open&&request===shareRequest) status.textContent=tr(message)
+  }
+  show('')
+  try {
+    const {contents,name}=exportSave()
+    const file=new File([contents],name,{type:'application/json'})
+
+    // Some share sheets accept text files but exclude JSON. Both carry the same loadable save.
+    const text=new File([file],file.name.replace(/\.json$/,'.txt'),{type:'text/plain'})
+    const shared=navigator.share&&[file,text].find(item=>navigator.canShare?.({files:[item]}))
+    if(shared) await navigator.share({files:[shared]})
+    else {
+      await navigator.clipboard.writeText(contents)
+      show('Spielstand kopiert. Du kannst ihn in deine Nachricht einfügen.')
+    }
+  } catch(error) {
+    if(error.name!=='AbortError') show('Senden fehlgeschlagen. Du kannst den Spielstand herunterladen.')
+  }
 }
 
 const importGameFile=document.getElementById('importGameFile')

@@ -22,20 +22,23 @@ def check_save_files(browser, touch=False):
     press(page.locator('#gameMenu'), touch=touch)
     assert page.evaluate("""()=>{
         const row=document.querySelector('.game-options').getBoundingClientRect()
-        const controls=['.language','#showAbout','#audio','#downloadGame','#anonymizeGameLabel','#importGame']
+        const controls=['#audio','#saveGame','#importGame','.language','#showAbout']
             .map(selector=>document.querySelector(selector).getBoundingClientRect())
         const center=rect=>(rect.top+rect.bottom)/2
-        return controls.every(rect=>Math.abs(center(rect)-center(controls[0]))<4 &&
-            rect.left>=row.left && rect.right<=row.right)
+        return controls.every((rect,index)=>Math.abs(center(rect)-center(controls[0]))<4 &&
+            rect.left>=row.left && rect.right<=row.right && (!index||rect.left>=controls[index-1].right-.5))
     }""")
     previous_id, previous = page.evaluate('[gameId,readSlot("resume")]')
-    assert not page.locator('#anonymizeGame').is_checked()
+    press(page.locator('#saveGame'), touch=touch)
+    dialog = page.locator('#saveDialog[open]')
+    assert dialog.locator('#saveCompany').inner_text() == 'Beispielwerke'
+    assert not dialog.locator('#anonymizeGame').is_checked()
     files = []
     for anonymous in (False, True):
         if anonymous:
             press(page.locator('#anonymizeGameLabel'), touch=touch)
         with page.expect_download() as downloaded:
-            press(page.locator('#downloadGame'), touch=touch)
+            press(dialog.locator('#downloadGame'), touch=touch)
         name = 'factory-anonymized.json' if anonymous else 'factory-save.json'
         assert downloaded.value.suggested_filename == name
         data = Path(downloaded.value.path()).read_bytes()
@@ -47,6 +50,26 @@ def check_save_files(browser, touch=False):
             assert b'Erika Muster' not in data and b'Beispielwerke' not in data and previous_id.encode() not in data
         else:
             assert identity == {'directorName': 'Erika Muster', 'companyName': 'Beispielwerke'}
+    page.evaluate("""Object.defineProperties(navigator,{
+        canShare:{configurable:true,value:({files:[file]})=>file.type==='text/plain'},
+        share:{configurable:true,value:async({files:[file]})=>{window.sharedSave=[file.name,await file.text()]}}
+    })""")
+    press(dialog.locator('#sendGame'), touch=touch)
+    page.wait_for_function('window.sharedSave')
+    shared_name, shared_contents = page.evaluate('window.sharedSave')
+    assert shared_name == 'factory-anonymized.txt'
+    assert shared_contents.encode() == files[1]['buffer']
+    page.evaluate("""Object.defineProperties(navigator,{
+        canShare:{configurable:true,value:()=>false},
+        clipboard:{value:{writeText:async text=>{window.copiedSave=text}}}
+    })""")
+    press(dialog.locator('#sendGame'), touch=touch)
+    page.wait_for_function('window.copiedSave')
+    assert page.evaluate('window.copiedSave') == shared_contents
+    assert 'Spielstand kopiert' in dialog.locator('#saveStatus').inner_text()
+    press(dialog.locator('#closeSave'), touch=touch)
+    assert page.locator('#games').is_visible() and page.locator('#saveDialog').is_hidden()
+    page.wait_for_function("document.activeElement===document.querySelector('#saveGame')")
     assert page.evaluate('readSlot("resume")') == previous
 
     def open_file(file):
@@ -79,8 +102,8 @@ def check_save_files(browser, touch=False):
     # A shared backup can also be opened from a fresh title screen with no browser saves.
     page = browser.new_page(viewport={'width': width, 'height': 820}, has_touch=touch, locale='de-DE')
     page.goto(url, timeout=30000)
-    assert page.locator('#downloadGame').is_hidden()
-    open_file(files[1])
+    assert page.locator('#saveGame').is_hidden()
+    open_file({'name': shared_name, 'mimeType': 'text/plain', 'buffer': shared_contents.encode()})
     page.locator('#registry[open]').wait_for()
     assert page.locator('#companyName').input_value() != 'Beispielwerke'
     page.locator('#directorName').fill('Erika')
@@ -274,7 +297,8 @@ def check_title_menu(page):
             const button=document.getElementById(id)
             return button.getAttribute('aria-label')===tr('Titelbild vergrößern')&&buttonHelp(button)
         })""")
-        assert page.locator('#showAbout span').text_content() == page.locator('#aboutTitle').text_content()
+        assert page.locator('#showAbout span').text_content() == page.evaluate("tr('Über')")
+        assert page.locator('#aboutTitle').text_content() == page.evaluate("tr('Über das Spiel')")
         assert ('Führungserfahrung' in page.locator('#about').inner_text()) == (language == 'de')
         openings.append(page.locator('#pressQuestion,.boss-quote span,.shop-quote span').all_text_contents())
         if language == 'de':
