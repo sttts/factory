@@ -221,6 +221,8 @@ def check_order_menu(page):
     assert js('state.orderQueue[0].spot && state.orderQueue[1].product===1')
     assert queued.nth(1).locator('.order-detail').is_visible()
     queued.nth(1).locator('.order-slip').click()
+    # Bring adjacent grips into the scrollable area above the sticky footer before pressing.
+    queued.nth(2).evaluate("row=>row.scrollIntoView({block:'start'})")
     queued.last.locator('[data-queue=move]').drag_to(queued.nth(2).locator('[data-queue=move]'))
     assert js('state.orderQueue[2].tender')
     assert not menu.locator('.order-detail:visible').count()
@@ -788,6 +790,11 @@ def check_parallel_strip(page):
     assert js("document.activeElement===$('#counter')&&hint.mode==='focus'")
     page.keyboard.press('Enter')
     assert page.locator('#win-order').is_visible()
+    assert js("""()=>{
+        const el=document.activeElement,ring=getComputedStyle(el)
+        return el.matches('#orderRows .order-slip:focus-visible')&&parseFloat(ring.outlineWidth)>0&&
+            parseFloat(ring.outlineOffset)+parseFloat(ring.outlineWidth)<=0
+    }""")
     page.keyboard.press('Escape')
 
     # A distant overflow lot cannot shrink the visible time scale or push a delayed reservation off the phone.
@@ -829,23 +836,25 @@ def check_queue_forecast(page):
     page.locator('#counter').click()
     menu = page.locator('#win-order')
     queued = menu.locator('[data-stage=queued]')
-    assert queued.count() == 2 and menu.locator('.load-race:visible').count() == 2
-    assert queued.first.locator('.load-race:visible').count() == 0
+    assert queued.count() == 2 and menu.locator('.load-race:visible').count() == 3
+    assert not menu.locator('.order-slip > i, [data-queue=forecast]').count()
 
-    # Each timeline can be folded independently of the account and keeps its state on refresh.
-    toggles = menu.locator('article [data-queue=forecast]')
-    assert toggles.evaluate_all('buttons=>buttons.length===3&&buttons.every(b=>buttonHelp(b)&&b.ariaLabel)')
+    # Title and labelled disclosure share one account. Neither can hide a timeline.
+    toggles = menu.locator('article .order-disclosure')
+    assert toggles.evaluate_all("""buttons=>buttons.length===3&&buttons.every(b=>buttonHelp(b)&&
+        document.getElementById(b.getAttribute('aria-controls'))===b.closest('article').querySelector('.order-detail'))""")
     toggles.nth(1).click()
-    assert menu.locator('.load-race:visible').count() == 3 and not menu.locator('.order-detail:visible').count()
+    assert queued.first.locator('.order-detail').is_visible()
+    queued.first.locator('.order-slip').click()
+    assert not menu.locator('.order-detail:visible').count()
     toggles.first.click()
     toggles.last.press('Space')
     js('updateUI(true)')
-    assert toggles.first.get_attribute('aria-expanded') == 'false' and toggles.last.get_attribute('aria-expanded') == 'false'
-    assert queued.first.locator('.race-wait').is_visible() and menu.locator('.load-race:visible').count() == 1
-    toggles.nth(1).click()
-    toggles.first.click()
+    assert toggles.first.get_attribute('aria-expanded') == 'false' and toggles.last.get_attribute('aria-expanded') == 'true'
+    assert queued.first.locator('.race-wait').is_visible() and menu.locator('.load-race:visible').count() == 3
     toggles.last.press('Enter')
-    assert menu.locator('.load-race:visible').count() == 2
+    assert not menu.locator('.order-detail:visible').count()
+    assert menu.locator('.load-race:visible').count() == 3
     warning = queued.last.locator('.queue-warning')
     promote = warning.locator('[data-queue=promote]')
     assert promote.is_visible() and promote.evaluate('b=>!!buttonHelp(b)')
@@ -854,7 +863,7 @@ def check_queue_forecast(page):
         const [first,second]=state.orderQueue
         const plan=scheduleOrders(state)
         const start=Math.floor(plan.get(second).start),load=Math.floor(plan.get(second).load)
-        const [active,queued]=[...document.querySelectorAll('#orderRows .race-track')]
+        const [active,,queued]=document.querySelectorAll('#orderRows .race-track')
         const wait=queued.querySelector('.race-wait'),work=wait.nextElementSibling
         const today=el=>parseFloat(el.style.getPropertyValue('--today'))
         const at=el=>parseFloat(el.querySelector('.race-load').style.left)
@@ -886,7 +895,7 @@ def check_queue_forecast(page):
     promote.click()
     assert js("state.delivered===24 && state.job.qty===124 && state.orderQueue[0].qty===96 && state.orderQueue[1].qty===48")
     assert js("[...scheduleOrders(state).values()].every(plan=>!plan.late)")
-    assert menu.is_visible() and queued.count() == 2 and queued.locator('.queue-warning:visible').count() == 0
+    assert menu.is_visible() and queued.count() == 2 and queued.locator('.queue-rescue:visible').count() == 0 and queued.locator('.race-track:visible').count() == 2
     queued.first.locator('.order-slip').click()
     assert queued.first.locator('.race-wait').is_visible()
     queued.first.locator('.order-slip').click()
@@ -897,11 +906,10 @@ def check_queue_forecast(page):
     assert queued.first.locator('[data-queue=promote]').is_hidden()
     assert queued.first.locator('.race-wait').is_visible()
     js("state.strike=1;updateUI(true)")
-    assert queued.locator('.queue-warning:visible').count() == 0
+    assert queued.locator('.queue-rescue:visible').count() == 0 and queued.locator('.race-track:visible').count() == 2
 
     # A spot lot can be inspected without manufacturing a customer deadline.
     js("state.strike=0;selectOrder(state,marketLot(state,0));updateUI(true)")
-    queued.last.locator('[data-queue=forecast]').click()
     assert queued.last.locator('.race-wait').is_visible() and not queued.last.locator('.race-flag').count()
     description = queued.last.locator('.load-race').inner_text()
     assert 'Marktpreis' in description and 'Zahlung bei Abholung.' in description

@@ -511,14 +511,15 @@ def check(engine):
             tap('#counter')
             grips = page.locator('#orderRows [data-queue=move]')
 
-            # Opening the time bar must not expand the accounts or start a drag.
-            times = page.locator('#orderRows [data-stage=queued] [data-queue=forecast]')
+            # A tap on Details opens exactly one account. All four timelines remain visible.
+            times = page.locator('#orderRows [data-stage=queued] .order-disclosure')
             times.first.tap()
-            assert times.first.get_attribute('aria-expanded') == 'true'
-            assert page.locator('#orderRows .queue-warning:visible').count() == 1
+            assert times.first.evaluate('el=>el.closest("button").ariaExpanded') == 'true'
+            assert page.locator('#orderRows .queue-warning:visible').count() == 4
+            assert page.locator('#orderRows .order-detail:visible').count() == 1
+            times.first.tap()
+            assert times.first.evaluate('el=>el.closest("button").ariaExpanded') == 'false'
             assert not page.locator('#orderRows .order-detail:visible').count()
-            times.first.tap()
-            assert times.first.get_attribute('aria-expanded') == 'false'
             assert grips.first.evaluate("""b=>{
                 const hit=b.getBoundingClientRect(),handle=b.firstElementChild.getBoundingClientRect()
                 return hit.width>handle.width && hit.height>handle.height && hit.height>=44
@@ -528,7 +529,7 @@ def check(engine):
                     if(e.isTrusted&&e.target.closest('.order-slip')) ticketClicks++
                   })""")
             # The active schedule can fill the phone. Bring all three grips above the fixed footer.
-            grips.nth(1).evaluate("g=>g.scrollIntoView({block:'center'})")
+            grips.first.evaluate("g=>g.closest('article').scrollIntoView({block:'start'})")
             a, b = [grips.nth(i).bounding_box() for i in (0, 2)]
             assert a['y'] >= page.locator('#win-order .content').bounding_box()['y']
             assert b['y'] + 30 < page.locator('#win-order .order-new').bounding_box()['y']

@@ -24,7 +24,7 @@
 #business strong { font-size:var(--bar-label) }
 #business small { margin-top:2px; font-size:12px; font-weight:650; color:#4e412e }
 #business b { flex:none; align-self:flex-start; margin-top:4px; line-height:1; font-size:13px; color:var(--label) }
-#business i,.order-slip i {
+#business i {
   position:absolute; bottom:4px; left:7px; right:7px; height:5px; border-radius:3px;
   background:linear-gradient(to right,var(--bar) var(--left),#d4c199 var(--left)); box-shadow:inset 0 1px #452f2440;
 }
@@ -467,34 +467,66 @@ footer:has(#dealPreview) { z-index:199 }
   border-radius:4px; box-shadow:1px 2px #8c684c3d; overflow:hidden
 }
 #orderRows article + article { margin-top:5px }
-#orderRows article.plan-selection { outline:2px solid #156492; outline-offset:-1px }
+#orderRows article.lane-break { margin-top:9px }
+
+/* Keep the keyboard ring inside the clipped card, clear of the forecast below. */
+#orderRows [data-queue=details]:focus-visible { outline-offset:-3px }
 #orderRows .order-detail { grid-column:1/-1; padding:6px 9px; border-top:1px dashed #99754c; font-size:14px }
-.order-slip strong::after { content:" ▸"; color:#136459 }
 .order-slip[aria-expanded=true] { background:#daf1e7 }
-.order-slip[aria-expanded=true] strong::after { content:" ▾" }
 #orderRows [data-stage=queued] { border-left:4px double #936130 }
+#orderRows .order-slip { padding:5px 8px 4px }
 .order-slip {
-  flex:1; text-align:left; gap:7px; padding:5px 6px 12px; font-size:14px; line-height:1.2; min-width:0;
+  flex:1; text-align:left; gap:6px; font-size:14px; line-height:1.15; min-width:0;
   background:transparent; border:0; border-radius:0; box-shadow:none; overflow-wrap:anywhere
 }
-.order-slip img { width:40px; height:40px; object-fit:contain; flex:none }
-.order-slip > span:first-of-type { flex:1; min-width:0 }
-.order-slip small { display:block; font-size:12px; font-weight:600; color:#64462e; margin-top:2px }
-.order-slip strong { display:block }
-.order-slip:has(.order-money b:not(:empty)) > span > :is(strong,small) { padding-right:52px }
-.order-slip .order-money { position:absolute; top:12px; right:6px; text-align:right; max-width:52px }
-.order-slip b { font-size:14px; color:var(--label) }
-.order-terms { display:flex; flex-wrap:wrap; gap:1px 5px; align-items:center }
+.order-slip img { width:32px; height:34px; object-fit:contain; flex:none }
+.order-summary { flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1px 5px }
+.order-slip small { display:block; font-size:12px; font-weight:600; color:#64462e }
+.order-slip .order-money { grid-column:2; grid-row:1/3; align-self:center; text-align:right; max-width:76px }
+.order-slip b { display:block; font-size:14px; line-height:1; color:var(--label) }
+.order-terms { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:1px 5px; align-items:center }
 .order-terms small:first-child,.order-terms span { color:#126459 }
 .order-terms small:last-child { color:var(--ink); margin-left:auto; text-align:right }
 .order-terms .lane-tag { height:17px; min-width:17px; padding:0 2px; font-size:11px; border-radius:4px; color:white }
 .order-terms .negative,.at-risk .order-terms small:first-child { color:#a62718 }
-#orderRows .order-slip { padding-bottom:14px }
-#orderRows .order-slip i { --bar:#168977 }
-#orderRows article:has(.order-forecast:not([hidden])) .order-slip { padding-bottom:1px }
-#orderRows article:has(.order-forecast:not([hidden])) .order-slip i { display:none }
-.order-forecast { grid-column:1/-1; padding:0 7px 7px; isolation:isolate }
-.order-forecast .load-race { margin:0 }
+.order-forecast { grid-column:1/-1; isolation:isolate }
+.order-notes:not(:empty) { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; padding:1px 8px; overflow-wrap:anywhere }
+.order-notes .lot-stock { border:0; font-weight:650; padding:0 }
+.order-notes .lot-stock img { width:17px; height:17px }
+.order-notes .plan-free { margin:0 0 0 auto; order:1 }
+/* The original fold arrow controls the same account as the title. */
+.order-footer { grid-column:1/-1; display:grid; align-items:center; padding:0 8px }
+#orderRows .order-disclosure {
+  grid-area:1/1; min-height:22px; padding:0; gap:6px; justify-content:center;
+  color:#196458; border:none; border-radius:3px; background:transparent; box-shadow:none
+}
+.order-routing:not(:empty) + .order-disclosure { justify-self:center; width:20% }
+.order-disclosure svg { width:20px; height:8px; pointer-events:none }
+.order-disclosure[aria-expanded=true] svg { transform:rotate(180deg) }
+.order-disclosure::before,.order-disclosure::after {
+  content:""; flex:1; height:1px; background:linear-gradient(to left,#bfaf8a,transparent)
+}
+.order-disclosure::after { transform:scaleX(-1) }
+@media (hover:hover) { #orderRows .order-disclosure:hover { background:#e2f5e9 } }
+
+/* Put quantity and slack on one line. The open account also illustrates the pallet count. */
+#orderRows .load-race {
+  margin:0; padding:4px 8px; gap:0 3px; line-height:1.2;
+  border:none; border-radius:0; background:#fff3d4
+}
+#orderRows .load-race:not(.unknown):has(.race-margin) :is(.race-count,.race-start) { grid-column:1; grid-row:1 }
+#orderRows .load-race:not(.unknown) .race-margin { grid-column:2; grid-row:1; text-align:right }
+#orderRows .race-margin { font-size:13px; margin:0; padding:0; border:none; align-self:center }
+#orderRows .race-start,#orderRows .race-count { min-height:17px; font-size:13px; gap:1px 4px; padding:0 }
+#orderRows .race-start::before,#orderRows .race-count span:empty { display:none }
+#orderRows article:has(.order-detail[hidden]) :is(.race-count span,.race-count small,.race-start small) { display:none }
+#orderRows article:has(.order-detail[hidden]) .load-race:not(.unknown) .forecast-context:not(:has(.forecast-supply)) { display:none }
+#orderRows .race-track { margin-block:14px 5px }
+#orderRows .race-track:not(:has(.race-flag)) { margin-top:6px }
+#orderRows .race-flag { bottom:100%; height:13px; width:11px; margin-left:-1px }
+#orderRows .race-flag::after { left:0; bottom:-11px }
+#orderRows .race-caption { flex-flow:row wrap; gap:1px 4px; justify-content:center; font-size:12px }
+#orderRows .race-caption strong { font-size:12px }
 #orderRows article:has(.at-risk) { border-left-color:#b43522 }
 .queue-rescue { display:flex; gap:5px 10px; align-items:center; flex-wrap:wrap; padding:8px 3px 1px; font-size:14px; color:#20445a }
 .queue-rescue button { min-height:36px; overflow-wrap:anywhere; max-width:100% }
@@ -508,17 +540,6 @@ footer:has(#dealPreview) { z-index:199 }
 .window .lot-choice [data-queue=holiday][aria-pressed=true] { color:#472400; background:#ffd26e; border-color:#94500b }
 .order-detail .load-race { isolation:isolate }
 #orderRows [hidden] { display:none }
-#orderRows [data-queue=forecast] {
-  grid-column:1/-1; grid-row:2; justify-content:center; min-height:17px; padding:0 9px; gap:7px;
-  color:#196458; border:none; border-radius:3px; background:transparent; box-shadow:none
-}
-#orderRows [data-queue=forecast] svg { width:20px; height:8px; pointer-events:none }
-#orderRows [data-queue=forecast]::before,#orderRows [data-queue=forecast]::after {
-  content:""; flex:1; height:1px; background:linear-gradient(to left,#bfaf8a,transparent)
-}
-#orderRows [data-queue=forecast]::after { transform:scaleX(-1) }
-#orderRows [data-queue=forecast][aria-expanded=true] svg { transform:rotate(180deg) }
-@media (hover:hover) { #orderRows [data-queue=forecast]:hover { background:#e2f5e9 } }
 .order-controls { display:flex; gap:5px; margin-bottom:4px }
 .order-controls button:not([data-queue=remove]) { font:900 20px/1 system-ui; padding:0; min-height:36px; width:40px }
 .order-controls [data-queue=remove] { margin-left:auto; font-size:13px }
@@ -533,7 +554,7 @@ footer:has(#dealPreview) { z-index:199 }
 }
 #orderRows [data-queue=move]:hover span,#orderRows .moving [data-queue=move] span { background:#ffe29e }
 @media (pointer:coarse) {
-  #orderRows [data-queue=forecast] { min-height:24px }
+  #orderRows .order-disclosure { min-height:26px }
   #orderRows [data-queue=move] { width:42px }
 }
 #orderRows .moving { opacity:.62 }
@@ -545,7 +566,7 @@ footer:has(#dealPreview) { z-index:199 }
 .window button.reserved { width:100%; justify-content:space-between; text-align:left; font-weight:600 }
 .window button.reserved:hover { background:#ffda84 }
 @media (max-width:400px) {
-  .order-slip { gap:3px; font-size:13px; padding-inline:4px }
+  #orderRows .order-slip { gap:3px; font-size:13px; padding-inline:4px }
   .order-slip img { width:30px; height:32px }
   .order-slip .order-terms small:last-child { font-size:11px }
   .order-slip .order-money b { font-size:13px }

@@ -278,27 +278,26 @@ function shiftEditorAction(s,command,arg,win) {
   return true
 }
 
-function laneStatus(s,lot,expanded) {
+function laneStatus(s,lot) {
   const {entry:{stage,order},track,plan}=lot
   if(stage==='queued') {
-    const choose=plan.choices.length>1?button(tr('Linie wählen')+' ›','chooseLane:'+orderKey(order)):''
-    const dates=expanded?'':plannedDates(lot)
-    const note=plan.capability&&plan.capability!==plan.issue?tr(plan.capability):''
+    const choose=plan.choices.length>1?button(tr('Linie wechseln')+' ›','chooseLane:'+orderKey(order)):''
+    const note=plan.capability&&plan.capability!==lot.issue?tr(plan.capability):''
     const status=order.routeLine===track&&track!=null?tr('Fest zugewiesen'):''
-    const detail=[status,note,dates].filter(Boolean).join(' · ')
+    const detail=[status,note].filter(Boolean).join(' · ')
     return (detail?'<span class="'+lot.race.risk+'">'+detail+'</span>':'')+choose
   }
   if(order===s.runout||stage==='pickup'||!s.lines.length) return ''
   const line=s.lines.find(l=>l.id===track)
-  if(expanded&&lot.supply&&line?.state==='Material fehlt') return ''
+  if(lot.supply&&line?.state==='Material fehlt') return ''
   const {reason,waiting,trade}=laneCrew(s,line,plan)
   if(!waiting&&trade) return button('⚠ '+reason+' ›','orderLine:'+track)
 
   // A qualified worker on another job needs time, not a second hire.
-  const obstacle=(!expanded||plan.issue!==line?.state)&&
+  const obstacle=plan.issue!==line?.state&&
     ['Ausgabe voll','Wartung','Defekt','Stillstand','Umbau','Material fehlt','Wartet auf freien Weg'].includes(line?.state)
   if(waiting||obstacle) return '<span>'+(waiting&&obstacle?tr(line.state)+' · ':'')+reason+'</span>'
-  return plan.issue&&!expanded?'<span>'+tr(plan.issue)+'</span>':''
+  return ''
 }
 
 // Keep the order status and the trade opened from production tied to the same worker.
@@ -371,17 +370,7 @@ function lineReservation(s,win) {
 }
 
 function lineOrderAction(s,command,arg,win) {
-  if(command==='revealLot') {
-    const row=[...win.querySelectorAll('#orderRows article')].find(row=>orderKey(row.entry.order)===arg)
-    if(!row) return true
-    win.selectedLot=arg
-    const toggle=row.querySelector('[data-queue=forecast]')
-    win.chartChoices??=new WeakMap()
-    win.chartChoices.set(row.entry.order,{mode:toggle.mode,open:true})
-    refreshOrders(win,s)
-    row.firstElementChild.focus({preventScroll:true})
-    row.scrollIntoView({block:'nearest'})
-  } else if(command==='orderLine') {
+  if(command==='orderLine') {
     if(+arg&&!s.lines.some(l=>l.id===+arg)) return true
     openPanel('production')
     turnDesk(s,panels.lastElementChild,'summary',+arg)

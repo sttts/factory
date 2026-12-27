@@ -365,7 +365,7 @@ function lotMaterials({product,buy,incoming,parts},add) {
 }
 
 // Combine the outstanding quantities only after the schedule has allocated stock and deliveries.
-function lotSupplies(lots) {
+function lotSupplies(lots,{showCovered=true,brief=false}={}) {
   const groups={'Nachbestellen':new Map(),'Unterwegs':new Map(),'Wird entladen':new Map()}
   for(const lot of lots) lotMaterials(lot,(status,name,qty,id)=>{
     const list=groups[status]
@@ -381,11 +381,12 @@ function lotSupplies(lots) {
     const icon=art?sampleImage(art.id,true):''
     const names=rows.slice(0,3).map(({qty,name})=>qty+' × '+tr(name))
     if(rows.length>3) names.push('+'+(rows.length-3))
-    const text=mode==='short'&&!lots.some(lot=>lot.supply?.missing)?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
+    const text=!brief&&mode==='short'&&!lots.some(lot=>lot.supply?.missing)?tr('Prognose bei rechtzeitiger Nachbestellung von {0}.').replace('{0}',names.join(', ')):
       tr(status)+' · '+names.join(', ')
     return '<div class="lot-stock '+mode+'">'+icon+'<span>'+text+'</span></div>'
   }).join('')
-  return notes||'<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
+  if(notes||!showCovered) return notes
+  return '<div class="lot-stock covered">✓ '+tr('Bedarf gedeckt')+'</div>'
 }
 
 // Keep a delayed reservation and its own line together if the translated rows no longer fit.
@@ -1146,17 +1147,14 @@ function installDealMenus() {
   panels.addEventListener('click',e=>{
     const btn=e.target.closest('#win-order [data-queue]')
     if(!btn) return
-    const action=btn.dataset.queue,win=btn.closest('.window')
+    const action=btn.dataset.queue,win=btn.closest('.window'),row=btn.closest('article')
     if(['all','active','queued'].includes(action)) {
       win.orderStage=action
       win.querySelector('.content').scrollTop=0
     } else {
-      const {order,line}=btn.closest('article').entry
+      const {order,line}=row.entry
       if(action==='move'&&btn.dragged&&e.detail) return
-      if(action==='forecast') {
-        win.chartChoices??=new WeakMap()
-        win.chartChoices.set(order,{mode:btn.mode,open:btn.getAttribute('aria-expanded')!=='true'})
-      } else if(action==='holiday'||action==='contract') win.bonusOrder=action==='holiday'?order:null
+      if(action==='holiday'||action==='contract') win.bonusOrder=action==='holiday'?order:null
       else if(action==='details'||action==='move') win.expandedOrder=win.expandedOrder===order?null:order
       else if(action==='line') return openDeal({panel:'object',id:line})
       else if(action==='promote') {
@@ -1172,11 +1170,12 @@ function installDealMenus() {
     }
     updateUI(true)
     if(!btn.isConnected) return
-    const slip=btn.closest('article')?.firstElementChild
-    if(action==='forecast'&&btn.getAttribute('aria-expanded')==='true') {
-      btn.closest('article').querySelector('.order-forecast').scrollIntoView({block:'nearest'})
-    } else if(slip&&(action==='details'||action==='move')&&slip.getAttribute('aria-expanded')==='true') {
-      slip.scrollIntoView({block:'start'})
+    const slip=row?.firstElementChild
+    if(slip&&(action==='details'||action==='move')&&slip.getAttribute('aria-expanded')==='true') {
+      const detail=row.querySelector('.order-detail')
+      const room=win.querySelector('.content').clientHeight-win.querySelector('.order-new').offsetHeight
+      const anchor=detail.getBoundingClientRect().top-slip.getBoundingClientRect().top+80<=room?slip:row.querySelector('.order-disclosure')
+      anchor.scrollIntoView({block:'start'})
     } else btn.scrollIntoView({block:'nearest'})
   })
 }
@@ -1203,7 +1202,10 @@ function beginOrderMove(e) {
     if(next!==target) {
       target?.removeAttribute('data-drop')
       target=next
-      if(target&&target!==source) target.dataset.drop=target.offsetTop<source.offsetTop?'before':'after'
+      if(target&&target!==source) {
+        const queue=game.orderQueue
+        target.dataset.drop=queue.indexOf(target.entry.order)<queue.indexOf(source.entry.order)?'before':'after'
+      }
     }
     frame=step?requestAnimationFrame(markDrop):null
   }
@@ -1248,10 +1250,9 @@ function orderRow({order,stage,line}) {
   row.ticket=orderKey(order)
   row.product=order.product
   row.innerHTML='<button class="order-slip" data-queue="details">'+researchSample(productTech(order.product))+
-    '<span><strong></strong><small></small><span class="order-terms"><small></small><small></small></span></span>'+
-    '<span class="order-money"><b></b></span><i aria-hidden="true"></i></button>'+
-    '<button data-queue="forecast" data-intent="view"><svg aria-hidden="true" viewBox="0 0 22 8">'+
-    '<path d="M2 1.5 11 6.5 20 1.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+    '<span class="order-summary"><strong></strong><small></small>'+
+    '<span class="order-money"><b></b></span>'+
+    '<span class="order-terms"><small></small><small></small></span></span></button>'
   const detail=document.createElement('div')
   detail.className='order-detail'
   if(stage!=='queued') {
@@ -1291,9 +1292,12 @@ function orderRow({order,stage,line}) {
       '</div><small class="order-effect"></small>'
   }
   detail.prepend(document.createElement('div'))
-  const track=document.createElement('div')
-  track.className='order-routing'
-  row.append(track,detail)
+  row.insertAdjacentHTML('beforeend','<div class="order-notes"></div><div class="order-footer"><div class="order-routing"></div>'+
+    '<button class="order-disclosure" data-queue="details"><svg aria-hidden="true" viewBox="0 0 22 8">'+
+    '<path d="M2 1.5 11 6.5 20 1.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>')
+  detail.id='order-detail-'+row.ticket
+  for(const button of row.querySelectorAll('[data-queue=details]')) button.setAttribute('aria-controls',detail.id)
+  row.append(detail)
   return row
 }
 
@@ -1324,35 +1328,19 @@ function showQueueRescue(s,rescue,order,index,plan,swaps) {
   setLabel(rescue.querySelector('small'),impact)
 }
 
-// Each chevron toggles just one timeline. New delays and production starts override a manual fold.
-function orderForecast(win,s,lot) {
-  const {order,stage}=lot.entry
-  const bonus=win.bonusOrder===order&&order===s.job?holidayLot(s):null
-  const view=bonus?{entry:bonus,plan:bonus.plan,race:deliveryRace(s,bonus.order,bonus.plan),holiday:true}:lot
-  const late=view.race.risk==='late'
-  const mode=orderKey(order)+'-'+stage+(bonus?'-bonus':'')+(late?'-late':'')
-  const choice=win.chartChoices?.get(order)
-  if(choice&&choice.mode!==mode) win.chartChoices.delete(order)
-  const open=choice?.mode===mode?choice.open:stage!=='queued'||late&&!s.lines.length||order===win.expandedOrder
-  return {bonus,mode,late,view:open?view:null}
-}
-
-function showOrderForecast(s,{row,lot,bonus,mode,late,view},axis,n,swaps) {
+// The rush target uses the same calendar as all visible orders, even with the account closed.
+function showOrderForecast(s,{row,lot,bonus,view},axis,n,swaps) {
   const {entry,plan}=lot
   const {order}=entry
-  const block=row.querySelector('.order-forecast'),toggle=row.querySelector('[data-queue=forecast]')
-  const chart=view?orderTrack(s,{...view,forecastDetails:true},axis):''
-  toggle.mode=mode
-  toggle.setAttribute('aria-expanded',String(!!chart))
-  toggle.setAttribute('aria-label',actionHelp('queue','forecast')+' '+tr(order.name||order.customer||products[order.product].name))
-  block.hidden=!chart
+  const block=row.querySelector('.order-forecast')
+  const chart=orderTrack(s,{...view,forecastDetails:true},axis)
   updateOrderSection(n?block.firstElementChild:block.lastElementChild,chart)
-  if(!chart) return false
   if(n) {
     const rescue=block.lastElementChild
+    const late=lot.race.risk==='late'
     rescue.hidden=!late
     if(late) showQueueRescue(s,rescue,order,n-1,plan,swaps)
-    return true
+    return
   }
   const choices=block.querySelector('.lot-choice')
   if(choices) choices.hidden=order!==s.job||s.network.holiday!=='offen'||order.qty<24||entry.done>=24
@@ -1362,12 +1350,11 @@ function showOrderForecast(s,{row,lot,bonus,mode,late,view},axis,n,swaps) {
     choices.firstElementChild.setAttribute('aria-pressed',String(!bonus))
     choices.lastElementChild.setAttribute('aria-pressed',String(!!bonus))
   }
-  return true
 }
 
-function renderOrderRow(row,lot,n,figures,forecast,bonus) {
+function renderOrderRow(row,lot,n,figures,bonus,expanded) {
   const {entry,track}=lot
-  const {order,stage,done}=entry
+  const {order,stage}=entry
   const plan=bonus?.plan||lot.plan
   row.entry=entry
   const slip=row.firstElementChild
@@ -1378,19 +1365,17 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
   const customer=tr(order.name||order.customer||'Eigenfertigung')
   const price=order.internal?'':' · '+tr(unitMark(order.price??order.rate))
 
-  // The clock, month and warning must all refer to the displayed deadline.
-  const target=bonus?.order||order
-  const due=target.spot||target.internal||target.due==null?'':' · '+tr(dateAt(target.due))
+  // The forecast already gives the full deadline below the clock.
   const left=bonus?.left??entry.left
   const label=bonus?'Eilauftrag':queued?bindingOrder(order)?'Verbindlich':'Vorgemerkt':stage==='pickup'?
     order.hauled===undefined?'Seitentor':'Versand':entry.phase||'In Produktion'
   const risk=plan.issue||plan.capability||(bonus?plan.late:lot.race.risk==='late')
-  setLabel(slip.querySelector('strong'),title+(queued||forecast?'':done+' / ')+order.qty+' × '+product)
+  setLabel(slip.querySelector('strong'),title+order.qty+' × '+product)
   const spot=!bonus&&marketTerms(order,price)
   setLabel(slip.querySelector('small'),spot||customer+price)
   const terms=slip.querySelector('.order-terms')
   const badge=track==null?'':laneBadge(track)+' '
-  const status=badge+(risk?'⚠ ':'')+tr(label)+due
+  const status=badge+(risk?'⚠ ':'')+tr(label)
   if(terms.lastStatus!==status) {
     terms.firstElementChild.innerHTML=status
     terms.lastStatus=status
@@ -1405,12 +1390,16 @@ function renderOrderRow(row,lot,n,figures,forecast,bonus) {
     terms.lastElementChild.innerHTML=money
     terms.lastMoney=money
   }
-  dealProgress(slip,{...entry,progress:lotFraction(target,bonus?.done??done)})
+  const {tone}=dealGauge(bonus||entry)
+  if(slip.dataset.tone!==tone) slip.dataset.tone=tone
+  const toggle=row.querySelector('.order-disclosure')
+  toggle.setAttribute('aria-label',tr('Details')+' · '+product+' · '+customer)
+  for(const button of [slip,toggle]) button.setAttribute('aria-expanded',String(expanded))
   if(queued) {
     const grip=row.querySelector('[data-queue=move]')
     grip.hidden=state.orderQueue.length<2
     grip.setAttribute('aria-label',actionHelp('queue','move')+' '+product)
-    const promoted=forecast&&plan.late&&!row.querySelector('[data-queue=promote]').hidden
+    const promoted=lot.race.risk==='late'&&!row.querySelector('[data-queue=promote]').hidden
     for(const btn of row.querySelector('.order-controls').children) {
       const key=btn.dataset.queue
       btn.hidden=grip.hidden&&key!=='remove'||key==='up'&&promoted
@@ -1443,55 +1432,64 @@ function refreshOrders(win,s) {
 
   // Match by order identity so that two identical lots remain independently selectable.
   if(win.expandedOrder&&!entries.some(e=>e.order===win.expandedOrder)) win.expandedOrder=null
-  const visible=results.filter(e=>stage==='all'||(e.stage==='queued')===(stage==='queued'))
+  const visible=new Set(results.filter(e=>stage==='all'||(e.stage==='queued')===(stage==='queued')))
   const empty=win.querySelector('.order-empty')
   const saved=win.querySelector('.proposals')
   updateOrderSection(saved,stage==='all'&&!match?proposalList(s):'')
-  empty.hidden=!!visible.length||!!saved.childElementCount
-  if(!visible.length) setLabel(empty,tr(match?'Keine Treffer':'Keine Aufträge'))
+  empty.hidden=!!visible.size||!!saved.childElementCount
+  if(!visible.size) setLabel(empty,tr(match?'Keine Treffer':'Keine Aufträge'))
   updateOrderSection(win.querySelector('.order-history'),orderHistory(s))
 
   const prior=new Map([...list.children].map(row=>[row.entry.order,row]))
   const swaps=s.orderQueue.length>1?new Map():null
   const plans=orderOutlook(s,swaps)
   const {lots=[]}=orderSummary(s,entries,plans)
-  const tickets=new Map(lots.map(lot=>[lot.entry.order,lot]))
-  refreshLoadingPlan(win,s,lots,visible)
-  const cards=visible.map((entry,index)=>{
+
+  // Match the hover's line groups, but keep the queue tab in global dispatch priority.
+  const groups=lotGroups(lots)
+  const last=new Set(groups.map(([,group])=>group.at(-1)))
+  const ordered=stage==='queued'?lots:groups.flatMap(([,group])=>group)
+  const cards=ordered.filter(lot=>visible.has(lot.entry)).map((lot,index,shown)=>{
+    const {entry}=lot
+
     // A side line keeps its object across lots. Its artwork and open controls belong to the old ticket.
     let row=prior.get(entry.order)
     if(row&&(row.ticket!==orderKey(entry.order)||row.product!==entry.order.product||row.dataset.stage!==entry.stage)) {
       if(win.expandedOrder===entry.order) win.expandedOrder=null
-      win.chartChoices?.delete(entry.order)
       row.remove()
       row=null
     }
     row??=orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
-    const lot=tickets.get(entry.order)
-    return {row,lot,...orderForecast(win,s,lot)}
+    row.classList.toggle('lane-break',stage!=='queued'&&index>0&&shown[index-1].track!==lot.track)
+    const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
+    const view=bonus?{entry:bonus,plan:bonus.plan,race:deliveryRace(s,bonus.order,bonus.plan),holiday:true}:lot
+    return {row,lot,bonus,view}
   })
   for(const row of prior.values()) row.remove()
 
-  // Only open charts set the zoom. A folded reservation may be months beyond the current shipments.
-  const axis=loadingAxis(cards.map(card=>card.view).filter(Boolean))
+  // Filters change the visible time scale, never the underlying reservation or release date.
+  const axis=loadingAxis(cards.map(card=>card.view))
+  const advice=planAdvice(s,cards.map(card=>card.lot))
   for(const card of cards) {
     const {row,lot,bonus}=card
     const {entry}=lot
     const figures=orderFigures(s,entry.order,entry.line?null:lot.plan)
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
     const expanded=win.expandedOrder===entry.order
-    row.classList.toggle('plan-selection',win.selectedLot===row.ticket)
-    const forecast=showOrderForecast(s,card,axis,n,swaps)
-    renderOrderRow(row,lot,n,figures,forecast,bonus)
-    updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot,forecast))
-    row.firstElementChild.setAttribute('aria-expanded',String(expanded))
+    showOrderForecast(s,card,axis,n,swaps)
+    renderOrderRow(row,lot,n,figures,bonus,expanded)
+    const free=!bonus&&last.has(lot)&&lot.track!=null&&entry.stage!=='pickup'?lineRelease(lot):''
+    updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot))
+    const notes=row.querySelector('.order-notes')
+    const material=lot.supply?{...lot,buy:lot.supply.missing?0:lot.buy,incoming:0}:lot
+    updateOrderSection(notes,free+lotSupplies([material],{showCovered:false,brief:!expanded})+(advice?.lot===lot?advice.html:''))
     const detail=row.querySelector('.order-detail')
     detail.hidden=!expanded
     if(expanded) {
       if(n) renderQueuePreview(row,n-1,plans,swaps)
-      updateOrderSection(detail.firstElementChild,orderDetail(s,entry,figures,forecast&&!bonus))
+      updateOrderSection(detail.firstElementChild,orderDetail(s,lot,figures,!bonus))
     }
   }
 }

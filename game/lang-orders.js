@@ -164,7 +164,6 @@ planAir|Zeigt die Quelle und öffnet die Abluftplanung. Vor dem Kauf erscheint d
 locateTool|Zeigt genau diese Maschine in der Halle.|Inspect this machine in the hall.|Affiche cette machine dans l’atelier.|Mostra questa macchina in officina.|Muestra esta máquina en la nave.|工場でこの機械を確認します。|查看车间里的这台机器。
 queue:promote|Tauscht diesen Auftrag mit dem direkt davor. Die laufende Produktion geht weiter.|Swap with the previous order. The current batch keeps running.|Échange la place avec la commande précédente. La production en cours continue.|Scambia con l’ordine precedente. La produzione in corso continua.|Intercambia el pedido con el anterior. La producción en curso continúa.|直前の注文と入れ替えます。生産中の注文はそのままです。|与前一笔订单互换位置，不会中断当前生产。
 queue:move|Zum Umsortieren ziehen oder die Pfeiltasten verwenden.|Drag to reorder or use the arrow keys.|Faites glisser ou utilisez les flèches pour changer l’ordre.|Trascina o usa i tasti freccia per riordinare.|Arrastra o usa las flechas para cambiar el orden.|ドラッグまたは矢印キーで順番を変更します。|拖动或按方向键重新排序。
-queue:forecast|Zeitplan für diesen Auftrag ein- oder ausblenden.|Show or hide the timeline for this order.|Afficher ou masquer le calendrier de cette commande.|Mostra o nascondi il calendario di questo ordine.|Mostrar u ocultar el calendario de este pedido.|この注文の予定を表示・非表示。|显示或隐藏此订单的时间表。
 queue:details|Wähle einen Auftrag, um seine Details ein- oder auszublenden.|Select an order to show or hide its details.|Sélectionnez une commande pour afficher ou masquer ses détails.|Seleziona un ordine per mostrare o nascondere i dettagli.|Selecciona un pedido para mostrar u ocultar sus detalles.|注文を選ぶと詳細を開閉できます。|选择订单即可展开或收起详情。
 queue:all queue:active queue:queued|Filtert das Auftragsbuch nach Produktionsstand.|Filter accepted orders by production stage.|Filtre les commandes selon l’avancement.|Filtra gli ordini per fase.|Filtra los pedidos por fase.|製造段階で受注を絞り込みます。|按生产阶段筛选订单。
 `)
@@ -250,7 +249,7 @@ Nach der Fahrt|After the trip|Après le trajet|Dopo il viaggio|Tras el viaje|運
 Alle erreichbaren Linien, auch künftige.|All reachable lines, including future ones.|Toutes les lignes accessibles, même à venir.|Tutte le linee raggiungibili, anche future.|Todas las líneas accesibles, incluidas las futuras.|今後増えるラインも含め、行ける場所すべて。|所有能到达的产线，包括新建产线。
 Alle Linien besetzt|All lines covered|Toutes les lignes sont couvertes|Tutte le linee coperte|Todas las líneas cubiertas|全ラインに配置済み|所有产线均已配备人员
 Linien wählen|Select lines|Choisir les lignes|Scegli le linee|Elegir líneas|ラインを選択|选择产线
-Linie wählen|Choose line|Choisir la ligne|Scegli la linea|Elegir línea|ラインを指定|指定产线
+Linie wechseln|Change line|Changer de ligne|Cambia linea|Cambiar de línea|ラインを変更|切换产线
 gewählt|selected|sélectionnées|selezionate|elegidas|選択中|已选
 Wartet auf|Waiting for|En attente de|In attesa di|Espera a|待機中|正在等待
 Maschine fehlt|Machine missing|Machine manquante|Manca la macchina|Falta la máquina|機械が不足|缺少设备
@@ -271,7 +270,6 @@ registerLocale(`
 {0} Tage früher|{0} days earlier|{0} jours plus tôt|{0} giorni prima|{0} días antes|{0}日早い|提前{0}天
 1 Tag später|1 day later|1 jour plus tard|1 giorno dopo|1 día después|1日遅い|推迟1天
 {0} Tage später|{0} days later|{0} jours plus tard|{0} giorni dopo|{0} días después|{0}日遅い|推迟{0}天
-Verladeplan|Loading schedule|Plan de chargement|Piano di carico|Plan de carga|積込予定|装货计划
 Ab {0} frei|Free from {0}|Libre dès le {0}|Libera dal {0}|Libre desde el {0}|{0}から空き|{0}起空闲
 {0} prüfen|Check {0}|Examiner {0}|Verifica {0}|Revisar {0}|{0}を確認|查看{0}
 {0} kann am {1} verladen.|{0} can load on {1}.|{0} peut charger le {1}.|{0} può caricare il {1}.|{0} puede cargar el {1}.|{0}なら{1}に積込可能です。|{0}可于{1}装货。
@@ -280,6 +278,5 @@ Linie nicht verfügbar|Line unavailable|Ligne indisponible|Linea non disponibile
 `)
 
 registerDialogHelp(`
-revealLot|Zeigt diesen Auftrag mit seinem Verladetermin im Auftragsbuch.|Show this order and its loading date in the order book.|Afficher la commande et sa date de chargement dans le carnet.|Mostra questo ordine e la data di carico nel registro.|Muestra el pedido y su fecha de carga en el libro de pedidos.|受注台帳でこの注文と積込日を表示します。|在订单簿中查看该订单和装货日期。
 orderLine|Öffnet die Produktionsübersicht dieser Linie mit dem Personaleinsatz.|Open the production overview and staffing for this line.|Voir la production et le personnel de cette ligne.|Mostra la produzione e il personale di questa linea.|Abre la vista de producción y el personal de esta línea.|このラインの生産概要と人員配置を表示します。|查看该产线的生产概况和人员安排。
 `)

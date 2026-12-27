@@ -130,21 +130,24 @@ def check(engine, width, touch):
         assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id).sort()') == [0, 1]
 
         # The queued lot can start on H while its predecessor is still being loaded.
-        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', 'H', '1']
-        tickets = book.locator('.plan-lane .plan-lot').evaluate_all('lots=>lots.map(lot=>Number(lot.dataset.showLot))')
-        assert tickets == js('[state.job.lotId,state.orderQueue[0].lotId,state.lines[0].lotId]')
-        assert book.locator('.plan-lot').count() == 3
-        assert book.locator('.order-plan').evaluate('d=>d.open')
+        cards = book.locator('#orderRows article')
+        assert cards.locator('.order-terms .lane-tag').all_inner_texts() == ['H', 'H', '1']
+        assert cards.evaluate_all('rows=>rows.map(r=>r.entry.order.lotId)') == js('[state.job.lotId,state.orderQueue[0].lotId,state.lines[0].lotId]')
+        assert cards.locator('.race-track:visible').count() == 3
+        assert not book.locator('.order-plan').count()
         before = js('serialize(state)')
         click('[data-queue=queued]')
-        assert book.locator('.plan-lot.dim').count() == 1
-        assert book.locator('#orderRows article').count() == 1
-        click('.plan-lot.queued')
-        assert book.locator('article.plan-selection .queue-warning').is_visible()
-        assert book.locator('.order-slip i:visible').count() == 0
-        click('.order-plan > summary')
-        assert not book.locator('.order-plan').evaluate('d=>d.open')
-        assert book.locator('.queue-warning').is_visible()
+        assert cards.count() == 1 and cards.locator('.queue-warning').is_visible()
+        assert not book.locator('.order-slip i:visible').count()
+        click('.order-disclosure')
+        assert cards.locator('.order-detail').is_visible()
+        change = cards.locator('[data-action^="chooseLane:"]')
+        assert 'Linie wechseln' in change.inner_text()
+        assert change.evaluate("""button=>{
+            const arrow=button.closest('article').querySelector('.order-disclosure').getBoundingClientRect()
+            const box=button.getBoundingClientRect()
+            return box.left>=arrow.right-1&&box.height<=arrow.height+1
+        }""")
         click('.order-routing [data-action^="chooseLane:"]')
         click('[data-action="laneChoice:0"]')
         assert page.locator('#win-lineOrder .plan-result').count() == 2
@@ -153,22 +156,21 @@ def check(engine, width, touch):
         photo('line-comparison')
         click('[data-action="cancelStaff"]')
         assert book.locator('.queue-warning').is_visible()
-        assert not book.locator('.order-plan').evaluate('d=>d.open')
+        assert cards.locator('.order-detail').is_visible()
         assert js('serialize(state)') == before
         click('.order-routing [data-action^="chooseLane:"]')
         click('[data-action="laneChoice:0"]')
         click('[data-action="reserveLane"]')
         assert js('state.orderQueue[0].routeLine===0')
         click('[data-queue=all]')
-        click('.order-plan > summary')
-        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
+        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', 'H', '1']
 
         # A new contract can reuse the physical line, but not the previous product's picture.
         pictures = book.locator('.order-slip img')
         main = pictures.first.get_attribute('src')
-        assert pictures.nth(1).get_attribute('src') != main
+        assert pictures.last.get_attribute('src') != main
         js('state.lines[0].product=0;lineMachine(state,1).tooling=0;updateUI(true)')
-        assert pictures.nth(1).get_attribute('src') == main
+        assert pictures.last.get_attribute('src') == main
 
         # A real vacancy opens the affected line without changing the staffing decision.
         js("state.lines[0].crew[2]=null;updateUI(true)")
@@ -187,12 +189,12 @@ def check(engine, width, touch):
         assert js('state.orderQueue[0].routeLine==null')
 
         # On touch only the front window refreshes. Read each translation before opening the preview.
-        titles = set()
+        titles = []
         for code in ('en', 'fr', 'it', 'es', 'ja', 'zh', 'de'):
             js('code=>{languageChoice=code;updateLanguage()}', code)
-            title = book.locator('.order-plan > summary').evaluate('el=>el.firstChild.textContent')
-            assert title == js("tr('Verladeplan')"), (code, title)
-            titles.add(title)
+            title = cards.first.locator('.order-disclosure').get_attribute('aria-label').split(' · ')[0]
+            assert title == js("tr('Details')"), (code, title)
+            titles.append(title)
             terms = book.locator('.order-terms small').nth(1).text_content()
             assert js("tr('Umsatz')") in terms and js("tr('Marge')") in terms, (code, terms)
             assert book.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
@@ -200,7 +202,7 @@ def check(engine, width, touch):
             preview = page.locator('#win-lineOrder')
             assert preview.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1"), code
             click('[data-action="cancelStaff"]')
-        assert len(titles) == 7, titles
+        assert titles == ['Details', 'Détails', 'Dettagli', 'Detalles', '詳細', '详情', 'Details'], titles
 
         click('.order-routing [data-action^="chooseLane:"]')
         click('[data-action="laneChoice:1"]')
@@ -229,34 +231,40 @@ def check(engine, width, touch):
         }""")
         assert js("$('#counter').deal.lots[1].race.load===1453")
         assert js("$('#counter').deal.lots.at(-1).race.start===1453")
-        lane = book.locator('.plan-lane').nth(1)
+        lane = cards.nth(1)
         photo('handover')
-        for stage in ('active', 'queued'):
-            target = lane.locator('.plan-lot.' + stage)
-            target.scroll_into_view_if_needed()
+        for card in (lane, cards.last):
+            target = card.locator('.order-disclosure')
+            target.evaluate("el=>el.scrollIntoView({block:'center'})")
             assert target.evaluate("""el=>{
                 const r=el.getBoundingClientRect()
                 return r.width>=40 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
             }""")
-            click('.plan-lot.' + stage + '[data-show-lot="' + target.get_attribute('data-show-lot') + '"]')
-            assert book.locator('article.plan-selection').get_attribute('data-stage') == stage
+            (target.tap if touch else target.click)()
+            assert card.locator('.order-detail').is_visible()
+            assert cards.locator('.order-detail:visible').count() == 1
 
         # A retired line still owns its load, but cannot take a new contract.
         js("""()=>{
             state.freight=[{...state.orderQueue[0],line:4,qty:57,hauled:3,elapsed:0,lotId:99}]
             updateUI(true)
         }""")
-        assert book.locator('.plan-lane > .lane-tag').all_inner_texts() == ['H', '1', '4']
-        click('.plan-lot[data-show-lot="99"]')
-        assert book.locator('article.plan-selection').get_attribute('data-stage') == 'pickup'
+        assert cards.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', '1', '4']
+        click('article[data-stage=pickup] .order-disclosure')
+        assert cards.last.evaluate('row=>row.entry.order.lotId===99')
+        assert cards.last.locator('.order-detail').is_visible()
         click('.order-routing [data-action^="chooseLane:"]')
         assert not page.locator('[data-action="laneChoice:4"]').count()
         click('[data-action="cancelStaff"]')
 
         # Deadlines sit above undated tickets and merchandise, without intercepting real clicks.
         js("state.lines[0].state='Ausgabe voll';delete state.floorLog;updateUI(true)")
-        assert lane.locator('.plan-pending').is_visible()
-        marker = lane.locator('.plan-flag').first
+        assert lane.locator('.load-race.unknown .race-flag').is_visible()
+        assert not lane.locator('.race-load').count()
+        click('.order-routing [data-action^="chooseLane:"]')
+        preview_lane = page.locator('#win-lineOrder .plan-lane').nth(1)
+        assert preview_lane.locator('.plan-pending').is_visible()
+        marker = preview_lane.locator('.plan-flag').first
         marker.scroll_into_view_if_needed()
         assert marker.evaluate("""el=>{
             const r=el.getBoundingClientRect()
@@ -267,6 +275,7 @@ def check(engine, width, touch):
             return hit===el
         }""")
         photo('deadline')
+        click('[data-action=cancelStaff]')
 
         open_orders(1)
         assert js('orderEntries(state).map(e=>[e.stage,e.order.product])') == [
@@ -278,7 +287,7 @@ def check(engine, width, touch):
         # The active toolbox line cannot take tins. The badge alone shows the only route.
         assert js('lineChoices(state,state.orderQueue[0]).map(q=>q.id)') == [0]
         assert not book.locator('[data-action^="chooseLane:"]').count()
-        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', '1', 'H']
+        assert book.locator('.order-terms .lane-tag').all_inner_texts() == ['H', 'H', '1']
         assert not book.locator('[data-action^="orderLine:"]').count()
         assert js('assignOrderLine(state,state.orderQueue[0],0)')
 
@@ -286,7 +295,7 @@ def check(engine, width, touch):
         roster = ':is([data-action="panel:staffing"],[data-action^="staffFor:"])'
         assert not page.locator('#win-order ' + roster).count()
         waiting = 'Wartet auf ' + js('state.workers[0].name')
-        assert waiting in page.locator('.order-routing').nth(1).inner_text()
+        assert waiting in cards.last.locator('.order-routing').inner_text()
         click('[data-deal=production]')
         click('#win-production [data-action="floorTab:flow"]')
         click('#win-production [data-action="floorPeriod:live"]')
