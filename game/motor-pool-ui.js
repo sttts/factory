@@ -25,9 +25,8 @@ function motorEffect(s,key,q,draft) {
       row(a.units+' × '+name,a.trips+' → '+b.trips+' Fahrten')+
       paragraph(b.fee<a.fee?'Ersparnis · '+mark(a.fee-b.fee):'Gleiche Fahrtkosten bei dieser Ladung.')
   }
-  const a=shippingCapacity(s,key,q.old),b=shippingCapacity(s,key,q.next)
-  if(!employee(s,7)||!employee(s,6)) return paragraph('Versand unbesetzt')
-  if(!a&&!b) return paragraph('Keine laufende Fertigung für dieses Fahrzeug.')
+  const {before:a,after:b,issue}=shippingEstimate(s,key,q)
+  if(issue) return paragraph(issue)
   return row('Versand / Monat',a+' → ≈ '+b+' Stück')+
     paragraph(b>a?'Schätzung bei voller Beladung.':'Bei diesem Tempo bringt mehr Platz keinen höheren Durchsatz.')
 }

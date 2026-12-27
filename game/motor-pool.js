@@ -67,21 +67,35 @@ function validateMotors(s,fail) {
 }
 
 // Compare the same live lines at full vehicle loads. Partial pallets and traffic can only reduce the ceiling.
-function shippingCapacity(s,key,model) {
-  const lift=key==='lift'?model:ownedMotor(s,'lift')
-  const truck=key==='truck'?model:ownedMotor(s,'truck')
-  let input=0
+function shippingEstimate(s,key,q) {
+  if(!employee(s,7)||!employee(s,6)) return {issue:'Versand unbesetzt'}
+  let boxed=0,dedicated=0,issue=''
   if(s.job&&(key==='lift'||boxedGoods(s.job))) {
-    const {feed,cart,pack}=stageCapacity(s,s.product,undefined,true)
-    input=Math.min(feed,cart,pack)
+    issue=routeIssue(s,null,s.product)
+    if(!issue) {
+      const {feed,cart,pack}=stageCapacity(s,s.product,undefined,true)
+      const rate=Math.min(feed,cart,pack)
+      if(boxedGoods(s.job)) boxed=rate
+      else dedicated=rate
+    }
   }
   for(const l of s.lines) {
-    if(l.remaining&&boxedGoods(l)&&!missingLineJob(l)) input+=routePace(s,l,l.product).rate
+    if(!l.remaining||!boxedGoods(l)) continue
+    const blocked=routeIssue(s,l,l.product)||(missingLineJob(l)&&'Personal fehlt')
+    if(blocked) issue ||= blocked
+    else boxed+=routePace(s,l,l.product).rate
   }
-  const forks=motorLoad('lift',lift)*MONTH/liftTravelDays(s,lift)
-  const gate=motorLoad('truck',truck)*MONTH*secondsPerDay/(truckTurnaround*motorTime(truck))
-  if(!employee(s,7)||!employee(s,6)) return 0
-  return Math.floor(Math.min(input,forks,key==='truck'||boxedGoods(s.job)?gate:Infinity))
+  if(!boxed&&!dedicated) return {issue:issue||'Keine laufende Fertigung für dieses Fahrzeug.'}
+
+  // The truck carries only boxes. The main line also uses the lift for dedicated pickups.
+  function capacity(model) {
+    const lift=key==='lift'?model:ownedMotor(s,'lift')
+    const truck=key==='truck'?model:ownedMotor(s,'truck')
+    const forks=motorLoad('lift',lift)*MONTH/liftTravelDays(s,lift)
+    const gate=motorLoad('truck',truck)*MONTH*secondsPerDay/(truckTurnaround*motorTime(truck))
+    return Math.floor(Math.min(dedicated+Math.min(boxed,gate),forks))
+  }
+  return {before:capacity(q.old),after:capacity(q.next)}
 }
 
 // Keep the same stock, space, reserve and explicit service limit on both sides of the comparison.

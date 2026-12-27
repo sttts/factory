@@ -236,6 +236,16 @@ def check_motors(page, touch=False):
     click('#win-fleet [data-action=drive]')
     assert page.evaluate('state.network.trips[0].qty') == 36
     click('#win-fleet [data-action="panel:shipping"]')
+
+    # The offer must follow the actual state of the presses while it is open.
+    page.evaluate("()=>{for(const p of state.presses) p.stopped=true;updateUI(true)}")
+    click('#win-shipping [data-action="motorOpen:lift"]')
+    offer = page.locator('#win-shipping .motor-offer')
+    expect(offer).to_contain_text('Stillstand')
+    expect(offer).not_to_contain_text('Versand / Monat')
+    page.evaluate("()=>{for(const p of state.presses) p.stopped=false;updateUI(true)}")
+    expect(offer).to_contain_text('Versand / Monat')
+    click('#win-shipping [data-action="motorOpen:lift"]')
     upgrade('lift', 2)
     upgrade('truck', 1)
     for post in (6, 7):

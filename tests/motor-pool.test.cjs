@@ -218,3 +218,28 @@ test('a dedicated pickup keeps its clock while future side pallets use the newly
   `)
   assert.deepEqual([...results],[4.5,true,true,true])
 })
+
+test('shipping quotes count only working lines and report a standstill when neither can produce',()=>{
+  const results=model(workshop+`
+    s.skills.push(1)
+    hireLineCrew(s)
+    const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,machine,bench,1)) throw Error('missing second line')
+    startSideOrder(s,s.lines[0],{...s.contracts[1],name:'Probe',qty:72,due:12,price:8})
+    tick(s,.1,false)
+    const quote=key=>shippingEstimate(s,key,motorQuote(s,key,2))
+    const both=quote('lift').before
+    machine.stopped=true
+    const main=quote('lift').before
+    for(const p of s.presses) p.stopped=true
+    const stopped=quote('lift').issue
+    reload()
+    const saved=quote('truck').issue
+    lineMachine(s,s.lines[0].id).stopped=false
+    const side=quote('lift').before
+    const expected=Math.floor(routePace(s,s.lines[0],1).rate)
+    ;[both>main&&main>0,both>side&&side>0,side===expected,stopped,saved]
+  `)
+  assert.deepEqual([...results],[true,true,true,'Stillstand','Stillstand'])
+})
