@@ -144,7 +144,7 @@ function planHeight(o) {
   if(o.raised) return 2.18
   if(o.type==='receiving') return o.w===1?2.16:1.18
   return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
-    gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87})[o.type]||1.7
+    gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87,crane:3.43})[o.type]||1.7
 }
 
 // Hit test the same projected faces used for painting. No worker or truck is in this list.
@@ -334,6 +334,14 @@ function drawBlueprint(s) {
   if(!building&&toolView) drawToolPreview(s,toolView)
   installedPipes(s)
   if(visibleLayer()==='flow') materialRoutes(s)
+
+  // Roads are painted over the ground grid. Mark the full gantry footprint above the driveway.
+  if(building==='crane'||target?.type==='crane'||drag?.handle?.type==='crane') {
+    for(const dock of s.objects) if(dock.type==='dock') {
+      const o=craneSite(dock)
+      if(!buildingIssue(s,o,target||drag?.handle)) tile(o.x,o.y,.05,o.w,o.d,'#30ecb678','#96ffe6',3)
+    }
+  }
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove',selected=o===selection||o===target
     wireBox(o,remove?'#ff855f':selected?'#ffe276':'#b0faff',true)

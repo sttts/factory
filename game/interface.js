@@ -612,7 +612,13 @@ function act(win,action) {
       const equipment=arg==='bench'&&win.catalog?.extra?parallelEquipment(s,catalogId):undefined
       beginConstruction(arg,equipment)
       if(desk&&floorPlan) floorPlan.returnDesk=desk
-      if(anchor&&building===arg&&!project) floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
+      if(anchor&&building===arg&&!project) {
+        if(arg==='crane'&&anchor.type==='dock') {
+          const o=craneSite(anchor)
+          placementError=buildingIssue(worksite(),o)
+          if(!placementError) floorPlan.deviceSite={kind:'add',cells:[o]}
+        } else floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
+      }
     } else startPlanner()
     return updateUI(true)
   }

@@ -489,7 +489,6 @@ function updateSpeed(s) {
   s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
   if(!s.lift.progress) s.lift.dock=dock?.x
-  s.liftSpeed=s.lift.dock?1.5:1
   applyUpgrades(s)
 }
 

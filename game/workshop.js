@@ -37,12 +37,19 @@ function beginConstruction(type,equipment) {
   if(!inDistrictView(6,5,0)||toolView.parent?.key==='fleet') showSite(0)
   if(type==='duct') type='fan'
   if(!isWallPanel(type)) worksite().rot&=1
+  if(type==='crane') worksite().rot=0
   beginProject(type,equipment)
   building=type
   if(type==='buffer') rackTarget=paceSetter(state)
 }
+
+// Both highlighted cells select the same crossbeam, including on a touch screen.
+function craneAnchor(s,[x,y]) {
+  const dock=s.objects.find(o=>o.type==='dock'&&o.y+1===y&&x>=o.x&&x<o.x+o.w)
+  return [dock?.x??x,y]
+}
 function proposal() {
-  const end=tileUnderPointer()
+  const end=building==='crane'?craneAnchor(worksite(),tileUnderPointer()):tileUnderPointer()
   if(floorPlan?.target) return moveProposal(end)
   const start=drag?.moved&&drag.start
   const plan=layout(worksite(),building,start||end,end)
@@ -158,7 +165,12 @@ function safetyRail(x,y,side,era) {
   })
 }
 
-function equipment(s,i,o) {
+function craneStatus(s,o) {
+  const dock=craneDock(s,o)
+  if(!dock) return 'Anschluss fehlt'
+  return servesProcess(s,o)&&!(o.buildUntil>s.time)?'✓ Aktiv':'Ruht · '+dock.mode
+}
+function equipment(s,i,o,splitCrane=false) {
     const {type}=o,panel=isWallPanel(type)
     if (o.raised||yardSurfaces.includes(type)) return
     const {x,y,w,d}=panel?wallPanelBox(o):o
@@ -168,9 +180,10 @@ function equipment(s,i,o) {
       hitBox('obj:'+i,u,v,-.3,Math.max(70,(w+d)*34),planHeight(o)*unit+38,buildables[type][0],workDetails(s,o))
       return
     }
-    shade(x,y,w,d)
+    if(!splitCrane) shade(x,y,w,d)
     const l=o.lineId&&s.lines.find(it=>it.id===o.lineId)
     switch(type) {
+      case 'crane': drawGantry(s,o,splitCrane?'front':'both');break
       case 'buffer': {
         rackSprite(s,o,'obj:'+i)
         if(i<0) return
@@ -213,10 +226,10 @@ function equipment(s,i,o) {
     const machine=type==='press'||isFinisher(type)||departments[type]
     const cell=isFinisher(type)
     const span=cell?(w+d)*dx:machine?120:70
-    const height=cell||panel?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
+    const height=cell||panel||type==='crane'?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
     const name=cell?lineToolName(type,l?.product??(activeFinisher(s)===o?s.product:o.tooling)):buildables[type][0]
     const hit=hitBox('obj:'+i,u,v,-.3,span,height,name,
-      l?l.state:o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
+      l?l.state:type==='crane'?craneStatus(s,o):o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
     if(type==='bench') benchMarker(s,o,hit)
     if(machine) machineGauges(s,o,u,v,cell?planHeight(o)+.66:type==='press'?2.95:2.24,hit)
 }
@@ -698,20 +711,21 @@ function warningStripes(x,y,count) {
   }
 }
 
-function gantryFrame(era,color) {
+function gantryFrame(era,color,layer) {
   const enclosed=era>=2
   for(const x of [.14,1.86]) {
+    if(x<1?layer==='front':layer==='rear') continue
     const frame=era===0?darkSteel:color
     pipe([...iso(x,.11,.17),...iso(x,.88,.17)],3.3)
     for(const y of [.12,.86]) {
       face(x,.49,0,-1,()=>{
         const a=(.49-y)*unit
         const b=enclosed?a*.38:a*.07
-        const brace=[a,-8,b,-94]
+        const brace=[a,-8,b,-150]
         line(brace,ink,8)
         line(brace,frame[1],5.5)
-        line([a-1,-9,b-1,-91],frame[0],1.3)
-        if(era===0) for(let j=1;j<7;j++) dot(a+(b-a)*j/7,-8-j*12,1.1,steel[0],ink,.6)
+        line([a-1,-9,b-1,-147],frame[0],1.3)
+        if(era===0) for(let j=1;j<12;j++) dot(a+(b-a)*j/12,-8-j*11.8,1.1,steel[0],ink,.6)
         rect(a-5,-11,10,6,frame[2],ink,1,1)
         dot(a,-5,4.7,darkSteel[2],ink,1)
         dot(a,-5,2.4,steel[1],ink,1)
@@ -719,22 +733,23 @@ function gantryFrame(era,color) {
     }
     const r=enclosed?8:4
     face(x,.49,0,-1,()=>{
-      const cross=[-17,-14,14,-39,-r-3,-63,r,-84]
+      const cross=[-17,-14,16,-39,-13,-64,10,-89,-r-3,-114,r,-140]
       line(cross,ink,4)
       line(cross,frame[0],1.8)
-      for(let j=0;j<3;j++) {
-        const d=17-j*(enclosed?2.8:4.7)
+      for(let j=0;j<5;j++) {
+        const d=17-j*(enclosed?1.8:2.9)
         const h=-14-j*25
         line([-d,h,d,h],ink,4)
         line([-d,h,d,h],frame[1],2)
         for(const u of [-d,d]) dot(u,h,2.1,steel[1],ink,.85)
       }
-      poly([-r-2,-83,-r-5,-101,r+5,-101,r+2,-83],frame[1],ink,1.2)
-      warningStripes(-7,-99,2)
-      for(const u of [-4,4]) dot(u,-87,1.4,steel[0],ink,.85)
+      poly([-r-2,-139,-r-5,-157,r+5,-157,r+2,-139],frame[1],ink,1.2)
+      warningStripes(-7,-155,2)
+      for(const u of [-4,4]) dot(u,-143,1.4,steel[0],ink,.85)
     })
   }
-  face(.02,.51,2.11,1,()=>{
+  if(layer==='rear') return
+  face(.02,.51,3.28,1,()=>{
     if(enclosed) {
       rect(0,-2,94,15,gradient(0,-2,0,13,color[0],color[1],color[2]),ink,1.4,2)
       line([4,1,87,1],color[0],1.1)
@@ -752,7 +767,7 @@ function gantryFrame(era,color) {
       line([1,y-1,92,y-1],color[0],1)
     }
   })
-  if(era===0) pipe([...iso(.13,.5,2.13),...iso(.13,.5,2.26),...iso(1.86,.5,2.26),...iso(1.86,.5,2.13)],1.2)
+  if(era===0) pipe([...iso(.13,.5,3.3),...iso(.13,.5,3.43),...iso(1.86,.5,3.43),...iso(1.86,.5,3.3)],1.2)
   if(era>=2) {
     face(1.88,.75,.98,-1,()=>{
       rect(-4,-9,10,20,darkSteel[2],ink,1,2)
@@ -761,15 +776,22 @@ function gantryFrame(era,color) {
   }
 }
 
-function portalCrane(s,era) {
+function drawGantry(s,o,layer) {
+  at(o.x,o.y,0,()=>{
+    if(o.rot) ctx.scale(-1,1)
+    portalCrane(s,machineEra(o),o,layer)
+  })
+}
+function portalCrane(s,era,o,layer) {
   const color=[gold,brick,gold,enamelMint][era]
-  cached('gantry'+era,-45,-113,136,188,()=>gantryFrame(era,color))
+  cached('gantry'+era+layer,-45,-169,136,244,()=>gantryFrame(era,color,layer))
+  if(layer==='rear') return
 
   // Run the trolley back along its rail with the actual forklift, lowering only near either end.
-  const p=s.lift.progress
+  const p=!s.objects.includes(o)||servesProcess(s,o)?s.lift.progress:0
   const x=.35+.65*(1-Math.cos(p*Math.PI*2))
-  at(x,.56,1.96,()=>{
-    const h=21+27*Math.cos(2*Math.PI*p)**2
+  at(x,.56,3.13,()=>{
+    const h=11+10*Math.cos(2*Math.PI*p)**2
     for(const u of [-5,5]) {
       line([u,0,u,h],ink,era<2?1.8:2.5)
       if(era<2) for(let y=7;y<h-2;y+=5) oval(u,y,1.65,3,null,ink,1.2)
@@ -838,7 +860,6 @@ function departmentSprite(s,o) {
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
     if(type==='conveyor') return rollerBelt(s,o,era)
-    if(type==='crane') return portalCrane(s,era)
     if(type==='fan') return ventilator(o.buildUntil>s.time?0:motionTime(s),era)
     cached('workshop-'+type+era,-48,-105,142,188,()=>{
       if(type==='duct') ductSegment()

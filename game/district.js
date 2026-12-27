@@ -980,6 +980,7 @@ function departmentSheet(s,o,d) {
 }
 
 function equipmentDetails(s,o) {
+  if(o.type==='crane') return row('Laderampe',craneStatus(s,o))+paragraph(devices.crane[3])
   if(o.type==='transformer') return paragraph(devices.transformer[3])+paragraph(serviceSummary(s,'power'))
   if(o.type==='buffer') return bufferChoices(s,o)
   if(['fan','duct','stack'].includes(o.type)) {

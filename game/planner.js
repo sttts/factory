@@ -219,22 +219,27 @@ function canRotate() {
   if(floorPlan?.confirmExit||floorPlan?.visit) return false
   const o=floorPlan?.target||floorPlan?.selection
   if(o) {
-    if(!movable(o)||o.fixed&&!building||o.type==='path'||o.type==='duct') return false
+    if(!movable(o)||o.fixed&&!building||o.type==='path'||o.type==='duct'||o.type==='crane') return false
     return o.fixture===undefined||['bench','receiving','boiler'].includes(o.type)
   }
   if(!building) return false
   if(project) return project.positions.length<projectPins()&&!['fan','stack'].includes(building)
-  return !['plot','door','tree'].includes(building)
+  return !['plot','door','tree','crane'].includes(building)
 }
 function selectMove(target) {
   if(!movable(target)) {placementError='Maschine wählen';return}
   floorPlan.target=target
-  worksite().rot=target.rot||0
+  worksite().rot=target.type==='crane'?0:target.rot||0
   pointer.x=pointer.y=-1
   building='relocate'
   floorPlan.mode='select'
 }
 function moveProposal([x,y],target=floorPlan.target,rot=worksite().rot) {
+  if(target.type==='crane') {
+    const [anchor]=craneAnchor(worksite(),[x,y])
+    const o=shiftPart(target,anchor,y,0)
+    return {cells:[o],issue:buildingIssue(worksite(),o,target)}
+  }
   const o=target.fixed?footprint('wall',x,y,rot):shiftPart(target,x,y,rot)
   return {cells:[o],issue:!owned(worksite(),x,y)?'Grundstück kaufen':''}
 }
@@ -262,6 +267,10 @@ function releaseHandle(e) {
   // A deliberate turn can end on the starting tile. A drop over the toolbar cancels it.
   const next=preview.cells[0]
   if(!changedPlace(handle,next)) return
+  if(handle.type==='crane'&&preview.issue) {
+    placementError=preview.issue
+    return updateUI(true)
+  }
   if(document.elementFromPoint(e.clientX,e.clientY)===world) queueMove(handle,next)
 }
 
@@ -307,7 +316,8 @@ function placeInDraft(edit,x,y) {
 function planPlacement(plan) {
   const [x,y]=tileUnderPointer()
   const {target}=floorPlan
-  if(target) return queueMove(target,{x,y,rot:worksite().rot})
+  if((target?.type||building)==='crane'&&plan.issue) return placementError=plan.issue
+  if(target) return queueMove(target,target.type==='crane'?plan.cells[0]:{x,y,rot:worksite().rot})
   if(building==='plot') return queueChange({kind:'plot',i:plotAt(x,y)},{placement:true})
   if(building==='door') return placeInDraft({kind:'door',y:x===wallX?y:-1},x,y)
   if(!plan.cells.length) {placementError=plan.issue;return}
@@ -574,7 +584,8 @@ function planContents() {
   if(floorPlan.confirmExit) return '<strong>'+tr('Entwurf verwerfen?')+'</strong><div class="plan-buttons">'+
     planControl('resume','Weiterplanen')+planControl('discard','Verwerfen')+'</div>'
   const {result:q,mode,history,compare,folded,target,selection:o}=floorPlan
-  const tip=placementError||(target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
+  const crane=building==='crane'||target?.type==='crane'
+  const tip=placementError||(crane?craneHint(worksite()):target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const repeat=repeatsPlacement()

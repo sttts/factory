@@ -351,6 +351,7 @@ function reviewRemodel(plan) {
     if(o.type==='fan'&&!intakeSource(d,o)&&(!original||intakeSource(s,original))) return fail('Keine Maschine in Reichweite.',o)
     if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
     if(o.type==='dock'&&!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
+    if(o.type==='crane'&&original&&craneDock(s,original)&&!craneDock(d,o)) return fail('Erst den Portalkran versetzen oder verkaufen.',o)
   }
   if(d.ventTargets) {
     const leaks=draftExhaust(d).leaks

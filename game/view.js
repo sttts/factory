@@ -786,10 +786,17 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     if(o.raised||yardSurfaces.includes(o.type)) continue
     const x=pose.x+o.w/2,y=pose.y+o.d/2
     if(!inDistrictView(x,y,232)) continue
-    enqueue(depthAt(x,y),()=>{
+
+    // Draw the truck between the two uprights while it is under the beam.
+    const split=o.type==='crane'&&!(o.buildUntil>s.time)&&!!craneDock(s,o)
+    if(split) enqueue(depthAt(x-.86,y),()=>{
+      shade(pose.x,pose.y,o.w,o.d)
+      drawGantry(s,pose,'rear')
+    })
+    enqueue(depthAt(x+(split?.86:0),y),()=>{
       ctx.save()
       if(o.type!=='tree'&&obscuresFocus(x,y,dx*(o.w+o.d)/2,planHeight(o)*unit)) ctx.globalAlpha*=.3
-      equipment(s,i,pose)
+      equipment(s,i,pose,split)
       ctx.restore()
     })
   }

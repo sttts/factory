@@ -116,7 +116,14 @@ function processOutput(s,id,type,enabled) {
   const objects=type?s.objects.filter(o=>o.type!==type):s.objects
   if(enabled) {
     upgrade.push(id)
-    if(type) objects.push({...mainTables(s)[0],type,y:type==='crane'?11:mainTables(s)[0].y})
+    if(type==='crane') {
+      const dock=activeDock(s,'Versand')
+      if(dock) {
+        const crane=craneSite(dock)
+        const site={...s,objects,money:Infinity,network:{...s.network,upgrades:upgrade}}
+        if(!buildingIssue(site,crane)) objects.push(crane)
+      }
+    } else if(type) objects.push({...mainTables(s)[0],type})
   }
   const plan={...s,network:{...s.network,upgrades:upgrade},objects,packSpeed:1,liftSpeed:1,travel:1,output:1}
   const current={...s,packSpeed:1,liftSpeed:1,travel:1,output:1}

@@ -48,7 +48,7 @@ function liftBlock(o,x,y) {
 // Keep the two handovers and the current vehicle clear. Allow layout changes
 // between them, including building a new barrier while the driver is en route.
 function blocksLift(s,o,x,y,includeVehicle=true) {
-  if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)) return false
+  if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)||o.type==='crane'&&craneDock(s,o)) return false
   const b=liftBlock(o,x,y)
   const stop=x=>liftOverlap({x,y:liftLane,angle:0,loaded:true},b,.025)
   return roadOverlap(palletStand,b)||stop(liftHome)||stop(liftBay)||stop(liftRamp(s))||
@@ -321,7 +321,12 @@ function liftTraffic(s,pose,ahead) {
 
 function advanceLift(s,seconds) {
   const lift=s.lift,yard=liftYard(s)
-  lift.targetDock??=shippingDock(s)||0
+
+  // An inbound truck may have taken the shared dock since the last speed update.
+  if(lift.targetDock===undefined) {
+    lift.targetDock=shippingDock(s)||0
+    s.liftSpeed=liftTripSpeed(s)
+  }
 
   // Preserve the position of older saves made while the driver was on the aisle.
   if(!lift.handling) {

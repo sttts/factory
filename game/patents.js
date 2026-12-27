@@ -115,7 +115,6 @@ function applyPatentSpeeds(s) {
   if(!s.patents) return
   s.output*=patentSpeed(s,'press','press')
   s.packSpeed*=patentSpeed(s,'pack','bench')
-  s.liftSpeed*=patentSpeed(s,'lift')
   s.travel*=patentSpeed(s,'travel')
 }
 

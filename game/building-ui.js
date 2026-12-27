@@ -37,7 +37,7 @@ function paintBuildSample(s,o) {
 }
 
 // Reserve headroom for tall tooling while keeping the foot of a short bench in frame.
-const sampleHeights={press:126,stack:132,tree:148,crane:116,store:108,spares:108,seat:56,gen:77,
+const sampleHeights={press:126,stack:132,tree:148,crane:166,store:108,spares:108,seat:56,gen:77,
   path:10,hall:10,road:10,duct:44,conveyor:42,bench:64}
 function drawBuildSamples(root,s) {
   const previous=ctx
@@ -58,6 +58,9 @@ function drawBuildSamples(root,s) {
 }
 
 let placementError=''
+function craneHint(s) {
+  return s.objects.some(o=>dockReady(s,o))?'Über die Zufahrt direkt vor der Laderampe setzen.':'Erst eine Laderampe mit Zufahrt bauen.'
+}
 function buildInstructions() {
   const bar=$('#buildInstructions')
   $('#project').hidden=!building||!project||!!floorPlan?.confirmExit
@@ -65,7 +68,7 @@ function buildInstructions() {
   bar.hidden=!building||building==='plot'||building==='relocate'||!!project||!!floorPlan?.confirmExit
   if(bar.hidden) return
   const [name,price]=buildables[building]
-  const instruction=placementError||(building==='door'?'Freien Durchgang anklicken':
+  const instruction=placementError||(building==='crane'?craneHint(worksite()):building==='door'?'Freien Durchgang anklicken':
     strokes.includes(building)?'Feld anklicken oder über die Karte ziehen':'Grünes Feld wählen')
   bar.classList.toggle('issue',!!placementError)
   const details=[tr(name),sizeLabel(building,worksite().rot),tr(mark(price)),tr(instruction)]
@@ -147,7 +150,7 @@ function drawOpenTiles(s,type) {
 
 function drawBuildSites(s) {
   if(project) return projectSites(s)
-  if(!building||building==='plot'||building==='door'||strokes.includes(building)) return
+  if(!building||building==='plot'||building==='door'||building==='crane'||strokes.includes(building)) return
   if(building==='buffer') return drawRackSites(s,rackTarget)
   const tiles=drawOpenTiles(s,building)
   if(rescueGear.includes(building)&&pointer.x>=0) {

@@ -58,7 +58,7 @@ function researchStatus(s,tech) {
   return techIssue(s,tech)||'Bereit'
 }
 
-function upgradeRow(s,option) {
+function upgradeRow(s,option,owner) {
   const device=typeof option==='string'?option:null
   const tech=device?buildTech(device)??0:option
   const product=device?null:techProduct(tech)
@@ -71,9 +71,10 @@ function upgradeRow(s,option) {
     effect=hasTech(s,tech)?'✓ Serienreif':saving?'Maschinenbonus · '+mark(saving):'Neues Produkt'
   }
   if(device==='conveyor'||device==='control'||tech===16||tech===jitTech) effect='Hauptlinie · '+effect
+  else if(device==='crane') effect='Laderampe · '+effect
   else if(product===null||device) effect='Werkweit · '+effect
   const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
-  const action=upgradeAction(s,device,tech,name)
+  const action=upgradeAction(s,device,tech,name,owner)
   const missing=requirements(tech).filter(id=>!hasTech(s,id))
   const terms=[]
   if(missing.length) terms.push('Braucht '+missing.map(id=>techniques[id][0]).join(' und '))
@@ -86,13 +87,18 @@ function upgradeRow(s,option) {
     terms.map(text=>'<small>'+text+'</small>').join('')+'</div><div>'+action+'</div></div>'
 }
 
-function upgradeAction(s,device,tech,name) {
+function upgradeAction(s,device,tech,name,owner) {
   if(!hasTech(s,tech)) {
     const label=techniques[tech][0]===name?'Zum Labor':techniques[tech][0]
     return button('<b>'+label+'</b><small>'+researchStatus(s,tech)+'</small>','upgradePath:'+tech)
   }
-  if(device&&!deviceActive(s,device)) {
-    const pending=s.objects.find(o=>o.type===device&&o.buildUntil>s.time&&servesProcess(s,o))
+  const atDock=device==='crane'&&owner?.type==='dock'
+  if(atDock) {
+    const crane=dockCrane(s,owner)
+    if(crane) return '<small>'+(crane.buildUntil>s.time?workDetails(s,crane):craneStatus(s,crane))+'</small>'
+  }
+  if(device&&(atDock||!deviceActive(s,device))) {
+    const pending=!atDock&&s.objects.find(o=>o.type===device&&o.buildUntil>s.time&&servesProcess(s,o))
     const price=buildables[device][1]
     return pending?'<small>'+workDetails(s,pending)+'</small>':
       button('<b>Platzieren</b><small>'+mark(price)+'</small>','construct:'+device,s.money<price)
@@ -130,7 +136,7 @@ function machineUpgrades(s,o) {
   const links=uses?.map(id=>button(products[id].name,(s.skills.includes(id)?'catalog:'+id:'readTech:'+productTech(id))))
   return '<section class="upgrades"><h4>Werk und Produkte</h4>'+
     (links?.length?panelFold('compatible','Verwendet für · '+links.length,group(...links)):'')+
-    options.map(option=>upgradeRow(s,option)).join('')+machinePatents(s,o.type||'press')+'</section>'
+    options.map(option=>upgradeRow(s,option,o)).join('')+machinePatents(s,o.type||'press')+'</section>'
 }
 
 // The path only selects a project. The pinned project sheet owns the sole purchase button.

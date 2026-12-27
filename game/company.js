@@ -635,7 +635,7 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
   if(isFinisher(o.type)&&!canCommission(s,o.type)) return 'Forschung fehlt'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
-  if(o.type==='crane'&&!servesProcess(s,o)) return 'Am Staplerweg in Reihe 11 oder 12'
+  if(o.type==='crane'&&!craneDock(s,o)) return 'Über die Zufahrt direkt vor der Laderampe setzen.'
   if(o.type==='conveyor'&&!servesProcess(s,o)) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
   if(!ignore&&['press','bench'].includes(o.type)) {
@@ -650,7 +650,11 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     if(onMap(parking,x,y)) return 'Parkplatz der Direktion'
     const indoor=originalHall(s,x,y)
     const occupants=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
-    const resident=replacingPanel?occupants.filter(it=>!isWallPanel(it.type)):occupants
+
+    // The gantry straddles the first road tile. Check both orders, including a combined draft.
+    const resident=occupants.filter(it=>!(replacingPanel&&isWallPanel(it.type))&&
+      !(o.type==='crane'&&it.type==='road'&&x===o.x)&&
+      !(o.type==='road'&&it.type==='crane'&&x===it.x&&y===it.y&&craneDock(s,it)))
     if(x===tributeSquare.x&&y===tributeSquare.y&&!resident.length&&visibleTribute(s)) return 'Ehrenplatz am Werkstor'
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
@@ -709,6 +713,10 @@ function valueOf(s,o) {
 }
 function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return
+  if(o.type==='dock'&&dockCrane(s,o)||o.type==='road'&&s.objects.some(c=>
+    c.type==='crane'&&c.x===o.x&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
+    return announce(s,'Erst den Portalkran versetzen oder verkaufen.')
+  }
   if(o.type==='buffer'&&rackLoad(s,o)) return announce(s,'Erst das Zwischenlager leeren.')
   if(o.type==='hall'&&s.objects.some(it=>it!==o&&onMap(it,o.x,o.y))) return announce(s,'Erst die Einrichtung verkaufen.')
   if(o.type==='store'&&storage(s).free<120) return announce(s,'Zuerst das Lager leeren.')
@@ -1003,6 +1011,18 @@ function dockReady(s,o) {
 }
 function activeDock(s,mode) {
   return s.objects.find(o=>o.type==='dock'&&(o.mode===mode||o.mode==='Beides')&&dockReady(s,o))
+}
+
+// The two posts span the dock entrance. Old, freestanding cranes can still be moved.
+function craneDock(s,crane) {
+  if(crane.rot||crane.y!==11) return
+  return s.objects.find(o=>o.type==='dock'&&o.x===crane.x&&o.y+1===crane.y&&dockReady(s,o))
+}
+function dockCrane(s,dock) {
+  return s.objects.find(o=>o.type==='crane'&&craneDock(s,o)===dock)
+}
+function craneSite(dock) {
+  return footprint('crane',dock.x,dock.y+1,0)
 }
 
 // Milestones make the front page once, then normal production continues.
