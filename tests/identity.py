@@ -29,16 +29,27 @@ def check_save_files(browser, touch=False):
             rect.left>=row.left && rect.right<=row.right && (!index||rect.left>=controls[index-1].right-.5))
     }""")
     previous_id, previous = page.evaluate('[gameId,readSlot("resume")]')
-    press(page.locator('#saveGame'), touch=touch)
     dialog = page.locator('#saveDialog[open]')
-    assert dialog.locator('#saveCompany').inner_text() == 'Beispielwerke'
-    assert not dialog.locator('#anonymizeGame').is_checked()
+    save_button = page.locator('#saveGame')
+
+    def open_save(anonymous=False):
+        press(save_button, touch=touch)
+        assert dialog.locator('#saveCompany').inner_text() == 'Beispielwerke'
+        assert not dialog.locator('#anonymizeGame').is_checked()
+        if anonymous:
+            press(dialog.locator('#anonymizeGameLabel'), touch=touch)
+
+    def save_closed():
+        dialog.wait_for(state='hidden')
+        assert page.locator('#games').is_visible()
+        page.wait_for_function("document.activeElement===document.querySelector('#saveGame')")
+
     files = []
     for anonymous in (False, True):
-        if anonymous:
-            press(page.locator('#anonymizeGameLabel'), touch=touch)
+        open_save(anonymous)
         with page.expect_download() as downloaded:
             press(dialog.locator('#downloadGame'), touch=touch)
+        save_closed()
         name = 'factory-anonymized.json' if anonymous else 'factory-save.json'
         assert downloaded.value.suggested_filename == name
         data = Path(downloaded.value.path()).read_bytes()
@@ -52,10 +63,25 @@ def check_save_files(browser, touch=False):
             assert identity == {'directorName': 'Erika Muster', 'companyName': 'Beispielwerke'}
     page.evaluate("""Object.defineProperties(navigator,{
         canShare:{configurable:true,value:({files:[file]})=>file.type==='text/plain'},
-        share:{configurable:true,value:async({files:[file]})=>{window.sharedSave=[file.name,await file.text()]}}
+        share:{configurable:true,value:async({files:[file]})=>{
+            window.shareAttempts=(window.shareAttempts||0)+1
+            if(window.shareError) throw new DOMException('Share failed',window.shareError)
+            window.sharedSave=[file.name,await file.text()]
+        }}
     })""")
+    open_save(anonymous=True)
+    page.evaluate("window.shareError='AbortError'")
+    press(dialog.locator('#sendGame'), touch=touch)
+    page.wait_for_function('window.shareAttempts===1')
+    assert dialog.is_visible() and not dialog.locator('#saveStatus').inner_text()
+    page.evaluate("window.shareError='NotAllowedError'")
+    press(dialog.locator('#sendGame'), touch=touch)
+    dialog.locator('#saveStatus').wait_for()
+    assert dialog.is_visible() and dialog.locator('#anonymizeGame').is_checked()
+    page.evaluate('window.shareError=null')
     press(dialog.locator('#sendGame'), touch=touch)
     page.wait_for_function('window.sharedSave')
+    save_closed()
     shared_name, shared_contents = page.evaluate('window.sharedSave')
     assert shared_name == 'factory-anonymized.txt'
     assert shared_contents.encode() == files[1]['buffer']
@@ -63,13 +89,12 @@ def check_save_files(browser, touch=False):
         canShare:{configurable:true,value:()=>false},
         clipboard:{value:{writeText:async text=>{window.copiedSave=text}}}
     })""")
+    open_save(anonymous=True)
     press(dialog.locator('#sendGame'), touch=touch)
     page.wait_for_function('window.copiedSave')
     assert page.evaluate('window.copiedSave') == shared_contents
-    assert 'Spielstand kopiert' in dialog.locator('#saveStatus').inner_text()
-    press(dialog.locator('#closeSave'), touch=touch)
-    assert page.locator('#games').is_visible() and page.locator('#saveDialog').is_hidden()
-    page.wait_for_function("document.activeElement===document.querySelector('#saveGame')")
+    save_closed()
+    assert 'Spielstand kopiert' in save_button.get_attribute('aria-description')
     assert page.evaluate('readSlot("resume")') == previous
 
     def open_file(file):

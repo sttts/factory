@@ -269,9 +269,11 @@ games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTar
 })
 
 let shareRequest=0
-games.querySelector('#saveGame').onclick=()=>{
+const saveGameButton=games.querySelector('#saveGame')
+saveGameButton.onclick=()=>{
   if(!gameId) return
   shareRequest++
+  saveGameButton.removeAttribute('aria-description')
   $('#anonymizeGame').checked=false
   $('#saveStatus').textContent=''
   translateTree(saveDialog,true)
@@ -279,7 +281,7 @@ games.querySelector('#saveGame').onclick=()=>{
   saveDialog.showModal()
 }
 saveDialog.onclose=()=>{
-  if(games.open) $('#saveGame').focus({preventScroll:true})
+  if(games.open) saveGameButton.focus({preventScroll:true})
 }
 
 function exportSave() {
@@ -298,12 +300,14 @@ saveDialog.querySelector('#downloadGame').onclick=()=>{
   link.click()
   link.remove()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  saveDialog.close()
 }
 
 saveDialog.querySelector('#sendGame').onclick=async()=>{
   const request=++shareRequest,status=saveDialog.querySelector('#saveStatus')
+  const current=()=>saveDialog.open&&request===shareRequest
   const show=message=>{
-    if(saveDialog.open&&request===shareRequest) status.textContent=tr(message)
+    if(current()) status.textContent=tr(message)
   }
   show('')
   try {
@@ -314,10 +318,10 @@ saveDialog.querySelector('#sendGame').onclick=async()=>{
     const text=new File([file],file.name.replace(/\.json$/,'.txt'),{type:'text/plain'})
     const shared=navigator.share&&[file,text].find(item=>navigator.canShare?.({files:[item]}))
     if(shared) await navigator.share({files:[shared]})
-    else {
-      await navigator.clipboard.writeText(contents)
-      show('Spielstand kopiert. Du kannst ihn in deine Nachricht einfügen.')
-    }
+    else await navigator.clipboard.writeText(contents)
+    if(!current()) return
+    if(!shared) saveGameButton.setAttribute('aria-description',tr('Spielstand kopiert. Du kannst ihn in deine Nachricht einfügen.'))
+    saveDialog.close()
   } catch(error) {
     if(error.name!=='AbortError') show('Senden fehlgeschlagen. Du kannst den Spielstand herunterladen.')
   }
