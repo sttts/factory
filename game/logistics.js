@@ -37,6 +37,7 @@ function handlingSteps(order,done) {
 function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
 function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
 const truckTurnaround=5
+const shippingCurve=1.9
 function boxedGoods(o) {
   const route=o&&!o.internal&&productionRecipe(o.product)
   return route?.delivery==='truck'&&route.family!=='vehicle'
@@ -196,7 +197,7 @@ function receivingPosition(s) {
 function shippingPosition(s) {
   const departure=truckAge(s)
   const [x,y]=shippingBay(s)
-  return {x,y:y+(departure<5?Math.min(departure,5-departure)**2*1.9:0),departure}
+  return {x,y:y+(departure<truckTurnaround?Math.min(departure,truckTurnaround-departure)**2*shippingCurve:0),departure}
 }
 function pickupPosition(s,dt=0) {
   const pickup=sidePickup(s)

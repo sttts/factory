@@ -454,6 +454,7 @@ function deliveryTruck(x,y,period) {
 
 // Unload by hoist. The suspended load arrives at the stockpile when its stock entry is booked.
 function receiving(s,enqueue,depthAt) {
+  if(roadVehicleAside(s,'receipt')) return
   const pose=receivingPosition(s)
   if(!pose) return
   const order=s.purchase

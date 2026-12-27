@@ -121,7 +121,7 @@ function yardSounds(s,previous,frame) {
 
   // Parked fleet vehicles idle, but the permanent display truck at the dispatch bay has its engine off.
   const inbound=receivingPosition(s)
-  if(inbound) {
+  if(inbound&&!roadVehicleAside(s,'receipt')) {
     frame.left=inbound.left
     const parked=inbound.left<=1.6&&s.purchase
     const bay=[inbound.x,inbound.y,1]
@@ -150,7 +150,7 @@ function yardSounds(s,previous,frame) {
     }
   }
   const outbound=shippingPosition(s)
-  if(outbound.departure<5) {
+  if(outbound.departure<5&&!roadVehicleAside(s,'shipment')) {
     frame.shippingY=outbound.y
     const bay=[outbound.x,outbound.y,1]
     const car=outbound.departure<2.5&&[12,53].includes(s.shipment?.id)
@@ -158,7 +158,7 @@ function yardSounds(s,previous,frame) {
     reverseAlarm('outbound',bay,previous?.shippingY-outbound.y,.89)
   }
   const pickup=pickupPosition(s)
-  if(pickup) {
+  if(pickup&&!sidePickup(s).roadRecovery) {
     frame.pickupX=pickup.x
     const bay=[pickup.x,pickup.y,1]
     sustain('pickup','diesel',bay,.14,pickup.x>sideGate[0]?1.1:.85)
@@ -192,8 +192,8 @@ function streetSounds(s,previous,frame) {
     const pos=streetBody(car,year(s)>=1980)
     if(inDistrictView(pos.x,pos.y,240)) engineSound(car,pos,false,elapsed)
   }
-  for(const t of s.network.trips) if(!t.queued) engineSound(t,tripPose(t),!!t.type,elapsed)
-  if(s.visit) {
+  for(const t of s.network.trips) if(!t.queued&&!t.roadRecovery) engineSound(t,tripPose(t),!!t.type,elapsed)
+  if(s.visit&&!s.visit.roadRecovery) {
     const visit=visitWhere(s)
     frame.visitElapsed=s.visit.elapsed
     if(visit.stage==='road') engineSound(s.visit,visit.car,false,elapsed)
@@ -201,7 +201,7 @@ function streetSounds(s,previous,frame) {
   }
 
   // The crew turns off the two-tone horn as soon as the engine reaches the fire.
-  if(s.rescue||s.incident?.kind==='Feuer'&&!s.incident.brigade) {
+  if(s.rescue?!roadVehicleAside(s,'rescue'):s.incident?.kind==='Feuer'&&!s.incident.brigade&&!roadVehicleAside(s,'fire')) {
     const age=s.rescue?gateTime(s,'rescue',s.rescue.start):fireAge(s)
     const {x,y}=s.rescue?ambulanceBody(age):fireBody(age)
     const moving=age<5||s.rescue&&age>14

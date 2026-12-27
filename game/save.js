@@ -802,7 +802,8 @@ function validateDistrict(s,fail) {
     const waiting=roadWaitActors(s)
     if(waiting.filter(actor=>actor.roadEscape===true).length>1||waiting.some(actor=>
       actor.roadWait!==undefined&&(!Number.isFinite(actor.roadWait)||actor.roadWait<0||actor.roadWait>roadEscapeDelay)||
-      actor.roadEscape!==undefined&&(actor.roadEscape!==true||!(actor.roadWait>=roadEscapeDelay-1e-8)))) fail()
+      actor.roadEscape!==undefined&&(actor.roadEscape!==true||!(actor.roadWait>=roadEscapeDelay-1e-8))||
+      actor.roadRecovery!==undefined&&(actor.roadRecovery!==true||!(actor.roadWait>=roadEscapeDelay-1e-8)))) fail()
     if(road.walkers!==undefined) {
       if(!Array.isArray(road.walkers)||road.walkers.length>walkerLimit) fail()
       for(const w of road.walkers) {
@@ -821,6 +822,12 @@ function validateDistrict(s,fail) {
     }
     const dock=road.shipment?.dock
     if(dock!==undefined&&(!natural(dock)||dock<6||dock>13)) fail()
+    const retreat=road.shipment?.retreat
+    if(retreat!==undefined&&!['back','hold','return','skipped'].includes(retreat)) fail()
+    const retreatUntil=road.shipment?.retreatUntil
+    if(retreat&&retreat!=='skipped') {
+      if(!Number.isFinite(retreatUntil)||retreatUntil>s.time+shippingRetreatLimit/secondsPerDay+1e-8) fail()
+    } else if(retreatUntil!==undefined) fail()
     for(const key of ['receipt','shipment','fire']) {
       const hold=road[key]
       if(hold!==undefined&&(!hold||!Number.isFinite(hold.event)||!Number.isFinite(hold.delay)||hold.delay<0)) fail()

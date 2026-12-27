@@ -631,8 +631,9 @@ function tripPose(t) {
 
 function drive(s,t,dt,road) {
   if(t.queued) {
-    if(!fleetSpace(s,t)) return
+    if(!fleetSpace(s,t)&&(!road||fleetSpace(s,t,true)||!waitOnRoad(s,t,dt))) return
     delete t.queued
+    if(!t.roadRecovery) clearRoadWait(s,t)
     if(road) return
   }
   if(t.wait>0) {

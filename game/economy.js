@@ -467,6 +467,11 @@ function handleMarket(s) {
   if (s.purchase&&s.time>=s.purchase.arrives&&receiveBlanks(s,s.purchase)) {
     const p=s.purchase
     s.lastReceipt=s.time
+    if(p.roadRecovery) {
+      // The truck can unload off the road and stays aside until its departure has cleared.
+      waitToRejoinRoad(s,p)
+      s.network.traffic.receipt={event:s.time,delay:0,roadWait:roadEscapeDelay,roadRecovery:true}
+    }
     if(p.qty) s.reorderProduct=p.product
     s.unloadAt=p.dock
     s.purchase=null

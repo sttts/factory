@@ -19,7 +19,8 @@ const roadEscapeOwners=new WeakMap()
 function roadWaitActors(s) {
   const {traffic,trips,meeting}=s.network
   const gates=['receipt','shipment','fire','rescue'].map(key=>traffic[key])
-  return [...traffic.cars,...trips,meeting,s.visit,s.purchase,...gates].filter(Boolean)
+  const pickup=Array.isArray(s.freight)?sidePickup(s):null
+  return [...traffic.cars,...trips,meeting,s.visit,s.purchase,pickup,...gates].filter(Boolean)
 }
 
 function roadEscapeOwner(s) {
@@ -34,18 +35,28 @@ function clearRoadWait(s,actor) {
     roadEscapeOwners.set(s.network.traffic,undefined)
     delete actor.roadEscape
   }
+  if(actor.roadRecovery) delete actor.roadRecovery
   if(actor.roadWait!==undefined) delete actor.roadWait
 }
 
-// Only an eligible wait counts, and the same vehicle owns the escape until it can move normally.
+// Take at most one moving vehicle aside. Its route and cargo still advance to the normal endpoint.
 function waitOnRoad(s,actor,dt,ready=true) {
   actor.roadWait=Math.min(roadEscapeDelay,(actor.roadWait||0)+dt)
   if(!ready||actor.roadWait<roadEscapeDelay-1e-8) return false
   const owner=roadEscapeOwner(s)
-  if(owner&&owner!==actor) return false
+  if(owner) return owner===actor
   actor.roadEscape=true
+  actor.roadRecovery=true
   roadEscapeOwners.set(s.network.traffic,actor)
   return true
+}
+
+// A vehicle waiting to rejoin stays out of the street, but can no longer hold up another recovery.
+function waitToRejoinRoad(s,actor) {
+  if(actor.roadEscape) {
+    delete actor.roadEscape
+    roadEscapeOwners.set(s.network.traffic,undefined)
+  }
 }
 
 function roadWaitTouching(actor,body,others,gap=0) {
@@ -54,11 +65,13 @@ function roadWaitTouching(actor,body,others,gap=0) {
 }
 
 function roadWaitCleared(s,actor,body,others) {
+  if(actor.roadRecovery) return
   if(!actor.roadEscape||!roadWaitTouching(actor,body,others,roadClearance)) clearRoadWait(s,actor)
 }
 
 // A blockage is distinct from following another driver or waiting on a planned stop.
 function roadQueueBlocker(body,other,vx,vy,escaping) {
+  if(other.shippingSweep) return !roadOverlap(body,other,turnClearance)
   if(other.trip?.wait>0) return true
   const dx=other.x-body.x,dy=other.y-body.y
   return !other.turn&&other.vx===vx&&other.vy===vy&&
@@ -121,6 +134,7 @@ function advanceWalkers(road,bodies,dt) {
   // Only manoeuvring traffic can reach a pavement outside the crossing.
   const drives=bodies.filter(b=>!b.turn&&footways.some(f=>f.vertical?
     Math.abs(b.x-f.fixed)<b.w+.26:Math.abs(b.y-f.fixed)<b.d+.26))
+  const sweep=bodies.find(b=>b.shippingSweep)
   for(let i=0;i<walkers.length;i++) {
     const w=walkers[i],{dir,vertical,start,end,fixed}=walkingLanes[w.lane]
     const leader=tail[w.lane]
@@ -142,6 +156,11 @@ function advanceWalkers(road,bodies,dt) {
         const gap=dir*((vertical?b.y:b.x)-w.p)-(vertical?b.d:b.w)-.32
         if(gap>=-1e-8&&gap<step) step=Math.max(0,gap)
       }
+    }
+    // Let walkers already in the reserved crossing leave before the lorry backs in.
+    if(sweep&&Math.abs((vertical?sweep.x:sweep.y)-fixed)<(vertical?sweep.w:sweep.d)+.16+roadClearance) {
+      const gap=dir*((vertical?sweep.y:sweep.x)-w.p)-(vertical?sweep.d:sweep.w)-.16-roadClearance
+      if(gap>=-1e-8) step=Math.min(step,Math.max(0,gap))
     }
     w.waiting=step<=1e-8
     if(!w.waiting) w.p=step===toKerb?start:w.p+dir*step
@@ -377,10 +396,10 @@ function sameGate(body,other) {
 }
 
 // A loading vehicle occupies its bay before it starts moving. A second departure queues inside the depot.
-function fleetSpace(s,t) {
+function fleetSpace(s,t,ignoreLoading=false) {
   const body=fleetBody(t),turn=cornerSpace(t)
   const blocked=b=>sameGate(body,b)||roadOverlap(body,b,.1)||turn&&roadOverlap(turn,b,.1)
-  return !roadUsers(s).some(b=>b.trip!==t&&blocked(b))
+  return !roadUsers(s).some(b=>b.trip!==t&&(!ignoreLoading||!(b.trip?.wait>0))&&blocked(b))
 }
 
 // Check the footprint on both sides of a turn, including the first leg of the empty return.
@@ -400,6 +419,10 @@ function freeRoute(t,pose,distance,road) {
   const next=fleetBody(proposed)
   for(const other of bodies) {
     if(other.trip===t) continue
+    if(other.shippingSweep) {
+      if(!roadOverlap(body,other)&&(roadOverlap(next,other,roadClearance)||corner&&roadOverlap(corner,other,turnClearance))) return 0
+      continue
+    }
     // Let traffic already inside a departure sweep leave before the car pulls out.
     if(other.visitSweep&&roadOverlap(body,other,turnClearance)) continue
     if(sameGate(next,other)) return 0
@@ -417,6 +440,7 @@ function freeRoute(t,pose,distance,road) {
 }
 
 function fleetRoadStep(s,t,pose,distance,dt,road) {
+  if(t.roadRecovery) return distance
   const body=road.bodies.find(b=>b.trip===t)
   const normal=freeRoute(t,pose,distance,road)
   if(normal>0) {
@@ -433,11 +457,12 @@ function fleetRoadStep(s,t,pose,distance,dt,road) {
   const emerging=t.roadEscape&&roadWaitTouching(t,body,road.bodies)
   const bodies=road.bodies.filter(b=>b===body||!emerging&&roadQueueBlocker(body,b,vx,vy,t.roadEscape))
   const clear=freeRoute(t,pose,distance,{...openSignal,bodies})
-  if(!clear) {
+  if(!clear&&(t.roadEscape||bodies.some(b=>b.trip?.wait>0||b.shippingSweep))) {
     if(!emerging) clearRoadWait(s,t)
     return 0
   }
   if(!waitOnRoad(s,t,dt,ready)) return 0
+  if(t.roadRecovery) return distance
   return Math.min(clear,stopDistance(body,vx,vy,road.seconds,[]))
 }
 
@@ -521,18 +546,22 @@ function directorJunctionExit(s,body,length) {
 }
 function roadOccupants(s,skip) {
   const bodies=[]
-  for(const t of s.network.trips) if(!t.queued) bodies.push(fleetBody(t))
+  for(const t of s.network.trips) if(!t.queued&&!t.roadRecovery) bodies.push(fleetBody(t))
   const meeting=s.network.meeting
-  if(meeting&&!meeting.queued) bodies.push(fleetBody(meeting))
+  if(meeting&&!meeting.queued&&!meeting.roadRecovery) bodies.push(fleetBody(meeting))
   const delivery=receivingPosition(s)
-  if(delivery&&skip!=='receipt') bodies.push(deliveryBody(delivery))
-  if(skip!=='shipment') bodies.push(shipmentBody(shippingPosition(s)))
+  if(delivery&&skip!=='receipt'&&!roadVehicleAside(s,'receipt')) bodies.push(deliveryBody(delivery))
+  if(skip!=='shipment'&&!roadVehicleAside(s,'shipment')) bodies.push(shipmentBody(shippingPosition(s)))
   const pickup=pickupPosition(s)
-  if(pickup&&skip!=='pickup') bodies.push(pickupBody(pickup))
-  if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&skip!=='fire') bodies.push(fireBody(fireAge(s)))
-  if(s.rescue&&skip!=='rescue') bodies.push(ambulanceBody(gateTime(s,'rescue',s.rescue.start)))
-  if(s.visit&&typeof visitWhere==='function'&&skip!=='visit') bodies.push(directorBody(s))
+  if(pickup&&skip!=='pickup'&&!sidePickup(s).roadRecovery) bodies.push(pickupBody(pickup))
+  if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&skip!=='fire'&&!roadVehicleAside(s,'fire')) bodies.push(fireBody(fireAge(s)))
+  if(s.rescue&&skip!=='rescue'&&!roadVehicleAside(s,'rescue')) bodies.push(ambulanceBody(gateTime(s,'rescue',s.rescue.start)))
+  if(s.visit&&!s.visit.roadRecovery&&typeof visitWhere==='function'&&skip!=='visit') bodies.push(directorBody(s))
   return bodies
+}
+
+function roadVehicleAside(s,key) {
+  return key==='receipt'&&s.purchase?s.purchase.roadRecovery:s.network.traffic?.[key]?.roadRecovery
 }
 
 // Traffic can delay a manoeuvre without rewriting a completed sale, receipt or incident.
@@ -555,6 +584,60 @@ function roadUsers(s,key,includeCars=true) {
     for(const car of s.network.traffic?.cars||[]) if(nearDriveways(car)) others.push({...streetBody(car,modern),street:true})
   }
   return others
+}
+
+const shippingWaitY=Math.max(...walkingLanes.filter(lane=>!lane.vertical).map(lane=>lane.fixed))+shipmentBody({x:0,y:0}).d+.66
+const shippingRetreatDelay=8
+const shippingRetreatLimit=45
+function shippingSweep(s) {
+  const hold=s.network.traffic?.shipment
+  if(hold?.event!==truckEvent(s)||hold.retreat!=='hold'&&hold.retreat!=='return') return
+  const [x,y]=shippingBay(s)
+  const sweep=shipmentBody({x,y:(y+shippingWaitY)/2})
+  sweep.d+=(shippingWaitY-y)/2
+  return {...sweep,turn:true,shippingSweep:true}
+}
+
+function shippingObstacles(s) {
+  const bodies=roadUsers(s,'shipment').filter(body=>!body.turn)
+  const [dockX]=shippingBay(s)
+  for(const walker of s.network.traffic.walkers||[]) {
+    const [x,y]=footPosition(walker)
+    if(Math.abs(x-dockX)<2) bodies.push({x,y,w:.16,d:.16})
+  }
+  return bodies
+}
+
+function shiftShippingTruck(s,hold,y) {
+  // The return curve is monotone. Keep the existing animation clock and its saved dock as the position.
+  const age=truckTurnaround-Math.sqrt(Math.max(0,(y-shippingBay(s)[1])/shippingCurve))
+  hold.delay=motionSeconds(s.time-hold.event)-age
+}
+
+function retreatShippingTruck(s,hold,dt) {
+  hold.delay+=dt
+  if(s.time>=hold.retreatUntil) {
+    hold.retreat='skipped'
+    delete hold.retreatUntil
+    waitOnRoad(s,hold,roadEscapeDelay)
+    return
+  }
+  const blockers=shippingObstacles(s),current=shippingPosition(s),bay=shippingBay(s)[1]
+  if(hold.retreat==='hold'&&!blockers.some(body=>roadOverlap(body,shippingSweep(s),roadClearance))) hold.retreat='return'
+  const y=hold.retreat==='back'?Math.min(shippingWaitY,current.y+.65*dt):
+    hold.retreat==='return'?Math.max(bay,current.y-dt):current.y
+  const path=shipmentBody({x:current.x,y:(y+current.y)/2})
+  path.d+=Math.abs(y-current.y)/2
+
+  if(y!==current.y&&!blockers.some(body=>roadOverlap(body,path,roadClearance))) {
+    shiftShippingTruck(s,hold,y)
+    clearRoadWait(s,hold)
+    if(y===shippingWaitY) hold.retreat='hold'
+    if(y===bay) {
+      delete hold.retreat
+      delete hold.retreatUntil
+    }
+  }
 }
 function gateBlocked(s,key,next,current,others=roadUsers(s,key),obeySignal=true) {
   const traffic=s.network.traffic
@@ -585,6 +668,12 @@ function gateBlocked(s,key,next,current,others=roadUsers(s,key),obeySignal=true)
 function roadGateBlocked(s,key,next,dt,actor,current,vx=0,vy=0) {
   const traffic=s.network.traffic
   if(!traffic) return false
+  if(actor.roadRecovery) return false
+  const sweep=key!=='shipment'&&current&&shippingSweep(s)
+  if(sweep&&!roadOverlap(current,sweep)&&roadOverlap(next,sweep,roadClearance)) {
+    clearRoadWait(s,actor)
+    return true
+  }
   const others=roadUsers(s,key)
   if(!gateBlocked(s,key,next,current,others)) {
     roadWaitCleared(s,actor,current||next,others)
@@ -599,8 +688,15 @@ function roadGateBlocked(s,key,next,dt,actor,current,vx=0,vy=0) {
     if(!ready&&!gateBlocked(s,key,next,current,others,false)) return true
   }
   const leaders=others.filter(body=>roadQueueBlocker(current||next,body,vx,vy,actor.roadEscape))
-  if(gateBlocked(s,key,next,current,leaders,false)) {
+  if(leaders.some(body=>body.trip?.wait>0||body.shippingSweep)&&gateBlocked(s,key,next,current,leaders,false)) {
     clearRoadWait(s,actor)
+    return true
+  }
+  if(key==='shipment'&&!actor.retreat&&!actor.roadEscape&&truckAge(s)>=truckTurnaround/2&&
+     next.y<shippingWaitY&&(actor.roadWait||0)+dt>=shippingRetreatDelay) {
+    clearRoadWait(s,actor)
+    actor.retreat='back'
+    actor.retreatUntil=s.time+shippingRetreatLimit/secondsPerDay
     return true
   }
   return !waitOnRoad(s,actor,dt,ready)
@@ -631,8 +727,11 @@ function advanceGates(s,dt) {
   if(delivery&&delivery.y>12) {
     const body=deliveryBody(delivery)
     if(s.purchase&&delivery.left<=1.6) {
-      clearRoadWait(s,s.purchase)
-      if(gateBlocked(s,'receipt',body)) s.purchase.arrives+=dt/secondsPerDay
+      if(gateBlocked(s,'receipt',body)) {
+        if(s.purchase.roadRecovery) waitToRejoinRoad(s,s.purchase)
+        else s.purchase.arrives+=dt/secondsPerDay
+      }
+      else clearRoadWait(s,s.purchase)
     } else {
       const actor=s.purchase||holdFor('receipt',s.lastReceipt)
       if(roadGateBlocked(s,'receipt',body,dt,actor,undefined,0,s.purchase?-1:1)) {
@@ -647,11 +746,16 @@ function advanceGates(s,dt) {
   const truck=shippingPosition(s)
   if(truck.departure<5) {
     const hold=holdFor('shipment',event)
-    if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
+    if(hold.retreat&&hold.retreat!=='skipped') retreatShippingTruck(s,hold,dt)
+    else if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
+  } else if(traffic.shipment?.roadRecovery&&gateBlocked(s,'shipment',shipmentBody(truck))) {
+    waitToRejoinRoad(s,traffic.shipment)
   } else clearRoadWait(s,traffic.shipment)
   if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&fireAge(s)<5) {
     const hold=holdFor('fire',fireStart(s))
     if(roadGateBlocked(s,'fire',fireBody(fireAge(s)),dt,hold,undefined,-1,0)) hold.delay+=dt
+  } else if(traffic.fire?.roadRecovery&&s.incident?.kind==='Feuer'&&gateBlocked(s,'fire',fireBody(fireAge(s)))) {
+    waitToRejoinRoad(s,traffic.fire)
   } else clearRoadWait(s,traffic.fire)
   if(s.rescue) {
     const {start}=s.rescue,age=gateTime(s,'rescue',start)
@@ -659,6 +763,9 @@ function advanceGates(s,dt) {
     else if(age<5||age>14) {
       const hold=holdFor('rescue',start)
       if(roadGateBlocked(s,'rescue',ambulanceBody(age),dt,hold,undefined,age<5?-1:1,0)) hold.delay+=dt
+      return
+    } else if(traffic.rescue?.roadRecovery&&gateBlocked(s,'rescue',ambulanceBody(age))) {
+      waitToRejoinRoad(s,traffic.rescue)
       return
     }
   }
@@ -712,8 +819,12 @@ function moveStreetCars(traffic,bodies,dt,modern,month,s) {
         const leaders=bodies.slice(0,first).filter(other=>roadQueueBlocker(body,other,vx,vy,car.roadEscape))
         const ahead=streetGap(body,route,seconds,leaders,leaders.length,false)
         const signal=stopDistance(body,vx,vy,seconds,[])
-        if(ahead<=1e-8) clearRoadWait(s,car)
-        else if(waitOnRoad(s,car,dt,signal>1e-8)) space=Math.min(following,ahead,signal)
+        if(ahead<=1e-8&&leaders.some(other=>other.trip?.wait>0||other.shippingSweep)) clearRoadWait(s,car)
+        else if(waitOnRoad(s,car,dt,signal>1e-8)) {
+          // A background vehicle can rejoin through the ordinary entry at the edge of town.
+          clearRoadWait(s,car)
+          car.p=streetLimit+1
+        }
       }
     }
     if(space<1e-8) space=0
@@ -766,6 +877,8 @@ function moveRoads(s,dt,seconds) {
 
   // A reserved driveway governs road traffic only and does not obstruct the yard.
   if(turn) bodies.push(turn)
+  const sweep=shippingSweep(s)
+  if(sweep) bodies.push(sweep)
   moveStreetCars(traffic,bodies,dt,modern,s.month,s)
   advanceWalkers(traffic,bodies,dt)
   if(!n.trips.length&&!n.meeting) return
@@ -775,7 +888,12 @@ function moveRoads(s,dt,seconds) {
   for(const t of n.trips.slice()) {
     const body=bodies.find(b=>b.trip===t)
     drive(s,t,dt,road)
-    if(!t.queued&&n.trips.includes(t)) {
+    if(t.roadRecovery) {
+      const index=bodies.indexOf(body)
+      if(index!==-1) bodies.splice(index,1)
+      const corner=bodies.findIndex(body=>body.trip===t&&body.turn)
+      if(corner!==-1) bodies.splice(corner,1)
+    } else if(!t.queued&&n.trips.includes(t)) {
       if(body) Object.assign(body,fleetBody(t))
       else bodies.push(fleetBody(t))
       const corner=cornerSpace(t)

@@ -547,11 +547,12 @@ function drawVisit(s,enqueue,sky) {
   const pose=visitWhere(s)
   if(!pose) return
   const v=s.visit,g=visitGeometry(s,v),car=pose.car
+  if(v.roadRecovery&&pose.stage==='road') return
   const info='Geschäftsbesuch · '+siteAt(s,v.id).name
   const destination=pose.stage==='meeting'||pose.stage==='toDoor'
   if(receivingDirector(s,v.id)) visitReception(s,g,enqueue)
   if(sky.night&&pose.stage==='road'&&inDistrictView(car.x,car.y,205)) directorBeam(car,v.car,sky.night)
-  if(inDistrictView(car.x,car.y,156)) enqueue(directorDepth(car.x,car.y)+.03,()=>{
+  if(!v.roadRecovery&&inDistrictView(car.x,car.y,156)) enqueue(directorDepth(car.x,car.y)+.03,()=>{
     visitCar(s,pose,sky)
     hitBox('visit',car.x,car.y,-.63,116,112,info,'Dienstwagen · '+directorBadge(directorCars[v.car],directorEra(s,v)).name)
   })

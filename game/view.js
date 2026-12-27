@@ -745,7 +745,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   drawRetrofitMoments(s,enqueue)
 
   const pickup=sidePickup(s)
-  if(pickup) {
+  if(pickup&&!pickup.roadRecovery) {
     const {x,y}=pickupPosition(s)
     enqueue(depthAt(x,y),()=>{
       shade(x-1.6,y-.78,3.8,1.66)
@@ -760,7 +760,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   }
   const {x:truckX,y:truckY,departure}=shippingPosition(s)
   receiving(s,enqueue,depthAt)
-  if(inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
+  if(!roadVehicleAside(s,'shipment')&&inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
     const bounce=liftCargo(s)&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const load=truckCargo(s,departure)
@@ -808,12 +808,12 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     if(fire.localCrew) {
       const [x,y]=stationPoints(s)[0]
       enqueue(depthAt(x+.5,y+.5),()=>plantFirefighters(s,x+.5,y+.5,fire))
-    } else {
+    } else if(!roadVehicleAside(s,'fire')) {
       const body=fireBody(fire.age)
       enqueue(body.x+body.y,()=>fireEngine(s,fire,body))
     }
   }
-  if(s.rescue) {
+  if(s.rescue&&!roadVehicleAside(s,'rescue')) {
     const age=gateTime(s,'rescue',s.rescue.start),body=ambulanceBody(age)
     enqueue(body.x+body.y,()=>ambulance(s,age,body))
   }

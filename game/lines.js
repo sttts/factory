@@ -935,9 +935,10 @@ function handlePickups(s,dt) {
 
   // Hold a new truck outside the yard while the forklift is manoeuvring.
   if(!cargo.elapsed&&(s.lift.targetDock>=10||s.lift.progress>pickupStart&&s.lift.progress<pickupEnd)) return
-  if((cargo.elapsed<3||cargo.elapsed+dt>6)&&gateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)))) return
+  if((cargo.elapsed<3||cargo.elapsed+dt>6)&&roadGateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)),dt,cargo,undefined,cargo.elapsed<3?-1:1,0)) return
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
+  clearRoadWait(s,cargo)
   finishPickup(s,cargo,sideGate)
 }
 

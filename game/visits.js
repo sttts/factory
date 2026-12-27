@@ -88,7 +88,11 @@ function beginVisit(s,id,kind) {
 
 function advanceVisits(s,dt) {
   const v=s.visit
-  if(!v||v.stage==='meeting'||s.lost) return null
+  if(!v||s.lost) return null
+  if(v.stage==='meeting') {
+    if(v.roadRecovery&&!gateBlocked(s,'visit',directorBody(s))) clearRoadWait(s,v)
+    return null
+  }
 
   // A colleague already on the narrow flight has priority on the way down.
   if(v.stage==='out'&&!v.elapsed&&s.briefings?.current&&s.briefings.current.phase!=='walk') return null
@@ -100,12 +104,13 @@ function advanceVisits(s,dt) {
       v.waiting=true
       return null
     }
-    if(!moving) clearRoadWait(s,v)
+    if(!moving&&!v.roadRecovery) clearRoadWait(s,v)
     if(v.waiting) delete v.waiting
   }
   v.elapsed=elapsed
   if(v.elapsed<v.trip.total) return null
-  clearRoadWait(s,v)
+  if(v.roadRecovery&&v.stage==='out'&&gateBlocked(s,'visit',directorBody(s))) waitToRejoinRoad(s,v)
+  else clearRoadWait(s,v)
   if(v.stage==='back') {
     s.visit=null
     announce(s,'Der Chef ist zurück im Büro.')

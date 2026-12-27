@@ -610,7 +610,7 @@ function drawRegion(s,enqueue,sky) {
   drawRivalEvents(s,enqueue,sky)
   routeTrail(s)
   for(const t of s.network.trips) {
-    if(t.queued) continue
+    if(t.queued||t.roadRecovery) continue
     const pose=tripPose(t)
     if(!inDistrictView(pose.x,pose.y,sky.night?220:180)) continue
     if(sky.night) roadLight(pose.x,pose.y,pose.vx,pose.turn||pose.vy,sky.night,t.type?78:58)

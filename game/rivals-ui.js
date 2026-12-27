@@ -179,7 +179,7 @@ function rivalColumn(s,n) {
 
 function drawRivalEvents(s,enqueue,sky) {
   const t=s.network.meeting
-  if(t&&!t.queued) {
+  if(t&&!t.queued&&!t.roadRecovery) {
     const pose=tripPose(t),{x,y}=pose
     if(inDistrictView(x,y,190)) {
       const route=siteAt(s,t.from).owner+(t.returning&&t.wait<=0?' ← ':' → ')+siteAt(s,t.to).owner

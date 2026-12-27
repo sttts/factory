@@ -156,12 +156,90 @@ test('a blocked works gate waits two minutes and delivers each load once across 
       if(owners.length>1) throw Error('Multiple vehicles escaping')
       if(i<60*120&&(offsets()!==blocked||owners.length)) throw Error('Gate released earlier than two minutes')
       if(i===60*119) s=deserialize(serialize(s))
-      if(i===60*120&&(!owners.length||offsets()===blocked)) throw Error('Saved wait did not resume')
+      if(i===60*120) {
+        if(!owners[0]?.roadRecovery||offsets()===blocked||
+           roadOccupants(s).some(body=>body.trip===owners[0])) throw Error('Saved wait did not move the lorry aside')
+        s=deserialize(serialize(s))
+      }
       checkRoad(s)
     }
     ;!s.network.trips.length&&s.network.mileage===3&&
       delivered.sort().join(',')==='0/3/6,3/1/6,3/2/6'&&!roadEscapeOwner(s)
   `,['sprites/visit']),true)
+})
+
+test('a returning dispatch lorry yields the road and reserves its return after reload',()=>{
+  assert.equal(model(checkRoad+`
+    let s=startShift(null,0,112350)
+    const p=s.network.plants[0]
+    p.owned=true
+    p.stock[0]=24
+    s.stock[0]=24
+    s.money=100000
+    if(!dispatchTrip(s,0,1,0,1)||!dispatchTrip(s,1,0,0,1)) throw Error('Dispatch setup')
+    Object.assign(s.network.trips[0],{returning:true,leg:1,offset:14.14,wait:0})
+    Object.assign(s.network.trips[1],{returning:true,leg:1,offset:.105,wait:0})
+    for(const t of s.network.trips) delete t.queued
+    s.time=12
+    s.lastShipment=5
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.network.traffic.cars=[]
+    s.network.traffic.walkers=[]
+    s.network.traffic.shipment={event:s.lastShipment,delay:motionSeconds(s.time-s.lastShipment)-3.28,roadWait:9}
+    let reload=false,backed=false,returned=false
+    for(let i=0;i<60*30;i++) {
+      tick(s,step/secondsPerDay,false)
+      checkRoad(s)
+      if(roadWaitActors(s).some(actor=>actor.roadRecovery)) throw Error('A safe retreat used the watchdog')
+      const {retreat}=s.network.traffic.shipment
+      backed||=retreat==='back'
+      if(retreat==='return'&&!reload) {
+        const y=shippingPosition(s).y
+        s=deserialize(serialize(s))
+        if(shippingPosition(s).y!==y||!shippingSweep(s)) throw Error('Lost the reservation on reload')
+        reload=true
+      }
+      if(reload&&truckAge(s)>=truckTurnaround) {
+        returned=true
+        break
+      }
+    }
+    ;backed&&reload&&returned&&!s.network.trips.length&&!shippingSweep(s)&&!roadEscapeOwner(s)
+  `),true)
+})
+
+test('a lorry with no free retreat leaves traffic temporarily and frees the ramp after reload',()=>{
+  assert.equal(model(`
+    let s=startShift(null,0,112350)
+    s.time=12
+    s.lastShipment=5
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.network.traffic.cars=[]
+    s.network.traffic.walkers=[]
+    const hold={event:s.lastShipment,delay:motionSeconds(s.time-s.lastShipment)-3.28,
+      retreat:'back',retreatUntil:s.time+shippingRetreatLimit/secondsPerDay}
+    s.network.traffic.shipment=hold
+    const {x,y}=shippingPosition(s)
+    const blockers=[roadBody(x,y-3.1,true,2.1,1.9),roadBody(x,y+3.1,true,2.1,1.9)]
+    const ordinaryRoadUsers=roadUsers
+    roadUsers=(state,key,includeCars)=>ordinaryRoadUsers(state,key,includeCars)
+      .concat(key==='shipment'?blockers:[])
+    let reloaded=false
+    for(let i=0;i<60*52;i++) {
+      tick(s,step/secondsPerDay,false)
+      if(s.network.traffic.shipment.roadRecovery&&!reloaded) {
+        if(s.time<hold.retreatUntil||roadOccupants(s).some(body=>body.x===x&&body.y===shippingPosition(s).y))
+          throw Error('A trapped lorry stayed on the road during recovery')
+        s=deserialize(serialize(s))
+        reloaded=true
+      }
+      if(reloaded&&truckAge(s)>=truckTurnaround) break
+    }
+    if(!reloaded||truckAge(s)<truckTurnaround||roadEscapeOwner(s)) throw Error('The blocked ramp did not reopen')
+    blockers.length=0
+    tick(s,step/secondsPerDay,false)
+    ;!roadVehicleAside(s,'shipment')&&!roadEscapeOwner(s)
+  `),true)
 })
 
 test('a released lorry clears an overlap before it joins the queue again',()=>{
