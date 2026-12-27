@@ -354,6 +354,31 @@ function placeByPanel(note,host,anchor,box=host.getBoundingClientRect(),blocks=[
   return false
 }
 
+// Each caption points to the object in a 580 × 300 crop from the running game.
+const buildExamples={
+  dock:['Zufahrt',276,162],
+  crane:['Portalkran',300,85],
+  store:['Rohstoffe',253,90],
+  buffer:['+'+rackSize+' Plätze',270,173],
+  conveyor:['Förderband',301,208],
+  path:['Fußweg',299,225],
+  spares:['Wartung',252,95]
+}
+function showBuildExample(tip) {
+  const type=tip.recalled&&tip.host?.id==='planner'&&tip.key==='plan:'+building&&building
+  const example=buildExamples[type]
+  const figure=coach.querySelector('figure')
+  figure.hidden=!example
+  if(!example) return
+  const [label,x,y]=example
+  figure.dataset.part=type
+  figure.style.setProperty('--pin-x',x/580*100+'%')
+  figure.style.setProperty('--pin-y',y/300*100+'%')
+  setLabel(figure.firstElementChild,tr(label))
+  setLabel(coach.querySelector('small'),tr('Bedienhilfe')+' · '+tr(buildables[type][0]))
+  coach.querySelector('.advice').scrollTop=0
+}
+
 // A fixed bubble follows the highlighted control. Use the paging arrow for an off-screen deal.
 function placeHint() {
   if(!coach.isConnected||coach.hidden) return
@@ -438,6 +463,7 @@ function showHint(s,tip) {
   setLabel(coach.querySelector('small'),tr('Bedienhilfe'))
   setLabel($('#coachTitle'),tip.title||'')
   setLabel(coach.querySelector('p'),tip.text)
+  showBuildExample(tip)
   const dismiss=coach.querySelector('.dismiss')
   dismiss.dataset.hint=tip.tour?'skip':'close'
   dismiss.setAttribute('aria-label',tr(tip.tour?'Einführung überspringen':'Schließen'))

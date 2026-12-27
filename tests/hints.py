@@ -10,6 +10,41 @@ from founding import department, found_company, found_workshop, select_language
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
 
 
+def check_build_help(browser, touch):
+    page = browser.new_page(viewport={'width': 390 if touch else 1100, 'height': 750}, locale='de-DE', has_touch=touch)
+    page.goto(game.as_uri(), timeout=30000)
+    found_workshop(page)
+    page.evaluate("""()=>{
+        setSpeed(0)
+        setHints('off')
+        panels.replaceChildren()
+        state.money=10000
+        state.network.upgrades.push(9,10,11)
+        updateUI(true)
+    }""")
+    key = page.locator('#planner [data-hint=recall]').first
+    for kind in ['crane', 'dock', 'buffer', 'path', 'conveyor', 'store', 'spares']:
+        page.evaluate("type=>{beginConstruction(type);updateUI(true)}", kind)
+        image = page.locator(f'#coach figure[data-part={kind}]')
+        if not touch and kind == 'crane':
+            key.hover()
+            image.wait_for()
+            page.mouse.move(10, 160)
+            image.wait_for(state='hidden')
+        (key.tap if touch else key.click)()
+        image.wait_for()
+        assert image.evaluate("""async el=>{
+            const image=new Image()
+            image.src=getComputedStyle(el).backgroundImage.slice(5,-2)
+            await image.decode()
+            return image.naturalWidth===580 && image.naturalHeight===300 && !!el.innerText
+        }"""), kind
+        close = page.locator('#coach .dismiss')
+        (close.tap if touch else close.click)()
+        assert page.evaluate("type=>building===type&&!floorPlan.history.length&&state.money===10000", kind)
+    page.close()
+
+
 def check_priorities(browser):
     """Use touch on the same live desk before and after rotating the phone."""
     page = browser.new_page(viewport={'width': 568, 'height': 320}, locale='de-DE', has_touch=True)
@@ -347,6 +382,8 @@ def check(engine):
         assert not errors, errors[:2]
         page.close()
         check_priorities(browser)
+        check_build_help(browser, False)
+        check_build_help(browser, True)
         print(engine.name, 'first-use hints and mobile priorities OK')
 
 

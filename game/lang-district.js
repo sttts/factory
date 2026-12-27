@@ -234,6 +234,7 @@ Sensormodule|Sensor modules|Modules capteurs|Moduli sensore|Módulos sensores|�
 Aufbereitung|Reprocessing|Retraitement|Ritrattamento|Reprocesado|再生処理|再加工
 Rezyklat|Recycled material|Matière recyclée|Materiale riciclato|Material reciclado|再生原料|再生料
 Förderband|Conveyor|Tapis roulant|Nastro trasportatore|Cinta transportadora|ベルトコンベア|输送带
+Zufahrt|Driveway|Accès|Accesso|Acceso|進入路|车道
 Portalkran|Gantry crane|Portique|Gru a portale|Grúa pórtico|門型クレーン|龙门吊
 Ersatzteillager|Spare parts store|Magasin de pièces|Magazzino ricambi|Almacén de repuestos|予備部品庫|备件库
 Qualitätsprüfung|Quality control|Contrôle qualité|Controllo qualità|Control de calidad|品質検査|质量检查

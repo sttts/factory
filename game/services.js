@@ -38,7 +38,7 @@ function serviceBalance(s,mode) {
 
 const serviceLayers={power:'Strom',water:'Frischwasser',drain:'Abwasser',flow:'Materialfluss'}
 function sourceLayer(type) {
-  return ({well:'water',treatment:'drain',transformer:'power',gen:'power',conveyor:'flow',crane:'flow',buffer:'flow',dock:'flow',
+  return ({well:'water',treatment:'drain',transformer:'power',gen:'power',conveyor:'flow',crane:'flow',buffer:'flow',dock:'flow',path:'flow',
     duct:'exhaust',fan:'exhaust',stack:'exhaust',filter:'exhaust'})[type]
 }
 function serviceSummary(s,layer) {
@@ -157,7 +157,7 @@ function materialRoutes(s) {
     draw([start,...route(s,start,stops[i])].map(([x,y])=>[x+.5,y+.5]))
   }
   for(const [o,link] of queueMap(s).links) drawRackLink(s,o,link.queue)
-  for(const o of s.objects) if(o.type==='dock') draw([[o.x+.5,15.5],[o.x+.5,o.y+.5]])
+  for(const o of s.objects) if(o.type==='dock') draw([[o.x+o.w/2,15.5],[o.x+o.w/2,o.y+.5]])
 }
 
 function transformer(o) {

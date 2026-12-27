@@ -5,7 +5,7 @@ function constructionHelp(type) {
   if(isFinisher(type)) return tr('Fertigt im eigenen Werk')+' · '+finishFamilies[type.slice(7)].products.map(id=>tr(products[id].name)).join(', ')
   const part=departments[type],device=devices[type]
   if(part) return tr('Fertigt im eigenen Werk')+' · '+tr(part[3])
-  if(device) return tr('Im Werk platzieren')+' · '+tr(device[3])
+  if(device&&!buildExamples[type]) return tr('Im Werk platzieren')+' · '+tr(device[3])
   return actionHelp('construct',type)
 }
 function moveHelp() {
@@ -199,6 +199,7 @@ helpBubble.setAttribute('role','tooltip')
 let hint=null,held=false
 function dismissButtonHelp() {
   if(!hint) return
+  if(coach.tip?.previewButton===hint.button) hideHint()
   clearTimeout(hint.timer)
   hint.button.removeAttribute('aria-describedby')
   hint.tile?.remove()
@@ -331,6 +332,13 @@ function showButtonHelp() {
   if(arrow&&!arrow.disabled) {
     held=true
     return showDeskMenu(arrow)
+  }
+  // Preview the same illustrated help as a click. A click keeps it open after leaving the key.
+  if(mode==='mouse'&&current.matches('#planner [data-hint=recall]')&&buildExamples[building]) {
+    if(coach.tip?.recalled&&coach.tip.key==='plan:'+building) return
+    updateHints(state,true)
+    if(coach.tip?.key==='plan:'+building) coach.tip.previewButton=current
+    return
   }
   if(!fillHelpBubble(current)) return dismissButtonHelp()
   if(mode==='touch') held=true
