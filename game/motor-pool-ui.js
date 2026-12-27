@@ -2,9 +2,10 @@
 
 // Reuse the map views for a parked, empty vehicle in each model year.
 function motorPicture(s,key,model) {
-  return businessPicture(key+'-model-'+model.year,()=>{
+  return businessPicture(key+'-model-'+model.year+'-'+model.size,()=>{
     if(key==='lift') {
-      ctx.translate(0,16)
+      ctx.translate(0,13)
+      ctx.scale(.9,.9)
       const parked={...s,lift:{progress:0,load:0,motor:model},sideDispatch:null,posts:[]}
       forklift(parked,{x:0,y:0,d:0,angle:Math.PI,reach:.28})
     } else if(key==='truck') freightTruck(0,0,234,model.year,{n:0},model)

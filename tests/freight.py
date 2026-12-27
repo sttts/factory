@@ -167,6 +167,78 @@ def check_mixed(page, touch=False):
     (close.tap if touch else close.click)()
 
 
+def check_motor_art(page):
+    # A new load class must change the silhouette even when both sides show the same year.
+    page.evaluate("""() => {
+        for(const year of [1950,1990,2030]) for(const key of ['lift','fleet','truck']) {
+            const shapes=[]
+            for(const size of [0,1,2]) {
+                const picture=document.createElement('div')
+                picture.innerHTML=motorPicture(state,key,{year,size})
+                paintBusinessArt(picture)
+                const canvas=picture.firstChild,{width,height}=canvas
+                const pixels=canvas.getContext('2d').getImageData(0,0,width,height).data
+                let area=0,clipped=0
+                for(let i=3;i<pixels.length;i+=4) if(pixels[i]>150) {
+                    area++
+                    if(i<width*4||i>pixels.length-width*4||i%(width*4)===3||i%(width*4)===width*4-1) clipped++
+                }
+                const detail=[key,year,size,area,clipped].join(' ')
+                if(area<5000||clipped) throw Error('Missing or clipped model '+detail)
+                for(const other of shapes) {
+                    let changed=0
+                    for(let i=3;i<pixels.length;i+=4) if((pixels[i]>150)!==(other[i]>150)) changed++
+                    if(changed<area*.07) throw Error('Only the paint changed '+detail)
+                }
+                shapes.push(pixels)
+            }
+        }
+
+        // Test actual trips as well as the original atlas above. Check alignment on the two straight roads and both bends.
+        const original=ctx,canvas=document.createElement('canvas')
+        canvas.width=canvas.height=600
+        setup(canvas.getContext('2d',{willReadFrequently:true}))
+        try {
+            for(const zoom of [.65,1.8]) for(const size of [0,1,2]) {
+                const motor={year:2000,size}
+                for(const [leg,offset] of [[0,.3],[1,6],[1,.25],[1,-.8],[2,.3]]) {
+                    const frames=new Set()
+                    let unloaded
+                    for(const returning of [false,true]) for(const fraction of [0,.5,1]) {
+                        const t={type:1,from:returning?0:1,to:returning?1:0,material:0,motor,offset,leg,returning,wait:0}
+                        if(offset<0) t.offset+=tripPose(t).length
+                        t.qty=tripLimit(t)*fraction
+                        const pose=tripPose(t),frame=freightFrame(t,pose),[x,y]=iso(pose.x,pose.y)
+                        const detail=JSON.stringify({leg,offset,size,zoom,returning})
+                        if(frame.model) {
+                            const next={...t}
+                            drive(state,next,.05)
+                            const dest=tripPose(next),[a,b]=iso(dest.x,dest.y)
+                            const du=pose.vy?-frame.u:frame.u
+                            if(Math.abs((a-x)*frame.v-(b-y)*du)>.001||du*(a-x)+frame.v*(b-y)<=0)
+                                throw Error('Wheelbase crossed road '+detail)
+                        }
+                        ctx.resetTransform()
+                        ctx.clearRect(0,0,600,600)
+                        ctx.setTransform(zoom,0,0,zoom,300-zoom*x,370-zoom*y)
+                        hits.length=0
+                        freightCar(state,t,pose)
+                        if(!hits.some(h=>h.trip===t&&x>=h.u&&x<=h.u+h.w&&y-20>=h.v&&y-20<=h.v+h.h))
+                            throw Error('Missing truck target '+detail)
+                        const rgba=ctx.getImageData(0,0,600,600).data
+                        let hash=0
+                        for(let i=0;i<rgba.length;i+=28) hash=Math.imul(31,hash)+rgba[i]|0
+                        if(!returning&&!fraction) unloaded=hash
+                        if(returning&&hash!==unloaded) throw Error('Return carrying goods '+detail)
+                        frames.add(hash)
+                    }
+                    if(frames.size!==3) throw Error('Wrong load or return view '+[leg,offset,size,zoom,frames.size])
+                }
+            }
+        } finally {setup(original)}
+    }""")
+
+
 def check_motors(page, touch=False):
     # The calendar moves ahead, the inherited fleet stays in the founding decade.
     page.evaluate("""()=>{
@@ -373,6 +445,7 @@ def check(engine):
             setup(original)
         }""")
 
+        check_motor_art(page)
         check_loading(page)
         check_mixed(page)
 
@@ -390,7 +463,7 @@ def check(engine):
         }""")
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
-        print(engine.name, '96 freight views, wheel alignment and fleet click OK')
+        print(engine.name, '96 freight views, 27 model previews, 180 class views, wheel alignment and fleet click OK')
         check_motors(page)
         page.close()
 

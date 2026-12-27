@@ -99,11 +99,10 @@ const vehicleTones={
   2010:[.1,.64,.65],2020:[.95,.32,.16],2030:[.75,.28,.78]
 }
 const motorPaint=new WeakMap()
-function paintedTruck(img,year,works=false) {
+function paintedTruck(img,year) {
   if(!img.naturalWidth||!year) return img
   const tone=vehicleTones[year]
-  if(!tone||year===2020&&!works) return img
-  const electric=!works&&year>=2015
+  if(!tone) return img
   let sheets=motorPaint.get(img)
   if(!sheets) motorPaint.set(img,sheets=new Map())
   if(sheets.has(year)) return sheets.get(year)
@@ -117,13 +116,11 @@ function paintedTruck(img,year,works=false) {
     if(!data[i+3]) continue
     const r=data[i],g=data[i+1],b=data[i+2]
 
-    // The electric cab is white with a turquoise stripe. Earlier trucks have red or ochre cabs.
-    const floor=electric?r:b
-    const chroma=electric?Math.max(g,b)-r:r-b
-    if(chroma<32||(electric?g<=r:g>r||g<b)) continue
-    const strength=electric?1:works?(g-b)/chroma*1.6:(r-g)/chroma*1.4
-    const weight=Math.min(1,(chroma-32)/60,strength)
-    for(let j=0;j<3;j++) data[i+j]+=(floor+tone[j]*chroma-data[i+j])*weight
+    // Only the ochre panels of the two-axle works truck change with the model year.
+    const chroma=r-b
+    if(chroma<32||g>r||g<b) continue
+    const weight=Math.min(1,(chroma-32)/60,(g-b)/chroma*1.6)
+    for(let j=0;j<3;j++) data[i+j]+=(b+tone[j]*chroma-data[i+j])*weight
   }
   paint.putImageData(pixels,0,0)
   if(sheets.size>=2) sheets.delete(sheets.keys().next().value)
@@ -142,7 +139,7 @@ function cabOverTruck(t,pose,frame) {
     ctx.scale(scale,(frame.top+frame.bottom-9)/h)
     ctx.translate(-x,-y)
   } else alignVehicle(frame,scale,.49)
-  atlasSprite(paintedTruck(img,t.motor?.year,true),crop,...crop)
+  atlasSprite(paintedTruck(img,t.motor?.year),crop,...crop)
   if(!pose.turn) hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
   if(t.returning||!t.qty) return
 
@@ -162,6 +159,7 @@ function cabOverTruck(t,pose,frame) {
 }
 
 function freightFrame(t,pose,period=1950) {
+  if(t.motor&&t.type===1&&t.motor.size!==1) return haulageFrame(t.motor,pose)
   const modern=t.motor?t.motor.year>=1990:t.departure===undefined?period>=1990:t.departure>=releaseMonth(1990)
   const sheet=(modern?cabOverSheets:fleetSheets)[t.type]
   if(pose.turn) return pose.turn>0?sheet.side:sheet.tail
@@ -174,7 +172,7 @@ function turningTruck(t,frame) {
   if(!img.naturalWidth) return
   const {crop:[x,y,w,h],stride,width,top,bottom}=frame
   ctx.imageSmoothingQuality='high'
-  atlasSprite(paintedTruck(img,t.motor?.year,true),[x,t.returning?y+stride:y,w,h],-width/2,9-top,width,top+bottom-9)
+  atlasSprite(paintedTruck(img,t.motor?.year),[x,t.returning?y+stride:y,w,h],-width/2,9-top,width,top+bottom-9)
 }
 
 // The deck and the crate tops sit at different heights in each painted view.
@@ -205,15 +203,18 @@ function fleetCargo(t,frame) {
 }
 
 function worksTruck(t,pose,frame,night=0) {
-  const length=(t.type?3.2:2.38)*unit
+  const length=frame.length?frame.length*frame.scale:(t.type?3.2:2.38)*unit
 
   // Ground contacts use the same local origin as the road simulation. Only the horizontal axis mirrors.
   if(pose.vy) ctx.scale(-1,1)
+  if(t.motor?.size===1) ctx.scale(.9,.9)
   floor(0,0,0,()=>{
     if(pose.turn) ctx.rotate(-pose.turn*Math.PI/4)
-    rect(-length/2,-25,length,52,'#17202e42',null,0,13)
-    rect(-length/2+6,-21,length-12,44,'#14152944',null,0,11)
+    const half=frame.span?frame.span*frame.scale/2:26
+    rect(-length/2,-half,length,2*half,'#17202e42',null,0,13)
+    rect(-length/2+6,4-half,length-12,2*half-8,'#14152944',null,0,11)
   })
+  if(frame.model) return drawHaulage(frame,t,night)
   if(frame.bed) local(0,0,()=>cabOverTruck(t,pose,frame))
   else classicWorksTruck(t,pose,frame)
 
@@ -241,7 +242,7 @@ function classicWorksTruck(t,pose,frame) {
 
   // Swapping the entire body keeps the straps and load behind the cab and the side panels.
   const w=img.naturalWidth/2,h=img.naturalHeight/2
-  ctx.drawImage(paintedTruck(img,t.motor?.year,true),frame===sheet.rear?w:0,empty?h:0,w,h,0,0,sheet.width,sheet.height)
+  ctx.drawImage(paintedTruck(img,t.motor?.year),frame===sheet.rear?w:0,empty?h:0,w,h,0,0,sheet.width,sheet.height)
   hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
   ctx.restore()
   fleetCargo(t,frame)
@@ -323,23 +324,27 @@ function cargoBay(period,load) {
 
 function freightTruck(x,y,width,period,load,model) {
   at(x,y,0,()=>{
+    if(model) {
+      ctx.scale(-width/290,width/290)
+      return drawHaulage(haulageFrame(model,{vx:1},true),load)
+    }
     local(0,0,()=>{
-      if(period>=1980) return modernTruck(false,period,width,model)
+      if(period>=1980) return modernTruck(false,period,width)
       if(!assets.laster.naturalWidth) return
       alignVehicle(classicVan,width/1531,.79)
-      ctx.drawImage(paintedTruck(assets.laster,model?.year),0,0,1531,1027)
+      ctx.drawImage(assets.laster,0,0,1531,1027)
     })
     ctx.scale(width/290,width/290)
     cargoBay(period,load)
   })
 }
 
-function modernTruck(flat,period,width=260,model) {
+function modernTruck(flat,period,width=260) {
   const img=assets.spedition
   if(!img.naturalWidth) return
   const row=Number(period>=2015),column=Number(flat)
   alignVehicle(carrierFrames[row][column],width/(row?805:761),.78)
-  vehicleFrame(paintedTruck(img,model?.year),column,768,1024,carrierRows[row],carrierRows[row+1])
+  vehicleFrame(img,column,768,1024,carrierRows[row],carrierRows[row+1])
 }
 
 // Project each part independently. A screen-space rotation would tip the driver
@@ -354,16 +359,17 @@ function forklift(s,pose=liftPosition(s)) {
   const spin=pose.roll===undefined?d*20:pose.roll*3.8
   const operator=employee(s,7)
   const driver=operator?.agent?null:operator
-  const era=architectureEra(liftModel(s).year),electric=era===3
+  const {size,year}=liftModel(s),era=architectureEra(year),electric=era===3
+  const heavy=size===2
   const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
-  // Enamel, industrial yellow and the later battery housing share the same chassis.
+  // Keep the enamel and the body on the model that began this trip.
   const enamel=[
     ['#ffd595','#df5332','#8b2828'],['#bde6ff','#3785b6','#1b4264'],gold,
     ['#c5efa2','#56a036','#185535'],['#fff580','#f29817','#b64b1e'],['#d7f0ff','#5095ba','#25406e'],
     ['#b8ffdf','#24b4a1','#145968'],['#ffb986','#ef5639','#8b3124'],['#d4f79c','#84bc48','#285636']
-  ][(liftModel(s).year-1950)/10]
+  ][(year-1950)/10]
   const [light,mid,dark]=enamel
   const finish=[
     gradient(-36,-12,39,-49,mid,light,'#fff6d3',mid),
@@ -385,11 +391,11 @@ function forklift(s,pose=liftPosition(s)) {
     }
     poly(top.flat(),palette[0],ink,1.15)
   }
-  function tyre(a,side) {
+  function tyre(a,side,track=.45) {
     const steer=a>0?turn:0
     const u=Math.cos(angle+steer),w=Math.sin(angle+steer)
-    const b=side*.45
-    const r=a>0?11.2:13
+    const b=side*track
+    const r=(a>0?11.2:13)+(heavy?1.5:0)
     const [px,py]=point(a,b,r/unit)
     const width=Math.abs(u-w)*dx/unit
     const outer=u+w
@@ -444,15 +450,56 @@ function forklift(s,pose=liftPosition(s)) {
       stripe(-.91,rail,.24,-.91,rail,2.04,'#d7e5df',1.2)
       dot(...point(-.91,rail,2.02),3.7,'#98a4a7',ink,1.2)
     }
+    if(heavy) for(const b of [-.22,.22]) {
+      pipe([...point(-.95,b,.19),...point(-.95,b,2.32)],3.3)
+      stripe(-.99,b,.55,-.99,b,2.29,light,1.3)
+      dot(...point(-.95,b,2.29),3.7,steel[0],ink,1.4)
+    }
     stripe(-.91,-.33,2.03,-.91,.34,2.03,ink,3.8)
     pipe([...point(-.91,.05,.23),...point(-.91,.05,1.89)],2)
     stripe(-.93,.05,reach+.3,-.93,.05,1.89,'#ffebbb',1.4)
     if(front) cargo()
   }
   function posts(side) {
+    if(!size) return
+    if(heavy) {
+      const wall=(a,h)=>point(a,side*.5,h)
+      poly([...wall(-.62,.65),...wall(.63,.65),...wall(.63,2.32),...wall(-.57,2.32)],
+        gradient(-18,-110,28,-34,'#4997a68a','#8ee3ea38','#1035529c'),ink,2.7)
+      line([...wall(.24,2.31),...wall(.24,.62)],ink,3.3)
+      line([...wall(-.48,2.2),...wall(-.1,1.5)],'#cbffff99',3)
+      line([...wall(-.31,2.2),...wall(-.1,1.8)],'#cbffff99',1.8)
+      line([...wall(-.62,1.13),...wall(.63,1.13)],ink,3.5)
+      line([...wall(-.62,1.09),...wall(.63,1.09)],light,1.5)
+      line([...wall(.02,.94),...wall(.16,.94)],steel[0],2.7)
+      return
+    }
     for(const a of [-.59,.59]) {
       stripe(a,.44*side,.63,a,.44*side,2.29,ink,4.7)
       stripe(a,.44*side,.65,a,.44*side,2.27,'#667d84',1.8)
+    }
+  }
+  function canopy() {
+    const roof=heavy?enamel:era>=2?darkSteel:enamel
+    const cap=[gradient(-33,-136,40,-96,roof[0],era>=2?'#b3c9ce':'#fff8dd',roof[1]),roof[1],roof[2]]
+    if(heavy) {
+      shell(-.74,-.62,2.26,1.48,1.24,.14,darkSteel,.08)
+      shell(-.71,-.59,2.4,1.42,1.18,.12,cap,.11)
+      for(const b of [-.39,-.13,.13,.39]) stripe(-.48,b,2.53,.46,b,2.53,light,2.7)
+    } else shell(-.7,-.53,2.29,1.4,1.06,.105,cap,era===0?.19:.115)
+    if(!heavy) for(const b of [-.32,-.1,.12,.34]) {
+      stripe(-.48,b,2.4,.46,b,2.4,era>=2?'#314258':dark,3.1)
+      stripe(-.48,b,2.43,.46,b,2.43,era>=2?'#c3d6d8':'#fff5b1',1.8)
+    }
+    if(front) for(const b of [-.35,.35]) {
+      const lamp=point(-.67,b,2.24)
+      dot(...lamp,4.3,'#33485b',ink,1)
+      dot(...lamp,2.6,moving?'#fff6cd':'#abd3e3',null)
+    }
+    if(electric) {
+      stripe(-.67,-.39,2.28,-.67,.39,2.28,'#beffff',3)
+      stripe(-.33,.49*near,.28,.22,.49*near,.28,'#00eecc',2.4)
+      for(let i=0;i<3;i++) stripe(.36+i*.1,.48*near,.73,.36+i*.1,.48*near,.86,'#13836f',2.4)
     }
   }
   const seat=()=>shell(.15,-.35,.67,.15,.7,.54,darkSteel,.055)
@@ -470,7 +517,24 @@ function forklift(s,pose=liftPosition(s)) {
     shell(-.85,-.48,.2,1.61,.96,.46,finish,.16)
     shell(-.49,-.39,.66,.78,.85,.08,darkSteel,.045)
     shell(.26,-.46,.64,.54,.92,.35,electric?steel:finish,.19)
-    if(era<2) {
+    if(heavy) {
+      shell(.32,-.54,.48,.65,1.08,.61,finish,.13)
+      shell(.35,-.52,1.09,.58,1.04,.09,darkSteel,.06)
+      for(let i=0;i<5;i++) stripe(.46+i*.086,.545*near,.81,.46+i*.086,.545*near,1.03,ink,2)
+      if(!front) for(let j=0;j<5;j++) {
+        const y=-.35+j*.145
+        stripe(.977,y,.63,.977,y+.1,.9,ink,4.6)
+        stripe(.978,y+.07,.63,.978,y+.17,.9,gold[1],3)
+      }
+    }
+    if(!size) {
+      // The compact machine has a padded seat, grab rail and a rear beacon.
+      stripe(.37,-.39,.95,.37,-.39,1.24,ink,3.6)
+      stripe(.37,-.39,1.24,.37,.39,1.24,ink,3.6)
+      stripe(.37,.39,1.24,.37,.39,.95,ink,3.6)
+      stripe(.37,-.38,1.27,.37,.38,1.27,steel[1],1.2)
+      stripe(.65,-.27,.98,.65,-.27,1.5,ink,3)
+    } else if(era<2&&!heavy) {
       // The exhaust stays behind the driver's shoulders.
       pipe([...point(.47,-near*.28,.83),...point(.47,-near*.28,1.5),...point(.59,-near*.28,1.61)],2.3)
       stripe(.47,-near*.28,1.07,.47,-near*.28,1.38,ink,6)
@@ -481,7 +545,7 @@ function forklift(s,pose=liftPosition(s)) {
         ...point(edge,-.41,2.23)],'#8bdeed54',ink,1.2)
       stripe(edge,-.34,1.62,edge,.06,2.14,'#dcfffdb3',2)
     }
-    if(!front) {
+    if(!front&&!heavy) {
       stripe(.8,-.25,.68,.8,.25,.68,ink,2.2)
       for(let i=0;i<4;i++) stripe(.805,-.19,.74+i*.063,.805,.19,.74+i*.063,ink,1.6)
       for(const b of [-.23,.23]) {
@@ -501,6 +565,7 @@ function forklift(s,pose=liftPosition(s)) {
       line(guard,ink,5)
       line(guard,light,2.3)
       tyre(a,near)
+      if(heavy&&a<0) tyre(a,near,.63)
     }
     posts(-near)
     if(front) seat()
@@ -519,24 +584,8 @@ function forklift(s,pose=liftPosition(s)) {
     }
     if(!front) seat()
     posts(near)
-    const roof=era>=2?darkSteel:enamel
-    const cap=[gradient(-33,-136,40,-96,roof[0],era>=2?'#b3c9ce':'#fff8dd',roof[1]),roof[1],roof[2]]
-    shell(-.7,-.53,2.29,1.4,1.06,.105,cap,era===0?.19:.115)
-    for(const b of [-.32,-.1,.12,.34]) {
-      stripe(-.48,b,2.4,.46,b,2.4,era>=2?'#314258':dark,3.1)
-      stripe(-.48,b,2.43,.46,b,2.43,era>=2?'#c3d6d8':'#fff5b1',1.8)
-    }
-    if(front) for(const b of [-.35,.35]) {
-      const lamp=point(-.67,b,2.24)
-      dot(...lamp,4.3,'#33485b',ink,1)
-      dot(...lamp,2.6,moving?'#fff6cd':'#abd3e3',null)
-    }
-    if(electric) {
-      stripe(-.67,-.39,2.28,-.67,.39,2.28,'#beffff',3)
-      stripe(-.33,.49*near,.28,.22,.49*near,.28,'#00eecc',2.4)
-      for(let i=0;i<3;i++) stripe(.36+i*.1,.48*near,.73,.36+i*.1,.48*near,.86,'#13836f',2.4)
-    }
-    local(...point(.15,0,2.42),()=>{
+    if(size) canopy()
+    local(...(size?point(.15,0,heavy?2.54:2.42):point(.65,-.27,1.5)),()=>{
       const on=moving&&Math.sin(motionTime(s)*9)>.3
       if(on) dot(0,-5,13,'#ffd44b80',null)
       rect(-5,-9,10,9,gradient(-5,0,5,0,'#db5618',on?'#fff5b4':'#ffb629','#c5511b'),ink,1.5,4)
