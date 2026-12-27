@@ -198,7 +198,7 @@ def check(engine):
             touch('touchMove', [(x, y + 9)])
             page.locator('#volumeMenu').wait_for()
             track = page.locator('#soundVolume').bounding_box()
-            touch('touchMove', [(track['x'] + track['width']*.48, track['y'] + track['height']/2)])
+            touch('touchMove', [(track['x'] + track['width']/2, round(track['y'] + track['height']*.52))])
             touch('touchEnd', [])
             assert js("!volumeMenu.hidden && audible && soundVolume===48 && speed===1")
             tap('#volumeButton')

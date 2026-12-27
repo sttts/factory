@@ -52,14 +52,16 @@ function showVolumeMenu(anchor,keyboard=false) {
   volumeAnchor=anchor
   volumeMenu.hidden=false
   volumeButton.setAttribute('aria-expanded',String(!dialog))
-  positionPlaybackPopup(volumeMenu,anchor,!!dialog)
+  const soundControl=dialog?anchor:soundSwitch.parentElement
+  const roomBelow=innerHeight-soundControl.getBoundingClientRect().bottom
+  positionPlaybackPopup(volumeMenu,soundControl,{center:true,above:!!dialog&&roomBelow<volumeMenu.offsetHeight+12})
   if(keyboard) volumeSlider.focus({preventScroll:true})
   return true
 }
 
 function bindVolumeGesture(button,onClick) {
   let timer,pointer,startX,startY,startLevel
-  let adjusted=false,reachedTrack=false
+  let adjusted=false,moved=false,reachedTrack=false
 
   function openSlider() {
     clearTimeout(timer)
@@ -69,7 +71,7 @@ function bindVolumeGesture(button,onClick) {
   button.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0) return
     pointer=e.pointerId
-    adjusted=reachedTrack=false
+    adjusted=moved=reachedTrack=false
     startX=e.clientX
     startY=e.clientY
     startLevel=audible?soundVolume:0
@@ -78,17 +80,20 @@ function bindVolumeGesture(button,onClick) {
   }
   button.onpointermove=e=>{
     if(e.pointerId!==pointer) return
-    const dx=e.clientX-startX
+    const dy=e.clientY-startY
     if(!adjusted) {
-      if(Math.hypot(dx,e.clientY-startY)<6) return
+      if(Math.hypot(e.clientX-startX,dy)<6) return
+      moved=true
+      clearTimeout(timer)
+      if(Math.abs(dy)<6) return
       openSlider()
     }
     if(!adjusted||volumeMenu.hidden) return
 
-    // Drag horizontally on the key, or continue over the revealed slider for absolute positioning.
-    const {left,top,bottom,width}=volumeSlider.getBoundingClientRect()
+    // Follow the vertical gesture on the key, then use the track position once the pointer reaches it.
+    const {top,bottom,height}=volumeSlider.getBoundingClientRect()
     if(e.clientY>=top&&e.clientY<=bottom) reachedTrack=true
-    const level=reachedTrack?(e.clientX-left)/width*100:startLevel+dx/width*100
+    const level=reachedTrack?(bottom-e.clientY)/height*100:startLevel-dy/height*100
     setSoundLevel(Math.min(100,Math.max(0,Math.round(level))))
   }
   button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{
@@ -98,7 +103,7 @@ function bindVolumeGesture(button,onClick) {
   button.oncontextmenu=e=>e.preventDefault()
   button.onclick=e=>{
     e.stopPropagation()
-    if(adjusted&&e.detail) return
+    if((adjusted||moved)&&e.detail) return
     onClick(e)
   }
 }

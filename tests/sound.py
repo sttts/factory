@@ -33,10 +33,21 @@ def check(engine):
         page.mouse.down()
         page.mouse.move(x - 9, y)
         slider = page.locator('#soundVolume')
+        assert slider.is_hidden()
+        page.mouse.move(x, y + 9)
         slider.wait_for()
+        group = page.locator('#soundButton').locator('..').bounding_box()
+        menu = page.locator('#volumeMenu').bounding_box()
+        assert abs(group['x'] + group['width'] / 2 - menu['x'] - menu['width'] / 2) < 1
+        assert menu['y'] > group['y'] + group['height']
         track = slider.bounding_box()
-        page.mouse.move(track['x'] + track['width'] * .43, track['y'] + track['height'] / 2)
+        assert track['height'] > track['width']
+        page.mouse.move(track['x'] + track['width'] / 2, round(track['y'] + track['height'] * .57))
         page.mouse.up()
+        assert slider.input_value() == '43'
+        slider.press('ArrowUp')
+        assert slider.input_value() == '44'
+        slider.press('ArrowDown')
         assert slider.input_value() == '43'
         page.wait_for_function('Math.abs(masterVolume.gain.value-.43)<.01')
         page.keyboard.press('Escape')

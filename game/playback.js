@@ -43,9 +43,10 @@ function closePlayMenu() {
 }
 
 // Anchor both controls to their real row, including the second row on phones.
-function positionPlaybackPopup(popup,button,above=false) {
+function positionPlaybackPopup(popup,button,{above=false,center=false}={}) {
   const rect=button.getBoundingClientRect()
-  const left=Math.max(6,Math.min(rect.left,innerWidth-popup.offsetWidth-6))
+  const anchorLeft=center?rect.left+(rect.width-popup.offsetWidth)/2:rect.left
+  const left=Math.max(6,Math.min(anchorLeft,innerWidth-popup.offsetWidth-6))
   const top=above?Math.max(6,rect.top-popup.offsetHeight-6):rect.bottom+6
   popup.style.left=left+'px'
   popup.style.top=top+'px'
