@@ -5,6 +5,7 @@ const saveVersion=8
 const saveTextLimit=16000000
 const factoryLogLimit=120
 const playModes=['focus','visible','always']
+const playbackRates=[1,2,4]
 const quoteFields=['stock','prices','materials','available','contracts']
 
 // Preserve the original single-layer IDs. Abluft measured the air in the hall, exhaust traces the pipe.
@@ -386,9 +387,9 @@ function decodeSave(text) {
 
   const session=data.session
   if(session!==undefined) {
-    if(!session||![0,1,2,4].includes(session.speed)||!validLayer(session.overlay)||
+    if(!session||session.speed!==0&&!playbackRates.includes(session.speed)||!validLayer(session.overlay)||
        session.playMode!==undefined&&!playModes.includes(session.playMode)||
-       session.playRate!==undefined&&![1,2,4].includes(session.playRate)||
+       session.playRate!==undefined&&!playbackRates.includes(session.playRate)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
 
