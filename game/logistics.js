@@ -67,15 +67,53 @@ function sideTableStock(s,o) {
   return Math.max(0,o.qty-(o.remaining||0)-(o.truckReady??hauled(o))-inTransit)
 }
 
-function liftCargo(s) {
+function loadingUnits(s) {
   return s.sideDispatch?.stage==='forks'?s.sideDispatch.n:s.lift.load
+}
+
+// Only one holder draws the pallet during the transfer onto the flatbed.
+const craneHandoff=.9
+function onHook(s) {
+  const {hoist,progress}=s.lift
+  return hoist==='direct'?progress>=.5:hoist==='relay'&&progress>=craneHandoff
+}
+function liftCargo(s) {
+  return onHook(s)?0:loadingUnits(s)
 }
 
 function liftCargoLot(s) {
   return s.sideDispatch?.stage==='forks'?dispatchPalletLot(s):dispatchLot(s)
 }
 
-function liftTravelDays(s,model=liftModel(s)) { return 9*motorTime(model)/(s.liftSpeed||1)/secondsPerDay }
+function craneDriver(s,x) {
+  const duties=maps.get(s)?.duties
+  return s.workers.find(w=>{
+    if(w.job!=='Versand'||w.post>=0||!w.onDuty||w.training||w.sick||w.plantId||!atWork(w,'crane')) return false
+    const duty=duties?.get(w.serial)
+    return duty?.crane===x&&w.agent.x===duty.spot[0]&&w.agent.y===duty.spot[1]
+  })
+}
+function directReach(crane) {
+  return palletStand.x>=crane.x&&palletStand.x<crane.x+crane.w&&trolleyStand[1]+2===crane.y
+}
+function loadingMode(s,lot=dispatchLot(s)) {
+  if(s.lift.progress) return s.lift.hoist
+  if(!s.lift.dock||!boxedGoods(lot)||!deviceActive(s,'crane')) return
+  const x=shippingDock(s)
+  if(!craneDriver(s,x)) return
+  const crane=s.objects.find(o=>o.type==='crane'&&o.x===x&&servesProcess(s,o))
+  return directReach(crane)?'direct':'relay'
+}
+function loadingStaff(s,lot) {
+  return employee(s,7)||loadingMode(s,lot)==='direct'
+}
+const directSeconds=3
+function loadingLimit(s,model=liftModel(s),lot=dispatchLot(s)) {
+  return loadingMode(s,lot)==='direct'?2*palletUnits:motorLoad('lift',model)
+}
+function liftTravelDays(s,model=liftModel(s)) {
+  return (loadingMode(s)==='direct'?directSeconds:9*motorTime(model)/(s.liftSpeed||1))/secondsPerDay
+}
 
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
 function dispatchLot(s) { return s.runout||s.job }
@@ -320,7 +358,7 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   const total={tail:0,days:0,issue:''}
   if(!n) return total
   const dispatcher=employee(s,6)
-  if(!employee(s,7)) return {...total,issue:'Versand unbesetzt'}
+  if(!loadingStaff(s,source)) return {...total,issue:'Versand unbesetzt'}
   if(s.lift.blocked) return {...total,issue:'Wartet auf freien Weg'}
 
   // Once the last pallet has reached the apron, a second trip to the bench is unnecessary.
@@ -338,7 +376,7 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+travel
   const tail=trip(point)
   if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
-  const pallet=safe?palletUnits:motorLoad('lift',model)
+  const pallet=safe?palletUnits:loadingLimit(s,model,source)
   const turns=Math.ceil(n/pallet)
 
   // The shared dispatcher gives the main line a turn between side pallets when its bench is ready.
@@ -436,7 +474,7 @@ function dispatchHandovers(s) {
     for(const o of sideDispatchLots(s)) {
       const n=sideTableStock(s,o)
       if(n<palletUnits&&(o.remaining||!n)||!sideDispatchPoint(s,o)) continue
-      s.sideDispatch={lotId:o.lotId,n:Math.min(liftLimit(s),free,n),stage:'collect'}
+      s.sideDispatch={lotId:o.lotId,n:Math.min(loadingLimit(s,liftModel(s),o),free,n),stage:'collect'}
       delete s.sideDispatchNext
       return
     }

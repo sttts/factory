@@ -501,7 +501,7 @@ function sampleProduction(s,dt) {
     const table=s.fittings[i]
     sampleUsage(table,packing&&!(table.buildUntil>s.time)&&atWork(employee(s,i+2),'pack'),dt)
   }
-  sampleUsage(gauge.lift,open&&s.lift.progress&&!s.lift.blocked&&s.posts[7]!==null,dt)
+  sampleUsage(gauge.lift,open&&s.lift.progress&&!s.lift.blocked&&loadingStaff(s),dt)
   if(s.time<(s.measureAt||0)) return
   s.measureAt=s.time+1
   const fault=stoppage(s)
@@ -528,7 +528,7 @@ function hasWork(s,w,machine) {
   if(a?.partTo!=null) return true
   if(w.lineId===0&&w.station===2) return !!(driverLoad(s,w)||w.pickup)
   if(!w.lineId&&w.post===2) return !!(s.cart.next||s.cart.load||s.cart.stopped)
-  if(w.post===7) return !!(s.lift.progress||s.lift.load||s.atLift>=6)
+  if(w.post===7) return loadingMode(s)!=='direct'&&!!(s.lift.progress||s.lift.load||s.atLift>=6)
   if(!atStation(a)||a.cargo||['smoke','talk','cartons','fetch','unload','supply','assist'].includes(a.activity)) return true
   if(machine) return machine.service>0||machine.state==='Läuft'||machine.status==='Läuft'
   if(w.lineId) {

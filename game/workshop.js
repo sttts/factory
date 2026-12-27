@@ -169,7 +169,9 @@ function safetyRail(x,y,side,era) {
 function craneStatus(s,o) {
   const dock=craneDock(s,o)
   if(!dock) return 'Anschluss fehlt'
-  return servesProcess(s,o)&&!(o.buildUntil>s.time)?'✓ Aktiv':'Ruht · '+dock.mode
+  if(!servesProcess(s,o)||o.buildUntil>s.time) return 'Ruht · '+dock.mode
+  const driver=craneDriver(s,dock.x)
+  return driver?'✓ '+driver.name:'Kranfahrer fehlt'
 }
 function equipment(s,i,o,splitCrane=false) {
     const {type}=o,panel=isWallPanel(type)
@@ -791,11 +793,32 @@ function portalCrane(s,era,o,layer) {
   cached('gantry'+era+layer,-72,-177,168,270,()=>gantryFrame(era,color,layer))
   if(layer==='rear') return
 
-  // Run the trolley back along its rail with the actual forklift, lowering only near either end.
-  const p=!s.objects.includes(o)||servesProcess(s,o)?s.lift.progress:0
-  const x=.35+.65*(1-Math.cos(p*Math.PI*2))
-  at(x,gantryBeam,3.13,()=>{
-    const h=11+10*Math.cos(2*Math.PI*p)**2
+  // Extend the carriage to the rollers or the fork tips, then lower the actual pallet onto the bed.
+  const {hoist,progress}=s.lift
+  const active=hoisting(s,o)&&s.objects.includes(o)
+  const direct=hoist==='direct'
+  const phase=active?(direct?progress:Math.max(0,(progress-.8)*5)):0
+  const ease=t=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,t)))
+  const reach=ease(phase*4)-ease((phase-.62)*4)
+  const [to]=shippingBay(s)
+  const center=active?to-o.x:.9
+  const x=center+reach*((direct?palletStand.x-o.x-.025:0)-center)
+  const y=gantryBeam+reach*((direct?palletStand.y-.025:liftLane)-o.y-gantryBeam)
+  const n=active&&onHook(s)?loadingUnits(s):0
+  const pick=ease((phase-.3)*5)-ease((phase-.5)*8)
+  const bed=active?truckDeckHeight(ownedMotor(s,'truck')):0
+  const z=1.86+pick*((direct?.34:.67)-1.86)+ease((phase-.86)/.14)*(bed+.07-1.86)
+  if(reach>0) {
+    pipe([...iso(x,gantryBeam,3.18),...iso(x,y,3.18)],6)
+    pipe([...iso(x,gantryBeam,3.25),...iso(x,y,3.25)],2)
+  }
+  if(n) {
+    const lot=liftCargoLot(s)
+    pallet(x-.385,y-.385,z,n,lot.product,finalLiftPallet(s,lot,n),lot.modelKey)
+    for(const a of [-.38,.38]) line([...iso(x+a,y,z),...iso(x,y,z+.9)],ink,1.4)
+  }
+  at(x,y,3.13,()=>{
+    const h=(3.13-z-.9)*unit
     for(const u of [-5,5]) {
       line([u,0,u,h],ink,era<2?1.8:2.5)
       if(era<2) for(let y=7;y<h-2;y+=5) oval(u,y,1.65,3,null,ink,1.2)

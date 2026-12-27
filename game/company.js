@@ -713,6 +713,7 @@ function valueOf(s,o) {
 }
 function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return
+  if(hoisting(s,o)) return announce(s,'Nicht verfügbar')
   if(o.type==='dock'&&dockCrane(s,o)||o.type==='road'&&s.objects.some(c=>
     c.type==='crane'&&o.x>=c.x&&o.x<c.x+c.w&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
     return announce(s,'Erst den Portalkran versetzen oder verkaufen.')
@@ -1031,6 +1032,9 @@ function craneDock(s,crane) {
 }
 function dockCrane(s,dock) {
   return s.objects.find(o=>o.type==='crane'&&craneDock(s,o)===dock)
+}
+function hoisting(s,o) {
+  return o.type==='crane'&&s.lift.hoist&&s.lift.targetDock===o.x&&craneDock(s,o)
 }
 function craneSite(dock) {
   return footprint('crane',dock.x,dock.y+1,0)

@@ -37,7 +37,7 @@ test('one gantry spans a connected driveway, including a combined construction o
     }
     ;[q.cost,buildingIssue(t,crane),count(t,'crane'),count(t,'road')]
   `)
-  assert.deepEqual([...result],[255,'Feld belegt',1,8])
+  assert.deepEqual([...result],[550,'Feld belegt',1,8])
 })
 
 test('a dock reuses paid paving and reserves the full width through to the street',()=>{
@@ -78,7 +78,44 @@ test('both trucks and the full forklift turn clear the actual trestles at every 
   `)
 })
 
-test('an old crane can move to a dock and only shortens trips to that shipping lane',()=>{
+test('a second dispatcher runs the gantry from the floor and keeps a pallet through reload',()=>{
+  model(`
+    for(const x of [6,7,8,9,10,11,12,13]) {
+      let s=startShift(null,0,112350)
+      s.money=10000
+      s.network.upgrades.push(10)
+      buildDoor(s,6)
+      const p=newRemodel(s),dock=footprint('dock',x,10,0)
+      editRemodel(p,{kind:'add',cells:[dock]})
+      editRemodel(p,{kind:'add',cells:[craneSite(dock)]})
+      const q=reviewRemodel(p)
+      if(q.issue) throw Error(q.issue)
+      applyRemodel(s,p.draft,q,false)
+      activeDock(s,'Eingang').mode='Versand'
+      Object.assign(s.applicants[0],{job:'Versand',trait:0})
+      if(!hire(s,0)) throw Error('Missing second dispatcher')
+      sharedBreaks(s,false)
+      s.talks=false
+      const direct=x===9||x===10
+      let suspended=0,carried=false
+      for(let i=0;i<6000&&!s.delivered;i++) {
+        tick(s,step/secondsPerDay,false)
+        if(!s.lift.progress) continue
+        if(s.lift.hoist!==(direct?'direct':'relay')) throw Error('Wrong handover at '+x)
+        if(liftCargo(s)) carried=true
+        if(onHook(s)&&!suspended) {
+          suspended=loadingUnits(s)
+          s=deserialize(serialize(s))
+          if(!suspended||loadingUnits(s)!==suspended||liftCargo(s)||!onHook(s)) throw Error('Suspended pallet')
+        }
+      }
+      if(carried===direct||!suspended||s.delivered!==suspended||loadingUnits(s)) throw Error('Handover at '+x)
+      if(!craneDriver(s,x)||employee(s,6)===craneDriver(s,x)) throw Error('Crew at '+x)
+    }
+  `)
+})
+
+test('an old crane can move to a dock but cannot replace its own operator',()=>{
   const result=model(yard(9)+`
     s.network.upgrades.push(10)
     s.objects.push({...footprint('crane',6,12,0),age:0,health:100})
@@ -111,7 +148,7 @@ test('an old crane can move to a dock and only shortens trips to that shipping l
     s.lift.targetDock=9
     ;[normal,inbound,fallback,reserved,other,liftTripSpeed(s)]
   `)
-  assert.deepEqual([...result],[1.875,1,1.5,1.5,1.5,1.875])
+  assert.deepEqual([...result],[1.5,1,1.5,1.5,1.5,1.5])
 })
 
 for(const moving of [false,true]) test('a shared dock accepts supplies with a '+(moving?'departing':'parked')+' outbound lorry',()=>{

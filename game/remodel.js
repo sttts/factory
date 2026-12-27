@@ -255,6 +255,8 @@ function reviewRemodel(plan) {
   if(q.empty) return fail('')
   const busy=[...q.sales,...q.moves].find(change=>change.before.fitting)
   if(busy) return fail('Umbau',busy.before)
+  const lifting=[...q.sales,...q.moves].find(change=>hoisting(s,change.before))
+  if(lifting) return fail('Nicht verfügbar',lifting.before)
   if(s.lost||s.remodel||d.objects.length>800) return fail('Nicht verfügbar')
   for(const {before:o} of q.sales) {
     if(o.type==='buffer'&&rackLoad(s,o)) return fail('Erst das Zwischenlager leeren.',o)

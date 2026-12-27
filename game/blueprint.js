@@ -363,6 +363,7 @@ function drawBlueprint(s) {
       wireBox(o,issue?'#ef754b':'#ffea70',true)
       tile(o.x,o.y,.06,o.w||2,o.d||2,null,issue?'#f36640':'#16765b',3)
       if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
+      if(o.type==='crane'&&!issue) planLabel(o,tr(directReach(o)?'Direktverladung':'Stapler')+' · '+mark(o.cost),'#126950',3.85)
     }
     for(const corner of previewCorners) drawWallCorner(corner)
     if(preview.driveway&&!issue) planLabel(cells[0],mark(preview.cost),'#126950',2.7)

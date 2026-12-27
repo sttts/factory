@@ -265,6 +265,11 @@ function pickupPose(progress,loaded) {
 }
 
 function liftPosition(s,progress=s.lift.progress) {
+  // A direct hoist leaves the forklift parked clear of the roller table.
+  if(s.lift.hoist==='direct'||!progress&&loadingMode(s)==='direct')
+    return {x:liftHome,y:liftLane,angle:0,d:0,loaded:false,gear:0,reach:.27}
+  if(s.lift.hoist==='relay'&&progress>pickupEnd)
+    progress=pickupEnd+(1-pickupEnd)*Math.min(1,(progress-pickupEnd)/(craneHandoff-pickupEnd))
   const {route,handling}=s.lift
   const loaded=!!liftCargo(s),ramp=liftRamp(s)
   if(handling&&progress>=pickupStart&&progress<=pickupEnd) return pickupPose(progress,loaded)
@@ -327,13 +332,31 @@ function liftTraffic(s,pose,ahead) {
   }
 }
 
-function advanceLift(s,seconds) {
+function advanceLift(s,seconds,lot=dispatchLot(s)) {
   const lift=s.lift,yard=liftYard(s)
 
   // An inbound truck may have taken the shared dock since the last speed update.
   if(lift.targetDock===undefined) {
+    const mode=loadingMode(s,lot)
+    if(mode) lift.hoist=mode
     lift.targetDock=shippingDock(s)||0
     s.liftSpeed=liftTripSpeed(s)
+  }
+
+  // A suspended pallet completes its stroke. Before pickup the operator can still hand off to the truck crew.
+  if(lift.hoist&&!onHook(s)&&!craneDriver(s,lift.targetDock)) {
+    if(lift.hoist==='direct') lift.progress=0
+    delete lift.hoist
+    s.liftSpeed=liftTripSpeed(s)
+    if(!employee(s,7)||employee(s,7).agent) {
+      if(!lift.progress) delete lift.targetDock
+      return lift.progress
+    }
+  }
+  if(lift.hoist==='direct') {
+    delete lift.blocked
+    delete lift.wait
+    return Math.min(1,lift.progress+seconds/directSeconds)
   }
 
   // Preserve the position of older saves made while the driver was on the aisle.
@@ -410,12 +433,14 @@ function advanceLift(s,seconds) {
   delete lift.wait
   if(lift.clearing&&!liftCargo(s)) delete lift.clearing
   if(next===end) delete lift.route
-  if(next===1) delete lift.targetDock
+  if(next===1&&!lift.hoist) delete lift.targetDock
   return next
 }
 
 function validateLift(s,fail) {
   const lift=s.lift
+  if(lift.hoist!==undefined&&(!['direct','relay'].includes(lift.hoist)||!lift.targetDock||!lift.progress||
+     lift.hoist==='direct'&&lift.route)) fail()
   if(lift.handling!==undefined&&lift.handling!==true) fail()
   if(lift.clearing!==undefined&&lift.clearing!==true) fail()
   if(lift.wait!==undefined&&(!Number.isFinite(lift.wait)||lift.wait<0)) fail()

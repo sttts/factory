@@ -68,7 +68,7 @@ function validateMotors(s,fail) {
 
 // Compare the same live lines at full vehicle loads. Partial pallets and traffic can only reduce the ceiling.
 function shippingEstimate(s,key,q) {
-  if(!employee(s,7)||!employee(s,6)) return {issue:'Versand unbesetzt'}
+  if(!loadingStaff(s)||!employee(s,6)) return {issue:'Versand unbesetzt'}
   let boxed=0,dedicated=0,issue=''
   if(s.job&&(key==='lift'||boxedGoods(s.job))) {
     issue=routeIssue(s,null,s.product)
@@ -91,7 +91,7 @@ function shippingEstimate(s,key,q) {
   function capacity(model) {
     const lift=key==='lift'?model:ownedMotor(s,'lift')
     const truck=key==='truck'?model:ownedMotor(s,'truck')
-    const forks=motorLoad('lift',lift)*MONTH/liftTravelDays(s,lift)
+    const forks=loadingLimit(s,lift)*MONTH/liftTravelDays(s,lift)
     const gate=motorLoad('truck',truck)*MONTH*secondsPerDay/(truckTurnaround*motorTime(truck))
     return Math.floor(Math.min(dedicated+Math.min(boxed,gate),forks))
   }

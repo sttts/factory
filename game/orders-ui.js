@@ -704,7 +704,7 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   const actions=group(o===s.job?link('Kalkulation','estimate'):'',link('Materialfluss & Engpässe','production'),extend,product)
 
   // Every box on a cart, bench or forklift still belongs to the outgoing lot.
-  const logistics=o!==dispatchLot(s)?'':(employee(s,7)?'':stationStaff(s,7,'Stapler'))+
+  const logistics=o!==dispatchLot(s)?'':(loadingStaff(s,o)?'':stationStaff(s,7,'Stapler'))+
     row('Wartet am Packtisch',s.waiting)+row('Fertig im Werk',s.packed+s.lift.load)+
     row('Davon auf dem Weg zum Stapler',s.toLift||0)+row('Davon am Stapler',(s.atLift||0)+s.lift.load)
   const tools=group(o===s.job?button('Material','followGoal:market'):'',o===dispatchLot(s)?button('Wagen','find'):'')

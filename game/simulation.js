@@ -394,8 +394,10 @@ function ship(s, dt) {
       s.boxes=Math.max(0,s.boxes-1)
     }
   }
-  if (s.posts[7]===null||employee(s,7)?.agent) return
   const lift = s.lift
+  const side=s.sideDispatch
+  const sideTurn=side&&(side.stage==='pickup'||side.stage==='forks'||side.stage==='stage'&&!lift.progress&&!s.toLift)
+  if((s.posts[7]===null||employee(s,7)?.agent)&&loadingMode(s,sideTurn?dispatchPalletLot(s):lot)!=='direct') return
   if(shipSidePallet(s,dt)) return
   if(!lot&&!lift.progress) return
   if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + loadedMain(s) < dispatchTarget(s)) return
@@ -405,7 +407,7 @@ function ship(s, dt) {
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
-    lift.load = Math.min(liftLimit(s),s.atLift)
+    lift.load = Math.min(loadingLimit(s),s.atLift)
     s.atLift -= lift.load
     s.packed -= lift.load
   }
@@ -451,11 +453,11 @@ function shipSidePallet(s,dt) {
   if(pallet.stage==='forks'&&!shippingTruckReady(s)) return true
 
   const old=lift.progress,dock=lift.targetDock
-  lift.progress=advanceLift(s,motionSeconds(dt))
+  const lot=dispatchPalletLot(s)
+  lift.progress=advanceLift(s,motionSeconds(dt),lot)
   if(old<.5&&lift.progress>=.5) pallet.stage='forks'
   if(lift.progress<1) return true
 
-  const lot=dispatchPalletLot(s)
   const n=Math.min(truckLimit(s)-loadingList(s).n,pallet.n)
   lift.progress=0
   if(lot) {
@@ -463,7 +465,7 @@ function shipSidePallet(s,dt) {
     pallet.n-=n
     if(pallet.n) {
       lift.progress=old
-      lift.targetDock=dock
+      lift.targetDock??=dock
     }
   }
   if(!lift.progress) delete s.sideDispatch
@@ -609,6 +611,10 @@ function tick(s, dt = step, observe=true) {
   runMainLine(s,dt)
   transport(s,dt)
   ship(s,dt)
+  if(!s.lift.progress&&s.lift.hoist) {
+    delete s.lift.hoist
+    delete s.lift.targetDock
+  }
   if(!s.lift.progress&&s.lift.motor) delete s.lift.motor
   sampleProduction(s,dt)
   observeProblems(s,observe)

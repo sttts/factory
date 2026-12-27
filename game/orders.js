@@ -143,7 +143,7 @@ function productionPace(s,id,line) {
 
 function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   if(s.strike) return 'Streik'
-  if(!employee(s,7)||!employee(s,6)) return 'Versand unbesetzt'
+  if(!loadingStaff(s,{product:id})||!employee(s,6)) return 'Versand unbesetzt'
   if(!employee(s,3)&&!employee(s,4)) return 'Verpackung unbesetzt'
   if(!employee(s,2)) return 'Fahrer fehlt'
   if(s.cart.stopped&&!s.chatting&&!s.doorWork?.length) return 'Durchgang blockiert'
@@ -403,7 +403,7 @@ function rampTime(s,start,staged) {
     const depart=Math.max(free,staged[Math.min(staged.length,i+palletUnits)-1])
     const travel=progress?liftTravelDays(s):trip
     const pickup=depart+Math.max(0,.5-progress)*travel
-    const limit=i+(progress?liftLimit(s):motorLoad('lift',model))
+    const limit=i+loadingLimit(s,progress?liftModel(s):model)
     while(i<staged.length&&i<limit&&staged[i]<=pickup) i++
     free=Math.max(gate,pickup)+.5*travel
     progress=0
@@ -420,7 +420,7 @@ function runoutPlan(s) {
   if(s.strike) issue='Streik'
   else if(exit&&!handoverReady(s,delivery)) issue=delivery==='launch'?'Baudock fehlt':'Fehlt · Gleisanschluss'
   else if(!exit) {
-    if(!employee(s,7)||!employee(s,6)&&remaining+s.packed>(s.atLift??0)) issue='Versand unbesetzt'
+    if(!loadingStaff(s,o)||!employee(s,6)&&remaining+s.packed>(s.atLift??0)) issue='Versand unbesetzt'
     else if(s.lift.blocked) issue='Wartet auf freien Weg'
     else if(remaining&&!rate) issue='Verpackung unbesetzt'
     else if(mainTransit(s)&&s.cart.stopped&&!s.chatting&&!s.doorWork?.length) issue='Durchgang blockiert'

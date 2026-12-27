@@ -60,6 +60,34 @@ test('a toolbox pallet leaves its table by hand and reaches the lorry by forklif
   `)
 })
 
+test('the gantry transfers a side pallet once without the forklift, including a reload while suspended',()=>{
+  model(workshop+`
+    s.network.upgrades.push(10)
+    const p=newRemodel(s),dock=footprint('dock',9,10,0)
+    editRemodel(p,{kind:'add',cells:[dock]})
+    editRemodel(p,{kind:'add',cells:[craneSite(dock)]})
+    const q=reviewRemodel(p)
+    if(q.issue) throw Error(q.issue)
+    applyRemodel(s,p.draft,q,false)
+    activeDock(s,'Eingang').mode='Versand'
+    s.applicants.unshift({...candidate(s),job:'Versand',trait:0})
+    if(!hire(s,0)) throw Error('Missing second dispatcher')
+    start(24)
+    const id=line().lotId
+    let seen=false
+    for(let i=0;i<24000&&!s.settlements.rows.some(r=>r.lotId===id);i++){
+      tick(s,step/secondsPerDay,false)
+      if(!seen&&onHook(s)&&s.sideDispatch?.lotId===id&&s.sideDispatch.stage==='forks') {
+        seen=true
+        reload()
+        if(liftCargo(s)||!loadingUnits(s)||liftCargoLot(s).lotId!==id||s.lift.hoist!=='direct') throw Error('Lost side pallet')
+      }
+    }
+    const bills=s.settlements.rows.filter(r=>r.lotId===id)
+    if(!seen||bills.length!==1||bills[0].qty!==24) throw Error('Missing side payment')
+  `)
+})
+
 test('one truck replenishes both steel and frames while the old side lot is still running',()=>{
   const results=model(workshop+`
     start(36)

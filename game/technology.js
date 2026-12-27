@@ -169,7 +169,7 @@ const devices={
   ...ecoAssets,
   transformer:['Transformator',145,0,'Erweitert den Netzanschluss um 100 kW.'],
   conveyor:['Förderband',75,9,'Bis zu zwei Felder vom Packtisch entfernt. 30 % schneller abladen und verpacken.'],
-  crane:['Portalkran',155,10,'Über die Zufahrt der Laderampe setzen. Bei „Versand“ oder „Beides“ verkürzt der Kran die Staplerfahrt zu dieser Rampe um 20 %.'],
+  crane:['Portalkran',450,10,'Eine zweite Versandkraft bedient den Kran. Direkt an der Rollenbahn lädt er ohne Stapler. Sonst übernimmt er die Palette vom Stapler.'],
   spares:['Ersatzteillager',180,11,'Ein Lager verkürzt jede laufende Wartung.'],
   control:['Qualitätsprüfung',310,13,'Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.']
 }
@@ -358,7 +358,7 @@ function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
   return .9/(belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
 }
 function liftTripSpeed(s) {
-  return (s.lift.dock?1.5:1)*(deviceActive(s,'crane')?1.25:1)*patentSpeed(s,'lift')
+  return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
 }
 function applyUpgrades(s) {
   s.packSpeed*=conveyorRate(s)

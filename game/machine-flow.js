@@ -181,7 +181,7 @@ function machineFlow(s,target,overview=false) {
       } else connect(from,pickups[i+1]||drop,path.slice(0,-1).map(center))
     }
     if(s.cart.stopped) cart.status='Durchgang blockiert'
-    const lift=add('order',[9.5,9.5,.4],'Stapler',!employee(s,6)||!employee(s,7)?'Versand unbesetzt':'')
+    const lift=add('order',[9.5,9.5,.4],loadingMode(s)==='direct'?'Portalkran':'Stapler',!employee(s,6)||!loadingStaff(s)?'Versand unbesetzt':'')
     for(const [i,t] of mainTables(s).entries()) {
       const table=station(t,'table'+i,'Packtisch '+(i+1),t.buildUntil>s.time?'Umbau':employee(s,3+i)?'':'Personal fehlt','output')
       connect(drop,table)

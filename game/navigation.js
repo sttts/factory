@@ -233,6 +233,7 @@ function staffGoal(s,w,m) {
   }
   if(!w.lineId&&w.job==='Forschung'&&s.research) return target(8,3,'Entwickelt '+techniques[s.research.id][0],'work')
   const duty=m.duties?.get(w.serial)
+  if(duty?.crane) return target(...duty.spot,'Kranfahrer','crane')
   if(duty?.standby) return target(...duty.standby,reliefPosts[department(w)][0][2])
   if(duty?.bench) return target(...duty.spot,'Hilft beim Packen','assist')
   if(duty?.owner.department) return departmentGoal(s,duty.owner)
@@ -613,6 +614,20 @@ function planRelief(s,m,staff=m.roster) {
     if(!carrier&&!meeting&&!smoking&&!keepRelief(m,owner,w,spot,activity)) continue
     covers.set(owner.serial,w)
     duties.set(w.serial,{owner,spot})
+  }
+
+  // Only a second shipping worker can run the crane. Pallet collection and relief come first.
+  if(s.lift.dock&&deviceActive(s,'crane')) {
+    const x=shippingDock(s)
+    const spots=[8,7].flatMap(y=>[x,x+1,x-1,x+2].map(i=>[i,y]))
+    for(const spot of spots) {
+      const body=walkerBody({},...spot)
+      if(cell(...spot)===cell(...shipmentFeed)||pickupSweep.some(p=>liftOverlap(p,body,.08))) continue
+      const w=choose('Versand',spot)
+      if(!w) continue
+      duties.set(w.serial,{crane:x,spot})
+      break
+    }
   }
 
   // Reserve distinct, accessible places for standby and for packing helpers.
