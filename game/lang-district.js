@@ -198,6 +198,7 @@ Direktverladung oder 20 % kürzere Staplerfahrt|Direct loading or 20% shorter fo
 Kranfahrer|Crane operator|Grutier|Gruista|Gruista|クレーン運転手|起重机司机
 Direktverladung|Direct loading|Chargement direct|Carico diretto|Carga directa|直接積載|直接装车
 Kranfahrer fehlt|No crane operator|Grutier manquant|Manca il gruista|Falta gruista|クレーン運転手不在|缺少起重机司机
+Zwischen Kran und Nachbarrampe ein Feld frei lassen.|Leave one tile between the crane and the next dock.|Laissez une case entre la grue et le quai voisin.|Lascia una casella tra la gru e la banchina vicina.|Deja una casilla entre la grúa y el muelle contiguo.|クレーンと隣の荷台の間を1マス空けてください。|起重机与相邻月台之间需留出一格。
 Überbrückt Stromausfälle|Keeps machines running during outages|Prend le relais en cas de panne|Interviene in caso di blackout|Cubre los cortes de luz|停電中も稼働を維持|停电时继续供电
 Rollenbahnen|Roller conveyors|Convoyeurs à rouleaux|Rulliere|Transportadores de rodillos|ローラー搬送|滚筒输送
 Förderbänder am Packtisch|Packing conveyors|Tapis d’emballage|Nastri all’imballaggio|Cintas de embalaje|梱包台にベルトコンベア|包装台输送带

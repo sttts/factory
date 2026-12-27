@@ -638,6 +638,13 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
   if(o.type==='crane'&&!craneDock(s,o)) return 'Über die Zufahrt direkt vor der Laderampe setzen.'
   if(o.type==='conveyor'&&!servesProcess(s,o)) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
+
+  // The posts sit outside the truck body. Keep them out of an adjacent dock's shared lane in either build order.
+  if(o.type==='crane'||o.type==='dock') {
+    const other=o.type==='crane'?'dock':'crane'
+    if(s.objects.some(it=>it!==ignore&&it.type===other&&it.x!==o.x&&sharedLane(o.x,it.x)&&
+      (other==='dock'||craneDock(s,it)))) return 'Zwischen Kran und Nachbarrampe ein Feld frei lassen.'
+  }
   if(!ignore&&['press','bench'].includes(o.type)) {
     const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
     if(workSpots(mapOf(s),o,reserved).length<2) return 'Zwei freie Bedienfelder nötig'

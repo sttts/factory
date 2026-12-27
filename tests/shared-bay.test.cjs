@@ -58,6 +58,28 @@ test('a dock reuses paid paving and reserves the full width through to the stree
   `)
 })
 
+test('a gantry leaves the neighbouring lorry lane clear in either construction order',()=>{
+  model(`
+    for(const dx of [-3,-2,2,3]) for(const first of ['crane','dock']) {
+      const s=startShift(),dock=footprint('dock',9,10,0),other=footprint('dock',9+dx,10,0)
+      s.money=10000
+      s.network.upgrades.push(10)
+      const p=newRemodel(s),crane=craneSite(dock)
+      const add=o=>editRemodel(p,{kind:'add',cells:[o]})
+      add(dock)
+      add(first==='crane'?crane:other)
+      if(reviewRemodel(p).issue) throw Error('First bay')
+      const next=first==='crane'?other:crane
+      const issue=buildingIssue(p.draft,next)
+      add(next)
+      const q=reviewRemodel(p)
+      const [x,y]=receivingBay(other.x,s)
+      const blocked=gantrySupports(crane).some(b=>roadOverlap(b,deliveryBody({x,y}))||roadOverlap(b,shipmentBody({x,y})))
+      if(blocked!==!!issue||blocked!==!!q.issue) throw Error('Neighbouring bay at '+dx+' after '+first)
+    }
+  `)
+})
+
 test('both trucks and the full forklift turn clear the actual trestles at every dock',()=>{
   model(`
     for(let x=6;x<=13;x++) {
