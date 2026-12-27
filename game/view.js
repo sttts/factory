@@ -13,7 +13,8 @@ const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
                     'kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr',
-                    'werkflotte','fernverkehr','staplerteile',
+                    'werkflotte','fernverkehr','staplerteile','staplermodelle','bordwaende',
+                    'pritsche-pickup',...Object.keys(truckSeries).map(year=>'pritsche-'+year),
                     'radfahrer','radfahrer-ruecken','eroller','abbiegen','rettungsdienst',
                     ...tributes.map(g=>g.art)]) {
   const img = new Image()

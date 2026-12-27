@@ -29,7 +29,11 @@ function outgoingVehicle(s,x,y,load,leaving) {
   }
   if(delivery!=='heavy') {
     const model=shippingTruckReturned(s)?ownedMotor(s,'truck'):s.shipment?.motor||foundingMotor
-    return freightTruck(x,y,290,model.year,load,model)
+
+    // At the bay only the forks need side access. A crane always lowers the pallet from above.
+    const loading=s.lift.progress>0||load.items&&load.n>0
+    const sideDown=loading&&shippingTruckReady(s)&&!loadingMode(s,{product:load.id})
+    return freightTruck(x,y,290,model.year,load,model,sideDown)
   }
   deliveryTruck(x,y,year(s))
   if(!load.n&&!s.outbound) return

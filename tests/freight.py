@@ -168,9 +168,18 @@ def check_mixed(page, touch=False):
 
 
 def check_motor_art(page):
-    # A new load class must change the silhouette even when both sides show the same year.
+    # Compare alpha silhouettes so that a paint swap can never pass as a new model.
     page.evaluate("""() => {
-        for(const year of [1950,1990,2030]) for(const key of ['lift','fleet','truck']) {
+        const years=Array.from({length:9},(_,i)=>1950+i*10),history=new Map()
+        function compare(pixels,area,others,detail) {
+            for(const other of others) {
+                let changed=0
+                for(let i=3;i<pixels.length;i+=4) if((pixels[i]>150)!==(other[i]>150)) changed++
+                if(changed<area*.07) throw Error('Only the paint changed '+detail+' '+(changed/area))
+            }
+            others.push(pixels)
+        }
+        for(const year of years) for(const key of ['lift','fleet','truck']) {
             const shapes=[]
             for(const size of [0,1,2]) {
                 const picture=document.createElement('div')
@@ -185,12 +194,10 @@ def check_motor_art(page):
                 }
                 const detail=[key,year,size,area,clipped].join(' ')
                 if(area<5000||clipped) throw Error('Missing or clipped model '+detail)
-                for(const other of shapes) {
-                    let changed=0
-                    for(let i=3;i<pixels.length;i+=4) if((pixels[i]>150)!==(other[i]>150)) changed++
-                    if(changed<area*.07) throw Error('Only the paint changed '+detail)
-                }
-                shapes.push(pixels)
+                compare(pixels,area,shapes,detail)
+                const id=key+size
+                if(!history.has(id)) history.set(id,[])
+                if(key!=='lift'||(year-1950)%20===0) compare(pixels,area,history.get(id),detail)
             }
         }
 
@@ -205,13 +212,33 @@ def check_motor_art(page):
         canvas.width=canvas.height=600
         setup(canvas.getContext('2d',{willReadFrequently:true}))
         try {
-            let matrix
+            // Validate every hub, including the steering axle ahead of a rear tandem.
+            function roadSlope(frame,detail) {
+                const hubs=frame.axles.map(([x,y])=>matrix.transformPoint({x,y}))
+                const left=hubs[0],right=hubs.at(-1)
+                const slope=(right.y-left.y)/(right.x-left.x)
+                for(const hub of hubs) {
+                    if(Math.abs(Math.abs(slope)-Math.tan(Math.PI/6))>.00001||
+                       Math.abs(hub.y-left.y-slope*(hub.x-left.x))>.001)
+                        throw Error('Hub outside 30 degree road axis '+detail)
+                }
+                return slope
+            }
+            let matrix,dropSides
             const paint=ctx.drawImage.bind(ctx)
             ctx.drawImage=(img,...args)=>{
                 if(!matrix) matrix=ctx.getTransform()
+                if(img===assets.bordwaende) dropSides++
                 paint(img,...args)
             }
-            for(const size of [2,1,0]) for(const year of [1950,1990,2030]) {
+            const bumpers={
+                1950:[[122,530],[168,600],[540,906]],1960:[[496,708],[485,678],[874,1142]],
+                1970:[[906,1138],[457,655],[845,1127]],1980:[[75,338],[441,665],[842,1151]],
+                1990:[[109,340],[587,909],[547,891]],2000:[[905,1160],[442,666],[824,1139]],
+                2010:[[82,335],[426,656],[817,1141]],2020:[[486,727],[471,675],[876,1160]],
+                2030:[[904,1170],[465,686],[868,1132]]
+            }
+            for(const size of [2,1,0]) for(const year of years) {
                 const model={size,year},detail=[size,year].join(' ')
                 matrix=null
                 ctx.resetTransform()
@@ -219,8 +246,9 @@ def check_motor_art(page):
                 ctx.translate(300,300)
                 const n=motorLoad('truck',model)
                 freightTruck(0,0,290,year,{n,id:0,total:n},model)
+                if(roadSlope(shippingDeck(model).frame,detail)>=0) throw Error('Reversed loading bay '+detail)
                 // Front and rear bumper centres in the painted views, measured on the road axis.
-                const [tail,nose]=(year<1990?[[122,530],[168,600],[540,906]]:[[109,340],[587,909],[547,891]])[size]
+                const [tail,nose]=bumpers[year][size]
                 const longitudinal=x=>Math.abs(matrix.transformPoint({x,y:0}).x-300)/dx
                 const [left,near,right,far]=shippingDeck(model).deck
                 const rear=matrix.transformPoint({x:(left+right)/2,y:(near+far)/2})
@@ -234,11 +262,33 @@ def check_motor_art(page):
                     if(x<target.u||x>target.u+target.w||y<target.v||y>target.v+target.h)
                         throw Error('Shipping truck outside click target '+detail)
                 }
+
+                // Compare the same parked load under direct crane, relay and forklift access.
+                const s={...state,motorPool:{truck:model}}
+                const load={n:12,id:0,total:n,items:[{product:0,now:12}]}
+                function gate(hoist,down,progress=.82) {
+                    s.lift={...state.lift,progress,hoist}
+                    ctx.clearRect(-300,-300,600,600)
+                    dropSides=0
+                    outgoingVehicle(s,0,0,load,false)
+                    if(dropSides!==Number(down)) throw Error('Wrong drop side '+[detail,hoist,down])
+                    return ctx.getImageData(180,180,240,200).data
+                }
+                const up=gate('direct',false),relay=gate('relay',false),down=gate(undefined,true)
+                let changed=0
+                for(let i=0;i<down.length;i+=4) {
+                    if(up[i]!==relay[i]) throw Error('Relay changed the truck '+detail)
+                    if(Math.abs(up[i]-down[i])+Math.abs(up[i+1]-down[i+1])>32) changed++
+                }
+                if(changed<350) throw Error('Drop side obscured '+detail)
+                gate(undefined,true,0)
+                s.shipment={...load,departed:s.time,motor:model}
+                gate(undefined,false,0)
             }
 
             // Check both straight roads and both bends of real inter-plant trips.
-            for(const zoom of [.65,1.8]) for(const size of [0,1,2]) {
-                const motor={year:2000,size}
+            for(const zoom of [.65,1.8]) for(const size of [0,1,2]) for(const year of years) {
+                const motor={year,size}
                 for(const [leg,offset] of [[0,.3],[1,6],[1,.25],[1,-.8],[2,.3]]) {
                     const frames=new Set()
                     let unloaded
@@ -247,7 +297,7 @@ def check_motor_art(page):
                         if(offset<0) t.offset+=tripPose(t).length
                         t.qty=tripLimit(t)*fraction
                         const pose=tripPose(t),frame=freightFrame(t,pose),[x,y]=iso(pose.x,pose.y)
-                        const detail=JSON.stringify({leg,offset,size,zoom,returning})
+                        const detail=JSON.stringify({year,leg,offset,size,zoom,returning})
                         matrix=null
                         ctx.resetTransform()
                         ctx.clearRect(0,0,600,600)
@@ -261,8 +311,7 @@ def check_motor_art(page):
                             if(pose.turn>0?Math.abs(b-y)>.001||a>=x:Math.abs(a-x)>.001||b>=y)
                                 throw Error('Turn crossed road '+detail)
                         } else {
-                            const [left,right]=frame.axles.map(([x,y])=>matrix.transformPoint({x,y}))
-                            const slope=(right.y-left.y)/(right.x-left.x)
+                            const slope=roadSlope(frame,detail)
                             if(Math.abs(Math.abs(slope)-dy/dx)>.00001||Math.abs((a-x)*slope-(b-y))>.001)
                                 throw Error('Wheelbase crossed road '+detail)
                         }
@@ -506,7 +555,7 @@ def check(engine):
         }""")
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
-        print(engine.name, '96 freight views, 27 model previews, 180 class views, wheel alignment and fleet click OK')
+        print(engine.name, '96 freight views, 81 model previews, 27 drop sides, 1620 class views, wheel alignment and fleet click OK')
         check_motors(page)
         page.close()
 
