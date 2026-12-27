@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, press, select_language
+from founding import found_company, playback, press, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')
@@ -413,8 +413,10 @@ def check_map_notices(page, touch=False):
         assert cue.is_visible() and cue.inner_text() == 'Erst Transport schließen.', selector
         assert cue.bounding_box()['y'] + cue.bounding_box()['height'] < exit_key.bounding_box()['y']
         assert js("deskMenu.hidden && panels.childElementCount===1 && !speed")
-        press(page.locator('[data-speed="0"]'), touch=touch)
+        toggle = page.locator('#playMenuButton')
+        press(toggle, touch=touch)
         assert cue.is_hidden()
+        press(toggle, touch=touch)
 
     # Put an actual neighbouring plant behind each target, then press the screen coordinate.
     def hit(selector, gap=False):
@@ -461,7 +463,7 @@ def check_map_notices(page, touch=False):
     fleet = page.locator('[data-tool=fleet]')
     press(fleet, touch=touch)
     for speed in (2, 0):
-        press(page.locator(f'[data-speed="{speed}"]'), touch=touch)
+        playback(page, speed, touch=touch)
         assert js("speed") == speed and exit_key.is_visible() and js("notificationShelf.inert")
     press(fleet, touch=touch)
     assert exit_key.is_hidden() and not js("toolView || notificationShelf.inert")

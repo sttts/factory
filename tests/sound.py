@@ -25,13 +25,45 @@ def check(engine):
         toggle_audio(page)
         page.wait_for_function("audible&&audio.state==='running'")
 
+        # A drag starts at the arrow and continues on the revealed slider without a second click.
+        arrow = page.locator('#volumeButton')
+        anchor = arrow.bounding_box()
+        x, y = anchor['x'] + anchor['width'] / 2, anchor['y'] + anchor['height'] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 9, y)
+        slider = page.locator('#soundVolume')
+        slider.wait_for()
+        track = slider.bounding_box()
+        page.mouse.move(track['x'] + track['width'] * .43, track['y'] + track['height'] / 2)
+        page.mouse.up()
+        assert slider.input_value() == '43'
+        page.wait_for_function('Math.abs(masterVolume.gain.value-.43)<.01')
+        page.keyboard.press('Escape')
+        assert slider.is_hidden()
+        assert page.locator('#soundButton [data-wave="2"]').is_visible()
+        assert page.locator('#soundButton [data-wave="3"]').is_hidden()
+
+        # Keyboard navigation can open a modal while the header's slider is still visible.
+        arrow.click()
+        page.locator('#gameMenu').focus()
+        page.keyboard.press('Enter')
+        assert page.locator('#games').is_visible() and js('volumeMenu.hidden')
+        page.keyboard.press('Escape')
+        assert page.locator('#games').is_hidden()
+
         # The menu and the mixer must remember the choice independently of the company save.
         page.reload()
         page.wait_for_function("hasControl")
-        assert js("audible && document.querySelector('#audio').getAttribute('aria-pressed')==='true'")
+        assert js("audible && soundVolume===43 && document.querySelector('#audio').getAttribute('aria-pressed')==='true'")
         js("async()=>{if(audio?.state==='running') await audio.suspend()}")
         page.locator('#gameMenu').click()
         assert page.locator('#audio span').inner_text() == 'Ton an'
+        page.locator('#audio').click(delay=650)
+        assert page.locator('#games #soundVolume').is_visible() and slider.input_value() == '43'
+        assert js("audible && soundVolume===43")
+        page.keyboard.press('Escape')
+        assert slider.is_hidden() and page.locator('#games').is_visible()
         page.locator('#leaveGames').click()
         js("async()=>{await soundReady}")
         page.wait_for_function("audio.state==='running'")
@@ -333,6 +365,9 @@ def check(engine):
         assert page.locator('#audio').get_attribute('aria-pressed') == 'false'
         assert page.locator('#audio span').inner_text() == 'Ton aus'
         assert js('!audio&&!audible&&!soundBuffers.size')
+        page.locator('#leaveGames').click()
+        page.locator('#soundButton').click()
+        page.wait_for_function("audible && soundVolume===43 && Math.abs(masterVolume.gain.value-.43)<.01")
         assert not errors, errors[:2]
         print(engine.name, 'audio OK', flush=True)
 

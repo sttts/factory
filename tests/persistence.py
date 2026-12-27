@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, toggle_audio
+from founding import found_company, playback, toggle_audio
 from packed_site import packed_site
 
 
@@ -264,7 +264,7 @@ def check_playback(browser, origin, errors):
         # A long press must preserve fast forward, while the corner and keyboard offer the same choices.
         page.locator('#playButton').click(delay=650)
         assert js("!playMenu.hidden && speed===2")
-        page.locator('[data-play="visible"]').click()
+        page.locator('#playModeSelect').select_option('visible')
         assert js("playMenu.hidden && speed===2 && playButton.dataset.mode==='visible'")
         before = js("window.dispatchEvent(new Event('blur'));state.time")
         page.wait_for_function('t=>!focused && hasControl && state.time>t', arg=before)
@@ -276,17 +276,23 @@ def check_playback(browser, origin, errors):
         assert js("!hasControl && !backgroundTimer && state.time") == stopped
         set_hidden(False)
         focus(page)
-        page.locator('[data-speed="0"]').click()
-        page.locator('#playButton span').click()
+        playback(page, 0)
+        page.locator('#playMenuButton').click()
         assert js('!playMenu.hidden')
         page.keyboard.press('Escape')
         page.keyboard.press('ArrowDown')
-        page.keyboard.press('ArrowDown')
-        page.keyboard.press('Enter')
+        assert js("document.activeElement.dataset.speed==='2'")
+        page.keyboard.press('Tab')
+        page.keyboard.press('Tab')
+        assert js("document.activeElement===playModeSelect")
+        page.locator('#playModeSelect').select_option('always')
         assert js("playMode==='always' && playMenu.hidden && speed===0")
         page.reload()
         page.wait_for_function("hasControl && playMode==='always'")
-        assert js("!speed && playButton.dataset.mode==='always'")
+        assert js("!speed && playRate===2 && playButton.dataset.mode==='always'")
+        page.locator('#playButton').click()
+        assert js("speed===2 && playButton.getAttribute('aria-pressed')==='true'")
+        playback(page, 0)
 
         # A child tab can copy session storage and then sever its link to the opener.
         with context.expect_page() as opened:

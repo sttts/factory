@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, found_workshop, select_language
+from founding import department, found_company, found_workshop, playback, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
@@ -247,9 +247,10 @@ def check(engine):
         page.reload(timeout=30000)
         page.wait_for_function('hasControl')
         assert js("hintBook.step===1 && coach.hidden")
-        page.locator('[data-speed="0"]').click()
+        js('setSpeed(1)')
+        playback(page, 0)
         topic('controls')
-        assert 'Ⅱ' in bubble.inner_text() and '▶' in bubble.inner_text()
+        assert '▶' in bubble.inner_text() and 'wieder' in bubble.inner_text()
         page.locator('#coach .dismiss').click()
         assert bubble.is_hidden()
 

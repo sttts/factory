@@ -1,17 +1,37 @@
 'use strict'
 
 const playButton=document.getElementById('playButton')
+const playMenuButton=document.getElementById('playMenuButton')
 const playMenu=document.getElementById('playMenu')
-const playOptions=[...playMenu.querySelectorAll('[data-play]')]
+const playRateLabel=document.getElementById('playRate')
+const playModeSelect=document.getElementById('playModeSelect')
+const playbackModes={
+  focus:'Pause, sobald du das Fenster oder den Tab wechselst.',
+  visible:'Die Schicht läuft weiter, wenn du in einem anderen Fenster arbeitest.',
+  always:'Auch beim Tabwechsel läuft die Schicht weiter. Der Browser kann sie drosseln.'
+}
 let playHold,playStart,playHeld=false
+let playRate=1
+
+function labelPlayMode() {
+  const description=tr(playbackModes[playMode])
+  playModeSelect.title=description
+  playModeSelect.setAttribute('aria-description',description+' '+tr('Pause gilt immer. Öffnest du dieselbe Firma in einem anderen Tab, übernimmt der aktive Tab.'))
+}
 
 function setPlayMode(mode) {
   playMode=mode
   playButton.dataset.mode=mode
-  for(const option of playOptions) {
-    const checked=option.dataset.play===mode
-    option.setAttribute('aria-checked',checked)
-    option.tabIndex=checked?0:-1
+  playModeSelect.value=mode
+  labelPlayMode()
+}
+
+function labelPlayback() {
+  if(playbackRates.includes(speed)) playRate=speed
+  playButton.setAttribute('aria-pressed',String(!!speed))
+  playRateLabel.textContent=playRate+'×'
+  for(const option of playMenu.querySelectorAll('[data-speed]')) {
+    option.setAttribute('aria-pressed',String(Number(option.dataset.speed)===playRate))
   }
 }
 
@@ -19,24 +39,33 @@ function closePlayMenu() {
   clearTimeout(playHold)
   playStart=null
   playMenu.hidden=true
-  playButton.setAttribute('aria-expanded','false')
+  playMenuButton.setAttribute('aria-expanded','false')
+}
+
+// Anchor both controls to their real row, including the second row on phones.
+function positionPlaybackPopup(popup,button,above=false) {
+  const rect=button.getBoundingClientRect()
+  const left=Math.max(6,Math.min(rect.left,innerWidth-popup.offsetWidth-6))
+  const top=above?Math.max(6,rect.top-popup.offsetHeight-6):rect.bottom+6
+  popup.style.left=left+'px'
+  popup.style.top=top+'px'
+  popup.style.maxHeight=Math.max(50,innerHeight-top-6)+'px'
 }
 
 function showPlayMenu(keyboard=false) {
   if(!hasControl||decisionDesk.open) return
   dismissButtonHelp()
   closeDealMenu()
+  closeDeskMenu()
+  closeVolumeMenu()
   playMenu.hidden=false
-  playButton.setAttribute('aria-expanded','true')
+  playMenuButton.setAttribute('aria-expanded','true')
+  positionPlaybackPopup(playMenu,playButton)
+  if(keyboard) playMenu.querySelector('[data-speed][aria-pressed=true]').focus({preventScroll:true})
+}
 
-  // Keep the popup below the actual button, including the second row on phones.
-  const rect=playButton.getBoundingClientRect()
-  const x=rect.left+rect.width/2
-  const left=Math.max(6,Math.min(x-playMenu.offsetWidth/2,innerWidth-playMenu.offsetWidth-6))
-  playMenu.style.left=left+'px'
-  playMenu.style.top=rect.bottom+8+'px'
-  playMenu.style.maxHeight=Math.max(50,innerHeight-rect.bottom-16)+'px'
-  if(keyboard) playMenu.querySelector('[aria-checked=true]').focus()
+function togglePlayback() {
+  setSpeed(speed?0:playRate)
 }
 
 setPlayMode('focus')
@@ -46,7 +75,7 @@ playButton.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary) return
   playHeld=false
   playStart=e.timeStamp
-  e.target.setPointerCapture(e.pointerId)
+  playButton.setPointerCapture(e.pointerId)
   playHold=setTimeout(openHeldPlay,500)
 }
 function openHeldPlay() {
@@ -62,46 +91,55 @@ playButton.onpointerup=playButton.onpointercancel=e=>{
 }
 playButton.oncontextmenu=e=>e.preventDefault()
 playButton.onclick=e=>{
-  if(playHeld&&e.detail) playHeld=false
-  else if(e.target!==playButton) {
-    if(playMenu.hidden) showPlayMenu()
-    else closePlayMenu()
-  } else {
-    closePlayMenu()
-    return
-  }
   e.stopPropagation()
+  if(playHeld&&e.detail) return
+  closePlayMenu()
+  buttonSound()
+  const wasPlaying=!!speed
+  togglePlayback()
+  if(wasPlaying&&!speed) hintPlaybackPause()
+}
+
+playMenuButton.onclick=e=>{
+  e.stopPropagation()
+  buttonSound()
+  if(playMenu.hidden) showPlayMenu(e.detail===0)
+  else closePlayMenu()
 }
 
 playMenu.onclick=e=>{
-  const option=e.target.closest('[data-play]')
+  const option=e.target.closest('[data-speed]')
   if(!option||!hasControl) return
-  setPlayMode(option.dataset.play)
+  e.stopPropagation()
+  buttonSound()
+  setSpeed(Number(option.dataset.speed))
   saveLocal('resume')
   closePlayMenu()
-  playButton.focus({preventScroll:true})
+  playMenuButton.focus({preventScroll:true})
+}
+playModeSelect.onchange=()=>{
+  if(!hasControl) return setPlayMode(playMode)
+  setPlayMode(playModeSelect.value)
+  saveLocal('resume')
+  closePlayMenu()
+  playMenuButton.focus({preventScroll:true})
+}
+playMenu.onfocusout=e=>{
+  if(e.relatedTarget&&!playMenu.contains(e.relatedTarget)&&e.relatedTarget!==playMenuButton) closePlayMenu()
 }
 document.addEventListener('pointerdown',e=>{
-  if(!playMenu.hidden&&!playMenu.contains(e.target)&&!playButton.contains(e.target)) closePlayMenu()
+  if(!playMenu.hidden&&!playMenu.contains(e.target)&&!playButton.contains(e.target)&&!playMenuButton.contains(e.target))
+    closePlayMenu()
 },true)
 window.addEventListener('resize',closePlayMenu)
 window.addEventListener('keydown',e=>{
+  const trigger=e.target===playButton||e.target===playMenuButton
   if(playMenu.hidden) {
-    if(e.target!==playButton||e.key!=='ArrowDown') return
+    if(!trigger||e.key!=='ArrowDown') return
     showPlayMenu(true)
-  } else if(e.key==='Tab') {
-    closePlayMenu()
-    return
   } else if(e.key==='Escape') {
     closePlayMenu()
-    playButton.focus()
-  } else if(e.key==='ArrowDown'||e.key==='ArrowUp') {
-    const count=playOptions.length
-    const index=playOptions.indexOf(document.activeElement)
-    const next=index<0?0:(index+count+(e.key==='ArrowDown'?1:-1))%count
-    playOptions[next].focus()
-  } else if(e.key==='Enter'||e.code==='Space') {
-    if(playOptions.includes(e.target)) e.target.click()
+    playMenuButton.focus({preventScroll:true})
   } else return
   e.preventDefault()
   e.stopPropagation()

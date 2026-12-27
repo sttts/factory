@@ -348,6 +348,7 @@
   <script defer src="game/registry.js"></script>
   <script defer src="game/audio/recordings.js"></script>
   <script defer src="game/sound.js"></script>
+  <script defer src="game/sound-controls.js"></script>
   <script defer src="game/soundscape.js"></script>
   <script defer src="game/material-strip.js"></script>
   <script defer src="game/business-ui.js"></script>
@@ -392,10 +393,22 @@
       </div>
     </div>
     <div class="speeds" aria-label="Zeitsteuerung">
-      <button data-speed="0" aria-label="Pause">Ⅱ</button>
-      <button id="playButton" data-speed="1" class="active" aria-label="Normaltempo" aria-controls="playMenu" aria-expanded="false" aria-haspopup="menu">▶<span aria-hidden="true"></span></button>
-      <button data-speed="2" aria-label="Doppeltes Tempo">▶▶</button>
-      <button data-speed="4" aria-label="Vierfaches Tempo">▶▶▶</button>
+      <div class="speed-split">
+        <button id="playButton" aria-label="Wiedergabe" aria-pressed="true" aria-controls="playMenu"><span aria-hidden="true">▶</span><span id="playRate" aria-hidden="true" translate="no">1×</span></button>
+        <button id="playMenuButton" class="speed-arrow" aria-label="Wiedergabeeinstellungen" aria-controls="playMenu" aria-expanded="false"></button>
+      </div>
+      <div class="speed-split">
+        <button id="soundButton" aria-label="Ton aus" aria-pressed="false" aria-controls="volumeMenu">
+          <svg viewBox="0 0 36 24" aria-hidden="true">
+            <path d="M2 8h5l7-6v20l-7-6H2Z" fill="#ffc459"/>
+            <path data-wave="1" d="M18 8a6 6 0 0 1 0 8"/>
+            <path data-wave="2" d="M22 5a10 10 0 0 1 0 14"/>
+            <path data-wave="3" d="M27 2a14 14 0 0 1 0 20"/>
+            <path class="mute" d="m20 9 6 6m0-6-6 6" stroke="#ad2816"/>
+          </svg>
+        </button>
+        <button id="volumeButton" class="speed-arrow" aria-label="Gesamtlautstärke" aria-controls="volumeMenu" aria-expanded="false"></button>
+      </div>
     </div>
     <div id="calendar"><canvas aria-hidden="true"></canvas><span id="date">Nov 1950</span></div>
     <button data-panel="account" id="account">
@@ -408,21 +421,23 @@
     </button>
   </header>
   <div id="deskMenu" hidden role="menu"></div>
-  <div id="playMenu" hidden role="menu" aria-labelledby="playTitle">
-    <strong id="playTitle">Wann läuft die Schicht?</strong>
-    <button role="menuitemradio" data-play="focus">
-      <b>Nur bei Fokus</b>
-      <small>Pause, sobald du das Fenster oder den Tab wechselst.</small>
-    </button>
-    <button role="menuitemradio" data-play="visible">
-      <b>Solange der Tab sichtbar ist</b>
-      <small>Die Schicht läuft weiter, wenn du in einem anderen Fenster arbeitest.</small>
-    </button>
-    <button role="menuitemradio" data-play="always">
-      <b>Auch im Hintergrund</b>
-      <small>Auch beim Tabwechsel läuft die Schicht weiter. Der Browser kann sie drosseln.</small>
-    </button>
-    <p>Pause gilt immer. Öffnest du dieselbe Firma in einem anderen Tab, übernimmt der aktive Tab.</p>
+  <div id="playMenu" hidden role="group" aria-label="Wiedergabeeinstellungen">
+    <div class="play-rates" role="group" aria-labelledby="playTitle">
+      <strong id="playTitle">Spieltempo</strong>
+      <button data-speed="1" aria-label="Normaltempo">1×</button>
+      <button data-speed="2" aria-label="Doppeltes Tempo">2×</button>
+      <button data-speed="4" aria-label="Vierfaches Tempo">4×</button>
+    </div>
+    <label class="play-mode-title" for="playModeSelect">Wann läuft die Schicht?</label>
+    <select id="playModeSelect">
+      <option value="focus">Nur bei Fokus</option>
+      <option value="visible">Solange der Tab sichtbar ist</option>
+      <option value="always">Auch im Hintergrund</option>
+    </select>
+  </div>
+  <div id="volumeMenu" hidden role="group" aria-labelledby="volumeLabel">
+    <label for="soundVolume"><strong id="volumeLabel">Gesamtlautstärke</strong><output for="soundVolume" translate="no">0 %</output></label>
+    <input id="soundVolume" type="range" min="0" max="100" step="1" value="0">
   </div>
   <aside id="briefingShelf"></aside>
   <main>
@@ -625,7 +640,7 @@
     <div class="game-options">
       <button id="newCompany" class="primary-action"></button>
       <div id="gameTools">
-        <button id="audio" aria-pressed="false">
+        <button id="audio" aria-pressed="false" aria-controls="volumeMenu">
           <svg viewBox="0 0 28 24" aria-hidden="true">
             <path d="M3 8h5l7-6v20l-7-6H3Z" fill="#ffc459"/>
             <path class="waves" d="M19 8q4 4 0 8m3-12q8 8 0 16"/>

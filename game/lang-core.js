@@ -23,7 +23,10 @@ Die Schicht läuft weiter, wenn du in einem anderen Fenster arbeitest.|The shift
 Auch im Hintergrund|Even in the background|Même en arrière-plan|Anche in background|Incluso en segundo plano|バックグラウンドでも|在后台也继续
 Auch beim Tabwechsel läuft die Schicht weiter. Der Browser kann sie drosseln.|Keep running when you switch tabs. The browser may slow the game down.|L’usine tourne même si tu changes d’onglet. Le navigateur peut ralentir le jeu.|Il turno continua se cambi scheda. Il browser può rallentare il gioco.|El turno sigue si cambias de pestaña. El navegador puede ralentizar el juego.|別のタブに移ってもシフトは進みます。ブラウザーの制限で遅くなることがあります。|切换标签页后仍继续生产。浏览器可能会限制游戏速度。
 Pause gilt immer. Öffnest du dieselbe Firma in einem anderen Tab, übernimmt der aktive Tab.|Pause always wins. If the same company is open twice, the focused tab takes over.|La pause reste prioritaire. Si la même entreprise est ouverte deux fois, l’onglet actif prend la main.|La pausa ha sempre la precedenza. Se apri la stessa impresa due volte, comanda la scheda attiva.|La pausa tiene prioridad. Si abres la misma empresa dos veces, la pestaña activa toma el control.|手動の一時停止が優先されます。同じ会社を複数のタブで開くと、操作中のタブに引き継がれます。|手动暂停始终优先。同一家公司在多个标签页打开时，由当前操作的标签页接管。
-Gedrückt halten oder ▼ wählen, um das Weiterspielen im Hintergrund einzustellen.|Hold or select ▼ to change background play.|Maintiens le bouton ou choisis ▼ pour régler le jeu en arrière-plan.|Tieni premuto o scegli ▼ per regolare il gioco in background.|Mantén pulsado o elige ▼ para configurar el juego en segundo plano.|長押しまたは▼でバックグラウンド動作を設定します。|长按或选择 ▼ 设置后台运行方式。
+Gedrückt halten oder ▼ wählen, um Tempo und Hintergrundbetrieb einzustellen.|Hold or select ▼ to set speed and background play.|Maintiens le bouton ou choisis ▼ pour régler la vitesse et le jeu en arrière-plan.|Tieni premuto o scegli ▼ per regolare velocità e gioco in background.|Mantén pulsado o elige ▼ para ajustar la velocidad y el juego en segundo plano.|長押しまたは▼で速度とバックグラウンド動作を設定します。|长按或选择 ▼ 设置速度和后台运行方式。
+Wiedergabe|Playback|Lecture|Riproduzione|Reproducción|再生|播放
+Wiedergabeeinstellungen|Playback settings|Réglages de lecture|Impostazioni di riproduzione|Ajustes de reproducción|再生設定|播放设置
+Spieltempo|Game speed|Vitesse du jeu|Velocità di gioco|Velocidad del juego|ゲーム速度|游戏速度
 Zeitsteuerung|Time controls|Vitesse du jeu|Velocità di gioco|Velocidad del juego|時間の操作|时间控制
 Pause|Pause|Pause|Pausa|Pausa|一時停止|暂停
 Pause (Leertaste)|Pause (Space)|Pause (espace)|Pausa (spazio)|Pausa (espacio)|一時停止（スペース）|暂停（空格键）
@@ -49,6 +52,8 @@ Zum Werk|Center on factory|Centrer sur l’usine|Centra sulla fabbrica|Centrar e
 Verkleinern|Zoom out|Zoom arrière|Riduci|Alejar|縮小|缩小
 Ton aus|Sound off|Son coupé|Audio spento|Sin sonido|サウンド オフ|声音关
 Ton an|Sound on|Son activé|Audio acceso|Con sonido|サウンド オン|声音开
+Gesamtlautstärke|Master volume|Volume général|Volume generale|Volumen general|全体音量|主音量
+Ziehen oder gedrückt halten, um die Lautstärke einzustellen.|Drag or hold to adjust the volume.|Fais glisser ou maintiens pour régler le volume.|Trascina o tieni premuto per regolare il volume.|Arrastra o mantén pulsado para ajustar el volumen.|ドラッグまたは長押しで音量を調整します。|拖动或长按可调节音量。
 Hilfe|Help|Aide|Aiuto|Ayuda|ヘルプ|帮助
 Schließen|Close|Fermer|Chiudi|Cerrar|閉じる|关闭
 Neue Schicht|New shift|Nouveau service|Nuovo turno|Nuevo turno|新しいシフト|新班次

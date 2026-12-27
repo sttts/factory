@@ -80,7 +80,7 @@ function panelAdvice(id,s) {
     case 'guide': return tr('Der Stern öffnet dein aktuelles Ziel. Über den Pfeil daneben kommst du zur Karriere und kannst das Ziel wechseln.')
     case 'career': return tr('Bild und Titel zeigen die Details. Dein Ziel bleibt, bis du es erreichst oder ein anderes wählst. Danach folgt automatisch das nächste.')
     case 'order': return actionHelp('orderList')+' '+actionHelp('queue','details')
-    case 'help': return tr('Mit Ⅱ hältst du die Schicht an. Zieh die Karte und tippe Menschen oder Maschinen an. Mit ▶ geht’s weiter.')
+    case 'help': return tr('Mit ▶ hältst du die Schicht an und startest sie wieder. Zieh die Karte und tippe Menschen oder Maschinen an.')
     case 'account': return tr('Die Kasse klingelt beim Bezahlen. Rot heißt, dass mehr Geld rausgeht als reinkommt. Öffne die Kurve für die Abrechnung.')
     case 'winter': return actionHelp('lotto','winter')
     case 'street': return actionHelp('askStreet','brand')
@@ -553,6 +553,13 @@ function addHintButton(head) {
   head.insertBefore(button,head.querySelector(':scope > button'))
 }
 
+function hintPlaybackPause() {
+  if(hintBook.off||hintBook.seen.includes('controls')||!hasControl||
+     panels.childElementCount||building||activeMenu||decisionDesk.open) return
+  nextHint()
+  showHint(state,{key:'controls',anchor:$('.speeds'),title:tr('Zeitsteuerung'),text:panelAdvice('help',state)})
+}
+
 function installHints() {
   addHintButton(supplierMenu.querySelector('.title'))
   coach.onclick=e=>{
@@ -571,11 +578,6 @@ function installHints() {
   }
   document.addEventListener('click',e=>{
     if(coach.anchor?.contains(e.target)&&coach.anchor===coach.tip.anchor) nextHint()
-    if(!hintBook.off&&!hintBook.seen.includes('controls')&&e.target.closest('[data-speed="0"]')&&hasControl&&
-       !panels.childElementCount&&!building&&!activeMenu&&!decisionDesk.open) {
-      nextHint()
-      showHint(state,{key:'controls',anchor:$('.speeds'),title:tr('Zeitsteuerung'),text:panelAdvice('help',state)})
-    }
   },true)
   $('#deals').addEventListener('scroll',placeHint)
   $('#tools').addEventListener('scroll',placeHint)

@@ -155,9 +155,10 @@ def check(engine, touch=False):
         assert js("!document.querySelector('dialog[open]')")
 
         # Check both popovers that share the edges of the screen with the main menus.
-        click('#playButton span')
+        click('#playMenuButton')
         assert page.locator('#playMenu').is_visible()
-        click('#playMenu [data-play=focus]')
+        page.locator('#playModeSelect').select_option('visible')
+        assert page.locator('#playMenu').is_hidden() and js("!speed && playMode==='visible'")
         click('[data-deal=purchase]')
         assert page.locator('#supplierMenu').is_visible()
         click('#supplierMenu [data-queue=close]')

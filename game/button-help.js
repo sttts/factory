@@ -164,8 +164,7 @@ function buttonHelp(btn) {
   if(btn.dataset.category) return actionHelp('tool',btn.dataset.category)
   if(btn.dataset.prerequisite) return actionHelp('panel',btn.dataset.prerequisite)
   if(panel||tool) return actionHelp('panel',panel||tool)
-  if(btn===playButton) return actionHelp('speed',speed)+'\n'+tr('Gedrückt halten oder ▼ wählen, um das Weiterspielen im Hintergrund einzustellen.')
-  if(btn.dataset.play) return btn.querySelector('small').textContent
+  if(btn===playButton||btn===playMenuButton) return tr('Gedrückt halten oder ▼ wählen, um Tempo und Hintergrundbetrieb einzustellen.')
   if(speed) return actionHelp('speed',speed)
   if(command==='inspection') {
     if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
@@ -188,7 +187,8 @@ function buttonHelp(btn) {
   if(btn.dataset.edit==='compare'&&floorPlan?.compare) return actionHelp('edit','resume')
   if(btn.dataset.edit) return actionHelp('edit',btn.dataset.edit)
   if(floorPlan&&btn.id==='orderPlan') return actionHelp('edit','add')
-  if(btn.id==='audio') return actionHelp(audible?'mute':'unmute')
+  if(btn===menuSound||btn===soundSwitch) return actionHelp(audible?'mute':'unmute')+'\n'+tr('Ziehen oder gedrückt halten, um die Lautstärke einzustellen.')
+  if(btn===volumeButton) return tr('Ziehen oder gedrückt halten, um die Lautstärke einzustellen.')
   return actionHelp(btn.id)
 }
 
@@ -403,7 +403,7 @@ function installButtonHelp() {
   document.addEventListener('pointerdown',e=>{
     held=false
     dismissButtonHelp()
-    if(e.pointerType==='touch'&&!playButton.contains(e.target)) queueButtonHelp(e,'touch',500)
+    if(e.pointerType==='touch'&&!e.target.closest('#playButton,#soundButton,#volumeButton,#audio')) queueButtonHelp(e,'touch',500)
   },true)
   document.addEventListener('pointermove',e=>{
     if(!hint) return
