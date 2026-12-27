@@ -47,6 +47,28 @@ def check_fences(page):
                     }
                 }
             }
+
+            // Both lanes of a new dock must stay open in the plank and garden fences after reload.
+            focusMap(...iso(9,14),1,false)
+            projectCamera()
+            const countAtGate=state=>[0,3,'lamps'].map(grade=>{
+                let count=0
+                const enqueue=()=>count++
+                if(grade==='lamps') drawStreetLamps(state,enqueue,0)
+                else yardEdges(state,enqueue,grade,0)
+                return count
+            })
+            s.money=1000
+            const before=countAtGate(s)
+            const plan=newRemodel(s)
+            editRemodel(plan,{kind:'add',cells:[footprint('dock',9,10,0)]})
+            const quote=reviewRemodel(plan)
+            if(quote.issue) throw Error(quote.issue)
+            applyRemodel(s,plan.draft,quote,false)
+            for(const state of [s,deserialize(serialize(s))]) {
+                const after=countAtGate(state)
+                if(after.some((n,i)=>before[i]-n!==[2,2,1][i])) throw Error('Obstructed driveway '+[before,after])
+            }
         } finally {setup(previous)}
     }""")
 
