@@ -167,7 +167,7 @@ function marketMaintenancePlan(s,product,books=marketYear(s)) {
   if(s.lost||s.workers.length>=staffLimit(s)||!books.some(m=>m.stops?.[product]?.maintenance?.length)) return
   const drives=[
     ...(s.product===product?activeMachines(s):[]),
-    ...s.lines.filter(l=>l.product===product),
+    ...s.lines.filter(l=>l.product===product&&!missingLineJob(l)&&l.points?.every(Boolean)),
     ...s.objects.filter(o=>componentSource[o.type]===product)
   ]
   const uncovered=drives.some(drive=>{

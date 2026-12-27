@@ -319,6 +319,39 @@ test('maintenance advice uses only service that displaced work for this product 
   `,[true,true,true,true,true,true,true])
 })
 
+test('an unstaffed second line does not reopen hiring advice for a covered product',()=>{
+  check(`
+    let s=startShift(null,0,112350)
+    s.month=1
+    s.time=MONTH
+    s.money=5000
+    s.volumes=[{month:1,main:{},branches:{},local:{},outside:{}},
+      {month:0,main:{0:12},branches:{},local:{},outside:{},stops:{0:{maintenance:[[4,10]]}}}]
+    const mechanic=Object.assign(candidate(s),{job:marketMaintenanceJob,assignment:{lines:[0]}})
+    s.applicants=[mechanic]
+    hire(s,0)
+    const covered=!marketMaintenancePlan(s,0)
+    for(const w of s.workers) w.assignment={lines:[0]}
+    const press=installBuilding(s,footprint(parallelTool(s,0),8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,press,bench,0)) throw Error('Could not commission the second line')
+    const resetCrew=()=>{
+      const map=mapOf(s)
+      assignLines(s,map)
+      coverLines(s,map)
+    }
+    resetCrew()
+    const unstaffed=!marketMaintenancePlan(s,0)
+    s=deserialize(serialize(s))
+    resetCrew()
+    const afterLoad=!marketMaintenancePlan(s,0)
+    for(const w of s.workers) if(w.job!==marketMaintenanceJob) w.assignment=null
+    resetCrew()
+    const ready=!!marketMaintenancePlan(s,0)
+    ;[covered,unstaffed,afterLoad,ready]
+  `,[true,true,true,true])
+})
+
 test('a directly sold component can show maintenance advice only while its equipment is available',()=>{
   check(`
     const s=startShift(null,0,112350),id=componentSource.plane
