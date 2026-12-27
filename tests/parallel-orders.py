@@ -620,6 +620,27 @@ def check(browser, width):
             hover([[1], [2, 3]], 'after')
         assert js("$('#counter').deal.lots.at(-1).race.gap===-64 && state.orderQueue[0].routeLine===1")
 
+        # The second reservation on H appears above the first on line 1 in the grouped view.
+        js("selectOrder(state,{...marketLot(state,0),routeLine:0});updateUI(true)")
+        assert js("state.orderQueue.map(o=>o.routeLine)") == [1, 0]
+        press(tile)
+        lanes = reservation.locator('.lane-tag')
+        grips = reservation.locator('[data-queue=move]:visible')
+        assert lanes.all_inner_texts() == ['H', '1']
+        assert grips.count() == 0
+        press(reservation.first.locator('.order-disclosure'))
+        assert reservation.first.locator('[data-queue=up]').is_hidden()
+        assert reservation.first.locator('.order-effect').is_hidden()
+        press(book.locator('[data-queue=queued]'))
+        assert lanes.all_inner_texts() == ['1', 'H'] and grips.count() == 2
+        assert reservation.last.locator('.order-detail').is_visible()
+        press(reservation.last.locator('[data-queue=up]'))
+        assert js("state.orderQueue.map(o=>o.routeLine)") == [0, 1]
+        assert lanes.all_inner_texts() == ['H', '1']
+        press(book.locator('[data-queue=all]'))
+        assert grips.count() == 0 and reservation.first.locator('.order-detail').is_visible()
+        press(book.locator('.title [data-action=close]'))
+
         # A blocked side line has a deadline and real packed stock but no estimated day.
         prepare(page, april=True)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load,l.race.gap,l.race.due])") == [

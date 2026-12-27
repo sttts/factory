@@ -1352,7 +1352,7 @@ function showOrderForecast(s,{row,lot,bonus,view},axis,n,swaps) {
   }
 }
 
-function renderOrderRow(row,lot,n,figures,bonus,expanded) {
+function renderOrderRow(row,lot,n,figures,bonus,expanded,sortable) {
   const {entry,track}=lot
   const {order,stage}=entry
   const plan=bonus?.plan||lot.plan
@@ -1397,12 +1397,13 @@ function renderOrderRow(row,lot,n,figures,bonus,expanded) {
   for(const button of [slip,toggle]) button.setAttribute('aria-expanded',String(expanded))
   if(queued) {
     const grip=row.querySelector('[data-queue=move]')
-    grip.hidden=state.orderQueue.length<2
+    grip.hidden=!sortable
+    row.querySelector('.order-effect').hidden=!sortable
     grip.setAttribute('aria-label',actionHelp('queue','move')+' '+product)
     const promoted=lot.race.risk==='late'&&!row.querySelector('[data-queue=promote]').hidden
     for(const btn of row.querySelector('.order-controls').children) {
       const key=btn.dataset.queue
-      btn.hidden=grip.hidden&&key!=='remove'||key==='up'&&promoted
+      btn.hidden=!sortable&&key!=='remove'||key==='up'&&promoted
       btn.disabled=key==='up'&&n===1||key==='down'&&n===state.orderQueue.length
       btn.setAttribute('aria-label',actionHelp('queue',key)+' '+product)
     }
@@ -1448,7 +1449,11 @@ function refreshOrders(win,s) {
   // Match the hover's line groups, but keep the queue tab in global dispatch priority.
   const groups=lotGroups(lots)
   const last=new Set(groups.map(([,group])=>group.at(-1)))
-  const ordered=stage==='queued'?lots:groups.flatMap(([,group])=>group)
+  const grouped=stage!=='queued'&&s.lines.length>0
+  const ordered=grouped?groups.flatMap(([,group])=>group):lots
+
+  // Dragging down must never move a reservation up in the dispatch queue.
+  const sortable=!grouped&&s.orderQueue.length>1
   const cards=ordered.filter(lot=>visible.has(lot.entry)).map((lot,index,shown)=>{
     const {entry}=lot
 
@@ -1462,7 +1467,7 @@ function refreshOrders(win,s) {
     row??=orderRow(entry)
     prior.delete(entry.order)
     if(list.children[index]!==row) list.insertBefore(row,list.children[index]||null)
-    row.classList.toggle('lane-break',stage!=='queued'&&index>0&&shown[index-1].track!==lot.track)
+    row.classList.toggle('lane-break',grouped&&index>0&&shown[index-1].track!==lot.track)
     const bonus=win.bonusOrder===entry.order&&entry.order===s.job?holidayLot(s):null
     const view=bonus?{entry:bonus,plan:bonus.plan,race:deliveryRace(s,bonus.order,bonus.plan),holiday:true}:lot
     return {row,lot,bonus,view}
@@ -1479,7 +1484,7 @@ function refreshOrders(win,s) {
     const n=entry.stage==='queued'?s.orderQueue.indexOf(entry.order)+1:0
     const expanded=win.expandedOrder===entry.order
     showOrderForecast(s,card,axis,n,swaps)
-    renderOrderRow(row,lot,n,figures,bonus,expanded)
+    renderOrderRow(row,lot,n,figures,bonus,expanded,sortable)
     const free=!bonus&&last.has(lot)&&lot.track!=null&&entry.stage!=='pickup'?lineRelease(lot):''
     updateOrderSection(row.querySelector('.order-routing'),laneStatus(s,lot))
     const notes=row.querySelector('.order-notes')
@@ -1488,7 +1493,7 @@ function refreshOrders(win,s) {
     const detail=row.querySelector('.order-detail')
     detail.hidden=!expanded
     if(expanded) {
-      if(n) renderQueuePreview(row,n-1,plans,swaps)
+      if(n&&sortable) renderQueuePreview(row,n-1,plans,swaps)
       updateOrderSection(detail.firstElementChild,orderDetail(s,lot,figures,!bonus))
     }
   }

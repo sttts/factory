@@ -163,7 +163,7 @@ On the **Open market**, accepting **Today’s price** locks in the unit price. T
 
 **Which line gets the order?** The next free line with the right equipment takes it automatically. If several lines can make it, use **Change line** on a waiting order to compare dates and see which other jobs would be delayed. Confirm to reserve a line or choose **Automatic** to release it. Running jobs stay put. For a staffing delay, open **Production → Overview → Staffing** on the affected line.
 
-Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
+With several lines, open the **Queue** to see the dispatch order. Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
 
 **Suppliers** shows up to three materials on desktop and two on a phone, with urgent shortages first. Hover anywhere on the tile, focus it or press and hold to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
 
