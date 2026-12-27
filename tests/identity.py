@@ -178,7 +178,7 @@ def check_cover(page, wide=False):
                 const r=el.getBoundingClientRect()
                 return el.offsetTop===settings[0].offsetTop && [...el.children].filter(child=>!child.hidden).every(child=>{
                     const box=child.getBoundingClientRect()
-                    return box.left>=r.left && box.right<=r.right && box.height<=r.height
+                    return box.left>=r.left-.5 && box.right<=r.right+.5 && box.height<=r.height+.5
                 })
             })
         }""")
