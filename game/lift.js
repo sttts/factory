@@ -9,10 +9,11 @@ const liftTurn=Math.PI/4
 const handoverLane=liftLane-1, forkStop=11.87
 const pickupStart=.2,pickupAligned=.371,pickupSeated=.473,pickupEnd=1-pickupStart
 const palletStand={x:forkStop-1.37,y:handoverLane,w:.41,d:.41}
-function liftRamp(s) {
-  const dock=shippingDock(s)
+function forkBay(dock) {
   return dock?dock+1.4:liftHome
 }
+function liftRamp(s) { return forkBay(shippingDock(s)) }
+function liftOrigin(s) { return s.lift.parkedX??forkBay(s.lift.dock) }
 
 // Test a load, the fork tips and the wider cab against an axis-aligned obstacle
 // on all four separating axes. A corner cannot cut through a post between tiles.
@@ -271,7 +272,7 @@ function forkProgress(lift,progress) {
 }
 
 function liftPosition(s,progress=s.lift.progress) {
-  const origin=s.lift.parkedX??liftRamp(s)
+  const origin=liftOrigin(s)
   if(s.lift.hoist==='direct') return {x:origin,y:liftLane,angle:0,d:0,loaded:false,gear:0,reach:.27}
   progress=forkProgress(s.lift,progress)
   const {route,handling}=s.lift
@@ -338,13 +339,13 @@ function liftTraffic(s,pose,ahead) {
   }
 }
 
-// Clear the gantry after conventional loading. A driver who is away leaves the truck where it is.
-function clearRollers(s,seconds,yard) {
+// Leave the bay to a crane or an incoming lorry. The driver needs a clear path to the original stand.
+function clearLiftBay(s,seconds) {
   const here=liftPosition(s)
   if(here.x<=liftHome||!employee(s,7)||employee(s,7).agent) return
   const ahead={...here,x:Math.max(liftHome,here.x-.35)}
   const next={...here,x:Math.max(liftHome,here.x-seconds*2.4)}
-  if(liftClear(next,yard.blocks)&&!crossing(s,next,ahead)&&!liftTraffic(s,next,ahead)) s.lift.parkedX=next.x
+  if(liftClear(next,liftYard(s).blocks)&&!crossing(s,next,ahead)&&!liftTraffic(s,next,ahead)) s.lift.parkedX=next.x
 }
 
 function advanceLift(s,seconds,lot=dispatchLot(s)) {
@@ -369,7 +370,7 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
     return lift.progress
   }
   if(lift.hoist==='direct') {
-    clearRollers(s,seconds,yard)
+    clearLiftBay(s,seconds)
     delete lift.blocked
     delete lift.wait
     return Math.min(1,lift.progress+seconds/directSeconds)
@@ -404,7 +405,7 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
   }
 
   // The empty forklift starts at its last stop, even after the active dock changes.
-  const bay=toward&&!docking?lift.parkedX??ramp:ramp
+  const bay=toward&&!docking?liftOrigin(s):ramp
   if(!yard.routes.has(bay)) yard.routes.set(bay,{clear:straightLift(bay,liftLane,liftBay,true,yard.blocks)})
   const paths=yard.routes.get(bay)
   if(yard.blocked===goal) return wait()
@@ -451,7 +452,9 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
   if(lift.clearing&&!liftCargo(s)) delete lift.clearing
   if(next===end) delete lift.route
   if(next===1) {
-    delete lift.parkedX
+    // Keep the actual stop when the next truck uses a different lane.
+    if(ramp===forkBay(lift.dock)) delete lift.parkedX
+    else lift.parkedX=ramp
     if(!lift.hoist) delete lift.targetDock
   }
   return next

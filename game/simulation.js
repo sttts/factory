@@ -395,6 +395,7 @@ function ship(s, dt) {
     }
   }
   const lift = s.lift
+  if(!lift.progress&&lift.dock&&!shippingDock(s)) clearLiftBay(s,motionSeconds(dt))
   const side=s.sideDispatch
   const sideTurn=side&&(side.stage==='pickup'||side.stage==='forks'||side.stage==='stage'&&!lift.progress&&!s.toLift)
   if((s.posts[7]===null||employee(s,7)?.agent)&&loadingMode(s,sideTurn?dispatchPalletLot(s):lot)!=='direct') return
@@ -491,7 +492,7 @@ function updateSpeed(s) {
   s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
   if(!s.lift.progress&&s.lift.dock!==dock?.x) {
-    s.lift.parkedX??=liftRamp(s)
+    s.lift.parkedX=liftOrigin(s)
     s.lift.dock=dock?.x
   }
   applyUpgrades(s)

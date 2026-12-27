@@ -250,6 +250,31 @@ for(const moving of [false,true]) test('a shared dock accepts supplies with a '+
   assert.deepEqual([...results],[true,true,0,false,9.9])
 })
 
+test('a material order during the return trip preserves the actual unloading point after reload',()=>{
+  model(yard(9)+`
+    let ordered=false,unloaded=false
+    const receipt=s.lastReceipt
+    for(let i=0;i<8000;i++) {
+      if(!ordered&&s.lift.progress>.8&&liftCargo(s)) {
+        if(!orderMaterials(s,5)||s.purchase.dock!==9) throw Error('Missing order')
+        s=deserialize(serialize(s))
+        ordered=true
+      }
+      const before=liftPosition(s)
+      tick(s,step/secondsPerDay,false)
+      const after=liftPosition(s)
+      if(ordered&&Math.hypot(after.x-before.x,after.y-before.y)>.15) throw Error('Jump from '+before.x+' to '+after.x)
+      if(ordered&&!unloaded&&!s.lift.progress) {
+        s=deserialize(serialize(s))
+        if(liftPosition(s).x!==10.4||!s.delivered) throw Error('Wrong bay after unloading')
+        unloaded=true
+      }
+      if(unloaded&&!s.purchase&&s.lastReceipt>receipt) break
+    }
+    if(!unloaded||s.purchase||s.lastReceipt===receipt) throw Error('Unfinished delivery')
+  `)
+})
+
 test('a side pickup and express delivery clear a shared dock beside the gate',()=>{
   const results=model(yard(11)+`
     s.freight=[{line:1,product:0,qty:12,customer:'Großhandel',price:1,spot:true,elapsed:0}]
