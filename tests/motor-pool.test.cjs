@@ -193,3 +193,28 @@ test('two packing lines fill the upgraded truck, keep six-unit steps and bill bo
   `)
   assert.deepEqual([...counts],[14,84,72,2,true])
 })
+
+test('a dedicated pickup keeps its clock while future side pallets use the newly purchased forklift',()=>{
+  const results=model(workshop+`
+    advance(2005)
+    s.skills.push(1,12)
+    hireLineCrew(s)
+    const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,machine,bench,1)) throw Error('missing second line')
+    const line=s.lines[0]
+    const before=sideDispatchTiming(s,line,24).days
+    s.lift.progress=.2
+    const old=liftTravelDays(s)
+    buy('lift',2)
+    const during=sideDispatchTiming(s,line,24).days
+    const pickup=routePace(s,line,12).load
+    s.sideDispatch={lotId:line.lotId,n:6,stage:'stage'}
+    const staged=sideDispatchTiming(s,line,6,{live:true}).days
+    s.lift.progress=0
+    delete s.lift.motor
+    const after=sideDispatchTiming(s,line,24).days
+    ;[pickup,before>after,during===after,staged===.8*old+liftTravelDays(s)]
+  `)
+  assert.deepEqual([...results],[4.5,true,true,true])
+})

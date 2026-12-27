@@ -36,6 +36,7 @@ function handlingSteps(order,done) {
 function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
 function truckAge(s) { return gateTime(s,'shipment',truckEvent(s))/truckFactor(s) }
 const truckTurnaround=5
+const dedicatedPickupSeconds=9
 const shippingCurve=1.9
 function shippingTruckReturned(s) {return truckAge(s)>=truckTurnaround-1e-8}
 function shippingTruckReady(s) {
@@ -85,7 +86,7 @@ function pickupWait(s,cargo) {
   const lot=dispatchLot(s)
   let side=0,units=boxedGoods(lot)?loadedMain(s)-hauled(lot):0
   for(const lot of s.freight) {
-    if(lot.hauled===undefined) side+=Math.max(0,9-lot.elapsed)
+    if(lot.hauled===undefined) side+=Math.max(0,dedicatedPickupSeconds-lot.elapsed)
     else units+=lot.qty-lot.hauled
     if(lot===cargo) break
   }
@@ -323,21 +324,21 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   if(s.lift.blocked) return {...total,issue:'Wartet auf freien Weg'}
 
   // Once the last pallet has reached the apron, a second trip to the bench is unnecessary.
+  const model=ownedMotor(s,'lift'),travel=liftTravelDays(s,model)
   const load=live?s.sideDispatch:null
   if(load&&load.lotId===source.lotId&&load.n===n&&['stage','pickup','forks'].includes(load.stage)) {
     const progress=s.lift.progress
-    const remaining=1-progress+(load.stage==='stage'&&progress?1:0)
-    const tail=liftTravelDays(s)*remaining
+    const tail=liftTravelDays(s)*(1-progress)+(load.stage==='stage'&&progress?travel:0)
     return {tail,days:tail,issue:''}
   }
   if(!dispatcher) return {...total,issue:'Versand unbesetzt'}
   const point=sideDispatchPoint(s,source)
   if(!point) return {...total,issue:'Wartet auf freien Weg'}
   const m=mapOf(s),speed=walkingPace(dispatcher),stand=nearGoal(m,dispatchStand)
-  const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+liftTravelDays(s)
+  const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+travel
   const tail=trip(point)
   if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
-  const pallet=safe?palletUnits:liftLimit(s)
+  const pallet=safe?palletUnits:motorLoad('lift',model)
   const turns=Math.ceil(n/pallet)
 
   // The shared dispatcher gives the main line a turn between side pallets when its bench is ready.
