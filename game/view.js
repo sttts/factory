@@ -13,6 +13,7 @@ const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
                     'kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr',
+                    'werkflotte','fernverkehr','staplerteile',
                     'radfahrer','radfahrer-ruecken','eroller','abbiegen','rettungsdienst',
                     ...tributes.map(g=>g.art)]) {
   const img = new Image()
