@@ -155,7 +155,7 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 **Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. On the main line, the next order can already be in production while the previous one is still being packed and loaded. Select either order to see its own deadline and quantities. The date below the bar tells you when the machines will be free. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
 
-Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet of up to six units. The forklift can carry two pallets per trip. One truck can carry several pallets from different orders.
+Click **Orders** to open the **Order book**. With parallel lines, pick a block in the **Loading schedule** to see its order. Stripes mark queued work. Expand a card to compare the expected last load with the deadline flag. For boxed goods, each step represents a pallet of up to six units. The starting forklift can carry two pallets per trip. Larger models take three or four. One truck can carry several pallets from different orders.
 
 The customer’s price is per unit. **Sales** covers the whole order. Select a batch for costs, payment dates and production problems. With multiple lines or five or more orders, filter by customer, product, model or stage.
 
@@ -181,11 +181,13 @@ For orders with a deadline, the bar on the bottom strip counts down the time lef
 
 ### When does the truck leave?
 
-The red truck carries **48 units** of boxed goods. The main line and extra lines can share a trip. It leaves automatically when full **or** as soon as the load completes any order. The Christmas pickup is the early exception.
+The first delivery truck carries **48 units** of boxed goods. The main line and extra lines can share a trip. It leaves automatically when full **or** as soon as the load completes any order. The Christmas pickup is the early exception.
+
+Open **Transport → Shipping** to compare forklifts and delivery trucks. Select a portrait to locate the dispatcher or forklift operator. For a truck between your own plants, go to **Transport**, choose the truck or automatic selection and expand **Inter-plant truck**. The comparison shows the current decade’s model, capacity, driving time and price after trade-in. The factory keeps its equipment until you buy a replacement. Vehicles already on the road finish their run first.
 
 Watch the nine spaces under the tarpaulin fill with crates. Hover over the truck for exact quantities. **On board** counts this trip. **Order** includes earlier trips. Click the truck to open the **Order book**. On a phone, tap the truck to see the load at the top of that window. Expand an order for **Already shipped** and **On this truck**.
 
-Suppose two customers want 60 cans and 48 toolboxes. The first truck leaves full with 36 cans and 12 toolboxes. Neither customer owes you money yet. The next truck leaves with just 24 cans and six toolboxes because the can order is complete. You can now bill for all 60 cans. The toolbox order stands at 18 of 48. Its customer pays according to the agreed terms after the last 30 ship.
+Suppose two customers want 60 cans and 48 toolboxes and you still have the original truck. The first truck leaves full with 36 cans and 12 toolboxes. Neither customer owes you money yet. The next truck leaves with just 24 cans and six toolboxes because the can order is complete. You can now bill for all 60 cans. The toolbox order stands at 18 of 48. Its customer pays according to the agreed terms after the last 30 ship.
 
 ### Notifications
 
@@ -311,7 +313,7 @@ This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)**
 1. **Surroundings → Land** shows ten plots around the main plant and access to six more sites. The first meadow costs 140 M. Each additional plot raises the price by 30 M. Buy in the window or on the map. Second-row plots must touch land you own. Then drag out the extension under **Build → Buildings → Factory floor**.
 2. **Surroundings** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
 3. **Manage** shows output, fixed costs and inventory for a branch you own. You can suspend operations, add two halls and stop selling surplus stock. Send materials from one plant to another to cut purchases. Appoint a **Plant manager** to delegate day-to-day decisions. Wages and materials come out of the same company account.
-4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
+4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24, 36 or 48 units, depending on the model. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
 5. **Orders → Tenders** opens a new contest every three months. Check what equipment you would need before submitting a binding bid. Reputation, previous orders for that customer and the discount all count. Compare the extra points from a 5% or 10% discount with the margin you give up.
 
 ### Building a plant from scratch
@@ -554,7 +556,7 @@ Build the portable copy first for tests that use `dist/Factory.html`. The browse
 - `node --test tests/transport-team.test.cjs tests/transfers.test.cjs` checks simultaneous cart trips, intermediate goods, staff absences and recovery of reserved loads after a reload. `python3 tests/shared-lines.py` follows the carts and checks staffing on desktop and touchscreens.
 - `node --test tests/job-ads.test.cjs` checks minimum experience, reply dates, withdrawals, newspaper archives and delegated hiring.
 - `python3 tests/construction.py` checks the illustrated line plan. `python3 tests/machines.py --all` follows a vacancy through reassignment or hiring. `python3 tests/retrofit-ui.py --all` checks the floor indicators and keyboard inspection.
-- `python3 tests/freight.py --all` compares the visible cargo with the truck hover and the order book on touchscreens.
+- `python3 tests/freight.py --all` checks visible cargo, the order book, vehicle purchases, staff focus and deliveries on desktop and touchscreens.
 - `python3 tests/opening.py` starts a new company and checks the three Christmas forecasts against actual shipments and morale using desktop and phone layouts.
 - `python3 tests/wealth.py` checks the wish list, seven languages and camera return on desktop, phone and tablet.
 - `python3 tests/problem-map.py --all` checks highlights, depth order and marker selection in the moving factory.
