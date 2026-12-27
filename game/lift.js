@@ -396,7 +396,7 @@ function advanceLift(s,seconds) {
   const route=lift.route
   const end=docking?(toward?.5:pickupEnd):(toward?pickupStart:1)
   const rate=route?(end-route.start)/Math.max(.4,route.points.at(-1)[3]/1.63):1/9
-  const step=lift.progress+seconds*s.liftSpeed*rate
+  const step=lift.progress+seconds*s.liftSpeed*rate/motorTime(liftModel(s))
   const next=step>=end-1e-10?end:step
   const pose=liftPosition(s,next)
   if(docking&&!liftClear(pose,yard.blocks)) return wait()
@@ -414,14 +414,15 @@ function advanceLift(s,seconds) {
   return next
 }
 
-function validateLift(lift,fail) {
+function validateLift(s,fail) {
+  const lift=s.lift
   if(lift.handling!==undefined&&lift.handling!==true) fail()
   if(lift.clearing!==undefined&&lift.clearing!==true) fail()
   if(lift.wait!==undefined&&(!Number.isFinite(lift.wait)||lift.wait<0)) fail()
   if(lift.targetDock!==undefined&&lift.targetDock!==0&&
      (!Number.isInteger(lift.targetDock)||lift.targetDock<6||lift.targetDock>13)) fail()
   if(!Number.isFinite(lift.progress)||lift.progress<0||lift.progress>=1||
-     !Number.isInteger(lift.load)||lift.load<0||lift.load>12) fail()
+     !Number.isInteger(lift.load)||lift.load<0||lift.load>liftLimit(s)) fail()
   if(lift.route===undefined) return
   const {start,points}=lift.route||{}
   if(!Number.isFinite(start)||start<0||start>lift.progress||(start<.5)!==(lift.progress<.5)||

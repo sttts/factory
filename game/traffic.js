@@ -611,7 +611,7 @@ function shippingObstacles(s) {
 function shiftShippingTruck(s,hold,y) {
   // The return curve is monotone. Keep the existing animation clock and its saved dock as the position.
   const age=truckTurnaround-Math.sqrt(Math.max(0,(y-shippingBay(s)[1])/shippingCurve))
-  hold.delay=motionSeconds(s.time-hold.event)-age
+  hold.delay=motionSeconds(s.time-hold.event)-age*truckFactor(s)
 }
 
 function retreatShippingTruck(s,hold,dt) {
@@ -714,7 +714,7 @@ function advanceGates(s,dt) {
 
   // Reserve the entire manoeuvre before admitting another truck to the same drive.
   const event=truckEvent(s)
-  if(traffic.shipment?.event!==event&&motionSeconds(s.time-event)<5) {
+  if(traffic.shipment?.event!==event&&motionSeconds(s.time-event)<truckTurnaround*truckFactor(s)) {
     const dock=shippingDock(s)
     holdFor('shipment',event).dock=dock
   }
@@ -750,7 +750,7 @@ function advanceGates(s,dt) {
     else if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
   } else if(traffic.shipment?.roadRecovery&&gateBlocked(s,'shipment',shipmentBody(truck))) {
     // Keep the ramp closed to new loads until the replacement truck can actually park.
-    traffic.shipment.delay=motionSeconds(s.time-event)-truckTurnaround
+    traffic.shipment.delay=motionSeconds(s.time-event)-truckTurnaround*truckFactor(s)
     waitToRejoinRoad(s,traffic.shipment)
   } else clearRoadWait(s,traffic.shipment)
   if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&fireAge(s)<5) {

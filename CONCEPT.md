@@ -363,7 +363,7 @@ Even as a visitor you can watch a plant assemble a complete set of parts. The ro
 
 Zoom out to see West Harbour, East Park and South Station alongside the main plant. Signs show neighbors’ names and asking prices. Click for a company file where you can trade shares, bid or request a meeting. If you ask the bank for help, keep an eye on payday too.
 
-Each plant has its own inventory and production. They share the company account. Your first choice after a takeover is what to sell locally and what the company car should collect. The small estate car is faster. The truck carries four times as much. Vehicles take goods along public roads and return empty. Schedule regular deliveries independently of market purchases.
+Each plant has its own inventory and production. They share the company account. Your first choice after a takeover is what to sell locally and what the company car should collect. The estate car carries six units. The first truck carries four times as much. Vehicles take goods along public roads and return empty. Schedule regular deliveries independently of market purchases.
 
 The main plant is your first factory. Once you own at least 51% of another plant, its former boss can stay on as plant manager for a monthly salary. If you start a new branch yourself, a local candidate applies for the job. Managers plan for demand, account for goods in transit and decline unprofitable new batches. Suppliers and sawmills cover shortages at the main plant without duplicating existing routes. Your orders on purchasing, selling and machine stops remain in force. You can take over at any time.
 
@@ -769,7 +769,7 @@ Give each accepted order to the next free line with the right equipment, even wh
 
 Use one schedule for the selected plant’s **Orders** tile, **Loading forecast** and **Order book**. Group running and waiting lots by line. Give each reservation its own start and expected last load, allowing for changeover, access, maintenance, shared staff and pickup. Count stock, components and paid deliveries once across all jobs. Assume timely purchases for any shortfall, even with manual buying. Name what is missing and how much. Viewing a forecast spends nothing. If a blockage or missing measurements prevent an estimate, keep the progress, reason and contractual deadline visible.
 
-Show separate bars for concurrent lines in the strip. In the forecast, align today and common deadlines across rows. Mark handling steps inside the bars. For boxed goods, one step represents a pallet of up to six units. A forklift can carry two pallets and a truck can carry several orders. Keep packing, loading, departure and payment distinct. Show the agreed unit price beside the customer and the whole order’s sales value before its margin.
+Show separate bars for concurrent lines in the strip. In the forecast, align today and common deadlines across rows. Mark handling steps inside the bars. For boxed goods, one step represents a pallet of up to six units. A forklift can carry two to four pallets depending on its size, and a truck can carry several orders. Keep packing, loading, departure and payment distinct. Show the agreed unit price beside the customer and the whole order’s sales value before its margin.
 
 In the **Loading schedule**, selecting a block opens the matching lot. Keep same-day handovers separately selectable and keep pickups visible after the line is dismantled. Filtering changes what the player sees without changing the schedule. A folded order has a thin progress bar. Expanding it replaces the bar with the detailed forecast.
 
@@ -777,11 +777,19 @@ For a waiting order, show **Choose line** only when several lines can make it. O
 
 Winning bids and orders negotiated with neighbors remain binding. Deadlines start at acceptance for every batch. Prices survive month-end. Each monthly offer can occupy one slot at a time. Spot-price lots can repeat. Internal orders account for the storage needs of all queued batches.
 
+### Vehicle replacement
+
+The **Shipping** window compares forklifts (12, 18 or 24 units) and delivery trucks (48, 72 or 96 units). Its two staff portraits locate the current dispatcher and forklift operator on the map. **Transport** compares trucks between owned plants (24, 36 or 48 units) alongside the vehicle choice. Each purchase applies to that vehicle class across its routes. Trips underway keep their original cargo, speed and model until they return. Explicit service limits, reserves and the six-unit estate car stay unchanged.
+
+Founding equipment also covers older saves. The latest model becomes available each decade from 1950 through 2030. Buying it keeps or increases capacity and reduces driving time by 8% per skipped decade, compounded. A larger vehicle from the same decade has the same speed. Handling, loading and traffic delays remain separate. The price is the catalogue price less the old vehicle’s trade-in value. The latter starts at list price and retains 55% each decade with a floor of 10%, rounded to whole marks. Replace the old book value once and post the net payment as an investment.
+
+Estimate monthly dispatch from active production, staffing and the shared vehicles at full loads. Faster travel can save time even when another stage limits output. Compare inter-plant trips for the same quantity available after stock reserves and space at the destination, respecting load limits and the automatic choice of a small final vehicle.
+
 ### One truck, several customers
 
-Boxed goods from the main line and additional lines at the same plant share a **48-unit truck**. The truck leaves when full or when the goods on board complete any one customer order. The [Christmas pickup](#the-christmas-pickup) can send it away earlier. Oversized goods and vehicles keep their own transport arrangements. Transfers between plants have separate vehicles and capacities.
+Boxed goods from the main line and additional lines at the same plant share a truck that initially carries **48 units**. The truck leaves when full or when the goods on board complete any one customer order. The [Christmas pickup](#the-christmas-pickup) can send it away earlier. Oversized goods and vehicles keep their own transport arrangements. Transfers between plants have separate vehicles and capacities.
 
-Take an order for 60 cans and another for 48 toolboxes. Neither has a Christmas bonus.
+With the starting truck, take an order for 60 cans and another for 48 toolboxes. Neither has a Christmas bonus.
 
 | Trip | Cans on board | Toolboxes on board | Why the truck leaves | Order ready to bill |
 | --- | ---: | ---: | --- | --- |

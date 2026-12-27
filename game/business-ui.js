@@ -1731,12 +1731,12 @@ function visitRoute(s,v) {
 }
 function tripFigure(s,t) {
   const pose={vx:1,vy:0},frame=freightFrame(t,pose,year(s))
-  const art=businessPicture(['truck',shopEra(s),t.type,!!frame.bed,t.returning,t.qty,t.material].join(':'),()=>{
+  const art=businessPicture(['truck',t.motor?.year??shopEra(s),t.type,tripLimit(t),!!frame.bed,t.returning,t.qty,t.material].join(':'),()=>{
     if(!t.type) ctx.scale(1.25,1.25)
     worksTruck(t,pose,frame)
   })
   const {left}=deliveryClock(t)
-  const cargo=t.returning?'Leerfahrt':t.qty+'/'+vehicles[t.type].lot+' × '+products[t.material].material
+  const cargo=t.returning?'Leerfahrt':t.qty+'/'+tripLimit(t)+' × '+products[t.material].material
   const cost=t.fee==null?'':' · '+mark(t.fee)
   return businessRoute(addresses[t.returning?t.to:t.from].town,addresses[t.returning?t.from:t.to].town,art)+
     row('<span>'+cargo+'</span> · <span>'+vehicles[t.type].name+'</span>'+cost,t.queued?'Wartet auf freien Weg':'≈ '+dealClock(left))

@@ -10,7 +10,7 @@ function orderSince(job) {
 
 // Measure loaded trucks against the actual route, including the initial loading stop.
 function deliveryClock(trip) {
-  const {from,to,type,leg,offset,wait}=trip
+  const {from,to,leg,offset,wait}=trip
   const path=trip.returning?itinerary(to,from):itinerary(from,to)
   let distance=0,covered=offset
   for(let i=0;i<path.length-1;i++) {
@@ -18,8 +18,9 @@ function deliveryClock(trip) {
     distance+=length
     if(i<leg) covered+=length
   }
-  const left=Math.max(0,wait)+(distance-covered)/vehicles[type].speed
-  return {left,duration:loadingSeconds+distance/vehicles[type].speed}
+  const speed=tripSpeed(trip)
+  const left=Math.max(0,wait)+(distance-covered)/speed
+  return {left,duration:loadingSeconds+distance/speed}
 }
 
 function dealTiming(s,end,start) {

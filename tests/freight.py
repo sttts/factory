@@ -167,6 +167,109 @@ def check_mixed(page, touch=False):
     (close.tap if touch else close.click)()
 
 
+def check_motors(page, touch=False):
+    # The calendar moves ahead, the inherited fleet stays in the founding decade.
+    page.evaluate("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        tick(s,step/secondsPerDay,true)
+        s.month=releaseMonth(1995,6)
+        s.time=s.month*MONTH+5
+        s.job.due=s.month+3
+        s.network.holiday='verpasst'
+        s.purchase=null
+        s.money=9000
+        const supplier=plantAt(s,1)
+        tradeShares(s,supplier,51)
+        supplier.stock[0]=84
+        updateUI(true)
+        render(s)
+    }""")
+    acknowledge_party(page, touch=touch)
+
+    def click(selector):
+        item = page.locator(selector)
+        (item.tap if touch else item.click)(timeout=8000)
+
+    def upgrade(kind, size):
+        host = '#win-fleet' if kind == 'fleet' else '#win-shipping'
+        click(f'{host} [data-action="motorOpen:{kind}"]')
+        offer = page.locator(host + ' .motor-offer')
+        expect(offer).to_contain_text('Im Einsatz 1950')
+        expect(offer).to_contain_text('Modell 1990')
+        assert page.locator(host + ' [data-action^="motor"]').evaluate_all("bs=>bs.every(b=>buttonHelp(b))")
+        if kind == 'fleet':
+            expect(offer).to_contain_text('4 → 3 Fahrten')
+        click(f'{host} [data-action="motorSize:{kind}/{size}"]')
+        cost, start = page.evaluate('([k,i])=>[motorQuote(state,k,i).cost,state.money]', [kind, size])
+        assert offer.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        purchase = host + ' [data-action^="motorBuy:"]'
+        expect(page.locator(purchase)).to_contain_text(f'Kaufen · {cost} M')
+        click(purchase)
+        expect(page.locator(purchase)).to_be_disabled()
+        expect(offer).to_contain_text('Im Einsatz 1990')
+        balance = page.evaluate('state.money')
+        assert round(balance * 100) == round(start * 100) - cost * 100
+        click(f'{host} [data-action="motorOpen:{kind}"]')
+
+    click('[data-tool=fleet]')
+    if not page.evaluate('vehicleIndex'):
+        click('#win-fleet [data-action="vehicle:1"]')
+    if page.evaluate('fromSite===0'):
+        click('#win-fleet [data-action="from:1"]')
+    # The current truck holds 24. A fixed cap of 24 and following the vehicle must remain distinct.
+    click('#win-fleet [data-fold=service] summary')
+    auto = page.locator('#win-fleet [data-action="loadLimit:auto"]')
+    expect(auto).to_be_disabled()
+    expect(auto).to_contain_text('Fahrzeuglimit · 24')
+    click('#win-fleet [data-action="loadLimit:24"]')
+    click('#win-fleet [data-action="motorOpen:fleet"]')
+    offer = page.locator('#win-fleet .motor-offer')
+    expect(offer).to_contain_text('4 → 4 Fahrten')
+    expect(offer).to_contain_text('Ladegrenze · 24')
+    click('#win-fleet [data-action="motorOpen:fleet"]')
+    click('#win-fleet [data-action="loadLimit:auto"]')
+    upgrade('fleet', 1)
+    expect(auto).to_contain_text('Fahrzeuglimit · 36')
+    click('#win-fleet [data-action=drive]')
+    assert page.evaluate('state.network.trips[0].qty') == 36
+    click('#win-fleet [data-action="panel:shipping"]')
+
+    # The offer must follow the actual state of the presses while it is open.
+    page.evaluate("()=>{for(const p of state.presses) p.stopped=true;updateUI(true)}")
+    click('#win-shipping [data-action="motorOpen:lift"]')
+    offer = page.locator('#win-shipping .motor-offer')
+    expect(offer).to_contain_text('Stillstand')
+    expect(offer).not_to_contain_text('Versand / Monat')
+    page.evaluate("()=>{for(const p of state.presses) p.stopped=false;updateUI(true)}")
+    expect(offer).to_contain_text('Versand / Monat')
+    click('#win-shipping [data-action="motorOpen:lift"]')
+    upgrade('lift', 2)
+    upgrade('truck', 1)
+    for post in (6, 7):
+        click(f'#win-shipping [data-action^="motorPerson:{post}/"]')
+        expect(page.locator('#win-shipping .station-person')).to_contain_text(page.evaluate('p=>employee(state,p).name', post))
+
+        # Wait for the camera transform to reach the next painted frame as well as the selected portrait.
+        page.wait_for_function("""p=>{
+            const w=employee(state,p)
+            if(following?.workerSerial!==w.serial) return false
+            const [x,y]=iso(...staffPoint(state,w)),room=locationRoom(following.win)
+            const px=camera.x+x*camera.scale,py=camera.y+y*camera.scale
+            return px>room.left&&px<room.right&&py>room.top&&py<room.bottom
+        }""", arg=post, timeout=5000)
+    assert page.evaluate("""()=>{
+        const s=deserialize(serialize(state))
+        const t=s.network.trips[0]
+        if(liftLimit(s)!==24||truckLimit(s)!==72||tripLimit(t)!==36) return false
+        const prior=s.stock[0]||0
+        for(let i=0;i<2000&&!t.returning;i++) drive(s,t,.05)
+        return t.returning&&s.stock[0]===prior+36
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(locale='de-DE')
@@ -288,6 +391,7 @@ def check(engine):
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
         print(engine.name, '96 freight views, wheel alignment and fleet click OK')
+        check_motors(page)
         page.close()
 
         phone = browser.new_page(locale='de-DE', viewport={'width': 360, 'height': 820}, has_touch=True)
@@ -295,6 +399,7 @@ def check(engine):
         found_company(phone, touch=True)
         phone.evaluate("setSpeed(0);setHints('off')")
         check_mixed(phone, touch=True)
+        check_motors(phone, touch=True)
         phone.close()
         print(engine.name, 'mixed loads, pickup and touch order book OK')
 

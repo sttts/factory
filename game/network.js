@@ -225,7 +225,7 @@ function directorOrders(s,p,site) {
   let booked=0,express=0
   if(p.open&&(site.product===undefined||site.product===9)) {
     for(const r of s.network.routes) {
-      if(r.from===p.id&&r.material===material) booked+=routeCapacity(r)
+      if(r.from===p.id&&r.material===material) booked+=routeCapacity(s,r)
     }
     booked+=routeReserve(s,p.id,material)
 
@@ -233,7 +233,7 @@ function directorOrders(s,p,site) {
     if(!s.network.routes.some(r=>r.to===0&&r.material===material)) {
       const {needed,qty}=stockForecast(s,material)
       const pending=inbound(s,0,material)+(s.purchase?.product===material?s.purchase.qty:0)
-      express=Math.max(0,Math.min(vehicles[1].lot,depotSpace(s,0),needed-qty-pending))
+      express=Math.max(0,Math.min(motorLoad('fleet',ownedMotor(s,'fleet')),depotSpace(s,0),needed-qty-pending))
     }
   }
   return {material,booked,express}
@@ -270,7 +270,7 @@ function settleDirector(s,p,site) {
   for(const r of s.network.routes) {
     if(r.from!==p.id||r.material!==material) continue
     const trip=s.network.trips.find(t=>t.from===p.id&&t.to===r.to&&!t.returning&&t.material===material)
-    reserve+=Math.max(0,routeCapacity(r)-(trip?.qty||0))
+    reserve+=Math.max(0,routeCapacity(s,r)-(trip?.qty||0))
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
   if(qty>0) {
@@ -536,7 +536,7 @@ function freeStock(s,from,m) {
 const loadingSeconds=1
 const vehicles=[
   {name:'Kombi',lot:6,speed:3.3,cost:1},
-  {name:'Lastwagen',lot:24,speed:2.1,cost:3}
+  {name:'Lastwagen',lot:motorTypes.fleet.loads[0],speed:2.1,cost:3}
 ]
 
 // A visiting director leaves the reserved space and stops at the other factory’s gate.
@@ -575,11 +575,12 @@ function dispatchTrip(s,from,to,material,type,limit=Infinity) {
   const v=vehicles[type],n=s.network
   if(!v||from===to||!siteOwned(s,from)||!siteOwned(s,to)||!products[material]||s.lost) return false
   const fee=tripPrice(s,type)
-  const qty=Math.min(limit,v.lot,freeStock(s,from,material),depotSpace(s,to))
+  const qty=Math.min(limit,routeCapacity(s,{type}),freeStock(s,from,material),depotSpace(s,to))
   if(!Number.isInteger(qty)||qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
   const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
   const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(type===1) trip.motor=ownedMotor(s,'fleet')
   loadSiteLot(s,trip,boards)
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
@@ -641,7 +642,7 @@ function drive(s,t,dt,road) {
     return
   }
   const pose=tripPose(t)
-  let distance=Math.min(pose.length-t.offset,vehicles[t.type].speed*dt)
+  let distance=Math.min(pose.length-t.offset,tripSpeed(t)*dt)
   if(road) {
     distance=fleetRoadStep(s,t,pose,distance,dt,road)
     if(!distance&&pose.length>t.offset) return
@@ -686,11 +687,12 @@ function drive(s,t,dt,road) {
 }
 
 // An old monthly line has no settings. Keep its vehicle, full load and normal turn in the queue.
-const serviceIntervals=[1,2,3],serviceReserves=[0,6,12,24,48],serviceLimits=[6,12,24]
+const serviceIntervals=[1,2,3],serviceReserves=[0,6,12,24,48],serviceLimits=[6,12,...motorTypes.fleet.loads]
 const missedTrips={busy:'Anschluss verpasst',stock:'Keine freie Ware',space:'Ziellager voll',
   cash:'Geld fehlt',closed:'Werk nicht erreichbar'}
-function routeCapacity(r) {
-  return Math.min(vehicles[r.type].lot,r.limit??Infinity)
+function routeCapacity(s,r,model=ownedMotor(s,'fleet')) {
+  const max=r.type===1?motorLoad('fleet',model):vehicles[r.type].lot
+  return Math.min(max,r.limit??Infinity)
 }
 function routeReserve(s,from,material) {
   let floor=0
@@ -711,7 +713,7 @@ function shipmentQuote(s,r) {
   if(!siteOwned(s,from)||!siteOwned(s,to)||from===to||!vehicles[r.type]||!products[material]||
       from&&!plantAt(s,from).open||to&&!plantAt(s,to).open) return {issue:'closed',qty:0}
   const space=depotSpace(s,to),stock=freeStock(s,from,material)-(r.reserve||0)
-  const qty=Math.max(0,Math.min(routeCapacity(r),space,stock))
+  const qty=Math.max(0,Math.min(routeCapacity(s,r),space,stock))
   const type=r.auto&&qty<=vehicles[0].lot?0:r.type
   const fee=tripPrice(s,type)
   const busy=s.network.trips.some(t=>t.from===from&&t.to===to)

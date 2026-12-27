@@ -313,8 +313,9 @@ function frameFollowedWorker(s,force) {
   const track=following
   const {win,workerSerial}=track
   const w=s.workers.find(person=>person.serial===workerSerial)
+  const selected=win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
   if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
-     win.classList.contains('stowed')||win.stationTab!=='staff'||!staffOnMap(s,w)) {
+     win.classList.contains('stowed')||!selected||!staffOnMap(s,w)) {
     following=null
     return false
   }

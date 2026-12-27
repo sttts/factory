@@ -646,7 +646,7 @@ function routePace(s,l,id) {
   const cart=sideCartRate(s,l,id)
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
   const rate=measured?MONTH*secondsPerDay*n/points.length:Math.min(cart||Infinity,nominal/(1+.35*shared))
-  return {rate,measured,cart,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
+  return {rate,measured,cart,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:dedicatedPickupSeconds/secondsPerDay}
 }
 function routeIssue(s,l,id) {
   if(!l) {
@@ -944,7 +944,7 @@ function handlePickups(s,dt) {
     if(roadGateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)),dt,cargo,current)) return
   }
   cargo.elapsed+=dt
-  if(cargo.elapsed<9) return
+  if(cargo.elapsed<dedicatedPickupSeconds) return
   clearRoadWait(s,cargo)
   finishPickup(s,cargo,sideGate)
 }

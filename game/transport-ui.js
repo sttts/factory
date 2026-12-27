@@ -18,7 +18,7 @@ function freightMaterial(s,from) {
 function fleetPair(field,id) {
   return field==='from'?[id,id===toSite?fromSite:toSite]:[id===fromSite?toSite:fromSite,id]
 }
-function scheduleSettings({auto=false,limit=24,interval=1,reserve=0,priority=false}) {
+function scheduleSettings({auto=false,limit,interval=1,reserve=0,priority=false}) {
   return {auto,limit,interval,reserve,priority}
 }
 function selectService(s,win,from,to,offer={}) {
@@ -94,7 +94,7 @@ function activeShipments(s,win) {
   }
   for(const [i,t] of s.network.trips.entries()) {
     const {left}=deliveryClock(t)
-    const cargo=t.returning?'Leerfahrt':t.qty+' / '+vehicles[t.type].lot+' × '+products[t.material].material
+    const cargo=t.returning?'Leerfahrt':t.qty+' / '+tripLimit(t)+' × '+products[t.material].material
     const route=t.returning?routeLabel({from:t.to,to:t.from}):routeLabel(t)
     const price=t.fee==null?'':' · '+mark(t.fee)
     const risk=t.returning?'':t.to?worksLimit(s,plantAt(s,t.to)):arrivalRisk(s,t.material,left)
@@ -172,13 +172,17 @@ function fleetPanel(s,win={}) {
     button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
   const {qty,type,fee,issue}=shipmentQuote(s,draft)
   const price=fee==null?'':mark(fee)+' je Fahrt'
-  const eta=type==null?'':dealClock(deliveryClock({...draft,type,leg:0,offset:0,wait:loadingSeconds}).duration)
+  const eta=type==null?'':dealClock(deliveryClock({...draft,type,motor:type===1?ownedMotor(s,'fleet'):undefined,leg:0,offset:0,wait:loadingSeconds}).duration)
   const load=qty?qty+' × '+products[shippingMaterial].material:missedTrips[issue]
-  const vehicle=vehicles.map((v,i)=>button(v.name+' · max. '+v.lot,'vehicle:'+i,!rules.auto&&i===vehicleIndex))
+  const vehicle=vehicles.map((v,i)=>button(v.name+' · max. '+routeCapacity(s,{type:i}),'vehicle:'+i,!rules.auto&&i===vehicleIndex))
   const active=route&&{...route,...scheduleSettings(route)}
   const changed=active&&Object.keys(draft).some(k=>draft[k]!==active[k])
+
+  // A fixed limit equal to today's full load must stay distinguishable after a truck replacement.
+  const max=routeCapacity(s,{type:1})
+  const limits=serviceLimits.filter(n=>n<=max).map(n=>button(n,'loadLimit:'+n,n===rules.limit))
   const schedule=group(...serviceIntervals.map(n=>button(serviceLabel({interval:n}),'interval:'+n,n===rules.interval)))+
-    (vehicleIndex?'<b>Ladegrenze</b>'+choices(serviceLimits,rules.limit,'loadLimit'):'')+
+    (vehicleIndex?'<b>Ladegrenze</b>'+group(button('Fahrzeuglimit · '+max,'loadLimit:auto',rules.limit===undefined),...limits):'')+
     '<b>Mindestbestand · Abfahrt</b>'+choices(serviceReserves,rules.reserve,'keepStock')+
     group(button('Normal','freightPriority:0',!rules.priority),button('Vorrang','freightPriority:1',rules.priority))
   const action=route?'Linie beenden':issue?'Linie einrichten':'Jetzt starten · '+serviceLabel(draft)
@@ -194,6 +198,7 @@ function fleetPanel(s,win={}) {
     '<div class="route-pair"><div><b>Abfahrt</b>'+chooser('from',fromSite)+'</div><div><b>Ziel</b>'+chooser('to',toSite)+'</div></div>'+
     '<b>Freier Bestand</b>'+group(...goods)+
     '<b>Fahrzeug wählen</b>'+group(...vehicle,button('Automatische Wahl','vehicle:auto',rules.auto))+
+    (vehicleIndex?motorPanel(s,win,'fleet',draft):'')+
     panelFold('service','Fahrplan · '+serviceLabel(draft)+' · '+(rules.priority?'Vorrang':'Normal'),schedule)+ticket+
     group(button('Abfahrt','locate:'+fromSite),button('Ziel','locate:'+toSite),button('Übersicht','wide'),link('Alle Werke','region'))+
     '<div class="route-links">'+serviceLinks(s)+'</div>'+connections+facilities
@@ -235,7 +240,7 @@ function fleetAction(s,command,arg,win) {
       break
     case 'interval': win.schedule.interval=i;break
     case 'keepStock': win.schedule.reserve=i;break
-    case 'loadLimit': win.schedule.limit=i;break
+    case 'loadLimit': win.schedule.limit=arg==='auto'?undefined:i;break
     case 'freightPriority': win.schedule.priority=!!i;break
     case 'drive':
       if(!sendShipment(s,{...win.schedule,...freightTerms()})) {

@@ -116,7 +116,7 @@ function problemCauses(s,capacity) {
     const queued={
       cart:steps.some((p,i)=>(i||!p.operation)&&p.state==='Ausgabe voll')&&s.waiting<2,
       pack:s.waiting>=Math.ceil(bufferLimit(s,'pack')/2)&&s.packSpeed>0,
-      lift:s.atLift>=12
+      lift:s.atLift>=liftLimit(s)
     }
     const slowest=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
     if(queued[slowest]&&stageUsage(s,slowest)>=75) {

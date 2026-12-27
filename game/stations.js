@@ -472,6 +472,7 @@ function pressPanel(s,index) {
 
 // Act on the employee who was displayed. A changed roster must never train a different person.
 function stationCommand(s,win,command,arg) {
+  if(command.startsWith('motor')) return motorCommand(s,win,command,arg)
   if(command==='inspectRetrofit') {
     inspectRetrofit(s,machineByKey(s,arg))
     return true
@@ -574,10 +575,9 @@ function openService(s,o) {
   action?.focus({preventScroll:true})
 }
 
-function shippingPanel(s) {
+function shippingPanel(s,win) {
   return row('Versandbereit',queueStock(s,'lift')+' / '+bufferLimit(s,'lift'))+
     row('Abholung',s.packed-s.toLift-s.atLift+' / 18')+
-    row('Stapler',liftCargo(s)+' / 12')+
-    stationStaff(s,6,'Versand')+stationStaff(s,7,'Stapler')+
+    motorPanel(s,win,'lift')+motorPanel(s,win,'truck')+shippingTeam(s,win)+
     group(link('Zur Belegschaft','crew'),button('Verkehr','overlay:Verkehr'),link('Auftragsbuch','order'))
 }

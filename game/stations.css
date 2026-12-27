@@ -256,3 +256,39 @@
 .shift-now strong:has(.relief-note) { display:block }
 #tip:has(>strong>bdi) { font-size:14px; line-height:1.25; border-radius:5px }
 #tip>strong:has(bdi) { font-size:15px }
+
+/* Vehicle comparisons share the same controls in shipping and inter-plant transport. */
+.station-team.shipping-team { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.motor-panel { border-top:1px solid #c89759; margin-top:5px }
+.motor-panel:has(+.shipping-team) { border-bottom:1px solid #c89759 }
+.window .content .motor-panel>button {
+  background:none; box-shadow:none; border:0; border-radius:0; color:#086259; display:flex;
+  align-items:center; gap:4px; padding:3px 0; width:100%; min-height:40px; text-align:left; font-size:15px;
+}
+.window .content .motor-panel>button:hover { background:#fff6cf }
+.motor-panel>button>span:first-child { font-size:12px }
+.motor-panel>button canvas { width:40px; height:auto; flex:none }
+.motor-panel>button b { margin-left:auto; color:#13283c; font-size:14px; white-space:nowrap }
+.motor-offer { margin-bottom:7px; background:#fffbee; border:1px solid #b07e42; border-radius:7px; font-size:14px }
+.motor-compare { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; text-align:center;
+  padding:6px 2px; border-bottom:1px solid #ecc888; background:linear-gradient(#fff0cc,#fffdf5,#fff0cf); border-radius:6px 6px 0 0 }
+.motor-compare canvas { display:block; width:94px; max-width:100%; height:auto; margin:0 auto }
+.motor-compare strong { font-size:23px; color:#097767 }
+.motor-compare>div:last-child b,.motor-terms .row:not(:first-child) b { color:#006a50 }
+.motor-terms { padding:5px 9px 8px }
+.motor-terms .row { font-size:14px; gap:4px; flex-wrap:wrap; margin:2px 0 }
+.motor-terms .row:first-child span { font-weight:bold }
+.motor-terms .row:first-child b { font-weight:normal; color:#70502e }
+.motor-terms p { color:#894009; margin:3px 0 6px; line-height:1.2 }
+.motor-terms .row:last-of-type { border-top:1px solid #dfb272; padding:4px 0 }
+.motor-sizes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:5px 0 }
+.window .content .motor-sizes button { padding:4px 2px; font-size:14px; min-width:0 }
+.window .content .motor-terms>button { width:100% }
+@media (max-width:480px) {
+  .motor-terms { padding:4px 6px 7px }
+  .motor-compare canvas { width:86px }
+  .window .content .motor-panel>button { font-size:14px; gap:3px }
+  .motor-panel>button canvas { width:34px }
+  .window .content .motor-panel>button>span:nth-last-child(2) { font-size:13px }
+  .motor-terms .row,.motor-compare,.window .content .motor-sizes button { font-size:13px }
+}

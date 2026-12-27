@@ -280,8 +280,8 @@ function restoreSiteLedger(s,fail) {
     if(stage==='paid') return snapshot&&to===null
     if(stage==='consumed'&&(!t.consumed||!natural(t.target)||!products[t.target])) return false
     if(snapshot) return to===0
-    if(!source||source.epoch!==t.epoch||lots.has(t.lot)||!natural(t.type)||t.qty>vehicles[t.type]?.lot||
-      !vehicles[t.type]||t.from===to||pactMaterial(plantAt(s,t.from))!==t.material) return false
+    if(!source||source.epoch!==t.epoch||lots.has(t.lot)||!natural(t.type)||!vehicles[t.type]||t.qty>routeCapacity(s,t)||
+      t.from===to||pactMaterial(plantAt(s,t.from))!==t.material) return false
     lots.add(t.lot)
     return true
   }
