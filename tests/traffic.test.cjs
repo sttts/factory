@@ -89,6 +89,40 @@ test('returning visitors and cyclists clear the same turn after a reload',()=>{
   `,['sprites/visit']),true)
 })
 
+test('visits share driveway bends and leave the junction in their own lane',()=>{
+  assert.equal(model(checkRoad+`
+    for(const [id,car,warm,parking,freight] of [
+      [2,1,21,false,false],[6,1,24,false,false],[2,4,21,false,false],
+      [6,1,0,true,false],[2,1,12,false,true],[3,1,8,false,true]
+    ]) {
+      let s=startShift(null,0,112350)
+      if(parking) {
+        const road=footprint('road',14,4,0)
+        installBuilding(s,road,equipmentPoint(road))
+      }
+      if(freight) {
+        ${fleet}
+      }
+      for(let i=0;i<Math.round(warm/step);i++) tick(s,step/secondsPerDay,false)
+      s.directorCarLevel=car
+      if(!beginVisit(s,id,'buy')) throw Error('Could not start visit '+id)
+      let reloaded=false
+      for(let i=0;i<60*95&&s.visit;i++) {
+        if(s.visit.stage==='meeting'&&!returnFromVisit(s)) throw Error('Could not leave visit '+id)
+        tick(s,step/secondsPerDay,false)
+        checkRoad(s)
+        const pose=visitWhere(s)
+        if(!reloaded&&s.visit?.stage==='out'&&pose?.stage==='road'&&pose.car.distance>5) {
+          s=deserialize(serialize(s))
+          reloaded=true
+        }
+      }
+      if(s.visit||!reloaded) throw Error('Director did not complete visit '+[id,car,warm,parking,freight])
+    }
+    true
+  `,['sprites/visit']),true)
+})
+
 test('loading bay manoeuvres and ordinary traffic yield to one another over a full game year',()=>{
   const results=model(checkRoad+`
     const s=startShift()

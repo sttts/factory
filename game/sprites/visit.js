@@ -52,9 +52,11 @@ function visitGate(id) {
 function visitRoad(id,bay,back) {
   const [a,b]=visitGate(id).bay,[x,y]=bay
   const main=x<16,vertical=back?18.22:16.76
+
+  // Give the outbound turn room to straighten and keep the opposite bay approach off the cycle lane.
+  const driveway=main?(back?11.38:11.62):13.86
   const road=[bay]
-  if(main) road.push([x,11.38],[vertical,11.38])
-  else road.push([x,14.24],[vertical,14.24])
+  road.push([x,driveway],[vertical,driveway])
   if(id===3) road.push([vertical,b])
   else {
     const lane=(a>vertical)!==back?17.22:15.79

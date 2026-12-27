@@ -155,7 +155,7 @@ function cornerSpace(t) {
 }
 
 // Stop at the near edge, and let a vehicle already inside leave even after its light changes.
-function stopDistance(body,vx,vy,seconds,others) {
+function stopDistance(body,vx,vy,seconds,others,junctionExit) {
   const vertical=!!vy
   const gap=vertical?(crossroads.y-body.y)*vy-crossroads.d-body.d:
     (crossroads.x-body.x)*vx-crossroads.w-body.w
@@ -164,10 +164,10 @@ function stopDistance(body,vx,vy,seconds,others) {
   if(signalAt(seconds,vertical)!=='green') return Math.max(0,gap)
 
   // Don't enter on green when the tail of the queue would leave us blocking the crossing.
-  const exit=vertical?{...body,y:crossroads.y+vy*(crossroads.d+body.d)}:
-    {...body,x:crossroads.x+vx*(crossroads.w+body.w)}
+  const exit=junctionExit||(vertical?{...body,y:crossroads.y+vy*(crossroads.d+body.d)}:
+    {...body,x:crossroads.x+vx*(crossroads.w+body.w)})
   for(const other of others) {
-    if(other===body) continue
+    if(other===body||other.visitSweep&&roadOverlap(body,other,turnClearance)) continue
     if(roadOverlap(exit,other,.1)||!other.turn&&roadOverlap(other,crossroads,-.001)&&(other.d>other.w)!==vertical) return Math.max(0,gap)
   }
   return Infinity
@@ -344,6 +344,8 @@ function freeRoute(t,pose,distance,road) {
   const next=fleetBody(proposed)
   for(const other of bodies) {
     if(other.trip===t) continue
+    // Let traffic already inside a departure sweep leave before the car pulls out.
+    if(other.visitSweep&&roadOverlap(body,other,turnClearance)) continue
     if(sameGate(next,other)) return 0
     if(corner&&(!corner.left||other.turn||other.trip)&&roadOverlap(corner,other,turnClearance)) return 0
     if(!roadOverlap(next,other,.1)) continue
@@ -369,8 +371,39 @@ function ambulanceBody(age) {
   // Reverse out along the same driveway after the handover.
   return fireBody(Math.min(age,19-age))
 }
+const visitExits=new WeakMap()
+
+// Keep the full departure sweep available until the rear of the car has cleared the last bend.
+function visitExitSweep(s,distance) {
+  const v=s.visit,g=visitGeometry(s,v),back=v.stage==='back'
+  if(back&&!g.gate.vx) return
+  const path=back?g.back:g.out,limit=back?1:2
+  if(!visitExits.has(path)) {
+    const poses=[]
+    let start,end,bends=0,turning=false
+    const length=v.car<2?2.52:3.18
+    for(const segment of path.segments) {
+      const curve=segment.vx&&segment.vy
+      if(curve&&!turning) bends++
+      turning=curve
+      if(bends>=limit&&!turning) break
+      if(!bends) continue
+      start??=segment.offset
+      end=segment.offset+segment.size
+      const vertical=Math.abs(segment.vy)>Math.abs(segment.vx)
+      poses.push(roadBody(segment.x,segment.y,vertical,length,1.23),
+        roadBody(segment.x+segment.vx*segment.size,segment.y+segment.vy*segment.size,vertical,length,1.23))
+    }
+    const left=Math.min(...poses.map(o=>o.x-o.w)),right=Math.max(...poses.map(o=>o.x+o.w))
+    const top=Math.min(...poses.map(o=>o.y-o.d)),bottom=Math.max(...poses.map(o=>o.y+o.d))
+    const area={x:(left+right)/2,y:(top+bottom)/2,w:(right-left)/2,d:(bottom-top)/2,turn:true,visitSweep:true}
+    visitExits.set(path,{start,end,area})
+  }
+  const sweep=visitExits.get(path)
+  if(distance>=sweep.start-turnDistance&&distance<=sweep.end) return sweep
+}
 function directorBody(s,elapsed) {
-  const {x,y,vx,vy}=visitWhere(s,elapsed).car
+  const pose=visitWhere(s,elapsed),{x,y,vx,vy,distance}=pose.car
   const vertical=Math.abs(vy)>Math.abs(vx),length=s.visit.car<2?2.52:3.18
   const body=roadBody(x,y,vertical,length,1.23)
 
@@ -379,7 +412,28 @@ function directorBody(s,elapsed) {
   if(s.visit.id!==3&&Math.abs(x-a)<1.9&&Math.abs(y-b)>.001) {
     body.corner={x:a,y:16.7,w:2.45,d:2.14,turn:true}
   }
+  const sweep=pose.stage==='road'&&visitExitSweep(s,distance)
+  if(sweep) {
+    body.exitSweep=sweep.area
+    if(distance<sweep.start) body.exitWait=sweep.area
+  }
+  if(pose.stage==='road') body.distance=distance
   return body
+}
+
+// Before entering the junction, leave room in the actual outgoing lane of a turning car.
+function directorJunctionExit(s,body,length) {
+  const {out,back}=visitGeometry(s,s.visit)
+  const path=s.visit.stage==='back'?back:out
+  for(const segment of path.segments) {
+    if(segment.offset+segment.size<=body.distance||segment.vx&&segment.vy) continue
+    const {x,y,vx,vy,size}=segment,vertical=!!vy
+    const far=vertical?(crossroads.y-y)*vy+crossroads.d+length/2:(crossroads.x-x)*vx+crossroads.w+length/2
+    const across=vertical?Math.abs(x-crossroads.x)<crossroads.w:Math.abs(y-crossroads.y)<crossroads.d
+    if(across&&far>=0&&far<=size&&segment.offset+far>body.distance) {
+      return roadBody(x+vx*far,y+vy*far,vertical,length,1.23)
+    }
+  }
 }
 function roadOccupants(s,skip) {
   const bodies=[]
@@ -414,7 +468,7 @@ function roadUsers(s,key,includeCars=true) {
   }
   if(includeCars) {
     const modern=year(s)>=1980
-    for(const car of s.network.traffic?.cars||[]) if(nearDriveways(car)) others.push(streetBody(car,modern))
+    for(const car of s.network.traffic?.cars||[]) if(nearDriveways(car)) others.push({...streetBody(car,modern),street:true})
   }
   return others
 }
@@ -425,7 +479,9 @@ function gateBlocked(s,key,next,current) {
   if(current) {
     const dx=next.x-current.x,dy=next.y-current.y
     const vertical=Math.abs(dy)>Math.abs(dx)
-    const stop=stopDistance(current,vertical?0:Math.sign(dx),vertical?Math.sign(dy):0,traffic.seconds,others)
+    const exit=current.distance!=null&&roadOverlap(current,crossroads,4)?
+      directorJunctionExit(s,current,s.visit.car<2?2.52:3.18):undefined
+    const stop=stopDistance(current,vertical?0:Math.sign(dx),vertical?Math.sign(dy):0,traffic.seconds,others,exit)
     if(Math.max(Math.abs(dx),Math.abs(dy))>stop) return true
   }
 
@@ -438,7 +494,9 @@ function gateBlocked(s,key,next,current) {
     if(!body.forklift) return roadOverlap(body,area,roadClearance)
     return yielding?!liftClear(body.forklift,[area]):liftOverlap(body.forklift,area,roadClearance)
   }
-  return others.some(body=>occupied(body,clearance)||next.corner&&occupied(body,next.corner))
+  const sweep=next.exitWait||current?.exitWait
+  return others.some(body=>occupied(body,clearance)||next.corner&&occupied(body,next.corner)||
+    sweep&&(body.street||body.trip&&!body.turn)&&occupied(body,sweep))
 }
 
 function advanceGates(s,dt) {
@@ -548,8 +606,12 @@ function advanceRoads(s,dt) {
 function moveRoads(s,dt,seconds) {
   const n=s.network,modern=year(s)>=1980
   const bodies=roadUsers(s,undefined,false)
+  const turn=bodies.find(b=>b.exitSweep)?.exitSweep
   const traffic=n.traffic??=initialTraffic(seconds-dt,modern,bodies.slice(),s.month)
   traffic.seconds=seconds
+
+  // A reserved driveway governs road traffic only and does not obstruct the yard.
+  if(turn) bodies.push(turn)
   moveStreetCars(traffic,bodies,dt,modern,s.month)
   advanceWalkers(traffic,bodies,dt)
   if(!n.trips.length&&!n.meeting) return
