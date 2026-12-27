@@ -50,8 +50,21 @@ def check(engine):
                     if(start===stamp(type,s.month)) throw Error(type+' has no new equipment in 2025')
                     if(type!=='press'&&start===stamp(type,0,.17,1)) throw Error(type+' ignored rotation')
                     if(type==='crane') {
-                        s.lift.progress=.4
-                        if(start===stamp(type,0)) throw Error('Stationary trolley and chain')
+                        // Only the installed crane at the active dock follows a hoist.
+                        const dock=footprint('dock',9,10,0),crane={...craneSite(dock),age:0}
+                        const bay={...s,objects:[dock,...dockRoads(s,dock),crane],lift:{targetDock:9,progress:.4,load:0}}
+                        const shot=()=>{
+                            ctx.clearRect(0,0,c.width,c.height)
+                            const [u,v]=iso(crane.x,crane.y)
+                            local(140-u,170-v,()=>paintBuildSample(bay,crane))
+                            return c.toDataURL()
+                        }
+                        const parked=shot()
+                        bay.lift.hoist='direct'
+                        const lifting=shot()
+                        if(parked===lifting) throw Error('Stationary trolley and chain')
+                        bay.lift.targetDock=6
+                        if(parked!==shot()) throw Error('Crane followed another dock')
                     }
                     if(isFinisher(type)) {
                         const states=['running','idle','setup','service','broken'].map(mode=>stamp(type,0,.17,0,mode))
