@@ -27,7 +27,7 @@ function setPlayMode(mode) {
 }
 
 function labelPlayback() {
-  if(speed) playRate=speed
+  if(playbackRates.includes(speed)) playRate=speed
   playButton.setAttribute('aria-pressed',String(!!speed))
   playRateLabel.textContent=playRate+'×'
   for(const option of playMenu.querySelectorAll('[data-speed]')) {
