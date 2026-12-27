@@ -48,10 +48,13 @@ function waitOnRoad(s,actor,dt,ready=true) {
   return true
 }
 
+function roadWaitTouching(actor,body,others,gap=0) {
+  const touching=other=>other.forklift?liftOverlap(other.forklift,body,gap):roadOverlap(body,other,gap)
+  return others.some(other=>other!==body&&other.trip!==actor&&!other.turn&&touching(other))
+}
+
 function roadWaitCleared(s,actor,body,others) {
-  const touching=other=>other.forklift?liftOverlap(other.forklift,body,roadClearance):roadOverlap(body,other,roadClearance)
-  if(actor.roadEscape&&others.some(other=>other!==body&&other.trip!==actor&&!other.turn&&touching(other))) return
-  clearRoadWait(s,actor)
+  if(!actor.roadEscape||!roadWaitTouching(actor,body,others,roadClearance)) clearRoadWait(s,actor)
 }
 
 // A blockage is distinct from following another driver or waiting on a planned stop.
@@ -425,10 +428,13 @@ function fleetRoadStep(s,t,pose,distance,dt,road) {
   const ready=stopDistance(body,vx,vy,road.seconds,[])>1e-8
   const openSignal={...road,obeySignal:false}
   if(!ready&&freeRoute(t,pose,distance,openSignal)>0) return 0
-  const bodies=road.bodies.filter(b=>b===body||roadQueueBlocker(body,b,vx,vy,t.roadEscape))
+
+  // Restore following distance once the one released lorry has emerged from the overlap.
+  const emerging=t.roadEscape&&roadWaitTouching(t,body,road.bodies)
+  const bodies=road.bodies.filter(b=>b===body||!emerging&&roadQueueBlocker(body,b,vx,vy,t.roadEscape))
   const clear=freeRoute(t,pose,distance,{...openSignal,bodies})
   if(!clear) {
-    clearRoadWait(s,t)
+    if(!emerging) clearRoadWait(s,t)
     return 0
   }
   if(!waitOnRoad(s,t,dt,ready)) return 0

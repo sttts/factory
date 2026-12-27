@@ -164,6 +164,39 @@ test('a blocked works gate waits two minutes and delivers each load once across 
   `,['sprites/visit']),true)
 })
 
+test('a released lorry clears an overlap before it joins the queue again',()=>{
+  assert.equal(model(`
+    const s=startShift(null,0,112350)
+    s.money=100000
+    for(const id of [3,5]) {
+      const p=plantAt(s,id)
+      p.owned=true
+      p.stock[0]=24
+    }
+    if(!dispatchTrip(s,3,5,0,1,6)) throw Error('Could not dispatch load')
+    const t=s.network.trips[0]
+    Object.assign(t,{returning:true,leg:1,offset:.49,wait:0,roadWait:roadEscapeDelay,roadEscape:true})
+    delete t.queued
+    s.network.traffic=initialTraffic(0,false)
+
+    const car=x=>streetBody(streetCar(0,x,0,s.month),false)
+    const lead=body=>car(body.x+body.w+1.26+.04)
+    let body=fleetBody(t)
+    const rear=car(body.x-body.w-1.26+.02)
+    const distance=vehicles[t.type].speed*step
+    const run=bodies=>drive(s,t,step,{bodies,seconds:0})
+    if(!roadOverlap(body,rear)||roadOverlap(body,lead(body))) throw Error('Missing overlap at the queue')
+    run([body,rear,lead(body)])
+    if(!t.roadEscape||Math.abs(t.offset-.49-distance)>1e-8) throw Error('Lost release inside the overlap')
+
+    body=fleetBody(t)
+    if(roadOverlap(body,rear)) throw Error('Lorry did not emerge')
+    const at=t.offset
+    run([body,rear,lead(body)])
+    ;t.offset===at&&!t.roadEscape&&!roadEscapeOwner(s)
+  `),true)
+})
+
 test('normal loading holds and red lights never grant an escape',()=>{
   assert.equal(model(checkRoad+`
     const s=startShift(null,0,112350)
