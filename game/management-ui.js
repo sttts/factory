@@ -128,7 +128,8 @@ function maintenanceControls(s,drive) {
   const threshold=serviceThreshold(s,drive)
   const issue=active&&serviceMachine(s,drive)?.health<threshold?
     serviceIssue(s,drive)||(mode===2?limitIssue(s,0,{cost:SERVICE_COST}):''):''
-  return row('Wartung',mark(SERVICE_COST))+routineSwitch(s,'technical',active,drive)+
+  return row('Wartung',mark(SERVICE_COST))+row('Dauer · 1×',serviceTimeLabel(s,drive))+
+    (wearFactor(s,drive)<1?row('Vorbeugende Wartung','−80 % · '+tr('Verschleiß')):'')+routineSwitch(s,'technical',active,drive)+
     (active?row('Automatisch warten unter',choices([10,20,40],threshold,'threshold',' %')):'')+
     (issue?paragraph(issue):'')
 }

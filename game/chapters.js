@@ -159,11 +159,18 @@ function automaticSales(s) {
 }
 function routineStatus(s) {
   const buy=routineEnabled(s,'buying',s.autoBuy),orders=automaticSales(s)
-  const tools=workshopMotors(s).filter(o=>!(o.buildUntil>s.time))
+  const main=workshopMotors(s)
+  const productsInWork=[...(s.job?[s.product]:[]),...s.lines.filter(l=>l.remaining).map(l=>l.product)]
+  const tools=serviceDrives(s).filter(drive=>{
+    const o=serviceMachine(s,drive)
+    return o&&!o.removed&&!(o.buildUntil>s.time)&&(main.includes(drive)||
+      drive.points&&(drive.remaining||drive.done)||
+      departments[o.type]&&!o.stopped&&productsInWork.some(product=>machineProducts[o.type].includes(product)))
+  })
   const missing=tools.filter(o=>!careEnabled(s,o)||careAuthority(s,o)===1)
   const total=tools.length,maintained=total-missing.length
   const care=total>0&&maintained===total
-  return {buy,orders,care,maintained,total,machine:missing[0]||tools[0],count:Number(buy)+Number(orders)+Number(care)}
+  return {buy,orders,care,maintained,total,machine:missing[0]||tools[0],tools,count:Number(buy)+Number(orders)+Number(care)}
 }
 
 // Read the permanent posts even while a floater is standing in for an operator on a break.

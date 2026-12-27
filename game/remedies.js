@@ -362,12 +362,7 @@ function checkedRemedy(s,cause,ticket) {
 
 // The same maintenance rule serves the object sheet and the selected problem.
 function careMachine(s,machine) {
-  if(!s.objects.includes(machine)||machine.health>=99||s.money<SERVICE_COST||s.lost) return false
-  machine.grime=machineGrime(machine)
-  machine.repairedAt=s.time
-  machine.health=100
-  book(s,-SERVICE_COST,'Wartung · '+buildables[machine.type][0],'service',equipmentPoint(machine))
-  return true
+  return s.objects.includes(machine)&&service(s,machine)
 }
 function enactRemedy(s,cause,ticket) {
   const item=checkedRemedy(s,cause,ticket)

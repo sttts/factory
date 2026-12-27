@@ -127,32 +127,52 @@ function buildDoor(s,y,seconds=6) {
 
 // Use the same rule for the machine, the inspection report and automatic maintenance.
 function serviceMachine(s,p) {
-  return p.x===undefined?lineMachine(s,p.id):p
+  return p&&p.x===undefined?lineMachine(s,p.id):p
 }
 function serviceIssue(s,p) {
-  if(s.lost||p.removed) return 'Nicht verfügbar'
-  if(serviceMachine(s,p)?.fitting) return 'Umbau'
+  const machine=serviceMachine(s,p)
+  if(s.lost||!machine||machine.removed) return 'Nicht verfügbar'
+  if(machine.fitting||machine.buildUntil>s.time) return 'Umbau'
   if(p.service>0) return 'Wartung läuft'
-  if(serviceMachine(s,p)?.health>=99) return 'Keine Wartung nötig'
+  if(machine.health>=99) return 'Keine Wartung nötig'
   return s.money<SERVICE_COST?'Zu wenig Geld':''
 }
 function serviceDuration(spares) { return spares?3.5:6 }
+function serviceTimeLabel(s,drive) {
+  const seconds=motionSeconds(serviceDuration(deviceActive(s,'spares')))
+  const fast=serviceRate(s,drive)>1||s.workers.some(w=>maintenanceScope(s,w,drive)&&maintenanceAvailable(s,w))
+  return (fast?cents.format(seconds/1.9)+'–':'')+cents.format(seconds)+' s'
+}
 function maintenancePoint(s,p) {
+  if(departments[p.type]) return maintenanceSpots(s,mapOf(s),p)[0]
   return p.points?.[0]||p.access||(isFinisher(p.type)&&finishSpots(s,p)[0])||[3,p.y]
 }
+
+// A component station can supply more than one line. A restricted mechanic follows the recipe in use.
+function maintenanceScope(s,w,drive) {
+  if(w.job!=='Instandhaltung'||w.plantId) return false
+  if(!w.assignment) return true
+  if(!departments[drive.type]) return coversLine(w,drive.points?drive.id:0,drive.points?drive.product:s.product)
+  const uses=(id,product)=>machineProducts[drive.type].includes(product)&&coversLine(w,id,product)
+  return !!s.job&&uses(0,s.product)||s.lines.some(l=>l.remaining&&uses(l.id,l.product))
+}
+function maintenanceAvailable(s,w) {
+  return w.onDuty&&!w.sick&&!w.training&&!(w.breakEnd>s.time)&&!['smoke','report'].includes(w.agent?.activity)
+}
 function maintenanceTask(s,w) {
-  const eligible=p=>p.service>0&&p.mechanic===w.serial&&coversLine(w,p.points?p.id:0,p.points?p.product:s.product)
+  const eligible=p=>p.service>0&&p.mechanic===w.serial&&maintenanceScope(s,w,p)
   return s.presses.find(eligible)||s.objects.find(eligible)||s.lines.find(eligible)
 }
 function serviceRate(s,p) {
   if(p.mechanic===undefined) return 1
-  const tech=s.workers.find(w=>w.serial===p.mechanic&&w.onDuty&&!w.plantId)
-  if(tech?.agent?.task!=='Wartet die Presse'||!atStation(tech.agent)||maintenanceTask(s,tech)!==p) return 1
-  const [x,y]=maintenancePoint(s,p)
-  return tech.agent.x===x&&tech.agent.y===y?1.9:1
+  const tech=s.workers.find(w=>w.serial===p.mechanic)
+  if(!tech||!maintenanceAvailable(s,tech)||tech.agent?.task!=='Wartet die Presse'||
+    !atStation(tech.agent)||maintenanceTask(s,tech)!==p) return 1
+  const spot=maintenancePoint(s,p)
+  return spot&&tech.agent.x===spot[0]&&tech.agent.y===spot[1]?1.9:1
 }
 function service(s,p,automatic=false) {
-  if (serviceIssue(s,p)) return
+  if (serviceIssue(s,p)) return false
   const cause=automatic?null:manualCause(s,'service',p)
   if(!automatic) {
     manualRoutine(s,'technical')
@@ -160,15 +180,84 @@ function service(s,p,automatic=false) {
   }
   if(isFinisher(p.type)) s.finisherService=true
   p.service=serviceDuration(deviceActive(s,'spares'))
-  const line=s.lines.includes(p)?p:null
-  p.mechanic=s.workers.find(w=>w.job==='Instandhaltung'&&w.onDuty&&coversLine(w,line?.id||0,line?.product??s.product)&&!maintenanceTask(s,w))?.serial
-  p.state = 'Wartung'
+  const mechanic=s.workers.find(w=>maintenanceScope(s,w,p)&&maintenanceAvailable(s,w)&&!maintenanceTask(s,w))
+  if(mechanic) p.mechanic=mechanic.serial
+  else delete p.mechanic
+  p[departments[p.type]?'status':'state']='Wartung'
   recordIntervention(s,cause,'service')
   const lot=p.name||p===activeFinisher(s)?s.job:p.remaining?p:null
   if(lot) recordLotCost(lot,'upkeep',SERVICE_COST)
-  book(s,-SERVICE_COST,"Wartung","service",equipmentPoint(serviceMachine(s,p)))
+  const machine=serviceMachine(s,p)
+  book(s,-SERVICE_COST,"Wartung","service",equipmentPoint(machine))
   const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
-  if(!automatic||!careAuthority(s,p)) announce(s,name+' wird gewartet. Kosten 12 M.','info',machinePanel(s,p),name)
+  if(!automatic||!careAuthority(s,p)) announce(s,name+' wird gewartet. Kosten 12 M.','info',p.points?'overlays':machinePanel(s,p),name)
+  return true
+}
+function startLocalService(s,p) {
+  if(!p.service&&!s.incident&&!s.strike&&serviceMachine(s,p)?.health<serviceThreshold(s,p)&&
+    !careAuthority(s,p)&&careEnabled(s,p)) service(s,p,true)
+}
+
+// A completed round protects a machine for a limited time. An idle or absent mechanic cannot renew it.
+const maintenanceInterval=12, maintainedWear=.2
+function wearFactor(s,drive,machine=serviceMachine(s,drive)) {
+  const inspection=machine?.inspection
+  if(!inspection||s.time-inspection.at>=maintenanceInterval) return 1
+  const w=s.workers.find(w=>w.serial===inspection.worker)
+  return w&&maintenanceScope(s,w,drive)&&maintenanceAvailable(s,w)?maintainedWear:1
+}
+function maintenanceSpots(s,m,o) {
+  const occupied=new Set(stationPoints(s).map(point=>cell(...point)))
+  for(const l of s.lines) for(const point of l.points) if(point) occupied.add(cell(...point))
+  for(const w of m.roster||[]) if(w.department) occupied.add(cell(...w.department.spot))
+  const outline=o.type?o:{...o,w:2,d:2}
+  return workSpots(m,outline,occupied).filter(point=>safeWaitingSpot(...point))
+}
+
+function planMaintenance(s,m) {
+  const prior=m.maintenance
+  delete m.maintenance
+  if(s.design||s.incident||s.strike) return
+  const workers=m.roster.filter(w=>w.job==='Instandhaltung'&&w.agent&&maintenanceAvailable(s,w)&&!maintenanceTask(s,w))
+  if(!workers.length) return
+  m.maintenance=new Map()
+  const drives=serviceDrives(s).filter(drive=>{
+    const o=serviceMachine(s,drive)
+    return o&&!o.removed&&!o.stopped&&!o.fitting&&!(o.buildUntil>s.time)&&!drive.service&&
+      (departments[o.type]?o.operator!=null:drive.points?drive.remaining:activeMachines(s).includes(o)&&s.job)
+  })
+  const reserved=new Set(),positions=new Set()
+  for(const worker of workers) {
+    const {serial,agent}=worker
+    const origin=cell(agent.x,agent.y)
+    const previous=prior?.get(serial)
+    const ready=drives.filter(drive=>!reserved.has(drive)&&maintenanceScope(s,worker,drive)&&
+      (wearFactor(s,drive)===1||s.time-serviceMachine(s,drive).inspection.at>=maintenanceInterval-2))
+    if(previous&&ready.includes(previous.drive)&&agent.activity==='preventive'&&atStation(agent)&&
+      agent.x===previous.spot[0]&&agent.y===previous.spot[1]) {
+      serviceMachine(s,previous.drive).inspection={at:s.time,worker:serial}
+      reserved.add(previous.drive)
+      positions.add(cell(...previous.spot))
+    }
+    let next,distance=65535
+    for(const drive of ready) {
+      if(reserved.has(drive)) continue
+      const o=serviceMachine(s,drive)
+      for(const spot of maintenanceSpots(s,m,o)) {
+        const position=cell(...spot)
+        if(positions.has(position)) continue
+        const d=flow(m,position)[origin]
+        if(d<distance) {
+          distance=d
+          next={drive,spot}
+        }
+      }
+    }
+    if(!next) continue
+    reserved.add(next.drive)
+    positions.add(cell(...next.spot))
+    m.maintenance.set(serial,next)
+  }
 }
 
 // Use the same stroke length for actual production and the stock forecast.
@@ -195,15 +284,20 @@ function finishManualService(s,p) {
 // Advance a service only once per machine, even if both posts are waiting on it.
 function servicePending(s,p,dt) {
   if(!(p.service>0)) return false
-  p.state='Wartung'
+  const machine=serviceMachine(s,p)
+  p[departments[p.type]?'status':'state']='Wartung'
   p.service=Math.max(0,p.service-dt*serviceRate(s,p))
   if (!p.service) {
     finishManualService(s,p)
-    p.health=100
-    p.lastService=s.time
-    p.serviceCount=(p.serviceCount||0)+1
-    const name=p.name||buildables[p.type][0]
-    announce(s,name+' ist wieder einsatzbereit.','success',machinePanel(s,p),name)
+    if(departments[p.type]) {
+      machine.grime=machineGrime(machine)
+      machine.repairedAt=s.time
+    }
+    machine.health=100
+    machine.lastService=s.time
+    machine.serviceCount=(machine.serviceCount||0)+1
+    const name=p.name||buildables[p.type]?.[0]||'Linie '+p.id
+    announce(s,name+' ist wieder einsatzbereit.','success',p.points?'overlays':machinePanel(s,p),name)
   }
   return true
 }
@@ -239,12 +333,14 @@ function runPress(s,p,dt) {
   p.phase+=pressAdvance(s,p,first,dt)
   if (p.phase >= 1) {
     p.phase -= 1
+    const machine=s.finishRun?activeFinisher(s):p
+    const protection=wearFactor(s,machine)
     if (needsStock) {
       consumeInputs(s,s.product,p,0)
       if(p.speed>1&&!deviceActive(s,'control')&&random(s)<scrapRisk(p.health)) {
         p.scrap=(p.scrap||0)+1
         p.state='Ausschuss'
-        p.health=Math.max(0,p.health-.36)
+        p.health=Math.max(0,p.health-.36*protection)
         return
       }
     } else if(p.operation) other.buffer--
@@ -252,8 +348,7 @@ function runPress(s,p,dt) {
     if(!p.operation) recordPatentWork(s,'press',employee(s,first?0:1),s.product)
     p.worked=true
     p.buffer++
-    const machine=s.finishRun?activeFinisher(s):p
-    p.health = Math.max(0, p.health - pressWear(p.speed)*hardwareWear(s,machine))
+    p.health = Math.max(0, p.health - pressWear(p.speed)*hardwareWear(s,machine)*protection)
     if(!s.finishRun||!first) proveModernization(s,machine,s.product)
   }
 }
@@ -610,9 +705,8 @@ function tick(s, dt = step, observe=true) {
     updateSpeed(s)
     s.nextCheck=s.time+.2
     const machine=activeFinisher(s)
-    for (const p of machine?[machine]:s.presses) {
-      if(!s.incident&&!s.strike&&!careAuthority(s,p)&&p.auto!==false&&p.health<serviceThreshold(s,p)&&!p.service) service(s,p,true)
-    }
+    for(const p of machine?[machine]:s.presses) startLocalService(s,p)
+    for(const o of s.objects) if(departments[o.type]&&!o.stopped) startLocalService(s,o)
   }
 
   if(s.job&&!s.trial&&!s.design) {

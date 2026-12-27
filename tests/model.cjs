@@ -6,7 +6,7 @@ const files=['economy','cash-book','settlements','bank','finance','catalog','inv
 function automatedShift(...args) {
   const s=startShift(...args)
   s.autoBuy=s.autoOrder=true
-  for(const p of s.presses) p.auto=true
+  for(const drive of serviceDrives(s)) drive.auto=true
   return s
 }
 

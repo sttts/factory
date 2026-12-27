@@ -287,6 +287,7 @@ function departmentGoal(s,w) {
 function departmentStatus(s,o,w) {
   const [,,,,fee,input]=departments[o.type]
   if(o.fitting||o.buildUntil>s.time) return 'Umbau'
+  if(o.service>0) return 'Wartung'
   if(o.stopped) return 'Ausgeschaltet'
   if(o.operator===undefined) return o.status||'Einrichtung'
   if(w?.agent?.activity==='blockedParts') return 'Wartet auf freien Weg'
@@ -312,6 +313,10 @@ function runDepartments(s,dt) {
   for(const o of s.objects) {
     if(!departments[o.type]) continue
     if(o.buildUntil>s.time) {o.status='Umbau';continue}
+    if(o.service>0&&!s.incident&&!s.strike&&servicePending(s,o,dt)) {
+      sampleUsage(o,false,dt)
+      continue
+    }
     const w=o.operator===undefined?null:onPost(s,s.workers.find(a=>a.serial===o.operator))
     const [, , ,name,fee,input]=departments[o.type]
     o.status=departmentStatus(s,o,w)
@@ -328,7 +333,7 @@ function runDepartments(s,dt) {
         proveModernization(s,o,product)
         recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
-        o.health=Math.max(0,o.health-.12*hardwareWear(s,o))
+        o.health=Math.max(0,o.health-.12*hardwareWear(s,o)*wearFactor(s,o))
         book(s,-fee,'Vorfertigung · '+name,'parts',equipmentPoint(o))
       }
     }

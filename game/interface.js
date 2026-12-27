@@ -653,7 +653,7 @@ function act(win,action) {
       const role=command==='manual'?arg:command==='autoBuy'?'buying':'sales'
       if(role==='technical') {
         const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
-        if(drive) setLocalCare(s,drive,false)
+        if(drive) setLocalCare(s,drive,false,true)
       } else if(role==='buying'||role==='sales') {
         if(supervision(s,0,role)) setMandate(s,0,role,0)
         s[role==='buying'?'autoBuy':'autoOrder']=command!=='manual'
@@ -663,7 +663,7 @@ function act(win,action) {
     case 'threshold':case 'care': {
       const drive=p?.lineId?s.lines.find(l=>l.id===p.lineId):p
       if(!drive) break
-      if(command==='care') setLocalCare(s,drive,true)
+      if(command==='care') setLocalCare(s,drive,true,true)
       else if([10,20,40].includes(n)) {
         drive.threshold=n
         drive.thresholdOverride=true

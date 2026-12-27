@@ -1,6 +1,8 @@
 'use strict'
 
 registerLocale(`
+Vorbeugende Wartung|Preventive maintenance|Entretien préventif|Manutenzione preventiva|Mantenimiento preventivo|予防保全|预防性维护
+Dauer · 1×|Duration · 1×|Durée · 1×|Durata · 1×|Duración · 1×|所要時間 · 1倍速|耗时 · 1倍速
 Auftrag auswählen|Choose order|Choisir une commande|Scegli ordine|Elegir pedido|受注を選ぶ|选择订单
 Engpass beheben|Resolve bottleneck|Résoudre le blocage|Risolvi il blocco|Resolver el atasco|ボトルネックを解消|解决瓶颈
 Deine Mannschaft arbeitet daran.|Your crew is on it.|Ton équipe s’en occupe.|La tua squadra è al lavoro.|Tu equipo está en ello.|作業員が対応中です。|工人们正在赶工。

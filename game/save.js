@@ -616,6 +616,13 @@ function validateState(s,fail) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
     if(o.repairedAt!==undefined&&(!Number.isFinite(o.repairedAt)||o.repairedAt>s.time)) fail()
   }
+  for(const drive of serviceDrives(s)) {
+    const o=serviceMachine(s,drive),inspection=o?.inspection
+    if(inspection!==undefined&&(!Number.isFinite(inspection?.at)||inspection.at<0||inspection.at>s.time||
+      !Number.isSafeInteger(inspection.worker)||inspection.worker<0)) fail()
+    if(drive.careManual!==undefined&&drive.careManual!==true) fail()
+    if(departments[drive.type]&&drive.service!==undefined&&(!Number.isFinite(drive.service)||drive.service<0||drive.service>serviceDuration(false))) fail()
+  }
   for(const o of s.objects) {
     if(!Object.hasOwn(buildables,o.type)||!Number.isInteger(o.x)||!Number.isInteger(o.y)||!owned(s,o.x,o.y)) fail()
     if(o.raised!==undefined&&(o.type!=='duct'||o.raised!==true)) fail()
