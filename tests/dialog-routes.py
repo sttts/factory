@@ -74,7 +74,7 @@ def check(engine, touch=False):
         page, errors = workshop(browser, touch)
         js = page.evaluate
         assert set(js("[...document.querySelectorAll('dialog')].map(d=>d.id)")) == {
-            'games', 'about', 'posterView', 'imprint', 'registry', 'firstDesk', 'decisionDesk', 'releaseNotes'
+            'games', 'about', 'posterView', 'imprint', 'registry', 'firstDesk', 'decisionDesk', 'releaseNotes', 'saveDialog'
         }
         names = set(js("Object.keys(titles)"))
         menus = js("deskMenus")
