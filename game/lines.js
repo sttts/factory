@@ -931,11 +931,18 @@ function operateLines(s,dt) {
 function handlePickups(s,dt) {
   collectGoods(s)
   const cargo=sidePickup(s)
-  if(!cargo||s.incident||s.strike) return
+  if(!cargo) return
+  if(s.incident||s.strike) {
+    waitToRejoinRoad(s,cargo)
+    return
+  }
 
   // Hold a new truck outside the yard while the forklift is manoeuvring.
   if(!cargo.elapsed&&(s.lift.targetDock>=10||s.lift.progress>pickupStart&&s.lift.progress<pickupEnd)) return
-  if((cargo.elapsed<3||cargo.elapsed+dt>6)&&roadGateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)),dt,cargo,undefined,cargo.elapsed<3?-1:1,0)) return
+  if(cargo.elapsed<3||cargo.elapsed+dt>6) {
+    const current=pickupBody(pickupPosition(s))
+    if(roadGateBlocked(s,'pickup',pickupBody(pickupPosition(s,dt)),dt,cargo,current)) return
+  }
   cargo.elapsed+=dt
   if(cargo.elapsed<9) return
   clearRoadWait(s,cargo)

@@ -9,7 +9,7 @@ function shippingDock(s) {
 
   // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
   const trip=s.network.traffic?.shipment
-  if(trip?.event===truckEvent(s)&&truckAge(s)<5) return trip.dock
+  if(trip?.event===truckEvent(s)&&!shippingTruckReturned(s)) return trip.dock
 
   // The original bay remains available when the new dock is needed for unloading or side pickup.
   const dock=s.lift.dock
@@ -38,6 +38,11 @@ function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
 function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
 const truckTurnaround=5
 const shippingCurve=1.9
+function shippingTruckReturned(s) {return truckAge(s)>=truckTurnaround-1e-8}
+function shippingTruckReady(s) {
+  const hold=s.network.traffic?.shipment
+  return shippingTruckReturned(s)&&!(hold?.event===truckEvent(s)&&hold.roadRecovery)
+}
 function boxedGoods(o) {
   const route=o&&!o.internal&&productionRecipe(o.product)
   return route?.delivery==='truck'&&route.family!=='vehicle'
@@ -141,7 +146,7 @@ function departLoaded(s,load) {
 function collectGoods(s) {
   const lot=dispatchLot(s)
   if(!s.lines.length&&!s.freight?.length&&(!lot||loadedMain(s)-hauled(lot)<truckCapacity)) return
-  if(s.incident||s.strike||s.outbound||truckAge(s)<truckTurnaround) return
+  if(s.incident||s.strike||s.outbound||!shippingTruckReady(s)) return
   const load=loadingList(s)
   if(load.n===truckCapacity||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
 }

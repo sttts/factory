@@ -401,7 +401,7 @@ function ship(s, dt) {
   if (lift.progress === 0 && s.atLift < palletUnits && s.atLift + loadedMain(s) < dispatchTarget(s)) return
 
   // Hold a mixed pallet at the ramp until the replacement truck has actually backed in.
-  if(lift.load&&truckAge(s)<5) return
+  if(lift.load&&!shippingTruckReady(s)) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
@@ -448,7 +448,7 @@ function shipSidePallet(s,dt) {
   const lift=s.lift
   if(pallet.stage==='stage'&&!lift.progress&&!s.toLift) pallet.stage='pickup'
   if(pallet.stage!=='pickup'&&pallet.stage!=='forks') return false
-  if(pallet.stage==='forks'&&truckAge(s)<truckTurnaround) return true
+  if(pallet.stage==='forks'&&!shippingTruckReady(s)) return true
 
   const old=lift.progress,dock=lift.targetDock
   lift.progress=advanceLift(s,motionSeconds(dt))

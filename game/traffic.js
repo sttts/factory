@@ -744,11 +744,13 @@ function advanceGates(s,dt) {
     clearRoadWait(s,traffic.receipt)
   }
   const truck=shippingPosition(s)
-  if(truck.departure<5) {
+  if(!shippingTruckReturned(s)) {
     const hold=holdFor('shipment',event)
     if(hold.retreat&&hold.retreat!=='skipped') retreatShippingTruck(s,hold,dt)
     else if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
   } else if(traffic.shipment?.roadRecovery&&gateBlocked(s,'shipment',shipmentBody(truck))) {
+    // Keep the ramp closed to new loads until the replacement truck can actually park.
+    traffic.shipment.delay=motionSeconds(s.time-event)-truckTurnaround
     waitToRejoinRoad(s,traffic.shipment)
   } else clearRoadWait(s,traffic.shipment)
   if(s.incident?.kind==='Feuer'&&!s.incident.brigade&&fireAge(s)<5) {

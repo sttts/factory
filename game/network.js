@@ -784,7 +784,7 @@ function holidayDelivery(s) {
     noteAchievement(s,'missed',{qty:s.delivered,customer:buyer})
     announce(s,s.foundingProduct?'Der Eilzuschlag entfällt. Der Restauftrag bleibt bestehen.':
       'Die Weihnachtskekse gehen in Papiertüten. Der Restauftrag bleibt bestehen.')
-  } else if(s.delivered>=24&&rushPending(s)) {
+  } else if(s.delivered>=24&&rushPending(s)&&(!boxedGoods(s.job)||shippingTruckReady(s))) {
     n.holiday='geliefert'
     changeReputation(s,5)
     book(s,32,'Weihnachts-Eilauftrag · '+buyer,'sale',shippingBay(s))

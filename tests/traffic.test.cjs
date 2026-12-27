@@ -213,11 +213,14 @@ test('a lorry with no free retreat leaves traffic temporarily and frees the ramp
     let s=startShift(null,0,112350)
     s.time=12
     s.lastShipment=5
+    s.delivered=48
+    s.network.holiday='verpasst'
     s.network.traffic=initialTraffic(motionTime(s),false)
     s.network.traffic.cars=[]
     s.network.traffic.walkers=[]
+    const deadline=s.time+shippingRetreatLimit/secondsPerDay
     const hold={event:s.lastShipment,delay:motionSeconds(s.time-s.lastShipment)-3.28,
-      retreat:'back',retreatUntil:s.time+shippingRetreatLimit/secondsPerDay}
+      retreat:'back',retreatUntil:deadline}
     s.network.traffic.shipment=hold
     const {x,y}=shippingPosition(s)
     const blockers=[roadBody(x,y-3.1,true,2.1,1.9),roadBody(x,y+3.1,true,2.1,1.9)]
@@ -228,17 +231,133 @@ test('a lorry with no free retreat leaves traffic temporarily and frees the ramp
     for(let i=0;i<60*52;i++) {
       tick(s,step/secondsPerDay,false)
       if(s.network.traffic.shipment.roadRecovery&&!reloaded) {
-        if(s.time<hold.retreatUntil||roadOccupants(s).some(body=>body.x===x&&body.y===shippingPosition(s).y))
+        if(s.time<deadline||roadOccupants(s).some(body=>body.x===x&&body.y===shippingPosition(s).y))
           throw Error('A trapped lorry stayed on the road during recovery')
         s=deserialize(serialize(s))
         reloaded=true
       }
-      if(reloaded&&truckAge(s)>=truckTurnaround) break
+      if(truckEvent(s)!==hold.event||s.job.hauled) throw Error('A new load departed while the old lorry was still aside')
     }
-    if(!reloaded||truckAge(s)<truckTurnaround||roadEscapeOwner(s)) throw Error('The blocked ramp did not reopen')
+    if(!reloaded||shippingTruckReady(s)||roadEscapeOwner(s)) throw Error('An occupied bay reopened')
+    s=deserialize(serialize(s))
     blockers.length=0
     tick(s,step/secondsPerDay,false)
-    ;!roadVehicleAside(s,'shipment')&&!roadEscapeOwner(s)
+    collectGoods(s)
+    ;!roadVehicleAside(s,'shipment')&&!roadEscapeOwner(s)&&truckEvent(s)>hold.event&&s.job.hauled===48
+  `),true)
+})
+
+test('a recovering lorry waits for an occupied ramp before dispatching its next load',()=>{
+  assert.equal(model(checkRoad+`
+    let s=startShift(null,0,112350)
+    s.money=10000
+    buildDoor(s,6)
+    addBuilding(s,footprint('dock',9,10,0))
+    for(const o of layout(s,'road',[9,11],[9,14]).cells) addBuilding(s,o)
+    activeDock(s,'Eingang').mode='Beides'
+    s.time=12-8/secondsPerDay
+    workplaceAccident(s,'Kreislaufzusammenbruch',s.workers[0])
+    respondToIncident(s)
+    s.time=12
+    s.purchase=null
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.network.traffic.cars=[]
+    s.network.traffic.walkers=[]
+    s.lift.dock=9
+    s.lastShipment=s.time-5.01/secondsPerDay
+    s.network.traffic.shipment={event:truckEvent(s),delay:0,roadWait:120,roadEscape:true,
+      roadRecovery:true,retreat:'skipped',dock:9}
+    const cargo={line:1,product:0,qty:12,customer:'Probe',name:'Probe',price:3,due:3,elapsed:0,hauled:0,truckReady:12}
+    ensureLot(s,cargo,'manual')
+    s.freight=[cargo]
+
+    // A due clock is not proof the lorry has physically returned. The load remains committed.
+    const dt=step/secondsPerDay
+    for(let i=0;i<60*2;i++) {
+      if(i===0||i===60) s=deserialize(serialize(s))
+      tick(s,dt,false)
+      checkRoad(s)
+      if(!roadVehicleAside(s,'shipment')||shippingTruckReady(s)||s.deliveries||s.freight.length!==1)
+        throw Error('Dispatched while the ambulance was still at the ramp')
+    }
+    for(let i=0;i<60*24;i++) {
+      tick(s,dt,false)
+      checkRoad(s)
+    }
+    ;s.rescue==null&&s.deliveries===1&&!s.freight.length&&s.accounts.filter(a=>a.lotId===cargo.lotId).length===1
+  `),true)
+})
+
+test('a suspended side pickup lets other vehicles recover without losing its load',()=>{
+  assert.equal(model(`
+    let s=startShift(null,0,112350)
+    s.money=100000
+    for(const p of s.network.plants) {
+      p.owned=true
+      p.stock[0]=24
+      p.open=false
+    }
+    s.stock[0]=40
+    if(!dispatchTrip(s,3,2,0,1,6)||!dispatchTrip(s,0,3,0,1,6)) throw Error('Could not dispatch')
+    const [leaving,arriving]=s.network.trips
+    Object.assign(leaving,{leg:0,offset:.42,wait:0,roadWait:120})
+    Object.assign(arriving,{leg:2,offset:5.31,wait:0,roadWait:120})
+    delete leaving.queued
+    delete arriving.queued
+    const cargo={line:1,product:12,qty:1,customer:'Probe',name:'Probe',price:100,due:3,elapsed:1.2,
+      roadWait:120,roadEscape:true,roadRecovery:true}
+    ensureLot(s,cargo,'manual')
+    s.freight=[cargo]
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.strike=1
+    s.strikeSince=0
+    const dt=step/secondsPerDay
+    for(let i=0;i<60*30;i++) {
+      if(i===0||i===60*15) s=deserialize(serialize(s))
+      tick(s,dt,false)
+      const pickup=sidePickup(s)
+      if(pickup.elapsed!==1.2||pickup.roadEscape||!pickup.roadRecovery)
+        throw Error('Lost or advanced a paused load')
+    }
+    if(s.network.trips.length||s.network.mileage!==2) throw Error('The paused pickup blocked other recoveries')
+    s.strike=0
+    for(let i=0;i<60*12;i++) tick(s,dt,false)
+    ;!s.freight.length&&s.deliveries===1&&s.accounts.filter(a=>a.lotId===cargo.lotId).length===1
+  `),true)
+})
+
+test('a new side pickup waits outside the returning lorry’s reserved ramp',()=>{
+  assert.equal(model(checkRoad+`
+    let s=startShift(null,0,112350)
+    s.money=10000
+    buildDoor(s,6)
+    addBuilding(s,footprint('dock',11,10,0))
+    for(const o of layout(s,'road',[11,11],[11,14]).cells) addBuilding(s,o)
+    activeDock(s,'Eingang').mode='Beides'
+    s.time=12
+    s.purchase=null
+    s.lift.dock=11
+    s.network.traffic=initialTraffic(motionTime(s),false)
+    s.network.traffic.cars=[]
+    s.network.traffic.walkers=[]
+    s.lastShipment=0
+    const age=truckTurnaround-Math.sqrt((shippingWaitY-shippingBay(s)[1])/shippingCurve)
+    s.network.traffic.shipment={event:truckEvent(s),delay:motionSeconds(s.time-truckEvent(s))-age,
+      retreat:'hold',retreatUntil:s.time+shippingRetreatLimit/secondsPerDay,dock:11}
+    const cargo={line:1,product:12,qty:1,customer:'Probe',name:'Probe',price:100,due:3,elapsed:0}
+    ensureLot(s,cargo,'manual')
+    const dt=step/secondsPerDay
+    let returned=false
+    for(let i=0;i<60*25;i++) {
+      if(i===60*5) s.freight=[cargo]
+      if(i===60*7) s=deserialize(serialize(s))
+      tick(s,dt,false)
+      checkRoad(s)
+      const sweep=shippingSweep(s),pickup=pickupPosition(s)
+      if(sweep&&pickup&&roadOverlap(sweep,pickupBody(pickup))) throw Error('Pickup entered a reserved return')
+      returned||=shippingTruckReady(s)
+    }
+    ;returned&&!sidePickup(s)&&s.deliveries===1
   `),true)
 })
 
