@@ -104,6 +104,12 @@ function visitSample(path,fraction) {
   return {x:x+vx*d,y:y+vy*d,z:z+vz*d,vx,vy,distance}
 }
 
+const visitCruisingSpeed=2.5,visitAcceleration=.1
+function visitRoadTime(path) {
+  // Use a steady street pace between the acceleration and braking sections.
+  return path.length/(visitCruisingSpeed*(1-visitAcceleration))
+}
+
 function visitTrip(s,id) {
   const {x,y,w,d}=directorParking(s)
   const bay=[x+w/2,y+d/2],walk=visitWalk(s,bay)
@@ -117,7 +123,7 @@ function visitTrip(s,id) {
   }
   const gate=visitGate(id)
   const toCar=visitPath(walk).length/2.87+.6
-  const road=visitPath(visitCurve(visitRoad(id,bay,false))).length/5.75+.91
+  const road=visitRoadTime(visitPath(visitCurve(visitRoad(id,bay,false))))
   const toDoor=visitPath([gate.door,gate.meet]).length/1.94+.72
   return {bay,walk,toCar,road,toDoor,total:toCar+road+toDoor}
 }
@@ -151,9 +157,26 @@ function visitGeometry(s,v) {
   return geometry
 }
 
+// Keep a saved car at the same place on its route when applying the correct pace.
+function updateVisitPace(s) {
+  const v=s.visit
+  if(!v) return
+  const back=v.stage==='back'
+  const {toCar,toDoor,road}=v.trip
+  const geometry=visitGeometry(s,v)
+  const duration=visitRoadTime(back?geometry.back:geometry.out)
+  if(road===duration) return
+  const start=back?toDoor:toCar
+  const driven=Math.max(0,Math.min(road,v.elapsed-start))
+  const total=toCar+duration+toDoor
+  v.elapsed=v.stage==='meeting'?total:Math.min(total,v.elapsed+driven*(duration/road-1))
+  v.trip.road=duration
+  v.trip.total=total
+}
+
 // Short acceleration and braking lanes give constant cruising speed on the long runs.
 function visitEase(f) {
-  const a=.1
+  const a=visitAcceleration
   if(f>1-a) return 1-visitEase(1-f)
   return (f<a?f*f/(2*a):f-a*.5)/(1-a)
 }

@@ -63,6 +63,48 @@ test('queued departures, turning trucks and a director visit share space and all
   assert.deepEqual([...results],[true,true,true,9,0,true])
 })
 
+test('director visits use the same cruising speed on new and restored trips',()=>{
+  assert.equal(model(`
+    for(const layout of [0,1,2]) {
+      for(const id of [1,2,3,9]) {
+        let s=startShift(null,0,112350)
+        arrangeWorkshop(s,layout)
+        if(!beginVisit(s,id,'buy')) throw Error('Could not start visit '+id)
+        for(const back of [false,true]) {
+          if(back) {
+            s.visit.stage='meeting'
+            s.visit.elapsed=s.visit.trip.total
+            if(!returnFromVisit(s)) throw Error('Could not leave visit '+id)
+          }
+          let v=s.visit
+          const at=back?v.trip.toDoor:v.trip.toCar
+          const checkSpeed=()=>{
+            const before=visitWhere(s,v.elapsed).car.distance
+            const after=visitWhere(s,v.elapsed+step).car.distance
+            const pace=(after-before)/step
+            if(Math.abs(pace-2.5)>1e-8) throw Error('Wrong cruising speed '+[id,back,pace])
+          }
+          v.elapsed=at+v.trip.road*.44
+          checkSpeed()
+
+          // Older saves used the outbound journey at a higher speed in both directions.
+          v.trip.road=visitGeometry(s,v).out.length/5.75+.91
+          v.trip.total=v.trip.toCar+v.trip.road+v.trip.toDoor
+          v.elapsed=at+v.trip.road*.44
+          const before=visitWhere(s).car
+          s=deserialize(serialize(s))
+          v=s.visit
+          const after=visitWhere(s).car
+          if(Math.hypot(after.x-before.x,after.y-before.y)>1e-8) throw Error('Loading moved the director car')
+          checkSpeed()
+          if(serialize(deserialize(serialize(s)))!==serialize(s)) throw Error('Loading altered the new pace twice')
+        }
+      }
+    }
+    true
+  `,['sprites/visit']),true)
+})
+
 test('returning visitors and cyclists clear the same turn after a reload',()=>{
   assert.equal(model(`
     for(const [id,car] of [[2,1],[6,1],[3,1],[2,4]]) {

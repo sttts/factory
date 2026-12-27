@@ -117,8 +117,7 @@ function advanceVisits(s,dt) {
     return 'home'
   }
   if(!sameHost(s,v)) {
-    v.stage='back'
-    v.elapsed=0
+    startVisitReturn(s,v)
     return 'back'
   }
   v.stage='meeting'
@@ -127,11 +126,16 @@ function advanceVisits(s,dt) {
   return 'meeting'
 }
 
+function startVisitReturn(s,v) {
+  v.stage='back'
+  v.elapsed=0
+  if(typeof updateVisitPace==='function') updateVisitPace(s)
+}
+
 function returnFromVisit(s,message) {
   const v=s.visit
   if(!v||v.stage!=='meeting') return false
-  v.stage='back'
-  v.elapsed=0
+  startVisitReturn(s,v)
   announce(s,message||'Rückfahrt · '+siteAt(s,v.id).name+' → Stammwerk')
   return true
 }
