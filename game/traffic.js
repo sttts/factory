@@ -619,7 +619,8 @@ function advanceGates(s,dt) {
   // Reserve the entire manoeuvre before admitting another truck to the same drive.
   const event=truckEvent(s)
   if(traffic.shipment?.event!==event&&motionSeconds(s.time-event)<5) {
-    holdFor('shipment',event).dock=shippingDock(s)
+    const dock=shippingDock(s)
+    holdFor('shipment',event).dock=dock
   }
   if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) {
     clearRoadWait(s,s.purchase)
