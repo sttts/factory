@@ -769,6 +769,10 @@ function validateDistrict(s,fail) {
   if(n.traffic!==undefined) {
     const road=n.traffic
     if(!road||!Number.isFinite(road.seconds)||!Array.isArray(road.cars)||road.cars.length>streetCarLimit) fail()
+    const waiting=roadWaitActors(s)
+    if(waiting.filter(actor=>actor.roadEscape===true).length>1||waiting.some(actor=>
+      actor.roadWait!==undefined&&(!Number.isFinite(actor.roadWait)||actor.roadWait<0||actor.roadWait>roadEscapeDelay)||
+      actor.roadEscape!==undefined&&(actor.roadEscape!==true||!(actor.roadWait>=roadEscapeDelay-1e-8)))) fail()
     if(road.walkers!==undefined) {
       if(!Array.isArray(road.walkers)||road.walkers.length>walkerLimit) fail()
       for(const w of road.walkers) {

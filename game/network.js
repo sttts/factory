@@ -642,7 +642,7 @@ function drive(s,t,dt,road) {
   const pose=tripPose(t)
   let distance=Math.min(pose.length-t.offset,vehicles[t.type].speed*dt)
   if(road) {
-    distance=freeRoute(t,pose,distance,road)
+    distance=fleetRoadStep(s,t,pose,distance,dt,road)
     if(!distance&&pose.length>t.offset) return
   }
   if(t.offset+distance<pose.length-1e-8) {
@@ -654,6 +654,7 @@ function drive(s,t,dt,road) {
     t.leg++
     return
   }
+  if(road) clearRoadWait(s,t)
   if(t===s.network.meeting) {
     if(t.returning) delete s.network.meeting
     else {

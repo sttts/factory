@@ -95,14 +95,17 @@ function advanceVisits(s,dt) {
   const elapsed=Math.min(v.trip.total,v.elapsed+dt)
   if(s.network.traffic&&typeof visitWhere==='function') {
     const car=directorBody(s),next=directorBody(s,elapsed)
-    if((next.x!==car.x||next.y!==car.y)&&gateBlocked(s,'visit',next,car)) {
+    const moving=next.x!==car.x||next.y!==car.y
+    if(moving&&roadGateBlocked(s,'visit',next,dt,v,car)) {
       v.waiting=true
       return null
     }
+    if(!moving) clearRoadWait(s,v)
     if(v.waiting) delete v.waiting
   }
   v.elapsed=elapsed
   if(v.elapsed<v.trip.total) return null
+  clearRoadWait(s,v)
   if(v.stage==='back') {
     s.visit=null
     announce(s,'Der Chef ist zurück im Büro.')

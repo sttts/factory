@@ -123,6 +123,78 @@ test('visits share driveway bends and leave the junction in their own lane',()=>
   `,['sprites/visit']),true)
 })
 
+test('a blocked works gate waits two minutes and delivers each load once across a reload',()=>{
+  assert.equal(model(checkRoad+`
+    let s=startShift(null,0,112350)
+    s.money=100000
+    for(const p of s.network.plants) {
+      p.owned=true
+      p.stock[0]=24
+      p.open=false
+    }
+    s.stock[0]=40
+    for(const [a,b] of [[3,2],[0,3],[3,1]]) {
+      if(!dispatchTrip(s,a,b,0,1,6)) throw Error('Could not dispatch '+[a,b])
+    }
+    const [leaving,arriving,queued]=s.network.trips
+    Object.assign(leaving,{leg:0,offset:.42,wait:0})
+    Object.assign(arriving,{leg:2,offset:5.31,wait:0})
+    delete leaving.queued
+    delete arriving.queued
+    if(!queued.queued||!sameGate(fleetBody(leaving),fleetBody(arriving))) throw Error('Missing gate conflict')
+    s=deserialize(serialize(s))
+
+    const offsets=()=>s.network.trips.map(t=>[t.leg,t.offset,!!t.queued]).join('/')
+    const blocked=offsets(),delivered=[],remember=rememberDelivery
+    rememberDelivery=(state,trip)=>{
+      delivered.push([trip.from,trip.to,trip.qty].join('/'))
+      remember(state,trip)
+    }
+    for(let i=1;i<=60*215&&s.network.trips.length;i++) {
+      tick(s,step/secondsPerDay,false)
+      const owners=roadWaitActors(s).filter(a=>a.roadEscape)
+      if(owners.length>1) throw Error('Multiple vehicles escaping')
+      if(i<60*120&&(offsets()!==blocked||owners.length)) throw Error('Gate released earlier than two minutes')
+      if(i===60*119) s=deserialize(serialize(s))
+      if(i===60*120&&(!owners.length||offsets()===blocked)) throw Error('Saved wait did not resume')
+      checkRoad(s)
+    }
+    ;!s.network.trips.length&&s.network.mileage===3&&
+      delivered.sort().join(',')==='0/3/6,3/1/6,3/2/6'&&!roadEscapeOwner(s)
+  `,['sprites/visit']),true)
+})
+
+test('normal loading holds and red lights never grant an escape',()=>{
+  assert.equal(model(checkRoad+`
+    const s=startShift(null,0,112350)
+    s.money=100000
+    for(const p of s.network.plants) {
+      p.owned=true
+      p.stock[0]=40
+      p.open=false
+    }
+    if(!dispatchTrip(s,1,2,0,1)||!dispatchTrip(s,1,3,0,0)) throw Error('Trip setup')
+    const [loading,queued]=s.network.trips
+    loading.wait=150
+    for(let i=0;i<60*225;i++) {
+      tick(s,step/secondsPerDay,false)
+      if(i+1<60*150&&(!queued.queued||loading.leg||loading.offset)) throw Error('Ordinary queue bypassed')
+      checkRoad(s)
+    }
+    if(s.network.mileage!==2||s.network.trips.length) throw Error('A queued load did not finish')
+
+    const stop=crossroads.x-crossroads.w-streetLength({lane:0},false)/2
+    const car=streetCar(0,stop,6,0)
+    car.speed=0
+    s.network.traffic={seconds:6,cars:[car],walkers:[]}
+    for(let n=0;n<150;n++) {
+      s.network.traffic.cars=[car]
+      moveStreetCars(s.network.traffic,[],1,false,0,s)
+    }
+    ;car.p===stop&&car.roadWait===undefined&&!car.roadEscape
+  `,['sprites/visit']),true)
+})
+
 test('loading bay manoeuvres and ordinary traffic yield to one another over a full game year',()=>{
   const results=model(checkRoad+`
     const s=startShift()
