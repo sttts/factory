@@ -50,7 +50,7 @@ def check_waiting_lots(page, book):
         [None, None, 'Wartet auf den vorherigen Auftrag'],
         [None, None, 'Wartet auf den vorherigen Auftrag'],
     ], lots
-    assert book.locator('article[data-stage=queued] .order-routing').filter(
+    assert book.locator('article[data-stage=queued] .load-race').filter(
         has_text='Wartet auf den vorherigen Auftrag').count() == 2
     page.evaluate('orderMaterials(state,24,1);updateUI(true)')
     booked = page.evaluate(forecasts)

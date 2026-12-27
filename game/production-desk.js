@@ -273,7 +273,7 @@ function loadingTrack(order,race,progress,axis,compact=false) {
   if(due!=null) description.push(tr('Lieferfrist')+' '+shipmentStamp(due))
   return '<div class="race-track'+(compact?' compact':'')+'" role="img" aria-label="'+
     description.join(' · ')+'" data-steps="'+total+'" data-complete="'+complete+'" style="--done:'+percent+'%;--today:'+today+'%">'+
-    span('rail',0,load==null?100:at(load))+finished+missed+wait+work+buffer+flag+pin+'<i class="race-today"></i></div>'
+    finished+missed+wait+work+buffer+flag+pin+'<i class="race-today"></i></div>'
 }
 
 function lotFraction(order,done) {
@@ -300,8 +300,8 @@ function lotProgress(o,done,packed,compact=false) {
   return {...progress,head,countText,plain:head+'<div class="lot-progress" style="--done:'+percent+'%" aria-hidden="true"></div>'}
 }
 
-function raceHeading(race,progress) {
-  return race.start>race.now?'<div class="race-start">'+tr('Produktionsbeginn')+' <b>'+shipmentStamp(race.start)+'</b>'+progress.countText+'</div>':progress.head
+function raceHeading(race,progress,startLabel='Produktionsbeginn') {
+  return race.start>race.now?'<div class="race-start">'+tr(startLabel)+' <b>'+shipmentStamp(race.start)+'</b>'+progress.countText+'</div>':progress.head
 }
 
 function raceOutcome(gap) {
@@ -314,11 +314,12 @@ function loadingRace(s,entry,plan) {
   return clock.race.due==null?'':orderTrack(s,{...clock,plan,entry})
 }
 
-function orderForecastNote(s,{entry,track,supply}) {
+function orderForecastNote(s,{entry,track,supply,buy,incoming}) {
   const {order,stage}=entry
   const parts=[]
   if(supply) {
-    const material=tr(products[order.product].material)
+    const qty=supply.missing?buy:incoming
+    const material=(qty?qty+' × ':'')+tr(products[order.product].material)
     const status=tr(supply.missing?'{0} fehlt.':'{0} unterwegs.').replace('{0}',material)
     const arrival=supply.missing?tr('Bitte nachbestellen.'):
       tr(supply.source==='Lieferant'?'Lkw erwartet am {0}':'Ankunft erwartet am {0}').replace('{0}',lotDate(Math.floor(supply.arrival+1e-8)))
@@ -349,18 +350,20 @@ function orderTrack(s,lot,axis,compact=false) {
   const shipping=axis??(order===s.runout?loadingAxis([{race,entry}]):null)
   const track=axis||load!==null?loadingTrack(order,race,progress,shipping,compact):''
   if(compact) return track
-  const row=(caption,value)=>'<div class="race-caption"><span>'+tr(caption)+'</span><strong>'+value+'</strong></div>'
+  const row=(caption,value,estimate=false)=>'<div class="race-caption"><span>'+tr(caption)+(estimate?' ≈':'')+'</span><strong>'+value+'</strong></div>'
   const deadline=order.spot&&!order.internal&&!holiday?row('Marktpreis',tr('Zahlung bei Abholung.')):
     due===null?row('Lieferfrist',tr('Offen')):row(holiday?'Eilauftrag':'Lieferfrist',shipmentStamp(due))
   const note=forecastDetails?orderForecastNote(s,lot):''
   if(load===null&&forecastDetails&&supply?.missing) return '<section class="load-race unknown supply-blocked">'+
-    (track?progress.head+track:progress.plain)+row('Letzte Verladung',tr('Termin offen'))+deadline+note+'</section>'
+    (track?progress.head+track:progress.plain)+row(order.internal?'Fertig':'Versand',tr('Termin offen'))+deadline+note+'</section>'
   if(load===null) return '<section class="load-race unknown">'+(track?progress.head+track:progress.plain)+deadline+
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(issue||plan.issue||'Noch keine Messung')+'</small>'+note+'</section>'
 
-  const chart=raceHeading(race,progress)+track+
-    row(forecastDetails&&entry.stage==='active'?'Letzte Verladung':'Letzte Verladung erwartet',shipmentStamp(load))+deadline+
-    (plan.assumesSupply?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')+note
+  // A named purchase with a quantity already explains the forecast assumption.
+  const purchase=forecastDetails&&(lot.buy||lot.parts?.some(p=>p.left&&!p.make))
+  const chart=raceHeading(race,progress,forecastDetails?'Beginn':undefined)+track+
+    row(forecastDetails?(order.internal?'Fertig':'Versand'):'Letzte Verladung erwartet',shipmentStamp(load),forecastDetails)+deadline+
+    (plan.assumesSupply&&!purchase?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')+note
   if(due===null) return '<section class="load-race">'+chart+'</section>'
   const caution=risk==='tight'&&gap>0?' · '+tr('Frist gefährdet'):''
   const sign=risk==='early'?'✓ ':risk==='late'?'! ':'⚠ '

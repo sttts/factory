@@ -643,7 +643,6 @@ function orderBook() {
   const tabs=['all','active','queued'].map(key=>'<button data-queue="'+key+'" data-intent="filter"></button>')
   return '<div class="order-truck" hidden></div><div class="order-tools" hidden>'+orderFilterInput('order-search')+
     '<div class="order-links">'+tabs.join('')+'</div></div>'+
-    '<details data-fold="load-plan" class="order-plan" hidden><summary>Verladeplan<span></span></summary><div></div></details>'+
     '<div class="proposals"></div><div id="orderRows"></div>'+
     '<p class="order-empty" hidden></p>'+
     '<details data-fold="order-history"><summary>Kunden und Abrechnung</summary><div class="order-history"></div></details>'+
@@ -674,7 +673,7 @@ function orderLoad(s,{order,stage}) {
   return '<div class="order-load">'+row('Schon abgefahren',sent+' Stück')+row('Auf diesem Lkw',now+' Stück')+'</div>'
 }
 
-function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
+function orderDetail(s,{entry,issue},{estimate,gross,profit},charted) {
   const {order:o,stage,line}=entry
   const payment=o.spot?'Zahlung bei Abholung.':!o.standing&&s.crisis?
     'Zahlung zwei Monate nach der letzten Lieferung.':'Zahlung im Monat nach der letzten Lieferung.'
@@ -685,8 +684,8 @@ function orderDetail(s,entry,{estimate,gross,profit},charted=false) {
   // Parallel lines use their own production state and signed quote, not the main line's schedule.
   if(line) {
     const pickup=stage==='pickup'
-    return orderLoad(s,entry)+row('Linie '+line,pickup?'Wartet auf Abholung':o.state)+
-      value+
+    const status=pickup?'Wartet auf Abholung':o.state
+    return orderLoad(s,entry)+(status===issue?'':row('Linie '+line,status))+value+
       (charted||o.spot?'':row('Liefertermin',dateAt(o.due)))+paragraph(payment)+
       group(pickup?'':'<button data-queue="line" data-intent="view">Linie '+line+' ↗</button>',product)
   }
@@ -738,21 +737,18 @@ function plannedDates(lot) {
   return (start==null?'':tr('Beginn')+' '+lotDate(start)+' → ')+lotDate(load)+' · '+result
 }
 
-function loadingBlock(lot,selected,visible) {
+function loadingBlock(lot,selected) {
   const {entry:{order,stage},race:{start,load,due,risk},track}=lot
-  const key=orderKey(order),context=visible&&!visible.has(order)
-  const interactive=visible&&!context
-  const tag=interactive?'button':'span'
-  const action=interactive?' data-action="revealLot:'+key+'"':''
-  const classes=[stage,risk,context?'dim':'',selected===key?'picked':''].join(' ')
+  const key=orderKey(order)
+  const classes=[stage,risk,selected===key?'picked':''].join(' ')
   const phase=lot.entry.phase?tr(lot.entry.phase)+' · ':''
   const label=lotLine(track)+' · '+phase+order.qty+' × '+tr(products[order.product].name)+' · '+plannedDates(lot)+
     (due==null?'':' · '+tr('Lieferfrist')+' '+lotDate(due))
   const stamp=load==null?'? · '+tr('Termin offen'):lotDate(load)
   const late=risk==='late'?100*Math.min(1,(load-due)/Math.max(1,load-start+1)):0
-  return '<'+tag+action+' data-show-lot="'+key+'" class="plan-lot '+classes+'" style="--late:'+late+'%"'+
+  return '<span data-show-lot="'+key+'" class="plan-lot '+classes+'" style="--late:'+late+'%"'+
     ' title="'+label+'" aria-label="'+label+'"><span>'+sampleImage(order.product,false)+
-    '<b>'+stamp+'</b>'+(load==null?'':'<em>'+lotDate(load,true)+'</em>')+'</span></'+tag+'>'
+    '<b>'+stamp+'</b>'+(load==null?'':'<em>'+lotDate(load,true)+'</em>')+'</span></span>'
 }
 
 function idleLine(s,id,today) {
@@ -764,12 +760,11 @@ function idleLine(s,id,today) {
 }
 
 // The contract marker sits at the end of the last allowed day, on the same axis for all lines.
-function loadingPlan(s,lots,selected,visible) {
+function loadingPlan(s,lots,selected) {
   const today=Math.floor(s.time)
   const end=Math.max(today,...lots.map(({race})=>Math.max(race.load,race.due)))+1
   const at=d=>100*Math.max(0,d-today)/(end-today)
   const groups=new Map(lotGroups(lots))
-  const all=!visible||visible.size===lots.length
 
   // A truck can still be collecting a shipment after its production line has been dismantled.
   const lines=new Set(shiftLines(s).map(l=>l.id))
@@ -778,15 +773,11 @@ function loadingPlan(s,lots,selected,visible) {
     const group=groups.get(track)||[]
     const badge=track==null?'<b>?</b>':laneBadge(track)
     const row=content=>'<div class="plan-lane">'+badge+'<div>'+content+'</div></div>'
-    if(all&&!group.length) return row('<div class="plan-rail">'+idleLine(s,track,today)+'</div>')
-
-    // Filtering keeps the earlier work that explains the wait without rescheduling any lot.
-    const last=all?group.length-1:group.findLastIndex(lot=>visible.has(lot.entry.order))
-    if(last<0) return ''
+    if(!group.length) return row('<div class="plan-rail">'+idleLine(s,track,today)+'</div>')
 
     // An earlier lot may still be on the ramp when the next one starts. Preserve both time spans.
     const lanes=[[]]
-    for(const lot of group.slice(0,last+1)) {
+    for(const lot of group) {
       const prior=lanes.at(-1).at(-1)
       if(prior&&(prior.entry.order===s.runout||lot.race.start!=null&&lot.race.start<prior.race.load)) lanes.push([])
       lanes.at(-1).push(lot)
@@ -800,7 +791,7 @@ function loadingPlan(s,lots,selected,visible) {
     const slots=[],unknown=[]
     for(const [index,lot] of lane.entries()) {
       const {start,load}=lot.race
-      const block=loadingBlock(lot,selected,visible)
+      const block=loadingBlock(lot,selected)
 
       // An unknown date must not fill a fictitious interval in the schedule.
       if(start==null||load==null) unknown.push(block)
@@ -816,14 +807,7 @@ function loadingPlan(s,lots,selected,visible) {
     const bars=slots.map(({left,width,stage,block})=>'<div class="plan-slot '+stage+'" style="left:'+left+'%;width:'+width+
       '%">'+(short?'':block)+'</div>')
 
-    // The full line is available for this caption, independent of how little time remains after loading.
-    const free=lane.at(-1).plan.freeAt,load=lane.at(-1).race.load
-    let availability=''
-    if(final&&!unknown.length&&free!=null&&free<end&&load+1<end) {
-      const from=Math.floor(free)
-      const label=(from<load?tr('Fertigung')+' · ':'')+tr('Ab {0} frei').replace('{0}',lotDate(from))
-      availability='<div class="plan-free"><span>'+label+'</span></div>'
-    }
+    const availability=final&&!unknown.length?lineRelease(lane.at(-1)):''
 
     // A final pickup has its own rail starting today. Label the short bar without implying a full-width task.
     const pickup=short&&lane.length===1&&lane[0].entry.order===s.runout
@@ -833,6 +817,15 @@ function loadingPlan(s,lots,selected,visible) {
     const pending=unknown.length?'<div class="plan-pending">'+(!rail?marks:'')+unknown.join('')+'</div>':''
     return rail+tickets+pending+availability
   }
+}
+
+// The machines may be ready for the next order before the truck leaves.
+function lineRelease({plan,race}) {
+  if(race.load==null||plan.freeAt==null) return ''
+  const from=Math.floor(plan.freeAt)
+  if(from>=race.load) return ''
+  const label=tr('Fertigung')+' · '+tr('Ab {0} frei').replace('{0}',lotDate(from))
+  return '<div class="plan-free"><span>'+label+'</span></div>'
 }
 
 function planCalendar(s,lots) {
@@ -859,37 +852,8 @@ function planAdvice(s,lots) {
     }
     if(!best) continue
     const line=lineLabel(best.id)
-    const when=race.load==null?tr('Termin offen'):race.gap==null?lotDate(race.load):raceOutcome(race.gap)
-    const title=order.qty+' × '+tr(products[order.product].name)+' · '+when
     const link=button(tr('{0} prüfen').replace('{0}',line)+' ›','chooseLane:'+orderKey(order)+','+best.id)
-    return '<div class="plan-advice '+race.risk+'"><span><b>'+title+'</b><small>'+
-      tr('{0} kann am {1} verladen.').replace('{0}',line).replace('{1}',lotDate(best.day))+'</small></span>'+link+'</div>'
+    const text=tr('{0} kann am {1} verladen.').replace('{0}',line).replace('{1}',lotDate(best.day))
+    return {lot,html:'<div class="plan-advice"><span>'+text+'</span>'+link+'</div>'}
   }
-  const problem=lots.find(lot=>lot.race.risk==='late')||lots.find(lot=>lot.plan.issue||lot.plan.capability)||
-    lots.find(lot=>lot.race.risk==='tight')
-  if(!problem) return ''
-  const {plan,race,entry:{order}}=problem
-  const text=plan.issue||plan.capability||race.risk==='tight'&&race.gap>0&&'Frist gefährdet'
-  return '<div class="plan-advice late">⚠ '+tr(products[order.product].name)+' · '+
-    (text?tr(text):raceOutcome(race.gap))+'</div>'
-}
-
-function refreshLoadingPlan(win,s,lots,visible) {
-  const section=win.querySelector('.order-plan')
-  const parallel=!!s.runout||!!s.lines.length||lots.some(lot=>lot.track)
-  section.hidden=!visible.length||!parallel&&!s.orderQueue.length
-  if(section.hidden) return
-  const calendar=section.querySelector('summary span')
-  updateOrderSection(calendar,planCalendar(s,lots))
-  if(!section.ontoggle) {
-    section.open=parallel
-    section.ontoggle=()=>{
-      if(section.open&&section.isConnected) refreshOrders(win,state)
-    }
-  }
-  if(!section.open) return
-  const matches=new Set(visible.map(e=>e.order))
-  const selected=lots.filter(lot=>matches.has(lot.entry.order))
-  const bars=loadingPlan(s,lots,win.selectedLot,matches)
-  updateOrderSection(section.lastElementChild,bars+planAdvice(s,selected)+lotSupplies(lots))
 }

@@ -251,9 +251,8 @@
 .race-start { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; padding:6px 3px; font-size:14px; color:#445566 }
 .race-start::before { content:""; width:13px; height:9px; border:1px solid #536576; background:#bbc6cd; border-radius:2px }
 .race-track {
-  position:relative; height:10px; margin:24px 22px 30px 9px
+  position:relative; height:10px; margin:24px 22px 30px 9px; border-radius:6px; background:#e9dcbf
 }
-.race-rail { border-radius:6px 0 0 6px; background:#e9dcbf }
 .race-track>* { display:block; position:absolute; height:100% }
 .race-track .race-wait { background:repeating-linear-gradient(130deg,#efe4ca 0 4px,#d8caab 4px 7px) }
 .race-track .race-today {

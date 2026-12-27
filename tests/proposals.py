@@ -167,7 +167,7 @@ def check(browser, width, height, touch):
 
         # The timeline owns the last loading date. The preparation sheet still uses the accounting format.
         load = ticket.locator('.race-caption').first
-        assert load.is_visible() and 'Letzte Verladung erwartet' in load.inner_text()
+        assert load.is_visible() and load.locator('span').inner_text() == 'Versand ≈'
         assert load.locator('strong').inner_text() == chart_date
         assert all(t in ticket.inner_text() for t in totals), (ticket.inner_text(), totals)
         before = js('serialize(state)')

@@ -101,10 +101,13 @@ def calendar_marks(container):
         const flag=track.querySelector('.race-flag').getBoundingClientRect()
         const today=track.querySelector('.race-today').getBoundingClientRect()
         return {today:today.x+today.width/2,deadline:flag.x+flag.width/12,forecast:pin?pin.x+pin.width/2:null,
+            background:getComputedStyle(track).backgroundColor,
             end:work?.right,visible:flag.height>0&&(!work||pin?.width>0)}
     })""")
     for row in markers:
         assert row['visible'], row
+        # The entire calendar stays visible beyond an early shipment and its deadline.
+        assert row['background'] == 'rgb(233, 220, 191)', row
         assert abs(row['today'] - markers[0]['today']) < 0.1, markers
         if row['forecast'] is not None:
             assert abs(row['forecast'] - row['end']) < 0.1, row
@@ -239,9 +242,9 @@ def check_availability(page, press, photo):
             select_language(page, lang, touch=True)
             caption = page.locator('#win-order .plan-free span')
             assert caption.evaluate("""el=>{
-                const lane=el.closest('.plan-lane')
+                const lane=el.closest('article')
                 const box=el.parentElement.getBoundingClientRect()
-                const flag=lane.querySelector('.plan-flag').getBoundingClientRect()
+                const flag=lane.querySelector('.race-flag').getBoundingClientRect()
                 const range=document.createRange()
                 range.selectNodeContents(el)
                 const lines=[...range.getClientRects()]
@@ -277,29 +280,20 @@ def check_overlap(page, press, photo, product):
     today = int(js('state.time'))
     scale = (later['deadline'] - early['today']) / (329 - today)
     assert abs(early['deadline'] - early['today'] - scale * (269 - today)) < 0.2
-    assert book.locator('.plan-pickup button').evaluate("""el=>{
-        const ticket=el.getBoundingClientRect()
-        const rail=el.closest('.plan-rail')
-        const end=rail.querySelector('.plan-slot').getBoundingClientRect().right
-        return ticket.height>=(matchMedia('(pointer:coarse)').matches?27:24)&&
-            ticket.height<=rail.getBoundingClientRect().height&&
-            ticket.width<rail.clientWidth/2&&ticket.left>=end&&ticket.left<end+6
-    }""")
+    assert not book.locator('.order-plan,.order-slip > i').count()
+    assert not cards.first.locator('.plan-free').count()
+    assert cards.last.locator('.plan-free').is_visible()
     photo('overlap')
 
-    # The successor's September deadline sets the shared zoom. Folding it restores July's full scale.
-    toggle = cards.last.locator('[data-queue=forecast]')
-    press(toggle)
-    assert outgoing.locator('.race-complete').evaluate('e=>e.offsetWidth>e.parentElement.clientWidth/4')
-    assert calendar_marks(cards)[0]['deadline'] > early['deadline']
-    press(toggle)
-    assert abs(calendar_marks(cards)[0]['deadline'] - early['deadline']) < 0.1
-
-    # The two intervals start today but must never hide each other's hit area.
+    # Both cards keep the same scale while their single account opens and closes.
     for index in (0, 1):
-        press(book.locator(f'.plan-lot[data-show-lot="{index+1}"]'))
-        assert cards.nth(index).evaluate("e=>e.classList.contains('plan-selection')")
-        press(cards.nth(index).locator('.order-slip'))
+        card = cards.nth(index)
+        toggle = card.locator('.order-disclosure')
+        press(toggle)
+        assert card.locator('.order-detail').is_visible()
+        assert card.locator('.order-slip').get_attribute('aria-expanded') == 'true'
+        assert cards.locator('.order-detail:visible').count() == 1
+        assert calendar_marks(cards) == [early, later]
         first = js('Math.min(...activeStations(state).map(p=>p.made))')
         counts = cards.nth(index).locator('.order-steps b').all_inner_texts()
         assert counts == ([str(first), '0', '0'] if index else ['120', str(js('packedOnLine(state,state.runout)')), '114'])
@@ -473,7 +467,6 @@ def check(browser, width):
         prepare(page)
         tile = page.locator('#counter')
         book = page.locator('#win-order')
-        plan = book.locator('.order-plan')
         cards = book.locator('#orderRows article')
         preview = page.locator('#win-lineOrder')
 
@@ -534,25 +527,25 @@ def check(browser, width):
             page.mouse.move(8, 8)
             js('state.orderQueue[0].qty=24;updateUI(true)')
         press(tile)
-        plan.locator('.plan-rail').first.wait_for()
-        assert plan.locator('.plan-lot').count() == 3
-        assert plan.locator('.plan-lane').evaluate_all("""rows=>rows.every(row=>{
-            const badge=row.querySelector('.lane-tag').getBoundingClientRect()
-            const lot=row.querySelector('.plan-lot').getBoundingClientRect()
-            const caption=row.querySelector('.plan-free')
-            return lot.height===(matchMedia('(pointer:coarse)').matches?27:24)&&
-                Math.abs(badge.y+badge.height/2-lot.y-lot.height/2)<1&&
-                (!caption||caption.getBoundingClientRect().top>=lot.bottom)
-        })""")
-        assert not plan.locator('[data-action^="chooseLane:"]').count(), 'slower changeover recommended'
-        financial_terms(cards, [('403,20', 33), ('345,00', 28), ('87,60', 51)])
-        toggles = cards.locator('[data-queue=forecast]')
-        assert toggles.evaluate_all('buttons=>buttons.map(b=>b.ariaExpanded)') == ['true', 'true', 'false']
-        assert cards.locator('.order-slip > i:visible').count() == 1
-        assert cards.locator('.race-track:visible').count() == 2
+        cards.first.locator('.race-track').wait_for()
+        assert not book.locator('.order-plan').count()
+        assert not cards.locator('.plan-advice').count(), 'slower changeover recommended'
+        assert cards.locator('.lot-stock.short').count() == 1
+        reservation = book.locator('article[data-stage=queued]')
+        assert cards.locator('.lane-tag').all_inner_texts() == ['H', 'H', '1']
+        assert cards.last.evaluate("el=>el.classList.contains('lane-break')")
+        assert 'Versand ≈' in cards.first.inner_text()
+        assert 'Nachbestellen · 12 × Weißblech' in reservation.locator('.lot-stock.short').inner_text()
+        assert reservation.locator('.plan-free').is_visible()
+        assert not cards.first.locator('.plan-free').count()
+        financial_terms(cards, [('403,20', 33), ('87,60', 51), ('345,00', 28)])
+        toggles = cards.locator('.order-disclosure')
+        assert toggles.evaluate_all('buttons=>buttons.map(b=>b.ariaExpanded)') == ['false'] * 3
+        assert not cards.locator('.order-slip > i').count()
+        assert cards.locator('.race-track:visible').count() == 3
         steps(cards.first.locator('.race-track'), 12, 8)
-        steps(cards.nth(1).locator('.race-track'), 4, 6)
-        check_november(cards, [17, 66])
+        steps(cards.last.locator('.race-track'), 4, 6)
+        check_november(cards, [17, 27, 66])
         assert cards.first.locator('.race-caption strong').all_inner_texts() == ['18. Nov 1954', '30. Nov 1954']
         assert cards.first.locator('.race-flag').evaluate("""flag=>
             flag.getBoundingClientRect().top>=flag.closest('.load-race').querySelector('.race-count').getBoundingClientRect().bottom""")
@@ -562,24 +555,25 @@ def check(browser, width):
             photo('aligned')
         press(toggles.first)
         js('updateUI(true)')
-        assert cards.locator('.order-slip > i:visible').count() == 2
-        assert cards.locator('.race-track:visible').count() == 1
-        steps(cards.nth(1).locator('.race-track'), 4, 6)
+        assert cards.first.locator('.order-detail').is_visible()
+        assert cards.locator('.race-track:visible').count() == 3
+        steps(cards.last.locator('.race-track'), 4, 6)
         press(toggles.nth(1))
-        assert cards.locator('.order-slip > i:visible').count() == 3 and not cards.locator('.race-track:visible').count()
-        photo('folded')
-        press(toggles.first)
-        press(toggles.nth(1))
-        press(plan.locator('[data-show-lot="3"]'))
-        check_november(cards, [17, 66, 27])
-        steps(cards.last.locator('.race-track'), 0, 4)
-        assert '14. Nov 1954' in cards.last.inner_text() and '28. Nov 1954' in cards.last.inner_text()
+        assert not cards.first.locator('.order-detail').is_visible()
+        assert cards.nth(1).locator('.order-detail').is_visible()
+        assert 'rechtzeitiger Nachbestellung von 12 × Weißblech' in reservation.locator('.lot-stock.short').inner_text()
+        assert toggles.nth(1).get_attribute('aria-expanded') == 'true'
+        press(cards.nth(1).locator('.order-slip'))
+        assert not cards.locator('.order-detail:visible').count()
+        check_november(cards, [17, 27, 66])
+        steps(reservation.locator('.race-track'), 0, 4)
+        assert '14. Nov 1954' in reservation.inner_text() and '28. Nov 1954' in reservation.inner_text()
         assert js('serialize(state)') == before
 
-        # A filter keeps the predecessor for context. It may not advance the start or change the reservation.
+        # Filtering hides the predecessor without advancing the scheduled start.
         press(book.locator('[data-queue=queued]'))
-        assert cards.count() == 1 and plan.locator('.plan-lot.dim').count() == 1
-        assert plan.locator('button.plan-lot').count() == 1
+        assert cards.count() == 1 and cards.locator('.race-wait').is_visible()
+        assert '14. Nov 1954' in cards.inner_text()
         press(book.locator('[data-queue=all]'))
         assert js('serialize(state)') == before
 
@@ -600,6 +594,7 @@ def check(browser, width):
             hover([[1, 3], [2]], 'pinned')
             press(tile)
             assert js('serialize(state)') == before
+        plan = reservation.locator('.plan-advice')
         suggestion = plan.locator('[data-action^="chooseLane:"]')
         assert '4. Feb.' in plan.inner_text(), plan.inner_text()
         press(suggestion)
@@ -616,14 +611,35 @@ def check(browser, width):
         assert js('state.orderQueue[0].routeLine===1')
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load])") == [
             [0, 72, 1510], [1, 24, 1506], [1, 0, 1533]]
-        assert cards.last.locator('.lane-tag').inner_text() == '1'
-        assert plan.locator('.plan-lane').last.locator('[data-show-lot="3"]').count() == 1
+        assert cards.locator('.lane-tag').all_inner_texts() == ['H', '1', '1']
+        assert not plan.count() and cards.last.locator('.race-wait').is_visible()
         photo('moved')
         press(book.locator('.title [data-action=close]'))
         js('state=deserialize(serialize(state));updateUI(true)')
         if not touch:
             hover([[1], [2, 3]], 'after')
         assert js("$('#counter').deal.lots.at(-1).race.gap===-64 && state.orderQueue[0].routeLine===1")
+
+        # The second reservation on H appears above the first on line 1 in the grouped view.
+        js("selectOrder(state,{...marketLot(state,0),routeLine:0});updateUI(true)")
+        assert js("state.orderQueue.map(o=>o.routeLine)") == [1, 0]
+        press(tile)
+        lanes = reservation.locator('.lane-tag')
+        grips = reservation.locator('[data-queue=move]:visible')
+        assert lanes.all_inner_texts() == ['H', '1']
+        assert grips.count() == 0
+        press(reservation.first.locator('.order-disclosure'))
+        assert reservation.first.locator('[data-queue=up]').is_hidden()
+        assert reservation.first.locator('.order-effect').is_hidden()
+        press(book.locator('[data-queue=queued]'))
+        assert lanes.all_inner_texts() == ['1', 'H'] and grips.count() == 2
+        assert reservation.last.locator('.order-detail').is_visible()
+        press(reservation.last.locator('[data-queue=up]'))
+        assert js("state.orderQueue.map(o=>o.routeLine)") == [0, 1]
+        assert lanes.all_inner_texts() == ['H', '1']
+        press(book.locator('[data-queue=all]'))
+        assert grips.count() == 0 and reservation.first.locator('.order-detail').is_visible()
+        press(book.locator('.title [data-action=close]'))
 
         # A blocked side line has a deadline and real packed stock but no estimated day.
         prepare(page, april=True)
@@ -653,7 +669,7 @@ def check(browser, width):
         assert 'Wartet auf ' in crew.inner_text()
         crew.scroll_into_view_if_needed()
         photo('waiting')
-        press(cards.last.locator('[data-queue=forecast]'))
+        press(cards.last.locator('.order-disclosure'))
         assert cards.last.inner_text().count('Ausgabe voll') == 1 and 'Wartet auf ' in crew.inner_text()
         check_overlap(page, press, photo, 2 if width in (320, 1366) else 0)
         if width == 320:
