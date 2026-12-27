@@ -28,7 +28,7 @@ function workshopPicture(s,goal,quote) {
 }
 
 function workshopTruck(s) {
-  return businessPicture('shipping:'+shopEra(s),()=>freightTruck(0,0,234,year(s),{n:0}))
+  return motorPicture(s,'truck',ownedMotor(s,'truck'))
 }
 
 // Material is already paid for while the lorry is still outside. Finished and loaded are distinct counts.

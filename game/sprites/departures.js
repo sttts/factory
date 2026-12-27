@@ -27,7 +27,10 @@ function outgoingVehicle(s,x,y,load,leaving) {
       motor(id===53?'electric':factoryCarModel(s),0,y*unit/14)
     })
   }
-  if(delivery!=='heavy') return freightTruck(x,y,290,year(s),load)
+  if(delivery!=='heavy') {
+    const model=shippingTruckReturned(s)?ownedMotor(s,'truck'):s.shipment?.motor||foundingMotor
+    return freightTruck(x,y,290,model.year,load,model)
+  }
   deliveryTruck(x,y,year(s))
   if(!load.n&&!s.outbound) return
   const rise=s.outbound?Math.max(0,1.5-2*dispatchMotion(s).f):0

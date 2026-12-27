@@ -164,7 +164,7 @@ function visitTerms(s,v=s.visit) {
   if(p.owned) {
     const from=sales?v.id:0,to=sales?0:v.id
     const product=sales?material:site.product===undefined?0:site.material
-    const qty=Math.min(vehicles[1].lot,freeStock(s,from,product),depotSpace(s,to))
+    const qty=Math.min(routeCapacity(s,{type:1}),freeStock(s,from,product),depotSpace(s,to))
     const issue=s.network.trips.some(t=>t.from===from&&t.to===to)?'Unterwegs':
       depotSpace(s,to)<=0?'Ziellager voll':!qty?'Keine freie Ware':s.money<tripPrice(s,1)?'Geld fehlt':''
     return {type:'transfer',from,to,product,qty,issue}

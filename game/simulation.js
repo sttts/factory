@@ -405,7 +405,7 @@ function ship(s, dt) {
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
-    lift.load = Math.min(2*palletUnits,s.atLift)
+    lift.load = Math.min(liftLimit(s),s.atLift)
     s.atLift -= lift.load
     s.packed -= lift.load
   }
@@ -414,7 +414,7 @@ function ship(s, dt) {
     const rush=rushPending(s)
     const boxed=boxedGoods(lot)
     const before=loadedMain(s)
-    const room=boxed?truckCapacity-loadingList(s).n:lift.load
+    const room=boxed?truckLimit(s)-loadingList(s).n:lift.load
     const lifted=Math.min(room,lift.load,rush&&before<24?24-before:lift.load)
     if(!lot.internal) {
       measureLine(s)
@@ -456,7 +456,7 @@ function shipSidePallet(s,dt) {
   if(lift.progress<1) return true
 
   const lot=dispatchPalletLot(s)
-  const n=Math.min(truckCapacity-loadingList(s).n,pallet.n)
+  const n=Math.min(truckLimit(s)-loadingList(s).n,pallet.n)
   lift.progress=0
   if(lot) {
     lot.truckReady+=n
@@ -610,6 +610,7 @@ function tick(s, dt = step, observe=true) {
   runMainLine(s,dt)
   transport(s,dt)
   ship(s,dt)
+  if(!s.lift.progress&&s.lift.motor) delete s.lift.motor
   sampleProduction(s,dt)
   observeProblems(s,observe)
   if(s.packingTrial) finishPackingTrial(s)

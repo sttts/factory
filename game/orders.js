@@ -122,7 +122,7 @@ function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
   const pack=tableCapacity(s,undefined,forecast)
   const cart=mainCartRate(s,id,line,cartUnloadDays(s,{forecast}))
-  const load=9/(s.liftSpeed||1)/secondsPerDay
+  const load=liftTravelDays(s,ownedMotor(s,'lift'))
   return {feed,cart,pack,lift:palletUnits*MONTH/load,load}
 }
 
@@ -390,21 +390,22 @@ function stagedTimes(s,start,packed,travel) {
 
 // Only cargo already at the bay at the pickup midpoint can ride the same forklift trip.
 function rampTime(s,start,staged) {
-  const trip=liftTravelDays(s)
-  const gate=s.time+Math.max(0,5-truckAge(s))/secondsPerDay
+  const model=ownedMotor(s,'lift'),trip=liftTravelDays(s,model)
+  const gate=s.time+truckWait(s)/secondsPerDay
   let progress=s.lift.progress
   let free=start
   if(s.lift.load||s.sideDispatch?.stage==='pickup'||s.sideDispatch?.stage==='forks') {
-    free=Math.max(gate,start)+(1-progress)*trip
+    free=Math.max(gate,start)+(1-progress)*liftTravelDays(s)
     progress=0
   }
   let i=0
   while(i<staged.length) {
     const depart=Math.max(free,staged[Math.min(staged.length,i+palletUnits)-1])
-    const pickup=depart+Math.max(0,.5-progress)*trip
-    const limit=i+2*palletUnits
+    const travel=progress?liftTravelDays(s):trip
+    const pickup=depart+Math.max(0,.5-progress)*travel
+    const limit=i+(progress?liftLimit(s):motorLoad('lift',model))
     while(i<staged.length&&i<limit&&staged[i]<=pickup) i++
-    free=Math.max(gate,pickup)+.5*trip
+    free=Math.max(gate,pickup)+.5*travel
     progress=0
   }
   return free
@@ -612,12 +613,12 @@ function scheduleLot(s,o,slot) {
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
-  const gate=side?sideGateReady(s,o):finalPallet?s.time+(5-truckAge(s))/secondsPerDay:s.time
+  const gate=side?sideGateReady(s,o):finalPallet?s.time+truckWait(s)/secondsPerDay:s.time
   // The shared lorry may have left with another load just before this lot clears packing.
-  const gateWait=repeat&&boxedGoods(o)?truckTurnaround/secondsPerDay:0
+  const gateWait=repeat&&boxedGoods(o)?truckPeriod(s)/secondsPerDay:0
   const dispatchLead=sideDelivery?.days&&slot.safePickup?Math.min(o.qty,palletUnits)*MONTH/pace.rate:0
   const ramp=Math.max(finish+gateWait+(sideDelivery?.tail||0),gate,start+dispatchLead+(sideDelivery?.days||0))
-  const load=ramp+dispatchTime+(exit?0:pace.load)*(finalPallet?1-s.lift.progress:1)
+  const load=ramp+dispatchTime+(exit?0:finalPallet?liftTravelDays(s)*(1-s.lift.progress):pace.load)
 
   // Charge occupied production days, including work already done. Queue time belongs to earlier lots.
   const elapsed=active?s.time-(o.started??s.time):0

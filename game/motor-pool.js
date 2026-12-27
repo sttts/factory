@@ -1,0 +1,94 @@
+'use strict'
+
+// A purchase replaces one class of equipment. Calendar changes alone never refit a vehicle.
+const motorTypes={
+  lift:{name:'Stapler',loads:[12,18,24],prices:[130,205,290]},
+  truck:{name:'Versand-Lkw',loads:[48,72,96],prices:[235,335,445]},
+  fleet:{name:'Werks-Lkw',loads:[24,36,48],prices:[195,270,375]}
+}
+const foundingMotor=Object.freeze({year:1950,size:0})
+function motorYear(s) { return Math.min(2030,Math.floor(year(s)/10)*10) }
+function ownedMotor(s,key) { return s.motorPool?.[key]||foundingMotor }
+function motorTime(model=foundingMotor) { return .92**((model.year-1950)/10) }
+function motorLoad(key,model=foundingMotor) { return motorTypes[key].loads[model.size] }
+function liftModel(s) { return s.lift.motor||ownedMotor(s,'lift') }
+function liftLimit(s) { return motorLoad('lift',liftModel(s)) }
+function truckLimit(s) { return motorLoad('truck',ownedMotor(s,'truck')) }
+function tripLimit(t) { return t.type===1?motorLoad('fleet',t.motor):vehicles[t.type].lot }
+function tripSpeed(t) { return vehicles[t.type].speed/motorTime(t.motor) }
+
+// Leave a loaded vehicle on its original route and clock until it is back at the gate.
+function truckFactor(s) { return motorTime(s.shipment?.motor) }
+function truckPeriod(s) { return truckTurnaround*motorTime(ownedMotor(s,'truck')) }
+function truckWait(s) { return Math.max(0,truckTurnaround-truckAge(s))*truckFactor(s) }
+
+function motorQuote(s,key,size) {
+  if(!Object.hasOwn(motorTypes,key)||!Number.isInteger(size)) return
+  const spec=motorTypes[key],old=ownedMotor(s,key),year=motorYear(s)
+  if(size<old.size||size>=spec.loads.length) return
+  const price=spec.prices[size],current=spec.prices[old.size]
+  const age=(year-old.year)/10
+  const credit=age?Math.round(current*Math.max(.1,.55**age)):current
+  const next={year,size},cost=price-credit
+  const token=[key,size,year,old.year,old.size,cost].join('/')
+  return {old,next,price,credit,cost,token,available:cost>0&&!s.lost&&s.money>=cost}
+}
+
+function buyMotor(s,token) {
+  const [key,size]=token.split('/')
+  const q=motorQuote(s,key,+size)
+  if(!q?.available||q.token!==token) return false
+  if(key==='lift'&&s.lift.progress) s.lift.motor??=q.old
+  s.motorPool={...s.motorPool,[key]:q.next}
+
+  // Replace the previous chassis at book value. Repeated trade-ins cannot inflate the balance sheet.
+  s.assetValue+=q.price-motorTypes[key].prices[q.old.size]
+  book(s,-q.cost,motorTypes[key].name,'investment')
+  return true
+}
+
+function validateMotors(s,fail) {
+  const valid=m=>m&&Number.isInteger(m.year)&&m.year>=1950&&m.year%10===0&&m.year<=motorYear(s)&&
+    Number.isInteger(m.size)&&m.size>=0&&m.size<=2
+  if(!Array.isArray(s.network?.trips)) fail()
+  if(s.motorPool!==undefined&&(!s.motorPool||typeof s.motorPool!=='object'||Array.isArray(s.motorPool)||
+    Object.entries(s.motorPool).some(([k,m])=>!Object.hasOwn(motorTypes,k)||!valid(m)))) fail()
+  function previous(key,m) {
+    const current=ownedMotor(s,key)
+    if(m!==undefined&&(!valid(m)||m.year>current.year||m.size>current.size)) fail()
+  }
+  previous('lift',s.lift?.motor)
+  if(s.lift?.motor&&!s.lift.progress) fail()
+  previous('truck',s.shipment?.motor)
+  for(const t of s.network.trips) if(t?.motor!==undefined) {
+    previous('fleet',t.motor)
+    if(t.type!==1||!Number.isInteger(t.departure)||t.departure>s.month||releaseMonth(t.motor.year)>t.departure) fail()
+  }
+}
+
+// Compare the same live lines at full vehicle loads. Partial pallets and traffic can only reduce the ceiling.
+function shippingCapacity(s,key,model) {
+  const lift=key==='lift'?model:ownedMotor(s,'lift')
+  const truck=key==='truck'?model:ownedMotor(s,'truck')
+  let input=0
+  if(s.job&&(key==='lift'||boxedGoods(s.job))) {
+    const {feed,cart,pack}=stageCapacity(s,s.product,undefined,true)
+    input=Math.min(feed,cart,pack)
+  }
+  for(const l of s.lines) {
+    if(l.remaining&&boxedGoods(l)&&!missingLineJob(l)) input+=routePace(s,l,l.product).rate
+  }
+  const forks=motorLoad('lift',lift)*MONTH/liftTravelDays(s,lift)
+  const gate=motorLoad('truck',truck)*MONTH*secondsPerDay/(truckTurnaround*motorTime(truck))
+  if(!employee(s,7)||!employee(s,6)) return 0
+  return Math.floor(Math.min(input,forks,key==='truck'||boxedGoods(s.job)?gate:Infinity))
+}
+
+// Keep the same stock, space, reserve and explicit service limit on both sides of the comparison.
+function fleetEstimate(s,r,model) {
+  const units=Math.max(0,Math.min(freeStock(s,r.from,r.material)-(r.reserve||0),depotSpace(s,r.to)))
+  const capacity=routeCapacity(s,r,model)
+  const trips=Math.ceil(units/capacity)
+  const small=r.auto&&trips&&units-(trips-1)*capacity<=vehicles[0].lot?1:0
+  return {units,trips,fee:(trips-small)*tripPrice(s,1)+small*tripPrice(s,0)}
+}

@@ -523,6 +523,7 @@ function validateState(s,fail) {
     Object.entries(s.cart.teams).some(([id,ids])=>!product(+id)||typeof ids!=='string'||!/^(?:\d+(?:,\d+)*)?$/.test(ids)))) fail()
   if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
     !product(+id)||!Number.isFinite(value)||value<0))) fail()
+  validateMotors(s,fail)
   validateOrderValues(s,fail)
   validateComponents(s,fail)
   validateTalk(s,fail)
@@ -706,7 +707,7 @@ function validateState(s,fail) {
   validateMemories(s,fail)
   validateEditions(s,fail)
   validateLoads(s,fail)
-  validateLift(s.lift,fail)
+  validateLift(s,fail)
   if(!validRemodel(s)) fail()
   validateVolumes(s,fail)
   validatePatents(s,fail)
@@ -888,7 +889,7 @@ function validateDistrict(s,fail) {
         if(t.departure!==undefined&&!natural(t.departure)) fail()
         const path=t.returning?itinerary(t.to,t.from):itinerary(t.from,t.to)
         if(t.cost!==undefined&&(!Number.isFinite(t.cost)||t.cost<0)) fail()
-        if(!natural(t.qty)||t.qty<1||t.qty>vehicles[t.type].lot||!natural(t.leg)||t.leg>=path.length-1||
+        if(!natural(t.qty)||t.qty<1||t.qty>tripLimit(t)||!natural(t.leg)||t.leg>=path.length-1||
            !Number.isFinite(t.offset)||t.offset<0||t.offset>tripPose(t).length||!Number.isFinite(t.wait)||
            t.queued!==undefined&&typeof t.queued!=='boolean') fail()
       }
@@ -955,7 +956,7 @@ function validateOrderValues(s,fail) {
   const pallet=s.sideDispatch
   if(pallet!==undefined) {
     const lot=sideLots.find(o=>o.lotId===pallet?.lotId)
-    if(!lot||lot.truckReady===undefined||!whole(pallet.n)||!pallet.n||pallet.n>2*palletUnits||
+    if(!lot||lot.truckReady===undefined||!whole(pallet.n)||!pallet.n||pallet.n>motorLoad('lift',ownedMotor(s,'lift'))||
       pallet.n+lot.truckReady>lot.qty-(lot.remaining||0)||!['collect','carry','stage','pickup','forks'].includes(pallet.stage)||
       ['pickup','forks'].includes(pallet.stage)&&s.lift?.load||
       pallet.stage==='pickup'&&s.lift?.progress>=.5||
@@ -966,6 +967,7 @@ function validateOrderValues(s,fail) {
   // Old saves only record a dedicated pickup or a single product. Mixed trips retain a bounded, inert receipt.
   const trip=s.shipment
   if(trip?.items!==undefined||trip?.departed!==undefined) {
+    const truckCapacity=motorLoad('truck',trip.motor)
     if(!clock(trip.departed)||!Array.isArray(trip.items)||!trip.items.length||trip.items.length>truckCapacity||
         trip.id!==trip.items[0]?.product||trip.total!==truckCapacity||trip.n>truckCapacity) fail()
     let units=0

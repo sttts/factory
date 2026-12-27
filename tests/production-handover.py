@@ -56,7 +56,7 @@ advance = """seen=>{
             cart:s.cart.load,
             packing:s.packing>0&&s.waiting,
             loading:s.lift.load,
-            partial:dispatchLot(s)?.product===24&&dispatchLot(s).hauled===truckCapacity,
+            partial:dispatchLot(s)?.product===24&&dispatchLot(s).hauled===truckLimit(s),
             lab:s.research&&s.research.remaining<=1&&s.time%MONTH>MONTH-.25,
             research:s.completedResearch===1,
             setup:s.setup&&s.setup.remaining<s.setup.duration,

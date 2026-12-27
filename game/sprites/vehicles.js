@@ -57,8 +57,8 @@ function vehicleFrame(img,column,width,height,upper,lower) {
   for(const [x,y] of upper) ctx.lineTo(x,y)
   for(let i=lower.length-1;i>=0;i--) ctx.lineTo(...lower[i])
   ctx.clip()
-  const w=img.naturalWidth/2
-  ctx.drawImage(img,column*w,0,w,img.naturalHeight,0,0,width,height)
+  const w=(img.naturalWidth||img.width)/2
+  ctx.drawImage(img,column*w,0,w,img.naturalHeight||img.height,0,0,width,height)
   ctx.restore()
 }
 
@@ -92,6 +92,45 @@ const cabOverSheets=[
     tail:{lamps:[-24,39,24,39],crop:[628,1093,228,429],top:137,width:89,bottom:54,bed:[[740,1299],[740,1389]],rail:[645,1434,836,1434]}}
 ]
 
+// Change the enamel for each generation while retaining the illustrated highlights and shadows.
+// Retain at most the working model and the current offer for each illustrated sheet.
+const vehicleTones={
+  1960:[.18,.57,.97],1970:[.08,.76,.58],1980:[.98,.49,.09],2000:[.28,.71,.99],
+  2010:[.1,.64,.65],2020:[.95,.32,.16],2030:[.75,.28,.78]
+}
+const motorPaint=new WeakMap()
+function paintedTruck(img,year,works=false) {
+  if(!img.naturalWidth||!year) return img
+  const tone=vehicleTones[year]
+  if(!tone||year===2020&&!works) return img
+  const electric=!works&&year>=2015
+  let sheets=motorPaint.get(img)
+  if(!sheets) motorPaint.set(img,sheets=new Map())
+  if(sheets.has(year)) return sheets.get(year)
+  const canvas=document.createElement('canvas')
+  canvas.width=img.naturalWidth
+  canvas.height=img.naturalHeight
+  const paint=canvas.getContext('2d')
+  paint.drawImage(img,0,0)
+  const pixels=paint.getImageData(0,0,canvas.width,canvas.height),data=pixels.data
+  for(let i=0;i<data.length;i+=4) {
+    if(!data[i+3]) continue
+    const r=data[i],g=data[i+1],b=data[i+2]
+
+    // The electric cab is white with a turquoise stripe. Earlier trucks have red or ochre cabs.
+    const floor=electric?r:b
+    const chroma=electric?Math.max(g,b)-r:r-b
+    if(chroma<32||(electric?g<=r:g>r||g<b)) continue
+    const strength=electric?1:works?(g-b)/chroma*1.6:(r-g)/chroma*1.4
+    const weight=Math.min(1,(chroma-32)/60,strength)
+    for(let j=0;j<3;j++) data[i+j]+=(floor+tone[j]*chroma-data[i+j])*weight
+  }
+  paint.putImageData(pixels,0,0)
+  if(sheets.size>=2) sheets.delete(sheets.keys().next().value)
+  sheets.set(year,canvas)
+  return canvas
+}
+
 function cabOverTruck(t,pose,frame) {
   const img=assets.frontlenker
   if(!img.naturalWidth) return
@@ -103,7 +142,7 @@ function cabOverTruck(t,pose,frame) {
     ctx.scale(scale,(frame.top+frame.bottom-9)/h)
     ctx.translate(-x,-y)
   } else alignVehicle(frame,scale,.49)
-  atlasSprite(img,crop,...crop)
+  atlasSprite(paintedTruck(img,t.motor?.year,true),crop,...crop)
   if(!pose.turn) hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
   if(t.returning||!t.qty) return
 
@@ -113,7 +152,7 @@ function cabOverTruck(t,pose,frame) {
   for(let i=0;i<rail.length;i+=2) ctx.lineTo(rail[i],rail[i+1])
   ctx.lineTo(rail.at(-2),y-100)
   ctx.clip()
-  const fraction=t.qty/vehicles[t.type].lot
+  const fraction=t.qty/tripLimit(t)
   for(let i=0;i<Math.ceil(fraction*bed.length);i++) local(...bed[i],()=>{
     const k=1.38+Math.min(1,fraction*bed.length-i)*.94
     ctx.scale(k,k)
@@ -123,7 +162,7 @@ function cabOverTruck(t,pose,frame) {
 }
 
 function freightFrame(t,pose,period=1950) {
-  const modern=t.departure===undefined?period>=1990:t.departure>=releaseMonth(1990)
+  const modern=t.motor?t.motor.year>=1990:t.departure===undefined?period>=1990:t.departure>=releaseMonth(1990)
   const sheet=(modern?cabOverSheets:fleetSheets)[t.type]
   if(pose.turn) return pose.turn>0?sheet.side:sheet.tail
   return (pose.vx||pose.vy)<0?sheet.rear:sheet.front
@@ -135,7 +174,7 @@ function turningTruck(t,frame) {
   if(!img.naturalWidth) return
   const {crop:[x,y,w,h],stride,width,top,bottom}=frame
   ctx.imageSmoothingQuality='high'
-  atlasSprite(img,[x,t.returning?y+stride:y,w,h],-width/2,9-top,width,top+bottom-9)
+  atlasSprite(paintedTruck(img,t.motor?.year,true),[x,t.returning?y+stride:y,w,h],-width/2,9-top,width,top+bottom-9)
 }
 
 // The deck and the crate tops sit at different heights in each painted view.
@@ -148,7 +187,7 @@ function fleetCargo(t,frame) {
   const sheet=fleetSheets[t.type]
   const angle=frame===sheet.side?'side':frame===sheet.tail?'tail':frame===sheet.rear?'rear':'front'
   const points=fleetBerths[t.type][angle]
-  const fraction=t.qty/vehicles[t.type].lot
+  const fraction=t.qty/tripLimit(t)
   const n=Math.ceil(points.length*fraction)
   for(const [x,y] of points.slice(0,n)) local(x,y,()=>{
     if(fraction===1) {
@@ -188,7 +227,7 @@ function worksTruck(t,pose,frame,night=0) {
 }
 
 function classicWorksTruck(t,pose,frame) {
-  const empty=t.returning||t.qty<vehicles[t.type].lot
+  const empty=t.returning||t.qty<tripLimit(t)
   if(pose.turn) {
     turningTruck(empty?{...t,returning:true}:t,frame)
     return fleetCargo(t,frame)
@@ -202,7 +241,7 @@ function classicWorksTruck(t,pose,frame) {
 
   // Swapping the entire body keeps the straps and load behind the cab and the side panels.
   const w=img.naturalWidth/2,h=img.naturalHeight/2
-  ctx.drawImage(img,frame===sheet.rear?w:0,empty?h:0,w,h,0,0,sheet.width,sheet.height)
+  ctx.drawImage(paintedTruck(img,t.motor?.year,true),frame===sheet.rear?w:0,empty?h:0,w,h,0,0,sheet.width,sheet.height)
   hubBolts(frame,(pose.vx||pose.vy)*t.offset*unit/(frame.radius*scale))
   ctx.restore()
   fleetCargo(t,frame)
@@ -282,25 +321,25 @@ function cargoBay(period,load) {
   }))
 }
 
-function freightTruck(x,y,width,period,load) {
+function freightTruck(x,y,width,period,load,model) {
   at(x,y,0,()=>{
     local(0,0,()=>{
-      if(period>=1980) return modernTruck(false,period,width)
+      if(period>=1980) return modernTruck(false,period,width,model)
       if(!assets.laster.naturalWidth) return
       alignVehicle(classicVan,width/1531,.79)
-      ctx.drawImage(assets.laster,0,0,1531,1027)
+      ctx.drawImage(paintedTruck(assets.laster,model?.year),0,0,1531,1027)
     })
     ctx.scale(width/290,width/290)
     cargoBay(period,load)
   })
 }
 
-function modernTruck(flat,period,width=260) {
+function modernTruck(flat,period,width=260,model) {
   const img=assets.spedition
   if(!img.naturalWidth) return
   const row=Number(period>=2015),column=Number(flat)
   alignVehicle(carrierFrames[row][column],width/(row?805:761),.78)
-  vehicleFrame(img,column,768,1024,carrierRows[row],carrierRows[row+1])
+  vehicleFrame(paintedTruck(img,model?.year),column,768,1024,carrierRows[row],carrierRows[row+1])
 }
 
 // Project each part independently. A screen-space rotation would tip the driver
@@ -315,14 +354,16 @@ function forklift(s,pose=liftPosition(s)) {
   const spin=pose.roll===undefined?d*20:pose.roll*3.8
   const operator=employee(s,7)
   const driver=operator?.agent?null:operator
-  const era=shopEra(s),electric=era===3
+  const era=architectureEra(liftModel(s).year),electric=era===3
   const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
   // Enamel, industrial yellow and the later battery housing share the same chassis.
   const enamel=[
-    ['#ffd595','#df5332','#8b2828'],gold,['#fff580','#f29817','#b64b1e'],['#b8ffdf','#24b4a1','#145968']
-  ][era]
+    ['#ffd595','#df5332','#8b2828'],['#bde6ff','#3785b6','#1b4264'],gold,
+    ['#c5efa2','#56a036','#185535'],['#fff580','#f29817','#b64b1e'],['#d7f0ff','#5095ba','#25406e'],
+    ['#b8ffdf','#24b4a1','#145968'],['#ffb986','#ef5639','#8b3124'],['#d4f79c','#84bc48','#285636']
+  ][(liftModel(s).year-1950)/10]
   const [light,mid,dark]=enamel
   const finish=[
     gradient(-36,-12,39,-49,mid,light,'#fff6d3',mid),
@@ -555,7 +596,7 @@ const compactFrames={
 
 // The atlas stays in its original coordinate system even in the smaller offline WebP.
 function atlasSprite(img,crop,x,y,w,h,originalWidth=1024,originalHeight=1536) {
-  const [u,v,width,height]=crop,sx=img.naturalWidth/originalWidth,sy=img.naturalHeight/originalHeight
+  const [u,v,width,height]=crop,sx=(img.naturalWidth||img.width)/originalWidth,sy=(img.naturalHeight||img.height)/originalHeight
   ctx.drawImage(img,u*sx,v*sy,width*sx,height*sy,x,y,w,h)
 }
 

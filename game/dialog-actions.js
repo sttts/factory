@@ -3,7 +3,7 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
-  'applyStaff','reserveLane','research','wageApply','orderRetrofit','refinance','tenderBid',
+  'applyStaff','reserveLane','research','wageApply','motorBuy','orderRetrofit','refinance','tenderBid',
   'buy','buyComponents','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','retain','authorize','counterBid','patentFile','lawyers:1',
@@ -34,7 +34,7 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceMonth','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
+const viewFilters=new Set(['catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceMonth','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','motorSize','motorPerson','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action

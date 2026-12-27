@@ -23,10 +23,9 @@ function shippingBay(s) {
 }
 
 // A physical trip can leave the production order open. It must not restart the main line's cooldown.
-const truckCapacity=48
 const palletUnits=6
 
-// One forklift run may take two pallets. A mixed truck may leave part of either one behind.
+// One forklift run can carry several pallets. A mixed truck may leave part of either one behind.
 function handlingSteps(order,done) {
   const units=boxedGoods(order)?palletUnits:1
   const total=Math.ceil(order.qty/units)
@@ -35,7 +34,7 @@ function handlingSteps(order,done) {
   return {units,total,complete,ready}
 }
 function truckEvent(s) { return s.shipment?.departed??s.lastShipment }
-function truckAge(s) { return gateTime(s,'shipment',truckEvent(s)) }
+function truckAge(s) { return gateTime(s,'shipment',truckEvent(s))/truckFactor(s) }
 const truckTurnaround=5
 const shippingCurve=1.9
 function shippingTruckReturned(s) {return truckAge(s)>=truckTurnaround-1e-8}
@@ -75,7 +74,7 @@ function liftCargoLot(s) {
   return s.sideDispatch?.stage==='forks'?dispatchPalletLot(s):dispatchLot(s)
 }
 
-function liftTravelDays(s) { return 9/(s.liftSpeed||1)/secondsPerDay }
+function liftTravelDays(s,model=liftModel(s)) { return 9*motorTime(model)/(s.liftSpeed||1)/secondsPerDay }
 
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
 function dispatchLot(s) { return s.runout||s.job }
@@ -91,16 +90,16 @@ function pickupWait(s,cargo) {
     if(lot===cargo) break
   }
   if(cargo.hauled===undefined) return side
-  return Math.max(0,truckTurnaround-truckAge(s))+truckTurnaround*Math.floor((units-1)/truckCapacity)
+  return truckWait(s)+truckPeriod(s)*Math.floor((units-1)/truckLimit(s))
 }
 
 // Packaging can overlap the earlier trips, but the last pickup still needs a free gate.
 function sideGateReady(s,lot) {
   const shared=boxedGoods(lot)
-  const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckCapacity):0
-  let gate=shared?Math.max(0,truckTurnaround-truckAge(s))+truckTurnaround*(trips-1):0
+  const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckLimit(s)):0
+  let gate=shared?truckWait(s)+truckPeriod(s)*(trips-1):0
   for(const cargo of s.freight||[]) {
-    if(shared===(cargo.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,cargo)+(shared?truckTurnaround:0))
+    if(shared===(cargo.hauled!==undefined)) gate=Math.max(gate,pickupWait(s,cargo)+(shared?truckPeriod(s):0))
   }
   return s.time+gate/secondsPerDay
 }
@@ -111,7 +110,7 @@ function loadingList(s) {
   let n=0
   function add(lot,ready,line) {
     const sent=hauled(lot)
-    const now=Math.min(ready-sent,truckCapacity-n)
+    const now=Math.min(ready-sent,truckLimit(s)-n)
     if(now>0) {
       rows.push({lot,line,now,done:sent+now})
       n+=now
@@ -125,17 +124,18 @@ function loadingList(s) {
 }
 
 // Keep the departing truck independent of edits to the next order and reloading the save.
-function truckManifest({n,rows}) {
+function truckManifest(s,{n,rows}) {
   const items=rows.map(({lot,line,now,done})=>({
     product:lot.product,customer:lot.customer||lot.name,line,qty:lot.qty,now,done,
     due:lot.spot?null:lot.due,lotId:lot.lotId
   }))
-  return {id:items[0].product,n,total:truckCapacity,items}
+  return {id:items[0].product,n,total:truckLimit(s),items}
 }
 
 function departLoaded(s,load) {
-  const shipment=truckManifest(load)
+  const shipment=truckManifest(s,load)
   s.shipment={...shipment,departed:s.time}
+  if(s.motorPool?.truck) s.shipment.motor=s.motorPool.truck
   for(const {lot,line,done} of load.rows) {
     if(done<lot.qty) lot.hauled=done
     else if(line) finishPickup(s,lot,shippingBay(s))
@@ -145,22 +145,22 @@ function departLoaded(s,load) {
 // Load the next truck as soon as it returns, even if the main line is idle or its operator is absent.
 function collectGoods(s) {
   const lot=dispatchLot(s)
-  if(!s.lines.length&&!s.freight?.length&&(!lot||loadedMain(s)-hauled(lot)<truckCapacity)) return
+  if(!s.lines.length&&!s.freight?.length&&(!lot||loadedMain(s)-hauled(lot)<truckLimit(s))) return
   if(s.incident||s.strike||s.outbound||!shippingTruckReady(s)) return
   const load=loadingList(s)
-  if(load.n===truckCapacity||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
+  if(load.n===truckLimit(s)||load.rows.some(r=>r.line&&r.done===r.lot.qty)) departLoaded(s,load)
 }
 
 function truckCargo(s,departure) {
   if(departure<2.5&&s.shipment) return {total:s.shipment.n,...s.shipment,last:true}
   if(departure>=5) {
     const load=loadingList(s)
-    if(load.n) return truckManifest(load)
+    if(load.n) return truckManifest(s,load)
   }
   const lot=dispatchLot(s)
-  if(boxedGoods(lot)) return truckManifest({n:0,rows:[{lot,line:0,now:0,done:hauled(lot)}]})
+  if(boxedGoods(lot)) return truckManifest(s,{n:0,rows:[{lot,line:0,now:0,done:hauled(lot)}]})
   if(lot&&!lot.internal) return {id:lot.product,n:loadedMain(s),total:lot.qty}
-  return {id:s.product,n:0,total:s.lines.some(l=>l.remaining&&boxedGoods(l))?truckCapacity:0,items:[]}
+  return {id:s.product,n:0,total:s.lines.some(l=>l.remaining&&boxedGoods(l))?truckLimit(s):0,items:[]}
 }
 function loadingProgress(id,loaded,total) {
   return total?loaded+' von '+total+' '+products[id].name+' verladen.':'Kein Auftrag'
@@ -337,7 +337,7 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+liftTravelDays(s)
   const tail=trip(point)
   if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
-  const pallet=safe?palletUnits:2*palletUnits
+  const pallet=safe?palletUnits:liftLimit(s)
   const turns=Math.ceil(n/pallet)
 
   // The shared dispatcher gives the main line a turn between side pallets when its bench is ready.
@@ -435,7 +435,7 @@ function dispatchHandovers(s) {
     for(const o of sideDispatchLots(s)) {
       const n=sideTableStock(s,o)
       if(n<palletUnits&&(o.remaining||!n)||!sideDispatchPoint(s,o)) continue
-      s.sideDispatch={lotId:o.lotId,n:Math.min(2*palletUnits,free,n),stage:'collect'}
+      s.sideDispatch={lotId:o.lotId,n:Math.min(liftLimit(s),free,n),stage:'collect'}
       delete s.sideDispatchNext
       return
     }

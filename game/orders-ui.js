@@ -632,7 +632,7 @@ function updateTruckCard(el,load) {
   }).join('')
   const more=items.length>limit?'<small>'+tr('+{0} im Auftragsbuch').replace('{0}',items.length-limit)+'</small>':''
   const reason=full?tr('Abfahrt – {0} vollständig').replace('{0}',tr(products[full.product].name)):
-    load.n===truckCapacity?tr('Abfahrt – Lkw voll'):tr('Abfahrt – Weihnachts-Eilauftrag')
+    load.n===load.total?tr('Abfahrt – Lkw voll'):tr('Abfahrt – Weihnachts-Eilauftrag')
   const status=load.last?'<div class="truck-reason">'+reason+'</div>':''
   el.innerHTML='<section class="truck-card">'+(items.length?head+columns+rows+more+status:
     load.total?head:tr('Kein Auftrag'))+'</section>'

@@ -530,3 +530,24 @@ Stahlblech im Lager ist gebundenes Geld. Versuchen Sie mal, am Zahltag ein Stüc
 Bevor Sie den zweiten Auftrag unterschreiben, rechne ich das Material durch. Unser Stahlhändler nimmt leider keine guten Aussichten in Zahlung.|Before you sign the second order, I’ll cost the materials. Our steel merchant won’t accept bright prospects as payment.|Avant votre deuxième signature, je chiffre la matière. Notre marchand d’acier refuse les belles perspectives en règlement.|Prima che firmi il secondo ordine faccio i conti del materiale. Il nostro fornitore d’acciaio non accetta buone prospettive in pagamento.|Antes de que firme el segundo pedido calcularé el coste del material. El proveedor de acero no acepta buenas perspectivas como pago.|二件目の契約前に材料費を計算します。鋼材屋さんは明るい見通しでのお支払いを受け付けませんので。|签第二单前我先算算材料费。钢材商说了，光明的前景不能拿来抵货款。
 `)
 }
+
+registerLocale(`
+Versand-Lkw|Delivery truck|Camion d’expédition|Camion spedizioni|Camión de reparto|出荷トラック|发货卡车
+Werks-Lkw|Inter-plant truck|Camion intersites|Camion tra impianti|Camión entre plantas|工場間トラック|厂际卡车
+Im Einsatz {0}|In use {0}|En service {0}|In uso {0}|En uso {0}|使用中 {0}|在用 {0}
+Modell {0}|Model {0}|Modèle {0}|Modello {0}|Modelo {0}|新モデル {0}|车型 {0}
+{0} Stück je Fahrt|{0} units per trip|{0} unités par trajet|{0} pezzi per viaggio|{0} unidades por viaje|1往復{0}個|每趟 {0} 件
+{0} Fahrten|{0} trips|{0} trajets|{0} viaggi|{0} viajes|{0}往復|{0} 趟
+Ladung je Fahrt|Load per trip|Charge par trajet|Carico per viaggio|Carga por viaje|1回の積載量|每趟载量
+{0} % kürzere Fahrzeit|{0}% less travel time|Trajet réduit de {0} %|Viaggio più breve del {0}%|Viaje un {0} % más corto|走行時間が{0}%短縮|行驶时间缩短 {0}%
+Gleiche Fahrzeit|Same travel time|Même durée|Stessa durata|Misma duración|走行時間は同じ|行驶时间不变
+Versand / Monat|Dispatch / month|Expéditions / mois|Spedizioni / mese|Envíos / mes|月間出荷|每月发货
+Ersparnis|Savings|Économie|Risparmio|Ahorro|節約額|节省费用
+Gleiche Fahrtkosten bei dieser Ladung.|Same fare for this load.|Même coût pour cette charge.|Stessi costi per questo carico.|Mismo coste para esta carga.|この積荷の運賃は変わりません。|这批货的运费不变。
+Keine laufende Fertigung für dieses Fahrzeug.|No active production uses this vehicle.|Aucune production en cours pour ce véhicule.|Nessuna produzione attiva per questo veicolo.|Ninguna producción en curso para este vehículo.|この車両を使う生産はありません。|目前没有使用此车的生产任务。
+Schätzung bei voller Beladung.|Estimate at full loads.|Estimation à pleine charge.|Stima a pieno carico.|Estimación a plena carga.|満載時の予測です。|按满载估算。
+Bei diesem Tempo bringt mehr Platz keinen höheren Durchsatz.|At this pace, extra space will not increase output.|À ce rythme, plus de place n’augmente pas la cadence.|A questo ritmo, più spazio non aumenta la resa.|A este ritmo, más espacio no aumenta la producción.|このペースでは積載量を増やしても出荷量は変わりません。|按当前速度，增加载量无法提高产量。
+Preis|Price|Prix|Prezzo|Precio|価格|价格
+Inzahlungnahme|Trade-in|Reprise|Permuta|Valor de entrega|下取り|旧车折价
+Bereits im Einsatz|Already in use|Déjà en service|Già in uso|Ya en servicio|使用中|已在使用
+`)

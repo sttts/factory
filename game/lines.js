@@ -646,7 +646,7 @@ function routePace(s,l,id) {
   const cart=sideCartRate(s,l,id)
   const nominal=MONTH*Math.min(1,(l.speed||1)*hardwareRate(s,press,true)/cycleTime(id))
   const rate=measured?MONTH*secondsPerDay*n/points.length:Math.min(cart||Infinity,nominal/(1+.35*shared))
-  return {rate,measured,cart,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:9/secondsPerDay}
+  return {rate,measured,cart,fastest:rate,slowest:rate,load:boxedGoods({product:id})?0:liftTravelDays(s,ownedMotor(s,'lift'))}
 }
 function routeIssue(s,l,id) {
   if(!l) {

@@ -167,6 +167,83 @@ def check_mixed(page, touch=False):
     (close.tap if touch else close.click)()
 
 
+def check_motors(page, touch=False):
+    # The calendar moves ahead, the inherited fleet stays in the founding decade.
+    page.evaluate("""()=>{
+        panels.replaceChildren()
+        setSpeed(0)
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        tick(s,step/secondsPerDay,true)
+        s.month=releaseMonth(1995,6)
+        s.time=s.month*MONTH+5
+        s.job.due=s.month+3
+        s.network.holiday='verpasst'
+        s.purchase=null
+        s.money=9000
+        const supplier=plantAt(s,1)
+        tradeShares(s,supplier,51)
+        supplier.stock[0]=84
+        updateUI(true)
+        render(s)
+    }""")
+    acknowledge_party(page, touch=touch)
+
+    def click(selector):
+        item = page.locator(selector)
+        (item.tap if touch else item.click)(timeout=8000)
+
+    def upgrade(kind, size):
+        host = '#win-fleet' if kind == 'fleet' else '#win-shipping'
+        click(f'{host} [data-action="motorOpen:{kind}"]')
+        offer = page.locator(host + ' .motor-offer')
+        expect(offer).to_contain_text('Im Einsatz 1950')
+        expect(offer).to_contain_text('Modell 1990')
+        if kind == 'fleet':
+            expect(offer).to_contain_text('4 → 3 Fahrten')
+        click(f'{host} [data-action="motorSize:{kind}/{size}"]')
+        cost, start = page.evaluate('([k,i])=>[motorQuote(state,k,i).cost,state.money]', [kind, size])
+        assert offer.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        purchase = host + ' [data-action^="motorBuy:"]'
+        expect(page.locator(purchase)).to_contain_text(f'Kaufen · {cost} M')
+        click(purchase)
+        expect(page.locator(purchase)).to_be_disabled()
+        expect(offer).to_contain_text('Im Einsatz 1990')
+        balance = page.evaluate('state.money')
+        assert round(balance * 100) == round(start * 100) - cost * 100
+        click(f'{host} [data-action="motorOpen:{kind}"]')
+
+    click('[data-tool=fleet]')
+    if not page.evaluate('vehicleIndex'):
+        click('#win-fleet [data-action="vehicle:1"]')
+    if page.evaluate('fromSite===0'):
+        click('#win-fleet [data-action="from:1"]')
+    upgrade('fleet', 1)
+    click('#win-fleet [data-action=drive]')
+    assert page.evaluate('state.network.trips[0].qty') == 36
+    click('#win-fleet [data-action="panel:shipping"]')
+    upgrade('lift', 2)
+    upgrade('truck', 1)
+    for post in (6, 7):
+        click(f'#win-shipping [data-action^="motorPerson:{post}/"]')
+        page.wait_for_function('p=>following?.workerSerial===employee(state,p).serial', arg=post, timeout=5000)
+        expect(page.locator('#win-shipping .station-person')).to_contain_text(page.evaluate('p=>employee(state,p).name', post))
+        assert page.evaluate("""p=>{
+            const w=employee(state,p),[x,y]=iso(...staffPoint(state,w))
+            const room=locationRoom(following.win)
+            const px=camera.x+x*camera.scale,py=camera.y+y*camera.scale
+            return following.workerSerial===w.serial&&px>room.left&&px<room.right&&py>room.top&&py<room.bottom
+        }""", post)
+    assert page.evaluate("""()=>{
+        const s=deserialize(serialize(state))
+        const t=s.network.trips[0]
+        if(liftLimit(s)!==24||truckLimit(s)!==72||tripLimit(t)!==36) return false
+        const prior=s.stock[0]||0
+        for(let i=0;i<2000&&!t.returning;i++) drive(s,t,.05)
+        return t.returning&&s.stock[0]===prior+36
+    }""")
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(locale='de-DE')
@@ -288,6 +365,7 @@ def check(engine):
         page.locator('#world').click(position=point)
         page.locator('#win-fleet').wait_for(timeout=4000)
         print(engine.name, '96 freight views, wheel alignment and fleet click OK')
+        check_motors(page)
         page.close()
 
         phone = browser.new_page(locale='de-DE', viewport={'width': 360, 'height': 820}, has_touch=True)
@@ -295,6 +373,7 @@ def check(engine):
         found_company(phone, touch=True)
         phone.evaluate("setSpeed(0);setHints('off')")
         check_mixed(phone, touch=True)
+        check_motors(phone, touch=True)
         phone.close()
         print(engine.name, 'mixed loads, pickup and touch order book OK')
 

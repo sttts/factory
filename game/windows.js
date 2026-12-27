@@ -1182,7 +1182,7 @@ function panelText(id,s,win) {
   switch(id) {
     case 'shortcuts': return shortcutsPanel(s,win)
     case 'exhaust': return ductPanel(s,win)
-    case 'shipping': return (win?.returnTo?.isConnected?button('← Zurück','stationBack'):'')+shippingPanel(s)
+    case 'shipping': return (win?.returnTo?.isConnected?button('← Zurück','stationBack'):'')+shippingPanel(s,win)
     case 'district': return districtPanel(s)
     case 'stats': return statsPanel(s)
     case 'street': return streetPanel(s,win)
@@ -1630,7 +1630,7 @@ function refreshPanelContent(win) {
   }
   if(win.id==='win-labMachines') drawLabMachines(content,state)
   if(win.id==='win-plant') placeGateNote()
-  if(['fleet','mayor','rail'].includes(win.dataset.kind)) paintBusinessArt(content)
+  if(['fleet','shipping','mayor','rail'].includes(win.dataset.kind)) paintBusinessArt(content)
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))
