@@ -39,6 +39,25 @@ function extendedFloor(s,rear) {
 // Stop the private surface and its markings at the inside edge of the public pavement.
 const yardKerb={south:14,east:15}
 
+// Keep the full width of a connected truck bay clear, including the side next to the painted lane.
+const yardOpenings=new WeakMap()
+function yardEntrances(s) {
+  const cached=yardOpenings.get(s)
+  if(cached&&cached.revision===s.revision) return cached
+  const south=new Set(),east=new Set()
+  for(const o of s.objects) {
+    if(o.type==='road') {
+      if(o.y===yardKerb.south-1) south.add(o.x)
+      if(o.x===yardKerb.east-1) east.add(o.y)
+    } else if(o.type==='dock'&&dockReady(s,o)) {
+      for(let x=o.x;x<o.x+o.w;x++) south.add(x)
+    }
+  }
+  const openings={south,east,revision:s.revision}
+  yardOpenings.set(s,openings)
+  return openings
+}
+
 function receivingApronBounds(s,preview=false) {
   const [x,y]=receivingBay(null,s)
   const start=s.eastGate?(preview?-13:-17):y-2
@@ -576,6 +595,7 @@ function pillar(x,y,grade,night=0) {
 // and sort each section by its far end so a coat or bag can pass in front.
 function yardEdges(s,enqueue,target,night) {
   const t=motionTime(s)
+  const openings=yardEntrances(s)
   const f=s.perimeter?.level===target?assemblyProgress(s,s.perimeter):1
   const front=Math.floor(f*13)
   const {south,east}=yardKerb,inset=.29
@@ -587,7 +607,7 @@ function yardEdges(s,enqueue,target,night) {
 
   let section=0
   for(let i=-6;i<east;i++) {
-    if (i>=1&&i<6||i>=-5&&i<=-3) continue
+    if(i>=1&&i<6||i>=-5&&i<=-3||openings.south.has(i)) continue
     const index=section++,grade=index<front?target:target-1
     if(!inDistrictView(i,south,100,130,80)) continue
     enqueue(i+south-inset,()=>at(i,south-.5-inset,0,()=>{
@@ -601,7 +621,7 @@ function yardEdges(s,enqueue,target,night) {
   section=0
   const court=target>=2&&homeMotorCourt(s)
   for(let j=-1;j<south;j++) {
-    if(j>=9&&j<13||court&&j>=0&&j<3) continue
+    if(j>=9&&j<13||court&&j>=0&&j<3||openings.east.has(j)) continue
     const index=section++,grade=index<front?target:target-1
     if(!inDistrictView(east,j,100,130,80)) continue
     enqueue(east+j-inset,()=>at(east-.5-inset,j,0,()=>{

@@ -651,10 +651,10 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     const indoor=originalHall(s,x,y)
     const occupants=s.objects.filter(it=>it!==ignore&&!it.raised&&onMap(it,x,y))
 
-    // The gantry straddles the first road tile. Check both orders, including a combined draft.
+    // Both halves of the drive pass under the gantry, regardless of construction order.
     const resident=occupants.filter(it=>!(replacingPanel&&isWallPanel(it.type))&&
-      !(o.type==='crane'&&it.type==='road'&&x===o.x)&&
-      !(o.type==='road'&&it.type==='crane'&&x===it.x&&y===it.y&&craneDock(s,it)))
+      !(o.type==='crane'&&it.type==='road')&&
+      !(o.type==='road'&&it.type==='crane'&&craneDock(s,it)))
     if(x===tributeSquare.x&&y===tributeSquare.y&&!resident.length&&visibleTribute(s)) return 'Ehrenplatz am Werkstor'
     const floor=resident.some(it=>it.type==='hall')
     if(o.type==='hall'?resident.some(it=>!ignore||it.type==='hall'):resident.some(it=>it.type!=='hall')) return 'Feld belegt'
@@ -714,7 +714,7 @@ function valueOf(s,o) {
 function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return
   if(o.type==='dock'&&dockCrane(s,o)||o.type==='road'&&s.objects.some(c=>
-    c.type==='crane'&&c.x===o.x&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
+    c.type==='crane'&&o.x>=c.x&&o.x<c.x+c.w&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
     return announce(s,'Erst den Portalkran versetzen oder verkaufen.')
   }
   if(o.type==='buffer'&&rackLoad(s,o)) return announce(s,'Erst das Zwischenlager leeren.')
@@ -976,9 +976,11 @@ function layout(s,type,start,end) {
     place(x,y,rot)
   }
   const fresh=cells.filter(o=>!strokes.includes(type)||!s.objects.some(it=>it.type===type&&it.x===o.x&&it.y===o.y))
-  const cost=fresh.reduce((sum,o)=>sum+o.cost,0)
-  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':fresh.map(o=>buildingIssue(s,o,undefined,wall)).find(Boolean)
-  return {cells:fresh,cost,issue}
+  const driveway=type==='dock'?dockRoads(s,fresh[0]):undefined
+  const items=driveway?fresh.concat(driveway):fresh
+  const cost=items.reduce((sum,o)=>sum+o.cost,0)
+  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':items.map(o=>buildingIssue(s,o,undefined,wall)).find(Boolean)
+  return {cells:fresh,cost,issue,driveway}
 }
 
 // Only barriers along the marked forklift corridor separate traffic.
@@ -1001,7 +1003,16 @@ function storage(s) {
   return {capacity,used,free:Math.max(0,capacity-used)}
 }
 
-// A straight lane has to reach the street at the south edge of the yard.
+// Quote and build only the missing paving across the full width of the dock.
+function dockRoads(s,o) {
+  const roads=[]
+  for(let x=o.x;x<o.x+o.w;x++) for(let y=o.y+1;y<15;y++) {
+    if(!s.objects.some(p=>p.type==='road'&&p.x===x&&p.y===y)) roads.push(footprint('road',x,y,1))
+  }
+  return roads
+}
+
+// Keep the original single strip operational in older factories.
 function dockReady(s,o) {
   if(o.type!=='dock') return false
   for(let y=o.y+1;y<15;y++) {

@@ -357,6 +357,7 @@ function drawBlueprint(s) {
   if(project) drawProject(s)
   else if(preview) {
     const {cells,issue}=preview
+    for(const road of preview.driveway||[]) tile(road.x,road.y,.05,1,1,issue?'#ff855f66':'#30ecb678','#96ffe6',1)
     for(const o of cells) {
       blueprintPiece(o,true,true)
       wireBox(o,issue?'#ef754b':'#ffea70',true)
@@ -364,6 +365,7 @@ function drawBlueprint(s) {
       if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
     }
     for(const corner of previewCorners) drawWallCorner(corner)
+    if(preview.driveway&&!issue) planLabel(cells[0],mark(preview.cost),'#126950',2.7)
   }
   ctx.restore()
 }

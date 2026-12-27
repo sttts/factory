@@ -132,7 +132,7 @@ function drawToolPreview(s,view) {
 // Reuse the game's placement checks for the green anchor squares. Camera movement costs no new search.
 let openTiles
 function drawOpenTiles(s,type) {
-  const key=[type,s.rot,s.revision,s.money>=buildables[type][1]].join('/')
+  const key=[type,s.rot,s.revision,type==='dock'?s.money:s.money>=buildables[type][1]].join('/')
   if(openTiles?.state!==s||openTiles.key!==key) {
     const tiles=[]
     const draft=projectPairs[type]?{...s,money:Infinity}:null
@@ -140,7 +140,7 @@ function drawOpenTiles(s,type) {
       if(!owned(s,x,y)) continue
       const o=footprint(type,x,y,s.rot)
       const issue=draft?projectIssue(draft,o):buildingIssue(s,o,undefined,isWallPanel(type))
-      if(!issue) tiles.push([x,y])
+      if(!issue&&(type!=='dock'||!layout(s,type,[x,y],[x,y]).issue)) tiles.push([x,y])
     }
     openTiles={state:s,key,tiles}
   }

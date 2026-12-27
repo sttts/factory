@@ -228,7 +228,7 @@ test('one quote combines a plot, a loading lane, a plant and a sale, with no dra
     const done=orderRemodel(s,p)
     ;[q.issue,untouched,q.purchase,q.resale,done,s.money,!!activeDock(s,'Eingang'),ventilation(s),s.plots]
   `)
-  assert.deepEqual([...result],['',true,356,10,true,642,true,1,1])
+  assert.deepEqual([...result],['',true,376,10,true,622,true,1,1])
 })
 
 test('a complete line may be planned before it can be afforded',()=>{

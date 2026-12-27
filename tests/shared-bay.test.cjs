@@ -37,7 +37,45 @@ test('one gantry spans a connected driveway, including a combined construction o
     }
     ;[q.cost,buildingIssue(t,crane),count(t,'crane'),count(t,'road')]
   `)
-  assert.deepEqual([...result],[235,'Feld belegt',1,4])
+  assert.deepEqual([...result],[255,'Feld belegt',1,8])
+})
+
+test('a dock reuses paid paving and reserves the full width through to the street',()=>{
+  model(`
+    const s=startShift()
+    s.money=1000
+    const quote=()=>layout(s,'dock',[9,10],[9,10])
+    if(quote().cost!==100||quote().driveway.length!==8) throw Error('Incorrect price')
+    addBuilding(s,footprint('road',10,12,1))
+    if(quote().cost!==95||quote().driveway.length!==7) throw Error('Paving charged twice')
+    const p=newRemodel(s)
+    editRemodel(p,{kind:'add',cells:quote().cells})
+    if(reviewRemodel(p).cost!==95||count(p.draft,'road')!==8) throw Error('Quote mismatch')
+    undoRemodel(p)
+    if(count(p.draft,'road')!==1) throw Error('Lost original road')
+    s.objects.push(footprint('seat',10,13,0))
+    if(!quote().issue) throw Error('Obstructed driveway')
+  `)
+})
+
+test('both trucks and the full forklift turn clear the actual trestles at every dock',()=>{
+  model(`
+    for(let x=6;x<=13;x++) {
+      const s=startShift(),dock=footprint('dock',x,10,0),crane=craneSite(dock)
+      s.objects.push(dock,...dockRoads(s,dock),crane)
+      Object.assign(s.lift,{handling:true,targetDock:x})
+      for(const post of gantrySupports(crane)) {
+        if(!liftYard(s).blocks.some(b=>b.x===post.x&&b.y===post.y)) throw Error('Missing obstacle')
+        for(const [bay,body] of [[shippingBay(s),shipmentBody],[receivingBay(x,s),deliveryBody]]) {
+          if(roadOverlap(body({x:bay[0],y:bay[1]}),post)) throw Error('Truck at '+x)
+        }
+        for(const loaded of [false,true]) for(let i=0;i<=1000;i++) {
+          const pose={...liftPosition(s,i/1000),loaded}
+          if(liftOverlap(pose,post,.025)) throw Error('Forklift at '+x+' progress '+i)
+        }
+      }
+    }
+  `)
 })
 
 test('an old crane can move to a dock and only shortens trips to that shipping lane',()=>{

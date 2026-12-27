@@ -136,7 +136,8 @@ function paintPaving(s,o,connected) {
     const width=Math.min(w,yardKerb.east-x),depth=Math.min(d,yardKerb.south-y)
     if(width<=0||depth<=0) return
     tile(x,y,.005,width,depth,'#666977','#505465',.8)
-    if(width===w&&depth===d) tile(x+(o.rot?.46:.1),y+(o.rot?.1:.46),.015,o.rot?.08:.52,o.rot?.52:.08,'#fffcbf',null)
+    const dock=s.objects.find(p=>p.type==='dock'&&x>=p.x&&x<p.x+p.w&&y>p.y)
+    if(dock) tile(x+(x===dock.x?.08:.85),y,.015,.07,depth,'#fffcbf',null)
   }
   if(type==='hall') {
     tile(x,y,.005,w,d,'#fae9bb','#b99b6f',1.25)
@@ -713,14 +714,15 @@ function warningStripes(x,y,count) {
 
 function gantryFrame(era,color,layer) {
   const enclosed=era>=2
-  for(const x of [.14,1.86]) {
+  const [left,right]=gantryPosts
+  for(const x of gantryPosts) {
     if(x<1?layer==='front':layer==='rear') continue
     const frame=era===0?darkSteel:color
-    pipe([...iso(x,.11,.17),...iso(x,.88,.17)],3.3)
-    for(const y of [.12,.86]) {
-      face(x,.49,0,-1,()=>{
-        const a=(.49-y)*unit
-        const b=enclosed?a*.38:a*.07
+    pipe([...iso(x,gantryFoot-gantrySpread,.17),...iso(x,gantryFoot+gantrySpread,.17)],3.3)
+    for(const side of [-1,1]) {
+      face(x,gantryFoot,0,-1,()=>{
+        const a=side*gantrySpread*unit
+        const b=(gantryFoot-gantryBeam)*unit+(enclosed?a*.38:a*.07)
         const brace=[a,-8,b,-150]
         line(brace,ink,8)
         line(brace,frame[1],5.5)
@@ -732,7 +734,8 @@ function gantryFrame(era,color,layer) {
       })
     }
     const r=enclosed?8:4
-    face(x,.49,0,-1,()=>{
+    face(x,gantryFoot,0,-1,()=>{
+      ctx.transform(gantrySpread/.37,0,(gantryBeam-gantryFoot)/3.13,1,0,0)
       const cross=[-17,-14,16,-39,-13,-64,10,-89,-r-3,-114,r,-140]
       line(cross,ink,4)
       line(cross,frame[0],1.8)
@@ -749,7 +752,8 @@ function gantryFrame(era,color,layer) {
     })
   }
   if(layer==='rear') return
-  face(.02,.51,3.28,1,()=>{
+  face(left-.12,gantryBeam,3.28,1,()=>{
+    ctx.scale((right-left+.24)*unit/94,1)
     if(enclosed) {
       rect(0,-2,94,15,gradient(0,-2,0,13,color[0],color[1],color[2]),ink,1.4,2)
       line([4,1,87,1],color[0],1.1)
@@ -767,9 +771,9 @@ function gantryFrame(era,color,layer) {
       line([1,y-1,92,y-1],color[0],1)
     }
   })
-  if(era===0) pipe([...iso(.13,.5,3.3),...iso(.13,.5,3.43),...iso(1.86,.5,3.43),...iso(1.86,.5,3.3)],1.2)
+  if(era===0) pipe([...iso(left,gantryBeam,3.3),...iso(left,gantryBeam,3.43),...iso(right,gantryBeam,3.43),...iso(right,gantryBeam,3.3)],1.2)
   if(era>=2) {
-    face(1.88,.75,.98,-1,()=>{
+    face(right,gantryFoot,.98,-1,()=>{
       rect(-4,-9,10,20,darkSteel[2],ink,1,2)
       for(const v of [-5,1,7]) dot(1,v,2.05,v<0?red[1]:steel[0],ink,.9)
     })
@@ -784,13 +788,13 @@ function drawGantry(s,o,layer) {
 }
 function portalCrane(s,era,o,layer) {
   const color=[gold,brick,gold,enamelMint][era]
-  cached('gantry'+era+layer,-45,-169,136,244,()=>gantryFrame(era,color,layer))
+  cached('gantry'+era+layer,-72,-177,168,270,()=>gantryFrame(era,color,layer))
   if(layer==='rear') return
 
   // Run the trolley back along its rail with the actual forklift, lowering only near either end.
   const p=!s.objects.includes(o)||servesProcess(s,o)?s.lift.progress:0
   const x=.35+.65*(1-Math.cos(p*Math.PI*2))
-  at(x,.56,3.13,()=>{
+  at(x,gantryBeam,3.13,()=>{
     const h=11+10*Math.cos(2*Math.PI*p)**2
     for(const u of [-5,5]) {
       line([u,0,u,h],ink,era<2?1.8:2.5)

@@ -45,10 +45,17 @@ function liftBlock(o,x,y) {
   return {x:x+.5,y:y+.5+(rail?railOffset(o):0),w:rail&&o.rot?.07:.5,d:rail&&!o.rot?.07:.5}
 }
 
+// The trestles stand outside the truck body and beyond the forklift's reverse turn.
+const gantryPosts=[-.25,2.05],gantryFoot=.96,gantrySpread=.22,gantryBeam=.7
+function gantrySupports(o) {
+  return gantryPosts.map(x=>({x:o.x+x,y:o.y+gantryFoot,w:.06,d:gantrySpread+.06}))
+}
+
 // Keep the two handovers and the current vehicle clear. Allow layout changes
 // between them, including building a new barrier while the driver is en route.
 function blocksLift(s,o,x,y,includeVehicle=true) {
-  if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)||o.type==='crane'&&craneDock(s,o)) return false
+  if(y<8||x<3||o.raised||['hall','path','road','dock','gate'].includes(o.type)) return false
+  if(o.type==='crane'&&craneDock(s,o)) return includeVehicle&&gantrySupports(o).some(b=>liftOverlap(liftPosition(s),b,.025))
   const b=liftBlock(o,x,y)
   const stop=x=>liftOverlap({x,y:liftLane,angle:0,loaded:true},b,.025)
   return roadOverlap(palletStand,b)||stop(liftHome)||stop(liftBay)||stop(liftRamp(s))||
@@ -62,6 +69,7 @@ function liftYard(s) {
 
   // The fork tips reach into the rear of the dispatch truck, never through it.
   const blocks=[palletStand,{x:2.6,y:11.5,w:1,d:2}]
+  for(const o of s.objects) if(o.type==='crane'&&craneDock(s,o)) blocks.push(...gantrySupports(o))
   for(let x=3;x<16;x++) for(let y=7;y<=14;y++) {
     if(m.costs[cell(x,y)]) continue
     const o=s.objects.find(o=>!o.raised&&!['hall','path','road'].includes(o.type)&&onMap(o,x,y))

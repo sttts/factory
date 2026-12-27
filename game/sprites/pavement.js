@@ -110,7 +110,7 @@ function streetLampSites() {
   return rows.flatMap((row,axis)=>row.map(a=>{
     const curb=footways[axis].fixed+.2
     const [u,v]=axis?iso(curb,a):iso(a,curb)
-    return {u,v,depth:a+curb,side:axis?1:-1}
+    return {u,v,depth:a+curb,side:axis?1:-1,section:Math.floor(a)}
   }))
 }
 const streetLamps=streetLampSites()
@@ -154,8 +154,10 @@ function streetBeam(modern) {
 function drawStreetLamps(s,enqueue,night) {
   const modern=shopEra(s)===3,pools=night&&!reducedDetail()
   const radius=pools?133:night?98:54,below=pools?84:night?18:8
-  for(const {u,v,depth,side} of streetLamps) {
+  const openings=yardEntrances(s)
+  for(const {u,v,depth,side,section} of streetLamps) {
     if(!projectedInView(u,v,radius,night?175:142,below)) continue
+    if((side===1?openings.east:openings.south).has(section)) continue
 
     // Place the pool under passing cars, then sort the mast by its foot on the kerb.
     if(pools) local(u+side*35,v+35*dy/dx,()=>{

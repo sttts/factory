@@ -197,9 +197,7 @@ function editRemodel(plan,edit) {
       add(o)
 
       // Include the route to the street, reusing existing pavement.
-      if(o.type==='dock') for(let y=o.y+1;y<15;y++) {
-        if(!d.objects.some(r=>r.type==='road'&&r.x===o.x&&r.y===y)) add(footprint('road',o.x,y,1))
-      }
+      if(o.type==='dock') for(const road of dockRoads(d,o)) add(road)
     }
   } else return 'Nicht verfügbar'
   if(count(d,'well')!==count(old,'well')) d.water={...d.water,well:!!count(d,'well')}
@@ -350,7 +348,10 @@ function reviewRemodel(plan) {
     const original=s.objects[o.lot]
     if(o.type==='fan'&&!intakeSource(d,o)&&(!original||intakeSource(s,original))) return fail('Keine Maschine in Reichweite.',o)
     if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
-    if(o.type==='dock'&&!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
+    if(o.type==='dock') {
+      if(!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
+      if(dockRoads(d,o).length&&(!original||!dockRoads(s,original).length)) return fail('Kein Anschluss',o)
+    }
     if(o.type==='crane'&&original&&craneDock(s,original)&&!craneDock(d,o)) return fail('Erst den Portalkran versetzen oder verkaufen.',o)
   }
   if(d.ventTargets) {
