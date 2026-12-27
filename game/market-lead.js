@@ -122,16 +122,15 @@ function marketHistory(books,race) {
   for(const [i,m] of books.entries()) {
     const base=m.month*MONTH
     const row=race.races[i]
-    let untracked=row.qty
-    for(const load of m.loads||[]) {
-      if(load.product!==id) continue
-      untracked-=load.qty
+
+    // A legacy opening balance predates every timed trip and interruption added after import.
+    const loads=m.loads?.filter(load=>load.product===id)||[]
+    const untracked=row.qty-loads.reduce((n,load)=>n+load.qty,0)
+    if(untracked) trips.push({from:base,qty:untracked,monthly:true})
+    for(const load of loads) {
       const time=base+Math.min(MONTH-1e-7,load.day)
       trips.push({from:time,to:time,lot:load.lot,qty:load.qty,total:load.total})
     }
-
-    // Older books and neighbouring firms only have monthly statements.
-    if(untracked) trips.push({from:base,qty:untracked,monthly:true})
     if(row.units) rival.push({from:base,qty:row.units,monthly:true})
     else if(race.site&&m.paused?.some(n=>m.sources?.[id]?.[n]===0&&(m.owners?.[n]??n)===race.site))
       stop('rival',base,base+MONTH,competing)

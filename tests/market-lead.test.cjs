@@ -266,3 +266,19 @@ test('a later trip of the first lot stays behind the gap, even with an interleav
     ;[history.own.map(l=>l.qty).join(),history.events[0].at]
   `,['48,24,48',72])
 })
+
+test('old month-to-date sales precede every new trip and order gap recorded after import',()=>{
+  check(`
+    let s=startShift()
+    s.volumes[0].main[0]=30
+    s.time=15
+    s=deserialize(serialize(s))
+    s.time=16
+    recordMarketStop(s,0,'order',1)
+    s.time=20
+    recordSales(s,0,20)
+    s=deserialize(serialize(s))
+    const history=marketHistory(s.volumes,marketComparison(s,0,s.volumes))
+    ;[history.own.map(l=>l.qty).join(),history.own[0].monthly,history.events[0].at]
+  `,['30,20',true,30])
+})
