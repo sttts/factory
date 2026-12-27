@@ -1064,7 +1064,9 @@ The newspaper announces the changes. The environmental window shows consumption,
 
 ### 75 years in 15 hours
 
-At normal speed a month lasts **one minute** and a year **twelve minutes**. At double speed a month takes 30 seconds, at quadruple speed 15 seconds. From 1950 to 2025 that adds up to 15, 7½ or 3¾ hours depending on speed. You can carry on at the same plant afterward. A manual pause always stops the clock. Holding Play sets each company's clock to run only with focus, while its tab stays visible or even in a hidden tab. The last option is subject to browser throttling. The focused tab takes over from the previous owner of the same save.
+At normal speed a month lasts **one minute** and a year **twelve minutes**. At double speed a month takes 30 seconds, at quadruple speed 15 seconds. From 1950 to 2025 that adds up to 15, 7½ or 3¾ hours depending on speed. You can carry on at the same plant afterward. Play pauses the clock or resumes at the selected tempo. Hold Play or use its arrow to choose a tempo and set whether the shift runs only with focus, while its tab stays visible or even in a hidden tab. The last option is subject to browser throttling. The focused tab takes over from the previous owner of the same save.
+
+The speaker beside Play mutes the game or restores the previous volume. Its arrow opens the master volume slider. Dragging from the speaker or its arrow opens the slider and adjusts it in one motion. The sound setting applies to every company in the browser.
 
 The calendar sets market prices, paydays, interest, research and production volumes. Movement and animation use elapsed game time in seconds. At 1× a calendar day takes two seconds. Erna walks about four tiles in that time. At 2× and 4× the activity on the factory grounds speeds up too. Pausing stops both clocks.
 

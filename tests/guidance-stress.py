@@ -93,7 +93,9 @@ def check_reading_time(page, touch):
         page.wait_for_function("!officeCard.matches(':hover,:focus-within')")
     assert js('!callOptions.hidden')
     assert js('readFor(1,30)') == 50
-    press(page.locator('header [data-speed="0"]'), touch=touch)
+    tempo = page.locator('#playMenuButton')
+    press(tempo, touch=touch)
+    press(tempo, touch=touch)
     page.wait_for_function("callOptions.hidden && !officeCard.matches(':hover,:focus-within')")
     assert js('readFor(4,11)===0 && officeCard.hidden && state.briefings.current.phase==="return"')
     js("delete performance.now")

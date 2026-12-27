@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop
+from founding import found_workshop, playback
 
 
 root = Path(__file__).resolve().parents[1]
@@ -103,9 +103,9 @@ def play(engine):
         assert owner.evaluate('serialize(state)') == mid
 
         # Let the real clock complete the job once and preserve that result across another reload.
-        owner.locator('[data-speed="4"]').click()
+        playback(owner, 4)
         owner.wait_for_function('state.firstRetrofit && !state.fittingKeys')
-        owner.locator('[data-speed="0"]').click()
+        playback(owner, 0)
         owner, idle = checkpoint(owner, idle, 'after')
         assert owner.evaluate("""part=>{
             const [a,b]=state.presses,rows=state.ledger.filter(r=>r.reason===part)

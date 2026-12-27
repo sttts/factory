@@ -6,7 +6,7 @@ from time import perf_counter
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_workshop, select_language
+from founding import found_workshop, playback, select_language
 
 
 game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
@@ -108,9 +108,9 @@ def site(page):
 
     # Pausing and resuming remains available without closing the chooser.
     page.locator(views).click()
-    page.locator('[data-speed="1"]').click()
+    playback(page, 1)
     page.wait_for_function('value=>state.time>value', arg=original[2])
-    page.locator('[data-speed="0"]').click()
+    playback(page, 0)
     assert js("!speed && !layerMenu.hidden && overlay==='exhaust'")
     page.locator('[data-layer-close]').click()
 

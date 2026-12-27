@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, press
+from founding import found_company, playback, press
 
 
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
@@ -41,7 +41,7 @@ def check(page, width, engine, touch):
     picture()
 
     # A paused order remains operable. Two nested dialogs block it without losing its expanded section.
-    choose('[data-speed="0"]')
+    playback(page, 0, touch=touch)
     choose('#counter')
     history = '#win-order [data-fold=order-history]'
     picture('world', 'payments')
@@ -94,7 +94,7 @@ def check(page, width, engine, touch):
     choose('[data-layer-close]')
     picture('world', 'payments')
 
-    choose('[data-speed="2"]')
+    playback(page, 2, touch=touch)
     page.wait_for_function('clockRunning() && state.time>0')
     picture()
 

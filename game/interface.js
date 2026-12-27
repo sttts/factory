@@ -1099,18 +1099,16 @@ function setSpeed(n) {
   speed=state.lost?0:n
   pausePress(!speed)
   syncApplicationPause()
-  for(const el of document.querySelectorAll('[data-speed]')) el.classList.toggle('active',+el.dataset.speed===speed)
+  labelPlayback()
 }
 document.addEventListener('click',e=>{
   $('.goal-route')?.remove()
   sceneDirty=true
   const btn=e.target.closest('button')
   if (!btn) return
-  if (btn.id==='audio') return toggleSound()
   buttonSound()
   if(btn.matches(deskButton)) return btn===deskTrigger?closeDeskMenu():showDeskMenu(btn,e.detail===0)
   if(btn.dataset.destination) return openDeskItem(btn.dataset.destination,e.detail===0)
-  if (btn.dataset.speed) setSpeed(+btn.dataset.speed)
   if (btn.dataset.panel==='help'&&(building||floorPlan)) return updateHints(state,true)
   if (btn.dataset.panel) openPanel(btn.dataset.panel,btn.dataset.view)
   if (btn.dataset.action) {
@@ -1398,7 +1396,7 @@ window.addEventListener('keydown',e=>{
   if(registry.open||firstDesk.open||games.open||releaseDialog.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
 
   // Arrow keys, Space and Escape belong to the native picker while it has focus.
-  if(e.target.matches('select.desk-lines')) return
+  if(e.target.matches('select.desk-lines,#soundVolume')||e.target.closest('#playMenu')) return
   const hiring=$('#win-hire')
   if(hiring?.jobDraft&&e.key==='Escape') {
     e.preventDefault()
@@ -1454,7 +1452,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
@@ -1473,7 +1471,7 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!e.repeat) escapePlanner()
     return
   }
-  if(e.code==='Space') {e.preventDefault(); if (!e.repeat) setSpeed(speed?0:1)}
+  if(e.code==='Space') {e.preventDefault(); if (!e.repeat) togglePlayback()}
   if(e.key==='Escape'&&!e.repeat) {
     if(!officeCard.hidden&&(!panels.lastElementChild||officeCard.contains(e.target))) officeCard.querySelector('[data-call=close]').click()
     else if(panels.lastElementChild) act(panels.lastElementChild,panels.lastElementChild.fileView?'fileBack':'close')

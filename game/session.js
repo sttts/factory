@@ -26,7 +26,7 @@ function snapshot() {
 
   // A replaced company must never inherit an issue missing from its own archive.
   const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null
-  return serialize(state,{speed,playMode,u,v,zoom,worksId:worksId||undefined,overlay:tool?.layer??overlay,unreadExtra:bookmark,
+  return serialize(state,{speed,playMode,playRate:!speed&&playRate>1?playRate:undefined,u,v,zoom,worksId:worksId||undefined,overlay:tool?.layer??overlay,unreadExtra:bookmark,
     press:savedPress(state),nextPaperMonth,nextPaperTime:paperDeadline()})
 }
 
@@ -83,6 +83,7 @@ function enterGame(next,session,tempo) {
   closeDecision()
   panels.replaceChildren()
   setPlayMode(view.playMode??'focus')
+  playRate=view.speed||view.playRate||1
   setSpeed(state.lost?0:tempo)
 }
 

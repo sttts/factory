@@ -388,6 +388,7 @@ function decodeSave(text) {
   if(session!==undefined) {
     if(!session||![0,1,2,4].includes(session.speed)||!validLayer(session.overlay)||
        session.playMode!==undefined&&!playModes.includes(session.playMode)||
+       session.playRate!==undefined&&![1,2,4].includes(session.playRate)||
        ![session.u,session.v,session.zoom].every(Number.isFinite)||session.zoom<.32||session.zoom>3.2||
        Math.max(Math.abs(session.u),Math.abs(session.v))>10000) fail()
 

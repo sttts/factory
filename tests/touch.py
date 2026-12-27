@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-from founding import acknowledge_party, department, found_company, prepare_shared_lines, select_language
+from founding import acknowledge_party, department, found_company, playback, prepare_shared_lines, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -148,7 +148,7 @@ def check(engine):
         def tap(selector):
             page.locator(selector).tap()
 
-        tap('[data-speed="0"]')
+        playback(page, 0, touch=True)
         js('state=startShift();for(let i=0;i<600;i++)tick(state);render(state);updateUI(true)')
         page.wait_for_function('!sceneDirty')
         assert js('speed===0 && camera.scale>.46 && world.width*world.height<=1650000')
@@ -186,14 +186,29 @@ def check(engine):
             page.locator('#playMenu').wait_for()
             touch('touchEnd', [])
             assert js("!playMenu.hidden && !helpBubble.isConnected && !speed")
-            tap('[data-play="visible"]')
+            page.locator('#playModeSelect').select_option('visible')
             assert js("playMenu.hidden && playMode==='visible' && !speed")
             tap('#playButton')
             assert js("speed===1 && playMenu.hidden")
 
+            # Drag straight off the sound key, then continue on the revealed slider without lifting.
+            sound = page.locator('#soundButton').bounding_box()
+            x, y = sound['x'] + sound['width']/2, sound['y'] + sound['height']/2
+            touch('touchStart', [(x, y)])
+            touch('touchMove', [(x, y + 9)])
+            page.locator('#volumeMenu').wait_for()
+            track = page.locator('#soundVolume').bounding_box()
+            touch('touchMove', [(track['x'] + track['width']*.48, track['y'] + track['height']/2)])
+            touch('touchEnd', [])
+            assert js("!volumeMenu.hidden && audible && soundVolume===48 && speed===1")
+            tap('#volumeButton')
+            assert js("volumeMenu.hidden && soundVolume===48")
+            tap('#soundButton')
+            assert js("!audible && soundVolume===48")
+
             # Park a real call behind the planner even on fast browsers. Rotation help must still appear.
             page.wait_for_function("state.guidance?.call && !officeCard.hidden")
-            tap('[data-speed="0"]')
+            playback(page, 0, touch=True)
             page.wait_for_function('!sceneDirty')
 
             # A finger can move the menu to the bottom edge without panning the map.
@@ -484,9 +499,9 @@ def check(engine):
                     }"""), (engine.name, w, code, 'wide date')
             department(page, 'crew', touch=True)
             tap('#win-crew [data-action=close]')
-            tap('[data-speed="2"]')
+            playback(page, 2, touch=True)
             assert js('speed===2')
-            tap('[data-speed="0"]')
+            playback(page, 0, touch=True)
         # A cancelled drag cannot move a lot or open a ticket. Test with identical spot orders.
         if engine.name == 'chromium':
             resize(390, 844)

@@ -3,10 +3,13 @@
 // One mixer per tab, one preference for all companies in this browser.
 const SoundContext=window.AudioContext||window.webkitAudioContext
 const soundKey=slotKey('sound',null)
+const volumeKey=slotKey('soundVolume',null)
 let audio=null
 let audible=false
+let soundVolume=100
 let soundReady
 let master
+let masterVolume
 let distanceFilter
 let soundScene=null
 const soundBuffers=new Map()
@@ -127,7 +130,9 @@ async function loadSounds() {
   master.ratio.value=5
   master.attack.value=.005
   master.release.value=.19
-  master.connect(audio.destination)
+  masterVolume=audio.createGain()
+  masterVolume.gain.value=soundVolume/100
+  master.connect(masterVolume).connect(audio.destination)
 
   // Only sounds in the landscape lose treble at district scale. The till stays at the player's desk.
   distanceFilter=audio.createBiquadFilter()
@@ -151,39 +156,53 @@ async function loadSounds() {
   soundBuffers.set('stamp',deskStamp())
 }
 
-function resumeSound() {
+function resumeSound(explicit=false) {
   if(!audible||document.hidden) return
   if(!audio) {
     // If the browser blocks creation at startup, retry on the next input.
     try { audio=new SoundContext() } catch { return }
     soundReady=loadSounds()
   }
-  if(audio.state!=='running') audio.resume()
+  if(explicit===true||audio.state!=='running') audio.resume()
 }
 
 function setSound(enabled) {
+  const waking=enabled&&!audible
   audible=enabled
-  if(audible) resumeSound()
+  if(audible) resumeSound(waking)
   else if(audio) {
     stopSounds()
     audio.suspend()
   }
+  if(masterVolume) masterVolume.gain.setTargetAtTime(soundVolume/100,audio.currentTime,.015)
   labelSound()
+}
+
+function rememberSound() {
+  try {
+    localStorage.setItem(volumeKey,soundVolume)
+    localStorage.setItem(soundKey,audible?'on':'off')
+  } catch { /* Keep the choice for this tab. */ }
 }
 
 function toggleSound() {
   if(!SoundContext) return announce(state,'Dieser Browser unterstützt keine Tonausgabe.')
   setSound(!audible)
-  try { localStorage.setItem(soundKey,audible?'on':'off') } catch { /* Keep the choice for this tab. */ }
+  rememberSound()
   if(audible) soundReady?.then(buttonSound)
 }
 
 function installSound() {
+  installSoundControls()
   if(!SoundContext) return
-  const restore=()=>setSound(readSlot('sound',null)==='on')
+  const restore=()=>{
+    const level=Number(readSlot('soundVolume',null))
+    soundVolume=Number.isInteger(level)&&level>=1&&level<=100?level:100
+    setSound(readSlot('sound',null)==='on')
+  }
   restore()
   window.addEventListener('storage',event=>{
-    if(event.key===soundKey||event.key===null) restore()
+    if(event.key===soundKey||event.key===volumeKey||event.key===null) restore()
   })
 
   // A browser may keep a restored mixer suspended until the next tap, click or key press.
@@ -193,12 +212,6 @@ function installSound() {
 
 function soundActive() {
   return audible&&focused&&!document.hidden&&audio?.state==='running'
-}
-
-function labelSound() {
-  const button=document.querySelector('#audio')
-  button.querySelector('span').textContent=tr(audible?'Ton an':'Ton aus')
-  button.setAttribute('aria-pressed',String(audible))
 }
 
 // Some decoders retain MP3 padding. Crossfade just inside the recorded interval once per loop.

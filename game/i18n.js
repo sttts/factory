@@ -151,8 +151,9 @@ function updateLanguage() {
   if(games.open) labelGames()
 
   // Rebuild visible labels in place without pausing, reloading or touching any save slot.
-  const labels='header,#playMenu,#tools,.zoom,#buildActions,#world,footer [data-panel=help],#supplierMenu .title,[data-material-page],#suppliers strong'
+  const labels='header,#playMenu,#volumeMenu,#tools,.zoom,#buildActions,#world,footer [data-panel=help],#supplierMenu .title,[data-material-page],#suppliers strong'
   for(const element of document.querySelectorAll(labels)) translateTree(element,true)
+  labelPlayMode()
   labelSound()
   panels.layoutKey=null
   dismissButtonHelp()

@@ -77,6 +77,14 @@ def toggle_audio(page):
     page.locator('#leaveGames').click()
 
 
+def playback(page, rate, *, touch=None):
+    if rate:
+        press(page.locator('#playMenuButton'), touch=touch)
+        press(page.locator(f'#playMenu [data-speed="{rate}"]'), touch=touch)
+    elif page.locator('#playButton').get_attribute('aria-pressed') == 'true':
+        press(page.locator('#playButton'), touch=touch)
+
+
 def department_menu(page, name, *, touch=False):
     button = page.locator(f'#desk-{name}')
     (button.tap if touch else button.click)()
