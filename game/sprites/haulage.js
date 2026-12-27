@@ -3,9 +3,9 @@
 // Local drawing dimensions use the road's 48 pixels per tile, before projection.
 const tricycleBody={length:126,span:46,axles:[-37,52],radius:10,cab:7,roof:71,deck:24,scale:1}
 const dispatchBodies=[
-  {length:153,span:53,axles:[-48,55],radius:12,cab:22,roof:70,deck:31,scale:.98},
-  {length:168,span:58,axles:[-53,59],radius:14,cab:25,roof:84,deck:33,scale:1.1},
-  {length:182,span:64,axles:[-64,-29,64],radius:15,cab:27,roof:94,deck:36,scale:1.18}
+  {length:153,span:53,axles:[-48,55],radius:12,cab:22,roof:70,deck:31,scale:.87},
+  {length:168,span:58,axles:[-53,59],radius:14,cab:25,roof:84,deck:33,scale:.92},
+  {length:182,span:64,axles:[-64,-29,64],radius:15,cab:27,roof:94,deck:36,scale:.96}
 ]
 
 // Both the crane and the illustration use the same height above the road.

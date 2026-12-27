@@ -8,7 +8,7 @@ function motorPicture(s,key,model) {
       ctx.scale(.9,.9)
       const parked={...s,lift:{progress:0,load:0,motor:model},sideDispatch:null,posts:[]}
       forklift(parked,{x:0,y:0,d:0,angle:Math.PI,reach:.28})
-    } else if(key==='truck') freightTruck(0,0,234,model.year,{n:0},model)
+    } else if(key==='truck') freightTruck(0,0,280,model.year,{n:0},model)
     else {
       const t={from:1,to:0,type:1,motor:model,returning:true,offset:0}
       const pose={vx:1,vy:0}

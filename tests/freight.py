@@ -194,11 +194,36 @@ def check_motor_art(page):
             }
         }
 
-        // Test actual trips as well as the original atlas above. Check alignment on the two straight roads and both bends.
+        // Compare parked lorries against their actual click target and the space reserved in traffic.
+        state=startShift(state.identity)
+        const dock=shippingPosition(state),[u,v]=iso(dock.x,dock.y),body=shipmentBody(dock)
+        Object.assign(camera,{u,v,zoom:1.5})
+        render(state)
+        const target=hits.find(h=>h.id==='order'&&h.manifest)
+        if(!target) throw Error('Missing shipping truck')
         const original=ctx,canvas=document.createElement('canvas')
         canvas.width=canvas.height=600
         setup(canvas.getContext('2d',{willReadFrequently:true}))
         try {
+            for(const size of [2,1,0]) for(const year of [1950,1990,2030]) {
+                const model={size,year},frame=haulageFrame(model,{vx:1},true)
+                const detail=[size,year].join(' ')
+                if(frame.length*frame.scale>2*body.d*unit||frame.span*frame.scale>2*body.w*unit)
+                    throw Error('Truck larger than its traffic reservation '+detail)
+                ctx.resetTransform()
+                ctx.clearRect(0,0,600,600)
+                ctx.translate(300,300)
+                const n=motorLoad('truck',model)
+                freightTruck(0,0,290,year,{n,id:0,total:n},model)
+                const rgba=ctx.getImageData(0,0,600,600).data
+                for(let i=3;i<rgba.length;i+=4) if(rgba[i]>150) {
+                    const j=(i-3)/4,x=u+j%600-300,y=v+Math.floor(j/600)-300
+                    if(x<target.u||x>target.u+target.w||y<target.v||y>target.v+target.h)
+                        throw Error('Shipping truck outside click target '+detail)
+                }
+            }
+
+            // Check both straight roads and both bends of real inter-plant trips.
             for(const zoom of [.65,1.8]) for(const size of [0,1,2]) {
                 const motor={year:2000,size}
                 for(const [leg,offset] of [[0,.3],[1,6],[1,.25],[1,-.8],[2,.3]]) {
