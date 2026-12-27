@@ -199,6 +199,7 @@ def check_motors(page, touch=False):
         offer = page.locator(host + ' .motor-offer')
         expect(offer).to_contain_text('Im Einsatz 1950')
         expect(offer).to_contain_text('Modell 1990')
+        assert page.locator(host + ' [data-action^="motor"]').evaluate_all("bs=>bs.every(b=>buttonHelp(b))")
         if kind == 'fleet':
             expect(offer).to_contain_text('4 → 3 Fahrten')
         click(f'{host} [data-action="motorSize:{kind}/{size}"]')
@@ -218,7 +219,20 @@ def check_motors(page, touch=False):
         click('#win-fleet [data-action="vehicle:1"]')
     if page.evaluate('fromSite===0'):
         click('#win-fleet [data-action="from:1"]')
+    # The current truck holds 24. A fixed cap of 24 and following the vehicle must remain distinct.
+    click('#win-fleet [data-fold=service] summary')
+    auto = page.locator('#win-fleet [data-action="loadLimit:auto"]')
+    expect(auto).to_be_disabled()
+    expect(auto).to_contain_text('Fahrzeuglimit · 24')
+    click('#win-fleet [data-action="loadLimit:24"]')
+    click('#win-fleet [data-action="motorOpen:fleet"]')
+    offer = page.locator('#win-fleet .motor-offer')
+    expect(offer).to_contain_text('4 → 4 Fahrten')
+    expect(offer).to_contain_text('Ladegrenze · 24')
+    click('#win-fleet [data-action="motorOpen:fleet"]')
+    click('#win-fleet [data-action="loadLimit:auto"]')
     upgrade('fleet', 1)
+    expect(auto).to_contain_text('Fahrzeuglimit · 36')
     click('#win-fleet [data-action=drive]')
     assert page.evaluate('state.network.trips[0].qty') == 36
     click('#win-fleet [data-action="panel:shipping"]')
@@ -226,14 +240,16 @@ def check_motors(page, touch=False):
     upgrade('truck', 1)
     for post in (6, 7):
         click(f'#win-shipping [data-action^="motorPerson:{post}/"]')
-        page.wait_for_function('p=>following?.workerSerial===employee(state,p).serial', arg=post, timeout=5000)
         expect(page.locator('#win-shipping .station-person')).to_contain_text(page.evaluate('p=>employee(state,p).name', post))
-        assert page.evaluate("""p=>{
-            const w=employee(state,p),[x,y]=iso(...staffPoint(state,w))
-            const room=locationRoom(following.win)
+
+        # Wait for the camera transform to reach the next painted frame as well as the selected portrait.
+        page.wait_for_function("""p=>{
+            const w=employee(state,p)
+            if(following?.workerSerial!==w.serial) return false
+            const [x,y]=iso(...staffPoint(state,w)),room=locationRoom(following.win)
             const px=camera.x+x*camera.scale,py=camera.y+y*camera.scale
-            return following.workerSerial===w.serial&&px>room.left&&px<room.right&&py>room.top&&py<room.bottom
-        }""", post)
+            return px>room.left&&px<room.right&&py>room.top&&py<room.bottom
+        }""", arg=post, timeout=5000)
     assert page.evaluate("""()=>{
         const s=deserialize(serialize(state))
         const t=s.network.trips[0]

@@ -533,6 +533,7 @@ Bevor Sie den zweiten Auftrag unterschreiben, rechne ich das Material durch. Uns
 
 registerLocale(`
 Versand-Lkw|Delivery truck|Camion d’expédition|Camion spedizioni|Camión de reparto|出荷トラック|发货卡车
+Fahrzeuglimit|Vehicle capacity|Capacité du véhicule|Capacità del veicolo|Capacidad del vehículo|車両の積載量|车辆载量
 Werks-Lkw|Inter-plant truck|Camion intersites|Camion tra impianti|Camión entre plantas|工場間トラック|厂际卡车
 Im Einsatz {0}|In use {0}|En service {0}|In uso {0}|En uso {0}|使用中 {0}|在用 {0}
 Modell {0}|Model {0}|Modèle {0}|Modello {0}|Modelo {0}|新モデル {0}|车型 {0}

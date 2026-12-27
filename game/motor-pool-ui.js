@@ -21,7 +21,8 @@ function motorEffect(s,key,q,draft) {
     const a=fleetEstimate(s,draft,q.old),b=fleetEstimate(s,draft,q.next)
     const name=products[draft.material].material
     if(!a.units) return paragraph(depotSpace(s,draft.to)?'Keine freie Ware':'Ziellager voll')
-    return row(a.units+' × '+name,a.trips+' → '+b.trips+' Fahrten')+
+    return (draft.limit<motorLoad(key,q.next)?paragraph('Ladegrenze · '+draft.limit):'')+
+      row(a.units+' × '+name,a.trips+' → '+b.trips+' Fahrten')+
       paragraph(b.fee<a.fee?'Ersparnis · '+mark(a.fee-b.fee):'Gleiche Fahrtkosten bei dieser Ladung.')
   }
   const a=shippingCapacity(s,key,q.old),b=shippingCapacity(s,key,q.next)

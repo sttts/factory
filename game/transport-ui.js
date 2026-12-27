@@ -177,8 +177,12 @@ function fleetPanel(s,win={}) {
   const vehicle=vehicles.map((v,i)=>button(v.name+' · max. '+routeCapacity(s,{type:i}),'vehicle:'+i,!rules.auto&&i===vehicleIndex))
   const active=route&&{...route,...scheduleSettings(route)}
   const changed=active&&Object.keys(draft).some(k=>draft[k]!==active[k])
+
+  // A fixed limit equal to today's full load must stay distinguishable after a truck replacement.
+  const max=routeCapacity(s,{type:1})
+  const limits=serviceLimits.filter(n=>n<=max).map(n=>button(n,'loadLimit:'+n,n===rules.limit))
   const schedule=group(...serviceIntervals.map(n=>button(serviceLabel({interval:n}),'interval:'+n,n===rules.interval)))+
-    (vehicleIndex?'<b>Ladegrenze</b>'+choices(serviceLimits.filter(n=>n<=routeCapacity(s,{type:1})),rules.limit??routeCapacity(s,{type:1}),'loadLimit'):'')+
+    (vehicleIndex?'<b>Ladegrenze</b>'+group(button('Fahrzeuglimit · '+max,'loadLimit:auto',rules.limit===undefined),...limits):'')+
     '<b>Mindestbestand · Abfahrt</b>'+choices(serviceReserves,rules.reserve,'keepStock')+
     group(button('Normal','freightPriority:0',!rules.priority),button('Vorrang','freightPriority:1',rules.priority))
   const action=route?'Linie beenden':issue?'Linie einrichten':'Jetzt starten · '+serviceLabel(draft)
@@ -236,7 +240,7 @@ function fleetAction(s,command,arg,win) {
       break
     case 'interval': win.schedule.interval=i;break
     case 'keepStock': win.schedule.reserve=i;break
-    case 'loadLimit': win.schedule.limit=i;break
+    case 'loadLimit': win.schedule.limit=arg==='auto'?undefined:i;break
     case 'freightPriority': win.schedule.priority=!!i;break
     case 'drive':
       if(!sendShipment(s,{...win.schedule,...freightTerms()})) {

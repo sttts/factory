@@ -183,7 +183,7 @@ For orders with a deadline, the bar on the bottom strip counts down the time lef
 
 The first delivery truck carries **48 units** of boxed goods. The main line and extra lines can share a trip. It leaves automatically when full **or** as soon as the load completes any order. The Christmas pickup is the early exception.
 
-Open **Transport → Shipping** to compare forklifts and delivery trucks. Select a portrait to locate the dispatcher or forklift operator. For a truck between your own plants, go to **Transport**, choose the truck or automatic selection and expand **Inter-plant truck**. The comparison shows the current decade’s model, capacity, driving time and price after trade-in. The factory keeps its equipment until you buy a replacement. Vehicles already on the road finish their run first.
+Open **Transport → Shipping** to compare forklifts and delivery trucks. Select a portrait to locate the dispatcher or forklift operator. For a truck between your own plants, go to **Transport**, choose the truck or automatic selection and expand **Inter-plant truck**. The comparison shows the current decade’s model, capacity, driving time and price after trade-in. The factory keeps its equipment until you buy a replacement. Vehicles already on the road finish their run first. In the schedule, **Vehicle capacity** follows each upgrade. Choose a number to keep that load limit even after replacing the truck.
 
 Watch the nine spaces under the tarpaulin fill with crates. Hover over the truck for exact quantities. **On board** counts this trip. **Order** includes earlier trips. Click the truck to open the **Order book**. On a phone, tap the truck to see the load at the top of that window. Expand an order for **Already shipped** and **On this truck**.
 
