@@ -205,16 +205,29 @@ def check_motor_art(page):
         canvas.width=canvas.height=600
         setup(canvas.getContext('2d',{willReadFrequently:true}))
         try {
+            let matrix
+            const paint=ctx.drawImage.bind(ctx)
+            ctx.drawImage=(img,...args)=>{
+                if(!matrix) matrix=ctx.getTransform()
+                paint(img,...args)
+            }
             for(const size of [2,1,0]) for(const year of [1950,1990,2030]) {
-                const model={size,year},frame=haulageFrame(model,{vx:1},true)
-                const detail=[size,year].join(' ')
-                if(frame.length*frame.scale>2*body.d*unit||frame.span*frame.scale>2*body.w*unit)
-                    throw Error('Truck larger than its traffic reservation '+detail)
+                const model={size,year},detail=[size,year].join(' ')
+                matrix=null
                 ctx.resetTransform()
                 ctx.clearRect(0,0,600,600)
                 ctx.translate(300,300)
                 const n=motorLoad('truck',model)
                 freightTruck(0,0,290,year,{n,id:0,total:n},model)
+                // Front and rear bumper centres in the painted views, measured on the road axis.
+                const [tail,nose]=(year<1990?[[122,530],[168,600],[540,906]]:[[109,340],[587,909],[547,891]])[size]
+                const longitudinal=x=>Math.abs(matrix.transformPoint({x,y:0}).x-300)/dx
+                const [left,near,right,far]=shippingDeck(model).deck
+                const rear=matrix.transformPoint({x:(left+right)/2,y:(near+far)/2})
+                if(Math.abs(rear.y-300+(rear.x-300)*dy/dx+truckDeckHeight(model)*unit)>.001)
+                    throw Error('Crane hook misses truck bed '+detail)
+                if(Math.max(longitudinal(nose),longitudinal(tail))>body.d||Math.abs(matrix.a)*(right-left)>2*body.w*dx)
+                    throw Error('Truck larger than its traffic reservation '+detail)
                 const rgba=ctx.getImageData(0,0,600,600).data
                 for(let i=3;i<rgba.length;i+=4) if(rgba[i]>150) {
                     const j=(i-3)/4,x=u+j%600-300,y=v+Math.floor(j/600)-300
@@ -235,19 +248,24 @@ def check_motor_art(page):
                         t.qty=tripLimit(t)*fraction
                         const pose=tripPose(t),frame=freightFrame(t,pose),[x,y]=iso(pose.x,pose.y)
                         const detail=JSON.stringify({leg,offset,size,zoom,returning})
-                        if(frame.model) {
-                            const next={...t}
-                            drive(state,next,.05)
-                            const dest=tripPose(next),[a,b]=iso(dest.x,dest.y)
-                            const du=pose.vy?-frame.u:frame.u
-                            if(Math.abs((a-x)*frame.v-(b-y)*du)>.001||du*(a-x)+frame.v*(b-y)<=0)
-                                throw Error('Wheelbase crossed road '+detail)
-                        }
+                        matrix=null
                         ctx.resetTransform()
                         ctx.clearRect(0,0,600,600)
                         ctx.setTransform(zoom,0,0,zoom,300-zoom*x,370-zoom*y)
                         hits.length=0
                         freightCar(state,t,pose)
+                        const next={...t}
+                        drive(state,next,.05)
+                        const dest=tripPose(next),[a,b]=iso(dest.x,dest.y)
+                        if(pose.turn) {
+                            if(pose.turn>0?Math.abs(b-y)>.001||a>=x:Math.abs(a-x)>.001||b>=y)
+                                throw Error('Turn crossed road '+detail)
+                        } else {
+                            const [left,right]=frame.axles.map(([x,y])=>matrix.transformPoint({x,y}))
+                            const slope=(right.y-left.y)/(right.x-left.x)
+                            if(Math.abs(Math.abs(slope)-dy/dx)>.00001||Math.abs((a-x)*slope-(b-y))>.001)
+                                throw Error('Wheelbase crossed road '+detail)
+                        }
                         if(!hits.some(h=>h.trip===t&&x>=h.u&&x<=h.u+h.w&&y-20>=h.v&&y-20<=h.v+h.h))
                             throw Error('Missing truck target '+detail)
                         const rgba=ctx.getImageData(0,0,600,600).data
