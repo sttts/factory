@@ -102,6 +102,10 @@ function labelGames() {
   $('#showImprint').textContent=tr(legalTitle)
   $('#newCompany').textContent=gameId?'+ '+tr('Neue Firma'):tr('Firma gründen')
   $('#showAbout span').textContent=tr('Über das Spiel')
+  $('#downloadGame').hidden=$('#anonymizeGameLabel').hidden=!gameId
+  translateTree($('#downloadGame'),true)
+  translateTree($('#importGame'),true)
+  translateTree($('#anonymizeGameLabel'),true)
   $('#menuPoster').setAttribute('aria-label',tr('Titelbild vergrößern'))
   $('#closePoster').setAttribute('aria-label',tr('Schließen'))
   $('#leaveGames').hidden=!gameId
@@ -247,6 +251,7 @@ boxArt.onkeydown=e=>{
   }
 }
 games.onclose=()=>{
+  importRequest++
   if(!reportMenu.hidden) setReportMenu(false)
   last=performance.now()
 }
@@ -262,6 +267,46 @@ games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTar
   if(gameId) games.close()
   openRegistry(gameId?'restart':'create')
 })
+
+games.querySelector('#downloadGame').onclick=()=>{
+  if(!gameId) return
+  const saved=snapshot(),anonymous=$('#anonymizeGame').checked
+  const contents=anonymous?anonymizeSave(saved):saved
+  const url=URL.createObjectURL(new Blob([contents],{type:'application/json'}))
+  const link=document.createElement('a')
+  link.href=url
+  link.download=anonymous?'factory-anonymized.json':'factory-save.json'
+  games.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+
+const importGameFile=document.getElementById('importGameFile')
+const importGameButton=document.getElementById('importGame')
+let importRequest=0
+importGameButton.onclick=()=>importGameFile.click()
+importGameFile.onchange=async()=>{
+  const file=importGameFile.files[0]
+  importGameFile.value=''
+  if(!file) return
+  const source=state,request=++importRequest
+  const current=()=>games.open&&state===source&&request===importRequest
+  let game
+  try {
+    // UTF-8 needs at most three bytes per UTF-16 code unit. Decode still applies the save's character limit.
+    if(file.size>3*saveTextLimit) throw Error(unreadable)
+    const text=await file.text()
+    if(!current()) return
+    game=decodeSave(text)
+  } catch(error) {
+    if(current()) showGames(saveError(error))
+    return
+  }
+  startFromMenu(importGameButton,()=>{
+    if(current()&&canLeaveGame()) openRegistry('import',game)
+  })
+}
 
 // Retyping the address can create a fresh history entry. Only a departing tab leaves that marker.
 window.addEventListener('pagehide',()=>{
@@ -308,10 +353,28 @@ function enterSlot(id,file) {
   requestGame()
 }
 
+function newGameSlot() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+}
+
+function importCompany(game,identity) {
+  if(!canLeaveGame()) return
+  const id=newGameSlot()
+  game.state.identity=identity
+  game.session={...(game.session??startingView),speed:0}
+  const resume=serialize(game.state,game.session)
+  try {
+    storeResume(id,resume)
+  } catch {
+    return registryError(noStorage)
+  }
+  closeRegistry()
+  enterSlot(id,{game,resume,protectedSlot:null,warning:''})
+}
+
 function foundCompany(identity,product,layout=0) {
   if(!canLeaveGame()) return
-  const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
-
+  const id=newGameSlot()
   // Only a new save slot draws a district. Loading, switching tabs and previewing saves never reroll it.
   const game={state:startShift(identity,product,parseInt(id.slice(0,8),16)),session:{...startingView,speed:1}}
   game.state.settlements.company=id

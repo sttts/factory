@@ -192,14 +192,16 @@ function labelRegistry() {
   picker.value=selector.value
   picker.setAttribute('aria-label',tr('Sprache'))
   $('#registryTitle').textContent=tr('Firmenregister')
-  $('#registryHeading').textContent=tr(registry.founding?'Firmengründung':state.identity?'Namen ändern':'Namen eintragen')
-  $('#registryDate').textContent=tr('Blechstadt · '+dateAt(registry.founding?0:state.month))
+  const company=registry.imported?.state??state
+  $('#registryHeading').textContent=tr(registry.imported?'Spielstand öffnen':registry.founding?'Firmengründung':state.identity?'Namen ändern':'Namen eintragen')
+  $('#registryDate').textContent=tr('Blechstadt · '+dateAt(registry.founding?0:company.month))
   $('#directorLabel').textContent=tr('Dein Name')
   $('#companyLabel').textContent=tr('Firmenname')
   labelIndustries()
-  $('#registryHint').textContent=tr(registry.mode==='restart'?'Die bisherige Firma bleibt unter Spielstände erhalten.':registry.founding||!state.identity?'Beide Namen kannst du später in der Direktion ändern.':
+  $('#registryHint').textContent=tr(registry.imported?'Der Spielstand wird als eigene Firma geöffnet.':
+    registry.mode==='restart'?'Die bisherige Firma bleibt unter Spielstände erhalten.':registry.founding||!state.identity?'Beide Namen kannst du später in der Direktion ändern.':
     'Die bisherigen Zeitungsausgaben behalten die alten Namen.')
-  $('#register').textContent=tr(registry.founding?'Firma gründen':'Speichern')
+  $('#register').textContent=tr(registry.imported?'Öffnen':registry.founding?'Firma gründen':'Speichern')
   $('#registrySecondary').textContent=tr(registry.mode==='legacy'?'Später':'Abbrechen')
   $('#registrySecondary').dataset.intent=registry.mode==='legacy'?'':'decline'
   registryError(registry.message)
@@ -219,11 +221,12 @@ function foundingDirector() {
   }
 }
 
-function openRegistry(mode) {
+function openRegistry(mode,imported=null) {
   if(registry.open) return
 
   // A reload during an edit resumes the intact firm at its previous speed.
   if(mode==='edit'||mode==='restart') saveLocal('resume')
+  registry.imported=imported
   registry.mode=mode
   registry.founding=mode==='restart'||mode==='create'
   registry.tempo=speed
@@ -232,18 +235,20 @@ function openRegistry(mode) {
   pointer.x=pointer.y=-1
 
   // Set defaults once. Changing the language or the trade only updates the examples.
-  const identity=registry.founding?{directorName:foundingDirector()}:state.identity
+  const company=imported?.state??state
+  const identity=registry.founding?{directorName:foundingDirector()}:company.identity
   for(const input of nameInputs) {
     input.value=identity?.[input.name]??''
     input.removeAttribute('aria-invalid')
   }
-  $('#registryCar').innerHTML=carPortrait(registry.founding?directorCars[0]:companyCar(state),registry.founding?0:directorEra(state))
+  $('#registryCar').innerHTML=carPortrait(registry.founding?directorCars[0]:companyCar(company),registry.founding?0:directorEra(company))
   registry.message=''
   labelRegistry()
   registry.showModal()
 }
 
 function closeRegistry() {
+  registry.imported=null
   registry.close()
   last=performance.now()
   setSpeed(registry.tempo)
@@ -270,7 +275,7 @@ registryForm.oninput=e=>{
 }
 registryForm.onsubmit=e=>{
   e.preventDefault()
-  if(gameId&&!hasControl) return
+  if(gameId&&!hasControl&&!registry.imported) return
   const identity={}
   for(const input of nameInputs) {
     const value=input.value.trim()
@@ -284,7 +289,8 @@ registryForm.onsubmit=e=>{
   }
 
   // Commit a new company only after confirmation. A rename never replaces the simulation.
-  if(registry.founding) foundCompany(identity,+registryForm.elements.industryProduct.value,+registryForm.elements.hallPlan.value)
+  if(registry.imported) importCompany(registry.imported,identity)
+  else if(registry.founding) foundCompany(identity,+registryForm.elements.industryProduct.value,+registryForm.elements.hallPlan.value)
   else {
     closeRegistry()
     state.identity=identity

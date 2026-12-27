@@ -620,14 +620,6 @@
     <div id="gameList" aria-labelledby="gamesTitle"></div>
     <div class="game-options">
       <button id="newCompany" class="primary-action"></button>
-      <button id="audio" aria-pressed="false">
-        <svg viewBox="0 0 28 24" aria-hidden="true">
-          <path d="M3 8h5l7-6v20l-7-6H3Z" fill="#ffc459"/>
-          <path class="waves" d="M19 8q4 4 0 8m3-12q8 8 0 16"/>
-          <path class="mute" d="m19 9 6 6m0-6-6 6" stroke="#ad2816"/>
-        </svg>
-        <span>Ton aus</span>
-      </button>
       <label class="language">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="10" fill="#6dd3c3"/>
@@ -644,6 +636,32 @@
         </svg>
         <span>Über das Spiel</span>
       </button>
+      <div id="gameTools">
+        <button id="audio" aria-pressed="false">
+          <svg viewBox="0 0 28 24" aria-hidden="true">
+            <path d="M3 8h5l7-6v20l-7-6H3Z" fill="#ffc459"/>
+            <path class="waves" d="M19 8q4 4 0 8m3-12q8 8 0 16"/>
+            <path class="mute" d="m19 9 6 6m0-6-6 6" stroke="#ad2816"/>
+          </svg>
+          <span>Ton aus</span>
+        </button>
+        <button id="downloadGame" aria-label="Spielstand herunterladen" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 2h15l3 3v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#3ba5a0"/>
+            <path d="M7 2v7h10V2" fill="#aab9bd"/><path d="M14 4v3"/>
+            <path d="M6 22v-9h12v9" fill="#fff1cd"/><path d="M9 16h6m-6 3h6" stroke-width="1.25"/>
+          </svg>
+        </button>
+        <label id="anonymizeGameLabel" hidden><input type="checkbox" id="anonymizeGame"><span>Anonymisieren</span></label>
+        <button id="importGame" aria-label="Spielstand öffnen" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 19V5h7l3 3h9v12H4a2 2 0 0 1-2-1Z" fill="#d99648"/>
+            <path d="M6 16V4h10l2 2v10Z" fill="#fff7db"/>
+            <path d="M5 11h18l-3 10H2Z" fill="#ffd46c"/><path d="M8 15h7" stroke-width="1.25"/>
+          </svg>
+        </button>
+        <input type="file" id="importGameFile" accept=".json,application/json" hidden>
+      </div>
     </div>
   </dialog>
   <dialog id="imprint" aria-labelledby="imprintTitle">

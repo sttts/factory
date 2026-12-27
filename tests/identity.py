@@ -1,15 +1,94 @@
 """Create, edit and restore named companies through the same controls used on phones."""
+import json
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from founding import found_company, select_language
+from founding import found_company, press, select_language
 
 
 root = Path(__file__).resolve().parents[1]
 url = (root / ('index.html' if '--source' in sys.argv else 'dist/Factory.html')).as_uri()
 bug_form = 'https://github.com/sttts/factory/issues/new?template=bug_report.yml'
+
+
+def check_save_files(browser, touch=False):
+    width = 320 if touch else 1366
+    page = browser.new_page(viewport={'width': width, 'height': 820}, has_touch=touch, locale='de-DE')
+    page.goto(url, timeout=30000)
+    found_company(page, 'Erika Muster', 'Beispielwerke', touch=touch)
+    page.evaluate('setSpeed(0); state.money=407.25')
+    press(page.locator('#gameMenu'), touch=touch)
+    assert page.evaluate("""()=>{
+        const row=document.querySelector('.game-options').getBoundingClientRect()
+        const controls=['.language','#showAbout','#audio','#downloadGame','#anonymizeGameLabel','#importGame']
+            .map(selector=>document.querySelector(selector).getBoundingClientRect())
+        const center=rect=>(rect.top+rect.bottom)/2
+        return controls.every(rect=>Math.abs(center(rect)-center(controls[0]))<4 &&
+            rect.left>=row.left && rect.right<=row.right)
+    }""")
+    previous_id, previous = page.evaluate('[gameId,readSlot("resume")]')
+    assert not page.locator('#anonymizeGame').is_checked()
+    files = []
+    for anonymous in (False, True):
+        if anonymous:
+            press(page.locator('#anonymizeGameLabel'), touch=touch)
+        with page.expect_download() as downloaded:
+            press(page.locator('#downloadGame'), touch=touch)
+        name = 'factory-anonymized.json' if anonymous else 'factory-save.json'
+        assert downloaded.value.suggested_filename == name
+        data = Path(downloaded.value.path()).read_bytes()
+        files.append({'name': name, 'mimeType': 'application/json', 'buffer': data})
+        save = json.loads(data)
+        assert save['state']['money'] == 407.25
+        identity = save['state']['identity']
+        if anonymous:
+            assert b'Erika Muster' not in data and b'Beispielwerke' not in data and previous_id.encode() not in data
+        else:
+            assert identity == {'directorName': 'Erika Muster', 'companyName': 'Beispielwerke'}
+    assert page.evaluate('readSlot("resume")') == previous
+
+    def open_file(file):
+        with page.expect_file_chooser() as picker:
+            press(page.locator('#importGame'), touch=touch)
+        picker.value.set_files(file)
+
+    open_file({'name': 'broken.json', 'mimeType': 'application/json', 'buffer': b'{"format":'})
+    page.locator('#gameList [role=alert]').wait_for()
+    assert not page.locator('#registry').is_visible()
+    assert page.locator('#gameList button').count() == 1
+    open_file(files[0])
+    page.locator('#registry[open]').wait_for()
+    assert page.locator('#directorName').input_value() == 'Erika Muster'
+    assert page.locator('#companyName').input_value() == 'Beispielwerke'
+    press(page.locator('#registrySecondary'), touch=touch)
+    assert page.locator('#gameList button').count() == 1
+    open_file(files[0])
+    page.locator('#registry[open]').wait_for()
+    page.locator('#companyName').fill('Meine Kopie')
+    press(page.locator('#register'), touch=touch)
+    page.wait_for_function('previous=>hasControl && gameId!==previous && !registry.open && !games.open', arg=previous_id)
+    assert page.evaluate("state.identity.companyName==='Meine Kopie' && state.money===407.25 && speed===0")
+    assert page.evaluate('id=>readSlot("resume",id)', previous_id) == previous
+    page.reload(timeout=30000)
+    page.wait_for_function('hasControl')
+    assert page.evaluate("state.identity.companyName==='Meine Kopie' && state.money===407.25 && speed===0")
+    page.close()
+
+    # A shared backup can also be opened from a fresh title screen with no browser saves.
+    page = browser.new_page(viewport={'width': width, 'height': 820}, has_touch=touch, locale='de-DE')
+    page.goto(url, timeout=30000)
+    assert page.locator('#downloadGame').is_hidden()
+    open_file(files[1])
+    page.locator('#registry[open]').wait_for()
+    assert page.locator('#companyName').input_value() != 'Beispielwerke'
+    page.locator('#directorName').fill('Erika')
+    page.locator('#companyName').fill('Kopie ohne Namen')
+    press(page.locator('#register'), touch=touch)
+    page.wait_for_function('hasControl && !games.open && !registry.open')
+    assert page.evaluate("state.identity.companyName==='Kopie ohne Namen' && state.money===407.25")
+    page.close()
 
 
 def drag_dialog(page, selector, dx, dy, handle='.title'):
@@ -97,7 +176,7 @@ def check_cover(page, wide=False):
             const settings=[...document.querySelectorAll('.game-options>*:not(#newCompany)')]
             return settings.every(el=>{
                 const r=el.getBoundingClientRect()
-                return el.offsetTop===settings[0].offsetTop && [...el.children].every(child=>{
+                return el.offsetTop===settings[0].offsetTop && [...el.children].filter(child=>!child.hidden).every(child=>{
                     const box=child.getBoundingClientRect()
                     return box.left>=r.left && box.right<=r.right && box.height<=r.height
                 })
@@ -544,9 +623,9 @@ def check(engine):
         page.set_viewport_size({'width': 390, 'height': 720})
         check_cover(page)
         gaps = js("""()=>{
-            const [a,b,start,sound]=[...document.querySelectorAll('#gameList button,#newCompany,#audio')]
+            const [a,b,start,settings]=[...document.querySelectorAll('#gameList button,#newCompany,.game-options>.language')]
                 .map(el=>el.getBoundingClientRect())
-            return [b.top-a.bottom,start.top-b.bottom-2,sound.top-start.bottom-3]
+            return [b.top-a.bottom,start.top-b.bottom-2,settings.top-start.bottom-3]
         }""")
         assert all(abs(gap - 10) < 1 for gap in gaps), gaps
         page.locator('#gameList button', has_text='Blechdosen').click()
@@ -736,6 +815,7 @@ def check(engine):
         phone.locator('#backToMenu').tap()
         phone.locator('#leaveGames').tap()
         assert phone.evaluate("state.lost && !speed && !$('#logText')")
+        check_save_files(browser, touch=engine.name=='webkit')
         print(engine.name, 'names and registration OK')
 
 

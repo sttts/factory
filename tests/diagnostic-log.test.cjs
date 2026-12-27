@@ -95,3 +95,40 @@ test('older saves report known balances only and discard a damaged optional trac
   assert.match(text,/Noch keine Beobachtungen/)
   assert.doesNotMatch(text,/undefined|NaN/)
 })
+
+test('diagnostic exports replace names and save IDs while preserving history and open invoices',()=>{
+  const result=inspect(`
+    const old={directorName:"Erika O'Neill",companyName:'Ältere Werke'}
+    const s=startShift(old,0,112350)
+    const id=s.settlements.company='1234567890abcdef12345678'
+    arrangeWorkshop(s,0)
+    setHouseMark(s,0)
+    sharedBreaks(s,false)
+    s.identity={directorName:'dieBase',companyName:'Factory 1'}
+    invoiceCustomer(s,{...s.job,lotId:undefined})
+    const session={u:1,v:204,zoom:1,speed:1,playMode:'focus',overlay:'Keine',nextPaperMonth:2,nextPaperTime:1760000090000}
+    const before=serialize(s,session)
+    const exported=anonymizeSave(before)
+    const {state:copy,session:view}=decodeSave(exported)
+    const {session:shared}=JSON.parse(exported)
+    const account=copy.accounts[0],balance=copy.money
+    settleCustomer(copy,account)
+
+    const legacy=startShift()
+    setHouseMark(legacy,0)
+    const renamed=deserialize(anonymizeSave(serialize(legacy)))
+    ;[serialize(s,session)===before,
+      ![old.directorName,old.companyName,id].some(value=>exported.includes(value)),
+      copy.identity.directorName!=='dieBase'&&copy.presses[0].kind==='dieBase',
+      copy.houseMark.companyName===copy.passageCheck.control.identity.companyName,
+      copy.news[0].identity.companyName===copy.houseMark.companyName,
+      !['Factory 1',copy.houseMark.companyName].includes(copy.identity.companyName),
+      copy.network.district?.seed===s.network.district?.seed&&view.u===session.u,
+      shared.nextPaperMonth===session.nextPaperMonth&&!Object.hasOwn(shared,'nextPaperTime'),
+      account.company===copy.settlements.company&&account.company!==id,
+      copy.settlements.rows[0].company===account.company,
+      !copy.accounts.length&&bankAmount(copy.money-balance)===account.amount,
+      renamed.houseMark.companyName==='FACTORY AG']
+  `)
+  assert.deepEqual([...result],Array(12).fill(true))
+})

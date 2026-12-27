@@ -2,6 +2,7 @@
 
 // A release only bumps the schema when the persisted data changes. Keep old readers as migration steps.
 const saveVersion=8
+const saveTextLimit=16000000
 const factoryLogLimit=120
 const playModes=['focus','visible','always']
 const quoteFields=['stock','prices','materials','available','contracts']
@@ -41,6 +42,35 @@ function serialize(s,session) {
   const snapshot=snapshotState(s),p=s.passageCheck
   if(p?.control) snapshot.passageCheck={...p,control:snapshotState(p.control)}
   return JSON.stringify({format:'factory',version:saveVersion,state:snapshot,session})
+}
+
+function anonymizeSave(text) {
+  const fields=new Map([
+    ['directorName',{prefix:'Director ',aliases:new Map()}],
+    ['companyName',{prefix:'Factory ',aliases:new Map()}],
+    ['company',{prefix:'diagnostic-company-',aliases:new Map()}]
+  ])
+  const save=JSON.parse(text,(key,value)=>{
+    const field=fields.get(key)
+    if(field&&typeof value==='string'&&value) field.aliases.set(value,value)
+    return value
+  })
+
+  // The press cooldown uses the real clock. Only the game calendar belongs in a shared save.
+  delete save.session?.nextPaperTime
+
+  // Preserve references across the live workshop, its comparison and the historical records.
+  for(const [key,{prefix,aliases}] of fields) {
+    let number=0
+    for(const value of aliases.keys()) {
+      // Old companies without a registered name compare against this built-in brand.
+      if(key==='companyName'&&value==='FACTORY AG') continue
+      let alias
+      do { alias=prefix+(++number) } while(aliases.has(alias))
+      aliases.set(value,alias)
+    }
+  }
+  return JSON.stringify(save,(key,value)=>fields.get(key)?.aliases.get(value)??value)
 }
 
 function migrateFirstEdition(s,fail) {
@@ -271,7 +301,7 @@ function hasPaperExtra(s,month) {
 // The state and optional viewport must both pass validation before replacing a live game.
 function decodeSave(text) {
   const fail=()=>{throw Error('Dateiformat')}
-  if(typeof text!=='string'||text.length>16000000) fail()
+  if(typeof text!=='string'||text.length>saveTextLimit) fail()
   const data=JSON.parse(text,(key,v)=>{
     if(key==='__proto__'||key==='constructor') fail()
     if(typeof v==='string'&&/[<>"']/.test(v)&&!(Object.hasOwn(nameLimits,key)&&validName(key,v))) fail()

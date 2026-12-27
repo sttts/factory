@@ -49,7 +49,7 @@ export default {
   contact:[
     'Wenn du uns schreibst oder einen Link öffnest',
     'Wenn du uns schreibst, nutzen wir deine Adresse und Nachricht über unsere E-Mail-Dienste, um dir zu antworten. Wir bewahren den Vorgang so lange auf, wie es für die Bearbeitung, gesetzliche Pflichten oder Rechtsansprüche erforderlich ist.',
-    'Das Spiel verschickt das Diagnoseprotokoll nicht automatisch. Du kannst es selbst kopieren. Prüfe vor dem Teilen, welche Angaben es enthält.',
+    'Du kannst das Diagnoseprotokoll kopieren und Spielstände als Dateien herunterladen oder öffnen. Beim Herunterladen kannst du eingegebene Namen und die Spielstand-ID ersetzen lassen. Der Spielverlauf bleibt enthalten. Kopieren, Herunterladen und Öffnen finden auf deinem Gerät statt. Prüfe die Datei vor dem Teilen.',
     'Erst wenn du einen externen Link öffnest, gelangst du zum jeweiligen Anbieter, etwa GitHub oder Amazon. Beim Kauf über den Buchtipp können wir eine Provision erhalten.',
     '<small><strong>Rechtsgrundlage für Anfragen.</strong> Unser berechtigtes Interesse an der Beantwortung deiner Nachricht (Art. 6 Abs. 1 lit. f DSGVO). Bei gesetzlichen Pflichten gilt Art. 6 Abs. 1 lit. c DSGVO.</small>'
   ],

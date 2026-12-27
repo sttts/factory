@@ -37,7 +37,7 @@ export default {
   contact:[
     'Contact and external links',
     'When you write to us, we process your address and message through our email services to answer your request (Article 6(1)(f) GDPR) or to meet legal obligations (Article 6(1)(c)). We keep correspondence as long as needed to deal with your enquiry, comply with the law or handle legal claims.',
-    'You can copy the diagnostic report yourself. The game does not send it automatically. Check it before sharing. External links such as GitHub or Amazon take you to those providers only when clicked. A purchase through the book recommendation may earn us a commission.'
+    'You can copy the diagnostic report and download or open save files. When downloading, you can replace the names you entered and the save ID. Gameplay history remains in the file. Copying, downloading and opening a file take place on your device. Check the file before sharing. External links such as GitHub or Amazon take you to those providers only when clicked. A purchase through the book recommendation may earn us a commission.'
   ],
   transfers:[
     'Retention and international transfers',
