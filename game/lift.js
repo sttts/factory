@@ -264,22 +264,28 @@ function pickupPose(progress,loaded) {
     roll:pickupCurve.at(-1)[3]+(forkStop-from)*t,inserting:true,reach}
 }
 
+// In relay mode the forks reach the truck before the crane finishes lowering the load.
+function forkProgress(lift,progress) {
+  if(lift.hoist!=='relay'||progress<=pickupEnd) return progress
+  return pickupEnd+(1-pickupEnd)*Math.min(1,(progress-pickupEnd)/(craneHandoff-pickupEnd))
+}
+
 function liftPosition(s,progress=s.lift.progress) {
-  // A direct hoist leaves the forklift parked clear of the roller table.
-  if(s.lift.hoist==='direct'||!progress&&loadingMode(s)==='direct')
-    return {x:liftHome,y:liftLane,angle:0,d:0,loaded:false,gear:0,reach:.27}
-  if(s.lift.hoist==='relay'&&progress>pickupEnd)
-    progress=pickupEnd+(1-pickupEnd)*Math.min(1,(progress-pickupEnd)/(craneHandoff-pickupEnd))
+  const origin=s.lift.parkedX??liftRamp(s)
+  if(s.lift.hoist==='direct') return {x:origin,y:liftLane,angle:0,d:0,loaded:false,gear:0,reach:.27}
+  progress=forkProgress(s.lift,progress)
   const {route,handling}=s.lift
-  const loaded=!!liftCargo(s),ramp=liftRamp(s)
+  const loaded=!!liftCargo(s)
   if(handling&&progress>=pickupStart&&progress<=pickupEnd) return pickupPose(progress,loaded)
   const toward=progress<.5
+  const ramp=toward?origin:liftRamp(s)
   const span=handling?pickupStart:.5
   const d=liftPace((toward?progress:1-progress)/span,.08)
   const reach=(loaded?.49:.27)+(loaded?.11:.33)*(1-d)**8
   if(!route) return {x:ramp+d*(liftBay-ramp),y:liftLane,angle:0,d,loaded,reach,
     gear:Math.sign(liftBay-ramp)*(toward?1:-1)}
-  const f=Math.min(1,Math.max(0,(progress-route.start)/((toward?span:1)-route.start)))
+  const start=forkProgress(s.lift,route.start)
+  const f=Math.min(1,Math.max(0,(progress-start)/((toward?span:1)-start)))
   const distance=route.points.at(-1)[3]*liftPace(f,.19)
   return {...liftSample(route.points,distance),d,loaded,reach}
 }
@@ -332,6 +338,15 @@ function liftTraffic(s,pose,ahead) {
   }
 }
 
+// Clear the gantry after conventional loading. A driver who is away leaves the truck where it is.
+function clearRollers(s,seconds,yard) {
+  const here=liftPosition(s)
+  if(here.x<=liftHome||!employee(s,7)||employee(s,7).agent) return
+  const ahead={...here,x:Math.max(liftHome,here.x-.35)}
+  const next={...here,x:Math.max(liftHome,here.x-seconds*2.4)}
+  if(liftClear(next,yard.blocks)&&!crossing(s,next,ahead)&&!liftTraffic(s,next,ahead)) s.lift.parkedX=next.x
+}
+
 function advanceLift(s,seconds,lot=dispatchLot(s)) {
   const lift=s.lift,yard=liftYard(s)
 
@@ -345,15 +360,16 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
 
   // A suspended pallet completes its stroke. Before pickup the operator can still hand off to the truck crew.
   if(lift.hoist&&!onHook(s)&&!craneDriver(s,lift.targetDock)) {
-    if(lift.hoist==='direct') lift.progress=0
+    // Continue on the same path even if the remaining time now belongs entirely to the forklift.
+    lift.progress=lift.hoist==='direct'?0:forkProgress(lift,lift.progress)
+    if(lift.route) lift.route.start=forkProgress(lift,lift.route.start)
     delete lift.hoist
+    if(!lift.progress) delete lift.targetDock
     s.liftSpeed=liftTripSpeed(s)
-    if(!employee(s,7)||employee(s,7).agent) {
-      if(!lift.progress) delete lift.targetDock
-      return lift.progress
-    }
+    return lift.progress
   }
   if(lift.hoist==='direct') {
+    clearRollers(s,seconds,yard)
     delete lift.blocked
     delete lift.wait
     return Math.min(1,lift.progress+seconds/directSeconds)
@@ -387,9 +403,10 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
     return lift.progress
   }
 
-  // Reuse static detours across pallet runs. A new layout replaces the yard cache.
-  if(!yard.routes.has(ramp)) yard.routes.set(ramp,{clear:straightLift(ramp,liftLane,liftBay,true,yard.blocks)})
-  const paths=yard.routes.get(ramp)
+  // The empty forklift starts at its last stop, even after the active dock changes.
+  const bay=toward&&!docking?lift.parkedX??ramp:ramp
+  if(!yard.routes.has(bay)) yard.routes.set(bay,{clear:straightLift(bay,liftLane,liftBay,true,yard.blocks)})
+  const paths=yard.routes.get(bay)
   if(yard.blocked===goal) return wait()
   if(docking) {
     // Let a side pickup that is already approaching finish before entering its bay.
@@ -433,7 +450,10 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
   delete lift.wait
   if(lift.clearing&&!liftCargo(s)) delete lift.clearing
   if(next===end) delete lift.route
-  if(next===1&&!lift.hoist) delete lift.targetDock
+  if(next===1) {
+    delete lift.parkedX
+    if(!lift.hoist) delete lift.targetDock
+  }
   return next
 }
 
@@ -444,6 +464,7 @@ function validateLift(s,fail) {
   if(lift.handling!==undefined&&lift.handling!==true) fail()
   if(lift.clearing!==undefined&&lift.clearing!==true) fail()
   if(lift.wait!==undefined&&(!Number.isFinite(lift.wait)||lift.wait<0)) fail()
+  if(lift.parkedX!==undefined&&(!Number.isFinite(lift.parkedX)||lift.parkedX<liftHome||lift.parkedX>14.4)) fail()
   if(lift.targetDock!==undefined&&lift.targetDock!==0&&
      (!Number.isInteger(lift.targetDock)||lift.targetDock<6||lift.targetDock>13)) fail()
   if(!Number.isFinite(lift.progress)||lift.progress<0||lift.progress>=1||

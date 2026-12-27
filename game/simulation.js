@@ -490,7 +490,10 @@ function updateSpeed(s) {
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
   s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
-  if(!s.lift.progress) s.lift.dock=dock?.x
+  if(!s.lift.progress&&s.lift.dock!==dock?.x) {
+    s.lift.parkedX??=liftRamp(s)
+    s.lift.dock=dock?.x
+  }
   applyUpgrades(s)
 }
 

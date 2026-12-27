@@ -100,9 +100,8 @@ test('both trucks and the full forklift turn clear the actual trestles at every 
   `)
 })
 
-test('a second dispatcher runs the gantry from the floor and keeps a pallet through reload',()=>{
-  model(`
-    for(const x of [6,7,8,9,10,11,12,13]) {
+const gantryYard=`
+    function staffedDock(x) {
       let s=startShift(null,0,112350)
       s.money=10000
       s.network.upgrades.push(10)
@@ -114,10 +113,18 @@ test('a second dispatcher runs the gantry from the floor and keeps a pallet thro
       if(q.issue) throw Error(q.issue)
       applyRemodel(s,p.draft,q,false)
       activeDock(s,'Eingang').mode='Versand'
-      Object.assign(s.applicants[0],{job:'Versand',trait:0})
+      Object.assign(s.applicants[0],{job:'Versand',trait:0,ability:2})
       if(!hire(s,0)) throw Error('Missing second dispatcher')
       sharedBreaks(s,false)
       s.talks=false
+      return s
+    }
+`
+
+test('a second dispatcher runs the gantry from the floor and keeps a pallet through reload',()=>{
+  model(gantryYard+`
+    for(const x of [6,7,8,9,10,11,12,13]) {
+      let s=staffedDock(x)
       const direct=x===9||x===10
       let suspended=0,carried=false
       for(let i=0;i<6000&&!s.delivered;i++) {
@@ -134,6 +141,53 @@ test('a second dispatcher runs the gantry from the floor and keeps a pallet thro
       if(carried===direct||!suspended||s.delivered!==suspended||loadingUnits(s)) throw Error('Handover at '+x)
       if(!craneDriver(s,x)||employee(s,6)===craneDriver(s,x)) throw Error('Crew at '+x)
     }
+  `)
+})
+
+for(const [x,progress] of [[9,0],[10,.25],[9,.7],[6,.88],[13,.93]]) {
+  test('operator training preserves the forklift position and pallet at dock '+x+' phase '+progress,()=>{
+    model(gantryYard+`
+      const x=${x}
+      let s=staffedDock(x),sent=false
+      for(let i=0;i<6000&&!s.delivered;i++) {
+        const before=liftPosition(s)
+        if(!sent&&craneDriver(s,x)&&s.lift.progress>=${progress}) {
+          train(s,craneDriver(s,x))
+          s=deserialize(serialize(s))
+          sent=true
+        }
+        tick(s,step/secondsPerDay,false)
+        const after=liftPosition(s)
+        if(sent&&Math.hypot(after.x-before.x,after.y-before.y)>.15) throw Error('Jump from '+before.x+' to '+after.x)
+      }
+      if(!sent||!s.delivered||loadingUnits(s)) throw Error('Unfinished handover')
+    `)
+  })
+}
+
+test('a returning crane operator lets the empty forklift drive clear of the dock after reload',()=>{
+  model(gantryYard+`
+    let s=staffedDock(9),resumed=false
+    const worker=s.workers.at(-1)
+    train(s,worker)
+    for(let i=0;i<6000&&!s.delivered;i++) tick(s,step/secondsPerDay,false)
+    if(!s.delivered||liftPosition(s).x!==liftRamp(s)) throw Error('Missing conventional load')
+    worker.training=0
+    s.revision++
+    for(let i=0;i<6000;i++) {
+      const before=liftPosition(s)
+      tick(s,step/secondsPerDay,false)
+      const after=liftPosition(s)
+      if(Math.hypot(after.x-before.x,after.y-before.y)>.15) throw Error('Jump while parking')
+      if(s.lift.hoist!=='direct') continue
+      if(!resumed&&after.x<liftRamp(s)&&after.x>liftHome) {
+        s=deserialize(serialize(s))
+        if(liftPosition(s).x!==after.x) throw Error('Moved on reload')
+        resumed=true
+      }
+      if(resumed&&after.x===liftHome) break
+    }
+    if(!resumed||liftPosition(s).x!==liftHome) throw Error('Forklift still under crane')
   `)
 })
 
