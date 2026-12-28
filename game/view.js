@@ -12,7 +12,7 @@ let state = startShift()
 const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
-                    'kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr',
+                    'kombi-1950','kombi-1980','kombi-2010','kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr',
                     'werkflotte','fernverkehr','staplerteile','staplermodelle','bordwaende',
                     'pritsche-pickup',...Object.keys(truckSeries).map(year=>'pritsche-'+year),
                     'radfahrer','radfahrer-ruecken','eroller','abbiegen','rettungsdienst',
@@ -771,6 +771,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     const label=leaving&&productionRecipe(load.id).family==='vehicle'?products[load.id].name:'Lkw'
     const hit=hitBox('order',truckX,truckY,-1.3,210,177,label+' · '+((leaving?s.lastBill:dispatchLot(s))?.name||'Versand'),
       loadingProgress(load.id,load.n,load.total))
+    hit.vehicle='truck'
     if(load.items&&load.total) hit.manifest=load
   })
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{

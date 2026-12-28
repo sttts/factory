@@ -143,7 +143,41 @@ function openWorksTruck(t,pose,frame) {
   })
 }
 
+// Each sheet contains three estate-car generations and four views per row.
+// Hub coordinates are measured in original pixels. Old trips keep their original pickup.
+const estateAxles=[
+  [[[65,197],[202,282]],[[428,172],[556,269]]],
+  [[[68,518],[202,611]],[[426,488],[544,588]]],
+  [[[67,860],[195,950]],[[425,827],[536,928]]],
+  [[[58,198],[196,280]],[[429,168],[544,261]]],
+  [[[59,528],[199,617]],[[424,499],[542,592]]],
+  [[[58,856],[198,945]],[[422,826],[543,927]]],
+  [[[54,173],[195,265]],[[426,143],[542,241]]],
+  [[[52,519],[192,615]],[[421,473],[541,589]]],
+  [[[46,846],[186,954]],[[422,824],[541,940]]]
+]
+function estateFrame(vintage,pose) {
+  const index=(vintage-1950)/10,row=index%3
+  const rear=(pose.vx||pose.vy)<0
+  const col=pose.turn?pose.turn>0?2:3:+rear
+  const x=[0,383,763,1262,1536],y=[0,340,669,1024]
+  const crop=[x[col],y[row],x[col+1]-x[col],y[row+1]-y[row]]
+  const lamps=[[24,-4,62,-24],[25,3,64,-19],[-62,-11,65,-5],[-20,21,21,21]][col]
+  return {estate:'kombi-'+(vintage-row*10),crop,lamps,axles:estateAxles[index][+rear],radius:36,cross:.42,
+    width:[158,158,162,85][col],top:col===2?78:100,bottom:col===2?20:38}
+}
+function estateCar(pose,frame) {
+  const {estate,crop,width,top,bottom}=frame,img=assets[estate]
+  if(!img.naturalWidth) return
+  if(pose.turn) atlasSprite(img,crop,-width/2,-top,width,top+bottom,1536,1024)
+  else {
+    alignVehicle(frame,width/crop[2],.43)
+    atlasSprite(img,crop,...crop,1536,1024)
+  }
+}
+
 function freightFrame(t,pose,period=1950) {
+  if(t.vintage) return estateFrame(t.vintage,pose)
   const series=t.type===1&&truckSeries[t.motor?.year]
   if(!series&&extraFleetBody(t)) return openFleetFrame(t.motor,pose)
   const modern=t.motor?t.motor.year>=1990:t.departure===undefined?period>=1990:t.departure>=releaseMonth(1990)
@@ -199,7 +233,8 @@ function worksTruck(t,pose,frame,night=0) {
     rect(-length/2,-25,length,52,'#17202e42',null,0,13)
     rect(-length/2+6,-21,length-12,44,'#14152944',null,0,11)
   })
-  if(frame.bed) local(0,0,()=>openWorksTruck(t,pose,frame))
+  if(frame.estate) local(0,0,()=>estateCar(pose,frame))
+  else if(frame.bed) local(0,0,()=>openWorksTruck(t,pose,frame))
   else classicWorksTruck(t,pose,frame)
 
   // The side view shows one light of each colour, the end-on views a matched pair.

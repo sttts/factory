@@ -22,12 +22,13 @@ function publish(name,content) {
 // Match the on-screen size of each prop, allowing for zoom and multiple views per vehicle sheet.
 // Keep the full set below seven million decoded pixels on phones (tests/touch.py).
 const widths={
+  'kombi-1950':416,'kombi-1980':416,'kombi-2010':416,
   werkflotte:384,fernverkehr:384,staplerteile:200,staplermodelle:284,bordwaende:152,'pritsche-pickup':448,
-  werklaster:544,kleinlaster:448,abbiegen:344,spedition:624,strassenverkehr:712,radfahrer:256,'radfahrer-ruecken':256,eroller:240,
+  werklaster:544,kleinlaster:448,abbiegen:344,spedition:624,strassenverkehr:662,radfahrer:256,'radfahrer-ruecken':256,eroller:240,
   jahrgaenge:640,frontlenker:424,verkehrstechnik:704,
   laster:408,pritsche:390,limousine:388,werkswagen:400,motorrad:304,
   kuestenfrachter:648,rangierlok:512,sportflugzeug:488,schlepper:360,
-  rettungsdienst:472,schuppen:784,busch:208,holzstuhl:184,werkbank:328,linde:448,
+  rettungsdienst:472,schuppen:696,busch:208,holzstuhl:184,werkbank:328,linde:448,
   'chef-stein':168,'chef-kupfer':220,'chef-gold':300
 }
 const art={},hostedArt={}
@@ -36,7 +37,7 @@ for(const file of readdirSync(new URL('game/sprites/',root))) {
   const path='game/sprites/'+file
   // Embed a smaller WebP copy when the native encoder is available. Preserve the full alpha channel.
   const source=new URL(path,root)
-  const width=widths[file.slice(0,-4)]??(file.startsWith('pritsche-')?430:512)
+  const width=widths[file.slice(0,-4)]??(file.startsWith('pritsche-')?392:512)
   const encoded=spawnSync('cwebp',['-quiet','-q','92','-alpha_q','100','-resize',String(width),'0',fileURLToPath(source),'-o','-'],{maxBuffer:8000000})
   if(encoded.error&&encoded.error.code!=='ENOENT') throw encoded.error
   if(encoded.status>0) throw Error(encoded.stderr.toString())
