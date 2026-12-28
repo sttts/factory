@@ -1615,7 +1615,7 @@ function refreshPanelContent(win) {
 
   // WebKit can reset the reading position while replacing open lists.
   const readingTop=win.id==='win-career'||win.id==='win-worker'||inWorkerTalk(win)||win.catalog||
-    content.querySelector('.setting-switch')?content.scrollTop:null
+    content.querySelector('.setting-switch,.meter-wrap')?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 

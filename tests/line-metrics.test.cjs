@@ -21,6 +21,8 @@ test('each recipe retains its branches, every installed shop and exactly one dis
       s.revision++
       const before=serialize(s)
       const g=lineDiagram(s,null,90),all=new Set()
+      lineEvidence(s,g,[])
+      if(!g.nodes.includes(g.pace)||g.nodes.some(n=>n.hot)) throw Error('Pace '+id)
       function upstream(n) {
         if(all.has(n)) return
         all.add(n)
@@ -218,4 +220,162 @@ test('the most recent equally detailed observation locates a moved press across 
     })
   `)
   for(const row of results) assert.deepEqual([...row],['press:0',52,2,2])
+})
+
+test('a busy cart can hold up both ends without stopping, preserving the same port evidence after reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,22)
+    cornerDetour(s)
+    for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+    function read() {
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+      const cart=g.cart
+      const stops=cart.delays.filter(e=>e.station.ports.includes(e))
+      return [cart===g.pace,cart.hot,cart.duration('both'),cart.ports.length,cart.duration('road'),
+        stops.some(e=>e.kind==='out'&&e.station.machine===s.presses[1]),
+        stops.some(e=>e.kind==='in'&&g.tables.includes(e.station)),cart.impact===cart.duration('both')]
+    }
+    const before=read()
+    s=deserialize(serialize(s))
+    ;[before,read()]
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,true,12,0,0,true,true,true])
+})
+
+test('the pace diamond survives empty history and a full destination does not indict a loaded cart',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    const snapshot=()=>{
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,[])
+      return [g.nodes.includes(g.pace),g.estimated,g.nodes.some(n=>n.hot),g.cart.ports.length]
+    }
+    const before=snapshot()
+    s.waiting=bufferLimit(s,'pack')
+    s.cart.load=1
+    s.time=1
+    sampleLineMeters(s,2)
+    const g=lineDiagram(s,null,90)
+    ;[...before,...snapshot(),g.cart.duration('blocked'),g.cart.duration('both')]
+  `)
+  assert.deepEqual([...results],[true,true,false,0,true,true,false,0,1,0])
+})
+
+test('two shops of the same type keep their own failures, including consecutive shifts and a move',()=>{
+  const results=model(`
+    const s=startShift(null,1,22)
+    const first=s.objects.find(o=>o.type==='stamp')
+    const second=commissionAsset(s,footprint('stamp',1,12,0))
+    s.objects.push(second)
+    s.revision++
+    const h={tick:0},press=s.presses[0]
+    for(const [tick,target] of [[1,first],[2,first],[3,second],[5,first]]) {
+      h.tick=tick
+      s.time=tick/secondsPerDay
+      recordFloorScene(s,h,{id:'part:stamp',target,kind:'repair',stage:'feed',product:1,effects:new Map([[press,'waiting']])})
+      Object.assign(meterDay(s,tick),{observed:1,'0:1:ticks':1,['0:1:'+meterStation(press)+':empty']:1})
+    }
+    s.lineMeters.scenes=h.scenes
+    function read() {
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+      return g.nodes.filter(n=>n.machine?.type==='stamp').flatMap(n=>[n.hot,n.impact,n.loss?.time])
+    }
+    const before=read()
+    first.x++
+    s.revision++
+    const moved=read()
+    first.x--
+    for(const e of h.scenes) for(const place of e.places) place.length=4
+    ;[before,moved,read()]
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,3,3,true,1,1])
+})
+
+test('removing a workshop never makes a supplier inherit its equipment failure',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,112350)
+    const join=s.objects.find(o=>o.type==='join'),press=s.presses[0]
+    const history={tick:10}
+    s.time=5
+    recordFloorScene(s,history,{id:'part:join',target:join,kind:'repair',stage:'feed',product:1,effects:new Map([[press,'waiting']])})
+    Object.assign(meterDay(s,10),{observed:1,'0:1:ticks':1,['0:1:'+meterStation(press)+':empty']:1})
+    s.lineMeters.scenes=history.scenes
+    s.objects=s.objects.filter(o=>o!==join)
+    s.network.buyParts=true
+    s.revision++
+    s=deserialize(serialize(s))
+    const g=lineDiagram(s,null,90)
+    lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+    const purchase=g.nodes.find(n=>n.purchased)
+    ;[purchase.hot,!!purchase.loss,purchase===g.pace]
+  `)
+  assert.deepEqual([...results],[false,false,false])
+})
+
+test('only a collectible load at a staffed empty table counts against the driver',()=>{
+  const results=model(`
+    let s=startShift(null,1,22)
+    cornerDetour(s)
+    for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+    s=deserialize(serialize(s))
+    const g=lineDiagram(s,null,90)
+    lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+    ;g.cart.delays.filter(e=>e.kind==='in').flatMap(e=>[e.time,e.pickup,e.transit,e.production])
+  `)
+  assert.deepEqual([...results],[44,17,15,12,44,17,15,12])
+})
+
+test('unmatched halves and small batches wait for production until a complete pickup or the final trip',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350),[a,b]=s.presses
+    function sample(n) {
+      b.buffer=n
+      const values={}
+      readLineStock(s,values)
+      return values['0:0:cart:pickup']
+    }
+    a.buffer=6
+    const batches=[sample(0),sample(1),sample(3),sample(4)]
+    a.made=b.made=s.job.qty
+    a.buffer=1
+    ;[...batches,sample(1)]
+  `)
+  assert.deepEqual([...results],[0,0,0,1,1])
+})
+
+test('a parked trolley needs pickup even though its contents are still reserved in transit',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    s.skills.push(1)
+    s.money=8000
+    s.talks=s.network.buyParts=s.autoBuy=s.autoOrder=false
+    hireLineCrew(s)
+    if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+    while(s.remodel&&s.time<30) tick(s,.1,false)
+    let l=s.lines[0]
+    s.stock[1]=36
+    selectOrder(s,{...marketLot(s,1),qty:36,routeLine:l.id})
+    storeSupply(s,'join',36)
+    s.available[1]=140
+    s.network.buyParts=s.autoBuy=true
+    selectOrder(s,{...marketLot(s,0),qty:24,routeLine:0})
+    for(let i=0;i<14000&&!l.transit;i++) tick(s,step/secondsPerDay,false)
+    const serial=Object.keys(l.loads)[0],w=s.workers.find(worker=>worker.serial===+serial)
+    parkCart(l,serial,[w.agent.x,w.agent.y])
+    s=deserialize(serialize(s))
+    l=s.lines[0]
+    roster(s,mapOf(s))
+    s.time=(problemSecond(s.time)+1)/secondsPerDay
+    sampleLineMeters(s,problemSecond(s.time))
+    const g=lineDiagram(s,l,90)
+    lineEvidence(s,g,[])
+    const wait=g.tables[0].ports.find(p=>p.kind==='in')
+    ;[sideDemand(s,l,2),l.transit,l.parked[0].qty,wait.pickup,wait.transit,g.cart.delays.includes(wait)]
+  `)
+  assert.deepEqual([...results],[true,4,4,1,0,true])
 })

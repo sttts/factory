@@ -54,7 +54,10 @@ function setDeskPage(s,win,tab,scope=win.scope,period) {
   if(scope>0&&!s.lines.some(l=>l.id===scope)) scope=-1
   if(!s.lines.length) scope=0
   if(tab!=='summary'&&!(scope>=0)) scope=0
-  if(win.scope!==scope) delete win.meterPick
+  if(win.scope!==scope||win.days!==period||win.deskTab!==tab) {
+    delete win.meterPick
+    delete win.meterHidden
+  }
   win.scope=scope??-1
   win.deskTab=tab
   if(tab==='issues'||tab==='flow') win.days=period??win.days??90
@@ -95,19 +98,22 @@ function turnDesk(s,win,tab,scope,days) {
 
 function deskCommand(s,win,command,arg) {
   if(command==='meterPick') {
-    if(arg==='cause') {
-      if(win.meterRoot>=0&&win.review?.index!==win.meterRoot) {
-        win.review.index=win.meterRoot
-        updateUI(true)
-      }
-      win.querySelector('.floor-strip')?.scrollIntoView({block:'center'})
+    if(arg==='hide') {
+      win.meterHidden=true
+      win.querySelector('.meter-note').hidden=true
+      focusMeterPath(win)
+      placeMeterNote(win)
       return
     }
-    win.meterPick=win.meterPick===arg?null:arg
-    updateUI(true)
-    const target=win.querySelector('[data-action="meterPick:'+arg+'"]')
-    target?.focus({preventScroll:true})
-    win.querySelector('.meter-detail')?.scrollIntoView({block:'nearest'})
+    inspectMeter(win,win.meterGraph.pace)
+    const content=win.querySelector('.content'),head=win.querySelector('.meter-head')
+    const tile=win.querySelector('.line-pace').getBoundingClientRect()
+    const pinned=getComputedStyle(head).position==='sticky'?head.offsetHeight:0
+    const center=content.getBoundingClientRect().top+(content.clientHeight+pinned)/2
+    const delta=tile.top+tile.height/2-center
+
+    // A redraw can interrupt a smooth scroll when Hilde switches to a taller explanation.
+    content.scrollBy({top:delta,behavior:'instant'})
     return
   }
   if(command==='floorTab') return turnDesk(s,win,arg)

@@ -768,7 +768,7 @@ Karl and the parts cart are stuck in the door. Erna could still press six more b
 
 That’s the **Theory of Constraints** in miniature. Deliver as many complete orders on time as possible. Machine utilization helps diagnose trouble. A stack of surplus bases earns nothing.
 
-1. **Find the bottleneck.** Main-line material flow shows the presses, parts cart, packing table and forklift. A diamond follows a detected stoppage or the highest measured utilization. You can select another station to set the pace.
+1. **Find the bottleneck.** In **Throughput**, a diamond always marks the station that limits the line. You can independently select a station to pace releases in **Controls**.
 2. **Feed the bottleneck.** A buffer protects the handoff it connects to. Twelve slots before packing keep the team working during a door jam. Put those slots across the wall and the presses run longer while the table still waits for Karl.
 3. **Limit releases.** In bottleneck mode every withdrawal at the pacing station releases room for more work. Goods in transit count too. A base in progress can still get a lid when the line releases no new blanks. This is Drum-Buffer-Rope.
 4. **Add capacity and check again.** A second door, more staff or a shorter forklift route can move the bottleneck. Reassign an empty rack to another station within four walkable tiles.
@@ -784,6 +784,35 @@ Select a line and switch between **Throughput** and **Flow time**. Use **Now** f
 One late delivery can starve several machines. The controls compare making to stock with pacing releases to a selected station. The live stock level and the recent history answer different questions. Time lost on one machine can overlap another machine’s wait, so the line’s lost time need not equal their sum.
 
 The [production desk checks](docs/production-desk.md) cover the ordinary controls, station detail, comparisons and mobile navigation.
+
+#### Reading the throughput diagram
+
+Follow one line from receiving to dispatch, with every branch visible. Compare each station’s average monthly output, capacity and average stock over the selected period.
+
+- **Red diamond ◆.** Always mark one line bottleneck in the heading and on the station. When the line runs smoothly, mark the station with the least spare capacity in finished units per month. If history is sparse, label the capacity-based choice as an estimate.
+- **Red station.** Other stations lost working time because this station could not keep up. Several stations can turn red, or none. A red station can also carry the diamond.
+- **Orange input stripe.** An otherwise ready machine or packing table stopped because a required input buffer was empty.
+- **Violet output stripe.** An otherwise ready machine or packing table stopped because its output buffer was full.
+
+Draw each stripe at the affected port. Delays absorbed by a buffer leave no stripe. Give even a short stoppage a visible minimum width, then increase the width logarithmically up to the available space. Show the measured time alongside it.
+
+For example, the riveting machine stops with a full output buffer. The packing table runs out of kits. If the parts cart had kits to collect and room to deliver them but fell behind, colour the cart red even if it worked continuously. The violet stripe stays on the riveting machine and the orange stripe on the packing table. A cart waiting for goods or unable to unload at a full table needs a separate explanation.
+
+**When a cart can collect.** At every half-day observation, use the actual dispatch rule. The main cart needs matching parts for a complete set. It normally waits for four sets, or three under just-in-time release. A side line needs four pieces and room at the destination after reserving incoming loads. Both routes can take a smaller final batch. A parked cart with goods awaiting recovery counts as a pending pickup. Its reserved stock remains in the material balance.
+
+An empty, staffed packing table records the whole stoppage. Attribute only the overlap with a collectible load to the cart. If nothing else can be collected, distinguish a load in transit from time waiting for the machines to finish a batch. For the latter, trace the missing input back to the producing station. For example, 22 days of table downtime might include 8.5 days awaiting a cart, 7.5 days in transit and 6 days before production had a batch ready. Only 8.5 days appear against the cart. Leave older unclassified waits on the table. Preserve a recorded workshop fault on its original asset even after relocation. If it disappears from the line, a replacement or supplier cannot inherit its fault.
+
+Hilde explains every stripe on the affected station for the same period. On the cart she reports how long the machine waited for pickup and how long the table waited for delivery. She lists the cart’s own delays separately. Both views use the same events. Count overlapping time only once when assessing the effect on shipments.
+
+To place the diamond and prioritize advice, Hilde works back from dispatch. Could the next stage use another unit and could it reach a customer? Trace missing inputs upstream and blocked outputs downstream. At each fork, account for recipe quantities, other required inputs and shared capacity. Use lost working time as a proxy for the effect on shipments. Compare distinct half-days when a recorded cause coincided with an affected station’s full or empty buffer. Count each instant once for that cause even when both packing tables waited. When there is no such evidence, use the longest recorded interruption, then the lowest estimated capacity per finished unit. Pool parallel stations and count the observed shares of interchangeable inputs. High utilization alone does not establish a loss or promise a sales increase.
+
+**Reading a branch.** Keep installed alternatives and purchased components visible. Preserve the conversion at each inlet, for example one sheet punched into forty housings. Show each transport step, including the direct supply of sheets to the bending machine. Follow the actual route through the packing tables, shipping staff, forklift or crane and final pickup. Leave a gap between bypasses, tiles and the edge of the window. Mark shared resources with an asterisk. Give the observed portion of the selected 30 or 90 days. Missing history stays unknown. Cycle times answer a separate question in **Flow time**.
+
+**Finding the constraint.** Select the diamond to scroll the current window to the station with its neighbours in view. Keep the line, period and tab. A cart working at capacity can carry the diamond with no red background when the buffers cover every trip. If it holds up both ends while a shortage of sheet metal costs more production, the cart stays red and the diamond moves to the supply route. Reassess after capacity, routes or measured losses change. Inspecting a station never changes release policy.
+
+**Talking to Hilde.** Point at, focus or hold any tile to inspect that station. Highlight the adjacent routes. Keep Hilde’s speech bubble outside the production window, to the right or left on a desktop and above it on a phone. Keep the advice visible when jumping to the bottleneck. Use a short, dry remark, the affected handoffs and their durations, and a single link to the ordinary decision window. Omit zero waits and repeated explanations. A delay on the cart itself gets a separate row only for measured time. Use the same remark when revisiting the same observation. Leave the book recommendation in the existing lesson.
+
+**Opening equipment.** A click or tap on a station opens its standard machine, staffing, purchasing or dispatch window directly. Preserve the diagram and scroll position behind it. Closing the speech bubble leaves the diagram usable. Selecting the diamond or inspecting another station brings the advice back.
 
 ### The mattress counts as a fixed asset
 
