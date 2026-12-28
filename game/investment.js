@@ -180,7 +180,7 @@ function mainWins(s) {
 function expansionOffer(s,product,quote,allowSpot=true) {
   let budget=quote(automaticOrder(s,product))
   const market=marketShare(s,product)
-  const spotDemand=market.outside>0||!market.total
+  const spotDemand=!market.total||s.volumes?.some(m=>outsideDemand(m,product)>0)
   if(allowSpot&&spotDemand&&!budget.lot.spot) {
     const spot=quote(marketLot(s,product))
     if(!spot.issue&&(budget.issue||spot.required<budget.required)) budget=spot

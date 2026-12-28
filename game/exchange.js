@@ -55,13 +55,24 @@ function recordLotSales(s,lot,sent) {
   if(sent<lot.qty) lot.volumeSent=sent
 }
 
-function marketShare(s,id) {
+function outsideDemand(m,id) {
+  return Math.max(0,(m.outside[id]||0)-(m.main[id]||0)-(m.branches[id]||0))
+}
+
+// Without a local producer an outside firm keeps half the opening market.
+// Its sales cannot create spare demand for a new spot order.
+function outsideSales(m,id) {
+  const base=m.local[id]?0:Math.ceil((m.outside[id]||0)/2)
+  return Math.max(base,outsideDemand(m,id))
+}
+
+function marketShare(s,id,books=s.volumes||[]) {
   let main=0,branches=0,local=0,outside=0
-  for(const m of s.volumes||[]) {
+  for(const m of books) {
     main+=m.main[id]||0
     branches+=m.branches[id]||0
     local+=m.local[id]||0
-    outside+=Math.max(0,(m.outside[id]||0)-(m.main[id]||0)-(m.branches[id]||0))
+    outside+=outsideSales(m,id)
   }
   const own=main+branches,total=own+local+outside
   return {main,branches,own,local,outside,total,percent:total?100*own/total:null}

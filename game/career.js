@@ -486,11 +486,11 @@ function careerSale(s,lot,amount) {
 
 // Local rivals keep their identities even after a takeover. Outside sales are a single
 // estimate. Compare against the whole estimate, never a speculative division into firms.
-function marketRace(s,product,report=marketShare(s,product)) {
-  const {rival,units}=marketComparison(s,product,s.volumes||[])
+function marketRace(s,product,report=marketShare(s,product),books=s.volumes||[]) {
+  const {rival,units}=marketComparison(s,product,books)
   const gap=report.own-units
-  return {product,rival,units,gap,lead:gap>0,from:s.volumes?.at(-1)?.month??s.month,
-    through:s.volumes?.[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
+  return {product,rival,units,gap,lead:gap>0,from:books.at(-1)?.month??s.month,
+    through:books[0]?.month??s.month,qty:report.own,total:report.total,percent:report.percent}
 }
 function checkLead(s,product,site=0) {
   if(careerDone(s,'lead')) return

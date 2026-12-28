@@ -99,9 +99,9 @@ test('a cheaper cash sale without outside demand cannot displace a valid custome
     const normal=expansionQuote(s)
     s.contracts[1].declined=true
     const empty=expansionPreview(s)
-    ;[demand,marketShare(s,1).outside,normal.lot.qty,normal.required,empty.quote,empty.fallback.issue]
+    ;[demand,outsideDemand(report,1),marketShare(s,1).outside,normal.lot.qty,normal.required,empty.quote,empty.fallback.issue]
   `)
-  assert.deepEqual([...results],[85,0,60,800.88,null,'Nachfrage'])
+  assert.deepEqual([...results],[85,0,43,60,800.88,null,'Nachfrage'])
 })
 
 test('a late or loss-making contract needs a real profitable fallback, without reusing a signed offer',()=>{
