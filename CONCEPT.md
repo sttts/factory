@@ -154,6 +154,18 @@ Use the [six workshop situations](docs/guided-career.md#workshop-designs) as adv
 
 For example, **Check staffing** shows whether Hein can cover packing table 2. Only **Assign Hein** changes the roster. Compare pieces packed over comparable shifts and keep forecasts separate from observed results. A measured 20% gain in throughput can earn a keepsake. The chapter 1 door and break checks depend only on the two changes themselves.
 
+#### Asking a colleague
+
+In **Conversation** and the **Staff file**, ask a colleague about their work or conditions. Start with what they can see at their own station, on their route or on a line they serve. Name the affected material, station or route, explain what it holds up and link to the ordinary decision window. Ask again for another observation when several apply. Dry jokes about the shift, paperwork and management vary in all seven languages while the facts stay the same.
+
+- **Material and purchasing.** An operator who fetches their own inputs says what they are fetching and where it goes. At an empty input, distinguish no delivery ordered, an incoming supply expected after stock runs out, a truck due but not yet received and goods still on the ramp. The supplier window shows the latest safe order point, lag and missing quantity. Describe the missed supply window from stock and lead times. Assign blame only if the order record supports it.
+- **Handling and buffers.** Follow the backlog through the parts cart, packing table and dispatch. A driver blocked on a route can show the affected place. Repeated demand on two routes can justify staffing help. Check for a usable colleague before referring to hiring. When the existing buffer calculation shows enough pressure and a suitable rack, explain how intermediate storage bridges a short gap in collection. It holds twelve additional parts while the downstream process catches up.
+- **Cover.** A sick colleague can leave a named station or route open. Say when a replacement is on the way or still working on another line. Use the existing qualifications and assignments to decide who can help. Opening **Staffing** does not change the roster.
+- **Working conditions.** Use heat and air readings at the worker’s actual position. Packing staff beside a machine that has been running can mention the noise qualitatively. Compare the route to a break spot with the time spent there. Use the same reachability check as the safety system for extinguishers and first-aid kits, and count only available first aiders. In a private wage conversation, use the same comparisons as the personnel file and pay requests.
+- **Maintenance, upgrades and research.** Wear calls for maintenance. A machine or packing upgrade and its research project can come up when the current lot’s shared forecast shows a throughput improvement. Name the machine, the project where applicable and the forecast gain after installation. Link to that machine or the project in **Research**. The player makes the purchase or starts the study there.
+
+Past bottlenecks can be recalled for 60 game days. Live observations and their actions are checked again as the situation changes. If another worker arrives, the material is put away or the passage clears, the old advice gives way to the new situation.
+
 ### Can the workshop pay its own way?
 
 **Celebrate the first profitable month. Teach the player to build a reserve.** Show which order, price, delivery date or production change could close the gap. If the work is done and only payment is pending, show the payment date. Planning a second line is free. Before recommending construction, show how the business will keep paying its people and suppliers.
