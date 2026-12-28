@@ -1346,6 +1346,7 @@ function moveWindow(win,x,y) {
   win.style.top=Math.max(limit,Math.min(height-win.offsetHeight,top))+'px'
   if(win.id==='win-plant') placeGateNote()
   if(win.dataset.kind==='guide') placeCareerVoice(win)
+  if(productionDesk(win)) placeMeterNote(win)
 }
 
 // Don't overwrite the saved location with the bounds of a maximised window.
@@ -1493,6 +1494,7 @@ function arrangeDesk() {
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
   if(wins.some(win=>win.id==='win-plant')) placeGateNote()
   if(current.dataset.kind==='guide') placeCareerVoice(current)
+  if(productionDesk(current)) placeMeterNote(current)
   if(count===wins.length||current.id==='win-labTree') return
 
   // Only pinned comparisons and product history need controls beyond the title bar.

@@ -883,6 +883,7 @@ function labDuration(s,tech) {
 // Attribute consumed stock to the lot, including a rejected blank. The warehouse holds a moving average.
 function valueDelivery(s,shipment) {
   const {product:id,qty,cost}=shipment
+  if(qty) countMeter(s,'raw:'+id+':dock',qty)
   if(!qty||!Number.isFinite(cost)) return
   const prices=s.stockPrices??={}
   const prior=s.stock[id]*(prices[id]??products[id].cost)

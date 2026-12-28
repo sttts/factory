@@ -298,8 +298,8 @@ function receiveBlanks(s,p) {
   if(p.qty) {
     valueDelivery(s,p)
     const key='raw:'+p.product+':dock'
-    countMeter(s,key,p.qty)
-    countMeter(s,'raw:'+p.product+':loads')
+    countMeter(s,key+':road',p.qty)
+    countMeter(s,key+':loads')
     if(p.arrives) {
       countMeter(s,key+':seen')
       countMeter(s,key+':days',s.time-p.arrives+deliveryDays(p.vendor,p.dock))

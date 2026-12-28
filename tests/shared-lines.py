@@ -27,8 +27,16 @@ def check_meter(page, click):
     assert js("document.querySelector('#win-production').days===90")
     assert win.locator('.meter-map .meter-station').count() >= 10
     assert win.locator('.bottleneck').count() == 1, win.inner_text()
-    assert win.locator('.meter-note a').get_attribute('href')=='https://link.amazon/B0bUpmN90'
-    assert win.locator('.meter-note a').get_attribute('target')=='_blank'
+    if page.viewport_size['width'] > 760:
+        win.locator('.meter-note.beside').wait_for()
+        assert win.evaluate('''w=>{
+          const note=w.querySelector('.meter-note'),tip=note.getBoundingClientRect()
+          const target=w.querySelector('.bottleneck').getBoundingClientRect()
+          const y=tip.top+note.clientTop+parseFloat(note.style.getPropertyValue('--tip'))
+          return tip.left>w.getBoundingClientRect().right&&tip.right<=innerWidth&&Math.abs(y-target.top-target.height/2)<1
+        }''')
+    assert win.locator('.meter-note a').get_attribute('href') == 'https://link.amazon/B0bUpmN90'
+    assert win.locator('.meter-note a').get_attribute('target') == '_blank'
     page.context.route('https://link.amazon/**', lambda route: route.fulfill(body='book'))
     with page.expect_popup() as popup:
         click('#win-production .meter-note a')
@@ -48,6 +56,34 @@ def check_meter(page, click):
     click('#win-production [data-action="floorTab:flow"]')
     assert win.locator('.desk-lines').input_value() == '1'
     assert win.locator('.meter-map .meter-station').count() >= 7
+
+    # An older, longer breakdown belongs to the previous product. Hilde opens the current loss.
+    js('''()=>{
+        panels.replaceChildren()
+        const s=state=startShift(null,0,112350)
+        s.purchase=null
+        s.autoBuy=s.talks=false
+        s.stock[0]=60
+        s.feeder.qty=24
+        s.job.qty=6
+        s.presses[1].health=0
+        s.presses[1].auto=false
+        for(let i=0;i<860&&s.job;i++) {
+          if(i===240) s.presses[1].health=100
+          tick(s,.1)
+        }
+        s.skills.push(2)
+        s.stock[2]=30
+        selectOrder(s,{...marketLot(s,2),qty:6,routeLine:0})
+        s.presses[0].health=0
+        s.presses[0].auto=false
+        for(let i=0;i<75;i++) tick(s,.1)
+        updateUI(true)
+        openPanel('production')
+    }''')
+    assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
+    click('#win-production .meter-note button')
+    assert win.evaluate('w=>w.review.rows[w.review.index].scene.product===2')
 
 
 def check_carts(page, photo):

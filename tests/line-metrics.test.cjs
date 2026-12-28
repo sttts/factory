@@ -109,3 +109,63 @@ test('split loads retain ownership through handoff and repeated sales reports',(
   `)
   assert.deepEqual([...result],[12,12,12,12,0])
 })
+
+test('rail drops and factory returns reach the same inbound counter as supplier deliveries',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    s.money=1000
+    s.purchase=null
+    s.autoBuy=false
+    s.available[0]=100
+    s.network.upgrades.push(railTech)
+    if(!buildRail(s,0)||!orderRail(s)) throw Error('rail')
+    for(let i=0;i<230;i++) tick(s,.1)
+    s=deserialize(serialize(s))
+    const dock=()=>lineDiagram(s,null,90).nodes.find(n=>n.name==='Anlieferung')
+    const rail=meterTotals(s,90)['raw:0:dock']
+    const rate=dock().output
+    valueDelivery(s,{product:0,qty:12,cost:12})
+    for(let i=0;i<6;i++) tick(s,.1)
+    ;[s.rail.received,rail,rate>0,meterTotals(s,90)['raw:0:dock']]
+  `)
+  assert.deepEqual([...result],[48,48,true,60])
+})
+
+test('the second parallel press measures its own stroke after a long stop',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    s.purchase=null
+    s.autoBuy=false
+    s.stock[0]=60
+    s.feeder.qty=24
+    s.job.qty=6
+    s.talks=false
+    s.presses[1].health=0
+    s.presses[1].auto=false
+    for(let i=0;i<115;i++) {
+      if(i===90) s.presses[1].health=100
+      if(i===94) s=deserialize(serialize(s))
+      tick(s,.1)
+    }
+    const presses=lineDiagram(s,null,90).nodes.filter(n=>s.presses.includes(n.machine))
+    ;presses.map(n=>n.time)
+  `)
+  assert.ok(result[0]>0&&result[1]>0&&result[1]<2,result.join(', '))
+})
+
+test('moving one supplier changes only the capacity of its own branch',()=>{
+  const [before,after]=model(`
+    const s=startShift(null,0,112350)
+    s.product=s.job.product=3
+    const a=Object.assign(commissionAsset(s,footprint('mould',5,9,0)),{health:100})
+    const b=Object.assign(commissionAsset(s,footprint('stamp',11,9,0)),{health:100})
+    s.objects.push(a,b)
+    const read=()=>Object.fromEntries(lineDiagram(s,null,30).nodes.filter(n=>n.slot).map(n=>[n.slot,n.capacity]))
+    const before=read()
+    b.x=9
+    s.revision++
+    ;[before,read()]
+  `)
+  assert.ok(before.mould>0&&after.stamp>before.stamp)
+  assert.equal(after.mould,before.mould)
+})

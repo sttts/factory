@@ -120,7 +120,7 @@ function collectionPoint(s,m,type,available,drop,agent) {
 
 // Nominal cart time per finished unit. Measured line rates already include these trips.
 // Count only physical sources, including upstream shops and locally stored kits.
-function partTravel(s,id,drop) {
+function partTravel(s,id,drop,slot) {
   let distance=0
   const visit=(type,dest,kit)=>{
     const shelf=freeKits(s,kit)>0
@@ -131,9 +131,9 @@ function partTravel(s,id,drop) {
     const source=sources.sort((a,b)=>length([a.x,a.y])-length([b.x,b.y]))[0]
     const point=source?[source.x,source.y]:stockPoint(s)
     distance+=length(point)
-    if(source&&departments[type][5]) visit(departments[type][5],point)
+    if(!slot&&source&&departments[type][5]) visit(departments[type][5],point)
   }
-  for(const type of partLists[id]) visit(type,drop,componentFor(id,type))
+  for(const type of slot?[slot]:partLists[id]) visit(type,drop,componentFor(id,type))
   return 2*distance/(cartCapacity*1.88*secondsPerDay)
 }
 

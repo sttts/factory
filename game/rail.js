@@ -82,6 +82,10 @@ function advanceRail(s,dt) {
   while(t.unloaded<t.cars&&t.elapsed>=railRun+(t.unloaded+railDrop)*railCycle) {
     t.unloaded++
     valueDelivery(s,{product:t.product,qty:railLoad,cost:t.cost/t.cars})
+    const key='raw:'+t.product+':dock'
+    countMeter(s,key+':rail',railLoad)
+    countMeter(s,key+':seen')
+    countMeter(s,key+':days',t.elapsed/secondsPerDay)
     s.stock[t.product]+=railLoad
     if(!r.received) fileBrief(s,'rail',{product:t.product,qty:railLoad,inbound:true})
     r.received+=railLoad

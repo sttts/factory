@@ -98,8 +98,10 @@ function finishStroke(s,lot,machine,index) {
   countMeter(s,key)
   const unit=meterLot(s,lot)?.units[index]
   if(unit) {
+    const start=machine===s.presses[0]?unit.first:machine===s.presses[1]?unit.second:unit.start
+    if(start==null) return
     countMeter(s,key+':seen')
-    countMeter(s,key+':days',s.time-(unit.second??unit.start))
+    countMeter(s,key+':days',s.time-start)
   }
 }
 
@@ -114,10 +116,15 @@ function meterPress(s,p,first,dt) {
     if(h.units[index]?.last!==s.time) startUnit(s,lot,index,dt)
   } else if(h.units[index]) {
     const unit=h.units[index]
-    unit.second??=s.time-dt
     if(unit.last!==s.time) unit.work+=dt
   }
-  if(h.units[index]) h.units[index].last=s.time
+
+  // The lot clock spans both halves. Each individual press starts with its own first stroke.
+  const unit=h.units[index]
+  if(unit) {
+    unit[first?'first':'second']??=Math.max(0,s.time-dt)
+    unit.last=s.time
+  }
 }
 
 function meterPacking(s,lot,table,dt) {
@@ -371,7 +378,7 @@ function lineDiagram(s,line,days) {
     }
     if(shops.length||alt) {
       const dest=line?.points?.[0]||feederPoint(s)
-      const route=partTravel(s,p,dest)
+      const route=partTravel(s,p,dest,type)
       const deliveries=stage(recipeInputName(p,type),[...shops,...supply.filter(n=>n.part===type&&!n.purchased)],k+'in:'+type,route?MONTH/route:null,
         inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:parts',transit:inventory(k+'moving:'+type,cartCapacity)})
       inputs.push(deliveries)
@@ -379,9 +386,14 @@ function lineDiagram(s,line,days) {
   }
   for(const [product,stock] of raw) {
     const prefix='raw:'+product+':'
-    const turns=values[prefix+'loads']
-    const size=turns?values[prefix+'dock']/turns:0
-    const dock=stage('Anlieferung',[],prefix+'dock',size?MONTH*size/deliveryDays(s.vendor,activeDock(s,'Eingang')):null,inventory(prefix+'ramp',storage(s).capacity,stock.ticks),
+    const key=prefix+'dock'
+    const turns=values[key+':loads'],road=values[key+':road']||0,rail=values[key+':rail']||0
+    const daily=turns?road/turns/deliveryDays(s.vendor,activeDock(s,'Eingang')):0
+    const train=rail&&s.rail?railLoad*s.rail.cars*secondsPerDay/railDuration(s.rail):0
+
+    // A site truck has no guaranteed cadence. Never assign it an outside vendor's capacity.
+    const capacity=road+rail===values[key]&&(daily+train)*MONTH||null
+    const dock=stage('Anlieferung',[],key,capacity,inventory(prefix+'ramp',storage(s).capacity,stock.ticks),
       {shared:true,ticks:stock.ticks,outputName:stock.name,action:stock.action})
     stock.from.push(dock)
     stock.dock=dock
@@ -394,6 +406,7 @@ function lineDiagram(s,line,days) {
   if(split) {
     row([sources[0][0],feed])
     for(const group of sources.slice(1)) row(group)
+    inputs[1].link=true
     row([inputs[1]])
     for(const group of rows.slice(2)) group[0].branch=true
   } else {

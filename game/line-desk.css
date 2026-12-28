@@ -1,8 +1,7 @@
 /* One window owns the entire diagram, its evidence and Hilde's margin note. */
-.window.production-desk:has(.meter-wrap) { width:min(678px,96vw) }
-.window.production-desk:has(.meter-wrap) .content { container-type:inline-size }
+.window.production-desk:has(.meter-wrap) { width:min(432px,96vw) }
 .meter-wrap { position:relative; margin:4px 0 9px; color:#143345; font-size:12px }
-.meter-result,.meter-key,.meter-note header,.meter-note .reading-invite { display:flex; align-items:center; gap:5px }
+.meter-result,.meter-key,.meter-note>div { display:flex; align-items:center; gap:5px }
 .meter-result,.meter-key { justify-content:space-between }
 .meter-result { padding:4px 7px; background:#fffaf0; border:1px solid #ac712a; border-radius:5px; font-size:12px }
 .meter-result strong { color:#00634e; font-size:15px }
@@ -11,46 +10,54 @@
 .meter-key i { display:inline-block; background:#19896d; border:1px solid #18595a; width:15px; height:8px; border-radius:2px }
 .meter-key span:nth-child(2) i { background:#cee6f3 }
 .meter-key span:last-child i { background:#e2a345 }
-.meter-map { position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding:0 6px }
+.meter-map { position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding:0 }
+.meter-map:has(.meter-link) .meter-pair:has(+.meter-pair .branch,.branch) { margin-top:5px }
+.meter-pair:has(.meter-link) { height:0; position:relative; margin-top:-9px }
+.window.production-desk button.meter-link { position:absolute; z-index:2; left:25%; top:-6px; margin:0; text-align:left;
+  min-height:20px; padding:1px 3px; border:0; color:#744820; font-size:11px; background:transparent; box-shadow:none; white-space:nowrap }
+.window.production-desk button.meter-link:is(:hover,[aria-pressed=true]) { text-decoration:underline; color:#005773 }
 .meter-map>svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:1 }
-.meter-pair { display:flex; flex-wrap:wrap; gap:17px 15px; min-width:0 }
+.meter-pair { display:flex; flex-wrap:wrap; gap:16px 20px; align-items:start; min-width:0 }
 .window.production-desk button.meter-station { display:grid; grid-template-columns:30px 1fr auto; grid-template-areas:"pic label stock" "pic track track";
-  align-items:center; text-align:left; flex:1 1 0; gap:2px 5px; min-width:min-content; min-height:46px; padding:4px 6px; line-height:1.04;
+  align-items:center; text-align:left; flex:1 1 0; gap:2px 5px; min-width:min-content; min-height:45px; padding:4px 6px; line-height:1.04;
   font-size:12px; border:1px solid #a36928; border-radius:5px; background:linear-gradient(#fffdf5,#fff6da); color:#102e41;
   box-shadow:0 1px #926336; white-space:normal; overflow-wrap:anywhere }
 .window.production-desk button.meter-station:only-child { grid-template-columns:30px auto minmax(85px,1fr) auto;
-  grid-template-areas:"pic label track stock"; min-height:40px }
+  grid-template-areas:"pic label track stock"; min-height:39px }
 .window.production-desk button.meter-station[aria-pressed=true] { outline:2px solid #007087; outline-offset:-2px; background:#e2f5fc }
 .window.production-desk button.meter-station.bottleneck { color:#922312; border:2px solid #ae321d; background:linear-gradient(#ffe2ca,#ffac92) }
 .meter-station :is(canvas,svg) { grid-area:pic; width:30px; max-height:31px; height:auto; pointer-events:none }
 .meter-station strong { grid-area:label; font-size:inherit; font-weight:700; letter-spacing:-.08px; white-space:nowrap; min-width:max-content }
 .meter-track { grid-area:track; display:flex; justify-content:flex-end; align-items:center; gap:5px; min-width:0 }
 .meter-amount { text-align:right; color:#045c5b; white-space:nowrap; font-variant-numeric:tabular-nums }
-.meter-bar { flex:1; max-width:95px; display:block; height:10px; position:relative; min-width:20px }
+.meter-bar { flex:1; max-width:82px; display:block; height:10px; position:relative; min-width:20px }
 .meter-bar.measured { background:#cfe8f3; box-shadow:inset 0 0 0 1px #32627799 }
 .meter-bar b { display:block; position:absolute; inset:0 auto 0 0; border-radius:3px; background:linear-gradient(#30a689,#007158) }
 .bottleneck .meter-bar b { background:linear-gradient(#e96b44,#ae311b) }
+.meter-station:only-child .meter-amount { min-width:55px }
+.meter-station:only-child .meter-stock { min-width:34px; text-align:right }
 .meter-stock { grid-area:stock; color:#784604; justify-self:end; white-space:nowrap; font-size:12px }
 .meter-stock i { display:inline-block; margin-right:3px; border-radius:2px; border:1px solid #996224; width:9px; height:14px; vertical-align:middle;
   background:linear-gradient(to top,#db962e var(--fill),#fff1c8 var(--fill)) }
 .meter-detail { background:#fffaf0; padding:6px; margin:0 3px; border:1px solid #bb8641; border-radius:4px }
 .meter-detail small { display:block; margin:6px 0 }
 .meter-note { margin:5px 0; border:2px solid #7d3321; border-radius:16px; background:#fff9eb; filter:drop-shadow(0 2px 3px #311b1340); padding:8px 10px; color:#193648 }
-.meter-note header { color:#812d13; font-size:15px }
-.meter-note .hilde-portrait { width:48px; height:48px; flex:none }
-.meter-note p { font:italic 15px/1.16 Georgia,serif; margin:8px 0 }
-.window .meter-note button { width:100%; font-size:12px; padding:4px; overflow-wrap:normal; text-wrap:balance; white-space:normal }
-.meter-note a { color:#005773; text-decoration:underline }
-.meter-note .reading-invite { font-size:13px; gap:8px; margin:7px 0 }
-.meter-note em { display:block; color:#8b3519; margin:5px 0 }
-.meter-note div small { display:block; font-size:11px; color:#60411b }
-@container (min-width:560px) {
-  .meter-wrap:has(.meter-note) .meter-grid { margin-right:248px }
-  .meter-note { position:absolute; right:0; width:226px; margin:0 }
-  .meter-note::before,.meter-note::after { content:""; position:absolute; top:var(--tip); right:100%; transform:translateY(-50%);
-    clip-path:polygon(0 50%,100% 0,100% 100%); pointer-events:none; width:20px; height:26px; background:#7d3321 }
-  .meter-note::after { width:17px; height:21px; right:calc(100% - 1px); background:#fff9eb }
-}
+.meter-note>div { color:#812d13; font-size:15px; gap:8px }
+.meter-note strong small { display:block; font-size:11px; color:#183448 }
+.meter-note .hilde-portrait { width:46px; height:46px; flex:none }
+.meter-note p { font:italic 16px/1.16 Georgia,serif; margin:9px 0 8px }
+.window.production-desk .meter-note button { width:100%; font-size:12px; padding:5px 4px; overflow-wrap:normal; text-wrap:balance;
+  white-space:normal; border:1px solid #326080; box-shadow:0 1px #163c59; border-radius:5px; background:linear-gradient(#ecf9ff,#c4e5f4);
+  color:#174663; margin-bottom:7px; min-height:29px }
+.meter-note a { color:#005773; text-decoration:underline; font-size:12px }
+.meter-note.beside { position:fixed; z-index:2; width:235px; margin:0; padding:11px; border-radius:18px }
+.meter-note.beside.away,.window:not(:last-child) .meter-note.beside { visibility:hidden }
+.meter-note.beside::before,.meter-note.beside::after { content:""; position:absolute; top:var(--tip); right:100%; transform:translateY(-50%);
+  clip-path:polygon(0 50%,100% 0,100% 100%); pointer-events:none; width:24px; height:30px; background:#7d3321 }
+.meter-note.beside::after { width:21px; height:25px; right:calc(100% - 1px); background:#fff9eb }
+.meter-note.on-left::before,.meter-note.on-left::after { left:100%; right:auto; transform:translateY(-50%) scaleX(-1) }
+.meter-note.on-left::after { left:calc(100% - 1px) }
+.window.production-desk .meter-station:is(.bottleneck,.port-out,.port-in) { padding-block:7px }
 .meter-status { grid-column:1/-1; font-size:11px; text-align:center; color:#922312; overflow-wrap:normal; line-height:1.2 }
 .port-in .meter-status { grid-area:status; margin-top:2px; color:#835000 }
 .port-out .meter-status { color:#683890 }
@@ -64,19 +71,20 @@
 .meter-pair .meter-station:not(:only-child) .meter-track { min-width:min-content }
 .meter-wrap .meter-key span { overflow-wrap:normal; white-space:nowrap }
 .meter-wrap .meter-key,.meter-result { flex-wrap:wrap }
-.meter-result span,.meter-note .reading-invite span { overflow-wrap:normal; white-space:normal }
+.meter-result span { overflow-wrap:normal; white-space:normal }
 .window .meter-result button { max-width:100%; overflow-wrap:normal; white-space:normal; text-align:left }
 
-@container (max-width:375px) {
+@media (max-width:410px) {
   .window.production-desk button.meter-station { grid-template-columns:21px 1fr auto; gap:2px 3px; font-size:11px; padding:3px; min-height:44px }
   .window.production-desk button.meter-station:only-child { grid-template-columns:21px auto minmax(80px,1fr) auto; min-height:35px }
   .meter-station :is(canvas,svg) { width:21px }
   .meter-pair { gap:17px 12px }
   .window.production-desk button.meter-station:only-child:is(.branch,.long-label) { grid-template-columns:21px 1fr auto }
-  .meter-status { font-size:10px }
-  .meter-bar { max-width:60px }
+  .meter-status,.meter-map>svg text,.window.production-desk button.meter-link { font-size:10px }
+  .meter-bar { max-width:58px }
+  .meter-station:only-child .meter-amount,.meter-station:only-child .meter-stock { min-width:0 }
 
-  .meter-key,.meter-stock,.meter-coverage,.meter-note em,.meter-result span,.window .meter-result button { font-size:11px }
+  .meter-key,.meter-stock,.meter-coverage,.meter-result span,.window .meter-result button { font-size:11px }
   .meter-result { gap:0 5px }
   .meter-key i { width:10px }
   .meter-note .hilde-portrait { width:40px; height:40px }

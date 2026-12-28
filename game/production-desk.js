@@ -96,8 +96,8 @@ function turnDesk(s,win,tab,scope,days) {
 function deskCommand(s,win,command,arg) {
   if(command==='meterPick') {
     if(arg==='cause') {
-      if(win.review?.index) {
-        win.review.index=0
+      if(win.meterRoot>=0&&win.review?.index!==win.meterRoot) {
+        win.review.index=win.meterRoot
         updateUI(true)
       }
       win.querySelector('.floor-strip')?.scrollIntoView({block:'center'})
