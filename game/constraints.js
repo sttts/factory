@@ -615,9 +615,11 @@ function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{incl
   const dated=background||calendar
   const now=dated?problemSecond(s.time):h.tick
   const since=now-days*secondsPerDay+1
+
+  // Older saves have no calendar stamp. Use the same clock for coverage, location and ranking.
+  const observed=e=>dated?e.stamp??e.end:e.end
   for(const e of scenes) {
-    // Older saves have no calendar stamp. Treat their observed index as the earliest possible date.
-    const end=dated?e.stamp??e.end:e.end
+    const end=observed(e)
     if(end<since||end>now||!sceneIncludes(e,line)||includes&&!includes(e)) continue
     const role=focus?e.places.find(p=>p[0]===focus)?.[1]:'cause'
     if(!role) continue
@@ -630,12 +632,13 @@ function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{incl
     const start=Math.max(since,end-(e.end-e.start))
     for(let i=start;i<=end;i++) row.days[days-1-Math.floor((now-i)/secondsPerDay)]++
     row.time+=end-start+1
-    if(e.places.length>=row.scene.places.length) row.scene=e
+    const detail=e.places.length-row.scene.places.length
+    if(detail>0||detail===0&&end>=observed(row.scene)) row.scene=e
   }
 
   // A single short handover between healthy machines is routine.
   return [...rows.values()].filter(r=>r.scene.cause!=='pace'||r.time>=6)
-    .sort((a,b)=>b.time-a.time||b.scene.end-a.scene.end)
+    .sort((a,b)=>b.time-a.time||observed(b.scene)-observed(a.scene))
 }
 
 function problemTiming(s,r) {

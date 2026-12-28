@@ -195,3 +195,27 @@ test('background production and its actual constraint share the same calendar wi
   `)
   assert.deepEqual([...result],[20,40,0,50,10,70,60,10,false,180])
 })
+
+test('the most recent equally detailed observation locates a moved press across both clocks',()=>{
+  const results=model(`
+    [true,false].map(first=>{
+      let s=startShift(null,0,112350)
+      s.money=8000
+      s.purchase=null
+      s.autoBuy=s.talks=false
+      s.stock[0]=60
+      s.feeder.qty=24
+      s.presses[0].health=0
+      s.presses[0].auto=false
+      for(let i=0;i<60;i++) tick(s,.1,first)
+      const d=newRemodel(s)
+      const issue=editRemodel(d,{kind:'move',target:d.draft.presses[0],x:1,y:1})
+      if(issue||!orderRemodel(s,d)) throw Error(issue||'build')
+      for(let i=0;i<200;i++) tick(s,.1,!first)
+      s=deserialize(serialize(s))
+      const {scene}=floorReview(s,null,false,90,0,{background:true})[0]
+      return [scene.id,scene.stamp,...scene.places[0].slice(2)]
+    })
+  `)
+  for(const row of results) assert.deepEqual([...row],['press:0',52,2,2])
+})
