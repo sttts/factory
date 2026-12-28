@@ -183,9 +183,9 @@ For orders with a deadline, the bar on the bottom strip counts down the time lef
 
 The first delivery truck carries **48 units** of boxed goods. The main line and extra lines can share a trip. It leaves automatically when full **or** as soon as the load completes any order. The Christmas pickup is the early exception.
 
-Open **Transport → Shipping** to compare forklifts and delivery trucks. Select a portrait to locate the dispatcher or forklift operator. For a truck between your own plants, go to **Transport**, choose the truck or automatic selection and expand **Inter-plant truck**. The comparison shows the current decade’s model, capacity, driving time and price after trade-in. The factory keeps its equipment until you buy a replacement. Vehicles already on the road finish their run first. In the schedule, **Vehicle capacity** follows each upgrade. Choose a number to keep that load limit even after replacing the truck.
+Open **Production → Fleet** and select the forklift or delivery truck. In **Staff**, click a portrait to locate the dispatcher or forklift operator. **Upgrades** shows the current decade’s model, capacity, driving time and price after trade-in. The factory keeps its equipment until you buy a replacement. Vehicles already on the road finish their run first.
 
-Watch the nine spaces under the tarpaulin fill with crates. Hover over the truck for exact quantities. **On board** counts this trip. **Order** includes earlier trips. Click the truck to open the **Order book**. On a phone, tap the truck to see the load at the top of that window. Expand an order for **Already shipped** and **On this truck**.
+Hover over a truck to see the quantities or click it to inspect the vehicle. **On board** counts this trip. **Order** includes earlier trips. From the vehicle, open the **Order book** and expand an order for **Already shipped** and **On this truck**.
 
 Suppose two customers want 60 cans and 48 toolboxes and you still have the original truck. The first truck leaves full with 36 cans and 12 toolboxes. Neither customer owes you money yet. The next truck leaves with just 24 cans and six toolboxes because the can order is complete. You can now bill for all 60 cans. The toolbox order stands at 18 of 48. Its customer pays according to the agreed terms after the last 30 ship.
 
@@ -313,12 +313,14 @@ This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)**
 1. **Surroundings → Land** shows ten plots around the main plant and access to six more sites. The first meadow costs 140 M. Each additional plot raises the price by 30 M. Buy in the window or on the map. Second-row plots must touch land you own. Then drag out the extension under **Build → Buildings → Factory floor**.
 2. **Surroundings** shows your neighbors and what they produce. Click a plant or choose **Negotiate**. Bids are binding. After four seconds of running game time, expect acceptance or a counteroffer. You must still have the purchase price in cash when the seller accepts.
 3. **Manage** shows output, fixed costs and inventory for a branch you own. You can suspend operations, add two halls and stop selling surplus stock. Send materials from one plant to another to cut purchases. Appoint a **Plant manager** to delegate day-to-day decisions. Wages and materials come out of the same company account.
-4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24, 36 or 48 units, depending on the model. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
+4. **Production → Plant routes** connects two sites you own. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
 5. **Orders → Tenders** opens a new contest every three months. Check what equipment you would need before submitting a binding bid. Reputation, previous orders for that customer and the discount all count. Compare the extra points from a 5% or 10% discount with the margin you give up.
 
-### Planned change to transport between plants
+### Sharing vehicles between plants
 
-In the [shared fleet design](CONCEPT.md#planned-shared-fleet-for-transfers-between-plants), **Production → Inter-plant transport** sets up a single pickup or a regular route. Choose the goods, where they go and how much to leave behind. The smallest suitable free vehicle takes the load. If it is busy, the route shows that it is waiting. One estate car can cover several routes in succession.
+In **Production → Plant routes**, select **+ Route**. Choose the origin, material and destination. The first pickup is requested when you confirm. New routes repeat **monthly** by default. Change the schedule to **Once**, every two months or quarterly. Under **Rules**, set a minimum stock to leave at the origin, a load limit and priority. A fixed limit stays in effect after a vehicle upgrade. **Vehicle capacity** follows the largest vehicle you own.
+
+The [shared fleet](CONCEPT.md#shared-fleet-for-transfers-between-plants) starts with a six-unit estate car and a 24-unit truck. The smallest suitable free vehicle takes the load. A busy vehicle becomes available when it returns empty. Waiting requests have no fare or stock reservation until departure. One estate car can serve several routes in succession.
 
 Open **Production → Fleet** to see which vehicles are busy, buy another vehicle or sell an idle one. Click a vehicle on the map or in the list to inspect it. Older companies keep their schedules, upgrades and trips in progress. No repurchase or manual reassignment is needed when loading a save.
 

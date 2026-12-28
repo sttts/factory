@@ -6,13 +6,13 @@ The [career verification report](docs/career-verification.md) and [workshop revi
 
 ## Shared fleet and inter-plant routes
 
-[Design and save compatibility](CONCEPT.md#planned-shared-fleet-for-transfers-between-plants)
+[Design and save compatibility](CONCEPT.md#shared-fleet-for-transfers-between-plants)
 
-- [ ] FL01 Move Fleet and Inter-plant transport into Production. Reuse the vehicle properties from map and list. Keep the existing shipping, personnel, order and camera actions accessible. Keep the list usable while buying or inspecting a vehicle. Test independent close, drag, focus and retained choices. Check the three illustrated route selectors and the collapsed rules summary. Compare with the original on desktop and touch in all seven languages.
-- [ ] FL02 Give each transfer vehicle a stable identity. Support purchase, individual replacement and confirmed sale at residual value. Recheck stale quotes and busy vehicles. Keep customer shipping separate. Show measured utilization only when available.
-- [ ] FL03 Share automatic dispatch across single trips, schedules, managers and forecasts. Test one vehicle serving several routes, simultaneous vehicles, partial loads, priority, return trips, reserve, cash and space. Never charge or move stock twice. Test selling the last vehicle and resuming after purchase.
-- [ ] FL04 Migrate old saves once. Test missing equipment, upgraded trucks, manual and automatic choices, coincident schedules, outbound and returning vehicles and a replacement bought mid-trip. Compare cash, valuation, stock, reservations, fees, dates and goals before and after repeated reloads. Prevent resale gains and recreation of sold vehicles.
-- [ ] FL05 In the packaged game, load a pre-change company and start a fresh one. On desktop and touch follow a waiting pickup through return, dispatch and arrival. Verify buying, selling, cancelling and reloading from the ordinary windows.
+- [x] FL01 Move Fleet and Inter-plant transport into Production. Reuse the vehicle properties from map and list. Keep the existing shipping, personnel, order and camera actions accessible. Keep the list usable while buying or inspecting a vehicle. Test independent close, drag, focus and retained choices. Check the three illustrated route selectors and the collapsed rules summary. Compare with the original on desktop and touch in all seven languages.
+- [x] FL02 Give each transfer vehicle a stable identity. Support purchase, individual replacement and confirmed sale at residual value. Recheck stale quotes and busy vehicles. Keep customer shipping separate. Show measured utilization only when available.
+- [x] FL03 Share automatic dispatch across single trips, schedules, managers and forecasts. Test one vehicle serving several routes, simultaneous vehicles, partial loads, priority, return trips, reserve, cash and space. Never charge or move stock twice. Test selling the last vehicle and resuming after purchase.
+- [x] FL04 Migrate old saves once. Test missing equipment, upgraded trucks, manual and automatic choices, coincident schedules, outbound and returning vehicles and a replacement bought mid-trip. Compare cash, valuation, stock, reservations, fees, dates and goals before and after repeated reloads. Prevent resale gains and recreation of sold vehicles.
+- [x] FL05 In the packaged game, load a pre-change company and start a fresh one. On desktop and touch follow a waiting pickup through return, dispatch and arrival. Verify buying, selling, cancelling and reloading from the ordinary windows.
 
 ## Protect the bottleneck when the storekeeper helps
 
