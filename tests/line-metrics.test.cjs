@@ -21,6 +21,8 @@ test('each recipe retains its branches, every installed shop and exactly one dis
       s.revision++
       const before=serialize(s)
       const g=lineDiagram(s,null,90),all=new Set()
+      lineEvidence(s,g,[])
+      if(!g.nodes.includes(g.pace)||g.nodes.some(n=>n.hot)) throw Error('Pace '+id)
       function upstream(n) {
         if(all.has(n)) return
         all.add(n)
@@ -218,4 +220,44 @@ test('the most recent equally detailed observation locates a moved press across 
     })
   `)
   for(const row of results) assert.deepEqual([...row],['press:0',52,2,2])
+})
+
+test('a busy cart can hold up both ends without stopping, preserving the same port evidence after reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,22)
+    cornerDetour(s)
+    for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+    function read() {
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+      const cart=g.cart
+      const stops=cart.delays.filter(e=>e.station.ports.includes(e))
+      return [cart===g.pace,cart.hot,cart.duration('both'),cart.ports.length,cart.duration('road'),
+        stops.some(e=>e.kind==='out'&&e.station.machine===s.presses[1]),
+        stops.some(e=>e.kind==='in'&&g.tables.includes(e.station)),cart.impact===cart.duration('both')]
+    }
+    const before=read()
+    s=deserialize(serialize(s))
+    ;[before,read()]
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,true,12,0,0,true,true,true])
+})
+
+test('the pace diamond survives empty history and a full destination does not indict a loaded cart',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    const snapshot=()=>{
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,[])
+      return [g.nodes.includes(g.pace),g.estimated,g.nodes.some(n=>n.hot),g.cart.ports.length]
+    }
+    const before=snapshot()
+    s.waiting=bufferLimit(s,'pack')
+    s.cart.load=1
+    s.time=1
+    sampleLineMeters(s,2)
+    const g=lineDiagram(s,null,90)
+    ;[...before,...snapshot(),g.cart.duration('blocked'),g.cart.duration('both')]
+  `)
+  assert.deepEqual([...results],[true,true,false,0,true,true,false,0,1,0])
 })

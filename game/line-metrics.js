@@ -170,17 +170,18 @@ function meterWait(s,key,status,add,product,to) {
   if(status==='Defekt'||status==='Wartung nötig') return add(key+':broken',1)
   if(status==='Personal fehlt'||status==='Wartet auf Personal') return add(key+':staff',1)
   if(workCode(status)!=='s'&&status!=='Wartet auf Lieferung'&&status!=='Material einlagern') return
-  add(key+':empty',1)
-  if(product==null) return
+  if(product==null) return add(key+':empty',1)
+
+  // A replenishment trip with stock left in the bin costs no input wait.
   const need=partLists[product].find(type=>{
     const load=inputLoad(s,to,type)
-    if(load) return !readyQty(load)
-    if(freeKits(s,componentFor(product,type))||freeParts(s,type)) return true
-    return !substitutesRaw(product,type)&&(!s.network.buyParts||!suppliedParts(s,type))
-  })
+    return load?!readyQty(load):freeKits(s,componentFor(product,type))||freeParts(s,type)
+  })||missingParts(s,product,to).find(type=>!s.network.buyParts||!suppliedParts(s,type))
   const raw=to?readyQty(inputLoad(s,to,'blank')):s.feeder.qty
-  if(need&&(!to||raw||!needsBlank(s,product,to))) add(key+':empty:'+need,1)
-  else if(!raw&&needsBlank(s,product,to)) add(key+':empty:blank',1)
+  const slot=!raw&&needsBlank(s,product,to)&&(!need||status==='Material fehlt')?'blank':need
+  if(!slot) return
+  add(key+':empty',1)
+  add(key+':empty:'+slot,1)
 }
 
 // Inventory is sampled on the existing half-day floor clock. Store sums and coverage rather
@@ -207,7 +208,10 @@ function readLineStock(s,values) {
     add(k+'ticks',1)
     if(l?.remaining&&!s.incident&&!s.strike) {
       const o=lineMachine(s,id)
-      if(o&&(l.state!=='Ausgabe voll'||l.parts>=6)) meterWait(s,k+meterStation(o),l.state,add,product,id)
+      const unfinished=lineRawNeed(l)>0||l.formed
+      if(o&&unfinished&&!l.service&&!(l.buildUntil>s.time)) {
+        if(l.state!=='Ausgabe voll'||l.parts>=6) meterWait(s,k+meterStation(o),l.state,add,product,id)
+      }
     }
     for(const slot of partLists[product]) {
       const b=inputLoad(s,id,slot)
@@ -221,6 +225,39 @@ function readLineStock(s,values) {
     if(down!==k) add(down+'ticks',1)
     add(down+'ready',l?l.packed:s.waiting)
     add(down+'ride',l?l.transit:mainTransit(s))
+
+    // Sample both ends of a trip together. A table needs an operator, a live order and room
+    // to pack. Include starvation before pickup, but only blame a cart with work to do.
+    const active=owner&&!s.incident&&!s.strike&&!evacuation(s)&&
+      (l||s.waiting||mainTransit(s)||cartStock(s)||!s.runout&&activeStations(s).some(p=>p.made<s.job.qty))
+    if(active&&(!l||!l.setup&&l.remaining&&sideStationsReady(s,l)&&!lineWorkIssue(s,l,lineMachine(s,id))&&!l.service)) {
+      const ready=l?l.packed:s.waiting
+      const moving=l?l.transit:mainTransit(s)
+      const pickup=l?sideDemand(s,l,2):s.job&&cartBatch(s)
+      const full=l?l.parts>=6&&l.state==='Ausgabe voll'&&(lineRawNeed(l)>0||l.formed):
+        !s.runout&&activeStations(s).some((o,i)=>(i||!o.operation)&&o.made<s.job.qty&&o.state==='Ausgabe voll'&&o.buffer>=bufferLimit(s,'cart'))
+      const room=ready<bufferLimit(s,l?'line-'+id:'pack')
+      let starved=false
+      function table(o) {
+        const key=down+meterStation(o)
+        if(!l&&!canPack(s)) {
+          if(ready) add(key+':out',1)
+        } else if(!ready) {
+          add(key+':empty',1)
+          starved=true
+        }
+      }
+      if(l) {
+        const w=linePost(s,l,staffIndex(s).bySerial,1),bench=lineBench(s,id)
+        if(bench&&!bench.fitting&&atStation(w?.agent)&&w.agent.activity!=='smoke') table(bench)
+      } else {
+        for(const o of mainTables(s)) if(atWork(employee(s,o.fixture+2),'pack')&&!(o.buildUntil>s.time)) table(o)
+        for(const o of s.objects) if(reliefTable(o)&&packingContribution(s,true,false,o)) table(o)
+      }
+      if(moving&&!room) add(down+'cart:blocked',1)
+      if(room&&full&&starved&&(moving||pickup)) add(down+'cart:both',1)
+      if(!l&&s.cart.stopped&&(moving||pickup)) add(down+'cart:road',1)
+    }
     if(l) {
       add(k+'out',l.parts)
       add(k+'boxes',sideDispatchLots(s).filter(o=>(o.line??o.id)===id&&o.product===product)
@@ -231,8 +268,12 @@ function readLineStock(s,values) {
         if(machine?.removed) continue
         const key=k+meterStation(machine)
         if(!s.finishRun||i) add(key+':stock',p.buffer)
-        if(s.job&&!s.incident&&!s.strike&&p.made<s.job.qty&&(!s.finishRun||!i))
-          meterWait(s,key,p.state,add,i&&p.operation?null:product,0)
+        if(s.job&&!s.incident&&!s.strike&&p.made<s.job.qty&&(!s.finishRun||!i)) {
+          const output=s.finishRun?activeStations(s)[1]:p
+          const status=s.finishRun&&output.state==='Ausgabe voll'?'Ausgabe voll':p.state
+          if(status!=='Ausgabe voll'||output.buffer>=bufferLimit(s,'cart'))
+            meterWait(s,key,status,add,i&&p.operation?null:product,0)
+        }
       }
       add(down+'boxes',s.packed-s.atLift-s.toLift)
       add(down+'stand',s.atLift)
@@ -243,10 +284,11 @@ function readLineStock(s,values) {
   for(const o of s.objects) {
     if(departments[o.type]) {
       asset(o,o.output,o.status==='Läuft')
-      meterWait(s,meterStation(o),o.status,add)
       const type=departments[o.type][5]||'blank'
       const load=inputLoad(s,-cell(o.x,o.y),type)
-      add(meterStation(o)+':raw',readyQty(load)+Number(!!o.cuts))
+      const stock=readyQty(load)+Number(!!o.cuts)
+      if(!stock||workCode(o.status)!=='s') meterWait(s,meterStation(o),o.status,add)
+      add(meterStation(o)+':raw',stock)
       add(meterStation(o)+':ride',load?.carrying)
       if(shopMaterials[o.type]) materials.add(shopMaterials[o.type][0])
     }
@@ -322,6 +364,8 @@ function lineDiagram(s,line,days) {
       at:nodes.length,...options}
     const observed=options.ticks??ticks
     const ratio=kind=>meter(key+':'+kind,observed)||0
+    node.observed=observed
+    node.duration=kind=>values[key+':'+kind]||0
     node.wait={empty:ratio('empty'),out:ratio('out'),service:ratio('service'),broken:ratio('broken'),staff:ratio('staff')}
     node.starved=from.filter(parent=>parent.slot&&ratio('empty:'+parent.slot))
     nodes.push(node)
@@ -411,7 +455,6 @@ function lineDiagram(s,line,days) {
   if(split) {
     row([sources[0][0],feed])
     for(const group of sources.slice(1)) row(group)
-    inputs[1].link=true
     row([inputs[1]])
     for(const group of rows.slice(2)) group[0].branch=true
   } else {
@@ -470,6 +513,146 @@ function lineDiagram(s,line,days) {
     inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),action:shipping,delivery:recipe.delivery})
   row(last[0]?.focus==='lift'?[...last,ship]:[ship])
   const finished=values[k+'finished']||0
-  return {nodes,rows,product:p,split,days:ticks/secondsPerDay,ship,finished,elapsed:meter(k+'elapsed',finished),
+  return {nodes,rows,product:p,split,cart,tables,period:days,days:ticks/secondsPerDay,ship,finished,elapsed:meter(k+'elapsed',finished),
     work:meter(k+'working',finished),ride:meter(k+'moving',finished)}
+}
+
+// Work back from dispatch. Parallel benches and duplicate shops pool their capacity.
+// Shared predecessors consume the sum of branch requirements, including cuts per blank.
+function linePace(g) {
+  const demand=new Map([[g.ship,1]]),recipe=productionRecipe(g.product)
+  const groups=new Map(),costs=new Map()
+  function group(n) {
+    return g.tables.includes(n)?'benches':n.machine&&departments[n.machine.type]?n.machine.type:n
+  }
+  for(const n of g.nodes) {
+    const key=group(n)
+    if(!groups.has(key)) groups.set(key,[])
+    groups.get(key).push(n)
+  }
+
+  // Parents may be created after their children. Visit each once in reverse topological order.
+  const order=[],seen=new Set()
+  function visit(n) {
+    if(seen.has(n)) return
+    seen.add(n)
+    n.from.forEach(visit)
+    order.push(n)
+  }
+  visit(g.ship)
+  for(const n of order.reverse()) {
+    const amount=demand.get(n)||0
+    if(!amount) continue
+    const key=group(n)
+    costs.set(key,(costs.get(key)||0)+amount)
+    const slot=p=>p.slot==='blank'?rawSlots[g.product]||'blank':p.slot
+    for(const parent of n.from) {
+      const pool=groups.get(group(parent))
+      const weight=1/pool.length
+      const parallel=recipe.paired&&g.cart.from.includes(n)&&g.cart.from.length===2
+
+      // A purchased part or a substitute consumes only its share of a single input slot.
+      const choices=parent.slot?n.from.filter(p=>slot(p)===slot(parent)):[]
+      const used=choices.reduce((a,p)=>a+(p.output||0),0)
+      const portion=choices.length<2?1:used?(parent.output||0)/used:Number(parent===choices.find(p=>!p.purchased))
+      const units=amount*weight*portion/(n.cuts||1)/(parallel?2:1)
+      demand.set(parent,(demand.get(parent)||0)+units)
+    }
+  }
+  let pace=g.cart,limit=Infinity
+  for(const [key,cost] of costs) {
+    const pool=groups.get(key)
+    const capacity=pool.reduce((a,n)=>a+(Number.isFinite(n.capacity)?n.capacity:0),0)
+    if(!pool.some(n=>Number.isFinite(n.capacity))||capacity/cost>=limit) continue
+    limit=capacity/cost
+    pace=pool.reduce((a,b)=>(b.output||0)>(a.output||0)?b:a)
+  }
+  return pace
+}
+
+// Distinguish the station that lost work from the one that held it up. Both the
+// stripes and the carrier's account refer to the same observation at the machine.
+function lineEvidence(s,g,rows) {
+  const inputs=g.nodes.filter(n=>n.slot&&!n.purchased)
+  for(const n of g.nodes) {
+    n.ports=[]
+    n.delays=[]
+    n.loss=null
+    n.harm=new Set()
+    n.impact=0
+  }
+  function port(n,kind,time,via) {
+    if(!time) return
+    const event={station:n,kind,time,via}
+    n.ports.push(event)
+    if(via) via.delays.push(event)
+  }
+  for(const n of g.nodes) {
+    if(!n.machine||n.machine===s.cart) continue
+    const suppliers=inputs.filter(input=>input.from.includes(n))
+    port(n,'out',n.duration('out'),g.cart.from.includes(n)?g.cart:suppliers.length===1?suppliers[0]:null)
+    let rest=n.duration('empty')
+    for(const input of n.starved) {
+      if(input.purchased&&n.starved.some(other=>other.slot===input.slot&&!other.purchased)) continue
+      const time=Math.min(rest,n.duration('empty:'+input.slot))
+      port(n,'in',time,input)
+      rest-=time
+    }
+    port(n,'in',rest,g.tables.includes(n)?g.cart:null)
+  }
+
+  // Only count losses with a matching full or empty buffer on this line at that instant.
+  // Several witnesses or simultaneous faults at one station still cost a single half-day.
+  const since=problemSecond(s.time)-g.period*secondsPerDay
+  const samples=new Map()
+  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&values.observed) {
+    samples.set(day,values)
+    if(values[g.cart.key+':both']) g.cart.harm.add(day)
+  }
+  for(const row of rows) {
+    const n=meterCause(s,g,row)
+    if(!n||row.scene.cause==='out') continue
+    if(!n.loss||row.time>n.loss.time) n.loss=row
+    for(const {start,end,places} of row.intervals||[]) {
+      const witnesses=[]
+      for(const [id,role] of places.slice(1)) {
+        const side=role==='back'?':out':':empty'
+        for(const other of g.nodes) if(other!==n&&other.focus===id) witnesses.push(other.key+side)
+      }
+      for(let day=start;day<=end;day++) {
+        const values=samples.get(day)
+        if(values&&witnesses.some(key=>values[key])) n.harm.add(day)
+      }
+    }
+  }
+  const affected=g.nodes.some(n=>n.harm.size)
+  for(const n of g.nodes) {
+    n.hot=n.harm.size>0
+    n.impact=affected?n.harm.size:n.loss?.time||0
+  }
+  const measured=g.nodes.reduce((a,b)=>a.impact>=b.impact?a:b)
+  g.estimated=!measured.impact
+  g.pace=g.estimated?linePace(g):measured
+}
+
+// Follow a recorded cause to its own branch. A waiting consumer never inherits its supplier's fault.
+function meterCause(s,g,row) {
+  const {id,stage,places,cause,product}=row.scene
+  if(id.startsWith('stock:')) {
+    const stock=g.nodes.find(n=>n.focus===id)
+    return cause==='delivery'||cause==='material'?stock?.dock:stock
+  }
+  if(product!==g.product&&!(row.scene.lines?.length>1)) return
+  if(id==='pack') return g.nodes.find(n=>n.focus==='pack')||g.tables[0]
+  if(stage==='cart'&&id.startsWith('line:')) return g.nodes.find(n=>n.focus==='cart')
+  if(id==='feed'&&cause==='staff') return g.nodes.find(n=>n.focus==='warehouse')
+  const candidates=g.nodes.filter(n=>n.focus===id)
+  const machines=candidates.filter(n=>n.machine&&n.machine!==s.cart)
+  if(!machines.length) return candidates.find(n=>n.purchased)||candidates[0]
+  if(machines.length===1) return machines[0]
+  const [,,x,y]=places[0]
+  return machines.find(n=>{
+    const [a,b]=equipmentPoint(n.machine)
+    return Math.hypot(x-a,y-b)<.1
+  })
 }

@@ -632,6 +632,9 @@ function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{incl
     const start=Math.max(since,end-(e.end-e.start))
     for(let i=start;i<=end;i++) row.days[days-1-Math.floor((now-i)/secondsPerDay)]++
     row.time+=end-start+1
+
+    // The production desk intersects the original intervals with physical buffer samples.
+    if(background) (row.intervals??=[]).push({start,end,places:e.places})
     const detail=e.places.length-row.scene.places.length
     if(detail>0||detail===0&&end>=observed(row.scene)) row.scene=e
   }
