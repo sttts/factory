@@ -381,7 +381,7 @@ function stockPickupDays(s,drop,pace,from=drop) {
 // A dedicated input cart can bring the first load while the warehouse is unstaffed.
 function mainRefill(s,product=s.product) {
   const keeper=employee(s,5)
-  const driver=s.workers.find(w=>mainBlankHandler(s,w,product)&&
+  const driver=staffIndex(s).roster.find(w=>mainBlankHandler(s,w,product)&&
     w.onDuty!==false&&!w.sick&&!w.training&&shiftTrade(w)==='Transport')
   const drop=feederPoint(s)
   const travel=w=>w?stockPickupDays(s,drop,walkingPace(w)):Infinity
