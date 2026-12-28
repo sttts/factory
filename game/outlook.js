@@ -155,12 +155,13 @@ function jitOutlook(s) {
   const price=s.stockPrices?.[id]??products[id].cost
   const level=purchaseTrigger(s)
   const released=Math.max(0,availableBlanks(s,id)-level-jitRefill)
-  const eta=nextSupply(s,id)
-  const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
-  const delivery=eta?eta.left/secondsPerDay:lead
   const forecast=stockForecast(s,id)
+  const loads=incomingSupplies(s,id),comparison=supplyComparison(forecast,loads)
+  const eta=comparison?.incoming??suppliesInUseOrder(loads)[0]
+  const lead=supplierLeadDays(s,id)
+  const delivery=eta?supplyReadyIn(eta)/secondsPerDay:lead+purchaseSlotWait(s)
   const cover=forecast.cover===null?null:forecast.cover/secondsPerDay
-  const short=cover!==null&&cover<delivery&&forecast.qty<forecast.needed
+  const short=comparison?.late??(cover!==null&&cover<delivery&&forecast.qty<forecast.needed)
   const risk=s.embargo===s.vendor&&!eta||short||productionPace(s,id).rate*lead/MONTH>level
   return {id,tied:s.stock[id]*price,released,value:released*price,level,delivery,risk,cover}
 }

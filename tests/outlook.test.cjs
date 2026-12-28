@@ -133,9 +133,11 @@ test('the JIT preview uses the selected supplier, reserved stock, paid value and
     const before=serialize(s)
     const q=processOutlook(s,jitTech).stock
     const intact=before===serialize(s)
+    const paid=nextSupply(s,0)
     s.vendor=2
     const faster=jitOutlook(s)
-    ;[intact,q.tied,q.level,q.released,q.value,q.risk,faster.level,faster.delivery===q.delivery]
+    ;[intact,q.tied,q.level,q.released,q.value,q.risk,faster.level,faster.delivery===q.delivery,
+      q.delivery===paid.readyIn/secondsPerDay,paid.readyIn>paid.left]
   `)
-  assert.deepEqual([...results],[true,87.5,12,22,38.5,true,6,true])
+  assert.deepEqual([...results],[true,87.5,18,16,28,true,11,true,true,true])
 })

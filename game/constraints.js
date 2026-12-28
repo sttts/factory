@@ -62,7 +62,7 @@ function problemCauses(s,capacity) {
 
   // All consumers draw from the same bin, no matter which carrier is due first.
   const missing=(line,id=line?.product??s.product)=>{
-    const incoming=nextSupply(s,id)
+    const incoming=suppliesInUseOrder(incomingSupplies(s,id))[0]
     const substitute=rawSlots[id]
     if(!incoming&&s.receipt?.product!==id&&substitute&&s.objects.some(o=>o.type===substitute)) return partCause(substitute,line)
     const issue=s.receipt?.product===id?'Material einlagern':supplyIssue(s,id)

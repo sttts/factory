@@ -97,7 +97,8 @@ test('a later delivery is distinct from broken upstream machinery and an intenti
     const s=startShift()
     for(const p of s.presses) p.state='Material fehlt'
     const report=productionDiagnosis(s)
-    const flags=[report.primary.incoming.source,constraintImpact(s,report).gap<3]
+    const {incoming}=report.primary
+    const flags=[incoming.source,incoming.incoming,incoming.readyIn===incoming.left,constraintImpact(s,report).gap<3]
     s.purchase=null
     flags.push(productionDiagnosis(s).primary.reason)
     for(const p of s.presses) p.state='Wartet auf Freigabe'
@@ -111,5 +112,5 @@ test('a later delivery is distinct from broken upstream machinery and an intenti
     flags.push(root.target===stamp,root.effects.get(join),root.kind)
     flags
   `)
-  assert.deepEqual([...flags],['Lieferant',true,'Rohmaterial fehlt',true,true,'waiting','repair'])
+  assert.deepEqual([...flags],['Lieferant',24,true,true,'Rohmaterial fehlt',true,true,'waiting','repair'])
 })
