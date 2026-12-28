@@ -111,15 +111,18 @@ function drawWallPanel(o,s) {
   } else passageFrame(x,y,alongY,era,true)
 }
 
-// Match perpendicular endpoints on the grid, then fill the square between the two masonry faces.
+// Use the same grid endpoints for both straight runs and perpendicular joints.
+function wallVertex(o,end) {
+  const opposite=(o.rot&2)>>1
+  return cell(o.x+(o.rot&1?opposite:end),o.y+(o.rot&1?end:opposite))
+}
 function wallCorners(parts,exterior) {
   const vertices=new Map(),corners=new Map()
   for(const o of parts) {
     if(o.type!=='wall'&&o.type!=='pane') continue
-    const alongY=o.rot&1,opposite=(o.rot&2)>>1
-    const x=o.x+(alongY?opposite:0),y=o.y+(alongY?0:opposite)
+    const alongY=o.rot&1
     for(let end=0;end<2;end++) {
-      const key=cell(x+(alongY?0:end),y+(alongY?end:0))
+      const key=wallVertex(o,end)
       if(!vertices.has(key)) vertices.set(key,[[],[]])
       vertices.get(key)[alongY].push(o)
     }
@@ -169,14 +172,24 @@ function hallEdges(s,inside,panels,fixed) {
     if(o.fixed?outerWall(s,o.x,o.y):!inside(o.x+a,o.y+b)) outside.add(id(o))
   }
 
-  // A continuous facade keeps its height across a strip of floor extending past the wall.
-  for(const k of outside) {
-    const o=edges.get(k)
-    if(o.type==='gate') continue
-    const [a,b]=acrossEdge[o.rot||0]
-    for(const d of [-1,1]) {
-      const n=edgeKey(o.x+b*d,o.y+a*d,o.rot||0)
-      if(edges.has(n)&&!edges.get(n).fixed) outside.add(n)
+  // Continue a facade over covered floor only when it reaches another exterior end.
+  const exposed=[...outside].map(k=>edges.get(k)).filter(o=>o.type!=='gate')
+  const ends=new Map()
+  for(const o of exposed) for(const end of [0,1]) {
+    const key=wallVertex(o,end)
+    ends.set(key,(ends.get(key)||0)+1)
+  }
+  for(const o of exposed) for(const step of [-1,1]) {
+    const end=step>0?1:0
+    if(ends.get(wallVertex(o,end))!==1) continue
+    const run=[],rot=o.rot||0
+    const next=p=>edges.get(edgeKey(p.x+(rot&1?0:step),p.y+(rot&1?step:0),rot))
+    for(let p=next(o);p&&!p.fixed&&p.type!=='gate'&&!outside.has(id(p));p=next(p)) {
+      run.push(id(p))
+      if(ends.get(wallVertex(p,end))===1) {
+        for(const k of run) outside.add(k)
+        break
+      }
     }
   }
 

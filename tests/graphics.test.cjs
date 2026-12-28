@@ -80,6 +80,30 @@ test('a saved side hall meets both old walls and closes both occupied end tiles 
   assert.deepEqual(JSON.parse(JSON.stringify(result)),[expected,expected,true,71])
 })
 
+test('a short exterior run keeps neighbouring interior walls and gates low after a reload',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.money=1000
+    buyPlot(s,3)
+    const plan=newRemodel(s)
+    const add=(type,x,y,rot=0)=>editRemodel(plan,{kind:'add',cells:[footprint(type,x,y,rot)]})
+    for(let x=-6;x<=-2;x++) {
+      add('hall',x,-3)
+      if(x!==-6) add('hall',x,-4)
+      add(x===-2?'gate':x===-4?'pane':'wall',x,-3)
+    }
+    const flags=d=>d.objects.filter(o=>isWallPanel(o.type)).map(o=>hallGeometry(d).exterior(o))
+    const preview=flags(plan.draft)
+    if(!orderRemodel(s,plan)) throw Error(reviewRemodel(plan).issue||'Order failed')
+    s.time=s.remodel.until
+    finishWork(s)
+    ;[preview,flags(s),flags(deserialize(serialize(s)))]
+  `,['blueprint'])
+  const expected=[true,false,false,false,false]
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[expected,expected,expected])
+})
+
 test('wall returns follow exposed edges on all four sides without closing a gate or a gap',()=>{
   const result=model(`
     const s=startShift(),plan=newRemodel(s)
