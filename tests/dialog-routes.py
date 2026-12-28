@@ -184,8 +184,10 @@ def check(engine, touch=False):
         for desk, destinations in menus.items():
             for dest in destinations:
                 if dest == 'staffing':
-                    click('#desk-crew')
-                    assert page.locator('#deskMenu [data-destination=staffing]').is_hidden()
+                    assert desk == 'production'
+                    click(f'#desk-{desk}')
+                    entry = page.locator('#deskMenu [data-destination=staffing]')
+                    assert entry.count() == 1 and entry.evaluate('el=>el.hidden')
                     page.keyboard.press('Escape')
                     continue
                 menu(desk, dest)
