@@ -202,6 +202,9 @@ function hallEdges(s,inside,panels,fixed) {
   // The original corner used to wrap onto both faces. Drop its isolated side after opening the run.
   const back=hallBack(s)
   const straight=wallGap(s,0,back+1)&&outside.has(edgeKey(-1,back,0))&&!wallGap(s,0,back)
+  if(!straight&&edges.get(edgeKey(0,back,0))?.fixed) {
+    returns.set(cell(0,back),[footprint('pane',0,back,1)])
+  }
   const exterior=o=>outside.has(id(o))
   const corners=wallCorners(parts,exterior)
   return {edges,returns,exterior,straight,corners}
@@ -252,7 +255,8 @@ function blueprintDragTarget() {
   const o=floorPlan?.selection
   if(!movable(o)||building||floorPlan.mode!=='select'||floorPlan.confirmExit||floorPlan.visit) return null
   const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
-  const {x:a,y:b,w,d}=isWallPanel(o.type)?wallPanelBox(o):o
+  if(isWallPanel(o.type)) return panelContains(worksite(),o,x,y)?o:null
+  const {x:a,y:b,w,d}=o
   return Math.max(0,a-x,b-y)<=Math.min(planHeight(o),a+w-x,b+d-y)?o:null
 }
 
@@ -464,9 +468,6 @@ function previewWalls(s,panels,moved) {
   const preview={...s},base=hallGeometry(s)
   hallCache.set(preview,{...base,...hallEdges(s,base.inside,[...existing,...panels],fixedWallPanels(s).filter(keep))})
   return preview
-}
-function previewWallCorners(s,panels,moved) {
-  return workshopCorners(previewWalls(s,panels,moved))
 }
 function cornerJoint(joints,time=Infinity) {
   let match

@@ -236,7 +236,7 @@ function meadowVisitors(x,y,t,kind,sky,enqueue,s=state) {
     const a=x+lane+row*.36,b=y-lane*.38+row*.78
     if(!inDistrictView(a,b,58,deer?112:84,16)||hallGeometry(s).covered(a,b)) continue
     const size=flock?[.83,.56,.67,.85,.96][i]:deer?[.81,.49,.95][i]:cat?.86:marten?.85:.9
-    enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
+    enqueue(depthAt(a,b),()=>at(a,b,0,()=>{
       ctx.globalAlpha*=alpha
       ctx.scale(dir*size,size)
       oval(1,1,count===1?15:21,count===1?5:7,'#39222854',null)

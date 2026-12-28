@@ -210,7 +210,7 @@ def check(engine):
                 }
                 if(!watch(0,1).birds||watch(0,60).birds||watch(4,60).shepherd||watch(3,1).hedgehog||watch(8,1).marten)
                     throw Error('Wrong shift')
-                if(meadowDepth(-8,3)>=depthAt(-5,6)) throw Error('Sheep on top of lime tree')
+                if(depthAt(-8,3)>=depthAt(-5,6)) throw Error('Sheep on top of lime tree')
                 s.parcels.push(4)
                 if(watch(4,1).shepherd) throw Error('Shepherd still grazing on purchased land')
                 if(s.seed!==seed) throw Error('Wildlife changed the economic random stream')
@@ -235,6 +235,42 @@ def check(engine):
             swallows(...below,0,1,enqueue)
             if(!queue.length) throw Error('Visible bird lost with its off-screen shadow')
             if(!projectedInView(camera.u,bottom+75,58,112,16)) throw Error('Clipped antlers')
+        }""")
+
+        # Use the same projected extension for the garden, both animal layers and the weather pass.
+        js("""()=>{
+            const s=state=startShift(state.identity)
+            arrangeWorkshop(s,2)
+            s.parcels.push(3)
+            for(let x=-6;x<0;x++) for(let y=-6;y<0;y++) s.objects.push(footprint('hall',x,y,0))
+            const pane=footprint('pane',-6,-6,0)
+            s.objects.push(pane,footprint('wall',-6,-5,1))
+            focusMap(...iso(-3,-3),1.85,false)
+            render(s)
+            const wall=hits.findIndex(h=>h.id==='obj:'+s.objects.indexOf(pane))
+            if(wall<0||hits.findLastIndex(h=>h.id==='estate')>=wall) throw Error('Garden covers the wall')
+            if(!panelContains(s,pane,-8.5,-8.1)) throw Error('Upper corner face missing')
+            const queue=[]
+            swallows(-3,-5.2,0,1,(depth,draw)=>queue.push(draw))
+            meadowAnimals(-3,-3,0,true,(depth,draw)=>queue.push(draw))
+            if(queue.length) throw Error('Wildlife inside the hall')
+
+            // A neutral background separates actual rain and snow pixels from animated factory sprites.
+            const lit=(x,y)=>{
+                const [u,v]=iso(x,y),p=ctx.getTransform().transformPoint({x:u,y:v})
+                return ctx.getImageData(p.x-32,p.y-32,64,64).data.some((c,i)=>i%4===0&&c>50)
+            }
+            for(const season of [0,1]) {
+                let outside=false
+                for(let i=0;i<24;i++) {
+                    s.time=i*.13
+                    rect(-1500,-1200,3000,2400,'black',null)
+                    paintWeather(s,{season,shower:1,night:0,dusk:0})
+                    if(lit(-3,-3)||lit(1.7,-3)) throw Error('Wet floor in season '+season)
+                    outside||=lit(-3,-8)
+                }
+                if(!outside) throw Error('No precipitation outside in season '+season)
+            }
         }""")
 
         # Reuse the bank as the water changes. Rebuilding the cache must reproduce the same reeds.

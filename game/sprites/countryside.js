@@ -174,11 +174,6 @@ function wildBoar(t,pace,young) {
   })
 }
 
-// Western pastures and the two lime trees in front of them share the factory's rear layer.
-function meadowDepth(x,y) {
-  return x< -6&&plotAt(x,y)!==-1?depthAt(-6,y)+x+6:depthAt(x,y)
-}
-
 // Move in tile space, including each animal's depth and ground shadow. A pause freezes the whole family.
 function meadowAnimals(x,y,t,boars,enqueue,s=state) {
   if(!inDistrictView(x,y,193)||camera.scale<.29) return
@@ -194,7 +189,7 @@ function meadowAnimals(x,y,t,boars,enqueue,s=state) {
     if(!inDistrictView(a,b,50,82,16)||hallGeometry(s).covered(a,b)) continue
     const leap=boars?0:Math.sin((hops%1)*Math.PI)
     const size=boars?(i?.57:.94):i?.72:.88
-    enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
+    enqueue(depthAt(a,b),()=>at(a,b,0,()=>{
       oval(1,1,size*(boars?25:13),size*(boars?9:5),'#36232a55',null)
       if(!boars) ctx.translate(0,-leap*13)
       ctx.scale(dir*size,size)
