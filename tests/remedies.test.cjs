@@ -113,7 +113,7 @@ test('a late truck can cover demand, but a partial purchase or a signed follow-u
 test('timely delivery is ordered once at the exact quoted price without changing the usual supplier',()=>{
   check(`
     s.purchase=null
-    s.stock[0]=4
+    s.stock[0]=10
     s.lastReceipt=1
     s.money=1000
     const usual=s.vendor
@@ -131,7 +131,7 @@ test('timely delivery is ordered once at the exact quoted price without changing
     const next=remedyOffers(s,supply)
     ;[vendor.vendor,vendor.late,cheap.late,outdated,embargo,ok,again,s.vendor===usual,s.purchase.qty,
       s.purchase.vendor,1000-s.money===vendor.cost,next.length,next[0].key,next[0].note.includes('reicht')]
-  `,[2,false,true,false,false,true,false,true,116,2,true,1,'watch',true])
+  `,[2,false,true,false,false,true,false,true,110,2,true,1,'watch',true])
 })
 
 test('service follows the exact press and refuses company, job, target and affordability changes',()=>{

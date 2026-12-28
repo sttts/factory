@@ -161,7 +161,12 @@ function problemSummary(s,r) {
   }
   if(r.id.startsWith('stock:')) {
     parts.push(tr('Vorrat')+' '+r.stock+(r.cover!=null?' · '+tr('Leer in')+' '+dealClock(r.cover):''))
-    if(r.incoming) parts.push(tr(r.incoming.source)+' '+dealClock(r.incoming.left))
+    if(r.incoming) {
+      parts.push(tr(r.incoming.source)+' '+dealClock(r.incoming.left))
+      if(supplyReadyIn(r.incoming)>r.incoming.left) {
+        parts.push(tr('An den Maschinen')+' '+dealClock(supplyReadyIn(r.incoming)))
+      }
+    }
   }
   else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
   else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
@@ -213,6 +218,7 @@ function problemEvidence(s,r) {
   const loss=impact?.gap?'<div class="pressure-loss"><small>Verlustrisiko pro Monat</small>'+
     row('Entgangene Stückzahl','≈ '+impact.gap)+(impact.profit>0?row('Beitrag in Gefahr','≈ '+mark(impact.profit)):'')+'</div>':''
   const arrival=incoming?row(button(incoming.source,'supplyTrip:'+r.product),incoming.incoming+' × '+products[r.product].material+' · '+dealClock(incoming.left)):''
+  const atMachine=incoming&&supplyReadyIn(incoming)>incoming.left?row('An den Maschinen',dealClock(supplyReadyIn(incoming))):''
   const peak=Math.max(1,...Object.values(capacity||{}))
   const rates=(r.steps||[]).map(id=>'<div class="pressure-row"><span>'+stages[id].name+'</span><i><em style="background:'+
     (stage===id?'#ed8263':'#4fc4b1')+';width:'+Math.round(100*capacity[id]/peak)+'%"></em></i><b>'+
@@ -222,7 +228,7 @@ function problemEvidence(s,r) {
     row('Seit Beginn der Störung',clockText(Math.floor(r.age)))+row('Zeit im Stillstand',Math.round(r.waitingShare*100)+' %')+
     row('Wiederholungen',r.repeats)
   const bin=limit?row(problemStock(r),stock+' / '+limit):''
-  return sharedPartPanel(r.part,r.demand)+'<div class="pressure-stages">'+arrival+bottleneck+bin+loss+
+  return sharedPartPanel(r.part,r.demand)+'<div class="pressure-stages">'+arrival+atMachine+bottleneck+bin+loss+
     '<details data-fold="measure-'+r.id+'"><summary>Messwerte und Verlauf</summary>'+detail+
     (rates?'<small>Stück pro Monat</small>'+rates:'')+'</details></div>'
 }

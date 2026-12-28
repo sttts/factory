@@ -317,6 +317,7 @@ def check(engine):
         assert 'Zu wenig Geld' in supply.inner_text()
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
+        check_paid_supply_gap(page, False)
         check_follow_up(page, False)
         check_materials(page, False)
         check_reserve(page, False)
@@ -375,6 +376,7 @@ def check(engine):
         market.locator('[data-action="delegate:buying"]').tap()
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
+        check_paid_supply_gap(page, True)
         check_follow_up(page, True)
         check_buyer_call(page)
         check_materials(page, True)
@@ -382,6 +384,52 @@ def check(engine):
         check_reserve(page, True)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
+
+
+def check_paid_supply_gap(page, touch):
+    # The paid truck can reach the gate ten days before the new sheets are usable at the press.
+    js = page.evaluate
+    times = js("""() => {
+        setSpeed(0)
+        closeDealMenu()
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,1)
+        sharedBreaks(s,false)
+        s.smoking='Verbot'
+        s.autoBuy=s.autoOrder=s.talks=false
+        s.lastReceipt=0
+        s.purchase=null
+        s.stock[0]=s.feeder.qty=12
+        s.job.qty=84
+        s.money=1000
+        if(!orderMaterials(s,72,0)) throw Error('Could not book the paid delivery')
+        const stock=stockForecast(s,0),load=incomingSupplies(s,0)[0]
+        if(!(load.left<stock.cover&&stock.cover<load.readyIn)) throw Error('Expected the gap after the gate')
+        updateUI(true)
+        render(s)
+        return [dealClock(load.left),dealClock(load.readyIn)]
+    }""")
+    tile = page.locator('[data-deal=purchase]')
+    assert tile.get_attribute('data-supply-tone') == 'late'
+    press(tile, touch=touch)
+    timing = page.locator('#supplierMenu #supplyTiming')
+    timing.wait_for()
+    text = timing.inner_text()
+    assert all(label in text for label in ('Unterwegs ' + times[0], 'An den Maschinen ' + times[1], 'Lieferlücke'))
+    assert js("productionDiagnosis(state).ranked.some(r=>r.id==='stock:0')")
+    assert js("""() => {
+        const s=state
+        let arrival,empty
+        for(let i=0;i<1900;i++) {
+            tick(s)
+            if(!arrival&&s.receipt?.product===0) arrival=s.time
+            if(!empty&&s.presses[0].made>0&&!s.feeder.qty) empty=s.time
+            if(empty&&s.feeder.qty>0) return arrival<empty&&empty<s.time
+        }
+        return false
+    }""")
+    js('closeDealMenu()')
 
 
 def check_materials(page, touch):

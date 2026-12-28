@@ -739,8 +739,8 @@ function constraintImpact(s,{primary,capacity,rates,steps,line}) {
   const other=Math.min(...steps.filter(k=>k!==stage).map(k=>capacity[k]))
   const restored=kind==='busy'||kind==='overload'||!capacity[stage]?other:Math.min(other,capacity[stage])
 
-  // An inbound truck will clear its own delay. The estimate ends at arrival or the end of the lot.
-  const fraction=incoming?Math.min(1,incoming.left/motionSeconds(MONTH)):1
+  // An inbound delivery ends the loss once its material reaches production.
+  const fraction=incoming?Math.min(1,supplyReadyIn(incoming)/motionSeconds(MONTH)):1
   const remaining=line?line.remaining:lot.qty-packedOnLine(s,lot)
   const gap=Math.max(0,Math.min(remaining,Math.round((restored-rates[stage])*fraction)))
   if(!gap) return {gap,profit:0}

@@ -348,7 +348,7 @@ function incomingSupplies(s,id) {
     if(trip.returning||trip.to!==0||trip.material!==id) continue
     loads.push({incoming:trip.qty,source:'Werksverkehr',trip,...deliveryClock(trip)})
   }
-  return loads.sort((a,b)=>a.left-b.left)
+  return supplyReadiness(s,id,loads.sort((a,b)=>a.left-b.left))
 }
 
 function nextSupply(s,id) {
@@ -359,9 +359,9 @@ function nextSupply(s,id) {
 function supplyGap(stock,loads) {
   let {qty,cover,needed,rate}=stock
   if(cover===null||!qty) return
-  for(const incoming of loads) {
+  for(const incoming of suppliesInUseOrder(loads)) {
     if(qty>=needed) return
-    if(incoming.left>cover) return {incoming,cover}
+    if(supplyReadyIn(incoming)>cover) return {incoming,cover}
     qty+=incoming.incoming
     cover+=motionSeconds(incoming.incoming/rate)
   }
@@ -484,24 +484,42 @@ function purchaseSlotWait(s) {
   return Number.isFinite(walk)?Math.max(road,walk):road
 }
 
+function supplyReadyIn(load) { return load.readyIn??load.left }
+function suppliesInUseOrder(loads) {
+  const batches=[]
+  for(const load of loads) {
+    const {firstQty,firstReadyIn,...shipment}=load
+    if(firstQty) {
+      batches.push({...shipment,incoming:firstQty,readyIn:firstReadyIn})
+      batches.push({...shipment,incoming:load.incoming-firstQty})
+    } else batches.push(load)
+  }
+  return batches.sort((a,b)=>supplyReadyIn(a)-supplyReadyIn(b))
+}
+
+// Keep the transport clock and the time when the parts reach their machines on the same load.
+function supplyReadiness(s,id,loads,part) {
+  if(!loads.length) return loads
+  const local=materialPickupDays(s,id,part)
+  return loads.map(load=>{
+    if(load.source!=='Lieferant') return {...load,readyIn:load.left+motionSeconds(local)}
+    const atGate=motionSeconds(purchaseSlotWait(s))
+    const p=s.purchase
+    const starter=p&&id===s.product?starterPallet(s,p):0
+    if(starter>=load.incoming) return {...load,readyIn:atGate}
+    const readyIn=atGate+motionSeconds(local+unloadingDays(s,p?.dock))
+    return starter?{...load,readyIn,firstQty:starter,firstReadyIn:atGate}:{...load,readyIn}
+  })
+}
+
 // Extend coverage only with deliveries that can supply their stations before a stoppage.
 function replenishmentWindow(s,stock,loads,missing,preview=false,part) {
-  const {id}=stock
-  const lead=motionSeconds(supplierLeadDays(s,id,s.vendor,part))
+  const lead=motionSeconds(supplierLeadDays(s,stock.id,s.vendor,part))
   const slotWait=motionSeconds(purchaseSlotWait(s))
   let cover=stock.cover
-  if(cover!==null&&loads.length) {
-    const local=materialPickupDays(s,id,part)
-    const ready=loads.map(load=>({
-      qty:load.incoming,
-      at:load.source==='Lieferant'?
-        slotWait+(s.lastReceipt<0&&id===s.product?0:motionSeconds(local+unloadingDays(s,s.purchase?.dock))):
-        load.left+motionSeconds(local)
-    })).sort((a,b)=>a.at-b.at)
-    for(const load of ready) {
-      if(load.at>cover) break
-      cover+=motionSeconds(load.qty/stock.rate)
-    }
+  if(cover!==null) for(const load of suppliesInUseOrder(loads)) {
+    if(supplyReadyIn(load)>cover) break
+    cover+=motionSeconds(load.incoming/stock.rate)
   }
   const margin=cover!==null&&(missing||preview)?cover-lead-slotWait:null
   return {lead,slotWait,cover,missing,margin}
@@ -685,7 +703,7 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   if(blankTruck(s,id)&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const next=loads[0]
   if(next) {
-    if(loads.length>1) stock.gap=supplyGap(stock,loads)
+    stock.gap=supplyGap(stock,loads)
     return {...item,...next,detail:next.incoming+' × '+products[id].material,filling:true}
   }
   if(failedVendor) return {...item,waiting:true,detail:'Lieferant wechseln'}
@@ -715,8 +733,8 @@ function queuedShortfall(s,plan,available) {
 function materialStatus(item,demand,places,plan,reorder=plan) {
   const {stock}=item,{missing}=demand
   const gap=stock.gap
-  const slack=gap?gap.cover-gap.incoming.left:
-    item.left!=null&&stock.cover!=null&&stock.needed>stock.qty?stock.cover-item.left:null
+  const slack=gap?gap.cover-supplyReadyIn(gap.incoming):
+    item.left!=null&&stock.cover!=null&&stock.needed>stock.qty?stock.cover-supplyReadyIn(item):null
   const orderBy=missing?plan.margin:null
   const urgent=item.waiting||item.blocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
   const rank=urgent?0:missing?1:places.inbound?2:3
@@ -797,15 +815,16 @@ function componentDeliveries(s,plans) {
     const places={yard,unloading,moving:0,machines:0,substitutes,inbound:incoming}
     const p=s.purchase
     const timing=incoming?dealTiming(s,p.arrives,Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))):{left:null}
-    const loads=incoming?[{...timing,incoming,source:'Lieferant'}]:[]
+    const loads=incoming?supplyReadiness(s,id,[{...timing,incoming,source:'Lieferant'}],type):[]
     const waiting=!!incoming&&p.arrives<=s.time
+    if(incoming) stock.gap=supplyGap(stock,loads)
     const timingPlan=replenishmentWindow(s,stock,loads,demand.missing,false,type)
     const plan=displaySupply(stock,places,loads,demand,timingPlan)
     if(blocked) plan.margin=null
     if(!incoming) markOrderPoint(stock,plan)
     const detail=waiting?'Anlieferung prüfen':incoming?'Unterwegs':unloading?'Wird entladen':demand.missing?'Bestellen':'Vorrat'
     const item={key:'purchase',panel:'market',title:'Lieferanten',part:type,stock,incoming,
-      source:'Lieferant',detail,waiting,blocked,failedVendor,...timing}
+      source:'Lieferant',detail,waiting,blocked,failedVendor,...(loads[0]||timing)}
     rows.push(materialStatus(item,demand,places,plan))
   }
   return rows

@@ -103,7 +103,7 @@ function businessFacts(s,item) {
     if(item.margin!=null) line(item.margin<0?'Lieferlücke':'Bestellen binnen',supplyDifference(item.lead+item.margin,item.lead))
     if(item.faster!=null) line('Schneller lieferbar',vendors[item.faster],
       dealClock(motionSeconds(deliveryDays(item.faster,activeDock(s,'Eingang')))))
-    if(item.gap) line('Lieferlücke',dealClock(item.gap.incoming.left-item.gap.cover))
+    if(item.gap) line('Lieferlücke',dealClock(supplyReadyIn(item.gap.incoming)-item.gap.cover))
   } else if(invoice||receipt) {
     const bill=invoice||receipt
     lot(bill)

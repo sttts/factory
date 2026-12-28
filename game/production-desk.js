@@ -562,7 +562,9 @@ function deskSupply(s,line) {
   const warning=missing&&(gap||!next||!stock.qty)
   const quantity=row(products[id].material,stock.qty+' '+tr('Stück'))
   const delivery=row('Lieferung',next?dealClock(next.left):'—')
-  const supply='<div class="stock-compare'+(warning?' late':'')+'">'+quantity+row('Leer in',cover)+delivery+'</div>'
+  const usable=gap?.incoming??next
+  const atMachine=usable&&supplyReadyIn(usable)>usable.left?row('An den Maschinen',dealClock(supplyReadyIn(usable))):''
+  const supply='<div class="stock-compare'+(warning?' late':'')+'">'+quantity+row('Leer in',cover)+delivery+atMachine+'</div>'
   const links=group(button('Einkauf','supplyFor:'+id),link('Lager','storage'),
     button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]))
   return panelFold('stock-compare','Vorrat'+(warning?' !':'')+' · '+tr(products[id].material),supply+links)

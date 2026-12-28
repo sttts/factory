@@ -180,7 +180,7 @@ function staffProposal(s,rows,job,vacant=true) {
 function deliveryNote(stock,incoming,missing) {
   if(!stock.qty||stock.cover===null) return missing?'Ein Teil ist unterwegs. Für den Rest fehlt noch Material.':
     'Auf die Entladung warten. Kein zweiter Einkauf nötig.'
-  if(incoming.left>stock.cover) return 'Bis zur Ankunft reicht der Vorrat nicht.'
+  if(supplyReadyIn(incoming)>stock.cover) return 'Bis zur Ankunft reicht der Vorrat nicht.'
   return missing?'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.':
     'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.'
 }
@@ -212,7 +212,7 @@ function materialProposals(s,cause,rows) {
   const choices=vendors.map((name,vendor)=>{
     const cost=blankCost(s,id,amount,100,vendor)
     const arrival=motionSeconds(deliveryDays(vendor,dock))
-    const late=arrival>(cover??0)
+    const late=motionSeconds(supplierLeadDays(s,id,vendor))>(cover??0)
     const blocked=s.embargo===vendor?'Lieferant gesperrt':!s.available[id]?'Liefermenge zu klein':!amount||cost>s.money?'Zu wenig Geld':''
     return {key:'buy'+vendor,vendor,name,cost,amount,arrival,late,blocked,rate:blankRate(s,id,vendor),
       note:late?'Bis zur Ankunft reicht der Vorrat nicht.':'Lieferung vor dem letzten Rohling.'}

@@ -204,9 +204,10 @@ function supplyDifference(cover,lead) {
 }
 
 // The first short delivery may cover only part of the wait for the next truck.
-function supplyMargin({stock:{gap,lead,cover},left}) {
+function supplyMargin(item) {
+  const {gap,lead,cover}=item.stock
   const available=gap?.cover??cover
-  const required=gap?.incoming.left??left??lead
+  const required=supplyReadyIn(gap?.incoming??item)??lead
   if(available==null||required==null) return
   const margin=available-required
   return {margin,name:margin<0?'Lieferlücke':lead?'Bestellen binnen':'Zeitpuffer',time:supplyDifference(available,required)}
@@ -569,12 +570,12 @@ function dealDiagram(s,item,host) {
 }
 
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
-function supplyGauge({stock:{qty,lot,cover,lead,gap,rate},left,duration,waiting,blocked}) {
-  if(gap) {
-    cover=gap.cover
-    left=gap.incoming.left
-    duration=gap.incoming.duration
-  }
+function supplyGauge(item) {
+  const {stock:{qty,lot,lead,gap,rate},waiting,blocked}=item
+  const cover=gap?.cover??item.stock.cover
+  const load=gap?.incoming??item
+  const left=cover===null?load.left:supplyReadyIn(load)
+  const duration=load.duration+(left-load.left)
   let tone=waiting?'blocked':'idle'
   let fill=Math.min(1,qty/lot),marker=null
   if(lead!=null) {
@@ -618,6 +619,10 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   if(left!==null||lead) summary.push(tr(lead?'An den Maschinen':'Lieferzeit')+' '+(lead?dealClock(lead):clock))
   else summary.push(tr(item.detail))
   if(gap&&gap.incoming.left>left) summary.push(tr(gap.incoming.source)+' · '+dealClock(gap.incoming.left))
+  const usable=gap?.incoming??item
+  if(usable.left!=null&&supplyReadyIn(usable)>usable.left) {
+    summary.push(tr('An den Maschinen')+' '+dealClock(supplyReadyIn(usable)))
+  }
 
   // One clock gives the decision window, then arrival, or the shortage if delivery will be late.
   const timing=supplyMargin(item)

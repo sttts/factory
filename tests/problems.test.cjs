@@ -217,7 +217,7 @@ test('only an evidenced gap between current stock and the earliest confirmed car
 test('a small early delivery extends cover only until the first gap, even if the late shipment is a train',()=>{
   const flags=model(shop+`
     s.lastReceipt=0
-    s.stock[0]=4
+    s.stock[0]=8
     s.purchase={qty:1,product:0,vendor:0,arrives:1}
     s.rail={received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}
     const before=serialize(s)
