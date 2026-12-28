@@ -344,3 +344,38 @@ test('unmatched halves and small batches wait for production until a complete pi
   `)
   assert.deepEqual([...results],[0,0,0,1,1])
 })
+
+test('a parked trolley needs pickup even though its contents are still reserved in transit',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    buildDoor(s,6)
+    s.skills.push(1)
+    s.money=8000
+    s.talks=s.network.buyParts=s.autoBuy=s.autoOrder=false
+    hireLineCrew(s)
+    if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('commission')
+    while(s.remodel&&s.time<30) tick(s,.1,false)
+    let l=s.lines[0]
+    s.stock[1]=36
+    selectOrder(s,{...marketLot(s,1),qty:36,routeLine:l.id})
+    storeSupply(s,'join',36)
+    s.available[1]=140
+    s.network.buyParts=s.autoBuy=true
+    selectOrder(s,{...marketLot(s,0),qty:24,routeLine:0})
+    for(let i=0;i<14000&&!l.transit;i++) tick(s,step/secondsPerDay,false)
+    const serial=Object.keys(l.loads)[0],w=s.workers.find(worker=>worker.serial===+serial)
+    parkCart(l,serial,[w.agent.x,w.agent.y])
+    s=deserialize(serialize(s))
+    l=s.lines[0]
+    roster(s,mapOf(s))
+    s.time=(problemSecond(s.time)+1)/secondsPerDay
+    sampleLineMeters(s,problemSecond(s.time))
+    const g=lineDiagram(s,l,90)
+    lineEvidence(s,g,[])
+    const wait=g.tables[0].ports.find(p=>p.kind==='in')
+    ;[sideDemand(s,l,2),l.transit,l.parked[0].qty,wait.pickup,wait.transit,g.cart.delays.includes(wait)]
+  `)
+  assert.deepEqual([...results],[true,4,4,1,0,true])
+})

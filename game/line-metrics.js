@@ -233,7 +233,7 @@ function readLineStock(s,values) {
     if(active&&(!l||!l.setup&&l.remaining&&sideStationsReady(s,l)&&!lineWorkIssue(s,l,lineMachine(s,id))&&!l.service)) {
       const ready=l?l.packed:s.waiting
       const moving=l?l.transit:mainTransit(s)
-      const pickup=l?!l.parked?.length&&sideDemand(s,l,2):s.job&&cartBatch(s)
+      const pickup=l?sideDemand(s,l,2):s.cart.parked?.length||s.job&&cartBatch(s)
       const full=l?l.parts>=6&&l.state==='Ausgabe voll'&&(lineRawNeed(l)>0||l.formed):
         !s.runout&&activeStations(s).some((o,i)=>(i||!o.operation)&&o.made<s.job.qty&&o.state==='Ausgabe voll'&&o.buffer>=bufferLimit(s,'cart'))
       const room=ready<bufferLimit(s,l?'line-'+id:'pack')
