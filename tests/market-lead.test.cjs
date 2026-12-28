@@ -441,3 +441,22 @@ test('an earlier headline about a different product cannot suppress the selected
     ;[pages.length,pages[0].product===id,pages.at(-1).product,frontEdition(pages.at(-1),s.month)]
   `,[2,true,0,true])
 })
+
+test('the closing statement uses this month’s actual output and shutdown, including across reload',()=>{
+  check(`
+    let s=startShift(null,0,1)
+    const id=siteFor(plantAt(s,4)).product
+    const results=[]
+    for(const running of [true,true,false,true]){
+      const p=plantAt(s,4)
+      p.open=running
+      s.time=MONTH*(s.month+1)
+      s.month++
+      advanceNetwork(s,step)
+      const m=s.volumes[1]
+      results.push(m.sources[id][4]===p.output,!!m.paused?.includes(4),p.output>0)
+      s=deserialize(serialize(s))
+    }
+    results
+  `,[true,false,true,true,false,true,true,true,false,true,false,true])
+})

@@ -1,6 +1,6 @@
 'use strict'
 
-// Freeze the competition at the start of each month. Buying a factory never rewrites past sales.
+// Freeze the competitors and opening estimates. Buying a factory never rewrites past sales.
 function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
@@ -32,6 +32,28 @@ function updateVolumes(s) {
   if(history.length>12) s.previousVolume=history.pop()
   if(history.length===12) checkRollingLead(s)
   return history[0]
+}
+
+// Independent plants sell their completed output at close, before incidents and ownership
+// change for the new month. Replace the opening estimate in that month's book only.
+function closeRivalSales(s,plants) {
+  const m=s.volumes?.find(book=>book.month===s.month-1)
+  if(!m?.sources) return
+  const paused=new Set(m.paused)
+  const demand=new Map()
+  for(const p of plants) {
+    const id=siteFor(p).product
+    const sources=m.sources[id]
+    if(p.owned||sources?.[p.id]===undefined) continue
+    if(!demand.has(id)&&m.outside[id]!=null) demand.set(id,m.local[id]+m.outside[id])
+    m.local[id]+=p.output-sources[p.id]
+    sources[p.id]=p.output
+    if(!p.output&&(!p.open||p.rival?.incident)) paused.add(p.id)
+    else paused.delete(p.id)
+  }
+  for(const [id,n] of demand) m.outside[id]=Math.max(0,n-m.local[id])
+  if(paused.size) m.paused=[...paused]
+  else delete m.paused
 }
 
 // Count units when shipped. Payment, stock movements and changes of ownership have no volume.
