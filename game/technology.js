@@ -235,6 +235,7 @@ function consumeBlank(s,id,to) {
   else s.feeder.qty--
 }
 function consumeInputs(s,id,station,to) {
+  flowAssembly(s,id,to,station)
   if(needsBlank(s,id,to)) consumeBlank(s,id,to)
   consumeParts(s,id,station,to)
 }
@@ -358,6 +359,7 @@ function runDepartments(s,dt) {
     sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
       meterBegin(s,meterStation(o),dt)
+      flowShopWork(s,o,dt)
       o.progress=(o.progress||0)+dt*departmentRate(s,o,w)
       if(o.progress>=1) {
         const product=techProduct(departments[o.type][2])
@@ -365,6 +367,7 @@ function runDepartments(s,dt) {
         o.worked=true
         o.progress--
         const to=-cell(o.x,o.y)
+        flowShop(s,o,to,input)
         if(input) useLoad(s,inputLoad(s,to,input))
         else {
           // Open one delivered unit. Unused cuts stay with this machine across shifts and moves.

@@ -57,20 +57,20 @@ function setDeskPage(s,win,tab,scope=win.scope,period) {
   if(win.scope!==scope||win.days!==period||win.deskTab!==tab) {
     delete win.meterPick
     delete win.meterHidden
+    delete win.flowDetail
   }
   win.scope=scope??-1
   win.deskTab=tab
   if(tab==='issues'||tab==='flow') win.days=period??win.days??90
   delete win.review
   delete win.readingPage
-  if(tab==='issues'||tab==='flow'&&win.days) {
+  if(tab==='issues') {
     if(win.days) {
-      const flow=tab==='flow'
       const rows=floorReview(s,null,false,win.days,win.scope,{background:true})
       const index=Math.max(0,rows.findIndex(r=>r.key===win.lossFocus))
-      win.review={rows,index,flow,days:win.days,prior:0,stamp:problemSecond(s.time)}
+      win.review={rows,index,days:win.days,prior:0,stamp:problemSecond(s.time)}
     }
-  } else if(tab==='flow'||tab==='control'&&!win.scope) {
+  } else if(tab==='flow'&&!win.days||tab==='control'&&!win.scope) {
     const network=tab==='flow'
     const v=win.review=drumView(s,0,network,win.scope)
     if(network&&win.flowFocus?.scope===win.scope) {
@@ -98,6 +98,15 @@ function turnDesk(s,win,tab,scope,days) {
 
 function deskCommand(s,win,command,arg) {
   if(command==='meterPick') {
+    if(win.deskTab==='flow') {
+      const n=win.meterGraph?.nodes[+arg]
+      if(!n) return
+      win.flowDetail=win.flowDetail===n.key?null:n.key
+      updateUI(true)
+      const target=win.querySelector('[data-index="'+n.at+'"]')
+      target?.scrollIntoView({block:'nearest',behavior:'instant'})
+      return
+    }
     if(arg==='hide') {
       win.meterHidden=true
       win.querySelector('.meter-note').hidden=true
@@ -116,7 +125,7 @@ function deskCommand(s,win,command,arg) {
     content.scrollBy({top:delta,behavior:'instant'})
     return
   }
-  if(command==='floorTab') return turnDesk(s,win,arg)
+  if(command==='floorTab') return turnDesk(s,win,arg,win.scope,arg==='flow'?win.days||90:undefined)
   if(command==='investigate') {
     const live=productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&r.lines.has(+arg))
     return turnDesk(s,win,'issues',+arg,live?0:MONTH)
@@ -558,6 +567,11 @@ function deskPageBody(s,win) {
   const scope=boardScope(s,win)
   let body
   if(tab==='summary') body=deskSummary(s,win)
+  if(tab==='flow'&&win.days) {
+    const periods=boardSwitch('floorPeriod:month','Letzte 30 Tage',win.days===30)+boardSwitch('floorPeriod:quarter','Letzte 90 Tage',win.days===90)
+    return nav+scope+'<div class="desk-interval"><nav class="floor-period flow-period">'+periods+'</nav></div>'+
+      lineSheet(s,win)
+  }
   if(tab==='issues'||tab==='flow') {
     const current=win.review&&!win.review.graph
     const issue=tab==='issues'

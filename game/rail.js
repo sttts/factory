@@ -86,6 +86,7 @@ function advanceRail(s,dt) {
     countMeter(s,key+':rail',railLoad)
     countMeter(s,key+':seen')
     countMeter(s,key+':days',t.elapsed/secondsPerDay)
+    flowReceive(s,t.product,railLoad)
     s.stock[t.product]+=railLoad
     if(!r.received) fileBrief(s,'rail',{product:t.product,qty:railLoad,inbound:true})
     r.received+=railLoad

@@ -57,6 +57,11 @@ function needsBlank(s,id,to) {
 
 // Reservations are subsets of the original goods. Releasing a bin never creates another unit.
 function releaseInputs(s,to) {
+  // A new recipe must never inherit the old input or a cancelled journey.
+  const bins=s.lineMeters?.bins
+  if(bins) for(const key of Object.keys(bins)) {
+    if(key.startsWith(to+':')&&key.includes(':in:')) delete bins[key]
+  }
   if(s.partLoads) s.partLoads=s.partLoads.filter(b=>b.to!==to)
   if(to===0) {
     s.feeder={product:s.product,qty:0}
@@ -552,6 +557,7 @@ function partsRun(s,w,m) {
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
   meterBegin(s,inputMeterKey(s,to,slot))
   b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
+  flowPickup(s,to,slot,b,pickup.machine,b.carrying)
   b.qty+=b.carrying
   if(pickup.machine) {
     b.sourceAsset=pickup.machine.assetId

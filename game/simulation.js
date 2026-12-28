@@ -459,6 +459,7 @@ function transport(s, dt) {
   const distance = Math.hypot(dx,dy), move = Math.min(distance,motionSeconds(dt)*1.94*s.travel)
   c.heading = Math.sign(dx-dy) || c.heading
   c.away=dx+dy<0
+  if(c.load&&move>0) flowCart(s,0,c.load,dt)
   c.distance += move
   c.x += dx/distance*move
   c.y += dy/distance*move
@@ -543,6 +544,7 @@ function loadGoods(s,dt) {
   if(lift.load&&!shippingTruckReady(s)) return
   const old = lift.progress
   lift.progress=advanceLift(s,motionSeconds(dt))
+  if(lift.load&&lift.progress>old) flowMove(s,lot,'fork','lift',dt)
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(loadingLimit(s),s.atLift)
     passUnits(s,lot,'fork',lift.load,loadedMain(s))
@@ -594,6 +596,7 @@ function shipSidePallet(s,dt) {
   const old=lift.progress
   const lot=dispatchPalletLot(s)
   lift.progress=advanceLift(s,motionSeconds(dt),lot)
+  if(pallet.stage==='forks'&&lift.progress>old) flowMove(s,lot,'fork','lift',dt)
   if(old<.5&&lift.progress>=.5) {
     passUnits(s,lot,'fork',pallet.n,lot?.truckReady)
     pallet.stage='forks'

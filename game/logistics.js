@@ -309,10 +309,11 @@ function receiveBlanks(s,p) {
 
   const starter=p.product===s.product?starterPallet(s,p):0
   if(starter) {
-    meterInput(s,0,'blank',starter)
+    meterInput(s,0,'blank',starter,flowReceive(s,p.product,starter,s.time,true))
     s.feeder={product:p.product,qty:starter}
   }
   s.receipt={product:p.product,qty:p.qty-starter}
+  meterBegin(s,'arrival')
 
   // The same founding delivery can stage a first load at each installed cutting station.
   if(starter&&s.job?.product===p.product) {
@@ -322,7 +323,7 @@ function receiveBlanks(s,p) {
       const to=-cell(o.x,o.y),qty=Math.min(extra,s.receipt.qty,starterShopLoad(s,o,p.product))
       if(!qty) continue
       s.partLoads.push({type:'blank',product:p.product,to,qty})
-      meterInput(s,to,'blank',qty)
+      meterInput(s,to,'blank',qty,flowReceive(s,p.product,qty,s.time,true))
       s.receipt.qty-=qty
       extra-=qty
     }
@@ -340,6 +341,8 @@ function receiveBlanks(s,p) {
 }
 
 function storeSupply(s,type,qty) {
+  const starts=s.lineMeters?.starts
+  flowPut(s,'supply:'+type,qty,{at:starts?.arrival,origin:starts?.arrival,ride:starts?.['arrival:walk']||0,work:0})
   const stock=s.network.supplied??={}
   stock[type]=(stock[type]||0)+qty
 }
@@ -499,6 +502,12 @@ function handovers(s) {
   const open=!(stockArea(s).buildUntil>s.time)
   if(open&&s.receipt&&atWork(employee(s,8),'unload')) {
     for(const {type,qty} of s.receipt.parts||[]) storeSupply(s,type,qty)
+    const starts=s.lineMeters?.starts
+    if(starts?.arrival!=null) {
+      flowReceive(s,s.receipt.product,s.receipt.qty,starts.arrival)
+      delete starts.arrival
+      delete starts['arrival:walk']
+    }
     s.receipt=null
   }
   const warehouse=employee(s,5)
@@ -509,6 +518,7 @@ function handovers(s) {
   if(atWork(warehouse,'supply')&&s.restock) {
     const previous=s.feeder.qty
     s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
+    flowFeeder(s,s.feeder.qty-previous)
     meterInput(s,0,'blank',s.feeder.qty-previous)
     s.restock=false
   }

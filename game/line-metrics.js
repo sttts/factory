@@ -81,6 +81,7 @@ function passUnits(s,lot,gate,n,offset=0) {
       countMeter(s,key+gate+':seen')
       if(gate==='cart'||gate==='hand'||gate==='lift') unit.ride+=dt
     }
+    flowGate(s,lot,unit,gate,key)
     unit[gate]=s.time
     if(gate==='ship'||gate==='store') {
       const time=s.time-unit.start
@@ -98,6 +99,7 @@ function finishStroke(s,lot,machine,index) {
   countMeter(s,key)
   const unit=meterLot(s,lot)?.units[index]
   if(unit) {
+    flowStroke(s,lot,machine,unit)
     const start=machine===s.presses[0]?unit.first:machine===s.presses[1]?unit.second:unit.start
     if(start==null) return
     countMeter(s,key+':seen')
@@ -123,6 +125,8 @@ function meterPress(s,p,first,dt) {
   const unit=h.units[index]
   if(unit) {
     unit[first?'first':'second']??=Math.max(0,s.time-dt)
+    const t=unit.flow??={},key=first?'firstWork':'secondWork'
+    t[key]=(t[key]||0)+dt
     unit.last=s.time
   }
 }
@@ -132,7 +136,11 @@ function meterPacking(s,lot,table,dt) {
   if(!h) return
   const i=h.next.pack??(table?lot.qty-lot.remaining:loadedMain(s)+s.packed+s.lift.load)
   const unit=h.units[i]
-  if(unit) unit.work+=dt
+  if(unit) {
+    unit.work+=dt
+    const t=unit.flow??={}
+    t.packWork=(t.packWork||0)+dt
+  }
 }
 
 // The two original benches contribute to one stroke. Allocate its single output in proportion
@@ -141,7 +149,13 @@ function packedAtTables(s,lot) {
   const tables=mainTables(s).concat(s.objects.filter(reliefTable))
   const weights=tables.map(o=>packingContribution(s,true,false,o))
   const sum=weights.reduce((a,b)=>a+b,0)
-  if(sum) tables.forEach((o,i)=>countMeter(s,meterLine(lot)+meterStation(o),weights[i]/sum))
+  const h=meterLot(s,lot),unit=h?.units[h.next.pack-1]
+  if(sum) tables.forEach((o,i)=>{
+    const share=weights[i]/sum
+    const key=meterLine(lot)+meterStation(o)
+    countMeter(s,key,share)
+    if(unit?.cart!=null&&share) flowSample(s,key,share,s.time-unit.cart,unit.flow.packWork)
+  })
 }
 
 function inputMeterKey(s,to,slot) {
@@ -150,10 +164,11 @@ function inputMeterKey(s,to,slot) {
   if(consumer) return (to>0?meterLine(consumer):meterStation(consumer)+':')+'in:'+slot
 }
 
-function meterInput(s,to,slot,qty) {
+function meterInput(s,to,slot,qty,direct) {
   if(!qty) return
   const key=inputMeterKey(s,to,slot)
   if(!key) return
+  flowDrop(s,to,slot,qty,direct)
   meterEnd(s,key,qty)
   countMeter(s,key,qty)
   if(slot!=='blank') return
@@ -334,8 +349,11 @@ function restoreLineMeters(s) {
   const map=(v,max,test)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length<=max&&
     Object.entries(v).every(([k,n])=>/^[\w:-]{1,80}$/.test(k)&&test(n,k))
   const amount=n=>Number.isFinite(n)&&n>=0&&n<=1e9
+  const validClock=v=>map(v,100,(t,k)=>amount(t)&&(!['origin','at','done','arrived','firstDone','secondDone'].includes(k)||t<=s.time+1e-6))
+  if(h?.bins!==undefined&&!map(h.bins,4000,q=>Array.isArray(q)&&q.length<=10000&&
+    q.every(c=>validClock(c)&&Number.isSafeInteger(c.n)&&c.n>0))) delete h.bins
   const validLot=(lot,id)=>/^\d+$/.test(id)&&map(lot?.next,12,n=>Number.isSafeInteger(n)&&amount(n))&&
-    map(lot.units,10000,(unit,i)=>/^\d+$/.test(i)&&map(unit,20,(t,k)=>amount(t)&&(k==='work'||t<=s.time+1e-6))&&
+    map(lot.units,10000,(unit,i)=>/^\d+$/.test(i)&&map(unit,21,(t,k)=>k==='flow'?validClock(t):amount(t)&&(k==='work'||t<=s.time+1e-6))&&
       amount(unit.start)&&amount(unit.work)&&amount(unit.ride))
   if(!Array.isArray(h?.days)||h.days.length>meterWindow+1||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
     r.day<=problemSecond(s.time)+1&&(!i||r.day>h.days[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
@@ -366,6 +384,7 @@ function lineDiagram(s,line,days) {
       at:nodes.length,...options}
     const observed=options.ticks??ticks
     const ratio=kind=>meter(key+':'+kind,observed)||0
+    node.flow=flowAverage(values,key)
     node.observed=observed
     node.duration=kind=>values[key+':'+kind]||0
     node.wait={empty:ratio('empty'),out:ratio('out'),service:ratio('service'),broken:ratio('broken'),staff:ratio('staff')}
@@ -515,7 +534,7 @@ function lineDiagram(s,line,days) {
     inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),action:shipping,delivery:recipe.delivery})
   row(last[0]?.focus==='lift'?[...last,ship]:[ship])
   const finished=values[k+'finished']||0
-  return {nodes,rows,product:p,split,cart,tables,period:days,days:ticks/secondsPerDay,ship,finished,elapsed:meter(k+'elapsed',finished),
+  return {nodes,rows,product:p,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,ship,finished,elapsed:meter(k+'elapsed',finished),
     work:meter(k+'working',finished),ride:meter(k+'moving',finished)}
 }
 

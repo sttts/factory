@@ -678,7 +678,10 @@ function drive(s,t,dt,road) {
     return
   }
   const destination=depot(s,t.to)
-  if(!t.to) valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
+  if(!t.to) {
+    valueDelivery(s,{product:t.material,qty:t.qty,cost:t.cost})
+    flowReceive(s,t.material,t.qty)
+  }
   destination.stock[t.material]+=t.qty
   receiveSiteLot(s,t)
   rememberDelivery(s,t)
