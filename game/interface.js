@@ -562,6 +562,12 @@ function act(win,action) {
     return
   }
   if(s.lost&&!['lost','welcome'].includes(id)) return
+  if((win.reply?.observation||win.reply?.liveIssue)&&command!=='interview'&&
+    [...win.querySelectorAll('.worker-answer [data-action]')].some(b=>b.dataset.action===action)) {
+    const w=s.workers[windowWorkerIndex(s,win)]
+    const live=currentWorkerReply(s,w,win.reply)
+    if(live.action?.[1]!==action&&live.extra?.[1]!==action) return updateUI(true)
+  }
   if(id==='lost'&&['readVerdict','returnVerdict','compareVerdict','ledgerStep'].includes(command)) {
     return turnLastEdition(win,command,n)
   }
@@ -744,9 +750,9 @@ function act(win,action) {
       break
     }
     case 'focusWorker': {
-      const w=s.workers.find(a=>a.serial===personSerial)
+      const w=s.workers[windowWorkerIndex(s,win)]
       if(!w) break
-      const a=w.post===2?s.cart:w.post===7?liftPosition(s):w.agent
+      const a=w.post===2&&!w.lineId&&w.agent?.partTo==null?s.cart:w.post===7?liftPosition(s):w.agent
       if(a) {
         // The narrow map preview rewraps the dossier. Keep the two map controls in place.
         const row=win.querySelector('.staff-activity'),content=win.querySelector('.content')
