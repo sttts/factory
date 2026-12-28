@@ -320,7 +320,7 @@ def check_station_flow(page, capture):
         js('assignPosts(state);updateUI(true)')
         assert role.inner_text() == 'Benötigter Beruf · Fertigung'
 
-        # No supplier is invented for a shop that pays for materials at each stroke.
+        # The shop draws steel from the warehouse and pays only for processing at each stroke.
         js("""()=>{
             panels.replaceChildren()
             const s=state
@@ -331,10 +331,13 @@ def check_station_flow(page, capture):
             render(s)
             updateUI(true)
         }""")
-        assert 'Geld für Material fehlt' in window.locator('.station-state').inner_text()
-        assert '0,08' in diagram.locator('.in').inner_text() and 'Gehäuse' in diagram.locator('.out').inner_text()
+        assert 'Geld für Verarbeitung fehlt' in window.locator('.station-state').inner_text()
+        assert 'Stahlblech' in diagram.locator('.in').inner_text() and 'Gehäuse' in diagram.locator('.out').inner_text()
+        assert '0,04' in diagram.locator('.here').inner_text()
         assert fully_visible()
-        assert 'Gehäuse' in track.get_attribute('aria-label') and not history.locator('button').count()
+        assert 'Stahlblech' in track.get_attribute('aria-label')
+        go('[data-action="stationBuffer:out"]')
+        assert 'Gehäuse' in track.get_attribute('aria-label')
         capture(f'stamp-{width}')
         go('.station-flow .out button')
         assert 'Schweißerei' in diagram.locator('.here').inner_text()

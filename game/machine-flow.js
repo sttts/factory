@@ -16,7 +16,7 @@ const flowColors={input:'#58d8ff',output:'#68f6b3',selected:'#ffd35a',blocked:'#
 const normalFlowStates=new Set(['Läuft','Los fertig','Bereit','Bedienung unterwegs','Wartet auf Abruf',
   'Wartet auf Freigabe','Lkw unterwegs','Wartet auf Abholung','Unterwegs','Teile abholen','Teile unterwegs','Wartet auf Teilewagen','Kein Auftrag'])
 function stationStatusLabel(status) {
-  return status==='Betriebsmittel fehlen'?'Geld für Material fehlt':status
+  return status==='Betriebsmittel fehlen'?'Geld für Verarbeitung fehlt':status
 }
 function flowKey() {
   return '<div class="flow-key"><span>Eingang</span><span>Ausgabe</span>'+
@@ -89,7 +89,10 @@ function machineFlow(s,target,overview=false) {
     const batch=byType.get(key).map(o=>{
       const n=station(o,obj(o),name,departmentStatus(s,o,staff.get(o.operator)),upstream.has(key)?'input':'output')
       n.detail=item+' · '+qty+' / '+limit
-      if(!input&&o===target) n.source=['Ohne Vorstufe']
+      if(!input) {
+        const [material]=shopMaterials[key]
+        n.source=[products[material].material]
+      }
       if(input&&!byType.has(input)) {
         const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
         n.source=[(stocked?'Lager':'Fehlt')+' · '+departments[input][3]]

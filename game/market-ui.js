@@ -2,7 +2,9 @@
 
 // The market may list materials before the factory has researched the finished product.
 function purchaseProducts(s,id) {
-  return s.skills.includes(id)?s.skills:[id,...s.skills]
+  const ids=new Set(s.skills.includes(id)?s.skills:[id,...s.skills])
+  for(const o of s.objects) if(shopMaterials[o.type]) ids.add(shopMaterials[o.type][0])
+  return [...ids]
 }
 
 // A large assortment should not push the actual purchase buttons out of reach.

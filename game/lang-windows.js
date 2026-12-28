@@ -176,6 +176,7 @@ Absatzpreis und Materialpreis im Monatsvergleich|Monthly selling and material pr
 {0} Monate|{0} months|{0} mois|{0} mesi|{0} meses|{0}か月|{0} 个月
 Lagerplätze frei|Free storage slots|Places libres|Posti liberi|Huecos libres|倉庫の空き|空余库位
 Einkauf|Purchases|Achats|Acquisti|Compras|仕入れ|采购
+Rest|Left|Reste|Residuo|Queda|残り|剩余
 Vorrat|Stock|Réserve|Scorta|Existencias|在庫|库存
 Angebot|Supply|Offre|Offerta|Oferta|供給量|供应量
 Stückpreis|Unit price|Prix unitaire|Prezzo unitario|Precio unitario|単価|单价

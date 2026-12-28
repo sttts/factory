@@ -325,11 +325,7 @@ function paintDrumSheet(s,win,content) {
       setup(canvas.getContext('2d'))
       ctx.translate(83,100)
       if(id==='lift') forklift(s,{...liftPosition(s),x:0,y:0})
-      else if(id==='cost') {
-        spinningMark(-22,-17,.1,3)
-        spinningMark(20,0,.98,3.8)
-        moneyStar(41,-29,11)
-      } else if(n.part) {
+      else if(n.part) {
         ctx.scale(2,2)
         partBundle(n.part,4)
       } else if(id.startsWith('stock:')) {
