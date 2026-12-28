@@ -78,6 +78,11 @@ def check(browser, width, height):
     # A proposal only fills the form. The price and settings have to agree with the first real load.
     choose('#desk-production')
     choose('[data-destination=fleet]')
+    assert js("""()=>{
+        const range=document.createRange()
+        range.selectNodeContents(document.querySelector('#win-fleet .title > span'))
+        return range.getClientRects().length===1
+    }""")
     click('supplyRoute:4')
     assert js('fromSite===4&&toSite===5&&shippingMaterial===10&&vehicleIndex===1')
     assert js("$('#win-routeEdit').schedule.auto && $('#win-routeEdit').schedule.interval===1")
