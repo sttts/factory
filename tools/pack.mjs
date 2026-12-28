@@ -146,6 +146,7 @@ const listing={
 }
 const head=`  <link rel="canonical" href="${url}">
   <meta name="robots" content="max-image-preview:large">
+  <meta name="crossindie-verification" content="6172bdfee009ed3144d6e8c5771a7365">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${name}">
   <meta property="og:locale" content="de_DE">
