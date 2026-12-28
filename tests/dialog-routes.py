@@ -44,7 +44,8 @@ def check_links(engine):
                     openTool('region')
                     panels.lastElementChild.querySelector('[data-action="atlasTab:'+source.split(':')[1]+'"]').click()
                 }
-                else if(source==='region'||source==='fleet')openTool(source)
+                else if(source==='region')openTool(source)
+                else if(source==='vehicle')openPanel('vehicle','lift')
                 else openPanel(source)
                 return [...panels.lastElementChild.querySelectorAll('button:enabled[data-action^="panel:"]')]
             }
@@ -210,14 +211,14 @@ def check(engine, touch=False):
                 clear()
         js("state.union=false;delete state.news[0].postcard;updateUI(true)")
 
-        # Open the five map tools and the permanent controls outside the department menus.
+        # Open the map tools and the permanent controls outside the department menus.
         click('[data-tool=plan]')
         assert page.locator('#planner').is_visible()
         page.keyboard.press('Escape')
         assert js('!floorPlan')
         for selector, name in [
             ('#guide', 'guide'), ('[data-panel=help]', 'help'), ('[data-panel=shortcuts]', 'shortcuts'),
-            ('[data-deal=lab]', 'lab'), ('[data-tool=constraints]', 'constraints'), ('[data-tool=fleet]', 'fleet')
+            ('[data-deal=lab]', 'lab'), ('[data-tool=constraints]', 'constraints')
         ]:
             click(selector)
             expect(name)
@@ -238,8 +239,6 @@ def check(engine, touch=False):
                 action('panel:labMachines', 'labMachines')
                 click('#win-labMachines [data-action=close]')
                 action('patentOffice', 'patents')
-            elif name == 'fleet':
-                action('panel:shipping', 'shipping')
             clear()
         click('[data-tool=overlays]')
         click('[data-layer-details]')
@@ -300,6 +299,16 @@ def check(engine, touch=False):
         expect('order')
         action('chooseLane:' + str(js('state.orderQueue[0].lotId')), 'lineOrder')
         action('cancelStaff', 'order')
+        clear()
+        menu('production', 'garage')
+        action('panel:vehicleShop', 'vehicleShop')
+        click('#win-vehicleShop [data-action=close]')
+        action('inspectMotor:lift', 'vehicle')
+        clear()
+        menu('production', 'fleet')
+        action('newRoute', 'routeEdit')
+        click('#win-routeEdit [data-action=close]')
+        action('panel:shipping', 'shipping')
         clear()
         menu('crew', 'staffing')
         action('staffScope:2', 'staffScope')

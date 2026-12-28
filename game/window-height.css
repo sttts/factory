@@ -64,6 +64,9 @@
     top:var(--sheet-top); bottom:auto;
     max-height:calc(100% - var(--sheet-top) - 5px);
   }
+  #notifications + #windows .window.cascade:last-child:is(.vehicle,.vehicleShop,.routeEdit) {
+    --sheet-top:var(--desk-y);
+  }
   #windows .window > .title > span {
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   }

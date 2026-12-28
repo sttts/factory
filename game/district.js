@@ -1,7 +1,7 @@
 'use strict'
 
 // The illustrated catalogue also supplies window and shortcut art outside the five permanent tools.
-const toolList=[['plan','Bauen'],['constraints','Engpässe'],['overlays','Ansichten'],['fleet','Transport'],['region','Umgebung']]
+const toolList=[['plan','Bauen'],['constraints','Engpässe'],['overlays','Ansichten'],['region','Umgebung']]
 const toolIcons=[
   ['plan','Bauen','<g transform="translate(24 21) rotate(40)"><path fill="#b66934" d="M-3-7H3L4 18Q4 21 1 21H-1Q-4 21-4 18Z"/><path stroke="#f8be74" d="M-1 0L-1.6 17"/><path fill="#879ca8" d="M-10-13H5Q14-13 18-3L9-6H6L4-3H-4L-6-6H-10Z"/><path fill="#c6d6d9" d="M-14-14H-9V-4H-14Z"/><path stroke="#e1edef" d="M-6-11H5"/></g>'],
   ['machines','Maschinen','<circle fill="#f5b22d" cx="34" cy="13" r="10"/><path d="M6 28L33 26L44 32L19 38L6 35Z" fill="#4c9567"/><path fill="#4b9e77" d="M8 32V10Q8 4 14 4H31Q35 4 35 9V16H20V25H34V32Z"/><path fill="#bbc9c1" d="M23 16H31V21H23ZM20 25H36V29H20Z"/><circle cx="14" cy="11" r="3" fill="#ffdb72"/>'],
@@ -32,7 +32,7 @@ function toolMark(key) {
   return '<svg viewBox="0 0 48 40" aria-hidden="true" fill="#ffeab9" stroke="#172c3f" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+toolIcons.find(i=>i[0]===key)[2]+'</svg>'
 }
 
-const areaTitles={staffing:'Personaleinsatz',staffScope:'Personaleinsatz',staffTransfer:'Werk wechseln',lineOrder:'Linie wechseln',groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Bauteile',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Transport',tender:'Ausschreibungen',parts:'Vorfertigung'}
+const areaTitles={staffing:'Personaleinsatz',staffScope:'Personaleinsatz',staffTransfer:'Werk wechseln',lineOrder:'Linie wechseln',groupDesk:'Konzernübersicht',management:'Geschäftsführung',invest:'Investitionsvergleich',land:'Industriegrundstücke',component:'Bauteile',water:'Hafen & Umwelt',rail:'Gleisanschluss',catalog:'Produktkatalog',region:'Umgebung',plant:'Betriebsbesuch',fleet:'Werksverkehr',garage:'Fuhrpark',vehicle:'Fahrzeug',vehicleShop:'Fahrzeug kaufen',routeEdit:'Strecke',tender:'Ausschreibungen',parts:'Vorfertigung'}
 Object.assign(titles,areaTitles)
 let siteIndex=1,siteTool=-1,offerValue=0,fromSite=1,toSite=0,shippingMaterial=0,vehicleIndex=0
 function isNetworkPanel(id) {return Object.hasOwn(areaTitles,id)}
@@ -51,6 +51,10 @@ function networkPanel(id,s,win) {
   if(id==='region') return regionPanel(s,win?.atlasTab)
   if(id==='plant') return plantPanel(s,plantAt(s,siteIndex))
   if(id==='fleet') return fleetPanel(s,win)
+  if(id==='garage') return garagePanel(s)
+  if(id==='vehicle') return vehiclePanel(s,win)
+  if(id==='vehicleShop') return vehicleShop(s,win)
+  if(id==='routeEdit') return routeEditor(s,win)
   if(id==='parts') return partsPanel(s,win)
   return tenderPanel(s)
 }
@@ -61,7 +65,7 @@ function toolModal(button) {
   const area=world.parentElement
 
   // Keep the live map pausable without reopening the other business windows.
-  const fleet=button?.dataset.tool==='fleet'
+  const fleet=!!button&&toolView?.key==='fleet'
   const watch=fleet||button?.dataset.tool==='constraints'
   clearFleetCue()
   document.body.classList.toggle('fleet-map',fleet)
@@ -138,6 +142,7 @@ function leaveTool(restore=true) {
 }
 
 function toolButton(key) {
+  if(key==='fleet') return $('#desk-production')
   const parent=key==='land'||key==='district'?'region':toolGroups[key]?'plan':key
   return $('#tools [data-tool="'+parent+'"]')
 }
@@ -235,7 +240,6 @@ function installTools() {
     if(!key) return
     if(key==='overlays') return toggleLayerMenu()
     if(floorPlan) return switchPlannerTool(key)
-    if(key==='fleet'&&toolView?.key===key) return act($('#win-fleet'),'close')
     openTool(key)
   }
 }
@@ -372,7 +376,7 @@ function regionClick(id) {
   if(toolView?.key==='region'&&id==='mayor') return false
   if(toolView&&!['region','fleet','land'].includes(toolView.key)) return true
   if(id==='fleet'&&pointer.over?.trip) {
-    openFreight(pointer.over.trip,routeKey(pointer.over.trip))
+    openPanel('vehicle',pointer.over.trip.vehicle)
     return true
   }
   if(id?.startsWith('lot:')) {

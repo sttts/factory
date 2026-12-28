@@ -397,7 +397,9 @@ def check_map_notices(page, touch=False):
         rememberOffer(s,1)
         updateUI(true)
     }""")
-    press(page.locator('[data-tool=fleet]'), touch=touch)
+    press(page.locator('#desk-production'), touch=touch)
+    press(page.locator('[data-destination=fleet]'), touch=touch)
+    press(page.locator('[data-action=freightMap]'), touch=touch)
     page.wait_for_function("!sceneDirty && notificationShelf.inert && !!$('#win-fleet')")
 
     # Use physical coordinates. An inert control has no click handler and does not receive focus.
@@ -410,7 +412,7 @@ def check_map_notices(page, touch=False):
     for selector in ('#desk-crew', '#counter', '#account'):
         rect = page.locator(selector).bounding_box()
         tap(rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] / 2)
-        assert cue.is_visible() and cue.inner_text() == 'Erst Transport schließen.', selector
+        assert cue.is_visible() and cue.inner_text() == 'Erst Werksverkehr schließen.', selector
         assert cue.bounding_box()['y'] + cue.bounding_box()['height'] < exit_key.bounding_box()['y']
         assert js("deskMenu.hidden && panels.childElementCount===1 && !speed")
         toggle = page.locator('#playMenuButton')
@@ -460,12 +462,14 @@ def check_map_notices(page, touch=False):
     press(page.locator('#win-product .title [data-action=close]'), touch=touch)
 
     # Running and pausing the clock must not close Transport or reinstate the locked shortcuts.
-    fleet = page.locator('[data-tool=fleet]')
+    fleet = page.locator('[data-action=freightMap]')
     press(fleet, touch=touch)
     for speed in (2, 0):
         playback(page, speed, touch=touch)
         assert js("speed") == speed and exit_key.is_visible() and js("notificationShelf.inert")
-    press(fleet, touch=touch)
+    press(exit_key, touch=touch)
+    assert exit_key.is_visible() and not js("toolView || notificationShelf.inert")
+    press(exit_key, touch=touch)
     assert exit_key.is_hidden() and not js("toolView || notificationShelf.inert")
 
 

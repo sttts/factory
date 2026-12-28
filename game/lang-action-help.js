@@ -287,3 +287,15 @@ panel:lineOrder chooseLane laneChoice|Vergleiche die Verladung je Linie vor dem 
 reserveLane|Übernimmt die Linienwahl für diesen Auftrag.|Apply this line choice to this order.|Appliquer la ligne à cette commande.|Applica la linea a questo ordine.|Aplica la línea a este pedido.|この注文にラインを割り当てます。|将此订单分配给所选产线。
 staffPage|Blättert durch die Besetzung dieser Schicht.|Browse this shift’s crew.|Parcourir cette équipe.|Sfoglia il personale di turno.|Consultar el personal del turno.|今のシフトの担当者を確認します。|浏览本班人员。
 `)
+
+registerDialogHelp(`
+panel:garage|Zeigt Fahrzeuge, Ladung und Auslastung.|Inspect vehicles, loads and usage.|Voir véhicules, charges et utilisation.|Mostra veicoli, carico e utilizzo.|Ver vehículos, carga y uso.|車両、積荷、稼働率を表示。|查看车辆、装载和利用率。
+inspectMotor vehicleTab|Zeigt den Einsatz und die Ausstattung des Fahrzeugs.|See vehicle activity and equipment.|Voir l’activité et l’équipement du véhicule.|Mostra attività e dotazioni del veicolo.|Ver actividad y equipamiento del vehículo.|車両の稼働状況と装備を表示。|查看车辆运行情况和装备。
+panel:vehicleShop fleetClass|Vergleicht die Fahrzeuge für den Werksverkehr.|Compare vehicles for plant routes.|Comparer les véhicules intersites.|Confronta i veicoli tra stabilimenti.|Compara vehículos entre plantas.|工場間輸送用の車両を比較。|对比厂际运输车辆。
+fleetBuy|Kauft das angezeigte Fahrzeug.|Buy the vehicle shown.|Acheter le véhicule affiché.|Compra il veicolo mostrato.|Compra el vehículo mostrado.|表示中の車両を購入。|购买所示车辆。
+fleetSale fleetSell|Nur freie Fahrzeuge können verkauft werden.|Only idle vehicles can be sold.|Seuls les véhicules libres sont à vendre.|Si possono vendere solo i veicoli liberi.|Solo se venden vehículos libres.|空車のみ売却可能。|只能出售空闲车辆。
+fleetCancel|Behält das Fahrzeug.|Keep this vehicle.|Garder le véhicule.|Conserva il veicolo.|Conserva el vehículo.|車両を維持。|保留车辆。
+newRoute routeField|Wähle die beiden Werke und das Material.|Choose two plants and a material.|Choisir deux usines et la matière.|Scegli due fabbriche e il materiale.|Elige dos fábricas y el material.|両工場と資材を選択。|选择两家工厂和原料。
+cancelPickup endRoute|Beendet den Auftrag. Laufende Fahrten kommen noch an.|Stop requests. Trips in progress will finish.|Arrêter les demandes. Les trajets en cours se terminent.|Ferma le richieste. Le corse partite arrivano.|Detiene los pedidos. Los viajes en curso terminan.|依頼を停止。運行中の便は到着します。|停止请求。在途运输仍会完成。
+freightMap|Zeigt die Fahrten auf der Karte.|Show trips on the map.|Voir les trajets sur la carte.|Mostra i viaggi sulla mappa.|Ver trayectos en el mapa.|地図で便を表示。|在地图上查看车次。
+`)

@@ -103,7 +103,12 @@ def play(engine):
         run(days=5)
         assert js('state.network.plants[0].owned && state.money') == js('foundingCash') + 300 - counter
         click('shipFrom:1')
+        click('routeField:interval')
+        click('interval:0')
+        page.locator('#win-routeEdit [data-fold=service] summary').click()
+        click('loadLimit:6')
         click('drive')
+        assert js('state.network.trips[0].type===0 && state.network.trips[0].qty===6')
         run(seconds=3)
         assert js('state.network.trips.length===1 && state.network.plants[0].stock[0]===18')
         shot('drive')
@@ -114,11 +119,14 @@ def play(engine):
                 break
             run(seconds=1)
         assert js('state.network.mileage===1&&state.network.trips[0].returning')
+        click('shipFrom:1')
         click('shuttle')
         assert js('state.network.routes.length===1')
-        click('shuttle')
+        click('shipFrom:1')
+        click('endRoute:1-0')
         assert js('state.network.routes.length===0')
-        page.keyboard.press('Escape')
+        assert page.locator('#win-plant').is_visible()
+        assert not page.locator('#win-routeEdit').count()
 
         # Use the map itself for a land purchase followed by a hall tile and machinery.
         js('state=startShift();state.money=3000;layers.clear();updateUI(true)')

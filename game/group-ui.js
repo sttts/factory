@@ -71,7 +71,7 @@ function partnership(s,p) {
   const route=groupSupply(s,p)
   if(!route) return ''
   const {from,to,material}=route
-  const cost=unitMark(tripPrice(s,1))
+  const cost=unitMark(shipmentQuote(s,{...route,type:1}).fee??tripPrice(s,1))
   const label=addresses[from].town+' → '+addresses[to].town
   return row(products[material].material+' · '+cost+' je Fahrt',p.owned?button(label,'supplyRoute:'+p.id):label)
 }

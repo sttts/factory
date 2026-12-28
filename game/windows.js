@@ -1464,6 +1464,20 @@ function arrangeDesk() {
       current.style.left=deskX(left,width-current.offsetWidth,current.offsetLeft)+'px'
     }
     count=1
+  } else if(!toolView&&wins[1]&&
+    (current.matches('.vehicle,.vehicleShop')&&wins[1].matches('.garage')||current.matches('.routeEdit')&&wins[1].matches('.fleet'))) {
+    // A detail window shares the desk with its source. On a phone leave at least its title exposed.
+    const source=wins[1],side=source.offsetWidth+current.offsetWidth+left+18<=width
+    const base=deskTop()||8
+    for(const win of [source,current]) {
+      if(win.style.top) continue
+      win.classList.add('cascade')
+      const x=side?(win===current?source.offsetLeft+source.offsetWidth+8:left):(width-win.offsetWidth)/2
+      const y=win===current&&!side?source.offsetTop+source.querySelector('.title').offsetHeight+5:base
+      win.style.setProperty('--desk-x',Math.max(0,Math.min(width-win.offsetWidth,x))+'px')
+      win.style.setProperty('--desk-y',Math.min(y,area.clientHeight-158)+'px')
+    }
+    count=2
   } else if(toolView||small) count=compareWindows([current],left,width)
   else if(overTree) count=1+(anchor.classList.contains('reading-large')?1:cascadeWindows(wins.slice(1),left,width,area.clientHeight))
   else if(inspecting&&wins[1]?.pinned) count=compareWindows(wins,left,width)
@@ -1489,6 +1503,11 @@ function arrangeDesk() {
   updateProductReturn(current)
 }
 function panelIcon(id) {
+  if(['garage','vehicle','vehicleShop','fleet','routeEdit'].includes(id)) {
+    const holder=document.createElement('template')
+    holder.innerHTML=toolMark(['fleet','routeEdit'].includes(id)?'region':'fleet')
+    return holder.content.firstElementChild
+  }
   if(id==='constraints') return $('#tools [data-tool=constraints] svg').cloneNode(true)
   const keys={
     labTree:'lab',labSheet:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
@@ -1630,7 +1649,7 @@ function refreshPanelContent(win) {
   }
   if(win.id==='win-labMachines') drawLabMachines(content,state)
   if(win.id==='win-plant') placeGateNote()
-  if(['fleet','shipping','mayor','rail'].includes(win.dataset.kind)) paintBusinessArt(content)
+  if(['fleet','garage','vehicle','vehicleShop','routeEdit','shipping','mayor','rail'].includes(win.dataset.kind)) paintBusinessArt(content)
   if(win.id==='win-safety') {
     const prior=ctx
     setup(content.querySelector('.brigade-head canvas').getContext('2d'))

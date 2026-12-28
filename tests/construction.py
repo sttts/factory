@@ -453,7 +453,7 @@ def check(engine):
         page.locator('[data-prerequisite=catalog]').click()
         page.locator('#win-catalog [data-action=close]').click()
         assert js("project.positions.length===1 && floorPlan.history.length===1")
-        page.locator('[data-tool=fleet]').click()
+        page.locator('[data-tool=region]').click()
         page.locator('[data-edit=resume]').click()
         assert js("project.positions.length===1 && floorPlan.history.length===1")
         assert page.locator('#tools button.active').get_attribute('id') == 'planToggle'
@@ -493,10 +493,10 @@ def check(engine):
         page.keyboard.press('Escape')
         assert page.locator('[data-edit=resume]').is_visible()
         page.locator('[data-edit=resume]').click()
-        page.locator('[data-tool=fleet]').click()
+        page.locator('[data-tool=region]').click()
         page.locator('[data-edit=discard]').click()
         assert js("!floorPlan && !state.objects.length")
-        assert page.locator('#tools button.active').get_attribute('data-tool') == 'fleet'
+        assert page.locator('#tools button.active').get_attribute('data-tool') == 'region'
         page.keyboard.press('Escape')
 
         # A first-hand observation should lead to the relevant machine or the plan.

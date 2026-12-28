@@ -97,7 +97,7 @@ function siteGuide(s) {
   if(!p) return powers+group(compare)
   return row(siteFor(p).name,holding(p)+' %')+powers+
     (siteHomeRoute(s,p)?partnership(s,p):row(siteOutput(siteFor(p)),siteSalesLink(p.id)))+
-    group(button('Werk ansehen · '+siteFor(p).name,'followGoal:site-'+p.id),directorLink(p.id),link('Fuhrpark','fleet'),compare)
+    group(button('Werk ansehen · '+siteFor(p).name,'followGoal:site-'+p.id),directorLink(p.id),link('Werksverkehr','fleet'),compare)
 }
 
 function empireGuide(s) {

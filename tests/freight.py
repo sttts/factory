@@ -110,7 +110,7 @@ def check_mixed(page, touch=False):
         world.tap(position=point)
     else:
         world.hover(position=point)
-    tip = page.locator('#win-order .order-truck' if touch else '#tip')
+    tip = page.locator('#win-vehicle .order-truck' if touch else '#tip')
     expect(tip).to_contain_text('Sammelladung')
     expect(tip).to_contain_text('30 / 48 geladen')
     expect(tip).to_contain_text('Kaufhaus Soll & Haben')
@@ -154,6 +154,8 @@ def check_mixed(page, touch=False):
     expect(tip.locator('.truck-done')).to_have_count(1)
     if not touch:
         world.click(position=point)
+    orders = page.locator('#win-vehicle [data-action="panel:order"]')
+    (orders.tap if touch else orders.click)()
     expect(page.locator('#win-order')).to_be_visible()
     expect(page.locator('#orderRows')).to_contain_text('Werkzeugkästen')
     slip = page.locator('#orderRows .order-slip').filter(has_text='Werkzeugkästen')
@@ -165,6 +167,8 @@ def check_mixed(page, touch=False):
     expect(progress).to_contain_text('6 Stück')
     close = page.locator('#win-order .title [data-action=close]')
     (close.tap if touch else close.click)()
+    vehicle_close = page.locator('#win-vehicle .title [data-action=close]')
+    (vehicle_close.tap if touch else vehicle_close.click)()
 
 
 def check_motor_art(page):
@@ -231,6 +235,24 @@ def check_motor_art(page):
                 if(img===assets.bordwaende) dropSides++
                 paint(img,...args)
             }
+            // The estate cars use the same axle projection in both directions and at either zoom.
+            const views=new Set()
+            for(const vintage of years) for(const zoom of [.75,1.4]) {
+                for(const pose of [{vx:1},{vx:-1},{vy:1},{vy:-1},{turn:1},{turn:-1}]) {
+                    const t={vintage,type:0,qty:6,material:0,returning:zoom<1}
+                    const frame=freightFrame(t,pose)
+                    matrix=null
+                    ctx.resetTransform()
+                    ctx.clearRect(0,0,600,600)
+                    ctx.translate(300,300)
+                    ctx.scale(zoom,zoom)
+                    local(0,0,()=>worksTruck(t,pose,frame))
+                    if(!matrix||!frame.estate) throw Error('Missing estate car '+vintage)
+                    if(!pose.turn&&roadSlope(frame,vintage)*(pose.vy?-1:1)<=0) throw Error('Wrong estate axis')
+                    views.add([frame.estate,...frame.crop].join('/'))
+                }
+            }
+            if(views.size!==36) throw Error('Missing decade or view')
             const bumpers={
                 1950:[[122,530],[168,600],[540,906]],1960:[[496,708],[485,678],[874,1142]],
                 1970:[[906,1138],[457,655],[845,1127]],1980:[[75,338],[441,665],[842,1151]],
@@ -391,14 +413,12 @@ def check_motors(page, touch=False):
         (item.tap if touch else item.click)(timeout=8000)
 
     def upgrade(kind, size):
-        host = '#win-fleet' if kind == 'fleet' else '#win-shipping'
+        host = '#win-shipping'
         click(f'{host} [data-action="motorOpen:{kind}"]')
         offer = page.locator(host + ' .motor-offer')
         expect(offer).to_contain_text('Im Einsatz 1950')
         expect(offer).to_contain_text('Modell 1990')
         assert page.locator(host + ' [data-action^="motor"]').evaluate_all("bs=>bs.every(b=>buttonHelp(b))")
-        if kind == 'fleet':
-            expect(offer).to_contain_text('4 → 3 Fahrten')
         click(f'{host} [data-action="motorSize:{kind}/{size}"]')
         cost, start = page.evaluate('([k,i])=>[motorQuote(state,k,i).cost,state.money]', [kind, size])
         assert offer.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
@@ -411,26 +431,76 @@ def check_motors(page, touch=False):
         assert round(balance * 100) == round(start * 100) - cost * 100
         click(f'{host} [data-action="motorOpen:{kind}"]')
 
-    click('[data-tool=fleet]')
-    if not page.evaluate('vehicleIndex'):
-        click('#win-fleet [data-action="vehicle:1"]')
+    def open_routes():
+        click('#desk-production')
+        click('[data-destination=fleet]')
+
+    def compare(trips, buy=False):
+        click('#desk-production')
+        click('[data-destination=garage]')
+        click('#win-garage [data-action="inspectMotor:2"]')
+        click('#win-vehicle [data-action="vehicleTab:1"]')
+        offer = page.locator('#win-vehicle')
+        expect(offer).to_contain_text(trips)
+        expect(offer).to_contain_text('1950')
+        expect(offer).to_contain_text('1990')
+        assert offer.locator('.content').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        assert offer.locator('button').evaluate_all("bs=>bs.every(b=>buttonHelp(b))")
+        if buy:
+            cost, start = page.evaluate('[motorQuote(state,"fleet",1).cost,state.money]')
+            purchase = '#win-vehicle [data-action^="fleetBuy:"]'
+            expect(page.locator(purchase)).to_contain_text(f'Kaufen · {cost} M')
+            click(purchase)
+            assert round(page.evaluate('state.money') * 100) == round(start * 100) - cost * 100
+            expect(offer).to_contain_text('1990')
+            click('#win-vehicle [data-action="vehicleTab:1"]')
+            click('#win-vehicle [data-action="fleetClass:2"]')
+            expect(page.locator(purchase)).to_be_disabled()
+        else:
+            expect(offer).to_contain_text('Ladegrenze · 24')
+        click('#win-vehicle [data-action=close]')
+        click('#win-garage [data-action=close]')
+
+    # Buying and selling a separate estate car must leave the fleet list open.
+    click('#desk-production')
+    click('[data-destination=garage]')
+    click('#win-garage [data-action="inspectMotor:lift"]')
+    expect(page.locator('#win-vehicle')).not_to_contain_text('Blechdosen')
+    click('#win-vehicle [data-action=close]')
+    click('#win-garage [data-action="panel:vehicleShop"]')
+    click('#win-vehicleShop [data-action="fleetClass:0"]')
+    expect(page.locator('#win-garage .title')).to_be_visible()
+    before = page.evaluate('state.money')
+    click('#win-vehicleShop [data-action^="fleetBuy:"]')
+    assert page.evaluate('state.money') == before - 75
+    click('#win-garage [data-action="inspectMotor:3"]')
+    click('#win-vehicle [data-action="vehicleTab:1"]')
+    click('#win-vehicle [data-action^="fleetSale:"]')
+    click('#win-vehicle [data-action=fleetCancel]')
+    assert page.evaluate('state.network.fleet.cars.length') == 3
+    click('#win-vehicle [data-action^="fleetSale:"]')
+    click('#win-vehicle [data-action^="fleetSell:"]')
+    assert page.evaluate('state.money') == before
+    click('#win-garage [data-action=close]')
+
+    open_routes()
+    click('#win-fleet [data-action=newRoute]')
+    assert page.evaluate("$('#win-routeEdit').schedule.interval===1")
     if page.evaluate('fromSite===0'):
-        click('#win-fleet [data-action="from:1"]')
-    # The current truck holds 24. A fixed cap of 24 and following the vehicle must remain distinct.
-    click('#win-fleet [data-fold=service] summary')
-    auto = page.locator('#win-fleet [data-action="loadLimit:auto"]')
+        click('#win-routeEdit [data-action="routeField:from"]')
+        click('#win-routeEdit [data-action="from:1"]')
+    click('#win-routeEdit [data-fold=service] summary')
+    auto = page.locator('#win-routeEdit [data-action="loadLimit:auto"]')
     expect(auto).to_be_disabled()
     expect(auto).to_contain_text('Fahrzeuglimit · 24')
-    click('#win-fleet [data-action="loadLimit:24"]')
-    click('#win-fleet [data-action="motorOpen:fleet"]')
-    offer = page.locator('#win-fleet .motor-offer')
-    expect(offer).to_contain_text('4 → 4 Fahrten')
-    expect(offer).to_contain_text('Ladegrenze · 24')
-    click('#win-fleet [data-action="motorOpen:fleet"]')
-    click('#win-fleet [data-action="loadLimit:auto"]')
-    upgrade('fleet', 1)
+    click('#win-routeEdit [data-action="loadLimit:24"]')
+    compare('4 → 4 Fahrten')
+    click('#win-routeEdit [data-action="loadLimit:auto"]')
+    compare('4 → 3 Fahrten', True)
     expect(auto).to_contain_text('Fahrzeuglimit · 36')
-    click('#win-fleet [data-action=drive]')
+    click('#win-routeEdit [data-action="routeField:interval"]')
+    click('#win-routeEdit [data-action="interval:0"]')
+    click('#win-routeEdit [data-action=drive]')
     assert page.evaluate('state.network.trips[0].qty') == 36
     click('#win-fleet [data-action="panel:shipping"]')
 
@@ -587,7 +657,8 @@ def check(engine):
             return {x:camera.width/2,y:camera.height/2}
         }""")
         page.locator('#world').click(position=point)
-        page.locator('#win-fleet').wait_for(timeout=4000)
+        page.locator('#win-vehicle').wait_for(timeout=4000)
+        assert page.evaluate("$('#win-vehicle').vehicle===state.network.trips[0].vehicle")
         print(engine.name, '96 freight views, 81 model previews, 27 drop sides, 1620 class views, wheel alignment and fleet click OK')
         check_motors(page)
         page.close()

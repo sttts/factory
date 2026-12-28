@@ -26,28 +26,19 @@ function selectService(s,win,from,to,offer={}) {
   fromSite=from
   toSite=to
   const saved=selectedRoute(s)||offer
-  const {material=freightMaterial(s,from),type=vehicleIndex}=saved
-  shippingMaterial=material
-  vehicleIndex=type
-  win.schedule=scheduleSettings(saved)
+  shippingMaterial=saved.material??freightMaterial(s,from)
+  vehicleIndex=1
+  win.schedule=scheduleSettings({...saved,auto:true,limit:saved.type===0?6:saved.limit})
+  delete win.routeField
 }
 
-// Frame both gates when choosing a connection. Map inspection afterwards stays under player control.
-function frameService(win) {
-  const [u,v]=iso(...addresses[fromSite].gate),[x,y]=iso(...addresses[toSite].gate)
-  focusLocation(win,(u+x)/2,(v+y)/2-72,.89,Math.abs(u-x)+360,Math.abs(v-y)+270)
-}
 function openFreight(route,subject) {
-  // Keep the source on the desk for the return from a problem, supplier or group report.
-  if(toolView||$('#win-fleet')) openPanel('fleet')
-  else openTool('fleet')
+  if(route&&!subject) return openPanel('routeEdit',route)
+  openPanel('fleet')
   const win=$('#win-fleet')
   if(!win) return
-  if(route) selectService(state,win,route.from,route.to,route)
   win.shipment=subject
   refreshPanel(win)
-  if(route) frameService(win)
-  if(route&&!subject) win.querySelector('.route-head')?.scrollIntoView({block:'start'})
   if(subject) win.querySelector('[data-shipment="'+subject+'"]')?.scrollIntoView({block:'nearest'})
 }
 function openSupply(id) {
@@ -127,12 +118,6 @@ function serviceLabel(r) {
   return ['','Monatlich','Alle zwei Monate','Vierteljährlich'][r.interval||1]
 }
 function serviceLinks(s) {
-  const lines=s.network.routes.map(r=>{
-    const missed=r.missed?'<small class="freight-risk">⚠ '+missedTrips[r.missed]+'</small>':''
-    const label=routeLabel(r)+'<small>'+products[r.material].material+' · '+dateAt(r.next??s.month+1)+'</small>'
-    return button(label+missed,'editRoute:'+routeKey(r),false,r.from)
-  })
-
   // Offer viable local supply chains directly without creating a contract or reserving any goods.
   const offers=new Map()
   for(const p of allPlants(s)) {
@@ -141,8 +126,7 @@ function serviceLinks(s) {
     if(!route||offers.has(routeKey(route))||s.network.routes.some(r=>routeKey(r)===routeKey(route))) continue
     offers.set(routeKey(route),button(routeLabel(route)+'<small>'+products[route.material].material+'</small>','supplyRoute:'+p.id,false,route.from))
   }
-  return (lines.length?'<b>Fahrplan</b>'+group(...lines):'')+
-    (offers.size?'<b>Liefermöglichkeiten</b>'+group(...offers.values()):'')
+  return (offers.size?'<b>Liefermöglichkeiten</b>'+group(...offers.values()):'')
 }
 
 function freightTerms() {
@@ -150,61 +134,81 @@ function freightTerms() {
 }
 function fleetPanel(s,win={}) {
   const n=s.network
-  const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
-  const loading=activeShipments(s,win)
-  const connections=group(link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'),link('Versand','shipping'))
+  const connections=group(toolView?'':button('Übersicht','freightMap'),link('Gleisanschluss','rail'),link('Hafen & Umwelt','water'),link('Versand','shipping'))
   const build=['dock','road','crane'].filter(type=>listedForConstruction(s,type)).map(type=>buildOption(s,type))
   const facilities=panelFold('freight-build','Bauen',group(...build))
-  if(ownedSites.length===1) return loading+'<div class="maphead">'+toolMark('fleet')+'<b>Fahrbereitschaft</b></div>'+
+  const loading=activeShipments(s,win)
+  if(!allPlants(s).some(p=>p.owned)) return loading+
     paragraph('Der Kombi ist vollgetankt. Jetzt fehlt uns nur noch ein zweites Werk. Das Walzwerk im Westhafen liefert Weißblech für die Dosen.')+
     group(button(siteAt(s,1).name+' besuchen','visit:1',false,1),link('Alle Werke','region'))+connections+facilities
 
-  if(!siteOwned(s,fromSite)||!siteOwned(s,toSite)) selectService(s,win,ownedSites[1],0)
-  else if(!win.schedule) selectService(s,win,fromSite,toSite,freightTerms())
-  const route=selectedRoute(s)
-  const rules=win.schedule
+  const lines=[...n.routes,...n.fleet.pending].map(r=>{
+    const once=n.fleet.pending.includes(r)
+    const trip=n.trips.find(t=>routeKey(t)===routeKey(r))
+    const status=trip?vehicleInfo(s,trip.vehicle).name+' · '+tr(trip.returning?'Leerfahrt':'Unterwegs'):
+      r.missed?tr(missedTrips[r.missed]):once?tr('Wartet auf Fahrzeug'):dateAt(r.next??s.month+1)
+    const line=sampleImage(r.material,true)+'<span><b>'+routeLabel(r)+'</b><small>'+products[r.material].material+' · '+
+      tr(once?'Einmal':serviceLabel(r))+(once||!trip&&!r.missed?'':' · '+dateAt(r.next??s.month+1))+'</small><small class="'+(r.missed?'freight-risk':'')+'">'+status+'</small></span>'+
+      '<b>'+routeCapacity(s,r)+'×</b>'
+    if(once) return '<div>'+line+button('Abbrechen','cancelPickup:'+routeKey(r))+'</div>'
+    return button(line+'›','editRoute:'+routeKey(r),false,r.from)
+  })
+  return row('Automatische Wahl',availableCount(s))+'<div class="fleet-list route-list">'+lines.join('')+'</div>'+
+    row(n.mileage+' '+tr('Lieferungen angekommen'),button('+ '+tr('Strecke'),'newRoute'))+
+    loading+'<div class="route-links">'+serviceLinks(s)+'</div>'+group(link('Alle Werke','region'))+connections+facilities
+}
+
+// One editor owns the unsubmitted pair of gates. Opening equipment does not replace the list.
+function routeEditor(s,win) {
+  if(!win.schedule||!siteOwned(s,fromSite)||!siteOwned(s,toSite)) return paragraph('Werk nicht erreichbar')
+  const rules=win.schedule,route=selectedRoute(s)
   const draft={...rules,...freightTerms()}
   const stock=depot(s,fromSite).stock
-  const chooser=(field,current)=>group(...ownedSites.map(i=>button(addresses[i].town,field+':'+i,i===current,i)))
+  const ownedSites=[0,...allPlants(s).filter(p=>p.owned).map(p=>p.id)]
   const main=freightMaterial(s,fromSite)
   const demand=toSite?siteAt(s,toSite).material:s.product
-  const goods=stock.map((qty,m)=>qty||m===shippingMaterial||m===main||m===demand?
-    button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')
-  const {qty,type,fee,issue}=shipmentQuote(s,draft)
-  const price=fee==null?'':mark(fee)+' je Fahrt'
-  const eta=type==null?'':dealClock(deliveryClock({...draft,type,motor:type===1?ownedMotor(s,'fleet'):undefined,leg:0,offset:0,wait:loadingSeconds}).duration)
-  const load=qty?qty+' × '+products[shippingMaterial].material:missedTrips[issue]
-  const vehicle=vehicles.map((v,i)=>button(v.name+' · max. '+routeCapacity(s,{type:i}),'vehicle:'+i,!rules.auto&&i===vehicleIndex))
-  const active=route&&{...route,...scheduleSettings(route)}
-  const changed=active&&Object.keys(draft).some(k=>draft[k]!==active[k])
-
-  // A fixed limit equal to today's full load must stay distinguishable after a truck replacement.
-  const max=routeCapacity(s,{type:1})
-  const limits=serviceLimits.filter(n=>n<=max).map(n=>button(n,'loadLimit:'+n,n===rules.limit))
-  const schedule=group(...serviceIntervals.map(n=>button(serviceLabel({interval:n}),'interval:'+n,n===rules.interval)))+
-    (vehicleIndex?'<b>Ladegrenze</b>'+group(button('Fahrzeuglimit · '+max,'loadLimit:auto',rules.limit===undefined),...limits):'')+
+  const {qty,type,fee,issue,car}=shipmentQuote(s,draft)
+  const factory=id=>businessPicture('route-'+id,()=>{
+    ctx.translate(22,-6)
+    ctx.scale(.68,.68)
+    worksBuilding(siteAt(s,id),1,0)
+  })
+  const tile=(key,label,art,text,count)=>'<div><b>'+label+'</b>'+button(art+'<b>'+text+' ▾</b>','routeField:'+key)+
+    '<small>'+count+'</small></div>'
+  const diagram='<div class="fleet-flow route-head">'+
+    tile('from','Abfahrt',factory(fromSite),addresses[fromSite].town,freeStock(s,fromSite,shippingMaterial)+' '+tr('auf Lager'))+'→'+
+    tile('goods','Material',sampleImage(shippingMaterial,true),products[shippingMaterial].material,qty+' '+tr('Stück'))+'→'+
+    tile('to','Ziel',factory(toSite),addresses[toSite].town,depotSpace(s,toSite)+' '+tr('Frei'))+'</div>'
+  const field=win.routeField
+  const chooser=!field?'':field==='goods'?group(...stock.map((n,m)=>n||m===shippingMaterial||m===main||m===demand?
+    button(products[m].material+' · '+freeStock(s,fromSite,m),'goods:'+m,m===shippingMaterial):'')):
+    group(...ownedSites.map(id=>button(addresses[id].town,field+':'+id,id===(field==='from'?fromSite:toSite),id)))
+  const max=fleetLimit(s)
+  const limits=serviceLimits.map(n=>button(n,'loadLimit:'+n,n===rules.limit))
+  const schedule='<b>Ladegrenze</b>'+group(button('Fahrzeuglimit · '+max,'loadLimit:auto',rules.limit===undefined),...limits)+
     '<b>Mindestbestand · Abfahrt</b>'+choices(serviceReserves,rules.reserve,'keepStock')+
     group(button('Normal','freightPriority:0',!rules.priority),button('Vorrang','freightPriority:1',rules.priority))
-  const action=route?'Linie beenden':issue?'Linie einrichten':'Jetzt starten · '+serviceLabel(draft)
-
-  // Both dispatch options share the selected cargo, load limits and quoted trip.
-  const ticket='<section class="desk-focus">'+row(load,price)+(qty?row(vehicles[type].name,'≈ '+eta):'')+
-    (issue&&qty?row('Abfahrt',issue==='busy'?'Unterwegs':missedTrips[issue]):'')+
-    '<div class="dispatch-options">'+row('Einzelfahrt',button('Jetzt losschicken','drive',!!issue))+
-    row('Regelmäßige Linie',button(action,'shuttle'))+'</div>'+
-    (route?row('Nächste Fahrt',serviceLabel(route)+' · '+dateAt(route.next??s.month+1)):'')+
-    (changed?group(button('Fahrplan ändern','saveRoute')):'')+'</section>'
-  return loading+'<div class="maphead route-head">'+toolMark('fleet')+'<div><b>'+siteAt(s,fromSite).name+' → '+siteAt(s,toSite).name+'</b><br>'+n.mileage+' Lieferungen angekommen</div></div>'+
-    '<div class="route-pair"><div><b>Abfahrt</b>'+chooser('from',fromSite)+'</div><div><b>Ziel</b>'+chooser('to',toSite)+'</div></div>'+
-    '<b>Freier Bestand</b>'+group(...goods)+
-    '<b>Fahrzeug wählen</b>'+group(...vehicle,button('Automatische Wahl','vehicle:auto',rules.auto))+
-    (vehicleIndex?motorPanel(s,win,'fleet',draft):'')+
-    panelFold('service','Fahrplan · '+serviceLabel(draft)+' · '+(rules.priority?'Vorrang':'Normal'),schedule)+ticket+
-    group(button('Abfahrt','locate:'+fromSite),button('Ziel','locate:'+toSite),button('Übersicht','wide'),link('Alle Werke','region'))+
-    '<div class="route-links">'+serviceLinks(s)+'</div>'+connections+facilities
+  const price=fee==null?'':mark(fee)+' '+tr('je Fahrt')
+  const eta=car?dealClock(deliveryClock({...draft,type,motor:type?car.model:undefined,vintage:type?undefined:car.model.year,
+    leg:0,offset:0,wait:loadingSeconds}).duration):''
+  const ticket='<section class="fleet-head">'+(car?motorPicture(s,type?'fleet':'estate',car.model):toolMark('fleet'))+
+    '<div><b>'+ (issue?missedTrips[issue]:vehicles[type].name+' · '+price+' · ≈ '+eta)+'</b><br>'+tr('Automatische Wahl')+'</div></section>'
+  const once=!rules.interval
+  const intervals=[0,...serviceIntervals]
+  const intervalsMenu=row('Fahrplan',button(tr(once?'Einmal':serviceLabel(rules))+' ▾','routeField:interval'))+
+    (field==='interval'?group(...intervals.map(i=>button(i?serviceLabel({interval:i}):'Einmal','interval:'+i,i===rules.interval))):'')
+  const summary=[rules.limit&&tr('Ladegrenze')+' '+rules.limit,rules.reserve&&tr('Mindestbestand')+' '+rules.reserve,
+    rules.priority&&tr('Vorrang')].filter(Boolean).join(' · ')
+  const pending=s.network.fleet.pending.some(p=>routeKey(p)===routeKey(draft))
+  const action=once?button(issue==='vehicle'?'Einzelfahrt anfordern':'Jetzt losschicken','drive',pending||!!issue&&issue!=='vehicle'):
+    route?button('Fahrplan ändern','saveRoute'):button('Linie einrichten','shuttle')
+  return diagram+(field==='interval'?'':chooser)+intervalsMenu+panelFold('service',tr('Regeln')+(summary?' · '+summary:''),schedule)+ticket+
+    group(action,...(route?[button('Linie beenden','endRoute:'+routeKey(route))]:[]))+
+    panelFold('route-map','Übersicht',group(button('Abfahrt','locate:'+fromSite),button('Ziel','locate:'+toSite),button('Übersicht','wide')))
 }
 
 function fleetAction(s,command,arg,win) {
+  if(garageAction(s,win,command,arg)) return true
   const i=+arg
   switch(command) {
     case 'supplyTrip':
@@ -216,44 +220,40 @@ function fleetAction(s,command,arg,win) {
       focusLocation(win,...iso(...point),1.6)
       break
     }
-    case 'editRoute': {
-      const route=[...s.network.routes,...s.network.trips].find(r=>routeKey(r)===arg)
-      if(!route) break
-      if(win.id!=='win-fleet') openFreight(route,arg)
-      else {
-        selectService(s,win,route.from,route.to,route)
-        win.shipment=arg
-        frameService(win)
-        refreshPanel(win)
-        win.querySelector('.route-head').scrollIntoView({block:'start'})
-      }
+    case 'freightMap': openTool('fleet');break
+    case 'newRoute': {
+      const owned=[...allPlants(s).filter(p=>p.owned).map(p=>p.id),0]
+      const pairs=owned.flatMap(from=>[0,...owned.slice(0,-1)].filter(to=>to!==from).map(to=>({from,to})))
+      const route=pairs.find(r=>!s.network.routes.some(t=>routeKey(t)===routeKey(r)))||pairs[0]
+      if(route) openPanel('routeEdit',route)
       break
     }
-    case 'from':case 'to':
-      selectService(s,win,...fleetPair(command,i))
-      frameService(win)
+    case 'editRoute': {
+      const route=[...s.network.routes,...s.network.trips].find(r=>routeKey(r)===arg)
+      if(route) openPanel('routeEdit',route)
       break
-    case 'goods': shippingMaterial=i;break
-    case 'vehicle':
-      win.schedule.auto=arg==='auto'
-      vehicleIndex=win.schedule.auto?1:i
+    }
+    case 'cancelPickup':
+      s.network.fleet.pending=s.network.fleet.pending.filter(r=>routeKey(r)!==arg)
       break
-    case 'interval': win.schedule.interval=i;break
+    case 'routeField': win.routeField=win.routeField===arg?null:arg;break
+    case 'from':case 'to': selectService(s,win,...fleetPair(command,i));break
+    case 'goods': shippingMaterial=i;delete win.routeField;break
+    case 'interval': win.schedule.interval=i;delete win.routeField;break
     case 'keepStock': win.schedule.reserve=i;break
     case 'loadLimit': win.schedule.limit=arg==='auto'?undefined:i;break
     case 'freightPriority': win.schedule.priority=!!i;break
     case 'drive':
-      if(!sendShipment(s,{...win.schedule,...freightTerms()})) {
-        const route=selectedRoute(s)
-        frameService(win)
-        if(route&&route.material===shippingMaterial) delete route.missed
-        win.shipment=routeKey(freightTerms())
-        win.querySelector('.content').scrollTop=0
+      if(!requestPickup(s,{...win.schedule,...freightTerms(),interval:1})) act(win,'close')
+      break
+    case 'endRoute':
+      if(selectedRoute(s)&&routeKey(selectedRoute(s))===arg) {
+        toggleRoute(s,fromSite,toSite,shippingMaterial,1)
+        act(win,'close')
       }
       break
-    case 'shuttle': toggleRoute(s,fromSite,toSite,shippingMaterial,vehicleIndex,win.schedule);break
-    case 'saveRoute':
-      if(selectedRoute(s)) setService(s,{...win.schedule,...freightTerms()})
+    case 'shuttle':case 'saveRoute':
+      if(!!selectedRoute(s)===(command==='saveRoute')&&setService(s,{...win.schedule,...freightTerms()})) act(win,'close')
       break
     case 'track': {
       const trip=s.network.trips.find(t=>routeKey(t)===arg)

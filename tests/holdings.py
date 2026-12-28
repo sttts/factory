@@ -43,7 +43,9 @@ def check(engine):
         buy(1)
         assert certificate.locator('.share-head strong').inner_text() == '51 %'
         plant.locator('[data-action="shipFrom:1"]').click()
-        page.locator('#win-fleet [data-action=drive]').click()
+        page.locator('#win-routeEdit [data-action="routeField:interval"]').click()
+        page.locator('#win-routeEdit [data-action="interval:0"]').click()
+        page.locator('#win-routeEdit [data-action=drive]').click()
         assert js('state.network.trips[0].from===1')
 
         # Use the market and real settlement logic for 24 months around 2010.

@@ -1734,7 +1734,7 @@ function visitRoute(s,v) {
 }
 function tripFigure(s,t) {
   const pose={vx:1,vy:0},frame=freightFrame(t,pose,year(s))
-  const art=businessPicture(['truck',t.motor?.year??shopEra(s),t.type,tripLimit(t),!!frame.bed,t.returning,t.qty,t.material].join(':'),()=>{
+  const art=businessPicture(['truck',t.vintage??t.motor?.year??shopEra(s),t.type,tripLimit(t),!!frame.bed,t.returning,t.qty,t.material].join(':'),()=>{
     if(!t.type) ctx.scale(1.25,1.25)
     worksTruck(t,pose,frame)
   })

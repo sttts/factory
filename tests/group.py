@@ -86,7 +86,7 @@ def check(browser, width, height):
 
     choose('groupDesk','supplyRoute:4')
     assert js('fromSite===4 && toSite===5 && shippingMaterial===10 && !state.network.trips.length')
-    choose('fleet','close')
+    choose('routeEdit','close')
     choose('groupDesk','groupView:bids')
     assert 'Rest bei 51 %' in board.inner_text()
     choose('groupDesk','visit:2')

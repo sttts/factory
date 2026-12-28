@@ -76,28 +76,27 @@ def check(browser, width, height):
     click('close','constraints')
 
     # A proposal only fills the form. The price and settings have to agree with the first real load.
-    choose('[data-tool=fleet]')
+    choose('#desk-production')
+    choose('[data-destination=fleet]')
     click('supplyRoute:4')
     assert js('fromSite===4&&toSite===5&&shippingMaterial===10&&vehicleIndex===1')
-    # Reopening the same proposal should show the route, even in the short map preview.
+    assert js("$('#win-routeEdit').schedule.auto && $('#win-routeEdit').schedule.interval===1")
+    click('close','routeEdit')
     click('supplyRoute:4')
-    assert js("""()=>{
-        const win=$('#win-fleet')
-        return Math.abs(win.querySelector('.route-head').getBoundingClientRect().top-
-            win.querySelector('.content').getBoundingClientRect().top)<2
-    }""")
-    click('vehicle:auto')
-    choose('#win-fleet [data-fold=service] summary')
-    click('interval:2')
-    click('keepStock:12')
-    click('loadLimit:6')
-    click('freightPriority:1')
+    assert js("$('#win-routeEdit .content').scrollTop===0")
+    edit = lambda command: click(command, 'routeEdit')
+    edit('routeField:interval')
+    edit('interval:2')
+    choose('#win-routeEdit [data-fold=service] summary')
+    edit('keepStock:12')
+    edit('loadLimit:6')
+    edit('freightPriority:1')
 
-    # Closing the inspection restores the original map and the unsubmitted route.
+    # A separate inspection must preserve the open route editor and the source on the desk.
     view = js("cameraPosition()")
-    draft = js("$('#win-fleet').schedule")
-    click('panel:rail')
-    scroll = js("$('#win-fleet .content').scrollTop")
+    draft = js("$('#win-routeEdit').schedule")
+    scroll = js("$('#win-routeEdit .content').scrollTop")
+    js("openPanel('rail')")
     click('railFocus', 'rail')
     assert view != js("cameraPosition()")
     page.wait_for_function("""()=>{
@@ -105,27 +104,31 @@ def check(browser, width, height):
         return document.elementFromPoint(box.x+camera.x+u*camera.scale,box.y+camera.y+v*camera.scale)===world
     }""")
     choose('#win-rail .title [data-action="close"]')
-    assert js("!$('#win-rail') && panels.lastElementChild===$('#win-fleet')")
-    assert js("$('#win-fleet').schedule") == draft
-    assert view == js("cameraPosition()") and js("fromSite===4&&toSite===5&&shippingMaterial===10")
-    assert js("$('#win-fleet [data-fold=service]').open")
-    assert js("$('#win-fleet .content').scrollTop") == scroll
-    check_languages('fleet')
+    assert js("!$('#win-rail') && panels.lastElementChild===$('#win-routeEdit')")
+    assert js("$('#win-routeEdit').schedule") == draft
+    assert js("fromSite===4&&toSite===5&&shippingMaterial===10")
+    assert js("$('#win-routeEdit [data-fold=service]').open")
+    assert js("$('#win-routeEdit .content').scrollTop") == scroll
+    check_languages('routeEdit')
     assert js('state.money') == before and not js('state.network.trips.length')
-    click('shuttle')
+    edit('shuttle')
     assert js('state.money') == before - 1
     assert js("""()=>{
         const {trips:[t],routes:[r]}=state.network
         return t.type===0&&t.qty===4&&r.auto&&r.priority&&r.next===2&&r.limit===6&&r.reserve===12
     }""")
-    click('interval:3')
-    click('saveRoute')
+    check_languages('fleet')
+    click('editRoute:4-5')
+    edit('routeField:interval')
+    edit('interval:3')
+    edit('saveRoute')
     assert js('state.network.routes[0].next===3 && state.network.trips.length===1 && plantAt(state,4).finished===12')
     page.screenshot(path=Path(gettempdir()) / f'factory-transport-{width}.png')
     click('close')
 
     # Each works lists only its own trips. Both views have multiple loads to choose from.
     js("""()=>{
+        tradeVehicle(state,fleetOffer(state,0,0,0).token)
         if(!dispatchTrip(state,1,0,0,1)||!dispatchTrip(state,4,0,10,0,2)) throw Error('Missing comparison trip')
         updateUI(true)
     }""")

@@ -18,7 +18,7 @@ def check_tools(page):
 
     # Each temporary view returns the camera, zoom, selected layer and the same bank window.
     blue = None
-    tools = ['plan', 'constraints', 'overlays', 'fleet', 'region']
+    tools = ['plan', 'constraints', 'overlays', 'region']
     assert js('toolList.map(t=>t[0])') == tools
     for i, key in enumerate(tools):
         page.locator(f'[data-tool="{key}"]').click()
@@ -88,10 +88,6 @@ def check_tools(page):
                     assert js("toolView.sites.every(([x,y])=>!buildingIssue(worksite(),footprint('dock',x,y,state.rot)))")
                 assert not js('building')
                 assert js('[state.money,state.revision,state.objects.length]') == before
-        if key == 'fleet':
-            page.locator('#win-fleet [data-action="visit:1"]').hover()
-            page.wait_for_function('!sceneDirty && toolView.hover===1')
-            assert js('state.network.trips.length===0')
 
         js('zoom(1.2,410,220)')
         assert js('() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}') == original
@@ -105,6 +101,17 @@ def check_tools(page):
         assert page.locator('#tools button.active').evaluate_all('bb=>bb.map(b=>b.dataset.tool)') == ['overlays']
         assert page.locator('#win-bank').is_visible()
         assert js("!document.querySelector('header').inert && !document.querySelector('main').hasAttribute('aria-modal')")
+
+    # The transport map is reached through the plant routes window.
+    page.locator('#desk-production').click()
+    page.locator('[data-destination=fleet]').click()
+    page.locator('[data-action=freightMap]').click()
+    page.locator('#win-fleet [data-action="visit:1"]').hover()
+    page.wait_for_function('!sceneDirty && toolView.hover===1')
+    assert js('state.network.trips.length===0')
+    page.keyboard.press('Escape')
+    page.locator('#win-fleet [data-action=close]').click()
+    assert js(view) == original and page.locator('#win-bank').is_visible()
 
     # The catalogue is a separate window. Closing returns to the same draft, then the original bank.
     bank = page.locator('#win-bank').element_handle()
@@ -289,6 +296,8 @@ def check(engine):
         capture('zweigwerk')
         click('feedPlant:0')
         assert js('toSite===103 && fromSite===0')
+        page.locator('#win-routeEdit [data-action=close]').click()
+        assert page.locator('#win-plant').is_visible()
 
         # Use the compact layout to compare products and start a different second branch.
         page.set_viewport_size({'width': 390, 'height': 844})
@@ -304,13 +313,20 @@ def check(engine):
         advance(64)
         page.locator('#win-land [data-action=close]').click()
         assert page.locator('#win-plant').is_visible()
-        page.locator('[data-tool=fleet]').click()
+        page.locator('#desk-production').click()
+        page.locator('[data-destination=fleet]').click()
+        click('freightMap')
+        click('newRoute')
+        click('routeField:from')
         click('from:105')
         assert js('shippingMaterial===10 && freeStock(state,105,10)>0')
         route = js('[fromSite,toSite,state.money,state.network.trips.length]')
+        click('routeField:to')
         page.locator('[data-action="to:105"]').hover()
         page.wait_for_function('!sceneDirty && toolView.hover===105')
         assert js('[fromSite,toSite,state.money,state.network.trips.length]') == route
+        click('routeField:interval')
+        click('interval:0')
         click('drive')
         assert js('state.network.trips[0].from===105 && state.network.trips[0].material===10')
         assert not errors, errors[:2]

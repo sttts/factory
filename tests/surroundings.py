@@ -87,7 +87,7 @@ def check(browser, width, height):
     check_languages('plant')
     click('supplyRoute:5', 'plant')
     assert js('fromSite===4&&toSite===5&&shippingMaterial===10')
-    click('close', 'fleet')
+    click('close', 'routeEdit')
     click('returnAtlas', 'plant')
     assert view == js('cameraPosition()')
 

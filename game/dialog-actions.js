@@ -3,19 +3,19 @@
 // Classify commands before translation. Changing labels, prices or languages must not change the meaning.
 const callIntents={read:'accept',later:'snooze',mute:'',settings:'view'}
 const confirmations=new Set([
-  'applyStaff','reserveLane','research','wageApply','motorBuy','orderRetrofit','refinance','tenderBid',
+  'fleetBuy','applyStaff','reserveLane','research','wageApply','motorBuy','orderRetrofit','refinance','tenderBid',
   'buy','buyComponents','drive','saveRoute','buyLot','bid','imprint','shares','copyLimits','managePlant:on','dinner','advisor','hilde:promise','aid:pay',
   'lotto:winter','lotto:subscribe','lotto:once','lotto:renew',
   'repeatSale','fixed','variable','increaseLoan','accept','spot','hire','retain','authorize','counterBid','patentFile','lawyers:1',
   'appealGive','appealCover','inspection:accept','equity:confirm','pact:raise','pact:meal','pact:bonus','appointment:transfer','buildBranch','civic:shelter'
 ])
-const refusals=new Set(['cancelStaff','cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
+const refusals=new Set(['fleetCancel','cancelPickup','endRoute','cancelStaff','cancelRetrofit','forgetOffer','clearResearchGoal','wageCancel','pact:refuse','muteRoutine','managePlant:off','declineQuote','lotto:stop','lotto:pass','appealNo','reject','refuseOffer','aid:decline','passLot','equity:cancel','cancelDismiss','cancelSale'])
 const riskyActions=new Set([
-  'reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
+  'fleetSale','fleetSell','reviewSale','sell','sellPlot','sellLot','fire','dismiss','lawyers:-1','accord:break','appointment:bribe','confide:recruit','civic:bribe',
   'panel:trade0','panel:trade1','unstar'
 ])
 const viewCommands=new Set([
-  'lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane','orderLine',
+  'freightMap','inspectMotor','newRoute','routeField','lanePopup','laneDone','staffFor','staffScope','staffTransfer','staffPage','chooseLane','orderLine',
   'readingSize','windowOptions','newAdvert','problem','problemList',
   'readVerdict','returnVerdict','ledgerStep',
   'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
@@ -33,8 +33,8 @@ const viewCommands=new Set([
 ])
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
-const choiceFilters=new Set(['from','to','goods','vehicle','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceDetail','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','motorSize','motorPerson','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
+const choiceFilters=new Set(['fleetClass','from','to','goods','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
+const viewFilters=new Set(['vehicleTab','catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceDetail','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','motorSize','motorPerson','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action

@@ -277,12 +277,12 @@ def play(engine, width, height):
         capture('group')
         before = js('[state.money,camera.u,camera.v,camera.zoom]')
         act('supplyRoute:1')
-        check_marker('[data-tool=fleet]')
+        check_marker('#desk-production')
         assert js("fromSite===1 && toSite===0 && shippingMaterial===0 && !state.network.trips.length")
 
-        # Freight takes the map temporarily. Closing it must restore the guide on the same chapter.
-        assert js("toolView.key==='fleet' && document.querySelector('footer').inert")
-        close = page.locator('#win-fleet [data-action=close]')
+        # A route draft keeps the chapter and play controls available.
+        assert js("!toolView && !document.querySelector('footer').inert")
+        close = page.locator('#win-routeEdit [data-action=close]')
         if mobile:
             close.tap()
         else:

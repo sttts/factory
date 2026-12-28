@@ -81,7 +81,11 @@ def check(browser, touch):
         page.set_viewport_size({'width': width, 'height': height})
         page.wait_for_function('w=>camera.width===w', arg=width)
         for tool in ['region', 'fleet', 'constraints']:
-            click(f'[data-tool={tool}]')
+            if tool == 'fleet':
+                click('#desk-production')
+                click('[data-destination=fleet]')
+            else:
+                click(f'[data-tool={tool}]')
             win = '#win-' + tool
             assert page.locator(win).bounding_box()['y'] >= page.locator('main').bounding_box()['y'], (width, tool)
             move(win, -90, 0)

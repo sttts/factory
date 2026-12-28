@@ -216,7 +216,8 @@ def check(engine):
         desk('groupDesk', 'visit:')
         group.locator('.title [data-action=close]').tap()
         atlas.locator('[data-action=close]').first.tap()
-        page.locator('[data-tool=fleet]').tap()
+        page.locator('#desk-production').tap()
+        page.locator('[data-destination=fleet]').tap()
         desk('fleet')
 
         # Keep the width and bottom edge while dragging. Remember the new height when reopened.

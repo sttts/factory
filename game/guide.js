@@ -451,6 +451,7 @@ function goalEntrance(win) {
   const catalogStep={prepare:'Produktion vorbereiten',invest:'Spezialmaschinen',parts:'Vorfertigung',component:'Bauteile'}[id]
   let item=catalogStep?'catalog':id
   if(id==='worker') item='crew'
+  if(id==='routeEdit') item='fleet'
   if(id==='market'&&!win.classList.contains('overview')) item='buying'
   const menu=Object.keys(deskMenus).find(k=>deskMenus[k].includes(item))
   if(!menu) {

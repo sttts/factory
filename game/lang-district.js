@@ -504,3 +504,25 @@ Jetzt starten|Start now|Démarrer|Avvia ora|Iniciar ahora|今すぐ開始|立即
 Werk nicht erreichbar|Plant unavailable|Usine inaccessible|Stabilimento irraggiungibile|Fábrica inaccesible|工場に到達できません|无法到达工厂
 Anschluss verpasst|Missed departure|Départ manqué|Partenza persa|Salida perdida|出発に遅れました|错过发车
 `)
+
+registerLocale(`
+Rollenbahn|Roller conveyor|Convoyeur à rouleaux|Rulliera|Transportador de rodillos|ローラーコンベヤー|滚筒输送机
+Fahrzeug|Vehicle|Véhicule|Veicolo|Vehículo|車両|车辆
+Fahrzeug kaufen|Buy vehicle|Acheter un véhicule|Compra veicolo|Comprar vehículo|車両購入|购买车辆
+Fahrzeug verkauft|Vehicle sold|Véhicule vendu|Veicolo venduto|Vehículo vendido|売却済み|车辆已售
+Strecke|Route|Trajet|Percorso|Ruta|路線|路线
+Regeln|Rules|Règles|Regole|Reglas|条件|规则
+Einmal|Once|Une fois|Una volta|Una vez|一度だけ|一次
+Einzelfahrt anfordern|Request one trip|Demander un trajet|Richiedi una corsa|Solicitar un viaje|単発便を依頼|申请单次运输
+Wartet auf Fahrzeug|Waiting for a vehicle|En attente d’un véhicule|In attesa di un veicolo|Esperando vehículo|車両待ち|等待车辆
+Keine wartende Fahrt|No trip waiting|Aucun trajet en attente|Nessuna corsa in attesa|Ningún viaje pendiente|待機便なし|暂无待发车次
+Fahrzeit|Travel time|Durée du trajet|Tempo di viaggio|Duración del viaje|所要時間|行驶时间
+Wird beladen|Loading|Chargement|In carico|Cargando|積込中|装货中
+Zur Laderampe|To the loading dock|Vers le quai|Alla banchina|Al muelle|積込場へ|前往装货台
+Aktuelle Palette|Current pallet|Palette actuelle|Pallet attuale|Palé actual|現在のパレット|当前托盘
+Kasse nach Kauf|Cash after purchase|Solde après achat|Cassa dopo l’acquisto|Caja tras la compra|購入後の残金|购买后余额
+Verkauf bestätigen|Confirm sale|Confirmer la vente|Conferma vendita|Confirmar venta|売却確定|确认出售
+je Fahrt|per trip|par trajet|per corsa|por viaje|1便あたり|每趟
+auf Lager|in stock|en stock|in scorta|en stock|在庫|库存
+Lieferungen angekommen|deliveries received|livraisons reçues|consegne ricevute|entregas recibidas|便到着|次送达
+`)

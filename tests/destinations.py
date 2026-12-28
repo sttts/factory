@@ -8,7 +8,7 @@ from founding import found_workshop, select_language
 
 
 root = Path(__file__).resolve().parents[1]
-tools = ['plan', 'constraints', 'overlays', 'fleet', 'region']
+tools = ['plan', 'constraints', 'overlays', 'region']
 groups = ['machines', 'cargo', 'hall', 'ways', 'safe', 'utilities', 'yard']
 sizes = [(1366, 820), (834, 1024), (390, 844), (844, 390), (568, 320)]
 
@@ -24,7 +24,7 @@ def verify(browser):
     js("setHints('off');updateUI(true)")
     titles = page.locator('#tools [data-tool]')
     assert titles.evaluate_all("bb=>bb.map(b=>b.dataset.tool)") == tools
-    assert titles.all_text_contents() == ['Bauen', 'Engpässe', 'Ansichten', 'Transport', 'Umgebung']
+    assert titles.all_text_contents() == ['Bauen', 'Engpässe', 'Ansichten', 'Umgebung']
 
     def capture(name):
         if '--capture' in sys.argv:
@@ -45,7 +45,7 @@ def verify(browser):
             page.set_viewport_size(dict(width=width, height=height))
             page.wait_for_function('!sceneDirty')
             seen = visible_controls()
-            assert seen == [True]*5, (lang, width, seen)
+            assert seen == [True]*len(tools), (lang, width, seen)
             if lang == 'de' and width in [568, 1366]:
                 capture(f'{width}-idle')
         page.locator('#planToggle').tap()
@@ -57,12 +57,12 @@ def verify(browser):
         assert js("!floorPlan && !speed")
         assert not errors, errors[:2]
 
-    # A wider system fallback must still leave all five labels readable without side scrolling.
+    # A wider system fallback must still leave all tool labels readable without side scrolling.
     page.set_viewport_size(dict(width=1366, height=820))
     wide = page.add_style_tag(content='#tools button { font-family: Verdana, "DejaVu Sans", sans-serif !important }')
     for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh']:
         select_language(page, lang)
-        assert visible_controls() == [True]*5, lang
+        assert visible_controls() == [True]*len(tools), lang
     wide.evaluate("el=>el.remove()")
 
     select_language(page, 'de')
@@ -127,7 +127,7 @@ def verify(browser):
     page.locator('#auctionShortcut').tap()
     assert js("selectedLot===100 && toolView.key==='land'")
     assert not errors, errors[:2]
-    print('Five tools and seven groups in seven languages, keyboard, touch and live auction OK')
+    print('Four tools and seven groups in seven languages, keyboard, touch and live auction OK')
 
 
 with sync_playwright() as pw, pw.chromium.launch() as browser:

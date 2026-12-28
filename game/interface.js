@@ -390,6 +390,15 @@ function openPanel(id,subject) {
     if(subject!=='album') delete win.careerChapter
   }
   if(id==='guide') win.proposal=subject?.target
+  if(id==='vehicle'&&win.vehicle!==subject) {
+    win.vehicle=subject
+    win.motorOpen=subject
+    win.vehicleTab=0
+    delete win.motorSize
+    delete win.shippingPost
+    delete win.sale
+  }
+  if(id==='routeEdit'&&subject) selectService(state,win,subject.from,subject.to,subject)
   if(id==='hire') {
     closeJobDraft(win)
     win.hiringSource=subject
@@ -1281,7 +1290,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   const {id,fold}=pointer.over
   if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker','talk')}
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
-  else if(pointer.over.manifest) openPanel('order',pointer.touch?'truck':'all')
+  else if(pointer.over.vehicle||pointer.over.drum==='lift') openPanel('vehicle',pointer.over.vehicle||'lift')
   else openPanel(id)
 
   // Reveal the collection when a car itself was the way into the office.

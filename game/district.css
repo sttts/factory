@@ -100,7 +100,7 @@ main:is(:lang(en),:lang(ja)) { --tools-width:96px }
 .director-head { display:flex; gap:10px; align-items:center; padding-bottom:6px; border-bottom:1px solid #86b69f }
 .director-head strong { color:#186151 }
 .manager { width:62px; border:1.5px solid var(--ink); background:#c0e0df }
-.window:is(.plant,.region,.fleet,.district,.parts) { width:min(386px,96vw) }
+.window:is(.plant,.region,.fleet,.vehicleShop,.routeEdit,.vehicle,.garage,.district,.parts) { width:min(386px,96vw) }
 
 /* Each assembly input owns a path from the first process to the finished part. */
 .window:is(.parts,.component) .content,.make-quote { overflow-wrap:anywhere }
@@ -500,4 +500,47 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
 .lead-years { display:block; font-weight:normal; color:#61492f }
 @media (max-width:480px) {
   #win-management:not(.reading-large) .title > span { font-size:15px }
+}
+
+/* Vehicle details reuse the narrow station window and its operation tabs. */
+.window:is(.garage,.vehicle,.vehicleShop,.routeEdit,.fleet) .content { font-size:14px; overflow-wrap:anywhere }
+.window:is(.garage,.vehicle,.vehicleShop,.routeEdit,.fleet) .row { flex-wrap:wrap; gap:4px; margin:5px 0 }
+.window .content .fleet-list>button,.fleet-list>div {
+  display:grid; grid-template-columns:42px minmax(0,1fr) 62px 47px 8px; align-items:center;
+  text-align:left; gap:4px; width:100%; min-height:54px; padding:6px 2px; font-size:14px;
+  background:transparent; color:#152f3a; box-shadow:none; border:0; border-bottom:1px solid #c79960; border-radius:0
+}
+.fleet-list>div { min-height:0; font-size:12px; color:#624128 }
+.fleet-list>div b:first-child { grid-column:span 2 }
+.fleet-list>button b { color:#006458 }
+.fleet-list>button small,.route-list small { display:block; font-size:12px; margin-top:2px }
+.fleet-list>button .meter { height:6px; margin:3px 0 }
+.fleet-list>button .meter i,.fleet-state .meter i { background:#218962 }
+.window .content .fleet-list>button:hover { background:#fffbeb }
+.window .content .route-list>button { grid-template-columns:38px minmax(0,1fr) auto 12px }
+.window .content .route-list>div { grid-template-columns:38px minmax(0,1fr) auto; font-size:14px }
+.route-list>div button { grid-column:2 / -1 }
+.fleet-list canvas,.fleet-list img,.fleet-flow :is(img,canvas,svg) { display:block; width:100%; height:auto; margin:auto }
+.fleet-head { display:flex; background:#ffe5a7; align-items:center; gap:9px; padding:5px 8px; border:1px solid #a47746; border-radius:7px; margin:6px 0 }
+.fleet-head :is(canvas,svg) { flex:none; width:66px; height:auto }
+.fleet-state { background:#173341; padding:3px 9px 7px; border-radius:6px; margin-bottom:8px; color:#fff6ce }
+.fleet-state .row b { color:#a0fca9 }
+.fleet-state .meter { height:7px }
+.fleet-flow { display:grid; grid-template-columns:1fr 16px 1fr 16px 1fr; align-items:center; text-align:center; font-size:13px; margin:8px 0 }
+.window .content .fleet-flow button,.fleet-flow:not(.route-head)>div {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-width:0; height:100%;
+  padding:4px 2px; gap:2px; font-size:13px; overflow-wrap:anywhere
+}
+.fleet-flow>div { min-width:0 }
+.fleet-flow :is(canvas,img,svg) { height:48px; object-fit:contain; max-width:76px; margin:0 auto }
+.fleet-flow:not(.route-head)>div,.window .content .route-head>div:nth-child(2)>button {
+  background:linear-gradient(#e9ffe8,#98e4c4); border:1px solid #4d876b; border-radius:6px
+}
+.route-head>div { display:grid; grid-template-rows:auto 1fr auto; height:100%; gap:4px }
+.route-head small { font-size:12px }
+.window:is(.vehicle,.vehicleShop) .motor-sizes { display:flex; gap:3px; margin:4px 0 }
+.window:is(.vehicle,.vehicleShop) .motor-sizes button { flex:auto; min-width:0; font-size:13px; padding:4px 2px }
+.vehicle .station-tabs:has(>button:nth-child(2):last-child) { grid-template-columns:1fr 1fr }
+@media (max-width:370px) {
+  .window .content .fleet-list:not(.route-list)>button,.fleet-list>div { grid-template-columns:34px minmax(0,1fr) 50px 38px 6px; font-size:12px }
 }

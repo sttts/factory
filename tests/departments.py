@@ -11,7 +11,7 @@ game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 destinations = {
     'crew': ['crew', 'hire', 'shift', 'pay', 'safety', 'canteen', 'management'],
     'market': ['market', 'order', 'product', 'clients', 'tender', 'buying', 'storage', 'catalog', 'volumes'],
-    'production': ['production', 'parts', 'lab', 'labTree'],
+    'production': ['production', 'parts', 'garage', 'fleet', 'lab', 'labTree'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
     'paper': ['paper', 'archive', 'kiosk'],
     'guide': ['guide', 'career']
