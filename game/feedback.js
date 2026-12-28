@@ -425,13 +425,14 @@ function workerFloorTip(s,report) {
       action:scene?['Rückblick öffnen','deskCause:'+scope+'/'+scene.id+'/quarter/'+scene.cause+'/'+scene.product]:undefined}
   }
   if(r.id.startsWith('stock:')) {
-    const stock=stockForecast(s,product),incoming=r.incoming||nextSupply(s,product)
-    const {missing,margin}=purchaseWindow(s,stock)
+    const stock=stockForecast(s,product),loads=incomingSupplies(s,product)
+    const incoming=r.incoming||loads[0]
+    const {missing,margin}=purchaseWindow(s,stock,loads)
     const atBay=blankTruck(s,product)&&s.purchase.arrives<=s.time
     const received=s.receipt?.product===product&&s.receipt.qty
     const text=received?'Die Lieferung ist da. Erst einlagern, dann weiterproduzieren.':
       atBay?'Prüfen Sie im Einkauf, ob Rampe und Anlieferung frei sind.':
-      incoming?deliveryNote(stock,incoming,missing):missing&&margin!=null&&margin<=0?
+      incoming?deliveryNote(stock,loads,missing):missing&&margin!=null&&margin<=0?
       'Der letzte Bestellzeitpunkt ist erreicht. Prüfen Sie Bestand, Lieferzeit und fehlende Menge im Einkauf.':
       'Prüfen Sie im Einkauf den fehlenden Vorrat und den nächsten Liefertermin.'
     return {text,action:['Einkauf','supplyFor:'+product],arrival:received||atBay?undefined:incoming?.left}

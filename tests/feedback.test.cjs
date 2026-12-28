@@ -83,6 +83,36 @@ test('a live missing input on line one stays on that line and a confirmed delive
   assert.deepEqual([...result],['stock:2',2,'stock:0','supplyFor:2','supplyFor:2',true,true])
 })
 
+test('a warehouse worker and purchasing agree when a paid truck is too late at the press',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,1)
+    sharedBreaks(s,false)
+    s.smoking='Verbot'
+    s.autoBuy=s.autoOrder=s.talks=false
+    s.lastReceipt=0
+    s.purchase=null
+    s.stock[0]=s.feeder.qty=12
+    s.job.qty=84
+    s.money=1000
+    for(const p of s.presses) p.health=100
+    if(!orderMaterials(s,72,0)) throw Error('No paid delivery')
+    const report=()=>{
+      roster(s,mapOf(s))
+      const worker=regular(s,5)
+      const first=askWorker(s,worker,'work')
+      const tip=askWorker(s,worker,'idea',first)
+      const supply=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+      return [first.floor?.ref,tip.text,tip.action?.[1],supply.slack<0]
+    }
+    const before=report()
+    s=deserialize(serialize(s))
+    ;[before,report()]
+  `)
+  assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[
+    'stock:0','Bis zur Ankunft reicht der Vorrat nicht.','supplyFor:0',true]))
+})
+
 test('a machinist reports a real raw-material pickup and points to transport coverage',()=>{
   const result=model(`
     const s=startShift(null,0,112350)

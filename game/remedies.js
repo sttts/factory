@@ -177,10 +177,10 @@ function staffProposal(s,rows,job,vacant=true) {
 }
 
 // The first truck may cover every signed order even before the warehouse has stock.
-function deliveryNote(stock,comparison,missing) {
+function deliveryNote(stock,loads,missing) {
   if(!stock.qty||stock.cover===null) return missing?'Ein Teil ist unterwegs. Für den Rest fehlt noch Material.':
     'Auf die Entladung warten. Kein zweiter Einkauf nötig.'
-  if(comparison?.late) return 'Bis zur Ankunft reicht der Vorrat nicht.'
+  if(supplyComparison(stock,loads)?.late) return 'Bis zur Ankunft reicht der Vorrat nicht.'
   return missing?'Die Lieferung kommt rechtzeitig. Für den Rest fehlt noch Material.':
     'Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.'
 }
@@ -194,7 +194,7 @@ function materialProposals(s,cause,rows) {
   const free=storage(s).free
   if(!employee(s,8)) staffProposal(s,rows,'Anlieferung')
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
-  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:deliveryNote(stock,supplyComparison(stock,loads),missing)})
+  if(incoming) rows.push({key:'watch',arrival:incoming.left,note:deliveryNote(stock,loads,missing)})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
   else if(s.purchase) rows.push({key:'watch',note:'Die Rampe ist noch für eine andere Lieferung reserviert.'})
 
