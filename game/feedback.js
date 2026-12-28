@@ -141,7 +141,7 @@ function workerSickCover(s,w) {
 function workerTraffic(s,w) {
   if(shiftTrade(w)!=='Transport'&&w.job!=='Versand') return
   const a=w.agent
-  const driver=w.post===2&&cartLine(w)===0
+  const driver=w.post===2&&cartLine(w)===0&&a?.partTo==null
   const blocked=driver?s.cart.stopped:a?.activity==='blockedParts'||motionSeconds(a?.wait||0)>=2
   if(!blocked) return
   const line=cartLine(w)
@@ -169,6 +169,7 @@ function workerPartsSupplyAdvice(s,w) {
   const part=missingParts(s,product,line||0).find(type=>pendingPart(s,type)||unloadingPart(s,type))
   if(!part) return
   const text=unloadingPart(s,part)?'„{0}“ ist schon an der Rampe. An der Maschine warten wir noch aufs Einlagern.':
+    s.purchase?.arrives<=s.time?'Der Lkw mit „{0}“ ist fällig, konnte aber an der Rampe noch nicht angenommen werden.':
     '„{0}“ ist bestellt. Bis zur Lieferung fehlt uns der Nachschub.'
   return {text,facts:[recipeInputName(product,part)],action:['Einkauf','supplyParts:'+product]}
 }

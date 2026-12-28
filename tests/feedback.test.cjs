@@ -155,18 +155,36 @@ test('a purchased component and a raw delivery lead to the relevant supplier sec
     const s=startShift(null,1,112350)
     roster(s,mapOf(s))
     s.network.buyParts=true
-    s.purchase={product:1,qty:0,parts:[{type:'join',qty:18}],arrives:0}
+    s.purchase={product:1,qty:0,parts:[{type:'join',qty:18}],arrives:s.time+5}
     const operator=regular(s,0),receiver=regular(s,8)
     s.presses[0].state='Wartet auf Lieferung'
     const incoming=workerPartsSupplyAdvice(s,operator)
+    s.time=s.purchase.arrives+.5
+    const due=workerPartsSupplyAdvice(s,operator)
     const atBay=workerReceiving(s,receiver)
     s.receipt=s.purchase
     s.purchase=null
     s.presses[0].state='Material einlagern'
     const unload=workerPartsSupplyAdvice(s,operator)
-    ;[incoming.facts[0],incoming.action[1],atBay.action[1],unload.text!==incoming.text]
+    ;[incoming.facts[0],incoming.action[1],atBay.action[1],due.action[1],due.text.includes('noch nicht angenommen'),
+      new Set([incoming.text,due.text,unload.text]).size]
   `)
-  assert.deepEqual([...result],['Schweißrahmen','supplyParts:1','supplyParts:1',true])
+  assert.deepEqual([...result],['Schweißrahmen','supplyParts:1','supplyParts:1','supplyParts:1',true,3])
+})
+
+test('a founding cart operator reports the component trip that is blocked, even on line H',()=>{
+  const result=model(`
+    const s=startShift(null,1,112350),driver=regular(s,2)
+    roster(s,mapOf(s))
+    driver.agent={...walkerAt(s,[3,4]),activity:'blockedParts',partTo:0,partSlot:'join',partLine:0}
+    s.cart.stopped=false
+    const parts=workerTraffic(s,driver)
+    delete driver.agent
+    s.cart.stopped=true
+    const cart=workerTraffic(s,driver)
+    ;[parts?.facts[0],parts?.action[1],cart?.facts[0],cart?.action[1]]
+  `)
+  assert.deepEqual([...result],['Abkantbank','focusWorker','Teilewagen','problem:cart'])
 })
 
 test('a sick operator gets truthful cover advice and an open link clears when cover reaches the station',()=>{
