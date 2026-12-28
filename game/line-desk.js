@@ -237,11 +237,12 @@ function placeMeterNote(win) {
     return
   }
 
-  // Keep the title at the same height throughout a horizontal drag, even across the centre.
+  // On short screens reserve room for a horizontal drag through the centre.
   const box=win.getBoundingClientRect(),gap=20
-  const beside=innerWidth-box.width>=2*(240+gap+5)
   const space=innerWidth-box.right
-  const width=Math.min(315,Math.max(space,box.left)-gap-5)
+  const available=innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
+  const width=Math.min(315,available-gap-5)
+  const beside=width>=240
   const right=space>=width+gap+5
   note.classList.toggle('beside',beside)
   note.classList.toggle('on-left',beside&&!right)
