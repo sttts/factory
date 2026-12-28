@@ -104,6 +104,33 @@ test('a cheaper cash sale without outside demand cannot displace a valid custome
   assert.deepEqual([...results],[85,0,43,60,800.88,null,'Nachfrage'])
 })
 
+test('settling a rival’s lower output does not reopen exhausted spot demand',()=>{
+  const results=model(`
+    let s=startShift(null,0,1)
+    const close=()=>{
+      s.month++
+      s.time=s.month*MONTH
+      advanceNetwork(s,step)
+    }
+    close()
+    const opening=updateVolumes(s).outside[1]
+    recordSales(s,1,opening)
+    close()
+    recordSales(s,1,updateVolumes(s).outside[1])
+    s.volumes=s.volumes.filter(book=>book.month>0)
+
+    // A cheaper spot quote can only win when there is demand left.
+    const read=()=>{
+      const offer=expansionOffer(s,1,lot=>({lot,required:lot.spot?10:20,issue:''}))
+      return [s.volumes[1].local[1],outsideDemand(s.volumes[1],1),!!offer.lot.spot]
+    }
+    const before=read()
+    s=deserialize(serialize(s))
+    ;[opening,...before,...read()]
+  `)
+  assert.deepEqual([...results],[62,16,0,false,16,0,false])
+})
+
 test('a late or loss-making contract needs a real profitable fallback, without reusing a signed offer',()=>{
   const flags=model(workshop+`
     s.contracts[1].due=0

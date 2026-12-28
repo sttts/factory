@@ -35,23 +35,20 @@ function updateVolumes(s) {
 }
 
 // Independent plants sell their completed output at close, before incidents and ownership
-// change for the new month. Replace the opening estimate in that month's book only.
+// change for the new month. Outside demand stays fixed at its opening amount.
 function closeRivalSales(s,plants) {
   const m=s.volumes?.find(book=>book.month===s.month-1)
   if(!m?.sources) return
   const paused=new Set(m.paused)
-  const demand=new Map()
   for(const p of plants) {
     const id=siteFor(p).product
     const sources=m.sources[id]
     if(p.owned||sources?.[p.id]===undefined) continue
-    if(!demand.has(id)&&m.outside[id]!=null) demand.set(id,m.local[id]+m.outside[id])
     m.local[id]+=p.output-sources[p.id]
     sources[p.id]=p.output
     if(!p.output&&(!p.open||p.rival?.incident)) paused.add(p.id)
     else paused.delete(p.id)
   }
-  for(const [id,n] of demand) m.outside[id]=Math.max(0,n-m.local[id])
   if(paused.size) m.paused=[...paused]
   else delete m.paused
 }
