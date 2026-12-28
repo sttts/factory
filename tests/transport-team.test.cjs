@@ -199,7 +199,7 @@ const normalRun=workshop+`
   }
 `
 
-test('after dispatch the main driver helps another cart on a long route as readily as a fixed driver at 1×',()=>{
+test('after dispatch the main driver starts long-route refills as readily as a fixed driver at 1×',()=>{
   const results=model(normalRun+`
     s.money=8000
     s.stock[0]=220
@@ -218,18 +218,19 @@ test('after dispatch the main driver helps another cart on a long route as readi
       const parked=[Math.round(s.cart.x),Math.round(s.cart.y)]
       for(const w of drivers) assignScope(s,w,fixed?{lines:[1]}:null)
       selectOrder(s,{...marketLot(s,0),routeLine:1,qty:120})
-      let parallel=false,started=false
+      let parallel=false,firstPickup,firstTwoLoads
       runUntil(()=>{
         const a=drivers[0].agent
-        if(!started&&a?.partSlot==='blank') {
+        if(firstPickup===undefined&&a?.partSlot==='blank') {
           if(a.x!==parked[0]||a.y!==parked[1]) throw Error('Driver left via shift gate')
-          started=true
+          firstPickup=s.time-start
         }
         if(drivers.every(w=>w.lineId===1&&driverLoad(s,w)>0)) parallel=true
+        if(firstTwoLoads===undefined&&s.lines[0].done>=2*cartCapacity) firstTwoLoads=s.time-start
         return s.lines[0].done>=120
       })
-      if(!started) throw Error('No blank pickup')
-      return [drivers.length,parallel,s.time-start]
+      if(firstPickup===undefined||firstTwoLoads===undefined) throw Error('No shared refill')
+      return [drivers.length,parallel,firstPickup,firstTwoLoads]
     })
   `)
   const [floating,fixed]=Array.from(results,r=>[...r])

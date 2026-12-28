@@ -25,17 +25,18 @@ test('the 18 tool-box blanks are on the input pallet, not missing or counted twi
       const {stock}=purchaseSummary(s)
       const {yard,machines,inbound}=stockLocations(s,stock)
       const prompt=businessAdvice(s).find(t=>t.topic==='supply')
+      if(n===13&&stock.cover<motionSeconds(supplierLeadDays(s,1,2))) throw Error('Express should still fit')
       if(before!==serialize(s)) throw Error('A preview spent money or changed stock')
       samples.push(yard,machines,inbound,stock.qty,stock.follow,!!prompt,prompt?.faster)
     }
     chooseVendor(s,2)
     const b=purchaseSummary(s)
-    if(b.stock.cover<b.stock.lead) throw Error('Express should fit')
+    if(b.stock.cover>=b.stock.lead) throw Error('Express cannot reach production before the last eight sheets run out')
     orderMaterials(s,12,1)
     const after=stockLocations(s,purchaseSummary(s).stock)
     ;[...samples,after.inbound,after.machines]
   `)
-  assert.deepEqual([...results],[0,18,0,18,true,false,undefined,0,13,0,13,true,true,undefined,0,8,0,8,true,true,1,12,8])
+  assert.deepEqual([...results],[0,18,0,18,true,true,1,0,13,0,13,true,true,2,0,8,0,8,true,true,undefined,12,8])
 })
 
 test('inventory reconciles the dock, staged loads, trolley, feeder and train',()=>{
@@ -68,9 +69,10 @@ test('a fast parallel line orders before running dry and the main line shares it
     handleMarket(s)
     const paid=s.money
     handleMarket(s)
-    ;[lead,margin<6,s.purchase?.qty,paid===s.money,s.purchase?.vendor]
+    ;[lead===motionSeconds(supplierLeadDays(s,0)),lead>motionSeconds(deliveryDays(0)),margin<6,
+      s.purchase?.qty,paid===s.money,s.purchase?.vendor]
   `)
-  assert.deepEqual([...results],[18,true,111,true,0])
+  assert.deepEqual([...results],[true,true,true,111,true,0])
 })
 
 test('a finished line releases its last blanks to a second line using the same stock',()=>{

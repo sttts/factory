@@ -413,8 +413,8 @@ def play(browser, width, out):
         const machine=installBuilding(s,footprint('finish-wood',8,8,0))
         const table=installBuilding(s,footprint('bench',9,5,0))
         if(!commission(s,machine,table,9)) throw Error('missing line')
-        // Keep the main lot in a later payment month. At 48 both invoices now settle together.
-        s.job.qty=60
+        // Keep the main lot's payment in the month after the first side-line payment.
+        s.job.qty=72
         s.job.price=12
         s.autoBuy=true
         for(let i=0;i<16000&&!paidDuoProgress(s,true);i++) {
@@ -424,6 +424,7 @@ def play(browser, width, out):
         }
     """)
     assert js("paidDuoProgress(state,true)===1 && nextGuideGoal(state).score==='1 / 2'")
+    assert js("state.accounts.some(a=>a.product===1 && a.qty===72 && a.month>state.month)")
     assert guide.locator('.growth-time').count() == 2
 
     # The unfinished pair lesson reconnects a retired line using its existing equipment.

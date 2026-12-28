@@ -22,7 +22,7 @@ def routine_checks(page, width, action):
     assert market.locator('.title > span').inner_text() == 'Einkauf'
     assert market.locator('[data-action=autoBuy]').is_hidden()
     assert market.locator('.supply-action button').get_attribute('data-action') == 'buy:72'
-    assert 'Lieferzeit' in market.locator('.desk-focus').inner_text()
+    assert 'An den Maschinen 0:18' in market.locator('.desk-focus').inner_text()
     market.locator('[data-fold=reorder] > summary').click()
     assert all(text in market.inner_text() for text in ('Vorratsdauer', 'Zahlungsgrenze', 'Preisgrenze', 'Meyer'))
     market.locator('[data-fold=lot-size] > summary').click()

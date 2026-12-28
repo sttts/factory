@@ -617,7 +617,7 @@ def check(engine, width, touch):
         supply = page.locator('#deals [data-deal=purchase]')
         frame = supply.locator('[data-material=join]')
         assert frame.get_attribute('data-point') is None
-        js("state.network.supplied.join=13;state.stock[1]=15;updateUI(true)")
+        js("state.lines[0].speed=.5;state.network.supplied.join=13;state.stock[1]=15;updateUI(true)")
         assert supply.locator('[data-order-by]').count() == 2
         assert frame.get_attribute('data-order-by') is not None
         assert frame.evaluate("""col=>{

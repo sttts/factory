@@ -32,7 +32,7 @@ test('sheets and frames share the same order point even before the automatic top
   const results=model(workshop+`
     start()
     const result=[]
-    for(const n of [36,12,10,9,5,1,0]) {
+    for(const n of [36,24,23,22,12,10,9,5,1,0]) {
       s.stock[1]=n
       s.network.supplied={join:n}
       const before=serialize(s)
@@ -50,7 +50,8 @@ test('sheets and frames share the same order point even before the automatic top
     result
   `)
   assert.deepEqual(structuredClone(results),[
-    [36,3,0,null],[12,1,24,1],[10,1,26,1],[9,0,27,-1],[5,0,31,-1],[1,0,35,-1],[0,0,36,-1]
+    [36,3,0,null],[24,1,12,1],[23,1,13,1],[22,0,14,-1],[12,0,24,-1],[10,0,26,-1],[9,0,27,-1],
+    [5,0,31,-1],[1,0,35,-1],[0,0,36,-1]
   ])
 })
 
@@ -75,7 +76,7 @@ test('in-house stock counts before outside purchases, and disabling them makes s
 test('a two-tool stroke crosses the deadline once and an overdue carrier only clears it on delivery',()=>{
   const result=model(workshop+`
     start()
-    storeSupply(s,'join',17)
+    storeSupply(s,'join',24)
     const trace=[]
     let loaded=false
     for(let i=0;i<12000&&!s.receipt?.parts;i++) {
@@ -117,7 +118,7 @@ test('consumed frames stay visible alongside the empty steel bin while the last 
     while(s.lines[0].remaining&&s.time<250) tick(s,.1,false)
     ;[...answer,!!frame()]
   `)
-  assert.deepEqual(structuredClone(result),[108,24,2,0,[[0,18,3,null],[1,0,3,null],['join',0,3,null]],false])
+  assert.deepEqual(structuredClone(result),[108,24,2,0,[[0,24,3,null],[1,0,3,null],['join',0,3,null]],false])
 })
 
 test('a repeat reserves the remaining frames once and only receives a deadline with a start forecast',()=>{
@@ -164,9 +165,11 @@ test('two working lines share the same frames, shipment and consumption rate',()
     }
     const before=snapshot()
     s.purchase={product:1,qty:36,vendor:2,arrives:s.time+3,parts:[{type:'join',qty:36}]}
+    const late=snapshot()
+    s.stock[1]=s.network.supplied.join=42
     const paid=snapshot()
     s=deserialize(serialize(s))
-    ;[before,paid,snapshot()]
+    ;[before,late,paid,snapshot()]
   `)
-  assert.deepEqual(structuredClone(results),[[2,85,0,0,false],[2,49,1,36,true],[2,49,1,36,true]])
+  assert.deepEqual(structuredClone(results),[[2,85,0,0,false],[2,49,0,36,false],[2,24,1,36,true],[2,24,1,36,true]])
 })
