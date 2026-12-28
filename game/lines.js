@@ -367,10 +367,10 @@ function takeLineCrew(pool,jobs=lineJobs) {
   })
 }
 function nextLineCrew(s,target,product=target?.product??s.product) {
-  const id=target?.id??s.lineSerial+1
-  const pool=lineStaff(s).filter(w=>coversLine(w,id,product))
+  const line={id:target?.id??s.lineSerial+1,product}
+  const pool=lineStaff(s)
   return lineJobs.map((job,i)=>{
-    const hands=pool.filter(w=>shiftTrade(w)===job&&coversCrewSlot(s,w,{id,product},job))
+    const hands=pool.filter(w=>shiftTrade(w)===job&&coversCrewSlot(s,w,line,job))
     const current=hands.find(w=>w.serial===target?.crew?.[i])
     return (current||hands.find(w=>w.assignment)||hands.find(w=>w.post<0&&!w.lineId)||hands.find(w=>w.post<0)||hands[0])?.serial
   })
@@ -624,10 +624,14 @@ function lineReadyAt(s,l,id=s.product) {
     truck?s.time+Math.max(pickupWait(s,truck)/secondsPerDay,delivery?.days||0):0)
 }
 
-function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
+function lineRefillTrip(s,l,product=l.product,[operator,,driver]=nextLineCrew(s,l,product)) {
   const drop=l.points?.[0]
-  const carrier=workerBySerial(s,driver??operator)
-  if(!drop||!carrier) return Infinity
+  if(!drop) return Infinity
+  const allowed=w=>coversTransport(s,w,l.id,product,'before')
+  const hauler=workerBySerial(s,driver)
+  const carrier=hauler&&allowed(hauler)?hauler:
+    lineDrivers(s,l.id,product).find(allowed)||workerBySerial(s,operator)
+  if(!carrier) return Infinity
   return stockPickupDays(s,drop,walkingPace(carrier))
 }
 
@@ -635,7 +639,7 @@ function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
 function lineSupplyDays(s,l,pace,raw,id) {
   if(!raw||pace.measured) return 0
   const crew=nextLineCrew(s,l,id)
-  const trip=lineRefillTrip(s,l,crew)
+  const trip=lineRefillTrip(s,l,id,crew)
   if(!Number.isFinite(trip)) return 0
   const trips=Math.ceil(raw/cartCapacity)
 

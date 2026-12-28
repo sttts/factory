@@ -288,14 +288,16 @@ function componentTeam(s,d,win) {
   const source=w=>(partTrip(s,w)||maps.get(s)?.partJobs?.get(w.serial))?.sourceAsset
   const drivers=s.workers.filter(w=>!w.plantId&&!staffAbsence(w)&&
     (w.agent?.partTo===receiver||o.assetId&&source(w)===o.assetId))
+  const canDrive=(w,l)=>coversPartRoute(s,w,receiver,l)||
+    partLists[l.product].includes(o.type)&&coversPartRoute(s,w,l.id,l)
   let busy=false
-  for(const {id,product} of lines) for(const w of lineDrivers(s,id,product)) {
-    if(drivers.includes(w)||!coversTransport(s,w,id,product,'before')) continue
+  for(const l of lines) for(const w of lineDrivers(s,l.id,l.product)) {
+    if(drivers.includes(w)||!canDrive(w,l)) continue
     if(w.agent?.partSlot===o.type&&w.agent.activity!=='blockedParts') busy=true
     else drivers.push(w)
   }
   const worker=drivers.find(w=>w.serial===win?.crewDriver)||drivers[0]||
-    (busy?null:lines.map(l=>lineCover(s,l,'Transport',true)).find(Boolean))
+    (busy?null:s.workers.find(w=>shiftTrade(w)==='Transport'&&(w.training||w.sick||w.onDuty===false)&&lines.some(l=>canDrive(w,l))))
   const status=worker?staffAbsence(worker)||(['smoke','talk'].includes(worker.agent?.activity)?'Pause':''):
     busy?'Wartet auf Teilewagen':'Unbesetzt'
   const current={worker,post:-1,job:worker?department(worker):'Transport',spot:d.crew.spot,status}

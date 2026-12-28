@@ -457,7 +457,7 @@ function materialPickupDays(s,id,part) {
   }
   for(const line of s.lines) {
     if((line.remaining&&line.product===id)||booked(line,line.id)) {
-      routes.push(lineRefillTrip(s,line,nextLineCrew(s,line,id)))
+      routes.push(lineRefillTrip(s,line,id))
     }
   }
   if(!part) for(const o of s.objects) {

@@ -662,7 +662,7 @@ function scheduleLot(s,o,slot) {
 
     // A measured run includes routine refills. An empty feeder still needs its first trip.
     if(pace.measured&&inputs.raw&&!supply.staged) {
-      const trip=lineRefillTrip(s,side,nextLineCrew(s,side,id))
+      const trip=lineRefillTrip(s,side,id)
       if(Number.isFinite(trip)) handover+=trip
     }
   }

@@ -93,7 +93,7 @@ function workerPickup(s,w) {
   const load=inputLoad(s,to,slot)||{type:slot,product}
   const facts=[partLabel(load),loadDestination(s,to)]
   const blocked=a.activity==='blockedParts'
-  const covered=route.lines.some(l=>lineDrivers(s,l.id,l.product).some(driver=>coversPartRoute(s,driver,route,l)))
+  const covered=route.lines.some(l=>lineDrivers(s,l.id,l.product).some(driver=>coversPartRoute(s,driver,to,l)))
   const text=blocked?'Ich hole {0} für „{1}“ selbst, komme aber auf dem Weg nicht durch.':
     'Ich hole {0} für „{1}“ selbst. Solange ich unterwegs bin, fehlt meine Zeit an der Maschine.'
   const advice=blocked?'Prüfen Sie den Weg vom Abholort zur Maschine. Erst wenn der Weg frei ist, kann der Nachschub ankommen.':
@@ -205,14 +205,14 @@ function workerOverload(s,w) {
   const waiting=s.lines.find(l=>l.id!==duty&&l.crew[2]===w.serial&&l.calls?.[2]!=null&&s.time-l.calls[2]>=3&&sideDemand(s,l,2))
   const main=duty!==0&&w.mainCall!=null&&s.time-w.mainCall>=3&&mainDemand(s,w)
   const pending=map?.partQueue&&partDestinations(s,map).find(r=>r.to!==w.agent?.partTo&&
-    r.lines.some(l=>coversPartRoute(s,w,r,l))&&r.types.some(slot=>map.partQueue.get(r.to+':'+slot)==='Wartet auf Teilewagen'))
+    r.lines.some(l=>coversPartRoute(s,w,r.to,l))&&r.types.some(slot=>map.partQueue.get(r.to+':'+slot)==='Wartet auf Teilewagen'))
   // A single route can also need help when it is demonstrably the limiting step.
   const mainHaulers=lineHaulers(s,0,s.product)
   const solo=!waiting&&!main&&!pending&&duty===0&&mainHaulers.length===1&&
     problemCauses(s,mainCapacity(s)).get('cart')?.kind==='busy'
   if(!waiting&&!main&&!pending&&!solo) return
   const another=waiting?lineHaulers(s,waiting.id,waiting.product):main||solo?mainHaulers:
-    pending.lines.flatMap(l=>lineDrivers(s,l.id,l.product).filter(driver=>coversPartRoute(s,driver,pending,l)))
+    pending.lines.flatMap(l=>lineDrivers(s,l.id,l.product).filter(driver=>coversPartRoute(s,driver,pending.to,l)))
   const candidate=staffProposal(s,[],'Transport',false)
   const hire=another.every(a=>a===w)&&candidate.key!=='assign'&&!candidate.blocked&&!workshopHireQuote(s,job).gap
   const now=w.agent?.partTo!=null?[loadDestination(s,w.agent.partTo),'Nachschub']:duty?loadDestination(s,duty):'Hauptlinie'

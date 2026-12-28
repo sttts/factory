@@ -567,6 +567,9 @@ function act(win,action) {
     if(suppliers) resumeSupplier(suppliers)
     const talk=panels.lastElementChild
     if(win.fromTalk&&talk?.talkSerial===personSerial) talk.querySelector(win.fromTalk)?.focus({preventScroll:true})
+    if(talk&&win.staffSource===talk&&win.draft) {
+      talk.querySelector('[data-action="'+id+':'+win.draft.serial+'"]')?.focus({preventScroll:true})
+    }
     if(id==='labTree'&&panels.lastElementChild?.id==='win-lab') {
       $('#win-lab [data-action="labView:tree"]')?.focus({preventScroll:true})
     }

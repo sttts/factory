@@ -261,7 +261,7 @@ function staffEditor(s,win) {
   return staffingHead(s,w,true)+body+(d.open?'':(onLineTrip(s,w)?paragraph('Nach der Fahrt'):'')+
     group(button('Abbrechen','cancelStaff'),button('Übernehmen','applyStaff',disabled)))
 }
-function openStaffDraft(s,command,w) {
+function openStaffDraft(s,command,w,source) {
   if(!w) return
   const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
   const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
@@ -273,13 +273,18 @@ function openStaffDraft(s,command,w) {
     draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))
   }
   openPanel(command,draft)
+  const editor=document.getElementById('win-'+command)
+  if(editor?.draft!==draft) return
+  editor.staffSource=source
+  const initial=command==='staffScope'?'[data-action="staffMode:'+draft.mode+'"]':'[data-roster=plant]'
+  editor.querySelector(initial)?.focus({preventScroll:true})
 }
 function shiftEditorAction(s,command,arg,win) {
   const d=win.draft
   switch(command) {
     case 'staffFor': openPanel('staffing',arg);break
     case 'staffTransfer':
-    case 'staffScope': openStaffDraft(s,command,s.workers.find(w=>w.serial===+arg));break
+    case 'staffScope': openStaffDraft(s,command,s.workers.find(w=>w.serial===+arg),win);break
     case 'staffTrade': win.trade=[...lineJobs,'Instandhaltung'][+arg];win.staffPage=0;break
     case 'staffPage': win.staffPage=+arg;break
     case 'staffMode': d.open=false;d.mode=arg;break

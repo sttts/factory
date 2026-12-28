@@ -1113,8 +1113,8 @@ function workerPanel(s,win) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
     const staffing=shiftTrade(w)&&!w.plantId?button('Personaleinsatz öffnen','staffScope:'+w.serial):''
     return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+discussion+
-      group(button('Personalakte öffnen','staffFile:'+w.serial),
-        button('Gehaltserhöhung','staffFile:'+w.serial+':pay',!!w.notice),staffing)
+      button('Personalakte öffnen','staffFile:'+w.serial)+' '+
+      button('Gehaltserhöhung','staffFile:'+w.serial+':pay',!!w.notice)+(staffing?group(staffing):'')
   }
   return staffDossier(s,w,false,'edit')+
     tradeMood(s,w)+jobChoices(s,w)+staffPlacement(s,w)+personalPayPanel(s,w,win)+

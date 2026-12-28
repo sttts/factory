@@ -270,7 +270,7 @@ def check_floor_talk(page, touch):
     activate(win.locator('[data-action="interview:work"]'))
     answer = win.locator('.worker-answer').inner_text()
     before = js('serialize(state)')
-    for selector in ['.content > .group > [data-action="staffFile:0"]', '.speech .staff-stars']:
+    for selector in ['.content > [data-action="staffFile:0"]', '.speech .staff-stars']:
         trigger = win.locator(selector)
         trigger.scroll_into_view_if_needed()
         origin = position()
@@ -295,9 +295,13 @@ def check_floor_talk(page, touch):
     # Open the same person's assignment from the conversation and leave both titles reachable.
     assignment = page.locator('#win-staffScope')
     edit = win.locator('[data-action="staffScope:0"]')
-    activate(edit)
+    if touch:
+        activate(edit)
+    else:
+        edit.press('Enter')
     assert assignment.locator('.shift-head .route-name > b').inner_text() == 'Erna Kroll'
     assert assignment.evaluate('el=>el.draft.serial===0&&el.draft.mode==="all"')
+    assert assignment.locator('[data-action="staffMode:all"]').evaluate('el=>el===document.activeElement')
     assert title.evaluate("""el=>{
         const r=el.getBoundingClientRect()
         return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.window')===el.closest('.window')
@@ -307,11 +311,13 @@ def check_floor_talk(page, touch):
     activate(assignment.locator('[data-action="staffMode:product"]'))
     activate(assignment.locator('.title [data-action=close]'))
     assert js('serialize(state)') == before and not assignment.count()
+    assert edit.evaluate('el=>el===document.activeElement')
     assert win.locator('.worker-answer').inner_text() == answer
     activate(edit)
     activate(assignment.locator('[data-action="staffMode:product"]'))
     activate(assignment.locator('[data-action=applyStaff]'))
     assert js('state.workers[0].assignment?.product===state.product') and not assignment.count()
+    assert edit.evaluate('el=>el===document.activeElement')
     assert win.locator('.worker-answer').inner_text() == answer
 
     # Looking up somebody else must not redirect the conversation or overwrite its answer.

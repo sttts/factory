@@ -46,6 +46,13 @@ test('one toolbox handler brings material and the other only collects output aft
       const current=s.workers.find(w=>w.serial===supply.serial)
       if(current.assignment?.routes&&driverLoad(s,current)) throw Error('input driver took output')
       if(!restored&&bin?.worker===supply.serial) {
+        const trip=lineRefillTrip(s,line())
+        const expected=stockPickupDays(s,line().points[0],walkingPace(current))
+        const recipient=s.workers.find(w=>w.serial===pickup.serial)
+        const trait=recipient.trait
+        recipient.trait=trait===4?0:4
+        if(trip!==expected||lineRefillTrip(s,line())!==trip) throw Error('refill forecast used the output driver')
+        recipient.trait=trait
         reload()
         restored=inputLoad(s,line().id,'blank').worker===supply.serial
       }
@@ -69,6 +76,7 @@ test('a main press input trip stays reserved on reload and finishes before the d
     const before={lines:[0],routes:{0:{machine:2,direction:'before'}}}
     const after={lines:[0],routes:{0:{machine:1,direction:'after'}}}
     if(!assignScope(s,driver(),before)) throw Error('input assignment')
+    if(openTrade(s)!=='Transport') throw Error('a dedicated input driver hides the vacant pickup route')
     const until=check=>{
       for(let i=0;i<1200&&!check();i++) tick(s,.1,false)
       if(!check()) throw Error('missing trip at '+s.time)

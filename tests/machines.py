@@ -478,6 +478,21 @@ def check_component_crew(page):
         if(team().drivers.includes(extra)) throw Error('other works')
         return true
     }""")
+    # A cart assigned to the line intake may collect its frames from the welder, not supply
+    # the punch upstream of that welder. Neither shop owns a cart assigned only to final pickup.
+    assert js("""()=>{
+        let s=startShift(state.identity,1,112350)
+        const serial=s.posts[2]
+        const assigned=(type)=>stationTeam(s,stationData(s,s.objects.find(o=>o.type===type)),
+          {crewTrade:'Transport'}).drivers.some(w=>w.serial===serial)
+        const driver=workerBySerial(s,serial)
+        const scope={lines:[0],routes:{0:{machine:1,direction:'before'}}}
+        if(!assignScope(s,driver,scope)||assigned('stamp')||!assigned('join')) return false
+        s=deserialize(serialize(s))
+        if(assigned('stamp')||!assigned('join')) return false
+        return assignScope(s,workerBySerial(s,serial),{lines:[0],routes:{0:{machine:2,direction:'after'}}})&&
+          !assigned('stamp')&&!assigned('join')
+    }""")
     # During sickness the receiver may collect the batch. The actual trip takes precedence.
     assert js("""()=>{
         const s=startShift(state.identity,1,112350)

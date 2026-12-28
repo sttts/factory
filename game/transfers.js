@@ -379,8 +379,8 @@ function storekeeperCover(s,m,call,jobs) {
     refill?coverWalk(m,store,drop,pace):0)
 }
 
-function coversPartRoute(s,w,route,l) {
-  return coversTransport(s,w,l.id,l.product,'before')&&(route.to>=0||!w.assignment?.routes?.[l.id])
+function coversPartRoute(s,w,to,l) {
+  return coversTransport(s,w,l.id,l.product,'before')&&(to>=0||!w.assignment?.routes?.[l.id])
 }
 
 // Match one worker to each destination and input. A busy driver is still assigned to the line.
@@ -402,7 +402,7 @@ function planParts(s,m) {
       const owner=b?.carrying&&active.get(b.worker)
       const mainBlank=to===0&&slot==='blank'
       const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||w.assignment?.routes?.[0])&&
-        lines.some(l=>coversPartRoute(s,w,route,l)))
+        lines.some(l=>coversPartRoute(s,w,to,l)))
 
       // Retain the reason at the machine while the driver handles reachable trips.
       const blocked=partPathOpen(s,m,route.drop,batch,b,owner)?null:batch?.load||b
@@ -498,7 +498,7 @@ function partsRun(s,w,m) {
   if(!call||s.incident||s.strike) return
   const a=w.agent,{route,slot}=call
   const {to,drop}=route
-  const line=route.lines.find(l=>coversPartRoute(s,w,route,l))||route.lines[0]
+  const line=route.lines.find(l=>coversPartRoute(s,w,to,l))||route.lines[0]
   const here=([x,y])=>a.x===x&&a.y===y&&!a.dx&&!a.dy
   const goal=([x,y],task,action,cargo)=>({x,y,task,action,cargo,face:a.face,partTo:to,partSlot:slot,partLine:line.id})
   const blocked=b=>goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts',b.carrying&&!b.parked?'trolley':undefined)
