@@ -52,7 +52,8 @@ def check_trade_labels(page):
         names = js('vendors.map(tr)')
         assert menu.locator('#suppliers strong').all_inner_texts() == names, code
         assert menu.locator('#inbound').inner_text().startswith(names[0])
-        assert menu.locator('.stock-mode strong').first.inner_text() == names[0]
+        assert menu.locator('#inbound summary span b').first.inner_text() == names[0]
+        assert menu.locator('#inbound summary small').first.inner_text() == js("tr('Markt')+' · '+tr('Lieferanten-Lkw')")
         assert menu.locator('.stock-mode s').inner_text() == names[1]
         assert names[1] in purchase.get_attribute('aria-description')
         assert menu.locator('[data-queue=close]').get_attribute('aria-label') == js("tr('Schließen')")

@@ -375,7 +375,16 @@ footer:has(#dealPreview) { z-index:199 }
 }
 #supplyBreakdown { display:contents }
 #supplyLocations .stock-route { flex-basis:100% }
-#supplyLocations .stock-mode { flex:1; margin:0; text-align:left }
+#supplyLocations .stock-mode { margin:0; text-align:left }
+#supplyLocations .stock-mode:empty,#supplyMode:has(#supplySettings[hidden]) { display:none }
+#supplyLocations .stock-stop canvas { height:51px }
+#supplyLocations .stock-arrow { line-height:51px }
+#supplyBalance,#supplyMode { display:flex; align-items:center; justify-content:space-between; gap:4px 8px; text-align:left }
+#supplyBalance { flex-basis:100%; border-top:1px solid #dfc99e; padding-top:5px }
+#supplyBalance strong { text-align:right; color:#056857 }
+#supplyBalance.loss strong { color:#a32916 }
+#supplyMode { flex-wrap:wrap; margin-top:5px; font-size:13px; color:#0d6258 }
+#supplyMode strong { flex:1; min-width:90px; overflow-wrap:anywhere }
 #supplyOwner { flex-basis:100%; text-align:right; color:#61431e }
 #supplyOwner:empty { display:none }
 #supplySettings[hidden] { display:none }
@@ -780,13 +789,36 @@ footer:has(#dealPreview) { z-index:199 }
 #suppliers button { min-height:36px }
 #supplyTerms strong,#suppliers strong { text-align:left }
 #suppliers [aria-pressed=false] b { color:#155951 }
-#suppliers [data-late] b,#inbound.late button { color:#a32916 }
+#suppliers [data-late] b { color:#a32916 }
 #suppliers button[data-late][aria-pressed=true] {
   background:#ffdcd0; border-color:#a32916; color:#92251a; box-shadow:inset 0 2px 3px #8f2d1466
 }
 #purchaseLots button:enabled:hover { background:#ffda84 }
-#inbound { margin-top:7px; font-weight:bold }
-#inbound button { min-height:36px; width:100%; overflow-wrap:anywhere }
+#purchaseNotice:not(:empty) { margin-top:6px; font-weight:bold; overflow-wrap:anywhere }
+#purchaseNotice button { min-height:36px; width:100%; overflow-wrap:anywhere }
+#supplierMenu .order-links [data-supply=fleet] { flex:1.35 }
+
+/* Quantities share a column with their actual carrier, even when two trucks arrive together. */
+#supplyLoads { margin-top:6px; background:#fff9e6; border:1px solid #b5965b; border-radius:5px; overflow:hidden }
+#supplyLoads .load-columns {
+  display:grid; grid-template-columns:minmax(0,1fr) 21% 23% 12px; align-items:center;
+  gap:3px; padding:4px 7px; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums
+}
+#supplyLoads .load-columns>:first-child { text-align:left }
+#supplyLoads>.load-columns { font-size:12px; font-weight:bold; color:#64462e }
+#supplyLoads>.load-columns b { font-size:14px; color:#0c5d54 }
+#inbound summary {
+  min-height:41px; line-height:1.15; cursor:pointer; list-style:none; border-top:1px solid #dec9a7
+}
+#inbound summary::-webkit-details-marker { display:none }
+#inbound summary:focus-visible { outline:3px solid #006999; outline-offset:-3px }
+#inbound summary:hover,#inbound details[open] summary { background:#e2f2f7 }
+#inbound summary::after { content:'▶'; font-size:11px }
+#inbound details[open] summary::after { content:'▼' }
+#inbound small { display:block; font-size:12px; color:#65482c }
+#inbound strong,#inbound .own small { color:#056857; font-weight:bold }
+#inbound .loss strong { color:#a32916 }
+#inbound details>div { text-align:left; font-size:13px; background:#e2f2f7; border-top:1px solid #aac2ca; padding:6px 8px; overflow-wrap:anywhere }
 #purchaseLots:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px }
 #purchaseLots button { flex:1; padding:4px; min-height:34px; font-size:13px; white-space:nowrap }
 

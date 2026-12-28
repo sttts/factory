@@ -141,13 +141,17 @@ def check(engine):
               state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};updateUI(true)""")
         stops = route.locator('.stock-stop b')
         assert stops.all_inner_texts() == ['24', '18', '6']
-        assert page.locator('#supplyLocations .stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
+        assert page.locator('#inbound summary span b').inner_text() == 'Fa. Mittelmaß'
+        page.locator('#inbound summary').click()
+        assert '✓ Pünktlich' in page.locator('#inbound details[open]').inner_text()
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#supplierMenu').screenshot(path=dist / 'dialog-stacks.png')
         page.locator('#supplyProduct').click()
         page.locator('#supplyChoices [value="0"]').click()
         assert stops.all_inner_texts()[0] == '0'
         assert 'Mittelmaß' not in page.locator('#supplyLocations').inner_text()
+        assert page.locator('#supplyLoads').is_hidden()
+        assert 'Fa. Mittelmaß' in page.locator('#purchaseNotice').inner_text()
         page.locator('#supplyProduct').click()
         page.locator('#supplyChoices [value="1"]').click()
         assert stops.all_inner_texts() == ['24', '18', '6']
@@ -317,6 +321,7 @@ def check(engine):
         assert 'Zu wenig Geld' in supply.inner_text()
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
+        check_receipts(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
         check_materials(page, False)
@@ -376,6 +381,7 @@ def check(engine):
         market.locator('[data-action="delegate:buying"]').tap()
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
+        check_receipts(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
         check_buyer_call(page)
@@ -384,6 +390,78 @@ def check(engine):
         check_reserve(page, True)
         assert not errors, errors[:2]
         print(engine.name, 'stock ledger OK')
+
+
+def check_receipts(page, touch):
+    # A transfer covers part of the order. The player buys the balance from the market.
+    js = page.evaluate
+    assert js("""()=>{
+        setSpeed(0)
+        closeDealMenu()
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false})
+        s.job.qty=72
+        s.stock[0]=24
+        s.materials[0]=2
+        s.available[0]=120
+        const mill=plantAt(s,1)
+        mill.owned=true
+        mill.stock[0]=12
+        const sent=dispatchTrip(s,1,0,0,1,12)
+        updateUI(true)
+        return sent
+    }""")
+    menu = page.locator('#supplierMenu')
+    press(page.locator('[data-deal=purchase]'), touch=touch)
+    assert menu.locator('#supplyBalance strong').inner_text() == 'Es fehlen 36'
+    assert menu.locator('#purchaseLots button').evaluate_all('bs=>bs.map(b=>+b.value)') == [12, 36, 72]
+    press(menu.locator('#purchaseLots .primary-action'), touch=touch)
+    assert js('state.purchase.qty===36 && state.purchase.cost===72')
+    assert menu.locator('#purchaseLots').is_hidden()
+    assert 'Bedarf gedeckt' in menu.locator('#supplyBalance').inner_text()
+    assert menu.locator('.stock-stop b').first.inner_text() == '48'
+    assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '36']
+
+    # Follow the original receipt through a vendor change and the earlier truck's arrival.
+    own = menu.locator('#inbound details.own')
+    market = menu.locator('#inbound details:not(.own)')
+    press(own.locator('summary'), touch=touch)
+    assert 'Walzwerk Glatt' in own.inner_text() and 'Fracht 3 M' in own.inner_text()
+    press(market.locator('summary'), touch=touch)
+    press(menu.locator('#suppliers button').nth(1), touch=touch)
+    assert js('state.vendor===1 && state.purchase.vendor===0')
+    assert 'Meyer & Söhne' in market.inner_text() and 'Bezahlt 72 M' in market.inner_text()
+    assert 'Ø 2,00' in market.inner_text()
+    js("""()=>{
+        for(let i=0;i<1200&&!state.network.trips[0].returning;i++) tick(state)
+        updateUI(true)
+    }""")
+    assert not own.count() and market.locator('div').is_visible()
+    assert menu.locator('.stock-stop b').first.inner_text() == '36'
+    js("""()=>{
+        for(let i=0;i<1200&&state.purchase;i++) tick(state)
+        updateUI(true)
+    }""")
+    assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
+
+    # A two-wagon train keeps one receipt. Its remaining cargo includes a paused unload.
+    assert js("""()=>{
+        const s=state
+        s.network.upgrades.push(railTech)
+        const sent=buildRail(s)&&orderRail(s)
+        updateUI(true)
+        return sent
+    }""")
+    assert market.locator('summary>b').inner_text() == '48'
+    press(market.locator('summary'), touch=touch)
+    assert 'Nächster Waggon' in market.inner_text()
+    js('advanceRail(state,19);state.strike=1;updateUI(true)')
+    assert market.locator('summary>b').inner_text() == '24'
+    assert 'Entladung unterbrochen' in market.inner_text() and '48 × Weißblech' in market.inner_text()
+    js('state.strike=0;advanceRail(state,6);updateUI(true)')
+    assert menu.locator('#supplyLoads').is_hidden()
 
 
 def check_paid_supply_gap(page, touch):

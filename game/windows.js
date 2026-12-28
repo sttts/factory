@@ -249,9 +249,11 @@ function purchaseHoldPanel(s,id,hold,menu=false) {
 }
 
 const supplierScope='Lieferant für alle Produkte · ab nächster Bestellung'
+function shipmentSender(s,p) {
+  return vendors[p.vendor]??siteAt(s,p.source)?.name??'Nachbarwerk'
+}
 function shipmentTerms(s,p) {
-  const name=vendors[p.vendor]??siteAt(s,p.source)?.name??'Nachbarwerk'
-  return name+(p.cost==null?'':' · '+mark(p.cost))
+  return shipmentSender(s,p)+(p.cost==null?'':' · '+mark(p.cost))
 }
 
 // A held click is only valid for the material, supplier and unit rate that the player saw.

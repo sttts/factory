@@ -199,6 +199,15 @@ Im Handel|On sale|En vente|In vendita|En venta|流通中|在售
 Ausblick|Upcoming|À venir|In arrivo|Próximos|今後|展望
 Diesen Rohstoff kannst du noch nicht bestellen.|You cannot order this material yet.|Tu ne peux pas encore commander cette matière.|Non puoi ancora ordinare questo materiale.|Todavía no puedes pedir este material.|この原料はまだ発注できません。|暂时无法订购这种原料。
 Lieferant für alle Produkte|Supplier for all products|Fournisseur pour tous les produits|Fornitore per tutti i prodotti|Proveedor para todos los productos|全製品共通の仕入先|所有产品的供应商
+Ankunft in|Due in|Arrivée dans|Arrivo tra|Llega en|到着まで|预计到达
+Am Markt bestellen|Order from market|Acheter au marché|Acquista sul mercato|Comprar en el mercado|市場で発注|从市场订购
+Lieferanten-Lkw|Supplier truck|Camion fournisseur|Camion del fornitore|Camión del proveedor|仕入先のトラック|供应商货车
+Lieferschein|Delivery note|Bon de livraison|Bolla di consegna|Albarán|納品書|送货单
+Nur Fehlmenge zukaufen|Buy only the shortfall|Acheter seulement la quantité manquante|Acquista solo il mancante|Comprar solo lo que falta|不足分のみ発注|仅采购短缺量
+Kein Zukauf nötig|No purchase needed|Aucun achat nécessaire|Nessun acquisto necessario|No hace falta comprar|追加購入は不要|无需采购
+Nächste Bestellung nach Anlieferung|Next order after delivery|Prochaine commande après réception|Nuovo ordine dopo la consegna|Próximo pedido tras la entrega|次の発注は納品後|收货后可再次订购
+Nächster Waggon|Next wagon|Prochain wagon|Prossimo vagone|Próximo vagón|次の貨車|下一节货车
+Teile erst bei Verbrauch bezahlen|Pay for parts on use|Pièces payées à l’utilisation|Pezzi pagati al consumo|Las piezas se pagan al usarlas|部品は使用時に支払い|零件按使用量付费
 ab nächster Bestellung|from the next order|dès la prochaine commande|dal prossimo ordine|desde el próximo pedido|次回の発注から適用|从下次订购起生效
 Noch kein Handel|Not yet traded|Pas encore en vente|Non ancora in vendita|Aún sin ventas|未流通|尚未上市
 Forschung ab {0}|Research from {0}|Recherche dès {0}|Ricerca dal {0}|Investigación desde {0}|研究開始は{0}年から|{0}年起可研究
