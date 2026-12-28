@@ -59,6 +59,12 @@ function titleAt(e) {
   if(title&&title.contains(e.target)) return title
 }
 
+function raiseDeskWindow(win) {
+  if(win?.parentElement!==panels||win===panels.lastElementChild||win.classList.contains('reading-large')) return
+  panels.append(win)
+  sceneDirty=true
+}
+
 // A visitor's window can move from the desk into a native modal. Drag its current container.
 function dragTitle(e) {
   if(!e.isPrimary||e.button!==0) return
@@ -72,10 +78,7 @@ function dragTitle(e) {
   const x=win.offsetLeft,y=win.offsetTop
 
   // Only free panels change stacking order. The browser keeps the modal background inert.
-  if(win.parentElement===panels&&panels.lastElementChild!==win) {
-    panels.append(win)
-    sceneDirty=true
-  }
+  raiseDeskWindow(win)
   trackTitleDrag(title,e,(dx,dy,first)=>{
     if(win===worksMenu) {
       if(first) win.classList.add('floating')
@@ -90,6 +93,12 @@ function dragTitle(e) {
     if(coach.tip?.host===win) placeHint()
   })
 }
+
+// Some touch-capable browsers send a mouse click without a preceding pointerdown.
+panels.addEventListener('click',e=>{
+  const title=titleHandle(e.target)
+  if(title) raiseDeskWindow(title.closest('.window'))
+})
 
 // A provider-owned dialog uses the same gesture but keeps its own layout and stacking context.
 function trackTitleDrag(title,e,move) {
@@ -340,13 +349,14 @@ function openPanel(id,subject) {
   const talking=id==='worker'&&subject==='talk'
   const panelId=talking?'win-workerTalk':id==='guide'&&subject?.target?'win-goalPreview':'win-'+id
   let win=id==='object'?objectWindow(selected):document.getElementById(panelId)
+  const sameFile=win?.id==='win-worker'&&subject?.fromTalk&&personSerial===state.workers[personIndex]?.serial
   if(!win) {
     win=createPanel(id)
     win.id=panelId
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    win.querySelector('.content').scrollTop=0
+    if(!sameFile) win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
     if(id==='guide'&&win.classList.contains('map-preview')) {
@@ -372,7 +382,7 @@ function openPanel(id,subject) {
   if(previous?.dataset.kind==='guide'&&win.previousProduct) setProductReturn(win)
   delete win.returnTo
   delete win.fileView
-  delete win.raiseQuote
+  if(!sameFile) delete win.raiseQuote
   if(id==='cash') win.fromSupplier=subject?.fromSupplier
   if(id==='worker') {
     const serial=state.workers[personIndex]?.serial
@@ -381,6 +391,7 @@ function openPanel(id,subject) {
     else {
       personSerial=serial
       fireSerial=null
+      if(win.fromTalk!==subject?.fromTalk) panels.layoutKey=null
       win.fromTalk=subject?.fromTalk
     }
   }

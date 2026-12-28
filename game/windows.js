@@ -1079,15 +1079,9 @@ function inspectStaffFile(s,win,action) {
     personIndex=index
     if(!inWorkerTalk(win)) return openPanel('worker')
 
-    // Keep an unfinished offer when the same employee's file is already open.
     const fromTalk=pay?'[data-action="'+action+'"]':document.activeElement.matches('.staff-stars')?
       '.speech .staff-stars':'[data-action="staffFile:'+serial+'"]:not(.staff-stars)'
-    const file=$('#win-worker')
-    if(pay&&file&&personSerial===serial) {
-      file.fromTalk=fromTalk
-      panels.append(file)
-      updateUI(true)
-    } else openPanel('worker',{fromTalk})
+    openPanel('worker',{fromTalk})
     if(!pay) return $('#win-worker [data-action=close]')?.focus({preventScroll:true})
     const salary=$('#win-worker .personal-pay')
     salary?.scrollIntoView({block:'start'})
@@ -1470,7 +1464,8 @@ function arrangeDesk() {
   // Raising either title must keep its partner visible and retain the desktop column order.
   const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))
   const detail=source&&(source===current?wins[1]:current)
-  const paired=inWorkerTalk(source)?
+  const talking=inWorkerTalk(source)
+  const paired=talking?
     detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial:
     detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
 
@@ -1494,12 +1489,17 @@ function arrangeDesk() {
     const side=source.offsetWidth+detail.offsetWidth+left+18<=width
     const rear=side?source:wins[1],front=side?detail:current
     const base=deskTop()||8
-    const sourceX=side&&inWorkerTalk(source)?deskX(left,width-source.offsetWidth-detail.offsetWidth,
+    const sourceX=side&&talking?deskX(left,width-source.offsetWidth-detail.offsetWidth,
       parseFloat(source.style.getPropertyValue('--desk-x'))||left):left
     for(const win of [rear,front]) {
       if(win.style.top) continue
       win.classList.add('cascade')
-      const x=side?(win===detail?source.offsetLeft+source.offsetWidth+8:sourceX):(width-win.offsetWidth)/2
+      let x=(width-win.offsetWidth)/2
+      if(side&&win===source) x=sourceX
+      if(side&&win===detail) {
+        x=source.offsetLeft+source.offsetWidth+8
+        if(talking&&x+win.offsetWidth>width&&source.offsetLeft>=win.offsetWidth+8) x=source.offsetLeft-win.offsetWidth-8
+      }
       const y=win===current&&!side?rear.offsetTop+rear.querySelector('.title').offsetHeight+5:base
       win.style.setProperty('--desk-x',Math.max(0,Math.min(width-win.offsetWidth,x))+'px')
       win.style.setProperty('--desk-y',Math.min(y,area.clientHeight-158)+'px')

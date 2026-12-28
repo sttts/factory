@@ -35,8 +35,19 @@ def check_conversation_raise(page, width):
     assert raise_pay.inner_text() == 'Gehaltserhöhung'
     assert raise_pay.evaluate('el=>el.dataset.intent==="view"&&!!buttonHelp(el)')
     assert open_file.evaluate('el=>el.dataset.intent') == 'view'
-    assert open_file.bounding_box()['x'] < raise_pay.bounding_box()['x']
-    assert abs(open_file.bounding_box()['y']-raise_pay.bounding_box()['y']) < 1
+    language_choice = js('languageChoice')
+    if touch:
+        page.set_viewport_size({'width': 320, 'height': 820})
+    for language in js('Object.keys(languageNames)'):
+        js("code=>{languageChoice=code;updateLanguage()}", language)
+        left, right = open_file.bounding_box(), raise_pay.bounding_box()
+        assert left['x'] + left['width'] <= right['x'] and abs(left['y']-right['y']) < 1, language
+        assert language == 'de' or raise_pay.inner_text() != 'Gehaltserhöhung'
+    js("code=>{languageChoice=code;updateLanguage()}", language_choice)
+    if touch:
+        page.set_viewport_size({'width': width, 'height': 820})
+    else:
+        talk.evaluate('el=>moveWindow(el,innerWidth,el.offsetTop)')
     before = js('serialize(state)')
 
     press(raise_pay, touch=touch)
@@ -50,16 +61,19 @@ def check_conversation_raise(page, width):
         return el===document.activeElement&&b.top>=c.top&&b.bottom<=c.bottom
     }''')
     assert talk.is_visible() and file.is_visible()
+    if not touch:
+        assert file.bounding_box()['x'] + file.bounding_box()['width'] < talk.bounding_box()['x']
     assert js('serialize(state)') == before
     press(offer, touch=touch)
     assert '1,50' in accept.inner_text()
 
-    # Raising the other title leaves the proposal available and keeps the original response.
-    press(talk.locator('.title span').first, touch=touch)
-    assert js('panels.lastElementChild.id') == 'win-workerTalk'
-    assert talk.locator('.worker-answer').inner_text() == answer
-    press(raise_pay, touch=touch)
-    assert accept.is_visible() and js('serialize(state)') == before
+    # Both ways back into the same file retain its unfinished proposal and the conversation's response.
+    for trigger in (open_file, raise_pay):
+        press(talk.locator('.title span').first, touch=touch)
+        assert js('panels.lastElementChild.id') == 'win-workerTalk'
+        assert talk.locator('.worker-answer').inner_text() == answer
+        press(trigger, touch=touch)
+        assert accept.is_visible() and js('serialize(state)') == before
     press(accept, touch=touch)
     assert js("monthlyWage(state,state.workers[0])===4.5 && state.workers.filter(w=>w.lastRaise).length===1")
     assert 'Letzte Erhöhung' in file.locator('.personal-pay').inner_text()
