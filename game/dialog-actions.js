@@ -57,7 +57,7 @@ function dialogIntent(btn,kind) {
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'
   if(cmd==='meterPick') return arg==='hide'?'decline':'view'
-  if(['productionMode','lineMode','reserveSize','pickLoss','floorTab','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
+  if(['productionMode','lineMode','reserveSize','floorTab','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
   if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
   if(cmd==='cancelRaise') return 'decline'

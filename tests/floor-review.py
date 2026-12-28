@@ -20,7 +20,7 @@ def try_views(browser, width):
         (item.tap if touch else item.click)()
 
     def action(key):
-        choose(f'#windows .window:last-child [data-action="{key}"]')
+        choose(f'#windows .window:last-child [data-action="{key}"]:visible')
 
     def focus(name):
         return js('panels.lastElementChild.review?.node?.name') == name
@@ -110,16 +110,17 @@ def try_views(browser, width):
     action('investigate:0')
     assert js("panels.lastElementChild.review.rows[0].scene.id==='cart'")
     action('floorPeriod:quarter')
-    assert page.locator('.floor-strip i').count()==90
-    assert page.locator('.floor-strip .unseen').count() == 35
-    assert page.locator('.pace-proof').inner_text() == '55 von 90 Tagen erfasst, davon 13 Tage gebremst'
+    assert js("panels.lastElementChild.meterGraph.period===90")
+    assert js("panels.lastElementChild.meterGraph.days===54.5&&panels.lastElementChild.review.rows[0].time===16*secondsPerDay")
+    assert page.locator('.floor-strip,.desk-loss,.floor-quote,.refit-result').count() == 0
     action('floorTab:flow')
     assert js("panels.lastElementChild.meterGraph.period===90")
     assert page.locator('.floor-strip,.meter-note,.floor-report,.meter-map .diamond').count() == 0
     assert page.locator('.flow-time .meter-station').count() >= 7
     action('floorPeriod:month')
     action('floorTab:issues')
-    assert page.locator('.floor-strip i').count() == 30
+    assert js("panels.lastElementChild.meterGraph.period===30")
+    assert page.locator('.floor-strip').count() == 0
     action('floorPeriod:live')
     action('floorTab:summary')
     action('drumNode:cart')
@@ -320,7 +321,7 @@ def try_views(browser, width):
     action('close')
     action('close')
     choose('#tools [data-tool=constraints]')
-    page.wait_for_selector('#win-constraints .floor-report')
+    page.wait_for_selector('#win-constraints .meter-wrap')
     assert js("panels.lastElementChild.review.rows[0].scene.id==='cart'")
     # A contextual question rotates only on request. Returning to the original page keeps its words.
     choose('#win-constraints .title [data-hint=recall]')

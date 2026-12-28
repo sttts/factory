@@ -218,7 +218,7 @@ def run(engine):
         assert 'Flujo' in production.text_content()
         production.click()
         page.locator('#win-production [data-fold=flow-settings] > summary').click()
-        page.locator('[data-action="productionMode:rope"]').click()
+        page.locator('#win-production [data-fold=flow-settings] [data-action="productionMode:rope"]').click()
         assert js("state.productionMode==='rope'")
         page.locator('#win-production [data-action=close]').click()
         assert js("floorPlan.category==='cargo'")

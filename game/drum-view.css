@@ -161,18 +161,15 @@
 .window .desk-throughput .task-flow button.late { color:#aa2115; background:#ffe3d8; border-color:#aa2115 }
 .window .desk-throughput .task-flow button:is(:hover,:focus-visible) { outline:2px solid #2e7d90 }
 .window .desk-card>button { margin-top:8px; width:100%; min-height:34px; font-size:14px }
-.desk-meter,.desk-trend,.window .desk-loss button { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px }
+.desk-meter,.desk-trend { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px }
 .desk-meter span,.desk-trend span { min-width:23% }
 .desk-meter strong,.desk-trend small { min-width:22%; text-align:right }
-.desk-meter>i,.desk-loss i { flex:1; height:12px; border:1.5px solid #274552; border-radius:3px; background:#f6e8ca; overflow:hidden }
-.desk-meter em,.desk-loss em { display:block; height:100%; background:linear-gradient(#49d5a5,#097166) }
+.desk-meter>i { flex:1; height:12px; border:1.5px solid #274552; border-radius:3px; background:#f6e8ca; overflow:hidden }
+.desk-meter em { display:block; height:100%; background:linear-gradient(#49d5a5,#097166) }
 .desk-meter.deadline em { background:linear-gradient(#efb851,#cc7515) }
 .desk-trend>div { display:flex; flex:1; align-items:end; gap:3px; height:28px; border-bottom:1px solid #775332 }
 .desk-trend i { flex:1; max-width:10%; background:#287f88; border-radius:2px 2px 0 0 }
 .desk-trend small { font-size:11px }
-.window .desk-loss button { width:100%; padding:2px 6px; min-height:30px }
-.desk-loss span { flex-basis:50%; overflow-wrap:anywhere }
-.desk-loss em { background:linear-gradient(#ffb150,#c15628) }
 .work-slices { font-size:13px; padding:6px 0; border-bottom:1px solid #b18652; margin-bottom:7px }
 .work-slices summary { cursor:pointer; font-weight:bold }
 .work-slices .time-bar { display:flex; gap:1px; border:2px solid #193b46; border-radius:5px; height:16px; overflow:hidden; margin-top:4px }
@@ -355,7 +352,6 @@
   #planner .passage-note { font-size:13px; line-height:1.14; gap:6px; min-height:55px }
   #planner .passage-note .hilde-portrait { flex-basis:34px }
 }
-.desk-loss b { white-space:nowrap }
 .load-race>small { display:block; text-align:center; font-size:12px; color:#574019 }
 @media (max-width:380px) {
   .drum-sheet:has(.stock-history) .rope-note { font-size:12px; line-height:1.12 }

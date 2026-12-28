@@ -160,7 +160,10 @@ function deskCommand(s,win,command,arg) {
     setDeskPage(s,board,'issues',+scope,period==='quarter'?3*MONTH:MONTH)
     const index=board.review.rows.findIndex(row=>cause?row.key===id+'/'+cause+'/'+product:row.scene.id===id)
     if(index<0&&cause) setDeskPage(s,board,'issues',+scope,0)
-    else board.review.index=Math.max(0,index)
+    else if(index>=0) {
+      board.review.index=index
+      board.review.linked=board.review.rows[index].key
+    }
     updateUI(true)
     return frameMachine(s,true)
   }
@@ -557,7 +560,7 @@ function deskPageBody(s,win) {
   if(!win.deskTab||win.scope>0&&!deskLine(s,win)) {
     // Building a buffer requires the live main-line controls, even in a factory with no history.
     const building=floorPlan?.visit&&win.dataset.kind==='production'
-    const tab=win.deskTab||(building?'flow':'issues')
+    const tab=win.deskTab||(building?'control':'issues')
     const urgent=win.dataset.kind==='constraints'&&productionDiagnosis(s).ranked.find(r=>r.level==='fault')
     setDeskPage(s,win,tab,urgent?[...urgent.lines][0]:win.scope,urgent||building?0:90)
   }
@@ -578,25 +581,24 @@ function deskPageBody(s,win) {
 
     // Keep the cause and the meters on the same calendar while the window stays open.
     if(current&&win.review.stamp!==problemSecond(s.time)) {
-      const review=win.review,selected=review.index&&review.rows[review.index]?.key
+      const review=win.review,selected=review.linked||review.index&&review.rows[review.index]?.key
       review.rows=floorReview(s,null,false,win.days,win.scope,{background:true})
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
     const live=issue&&current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current?win.review:null)+'</div>'
-    const sheet=current?lineSheet(s,win):''
-    const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)
 
-    // Keep remedies, refit results and buffer settings available below the main line's measurements.
-    const controls=!win.scope&&(current||!issue)?productionPanel(s):''
-    const followup=issue&&current&&(win.scope<0||win.scope===(s.problemFollowup?.line||0))?problemFollowup(s):''
-    const now=issue&&current&&!live&&!win.review.rows.length?lineOpportunity(s,win.scope):''
-    body=head+sheet+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')+controls
+    // A direct link from a conversation or a machine identifies one specific observation.
+    const linked=win.review?.linked&&win.review.rows.find(r=>r.key===win.review.linked)
+    const source=linked?'<div class="review-title"><b>'+tr(reviewSubject(s,linked.scene))+'</b><small>'+
+      tr(reviewLine(linked))+'</small></div>':''
+    body=head+source+(current?lineSheet(s,win):issue?constraintPanel(s,win):drumSheet(s,win))
   }
   if(tab==='control') {
     const l=deskLine(s,win)
-    body=(l?sideDeskControl(s,l):drumSheet(s,win))+(win.review?.picking||win.review?.lesson?'':deskSupply(s,l))
+    body=l?sideDeskControl(s,l):drumSheet(s,win)
+    if(!win.review?.picking&&!win.review?.lesson) body+=deskSupply(s,l)+(l?'':productionSettings(s))
   }
   return nav+scope+body
 }

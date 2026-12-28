@@ -389,7 +389,7 @@ function flowAdvice(s,id) {
   }[id]
 }
 
-function productionPanel(s) {
+function productionSettings(s) {
   const mode=s.productionMode||'push',drum=paceSetter(s)
   const report=readPressure(s),root=report.primary
   const constraint=root?.lines.has(0)&&stages[root.stage]?root.stage:s.constraint||'feed'
@@ -417,6 +417,6 @@ function productionPanel(s) {
     group(button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]),link('Lager','storage'),link('Auftrag','order'))+
     paragraph('Zwölf Plätze pro Regal, höchstens vier Schritte entfernt.')
 
-  return problemCard(s,workProblem(s,report))+comparisonSummary(s)+routineOffer(s,'production')+
+  return routineOffer(s,'production')+
     panelFold('flow-settings','Takt und Puffer · '+productionModes[mode]+' · '+stage.name,settings)
 }

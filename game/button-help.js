@@ -94,7 +94,7 @@ function buttonHelp(btn) {
   if(command==='reserveSize') return tr('Pufferziel')+' · '+btn.textContent
   const production=btn.dataset.deal==='production'
   if(production&&!btn.deal?.id) return tr('Zeigt Fortschritt und Liefertermine deiner Aufträge.')
-  if(production||['pickLoss','deskCause','investigate','problem'].includes(command)) return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
+  if(production||['deskCause','investigate','problem'].includes(command)) return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='focusLine'||command==='deskMachine') return tr('Öffnet die Station in der laufenden Fabrik.')
   if(command==='readingDoor') return tr('Durchgang planen')+' · '+tr(mark(DOOR_COST))
   if(command==='pace') {

@@ -174,15 +174,12 @@ function reviewPanel(s,win) {
   const actions=same&&!more?'':group(same?'':button(label,action),more)
   const header='<div class="review-title"><small>'+title+'</small><b>'+(focus&&role!=='cause'?'Gebremst durch '+where:where)+'</b></div>'
   const coverage=history<days.length?'<small> '+tr('Schraffur zeigt fehlende Messwerte.')+'</small>':''
-  const others=rows.length>1&&productionDesk(win)?'<div class="desk-loss">'+rows.slice(0,6).map((entry,i)=>
-    '<button data-action="pickLoss:'+i+'" aria-pressed="'+(i===index)+'"><span>'+tr(reviewSubject(s,entry.scene))+
-    '</span><i><em style="width:'+100*entry.time/rows[0].time+'%"></em></i><b>'+deskDays(entry.time)+'</b></button>').join('')+'</div>':''
   const measured=seen<days.length&&seen*secondsPerDay>=r.time?
     tr('{0} von {1} Tagen erfasst, davon {2} gebremst').replace('{0}',seen.toLocaleString(languageTags[language]))
       .replace('{1}',days.length).replace('{2}',deskDays(r.time)):delaySummary(Math.max(r.time,seen*secondsPerDay),r.time)
   const duration='<div class="pace-proof">'+measured+'</div>'
   return '<section class="floor-report">'+header+duration+shortcut+photo+calendar+caption+
-    '<small class="floor-legend">'+tip+'</small>'+coverage+'</section>'+actions+others+
+    '<small class="floor-legend">'+tip+'</small>'+coverage+'</section>'+actions+
     (!focus&&freshReading(s)?readingInvitation(s):'')
 }
 
