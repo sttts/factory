@@ -28,7 +28,9 @@ def check_meter(page, click):
     assert win.locator('.meter-map .meter-station').count() >= 10
     win.locator('.meter-note:is(.beside,.above)').wait_for()
     assert win.locator('.bottleneck.line-pace strong').inner_text() == 'Bodenpresse'
-    assert win.locator('.line-pace').count() == 1
+    assert win.locator('.line-pace').count() == win.locator('.bottleneck').count() == 1
+    assert win.locator('.floor-quote,.desk-loss,.refit-result,[data-fold=flow-settings]').count() == 0
+    assert win.evaluate("w=>!w.querySelector('.meter-wrap').nextElementSibling")
     assert win.locator('.desk-lines').input_value() == '0'
 
     # Keep the speech bubble outside the window. Jump inside the historical view.
@@ -36,10 +38,14 @@ def check_meter(page, click):
         return win.evaluate("""w=>{
           const note=w.querySelector('.meter-note'),tip=note.getBoundingClientRect(),box=w.getBoundingClientRect()
           if(tip.left<0||tip.right>innerWidth||tip.top<0||tip.bottom>innerHeight) return false
-          if(note.classList.contains('above')) return tip.bottom<box.top
-          const target=w.querySelector('.meter-result').getBoundingClientRect()
+          if(note.classList.contains('above')) {
+            const tail=getComputedStyle(note,'::before')
+            return getComputedStyle(note).overflowY==='visible'&&tail.content!=='none'&&
+              parseFloat(tail.height)>=10&&tip.bottom+parseFloat(tail.height)<=box.top+1
+          }
+          const target=w.querySelector('.meter-station.watched').getBoundingClientRect()
           const y=tip.top+note.clientTop+parseFloat(note.style.getPropertyValue('--tip'))
-          return tip.width>=240&&(tip.left>box.right||tip.right<box.left)&&Math.abs(y-target.top-target.height/2)<1
+          return tip.width>=240&&(tip.left>box.right||tip.right<box.left)&&Math.abs(y-Math.max(box.top+22,Math.min(box.bottom-22,target.top+target.height/2)))<1
         }""")
 
     def jump():
@@ -79,6 +85,7 @@ def check_meter(page, click):
     assert win.evaluate("w=>w.days===90&&w.querySelector('.content').scrollTop>0")
     # The book stays in Hilde's existing lesson, outside the measurements.
     click('#win-production [data-action="floorTab:control"]')
+    assert win.locator('[data-fold=flow-settings]').count() == 1
     click('#win-production [data-action="drumLesson:start"]')
     for _ in range(3):
         click('#win-production [data-action="drumLesson:next"]')
@@ -147,6 +154,47 @@ def check_meter(page, click):
     }''')
     assert win.evaluate('w=>w.meterGraph.days===20&&w.meterGraph.pace.loss.time===20*secondsPerDay')
     assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
+
+    # Two real delays survive a reload. Only the one limiting the line is red.
+    js('''()=>{
+        panels.replaceChildren()
+        const s=state=startShift(null,1,22)
+        arrangeWorkshop(s,2)
+        for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+        s.presses[0].auto=false
+        s.presses[0].health=0
+        for(let i=0;i<60*7;i++) tick(s,step/secondsPerDay)
+        state=deserialize(serialize(s))
+        updateUI(true)
+        openPanel('production')
+    }''')
+    assert win.evaluate('w=>w.meterGraph.nodes.filter(n=>n.hot).length>1')
+    assert win.locator('.meter-station.bottleneck').count() == 1
+    assert win.locator('.line-pace.bottleneck .diamond').count() == 1
+    assert not win.locator('.meter-station:not(.line-pace) .local').count()
+    assert anchored()
+
+    # The alarm and Hilde must leave the tabs accessible even after jumping to the constraint.
+    if page.viewport_size['width'] < 500:
+        size = page.viewport_size
+        page.set_viewport_size({'width': 568, 'height': 320})
+        click('#win-production .meter-result button')
+        assert anchored()
+        click('#win-production [data-action="floorTab:control"]')
+        assert win.locator('[data-fold=flow-settings]').count() == 1
+        page.set_viewport_size(size)
+
+    # A specific press lost time even though the cart sets the pace for the line.
+    js("panels.replaceChildren();openStation(state,state.presses[1])")
+    link = page.locator('#win-press1 [data-action^="deskCause:"]')
+    link.evaluate("a=>{const fold=a.closest('details');if(fold)fold.open=true}")
+    click('#win-press1 [data-action^="deskCause:"]')
+    report = page.locator('#win-constraints')
+    assert report.locator('.review-title b').inner_text() == 'Abkantbank'
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Abkantbank')
+    assert report.locator('.bottleneck.line-pace strong').inner_text() == 'Teilewagen'
+    click('#win-constraints .meter-result button')
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Teilewagen')
 
     # An older, longer breakdown belongs to the previous product. Hilde opens the current loss.
     js('''()=>{
@@ -478,6 +526,9 @@ def check(engine, width, touch):
         click('#win-production [data-action="floorTab:summary"]')
         click('#win-production [data-action="drumNode:cart"]')
         assert page.locator('#win-production .drum-graph').is_visible()
+
+        # The live pack buffer now belongs to Control. Its update must preserve the open line selector.
+        click('#win-production [data-action="floorTab:control"]')
         lines = page.locator('#win-production .desk-lines')
         refresh = lines.evaluate("""select => {
           const win = select.closest('.window')

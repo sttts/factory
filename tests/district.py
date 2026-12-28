@@ -217,6 +217,7 @@ def play(engine):
         assert js("bufferLimit(state,'pack')===8&&bufferLimit(state,'lift')===36")
         shot('rack')
         click('panel:production')
+        click('floorTab:control')
         if not settings.evaluate('el=>el.open'):
             settings.locator('summary').click()
         click('pace:auto')

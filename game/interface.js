@@ -602,11 +602,6 @@ function act(win,action) {
   if(['meterPick','floorTab','investigate','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
     return deskCommand(s,win,command,action.slice(command.length+1))
   }
-  if(command==='pickLoss'&&win.review?.rows[n]) {
-    win.review.index=n
-    updateUI(true)
-    return frameMachine(s,true)
-  }
   if(command==='readingDoor') {
     const site=directCartDoor(s)
     if(site&&site.y===+arg&&!floorPlan) {

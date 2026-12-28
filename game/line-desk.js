@@ -76,14 +76,14 @@ function meterHilde(s,g,n) {
   const topic=cart&&n.duration('both')?'cart':rows.length?'delay':'normal'
   const note=meterRemark(s,n,topic)
   const name=n===g.cart?tr('Transport'):meterTitle(n)
-  return '<div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
+  return '<div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
     '<small translate="no">Hilde Band · Theory of Constraints</small></strong></div>'+
     '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+rows.join('')+
-    '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button>'
+    '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
 }
 
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
-function lineSheet(s,win) {
+function lineSheet(s,win,linked) {
   const g=win.meterGraph=lineDiagram(s,deskLine(s,win),win.days)
   if(win.deskTab==='flow') return flowTimeSheet(g,win)
   lineEvidence(s,g,win.review.rows)
@@ -105,16 +105,22 @@ function lineSheet(s,win) {
     const inputs=n.ports.filter(e=>e.kind==='in').map(port).join('')
     const output=n.ports.find(e=>e.kind==='out')
     const waits=(inputs?'<span class="meter-inlets">'+inputs+'</span>':'')+(output?port(output):'')
-    const issue=n.hot||n.loss?'<span class="meter-status local">! '+tr(meterReason(n))+'</span>':''
-    const classes=[name.length>23?'long-label':'',n.hot?'bottleneck':'',n.branch?'branch':'',n===g.pace?'line-pace':''].join(' ')
+
+    // Local delays stay on their ports and in Hilde's evidence. Only the line constraint turns red.
+    const bottleneck=n===g.pace&&!g.estimated
+    const issue=bottleneck?'<span class="meter-status local">! '+tr(meterReason(n))+'</span>':''
+    const classes=[name.length>23?'long-label':'',bottleneck?'bottleneck':'',n.branch?'branch':'',n===g.pace?'line-pace':''].join(' ')
     const known=scale>0&&Number.isFinite(amount)
     return '<button class="meter-station '+classes+'" data-index="'+n.at+'" data-action="'+meterAction(s,n)+'">'+
       '<canvas></canvas><strong class="'+(n===g.pace?'diamond':'')+'">'+name+(n.shared?'<sup>*</sup>':'')+'</strong>'+stock+
       '<span class="meter-track"><span class="meter-bar'+(known?' measured':'')+'"><b style="width:'+width+'%"></b></span>'+
       '<span class="meter-amount">'+stats+'</span></span>'+waits+issue+'</button>'
   }
-  const selected=g.nodes.find(n=>n.key===win.meterPick)||g.pace
-  const note='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+' data-key="'+selected.key+'">'+meterHilde(s,g,selected)+'</aside>'
+
+  // A direct link inspects its own station. Never explain a different machine for an old observation.
+  const selected=g.nodes.find(n=>n.key===win.meterPick)||(linked?meterCause(s,g,linked.scene):g.pace)
+  const note='<aside class="meter-note"'+(win.meterHidden||!selected?' hidden':'')+' data-key="'+(selected?.key||'')+'">'+
+    (selected?meterHilde(s,g,selected):'')+'</aside>'
   return meterTree(g,result+key,tile,note)
 }
 
@@ -252,18 +258,17 @@ function placeMeterNote(win) {
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
     const top=deskTop()+5
-    note.style.maxHeight=Math.max(76,base.height-top-(innerHeight<=420?142:183))+'px'
-    note.classList.toggle('clipped',note.scrollHeight>note.clientHeight)
-    const offset=top+note.offsetHeight+12
+
+    // A compact alarm can leave only 153 px for the note, window title and a tappable row.
+    note.style.maxHeight=Math.max(46,base.height-top-(innerHeight<=420?120:183))+'px'
+    const offset=top+note.offsetHeight+16
     win.style.setProperty('--meter-top',offset+'px')
     note.style.left=Math.max(5,Math.min(innerWidth-note.offsetWidth-5,box.left))+'px'
     note.style.top=(base.top+top)+'px'
     return
   }
   note.style.maxHeight=(innerHeight-12)+'px'
-  note.classList.toggle('clipped',note.scrollHeight>note.clientHeight)
-  const head=win.querySelector('.meter-result'),tile=win.querySelector('.meter-station.watched')
-  const target=tile&&!tile.classList.contains('line-pace')?tile:head
+  const target=win.querySelector('.meter-station.watched')||win.querySelector('.line-pace')
   const rect=target.getBoundingClientRect()
   const y=Math.min(box.bottom-22,Math.max(box.top+22,rect.top+rect.height/2))
   const top=Math.max(5,Math.min(Math.max(world.getBoundingClientRect().top+4,y-note.offsetHeight/2),innerHeight-note.offsetHeight-6))
