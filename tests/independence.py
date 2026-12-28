@@ -287,7 +287,7 @@ def play(browser, width, out):
             const scene={...s,cart:{...s.cart,heading,away,next:null,handoff:0,load:0,stopped:false}}
             stationPortrait(canvas,scene,scene.cart)
             const c=canvas.getContext('2d')
-            for(const y of [0,canvas.height-1])
+            for(const y of [0,1,2,3].flatMap(i=>[i,canvas.height-1-i]))
                 if(c.getImageData(0,y,canvas.width,1).data.some(v=>v)) return false
         }
         return true
