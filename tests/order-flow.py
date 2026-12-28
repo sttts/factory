@@ -235,7 +235,7 @@ def check_commissioning(page):
     assert confirm.is_enabled() and js('serialize(state)') == before
     js('state.money=0')
     confirm.click()
-    assert js("floorPlan.result.issue==='Zu wenig Geld' && !installedFinish(state,24)")
+    page.wait_for_function("floorPlan?.result.issue==='Zu wenig Geld' && !installedFinish(state,24)")
     js('state.money=6000;state.skills=state.skills.filter(id=>id!==24);reviewPlan()')
     assert confirm.is_disabled() and js("floorPlan.result.issue==='Forschung fehlt'")
     js('state.skills.splice(-1,0,24)')
@@ -357,11 +357,17 @@ def check(engine):
         click('bank', 'fixed:300')
         assert js('state.debt===300')
         click('bank', 'returnProduct')
+        # Wait for the next serial order to reach its real reservation point.
+        run_until('state.orderQueue.some(o=>o.product===0)', 150)
         click('prepare', 'reviewOffer:2')
         offer = page.locator('#win-product [data-offer="2"]')
+        refreshed = offer.locator('[data-action="reviewTerms:2"]:visible').first
+        if refreshed.count():
+            refreshed.click()
         # An automatic reservation already occupies the next slot. The manual lot must follow it.
         assert js("state.orderQueue.length===1 && state.orderQueue[0].product===0")
-        assert 'Zahlungseingang' in offer.inner_text() and 'In Warteliste aufnehmen' in offer.inner_text()
+        details = offer.inner_text()
+        assert 'Zahlungseingang' in details and 'In Warteliste aufnehmen' in details, details
         click('product', 'accept:2')
         assert js('state.orderQueue.length===2 && state.orderQueue[0].product===0 && state.orderQueue[1].product===2')
         click('product', 'autoOrder')
