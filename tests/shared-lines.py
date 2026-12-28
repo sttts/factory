@@ -41,16 +41,35 @@ def check_meter(page, click):
           const y=tip.top+note.clientTop+parseFloat(note.style.getPropertyValue('--tip'))
           return tip.width>=240&&(tip.left>box.right||tip.right<box.left)&&Math.abs(y-target.top-target.height/2)<1
         }""")
+
+    def jump():
+        click('#win-production .meter-result button')
+        page.wait_for_function("""()=>{
+          const w=document.querySelector('#win-production')
+          const box=w.querySelector('.line-pace.watched')?.getBoundingClientRect()
+          return box&&w.querySelector('.content').scrollTop>0&&box.top>=w.querySelector('.meter-head').getBoundingClientRect().bottom&&
+            box.bottom<=w.getBoundingClientRect().bottom
+        }""")
+
     assert anchored()
     click('#win-production .meter-note [data-action="meterPick:hide"]')
     assert win.locator('.meter-note').is_hidden()
-    click('#win-production .meter-result button')
+    jump()
+
+    # A desk refresh after inspecting a lower station must keep it in sight in WebKit.
+    win.evaluate("""w=>{
+      const tile=w.querySelectorAll('.meter-station')[w.meterGraph.tables[0].at]
+      tile.scrollIntoView({block:'center',behavior:'instant'})
+      inspectMeter(w,w.meterGraph.tables[0])
+      refreshPanel(w)
+    }""")
     page.wait_for_function("""()=>{
       const w=document.querySelector('#win-production')
-      const box=w.querySelector('.line-pace.watched')?.getBoundingClientRect()
-      return box&&w.querySelector('.content').scrollTop>0&&box.top>=w.querySelector('.meter-head').getBoundingClientRect().bottom&&
-        box.bottom<=w.getBoundingClientRect().bottom
+      const selected=w.querySelector('.meter-station.watched')?.getBoundingClientRect()
+      const box=w.querySelector('.content').getBoundingClientRect()
+      return selected&&selected.top>=box.top&&selected.bottom<=box.bottom
     }""")
+    jump()
     assert anchored()
     assert win.locator('.meter-note .meter-loss').count() >= 1
     click('#win-production .meter-station.line-pace')

@@ -350,6 +350,7 @@ function showButtonHelp() {
     const win=current.closest('.window')
     if(mode==='touch') held=true
     inspectMeter(win,win.meterGraph.nodes[current.dataset.index])
+    if(win.classList.contains('meter-above')) current.scrollIntoView({block:'nearest',behavior:'instant'})
     return
   }
   const arrow=mode==='touch'&&current.closest('.desk-split')?.querySelector('[data-department]')

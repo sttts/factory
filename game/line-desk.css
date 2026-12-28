@@ -129,7 +129,7 @@
   .meter-note.above p { font-size:13px; margin:3px 0 }
   .meter-note.above .meter-loss i { height:3px }
   .window.production-desk .meter-note.above button:last-child { padding:2px; min-height:24px; margin-top:3px }
-  .meter-above .meter-head { position:static }
+  .meter-head { position:static }
 }
 @media (min-width:460px) and (max-height:420px) {
   .meter-note.above:not([hidden]) { display:grid; grid-template-columns:42% 1fr; gap:0 10px; padding-right:29px; font-size:11px }

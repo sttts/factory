@@ -111,7 +111,9 @@ function deskCommand(s,win,command,arg) {
     const pinned=getComputedStyle(head).position==='sticky'?head.offsetHeight:0
     const center=content.getBoundingClientRect().top+(content.clientHeight+pinned)/2
     const delta=tile.top+tile.height/2-center
-    content.scrollBy({top:delta,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+
+    // A redraw can interrupt a smooth scroll when Hilde switches to a taller explanation.
+    content.scrollBy({top:delta,behavior:'instant'})
     return
   }
   if(command==='floorTab') return turnDesk(s,win,arg)
