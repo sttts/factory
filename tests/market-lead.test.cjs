@@ -369,3 +369,120 @@ test('a directly sold component can show maintenance advice only while its equip
     ;[missing,available,!read()]
   `,[true,true,true])
 })
+
+test('the open month shows shipments and stops immediately, but the rival settles at close',()=>{
+  check(yearBooks+`
+    s.volumes[0].paused=[5]
+    s.volumes[0].local[id]=s.volumes[0].sources[id][5]=0
+    s.time+=18
+    recordMarketStop(s,id,'material',2)
+    recordSales(s,id,6)
+    s=deserialize(serialize(s))
+    const live=marketWindow(s),now=marketComparison(s,id,live)
+    const events=marketHistory(live,now).events
+    const share=marketShare(s,id,live)
+    checkMarketLead(s)
+    const early=!!s.achievements?.marketLead
+    s.month++
+    s.time=s.month*MONTH
+    updateVolumes(s)
+    checkMarketLead(s)
+    const books=marketYear(s),final=marketComparison(s,id,books)
+    const page=s.editions.pages.find(e=>e.kind==='marketLead')
+    ;[now.qty,now.units,share.own,share.local,events.length,events[0].kind,early,
+      marketHistory(books,final).events.at(-1).kind,frontEdition(page,s.month),page.qty,page.units]
+  `,[252,193,252,193,1,'material',false,'rival',true,252,193])
+})
+
+test('a large shipment cannot erase the outside competitor or reopen exhausted spot demand',()=>{
+  check(`
+    let s=startShift(null,0,112350)
+    const id=0
+    for(let i=0;i<12;i++){
+      const m=updateVolumes(s)
+      delete m.sources[id]
+      delete m.local[id]
+      m.outside[id]=60
+      recordSales(s,id,70)
+      s.month++
+      s.time=s.month*MONTH
+    }
+    const books=marketYear(s),race=marketComparison(s,id,books)
+    const share=marketShare(s,id,books)
+    checkMarketLead(s)
+    s=deserialize(serialize(s))
+    ;[race.units,race.qty,share.outside,share.total,race.rival!=='Auswärtige Anbieter',
+      s.achievements.marketLead.rival===race.rival,marketComparison(s,id,marketYear(s)).rival===race.rival]
+  `,[360,840,360,1200,true,true,true])
+})
+
+test('a monopoly without a rival sale earns no annual title',()=>{
+  check(yearBooks+`
+    s.month=12
+    s.time=12*MONTH
+    s.volumes=s.volumes.map(m=>report(m.month,60,0))
+    checkMarketLead(s)
+    ;[!!s.achievements?.marketLead,s.editions.pages.some(e=>e.kind==='marketLead')]
+  `,[false,false])
+})
+
+test('an earlier headline about a different product cannot suppress the selected annual victory',()=>{
+  check(yearBooks+`
+    s.month=12
+    s.time=12*MONTH
+    s.volumes[0].main[id]=52
+    s.guideTarget={key:'marketLead',product:0}
+    checkMarketLead(s)
+    for(const m of s.volumes) {m.main[0]=45;m.outside[0]=60}
+    checkMarketLead(s)
+    checkMarketLead(s)
+    s=deserialize(serialize(s))
+    const pages=s.editions.pages.filter(p=>p.kind==='marketLead')
+    ;[pages.length,pages[0].product===id,pages.at(-1).product,frontEdition(pages.at(-1),s.month)]
+  `,[2,true,0,true])
+})
+
+test('the closing statement uses this month’s actual output and shutdown, including across reload',()=>{
+  check(`
+    let s=startShift(null,0,1)
+    const id=siteFor(plantAt(s,4)).product
+    const results=[]
+    for(const running of [true,true,false,true]){
+      const p=plantAt(s,4)
+      p.open=running
+      s.time=MONTH*(s.month+1)
+      s.month++
+      advanceNetwork(s,step)
+      const m=s.volumes[1]
+      results.push(m.sources[id][4]===p.output,!!m.paused?.includes(4),p.output>0)
+      s=deserialize(serialize(s))
+    }
+    results
+  `,[true,false,true,true,false,true,true,true,false,true,false,true])
+})
+
+test('real departures after a mid-month import stay visible without certifying a partial month',()=>{
+  check(`
+    let s=startShift(null,0,1)
+    delete s.volumes
+    s.time=15
+    s=deserialize(serialize(s))
+    recordSales(s,0,24,0,s.job)
+    const result=[]
+    const read=()=>{
+      const books=marketWindow(s),race=marketComparison(s,0,books)
+      result.push(race.qty,marketShare(s,0,books).own,marketHistory(books,race).own[0]?.qty,marketYear(s).length)
+    }
+    read()
+    s=deserialize(serialize(s))
+    read()
+    s.month++
+    s.time=MONTH
+    updateVolumes(s)
+    read()
+    for(let i=2;i<=12;i++) {s.month=i;s.time=i*MONTH;updateVolumes(s)}
+    checkMarketLead(s)
+    result.push(marketYear(s).length,!!s.achievements?.marketLead)
+    result
+  `,[24,24,24,0,24,24,24,0,24,24,24,0,11,false])
+})

@@ -1,6 +1,6 @@
 'use strict'
 
-// Freeze the competition at the start of each month. Buying a factory never rewrites past sales.
+// Freeze the competitors and opening estimates. Buying a factory never rewrites past sales.
 function updateVolumes(s) {
   const history=s.volumes??=[]
   if(history[0]?.month===s.month) return history[0]
@@ -34,6 +34,25 @@ function updateVolumes(s) {
   return history[0]
 }
 
+// Independent plants sell their completed output at close, before incidents and ownership
+// change for the new month. Outside demand stays fixed at its opening amount.
+function closeRivalSales(s,plants) {
+  const m=s.volumes?.find(book=>book.month===s.month-1)
+  if(!m?.sources) return
+  const paused=new Set(m.paused)
+  for(const p of plants) {
+    const id=siteFor(p).product
+    const sources=m.sources[id]
+    if(p.owned||sources?.[p.id]===undefined) continue
+    m.local[id]+=p.output-sources[p.id]
+    sources[p.id]=p.output
+    if(!p.output&&(!p.open||p.rival?.incident)) paused.add(p.id)
+    else paused.delete(p.id)
+  }
+  if(paused.size) m.paused=[...paused]
+  else delete m.paused
+}
+
 // Count units when shipped. Payment, stock movements and changes of ownership have no volume.
 function recordSales(s,id,qty,plant=0,lot) {
   if(!qty||!products[id]) return
@@ -55,13 +74,24 @@ function recordLotSales(s,lot,sent) {
   if(sent<lot.qty) lot.volumeSent=sent
 }
 
-function marketShare(s,id) {
+function outsideDemand(m,id) {
+  return Math.max(0,(m.outside[id]||0)-(m.main[id]||0)-(m.branches[id]||0))
+}
+
+// Without a local producer an outside firm keeps half the opening market.
+// Its sales cannot create spare demand for a new spot order.
+function outsideSales(m,id) {
+  const base=m.local[id]?0:Math.ceil((m.outside[id]||0)/2)
+  return Math.max(base,outsideDemand(m,id))
+}
+
+function marketShare(s,id,books=s.volumes||[]) {
   let main=0,branches=0,local=0,outside=0
-  for(const m of s.volumes||[]) {
+  for(const m of books) {
     main+=m.main[id]||0
     branches+=m.branches[id]||0
     local+=m.local[id]||0
-    outside+=Math.max(0,(m.outside[id]||0)-(m.main[id]||0)-(m.branches[id]||0))
+    outside+=outsideSales(m,id)
   }
   const own=main+branches,total=own+local+outside
   return {main,branches,own,local,outside,total,percent:total?100*own/total:null}

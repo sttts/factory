@@ -113,7 +113,7 @@ Open **Market → On sale** and click **Margin** to see the most profitable offe
 
 Select a product. **Research path** shows the processes you still need. **Product catalog** lists components and the volumes that justify your own machines. For products ready to manufacture, select **View offer** or **Prepare production**. **Purchases** takes you straight to suppliers. The arrow at the left of the title bar returns to the selection.
 
-**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. The Christmas pickup counts as 24 cans sold. The next 48 are a partial delivery. The report adds the remaining 96 together when the last 48 leave. Payment can follow later. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
+**Market → Market shares** shows sales by product for up to twelve months. You can also open the report from the catalog or newspaper. Each truck counts when it leaves, even when the order spans two months. Payment can follow later. Rivals report at month end. To lead the market, outsell the strongest competitor over twelve full months. A tie or a year without rival sales does not count. Sales include branches you control and exclude transfers between your own plants. Sales outside the district are estimates.
 
 ![Market shares after the main plant sells its first 120 tin cans](art/03-spiel/marktanteile.png)
 

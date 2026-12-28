@@ -12,8 +12,9 @@ function occasionId(kind,event) {
     case 'invention':case 'research':return 'research:'+event.tech
     case 'chapter5':return 'edition:magnate'
     case 'patent':return 'patent:'+event.key+':'+event.month
+    case 'marketLead':return event.races?.length===leadMonths?'edition:marketLead:'+event.product:'edition:marketLead'
     case 'offering':case 'jubilee':case 'statue':case 'takeover':case 'magnate':
-    case 'siteProfit':case 'managedPair':case 'chain':case 'marketLead':return 'edition:'+kind
+    case 'siteProfit':case 'managedPair':case 'chain':return 'edition:'+kind
     case 'recovery':return 'recovery:'+event.month
     case 'resumption':return 'resumption:'+event.start
     case 'secondSite':case 'opening':return 'edition:secondSite'
@@ -73,7 +74,7 @@ function prepareEdition(s,e,pages) {
     const path=retrofitPath(s,printedTool(e)),part=path[e.months.length],old=path[e.months.length-1]
     if(part) e.benefit={rate:old.rate,nextRate:part.rate,wear:old.wear,nextWear:part.wear}
   }
-  if(!frontStories.includes(e.kind)) {
+  if(!frontStories.includes(e.kind)&&!(e.kind==='marketLead'&&e.races?.length===leadMonths)) {
     const justClosed=['siteProfit','marketLead','managedPair'].includes(e.kind)&&s.news[0]?.month<e.month
     e.release??=justClosed?e.month:e.month+1
   }

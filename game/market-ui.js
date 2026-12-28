@@ -176,14 +176,14 @@ function boardDetails(s,item) {
   let numbers=paragraph('Noch kein Handel')
   if(quote) {
     const {job,estimate,profit,margin}=quote
-    const share=marketShare(s,id)
+    const books=marketWindow(s),share=marketShare(s,id,books)
     numbers='<div class="goods-quote">'+row(job.name,job.qty+' × '+unitMark(job.price))+donationUnitsRow(job)+
       row('Ausgaben je Stück',unitMark((estimate.income-estimate.net)/job.qty))+
       (estimate.plan.penalty?row('Verzugsabzug',flowAmount(-estimate.plan.penalty/job.qty,true)):'')+
       row('Marge je Stück','<span class="'+flowSign(profit)+'">'+flowAmount(profit,true)+' · '+margin+' %</span>')+
       (quoteTaken(s,s.contracts[id])?'<small>Angenommen</small>':'')+'</div>'+
       row('Tagespreis',unitMark(s.prices[id])+(s.sales[1]?' '+priceTrend(s,id):''))+
-      (s.volumes?.length?row('Absatz in '+s.volumes.length+' Mon.',share.total+' Stück'):'')
+      (books.length?row('Absatz in '+books.length+' Mon.',share.total+' Stück'):'')
   }
   return '<aside class="goods-sheet">'+head+numbers+boardRoute(s,id)+early+boardMachines(s,item)+'</aside>'
 }

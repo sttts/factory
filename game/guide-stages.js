@@ -102,7 +102,7 @@ function siteGuide(s) {
 
 function empireGuide(s) {
   const id=marketLeadProduct(s)
-  const share=marketShare(s,id).percent
+  const share=marketShare(s,id,marketWindow(s)).percent
   const sector=products[id].sector||'classic'
   const {trend}=sectorReport(s,sector)
   const rights=Object.entries(s.patents?.cases||{}).filter(([,c])=>patentState(s,c)==='active')

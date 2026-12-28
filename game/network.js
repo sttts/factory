@@ -904,6 +904,7 @@ function advanceNetwork(s,dt,ownedDays=dt) {
   if(closing) {
     n.lastMonth=s.month
     for(const p of plants) operatePlant(s,p)
+    closeRivalSales(s,plants)
     runServices(s)
     for(const p of plants) {
       const site=siteFor(p)
