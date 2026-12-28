@@ -4,13 +4,13 @@
 const deskMenus={
   crew:['crew','hire','shift','pay','union','safety','canteen','management'],
   market:['market','order','product','clients','tender','buying','storage','catalog','volumes'],
-  production:['production','staffing','parts','garage','fleet','lab','labTree'],
+  production:['constraints','flowTime','production','staffing','parts','garage','fleet','lab','labTree'],
   bank:['bank','account','cash','exchange','tax','stats'],
   paper:['paper','staffLetter','archive','kiosk'],
   guide:['guide','career']
 }
 const deskLabels={guide:'Aktuelles Ziel',career:'Karriere',crew:'Mitarbeiter',hire:'Bewerbungen',market:'Marktübersicht',
-  buying:'Einkauf',production:'Produktionssteuerung',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
+  buying:'Einkauf',bank:'Hausbank',staffLetter:'Leserbrief lesen'}
 const deskSymbols={garage:'fleet',fleet:'region',safety:'safe',storage:'cargo',catalog:'overlays',production:'machines'}
 const deskMenu=document.getElementById('deskMenu')
 let deskTrigger=null

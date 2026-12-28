@@ -85,12 +85,12 @@ function meterHilde(s,g,n) {
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
 function lineSheet(s,win,linked) {
   const g=win.meterGraph=lineDiagram(s,deskLine(s,win),win.days)
-  if(win.deskTab==='flow') return flowTimeSheet(g,win)
+  if(win.dataset.kind==='flowTime') return flowTimeSheet(g,win)
   lineEvidence(s,g,win.review.rows)
   const result='<div class="meter-result"><span><strong>'+meterNumber(g.ship.output)+'</strong> '+tr('Stück / Monat')+'</span>'+
     '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button></div>'
   const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+'</span>'+
-    '<span><i></i> '+tr('Rest bis 100 %')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
+    '<span><i></i> '+tr('Kapazität')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
   const tile=n=>{
     const v=n.stock?.mean
     const fill=n.stock?.max?Math.min(100,100*(v||0)/n.stock.max):0
@@ -245,8 +245,10 @@ function placeMeterNote(win) {
 
   // On short screens reserve room for a horizontal drag through the centre.
   const box=win.getBoundingClientRect(),gap=20
+  const rear=win.previousElementSibling
+  const paired=productionDesk(rear)&&!rear.classList.contains('stowed')
   const space=innerWidth-box.right
-  const available=innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
+  const available=paired?space:innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
   const width=Math.min(315,available-gap-5)
   const beside=width>=240
   const right=space>=width+gap+5
@@ -257,7 +259,8 @@ function placeMeterNote(win) {
   win.classList.toggle('meter-above',!beside)
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
-    const top=deskTop()+5
+    const title=paired?rear.querySelector('.title').getBoundingClientRect():null
+    const top=title?Math.max(deskTop(),title.bottom-base.top)+5:deskTop()+5
 
     // A compact alarm can leave only 153 px for the note, window title and a tappable row.
     note.style.maxHeight=Math.max(46,base.height-top-(innerHeight<=420?120:183))+'px'
@@ -300,7 +303,6 @@ registerLocale(`
 direkt|direct|direct|diretto|directo|直送|直达
 Eingang leer|Input empty|Entrée vide|Ingresso vuoto|Entrada vacía|投入待ち|缺料
 Am Limit|At capacity|Au maximum|Al limite|Al límite|能力上限|满负荷
-Rest bis 100 %|Up to 100 %|Jusqu’à 100 %|Fino al 100 %|Hasta el 100 %|100 % まで|至 100 %
 Durchsatz|Throughput|Débit|Resa|Ritmo|生産量|产量
 Durchlaufzeit|Flow time|Délai total|Tempo totale|Tiempo total|所要時間|流转时间
 Fertigung → Versand|Production → dispatch|Production → expédition|Produzione → spedizione|Producción → envío|生産 → 出荷|生产 → 发货

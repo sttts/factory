@@ -681,11 +681,11 @@ def check_production_card(page):
     assert 'Läuft' in card.inner_text() and badge.is_hidden()
     overview = card.evaluate('b=>buttonHelp(b)')
     card.tap()
-    assert js("panels.lastElementChild.deskTab==='summary'")
+    assert js("panels.lastElementChild.id==='win-production'")
 
     # The permanent switch and Hilde's preview must use the same name as the temporary recommendation.
     desk = page.locator('#win-production')
-    desk.locator('[data-action="floorTab:control"]').tap()
+    assert not desk.locator('.desk-tabs').count()
     pace = desk.locator('.drum-sheet [data-action="productionMode:rope"]')
     assert pace.inner_text() == js('tr(remedyLabels.rope)') == 'Engpasstakt'
     desk.locator('[data-action="drumLesson:start"]').tap()
@@ -855,8 +855,7 @@ def play(engine):
         }""")
         actual = js('[refitResult(state).loaded,Math.round(refitResult(state).waits)]')
         assert actual == expected and actual[0] > 0 and actual[1] == 0, (actual, expected)
-        assert not page.locator('#win-production .refit-result').count()
-        page.locator('#win-production [data-action="floorTab:summary"]').click()
+        assert page.locator('#win-production .drum-sheet').is_visible()
         assert 'Seit dem Umbau' in page.locator('#win-production .refit-result').inner_text()
 
         # Desktop comparison, compact tab bar and keyboard/touch controls in every language.

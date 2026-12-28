@@ -59,7 +59,7 @@ function turnReadingPage(s,win,key) {
   const content=win.querySelector('.content')
   const page=win.readingPage
   if(key==='flow'||key==='basics') {
-    if(!productionDesk(win)) openPanel('production')
+    if(win.dataset.kind!=='production') openPanel('production')
     const panel=panels.lastElementChild
     if(!productionDesk(panel)) return
     delete panel.readingPage

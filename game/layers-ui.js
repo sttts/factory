@@ -154,7 +154,7 @@ function layerKeys(e) {
 function updateLayerMenu() {
   const b=toolButton('overlays')
   const mode=selectedLayer(),group=layerGroup(mode)
-  const hidden=!layerMenuOpen||!!state.lost||!!toolView&&!floorPlan
+  const hidden=!layerMenuOpen||!!state.lost||panels.lastElementChild?.id==='win-constraints'||!!toolView&&!floorPlan
   const visible=!hidden
 
   // Keep the active filter identifiable after a reload, even with its chooser closed.

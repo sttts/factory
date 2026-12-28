@@ -766,18 +766,20 @@ Karl and the parts cart are stuck in the door. Erna could still press six more b
 
 That’s the **Theory of Constraints** in miniature. Deliver as many complete orders on time as possible. Machine utilization helps diagnose trouble. A stack of surplus bases earns nothing.
 
-1. **Find the bottleneck.** In **Throughput**, a diamond always marks the station that limits the line. You can independently select a station to pace releases in **Controls**.
+1. **Find the bottleneck.** In **Bottleneck analysis**, a diamond always marks the station that limits the line. You can independently select a station to pace releases in **Production control**.
 2. **Feed the bottleneck.** A buffer protects the handoff it connects to. Twelve slots before packing keep the team working during a door jam. Put those slots across the wall and the presses run longer while the table still waits for Karl.
 3. **Limit releases.** In bottleneck mode every withdrawal at the pacing station releases room for more work. Goods in transit count too. A base in progress can still get a lid when the line releases no new blanks. This is Drum-Buffer-Rope.
 4. **Add capacity and check again.** A second door, more staff or a shorter forklift route can move the bottleneck. Reassign an empty rack to another station within four walkable tiles.
 
 From 1990 the **Control room** leads to **Just in time**. For 1,250 M and normally five months of development, the plant learns to reorder smaller lots based on consumption. Lead time sets the reorder point. Component production deducts assemblies already in stock. When cash is tight, this may free up enough for the next order. When suppliers fail, that last rack before the bottleneck may save the shift.
 
-### The production desk
+### Production windows
 
-Open **Production** on the business strip or **Bottlenecks** on the left. The overview compares the promised date with the predicted last load. A separate Christmas marker applies to the first pickup. A forecast needs enough observations. A blank forecast means the date is unknown.
+The Production menu starts with **Bottleneck analysis**, **Flow time analysis** and **Production control**. Each opens its own movable window. A newly opened window starts on the line under investigation. Raising an existing one keeps its own line, observation period, expanded details and scroll position. There is no overview page or tab strip.
 
-Select a cause to find the affected stages. One late delivery can starve several machines. Material flow follows stock from the ramp through staging and packing to dispatch. The controls compare making to stock with pacing releases to a selected station. The live stock level and the recent history answer different questions. Time lost on one machine can overlap another machine’s wait, so the line’s lost time need not equal their sum.
+The bottleneck shortcut on the left opens the same analysis. Live faults and intervention results lead to **Now**. The historical view shows the throughput tree and Hilde’s explanation. Flow time has just the two measured periods, 30 and 90 days. Both analyses keep the period switches compact.
+
+The production tile opens the controls or takes a specific warning directly to its live cause. Set the pacing station and release mode in Production control. Check supplies, staff assignments, delegated work and the result of a refit there. The selected line’s orders use the same timeline as the order book, including a previous batch still on the ramp.
 
 The [production desk checks](docs/production-desk.md) cover the ordinary controls, station detail, comparisons and mobile navigation.
 

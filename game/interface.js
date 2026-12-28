@@ -331,11 +331,7 @@ function createPanel(id) {
 function openPanel(id,subject) {
   if(floorPlan&&!floorPlan.visit) return
   if(id==='clock') return showGames()
-  const current=panels.lastElementChild
-  if(productionDesk(current)&&['production','constraints'].includes(id)&&!floorPlan) {
-    return turnDesk(state,current,id==='constraints'?'issues':'flow',current.scope,0)
-  }
-  if(['district','land','constraints'].includes(id)&&toolView?.key!==id) return openTool(id)
+  if(['district','land'].includes(id)&&toolView?.key!==id) return openTool(id)
   if(state.lost&&!['lost','welcome'].includes(id)) return
   if(id==='hire') readingPost.add(state)
   if(id==='paper') {
@@ -356,7 +352,7 @@ function openPanel(id,subject) {
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    if(!sameFile) win.querySelector('.content').scrollTop=0
+    if(!sameFile&&!productionDesk(win)) win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
     if(id==='guide'&&win.classList.contains('map-preview')) {
@@ -599,7 +595,7 @@ function act(win,action) {
     return handleRaise(s,win,command,arg)
   }
   if(command==='briefing') return handleBriefing(s,arg)
-  if(['meterPick','floorTab','investigate','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
+  if(['meterPick','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
     return deskCommand(s,win,command,action.slice(command.length+1))
   }
   if(command==='readingDoor') {
@@ -1486,7 +1482,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.desk-tabs button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

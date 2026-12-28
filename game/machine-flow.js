@@ -334,7 +334,7 @@ function frameMachine(s,force=false) {
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
   const review=win?.review
-  const overview=!!review||win===decisionDesk||win?.deskTab==='issues'
+  const overview=!!review||win===decisionDesk||win?.dataset.kind==='constraints'
   const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
   if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&
     flowFrame.width===camera.width&&flowFrame.height===camera.height)) return

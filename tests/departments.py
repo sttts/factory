@@ -11,7 +11,7 @@ game = (Path(__file__).resolve().parents[1] / 'dist/Factory.html').as_uri()
 destinations = {
     'crew': ['crew', 'hire', 'shift', 'pay', 'safety', 'canteen', 'management'],
     'market': ['market', 'order', 'product', 'clients', 'tender', 'buying', 'storage', 'catalog', 'volumes'],
-    'production': ['production', 'parts', 'garage', 'fleet', 'lab', 'labTree'],
+    'production': ['constraints', 'flowTime', 'production', 'parts', 'garage', 'fleet', 'lab', 'labTree'],
     'bank': ['bank', 'account', 'cash', 'exchange', 'tax', 'stats'],
     'paper': ['paper', 'archive', 'kiosk'],
     'guide': ['guide', 'career']
@@ -199,8 +199,8 @@ def check(engine):
         page.locator('#win-crew [data-action=close]').tap()
         before = js('serialize(state)')
         department_menu(page, 'production', touch=True)
-        assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination).slice(0,2)") == [
-            'production', 'staffing']
+        assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination).slice(0,4)") == [
+            'constraints', 'flowTime', 'production', 'staffing']
         menu.locator('[data-destination=staffing]').tap()
         assert page.locator('#win-staffing').is_visible() and menu.is_hidden()
         assert page.locator('#win-staffing [data-action="staffTrade:2"]').is_visible()

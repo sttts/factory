@@ -321,9 +321,9 @@ def check_overlap(page, press, photo, product):
     # Both orders stay on the production desk with independent progress and a single set of controls.
     press(cards.first.locator('[data-action="panel:production"]'))
     desk = page.locator('#win-production')
-    press(desk.locator('[data-action="floorTab:summary"]'))
-    assert desk.locator('.desk-card .race-count b').all_inner_texts() == ['0 / 24 verladen', '114 / 120 verladen']
-    assert desk.locator('.desk-card .desk-throughput').count() == 1
+    press(desk.locator('[data-fold=line-orders] > summary'))
+    assert desk.locator('[data-fold=line-orders] .race-count b').all_inner_texts() == ['0 / 24 verladen', '114 / 120 verladen']
+    assert desk.locator('.drum-graph').count() == 1
     assert desk.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     photo('production')
     press(desk.locator('.title [data-action=close]'))

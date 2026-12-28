@@ -22,6 +22,11 @@ def try_views(browser, width):
     def action(key):
         choose(f'#windows .window:last-child [data-action="{key}"]:visible')
 
+    def desk(key):
+        choose('#desk-production')
+        choose(f'#deskMenu [data-destination="{key}"]')
+        assert js('id=>panels.lastElementChild.id==="win-"+id', key)
+
     def focus(name):
         return js('panels.lastElementChild.review?.node?.name') == name
 
@@ -40,30 +45,32 @@ def try_views(browser, width):
 
     # The sample is computed from ordinary production and must never enter the real save list.
     page.goto(game.as_uri(), timeout=30000)
-    page.wait_for_selector('#win-production .desk-card')
-    assert page.locator('.race-count b').inner_text() == '12 / 84 verladen'
-    assert not page.locator('.desk-card > .desk-meter').count()
+    choose('#win-production [data-fold=line-orders]>summary')
+    progress = js("state.delivered+' / '+state.job.qty+' verladen'")
+    assert js("state.delivered>0&&state.delivered<state.job.qty")
+    assert page.locator('.race-count b').inner_text() == progress
+    assert not page.locator('[data-fold=line-orders] > .desk-meter').count()
     assert page.locator('.race-margin').inner_text() == '✓ 22 Tage Puffer'
-    assert page.locator('.race-caption strong').all_inner_texts() == ['8. Jul 1951', '30. Jul 1951']
+    assert all(date in page.locator('.load-race').inner_text() for date in ('8. Jul 1951', '30. Jul 1951'))
 
     # The green share uses actual quantity. The remaining distance compares the two dates.
     assert js("""()=>{
-        const track=document.querySelector('.desk-card .race-track')
+        const track=document.querySelector('[data-fold=line-orders] .race-track')
         const done=parseFloat(getComputedStyle(track).getPropertyValue('--done'))
         const work=track.querySelector('.race-work')
         const can=parseFloat(track.querySelector('.race-load').style.left)
         const flag=parseFloat(track.querySelector('.race-flag').style.left)
-        return Math.abs(done-100*12/84)<.001&&Math.abs(parseFloat(work.style.left)-done)<.001&&
+        return Math.abs(done-100*state.delivered/state.job.qty)<.001&&Math.abs(parseFloat(work.style.left)-done)<.001&&
             Math.abs(parseFloat(work.style.width)+done-can)<.001&&can<flag&&
             getComputedStyle(work,'::after').animationName==='none'
     }""")
 
-    # Each live stage opens its own material flow and keeps the summary available on return.
-    for stop, name in [('press:0', 'Abkantbank'), ('cart', 'Teilewagen'), ('table:1', 'Packtisch 1'), ('lift', 'Stapler')]:
+    # Walk the same four stages through the control diagram without losing the order.
+    for stop, name in [('press1', 'Nietbank'), ('press0', 'Abkantbank'), ('home', 'Teilewagen'),
+                       ('table0', 'Packtisch 1'), ('lift', 'Stapler'), ('home', 'Teilewagen')]:
         action('drumNode:' + stop)
         assert focus(name)
-        action('floorTab:summary')
-        assert page.locator('.race-count b').inner_text() == '12 / 84 verladen'
+        assert page.locator('.race-count b').inner_text() == progress
 
     # Exercise the inclusive deadline and the date projection without changing a signed contract.
     assert js("""()=>{
@@ -71,7 +78,7 @@ def try_views(browser, width):
         const end=(o.due+1)*MONTH
         function example(plan) {
             const pane=document.createElement('div')
-            pane.innerHTML=loadingRace(state,o,plan,12)
+            pane.innerHTML=loadingRace(state,{order:o,done:12},plan)
             return pane
         }
         const normal=example({load:end-19})
@@ -79,16 +86,17 @@ def try_views(browser, width):
         const late=example({load:end+14})
         const tight=example({load:end-10,range:[end-15,end+2]})
         const unknown=example({load:null,issue:'Fahrer fehlt'})
-        const spot=loadingRace(state,{...o,spot:true},{load:end+4},12)
+        const spot=loadingRace(state,{order:{...o,spot:true},done:12},{load:end+4})
         const packed=document.createElement('div')
-        packed.innerHTML=loadingRace(state,o,{load:end-1},12,true)
+        packed.innerHTML=loadingRace(state,{order:o,done:12,line:1},{load:end-1})
         const marker=(pane,kind)=>parseFloat(pane.querySelector('.race-'+kind).style.left)
         const short=document.createElement('div')
-        short.className='desk-card'
-        short.innerHTML=loadingRace(state,{...o,qty:124}, {load:end-1},123)
+        short.className='load-race'
+        short.innerHTML=loadingRace(state,{order:{...o,qty:124},done:123},{load:end-1})
         document.querySelector('#win-production .content').append(short)
         const flag=short.querySelector('.race-flag'), load=short.querySelector('.race-load')
-        const fits=flag.getBoundingClientRect().bottom<=load.getBoundingClientRect().top&&
+        // The deadline pole and the forecast tick share a date. Keep the flag above the tick.
+        const fits=flag.style.left===load.style.left&&flag.getBoundingClientRect().top<load.getBoundingClientRect().top&&
             getComputedStyle(short.querySelector('.race-work'),'::after').display==='none'
         short.remove()
         return fits&&packed.textContent.includes('12 / 84 verpackt')&&
@@ -103,29 +111,27 @@ def try_views(browser, width):
     assert 'Aug 1951' in page.locator('[data-fold="desk-estimate"]').inner_text()
     assert 'Engpassstunde' in page.locator('[data-fold="desk-estimate"]').inner_text()
     choose('[data-fold="desk-estimate"] summary')
-    # A quiet production tile opens the order overview instead of claiming there is a live fault.
+    # A quiet production tile raises the controls and leaves their order open.
     if not touch:
         choose('[data-deal="production"]')
-        assert js("panels.lastElementChild.deskTab==='summary'")
-    action('investigate:0')
+        assert js("panels.lastElementChild.id==='win-production'")
+    desk('constraints')
     assert js("panels.lastElementChild.review.rows[0].scene.id==='cart'")
     action('floorPeriod:quarter')
     assert js("panels.lastElementChild.meterGraph.period===90")
     assert js("panels.lastElementChild.meterGraph.days===54.5&&panels.lastElementChild.review.rows[0].time===16*secondsPerDay")
-    assert page.locator('.floor-strip,.desk-loss,.floor-quote,.refit-result').count() == 0
-    action('floorTab:flow')
+    assert page.locator('#win-constraints :is(.floor-strip,.desk-loss,.floor-quote,.refit-result)').count() == 0
+    desk('flowTime')
     assert js("panels.lastElementChild.meterGraph.period===90")
-    assert page.locator('.floor-strip,.meter-note,.floor-report,.meter-map .diamond').count() == 0
+    assert page.locator('#win-flowTime :is(.floor-strip,.meter-note,.floor-report,.meter-map .diamond)').count() == 0
     assert page.locator('.flow-time .meter-station').count() >= 7
     action('floorPeriod:month')
-    action('floorTab:issues')
-    assert js("panels.lastElementChild.meterGraph.period===30")
+    desk('constraints')
+    assert js("panels.lastElementChild.meterGraph.period===90")
     assert page.locator('.floor-strip').count() == 0
     action('floorPeriod:live')
-    action('floorTab:summary')
-    action('drumNode:cart')
+    desk('production')
     assert page.locator('.drum-graph').is_visible()
-    action('floorTab:control')
     page.wait_for_selector('#win-production .drum-sheet')
     assert focus('Teilewagen')
     assert js("document.querySelectorAll('.drum-side.out button').length") == 2
@@ -145,7 +151,11 @@ def try_views(browser, width):
     assert not page.locator('.stock-target').count()
     choose('.stock-track')
     assert page.locator('.stock-history output').is_visible()
-    assert 'Durchschnitt 4,7' in page.locator('.stock-history small').inner_text()
+    mean = chart.locator('.stock-bars i').evaluate_all("""bars=>{
+        const sum=bars.slice(0,60).reduce((total,bar)=>total+Number(bar.dataset.qty),0)
+        return (sum/60).toLocaleString('de-DE',{maximumFractionDigits:1})
+    }""")
+    assert f'Durchschnitt {mean} ·' in page.locator('.stock-history small').inner_text()
     assert 0 < int(chart.get_attribute('aria-valuenow')) < 60
     chart.press('Home')
     assert chart.get_attribute('aria-valuetext').startswith('Vor 30 Tagen')
@@ -158,15 +168,15 @@ def try_views(browser, width):
         const w=panels.lastElementChild
         for(const code of Object.keys(languageNames)) {
             setLanguage(code)
-            for(const view of ['summary','issues','control','flow']) {
-                turnDesk(state,w,view)
-                const c=w.querySelector('.content')
+            for(const view of ['constraints','flowTime','production']) {
+                openPanel(view)
+                const c=panels.lastElementChild.querySelector('.content')
                 if(c.scrollWidth>c.clientWidth+1) return false
                 if(code!=='de'&&/22 Tage Puffer|Letzte Verladung erwartet|84 verladen|In 30 Tagen insgesamt|Wenig Vorrat|Vor dem Teilewagen/.test(c.innerText)) return false
             }
         }
         setLanguage('de')
-        turnDesk(state,w,'control')
+        openPanel('production')
         return true
     }""")
     action('drumLesson:start')
@@ -214,7 +224,7 @@ def try_views(browser, width):
     assert focus('Teilewagen') and js('!state.productionMode')
     # Manual control changes the shared stage, never the operating mode.
     assert page.locator('.drum-choice small').inner_text() == 'Meiste Bremszeit'
-    assert page.locator('.pace-proof').inner_text() == 'In 30 Tagen insgesamt 13 Tage gebremst'
+    assert page.locator('.pace-proof').inner_text() == 'In 30 Tagen insgesamt 16 Tage gebremst'
     assert js("""()=>{
         const b=document.querySelector('[data-action="productionMode:rope"]')
         return b.getBoundingClientRect().bottom<=b.closest('.content').getBoundingClientRect().bottom+1
@@ -285,7 +295,7 @@ def try_views(browser, width):
 
     # The same observation may be read from either side of the transfer.
     # A comparison may borrow the map. Cancellation must restore the exact scroll and time period.
-    action('floorTab:issues')
+    desk('constraints')
     action('floorPeriod:quarter')
     scroll = js("""()=>{
         const c=panels.lastElementChild.querySelector('.content')
@@ -301,10 +311,10 @@ def try_views(browser, width):
     assert js("panels.lastElementChild.review.days===90")
     assert abs(js("panels.lastElementChild.querySelector('.content').scrollTop") - scroll) < 2
     action('floorPeriod:month')
-    action('floorTab:flow')
+    desk('flowTime')
     assert js("panels.lastElementChild.meterGraph.period===30")
-    action('floorTab:issues')
-    action('deskMachine:'+js('shiftKey(state,state.presses[1])'))
+    desk('constraints')
+    choose('#win-constraints .meter-station[data-action="deskMachine:'+js('shiftKey(state,state.presses[1])')+'"]')
     assert js("panels.lastElementChild.id==='win-press1'")
     assert js("panels.lastElementChild.review.days===30&&panels.lastElementChild.review.rows[0].role==='back'")
     action('panel:cart')

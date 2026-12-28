@@ -1,17 +1,18 @@
 'use strict'
 
 // One view per window. Freeze the evidence while someone reads, even if the hall keeps working.
-function floorPeriod(active) {
+function floorPeriod(active,live=true) {
   const tab=(label,mode)=>boardSwitch('floorPeriod:'+mode,label,mode===(!active?'live':active.days===90?'quarter':'month'))
-  return '<nav class="floor-period">'+tab('Jetzt','live')+tab('Letzte 30 Tage','month')+tab('90 Tage','quarter')+'</nav>'
+  return '<nav class="floor-period'+(live?'':' flow-period')+'">'+(live?tab('Jetzt','live'):'')+
+    tab('30 Tage','month')+tab('90 Tage','quarter')+'</nav>'
 }
 
 function changeFloorPeriod(s,win,mode) {
   const content=win.querySelector('.content')
   let scroll=0
   if(productionDesk(win)&&mode!=='next') {
-    if(mode==='drum') return turnDesk(s,win,'control',win.scope>0?win.scope:0)
-    return turnDesk(s,win,win.deskTab,win.scope,mode==='quarter'?90:mode==='month'?MONTH:0)
+    if(mode==='drum') return turnDesk(s,win,win.scope>0?win.scope:0)
+    return turnDesk(s,win,win.scope,mode==='quarter'?90:mode==='month'?MONTH:0)
   }
   if(mode==='month'||mode==='quarter') {
     const target=inspectedMachine(s,win)
@@ -169,7 +170,7 @@ function reviewPanel(s,win) {
   const calendar='<div class="floor-strip" role="img" title="'+tip+'" aria-label="'+tip+'">'+stamp+'</div>'
   const caption='<div class="floor-dates"><span>'+tr(days.length===90?'Vor 90 Tagen':'Vor 30 Tagen')+'</span><strong>'+products[scene.product].name+'</strong><span>Heute</span></div>'
   const [label,action]=reviewAction(s,scene)
-  const same=action==='panel:'+win.dataset.kind&&(!productionDesk(win)||win.deskTab==='issues')
+  const same=action==='panel:'+win.dataset.kind
   const more=rows.length>1?button('Nächster Engpass','floorPeriod:next'):''
   const actions=same&&!more?'':group(same?'':button(label,action),more)
   const header='<div class="review-title"><small>'+title+'</small><b>'+(focus&&role!=='cause'?'Gebremst durch '+where:where)+'</b></div>'

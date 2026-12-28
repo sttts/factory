@@ -66,7 +66,7 @@ function toolModal(button) {
 
   // Keep the live map pausable without reopening the other business windows.
   const fleet=!!button&&toolView?.key==='fleet'
-  const watch=fleet||button?.dataset.tool==='constraints'
+  const watch=fleet
   clearFleetCue()
   document.body.classList.toggle('fleet-map',fleet)
   document.querySelector('header').inert=!!button&&!watch
@@ -154,9 +154,12 @@ function openTool(key) {
     return
   }
   if(state.lost||floorPlan||decisionDesk.open||key==='plan'&&state.remodel) return
-  if(key==='constraints'&&toolView?.key===key) {
-    leaveTool()
-    return updateUI(true)
+  if(key==='constraints') {
+    const current=panels.lastElementChild
+    if(current?.id==='win-constraints') return act(current,'close')
+    const fault=productionDiagnosis(state).ranked.find(r=>r.level==='fault')
+    if(fault||state.problemFollowup) return showProblem(null,fault?[...fault.lines][0]:state.problemFollowup.line||0)
+    return openPanel(key)
   }
   closeDealMenu()
   clearPlanTool()
@@ -254,7 +257,7 @@ function updateTools() {
   turn.hidden=!canRotate()
   if(isWallPanel(target?.type||building)) turn.dataset.edge=worksite().rot||0
   else delete turn.dataset.edge
-  const key=floorPlan?'plan':toolView?.button.dataset.tool
+  const key=floorPlan?'plan':panels.lastElementChild?.id==='win-constraints'?'constraints':toolView?.button.dataset.tool
   const current=toolButton(key)
   const bid=$('#auctionShortcut')
   updateLayerMenu()
@@ -268,7 +271,7 @@ function updateTools() {
   for(const b of document.querySelectorAll('#tools [data-tool]')) {
     if(b.dataset.tool==='overlays') continue
     b.classList.toggle('active',b===current)
-    const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===toolView?.button&&!building)
+    const expanded=String(b.dataset.tool==='plan'?!!floorPlan:b===current&&!building)
     if(b.getAttribute('aria-expanded')!==expanded) b.setAttribute('aria-expanded',expanded)
   }
 }
@@ -370,7 +373,7 @@ function regionClick(id) {
     $('#win-district .lot.chosen')?.scrollIntoView({block:'nearest'})
     return true
   }
-  if(toolView?.key==='constraints') return !/^(press[01]|table[01]|cart|order|storage|obj:\d+|worker:\d+)$/.test(id)
+  if(panels.lastElementChild?.id==='win-constraints') return !/^(press[01]|table[01]|cart|order|storage|obj:\d+|worker:\d+)$/.test(id)
 
   // The regional register also links to the town hall and its two public sites.
   if(toolView?.key==='region'&&id==='mayor') return false

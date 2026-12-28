@@ -5,7 +5,7 @@ function openPackingControl(s) {
   openPanel('production')
   const board=panels.lastElementChild
   if(!productionDesk(board)) return
-  turnDesk(s,board,'control',0)
+  turnDesk(s,board,0)
   const next=packingOpportunity(s)?.option[1]
   const target=next?board.querySelector('[data-action="reserveSize:'+next+'"]'):
     board.querySelector('[data-action^="reserveSize:"][aria-pressed=true]')

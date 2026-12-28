@@ -7,6 +7,13 @@ dist = Path(__file__).resolve().parents[1] / 'dist'
 
 
 def check_meter(page, click):
+    def destination(key):
+        click('#desk-production')
+        click(f'#deskMenu [data-destination="{key}"]')
+        panel = page.locator('#win-' + key)
+        assert panel.is_visible() and not panel.locator('.desk-tabs').count()
+        return panel
+
     js = page.evaluate
     prepare_shared_lines(page)
     js("""()=>{
@@ -21,11 +28,12 @@ def check_meter(page, click):
         s.presses[0].auto=false
         for(let i=0;i<60;i++) tick(s,.1)
         updateUI(true)
-        openPanel('production')
+        openPanel('constraints')
     }""")
-    win = page.locator('#win-production')
-    assert js("document.querySelector('#win-production').days===90")
+    win = page.locator('#win-constraints')
+    assert js("document.querySelector('#win-constraints').days===90")
     assert win.locator('.meter-map .meter-station').count() >= 10
+    assert win.locator('.meter-key span').nth(1).inner_text().strip() == 'Kapazität'
     win.locator('.meter-note:is(.beside,.above)').wait_for()
     assert win.locator('.bottleneck.line-pace strong').inner_text() == 'Bodenpresse'
     assert win.locator('.line-pace').count() == win.locator('.bottleneck').count() == 1
@@ -49,16 +57,21 @@ def check_meter(page, click):
         }""")
 
     def jump():
-        click('#win-production .meter-result button')
+        click('#win-constraints .meter-result button')
         page.wait_for_function("""()=>{
-          const w=document.querySelector('#win-production')
+          const w=document.querySelector('#win-constraints')
           const box=w.querySelector('.line-pace.watched')?.getBoundingClientRect()
-          return box&&w.querySelector('.content').scrollTop>0&&box.top>=w.querySelector('.meter-head').getBoundingClientRect().bottom&&
-            box.bottom<=w.getBoundingClientRect().bottom
+          if(!box) return false
+          const c=w.querySelector('.content'),head=w.querySelector('.meter-head')
+          const top=c.getBoundingClientRect().top+(getComputedStyle(head).position==='sticky'?head.offsetHeight:0)
+          const bottom=c.getBoundingClientRect().top+c.clientHeight
+          const target=c.scrollTop+(box.top+box.bottom-top-bottom)/2
+          const expected=Math.max(0,Math.min(target,c.scrollHeight-c.clientHeight))
+          return Math.abs(c.scrollTop-expected)<1.5&&box.top>=head.getBoundingClientRect().bottom&&box.bottom<=bottom+1
         }""")
 
     assert anchored()
-    click('#win-production .meter-note [data-action="meterPick:hide"]')
+    click('#win-constraints .meter-note [data-action="meterPick:hide"]')
     assert win.locator('.meter-note').is_hidden()
     jump()
 
@@ -70,7 +83,7 @@ def check_meter(page, click):
       refreshPanel(w)
     }""")
     page.wait_for_function("""()=>{
-      const w=document.querySelector('#win-production')
+      const w=document.querySelector('#win-constraints')
       const selected=w.querySelector('.meter-station.watched')?.getBoundingClientRect()
       const box=w.querySelector('.content').getBoundingClientRect()
       return selected&&selected.top>=box.top&&selected.bottom<=box.bottom
@@ -78,13 +91,14 @@ def check_meter(page, click):
     jump()
     assert anchored()
     assert win.locator('.meter-note .meter-loss').count() >= 1
-    click('#win-production .meter-station.line-pace')
+    win.evaluate("w=>w.testTop=w.querySelector('.content').scrollTop")
+    click('#win-constraints .meter-station.line-pace')
     assert js("panels.lastElementChild.id==='win-press0'")
     click('#windows .window:last-child .title [data-action=close]')
     assert win.locator('.desk-lines').input_value() == '0'
-    assert win.evaluate("w=>w.days===90&&w.querySelector('.content').scrollTop>0")
+    assert win.evaluate("w=>w.days===90&&Math.abs(w.querySelector('.content').scrollTop-w.testTop)<1.5")
     # The book stays in Hilde's existing lesson, outside the measurements.
-    click('#win-production [data-action="floorTab:control"]')
+    win = destination('production')
     assert win.locator('[data-fold=flow-settings]').count() == 1
     click('#win-production [data-action="drumLesson:start"]')
     for _ in range(3):
@@ -100,22 +114,30 @@ def check_meter(page, click):
     popup.value.close()
     page.context.unroute('https://link.amazon/**')
     click('#win-production [data-action="drumLesson:done"]')
-    click('#win-production [data-action="floorTab:issues"]')
-    click('#win-production [data-action="floorPeriod:month"]')
-    assert js("document.querySelector('#win-production').days===30")
+    win = destination('constraints')
+    assert page.locator('#win-production .title span').first.evaluate('''title=>{
+        const r=title.getBoundingClientRect()
+        return document.elementFromPoint(r.left+8,r.top+r.height/2)?.closest('.window')?.id==='win-production'
+    }''')
+    assert win.locator('.floor-period button').evaluate_all('bs=>bs.every(b=>b.offsetHeight<=30&&b.scrollWidth<=b.clientWidth)')
+    click('#win-constraints [data-action="floorPeriod:month"]')
+    assert js("document.querySelector('#win-constraints').days===30")
     win.locator('.desk-lines').select_option('1')
     assert not win.locator('.meter-detail').count()
-    click('#win-production [data-action="floorTab:flow"]')
+    win = destination('flowTime')
+    assert win.evaluate('w=>w.days===90')
+    click('#win-flowTime [data-action="floorPeriod:month"]')
     assert win.locator('.desk-lines').input_value() == '1'
     assert win.locator('.meter-map .meter-station').count() >= 7
 
     # Flow time ends at the tree. Each tile opens its own times and shares the longest scale.
-    assert win.locator('.desk-interval button').count() == 2
+    assert win.locator('.desk-interval button').all_inner_texts() == ['30 Tage', '90 Tage']
+    assert win.locator('.floor-period button').evaluate_all('bs=>bs.every(b=>b.offsetHeight<=30&&b.scrollWidth<=b.clientWidth)')
     assert win.locator('.meter-note,.diamond,.meter-stock,.floor-strip,.bottleneck').count() == 0
     assert win.evaluate("w=>w.days===30 && !w.querySelector('.flow-time').nextElementSibling")
-    click('#win-production .flow-time .meter-station')
+    click('#win-flowTime .flow-time .meter-station')
     assert win.locator('.stay-details').count() == 1
-    click('#win-production [data-action="floorPeriod:quarter"]')
+    click('#win-flowTime [data-action="floorPeriod:quarter"]')
     assert win.evaluate('''w=>{
         const nodes=w.meterGraph.nodes
         const max=Math.max(...nodes.map(n=>n.flow?.time||0))
@@ -133,7 +155,9 @@ def check_meter(page, click):
         js("l=>{setLanguage(l);updateUI(true)}", language)
         assert win.locator('.content').evaluate("c=>c.scrollWidth<=c.clientWidth+1")
         assert win.locator('.desk-lines').input_value() == '1'
-    click('#win-production [data-action="floorTab:issues"]')
+    win.locator('.desk-lines').select_option('0')
+    win = destination('constraints')
+    assert win.evaluate('w=>w.days===30')
     assert win.locator('.meter-note').count() == 1
     assert win.locator('.desk-lines').input_value() == '1'
 
@@ -150,7 +174,7 @@ def check_meter(page, click):
         for(let i=0;i<200;i++) tick(s,.1,false)
         state=deserialize(serialize(s))
         updateUI(true)
-        openPanel('production')
+        openPanel('constraints')
     }''')
     assert win.evaluate('w=>w.meterGraph.days===20&&w.meterGraph.pace.loss.time===20*secondsPerDay')
     assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
@@ -166,7 +190,7 @@ def check_meter(page, click):
         for(let i=0;i<60*7;i++) tick(s,step/secondsPerDay)
         state=deserialize(serialize(s))
         updateUI(true)
-        openPanel('production')
+        openPanel('constraints')
     }''')
     assert win.evaluate('w=>w.meterGraph.nodes.filter(n=>n.hot).length>1')
     assert win.locator('.meter-station.bottleneck').count() == 1
@@ -174,14 +198,13 @@ def check_meter(page, click):
     assert not win.locator('.meter-station:not(.line-pace) .local').count()
     assert anchored()
 
-    # The alarm and Hilde must leave the tabs accessible even after jumping to the constraint.
+    # The alarm and Hilde must leave the menu accessible even after jumping to the constraint.
     if page.viewport_size['width'] < 500:
         size = page.viewport_size
         page.set_viewport_size({'width': 568, 'height': 320})
-        click('#win-production .meter-result button')
+        click('#win-constraints .meter-result button')
         assert anchored()
-        click('#win-production [data-action="floorTab:control"]')
-        assert win.locator('[data-fold=flow-settings]').count() == 1
+        assert destination('production').locator('[data-fold=flow-settings]').count() == 1
         page.set_viewport_size(size)
 
     # A specific press lost time even though the cart sets the pace for the line.
@@ -218,11 +241,11 @@ def check_meter(page, click):
         s.presses[0].auto=false
         for(let i=0;i<75;i++) tick(s,.1)
         updateUI(true)
-        openPanel('production')
+        openPanel('constraints')
     }''')
     assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
     assert win.evaluate('w=>w.meterGraph.pace.loss.scene.product===2')
-    click('#win-production .meter-note button:last-child')
+    click('#win-constraints .meter-note button:last-child')
     assert js("panels.lastElementChild.id==='win-press0'")
 
 
@@ -522,13 +545,11 @@ def check(engine, width, touch):
         assert not page.locator('#win-order ' + roster).count()
         waiting = 'Wartet auf ' + js('state.workers[0].name')
         assert waiting in cards.last.locator('.order-routing').inner_text()
-        click('[data-deal=production]')
-        click('#win-production [data-action="floorTab:summary"]')
-        click('#win-production [data-action="drumNode:cart"]')
+        click('#desk-production')
+        click('[data-destination=production]')
         assert page.locator('#win-production .drum-graph').is_visible()
 
-        # The live pack buffer now belongs to Control. Its update must preserve the open line selector.
-        click('#win-production [data-action="floorTab:control"]')
+        # Updating the live pack buffer must preserve the open line selector.
         lines = page.locator('#win-production .desk-lines')
         refresh = lines.evaluate("""select => {
           const win = select.closest('.window')
@@ -557,25 +578,23 @@ def check(engine, width, touch):
         assert lines.input_value() == '1'
         assert lines.locator('option[value="-1"]').count() == 0
 
-        click('#win-production [data-action="floorTab:summary"]')
-        lines.select_option('-1')
-        cards = page.locator('#win-production .desk-card')
-        assert cards.count() == 2 and cards.locator(roster).count() == 2
-        assert cards.locator('.desk-staff .lane-tag').all_inner_texts() == ['H', '1']
-        assert waiting in cards.last.inner_text()
-        click('#win-production .desk-card [data-action="panel:staffing"]')
+        # The two line-specific staffing links are available on their respective lines.
+        cards = page.locator('#win-production')
+        assert waiting in cards.locator('.desk-staff').inner_text()
+        lines.select_option('0')
+        assert cards.locator(roster).count() == 1
+        click('#win-production .desk-staff [data-action="panel:staffing"]')
         click('#win-staffing .title [data-action=close]')
-        lines = page.locator('#win-production .desk-lines')
-        assert lines.input_value() == '-1'
+        assert lines.input_value() == '0'
         lines.select_option('1')
-        assert cards.count() == 1 and waiting in cards.first.inner_text()
+        assert cards.locator(roster).count() == 1 and waiting in cards.locator('.desk-staff').inner_text()
         assert cards.locator('.desk-staff button').evaluate("""button => {
           const label = document.createRange()
           label.selectNodeContents(button)
           return label.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth
         }""")
         photo('production')
-        click('#win-production .desk-card [data-action="staffFor:Fertigung"]')
+        click('#win-production .desk-staff [data-action="staffFor:Fertigung"]')
         assert page.locator('#win-staffing [data-action="staffTrade:0"]').get_attribute('aria-pressed') == 'true'
         assert lines.input_value() == '1'
         assert js('state.orderQueue[0].routeLine===0 && state.workers.every(w=>!w.assignment)')

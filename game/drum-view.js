@@ -24,15 +24,11 @@ function drumNetwork(s,graph) {
 }
 
 // A diagram always shows today's connections. The report of the last month is kept separate.
-function drumView(s,prior,network=false,scope=0) {
-  const l=scope>0?s.lines.find(l=>l.id===scope):null
-  const machine=l&&lineMachine(s,l.id)
-  const graph=drumNetwork(s,machineFlow(s,machine||s.cart,network&&scope===-1))
+function drumView(s,prior) {
+  const graph=drumNetwork(s,machineFlow(s,s.cart))
   const id={feed:s.finishRun?'obj:'+s.objects.indexOf(activeFinisher(s)):'press0',cart:'cart',pack:'table0',lift:'lift'}[paceSetter(s)]
-  const drum=graph.nodes.get(machine?'obj:'+s.objects.indexOf(machine):id)||graph.nodes.values().next().value
-  const shared=[...graph.nodes.values()].find(n=>n.to.length>1&&n.to.some(child=>child.machine?.lineId))
-  const node=network&&scope===-1&&shared||drum
-  return {flow:true,stage:paceSetter(s),drum,graph,node,rows:[],index:0,prior,network,scope,all:false,
+  const drum=graph.nodes.get(id)||graph.nodes.values().next().value
+  return {flow:true,stage:paceSetter(s),drum,graph,node:drum,rows:[],index:0,prior,all:false,
     revision:s.revision,job:s.job,product:s.product,contracts:s.lines.map(l=>l.id+'-'+l.product+'-'+!!l.remaining).join()}
 }
 
@@ -121,13 +117,6 @@ function drumPoint(s,n) {
 }
 
 function drumFocus(s,win,id) {
-  // Summary tiles identify physical stations, while the graph resolves its own node IDs on entry.
-  if(win?.deskTab==='summary') {
-    const machine=reviewEquipment(s,id)
-    const scope=machine?.lineId||0
-    win.flowFocus={scope,id,machine,all:false}
-    return turnDesk(s,win,'flow',scope,0)
-  }
   const v=win?.review
   if(!v?.graph) return
   if(id==='all') v.all=!v.all
@@ -153,7 +142,7 @@ function drumFocus(s,win,id) {
 
 // The choice applies to a whole packing stage, regardless of which table was clicked.
 function drumGroup(v) {
-  if(v.network||v.node!==v.drum||v.stage!=='pack') return [v.node]
+  if(v.node!==v.drum||v.stage!=='pack') return [v.node]
   return drumCandidates(v).filter(n=>drumStage(n)==='pack')
 }
 
@@ -250,7 +239,7 @@ function drumClass(s,v,diagram,history,signal) {
     goalBookLink('Amazon.de ↗<span>Englische Ausgabe</span>','book-commission')+'</div>'+
     '<small id="book-commission">Beim Kauf über diesen Link ist eine Provision möglich.</small>'
   const shortcut=readingShortcut(s,measured?.stage)
-  const practical=shortcut||button('Engpässe','floorTab:issues')
+  const practical=shortcut||link('Engpassanalyse','constraints')
   const step=i===4?practical:diagram+chosen+(i===2?history:i===3?alternative+drumRope()+signal:'')
   const prev=i>1?button('Zurück','drumLesson:prev'):''
   const next=i<4?button(['','Der Puffer','Das Seil','Hildes Buchtipp'][i],'drumLesson:next'):
@@ -263,7 +252,7 @@ function drumSheet(s,win) {
   let v=win.review
   if(v.revision!==s.revision||v.product!==s.product||v.job!==s.job||v.stage!==paceSetter(s)||v.contracts!==s.lines.map(l=>l.id+'-'+l.product+'-'+!!l.remaining).join()) {
     const old=v
-    win.review=v=drumView(s,old.prior,old.network,old.scope)
+    win.review=v=drumView(s,old.prior)
     v.all=old.all
     const same=v.job===old.job&&v.product===old.product
     v.picking=old.picking&&same
@@ -272,11 +261,11 @@ function drumSheet(s,win) {
       if(pin&&!pin.machine?.removed&&drumStage(pin)===v.stage) v.node=v.drum=pin
     }
     v.lesson=old.lesson
-    if(old.network||old.node!==old.drum) v.node=v.graph.nodes.get(old.node.id)||v.drum
+    if(old.node!==old.drum) v.node=v.graph.nodes.get(old.node.id)||v.drum
   }
   if(v.picking) return pickPaceSheet(s,v)
   const {node,drum,all}=v
-  const home=!v.network&&node===drum
+  const home=node===drum
   const stage=paceSetter(s)
   const mode=s.productionMode||'push'
   const paced=mode!=='push'
@@ -297,7 +286,7 @@ function drumSheet(s,win) {
     const history=v.lesson===2?stockHistory(s,stage,null,paced?reserveOptions(s).goal:undefined):''
     return drumClass(s,v,diagram,history,signal)
   }
-  const back=home||v.network?'':button('Zum Taktgeber','drumNode:home')
+  const back=home?'':button('Zum Taktgeber','drumNode:home')
   const toggle='<button data-action="drumNode:all" data-intent="filter" aria-pressed="'+all+'">Alle Wege</button>'
   const reading=s.hilde?.reading?.length
   const ask=home?'<button class="ask-drum" data-action="'+(reading?'drumRead:open':'drumLesson:start')+'">'+
@@ -313,7 +302,7 @@ function drumSheet(s,win) {
     '<div class="rope-note">'+tr(releaseHint(mode))+'</div>'+stockHistory(s,stage)
   return '<section class="floor-report drum-sheet">'+head+controls+diagram+
     (route!=null&&drivers.length!==1?driverRows(s,route,null,drivers):'')+release+'</section>'+
-    group(toggle,back)+(v.network?'':drumRemark(s,v))
+    group(toggle,back)+drumRemark(s,v)
 }
 
 function paintDrumSheet(s,win,content) {
@@ -355,7 +344,7 @@ function drumFloor(s,v) {
     const [x,y]=drumPoint(s,n)
     const main=v.picking?drumStage(n)===v.stage:centers.includes(n)
     const role=main?'here':v.picking?'out':v.node.from.includes(n)?'in':v.node.to.includes(n)?'out':'faint'
-    const color=!v.network&&(v.picking?main:main&&v.node===v.drum)?drumTints.beat:drumTints[role]
+    const color=(v.picking?main:main&&v.node===v.drum)?drumTints.beat:drumTints[role]
     const size=n.machine?.w||1.35
     if(role!=='faint') {
       tile(x-size/2,y-size/2,.035,size,size,color+'90',ink,5/camera.scale)
@@ -488,7 +477,7 @@ function drawDrumMarks(heat) {
     const {px,py}=stamp
     placed.push([px,py,half])
     const a=(px-camera.x)/scale,b=(py-camera.y)/scale
-    const symbol=v.picking?(main?'beat':'◆'):!v.network&&main&&v.node===v.drum?'beat':main?'◆':role==='in'?'↘':'↗'
+    const symbol=v.picking?(main?'beat':'◆'):main&&v.node===v.drum?'beat':main?'◆':role==='in'?'↘':'↗'
     if(px!==x||Math.abs(py-y)>105) line([a,b,u,w],color,1.25/scale)
     local(a,b,()=>{
       ctx.scale(k/scale,k/scale)

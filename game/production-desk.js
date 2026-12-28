@@ -1,9 +1,8 @@
 'use strict'
 
-// Existing menu, alert and bookmark routes open the same desk. The outer window still owns
-// its camera and back stack. Its period, scope and tabs never change the selected product.
+// Each desk owns its line, period and selection, including when another desk is raised.
 function productionDesk(win) {
-  return ['constraints','production'].includes(win?.dataset.kind)
+  return ['constraints','flowTime','production'].includes(win?.dataset.kind)
 }
 function deskDays(seconds) {
   return tr((seconds/secondsPerDay).toLocaleString('de-DE')+' Tage')
@@ -18,7 +17,6 @@ function bufferLocation(stage) {
   return tr(({feed:'Vor der Fertigung',cart:'Vor dem Teilewagen',pack:'Vor dem Verpacken',lift:'Vor dem Stapler'})[stage]||'Vor dem Verpacken')
 }
 
-const boardLabels={summary:'Überblick',issues:'Durchsatz',flow:'Durchlaufzeit',control:'Steuerung'}
 function lineLabel(id) {
   return id<0?tr('Alle Linien'):id?tr('Linie')+' '+id:tr('Hauptlinie')
 }
@@ -29,68 +27,49 @@ function boardSwitch(action,label,active) {
   return '<button data-intent="filter" data-action="'+action+'" aria-pressed="'+active+'">'+tr(label)+'</button>'
 }
 function boardScope(s,win) {
-  const values=win.deskTab==='summary'?[-1,0]:[0]
-  values.push(...s.lines.map(l=>l.id))
+  const values=[0,...s.lines.map(l=>l.id)]
   const options=values.map(id=>{
     const product=id===0?s.product:s.lines.find(l=>l.id===id)?.product
     return '<option value="'+id+'"'+(id===win.scope?' selected':'')+'>'+lineLabel(id)+
       (product!=null?' · '+tr(products[product].name):'')+'</option>'
   })
   const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
-    '<b>'+(win.deskTab==='summary'?sampleImage(s.product,false):'')+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
+    '<b>'+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
   return '<div class="desk-scope">'+button('Stammwerk','panel:groupDesk')+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+select+'</div>'
 }
 
-function setDeskPage(s,win,tab,scope=win.scope,period) {
-  if(!Object.hasOwn(boardLabels,tab)) return
-  const content=win.querySelector('.content')
+function setDeskPage(s,win,scope,days=win.days??90) {
+  const id=win.dataset.kind
   const old=win.review
-  if(win.deskTab) {
-    if(old?.rows?.length) win.lossFocus=old.rows[old.index]?.key
-    win.offsets??={}
-    win.offsets[win.deskTab]=content.scrollTop
-    if(old?.network) win.flowFocus={id:old.node.id,all:old.all,scope:win.scope}
-  }
-  if(scope>0&&!s.lines.some(l=>l.id===scope)) scope=-1
-  if(!s.lines.length) scope=0
-  if(tab!=='summary'&&!(scope>=0)) scope=0
-  if(win.scope!==scope||win.days!==period||win.deskTab!==tab) {
-    delete win.meterPick
-    delete win.meterHidden
-    delete win.flowDetail
-  }
-  win.scope=scope??-1
-  win.deskTab=tab
-  if(tab==='issues'||tab==='flow') win.days=period??win.days??90
+  if(old?.rows?.length) win.lossFocus=old.rows[old.index]?.key
+  win.scope=scope>0&&s.lines.some(l=>l.id===scope)?scope:0
+  delete win.meterPick
+  delete win.meterHidden
+  delete win.flowDetail
   delete win.review
   delete win.readingPage
-  if(tab==='issues') {
-    if(win.days) {
-      const rows=floorReview(s,null,false,win.days,win.scope,{background:true})
+  if(id==='production') {
+    if(!win.scope) win.review=drumView(s,0)
+  } else {
+    win.days=days
+    win.classList.toggle('desk-history',!!days)
+    if(id==='constraints'&&days) {
+      const rows=floorReview(s,null,false,days,win.scope,{background:true})
       const index=Math.max(0,rows.findIndex(r=>r.key===win.lossFocus))
-      win.review={rows,index,days:win.days,prior:0,stamp:problemSecond(s.time)}
-    }
-  } else if(tab==='flow'&&!win.days||tab==='control'&&!win.scope) {
-    const network=tab==='flow'
-    const v=win.review=drumView(s,0,network,win.scope)
-    if(network&&win.flowFocus?.scope===win.scope) {
-      const {id,machine}=win.flowFocus
-      v.node=v.graph.nodes.get(id)||(machine&&[...v.graph.nodes.values()].find(n=>n.machine===machine))||v.node
-      v.all=win.flowFocus.all
+      win.review={rows,index,days,prior:0,stamp:problemSecond(s.time)}
     }
   }
-  win.classList.toggle('flow-view',tab!=='summary')
   win.classList.add('production-desk')
   panels.layoutKey=null
 }
 
-function turnDesk(s,win,tab,scope,days) {
+function turnDesk(s,win,scope,days) {
   if(!productionDesk(win)) return
   const focus=win.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
-  setDeskPage(s,win,tab,scope,days)
+  setDeskPage(s,win,scope,days)
   updateUI(true)
-  win.querySelector('.content').scrollTop=win.offsets?.[tab]||0
-  if(focus) win.querySelector('[data-action="floorTab:'+tab+'"]')?.focus({preventScroll:true})
+  win.querySelector('.content').scrollTop=0
+  if(focus) win.querySelector('.floor-period [aria-pressed=true]')?.focus({preventScroll:true})
   frameMachine(s,true)
   projectCamera()
   sceneDirty=true
@@ -98,7 +77,7 @@ function turnDesk(s,win,tab,scope,days) {
 
 function deskCommand(s,win,command,arg) {
   if(command==='meterPick') {
-    if(win.deskTab==='flow') {
+    if(win.dataset.kind==='flowTime') {
       const n=win.meterGraph?.nodes[+arg]
       if(!n) return
       win.flowDetail=win.flowDetail===n.key?null:n.key
@@ -123,12 +102,8 @@ function deskCommand(s,win,command,arg) {
 
     // A redraw can interrupt a smooth scroll when Hilde switches to a taller explanation.
     content.scrollBy({top:delta,behavior:'instant'})
+    placeMeterNote(win)
     return
-  }
-  if(command==='floorTab') return turnDesk(s,win,arg,win.scope,arg==='flow'?win.days||90:undefined)
-  if(command==='investigate') {
-    const live=productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&r.lines.has(+arg))
-    return turnDesk(s,win,'issues',+arg,live?0:MONTH)
   }
   if(command==='focusLine') {
     const [id,post]=arg.split('/')
@@ -157,9 +132,9 @@ function deskCommand(s,win,command,arg) {
     const board=panels.lastElementChild
     if(!productionDesk(board)) return
     const [scope,id,period,cause,product]=arg.split('/')
-    setDeskPage(s,board,'issues',+scope,period==='quarter'?3*MONTH:MONTH)
+    setDeskPage(s,board,+scope,period==='quarter'?3*MONTH:MONTH)
     const index=board.review.rows.findIndex(row=>cause?row.key===id+'/'+cause+'/'+product:row.scene.id===id)
-    if(index<0&&cause) setDeskPage(s,board,'issues',+scope,0)
+    if(index<0&&cause) setDeskPage(s,board,+scope,0)
     else if(index>=0) {
       delete board.meterPick
       delete board.meterHidden
@@ -205,9 +180,7 @@ function registerProductionDesk() {
   windows.addEventListener('change',e=>{
     if(!e.target.matches('.desk-lines')) return
     const win=e.target.closest('.window')
-    delete win.offsets
-    turnDesk(state,win,win.deskTab,+e.target.value)
-    win.querySelector('.content').scrollTop=0
+    turnDesk(state,win,+e.target.value)
   })
 }
 
@@ -422,54 +395,21 @@ function deskEstimate(s,job,plan) {
     group(link('Kalkulation','estimate'),link('Forschung','lab')))
 }
 
-function deskSummary(s,win) {
-  const entries=orderEntries(s)
-  const outgoing=entries.find(e=>e.order===s.runout)
-  const orders=new Map(entries.filter(e=>e.stage!=='queued'&&e!==outgoing).map(e=>[e.line||0,e]))
+// Keep the selected line's actual orders and supply decisions beside its controls.
+function lineOrders(s,win,line) {
+  const entries=orderEntries(s).filter(e=>e.stage!=='queued'&&(e.line||0)===win.scope)
   const outlook=orderOutlook(s)
-  const title=(p,label)=>'<div class="desk-product">'+sampleImage(p,false)+'<div><small>'+label+'</small><b>'+
-    tr(products[p].name)+'</b></div></div>'
-  const timing=e=>loadingRace(s,e,outlook.get(e.order))||lotProgress(e.order,e.done,!!e.line).plain
-  const report=productionDiagnosis(s)
-  const main=report.line?mainCapacity(s):report.capacity
-  const cards=[null,...s.lines].filter(line=>win.scope<0||win.scope===(line?.id||0)).map(line=>{
-    const id=line?.id||0,p=line?.product??s.product
-    const entry=orders.get(id)
-    const job=entry?.order
-    const waiting=entry?.stage==='pickup'
-    const root=report.ranked.find(r=>r.level!=='opportunity'&&r.lines.has(id))
-    const live=root?.level==='fault'?root:null
-    const recent=floorReview(s,null,false,MONTH,id).find(row=>row.scene.product===p)
-    const issue=live?problemName(s,live):recent?tr(reviewSubject(s,recent.scene)):''
-
-    // Keep each lot's stations and service warnings in sync with its preview, even in the all-lines view.
-    let throughput=''
-    if(job&&!waiting) {
-      const {steps,capacity}=problemRates(s,line,main)
-      const {rates}=problemReport(s,live,capacity,steps,line)
-      const flow={steps,rates,line,stage:root?.stage}
-      const tone=live&&!['busy','overload'].includes(live.kind)?'late':'soon'
-      throughput='<div class="desk-throughput">'+productionDiagram(s,{flow,id:root?.id,tone},true)+'</div>'
-    }
-    const plan=outlook.get(job)
-    const time=job?timing(entry):''
-
-    // Keep the real purchasing obstacle actionable even when the timeline assumes a timely reorder.
-    const obstacle=!line&&job&&(plan.assumesSupply?orderPlan(s,job).issue:plan.issue)
-    const remedy=obstacle&&remedyFor(s,obstacle)
-    const action=remedy?problemCard(s,remedy):issue?button((live?'! '+tr('Jetzt'):'◷ '+tr('Letzte 30 Tage'))+' · '+issue+' ›','investigate:'+id):
-      line?button(line.state,'focusLine:'+id):job?link('Auftragsbuch','order'):link('Kundenanfragen','product')
-
-    // The machines already serve the next order. The loading ramp is still handling its predecessor.
-    const overlap=!line&&outgoing
-    const header=overlap?title(p,lineLabel(id)+' · '+tr('Fertigung')):win.scope<0?title(p,lineLabel(id)):''
-    const shipping=overlap?title(s.runout.product,lineLabel(id)+' · '+tr(outgoing.phase))+timing(outgoing):''
-    const staffing=s.lines.length?deskStaffing(s,line,plan,win.scope<0):''
-    const drivers=lineDrivers(s,id)
-    return '<section class="desk-card">'+header+throughput+(drivers.length!==1?row('Transport',driverCount(s,id,drivers)):'')+staffing+time+shipping+packedTrend(s,id,overlap?s.runout.product:p)+
-      (waiting?paragraph('Wartet auf Abholung'):'')+action+(line?'':deskEstimate(s,job,plan))+'</section>'
-  })
-  return cards.join('')+comparisonSummary(s)+deskServices(s,win)+routineOffer(s,'production')
+  const plan=outlook.get(s.job)
+  const staffing=s.lines.length?deskStaffing(s,line,line?outlook.get(entries[0]?.order):plan):''
+  const obstacle=!line&&plan&&(plan.assumesSupply?orderPlan(s,s.job).issue:plan.issue)
+  const remedy=obstacle&&remedyFor(s,obstacle)
+  // Show the job on the machines first, then any predecessor still on the ramp.
+  entries.sort((a,b)=>Number(a.order===s.runout)-Number(b.order===s.runout))
+  const orders=entries.map(e=>'<b>'+tr(products[e.order.product].name)+' · '+tr(e.phase||'Fertigung')+'</b>'+
+    (loadingRace(s,e,outlook.get(e.order))||lotProgress(e.order,e.done,!!e.line).plain)).join('')
+  const trend=packedTrend(s,win.scope,line?.product??s.runout?.product??s.product)
+  const details=orders+trend+group(link('Auftragsbuch','order'))+(line?'':deskEstimate(s,s.job,plan))
+  return staffing+(remedy?problemCard(s,remedy):'')+panelFold('line-orders','Auftragsbuch',details)
 }
 
 // The two policies are mutually exclusive. Just-in-time joins them after research.
@@ -559,50 +499,40 @@ function sideDeskControl(s,line) {
 
 // Keep observation and operation separate. An active interruption remains one tap away.
 function deskPageBody(s,win) {
-  if(!win.deskTab||win.scope>0&&!deskLine(s,win)) {
-    // Building a buffer requires the live main-line controls, even in a factory with no history.
-    const building=floorPlan?.visit&&win.dataset.kind==='production'
-    const tab=win.deskTab||(building?'control':'issues')
-    const urgent=win.dataset.kind==='constraints'&&productionDiagnosis(s).ranked.find(r=>r.level==='fault')
-    setDeskPage(s,win,tab,urgent?[...urgent.lines][0]:win.scope,urgent||building?0:90)
+  const id=win.dataset.kind
+  if(win.scope==null||win.scope>0&&!deskLine(s,win)) {
+    const source=win.previousElementSibling
+    const scope=productionDesk(source)?source.scope:0
+    setDeskPage(s,win,scope)
   }
-  const tab=win.deskTab
-  const nav='<nav class="desk-tabs">'+Object.entries(boardLabels).map(([id,name])=>
-    boardSwitch('floorTab:'+id,name,id===tab)).join('')+'</nav>'
   const scope=boardScope(s,win)
-  let body
-  if(tab==='summary') body=deskSummary(s,win)
-  if(tab==='flow'&&win.days) {
-    const periods=boardSwitch('floorPeriod:month','Letzte 30 Tage',win.days===30)+boardSwitch('floorPeriod:quarter','Letzte 90 Tage',win.days===90)
-    return nav+scope+'<div class="desk-interval"><nav class="floor-period flow-period">'+periods+'</nav></div>'+
-      lineSheet(s,win)
+  if(id==='flowTime') {
+    return scope+'<div class="desk-interval">'+floorPeriod(win,false)+'</div>'+lineSheet(s,win)
   }
-  if(tab==='issues'||tab==='flow') {
-    const current=win.review&&!win.review.graph
-    const issue=tab==='issues'
+  if(id==='constraints') {
+    const current=win.review
 
     // Keep the cause and the meters on the same calendar while the window stays open.
-    if(current&&win.review.stamp!==problemSecond(s.time)) {
+    if(current&&current.stamp!==problemSecond(s.time)) {
       const review=win.review,selected=review.linked||review.index&&review.rows[review.index]?.key
       review.rows=floorReview(s,null,false,win.days,win.scope,{background:true})
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
-    const live=issue&&current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
-    const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current?win.review:null)+'</div>'
+    const live=current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
+    const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current)+'</div>'
 
     // A direct link from a conversation or a machine identifies one specific observation.
     const linked=win.review?.linked&&win.review.rows.find(r=>r.key===win.review.linked)
     const source=linked?'<div class="review-title"><b>'+tr(reviewSubject(s,linked.scene))+'</b><small>'+
       tr(reviewLine(linked))+'</small></div>':''
-    body=head+source+(current?lineSheet(s,win,linked):issue?constraintPanel(s,win):drumSheet(s,win))
+    return scope+head+source+(current?lineSheet(s,win,linked):constraintPanel(s,win))
   }
-  if(tab==='control') {
-    const l=deskLine(s,win)
-    body=l?sideDeskControl(s,l):drumSheet(s,win)
-    if(!win.review?.picking&&!win.review?.lesson) body+=deskSupply(s,l)+(l?'':productionSettings(s))
-  }
-  return nav+scope+body
+  const line=deskLine(s,win)
+  const controls=line?sideDeskControl(s,line):drumSheet(s,win)
+  if(win.review?.picking||win.review?.lesson) return scope+controls
+  return scope+controls+deskSupply(s,line)+(line?'':productionSettings(s))+lineOrders(s,win,line)+
+    (line?'':comparisonSummary(s))+deskServices(s,win)
 }
 
 function deskSupply(s,line) {
@@ -670,6 +600,8 @@ function stationBreakdown(s,d,tab) {
 }
 
 registerLocale(`
+Engpassanalyse|Bottleneck analysis|Analyse des goulots|Analisi dei colli di bottiglia|Análisis de cuellos de botella|制約工程の分析|瓶颈分析
+Durchlaufzeitanalyse|Flow time analysis|Analyse des délais|Analisi dei tempi di flusso|Análisis de tiempos de flujo|リードタイム分析|流程时间分析
 Produktionssteuerung|Production control|Pilotage de la production|Controllo produzione|Control de producción|生産管理|生产管理
 Produktionsweise|Production mode|Mode de production|Modalità produttiva|Modo de producción|生産方式|生产方式
 Nur nachlegen, wenn am Taktgeber Platz frei wird.|Start more work only when the pacemaker frees up space.|Ne relancer la production que quand le poste pilote libère de la place.|Riprendi solo quando la fase guida libera spazio.|Reponer solo cuando la etapa que marca el ritmo deja sitio.|基準工程に空きができたら補充します。|节拍工序腾出空间后才补料。
@@ -744,6 +676,7 @@ Am letzten Tag · kein Puffer|Last day · no time to spare|Dernier jour · aucun
 {0} Tage vor der Frist|{0} days before deadline|{0} jours avant l’échéance|{0} giorni prima della scadenza|{0} días antes del plazo|納期の{0}日前|提前{0}天
 1 Tag vor der Frist|1 day before deadline|1 jour avant l’échéance|1 giorno prima della scadenza|1 día antes del plazo|納期の1日前|提前1天
 Voraussichtlich {0}|Expected {0}|Prévision : {0}|Previsione {0}|Previsión de {0}|予測では{0}|预计{0}
+30 Tage|30 days|30 jours|30 giorni|30 días|30日|30天
 90 Tage|90 days|90 jours|90 giorni|90 días|90日|90天
 Vor 90 Tagen|90 days ago|Il y a 90 jours|90 giorni fa|Hace 90 días|90日前|90天前
 Tage|days|jours|giorni|días|日間|天

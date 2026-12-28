@@ -13,7 +13,7 @@ const deskTitles={pair:'Maschinen',stock:'Lieferanten',door:'Schicht & Pausen',b
 const deskReplies=Object.fromEntries(Object.entries(deskTopics).map(([id,[,,original]])=>[id,original?[original]:[]]))
 const deskGroups={
   cart:'cart table0 table1',door:'shift',parts:'parts component',stock:'market suppliers purchase',
-  buffer:'storage',pace:'production',wear:'press0 press1 object',orders:'order product volumes',
+  buffer:'storage',pace:'production flowTime',wear:'press0 press1 object',orders:'order product volumes',
   cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labTree labSheet labMachines patents',
   rivals:'exchange plant district visit rivals',people:'crew staff hire worker union pay management'
 }
@@ -23,7 +23,7 @@ function deskHeading(key) {
 
 // A lecture on orders would be unhelpful when a click was about a broken machine.
 function questionAt(s,win) {
-  const kind=productionDesk(win)?win.deskTab==='issues'?'constraints':'production':win?.dataset.kind
+  const kind=win?.dataset.kind
   if(win?.readingPage!=null) return s.hilde?.reading?.[win.readingPage]?.key
   if(kind==='production'&&win?.review?.graph) {
     const n=win.review.node
@@ -89,7 +89,7 @@ function openReadingCall(s,item,id) {
   if(id==='book') askAtDesk(s,null,live.lesson)
   else if(id==='review') {
     openPanel('constraints')
-    turnDesk(s,panels.lastElementChild,'issues',0,MONTH)
+    turnDesk(s,panels.lastElementChild,0,MONTH)
   } else return false
   return true
 }

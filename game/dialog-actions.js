@@ -57,8 +57,8 @@ function dialogIntent(btn,kind) {
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'
   if(cmd==='meterPick') return arg==='hide'?'decline':'view'
-  if(['productionMode','lineMode','reserveSize','floorTab','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
-  if(['deskCause','investigate','focusLine','deskMachine'].includes(cmd)) return 'view'
+  if(['productionMode','lineMode','reserveSize','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
+  if(['deskCause','focusLine','deskMachine'].includes(cmd)) return 'view'
   if(cmd==='grantRaise') return 'accept'
   if(cmd==='cancelRaise') return 'decline'
   if(cmd==='shares'&&+arg<0) return 'danger'
@@ -171,7 +171,15 @@ function updateDialogMarkup(root,html) {
         current.replaceWith(next)
       } else {
         // Replacing even an option can dismiss an open native picker.
-        if(current.matches('select.desk-lines')&&current.isEqualNode(next)) continue
+        if(current.matches('select.desk-lines')) {
+          if(!current.isEqualNode(next)) {
+            const value=next.value
+            current.replaceChildren(...next.options)
+            current.setAttribute('aria-label',next.getAttribute('aria-label'))
+            current.value=value
+          }
+          continue
+        }
         if(current.localName==='ftd-banner') {
           if(current.dataset.view===next.dataset.view) current.refreshLabel()
           else current.replaceWith(next)
