@@ -161,7 +161,7 @@ function componentLines(routes,type) {
 function partDestinations(s,m) {
   const routes=lineSupplyRoutes(s)
   const rawLoad=inputLoad(s,0,'blank')
-  if(s.job&&(rawLoad||m.handlers.some(w=>w.assignment?.routes?.[0]&&
+  if(s.job&&(rawLoad||m.handlers?.some(w=>w.assignment?.routes?.[0]&&
     coversTransport(s,w,0,s.product,'before')))) {
     // The warehouse still handles its own trips. Only explicitly assigned carts take a main-line raw load.
     const remaining=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))

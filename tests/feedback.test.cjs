@@ -144,16 +144,18 @@ test('a machinist reports a real raw-material pickup and points to transport cov
 
     // Keep an open response current when a qualified cart is assigned or this trip ends.
     const driver=restored.workers.find(a=>a.serial!==restored.posts[7]&&shiftTrade(a)==='Transport')
-    assignScope(restored,driver,{lines:[1]})
+    assignScope(restored,driver,{lines:[1],routes:{1:{machine:1,direction:'after'}}})
+    const outputOnly=currentWorkerReply(restored,w,first)
+    assignScope(restored,driver,{lines:[1],routes:{1:{machine:1,direction:'before'}}})
     const covered=currentWorkerReply(restored,w,first)
     w.agent.activity='blockedParts'
     const blocked=currentWorkerReply(restored,w,first)
     w.agent.activity='work'
     const ended=currentWorkerReply(restored,w,first)
     ;[first.pickup,...first.facts,first.action[1],loaded.pickup===first.pickup,!outside.pickup,
-      covered.advice!==first.advice,blocked.action[1],ended.stale,!ended.action]
+      outputOnly.advice===first.advice,covered.advice!==first.advice,blocked.action[1],ended.stale,!ended.action]
   `)
-  assert.deepEqual([...result],['1/blank','Lackblech','Linie 1','staffFor:Transport',true,true,true,'panel:constraints',true,true])
+  assert.deepEqual([...result],['1/blank','Lackblech','Linie 1','staffFor:Transport',true,true,true,true,'panel:constraints',true,true])
 })
 
 test('a late supplier, a truck due at the bay and material waiting to be stored have different advice',()=>{

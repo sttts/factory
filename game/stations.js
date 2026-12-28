@@ -290,7 +290,7 @@ function componentTeam(s,d,win) {
     (w.agent?.partTo===receiver||o.assetId&&source(w)===o.assetId))
   let busy=false
   for(const {id,product} of lines) for(const w of lineDrivers(s,id,product)) {
-    if(drivers.includes(w)) continue
+    if(drivers.includes(w)||!coversTransport(s,w,id,product,'before')) continue
     if(w.agent?.partSlot===o.type&&w.agent.activity!=='blockedParts') busy=true
     else drivers.push(w)
   }
