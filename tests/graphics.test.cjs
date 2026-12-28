@@ -49,8 +49,7 @@ test('a corner can join an original partition and disappears when that section i
   assert.deepEqual(JSON.parse(JSON.stringify(result)),[0,[[5,9]],[[5,9]],0,0,1])
 })
 
-test('a saved side hall meets both old walls and closes both occupied end tiles for free',()=>{
-  const result=model(`
+const sideHall=`
     const s=startShift()
     arrangeWorkshop(s,0)
     s.parcels.push(3)
@@ -66,6 +65,11 @@ test('a saved side hall meets both old walls and closes both occupied end tiles 
       add('wall',-6,y,1)
       s.openings.push(cell(0,y))
     }
+`
+
+test('a saved side hall meets both old walls and closes both occupied end tiles for free',()=>{
+  const result=model(`
+    ${sideHall}
     const before=serialize(s)
     const shape=hallGeometry(s),again=hallGeometry(deserialize(before))
     const check=g=>[
@@ -78,6 +82,31 @@ test('a saved side hall meets both old walls and closes both occupied end tiles 
   `,['blueprint'])
   const expected=[54,true,[[0,.8,3]],[[-6,-6,1,'wall'],[-6,0,2,'pane']],[true,false,true,false],true]
   assert.deepEqual(JSON.parse(JSON.stringify(result)),[expected,expected,true,71])
+})
+
+test('a gate and the windows beside it keep their lintel across the old facade and the extension',()=>{
+  const results=model(`
+    ${sideHall}
+    const rows=[]
+    for(const [x,y,type] of [[-1,0,'gate'],[-2,0,'gate'],[0,1,'pane'],[0,1,'gate']]) {
+      const game=deserialize(serialize(s)),plan=newRemodel(game)
+      const part=layout(plan.draft,type,[x,y],[x,y]).cells[0]
+      const heights=d=>{
+        const g=hallGeometry(d)
+        const panels=[[-3,0,2],[-2,0,2],[-1,0,2],[0,1,1]].map(p=>g.edges.get(edgeKey(...p)))
+        return panels.map(o=>planHeight(o,d))
+      }
+      const preview=heights(previewWalls(plan.draft,[part]))
+      editRemodel(plan,{kind:'add',cells:[part]})
+      const draft=heights(plan.draft)
+      if(!orderRemodel(game,plan)) throw Error(reviewRemodel(plan).issue||'Order failed')
+      game.time=game.remodel.until
+      finishWork(game)
+      rows.push(preview,draft,heights(game),heights(deserialize(serialize(game))))
+    }
+    rows
+  `,['blueprint','sprites/site'])
+  for(const row of results) assert.deepEqual([...row],[3.08,3.08,3.08,3.08])
 })
 
 test('a short exterior run keeps neighbouring interior walls and gates low after a reload',()=>{
@@ -122,6 +151,19 @@ test('wall returns follow exposed edges on all four sides without closing a gate
       if(g.returns.get(cell(x,y))?.[0]?.rot!==side) throw Error('Missing turn')
       if(preview([first]).returns.has(cell(x,y))||preview([first,{...second,type:'gate'}]).returns.has(cell(x,y))) throw Error('Closed gap')
       if(!g.exterior(first)||!g.exterior(second)) throw Error('Lost edge')
+
+      // Both owners of the same turn must yield the same two non-overlapping solids, back to front.
+      const faces=panelFaces(previewWalls(d,[first,second]),first)
+      const swapped=panelFaces(previewWalls(d,[{...second,x,y},{...first,x:x-u,y:y-v}]),{...second,x,y})
+      const bounds=arr=>arr.map(({x,y,w,d})=>[x,y,w,d])
+      if(JSON.stringify(bounds(faces))!==JSON.stringify(bounds(swapped))) throw Error('Order depends on the owner')
+      const [l,r]=faces
+      const depth=o=>o.x+o.y+(o.w+o.d)/2
+      if(!(depth(l)<depth(r))) throw Error('Wrong drawing order')
+      const ix=Math.min(l.x+l.w,r.x+r.w)-Math.max(l.x,r.x)
+      const iy=Math.min(l.y+l.d,r.y+r.d)-Math.max(l.y,r.y)
+      if(Math.abs(Math.min(ix,iy))>1e-8||Math.abs(Math.max(ix,iy)-.2)>1e-8) throw Error('Overlapping or open turn')
+      if(Math.abs(l.w*l.d+r.w*r.d-.36)>1e-8) throw Error('Missing masonry')
       turns++
     }
     const pane=add('pane',-5,1,0),wall=add('wall',-5,2,1)

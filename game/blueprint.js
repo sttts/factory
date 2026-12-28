@@ -69,36 +69,43 @@ function drawFittings(s,enqueue,tier) {
   }
 }
 // Rotations 0 and 1 retain the original two edges for saved wall panels.
-function wallPanelBox(o) {
-  const alongY=o.rot&1,offset=o.rot&2?.8:0
-  return {x:o.x+(alongY?offset:0),y:o.y+(alongY?0:offset),w:alongY?.2:1,d:alongY?1:.2}
+function wallPanelBox({x,y,rot,type}) {
+  const offset=rot&2?.8:0
+  return rot&1?{x:x+offset,y,w:.2,d:1,rot,type}:{x,y:y+offset,w:1,d:.2,rot,type}
 }
 function panelFaces(s,o) {
+  const boxes=[wallPanelBox(o)]
   const turns=hallGeometry(s).returns.get(cell(o.x,o.y))
-  if(!turns) return [o]
+  if(!turns) return boxes
+  for(const turn of turns) if(!(turn.buildUntil>s.time)||floorPlan) boxes.push(wallPanelBox(turn))
 
-  // Near faces cover far faces, whichever piece owns the corner.
-  const parts=[o,...turns.filter(turn=>!(turn.buildUntil>s.time)||floorPlan)]
-  return parts.sort((a,b)=>(a.rot&2)-(b.rot&2))
+  // As on the original shell, end each horizontal run flush against the side wall.
+  for(const side of boxes) if(side.rot&1) {
+    for(const run of boxes) if(!(run.rot&1)) {
+      if(!(side.rot&2)) run.x+=side.w
+      run.w-=side.w
+    }
+  }
+  const depth=b=>b.x+b.y+(b.w+b.d)/2
+  return boxes.sort((a,b)=>depth(a)-depth(b))
 }
 function panelContains(s,o,x,y) {
   const height=planHeight(o,s)
-  return panelFaces(s,o).some(part=>{
-    const {x:a,y:b,w,d}=wallPanelBox(part)
+  return panelFaces(s,o).some(({x:a,y:b,w,d})=>{
     return Math.max(0,a-x,b-y)<=Math.min(height,a+w-x,b+d-y)
   })
 }
 function wallPanelHeight(o,exterior) { return exterior?.(o)?facadeHeight:o.type==='pane'?2.1:1.88 }
 function drawWallPanel(o,s) {
-  const {x,y}=wallPanelBox(o),alongY=o.rot&1
-  const side=alongY?-1:1,era=machineEra(o)
   if(hallGeometry(s).exterior(o)) {
-    for(const part of panelFaces(s,o)) {
-      const box=wallPanelBox(part)
-      facade(box.x,box.y,1,part.rot&1?-1:1,part.type==='pane',shopEra(s),part.type==='gate')
+    for(const box of panelFaces(s,o)) {
+      const alongY=box.rot&1
+      facade(box.x,box.y,alongY?box.d:box.w,alongY?-1:1,box.type==='pane',shopEra(s),box.type==='gate')
     }
     return
   }
+  const {x,y}=wallPanelBox(o),alongY=o.rot&1
+  const side=alongY?-1:1,era=machineEra(o)
   if(o.type==='wall') return wall(x,y,1,side,wallPanelHeight(o),false,era)
   if(o.type==='pane') {
     wall(x,y,1,side,wallPanelHeight(o),false,era)
@@ -119,7 +126,7 @@ function wallVertex(o,end) {
 function wallCorners(parts,exterior) {
   const vertices=new Map(),corners=new Map()
   for(const o of parts) {
-    if(o.type!=='wall'&&o.type!=='pane') continue
+    if(!isWallPanel(o.type)||o.type==='gate'&&!exterior?.(o)) continue
     const alongY=o.rot&1
     for(let end=0;end<2;end++) {
       const key=wallVertex(o,end)
@@ -169,11 +176,12 @@ function hallEdges(s,inside,panels,fixed) {
   for(const o of parts) {
     const [a,b]=acrossEdge[o.rot||0]
     edges.set(id(o),o)
-    if(o.fixed?outerWall(s,o.x,o.y):!inside(o.x+a,o.y+b)) outside.add(id(o))
+    const original=outerWall(s,o.x,o.y)&&(o.rot===1?o.x===0:!o.rot&&o.y===hallBack(s))
+    if(original||!inside(o.x+a,o.y+b)) outside.add(id(o))
   }
 
-  // Continue a facade over covered floor only when it reaches another exterior end.
-  const exposed=[...outside].map(k=>edges.get(k)).filter(o=>o.type!=='gate')
+  // A gate has a lintel. Carry it across covered floor only between two exterior ends.
+  const exposed=[...outside].map(k=>edges.get(k))
   const ends=new Map()
   for(const o of exposed) for(const end of [0,1]) {
     const key=wallVertex(o,end)
@@ -184,7 +192,7 @@ function hallEdges(s,inside,panels,fixed) {
     if(ends.get(wallVertex(o,end))!==1) continue
     const run=[],rot=o.rot||0
     const next=p=>edges.get(edgeKey(p.x+(rot&1?0:step),p.y+(rot&1?step:0),rot))
-    for(let p=next(o);p&&!p.fixed&&p.type!=='gate'&&!outside.has(id(p));p=next(p)) {
+    for(let p=next(o);p&&!p.fixed&&!outside.has(id(p));p=next(p)) {
       run.push(id(p))
       if(ends.get(wallVertex(p,end))===1) {
         for(const k of run) outside.add(k)
@@ -317,7 +325,7 @@ function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
 function wireBox(o,color,hot=false,s=worksite()) {
   const h=planHeight(o,s)
   if(isWallPanel(o.type)) {
-    for(const part of panelFaces(s,o)) wireFrame(wallPanelBox(part),h,color,hot)
+    for(const box of panelFaces(s,o)) wireFrame(box,h,color,hot)
   } else wireFrame(o,h,color,hot)
 }
 function wireFrame({x,y,w=2,d=2},h,color,hot) {
@@ -416,6 +424,8 @@ function drawBlueprint(s) {
     ctx.setLineDash([])
   }
   for(const o of floorPlan.parts) {
+    // Show the replacement on its own, especially when opening a gate in a glazed wall.
+    if(wallPreview?.length&&!moving&&!target&&isWallPanel(o.type)&&wallPreview.some(p=>p.x===o.x&&p.y===o.y)) continue
     const hot=hover===o||selection===o||target===o
     const ghost=o.type==='door'||q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||
       q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
