@@ -540,9 +540,11 @@ function sideDeskControl(s,line) {
 // Keep observation and operation separate. An active interruption remains one tap away.
 function deskPageBody(s,win) {
   if(!win.deskTab||win.scope>0&&!deskLine(s,win)) {
-    const tab=win.deskTab||'issues'
+    // Building a buffer requires the live main-line controls, even in a factory with no history.
+    const building=floorPlan?.visit&&win.dataset.kind==='production'
+    const tab=win.deskTab||(building?'flow':'issues')
     const urgent=win.dataset.kind==='constraints'&&productionDiagnosis(s).ranked.find(r=>r.level==='fault')
-    setDeskPage(s,win,tab,urgent?[...urgent.lines][0]:win.scope,urgent?0:90)
+    setDeskPage(s,win,tab,urgent?[...urgent.lines][0]:win.scope,urgent||building?0:90)
   }
   const tab=win.deskTab
   const nav='<nav class="desk-tabs">'+Object.entries(boardLabels).map(([id,name])=>
@@ -564,11 +566,13 @@ function deskPageBody(s,win) {
     const live=issue&&current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current?win.review:null)+'</div>'
     const sheet=current?lineSheet(s,win):''
-    const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)+
-      (win.scope>0?'':productionPanel(s))
+    const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)
+
+    // Keep remedies, refit results and buffer settings available below the main line's measurements.
+    const controls=!win.scope&&(current||!issue)?productionPanel(s):''
     const followup=issue&&current&&(win.scope<0||win.scope===(s.problemFollowup?.line||0))?problemFollowup(s):''
     const now=issue&&current&&!live&&!win.review.rows.length?lineOpportunity(s,win.scope):''
-    body=head+sheet+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
+    body=head+sheet+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')+controls
   }
   if(tab==='control') {
     const l=deskLine(s,win)
