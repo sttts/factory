@@ -31,6 +31,62 @@ const workshop=`
   const reload=()=>{s=deserialize(serialize(s))}
 `
 
+test('one toolbox handler brings material and the other only collects output after reload',()=>{
+  model(workshop+`
+    const supply=s.workers.find(w=>w.serial===2)
+    const pickup=s.workers.find(w=>w.serial!==2&&shiftTrade(w)==='Transport')
+    const route=(direction)=>({lines:[line().id],routes:{[line().id]:{machine:1,direction}}})
+    if(!assignScope(s,supply,route('before'))||!assignScope(s,pickup,route('after'))) throw Error('assignment')
+    start(24)
+    let restored=false,shipped=false
+    for(let i=0;i<18000&&!shipped;i++) {
+      tick(s,step/secondsPerDay,false)
+      const bin=inputLoad(s,line().id,'blank')
+      if(bin?.carrying&&!bin.parked&&bin.worker!==supply.serial) throw Error('wrong material driver')
+      const current=s.workers.find(w=>w.serial===supply.serial)
+      if(current.assignment?.routes&&driverLoad(s,current)) throw Error('input driver took output')
+      if(!restored&&bin?.worker===supply.serial) {
+        reload()
+        restored=inputLoad(s,line().id,'blank').worker===supply.serial
+      }
+      if(line().transit&&line().crew[2]!==pickup.serial) throw Error('wrong output driver')
+      shipped=s.settlements.rows.some(r=>r.product===1&&r.qty===24)
+    }
+    if(!restored||!shipped) throw Error('split routes did not deliver the order')
+  `)
+})
+
+test('a main press input trip stays reserved on reload and finishes before the driver changes routes',()=>{
+  model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.talks=s.autoBuy=false
+    s.purchase=null
+    s.stock[0]=76
+    s.feeder.qty=0
+    s.workers.find(w=>w.serial===5).sick=5
+    const driver=()=>s.workers.find(w=>w.serial===2)
+    const before={lines:[0],routes:{0:{machine:2,direction:'before'}}}
+    const after={lines:[0],routes:{0:{machine:1,direction:'after'}}}
+    if(!assignScope(s,driver(),before)) throw Error('input assignment')
+    const until=check=>{
+      for(let i=0;i<1200&&!check();i++) tick(s,.1,false)
+      if(!check()) throw Error('missing trip at '+s.time)
+    }
+    const bin=()=>inputLoad(s,0,'blank')
+    until(()=>bin()?.worker===driver().serial)
+    if(s.posts[2]!==null||s.feeder.qty!==0||!assignScope(s,driver(),after)||!driver().pendingScope)
+      throw Error('input cart also covers the output or changed mid-trip')
+    const carrying=bin().carrying
+    s=deserialize(serialize(s))
+    if(bin().carrying!==carrying||driver().assignment.routes[0].direction!=='before') throw Error('lost original trip')
+    until(()=>!driver().pendingScope&&driver().assignment.routes[0].direction==='after')
+    if(bin()||!s.feeder.qty||s.stock[0]>76||s.posts[2]!==driver().serial) throw Error('material not handed over')
+    until(()=>s.cart.load>0)
+    if(bin()) throw Error('output driver fetched material')
+  `)
+})
+
 test('a toolbox pallet leaves its table by hand and reaches the lorry by forklift across reloads',()=>{
   model(workshop+`
     start(24)

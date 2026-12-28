@@ -166,40 +166,61 @@ function shiftRoster(s,win={}) {
     return '<section>'+staffingHead(s,w,false,ids)+
       '<div class="shift-now">'+tr('Jetzt')+'<strong>'+here+'</strong></div>'+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
   }).join('')
-  const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversLine(w,l.id,l.product)))
+  const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversCrewSlot(s,w,l,trade)))
   return '<div class="shift-modes">'+jobs.map((j,i)=>boardSwitch('staffTrade:'+i,j,trade===j)).join('')+'</div>'+
     (gaps.length?'<p class="shift-warning">⚠ '+tr('Unbesetzt')+' '+gaps.map(l=>laneBadge(l.id)).join(' ')+'</p>':'')+
     (list?'<small>'+tr('Letzte 30 abgeschlossene Spieltage')+'</small>'+list:button('Bewerbungen','panel:hire'))+
     (workers.length>8?group(button('‹','staffPage:'+(page-1),!page),button('›','staffPage:'+(page+1),8*(page+1)>=workers.length)):'')
 }
 function selectedScope(draft) {
-  return draft.mode==='product'?{product:draft.product}:draft.mode==='lines'?{lines:draft.ids}:null
+  if(draft.mode==='product') return {product:draft.product}
+  if(draft.mode!=='lines') return null
+  const routes=Object.fromEntries(draft.ids.flatMap(id=>{
+    const route=draft.routes?.[id]
+    return route&&(route.machine||route.direction!=='both')?[[id,route]]:[]
+  }))
+  return Object.keys(routes).length?{lines:draft.ids,routes}:{lines:draft.ids}
 }
 function rosterGaps(s,w,scope,plant) {
   const pool=lineStaff(s).filter(a=>a!==w&&shiftTrade(a)===shiftTrade(w))
-  return shiftLines(s).filter(l=>!coversLine({assignment:scope,plantId:plant},l.id,l.product)&&
-    !pool.some(a=>coversLine(a,l.id,l.product)))
+  const job=shiftTrade(w)
+  return shiftLines(s).filter(l=>!coversCrewSlot(s,{assignment:scope,plantId:plant},l,job)&&
+    !pool.some(a=>coversCrewSlot(s,a,l,job)))
 }
 function placementStatus(s,w,gaps) {
   if(!lineJobs.includes(shiftTrade(w))) return ''
   if(!gaps.length) return '<p class="shift-good">✓ '+tr('Alle Linien besetzt')+'</p>'
   return '<p class="shift-warning">⚠ '+tr(shiftTrade(w))+' · '+tr('Unbesetzt')+' '+gaps.map(laneBadge).join(' ')+'</p>'
 }
-function selectLanes(s,draft,gaps) {
-  const groups=new Map()
-  for(const l of shiftLines(s)) {
-    if(!groups.has(l.product)) groups.set(l.product,[])
-    const checked=draft.ids.includes(l.id)
-    groups.get(l.product).push('<label data-lane="'+l.id+'" style="--lane:'+laneColour(l.id)+'"><input type="checkbox" '+
-      'aria-label="'+lineLabel(l.id)+'" value="'+l.id+'"'+(checked?' checked':'')+'><span>'+laneNumber(l.id)+'</span>'+
-      (gaps.includes(l.id)?'<b>!</b>':'')+'</label>')
-  }
-  const options=[...groups].map(([product,tiles])=>'<section><b>'+sampleImage(product,false)+tr(products[product].name)+
-    '</b><div class="lane-grid">'+tiles.join('')+'</div></section>').join('')
-  return '<button class="lane-select" aria-expanded="'+draft.open+'" data-action="lanePopup" data-lanes="'+draft.ids.join(',')+'">'+
-    tr('Linien')+laneTags(draft.ids)+'<em>'+(draft.open?'▴':'▾')+'</em></button>'+
-    (draft.open?'<div class="lane-popup"><div>'+options+'</div><footer>✓ '+draft.ids.length+' / '+(s.lines.length+1)+
-      ' '+tr('gewählt')+button('Fertig','laneDone')+'</footer></div>':'')
+const staffDirections={
+  both:['Beide Wege','Material bringen und Teile abholen'],
+  before:['Vor der Maschine','Material zur Maschine bringen'],
+  after:['Hinter der Maschine','Teile von der Maschine abholen']
+}
+function laneMachines(s,l) {
+  if(!l.id) return activeStations(s).map(p=>tr(p.name))
+  const machine=lineMachine(s,l.id)
+  const tools=machine&&isFinisher(machine.type)&&cellTooling(l.product)
+  return [tools?tools.names.map(tr).join(' → '):machine?tr(lineToolName(machine.type,l.product)):tr('Maschine')]
+}
+function selectRoutes(s,l,draft) {
+  const route=draft.routes?.[l.id],machine=route?.machine??0,direction=route?.direction??'both'
+  const side=machineTransportSide(s,l.id,l.product,machine)
+  const choices=[tr('Alle Maschinen'),...laneMachines(s,l)].map((name,i)=>
+    '<option value="'+i+'"'+(machine===i?' selected':'')+'>'+name+'</option>').join('')
+  const ways=Object.entries(staffDirections).map(([id,[label]])=>
+    !side||side===id?boardSwitch('staffDirection:'+l.id+'/'+id,label,id===(side||direction)):'').join('')
+  const shared=l.id===0&&machine&&!side?'<small>'+tr('Beide Pressen teilen sich den Transport.')+'</small>':''
+  return '<fieldset class="staff-route"><legend>'+lineLabel(l.id)+' · '+tr(products[l.product].name)+'</legend>'+
+    '<label>'+tr('Maschine')+'<select data-staff-machine="'+l.id+'">'+choices+'</select></label>'+
+    '<div class="staff-directions">'+ways+'</div><small>'+tr(staffDirections[side||direction][1])+'</small>'+shared+'</fieldset>'
+}
+function selectLanes(s,draft,transport) {
+  const lines=shiftLines(s)
+  const choices=lines.map(({id})=>'<label data-lane="'+id+'" style="--lane:'+laneColour(id)+'"><input type="checkbox" '+
+    'aria-label="'+lineLabel(id)+'" value="'+id+'"'+(draft.ids.includes(id)?' checked':'')+'><span>'+laneNumber(id)+'</span></label>')
+  return '<div class="lane-grid staff-lanes">'+choices.join('')+'</div>'+
+    (transport?lines.filter(l=>draft.ids.includes(l.id)).map(l=>selectRoutes(s,l,draft)).join(''):'')
 }
 function selectShiftProduct(s,d) {
   const item=id=>sampleImage(id,false)+'<strong>'+tr(products[id].name)+'</strong>'
@@ -233,7 +254,7 @@ function staffEditor(s,win) {
     body='<div class="shift-modes">'+modes.map(([key,label])=>boardSwitch('staffMode:'+key,(d.mode===key?'✓ ':'')+tr(label),d.mode===key)).join('')+'</div>'
     if(d.mode==='all') body+='<div class="shift-every">'+shiftBadges(s,shiftLines(s).map(l=>l.id),innerWidth<350?6:7)+'</div>'
     if(d.mode==='product') body+=selectShiftProduct(s,d)
-    if(d.mode==='lines') body+=selectLanes(s,d,gaps)
+    if(d.mode==='lines') body+=selectLanes(s,d,shiftTrade(w)==='Transport')
     if(!d.open) body+=placementStatus(s,w,gaps)
   }
   const disabled=!validScope(s,scope)||transfer&&(!managementSites(s).includes(d.plant)||d.plant===(w.plantId||0))
@@ -244,7 +265,9 @@ function openStaffDraft(s,command,w) {
   if(!w) return
   const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
   const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
-    product:scope?.product??s.product,open:false}
+    product:scope?.product??s.product,open:false,routes:shiftTrade(w)==='Transport'?structuredClone(scope?.routes||{}):{}}
+  const main=draft.routes[0],side=machineTransportSide(s,0,s.product,main?.machine)
+  if(side) main.direction=side
   if(command==='staffTransfer') {
     draft.mode='all'
     draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))
@@ -262,7 +285,12 @@ function shiftEditorAction(s,command,arg,win) {
     case 'staffMode': d.open=false;d.mode=arg;break
     case 'staffProduct': if(s.skills.includes(+arg)) {d.product=+arg;d.open=false} break
     case 'lanePopup': d.open=!d.open;break
-    case 'laneDone': d.open=false;break
+    case 'staffDirection': {
+      const [id,direction]=arg.split('/')
+      if(d.ids.includes(+id)&&Object.hasOwn(staffDirections,direction))
+        d.routes[id]={machine:d.routes[id]?.machine??0,direction}
+      break
+    }
     case 'cancelStaff': act(win,'close');break
     case 'applyStaff': {
       const w=s.workers.find(a=>a.serial===d.serial)
@@ -394,12 +422,16 @@ document.addEventListener('change',e=>{
   const id=+e.target.value
   if(e.target.matches('.lane-grid input')) {
     d.ids=e.target.checked?[...d.ids,id].sort((a,b)=>a-b):d.ids.filter(n=>n!==id)
-    const top=win.querySelector('.lane-popup>div').scrollTop
     refreshPanel(win)
-    win.querySelector('.lane-popup>div').scrollTop=top
     const input=win.querySelector('.lane-grid input[value="'+id+'"]')
     input.focus({preventScroll:true})
     showLane(input)
+  } else if(e.target.dataset.staffMachine!==undefined) {
+    const line=+e.target.dataset.staffMachine
+    const side=machineTransportSide(state,line,state.product,id)
+    d.routes[line]={machine:id,direction:side||d.routes[line]?.direction||'both'}
+    refreshPanel(win)
+    win.querySelector('[data-staff-machine="'+line+'"]')?.focus({preventScroll:true})
   } else if(e.target.dataset.roster) {
     d[e.target.dataset.roster]=id
     refreshPanel(win)

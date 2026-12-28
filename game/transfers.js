@@ -154,12 +154,23 @@ function lineSupplyRoutes(s) {
 
 // Dispatch and the Personnel tab use the same product restrictions, including stock production.
 function componentLines(routes,type) {
-  const lines=routes.filter(r=>r.to>=0&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
+  const lines=routes.filter(r=>r.to>=0&&(r.to||r.types[0]!=='blank')&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
   if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
   return lines
 }
 function partDestinations(s,m) {
   const routes=lineSupplyRoutes(s)
+  const rawLoad=inputLoad(s,0,'blank')
+  if(s.job&&(rawLoad||m.handlers.some(w=>w.assignment?.routes?.[0]&&
+    coversTransport(s,w,0,s.product,'before')))) {
+    // The warehouse still handles its own trips. Only explicitly assigned carts take a main-line raw load.
+    const remaining=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
+    const wanted=Math.min(feederAllocation(s),feederTarget(s),remaining)-s.feeder.qty
+    const threshold=Math.max(0,feederTarget(s)-cartCapacity)
+    if(rawLoad||!s.restock&&s.feeder.qty<=threshold&&wanted>0)
+      routes.push({to:0,drop:feederPoint(s),wanted,types:['blank'],lines:[{id:0,product:s.product}],
+        helper:rawLoad?.parked?s.posts[5]:null})
+  }
   if(s.departments) for(const w of m.roster) if(w.department) {
     const {receiver:to,spot:drop,type}=w.department
     const input=departments[type][5]
@@ -368,23 +379,30 @@ function storekeeperCover(s,m,call,jobs) {
     refill?coverWalk(m,store,drop,pace):0)
 }
 
+function coversPartRoute(s,w,route,l) {
+  return coversTransport(s,w,l.id,l.product,'before')&&(route.to>=0||!w.assignment?.routes?.[l.id])
+}
+
 // Match one worker to each destination and input. A busy driver is still assigned to the line.
 function planParts(s,m) {
   const jobs=m.partJobs=new Map()
   m.partQueue=null
-  if(s.incident||evacuation(s)||!s.departments&&!s.lines.length&&!partLists[s.product].length&&!s.partLoads?.length) return
+  if(s.incident||evacuation(s)||!s.departments&&!s.lines.length&&!partLists[s.product].length&&!s.partLoads?.length&&
+    !m.handlers.some(w=>w.assignment?.routes?.[0])) return
   const routes=partDestinations(s,m)
   const active=new Map(m.roster.map(w=>[w.serial,w]))
   const calls=[]
   for(const route of routes) {
     const {to,lines,helper}=route
-    const team=m.handlers.filter(w=>lines.some(l=>coversLine(w,l.id,l.product)))
     const backup=active.get(helper)
     for(const slot of route.types) {
       const b=inputLoad(s,to,slot)
       const batch=b?.carrying?null:partBatch(s,route,slot)
       if(!b?.carrying&&!batch) continue
       const owner=b?.carrying&&active.get(b.worker)
+      const mainBlank=to===0&&slot==='blank'
+      const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||w.assignment?.routes?.[0])&&
+        lines.some(l=>coversPartRoute(s,w,route,l)))
 
       // Retain the reason at the machine while the driver handles reachable trips.
       const blocked=partPathOpen(s,m,route.drop,batch,b,owner)?null:batch?.load||b
@@ -480,7 +498,7 @@ function partsRun(s,w,m) {
   if(!call||s.incident||s.strike) return
   const a=w.agent,{route,slot}=call
   const {to,drop}=route
-  const line=route.lines.find(l=>coversLine(w,l.id,l.product))||route.lines[0]
+  const line=route.lines.find(l=>coversPartRoute(s,w,route,l))||route.lines[0]
   const here=([x,y])=>a.x===x&&a.y===y&&!a.dx&&!a.dy
   const goal=([x,y],task,action,cargo)=>({x,y,task,action,cargo,face:a.face,partTo:to,partSlot:slot,partLine:line.id})
   const blocked=b=>goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts',b.carrying&&!b.parked?'trolley':undefined)
@@ -509,6 +527,11 @@ function partsRun(s,w,m) {
       s.cart.y=a.y
     }
     meterInput(s,to,slot,moving.carrying)
+    if(to===0&&slot==='blank') {
+      s.feeder.qty+=moving.carrying
+      s.partLoads.splice(s.partLoads.indexOf(moving),1)
+      return
+    }
     if(moving.sourceAsset&&to>=0) countMeter(s,meterLine(line)+'from:'+moving.sourceAsset,moving.carrying)
     delete moving.worker
     delete moving.carrying
@@ -587,9 +610,10 @@ function validateLoads(s,fail,legacy=false) {
       const o=s.objects.find(o=>-cell(o.x,o.y)===b.to&&departments[o.type])
       if(!o||b.slot!==undefined||(departments[o.type][5]||'blank')!==b.type) fail()
       product=shopMaterials[o.type]?.[0]
-    } else if(product==null||!(slot==='blank'&&b.to>0)&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
+    } else if(product==null||slot!=='blank'&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
     if(b.type==='blank') {
-      if(b.product!==product||!b.to||unassigned(s,'blank',product,s.stock[product])<0) fail()
+      if(b.product!==product||!b.to&&(b.slot!==undefined||b.carrying!==b.qty)||
+        unassigned(s,'blank',product,s.stock[product])<0) fail()
     } else if(b.type===null) {
       const expected=legacy?previousComponent(product,slot):componentFor(product,slot)
       if(!Number.isInteger(b.product)||expected!==b.product||freeKits(s,b.product)<0) fail()

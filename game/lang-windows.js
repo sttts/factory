@@ -1,6 +1,14 @@
 'use strict'
 
 registerLocale(`
+Alle Maschinen|All machines|Toutes les machines|Tutte le macchine|Todas las máquinas|全機械|所有机器
+Beide Wege|Both routes|Les deux trajets|Entrambi i percorsi|Ambos trayectos|両方の経路|两种路线
+Vor der Maschine|Machine input|Entrée machine|Ingresso macchina|Entrada de máquina|機械の入口|机器入口
+Hinter der Maschine|Machine output|Sortie machine|Uscita macchina|Salida de máquina|機械の出口|机器出口
+Material bringen und Teile abholen|Deliver materials and pick up parts|Apporter les matières et récupérer les pièces|Porta materiali e ritira i pezzi|Llevar material y recoger piezas|材料を届けて部品を回収|运送材料并回收零件
+Material zur Maschine bringen|Deliver materials to the machine|Apporter les matières à la machine|Porta materiali alla macchina|Llevar material a la máquina|機械に材料を届ける|将材料送到机器
+Teile von der Maschine abholen|Pick up parts from the machine|Récupérer les pièces à la machine|Ritira i pezzi dalla macchina|Recoger piezas de la máquina|機械から部品を回収|从机器回收零件
+Beide Pressen teilen sich den Transport.|Both presses share the same cart route.|Les deux presses partagent le même trajet.|Le due presse condividono il percorso del carrello.|Las dos prensas comparten el trayecto del carro.|2台のプレスは台車の経路を共有します。|两台冲压机共用同一条推车路线。
 Erlernter Beruf|Original trade|Métier appris|Mestiere di formazione|Oficio aprendido|専門職種|原专业
 Aktueller Einsatz|Current role|Poste actuel|Mansione attuale|Puesto actual|現在の担当|当前岗位
 Praxis im Einsatz|Time in this assignment|Expérience à ce poste|Tempo in questa mansione|Experiencia en esta tarea|担当期間|在岗经验

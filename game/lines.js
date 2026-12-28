@@ -97,6 +97,7 @@ function retireLine(s,id) {
   for(const w of s.workers) {
     for(const key of ['assignment','pendingScope']) if(w[key]?.lines) {
       w[key].lines=w[key].lines.filter(n=>n!==id)
+      if(w[key].routes) delete w[key].routes[id]
       if(!w[key].lines.length) w[key]=null
     }
   }
@@ -139,11 +140,26 @@ function coversLine(w,id,product) {
   return !w.plantId&&(!scope||(scope.lines?scope.lines.includes(id):scope.product===product))
 }
 
+// Both presses share an intake and a trolley on paired orders. On sequential lines the
+// first station receives material and the final station hands the product to the trolley.
+function machineTransportSide(s,id,product,machine) {
+  if(id===0&&machine&&finishingLine(s,product)) return machine===1?'before':'after'
+}
+function coversTransport(s,w,id,product,direction) {
+  if(!coversLine(w,id,product)) return false
+  const route=w.assignment?.routes?.[id]
+  if(!route) return true
+  if(route.direction!=='both'&&route.direction!==direction) return false
+  const side=machineTransportSide(s,id,product,route.machine)
+  return !side||side===direction
+}
+
 // Keep the old product's handlers and packing crew on duty until their last pallet leaves.
 function coversWorkshop(s,w) {
   const job=s.runout&&department(w)
   const product=job==='Transport'||job==='Verpackung'?s.runout.product:s.product
-  return coversLine(w,0,product)
+  return w.assignment?.routes?.[0]&&shiftTrade(w)==='Transport'?
+    coversTransport(s,w,0,product,'after'):coversLine(w,0,product)
 }
 function shiftTrade(w) {
   if(w.post===7) return
@@ -161,7 +177,10 @@ function lineStaff(s) {
 // A temporarily absent specialist still owns a post. Only a genuinely uncovered trade needs an advert.
 function lineCover(s,line,job,absentOnly=false) {
   return s.workers.find(w=>(!absentOnly||w.training||w.sick||w.onDuty===false)&&
-    availableTrade(w)&&department(w)===job&&coversLine(w,line.id,line.product))
+    availableTrade(w)&&department(w)===job&&coversCrewSlot(s,w,line,job))
+}
+function coversCrewSlot(s,w,{id,product},job) {
+  return job==='Transport'?coversTransport(s,w,id,product,'after'):coversLine(w,id,product)
 }
 function advertiseLine(s,line) {
   for(const job of lineJobs) if(!lineCover(s,line,job)) advertiseJob(s,job,true)
@@ -171,10 +190,13 @@ function advertiseLine(s,line) {
 function lineDrivers(s,id=0,product=id?s.lines.find(l=>l.id===id)?.product:s.product) {
   return s.workers.filter(w=>w.serial!==s.posts[7]&&w.onDuty!==false&&!w.training&&!w.sick&&shiftTrade(w)==='Transport'&&coversLine(w,id,product))
 }
+function lineHaulers(s,id,product) {
+  return lineDrivers(s,id,product).filter(w=>coversTransport(s,w,id,product,'after'))
+}
 
 // An idle product retains observations until the people allowed to handle it change.
 function driverIds(s,id,product) {
-  return lineDrivers(s,id,product).map(w=>w.serial).join(',')
+  return lineHaulers(s,id,product).map(w=>w.serial).join(',')
 }
 function updateTransportTeams(s) {
   const teams=s.cart.teams??={}
@@ -196,14 +218,14 @@ function updateTransportTeams(s) {
 // Only count each cart once. Floaters covering two live calls divide their time between them.
 function transportShare(s,id,product) {
   let count=0
-  for(const w of lineDrivers(s,id,product)) {
+  for(const w of lineHaulers(s,id,product)) {
     const assigned=l=>l.crew?.[2]===w.serial
     const here=id?s.lines.some(l=>l.id===id&&assigned(l)):s.posts[2]===w.serial
     const other=Number(!!id&&!!s.job&&w.serial===s.posts[2])+s.lines.filter(l=>l.id!==id&&l.remaining&&assigned(l)).length
     if(here) count+=1/(1+other)
     else if(!other) {
-      const main=id&&s.job&&coversLine(w,0,s.product)
-      const otherCalls=s.lines.filter(l=>l.id!==id&&l.remaining&&coversLine(w,l.id,l.product)).length
+      const main=id&&s.job&&coversWorkshop(s,w)
+      const otherCalls=s.lines.filter(l=>l.id!==id&&l.remaining&&coversCrewSlot(s,w,l,'Transport')).length
       count+=1/(1+Number(!!main)+otherCalls)
     }
   }
@@ -280,13 +302,18 @@ function onLineTrip(s,w) {
 }
 function validScope(s,scope) {
   if(scope==null) return true
-  if(scope.product!==undefined) return !scope.lines&&s.skills.includes(scope.product)
+  if(scope.product!==undefined) return !scope.lines&&scope.routes===undefined&&s.skills.includes(scope.product)
   const ids=scope.lines
-  return Array.isArray(ids)&&ids.length>0&&ids.length===new Set(ids).size&&
-    ids.every(id=>id===0||s.lines.some(l=>l.id===id))
+  if(!Array.isArray(ids)||!ids.length||ids.length!==new Set(ids).size||
+    !ids.every(id=>id===0||s.lines.some(l=>l.id===id))) return false
+  const routes=scope.routes
+  return routes===undefined||!!routes&&typeof routes==='object'&&!Array.isArray(routes)&&Object.entries(routes).every(([key,route])=>
+    ids.some(id=>String(id)===key)&&Number.isInteger(route?.machine)&&route.machine>=0&&route.machine<=(key==='0'?2:1)&&
+    ['both','before','after'].includes(route.direction))
 }
 function assignScope(s,w,scope,plant=0) {
-  if(!w||!shiftTrade(w)||!validScope(s,scope)||plant&&(!plantAt(s,plant)?.owned||scope)) return false
+  if(!w||!shiftTrade(w)||!validScope(s,scope)||scope?.routes&&shiftTrade(w)!=='Transport'||
+    plant&&(!plantAt(s,plant)?.owned||scope)) return false
   if(onLineTrip(s,w)) {
     w.pendingScope=scope
     w.pendingPlant=plant
@@ -343,7 +370,7 @@ function nextLineCrew(s,target,product=target?.product??s.product) {
   const id=target?.id??s.lineSerial+1
   const pool=lineStaff(s).filter(w=>coversLine(w,id,product))
   return lineJobs.map((job,i)=>{
-    const hands=pool.filter(w=>shiftTrade(w)===job)
+    const hands=pool.filter(w=>shiftTrade(w)===job&&coversCrewSlot(s,w,{id,product},job))
     const current=hands.find(w=>w.serial===target?.crew?.[i])
     return (current||hands.find(w=>w.assignment)||hands.find(w=>w.post<0&&!w.lineId)||hands.find(w=>w.post<0)||hands[0])?.serial
   })
@@ -379,7 +406,7 @@ function coverLines(s,m) {
       const absent=m.absent?.some(w=>w.absentLine===l.id&&department(w)===job)
       let best,score=Infinity
       for(const w of pool) {
-        if(shiftTrade(w)!==job||!coversLine(w,l.id,l.product)) continue
+        if(shiftTrade(w)!==job||!coversCrewSlot(s,w,l,job)) continue
         if(w.absentLine===l.id) {best=w;break}
         if(absent&&l.crew?.[i]!==w.serial&&(load.get(w.serial)||!freeForCover(s,w))) continue
         const current=w.lineId===l.id&&w.station===i
@@ -460,7 +487,7 @@ function planLineVisits(s,m) {
       const main=!reserved&&coversWorkshop(s,w)&&!!s.job
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
-      const canHelp=l=>!waiting.has(l.id)&&coversLine(w,l.id,l.product)&&l.crew[2]!==w.serial
+      const canHelp=l=>!waiting.has(l.id)&&coversCrewSlot(s,w,l,'Transport')&&l.crew[2]!==w.serial
       const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartBatch(s)))
       if(extra) {
         choices.push({l:extra,i:2,since:s.time})

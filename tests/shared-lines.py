@@ -459,19 +459,27 @@ def check(engine, width, touch):
         photo('roster')
         click('[data-action="staffScope:2"]')
         click('[data-action="staffMode:lines"]')
-        click('[data-action="lanePopup"]')
         click('.lane-grid input[value="1"]')
         if not touch:
             page.locator('.lane-grid input[value="1"]').hover()
         assert js('lanePreview?.markers[0].id===1')
         page.wait_for_function('lanePreview && !sceneDirty', timeout=5000)
         photo('picker')
-        click('[data-action="laneDone"]')
+        press_picker = page.locator('[data-staff-machine="1"]')
+        assert press_picker.locator('option[value="1"]').text_content() == 'Abkantbank → Nietbank'
+        press_picker.select_option('1')
+        click('[data-action="staffDirection:1/after"]')
+        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
         photo('preview')
         assert not js('state.workers[2].assignment')
         click('[data-action="applyStaff"]')
-        assert js('(state.workers[2].assignment||state.workers[2].pendingScope).lines.join()==="1"')
+        assert js('''() => {
+          const scope=state.workers[2].assignment||state.workers[2].pendingScope
+          return scope.lines.join()==="1"&&scope.routes[1].machine===1&&scope.routes[1].direction==="after"
+        }''')
         click('[data-action="staffScope:2"]')
+        assert press_picker.input_value() == '1'
+        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
         click('[data-action="staffMode:all"]')
         assert page.locator('.staffScope .shift-head .lane-tag').count() == 0
         assert page.locator('.staffScope .shift-every .lane-tag').all_inner_texts() == ['H', '1']
@@ -483,22 +491,16 @@ def check(engine, width, touch):
         assert 'Linie 1 · Werkzeugkästen' in page.locator('#route-tip').inner_text(timeout=3000)
         click('[data-action="applyStaff"]')
         assert js('!state.workers[2].assignment&&!state.workers[2].pendingScope')
-        # A fixed list of all current lines remains a draft after closing the popup.
+        # A fixed list of all current lines remains a draft when switching modes.
         click('[data-action="staffScope:2"]')
         click('[data-action="staffMode:lines"]')
         assert page.locator('.staffScope [data-action="applyStaff"]').is_disabled()
-        click('[data-action="lanePopup"]')
         click('.lane-grid input[value="0"]')
         click('.lane-grid input[value="1"]')
         assert page.locator('.lane-grid input:checked').count() == 2
-        if touch:
-            click('.staffScope .shift-head')
-        else:
-            page.keyboard.press('Escape')
-        assert page.locator('.lane-select .lane-tag').count() == 2
-        click('[data-action="lanePopup"]')
+        click('[data-action="staffMode:all"]')
+        click('[data-action="staffMode:lines"]')
         assert page.locator('.lane-grid input:checked').count() == 2
-        click('[data-action="laneDone"]')
         click('[data-action="cancelStaff"]')
         assert js('!state.workers[2].assignment&&!state.workers[2].pendingScope')
         click('#win-staffing .title [data-action=close]')
@@ -537,8 +539,8 @@ def check(engine, width, touch):
             }""", code)
             labels.add(page.locator('[data-action="staffMode:all"]').inner_text())
             click('[data-action="staffMode:lines"]')
-            click('[data-action="lanePopup"]')
-            assert js("""[...document.querySelectorAll('.lane-popup,.shift-modes')].every(el=>el.scrollWidth<=el.clientWidth+1)"""), code
+            click('.lane-grid input[value="1"]')
+            assert js("""[...document.querySelectorAll('.staff-lanes,.staff-route,.shift-modes')].every(el=>el.scrollWidth<=el.clientWidth+1)"""), code
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_meter(page, click)
