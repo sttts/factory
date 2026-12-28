@@ -323,7 +323,7 @@ def check(engine):
         page.wait_for_function('floorPlan?.parts?.length && !sceneDirty')
         for x in (-2, -1):
             for y in (7, 8, 9):
-                page.mouse.click(*point(x, y, .3))
+                page.mouse.click(*point(x, y))
                 assert js('floorPlan.selection===stockArea(worksite())'), (x, y)
         assert 'Materialanlieferung' in page.locator('#planner').inner_text()
         capture('receiving')
@@ -348,10 +348,27 @@ def check(engine):
         assert not page.locator('#planner [data-edit=move], [data-edit=select]').count()
         grip = page.locator('#moveHandle')
 
-        # A press in front of the back wall wins over the wall's floor tile.
-        page.mouse.click(*point(1.5, 3.5, 1.45))
+        # A press's wireframe covers the tile behind it, but only the foundation selects the press.
+        page.mouse.click(*point(1, 2))
+        assert js("!floorPlan.selection")
+        page.mouse.click(*point(1, 3))
         assert js("floorPlan.selection===worksite().presses[0]")
         assert 'Bodenpresse' in grip.get_attribute('aria-label')
+
+        # A click through the upper face still picks the floor, but dragging it moves the selected press.
+        page.mouse.click(*point(1, 2))
+        assert js("!floorPlan.selection && !building")
+        page.mouse.click(*point(1, 3))
+        camera_before_drag = js('[camera.u,camera.v]')
+        page.mouse.move(*point(1, 2))
+        page.mouse.down()
+        page.mouse.move(*point(1, 3))
+        assert js("handlePreview()?.cells[0].y===4 && !floorPlan.history.length")
+        page.mouse.up()
+        assert js("worksite().presses[0].y===4 && state.presses[0].y===3 && floorPlan.history.length===1")
+        assert js('[camera.u,camera.v]') == camera_before_drag
+        page.keyboard.press('Control+z')
+        page.mouse.click(*point(1, 3))
 
         # Turning in place keeps the grip and only changes the draft, even for a square press.
         grip.click(button='right')
@@ -361,7 +378,7 @@ def check(engine):
         assert js("!floorPlan.selection.rot && floorPlan.result.empty") and js('state.time') == frozen
         page.keyboard.press('Control+z')
         page.keyboard.press('Control+z')
-        page.mouse.click(*point(1.5, 3.5, 1.45))
+        page.mouse.click(*point(1, 3))
 
         # Dragging the map over a bench and back keeps the original selection.
         x, y = point(7, 5)

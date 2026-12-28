@@ -1214,12 +1214,13 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
     return
   }
   const start=e.button===0&&strokes.includes(building)?tileUnderPointer():null
-  const handle=e.currentTarget===moveHandle&&e.button===0?floorPlan.selection:null
+  const grip=e.currentTarget===moveHandle
+  const handle=e.button===0?(grip?floorPlan.selection:blueprintDragTarget()):null
 
   // A moving car may already be elsewhere by the time the finger lifts.
   const hit=e.button===0&&!building&&!floorPlan?mapHit(...screenToMap(pointer.x,pointer.y)):null
   const station=hit?.retrofit&&floorMachine(state,hit)
-  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,station,citizen:!toolView&&hit?.citizen}
+  drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,grip,station,citizen:!toolView&&hit?.citizen}
   if(handle) drag.rot=handle.rot||0
 }
 world.onpointermove=moveHandle.onpointermove=e=>{
@@ -1259,7 +1260,8 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(state.lost||pinch||drag?.id!==e.pointerId) return releasePointer(e)
   trackPointer(e)
   fingers.delete(e.pointerId)
-  if(drag.handle) return releaseHandle(e)
+  // Only the dedicated grip enters move mode on a tap. A tap through a face still picks the floor.
+  if(drag.handle&&(drag.moved||drag.grip)) return releaseHandle(e)
 
   // Turn once on release so a drag with the right button still pans the map.
   if(!drag.moved&&e.button===2) {
