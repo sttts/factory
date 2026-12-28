@@ -236,15 +236,18 @@ function placeMeterNote(win) {
     win.classList.remove('meter-above')
     return
   }
+
+  // On short screens reserve room for a horizontal drag through the centre.
   const box=win.getBoundingClientRect(),gap=20
   const space=innerWidth-box.right
-  const width=Math.min(315,Math.max(space,box.left)-gap-5)
-  const right=space>=width+gap+5
+  const available=innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
+  const width=Math.min(315,available-gap-5)
   const beside=width>=240
+  const right=space>=width+gap+5
   note.classList.toggle('beside',beside)
   note.classList.toggle('on-left',beside&&!right)
   note.classList.toggle('above',!beside)
-  note.style.width=(beside?width:Math.min(innerWidth-10,Math.max(306,box.width)))+'px'
+  note.style.width=(beside?width:Math.min(innerWidth-10,Math.max(innerHeight<=420?432:306,box.width)))+'px'
   win.classList.toggle('meter-above',!beside)
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
