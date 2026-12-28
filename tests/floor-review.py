@@ -114,12 +114,15 @@ def try_views(browser, width):
     assert page.locator('.floor-strip .unseen').count() == 35
     assert page.locator('.pace-proof').inner_text() == '55 von 90 Tagen erfasst, davon 13 Tage gebremst'
     action('floorTab:flow')
-    assert page.locator('.floor-strip i').count() == 90
+    assert js("panels.lastElementChild.meterGraph.period===90")
+    assert page.locator('.floor-strip,.meter-note,.floor-report,.meter-map .diamond').count() == 0
+    assert page.locator('.flow-time .meter-station').count() >= 7
     action('floorPeriod:month')
     action('floorTab:issues')
     assert page.locator('.floor-strip i').count() == 30
     action('floorPeriod:live')
-    action('floorTab:flow')
+    action('floorTab:summary')
+    action('drumNode:cart')
     assert page.locator('.drum-graph').is_visible()
     action('floorTab:control')
     page.wait_for_selector('#win-production .drum-sheet')
@@ -298,7 +301,9 @@ def try_views(browser, width):
     assert abs(js("panels.lastElementChild.querySelector('.content').scrollTop") - scroll) < 2
     action('floorPeriod:month')
     action('floorTab:flow')
-    action('reviewStop:press:1')
+    assert js("panels.lastElementChild.meterGraph.period===30")
+    action('floorTab:issues')
+    action('deskMachine:'+js('shiftKey(state,state.presses[1])'))
     assert js("panels.lastElementChild.id==='win-press1'")
     assert js("panels.lastElementChild.review.days===30&&panels.lastElementChild.review.rows[0].role==='back'")
     action('panel:cart')

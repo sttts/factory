@@ -102,6 +102,28 @@ def check_meter(page, click):
     assert win.locator('.desk-lines').input_value() == '1'
     assert win.locator('.meter-map .meter-station').count() >= 7
 
+    # Flow time ends at the tree. Each tile opens its own times and shares the longest scale.
+    assert win.locator('.desk-interval button').count() == 2
+    assert win.locator('.meter-note,.diamond,.meter-stock,.floor-strip,.bottleneck').count() == 0
+    assert win.evaluate("w=>w.days===30 && !w.querySelector('.flow-time').nextElementSibling")
+    click('#win-production .flow-time .meter-station')
+    assert win.locator('.stay-details').count() == 1
+    click('#win-production [data-action="floorPeriod:quarter"]')
+    assert win.evaluate('''w=>{
+        const nodes=w.meterGraph.nodes
+        const max=Math.max(...nodes.map(n=>n.flow?.time||0))
+        const bars=[...w.querySelectorAll('.stay-track')]
+        return w.days===90&&max>0&&bars.length===nodes.length&&bars.every(bar=>{
+            const i=+bar.closest('.meter-station').dataset.index
+            const percent=[...bar.children].reduce((sum,b)=>sum+parseFloat(b.style.width),0)
+            return Math.abs(percent-100*(nodes[i].flow?.time||0)/max)<.001
+        })
+    }''')
+    assert not win.locator('.stay-details').count()
+    click('#win-production [data-action="floorTab:issues"]')
+    assert win.locator('.meter-note').count() == 1
+    assert win.locator('.desk-lines').input_value() == '1'
+
     # The clock in the background counts for both the bottleneck and the station meters.
     js('''()=>{
         panels.replaceChildren()
@@ -447,8 +469,9 @@ def check(engine, width, touch):
         waiting = 'Wartet auf ' + js('state.workers[0].name')
         assert waiting in cards.last.locator('.order-routing').inner_text()
         click('[data-deal=production]')
-        click('#win-production [data-action="floorTab:flow"]')
-        click('#win-production [data-action="floorPeriod:live"]')
+        click('#win-production [data-action="floorTab:summary"]')
+        click('#win-production [data-action="drumNode:cart"]')
+        assert page.locator('#win-production .drum-graph').is_visible()
         lines = page.locator('#win-production .desk-lines')
         refresh = lines.evaluate("""select => {
           const win = select.closest('.window')

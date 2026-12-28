@@ -85,26 +85,21 @@ function meterHilde(s,g,n) {
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
 function lineSheet(s,win) {
   const g=win.meterGraph=lineDiagram(s,deskLine(s,win),win.days)
-  const timing=win.deskTab==='flow'
+  if(win.deskTab==='flow') return flowTimeSheet(g,win)
   lineEvidence(s,g,win.review.rows)
-  const top=timing?Math.max(0,...g.nodes.map(n=>n.time).filter(Number.isFinite)):0
-  const number=timing?g.elapsed:g.ship.output
-  const caption=timing?tr('Tage'):tr('Stück / Monat')
-  const result='<div class="meter-result"><span><strong>'+meterNumber(number)+'</strong> '+caption+(timing?' · '+tr('Fertigung → Versand'):'')+'</span>'+
+  const result='<div class="meter-result"><span><strong>'+meterNumber(g.ship.output)+'</strong> '+tr('Stück / Monat')+'</span>'+
     '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button></div>'
-  const breakdown=timing?'<div class="meter-key">'+[['Bearbeitung',g.work],['Transport',g.ride],['Wartezeit',Math.max(0,g.elapsed-g.work-g.ride)]].map(
-    ([label,value])=>'<span>'+tr(label)+' '+meterNumber(value)+'</span>').join('')+'</div>':''
-  const key='<div class="meter-key"><span><i></i> Ø '+tr(timing?'Tage':'Stück / Monat')+'</span>'+
-    (timing?'':'<span><i></i> '+tr('Rest bis 100 %')+'</span>')+'<span><i></i> Ø '+tr('Vorrat')+'</span></div>'
+  const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+'</span>'+
+    '<span><i></i> '+tr('Rest bis 100 %')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
   const tile=n=>{
     const v=n.stock?.mean
     const fill=n.stock?.max?Math.min(100,100*(v||0)/n.stock.max):0
     const gauge=n.stock?.max?'<i style="--fill:'+fill+'%"></i>':''
     const stock=n.stock?'<span class="meter-stock">'+gauge+meterNumber(v)+'</span>':''
-    const amount=timing?n.time:n.output
-    const scale=timing?top:n.capacity
+    const amount=n.output
+    const scale=n.capacity
     const width=scale>0&&amount>0?Math.min(100,100*amount/scale):0
-    const stats=timing?meterNumber(amount):(n.approx?'≈':'')+meterNumber(amount)+' / '+meterNumber(n.capacity)
+    const stats=(n.approx?'≈':'')+meterNumber(amount)+' / '+meterNumber(n.capacity)
     const name=meterTitle(n)
     const port=e=>'<span class="meter-status '+e.kind+'" data-port="'+n.ports.indexOf(e)+'">'+(e.kind==='in'?'↓ ':'Ⅱ ')+meterPortLabel(e)+' · '+meterDelay(e.time)+'</span>'
     const inputs=n.ports.filter(e=>e.kind==='in').map(port).join('')
@@ -115,19 +110,23 @@ function lineSheet(s,win) {
     const known=scale>0&&Number.isFinite(amount)
     return '<button class="meter-station '+classes+'" data-index="'+n.at+'" data-action="'+meterAction(s,n)+'">'+
       '<canvas></canvas><strong class="'+(n===g.pace?'diamond':'')+'">'+name+(n.shared?'<sup>*</sup>':'')+'</strong>'+stock+
-      '<span class="meter-track"><span class="meter-bar'+(known&&!timing?' measured':'')+'"><b style="width:'+width+'%"></b></span>'+
+      '<span class="meter-track"><span class="meter-bar'+(known?' measured':'')+'"><b style="width:'+width+'%"></b></span>'+
       '<span class="meter-amount">'+stats+'</span></span>'+waits+issue+'</button>'
   }
+  const selected=g.nodes.find(n=>n.key===win.meterPick)||g.pace
+  const note='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+' data-key="'+selected.key+'">'+meterHilde(s,g,selected)+'</aside>'
+  return meterTree(g,result+key,tile,note)
+}
+
+function meterTree(g,head,tile,note='') {
   let diagram=''
   for(const group of g.rows) {
     for(let i=0;i<group.length;i+=2) diagram+='<div class="meter-pair">'+group.slice(i,i+2).map(tile).join('')+'</div>'
   }
-  const cover='<small class="meter-coverage">'+tr('Beobachtet')+' · '+meterNumber(g.days)+' / '+win.days+' '+tr('Tage')+
-    ' · * '+tr('Gemeinsam genutzt')+(timing?' · '+g.finished+' '+tr('Stück'):'')+'</small>'
-  const selected=g.nodes.find(n=>n.key===win.meterPick)||g.pace
-  return '<div class="meter-wrap"><div class="meter-grid"><div class="meter-head">'+result+breakdown+key+'</div>'+
-    '<div class="meter-map"><svg aria-hidden="true"></svg>'+diagram+'</div>'+cover+'</div>'+
-    '<aside class="meter-note"'+(win.meterHidden?' hidden':'')+' data-key="'+selected.key+'">'+meterHilde(s,g,selected)+'</aside></div>'
+  const coverage=note||g.days<g.period?tr('Beobachtet')+' · '+meterNumber(g.days)+' / '+g.period+' '+tr('Tage')+' · ':''
+  const cover='<small class="meter-coverage">'+coverage+'* '+tr('Gemeinsam genutzt')+'</small>'
+  return '<div class="meter-wrap'+(note?'':' flow-time')+'"><div class="meter-grid"><div class="meter-head">'+head+'</div>'+
+    '<div class="meter-map"><svg aria-hidden="true"></svg>'+diagram+'</div>'+cover+'</div>'+note+'</div>'
 }
 
 // Route long connections in the outside gutters. Short splits keep the centre of each lane free.
@@ -161,7 +160,7 @@ function connectMeters(map,graph) {
   for(const n of graph.nodes) {
     const b=boxes[n.at]
     const tile=map.querySelector('[data-index="'+n.at+'"]')
-    const outlet=n.ports.find(e=>e.kind==='out')
+    const outlet=n.ports?.find(e=>e.kind==='out')
     const dest=outlet?.via&&boxes[outlet.via.at]
     const exit=dest&&dest.x>b.left&&dest.x<b.right?dest.x:b.x
     if(outlet) mark(exit,b.bottom,outlet,2*Math.min(exit-b.left,b.right-exit))
@@ -169,7 +168,7 @@ function connectMeters(map,graph) {
       const a=boxes[prev.at]
       const x=b.left+(i+.5)*(b.right-b.left)/n.from.length
       const start=b.x>a.left&&b.x<a.right?b.x:a.x
-      const input=n.ports.find(e=>e.kind==='in'&&(e.via?e.via===prev:!i))
+      const input=n.ports?.find(e=>e.kind==='in'&&(e.via?e.via===prev:!i))
       const end=b.top-(input?3:0)
       paths.push('<g data-from="'+prev.at+'" data-to="'+n.at+'">')
       if(Math.abs(a.top-b.top)<2&&Math.abs(a.bottom-b.bottom)<2) {
@@ -198,7 +197,8 @@ function connectMeters(map,graph) {
 
 function focusMeterPath(win) {
   const note=win.querySelector('.meter-note')
-  const n=win.meterGraph.nodes.find(n=>n.key===note?.dataset.key)
+  if(!note) return
+  const n=win.meterGraph.nodes.find(n=>n.key===note.dataset.key)
   const near=new Set()
   if(n&&!note.hidden) near.add(n.at)
   for(const g of win.querySelectorAll('.meter-map g')) {
@@ -357,3 +357,50 @@ Am Ende zählt, was das Tor verlässt. Den Chef ausgenommen.|What leaves the gat
 Der Durchschnitt trägt keine Arbeitskleidung.|The average never wears overalls.|La moyenne ne porte pas de bleu de travail.|La media non indossa la tuta.|El promedio no lleva mono.|平均値は作業着を着ません。|平均数可不穿工装。
 `)
 }
+
+// Station bars share the longest measured stay. The end-to-end clock has its own
+// denominator because a pair of presses or two suppliers can run in parallel.
+function flowTimeSheet(g,win) {
+  const scale=Math.max(...g.nodes.map(n=>n.flow?.time||0))
+  const days=tr('Tage')
+  const labels=['Bearbeitung','Transport','Wartezeit']
+  const number=v=>Number.isFinite(v)?v.toLocaleString(languageTags[language],{minimumFractionDigits:1,maximumFractionDigits:1}):'—'
+  const fill=(kind,v,total)=>'<i class="stay-'+kind+'" style="width:'+(total?100*v/total:0)+'%"></i>'
+  const summary=g.flow
+  const amounts=summary?[summary.parts[1],summary.parts[2],summary.parts[0]]:[]
+  const end=g.ship.key.endsWith(':store')?'Eigenbedarf':'Versand'
+  const head='<section class="stay-total"><div>'+tr('Wareneingang')+' → '+tr(end)+
+    '<strong>Ø '+number(summary?.time)+' '+days+'</strong></div>'+
+    (summary?'<div class="stay-stack">'+amounts.map((v,i)=>fill(i,v,summary.time)).join('')+'</div>':
+      '<small>'+tr('Noch kein vollständiger Weg erfasst')+'</small>')+
+    '<div class="stay-key">'+labels.map((label,i)=>'<span><i class="stay-'+i+'"></i>'+tr(label)+
+      (summary?'<b>'+number(amounts[i])+' '+days+'</b>':'')+'</span>').join('')+'</div></section>'+
+    '<div class="stay-ruler"><b>Ø '+tr('je Station')+'</b>'+
+      (scale?'<span><i>0</i><i>'+meterNumber(scale/2)+'</i><i>'+number(scale)+'</i></span>':'')+'<b>'+days+'</b></div>'
+  const tile=n=>{
+    const f=n.flow,open=win.flowDetail===n.key
+    const name=meterTitle(n),kind=[2,0,1,2]
+    const bar=f?f.parts.map((v,i)=>fill(kind[i],v,scale)).join(''):''
+    let details=''
+    if(open) {
+      const captions=[f?.parts[1]?'Vor der Bearbeitung':'Wartezeit',...labels.slice(0,2),'Bis zur Abholung']
+      const items=f?f.parts.map((v,i)=>v>1e-7?'<span><i class="stay-'+kind[i]+'"></i>'+tr(captions[i])+
+        '<b>'+number(v)+' '+days+'</b></span>':'').join(''):''
+      details='<span class="stay-details">'+(items||(f?tr('Direkte Übergabe'):tr('Noch keine Übergabe erfasst')))+'</span>'
+    }
+    const classes=(n.branch?' branch':'')+(name.length>23?' long-label':'')
+    return '<button class="meter-station'+classes+'" data-index="'+n.at+'" data-action="meterPick:'+n.at+'" aria-expanded="'+open+'">'+
+      '<canvas></canvas><strong>'+name+(n.shared?'<sup>*</sup>':'')+'</strong>'+
+      '<span class="meter-track"><span class="stay-track">'+bar+'</span><span class="meter-amount">'+number(f?.time)+'</span></span>'+details+'</button>'
+  }
+  return meterTree(g,head,tile)
+}
+
+registerLocale(`
+je Station|per station|par poste|per stazione|por estación|工程別|每个工位
+Vor der Bearbeitung|Before processing|Avant traitement|Prima della lavorazione|Antes del proceso|加工前|加工前
+Bis zur Abholung|Awaiting pickup|Avant enlèvement|Fino al ritiro|Hasta la recogida|引き取り待ち|等待取货
+Noch kein vollständiger Weg erfasst|No complete journey recorded yet|Aucun trajet complet enregistré|Nessun percorso completo registrato|Aún no hay recorridos completos|全工程の記録はまだありません|尚无完整流程记录
+Noch keine Übergabe erfasst|No handover recorded yet|Aucun transfert enregistré|Nessun passaggio registrato|Aún no hay entregas registradas|受け渡しの記録はまだありません|尚无交接记录
+Direkte Übergabe|Immediate handover|Transfert immédiat|Passaggio immediato|Entrega directa|即時受け渡し|直接交接
+`)

@@ -781,6 +781,12 @@ Select a cause to find the affected stages. One late delivery can starve several
 
 The [production desk checks](docs/production-desk.md) cover the ordinary controls, station detail, comparisons and mobile navigation.
 
+#### Reading flow time
+
+Select one line and the last 30 or 90 game days. The tree shows the mean stay per item leaving each station in that period. The longest mean sets the scale for every branch. Open a station to separate waiting for work, processing, transport and waiting for pickup. A dash means no handover was measured. A direct handover takes zero days.
+
+The top bar measures a complete journey from receiving to dispatch or internal storage. Its length represents the whole average journey. Count each finished unit once. Match batches in arrival order, keep the original receipt time when cutting material into parts and follow the oldest input at a join. Parallel work can overlap, so adding station averages would overstate the elapsed time. A partial journey from an older save can contribute to newly measured stations but cannot establish a receipt time.
+
 #### Reading the throughput diagram
 
 Follow one line from receiving to dispatch, with every branch visible. Compare each station’s average monthly output, capacity and average stock over the selected period.
