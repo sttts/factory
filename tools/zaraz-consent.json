@@ -67,6 +67,27 @@
           "ja-JP": "Playgama はゲーム内新聞に表示するパーソナライズ広告を選び、その効果を測定できます。",
           "zh-CN": "Playgama 可以在游戏报纸中选择个性化广告并衡量效果。"
         }
+      },
+      "oBmD": {
+        "order": 400,
+        "name": {
+          "de-DE": "Spieleempfehlungen in der Zeitung",
+          "en-US": "Game recommendations in the newspaper",
+          "fr-FR": "Jeux recommandés dans le journal",
+          "it-IT": "Giochi consigliati nel giornale",
+          "es-ES": "Juegos recomendados en el periódico",
+          "ja-JP": "新聞でのゲーム紹介",
+          "zh-CN": "报纸里的游戏推荐"
+        },
+        "description": {
+          "de-DE": "Mit deiner zusätzlichen Einwilligung empfiehlt CrossIndie andere Indie-Spiele, wenn Playgama kein passendes Banner liefert. CrossIndie verarbeitet die Website, die Spielkennung, die Sprache, Aufrufe und Klicks. Ein Hash deiner IP-Adresse dient dem Schutz vor Missbrauch und begrenzt Wiederholungen. Es entstehen keine persönlichen Werbeprofile.",
+          "en-US": "With your additional consent, CrossIndie can recommend other indie games when Playgama has no suitable banner. CrossIndie processes the website, game identifier, language, views and clicks. It uses a hash of your IP address to prevent abuse and limit repeat views. It does not create personal advertising profiles.",
+          "fr-FR": "Avec votre accord supplémentaire, CrossIndie peut recommander d’autres jeux indépendants si Playgama ne fournit pas de bannière adaptée. CrossIndie traite le site web, l’identifiant du jeu, la langue, les affichages et les clics. Une empreinte de votre adresse IP sert à prévenir les abus et à limiter les répétitions. Aucun profil publicitaire personnel n’est créé.",
+          "it-IT": "Con il tuo ulteriore consenso, CrossIndie può consigliare altri giochi indie quando Playgama non offre un banner adatto. CrossIndie tratta il sito web, l’identificativo del gioco, la lingua, le visualizzazioni e i clic. Usa un hash del tuo indirizzo IP per prevenire abusi e limitare le ripetizioni. Non crea profili pubblicitari personali.",
+          "es-ES": "Con tu consentimiento adicional, CrossIndie puede recomendar otros juegos independientes cuando Playgama no ofrece un anuncio adecuado. CrossIndie trata el sitio web, el identificador del juego, el idioma, las visualizaciones y los clics. Utiliza un hash de tu dirección IP para evitar abusos y limitar las repeticiones. No crea perfiles publicitarios personales.",
+          "ja-JP": "新聞広告に加えてこちらにも同意すると、Playgama に適切なバナーがない場合に CrossIndie がほかのインディーゲームを紹介します。サイト、ゲームの識別子、言語、表示やクリックの情報を処理します。不正利用の防止と表示回数の制限に IP アドレスのハッシュ値を使用します。個人別の広告プロファイルは作成しません。",
+          "zh-CN": "如果你在同意报纸广告之外另行同意，Playgama 没有合适的横幅时，CrossIndie 可以推荐其他独立游戏。CrossIndie 会处理网站、游戏标识、语言、展示和点击信息，使用 IP 地址的哈希值防止滥用和限制重复展示，不建立个人广告档案。"
+        }
       }
     },
     "buttonTextTranslations": {

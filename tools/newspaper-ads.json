@@ -1,5 +1,9 @@
 {
   "active": "playgama",
+  "crossIndie": {
+    "appId": "39beede2-a55e-4729-aa7c-ce99b30d1234",
+    "purpose": "oBmD"
+  },
   "providers": {
     "playgama": {
       "name": "Playgama",

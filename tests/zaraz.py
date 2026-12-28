@@ -32,8 +32,8 @@ const purposes=Object.entries(config.purposesWithTranslations).map(([id,p])=>
     `<li class="cf_consent-element"><label for="${id}"><details><summary>${p.name[locale]}</summary>
      <div><p>${p.description[locale]}</p></div></details></label>
      <div><input type="checkbox" id="${id}" data-purpose-id="${id}"></div></li>`).join('')
-const partners=['Cloudflare','Factory Tycoon Deluxe','Playgama']
-const policies=['https://www.cloudflare.com/privacypolicy/','https://playftd.com/privacy.html','https://playgama.com/supply-dpa']
+const partners=['Cloudflare','Factory Tycoon Deluxe','Playgama','CrossIndie']
+const policies=['https://www.cloudflare.com/privacypolicy/','https://playftd.com/privacy.html','https://playgama.com/supply-dpa','https://crossindie.com/privacy']
 const vendors=partners.map((name,i)=>`<li class="cf_consent-element"><a href="${policies[i]}">${name}</a>
     <input id="partner-${i}" type="checkbox" data-vendor-id="nonTcf-${name}"></li>`).join('')
 const host=document.createElement('div')
@@ -75,7 +75,7 @@ root.innerHTML=`
 const fields=Array.from(root.querySelectorAll('input[data-purpose-id]'))
 const vendorFields=Array.from(root.querySelectorAll('input[data-vendor-id]'))
 const saved=()=>localStorage.fixture?JSON.parse(localStorage.fixtureChoices||'{}'):{}
-fields.forEach((field,i)=>field.checked=vendorFields[i].checked=saved()[field.id]??localStorage.fixture==='yes')
+fields.forEach((field,i)=>field.checked=vendorFields[i].checked=saved()[field.id]??(field.id==='VakN'&&localStorage.fixture==='yes'))
 window.submissions=[]
 const capture=()=>Object.fromEntries(fields.map((field,i)=>[field.id,field.checked&&vendorFields[i].checked]))
 root.addEventListener('click',e=>{

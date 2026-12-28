@@ -101,13 +101,17 @@ function hostedScripts() {
 
   // Only the public domain imports this optional module, after starting or resuming a company.
   const {consent}=JSON.parse(read('tools/zaraz-consent.json'))
-  const {active,providers}=JSON.parse(read('tools/newspaper-ads.json'))
+  const {active,providers,crossIndie}=JSON.parse(read('tools/newspaper-ads.json'))
+  if(crossIndie&&(active!=='playgama'||!/^[a-f0-9-]{36}$/.test(crossIndie.appId)||
+    !Object.hasOwn(consent.purposesWithTranslations,crossIndie.purpose)||
+    Object.values(providers).some(provider=>provider.purpose===crossIndie.purpose)||
+    ['ftdWeb1','ftdGame1'].includes(crossIndie.purpose))) throw Error('CrossIndie requires a public app ID and separate consent')
   if(active!=='off'&&!Object.hasOwn(providers,active)) throw Error('Unknown newspaper advertiser: '+active)
   const newspaperAd=active==='off'?null:{...providers[active],bidder:active}
   const services=bundle('factory-services.js',['const consentCopy='+JSON.stringify(consent),
-    'const newspaperAd='+JSON.stringify(newspaperAd),
-    read('game/zaraz.js'),read('game/web-analytics.js'),
-    read('game/prebid.js'),'export {connectConsent,loadAuction,newspaperAd}'])
+    'const newspaperAd='+JSON.stringify(newspaperAd),'const crossIndie='+JSON.stringify(crossIndie||null),
+    read('game/zaraz.js'),read('game/web-analytics.js'),read('game/cross-indie.js'),
+    read('game/prebid.js'),'export {connectConsent,loadAuction,loadCrossIndie,newspaperAd,crossIndie}'])
 
   // Keep the consent hook, gameId and startup together. Its microtask needs the restored game.
   const main=bundle('factory.js',[read('game/lang-consent.js'),read('game/paper-support.js'),...scripts.slice(entry).map(s=>s.code)])

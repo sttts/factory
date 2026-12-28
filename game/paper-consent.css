@@ -89,10 +89,7 @@ body:has(#privacyNotice[open]) #privacyDialog > .privacy-note { visibility:hidde
 }
 
 /* Keep the actions visible while the requests or the native provider list scroll. */
-#privacyDialog { height:min(510px,92dvh) }
-@media (max-width:950px) {
-  #privacyDialog { height:min(616px,92dvh) }
-}
+#privacyDialog { height:min(616px,92dvh) }
 @media (max-width:760px) {
   #privacyDialog { height:min(766px,94dvh) }
   #privacyDialog .title strong { font-size:15px; overflow-wrap:anywhere }

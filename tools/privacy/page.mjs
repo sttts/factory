@@ -7,7 +7,7 @@ import ja from './ja.mjs'
 import zh from './zh.mjs'
 
 const notices={de,en,fr,it,es,ja,zh}
-const updated='2026-12-20'
+const updated='2026-12-28'
 const labels={de:'Sprache',en:'Language',fr:'Langue',it:'Lingua',es:'Idioma',ja:'言語',zh:'语言'}
 
 // A script-free reader must get the same contact as the game, including on older release branches.
@@ -41,6 +41,7 @@ const sources={
   ads:[
     ['jsDelivr','https://www.jsdelivr.com/terms/privacy-policy']
   ],
+  crossIndie:[['CrossIndie','https://crossindie.com/privacy']],
   transfers:[['IAB Europe · Global Vendor List','https://iabeurope.eu/vendor-list-tcf/']],
   rights:[
     ['EU 2016/679','https://eur-lex.europa.eu/eli/reg/2016/679/oj'],
@@ -62,8 +63,9 @@ export function privacyPage(read) {
   const address=imprint(read)
 
   // Keep the game statistics scope identical to the separate choice in Zaraz.
-  const game=JSON.parse(read('tools/zaraz-consent.json')).consent.purposesWithTranslations.ftdGame1
-  const {active,providers}=JSON.parse(read('tools/newspaper-ads.json'))
+  const purposes=JSON.parse(read('tools/zaraz-consent.json')).consent.purposesWithTranslations
+  const game=purposes.ftdGame1
+  const {active,providers,crossIndie}=JSON.parse(read('tools/newspaper-ads.json'))
   const advertiser=providers[active]
   const codes=Object.keys(notices)
   const language=id=>id==='zh'?'zh-Hans':id
@@ -75,8 +77,13 @@ export function privacyPage(read) {
     if(!game.description[locale]) throw Error('Missing game statistics translation for '+id)
     const analytics=[...t.analytics.slice(0,-1),'<b>'+game.name[locale]+'</b> · '+game.description[locale],t.analytics.at(-1)]
     const ads=t.ads.map(p=>p.replaceAll('{advertiser}',advertiser?.name||''))
-    const sections=['local','network','choice','analytics','ads','contact','transfers','rights']
-      .map(key=>section(key,key==='analytics'?analytics:key==='ads'?ads:t[key],advertiser)).join('\n')
+    const details={...t,analytics,ads}
+    if(crossIndie) {
+      const exchange=purposes[crossIndie.purpose]
+      details.crossIndie=[exchange.name[locale],exchange.description[locale]]
+    }
+    const sections=['local','network','choice','analytics','ads','crossIndie','contact','transfers','rights']
+      .filter(key=>details[key]).map(key=>section(key,details[key],advertiser)).join('\n')
     return `<article data-hilde="${t.hilde}" id="${id}" lang="${language(id)}"${id==='en'?' class="initial"':''}>
   <h1>${t.title}</h1>
   <div class="summary"><div><strong>Hilde Band</strong><p>${t.summary}</p></div></div>

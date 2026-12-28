@@ -30,7 +30,7 @@
   }
   const adResults=new WeakMap()
   const archiveAdLimit=5,archiveAdLifetime=120000
-  let allowed=false,prebid,consentCurrent,auctionBanner,bidRequest,viewSerial=0
+  let allowed=false,prebid,consentCurrent,crossIndieCurrent,auctionBanner,bidRequest,viewSerial=0
   let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
@@ -255,9 +255,12 @@
               open()
             }
           },
-          ads:allowAds,tr,speak,requests:privacyRequests
+          ads:allowAds,exchange(granted) {
+            if(!granted) document.querySelectorAll('#win-paper ftd-banner').forEach(slot=>slot.removeExchange())
+          },tr,speak,requests:privacyRequests
         })
         consentCurrent=consentLayout.current
+        crossIndieCurrent=consentLayout.exchange
       }
       dialog.querySelector('section').append(frame)
     } catch { continuePlay() }
@@ -433,9 +436,12 @@
       }
       if(!this.timeout) return
       const bids=result.bids[code]?.bids
-      if(!bids?.length) return this.fallback(missingBid(pb,result))
+      if(!bids?.length) {
+        const reason=missingBid(pb,result)
+        return reason==='Kein Gebot'?this.exchange(reason):this.fallback(reason)
+      }
       const bid=bids.find(b=>b.bidderCode===provider.bidder&&b.width===this.width&&b.height===this.height)
-      if(!bid) return this.fallback('Kein Gebot im passenden Format')
+      if(!bid) return this.exchange('Kein Gebot im passenden Format')
       if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
 
       // Safe rendering keeps the creative in a separate, opaque-origin iframe.
@@ -467,6 +473,41 @@
       clearTimeout(this.timeout)
       this.timeout=null
       this.record('Banner eingeblendet')
+    }
+
+    async exchange(reason) {
+      if(!services.crossIndie||!crossIndieCurrent?.()||!this.readable()) return this.fallback(reason)
+      clearTimeout(this.timeout)
+      this.querySelector('#newspaper')?.remove()
+
+      // Leave the house ad visible until the official widget fills the slot.
+      const frame=document.createElement('iframe')
+      frame.sandbox='allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+      frame.width=this.width
+      frame.height=this.width===320?50:this.height
+      frame.hidden=true
+      frame.style.display='none'
+      const controller=new AbortController()
+      this.crossIndie={frame,controller,reason}
+      this.timeout=setTimeout(()=>this.fallback(reason),4000)
+      const eligible=()=>this.crossIndie?.frame===frame&&this.readable()&&crossIndieCurrent()
+      this.append(frame)
+      let filled
+      try { filled=await services.loadCrossIndie(frame,this.width,language,eligible,controller.signal) }
+      catch { /* The newspaper can still display its own ad. */ }
+      if(this.crossIndie?.frame!==frame) return
+      if(!filled||!eligible()) return this.fallback(reason)
+      clearTimeout(this.timeout)
+      this.timeout=null
+      this.querySelector('.house-ad').remove()
+      frame.hidden=false
+      frame.style.removeProperty('display')
+      this.refreshLabel()
+      this.record(reason+' · CrossIndie · Banner eingeblendet')
+    }
+
+    removeExchange() {
+      if(this.crossIndie) this.fallback(this.crossIndie.reason)
     }
 
     archiveAd(win) {
@@ -520,7 +561,7 @@
     }
 
     fallback(reason) {
-      if(!this.timeout&&!this.detach) return
+      if(!this.timeout&&!this.detach&&!this.crossIndie) return
       this.record(reason+' · Eigenanzeige')
       this.stop()
       this.renderedAd=null
@@ -531,7 +572,7 @@
     // The label belongs to the newspaper. Never rewrite a provider's document during translation.
     refreshLabel() {
       if(!this.firstChild) return
-      const frame=this.querySelector('iframe')
+      const frame=this.querySelector('iframe:not([hidden])')
       if(frame) {
         this.firstChild.textContent=frame.title=tr(preview?'Musteranzeige':'Werbung')
         return
@@ -569,6 +610,11 @@
       this.timeout=null
       this.detach?.()
       this.detach=null
+      if(this.crossIndie) {
+        this.crossIndie.controller.abort()
+        this.crossIndie.frame.remove()
+        this.crossIndie=null
+      }
       this.observer?.disconnect()
       document.removeEventListener('visibilitychange',this.resume)
     }

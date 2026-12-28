@@ -5,6 +5,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
   const doc=frame.contentDocument
   const adPurpose=newspaperAd?.purpose||'VakN'
   const providers=[['ftdWeb1','Cloudflare'],['ftdGame1','Factory Tycoon Deluxe'],[adPurpose,newspaperAd?.name||'Playgama']]
+  if(crossIndie) providers.push([crossIndie.purpose,'CrossIndie'])
   const art=doc.getElementById('houseMail').content
   const listening=new WeakSet(),labels=new WeakMap()
   let root,form,editing,pending,manage=false
@@ -28,7 +29,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     const summary=heading.querySelector('summary')
     const copy=el('div','request')
     for(const line of requests.slice(index*2,index*2+2)) copy.append(el('p','',tr(line)))
-    const artwork=index===2?'newspaper':providers[index][0]
+    const artwork=index>=2?'newspaper':providers[index][0]
     item.prepend(art.querySelector('#'+artwork+'Art').cloneNode(true))
     item.append(copy)
     const title=el('span','ftd-purpose')
@@ -43,7 +44,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
       link.target='_blank'
       link.rel='noopener noreferrer'
       policy.append(link)
-      if(index===2) policy.append(' · '+tr('Außerhalb des IAB TCF'))
+      if(index>=2) policy.append(' · '+tr('Außerhalb des IAB TCF'))
       heading.lastElementChild.append(policy)
     }
     summary.append(el('span','ftd-excluded',' · '+tr('Ausgelassen')))
@@ -81,7 +82,10 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     const list=body?.querySelector('ul')
     const items=Array.from(list?.children||[])
     const vendors=Array.from(modal?.querySelectorAll('input[data-vendor-id]')||[])
-    const rows=providers.map(([id,name],i)=>{
+
+    // During rollout the previous CMP can still serve the three original purposes.
+    const expected=crossIndie&&items.length===3?providers.slice(0,3):providers
+    const rows=expected.map(([id,name],i)=>{
       const item=items[i],heading=item?.querySelector('label > details')
       const field=item?.querySelector('input[type=checkbox]')
       const vendor=vendors.find(input=>input.dataset.vendorId==='nonTcf-'+name)
@@ -98,8 +102,9 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     }
 
     // Only the known one-to-one purpose and partner pairs can use the illustrated summary.
-    if(!form||rows.some(({field,vendor},i)=>field!==form.rows[i].field||vendor!==form.rows[i].vendor)) {
+    if(!form||rows.length!==form.rows.length||rows.some(({field,vendor},i)=>field!==form.rows[i].field||vendor!==form.rows[i].vendor)) {
       restore()
+      editing=pending=null
       const original=rows.map(({field,vendor})=>[field.checked,vendor.checked])
       form={original}
       if(manage) pending=original
@@ -168,7 +173,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     if(keys.some((key,i)=>footer.children[i]!==key)) footer.prepend(...keys)
 
     const scope=body.querySelector('.ftd-scope')
-    const note=tr(pending?'„Auswahl akzeptieren“ bestätigt deine Auswahl.':'„Alle akzeptieren“ gilt für alle drei Zwecke.')
+    const note=tr(pending?'„Auswahl akzeptieren“ bestätigt deine Auswahl.':'„Alle akzeptieren“ gilt für alle Zwecke.')
     if(scope.textContent!==note) scope.textContent=note
     modal.toggleAttribute('data-selection',!!pending)
     if(frame.dataset.step!==step) setStep(modal,step)
@@ -219,7 +224,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
 
 // The CMP keeps its own document so its native controls work above every modal game window.
 function connectConsent(frame,options) {
-  const {locale,show,finish,back,settings,ads}=options
+  const {locale,show,finish,back,settings,ads,exchange}=options
   const child=frame.contentWindow,doc=child.document
   const layout=consentLayout(frame,options)
   const web=webAnalyticsConsent()
@@ -230,6 +235,7 @@ function connectConsent(frame,options) {
     decided=banner=false
     web(false)
     ads(false)
+    exchange(false)
   }
   try {
     channel=new BroadcastChannel('factory-zaraz-v1')
@@ -250,11 +256,17 @@ function connectConsent(frame,options) {
     } catch { return false }
   }
 
+  function currentExchangeConsent() {
+    try { return !!(crossIndie&&currentAdConsent()&&granted(crossIndie.purpose)) }
+    catch { return false }
+  }
+
   function applyChoices() {
     if(!frame.isConnected||!decided||stale) return
     try {
       web(granted('ftdWeb1'))
       ads(currentAdConsent())
+      exchange(currentExchangeConsent())
     } catch { stop() }
   }
 
@@ -332,5 +344,5 @@ function connectConsent(frame,options) {
   script.onload=ready
   script.onerror=finish
   doc.head.append(script)
-  return {current:currentAdConsent,cancel:layout.cancel}
+  return {current:currentAdConsent,exchange:currentExchangeConsent,cancel:layout.cancel}
 }

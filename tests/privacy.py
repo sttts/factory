@@ -117,7 +117,7 @@ def check(browser, width, javascript):
         assert article.get_attribute('id') == code, (width, javascript, code)
         assert article.get_attribute('lang') == ('zh-Hans' if code == 'zh' else code)
         sections = article.locator('section')
-        assert sections.count() == 8
+        assert sections.count() == 9
         content = article.inner_text()
         assert '{choice}' not in content and 'InMobi' not in content
         choice, analytics, ads = sections.nth(2), sections.nth(3), sections.nth(4).inner_text()
@@ -148,6 +148,8 @@ def check(browser, width, javascript):
         hosts = {urlsplit(link).hostname for link in links if link.startswith('https://')}
         assert 'https://developers.cloudflare.com/zaraz/consent-management/iab-tcf-compliance/' in links
         assert 'https://playgama.com/supply-dpa' in links
+        assert 'https://crossindie.com/privacy' in links
+        assert purposes['oBmD']['description'][locale] in sections.nth(5).inner_text(), code
         for domain in ('github.com', 'cloudflare.com', 'jsdelivr.com', 'prebid.org', 'iabeurope.eu'):
             assert any(host == domain or host.endswith('.' + domain) for host in hosts), (code, domain)
     assert len(headings) == len(languages) and '' not in headings
@@ -286,7 +288,8 @@ assert consent['enabled'] and consent['tcfCompliant'] and not consent['hideModal
 purposes = consent['purposesWithTranslations']
 advertising = json.loads((root / 'tools/newspaper-ads.json').read_text())
 active_purpose = advertising['providers'][advertising['active']]['purpose']
-assert set(purposes) == {'ftdWeb1', 'ftdGame1', active_purpose}
+assert advertising['crossIndie']['purpose'] == 'oBmD'
+assert set(purposes) == {'ftdWeb1', 'ftdGame1', active_purpose, 'oBmD'}
 assert len({purpose['order'] for purpose in purposes.values()}) == len(purposes)
 assert {lang.split('-')[0] for lang in purposes['ftdGame1']['name']} == set(languages)
 game_purpose = purposes['ftdGame1']

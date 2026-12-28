@@ -19,7 +19,7 @@ export default {
     'Your privacy choices',
     'Starting, loading or automatically resuming a company loads Cloudflare Zaraz. Before you choose, Cloudflare receives the connection details required to deliver the service, including your IP address, browser, URL and request time. This privacy page does not load Zaraz.',
     'Zaraz uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
-    'Website statistics, game statistics and newspaper ads are three separate, optional choices. The dialog uses the IAB TCF standard for advertising partners. Without a confirmed choice the respective service stays off.',
+    'You can choose website statistics, game statistics, newspaper ads and game recommendations separately. The dialog uses the IAB TCF standard for advertising partners. Without a confirmed choice the respective service stays off.',
     '<strong>Change or withdraw consent</strong> · Open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b>. You can decline everything and play with fictional ads. Withdrawal stops further requests for the selected purpose. It does not affect previous processing.'
   ],
   analytics:[
