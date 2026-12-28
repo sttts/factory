@@ -234,6 +234,7 @@ test('cargo clocks track individual routes and drop off after delivery, includin
     const s=startShift()
     s.money=3000
     for(const p of s.network.plants) p.owned=true
+    tradeVehicle(s,fleetOffer(s,0,0,0).token)
     dispatchTrip(s,1,0,0,0)
     dispatchTrip(s,1,2,0,0)
     s.rail={product:0,cars:2,received:0,train:{product:0,cars:2,unloaded:0,elapsed:0}}

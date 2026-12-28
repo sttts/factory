@@ -149,6 +149,7 @@ test('a mixed load keeps own boards ahead of purchased boards through transit an
       s=deserialize(serialize(s))
       while(s.network.trips.length) drive(s,s.network.trips[0],.25)
     }
+    tradeVehicle(s,fleetOffer(s,0,0,0).token)
     if(!dispatchTrip(s,0,4,10,0)) throw Error('Bought boards missing')
     runWorkshop(s,mill,siteFor(mill),2*MONTH/siteFor(mill).lot)
     deliver()
@@ -183,6 +184,7 @@ test('a mixed load can have bought sheets between two runs of the same supplier'
     s.stock[0]=2
     s.feeder.qty=0
     s.purchase=null
+    tradeVehicle(s,fleetOffer(s,0,0,0).token)
     if(!dispatchTrip(s,0,1,0,0)) throw Error('Missing bought sheets')
     while(s.network.trips.length) drive(s,s.network.trips[0],.25)
     operatePlant(s,p)

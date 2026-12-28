@@ -69,7 +69,7 @@ function newPlant(id,site=sites[id]) {
 }
 function newNetwork() {
   const plants=Array.from({length:foundingWorks},(_,i)=>newPlant(i+1))
-  return {plants,trips:[],routes:[],mileage:0,lastMonth:0,reputation:40,clients:{},holiday:'offen',upgrades:[],parts:{},buyParts:true}
+  return {plants,fleet:startingFleet(),trips:[],routes:[],mileage:0,lastMonth:0,reputation:40,clients:{},holiday:'offen',upgrades:[],parts:{},buyParts:true}
 }
 
 function plantAt(s,id) {
@@ -233,7 +233,7 @@ function directorOrders(s,p,site) {
     if(!s.network.routes.some(r=>r.to===0&&r.material===material)) {
       const {needed,qty}=stockForecast(s,material)
       const pending=inbound(s,0,material)+(s.purchase?.product===material?s.purchase.qty:0)
-      express=Math.max(0,Math.min(motorLoad('fleet',ownedMotor(s,'fleet')),depotSpace(s,0),needed-qty-pending))
+      express=Math.max(0,Math.min(routeCapacity(s,{type:1}),depotSpace(s,0),needed-qty-pending))
     }
   }
   return {material,booked,express}
@@ -274,9 +274,8 @@ function settleDirector(s,p,site) {
   }
   const qty=Math.min(express,freeStock(s,p.id,material)-reserve)
   if(qty>0) {
-    const type=qty<=vehicles[0].lot?0:1
-    if(dispatchTrip(s,p.id,0,material,type,qty)) directorResult(s,p,'express',qty,-tripPrice(s,type))
-    else reserve+=qty
+    const request={from:p.id,to:0,material,type:1,managed:true}
+    if(requestPickup(s,request)||!s.network.trips.some(t=>t.from===p.id&&!t.to)) reserve+=qty
   }
   if(site.product===undefined&&p.wholesale&&!supervision(s,p.id,'sales')) {
     const surplus=Math.min(plantDemand(s,p),p.stock[material]-reserve)
@@ -571,28 +570,32 @@ function tripPrice(s,type) {
   return Math.max(0,vehicles[type].cost-(hasTech(s,12)?1:0)-saving)
 }
 
-function dispatchTrip(s,from,to,material,type,limit=Infinity) {
+function dispatchTrip(s,from,to,material,type,limit=Infinity,car) {
   const v=vehicles[type],n=s.network
   if(!v||from===to||!siteOwned(s,from)||!siteOwned(s,to)||!products[material]||s.lost) return false
-  const fee=tripPrice(s,type)
   const qty=Math.min(limit,routeCapacity(s,{type}),freeStock(s,from,material),depotSpace(s,to))
+  car??=n.fleet.cars.find(c=>c.type===type&&!carTrip(s,c.id)&&roadCapacity(c)>=qty)
+  if(!car||carTrip(s,car.id)||roadCapacity(car)<qty) return false
+  type=car.type
+  const fee=tripPrice(s,type)
   if(!Number.isInteger(qty)||qty<=0||s.money<fee||n.trips.some(t=>t.from===from&&t.to===to)) return false
   const source=depot(s,from)
   const boards=from&&siteFor(source).product===9&&material===10?Math.min(qty,source.finished):0
-  const trip={from,to,material,qty,type,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
-  if(type===1) trip.motor=ownedMotor(s,'fleet')
+  const trip={from,to,material,qty,type,vehicle:car.id,fee,departure:s.month,leg:0,offset:0,wait:loadingSeconds,returning:false}
+  if(type===1) trip.motor=car.model
+  else trip.vintage=car.model.year
   loadSiteLot(s,trip,boards)
   if(boards) source.finished-=boards
   source.stock[material]-=qty-boards
 
   // Move internal deliveries at inventory cost. A truck must not manufacture a profit at either end.
   if(from) source.transfers=(source.transfers||0)+qty*products[material].cost
-  if(fee) book(s,-fee,v.name+' · '+addresses[from].town+' nach '+addresses[to].town,'freight',addresses[from].gate,from)
+  if(fee) book(s,-fee,vehicles[type].name+' · '+addresses[from].town+' nach '+addresses[to].town,'freight',addresses[from].gate,from)
   if(!to) trip.cost=fee+qty*products[material].cost
   if(!fleetSpace(s,trip)) trip.queued=true
   n.trips.push(trip)
   if(from) operatingSite(s,source,'dispatch',qty)
-  announce(s,v.name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
+  announce(s,vehicles[type].name+' bringt '+qty+' × '+products[material].material+' nach '+addresses[to].town+'.','info','fleet','freight-out')
   return true
 }
 
@@ -670,6 +673,7 @@ function drive(s,t,dt,road) {
   }
   if(t.returning) {
     s.network.trips.splice(s.network.trips.indexOf(t),1)
+    retryPickups(s)
     return
   }
   const destination=depot(s,t.to)
@@ -688,11 +692,11 @@ function drive(s,t,dt,road) {
 
 // An old monthly line has no settings. Keep its vehicle, full load and normal turn in the queue.
 const serviceIntervals=[1,2,3],serviceReserves=[0,6,12,24,48],serviceLimits=[6,12,...motorTypes.fleet.loads]
-const missedTrips={busy:'Anschluss verpasst',stock:'Keine freie Ware',space:'Ziellager voll',
+const missedTrips={vehicle:'Wartet auf Fahrzeug',busy:'Anschluss verpasst',stock:'Keine freie Ware',space:'Ziellager voll',
   cash:'Geld fehlt',closed:'Werk nicht erreichbar'}
-function routeCapacity(s,r,model=ownedMotor(s,'fleet')) {
-  const max=r.type===1?motorLoad('fleet',model):vehicles[r.type].lot
-  return Math.min(max,r.limit??Infinity)
+function routeCapacity(s,r,model) {
+  const max=model?motorLoad('fleet',model):fleetLimit(s)||vehicles[1].lot
+  return Math.min(max,r.limit??Infinity,r.type===0?vehicles[0].lot:Infinity)
 }
 function routeReserve(s,from,material) {
   let floor=0
@@ -712,28 +716,36 @@ function shipmentQuote(s,r) {
   const {from,to,material}=r
   if(!siteOwned(s,from)||!siteOwned(s,to)||from===to||!vehicles[r.type]||!products[material]||
       from&&!plantAt(s,from).open||to&&!plantAt(s,to).open) return {issue:'closed',qty:0}
-  const space=depotSpace(s,to),stock=freeStock(s,from,material)-(r.reserve||0)
+  let stock=freeStock(s,from,material)-(r.reserve||0)
+  const space=depotSpace(s,to)
+  if(r.managed) {
+    const p=plantAt(s,from)
+    const need=p?.director&&directorOrders(s,p,siteFor(p))
+    if(!need||!need.express||need.material!==material) return {issue:'closed',qty:0}
+    stock=Math.min(need.express,stock-need.booked)
+  }
   const qty=Math.max(0,Math.min(routeCapacity(s,r),space,stock))
-  const type=r.auto&&qty<=vehicles[0].lot?0:r.type
+  const car=qty&&freeCar(s,qty)
+  const type=car?car.type:qty<=vehicles[0].lot?0:1
   const fee=tripPrice(s,type)
   const busy=s.network.trips.some(t=>t.from===from&&t.to===to)
-  const issue=busy?'busy':stock<=0?'stock':space<=0?'space':s.money<fee?'cash':''
-  return {type,fee,qty,issue}
+  const issue=busy?'busy':stock<=0?'stock':space<=0?'space':!car?'vehicle':s.money<fee?'cash':''
+  return {type,fee,qty,issue,car}
 }
 function sendShipment(s,r) {
-  const {type,qty,issue}=shipmentQuote(s,r)
+  const {type,qty,issue,car}=shipmentQuote(s,r)
   if(issue) return issue
-  return dispatchTrip(s,r.from,r.to,r.material,type,qty)?'':'busy'
+  if(!dispatchTrip(s,r.from,r.to,r.material,type,qty,car)) return 'busy'
+  if(r.managed) directorResult(s,plantAt(s,r.from),'express',qty,-tripPrice(s,type))
+  return ''
 }
 function runServices(s) {
   const due=s.network.routes.filter(r=>(r.next??s.month)<=s.month)
-  due.sort((a,b)=>Number(!!b.priority)-Number(!!a.priority))
   for(const r of due) {
     r.next=s.month+(r.interval||1)
-    const issue=sendShipment(s,r)
-    if(issue) r.missed=issue
-    else delete r.missed
+    r.waiting??=s.time
   }
+  retryPickups(s)
 }
 
 // Editing a service updates future departures only. An existing trip always finishes as booked.
@@ -745,6 +757,7 @@ function setService(s,r) {
   if(existing) {
     if((existing.interval||1)!==(r.interval||1)) existing.next=s.month+(r.interval||1)
     Object.assign(existing,r)
+    if(existing.waiting!==undefined) retryPickups(s)
   } else {
     routes.push({...r,next:s.month+(r.interval||1)})
 
@@ -752,6 +765,7 @@ function setService(s,r) {
     careerFirst(s,'link',{from:r.from,to:r.to,material:r.material})
     const issue=sendShipment(s,r)
     if(issue&&issue!=='busy') routes.at(-1).missed=issue
+    if(issue==='vehicle') routes.at(-1).waiting=s.time
   }
   return true
 }
@@ -866,6 +880,7 @@ function advanceOwnedWorks(s,dt,plants=allPlants(s)) {
 // Workshop output is budgeted per month. Freight runs at the vehicle's speed in tiles per second.
 function advanceNetwork(s,dt,ownedDays=dt) {
   const n=s.network
+  observeFleet(s)
   if(n.holiday==='offen') holidayDelivery(s)
   if(n.auction) advanceAuction(s)
   const plants=allPlants(s)

@@ -484,6 +484,7 @@ def check(engine, origin):
         for i, press in enumerate(old['presses']):
             press.update(assetId=i+1, kind='dieLid' if i else 'dieBase', age=0, w=2, d=2, cost=160)
         old['assetSerial'] = 2
+        old['network']['fleet'] = dict(serial=2, cars=[dict(id=t+1, type=t, model=dict(year=1950, size=0)) for t in (0, 1)], pending=[])
 
         # The old job keeps its terms. Missing costs and an incomplete month prove no profit.
         old['job'].update(lotId=1, source='legacy', incompleteCost=True)

@@ -12,6 +12,7 @@ test('the first release migrates without rerolling the market, workers, position
   assert.equal(copy.format,'factory')
   assert.equal(copy.version,8)
   const {credit,...old}=JSON.parse(first).state
+  old.network.fleet={serial:2,cars:[0,1].map(type=>({id:type+1,type,model:{year:1950,size:0}})),pending:[]}
   const presses=old.presses.map((p,i)=>({...p,assetId:i+1,kind:i?'dieLid':'dieBase',age:0,w:2,d:2,cost:160}))
   const job={...old.job,lotId:1,source:'legacy',incompleteCost:true}
   const settlements={company:null,since:old.time,serial:1,open:{1:true},sequence:0,operating:0,siteIncome:0,rows:[],links:[],current:[]}

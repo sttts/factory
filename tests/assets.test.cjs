@@ -46,6 +46,7 @@ test('old saves keep staff, paid shipments, standing terms, research, negotiatio
       'cart','packed','packing','waiting','lift','partLoads','feeder','remodel']) {
       assert.deepEqual(s[key],original[key],name+' '+key)
     }
+    for(const t of original.network.trips) t.vehicle=t.type+1
     for(const key of ['trips','clients']) assert.deepEqual(s.network[key],original.network[key],key)
     for(const [i,p] of s.presses.entries()) {
       assert.equal(p.assetId,i+1)

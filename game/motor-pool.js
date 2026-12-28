@@ -8,14 +8,17 @@ const motorTypes={
 }
 const foundingMotor=Object.freeze({year:1950,size:0})
 function motorYear(s) { return Math.min(2030,Math.floor(year(s)/10)*10) }
-function ownedMotor(s,key) { return s.motorPool?.[key]||foundingMotor }
+function ownedMotor(s,key) {
+  if(key==='fleet'&&s.network.fleet) return transferCar(s,2)?.model||foundingMotor
+  return s.motorPool?.[key]||foundingMotor
+}
 function motorTime(model=foundingMotor) { return .92**((model.year-1950)/10) }
 function motorLoad(key,model=foundingMotor) { return motorTypes[key].loads[model.size] }
 function liftModel(s) { return s.lift.motor||ownedMotor(s,'lift') }
 function liftLimit(s) { return motorLoad('lift',liftModel(s)) }
 function truckLimit(s) { return motorLoad('truck',ownedMotor(s,'truck')) }
 function tripLimit(t) { return t.type===1?motorLoad('fleet',t.motor):vehicles[t.type].lot }
-function tripSpeed(t) { return vehicles[t.type].speed/motorTime(t.motor) }
+function tripSpeed(t) { return vehicles[t.type].speed/motorTime(t.vintage?{year:t.vintage}:t.motor) }
 
 // Leave a loaded vehicle on its original route and clock until it is back at the gate.
 function truckFactor(s) { return motorTime(s.shipment?.motor) }
@@ -39,7 +42,11 @@ function buyMotor(s,token) {
   const q=motorQuote(s,key,+size)
   if(!q?.available||q.token!==token) return false
   if(key==='lift'&&s.lift.progress) s.lift.motor??=q.old
-  s.motorPool={...s.motorPool,[key]:q.next}
+  if(key==='fleet') {
+    const truck=transferCar(s,2)
+    if(!truck) return false
+    truck.model=q.next
+  } else s.motorPool={...s.motorPool,[key]:q.next}
 
   // Replace the previous chassis at book value. Repeated trade-ins cannot inflate the balance sheet.
   s.assetValue+=q.price-motorTypes[key].prices[q.old.size]
@@ -60,8 +67,10 @@ function validateMotors(s,fail) {
   previous('lift',s.lift?.motor)
   if(s.lift?.motor&&!s.lift.progress) fail()
   previous('truck',s.shipment?.motor)
+  if(!Array.isArray(s.network.routes)) fail()
+  restoreFleet(s,valid,fail)
   for(const t of s.network.trips) if(t?.motor!==undefined) {
-    previous('fleet',t.motor)
+    if(!valid(t.motor)) fail()
     if(t.type!==1||!Number.isInteger(t.departure)||t.departure>s.month||releaseMonth(t.motor.year)>t.departure) fail()
   }
 }
@@ -103,6 +112,6 @@ function fleetEstimate(s,r,model) {
   const units=Math.max(0,Math.min(freeStock(s,r.from,r.material)-(r.reserve||0),depotSpace(s,r.to)))
   const capacity=routeCapacity(s,r,model)
   const trips=Math.ceil(units/capacity)
-  const small=r.auto&&trips&&units-(trips-1)*capacity<=vehicles[0].lot?1:0
+  const small=s.network.fleet.cars.some(c=>!c.type)&&trips&&units-(trips-1)*capacity<=vehicles[0].lot?1:0
   return {units,trips,fee:(trips-small)*tripPrice(s,1)+small*tripPrice(s,0)}
 }

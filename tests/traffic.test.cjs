@@ -15,6 +15,7 @@ const checkRoad=`
 `
 const fleet=`
   s.money=100000
+  for(const type of [0,0,1,1,1,1,1]) tradeVehicle(s,fleetOffer(s,0,type,0).token)
   for(const p of s.network.plants) {
     p.owned=true
     p.stock.fill(0)
@@ -175,6 +176,7 @@ test('a blocked works gate waits two minutes and delivers each load once across 
       p.open=false
     }
     s.stock[0]=40
+    for(let i=0;i<2;i++) tradeVehicle(s,fleetOffer(s,0,1,0).token)
     for(const [a,b] of [[3,2],[0,3],[3,1]]) {
       if(!dispatchTrip(s,a,b,0,1,6)) throw Error('Could not dispatch '+[a,b])
     }
@@ -218,6 +220,7 @@ test('a returning dispatch lorry yields the road and reserves its return after r
     p.stock[0]=24
     s.stock[0]=24
     s.money=100000
+    tradeVehicle(s,fleetOffer(s,0,1,0).token)
     if(!dispatchTrip(s,0,1,0,1)||!dispatchTrip(s,1,0,0,1)) throw Error('Dispatch setup')
     Object.assign(s.network.trips[0],{returning:true,leg:1,offset:14.14,wait:0})
     Object.assign(s.network.trips[1],{returning:true,leg:1,offset:.105,wait:0})
@@ -340,6 +343,7 @@ test('a suspended side pickup lets other vehicles recover without losing its loa
       p.open=false
     }
     s.stock[0]=40
+    tradeVehicle(s,fleetOffer(s,0,1,0).token)
     if(!dispatchTrip(s,3,2,0,1,6)||!dispatchTrip(s,0,3,0,1,6)) throw Error('Could not dispatch')
     const [leaving,arriving]=s.network.trips
     Object.assign(leaving,{leg:0,offset:.42,wait:0,roadWait:120})

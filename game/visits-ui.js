@@ -121,7 +121,7 @@ function visitControl(s,v,terms) {
     group(button('Auf Vorrat','appointment:stock',p.open&&!p.wholesale),
       button('Monatsverkauf','appointment:market',p.open&&p.wholesale),
       button(p.open?'Stilllegen':'Anfahren',p.open?'appointment:pause':'appointment:run'))
-  return memory+row(siteAt(s,terms.from).name+' → '+siteAt(s,terms.to).name,unitMark(tripPrice(s,1)))+
+  return memory+row(siteAt(s,terms.from).name+' → '+siteAt(s,terms.to).name,terms.fee==null?'':unitMark(terms.fee))+
     row(products[terms.product].material,terms.qty+' Stück')+
     button(terms.issue||'Jetzt losschicken','appointment:transfer',!!terms.issue)
 }

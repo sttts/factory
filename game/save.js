@@ -891,7 +891,7 @@ function validateDistrict(s,fail) {
          !natural(t.material)||!products[t.material]||!natural(t.type)||!vehicles[t.type]) fail()
       seen.add(pair)
       if(list===n.routes) {
-        if(!validService(t)||t.next!==undefined&&(!natural(t.next)||t.next>s.month+(t.interval||1))||
+        if(t.waiting!==undefined&&(!Number.isFinite(t.waiting)||t.waiting<0||t.waiting>s.time)||!validService(t)||t.next!==undefined&&(!natural(t.next)||t.next>s.month+(t.interval||1))||
            t.missed!==undefined&&!Object.hasOwn(missedTrips,t.missed)) fail()
       } else {
         if(t.fee!==undefined&&(!natural(t.fee)||t.fee>vehicles[t.type].cost)) fail()

@@ -164,10 +164,8 @@ function visitTerms(s,v=s.visit) {
   if(p.owned) {
     const from=sales?v.id:0,to=sales?0:v.id
     const product=sales?material:site.product===undefined?0:site.material
-    const qty=Math.min(routeCapacity(s,{type:1}),freeStock(s,from,product),depotSpace(s,to))
-    const issue=s.network.trips.some(t=>t.from===from&&t.to===to)?'Unterwegs':
-      depotSpace(s,to)<=0?'Ziellager voll':!qty?'Keine freie Ware':s.money<tripPrice(s,1)?'Geld fehlt':''
-    return {type:'transfer',from,to,product,qty,issue}
+    const q=shipmentQuote(s,{from,to,material:product,type:1})
+    return {type:'transfer',from,to,product,qty:q.qty,fee:q.fee,issue:q.issue==='busy'?'Unterwegs':missedTrips[q.issue]||''}
   }
   if(sales) {
     // At the sawmill an input log becomes a board. Other workshops release spare raw stock.
@@ -289,7 +287,7 @@ function directVisit(s,command) {
   if(!p.owned||p.rival?.incident||!sameHost(s,v)) return false
   const terms=visitTerms(s)
   if(terms.type==='transfer') {
-    if(command!=='transfer'||terms.issue||!dispatchTrip(s,terms.from,terms.to,terms.product,1)) return false
+    if(command!=='transfer'||terms.issue||sendShipment(s,{from:terms.from,to:terms.to,material:terms.product,type:1})) return false
     v.result={type:'transfer',qty:terms.qty,product:terms.product}
   } else {
     if(command==='pause') p.open=false
