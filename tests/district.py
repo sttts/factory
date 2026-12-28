@@ -178,8 +178,20 @@ def play(engine):
         page.locator('#counter').click()
         page.locator('#win-order [data-fold=order-history] > summary').click()
         click('panel:parts')
+        parts = page.locator('#win-parts')
+        assert js("tr('Keine Vorprodukte nötig')") in parts.inner_text()
+        assert not parts.locator('[data-action^="buyParts:"]').count()
         shot('parts')
-        click('buyParts:0')
+
+        # The researched toolbox needs parts and offers the shared purchasing setting.
+        parts.locator('[data-action="catalog:0"]').click()
+        catalog = page.locator('#win-catalog')
+        catalog.locator('[data-action="catalog:1"]:visible').first.click()
+        tools = catalog.locator('[data-fold=catalog-tools]')
+        if not tools.evaluate('el=>el.open'):
+            tools.locator('summary').click()
+        tools.locator('[data-action="proposalParts:1"]').click()
+        parts.locator('[data-action="buyParts:0"]').click()
         assert js('state.network.buyParts===false')
 
         # Inspect the bottleneck, switch to a paced release and reassign a real rack on the factory floor.
