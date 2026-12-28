@@ -355,11 +355,11 @@ def check_supply_clocks(page):
     assert supply.get_attribute('data-supply-tone') == 'transit'
     assert '0 auf Lager' in supply.inner_text() and supply.locator('b').inner_text() == '0:04'
 
-    # The lorry is not part of stock. Both clocks, the difference and the marker agree at every speed.
+    # Stock excludes the lorry. The gap and marker use machine readiness at every speed.
     js("""state.lastReceipt=0;state.purchase={qty:24,product:0,vendor:0,arrives:9}
           state.stock[0]=6;updateUI(true)""")
     assert supply.get_attribute('data-supply-tone') == 'late'
-    assert 'Lieferlücke 0:08' in supply.get_attribute('aria-description')
+    assert 'Lieferlücke 0:17' in supply.get_attribute('aria-description')
     assert supply.evaluate("b=>buttonHelp(b).includes('Lieferlücke')")
     assert supply.evaluate("""b=>parseFloat(b.style.getPropertyValue('--stock'))<
                                 parseFloat(b.style.getPropertyValue('--point'))""")
@@ -372,13 +372,17 @@ def check_supply_clocks(page):
                 ...description.match(/[0-9]+:[0-9]+/g)])
         }
         return samples
-    }""") == [['−0:08', '6 auf Lager', '0:10', '0:18', '0:08'], ['−0:02', '6 auf Lager', '0:03', '0:05', '0:02'],
-              ['−0:08', '6 auf Lager', '0:10', '0:18', '0:08']]
+    }""") == [['−0:17', '6 auf Lager', '0:10', '0:18', '0:27', '0:17'],
+              ['−0:04', '6 auf Lager', '0:03', '0:05', '0:07', '0:04'],
+              ['−0:17', '6 auf Lager', '0:10', '0:18', '0:27', '0:17']]
     js("state.stock[0]=11;updateUI(true)")
+    assert supply.get_attribute('data-supply-tone') == 'late'
+    assert 'Lieferlücke 0:08' in supply.get_attribute('aria-description')
+    js("state.stock[0]=17;updateUI(true)")
     assert supply.get_attribute('data-supply-tone') == 'soon'
     js("state.stock[0]=18;updateUI(true)")
     assert supply.get_attribute('data-supply-tone') == 'safe'
-    assert 'Zeitpuffer 0:12' in supply.get_attribute('aria-description')
+    assert 'Zeitpuffer 0:03' in supply.get_attribute('aria-description')
     js("state.time=9;updateUI(true)")
     assert supply.get_attribute('data-supply-tone') == 'blocked'
     assert 'Anlieferung prüfen' in supply.inner_text() and supply.locator('b').inner_text() == '!'
