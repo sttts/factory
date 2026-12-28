@@ -389,8 +389,8 @@ function salesProposal(s,p,rule,careful) {
 
 // Match permanent posts before adding people. A sick or training colleague still owns their place.
 function openTrade(s) {
-  const staff=staffIndex(s),pool=[]
-  for(const w of staff.values()) if(coversLine(w,0,s.product)) pool.push(department(w))
+  const {roster}=staffIndex(s),pool=[]
+  for(const w of roster) if(coversLine(w,0,s.product)) pool.push(department(w))
   for(const job of duties) {
     const index=pool.indexOf(job)
     if(index<0) return job
@@ -401,7 +401,7 @@ function openTrade(s) {
   for(const line of s.lines) {
     if(!line.points?.every(Boolean)) continue
     const missing=new Set(lineJobs)
-    for(const w of staff.values()) {
+    for(const w of roster) {
       const trade=shiftTrade(w)
       if(missing.has(trade)&&coversLine(w,line.id,line.product)) missing.delete(trade)
       if(!missing.size) break

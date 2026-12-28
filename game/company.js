@@ -115,13 +115,19 @@ function staffIndex(s) {
   const {workers,revision}=s
   let index=staffBySerial.get(workers)
   if(!index||index.revision!==revision||index.size!==workers.length) {
-    index={revision,size:workers.length,staff:new Map(workers.map(w=>[w.serial,w]))}
+    // Older saves can contain repeated serials. Lookup keeps the first employee, staffing counts every row.
+    const roster=[],bySerial=new Map()
+    for(const worker of workers) {
+      roster.push(worker)
+      if(!bySerial.has(worker.serial)) bySerial.set(worker.serial,worker)
+    }
+    index={revision,size:workers.length,roster,bySerial}
     staffBySerial.set(workers,index)
   }
-  return index.staff
+  return index
 }
 function workerBySerial(s,serial) {
-  if(serial!=null) return staffIndex(s).get(serial)
+  if(serial!=null) return staffIndex(s).bySerial.get(serial)
 }
 
 function regular(s,post) {

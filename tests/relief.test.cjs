@@ -20,6 +20,17 @@ test('a same-size staff change replaces the indexed warehouse keeper',()=>{
   assert.deepEqual([...flags],[true,true,true,'Lager'])
 })
 
+test('imported duplicate staff numbers keep the first posted worker and count both trades',()=>{
+  const flags=model(`
+    const s=startShift()
+    s.workers[0].job='Forschung'
+    s.workers.push({...s.workers[5],name:'Frieda Marx',job:'Fertigung'})
+    const copy=deserialize(serialize(s))
+    ;[regular(copy,5)===copy.workers[5],regular(copy,5).job,openTrade(copy)]
+  `)
+  assert.deepEqual([...flags],[true,'Lager',undefined])
+})
+
 // Use real shifts and paths. Every condition after a reload reads the newly deserialized worker.
 const setup=`
   let s=startShift(null,0,112350)
