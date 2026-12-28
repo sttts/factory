@@ -1055,7 +1055,7 @@ function staffFilePreview(s,{serial,candidate}) {
 }
 
 function inspectStaffFile(s,win,action) {
-  const [key,id]=action.split(':'),serial=Number(id)
+  const [key,id,section]=action.split(':'),serial=Number(id)
   const content=win.querySelector('.content')
 
   // Return to the exact letter or request that was being read.
@@ -1073,14 +1073,25 @@ function inspectStaffFile(s,win,action) {
   const candidate=key==='candidateFile'
   const index=(candidate?s.applicants:s.workers).findIndex(p=>p.serial===serial)
   if(index<0) return
+  const pay=section==='pay'
+  if(pay&&(!inWorkerTalk(win)||win.talkSerial!==serial||!raiseQuote(s,s.workers[index],'raise'))) return
   if(!candidate&&win.dataset.kind!=='briefing') {
     personIndex=index
     if(!inWorkerTalk(win)) return openPanel('worker')
 
-    // Both controls open the same record. Restore keyboard focus even if a tick repaints the speaker.
-    const fromTalk=document.activeElement.matches('.staff-stars')?'.speech .staff-stars':'.content > [data-action^="staffFile:"]'
-    openPanel('worker',{fromTalk})
-    return $('#win-worker [data-action=close]')?.focus({preventScroll:true})
+    // Keep an unfinished offer when the same employee's file is already open.
+    const fromTalk=pay?'[data-action="'+action+'"]':document.activeElement.matches('.staff-stars')?
+      '.speech .staff-stars':'[data-action="staffFile:'+serial+'"]:not(.staff-stars)'
+    const file=$('#win-worker')
+    if(pay&&file&&personSerial===serial) {
+      file.fromTalk=fromTalk
+      panels.append(file)
+      updateUI(true)
+    } else openPanel('worker',{fromTalk})
+    if(!pay) return $('#win-worker [data-action=close]')?.focus({preventScroll:true})
+    const salary=$('#win-worker .personal-pay')
+    salary?.scrollIntoView({block:'start'})
+    return salary?.querySelector('[data-action="grantRaise"],[data-action^="offerRaise:"]')?.focus({preventScroll:true})
   }
   win.fileView={action,serial,candidate,scroll:content.scrollTop}
   refreshPanel(win)
@@ -1107,7 +1118,8 @@ function workerPanel(s,win) {
   if(talking) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
     return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+discussion+
-      button('Personalakte öffnen','staffFile:'+w.serial)
+      button('Personalakte öffnen','staffFile:'+w.serial)+' '+
+      button('Gehaltserhöhung','staffFile:'+w.serial+':pay',!!w.notice)
   }
   return staffDossier(s,w,false,'edit')+
     tradeMood(s,w)+jobChoices(s,w)+staffPlacement(s,w)+personalPayPanel(s,w,win)+
@@ -1456,9 +1468,11 @@ function arrangeDesk() {
   panels.style.setProperty('--reading-top',deskTop()+'px')
 
   // Raising either title must keep its partner visible and retain the desktop column order.
-  const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet'))
+  const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))
   const detail=source&&(source===current?wins[1]:current)
-  const paired=detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
+  const paired=inWorkerTalk(source)?
+    detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial:
+    detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
 
   // Keep manually placed windows on screen even after resizing or receiving a notice.
   for(const win of wins) {
@@ -1480,10 +1494,12 @@ function arrangeDesk() {
     const side=source.offsetWidth+detail.offsetWidth+left+18<=width
     const rear=side?source:wins[1],front=side?detail:current
     const base=deskTop()||8
+    const sourceX=side&&inWorkerTalk(source)?deskX(left,width-source.offsetWidth-detail.offsetWidth,
+      parseFloat(source.style.getPropertyValue('--desk-x'))||left):left
     for(const win of [rear,front]) {
       if(win.style.top) continue
       win.classList.add('cascade')
-      const x=side?(win===detail?source.offsetLeft+source.offsetWidth+8:left):(width-win.offsetWidth)/2
+      const x=side?(win===detail?source.offsetLeft+source.offsetWidth+8:sourceX):(width-win.offsetWidth)/2
       const y=win===current&&!side?rear.offsetTop+rear.querySelector('.title').offsetHeight+5:base
       win.style.setProperty('--desk-x',Math.max(0,Math.min(width-win.offsetWidth,x))+'px')
       win.style.setProperty('--desk-y',Math.min(y,area.clientHeight-158)+'px')

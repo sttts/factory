@@ -3,9 +3,70 @@ from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
-from founding import department, found_company
+from founding import department, found_company, press
 
 root = Path(__file__).resolve().parents[1]
+
+
+def check_conversation_raise(page, width):
+    touch = width < 500
+    page.set_viewport_size({'width': width, 'height': 820})
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        s.month=8
+        s.time=MONTH*s.month+6
+        const w=s.workers[0]
+        Object.assign(w,{name:'Käthe Glanz',wage:3,ability:5})
+        openPanel('press0')
+        updateUI(true)
+    }""")
+    machine = page.locator('#win-press0')
+    press(machine.locator('[data-action="stationTab:staff"]'), touch=touch)
+    press(machine.locator('[data-action="stationTalk:0"]'), touch=touch)
+    talk = page.locator('#win-workerTalk')
+    open_file = talk.locator('.content > [data-action="staffFile:0"]')
+    raise_pay = talk.locator('[data-action="staffFile:0:pay"]')
+    press(talk.locator('[data-action="interview:mood"]'), touch=touch)
+    answer = talk.locator('.worker-answer').inner_text()
+    assert '3,00' in answer and '4,50' in answer
+    assert not talk.locator('.worker-answer [data-action="panel:pay"]').count()
+    assert raise_pay.inner_text() == 'Gehaltserhöhung'
+    assert raise_pay.evaluate('el=>el.dataset.intent==="view"&&!!buttonHelp(el)')
+    assert open_file.evaluate('el=>el.dataset.intent') == 'view'
+    assert open_file.bounding_box()['x'] < raise_pay.bounding_box()['x']
+    assert abs(open_file.bounding_box()['y']-raise_pay.bounding_box()['y']) < 1
+    before = js('serialize(state)')
+
+    press(raise_pay, touch=touch)
+    file = page.locator('#win-worker')
+    offer = file.locator('[data-action="offerRaise:raise3"]')
+    first = file.locator('[data-action="offerRaise:raise"]')
+    accept = file.locator('[data-action="grantRaise"]')
+    assert 'Käthe Glanz' in file.locator('.dossier').inner_text()
+    assert first.evaluate('''el=>{
+        const b=el.getBoundingClientRect(),c=el.closest('.content').getBoundingClientRect()
+        return el===document.activeElement&&b.top>=c.top&&b.bottom<=c.bottom
+    }''')
+    assert talk.is_visible() and file.is_visible()
+    assert js('serialize(state)') == before
+    press(offer, touch=touch)
+    assert '1,50' in accept.inner_text()
+
+    # Raising the other title leaves the proposal available and keeps the original response.
+    press(talk.locator('.title span').first, touch=touch)
+    assert js('panels.lastElementChild.id') == 'win-workerTalk'
+    assert talk.locator('.worker-answer').inner_text() == answer
+    press(raise_pay, touch=touch)
+    assert accept.is_visible() and js('serialize(state)') == before
+    press(accept, touch=touch)
+    assert js("monthlyWage(state,state.workers[0])===4.5 && state.workers.filter(w=>w.lastRaise).length===1")
+    assert 'Letzte Erhöhung' in file.locator('.personal-pay').inner_text()
+    assert talk.is_visible() and file.is_visible() and machine.count() == 1
+    press(file.locator('.title [data-action=close]'), touch=touch)
+    assert raise_pay.evaluate('el=>el===document.activeElement')
+    assert talk.is_visible() and machine.count() == 1
 
 
 def check(engine):
@@ -89,6 +150,8 @@ def check(engine):
         }""")
         file.locator('[data-action=close]').tap()
         assert roster.locator('[data-action="worker:499"]').is_visible()
+        for width in (1366, 360):
+            check_conversation_raise(page, width)
         assert not errors, errors[:2]
         print(engine.name, 'voluntary raises OK', flush=True)
 

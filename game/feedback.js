@@ -622,7 +622,7 @@ function feedbackPanel(s,w,r,showMood) {
   else {
     const next=r?.action||(r?.view?[r.view,'overlay:'+r.view]:issue?.plan?[issue.label,'blueprint:'+issue.plan,!!s.remodel]:
       r?.key==='stock'?['Einkauf','supplyFor:'+r.product]:r?.panel?[(r.press?'Wartung · ':'')+titles[r.panel],'panel:'+r.panel]:null)
-    if(next) {
+    if(next&&!(showMood&&r?.observation==='pay')) {
       action=r.extra?group(button(...next),button(...r.extra)):button(...next)
       if(r.variant!=null&&r.topic==='idea') destination=issue?.plan?'Bauen':next[1].startsWith('deskCause:')?'Rückblick':next[0]
     }
