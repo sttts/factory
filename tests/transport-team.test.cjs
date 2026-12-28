@@ -213,12 +213,15 @@ test('after dispatch the main driver starts long-route refills as readily as a f
     ;[false,true].map(fixed=>{
       s=deserialize(before)
       const start=s.time,drivers=lineDrivers(s,1)
+      const line=s.lines[0]
+      const refill=Math.max(...drivers.map(w=>stockPickupDays(s,line.points[0],walkingPace(w))))
 
       // Start both assignments on the same planning tick at the parked cart.
       const parked=[Math.round(s.cart.x),Math.round(s.cart.y)]
       for(const w of drivers) assignScope(s,w,fixed?{lines:[1]}:null)
       selectOrder(s,{...marketLot(s,0),routeLine:1,qty:120})
-      let parallel=false,firstPickup,firstTwoLoads
+      let parallel=false,firstPickup,ready=0,carrying=0
+      const deliveries=[]
       runUntil(()=>{
         const a=drivers[0].agent
         if(firstPickup===undefined&&a?.partSlot==='blank') {
@@ -226,16 +229,25 @@ test('after dispatch the main driver starts long-route refills as readily as a f
           firstPickup=s.time-start
         }
         if(drivers.every(w=>w.lineId===1&&driverLoad(s,w)>0)) parallel=true
-        if(firstTwoLoads===undefined&&s.lines[0].done>=2*cartCapacity) firstTwoLoads=s.time-start
-        return s.lines[0].done>=120
+        const bin=inputLoad(s,line.id,'blank'),next=readyQty(bin)
+        if(carrying&&!bin?.carrying&&next>ready&&deliveries.length<2) deliveries.push([s.time-start,carrying])
+        ready=next
+        carrying=bin?.carrying||0
+        return line.done>=120
       })
-      if(firstPickup===undefined||firstTwoLoads===undefined) throw Error('No shared refill')
-      return [drivers.length,parallel,firstPickup,firstTwoLoads]
+      if(firstPickup===undefined||deliveries.length!==2) throw Error('No shared refill')
+      return {drivers:drivers.length,parallel,firstPickup,deliveries,took:s.time-start,refill}
     })
   `)
-  const [floating,fixed]=Array.from(results,r=>[...r])
-  assert.deepEqual(floating.slice(0,2),[2,true])
-  assert.deepEqual(floating,fixed)
+  const [floating,fixed]=structuredClone(results)
+  assert.deepEqual([floating.drivers,fixed.drivers],[2,2])
+  assert.ok(floating.parallel&&fixed.parallel)
+  assert.equal(floating.firstPickup,fixed.firstPickup)
+  assert.deepEqual(floating.deliveries,fixed.deliveries)
+
+  // Over the full run, different shift handovers may cost at most one round trip.
+  assert.ok(Number.isFinite(floating.refill)&&Math.abs(floating.took-fixed.took)<=floating.refill,
+    JSON.stringify({floating,fixed}))
 })
 
 test('restricting the second handler invalidates the old product rate even across a product change and reload',()=>{
