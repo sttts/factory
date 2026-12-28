@@ -2,6 +2,7 @@
 
 registerLocale(`
 Teileversorgung|Parts supply|Approvisionnement en pièces|Fornitura di pezzi|Suministro de piezas|部品の調達|零件供应
+Teileversorgung für alle Linien|Parts supply for all lines|Approvisionnement en pièces pour toutes les lignes|Fornitura di pezzi per tutte le linee|Suministro de piezas para todas las líneas|全ラインの部品調達|所有生产线的零件供应
 Nur Eigenfertigung|In-house only|Tout fabriquer|Solo pezzi propri|Fabricar todo|自社製造のみ|仅自产
 Fehlende zukaufen|Buy missing parts|Acheter le reste|Compra il resto|Comprar lo que falte|不足分を購入|外购缺件
 Materialbezug|Material supply|Approvisionnement|Fornitura di materiali|Suministro de material|資材の調達|原料供应

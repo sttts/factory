@@ -302,7 +302,7 @@ function componentControls(s,id) {
     const status=arriving?'Unterwegs':ramp?'Wird entladen':'Vorrat'
     return row(recipeInputName(id,type),tr(status)+' · '+(arriving||ramp||qty))+componentShortage(note,needed)
   }).join('')
-  const modes=settingSwitch('buyParts',s.network.buyParts)
+  const modes=settingSwitch('buyParts',s.network.buyParts,'Teileversorgung für alle Linien')
   if(!rows.length) return modes
   return modes+componentSupplyNote(s)+state+group(button('Einkauf','supplyParts:'+id))
 }

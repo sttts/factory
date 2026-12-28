@@ -1056,9 +1056,8 @@ function partsPanel(s,win) {
   const other=Object.keys(departments).filter(type=>!tools.includes(type)&&listedForConstruction(s,type))
   const controls=row('Produkt',button(product,'catalog:'+id))+
     (rawSlots[id]?paragraph('Eigene Sätze ersetzen die Lieferung Stück für Stück.'):'')+
-    (needs.length?row(needs.length>1?'Alle Teile je Endprodukt':'Zukauf je Stück',unitMark(partsCost(s,id,to))):
-      paragraph('Für Blechdosen reicht Weißblech. Die erste Schweißerei liefert später Rahmen für Werkzeugkästen.'))+
-    componentControls(s,id)
+    (needs.length?row(needs.length>1?'Alle Teile je Endprodukt':'Zukauf je Stück',unitMark(partsCost(s,id,to)))+
+      componentControls(s,id):paragraph('<b>Keine Vorprodukte nötig</b><br>Blechdosen werden direkt aus Weißblech hergestellt.'))
   const sections=list.map(type=>{
     const recommended=type===highlighted
     const chain=machineChain(type)

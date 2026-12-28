@@ -17,6 +17,19 @@ def check(engine, width):
         js("""setHints('off'); panels.replaceChildren()
               state.money=900; grantTechnology(state,productTech(1)); updateUI(true)""")
         before = js('serialize(state)')
+
+        # A tin line has no parts to buy, but other machines are still discoverable.
+        department(page, 'production', 'parts', touch=touch)
+        parts = page.locator('#win-parts')
+        expect(parts.locator('[data-action^="buyParts:"]')).to_have_count(0)
+        expect(parts.get_by_text('Keine Vorprodukte nötig', exact=True)).to_be_visible()
+        other = parts.locator('[data-fold=other-parts]')
+        assert not other.evaluate('el=>el.open')
+        press(other.locator('summary'), touch=touch)
+        expect(other.locator('[data-action^="component:"]').first).to_be_visible()
+        press(parts.locator('.title [data-action=close]'), touch=touch)
+        assert js('serialize(state)') == before
+
         department(page, 'market', 'catalog', touch=touch)
         catalog = page.locator('#win-catalog')
         root = catalog.locator('.content')
@@ -63,9 +76,11 @@ def check(engine, width):
         assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
         action('catalogFilter:all')
         action('proposalParts:12')
-        parts = page.locator('#win-parts')
         assert parts.locator('.part-chain').first.get_attribute('data-output') == 'mirror'
         assert 'Alle Teile je Endprodukt' in parts.inner_text()
+        expect(parts.get_by_role('group', name='Teileversorgung für alle Linien')).to_have_count(1)
+        expect(parts.locator('[data-action="buyParts:0"]')).to_have_attribute('aria-pressed', 'false')
+        expect(parts.locator('[data-action="buyParts:1"]')).to_have_attribute('aria-pressed', 'true')
         assert js("""$('#win-parts .part-chain summary').innerText.includes(unitMark(payback(state,12,'mirror').buying))""")
         hit(parts.locator('[data-action=returnProduct]').first)
         assert catalog.locator('[data-command=catalogPart]').input_value() == 'mirror'
