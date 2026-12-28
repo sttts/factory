@@ -440,11 +440,15 @@ def check_receipts(page, touch):
     }""")
     assert not own.count() and market.locator('div').is_visible()
     assert menu.locator('.stock-stop b').first.inner_text() == '36'
-    js("""()=>{
-        for(let i=0;i<1200&&state.purchase;i++) tick(state)
-        updateUI(true)
-    }""")
-    assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
+
+    def receive_truck():
+        js("""()=>{
+            for(let i=0;i<1200&&state.purchase;i++) tick(state)
+            updateUI(true)
+        }""")
+        assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
+
+    receive_truck()
 
     # A two-wagon train keeps one receipt. Its remaining cargo includes a paused unload.
     assert js("""()=>{
@@ -473,6 +477,11 @@ def check_receipts(page, touch):
     js('advanceRail(state,6);updateUI(true)')
     assert menu.locator('#inbound summary>b').all_inner_texts() == ['12']
     assert not train.count()
+    assert market.locator('summary').evaluate('el=>document.activeElement===el')
+
+    # After the final arrival, keep keyboard navigation on this same material.
+    receive_truck()
+    assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
 
 
 def check_paid_supply_gap(page, touch):

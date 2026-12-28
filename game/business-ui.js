@@ -1584,18 +1584,15 @@ function supplyReceipt(s,load) {
 function refreshSupplyLoads(s,stock,loads) {
   const list=$('#inbound'),box=$('#supplyLoads')
   const rail=railInbound(s,stock.id)
-  if(!loads.length&&!rail) {
-    box.hidden=true
-    if(list.childElementCount) list.replaceChildren()
-    return
-  }
+  if(!loads.length&&!rail&&!list.childElementCount) return
+  const focused=list.contains(document.activeElement)?document.activeElement:null
   const rows=rail?loads.filter(load=>load.source!=='Güterzug'):loads
   if(rail) {
     const next=loads.find(load=>load.source==='Güterzug')
     rows.push({source:'Güterzug',incoming:rail,left:next?.left??Infinity})
     rows.sort((a,b)=>a.left-b.left)
   }
-  box.hidden=false
+  box.hidden=!rows.length
   const labels=box.firstElementChild.children
   for(const [i,name] of ['Unterwegs','Menge','Ankunft in'].entries()) setLabel(labels[i],tr(name))
   const current=new Map([...list.children].map(el=>[el.shipment,el]))
@@ -1619,13 +1616,15 @@ function refreshSupplyLoads(s,stock,loads) {
     el.classList.toggle('own',!!load.trip)
     el.classList.toggle('loss',!!waiting||late)
     setLabel(el.lastElementChild,status?note+' · '+status:note)
-    if(list.children[i]!==el) {
-      const focused=document.activeElement===el.firstElementChild
-      list.insertBefore(el,list.children[i]||null)
-      if(focused) el.firstElementChild.focus({preventScroll:true})
-    }
+    if(list.children[i]!==el) list.insertBefore(el,list.children[i]||null)
   }
   for(const el of current.values()) el.remove()
+
+  // Follow the same receipt when it moves, then the next arrival or the selected material.
+  if(focused&&document.activeElement!==focused) {
+    const target=focused.isConnected?focused:list.querySelector('summary')||$('#supplyChoices [aria-selected=true]')
+    target?.focus({preventScroll:true})
+  }
 }
 
 function refreshSuppliers(s) {
