@@ -292,3 +292,55 @@ test('two shops of the same type keep their own failures, including consecutive 
   `)
   for(const row of results) assert.deepEqual([...row],[true,3,3,true,1,1])
 })
+
+test('removing a workshop never makes a supplier inherit its equipment failure',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,112350)
+    const join=s.objects.find(o=>o.type==='join'),press=s.presses[0]
+    const history={tick:10}
+    s.time=5
+    recordFloorScene(s,history,{id:'part:join',target:join,kind:'repair',stage:'feed',product:1,effects:new Map([[press,'waiting']])})
+    Object.assign(meterDay(s,10),{observed:1,'0:1:ticks':1,['0:1:'+meterStation(press)+':empty']:1})
+    s.lineMeters.scenes=history.scenes
+    s.objects=s.objects.filter(o=>o!==join)
+    s.network.buyParts=true
+    s.revision++
+    s=deserialize(serialize(s))
+    const g=lineDiagram(s,null,90)
+    lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+    const purchase=g.nodes.find(n=>n.purchased)
+    ;[purchase.hot,!!purchase.loss,purchase===g.pace]
+  `)
+  assert.deepEqual([...results],[false,false,false])
+})
+
+test('only a collectible load at a staffed empty table counts against the driver',()=>{
+  const results=model(`
+    let s=startShift(null,1,22)
+    cornerDetour(s)
+    for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+    s=deserialize(serialize(s))
+    const g=lineDiagram(s,null,90)
+    lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+    ;g.cart.delays.filter(e=>e.kind==='in').flatMap(e=>[e.time,e.pickup,e.transit,e.production])
+  `)
+  assert.deepEqual([...results],[44,17,15,12,44,17,15,12])
+})
+
+test('unmatched halves and small batches wait for production until a complete pickup or the final trip',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350),[a,b]=s.presses
+    function sample(n) {
+      b.buffer=n
+      const values={}
+      readLineStock(s,values)
+      return values['0:0:cart:pickup']
+    }
+    a.buffer=6
+    const batches=[sample(0),sample(1),sample(3),sample(4)]
+    a.made=b.made=s.job.qty
+    a.buffer=1
+    ;[...batches,sample(1)]
+  `)
+  assert.deepEqual([...results],[0,0,0,1,1])
+})

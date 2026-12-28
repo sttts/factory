@@ -29,7 +29,7 @@ function meterReason(n) {
 
 function meterPortLabel(event) {
   const {kind,via}=event
-  if(kind==='out') return tr(via?'Abholung zu spät':'Ausgabe voll')
+  if(kind==='out') return tr(via&&(event.pickup??event.time)===event.time?'Abholung zu spät':'Ausgabe voll')
   if(via?.focus==='cart') return tr('Wartet auf Teile')
   const name=via?.outputName||via?.name||event.station.inputName
   return name?tr('Fehlt')+' · '+tr(name):tr('Wartet auf Teile')
@@ -46,13 +46,25 @@ function meterHilde(s,g,n) {
     rows.push('<div class="meter-loss '+kind+'"><span>'+label+'</span><b>'+meterDelay(time)+'</b>'+
       '<i style="--width:'+meterLength(time,total)+'%"></i></div>')
   }
-  for(const event of n.ports) loss(event.kind,meterPortLabel(event),event.time,n.observed)
-  for(const {station,kind,time} of n.delays) {
-    const name=meterTitle(station).split(' → ')[kind==='in'?0:1]||meterTitle(station)
-    const wording=kind==='out'?'{0} wartete auf Abholung':'{0} wartete auf Nachschub'
-    loss(kind,tr(wording).replace('{0}',name),time,station.observed)
+  for(const event of n.ports) {
+    const {kind,time,via,pickup,transit,production}=event
+    if(via!==g.cart) loss(kind,meterPortLabel(event),time,n.observed)
+    else if(kind==='in') {
+      loss(kind,tr('Wartet auf Teilewagen'),pickup,n.observed)
+      loss(kind,tr('Teile unterwegs'),transit,n.observed)
+      loss(kind,tr('Noch keine Ladung fertig'),production,n.observed)
+      loss(kind,tr('Wartet auf Teile'),time-pickup-transit-production,n.observed)
+    } else {
+      loss(kind,tr('Abholung zu spät'),pickup,n.observed)
+      loss(kind,tr('Ausgabe voll'),time-pickup,n.observed)
+    }
   }
   const cart=n===g.cart
+  for(const {station,kind,time,pickup} of n.delays) {
+    const name=meterTitle(station).split(' → ')[kind==='in'?0:1]||meterTitle(station)
+    const wording=kind==='out'?'{0} wartete auf Abholung':cart?'{0} wartete auf den Wagen':'{0} wartete auf Nachschub'
+    loss(kind,tr(wording).replace('{0}',name),pickup??time,station.observed)
+  }
   if(cart) {
     loss('local',tr('Beide Seiten warteten gleichzeitig'),n.duration('both'),n.observed)
     loss('local',tr('Packtisch voll'),n.duration('blocked'),n.observed)
@@ -289,6 +301,8 @@ Gemeinsam genutzt|Shared|En commun|Condiviso|Compartido|共用|共用
 An diese Linie geliefert|Delivered to this line|Livré à cette ligne|Fornito a questa linea|Entregado a esta línea|このラインへの供給|配送至此线
 Die Packtische arbeiten zusammen. Ihr Anteil ist geschätzt.|Packing tables work together. Their shares are estimates.|Les tables travaillent ensemble. Leurs parts sont estimées.|I tavoli lavorano insieme. Le quote sono stime.|Las mesas trabajan juntas. Sus aportes son estimaciones.|梱包台は共同で作業します。各台の配分は推定値です。|包装台协同作业。各台占比为估算值。
 {0} wartete auf Abholung|{0} waited for pickup|{0} attendait le retrait|{0} attendeva il ritiro|{0} esperaba la recogida|{0}の回収待ち|{0}等候取件
+{0} wartete auf den Wagen|{0} waited for the cart|{0} attendait le chariot|{0} attendeva il carrello|{0} esperaba el carro|{0}が台車を待機|{0}等待推车
+Noch keine Ladung fertig|No batch ready yet|Lot pas encore prêt|Carico non ancora pronto|Carga aún sin preparar|積荷の準備待ち|尚未凑齐一车
 {0} wartete auf Nachschub|{0} waited for supplies|{0} attendait des pièces|{0} attendeva i pezzi|{0} esperaba material|{0}の補給待ち|{0}等候补给
 Beide Seiten warteten gleichzeitig|Both ends waited at once|Attente simultanée des deux côtés|Attesa simultanea ai due capi|Espera simultánea en ambos extremos|両端が同時に待機|两端同时等待
 Abholung zu spät|Late pickup|Retrait tardif|Ritiro in ritardo|Recogida tardía|回収の遅れ|取件延迟

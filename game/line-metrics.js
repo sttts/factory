@@ -233,7 +233,7 @@ function readLineStock(s,values) {
     if(active&&(!l||!l.setup&&l.remaining&&sideStationsReady(s,l)&&!lineWorkIssue(s,l,lineMachine(s,id))&&!l.service)) {
       const ready=l?l.packed:s.waiting
       const moving=l?l.transit:mainTransit(s)
-      const pickup=l?sideDemand(s,l,2):s.job&&cartBatch(s)
+      const pickup=l?!l.parked?.length&&sideDemand(s,l,2):s.job&&cartBatch(s)
       const full=l?l.parts>=6&&l.state==='Ausgabe voll'&&(lineRawNeed(l)>0||l.formed):
         !s.runout&&activeStations(s).some((o,i)=>(i||!o.operation)&&o.made<s.job.qty&&o.state==='Ausgabe voll'&&o.buffer>=bufferLimit(s,'cart'))
       const room=ready<bufferLimit(s,l?'line-'+id:'pack')
@@ -255,7 +255,9 @@ function readLineStock(s,values) {
         for(const o of s.objects) if(reliefTable(o)&&packingContribution(s,true,false,o)) table(o)
       }
       if(moving&&!room) add(down+'cart:blocked',1)
-      if(room&&full&&starved&&(moving||pickup)) add(down+'cart:both',1)
+      // An explicit zero distinguishes a batch still forming from older saves without this observation.
+      values[down+'cart:pickup']=Number(!!(room&&pickup))
+      if(full&&starved&&pickup) add(down+'cart:both',1)
       if(!l&&s.cart.stopped&&(moving||pickup)) add(down+'cart:road',1)
     }
     if(l) {
@@ -581,11 +583,31 @@ function lineEvidence(s,g,rows) {
     n.harm=new Set()
     n.impact=0
   }
+  const now=problemSecond(s.time),since=now-g.period*secondsPerDay
+  const samples=new Map()
+  const pickup=g.cart.key+':pickup',ride=g.cart.transit.key
+  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&day<=now&&values.observed) {
+    samples.set(day,values)
+    if(values[pickup]&&values[g.cart.key+':both']) g.cart.harm.add(day)
+  }
+
   function port(n,kind,time,via) {
     if(!time) return
     const event={station:n,kind,time,via}
     n.ports.push(event)
-    if(via) via.delays.push(event)
+
+    // Keep the entire stop on the affected station. Mirror only collectible batches on the cart.
+    if(via===g.cart) {
+      event.pickup=event.transit=event.production=0
+      const key=n.key+(kind==='in'?':empty':':out')
+      for(const values of samples.values()) if(values[key]&&values[pickup]!==undefined) {
+        if(values[pickup]) event.pickup++
+        else if(values[ride]) event.transit++
+        else event.production++
+      }
+      if(!event.pickup) return
+    }
+    if(via&&!via.purchased) via.delays.push(event)
   }
   for(const n of g.nodes) {
     if(!n.machine||n.machine===s.cart) continue
@@ -603,12 +625,6 @@ function lineEvidence(s,g,rows) {
 
   // Only count losses with a matching full or empty buffer on this line at that instant.
   // Several witnesses or simultaneous faults at one station still cost a single half-day.
-  const since=problemSecond(s.time)-g.period*secondsPerDay
-  const samples=new Map()
-  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&values.observed) {
-    samples.set(day,values)
-    if(values[g.cart.key+':both']) g.cart.harm.add(day)
-  }
   for(const row of rows) {
     if(row.scene.cause==='out') continue
 
@@ -617,18 +633,22 @@ function lineEvidence(s,g,rows) {
     for(const {start,end,scene} of row.intervals) {
       const n=meterCause(s,g,scene)
       if(!n) continue
-      const time=(byStation.get(n)||0)+end-start+1
-      byStation.set(n,time)
-      if(!n.loss||time>n.loss.time) n.loss={scene,time}
+      let time=byStation.get(n)||0
       const witnesses=[]
       for(const place of scene.places.slice(1)) {
         const side=place[1]==='back'?':out':':empty'
-        for(const other of g.nodes) if(other!==n&&other.focus===place[0]&&meterLocation(other,place)) witnesses.push(other.key+side)
+        for(const other of g.nodes) if(other!==n&&other.focus===place[0]&&meterLocation(other,place)) {
+          witnesses.push({key:other.key+side,upstream:scene.stage==='feed'&&g.tables.includes(other)})
+        }
       }
       for(let day=start;day<=end;day++) {
         const values=samples.get(day)
-        if(values&&witnesses.some(key=>values[key])) n.harm.add(day)
+        if(n===g.cart&&!values?.[pickup]) continue
+        time++
+        if(values&&witnesses.some(w=>values[w.key]&&(!w.upstream||!values[pickup]&&!values[ride]))) n.harm.add(day)
       }
+      byStation.set(n,time)
+      if(time&&(!n.loss||time>n.loss.time)) n.loss={scene,time}
     }
   }
   const affected=g.nodes.some(n=>n.harm.size)
@@ -652,9 +672,11 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
   if(stage==='cart'&&id.startsWith('line:')) return g.nodes.find(n=>n.focus==='cart')
   if(id==='feed'&&cause==='staff') return g.nodes.find(n=>n.focus==='warehouse')
   const candidates=g.nodes.filter(n=>n.focus===id)
-  const machines=candidates.filter(n=>n.machine&&n.machine!==s.cart)
-  if(!machines.length) return candidates.find(n=>n.purchased)||candidates[0]
-  return machines.find(n=>meterLocation(n,places[0]))
+  if(id.startsWith('part:')) {
+    if(places[0][0].startsWith('stock:')) return candidates.find(n=>n.purchased)
+    return candidates.find(n=>meterLocation(n,places[0]))
+  }
+  return candidates[0]
 }
 
 // Older shop observations only have a location. Never transfer a known asset's fault to its replacement.
