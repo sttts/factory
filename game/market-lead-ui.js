@@ -5,6 +5,22 @@ function raceChoice(command,id,active,caption,disabled=false) {
 }
 
 const marketQuips={
+  "chase": [
+    "Bei {0} steht schon der Sekt kalt. Wo ist der Lkw mit dem Flaschenöffner?",
+    "Bei {0} polieren sie schon den Pokal. Wir könnten ihn noch abholen.",
+    "Bei {0} ist der erste Platz fest eingeplant. Zum Glück liefern wir auch Planänderungen."
+  ],
+  "ahead": [
+    "{0} bittet um ein Zielfoto. Ich hab den Lieferschein geschickt.",
+    "Bei {0} wird nachgezählt. Soll ich ihnen den zweiten Platz buchstabieren?",
+    "Der zweite Platz ist auch schön. Den überlassen wir gern der Konkurrenz."
+  ],
+  "rival": [
+    "Bei {0} stand alles still. Nur die Ausreden liefen in drei Schichten.",
+    "Bei {0} hatte die Stechuhr endlich mal Feierabend.",
+    "Bei {0} lief nur noch der Kaffee durch.",
+    "Die Konkurrenz meldete in diesem Zeitraum keinen Absatz."
+  ],
   "order": [
     "Die Maschinen stehen. Der Vertrieb möchte das gern als Einsparung melden.",
     "Wir könnten mit emissionsfreier Produktion werben. Wir müssten nur weiter nichts produzieren.",
@@ -34,7 +50,9 @@ const marketQuips={
 const raceStopLabels={order:'Ohne Folgeauftrag',material:'Materialmangel',machine:'Maschinenausfall',maintenance:'Wartung'}
 
 function racePeriod(a,b) {
-  return tr(dateAt(a))+(a===b?'':' – '+tr(dateAt(b)))
+  const format=new Intl.DateTimeFormat(languageTags[language],{month:'long',year:'numeric',timeZone:'UTC'})
+  const month=n=>format.format(Date.UTC(1950,10+n,1))
+  return a===b?month(b):tr('{0} – Ende {1}').replace('{0}',month(a)).replace('{1}',month(b))
 }
 function raceDates(from,to) {
   const start=Math.floor(from),end=Math.max(start,Math.ceil(to-1e-7)-1)
@@ -61,23 +79,30 @@ function raceResult(s,race,books,win) {
   // Gaps belong between deliveries on the unit scale, never on the downtime calendar.
   function volume(name,loads,value,other) {
     const prefix=other?'rival':'own'
-    const bars=loads.map(({from,to,monthly,qty,total},i)=>{
-      const partial=qty<total
-      const when=monthly?tr(dateAt(from/MONTH)):raceDates(from,to+1e-6)
-      const n=partial?tr('{0} von {1} Stück').replace('{0}',qty).replace('{1}',total):tr(qty+' Stück')
-      const label=when+' · '+n
-      return inspect(prefix+i,'width:'+100*qty/scale+'%',name+' · '+label,label,'',partial?'partial':'')
-    })
-    let last=-1
-    for(const e of events) {
-      if(e.kind!==(other?'rival':'order')) continue
-      const at=e.at
-      if(last===at) continue
-      last=at
+    const gaps=new Map()
+    for(const e of events) if(e.kind===(other?'rival':'order')) gaps.set(e.at,e)
+
+    // Reserve room for the gaps so even a small shipment stays visible.
+    const bars=[]
+    let sold=0
+    function gap() {
+      const e=gaps.get(sold)
+      if(!e) return
       const label=tr(other?'Betriebsunterbrechung':'Ohne Folgeauftrag')+' · '+raceDates(e.from,e.to)
-      bars.push(inspect(prefix+'gap'+at,'--boundary:'+100*at/scale+'%',name+' · '+label,label,other?'':'order','gap'))
+      bars.push(inspect(prefix+'gap'+sold,'',name+' · '+label,label,e.kind,'gap'))
     }
-    return '<div class="race-sales '+prefix+'">'+row(name,value+' Stück')+'<div class="race-volume">'+bars.join('')+'</div></div>'
+    for(const [i,{from,to,monthly,qty,total}] of loads.entries()) {
+      gap()
+      const when=monthly?tr(dateAt(from/MONTH)):raceDates(from,to+1e-6)
+      const n=qty<total?tr('{0} von {1} Stück').replace('{0}',qty).replace('{1}',total):tr(qty+' Stück')
+      const label=when+' · '+n
+      bars.push(inspect(prefix+i,'flex:'+qty,name+' · '+label,label))
+      sold+=qty
+    }
+    gap()
+    return '<div class="race-sales '+prefix+'">'+chapterArt(1)+'<div>'+row(name,value+' Stück')+
+      '<div class="race-volume"><div style="width:'+100*value/scale+'%;--gaps:'+gaps.size+'">'+
+      bars.join('')+'</div></div></div></div>'
   }
   const sales=volume(companyLabel(s.identity),own,race.qty,false)+volume(properName(tr(race.rival)),rival,race.units,true)
   const stops=events.filter(e=>e.kind!=='order'&&e.kind!=='rival')
@@ -90,20 +115,23 @@ function raceResult(s,race,books,win) {
   }).join('')
   const keys=[...totals].map(([kind,t])=>{
     const days=Math.round(t)
-    const label=tr(raceStopLabels[kind])+' '+(days>1?tr(days+' Tage'):(days?'':'&lt; ')+tr('1 Tag'))
-    return inspect(kind,'--stop:var(--'+kind+')','',label,kind,'',label)
+    const label=tr(raceStopLabels[kind])+' · '+(days>1?tr(days+' Tage'):(days?'':'&lt; ')+tr('1 Tag'))
+    const icon=kind==='material'?sampleImage(race.product,true):kind==='maintenance'?routineTools:toolMark('machines')
+    return inspect(kind,'--stop:var(--'+kind+')','',label,kind,'','<i>'+icon+'</i>'+label)
   }).join('')
+  const live=books.at(-1).month===s.month
   const months=books.map(({month},i)=>{
     const show=i===books.length-1||i%3===0&&i!==books.length-2
     const parts=monthFormat.formatToParts(Date.UTC(2000,(10+month)%12,1))
-    return '<span>'+(show?parts.find(p=>p.type==='month').value:'')+'</span>'
+    return '<span'+(live&&i===books.length-1?' class="current"':'')+'>'+(show?parts.find(p=>p.type==='month').value:'')+'</span>'
   }).join('')
+  const today=live?'<i style="left:'+100*Math.min(1,(s.time-first*MONTH)/span)+'%"></i>':''
   const timeline=marks?'<div class="race-stops"><b>'+tr('Produktionsstopps')+' · '+companyLabel(s.identity)+'</b>'+
-    '<div class="race-timeline" style="--months:'+books.length+'">'+marks+'</div><div class="race-dates">'+months+
+    '<div class="race-timeline" style="--months:'+books.length+'">'+marks+today+'</div><div class="race-dates">'+months+
     '</div><div class="race-causes">'+keys+'</div></div>':''
-  const reason=selected||events.findLast(e=>e.kind!=='rival')?.kind
+  const reason=selected||events.findLast(e=>e.kind!=='rival'&&e.to>=s.time-1e-6)?.kind
   const label=racePeriod(first,books.at(-1).month)
-  return {reason,html:'<div class="race-period">'+label+'</div>'+sales+timeline+detail}
+  return {reason,html:'<div class="race-period" translate="no">'+tenderCalendar+label+'</div>'+sales+timeline+detail}
 }
 
 function marketMaintenanceAdvice(s,plan,id) {
@@ -116,15 +144,28 @@ function marketMaintenanceAdvice(s,plan,id) {
   return '<span>'+benefit+'</span>'+row(marketMaintenanceJob,wage)+group(action)
 }
 
-function marketVoice(s,reason,id,books) {
-  const lines=marketQuips[reason]
-  if(!lines) return workshopVoice(s,'Der zweite Platz ist auch schön. Den überlassen wir gern der Konkurrenz.')
-  const face=reason==='order'?'brow':'worry'
-  const quote=lines[(s.month+id)%3]
+// A signed order is useful context for Hilde, but never fills a sales bar.
+function raceAdvice(s,{product,gap,units}) {
+  if(!units||gap>0) return tr('Die Konkurrenz meldet ihren Absatz zum Monatsabschluss.')
+  let left=0
+  for(const {order,stage} of orderEntries(s)) {
+    if(stage==='queued'||order.internal||order.product!==product) continue
+    left+=order.qty-(order.volumeSent??order.firstDrop?.qty??0)
+  }
+  return left>-gap?tr('Noch {0} Stück offen. Mit der ganzen Lieferung ziehen wir vorbei.').replace('{0}',left):
+    tr('Mit {0} weiteren Stück ziehen wir vorbei. Schau in die Kundenanfragen.').replace('{0}',1-gap)
+}
+
+function marketVoice(s,reason,race,books) {
+  const {product:id,rival,gap}=race
+  const lines=marketQuips[reason||(gap>0?'ahead':'chase')]
+  const face=reason&&reason!=='order'?'worry':gap>0?'proud':'brow'
+  const quote=tr(lines[(s.month+id)%3]).replace('{0}',()=>properName(tr(rival)))
   const maintenance=reason==='maintenance'&&marketMaintenancePlan(s,id,books)
-  const advice=maintenance?marketMaintenanceAdvice(s,maintenance,id):'<span>'+tr(lines[3])+'</span>'
+  const advice=maintenance?marketMaintenanceAdvice(s,maintenance,id):
+    '<span>'+(reason?tr(lines[3]):raceAdvice(s,race))+'</span>'
   return '<aside class="goal-voice race-voice">'+hildePortrait(face)+'<div><b>Hilde Band · Vorzimmer</b>'+
-    '<p>„'+tr(quote)+'“</p>'+advice+'</div></aside>'
+    '<p>„'+quote+'“</p>'+advice+'</div></aside>'
 }
 
 function marketLeadId(s,goal,win) {
@@ -134,7 +175,7 @@ function marketLeadId(s,goal,win) {
 function openMarketMaintenance(s,win,id) {
   const goal=win.proposal?proposalGoal(s,win.proposal):nextGuideGoal(s)
   if(goal.key!=='marketLead'||marketLeadId(s,goal,win)!==id) return
-  const plan=marketMaintenancePlan(s,id)
+  const plan=marketMaintenancePlan(s,id,marketWindow(s))
   if(!plan||plan.candidate||plan.posted) return
   openPanel('hire')
   const inbox=$('#win-hire')
@@ -145,24 +186,25 @@ function openMarketMaintenance(s,win,id) {
 function marketLeadWidget(s,goal,win={}) {
   const proof=s.achievements?.marketLead
   const id=marketLeadId(s,goal,win)
-  const books=marketYear(s)
+  const books=marketWindow(s)
   const options=marketLeadProducts(s,books)
   const pick=!proof&&options.some(n=>n!==id)?panelFold('race-product','Produkt wählen',
-    '<div class="race-pick">'+options.map(n=>raceChoice('raceProduct',n,id,products[n].name)).join('')+'</div>'):''
+    '<div class="race-pick">'+options.map(n=>raceChoice('raceProduct',n,id,sampleImage(n,false)+'<span>'+products[n].name+'</span>')).join('')+'</div>'):''
   const origin='<div class="workshop-stock">'+sampleImage(id,false)+'<div><b>'+products[id].name+
     '</b><div>In 12 Monaten am meisten verkaufen</div></div></div>'
   const race=marketComparison(s,id,books)
   const view=books.length?raceResult(s,race,books,win):{html:paragraph('Für diesen Monat fehlen Verkaufszahlen.')}
   const picture='<section class="workshop-picture" data-step="marketLead">'+origin+pick+view.html+'</section>'
   const facts=panelFold('race-rule','Welche Verkäufe zählen?',
-    paragraph('Vergleiche die letzten 12 abgeschlossenen Monate mit dem stärksten Konkurrenten. Schraffiert sind Teillieferungen.')+
+    paragraph('Deine Lieferungen zählen sofort. Die Konkurrenz meldet zum Monatsende. Gewertet werden zwölf abgeschlossene Monate.')+
     paragraph('Nur die in diesen Monaten ausgelieferten Stücke zählen.')+
     paragraph('Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.'))
   const site=allPlants(s).find(p=>p.owned&&siteFor(p).product===id)
-  const order=s.skills.includes(id)?button('Angebote vergleichen','reviewOffer:'+id):link('Aufträge','order')
-  const market=button('Marktanteile','volumes:'+id)
+  const shop=businessPicture('race-market',()=>ctx.drawImage(panelCanvases.get('market'),-110,-105,220,220))
+  const order=s.skills.includes(id)?button(shop+'Angebote vergleichen','reviewOffer:'+id):link('Aufträge','order')
+  const market=button(deskIcon('volumes')+'Marktanteile','volumes:'+id)
   const extra=site&&!s.skills.includes(id)?button('Werk ansehen','visit:'+site.id):''
-  return picture+group(order,market,extra)+marketVoice(s,view.reason,id,books)+facts
+  return picture+group(order,market,extra)+marketVoice(s,view.reason,race,books)+facts
 }
 
 // One scale for all seven neighbours. The dark marker is always at 51 percent.

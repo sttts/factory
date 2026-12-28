@@ -285,10 +285,12 @@ def play(engine, width, height):
         start('marketLead', """
             s.skills.push(1)
             s.applicants=[]
-            s.month=12
-            s.time=12*MONTH
+            s.month=11
+            s.time=11*MONTH+18
             s.volumes=Array.from({length:12},(_,i)=>({month:11-i,main:{0:30,1:0},branches:{},local:{0:40},
                 sources:{0:{4:40}},outside:{},loads:[{day:12,product:0,qty:30,total:i===11?72:30,lot:i+1}]}))
+            // The current opening estimate stays hidden until the month closes.
+            s.volumes[1].local[0]=s.volumes[1].sources[0][4]=80
             s.volumes[4].branches[1]=1
             s.volumes[4].outside[1]=2000
             s.volumes[4].local[0]=s.volumes[4].sources[0][4]=0
@@ -304,18 +306,39 @@ def play(engine, width, height):
             updateVolumes(s)
         """)
         inspect('marketLead')
+        assert not guide.locator('[data-fold=race-product]').evaluate('e=>e.open')
+        assert 'November 1950 – Ende Oktober 1951' in guide.locator('.race-period').inner_text()
+        assert guide.locator('.race-sales .factory').count() == 2
+        assert guide.locator('.race-voice').is_visible()
         assert guide.locator('.race-sales.own b').inner_text() == '360 Stück'
         assert guide.locator('.race-sales.rival b').inner_text() == '440 Stück'
         assert guide.locator('.race-sales.rival').inner_text().startswith(js('siteFor(plantAt(state,4)).name'))
         assert guide.locator('.race-volume [data-action*="gap"]').count() == 2
         # Six prior lots plus the first two shipments before the gap, excluding the returning lot's final 48.
-        boundary = guide.locator('.own .gap').evaluate('b=>parseFloat(b.style.getPropertyValue("--boundary"))')
-        assert abs(boundary - (6*30+48+24)/440*100) < .001, boundary
+        gap = guide.locator('.own .gap')
+        boundary, sold_width, length = gap.evaluate("""b=>{
+            const mark=b.getBoundingClientRect(), sales=b.parentElement.getBoundingClientRect()
+            const rail=b.closest('.race-volume').getBoundingClientRect()
+            return [mark.left-sales.left, sales.width-mark.width, sales.width/rail.width]
+        }""")
+        assert abs(boundary - (6*30+48+24)/360*sold_width) < 1, (boundary, sold_width)
+        assert abs(length - 360/440) < .001, length
         assert guide.locator('.race-timeline button').count() == 2
         for rail in ('.own', '.rival'):
             assert 'gradient' in guide.locator(rail+' .race-volume button').first.evaluate('b=>getComputedStyle(b).background')
         assert guide.locator('.race-causes button').first.evaluate('b=>getComputedStyle(b).borderWidth') == '0px'
         guide.locator('[data-fold=race-product] summary').click()
+        def check_products(count):
+            cells = guide.locator('.race-pick button').evaluate_all('''buttons=>buttons.map(b=>
+                [b.offsetWidth, b.offsetHeight, b.querySelector('img').width, b.scrollWidth])''')
+            assert len(cells) == count and len({tuple(c[:3]) for c in cells}) == 1, cells
+            assert all(c[2] and c[3] <= c[0] for c in cells), cells
+
+        check_products(2)
+        js("state.volumes[4].branches[2]=1;refreshPanel($('#win-guide'))")
+        check_products(3)
+        click('raceProduct:2')
+        assert guide.locator('.race-sales.own b').inner_text() == '1 Stück'
         click('raceProduct:1')
         assert guide.locator('.race-sales.own b').inner_text() == '1 Stück'
         assert guide.locator('[data-action^=raceMaintenance]').count() == 0
@@ -371,10 +394,10 @@ def play(engine, width, height):
         click('close', page.locator('#win-volumes'))
         assert guide.locator('[data-action="raceDetail:0-0-maintenance"]').get_attribute('aria-pressed') == 'true'
 
-        # The open month cannot change the comparison. A missing close shortens the history.
+        # New shipments count immediately. A missing close shortens both views.
         js("""state.volumes[0].main[0]=5000;state.volumes[2].incomplete=true
               updateUI(true);refreshPanel($("#win-guide"))""")
-        assert guide.locator('.race-sales.own b').inner_text() == '30 Stück'
+        assert guide.locator('.race-sales.own b').inner_text() == '5030 Stück'
         assert guide.locator('.guide-head').get_attribute('data-score') == '1 / 12'
 
         start('managedPair', """

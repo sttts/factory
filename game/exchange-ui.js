@@ -5,20 +5,21 @@ function shareText(value) {
   return value==null?'—':(Math.round(value*10)/10).toLocaleString('de-DE')+' %'
 }
 function marketPanelLink(s,id) {
-  return button('Marktanteile · '+products[id].name+' · '+shareText(marketShare(s,id).percent),'volumes:'+id)
+  return button('Marktanteile · '+products[id].name+' · '+shareText(marketShare(s,id,marketWindow(s)).percent),'volumes:'+id)
 }
 
 function volumesPanel(s) {
-  const id=volumeProduct,report=marketShare(s,id)
+  const books=marketWindow(s).reverse()
+  const id=volumeProduct,report=marketShare(s,id,books)
   const rows=[['Stammwerk',report.main],['Zweigwerke',report.branches],['Andere Werke am Ort',report.local],['Auswärtige Anbieter',report.outside]]
   const bars=rows.map(([,n],i)=>'<i class="slice-'+i+'" style="width:'+100*n/(report.total||1)+'%"></i>').join('')
   const detail=rows.map(([name,n],i)=>row('<i class="key slice-'+i+'"></i>'+name,n+' Stück')).join('')
-  const items=products.map((p,i)=>({i,share:marketShare(s,i)}))
+  const items=products.map((p,i)=>({i,share:marketShare(s,i,books)}))
     .filter(x=>x.i===id||marketListed(s,x.i,x.share))
     .sort((a,b)=>b.share.own-a.share.own)
   return '<div class="report-heading"><b>'+products[id].name+'</b><strong>'+shareText(report.percent)+'</strong></div>'+
     row('Eigener Absatz',report.own+' / '+report.total+' Stück')+'<div class="market-split">'+bars+'</div>'+detail+
-    raceRows(marketRace(s,id,report))+
+    raceRows(marketRace(s,id,report,books))+
     paragraph('Nur ein klarer Vorsprung zählt. Auswärtige Anbieter gelten zusammen als ein Konkurrent.')+
     paragraph('Absatz nach Stückzahl. Auswärtige Verkäufe sind geschätzt. Interne Transporte zählen nicht.')+
     streetResult(s,id)+

@@ -80,8 +80,8 @@ function lessonProgress(s,key) {
     case 'marketLead': {
       if(careerDone(s,'marketLead')) return 1
       const books=marketYear(s)
-      const race=marketComparison(s,marketLeadProduct(s),books)
-      return books.length/leadMonths*Math.min(1,race.qty/(race.units+1))
+      const race=marketComparison(s,marketLeadProduct(s),marketWindow(s))
+      return race.units?books.length/leadMonths*Math.min(1,race.qty/(race.units+1)):0
     }
     case 'managedPair':return profitableDirectors(s)/2
     case 'magnate':return magnateCount(s)/magnateGoal
