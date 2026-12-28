@@ -375,11 +375,22 @@ function stockLocations(s,stock) {
 
 // When the owner buys manually the sales desk cannot accept an under-supplied lot.
 // Only suggest a purchase if the next quote would otherwise pass all sales checks.
-function pendingPurchase(s,id) {
-  if(s.job||s.purchase||s.autoBuy||!s.autoOrder||s.product!==id||!s.deliveries||
-    s.time-s.lastShipment<=5||supervision(s,0,'buying')) return 0
+function pendingMaterials(s) {
+  if(s.job||s.purchase||s.autoBuy||!s.autoOrder||!s.deliveries||
+    s.time-s.lastShipment<=5||supervision(s,0,'buying')) return
   const next=automaticFollowUp({...s,autoBuy:true})
-  return next&&!next.issue?next.estimate.plan.buy:0
+  if(!next||next.issue) return
+  const {buy,inputs}=next.estimate.plan
+  const goods=new Map()
+  if(buy) goods.set(next.order.product??s.product,buy)
+  for(const item of inputs.shops||[]) if(item.buy) goods.set(item.id,(goods.get(item.id)||0)+item.buy)
+  return goods
+}
+function pendingMaterial(s) {
+  return pendingMaterials(s)?.keys().next().value
+}
+function pendingPurchase(s,id) {
+  return pendingMaterials(s)?.get(id)||0
 }
 
 // Allow one day of slack plus the dock walk and the warehouse round trip to the active station.
@@ -584,7 +595,7 @@ function purchaseSummary(s) {
   const p=s.purchase
   const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]:null
   if(urgent) return purchaseStatus(s,urgent.stock,undefined,urgent)
-  const id=p?.product??(s.job?s.product:s.reorderProduct??s.product)
+  const id=p?.product??(s.job?s.product:pendingMaterial(s)??s.reorderProduct??s.product)
   return purchaseStatus(s,stockForecast(s,id))
 }
 
@@ -789,6 +800,7 @@ function materialSchedule(s,plans) {
   const train=s.rail?.train
   if(train&&train.unloaded<train.cars) material(train.product)
   for(const trip of s.network.trips) if(!trip.returning&&trip.to===0) material(trip.material)
+  if(!goods.size) for(const id of pendingMaterials(s)?.keys()||[]) material(id)
   if(!goods.size) material(s.reorderProduct??s.product)
   const rows=[]
   for(const demand of goods.values()) {

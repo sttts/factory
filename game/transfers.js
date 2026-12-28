@@ -176,6 +176,14 @@ function partBatch(s,route,slot) {
   const kits=freeKits(s,kit)
   const type=kits?null:slot
   let available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  if(available>0&&slot==='blank'&&to>0&&!s.network.buyParts) {
+    // A cart for an assembly line must leave the sheets promised to its own upstream shops.
+    const local=shopDemand(s).get(product)
+    if(local) {
+      const allocated=s.stock[product]-available-reservedShopStock(s,product)
+      available=Math.min(available,Math.max(0,assemblyBlanks(s,product,local)-allocated))
+    }
+  }
   if(available>0&&slot==='blank'&&to<0) {
     // Stock production may only draw on surplus once the signed orders have their parts.
     const committed=assemblyBlanks(s,product)

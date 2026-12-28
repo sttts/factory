@@ -184,3 +184,71 @@ test('two stamping shops cannot promise the last sheet twice and a sale returns 
   `)
   assert.deepEqual([...row],[1,false,1,1.56,0])
 })
+
+test('shared stock can start both operations before the final refill, on the main or a side line',()=>{
+  const flags=model(`
+    const s=startShift(null,1,112350)
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=84
+    const plan=()=>orderOutlook(s).get(s.job)
+    const result=[plan().forecastIssue,plan().buy,purchaseNeeds(s)[0].missing]
+    s.stock[1]=1
+    result.push(plan().forecastIssue)
+    s.network.parts.join=1
+    result.push(plan().forecastIssue)
+    s.network.parts.join=0
+    s.stock[1]=2
+    s.lines=[{id:1,product:1,remaining:2,qty:2,parts:0,packed:0}]
+    s.job=null
+    const call=partBatch(s,{to:1,lines:s.lines,wanted:2},'blank')
+    result.push(call.available)
+    result
+  `)
+  assert.deepEqual([...flags],[undefined,3,3,'Material fehlt',undefined,1])
+})
+
+test('the first manual reorder includes local sheet demand and a paid truck needs a receiving clerk',()=>{
+  const results=model(`
+    const s=automatedShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:3000,autoBuy:false,autoOrder:false,lastReceipt:0,purchase:null})
+    s.network.buyParts=false
+    s.stock[1]=84
+    s.feeder.qty=16
+    tick(s,step/secondsPerDay,true)
+    const result=[]
+    const idle=deserialize(serialize(s))
+    Object.assign(idle,{job:null,time:150,month:5,deliveries:2,lastShipment:60,autoOrder:true})
+    refreshMarket(idle)
+    Object.assign(idle.contracts[1],{qty:84,due:50,price:8})
+    result.push(automaticFollowUp(idle).issue,pendingPurchase(idle,1),purchaseSummary(idle).pending)
+    idle.stock[1]=0
+    result.push(pendingPurchase(idle,1))
+    if(!orderMaterials(s,3,1)) throw Error('three sheets')
+    s.posts[8]=null
+    for(const now of [s.time,s.purchase.arrives+1]) {
+      s.time=now
+      const plan=orderOutlook(s).get(s.job)
+      result.push(plan.issue,plan.start,plan.load,receiveBlanks(s,s.purchase))
+    }
+    result
+  `)
+  const blocked=['Anlieferung · unbesetzt',null,null,false]
+  assert.deepEqual([...results],['Material fehlt',3,3,87,...blocked,...blocked])
+})
+
+test('a truck carrying only upstream material delays the correct grade and needs a receiving clerk',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    s.purchase={product:1,qty:1,arrives:12,vendor:0}
+    s.network.buyParts=false
+    s.stock[2]=12
+    for(const type of toolChains[2]) installBuilding(s,footprint(type,8,7,0))
+    const plan=()=>reserveInputs(s,{},2,quoteInputs(s,2,12,{},0),{rate:30},0)
+    const {ready,issue,rawWait}=plan()
+    s.posts[8]=null
+    ;[ready,issue,rawWait.id,rawWait.qty,plan().issue]
+  `)
+  assert.deepEqual([...results],[12,'',1,1,'Anlieferung · unbesetzt'])
+})

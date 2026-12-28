@@ -338,11 +338,11 @@ function receivingGoal(s) {
 }
 
 // The last blank on a line cannot also be cut up for spare parts.
-function assemblyBlanks(s,id) {
+function assemblyBlanks(s,id,local) {
   let n=s.job?.product===id?s.job.qty-Math.max(...activeStations(s).map(p=>p.made)):0
   for(const l of s.lines) if(l.remaining&&l.product===id) n+=lineRawNeed(l)
   if(!s.network.buyParts&&n>0&&s.stock[id]<=n+cartCapacity) {
-    const local=shopDemand(s).get(id)
+    local??=shopDemand(s).get(id)
     if(local) n=Math.min(n,Math.max(1,s.stock[id]-local.needed))
   }
   return Math.max(0,n)

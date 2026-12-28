@@ -186,7 +186,7 @@ function shopInput(s,type,left,stock,take) {
   stock[cuts]+=qty*units-(n-used)
   const staged=sources.reduce((sum,o)=>sum+(inputLoad(s,-cell(o.x,o.y),'blank')?.qty||0),0)
   const reserved=take('raw:'+key,staged,qty)
-  return {id,qty,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
+  return {id,qty,units,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
 }
 
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
@@ -231,7 +231,7 @@ function quoteInputs(s,id,qty,stock,to) {
     // Ordered components already travel with the blanks. Only expand the local production route.
     if(left&&!s.network.buyParts) {
       const input=shopInput(s,type,left,stock,take)
-      if(input) shops.push(input)
+      if(input) shops.push({...input,cover:input.cover+qty-left})
     }
     const substitutes=kits+local
     components.push({type,left,make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
@@ -303,23 +303,26 @@ function reserveBlanks(s,stock,id,inputs,track) {
     stock[key]=held-staged
   }
 
-  // On-site stock is used before the part of each shipment still free for this lot.
+  // The press keeps its first blank. Give the shop enough of the rest to make the required parts
+  // before allocating the rest to assembly. This is the same split the carts use on the floor.
   const raw=inputs.raw-staged
+  for(const item of inputs.shops||[]) {
+    const supply=paidBlanks(s,item.id)
+    const held=stock[item.id]??supply.available
+    const n=item.qty-item.reserved
+    const take=Math.min(n,Math.max(0,held-(item.id===id&&raw&&!staged?1:0)))
+    stock[item.id]=held-take
+    item.buy=n-take
+    item.incoming=Math.max(0,Math.min(supply.paid,held)-stock[item.id])
+    if(item.incoming) item.used=Math.max(0,supply.paid-held)
+  }
+
+  // On-site stock is used before the part of each shipment still free for this lot.
   const {paid,available:initial}=paidBlanks(s,id)
   const available=stock[id]??initial
   stock[id]=Math.max(0,available-raw)
   const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   const buy=Math.max(0,raw-available)
-
-  // The press and cutting stations share a single balance, including paid shipments.
-  for(const item of inputs.shops||[]) {
-    const supply=paidBlanks(s,item.id)
-    const held=stock[item.id]??supply.available
-    const n=item.qty-item.reserved
-    stock[item.id]=Math.max(0,held-n)
-    item.buy=Math.max(0,n-held)
-    item.incoming=Math.max(0,Math.min(supply.paid,held)-stock[item.id])
-  }
   return {available,paid,incoming,buy,staged}
 }
 
@@ -327,10 +330,10 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
   const {available,paid,incoming,buy,staged}=reserveBlanks(s,stock,id,inputs,track)
   let ready=s.time,issue=buy&&!employee(s,8)?'Anlieferung · unbesetzt':''
   let rawWait
-  if(incoming) {
-    // Earlier reservations may have claimed an entire lorry or only the first cars of a train.
-    let used=Math.max(0,paid-available),needed=incoming,cover=staged+Math.max(0,available-paid)
-    for(const load of incomingSupplies(s,id)) {
+
+  // Use the same paid delivery and receiving checks for final blanks and upstream material.
+  function deliveries(product,used,needed,cover,units=1) {
+    for(const load of incomingSupplies(s,product)) {
       const n=Math.max(0,Math.min(needed,load.incoming-used))
       used=Math.max(0,used-load.incoming)
       if(!n) continue
@@ -340,24 +343,20 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       if(start>ready) {
         ready=start
         rawWait={start,arrival,source:load.source,empty:!cover}
+        if(product!==id) Object.assign(rawWait,{id:product,qty:n})
       }
       needed-=n
-      cover+=n
+      cover+=n*units
       if(!needed) break
     }
     if(needed) issue='Wartet auf Lieferung'
   }
-
+  if(incoming) deliveries(id,Math.max(0,paid-available),incoming,staged+Math.max(0,available-paid))
   for(const item of inputs.shops||[]) {
     if(item.buy&&!employee(s,8)) issue||='Anlieferung · unbesetzt'
-    if(!item.incoming||item.cover||item.qty>item.incoming+item.buy) continue
-    const load=nextSupply(s,item.id)
-    if(!load) continue
-    const arrival=s.time+load.left/secondsPerDay
-    if(arrival>ready) {
-      ready=arrival
-      rawWait={start:arrival,arrival,source:load.source,empty:true,id:item.id,qty:item.incoming}
-    }
+    if(!item.incoming) continue
+    const cover=item.cover+(item.qty-item.buy-item.incoming)*item.units
+    deliveries(item.id,item.used,item.incoming,cover,item.units)
   }
 
   // The receiving clerk walks each truckload to the shelf. Only the starter pallet bypasses the walk.
