@@ -50,7 +50,10 @@ def check(engine, width, touch):
             }
             return events
         }""")
+        # Cold WebKit runs can spend most of a five-second action on the first traced layout.
+        page.set_default_timeout(10000)
         found_company(page)
+        page.set_default_timeout(5000)
         expected = [[key, 'touch' if touch else 'mouse'] for key in ('newCompany', 'register', 'runMyself')]
         assert pointers.json_value() == expected, pointers.json_value()
         js = page.evaluate
