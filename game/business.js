@@ -119,10 +119,10 @@ function orderClock(s,entry,plan) {
 // Show purchasing only when an active lot has run out or a booked shipment sets its actual schedule.
 function orderSupplyDelay(s,plan) {
   const raw=plan.inputs?.raw
-  if(!raw||plan.issue) return
+  if(!plan.inputs||plan.issue) return
   if(plan.start===s.time) {
-    if(plan.buy===raw) return {missing:true}
-    const empty=plan.inputs.shops?.find(item=>item.buy===item.qty&&!item.cover)
+    if(raw&&plan.buy===raw) return {missing:true}
+    const empty=plan.inputs.shops?.find(item=>item.buy&&item.buy===item.qty&&!item.cover)
     if(empty) return {missing:true,id:empty.id,qty:empty.buy}
   }
   const wait=plan.rawWait
@@ -276,6 +276,11 @@ function shopDemand(s) {
   const add=(id,n,to)=>{
     if(n<=0) return
     const inputs=quoteInputs(s,id,n,parts,to)
+    if(inputs.replaced) {
+      const row=materials.get(id)||{needed:0,rate:0,reserved:0}
+      row.replaced=(row.replaced||0)+inputs.replaced
+      materials.set(id,row)
+    }
     for(const {id,qty,rate,reserved} of inputs.shops) {
       const row=materials.get(id)||{needed:0,rate:0,reserved:0}
       row.needed+=qty
@@ -311,7 +316,7 @@ function stockForecast(s,id,shops=shopDemand(s)) {
 
   const shop=shops.get(id)
   if(shop) {
-    needed+=shop.needed
+    needed=Math.max(0,needed-(shop.replaced||0))+shop.needed
     rate+=shop.rate
   }
 
@@ -520,18 +525,18 @@ function timelyVendor(s,stock) {
 }
 
 // Use one priority order for the strip and the buyer. A shared product is ordered only once.
-function refillProducts(s,reservations) {
+function refillProducts(s,reservations,shops) {
   if(reservations) return reservations.keys()
   const ids=new Set(s.job?[s.job.product]:[])
   for(const line of s.lines) if(line.remaining) ids.add(line.product)
-  for(const id of shopDemand(s).keys()) ids.add(id)
+  for(const id of (shops||shopDemand(s)).keys()) ids.add(id)
   return ids
 }
 
 function purchaseNeeds(s,reservations=refillDemand(s),careful) {
-  const needs=[]
-  for(const id of refillProducts(s,reservations)) {
-    const stock=stockForecast(s,id)
+  const needs=[],shops=shopDemand(s)
+  for(const id of refillProducts(s,reservations,shops)) {
+    const stock=stockForecast(s,id,shops)
     const timing=purchaseWindow(s,stock,undefined,reservations)
     if(timing.missing) needs.push({stock,...timing,limit:timing.missing})
   }

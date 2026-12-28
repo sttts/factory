@@ -252,3 +252,31 @@ test('a truck carrying only upstream material delays the correct grade and needs
   `)
   assert.deepEqual([...results],[12,'',1,1,'Anlieferung · unbesetzt'])
 })
+
+test('interchangeable inputs use paid blanks first and purchase only the raw balance for local production',()=>{
+  const results=model(`
+    const rows=[]
+    for(const id of [10,17,26]) {
+      const s=startShift(null,0,112350)
+      s.network.buyParts=false
+      s.purchase=null
+      s.stock[id]=12
+      s.job.product=s.product=id
+      s.job.qty=24
+      for(const type of toolChains[id]) {
+        installBuilding(s,footprint(type,8,7,0))
+        s.objects.at(-1).operator=1
+      }
+      const parts={},stock={}
+      const split=[7,17].map(n=>{
+        const q=quoteInputs(s,id,n,parts)
+        const cost=reserveBlanks(s,stock,id,q,0)
+        return [q.raw,q.replaced,cost.buy]
+      })
+      rows.push([split,purchaseNeeds(s).map(n=>[n.stock.id,n.missing])])
+    }
+    JSON.stringify(rows)
+  `)
+  const split=[[7,0,0],[5,12,0]]
+  assert.deepEqual(JSON.parse(results),[[split,[[9,2]]],[split,[[16,2]]],[split,[[25,2],[1,1]]]])
+})

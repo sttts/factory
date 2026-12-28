@@ -192,12 +192,17 @@ function shopInput(s,type,left,stock,take) {
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
 function quoteInputs(s,id,qty,stock,to) {
   const components=[],shops=[]
-  let raw=qty,parts=0,owned=0,issue=''
+  let raw=qty,replaced=0,parts=0,owned=0,issue=''
   const take=(key,available,n)=>{
     const balance=stock[key]??available
     const used=Math.min(n,balance)
     stock[key]=balance-used
     return used
+  }
+  const supplyShop=(type,left)=>{
+    if(!left||s.network.buyParts) return
+    const input=shopInput(s,type,left,stock,take)
+    if(input) shops.push({...input,cover:input.cover+qty-left})
   }
   for(const type of partLists[id]) {
     const source=componentFor(id,type)
@@ -210,9 +215,19 @@ function quoteInputs(s,id,qty,stock,to) {
     const needed=qty-kits-local
     owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
 
-    // One prepared set or one internal kit replaces one blank. Never order or cost both.
+    // Use paid blanks before making the interchangeable input from a more basic grade.
+    const make=needed>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
+      (o.operator!==undefined||o.buildUntil>s.time)))
     if(substitutesRaw(id,type)) {
       raw=needed
+      if(make&&!s.network.buyParts) {
+        const onLine=to?stagedInputs(s,id,'blank',to):0
+        const fixed=Math.min(needed,onLine)
+        raw=fixed+take('alternative:'+id,paidBlanks(s,id).available,needed-fixed)
+        replaced=needed-raw
+        parts+=replaced*materialRate(type)
+        supplyShop(type,replaced)
+      }
       continue
     }
 
@@ -225,16 +240,11 @@ function quoteInputs(s,id,qty,stock,to) {
     const direct=take('starter:'+type,starter,rest)
     const incoming=direct+take('truck:'+type,pending-starter,rest-direct)
     const left=needed-supplied-unloading-incoming
-    const make=left>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
-      (o.operator!==undefined||o.buildUntil>s.time)))
 
     // Ordered components already travel with the blanks. Only expand the local production route.
-    if(left&&!s.network.buyParts) {
-      const input=shopInput(s,type,left,stock,take)
-      if(input) shops.push({...input,cover:input.cover+qty-left})
-    }
+    supplyShop(type,left)
     const substitutes=kits+local
-    components.push({type,left,make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
+    components.push({type,left,make:left>0&&make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
     const unit=make?materialRate(type):price
@@ -242,7 +252,7 @@ function quoteInputs(s,id,qty,stock,to) {
     if(!make&&!s.network.buyParts) issue||='Fehlt · '+recipeInputName(id,type)+' · Teilezukauf aus'
     if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
-  return {raw,owned,parts:parts+owned,issue,components,shops}
+  return {raw,replaced,owned,parts:parts+owned,issue,components,shops}
 }
 
 // Internal work supplies a kit to later orders in the same forecast.
