@@ -47,3 +47,15 @@ button { -webkit-touch-callout:none }
   background:var(--teal); border:1.5px solid; border-radius:50%;
   font:bold 15px/17px Arial; text-align:center;
 }
+#buttonHelp:has(> figure[data-part]) { width:314px; padding-left:10px; white-space:normal }
+#buttonHelp:has(> figure[data-part]) > b { display:block; padding-left:23px }
+@media (max-height:710px) and (max-width:760px) {
+  #buttonHelp:has(> figure[data-part]) { font-size:13px; line-height:1.2; display:flow-root }
+  #buttonHelp:has(> figure[data-part]) > b { margin-bottom:6px }
+
+  /* Match the caption's anchor to the pin so wrapped labels stay inside the photo. */
+  #buttonHelp > figure[data-part] figcaption { transform:translateY(calc(-1 * var(--pin-y))); font-size:11px; padding:2px; overflow-wrap:anywhere }
+}
+@media (max-height:710px) and (orientation:portrait) {
+  #buttonHelp > figure[data-part] { float:left; width:55%; margin:0 8px 3px 0 }
+}

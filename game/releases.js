@@ -6,6 +6,8 @@ const releaseDetails=releaseDialog.querySelector('details')
 const buildHistory=JSON.parse(document.getElementById('buildHistory')?.textContent||'[]')
 let releaseHistory=buildHistory
 let pendingRelease=false
+const releaseHour=3600000
+let shownRelease,lastReleaseOffer=0,nextReleaseOffer=0,releaseOfferTimer
 
 // Keep Hilde's call stable across reloads. Pick without replacement across new releases.
 const releaseReadings=new Map()
@@ -53,14 +55,36 @@ function releaseText(title) {
   return template.content.textContent.trim()
 }
 
-// A manual visit also counts as seeing this version. Never add releases to the company save.
-function claimRelease() {
-  pendingRelease=false
-  const key='factory-release-shown',id=releaseHistory[0].id
+// Start the cooldown when a player sees an offer, even if it was fetched much earlier.
+function claimRelease(manual=false) {
+  const now=Date.now()
+  if(!manual&&now<nextReleaseOffer) return false
+  const key='factory-release-shown',timeKey='factory-release-offered-at',id=releaseHistory[0].id
+  let seen=shownRelease,offeredAt=lastReleaseOffer
   try {
-    if(localStorage.getItem(key)===id) return false
+    seen=localStorage.getItem(key)||seen
+    const saved=Number(localStorage.getItem(timeKey))
+    if(Number.isFinite(saved)) offeredAt=Math.max(offeredAt,saved)
+  } catch { /* Tab only. */ }
+
+  clearTimeout(releaseOfferTimer)
+  if(!manual&&seen!==id&&now<offeredAt+releaseHour) {
+    nextReleaseOffer=offeredAt+releaseHour
+    releaseOfferTimer=setTimeout(()=>{
+      nextReleaseOffer=0
+      sceneDirty=true
+    },Math.min(releaseHour,nextReleaseOffer-now))
+    return false
+  }
+  pendingRelease=false
+  nextReleaseOffer=0
+  if(seen===id) return false
+  shownRelease=id
+  lastReleaseOffer=now
+  try {
     localStorage.setItem(key,id)
-  } catch { /* The in-memory history still prevents a repeat in this tab. */ }
+    localStorage.setItem(timeKey,now)
+  } catch { /* Tab only. */ }
   return true
 }
 
@@ -123,7 +147,7 @@ function showReleaseNotes(event) {
   $('#releaseActions').hidden=!newer
   $('#releaseMessage').classList.remove('error')
   $('#releaseMessage').textContent=gameId?tr('Deine Firma wird gespeichert und nach dem Laden fortgesetzt.'):''
-  if(newer) claimRelease()
+  if(newer) claimRelease(true)
   releaseDialog.showModal()
   releaseDialog.querySelector('article').scrollTop=0
 }
@@ -149,7 +173,7 @@ function installReleaseCheck() {
   const available=$('#availableVersion'),status=$('#checkStatus')
   button.hidden=refresh.hidden=available.hidden=$('#availableLabel').hidden=false
   button.onclick=view.onclick=showReleaseNotes
-  const hour=3600000,key='factory-release-check'
+  const key='factory-release-check'
   let timer,last
 
   // A stale tab or edge cache must never offer a downgrade. Trust ancestry before commit dates.
@@ -192,10 +216,11 @@ function installReleaseCheck() {
     // Start the first hour once across short sessions, even before the first network request.
     if(!last||last.checked>now) remember({checked:now})
     if(last.entries) accept(last.entries)
-    const remaining=last.checked+hour-now
+    if(pendingRelease) sceneDirty=true
+    const remaining=last.checked+releaseHour-now
     const due=remaining<=0||reason==='manual'
     clearTimeout(timer)
-    timer=setTimeout(wake,due?hour:remaining)
+    timer=setTimeout(wake,due?releaseHour:remaining)
     if(!due) {
       if(!reportMenu.hidden) display(last.failed?'Prüfung fehlgeschlagen':'')
       return

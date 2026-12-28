@@ -283,6 +283,14 @@ function placeTooltip(note,anchor,button,touch) {
   }
   if(host&&placeByPanel(note,host,anchor)) return
 
+  // On a landscape phone the planner fills both sides. Keep the held tile visible.
+  if(host?.id==='catalogue'&&buildExamples[button?.dataset.plan]&&above<5&&below+h>innerHeight-5&&innerWidth-anchor.right>=230) {
+    note.style.maxWidth=Math.min(w,innerWidth-anchor.right-13)+'px'
+    note.style.left=anchor.right+8+'px'
+    note.style.top=hintClamp(anchor.top,5,innerHeight-note.offsetHeight-5)+'px'
+    return
+  }
+
   // On a phone the toolbar can use the whole row. Leave period switches tappable.
   if(button?.closest('.production-desk,.floor-period')&&host) {
     const panelTop=host.getBoundingClientRect().top
@@ -364,10 +372,8 @@ const buildExamples={
   path:['Fußweg',299,225],
   spares:['Wartung',252,95]
 }
-function showBuildExample(tip) {
-  const type=tip.recalled&&tip.host?.id==='planner'&&tip.key==='plan:'+building&&building
+function setBuildExample(figure,type) {
   const example=buildExamples[type]
-  const figure=coach.querySelector('figure')
   figure.hidden=!example
   if(!example) return
   const [label,x,y]=example
@@ -375,6 +381,12 @@ function showBuildExample(tip) {
   figure.style.setProperty('--pin-x',x/580*100+'%')
   figure.style.setProperty('--pin-y',y/300*100+'%')
   setLabel(figure.firstElementChild,tr(label))
+}
+function showBuildExample(tip) {
+  const type=tip.recalled&&tip.host?.id==='planner'&&tip.key==='plan:'+building&&building
+  const figure=coach.querySelector('figure')
+  setBuildExample(figure,type)
+  if(figure.hidden) return
   setLabel(coach.querySelector('small'),tr('Bedienhilfe')+' · '+tr(buildables[type][0]))
   coach.querySelector('.advice').scrollTop=0
 }

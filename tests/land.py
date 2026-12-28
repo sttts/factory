@@ -75,7 +75,7 @@ def check_tools(page):
                 if category == 'machines':
                     assert js('toolView.marks.length===2')
                     point = js("""() => {
-                        const [u,v]=iso(8,5.5,.75),b=world.getBoundingClientRect()
+                        const [u,v]=iso(8,5.5),b=world.getBoundingClientRect()
                         return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
                     }""")
                     page.mouse.move(*point)

@@ -147,32 +147,30 @@ function planHeight(o) {
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87,crane:3.43})[o.type]||1.7
 }
 
-// Hit test the same projected faces used for painting. No worker or truck is in this list.
+// Only the ground footprint can intercept a pick. The wireframe may cover other tiles.
 function blueprintPick() {
   if(pointer.x<0||!floorPlan.parts) return null
-  const [u,v]=screenToMap(pointer.x,pointer.y)
-  const [x,y]=unproject(u,v)
-  const hits=o=>{
-    // A proposed passage is part of the wall, not a movable item in the inventory.
-    if(o.type==='door') return false
-    const z=planHeight(o)
-    const panel=isWallPanel(o.type)
-    const {x:a,y:b,w=2,d=2}=panel?wallPanelBox(o):o
-    return panel&&onMap(o,x,y)||Math.max(0,a-x,b-y)<=Math.min(z,a+w-x,b+d-y)
-  }
-  const front=floorPlan.parts.findLast(hits)
+  const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
 
-  // A cutaway wall remains selectable at its foot and in demolition mode.
-  const area=stockArea(worksite())
-  if(floorPlan.mode!=='remove'&&front&&overStockArea(front,area)&&hits(area)&&!onMap(front,x,y)) return area
+  // A proposed passage is part of the wall, not a movable item in the inventory.
+  const inside=o=>o.type!=='door'&&onMap(o,x,y)
+  const front=floorPlan.parts.findLast(inside)
 
   // When swapping positions, the part left under a moved part must still be reachable.
-  const inside=o=>x<o.x+(o.w||2)&&y<o.y+(o.d||2)&&x>=o.x&&y>=o.y
   const moved=o=>floorPlan.result.moves.some(m=>m.after===o)
-  if(front&&moved(front)&&inside(front)) {
+  if(front&&moved(front)) {
     return floorPlan.parts.findLast(o=>inside(o)&&movable(o)&&!moved(o))||front
   }
   return front||null
+}
+
+// Only an already selected part can start a drag from its elevated faces.
+function blueprintDragTarget() {
+  const o=floorPlan?.selection
+  if(!movable(o)||building||floorPlan.mode!=='select'||floorPlan.confirmExit||floorPlan.visit) return null
+  const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
+  const {x:a,y:b,w,d}=isWallPanel(o.type)?wallPanelBox(o):o
+  return Math.max(0,a-x,b-y)<=Math.min(planHeight(o),a+w-x,b+d-y)?o:null
 }
 
 // Project the wall back along both floor axes to find the pallet bays hidden behind it.

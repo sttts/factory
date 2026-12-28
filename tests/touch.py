@@ -252,7 +252,7 @@ def check(engine):
             return pos
 
         def tap_bench():
-            pos = part_position(8, 5.5, .75)
+            pos = part_position(8, 5.5, 0)
             assert js("!building && !drag && !pinch && !fingers.size && floorPlan.mode==='select'")
             page.locator('#world').tap(position=pos)
             assert not errors, errors[:2]
@@ -270,6 +270,10 @@ def check(engine):
             before = js('[state.money,camera.u,camera.v]')
             assert js("!coach.hidden && coach.tip?.key==='plan:rotate'")
             assert all(key in page.locator('#coach p').inner_text() for key in ('Rechtsklick','Leertaste','↻'))
+            face = part_position(8.72, 5.23, .9)
+            world_top = page.locator('#world').bounding_box()['y']
+            face_start = [(face['x'], face['y']+world_top)]
+            face_end = [(face_start[0][0]+dx, face_start[0][1]+dy)]
             touch('touchStart', start)
             touch('touchMove', end)
             page.wait_for_function('handlePreview()?.cells[0].y===7')
@@ -281,12 +285,12 @@ def check(engine):
             # Even a recalled tip above the folded quote must leave the drop target clear.
             tap('#planner [data-hint=recall]')
             assert js("!coach.hidden && coach.tip?.key==='plan:rotate'")
-            touch('touchStart', start)
-            touch('touchMove', [(start[0][0]+dx/2, start[0][1]+dy/2)])
+            touch('touchStart', face_start)
+            touch('touchMove', [(face_start[0][0]+dx/2, face_start[0][1]+dy/2)])
             page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===6')
-            touch('touchMove', end)
+            touch('touchMove', face_end)
             page.wait_for_function('!sceneDirty && handlePreview()?.cells[0].y===7')
-            assert js("([x,y])=>coach.hidden && document.elementFromPoint(x,y)===world", end[0])
+            assert js("([x,y])=>coach.hidden && document.elementFromPoint(x,y)===world", face_end[0])
             touch('touchEnd', [])
             page.wait_for_function('!drag && !sceneDirty')
             assert js("worksite().fittings[1].y===7 && floorPlan.history.length===1 && state.fittings[1].y===5")
@@ -327,7 +331,7 @@ def check(engine):
         js('focusMap(...iso(-1,8.5,.4),1.65,false)')
         tap('#planToggle')
 
-        page.locator('#world').tap(position=part_position(-.5, 8.5, .35))
+        page.locator('#world').tap(position=part_position(-.5, 8.5, 0))
         assert js('floorPlan.folded && floorPlan.selection===stockArea(worksite())')
         tap('#moveHandle')
         page.locator('#world').tap(position=part_position(-1.5, 10.5, 0))

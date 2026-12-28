@@ -294,6 +294,48 @@ def check(browser, width):
     click('#showReleases')
     assert page.locator('#releaseNotes li').is_visible()
 
+    # A busy player can see an offer well after its fetch. The next hour starts at the offer.
+    click('#closeReleases')
+    click('#closeAbout')
+    available = [{'id': 'e'*40, 'time': newest['time']+2, 'title': 'ui/menu: show a later release'}, *available[:39]]
+    focus(page, 4 * hour)
+    assert js("releaseHistory[0].id==='e'.repeat(40) && games.open")
+    focus(page, 4 * hour + hour // 2)
+    click('#leaveGames')
+    click('#reviewRelease')
+    click('#laterRelease')
+    page.reload(timeout=60000)
+    page.wait_for_function('hasControl && gameId==="main" && !games.open')
+
+    # Advance only wall time while hidden, then discover a newer release on return.
+    available = [{'id': 'd'*40, 'time': newest['time']+3, 'title': 'ui/menu: offer a newer release'}, *available[:39]]
+    before = len(requests)
+    js("Object.defineProperty(document,'hidden',{configurable:true,value:true})")
+    focus(page, 5 * hour)
+    assert len(requests) == before
+    js("delete document.hidden")
+    focus(page, 5 * hour)
+    assert len(requests) == before + 1 and js("releaseHistory[0].id==='d'.repeat(40)")
+    focus(page, 5 * hour + hour // 2 - 1000)
+    js('updateUI(true)')
+    assert not page.locator('#reviewRelease').count()
+    focus(page, 5 * hour + hour // 2)
+    click('#reviewRelease')
+    click('#laterRelease')
+    page.locator('#reviewRelease').wait_for(state='detached')
+    assert len(requests) == before + 1 and js('speed===0')
+
+    # A tab can sleep through the entire cooldown. Check and offer on return.
+    available = [{'id': 'c'*40, 'time': newest['time']+4, 'title': 'ui/menu: check after a long absence'}, *available[:39]]
+    js("Object.defineProperty(document,'hidden',{configurable:true,value:true})")
+    focus(page, 5 * hour + hour // 2)
+    focus(page, 6 * hour + hour // 2 + 1)
+    assert len(requests) == before + 1
+    js("delete document.hidden")
+    focus(page, 6 * hour + hour // 2 + 1)
+    page.locator('#reviewRelease').wait_for()
+    assert len(requests) == before + 2 and js("releaseHistory[0].id==='c'.repeat(40) && speed===0")
+
     # Check every illustration and all translations without touching the factory's random stream.
     if touch:
         assert js("""()=>{

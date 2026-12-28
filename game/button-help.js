@@ -8,6 +8,9 @@ function constructionHelp(type) {
   if(device&&!buildExamples[type]) return tr('Im Werk platzieren')+' · '+tr(device[3])
   return actionHelp('construct',type)
 }
+function planHelpTitle(type) {
+  return tr(buildables[type][0])+' · '+sizeLabel(type)
+}
 function moveHelp() {
   if(floorPlan?.target) return actionHelp('relocate')+' '+tr('Drehen mit Rechtsklick, R oder Leertaste')+' · ↻'
   return canRotate()?tr('Zieh am Pfeilkreuz. Mit Rechtsklick oder Leertaste kannst du dabei drehen. Per Touch erst aufs Pfeilkreuz tippen, dann auf ↻.'):actionHelp('edit','move')
@@ -181,7 +184,7 @@ function buttonHelp(btn) {
   if(btn.id==='askHilde') return tr('Hilde schaltet Folgeaufträge, Einkauf und Maschinenwartung auf Automatik.')
   if(btn.closest('#catalogue')&&btn.dataset.plan) {
     const type=btn.dataset.plan
-    return tr(buildables[type][0])+' · '+sizeLabel(type)+' · '+constructionHelp(type)
+    return planHelpTitle(type)+' · '+constructionHelp(type)
   }
   if(btn.id==='moveHandle') return moveHelp()
   if(btn.dataset.edit==='compare'&&floorPlan?.compare) return actionHelp('edit','resume')
@@ -305,10 +308,24 @@ function fillHelpBubble(current) {
     }
     return true
   }
+
+  // Preview the part under the pointer without changing the selected tool or its pinned help.
+  const type=current.dataset.plan
+  if(buildExamples[type]&&current.closest('#catalogue')) {
+    if(hint.part!==type||hint.language!==language) {
+      const title=document.createElement('b')
+      title.textContent=planHelpTitle(type)
+      const figure=coach.querySelector('figure').cloneNode(true)
+      setBuildExample(figure,type)
+      helpBubble.replaceChildren(title,figure,current.dataset.tech?buttonHelp(current):constructionHelp(type))
+      hint.part=type
+      hint.language=language
+    }
+    return true
+  }
   const message=buttonHelp(current)
   if(!message) return false
   const details=current.getAttribute('aria-description')||(current.id==='account'?current.getAttribute('aria-label'):'')
-  const type=current.dataset.plan
   const space=type?'\n'+tr('Freie Fläche')+' · '+sizeLabel(type)+(['press','bench'].includes(type)?' · '+tr('Gelb zeigt die Bedienplätze.'):''):''
   const prefix=current.disabled?tr(unavailableReason(current))+' · ':''
   const timer=current.closest('.notice,.alarm')?.clock
