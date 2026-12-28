@@ -1449,18 +1449,18 @@ function arrangeDesk() {
   const width=deskWidth()
   panels.style.setProperty('--reading-top',deskTop()+'px')
 
-  // Keep manually placed windows on screen even after resizing or receiving a notice.
-  for(const win of wins) {
-    const guide=win.dataset.kind==='guide'
-    if(win.classList.contains('reading-window')) fitWindowOptions(win,win===current&&(guide?small:innerWidth<390))
-    win.classList.remove('cascade')
-    refitWindow(win)
-  }
-
   // Raising either title must keep its partner visible and retain the desktop column order.
   const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet'))
   const detail=source&&(source===current?wins[1]:current)
   const paired=detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
+
+  // Keep manually placed windows on screen even after resizing or receiving a notice.
+  for(const win of wins) {
+    const guide=win.dataset.kind==='guide'
+    if(win.classList.contains('reading-window')) fitWindowOptions(win,(win===current||paired&&win===source)&&(guide?small:innerWidth<390))
+    win.classList.remove('cascade')
+    refitWindow(win)
+  }
 
   // An inspection needs the floor for its arrows. Only pinned comparisons may share it.
   let count

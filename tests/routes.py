@@ -78,12 +78,16 @@ def check(browser, width, height):
     # A proposal only fills the form. The price and settings have to agree with the first real load.
     choose('#desk-production')
     choose('[data-destination=fleet]')
-    assert js("""()=>{
-        const range=document.createRange()
-        range.selectNodeContents(document.querySelector('#win-fleet .title > span'))
-        return range.getClientRects().length===1
-    }""")
+    def check_title():
+        assert page.locator('#win-fleet .title > span').evaluate("""s=>{
+            const range=document.createRange()
+            range.selectNodeContents(s)
+            return range.getClientRects().length===1
+        }""")
+
+    check_title()
     click('supplyRoute:4')
+    check_title()
     assert js('fromSite===4&&toSite===5&&shippingMaterial===10&&vehicleIndex===1')
     assert js("$('#win-routeEdit').schedule.auto && $('#win-routeEdit').schedule.interval===1")
     click('close','routeEdit')
@@ -174,6 +178,6 @@ def check(browser, width, height):
 
 with sync_playwright() as pw:
     with pw.chromium.launch() as browser:
-        for dimensions in [(1366, 768), (390, 844), (844, 390)]:
+        for dimensions in [(1366, 768), (390, 844), (320, 820), (844, 390)]:
             check(browser, *dimensions)
         print('Dispatch rules, shipment links and paid loads across tabs OK')
