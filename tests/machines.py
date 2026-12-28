@@ -495,6 +495,39 @@ def check_component_crew(page):
         return false
     }""")
 
+    # Two presses can make the same housing. Only the machine that supplied the load owns the trip.
+    assert js("""()=>{
+        for(const absent of [true,false]){
+            let s=startShift(state.identity,1,112350)
+            arrangeWorkshop(s,0)
+            if(absent)s.workers[2].sick=6
+            s.autoOrder=s.talks=s.network.buyParts=false
+            const old=s.objects.find(o=>o.type==='stamp')
+            old.stopped=true
+            const second=installBuilding(s,footprint('stamp',8,8,0))
+            second.output=s.network.parts.stamp=12
+            s.revision++
+            const carries=(id,serial)=>{
+                const o=s.objects.find(o=>o.assetId===id)
+                return stationTeam(s,stationData(s,o),{crewTrade:'Transport'}).drivers.some(w=>w.serial===serial)
+            }
+            let seen=false
+            for(let i=0;i<5000;i++){
+                tick(s)
+                const b=s.partLoads.find(b=>b.type==='stamp'&&b.carrying)
+                if(!b)continue
+                for(let j=0;j<2;j++){
+                    if(carries(old.assetId,b.worker)||!carries(second.assetId,b.worker)) throw Error('wrong pickup')
+                    s=deserialize(serialize(s))
+                }
+                seen=true
+                break
+            }
+            if(!seen)throw Error('missing pickup')
+        }
+        return true
+    }""")
+
     # A blocked run belongs to the right shelf even if the shop itself is stopped.
     assert js("""()=>{
         const s=startShift(state.identity,1,112350)

@@ -510,6 +510,7 @@ function partsRun(s,w,m) {
     }
     delete moving.worker
     delete moving.carrying
+    delete moving.sourceAsset
     return
   }
   const batch=partBatch(s,route,slot)
@@ -517,11 +518,17 @@ function partsRun(s,w,m) {
   const {load:b,available,need}=batch
   const pickup=collectionPoint(s,m,b.type,available,drop,a)
   if(!pickup||flow(m,cell(...pickup.point))[cell(a.x,a.y)]===65535) return blocked(b)
+
+  // Before pickup the source can change. Only the loaded cart keeps it through a shift change or reload.
+  if(pickup.machine) call.sourceAsset=pickup.machine.assetId
   if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
   b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
   b.qty+=b.carrying
-  if(pickup.machine) pickup.machine.output-=b.carrying
+  if(pickup.machine) {
+    b.sourceAsset=pickup.machine.assetId
+    pickup.machine.output-=b.carrying
+  }
   if(!moving) s.partLoads.push(b)
   return deliver(b)
 }
@@ -557,6 +564,8 @@ function validateLoads(s,fail,legacy=false) {
   const seen=new Set(),moving=new Set()
   for(const b of s.partLoads||[]) {
     if(!b||!Number.isSafeInteger(b.to)||!Number.isInteger(b.qty)||b.qty<1||b.qty>cartCapacity+refillAt) fail()
+    if(b.sourceAsset!==undefined&&(!b.carrying||!departments[b.type]||!Number.isSafeInteger(b.sourceAsset)||
+      b.sourceAsset<1||b.sourceAsset>s.assetSerial)) fail()
     const slot=b.slot||b.type
     const key=b.to+':'+slot
     if(seen.has(key)) fail()

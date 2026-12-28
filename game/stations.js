@@ -277,24 +277,27 @@ function componentTeam(s,d,win) {
   const {links}=machineFlow(s,o)
   const receiver=-cell(o.x,o.y)
   const consumers=[]
-  const destinations=new Set()
   for(const {from,to} of links) {
     const station=to.machine
     if(from.machine!==o||!station||station.removed) continue
     const line=s.lines.find(l=>l.id===station.lineId)
-    destinations.add(departments[station.type]?-cell(station.x,station.y):line?.id||0)
     consumers.push({station,line,current:operatorSlot(s,station,line),key:machineKey(station),title:to.name})
   }
 
-  // Include operators collecting their own supplies, but only on the trip that serves this shelf.
+  // A shared item and destination cannot identify the supplying machine. Only credit a known pickup.
+  const source=w=>(partTrip(s,w)||maps.get(s)?.partJobs?.get(w.serial))?.sourceAsset
   const drivers=s.workers.filter(w=>!w.plantId&&!staffAbsence(w)&&
-    (w.agent?.partTo===receiver||w.agent?.partSlot===o.type&&destinations.has(w.agent.partTo)))
+    (w.agent?.partTo===receiver||o.assetId&&source(w)===o.assetId))
+  let busy=false
   for(const {id,product} of lines) for(const w of lineDrivers(s,id,product)) {
-    if(!drivers.includes(w)) drivers.push(w)
+    if(drivers.includes(w)) continue
+    if(w.agent?.partSlot===o.type&&w.agent.activity!=='blockedParts') busy=true
+    else drivers.push(w)
   }
   const worker=drivers.find(w=>w.serial===win?.crewDriver)||drivers[0]||
-    lines.map(l=>lineCover(s,l,'Transport',true)).find(Boolean)
-  const status=worker?staffAbsence(worker)||(['smoke','talk'].includes(worker.agent?.activity)?'Pause':''):'Unbesetzt'
+    (busy?null:lines.map(l=>lineCover(s,l,'Transport',true)).find(Boolean))
+  const status=worker?staffAbsence(worker)||(['smoke','talk'].includes(worker.agent?.activity)?'Pause':''):
+    busy?'Wartet auf Teilewagen':'Unbesetzt'
   const current={worker,post:-1,job:worker?department(worker):'Transport',spot:d.crew.spot,status}
   return [{station:o,current:d.crew,key:machineKey(o),title:d.name},
     {station:s.cart,current,key:'Transport',title:'Transport',drivers},...consumers]
@@ -307,7 +310,9 @@ function stationTeam(s,d,win) {
   const tiles=posts.map(p=>{
     const {worker}=p.current
     const many=p.drivers?.length>1
-    const label=many?p.drivers.length+' '+tr('Transportkräfte'):worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):'Unbesetzt'
+    const empty=p.current.status==='Wartet auf Teilewagen'?'Unterwegs':'Unbesetzt'
+    const label=many?p.drivers.length+' '+tr('Transportkräfte'):
+      worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):empty
     return '<button data-action="stationCrew:'+p.key+'" aria-pressed="'+(p===selected)+'"><strong>'+p.title+'</strong>'+
       (many?driverFaces(s,p.drivers):crewPortrait(worker,p.shared))+'<span>'+label+'</span></button>'
   }).join('')
@@ -420,7 +425,8 @@ function stationStaffSheet(s,d,win) {
   const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||(walking?'Unterwegs':'Aktiv')))
   const assign=group(button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
   if(!w) {
-    if(!tiles&&(!d.part||d.idle)) return role+row('Besetzung',d.status)+assign
+    if(!tiles) return role+row('Besetzung',d.status)+assign
+    if(status==='Wartet auf Teilewagen') return tiles+role+assign
     return tiles+place+vacancySheet(s,{...d,line},station,job)
   }
   const mismatch=department(w)!==job
