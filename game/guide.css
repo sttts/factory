@@ -157,24 +157,24 @@
 #coach[data-topic^="build:"],#coach[data-edge=left] { width:min(322px,100vw - 79px) }
 #coach.panel-hint p { padding-right:18px }
 
-/* Illustrated placement examples use the existing help bubble and its compact inline fallback. */
-#coach figure {
+/* The palette and the placement help share one marked screenshot for each part. */
+figure[data-part] {
   position:relative; margin:7px 0; aspect-ratio:580/300; border:1px solid #977854;
   background:center / cover no-repeat; border-radius:6px; overflow:hidden;
 }
-#coach figure[data-part=dock] { background-image:url(build-dock.webp) }
-#coach figure[data-part=crane] { background-image:url(build-crane.webp) }
-#coach figure[data-part=store] { background-image:url(build-store.webp) }
-#coach figure[data-part=buffer] { background-image:url(build-buffer.webp) }
-#coach figure[data-part=conveyor] { background-image:url(build-conveyor.webp) }
-#coach figure[data-part=path] { background-image:url(build-path.webp) }
-#coach figure[data-part=spares] { background-image:url(build-spares.webp) }
-#coach figure::before,#coach figure::after,#coach figcaption {
+figure[data-part=dock] { background-image:url(build-dock.webp) }
+figure[data-part=crane] { background-image:url(build-crane.webp) }
+figure[data-part=store] { background-image:url(build-store.webp) }
+figure[data-part=buffer] { background-image:url(build-buffer.webp) }
+figure[data-part=conveyor] { background-image:url(build-conveyor.webp) }
+figure[data-part=path] { background-image:url(build-path.webp) }
+figure[data-part=spares] { background-image:url(build-spares.webp) }
+figure[data-part]::before,figure[data-part]::after,figure[data-part] figcaption {
   position:absolute; top:var(--pin-y); transform:translateY(-50%); background:#ffe77f; border:1.5px solid var(--ink);
 }
-#coach figure::before { content:""; height:2px; left:3%; right:calc(100% - var(--pin-x)) }
-#coach figure::after { content:""; left:calc(var(--pin-x) - 4px); width:6px; height:6px; border-radius:50% }
-#coach figcaption {
+figure[data-part]::before { content:""; height:2px; left:3%; right:calc(100% - var(--pin-x)) }
+figure[data-part]::after { content:""; left:calc(var(--pin-x) - 4px); width:6px; height:6px; border-radius:50% }
+figure[data-part] figcaption {
   left:2%; max-width:calc(var(--pin-x) - 7%); background:#fff3cd; padding:3px 5px;
   font:700 12px/1.1 "Trebuchet MS",system-ui,sans-serif; text-align:center; border-radius:5px;
 }

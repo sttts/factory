@@ -4,7 +4,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, found_workshop, playback, select_language
+from founding import department, found_company, found_workshop, playback, press, select_language
 
 
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
@@ -23,8 +23,35 @@ def check_build_help(browser, touch):
         updateUI(true)
     }""")
     key = page.locator('#planner [data-hint=recall]').first
+    artwork = 'el=>[getComputedStyle(el).backgroundImage,el.innerText,el.style.cssText]'
+    press(page.locator('#planToggle'), touch=touch)
     for kind in ['crane', 'dock', 'buffer', 'path', 'conveyor', 'store', 'spares']:
-        page.evaluate("type=>{beginConstruction(type);updateUI(true)}", kind)
+        # Inspect the tile before selecting it. The preview must not switch tools or start a build.
+        if not page.evaluate('floorPlan.catalogue'):
+            press(page.locator('#catalogue [data-edit=palette]'), touch=touch)
+        group = 'ways' if kind == 'path' else 'cargo'
+        press(page.locator(f'#catalogue [data-category={group}]'), touch=touch)
+        tile = page.locator(f'#catalogue [data-plan={kind}]')
+        previous = page.evaluate('building')
+        if touch:
+            tile.tap(trial=True)
+            box = tile.bounding_box()
+            point = dict(pointerType='touch', clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
+            tile.dispatch_event('pointerdown', point)
+        else:
+            tile.hover()
+        preview = page.locator(f'#buttonHelp figure[data-part={kind}]')
+        preview.wait_for()
+        shown = preview.evaluate(artwork)
+        assert page.evaluate('building') == previous and page.locator('#coach').is_hidden()
+        assert preview.evaluate("""el=>{
+            const r=el.parentElement.getBoundingClientRect()
+            return r.x>=0 && r.y>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+        }""")
+        if touch:
+            tile.dispatch_event('pointerup', point)
+        press(tile, touch=touch)
+        preview.wait_for(state='detached')
         image = page.locator(f'#coach figure[data-part={kind}]')
         if not touch and kind == 'crane':
             key.hover()
@@ -33,6 +60,7 @@ def check_build_help(browser, touch):
             image.wait_for(state='hidden')
         (key.tap if touch else key.click)()
         image.wait_for()
+        assert image.evaluate(artwork) == shown, kind
         assert image.evaluate("""async el=>{
             const image=new Image()
             image.src=getComputedStyle(el).backgroundImage.slice(5,-2)
