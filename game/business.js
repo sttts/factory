@@ -451,10 +451,7 @@ function materialPickupDays(s,id,part) {
   const routes=[]
   const booked=(line,track)=>s.orderQueue.some(o=>o.product===id&&
     (o.routeLine===track||o.routeLine==null&&compatibleRoute(s,o,line)))
-  const keeper=employee(s,5)
-  if(keeper&&(s.job?.product===id||booked(null,0))) {
-    routes.push(stockPickupDays(s,feederPoint(s),walkingPace(keeper)))
-  }
+  if(s.job?.product===id||booked(null,0)) routes.push(mainRefill(s,id).days)
   for(const line of s.lines) {
     if((line.remaining&&line.product===id)||booked(line,line.id)) {
       routes.push(lineRefillTrip(s,line,id))

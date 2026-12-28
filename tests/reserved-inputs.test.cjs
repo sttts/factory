@@ -77,6 +77,10 @@ test('a main press input trip stays reserved on reload and finishes before the d
     const after={lines:[0],routes:{0:{machine:1,direction:'after'}}}
     if(!assignScope(s,driver(),before)) throw Error('input assignment')
     if(openTrade(s)!=='Transport') throw Error('a dedicated input driver hides the vacant pickup route')
+    roster(s,mapOf(s))
+    const refill=stockPickupDays(s,feederPoint(s),walkingPace(driver()))
+    if(employee(s,5)||!Number.isFinite(refill)||materialPickupDays(s,0)!==refill||mainRefill(s).capacity!==cartCapacity)
+      throw Error('forecast did not count the dedicated input trip')
     const until=check=>{
       for(let i=0;i<1200&&!check();i++) tick(s,.1,false)
       if(!check()) throw Error('missing trip at '+s.time)

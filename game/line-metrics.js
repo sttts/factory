@@ -366,9 +366,7 @@ function lineDiagram(s,line,days) {
   }
 
   // Raw alternatives and purchased components join at the consuming station, not at every upstream branch.
-  const worker=employee(s,5)
-  const trip=line?lineRefillTrip(s,line):worker?stockPickupDays(s,feederPoint(s),walkingPace(worker)):Infinity
-  const refill=line?cartCapacity:24
+  const {days:trip,capacity:refill}=line?{days:lineRefillTrip(s,line),capacity:cartCapacity}:mainRefill(s,p)
   const feed=stage('Nachschub',[material(p)],k+'in:blank',trip?MONTH*refill/trip:null,
     inventory(k+'raw',line?cartCapacity+refillAt:feederTarget(s)),{transit:inventory(k+'rawMove',refill),machine:s.cart,slot:'blank',focus:'warehouse',action:'supplyFor:'+p,outputName:products[p].material})
   inputs.push(feed)

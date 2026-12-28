@@ -378,6 +378,17 @@ function stockPickupDays(s,drop,pace,from=drop) {
   return coverWalk(m,from,store,pace)+coverWalk(m,store,drop,pace)
 }
 
+// A dedicated input cart can bring the first load while the warehouse is unstaffed.
+function mainRefill(s,product=s.product) {
+  const keeper=employee(s,5)
+  const driver=s.workers.find(w=>mainBlankHandler(s,w,product)&&
+    w.onDuty!==false&&!w.sick&&!w.training&&shiftTrade(w)==='Transport')
+  const drop=feederPoint(s)
+  const travel=w=>w?stockPickupDays(s,drop,walkingPace(w)):Infinity
+  const warehouse=travel(keeper),cart=travel(driver)
+  return cart<warehouse?{days:cart,capacity:cartCapacity}:{days:warehouse,capacity:24}
+}
+
 function warehouseGoal(s,w=employee(s,5)) {
   const feed=feederPoint(s)
   if(s.restock) return [...feed,finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']

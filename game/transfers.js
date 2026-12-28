@@ -158,11 +158,13 @@ function componentLines(routes,type) {
   if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
   return lines
 }
+function mainBlankHandler(s,w,product=s.product) {
+  return w.assignment?.routes?.[0]&&coversTransport(s,w,0,product,'before')
+}
 function partDestinations(s,m) {
   const routes=lineSupplyRoutes(s)
   const rawLoad=inputLoad(s,0,'blank')
-  if(s.job&&(rawLoad||m.handlers?.some(w=>w.assignment?.routes?.[0]&&
-    coversTransport(s,w,0,s.product,'before')))) {
+  if(s.job&&(rawLoad||m.handlers?.some(w=>mainBlankHandler(s,w)))) {
     // The warehouse still handles its own trips. Only explicitly assigned carts take a main-line raw load.
     const remaining=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
     const wanted=Math.min(feederAllocation(s),feederTarget(s),remaining)-s.feeder.qty
@@ -401,7 +403,7 @@ function planParts(s,m) {
       if(!b?.carrying&&!batch) continue
       const owner=b?.carrying&&active.get(b.worker)
       const mainBlank=to===0&&slot==='blank'
-      const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||w.assignment?.routes?.[0])&&
+      const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||mainBlankHandler(s,w))&&
         lines.some(l=>coversPartRoute(s,w,to,l)))
 
       // Retain the reason at the machine while the driver handles reachable trips.
