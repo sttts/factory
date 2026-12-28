@@ -281,7 +281,7 @@ function positionHandle() {
   if(moveHandle.hidden!==hidden) moveHandle.hidden=hidden
   if(hidden) return
   const {x,y,w=2,d=2}=isWallPanel(o.type)?wallPanelBox(o):o
-  const [u,v]=iso(x+w/2,y+d/2,planHeight(o)/2)
+  const [u,v]=iso(x+w/2,y+d/2,planHeight(o,worksite())/2)
   moveHandle.classList.toggle('compact',camera.scale<.7)
   moveHandle.style.left=camera.x+u*camera.scale+'px'
   moveHandle.style.top=camera.y+v*camera.scale+'px'

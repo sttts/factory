@@ -49,6 +49,67 @@ test('a corner can join an original partition and disappears when that section i
   assert.deepEqual(JSON.parse(JSON.stringify(result)),[0,[[5,9]],[[5,9]],0,0,1])
 })
 
+test('a saved side hall meets both old walls and closes both occupied end tiles for free',()=>{
+  const result=model(`
+    const s=startShift()
+    arrangeWorkshop(s,0)
+    s.parcels.push(3)
+    s.plots++
+    const add=(type,x,y,rot=0)=>s.objects.push({...footprint(type,x,y,rot),age:0,health:100})
+    s.openings=[]
+    for(let x=-6;x<0;x++) {
+      for(let y=-6;y<=(x< -2?0:6);y++) add('hall',x,y)
+      add('pane',x,-6)
+      if(x!==-6) add('pane',x,0,2)
+    }
+    for(let y=-5;y<=0;y++) {
+      add('wall',-6,y,1)
+      s.openings.push(cell(0,y))
+    }
+    const before=serialize(s)
+    const shape=hallGeometry(s),again=hallGeometry(deserialize(before))
+    const check=g=>[
+      g.floors.length,g.straight,g.corners.map(c=>[c.x,c.y,cornerJoint(c.joints).height]),
+      [...g.returns.values()].flat().map(o=>[o.x,o.y,o.rot,o.type]).sort(),
+      [g.covered(-5.9,-5.9),g.covered(-6.1,-5.9),g.covered(-1.1,6.8),g.covered(-2.1,6.8)],
+      s.objects.filter(o=>isWallPanel(o.type)).every(o=>g.exterior(o))
+    ]
+    ;[check(shape),check(again),before===serialize(s),s.objects.length]
+  `,['blueprint'])
+  const expected=[54,true,[[0,.8,3]],[[-6,-6,1,'wall'],[-6,0,2,'pane']],[true,false,true,false],true]
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[expected,expected,true,71])
+})
+
+test('wall returns follow exposed edges on all four sides without closing a gate or a gap',()=>{
+  const result=model(`
+    const s=startShift(),plan=newRemodel(s)
+    const add=(type,x,y,rot=0)=>footprint(type,x,y,rot)
+    const floor=[]
+    for(let x=-5;x<=-3;x++) for(let y=1;y<=3;y++) floor.push(add('hall',x,y))
+    editRemodel(plan,{kind:'add',cells:floor})
+    const d=plan.draft
+    let turns=0
+    for(const rot of [0,1,2,3]) for(const side of rot&1?[0,2]:[1,3]) {
+      const [a,b]=acrossEdge[rot],[u,v]=acrossEdge[side]
+      const x=-4+a+u,y=2+b+v
+      const first=add('pane',x,y,rot),second=add('wall',x-a,y-b,side)
+      const preview=(panels)=>hallGeometry(previewWalls(d,panels))
+      const g=preview([first,second])
+      if(g.returns.get(cell(x,y))?.[0]?.rot!==side) throw Error('Missing turn')
+      if(preview([first]).returns.size||preview([first,{...second,type:'gate'}]).returns.size) throw Error('Closed gap')
+      if(!g.exterior(first)||!g.exterior(second)) throw Error('Lost edge')
+      turns++
+    }
+    const pane=add('pane',-5,1,0),wall=add('wall',-5,2,1)
+    editRemodel(plan,{kind:'add',cells:[pane,wall]})
+    const built=hallGeometry(plan.draft).returns.size
+    undoRemodel(plan)
+    const inside=add('wall',-4,2,0),g=hallGeometry(previewWalls(plan.draft,[inside]))
+    ;[turns,built,hallGeometry(plan.draft).returns.size,g.exterior(inside)]
+  `,['blueprint'])
+  assert.deepEqual([...result],[8,1,0,false])
+})
+
 test('press modules arrive, unload and mount in order across saves on an accessible site',()=>{
   const results=model(`
     let s=startShift()

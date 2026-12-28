@@ -178,19 +178,22 @@ function hedgehog(t,pace,phase) {
 }
 
 // The shadows stay on the ground even when swallows pass high above a tree crown.
-function swallows(x,y,t,day,enqueue) {
+function swallows(x,y,t,day,enqueue,s=state) {
   if(!day||camera.scale<.42||!inDistrictView(x,y,575)) return
   for(let i=0;i<3;i++) {
     const p=t*.49-i*.19
     const a=x+(5-i*.43)*Math.sin(p),b=y+2.2*Math.cos(p)
     const z=4+i*.44+.48*Math.sin(p*3),size=.84-i*.095
+    if(hallGeometry(s).covered(a,b)) continue
     if(inDistrictView(a,b,14)) at(a,b,0,()=>{
       ctx.globalAlpha*=day
       oval(0,0,9,3,'#18273e2e',null)
     })
     if(!projectedInView(...iso(a,b,z),30)) continue
     const wing=Math.sin((t+i)*15)*Math.min(1,Math.max(0,Math.cos(p*3)+.65))
-    enqueue(a+b+z*2,()=>at(a,b,z,()=>{
+    enqueue(a+b+z*2,()=>local(0,0,()=>{
+      clipOutdoors(s)
+      ctx.translate(...iso(a,b,z))
       ctx.globalAlpha*=day
       ctx.scale(Math.cos(p)*5+2.2*Math.sin(p)>0?size:-size,size)
       ctx.rotate(.28*Math.cos(2*p))
@@ -212,7 +215,7 @@ function swallows(x,y,t,day,enqueue) {
 
 // Follow a strip of grass in tile coordinates. Neighbours walk abreast with a small delay,
 // then stop at different times to feed. Each set of feet gets its own entry in the depth queue.
-function meadowVisitors(x,y,t,kind,sky,enqueue) {
+function meadowVisitors(x,y,t,kind,sky,enqueue,s=state) {
   if(camera.scale<.34||!inDistrictView(x,y,201)) return
   const night=Math.max(0,Math.min(1,(sky.night-.32)*4))
   const flock=kind==='flock',deer=kind==='deer'
@@ -231,7 +234,7 @@ function meadowVisitors(x,y,t,kind,sky,enqueue) {
     const row=flock?i===4?0:i<2?-1.27:1.24:deer?(i-1)*1.3:0
     const lane=dir*range*(2*u-1)+(flock&&i!==4?(i%2?.58:-.58):0)
     const a=x+lane+row*.36,b=y-lane*.38+row*.78
-    if(!inDistrictView(a,b,58,deer?112:84,16)) continue
+    if(!inDistrictView(a,b,58,deer?112:84,16)||hallGeometry(s).covered(a,b)) continue
     const size=flock?[.83,.56,.67,.85,.96][i]:deer?[.81,.49,.95][i]:cat?.86:marten?.85:.9
     enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
       ctx.globalAlpha*=alpha

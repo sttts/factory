@@ -76,16 +76,12 @@ function plotPreview(s) {
 
 const yardSurfaces=['path','road','hall','dock']
 function infrastructure(s) {
-  // Adjacent hall tiles share a wall. Index them once instead of searching the whole yard per edge.
-  const hall=new Set()
-  for(const o of s.objects) if(o.type==='hall') hall.add(cell(o.x,o.y))
-  const connected=(x,y)=>originalHall(s,x,y)||hall.has(cell(x,y))
   for(const [i,o] of s.objects.entries()) {
     const {x,y,w,d,type}=o
     if(!yardSurfaces.includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
     const busy=o.buildUntil>s.time
-    if(busy) assemblePart(type==='hall'?{...o,height:1.52}:o,assemblyProgress(s,o),()=>paintPaving(s,o,connected))
-    else paintPaving(s,o,connected)
+    if(busy) assemblePart(type==='hall'?{...o,height:1.52}:o,assemblyProgress(s,o),()=>paintPaving(s,o))
+    else paintPaving(s,o)
     hitBox('obj:'+i,x+w/2,y+d/2,-.4,65,41,buildables[type][0],busy?workDetails(s,o):'Verkauf · '+mark(valueOf(s,o)))
   }
 }
@@ -125,7 +121,7 @@ function loadingBay(o,ready) {
   })
 }
 
-function paintPaving(s,o,connected) {
+function paintPaving(s,o,sample=false) {
   const {x,y,w,d,type}=o
   if(type==='dock') return loadingBay(o,dockReady(s,o))
   if(type==='path') {
@@ -142,9 +138,12 @@ function paintPaving(s,o,connected) {
   if(type==='hall') {
     tile(x,y,.005,w,d,'#fae9bb','#b99b6f',1.25)
     for(const a of [.08,.92]) for(const b of [.08,.92]) at(x+a,y+b,.01,()=>oval(0,0,1.5,.9,'#a99269',null))
-    const era=machineEra(o)
-    if(!connected(x-1,y)) wall(x,y,1,-1,1.52,false,era)
-    if(!connected(x,y-1)) wall(x,y,1,1,1.52,false,era)
+    if(sample) return
+    const {inside,edges}=hallGeometry(s)
+    for(const rot of [0,1]) {
+      const [a,b]=acrossEdge[rot],k=edgeKey(x,y,rot)
+      if(!inside(x+a,y+b)&&!edges.has(k)) wall(x,y,1,rot?-1:1,1.52,false,machineEra(o))
+    }
   }
 }
 
@@ -179,8 +178,8 @@ function equipment(s,i,o,splitCrane=false) {
     const {x,y,w,d}=panel?wallPanelBox(o):o
     const u=x+w/2, v=y+d/2
     if(i>=0&&o.buildUntil>s.time&&o===s.objects[i]) {
-      assemblePart(o,assemblyProgress(s,o),()=>equipment(s,-1,o))
-      hitBox('obj:'+i,u,v,-.3,Math.max(70,(w+d)*34),planHeight(o)*unit+38,buildables[type][0],workDetails(s,o))
+      assemblePart(panel?{...o,height:planHeight(o,s)}:o,assemblyProgress(s,o),()=>equipment(s,-1,o))
+      hitBox('obj:'+i,u,v,-.3,Math.max(70,(w+d)*34),planHeight(o,s)*unit+38,buildables[type][0],workDetails(s,o))
       return
     }
     if(!splitCrane) shade(x,y,w,d)
@@ -219,7 +218,7 @@ function equipment(s,i,o,splitCrane=false) {
         chimney(u,v,0,motionTime(s),year({month:o.age??0}),i>=0&&!floorPlan&&s.fumes>0,o.rot)
         break
       case 'tree': districtTree(x+.5,y+.5,152,factoryWeather(s).season);break
-      case 'wall': case 'pane': case 'gate': drawWallPanel(o);break
+      case 'wall': case 'pane': case 'gate': drawWallPanel(o,s);break
       case 'fence': safetyRail(x,y+railOffset(o),o.rot?-1:1,machineEra(o));break
       default:
         departmentSprite(s,o)
@@ -229,10 +228,16 @@ function equipment(s,i,o,splitCrane=false) {
     const machine=type==='press'||isFinisher(type)||departments[type]
     const cell=isFinisher(type)
     const span=cell?(w+d)*dx:machine?120:70
-    const height=cell||panel||type==='crane'?planHeight(o)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
+    const height=cell||panel||type==='crane'?planHeight(o,s)*unit+(w+d)*dy/2:type==='press'?176:machine?142:72
     const name=cell?lineToolName(type,l?.product??(activeFinisher(s)===o?s.product:o.tooling)):buildables[type][0]
     const hit=hitBox('obj:'+i,u,v,-.3,span,height,name,
       l?l.state:type==='crane'?craneStatus(s,o):o.status||o.state||'Verkauf · '+mark(valueOf(s,o)))
+    if(panel) {
+      // The occupied square can have two visible faces at an exterior corner.
+      const [left,top]=iso(o.x,o.y,planHeight(o,s))
+      Object.assign(hit,{u:left-dx,v:top,w:2*dx,h:planHeight(o,s)*unit+2*dy})
+      hit.contains=(px,py)=>panelContains(s,o,...unproject(px,py))
+    }
     if(type==='bench') benchMarker(s,o,hit)
     if(machine) machineGauges(s,o,u,v,cell?planHeight(o)+.66:type==='press'?2.95:2.24,hit)
 }

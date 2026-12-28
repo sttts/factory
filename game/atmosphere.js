@@ -28,9 +28,27 @@ function seasonalTree(season) {
   ctx.restore()
 }
 
+// A single even-odd cutout protects the entire floor, including narrow and detached additions.
+function clipOutdoors(s) {
+  const shape=hallGeometry(s)
+  if(!shape.floorPath) {
+    const path=new Path2D()
+    const back=hallBack(s)
+    tracePlot(path,0,back,13,10-back)
+    for(const o of shape.floors) tracePlot(path,o.x,o.y,1,1)
+    shape.floorPath=path
+  }
+  const outside=new Path2D(shape.floorPath)
+  const w=camera.width/camera.scale,h=camera.height/camera.scale
+  outside.rect(camera.u-w/2-2,camera.v-h/2-2,w+4,h+4)
+  ctx.clip(outside,'evenodd')
+}
+
 // Leave the yard and streets clear, including the two approach roads to the district.
-function seasonalGround(sky) {
+function seasonalGround(s,sky) {
   if(sky.season!==0) return
+  ctx.save()
+  clipOutdoors(s)
   const {x0,x1,y0,y1}=camera.tiles
   const edge=Math.max(20,-x0,x1,-y0,y1)
   ctx.beginPath()
@@ -38,6 +56,7 @@ function seasonalGround(sky) {
     tracePlot(ctx,x,y,a-x,b-y)
   }
   paint('#e1f4ffce')
+  ctx.restore()
 }
 
 // Reuse the same small radial brush for the gate lamps, windows and work lights.
@@ -84,7 +103,7 @@ function workshopShade(s) {
   shade.lineTo(...iso(0,10))
   shade.lineTo(...iso(0,10,2.96))
   shade.closePath()
-  for(const o of s.objects) if(o.type==='hall') tracePlot(shade,o.x,o.y,1,1)
+  for(const o of hallGeometry(s).floors) tracePlot(shade,o.x,o.y,1,1)
   shade.fill()
   nightShades.set(s,{revision:s.revision,image})
   return image
@@ -125,20 +144,20 @@ function paintWeather(s,sky) {
   const x=camera.u-width/2,y=camera.v-height/2
   if(dusk) rect(x,y,width,height,'rgba(255,131,49,'+dusk*.14+')',null)
   if(night||shower) workshopNight(s,night,shower,x,y,width,height)
-  if(season===3&&!reducedDetail()) leafDrift(t)
-  if(shower<=0) return
+  const leaves=season===3&&!reducedDetail()
+  if(!leaves&&shower<=0) return
+  ctx.save()
+  clipOutdoors(s)
+  if(leaves) leafDrift(t)
 
   // Keep the roof cutaway dry. Rain and snow only fall in the yard and along the streets.
   const snow=season===0
-  ctx.save()
   ctx.globalAlpha=shower
-  const drops=reducedDetail()?45:220
+  const drops=shower<=0?0:reducedDetail()?45:220
   for(let i=0;i<drops;i++) {
     const f=(t*(snow?.13:.95)+i*.741)%1
     const u=x+((i*.618+f*.08)%1)*width+(snow?Math.sin(i+t*2)*9:0)
     const v=y+f*height
-    const [a,b]=unproject(u,v+62)
-    if(a>=0&&a<14&&b>=0&&b<11) continue
     if(snow) dot(u,v,1.8+i%3*.45,'#f8fdff',null)
     else line([u,v,u+3,v+11],'#cde9ff',1.45)
   }

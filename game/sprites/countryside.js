@@ -180,7 +180,7 @@ function meadowDepth(x,y) {
 }
 
 // Move in tile space, including each animal's depth and ground shadow. A pause freezes the whole family.
-function meadowAnimals(x,y,t,boars,enqueue) {
+function meadowAnimals(x,y,t,boars,enqueue,s=state) {
   if(!inDistrictView(x,y,193)||camera.scale<.29) return
   const count=boars?3:2
   for(let i=0;i<count;i++) {
@@ -191,7 +191,7 @@ function meadowAnimals(x,y,t,boars,enqueue) {
     const travel=boars?Math.min(1,f*1.46):hops/3
     const a=x+dir*(travel-.5)*(boars&&i?1.67:2.65)
     const b=y+(i===1?.67:i===2?-.74:0)+.15*dir*Math.sin(travel*Math.PI)
-    if(!inDistrictView(a,b,50,82,16)) continue
+    if(!inDistrictView(a,b,50,82,16)||hallGeometry(s).covered(a,b)) continue
     const leap=boars?0:Math.sin((hops%1)*Math.PI)
     const size=boars?(i?.57:.94):i?.72:.88
     enqueue(meadowDepth(a,b),()=>at(a,b,0,()=>{
@@ -211,8 +211,8 @@ function drawCountryside(s,enqueue,sky) {
   const lots=activeLots(s),clear=natureClearings(s,lots)
   if(inDistrictView(...bathingPond,345)) drawBathingPond(s,...bathingPond,t,sky,enqueue)
   const day=Math.max(0,Math.min(1,(.5-sky.night)*4,(.66-sky.shower)*6))
-  swallows(2.4,-1.7,t,day,enqueue)
-  swallows(...bathingPond,t+8,day,enqueue)
+  swallows(2.4,-1.7,t,day,enqueue,s)
+  swallows(...bathingPond,t+8,day,enqueue,s)
 
   // Each parcel keeps its existing harvestable trees. Wildflowers and animals give way at purchase.
   const survey=building==='plot'||toolView?.key==='district'
@@ -222,8 +222,8 @@ function drawCountryside(s,enqueue,sky) {
     meadowTuft(x+1.35,y+1.48,season,i%3)
     meadowTuft(x+w-1.42,y+d-1.33,season,(i+1)%3)
     const visit=fieldVisitors[i]
-    if(visit) meadowVisitors(x+w/2+(visit.dx||0),y+d/2+(visit.dy||0),t+3*i,visit.kind,sky,enqueue)
-    if(i===1||i===5||i===6||i===9) meadowAnimals(x+w/2,y+d*(i===1?.33:.5),t+3*i,i===1||i===9,enqueue)
+    if(visit) meadowVisitors(x+w/2+(visit.dx||0),y+d/2+(visit.dy||0),t+3*i,visit.kind,sky,enqueue,s)
+    if(i===1||i===5||i===6||i===9) meadowAnimals(x+w/2,y+d*(i===1?.33:.5),t+3*i,i===1||i===9,enqueue,s)
   }
   for(const lot of lots) {
     const [x,y]=worksOrigin(lot.id)
@@ -232,7 +232,7 @@ function drawCountryside(s,enqueue,sky) {
     woodlandTree(x+3,y+1.1,130,season,true,enqueue)
     meadowTuft(x+6,y+8.8,season,lot.id%3)
     meadowTuft(x+8,y+3,season,(lot.id+1)%3)
-    if(toolView?.key!=='land') meadowAnimals(x+5,y+8.2,t+lot.id,lot.id%3===0,enqueue)
+    if(toolView?.key!=='land') meadowAnimals(x+5,y+8.2,t+lot.id,lot.id%3===0,enqueue,s)
   }
 
   // Only visit groves in view. No map objects or changes to the simulation's random stream.
@@ -256,7 +256,7 @@ function drawCountryside(s,enqueue,sky) {
     const a=x+4,b=y+3.8
     if(!inDistrictView(a,b,187)||!openMeadow(clear,a,b,2.38)) continue
     meadowTuft(a-.86,b+1.12,season,n%3)
-    if(n%2===0) meadowAnimals(a,b,t+random()*31,n>=5,enqueue)
-    else meadowVisitors(a,b,t+random()*31,groveVisitors[(n-1)/2],sky,enqueue)
+    if(n%2===0) meadowAnimals(a,b,t+random()*31,n>=5,enqueue,s)
+    else meadowVisitors(a,b,t+random()*31,groveVisitors[(n-1)/2],sky,enqueue,s)
   }
 }

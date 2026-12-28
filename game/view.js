@@ -533,7 +533,7 @@ function drawFactory(s) {
   const halfW=camera.width/(2*camera.scale),halfH=camera.height/(2*camera.scale)
   const near=(width,top,bottom)=>Math.abs(camera.u)<=halfW+width&&camera.v>=top-halfH&&camera.v<=bottom+halfH
   drawTerrain(s,near(groundWidth,groundTop,groundBottom))
-  seasonalGround(sky)
+  seasonalGround(s,sky)
   drawCountryside(s,enqueue,sky)
   drawRegion(s,enqueue,sky)
   drawRail(s,enqueue,sky.season)
@@ -576,9 +576,10 @@ function drawFactory(s) {
   paintMarkers()
 }
 
-// Only sprites behind the factory's back walls belong to the rear layer.
+// Include the western land in the same rear layer so its garden and wildlife stay behind the hall.
+const westPlotEdge=Math.min(...plots.map(([x])=>x))
 function depthAt(x,y) {
-  const behind=(x<0||y<hallBack(state))&&x>=-6&&y>=-11&&x<16&&y<15
+  const behind=(x<0||y<hallBack(state))&&x>=westPlotEdge&&y>=-11&&x<16&&y<15
   return behind?x+y-34:x+y
 }
 
@@ -627,7 +628,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   yardEdges(s,enqueue,fenceGrade(capital),s.incident?.kind==='Stromausfall'?0:sky.night)
   enqueue(hallBack(s)-1,()=>{
     ctx.save()
-    if(building||s.parcels.length&&camera.v<hallBack(s)*dy+20) ctx.globalAlpha=.42
+    if(building) ctx.globalAlpha=.42
     boundary(s)
     workshopDetails(s)
     ctx.restore()
@@ -798,7 +799,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     })
     enqueue(depthAt(x+(split?.86:0),y),()=>{
       ctx.save()
-      if(o.type!=='tree'&&obscuresFocus(x,y,dx*(o.w+o.d)/2,planHeight(o)*unit)) ctx.globalAlpha*=.3
+      if(o.type!=='tree'&&obscuresFocus(x,y,dx*(o.w+o.d)/2,planHeight(o,s)*unit)) ctx.globalAlpha*=.3
       equipment(s,i,pose,split)
       ctx.restore()
     })
@@ -808,7 +809,12 @@ function drawYard(s,enqueue,sky,fire,tasting) {
     if(!inDistrictView(u,v,140)) continue
     const join=cornerJoint(joints,s.time)
     if(!join) continue
-    enqueue(depthAt(u,v),()=>drawWallCorner({...corner,...join}))
+    enqueue(depthAt(u,v),()=>{
+      ctx.save()
+      if(obscuresFocus(u,v,w*dx,join.height*unit)) ctx.globalAlpha*=.3
+      drawWallCorner({...corner,...join},s)
+      ctx.restore()
+    })
   }
   if(fire) {
     enqueue(fire.x+fire.y+.32,()=>{
