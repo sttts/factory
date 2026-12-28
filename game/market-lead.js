@@ -101,12 +101,13 @@ function marketLeadMonth(s,product,month) {
 }
 
 // Stop at the first missing close. An empty month with a statement is still part of the year.
-function marketYear(s) {
+function marketYear(s,includePartial=false) {
   const books=[]
   for(const m of [...(s.volumes||[]),s.previousVolume]) {
     if(m?.month===s.month) continue
-    if(!m||m.incomplete||m.month!==s.month-books.length-1||books.length===leadMonths) break
-    books.unshift(m)
+    if(!m||m.month!==s.month-books.length-1||books.length===leadMonths) break
+    if(!m.incomplete||includePartial) books.unshift(m)
+    if(m.incomplete) break
   }
   return books
 }
@@ -114,9 +115,10 @@ function marketYear(s) {
 // Outside estimates and other plants' production are set at opening, but only settle at close.
 // Show actual departures and recorded stops immediately, without changing the books.
 function marketWindow(s) {
-  const books=marketYear(s)
+  // An import can start mid-month. Keep known departures on screen, even after the close.
+  const books=marketYear(s,true)
   const open=s.volumes?.[0]
-  if(open?.month===s.month&&!open.incomplete) {
+  if(open?.month===s.month) {
     if(books.length===leadMonths) books.shift()
     books.push({...open,local:{},outside:{},sources:{},paused:[]})
   }

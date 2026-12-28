@@ -460,3 +460,29 @@ test('the closing statement uses this month’s actual output and shutdown, incl
     results
   `,[true,false,true,true,false,true,true,true,false,true,false,true])
 })
+
+test('real departures after a mid-month import stay visible without certifying a partial month',()=>{
+  check(`
+    let s=startShift(null,0,1)
+    delete s.volumes
+    s.time=15
+    s=deserialize(serialize(s))
+    recordSales(s,0,24,0,s.job)
+    const result=[]
+    const read=()=>{
+      const books=marketWindow(s),race=marketComparison(s,0,books)
+      result.push(race.qty,marketShare(s,0,books).own,marketHistory(books,race).own[0]?.qty,marketYear(s).length)
+    }
+    read()
+    s=deserialize(serialize(s))
+    read()
+    s.month++
+    s.time=MONTH
+    updateVolumes(s)
+    read()
+    for(let i=2;i<=12;i++) {s.month=i;s.time=i*MONTH;updateVolumes(s)}
+    checkMarketLead(s)
+    result.push(marketYear(s).length,!!s.achievements?.marketLead)
+    result
+  `,[24,24,24,0,24,24,24,0,24,24,24,0,11,false])
+})

@@ -328,6 +328,7 @@ def play(engine, width, height):
             assert 'gradient' in guide.locator(rail+' .race-volume button').first.evaluate('b=>getComputedStyle(b).background')
         assert guide.locator('.race-causes button').first.evaluate('b=>getComputedStyle(b).borderWidth') == '0px'
         guide.locator('[data-fold=race-product] summary').click()
+
         def check_products(count):
             cells = guide.locator('.race-pick button').evaluate_all('''buttons=>buttons.map(b=>
                 [b.offsetWidth, b.offsetHeight, b.querySelector('img').width, b.scrollWidth])''')
@@ -394,9 +395,14 @@ def play(engine, width, height):
         click('close', page.locator('#win-volumes'))
         assert guide.locator('[data-action="raceDetail:0-0-maintenance"]').get_attribute('aria-pressed') == 'true'
 
-        # New shipments count immediately. A missing close shortens both views.
+        # Known sales in a partial month still show up, but cannot certify a complete month.
         js("""state.volumes[0].main[0]=5000;state.volumes[2].incomplete=true
               updateUI(true);refreshPanel($("#win-guide"))""")
+        assert guide.locator('.race-sales.own b').inner_text() == '5150 Stück'
+        assert guide.locator('.guide-head').get_attribute('data-score') == '1 / 12'
+
+        # A missing statement ends the series.
+        js("state.volumes.splice(2,1);refreshPanel($('#win-guide'))")
         assert guide.locator('.race-sales.own b').inner_text() == '5030 Stück'
         assert guide.locator('.guide-head').get_attribute('data-score') == '1 / 12'
 
