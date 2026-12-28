@@ -610,14 +610,20 @@ function lineEvidence(s,g,rows) {
     if(values[g.cart.key+':both']) g.cart.harm.add(day)
   }
   for(const row of rows) {
-    const n=meterCause(s,g,row)
-    if(!n||row.scene.cause==='out') continue
-    if(!n.loss||row.time>n.loss.time) n.loss=row
-    for(const {start,end,places} of row.intervals||[]) {
+    if(row.scene.cause==='out') continue
+
+    // A history row groups the trade. Resolve each interval before counting a physical machine.
+    const byStation=new Map()
+    for(const {start,end,scene} of row.intervals) {
+      const n=meterCause(s,g,scene)
+      if(!n) continue
+      const time=(byStation.get(n)||0)+end-start+1
+      byStation.set(n,time)
+      if(!n.loss||time>n.loss.time) n.loss={scene,time}
       const witnesses=[]
-      for(const [id,role] of places.slice(1)) {
-        const side=role==='back'?':out':':empty'
-        for(const other of g.nodes) if(other!==n&&other.focus===id) witnesses.push(other.key+side)
+      for(const place of scene.places.slice(1)) {
+        const side=place[1]==='back'?':out':':empty'
+        for(const other of g.nodes) if(other!==n&&other.focus===place[0]&&meterLocation(other,place)) witnesses.push(other.key+side)
       }
       for(let day=start;day<=end;day++) {
         const values=samples.get(day)
@@ -636,23 +642,26 @@ function lineEvidence(s,g,rows) {
 }
 
 // Follow a recorded cause to its own branch. A waiting consumer never inherits its supplier's fault.
-function meterCause(s,g,row) {
-  const {id,stage,places,cause,product}=row.scene
+function meterCause(s,g,{id,stage,places,cause,product,lines}) {
   if(id.startsWith('stock:')) {
     const stock=g.nodes.find(n=>n.focus===id)
     return cause==='delivery'||cause==='material'?stock?.dock:stock
   }
-  if(product!==g.product&&!(row.scene.lines?.length>1)) return
+  if(product!==g.product&&!(lines?.length>1)) return
   if(id==='pack') return g.nodes.find(n=>n.focus==='pack')||g.tables[0]
   if(stage==='cart'&&id.startsWith('line:')) return g.nodes.find(n=>n.focus==='cart')
   if(id==='feed'&&cause==='staff') return g.nodes.find(n=>n.focus==='warehouse')
   const candidates=g.nodes.filter(n=>n.focus===id)
   const machines=candidates.filter(n=>n.machine&&n.machine!==s.cart)
   if(!machines.length) return candidates.find(n=>n.purchased)||candidates[0]
-  if(machines.length===1) return machines[0]
-  const [,,x,y]=places[0]
-  return machines.find(n=>{
-    const [a,b]=equipmentPoint(n.machine)
-    return Math.hypot(x-a,y-b)<.1
-  })
+  return machines.find(n=>meterLocation(n,places[0]))
+}
+
+// Older shop observations only have a location. Never transfer a known asset's fault to its replacement.
+function meterLocation(n,[id,,x,y,asset]) {
+  if(!id.startsWith('part:')) return true
+  if(!n.machine||!departments[n.machine.type]) return false
+  if(asset!==undefined) return asset===n.machine.assetId
+  const [a,b]=equipmentPoint(n.machine)
+  return Math.hypot(x-a,y-b)<.1
 }

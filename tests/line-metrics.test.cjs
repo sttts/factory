@@ -261,3 +261,34 @@ test('the pace diamond survives empty history and a full destination does not in
   `)
   assert.deepEqual([...results],[true,true,false,0,true,true,false,0,1,0])
 })
+
+test('two shops of the same type keep their own failures, including consecutive shifts and a move',()=>{
+  const results=model(`
+    const s=startShift(null,1,22)
+    const first=s.objects.find(o=>o.type==='stamp')
+    const second=commissionAsset(s,footprint('stamp',1,12,0))
+    s.objects.push(second)
+    s.revision++
+    const h={tick:0},press=s.presses[0]
+    for(const [tick,target] of [[1,first],[2,first],[3,second],[5,first]]) {
+      h.tick=tick
+      s.time=tick/secondsPerDay
+      recordFloorScene(s,h,{id:'part:stamp',target,kind:'repair',stage:'feed',product:1,effects:new Map([[press,'waiting']])})
+      Object.assign(meterDay(s,tick),{observed:1,'0:1:ticks':1,['0:1:'+meterStation(press)+':empty']:1})
+    }
+    s.lineMeters.scenes=h.scenes
+    function read() {
+      const g=lineDiagram(s,null,90)
+      lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
+      return g.nodes.filter(n=>n.machine?.type==='stamp').flatMap(n=>[n.hot,n.impact,n.loss?.time])
+    }
+    const before=read()
+    first.x++
+    s.revision++
+    const moved=read()
+    first.x--
+    for(const e of h.scenes) for(const place of e.places) place.length=4
+    ;[before,moved,read()]
+  `)
+  for(const row of results) assert.deepEqual([...row],[true,3,3,true,1,1])
+})

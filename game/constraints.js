@@ -565,7 +565,9 @@ function recordFloorScene(s,h,r) {
   const places=[]
   function mark(key,role,point) {
     const [x,y]=point
-    places.push([floorKey(s,key),role,Math.round(x*10)/10,Math.round(y*10)/10])
+    const place=[floorKey(s,key),role,Math.round(x*10)/10,Math.round(y*10)/10]
+    if(departments[key?.type]&&key.assetId) place.push(key.assetId)
+    places.push(place)
   }
   mark(r.target,'cause',r.target==='warehouse'?stockPallet(stockArea(s),0):problemPoint(s,r))
   for(const [key,role] of r.effects) mark(key,role,problemPoint(s,{target:key}))
@@ -577,7 +579,7 @@ function recordFloorScene(s,h,r) {
   const stamp=h.tick+(h.skipped||0)
   const last=scenes.findLast(e=>e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
   if(last&&last.end===h.tick-1&&last.stamp===stamp-1&&last.cause===cause&&last.stage===r.stage&&last.places.length===places.length&&
-    places.every(([key,role],i)=>key===last.places[i][0]&&role===last.places[i][1])) {
+    places.every(([key,role,,,asset],i)=>key===last.places[i][0]&&role===last.places[i][1]&&asset===last.places[i][4])) {
     last.end=h.tick
     last.stamp=stamp
     return
@@ -598,7 +600,7 @@ function validFloorScenes(scenes,tick,now) {
     (e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&(e.stage===undefined||key(e.stage))&&Number.isInteger(e.product)&&
     e.product>=0&&e.product<products.length&&Array.isArray(e.places)&&e.places.length&&e.places.length<=80&&
     e.places.every((p,i)=>Array.isArray(p)&&key(p[0])&&(i?['waiting','back'].includes(p[1]):p[1]==='cause')&&
-      coordinate(p[2])&&coordinate(p[3])))
+      coordinate(p[2])&&coordinate(p[3])&&(p[4]===undefined||Number.isSafeInteger(p[4])&&p[4]>0)))
 }
 
 // Group by cause, not by idle station. Keep the most revealing single moment for the floor illustration.
@@ -634,7 +636,7 @@ function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{incl
     row.time+=end-start+1
 
     // The production desk intersects the original intervals with physical buffer samples.
-    if(background) (row.intervals??=[]).push({start,end,places:e.places})
+    if(background) (row.intervals??=[]).push({start,end,scene:e})
     const detail=e.places.length-row.scene.places.length
     if(detail>0||detail===0&&end>=observed(row.scene)) row.scene=e
   }
