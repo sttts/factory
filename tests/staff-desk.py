@@ -118,7 +118,7 @@ def check(engine, *, touch):
             state.workers[0].activityDays=[[27,3,1,0],[28,1,1,2],[29,0,0,8]]
             updateUI(true)
         }""")
-        department(page, 'crew', 'staffing', touch=touch)
+        department(page, 'production', 'staffing', touch=touch)
         staffing = page.locator('#win-staffing')
         fabrication = staffing.locator('[data-action="staffTrade:0"]')
         (fabrication.tap if touch else fabrication.click)()

@@ -310,7 +310,7 @@ def check(engine, touch=False):
         click('#win-routeEdit [data-action=close]')
         action('panel:shipping', 'shipping')
         clear()
-        menu('crew', 'staffing')
+        menu('production', 'staffing')
         action('staffScope:2', 'staffScope')
         action('cancelStaff', 'staffing')
         clear()
