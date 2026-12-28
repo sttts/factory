@@ -194,16 +194,16 @@ function supplyAdvice(s,id,row) {
   const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
   const plan=row?.plan??purchaseWindow(s,stock,loads)
-  const {missing,lead,margin,pending}=plan
+  const {missing,lead,slotWait,margin,pending}=plan
   const suggested=Math.min(pending||purchaseLot(s,id,missing),limit,useJit(s)?jitRefill:72)
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
-  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead:null)
-  const cover=stock.cover
+  const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead+slotWait:null)
+  const cover=next?stock.cover:plan.cover
   const gap=cover===null||arrival===null||next&&stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(arrival)
   const times=[pending?tr('Für den Folgeauftrag')+' · '+pending+' × '+tr(products[id].material):'',
     cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
-    arrival===null?'':tr(next?'Unterwegs':'Lieferzeit')+' '+dealClock(arrival)]
+    arrival===null?'':tr(next?'Unterwegs':'An den Maschinen')+' '+dealClock(arrival)]
   const balance=gap===null?'':'\n'+tr(cover<arrival?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
   const compare=!p&&!next&&margin!==null
   const covered=plan.covered&&!next&&!p&&s.vendor!==s.embargo

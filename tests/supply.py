@@ -40,6 +40,10 @@ def check(engine):
             for(let i=0;i<1000&&s.presses[0].service;i++) tick(s,step/secondsPerDay)
             if(s.presses[0].service||s.feeder.qty!==18||s.stock[1]!==18) throw Error('Expected 18 sheets at the press')
 
+            // Start the warning comparison with enough stock for the whole route to the press.
+            s.stock[1]=s.feeder.qty=24
+            s.job.qty+=6
+
             // Reopen the running company, as the player would after a break.
             state=deserialize(serialize(s))
             hintBook.off=true
@@ -53,11 +57,11 @@ def check(engine):
         supply.hover()
         tip.wait_for()
         counts = tip.locator('.stock-stop b')
-        assert counts.all_inner_texts() == ['0', '0', '18']
+        assert counts.all_inner_texts() == ['0', '0', '24']
         assert tip.locator('.stock-stop canvas').count() == 3
         assert not re.search(r'\d+:\d+|Stahlblech|Lieferanten vergleichen', tip.inner_text())
         assert not tip.locator('button, a, .stock-ledger').count()
-        assert js("hits.some(h=>h.summary==='An den Maschinen'&&h.detail.includes('18 × Stahlblech'))")
+        assert js("hits.some(h=>h.summary==='An den Maschinen'&&h.detail.includes('24 × Stahlblech'))")
         assert supply.get_attribute('data-supply-tone') == 'safe'
         assert 'Automatik' not in tip.inner_text()
         assert tip.locator('.stock-mode span').inner_text() == 'Du bestellst selbst'
@@ -72,9 +76,18 @@ def check(engine):
         assert page.locator('#counter').get_attribute('data-responsibility') == 'owner'
         js('state.autoOrder=true;updateUI(true)')
         assert supply.get_attribute('data-sign') == 'manual'
-        assert re.findall(r'−?\d+:\d+', supply.inner_text()) == ['0:12']
+        def refill_clock():
+            return js("""() => {
+                const s=state, plan=purchaseWindow(s,stockForecast(s,1))
+                const duration=dealClock(plan.cover), delivery=dealClock(plan.lead)
+                const remaining=supplyDifference(plan.cover,plan.lead)
+                return [duration,delivery,remaining]
+            }""")
+
+        safe_clock = refill_clock()
+        assert re.findall(r'−?\d+:\d+', supply.inner_text()) == [safe_clock[2]]
         assert 'Für den Folgeauftrag' not in tip.inner_text()
-        assert all(t in supply.get_attribute('aria-description') for t in ['0:30', '0:18', '0:12'])
+        assert all(t in supply.get_attribute('aria-description') for t in safe_clock)
         capture('stock')
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#business').screenshot(path=dist / 'strip.png')
@@ -84,23 +97,23 @@ def check(engine):
         # Split the existing stock. The loaded truck has not added anything yet.
         js("state.feeder.qty=6;state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};updateUI(true)")
         page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:first-child b')?.textContent==='24'")
-        assert counts.all_inner_texts() == ['24', '12', '6']
+        assert counts.all_inner_texts() == ['24', '18', '6']
         assert tip.locator('.stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
         assert 'Meyer' not in tip.inner_text() and js('state.vendor===0')
         capture('split-hint', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
-        js("state.feeder.qty=18;state.purchase=null;updateUI(true)")
-        page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:last-child b')?.textContent==='18'")
+        js("state.feeder.qty=24;state.purchase=null;updateUI(true)")
+        page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:last-child b')?.textContent==='24'")
 
         # The supplier dialog opens on the same three stops and keeps the detailed totals accessible.
         supply.click()
         route = page.locator('#supplyLocations .stock-route')
         route.wait_for()
         assert route.locator('canvas').count() == 3
-        assert route.locator('b').all_inner_texts() == ['0', '0', '18']
+        assert route.locator('b').all_inner_texts() == ['0', '0', '24']
         ledger = route.get_attribute('aria-label')
-        assert all(t in ledger for t in ['Verfügbar 18', 'Anlieferungslager 0', 'An den Maschinen 18', 'Unterwegs 0'])
+        assert all(t in ledger for t in ['Verfügbar 24', 'Anlieferungslager 0', 'An den Maschinen 24', 'Unterwegs 0'])
         timing = page.locator('#supplyTiming').inner_text()
-        assert all(t in timing for t in ['0:30', '0:18', '0:12']), timing
+        assert 'An den Maschinen' in timing and all(t in timing for t in safe_clock), timing
         page.mouse.move(40, 100)
         assert page.locator('#supplySettings').is_hidden()
         assert 'Automatik' not in page.locator('#supplierMenu').inner_text()
@@ -127,7 +140,7 @@ def check(engine):
         js("""state.skills=[...new Set([...state.skills,0])];state.feeder.qty=6;
               state.purchase={product:1,qty:24,vendor:1,arrives:state.time+6};updateUI(true)""")
         stops = route.locator('.stock-stop b')
-        assert stops.all_inner_texts() == ['24', '12', '6']
+        assert stops.all_inner_texts() == ['24', '18', '6']
         assert page.locator('#supplyLocations .stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.locator('#supplierMenu').screenshot(path=dist / 'dialog-stacks.png')
@@ -137,8 +150,8 @@ def check(engine):
         assert 'Mittelmaß' not in page.locator('#supplyLocations').inner_text()
         page.locator('#supplyProduct').click()
         page.locator('#supplyChoices [value="1"]').click()
-        assert stops.all_inner_texts() == ['24', '12', '6']
-        js("skills=>{state.skills=skills;state.feeder.qty=18;state.purchase=null;updateUI(true)}", skills)
+        assert stops.all_inner_texts() == ['24', '18', '6']
+        js("skills=>{state.skills=skills;state.feeder.qty=24;state.purchase=null;updateUI(true)}", skills)
         page.locator('#supplySettings').click()
         toggle = page.locator('#win-market [data-fold=reorder][open] [data-action=autoBuy]')
         toggle.wait_for()
@@ -158,22 +171,24 @@ def check(engine):
         page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:first-child b')?.textContent==='24'")
         assert tip.evaluate("t=>t.querySelector('.stock-mode strong').offsetLeft<t.querySelector('.stock-mode span').offsetLeft")
         capture('split-automatic', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
-        js("state.feeder.qty=18;state.purchase=null;updateUI(true)")
+        js("state.feeder.qty=24;state.purchase=null;updateUI(true)")
+
+        page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:first-child b')?.textContent==='0'")
 
         # A live hover must change at both boundaries without leaving the button.
-        for qty, tone in [(13, 'low'), (8, 'late')]:
+        for qty, tone in [(22, 'low'), (18, 'late')]:
             js(f'''for(let i=0;i<6000&&state.stock[1]>{qty};i++) tick(state,step/secondsPerDay)
                    updateUI(true);render(state)''')
             assert supply.get_attribute('data-supply-tone') == tone
-            assert supply.get_attribute('data-sign') == ('watch' if qty == 13 else 'alert')
-            assert re.findall(r'−?\d+:\d+', supply.inner_text()) == ['0:04' if qty == 13 else '−0:04']
+            assert supply.get_attribute('data-sign') == ('watch' if tone == 'low' else 'alert')
+            assert re.findall(r'−?\d+:\d+', supply.inner_text()) == [('−' if tone == 'late' else '') + refill_clock()[2]]
             page.wait_for_function(f"document.querySelector('#buttonHelp .stock-stop:last-child b')?.textContent==='{qty}'")
             assert counts.all_inner_texts() == ['0', '0', str(qty)]
             assert not re.search(r'\d+:\d+', tip.inner_text())
             capture(tone, {'x': 115, 'y': 374, 'width': 600, 'height': 446})
         assert tip.locator('.stock-mode .loss').inner_text() == '! Meyer & Söhne'
         assert 'Fa. Mittelmaß' not in tip.inner_text()
-        assert 'Lieferlücke 0:04' in supply.get_attribute('aria-description')
+        assert 'Lieferlücke ' + refill_clock()[2] in supply.get_attribute('aria-description')
         assert js("businessAdvice(state).some(a=>a.topic==='supply'&&a.faster!=null)")
         page.mouse.move(40, 100)
         page.keyboard.press('Tab')
@@ -231,7 +246,7 @@ def check(engine):
         }""")
         assert js("""()=>{
             const h=hits.find(h=>h.summary==='An den Maschinen')
-            return h&&h.detail.includes('8 × Stahlblech')&&Math.abs(h.u+h.w/2-iso(2.5,2.89)[0])<1
+            return h&&h.detail.includes('18 × Stahlblech')&&Math.abs(h.u+h.w/2-iso(2.5,2.89)[0])<1
         }""")
         capture('moved')
 
@@ -273,20 +288,21 @@ def check(engine):
                 s.lastReceipt=0
                 s.purchase=null
                 const samples=[]
-                for(const n of [18,13,8]) {
+                for(const n of [24,18,13]) {
                     s.stock[0]=n
                     samples.push(inspect())
                 }
                 state=deserialize(serialize(s))
                 samples.push(inspect())
                 state.autoBuy=true
-                for(const n of [18,13]) {
+                for(const n of [24,17]) {
                     state.stock[0]=n
                     samples.push(inspect())
                 }
                 checkSupplies(state)
+                if(!state.purchase) throw Error('Expected the automatic refill')
                 samples.push(inspect())
-                state.purchase.arrives+=5
+                state.purchase.arrives+=6
                 samples.push(inspect())
                 return samples
             }""")
@@ -319,7 +335,7 @@ def check(engine):
         supply.tap()
         menu = page.locator('#supplierMenu')
         menu.wait_for()
-        assert menu.locator('.stock-stop b').all_inner_texts() == ['0', '0', '8']
+        assert menu.locator('.stock-stop b').all_inner_texts() == ['0', '0', '18']
         assert menu.locator('.stock-mode .loss').inner_text() == '! Meyer & Söhne'
         assert 'Automatik aus' in menu.inner_text()
         assert menu.locator('#suppliers [data-late] strong').all_inner_texts() == ['Meyer & Söhne']
@@ -345,9 +361,9 @@ def check(engine):
         assert menu.locator('#suppliers [aria-pressed=true]').get_attribute('data-late') is None
         assert supply.get_attribute('data-supply-tone') in ['low', 'safe']
         menu.locator('#purchaseLots button').first.tap()
-        assert js('state.purchase.vendor===2&&state.stock[1]===8')
+        assert js('state.purchase.vendor===2&&state.stock[1]===18')
         assert int(menu.locator('.stock-stop b').first.inner_text()) == js('state.purchase.qty') > 0
-        assert menu.locator('.stock-stop b').last.inner_text() == '8'
+        assert menu.locator('.stock-stop b').last.inner_text() == '18'
         assert menu.is_visible()
         js("appointExecutive(state,0,'buying',1);updateUI(true)")
 

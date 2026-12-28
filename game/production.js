@@ -426,7 +426,7 @@ function reserveOptions(s,line) {
 const jitRefill=6
 function purchaseTrigger(s,id=s.product) {
   const reserve=bufferLimit(s,'feed')-stages.feed.base
-  const lead=deliveryDays(s.vendor,activeDock(s,'Eingang'))
+  const lead=supplierLeadDays(s,id)
   const rate=stockForecast(s,id).rate
   return Math.max([12,9,6][s.vendor],Math.ceil(rate*lead)+1)+reserve
 }

@@ -347,6 +347,50 @@ test('the order warning considers supplier lead time and disappears once the rem
   assert.deepEqual([...result],[18,undefined,6,undefined,6,null])
 })
 
+test('a long trip from the gate to the press can make a refill due before the lorry alone would',()=>{
+  const results=model(`
+    const rows=[]
+    for(const layout of [0,1]) {
+      const s=startShift(null,0,112350)
+      arrangeWorkshop(s,layout)
+      s.lastReceipt=0
+      s.purchase=null
+      s.autoBuy=true
+      s.stock[0]=23
+      s.feeder.qty=20
+      s.job.qty=84
+      const plan=purchaseWindow(s,stockForecast(s,0))
+      if(plan.lead<=motionSeconds(deliveryDays(s.vendor))) throw Error('Missing local travel')
+      checkSupplies(s)
+      rows.push([plan.margin<=motionSeconds(1),s.purchase?.qty||0])
+    }
+    rows
+  `)
+  assert.deepEqual(structuredClone(results),[[false,0],[true,61]])
+})
+
+test('another grade on the road uses the next supplier slot without duplicating the purchase',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,1)
+    s.lastReceipt=0
+    s.purchase=null
+    s.autoBuy=true
+    s.stock[0]=32
+    s.feeder.qty=24
+    s.job.qty=84
+    const plan=()=>purchaseWindow(s,stockForecast(s,0))
+    const free=plan()
+    if(!orderMaterials(s,12,1)) throw Error('No steel order')
+    const booked=plan()
+    checkSupplies(s)
+    s=deserialize(serialize(s))
+    const again=plan()
+    ;[free.margin>0,booked.margin<0,booked.margin===again.margin,s.purchase.product,s.purchase.qty]
+  `)
+  assert.deepEqual([...result],[true,true,true,1,12])
+})
+
 test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
   const result=model(`
     let s=startShift()

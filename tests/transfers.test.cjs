@@ -590,6 +590,36 @@ test('a refill request may wait on the short route, never an accepted pickup or 
   assert.deepEqual([...tasks],['getParts','fetch','fetch'])
 })
 
+test('the warehouse starts sooner on the long route and keeps its pickup after reload',()=>{
+  const result=model(`
+    const rows=[]
+    for(const layout of [0,1]) {
+      let s=startShift(null,0,112350)
+      arrangeWorkshop(s,layout)
+      sharedBreaks(s,false)
+      s.smoking='Verbot'
+      s.autoBuy=s.autoOrder=s.talks=false
+      s.lastReceipt=0
+      s.purchase=null
+      s.stock[0]=80
+      s.feeder.qty=16
+      s.job.qty=84
+      for(const p of s.presses) p.speed=1.6
+      const initial=warehouseGoal(s)[3]
+      let beenToShelf=false,stocked=false
+      for(let i=0;i<1200;i++) {
+        tick(s)
+        if(i===90) s=deserialize(serialize(s))
+        if(s.restock) beenToShelf=true
+        if(beenToShelf&&!s.restock&&s.feeder.qty>16) {stocked=true;break}
+      }
+      rows.push([initial,stocked])
+    }
+    rows
+  `)
+  assert.deepEqual(structuredClone(result),[['work',true],['fetch',true]])
+})
+
 test('when the only driver leaves for training, the storekeeper finishes the raw pickup before covering',()=>{
   const runs=model(`
     ;[false,true].map(reload=>{

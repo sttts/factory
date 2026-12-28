@@ -331,10 +331,14 @@ function storeSupply(s,type,qty) {
   stock[type]=(stock[type]||0)+qty
 }
 
+function receivingStand(s,dock) {
+  return dock==null?stationPoint(s,8):[dock,11]
+}
 function receivingGoal(s) {
   if(s.receipt) return [...stockDrop(s),'Material einlagern','unload','material']
-  if(s.purchase?.dock!=null) return [s.purchase.dock,11,'Lkw an der Rampe annehmen','receive']
-  return [...stationPoint(s,8),s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
+  const dock=s.purchase?.dock
+  const task=dock!=null?'Lkw an der Rampe annehmen':s.purchase?'Lieferschein prüfen':'Wareneingang prüfen'
+  return [...receivingStand(s,dock),task,'receive']
 }
 
 // The last blank on a line cannot also be cut up for spare parts.
@@ -356,16 +360,31 @@ function feederAllocation(s) {
   return Math.min(assemblyBlanks(s,s.product),Math.max(0,s.job.qty-Math.max(...activeStations(s).map(p=>p.made))))
 }
 
-function warehouseGoal(s) {
-  if(s.restock) return [...feederPoint(s),finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
+function stockPickupDays(s,drop,pace,from=drop) {
+  const m=mapOf(s),store=stockPoint(s)
+  return coverWalk(m,from,store,pace)+coverWalk(m,store,drop,pace)
+}
 
-  // A small pull buffer cannot free ten places. Refill it at half capacity instead.
-  const target=feederTarget(s)
-  const refill=target<=10?Math.floor(target/2):target-10
-  if(s.job&&s.feeder.qty<=refill&&s.feeder.qty<feederAllocation(s)&&availableBlanks(s,s.product)>s.feeder.qty) {
-    return [...stockPoint(s),'Rohmaterial abholen','fetch']
+function warehouseGoal(s,w=employee(s,5)) {
+  const feed=feederPoint(s)
+  if(s.restock) return [...feed,finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
+
+  const qty=s.feeder.qty
+  if(s.job&&qty<feederAllocation(s)&&availableBlanks(s,s.product)>qty) {
+    // Keep an accepted pickup. A shorter remaining walk must not make the worker turn back.
+    if(w?.agent?.activity==='fetch') return [...stockPoint(s),'Rohmaterial abholen','fetch']
+
+    // Keep room for a refill. On a long route leave enough stock for the whole walk and handover.
+    const target=feederTarget(s)
+    const minimum=target<=10?Math.floor(target/2):target-10
+    const {rate,phase,remaining}=mainBlankDemand(s)
+    const from=w?.agent?[w.agent.x,w.agent.y]:feed
+    const trip=w&&rate>0&&qty<target?stockPickupDays(s,feed,walkingPace(w),from):Infinity
+    const inTime=Number.isFinite(trip)?Math.ceil(phase+rate*(trip+1)):0
+    const refill=Math.min(target-1,Math.max(minimum,inTime))
+    if(qty<=refill&&qty<remaining) return [...stockPoint(s),'Rohmaterial abholen','fetch']
   }
-  return [...feederPoint(s),finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
+  return [...feed,finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }
 
 const dispatchStand=[9,9]

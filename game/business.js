@@ -430,16 +430,81 @@ function followUpDue(s,line) {
   return Number.isFinite(limit)&&remaining<=limit&&!hasFollowUp(s,line?.id||0)
 }
 
-// Extend coverage only with deliveries that can arrive before a stoppage.
-function replenishmentWindow(s,stock,loads,missing,preview=false) {
-  const lead=motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang')))
-  let cover=stock.cover
-  for(const load of loads) {
-    if(cover===null||load.left>cover) break
-    cover+=motionSeconds(load.incoming/stock.rate)
+// Follow the same aisle routes as the people who unload and collect the material.
+function materialPickupDays(s,id,part) {
+  const routes=[]
+  const booked=(line,track)=>s.orderQueue.some(o=>o.product===id&&
+    (o.routeLine===track||o.routeLine==null&&compatibleRoute(s,o,line)))
+  const keeper=employee(s,5)
+  if(keeper&&(s.job?.product===id||booked(null,0))) {
+    routes.push(stockPickupDays(s,feederPoint(s),walkingPace(keeper)))
   }
-  const margin=cover!==null&&(missing||preview)?cover-lead:null
-  return {lead,cover,missing,margin}
+  for(const line of s.lines) {
+    if((line.remaining&&line.product===id)||booked(line,line.id)) {
+      routes.push(lineRefillTrip(s,line,nextLineCrew(s,line,id)))
+    }
+  }
+  if(!part) for(const o of s.objects) {
+    if(shopMaterials[o.type]?.[0]!==id||o.stopped||o.buildUntil>s.time) continue
+    const worker=s.workers.find(w=>w.serial===o.operator)
+    const drop=worker?.department?.spot
+    if(!drop) continue
+    const receiver=-cell(o.x,o.y)
+    const carrier=s.workers.find(w=>w.agent?.partTo===receiver)||worker
+    routes.push(stockPickupDays(s,drop,walkingPace(carrier)))
+  }
+  return Math.max(0,...routes.filter(Number.isFinite))
+}
+
+function unloadingDays(s,dock) {
+  const clerk=employee(s,8)
+  const walk=coverWalk(mapOf(s),receivingStand(s,dock),stockDrop(s),clerk?walkingPace(clerk):1.75)
+  return Number.isFinite(walk)?walk:0
+}
+
+// The first supplier can put a starter pallet directly at the main line.
+function supplierLeadDays(s,id,vendor=s.vendor,part) {
+  const dock=activeDock(s,'Eingang')
+  const road=deliveryDays(vendor,dock)
+  if(s.lastReceipt<0&&id===s.product) return road
+  return road+unloadingDays(s,dock?.x)+materialPickupDays(s,id,part)
+}
+
+// A booked lorry frees the order slot when the receiving clerk can accept it.
+function purchaseSlotWait(s) {
+  const p=s.purchase
+  if(!p) return 0
+  const road=Math.max(0,p.arrives-s.time)
+  const clerk=employee(s,8),a=clerk?.agent
+  if(!a) return road
+  const m=mapOf(s),pace=walkingPace(clerk)
+  const bay=receivingStand(s,p.dock),from=[a.x,a.y]
+  const drop=s.receipt&&stockDrop(s)
+  const walk=drop?coverWalk(m,from,drop,pace)+coverWalk(m,drop,bay,pace):coverWalk(m,from,bay,pace)
+  return Number.isFinite(walk)?Math.max(road,walk):road
+}
+
+// Extend coverage only with deliveries that can supply their stations before a stoppage.
+function replenishmentWindow(s,stock,loads,missing,preview=false,part) {
+  const {id}=stock
+  const lead=motionSeconds(supplierLeadDays(s,id,s.vendor,part))
+  const slotWait=motionSeconds(purchaseSlotWait(s))
+  let cover=stock.cover
+  if(cover!==null&&loads.length) {
+    const local=materialPickupDays(s,id,part)
+    const ready=loads.map(load=>({
+      qty:load.incoming,
+      at:load.source==='Lieferant'?
+        slotWait+(s.lastReceipt<0&&id===s.product?0:motionSeconds(local+unloadingDays(s,s.purchase?.dock))):
+        load.left+motionSeconds(local)
+    })).sort((a,b)=>a.at-b.at)
+    for(const load of ready) {
+      if(load.at>cover) break
+      cover+=motionSeconds(load.qty/stock.rate)
+    }
+  }
+  const margin=cover!==null&&(missing||preview)?cover-lead-slotWait:null
+  return {lead,slotWait,cover,missing,margin}
 }
 
 function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=refillDemand(s)) {
@@ -483,7 +548,7 @@ function materialQuotes(s,id,quantity) {
     const cost=blankCost(s,id,qty,100,vendor)
     const days=deliveryDays(vendor,dock)
     const usable=vendor!==s.embargo&&cost<=s.money
-    return {name,vendor,cost,days,usable,late:motionSeconds(days)>cover}
+    return {name,vendor,cost,days,usable,late:motionSeconds(supplierLeadDays(s,id,vendor))>cover}
   })
   const onTime=rows.filter(q=>q.usable&&!q.late).sort((a,b)=>a.cost-b.cost)
   return {id,qty,cover,rows,onTime}
@@ -518,9 +583,8 @@ function deliveryRescue(s,plan) {
 // Only name a faster supplier if a real, affordable order can close the gap.
 function timelyVendor(s,stock) {
   if(s.purchase||!s.available[stock.id]||!storage(s).free||stock.cover===null) return
-  const dock=activeDock(s,'Eingang')
   const k=vendors.findIndex((_,i)=>i!==s.embargo&&i!==s.vendor&&
-    motionSeconds(deliveryDays(i,dock))<=stock.cover&&blankCost(s,stock.id,1,100,i)<=s.money)
+    motionSeconds(supplierLeadDays(s,stock.id,i))<=stock.cover&&blankCost(s,stock.id,1,100,i)<=s.money)
   if(k>=0) return k
 }
 
@@ -607,10 +671,10 @@ function purchaseSummary(s) {
 const coveredOrder='Material reicht für den laufenden Auftrag. Folgeauftrag noch offen.'
 
 // A marker belongs to the last safe buying point, never to the remaining stock alone.
-function markOrderPoint(stock,{lead,margin}) {
+function markOrderPoint(stock,{lead,slotWait,margin}) {
   if(margin==null) return
-  stock.lead=lead
-  if(margin<=motionSeconds(1)) stock.orderLead=lead
+  stock.lead=lead+slotWait
+  if(margin<=motionSeconds(1)) stock.orderLead=stock.lead
 }
 
 // The supplier menu can inspect another material while the strip follows the most urgent one.
@@ -664,8 +728,8 @@ function plannedSupply(stock,paid,demand,reorder) {
   const {queued,missing,first}=demand
   if(!queued) return reorder
   const cover=stock.needed<=stock.qty+paid?first:reorder.cover
-  const margin=missing&&cover!=null?cover-reorder.lead:null
-  return {lead:reorder.lead,missing,planned:queued,margin,cover}
+  const margin=missing&&cover!=null?cover-reorder.lead-reorder.slotWait:null
+  return {...reorder,missing,planned:queued,margin,cover}
 }
 
 function displaySupply(stock,places,loads,demand,reorder) {
@@ -733,9 +797,9 @@ function componentDeliveries(s,plans) {
     const places={yard,unloading,moving:0,machines:0,substitutes,inbound:incoming}
     const p=s.purchase
     const timing=incoming?dealTiming(s,p.arrives,Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))):{left:null}
-    const loads=incoming?[{...timing,incoming}]:[]
+    const loads=incoming?[{...timing,incoming,source:'Lieferant'}]:[]
     const waiting=!!incoming&&p.arrives<=s.time
-    const timingPlan=replenishmentWindow(s,stock,loads,demand.missing)
+    const timingPlan=replenishmentWindow(s,stock,loads,demand.missing,false,type)
     const plan=displaySupply(stock,places,loads,demand,timingPlan)
     if(blocked) plan.margin=null
     if(!incoming) markOrderPoint(stock,plan)

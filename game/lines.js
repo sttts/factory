@@ -601,8 +601,7 @@ function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
   const drop=l.points?.[0]
   const carrier=s.workers.find(w=>w.serial===(driver??operator))
   if(!drop||!carrier) return Infinity
-  const m=mapOf(s),store=stockPoint(s),speed=walkingPace(carrier)
-  return coverWalk(m,drop,store,speed)+coverWalk(m,store,drop,speed)
+  return stockPickupDays(s,drop,walkingPace(carrier))
 }
 
 // A measured rate already includes the handler's deliveries from storage.

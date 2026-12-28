@@ -206,7 +206,7 @@ function staffGoal(s,w,m) {
     return target(...stationPoint(s,serial),'Wartet auf Übergabe')
   }
   if(serial===8&&!m.covers?.has(w.serial)&&(s.purchase||s.receipt)) return taskGoal(receivingGoal(s))
-  if(serial===5&&s.restock&&!m.covers?.has(w.serial)) return taskGoal(warehouseGoal(s))
+  if(serial===5&&s.restock&&!m.covers?.has(w.serial)) return taskGoal(warehouseGoal(s,w))
   if(serial===6&&carryingDispatch(s)&&!m.covers?.has(w.serial)) return taskGoal(dispatchGoal(s))
   if(w.lineId&&w.station===2&&driverLoad(s,w)&&s.lines.some(l=>l.id===w.lineId&&l.points.every(Boolean))) return lineGoal(s,w)
 
@@ -244,7 +244,7 @@ function staffGoal(s,w,m) {
   const post=duty?.owner.post??serial
   if(post===8) return taskGoal(receivingGoal(s))
   if(w.lineId===0&&w.station===2) return target(...cartTarget(s,w),'Teile abholen')
-  if(post===5) return taskGoal(warehouseGoal(s))
+  if(post===5) return taskGoal(warehouseGoal(s,w))
   if(post===6) return taskGoal(dispatchGoal(s))
   if(w.lineId) {
     const job=lineGoal(s,w)

@@ -284,9 +284,8 @@ function reorderIssue(s,id) {
 
 // Proposals are computed from the current save and never mutate it. The screen and daily run share them.
 function purchaseVendor(s,product,cover,careful,rule=managementPolicy(s,0)) {
-  const dock=activeDock(s,'Eingang')
   const candidates=vendors.map((_,i)=>i).filter(i=>i!==s.embargo)
-  const timely=i=>motionSeconds(deliveryDays(i,dock))<cover&&offer(s,product,i)<=rule.price
+  const timely=i=>motionSeconds(supplierLeadDays(s,product,i))<cover&&offer(s,product,i)<=rule.price
   return careful&&cover!=null?candidates.find(timely)??candidates[0]:candidates[0]
 }
 function purchaseTerms(s,product,missing,space,cover,careful=s.management.team.buying===1) {
@@ -327,7 +326,7 @@ function buyingProposal(s,id,plant,rule,careful) {
     const product=stock.id
     if(dockMissing(s,product)) continue
     const earliest=vendors.findIndex((_,i)=>i!==s.embargo)
-    const lead=deliveryDays(earliest,activeDock(s,'Eingang'))
+    const lead=supplierLeadDays(s,product,earliest)
     const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
     if(!urgent&&(planned&&!stock.needed&&cover!==null||stock.qty>rule.stock+(careful?12:0))) continue
     const terms=purchaseTerms(s,product,limit,Math.min(s.available[product],storage(s).free),cover,careful)

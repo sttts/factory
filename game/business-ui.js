@@ -615,7 +615,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
   else if(follow) summary.push(tr('Für den Folgeauftrag'))
   if(incoming) summary.push(tr(item.source)+' +'+incoming)
-  if(left!==null||lead) summary.push(tr('Lieferzeit')+' '+(lead?dealClock(lead):clock))
+  if(left!==null||lead) summary.push(tr(lead?'An den Maschinen':'Lieferzeit')+' '+(lead?dealClock(lead):clock))
   else summary.push(tr(item.detail))
   if(gap&&gap.incoming.left>left) summary.push(tr(gap.incoming.source)+' · '+dealClock(gap.incoming.left))
 
@@ -1597,7 +1597,7 @@ function refreshSuppliers(s) {
     setLabel(btn.querySelector('span'),btn.disabled?tr('pleite'):tr(unitMark(offer(s,id,k))))
 
     // These quotes apply only to new orders. Keep delays on a paid shipment with its own carrier.
-    const late=!btn.disabled&&compare&&stock.cover<lead
+    const late=!btn.disabled&&compare&&plan.cover<motionSeconds(supplierLeadDays(s,id,k))
     btn.toggleAttribute('data-late',late)
     setLabel(btn.querySelector('b'),btn.disabled?'—':(late?'! ':'')+dealClock(lead))
   }
