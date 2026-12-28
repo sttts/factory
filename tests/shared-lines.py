@@ -163,7 +163,7 @@ def check_meter(page, click):
         for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
         s.presses[0].auto=false
         s.presses[0].health=0
-        for(let i=0;i<60*10;i++) tick(s,step/secondsPerDay)
+        for(let i=0;i<60*7;i++) tick(s,step/secondsPerDay)
         state=deserialize(serialize(s))
         updateUI(true)
         openPanel('production')
@@ -173,6 +173,28 @@ def check_meter(page, click):
     assert win.locator('.line-pace.bottleneck .diamond').count() == 1
     assert not win.locator('.meter-station:not(.line-pace) .local').count()
     assert anchored()
+
+    # The alarm and Hilde must leave the tabs accessible even after jumping to the constraint.
+    if page.viewport_size['width'] < 500:
+        size = page.viewport_size
+        page.set_viewport_size({'width': 568, 'height': 320})
+        click('#win-production .meter-result button')
+        assert anchored()
+        click('#win-production [data-action="floorTab:control"]')
+        assert win.locator('[data-fold=flow-settings]').count() == 1
+        page.set_viewport_size(size)
+
+    # A specific press lost time even though the cart sets the pace for the line.
+    js("panels.replaceChildren();openStation(state,state.presses[1])")
+    link = page.locator('#win-press1 [data-action^="deskCause:"]')
+    link.evaluate("a=>{const fold=a.closest('details');if(fold)fold.open=true}")
+    click('#win-press1 [data-action^="deskCause:"]')
+    report = page.locator('#win-constraints')
+    assert report.locator('.review-title b').inner_text() == 'Abkantbank'
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Abkantbank')
+    assert report.locator('.bottleneck.line-pace strong').inner_text() == 'Teilewagen'
+    click('#win-constraints .meter-result button')
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Teilewagen')
 
     # An older, longer breakdown belongs to the previous product. Hilde opens the current loss.
     js('''()=>{

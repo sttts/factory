@@ -161,6 +161,8 @@ function deskCommand(s,win,command,arg) {
     const index=board.review.rows.findIndex(row=>cause?row.key===id+'/'+cause+'/'+product:row.scene.id===id)
     if(index<0&&cause) setDeskPage(s,board,'issues',+scope,0)
     else if(index>=0) {
+      delete board.meterPick
+      delete board.meterHidden
       board.review.index=index
       board.review.linked=board.review.rows[index].key
     }
@@ -593,7 +595,7 @@ function deskPageBody(s,win) {
     const linked=win.review?.linked&&win.review.rows.find(r=>r.key===win.review.linked)
     const source=linked?'<div class="review-title"><b>'+tr(reviewSubject(s,linked.scene))+'</b><small>'+
       tr(reviewLine(linked))+'</small></div>':''
-    body=head+source+(current?lineSheet(s,win):issue?constraintPanel(s,win):drumSheet(s,win))
+    body=head+source+(current?lineSheet(s,win,linked):issue?constraintPanel(s,win):drumSheet(s,win))
   }
   if(tab==='control') {
     const l=deskLine(s,win)

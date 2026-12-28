@@ -83,7 +83,7 @@ function meterHilde(s,g,n) {
 }
 
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
-function lineSheet(s,win) {
+function lineSheet(s,win,linked) {
   const g=win.meterGraph=lineDiagram(s,deskLine(s,win),win.days)
   if(win.deskTab==='flow') return flowTimeSheet(g,win)
   lineEvidence(s,g,win.review.rows)
@@ -116,8 +116,11 @@ function lineSheet(s,win) {
       '<span class="meter-track"><span class="meter-bar'+(known?' measured':'')+'"><b style="width:'+width+'%"></b></span>'+
       '<span class="meter-amount">'+stats+'</span></span>'+waits+issue+'</button>'
   }
-  const selected=g.nodes.find(n=>n.key===win.meterPick)||g.pace
-  const note='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+' data-key="'+selected.key+'">'+meterHilde(s,g,selected)+'</aside>'
+
+  // A direct link inspects its own station. Never explain a different machine for an old observation.
+  const selected=g.nodes.find(n=>n.key===win.meterPick)||(linked?meterCause(s,g,linked.scene):g.pace)
+  const note='<aside class="meter-note"'+(win.meterHidden||!selected?' hidden':'')+' data-key="'+(selected?.key||'')+'">'+
+    (selected?meterHilde(s,g,selected):'')+'</aside>'
   return meterTree(g,result+key,tile,note)
 }
 
@@ -255,7 +258,9 @@ function placeMeterNote(win) {
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
     const top=deskTop()+5
-    note.style.maxHeight=Math.max(76,base.height-top-(innerHeight<=420?142:183))+'px'
+
+    // A compact alarm can leave only 153 px for the note, window title and a tappable row.
+    note.style.maxHeight=Math.max(46,base.height-top-(innerHeight<=420?120:183))+'px'
     const offset=top+note.offsetHeight+16
     win.style.setProperty('--meter-top',offset+'px')
     note.style.left=Math.max(5,Math.min(innerWidth-note.offsetWidth-5,box.left))+'px'
