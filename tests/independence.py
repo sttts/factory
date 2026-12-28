@@ -280,18 +280,28 @@ def play(browser, width, out):
     assert '68 / ' in guide.inner_text() and 'Transport' in guide.inner_text(), guide.inner_text()
 
     # Keep the whole driver in the portrait when the cart reverses.
-    assert js("""()=>{
-        const s=state
-        const canvas=document.createElement('canvas')
+    portraits = js("""()=>{
+        const s=state, bounds=[]
         for(const away of [false,true]) for(const heading of [-1,1]) {
             const scene={...s,cart:{...s.cart,heading,away,next:null,handoff:0,load:0,stopped:false}}
+            const canvas=document.createElement('canvas')
             stationPortrait(canvas,scene,scene.cart)
-            const c=canvas.getContext('2d')
-            for(const y of [0,canvas.height-1])
-                if(c.getImageData(0,y,canvas.width,1).data.some(v=>v)) return false
+
+            // Read each frame once, including the driver and both margins.
+            const {width,height}=canvas
+            const data=canvas.getContext('2d').getImageData(0,0,width,height).data
+            const pixels=new Uint32Array(data.buffer)
+            const top=Math.floor(pixels.findIndex(Boolean)/width)
+            const bottom=Math.floor(pixels.findLastIndex(Boolean)/width)
+            bounds.push({away,heading,top,bottom,height})
         }
-        return true
+        return bounds
     }""")
+    for frame in portraits:
+        # The cap sits lower in the return view. A trolley alone must fail in either direction.
+        assert 4 <= frame['top'] <= (55 if frame['away'] else 25), portraits
+        assert 125 <= frame['bottom'] < frame['height'] - 4, portraits
+
     if width == 360:
         page.set_viewport_size({'width': 320, 'height': 655})
         for lang in ['de', 'en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
