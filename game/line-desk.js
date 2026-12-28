@@ -236,15 +236,17 @@ function placeMeterNote(win) {
     win.classList.remove('meter-above')
     return
   }
+
+  // Keep the title at the same height throughout a horizontal drag, even across the centre.
   const box=win.getBoundingClientRect(),gap=20
+  const beside=innerWidth-box.width>=2*(240+gap+5)
   const space=innerWidth-box.right
   const width=Math.min(315,Math.max(space,box.left)-gap-5)
   const right=space>=width+gap+5
-  const beside=width>=240
   note.classList.toggle('beside',beside)
   note.classList.toggle('on-left',beside&&!right)
   note.classList.toggle('above',!beside)
-  note.style.width=(beside?width:Math.min(innerWidth-10,Math.max(306,box.width)))+'px'
+  note.style.width=(beside?width:Math.min(innerWidth-10,Math.max(innerHeight<=420?432:306,box.width)))+'px'
   win.classList.toggle('meter-above',!beside)
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
