@@ -469,7 +469,12 @@ def check_motors(page, touch=False):
     click('#win-vehicle [data-action=close]')
     click('#win-garage [data-action="panel:vehicleShop"]')
     click('#win-vehicleShop [data-action="fleetClass:0"]')
-    expect(page.locator('#win-garage .title')).to_be_visible()
+    # Switching the foreground window must preserve both title bars and the selected model.
+    for name in ('garage', 'vehicleShop'):
+        click(f'#win-{name} .title span')
+        page.wait_for_function("id=>panels.lastElementChild.id==='win-'+id", arg=name)
+        for peer in ('garage', 'vehicleShop'):
+            expect(page.locator(f'#win-{peer} .title')).to_be_visible()
     before = page.evaluate('state.money')
     click('#win-vehicleShop [data-action^="fleetBuy:"]')
     assert page.evaluate('state.money') == before - 75

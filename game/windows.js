@@ -1457,6 +1457,11 @@ function arrangeDesk() {
     refitWindow(win)
   }
 
+  // Raising either title must keep its partner visible and retain the desktop column order.
+  const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet'))
+  const detail=source&&(source===current?wins[1]:current)
+  const paired=detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
+
   // An inspection needs the floor for its arrows. Only pinned comparisons may share it.
   let count
   if(current.classList.contains('reading-large')) {
@@ -1464,16 +1469,16 @@ function arrangeDesk() {
       current.style.left=deskX(left,width-current.offsetWidth,current.offsetLeft)+'px'
     }
     count=1
-  } else if(!toolView&&wins[1]&&
-    (current.matches('.vehicle,.vehicleShop')&&wins[1].matches('.garage')||current.matches('.routeEdit')&&wins[1].matches('.fleet'))) {
+  } else if(!toolView&&paired) {
     // A detail window shares the desk with its source. On a phone leave at least its title exposed.
-    const source=wins[1],side=source.offsetWidth+current.offsetWidth+left+18<=width
+    const side=source.offsetWidth+detail.offsetWidth+left+18<=width
+    const rear=side?source:wins[1],front=side?detail:current
     const base=deskTop()||8
-    for(const win of [source,current]) {
+    for(const win of [rear,front]) {
       if(win.style.top) continue
       win.classList.add('cascade')
-      const x=side?(win===current?source.offsetLeft+source.offsetWidth+8:left):(width-win.offsetWidth)/2
-      const y=win===current&&!side?source.offsetTop+source.querySelector('.title').offsetHeight+5:base
+      const x=side?(win===detail?source.offsetLeft+source.offsetWidth+8:left):(width-win.offsetWidth)/2
+      const y=win===current&&!side?rear.offsetTop+rear.querySelector('.title').offsetHeight+5:base
       win.style.setProperty('--desk-x',Math.max(0,Math.min(width-win.offsetWidth,x))+'px')
       win.style.setProperty('--desk-y',Math.min(y,area.clientHeight-158)+'px')
     }

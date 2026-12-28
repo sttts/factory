@@ -64,7 +64,7 @@
     top:var(--sheet-top); bottom:auto;
     max-height:calc(100% - var(--sheet-top) - 5px);
   }
-  #notifications + #windows .window.cascade:last-child:is(.vehicle,.vehicleShop,.routeEdit) {
+  #notifications + #windows .window.cascade:last-child:is(.garage,.vehicle,.vehicleShop,.fleet,.routeEdit) {
     --sheet-top:var(--desk-y);
   }
   #windows .window > .title > span {

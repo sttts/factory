@@ -218,6 +218,8 @@ def check(engine):
         atlas.locator('[data-action=close]').first.tap()
         page.locator('#desk-production').tap()
         page.locator('[data-destination=fleet]').tap()
+        # The map opens from the ordinary route list and must still fit beside the register.
+        page.locator('#win-fleet [data-action=freightMap]').tap()
         desk('fleet')
 
         # Keep the width and bottom edge while dragging. Remember the new height when reopened.
