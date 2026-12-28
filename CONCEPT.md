@@ -698,6 +698,32 @@ First comes an uneven stroke, then a vibrating housing, then a growing oil stain
 
 A red exclamation mark warns when a machine’s condition falls below 20%. A healthy press with an empty cyan utilization bar gives the player a reason to follow the material.
 
+### Component material flow
+
+The warehouse owns a single stock balance per material grade. Carts reserve a subset of this balance for a machine. In transit stock cannot feed a cycle. The first completed cut consumes one delivered unit and subsequent cuts use its remainder. Moving a machine keeps its open unit and retargets its cart. Selling it releases unopened stock and includes the unused cuts at list value in the sale. Existing saves retain their orders, stock, progress and paid consignments. The new input history starts with the first observation.
+
+New companies receive an initial fill with their prepaid load for the installed first stage. This adds one steel sheet for toolboxes, four roundwood units for timber or four cotton units for cloth. The can workshop has no component shop. Further supplies must come through ordinary purchasing or transfers.
+
+The purchasing forecast groups orders by material. Outside components travel with the delivery and are charged on use. With outside components off, the forecast follows the local chain back through loose parts, allocated inputs and unused cuts. Finished substitute kits still cover the same slot as their equivalent blank. For chairs, shirts and books, use paid timber, fabric or paper before requesting raw inputs for the remaining sets when the full local chain is staffed. A complete commercial unit at list price plus the processing charges below costs exactly the former nominal rate for that number of parts. Real supplier prices, rounding of the purchase invoice and unused inventory affect cash flow. These yields are game design assumptions.
+
+| Machine key | Shared material | List price (M) | Outputs per unit | Processing per output (M) |
+| --- | --- | ---: | ---: | ---: |
+| stamp | Sheet steel | 1.60 | 40 | 0.04 |
+| mould | Plastic | 3.00 | 15 | 0.22 |
+| turn | Crude steel | 4.00 | 10 | 0.28 |
+| circuit | Copper foil | 10.00 | 20 | 0.75 |
+| recover | Used appliances | 29.00 | 20 | 1.85 |
+| saw | Roundwood | 1.50 | 10 | 0.21 |
+| loom | Cotton | 1.70 | 10 | 0.21 |
+| steel | Crude steel | 4.00 | 10 | 0.32 |
+| rubber | Rubber | 4.50 | 10 | 0.70 |
+| wing | Aircraft aluminium | 88.00 | 40 | 2.60 |
+| cell | Lithium salts | 31.00 | 20 | 2.05 |
+| glass | Silica sand | 3.00 | 10 | 0.28 |
+| print | Printing filament | 67.00 | 50 | 2.76 |
+| solar | Silicon | 32.00 | 20 | 1.60 |
+| pulp | Pulp | 2.80 | 10 | 0.34 |
+
 ### Why has the press stopped?
 
 During ordinary play, show miniature bars for condition, utilization, heat and smog. A packing table needs only the last three. A red head marks an unfilled job at that station. A break, sickness, training, a blocked route or a shared worker busy elsewhere can stop work without creating a vacancy.

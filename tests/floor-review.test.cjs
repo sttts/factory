@@ -267,11 +267,11 @@ test('only delivered inputs count, serial ports agree and old saves start new hi
     s.network.parts.stamp=9
     s.partLoads=[{type:'stamp',qty:5,carrying:3,to:-cell(join.x,join.y)}]
     logFloorWork(s,0)
-    const [cost,housings]=stationBins(s,stamp)
+    const [steel,housings]=stationBins(s,stamp)
     const [incoming]=stationBins(s,join)
     const serial=stationBins(s,s.presses[0])[1]
     const b=s.floorLog.buffers
-    const values=[cost===null,b[housings.id].samples[0],b[incoming.id].samples[0],
+    const values=[steel.name===products[1].material&&b[steel.id].samples[0]===0,b[housings.id].samples[0],b[incoming.id].samples[0],
       serial.id===stationBins(s,s.presses[1])[0].id,b[serial.id].samples.length]
     s.partLoads=[]
     s.floorLog.buffers=Object.fromEntries(stageKeys.map(k=>[k,b[k]]))

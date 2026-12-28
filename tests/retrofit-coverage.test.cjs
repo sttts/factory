@@ -172,6 +172,10 @@ test('each component shop makes a real part at each stage and counts its capacit
       w.agent={activity:'work',x:8,targetX:8,y:8,targetY:8}
       const input=department[5]
       if(input) s.partLoads=[{to:-cell(o.x,o.y),type:input,qty:s.network.parts[input]=6}]
+      else {
+        const [product]=shopMaterials[type]
+        s.partLoads=[{to:-cell(o.x,o.y),type:'blank',product,qty:s.stock[product]=1}]
+      }
       const base=departmentRate(s,o,w)
       for(const part of stagesOf(s,o)) {
         const label=type+' '+part.id

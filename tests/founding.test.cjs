@@ -8,7 +8,7 @@ test('starter shops can make the first shipment, earn the bonus and fund a relat
       const {qty,buyer,next}=startingIndustries[id]
       const s=deserialize(serialize(startShift(null,id)))
       if(s.foundingProduct!==id||s.product!==id||s.skills[0]!==id||s.money!==300||s.ledger.length) throw Error('Start '+id)
-      if(s.purchase.product!==id||s.feeder.product!==id||s.purchase.qty!==qty||
+      if(s.purchase.product!==id||s.feeder.product!==id||s.purchase.qty!==qty+({0:0,1:1,9:4,16:4})[id]||
         s.job.product!==id||s.job.qty!==qty||s.job.name!==customers[buyer]) throw Error('Auftrag '+id)
       if(s.workers.length!==9+toolChains[id].length||s.objects.some(o=>buildingIssue(s,o,o))) throw Error('Halle '+id)
       if(id&&s.news[0].ticker.includes('Keksfabrik')) throw Error('Zeitung '+id)

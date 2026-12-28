@@ -33,6 +33,10 @@ function startShift(identity,product=0,districtSeed) {
     s.assetValue+=machine.cost
     s.workers.push({...candidate(s),job:'Fertigung',wage:2})
   }
+
+  // The starter pallet includes the first fill for the installed shops. Extra refills use normal purchasing.
+  for(const o of s.objects) s.purchase.qty+=starterShopLoad(s,o,product)
+  s.purchase.cost=Math.ceil(products[product].cost*s.purchase.qty)
   refreshMarket(s)
   ensureLot(s,s.job,'opening')
   bundleComponents(s,s.purchase)

@@ -106,6 +106,8 @@ test('real production, material purchases and the new month payroll use the corr
     const w=s.workers[0]
     o.operator=w.serial
     w.agent={activity:'work',x:8,targetX:8,y:8,targetY:8}
+    s.stock[1]=1
+    s.partLoads.push({type:'blank',product:1,to:-cell(o.x,o.y),qty:1})
     o.progress=.99
     runDepartments(s,.1)
     const old=cashStatement(s,1)
@@ -119,5 +121,5 @@ test('real production, material purchases and the new month payroll use the corr
       old.other.some(g=>g.kind==='investment'),next.costs.some(g=>g.kind==='payroll'),
       next.costs.some(g=>g.kind==='energy'),old.net+next.net===cashStatement(s).net]
   `)
-  assert.deepEqual([...results],[true,12,true,1,-8,true,true,true,true])
+  assert.deepEqual([...results],[true,12,true,1,-4,true,true,true,true])
 })

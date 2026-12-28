@@ -280,7 +280,8 @@ function incomeStep(s,{mainOnly=false,shipment=false,preferWork=false}={}) {
       detail:row('Zahlungseingang · '+dateAt(due),'+'+unitMark(amount))}
   }
   if(work) return work
-  if(pendingPurchase(s,s.product)) return {action:button('Material bestellen','supplyFor:'+s.product),
+  const id=pendingMaterial(s)
+  if(id!=null) return {action:button('Material bestellen','supplyFor:'+id),
     tip:'Für den Folgeauftrag fehlt Material.',detail:''}
   return {action:button('Auftrag auswählen','followGoal:compare'),
     tip:'Wähle einen Auftrag, der nach allen Kosten Gewinn bringt.',detail:''}

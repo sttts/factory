@@ -61,7 +61,10 @@ function stationAction(s,d) {
   if(cause==='warehouse'||cause==='receive') return staffingAction(s,cause==='warehouse'?'Lager':'Anlieferung')
   if(cause==='money'||d.reason==='Zu wenig Geld') return link('Hausbank','bank')
   if(d.reason==='Zu wenig Lagerplatz') return link('Lager','storage')
-  if(cause==='supply') return button('Zum Einkauf · '+products[product].material,'supplyFor:'+product)
+  if(cause==='supply') {
+    const id=shopMaterials[o.type]?.[0]??product
+    return button('Zum Einkauf · '+products[id].material,'supplyFor:'+id)
+  }
   if(cause==='parts') return button('Vorfertigung',stationParts(s,d,part?.[5]||missingParts(s,product,line?.id||0)[0]))
   if(cause==='access') return button('Bedienplatz zeigen','stationSpot')
   if(cause==='exhaust') return inspectionButton('Leitung prüfen','trace')
@@ -115,7 +118,7 @@ function stationHistory(s,d,win,input,output) {
   return '<section class="station-history">'+chart+'</section>'
 }
 
-// Follow the same direct neighbours as Production control. A shop with no previous stage buys its materials per stroke.
+// Follow the same direct neighbours as Production control.
 function stationFlow(s,d,win) {
   if(d.idle||!d.main&&!d.line&&!d.part) return ''
   const {o,part,product}=d
@@ -127,19 +130,23 @@ function stationFlow(s,d,win) {
   const node=[...nodes.values()].find(n=>n.machine===target)
   if(!node) return ''
 
-  // A stamping shop spends money at each stroke. It has no physical input bin to plot.
+  // The intake and the per-stroke processing charge are separate.
   const [feed,exit]=stationBins(s,o,d.line)
   for(const port of [feed,exit]) if(typeof port?.limit==='string') port.limit=bufferLimit(s,port.limit)
-  const cost=part?'<span class="station-stock"><b>'+unitMark(part[4])+' / Stück</b></span>':''
-  const incoming=feed?stationStock(feed.name,feed.qty,feed.limit):cost
+  const raw=shopMaterials[o.type]
+  const cost=part?'<span class="station-stock"><b>'+unitMark(shopFee(o.type))+' / Stück</b></span>':''
+  const incoming=stationStock(feed.name,feed.qty,feed.limit)
   const outgoing=stationStock(exit.name,exit.qty,exit.limit)
   const handlers=lineDrivers(s,d.line?.id||0)
-  const center=d.cart?stationStock('Ladung',driverLoad(s,employee(s,2))||s.cart.load,6):input?cost:''
+  const center=d.cart?stationStock('Ladung',driverLoad(s,employee(s,2))||s.cart.load,6):cost
   const dest=d.line?.id||0
   const from=node.from.filter(n=>!n.id.startsWith('stock:')||needsBlank(s,product,dest))
   const to=node.to
   const partCard=(key,name)=>({id:'part:'+key,name,part:key,action:stationParts(s,d,key)})
-  if(part&&!input) from.push({id:'cost',name:'Materialkosten',action:'panel:bank'})
+  if(raw) {
+    const [id,units]=raw
+    from.push({id:'stock:'+id,name:'Lager',note:o.cuts?tr('Rest')+' '+o.cuts+' / '+units:'1 → '+units,action:'supplyFor:'+id})
+  }
   if(input&&!from.length) {
     const stocked=inputLoad(s,-cell(o.x,o.y),input)||freeParts(s,input)
     from.push(partCard(input,stocked?'Lager':'Fehlt'))

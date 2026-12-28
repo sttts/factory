@@ -45,7 +45,14 @@ function feedLine(checkpoint) {
     for(let i=0;i<600&&s.remodel;i++) advance(s)
     const order=startTarget(s,id)
     const [post]=activeStations(s)
-    for(let i=0;i<1400&&post.made<2;i++) advance(s)
+    for(let i=0;i<1400&&post.made<2;i++) {
+      // Manually supply the first shop without buying the finished substitute for this slot.
+      if(!s.autoBuy&&!s.purchase) for(const {stock,missing} of purchaseNeeds(s)) {
+        if(stock.id===id) throw Error('Ordered the finished substitute for '+id)
+        if(orderMaterials(s,missing,stock.id)) break
+      }
+      advance(s)
+    }
     const cost=partLists[id].reduce((sum,type)=>sum+materialRate(type),rawSlots[id]?0:s.stockPrices[id])
     const used=Math.max(...activeStations(s).map(o=>o.made))
     if(post.made!==2||!Number.isFinite(cost)||Math.abs(order.charges.materials-used*cost)>.0001) {

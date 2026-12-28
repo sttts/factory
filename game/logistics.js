@@ -281,6 +281,12 @@ function starterPallet(s,p) {
   return s.lastReceipt<0?Math.min(feederTarget(s),24,p.qty):0
 }
 
+function starterShopLoad(s,o,product) {
+  const feed=shopMaterials[o.type]
+  if(feed?.[0]!==product||o.buildUntil>s.time||inputLoad(s,-cell(o.x,o.y),'blank')) return 0
+  return Math.min(cartCapacity,Math.ceil(partsTarget(s,o.type)/feed[1]))
+}
+
 function receiveBlanks(s,p) {
   const receiver=employee(s,8)
   if(s.receipt||s.incident||s.strike||!atWork(receiver,'receive')) return false
@@ -292,9 +298,22 @@ function receiveBlanks(s,p) {
   if(p.qty) valueDelivery(s,p)
   s.stock[p.product]+=p.qty
 
-  const starter=starterPallet(s,p)
+  const starter=p.product===s.product?starterPallet(s,p):0
   if(starter) s.feeder={product:p.product,qty:starter}
   s.receipt={product:p.product,qty:p.qty-starter}
+
+  // The same founding delivery can stage a first load at each installed cutting station.
+  if(starter&&s.job?.product===p.product) {
+    let extra=p.qty-s.job.qty
+    for(const o of s.objects) {
+      if(extra<=0) break
+      const to=-cell(o.x,o.y),qty=Math.min(extra,s.receipt.qty,starterShopLoad(s,o,p.product))
+      if(!qty) continue
+      s.partLoads.push({type:'blank',product:p.product,to,qty})
+      s.receipt.qty-=qty
+      extra-=qty
+    }
+  }
   if(p.parts) {
     const rest=[]
     for(const {type,qty} of p.parts) {
@@ -318,11 +337,23 @@ function receivingGoal(s) {
   return [...stationPoint(s,8),s.purchase?'Lieferschein prüfen':'Wareneingang prüfen','receive']
 }
 
+// The last blank on a line cannot also be cut up for spare parts.
+function assemblyBlanks(s,id,local) {
+  let n=s.job?.product===id?s.job.qty-Math.max(...activeStations(s).map(p=>p.made)):0
+  for(const l of s.lines) if(l.remaining&&l.product===id) n+=lineRawNeed(l)
+  if(!s.network.buyParts&&n>0&&s.stock[id]<=n+cartCapacity) {
+    local??=shopDemand(s).get(id)
+    if(local) n=Math.min(n,Math.max(1,s.stock[id]-local.needed))
+  }
+  return Math.max(0,n)
+}
+
 // A shared shelf must leave surplus blanks available to the other line after the final stroke.
 function feederAllocation(s) {
-  if(!s.lines.some(l=>l.product===s.product&&l.remaining)) return Infinity
+  if(!s.lines.some(l=>l.product===s.product&&l.remaining)&&
+    !s.objects.some(o=>shopMaterials[o.type]?.[0]===s.product)) return Infinity
   if(!s.job) return 0
-  return Math.max(0,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)))
+  return Math.min(assemblyBlanks(s,s.product),Math.max(0,s.job.qty-Math.max(...activeStations(s).map(p=>p.made))))
 }
 
 function warehouseGoal(s) {
@@ -433,7 +464,7 @@ function handovers(s) {
     s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
     s.restock=false
   }
-  if(s.feeder.qty&&s.lines.length) s.feeder.qty=Math.min(s.feeder.qty,feederAllocation(s))
+  if(s.feeder.qty&&(s.lines.length||s.departments)) s.feeder.qty=Math.min(s.feeder.qty,feederAllocation(s))
 
   // Empty cartons travel from the shelf with the second packer.
   const packer=employee(s,4)

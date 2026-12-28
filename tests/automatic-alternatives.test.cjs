@@ -169,7 +169,14 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
       if(!until()) throw Error('No recovery by month '+s.month)
     }
 
-    // The third shipment is still unpaid. The new sale uses today's price and real steel delivery.
+    // Put the decision after the third pickup, before the next payment. Local cutting changes
+    // the pickup date and could otherwise leave a perfectly affordable contract already signed.
+    advance(()=>s.deliveries===2&&!!s.job)
+    s.autoOrder=false
+    advance(()=>s.deliveries===3)
+    s.money=80
+    s.contracts[1].qty=84
+    s.autoOrder=true
     advance(()=>s.job?.spot)
     const {lotId,qty,price}=s.job
     const rows=[s.month,s.accounts[0]?.month,s.contracts[1].qty,qty,price===s.prices[1],s.purchase?.qty]
@@ -180,5 +187,5 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
     ;[...rows,receipts().length,paid.source,paid.qty,paid.margin>0,paid.proceeds===100*Math.round(qty*price),
       s.job.source,s.job.lotId!==lotId,s.debt,s.money>0]
   `)
-  assert.deepEqual([...result],[14,15,84,24,true,24,1,'hilde',24,true,true,'hilde',true,0,true])
+  assert.deepEqual([...result],[13,14,84,24,true,24,1,'hilde',24,true,true,'hilde',true,0,true])
 })

@@ -34,7 +34,7 @@ Dort unter „Personal“ nachbesetzen|Fill the vacancy in that station’s Staf
 Benötigter Beruf|Required trade|Métier requis|Mansione richiesta|Oficio requerido|必要な職種|所需工种
 Dosenböden|Can bases|Fonds de boîte|Fondi per barattoli|Fondos de lata|缶底|罐底
 Dosendeckel|Can lids|Couvercles de boîte|Coperchi per barattoli|Tapas de lata|缶のふた|罐盖
-Geld für Material fehlt|Not enough cash for materials|Fonds insuffisants pour les matières|Fondi insufficienti per i materiali|Falta dinero para materiales|材料費が足りません|材料费不足
+Geld für Verarbeitung fehlt|Not enough cash for processing|Fonds insuffisants pour la transformation|Fondi insufficienti per la lavorazione|Falta dinero para el procesamiento|加工費が足りません|加工费不足
 Der alte Auftrag wird mit geliehenem Werkzeug fertiggestellt.|Borrowed tools will finish this existing order.|Des outils prêtés permettront de terminer cette commande.|Completiamo questa commessa con attrezzi in prestito.|Terminaremos este pedido con herramientas prestadas.|この受注は借りた工具で仕上げます。|这份旧订单将用借来的工具完成。
 Umrüsten|Changeover|Changement d’outillage|Riattrezzaggio|Cambio de utillaje|段取り替え|换型
 Dosenlinie|Can line|Ligne de boîtes|Linea per lattine|Línea de latas|製缶ライン|制罐线

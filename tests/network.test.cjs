@@ -99,6 +99,10 @@ test('intermediate work requires staff and supplies a downstream machine before 
     for(let i=0;i<60*12;i++) tick(s)
     const idle=s.objects.every(o=>o.status==='Personal fehlt')
     for(let i=0;i<2;i++){s.applicants[0].job='Fertigung';hire(s,0)}
+
+    // Begin with one sheet on the stamping pallet. The only driver still has to deliver the housing.
+    s.stock[1]=1
+    s.partLoads.push({type:'blank',product:1,qty:1,to:-cell(stamp.x,stamp.y)})
     s.network.buyParts=false
     const missing=processReady(s,{},true,1)
     for(let i=0;i<60*60&&!s.network.parts.join;i++)tick(s)

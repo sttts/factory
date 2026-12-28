@@ -22,6 +22,11 @@ function unassigned(s,type,product,stock) {
   }
   return stock
 }
+function reservedShopStock(s,id) {
+  let held=0
+  for(const b of s.partLoads||[]) if(b.to<0&&b.type==='blank'&&b.product===id) held+=b.qty
+  return held
+}
 function freeParts(s,type) {
   return unassigned(s,type,undefined,s.network.parts[type]||0)
 }
@@ -147,11 +152,15 @@ function partDestinations(s,m) {
   if(s.departments) for(const w of m.roster) if(w.department) {
     const {receiver:to,spot:drop,type}=w.department
     const input=departments[type][5]
-    if(!input) continue
+    const raw=shopMaterials[type]
     const lines=routes.filter(r=>r.to>=0&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
     if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
-    const wanted=partsTarget(s,type)-(s.network.parts[type]||0)
-    routes.push({to,drop,wanted,types:[input],lines,helper:w.serial})
+    let wanted=partsTarget(s,type)-(s.network.parts[type]||0)
+    if(raw) {
+      const o=s.objects.find(o=>o.operator===w.serial&&o.type===type)
+      wanted=Math.min(cartCapacity+refillAt-(o?.cuts?1:0),Math.ceil((wanted-(o?.cuts||0))/raw[1]))
+    }
+    routes.push({to,drop,wanted,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
   }
   return routes
 }
@@ -159,14 +168,28 @@ function partDestinations(s,m) {
 // Count each reserved bin once, including the stock already travelling in a cart.
 function partBatch(s,route,slot) {
   const {to,wanted}=route
-  const product=to<0?undefined:route.lines[0].product
+  const product=to<0?route.material:route.lines[0].product
   const bin=inputLoad(s,to,slot)
-  const need=slot==='blank'?wanted-substitutesOnHand(s,product,to):wanted
+  const need=slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted
   if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refillAt)) return
   const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
   const kits=freeKits(s,kit)
   const type=kits?null:slot
-  const available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  let available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  if(available>0&&slot==='blank'&&to>0&&!s.network.buyParts) {
+    // A cart for an assembly line must leave the sheets promised to its own upstream shops.
+    const local=shopDemand(s).get(product)
+    if(local) {
+      const allocated=s.stock[product]-available-reservedShopStock(s,product)
+      available=Math.min(available,Math.max(0,assemblyBlanks(s,product,local)-allocated))
+    }
+  }
+  if(available>0&&slot==='blank'&&to<0) {
+    // Stock production may only draw on surplus once the signed orders have their parts.
+    const committed=assemblyBlanks(s,product)
+    const held=reservedShopStock(s,product)
+    if(committed) available=Math.min(available,Math.max(0,s.stock[product]-committed-held))
+  }
   if(available<=0||bin&&bin.type!==type) return
   const id=kits?kit:slot==='blank'?product:undefined
   const load=bin||{to,type,product:id,qty:0}
@@ -537,10 +560,11 @@ function validateLoads(s,fail,legacy=false) {
         moving.add(b.worker)
       }
     } else if(b.carrying!==undefined) fail()
-    const product=!b.to?s.product:s.lines.find(l=>l.id===b.to)?.product
+    let product=!b.to?s.product:s.lines.find(l=>l.id===b.to)?.product
     if(b.to<0) {
       const o=s.objects.find(o=>-cell(o.x,o.y)===b.to&&departments[o.type])
-      if(!o||departments[o.type][5]!==b.type) fail()
+      if(!o||b.slot!==undefined||(departments[o.type][5]||'blank')!==b.type) fail()
+      product=shopMaterials[o.type]?.[0]
     } else if(product==null||!(slot==='blank'&&b.to>0)&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
     if(b.type==='blank') {
       if(b.product!==product||!b.to||unassigned(s,'blank',product,s.stock[product])<0) fail()
@@ -548,6 +572,11 @@ function validateLoads(s,fail,legacy=false) {
       const expected=legacy?previousComponent(product,slot):componentFor(product,slot)
       if(!Number.isInteger(b.product)||expected!==b.product||freeKits(s,b.product)<0) fail()
     } else if(!Object.hasOwn(departments,b.type)||b.product!==undefined||b.slot!==undefined||freeParts(s,b.type)<0) fail()
+  }
+  for(const o of s.objects) if(o.cuts!==undefined) {
+    const raw=shopMaterials[o.type]
+    if(!raw||!Number.isSafeInteger(o.cuts)||o.cuts<0||o.cuts>=raw[1]) fail()
+    if(o.cuts&&inputLoad(s,-cell(o.x,o.y),'blank')?.qty>=cartCapacity+refillAt) fail()
   }
   const totals={}
   for(const o of s.objects) if(o.output!==undefined) {

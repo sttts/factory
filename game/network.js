@@ -124,6 +124,7 @@ function networkValue(s) {
   const n=s.network
   if(!n) return 0
   let value=railValue(s)+minorityValue(s)
+  for(const o of s.objects) if(o.cuts) value+=cutValue(o)
   for(const [type,qty] of Object.entries(n.parts)) value+=materialRate(type)*qty
   for(const p of allPlants(s)) value+=p.owned?plantInventory(p):p.rival?.loan?.amount||0
   for(const t of n.trips) if(!t.returning) value+=t.qty*products[t.material].cost

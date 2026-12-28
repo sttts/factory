@@ -318,13 +318,13 @@ function orderForecastNote(s,{entry,track,supply,buy,incoming}) {
   const {order,stage}=entry
   const parts=[]
   if(supply) {
-    const qty=supply.missing?buy:incoming
-    const material=(qty?qty+' × ':'')+tr(products[order.product].material)
+    const id=supply.id??order.product,qty=supply.qty??(supply.missing?buy:incoming)
+    const material=(qty?qty+' × ':'')+tr(products[id].material)
     const status=tr(supply.missing?'{0} fehlt.':'{0} unterwegs.').replace('{0}',material)
     const arrival=supply.missing?tr('Bitte nachbestellen.'):
       tr(supply.source==='Lieferant'?'Lkw erwartet am {0}':'Ankunft erwartet am {0}').replace('{0}',lotDate(Math.floor(supply.arrival+1e-8)))
     parts.push('<div class="forecast-supply'+(supply.missing?' loss':'')+'"><span><b>'+status+'</b> '+arrival+'</span>'+
-      button(tr('Lieferanten')+' ↗','supplyFor:'+order.product)+'</div>')
+      button(tr('Lieferanten')+' ↗','supplyFor:'+id)+'</div>')
   }
 
   // Report the observed count over complete game days, even if the forecast uses a shorter sample.

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 const run=code=>model(code,['blueprint','machine-flow'])
 
-test('an isolated full stamping machine has neither an invented raw supply nor a can customer',()=>{
+test('an isolated full stamping machine names the steel input without inventing a can customer',()=>{
   const values=run(`
     const s=startShift()
     addBuilding(s,footprint('stamp',8,8,0))
@@ -15,7 +15,7 @@ test('an isolated full stamping machine has neither an invented raw supply nor a
     const n=nodes[0]
     ;[nodes.length,links.length,n.level,n.source[0],n.exit,n.detail,before===JSON.stringify(s)]
   `)
-  assert.deepEqual([...values],[1,0,'selected','Ohne Vorstufe','Kein Abnehmer im Werk','Gehäuse · 36 / 36',true])
+  assert.deepEqual([...values],[1,0,'selected','Stahlblech','Kein Abnehmer im Werk','Gehäuse · 36 / 36',true])
 })
 
 test('toolboxes go from welding to folding and riveting in order, missing stages break the chain',()=>{

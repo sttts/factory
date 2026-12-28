@@ -421,6 +421,12 @@ Find Hilde’s shortlist under **Research → Upgrade machines**. Compare the [f
 
 Shared equipment takes floor space. From the base press, **Toolmaking** leads to the spare parts store. Select **Suggest a spot** or choose a tile yourself. Move the outline or undo it before ordering the work. Once built, the store cuts new maintenance jobs from 12 to 7 seconds at normal speed.
 
+### Following stock through a machine
+
+Open a machine and choose **Operation**. Switch between **Input** and **Output** to see how each buffer changed. A cart on the way still counts towards factory stock. Its load appears at the machine once the driver hands it over. Select the input to open the supplier or the previous machine.
+
+For example, the stamping shop cuts 40 housings from a steel sheet. The input shows how many cuts remain on the open sheet. Welding uses a housing to make a frame. For 84 toolboxes from empty shelves, making every frame locally takes three sheets for stamping and 84 for the line. Purchasing combines them into one request for 87 sheets. With outside components enabled the supplier can bring the 84 frames with the 84 sheets instead. Check the existing stock and paid deliveries before ordering.
+
 ### Switching from timber to wardrobes
 
 1. Open a wardrobe offer. Check what is missing, how much the first batch needs in cash and when the shipment could leave. Open the cost breakdown to see the difference between paying for a bench once and paying for labour and material on each batch.
