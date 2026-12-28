@@ -533,9 +533,9 @@ def check(engine):
         assert page.locator('#win-press0').is_visible()
 
         # A real obstruction opens the existing diagnosis and leaves the conversation available.
-        js("state.cart.stopped=true;personIndex=2;openPanel('worker')")
+        js("roster(state,mapOf(state));state.cart.stopped=true;personIndex=2;openPanel('worker')")
         click('interview:work')
-        click('interview:idea')
+        assert 'Teilewagen' in feedback.locator('.worker-answer blockquote').inner_text()
         money = js('state.money')
         feedback.locator('[data-action="problem:cart"]').click()
         assert page.locator('#win-constraints .problem-back').is_visible()

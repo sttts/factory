@@ -220,9 +220,11 @@ def check(engine):
         assert js("hits.find(h=>h.id==='worker:0').detail.includes('Hustet')")
         assert 'Smog' in worker.inner_text()
 
-        # Personal exposure belongs to the mood question. Work can instead recall a recent supply stop.
+        # Personal exposure includes the worker's local reading and a direct link to its existing view.
         click(worker, 'interview:mood')
-        click(worker, 'interview:idea')
+        assert js("document.querySelector('#win-worker').reply.observation === 'climate'")
+        smog = js("smogPercent(workerAir(state,state.workers[0])[0])+' %'")
+        assert smog in worker.locator('.worker-answer blockquote').inner_text()
         click(worker, 'overlay:Abluft')
         assert 'Dichtester Smog' in views.inner_text()
         assert js("overlay==='Abluft' && layers.has('smog')")
@@ -231,7 +233,9 @@ def check(engine):
         js("personIndex=1;openPanel('worker')")
         assert 'Schwitzt' in worker.inner_text()
         click(worker, 'interview:mood')
-        click(worker, 'interview:idea')
+        assert js("document.querySelector('#win-worker').reply.observation === 'climate'")
+        heat = js("degrees(workerAir(state,state.workers[1])[1])+' °C'")
+        assert heat in worker.locator('.feedback').inner_text()
         click(worker, 'overlay:Hitze')
         assert '°C' in views.inner_text() and js("overlay==='Hitze' && layers.has('hot-air')")
         capture(views, 'heat')
