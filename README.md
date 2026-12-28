@@ -316,6 +316,12 @@ This **[20-second tour of the industrial district](art/03-spiel/industrie.mp4)**
 4. **Transport** connects any two sites you own. Choose an origin, a destination, a material and either an estate car for up to six units or a truck for up to 24, 36 or 48 units, depending on the model. **Dispatch now** sends one load. **Run monthly** sets up a route that waits for stock, a free vehicle or room at the destination. A shipment leaves the origin’s inventory and reserves space at the destination. You can use it once it arrives. **Ride along** follows the vehicle until you pan or zoom.
 5. **Orders → Tenders** opens a new contest every three months. Check what equipment you would need before submitting a binding bid. Reputation, previous orders for that customer and the discount all count. Compare the extra points from a 5% or 10% discount with the margin you give up.
 
+### Planned change to transport between plants
+
+In the [shared fleet design](CONCEPT.md#planned-shared-fleet-for-transfers-between-plants), **Production → Inter-plant transport** sets up a single pickup or a regular route. Choose the goods, where they go and how much to leave behind. The smallest suitable free vehicle takes the load. If it is busy, the route shows that it is waiting. One estate car can cover several routes in succession.
+
+Open **Production → Fleet** to see which vehicles are busy, buy another vehicle or sell an idle one. Click a vehicle on the map or in the list to inspect it. Older companies keep their schedules, upgrades and trips in progress. No repurchase or manual reassignment is needed when loading a save.
+
 ### Building a plant from scratch
 
 Open **Surroundings → Start a branch plant**. Choose **Locate** to jump to the sale sign. In 1950 you can buy Weitblick for 100 M and Birkenhof for 120 M outright. Budget for construction too. A can factory with capacity for 24 units a month costs 920 M up front and 12 M a month in fixed costs.
