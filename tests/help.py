@@ -142,6 +142,9 @@ def check(engine):
             state=deserialize(serialize(state))
             selected=state.objects.find(o=>o.type==='stamp')
             openPanel('hire')
+            // Supply the new shop separately once the opening tinplate delivery frees the lorry.
+            for(let i=0;state.purchase&&i<2000;i++) tick(state)
+            if(!orderMaterials(state,1,shopMaterials.stamp[0])) throw Error('No steel delivery')
             for(let i=0;state.month===0&&i<2000;i++) tick(state)
             updateUI(true)
         }""")
@@ -168,8 +171,13 @@ def check(engine):
 
         # A full bin points to a compatible recipe. Selling its contents must keep the machine.
         js("""() => {
+            // The cart finishes its press run before supplying the newly staffed shop.
+            const input=()=>inputLoad(state,-cell(selected.x,selected.y),'blank')
+            for(let i=0;i<60*60&&!readyQty(input());i++) tick(state)
+            if(!readyQty(input())&&!selected.cuts) throw Error('No sheet at the machine')
             for(let i=0;i<60*15&&!state.network.parts.stamp;i++) tick(state)
-            if(!state.network.parts.stamp) throw Error('Machine did not start')
+            if(!state.network.parts.stamp||state.stock[shopMaterials.stamp[0]]||!selected.cuts)
+                throw Error('Machine did not start on the delivered sheet')
             state.network.parts.stamp=partsTarget(state,'stamp')
             updateUI(true)
         }""")
