@@ -169,3 +169,29 @@ test('moving one supplier changes only the capacity of its own branch',()=>{
   assert.ok(before.mould>0&&after.stamp>before.stamp)
   assert.equal(after.mould,before.mould)
 })
+
+test('background production and its actual constraint share the same calendar without extending staff memory',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    s.purchase=null
+    s.autoBuy=s.talks=false
+    s.stock[0]=60
+    s.feeder.qty=24
+    s.presses[0].health=0
+    s.presses[0].auto=false
+    const loss=days=>floorReview(s,null,false,days,0,{calendar:true,background:true})
+      .filter(row=>row.scene.id===floorKey(s,s.presses[0])).reduce((sum,row)=>sum+row.time,0)
+    for(let i=0;i<200;i++) tick(s,.1,false)
+    const times=[lineDiagram(s,null,90).days,loss(90),floorReview(s).length]
+    s=deserialize(serialize(s))
+    for(let i=0;i<50;i++) tick(s,.1)
+    times.push(loss(90),floorReview(s)[0]?.time)
+    for(let i=0;i<100;i++) tick(s,.1,false)
+    s=deserialize(serialize(s))
+    times.push(loss(90),loss(30),floorReview(s)[0]?.time)
+    for(let i=0;i<910;i++) tick(s,.1)
+    times.push(!!s.lineMeters.scenes?.length,loss(90))
+    times
+  `)
+  assert.deepEqual([...result],[20,40,0,50,10,70,60,10,false,180])
+})

@@ -479,18 +479,23 @@ function observeProblems(s,observe=true) {
   problemSamples.set(s,now)
   sampleLineMeters(s,now)
 
-  // Optional background playback can move the simulation clock without adding observation time.
+  // The desk includes unattended work. Keep it separate from the workers' foreground memories.
+  const meters=s.lineMeters
   if(!observe) {
     if(prior) prior.skipped=now-prior.tick
+    if(now) {
+      const h={tick:now,scenes:meters.scenes}
+      observeFloorScenes(s,h)
+      if(h.scenes) meters.scenes=h.scenes
+    }
     return
   }
+  if(meters?.scenes) meters.scenes=meters.scenes.filter(e=>e.end>now-problemWindow)
   logFloorWork(s,now)
   const since=Math.max(0,tick-problemWindow+1)
   const h=prior||{tick,since,rows:[]}
   h.since=Math.max(since,h.since)
   h.tick=tick
-
-  if(h.scenes) h.scenes=h.scenes.filter(e=>e.end>tick-problemWindow)
 
   // Trim inactive runs as well, so a resolved problem eventually disappears from the save.
   h.rows=h.rows.filter(row=>row.at(-1)>=since)
@@ -498,6 +503,19 @@ function observeProblems(s,observe=true) {
     while(row[2]<since) row.splice(1,2)
     row[1]=Math.max(since,row[1])
   }
+  observeFloorScenes(s,h)
+  if(h.rows.length>problemRowLimit) {
+    h.rows.sort((a,b)=>b.at(-1)-a.at(-1))
+    h.rows.length=problemRowLimit
+  }
+  if(h.rows.length||h.scenes?.length) s.problemHistory=h
+  else delete s.problemHistory
+}
+
+// Record the same causes for both clocks. Only an attended shift updates the live incident counters.
+function observeFloorScenes(s,h) {
+  const {tick}=h
+  if(h.scenes) h.scenes=h.scenes.filter(e=>e.end>tick-problemWindow)
   if(s.job||s.lines.some(l=>l.remaining)) {
     const causes=problemCauses(s,mainCapacity(s))
     let mainStopped=false
@@ -505,6 +523,7 @@ function observeProblems(s,observe=true) {
       if(root.level!=='fault') continue
       if(root.lines.has(0)) mainStopped=true
       recordFloorScene(s,h,root)
+      if(!h.rows) continue
       const row=h.rows.find(r=>r[0]===root.id)
       if(!row) h.rows.push([root.id,tick,tick])
       else if(row.at(-1)===tick-1) row[row.length-1]=tick
@@ -512,13 +531,7 @@ function observeProblems(s,observe=true) {
     }
     if(!mainStopped) observeSerialLine(s,h)
   }
-  if(h.rows.length>problemRowLimit) {
-    h.rows.sort((a,b)=>b.at(-1)-a.at(-1))
-    h.rows.length=problemRowLimit
-  }
   if(h.scenes?.length>problemRowLimit*problemWindow) h.scenes=h.scenes.slice(-problemRowLimit*problemWindow)
-  if(h.rows.length||h.scenes?.length) s.problemHistory=h
-  else delete s.problemHistory
 }
 
 // Record what a worker could actually see at the time. A later move must not relocate an old queue.
@@ -593,16 +606,18 @@ function sceneIncludes(e,line) {
   return line==null||line===-1||(e.lines?e.lines.includes(line):e.id.startsWith('line:')?+e.id.split(':')[1]===line:line===0)
 }
 
-function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{includes,calendar=false}={}) {
+function floorReview(s,target,mainOnly=false,days=MONTH,line=mainOnly?0:-1,{includes,background=false,calendar=false}={}) {
   const h=s.problemHistory
-  if(!h?.scenes) return []
+  const scenes=background?[...h?.scenes||[],...s.lineMeters?.scenes||[]]:h?.scenes
+  if(!scenes?.length) return []
   const focus=target&&floorKey(s,target)
   const rows=new Map()
-  const now=calendar?problemSecond(s.time):h.tick
+  const dated=background||calendar
+  const now=dated?problemSecond(s.time):h.tick
   const since=now-days*secondsPerDay+1
-  for(const e of h.scenes) {
+  for(const e of scenes) {
     // Older saves have no calendar stamp. Treat their observed index as the earliest possible date.
-    const end=calendar?e.stamp??e.end:e.end
+    const end=dated?e.stamp??e.end:e.end
     if(end<since||end>now||!sceneIncludes(e,line)||includes&&!includes(e)) continue
     const role=focus?e.places.find(p=>p[0]===focus)?.[1]:'cause'
     if(!role) continue

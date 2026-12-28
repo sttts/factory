@@ -63,7 +63,7 @@ function setDeskPage(s,win,tab,scope=win.scope,period) {
   if(tab==='issues'||tab==='flow'&&win.days) {
     if(win.days) {
       const flow=tab==='flow'
-      const rows=floorReview(s,null,false,win.days,win.scope,{calendar:true})
+      const rows=floorReview(s,null,false,win.days,win.scope,{background:true})
       const index=Math.max(0,rows.findIndex(r=>r.key===win.lossFocus))
       win.review={rows,index,flow,days:win.days,prior:0,stamp:problemSecond(s.time)}
     }
@@ -557,17 +557,18 @@ function deskPageBody(s,win) {
     // Keep the cause and the meters on the same calendar while the window stays open.
     if(current&&win.review.stamp!==problemSecond(s.time)) {
       const review=win.review,selected=review.index&&review.rows[review.index]?.key
-      review.rows=floorReview(s,null,false,win.days,win.scope,{calendar:true})
+      review.rows=floorReview(s,null,false,win.days,win.scope,{background:true})
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
     const live=issue&&current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current?win.review:null)+'</div>'
+    const sheet=current?lineSheet(s,win):''
     const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)+
       (win.scope>0?'':productionPanel(s))
     const followup=issue&&current&&(win.scope<0||win.scope===(s.problemFollowup?.line||0))?problemFollowup(s):''
     const now=issue&&current&&!live&&!win.review.rows.length?lineOpportunity(s,win.scope):''
-    body=head+(current?lineSheet(s,win):'')+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
+    body=head+sheet+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
   }
   if(tab==='control') {
     const l=deskLine(s,win)

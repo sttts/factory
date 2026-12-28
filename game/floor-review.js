@@ -162,7 +162,8 @@ function reviewPanel(s,win) {
   const photo=flow?reviewPath(s,win.review):'<div class="floor-quote">'+portrait+'<p>„'+testimony+'“</p></div>'
 
   // One mark is one observed day. The strip stays quiet while the player compares causes.
-  const history=Math.min(days.length,Math.ceil((s.floorLog?.count||0)/secondsPerDay))
+  const seen=Math.min(days.length,win.meterGraph?.days??(s.floorLog?.count||0)/secondsPerDay)
+  const history=Math.ceil(seen)
   const stamp=days.map((n,i)=>'<i class="'+(n>=secondsPerDay?'full':n?'some':i<days.length-history?'unseen':'')+'"></i>').join('')
   const tip=tr('Ein Feld pro Tag. Orange zeigt, wie lange es hier stockte.')
   const calendar='<div class="floor-strip" role="img" title="'+tip+'" aria-label="'+tip+'">'+stamp+'</div>'
@@ -172,7 +173,6 @@ function reviewPanel(s,win) {
   const more=rows.length>1?button('Nächster Engpass','floorPeriod:next'):''
   const actions=same&&!more?'':group(same?'':button(label,action),more)
   const header='<div class="review-title"><small>'+title+'</small><b>'+(focus&&role!=='cause'?'Gebremst durch '+where:where)+'</b></div>'
-  const seen=Math.min(days.length,(s.floorLog?.count||0)/secondsPerDay)
   const coverage=history<days.length?'<small> '+tr('Schraffur zeigt fehlende Messwerte.')+'</small>':''
   const others=rows.length>1&&productionDesk(win)?'<div class="desk-loss">'+rows.slice(0,6).map((entry,i)=>
     '<button data-action="pickLoss:'+i+'" aria-pressed="'+(i===index)+'"><span>'+tr(reviewSubject(s,entry.scene))+

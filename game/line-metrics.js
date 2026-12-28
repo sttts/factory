@@ -295,8 +295,15 @@ function restoreLineMeters(s) {
       amount(unit.start)&&amount(unit.work)&&amount(unit.ride))
   if(!Array.isArray(h?.days)||h.days.length>meterWindow+1||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
     r.day<=problemSecond(s.time)+1&&(!i||r.day>h.days[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
-    h.starts!==undefined&&!map(h.starts,4000,t=>amount(t)&&t<=s.time))
+    h.starts!==undefined&&!map(h.starts,4000,t=>amount(t)&&t<=s.time)) {
     delete s.lineMeters
+    return
+  }
+
+  // A reload between samples must not count the last half-day again as foreground work.
+  const now=problemSecond(s.time)
+  if(h.scenes!==undefined&&!validFloorScenes(h.scenes,now,now)) delete h.scenes
+  if(h.days.some(r=>r.day===now&&r.values.observed)) problemSamples.set(s,now)
 }
 
 // Use the same inventory reader for the live detail and the half-day average.

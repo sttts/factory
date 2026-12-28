@@ -57,6 +57,24 @@ def check_meter(page, click):
     assert win.locator('.desk-lines').input_value() == '1'
     assert win.locator('.meter-map .meter-station').count() >= 7
 
+    # The clock in the background counts for both the bottleneck and the station meters.
+    js('''()=>{
+        panels.replaceChildren()
+        const s=startShift(null,0,112350)
+        s.purchase=null
+        s.autoBuy=s.talks=false
+        s.stock[0]=60
+        s.feeder.qty=24
+        s.presses[0].health=0
+        s.presses[0].auto=false
+        for(let i=0;i<200;i++) tick(s,.1,false)
+        state=deserialize(serialize(s))
+        updateUI(true)
+        openPanel('production')
+    }''')
+    assert win.evaluate('w=>w.meterGraph.days===20&&w.review.rows[w.meterRoot].time===20*secondsPerDay')
+    assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
+
     # An older, longer breakdown belongs to the previous product. Hilde opens the current loss.
     js('''()=>{
         panels.replaceChildren()
