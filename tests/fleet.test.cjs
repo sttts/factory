@@ -117,3 +117,24 @@ test('usage is sampled once per game day, expires and stays attached to its own 
   `)
   assert.deepEqual([...results],[30,5,6])
 })
+
+test('delivered stock keeps the original carrying capacity after sale and reload',()=>{
+  const results=model(setup+`
+    const p=plantAt(s,1)
+    sellDepot(s,1,0,p.stock[0])
+    p.wholesale=false
+    operatePlant(s,p)
+    s.stock[0]=2
+    s.purchase=null
+    if(!dispatchTrip(s,1,0,0,1)) throw Error('Truck failed to start')
+    finish(s.network.trips[0])
+    const out=[sell(2),s.stock[0],fleetLimit(s)]
+    reload()
+    out.push(s.stock[0],chainProgress(s).qty)
+    const lot=s.siteLedger.home.find(r=>r.shipment).shipment
+    delete lot.capacity
+    reload()
+    ;[...out,s.stock[0],chainProgress(s).qty,s.network.fleet.cars.length]
+  `)
+  assert.deepEqual([...results],[true,26,6,26,24,26,24,1])
+})

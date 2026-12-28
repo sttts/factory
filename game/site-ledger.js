@@ -122,6 +122,7 @@ function loadSiteLot(s,trip,boards) {
   takeSiteStock(s,from,material,qty-boards,undefined,slots,boards)
   if(!slots.length) return
   trip.shipment=siteLot(s,plantAt(s,from),material,slots.length,to,type)
+  trip.shipment.capacity=tripLimit(trip)
   if(slots.length<qty) trip.shipment.slots=slots
 }
 function receiveSiteLot(s,trip) {
@@ -280,7 +281,11 @@ function restoreSiteLedger(s,fail) {
     if(stage==='paid') return snapshot&&to===null
     if(stage==='consumed'&&(!t.consumed||!natural(t.target)||!products[t.target])) return false
     if(snapshot) return to===0
-    if(!source||source.epoch!==t.epoch||lots.has(t.lot)||!natural(t.type)||!vehicles[t.type]||t.qty>routeCapacity(s,t)||
+
+    // The carrier may have been sold. Older waybills recorded only the vehicle type.
+    const limits=t.type?motorTypes.fleet.loads:[vehicles[0].lot]
+    const capacity=t.capacity===undefined?limits.at(-1):t.capacity
+    if(!source||source.epoch!==t.epoch||lots.has(t.lot)||!natural(t.type)||!vehicles[t.type]||!limits.includes(capacity)||t.qty>capacity||
       t.from===to||pactMaterial(plantAt(s,t.from))!==t.material) return false
     lots.add(t.lot)
     return true
@@ -330,6 +335,7 @@ function restoreSiteLedger(s,fail) {
   for(const t of s.network.trips) if(t.shipment!==undefined) {
     const lot=t.shipment
     if(t.returning||!validShipment(lot,t.to,'loaded')||lot.from!==t.from||lot.material!==t.material||
-      lot.type!==t.type||lot.qty>t.qty||lot.slots!==undefined&&!validSlots(lot.slots,lot.qty,t.qty)) fail()
+      lot.type!==t.type||lot.qty>t.qty||lot.capacity!==undefined&&lot.capacity!==tripLimit(t)||
+      lot.slots!==undefined&&!validSlots(lot.slots,lot.qty,t.qty)) fail()
   }
 }
