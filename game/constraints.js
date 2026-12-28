@@ -477,6 +477,7 @@ function observeProblems(s,observe=true) {
   const tick=now-(prior?.skipped||0)
   if(prior?.tick===tick||problemSamples.get(s)===now) return
   problemSamples.set(s,now)
+  sampleLineMeters(s,now)
 
   // Optional background playback can move the simulation clock without adding observation time.
   if(!observe) {
@@ -547,7 +548,7 @@ function observeSerialLine(s,h) {
 
 function recordFloorScene(s,h,r) {
   const door=r.target==='cart'&&s.chatting&&s.cart.stopped
-  const cause=door?'door':r.kind
+  const cause=door?'door':r.target?.status==='Wartung'?'service':r.kind
   const places=[]
   function mark(key,role,point) {
     const [x,y]=point
@@ -562,7 +563,7 @@ function recordFloorScene(s,h,r) {
   const lines=[...(r.lines||[0])].sort((a,b)=>a-b)
   const stamp=h.tick+(h.skipped||0)
   const last=scenes.findLast(e=>e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
-  if(last&&last.end===h.tick-1&&last.stamp===stamp-1&&last.cause===cause&&last.places.length===places.length&&
+  if(last&&last.end===h.tick-1&&last.stamp===stamp-1&&last.cause===cause&&last.stage===r.stage&&last.places.length===places.length&&
     places.every(([key,role],i)=>key===last.places[i][0]&&role===last.places[i][1])) {
     last.end=h.tick
     last.stamp=stamp
@@ -570,7 +571,7 @@ function recordFloorScene(s,h,r) {
   }
   const post=r.stage==='cart'?2:r.stage==='pack'?3:r.stage==='lift'?7:r.target===s.presses[1]?1:0
   const witness=r.target?.operator??s.posts[post]
-  scenes.push({start:h.tick,end:h.tick,stamp,id:r.id,cause,product:r.product,places,witness,lines})
+  scenes.push({start:h.tick,end:h.tick,stamp,id:r.id,stage:r.stage,cause,product:r.product,places,witness,lines})
 }
 
 // Ignore optional, damaged observations without discarding the factory or its live fault history.
@@ -581,7 +582,7 @@ function validFloorScenes(scenes,tick,now) {
     e&&(e.witness==null||Number.isSafeInteger(e.witness))&&Number.isSafeInteger(e.start)&&Number.isSafeInteger(e.end)&&e.start>=0&&e.start<=e.end&&
     e.end<=tick&&e.end>tick-problemWindow&&(e.stamp===undefined||
       Number.isSafeInteger(e.stamp)&&e.stamp>=e.end&&e.stamp<=now)&&
-    (e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&Number.isInteger(e.product)&&
+    (e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&(e.stage===undefined||key(e.stage))&&Number.isInteger(e.product)&&
     e.product>=0&&e.product<products.length&&Array.isArray(e.places)&&e.places.length&&e.places.length<=80&&
     e.places.every((p,i)=>Array.isArray(p)&&key(p[0])&&(i?['waiting','back'].includes(p[1]):p[1]==='cause')&&
       coordinate(p[2])&&coordinate(p[3])))

@@ -6,6 +6,50 @@ from founding import found_company, prepare_shared_lines
 dist = Path(__file__).resolve().parents[1] / 'dist'
 
 
+def check_meter(page, click):
+    js = page.evaluate
+    prepare_shared_lines(page)
+    js("""()=>{
+        panels.replaceChildren()
+        setLanguage('de')
+        setHints('off')
+        const s=state
+        s.talks=false
+        s.autoBuy=true
+        for(let i=0;i<320;i++) tick(s,.1)
+        s.presses[0].health=0
+        s.presses[0].auto=false
+        for(let i=0;i<60;i++) tick(s,.1)
+        updateUI(true)
+        openPanel('production')
+    }""")
+    win = page.locator('#win-production')
+    assert js("document.querySelector('#win-production').days===90")
+    assert win.locator('.meter-map .meter-station').count() >= 10
+    assert win.locator('.bottleneck').count() == 1, win.inner_text()
+    assert win.locator('.meter-note a').get_attribute('href')=='https://link.amazon/B0bUpmN90'
+    assert win.locator('.meter-note a').get_attribute('target')=='_blank'
+    page.context.route('https://link.amazon/**', lambda route: route.fulfill(body='book'))
+    with page.expect_popup() as popup:
+        click('#win-production .meter-note a')
+    popup.value.close()
+    page.context.unroute('https://link.amazon/**')
+    assert win.locator('.desk-lines').input_value() == '0'
+    click('#win-production .meter-station.bottleneck')
+    assert win.locator('.meter-detail').count() == 1
+    click('#win-production .meter-detail button')
+    assert js("panels.lastElementChild.id!=='win-production'")
+    click('#windows .window:last-child .title [data-action=close]')
+    assert win.locator('.meter-detail').count() == 1
+    click('#win-production [data-action="floorPeriod:month"]')
+    assert js("document.querySelector('#win-production').days===30")
+    win.locator('.desk-lines').select_option('1')
+    assert not win.locator('.meter-detail').count()
+    click('#win-production [data-action="floorTab:flow"]')
+    assert win.locator('.desk-lines').input_value() == '1'
+    assert win.locator('.meter-map .meter-station').count() >= 7
+
+
 def check_carts(page, photo):
     js = page.evaluate
     js("panels.replaceChildren(); setLanguage('de'); setHints('off')")
@@ -331,9 +375,10 @@ def check(engine, width, touch):
         }""")
         lines.select_option('1')
         assert lines.input_value() == '1'
-        lines.select_option('-1')
+        assert lines.locator('option[value="-1"]').count() == 0
 
         click('#win-production [data-action="floorTab:summary"]')
+        lines.select_option('-1')
         cards = page.locator('#win-production .desk-card')
         assert cards.count() == 2 and cards.locator(roster).count() == 2
         assert cards.locator('.desk-staff .lane-tag').all_inner_texts() == ['H', '1']
@@ -440,6 +485,7 @@ def check(engine, width, touch):
             assert js("""[...document.querySelectorAll('.lane-popup,.shift-modes')].every(el=>el.scrollWidth<=el.clientWidth+1)"""), code
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
+        check_meter(page, click)
         check_carts(page, photo)
 
         # The second cart belongs to the new hire. Select it from the existing machine window.

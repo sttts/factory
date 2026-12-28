@@ -351,6 +351,7 @@ function runPress(s,p,dt) {
   p.state=reason||'Läuft'
   if(reason) return
   const needsStock=pressNeedsStock(p,first,other)
+  meterPress(s,p,first,dt)
   p.phase+=pressAdvance(s,p,first,dt)
   if (p.phase >= 1) {
     p.phase -= 1
@@ -365,6 +366,7 @@ function runPress(s,p,dt) {
         return
       }
     } else if(p.operation) other.buffer--
+    if(!s.finishRun||!first) finishStroke(s,s.job,machine,p.made)
     p.made++
     if(!p.operation) recordPatentWork(s,'press',employee(s,first?0:1),s.product)
     p.worked=true
@@ -392,6 +394,7 @@ function pickCart(s,c) {
   if(!c.pickup&&cartStops(s).length>1) c.pickup=1
   else {
     c.pickup=0
+    passUnits(s,s.job,'pickup',batch,activeStations(s)[1].made-activeStations(s)[1].buffer)
     if(c===s.cart) c.load=batch
     else moveLoad(s.cart,c,batch)
     if(s.job.source==='opening'&&!lessonSatisfied(s,'flow')) recordWorkshopLesson(s,'flow')
@@ -408,6 +411,7 @@ function unloadCart(s,c,dt) {
   c.handoff=(c.handoff||0)+dt/cartUnloadDays(s)
   if(c.handoff<1) return false
   c.handoff=0
+  passUnits(s,dispatchLot(s),'cart',1,loadedMain(s)+s.packed+s.lift.load+s.waiting)
   s.waiting++
   if(c===s.cart) return !--c.load
   moveLoad(s.cart,c,-1)
@@ -508,9 +512,12 @@ function loadGoods(s,dt) {
     return
   }
   if (lot&&s.waiting > 0&&canPack(s)) {
+    if(s.packSpeed>0) meterPacking(s,lot,false,dt)
     s.packing += dt*packingRate(s)
     if (s.packing >= 1) {
       s.packing -= 1
+      passUnits(s,lot,'pack',1,loadedMain(s)+s.packed+s.lift.load)
+      packedAtTables(s,lot)
       s.waiting--
       const worker=packingInventor(s)
       firstPack(s,worker)
@@ -538,6 +545,7 @@ function loadGoods(s,dt) {
   lift.progress=advanceLift(s,motionSeconds(dt))
   if (old < .5 && lift.progress >= .5) {
     lift.load = Math.min(loadingLimit(s),s.atLift)
+    passUnits(s,lot,'fork',lift.load,loadedMain(s))
     s.atLift -= lift.load
     s.packed -= lift.load
   }
@@ -553,6 +561,7 @@ function loadGoods(s,dt) {
       firstPallet(s,lifted)
       s.lineLog.loaded+=lifted
     }
+    passUnits(s,lot,'lift',lifted,before)
     const done=before+lifted
     if(s.runout) lot.delivered=done
     else s.delivered=done
@@ -585,12 +594,16 @@ function shipSidePallet(s,dt) {
   const old=lift.progress
   const lot=dispatchPalletLot(s)
   lift.progress=advanceLift(s,motionSeconds(dt),lot)
-  if(old<.5&&lift.progress>=.5) pallet.stage='forks'
+  if(old<.5&&lift.progress>=.5) {
+    passUnits(s,lot,'fork',pallet.n,lot?.truckReady)
+    pallet.stage='forks'
+  }
   if(lift.progress<1) return true
 
   const n=Math.min(truckLimit(s)-loadingList(s).n,pallet.n)
   lift.progress=0
   if(lot) {
+    passUnits(s,lot,'lift',n,lot.truckReady)
     lot.truckReady+=n
     pallet.n-=n
     if(pallet.n) lift.progress=old

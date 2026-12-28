@@ -245,12 +245,18 @@ function consumeParts(s,id=s.product,press=s.presses[0],to) {
   consumeOrderInput(s,id,to,fee,waterCost(s.water.current,year(s))-water)
   if(!id) return
   if(fee) {
-    for(const type of missingParts(s,id,to)) s.network.supplied[type]--
+    for(const type of missingParts(s,id,to)) {
+      s.network.supplied[type]--
+      countMeter(s,(to||0)+':'+id+':buy:'+type)
+    }
     book(s,-fee,'Zulieferteile · '+products[id].name,'material',equipmentPoint(press))
   }
   for(const type of partLists[id]) {
     const load=inputLoad(s,to,type)
-    if(load) useLoad(s,load)
+    if(load) {
+      if(load.type===null) countMeter(s,(to||0)+':'+id+':kit:'+type)
+      useLoad(s,load)
+    }
     else if(to===undefined) {
       const source=componentFor(id,type)
       if(freeKits(s,source)) s.components[source]--
@@ -351,6 +357,7 @@ function runDepartments(s,dt) {
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
+      meterBegin(s,meterStation(o),dt)
       o.progress=(o.progress||0)+dt*departmentRate(s,o,w)
       if(o.progress>=1) {
         const product=techProduct(departments[o.type][2])
@@ -368,6 +375,8 @@ function runDepartments(s,dt) {
           }
           o.cuts--
         }
+        meterEnd(s,meterStation(o))
+        countMeter(s,meterStation(o))
         o.output=(o.output||0)+1
         proveModernization(s,o,product)
         recordPatentWork(s,o.type,w)

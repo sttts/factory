@@ -508,6 +508,8 @@ function partsRun(s,w,m) {
       s.cart.x=a.x
       s.cart.y=a.y
     }
+    meterInput(s,to,slot,moving.carrying)
+    if(moving.sourceAsset&&to>=0) countMeter(s,meterLine(line)+'from:'+moving.sourceAsset,moving.carrying)
     delete moving.worker
     delete moving.carrying
     delete moving.sourceAsset
@@ -523,6 +525,7 @@ function partsRun(s,w,m) {
   if(pickup.machine) call.sourceAsset=pickup.machine.assetId
   if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
+  meterBegin(s,inputMeterKey(s,to,slot))
   b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
   b.qty+=b.carrying
   if(pickup.machine) {

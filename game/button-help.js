@@ -87,6 +87,7 @@ function buttonHelp(btn) {
     if(arg==='original') return tr('Hildes Randnotizen')
     return tr('Hildes Handbuch')+' · '+(btn.textContent||tr('Frag Hilde'))
   }
+  if(command==='meterPick') return btn.getAttribute('aria-label')||tr('Details')
   if(command==='floorTab') return tr({summary:'Überblick',issues:'Je Engpass zählt nur die Ursache. Sieh nach, wo am meisten Zeit verloren geht.',
     flow:'Zeigt, woher die Teile kommen und wer sie abnimmt.',control:'Zeigt Taktgeber, Puffer und Nachschub.'}[arg])
   if(['productionMode','lineMode'].includes(command)) return tr(releaseHint(arg))

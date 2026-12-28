@@ -18,7 +18,7 @@ function bufferLocation(stage) {
   return tr(({feed:'Vor der Fertigung',cart:'Vor dem Teilewagen',pack:'Vor dem Verpacken',lift:'Vor dem Stapler'})[stage]||'Vor dem Verpacken')
 }
 
-const boardLabels={summary:'Überblick',issues:'Engpässe',flow:'Materialfluss',control:'Steuerung'}
+const boardLabels={summary:'Überblick',issues:'Durchsatz',flow:'Durchlaufzeit',control:'Steuerung'}
 function lineLabel(id) {
   return id<0?tr('Alle Linien'):id?tr('Linie')+' '+id:tr('Hauptlinie')
 }
@@ -29,7 +29,7 @@ function boardSwitch(action,label,active) {
   return '<button data-intent="filter" data-action="'+action+'" aria-pressed="'+active+'">'+tr(label)+'</button>'
 }
 function boardScope(s,win) {
-  const values=win.deskTab==='control'?[0]:[-1,0]
+  const values=win.deskTab==='summary'?[-1,0]:[0]
   values.push(...s.lines.map(l=>l.id))
   const options=values.map(id=>{
     const product=id===0?s.product:s.lines.find(l=>l.id===id)?.product
@@ -53,17 +53,19 @@ function setDeskPage(s,win,tab,scope=win.scope,period) {
   }
   if(scope>0&&!s.lines.some(l=>l.id===scope)) scope=-1
   if(!s.lines.length) scope=0
-  win.scope=tab==='control'&&scope<0?0:scope??-1
+  if(tab!=='summary'&&!(scope>=0)) scope=0
+  if(win.scope!==scope) delete win.meterPick
+  win.scope=scope??-1
   win.deskTab=tab
-  if(tab==='issues'||tab==='flow') win.days=period??win.days??(tab==='issues'?MONTH:0)
+  if(tab==='issues'||tab==='flow') win.days=period??win.days??90
   delete win.review
   delete win.readingPage
   if(tab==='issues'||tab==='flow'&&win.days) {
     if(win.days) {
       const flow=tab==='flow'
-      const rows=floorReview(s,null,false,win.days,win.scope)
+      const rows=floorReview(s,null,false,win.days,win.scope,{calendar:true})
       const index=Math.max(0,rows.findIndex(r=>r.key===win.lossFocus))
-      win.review={rows,index,flow,days:win.days,prior:0}
+      win.review={rows,index,flow,days:win.days,prior:0,stamp:problemSecond(s.time)}
     }
   } else if(tab==='flow'||tab==='control'&&!win.scope) {
     const network=tab==='flow'
@@ -92,6 +94,22 @@ function turnDesk(s,win,tab,scope,days) {
 }
 
 function deskCommand(s,win,command,arg) {
+  if(command==='meterPick') {
+    if(arg==='cause') {
+      if(win.review?.index) {
+        win.review.index=0
+        updateUI(true)
+      }
+      win.querySelector('.floor-strip')?.scrollIntoView({block:'center'})
+      return
+    }
+    win.meterPick=win.meterPick===arg?null:arg
+    updateUI(true)
+    const target=win.querySelector('[data-action="meterPick:'+arg+'"]')
+    target?.focus({preventScroll:true})
+    win.querySelector('.meter-detail')?.scrollIntoView({block:'nearest'})
+    return
+  }
   if(command==='floorTab') return turnDesk(s,win,arg)
   if(command==='investigate') {
     const live=productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&r.lines.has(+arg))
@@ -169,6 +187,7 @@ function registerProductionDesk() {
     const win=e.target.closest('.window')
     delete win.offsets
     turnDesk(state,win,win.deskTab,+e.target.value)
+    win.querySelector('.content').scrollTop=0
   })
 }
 
@@ -521,9 +540,9 @@ function sideDeskControl(s,line) {
 // Keep observation and operation separate. An active interruption remains one tap away.
 function deskPageBody(s,win) {
   if(!win.deskTab||win.scope>0&&!deskLine(s,win)) {
-    const tab=win.deskTab||(win.dataset.kind==='constraints'?'issues':'flow')
-    const urgent=tab==='issues'&&productionDiagnosis(s).ranked.some(r=>r.level==='fault')
-    setDeskPage(s,win,tab,win.scope,urgent||tab==='flow'?0:MONTH)
+    const tab=win.deskTab||'issues'
+    const urgent=win.dataset.kind==='constraints'&&productionDiagnosis(s).ranked.find(r=>r.level==='fault')
+    setDeskPage(s,win,tab,urgent?[...urgent.lines][0]:win.scope,urgent?0:90)
   }
   const tab=win.deskTab
   const nav='<nav class="desk-tabs">'+Object.entries(boardLabels).map(([id,name])=>
@@ -533,16 +552,22 @@ function deskPageBody(s,win) {
   if(tab==='summary') body=deskSummary(s,win)
   if(tab==='issues'||tab==='flow') {
     const current=win.review&&!win.review.graph
-    const period=floorPeriod(current?win.review:null)
     const issue=tab==='issues'
+
+    // Keep the cause and the meters on the same calendar while the window stays open.
+    if(current&&win.review.stamp!==problemSecond(s.time)) {
+      const review=win.review,selected=review.index&&review.rows[review.index]?.key
+      review.rows=floorReview(s,null,false,win.days,win.scope,{calendar:true})
+      review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
+      review.stamp=problemSecond(s.time)
+    }
     const live=issue&&current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
-    const alert=live?button('! '+tr('Jetzt'),'floorPeriod:live'):''
-    const head='<div class="desk-interval">'+period+alert+'</div>'
+    const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current?win.review:null)+'</div>'
     const detail=current?reviewPanel(s,win):issue?constraintPanel(s,win):drumSheet(s,win)+
       (win.scope>0?'':productionPanel(s))
     const followup=issue&&current&&(win.scope<0||win.scope===(s.problemFollowup?.line||0))?problemFollowup(s):''
     const now=issue&&current&&!live&&!win.review.rows.length?lineOpportunity(s,win.scope):''
-    body=head+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
+    body=head+(current?lineSheet(s,win):'')+followup+detail+(now?'<h4 class="problem-heading">Jetzt</h4>'+now:'')
   }
   if(tab==='control') {
     const l=deskLine(s,win)

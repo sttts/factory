@@ -585,7 +585,7 @@ function act(win,action) {
     return handleRaise(s,win,command,arg)
   }
   if(command==='briefing') return handleBriefing(s,arg)
-  if(['floorTab','investigate','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
+  if(['meterPick','floorTab','investigate','focusLine','deskMachine','deskCause','lineMode','reserveSize'].includes(command)) {
     return deskCommand(s,win,command,action.slice(command.length+1))
   }
   if(command==='pickLoss'&&win.review?.rows[n]) {

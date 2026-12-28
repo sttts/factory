@@ -139,7 +139,8 @@
 .window .desk-scope button,.desk-lines { font-size:13px; padding:3px 6px; min-height:29px; line-height:1.08 }
 .desk-lines { background:#fff9e6; border:1.5px solid #6c552c; font-weight:bold; color:#173347; min-width:0; flex:auto; border-radius:5px }
 .desk-interval .floor-period { flex:auto; margin:0 }
-.window .desk-interval>button { font-size:12px; color:#a32512; background:#ffdfaf }
+.window .desk-interval.fault button:first-child { color:#a32512; background:#ffdfaf }
+.desk-interval.fault button:first-child::before { content:"! " }
 .desk-card { background:#fffbee; padding:9px; border:1.5px solid #795433; border-radius:7px; margin:8px 0; box-shadow:0 2px #dbbd84 }
 .desk-product { display:flex; gap:9px; align-items:center; margin-bottom:5px }
 .desk-product img { object-fit:contain; height:56px; width:65px }

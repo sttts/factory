@@ -1633,6 +1633,7 @@ function refreshPanelContent(win) {
       arrangeDesk()
     }
   }
+  if(productionDesk(win)) paintLineSheet(state,win,content)
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
   else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)

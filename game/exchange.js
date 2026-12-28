@@ -70,6 +70,7 @@ function recordSales(s,id,qty,plant=0,lot) {
 function recordLotSales(s,lot,sent) {
   const prior=lot.volumeSent??lot.firstDrop?.qty??0
   if(sent<=prior) return
+  passUnits(s,lot,'ship',sent-prior,prior)
   recordSales(s,lot.product,sent-prior,0,lot)
   if(sent<lot.qty) lot.volumeSent=sent
 }

@@ -295,11 +295,23 @@ function receiveBlanks(s,p) {
       (!s.missedMeal||s.month-s.missedMeal.month>=12)) {
     s.missedMeal={receiver:receiver.serial,month:s.month}
   }
-  if(p.qty) valueDelivery(s,p)
+  if(p.qty) {
+    valueDelivery(s,p)
+    const key='raw:'+p.product+':dock'
+    countMeter(s,key,p.qty)
+    countMeter(s,'raw:'+p.product+':loads')
+    if(p.arrives) {
+      countMeter(s,key+':seen')
+      countMeter(s,key+':days',s.time-p.arrives+deliveryDays(p.vendor,p.dock))
+    }
+  }
   s.stock[p.product]+=p.qty
 
   const starter=p.product===s.product?starterPallet(s,p):0
-  if(starter) s.feeder={product:p.product,qty:starter}
+  if(starter) {
+    meterInput(s,0,'blank',starter)
+    s.feeder={product:p.product,qty:starter}
+  }
   s.receipt={product:p.product,qty:p.qty-starter}
 
   // The same founding delivery can stage a first load at each installed cutting station.
@@ -310,6 +322,7 @@ function receiveBlanks(s,p) {
       const to=-cell(o.x,o.y),qty=Math.min(extra,s.receipt.qty,starterShopLoad(s,o,p.product))
       if(!qty) continue
       s.partLoads.push({type:'blank',product:p.product,to,qty})
+      meterInput(s,to,'blank',qty)
       s.receipt.qty-=qty
       extra-=qty
     }
@@ -478,9 +491,14 @@ function handovers(s) {
     s.receipt=null
   }
   const warehouse=employee(s,5)
-  if(open&&atWork(warehouse,'fetch')) s.restock=true
+  if(open&&atWork(warehouse,'fetch')) {
+    meterBegin(s,inputMeterKey(s,0,'blank'))
+    s.restock=true
+  }
   if(atWork(warehouse,'supply')&&s.restock) {
+    const previous=s.feeder.qty
     s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
+    meterInput(s,0,'blank',s.feeder.qty-previous)
     s.restock=false
   }
   if(s.feeder.qty&&(s.lines.length||s.departments)) s.feeder.qty=Math.min(s.feeder.qty,feederAllocation(s))
@@ -506,7 +524,10 @@ function dispatchHandovers(s) {
   if(side&&pallet.stage==='collect') {
     const point=sideDispatchPoint(s,side),a=dispatcher.agent
     if(point) {
-      if(atWork(dispatcher,'collect')&&a.x===point[0]&&a.y===point[1]) pallet.stage='carry'
+      if(atWork(dispatcher,'collect')&&a.x===point[0]&&a.y===point[1]) {
+        passUnits(s,side,'collect',pallet.n,side.truckReady)
+        pallet.stage='carry'
+      }
       return
     }
 
@@ -514,7 +535,10 @@ function dispatchHandovers(s) {
     delete s.sideDispatch
   }
   if(side&&pallet.stage==='carry') {
-    if(atWork(dispatcher,'stage')) pallet.stage='stage'
+    if(atWork(dispatcher,'stage')) {
+      passUnits(s,side,'hand',pallet.n,side.truckReady)
+      pallet.stage='stage'
+    }
     return
   }
   const ready=s.packed-s.atLift
@@ -536,10 +560,12 @@ function dispatchHandovers(s) {
     const a=dispatcher.agent,table=nearGoal(mapOf(s),s.fittings[2].drop||[9,6])
     if(a.x===table[0]&&a.y===table[1]) {
       s.toLift=Math.min(2*palletUnits,ready,free)
+      passUnits(s,dispatchLot(s),'collect',s.toLift,sent)
       if(s.lines.length) s.sideDispatchNext=true
     }
   }
   if(s.toLift&&atWork(dispatcher,'stage')) {
+    passUnits(s,dispatchLot(s),'hand',s.toLift,sent)
     s.atLift+=s.toLift
     s.toLift=0
   }

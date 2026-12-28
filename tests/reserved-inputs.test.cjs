@@ -57,6 +57,13 @@ test('a toolbox pallet leaves its table by hand and reaches the lorry by forklif
     until(()=>s.settlements.rows.some(r=>r.lotId===id))
     const paid=s.settlements.rows.filter(r=>r.lotId===id)
     if(paid.length!==1||paid[0].qty!==24||s.sideDispatch?.lotId===id) throw Error('Duplicate or missing shipment')
+
+    // The line retains custody of each handover through the common dispatch queue and two reloads.
+    for(let i=0;i<6;i++) tick(s,.1,false)
+    const totals=meterTotals(s,90),prefix=meterLine(line())
+    for(const stage of ['cart','pack','hand','lift','ship','finished']) {
+      if(totals[prefix+stage]!==24) throw Error('Wrong '+stage+' count '+totals[prefix+stage])
+    }
   `)
 })
 

@@ -854,6 +854,7 @@ function operateLines(s,dt) {
     if(blocked) l.state=blocked
     else {
       l.state='Läuft'
+      startUnit(s,l,l.qty-l.remaining+l.packed+(l.transit||0)+l.parts,dt)
       l.phase+=lineAdvance(s,l,operator,dt,press)
       if(!l.formed&&l.phase>=.5&&cellTooling(l.product)) {
         consumeInputs(s,l.product,press,l.id)
@@ -864,6 +865,7 @@ function operateLines(s,dt) {
         if(l.formed) delete l.formed
         else consumeInputs(s,l.product,press,l.id)
         l.worked=true
+        finishStroke(s,l,press,l.qty-l.remaining+l.packed+(l.transit||0)+l.parts)
         l.parts++
         proveModernization(s,press,l.product)
         if(press.type==='press') recordPatentWork(s,'press',operator,l.product,l.id)
@@ -879,11 +881,13 @@ function operateLines(s,dt) {
       if(a.x!==spot[0]||a.y!==spot[1]) continue
       if(qty) {
         const accepted=Math.min(qty,Math.max(0,limit-l.packed))
+        passUnits(s,l,'cart',accepted,l.qty-l.remaining+l.packed)
         l.packed+=accepted
         moveLoad(l,w,-accepted)
       } else if(l.parked?.length) recoverLoad(l,w)
       else if(sideDemand(s,l,2)) {
         const batch=Math.min(6,l.parts,limit-l.packed-(l.transit||0))
+        passUnits(s,l,'pickup',batch,l.qty-l.remaining+l.packed+(l.transit||0))
         l.parts-=batch
         moveLoad(l,w,batch)
       }
@@ -892,9 +896,12 @@ function operateLines(s,dt) {
     const packing=l.packed&&onSite(packer)&&!bench.fitting
     sampleUsage(bench,packing,dt)
     if(packing) {
+      meterPacking(s,l,true,dt)
       l.packing+=dt*linePackingRate(s,packer,bench)
       if (l.packing>=1) {
         l.packing--
+        passUnits(s,l,'pack',1,l.qty-l.remaining)
+        countMeter(s,meterLine(l)+meterStation(bench))
         l.packed--
         if(boxedGoods(l)) l.truckReady??=l.qty-l.remaining
         if(l.remaining===1) accountLotTime(s)

@@ -95,7 +95,7 @@ function showProblem(id) {
   const win=productionDesk(panels.lastElementChild)?panels.lastElementChild:$('#win-constraints')
   if(!win) return
   const cause=id&&problemById(state,id)
-  const scope=cause&&win.scope>=0&&!cause.lines.has(win.scope)?-1:win.scope
+  const scope=cause&&!cause.lines.has(win.scope)?[...cause.lines][0]:win.scope
   if(win.deskTab!=='issues'||win.review||scope!==win.scope) setDeskPage(state,win,'issues',scope,0)
   const owner=toolView?.key==='constraints'?toolView:win
   const content=win.querySelector('.content')

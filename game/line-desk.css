@@ -1,0 +1,89 @@
+/* One window owns the entire diagram, its evidence and Hilde's margin note. */
+.window.production-desk:has(.meter-wrap) { width:min(678px,96vw) }
+.window.production-desk:has(.meter-wrap) .content { container-type:inline-size }
+.meter-wrap { position:relative; margin:4px 0 9px; color:#143345; font-size:12px }
+.meter-result,.meter-key,.meter-note header,.meter-note .reading-invite { display:flex; align-items:center; gap:5px }
+.meter-result,.meter-key { justify-content:space-between }
+.meter-result { padding:4px 7px; background:#fffaf0; border:1px solid #ac712a; border-radius:5px; font-size:12px }
+.meter-result strong { color:#00634e; font-size:15px }
+.window .meter-result button { color:#a32512; background:transparent; min-height:24px; padding:0; border:0; box-shadow:none; font-size:12px }
+.meter-key,.meter-coverage { display:flex; font-size:12px; color:#644622; margin:5px 1px; align-items:center }
+.meter-key i { display:inline-block; background:#19896d; border:1px solid #18595a; width:15px; height:8px; border-radius:2px }
+.meter-key span:nth-child(2) i { background:#cee6f3 }
+.meter-key span:last-child i { background:#e2a345 }
+.meter-map { position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding:0 6px }
+.meter-map>svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:1 }
+.meter-pair { display:flex; flex-wrap:wrap; gap:17px 15px; min-width:0 }
+.window.production-desk button.meter-station { display:grid; grid-template-columns:30px 1fr auto; grid-template-areas:"pic label stock" "pic track track";
+  align-items:center; text-align:left; flex:1 1 0; gap:2px 5px; min-width:min-content; min-height:46px; padding:4px 6px; line-height:1.04;
+  font-size:12px; border:1px solid #a36928; border-radius:5px; background:linear-gradient(#fffdf5,#fff6da); color:#102e41;
+  box-shadow:0 1px #926336; white-space:normal; overflow-wrap:anywhere }
+.window.production-desk button.meter-station:only-child { grid-template-columns:30px auto minmax(85px,1fr) auto;
+  grid-template-areas:"pic label track stock"; min-height:40px }
+.window.production-desk button.meter-station[aria-pressed=true] { outline:2px solid #007087; outline-offset:-2px; background:#e2f5fc }
+.window.production-desk button.meter-station.bottleneck { color:#922312; border:2px solid #ae321d; background:linear-gradient(#ffe2ca,#ffac92) }
+.meter-station :is(canvas,svg) { grid-area:pic; width:30px; max-height:31px; height:auto; pointer-events:none }
+.meter-station strong { grid-area:label; font-size:inherit; font-weight:700; letter-spacing:-.08px; white-space:nowrap; min-width:max-content }
+.meter-track { grid-area:track; display:flex; justify-content:flex-end; align-items:center; gap:5px; min-width:0 }
+.meter-amount { text-align:right; color:#045c5b; white-space:nowrap; font-variant-numeric:tabular-nums }
+.meter-bar { flex:1; max-width:95px; display:block; height:10px; position:relative; min-width:20px }
+.meter-bar.measured { background:#cfe8f3; box-shadow:inset 0 0 0 1px #32627799 }
+.meter-bar b { display:block; position:absolute; inset:0 auto 0 0; border-radius:3px; background:linear-gradient(#30a689,#007158) }
+.bottleneck .meter-bar b { background:linear-gradient(#e96b44,#ae311b) }
+.meter-stock { grid-area:stock; color:#784604; justify-self:end; white-space:nowrap; font-size:12px }
+.meter-stock i { display:inline-block; margin-right:3px; border-radius:2px; border:1px solid #996224; width:9px; height:14px; vertical-align:middle;
+  background:linear-gradient(to top,#db962e var(--fill),#fff1c8 var(--fill)) }
+.meter-detail { background:#fffaf0; padding:6px; margin:0 3px; border:1px solid #bb8641; border-radius:4px }
+.meter-detail small { display:block; margin:6px 0 }
+.meter-note { margin:5px 0; border:2px solid #7d3321; border-radius:16px; background:#fff9eb; filter:drop-shadow(0 2px 3px #311b1340); padding:8px 10px; color:#193648 }
+.meter-note header { color:#812d13; font-size:15px }
+.meter-note .hilde-portrait { width:48px; height:48px; flex:none }
+.meter-note p { font:italic 15px/1.16 Georgia,serif; margin:8px 0 }
+.window .meter-note button { width:100%; font-size:12px; padding:4px; overflow-wrap:normal; text-wrap:balance; white-space:normal }
+.meter-note a { color:#005773; text-decoration:underline }
+.meter-note .reading-invite { font-size:13px; gap:8px; margin:7px 0 }
+.meter-note em { display:block; color:#8b3519; margin:5px 0 }
+.meter-note div small { display:block; font-size:11px; color:#60411b }
+@container (min-width:560px) {
+  .meter-wrap:has(.meter-note) .meter-grid { margin-right:248px }
+  .meter-note { position:absolute; right:0; width:226px; margin:0 }
+  .meter-note::before,.meter-note::after { content:""; position:absolute; top:var(--tip); right:100%; transform:translateY(-50%);
+    clip-path:polygon(0 50%,100% 0,100% 100%); pointer-events:none; width:20px; height:26px; background:#7d3321 }
+  .meter-note::after { width:17px; height:21px; right:calc(100% - 1px); background:#fff9eb }
+}
+.meter-status { grid-column:1/-1; font-size:11px; text-align:center; color:#922312; overflow-wrap:normal; line-height:1.2 }
+.port-in .meter-status { grid-area:status; margin-top:2px; color:#835000 }
+.port-out .meter-status { color:#683890 }
+.window.production-desk button.meter-station.port-in { grid-template-areas:"status status status" "pic label stock" "pic track track" }
+.window.production-desk button.meter-station:only-child.port-in:not(.long-label) { grid-template-areas:"status status status status" "pic label track stock" }
+.window.production-desk .meter-pair:has(.branch) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px }
+.window.production-desk button.meter-station:only-child:is(.branch,.long-label) { grid-template-columns:30px 1fr auto; grid-template-areas:"pic label stock" "pic track track" }
+.window.production-desk button.meter-station:only-child:is(.branch,.long-label).port-in { grid-template-areas:"status status status" "pic label stock" "pic track track" }
+.meter-station sup { font-size:10px; vertical-align:top }
+.meter-pair:has(> :only-child) { display:grid; grid-template-columns:minmax(0,1fr) }
+.meter-pair .meter-station:not(:only-child) .meter-track { min-width:min-content }
+.meter-wrap .meter-key span { overflow-wrap:normal; white-space:nowrap }
+.meter-wrap .meter-key,.meter-result { flex-wrap:wrap }
+.meter-result span,.meter-note .reading-invite span { overflow-wrap:normal; white-space:normal }
+.window .meter-result button { max-width:100%; overflow-wrap:normal; white-space:normal; text-align:left }
+
+@container (max-width:375px) {
+  .window.production-desk button.meter-station { grid-template-columns:21px 1fr auto; gap:2px 3px; font-size:11px; padding:3px; min-height:44px }
+  .window.production-desk button.meter-station:only-child { grid-template-columns:21px auto minmax(80px,1fr) auto; min-height:35px }
+  .meter-station :is(canvas,svg) { width:21px }
+  .meter-pair { gap:17px 12px }
+  .window.production-desk button.meter-station:only-child:is(.branch,.long-label) { grid-template-columns:21px 1fr auto }
+  .meter-status { font-size:10px }
+  .meter-bar { max-width:60px }
+
+  .meter-key,.meter-stock,.meter-coverage,.meter-note em,.meter-result span,.window .meter-result button { font-size:11px }
+  .meter-result { gap:0 5px }
+  .meter-key i { width:10px }
+  .meter-note .hilde-portrait { width:40px; height:40px }
+  .meter-note p { font-size:14px }
+  .window.production-desk :is(.desk-tabs,.floor-period) button { font-size:11px }
+  .window.production-desk .floor-period { grid-template-columns:auto auto auto }
+}
+@media (max-width:740px) {
+  #windows .window.production-desk:last-child:has(.meter-wrap) { max-height:calc(100% - 65px) }
+}

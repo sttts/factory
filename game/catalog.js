@@ -158,6 +158,7 @@ function storeBatch(s,j) {
   s.kitCosts[id]=(stock*kitCost(s,id)+value)/(stock+j.qty)
   s.components??={}
   s.components[id]=stock+j.qty
+  passUnits(s,j,'store',j.qty)
   s.job=null
   s.lastShipment=s.time
   announce(s,'Eigenbedarf · '+j.qty+' × '+products[j.product].name+' · Lager')

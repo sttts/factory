@@ -339,6 +339,7 @@ function decodeSave(text) {
   restoreStreetLanes(data.state)
   if(typeof updateVisitPace==='function') updateVisitPace(data.state)
   validateFloorLog(data.state)
+  restoreLineMeters(data.state)
 
   // A paused save can be inspected before the first tick rebuilds the shift.
   const staff=data.state.workers

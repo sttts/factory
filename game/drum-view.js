@@ -218,6 +218,10 @@ function drumLesson(win,key) {
   sceneDirty=true
 }
 
+function goalBookLink(label,description) {
+  return '<a href="https://link.amazon/B0bUpmN90" target="_blank" rel="sponsored noopener noreferrer" aria-describedby="'+description+'">'+label+'</a>'
+}
+
 function drumClass(s,v,diagram,history,signal) {
   const i=v.lesson
   const title=['','Die Trommel','Der Puffer','Das Seil','Hildes Buchtipp'][i]
@@ -243,8 +247,7 @@ function drumClass(s,v,diagram,history,signal) {
 
   // The supplied link points to the English edition on Amazon.de in every game language.
   const book='<div class="drum-book"><div translate="no"><b>The Goal</b><small>Eliyahu M. Goldratt &amp; Jeff Cox</small></div>'+
-    '<a href="https://link.amazon/B0bUpmN90" target="_blank" rel="sponsored noopener noreferrer" aria-describedby="book-commission">'+
-    'Amazon.de ↗<span>Englische Ausgabe</span></a></div>'+
+    goalBookLink('Amazon.de ↗<span>Englische Ausgabe</span>','book-commission')+'</div>'+
     '<small id="book-commission">Beim Kauf über diesen Link ist eine Provision möglich.</small>'
   const shortcut=readingShortcut(s,measured?.stage)
   const practical=shortcut||button('Engpässe','floorTab:issues')
@@ -317,26 +320,30 @@ function paintDrumSheet(s,win,content) {
   for(const canvas of content.querySelectorAll('.drum-graph canvas,.drum-pick canvas')) {
     const id=canvas.dataset.stop||canvas.parentElement.dataset.action.slice(9)
     const n=(win.review?.graph?.nodes||win.stationStops).get(id)
-    if(n.machine) stationPortrait(canvas,s,n.machine)
-    else {
-      const prior=ctx
-      canvas.width=166
-      canvas.height=142
-      setup(canvas.getContext('2d'))
-      ctx.translate(83,100)
-      if(id==='lift') forklift(s,{...liftPosition(s),x:0,y:0})
-      else if(n.part) {
-        ctx.scale(2,2)
-        partBundle(n.part,4)
-      } else if(id.startsWith('stock:')) {
-        ctx.translate(0,-29)
-        ctx.scale(1.7,1.7)
-        receivingPallet()
-        at(.41,.415,.13,()=>materialLot(+n.id.slice(6)))
-      }
-      else freightTruck(0,0,144,year(s),{n:0})
-      setup(prior)
+    paintFlowStop(canvas,s,n,id)
+  }
+}
+
+function paintFlowStop(canvas,s,n,id) {
+  if(n.machine) stationPortrait(canvas,s,n.machine)
+  else {
+    const prior=ctx
+    canvas.width=166
+    canvas.height=142
+    setup(canvas.getContext('2d'))
+    ctx.translate(83,100)
+    if(id==='lift') forklift(s,{...liftPosition(s),x:0,y:0})
+    else if(n.part) {
+      ctx.scale(2,2)
+      partBundle(n.part,4)
+    } else if(id.startsWith('stock:')) {
+      ctx.translate(0,-29)
+      ctx.scale(1.7,1.7)
+      receivingPallet()
+      at(.41,.415,.13,()=>materialLot(+id.slice(6)))
     }
+    else freightTruck(0,0,144,year(s),{n:0})
+    setup(prior)
   }
 }
 
