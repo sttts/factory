@@ -61,14 +61,14 @@ function problemCauses(s,capacity) {
   }
 
   // All consumers draw from the same bin, no matter which carrier is due first.
-  const missing=line=>{
-    const id=line?.product??s.product
+  const missing=(line,id=line?.product??s.product)=>{
     const incoming=nextSupply(s,id)
     const substitute=rawSlots[id]
     if(!incoming&&s.receipt?.product!==id&&substitute&&s.objects.some(o=>o.type===substitute)) return partCause(substitute,line)
     const issue=s.receipt?.product===id?'Material einlagern':supplyIssue(s,id)
     const reason=issue||(incoming?'Wartet auf Lieferung':'Material fehlt')
     const root=add(line,'stock:'+id,'feed',reason,incoming?'delivery':'material')
+    root.product=id
     root.incoming=incoming
     return root
   }
@@ -85,6 +85,7 @@ function problemCauses(s,capacity) {
         type=input
         continue
       }
+      if(source?.status==='Material fehlt'&&shopMaterials[type]) return missing(line,shopMaterials[type][0])
       const reason=source&&source.status!=='Läuft'&&source.status||'Fehlt · '+departments[type][3]
       const kind=source?.health<=0?'repair':reason==='Wartet auf freien Weg'||reason==='Zugang fehlt'?'road':'material'
       const root=add(line,'part:'+type,'feed',reason,kind,source||'stock:'+(line?.product??s.product))
@@ -327,7 +328,12 @@ function stationBins(s,o,line) {
   }
   if(part) {
     const input=part[5],id='part-'+o.type
-    return [input?local(-cell(o.x,o.y),input,departments[input][3]):null,bin(id,freeParts(s,o.type),part[3],id)]
+    const feed=local(-cell(o.x,o.y),input||'blank',input?departments[input][3]:products[shopMaterials[o.type][0]].material)
+
+    // A partially used coil still occupies one place on the machine.
+    if(o.cuts) feed.qty++
+    feed.limit=cartCapacity+refillAt
+    return [feed,bin(id,freeParts(s,o.type),part[3],id)]
   }
 
   // The runner collects loose parts. The packing table only sees what has arrived at its own gate.

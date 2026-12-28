@@ -126,20 +126,22 @@ function explainStation(s,d,blocked) {
   } else if(status==='Zugang fehlt'||status==='Wartet auf freien Weg') d.cause='access'
   else if(['Unbesetzt','Personal fehlt','Bedienung fehlt'].includes(status)) d.cause='staff'
   else if(status==='Material fehlt'||status==='Wartet auf Lager'&&!d.part&&!d.cart) {
-    const supply=nextSupply(s,product)
-    if(s.receipt?.product===product&&s.receipt.qty&&availableInputs(s,product)===0) {
-      d.reason='Material einlagern · '+s.receipt.qty+' × '+products[product].material
+    const material=shopMaterials[type]?.[0]??product
+    const supply=nextSupply(s,material)
+    const stock=d.part?freeStock(s,0,material):availableInputs(s,material)
+    if(s.receipt?.product===material&&s.receipt.qty&&stock===0) {
+      d.reason='Material einlagern · '+s.receipt.qty+' × '+products[material].material
       if(!employee(s,8)) d.cause='receive'
-    } else if(supply&&availableInputs(s,product)===0) {
-      d.reason=supply.source+' · '+supply.incoming+' × '+products[product].material
+    } else if(supply&&stock===0) {
+      d.reason=supply.source+' · '+supply.incoming+' × '+products[material].material
       d.wait=supply.left
       d.paid=supply.source!=='Werksverkehr'
       if(supply.source==='Lieferant'&&!employee(s,8)) d.cause='receive'
-    } else if(availableInputs(s,product)>0) {
+    } else if(stock>0) {
       if(main&&!employee(s,5)) {d.reason='Lager · unbesetzt'; d.cause='warehouse'}
       else d.reason='Nachschub aus dem Lager fehlt'
     } else {
-      d.reason=supplyIssue(s,product)
+      d.reason=supplyIssue(s,material)
       d.cause='supply'
     }
   } else if(status.startsWith('Fehlt · ')) {

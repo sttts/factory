@@ -120,7 +120,11 @@ function orderClock(s,entry,plan) {
 function orderSupplyDelay(s,plan) {
   const raw=plan.inputs?.raw
   if(!raw||plan.issue) return
-  if(plan.buy===raw&&plan.start===s.time) return {missing:true}
+  if(plan.start===s.time) {
+    if(plan.buy===raw) return {missing:true}
+    const empty=plan.inputs.shops?.find(item=>item.buy===item.qty&&!item.cover)
+    if(empty) return {missing:true,id:empty.id,qty:empty.buy}
+  }
   const wait=plan.rawWait
   if(wait&&wait.start===plan.start&&wait.start>s.time) return wait
 }
@@ -146,7 +150,7 @@ function orderOutlook(s,swaps,override) {
   for(const [order,plan] of plans) {
     // A repeat on the same line also relies on earlier purchases arriving in time.
     plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make||c.incoming||c.unloading)||[]
-    const needs=!!plan.buy||plan.parts.some(c=>c.left&&!c.make)
+    const needs=!!plan.buy||!!plan.inputs?.shops?.some(item=>item.buy)||plan.parts.some(c=>c.left&&!c.make)
     if(needs&&plan.track!=null) replenished.add(plan.track)
     plan.assumesSupply=needs||replenished.has(plan.track)
 
@@ -264,7 +268,28 @@ function materialCover(qty,phase,rate,starting) {
   return rate>0&&!starting?motionSeconds(Math.max(0,qty-phase)/rate):null
 }
 
-function stockForecast(s,id) {
+// Use the same allocation as the order book, including staged parts and partially used units.
+function shopDemand(s) {
+  const materials=new Map()
+  if(s.network.buyParts||!s.objects.some(o=>shopMaterials[o.type]&&!o.stopped)) return materials
+  const parts={}
+  const add=(id,n,to)=>{
+    if(n<=0) return
+    const inputs=quoteInputs(s,id,n,parts,to)
+    for(const {id,qty,rate,reserved} of inputs.shops) {
+      const row=materials.get(id)||{needed:0,rate:0,reserved:0}
+      row.needed+=qty
+      row.reserved+=reserved
+      row.rate+=rate
+      materials.set(id,row)
+    }
+  }
+  if(s.job) add(s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
+  for(const l of s.lines) if(l.remaining) add(l.product,lineRawNeed(l),l.id)
+  return materials
+}
+
+function stockForecast(s,id,shops=shopDemand(s)) {
   // Only free sets and loads assigned to this product can cover its outstanding demand.
   let qty=s.stock[id]+substitutesOnHand(s,id,0)
   let {rate,phase,lot,remaining}=s.job?.product===id?mainBlankDemand(s):{rate:0,phase:0,lot:0,remaining:0}
@@ -284,10 +309,20 @@ function stockForecast(s,id) {
     needed+=blanks
   }
 
+  const shop=shops.get(id)
+  if(shop) {
+    needed+=shop.needed
+    rate+=shop.rate
+  }
+
+  // The stock ledger includes unopened units at workshops. Only their own orders can use them.
+  const held=reservedShopStock(s,id)-(shop?.reserved||0)
+  const usable=Math.max(0,qty-held)
+
   // The first lorry supplies the start-up pallet. Production cannot draw on it before delivery.
   const starting=s.lastReceipt<0&&blankTruck(s,id)&&qty===0
-  const cover=materialCover(qty,phase,rate,starting)
-  return {id,qty,cover,rate,remaining,needed,lot:lot||storage(s).capacity}
+  const cover=materialCover(usable,phase,rate,starting)
+  return {id,qty,usable,cover,rate,remaining,needed,lot:lot||storage(s).capacity}
 }
 
 // A works vehicle or the next individual wagon can beat the supplier to the same warehouse.
@@ -398,7 +433,7 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=
   const demand=reservations?.get(id)
   const planned=demand?.queued||0
   const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
-  const missing=demand?.missing??Math.max(0,needed-qty-paid)
+  const missing=demand?.missing??Math.max(0,needed-(stock.usable??qty)-paid)
   const open=s.job?.product===id&&!s.job.internal&&!hasFollowUp(s,0)
   const offer=!s.autoBuy&&!missing&&open&&needed>0&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
@@ -478,6 +513,7 @@ function refillProducts(s,reservations) {
   if(reservations) return reservations.keys()
   const ids=new Set(s.job?[s.job.product]:[])
   for(const line of s.lines) if(line.remaining) ids.add(line.product)
+  for(const id of shopDemand(s).keys()) ids.add(id)
   return ids
 }
 
@@ -711,6 +747,15 @@ function materialDemand(s,plans,refill=false) {
     const row=materialBin(goods,order.product)
     row.orders++
     row.missing+=buy
+    for(const item of inputs.shops||[]) {
+      const upstream=materialBin(goods,item.id)
+      upstream.missing+=item.buy
+      if(upstream!==row) upstream.orders++
+      if(queued) {
+        upstream.queued+=item.qty
+        if(item.buy&&plan.start!=null) upstream.first=Math.min(upstream.first??Infinity,plan.start)
+      }
+    }
 
     // Keep the truck free for a combined refill if the next lot still needs its blanks.
     if(refill) for(const {type,left} of inputs.components) {

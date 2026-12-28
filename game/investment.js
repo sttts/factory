@@ -14,7 +14,13 @@ function estimatedWage(s) {
 
 // The queue has already allocated paid deliveries, kits and loose parts.
 function openingInputs(s,id,{buy,vendor,inputs}) {
-  return bankAmount(blankCost(s,id,buy,100,vendor)+inputs.parts-inputs.owned)
+  let parts=inputs.parts-inputs.owned
+  for(const item of inputs.shops||[]) {
+    parts-=item.share
+    if(item.id===id) buy+=item.buy
+    else parts+=blankCost(s,item.id,item.buy,100,vendor)
+  }
+  return bankAmount(blankCost(s,id,buy,100,vendor)+parts)
 }
 
 // Allocate paid stock only once. Side lines use their own tools and gate but share the shelves.

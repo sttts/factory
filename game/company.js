@@ -716,7 +716,7 @@ function installBuilding(s,o,point) {
 }
 function valueOf(s,o) {
   if(o.type==='tree') return 0
-  return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)+retrofitResale(s,o)
+  return Math.round(o.cost*.85*Math.max(.35,1-(s.month-o.age)/300)*o.health/100)+retrofitResale(s,o)+cutValue(o)
 }
 function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return

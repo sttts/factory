@@ -164,9 +164,34 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   return ''
 }
 
+// Draw on the nearest staged inputs first. Keep unused cuts for the next order on the same machines.
+function shopInput(s,type,left,stock,take) {
+  let n=left,key=type
+  while(n>0&&departments[key][5]) {
+    const input=departments[key][5]
+    for(const o of s.objects) if(o.type===key&&!o.stopped) {
+      const to=-cell(o.x,o.y)
+      n-=take('stage:'+to,inputLoad(s,to,input)?.qty||0,n)
+    }
+    n-=take(input,freeParts(s,input),n)
+    key=input
+  }
+  if(!n) return
+  const sources=s.objects.filter(o=>o.type===key&&!o.stopped)
+  if(!sources.length) return
+  const [id,units]=shopMaterials[key],cuts='cuts:'+key
+  const open=sources.reduce((sum,o)=>sum+(o.cuts||0),0)
+  const used=take(cuts,open,n)
+  const qty=Math.ceil((n-used)/units)
+  stock[cuts]+=qty*units-(n-used)
+  const staged=sources.reduce((sum,o)=>sum+(inputLoad(s,-cell(o.x,o.y),'blank')?.qty||0),0)
+  const reserved=take('raw:'+key,staged,qty)
+  return {id,qty,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
+}
+
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
 function quoteInputs(s,id,qty,stock,to) {
-  const components=[]
+  const components=[],shops=[]
   let raw=qty,parts=0,owned=0,issue=''
   const take=(key,available,n)=>{
     const balance=stock[key]??available
@@ -202,6 +227,12 @@ function quoteInputs(s,id,qty,stock,to) {
     const left=needed-supplied-unloading-incoming
     const make=left>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
       (o.operator!==undefined||o.buildUntil>s.time)))
+
+    // Ordered components already travel with the blanks. Only expand the local production route.
+    if(left&&!s.network.buyParts) {
+      const input=shopInput(s,type,left,stock,take)
+      if(input) shops.push(input)
+    }
     const substitutes=kits+local
     components.push({type,left,make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
@@ -211,7 +242,7 @@ function quoteInputs(s,id,qty,stock,to) {
     if(!make&&!s.network.buyParts) issue||='Fehlt · '+recipeInputName(id,type)+' · Teilezukauf aus'
     if(s.money<unit) issue||='Zulieferer wartet auf Geld'
   }
-  return {raw,owned,parts:parts+owned,issue,components}
+  return {raw,owned,parts:parts+owned,issue,components,shops}
 }
 
 // Internal work supplies a kit to later orders in the same forecast.
@@ -279,6 +310,16 @@ function reserveBlanks(s,stock,id,inputs,track) {
   stock[id]=Math.max(0,available-raw)
   const incoming=Math.max(0,Math.min(paid,available)-stock[id])
   const buy=Math.max(0,raw-available)
+
+  // The press and cutting stations share a single balance, including paid shipments.
+  for(const item of inputs.shops||[]) {
+    const supply=paidBlanks(s,item.id)
+    const held=stock[item.id]??supply.available
+    const n=item.qty-item.reserved
+    stock[item.id]=Math.max(0,held-n)
+    item.buy=Math.max(0,n-held)
+    item.incoming=Math.max(0,Math.min(supply.paid,held)-stock[item.id])
+  }
   return {available,paid,incoming,buy,staged}
 }
 
@@ -305,6 +346,18 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       if(!needed) break
     }
     if(needed) issue='Wartet auf Lieferung'
+  }
+
+  for(const item of inputs.shops||[]) {
+    if(item.buy&&!employee(s,8)) issue||='Anlieferung · unbesetzt'
+    if(!item.incoming||item.cover||item.qty>item.incoming+item.buy) continue
+    const load=nextSupply(s,item.id)
+    if(!load) continue
+    const arrival=s.time+load.left/secondsPerDay
+    if(arrival>ready) {
+      ready=arrival
+      rawWait={start:arrival,arrival,source:load.source,empty:true,id:item.id,qty:item.incoming}
+    }
   }
 
   // The receiving clerk walks each truckload to the shelf. Only the starter pallet bypasses the walk.
@@ -554,6 +607,15 @@ function scheduleLot(s,o,slot) {
     const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
     const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
     start=Math.max(start,arrives-available*MONTH/pace.rate)
+  }
+  if(!slot.timelySupply) for(const item of inputs.shops||[]) {
+    if(!item.buy||item.id===id&&buy) continue
+    if(!s.autoBuy&&!supervision(s,0,'buying')) issue||='Material fehlt'
+    else if(s.vendor===s.embargo) issue||='Lieferant gesperrt'
+    else issue||=reorderIssue(s,item.id)
+    const orderAt=Math.max(s.time,s.purchase?.arrives||0)
+    const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
+    start=Math.max(start,orderAt+lead-item.cover*MONTH/pace.rate)
   }
   slot.room+=Math.min(available,inputs.raw)
 

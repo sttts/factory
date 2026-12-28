@@ -160,6 +160,24 @@ const departments={
   recover:['Aufbereitung',1600,8,'Rezyklat',3.3]
 }
 for(const [type,[name,cost,skill,...rest]] of Object.entries(machines)) departments[type]=[name,cost,productTech(skill),...rest]
+
+// Raw material ID in the shared warehouse, followed by usable cuts per commercial unit.
+// The historic unit rate includes both the raw share at list price and processing.
+const shopMaterials={
+  stamp:[1,40],mould:[3,15],turn:[15,10],circuit:[40,20],recover:[8,20],
+  saw:[9,10],loom:[16,10],steel:[15,10],rubber:[19,10],wing:[13,40],
+  cell:[52,20],glass:[27,10],print:[56,50],solar:[49,20],pulp:[25,10]
+}
+function cutValue(o) {
+  if(!o.cuts) return 0
+  const [id,units]=shopMaterials[o.type]
+  return bankAmount(o.cuts*products[id].cost/units)
+}
+function shopFee(type) {
+  const feed=shopMaterials[type],rate=departments[type][4]
+  return feed?bankAmount(rate-products[feed[0]].cost/feed[1]):rate
+}
+
 const partLists=[[],['join'],['coat'],['mould','stamp'],['wire','stamp'],['circuit','mould'],['optics'],['sensor'],['recover','circuit'],...products.slice(classicCount).map(p=>p.parts)]
 const toolChains=products.map((p,id)=>plantTools(id))
 
@@ -210,13 +228,14 @@ function processReady(s,p,needsStock,id=s.product,to) {
 }
 
 // Both the main line and an extra line withdraw physical stock at the first stroke only.
+function consumeBlank(s,id,to) {
+  takeSiteStock(s,0,id,1,id)
+  s.stock[id]--
+  if(to) useLoad(s,inputLoad(s,to,'blank'))
+  else s.feeder.qty--
+}
 function consumeInputs(s,id,station,to) {
-  if(needsBlank(s,id,to)) {
-    takeSiteStock(s,0,id,1,id)
-    s.stock[id]--
-    if(to) useLoad(s,inputLoad(s,to,'blank'))
-    else s.feeder.qty--
-  }
+  if(needsBlank(s,id,to)) consumeBlank(s,id,to)
   consumeParts(s,id,station,to)
 }
 function consumeParts(s,id=s.product,press=s.presses[0],to) {
@@ -286,7 +305,7 @@ function departmentGoal(s,w) {
 
 // Use the same reason in the window and the simulation, including after a sale while paused.
 function departmentStatus(s,o,w,servicing=false) {
-  const [,,,,fee,input]=departments[o.type]
+  const input=departments[o.type][5]
   if(o.fitting||o.buildUntil>s.time) return 'Umbau'
   if(!servicing&&o.service>0) return 'Wartung'
   if(o.stopped) return 'Ausgeschaltet'
@@ -301,7 +320,11 @@ function departmentStatus(s,o,w,servicing=false) {
     const to=-cell(o.x,o.y),bin=inputLoad(s,to,input)
     if(!readyQty(bin)) return bin||freeParts(s,input)?partWait(s,to,input):'Fehlt · '+departments[input][3]
   }
-  if(s.money<fee) return 'Betriebsmittel fehlen'
+  if(s.money<shopFee(o.type)) return 'Betriebsmittel fehlen'
+  if(!input&&!o.cuts) {
+    const to=-cell(o.x,o.y),b=inputLoad(s,to,'blank')
+    if(!readyQty(b)) return b||freeStock(s,0,shopMaterials[o.type][0])?partWait(s,to,'blank'):'Material fehlt'
+  }
   return !servicing&&o.health<=0?'Wartung nötig':'Läuft'
 }
 
@@ -324,7 +347,7 @@ function runDepartments(s,dt) {
       sampleUsage(o,false,dt)
       continue
     }
-    const [, , ,name,fee,input]=departments[o.type]
+    const [, , ,name,,input]=departments[o.type]
     o.status=departmentStatus(s,o,w)
     sampleUsage(o,o.status==='Läuft',dt)
     if(o.status==='Läuft') {
@@ -334,13 +357,23 @@ function runDepartments(s,dt) {
         recordWaste(s,product,1,o.type)
         o.worked=true
         o.progress--
-        if(input) useLoad(s,inputLoad(s,-cell(o.x,o.y),input))
+        const to=-cell(o.x,o.y)
+        if(input) useLoad(s,inputLoad(s,to,input))
+        else {
+          // Open one delivered unit. Unused cuts stay with this machine across shifts and moves.
+          if(!o.cuts) {
+            const [material,yieldPerUnit]=shopMaterials[o.type]
+            consumeBlank(s,material,to)
+            o.cuts=yieldPerUnit
+          }
+          o.cuts--
+        }
         o.output=(o.output||0)+1
         proveModernization(s,o,product)
         recordPatentWork(s,o.type,w)
         parts[o.type]=(parts[o.type]||0)+1
         o.health=Math.max(0,o.health-.12*hardwareWear(s,o)*wearFactor(s,o))
-        book(s,-fee,'Vorfertigung · '+name,'parts',equipmentPoint(o))
+        book(s,-shopFee(o.type),'Vorfertigung · '+name,'parts',equipmentPoint(o))
       }
     }
   }

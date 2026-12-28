@@ -12,12 +12,12 @@ test('all founding plans include one signed order and prepaid load, with each ro
       const modes=s=>[s.autoOrder,s.autoBuy,...s.presses.map(p=>p.auto)]
       const before=modes(s)
       const prepaid=s.job.source==='opening'&&s.job.product===+id&&s.purchase.product===+id&&
-        s.purchase.qty===s.job.qty&&!s.orderQueue.length&&!s.ledger.length
+        s.purchase.qty===s.job.qty+({0:0,1:1,9:4,16:4})[id]&&!s.orderQueue.length&&!s.ledger.length
       s.autoBuy=s.presses[1].auto=true
       const copy=deserialize(serialize(s))
       copy.autoOrder=true
       const loaded=deserialize(serialize(copy))
-      return {before,prepaid,after:modes(loaded),sameOrder:loaded.job.lotId===s.job.lotId&&loaded.purchase.qty===s.job.qty}
+      return {before,prepaid,after:modes(loaded),sameOrder:loaded.job.lotId===s.job.lotId&&loaded.purchase.qty===s.purchase.qty}
     }))
   `)
   assert.equal(rows.length,12)
