@@ -37,8 +37,10 @@ def check(engine):
         assert menu.is_hidden()
         crew.click()
         assert menu.is_visible()
-        assert menu.locator('[data-destination=staffing]').is_hidden()
+        assert not menu.locator('[data-destination=staffing]').count()
         assert menu.locator('[data-destination=hire] small').inner_text() == str(js('state.applicants.length'))
+        page.locator('#desk-production').hover()
+        assert menu.locator('[data-destination=staffing]').is_hidden()
         page.locator('#desk-market').hover()
         assert page.locator('#desk-market').get_attribute('aria-expanded') == 'true'
         press('Escape')
@@ -196,9 +198,9 @@ def check(engine):
         assert not page.locator('#win-crew [data-action="panel:staffing"]').count()
         page.locator('#win-crew [data-action=close]').tap()
         before = js('serialize(state)')
-        department_menu(page, 'crew', touch=True)
+        department_menu(page, 'production', touch=True)
         assert menu.locator('button:visible').evaluate_all("bs=>bs.map(b=>b.dataset.destination).slice(0,2)") == [
-            'crew', 'staffing']
+            'production', 'staffing']
         menu.locator('[data-destination=staffing]').tap()
         assert page.locator('#win-staffing').is_visible() and menu.is_hidden()
         assert page.locator('#win-staffing [data-action="staffTrade:2"]').is_visible()

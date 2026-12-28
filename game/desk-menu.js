@@ -2,9 +2,9 @@
 
 // A destination reuses the same panel and status as the corresponding shortcut in a window.
 const deskMenus={
-  crew:['crew','staffing','hire','shift','pay','union','safety','canteen','management'],
+  crew:['crew','hire','shift','pay','union','safety','canteen','management'],
   market:['market','order','product','clients','tender','buying','storage','catalog','volumes'],
-  production:['production','parts','garage','fleet','lab','labTree'],
+  production:['production','staffing','parts','garage','fleet','lab','labTree'],
   bank:['bank','account','cash','exchange','tax','stats'],
   paper:['paper','staffLetter','archive','kiosk'],
   guide:['guide','career']
@@ -98,8 +98,8 @@ function staffBadges(s) {
 }
 
 function deskBadges(key,s) {
+  if(key==='production') deskMenu.querySelector('[data-destination=staffing]').hidden=!s.lines.length
   if(key==='crew') {
-    deskMenu.querySelector('[data-destination=staffing]').hidden=!s.lines.length
     deskMenu.querySelector('[data-destination=union]').hidden=!s.union
     return staffBadges(s)
   }

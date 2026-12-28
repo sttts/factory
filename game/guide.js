@@ -441,7 +441,7 @@ function goalEntrance(win) {
   if(id==='account') return [$('#account'),tr(titles.account)]
 
   if(id==='production') return [$('[data-deal=production]'),tr('Produktion')]
-  if(id==='staffing') return [$('[data-deal=production]'),tr('Produktion')+' › '+tr('Personaleinsatz')]
+  if(id==='staffing') return [$('#desk-production'),tr('Produktion')+' › '+tr('Personaleinsatz')]
   if(id==='order') return [$('#counter'),tr(titles.order)]
   if(id==='product') return [$('#counter'),tr(titles.order)+' › '+tr('Neue Aufträge')]
   if(['clients','tender','estimate'].includes(id)) {

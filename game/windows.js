@@ -1111,9 +1111,10 @@ function workerPanel(s,win) {
   const discussion=win?.fromTalk?'':(s.network.approach?approachPanel(s,w):'')+feedbackPanel(s,w,win?.reply,talking)
   if(talking) {
     const name=properName(w.name)+' '+staffStars(w)+'<br><small>'+w.job+'</small>'
+    const staffing=shiftTrade(w)&&!w.plantId?button('Personaleinsatz öffnen','staffScope:'+w.serial):''
     return speech(personnelFace(w,s),name+dutyNote(s,w,'file'),workerRemark(s,w))+discussion+
-      button('Personalakte öffnen','staffFile:'+w.serial)+' '+
-      button('Gehaltserhöhung','staffFile:'+w.serial+':pay',!!w.notice)
+      group(button('Personalakte öffnen','staffFile:'+w.serial),
+        button('Gehaltserhöhung','staffFile:'+w.serial+':pay',!!w.notice),staffing)
   }
   return staffDossier(s,w,false,'edit')+
     tradeMood(s,w)+jobChoices(s,w)+staffPlacement(s,w)+personalPayPanel(s,w,win)+
@@ -1466,7 +1467,8 @@ function arrangeDesk() {
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
   const paired=talking?
-    detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial:
+    (detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial)||
+      (detail?.matches('.staffScope')&&source.talkSerial===detail.draft?.serial):
     detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
 
   // Keep manually placed windows on screen even after resizing or receiving a notice.
