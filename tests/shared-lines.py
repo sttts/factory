@@ -33,8 +33,10 @@ def check_meter(page, click):
           const note=w.querySelector('.meter-note'),tip=note.getBoundingClientRect()
           const target=w.querySelector('.bottleneck').getBoundingClientRect()
           const y=tip.top+note.clientTop+parseFloat(note.style.getPropertyValue('--tip'))
-          return tip.left>w.getBoundingClientRect().right&&tip.right<=innerWidth&&Math.abs(y-target.top-target.height/2)<1
+          return tip.width===294&&tip.left>w.getBoundingClientRect().right&&tip.right<=innerWidth&&Math.abs(y-target.top-target.height/2)<1
         }''')
+    assert win.locator('.meter-book a').inner_text() == 'The Goal ↗'
+    assert win.locator('.meter-book').evaluate('n=>n.scrollWidth<=n.clientWidth')
     assert win.locator('.meter-note a').get_attribute('href') == 'https://link.amazon/B0bUpmN90'
     assert win.locator('.meter-note a').get_attribute('target') == '_blank'
     page.context.route('https://link.amazon/**', lambda route: route.fulfill(body='book'))

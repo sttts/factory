@@ -49,8 +49,10 @@
 .window.production-desk .meter-note button { width:100%; font-size:12px; padding:5px 4px; overflow-wrap:normal; text-wrap:balance;
   white-space:normal; border:1px solid #326080; box-shadow:0 1px #163c59; border-radius:5px; background:linear-gradient(#ecf9ff,#c4e5f4);
   color:#174663; margin-bottom:7px; min-height:29px }
-.meter-note a { color:#005773; text-decoration:underline; font-size:12px }
-.meter-note.beside { position:fixed; z-index:2; width:235px; margin:0; padding:11px; border-radius:18px }
+.meter-book { display:block; font:italic 14px/1.2 Georgia,serif; color:#603c24; text-wrap:pretty }
+.meter-book small { font:11px system-ui,sans-serif }
+.meter-note a { color:#005773; text-decoration:underline; white-space:nowrap }
+.meter-note.beside { position:fixed; z-index:2; margin:0; padding:11px; border-radius:18px }
 .meter-note.beside.away,.window:not(:last-child) .meter-note.beside { visibility:hidden }
 .meter-note.beside::before,.meter-note.beside::after { content:""; position:absolute; top:var(--tip); right:100%; transform:translateY(-50%);
   clip-path:polygon(0 50%,100% 0,100% 100%); pointer-events:none; width:24px; height:30px; background:#7d3321 }
@@ -59,7 +61,7 @@
 .meter-note.on-left::after { left:calc(100% - 1px) }
 .window.production-desk .meter-station:is(.bottleneck,.port-out,.port-in) { padding-block:7px }
 .meter-status { grid-column:1/-1; font-size:11px; text-align:center; color:#922312; overflow-wrap:normal; line-height:1.2 }
-.port-in .meter-status { grid-area:status; margin-top:2px; color:#835000 }
+.port-in .meter-status { grid-area:status; justify-self:center; transform:translateX(var(--shift,0px)); margin-top:2px; color:#835000 }
 .port-out .meter-status { color:#683890 }
 .window.production-desk button.meter-station.port-in { grid-template-areas:"status status status" "pic label stock" "pic track track" }
 .window.production-desk button.meter-station:only-child.port-in:not(.long-label) { grid-template-areas:"status status status status" "pic label track stock" }

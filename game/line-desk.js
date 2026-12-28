@@ -54,9 +54,10 @@ function meterHilde(n,row) {
     id.startsWith('stock:')?'stock':id==='lift'?'shipping':'buffer'
   const note=['traffic','road','staff'].includes(cause)?reviewLine(row):readingTips[topic][2]
   const action=cause==='service'||cause==='repair'?'Wartung prüfen':meterTitle(n)+' · '+meterDelay(row.time)
+  const book=tr('Ihr Eilauftrag ist mein Lesezeichen in »The Goal«. Der rührt sich ja nicht.').replace('The Goal',goalBookLink('The Goal ↗','line-commission'))
   return '<aside class="meter-note"><div>'+hildePortrait('brow')+'<strong>Hilde Band<small translate="no">Theory of Constraints</small></strong></div>'+
     '<p>„'+tr(note)+'“</p><button data-action="meterPick:cause">'+tr(action)+' ▾</button>'+
-    goalBookLink(tr('The Goal bei Amazon')+' ↗','line-commission')+' · <small id="line-commission">Werbung</small></aside>'
+    '<span class="meter-book">„'+book+'“ <small id="line-commission">Werbung</small></span></aside>'
 }
 
 function meterDetail(s,n) {
@@ -167,6 +168,7 @@ function connectMeters(map,graph) {
     const b=boxes[n.at]
     const tile=map.querySelector('[data-index="'+n.at+'"]')
     if(tile.classList.contains('port-out')) mark(b.x,b.bottom,false,b.right-b.left)
+    const label=tile.querySelector('.meter-status')
     for(const [i,prev] of n.from.entries()) {
       const source=prev.link?prev.from[0]:prev
       const a=boxes[source.at]
@@ -181,8 +183,14 @@ function connectMeters(map,graph) {
       const rail=x<rect.width/2?2:rect.width-2
       const via=b.top-a.bottom>26&&!(branch&&(prev.slot==='blank'||b.top-a.bottom<40))?'H'+rail+'V'+(b.top-13):''
       trace('M'+start+' '+a.bottom+'V'+(a.bottom+5)+via+'H'+x+'V'+b.top,'M'+x+' '+b.top+'l-3 -5h6Z')
-      if(tile.classList.contains('port-in')&&(n.starved.length?n.starved.includes(prev):n.from.length===1))
+      if(tile.classList.contains('port-in')&&(n.starved.length?n.starved.includes(prev):n.from.length===1)) {
         mark(x,b.top,true,(b.right-b.left)/n.from.length)
+
+        // Keep the caption under the empty inlet, even when the two feeds are unequal.
+        const room=Math.max(0,(tile.clientWidth-label.offsetWidth)/2-4)
+        const shift=n.starved.length===1?Math.max(-room,Math.min(room,x-b.x)):0
+        label.style.setProperty('--shift',shift+'px')
+      }
       if(n.cuts&&b.top-a.bottom>=15) caption(x+6,b.top-3,'1 → '+n.cuts)
       if(graph.split&&n.slot==='blank') caption(x+6,b.top-3,'1 ×')
       if(graph.split&&source.outputName&&source.machine&&departments[source.machine.type]&&!prev.link) caption(x+6,b.top-3,tr(source.outputName))
@@ -203,9 +211,12 @@ function connectMeters(map,graph) {
 function placeMeterNote(win) {
   const note=win.querySelector('.meter-note')
   if(!note) return
-  const box=win.getBoundingClientRect(),width=235,gap=26
-  const right=box.right+gap+width<=innerWidth-5
-  const beside=innerWidth>760&&innerHeight>500&&win===panels.lastElementChild&&(right||box.left>width+gap+5)
+  const box=win.getBoundingClientRect(),gap=26
+  const space=innerWidth-box.right
+  const width=Math.min(294,Math.max(space,box.left)-gap-5)
+  const right=space>=width+gap+5
+  const beside=innerWidth>760&&innerHeight>500&&win===panels.lastElementChild&&width>=235
+  note.style.width=beside?width+'px':''
   note.classList.toggle('beside',beside)
   note.classList.toggle('on-left',beside&&!right)
   if(!beside) return
@@ -250,5 +261,5 @@ Nachschub|Resupply|Réassort|Rifornimento|Reposición|補給|补给
 Gemeinsam genutzt|Shared|En commun|Condiviso|Compartido|共用|共用
 An diese Linie geliefert|Delivered to this line|Livré à cette ligne|Fornito a questa linea|Entregado a esta línea|このラインへの供給|配送至此线
 Die Packtische arbeiten zusammen. Ihr Anteil ist geschätzt.|Packing tables work together. Their shares are estimates.|Les tables travaillent ensemble. Leurs parts sont estimées.|I tavoli lavorano insieme. Le quote sono stime.|Las mesas trabajan juntas. Sus aportes son estimaciones.|梱包台は共同で作業します。各台の配分は推定値です。|包装台协同作业。各台占比为估算值。
-The Goal bei Amazon|The Goal on Amazon|The Goal sur Amazon|The Goal su Amazon|The Goal en Amazon|Amazon で The Goal|在亚马逊购买 The Goal
+Ihr Eilauftrag ist mein Lesezeichen in »The Goal«. Der rührt sich ja nicht.|I use your rush order as a bookmark in The Goal. It never moves.|Votre commande urgente me sert de marque-page dans « The Goal ». Elle ne bouge jamais.|Uso il suo ordine urgente come segnalibro in «The Goal». Tanto non si muove.|Uso su pedido urgente de marcapáginas en «The Goal». De ahí no se mueve.|社長の特急注文書を『The Goal』のしおりにしました。ちっとも動きませんからね。|您的加急订单正好给《The Goal》当书签。反正它也不动。
 `)
