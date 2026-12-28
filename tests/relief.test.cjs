@@ -4,6 +4,22 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('a same-size staff change replaces the indexed warehouse keeper',()=>{
+  const flags=model(`
+    const s=startShift()
+    const old=regular(s,5),size=s.workers.length
+    s.month=480
+    s.time=s.month*MONTH
+    s.replacement=true
+    for(const w of s.workers) if(w!==old) w.joined=s.month
+    labourMonth(s)
+    assignPosts(s)
+    const keeper=regular(s,5)
+    ;[s.workers.length===size,!workerBySerial(s,old.serial),!!keeper&&keeper!==old,keeper?.job]
+  `)
+  assert.deepEqual([...flags],[true,true,true,'Lager'])
+})
+
 // Use real shifts and paths. Every condition after a reload reads the newly deserialized worker.
 const setup=`
   let s=startShift(null,0,112350)

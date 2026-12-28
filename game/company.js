@@ -109,8 +109,23 @@ function advanceSkill(s,w,strike) {
   w.ability=practiceLevel(w,record)
 }
 
+// All forecasts for an unchanged staff list can use the same serial index.
+const staffBySerial=new WeakMap()
+function staffIndex(s) {
+  const {workers,revision}=s
+  let index=staffBySerial.get(workers)
+  if(!index||index.revision!==revision||index.size!==workers.length) {
+    index={revision,size:workers.length,staff:new Map(workers.map(w=>[w.serial,w]))}
+    staffBySerial.set(workers,index)
+  }
+  return index.staff
+}
+function workerBySerial(s,serial) {
+  if(serial!=null) return staffIndex(s).get(serial)
+}
+
 function regular(s,post) {
-  return s.workers.find(w=>w.serial===s.posts[post])
+  return workerBySerial(s,s.posts[post])
 }
 function onPost(s,w) {
   return w&&maps.get(s)?.covers?.get(w.serial)||w

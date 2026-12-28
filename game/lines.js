@@ -599,7 +599,7 @@ function lineReadyAt(s,l,id=s.product) {
 
 function lineRefillTrip(s,l,[operator,,driver]=nextLineCrew(s,l,l.product)) {
   const drop=l.points?.[0]
-  const carrier=s.workers.find(w=>w.serial===(driver??operator))
+  const carrier=workerBySerial(s,driver??operator)
   if(!drop||!carrier) return Infinity
   return stockPickupDays(s,drop,walkingPace(carrier))
 }

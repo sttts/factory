@@ -462,7 +462,7 @@ function materialPickupDays(s,id,part) {
   }
   if(!part) for(const o of s.objects) {
     if(shopMaterials[o.type]?.[0]!==id||o.stopped||o.buildUntil>s.time) continue
-    const worker=s.workers.find(w=>w.serial===o.operator)
+    const worker=workerBySerial(s,o.operator)
     const drop=worker?.department?.spot
     if(!drop) continue
     const receiver=-cell(o.x,o.y)
