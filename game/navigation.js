@@ -494,6 +494,7 @@ function walk(s,w,m,dt) {
   }
   const pace=walkingPace(w)
   const distance=Math.min(1-a.frac,motionSeconds(dt)*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
+  if(distance>0&&(a.cargo||w.station===2)) flowWalk(s,w,dt)
   a.frac+=distance
   a.distance+=distance
   if(a.frac>=1) {

@@ -58,13 +58,50 @@ function flowTake(s,key,stock,n,transfer) {
   if(!q.length) delete bins[key]
 }
 
+// Charge only loaded steps to transport. A blocked path or an absent receiver
+// keeps the arrival clock running without moving the material.
+function flowWalk(s,w,dt) {
+  const a=w.agent
+  if(a.activity==='stage') {
+    const lot=s.sideDispatch?.stage==='carry'?dispatchPalletLot(s):dispatchLot(s)
+    return flowMove(s,lot,'collect','hand',dt)
+  }
+  if(w.station===2&&a.partTo==null&&w.lineId!=null) {
+    const n=driverLoad(s,w)
+    if(n) flowCart(s,w.lineId,n,dt)
+    return
+  }
+  const starts=s.lineMeters?.starts
+  if(!starts) return
+  const key=a.activity==='unload'?'arrival':a.activity==='supply'?inputMeterKey(s,0,'blank'):
+    a.activity==='moveParts'?inputMeterKey(s,a.partTo,a.partSlot):null
+  if(key&&starts[key]!=null) starts[key+':walk']=(starts[key+':walk']||0)+dt
+}
+
+// The line reports handovers in FIFO order. Spread concurrent drivers' loaded
+// travel over that same queue in proportion to the pieces each is moving.
+function flowCart(s,id,n,dt) {
+  const lot=id?s.lines.find(l=>l.id===id):dispatchLot(s)
+  const total=id?lot?.transit:mainTransit(s)
+  if(total) flowMove(s,lot,'pickup','cart',dt*n/total)
+}
+function flowMove(s,lot,from,to,dt) {
+  const h=s.lineMeters?.lots?.[lot?.lotId]
+  if(!h) return
+  const end=Math.min(h.next[from],lot.qty)
+  for(let i=h.next[to]??0;i<end;i++) {
+    const t=h.units[i]?.flow
+    if(t) t[to]=(t[to]||0)+dt
+  }
+}
+
 // Goods start at the gate. A first pallet can bypass storage entirely.
 function flowReceive(s,id,n,at=s.time,direct=false) {
   const clock=flowClock(s.time)
   clock.origin=at
-  clock.ride=s.time-at
+  clock.ride=Math.min(s.time-at,s.lineMeters?.starts?.['arrival:walk']||0)
   const prefix='raw:'+id+':'
-  flowSample(s,prefix+'dock',n,clock.ride,0,clock.ride)
+  flowSample(s,prefix+'dock',n,s.time-at,0,clock.ride)
   if(!direct) flowPut(s,prefix+'issued',n,clock)
   return clock
 }
@@ -92,12 +129,14 @@ function flowDrop(s,to,slot,qty,direct) {
     flowPut(s,key,qty,direct)
     return
   }
-  const moving=key+':moving'
+  const moving=key+':moving',starts=s.lineMeters?.starts
+  const walking=starts?.[key+':walk']||0
+  if(starts) delete starts[key+':walk']
   flowTake(s,moving,qty,qty,(n,c)=>{
     if(c.at==null) return
-    const trip=s.time-c.at
-    flowSample(s,key,n,trip,0,trip)
-    flowPut(s,key,n,{at:s.time,origin:c.origin,work:c.work||0,ride:(c.ride||0)+trip,trip:to<0?trip:0})
+    const elapsed=s.time-c.at,trip=Math.min(elapsed,walking)
+    flowSample(s,key,n,elapsed,0,trip)
+    flowPut(s,key,n,{at:to<0?c.at:s.time,origin:c.origin,work:c.work||0,ride:(c.ride||0)+trip,trip:to<0?trip:0})
   })
 }
 
@@ -135,8 +174,7 @@ function flowShop(s,o,to,input) {
   const bins=flowBins(s),active=key+':active'
   const process=bins[active]?.[0].work||0
   delete bins[active]
-  flowPut(s,key,1,{...c,work:(c?.work||0)+process,process,done:s.time,
-    at:c?.at==null?undefined:c.at-(c.trip||0)})
+  flowPut(s,key,1,{...c,work:(c?.work||0)+process,process,done:s.time})
 }
 function flowShopWork(s,o,dt) {
   const bins=flowBins(s)
@@ -157,7 +195,7 @@ function flowAssembly(s,id,to,station) {
     if(inputLoad(s,to,type)) inputs.push(flowInput(s,to,type))
     else if(!substitutesRaw(id,type)) flowTake(s,'supply:'+type,s.network.supplied?.[type]||0,1,(_,c)=>{
       const at=Math.max(u?.start??s.time,c.at??0)
-      if(c.at!=null) flowSample(s,meterLine(lot)+'buy:'+type,1,at-c.at)
+      if(c.at!=null) flowSample(s,meterLine(lot)+'buy:'+type,1,at-c.at,0,c.ride)
       inputs.push({...c,at})
     })
   }
@@ -196,7 +234,7 @@ function flowGate(s,lot,u,gate,key) {
       if(done!=null) sample(meterStation(p),start,i?t.secondWork:t.firstWork,0,s.time-done)
     }
   }
-  if(gate==='cart') sample('cart',u.pickup,0,s.time-u.pickup)
+  if(gate==='cart') sample('cart',u.pickup,0,t.cart)
   if(gate==='pack') {
     const bench=lot.id&&lineBench(s,lot.id)
     if(bench) t[meterStation(bench)]=1
@@ -211,11 +249,12 @@ function flowGate(s,lot,u,gate,key) {
       if(bench&&u.cart!=null) flowSample(s,key+bench,1,end-u.cart,t.packWork,0,end-u.pack)
     }
   }
-  if(gate==='fork'&&u.hand!=null) sample('hand',u.collect,0,u.hand-u.collect,s.time-u.hand)
-  if(gate==='lift') sample('lift',u.fork,0,s.time-u.fork)
+  if(gate==='fork'&&u.hand!=null) sample('hand',u.collect,0,t.hand,s.time-u.hand)
+  if(gate==='lift') sample('lift',u.fork,0,t.lift)
   if(gate==='ship'||gate==='store') {
     sample(gate,u.lift??(lot.line||lot.id?u.pack:undefined))
-    if(t.origin!=null) sample('total',t.origin,u.work+t.work,u.ride+t.ride)
-    if(gate==='store') flowPut(s,'kit:'+lot.product,1,flowClock(s.time))
+    const work=u.work+(t.work||0),ride=(t.cart||0)+(t.hand||0)+(t.lift||0)+(t.ride||0)
+    if(t.origin!=null) sample('total',t.origin,work,ride)
+    if(gate==='store') flowPut(s,'kit:'+lot.product,1,{at:s.time,origin:t.origin,work,ride})
   }
 }

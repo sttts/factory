@@ -64,3 +64,78 @@ test('completed stays are quantity weighted in the selected window and exclude i
   `)
   assert.deepEqual([...result],[4,5,5,1,8,false])
 })
+
+test('five days without a receiver stay waiting time through a reload',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    s.talks=s.autoBuy=s.autoOrder=false
+    s.lastReceipt=0
+    for(let i=0;i<5000&&!s.receipt;i++) tick(s,step/secondsPerDay,false)
+    const start=s.time,n=s.receipt.qty,receiver=employee(s,8)
+    receiver.sick=30
+    s.revision++
+    for(let i=0;i<600;i++) tick(s,step/secondsPerDay,false)
+    s=deserialize(serialize(s))
+    const waited=s.time-start
+    s.workers.find(w=>w.serial===receiver.serial).sick=0
+    s.revision++
+    for(let i=0;i<5000&&s.receipt;i++) tick(s,step/secondsPerDay,false)
+    const elapsed=s.time-start
+    for(let i=0;i<61;i++) tick(s,step/secondsPerDay,false)
+    const dock=flowAverage(meterTotals(s,90),'raw:0:dock')
+    ;[n===dock.n,Math.abs(elapsed-dock.time)<1e-6,dock.parts[0]>=waited-1e-6,
+      dock.parts[2]>0,dock.parts[2]<2,Math.abs(flowBins(s)['raw:0:issued'][0].ride-dock.parts[2])<1e-6]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true,true])
+})
+
+test('internal storage preserves the original material path and leaves unobserved origins unknown',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    s.time=12
+    const lot=s.job={product:9,qty:2,lotId:200,internal:true}
+    const h=meterLot(s,lot)
+    h.units[0]={start:8,pack:11,work:3,ride:0,flow:{origin:2,work:2,ride:1}}
+    h.units[1]={start:8,pack:11,work:3,ride:0}
+    storeBatch(s,lot)
+    s.product=10
+    s.time=15
+    flowPickup(s,0,'plane',{type:null,product:9},null,2)
+    sampleLineMeters(s,problemSecond(s.time))
+    const kit=flowAverage(meterTotals(s,90),'0:10:kit:plane')
+    s.time=16
+    flowDrop(s,0,'plane',2)
+    const [known,unknown]=flowBins(s)['0:10:in:plane']
+    ;[kit.n,kit.time,known.origin,known.work,unknown.origin]
+  `)
+  assert.deepEqual([...result],[2,3,2,5,undefined])
+})
+
+test('waiting on a loaded cart, at dispatch and on the forks stays out of moving time',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350),lot=s.job
+    s.time=1
+    startUnit(s,lot,0,.25)
+    meterLot(s,lot).units[0].flow=flowClock(0)
+    const pass=(gate,at)=>{s.time=at;passUnits(s,lot,gate,1);sampleLineMeters(s,problemSecond(at))}
+    pass('pickup',2)
+    flowMove(s,lot,'pickup','cart',.5)
+    pass('cart',5)
+    pass('pack',6)
+    pass('collect',7)
+    flowMove(s,lot,'collect','hand',1)
+    pass('hand',10)
+    pass('fork',12)
+    flowMove(s,lot,'fork','lift',.75)
+    pass('lift',15)
+    pass('ship',16)
+    const values=meterTotals(s,90)
+    ;['cart','hand','lift','total'].flatMap(k=>{
+      const f=flowAverage(values,'0:0:'+k)
+      return [f.time,f.parts[2]]
+    })
+  `)
+  assert.deepEqual([...result],[3,.5,5,1,3,.75,16,2.25])
+})

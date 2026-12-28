@@ -341,7 +341,8 @@ function receiveBlanks(s,p) {
 }
 
 function storeSupply(s,type,qty) {
-  flowPut(s,'supply:'+type,qty,flowClock(s.lineMeters?.starts?.arrival??s.time))
+  const starts=s.lineMeters?.starts
+  flowPut(s,'supply:'+type,qty,{at:starts?.arrival,origin:starts?.arrival,ride:starts?.['arrival:walk']||0,work:0})
   const stock=s.network.supplied??={}
   stock[type]=(stock[type]||0)+qty
 }
@@ -505,6 +506,7 @@ function handovers(s) {
     if(starts?.arrival!=null) {
       flowReceive(s,s.receipt.product,s.receipt.qty,starts.arrival)
       delete starts.arrival
+      delete starts['arrival:walk']
     }
     s.receipt=null
   }
