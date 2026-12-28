@@ -460,8 +460,19 @@ def check_receipts(page, touch):
     js('advanceRail(state,19);state.strike=1;updateUI(true)')
     assert market.locator('summary>b').inner_text() == '24'
     assert 'Entladung unterbrochen' in market.inner_text() and '48 × Weißblech' in market.inner_text()
-    js('state.strike=0;advanceRail(state,6);updateUI(true)')
-    assert menu.locator('#supplyLoads').is_hidden()
+
+    # Resuming the train moves its receipt ahead of a newly ordered truck without stealing focus.
+    assert js('()=>{const sent=orderMaterials(state,12,0);updateUI(true);return sent}')
+    assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '24']
+    train = menu.locator('#inbound details[open] summary')
+    train.focus()
+    assert train.evaluate('el=>document.activeElement===el')
+    js('state.strike=0;updateUI(true)')
+    assert menu.locator('#inbound summary>b').all_inner_texts() == ['24', '12']
+    assert train.evaluate('el=>document.activeElement===el')
+    js('advanceRail(state,6);updateUI(true)')
+    assert menu.locator('#inbound summary>b').all_inner_texts() == ['12']
+    assert not train.count()
 
 
 def check_paid_supply_gap(page, touch):

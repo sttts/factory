@@ -1619,7 +1619,11 @@ function refreshSupplyLoads(s,stock,loads) {
     el.classList.toggle('own',!!load.trip)
     el.classList.toggle('loss',!!waiting||late)
     setLabel(el.lastElementChild,status?note+' · '+status:note)
-    if(list.children[i]!==el) list.insertBefore(el,list.children[i]||null)
+    if(list.children[i]!==el) {
+      const focused=document.activeElement===el.firstElementChild
+      list.insertBefore(el,list.children[i]||null)
+      if(focused) el.firstElementChild.focus({preventScroll:true})
+    }
   }
   for(const el of current.values()) el.remove()
 }
