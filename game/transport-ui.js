@@ -159,7 +159,7 @@ function fleetPanel(s,win={}) {
 }
 
 // One editor owns the unsubmitted pair of gates. Opening equipment does not replace the list.
-function routeEditor(s,win) {
+function routeEditor(s,win={}) {
   if(!win.schedule||!siteOwned(s,fromSite)||!siteOwned(s,toSite)) return paragraph('Werk nicht erreichbar')
   const rules=win.schedule,route=selectedRoute(s)
   const draft={...rules,...freightTerms()}

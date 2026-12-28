@@ -163,7 +163,7 @@ function vehicleFlow(s,v) {
   }
   return '<div class="fleet-flow">'+origin+'→<div>'+v.art+'<b>'+v.name+'</b></div>→'+target+'</div>'+items
 }
-function vehiclePanel(s,win) {
+function vehiclePanel(s,win={vehicle:'lift',vehicleTab:0}) {
   const v=vehicleInfo(s,win.vehicle)
   if(!v) return paragraph('Fahrzeug verkauft')
   const w=!v.car&&employee(s,v.key==='lift'?7:6)
@@ -180,7 +180,7 @@ function vehiclePanel(s,win) {
 }
 
 // A sale or exchange refers to the displayed car. Do not silently substitute another free one.
-function vehicleShop(s,win,old) {
+function vehicleShop(s,win={},old) {
   const choice=win.motorSize??(old?old.type?Math.min(3,old.model.size+2):0:1)
   const type=+!!choice,size=Math.max(0,choice-1)
   const q=fleetOffer(s,old?.id||0,type,size)
