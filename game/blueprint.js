@@ -73,10 +73,32 @@ function wallPanelBox(o) {
   const alongY=o.rot&1,offset=o.rot&2?.8:0
   return {x:o.x+(alongY?offset:0),y:o.y+(alongY?0:offset),w:alongY?.2:1,d:alongY?1:.2}
 }
-function wallPanelHeight(o) { return o.type==='pane'?2.1:1.88 }
-function drawWallPanel(o) {
+function panelFaces(s,o) {
+  const turns=hallGeometry(s).returns.get(cell(o.x,o.y))
+  if(!turns) return [o]
+
+  // Near faces cover far faces, whichever piece owns the corner.
+  const parts=[o,...turns.filter(turn=>!(turn.buildUntil>s.time)||floorPlan)]
+  return parts.sort((a,b)=>(a.rot&2)-(b.rot&2))
+}
+function panelContains(s,o,x,y) {
+  const height=planHeight(o,s)
+  return panelFaces(s,o).some(part=>{
+    const {x:a,y:b,w,d}=wallPanelBox(part)
+    return Math.max(0,a-x,b-y)<=Math.min(height,a+w-x,b+d-y)
+  })
+}
+function wallPanelHeight(o,exterior) { return exterior?.(o)?facadeHeight:o.type==='pane'?2.1:1.88 }
+function drawWallPanel(o,s) {
   const {x,y}=wallPanelBox(o),alongY=o.rot&1
   const side=alongY?-1:1,era=machineEra(o)
+  if(hallGeometry(s).exterior(o)) {
+    for(const part of panelFaces(s,o)) {
+      const box=wallPanelBox(part)
+      facade(box.x,box.y,1,part.rot&1?-1:1,part.type==='pane',shopEra(s),part.type==='gate')
+    }
+    return
+  }
   if(o.type==='wall') return wall(x,y,1,side,wallPanelHeight(o),false,era)
   if(o.type==='pane') {
     wall(x,y,1,side,wallPanelHeight(o),false,era)
@@ -89,15 +111,18 @@ function drawWallPanel(o) {
   } else passageFrame(x,y,alongY,era,true)
 }
 
-// Match perpendicular endpoints on the grid, then fill the square between the two masonry faces.
-function wallCorners(parts) {
+// Use the same grid endpoints for both straight runs and perpendicular joints.
+function wallVertex(o,end) {
+  const opposite=(o.rot&2)>>1
+  return cell(o.x+(o.rot&1?opposite:end),o.y+(o.rot&1?end:opposite))
+}
+function wallCorners(parts,exterior) {
   const vertices=new Map(),corners=new Map()
   for(const o of parts) {
     if(o.type!=='wall'&&o.type!=='pane') continue
-    const alongY=o.rot&1,opposite=(o.rot&2)>>1
-    const x=o.x+(alongY?opposite:0),y=o.y+(alongY?0:opposite)
+    const alongY=o.rot&1
     for(let end=0;end<2;end++) {
-      const key=cell(x+(alongY?0:end),y+(alongY?end:0))
+      const key=wallVertex(o,end)
       if(!vertices.has(key)) vertices.set(key,[[],[]])
       vertices.get(key)[alongY].push(o)
     }
@@ -106,7 +131,7 @@ function wallCorners(parts) {
     for(const a of across) for(const b of down) {
       if(a.fixed&&b.fixed) continue
       const {x,w}=wallPanelBox(b),{y}=wallPanelBox(a)
-      const key=x+'/'+y,height=Math.min(wallPanelHeight(a),wallPanelHeight(b))
+      const key=x+'/'+y,height=Math.min(wallPanelHeight(a,exterior),wallPanelHeight(b,exterior))
       const corner=corners.get(key)
       const joint={panels:[a,b],height}
       if(corner) corner.joints.push(joint)
@@ -116,24 +141,98 @@ function wallCorners(parts) {
   return [...corners.values()]
 }
 
-const wallCornerCache=new WeakMap()
-function workshopCorners(s) {
-  const cached=wallCornerCache.get(s)
-  if(cached?.revision===s.revision) return cached.corners
-  const panels=s.objects.filter(o=>o.type==='wall'||o.type==='pane')
-  const corners=panels.length?wallCorners(panels.concat(fixedWallPanels(s))):[]
-  wallCornerCache.set(s,{revision:s.revision,corners})
-  return corners
+// Floor tiles and wall edges share a revision. All derived panels stay out of the building ledger.
+const hallCache=new WeakMap()
+const facadeHeight=3
+function hallGeometry(s) {
+  const prior=hallCache.get(s)
+  if(prior&&prior.revision===s.revision) return prior
+  const floors=s.objects.filter(o=>o.type==='hall')
+  const added=new Set(floors.map(o=>cell(o.x,o.y)))
+  const inside=(x,y)=>originalHall(s,x,y)||added.has(cell(x,y))
+  const covered=(x,y)=>inside(Math.floor(x),Math.floor(y))
+  const panels=s.objects.filter(o=>isWallPanel(o.type))
+  const fixed=fixedWallPanels(s)
+  const geometry=hallEdges(s,inside,panels,fixed)
+  Object.assign(geometry,{revision:s.revision,floors,inside,covered})
+  hallCache.set(s,geometry)
+  return geometry
 }
-function drawWallCorner({x,y,w,height,panels}) {
-  const era=machineEra(panels[0])
+
+// Each direction selects the neighbouring floor across that edge, in saved rotation order.
+const acrossEdge=[[0,-1],[-1,0],[0,1],[1,0]]
+function edgeKey(x,y,rot) {return 4*cell(x,y)+rot}
+function hallEdges(s,inside,panels,fixed) {
+  const edges=new Map(),outside=new Set(),returns=new Map()
+  const id=o=>edgeKey(o.x,o.y,o.rot||0)
+  const parts=panels.concat(fixed)
+  for(const o of parts) {
+    const [a,b]=acrossEdge[o.rot||0]
+    edges.set(id(o),o)
+    if(o.fixed?outerWall(s,o.x,o.y):!inside(o.x+a,o.y+b)) outside.add(id(o))
+  }
+
+  // Continue a facade over covered floor only when it reaches another exterior end.
+  const exposed=[...outside].map(k=>edges.get(k)).filter(o=>o.type!=='gate')
+  const ends=new Map()
+  for(const o of exposed) for(const end of [0,1]) {
+    const key=wallVertex(o,end)
+    ends.set(key,(ends.get(key)||0)+1)
+  }
+  for(const o of exposed) for(const step of [-1,1]) {
+    const end=step>0?1:0
+    if(ends.get(wallVertex(o,end))!==1) continue
+    const run=[],rot=o.rot||0
+    const next=p=>edges.get(edgeKey(p.x+(rot&1?0:step),p.y+(rot&1?step:0),rot))
+    for(let p=next(o);p&&!p.fixed&&p.type!=='gate'&&!outside.has(id(p));p=next(p)) {
+      run.push(id(p))
+      if(ends.get(wallVertex(p,end))===1) {
+        for(const k of run) outside.add(k)
+        break
+      }
+    }
+  }
+
+  // Two runs can meet on one occupied corner tile. Continue the neighbouring run to the vertex.
+  for(const o of panels) {
+    if(o.type==='gate'||!outside.has(id(o))) continue
+    const [a,b]=acrossEdge[o.rot||0]
+    for(const rot of o.rot&1?[0,2]:[1,3]) {
+      const [u,v]=acrossEdge[rot]
+      const k=edgeKey(o.x,o.y,rot)
+      if(inside(o.x+u,o.y+v)||edges.has(k)) continue
+      const next=edges.get(edgeKey(o.x-a,o.y-b,rot))
+      if(!next||next.type==='gate'||!outside.has(id(next))) continue
+      const turn={...next,x:o.x,y:o.y,buildUntil:Math.max(o.buildUntil||0,next.buildUntil||0)}
+      const tile=cell(o.x,o.y)
+      if(!returns.has(tile)) returns.set(tile,[])
+      returns.get(tile).push(turn)
+      edges.set(k,turn)
+      outside.add(k)
+    }
+  }
+
+  // The original corner used to wrap onto both faces. Drop its isolated side after opening the run.
+  const back=hallBack(s)
+  const straight=wallGap(s,0,back+1)&&outside.has(edgeKey(-1,back,0))&&!wallGap(s,0,back)
+  if(!straight&&edges.get(edgeKey(0,back,0))?.fixed) {
+    returns.set(cell(0,back),[footprint('pane',0,back,1)])
+  }
+  const exterior=o=>outside.has(id(o))
+  const corners=wallCorners(parts,exterior)
+  return {edges,returns,exterior,straight,corners}
+}
+function workshopCorners(s) {return hallGeometry(s).corners}
+function drawWallCorner({x,y,w,height,panels},s) {
+  const era=height===facadeHeight?shopEra(s):machineEra(panels[0])
   wall(x,y,w,1,height,false,era)
   face(x+w,y+w,height,-1,()=>wallTexture(w*unit,height*unit,false,era))
 }
 function partName(o) {
   return tr(o.name||({office:'Direktion',shed:'Lagerschuppen',boiler:'Schornstein',cartons:'Kartonlager',crates:'Versandlager',receiving:'Materialanlieferung'}[o.type]||buildables[o.type][0]))+(o.fixture===1||o.fixture===2?' '+o.fixture:'')
 }
-function planHeight(o) {
+function planHeight(o,s) {
+  if(s&&isWallPanel(o.type)&&hallGeometry(s).exterior(o)) return facadeHeight+(shopEra(s) ? .22 : .08)
   if(o.retrofit||o.fitting) {
     if(o.type==='bench') return 2.12
     if(!o.operation&&(!o.type||o.type==='press')) return 3.54
@@ -169,7 +268,8 @@ function blueprintDragTarget() {
   const o=floorPlan?.selection
   if(!movable(o)||building||floorPlan.mode!=='select'||floorPlan.confirmExit||floorPlan.visit) return null
   const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
-  const {x:a,y:b,w,d}=isWallPanel(o.type)?wallPanelBox(o):o
+  if(isWallPanel(o.type)) return panelContains(worksite(),o,x,y)?o:null
+  const {x:a,y:b,w,d}=o
   return Math.max(0,a-x,b-y)<=Math.min(planHeight(o),a+w-x,b+d-y)?o:null
 }
 
@@ -214,9 +314,13 @@ function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
   })
 }
 // Transparent cuboids keep the actual factory art visible. Only hidden rear edges are dashed.
-function wireBox(o,color,hot=false) {
-  const {x,y,w=2,d=2}=isWallPanel(o.type)?wallPanelBox(o):o
-  const h=planHeight(o)
+function wireBox(o,color,hot=false,s=worksite()) {
+  const h=planHeight(o,s)
+  if(isWallPanel(o.type)) {
+    for(const part of panelFaces(s,o)) wireFrame(wallPanelBox(part),h,color,hot)
+  } else wireFrame(o,h,color,hot)
+}
+function wireFrame({x,y,w=2,d=2},h,color,hot) {
   const bottom=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]]
   ctx.save()
   const weight=(hot?2.45:1.15)/camera.scale
@@ -234,14 +338,14 @@ function wireBox(o,color,hot=false) {
   }
   ctx.restore()
 }
-function blueprintPiece(o,hot,ghost=false) {
-  const {x,y,w=2,d=2}=o,s=worksite()
+function blueprintPiece(o,hot,ghost=false,s=worksite()) {
+  const {x,y,w=2,d=2}=o
   ctx.save()
   if(ghost) ctx.globalAlpha=.68
   else if(!hot&&overStockArea(o,stockArea(s))) ctx.globalAlpha=.16
   tile(x,y,.02,w,d,hot?'#fdcd586e':'#8afaff26',hot?'#ffdc6b':'#92eff4bb',hot?3:1)
   if(o.fixed) {
-    drawWallPanel(outerWall(s,x,y)?{...o,type:'pane'}:o)
+    drawWallPanel(outerWall(s,x,y)?{...o,type:'pane'}:o,s)
   } else if(o.type==='door') passageFrame(x,y,true,shopEra(s),false)
   else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
   else if(!o.type) {
@@ -256,7 +360,7 @@ function blueprintPiece(o,hot,ghost=false) {
     tile(a+.05,b+.05,.05,.9,.9,'#fece42d9',ink,2)
     floor(a+.5,b+.5,.06,()=>poly([-15,1,0,-15,15,1,6,1,6,13,-6,13,-6,1],'#12444b','#fff6c1',1.7))
   }
-  if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab')
+  if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab',false,s)
 }
 function drawBlueprint(s) {
   const {result:q,selection,target}=floorPlan
@@ -265,7 +369,8 @@ function drawBlueprint(s) {
   const placing=building&&building!=='plot'&&(pointer.x>=0||floorPlan.deviceSite)
   const preview=!project&&(moving||(placing&&(pointer.x<0?floorPlan.deviceSite:proposal())))
   const wallPreview=preview&&!preview.issue&&preview.cells.filter(o=>isWallPanel(o.type))
-  const corners=wallPreview?.length?previewWallCorners(s,wallPreview,moving?selection:target):workshopCorners(s)
+  const previewSite=wallPreview?.length?previewWalls(s,wallPreview,moving?selection:target):s
+  const corners=workshopCorners(previewSite)
   const previewCorners=[]
   ctx.save()
   regionTerrain()
@@ -314,12 +419,12 @@ function drawBlueprint(s) {
     const hot=hover===o||selection===o||target===o
     const ghost=o.type==='door'||q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||
       q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
-    blueprintPiece(o,hot,ghost)
+    blueprintPiece(o,hot,ghost,isWallPanel(o.type)?previewSite:s)
   }
   for(const {joints,...corner} of corners) {
     const join=cornerJoint(joints)
     if(wallPreview?.length&&join.panels.some(o=>wallPreview.includes(o))) previewCorners.push({...corner,...join})
-    else drawWallCorner({...corner,...join})
+    else drawWallCorner({...corner,...join},s)
   }
   const area=stockArea(s)
   if(selection===area||hover===area||q.moves.some(m=>m.after===area)) {
@@ -343,8 +448,8 @@ function drawBlueprint(s) {
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove',selected=o===selection||o===target
     wireBox(o,remove?'#ff855f':selected?'#ffe276':'#b0faff',true)
-    const label=planHeight(o)+.35
-    const aboveGrip=planHeight(o)/2+38/(unit*camera.scale)
+    const label=planHeight(o,s)+.35
+    const aboveGrip=planHeight(o,s)/2+38/(unit*camera.scale)
     planLabel(o,partName(o),remove?'#a6412b':selected?'#126950':'#143b52',selected&&movable(o)?Math.max(label,aboveGrip):label)
   }
   if(q.problem) {
@@ -357,22 +462,25 @@ function drawBlueprint(s) {
     const {cells,issue}=preview
     for(const road of preview.driveway||[]) tile(road.x,road.y,.05,1,1,issue?'#ff855f66':'#30ecb678','#96ffe6',1)
     for(const o of cells) {
-      blueprintPiece(o,true,true)
-      wireBox(o,issue?'#ef754b':'#ffea70',true)
+      blueprintPiece(o,true,true,previewSite)
+      wireBox(o,issue?'#ef754b':'#ffea70',true,previewSite)
       tile(o.x,o.y,.06,o.w||2,o.d||2,null,issue?'#f36640':'#16765b',3)
       if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
       if(o.type==='crane'&&!issue) planLabel(o,tr(directReach(o)?'Direktverladung':'Stapler')+' · '+mark(o.cost),'#126950',3.85)
     }
-    for(const corner of previewCorners) drawWallCorner(corner)
+    for(const corner of previewCorners) drawWallCorner(corner,s)
     if(preview.driveway&&!issue) planLabel(cells[0],mark(preview.cost),'#126950',2.7)
   }
   ctx.restore()
 }
 
-function previewWallCorners(s,panels,moved) {
+function previewWalls(s,panels,moved) {
   const covered=new Set((moved?[moved]:panels).map(o=>cell(o.x,o.y)))
-  const existing=s.objects.concat(fixedWallPanels(s)).filter(o=>!covered.has(cell(o.x,o.y)))
-  return wallCorners([...existing,...panels])
+  const keep=o=>!covered.has(cell(o.x,o.y))
+  const existing=s.objects.filter(o=>isWallPanel(o.type)&&keep(o))
+  const preview={...s},base=hallGeometry(s)
+  hallCache.set(preview,{...base,...hallEdges(s,base.inside,[...existing,...panels],fixedWallPanels(s).filter(keep))})
+  return preview
 }
 function cornerJoint(joints,time=Infinity) {
   let match

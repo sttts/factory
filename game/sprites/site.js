@@ -191,7 +191,7 @@ function factoryCladding(w,h,era,windows) {
 function roofTrim(length,era) {
   const palette=era===1?['#a6babb','#779093','#537878']:darkSteel
   block(0,-.52,3.08,length,.91,.095,palette)
-  const count=Math.floor(length/.93),w=length/count
+  const count=Math.max(1,Math.floor(length/.93)),w=length/count
   for(let i=0;i<count;i++) {
     const x=i*w
     if(era===3) {
@@ -217,7 +217,20 @@ function wallTexture(w,h,windows,era) {
   }
   rect(0,h-11,w,11,'#aa8e73')
   rect(0,h-13,w,3,'#ffdea2',ink,1)
-  if (!windows) return
+  if(!windows) return
+
+  // A single panel has room for a narrower window under the same lintel.
+  if(w<76) {
+    if(w>16) {
+      rect(2,9,w-4,91,'#9b412f',ink,1.6)
+      rect(5,13,w-10,81,gradient(0,13,0,94,'#7eb0c8','#e6fbf2','#fff1b1'),ink,3)
+      poly([6,42,w-20,14,w-13,14,6,59],'#fff9e887',null)
+      local(5,13,()=>windowBars(w-10,81,era))
+      rect(1,95,w-2,5,'#efd29a')
+      rect(1,6,w-2,5,'#ffdca2')
+    }
+    return
+  }
   factoryWindows(w,h,era,(x,y,width,height)=>{
     rect(x-4,y-4,75,91,'#9b412f',ink,1.6,2)
     rect(x,y,width,height,gradient(0,y,0,y+height,'#7eb0c8','#e6fbf2','#fff1b1'),ink,3)
@@ -232,8 +245,23 @@ function wallTexture(w,h,windows,era) {
 function wall(x,y,length,side,h=3,windows=true,era=0) {
   const w = side===1 ? length : .2, d = side===1 ? .2 : length
   block(x,y,0,w,d,h,brick)
-  face(x,y+d,h,side,() => wallTexture(length*unit,h*unit,windows,era))
+  face(side===1?x:x+w,y+d,h,side,() => wallTexture(length*unit,h*unit,windows,era))
   block(x-.02,y-.02,h,w+.04,d+.04,.08,['#fff3c9','#f1c48b','#bd8a61'])
+}
+
+// Both the original shell and its extensions carry the same masonry cap and period roof trim.
+function facade(x,y,length,side,windows,era,gate=false) {
+  at(x,y,0,()=>{
+    if(gate) {
+      // Carry the cap over the existing open passage without narrowing it.
+      passageFrame(0,0,side===-1,era,true)
+      at(0,0,1.91,()=>wall(0,0,length,side,facadeHeight-1.91,false,era))
+    } else wall(0,0,length,side,facadeHeight,windows,era)
+    if(era) {
+      ctx.scale(side,1)
+      roofTrim(length,era)
+    }
+  })
 }
 
 function lamp(x,y,z,era=0) {
@@ -261,7 +289,7 @@ function lamp(x,y,z,era=0) {
 // Removing one outside panel must not strip the other walls of their windows, trim and fixtures.
 function boundary(s) {
   const era=shopEra(s),back=hallBack(s)
-  const key=['hall',era,back,...(s.openings||[])].join('/')
+  const key=['hall',era,back,hallGeometry(s).straight,...(s.openings||[])].join('/')
   cached(key,-458,-192+back*dy,1060-back*dx,670-back*dy,()=>{
     hallWalls(s,era)
     if(!s.openings?.length) brightWindows(back)
@@ -283,20 +311,15 @@ const partitionLamps=[3.6,7.53]
 
 function hallWalls(s,era) {
   const rear=hallBack(s)
+  const straight=hallGeometry(s).straight
   for(const side of [-1,1]) {
     const back=side===1,limit=back?13:10
-    let start=back?0:rear
+    let start=back?0:straight?rear+1:rear
     for(let i=start;i<=limit;i++) {
       if(i<limit&&!wallGap(s,back?i:0,back?rear:i)) continue
       if(i>start) {
-        const length=i-start,inset=back&&start===0 ? .2 : 0
-        at(back?start:0,back?rear:start,0,()=>{
-          wall(inset,0,length-inset,side,3,true,era)
-          if(era) {
-            ctx.scale(side,1)
-            roofTrim(length,era)
-          }
-        })
+        const inset=back&&start===0&&!straight ? .2 : 0
+        facade(back?start+inset:0,back?rear:start,i-start-inset,side,true,era)
       }
       start=i+1
     }

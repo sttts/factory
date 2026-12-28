@@ -252,7 +252,7 @@ function scenePhotograph(s,event) {
       enqueue(depth,()=>paintFitting(s,o,tier))
     }
     for(const o of s.objects) {
-      if(yardSurfaces.includes(o.type)) paintPaving(s,o,(x,y)=>hallTile(s,x,y))
+      if(yardSurfaces.includes(o.type)) paintPaving(s,o)
       else if(!localFiles||o.type!=='tree') enqueue(depthAt(o.x+o.w/2,o.y+o.d/2),()=>equipment(s,-1,o))
     }
 
