@@ -205,9 +205,9 @@ function supplyDifference(cover,lead) {
 
 // The first short delivery may cover only part of the wait for the next truck.
 function supplyMargin(item) {
-  const {gap,lead,cover}=item.stock
-  const available=gap?.cover??cover
-  const required=supplyReadyIn(gap?.incoming??item)??lead
+  const {supply,lead,cover}=item.stock
+  const available=supply?.cover??cover
+  const required=supply?supplyReadyIn(supply.incoming):lead
   if(available==null||required==null) return
   const margin=available-required
   return {margin,name:margin<0?'Lieferlücke':lead?'Bestellen binnen':'Zeitpuffer',time:supplyDifference(available,required)}
@@ -261,7 +261,7 @@ function supplyDiagram(s,item,host) {
   const margin=supplyMargin(item)?.margin
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
-  const source=stock.gap?.incoming.source??item.source
+  const source=stock.supply?.incoming.source??item.source
   const supplier=tr(source&&source!=='Lieferant'?source:s.purchase?.product===id?
     vendors[s.purchase.vendor]||'Nachbarwerk':vendors[s.vendor])
   const late=margin<0
@@ -571,10 +571,10 @@ function dealDiagram(s,item,host) {
 
 // Keep both clocks on the same axis. Without consumption, show the ordinary trip progress.
 function supplyGauge(item) {
-  const {stock:{qty,lot,lead,gap,rate},waiting,blocked}=item
-  const cover=gap?.cover??item.stock.cover
-  const load=gap?.incoming??item
-  const left=cover===null?load.left:supplyReadyIn(load)
+  const {stock:{qty,lot,lead,supply,rate},waiting,blocked}=item
+  const cover=supply?.cover??(lead==null?null:item.stock.cover)
+  const load=supply?.incoming??item
+  const left=supply?supplyReadyIn(load):load.left
   const duration=load.duration+(left-load.left)
   let tone=waiting?'blocked':'idle'
   let fill=Math.min(1,qty/lot),marker=null
@@ -619,8 +619,8 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   if(left!==null||lead) summary.push(tr(lead?'An den Maschinen':'Lieferzeit')+' '+(lead?dealClock(lead):clock))
   else summary.push(tr(item.detail))
   if(gap&&gap.incoming.left>left) summary.push(tr(gap.incoming.source)+' · '+dealClock(gap.incoming.left))
-  const usable=gap?.incoming??item
-  if(usable.left!=null&&supplyReadyIn(usable)>usable.left) {
+  const usable=item.stock.supply?.incoming
+  if(usable&&supplyReadyIn(usable)>usable.left) {
     summary.push(tr('An den Maschinen')+' '+dealClock(supplyReadyIn(usable)))
   }
 

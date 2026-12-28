@@ -418,6 +418,29 @@ test('a truck can reach the gate in time and still leave a gap at the press',()=
   assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[true,true,true,true,true]))
 })
 
+test('a timely starter pallet covers the whole lot when the remaining sheets are not needed',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,1)
+    s.purchase=null
+    s.stock[0]=s.feeder.qty=12
+    s.job.qty=34
+    s.money=1000
+    if(!orderMaterials(s,32,0)) throw Error('No paid delivery')
+    const report=()=>{
+      const stock=stockForecast(s,0),loads=incomingSupplies(s,0)
+      const row=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+      return [loads[0].readyIn>stock.cover,loads[0].firstQty,
+        row.stock.supply?.incoming.incoming,row.stock.supply?.incoming.readyIn===loads[0].left,
+        row.slack>0,!supplyGap(stock,loads)]
+    }
+    const before=report()
+    s=deserialize(serialize(s))
+    ;[before,report()]
+  `)
+  assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[true,24,24,true,true,true]))
+})
+
 test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
   const result=model(`
     let s=startShift()

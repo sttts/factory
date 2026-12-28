@@ -556,13 +556,13 @@ function deskSupply(s,line) {
   const stock=stockForecast(s,id)
   const loads=incomingSupplies(s,id)
   const next=loads[0]
-  const gap=supplyGap(stock,loads)
+  const comparison=supplyComparison(stock,loads)
   const missing=stock.qty<stock.needed
   const cover=stock.cover!=null&&missing?dealClock(stock.cover):'—'
-  const warning=missing&&(gap||!next||!stock.qty)
+  const warning=missing&&(comparison?.late||!next||!stock.qty)
   const quantity=row(products[id].material,stock.qty+' '+tr('Stück'))
   const delivery=row('Lieferung',next?dealClock(next.left):'—')
-  const usable=gap?.incoming??next
+  const usable=comparison?.incoming
   const atMachine=usable&&supplyReadyIn(usable)>usable.left?row('An den Maschinen',dealClock(supplyReadyIn(usable))):''
   const supply='<div class="stock-compare'+(warning?' late':'')+'">'+quantity+row('Leer in',cover)+delivery+atMachine+'</div>'
   const links=group(button('Einkauf','supplyFor:'+id),link('Lager','storage'),

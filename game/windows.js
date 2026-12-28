@@ -199,9 +199,9 @@ function supplyAdvice(s,id,row) {
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
   const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead+slotWait:null)
-  const deliveryGap=next&&supplyGap(stock,loads)
-  const cover=next?deliveryGap?.cover??stock.cover:plan.cover
-  const usable=arrival===null?null:next?supplyReadyIn(deliveryGap?.incoming??next):arrival
+  const delivery=next&&(row?.stock.supply??supplyComparison(stock,loads))
+  const cover=next?delivery?.cover??stock.cover:plan.cover
+  const usable=arrival===null?null:next?delivery?supplyReadyIn(delivery.incoming):null:arrival
   const gap=cover===null||usable===null||next&&stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(usable)
   const times=[pending?tr('Für den Folgeauftrag')+' · '+pending+' × '+tr(products[id].material):'',
     cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),

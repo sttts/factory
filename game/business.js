@@ -355,16 +355,32 @@ function nextSupply(s,id) {
   return incomingSupplies(s,id)[0]||null
 }
 
-// A quick but small top-up may bridge only the first gap. Count each load once, through the end of demand.
-function supplyGap(stock,loads) {
+// Compare the first useful batch unless material runs out before a later one arrives.
+function supplyComparison(stock,loads) {
   let {qty,cover,needed,rate}=stock
-  if(cover===null||!qty) return
+  if(cover===null) return
+  let first
   for(const incoming of suppliesInUseOrder(loads)) {
-    if(qty>=needed) return
-    if(supplyReadyIn(incoming)>cover) return {incoming,cover}
+    const late=supplyReadyIn(incoming)>cover
+    const comparison={incoming,cover,late}
+    if(qty>=needed) return first||(!late?comparison:undefined)
+    if(late) return comparison
+    first??=comparison
     qty+=incoming.incoming
     cover+=motionSeconds(incoming.incoming/rate)
   }
+  return first
+}
+
+function supplyGap(stock,loads) {
+  if(!stock.qty) return
+  const comparison=supplyComparison(stock,loads)
+  if(comparison?.late) return comparison
+}
+
+function setSupplyComparison(stock,loads) {
+  stock.supply=supplyComparison(stock,loads)
+  stock.gap=stock.qty&&stock.supply?.late?stock.supply:undefined
 }
 
 // The bay, workers and machines hold subsets of stock. Inbound deliveries are still outside it.
@@ -703,7 +719,7 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   if(blankTruck(s,id)&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const next=loads[0]
   if(next) {
-    stock.gap=supplyGap(stock,loads)
+    setSupplyComparison(stock,loads)
     return {...item,...next,detail:next.incoming+' × '+products[id].material,filling:true}
   }
   if(failedVendor) return {...item,waiting:true,detail:'Lieferant wechseln'}
@@ -732,9 +748,8 @@ function queuedShortfall(s,plan,available) {
 // Compare each supply to its own consumption clock, whether it rides alone or on a mixed lorry.
 function materialStatus(item,demand,places,plan,reorder=plan) {
   const {stock}=item,{missing}=demand
-  const gap=stock.gap
-  const slack=gap?gap.cover-supplyReadyIn(gap.incoming):
-    item.left!=null&&stock.cover!=null&&stock.needed>stock.qty?stock.cover-supplyReadyIn(item):null
+  const comparison=stock.supply
+  const slack=comparison&&stock.needed>stock.qty?comparison.cover-supplyReadyIn(comparison.incoming):null
   const orderBy=missing?plan.margin:null
   const urgent=item.waiting||item.blocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
   const rank=urgent?0:missing?1:places.inbound?2:3
@@ -817,7 +832,7 @@ function componentDeliveries(s,plans) {
     const timing=incoming?dealTiming(s,p.arrives,Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))):{left:null}
     const loads=incoming?supplyReadiness(s,id,[{...timing,incoming,source:'Lieferant'}],type):[]
     const waiting=!!incoming&&p.arrives<=s.time
-    if(incoming) stock.gap=supplyGap(stock,loads)
+    if(incoming) setSupplyComparison(stock,loads)
     const timingPlan=replenishmentWindow(s,stock,loads,demand.missing,false,type)
     const plan=displaySupply(stock,places,loads,demand,timingPlan)
     if(blocked) plan.margin=null
