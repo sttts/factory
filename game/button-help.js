@@ -346,6 +346,12 @@ function showButtonHelp() {
   }
 
   // Use the same hold delay and movement threshold as other touch shortcuts.
+  if(current.matches('.meter-station')) {
+    const win=current.closest('.window')
+    if(mode==='touch') held=true
+    inspectMeter(win,win.meterGraph.nodes[current.dataset.index])
+    return
+  }
   const arrow=mode==='touch'&&current.closest('.desk-split')?.querySelector('[data-department]')
   if(arrow&&!arrow.disabled) {
     held=true
@@ -405,6 +411,7 @@ function installButtonHelp() {
   $('#deals').addEventListener('touchmove',slideDealHelp,{passive:false})
   document.addEventListener('pointerover',e=>{
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
+    if(e.target.closest('.meter-station')) return
     if(e.pointerType!=='touch'&&!e.buttons&&performance.now()>=touchUntil&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
   },true)
   document.addEventListener('pointerout',e=>{
@@ -424,6 +431,9 @@ function installButtonHelp() {
     if(e.pointerType==='touch'&&!e.target.closest('#playButton,#soundButton,#volumeButton,#audio')) queueButtonHelp(e,'touch',500)
   },true)
   document.addEventListener('pointermove',e=>{
+    // Scrolling to the diamond can put another station under a stationary mouse.
+    if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&performance.now()>=touchUntil)
+      return queueButtonHelp(e,'mouse',300)
     if(!hint) return
     if(hint.mode==='focus'&&e.pointerType!=='touch'&&!e.buttons) return queueButtonHelp(e,'mouse',300)
     if(hint.mode==='touch'&&e.pointerType!=='touch') {

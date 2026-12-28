@@ -26,31 +26,55 @@ def check_meter(page, click):
     win = page.locator('#win-production')
     assert js("document.querySelector('#win-production').days===90")
     assert win.locator('.meter-map .meter-station').count() >= 10
-    assert win.locator('.bottleneck').count() == 1, win.inner_text()
-    if page.viewport_size['width'] > 760:
-        win.locator('.meter-note.beside').wait_for()
-        assert win.evaluate('''w=>{
-          const note=w.querySelector('.meter-note'),tip=note.getBoundingClientRect()
-          const target=w.querySelector('.bottleneck').getBoundingClientRect()
+    win.locator('.meter-note:is(.beside,.above)').wait_for()
+    assert win.locator('.bottleneck.line-pace strong').inner_text() == 'Bodenpresse'
+    assert win.locator('.line-pace').count() == 1
+    assert win.locator('.desk-lines').input_value() == '0'
+
+    # Keep the speech bubble outside the window. Jump inside the historical view.
+    def anchored():
+        return win.evaluate("""w=>{
+          const note=w.querySelector('.meter-note'),tip=note.getBoundingClientRect(),box=w.getBoundingClientRect()
+          if(tip.left<0||tip.right>innerWidth||tip.top<0||tip.bottom>innerHeight) return false
+          if(note.classList.contains('above')) return tip.bottom<box.top
+          const target=w.querySelector('.meter-result').getBoundingClientRect()
           const y=tip.top+note.clientTop+parseFloat(note.style.getPropertyValue('--tip'))
-          return tip.width===294&&tip.left>w.getBoundingClientRect().right&&tip.right<=innerWidth&&Math.abs(y-target.top-target.height/2)<1
-        }''')
-    assert win.locator('.meter-book a').inner_text() == 'The Goal ↗'
-    assert win.locator('.meter-book').evaluate('n=>n.scrollWidth<=n.clientWidth')
-    assert win.locator('.meter-note a').get_attribute('href') == 'https://link.amazon/B0bUpmN90'
-    assert win.locator('.meter-note a').get_attribute('target') == '_blank'
+          return tip.width>=240&&(tip.left>box.right||tip.right<box.left)&&Math.abs(y-target.top-target.height/2)<1
+        }""")
+    assert anchored()
+    click('#win-production .meter-note [data-action="meterPick:hide"]')
+    assert win.locator('.meter-note').is_hidden()
+    click('#win-production .meter-result button')
+    page.wait_for_function("""()=>{
+      const w=document.querySelector('#win-production')
+      const box=w.querySelector('.line-pace.watched')?.getBoundingClientRect()
+      return box&&w.querySelector('.content').scrollTop>0&&box.top>=w.querySelector('.meter-head').getBoundingClientRect().bottom&&
+        box.bottom<=w.getBoundingClientRect().bottom
+    }""")
+    assert anchored()
+    assert win.locator('.meter-note .meter-loss').count() >= 1
+    click('#win-production .meter-station.line-pace')
+    assert js("panels.lastElementChild.id==='win-press0'")
+    click('#windows .window:last-child .title [data-action=close]')
+    assert win.locator('.desk-lines').input_value() == '0'
+    assert win.evaluate("w=>w.days===90&&w.querySelector('.content').scrollTop>0")
+    # The book stays in Hilde's existing lesson, outside the measurements.
+    click('#win-production [data-action="floorTab:control"]')
+    click('#win-production [data-action="drumLesson:start"]')
+    for _ in range(3):
+        click('#win-production [data-action="drumLesson:next"]')
+    book = win.locator('.drum-book a')
+    assert win.locator('.drum-book b').inner_text() == 'The Goal'
+    assert book.get_attribute('href') == 'https://link.amazon/B0bUpmN90'
+    assert book.get_attribute('target') == '_blank'
+    assert book.evaluate('n=>n.scrollWidth<=n.clientWidth')
     page.context.route('https://link.amazon/**', lambda route: route.fulfill(body='book'))
     with page.expect_popup() as popup:
-        click('#win-production .meter-note a')
+        click('#win-production .drum-book a')
     popup.value.close()
     page.context.unroute('https://link.amazon/**')
-    assert win.locator('.desk-lines').input_value() == '0'
-    click('#win-production .meter-station.bottleneck')
-    assert win.locator('.meter-detail').count() == 1
-    click('#win-production .meter-detail button')
-    assert js("panels.lastElementChild.id!=='win-production'")
-    click('#windows .window:last-child .title [data-action=close]')
-    assert win.locator('.meter-detail').count() == 1
+    click('#win-production [data-action="drumLesson:done"]')
+    click('#win-production [data-action="floorTab:issues"]')
     click('#win-production [data-action="floorPeriod:month"]')
     assert js("document.querySelector('#win-production').days===30")
     win.locator('.desk-lines').select_option('1')
@@ -74,7 +98,7 @@ def check_meter(page, click):
         updateUI(true)
         openPanel('production')
     }''')
-    assert win.evaluate('w=>w.meterGraph.days===20&&w.review.rows[w.meterRoot].time===20*secondsPerDay')
+    assert win.evaluate('w=>w.meterGraph.days===20&&w.meterGraph.pace.loss.time===20*secondsPerDay')
     assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
 
     # An older, longer breakdown belongs to the previous product. Hilde opens the current loss.
@@ -102,8 +126,9 @@ def check_meter(page, click):
         openPanel('production')
     }''')
     assert win.locator('.bottleneck strong').inner_text() == 'Bodenpresse'
-    click('#win-production .meter-note button')
-    assert win.evaluate('w=>w.review.rows[w.review.index].scene.product===2')
+    assert win.evaluate('w=>w.meterGraph.pace.loss.scene.product===2')
+    click('#win-production .meter-note button:last-child')
+    assert js("panels.lastElementChild.id==='win-press0'")
 
 
 def check_carts(page, photo):
