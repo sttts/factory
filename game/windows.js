@@ -950,8 +950,8 @@ function withdrawalSlip(w) {
 // A trade can be open at several places. Keep the exact source while it is still an open post.
 function applicationSource(s,win,machine,applicant) {
   const d=stationData(s,machine)
-  const o=win.stationTab==='staff'?stationTeam(s,d,win).station:crewStation(s,d,applicant.job)
-  return {o,line:d.line,serial:applicant.serial}
+  const team=win.stationTab==='staff'?stationTeam(s,d,win):null
+  return {o:team?team.station:crewStation(s,d,applicant.job),line:team?team.line:d.line,serial:applicant.serial}
 }
 function applicationPlace(s,w,posts,source) {
   if(!posts?.length) return ''

@@ -138,7 +138,7 @@ function partTravel(s,id,drop) {
 }
 
 // A department can supply several products. Its drivers belong to the lines that use its output.
-function partDestinations(s,m) {
+function lineSupplyRoutes(s) {
   const routes=[]
   const main={id:0,product:s.product}
   if(s.job&&partLists[s.product].length) {
@@ -149,12 +149,22 @@ function partDestinations(s,m) {
     if(!l.remaining||!sideStationsReady(s,l)) continue
     routes.push({to:l.id,drop:l.points[0],wanted:lineRawNeed(l),types:['blank',...partLists[l.product]],lines:[l],helper:l.crew[0]})
   }
+  return routes
+}
+
+// Dispatch and the Personnel tab use the same product restrictions, including stock production.
+function componentLines(routes,type) {
+  const lines=routes.filter(r=>r.to>=0&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
+  if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
+  return lines
+}
+function partDestinations(s,m) {
+  const routes=lineSupplyRoutes(s)
   if(s.departments) for(const w of m.roster) if(w.department) {
     const {receiver:to,spot:drop,type}=w.department
     const input=departments[type][5]
     const raw=shopMaterials[type]
-    const lines=routes.filter(r=>r.to>=0&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
-    if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
+    const lines=componentLines(routes,type)
     let wanted=partsTarget(s,type)-(s.network.parts[type]||0)
     if(raw) {
       const o=s.objects.find(o=>o.operator===w.serial&&o.type===type)

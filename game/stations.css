@@ -50,6 +50,7 @@
 .station-person { display:flex; align-items:center; gap:8px }
 .station-person>.mug { width:48px }
 .station-team { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:4px 0 11px }
+.station-team:has(>button:nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .window .content .station-team button {
   position:relative; display:flex; flex-direction:column; gap:3px; align-items:center; justify-content:space-between;
   padding:4px 2px; min-width:0; border-radius:7px; border:1.5px solid #956936; box-shadow:none;
@@ -258,7 +259,6 @@
 #tip>strong:has(bdi) { font-size:15px }
 
 /* Vehicle comparisons share the same controls in shipping and inter-plant transport. */
-.station-team.shipping-team { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .motor-panel { border-top:1px solid #c89759; margin-top:5px }
 .motor-panel:has(+.shipping-team) { border-bottom:1px solid #c89759 }
 .window .content .motor-panel>button {

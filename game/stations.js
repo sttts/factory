@@ -254,9 +254,8 @@ function driverRows(s,id,selected,drivers=lineDrivers(s,id)) {
       (buttons?(selected===w.serial?'▾':'▸'):'')+'</'+tag+'>'
   }).join('')+'</div>'
 }
-function stationTeam(s,d,win) {
-  if(!d.line&&(!d.main||d.part)) return {current:d.crew,station:d.o,tiles:''}
-  const posts=crewOrder.map(job=>{
+function lineTeam(s,d,win) {
+  return crewOrder.map(job=>{
     const o=crewStation(s,d,job)
     if(!o) return
     const slot=o===d.o?{...d.crew}:operatorSlot(s,o,d.line)
@@ -267,14 +266,49 @@ function stationTeam(s,d,win) {
     }
     const lines=slot.worker?servedLines(s,slot.worker):[]
     const shared=lines.some(id=>id!==(d.line?.id||0))
-    return {station:o,current:slot,shared,lines,drivers}
+    return {station:o,current:slot,shared,lines,drivers,key:job,title:job,line:d.line}
   }).filter(Boolean)
-  const selected=posts.find(p=>p.current.job===win?.crewTrade)||posts.find(p=>p.station===d.o)
+}
+
+// A shared shelf may feed several machines with the same trade. Keep their physical identities.
+function componentTeam(s,d,win) {
+  const {o}=d
+  const lines=componentLines(lineSupplyRoutes(s),o.type)
+  const {links}=machineFlow(s,o)
+  const receiver=-cell(o.x,o.y)
+  const consumers=[]
+  const destinations=new Set()
+  for(const {from,to} of links) {
+    const station=to.machine
+    if(from.machine!==o||!station||station.removed) continue
+    const line=s.lines.find(l=>l.id===station.lineId)
+    destinations.add(departments[station.type]?-cell(station.x,station.y):line?.id||0)
+    consumers.push({station,line,current:operatorSlot(s,station,line),key:machineKey(station),title:to.name})
+  }
+
+  // Include operators collecting their own supplies, but only on the trip that serves this shelf.
+  const drivers=s.workers.filter(w=>!w.plantId&&!staffAbsence(w)&&
+    (w.agent?.partTo===receiver||w.agent?.partSlot===o.type&&destinations.has(w.agent.partTo)))
+  for(const {id,product} of lines) for(const w of lineDrivers(s,id,product)) {
+    if(!drivers.includes(w)) drivers.push(w)
+  }
+  const worker=drivers.find(w=>w.serial===win?.crewDriver)||drivers[0]||
+    lines.map(l=>lineCover(s,l,'Transport',true)).find(Boolean)
+  const status=worker?staffAbsence(worker)||(['smoke','talk'].includes(worker.agent?.activity)?'Pause':''):'Unbesetzt'
+  const current={worker,post:-1,job:worker?department(worker):'Transport',spot:d.crew.spot,status}
+  return [{station:o,current:d.crew,key:machineKey(o),title:d.name},
+    {station:s.cart,current,key:'Transport',title:'Transport',drivers},...consumers]
+}
+
+function stationTeam(s,d,win) {
+  if(!d.line&&!d.main&&!d.part) return {current:d.crew,station:d.o,tiles:''}
+  const posts=d.part?componentTeam(s,d,win):lineTeam(s,d,win)
+  const selected=posts.find(p=>p.key===win?.crewTrade)||posts.find(p=>p.station===d.o)
   const tiles=posts.map(p=>{
-    const {job,worker}=p.current
-    const many=p.drivers.length>1
+    const {worker}=p.current
+    const many=p.drivers?.length>1
     const label=many?p.drivers.length+' '+tr('Transportkräfte'):worker?properName(worker.name.split(' ')[0])+(p.shared?' · geteilt':''):'Unbesetzt'
-    return '<button data-action="stationCrew:'+job+'" aria-pressed="'+(p===selected)+'"><strong>'+job+'</strong>'+
+    return '<button data-action="stationCrew:'+p.key+'" aria-pressed="'+(p===selected)+'"><strong>'+p.title+'</strong>'+
       (many?driverFaces(s,p.drivers):crewPortrait(worker,p.shared))+'<span>'+label+'</span></button>'
   }).join('')
   return {...selected,tiles:'<nav class="station-team">'+tiles+'</nav>'}
@@ -364,7 +398,7 @@ function packerTravelling(s,o,crew,line) {
 }
 
 function vacancySheet(s,d,station,job) {
-  const bin=crewBin(s,station,d.line)
+  const bin=d.part&&station===s.cart?null:crewBin(s,station,d.line)
   const impact=bin?.qty?(station.type==='bench'?bin.qty+' × '+products[d.product].name+' · '+tr('Wartet auf Verpackung'):
     bin.label+' · '+bin.qty+' / '+bin.limit):''
   const person=s.applicants.find(w=>w.job===job)
@@ -375,27 +409,29 @@ function vacancySheet(s,d,station,job) {
   return (impact?paragraph(impact):'')+advert+group(button('Personal versetzen','staffFor:'+job),button('Bedienplatz zeigen','stationSpot'))
 }
 function stationStaffSheet(s,d,win) {
-  const {station,current,tiles,lines,shared,drivers}=stationTeam(s,d,win)
+  const {station,current,tiles,lines,shared,drivers,line}=stationTeam(s,d,win)
   const {worker:w,job,status}=current
-  const where=shared?lines.map(lineLabel).join(', ')+' · '+tr(stationJobName(s,station,d.line)):postDescription(s,station,d.line)
+  const where=d.part&&drivers?tr('Transport')+(w&&!status?' · '+driverTask(s,w):''):
+    departments[station.type]?tr(departments[station.type][0]):
+    shared?lines.map(lineLabel).join(', ')+' · '+tr(stationJobName(s,station,line)):postDescription(s,station,line)
   const place='<small class="crew-place" translate="no">'+where+'</small>'
   const vacancy=status==='Im Lehrgang'||status==='Krankgeschrieben'
-  const walking=packerTravelling(s,station,current,d.line)
+  const walking=packerTravelling(s,station,current,line)
   const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||(walking?'Unterwegs':'Aktiv')))
   const assign=group(button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
   if(!w) {
     if(!tiles&&(!d.part||d.idle)) return role+row('Besetzung',d.status)+assign
-    return tiles+place+vacancySheet(s,d,station,job)
+    return tiles+place+vacancySheet(s,{...d,line},station,job)
   }
   const mismatch=department(w)!==job
   const air=workerAir(s,w)
-  const drive=d.line||station
+  const drive=line||station
   const load=[s.hours>8?'Überstunden':'',airSymptoms(air),job==='Fertigung'&&drive.speed>1?'160 %':''].filter(Boolean)
   const act=(label,key,disabled=false)=>button(label,key+':'+w.serial,disabled)
   const person=(tiles?'':personnelFace(w,s))+'<b>'+properName(w.name)+' '+staffStars(w)+'</b>'
   const identity=!tiles&&staffOnMap(s,w)?'<button class="station-person" data-action="stationFollow:'+w.serial+'">'+person+'</button>':
     '<div class="station-person">'+person+'</div>'
-  const riders=drivers?.length>1?driverRows(s,d.line?.id||0,w.serial,drivers):''
+  const riders=drivers?.length>1?driverRows(s,line?.id||0,w.serial,drivers):''
   return tiles+riders+identity+place+stationDuty(s,station,w)+stationBreakdown(s,{...d,crew:current},'staff')+role+
     row('Eignung',w.job+' · '+w.ability+' / 5')+
     (mismatch?row('Fehlt',job):'')+
@@ -517,7 +553,7 @@ function stationCommand(s,win,command,arg) {
     } else win.crewTrade=arg
     const team=stationTeam(s,d,win)
     const w=team.current?.worker
-    if(driver?w?.serial===+arg:(team.drivers?.length||0)<2) followStationPerson(s,win,w)
+    if(driver?w?.serial===+arg:team.key===arg&&(team.drivers?.length||0)<2) followStationPerson(s,win,w)
   } else if(command==='stationFollow') {
     if(slot.worker?.serial===+arg) followStationPerson(s,win,slot.worker)
   } else if(command==='stationBuffer') win.stockSide=arg

@@ -398,6 +398,137 @@ def check_station_flow(page, capture):
     page.set_viewport_size({'width': 1440, 'height': 850})
 
 
+def check_component_crew(page):
+    js = page.evaluate
+    panel = page.locator('#win-object')
+    teams = panel.locator('.station-team button')
+
+    # A component shop and its consumer have the same trade but different operators.
+    for width in (1366, 320):
+        page.set_viewport_size({'width': width, 'height': 850})
+        js("""()=>{
+            setSpeed(0)
+            setHints('off')
+            panels.replaceChildren()
+            const s=state=startShift(state.identity,1,112350)
+            arrangeWorkshop(s,0)
+            sharedBreaks(s,false)
+            s.autoBuy=s.autoOrder=s.talks=s.network.buyParts=false
+            for(let i=0;i<1200;i++)tick(s,step/secondsPerDay,true)
+            openStation(s,s.objects.find(o=>o.type==='stamp'))
+            render(s)
+            updateUI(true)
+        }""")
+        press(panel.locator('[data-action="stationTab:staff"]'), touch=width == 320)
+        assert teams.locator('strong').all_text_contents() == ['Stanzerei', 'Transport', 'Schweißerei']
+        assert js("[...document.querySelectorAll('.station-team button')].every(b=>buttonHelp(b)&&b.scrollWidth<=b.clientWidth+1)")
+        people = js("""()=>{
+            const s=state,at=type=>operatorSlot(s,s.objects.find(o=>o.type===type)).worker
+            return [at('stamp'),employee(s,2),at('join')].map(w=>[w.serial,w.name])
+        }""")
+        for i in [1, 2, 0]:
+            press(teams.nth(i), touch=width == 320)
+            assert teams.nth(i).get_attribute('aria-pressed') == 'true'
+            assert people[i][1] in panel.locator('.station-person').inner_text()
+            assert js("following?.workerSerial") == people[i][0]
+            assert js("inspectedMachine(state,panels.lastElementChild).type==='stamp'")
+
+    # Every component type gets the same team strip, even without an operator or a local consumer.
+    assert js("""()=>{
+        for(const type of Object.keys(departments)){
+            const s=startShift(state.identity,0,112350)
+            const o=installBuilding(s,footprint(type,8,8,0))
+            const d=stationData(s,o)
+            const team=stationTeam(s,d,{})
+            if(!team.tiles.includes('stationCrew:Transport')||!team.tiles.includes('Unbesetzt')) throw Error(type)
+            o.operator=s.posts[0]
+            if(stationTeam(s,stationData(s,o),{}).current.worker!==employee(s,0)) throw Error(type)
+        }
+        return true
+    }""")
+
+    # A single shared shelf can serve multiple departments. Follow a real load through a save.
+    assert js("""()=>{
+        let s=startShift(state.identity,1,112350)
+        s.network.buyParts=false
+        const team=()=>stationTeam(s,stationData(s,s.objects.find(o=>o.type==='stamp')),{crewTrade:'Transport'})
+        const first=employee(s,2)
+        for(let i=0;i<6000&&!partTrip(s,first);i++)tick(s,step/secondsPerDay,true)
+        if(!partTrip(s,first)||team().current.worker!==first) throw Error('missing component trip')
+        s=deserialize(serialize(s))
+        const carrier=team().current.worker
+        if(carrier?.serial!==first.serial||!partTrip(s,carrier)) throw Error('lost trip')
+        const second=installBuilding(s,footprint('join',8,8,0))
+        const stamp=s.objects.find(o=>o.type==='stamp')
+        const other=stationTeam(s,stationData(s,stamp),{crewTrade:machineKey(second)})
+        if(other.station!==second) throw Error('second consumer')
+        s.applicants[0].job='Transport'
+        if(!hire(s,0)) throw Error('missing second driver')
+        roster(s,mapOf(s))
+        const extra=s.workers.at(-1)
+        if(team().drivers.length!==2) throw Error('drivers')
+        const selected=stationTeam(s,stationData(s,stamp),{crewTrade:'Transport',crewDriver:extra.serial})
+        if(selected.current.worker!==extra) throw Error('wrong driver')
+        for(const scope of [{lines:[1]},{product:0}]) {
+            extra.assignment=scope
+            if(team().drivers.includes(extra)) throw Error('scope')
+        }
+        delete extra.assignment
+        extra.plantId=1
+        if(team().drivers.includes(extra)) throw Error('other works')
+        return true
+    }""")
+    # During sickness the receiver may collect the batch. The actual trip takes precedence.
+    assert js("""()=>{
+        const s=startShift(state.identity,1,112350)
+        s.workers[2].sick=6
+        s.revision++
+        s.talks=s.network.buyParts=s.autoOrder=false
+        const stamp=s.objects.find(o=>o.type==='stamp'),join=s.objects.find(o=>o.type==='join')
+        const crew=()=>stationTeam(s,stationData(s,stamp),{crewTrade:'Transport'}).current
+        if(crew().status!=='Krankgeschrieben') throw Error('missing absence')
+        for(let i=0;i<5000;i++){
+            tick(s)
+            const load=s.partLoads.find(b=>b.type==='stamp'&&b.carrying)
+            if(load) return crew().worker?.serial===load.worker&&load.worker===join.operator&&crew().job==='Fertigung'
+        }
+        return false
+    }""")
+
+    # A blocked run belongs to the right shelf even if the shop itself is stopped.
+    assert js("""()=>{
+        const s=startShift(state.identity,1,112350)
+        s.talks=false
+        const join=s.objects.find(o=>o.type==='join')
+        join.stopped=true
+        join.output=s.network.parts.join=12
+        s.objects.push(...[[3,2],[4,2],[2,1]].map(([x,y])=>footprint('wall',x,y,0)))
+        s.revision++
+        for(let i=0;i<1800;i++)tick(s)
+        const team=stationTeam(s,stationData(s,join),{crewTrade:'Transport'})
+        const driver=team.current.worker
+        return driver===employee(s,2)&&driver.agent?.activity==='blockedParts'&&driverTask(s,driver).includes('Wartet')
+    }""")
+
+    # The welder serves line 1. Its team must not borrow a driver restricted to the can presses.
+    js("panels.replaceChildren()")
+    prepare_shared_lines(page)
+    assert js("""()=>{
+        const s=state,l=s.lines[0]
+        const welder=installBuilding(s,footprint('join',2,3,0))
+        const press=lineMachine(s,l.id)
+        const driver=employee(s,2)
+        const team=key=>stationTeam(s,stationData(s,welder),{crewTrade:key})
+        driver.assignment={lines:[0]}
+        if(team('Transport').drivers.includes(driver)) throw Error('borrowed handler')
+        driver.assignment={lines:[l.id]}
+        const post=team(machineKey(press))
+        return team('Transport').drivers.includes(driver)&&post.station===press&&post.line===l
+    }""")
+    page.set_viewport_size({'width': 1440, 'height': 850})
+
+
+
 def check_station_crew(page, capture):
     js = page.evaluate
     panel = page.locator('#win-object')
@@ -563,6 +694,7 @@ def play(engine):
         check_station_flow(page, capture)
         check_production_card(page)
         check_station_crew(page, capture)
+        check_component_crew(page)
 
         # Use the real opening order and an actual coffee break, with no manufactured shortage.
         js("""()=>{
