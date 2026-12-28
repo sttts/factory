@@ -157,9 +157,9 @@ def check_illustration(page):
     }""")
 
 
-def prepare_overlap(page, product, qty):
+def prepare_overlap(page, product, qty, *, packing=False):
     # Sign the successor while the founding machines still have blanks left to process.
-    page.evaluate("""([product,qty])=>{
+    page.evaluate("""([product,qty,packing])=>{
         panels.replaceChildren()
         setSpeed(0)
         const s=state=startShift(undefined,0,112350)
@@ -174,10 +174,10 @@ def prepare_overlap(page, product, qty):
         sharedBreaks(s,false)
         buildDoor(s,6)
         selectOrder(s,{name:'Erika',product,qty,price:3,due:10})
-        for(let i=0;i<3500&&!(s.runout&&s.presses.every(p=>p.made));i++) tick(s,.1,false)
+        for(let i=0;i<3500&&!(s.runout&&(packing||s.presses.every(p=>p.made)));i++) tick(s,.1,false)
         state=deserialize(serialize(s))
         updateUI(true)
-    }""", [product, qty])
+    }""", [product, qty, packing])
 
 
 def check_compact_strip(page):
@@ -256,15 +256,25 @@ def check_availability(page, press, photo):
 
 def check_overlap(page, press, photo, product):
     js = page.evaluate
+    tile = page.locator('#counter')
+
+    # The outgoing lot still needs packing just after the successor takes over the machines.
+    if not product:
+        prepare_overlap(page, product, 24, packing=True)
+        assert js('state.runout && state.job && packedOnLine(state,state.runout)<state.runout.qty')
+        assert 'Verpackung' in tile.get_attribute('aria-description')
+        press(tile)
+        assert 'Verpackung' in page.locator('#win-order #orderRows article').first.inner_text()
+
     prepare_overlap(page, product, 24)
     assert js('[state.runout.product,state.job.product,state.runout.delivered,state.delivered]') == [0, product, 114, 0]
-    tile = page.locator('#counter')
+    assert js('packedOnLine(state,state.runout)===state.runout.qty')
     assert tile.locator('[data-track="0"]:visible').count() == 2
     assert js("""()=>{
         const [a,b]=$('#counter').deal.lots
         return a.entry.order===state.runout&&b.entry.order===state.job&&a.race.load<b.race.load
     }""")
-    phase = 'Versand' if product else 'Verpackung'
+    phase = 'Versand'
     assert phase in tile.get_attribute('aria-description')
     press(tile)
     book = page.locator('#win-order')
