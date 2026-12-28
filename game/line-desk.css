@@ -145,6 +145,9 @@
   .window.production-desk .meter-note.above button:last-child { grid-column:2; grid-row:span 2 }
 }
 
+/* WebKit includes the intrinsic option text in the scroll width after a language change. */
+.desk-scope:has(+ .desk-interval .flow-period) { overflow:clip; overflow-clip-margin:3px }
+
 /* The scale stays identical in both branches and the full-width rows. */
 .window.production-desk .floor-period.flow-period { grid-template-columns:1fr 1fr }
 .flow-time { container-type:inline-size; font-variant-numeric:tabular-nums; --span:26cqw; --digits:10cqw }

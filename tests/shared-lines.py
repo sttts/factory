@@ -120,6 +120,12 @@ def check_meter(page, click):
         })
     }''')
     assert not win.locator('.stay-details').count()
+
+    # Long native select options must not add horizontal scrolling to the time tree.
+    for language in ('it', 'es', 'de'):
+        js("l=>{setLanguage(l);updateUI(true)}", language)
+        assert win.locator('.content').evaluate("c=>c.scrollWidth<=c.clientWidth+1")
+        assert win.locator('.desk-lines').input_value() == '1'
     click('#win-production [data-action="floorTab:issues"]')
     assert win.locator('.meter-note').count() == 1
     assert win.locator('.desk-lines').input_value() == '1'
