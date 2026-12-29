@@ -45,8 +45,7 @@ def try_views(browser, width):
 
     # The sample is computed from ordinary production and must never enter the real save list.
     page.goto(game.as_uri(), timeout=30000)
-    assert js("""()=>{
-        const history=document.querySelector('.stock-history')
+    assert page.locator('#win-production .stock-history').evaluate("""history=>{
         const view=history.closest('.content').getBoundingClientRect()
         const bounds=history.getBoundingClientRect()
         return bounds.top>=view.top&&bounds.bottom<=view.bottom+1
