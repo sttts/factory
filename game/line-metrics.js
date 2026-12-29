@@ -359,6 +359,47 @@ function packedThroughput(s,line,period) {
   return {units,days,monthly:days>=MONTH?units*MONTH/days:undefined}
 }
 
+// Long histories store identical consecutive readings as inclusive runs in each metric column.
+function snapshotLineMeters(h) {
+  const recent=3*MONTH*secondsPerDay+secondsPerDay
+  if(h.days.length<=recent) return h
+  const columns=Object.create(null)
+  let cells=0
+  for(const [i,{values}] of h.days.entries()) {
+    const keys=Object.keys(values)
+    cells+=keys.length
+    // Keep a readable recent history if a factory exceeds the importer's expansion limit.
+    if(cells>saveTextLimit/4) return {...h,days:h.days.slice(-recent)}
+    for(const key of keys) {
+      const value=values[key],runs=columns[key]??=[]
+      if(runs.at(-2)===i-1&&runs.at(-1)===value) runs[runs.length-2]=i
+      else runs.push(i,i,value)
+    }
+  }
+  return {...h,days:h.days.map(row=>row.day),columns}
+}
+
+// Bound the expansion of a user-supplied run before allocating its individual readings.
+function expandMeterDays(h,amount) {
+  if(!Array.isArray(h.days)||h.days.length>meterWindow+secondsPerDay||
+    !h.columns||typeof h.columns!=='object'||Array.isArray(h.columns)) return
+  const rows=h.days.map(day=>({day,values:{}}))
+  let cells=0
+  for(const [key,runs] of Object.entries(h.columns)) {
+    if(!/^[\w:-]{1,80}$/.test(key)||key==='__proto__'||!Array.isArray(runs)||!runs.length||runs.length%3) return
+    let previous=-1
+    for(let i=0;i<runs.length;i+=3) {
+      const first=runs[i],last=runs[i+1],n=runs[i+2]
+      if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||first<=previous||last<first||last>=rows.length||!amount(n)) return
+      cells+=last-first+1
+      if(cells>saveTextLimit/4) return
+      for(let j=first;j<=last;j++) rows[j].values[key]=n
+      previous=last
+    }
+  }
+  return rows
+}
+
 function restoreLineMeters(s) {
   const h=s.lineMeters
   if(h===undefined) return
@@ -371,12 +412,15 @@ function restoreLineMeters(s) {
   const validLot=(lot,id)=>/^\d+$/.test(id)&&map(lot?.next,12,n=>Number.isSafeInteger(n)&&amount(n))&&
     map(lot.units,10000,(unit,i)=>/^\d+$/.test(i)&&map(unit,21,(t,k)=>k==='flow'?validClock(t):amount(t)&&(k==='work'||t<=s.time+1e-6))&&
       amount(unit.start)&&amount(unit.work)&&amount(unit.ride))
-  if(!Array.isArray(h?.days)||h.days.length>meterWindow+secondsPerDay||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
-    r.day<=problemSecond(s.time)+1&&(!i||r.day>h.days[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
+  const rows=h?.columns===undefined?h?.days:expandMeterDays(h,amount)
+  if(!Array.isArray(rows)||rows.length>meterWindow+secondsPerDay||!rows.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
+    r.day<=problemSecond(s.time)+1&&(!i||r.day>rows[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
     h.starts!==undefined&&!map(h.starts,4000,t=>amount(t)&&t<=s.time)) {
     delete s.lineMeters
     return
   }
+  h.days=rows
+  delete h.columns
 
   // A reload between samples must not count the last half-day again as foreground work.
   const now=problemSecond(s.time)

@@ -133,6 +133,38 @@ test('idle time, missing days, a product change and past samples survive the cal
   assert.deepEqual([...result],[90,6,30,6,2,0,true,0,true])
 })
 
+test('packed annual readings keep exact changes, zeroes and gaps and accept earlier uncompressed saves',()=>{
+  const result=model(`
+    const s=startShift()
+    s.job=null
+    for(let i=1;i<=360*secondsPerDay;i++) {
+      s.time=i/secondsPerDay
+      const row=meterDay(s,i)
+      row['0:0:cart:pickup']=i%3===0?0:1
+      if(i%5===0) delete row['0:0:cart:pickup']
+      sampleLineMeters(s,i)
+    }
+    const compact=serialize(s)
+    const original=JSON.stringify(JSON.parse(compact).state.lineMeters)
+    const data=JSON.parse(compact)
+    const period=packedThroughput(s,null,meterYear)
+    const unpacked=deserialize(compact)
+    const earlier={...data,state:{...data.state,lineMeters:{...s.lineMeters,days:s.lineMeters.days.slice(-180)}}}
+    const bad=JSON.parse(compact)
+    bad.state.lineMeters.columns.observed.push(0,0,1)
+    ;[
+      unpacked.lineMeters.days.every(({day,values},i)=>day===s.lineMeters.days[i].day&&
+        Object.keys(values).length===Object.keys(s.lineMeters.days[i].values).length&&
+        Object.entries(values).every(([key,v])=>v===s.lineMeters.days[i].values[key])),
+      original.length<JSON.stringify(s.lineMeters).length/2,
+      JSON.stringify(packedThroughput(unpacked,null,meterYear))===JSON.stringify(period),
+      deserialize(JSON.stringify(earlier)).lineMeters.days.length,
+      deserialize(JSON.stringify(bad)).lineMeters===undefined
+    ]
+  `)
+  assert.deepEqual([...result],[true,true,true,180,true])
+})
+
 test('split loads retain ownership through handoff and repeated sales reports',()=>{
   const result=model(`
     const s=startShift()

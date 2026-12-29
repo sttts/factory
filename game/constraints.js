@@ -540,14 +540,16 @@ function observeFloorScenes(s,h) {
 
 // Move expired foreground episodes to the analysis calendar. Employee memory keeps its own clock.
 function archiveFloorScenes(s,h) {
-  const oldest=h.tick-problemWindow,now=h.tick+(h.skipped||0)
+  const meters=s.lineMeters,oldest=h.tick-problemWindow,now=h.tick+(h.skipped||0)
   for(const scene of h.scenes) {
     if(scene.end>oldest) continue
     const end=scene.stamp??scene.end
     if(end<=now-meterWindow) continue
     const start=end-(scene.end-scene.start)
-    ;(s.lineMeters.scenes??=[]).push({...scene,start,end,stamp:end})
+    ;(meters.scenes??=[]).push({...scene,start,end,stamp:end})
   }
+  const limit=problemRowLimit*meterWindow
+  if(meters.scenes?.length>limit) meters.scenes=meters.scenes.sort((a,b)=>a.end-b.end).slice(-limit)
 }
 
 // Record what a worker could actually see at the time. A later move must not relocate an old queue.
