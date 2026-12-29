@@ -328,6 +328,7 @@ function outstandingNotices(s,report) {
       const start=reportFor(s,check)?.month??Math.max(0,due-2)
       add('audit:'+authority,due<=s.month+1?'critical':'warning',inspectionTasks[authority]||authority,
         'Frist bis '+dateAt(due),'audit','Prüfbericht',monthWindow(start,due-start))
+      actions.at(-1).occurrence=check
     }
   }
 
@@ -337,8 +338,10 @@ function outstandingNotices(s,report) {
      !(problem.action==='panel:bank'&&s.money<0)&&!(problem.action==='followGoal:market'&&s.embargo===s.vendor)) {
     const [command,target]=problem.action.split(':')
     add('production','critical',problem.title,problem.tip,command==='panel'?target:null,problem.label)
-    if(command!=='panel') actions.at(-1).action=problem.action
-    if(report?.primary) actions.at(-1).point=problemPoint(s,report.primary)
+    const alert=actions.at(-1)
+    alert.occurrence=JSON.stringify([problem.title,problem.action,report?.primary?.id])
+    if(command!=='panel') alert.action=problem.action
+    if(report?.primary) alert.point=problemPoint(s,report.primary)
   }
   if(s.vacancies) add('vacancy','warning','Personal fehlt',s.vacancies,'crew','Belegschaft')
   return actions

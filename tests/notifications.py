@@ -908,6 +908,32 @@ def check_dismissal(page, touch=False):
     assert not standards.count() and not jam.count()
     assert js("state.noticeBoard.some(n=>n.key==='standards')&&!panels.childElementCount")
 
+    # A shortage and a machine failure share the slot, but each has its own action.
+    js("""()=>{
+        const s=state=startShift(state.identity,0,112350)
+        s.time=2
+        s.purchase=null
+        s.money=900
+        s.presses[0].state='Material fehlt'
+        updateUI(true)
+    }""")
+    production = shelf.locator('[data-event=production]')
+    production_action = production.locator('.alarm-action')
+    assert production_action.get_attribute('data-action') == 'followGoal:market'
+    press(production.locator('.clear-notice'), touch=touch)
+    js('state.time+=1;updateUI(true)')
+    assert not production_action.is_visible()
+    js("""()=>{
+        const s=state
+        s.stock[0]=100
+        s.feeder.qty=36
+        Object.assign(s.presses[0],{health:0,state:'Defekt'})
+        updateUI(true)
+    }""")
+    assert production_action.is_visible() and production_action.get_attribute('data-panel') == 'press0'
+    press(production_action, touch=touch)
+    assert page.locator('#win-press0').is_visible()
+
 
 def check(engine):
     with engine.launch() as browser:
