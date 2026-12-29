@@ -39,6 +39,12 @@
 - [Googlebot](https://developers.google.com/search/docs/crawling-indexing/googlebot) reads at most 2 MB **per uncompressed file**, including each script and stylesheet. Keep every public HTML, JS and CSS file below 2,000,000 bytes. Keep artwork external on Pages and split scripts only at source boundaries, preserving execution order. Only `dist/Factory.html` embeds everything.
 - After changing the build or the start screen, run `node tools/pack.mjs` and `python tests/icons.py`. Preserve the per-resource budget and the mobile render test as release gates. Verify every published bundle against its HTML fingerprint.
 
+# Consent for ads and analytics
+
+- Require a fresh consent decision when adding, replacing or removing a provider in the consent dialog, or when changing a purpose or the scope of data collection or use. Invalidate outdated consent records for the new configuration and present the updated dialog at the next normal consent entry point. Keep any new or changed processing off until the player explicitly allows it.
+- One confirmation is enough for the consent options shown. “Accept all” must record consent for every purpose and provider presented in that dialog. Do not require a separate confirmation to enable a disclosed fallback provider. Whenever the consent configuration stays the same, reuse valid saved choices, including refusals. Text corrections that leave the purposes and scope unchanged do not require a fresh decision.
+- When changing the consent configuration, test with a saved acceptance, a saved refusal and a fresh browser. Verify that the updated dialog appears, that acceptance enables each disclosed option, and that declined options stay off after reopening the settings and reloading the game.
+
 # Dialogs and buttons in Factory
 
 - For UI changes, capture the existing windows in the packaged game before editing them. Show each original screenshot beside a clickable prototype for the same situation and screen size. Include desktop and touch layouts.
