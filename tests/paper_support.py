@@ -98,7 +98,10 @@ def check(browser, mode, width):
     exchange = mode.startswith('exchange-')
     exchange_calls = []
     exchange_mock_integrity = 'sha384-' + b64encode(sha384(exchange_script.encode()).digest()).decode()
-    mock = auction_script.replace('MODE', ('live' if mode == 'exchange-paid' else 'empty') if exchange else mode)
+    scenario = mode.removeprefix('exchange-')
+    bid_mode = {'show': 'empty', 'legacy': 'empty', 'paid': 'live', 'no-fill': 'empty', 'sdk-error': 'empty',
+                'only': 'live', 'withdraw': 'late'}.get(scenario, scenario)
+    mock = auction_script.replace('MODE', bid_mode)
     mock_integrity = 'sha384-' + b64encode(sha384(mock.encode()).digest()).decode()
 
     def handle(route):
@@ -114,6 +117,8 @@ def check(browser, mode, width):
             return route.fulfill(content_type='application/javascript', body=cmp_script)
         if route.request.url == exchange_sdk:
             requests.append('crossindie')
+            if mode == 'exchange-sdk-error':
+                return route.abort()
             return route.fulfill(content_type='application/javascript', body=exchange_script,
                                  headers={'Access-Control-Allow-Origin': '*'})
         if url.netloc == 'api.crossindie.com' and url.path == '/ad-fixture':
@@ -127,7 +132,7 @@ def check(browser, mode, width):
             return route.abort()
         if route.request.url == sdk:
             requests.append('sdk')
-            if mode == 'blocked':
+            if bid_mode == 'blocked':
                 return route.abort()
             return route.fulfill(content_type='application/javascript', body=mock, headers={'Access-Control-Allow-Origin': '*'})
         if url.netloc != urlsplit(host).netloc:
@@ -246,6 +251,7 @@ def check(browser, mode, width):
             assert provider.locator('.cf_consent-buttons button:visible').count() == 1
             assert provider.locator('.ftd-stage').inner_text() == js("tr('Auswahl übernehmen')")
             assert provider.locator('.ftd-provider').all_inner_texts() == ['Cloudflare', 'Playgama', 'CrossIndie']
+            assert provider.locator('details').last.locator('p').first.inner_text() == config['purposesWithTranslations']['oBmD']['description'][locale]
             assert provider.locator('.ftd-partner-policy a:visible').count() == 3
             off = provider.locator('#ftdWeb1').evaluate("e=>getComputedStyle(e,'::after').content")
             assert off.strip('"') == js("tr('Aus')")
@@ -461,10 +467,10 @@ def check(browser, mode, width):
             assert screen.locator('iframe').evaluate("f=>f.contentWindow.submissions.length") == 0
             click(provider.locator('#save'))
             assert js("JSON.parse(localStorage.fixtureChoices)") == {'ftdWeb1': False, 'ftdGame1': True, 'VakN': False, 'oBmD': False}
-        elif mode in ('empty', 'exchange-only'):
+        elif mode in ('empty', 'blocked', 'network', 'http', 'timeout', 'render', 'exchange-only'):
             # Each individual choice leaves the other provider off.
             click(provider.locator('.ftd-settings'))
-            click(provider.locator('#VakN' if mode == 'empty' else '#oBmD'))
+            click(provider.locator('#oBmD' if mode == 'exchange-only' else '#VakN'))
             click(provider.locator('.ftd-stage'))
             click(provider.locator('#save'))
         else:
@@ -484,9 +490,9 @@ def check(browser, mode, width):
                 child.report('tcloaded',patch,{VakN:true})
                 if(placement()) throw Error('Incomplete consent')
             }
-            for(const choice of [{ftdAds1:true,VakN:false},{VakN:'true'},{VakN:1}]) {
+            for(const choice of [{ftdAds1:true,VakN:false},{VakN:'true'},{VakN:1},{VakN:false,oBmD:'true'},{VakN:false,oBmD:1}]) {
                 child.report('tcloaded',{},choice)
-                if(placement()) throw Error('Invalid Playgama consent')
+                if(placement()) throw Error('Invalid newspaper consent')
             }
         }""")
 
@@ -506,9 +512,7 @@ def check(browser, mode, width):
     joke = retro.text_content()
     assert js('state.news[0].ad') in joke
     assert len(services) == int(use_services), services
-    if mode == 'exchange-only':
-        assert not slot.count() and requests == ['choice'] and retro.is_visible()
-    elif exchange:
+    if exchange:
         slot.scroll_into_view_if_needed()
         report = lambda: js('factoryReport(state)')
         size = 'mobile' if touch else 'rectangle'
@@ -521,10 +525,24 @@ def check(browser, mode, width):
             assert ad.get_attribute('href') == 'https://game.example/'
             assert frame.evaluate('f=>[f.clientWidth,f.clientHeight]') == ([320, 50] if touch else [300, 250])
             assert slot.locator('small').text_content() == js("tr('Werbung')") and not slot.locator('.house-ad').count()
-            assert 'CrossIndie · Banner eingeblendet' in report(), report()
+            dimensions = '320 × 50' if touch else '300 × 250'
+            assert f'CrossIndie · {dimensions} · Banner eingeblendet' in report(), report()
             assert exchange_calls == [size] * total, (total, exchange_calls, requests)
 
-        if mode == 'exchange-show':
+        if mode == 'exchange-only':
+            game_recommendation(1)
+            assert requests == ['choice', 'crossindie'] and not calls and 'Playgama' not in report()
+
+            # Resume the same company without asking again or promoting a single choice to both.
+            page.reload(timeout=60000)
+            page.wait_for_function("gameId && hasControl && typeof window.__tcfapi==='function'")
+            assert not screen.count() and not js("privacyDialog.querySelector('iframe').contentWindow.submissions.length")
+            department(page, 'paper', touch=touch)
+            game_recommendation(2)
+            assert requests == ['choice', 'crossindie'] * 2 and not calls
+            js("privacyDialog.querySelector('iframe').contentWindow.report('useractioncomplete',{}, {VakN:false,oBmD:false})")
+            assert not paper.locator('iframe,ftd-banner').count() and retro.is_visible()
+        elif mode == 'exchange-show':
             game_recommendation(1)
             assert retro.text_content() == joke
             old = frame.element_handle()
@@ -567,12 +585,26 @@ def check(browser, mode, width):
         elif mode == 'exchange-paid':
             frame.content_frame.locator('strong:text("Test")').wait_for()
             assert 'Banner eingeblendet' in report() and 'crossindie' not in requests
-        else:
-            page.wait_for_function("factoryReport(state).includes('Kein Gebot · Eigenanzeige')")
+        elif mode == 'exchange-withdraw':
+            page.wait_for_function('typeof window.finishBid==="function"')
+            js("privacyDialog.querySelector('iframe').contentWindow.report('useractioncomplete',{}, {VakN:false,oBmD:true});finishBid()")
+            assert not frame.count() and not exchange_calls
+            page.keyboard.press('Escape')
+            department(page, 'paper', touch=touch)
+            game_recommendation(1)
+            assert len(calls) == 1
+        elif mode in ('exchange-legacy', 'exchange-no-fill', 'exchange-sdk-error'):
+            outcome = {'exchange-legacy': 'Kein Gebot', 'exchange-no-fill': 'Keine Empfehlung verfügbar',
+                       'exchange-sdk-error': 'SDK konnte nicht geladen werden'}[mode]
+            page.wait_for_function("outcome=>factoryReport(state).includes(outcome+' · Eigenanzeige')", arg=outcome)
             assert slot.locator('.house-ad').is_visible() and not frame.count()
-            assert ('crossindie' in requests) is (mode == 'exchange-no-fill')
+            assert ('crossindie' in requests) is (mode != 'exchange-legacy')
             assert exchange_calls == ([size] if mode == 'exchange-no-fill' else [])
-        assert requests[:2] == ['choice', 'sdk'], requests
+        else:
+            game_recommendation(1)
+            assert requests == ['choice', 'sdk', 'crossindie'] and len(calls) == int(bid_mode != 'blocked')
+        if mode != 'exchange-only':
+            assert requests[:2] == ['choice', 'sdk'], requests
     elif external or mode in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'decline', 'partial') or width == 320:
         assert not slot.count() and requests == ([] if not use_services or mode == 'no-services' else ['choice']), requests
         assert retro.is_visible()
@@ -812,7 +844,10 @@ def check(browser, mode, width):
         assert js('(state.news.find(item=>item.month===issue)||state.news[0]).ad') in retro.inner_text()
         page.keyboard.press('Escape')
         department(page, 'paper', touch=touch)
-        assert not slot.count() and js('speed===0')
+        # CrossIndie is still authorised. Only the paid provider and its archive were revoked.
+        slot.scroll_into_view_if_needed()
+        slot.locator('iframe').content_frame.get_by_role('link', name='Other indie game').wait_for()
+        assert exchange_calls == ['mobile' if touch else 'rectangle'] and js('speed===0')
     assert not failures, failures
     page.close()
 
@@ -837,7 +872,10 @@ with sync_playwright() as pw:
                                 ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
                                 ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390), ('auto-resume', 390)]
             fallback = [('exchange-show', 1366), ('exchange-show', 360), ('exchange-legacy', 1366),
-                        ('exchange-paid', 1366), ('exchange-no-fill', 360), ('exchange-only', 360)]
+                        ('exchange-paid', 1366), ('exchange-no-fill', 360), ('exchange-only', 360), ('exchange-only', 1366),
+                        ('exchange-network', 390), ('exchange-http', 1366), ('exchange-timeout', 360),
+                        ('exchange-blocked', 1366), ('exchange-render', 390), ('exchange-sdk-error', 1366),
+                        ('exchange-withdraw', 1366)]
             for mode, width in fallback if '--exchange' in sys.argv else ordinary + fallback:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)

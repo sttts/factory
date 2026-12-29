@@ -129,7 +129,12 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
       const copy=consentCopy.purposesWithTranslations[providers[i][0]]
       const summary=heading.querySelector('summary')
       translate(summary.querySelector('.ftd-purpose')||summary,copy.name)
-      translate(heading.querySelector('p'),copy.description)
+      // The hosted CMP can still serve the old coupled wording during deployment.
+      const description=heading.querySelector('p')
+      if(description&&!description.childElementCount&&providers[i][0]===crossIndie?.purpose) {
+        const text=copy.description[locale()]
+        if(description.textContent!==text) description.textContent=text
+      } else translate(description,copy.description)
       decorate(rows[i],i)
       summary.tabIndex=-1
       heading.open=!!editing
@@ -224,7 +229,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
 
 // The CMP keeps its own document so its native controls work above every modal game window.
 function connectConsent(frame,options) {
-  const {locale,show,finish,back,settings,ads,exchange}=options
+  const {locale,show,finish,back,settings,ads}=options
   const child=frame.contentWindow,doc=child.document
   const layout=consentLayout(frame,options)
   const web=webAnalyticsConsent()
@@ -234,8 +239,7 @@ function connectConsent(frame,options) {
   function stop() {
     decided=banner=false
     web(false)
-    ads(false)
-    exchange(false)
+    ads(false,false)
   }
   try {
     channel=new BroadcastChannel('factory-zaraz-v1')
@@ -250,23 +254,20 @@ function connectConsent(frame,options) {
     return api?.getAll()?.[id]===true&&api.get(id)===true
   }
 
-  function currentAdConsent() {
-    try {
-      return !!(newspaperAd&&frame.isConnected&&decided&&!stale&&banner&&granted(newspaperAd.purpose))
-    } catch { return false }
-  }
-
-  function currentExchangeConsent() {
-    try { return !!(crossIndie&&currentAdConsent()&&granted(crossIndie.purpose)) }
+  // An older decision missing a purpose leaves just that purpose off.
+  function current(provider) {
+    try { return !!(provider&&frame.isConnected&&decided&&!stale&&granted(provider.purpose)) }
     catch { return false }
   }
+
+  const currentAdConsent=()=>banner&&current(newspaperAd)
+  const currentExchangeConsent=()=>current(crossIndie)
 
   function applyChoices() {
     if(!frame.isConnected||!decided||stale) return
     try {
       web(granted('ftdWeb1'))
-      ads(currentAdConsent())
-      exchange(currentExchangeConsent())
+      ads(currentAdConsent(),currentExchangeConsent())
     } catch { stop() }
   }
 

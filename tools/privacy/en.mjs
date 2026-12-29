@@ -18,7 +18,7 @@ export default {
   choice:[
     'Your privacy choices',
     'Starting, loading or automatically resuming a company loads Cloudflare Zaraz. Before you choose, Cloudflare receives the connection details required to deliver the service, including your IP address, browser, URL and request time. This privacy page does not load Zaraz.',
-    'Zaraz uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Earlier ad preferences in the game do not grant permission here.',
+    'Zaraz uses cookies or local storage in your browser to remember your selection, the time and a consent string. This lets us respect your choice (GDPR Art. 6(1)(f) and TDDDG § 25(2) no. 2) and demonstrate consent (GDPR Art. 6(1)(c) and 7(1)). Your choices apply on future visits while valid, only for the services you selected.',
     'You can choose website statistics, game statistics, newspaper ads and game recommendations separately. The dialog uses the IAB TCF standard for advertising partners. Without a confirmed choice the respective service stays off.',
     '<strong>Change or withdraw consent</strong> · Open <b>Game menu → Legal notice &amp; privacy → Privacy settings</b>. You can decline everything and play with fictional ads. Withdrawal stops further requests for the selected purpose. It does not affect previous processing.'
   ],
@@ -30,8 +30,8 @@ export default {
   ],
   ads:[
     'Newspaper banners',
-    'With your consent, {advertiser} may select and measure personalised banners. The newspaper shows its own fictional ads if you decline or if no external banner is available.',
-    'Morning issues, special editions and back issues can show ads. With your consent, your browser loads Prebid.js from jsDelivr once at least half of the ad space is visible. This gives jsDelivr your IP address, browser details and the requested file name. Opening the newspaper or changing issues can start a new ad request. When you return to an issue within two minutes, an ad already loaded in the open newspaper may appear again.',
+    'With your consent, {advertiser} may select and measure personalised banners. The newspaper shows its own fictional ads if you decline both providers or neither supplies an eligible banner.',
+    'Morning issues, special editions and back issues can show ads. With your permission for {advertiser}, your browser loads Prebid.js from jsDelivr once at least half of the ad space is visible. This gives jsDelivr your IP address, browser details and the requested file name. Opening the newspaper or changing issues can start a new ad request. When you return to an issue within two minutes, an ad already loaded in the open newspaper may appear again.',
     'For bidding, display and measurement, {advertiser} and ad partners may process your IP address, device details, identifiers, consent string, ad size, winning bid, impressions and clicks. They may use cookies or similar technology. We disable device access and ID syncing in Prebid.js. We do not send saved games. Ad requests rely on your consent (GDPR Art. 6(1)(a) and TDDDG § 25(1)).'
   ],
   contact:[

@@ -73,11 +73,11 @@ def check(browser):
     js(child + ".report('tcloaded',{},{ftdAds1:true,VakN:false})")
     assert not js("paperSupport({},{month:0})")
 
-    # Exercise all eight combinations of the independently stored site purposes.
-    for web, game, ads in product((False, True), repeat=3):
-        choice = {'ftdWeb1': web, 'ftdGame1': game, 'VakN': ads}
+    # A newspaper slot is possible with either consent, independently of both statistics.
+    for web, game, ads, exchange in product((False, True), repeat=4):
+        choice = {'ftdWeb1': web, 'ftdGame1': game, 'VakN': ads, 'oBmD': exchange}
         player.evaluate("choice=>" + child + ".report('tcloaded',{},choice)", choice)
-        assert js("!!paperSupport({},{month:0})") is ads, choice
+        assert js("!!paperSupport({},{month:0})") is (ads or exchange), choice
         assert bool(player.locator('script[data-cf-beacon]').count()) is web, choice
         if not web:
             assert not requests, choice

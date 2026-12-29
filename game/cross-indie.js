@@ -18,9 +18,14 @@ function loadCrossIndie(frame,width,language,eligible,signal) {
       <style>body{margin:0}</style><div id="crossindie-banner"></div>
       <script src="${crossIndieOrigin}/embed.js" crossorigin="anonymous" integrity="${crossIndieIntegrity}"></script>`
   })
-  return widget.then(sdk=>{
-    if(!sdk||!eligible()) return false
-    return sdk.createBanner({el:'crossindie-banner',appId:crossIndie.appId,apiBase:crossIndieOrigin,
-      category:'game',format:width===320?'mobile':'rectangle',lang:language,video:false,onError:()=>{}})
+  return widget.then(async sdk=>{
+    if(!eligible()) return 'Anfrage abgebrochen'
+    if(!sdk?.createBanner) return 'SDK konnte nicht geladen werden'
+
+    // Keep only the outcome. Provider errors can contain private request details.
+    let failed=false
+    const shown=await sdk.createBanner({el:'crossindie-banner',appId:crossIndie.appId,apiBase:crossIndieOrigin,
+      category:'game',format:width===320?'mobile':'rectangle',lang:language,video:false,onError:()=>{failed=true}})
+    return shown||(failed?'Verbindungsfehler':'Keine Empfehlung verfügbar')
   })
 }

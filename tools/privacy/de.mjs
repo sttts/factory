@@ -24,9 +24,9 @@ export default {
     'Deine Einwilligung ändern oder widerrufen',
     'Du entscheidest einzeln über Webstatistik, Spielstatistik, Zeitungsanzeigen und Spieleempfehlungen. Du kannst deine Einwilligung jederzeit ändern oder widerrufen.',
     '<b>Spielmenü → Impressum &amp; Datenschutz → Datenschutzeinstellungen</b>',
-    'Nach dem Widerruf stoppt das Spiel weitere Anfragen für den jeweiligen Zweck. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt davon unberührt. Ohne Werbeeinwilligung erscheinen nur erfundene Anzeigen.',
+    'Nach dem Widerruf stoppt das Spiel weitere Anfragen für den jeweiligen Zweck. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt davon unberührt. Lehnst du beide Anzeigenanbieter ab, erscheinen nur erfundene Anzeigen.',
     '<strong>Wie das Spiel deine Wahl speichert.</strong> Wenn du eine Firma gründest, lädst oder automatisch fortsetzt, lädt das Spiel den Dienst für die Datenschutzeinstellungen. Schon dafür erhält Cloudflare deine IP-Adresse, Browserdaten, die Seitenadresse und den Zeitpunkt. Die separate Datenschutzseite startet diesen Dienst nicht.',
-    'Deine Wahl wird mit Zeitpunkt und Einwilligungscode über Cookies oder im lokalen Browserspeicher abgelegt. Eine frühere Werbefreigabe übernehmen wir nicht. Ohne bestätigte Freigabe bleiben die jeweiligen Dienste aus.',
+    'Deine Wahl wird mit Zeitpunkt und Einwilligungscode über Cookies oder im lokalen Browserspeicher abgelegt. Solange deine Wahl gültig ist, gilt sie beim nächsten Start weiter. Sie gilt nur für die gewählten Dienste. Ohne bestätigte Freigabe bleiben die jeweiligen Dienste aus.',
     '<small><strong>Dienst.</strong> Cloudflare Zaraz verwaltet die Auswahl. Der Dialog verwendet den Branchenstandard IAB TCF. Playgama und CrossIndie sind als zusätzliche Anbieter außerhalb des TCF aufgeführt.</small>',
     '<small><strong>Rechtsgrundlagen.</strong> Wir speichern deine Wahl, um sie zu beachten (Art. 6 Abs. 1 lit. f DSGVO und § 25 Abs. 2 Nr. 2 TDDDG) und um eine Einwilligung nachweisen zu können (Art. 6 Abs. 1 lit. c und Art. 7 Abs. 1 DSGVO).</small>'
   ],

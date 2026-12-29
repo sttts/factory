@@ -30,7 +30,7 @@
   }
   const adResults=new WeakMap()
   const archiveAdLimit=5,archiveAdLifetime=120000
-  let allowed=false,prebid,consentCurrent,crossIndieCurrent,auctionBanner,bidRequest,viewSerial=0
+  let allowed=false,prebid,auctionBanner,bidRequest,viewSerial=0
   let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
@@ -213,16 +213,19 @@
     dialog.showModal()
   }
 
-  function allowAds(granted) {
-    if(granted===allowed) return
-    allowed=granted
+  function allowAds(paid,recommendations) {
+    const changed=allowed!==(paid||recommendations)
+    allowed=paid||recommendations
     const win=document.getElementById('win-paper')
     if(!win) return
-    if(!allowed) {
-      win.querySelectorAll('ftd-banner').forEach(slot=>slot.collapse())
-      for(const ad of win.sponsorCache?.values()||[]) removeArchivedAd(win,ad)
+
+    // A withdrawn grant invalidates only its own active frame and cached creatives.
+    if(!paid) for(const ad of win.sponsorCache?.values()||[]) removeArchivedAd(win,ad)
+    for(const slot of win.querySelectorAll('ftd-banner')) {
+      if(!allowed) slot.collapse()
+      else if(slot.crossIndie?!recommendations:!paid) slot.fallback('Anfrage abgebrochen')
     }
-    refreshPanel(win)
+    if(changed) refreshPanel(win)
   }
 
   async function loadConsent() {
@@ -255,12 +258,8 @@
               open()
             }
           },
-          ads:allowAds,exchange(granted) {
-            if(!granted) document.querySelectorAll('#win-paper ftd-banner').forEach(slot=>slot.removeExchange())
-          },tr,speak,requests:privacyRequests
+          ads:allowAds,tr,speak,requests:privacyRequests
         })
-        consentCurrent=consentLayout.current
-        crossIndieCurrent=consentLayout.exchange
       }
       dialog.querySelector('section').append(frame)
     } catch { continuePlay() }
@@ -370,7 +369,7 @@
     }
 
     readable() {
-      return (preview||allowed&&consentCurrent?.())&&this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
+      return this.visible&&this.isConnected&&!this.hidden&&!document.hidden&&
         this.clientWidth>=this.width&&!document.querySelector('dialog[open]')&&
         this.closest('#win-paper:last-child:not(.stowed)')?.sponsorView===this.view
     }
@@ -384,7 +383,7 @@
       if(!view||String(view.key)!==this.dataset.view) return
       this.view=view
       this.issue=view.issue
-      if(!this.readable()) return
+      if(!this.readable()||!preview&&(!allowed||!consentLayout)) return
       if(!preview&&view.requested) return this.collapse()
       this.append(document.createElement('small'))
       if(preview) {
@@ -400,17 +399,20 @@
 
       // Never reuse a pending response after navigating, changing permission or closing the paper.
       view.requested=true
-      if(this.restoreArchivedAd()) return
-      this.record('Anfrage läuft')
+      if(consentLayout.current()&&this.restoreArchivedAd()) return
       this.refreshLabel()
-      this.timeout=setTimeout(()=>this.fallback('Ladezeit überschritten'),10000)
-      this.auction().catch(()=>this.fallback('Gebotsanfrage fehlgeschlagen'))
+      if(!consentLayout.current()) return this.exchange()
+      this.record('Anfrage läuft')
+      this.timeout=setTimeout(()=>this.exchange('Ladezeit überschritten'),10000)
+      this.auction().catch(()=>{
+        if(this.timeout) this.exchange('Gebotsanfrage fehlgeschlagen')
+      })
     }
 
     async auction() {
       const provider=services.newspaperAd
       // The auction instance may outlive this element. Its guard reads the currently visible attempt.
-      const loading=prebid??=services.loadAuction(()=>!!auctionBanner?.timeout&&auctionBanner.readable())
+      const loading=prebid??=services.loadAuction(()=>!!auctionBanner?.timeout&&consentLayout.current()&&auctionBanner.readable())
       const pb=await loading.catch(()=>{
         if(prebid===loading) prebid=null
         return null
@@ -419,8 +421,8 @@
       // The bidding guard belongs to one auction at a time, even while the reader turns pages.
       while(bidRequest&&this.timeout) await bidRequest.catch(()=>{})
       if(!this.timeout) return
-      if(!pb) return this.fallback('Prebid konnte nicht geladen werden')
-      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
+      if(!pb) return this.exchange('Prebid konnte nicht geladen werden')
+      if(!consentLayout.current()||!this.readable()) return this.fallback('Anfrage abgebrochen')
       const element=document.createElement('div')
       const code=element.id='newspaper'
       this.append(element)
@@ -436,13 +438,10 @@
       }
       if(!this.timeout) return
       const bids=result.bids[code]?.bids
-      if(!bids?.length) {
-        const reason=missingBid(pb,result)
-        return reason==='Kein Gebot'?this.exchange(reason):this.fallback(reason)
-      }
+      if(!bids?.length) return this.exchange(missingBid(pb,result))
       const bid=bids.find(b=>b.bidderCode===provider.bidder&&b.width===this.width&&b.height===this.height)
       if(!bid) return this.exchange('Kein Gebot im passenden Format')
-      if(!this.readable()) return this.fallback('Anzeigenplatz nicht mehr sichtbar')
+      if(!consentLayout.current()||!this.readable()) return this.fallback('Anfrage abgebrochen')
 
       // Safe rendering keeps the creative in a separate, opaque-origin iframe.
       const remaining=bid.ttl && Number.isFinite(bid.responseTimestamp)?
@@ -450,7 +449,7 @@
       const ad={view:this.view,element,width:this.width,height:this.height,
         until:performance.now()+Math.min(archiveAdLifetime,remaining)}
       const failed=event=>{
-        if((event.adId||event.bid?.adId)===bid.adId) this.fallback('Darstellung fehlgeschlagen')
+        if((event.adId||event.bid?.adId)===bid.adId) this.exchange('Darstellung fehlgeschlagen')
       }
       const succeeded=event=>{
         if((event.adId||event.bid?.adId)===bid.adId) ad.ready=true
@@ -462,9 +461,10 @@
         pb.offEvent('adRenderSucceeded',succeeded)
       }
       try { pb.renderBid(bid) }
-      catch { return this.fallback('Darstellung fehlgeschlagen') }
+      catch { return this.exchange('Darstellung fehlgeschlagen') }
       const frame=element.querySelector('iframe')
-      if(!this.timeout||!frame) return this.fallback('Darstellung fehlgeschlagen')
+      if(!this.timeout) return
+      if(!frame) return this.exchange('Darstellung fehlgeschlagen')
       frame.width=this.width
       frame.height=this.height
       this.querySelector('.house-ad').remove()
@@ -475,10 +475,18 @@
       this.record('Banner eingeblendet')
     }
 
-    async exchange(reason) {
-      if(!services.crossIndie||!crossIndieCurrent?.()||!this.readable()) return this.fallback(reason)
+    async exchange(reason='') {
+      if(this.crossIndie) return
+      if(!consentLayout.exchange()||!this.readable()) return this.fallback(reason||'Anfrage abgebrochen')
+
+      // Retire the paid attempt first. A late bid must never replace a recommendation.
       clearTimeout(this.timeout)
+      this.timeout=null
+      this.detach?.()
+      this.detach=null
+      this.renderedAd=null
       this.querySelector('#newspaper')?.remove()
+      this.refreshLabel()
 
       // Leave the house ad visible until the official widget fills the slot.
       const frame=document.createElement('iframe')
@@ -488,26 +496,23 @@
       frame.hidden=true
       frame.style.display='none'
       const controller=new AbortController()
-      this.crossIndie={frame,controller,reason}
-      this.timeout=setTimeout(()=>this.fallback(reason),4000)
-      const eligible=()=>this.crossIndie?.frame===frame&&this.readable()&&crossIndieCurrent()
+      const timer=setTimeout(()=>this.fallback('Ladezeit überschritten'),4000)
+      this.crossIndie={frame,controller,reason,timer}
+      this.record('Anfrage läuft')
+      const eligible=()=>this.crossIndie?.frame===frame&&this.readable()&&consentLayout.exchange()
       this.append(frame)
-      let filled
-      try { filled=await services.loadCrossIndie(frame,this.width,language,eligible,controller.signal) }
-      catch { /* The newspaper can still display its own ad. */ }
+      let result
+      try { result=await services.loadCrossIndie(frame,this.width,language,eligible,controller.signal) }
+      catch { result='Verbindungsfehler' }
       if(this.crossIndie?.frame!==frame) return
-      if(!filled||!eligible()) return this.fallback(reason)
-      clearTimeout(this.timeout)
-      this.timeout=null
+      if(!eligible()) return this.fallback('Anfrage abgebrochen')
+      if(result!==true) return this.fallback(result)
+      clearTimeout(timer)
       this.querySelector('.house-ad').remove()
       frame.hidden=false
       frame.style.removeProperty('display')
       this.refreshLabel()
-      this.record(reason+' · CrossIndie · Banner eingeblendet')
-    }
-
-    removeExchange() {
-      if(this.crossIndie) this.fallback(this.crossIndie.reason)
+      this.record('Banner eingeblendet')
     }
 
     archiveAd(win) {
@@ -557,11 +562,15 @@
     }
 
     record(result) {
-      adResults.set(this.issue,services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '+result)
+      const paid=services.newspaperAd.name+' · '+this.width+' × '+this.height+' · '
+      const exchange=this.crossIndie
+      const previous=exchange?.reason?paid+exchange.reason+' · ':''
+      const provider=exchange?previous+'CrossIndie · '+this.width+' × '+exchange.frame.height+' · ':paid
+      adResults.set(this.issue,provider+result)
     }
 
     fallback(reason) {
-      if(!this.timeout&&!this.detach&&!this.crossIndie) return
+      if(!this.timeout&&!this.detach&&!this.crossIndie&&!this.renderedAd) return
       this.record(reason+' · Eigenanzeige')
       this.stop()
       this.renderedAd=null
@@ -611,6 +620,7 @@
       this.detach?.()
       this.detach=null
       if(this.crossIndie) {
+        clearTimeout(this.crossIndie.timer)
         this.crossIndie.controller.abort()
         this.crossIndie.frame.remove()
         this.crossIndie=null

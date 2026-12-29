@@ -18,8 +18,8 @@ export default {
   choice:[
     'Vos choix de confidentialité',
     'À la création, au chargement ou à la reprise automatique d’une entreprise, le jeu charge Cloudflare Zaraz. Avant votre choix, Cloudflare reçoit les données nécessaires à la connexion, dont l’adresse IP, le navigateur, l’URL et l’heure de la requête. Cette page ne charge pas Zaraz.',
-    'Zaraz mémorise votre choix, sa date et un code de consentement dans votre navigateur à l’aide de cookies ou du stockage local. Nous pouvons ainsi respecter votre choix (art. 6, par. 1, f du RGPD et § 25, al. 2, n° 2 TDDDG) et prouver le consentement (art. 6, par. 1, c et art. 7, par. 1 du RGPD). Le jeu ne reprend pas vos anciennes autorisations publicitaires.',
-    'Vous pouvez choisir séparément les statistiques web, les statistiques de jeu et la publicité dans le journal. La fenêtre utilise la norme IAB TCF pour les partenaires publicitaires. Sans accord confirmé, le service concerné reste désactivé.',
+    'Zaraz mémorise votre choix, sa date et un code de consentement dans votre navigateur à l’aide de cookies ou du stockage local. Nous pouvons ainsi respecter votre choix (art. 6, par. 1, f du RGPD et § 25, al. 2, n° 2 TDDDG) et prouver le consentement (art. 6, par. 1, c et art. 7, par. 1 du RGPD). Vos choix restent valables lors des visites suivantes tant qu’ils sont en vigueur, uniquement pour les services choisis.',
+    'Vous pouvez choisir séparément les statistiques web, les statistiques de jeu, la publicité dans le journal et les recommandations de jeux. La fenêtre utilise la norme IAB TCF pour les partenaires publicitaires. Sans accord confirmé, le service concerné reste désactivé.',
     '<strong>Modifier ou retirer votre consentement</strong> · Ouvrez <b>Menu → Mentions légales et confidentialité → Paramètres de confidentialité</b>. Vous pouvez tout refuser et jouer avec les annonces fictives. Un retrait interrompt les nouvelles requêtes pour la finalité choisie sans affecter le traitement antérieur.'
   ],
   analytics:[
@@ -30,8 +30,8 @@ export default {
   ],
   ads:[
     'Bannières dans le journal',
-    'Avec votre accord, {advertiser} peut sélectionner des bannières personnalisées et mesurer leur efficacité. Si vous refusez ou si aucune annonce externe ne se présente, le journal affiche ses publicités fictives.',
-    'Les éditions du matin, les éditions spéciales et les anciens numéros peuvent afficher des annonces. Avec votre accord, votre navigateur charge Prebid.js depuis jsDelivr lorsqu’au moins la moitié de l’emplacement publicitaire est visible. jsDelivr reçoit notamment votre adresse IP, des informations sur le navigateur et le nom du fichier demandé. Ouvrir le journal ou changer de numéro peut déclencher une nouvelle demande d’annonce. Si vous revenez à un numéro dans les deux minutes, une annonce déjà chargée peut réapparaître dans le journal ouvert.',
+    'Avec votre accord, {advertiser} peut sélectionner des bannières personnalisées et mesurer leur efficacité. Si vous refusez les deux fournisseurs ou si aucune annonce autorisée n’est disponible, le journal affiche ses publicités fictives.',
+    'Les éditions du matin, les éditions spéciales et les anciens numéros peuvent afficher des annonces. Si vous autorisez {advertiser}, votre navigateur charge Prebid.js depuis jsDelivr lorsqu’au moins la moitié de l’emplacement publicitaire est visible. jsDelivr reçoit notamment votre adresse IP, des informations sur le navigateur et le nom du fichier demandé. Ouvrir le journal ou changer de numéro peut déclencher une nouvelle demande d’annonce. Si vous revenez à un numéro dans les deux minutes, une annonce déjà chargée peut réapparaître dans le journal ouvert.',
     'Pour les enchères, l’affichage et la mesure, {advertiser} et ses partenaires publicitaires peuvent traiter l’adresse IP, les caractéristiques de l’appareil, les identifiants, le code de consentement, le format, l’enchère retenue, les impressions et les clics. Ils peuvent utiliser des cookies ou des techniques similaires. L’accès à l’appareil et la synchronisation des identifiants sont désactivés dans Prebid.js. Nous ne transmettons pas vos sauvegardes. Les demandes publicitaires reposent sur votre consentement (art. 6, par. 1, a du RGPD et § 25, al. 1 TDDDG).'
   ],
   contact:[

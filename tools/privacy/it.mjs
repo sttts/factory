@@ -18,8 +18,8 @@ export default {
   choice:[
     'Le tue scelte sulla privacy',
     'Quando fondi, carichi o riprendi automaticamente un’azienda, il gioco carica Cloudflare Zaraz. Prima della scelta Cloudflare riceve i dati necessari alla connessione, tra cui indirizzo IP, browser, URL e ora della richiesta. Questa pagina non carica Zaraz.',
-    'Zaraz memorizza la scelta, la data e un codice di consenso tramite cookie o memoria locale del browser. Possiamo così rispettare la tua decisione (art. 6, par. 1, lett. f RGPD e § 25, comma 2, n. 2 TDDDG) e dimostrare il consenso (art. 6, par. 1, lett. c e art. 7, par. 1 RGPD). Le vecchie autorizzazioni pubblicitarie del gioco non valgono qui.',
-    'Puoi scegliere separatamente le statistiche web, le statistiche di gioco e gli annunci sul giornale. La finestra usa lo standard IAB TCF per i partner pubblicitari. Senza consenso confermato il relativo servizio rimane disattivato.',
+    'Zaraz memorizza la scelta, la data e un codice di consenso tramite cookie o memoria locale del browser. Possiamo così rispettare la tua decisione (art. 6, par. 1, lett. f RGPD e § 25, comma 2, n. 2 TDDDG) e dimostrare il consenso (art. 6, par. 1, lett. c e art. 7, par. 1 RGPD). Finché restano valide, le tue scelte si applicano anche agli accessi successivi, solo per i servizi selezionati.',
+    'Puoi scegliere separatamente le statistiche web, le statistiche di gioco, gli annunci sul giornale e i consigli sui giochi. La finestra usa lo standard IAB TCF per i partner pubblicitari. Senza consenso confermato il relativo servizio rimane disattivato.',
     '<strong>Modifica o revoca il consenso</strong> · Apri <b>Menù → Note legali e privacy → Impostazioni privacy</b>. Puoi rifiutare tutto e continuare a giocare con gli annunci fittizi. La revoca interrompe le nuove richieste per la finalità scelta e non incide sui trattamenti precedenti.'
   ],
   analytics:[
@@ -30,8 +30,8 @@ export default {
   ],
   ads:[
     'Banner nel giornale',
-    'Con il tuo consenso, {advertiser} può selezionare banner personalizzati e misurarne l’efficacia. Se rifiuti o non ci sono annunci esterni, il giornale mostra le sue pubblicità di fantasia.',
-    'Le edizioni del mattino, le edizioni speciali e i numeri d’archivio possono mostrare annunci. Con il tuo consenso, il browser carica Prebid.js da jsDelivr quando è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Aprire il giornale o cambiare edizione può avviare una nuova richiesta di annunci. Se torni a un’edizione entro due minuti, nel giornale aperto può riapparire un annuncio già caricato.',
+    'Con il tuo consenso, {advertiser} può selezionare banner personalizzati e misurarne l’efficacia. Se rifiuti entrambi i fornitori o non ci sono annunci autorizzati, il giornale mostra le sue pubblicità di fantasia.',
+    'Le edizioni del mattino, le edizioni speciali e i numeri d’archivio possono mostrare annunci. Se autorizzi {advertiser}, il browser carica Prebid.js da jsDelivr quando è visibile almeno metà dello spazio pubblicitario. jsDelivr riceve fra l’altro l’indirizzo IP, i dati del browser e il nome del file richiesto. Aprire il giornale o cambiare edizione può avviare una nuova richiesta di annunci. Se torni a un’edizione entro due minuti, nel giornale aperto può riapparire un annuncio già caricato.',
     'Per l’asta, la visualizzazione e la misurazione, {advertiser} e i partner pubblicitari possono trattare indirizzo IP, dati del dispositivo, identificatori, codice di consenso, formato, esito dell’asta, visualizzazioni e clic. Possono usare cookie o tecnologie simili. In Prebid.js abbiamo disattivato l’accesso al dispositivo e la sincronizzazione degli identificatori. Non trasmettiamo i salvataggi. La base delle richieste pubblicitarie è il consenso (art. 6, par. 1, lett. a RGPD e § 25, comma 1 TDDDG).'
   ],
   contact:[

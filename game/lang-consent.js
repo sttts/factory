@@ -53,6 +53,8 @@ Wenn die Anzeigenabteilung Platz übrig hat, darf sie dann andere Indie-Spiele e
 // Only the hosted edition can report a newspaper ad request.
 registerLocale(`
 Zeitungswerbung|Newspaper ads|Publicité du journal|Pubblicità sul giornale|Publicidad del periódico|新聞広告|报纸广告
+SDK konnte nicht geladen werden|SDK failed to load|Chargement du SDK impossible|Impossibile caricare l’SDK|No se pudo cargar el SDK|SDK を読み込めませんでした|无法加载 SDK
+Keine Empfehlung verfügbar|No recommendation available|Aucune recommandation disponible|Nessun suggerimento disponibile|No hay recomendaciones disponibles|おすすめなし|暂无推荐
 Zeitlimit für Gebote erreicht|Bid timeout|Délai d’enchère dépassé|Tempo per le offerte scaduto|Tiempo de puja agotado|入札時間切れ|竞价超时
 Verbindungsfehler|Connection error|Erreur de connexion|Errore di connessione|Error de conexión|接続エラー|连接错误
 Prebid hat das Gebot verworfen|Prebid rejected the bid|Prebid a rejeté l’enchère|Prebid ha rifiutato l’offerta|Prebid rechazó la puja|Prebid が入札を却下|Prebid 已拒绝出价

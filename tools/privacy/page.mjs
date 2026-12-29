@@ -7,7 +7,7 @@ import ja from './ja.mjs'
 import zh from './zh.mjs'
 
 const notices={de,en,fr,it,es,ja,zh}
-const updated='2026-12-28'
+const updated='2026-12-29'
 const labels={de:'Sprache',en:'Language',fr:'Langue',it:'Lingua',es:'Idioma',ja:'言語',zh:'语言'}
 
 // A script-free reader must get the same contact as the game, including on older release branches.
