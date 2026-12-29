@@ -151,6 +151,19 @@ def check_meter(page, click):
     assert win.locator('.meter-map .meter-station').count() >= 7
     instruments(win, 'Tage')
 
+    # A slow shipment may have spent years in storage. Keep every axis digit and hit point visible.
+    assert win.evaluate("""w=>{
+        const h=w.lineHistory
+        w.lineHistory={...h,scale:12500,points:Array(12).fill(12490)}
+        drawLineHistory(w)
+        const area=w.querySelector('.course'),input=area.querySelector('input')
+        const fits=area.querySelector('text').getBBox().x>=0&&
+          +area.querySelector('circle').getAttribute('cx')===input.offsetLeft+8
+        w.lineHistory=h
+        drawLineHistory(w)
+        return fits
+    }""")
+
     # Flow time ends at the tree. Each tile opens its own times and shares the longest scale.
     assert win.locator('.desk-interval button').all_inner_texts() == ['30 Tage', '90 Tage']
     assert win.locator('.floor-period button').evaluate_all('bs=>bs.every(b=>b.offsetHeight<=30&&b.scrollWidth<=b.clientWidth)')

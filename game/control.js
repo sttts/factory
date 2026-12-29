@@ -105,7 +105,11 @@ function drawLineHistory(win) {
   if(!area?.clientWidth) return
   const input=area.querySelector('input'),i=+input.value,w=area.clientWidth,h=area.clientHeight
   const {points,scale,coverage}=win.lineHistory
-  const x=j=>23+(w-31)*j/11,y=v=>h-5-(h-13)*v/scale
+
+  // Keep the text inside the chart and the range thumb aligned with its twelve markers.
+  const inset=Math.max(15,String(scale).length*6-3)
+  area.style.setProperty('--axis',inset+'px')
+  const x=j=>inset+8+(w-inset-16)*j/11,y=v=>h-5-(h-13)*v/scale
 
   // Each observed run closes separately so missing months stay blank.
   let curves='',path='',start
@@ -118,8 +122,8 @@ function drawLineHistory(win) {
       '<path d="'+path+'" stroke="#006d60" stroke-width="2" fill="none"/>'
     path=''
   })
-  const grid=[scale,scale/2,0].map(v=>'<text x="20" y="'+(y(v)+3)+'" text-anchor="end" fill="#6d512b" font-size="10">'+v+
-    '</text><path d="M22 '+y(v)+'H'+(w-5)+'" stroke="#ad8c59" stroke-width=".8" stroke-dasharray="2 2"/>').join('')
+  const grid=[scale,scale/2,0].map(v=>'<text x="'+(inset+5)+'" y="'+(y(v)+3)+'" text-anchor="end" fill="#6d512b" font-size="10">'+v+
+    '</text><path d="M'+(inset+7)+' '+y(v)+'H'+(w-5)+'" stroke="#ad8c59" stroke-width=".8" stroke-dasharray="2 2"/>').join('')
   area.querySelector('svg').innerHTML=grid+curves+
     '<path d="M'+x(i)+' 4V'+y(0)+'" stroke="#97551a" stroke-dasharray="3 2"/>'+
     points.map((v,j)=>v==null?'':'<circle cx="'+x(j)+'" cy="'+y(v)+'" r="'+(i===j?4:2.4)+'" fill="'+
