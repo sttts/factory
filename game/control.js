@@ -395,7 +395,9 @@ function registerLineControl(windows) {
   function preview(e) {
     if(e.pointerType&&e.pointerType!=='mouse') return
     const btn=e.target.closest('[data-lesson]')
-    if(!btn) return
+
+    // Updating Hilde on touch focus can move a tab before its click lands.
+    if(!btn||e.type==='focusin'&&!btn.matches(':focus-visible')) return
     const win=btn.closest('.window')
     if(win.meterHidden||win.controlPopup||win.controlPreview===btn.dataset.lesson) return
     win.controlPreview=btn.dataset.lesson

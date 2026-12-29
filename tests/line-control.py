@@ -86,6 +86,10 @@ def check(engine, width):
         portrait.press('Enter')
         assert note.is_visible()
         assert desk.locator('.control-tabs [aria-selected=true]').get_attribute('data-action') == 'lineControl:tab/loads'
+
+        # Keyboard navigation previews a lesson without changing the rule.
+        desk.locator('.control-picks [data-lesson="loads/now"]').press('Tab')
+        assert desk.evaluate("w=>w.controlPreview==='loads/half'") and js("state.collection==='full'")
         action('tab/release')
         action('choose/rope')
         drum = desk.locator('[data-field=drum]')
@@ -180,3 +184,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         check(pw.chromium, 1366)
         check(pw.webkit, 320)
+        check(pw.firefox, 360)
