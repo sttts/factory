@@ -346,6 +346,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         if kind == 'order':
             page.locator('#win-order .order-slip').click()
         assert page.locator('#win-' + kind + ' [data-action="followGoal:dock"]').count() == 1
+    assert not page.locator('#win-production .work-problem [data-action="panel:production"]').count()
     assert goal.get_attribute('data-goal') == 'secondSite'
     assert alert.get_attribute('data-action') == 'followGoal:dock'
     alert.click()

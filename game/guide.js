@@ -69,11 +69,11 @@ function missingLineEquipment(s) {
   }
 }
 
-function problemCard(s,problem=workProblem(s)) {
+function problemCard(s,problem=workProblem(s),withGuide=true) {
   if(!problem) return ''
   const door=problem.action==='find'&&s.chatting&&canAddDoor(s)
   return '<section class="work-problem"><strong>'+problem.title+'</strong>'+paragraph(problem.tip)+
-    group(door?button('Durchgang planen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),guideView(s,problem))+otherStops(s,problem)+'</section>'
+    group(door?button('Durchgang planen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),withGuide?guideView(s,problem):'')+otherStops(s,problem)+'</section>'
 }
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.
