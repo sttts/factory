@@ -751,7 +751,7 @@ def play(browser, touch):
         click('#win-catalog .title [data-action=close]')
         assert js('state.houseMark.product===1 && !state.achievements.brand')
 
-    # The unmodified simulation produces a shop-floor accident. Pay for immediate help via its alert.
+    # Let the simulation produce an accident, then pay to reopen the hall through its alert.
     advance(750, 'incident')
     cost = js('state.incident.cost')
     cash = js('state.money')
@@ -821,6 +821,14 @@ def play(browser, touch):
         !careerDone(state,'parallel') && !careerDone(state,'expansion') && !state.lines.length""")
     next_goal = 'parallel'
     goal('expansion')
+    if not touch and not js('!!state.job'):
+        # The loss can leave the line idle. Sign a fresh order before checking guidance for a signed lot.
+        assert not js('state.orderQueue.length')
+        click('[data-deal="offers"]')
+        click(bid + ' .bid-head')
+        click(bid + ' [data-action="accept:1"]')
+        assert js("state.job?.product===1 && state.job.source==='manual'")
+        click('#win-product .title [data-action=close]')
     if touch:
         career('capital')
     career('parallel')
