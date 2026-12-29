@@ -10,7 +10,8 @@ function meterDay(s,day=Math.ceil(motionSeconds(s.time)-1e-8)) {
   const h=s.lineMeters??={days:[],lots:{}}
   let row=h.days.at(-1)
   if(row?.day!==day) {
-    while(h.days.length&&h.days[0].day<=day-meterWindow-1) h.days.shift()
+    // Keep the last full day's window even while writes arrive for the unfinished day.
+    while(h.days.length&&h.days[0].day<=day-meterWindow-secondsPerDay) h.days.shift()
     if(row&&row.day>day) {
       const earlier=h.days.at(-2)
       if(earlier?.day===day) return earlier.values
@@ -370,7 +371,7 @@ function restoreLineMeters(s) {
   const validLot=(lot,id)=>/^\d+$/.test(id)&&map(lot?.next,12,n=>Number.isSafeInteger(n)&&amount(n))&&
     map(lot.units,10000,(unit,i)=>/^\d+$/.test(i)&&map(unit,21,(t,k)=>k==='flow'?validClock(t):amount(t)&&(k==='work'||t<=s.time+1e-6))&&
       amount(unit.start)&&amount(unit.work)&&amount(unit.ride))
-  if(!Array.isArray(h?.days)||h.days.length>meterWindow+1||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
+  if(!Array.isArray(h?.days)||h.days.length>meterWindow+secondsPerDay||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
     r.day<=problemSecond(s.time)+1&&(!i||r.day>h.days[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
     h.starts!==undefined&&!map(h.starts,4000,t=>amount(t)&&t<=s.time)) {
     delete s.lineMeters

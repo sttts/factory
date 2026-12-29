@@ -93,13 +93,19 @@ test('finished pieces, observed idle days and the daily cutoff drive the rolling
     readings.push(measure(),measure(meterYear))
     s=deserialize(serialize(s))
     readings.push(measure(meterYear),measure(meterYear,{id:1,product:lot.product}))
+    advance(743)
+    readings.push(measure(meterYear))
+    s.time+=.25
+    passUnits(s,lot,'pack',4)
+    s=deserialize(serialize(s))
+    readings.push(measure(meterYear))
     advance(744)
     readings.push(measure(meterYear))
     readings
   `)
   assert.deepEqual(JSON.parse(JSON.stringify(result)),[
     [18,12,null],[30,30,30],[30,30,30],[31,31,30],[1,90,1/3],[31,120,7.75],
-    [31,120,7.75],[0,0,null],[13,360,13/12]
+    [31,120,7.75],[0,0,null],[31,360,31/12],[31,360,31/12],[17,360,17/12]
   ])
 })
 
