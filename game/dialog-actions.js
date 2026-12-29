@@ -149,7 +149,7 @@ function primaryStep(content,kind) {
 // Replacing a button under a stationary mouse loses :hover for a frame. Keep active
 // controls and their ancestors connected while live values around them change.
 function updateDialogMarkup(root,html) {
-  const active=[...root.querySelectorAll(':is(button,.hover-summary,.offer-book summary,.stock-track,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
+  const active=[...root.querySelectorAll(':is(button,.hover-summary,.offer-book summary,.stock-track,.course input,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
 
   // The native line picker can stay open between pointer events and without DOM focus.
   active.push(...root.querySelectorAll('select.desk-lines'))

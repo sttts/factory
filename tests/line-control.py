@@ -135,11 +135,16 @@ def check(engine, width):
         # Move off the live hover target before testing the native keyboard controls.
         if not touch:
             page.mouse.move(0, 0)
-        history.press('Home')
+        history.focus()
+        page.keyboard.press('Home')
         assert history.input_value() == '0' and desk.locator('.shipment-dial > text').text_content() == reading
-        history.press('ArrowRight')
+        js('updateUI(true)')
+        assert history.evaluate('input=>input===document.activeElement')
+        page.keyboard.down('ArrowRight')
+        assert js("!keys.has('ArrowRight')")
+        page.keyboard.up('ArrowRight')
         assert history.input_value() == '1', (history.input_value(), js('state.drum'))
-        history.press('End')
+        page.keyboard.press('End')
         assert history.input_value() == '11', history.get_attribute('aria-valuetext')
         assert js("state.drum==='pack'"), js('state.drum')
         assert js("""()=>{

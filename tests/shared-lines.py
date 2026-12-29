@@ -17,9 +17,14 @@ def check_meter(page, click):
     def instruments(panel, label):
         history = panel.locator('.course input')
         assert history.get_attribute('aria-label') == label
-        history.press('Home')
+        history.focus()
+        page.keyboard.press('Home')
         assert history.input_value() == '0' and history.get_attribute('aria-valuetext').endswith('—')
-        history.press('End')
+        js('updateUI(true)')
+        assert history.evaluate('input=>input===document.activeElement')
+        page.keyboard.press('ArrowRight')
+        assert history.input_value() == '1'
+        page.keyboard.press('End')
         assert history.input_value() == '11'
         assert panel.evaluate("""w=>{
             const h=w.lineHistory,box=w.querySelector('.instruments')
