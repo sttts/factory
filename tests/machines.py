@@ -72,6 +72,18 @@ def check_staff_tracking(browser):
             return cutaway
         }""")
 
+        # Both map tools must suspend the current watch and return to the same worker.
+        if not touch:
+            serial = js('following.workerSerial')
+            for key in ('region', 'plan'):
+                page.locator(f'#tools [data-tool={key}]').click()
+                page.wait_for_function('!sceneDirty')
+                assert js('!following && toolView.tracking?.workerSerial') == serial
+                page.keyboard.press('Escape')
+                window.wait_for()
+                page.wait_for_function('!sceneDirty')
+                assert js('following?.win===focusSource && following.workerSerial') == serial
+
         # A click on a specific transport row follows that employee through actual work.
         press(window.locator('[data-action="stationCrew:Transport"]'), touch=touch)
         press(window.locator('.driver-rows button').filter(has_text='Rita Brandt'), touch=touch)

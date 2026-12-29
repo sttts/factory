@@ -87,7 +87,12 @@ def check(browser, touch):
             else:
                 click(f'[data-tool={tool}]')
             win = '#win-' + tool
-            assert page.locator(win).bounding_box()['y'] >= page.locator('main').bounding_box()['y'], (width, tool)
+            box = page.locator(win).bounding_box()
+            assert box['y'] >= page.locator('main').bounding_box()['y'], (width, tool)
+
+            # A wide analysis can start less than 90 px from the left edge.
+            if box['x'] < 90:
+                move(win, 90 - box['x'], 0)
             move(win, -90, 0)
             click(win + ' .title [data-action=close]')
             assert js('!toolView')

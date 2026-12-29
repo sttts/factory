@@ -22,7 +22,8 @@ function readSlot(key,id=gameId) {
 function snapshot() {
   // Store the normal camera. A briefing or tool can frame its own subject again after loading.
   const tool=toolView?.parent||toolView
-  const {u,v,zoom}=tool?.before||briefingFocus?.before||worksPan?.destination||camera
+  const view=flowFrame?.analysis?flowFrame.before:camera
+  const {u,v,zoom}=tool?.before||briefingFocus?.before||worksPan?.destination||view
 
   // A replaced company must never inherit an issue missing from its own archive.
   const bookmark=hasPaperExtra(state,unreadExtra)?unreadExtra:null

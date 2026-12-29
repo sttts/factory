@@ -170,13 +170,15 @@ function openTool(key) {
   updateTools()
   const windows=[...panels.children]
   const button=toolButton(key)
-  toolView={key,button,parent,windows,before:cameraPosition(),layer:overlay,tracking:following}
 
-  // The atlas or planner can open its own catalogue while the original is off the desk.
+  // Park tracking with its source window before leaving the machine close-up.
+  toolView={key,button,parent,windows,layer:overlay,tracking:following}
   if(windows.some(win=>win.catalog)) toolView.catalogId=catalogId
   panels.replaceChildren()
   panels.layoutKey=null
   following=null
+  frameMachine(state)
+  toolView.before=cameraPosition()
   overlay='Keine'
   toolModal(button)
   if(key==='plan') return initPlan()

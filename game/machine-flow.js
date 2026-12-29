@@ -334,11 +334,12 @@ function frameMachine(s,force=false) {
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
   const review=win?.review
-  const overview=!!review||win===decisionDesk||win?.dataset.kind==='constraints'
+  const analysis=win?.dataset.kind==='constraints'
+  const overview=!!review||win===decisionDesk||analysis
   const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
   if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&
     flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
-  if(flowFrame&&Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value)) {
+  if(flowFrame&&(flowFrame.analysis||Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value))) {
     Object.assign(camera,flowFrame.before)
   }
   flowFrame=null
@@ -368,7 +369,7 @@ function frameMachine(s,force=false) {
   const scale=Math.min((right-left-52)/(b-a),(bottom-top-64)/(d-c),Math.max(baseScale()*camera.zoom,1.25))
   const before=cameraPosition()
   focusInRoom(room,(a+b)/2,(c+d)/2,Math.max(.32,Math.min(3.2,scale/baseScale())))
-  flowFrame={target,air,overview,review,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
+  flowFrame={target,air,overview,analysis,review,graph,before,framed:cameraPosition(),width:camera.width,height:camera.height,data,
     revision:s.revision,next:motionTime(s)+.125}
 }
 

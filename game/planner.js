@@ -14,10 +14,6 @@ function initPlan() {
     folded:camera.width<800&&camera.height>camera.width}
   document.body.classList.add('planning')
   clearPlanTool()
-
-  // Leave the machine close-up before remembering the ordinary camera for the return trip.
-  frameMachine(state)
-  toolView.before=cameraPosition()
   reviewPlan()
 }
 function startPlanner(target) {
