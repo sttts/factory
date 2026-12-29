@@ -12,7 +12,7 @@ Goal buttons open the ordinary controls and briefly mark how to find them again.
 | --- | --- |
 | [First profits](../CONCEPT.md#1-first-profits) | Why three follow-up orders can show positive margins and still leave a cash shortfall |
 | [Standing on our own feet](../CONCEPT.md#2-standing-on-our-own-feet) | How to enable the routines, protect payroll, fund a discovery and put a new part to work |
-| [The growing business](../CONCEPT.md#3-the-growing-business) | How a changeover differs from two profitable lines and how to measure earned growth. The buffer lesson is optional |
+| [The growing business](../CONCEPT.md#3-the-growing-business) | How a changeover differs from two profitable lines and how to measure earned growth. |
 | [From one factory to a group](../CONCEPT.md#4-from-one-factory-to-a-group) | How a second works earns its keep through external sales or purchases it saves elsewhere |
 | [Factory Tycoon](../CONCEPT.md#5-factory-tycoon) | How to connect factories, win a product market, compare directors and secure seven simultaneous majorities |
 
@@ -28,7 +28,7 @@ These are six examples of timely advice. The team reports incidents through the 
 | Packers are the bottleneck and someone can cover the shift | Send one named worker to a packing course, or lend the station an experienced colleague | A completed course stays in the album. Compare packed units over an equivalent staffed run before offering any productivity credit. | Nobody can cover the post or the line is actually starved of parts |
 | Two suppliers can cover the same shortfall | Compare landed cost for the needed quantity and guaranteed arrival before the last safe day | Confirm an on-time delivery, then show actual savings against the recorded comparable quote. Three qualifying purchases can prompt Hilde to suggest a buyer. | An inbound load covers the shortage, a supplier is barred or only a cheaper late offer exists |
 | People and forklifts repeatedly cross at one spot | Mark the crossing and offer a protective fence or a separate pedestrian route | Inspect the completed route and its next staffed shift. Show whether conflicts fell and access remained open. | A plan is pending, the crossing is already separated or a mandatory inspection has its own instructions |
-| A busy press repeatedly finds the output full while packing goes idle | Try a buffer at the constrained station or shorten the trolley route | For the optional buffer lesson use the [two 30-day observations](../CONCEPT.md#3-the-growing-business). A new route can improve shipping separately. | The missing input is outside the factory, demand is exhausted or the comparison would mix products |
+| A busy press repeatedly finds the output full while packing goes idle | Check pickup rules, actual routes and missed drum slots | Compare [equal periods of packing](../CONCEPT.md#2-standing-on-our-own-feet) after changing a rule. A new route can improve shipping separately. | The missing input is outside the factory, demand is exhausted or the comparison would mix products |
 | An early discovery still has a useful exclusive window | Review counsel and filing expenses, apply now or wait for publication | Record filing, grant and first successful exclusive delivery separately. Recognise an actual grant in the newspaper. | Already public, pending, unaffordable or unlikely to pay back before expiry |
 
 ## Verification

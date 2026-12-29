@@ -258,7 +258,7 @@ function placeMeterNote(win) {
   // On short screens reserve room for a horizontal drag through the centre.
   const box=win.getBoundingClientRect(),gap=20
   const rear=win.previousElementSibling
-  const paired=productionDesk(rear)&&!rear.classList.contains('stowed')
+  const paired=(productionDesk(rear)||rear?.querySelector('.output-goal'))&&!rear.classList.contains('stowed')
   const space=innerWidth-box.right
   const available=paired?space:innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
   const width=Math.min(315,available-gap-5)

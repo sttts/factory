@@ -106,10 +106,6 @@ function selectedGoal(s,choices) {
   if(key==='doubleOutput') return count(workshopOutput(s).count,workshopTarget)
   if(key==='reserve') return count(Math.floor(reserveStatus(s).days/MONTH),3)
   if(key==='layout') return {...goal,...passageLesson(s)}
-  if(key==='buffer') {
-    const offer=packingBufferGoal(s)
-    return offer&&product===s.product?{...goal,...offer}:gone()
-  }
   if(key==='capital') return {...goal,score:capitalScore(s)}
   if(key==='marketLead') return {...goal,product,score:marketLeadScore(s,product)}
   if(key==='magnate'||key==='record') return {...goal,title:careerTitles.magnate,score:magnateScore(s)}
@@ -298,6 +294,8 @@ function guideAdvice(s,goal,card) {
   if(goal.missing) return card('hall',goal.title,goal.missing,[button('Andere Ziele','guidePick')])
   if(goal.phase==='research'&&(goal.key==='expansion'||goal.key==='parallel'||goal.rebuild)) return expansionResearch(s,goal,card)
   if(goal.key==='expansion'&&!goal.current) return expansionAdvice(s,goal,card)
+  if(goal.key==='doubleOutput') return card('machines',goal.title,
+    'Nur auf der Hauptlinie verpackte Stücke des Gründungsprodukts zählen. Der Lkw darf später abfahren.',[])
   if(independenceGoals.includes(goal.key)) {
     const {picture,tip,actions,voice,extra}=independenceAdvice(s,goal)
     let more=extra||''
@@ -309,7 +307,6 @@ function guideAdvice(s,goal,card) {
     return card('machines',goal.title,tip,actions,picture,more,'independence',voice)
   }
   if(goal.key==='parallel'||goal.key==='expansion'||goal.key==='paidDuo') return lineGrowthAdvice(s,goal,card)
-  if(goal.key==='buffer') return packingBufferAdvice(s,goal,card)
   if(goal.key==='capital') return capitalAdvice(s,goal,card)
   return guideContents(s,goal,card)
 }
@@ -361,6 +358,7 @@ function guidePanel(s,win={}) {
     goal.missing='Dieses Ziel ist hier nicht mehr erreichbar. Wähle ein anderes Ziel.'
     delete goal.funding
   }
+  if(!goal.missing&&goal.key==='doubleOutput') return outputCard(s,win,goal)
   if(!goal.missing&&(expansionGoals.includes(goal.key)||empireGoals.includes(goal.key)||goal.key==='record')) {
     if(goal.key==='marketLead'&&proposal&&win.marketProduct!=null) goal.score=marketLeadScore(s,win.marketProduct)
     const view=goal.key==='marketLead'?marketLeadWidget(s,goal,win):
@@ -551,6 +549,10 @@ function showGoalRoute(source,action) {
 }
 
 function guideAction(s,command,arg,win) {
+  if(command==='outputIdea'||command==='outputVisit') {
+    outputAction(s,win,command,arg)
+    return true
+  }
   if(command==='raceMaintenance') {
     openMarketMaintenance(s,win,+arg)
     return true

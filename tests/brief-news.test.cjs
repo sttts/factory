@@ -253,19 +253,19 @@ check('the door shortens a loaded trip and staggered breaks beat the unchanged w
     published(s,'premium').length,!report(s,'door')]
 `,[true,5,3,true,32,1,true])
 
-check('the buffer waits a complete second period and keeps the measured wait reduction',`
+check('changing the buffer is an ordinary control, never a new certificate or press release',`
   const s=automatedShift(undefined,1,112350)
   arrangeWorkshop(s,0)
   s.productionMode='rope'
   s.paceStation='cart'
   s.reserveSize='small'
   run(s,120)
-  setProductionReserve(s,null,'normal')
+  changeControl(s,null,'buffer','normal')
   const early=!report(s,'buffer')
   run(s,60)
-  const note=report(s,'buffer')
-  ;[early,note.before>note.after,note.after===s.achievements.buffer.afterWait]
-`,[true,true,true])
+  const result=controlComparison(s)
+  ;[early,!report(s,'buffer'),!s.achievements.buffer,result.before.tableWait>result.after.tableWait]
+`,[true,true,true,true])
 
 test('all thirty briefs use the same named facts in seven offline languages',()=>{
   const sizes=model(String.raw`

@@ -8,7 +8,7 @@ const empireGoals=['chain','marketLead','managedPair','magnate']
 const chapters=[
   {title:'Die ersten Gewinne',finalGoal:'paidStreak',goals:['layout','order','supply','care','paidStreak']},
   {title:'Auf eigenen Beinen',needs:independenceGoals,goals:independenceGoals},
-  {title:'Der wachsende Betrieb',needs:growthGoals,goals:[...growthGoals,'buffer']},
+  {title:'Der wachsende Betrieb',needs:growthGoals,goals:growthGoals},
   {title:'Vom Werk zum Konzern',finalGoal:'siteProfit',goals:expansionGoals},
   {title:'Aufstieg zum Factory Tycoon',finalGoal:'magnate',goals:empireGoals}
 ]

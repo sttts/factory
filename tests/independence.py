@@ -279,6 +279,20 @@ def play(browser, width, out):
         s.problemHistory={tick:now,rows:[],scenes:[{start:now-16,end:now,id:'cart',product:s.product,cause:'busy',places:[]}]}
         updateUI(true)
     }""")
+    # No primary action is prescribed. Each idea explains a trade-off before navigation.
+    original_primary = primary
+    primary = guide.locator('.output-voice button').first
+
+    def idea(key):
+        pick = guide.locator(f'[data-action="outputIdea:{key}"]')
+        press(pick)
+        assert pick.get_attribute('aria-pressed') == 'true'
+        assert not guide.locator('.output-links .primary-action').count()
+
+    assert guide.locator('[data-fold=output-ideas]').evaluate('el=>el.open')
+    assert guide.locator('.output-ideas button').count() == 8
+    assert not guide.locator('.output-ideas [aria-pressed=true]').count()
+    idea('staff')
     snapshot('doubleOutput')
     assert '68 / ' in guide.inner_text() and 'Transport' in guide.inner_text(), guide.inner_text()
 
@@ -324,7 +338,7 @@ def play(browser, width, out):
 
     # A busy cart does not justify another wage when last month's packing rate is already sufficient.
     js("state.workshopPacks=Array.from({length:34},(_,i)=>state.time-29+i*.8);updateUI(true)")
-    assert primary.get_attribute('data-action') == 'panel:production' and 'Tempo' in guide.inner_text()
+    assert guide.locator('[data-action="outputVisit:production"]').is_visible() and 'Tempo' in guide.inner_text()
     assert not guide.locator('[data-action^="followGoal:recruit"]').count()
     js("""()=>{
         const s=state
@@ -358,6 +372,7 @@ def play(browser, width, out):
     }""")
     key = js('machineKey(state.presses[1])')
     action = f'inspectRetrofit:{key}'
+    idea('upgrade')
     assert primary.get_attribute('data-action') == action, guide.inner_text()
     if width == 360:
         page.set_viewport_size({'width': 320, 'height': 655})
@@ -371,15 +386,18 @@ def play(browser, width, out):
     assert estimate in guide.inner_text() and '2,7' in estimate and '24 M' in guide.inner_text(), guide.inner_text()
     snapshot('doubleOutput', 'capacity')
     js("state.workshopPacks=Array.from({length:34},(_,i)=>state.time-29+i*.8);updateUI(true)")
-    assert primary.get_attribute('data-action') == 'panel:production'
+    assert guide.locator('[data-action="outputVisit:production"]').is_visible()
     assert not guide.locator('[data-action^="inspectRetrofit:"]').count()
     js("delete state.workshopPacks;updateUI(true)")
     station = visit('press1')
     assert station.locator('.retrofit-offer').is_visible()
     close(station)
     before = js('serialize(state)')
-    press(guide.locator('[data-action="problemList"]'))
+    press(guide.locator('[data-action="outputVisit:analysis"]'))
     issues = page.locator('#win-constraints')
+    assert issues.evaluate('w=>w.scope===0 && w.days===90')
+    assert issues.locator('.meter-map').is_visible()
+    press(issues.locator('[data-action="floorPeriod:live"]'))
     assert estimate in issues.inner_text(), issues.inner_text()
     recommendation = issues.locator('.fix-option.best button')
     assert recommendation.get_attribute('data-action') == action
@@ -422,6 +440,7 @@ def play(browser, width, out):
             assert guide.locator('.content').evaluate('el=>el.scrollWidth<=el.clientWidth+1'), body
         page.set_viewport_size({'width': width, 'height': 820})
 
+    idea('upgrade')
     assert primary.get_attribute('data-action') == 'readTech:1/a2', guide.inner_text()
     check_investment('output-study', 'Erst forschen')
     lab = visit('lab')
@@ -450,6 +469,7 @@ def play(browser, width, out):
         state=deserialize(serialize(s))
         updateUI(true)
     }""")
+    idea('belt')
     assert primary.get_attribute('data-action') == 'followGoal:packingBelt', guide.inner_text()
     assert '107 M' in guide.inner_text() and '75 M' in guide.inner_text()
     check_investment('output-belt', 'Stimme Zuführung')
@@ -493,14 +513,17 @@ def play(browser, width, out):
         updateUI(true)
         openPanel('guide')
     }""")
+    idea('belt')
     assert primary.get_attribute('data-action') == 'followGoal:packingBelt', guide.inner_text()
     assert '75 M' in guide.inner_text() and 'bis zu 3 Stück' in guide.inner_text()
     check_investment('unloading', 'Das Förderband beschleunigt')
     js("state.workers.at(-1).sick=5;updateUI(true)")
+    idea('staff')
     assert primary.get_attribute('data-action') == 'staffFor:Transport', guide.inner_text()
     assert not guide.locator('[data-action^="showApplicant:"],[data-action^="followGoal:recruit"]').count()
     close(visit('staffing'))
     js("delete state.workers.at(-1).sick;updateUI(true)")
+    idea('belt')
     before = js('serialize(state)')
     press(primary)
     assert planner.is_visible() and js('floorPlan.result.cost===75 && serialize(state)') == before
@@ -530,6 +553,7 @@ def play(browser, width, out):
             updateUI(true)
             openPanel('guide')
         }""", [touch, product])
+        idea('plan')
         shortcut = guide.locator('[data-action="followGoal:shorterRoute"]')
         assert shortcut.is_visible() and '4 → 2' in guide.inner_text(), guide.inner_text()
         assert ('Ein Wegstück wird verkauft.' in guide.inner_text()) == touch, guide.inner_text()
@@ -562,6 +586,92 @@ def play(browser, width, out):
         assert guide.is_visible() and not shortcut.count() and js('bankAmount(state.money)') == round(cash - price, 2)
         route = js('workshopWays(deserialize(serialize(state)))')
         assert (route['out'], route['back'], route['between']) == ((2, 4, 2) if pickups == 2 else (2, 2, 0))
+
+    # A running order changes the instruments, never the product that earns the award.
+    page.set_viewport_size({'width': width, 'height': 820})
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,1,112350)
+        arrangeWorkshop(s,0)
+        careerFirst(s,'chapter1')
+        s.time=390
+        s.month=13
+        s.foundingProduct=0
+        s.workshopPacks=Array.from({length:76},(_,i)=>s.time-80+i)
+        chooseAmbition(s,'doubleOutput')
+        updateUI(true)
+        openPanel('guide')
+    }""")
+    selector = guide.locator('.desk-lines')
+    assert not selector.count() and 'Werkzeugkästen' in guide.locator('.output-scope').inner_text()
+    assert 'Zählt nicht zum Ziel' in guide.inner_text() and 'Zieltempo' not in guide.inner_text()
+    assert '76 / 100' in guide.inner_text() and 'Blechdosen' in guide.inner_text()
+    assert 'Hauptlinie' in js('goalHelp()')
+
+    # The second line offers its own ordinary controls. No idea changes a policy on entry.
+    js("""()=>{
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        careerFirst(s,'chapter1')
+        s.time=390
+        s.month=13
+        s.skills=[0,1]
+        s.workshopPacks=Array.from({length:76},(_,i)=>s.time-80+i)
+        const machine=installBuilding(s,footprint('finish-metal',8,8,0))
+        const table=installBuilding(s,footprint('bench',9,5,0))
+        if(!commission(s,machine,table,1)) throw Error('missing line')
+        startSideOrder(s,s.lines[0],{...s.contracts[1],product:1,qty:48,due:16})
+        chooseAmbition(s,'doubleOutput')
+        updateUI(true)
+    }""")
+    assert 'Zieltempo 34' in guide.inner_text()
+    selector.select_option('1')
+    assert 'Zählt nicht zum Ziel' in guide.inner_text() and '76 / 100' in guide.inner_text()
+    before = js('serialize(state)')
+    for key, tab in [('loads', 'loads'), ('buffer', 'release')]:
+        if not touch and key == 'loads':
+            pick = guide.locator('[data-action="outputIdea:loads"]')
+            pick.hover()
+            pick.focus()
+            assert not primary.count()
+            pick.press('Enter')
+        else:
+            idea(key)
+        press(primary)
+        board = page.locator('#win-production')
+        assert board.evaluate('w=>[w.scope,w.controlTab,!!w.controlPopup]') == [1, tab, False]
+        close(board)
+        assert before == js('serialize(state)')
+
+    idea('plan')
+    primary.scroll_into_view_if_needed()
+    content = guide.locator('.content')
+    top = content.evaluate('e=>e.scrollTop')
+    press(primary)
+    press(page.locator('#planToggle'))
+    assert selector.input_value() == '1' and guide.evaluate('w=>w.outputIdea') == 'plan'
+    assert abs(content.evaluate('e=>e.scrollTop') - top) <= 1
+
+    # Maintenance selects a machine in the existing analysis. Normal analysis retains its history.
+    for care in [True, False]:
+        if care:
+            idea('care')
+            press(primary)
+        else:
+            press(guide.locator('[data-action="outputVisit:analysis"]'))
+        desk = page.locator('#win-constraints')
+        assert desk.evaluate('w=>[w.scope,w.days,!!w.review.forService]') == [1, 90, care]
+        assert not page.locator('#win-object').count()
+        press(desk.locator('.meter-station[data-action^="deskMachine:"]').first)
+        asset = page.locator('#win-object')
+        if care:
+            assert asset.locator('[data-action=lineMaintain],[data-action=machineCare],[data-action=service]').count()
+        else:
+            assert asset.evaluate('w=>w.review?.days') == 90
+        close(asset)
+        close(desk)
+
+    primary = original_primary
 
     # Reload an old lab goal after the final public release. The other lessons keep their own evidence.
     if width == 360:

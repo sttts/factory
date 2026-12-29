@@ -212,7 +212,7 @@ function sampleLineMeters(s,now) {
 
 // Ask when a smaller legal pickup could actually have reached the table.
 // Only consecutive observations on this line count, including across reload.
-function missedPickup(s,l,key,values) {
+function pickupJourney(s,l) {
   const m=mapOf(s),drivers=lineHaulers(s,l?.id||0)
   const free=drivers.filter(w=>!(w.breakEnd>s.time||w.entryAt>s.time||w.agent?.activity==='smoke'||
     w.lineId&&w.lineId!==l?.id||driverLoad(s,w)||partTrip(s,w)))
@@ -229,6 +229,12 @@ function missedPickup(s,l,key,values) {
   }
   const trip=Math.min(...free.map(journey))
   if(!Number.isFinite(trip)||!l&&s.cart.stopped) return 'road'
+  return trip
+}
+
+function missedPickup(s,l,key,values) {
+  const trip=pickupJourney(s,l)
+  if(typeof trip==='string') return trip
   const now=problemSecond(s.time)
   const prior=s.lineMeters?.days.slice(-3).find(r=>r.day===now-1)?.values[key+':arrival']
   const arrival=values[key+':arrival']=Math.min(prior??Infinity,now+Math.ceil(trip*secondsPerDay))
@@ -268,6 +274,9 @@ function readLineStock(s,values) {
     add(down+'ready',l?l.packed:s.waiting)
     add(down+'ride',l?l.transit:mainTransit(s))
 
+    // One observation per shared rack, even when two staffed tables wait together.
+    values[down+'table']=1
+
     // Sample both ends of a trip together. A table needs an operator, a live order and room
     // to pack. Include starvation before pickup, but only blame a cart with work to do.
     const active=owner&&!s.incident&&!s.strike&&!evacuation(s)&&
@@ -287,7 +296,8 @@ function readLineStock(s,values) {
         } else if(!ready) {
           add(key+':empty',1)
           starved=true
-        }
+          values[down+'tableWait']=1
+        } else values[down+'tableWork']=1
       }
       if(l) {
         const w=linePost(s,l,staffIndex(s).bySerial,1),bench=lineBench(s,id)
@@ -303,6 +313,7 @@ function readLineStock(s,values) {
         const cause=missedPickup(s,l,down+'cart',values)
         if(starved) add(down+'cart:'+cause,1)
       }
+      if(!l&&!s.runout&&s.job&&s.productionMode==='rope'&&s.drum) observePackingSlot(s,down,values,starved,pickup)
       if(full&&starved&&pickup) add(down+'cart:both',1)
       if(!l&&s.cart.stopped&&(moving||pickup)) add(down+'cart:road',1)
     }
@@ -525,6 +536,18 @@ function restoreLineMeters(s) {
   else delete h.scenes
   delete h.scenePlaces
   if(h.days.some(r=>r.day===now&&r.values.observed)) problemSamples.set(s,now)
+}
+
+// Use the same 90-day evidence in Production control and the workshop goal.
+function measuredLine(s,line) {
+  const g=lineDiagram(s,line,90)
+  lineEvidence(s,g,floorReview(s,null,false,90,line?.id||0,{background:true}))
+  return g
+}
+
+function constraintStage(g) {
+  const n=g.pace
+  return n===g.cart?'cart':g.tables.includes(n)?'pack':g.cart.from.includes(n)?'feed':n.focus
 }
 
 // Use the same inventory reader for the live detail and the half-day average.

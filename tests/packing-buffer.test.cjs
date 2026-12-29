@@ -2,7 +2,31 @@ const assert=require('node:assert/strict')
 const test=require('node:test')
 const model=require('./model.cjs')
 
-test('a larger parts buffer counts only after comparable work on the same real order, including a reload',()=>{
+test('a retired packing experiment is dropped without losing the order or an earned certificate',()=>{
+  const results=model(`
+    const s=startShift()
+    careerFirst(s,'chapter1')
+    careerFirst(s,'chapter2')
+    const lot=s.job.lotId
+    s.packingTrial={lotId:lot,time:s.time,stage:'cart'}
+    s.ambition='buffer'
+    s.guideTarget={key:'buffer',condition:'buffer',unit:'result',product:s.product,chosen:s.time}
+    const current=deserialize(serialize(s))
+    const key=currentGoalKey(current)
+    chooseAmbition(current,'buffer')
+    const evidence={product:s.product,lotId:lot,stage:'cart',fromTarget:4,toTarget:6,beforeWait:18,afterWait:6}
+    noteAchievement(s,'buffer',evidence)
+    const old=deserialize(serialize(s))
+    const again=deserialize(serialize(old))
+    ;[!current.packingTrial,!careerDone(current,'buffer'),key!=='buffer',key===currentGoalKey(current),
+      current.job.lotId===lot,!careerOptions(current).has('buffer'),!learningGoals.has('buffer'),
+      !old.packingTrial,old.achievements.buffer.beforeWait,again.achievements.buffer.afterWait,
+      !again.localPress?.pending.some(e=>e.kind==='buffer'),chapters[2].goals.length]
+  `,['career-ui'])
+  assert.deepEqual([...results],[true,true,true,true,true,true,true,true,18,6,true,4])
+})
+
+test('changing the real protection setting compares equal periods and survives reload without an award',()=>{
   const results=model(`
     let s=automatedShift(undefined,1,112350)
     legacyPickup(s)
@@ -11,133 +35,90 @@ test('a larger parts buffer counts only after comparable work on the same real o
     s.paceStation='cart'
     s.reserveSize='small'
     const run=n=>{for(let i=0;i<n;i++) tick(s,step/secondsPerDay)}
-    const flags=[!packingBufferGoal(s)]
     run(7200)
-    const before=packingMonth(s)
-    flags.push(packingBufferGoal(s)?.key==='buffer',before.wait>0,before.wait<=reviewSeconds)
     const side={}
     setProductionReserve(s,side,'normal')
-    setProductionReserve(s,null,'small')
-    flags.push(side.reserveSize==='normal',!s.packingTrial)
-    setProductionReserve(s,null,'normal')
-    const stamp=s.packingTrial.time
-    flags.push(s.packingTrial.beforeWait===before.wait,!careerDone(s,'buffer'))
+    changeControl(s,null,'buffer','normal')
+    const stamp=s.controlChange.time
     run(1800)
     s=deserialize(serialize(s))
-    setProductionReserve(s,null,'large')
-    flags.push(s.packingTrial.time===stamp,packingBufferGoal(s)?.key==='buffer')
-    run(1799)
-    flags.push(!careerDone(s,'buffer'))
-    run(1)
-    const after=packingMonth(s)
+    changeControl(s,null,'buffer','normal')
+    const partial=controlComparison(s)
+    run(1800)
     s=deserialize(serialize(s))
-    const e=s.achievements.buffer
-    flags.push(!packingBufferGoal(s),!s.packingTrial,e.lotId===s.job.lotId,e.product===1,e.fromTarget===4,e.toTarget===6,
-      e.beforeWait===before.wait,e.afterWait===after.wait,after.wait<before.wait,after.qty>before.qty)
-
-    // The comparison remains earned even if the owner later reduces the buffer.
-    setProductionReserve(s,null,'small')
-    s=deserialize(serialize(s))
-    chooseAmbition(s,'buffer')
-    flags.push(lessonSatisfied(s,'buffer'),!packingBufferGoal(s),currentGoalKey(s)!=='buffer')
-    flags
+    const {before,after}=controlComparison(s)
+    ;[side.reserveSize,s.controlChange.time===stamp,partial.before.days,partial.after.days,before.days,after.days,
+      before.tableWait>after.tableWait,after.tableWork>before.tableWork,after.packed>before.packed,
+      !careerDone(s,'buffer'),!s.packingTrial]
   `)
-  assert.ok(results.every(Boolean),JSON.stringify(results))
+  assert.deepEqual([...results],['normal',true,15,15,30,30,true,true,true,true,true])
 })
 
-// Drive the same floor sampler as the normal clock, keeping one of the two tables unstaffed.
-const sample=`
-  const s=startShift()
-  s.productionMode='rope'
-  s.paceStation='cart'
-  s.reserveSize='small'
-  s.posts[4]=null
-  const worker=employee(s,3)
-  worker.agent={activity:'pack',x:7,y:6,targetX:7,targetY:6}
-  logFloorWork(s,0)
-  function period(wait,packed=8,off=0) {
-    for(let i=0;i<reviewSeconds;i++) {
-      s.time+=1/secondsPerDay
-      s.presses[0].state='Wartet auf Freigabe'
-      s.waiting=Number(i>=wait)
-      if(i>=wait&&i<wait+packed) s.delivered++
-      worker.onDuty=i>=off
-      logFloorWork(s,problemSecond(s.time))
-      if(s.packingTrial) finishPackingTrial(s)
+test('a shared rack counts once, without mistaking missing observations or time away for more work',()=>{
+  const results=model(`
+    const s=startShift(),prefix=meterLine(s.job)
+    s.time=30
+    changeControl(s,null,'loads','half')
+    for(let i=1;i<=120;i++){
+      s.time=i/secondsPerDay
+      const v=meterDay(s,i)
+      v.observed=v[prefix+'ticks']=v[prefix+'table']=1
+      if(i<=60) v[prefix+'tableWait']=v[prefix+'b1:empty']=v[prefix+'b2:empty']=1
+      if(i===60||i===61) v[prefix+'pack']=1
     }
-  }
-  period(24)
-`
-
-test('only observed starvation with a usable higher main-line target suggests the optional lesson',()=>{
-  const flags=model(sample+`
-    const check=()=>!!packingBufferGoal(s)
-    const flags=[check()]
-    const log=s.floorLog
-    s.productionMode='push'
-    flags.push(!check())
-    s.productionMode='rope'
-    s.cart.stopped=true
-    flags.push(!check())
-    s.cart.stopped=false
-    s.job.qty=10
-    flags.push(!check())
-    s.job.qty=120
-    s.reserveSize='normal'
-    period(18)
-    period(18)
-    flags.push(!check())
-    s.reserveSize='small'
-    period(0)
-    flags.push(!check())
-    period(24)
-    flags.push(check())
-    logFloorWork(s,problemSecond(s.time)+3)
-    flags.push(!check())
-    s.floorLog=log
-    log.machines[shiftKey(s,s.presses[0])]='w'.repeat(reviewSeconds)
-    s.time=MONTH
-    flags.push(!check())
-    flags
+    const a=controlComparison(s)
+    delete s.lineMeters.days[80].values.observed
+    const broken=controlComparison(s)
+    delete s.lineMeters.days[30].values[prefix+'table']
+    const older=controlComparison(s)
+    s.product=1
+    ;[a.before.tableWait,a.after.tableWait,a.after.tableWork,a.before.packed,a.after.packed,
+      broken.after.days,older.before.tableWait,!controlComparison(s)]
   `)
-  assert.ok(flags.every(Boolean),JSON.stringify(flags))
+  assert.deepEqual([...results],[30,0,0,1,1,29.5,null,true])
 })
 
-test('inactivity, fewer packs, unchanged waiting, an order switch and altered settings cannot earn proof',()=>{
-  const flags=model(`
-    const flags=[]
-    for(const what of ['none','pause','slower','equal','other','revert','mode','gap','improved']) {
-      ${sample}
-      setProductionReserve(s,null,'normal')
-      if(!s.packingTrial) throw Error(what)
-      if(what==='other') s.job.lotId++
-      if(what==='revert') setProductionReserve(s,null,'small')
-      if(what==='mode') s.productionMode='push'
-      if(what==='gap') s.time++
-      period(what==='equal'||what==='pause'?24:10,what==='slower'?3:8,what==='none'?reviewSeconds:what==='pause'?10:0)
-      flags.push(careerDone(s,'buffer')===(what==='improved'))
-    }
-    flags
-  `)
-  assert.ok(flags.every(Boolean),JSON.stringify(flags))
-})
-
-test('an absent baseline and corrupted measurements do not fabricate credit on load',()=>{
-  const flags=model(`
+test('an empty table alone cannot justify a buffer, a missed recoverable slot can',()=>{
+  const results=model(`
     const s=startShift()
+    s.time=15
+    s.collection='full'
     s.productionMode='rope'
-    s.paceStation='cart'
+    s.paceStation=s.drum='cart'
     s.reserveSize='small'
-    const legacy=deserialize(serialize(s))
-    s.packingTrial={lotId:s.job.lotId,mode:'rope',stage:'cart',product:0,target:4,fromTarget:3,
-      time:0,beforeWait:100,beforeQty:1,beforeWork:3}
-    const broken=deserialize(serialize(s))
-    ;[!packingBufferGoal(legacy),!broken.packingTrial,!careerDone(broken,'buffer')]
+    s.feeder.qty=12
+    for(const o of s.presses) o.state='Wartet auf Freigabe'
+    const key=meterLine(s.job)
+    const v=meterDay(s,30)
+    v.observed=v[key+'ticks']=v[key+'tableWait']=1
+    const flags=[!packingOpportunity(s)]
+    const plan=releaseSchedule(s)
+    s.firstBeat=s.time+plan.travel+1.5
+    observePackingSlot(s,key,v,true,0)
+    for(let d=31;d<=35;d++){
+      s.time=d/secondsPerDay
+      const row=meterDay(s,d)
+      row.observed=row[key+'ticks']=1
+      if(d>31) for(const o of s.presses) o.state='Läuft'
+      if(d===35) for(const o of s.presses) o.buffer=o.made=6
+      observePackingSlot(s,key,row,true,cartBatch(s))
+    }
+    for(const o of s.presses) o.buffer=0
+    flags.push(packingOpportunity(s)?.protection===1)
+    s.cart.stopped=true
+    flags.push(!packingOpportunity(s))
+    s.cart.stopped=false
+    s.feeder.qty=0
+    flags.push(!packingOpportunity(s))
+    s.feeder.qty=12
+    changeControl(s,null,'buffer','large')
+    flags.push(!packingOpportunity(s))
+    flags
   `)
-  assert.deepEqual([...flags],[true,true,true])
+  assert.deepEqual([...results],[true,true,true,true,true])
 })
 
-test('all seven languages explain the target, trial, outcome and shop-floor remarks',()=>{
+test('all seven languages explain the production ideas, evidence and destinations',()=>{
   const counts=model(`
     compileMessages()
     Object.keys(languageNames).map(code=>{

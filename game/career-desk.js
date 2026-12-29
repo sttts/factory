@@ -128,7 +128,6 @@ const goalStories={
   cover:['hand','Besetze beide Maschinen und halte eine dritte Fertigungskraft als Springer bereit.'],
   doubleOutput:['pack','Verdopple die Verpackungsmenge deines Gründungsprodukts auf der Hauptlinie in 90 Tagen.'],
   capital:['cash','Erwirtschafte 1.000 M und schließe das letzte Halbjahr im Plus ab.'],
-  buffer:['pack','Halte genug Teile bereit, damit der Packtisch seltener wartet.'],
   invention:['office','Entwickle selbst ein Produkt oder ein Verfahren. Was alle schon kennen, zählt nicht als eigene Forschung.'],
   expansion:['cash','Spare für den Bau, das erste Los und die Rücklage für beide Linien.'],
   parallel:['line','Verpacke auf der zweiten Linie das erste Stück eines anderen Produkts.'],

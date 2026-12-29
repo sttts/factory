@@ -294,7 +294,6 @@ function ambitionSubject(s,key,product=s.product,choice) {
       target.stage=part.stage
     }
   }
-  if(key==='buffer') target.product=s.product
   return target
 }
 function chooseAmbition(s,key,product,choice) {

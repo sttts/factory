@@ -88,12 +88,6 @@ function careerOptions(s) {
         if(!lessonSatisfied(s,'parallel')) continue
         option.score=requirementValue(s,key)
         break
-      case 'buffer': {
-        const trial=packingBufferGoal(s)
-        if(!trial) continue
-        Object.assign(option,trial)
-        break
-      }
       case 'siteDelivery':case 'siteProfit':
         if(!careerDone(s,'secondSite')||key==='siteProfit'&&!careerDone(s,'siteDelivery')) continue
         break

@@ -509,7 +509,8 @@ function openPanel(id,subject) {
   // Following historical evidence keeps the same period and cause in the station window.
   const target=inspectedMachine(state,win)
   const past=previous!==win&&previous?.review
-  if(target&&past?.days) {
+  if(target&&past?.forService) win.stationTab='run'
+  if(target&&past?.days&&!past.forService) {
     const rows=floorReview(state,target,false,past.days)
     const source=past.rows[past.index]?.key
     const index=Math.max(0,rows.findIndex(r=>r.key===source))

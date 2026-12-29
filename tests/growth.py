@@ -456,24 +456,26 @@ def play(browser, width, out):
     assert guide.locator('[data-fold=growth-months]').evaluate('el=>el.open')
 
     # Use a real constrained run and change the amount through the normal production window.
-    check('buffer', """
+    start(1, """
         s.autoBuy=s.autoOrder=true
         for(const p of s.presses) p.auto=true
         s.productionMode='rope'
         s.paceStation='cart'
         s.reserveSize='small'
         for(let i=0;i<7200;i++) tick(s,step/secondsPerDay,true)
-    """)
-    press(guide.locator('.primary-action').first)
+    """, 'career')
+    assert not page.locator('#win-career [data-goal=buffer], #win-career [data-action="goalPreview:buffer"]').count()
+    js("openPanel('production')")
     board = page.locator('#win-production')
     board.locator('[data-field=buffer]').select_option('normal')
-    assert js("!!state.packingTrial && !careerDone(state,'buffer')")
+    assert js("!state.packingTrial && !careerDone(state,'buffer')")
     js("""()=>{
         for(let i=0;i<3600;i++) tick(state,step/secondsPerDay,true)
         updateUI(true)
     }""")
-    assert js("state.achievements.buffer.afterWait < state.achievements.buffer.beforeWait")
-    assert board.locator('.packing-wait').count() == 2
+    assert js("!careerDone(state,'buffer') && state.reserveSize==='normal'")
+    assert js("controlComparison(state).after.packed > 0 && controlComparison(state).after.tableWait < controlComparison(state).before.tableWait")
+    assert not board.locator('.packing-wait').count()
     assert not errors, errors
     print(browser.browser_type.name, width, 'growth previews, selection, ledger and buffer passed')
     page.close()

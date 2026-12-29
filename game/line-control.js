@@ -265,10 +265,7 @@ function threatenedStep(s,line) {
   const stamp=problemSecond(s.time)
   const cache=map.controlEvidence??=new Map()
   if(cache.get(id)?.stamp!==stamp) {
-    const g=lineDiagram(s,line,90)
-    lineEvidence(s,g,floorReview(s,null,false,90,id,{background:true}))
-    const pace=g.pace
-    const stage=pace===g.cart?'cart':g.tables.includes(pace)?'pack':g.cart.from.includes(pace)?'feed':pace.focus
+    const stage=constraintStage(measuredLine(s,line))
     cache.set(id,{stage,stamp})
   }
   return cache.get(id).stage
@@ -328,11 +325,15 @@ function controlComparison(s,line) {
       if(Object.keys(values).some(key=>key.startsWith(prefix)&&key.endsWith(':empty')&&values[key])) waiting++
     }
     const count=totals[prefix+'ticks']||0
-    return {days:count/secondsPerDay,shipped:count?totals[prefix+'ship']||0:null,
+    const recorded=count&&totals[prefix+'table']===count
+    return {days:count/secondsPerDay,packed:count?totals[prefix+'pack']||0:null,
+      tableWait:recorded?(totals[prefix+'tableWait']||0)/secondsPerDay:null,
+      tableWork:recorded?(totals[prefix+'tableWork']||0)/secondsPerDay:null,
+      shipped:count?totals[prefix+'ship']||0:null,
       stock:count?(totals[prefix+'ready']||0)/count:null,wait:count?waiting/secondsPerDay:null,
       flow:flowAverage(totals,prefix+'total')?.time??null}
   }
-  return {change,before:read(Math.floor(at)-span),after:read(Math.ceil(at))}
+  return {change,span:span/secondsPerDay,before:read(Math.floor(at)-span),after:read(Math.ceil(at))}
 }
 
 // A worker retains the winning call until its handoff. This is display evidence,

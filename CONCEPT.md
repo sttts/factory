@@ -83,7 +83,7 @@ Allow 90 seconds of active play to explore and at least 60 seconds between routi
 
 ## From workshop owner to Factory Tycoon
 
-The five chapters contain **22 regular goals** and one optional lesson about buffers. The first workshop goal has two views, following the material and improving the passage. The second view replaces the first as soon as the cart carries parts. Chapters use the evidence below. There is no separate exam.
+The five chapters contain **22 regular goals**. The first workshop goal has two views, following the material and improving the passage. The second view replaces the first as soon as the cart carries parts. Chapters use the evidence below. There is no separate exam.
 
 | Chapter | What the owner learns | Completion evidence |
 | --- | --- | --- |
@@ -237,13 +237,19 @@ The workshop has paid its way over three deliveries. Delegate routine work, prot
 
 **Double production** uses the same fixed target of 100 units in 90 days for all four founding industries. This is roughly twice the output of a standard workshop. The [capacity comparisons](docs/workshop-capacity.md) cover all three starting layouts. Earlier improvements never raise the target. Keep the achievement once earned. A second parts handler with a separate cart is one option when parts pile up. A shorter route, better packing or a machine upgrade may help more elsewhere. The result depends on packed output alone.
 
+Keep the rolling award count visible when inspecting another line or product. Only offer a line selector if there are several lines. Show the selected product, its packing gauge, annual history and the same measured or estimated constraint as the analysis. Mark ineligible selections explicitly. The two equally weighted shortcuts open the existing analysis and production controls without changing any settings.
+
+Show all eight ideas initially. Picking one reveals Hilde's comment and a separate action. Opening an idea never spends money or changes a rule. Loading and protection lead to the line-wide controls. For maintenance, let the player choose an asset on the existing analysis tree and open its live controls. Preserve the selected idea, line and scroll position across visits, including construction.
+
+A dry table alone cannot justify enlarging a buffer. Look for an actual missed slot after a release hold, check for available inputs, staff, space and travel time, and explain the inventory cost of starting earlier. Distinguish this from a carrier waiting for a full load. After a control change compare equal observed periods of up to 30 days each for the same product and line. Show actual packs and the signed change. Report gaps and count waiting and work at the common packing buffer once per interval. Recheck the constraint without claiming that the rule caused every change.
+
 **Follow the constraint after each improvement.** Check the whole line at the chosen shift length and speed. A faster tool can only help as far as the other tool, parts, handling, packing, shipping and the remaining order allow. Compare the output before and after the change. A brief absence from a packing table is insufficient evidence to buy hardware. Prioritize a current stoppage and distinguish a measured delay from a capacity estimate in a healthy workshop.
 
 The goal and the bottleneck window use the same machine quote. Name the station, price and estimated extra units per month, then open its ordinary upgrade tab. Keep the operating reserve, reject nonpositive returns and never present the combined benefit of two machines as the gain on one. Automatic feed at stage III provides 140% of the base rate at the normal speed setting. The existing upgrade path, research and other stations keep their own rates.
 
 After checking for a live stoppage, compare the last 30 days of packing with the pace required over 90 days. At 34 or more, recommend holding that pace and saving the cash. This applies to every optional purchase, hire and move in this lesson. The award still needs 100 actual packs in the rolling window.
 
-When full outputs coincide with empty packing tables, check whether transport still limits the current team. Prefer a shorter route if possible. Reassess after the move. Check existing assignments and absences before advertising for a second handler. Once the workshop has two handlers, the goal stops suggesting another hire. If unloading still limits production, compare a connected conveyor with a table upgrade using the expected gain across the whole line. Open the editable plan only if the recommendation still applies.
+When full outputs coincide with empty packing tables, check whether transport still limits the current team. Offer a shorter route under Layout when it helps. Reassess after the move. Check existing assignments and absences before advertising for a second handler. Once the workshop has two handlers, the goal stops suggesting another hire. If unloading still limits production, compare a connected conveyor with a table upgrade using the expected gain across the whole line. Open the editable plan only if the recommendation still applies.
 
 When the main line has no diagnosed constraint or immediately profitable upgrade, a single affordable research project can be suggested when the normal machine quote forecasts a profitable increase. Open the ordinary lab with the same machine selected and keep the price of fitting its part in reserve.
 
@@ -293,7 +299,7 @@ The owner learns to finance a second line while the main trade keeps earning, th
 
 An established second line also proves the financing lesson. A paid profitable pair proves both earlier steps. A first profitable sale of a different product stays a milestone even when a single line switches products. Retain earned certificates and the evidence they originally recorded. The 1,000 M gain and the positive six-month sum must hold together when the remaining evidence is complete. A previous record on its own cannot close the chapter.
 
-**Optional lesson — keep the packing table supplied.** Offer this only when the floor log shows a real shortage of parts, the cart or packing stage sets the pace, a larger buffer is available and the run has enough work left. Open the normal production controls. Compare the 30 days before the player increases the target with the following 30 days on the same run and release rule. Count success only if waiting for parts falls, the saved time becomes working time and packed output holds steady or increases. A product switch or gap in the observations invalidates the comparison. The chapter never requires a bottleneck. Developing a house brand, hiring a director or winning a patent can earn a keepsake.
+Earlier editions offered a separate packing buffer experiment. Retain earned certificates with their original measurements. Discard pending trials and resume ordinary goal selection without changing the order, protection or production settings. Developing a house brand, hiring a director or winning a patent can earn a keepsake.
 
 <a name="4-the-group-ceo"></a>
 

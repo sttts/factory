@@ -220,8 +220,7 @@ function controlPacing(s,line,g) {
 
 function controlSheet(s,win) {
   const line=deskLine(s,win),tab=win.controlTab||'release'
-  const g=win.meterGraph=lineDiagram(s,line,90)
-  lineEvidence(s,g,floorReview(s,null,false,90,win.scope,{background:true}))
+  const g=win.meterGraph=measuredLine(s,line)
   const choice=controlChoice(s,line,win,tab),pace=tab==='release'&&choice==='rope'
   const tabs=Object.entries(controlTabs).map(([key,[name]],i)=>'<button role="tab" data-action="lineControl:tab/'+key+
     '" data-lesson="'+key+'/'+controlChoice(s,line,win,key)+'" aria-selected="'+(key===tab)+'">'+
@@ -237,7 +236,7 @@ function controlSheet(s,win) {
   return '<div class="control-card">'+controlGauge(s,line,g,win)+'<div class="control-tabs" role="tablist">'+tabs+'</div>'+
     '<section class="control-page" role="tabpanel"><b>'+tr(controlTabs[tab][1])+'</b>'+who+(tab==='floater'&&!worker?'':controlPicks(tab,choice))+
     (pace?controlPacing(s,line,g):'')+'<div class="control-scene"></div>'+
-    (pace&&!line?packingControlResult(s)+button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]):'')+'</section>'+
+    (pace&&!line?button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]):'')+'</section>'+
     (!line?problemCard(s,missingLineEquipment(s)||null,false):'')+
     '<strong class="control-caption">'+tr('Stationen der Linie')+'</strong>'+tree+
     (n&&win.controlPopup?routePopover(s,line,g,n,win,pace):'')+
@@ -351,7 +350,7 @@ function controlCommand(s,win,arg) {
 
 function positionControl(win) {
   const popup=win.querySelector('.route-pop'),tile=win.querySelector('.meter-station.watched')
-  if(!popup||!tile) return
+  if(!popup?.offsetParent||!tile) return
   const bounds=popup.offsetParent.getBoundingClientRect(),b=tile.getBoundingClientRect()
   const above=b.bottom+popup.offsetHeight+16>win.getBoundingClientRect().bottom&&b.top-bounds.top>popup.offsetHeight+16
   popup.classList.toggle('above',above)
@@ -437,7 +436,7 @@ function registerLineControl(windows) {
   })
   function inspect(e) {
     const input=e.target
-    if(!input.matches('.production-desk .course input')) return
+    if(!input.matches('.instruments .course input')) return
     const win=input.closest('.window')
     if(e.type==='pointermove') {
       if(e.pointerType!=='mouse'||e.buttons) return
@@ -449,7 +448,7 @@ function registerLineControl(windows) {
   }
   windows.addEventListener('pointermove',inspect)
   windows.addEventListener('pointerout',e=>{
-    if(e.pointerType!=='mouse'||!e.target.matches('.production-desk .course input')||e.buttons) return
+    if(e.pointerType!=='mouse'||!e.target.matches('.instruments .course input')||e.buttons) return
     const win=e.target.closest('.window')
     delete win.historyIndex
     e.target.value=11
@@ -494,16 +493,20 @@ function visitExplanation(s,worker) {
   return '<small>'+tr('Letzte Wahl')+' · '+target+' · '+tr(item)+' · '+why+'</small>'
 }
 
-function controlResult(s,line) {
-  const result=controlComparison(s,line)
-  if(!result) return ''
-  const {before,after,change:c}=result
+function controlChangeTitle(c) {
   const label=v=>c.field==='jit'?'Just-in-Time '+(v==='on'?'✓':'×'):
     c.field==='buffer'?(pacingDays[v]||2)+' '+tr('Tage'):tr((c.field==='drum'?stages[v]?.name:changeOptions[c.field][v])||'—')
   const name=c.index?properName(mandates.production[c.index][0])+' · ':''
   const reason=c.why?' · '+tr('Engpass')+' '+tr(stages[c.why].name):''
+  return tr('Tag')+' '+meterNumber(c.time)+' · '+name+label(c.from)+' → '+label(c.to)+reason
+}
+
+function controlResult(s,line) {
+  const result=controlComparison(s,line)
+  if(!result) return ''
+  const {before,after,change:c}=result
   const metrics=[['Beobachtet','days'],['Versand','shipped'],['Packtisch','stock'],['Wartezeit','wait'],['Durchlaufzeit','flow']]
-  return '<details data-fold="control-result"><summary>'+tr('Tag')+' '+meterNumber(c.time)+' · '+name+label(c.from)+' → '+label(c.to)+reason+
+  return '<details data-fold="control-result"><summary>'+controlChangeTitle(c)+
     '</summary>'+metrics.map(([title,key])=>row(tr(title)+(key==='stock'?' Ø':key==='shipped'?'':' · '+tr('Tage')),
       meterNumber(before[key])+' → '+meterNumber(after[key]))).join('')+'</details>'
 }

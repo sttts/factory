@@ -1354,7 +1354,10 @@ function moveWindow(win,x,y) {
   win.style.left=Math.max(0,Math.min(right,Math.round(x)))+'px'
   win.style.top=Math.max(limit,Math.min(height-win.offsetHeight,top))+'px'
   if(win.id==='win-plant') placeGateNote()
-  if(win.dataset.kind==='guide') placeCareerVoice(win)
+  if(win.dataset.kind==='guide') {
+    drawLineHistory(win)
+    placeCareerVoice(win)
+  }
   if(productionDesk(win)) placeMeterNote(win)
 }
 
@@ -1468,11 +1471,12 @@ function arrangeDesk() {
   const desks=pair.length===2&&pair.every(productionDesk)&&!usingMap
 
   // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
-  const source=desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
-    pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))
+  const outputGuide=!usingMap&&pair.some(productionDesk)&&pair.find(w=>w.querySelector('.output-goal'))
+  const source=outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
+    pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w)))
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
-  const paired=desks||(talking?
+  const paired=!!outputGuide||desks||(talking?
     (detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial)||
       (detail?.matches('.staffScope')&&source.talkSerial===detail.draft?.serial):
     detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit'))
@@ -1620,7 +1624,7 @@ function refreshPanelContent(win) {
 
   // WebKit can reset the reading position while replacing open lists.
   const readingTop=win.id==='win-career'||win.id==='win-worker'||inWorkerTalk(win)||win.catalog||
-    content.querySelector('.setting-switch,.meter-wrap')?content.scrollTop:null
+    content.querySelector('.setting-switch,.meter-wrap,.output-goal')?content.scrollTop:null
   const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
   const search=content.querySelector('.catalog-search input')?.value
 
@@ -1673,6 +1677,13 @@ function refreshPanelContent(win) {
       const key=station.dataset.goalMachine
       const machine=key==='cart'?state.cart:machineByKey(state,key)
       if(machine) stationPortrait(station,state,portraitMachine(state,machine))
+    }
+    const pace=content.querySelector('.output-pace canvas')
+    if(pace) {
+      const n=win.outputPace
+      if(n.icon==='order') pace.replaceWith(panelIcon('order'))
+      else paintFlowStop(pace,state,n,n.icon||'truck')
+      drawLineHistory(win)
     }
     paintBusinessArt(content)
     placeCareerVoice(win)

@@ -49,9 +49,6 @@ function reportCertificate(s,e) {
         fileBrief(s,key,{product:pair[0].product,other:pair[1].product,lots:pair.map(p=>p.lotId)})
       break
     }
-    case 'buffer':
-      if(e.afterWait<e.beforeWait) fileBrief(s,key,{product,lotId:e.lotId,before:e.beforeWait,after:e.afterWait})
-      break
     case 'capital':
       if(amount>=1000) fileBrief(s,key,{amount})
       break

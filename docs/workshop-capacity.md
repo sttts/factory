@@ -131,3 +131,26 @@ Every workshop has a cheaper successful combination. The widget shows one option
 The first occurred after moving the packing table at the east gate. The loaded forklift and ambulance each waited for the other. The second appeared after the faster line had earned the award. A visitor returning to works 9 waited across the receiving drive while the opposite lane waited behind a paid delivery. The firm ran out of cash despite having already paid for 48 sheets.
 
 In the packaged game, four old forklift saves resumed unloading after 7.52 or 8.23 days. Both old delivery saves received exactly 48 sheets once in 3.00 or 3.03 days. Repeated reloads every 79 ticks reproduced those outcomes in Chromium, WebKit and Firefox. The permanent regressions cover emergency vehicles, left turns, clearance after the turn, funding, actual parts and the normal lab and construction paths.
+
+## Paired opening runs with normal cash and orders
+
+Run `node tests/workshop-comparison.cjs` with seed 112350. Start each workshop with ordinary cash, hours, equipment and orders. Enable purchasing, follow-up orders and maintenance and respond immediately to incidents in both branches. After 90 days reload the same save twice. Keep full loads in one run and switch to half loads in the other for another 90 days. Count only the founding product packed on the main line.
+
+Each pair below shows full / half loads. Peaks cover the whole 180-day run including the shared first 90 days. These are observations without expansion. They do not measure maximum capacity.
+
+| Founding product ID | Layout | First 90 days | Next 90 days | Peak 30 days | Peak 90 days |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0 | 0 | 42 | 37 / 30 | 24 / 24 | 48 / 48 |
+| 0 | 1 | 35 | 33 / 31 | 21 / 21 | 48 / 48 |
+| 0 | 2 | 41 | 37 / 42 | 24 / 24 | 48 / 52 |
+| 1 | 0 | 62 | 52 / 52 | 25 / 25 | 72 / 72 |
+| 1 | 1 | 54 | 34 / 40 | 23 / 23 | 63 / 64 |
+| 1 | 2 | 60 | 42 / 44 | 24 / 24 | 67 / 67 |
+| 9 | 0 | 40 | 45 / 49 | 24 / 24 | 58 / 59 |
+| 9 | 1 | 37 | 35 / 40 | 23 / 24 | 48 / 48 |
+| 9 | 2 | 38 | 46 / 50 | 24 / 24 | 54 / 54 |
+| 16 | 0 | 40 | 56 / 50 | 24 / 24 | 60 / 58 |
+| 16 | 1 | 37 | 41 / 38 | 24 / 24 | 49 / 50 |
+| 16 | 2 | 48 | 42 / 45 | 24 / 24 | 60 / 60 |
+
+No run reached the 100-in-90 award by day 180. None reached either 100 in one 30-day window or 300 in 90 days. The same change helped some layouts and hurt others. Keep the existing award and let the player investigate the measured constraint.

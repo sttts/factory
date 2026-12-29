@@ -162,7 +162,7 @@ function workshopProfit(s) {
 // The active goal and its preview both lead to the ordinary decision window.
 function independenceAdvice(s,goal) {
   const render={routines:routineAdvice,reserve:reserveGoalAdvice,invention:projectAdvice,modernize:modernizationAdvice,
-    cover:coverAdvice,doubleOutput:outputAdvice}[goal.key]
+    cover:coverAdvice}[goal.key]
   if(!render) return
   const {picture,tip,actions,remark,machine,face,extra}=render(s,goal.project)
   const voice=workshopVoice(s,remark,machine,face)
@@ -240,10 +240,14 @@ function makingWorkshopProduct(s) {
 }
 
 // Use the diagnosis for this line only. A manually chosen pace setter is not proof of a bottleneck.
-function workshopLimit(s) {
+function workshopLimit(s,graph) {
   if(!makingWorkshopProduct(s)) return {}
   const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0))
   if(root) return {stage:root.stage,root}
+
+  // A measured loss supersedes the older stock-only fallback used for investment quotes.
+  const g=graph||measuredLine(s,null)
+  if(!g.estimated) return {stage:constraintStage(g)}
   const stage=monthlyPace(s)
   if(stage||s.runout||!workshopCartDelay(s)) return {stage}
 
@@ -276,10 +280,12 @@ function workshopCartDelay(s) {
 }
 
 // The same east-gate draft must shorten the routes for the actual pickup points of this recipe.
-function workshopRoutePlan(s,{stage,root}=workshopLimit(s),recent=outputMonth(s)) {
+function workshopRoutePlan(s,{root}=workshopLimit(s),recent=outputMonth(s)) {
   if(!s.eastGate||!makingWorkshopProduct(s)||s.lines.length||s.remodel||s.doorWork?.length||
-    careerDone(s,'doubleOutput')||s.lost||s.incident||s.strike||s.runout||stage&&stage!=='cart'||recent.onPace||
+    careerDone(s,'doubleOutput')||s.lost||s.incident||s.strike||s.runout||recent.onPace||
     root&&!['busy','overload'].includes(root.kind)) return
+
+  // A shorter route can help a measured backlog even if a different station lost more time overall.
   if(monthlyPace(s)!=='cart'&&!workshopCartDelay(s)) return
   if(!lineDrivers(s).length) return
   const table=s.fittings[1],inbound=stockArea(s)
@@ -400,8 +406,8 @@ function outputInvestment(s,limit,recent=outputMonth(s)) {
 }
 
 // Recheck the same decision when opening a draft. Capacity advice never takes priority over a live fault.
-function outputDecision(s) {
-  const limit=workshopLimit(s)
+function outputDecision(s,graph) {
+  const limit=workshopLimit(s,graph)
   const {root}=limit
   if(!makingWorkshopProduct(s)||root&&!['busy','overload'].includes(root.kind)) return limit
   const recent=outputMonth(s)
@@ -416,92 +422,182 @@ function outputDecision(s) {
   return {...limit,next}
 }
 
-function outputAdvice(s) {
+// The same topic supplies the illustration, Hilde's question and the destination.
+function workshopIdeas(s,line) {
+  const belt=hasTech(s,devices.conveyor[2])
+  const rope=releaseMode(s,line)==='rope'
+  return [
+    ['loads','Abholung','<canvas aria-hidden="true" data-goal-machine="cart"></canvas>','Volle Wagen sehen im Jahresbericht prima aus. Leere Packtische weniger. Welche Ladungsgröße passt zur ganzen Linie?', 'Abholung der Linie'],
+    ['plan','Wege',toolMark('ways'),'Der Wagen kennt inzwischen jede Fliese persönlich. Könnte der Packtisch ihm ein Stück entgegenkommen?', 'Bauplan öffnen'],
+    ['staff','Personal',deskIcon('hire'),'Wenn alle beim Pressen helfen, darf der Chef einpacken. Wer könnte am Packtisch einspringen?', 'Personaleinsatz'],
+    ['buffer','Puffer',deskIcon('shift'),rope?'Der Taktgeber ist pünktlich. Die Teile haben ihre eigene Uhr. Wie viel Vorlauf braucht die Linie?':'Auf Vorrat lässt sich prima arbeiten. Nur der Platz lässt sich schlecht stapeln. Was würde der Engpasstakt ändern?',rope?'Schutzpuffer ansehen':'Fertigung der Linie'],
+    ['upgrade','Maschinen',toolMark('machines'),'Eine schnellere Presse verdoppelt womöglich nur die Schlange. Welche Maschine würde wirklich mehr fertige Ware bringen?', 'Maschinen aufrüsten'],
+    ['belt','Förderband',toolMark('cargo'),'Ein Förderband spart Zeit beim Abladen und Verpacken. Für den Umweg um die halbe Halle ist es leider zu kurz.',belt?'Lager & Logistik':'Förderband im Labor'],
+    ['care','Wartung',toolMark('plan'),'Den Wartungstermin bestimmen Sie. Den Ausfalltermin bestimmt die Maschine. Wessen Kalender prüfen wir zuerst?', 'Maschine in der Linie wählen'],
+    ['shift','Schicht',deskIcon('canteen'),'Die Mittagspause ist verdient. Muss der Engpass gleich mit zu Tisch, oder kann jemand übernehmen?', 'Schicht & Pausen']
+  ]
+}
+
+// The score always follows the founding product. Only the observations follow the line selector.
+function outputCard(s,win,goal) {
   const {count,target}=workshopOutput(s)
-  const product=s.foundingProduct??0
-  const active=makingWorkshopProduct(s)
-  const limit=outputDecision(s)
-  const {proposal,root,upgrade,next}=limit
-  const focus=upgrade?.machine||next?.machine
-  const stage=proposal?'cart':limit.stage||upgrade?.stage||(next&&(!focus||focus.fixture?'pack':'feed'))
-  const press=stage==='feed'&&focus?focus:s.presses.find(p=>p===root?.target)||s.presses[0]
-  const table=focus?.type==='bench'?focus:mainTables(s)[0]
-  const stop=(id,machine)=>{
-    const selected=id===stage
-    const key=id==='cart'?'cart':machine&&machineKey(machine)
-    const icon=key?'<canvas aria-hidden="true" data-goal-machine="'+key+'"></canvas>':''
-    const state=selected?(next?'Ausbau prüfen':!limit.stage&&!proposal?'Gibt das Tempo vor':'! '+tr('Engpass')):id==='feed'&&s.presses.some(p=>p.state==='Ausgabe voll')?'Ausgabe voll':
-      id==='pack'&&s.job&&!s.waiting?'Wartet auf Teile':''
-    return '<div'+(selected?' class="limiting"':'')+'>'+icon+'<b>'+stages[id].name+'</b><small>'+state+'</small></div>'
-  }
-  const picture='<div class="output-total">'+sampleImage(product,false)+'<div>'+products[product].name+
+  const founder=s.foundingProduct??0
+  const head='<div class="guide-head" '+goalAttributes(goal)+'>'+skillStar+'<b>'+goal.title+'</b></div>'
+  const total='<div class="output-total">'+sampleImage(founder,false)+'<div>'+products[founder].name+
     '<strong>'+count+' / '+target+'</strong>'+meter(100*count/target)+'</div></div>'+
-    '<small>In den letzten 90 Tagen auf der Hauptlinie verpackt</small>'+
-    '<div class="packing-route">'+stop('feed',press)+stop('cart',s.cart)+stop('pack',table)+'</div>'
-  const issues=button('Engpässe',root?'problem:'+root.id:upgrade||!stage?'problemList':'deskCause:0/'+stage)
-  const route='Prüfe den Weg von den Maschinen zum Packtisch.'
-  if(!active) return {picture,tip:tr('Wähle für die Hauptlinie wieder einen Auftrag für {0}.').replace('{0}',tr(products[product].name)),
-    actions:[button('Auftrag auswählen','followGoal:compare')]}
-  if(stage==='lift'||root&&!['busy','overload'].includes(root.kind)) {
-    const fix=root&&remedyFor(s,root.reason)
-    return {picture,tip:fix?.tip||root?.reason||stages.lift.name,actions:[issues]}
+    '<small>In den letzten 90 Tagen auf der Hauptlinie verpackt</small>'
+  const picture=body=>'<section class="workshop-picture independence" data-step="doubleOutput">'+total+body+'</section>'
+  if(win.proposal) return head+goalPreview(s,goal,picture(''),'','')
+
+  const line=deskLine(s,win)
+  win.scope=line?.id||0
+  const product=line?.product??s.product
+  const key=meterLine({id:win.scope,product})
+  if(win.outputKey!==key) {
+    win.outputKey=key
+    delete win.historyIndex
+    delete win.outputIdea
   }
-  if(upgrade) {
-    const {q,machine}=upgrade
-    return {picture:picture+row('<b>'+q.next+'</b>',mark(q.price)),machine,tip:outputEstimate(q),
-      actions:[upgradeLink(q),issues]}
+  const eligible=!line&&product===founder
+  const g=measuredLine(s,line)
+  win.outputPace=g.pace
+  const title=eligible?tr('Zieltempo')+' '+Math.ceil(target*MONTH/workshopDays):tr('Zählt nicht zum Ziel')
+  const gauge='<div class="output-scope">'+lineChoice(s,win)+'</div>'+
+    '<div class="output-heading">'+tr('Verpackt')+' · '+tr('Stück / Monat')+'<b>'+title+'</b></div>'+
+    lineInstruments(win,analysisHistory(s,line,false),tr('Verpackt'))
+  const reason=g.estimated?'':tr(meterReason(g.pace))+' · '+meterDelay(g.pace.impact)
+  const pace='<div class="output-pace"><canvas></canvas><div><b class="diamond">'+tr('Engpass')+' · '+
+    (g.estimated?'≈ ':'')+meterTitle(g.pace)+'</b>'+(reason?'<small>'+reason+'</small>':'')+'</div></div>'
+  const info=outputReading(s,eligible)
+  const actions=button(tr('Durchsatzanalyse')+' ↗','outputVisit:analysis')+button(tr('Produktionssteuerung')+' ↗','outputVisit:production')
+  return head+'<div class="output-goal">'+picture(gauge+pace+info.proof+outputComparison(s,line))+
+    '<div class="output-links">'+actions+'</div>'+outputIdeas(s,win,line,info,g)+
+    panelFold('output-help','Was zählt zum Ziel?',paragraph('Nur auf der Hauptlinie verpackte Stücke des Gründungsprodukts zählen. Der Lkw darf später abfahren.'))+
+    '</div>'+guidePages(s,win,goal)
+}
+
+function outputComparison(s,line) {
+  const report=controlComparison(s,line)
+  if(!report) return ''
+  const {change,before,after,span}=report
+  const title='<small>'+controlChangeTitle(change)+'</small>'
+  const period=meterNumber(span)+' / 30 '+tr('Tage')
+  if(!span||before.days!==span||after.days!==span) return title+row('Regel geändert',span?tr('Lücken im Vergleich'):period)
+  const diff=after.packed-before.packed
+  const delta=before.packed+' → '+after.packed+' ('+(diff>0?'+':'')+diff+')'
+  const times=(label,key)=>row(label,meterNumber(before[key])+' → '+meterNumber(after[key])+' '+tr('Tage'))
+  const details=change.field==='buffer'&&before.tableWork!=null&&after.tableWork!=null?
+    times('Warten auf Teile am Packtisch','tableWait')+times('In Betrieb','tableWork'):''
+  return title+row(tr('Verpackt')+' · '+period,delta)+details+
+    (diff<=0?'<small>'+tr('Keine Steigerung. Prüfe den Engpass erneut.')+'</small>':'')
+}
+
+function packingSignal(s) {
+  const offer=packingOpportunity(s)
+  if(!offer) return
+  if(offer.wait) {
+    const ready=productionRecipe(s.product).paired?'{0} Paar bereit':'{0} Stück bereit'
+    return {proof:row(tr(ready).replace('{0}',offer.load.ready),tr('Abholung ab {0}').replace('{0}',offer.load.minimum))+
+      row('Abholregel',meterDelay(offer.wait)),
+      text:'Der Wagen wartet auf die volle Zahl. Der Packtisch wartet auf den Wagen. Prüfen Sie die Ladungsgröße.'}
   }
-  if(next) {
-    const {q,machine,tech,cost,steps}=next
-    if(next.gain) return {picture:picture+row(devices.conveyor[0],mark(next.price)),machine:s.cart,
-      tip:tr('Das Förderband beschleunigt das Abladen und Verpacken.')+' '+outputEstimate(next),
-      actions:[button('Umbau ansehen','followGoal:packingBelt'),issues]}
-    if(tech!=null) return {picture:picture+row(techniques[tech][0],mark(cost-q.price))+row(q.name+' · '+q.next,mark(q.price)),
-      machine,tip:tr('Erst forschen, dann einbauen.')+' '+outputEstimate(q),
-      actions:[button('Forschung öffnen','readTech:'+tech+'/'+q.key),upgradeLink(q,true)]}
-    const name=part=>part.q?part.q.name+' · '+part.q.next:devices.conveyor[0]
-    return {picture:picture+row(name(next),mark(next.price)),machine,
-      tip:'Stimme Zuführung, Förderband und Packtische aufeinander ab. Prüfe danach den Durchsatz.',
-      actions:[q?upgradeLink(q):button('Umbau ansehen','followGoal:packingBelt'),link('Produktion','production')],
-      extra:steps.length>1?panelFold('output-tips',tr('Gemeinsamer Ausbau')+' · '+mark(cost),
-        steps.map(part=>row(name(part),mark(part.price))).join('')):''}
+  const {drum,protection,due,ready}=offer
+  const day=n=>tr('Tag')+' '+meterNumber(n)
+  return {proof:row(tr('Taktgeber')+' · '+tr(stages[drum].name),protection+' → '+(protection+1)+' '+tr('Tage'))+
+    row('Geplant',day(due))+row('Teile bereit',day(ready))+row('Schätzung',day(ready-1)),
+    text:'Ein Tag mehr Vorlauf könnte reichen. Früher freigeben bindet aber Geld im Vorrat.'}
+}
+
+function outputReading(s,eligible) {
+  const founder=tr(products[s.foundingProduct??0].name)
+  if(!eligible) return {proof:'',text:tr('Zum Ziel zählen nur {0} von der Hauptlinie.').replace('{0}',founder)}
+  const fault=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0)&&!['busy','overload'].includes(r.kind))
+  if(fault) return {proof:row('Jetzt',fault.reason),text:remedyFor(s,fault.reason)?.tip||fault.reason}
+  if(outputMonth(s).onPace) return {proof:'<small>'+tr('Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.')+'</small>'}
+  const signal=packingSignal(s)
+  if(signal) return signal
+  return {proof:'',options:true}
+}
+
+// Keep quotes in the topic the player chose. Reuse the normal financial and feasibility checks.
+function outputOffer(s,id,graph) {
+  if(!['staff','plan','upgrade','belt'].includes(id)) return
+  const {stage,root,proposal,upgrade,next}=outputDecision(s,graph)
+  if(root&&!['busy','overload'].includes(root.kind)) return
+  if(id==='staff'&&stage==='cart'&&lineDrivers(s).length<2) {
+    const advice=workshopRecruitment(s,'Transport')
+    return {text:advice.tip,action:advice.actions[0]}
   }
-  if(stage==='cart') {
-    const drivers=lineDrivers(s)
-    if(proposal) {
-      const {before,after,quote}=proposal
-      const distance=tr('Zum Packtisch')+' · '+before.out+' → '+tr('{0} Felder').replace('{0}',after.out)
-      const removal=quote.sales.length?'<small>'+tr('Ein Wegstück wird verkauft.')+'</small>':''
-      const summary=row('<b>Transportwege verkürzen</b>',mark(quote.cost))+
-        '<small>'+distance+' · '+tr('Umbau')+' '+countdown(quote.duration)+' s</small>'
-      return {picture:picture+summary+removal,machine:s.cart,
-        tip:'Versetze Packtisch 1 und Materialanlieferung. Während des Umbaus steht der Tisch still.',
-        actions:[button('Umbau ansehen','followGoal:shorterRoute'),issues],
-        remark:'Wenn mir der Packtisch entgegenkommt, spare ich mir die halbe Reise.'}
-    }
-    if(drivers.length<2) {
-      const advice=workshopRecruitment(s,'Transport')
-      if(advice.shortfall) return {picture,tip:advice.tip+' '+tr(route),actions:[issues,advice.actions[0]]}
-      return {picture:picture+'<b>Den Teiletransport verstärken</b>',...advice,machine:s.cart,
-        extra:panelFold('output-tips','Weitere Tipps',paragraph(route)+group(issues)),
-        remark:'Links stapeln sich die Teile, rechts wartet der Packtisch. Dazwischen bin ich. Einmal.'}
-    }
-    return {picture,tip:route,actions:[issues,button('Personaleinsatz','staffFor:Transport')]}
+  if(id==='plan'&&proposal) {
+    const {before,after,quote}=proposal
+    const distance=tr('Zum Packtisch')+' · '+before.out+' → '+tr('{0} Felder').replace('{0}',after.out)
+    const removal=quote.sales.length?'<small>'+tr('Ein Wegstück wird verkauft.')+'</small>':''
+    return {proof:row('Transportwege verkürzen',mark(quote.cost))+'<small>'+distance+' · '+tr('Umbau')+' '+countdown(quote.duration)+' s</small>'+removal,
+      text:'Versetze Packtisch 1 und Materialanlieferung. Während des Umbaus steht der Tisch still.',
+      action:button('Umbau ansehen','followGoal:shorterRoute')}
   }
-  const extra=panelFold('output-tips','Weitere Tipps',group(issues,stage==='pack'?
-    button('Personaleinsatz','staffFor:Verpackung'):link('Maschinen aufrüsten','labMachines')))
-  if(stage==='pack'&&table) return {picture,machine:table,extra,tip:'Die Teile stauen sich. Prüfe Besetzung und Ausbau am Packtisch.',
-    actions:[link('Packtisch','table0')],remark:'Für die Warteschlange vor meinem Tisch brauche ich bald eine Nummernausgabe.'}
-  if(stage==='feed') {
-    const hot=overheatedPress(s)
-    const machine=hot||press
-    return {picture,machine,extra,tip:hot?'Prüfe die Abluft oder senke vorübergehend das Tempo.':'Prüfe Tempo und Ausbau der Maschine.',
-      remark:hot?'Für die Sauna fehlen nur noch die Handtücher.':'',
-      actions:[link(machine.name,'press'+s.presses.indexOf(machine))]}
+  if(id==='upgrade'&&upgrade) {
+    const {q}=upgrade
+    return {proof:row(q.next,mark(q.price)),text:outputEstimate(q),action:upgradeLink(q)}
   }
-  const tip=limit.onPace?'Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.':
-    'Beobachte in der Produktion, wo die Linie Zeit verliert.'
-  return {picture,tip,actions:[link('Produktion','production')]}
+  if(!next) return
+  const {q,tech,cost,steps}=next
+  if(id==='upgrade'&&tech!=null) return {proof:row(techniques[tech][0],mark(cost-q.price))+row(q.name+' · '+q.next,mark(q.price)),
+    text:tr('Erst forschen, dann einbauen.')+' '+outputEstimate(q),action:button('Forschung öffnen','readTech:'+tech+'/'+q.key)}
+  if(id==='belt'&&next.gain) return {proof:row(devices.conveyor[0],mark(next.price)),
+    text:tr('Das Förderband beschleunigt das Abladen und Verpacken.')+' '+outputEstimate(next),
+    action:button('Umbau ansehen','followGoal:packingBelt')}
+  if(steps&&id===(q?'upgrade':'belt')) return {
+    proof:row('Gemeinsamer Ausbau',mark(cost))+steps.map(p=>row(p.q?p.q.name+' · '+p.q.next:devices.conveyor[0],mark(p.price))).join(''),
+    text:'Stimme Zuführung, Förderband und Packtische aufeinander ab. Prüfe danach den Durchsatz.',
+    action:q?upgradeLink(q):button('Umbau ansehen','followGoal:packingBelt')}
+}
+
+function outputIdeas(s,win,line,info,g) {
+  const topics=workshopIdeas(s,line)
+  const pick=topics.find(a=>a[0]===win.outputIdea)
+  const buttons=topics.map(([id,text,art])=>'<button data-action="outputIdea:'+id+'" aria-pressed="'+(pick?.[0]===id)+'">'+
+    art+'<span>'+tr(text)+'</span></button>').join('')
+  const offer=pick&&info.options&&outputOffer(s,pick[0],g)
+  const text=offer?.text||(pick?pick[3]:info.text||'Eine Idee nach der anderen, Chef. Sonst wissen wir hinterher nur, dass irgendwas war.')
+  const action=offer?.action||(pick?button(tr(pick[4])+' ↗','outputVisit:'+pick[0]):'')
+  const voice='<div class="output-voice">'+hildePortrait('proud')+'<div aria-live="polite"><b>Hilde Band'+
+    (pick?' · '+tr(pick[1]):'')+'</b><p>„'+tr(text)+'“</p>'+(offer?.proof||'')+action+'</div></div>'
+  return panelFold('output-ideas','Ideen zur Verdopplung','<div class="output-ideas">'+buttons+'</div>'+voice,true)
+}
+
+function outputAction(s,win,command,key) {
+  if(!win.querySelector('.output-goal')) return
+  if(command==='outputIdea') {
+    win.outputIdea=key
+    requestAnimationFrame(()=>win.querySelector('.output-voice')?.scrollIntoView({block:'nearest'}))
+    return
+  }
+  if(key==='plan'||key==='belt'&&hasTech(s,devices.conveyor[2])) {
+    const scroll=win.querySelector('.content').scrollTop
+    openTool(key==='plan'?'plan':'cargo')
+    if(floorPlan) floorPlan.returnDesk={win,scroll}
+    return
+  }
+  if(key==='belt') return readTechnology(devices.conveyor[2])
+  const target={staff:'staffing',shift:'shift',upgrade:'labMachines'}[key]
+  if(target) return openPanel(target)
+
+  // Both entry points keep the standard desk. Maintenance lets the player choose a live machine.
+  const analysis=key==='analysis'||key==='care'
+  openPanel(analysis?'constraints':'production')
+  const desk=panels.lastElementChild
+  if(!productionDesk(desk)) return
+  if(!analysis) desk.controlTab=key==='loads'?'loads':'release'
+  turnDesk(s,desk,win.scope,90)
+  if(key==='care') desk.review.forService=true
+  if(key==='analysis') deskCommand(s,desk,'meterPick','cause')
+  if(innerWidth<760||key==='care') {
+    desk.meterHidden=true
+    updateUI(true)
+    const selector=key==='care'?'.meter-station[data-action^="deskMachine:"]':'.line-pace'
+    if(analysis) desk.querySelector(selector)?.scrollIntoView({block:'center'})
+  }
 }
 
 // Every row opens its own switch. The large button goes to the first gap, even with partial service coverage.

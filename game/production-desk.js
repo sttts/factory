@@ -26,7 +26,7 @@ function deskLine(s,win) {
 function boardSwitch(action,label,active) {
   return '<button data-intent="filter" data-action="'+action+'" aria-pressed="'+active+'">'+tr(label)+'</button>'
 }
-function boardScope(s,win) {
+function lineChoice(s,win) {
   const values=[0,...s.lines.map(l=>l.id)]
   const options=values.map(id=>{
     const product=id===0?s.product:s.lines.find(l=>l.id===id)?.product
@@ -35,7 +35,10 @@ function boardScope(s,win) {
   })
   const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
     '<b>'+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
-  return '<div class="desk-scope">'+(win.dataset.kind==='production'?'':button('Stammwerk','panel:groupDesk'))+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+select+'</div>'
+  return select
+}
+function boardScope(s,win) {
+  return '<div class="desk-scope">'+(win.dataset.kind==='production'?'':button('Stammwerk','panel:groupDesk'))+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+lineChoice(s,win)+'</div>'
 }
 
 function setDeskPage(s,win,scope,days=win.days??90) {
@@ -131,7 +134,6 @@ function deskCommand(s,win,command,arg) {
     return
   }
   if(command==='deskCause') {
-    if(arg==='control') return openPackingControl(s)
     if(win?.reply?.action?.[1]==='deskCause:'+arg) {
       const w=s.workers[windowWorkerIndex(s,win)]
       if(!currentWorkerReply(s,w,win.reply).action) return updateUI(true)
@@ -189,7 +191,12 @@ function registerProductionDesk() {
   windows.addEventListener('change',e=>{
     if(!e.target.matches('.desk-lines')) return
     const win=e.target.closest('.window')
-    turnDesk(state,win,+e.target.value)
+    if(win.dataset.kind==='guide') {
+      win.scope=+e.target.value
+      delete win.outputIdea
+      delete win.historyIndex
+      updateUI(true)
+    } else turnDesk(state,win,+e.target.value)
   })
 }
 
@@ -492,8 +499,7 @@ function reserveChoice(s,line) {
   const {stage,goal,options}=reserveOptions(s,line)
   const labels={small:'Klein',normal:'Normal',large:'Groß','':'Automatik'}
   const buttons=options.map(([qty,id])=>boardSwitch('reserveSize:'+(id||'auto'),tr(labels[id])+' · '+qty,goal===qty))
-  return '<div class="drum-choice"><b>Pufferziel</b>'+buttons.join('')+'</div>'+stockHistory(s,stage,line,goal)+
-    (line?'':packingControlResult(s))
+  return '<div class="drum-choice"><b>Pufferziel</b>'+buttons.join('')+'</div>'+stockHistory(s,stage,line,goal)
 }
 
 function sideDeskControl(s,line) {

@@ -68,7 +68,7 @@
 
 /* The diamond is independent of observed harm. Leave a routing gutter on both sides. */
 .meter-head { position:sticky; top:0; z-index:2; background:#fff3d4; padding-block:2px; margin-bottom:6px }
-.meter-wrap .diamond::before { content:""; display:inline-block; width:10px; height:10px; transform:rotate(45deg);
+:is(.meter-wrap,.output-pace) .diamond::before { content:""; display:inline-block; width:10px; height:10px; transform:rotate(45deg);
   margin:0 6px 1px 3px; border-radius:1px; background:linear-gradient(135deg,#ffb99b 0 28%,#fc5936 29% 56%,#c62512 57%);
   box-shadow:inset 0 0 0 1.5px #74140c }
 .meter-map g { opacity:.62 }
