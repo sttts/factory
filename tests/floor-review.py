@@ -45,6 +45,12 @@ def try_views(browser, width):
 
     # The sample is computed from ordinary production and must never enter the real save list.
     page.goto(game.as_uri(), timeout=30000)
+    assert js("""()=>{
+        const history=document.querySelector('.stock-history')
+        const view=history.closest('.content').getBoundingClientRect()
+        const bounds=history.getBoundingClientRect()
+        return bounds.top>=view.top&&bounds.bottom<=view.bottom+1
+    }""")
     choose('#win-production [data-fold=line-orders]>summary')
     progress = js("state.delivered+' / '+state.job.qty+' verladen'")
     assert js("state.delivered>0&&state.delivered<state.job.qty")
@@ -111,10 +117,19 @@ def try_views(browser, width):
     assert 'Aug 1951' in page.locator('[data-fold="desk-estimate"]').inner_text()
     assert 'Engpassstunde' in page.locator('[data-fold="desk-estimate"]').inner_text()
     choose('[data-fold="desk-estimate"] summary')
+
     # A quiet production tile raises the controls and leaves their order open.
     if not touch:
         choose('[data-deal="production"]')
         assert js("panels.lastElementChild.id==='win-production'")
+
+    # The controls keep their reading position when raised from a separate analysis.
+    scroll = js("""()=>{
+        const c=document.querySelector('#win-production .content')
+        c.scrollTop=111
+        return c.scrollTop
+    }""")
+    assert scroll > 0
     desk('constraints')
     assert js("panels.lastElementChild.review.rows[0].scene.id==='cart'")
     action('floorPeriod:quarter')
@@ -131,6 +146,8 @@ def try_views(browser, width):
     assert page.locator('.floor-strip').count() == 0
     action('floorPeriod:live')
     desk('production')
+    assert abs(js("document.querySelector('#win-production .content').scrollTop") - scroll) < 2
+    assert page.locator('#win-production [data-fold=line-orders]').evaluate("d=>d.open")
     assert page.locator('.drum-graph').is_visible()
     page.wait_for_selector('#win-production .drum-sheet')
     assert focus('Teilewagen')
@@ -140,12 +157,7 @@ def try_views(browser, width):
     chart = page.locator('.stock-track')
     assert chart.is_visible() and page.locator('.stock-bars i').count() == 61
     assert page.locator('.stock-head strong').inner_text() == 'Jetzt 1 / 6'
-    assert js("""()=>{
-        const history=document.querySelector('.stock-history')
-        const view=history.closest('.content').getBoundingClientRect()
-        const bounds=history.getBoundingClientRect()
-        return bounds.top>=view.top&&bounds.bottom<=view.bottom+1
-    }""")
+    chart.scroll_into_view_if_needed()
     assert page.locator('.stock-bars i.low:last-child').get_attribute('data-qty') == '1'
     assert page.locator('.stock-keyline span:first-child').inner_text() == 'Vor 30 Tagen'
     assert not page.locator('.stock-target').count()
@@ -333,6 +345,10 @@ def try_views(browser, width):
     action('stationTab:improve')
     assert page.locator('#win-press1 .desk-warning').is_visible()
     action('close')
+    action('close')
+    assert js("panels.lastElementChild.id==='win-flowTime'&&panels.lastElementChild.days===30")
+    action('close')
+    assert js("panels.lastElementChild.id==='win-production'")
     action('close')
     choose('#tools [data-tool=constraints]')
     page.wait_for_selector('#win-constraints .meter-wrap')
