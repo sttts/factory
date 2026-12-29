@@ -265,6 +265,7 @@ test('a spare driver compares every ready line and only claims the winning call'
       if(q.issue||!orderRemodel(s,q.plan)) throw Error('purchase '+q.issue)
       for(let i=0;i<500&&s.remodel;i++) tick(s,.2,false)
     }
+    const order=s.job
     s.job=s.outbound=s.cart.next=null
     s.cart.load=0
     for(const [i,l] of s.lines.entries()) Object.assign(l,{buildUntil:undefined,qty:24,parts:6,remaining:24,
@@ -285,9 +286,18 @@ test('a spare driver compares every ready line and only claims the winning call'
     delete w.lineId
     w.visitRule='age'
     planLineVisits(s,m)
-    ;[chosen===near.id,first.distance,first.wait,w.lineId===far.id]
+    const oldest=w.lineId
+    delete w.lineId
+    w.visitRule='near'
+    s.job=order
+    s.waiting=s.cart.transit=0
+    for(const press of activeStations(s)) press.buffer=press.made=6
+    ;[w.agent.x,w.agent.y]=cartTarget(s)
+    if(!cartBatch(s)) throw Error('missing main pickup')
+    planLineVisits(s,m)
+    ;[chosen===near.id,first.distance,first.wait,oldest===far.id,w.lineId,m.controlVisits.get(w.serial).distance]
   `)
-  assert.deepEqual([...results],[true,0,2,true])
+  assert.deepEqual([...results],[true,0,2,true,0,0])
 })
 
 test('on demand starts only one transfer lot and resumes as the customer withdraws it',()=>{
@@ -344,4 +354,34 @@ test('the warehouse observes the preview threshold and retains an accepted load 
     ;[amounts,s.feeder.qty,!!s.restock]
   `)
   assert.deepEqual(structuredClone(results),[[[2,'fetch'],[0,'work'],[0,'work'],[2,'fetch']],6,false])
+})
+
+test('warehouse loads remain reserved across fleet dispatch and empty returns stay empty on reload',()=>{
+  const results=model(`
+    function stop(s,activity,[x,y]) {
+      employee(s,5).agent={x,y,targetX:x,targetY:y,frac:0,dx:0,dy:0,activity}
+      handovers(s)
+    }
+    function run(qty) {
+      let s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.money=10000
+      tradeShares(s,plantAt(s,1),100)
+      if(!tradeVehicle(s,fleetOffer(s,0,0,0).token)) throw Error('vehicle')
+      s.purchase=null
+      s.feeder.qty=4
+      s.stock[0]=4+qty
+      s.routesPolicy={blank:'now'}
+      stop(s,'fetch',stockPoint(s))
+      s=deserialize(serialize(s))
+      const loaded=s.feeder.incoming
+      const offer=shipmentQuote(s,{from:0,to:1,material:0,type:0})
+      const sent=dispatchTrip(s,0,1,0,0)
+      if(!qty) s.stock[0]+=30
+      stop(s,'supply',feederPoint(s))
+      return [loaded,offer.qty,sent,s.feeder.qty,freeStock(s,0,0)]
+    }
+    ;[run(2),run(0)]
+  `)
+  assert.deepEqual(structuredClone(results),[[2,0,false,6,0],[0,0,false,4,30]])
 })

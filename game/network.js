@@ -529,7 +529,10 @@ function freeStock(s,from,m) {
     const p=plantAt(s,from)
     return p.stock[m]+(siteFor(p).product===9&&m===10?p.finished:0)
   }
-  const reserved=s.feeder?.product===m?s.feeder.qty:0
+
+  // Stock stays on the books until the stroke. Neither the feeder nor its
+  // loaded handcart can supply a second line, a sale or a works transfer.
+  const reserved=s.feeder?.product===m?s.feeder.qty+(s.feeder.incoming||0):0
   return Math.max(0,availableBlanks(s,m)-reserved)
 }
 

@@ -531,12 +531,12 @@ function handovers(s) {
   }
   const warehouse=employee(s,5)
   if(open&&atWork(warehouse,'fetch')) {
-    // Keep the load through rule changes and reloads. New stock cannot join it on the way.
+    // Reserve only this lot's share. Leave surplus stock available to other lines.
     meterBegin(s,inputMeterKey(s,0,'blank'))
-
-    // Pick up from the stock actually on the shelf. Return any surplus
-    // left on the warehouse cart when the presses have enough material.
-    if(ruleFor(s,null,'blank')) s.feeder.incoming=Math.min(24,freeStock(s,0,s.product))
+    if(ruleFor(s,null,'blank')) {
+      const due=s.job?Math.min(feederAllocation(s),mainBlankDemand(s).remaining):0
+      s.feeder.incoming=Math.min(24,freeStock(s,0,s.product),Math.max(0,due-s.feeder.qty))
+    }
     s.restock=true
   }
   if(atWork(warehouse,'supply')&&s.restock) {

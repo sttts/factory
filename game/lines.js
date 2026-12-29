@@ -474,12 +474,19 @@ function planLineVisits(s,m) {
   // A second call goes to a free handler when a batch is ready while the regular driver is away.
   const calls=s.lines.filter(l=>sideDemand(s,l,2))
   const waiting=new Set()
+  function helpMain(w) {
+    waiting.add(0)
+    w.lineId=0
+    w.station=2
+    delete w.arrived
+  }
   for(const w of m.roster) {
     if(onLineTrip(s,w)) continue
     const choices=tasks.get(w.serial)||[]
     const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
 
     // When the main line has no order, its driver can take the same calls as any other floater.
+    let assistMain=false
     const extraDriver=(w.post<0||w.post===2&&!s.job)&&shiftTrade(w)==='Transport'
     if(extraDriver) {
       // Keep the sole handler close to an active side job between pickups.
@@ -494,14 +501,13 @@ function planLineVisits(s,m) {
         choices.push({l,i:2,since:l.calls[2]??s.time,extra:true})
         if(!rule) break
       }
-      if(!choices.length&&main&&!waiting.has(0)) {
-        waiting.add(0)
-        w.lineId=0
-        w.station=2
-        delete w.arrived
+      assistMain=rule&&main&&!waiting.has(0)&&!!cartBatch(s)
+      if(!choices.length&&main&&!waiting.has(0)&&!assistMain) {
+        delete w.mainCall
+        helpMain(w)
         continue
       }
-      if(!choices.length&&!dedicated) {
+      if(!choices.length&&!dedicated&&!assistMain) {
         const idle=s.lines.find(l=>l.remaining&&sideStationsReady(s,l)&&canHelp(l))
         if(idle) {
           waiting.add(idle.id)
@@ -516,13 +522,13 @@ function planLineVisits(s,m) {
     }
 
     // A dedicated operator can stay by an idle machine instead of walking out between strokes.
-    if(!choices.length&&(w.post<0||extraDriver)&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
-    if(!choices.length&&!w.lineId) {
+    if(!assistMain&&!choices.length&&(w.post<0||extraDriver)&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
+    if(!choices.length&&!w.lineId&&!assistMain) {
       delete w.mainCall
       continue
     }
     const a=w.agent
-    const main=mainDemand(s,w)
+    const main=assistMain||mainDemand(s,w)
     if(main) w.mainCall??=s.time
     else delete w.mainCall
     const current=choices.find(c=>c.l.id===w.lineId)
@@ -552,7 +558,13 @@ function planLineVisits(s,m) {
       const value=s.time-since+Number(urgent)*2+Number(i===2&&l.parts===6)*2-distance/50
       if(value>score) {best=offer;score=value}
     }
-    if(rule&&lead&&lead.distance!==65535) recordVisit(s,w,rule,lead)
+    if(rule&&lead&&lead.distance!==65535) {
+      recordVisit(s,w,rule,lead)
+      if(assistMain&&lead.key==='0') {
+        helpMain(w)
+        continue
+      }
+    }
     if(!rule&&current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
     if(best) {
       if(best.extra) waiting.add(best.l.id)
