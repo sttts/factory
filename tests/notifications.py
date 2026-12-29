@@ -511,6 +511,7 @@ def check_payments(page):
     # Only the actual booking earns a green receipt with a finite reading time.
     page.set_viewport_size({'width': 390, 'height': 844})
     page.mouse.move(1, 1)
+    page.clock.pause_at(js('Date.now()/1000') + 2)
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
 
     # The receipt is newest. It starts the clock after freight left the till below 300 M.
@@ -524,6 +525,7 @@ def check_payments(page):
     assert paid.count()
     page.clock.fast_forward(2000)
     assert not paid.count()
+    page.clock.resume()
     js("state=deserialize(serialize(state));updateUI(true)")
     assert not invoice.count() and not paid.count()
 
@@ -763,6 +765,7 @@ def check_application_mail(page, touch=False):
     digest.locator('.notice-link').click()
     assert win.locator('[data-fold=spontaneous][open] .letter:focus').count() == 1
     page.mouse.move(2, 2)
+    page.clock.pause_at(js('Date.now()/1000') + 1)
     page.clock.fast_forward(30000)
     js('setSpeed(0);updateUI(true)')
     frozen = remaining(digest), remaining(replies.first)
@@ -779,6 +782,7 @@ def check_application_mail(page, touch=False):
     page.clock.fast_forward(13000)
     js('setSpeed(0);updateUI(true)')
     assert not digest.count() and replies.count() == 2
+    page.clock.resume()
     assert js('state.applicants.length') == 5
 
     # Dismiss one alert and shift indices. Only the remaining personal alert returns on reload.

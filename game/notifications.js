@@ -116,14 +116,14 @@ function opportunityWindow(s,key) {
   return key==='release'||key.startsWith('launch:')
 }
 
-function retrofitNotice(key) {
+function retrofitBulletin(key) {
   return key==='standards'||key.startsWith('research:')
 }
 
 function postNotice(s,box,source,restoring=false) {
   const {key,panel}=source
   const warning=source.level==='warning'&&warningWindow(s,source)
-  const opportunity=opportunityWindow(s,key)||retrofitNotice(key)&&source.retrofits&&machineOfferCount(s,source.retrofits)>0
+  const opportunity=opportunityWindow(s,key)||retrofitBulletin(key)&&source.retrofits&&machineOfferCount(s,source.retrofits)>0
   const level=warning?'warning':opportunity?'opportunity':source.level==='success'?'success':'info'
   const duration=opportunity?.end?null:readingTime[level]
   if(restoring&&duration) return
@@ -723,7 +723,7 @@ function updateNotices(s,report) {
   const boardChanged=box.board!==s.noticeBoard
   box.board=s.noticeBoard
   for(const [key,item] of items) {
-    if(retrofitNotice(key)&&item.source.retrofits) {
+    if(retrofitBulletin(key)&&item.source.retrofits) {
       item.unlocked=machineOfferCount(s,item.source.retrofits)
       // The completed research bulletin is posted before its actual machine offers are known.
       if(item.unlocked&&item.level==='success') {
@@ -733,7 +733,7 @@ function updateNotices(s,report) {
       }
     }
     const active=item.level==='warning'?warningWindow(s,item):item.level==='opportunity'?
-      retrofitNotice(key)?item.unlocked:opportunityWindow(s,key):true
+      retrofitBulletin(key)?item.unlocked:opportunityWindow(s,key):true
     if(!active||boardChanged&&item.source.level!=='info'&&!box.board?.includes(item.source)) {
       items.delete(key)
       continue

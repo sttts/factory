@@ -209,7 +209,8 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alarm.collapsed-notice,
 .collapsed-notice.memo > .notice { padding-right:9px }
 .collapsed-notice :is(.clear-notice,.alarm-action,.notice-link),.alarm.collapsed-notice div > span { display:none }
-.collapsed-notice [role=button]::after { content:" +"; color:var(--signal) }
+.collapsed-notice [role=button] { display:flex; align-items:center; gap:5px }
+.collapsed-notice [role=button]::after { content:"+"; flex:none; color:var(--signal) }
 
 /* Keep the urgency badge over the pond. The mayor's reminder shares the same button and deadline. */
 .alarm.pond-alarm {
