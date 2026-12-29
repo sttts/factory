@@ -215,13 +215,18 @@ test('old accident saves keep their monthly sick leave and imported care cannot 
     const s=startShift()
     tick(s)
     disaster(s,'Verbrennung')
-    const rejects=changes=>{
-      const invalid=JSON.parse(serialize(s))
-      Object.assign(invalid.state.accidentCare[0],changes)
+    const rejects=invalid=>{
       try {deserialize(JSON.stringify(invalid));return false} catch(e) {return e.message==='Dateiformat'}
     }
-    const rejected=[rejects({treatedAt:-1}),rejects({fallbackAt:1e9}),
-      rejects({treatedAt:s.time,aidReduction:0,returnAt:1e9})]
+    const rejectsCare=changes=>{
+      const invalid=JSON.parse(serialize(s))
+      Object.assign(invalid.state.accidentCare[0],changes)
+      return rejects(invalid)
+    }
+    const futureRescue=JSON.parse(serialize(s))
+    futureRescue.state.rescue.start=1e9
+    const rejected=[rejectsCare({treatedAt:-1}),rejectsCare({fallbackAt:1e9}),
+      rejectsCare({treatedAt:s.time,aidReduction:0,returnAt:1e9}),rejects(futureRescue)]
     delete s.accidentCare
     delete s.workers[0].accidentCareId
     delete s.lastAccident.careId
@@ -230,7 +235,7 @@ test('old accident saves keep their monthly sick leave and imported care cannot 
     tick(old)
     ;[...rejected,old.workers[0].sick,!!old.accidentCare]
   `)
-  assert.deepEqual([...result],[true,true,true,0,false])
+  assert.deepEqual([...result],[true,true,true,true,0,false])
 })
 
 test('a second injury queues its ambulance without replacing the first call, including after reload',()=>{

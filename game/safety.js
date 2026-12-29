@@ -216,7 +216,7 @@ function validateSafety(s,fail) {
   if(s.drill&&(!Object.hasOwn(courses,s.drill.kind)||!Number.isFinite(s.drill.until)||
      !Array.isArray(s.drill.serials)||!s.drill.serials.every(Number.isInteger))) fail()
   if(s.brigade!==undefined&&typeof s.brigade!=='boolean') fail()
-  if(s.rescue&&(!s.lastAccident||!Number.isFinite(s.rescue.start))) fail()
+  if(s.rescue&&(!s.lastAccident||!Number.isFinite(s.rescue.start)||s.rescue.start<0||s.rescue.start>s.time)) fail()
   const cases=new Map()
   if(s.accidentCare!==undefined) {
     if(!Array.isArray(s.accidentCare)||s.accidentCare.length>2000) fail()
