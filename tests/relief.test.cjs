@@ -170,6 +170,7 @@ test('scope, trade, a simultaneous absence and an unreachable workplace all excl
 
 test('a machinist adds only half a packing helper, at the table, until regular cover calls',()=>{
   model(setup+`
+    legacyPickup(s)
     const helper=recruit()
     advance(5)
     s.waiting=bufferLimit(s,'pack')
@@ -242,6 +243,7 @@ test('no spare means no cover and a packing assistant cannot operate an unstaffe
 
 test('warehouse and dispatch substitutes do not join the conversation or abandon a delivery after reload',()=>{
   model(setup+`
+    legacyPickup(s)
     s.talks=true
     recruit('Lager')
     recruit('Versand')
@@ -368,6 +370,7 @@ test('hiring during a course starts at the entrance and a reload keeps the remai
 test('the saw respects the product scope and credits working time to the substitute across a reload',()=>{
   for(const reason of ['course','break','sick']) for(const product of [9,10]) model(setup+`
     s=startShift(null,9,112350)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     s.talks=false
     s.skills.push(10)

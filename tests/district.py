@@ -199,12 +199,11 @@ def play(engine):
         page.locator('#center').click()
         category('cargo')
         page.locator('[data-prerequisite=production]').click()
-        settings = page.locator('#win-production [data-fold=flow-settings]')
-        assert not settings.evaluate('el=>el.open')
-        settings.locator('summary').click()
-        assert page.locator('[data-action="productionMode:jit"]').is_disabled()
-        click('productionMode:rope')
-        click('pace:pack')
+        drum = page.locator('#win-production [data-field=drum]')
+        assert drum.count() == 0
+        assert page.locator('[data-action="lineControl:jit"]').is_disabled()
+        click('lineControl:choose/rope')
+        drum.select_option('pack')
         assert js("state.paceStation==='pack'&&state.productionMode==='rope'")
         click('construct:buffer')
         # This plot is nearer to the forklift, but also within reach of the selected packing table.
@@ -217,13 +216,11 @@ def play(engine):
         assert js("bufferLimit(state,'pack')===8&&bufferLimit(state,'lift')===36")
         shot('rack')
         click('panel:production')
-        assert page.locator('#win-production .drum-sheet').is_visible()
-        if not settings.evaluate('el=>el.open'):
-            settings.locator('summary').click()
-        click('pace:auto')
+        assert drum.is_visible() and drum.input_value() == 'pack'
         js('state.network.upgrades.push(14,17);updateUI(true)')
-        click('productionMode:jit')
-        assert js('useJit(state)&&!state.paceStation')
+        click('lineControl:jit')
+        assert js("useJit(state)&&state.drum==='pack'")
+        assert drum.count() == 0
         run(days=15)
         shot('jit')
         assert not errors, errors[:2]

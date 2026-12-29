@@ -30,6 +30,7 @@ test('only an actual jam names the people in the doorway, including after a chan
 test('the trial honours a late deadline, preserves its monthly comparison and never earns firsts',()=>{
   const results=workshop(`
     const s=startShift()
+    legacyPickup(s)
     for(let i=0;i<117*60;i++) tick(s,step/secondsPerDay)
     const snapshot=serialize(s)
     const events=[]

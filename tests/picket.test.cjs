@@ -30,6 +30,7 @@ test('a founding delegate carries the letter up the real stairs just once, witho
 test('the real delegate takes the front position, vehicles wait for their own drivers after a saved strike',()=>{
   const flags=model(`
     let s=startShift()
+    legacyPickup(s)
     s.union=true
     s.unionSerial=3
     s.workers.reverse()

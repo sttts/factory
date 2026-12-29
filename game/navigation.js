@@ -409,15 +409,24 @@ function liftRetreat(a,m,blocking=false) {
   if(!blocking&&!liftOverlap(p,body,1.3)) return
   const c=Math.cos(p.angle),v=Math.sin(p.angle)
   const offset=(body.y-p.y)*c-(body.x-p.x)*v
-  let exit
+  let exit,back
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
-    if(!m.costs[i]||Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) continue
-    if(liftOverlap(p,walkerBody(a,a.x+x,a.y+y),.08)) continue
+    if(!m.costs[i]) continue
+    const next=walkerBody(a,a.x+x,a.y+y)
+    if(liftOverlap(p,next,.08)) continue
+
+    // In a bend the only exit can be the previous tile, closer to the
+    // current axle line but clear of the forks' next sweep.
+    if(Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) {
+      if(i===a.previous&&!m.busy[i]&&m.liftAhead&&liftOverlap(m.liftAhead,body,.08)&&
+        !liftOverlap(m.liftAhead,next,.08)) back=[x,y]
+      continue
+    }
     if(!m.busy[i]) return {step:[x,y]}
     exit=i
   }
-  return {exit}
+  return back?{step:back}:{exit}
 }
 
 const pedestrianWait=1.3,liftYieldWait=.6

@@ -337,6 +337,8 @@ function decodeSave(text) {
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
+  const incoming=data.state.feeder?.incoming
+  if(incoming!=null&&(!data.state.restock||!Number.isInteger(incoming)||incoming<0||incoming>24)) delete data.state.feeder.incoming
   restoreStreetLanes(data.state)
   if(typeof updateVisitPace==='function') updateVisitPace(data.state)
   validateFloorLog(data.state)
@@ -344,6 +346,7 @@ function decodeSave(text) {
 
   // A paused save can be inspected before the first tick rebuilds the shift.
   const staff=data.state.workers
+  for(const w of staff) if(!Object.hasOwn(visitRules,w.visitRule)) delete w.visitRule
   if(staff.some(w=>w.training||w.sick||w.agent&&w.post<0&&!w.department&&w.lineId==null)) {
     const m=mapOf(data.state)
     m.absent=staff.filter(w=>w.training||w.sick)
@@ -351,7 +354,8 @@ function decodeSave(text) {
   }
   for(const line of [data.state,...data.state.lines]) {
     if(!['small','normal','large'].includes(line.reserveSize)) delete line.reserveSize
-    if(line!==data.state&&!['push','rope'].includes(line.releaseMode)) delete line.releaseMode
+    if(line!==data.state&&!['push','rope','half','pull'].includes(line.releaseMode)) delete line.releaseMode
+    restoreControl(line,data.state.time)
   }
   const history=restoreProblemHistory(data.state.problemHistory,data.state.time)
   if(history) data.state.problemHistory=history

@@ -466,7 +466,7 @@ def play(browser, width, out):
     """)
     press(guide.locator('.primary-action').first)
     board = page.locator('#win-production')
-    press(board.locator('[data-action="reserveSize:normal"]'))
+    board.locator('[data-field=buffer]').select_option('normal')
     assert js("!!state.packingTrial && !careerDone(state,'buffer')")
     js("""()=>{
         for(let i=0;i<3600;i++) tick(state,step/secondsPerDay,true)

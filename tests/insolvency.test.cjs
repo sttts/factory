@@ -99,6 +99,7 @@ test('every closing remark and next step survives localisation with the quoted s
 test('the early land purchase survives a reload and the comparison reconciles to booked cents',()=>{
   const result=run(`
     const plant=startShift({companyName:'Froschwerke',directorName:'Greta Dorn'},0,1207)
+    legacyPickup(plant)
     // Replay the original 200 M bankruptcy and reconcile every cent after restoring it.
     plant.money=plant.startingCash=200
     arrangeWorkshop(plant,0)

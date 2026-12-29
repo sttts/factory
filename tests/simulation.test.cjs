@@ -335,7 +335,8 @@ test('a staffed additional line delivers its own batches and survives saving dur
     // Count only new departures for this customer, including partial loads on shared trucks.
     function deliver(state) {
       let shipped=0
-      for(let i=0;i<15000;i++) {
+      // The final piece may follow a mixed truck on the next departure.
+      for(let i=0;i<22000&&shipped<qty;i++) {
         const previous=state.shipment
         tick(state)
         if(previous===state.shipment) continue

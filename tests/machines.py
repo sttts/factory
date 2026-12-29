@@ -698,7 +698,7 @@ def check_production_card(page):
     # The permanent switch and Hilde's preview must use the same name as the temporary recommendation.
     desk = page.locator('#win-production')
     assert not desk.locator('.desk-tabs').count()
-    pace = desk.locator('.drum-sheet [data-action="productionMode:rope"]')
+    pace = desk.locator('.control-page [data-action="lineControl:choose/rope"]')
     assert pace.inner_text() == js('tr(remedyLabels.rope)') == 'Engpasstakt'
     desk.locator('[data-action="drumLesson:start"]').tap()
     for _ in range(2):
@@ -708,7 +708,7 @@ def check_production_card(page):
     assert pace.get_attribute('aria-pressed') == 'false'
     pace.tap()
     assert pace.inner_text() == '✓ Engpasstakt' and js("state.productionMode==='rope'")
-    desk.locator('.drum-sheet [data-action="productionMode:push"]').tap()
+    desk.locator('.control-page [data-action="lineControl:choose/push"]').tap()
     page.locator('#win-production .title [data-action=close]').click()
 
     # Keep one button and one press while a warning becomes a stoppage and clears.
@@ -761,7 +761,8 @@ def play(engine):
             setSpeed(0)
             panels.replaceChildren()
             state=startShift(state.identity)
-            for(let i=0;i<5000&&!(state.cart.stopped&&state.presses[0].state==='Ausgabe voll');i++)
+            // A full pickup can empty the press on the tick that reported a full output.
+            for(let i=0;i<5000&&!(state.cart.stopped&&state.presses[0].state==='Ausgabe voll'&&state.presses[0].buffer===6);i++)
                 tick(state,step/secondsPerDay)
             openPanel('press0')
             render(state)
@@ -867,8 +868,10 @@ def play(engine):
         }""")
         actual = js('[refitResult(state).loaded,Math.round(refitResult(state).waits)]')
         assert actual == expected and actual[0] > 0 and actual[1] == 0, (actual, expected)
-        assert page.locator('#win-production .drum-sheet').is_visible()
-        assert 'Seit dem Umbau' in page.locator('#win-production .refit-result').inner_text()
+        assert page.locator('#win-production .control-card').is_visible()
+        assert not page.locator('#win-production .refit-result').count()
+        js("openPanel('cart')")
+        assert 'Seit dem Umbau' in page.locator('#win-cart .refit-result').inner_text()
 
         # Desktop comparison, compact tab bar and keyboard/touch controls in every language.
         js("panels.replaceChildren();openPanel('press0')")

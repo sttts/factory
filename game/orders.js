@@ -116,7 +116,8 @@ function mainCartRate(s,id,line,unloadDays) {
   }
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const supply=partTravel(s,id,pickup||feederPoint(s))
-  return transportShare(s,0,id)*6*MONTH/(trip+6*(unloadDays+supply))
+  const load=ruleFor(s,null,'cart')?expectedLoad(s,null):6
+  return transportShare(s,0,id)*load*MONTH/(trip+load*(unloadDays+supply))
 }
 function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
@@ -679,7 +680,7 @@ function scheduleLot(s,o,slot) {
   const finishAt=n=>{
     const nominal=pickupAt(n)+handover-Math.min(overlap,handover,pace.load)
     if(side||!slot.runout||!slot.load) return nominal
-    const firstBatch=Math.max(0,Math.min(remaining,useJit(s)?3:4)-buffered)
+    const firstBatch=Math.max(0,expectedLoad(s,null,remaining)-buffered)
     const firstPickup=Math.max(slot.load,ready+firstBatch*MONTH/Math.max(.1,pace.feed))
     const work=buffered/pace.downstream+(remaining-buffered)/Math.min(n,pace.downstream)
     return Math.max(nominal,firstPickup+work*MONTH+slot.runout.walk)

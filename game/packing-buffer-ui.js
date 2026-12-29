@@ -5,10 +5,9 @@ function openPackingControl(s) {
   openPanel('production')
   const board=panels.lastElementChild
   if(!productionDesk(board)) return
+  board.controlTab='release'
   turnDesk(s,board,0)
-  const next=packingOpportunity(s)?.option[1]
-  const target=next?board.querySelector('[data-action="reserveSize:'+next+'"]'):
-    board.querySelector('[data-action^="reserveSize:"][aria-pressed=true]')
+  const target=board.querySelector('[data-field="buffer"]')
   target?.focus({preventScroll:true})
   target?.scrollIntoView({block:'nearest'})
 }

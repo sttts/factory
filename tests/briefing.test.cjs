@@ -281,6 +281,7 @@ test('invalid notice periods and altered pay deadlines cannot enter a save',()=>
 test('a short queue in the toolbox workshop clears before the packer leaves the floor',()=>{
   const flags=model(`
     const s=startShift(null,1,1)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     let observed=false
     for(let i=0;i<60*25;i++) {
@@ -302,6 +303,7 @@ test('a novice and a returning owner can both still rescue the premium at the fi
     const results=[]
     for(const [action,delay] of [['ignore',0],['door',0],['stagger',0],['door',10],['stagger',10]]) {
       const s=startShift()
+      legacyPickup(s)
       arrangeWorkshop(s,0)
       hintBook.off=action==='stagger'
       let first,answered

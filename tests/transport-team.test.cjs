@@ -27,6 +27,7 @@ const workshop=`
 
 test('a hire brings a cart, the forklift stays separate and a real delivery pays for a second driver',()=>{
   const results=[1,2,3].map(n=>model(workshop+`
+    legacyPickup(s)
     for(let i=1;i<${n};i++) hireDriver()
     let max=0,profit=0,pay=0,first
     for(let i=0;s.month<12&&i<3700;i++) {
@@ -100,6 +101,8 @@ const side=workshop+`
 
 test('two actual side-line trips reserve separate loads, survive reload and finish a single lot',()=>{
   const flags=model(side+`
+    legacyPickup(s)
+    legacyPickup(s.lines[0])
     s.applicants.push({...s.workers.at(-1),serial:s.serial++})
     hire(s,0)
     fixed()
@@ -201,6 +204,7 @@ const normalRun=workshop+`
 
 test('after dispatch the main driver starts long-route refills as readily as a fixed driver at 1×',()=>{
   const results=model(normalRun+`
+    legacyPickup(s)
     s.money=8000
     s.stock[0]=220
     hireLineCrew(s)
@@ -208,6 +212,7 @@ test('after dispatch the main driver starts long-route refills as readily as a f
     const issue=editRemodel(plan,{kind:'pair',quote:{press,bench,items:[press,bench],product:0}})
     if(issue||!orderRemodel(s,plan)) throw Error(issue||reviewRemodel(plan).issue)
     s.lines[0].speed=1.6
+    legacyPickup(s.lines[0])
     runUntil(()=>!s.job)
     const before=serialize(s)
     ;[false,true].map(fixed=>{
@@ -295,6 +300,7 @@ test('eligible carts have first choice and a newly freed handler does not take a
     const owners=[]
     for(const restricted of [false,true]) {
       let s=startShift(null,9,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,0)
       s.talks=false
       s.smoking='Verbot'

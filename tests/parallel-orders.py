@@ -174,7 +174,11 @@ def prepare_overlap(page, product, qty, *, packing=False):
         sharedBreaks(s,false)
         buildDoor(s,6)
         selectOrder(s,{name:'Erika',product,qty,price:3,due:10})
-        for(let i=0;i<3500&&!(s.runout&&(packing||s.presses.every(p=>p.made)));i++) tick(s,.1,false)
+        // A six-piece pickup can leave one more piece to wrap after the next job starts.
+        for(let i=0;i<3500;i++) {
+            if(s.runout&&(packing||s.presses.every(p=>p.made)&&packedOnLine(s,s.runout)===s.runout.qty)) break
+            tick(s,.1,false)
+        }
         state=deserialize(serialize(s))
         updateUI(true)
     }""", [product, qty, packing])
@@ -318,16 +322,17 @@ def check_overlap(page, press, photo, product):
     assert js('state.runout.extended && state.runout.due===11')
     assert js('[state.job.due,state.job.price]') == terms
 
-    # Both orders stay on the production desk with independent progress and a single set of controls.
+    # The book retains both progress bars while the line has a single set of controls.
     press(cards.first.locator('[data-action="panel:production"]'))
     desk = page.locator('#win-production')
-    press(desk.locator('[data-fold=line-orders] > summary'))
-    assert desk.locator('[data-fold=line-orders] .race-count b').all_inner_texts() == ['0 / 24 verladen', '114 / 120 verladen']
-    assert desk.locator('.drum-graph').count() == 1
+    assert not desk.locator('[data-fold=line-orders]').count()
+    assert js('[state.runout.delivered,state.delivered]') == [114, 0]
+    assert desk.locator('.control-card .meter-map').count() == 1
     assert desk.locator('.content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     photo('production')
     press(desk.locator('.title [data-action=close]'))
     assert book.is_visible()
+    assert '114 / 120 verladen' in cards.first.inner_text() and '0 / 24 verladen' in cards.last.inner_text()
     js("""()=>{
         for(let i=0;i<500&&state.runout;i++) tick(state,.1,false)
         updateUI(true)

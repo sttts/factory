@@ -106,6 +106,8 @@ function panelAdvice(id,s) {
 }
 
 function windowHint(win,s) {
+  // Production has its own contextual Hilde bubble, including on visits from the planner.
+  if(win.dataset.kind==='production') return
   if(inWorkerTalk(win)) return {key:'panel:worker:talk',host:win,
     text:actionHelp('interview','company')+' '+actionHelp('interview','idea')}
   const id=win.dataset.kind

@@ -288,6 +288,7 @@ jobs:
         run: |
           python tests/staff-desk.py --all
           python tests/shared-lines.py
+          python tests/line-control.py
           python tests/parallel-orders.py
           python tests/order-forecast.py
           python tests/union.py

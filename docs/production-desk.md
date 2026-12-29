@@ -1,6 +1,8 @@
 # Production desk and shop-floor UX
 
-Acceptance checklist for the production desk. Delivery, financial and inventory rules remain authoritative. Checks cover the model or the packaged game.
+The following checklist records the original single-window desk. For the current three windows, see [Production windows](../CONCEPT.md#production-windows) and [Learning to run a line](../CONCEPT.md#learning-to-run-a-line). The automatic pace selector below is historical. New lines start with make-to-stock, full feasible loads and longest eligible wait first. A production manager needs explicit permission to change individual rules.
+
+Run `node --test tests/line-control.test.cjs` for the scheduling and transfer cases. After packing, `python tests/line-control.py` exercises the current controls, Hilde's lessons, the two analyses and payment on desktop and touch.
 
 ## A. One place to understand the factory
 

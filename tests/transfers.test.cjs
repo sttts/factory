@@ -62,6 +62,7 @@ for(const [post,role] of [[2,'transport'],[5,'fallback']]) {
 test('a sealed shelf keeps its stock but the driver takes finished goods to packing and reports the obstruction',()=>{
   const results=model(`
     let s=startShift(null,1,112350)
+    legacyPickup(s)
     s.talks=s.network.buyParts=s.autoOrder=false
     const shop=s.objects.find(o=>o.type==='join')
     shop.stopped=true
@@ -86,6 +87,7 @@ test('one floater serves the side line while the main pickup is too small or its
   const results=model(`
     ;[false,true].map(sealed=>{
       let s=startShift(null,1,112350)
+      legacyPickup(s)
       s.money=8000
       s.talks=s.network.buyParts=s.autoOrder=false
       s.skills.push(0)
@@ -305,6 +307,7 @@ test('a trade with a neighbouring factory only sells unallocated kits, even when
 test('two handlers run different stages of the same chain concurrently and finish trips before changing product',()=>{
   const results=model(`
     let s=startShift(null,1,112350)
+    legacyPickup(s)
     s.talks=s.network.buyParts=s.autoOrder=false
     s.money=8000
     s.skills.push(0)
@@ -412,6 +415,7 @@ test('side-line parts and raw sheets use an eligible driver or fall back to the 
 test('packing keeps its cart on each busy line before another handler can collect blanks',()=>{
   const rows=model(`
     const s=startShift(null,0,112350)
+    legacyPickup(s)
     s.money=8000
     s.stock[0]=48
     s.talks=false
@@ -872,6 +876,7 @@ test('on the east gate detour unrestricted help trades a parts delay for a longe
     const rows=[]
     for(const rule of [storekeeperCover,()=>true]) {
       const s=timber(1,4,4)
+      legacyPickup(s)
       storekeeperCover=rule
       s.operators=[true,true]
       let raw=0,parts=0

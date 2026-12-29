@@ -392,6 +392,33 @@ function mainRefill(s,product=s.product) {
   return cart<warehouse?{days:cart,capacity:cartCapacity}:{days:warehouse,capacity:24}
 }
 
+// The warehouse uses a larger handcart. The existing reorder point limits
+// a full trip so collecting stock never waits past the last safe departure.
+function warehouseBatch(s,rule=ruleFor(s,null,'blank'),w=employee(s,5)) {
+  const qty=s.feeder.qty,target=feederTarget(s)
+  if(!s.job) return pickupPlan(rule,24,0,0,false)
+  const {rate,phase,remaining}=mainBlankDemand(s)
+  const feed=feederPoint(s),from=w?.agent?[w.agent.x,w.agent.y]:feed
+  const days=w&&rate>0&&qty<target?stockPickupDays(s,feed,walkingPace(w),from):Infinity
+  const inTime=Number.isFinite(days)?Math.ceil(phase+rate*(days+1)):0
+  const minimum=target<=10?Math.floor(target/2):target-10
+  const refill=Math.min(target-1,Math.max(minimum,inTime))
+  const ready=Math.max(0,Math.min(availableBlanks(s,s.product),feederAllocation(s),remaining)-qty)
+  const space=Math.max(0,target-qty)
+
+  // The protected supply covers consumption on the walk. Its slots cannot
+  // be promised at departure. A pending truck is not a last partial batch.
+  const due=Math.max(0,Math.min(remaining,feederAllocation(s))-qty)
+  const pending=s.purchase?.product===s.product||s.receipt?.product===s.product
+  const capacity=Math.min(24,target)
+  const limit=Math.min(capacity,target-refill,pending?due:Math.min(ready,due))
+  const plan=pickupPlan(rule,limit,ready,space,qty<=inTime)
+  if(!rule) plan.take=qty<=refill?Math.min(24,ready,space):0
+  else if(plan.take) plan.take=Math.min(capacity,ready,space)
+  plan.capacity=capacity
+  return plan
+}
+
 function warehouseGoal(s,w=employee(s,5)) {
   const feed=feederPoint(s)
   if(s.restock) return [...feed,finishingLine(s)?'Material bereitstellen':'Pressen bestücken','supply','material']
@@ -401,15 +428,7 @@ function warehouseGoal(s,w=employee(s,5)) {
     // Keep an accepted pickup. A shorter remaining walk must not make the worker turn back.
     if(w?.agent?.activity==='fetch') return [...stockPoint(s),'Rohmaterial abholen','fetch']
 
-    // Keep room for a refill. On a long route leave enough stock for the whole walk and handover.
-    const target=feederTarget(s)
-    const minimum=target<=10?Math.floor(target/2):target-10
-    const {rate,phase,remaining}=mainBlankDemand(s)
-    const from=w?.agent?[w.agent.x,w.agent.y]:feed
-    const trip=w&&rate>0&&qty<target?stockPickupDays(s,feed,walkingPace(w),from):Infinity
-    const inTime=Number.isFinite(trip)?Math.ceil(phase+rate*(trip+1)):0
-    const refill=Math.min(target-1,Math.max(minimum,inTime))
-    if(qty<=refill&&qty<remaining) return [...stockPoint(s),'Rohmaterial abholen','fetch']
+    if(warehouseBatch(s,ruleFor(s,null,'blank'),w).take) return [...stockPoint(s),'Rohmaterial abholen','fetch']
   }
   return [...feed,finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }
@@ -511,13 +530,20 @@ function handovers(s) {
     s.receipt=null
   }
   const warehouse=employee(s,5)
-  if(open&&atWork(warehouse,'fetch')) {
+  if(open&&!s.restock&&atWork(warehouse,'fetch')) {
+    // Reserve only this lot's share. Leave surplus stock available to other lines.
     meterBegin(s,inputMeterKey(s,0,'blank'))
+    if(ruleFor(s,null,'blank')) {
+      const due=s.job?Math.min(feederAllocation(s),mainBlankDemand(s).remaining):0
+      s.feeder.incoming=Math.min(24,freeStock(s,0,s.product),Math.max(0,due-s.feeder.qty))
+    }
     s.restock=true
   }
   if(atWork(warehouse,'supply')&&s.restock) {
     const previous=s.feeder.qty
-    s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
+    const amount=s.feeder.incoming??24
+    s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(previous,feederTarget(s)),previous+amount)
+    delete s.feeder.incoming
     flowFeeder(s,s.feeder.qty-previous)
     meterInput(s,0,'blank',s.feeder.qty-previous)
     s.restock=false
@@ -711,6 +737,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
   crossingPass(s,vehicle)
   const m=mapOf(s)
   m.liftBlocker=null
+  m.liftAhead=null
   for(const w of m.roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
@@ -718,6 +745,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     const close=liftOverlap(vehicle,body,.08)
     if(!close&&!(ahead&&liftOverlap(ahead,body,.08))) continue
     m.liftBlocker=w.serial
+    m.liftAhead=ahead
 
     // Ask only the person occupying the pedestrian's last retreat to make room.
     const trapped=a.wait>=liftYieldWait||a.activity==='idle'&&atStation(a)&&!driverLoad(s,w)

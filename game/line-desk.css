@@ -105,7 +105,7 @@
   box-shadow:0 1px #163c59; border-radius:5px; background:linear-gradient(#ecf9ff,#c4e5f4); color:#174663; margin-top:6px; min-height:30px }
 .window.production-desk .meter-note button[data-action="meterPick:hide"] { position:absolute; top:5px; right:5px; margin:0; padding:0;
   min-height:25px; width:25px; color:white; background:#c63620; border:1px solid #6d2115; border-radius:5px; font:bold 18px/22px Arial }
-#windows #win-constraints.meter-above:last-child {
+#windows :is(#win-constraints,#win-production).meter-above:last-child {
   max-height:calc(100% - var(--meter-top) - 6px)!important; top:var(--meter-top)!important; bottom:auto }
 
 /* Scroll the text inside the bubble so both the side and bottom tips stay outside its clip. */

@@ -7,6 +7,7 @@ test('a packer spots a real detour in the corner works and proposes the opposite
     const records=[]
     for(const product of [0,1,9,16]) for(const layout of [0,1,2,'detour']) {
       const s=startShift(null,product,1)
+      legacyPickup(s)
       if(layout==='detour') cornerDetour(s)
       else arrangeWorkshop(s,layout)
       if(packingShortcut(s)) throw Error('Reported before the first trolley trip')

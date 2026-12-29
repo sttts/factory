@@ -240,28 +240,44 @@ test('an ambulance can reverse past the clear corner of a loaded forklift after 
   assert.deepEqual([...result],[true,true,12,false])
 })
 
-test('a runner can back out of a detour beside a loaded forklift and both finish',()=>{
-  const results=model(yard+`
+// Both runners must reach their original destination without losing the pallet.
+function walkPastLift(setup,steps,retreat) {
+  return model(yard+`
     const m=mapOf(s)
-    const a={x:5,y:11,targetX:8,targetY:10,dx:0,dy:0,frac:0,wait:0,totalWait:0,distance:0,detour:1,previous:cell(4,11)}
+    const a={dx:0,dy:0,frac:0,wait:0,totalWait:0,distance:0}
     const runner={serial:11,agent:a}
     m.roster=[runner]
     s.atLift=s.packed=0
-    Object.assign(s.lift,{progress:14/15,load:12,handling:true})
+    ${setup}
     let stopped=false,aside=false
-    for(let i=0;i<600;i++) {
+    for(let i=0;i<${steps};i++) {
       m.lift=s.lift.progress?liftPosition(s):null
       m.busy.fill(0)
       walk(s,runner,m,dt)
       ship(s,dt)
       if(s.lift.blocked) stopped=true
-      if(a.y===12) aside=true
+      if(${retreat}) aside=true
       const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
       if(liftOverlap(liftPosition(s),body)) throw Error('Pedestrian struck')
     }
     ;[stopped,aside,atStation(a),s.delivered]
   `)
+}
+
+test('a runner can back out of a detour beside a loaded forklift and both finish',()=>{
+  const results=walkPastLift(`
+    Object.assign(a,{x:5,y:11,targetX:8,targetY:10,detour:1,previous:cell(4,11)})
+    Object.assign(s.lift,{progress:14/15,load:12,handling:true})
+  `,600,'a.y===12')
   assert.deepEqual([...results],[true,true,true,12])
+})
+
+test('a carton runner can retrace the only step clear of the turning loaded forks',()=>{
+  const results=walkPastLift(`
+    Object.assign(a,{x:10,y:10,targetX:11,targetY:2,activity:'cartons',previous:cell(10,11)})
+    Object.assign(s.lift,{progress:366/540,load:6,handling:true,targetDock:0})
+  `,800,'a.x===10&&a.y===11')
+  assert.deepEqual([...results],[true,true,true,6])
 })
 
 test('after a sawmill fire the returning driver resumes the loaded trip and dispatches the original lot',()=>{
@@ -354,6 +370,7 @@ test('the parked forklift waits for a closed pedestrian exit to reopen',()=>{
 test('a third sawmill handler yields the only retreat from the reversing forklift, including on reload',()=>{
   const results=model(`
     const base=automatedShift(null,9,112350),dt=step/secondsPerDay
+    legacyPickup(base)
     arrangeWorkshop(base,0)
     sharedBreaks(base,false)
     buildDoor(base,6)

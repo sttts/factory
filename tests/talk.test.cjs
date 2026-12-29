@@ -5,6 +5,7 @@ const model=require('./model.cjs')
 test('a real conversation begins on arrival, keeps the same speakers and survives a reload',()=>{
   const results=model(`
     const s=startShift()
+    legacyPickup(s)
     for(let i=0;i<60*6;i++) tick(s)
     const quiet=!s.conversations
     for(let i=0;i<60*6;i++) tick(s)

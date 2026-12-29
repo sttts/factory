@@ -10,6 +10,7 @@ test('all founders can fund a real parallel line, pack on it and collect both ma
   const results=run(`
     Object.keys(startingIndustries).map(Number).map(founder=>{
       let s=automatedShift(null,founder,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,0)
       s.autoOrder=false
       s.money=8000

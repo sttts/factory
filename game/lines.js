@@ -62,7 +62,7 @@ function commission(s,press,partner,product=s.product,handover=0) {
   const options=lineProducts(s,press)
   if(!s.design&&isFinisher(press.type)) resetThroughput(s,press)
   const id=++s.lineSerial
-  const line={id,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
+  const line={id,collection:'full',releaseMode:'push',shipmentStart:s.time,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
   const until=Math.max(press.buildUntil||0,table.buildUntil||0,handover)
   if(until>s.time) {
@@ -236,7 +236,8 @@ function sideCartRate(s,l,product=l.product) {
   if(!count||!l.points?.[2]||!l.points[3]) return count?MONTH:0
   const [x,y]=l.points[2],[a,b]=l.points[3]
   const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay)
-  return count*4*MONTH/(trip+.52+4*partTravel(s,product,l.points[0]))
+  const load=ruleFor(s,l,'cart')?expectedLoad(s,l):4
+  return count*load*MONTH/(trip+.52+load*partTravel(s,product,l.points[0]))
 }
 function driverLoad(s,w) {
   if(!w) return 0
@@ -444,8 +445,7 @@ function sideStationsReady(s,l) {
 function sideDemand(s,l,i) {
   if(!l.remaining||!sideStationsReady(s,l)||l.service) return false
   if(i===1) return l.packed>0
-  if(i===2) return !!l.parked?.length||l.parts&&l.packed+(l.transit||0)<bufferLimit(s,'line-'+l.id)&&
-    (l.parts>=4||l.parts+l.packed+(l.transit||0)===l.remaining)
+  if(i===2) return !!l.parked?.length||!!outputPickup(s,l).take
   return l.formed||lineRawNeed(l)>0&&l.parts<6
 }
 
@@ -474,11 +474,19 @@ function planLineVisits(s,m) {
   // A second call goes to a free handler when a batch is ready while the regular driver is away.
   const calls=s.lines.filter(l=>sideDemand(s,l,2))
   const waiting=new Set()
+  function helpMain(w) {
+    waiting.add(0)
+    w.lineId=0
+    w.station=2
+    delete w.arrived
+  }
   for(const w of m.roster) {
     if(onLineTrip(s,w)) continue
     const choices=tasks.get(w.serial)||[]
+    const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
 
     // When the main line has no order, its driver can take the same calls as any other floater.
+    let assistMain=false
     const extraDriver=(w.post<0||w.post===2&&!s.job)&&shiftTrade(w)==='Transport'
     if(extraDriver) {
       // Keep the sole handler close to an active side job between pickups.
@@ -488,18 +496,18 @@ function planLineVisits(s,m) {
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
       const canHelp=l=>!waiting.has(l.id)&&coversCrewSlot(s,w,l,'Transport')&&l.crew[2]!==w.serial
-      const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartBatch(s)))
-      if(extra) {
-        choices.push({l:extra,i:2,since:s.time})
-        waiting.add(extra.id)
-      } else if(!choices.length&&main&&!waiting.has(0)) {
-        waiting.add(0)
-        w.lineId=0
-        w.station=2
-        delete w.arrived
+      if(!reserved&&!choices.length) for(const l of calls) {
+        if(!canHelp(l)||!rule&&main&&l.parts!==6&&cartBatch(s)) continue
+        choices.push({l,i:2,since:l.calls[2]??s.time,extra:true})
+        if(!rule) break
+      }
+      assistMain=rule&&main&&!waiting.has(0)&&!!cartBatch(s)
+      if(!choices.length&&main&&!waiting.has(0)&&!assistMain) {
+        delete w.mainCall
+        helpMain(w)
         continue
       }
-      if(!choices.length&&!dedicated) {
+      if(!choices.length&&!dedicated&&!assistMain) {
         const idle=s.lines.find(l=>l.remaining&&sideStationsReady(s,l)&&canHelp(l))
         if(idle) {
           waiting.add(idle.id)
@@ -514,41 +522,58 @@ function planLineVisits(s,m) {
     }
 
     // A dedicated operator can stay by an idle machine instead of walking out between strokes.
-    if(!choices.length&&(w.post<0||extraDriver)&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
-    if(!choices.length&&!w.lineId) {
+    if(!assistMain&&!choices.length&&(w.post<0||extraDriver)&&homeLine.has(w.serial)) choices.push({...homeLine.get(w.serial),since:s.time})
+    if(!choices.length&&!w.lineId&&!assistMain) {
       delete w.mainCall
       continue
     }
     const a=w.agent
-    const main=mainDemand(s,w)
+    const main=assistMain||mainDemand(s,w)
     if(main) w.mainCall??=s.time
     else delete w.mainCall
     const current=choices.find(c=>c.l.id===w.lineId)
     if(current&&a) {
-      if(!atStation(a)&&s.time-w.visitStart<18) continue
       if(atStation(a)) w.arrived??=s.time
-      if(s.time-w.arrived<4) continue
+      if(!atStation(a)&&s.time-w.visitStart<18||s.time-w.arrived<4) {
+        if(current.extra) waiting.add(current.l.id)
+        continue
+      }
     }
     if(!w.lineId&&main&&s.time<w.backUntil) continue
     let best,score=main?s.time-w.mainCall:-Infinity
+    const origin=cell(a?.x??Math.round(s.cart.x),a?.y??Math.round(s.cart.y))
+    let lead=main&&rule?{key:'0',since:w.mainCall,distance:flow(m,cell(...cartTarget(s,assistMain?w:s.cart)))[origin],
+      threat:rule==='protect'&&outputThreat(s,null)}:null
     for(const offer of choices) {
       const {l,i,since}=offer
-      const spot=l.points[i]
-      const x=a?.x??Math.round(s.cart.x),y=a?.y??Math.round(s.cart.y)
-      const distance=flow(m,cell(...spot))[cell(x,y)]
+      const spot=i===2&&parkedSpot(s,l)||l.points[i]
+      const distance=flow(m,cell(...spot))[origin]
       if(distance===65535) continue
+      if(rule&&i===2) {
+        const candidate={key:String(l.id),since,distance,threat:rule==='protect'&&outputThreat(s,l)}
+        if(!lead||lead.distance===65535||compareVisit(rule,candidate,lead)<0) {lead=candidate;best=offer}
+        continue
+      }
       const urgent=!l.spot&&l.due<=s.month+1
       const value=s.time-since+Number(urgent)*2+Number(i===2&&l.parts===6)*2-distance/50
       if(value>score) {best=offer;score=value}
     }
-    if(current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
+    if(rule&&lead&&lead.distance!==65535) {
+      recordVisit(s,w,rule,lead)
+      if(assistMain&&lead.key==='0') {
+        helpMain(w)
+        continue
+      }
+    }
+    if(!rule&&current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
     if(best) {
+      if(best.extra) waiting.add(best.l.id)
       if(w.lineId===best.l.id) continue
       w.lineId=best.l.id
       w.station=best.i
       delete w.arrived
       w.visitStart=s.time
-      best.l.calls[best.i]=null
+      if(!best.extra) best.l.calls[best.i]=null
     } else if(w.lineId) {
       delete w.lineId
       delete w.station
@@ -817,7 +842,7 @@ function sideProductionIssue(s,l,press,operator,servicing=false) {
   if(!atWork(operator,'work')) return 'Bedienung fehlt'
   const inProcess=l.parts+(l.transit||0)+l.packed
   if(l.parts>=6||inProcess>=l.remaining) return 'Ausgabe voll'
-  if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
+  if((!l.formed&&releaseHeld(s,l))||
     (!l.releaseMode&&useJit(s)&&inProcess>=bufferLimit(s,'line-'+l.id))) return 'Wartet auf Freigabe'
   if(l.formed) return ''
   if(availableInputs(s,l.product,l.id)<=0) return 'Material fehlt'
@@ -917,7 +942,7 @@ function operateLines(s,dt) {
         moveLoad(l,w,-accepted)
       } else if(l.parked?.length) recoverLoad(l,w)
       else if(sideDemand(s,l,2)) {
-        const batch=Math.min(6,l.parts,limit-l.packed-(l.transit||0))
+        const batch=outputPickup(s,l).take
         passUnits(s,l,'pickup',batch,l.qty-l.remaining+l.packed+(l.transit||0))
         l.parts-=batch
         moveLoad(l,w,batch)

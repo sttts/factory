@@ -32,6 +32,7 @@ for(const [action,when,before,after,shipped] of [
 ]) test(action+' at second '+when+' earns the first choice only on measured deliveries, including reload',()=>{
   const results=model(`
     ${workshop}
+    legacyPickup(s)
     advance(${when})
     const plan=openingPlan()
     const preview=${action==='door'&&when===0}

@@ -238,6 +238,7 @@ test('a busy east-gate table gets a connected rack off the round trip, after rea
   for(const drivers of [1,2]) {
     const result=model(`
       let s=startShift(null,1,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,1)
       sharedBreaks(s,false)
       s.money=2000

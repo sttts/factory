@@ -62,7 +62,7 @@ function recordSales(s,id,qty,plant=0,lot) {
   book[id]=(book[id]||0)+qty
   const loads=report.loads??=[]
   loads.push({product:id,day:Math.max(0,Math.min(MONTH,s.time-report.month*MONTH)),qty,
-    total:lot?.qty??qty,lot:lot?.lotId??0})
+    total:lot?.qty??qty,lot:lot?.lotId??0,...(lot?{line:lot.line??lot.id??0}:{})})
   checkLead(s,id,plant)
 }
 

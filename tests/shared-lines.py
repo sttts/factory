@@ -99,7 +99,7 @@ def check_meter(page, click):
     assert win.evaluate("w=>w.days===90&&Math.abs(w.querySelector('.content').scrollTop-w.testTop)<1.5")
     # The book stays in Hilde's existing lesson, outside the measurements.
     win = destination('production')
-    assert win.locator('[data-fold=flow-settings]').count() == 1
+    assert win.locator('.control-tabs [role=tab]').count() == 3
     click('#win-production [data-action="drumLesson:start"]')
     for _ in range(3):
         click('#win-production [data-action="drumLesson:next"]')
@@ -188,7 +188,8 @@ def check_meter(page, click):
         panels.replaceChildren()
         const s=state=startShift(null,1,22)
         arrangeWorkshop(s,2)
-        for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
+        // The cart leads over the full history, the press failure over the last month.
+        for(let i=0;i<60*45;i++) tick(s,step/secondsPerDay)
         s.presses[0].auto=false
         s.presses[0].health=0
         for(let i=0;i<60*7;i++) tick(s,step/secondsPerDay)
@@ -208,7 +209,7 @@ def check_meter(page, click):
         page.set_viewport_size({'width': 568, 'height': 320})
         click('#win-constraints .meter-result button')
         assert anchored()
-        assert destination('production').locator('[data-fold=flow-settings]').count() == 1
+        assert destination('production').locator('.control-card .meter-map').count() == 1
         page.set_viewport_size(size)
 
     # A specific press lost time even though the cart sets the pace for the line.
@@ -551,7 +552,7 @@ def check(engine, width, touch):
         assert waiting in cards.last.locator('.order-routing').inner_text()
         click('#desk-production')
         click('[data-destination=production]')
-        assert page.locator('#win-production .drum-graph').is_visible()
+        assert page.locator('#win-production .control-card .meter-map').is_visible()
 
         # Updating the live pack buffer must preserve the open line selector.
         lines = page.locator('#win-production .desk-lines')
@@ -729,7 +730,9 @@ def check(engine, width, touch):
             s.talks=s.network.buyParts=s.autoOrder=false
             Object.assign(s.applicants[0],{job:'Transport',name:'Rita Brandt',trait:0})
             if(!hire(s,0)) throw Error('hire')
-            for(let i=0;i<3200&&s.partLoads.filter(b=>b.carrying).length!==2;i++) tick(s,.1,false)
+            // The first two trips can also include the raw sheet for the stamping press.
+            const bothParts=()=>['stamp','join'].every(type=>s.partLoads.some(b=>b.type===type&&b.carrying))
+            for(let i=0;i<3200&&!bothParts();i++) tick(s,.1,false)
             const saved=state=deserialize(serialize(s))
             const team=lineDrivers(saved)
             const loads=team.map(w=>partTrip(saved,w))

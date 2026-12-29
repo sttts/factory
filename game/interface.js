@@ -324,7 +324,10 @@ function createPanel(id) {
   if(win.matches('.lost.paper')) win.querySelector('.title span').after(document.createElement('small'))
   translateTree(win.querySelector('.title'),true)
   titleArt(win,id)
-  addHintButton(win.querySelector('.title'))
+  if(id==='production') win.querySelector('.title > span').insertAdjacentHTML('afterend',
+    '<button type="button" data-action="meterPick:toggle" aria-expanded="true" aria-label="'+tr('Hilde erklärt’s')+'">'+
+      hildePortrait('listen')+'</button>')
+  else addHintButton(win.querySelector('.title'))
   return win
 }
 
@@ -608,6 +611,7 @@ function act(win,action) {
     return updateUI(true)
   }
   if(command==='deskBook') return deskBrowse(s,win,arg)
+  if(command==='lineControl') return controlCommand(s,win,action.slice(command.length+1))
   if(command==='drumRead') return turnReadingPage(s,win,arg)
   if(command==='drumLesson') return drumLesson(win,arg)
   if(command==='drumNode') return drumFocus(s,win,action.slice(9))

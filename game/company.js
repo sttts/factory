@@ -467,7 +467,7 @@ const plots=[
   [0,-11,6,5],[6,-11,6,5],[12,-11,4,5],[-6,-11,6,5]
 ]
 function workshopState() {
-  return {water:waterState(),fittings:originalFurniture(),lines:[],lineSerial:0,objects:[],parcels:[],plots:0,fumes:0,rot:0,revision:0,incident:null,nextIncident:3,
+  return {collection:'full',water:waterState(),fittings:originalFurniture(),lines:[],lineSerial:0,objects:[],parcels:[],plots:0,fumes:0,rot:0,revision:0,incident:null,nextIncident:3,
     checks:[],lastAudit:null,pressure:0}
 }
 function plotAt(x,y) {

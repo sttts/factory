@@ -208,6 +208,9 @@ test('one operating month in a workshop and a group counts interventions, except
   const results=model(`
   function operate(delegated,multi) {
     const s=automatedShift()
+    // A paid manager now needs an explicit production mandate for this intervention.
+    s.drum='cart'
+    s.authority={release:true}
     s.money=multi?10000:500
     s.purchase=null
     s.taxesDue=7

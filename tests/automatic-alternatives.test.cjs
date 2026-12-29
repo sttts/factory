@@ -157,6 +157,7 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
     const seed=15731,found=company
     company=(...args)=>({...found(...args),seed})
     let s=automatedShift(null,1,seed)
+    legacyPickup(s)
     arrangeWorkshop(s,1)
     s.money=185
     sharedBreaks(s,false)
