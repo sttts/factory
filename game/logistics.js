@@ -737,6 +737,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
   crossingPass(s,vehicle)
   const m=mapOf(s)
   m.liftBlocker=null
+  m.liftAhead=null
   for(const w of m.roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
@@ -744,6 +745,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     const close=liftOverlap(vehicle,body,.08)
     if(!close&&!(ahead&&liftOverlap(ahead,body,.08))) continue
     m.liftBlocker=w.serial
+    m.liftAhead=ahead
 
     // Ask only the person occupying the pedestrian's last retreat to make room.
     const trapped=a.wait>=liftYieldWait||a.activity==='idle'&&atStation(a)&&!driverLoad(s,w)
