@@ -131,8 +131,16 @@ test('sickness, injury and training release one real operator and never start a 
     s.workers[9].breakEnd=s.time+3
     advance(1)
     check(!s.operators[0]&&employee(s,0).serial===9,'cover chain')
-    advance(20)
-    check(employee(s,0).serial===0&&atWork(employee(s,0),'press'),'regular did not return')
+    if('${kind}'==='injured') {
+      const care=s.accidentCare.find(c=>c.id===s.workers[0].accidentCareId)
+      check(care.treatedAt<care.returnAt,'recovery clock')
+      advance(care.returnAt-s.time-.1)
+      check(s.workers[0].sick&&employee(s,0).serial===9,'relief ended before recovery')
+      advance(.2)
+      check(!s.workers[0].sick,'sick leave outlasted recovery')
+      advance(20)
+    } else advance(20)
+    check(employee(s,0).serial===0&&atWork(employee(s,0),'press'),'regular did not return after ${kind}')
   `)
 })
 

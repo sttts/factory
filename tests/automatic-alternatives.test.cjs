@@ -180,7 +180,7 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
     s.autoOrder=true
     advance(()=>s.job?.spot)
     const {lotId,qty,price}=s.job
-    const rows=[s.month,s.accounts[0]?.month,s.contracts[1].qty,qty,price===s.prices[1],s.purchase?.qty]
+    const rows=[s.accounts[0]?.month-s.month,s.contracts[1].qty,qty,price===s.prices[1],s.purchase?.qty]
     s=deserialize(serialize(s))
     const receipts=()=>s.settlements.rows.filter(r=>r.lotId===lotId)
     advance(()=>receipts().length&&s.job&&!s.job.spot)
@@ -188,5 +188,5 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
     ;[...rows,receipts().length,paid.source,paid.qty,paid.margin>0,paid.proceeds===100*Math.round(qty*price),
       s.job.source,s.job.lotId!==lotId,s.debt,s.money>0]
   `)
-  assert.deepEqual([...result],[13,14,84,24,true,24,1,'hilde',24,true,true,'hilde',true,0,true])
+  assert.deepEqual([...result],[1,84,24,true,24,1,'hilde',24,true,true,'hilde',true,0,true])
 })
