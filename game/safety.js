@@ -70,12 +70,16 @@ function accidentSite(s,w) {
   return (stationPoints(s)[w.post??w.serial]||home).map(n=>n+.5)
 }
 
+function canGiveFirstAid(w) {
+  return w?.firstAid&&!w.plantId&&!w.leaving&&fitForDuty(w)
+}
+
 // Dispatch the ambulance independently of the temporary shutdown.
 function workplaceAccident(s,kind,victim) {
   if(s.incident||!victim||!fitForDuty(victim)) return
   const {days,sick,ambulance=!!sick}=injuries[kind]
   const [x,y]=kind==='Staplerunfall'&&s.crossingPoint?s.crossingPoint:accidentSite(s,victim)
-  const helper=s.workers.find(w=>w!==victim&&w.firstAid&&fitForDuty(w))
+  const helper=s.workers.find(w=>w!==victim&&canGiveFirstAid(w))
   const kit=gearInReach(s,'kit',x,y),aed=kind==='Herzstillstand'&&gearInReach(s,'aed',x,y)
   const aid=Number(!!helper)+Number(kit)
   const absence=Math.max(0,sick-Number(!!helper&&kit)-Number(aed))
@@ -85,10 +89,54 @@ function workplaceAccident(s,kind,victim) {
   s.incident=event
   s.lastAccident=event
   if(ambulance) s.rescue={start:s.time}
-  if(absence) victim.sick=absence
+
+  // The hall can reopen while the employee is still waiting for help or recovering.
+  const care={victim:victim.serial,start:s.time,fallbackAt:s.time+days,baseline:absence*MONTH,ambulance}
+  if(aed||kit) care.equipmentAt=s.time+(aed ? .25 : 1.5)
+  if(helper) {
+    care.helper=helper.serial
+    care.helperAt=s.time+(kit ? .5 : 1)
+  }
+  s.accidentCare??=[]
+  s.accidentCare.push(care)
+  victim.sick=Math.max(1,absence)
   s.mood=Math.max(0,s.mood-(aid?2:5))
   s.revision++
   announce(s,kind+' · '+victim.name,'critical',null)
+}
+
+function advanceAccidentCare(s) {
+  if(!s.accidentCare) return
+  for(let i=s.accidentCare.length-1;i>=0;i--) {
+    const care=s.accidentCare[i],victim=workerBySerial(s,care.victim)
+    if(!victim) {
+      s.accidentCare.splice(i,1)
+      continue
+    }
+
+    // A traffic hold counts as waiting. The fallback covers accidents with no active ambulance.
+    if(care.returnAt===undefined) {
+      const rescue=care.ambulance&&s.rescue?.start===care.start
+      const assisted=care.equipmentAt<=s.time||
+        care.helperAt<=s.time&&canGiveFirstAid(workerBySerial(s,care.helper))
+      const arrived=rescue&&ambulanceAtGate(s,s.rescue.start)
+      if(!assisted&&!arrived&&(rescue||s.time<care.fallbackAt)) continue
+      care.treatedAt=s.time
+      const recovery=care.baseline+(care.treatedAt-care.start)
+      care.returnAt=care.treatedAt+recovery
+      for(const report of [s.lastAccident,s.incident]) {
+        if(report?.victim===care.victim&&report.start===care.start) report.absence=Math.round(recovery/MONTH)
+      }
+    }
+
+    const remaining=Math.max(0,Math.ceil((care.returnAt-s.time)/MONTH))
+    if(victim.sick!==remaining) {
+      victim.sick=remaining
+      s.revision++
+    }
+    if(!remaining) s.accidentCare.splice(i,1)
+  }
+  if(!s.accidentCare.length) delete s.accidentCare
 }
 
 // A separate exposure budget keeps accidents independent of audits, sales and the market RNG.
@@ -143,6 +191,23 @@ function validateSafety(s,fail) {
      !Array.isArray(s.drill.serials)||!s.drill.serials.every(Number.isInteger))) fail()
   if(s.brigade!==undefined&&typeof s.brigade!=='boolean') fail()
   if(s.rescue&&(!s.lastAccident||!Number.isFinite(s.rescue.start))) fail()
+  if(s.accidentCare!==undefined) {
+    if(!Array.isArray(s.accidentCare)||s.accidentCare.length>2000) fail()
+    const victims=new Set()
+    for(const care of s.accidentCare) {
+      if(!care||!Number.isSafeInteger(care.victim)||victims.has(care.victim)||
+         !Number.isFinite(care.start)||care.start<0||care.start>s.time||
+         !Number.isFinite(care.fallbackAt)||care.fallbackAt<=care.start||
+         !Number.isFinite(care.baseline)||care.baseline<0||care.baseline>2*MONTH||
+         typeof care.ambulance!=='boolean') fail()
+      if(care.equipmentAt!==undefined&&(!Number.isFinite(care.equipmentAt)||care.equipmentAt<care.start)) fail()
+      if(care.helperAt!==undefined&&(!Number.isFinite(care.helperAt)||care.helperAt<care.start||
+         !Number.isSafeInteger(care.helper)||care.helper===care.victim)) fail()
+      if(care.returnAt!==undefined?(!Number.isFinite(care.treatedAt)||care.treatedAt<care.start||
+         care.treatedAt>s.time||!Number.isFinite(care.returnAt)||care.returnAt<care.treatedAt):care.treatedAt!==undefined) fail()
+      victims.add(care.victim)
+    }
+  }
   for(const event of [s.lastAccident,s.incident?.victim!==undefined?s.incident:null]) {
     if(!event) continue
     if(!Object.hasOwn(injuries,event.kind)||!Number.isInteger(event.victim)||!Number.isInteger(event.look)||!crew[event.look]||

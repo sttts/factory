@@ -732,6 +732,7 @@ function tick(s, dt = step, observe=true) {
   }
   advanceRail(s,seconds)
   advanceNetwork(s,dt,closing?0:dt)
+  advanceAccidentCare(s)
   if(closing&&s.time>boundary) advanceOwnedWorks(s,s.time-boundary)
   if(s.visit) advanceVisits(s,seconds)
   advanceStaff(s,dt)

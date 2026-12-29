@@ -18,6 +18,7 @@ test('a running factory sees accidents without crossings, fewer after training a
         s.time=m*MONTH
         s.money=100000
         s.incident=null
+        advanceAccidentCare(s)
         s.presses[0].worked=true
         if(mode==='hot') {s.heat=80;s.hours=10;s.mood=90}
         factoryMonth(s)
@@ -150,4 +151,78 @@ test('the workplace AED is gated in both the palette and the actual construction
     ;[...before,listedForConstruction(s,'aed'),buildingIssue(s,o),addBuilding(s,o)]
   `,['building-ui'])
   assert.deepEqual([...values],[false,'Ab 2001',false,true,'',true])
+})
+
+test('ambulance traffic delays care and recovery independently of reopening the floor',()=>{
+  const result=model(`
+    function accident(delay,reopen) {
+      let s=startShift()
+      tick(s)
+      disaster(s,'Verbrennung')
+      const start=s.time
+      if(delay) s.network.traffic.rescue={event:start,delay}
+      if(reopen) respondToIncident(s)
+      s=deserialize(serialize(s))
+      const stillWaiting=!s.accidentCare[0].treatedAt&&s.workers[0].sick>0
+      for(let i=0;i<600&&!s.accidentCare[0].treatedAt;i++) tick(s)
+      const {treatedAt,returnAt}=s.accidentCare[0]
+      return [stillWaiting,treatedAt-start,returnAt-treatedAt,!!s.incident]
+    }
+    ;[accident(0,false),accident(0,true),accident(6,true)]
+  `)
+  const [unpaid,paid,delayed]=result
+  assert.ok(result.every(row=>row[0]&&Number.isFinite(row[2])))
+  assert.deepEqual([...unpaid.slice(0,3)],[...paid.slice(0,3)])
+  assert.deepEqual([unpaid[3],paid[3]],[true,false])
+  assert.ok(delayed[1]>=paid[1]+2.9)
+  assert.ok(delayed[2]>=paid[2]+2.9)
+})
+
+test('nearby first aid speeds the recovery from back strain and survives a month close and reload',()=>{
+  const result=model(`
+    function backStrain(level) {
+      let s=startShift()
+      tick(s)
+      if(level===2) {
+        addBuilding(s,footprint('kit',3,2,0))
+        s.time=MONTH-.25
+        finishWork(s)
+      } else s.time=MONTH-.25
+      if(level) s.workers[1].firstAid=true
+      disaster(s,'Hexenschuss')
+      const start=s.time
+      respondToIncident(s)
+      for(let i=0;i<1000&&s.accidentCare[0]?.treatedAt===undefined;i++) tick(s)
+      const {treatedAt,returnAt}=s.accidentCare[0]
+      s=deserialize(serialize(s))
+      const offAfterClose=s.month===1&&s.workers[0].sick>0
+      while(s.time+step<returnAt) tick(s)
+      const offBeforeReturn=s.workers[0].sick>0
+      tick(s)
+      return [treatedAt-start,returnAt-treatedAt,offAfterClose,offBeforeReturn,s.workers[0].sick,!!s.accidentCare]
+    }
+    ;[backStrain(0),backStrain(1),backStrain(2)]
+  `)
+  assert.ok(result.every(row=>row[0]===row[1]))
+  assert.ok(result[0][0]>result[1][0]&&result[1][0]>result[2][0])
+  assert.ok(result[2][0]<.55)
+  for(const row of result) assert.deepEqual([...row.slice(2)],[true,true,0,false])
+})
+
+test('old accident saves keep their existing monthly sick leave and invalid care clocks are rejected',()=>{
+  const result=model(`
+    const s=startShift()
+    tick(s)
+    disaster(s,'Verbrennung')
+    const invalid=JSON.parse(serialize(s))
+    invalid.state.accidentCare[0].treatedAt=-1
+    let rejected=false
+    try {deserialize(JSON.stringify(invalid))} catch(e) {rejected=e.message==='Dateiformat'}
+    delete s.accidentCare
+    const old=deserialize(serialize(s))
+    old.time=MONTH-step/2
+    tick(old)
+    ;[rejected,old.workers[0].sick,!!old.accidentCare]
+  `)
+  assert.deepEqual([...result],[true,0,false])
 })

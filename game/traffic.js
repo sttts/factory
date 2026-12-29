@@ -569,6 +569,10 @@ function gateTime(s,key,event) {
   const hold=s.network.traffic?.[key]
   return motionSeconds(s.time-event)-(hold?.event===event?hold.delay:0)
 }
+const ambulanceGateAge=5
+function ambulanceAtGate(s,start) {
+  return gateTime(s,'rescue',start)>=ambulanceGateAge&&!roadVehicleAside(s,'rescue')
+}
 function roadUsers(s,key,includeCars=true) {
   const others=roadOccupants(s,key)
   if(key!=='shipment'&&s.lift.progress) {
@@ -768,9 +772,9 @@ function advanceGates(s,dt) {
   if(s.rescue) {
     const {start}=s.rescue,age=gateTime(s,'rescue',start)
     if(age>=19) delete s.rescue
-    else if(age<5||age>14) {
+    else if(age<ambulanceGateAge||age>14) {
       const hold=holdFor('rescue',start)
-      if(roadGateBlocked(s,'rescue',ambulanceBody(age),dt,hold,undefined,age<5?-1:1,0)) hold.delay+=dt
+      if(roadGateBlocked(s,'rescue',ambulanceBody(age),dt,hold,undefined,age<ambulanceGateAge?-1:1,0)) hold.delay+=dt
       return
     } else if(traffic.rescue?.roadRecovery&&gateBlocked(s,'rescue',ambulanceBody(age))) {
       waitToRejoinRoad(s,traffic.rescue)

@@ -418,8 +418,10 @@ function labourMonth(s) {
       announce(s,w.name+' hat den Lehrgang abgeschlossen.','success','crew')
     }
     if(w.sick) {
-      w.sick--
-      s.revision++
+      if(!s.accidentCare?.some(care=>care.victim===w.serial)) {
+        w.sick--
+        s.revision++
+      }
     } else if(s.hours>=10&&s.mood<60&&random(s)<.03) {
       w.sick=1
       s.revision++

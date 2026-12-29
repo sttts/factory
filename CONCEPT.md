@@ -1310,7 +1310,9 @@ The final newspaper keeps the company and date in view. Open Hilde’s analysis 
 
 The **Safety briefing** costs 3 M per person. It takes effect for participants after four game days. New colleagues join the next round. Send individuals to courses through their personnel files. When they leave, their qualifications go with them.
 
-The **First aid course** costs 18 M and takes six days. Another trained colleague must be available on shift. The blue area when placing equipment shows the distance reachable over walkable tiles. Doors, partitions and fast footpaths change this range. Emergency services set out automatically in serious cases, even with no money in the till. Paying for clearance only shortens the stoppage. Staff on sick leave return later.
+The **First aid course** costs 18 M and takes six days. Another trained colleague must be available on shift. The blue area when placing equipment shows the distance reachable over walkable tiles. Doors, partitions and fast footpaths change this range. A trained colleague or a reachable first aid kit brings forward the first effective care. Both together are faster. An accessible defibrillator helps in cases of cardiac arrest.
+
+The simulation clock keeps running during an accident. Measure the wait from the accident to first effective care, including any traffic delay before the ambulance arrives. Add that wait to the injury's baseline recovery time. The employee is unavailable throughout the wait and recovery, including across month boundaries and after saving and loading. Emergency services set out automatically in serious cases, even with no money in the till. The red alert's timer counts down the hall stoppage. **First aid → Reopen floor** ends the stoppage early when paid, while care and recovery follow their own schedule.
 
 Training a **Fire safety officer** takes ten days and costs 35 M. An officer limits damage even without an in-house brigade. For another 4 M per month you can keep the **Plant fire brigade** on standby. With the officer on duty, firefighting starts right at the press. Otherwise the city brigade takes over.
 
