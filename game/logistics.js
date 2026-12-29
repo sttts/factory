@@ -530,7 +530,7 @@ function handovers(s) {
     s.receipt=null
   }
   const warehouse=employee(s,5)
-  if(open&&atWork(warehouse,'fetch')) {
+  if(open&&!s.restock&&atWork(warehouse,'fetch')) {
     // Reserve only this lot's share. Leave surplus stock available to other lines.
     meterBegin(s,inputMeterKey(s,0,'blank'))
     if(ruleFor(s,null,'blank')) {

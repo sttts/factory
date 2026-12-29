@@ -542,7 +542,7 @@ function planLineVisits(s,m) {
     if(!w.lineId&&main&&s.time<w.backUntil) continue
     let best,score=main?s.time-w.mainCall:-Infinity
     const origin=cell(a?.x??Math.round(s.cart.x),a?.y??Math.round(s.cart.y))
-    let lead=main&&rule?{key:'0',since:w.mainCall,distance:flow(m,cell(...cartTarget(s)))[origin],
+    let lead=main&&rule?{key:'0',since:w.mainCall,distance:flow(m,cell(...cartTarget(s,assistMain?w:s.cart)))[origin],
       threat:rule==='protect'&&outputThreat(s,null)}:null
     for(const offer of choices) {
       const {l,i,since}=offer

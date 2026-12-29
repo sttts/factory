@@ -295,9 +295,24 @@ test('a spare driver compares every ready line and only claims the winning call'
     ;[w.agent.x,w.agent.y]=cartTarget(s)
     if(!cartBatch(s)) throw Error('missing main pickup')
     planLineVisits(s,m)
-    ;[chosen===near.id,first.distance,first.wait,oldest===far.id,w.lineId,m.controlVisits.get(w.serial).distance]
+    const primary=w.lineId,dist=m.controlVisits.get(w.serial).distance
+
+    // The loaded primary cart is travelling to packing. The empty helper travels to the presses.
+    s.cart.load=2
+    s.routesPolicy={cart:'now'}
+    delete w.lineId
+    const pickup=flow(m,cell(...cartTarget(s,w))),delivery=flow(m,cell(...cartTarget(s)))
+    const other=s.lines.map(l=>flow(m,cell(...l.points[2])))
+    const spot=m.spots.find(p=>{
+      const k=cell(...p),side=Math.min(...other.map(d=>d[k]))
+      return pickup[k]<side&&side<delivery[k]
+    })
+    ;[w.agent.x,w.agent.y]=spot
+    m.controlVisits.clear()
+    planLineVisits(s,m)
+    ;[chosen===near.id,first.distance,first.wait,oldest===far.id,primary,dist,w.lineId,m.controlVisits.get(w.serial).distance===pickup[cell(...spot)]]
   `)
-  assert.deepEqual([...results],[true,0,2,true,0,0])
+  assert.deepEqual([...results],[true,0,2,true,0,0,0,true])
 })
 
 test('on demand starts only one transfer lot and resumes as the customer withdraws it',()=>{
@@ -373,7 +388,11 @@ test('warehouse loads remain reserved across fleet dispatch and empty returns st
       s.stock[0]=4+qty
       s.routesPolicy={blank:'now'}
       stop(s,'fetch',stockPoint(s))
+
+      // The next staff update can run before the route planner changes the activity.
+      handovers(s)
       s=deserialize(serialize(s))
+      handovers(s)
       const loaded=s.feeder.incoming
       const offer=shipmentQuote(s,{from:0,to:1,material:0,type:0})
       const sent=dispatchTrip(s,0,1,0,0)
