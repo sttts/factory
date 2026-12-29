@@ -56,6 +56,13 @@ function dialogIntent(btn,kind) {
   if(btn.dataset.routine||cmd==='draftAdvice'||cmd==='mandate') return 'filter'
   if(cmd==='delegate'||cmd==='cancelAppointment') return 'view'
   if(cmd==='hireDelegate') return 'accept'
+  if(cmd==='lineControl') {
+    const key=arg.split('/')[0]
+    if(['apply','grant'].includes(key)) return 'accept'
+    if(['close','cancel'].includes(key)) return 'decline'
+    if(['station','locate','next','pause'].includes(key)) return 'view'
+    return 'filter'
+  }
   if(cmd==='meterPick') return arg==='hide'?'decline':'view'
   if(['productionMode','lineMode','reserveSize','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'
   if(['deskCause','focusLine','deskMachine'].includes(cmd)) return 'view'

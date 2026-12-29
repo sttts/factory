@@ -193,14 +193,20 @@ function drumRemark(s,v) {
 
 // Hilde teaches in the same window. No purchase, production change or tutorial progress is implicit.
 function drumLesson(win,key) {
+  // The guided example follows the main workshop. Keep the selected line and its edits intact.
+  if(key==='start'&&win?.dataset.kind==='production') {
+    win.lessonScroll=win.querySelector('.content').scrollTop
+    win.review??=drumView(state,0)
+  }
   const v=win?.review
   if(!v?.graph||!['start','prev','next','done'].includes(key)) return
   const i=key==='start'?1:key==='done'?0:Math.min(4,Math.max(1,v.lesson+(key==='next'?1:-1)))
   v.lesson=i
+  if(!i&&win.scope>0) delete win.review
   panels.layoutKey=null
   updateUI(true)
   const content=win.querySelector('.content')
-  content.scrollTop=0
+  content.scrollTop=i?0:win.lessonScroll||0
   content.querySelector('[data-action="drumLesson:'+(i===0?'start':i===4?'done':'next')+'"]')?.focus({preventScroll:true})
   frameMachine(state,true)
   projectCamera()
@@ -221,14 +227,12 @@ function drumClass(s,v,diagram,history,signal) {
     'Der Engpass gibt den Takt vor. Wenn alle anderen doppelt so schnell arbeiten, bekommen wir vor allem höhere Stapel.'
   const buffer=s.paceStation?'Vor dem gewählten Taktgeber halten wir Teile bereit. Der echte Engpass hält sich womöglich woanders auf. Der hat ja keine Stechuhr.':isCart?'Vor dem Wagen halten wir Teile bereit. Sonst fährt er die ganze Strecke für eine Ladung Luft.':
     'Ein kleiner Vorrat vor dem Engpass fängt Verspätungen ab. Wir bezahlen die Maschine fürs Arbeiten, nicht fürs Warten.'
-  const rope=s.paceStation?'Wenn der gewählte Taktgeber Teile abnimmt, darf vorne nachgelegt werden. Das Seil existiert nur auf dem Papier. Genau wie mein freier Freitag.':
-    'Wenn der Engpass etwas abnimmt, darf vorne nachgelegt werden. Das Seil ist gedacht. Das echte hat die Gewerbeaufsicht entfernt.'
   const joke=year(s)<1994?'Hey Chef, das Buch hier. Da steht drin, wie man Lagerbestände abbaut. Ich hab gleich hundert bestellt.':
     'Hey Chef, das Buch hier. Alle warten, bis Sie’s ausgelesen haben. Wenn Sie beim Kapitel über Engpässe sind, denken Sie mal drüber nach.'
   const measured=monthlyRestriction(s)
   const chosen=i===1&&s.paceStation&&measured?'<small>'+tr('Gemessener Engpass')+' · '+tr(stages[measured.stage].name)+'</small>':''
   const alternative=i===3&&(!s.productionMode||s.productionMode==='push')?'<b>'+tr('Vorschau')+' · '+tr(productionModes.rope)+'</b>':''
-  const line=[null,start,buffer,rope,joke][i]
+  const line=[null,start,buffer,lessonText('release','rope',s.month,0)[3],joke][i]
   const chapter=i===4?tr('Reklame'):'Theory of Constraints · '+['','Drum','Buffer','Rope'][i]
   const badge='<div class="drum-head"><strong>'+title+'</strong><small translate="no">'+chapter+'</small></div>'
   const note='<div class="hilde-speech drum-guide">'+hildePortrait(face)+'<div><strong>Hilde Band</strong>'+
@@ -240,7 +244,8 @@ function drumClass(s,v,diagram,history,signal) {
     '<small id="book-commission">Beim Kauf über diesen Link ist eine Provision möglich.</small>'
   const shortcut=readingShortcut(s,measured?.stage)
   const practical=shortcut||link('Engpassanalyse','constraints')
-  const step=i===4?practical:diagram+chosen+(i===2?history:i===3?alternative+drumRope()+signal:'')
+  const steps='<ol class="control-steps">'+focusSteps.map(text=>'<li>'+tr(text)+'</li>').join('')+'</ol>'
+  const step=i===4?steps+practical:diagram+chosen+(i===2?history:i===3?alternative+drumRope()+signal:'')
   const prev=i>1?button('Zurück','drumLesson:prev'):''
   const next=i<4?button(['','Der Puffer','Das Seil','Hildes Buchtipp'][i],'drumLesson:next'):
     button(s.hilde?.reading?.length?readingLabel(s):'Weiterlesen','drumRead:open')
@@ -281,7 +286,7 @@ function drumSheet(s,win) {
   const text=stage==='feed'?'Die Fertigung holt Nachschub aus dem Lager.':stage==='cart'?
     'Erst nachlegen, wenn der Wagen Teile abholt.':stage==='pack'?
     'Erst nachlegen, wenn der Packtisch Teile nimmt.':'Erst nachlegen, wenn der Stapler Ware abholt.'
-  const signal='<div class="rope-note"><span>'+text+'</span></div>'
+  const signal='<div class="rope-note"><span>'+(v.lesson?tr('Freigabe')+' · '+tr('Tag')+' 5 ← '+tr('Taktgeber')+' · '+tr('Tag')+' 8':text)+'</span></div>'
   if(v.lesson) {
     const history=v.lesson===2?stockHistory(s,stage,null,paced?reserveOptions(s).goal:undefined):''
     return drumClass(s,v,diagram,history,signal)

@@ -346,6 +346,7 @@ function showButtonHelp() {
   // Use the same hold delay and movement threshold as other touch shortcuts.
   if(current.matches('.meter-station')) {
     const win=current.closest('.window')
+    if(win.dataset.kind==='production') return
     if(mode==='touch') held=true
     inspectMeter(win,win.meterGraph.nodes[current.dataset.index])
     if(win.classList.contains('meter-above')) current.scrollIntoView({block:'nearest',behavior:'instant'})

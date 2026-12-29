@@ -39,7 +39,7 @@ function meterLength(time,observed) {
   return 18+67*Math.log1p(time/secondsPerDay/2)/Math.log1p(Math.max(time,observed)/secondsPerDay/2)
 }
 
-function meterHilde(s,g,n) {
+function meterHilde(s,g,n,lesson='') {
   const rows=[]
   function loss(kind,label,time,total) {
     if(!time) return
@@ -52,8 +52,12 @@ function meterHilde(s,g,n) {
     else if(kind==='in') {
       loss(kind,tr('Wartet auf Teilewagen'),pickup,n.observed)
       loss(kind,tr('Teile unterwegs'),transit,n.observed)
+      loss(kind,tr('Abholregel'),event.rule,n.observed)
+      loss(kind,tr('Fahrer fehlt'),event.absent,n.observed)
+      loss(kind,tr('Teilewagen belegt'),event.occupied,n.observed)
+      loss(kind,tr('Wartet auf freien Weg'),event.road,n.observed)
       loss(kind,tr('Noch keine Ladung fertig'),production,n.observed)
-      loss(kind,tr('Wartet auf Teile'),time-pickup-transit-production,n.observed)
+      loss(kind,tr('Wartet auf Teile'),time-pickup-transit-production-(event.rule||0)-(event.absent||0)-(event.occupied||0)-(event.road||0),n.observed)
     } else {
       loss(kind,tr('Abholung zu spät'),pickup,n.observed)
       loss(kind,tr('Ausgabe voll'),time-pickup,n.observed)
@@ -77,7 +81,7 @@ function meterHilde(s,g,n) {
   const note=meterRemark(s,n,topic)
   const name=n===g.cart?tr('Transport'):meterTitle(n)
   return '<div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
-    '<small translate="no">Hilde Band · Theory of Constraints</small></strong></div>'+
+    '<small translate="no">Hilde Band · Theory of Constraints</small>'+lesson+'</strong></div>'+
     '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+rows.join('')+
     '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
 }
@@ -166,7 +170,8 @@ function connectMeters(map,graph) {
   for(const n of graph.nodes) {
     const b=boxes[n.at]
     const tile=map.querySelector('[data-index="'+n.at+'"]')
-    const outlet=n.ports?.find(e=>e.kind==='out')
+    const ports=tile.closest('.control-card')?undefined:n.ports
+    const outlet=ports?.find(e=>e.kind==='out')
     const dest=outlet?.via&&boxes[outlet.via.at]
     const exit=dest&&dest.x>b.left&&dest.x<b.right?dest.x:b.x
     if(outlet) mark(exit,b.bottom,outlet,2*Math.min(exit-b.left,b.right-exit))
@@ -174,7 +179,7 @@ function connectMeters(map,graph) {
       const a=boxes[prev.at]
       const x=b.left+(i+.5)*(b.right-b.left)/n.from.length
       const start=b.x>a.left&&b.x<a.right?b.x:a.x
-      const input=n.ports?.find(e=>e.kind==='in'&&(e.via?e.via===prev:!i))
+      const input=ports?.find(e=>e.kind==='in'&&(e.via?e.via===prev:!i))
       const end=b.top-(input?3:0)
       paths.push('<g data-from="'+prev.at+'" data-to="'+n.at+'">')
       if(Math.abs(a.top-b.top)<2&&Math.abs(a.bottom-b.bottom)<2) {
@@ -271,7 +276,7 @@ function placeMeterNote(win) {
     return
   }
   note.style.maxHeight=(innerHeight-12)+'px'
-  const target=win.querySelector('.meter-station.watched')||win.querySelector('.line-pace')
+  const target=win.querySelector('.control-anchor')||(!win.meterPick&&win.querySelector('.control-page .control-picks [aria-pressed=true]'))||win.querySelector('.meter-station.watched')||win.querySelector('.line-pace')||win
   const rect=target.getBoundingClientRect()
   const y=Math.min(box.bottom-22,Math.max(box.top+22,rect.top+rect.height/2))
   const top=Math.max(5,Math.min(Math.max(world.getBoundingClientRect().top+4,y-note.offsetHeight/2),innerHeight-note.offsetHeight-6))
@@ -286,6 +291,7 @@ document.addEventListener('scroll',event=>{
 function paintLineSheet(s,win,content) {
   win.meterObserver?.disconnect()
   const map=content.querySelector('.meter-map')
+  if(win.dataset.kind==='production') syncControlHelp(win)
   if(!map) return placeMeterNote(win)
   const graph=win.meterGraph
   map.id=win.id+'-map'
@@ -294,7 +300,11 @@ function paintLineSheet(s,win,content) {
     if(n.icon==='order') c.replaceWith(panelIcon('order'))
     else paintFlowStop(c,s,n,n.icon||'truck')
   }
-  win.meterObserver=new ResizeObserver(()=>connectMeters(map,graph))
+  if(win.dataset.kind==='production') paintControl(s,win)
+  win.meterObserver=new ResizeObserver(()=>{
+    connectMeters(map,graph)
+    if(win.dataset.kind==='production') positionControl(win)
+  })
   win.meterObserver.observe(map)
   placeMeterNote(win)
 }

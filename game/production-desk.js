@@ -35,7 +35,7 @@ function boardScope(s,win) {
   })
   const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
     '<b>'+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
-  return '<div class="desk-scope">'+button('Stammwerk','panel:groupDesk')+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+select+'</div>'
+  return '<div class="desk-scope">'+(win.dataset.kind==='production'?'':button('Stammwerk','panel:groupDesk'))+(s.lines.length&&win.scope>=0?laneBadge(win.scope):'')+select+'</div>'
 }
 
 function setDeskPage(s,win,scope,days=win.days??90) {
@@ -44,7 +44,11 @@ function setDeskPage(s,win,scope,days=win.days??90) {
   if(old?.rows?.length) win.lossFocus=old.rows[old.index]?.key
   win.scope=scope>0&&s.lines.some(l=>l.id===scope)?scope:0
   delete win.meterPick
-  delete win.meterHidden
+  delete win.controlPopup
+  delete win.controlPreview
+  delete win.historyIndex
+  delete win.grantDraft
+  if(id!=='production') delete win.meterHidden
   delete win.flowDetail
   delete win.review
   delete win.readingPage
@@ -86,9 +90,13 @@ function deskCommand(s,win,command,arg) {
       target?.scrollIntoView({block:'nearest',behavior:'instant'})
       return
     }
-    if(arg==='hide') {
-      win.meterHidden=true
-      win.querySelector('.meter-note').hidden=true
+    if(arg==='hide'||arg==='toggle') {
+      if(win.review?.lesson) return drumLesson(win,'done')
+      if(win.readingPage!=null) return turnReadingPage(s,win,'done')
+      const note=win.querySelector('.meter-note')
+      if(!note) return
+      win.meterHidden=note.hidden=arg==='hide'||!note.hidden
+      if(win.dataset.kind==='production') syncControlHelp(win)
       focusMeterPath(win)
       placeMeterNote(win)
       return
@@ -152,6 +160,7 @@ function deskCommand(s,win,command,arg) {
 }
 
 function registerProductionDesk() {
+  registerLineControl(document.getElementById('windows'))
   const windows=document.getElementById('windows')
   function point(e) {
     const track=e.target.closest('.stock-track')
@@ -528,11 +537,8 @@ function deskPageBody(s,win) {
       tr(reviewLine(linked))+'</small></div>':''
     return scope+head+source+(current?lineSheet(s,win,linked):constraintPanel(s,win))
   }
-  const line=deskLine(s,win)
-  const controls=line?sideDeskControl(s,line):drumSheet(s,win)
-  if(win.review?.picking||win.review?.lesson) return scope+controls
-  return scope+controls+deskSupply(s,line)+(line?'':productionSettings(s))+lineOrders(s,win,line)+
-    (line?'':comparisonSummary(s))+deskServices(s,win)
+  if(win.review?.lesson) return (win.scope>0?'<b>'+tr('Beispiel')+' · '+tr('Hauptlinie')+'</b>':scope)+drumSheet(s,win)
+  return scope+controlSheet(s,win)
 }
 
 function deskSupply(s,line) {

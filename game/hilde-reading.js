@@ -63,14 +63,17 @@ function turnReadingPage(s,win,key) {
     const panel=panels.lastElementChild
     if(!productionDesk(panel)) return
     delete panel.readingPage
-    changeFloorPeriod(s,panel,'drum')
     if(key==='basics') drumLesson(panel,'start')
+    else changeFloorPeriod(s,panel,'drum')
     return
   }
   if(key==='open') {
     win.readingScroll=content.scrollTop
     win.readingPage=last<0||freshReading(s)?readNextPage(s):last
-    if(win.review?.lesson) win.review.lesson=0
+    if(win.review?.lesson) {
+      win.review.lesson=0
+      if(win.scope>0) delete win.review
+    }
   } else if(!Number.isInteger(page)) return
   else if(key==='prev') win.readingPage=Math.max(page-1,0)
   else if(key==='next') win.readingPage=page<last?page+1:readNextPage(s)??last
