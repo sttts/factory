@@ -8,7 +8,7 @@ The [career verification report](docs/career-verification.md) and [workshop revi
 
 - [x] NT01 Audit notification shortcuts against the decision they support. Keep exact links for actionable offers, applications and live problems. Use the stuck cart as the blocked-passage target. Treat automatic payments and research without an available retrofit as information.
 - [x] NT02 Close cards without an action when their body is clicked or activated by keyboard. Provide a separate × on each actionable card, including map shortcuts. Allow players to reopen a collapsed, unresolved emergency from its visible alert without changing its deadline or taking the action.
-- [ ] NT03 Compare the original with a clickable desktop and touch prototype. Verify mouse, keyboard and touch in the packaged game, including countdowns, chronicle, reopened emergencies and preserved decisions. Complete independent review before integration and publication.
+- [x] NT03 Compare the original with a clickable desktop and touch prototype. Verify mouse, keyboard and touch in the packaged game, including countdowns, chronicle, reopened emergencies and preserved decisions. Complete independent review before integration and publication.
 
 ## Learn production control with Hilde
 
