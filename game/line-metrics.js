@@ -374,18 +374,39 @@ function meterTotals(s,days) {
   return totals
 }
 
-// Report finished pieces from completed game days. A truck can carry several days of production.
-function packedThroughput(s,line,period) {
+// Packing closes on whole days. A completed journey belongs to its observed half-day.
+function analysisHistory(s,line,flow) {
   const key=meterLine(line||{id:0,product:s.product})
-  const now=problemSecond(s.time),end=now-now%secondsPerDay
-  const since=end-period*secondsPerDay
-  let units=0,ticks=0
-  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&day<=end&&values.observed) {
-    units+=values[key+'pack']||0
-    ticks+=values[key+'ticks']||0
+  const now=problemSecond(s.time),end=flow?now:now-now%secondsPerDay
+  const bins=Array.from({length:12},()=>({days:0,units:0,time:0}))
+  for(const {day,values:v} of s.lineMeters?.days||[]) {
+    if(!v.observed||day>end||day<=end-meterWindow) continue
+    const bin=bins[11-Math.floor((end-day)/(MONTH*secondsPerDay))]
+    bin.days+=(v[key+'ticks']||0)/secondsPerDay
+    bin.units+=v[key+(flow?'total:flow:n':'pack')]||0
+    if(flow) bin.time+=v[key+'total:flow:time']||0
   }
-  const days=ticks/secondsPerDay
-  return {units,days,monthly:days>=MONTH?units*MONTH/days:undefined}
+
+  // Weight journeys by finished pieces and production by observed time, including idle shifts.
+  const rate=({days,units,time})=>flow?(units?time/units:null):days>=MONTH?units*MONTH/days:null
+  const measure=period=>{
+    let days=0,units=0,time=0
+    for(const bin of bins.slice(-period/MONTH)) {
+      days+=bin.days
+      units+=bin.units
+      time+=bin.time
+    }
+    return {days,units,monthly:rate({days,units,time})??undefined}
+  }
+  const mean=period=>{
+    const total=measure(period)
+    return total.days>=period?total.monthly:null
+  }
+  return {points:bins.map(rate),coverage:bins.map(b=>b.days),quarter:mean(3*MONTH),year:mean(meterYear),measure}
+}
+
+function packedThroughput(s,line,period) {
+  return analysisHistory(s,line,false).measure(period)
 }
 
 // Long histories store identical consecutive readings as inclusive runs in each metric column.

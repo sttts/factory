@@ -53,22 +53,23 @@ const controlLessons={
    ]
  }
 
-function shipmentDial(value,scale) {
+function shipmentDial(value,scale,id) {
+   const reading=meterNumber(value)
    const angle=n=>-116+n*232/scale
    const marks=Array.from({length:31},(_,i)=>{
-      const major=i%5===0,a=angle(i*scale/30),r=a*Math.PI/180
-      const x=52+33*Math.sin(r),y=51-30*Math.cos(r)+4
+      const major=i%5===0,a=angle(i*scale/30)
+      const x=i===0?29:i===30?75:52,y=i===15?31:56
       return '<path d="M52 7.7v'+(major?7:3.4)+'" transform="rotate('+a+' 52 51)" stroke="#173b44" stroke-width="'+(major?1.9:1)+'"/>'+
         (i%15===0?'<text x="'+x+'" y="'+y+'">'+(i*scale/30)+'</text>':'')
    }).join('')
    return '<svg class="shipment-dial" viewBox="0 0 104 86" aria-hidden="true">'+
-    '<defs><linearGradient id="ftdChrome" x2="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".34" stop-color="#ba8139"/><stop offset=".56" stop-color="#fff2b0"/><stop offset="1" stop-color="#946227"/></linearGradient><linearGradient id="ftdFace" x2="0" y2="1"><stop stop-color="#f8ffed"/><stop offset=".74" stop-color="#ffe9b2"/><stop offset="1" stop-color="#e6c286"/></linearGradient></defs>'+
-    '<path d="M12 82A50 50 0 1 1 92 82Z" fill="url(#ftdChrome)" stroke="#633918" stroke-width="2"/>'+
-    '<path d="M14 78A46 46 0 1 1 90 78Z" fill="url(#ftdFace)" stroke="#273d3f" stroke-width="1.6"/>'+
-    '<g fill="#183c42" font-family="Arial,sans-serif" text-anchor="middle" font-weight="bold" font-size="14">'+marks+'</g>'+
-    '<g transform="rotate('+angle(value)+' 52 51)"><path d="M52 10L55 52L52 58L49 52Z" fill="#c04423" stroke="#772312" stroke-width=".9"/><path d="M52 13L52 48" stroke="#ffb965" stroke-width=".85"/></g>'+
+    '<defs><linearGradient id="'+id+'Chrome" x2="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".34" stop-color="#ba8139"/><stop offset=".56" stop-color="#fff2b0"/><stop offset="1" stop-color="#946227"/></linearGradient><linearGradient id="'+id+'Face" x2="0" y2="1"><stop stop-color="#f8ffed"/><stop offset=".74" stop-color="#ffe9b2"/><stop offset="1" stop-color="#e6c286"/></linearGradient></defs>'+
+    '<path d="M12 82A50 50 0 1 1 92 82Z" fill="url(#'+id+'Chrome)" stroke="#633918" stroke-width="2"/>'+
+    '<path d="M14 78A46 46 0 1 1 90 78Z" fill="url(#'+id+'Face)" stroke="#273d3f" stroke-width="1.6"/>'+
+    '<g fill="#183c42" font-family="Arial,sans-serif" text-anchor="middle" font-weight="bold" font-size="'+(scale>=100?11:14)+'">'+marks+'</g>'+
+    (value==null?'':'<g transform="rotate('+angle(value)+' 52 51)"><path d="M52 10L55 52L52 58L49 52Z" fill="#c04423" stroke="#772312" stroke-width=".9"/><path d="M52 13L52 48" stroke="#ffb965" stroke-width=".85"/></g>')+
     '<circle cx="52" cy="51" r="5" fill="#164355" stroke="#69391f"/><circle cx="52" cy="51" r="2" fill="#f3bd68"/>'+
-    '<rect x="30" y="59" width="44" height="22" rx="3" fill="#113e46" stroke="#bc843c" stroke-width="1.6"/><text x="52" y="76" font-family="monospace" font-size="21" font-weight="bold" text-anchor="middle" fill="#fff5d6">'+(value??'—')+'</text></svg>'
+    '<rect x="23" y="59" width="58" height="22" rx="3" fill="#113e46" stroke="#bc843c" stroke-width="1.6"/><text x="52" y="76" font-family="monospace" font-size="'+Math.min(21,83/reading.length)+'" font-weight="bold" text-anchor="middle" fill="#fff5d6">'+reading+'</text></svg>'
 }
 
 const controlTabs={
@@ -82,38 +83,54 @@ function controlButton(key,text,on,extra='') {
 }
 
 function controlGauge(s,line,g,win) {
-  const h=win.shipmentHistory=dispatchHistory(s,line)
-  h.scale=Math.max(60,Math.ceil(Math.max(...h.points)/20)*20)
-  const now=h.points[11]
   return '<div class="tempo"><div class="gauge-heading"><span>'+tr('Versand')+' · '+tr('Stück / Monat')+'</span>'+
     controlButton('locate','◆ '+tr('Engpass')+' · '+(g.estimated?'≈ ':'')+meterTitle(g.pace))+'</div>'+
-    '<div class="instruments"><div class="speed">'+shipmentDial(now,h.scale)+'<b>'+tr('30 Tage')+'</b></div>'+
-    '<div class="shipment-plot"><div class="course"><svg aria-hidden="true"></svg><input aria-label="'+tr('Versand')+
-    '" type="range" min="0" max="11" step="1" value="'+(win.historyIndex??11)+'"></div>'+
-    '<div class="means"><span>Ø 3 M <b>'+meterNumber(h.quarter)+'</b></span><span>Ø 1 '+tr('Jahr').slice(0,1)+
-    ' <b>'+meterNumber(h.year)+'</b></span><span class="reading"></span></div></div></div></div>'
+    lineInstruments(win,dispatchHistory(s,line),tr('Versand'))+'</div>'
 }
 
-function drawDispatchHistory(win) {
+// Keep the latest month on the dial while inspecting earlier points on the curve.
+function lineInstruments(win,h,label) {
+  win.lineHistory=h
+  h.coverage??=h.points.map((_,i)=>Math.max(0,Math.min(MONTH,h.days-(11-i)*MONTH)))
+  h.scale=Math.max(60,Math.ceil(Math.max(...h.points)/20)*20)
+  return '<section class="instruments"><div class="speed">'+shipmentDial(h.points[11],h.scale,win.id)+'<b>'+tr('30 Tage')+'</b></div>'+
+    '<div class="shipment-plot"><div class="course"><svg aria-hidden="true"></svg><input aria-label="'+label+
+    '" type="range" min="0" max="11" step="1" value="'+(win.historyIndex??11)+'"></div>'+
+    '<div class="means"><span>Ø 3 M <b>'+meterNumber(h.quarter)+'</b></span><span>Ø 1 '+tr('Jahr').slice(0,1)+
+    ' <b>'+meterNumber(h.year)+'</b></span><span class="reading"></span></div></div></section>'
+}
+
+function drawLineHistory(win) {
   const area=win.querySelector('.course')
   if(!area?.clientWidth) return
   const input=area.querySelector('input'),i=+input.value,w=area.clientWidth,h=area.clientHeight
-  const {points,scale,days}=win.shipmentHistory
+  const {points,scale,coverage}=win.lineHistory
   const x=j=>23+(w-31)*j/11,y=v=>h-5-(h-13)*v/scale
-  const first=points.findIndex(v=>v!=null)
-  const path=points.map((v,j)=>v==null?'':(j===first?'M':'L')+x(j)+' '+y(v)).join(' ')
+
+  // Each observed run closes separately so missing months stay blank.
+  let curves='',path='',start
+  points.forEach((v,j)=>{
+    if(v==null) return
+    if(!path) start=x(j)
+    path+=(path?'L':'M')+x(j)+' '+y(v)
+    if(points[j+1]!=null) return
+    curves+='<path d="'+path+'V'+y(0)+'H'+start+'Z" fill="#19958233"/>'+
+      '<path d="'+path+'" stroke="#006d60" stroke-width="2" fill="none"/>'
+    path=''
+  })
   const grid=[scale,scale/2,0].map(v=>'<text x="20" y="'+(y(v)+3)+'" text-anchor="end" fill="#6d512b" font-size="10">'+v+
     '</text><path d="M22 '+y(v)+'H'+(w-5)+'" stroke="#ad8c59" stroke-width=".8" stroke-dasharray="2 2"/>').join('')
-  area.querySelector('svg').innerHTML=grid+(first<0?'':'<path d="'+path+' V'+y(0)+'H'+x(first)+'Z" fill="#19958233"/>'+
-    '<path d="'+path+'" stroke="#006d60" stroke-width="2" fill="none"/>')+
+  area.querySelector('svg').innerHTML=grid+curves+
     '<path d="M'+x(i)+' 4V'+y(0)+'" stroke="#97551a" stroke-dasharray="3 2"/>'+
     points.map((v,j)=>v==null?'':'<circle cx="'+x(j)+'" cy="'+y(v)+'" r="'+(i===j?4:2.4)+'" fill="'+
       (j===i?'#ffbf45':'#fff8df')+'" stroke="#006455" stroke-width="1.5"/>').join('')
-  const change=points[11]-points[10]
-  const coverage=Math.max(0,Math.min(MONTH,days-(11-i)*MONTH))
-  const period=coverage<MONTH?meterNumber(coverage)+'/30 '+tr('Tage'):i===11?tr('30 Tage'):'−'+(11-i)+' M'
+  const change=Math.round((points[11]-points[10])*10)/10
+  const seen=coverage[i]
+  const period=seen<MONTH?meterNumber(seen)+'/30 '+tr('Tage'):i===11?tr('30 Tage'):'−'+(11-i)+' M'
   const reading=period+' · '+meterNumber(points[i])
-  win.querySelector('.reading').textContent=i===11&&days>=2*MONTH?(change>0?'+':'')+change+' '+tr('zum Vormonat'):reading
+  const complete=j=>coverage[j]===MONTH&&points[j]!=null
+  win.querySelector('.reading').textContent=i===11&&complete(10)&&complete(11)?
+    (change>0?'+':'')+meterNumber(change)+' '+tr('zum Vormonat'):reading
   input.setAttribute('aria-valuetext',reading)
 }
 
@@ -328,7 +345,6 @@ function controlCommand(s,win,arg) {
 }
 
 function positionControl(win) {
-  drawDispatchHistory(win)
   const popup=win.querySelector('.route-pop'),tile=win.querySelector('.meter-station.watched')
   if(!popup||!tile) return
   const bounds=popup.offsetParent.getBoundingClientRect(),b=tile.getBoundingClientRect()
@@ -416,7 +432,7 @@ function registerLineControl(windows) {
   })
   function inspect(e) {
     const input=e.target
-    if(!input.matches('.control-card .course input')) return
+    if(!input.matches('.production-desk .course input')) return
     const win=input.closest('.window')
     if(e.type==='pointermove') {
       if(e.pointerType!=='mouse'||e.buttons) return
@@ -424,15 +440,15 @@ function registerLineControl(windows) {
       input.value=Math.round(11*(e.clientX-box.left-8)/(box.width-16))
     }
     win.historyIndex=+input.value
-    drawDispatchHistory(win)
+    drawLineHistory(win)
   }
   windows.addEventListener('pointermove',inspect)
   windows.addEventListener('pointerout',e=>{
-    if(e.pointerType!=='mouse'||!e.target.matches('.control-card .course input')||e.buttons) return
+    if(e.pointerType!=='mouse'||!e.target.matches('.production-desk .course input')||e.buttons) return
     const win=e.target.closest('.window')
     delete win.historyIndex
     e.target.value=11
-    drawDispatchHistory(win)
+    drawLineHistory(win)
   })
   windows.addEventListener('input',inspect)
 }

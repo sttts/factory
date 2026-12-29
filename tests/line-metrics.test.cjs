@@ -517,3 +517,40 @@ test('a parked trolley needs pickup even though its contents are still reserved 
   `)
   assert.deepEqual([...results],[true,6,6,1,0,true])
 })
+
+test('analysis instruments distinguish missing samples, idle production and completed journeys by line',()=>{
+  const results=model(`
+    let s=startShift()
+    s.job=null
+    for(let i=1;i<=meterWindow;i++) {
+      s.time=i/secondsPerDay
+      sampleLineMeters(s,i)
+    }
+    const row=i=>meterDay(s,i)
+    const ticks=s.lineMeters.days
+    for(const [month,n,time] of [[10,1,1],[12,3,121.5]]) {
+      const v=ticks[month*60-1].values
+      v['0:0:total:flow:n']=n
+      v['0:0:total:flow:time']=n*time
+      v['0:0:pack']=n*4
+      v['0:0:ship']=60
+    }
+    const read=()=>{
+      const f=analysisHistory(s,null,true),p=analysisHistory(s,null,false)
+      return [f.points.slice(-3),f.quarter,f.year,p.points.slice(-3),p.quarter,p.year]
+    }
+    const initial=read()
+    s=deserialize(serialize(s))
+    const loaded=read()
+    s.time+=.5
+    const v=row(meterWindow+1)
+    Object.assign(v,{observed:1,'0:0:ticks':1,'0:0:pack':7,'0:0:total:flow:n':1,'0:0:total:flow:time':3})
+    const cut=[analysisHistory(s,null,false).points.at(-1),analysisHistory(s,null,true).points.at(-1)]
+    delete s.lineMeters.days.at(-3).values.observed
+    const sparse=analysisHistory(s,null,false)
+    const side={id:1,product:0},other={id:0,product:1}
+    ;[initial,loaded,cut,sparse.points.at(-1),sparse.quarter,analysisHistory(s,side,false).points.at(-1),analysisHistory(s,other,true).points.at(-1)]
+  `)
+  const expected=[[1,null,121.5],91.375,91.375,[4,0,12],16/3,16/12]
+  assert.deepEqual(JSON.parse(JSON.stringify(results)),[expected,expected,[12,91.875],null,null,null,null])
+})

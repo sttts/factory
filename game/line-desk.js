@@ -90,14 +90,16 @@ function meterHilde(s,g,n,lesson='') {
 function lineSheet(s,win,linked) {
   const line=deskLine(s,win)
   const g=win.meterGraph=lineDiagram(s,line,win.days)
-  if(win.dataset.kind==='flowTime') return flowTimeSheet(g,win)
+  const flow=win.dataset.kind==='flowTime',history=analysisHistory(s,line,flow)
+  const gauge=lineInstruments(win,history,tr(flow?'Tage':'Stück / Monat'))
+  if(flow) return flowTimeSheet(g,win,gauge)
   lineEvidence(s,g,win.review.rows)
-  const measured=packedThroughput(s,line,win.days),monthly=measured.monthly!==undefined
+  const measured=history.measure(win.days),monthly=measured.monthly!==undefined
   const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+win.days+' '+tr('Tage')
   const result='<div class="meter-result"><div><span>'+(monthly?'Ø ':'')+'<strong>'+
     meterNumber(measured.monthly??measured.units)+'</strong> '+tr(monthly?'Stück / Monat':'Stück')+
     '</span><small class="meter-coverage">'+coverage+'</small></div>'+
-    '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button></div>'
+    '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button>'+gauge+'</div>'
   const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+'</span>'+
     '<span><i></i> '+tr('Kapazität')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
   const tile=n=>{
@@ -308,6 +310,7 @@ function paintLineSheet(s,win,content) {
   if(win.dataset.kind==='production') paintControl(s,win)
   win.meterObserver=new ResizeObserver(()=>{
     connectMeters(map,graph)
+    drawLineHistory(win)
     if(win.dataset.kind==='production') positionControl(win)
   })
   win.meterObserver.observe(map)
@@ -382,7 +385,7 @@ Der Durchschnitt trägt keine Arbeitskleidung.|The average never wears overalls.
 
 // Station bars share the longest measured stay. The end-to-end clock has its own
 // denominator because a pair of presses or two suppliers can run in parallel.
-function flowTimeSheet(g,win) {
+function flowTimeSheet(g,win,gauge) {
   const scale=Math.max(...g.nodes.map(n=>n.flow?.time||0))
   const days=tr('Tage')
   const labels=['Bearbeitung','Transport','Wartezeit']
@@ -396,7 +399,7 @@ function flowTimeSheet(g,win) {
     (summary?'<div class="stay-stack">'+amounts.map((v,i)=>fill(i,v,summary.time)).join('')+'</div>':
       '<small>'+tr('Noch kein vollständiger Weg erfasst')+'</small>')+
     '<div class="stay-key">'+labels.map((label,i)=>'<span><i class="stay-'+i+'"></i>'+tr(label)+
-      (summary?'<b>'+number(amounts[i])+' '+days+'</b>':'')+'</span>').join('')+'</div></section>'+
+      (summary?'<b>'+number(amounts[i])+' '+days+'</b>':'')+'</span>').join('')+'</div>'+gauge+'</section>'+
     '<div class="stay-ruler"><b>Ø '+tr('je Station')+'</b>'+
       (scale?'<span><i>0</i><i>'+meterNumber(scale/2)+'</i><i>'+number(scale)+'</i></span>':'')+'<b>'+days+'</b></div>'
   const tile=n=>{

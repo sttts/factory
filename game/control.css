@@ -2,18 +2,18 @@
 .control-card .gauge-heading{padding-bottom:0;color:#124c51;font-size:12px;font-weight:bold}
 .control-card .gauge-heading .scarlet{display:flex;align-items:center;gap:4px}
 .control-card .gauge-heading strong:before{content:'· ';font-weight:bold}
-.control-card .instruments{display:grid;grid-template-columns:61px minmax(0,1fr);align-items:end;gap:7px;padding-top:0}
-.control-card .speed{text-align:center;color:#164a4c;font-size:11px}
-.control-card .shipment-dial{display:block;width:100%;margin:auto}
-.control-card .shipment-plot{min-width:0}
-.control-card .means{display:flex;align-items:baseline;justify-content:space-between;gap:3px;font-size:11px}
+.meter-head .instruments{flex-basis:100%;margin-top:3px}
+.production-desk .instruments{display:grid;grid-template-columns:61px minmax(0,1fr);align-items:end;gap:7px;padding-top:0}
+.production-desk .speed{text-align:center;color:#164a4c;font-size:11px}
+.production-desk .shipment-dial{display:block;width:100%;margin:auto}
+.production-desk .shipment-plot{min-width:0}
+.production-desk .means{display:flex;align-items:baseline;justify-content:space-between;gap:3px;font-size:11px;color:#65401b;white-space:nowrap;line-height:13px;flex-wrap:wrap}
+.production-desk .reading{font-weight:bold;color:#085e52}
+.production-desk .course{height:45px;position:relative;margin:0 0 2px}
+.production-desk .course svg{position:absolute;inset:0;width:100%;height:100%}
+.production-desk .course input{position:absolute;inset:0 0 0 15px;height:100%;width:calc(100% - 15px);margin:0;cursor:crosshair;opacity:0}
+.production-desk .course:focus-within{outline:2px solid #0a6b80;outline-offset:1px}
 
-.control-card .reading{font-weight:bold;color:#085e52}
-.control-card .course{height:45px;position:relative;margin:0 0 2px}
-.control-card .course svg{position:absolute;inset:0;width:100%;height:100%}
-.control-card .course input{position:absolute;inset:0 0 0 15px;height:100%;width:calc(100% - 15px);margin:0;cursor:crosshair;opacity:0}
-.control-card .course:focus-within{outline:2px solid #0a6b80;outline-offset:1px}
-.control-card .means{color:#65401b;white-space:nowrap;line-height:13px}
 
 .control-card { position:relative; font-size:12px; color:#123448; margin-top:7px }
 .control-card .tempo,.control-card .control-page { border:1px solid #aa6422; border-radius:6px; background:linear-gradient(#fffdf1,#fff0cb) }
@@ -64,8 +64,8 @@
   .control-tabs canvas { width:16px }
   #win-production button.meter-station { grid-template-columns:20px 1fr auto; min-height:40px }
   .control-card .control-page { padding:5px }
-  .control-card .instruments { grid-template-columns:51px minmax(0,1fr); gap:4px }
-  .control-card .means { font-size:10px }
+  .production-desk .instruments { grid-template-columns:51px minmax(0,1fr); gap:4px }
+  .production-desk .means { font-size:10px }
 }
 .control-card .meter-map g { opacity:1 }
 .control-card .meter-map g:not(.traced) path[stroke] { stroke-width:1.75 }

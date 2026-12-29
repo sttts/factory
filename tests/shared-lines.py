@@ -14,6 +14,21 @@ def check_meter(page, click):
         assert panel.is_visible() and not panel.locator('.desk-tabs').count()
         return panel
 
+    def instruments(panel, label):
+        history = panel.locator('.course input')
+        assert history.get_attribute('aria-label') == label
+        history.press('Home')
+        assert history.input_value() == '0' and history.get_attribute('aria-valuetext').endswith('—')
+        history.press('End')
+        assert history.input_value() == '11'
+        assert panel.evaluate("""w=>{
+            const h=w.lineHistory,box=w.querySelector('.instruments')
+            const line=deskLine(state,w)
+            const last=w.dataset.kind==='flowTime'?lineDiagram(state,line,30).flow?.time:packedThroughput(state,line,30).monthly
+            return box.scrollWidth<=box.clientWidth+1&&box.querySelector('.shipment-dial > text').textContent===meterNumber(last)&&
+              box.querySelectorAll('.course circle').length===h.points.filter(n=>n!=null).length
+        }""")
+
     js = page.evaluate
     prepare_shared_lines(page)
     js("""()=>{
@@ -124,6 +139,7 @@ def check_meter(page, click):
     click('#win-constraints [data-action="floorPeriod:year"]')
     assert win.evaluate('w=>w.days===360&&w.meterGraph.period===360')
     assert '/ 360' in win.locator('.meter-result .meter-coverage').inner_text()
+    instruments(win, 'Stück / Monat')
     click('#win-constraints [data-action="floorPeriod:month"]')
     assert js("document.querySelector('#win-constraints').days===30")
     win.locator('.desk-lines').select_option('1')
@@ -133,6 +149,7 @@ def check_meter(page, click):
     click('#win-flowTime [data-action="floorPeriod:month"]')
     assert win.locator('.desk-lines').input_value() == '1'
     assert win.locator('.meter-map .meter-station').count() >= 7
+    instruments(win, 'Tage')
 
     # Flow time ends at the tree. Each tile opens its own times and shares the longest scale.
     assert win.locator('.desk-interval button').all_inner_texts() == ['30 Tage', '90 Tage']
