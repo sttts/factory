@@ -1462,9 +1462,10 @@ function arrangeDesk() {
   const width=deskWidth()
   panels.style.setProperty('--reading-top',deskTop()+'px')
 
-  // Raising either title must keep its partner visible and retain the desktop column order.
+  // Temporarily make room for map markers when selecting the drum or tracing all routes.
   const pair=wins.slice(0,2)
-  const desks=pair.length===2&&pair.every(productionDesk)
+  const usingMap=current.review?.picking||current.review?.all
+  const desks=pair.length===2&&pair.every(productionDesk)&&!usingMap
 
   // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
   const source=desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):

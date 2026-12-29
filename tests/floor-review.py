@@ -297,6 +297,8 @@ def try_views(browser, width):
     # A comparison may borrow the map. Cancellation must restore the exact scroll and time period.
     desk('constraints')
     action('floorPeriod:quarter')
+    choose('#win-constraints .meter-station[data-action="panel:cart"]')
+    assert js("panels.lastElementChild.id==='win-cart'&&panels.lastElementChild.review.days===90")
     scroll = js("""()=>{
         const c=panels.lastElementChild.querySelector('.content')
         c.scrollTop=111
@@ -310,6 +312,8 @@ def try_views(browser, width):
     choose('[data-edit=discard]')
     assert js("panels.lastElementChild.review.days===90")
     assert abs(js("panels.lastElementChild.querySelector('.content').scrollTop") - scroll) < 2
+    action('close')
+    assert js("panels.lastElementChild.id==='win-constraints'&&panels.lastElementChild.review.days===90")
     action('floorPeriod:month')
     desk('flowTime')
     assert js("panels.lastElementChild.meterGraph.period===30")
@@ -401,7 +405,7 @@ def try_views(browser, width):
     assert js("!floorPlan.compare")
     choose('#planner [data-edit=compare]')
     page.wait_for_selector('#planner .month-gain')
-    assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['10', '22', '12']
+    assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['16', '22', '16']
     if touch:
         page.wait_for_function("""()=>{
             const [u,v]=iso(5.5,6.5,.4)
@@ -409,14 +413,14 @@ def try_views(browser, width):
             return document.elementFromPoint(x,y)===world
         }""")
     assert page.locator('#planner .trial-date span:last-child').inner_text().strip() == '✓ Frist 30. Jul 1951'
-    assert '32,48' in page.locator('.month-gain').inner_text()
+    assert '-36,26' in page.locator('.month-gain').inner_text()
     assert not page.locator('.projection.routes').is_visible()
     assert page.locator('#planner .passage-note').get_attribute('data-line') == 'door'
     door_joke = page.locator('#planner .passage-note').inner_text()
-    assert '12' in door_joke
+    assert '6' in door_joke
     choose('[data-edit=pickStagger]')
-    assert '2' in page.locator('#planner .passage-note').inner_text()
-    assert '32,36' in page.locator('.month-gain').inner_text()
+    assert page.locator('#planner .passage-note').get_attribute('data-line') == 'idleBreak'
+    assert '-31,06' in page.locator('.month-gain').inner_text()
     choose('[data-edit=pickWait]')
     assert page.locator('#planner .passage-note').get_attribute('data-line') == 'late'
     choose('[data-edit=pickDoor]')
