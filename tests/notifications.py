@@ -337,12 +337,18 @@ def check_pond_notice(page, touch=False):
     pay = panel.locator('[data-action="appealTopUp:8"]')
     assert pay.is_visible() and pay.is_disabled()
     assert not panel.locator('[data-action^="appealGive:"]').count()
+    assert 'Nachfrage · +10 %' in panel.locator('.appeal').inner_text()
+    assert js("""() => {
+        const paid={...state.mayor.appeal,answer:townCauses.pond.cost}
+        const {gap}=appealBalance(paid)
+        return !appealChoices(state,paid,gap,'').includes('Nachfrage')
+    }""")
     gap = js('appealBalance(state.mayor.appeal).gap')
     assert f'{gap} M' in pay.inner_text()
     js('gap=>{state.money=gap;updateUI(true)}', gap)
     press(pay, touch=touch)
     assert not follow_up.count() and not pay.count() and panel.is_visible()
-    assert js('state.money===0&&state.mayor.appeal.aeration===300&&state.mayor.favor===49')
+    assert js('state.money===0&&state.mayor.appeal.aeration===300&&state.mayor.favor===49&&donationUntil(state)===13')
     press(panel.locator('.title [data-action=close]').first, touch=touch)
 
     # The school collection next summer remains an ordinary warning.

@@ -32,7 +32,7 @@ function mayorQuote(s,m,standing) {
   }
   if(a&&!a.answer) return townCauses[a.kind].request
   if(a&&s.month<a.opened+appealDuration&&m.met!==s.month) {
-    return a.answer>0?'Ihr Beitrag ist angekommen. Ich streiche Sie von der Liste der Leute, die ich noch einmal anrufen muss.':
+    return a.answer>0?'Ihr Beitrag ist angekommen. Ich habe ihn auf der Spendenliste verbucht.':
       'Schon wieder eine Lücke auf meiner Liste. Ich merke mir, wer hilft.'
   }
   if(m.action&&s.month===m.met) return {
@@ -51,20 +51,22 @@ function mayorQuote(s,m,standing) {
 
 // The final round accepts exactly the shortfall. First-round pond instalments keep their own receipts.
 function appealChoices(s,a,gap,location) {
+  const extra=a.answer>0
+  const favor=a.followUp?followUpFavor:appealFavor
+  const reputation=a.followUp?followUpReputation:appealReputation
+  const publicity=extra?'':' · Nachfrage · +'+donationPercent+' %'
+  const reward='Sympathie · +'+favor+(a.kind==='election'?'':' · Firmenruf · +'+reputation+publicity)
   if(a.followUp) {
-    const reward='Sympathie · +'+followUpFavor+(a.kind==='election'?'':' · Firmenruf · +'+followUpReputation)
     const cover=button('Fehlbetrag übernehmen · '+mark(gap),'appealTopUp:'+a.opened,s.money<gap)
     return '<small>'+followUpAppealLabel+'<br>'+reward+'</small>'+group(cover,location)+
       (s.money<gap?'<small>Geld fehlt</small>':'')
   }
-  const extra=a.answer>0
   if(a.answer<0||extra&&a.kind!=='pond') return location
   const {cost}=townCauses[a.kind]
   const ticket=a.opened+(extra?'-'+a.answer:'')
   const offer=button((extra?'Nachspenden':'Spenden')+' · '+mark(cost),'appealGive:'+ticket,s.money<cost)
   const cover=gap>cost?button('Fehlbetrag übernehmen · '+mark(gap),'appealCover:'+ticket,s.money<gap):''
   const decline=extra?'':button('Absagen','appealNo:'+a.opened)
-  const reward='Sympathie · +'+appealFavor+(a.kind==='election'?'':' · Firmenruf · +'+appealReputation+' · Nachfrage · +'+donationPercent+' %')
   const terms=extra?'':'<small>'+reward+'<br>Absage oder keine Antwort · Sympathie · −'+appealPenalty(s.mayor)+'</small>'
   return terms+group(offer,decline,cover,location)+(s.money<cost?'<small>Geld fehlt</small>':'')
 }
