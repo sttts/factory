@@ -54,11 +54,53 @@ test('one finished pair, one shipment and one clock per unit through packing and
     for(let i=0;i<5;i++) tick(s,.1)
     const g=lineDiagram(s,null,90),t=meterTotals(s,90)
     ;[lot,s.deliveries,t['0:0:cart'],t['0:0:pack'],Math.round(t['0:0:b1']+t['0:0:b2']),
-      g.finished,t['0:0:ship'],Math.abs(g.ship.output-lot*30/g.days)<1e-8,g.work>0,g.ride>0,g.elapsed>=g.work+g.ride,
+      g.finished,t['0:0:ship'],packedThroughput(s,null,90).units,Math.abs(g.ship.output-lot*30/g.days)<1e-8,g.work>0,g.ride>0,g.elapsed>=g.work+g.ride,
       g.nodes.filter(n=>s.presses.includes(n.machine)).length]
   `)
   const [qty]=result
-  assert.deepEqual([...result],[qty,1,qty,qty,qty,qty,qty,true,true,true,true,2])
+  assert.deepEqual([...result],[qty,1,qty,qty,qty,qty,qty,qty,true,true,true,true,2])
+})
+
+test('finished pieces, observed idle days and the daily cutoff drive the rolling production average',()=>{
+  const result=model(`
+    let s=startShift()
+    s.job=null
+    const lot={line:0,product:s.product}
+    let stamp=0
+    function advance(to,units=0,shipment=0) {
+      while(stamp<to) {
+        s.time=++stamp/secondsPerDay
+        if(stamp===to) {
+          passUnits(s,lot,'pack',units)
+          passUnits(s,lot,'ship',shipment)
+        }
+        sampleLineMeters(s,stamp)
+      }
+    }
+    function measure(days=90,line=null) {
+      const m=packedThroughput(s,line,days)
+      return [m.units,m.days,m.monthly??null]
+    }
+    advance(24,18)
+    const readings=[measure()]
+    advance(60,12)
+    readings.push(measure())
+    advance(61,1,96)
+    readings.push(measure())
+    advance(62)
+    readings.push(measure())
+    advance(240)
+    readings.push(measure(),measure(meterYear))
+    s=deserialize(serialize(s))
+    readings.push(measure(meterYear),measure(meterYear,{id:1,product:lot.product}))
+    advance(744)
+    readings.push(measure(meterYear))
+    readings
+  `)
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[
+    [18,12,null],[30,30,30],[30,30,30],[31,31,30],[1,90,1/3],[31,120,7.75],
+    [31,120,7.75],[0,0,null],[13,360,13/12]
+  ])
 })
 
 test('idle time, missing days, a product change and past samples survive the calendar boundary',()=>{
@@ -195,7 +237,35 @@ test('background production and its actual constraint share the same calendar wi
     times.push(!!s.lineMeters.scenes?.length,loss(90))
     times
   `)
-  assert.deepEqual([...result],[20,40,0,50,10,70,60,10,false,180])
+  assert.deepEqual([...result],[20,40,0,50,10,70,60,10,true,180])
+})
+
+test('a year of bottleneck evidence survives a save with foreground and background on their own clocks',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    s.purchase=null
+    s.autoBuy=s.talks=false
+    s.stock[0]=60
+    s.feeder.qty=24
+    s.presses[0].health=0
+    s.presses[0].auto=false
+    for(let i=0;i<100;i++) tick(s,.1)
+    for(let i=0;i<100;i++) tick(s,.1,false)
+    const loss=days=>floorReview(s,null,false,days,0,{background:true})
+      .filter(row=>row.scene.id===floorKey(s,s.presses[0])).reduce((sum,row)=>sum+row.time,0)
+    const samples=[loss(90),loss(meterYear)]
+    s.job=null
+    s.time=113
+    observeProblems(s)
+    samples.push(loss(90),loss(meterYear),floorReview(s,null,false,90).length)
+    s=deserialize(serialize(s))
+    samples.push(loss(meterYear))
+    s.time=meterYear+21
+    observeProblems(s)
+    samples.push(loss(meterYear))
+    samples
+  `)
+  assert.deepEqual([...result],[41,41,0,41,0,41,0])
 })
 
 test('the most recent equally detailed observation locates a moved press across both clocks',()=>{

@@ -1,10 +1,12 @@
 'use strict'
 
 // One view per window. Freeze the evidence while someone reads, even if the hall keeps working.
-function floorPeriod(active,live=true) {
-  const tab=(label,mode)=>boardSwitch('floorPeriod:'+mode,label,mode===(!active?'live':active.days===90?'quarter':'month'))
-  return '<nav class="floor-period'+(live?'':' flow-period')+'">'+(live?tab('Jetzt','live'):'')+
-    tab('30 Tage','month')+tab('90 Tage','quarter')+'</nav>'
+function floorPeriod(active,live=true,throughput=false) {
+  const selected=!active?'live':active.days===meterYear?'year':active.days===3*MONTH?'quarter':'month'
+  const tab=(label,mode)=>boardSwitch('floorPeriod:'+mode,label,mode===selected)
+  return '<nav class="floor-period'+(live?'':' flow-period')+(throughput?' throughput-period':'')+'">'+
+    (live?tab('Jetzt','live'):'')+tab('30 Tage','month')+tab(throughput?'3 Monate':'90 Tage','quarter')+
+    (throughput?tab('1 Jahr','year'):'')+'</nav>'
 }
 
 function changeFloorPeriod(s,win,mode) {
@@ -12,6 +14,7 @@ function changeFloorPeriod(s,win,mode) {
   let scroll=0
   if(productionDesk(win)&&mode!=='next') {
     if(mode==='drum') return turnDesk(s,win,win.scope>0?win.scope:0)
+    if(mode==='year'&&win.dataset.kind==='constraints') return turnDesk(s,win,win.scope,meterYear)
     return turnDesk(s,win,win.scope,mode==='quarter'?90:mode==='month'?MONTH:0)
   }
   if(mode==='month'||mode==='quarter') {

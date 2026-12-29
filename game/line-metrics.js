@@ -4,7 +4,8 @@
 // Count the same material once at each custody change, independently of order resets.
 function meterLine(lot) {return (lot.line??lot.id??0)+':'+lot.product+':'}
 function meterStation(o) {return !o?'legacy':o.assetId?'a'+o.assetId:'b'+o.fixture}
-const meterWindow=90*secondsPerDay
+const meterYear=12*MONTH
+const meterWindow=meterYear*secondsPerDay
 function meterDay(s,day=Math.ceil(motionSeconds(s.time)-1e-8)) {
   const h=s.lineMeters??={days:[],lots:{}}
   let row=h.days.at(-1)
@@ -343,6 +344,20 @@ function meterTotals(s,days) {
   return totals
 }
 
+// Report finished pieces from completed game days. A truck can carry several days of production.
+function packedThroughput(s,line,period) {
+  const key=meterLine(line||{id:0,product:s.product})
+  const now=problemSecond(s.time),end=now-now%secondsPerDay
+  const since=end-period*secondsPerDay
+  let units=0,ticks=0
+  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&day<=end&&values.observed) {
+    units+=values[key+'pack']||0
+    ticks+=values[key+'ticks']||0
+  }
+  const days=ticks/secondsPerDay
+  return {units,days,monthly:days>=MONTH?units*MONTH/days:undefined}
+}
+
 function restoreLineMeters(s) {
   const h=s.lineMeters
   if(h===undefined) return
@@ -364,7 +379,7 @@ function restoreLineMeters(s) {
 
   // A reload between samples must not count the last half-day again as foreground work.
   const now=problemSecond(s.time)
-  if(h.scenes!==undefined&&!validFloorScenes(h.scenes,now,now)) delete h.scenes
+  if(h.scenes!==undefined&&!validFloorScenes(h.scenes,now,now,meterWindow)) delete h.scenes
   if(h.days.some(r=>r.day===now&&r.values.observed)) problemSamples.set(s,now)
 }
 

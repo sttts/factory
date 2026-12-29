@@ -520,7 +520,7 @@ function deskPageBody(s,win) {
       review.stamp=problemSecond(s.time)
     }
     const live=current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
-    const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current)+'</div>'
+    const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current,true,true)+'</div>'
 
     // A direct link from a conversation or a machine identifies one specific observation.
     const linked=win.review?.linked&&win.review.rows.find(r=>r.key===win.review.linked)

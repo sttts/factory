@@ -120,6 +120,10 @@ def check_meter(page, click):
         return document.elementFromPoint(r.left+8,r.top+r.height/2)?.closest('.window')?.id==='win-production'
     }''')
     assert win.locator('.floor-period button').evaluate_all('bs=>bs.every(b=>b.offsetHeight<=30&&b.scrollWidth<=b.clientWidth)')
+    assert win.locator('.floor-period button').all_inner_texts() == ['Jetzt', '30 Tage', '3 Monate', '1 Jahr']
+    click('#win-constraints [data-action="floorPeriod:year"]')
+    assert win.evaluate('w=>w.days===360&&w.meterGraph.period===360')
+    assert '/ 360' in win.locator('.meter-result .meter-coverage').inner_text()
     click('#win-constraints [data-action="floorPeriod:month"]')
     assert js("document.querySelector('#win-constraints').days===30")
     win.locator('.desk-lines').select_option('1')
