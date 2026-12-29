@@ -226,3 +226,122 @@ test('the branch clock, the protective time and Just-in-Time ordering are indepe
   `)
   assert.deepEqual([...result],[2,true,6,'pack','half',true,3,undefined])
 })
+
+test('unmatched lids never count as a trip and changing release preserves legacy JIT purchasing',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    grantTechnology(s,jitTech)
+    s.productionMode='jit'
+    s=deserialize(serialize(s))
+    changeControl(s,null,'release','rope')
+    changeControl(s,null,'drum','cart')
+    const [a,b]=activeStations(s)
+    a.buffer=0
+    b.buffer=18
+    const plan=releaseSchedule(s,null)
+    changeControl(s,null,'drum','pack')
+    s.cart.load=3
+    const pack=releaseSchedule(s,null)
+    ;[useJit(s),plan.ready,plan.incoming,plan.stock,pack.incoming]
+  `)
+  assert.deepEqual([...results],[true,0,0,18,3])
+})
+
+test('a spare driver compares every ready line and only claims the winning call',()=>{
+  const results=model(`
+    const s=automatedShift(null,0,1)
+    arrangeWorkshop(s,0)
+    s.money=8000
+    s.autoOrder=s.autoBuy=false
+    const template=s.applicants[0]
+    function recruit(job) {
+      const n=s.applicants.length
+      s.applicants.push({...template,serial:s.serial++,job,trait:0,name:'Hilfe '+s.serial})
+      if(!hire(s,n)) throw Error('hire '+job)
+    }
+    for(let n=0;n<2;n++) {
+      for(const job of lineJobs) recruit(job)
+      const q=parallelPlan(s)
+      if(q.issue||!orderRemodel(s,q.plan)) throw Error('purchase '+q.issue)
+      for(let i=0;i<500&&s.remodel;i++) tick(s,.2,false)
+    }
+    s.job=s.outbound=s.cart.next=null
+    s.cart.load=0
+    for(const [i,l] of s.lines.entries()) Object.assign(l,{buildUntil:undefined,qty:24,parts:6,remaining:24,
+      packed:0,transit:0,loads:{},service:0,calls:[null,null,s.time-3+i]})
+    recruit('Transport')
+    const w=s.workers.at(-1),m=mapOf(s)
+    assignLines(s,m)
+    coverLines(s,m)
+    const [far,near]=s.lines
+    const [x,y]=near.points[2]
+    w.agent={x,y,dx:0,dy:0,frac:0,activity:'work'}
+    w.post=-1
+    w.visitRule='near'
+    m.roster=[w]
+    planLineVisits(s,m)
+    const first=m.controlVisits.get(w.serial)
+    const chosen=w.lineId
+    delete w.lineId
+    w.visitRule='age'
+    planLineVisits(s,m)
+    ;[chosen===near.id,first.distance,first.wait,w.lineId===far.id]
+  `)
+  assert.deepEqual([...results],[true,0,2,true])
+})
+
+test('on demand starts only one transfer lot and resumes as the customer withdraws it',()=>{
+  const results=model(`
+    function run(mode,rule) {
+      const s=startShift(null,0,112350)
+      arrangeWorkshop(s,0)
+      s.money=8000
+      s.stock[0]=160
+      s.autoOrder=s.autoBuy=s.talks=false
+      hireLineCrew(s)
+      if(!orderRemodel(s,parallelPlan(s,0).plan)) throw Error('line')
+      for(let i=0;i<500&&s.remodel;i++) tick(s,.2,false)
+      const l=s.lines[0]
+      s.job=null
+      startSideOrder(s,l,{...marketLot(s,0),qty:24})
+      for(const w of s.workers) if(shiftTrade(w)==='Transport') assignScope(s,w,{lines:[0]})
+      s.partLoads=[{to:l.id,type:'blank',product:l.product,qty:12}]
+      l.collection=rule
+      changeControl(s,l,'release',mode)
+      for(let i=0;i<500&&l.parts<6;i++) tick(s,.1,false)
+      const n=l.parts
+      l.parts--
+      const resume=!releaseHeld(s,l)
+      for(let i=0;i<120;i++) tick(s,.1,false)
+      return [n,resume,l.parts]
+    }
+    ;[run('push','now'),run('pull','now'),run('pull','half'),run('pull','full')]
+  `)
+  assert.deepEqual(structuredClone(results),[[6,true,6],[1,true,1],[3,true,3],[6,true,6]])
+})
+
+test('the warehouse observes the preview threshold and retains an accepted load through a reload',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.feeder.qty=4
+    s.stock[0]=6
+    s.autoBuy=false
+    const amounts=['now','half','full','need'].map(rule=>{
+      s.routesPolicy={blank:rule}
+      const plan=routePreview(s,null,'blank',rule)
+      return [plan.take,warehouseGoal(s)[3]]
+    })
+    const [x,y]=stockPoint(s)
+    employee(s,5).agent={x,y,frac:0,dx:0,dy:0,targetX:x,targetY:y,activity:'fetch'}
+    handovers(s)
+    s.routesPolicy.blank='full'
+    s=deserialize(serialize(s))
+    s.stock[0]+=30
+    const [u,v]=feederPoint(s)
+    employee(s,5).agent={x:u,y:v,targetX:u,targetY:v,activity:'supply'}
+    handovers(s)
+    ;[amounts,s.feeder.qty,!!s.restock]
+  `)
+  assert.deepEqual(structuredClone(results),[[[2,'fetch'],[0,'work'],[0,'work'],[2,'fetch']],6,false])
+})

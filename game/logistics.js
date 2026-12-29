@@ -405,9 +405,17 @@ function warehouseBatch(s,rule=ruleFor(s,null,'blank'),w=employee(s,5)) {
   const refill=Math.min(target-1,Math.max(minimum,inTime))
   const ready=Math.max(0,Math.min(availableBlanks(s,s.product),feederAllocation(s),remaining)-qty)
   const space=Math.max(0,target-qty)
-  const plan=pickupPlan(rule,Math.min(24,target-refill),ready,space,qty<=inTime)
-  plan.take=qty<=refill||rule&&plan.take?Math.min(24,ready,space):0
-  plan.capacity=Math.min(24,target)
+
+  // The protected supply covers consumption on the walk. Its slots cannot
+  // be promised at departure. A pending truck is not a last partial batch.
+  const due=Math.max(0,Math.min(remaining,feederAllocation(s))-qty)
+  const pending=s.purchase?.product===s.product||s.receipt?.product===s.product
+  const capacity=Math.min(24,target)
+  const limit=Math.min(capacity,target-refill,pending?due:Math.min(ready,due))
+  const plan=pickupPlan(rule,limit,ready,space,qty<=inTime)
+  if(!rule) plan.take=qty<=refill?Math.min(24,ready,space):0
+  else if(plan.take) plan.take=Math.min(capacity,ready,space)
+  plan.capacity=capacity
   return plan
 }
 
@@ -523,12 +531,19 @@ function handovers(s) {
   }
   const warehouse=employee(s,5)
   if(open&&atWork(warehouse,'fetch')) {
+    // Keep the load through rule changes and reloads. New stock cannot join it on the way.
     meterBegin(s,inputMeterKey(s,0,'blank'))
+
+    // Pick up from the stock actually on the shelf. Return any surplus
+    // left on the warehouse cart when the presses have enough material.
+    if(ruleFor(s,null,'blank')) s.feeder.incoming=Math.min(24,freeStock(s,0,s.product))
     s.restock=true
   }
   if(atWork(warehouse,'supply')&&s.restock) {
     const previous=s.feeder.qty
-    s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(s.feeder.qty,feederTarget(s)),s.feeder.qty+24)
+    const amount=s.feeder.incoming??24
+    s.feeder.qty=Math.min(availableBlanks(s,s.product),Math.max(previous,feederTarget(s)),previous+amount)
+    delete s.feeder.incoming
     flowFeeder(s,s.feeder.qty-previous)
     meterInput(s,0,'blank',s.feeder.qty-previous)
     s.restock=false

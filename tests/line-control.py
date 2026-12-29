@@ -133,12 +133,45 @@ def check(engine, width):
         history.press('End')
         assert history.input_value() == '11' and js("state.drum==='pack'")
         assert js("""()=>{
-            const s=state,g=lineDiagram(s,null,90),v=meterTotals(s,90)
+            // The dispatch book is live. Both analyses close the current half day first.
+            const s=state
+            for(let i=0;i<5;i++) tick(s,.1,false)
+            const g=lineDiagram(s,null,90),v=meterTotals(s,90)
             if(g.finished!==47||Math.round(g.ship.output*g.days/MONTH)!==47||
                !g.flow||g.flow.time!==flowAverage(v,'0:0:total').time) return false
             for(let i=0;i<900&&s.accounts.length;i++) tick(s,.1,false)
             return s.settlements.rows.filter(r=>r.paid&&r.qty===47&&r.line===0).length===1
         }""")
+        # Exercise the shared graph at each legitimate founding, including branched inputs.
+        assert js("""()=>{
+            const w=document.querySelector('#win-production')
+            for(const i of Object.keys(startingIndustries).map(Number)) {
+                state=startShift(null,i,112350)
+                updateUI(true)
+                const g=w.meterGraph
+                if(g.product!==i||w.querySelectorAll('.meter-station').length!==g.nodes.length||
+                   w.querySelectorAll('.meter-station.bottleneck').length!==1) throw Error('recipe '+i+' graph '+g.product)
+            }
+            const s=state=startShift(null,0,112350)
+            arrangeWorkshop(s,0)
+            s.feeder.qty=4
+            s.stock[0]=6
+            s.autoBuy=false
+            updateUI(true)
+            return true
+        }""")
+        action('tab/loads')
+        index = desk.evaluate("w=>w.meterGraph.nodes.find(n=>n.slot==='blank').at")
+        action(f'station/{index}')
+        preview = desk.locator('.route-preview').inner_text()
+        assert '≥ 10' in preview and '0 / 24' in preview, preview
+        assert js("warehouseGoal(state)[3]==='work'")
+        action('local')
+        action('override/now')
+        assert '2 / 24' in desk.locator('.route-preview').inner_text()
+        assert js("warehouseGoal(state)[3]==='work'")
+        action('apply')
+        assert js("warehouseGoal(state)[3]==='fetch'")
         assert not errors, errors[:2]
         print(engine.name, width, 'portrait, arrows, controls and shipping history OK')
 

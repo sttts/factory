@@ -187,7 +187,7 @@ function controlPacing(s,line,g) {
   const starts=branches.map(b=>tr(b.slot==='blank'?products[line?.product??s.product].material:departments[b.slot][3])+
     ' × '+b.needed+' · '+(b.due<=s.time?tr('Jetzt'):tr('Tag')+' '+meterNumber(b.due))).join(' · ')
   const stock=plan?'<div class="control-cover">'+tr('Vorrat')+' '+plan.ready+' / '+plan.target+
-    ' · '+tr('Unterwegs')+' '+Math.max(0,plan.stock-plan.ready)+' · '+tr('Reichweite')+' '+meterNumber(plan.rate?plan.ready*MONTH/plan.rate:null)+' '+tr('Tage')+
+    ' · '+tr('Unterwegs')+' '+plan.incoming+' · '+tr('Reichweite')+' '+meterNumber(plan.rate?plan.ready*MONTH/plan.rate:null)+' '+tr('Tage')+
     '<br>'+tr('Nachschub')+' ≈ '+meterNumber(plan.travel)+' '+tr('Tage')+' · '+tr('Freigabe')+' '+(!plan.rate?'—':plan.due<=s.time?tr('Jetzt'):tr('Tag')+' '+meterNumber(plan.due))+(starts?'<br>'+starts:'')+'</div>':''
   return '<div class="control-pace"><label>♫ '+tr('Taktgeber')+'<select class="control-select" data-field="drum">'+
     '<option disabled '+(!options.includes(drum)?'selected':'')+'>'+title+'</option>'+

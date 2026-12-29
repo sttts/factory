@@ -336,6 +336,8 @@ function decodeSave(text) {
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
+  const incoming=data.state.feeder?.incoming
+  if(incoming!=null&&(!data.state.restock||!Number.isInteger(incoming)||incoming<1||incoming>24)) delete data.state.feeder.incoming
   restoreStreetLanes(data.state)
   if(typeof updateVisitPace==='function') updateVisitPace(data.state)
   validateFloorLog(data.state)

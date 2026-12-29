@@ -477,6 +477,7 @@ function planLineVisits(s,m) {
   for(const w of m.roster) {
     if(onLineTrip(s,w)) continue
     const choices=tasks.get(w.serial)||[]
+    const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
 
     // When the main line has no order, its driver can take the same calls as any other floater.
     const extraDriver=(w.post<0||w.post===2&&!s.job)&&shiftTrade(w)==='Transport'
@@ -488,11 +489,12 @@ function planLineVisits(s,m) {
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
       const canHelp=l=>!waiting.has(l.id)&&coversCrewSlot(s,w,l,'Transport')&&l.crew[2]!==w.serial
-      const extra=!reserved&&!choices.length&&calls.find(l=>canHelp(l)&&(!main||l.parts===6||!cartBatch(s)))
-      if(extra) {
-        choices.push({l:extra,i:2,since:s.time})
-        waiting.add(extra.id)
-      } else if(!choices.length&&main&&!waiting.has(0)) {
+      if(!reserved&&!choices.length) for(const l of calls) {
+        if(!canHelp(l)||!rule&&main&&l.parts!==6&&cartBatch(s)) continue
+        choices.push({l,i:2,since:l.calls[2]??s.time,extra:true})
+        if(!rule) break
+      }
+      if(!choices.length&&main&&!waiting.has(0)) {
         waiting.add(0)
         w.lineId=0
         w.station=2
@@ -525,13 +527,14 @@ function planLineVisits(s,m) {
     else delete w.mainCall
     const current=choices.find(c=>c.l.id===w.lineId)
     if(current&&a) {
-      if(!atStation(a)&&s.time-w.visitStart<18) continue
       if(atStation(a)) w.arrived??=s.time
-      if(s.time-w.arrived<4) continue
+      if(!atStation(a)&&s.time-w.visitStart<18||s.time-w.arrived<4) {
+        if(current.extra) waiting.add(current.l.id)
+        continue
+      }
     }
     if(!w.lineId&&main&&s.time<w.backUntil) continue
     let best,score=main?s.time-w.mainCall:-Infinity
-    const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
     const origin=cell(a?.x??Math.round(s.cart.x),a?.y??Math.round(s.cart.y))
     let lead=main&&rule?{key:'0',since:w.mainCall,distance:flow(m,cell(...cartTarget(s)))[origin],
       threat:rule==='protect'&&outputThreat(s,null)}:null
@@ -552,12 +555,13 @@ function planLineVisits(s,m) {
     if(rule&&lead&&lead.distance!==65535) recordVisit(s,w,rule,lead)
     if(!rule&&current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
     if(best) {
+      if(best.extra) waiting.add(best.l.id)
       if(w.lineId===best.l.id) continue
       w.lineId=best.l.id
       w.station=best.i
       delete w.arrived
       w.visitStart=s.time
-      best.l.calls[best.i]=null
+      if(!best.extra) best.l.calls[best.i]=null
     } else if(w.lineId) {
       delete w.lineId
       delete w.station

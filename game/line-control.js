@@ -128,7 +128,8 @@ function readySets(s,line,incoming=false) {
     const bin=inputLoad(s,id,slot)
     return incoming?bin?.qty||0:readyQty(bin)
   }
-  const raw=line?count('blank'):s.feeder.qty
+  const carrying=incoming?(inputLoad(s,0,'blank')?.carrying||0)+(s.feeder.incoming||0):0
+  const raw=line?count('blank'):s.feeder.qty+carrying
   const substitutes=rawSlots[product]
   const limits=partLists[product].filter(slot=>slot!==substitutes).map(count)
   return Math.min(raw+(substitutes?count(substitutes):0),...limits)
@@ -147,6 +148,8 @@ function releaseSchedule(s,line) {
     line.parts+(id==='cart'?0:line.packed+(line.transit||0)):upstreamWork(s,id)
   const ready=id==='feed'?readySets(s,line):
     id==='cart'?(line?line.parts:cartStock(s)):id==='pack'?(line?line.packed:s.waiting):s.atLift
+  // A lid waiting for its base uses space but cannot be counted as a delivery.
+  const incoming=id==='feed'?stock-ready:id==='cart'?0:id==='pack'?(line?line.transit||0:mainTransit(s)):s.toLift
   const room=line&&id==='cart'?6:line&&id==='feed'?cartCapacity+refillAt:bufferLimit(s,line?'line-'+line.id:id)
   const target=Math.min(room,Math.max(batch,Math.ceil(rate*protection/MONTH)))
   const committed=line?(line.qty||0)-lineRawNeed(line):
@@ -156,7 +159,7 @@ function releaseSchedule(s,line) {
   const origin=Math.max(started,owner.firstBeat||0)
   const offset=started<origin?owner.beatOffset||0:0
   const next=rate?origin+Math.max(0,committed-offset)*MONTH/rate:Infinity
-  return {rate,ready,stock,travel,protection,next,due:plannedRelease(next,travel,protection),batch,target}
+  return {rate,ready,stock,incoming,travel,protection,next,due:plannedRelease(next,travel,protection),batch,target}
 }
 
 // At a join, back-schedule each feeder independently. A stocked input contributes
@@ -185,7 +188,8 @@ function releaseHeld(s,line) {
   // operation is always allowed to finish the set already in progress.
   const ready=line?line.parts:upstreamWork(s,'cart')
   if(mode==='half') return ready>Math.floor((line?6:bufferLimit(s,'cart'))/2)
-  if(mode==='pull') return ready>=6
+  // A withdrawal opens exactly that many places in the initial transfer lot.
+  if(mode==='pull') return ready>=expectedLoad(s,line)
   if(mode!=='rope') return false
   const owner=line||s
   if(!owner.drum) return line?ready+line.packed+(line.transit||0)>=lineReserve(s,line):false
@@ -227,6 +231,8 @@ function changeControl(s,line,field,value,manager=false) {
   const previous={release:releaseMode(s,line),loads:owner.collection,drum:owner.drum,buffer:owner.reserveSize||'normal'}
   if(field==='release'&&Object.hasOwn(productionModes,value)) {
     if(value==='jit'&&(line||!hasTech(s,jitTech))) return
+    // Older saves kept purchasing and release together. Preserve the purchasing choice.
+    if(!line&&s.productionMode==='jit'&&useJit(s)) s.justInTime=true
     owner[line?'releaseMode':'productionMode']=value
     if(value==='rope') {
       owner.firstBeat=s.time
