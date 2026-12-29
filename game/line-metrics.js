@@ -362,21 +362,54 @@ function packedThroughput(s,line,period) {
 // Long histories store identical consecutive readings as inclusive runs in each metric column.
 function snapshotLineMeters(h) {
   const recent=3*MONTH*secondsPerDay+secondsPerDay
-  if(h.days.length<=recent) return h
-  const columns=Object.create(null)
-  let cells=0
-  for(const [i,{values}] of h.days.entries()) {
-    const keys=Object.keys(values)
-    cells+=keys.length
+  const saved={...h}
+  if(h.days.length>recent) {
+    const columns=Object.create(null)
+    let cells=0
+    for(const [i,{values}] of h.days.entries()) {
+      const keys=Object.keys(values)
+      cells+=keys.length
+      if(cells>saveTextLimit/4) break
+      for(const key of keys) {
+        const value=values[key],runs=columns[key]??=[]
+        if(runs.at(-2)===i-1&&runs.at(-1)===value) runs[runs.length-2]=i
+        else runs.push(i,i,value)
+      }
+    }
     // Keep a readable recent history if a factory exceeds the importer's expansion limit.
-    if(cells>saveTextLimit/4) return {...h,days:h.days.slice(-recent)}
-    for(const key of keys) {
-      const value=values[key],runs=columns[key]??=[]
-      if(runs.at(-2)===i-1&&runs.at(-1)===value) runs[runs.length-2]=i
-      else runs.push(i,i,value)
+    if(cells>saveTextLimit/4) saved.days=h.days.slice(-recent)
+    else {
+      saved.days=h.days.map(row=>row.day)
+      saved.columns=columns
     }
   }
-  return {...h,days:h.days.map(row=>row.day),columns}
+
+  // Reuse a station's coordinates and role across all archived observations that describe it.
+  if(h.scenes?.length) {
+    const index=new Map(),places=[],scenes=[]
+    let size=0
+    const placeId=place=>{
+      const key=JSON.stringify(place)
+      if(!index.has(key)) {
+        index.set(key,places.length)
+        places.push(place)
+        size+=key.length+1
+      }
+      return index.get(key)
+    }
+    // Keep room for the factory, measurements and other slots in the browser's save store.
+    const ordered=h.scenes.toSorted((a,b)=>a.end-b.end)
+    for(let i=ordered.length-1;i>=0;i--) {
+      const scene=ordered[i]
+      const packed={...scene,places:scene.places.map(placeId)}
+      size+=JSON.stringify(packed).length+1
+      if(size>1_500_000) break
+      scenes.push(packed)
+    }
+    saved.scenePlaces=places
+    saved.scenes=scenes.reverse()
+  }
+  return saved
 }
 
 // Bound the expansion of a user-supplied run before allocating its individual readings.
@@ -398,6 +431,19 @@ function expandMeterDays(h,amount) {
     }
   }
   return rows
+}
+
+function expandMeterScenes(h) {
+  if(h.scenePlaces===undefined) return h.scenes
+  if(!Array.isArray(h.scenePlaces)||!Array.isArray(h.scenes)||h.scenes.length>problemRowLimit*meterWindow) return
+  const result=[]
+  for(const scene of h.scenes) {
+    if(!Array.isArray(scene?.places)||scene.places.length>80) return
+    const places=scene.places.map(id=>Number.isSafeInteger(id)&&id>=0?h.scenePlaces[id]:undefined)
+    if(places.some(place=>!place)) return
+    result.push({...scene,places})
+  }
+  return result
 }
 
 function restoreLineMeters(s) {
@@ -424,7 +470,10 @@ function restoreLineMeters(s) {
 
   // A reload between samples must not count the last half-day again as foreground work.
   const now=problemSecond(s.time)
-  if(h.scenes!==undefined&&!validFloorScenes(h.scenes,now,now,meterWindow)) delete h.scenes
+  const scenes=expandMeterScenes(h)
+  if(validFloorScenes(scenes,now,now,meterWindow)) h.scenes=scenes
+  else delete h.scenes
+  delete h.scenePlaces
   if(h.days.some(r=>r.day===now&&r.values.observed)) problemSamples.set(s,now)
 }
 

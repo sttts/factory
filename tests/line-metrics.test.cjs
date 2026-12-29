@@ -293,17 +293,43 @@ test('a year of bottleneck evidence survives a save with foreground and backgrou
       .filter(row=>row.scene.id===floorKey(s,s.presses[0])).reduce((sum,row)=>sum+row.time,0)
     const samples=[loss(90),loss(meterYear)]
     s.job=null
-    s.time=113
+    for(let i=41;i<=226;i++) {
+      s.time=i/secondsPerDay
+      sampleLineMeters(s,i)
+    }
     observeProblems(s)
     samples.push(loss(90),loss(meterYear),floorReview(s,null,false,90).length)
-    s=deserialize(serialize(s))
+    const saved=serialize(s),data=JSON.parse(saved).state.lineMeters
+    samples.push(Array.isArray(data.scenePlaces)&&data.scenes.every(e=>e.places.every(Number.isSafeInteger)))
+    s=deserialize(saved)
     samples.push(loss(meterYear))
     s.time=meterYear+21
     observeProblems(s)
     samples.push(loss(meterYear))
     samples
   `)
-  assert.deepEqual([...result],[41,41,0,41,0,41,0])
+  assert.deepEqual([...result],[41,41,0,41,0,true,41,0])
+})
+
+test('a very noisy factory retains a bounded recent episode archive with its full production measurements',()=>{
+  const result=model(`
+    const s=startShift()
+    s.job=null
+    for(let i=1;i<=360*secondsPerDay;i++) {
+      s.time=i/secondsPerDay
+      sampleLineMeters(s,i)
+    }
+    const places=Array.from({length:41},(_,i)=>['press:0',i?'waiting':'cause',i,0])
+    const scenes=s.lineMeters.scenes=Array.from({length:12*meterWindow},(_,i)=>{
+      const end=1+Math.floor(i/12)
+      return {id:'press:0',cause:'repair',start:end,end,stamp:end,product:0,witness:i,places}
+    })
+    const save=serialize(s),packed=JSON.parse(save).state.lineMeters
+    const h=deserialize(save).lineMeters
+    ;[h.days.length,packed.scenes.length===h.scenes.length,h.scenes.length<scenes.length,
+      h.scenes[0].end>1,h.scenes.at(-1).witness===scenes.at(-1).witness,save.length<1_600_000]
+  `)
+  assert.deepEqual([...result],[720,true,true,true,true,true])
 })
 
 test('the most recent equally detailed observation locates a moved press across both clocks',()=>{
