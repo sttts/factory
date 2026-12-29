@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from zaraz import cmp_script, script_url
+from zaraz import cmp_script, consent_scope, script_url
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -48,7 +48,7 @@ def check(browser):
     def launch():
         page = context.new_page()
         page.goto(origin)
-        page.evaluate("localStorage.fixture='yes'")
+        page.evaluate("scope=>{localStorage.fixture='yes';localStorage.setItem('factory-consent-scope',scope)}", consent_scope())
         page.locator('#newCompany').tap()
         page.locator('#registry[open]').wait_for()
         return page

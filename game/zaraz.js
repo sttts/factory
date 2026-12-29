@@ -1,14 +1,14 @@
 'use strict'
 
 // Use the provider's original controls to commit. The individual choices are a draft until then.
-function consentLayout(frame,{tr,requests,speak,locale}) {
+function consentLayout(frame,{tr,requests,speak,locale},renewing) {
   const doc=frame.contentDocument
   const adPurpose=newspaperAd?.purpose||'VakN'
   const providers=[['ftdWeb1','Cloudflare'],['ftdGame1','Factory Tycoon Deluxe'],[adPurpose,newspaperAd?.name||'Playgama']]
   if(crossIndie) providers.push([crossIndie.purpose,'CrossIndie'])
   const art=doc.getElementById('houseMail').content
   const listening=new WeakSet(),labels=new WeakMap()
-  let root,form,editing,pending,manage=false
+  let root,form,editing,pending,manage=false,matching=false
 
   // Localise only exact matches from our own configuration.
   function translate(node,translations) {
@@ -83,9 +83,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     const items=Array.from(list?.children||[])
     const vendors=Array.from(modal?.querySelectorAll('input[data-vendor-id]')||[])
 
-    // During rollout the previous CMP can still serve the three original purposes.
-    const expected=crossIndie&&items.length===3?providers.slice(0,3):providers
-    const rows=expected.map(([id,name],i)=>{
+    const rows=providers.map(([id,name],i)=>{
       const item=items[i],heading=item?.querySelector('label > details')
       const field=item?.querySelector('input[type=checkbox]')
       const vendor=vendors.find(input=>input.dataset.vendorId==='nonTcf-'+name)
@@ -93,8 +91,9 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
       return {item,heading,field,vendor,url,valid:field?.dataset.purposeId===id&&item.querySelectorAll('input').length===1&&
         item.classList.contains('cf_consent-element')&&heading?.querySelector('summary')&&url}
     })
-    if(items.length!==rows.length||vendors.length!==rows.length||rows.some(r=>!r.valid)||
-      [accept,reject,save].some(button=>!button||button.childElementCount)) {
+    matching=items.length===rows.length&&vendors.length===rows.length&&rows.every(r=>r.valid)&&
+      [accept,reject,save].every(button=>button&&!button.childElementCount)
+    if(!matching) {
       restore()
       editing=pending=null
       if(frame.dataset.step) setStep(modal)
@@ -156,7 +155,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
       return key
     }
     const choose=button('ftd-settings',tr('Einzeln auswählen'),()=>{
-      editing=(pending||form.original).slice()
+      editing=(pending||(renewing()?rows.map(()=>[false,false]):form.original)).slice()
       render(true)
     })
     const stage=button('ftd-stage',tr('Auswahl übernehmen'),()=>{
@@ -200,6 +199,7 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
   const observer=new MutationObserver(render)
   function opened() {
     observer.disconnect()
+    matching=false
     root=doc.querySelector('.cf_modal_container')?.shadowRoot
     if(!root) return
     if(!listening.has(root)) {
@@ -224,16 +224,25 @@ function consentLayout(frame,{tr,requests,speak,locale}) {
     form=editing=pending=root=null
     manage=false
   })
-  return {cancel,restore,manage:()=>{manage=true}}
+  return {cancel,restore,matches:()=>matching,manage:()=>{manage=true}}
 }
 
 // The CMP keeps its own document so its native controls work above every modal game window.
 function connectConsent(frame,options) {
   const {locale,show,finish,back,settings,ads}=options
   const child=frame.contentWindow,doc=child.document
-  const layout=consentLayout(frame,options)
   const web=webAnalyticsConsent()
-  let api,listening=false,channel,stale=false,decided=false,banner=false
+  const scopeKey='factory-consent-scope'
+  const purposes=Object.keys(consentCopy.purposesWithTranslations).sort().join(',')
+  let api,configured=false,listening=false,channel,stale=false,decided=false,banner=false,reviewed=false,asked=false
+  try { reviewed=localStorage.getItem(scopeKey)===consentScope }
+  catch { /* Without browser storage the decision applies to this page only. */ }
+  const layout=consentLayout(frame,options,()=>!reviewed)
+
+  function showRequest() {
+    asked=true
+    show()
+  }
 
   // Withdrawals in another tab invalidate cached signals. A message can never grant permission.
   function stop() {
@@ -254,7 +263,6 @@ function connectConsent(frame,options) {
     return api?.getAll()?.[id]===true&&api.get(id)===true
   }
 
-  // An older decision missing a purpose leaves just that purpose off.
   function current(provider) {
     try { return !!(provider&&frame.isConnected&&decided&&!stale&&granted(provider.purpose)) }
     catch { return false }
@@ -273,15 +281,27 @@ function connectConsent(frame,options) {
 
   // The InMobi bidder additionally needs a disclosed vendor and explicit publisher and vendor purposes.
   function consent(tc,ok) {
-    if(!frame.isConnected) return
-    if(ok&&tc?.eventStatus==='cmpuishown') return show()
+    if(!frame.isConnected||!configured) return
+    if(ok&&tc?.eventStatus==='cmpuishown') return showRequest()
     const saved=ok&&tc?.cmpStatus==='loaded'&&tc.cmpId===433&&tc.gdprApplies===true&&
       ['tcloaded','useractioncomplete'].includes(tc.eventStatus)&&typeof tc.tcString==='string'&&tc.tcString.length>0
     if(!saved) return stop()
     const changed=tc.eventStatus==='useractioncomplete'
     if(changed) {
+      if(!asked&&!reviewed) return
+      if(!reviewed&&!layout.matches()) {
+        stop()
+        return finish()
+      }
+      reviewed=true
+      try { localStorage.setItem(scopeKey,consentScope) }
+      catch { /* The CMP still controls the current page. */ }
       stale=false
       channel?.postMessage('changed')
+    }
+    if(!reviewed) {
+      if(!api.modal) api.modal=true
+      return
     }
     if(stale||(!changed&&api.modal)) return
     decided=true
@@ -299,6 +319,13 @@ function connectConsent(frame,options) {
     if(!frame.isConnected||!child.zaraz?.consent?.APIReady) return
     if(!api) {
       api=child.zaraz.consent
+      // Do not show the old list or apply its choices while the provider deploys a new configuration.
+      configured=Object.keys(api.purposes||{}).sort().join(',')===purposes
+      if(!configured) {
+        if(api.modal) api.modal=false
+        finish()
+        return
+      }
       child.zaraz.set?.('__zarazConsentLanguage',locale())
       settings(()=>{
         child.zaraz.set?.('__zarazConsentLanguage',locale())
@@ -310,11 +337,11 @@ function connectConsent(frame,options) {
         layout.restore()
         api.modal=false
       })
-      if(api.modal) show()
+      if(api.modal) showRequest()
     }
 
     // Forward Prebid's TCF calls to the actual CMP, without constructing or storing a TC string.
-    if(listening||typeof child.__tcfapi!=='function'||window.__tcfapi) return
+    if(!configured||listening||typeof child.__tcfapi!=='function'||window.__tcfapi) return
     listening=true
     window.__tcfapi=(...args)=>child.__tcfapi(...args)
     window.__tcfapi('addEventListener',2,consent)
@@ -330,12 +357,12 @@ function connectConsent(frame,options) {
   doc.addEventListener('zarazConsentAPIReady',()=>queueMicrotask(ready))
   doc.addEventListener('zarazConsentModalOpened',()=>{
     ready()
-    show()
+    if(configured) showRequest()
   })
   doc.addEventListener('zarazConsentChoicesUpdated',()=>{
     ready()
     applyChoices()
-    if(!api?.modal) finish()
+    if(decided&&!api?.modal) finish()
   })
 
   // No automatic Cloudflare injection. The frame and the privacy notice do nothing when visited directly.

@@ -1,10 +1,18 @@
 """Local double for the documented Zaraz and TCF callbacks, never included in the site."""
 
 import json
+import re
 from pathlib import Path
 
 config = json.loads((Path(__file__).resolve().parents[1] / 'tools/zaraz-consent.json').read_text())['consent']
 script_url = 'https://playftd.com/cdn-cgi/zaraz/i.js'
+
+
+def consent_scope():
+    bundle = Path(__file__).resolve().parents[1] / 'dist/site/factory-services.js'
+    return re.search(r'const consentScope="([0-9a-f]{16})"', bundle.read_text())[1]
+
+
 cmp_script = """
 let listener,visible=false,choices={}
 const consent={
@@ -23,6 +31,7 @@ const consent={
 }
 window.zaraz={consent,set:(key,value)=>{if(key==='__zarazConsentLanguage') window.locale=value}}
 const config=FTD_CONFIG
+consent.purposes=config.purposesWithTranslations
 
 // The test browser is German even when the selected game language changes.
 const lang=navigator.language.split('-')[0]

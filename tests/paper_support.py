@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 from founding import department, found_company
-from zaraz import config, cmp_script, script_url as choice
+from zaraz import config, cmp_script, consent_scope, script_url as choice
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -114,6 +114,12 @@ def check(browser, mode, width):
                 return route.fulfill(status=429, content_type='text/plain', body='limit reached')
             if mode == 'silent':
                 return route.fulfill(content_type='application/javascript', body='/* No callbacks */')
+            if mode == 'scope-mismatch':
+                old = {**config, 'purposesWithTranslations': {k: v for k, v in config['purposesWithTranslations'].items() if k != 'oBmD'}}
+                return route.fulfill(content_type='application/javascript', body=cmp_script.replace(json.dumps(config), json.dumps(old)))
+            if mode == 'scope-vendor':
+                old = cmp_script.replace("'CrossIndie']", "'Previous provider']")
+                return route.fulfill(content_type='application/javascript', body=old)
             return route.fulfill(content_type='application/javascript', body=cmp_script)
         if route.request.url == exchange_sdk:
             requests.append('crossindie')
@@ -285,7 +291,46 @@ def check(browser, mode, width):
         # The previous consent cookie could allow Playgama but had no CrossIndie field.
         js("localStorage.fixture='yes'")
     if mode == 'cached-no':
-        js("localStorage.fixture='no'")
+        js("scope=>{localStorage.fixture='no';localStorage.setItem('factory-consent-scope',scope)}", consent_scope())
+    if mode.startswith('scope-'):
+        scope_key = 'factory-consent-scope'
+        # A previous release may have accepted every then-known purpose or refused every purpose.
+        prior = mode != 'scope-reject'
+        js("""([accepted,scope])=>{
+            localStorage.fixture=accepted?'yes':'no'
+            localStorage.fixtureChoices=JSON.stringify({ftdWeb1:accepted,ftdGame1:accepted,VakN:accepted})
+            localStorage.setItem('factory-consent-scope',scope)
+        }""", [prior, consent_scope() if mode == 'scope-mismatch' else 'old-scope'])
+        click(page.locator('#newCompany'))
+        if mode == 'scope-mismatch':
+            page.locator('#registry[open]').wait_for()
+            assert not screen.count() and js("privacySettings.hidden&&!window.__tcfapi&&!paperSupport({},{month:0})")
+            assert requests == ['choice'] and not failures, (requests, failures)
+            page.close()
+            return
+        screen.wait_for()
+        assert js("!registry.open&&!gameId&&!paperSupport({},{month:0})")
+        assert js("localStorage.getItem('factory-consent-scope')") == 'old-scope'
+        if mode == 'scope-vendor':
+            click(provider.locator('#accept'))
+            page.locator('#registry[open]').wait_for()
+            assert js("localStorage.getItem('factory-consent-scope')==='old-scope'&&!paperSupport({},{month:0})")
+            assert requests == ['choice'] and not failures, (requests, failures)
+            page.close()
+            return
+        assert requests == ['choice'] and provider.locator('.ftd-purpose').last.text_content() == 'Spieleempfehlungen in der Zeitung'
+        click(provider.locator('#accept' if prior else '#reject'))
+        page.locator('#registry[open]').wait_for()
+        assert js("JSON.parse(localStorage.fixtureChoices)") == dict.fromkeys(('ftdWeb1', 'ftdGame1', 'VakN', 'oBmD'), prior)
+        assert js("localStorage.getItem('factory-consent-scope')") == consent_scope()
+        found_company(page, touch=touch)
+        page.reload(timeout=60000)
+        page.wait_for_function("gameId && hasControl && typeof window.__tcfapi==='function'")
+        assert not screen.count() and not js("privacyDialog.querySelector('iframe').contentWindow.submissions.length")
+        assert js("!!paperSupport({},{month:0})") is prior
+        assert requests.count('choice') == 2 and 'sdk' not in requests and not failures, (requests, failures)
+        page.close()
+        return
     if mode == 'auto-resume':
         click(page.locator('#gameList [data-game="main"]'))
         click(provider.locator('#reject'))
@@ -377,7 +422,7 @@ def check(browser, mode, width):
         page.close()
         return
     click(page.locator('#gameList [data-game="main"]' if saved else '#newCompany'))
-    if use_services and mode not in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no', 'exchange-legacy'):
+    if use_services and mode not in ('no-services', 'no-cmp', 'quota', 'silent', 'cached-no'):
         screen.wait_for()
         check_policy(screen.locator('.title a'))
         assert js("""()=>{
@@ -467,10 +512,12 @@ def check(browser, mode, width):
             assert screen.locator('iframe').evaluate("f=>f.contentWindow.submissions.length") == 0
             click(provider.locator('#save'))
             assert js("JSON.parse(localStorage.fixtureChoices)") == {'ftdWeb1': False, 'ftdGame1': True, 'VakN': False, 'oBmD': False}
-        elif mode in ('empty', 'blocked', 'network', 'http', 'timeout', 'render', 'exchange-only'):
+        elif mode in ('empty', 'blocked', 'network', 'http', 'timeout', 'render', 'exchange-only', 'exchange-legacy'):
             # Each individual choice leaves the other provider off.
             click(provider.locator('.ftd-settings'))
-            click(provider.locator('#oBmD' if mode == 'exchange-only' else '#VakN'))
+            purpose = provider.locator('#oBmD' if mode == 'exchange-only' else '#VakN')
+            if not purpose.is_checked():
+                click(purpose)
             click(provider.locator('.ftd-stage'))
             click(provider.locator('#save'))
         else:
@@ -870,12 +917,18 @@ with sync_playwright() as pw:
                                 ('live', 1366), ('live', 360), ('empty', 1366), ('blocked', 1366), ('late', 1366),
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
                                 ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
-                                ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390), ('auto-resume', 390)]
+                                ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390), ('auto-resume', 390),
+                                ('scope-accept', 1366), ('scope-reject', 360), ('scope-mismatch', 1366), ('scope-vendor', 1366)]
             fallback = [('exchange-show', 1366), ('exchange-show', 360), ('exchange-legacy', 1366),
                         ('exchange-paid', 1366), ('exchange-no-fill', 360), ('exchange-only', 360), ('exchange-only', 1366),
                         ('exchange-network', 390), ('exchange-http', 1366), ('exchange-timeout', 360),
                         ('exchange-blocked', 1366), ('exchange-render', 390), ('exchange-sdk-error', 1366),
                         ('exchange-withdraw', 1366)]
-            for mode, width in fallback if '--exchange' in sys.argv else ordinary + fallback:
+            scenarios = ordinary + fallback
+            if '--exchange' in sys.argv:
+                scenarios = fallback
+            if '--scope' in sys.argv:
+                scenarios = [item for item in ordinary if item[0].startswith('scope-') or item[0] == 'auto-resume']
+            for mode, width in scenarios:
                 print(engine.name, mode, width, flush=True)
                 check(browser, mode, width)
