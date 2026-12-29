@@ -1429,6 +1429,9 @@ window.addEventListener('keydown',e=>{
   }
   if(registry.open||firstDesk.open||games.open||releaseDialog.open||e.target===document.getElementById('language')||document.getElementById('privacyDialog')?.open) return
 
+  // The focused history slider owns its navigation keys even while the map is live.
+  if(e.target.matches('.production-desk .course input')&&(e.key.startsWith('Arrow')||e.key==='Home'||e.key==='End')) return
+
   // Arrow keys, Space and Escape belong to the native picker while it has focus.
   if(e.target.matches('select.desk-lines,#soundVolume')||e.target.closest('#playMenu')) return
   const hiring=$('#win-hire')
