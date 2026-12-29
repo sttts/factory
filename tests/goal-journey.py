@@ -286,6 +286,7 @@ def play(browser, touch):
                 state.autoBuy=state.autoOrder=true
                 for(const p of state.presses) p.auto=true
                 delete state.startingCash
+                delete state.collection
                 state=deserialize(serialize(state))
                 updateUI(true)
             }""")
@@ -303,7 +304,9 @@ def play(browser, touch):
             click('#planner [data-edit=order]')
         close_windows()
         advance(121)
-        assert js('state.delivered') == (24 if touch else 28)
+        # New workshops request full loads. The earlier save keeps its original pickup rhythm.
+        expected = (24 if touch else 28) if legacy else (30 if touch else 29)
+        assert js('state.delivered') == expected, (company, touch, js('state.delivered'))
         assert js("""state.achievements.premium.amount===32 && state.achievements.invoice.amount===72 &&
             state.achievements.receipt.amount===72 && state.achievements.receipt.qty===24 &&
             state.achievements.receipt.month===2 && !state.settlements.rows.length""")
