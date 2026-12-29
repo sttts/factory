@@ -6,11 +6,8 @@ function workProblem(s,report) {
 
   // A deferred automatic order has no machine stop to flag the overdrawn account.
   if(!s.job&&s.money<0) return remedyFor(s,'Zu wenig Geld')
-  if(s.job&&dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
-  if(s.job&&!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
-    const [name,cost]=buildables[finishType(s.product)]
-    return {title:'Fehlt · '+name,tip:products[s.product].name+' · '+mark(cost),label:'Fertigung planen',action:'finishPlan:'+s.product}
-  }
+  const equipment=missingLineEquipment(s)
+  if(equipment) return equipment
 
   // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
   const root=(report||productionDiagnosis(s)).primary
@@ -59,6 +56,16 @@ function remedyFor(s,reason) {
   if(press>=0&&(s.presses[press].removed||!s.presses[press].health&&!s.presses[press].service)) {
     const p=s.presses[press]
     return issue('panel:press'+press,p.name,p.removed?'Der Auftrag wartet auf eine Ersatzmaschine.':'Zeit für eine Wartung.')
+  }
+}
+
+// Show the same construction action wherever the current order lacks its production equipment.
+function missingLineEquipment(s) {
+  if(!s.job) return
+  if(dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
+  if(!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
+    const [name,cost]=buildables[finishType(s.product)]
+    return {title:'Fehlt · '+name,tip:products[s.product].name+' · '+mark(cost),label:'Fertigung planen',action:'finishPlan:'+s.product}
   }
 }
 

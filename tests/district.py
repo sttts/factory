@@ -201,7 +201,8 @@ def play(engine):
         page.locator('[data-prerequisite=production]').click()
         drum = page.locator('#win-production [data-field=drum]')
         assert drum.count() == 0
-        assert page.locator('[data-action="lineControl:jit"]').is_disabled()
+        assert not page.locator('[data-action="lineControl:jit"]').count() and not js('useJit(state)')
+        assert page.locator('#win-production [data-action="panel:lab"]').filter(has_text=js("tr('Just-in-Time · Labor ab 1990')")).is_visible()
         click('lineControl:choose/rope')
         drum.select_option('pack')
         assert js("state.paceStation==='pack'&&state.productionMode==='rope'")
@@ -220,7 +221,7 @@ def play(engine):
         js('state.network.upgrades.push(14,17);updateUI(true)')
         click('lineControl:jit')
         assert js("useJit(state)&&state.drum==='pack'")
-        assert drum.count() == 0
+        assert drum.input_value() == 'pack' and js("state.productionMode==='rope'")
         run(days=15)
         shot('jit')
         assert not errors, errors[:2]

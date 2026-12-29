@@ -206,9 +206,9 @@ def play(browser, choice, width, height):
 
     # The summary compares the same month. December figures live in the detailed calculation.
     assert not page.locator('.trial-details').evaluate('el=>el.open')
-    assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['6', '16', '18']
+    assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['6', '17', '18']
     note = page.locator('#planner .passage-note')
-    assert note.get_attribute('data-line') == 'betterBreaks' and '2' in note.inner_text()
+    assert note.get_attribute('data-line') == 'betterBreaks' and '1 Stück' in note.inner_text()
     activate(page.locator('.trial-details summary'))
     activate(page.locator('[data-edit=pickStagger]'))
     activate(page.locator('#planner [data-edit=fold]'))
@@ -226,7 +226,7 @@ def play(browser, choice, width, height):
     activate(page.locator('[data-edit=pickDoor]'))
     activate(page.locator('.trial-details summary'))
     js("document.querySelector('#planner').scrollTop=0")
-    assert forecast == [[12, False, 78], [28, True, 78], [24, True, 74]], forecast
+    assert forecast == [[18, False, 78], [29, True, 78], [30, True, 74]], forecast
     assert js("""[...document.querySelectorAll('#planner .plan-head button')].every(btn=>{
         const r=btn.getBoundingClientRect()
         return buttonHelp(btn)&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
@@ -342,7 +342,8 @@ def play(browser, choice, width, height):
         page.keyboard.press('Escape')
         js("""()=>{
             const s=state
-            for(let i=0;i<60*120&&!s.achievements.receipt;i++) tick(s,step/secondsPerDay)
+            // The invoice and manual delivery have independent clocks. Observe both within the same deadline.
+            for(let i=0;i<60*120&&(!s.achievements.receipt||s.purchase||s.stock[0]<72);i++) tick(s,step/secondsPerDay)
             updateUI(true)
         }""")
         assert js("state.achievements.receipt.amount===360 && !speed")

@@ -120,6 +120,9 @@ def play(browser, width, out):
         setHints('off')
         panels.replaceChildren()
         const s=state=startShift(state.identity,1,112350)
+
+        // Keep the original chapter's four-set transfers through the staffing intervention.
+        delete s.collection
         arrangeWorkshop(s,0)
         s.money=780
         careerFirst(s,'chapter1')
