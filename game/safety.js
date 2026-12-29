@@ -114,8 +114,8 @@ function accidentAid(s,care,roster) {
   const wait=s.time-care.start
   const aed=wait>=.25&&care.kind==='Herzstillstand'&&gearInReach(s,'aed',care.x,care.y)
   const kit=wait>=.5&&gearInReach(s,'kit',care.x,care.y)
-  const helper=wait>=(kit ? .5 : 1)&&roster.some(canGiveFirstAid)
-  return {aed,kit:kit&&(helper||wait>=1.5),helper}
+  const helper=wait>=(kit ? .5 : 1)?roster.find(canGiveFirstAid):undefined
+  return {aed,kit:kit&&(!!helper||wait>=1.5),helper}
 }
 
 function accidentRecovery(care) {
@@ -132,6 +132,7 @@ function advanceAccidentCare(s) {
       continue
     }
 
+    let updated=false
     // A traffic hold counts as waiting. The fallback covers accidents with no active ambulance.
     if(care.returnAt===undefined) {
       const rescue=care.dispatchedAt!==undefined&&s.rescue?.start===care.dispatchedAt
@@ -140,16 +141,18 @@ function advanceAccidentCare(s) {
       const awaitingRescue=care.ambulance&&(rescue||care.dispatchedAt===undefined)
       if(!aed&&!kit&&!helper&&!arrived&&(awaitingRescue||s.time<care.fallbackAt)) continue
       care.treatedAt=s.time
-      care.aidReduction=Number(aed)+Number(helper&&kit)
+      care.aidReduction=Number(aed)+Number(!!helper&&kit)
       const recovery=accidentRecovery(care)
       care.returnAt=care.treatedAt+recovery
       for(const report of [s.lastAccident,s.incident]) {
-        if(report?.careId===care.id&&report.start===care.start) report.absence=Math.round(recovery/MONTH)
+        if(report?.careId!==care.id||report.start!==care.start) continue
+        Object.assign(report,{helper:helper?.name,kit,aed,absence:Math.round(recovery/MONTH)})
       }
+      updated=true
     }
 
     const remaining=Math.max(0,Math.ceil((care.returnAt-s.time)/MONTH))
-    if(victim.sick!==remaining) {
+    if(updated||victim.sick!==remaining) {
       victim.sick=remaining
       s.revision++
     }

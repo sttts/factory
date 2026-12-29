@@ -284,9 +284,10 @@ test('a first aider who goes off duty before treatment cannot reduce a burn reco
     s=deserialize(serialize(s))
     const c=s.accidentCare[0]
     while(!c.treatedAt&&s.time<MONTH+4) tick(s)
-    ;[c.treatedAt-c.start,c.returnAt-c.treatedAt,c.aidReduction]
+    ;[c.treatedAt-c.start,c.returnAt-c.treatedAt,c.aidReduction,s.lastAccident.helper,s.lastAccident.kit]
   `)
   assert.ok(result[0]>=1.5&&result[0]<1.55)
   assert.ok(result[1]>=31.5)
   assert.equal(result[2],0)
+  assert.deepEqual([...result.slice(3)],[undefined,true])
 })
