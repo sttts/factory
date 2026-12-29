@@ -137,6 +137,7 @@
 .window .desk-scope button,.desk-lines { font-size:13px; padding:3px 6px; min-height:29px; line-height:1.08 }
 .desk-lines { background:#fff9e6; border:1.5px solid #6c552c; font-weight:bold; color:#173347; min-width:0; flex:auto; border-radius:5px }
 .desk-interval .floor-period { flex:auto; margin:0; grid-template-columns:repeat(3,1fr) }
+.desk-interval .floor-period.throughput-period { grid-template-columns:repeat(4,minmax(0,1fr)) }
 .window.production-desk .desk-interval button { min-height:25px; padding:2px 5px; line-height:1.1; font-size:12px }
 @media (pointer:coarse),(max-width:760px) {
   .window.production-desk .desk-interval button { min-height:29px }

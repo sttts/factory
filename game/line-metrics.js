@@ -4,12 +4,14 @@
 // Count the same material once at each custody change, independently of order resets.
 function meterLine(lot) {return (lot.line??lot.id??0)+':'+lot.product+':'}
 function meterStation(o) {return !o?'legacy':o.assetId?'a'+o.assetId:'b'+o.fixture}
-const meterWindow=90*secondsPerDay
+const meterYear=12*MONTH
+const meterWindow=meterYear*secondsPerDay
 function meterDay(s,day=Math.ceil(motionSeconds(s.time)-1e-8)) {
   const h=s.lineMeters??={days:[],lots:{}}
   let row=h.days.at(-1)
   if(row?.day!==day) {
-    while(h.days.length&&h.days[0].day<=day-meterWindow-1) h.days.shift()
+    // Keep the last full day's window even while writes arrive for the unfinished day.
+    while(h.days.length&&h.days[0].day<=day-meterWindow-secondsPerDay) h.days.shift()
     if(row&&row.day>day) {
       const earlier=h.days.at(-2)
       if(earlier?.day===day) return earlier.values
@@ -343,6 +345,107 @@ function meterTotals(s,days) {
   return totals
 }
 
+// Report finished pieces from completed game days. A truck can carry several days of production.
+function packedThroughput(s,line,period) {
+  const key=meterLine(line||{id:0,product:s.product})
+  const now=problemSecond(s.time),end=now-now%secondsPerDay
+  const since=end-period*secondsPerDay
+  let units=0,ticks=0
+  for(const {day,values} of s.lineMeters?.days||[]) if(day>since&&day<=end&&values.observed) {
+    units+=values[key+'pack']||0
+    ticks+=values[key+'ticks']||0
+  }
+  const days=ticks/secondsPerDay
+  return {units,days,monthly:days>=MONTH?units*MONTH/days:undefined}
+}
+
+// Long histories store identical consecutive readings as inclusive runs in each metric column.
+function snapshotLineMeters(h) {
+  const recent=3*MONTH*secondsPerDay+secondsPerDay
+  const saved={...h}
+  if(h.days.length>recent) {
+    const columns=Object.create(null)
+    let cells=0
+    for(const [i,{values}] of h.days.entries()) {
+      const keys=Object.keys(values)
+      cells+=keys.length
+      if(cells>saveTextLimit/4) break
+      for(const key of keys) {
+        const value=values[key],runs=columns[key]??=[]
+        if(runs.at(-2)===i-1&&runs.at(-1)===value) runs[runs.length-2]=i
+        else runs.push(i,i,value)
+      }
+    }
+    // Keep a readable recent history if a factory exceeds the importer's expansion limit.
+    if(cells>saveTextLimit/4) saved.days=h.days.slice(-recent)
+    else {
+      saved.days=h.days.map(row=>row.day)
+      saved.columns=columns
+    }
+  }
+
+  // Reuse a station's coordinates and role across all archived observations that describe it.
+  if(h.scenes?.length) {
+    const index=new Map(),places=[],scenes=[]
+    let size=0
+    const placeId=place=>{
+      const key=JSON.stringify(place)
+      if(!index.has(key)) {
+        index.set(key,places.length)
+        places.push(place)
+        size+=key.length+1
+      }
+      return index.get(key)
+    }
+    // Keep room for the factory, measurements and other slots in the browser's save store.
+    const ordered=h.scenes.toSorted((a,b)=>a.end-b.end)
+    for(let i=ordered.length-1;i>=0;i--) {
+      const scene=ordered[i]
+      const packed={...scene,places:scene.places.map(placeId)}
+      size+=JSON.stringify(packed).length+1
+      if(size>1_500_000) break
+      scenes.push(packed)
+    }
+    saved.scenePlaces=places
+    saved.scenes=scenes.reverse()
+  }
+  return saved
+}
+
+// Bound the expansion of a user-supplied run before allocating its individual readings.
+function expandMeterDays(h,amount) {
+  if(!Array.isArray(h.days)||h.days.length>meterWindow+secondsPerDay||
+    !h.columns||typeof h.columns!=='object'||Array.isArray(h.columns)) return
+  const rows=h.days.map(day=>({day,values:{}}))
+  let cells=0
+  for(const [key,runs] of Object.entries(h.columns)) {
+    if(!/^[\w:-]{1,80}$/.test(key)||key==='__proto__'||!Array.isArray(runs)||!runs.length||runs.length%3) return
+    let previous=-1
+    for(let i=0;i<runs.length;i+=3) {
+      const first=runs[i],last=runs[i+1],n=runs[i+2]
+      if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||first<=previous||last<first||last>=rows.length||!amount(n)) return
+      cells+=last-first+1
+      if(cells>saveTextLimit/4) return
+      for(let j=first;j<=last;j++) rows[j].values[key]=n
+      previous=last
+    }
+  }
+  return rows
+}
+
+function expandMeterScenes(h) {
+  if(h.scenePlaces===undefined) return h.scenes
+  if(!Array.isArray(h.scenePlaces)||!Array.isArray(h.scenes)||h.scenes.length>problemRowLimit*meterWindow) return
+  const result=[]
+  for(const scene of h.scenes) {
+    if(!Array.isArray(scene?.places)||scene.places.length>80) return
+    const places=scene.places.map(id=>Number.isSafeInteger(id)&&id>=0?h.scenePlaces[id]:undefined)
+    if(places.some(place=>!place)) return
+    result.push({...scene,places})
+  }
+  return result
+}
+
 function restoreLineMeters(s) {
   const h=s.lineMeters
   if(h===undefined) return
@@ -355,16 +458,22 @@ function restoreLineMeters(s) {
   const validLot=(lot,id)=>/^\d+$/.test(id)&&map(lot?.next,12,n=>Number.isSafeInteger(n)&&amount(n))&&
     map(lot.units,10000,(unit,i)=>/^\d+$/.test(i)&&map(unit,21,(t,k)=>k==='flow'?validClock(t):amount(t)&&(k==='work'||t<=s.time+1e-6))&&
       amount(unit.start)&&amount(unit.work)&&amount(unit.ride))
-  if(!Array.isArray(h?.days)||h.days.length>meterWindow+1||!h.days.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
-    r.day<=problemSecond(s.time)+1&&(!i||r.day>h.days[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
+  const rows=h?.columns===undefined?h?.days:expandMeterDays(h,amount)
+  if(!Array.isArray(rows)||rows.length>meterWindow+secondsPerDay||!rows.every((r,i)=>Number.isSafeInteger(r?.day)&&r.day>=0&&
+    r.day<=problemSecond(s.time)+1&&(!i||r.day>rows[i-1].day)&&map(r.values,30000,amount))||!map(h.lots,1000,validLot)||
     h.starts!==undefined&&!map(h.starts,4000,t=>amount(t)&&t<=s.time)) {
     delete s.lineMeters
     return
   }
+  h.days=rows
+  delete h.columns
 
   // A reload between samples must not count the last half-day again as foreground work.
   const now=problemSecond(s.time)
-  if(h.scenes!==undefined&&!validFloorScenes(h.scenes,now,now)) delete h.scenes
+  const scenes=expandMeterScenes(h)
+  if(validFloorScenes(scenes,now,now,meterWindow)) h.scenes=scenes
+  else delete h.scenes
+  delete h.scenePlaces
   if(h.days.some(r=>r.day===now&&r.values.observed)) problemSamples.set(s,now)
 }
 

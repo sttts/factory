@@ -490,7 +490,7 @@ function observeProblems(s,observe=true) {
     }
     return
   }
-  if(meters?.scenes) meters.scenes=meters.scenes.filter(e=>e.end>now-problemWindow)
+  if(meters?.scenes) meters.scenes=meters.scenes.filter(e=>e.end>now-meterWindow)
   logFloorWork(s,now)
   const since=Math.max(0,tick-problemWindow+1)
   const h=prior||{tick,since,rows:[]}
@@ -515,7 +515,11 @@ function observeProblems(s,observe=true) {
 // Record the same causes for both clocks. Only an attended shift updates the live incident counters.
 function observeFloorScenes(s,h) {
   const {tick}=h
-  if(h.scenes) h.scenes=h.scenes.filter(e=>e.end>tick-problemWindow)
+  const window=h.rows?problemWindow:meterWindow
+  if(h.scenes) {
+    if(h.rows) archiveFloorScenes(s,h)
+    h.scenes=h.scenes.filter(e=>e.end>tick-window)
+  }
   if(s.job||s.lines.some(l=>l.remaining)) {
     const causes=problemCauses(s,mainCapacity(s))
     let mainStopped=false
@@ -531,7 +535,21 @@ function observeFloorScenes(s,h) {
     }
     if(!mainStopped) observeSerialLine(s,h)
   }
-  if(h.scenes?.length>problemRowLimit*problemWindow) h.scenes=h.scenes.slice(-problemRowLimit*problemWindow)
+  if(h.scenes?.length>problemRowLimit*window) h.scenes=h.scenes.slice(-problemRowLimit*window)
+}
+
+// Move expired foreground episodes to the analysis calendar. Employee memory keeps its own clock.
+function archiveFloorScenes(s,h) {
+  const meters=s.lineMeters,oldest=h.tick-problemWindow,now=h.tick+(h.skipped||0)
+  for(const scene of h.scenes) {
+    if(scene.end>oldest) continue
+    const end=scene.stamp??scene.end
+    if(end<=now-meterWindow) continue
+    const start=end-(scene.end-scene.start)
+    ;(meters.scenes??=[]).push({...scene,start,end,stamp:end})
+  }
+  const limit=problemRowLimit*meterWindow
+  if(meters.scenes?.length>limit) meters.scenes=meters.scenes.sort((a,b)=>a.end-b.end).slice(-limit)
 }
 
 // Record what a worker could actually see at the time. A later move must not relocate an old queue.
@@ -577,7 +595,7 @@ function recordFloorScene(s,h,r) {
   const scenes=h.scenes??=[]
   const lines=[...(r.lines||[0])].sort((a,b)=>a-b)
   const stamp=h.tick+(h.skipped||0)
-  const last=scenes.findLast(e=>e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
+  const last=scenes.findLast(e=>e.end>=h.tick-1&&e.id===r.id&&e.product===r.product&&String(e.lines)===String(lines))
   if(last&&last.end===h.tick-1&&last.stamp===stamp-1&&last.cause===cause&&last.stage===r.stage&&last.places.length===places.length&&
     places.every(([key,role,,,asset],i)=>key===last.places[i][0]&&role===last.places[i][1]&&asset===last.places[i][4])) {
     last.end=h.tick
@@ -590,12 +608,12 @@ function recordFloorScene(s,h,r) {
 }
 
 // Ignore optional, damaged observations without discarding the factory or its live fault history.
-function validFloorScenes(scenes,tick,now) {
+function validFloorScenes(scenes,tick,now,window=problemWindow) {
   const key=k=>typeof k==='string'&&/^[a-zA-Z0-9:-]{1,60}$/.test(k)
   const coordinate=x=>Number.isFinite(x)&&Math.abs(x)<1000
-  return Array.isArray(scenes)&&scenes.length<=problemRowLimit*problemWindow&&scenes.every(e=>
+  return Array.isArray(scenes)&&scenes.length<=problemRowLimit*window&&scenes.every(e=>
     e&&(e.witness==null||Number.isSafeInteger(e.witness))&&Number.isSafeInteger(e.start)&&Number.isSafeInteger(e.end)&&e.start>=0&&e.start<=e.end&&
-    e.end<=tick&&e.end>tick-problemWindow&&(e.stamp===undefined||
+    e.end<=tick&&e.end>tick-window&&(e.stamp===undefined||
       Number.isSafeInteger(e.stamp)&&e.stamp>=e.end&&e.stamp<=now)&&
     (e.lines===undefined||Array.isArray(e.lines)&&e.lines.length<=161&&e.lines.every(id=>Number.isSafeInteger(id)&&id>=0))&&key(e.id)&&key(e.cause)&&(e.stage===undefined||key(e.stage))&&Number.isInteger(e.product)&&
     e.product>=0&&e.product<products.length&&Array.isArray(e.places)&&e.places.length&&e.places.length<=80&&

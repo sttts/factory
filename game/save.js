@@ -35,6 +35,7 @@ function snapshotState(s) {
   const snapshot={...s,doors:Array.from(s.doors)}
   recordEarlierFirsts(snapshot)
   if(JSON.stringify(s.fittings)===JSON.stringify(originalFurniture(s.eastGate))) delete snapshot.fittings
+  if(s.lineMeters) snapshot.lineMeters=snapshotLineMeters(s.lineMeters)
   return snapshot
 }
 

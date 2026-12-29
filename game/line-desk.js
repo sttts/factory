@@ -84,10 +84,15 @@ function meterHilde(s,g,n) {
 
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
 function lineSheet(s,win,linked) {
-  const g=win.meterGraph=lineDiagram(s,deskLine(s,win),win.days)
+  const line=deskLine(s,win)
+  const g=win.meterGraph=lineDiagram(s,line,win.days)
   if(win.dataset.kind==='flowTime') return flowTimeSheet(g,win)
   lineEvidence(s,g,win.review.rows)
-  const result='<div class="meter-result"><span><strong>'+meterNumber(g.ship.output)+'</strong> '+tr('Stück / Monat')+'</span>'+
+  const measured=packedThroughput(s,line,win.days),monthly=measured.monthly!==undefined
+  const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+win.days+' '+tr('Tage')
+  const result='<div class="meter-result"><div><span>'+(monthly?'Ø ':'')+'<strong>'+
+    meterNumber(measured.monthly??measured.units)+'</strong> '+tr(monthly?'Stück / Monat':'Stück')+
+    '</span><small class="meter-coverage">'+coverage+'</small></div>'+
     '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button></div>'
   const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+'</span>'+
     '<span><i></i> '+tr('Kapazität')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
@@ -129,8 +134,8 @@ function meterTree(g,head,tile,note='') {
   for(const group of g.rows) {
     for(let i=0;i<group.length;i+=2) diagram+='<div class="meter-pair">'+group.slice(i,i+2).map(tile).join('')+'</div>'
   }
-  const coverage=note||g.days<g.period?tr('Beobachtet')+' · '+meterNumber(g.days)+' / '+g.period+' '+tr('Tage')+' · ':''
-  const cover='<small class="meter-coverage">'+coverage+'* '+tr('Gemeinsam genutzt')+'</small>'
+  const coverage=!note&&g.days<g.period?tr('Beobachtet')+' · '+meterNumber(g.days)+' / '+g.period+' '+tr('Tage')+' · ':''
+  const cover='<small class="meter-foot">'+coverage+'* '+tr('Gemeinsam genutzt')+'</small>'
   return '<div class="meter-wrap'+(note?'':' flow-time')+'"><div class="meter-grid"><div class="meter-head">'+head+'</div>'+
     '<div class="meter-map"><svg aria-hidden="true"></svg>'+diagram+'</div>'+cover+'</div>'+note+'</div>'
 }
