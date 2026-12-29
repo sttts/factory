@@ -154,7 +154,8 @@ function layerKeys(e) {
 function updateLayerMenu() {
   const b=toolButton('overlays')
   const mode=selectedLayer(),group=layerGroup(mode)
-  const hidden=!layerMenuOpen||!!state.lost||panels.lastElementChild?.id==='win-constraints'||!!toolView&&!floorPlan
+  const diagnosis=panels.lastElementChild?.id==='win-constraints'
+  const hidden=!layerMenuOpen||!!state.lost||diagnosis||!!toolView&&!floorPlan
   const visible=!hidden
 
   // Keep the active filter identifiable after a reload, even with its chooser closed.
@@ -167,7 +168,7 @@ function updateLayerMenu() {
     clearLayer.setAttribute('aria-label',title+' · '+tr('Normalansicht'))
   }
   if(layerMenu.hidden!==hidden) layerMenu.hidden=hidden
-  b.classList.toggle('active',visible||!!group&&!toolView)
+  b.classList.toggle('active',visible||!!group&&!toolView&&!diagnosis)
   if(b.getAttribute('aria-expanded')!==String(visible)) b.setAttribute('aria-expanded',visible)
   if(!visible) {
     layerPreview=null
