@@ -43,6 +43,7 @@
 
 - Require a fresh consent decision when adding, replacing or removing a provider in the consent dialog, or when changing a purpose or the scope of data collection or use. Invalidate outdated consent records for the new configuration and present the updated dialog at the next normal consent entry point. Keep any new or changed processing off until the player explicitly allows it.
 - One confirmation is enough for the consent options shown. “Accept all” must record consent for every purpose and provider presented in that dialog. Do not require a separate confirmation to enable a disclosed fallback provider. Whenever the consent configuration stays the same, reuse valid saved choices, including refusals. Text corrections that leave the purposes and scope unchanged do not require a fresh decision.
+- Let players close a renewal dialog and continue with their previous choices for unchanged purposes. New or changed purposes stay off. Keep the explicit refusal action available. Show the effective choices when players reopen the privacy settings.
 - When changing the consent configuration, test with a saved acceptance, a saved refusal and a fresh browser. Verify that the updated dialog appears, that acceptance enables each disclosed option, and that declined options stay off after reopening the settings and reloading the game.
 
 # Dialogs and buttons in Factory
