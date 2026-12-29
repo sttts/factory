@@ -134,7 +134,7 @@ def check(engine):
 
         # A paid lunch clears the pickets immediately. Both drivers actually walk back to their vehicles.
         js("panels.replaceChildren();updateUI(true)")
-        page.locator('[data-event="strike"] button').tap()
+        page.locator('[data-event="strike"] .alarm-action').tap()
         page.locator('#win-union [data-action="pact:meal"]').tap()
         assert js("!state.strike&&state.pact.meal&&boards().length===0")
         js("panels.replaceChildren();advance(.65);gate()")

@@ -345,7 +345,7 @@ def check(engine):
         assert js('speed===4 && state.checks[0].answered')
         js("setSpeed(0);saveLocal('resume')")
         page.reload(timeout=30000)
-        page.locator('#alarmBand button').wait_for()
+        page.locator('#alarmBand .alarm-action').wait_for()
         assert not page.locator('#decisionDesk').is_visible()
 
         # Use a physical touch sequence in Chromium. A held purchase never spends money.

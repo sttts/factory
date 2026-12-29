@@ -100,7 +100,7 @@ def check_injury(browser, touch):
             page.evaluate("while(state.incident) tick(state,step/secondsPerDay);updateUI(true)")
         else:
             cost, money = page.evaluate('[state.incident.cost,state.money]')
-            activate('#notifications [data-event=accident] button')
+            activate('#notifications [data-event=accident] .alarm-action')
             activate('#win-safety [data-action=releaseFloor]')
             assert page.evaluate('state.money') == money - cost
         assert page.evaluate(signature) == before
@@ -108,7 +108,7 @@ def check_injury(browser, touch):
 
         # Add demand before testing a broken press. A completed lot needs no more press strokes.
         page.evaluate("""panels.replaceChildren();state.job.qty=72;state.presses[0].health=0;state.revision++;updateUI(true)""")
-        activate('#notifications [data-event=production] button')
+        activate('#notifications [data-event=production] .alarm-action')
         assert page.locator('#win-press0').is_visible() and page.evaluate(signature) == before
         assert not errors, errors[:2]
     print(width, 'injury, reload, handover, recovery and press failure preserve all three targets', flush=True)
@@ -510,7 +510,7 @@ def play(browser, touch):
             updateUI(true)
         }""")
         assert js('state.money<0')
-        click('#notifications [data-event=debit] button')
+        click('#notifications [data-event=debit] .alarm-action')
     panel = '#win-cash' if touch else '#win-bank'
     assert page.locator(panel).is_visible()
     click(panel + ' [data-action=close]')
@@ -758,7 +758,7 @@ def play(browser, touch):
     goal('parallel')
     career()
     capture('incident')
-    click('#notifications [data-event=accident] button')
+    click('#notifications [data-event=accident] .alarm-action')
     click('#win-safety .primary-action[data-action=releaseFloor]')
     assert js('!state.incident') and js('state.money') == round(cash - cost, 2)
     click('#win-safety [data-action=close]')

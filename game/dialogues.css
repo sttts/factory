@@ -119,7 +119,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   overflow:auto; overflow-anchor:none; overscroll-behavior:contain; scroll-padding-block:2px 5px;
   scrollbar-width:thin; scrollbar-color:#866137 #fff3d4;
 }
-#notifications[hidden],.clear-notice[hidden] { display:none }
+#notifications[hidden] { display:none }
 .alarm,.memo { position:relative; flex:none; scroll-snap-align:start }
 .memo { display:grid; gap:inherit; grid-template-columns:minmax(0,1fr) }
 .notice,.alarm {
@@ -132,7 +132,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 
 /* Keep a small gap between the time line and the uninterrupted outer rim. */
 :is(.notice,.alarm):has(.notice-time) { padding-block:2px 6px }
-.memo:has(.notice-time) .clear-notice { top:2px }
+:is(.memo,.alarm):has(.notice-time) .clear-notice { top:2px }
 .notice-time {
   position:absolute; left:6px; right:9px; bottom:2px; height:3px; border-radius:2px; pointer-events:none;
   background:linear-gradient(to right,var(--signal) var(--remaining),transparent var(--remaining)),color-mix(in srgb,var(--signal) 20%,#fffdf1);
@@ -142,7 +142,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
   -webkit-box-orient:vertical; -webkit-line-clamp:2;
 }
 
-/* A receipt has no button face or close target. Leave both lines to the message. */
+/* Leave both lines to the message when it has no separate primary button. */
 .notice:not(:has(.notice-link)) {
   border-width:1px 1px 1px 5px; border-radius:9px; padding-right:10px;
   background:linear-gradient(105deg,var(--wash),#fffcef 95%);
@@ -150,8 +150,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 #notifications:not(.compact) .urgent { position:sticky; bottom:0; z-index:1 }
 
-/* Keep the same action column even when a live alert has no dismiss button. */
-.notice:has(.notice-link),.alarm { padding-right:var(--notice-close-space) }
+.memo:has(.clear-notice) > .notice,.alarm { padding-right:var(--notice-close-space) }
 .notice img { flex:none; width:30px; height:30px; object-fit:contain }
 .notice span:has(em,small) { display:block }
 .notice span :is(strong,em,small) { white-space:nowrap; display:block; text-overflow:ellipsis; overflow:hidden }
@@ -180,7 +179,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #notifications.compact { z-index:6; max-height:54px; scroll-snap-type:y mandatory }
 
 /* Match the painted action height while letting each translated caption choose its width. */
-.notice-link,.alarm button {
+.notice-link,.alarm-action {
   display:flex; align-items:center; justify-content:center; gap:3px; flex:none;
   height:var(--notice-action-height); min-height:0; padding:0 5px; font-size:11.5px; line-height:12px;
   color:#fffbee; background:var(--signal); border:0; border-radius:5px; box-shadow:none;
@@ -190,7 +189,7 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .notice-link:not([data-panel=hire]) { max-width:min(100px,43%) }
 .notice-link i { font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 /* Use the small, bold arrow from the game's own button typeface on every window link. */
-.notice-link::after,.alarm button:is([data-panel],[data-action])::after { content:"↗"; flex:none; font-weight:700 }
+.notice-link::after,.alarm-action:is([data-panel],[data-action],[data-window])::after { content:"↗"; flex:none; font-weight:700 }
 
 /* Keep the firm and our trading relationship on their own line below the warning. */
 .notice:has([data-panel=plant]) span { display:block; white-space:pre; text-overflow:ellipsis; font:600 12px/1.32 "Trebuchet MS",sans-serif }
@@ -203,17 +202,25 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 .alarm div { min-width:0; flex:1 }
 .alarm :is(strong,span) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 .alarm strong { font-size:14px; color:var(--signal) }
-.alarm button { max-width:min(94px,48%); text-wrap:balance }
+.alarm-action { max-width:min(94px,48%); text-wrap:balance }
+
+/* Acknowledged emergencies still occupy their slot and can be reopened without acting. */
+.collapsed-notice { width:fit-content; max-width:100%; align-self:flex-end }
+.alarm.collapsed-notice,
+.collapsed-notice.memo > .notice { padding-right:9px }
+.collapsed-notice :is(.clear-notice,.alarm-action,.notice-link),.alarm.collapsed-notice div > span { display:none }
+.collapsed-notice [role=button] { display:flex; align-items:center; gap:5px }
+.collapsed-notice [role=button]::after { content:"+"; flex:none; color:var(--signal) }
 
 /* Keep the urgency badge over the pond. The mayor's reminder shares the same button and deadline. */
 .alarm.pond-alarm {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:minmax(35px,auto);
-  gap:0 6px; height:auto; container-type:inline-size; padding-right:7px;
+  gap:0 6px; height:auto; container-type:inline-size;
 }
 .pond-alarm canvas,.pond-alarm .alert-icon { grid-area:1/1 }
 .pond-alarm canvas { width:32px; border-radius:50%; margin-left:-3px }
 .pond-alarm .alert-icon { width:13px; height:13px; justify-self:end; transform:translate(1px,9px) }
-.pond-alarm button { max-width:none; margin-right:22px }
+.pond-alarm .alarm-action { max-width:none }
 .pond-alarm :is(strong,span) { white-space:normal }
 .pond-reminder {
   display:flex; align-items:center; gap:7px; grid-column:1/-1;
@@ -222,14 +229,12 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 }
 .pond-reminder .official { width:34px; border:0; border-radius:0; background:none }
 .pond-alarm:is(:lang(en),:lang(es)) strong { font-size:13px }
-.pond-alarm:lang(es) button { margin-right:0 }
 @container (max-width:288px) {
-  .pond-alarm button { margin-right:0 }
   .pond-alarm strong { font-size:13px }
 }
 @container (max-width:260px) {
   .pond-alarm canvas { width:26px }
-  .pond-alarm button { padding-inline:3px; font-size:11px }
+  .pond-alarm .alarm-action { padding-inline:3px; font-size:11px }
   .pond-reminder { font-size:12px }
 }
 
@@ -238,10 +243,10 @@ main:has(.flow-view:last-child) #payments { opacity:.22 }
 #notifications.compact:has(.pond-alarm) > :last-child:not(.pond-alarm) { margin-bottom:calc(var(--pond-height,47px) - 47px) }
 
 /* Extend the tap target through the padding without enlarging the painted button. */
-.alarm button,.notice-link { position:relative }
-.alarm button::before,.notice-link::before { content:""; position:absolute; inset:-5px 0 }
-:is(.alarm button,.notice-link):enabled:hover { background:color-mix(in srgb,var(--signal) 85%,black) }
-.alarm button:disabled { opacity:.8 }
+.alarm-action,.notice-link { position:relative }
+.alarm-action::before,.notice-link::before { content:""; position:absolute; inset:-5px 0 }
+:is(.alarm-action,.notice-link):enabled:hover { background:color-mix(in srgb,var(--signal) 85%,black) }
+.alarm-action:disabled { opacity:.8 }
 
 #nextNotice { display:none; position:absolute; z-index:6; top:7px; right:6px; width:39px; height:47px; font-size:13px; padding:1px }
 #notifications.compact:has(> :nth-child(2)) { right:46px; width:min(320px,100% - 102px) }

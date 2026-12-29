@@ -95,7 +95,7 @@ def run(engine):
             state.presses[0].health=0
             updateUI(true)""")
         page.set_viewport_size({'width': 390, 'height': 844})
-        alarm = page.locator('[data-event="strike"] button')
+        alarm = page.locator('[data-event="strike"] .alarm-action')
         assert alarm.evaluate("""b=>{
             const r=b.getBoundingClientRect()
             return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))

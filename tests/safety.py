@@ -74,7 +74,7 @@ def check(engine):
 
         # Follow a real incident from the notification, then release the floor before the ambulance leaves.
         js("disaster(state,'Verbrennung');updateUI(true)")
-        page.locator('[data-event=accident] button').click()
+        page.locator('[data-event=accident] .alarm-action').click()
         assert 'Verbrennung' in panel.inner_text()
         panel.locator('[data-action=accidentSite]').click()
         assert js("camera.zoom===1.85")

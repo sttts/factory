@@ -52,7 +52,7 @@ def exercise(browser, mobile):
     js("state.incident={kind:'Stromausfall',cost:22,until:10};updateUI(true)")
     assert js("nextGuideGoal(state).key==='modernize' && state.ambition==='modernize'")
     assert js('nextGuideGoal(state).project.quote.key') == machine
-    assert page.locator('#notifications [data-event=incident] button').is_enabled()
+    assert page.locator('#notifications [data-event=incident] .alarm-action').is_enabled()
     js("delete state.incident;updateUI(true)")
     assert 'Maschine modernisieren' in page.locator('#guide').inner_text()
     capture('goal')

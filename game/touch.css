@@ -78,7 +78,7 @@ main { --zoom-gain:0px }
   .window { bottom:5px; max-height:calc(100% - 10px) }
   .alarm,.notice { gap:4px }
   .alarm strong { font-size:13px }
-  .alarm button { padding-inline:4px; font-size:11px }
+  .alarm-action { padding-inline:4px; font-size:11px }
   .alarm .alert-icon,.notice .alert-icon { width:20px; height:20px }
   .window .content .group button { max-width:100% }
 }

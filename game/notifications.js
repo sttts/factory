@@ -113,13 +113,17 @@ function opportunityWindow(s,key) {
     const {end,interval}=s.network.clients[name].contract
     return monthWindow(end-interval,interval)
   }
-  return key==='release'||key==='standards'||key.startsWith('research:')||key.startsWith('launch:')
+  return key==='release'||key.startsWith('launch:')
+}
+
+function retrofitBulletin(key) {
+  return key==='standards'||key.startsWith('research:')
 }
 
 function postNotice(s,box,source,restoring=false) {
   const {key,panel}=source
   const warning=source.level==='warning'&&warningWindow(s,source)
-  const opportunity=opportunityWindow(s,key)
+  const opportunity=opportunityWindow(s,key)||retrofitBulletin(key)&&source.retrofits&&machineOfferCount(s,source.retrofits)>0
   const level=warning?'warning':opportunity?'opportunity':source.level==='success'?'success':'info'
   const duration=opportunity?.end?null:readingTime[level]
   if(restoring&&duration) return
@@ -140,7 +144,7 @@ function postNotice(s,box,source,restoring=false) {
 
 function inbox(s) {
   if(!inboxes.has(s)) {
-    const box={notes:new Map(),live:new Map(),muted:new Set(),serial:0,board:s.noticeBoard,seenAppeal:s.mayor?.appeal}
+    const box={notes:new Map(),live:new Map(),serial:0,board:s.noticeBoard,seenAppeal:s.mayor?.appeal}
     inboxes.set(s,box)
 
     // Suggestions, letters and invitations are not stored as warnings. Restore only current decisions.
@@ -180,6 +184,7 @@ onBulletin=(s,note,point)=>{
 
 // Fixed events keep their original site. A person or a live blockage may have moved before the click.
 function noticePoint(s,item) {
+  if(item.level==='info'||item.level==='success') return
   const {key,point,plantId}=item
   if(point) return point
   if(item.pond) return bathingPond
@@ -193,7 +198,7 @@ function noticePoint(s,item) {
     if(w.agent||w.post===2||w.post===7) return staffPoint(s,w)
   }
   if(key==='incident'||key==='accident') return s.incident&&incidentPoint(s)
-  if(key==='jam') return problemPoint(s,{target:'cart'})
+  if(key==='jam') return cartPoint(s,.4)
   if(key==='auction') return s.network.auction&&plantPoint(s.network.auction.id)
   if(key==='audit:Gewerbeaufsicht'||item.panel==='overlays') return [7.5,10,.5]
   if(key==='audit:Wasserbehörde'||item.panel==='water') return riverOutlet
@@ -207,9 +212,10 @@ function noticePoint(s,item) {
 // The emergency owns its deadline and action. Leave the star on the company's chosen task.
 function emergencyNotices(s) {
   const actions=[]
-  const add=(key,title,detail,panel,caption,period)=>actions.push({key,level:'critical',title,detail,panel,caption,period})
   const event=s.incident
   if(event) {
+    const add=(key,title,detail,panel,caption,period)=>
+      actions.push({key,level:'critical',title,detail,panel,caption,period,occurrence:event})
     const end=event.until,start=event.start??end-(event.kind==='Sabotage'?2*MONTH:24)
     const detail=(event.victim===undefined?'Stillstand':event.name)+' · noch '+countdown(end-s.time)+' s'
     if(event.victim!==undefined) add('accident',event.kind,detail,'safety','Erste Hilfe',{start,end})
@@ -218,7 +224,8 @@ function emergencyNotices(s) {
       detail,null,'Soforthilfe · '+mark(event.cost),{start,end})
   }
   const delegate=s.strike&&unionRepresentative(s)
-  if(delegate) add('strike','Streik',delegate.name+' wartet','union','Verhandeln',monthWindow(s.strikeSince??s.month,s.strike))
+  if(delegate) actions.push({key:'strike',level:'critical',title:'Streik',detail:delegate.name+' wartet',
+    panel:'union',caption:'Verhandeln',period:monthWindow(s.strikeSince??s.month,s.strike),occurrence:s.strikeSince})
   return actions
 }
 
@@ -230,8 +237,7 @@ function pendingPayment(s,period) {
   const payer=period.count>1?period.title:count>1?'Nächster Eingang':bill.name
   const clock=dealClock(dealTiming(s,period.end,period.start).left)
   const text=title+'\n+'+mark(period.amount)+' in '+clock+(payer?' · '+payer:'')
-  const point=count===1?(bill.line&&!boxedGoods(bill)?sideGate:shippingBay(s)):undefined
-  return {key:'receivable:'+period.month,level:'info',period,text,point}
+  return {key:'receivable:'+period.month,level:'info',period,text}
 }
 
 // Rebuild outstanding actions from the simulation, including after loading an older save.
@@ -302,6 +308,7 @@ function outstandingNotices(s,report) {
     const a=s.network.approach
     add('approach',a.due<=s.month+1?'critical':'warning','Fragwürdiges Angebot',
       contact.name+' · '+dateAt(a.due),'worker','Akte',monthWindow(a.due-2,2))
+    actions.at(-1).occurrence=a
   }
   if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank',
     s.unpaidSince==null?null:monthWindow(s.unpaidSince,3))
@@ -309,6 +316,7 @@ function outstandingNotices(s,report) {
     const period=monthWindow(s.month-s.month%vendorReviewMonths,vendorReviewMonths)
     if(Number.isFinite(s.embargoStart)&&s.embargoStart>period.start) period.start=s.embargoStart
     add('supplier','critical','Lieferantenpleite',vendors[s.vendor],'market','Ersetzen',period)
+    actions.at(-1).occurrence=s.embargo+':'+s.embargoStart
   }
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
     add('board','critical','Letzte Warnung des Aufsichtsrats','Vertrauen · '+s.listing.trust+' %','exchange','Börse')
@@ -324,6 +332,7 @@ function outstandingNotices(s,report) {
       const start=reportFor(s,check)?.month??Math.max(0,due-2)
       add('audit:'+authority,due<=s.month+1?'critical':'warning',inspectionTasks[authority]||authority,
         'Frist bis '+dateAt(due),'audit','Prüfbericht',monthWindow(start,due-start))
+      actions.at(-1).occurrence=check
     }
   }
 
@@ -333,8 +342,10 @@ function outstandingNotices(s,report) {
      !(problem.action==='panel:bank'&&s.money<0)&&!(problem.action==='followGoal:market'&&s.embargo===s.vendor)) {
     const [command,target]=problem.action.split(':')
     add('production','critical',problem.title,problem.tip,command==='panel'?target:null,problem.label)
-    if(command!=='panel') actions.at(-1).action=problem.action
-    if(report?.primary) actions.at(-1).point=problemPoint(s,report.primary)
+    const alert=actions.at(-1)
+    alert.occurrence=JSON.stringify([problem.title,problem.action,report?.primary?.id])
+    if(command!=='panel') alert.action=problem.action
+    if(report?.primary) alert.point=problemPoint(s,report.primary)
   }
   if(s.vacancies) add('vacancy','warning','Personal fehlt',s.vacancies,'crew','Belegschaft')
   return actions
@@ -357,13 +368,13 @@ function noticePressTarget(target) {
   const card=target.closest('.alarm,.memo')
   if(!card) return null
   const button=target.closest('button')
-  return [card,button,button?.dataset.panel,button?.dataset.action,card.item?.source,card.event,card.cost]
+  return [card,button,button?.dataset.panel,button?.dataset.action,card.item?.order,card.item?.collapsed,card.event,card.cost]
 }
 
 function alarmCard() {
   const card=document.createElement('aside')
   card.className='alarm'
-  card.innerHTML='<div><strong></strong><span></span></div><button></button>'
+  card.innerHTML='<div><strong></strong><span></span></div><button class="alarm-action"></button>'+closeNoticeButton
   return card
 }
 
@@ -400,12 +411,19 @@ function showPondNotice(card,s,appeal) {
 
 function showAlarm(card,item,s) {
   const {title,detail,panel,caption,level}=item
-  const action=card.querySelector('button')
+  const action=card.querySelector('.alarm-action')
+  card.item=item
   alertLevel(card,level)
   setLabel(card.querySelector('strong'),tr(title))
   setLabel(card.querySelector('span'),tr(detail))
   setLabel(action,tr(caption))
   const description=tr(title)+' · '+tr(detail)
+  labelNoticeClose(card,description)
+  if(item.key==='save') {
+    action.onclick=showSaveDialog
+    action.dataset.window=''
+    return
+  }
   if(action.getAttribute('aria-description')!==description) action.setAttribute('aria-description',description)
 
   // A persistent alarm can change from the bank route to affordable aid and back.
@@ -468,13 +486,24 @@ function holdNotice(card,held) {
   }
 }
 
-function noticeCard(actionable) {
+const closeNoticeButton='<button class="clear-notice">×</button>'
+
+function labelNoticeClose(card,text) {
+  const close=card.querySelector('.clear-notice')
+  if(!close) return
+  const description=card.item.key==='release'?tr('Später'):tr('Schließen')+' · '+text
+  if(close.getAttribute('aria-label')!==description) close.setAttribute('aria-label',description)
+}
+
+function noticeCard(panel,map) {
   const card=document.createElement('div')
   card.className='memo'
   card.innerHTML='<div class="notice"><span></span></div>'
-  if(actionable) {
+  if(panel) {
     card.firstElementChild.insertAdjacentHTML('beforeend','<button class="notice-link"><i></i></button>')
-    card.insertAdjacentHTML('beforeend','<button class="clear-notice">×</button>')
+  }
+  if(panel||map) {
+    card.insertAdjacentHTML('beforeend',closeNoticeButton)
   }
   card.onpointerenter=e=>{
     card.reading=e.pointerType!=='touch'
@@ -491,10 +520,10 @@ function noticeCard(actionable) {
 
 function showNotice(card,item) {
   const prior=card.item
-  const unlocked=item.source?.retrofits&&!item.key.startsWith('launch:')&&machineOfferCount(state,item.source.retrofits)
+  const unlocked=item.unlocked
   card.item=item
   if(card.reading) holdNotice(card,true)
-  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior.level===item.level&&prior.panel===item.panel) return
+  if(card.unlocked===unlocked&&card.language===language&&prior?.text===item.text&&prior?.level===item.level&&prior.panel===item.panel) return
   card.unlocked=unlocked
   card.language=language
   const {text,level,panel}=item
@@ -515,17 +544,15 @@ function showNotice(card,item) {
     setLabel(label.firstChild,headline)
     setLabel(label.lastChild,detail)
   } else setLabel(label,item.letters?translated.replace('Initiativbewerbungen','Initiativ\u00adbewerbungen'):translated)
+  labelNoticeClose(card,translated)
   if(!panel) return
-  const button=row.querySelector('.notice-link'),close=card.querySelector('.clear-notice')
-  close.hidden=level==='critical'
-  close.setAttribute('aria-label',tr('Schließen')+' · '+translated)
+  const button=row.querySelector('.notice-link')
 
   // The change log is a local dialog. Product offers use the same row to open a live offer.
   if(item.key==='release') {
     button.id='reviewRelease'
     button.dataset.caption=tr('Was ist neu?')
     button.onclick=showReleaseNotes
-    close.setAttribute('aria-label',tr('Später'))
   } else if(item.offerId!==undefined) {
     button.dataset.action='reviewOffer:'+item.offerId
     button.dataset.caption=tr('Ansehen')
@@ -548,17 +575,19 @@ function showNotice(card,item) {
   setLabel(button.querySelector('i'),button.dataset.caption)
 }
 
-// A location only moves the camera. The adjacent shortcut owns navigation or payment.
+// The message body dismisses a receipt, reopens an alarm or uses its existing shortcut.
 function noticeTarget(card,item,s) {
   const label=item.title?card.querySelector('div'):card.querySelector('span')
   const point=noticePoint(s,item)
   card.point=point
-  if(point||item.applicant||item.letters) {
+  const operation=item.collapsed?'Öffnen':point?'Auf der Karte zeigen':item.applicant||item.letters?'Bewerbungen':
+    !card.querySelector('.clear-notice')?'Schließen':null
+  if(operation) {
     if(!label.hasAttribute('role')) {
       label.setAttribute('role','button')
       label.tabIndex=0
     }
-    const description=tr(point?'Auf der Karte zeigen':'Bewerbungen')+' · '+tr(item.text||item.title+' · '+item.detail)
+    const description=tr(operation)+' · '+tr(item.text||item.title)
     if(label.getAttribute('aria-label')!==description) label.setAttribute('aria-label',description)
   } else if(label.hasAttribute('role')) {
     label.removeAttribute('role')
@@ -576,19 +605,51 @@ notificationShelf.addEventListener('keydown',e=>{
   }
 })
 
+function dismissShelfNotice(card) {
+  const item=card.item,box=inbox(state)
+  const active=box.live.get(item.key)
+  if(active&&item.level==='critical') {
+    active.collapsed=true
+  } else {
+    if(item.key==='build') box.dismissedPlacement=item.text
+    for(const note of item.events||[item]) box.notes.delete(note.key)
+    if(item.applicant) item.applicant.noticeHidden=true
+    if(active) active.muted=true
+    if(item.source&&item.level==='warning') dismissNotice(state,item.key)
+  }
+  updateUI(true)
+  if(item.level==='critical') card.querySelector('[role=button]')?.focus({preventScroll:true})
+}
+
 notificationShelf.addEventListener('click',e=>{
   const button=e.target.closest('button')
-  const item=e.target.closest('.memo')?.item
-  if((item?.applicant||item?.letters)&&!button?.classList.contains('clear-notice')) {
+  const card=e.target.closest('.memo,.alarm')
+  const item=card?.item
+  if(!item) return
+  if(button?.classList.contains('clear-notice')) {
+    e.stopPropagation()
+    buttonSound()
+    return dismissShelfNotice(card)
+  }
+  if(item.collapsed) {
+    e.stopPropagation()
+    buttonSound()
+    inbox(state).live.get(item.key).collapsed=false
+    updateUI(true)
+    card.querySelector('.clear-notice').focus({preventScroll:true})
+    return
+  }
+  if(item.applicant||item.letters) {
     e.stopPropagation()
     buttonSound()
     return showApplicant(item.applicant?.serial)
   }
   if(!button) {
-    const point=e.target.closest('.alarm,.memo')?.point
-    if(!point||floorPlan||building) return
+    const point=card.point
+    if(!point&&card.querySelector('.clear-notice')||point&&(floorPlan||building)) return
     e.stopPropagation()
     buttonSound()
+    if(!point) return dismissShelfNotice(card)
     const [u,v]=iso(...point)
     const win=panels.lastElementChild
     if(win) focusLocation(win,u,v,1.4)
@@ -602,13 +663,6 @@ notificationShelf.addEventListener('click',e=>{
     return
   }
   const panel=button.dataset.panel
-  if(item&&button.classList.contains('clear-notice')) {
-    if(item.applicant) item.applicant.noticeHidden=true
-    if(item.until||item.source?.level==='info') inbox(state).notes.delete(item.key)
-    else if(!item.source) inbox(state).muted.add(item.key)
-    else dismissNotice(state,item.key)
-    return updateUI(true)
-  }
   if(panel==='labMachines'&&item?.source?.retrofits) {
     e.stopPropagation()
     buttonSound()
@@ -631,7 +685,7 @@ notificationShelf.addEventListener('click',e=>{
     e.stopPropagation()
     buttonSound()
     const [command,arg]=button.dataset.action.split(':')
-    if(item) return industryAction(state,command,arg)
+    if(card.classList.contains('memo')) return industryAction(state,command,arg)
 
     // Shelf shortcuts have no parent window. Only dispatch remedies that need no window state.
     if(command==='problem') return showProblem(button.dataset.action.slice(8))
@@ -675,13 +729,23 @@ function updateNotices(s,report) {
   if(pendingRelease&&activeGame()&&!s.lost&&!building&&!modalHold&&!document.hidden&&focused&&claimRelease()) {
     postNotice(s,box,{key:'release',level:'info',panel:'releases',text:'Neue Version verfügbar'})
   }
-  const {notes:items,live,muted}=box
+  const {notes:items,live}=box
   const now=readingNow()
   let next=Infinity
   const boardChanged=box.board!==s.noticeBoard
   box.board=s.noticeBoard
   for(const [key,item] of items) {
-    const active=item.level==='warning'?warningWindow(s,item):item.level==='opportunity'?opportunityWindow(s,key):true
+    if(retrofitBulletin(key)&&item.source.retrofits) {
+      item.unlocked=machineOfferCount(s,item.source.retrofits)
+      // The completed research bulletin is posted before its actual machine offers are known.
+      if(item.unlocked&&item.level==='success') {
+        item.level='opportunity'
+        item.panel='lab'
+        item.until=now+readingTime.opportunity
+      }
+    }
+    const active=item.level==='warning'?warningWindow(s,item):item.level==='opportunity'?
+      retrofitBulletin(key)?item.unlocked:opportunityWindow(s,key):true
     if(!active||boardChanged&&item.source.level!=='info'&&!box.board?.includes(item.source)) {
       items.delete(key)
       continue
@@ -693,25 +757,28 @@ function updateNotices(s,report) {
   }
   const cards=[]
   if(floorPlan||building) {
-    if(placementError) cards.push({key:'build',text:placementError,level:'warning'})
+    if(placementError&&box.dismissedPlacement!==placementError) cards.push({key:'build',text:placementError,level:'warning'})
   }
+  if(!placementError) box.dismissedPlacement=null
   if(!floorPlan&&!s.lost) {
-    // A changed countdown or amount is still the same task. Give it a new date only after resolution.
+    // Keep countdowns steady and acknowledge each occurrence independently, even within one update.
     const open=outstandingNotices(s,report)
-    if(saveWarning) open.push({key:'save',level:'critical',text:saveWarning})
+    if(saveWarning) open.push({key:'save',level:'critical',title:saveWarning,detail:'',caption:'Spielstand speichern',occurrence:saveWarning})
     if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
       items.delete('cart')
-      open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',panel:s.job?'order':'production'})
+      open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',map:true})
     }
     const front=panels.lastElementChild?.dataset.kind
-    for(const key of live.keys()) if(!open.some(a=>a.key===key)) {
-      live.delete(key)
-      muted.delete(key)
-    }
+    for(const key of live.keys()) if(!open.some(a=>a.key===key)) live.delete(key)
     for(const action of open.reverse()) {
-      if(!live.has(action.key)) live.set(action.key,++box.serial)
-      action.order=live.get(action.key)
-      if(muted.has(action.key)||action.panel===front&&panelCoversAlarm(front)) continue
+      let active=live.get(action.key)
+      if(!active||active.occurrence!==action.occurrence) {
+        active={order:++box.serial,occurrence:action.occurrence}
+        live.set(action.key,active)
+      }
+      action.order=active.order
+      if(active.muted&&action.level!=='critical'||action.panel===front&&panelCoversAlarm(front)) continue
+      action.collapsed=action.level==='critical'&&Boolean(active.collapsed)
       cards.push(action)
     }
     if(!building) {
@@ -768,8 +835,8 @@ function renderNotices(s,cards) {
   let firstAlarm='alarmBand',firstNotice='notice',pond
   for(const [index,item] of cards.entries()) {
     const alarm=!!item.title
-    const key=(alarm?'alarm:':item.panel?'action:':'note:')+item.key
-    const card=old.get(key)||(alarm?alarmCard():noticeCard(!!item.panel))
+    const key=(alarm?'alarm:':item.map?'map:':item.panel?'action:':'note:')+item.key
+    const card=old.get(key)||(alarm?alarmCard():noticeCard(item.panel,item.map))
     old.delete(key)
     card.key=key
     const before=shelf.children[index]
@@ -785,6 +852,7 @@ function renderNotices(s,cards) {
       firstNotice=''
       showNotice(card,item)
     }
+    card.classList.toggle('collapsed-notice',!!item.collapsed)
     showNoticeTime(alarm?card:card.firstElementChild,s,item.period,item.letters?item:null)
     if(item.pond) {
       showPondNotice(card,s,item.pond)
@@ -807,7 +875,7 @@ function renderNotices(s,cards) {
   // Keep the first-aid route within reach even if newer alerts fill a phone screen.
   const emergency=cards.findIndex(c=>['accident','incident','strike'].includes(c.key))
   const critical=emergency<0?cards.findIndex(c=>c.level==='critical'):emergency
-  const urgent=critical>=0?cards[critical].key:cards.find(c=>c.plantId)?.key
+  const urgent=critical>=0?cards[critical].order:cards.find(c=>c.plantId)?.order
   for(const card of shelf.children) card.classList.toggle('urgent',card===shelf.children[critical])
   const incoming=pond&&pond!==shelf.pond&&pond===shelf.firstElementChild
   if(urgent?shelf.urgent!==urgent:incoming) shelf.scrollTop=0
