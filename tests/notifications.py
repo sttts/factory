@@ -871,6 +871,16 @@ def check_dismissal(page, touch=False):
     press(button, touch=touch)
     assert not fire.count() and js('state.money') == balance - 55
 
+    # A new incident can take the same card slot before any frame has drawn the recovery.
+    js("disaster(state,'Feuer');updateUI(true)")
+    press(close, touch=touch)
+    assert not button.is_visible()
+    js("respondToIncident(state);disaster(state,'Wasserschaden');updateUI(true)")
+    assert button.is_visible() and close.is_visible() and 'Wasserschaden' in fire.inner_text()
+    balance = js('state.money')
+    press(button, touch=touch)
+    assert not fire.count() and js('state.money') == balance - 22
+
     # A fresh receipt and an actionable map jump have deliberately different click paths.
     js("""()=>{
         state.cart.stopped=true

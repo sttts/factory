@@ -144,7 +144,7 @@ function postNotice(s,box,source,restoring=false) {
 
 function inbox(s) {
   if(!inboxes.has(s)) {
-    const box={notes:new Map(),live:new Map(),muted:new Set(),collapsed:new Set(),serial:0,board:s.noticeBoard,seenAppeal:s.mayor?.appeal}
+    const box={notes:new Map(),live:new Map(),serial:0,board:s.noticeBoard,seenAppeal:s.mayor?.appeal}
     inboxes.set(s,box)
 
     // Suggestions, letters and invitations are not stored as warnings. Restore only current decisions.
@@ -212,9 +212,10 @@ function noticePoint(s,item) {
 // The emergency owns its deadline and action. Leave the star on the company's chosen task.
 function emergencyNotices(s) {
   const actions=[]
-  const add=(key,title,detail,panel,caption,period)=>actions.push({key,level:'critical',title,detail,panel,caption,period})
   const event=s.incident
   if(event) {
+    const add=(key,title,detail,panel,caption,period)=>
+      actions.push({key,level:'critical',title,detail,panel,caption,period,occurrence:event})
     const end=event.until,start=event.start??end-(event.kind==='Sabotage'?2*MONTH:24)
     const detail=(event.victim===undefined?'Stillstand':event.name)+' · noch '+countdown(end-s.time)+' s'
     if(event.victim!==undefined) add('accident',event.kind,detail,'safety','Erste Hilfe',{start,end})
@@ -223,7 +224,8 @@ function emergencyNotices(s) {
       detail,null,'Soforthilfe · '+mark(event.cost),{start,end})
   }
   const delegate=s.strike&&unionRepresentative(s)
-  if(delegate) add('strike','Streik',delegate.name+' wartet','union','Verhandeln',monthWindow(s.strikeSince??s.month,s.strike))
+  if(delegate) actions.push({key:'strike',level:'critical',title:'Streik',detail:delegate.name+' wartet',
+    panel:'union',caption:'Verhandeln',period:monthWindow(s.strikeSince??s.month,s.strike),occurrence:s.strikeSince})
   return actions
 }
 
@@ -302,6 +304,7 @@ function outstandingNotices(s,report) {
     const a=s.network.approach
     add('approach',a.due<=s.month+1?'critical':'warning','Fragwürdiges Angebot',
       contact.name+' · '+dateAt(a.due),'worker','Akte',monthWindow(a.due-2,2))
+    actions.at(-1).occurrence=a
   }
   if(s.money<0) add('debit','critical','Kasse · '+unitMark(s.money),cashWarning(s),'bank','Bank',
     s.unpaidSince==null?null:monthWindow(s.unpaidSince,3))
@@ -309,6 +312,7 @@ function outstandingNotices(s,report) {
     const period=monthWindow(s.month-s.month%vendorReviewMonths,vendorReviewMonths)
     if(Number.isFinite(s.embargoStart)&&s.embargoStart>period.start) period.start=s.embargoStart
     add('supplier','critical','Lieferantenpleite',vendors[s.vendor],'market','Ersetzen',period)
+    actions.at(-1).occurrence=s.embargo+':'+s.embargoStart
   }
   if(s.listing&&s.listing.trust<=boardRules(s.listing.outside).penalty) {
     add('board','critical','Letzte Warnung des Aufsichtsrats','Vertrauen · '+s.listing.trust+' %','exchange','Börse')
@@ -357,7 +361,7 @@ function noticePressTarget(target) {
   const card=target.closest('.alarm,.memo')
   if(!card) return null
   const button=target.closest('button')
-  return [card,button,button?.dataset.panel,button?.dataset.action,card.item?.source,card.item?.collapsed,card.event,card.cost]
+  return [card,button,button?.dataset.panel,button?.dataset.action,card.item?.order,card.item?.collapsed,card.event,card.cost]
 }
 
 function alarmCard() {
@@ -596,13 +600,14 @@ notificationShelf.addEventListener('keydown',e=>{
 
 function dismissShelfNotice(card) {
   const item=card.item,box=inbox(state)
-  if(item.level==='critical') {
-    box.collapsed.add(item.key)
+  const active=box.live.get(item.key)
+  if(active&&item.level==='critical') {
+    active.collapsed=true
   } else {
     if(item.key==='build') box.dismissedPlacement=item.text
     for(const note of item.events||[item]) box.notes.delete(note.key)
     if(item.applicant) item.applicant.noticeHidden=true
-    if(box.live.has(item.key)) box.muted.add(item.key)
+    if(active) active.muted=true
     if(item.source&&item.level==='warning') dismissNotice(state,item.key)
   }
   updateUI(true)
@@ -622,7 +627,7 @@ notificationShelf.addEventListener('click',e=>{
   if(item.collapsed) {
     e.stopPropagation()
     buttonSound()
-    inbox(state).collapsed.delete(item.key)
+    inbox(state).live.get(item.key).collapsed=false
     updateUI(true)
     card.querySelector('.clear-notice').focus({preventScroll:true})
     return
@@ -717,7 +722,7 @@ function updateNotices(s,report) {
   if(pendingRelease&&activeGame()&&!s.lost&&!building&&!modalHold&&!document.hidden&&focused&&claimRelease()) {
     postNotice(s,box,{key:'release',level:'info',panel:'releases',text:'Neue Version verfügbar'})
   }
-  const {notes:items,live,muted,collapsed}=box
+  const {notes:items,live}=box
   const now=readingNow()
   let next=Infinity
   const boardChanged=box.board!==s.noticeBoard
@@ -749,24 +754,24 @@ function updateNotices(s,report) {
   }
   if(!placementError) box.dismissedPlacement=null
   if(!floorPlan&&!s.lost) {
-    // A changed countdown or amount is still the same task. Give it a new date only after resolution.
+    // Keep countdowns steady and acknowledge each occurrence independently, even within one update.
     const open=outstandingNotices(s,report)
-    if(saveWarning) open.push({key:'save',level:'critical',title:saveWarning,detail:'',caption:'Spielstand speichern'})
+    if(saveWarning) open.push({key:'save',level:'critical',title:saveWarning,detail:'',caption:'Spielstand speichern',occurrence:saveWarning})
     if(!building&&s.cart.stopped&&!s.incident&&!s.strike&&!open.some(item=>item.key==='production')) {
       items.delete('cart')
       open.push({key:'jam',level:'critical',jam:true,text:'Durchgang blockiert',map:true})
     }
     const front=panels.lastElementChild?.dataset.kind
-    for(const key of live.keys()) if(!open.some(a=>a.key===key)) {
-      live.delete(key)
-      muted.delete(key)
-      collapsed.delete(key)
-    }
+    for(const key of live.keys()) if(!open.some(a=>a.key===key)) live.delete(key)
     for(const action of open.reverse()) {
-      if(!live.has(action.key)) live.set(action.key,++box.serial)
-      action.order=live.get(action.key)
-      if(muted.has(action.key)||action.panel===front&&panelCoversAlarm(front)) continue
-      action.collapsed=action.level==='critical'&&collapsed.has(action.key)
+      let active=live.get(action.key)
+      if(!active||active.occurrence!==action.occurrence) {
+        active={order:++box.serial,occurrence:action.occurrence}
+        live.set(action.key,active)
+      }
+      action.order=active.order
+      if(active.muted&&action.level!=='critical'||action.panel===front&&panelCoversAlarm(front)) continue
+      action.collapsed=action.level==='critical'&&Boolean(active.collapsed)
       cards.push(action)
     }
     if(!building) {
@@ -863,7 +868,7 @@ function renderNotices(s,cards) {
   // Keep the first-aid route within reach even if newer alerts fill a phone screen.
   const emergency=cards.findIndex(c=>['accident','incident','strike'].includes(c.key))
   const critical=emergency<0?cards.findIndex(c=>c.level==='critical'):emergency
-  const urgent=critical>=0?cards[critical].key:cards.find(c=>c.plantId)?.key
+  const urgent=critical>=0?cards[critical].order:cards.find(c=>c.plantId)?.order
   for(const card of shelf.children) card.classList.toggle('urgent',card===shelf.children[critical])
   const incoming=pond&&pond!==shelf.pond&&pond===shelf.firstElementChild
   if(urgent?shelf.urgent!==urgent:incoming) shelf.scrollTop=0
