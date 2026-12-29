@@ -14,6 +14,7 @@ def check_tools(page):
     js = page.evaluate
     view = '[camera.u,camera.v,camera.zoom,overlay]'
     js("Object.assign(camera,{u:130,v:110,zoom:1.28});overlay='Abluft';openPanel('bank');render(state)")
+    saved = '() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}'
     original = js(view)
 
     # Each temporary view returns the camera, zoom, selected layer and the same bank window.
@@ -91,8 +92,19 @@ def check_tools(page):
                 assert not js('building')
                 assert js('[state.money,state.revision,state.objects.length]') == before
 
+        # A temporary atlas must frame its own map and keep the original camera in saves.
+        if live:
+            js('zoom(1.2,410,220)')
+            page.locator('[data-tool=region]').click()
+            page.wait_for_function('!sceneDirty')
+            assert js('cameraPosition()') == js('toolView.framed')
+            assert js(saved) == original
+            page.locator('#win-region .title [data-action=close]').click()
+            page.wait_for_function("!sceneDirty && flowFrame?.analysis")
+            assert page.locator('#win-constraints').is_visible()
+
         js('zoom(1.2,410,220)')
-        assert js('() => {const {u,v,zoom,overlay}=JSON.parse(snapshot()).session;return [u,v,zoom,overlay]}') == original
+        assert js(saved) == original
         if i % 2:
             page.locator('#windows [data-action=close]:visible').first.click()
         else:
