@@ -18,6 +18,7 @@ test('a running factory sees accidents without crossings, fewer after training a
         s.time=m*MONTH
         s.money=100000
         s.incident=null
+        advanceGates(s,0)
         advanceAccidentCare(s)
         s.presses[0].worked=true
         if(mode==='hot') {s.heat=80;s.hours=10;s.mood=90}
@@ -209,20 +210,83 @@ test('nearby first aid speeds the recovery from back strain and survives a month
   for(const row of result) assert.deepEqual([...row.slice(2)],[true,true,0,false])
 })
 
-test('old accident saves keep their existing monthly sick leave and invalid care clocks are rejected',()=>{
+test('old accident saves keep their monthly sick leave and imported care cannot invent a deadline',()=>{
   const result=model(`
     const s=startShift()
     tick(s)
     disaster(s,'Verbrennung')
-    const invalid=JSON.parse(serialize(s))
-    invalid.state.accidentCare[0].treatedAt=-1
-    let rejected=false
-    try {deserialize(JSON.stringify(invalid))} catch(e) {rejected=e.message==='Dateiformat'}
+    const rejects=changes=>{
+      const invalid=JSON.parse(serialize(s))
+      Object.assign(invalid.state.accidentCare[0],changes)
+      try {deserialize(JSON.stringify(invalid));return false} catch(e) {return e.message==='Dateiformat'}
+    }
+    const rejected=[rejects({treatedAt:-1}),rejects({fallbackAt:1e9}),
+      rejects({treatedAt:s.time,aidReduction:0,returnAt:1e9})]
     delete s.accidentCare
+    delete s.workers[0].accidentCareId
+    delete s.lastAccident.careId
     const old=deserialize(serialize(s))
     old.time=MONTH-step/2
     tick(old)
-    ;[rejected,old.workers[0].sick,!!old.accidentCare]
+    ;[...rejected,old.workers[0].sick,!!old.accidentCare]
   `)
-  assert.deepEqual([...result],[true,0,false])
+  assert.deepEqual([...result],[true,true,true,0,false])
+})
+
+test('a second injury queues its ambulance without replacing the first call, including after reload',()=>{
+  const result=model(`
+    let s=startShift()
+    tick(s)
+    disaster(s,'Verbrennung')
+    const first=s.rescue.start
+    s.network.traffic.rescue={event:first,delay:24}
+    respondToIncident(s)
+    for(let i=0;i<60;i++) tick(s)
+    disaster(s,'Verbrennung')
+    s=deserialize(serialize(s))
+    const [early,later]=s.accidentCare
+    const queued=s.rescue.start===first&&later.dispatchedAt===undefined
+    while(s.time<early.fallbackAt+.1) tick(s)
+    const stillWaiting=early.treatedAt===undefined&&later.treatedAt===undefined
+    while(s.time<35&&later.treatedAt===undefined) tick(s)
+    ;[queued,stillWaiting,early.treatedAt>early.fallbackAt,
+      later.dispatchedAt>early.treatedAt,later.treatedAt>later.dispatchedAt]
+  `)
+  assert.deepEqual([...result],[true,true,true,true,true])
+})
+
+test('an injury belongs to the actual worker when an older save repeats a staff number',()=>{
+  const result=model(`
+    let s=startShift()
+    tick(s)
+    const [first,second]=s.workers
+    second.serial=first.serial
+    workplaceAccident(s,'Hexenschuss',second)
+    s=deserialize(serialize(s))
+    const [uninjured,injured]=s.workers
+    const custody=[uninjured.sick??0,injured.sick,injured.accidentCareId]
+    for(let i=0;i<1000&&s.accidentCare;i++) tick(s)
+    ;[...custody,uninjured.sick??0,injured.sick,injured.accidentCareId??null,!!s.accidentCare]
+  `)
+  assert.deepEqual([...result],[0,1,0,0,0,null,false])
+})
+
+test('a first aider who goes off duty before treatment cannot reduce a burn recovery',()=>{
+  const result=model(`
+    let s=startShift()
+    tick(s)
+    addBuilding(s,footprint('kit',3,2,0))
+    s.time=MONTH-.25
+    finishWork(s)
+    s.workers[1].firstAid=true
+    workplaceAccident(s,'Verbrennung',s.workers[0])
+    s.workers[1].sick=2
+    s=deserialize(serialize(s))
+    const c=s.accidentCare[0]
+    while(!c.treatedAt&&s.time<MONTH+4) tick(s)
+    ;[c.treatedAt-c.start,c.returnAt-c.treatedAt,c.aidReduction]
+  `)
+  assert.ok(result[0]>=1.5&&result[0]<1.55)
+  assert.ok(result[1]>=31.5)
+  assert.equal(result[2],0)
 })

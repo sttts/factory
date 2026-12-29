@@ -418,7 +418,7 @@ function labourMonth(s) {
       announce(s,w.name+' hat den Lehrgang abgeschlossen.','success','crew')
     }
     if(w.sick) {
-      if(!s.accidentCare?.some(care=>care.victim===w.serial)) {
+      if(w.accidentCareId===undefined) {
         w.sick--
         s.revision++
       }
