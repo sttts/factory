@@ -70,11 +70,10 @@ function setDeskPage(s,win,scope,days=win.days??90) {
   panels.layoutKey=null
 }
 
-function turnDesk(s,win,scope,days,forService=false) {
+function turnDesk(s,win,scope,days) {
   if(!productionDesk(win)) return
   const focus=win.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
   setDeskPage(s,win,scope,days)
-  if(forService&&win.review) win.review.forService=true
   updateUI(true)
   win.querySelector('.content').scrollTop=0
   if(focus) win.querySelector('.floor-period [aria-pressed=true]')?.focus({preventScroll:true})
@@ -197,7 +196,7 @@ function registerProductionDesk() {
       delete win.outputIdea
       delete win.historyIndex
       updateUI(true)
-    } else turnDesk(state,win,+e.target.value,win.days,win.review?.forService)
+    } else turnDesk(state,win,+e.target.value)
   })
 }
 

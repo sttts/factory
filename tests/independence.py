@@ -675,7 +675,9 @@ def play(browser, width, out):
         desk = page.locator('#win-constraints')
         if care:
             desk.locator('.desk-lines').select_option('1')
-        assert desk.evaluate('w=>[w.scope,w.days,!!w.review.forService]') == [1, 90, care]
+            for interval in ['year', 'live', 'month']:
+                press(desk.locator(f'[data-action="floorPeriod:{interval}"]'))
+        assert desk.evaluate('w=>[w.scope,w.days,w.forService]') == [1, 30 if care else 90, care]
         assert not page.locator('#win-object').count()
         press(desk.locator('.meter-station[data-action^="deskMachine:"]').first)
         asset = page.locator('#win-object')

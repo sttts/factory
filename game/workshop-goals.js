@@ -585,14 +585,15 @@ function outputAction(s,win,command,key) {
 
   // Both entry points keep the standard desk. Maintenance lets the player choose a live machine.
   const analysis=key==='analysis'||key==='care'
-  openPanel(analysis?'constraints':'production')
+  if(analysis) openPanel('constraints',key==='care'?'service':undefined)
+  else openPanel('production')
   const desk=panels.lastElementChild
   if(!productionDesk(desk)) return
 
   // Bring an unfinished route or delegation decision back to the front unchanged.
   if(!analysis&&(desk.controlPopup||desk.grantDraft)) return
   if(!analysis) desk.controlTab=key==='loads'?'loads':'release'
-  turnDesk(s,desk,win.scope,90,key==='care')
+  turnDesk(s,desk,win.scope,90)
   if(key==='analysis') deskCommand(s,desk,'meterPick','cause')
   if(innerWidth<760||key==='care') {
     desk.meterHidden=true

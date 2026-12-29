@@ -400,6 +400,7 @@ function openPanel(id,subject) {
     if(subject!=='album') delete win.careerChapter
   }
   if(id==='guide') win.proposal=subject?.target
+  if(id==='constraints') win.forService=subject==='service'
   if(id==='vehicle'&&win.vehicle!==subject) {
     win.vehicle=subject
     win.motorOpen=subject
@@ -509,8 +510,8 @@ function openPanel(id,subject) {
   // Following historical evidence keeps the same period and cause in the station window.
   const target=inspectedMachine(state,win)
   const past=previous!==win&&previous?.review
-  if(target&&past?.forService) win.stationTab='run'
-  if(target&&past?.days&&!past.forService) {
+  if(target&&previous?.forService) win.stationTab='run'
+  if(target&&past?.days&&!previous.forService) {
     const rows=floorReview(state,target,false,past.days)
     const source=past.rows[past.index]?.key
     const index=Math.max(0,rows.findIndex(r=>r.key===source))
