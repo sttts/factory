@@ -6,11 +6,8 @@ function workProblem(s,report) {
 
   // A deferred automatic order has no machine stop to flag the overdrawn account.
   if(!s.job&&s.money<0) return remedyFor(s,'Zu wenig Geld')
-  if(s.job&&dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
-  if(s.job&&!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
-    const [name,cost]=buildables[finishType(s.product)]
-    return {title:'Fehlt · '+name,tip:products[s.product].name+' · '+mark(cost),label:'Fertigung planen',action:'finishPlan:'+s.product}
-  }
+  const equipment=missingLineEquipment(s)
+  if(equipment) return equipment
 
   // Prefer the same root as the heatmap. A truck already en route needs no second purchase.
   const root=(report||productionDiagnosis(s)).primary
@@ -62,11 +59,21 @@ function remedyFor(s,reason) {
   }
 }
 
-function problemCard(s,problem=workProblem(s)) {
+// Show the same construction action wherever the current order lacks its production equipment.
+function missingLineEquipment(s) {
+  if(!s.job) return
+  if(dockMissing(s,s.product)) return remedyFor(s,'Baudock fehlt')
+  if(!s.job.legacyFinish&&!usesFoundingLine(s)&&!installedFinish(s)) {
+    const [name,cost]=buildables[finishType(s.product)]
+    return {title:'Fehlt · '+name,tip:products[s.product].name+' · '+mark(cost),label:'Fertigung planen',action:'finishPlan:'+s.product}
+  }
+}
+
+function problemCard(s,problem=workProblem(s),withGuide=true) {
   if(!problem) return ''
   const door=problem.action==='find'&&s.chatting&&canAddDoor(s)
   return '<section class="work-problem"><strong>'+problem.title+'</strong>'+paragraph(problem.tip)+
-    group(door?button('Durchgang planen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),guideView(s,problem))+otherStops(s,problem)+'</section>'
+    group(door?button('Durchgang planen','compareDoor',!!s.remodel):'',button(problem.label,problem.action),withGuide?guideView(s,problem):'')+otherStops(s,problem)+'</section>'
 }
 
 // Completed pairs, boxes and deliveries are cumulative counts of the same order.

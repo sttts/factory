@@ -285,7 +285,9 @@ function delegatedControl(s) {
   for(const line of [null,...s.lines]) {
     const owner=line||s,permission=owner.authority
     if(!permission||!(line?line.remaining:s.job)) continue
-    const stage=threatenedStep(s,line)
+
+    // A release-only mandate follows the chosen drum without remeasuring the whole line.
+    const stage=permission.drum||permission.loads||permission.buffer?threatenedStep(s,line):undefined
     const offer=(field,value,reason=stage)=>({action:'pace',field,value,line:line?.id||0,why:stages[reason].name,stage:reason})
     const valid=stageKeys.includes(stage)&&!(line&&stage==='lift')
     if(valid&&permission.drum&&owner.drum!==stage) return offer('drum',stage)

@@ -212,6 +212,9 @@ def check_touch(page):
     # Keep one worker through the intermediate quote, free discard, approval and physical handover.
     js("""()=>{
         const s=resetCase()
+
+        // Isolate the same heat exposure over the original four-set collection cycle.
+        delete s.collection
         s.presses[1].speed=1.6
         tick(s)
         for(let i=0;i<24;i++) advanceClimate(s)

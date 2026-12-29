@@ -15,6 +15,10 @@ setup = """([count,group,automatic])=>{
     s.job.qty=6
     s.job.due=1
 
+    // Match the explicit production authority in the monthly routines comparison.
+    s.drum='cart'
+    s.authority={release:true}
+
     // Include the worn press in the technical mandate. Both founding presses start under manual care.
     s.presses[0].health=18
     s.presses[0].auto=true

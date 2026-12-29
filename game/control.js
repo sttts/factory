@@ -217,6 +217,7 @@ function controlSheet(s,win) {
     '<section class="control-page" role="tabpanel"><b>'+tr(controlTabs[tab][1])+'</b>'+who+(tab==='floater'&&!worker?'':controlPicks(tab,choice))+
     (pace?controlPacing(s,line,g):'')+'<div class="control-scene"></div>'+
     (pace&&!line?packingControlResult(s)+button('Zwischenlager · '+mark(buildables.buffer[1]),'construct:buffer',s.money<buildables.buffer[1]):'')+'</section>'+
+    (!line?problemCard(s,missingLineEquipment(s)||null,false):'')+
     '<strong class="control-caption">'+tr('Stationen der Linie')+'</strong>'+tree+
     (n&&win.controlPopup?routePopover(s,line,g,n,win,pace):'')+
     (s.lines.length?deskStaffing(s,line):'')+

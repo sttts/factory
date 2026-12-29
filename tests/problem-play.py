@@ -32,6 +32,8 @@ def prepare(page, start):
             s.purchase.arrives=4
             for(const press of s.presses) press.state='Material fehlt'
         } else {
+            // Reproduce the four-set pickup rhythm of this saved staffing exercise.
+            delete s.collection
             if(scenario==='staff') s.workers[4].job='Forschung'
             else {
                 s.workers.push({...candidate(s),job:'Verpackung',trait:1})
