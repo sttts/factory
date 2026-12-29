@@ -319,9 +319,33 @@ def check_pond_notice(page, touch=False):
             rows[2].querySelector('.pond-reminder')&&rows.every((r,i)=>r===notificationShelf.children[i])
     }""")
 
-    # Expiry clears the appeal. The school collection next summer remains an ordinary warning.
-    js("state.time=300;state.month=10;mayorMonth(state);updateUI(true)")
+    # The final appeal has a fresh countdown and the only action pays the exact shortfall.
+    js("""() => {
+        delete state.incident
+        state.time=300;state.month=10
+        for(const reply of state.mayor.appeal.replies) reply.paid=false
+        mayorMonth(state)
+        state.money=0
+        state=deserialize(serialize(state))
+        updateUI(true)
+    }""")
     assert not card.count() and js('state.mayor.appeal.answer===-1')
+    follow_up = shelf.locator('[data-event="appeal:8:follow-up"]')
+    assert follow_up.get_attribute('data-level') == 'opportunity'
+    assert remaining(follow_up)[0] == 100
+    press(follow_up.locator('[data-panel=mayor]'), touch=touch)
+    pay = panel.locator('[data-action="appealTopUp:8"]')
+    assert pay.is_visible() and pay.is_disabled()
+    assert not panel.locator('[data-action^="appealGive:"]').count()
+    gap = js('appealBalance(state.mayor.appeal).gap')
+    assert f'{gap} M' in pay.inner_text()
+    js('gap=>{state.money=gap;updateUI(true)}', gap)
+    press(pay, touch=touch)
+    assert not follow_up.count() and not pay.count() and panel.is_visible()
+    assert js('state.money===0&&state.mayor.appeal.aeration===300&&state.mayor.favor===49')
+    press(panel.locator('.title [data-action=close]').first, touch=touch)
+
+    # The school collection next summer remains an ordinary warning.
     js("state.time=600;state.month=20;mayorMonth(state);state.time+=45;state.month++;updateUI(true)")
     assert shelf.locator('[data-event="appeal:20"]').count() == 1 and not shelf.locator('.pond-alarm').count()
 

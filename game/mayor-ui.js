@@ -26,7 +26,8 @@ function mayorQuote(s,m,standing) {
   const a=m.appeal
   if(a?.aeration!==undefined) return m.pondUntil?
     'Die Pumpen laufen. Der Bademeister steht schon mit der Badehose im Rathaus.':'Der Bademeister ist wieder im Dienst. Die Karpfen übrigens auch.'
-  if(a?.kind==='pond'&&a.answer>0&&s.month<a.opened+appealDuration) {
+  if(a?.followUp&&collectingDonations(s,a)) return followUpAppealRequest
+  if(a?.kind==='pond'&&a.answer>0&&collectingDonations(s,a)) {
     return 'Ihre Spende ist da. Für die Pumpen fehlt noch Geld. Die Karpfen haben leider nur Kleingeld.'
   }
   if(a&&!a.answer) return townCauses[a.kind].request
@@ -48,8 +49,14 @@ function mayorQuote(s,m,standing) {
   return 'Willkommen in Blechstadt. Für einen Kaffee brauchen Sie keine Genehmigung. Für die Kanne schon.'
 }
 
-// A top-up refers to the previous receipt and cannot undo a refusal or repeat the reward.
+// The final round accepts exactly the shortfall. First-round pond instalments keep their own receipts.
 function appealChoices(s,a,gap,location) {
+  if(a.followUp) {
+    const reward='Sympathie · +'+followUpFavor+(a.kind==='election'?'':' · Firmenruf · +'+followUpReputation)
+    const cover=button('Fehlbetrag übernehmen · '+mark(gap),'appealTopUp:'+a.opened,s.money<gap)
+    return '<small>'+followUpAppealLabel+'<br>'+reward+'</small>'+group(cover,location)+
+      (s.money<gap?'<small>Geld fehlt</small>':'')
+  }
   const extra=a.answer>0
   if(a.answer<0||extra&&a.kind!=='pond') return location
   const {cost}=townCauses[a.kind]
@@ -70,12 +77,13 @@ function appealPanel(s,m,location) {
     (m.roadUntil>s.month?row(townCauses.road.title,'Bis '+dateAt(m.roadUntil)):'')+
     (m.pondUntil>s.month&&!collecting&&a?.aeration===undefined?row('Teich gesperrt','Bis '+dateAt(m.pondUntil)):'')
   if(!a) return effects
-  const cause=townCauses[a.kind],due=a.opened+appealDuration
+  const cause=townCauses[a.kind],due=appealDeadline(a)
   const {raised,target,gap}=appealBalance(a)
   const replies=a.replies.map(r=>row(siteAt(s,r.id).owner,r.paid?mark(cause.cost):'Abgesagt')).join('')
   const pond=a.kind==='pond',funded=a.aeration!==undefined
   const director=s.identity?properName(s.identity.directorName):companyLabel(s.identity)
-  const own=a.answer>0?mark(a.answer):a.answer<0?'Abgesagt':funded?'–':'Offen'
+  const contribution=appealContribution(a)
+  const own=contribution>0?mark(contribution):a.answer<0?'Abgesagt':funded?'–':'Offen'
   const deadline=collecting?row('Spendenfrist',dateAt(due-1)):''
   const choice=collecting?appealChoices(s,a,gap,location):location
   let status
@@ -89,7 +97,7 @@ function appealPanel(s,m,location) {
   const progress=pond&&collecting?pondFigure(a):row(cause.title,mark(raised)+' / '+mark(target))+
     (funded?'':meter(100*raised/target))+(collecting&&gap?row('Fehlbetrag',mark(gap)):'')
   return '<div class="town-docket appeal">'+progress+deadline+
-    (pond&&a.answer>0?row('Dein Beitrag',own):row('Persönlich an',director))+choice+
+    (pond&&contribution>0?row('Dein Beitrag',own):row('Persönlich an',director))+choice+
     status+
     '<details data-fold="appeal"><summary>Antworten der Firmenchefs · '+(a.replies.length+1)+'</summary>'+
     row(director,own)+replies+'</details></div>'+effects
@@ -173,7 +181,8 @@ function townAction(s,command,arg,win) {
   } else if(command==='appealGive'||command==='appealCover') {
     const [opened,paid=0]=arg.split('-').map(Number)
     answerAppeal(s,opened,command==='appealGive'?'give':'cover',paid)
-  } else if(command==='appealNo') answerAppeal(s,+arg,'decline')
+  } else if(command==='appealTopUp') answerAppeal(s,+arg,'topUp')
+  else if(command==='appealNo') answerAppeal(s,+arg,'decline')
   else if(command==='townFocus') showTown(win)
   else if(command==='civic') meetMayor(s,arg)
   else return false

@@ -1023,7 +1023,7 @@ function updateDeals(s,report) {
 
   // A new contribution can move the pond from the decisions to the timed work.
   const pond=items.find(item=>item.key==='pond')
-  const pledged=pond&&s.mayor.appeal.answer
+  const pledged=pond&&appealContribution(s.mayor.appeal)
   const revealPond=pledged>0&&list.pledged!==pledged
   list.pledged=pledged
   const keys=items.map(item=>item.key+'@'+item.panel).join(',')

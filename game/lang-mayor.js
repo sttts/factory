@@ -94,6 +94,8 @@ Die Belüfter laufen. Sobald das Wasser klar ist, darf wieder gebadet werden.|Th
 Badeteich|Swimming pond|Étang de baignade|Laghetto balneabile|Estanque de baño|水泳池|游泳池塘
 Eisbahn|Ice rink|Patinoire|Pista di pattinaggio|Pista de hielo|スケート場|溜冰场
 Abgesagt|Declined|Refusé|Rifiutato|Rechazado|辞退|已婉拒
+Einmalige Nachsammlung|Final appeal|Dernière collecte|Ultima raccolta|Última colecta|最終募金|最后一次募捐
+Die erste Sammlung reicht nicht. Übernehmen Sie den noch fehlenden Betrag?|The first appeal fell short. Will you cover the remaining amount?|La première collecte n’a pas suffi. Pouvez-vous verser le montant restant ?|La prima raccolta non è bastata. Può coprire la cifra mancante?|La primera colecta no ha bastado. ¿Puede cubrir la cantidad que falta?|最初の募金では足りませんでした。不足分をご負担いただけますか？|第一次募捐未能筹足。您愿意补足剩余金额吗？
 Fehlbetrag|Shortfall|Manque|Mancano|Faltan|不足額|缺口
 Finanziert|Funded|Financé|Finanziato|Financiado|資金確保|已筹足
 Spenden|Donate|Faire un don|Dona|Donar|寄付する|捐款

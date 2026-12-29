@@ -322,6 +322,10 @@ test('the pond closes, contributions survive a reload and the paper records both
       next()
       const m=s.mayor
       if(answerAppeal(s,8,'give')) throw Error('Past deadline')
+      if(!${pay}) {
+        if(!s.news[0].town.includes(followUpAppealRequest)||!collectingDonations(s)) throw Error('Missing final appeal')
+        next()
+      }
       const result=s.news[0].town
       const closed=m.pondUntil>s.month
       while(s.month<16) next()
@@ -335,17 +339,108 @@ test('refusing or ignoring consecutive requests costs more goodwill until a dire
   const results=model(`
     const s=startShift()
     const history=[]
-    for(let i=1;i<=46;i++) {
+    for(let i=1;i<=47;i++) {
       s.month=i
       mayorMonth(s)
       if(i===8) answerAppeal(s,i,'decline')
       if(i===32) answerAppeal(s,i,'give')
       if(i===44) answerAppeal(s,i,'decline')
-      if([10,22,34,44,46].includes(i)) history.push(s.mayor.favor)
+      if([10,22,34,44,46,47].includes(i)) history.push(s.mayor.favor)
     }
     ;[...history,mayorName(s)]
   `)
-  assert.deepEqual([...results],[46,39,45,41,50,'Bürgermeister Otto Siegel'])
+  assert.deepEqual([...results],[46,39,45,41,41,50,'Bürgermeister Otto Siegel'])
+})
+
+test('a late pledge pays the exact shortfall once and starts the civic benefit immediately',()=>{
+  for(const kind of ['road','school','pond','election']) {
+    const results=model(`
+      let s=startShift()
+      s.money=1000
+      const kind='${kind}',cost=townCauses[kind].cost
+      openAppeal(s,kind)
+      for(const r of s.mayor.appeal.replies) r.paid=false
+      if(answerAppeal(s,0,'topUp')||!answerAppeal(s,0,'give')) throw Error('first round')
+      const until=donationUntil(s),original=s.mayor.appeal.answer
+      const next=month=>{s.month=month;s.time=month*MONTH;mayorMonth(s)}
+      next(2)
+      const reminder=appealDeadline(s.mayor.appeal)
+      const contacts=s.mayor.appeal.replies.map(r=>r.paid)
+      s=deserialize(serialize(s))
+      const a=s.mayor.appeal,gap=appealBalance(a).gap
+      s.money=gap-1
+      if(answerAppeal(s,0,'topUp')||answerAppeal(s,0,'cover',original)||answerAppeal(s,1,'topUp'))
+        throw Error('unaffordable or stale')
+      const favor=s.mayor.favor,reputation=s.network.reputation
+      s.money=gap
+      if(!answerAppeal(s,0,'topUp')||answerAppeal(s,0,'topUp')||a.answer!==original||a.topUp!==gap)
+        throw Error('missing or duplicate receipt')
+      if(s.money||townStatus(s).balance!==cost+gap||appealBalance(a).gap||donationUntil(s)!==until||
+         contacts.some((paid,i)=>a.replies[i].paid!==paid)) throw Error('ledger')
+      if(kind==='pond'&&a.aeration!==s.time||kind==='school'&&s.mayor.schoolUntil!==14||
+         kind==='road'&&s.mayor.roadUntil!==14) throw Error('effect')
+      const bonus=[s.mayor.favor-favor,s.network.reputation-reputation]
+      s=deserialize(serialize(s))
+      if(collectingDonations(s)||answerAppeal(s,0,'topUp')||s.mayor.appeal.topUp!==gap) throw Error('reload')
+      const messages=s.messages.filter(m=>m.text.startsWith(townCauses[kind].title)).length
+      next(3)
+      if(s.messages.filter(m=>m.text.startsWith(townCauses[kind].title)).length!==messages||s.mayor.successor)
+        throw Error('duplicate result')
+      ;[reminder,...bonus]
+    `)
+    assert.deepEqual([...results],[3,3,kind==='election'?0:1],kind)
+  }
+})
+
+test('an unanswered final appeal has no new penalty and an archived old save never gets another request',()=>{
+  const results=model(`
+    let s=startShift()
+    openAppeal(s,'road')
+    for(const r of s.mayor.appeal.replies) r.paid=false
+    const next=month=>{s.month=month;s.time=month*MONTH;mayorMonth(s)}
+    next(2)
+    if(!appealNeedsReply(s,s.mayor.appeal)||s.mayor.appeal.answer!==-1) throw Error('missing reminder')
+    const old=deserialize(serialize(s))
+    delete old.mayor.appeal.followUp
+    const loaded=deserialize(serialize(old))
+    if(collectingDonations(loaded)||answerAppeal(loaded,0,'topUp')) throw Error('reopened archive')
+    const favor=s.mayor.favor
+    next(3)
+    const issue={}
+    appealStory(s,issue)
+    if(!issue.town.includes(townCauses.road.failure)||collectingDonations(s)||answerAppeal(s,0,'topUp'))
+      throw Error('expired appeal')
+    s=deserialize(serialize(s))
+    ;[favor,s.mayor.favor,s.mayor.refusals,s.mayor.roadUntil]
+  `)
+  assert.deepEqual([...results],[46,46,1,undefined])
+})
+
+test('a director who previously declined may cover the final shortfall and earn the bonus',()=>{
+  const result=model(`
+    let s=startShift()
+    s.money=1000
+    openAppeal(s,'school')
+    for(const r of s.mayor.appeal.replies) r.paid=false
+    if(!answerAppeal(s,0,'decline')) throw Error('decline')
+    s.month=2
+    s.time=2*MONTH
+    mayorMonth(s)
+    const a=s.mayor.appeal
+    const gap=appealBalance(a).gap
+    const rejects=[{followUp:false},{followUp:undefined,topUp:gap},{answer:0},{topUp:gap-1}]
+    for(const patch of rejects) {
+      const bad=deserialize(serialize(s))
+      Object.assign(bad.mayor.appeal,patch)
+      let rejected=false
+      try {deserialize(serialize(bad))} catch(e) {rejected=e.message==='Dateiformat'}
+      if(!rejected) throw Error('invalid phase or receipt')
+    }
+    if(!answerAppeal(s,0,'topUp')) throw Error('catch-up')
+    s=deserialize(serialize(s))
+    ;[s.mayor.favor,s.network.reputation,s.mayor.refusals,townStatus(s).balance===gap,donationUntil(s)]
+  `)
+  assert.deepEqual([...result],[49,41,0,true,5])
 })
 
 test('schools train new applicants, roads cut trip costs for one year and a funded mayor stays',()=>{
@@ -472,6 +567,9 @@ test('covering an appeal credits the actual gap exactly once, including legacy r
     for(const reply of s.mayor.appeal.replies) reply.paid=false
     answerAppeal(s,14,'decline')
     s.month=16
+    mayorMonth(s)
+    if(s.mayor.successor) throw Error('Changed before final appeal')
+    s.month=17
     mayorMonth(s)
     ;[s.mayor.successor,s.mayor.favor,townStatus(s).balance===expected,townStatus(startShift()).level]
   `)

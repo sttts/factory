@@ -258,11 +258,15 @@ function outstandingNotices(s,report) {
     }
   }
   const appeal=s.mayor?.appeal
-  if(collectingDonations(s,appeal)&&!appeal.answer) {
-    const cause=townCauses[appeal.kind]
-    add('appeal:'+appeal.opened,'warning',cause.title,mark(cause.cost)+' · Frist bis '+dateAt(appeal.opened+appealDuration-1),
-      'mayor','Rathaus',monthWindow(appeal.opened,appealDuration))
+  if(appealNeedsReply(s,appeal)) {
+    const cause=townCauses[appeal.kind],due=appealDeadline(appeal)
+    const detail=appeal.followUp?followUpAppealLabel+' · '+mark(appealBalance(appeal).gap):mark(cause.cost)
+    const start=appeal.followUp?due-1:appeal.opened
+    const key='appeal:'+appeal.opened+(appeal.followUp?':follow-up':'')
+    add(key,appeal.followUp?'opportunity':'warning',cause.title,detail+' · Frist bis '+dateAt(due-1),
+      'mayor','Rathaus',monthWindow(start,due-start))
     if(appeal.kind==='pond') actions.at(-1).pond=appeal
+    else actions.at(-1).point=townDesk
   }
 
   // Only surface offers the player set aside. The business strip already covers the full market.
@@ -379,7 +383,7 @@ function showPondNotice(card,s,appeal) {
   }
 
   // Keep the action and the existing deadline in place when the mayor follows up.
-  if(card.clock.percent>25) {
+  if(appeal.followUp||card.clock.percent>25) {
     card.reminder?.remove()
     card.reminder=null
     return
