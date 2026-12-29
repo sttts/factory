@@ -35,8 +35,7 @@ function firstLook() {
     openPanel('press1')
     return changeFloorPeriod(state,panels.lastElementChild,'month')
   }
-  openPanel('production')
-  turnDesk(state,panels.lastElementChild,Object.hasOwn(boardLabels,tab)?tab:'summary')
+  openPanel(tab==='flow'?'flowTime':tab==='issues'?'constraints':'production')
 }
 requestAnimationFrame(firstLook)
 }

@@ -266,7 +266,7 @@ function drawProblemFloor(s) {
   const {ranked}=pressureHistory.get(s)||readPressure(s)
   const selected=problemSelection(s)
   const still=problemReducedMotion()||reduceEffects
-  const scope=panels.lastElementChild?.deskTab==='issues'?panels.lastElementChild.scope:-1
+  const scope=panels.lastElementChild?.id==='win-constraints'?panels.lastElementChild.scope:-1
   const causes=ranked.filter(r=>(scope<0||r.lines.has(scope))&&(r.level!=='opportunity'||r.id===selected))
   if(selected) causes.sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))
   const paths=data.problemPaths??=problemGraph(s,data)

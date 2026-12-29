@@ -4,8 +4,8 @@ Acceptance checklist for the production desk. Delivery, financial and inventory 
 
 ## A. One place to understand the factory
 
-- [x] A1 Share a single desk between the bottleneck and flow entry points. Overview, bottlenecks, material flow and control are peers. Preserve the active line, period and selection while drilling down. Individual station inspections remain separate.
-- [x] A2 Show the real factory and a selector for all lines, the main line and each additional line. Preserve site navigation. Never apply a main-line setting to a branch or to the wrong product.
+- [x] A1 Open Bottleneck analysis, Flow time analysis and Production control independently from the top of the Production menu. The left bottleneck shortcut uses the same analysis window. Preserve the active line, period and selection while drilling down. Individual station inspections remain separate.
+- [x] A2 Show the real factory and a separate selector in each window for the main line and each additional line. Preserve site navigation. Never apply a main-line setting to a branch or to the wrong product.
 - [x] A3 Show product art, shipment against target, the remaining work and time to the last load when a deadline exists, recent output trend, and the leading delay per line. Offer a direct investigation or the next relevant task.
 - [x] A4 Make live alerts, business strip, diagnostic actions, the graphical diagram and the selected station agree on location and scope. Preserve the user's place on return.
 - [x] A5 Put forecast loading and the inclusive delivery deadline on one timeline. Distinguish early, tight, overdue and unknown. Do not promise dates for blocked orders or invent a deadline for spot sales.

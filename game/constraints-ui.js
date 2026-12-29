@@ -83,25 +83,24 @@ try {
 function problemReducedMotion() { return stillMap??reducedMap?.matches??false }
 function problemSelection(s) {
   if(s!==state) return null
-  return toolView?.key==='constraints'?toolView.problemId:$('#win-production')?.problemId
+  return $('#win-constraints')?.problemId
 }
 function problemById(s,id) {
   return productionDiagnosis(s).ranked.find(r=>r.id===id)
 }
 
-function showProblem(id) {
+function showProblem(id,line) {
   if(floorPlan||decisionDesk.open||state.lost) return
-  if(!productionDesk(panels.lastElementChild)&&toolView?.key!=='constraints') openTool('constraints')
-  const win=productionDesk(panels.lastElementChild)?panels.lastElementChild:$('#win-constraints')
+  if(panels.lastElementChild?.id!=='win-constraints') openPanel('constraints')
+  const win=$('#win-constraints')
   if(!win) return
   const cause=id&&problemById(state,id)
-  const scope=cause&&!cause.lines.has(win.scope)?[...cause.lines][0]:win.scope
-  if(win.deskTab!=='issues'||win.review||scope!==win.scope) setDeskPage(state,win,'issues',scope,0)
-  const owner=toolView?.key==='constraints'?toolView:win
+  const scope=cause&&!cause.lines.has(win.scope)?[...cause.lines][0]:line??win.scope
+  if(win.review||scope!==win.scope) setDeskPage(state,win,scope,0)
   const content=win.querySelector('.content')
-  const previous=owner.problemId
+  const previous=win.problemId
   if(!previous) win.overviewScroll=content.scrollTop
-  owner.problemId=cause?.id
+  win.problemId=cause?.id
   updateUI(true)
   content.scrollTop=cause?0:win.overviewScroll||0
   const next=cause?'problemList':'problem:'+previous
@@ -255,7 +254,6 @@ function constraintPanel(s,win) {
   const selected=ranked.find(r=>r.id===problemSelection(s))
   const lead=selected||ranked[0]
   if(win) win.leadId=lead?.id
-  if(!selected&&toolView?.problemId) delete toolView.problemId
   if(!selected&&win?.problemId) delete win.problemId
   const head=selected?'<div class="problem-back">'+button('← '+tr('Zur Ursachenliste'),'problemList')+
     '<strong>'+problemName(s,lead)+'</strong><small>'+problemSummary(s,lead)+'</small></div>':problemList(s,ranked)

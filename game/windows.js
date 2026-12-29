@@ -2,9 +2,9 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Schutzgeld',
-  constraints:'Engpässe',labMachines:'Maschinen aufrüsten',career:'Karriere',
+  constraints:'Engpassanalyse',flowTime:'Durchlaufzeitanalyse',labMachines:'Maschinen aufrüsten',career:'Karriere',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
-  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Aktuelles Ziel',mayor:'Rathaus',production:'Materialfluss · Stammwerk',
+  shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Aktuelles Ziel',mayor:'Rathaus',production:'Produktionssteuerung',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
   trade0:'Maschine verkaufen',trade1:'Maschine verkaufen',cash:'Zahlungskalender',estimate:'Kalkulation',order:'Auftragsbuch',account:'Firmenkasse',welcome:'Zurück im Werk',crew:'Belegschaft',
   get press0(){return state.presses[0].name},get press1(){return state.presses[1].name},
@@ -1462,14 +1462,20 @@ function arrangeDesk() {
   const width=deskWidth()
   panels.style.setProperty('--reading-top',deskTop()+'px')
 
-  // Raising either title must keep its partner visible and retain the desktop column order.
-  const source=wins.slice(0,2).find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))
+  // Temporarily make room for map markers when selecting the drum or tracing all routes.
+  const pair=wins.slice(0,2)
+  const usingMap=current.review?.picking||current.review?.all
+  const desks=pair.length===2&&pair.every(productionDesk)&&!usingMap
+
+  // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
+  const source=desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
+    pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
-  const paired=talking?
+  const paired=desks||(talking?
     (detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial)||
       (detail?.matches('.staffScope')&&source.talkSerial===detail.draft?.serial):
-    detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit')
+    detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit'))
 
   // Keep manually placed windows on screen even after resizing or receiving a notice.
   for(const win of wins) {
@@ -1542,7 +1548,7 @@ function panelIcon(id) {
   const keys={
     labTree:'lab',labSheet:'lab',labMachines:'plan',career:'paper',reception:'account',canteen:'crew',boycott:'order',
     staffing:'crew',staffScope:'crew',staffTransfer:'crew',lineOrder:'order',
-    clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',component:'plan',water:'lab',rail:'order',catalog:'market',
+    clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',flowTime:'clock',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
     exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
@@ -1598,7 +1604,6 @@ function refreshPanelContent(win) {
   }
   updateWindowControls(state,win)
   if(win.dataset.kind==='guide') setLabel(win.querySelector('.title span'),tr(win.proposal?'Zielvorschau':titles.guide))
-  if(productionDesk(win)&&!floorPlan?.visit) setLabel(win.querySelector('.title span'),tr('Produktionssteuerung'))
   if(inWorkerTalk(win)) setLabel(win.querySelector('.title span'),tr('Gespräch'))
   if(win.id==='win-market') setLabel(win.querySelector('.title span'),tr(win.classList.contains('overview')?'Markt':'Einkauf'))
   if(win.classList.contains('lab')) return refreshLab(win,state,route)
@@ -1657,7 +1662,7 @@ function refreshPanelContent(win) {
   }
   if(productionDesk(win)) paintLineSheet(state,win,content)
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
-  else if(win.review?.flow||win.deskTab==='summary') paintReviewPath(state,content)
+  else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
   if(win.catalog) for(const canvas of content.querySelectorAll('canvas[data-press]')) {

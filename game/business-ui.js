@@ -48,8 +48,7 @@ function openDeal(item,material) {
   }
   if(key==='production') {
     if(id) return showProblem(id)
-    if(!productionDesk(panels.lastElementChild)) openPanel('production')
-    return turnDesk(state,panels.lastElementChild,'summary',-1)
+    return openPanel('production')
   }
   if(key==='credit') {
     openPanel('bank')
@@ -465,7 +464,7 @@ function dealFigure(art,name,note='') {
 }
 
 // The bar lengths compare the same monthly capacities as the production desk, with a single line total.
-function productionDiagram(s,item,desk=false) {
+function productionDiagram(s,item) {
   const {steps,rates,line,stage}=item.flow
   const lot=line||s.job
   if(!lot) return dealFigure(sampleImage(s.product,false),tr(products[s.product].name))
@@ -478,15 +477,12 @@ function productionDiagram(s,item,desk=false) {
   const slowest=steps.filter(k=>rates[k]===min)
   const stations=steps.map((k,i)=>{
     const issue=!halted&&stage===k
-    const limit=desk&&min>0&&slowest.length===1&&slowest[0]===k
     const machine=machines[k]
     const stop=issue&&item.id?.startsWith('press:')?item.id:machine?floorKey(s,machine):k
     const width=Math.round(100*values[i]/max)
     const art='<canvas data-stop="'+stop+'" aria-hidden="true"></canvas><i><i style="width:'+width+'%"></i></i>'
     const label=(issue?'! ':'')+tr(stages[k].name)
-    const tone=issue?item.tone:limit?'soon':''
-    if(desk&&line&&k==='cart') return '<button data-action="focusLine:'+line.id+'/cart" class="'+tone+'">'+art+label+'</button>'
-    if(desk) return '<button data-action="drumNode:'+stop+'" class="'+tone+'">'+art+label+'</button>'
+    const tone=issue?item.tone:''
     return '<span class="'+tone+'">'+art+label+'</span>'
   })
   const amount=Math.floor(min)+' '+tr(products[lot.product].name)

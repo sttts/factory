@@ -127,40 +127,25 @@
 }
 
 
-/* One desk, with the same scope and time controls in both routes. */
+/* Shared line selector and analysis periods. */
 .window.production-desk { width:min(418px,96vw) }
 .window.production-desk .content { font-size:14px; padding:9px; background:#fff3d4 }
-.window.production-desk .desk-tabs { display:grid; grid-template-columns:1fr 1fr 1.24fr 1fr; gap:3px }
-.window.production-desk .desk-tabs button { font-size:13px; padding:4px 2px; min-width:0; min-height:35px; overflow-wrap:anywhere; line-height:1.04 }
 .desk-scope,.desk-interval { display:flex; align-items:center; gap:5px; font-size:13px; margin:6px 0 }
 .desk-scope b { margin-left:auto; min-width:0; text-align:right; display:flex; align-items:center; gap:7px }
 .desk-scope button { flex-shrink:0 }
 .desk-scope img { width:30px; height:31px; object-fit:contain }
 .window .desk-scope button,.desk-lines { font-size:13px; padding:3px 6px; min-height:29px; line-height:1.08 }
 .desk-lines { background:#fff9e6; border:1.5px solid #6c552c; font-weight:bold; color:#173347; min-width:0; flex:auto; border-radius:5px }
-.desk-interval .floor-period { flex:auto; margin:0 }
+.desk-interval .floor-period { flex:auto; margin:0; grid-template-columns:repeat(3,1fr) }
+.window.production-desk .desk-interval button { min-height:25px; padding:2px 5px; line-height:1.1; font-size:12px }
+@media (pointer:coarse),(max-width:760px) {
+  .window.production-desk .desk-interval button { min-height:29px }
+}
 .window .desk-interval.fault button:first-child { color:#a32512; background:#ffdfaf }
 .desk-interval.fault button:first-child::before { content:"! " }
-.desk-card { background:#fffbee; padding:9px; border:1.5px solid #795433; border-radius:7px; margin:8px 0; box-shadow:0 2px #dbbd84 }
-.desk-product { display:flex; gap:9px; align-items:center; margin-bottom:5px }
-.desk-product img { object-fit:contain; height:56px; width:65px }
-.desk-product small { display:block; font-size:13px; color:#7f3b1a }
-.desk-product b { font:bold 21px/1.1 Georgia,serif }
 .desk-staff { font-size:13px }
 .desk-staff .lane-tag,.window .desk-staff button { flex:none }
 .window .desk-staff button { margin-left:auto; font-size:13px; min-height:34px }
-.desk-throughput { padding:4px 0 6px; text-align:center; font-size:14px; font-weight:700; line-height:1.14 }
-.desk-throughput .task-flow { align-items:stretch; margin:6px auto }
-.window .desk-throughput .task-flow button {
-  display:flex; flex:1; min-width:0; flex-direction:column; justify-content:start; align-items:center;
-  padding:4px 3px 5px; gap:0; font-size:13px; letter-spacing:-.3px; line-height:1.15;
-  border:1px solid #67949e; border-radius:6px; overflow-wrap:anywhere; hyphens:auto
-}
-.desk-throughput .task-flow button>i { width:100%; margin:4px 0 }
-.window .desk-throughput .task-flow button.soon { color:#8d4600; background:#ffedc3; border-color:#ad6d23 }
-.window .desk-throughput .task-flow button.late { color:#aa2115; background:#ffe3d8; border-color:#aa2115 }
-.window .desk-throughput .task-flow button:is(:hover,:focus-visible) { outline:2px solid #2e7d90 }
-.window .desk-card>button { margin-top:8px; width:100%; min-height:34px; font-size:14px }
 .desk-meter,.desk-trend { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px }
 .desk-meter span,.desk-trend span { min-width:23% }
 .desk-meter strong,.desk-trend small { min-width:22%; text-align:right }
@@ -202,7 +187,6 @@
 @media (max-width:760px) {
   #windows .production-desk:last-child:has(.drum-sheet),#windows #win-constraints:last-child:has(.floor-report) { max-height:65% }
   #windows .production-desk:last-child:has(.drum-pick) { max-height:58% }
-  .window.production-desk .desk-tabs button { font-size:12px; min-height:35px; padding:4px 1px }
   .window.production-desk .content { padding:6px }
   .production-desk .desk-scope { font-size:12px; margin:4px 0 }
   .window.production-desk .desk-scope button { font-size:12px; min-height:25px }
@@ -211,9 +195,7 @@
   .production-desk .drum-side.here canvas { width:46px }
   #windows .flow-view:last-child:has(.work-slices) { max-height:65% }
   .production-desk .desk-scope:has(.desk-lines) { padding:2px 0 }
-  .production-desk .desk-card { padding:6px }
   .production-desk .drum-side canvas { width:34px }
-  .desk-product b { font-size:17px }
 }
 
 /* A single quantity and deadline scale for production, the order book and both previews. */
@@ -299,10 +281,7 @@
 }
 .race-count small,.race-start small { margin-left:auto; font-size:12px; color:#61492e; text-align:right }
 @media (max-width:402px) {
-  .window .desk-throughput .task-flow button,.race-caption { font-size:12px }
-  .desk-throughput .task-flow { gap:3px }
-  .window .desk-throughput .task-flow button { padding-inline:1px }
-  .window .desk-throughput .task-flow button:has([data-stop=cart]) { flex-grow:1.18 }
+  .race-caption { font-size:12px }
   .race-margin,.race-caption strong { font-size:14px }
 }
 /* Only stock uses colour. The rule and hollow dot always mark the live reading. */

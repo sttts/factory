@@ -346,9 +346,9 @@ function laneCrew(s,l,plan) {
   return {reason,trade:waiting&&shiftTrade(waiting),waiting}
 }
 
-function deskStaffing(s,line,plan,all) {
+function deskStaffing(s,line,plan) {
   const {reason,trade}=laneCrew(s,line,plan)
-  return '<div class="row desk-staff">'+(all?laneBadge(line?.id||0):'')+'<span>'+reason+'</span>'+
+  return '<div class="row desk-staff">'+'<span>'+reason+'</span>'+
     button('Personaleinsatz',trade?'staffFor:'+trade:'panel:staffing')+'</div>'
 }
 
@@ -406,7 +406,7 @@ function lineOrderAction(s,command,arg,win) {
   if(command==='orderLine') {
     if(+arg&&!s.lines.some(l=>l.id===+arg)) return true
     openPanel('production')
-    turnDesk(s,panels.lastElementChild,'summary',+arg)
+    turnDesk(s,panels.lastElementChild,+arg)
   } else if(command==='chooseLane') {
     const [key,target]=arg.split(',')
     const order=s.orderQueue.find(o=>orderKey(o)===key)

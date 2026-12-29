@@ -68,7 +68,7 @@ def bench(page):
     before = js('state.money')
     before_ledger = js('state.ledger.length')
     page.locator(tool).click()
-    assert js("!speed && toolView.key==='constraints'")
+    assert js("!speed && !toolView && panels.lastElementChild.id==='win-constraints'")
     row = page.locator('[data-action="problem:pack"]')
     row.press('Enter')
     assert js("document.activeElement.dataset.action==='problemList'")
@@ -90,7 +90,7 @@ def bench(page):
     assert js('state.money') == before
     capture(page, 'preview')
     page.locator('#planner [data-edit=discard]').click()
-    assert js("!floorPlan && toolView.problemId==='pack' && !state.problemFollowup")
+    assert js("!floorPlan && problemSelection(state)==='pack' && !state.problemFollowup")
     assert js('[state.money,state.ledger.length]') == [before, before_ledger]
 
     # A real order must have exactly one payment and a separate, staffed construction period.

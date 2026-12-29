@@ -383,8 +383,9 @@ def play(browser, width, out):
     if out:
         issues.screenshot(path=out / f'chapter2-constraint-{width}.png')
     press(issues.locator('[data-action="floorPeriod:month"]'))
-    assert estimate in issues.inner_text() and recommendation.get_attribute('data-action') == action
+    assert issues.locator('.meter-map').is_visible() and not recommendation.count()
     press(issues.locator('[data-action="floorPeriod:live"]'))
+    assert estimate in issues.inner_text() and recommendation.get_attribute('data-action') == action
     press(recommendation)
     assert station.locator('.retrofit-offer').is_visible()
     assert js('serialize(state)') == before

@@ -88,13 +88,11 @@ function buttonHelp(btn) {
     return tr('Hildes Handbuch')+' · '+(btn.textContent||tr('Frag Hilde'))
   }
   if(command==='meterPick') return btn.getAttribute('aria-label')||tr('Details')
-  if(command==='floorTab') return tr({summary:'Überblick',issues:'Je Engpass zählt nur die Ursache. Sieh nach, wo am meisten Zeit verloren geht.',
-    flow:'Zeigt, woher die Teile kommen und wer sie abnimmt.',control:'Zeigt Taktgeber, Puffer und Nachschub.'}[arg])
   if(['productionMode','lineMode'].includes(command)) return tr(releaseHint(arg))
   if(command==='reserveSize') return tr('Pufferziel')+' · '+btn.textContent
   const production=btn.dataset.deal==='production'
-  if(production&&!btn.deal?.id) return tr('Zeigt Fortschritt und Liefertermine deiner Aufträge.')
-  if(production||['deskCause','investigate','problem'].includes(command)) return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
+  if(production&&!btn.deal?.id) return tr('Zeigt Taktgeber, Puffer und Nachschub.')
+  if(production||['deskCause','problem'].includes(command)) return tr('Ursache auf der Karte zeigen und Abhilfe vergleichen.')
   if(command==='focusLine'||command==='deskMachine') return tr('Öffnet die Station in der laufenden Fabrik.')
   if(command==='readingDoor') return tr('Durchgang planen')+' · '+tr(mark(DOOR_COST))
   if(command==='pace') {
