@@ -387,16 +387,24 @@ def check(engine):
 
         # Capture text from the real bubble painter. There must be no archive or replay targets.
         page.set_viewport_size({'width': 1280, 'height': 820})
-        js("""setSpeed(0);state=startShift(state.identity);panels.replaceChildren();
-              for(let i=0;i<60*11;i++)tick(state)
-              focusMap(0,175,1.35,false)
-              render(state);updateUI(true)
+        js("""setSpeed(0);panels.replaceChildren();
+              window.startTalkShift=legacy=>{
+                state=startShift(state.identity)
+                if(legacy) delete state.collection
+                for(let i=0;i<60*11;i++)tick(state)
+                focusMap(0,175,1.35,false)
+                render(state);updateUI(true)
+              }
+              startTalkShift(false)
               window.bubbleWords=()=>{
                 const lines=[],draw=ctx.fillText
                 ctx.fillText=text=>lines.push(text)
                 try {conversation(state)} finally {ctx.fillText=draw}
                 return lines.join(/^(ja|zh)$/.test(language)?'':' ')
               }""")
+        # At this encounter a full load clears the press. The old pickup rule still produces the coffee scene.
+        assert js("state.conversations[0].topic==='press' && chatLines(state.conversations[0]).includes(bubbleWords())")
+        js("startTalkShift(true)")
         before = js('serialize(state)')
         early = js('chatLines(state.conversations[0])')
         assert len(early) == 10 and 'Kaffee' in ' '.join(early)
