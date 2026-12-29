@@ -100,7 +100,7 @@ function hostedScripts() {
   if(batch.length) chunk(batch)
 
   // Only the public domain imports this optional module, after starting or resuming a company.
-  const {consent,scopeRevision}=JSON.parse(read('tools/zaraz-consent.json'))
+  const {consent,scopeRevision,purposeRevisions}=JSON.parse(read('tools/zaraz-consent.json'))
   const {active,providers,crossIndie}=JSON.parse(read('tools/newspaper-ads.json'))
   if(crossIndie&&(active!=='playgama'||!/^[a-f0-9-]{36}$/.test(crossIndie.appId)||
     !Object.hasOwn(consent.purposesWithTranslations,crossIndie.purpose)||
@@ -109,11 +109,28 @@ function hostedScripts() {
   if(active!=='off'&&!Object.hasOwn(providers,active)) throw Error('Unknown newspaper advertiser: '+active)
   const newspaperAd=active==='off'?null:{...providers[active],bidder:active}
   if(!Number.isSafeInteger(scopeRevision)||scopeRevision<1) throw Error('Missing consent scope revision')
-  const consentScope=createHash('sha256').update(JSON.stringify([
+  const purposeIds=Object.keys(consent.purposesWithTranslations).sort()
+  for(const [id,revision] of Object.entries(purposeRevisions)) {
+    if(!purposeIds.includes(id)||!Number.isSafeInteger(revision)||revision<2) throw Error('Invalid consent revision for '+id)
+  }
+  const scopeId=values=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,16)
+  const purposeScope=(revision,purposeRevision,id,provider)=>scopeId([revision,purposeRevision,id,provider])
+  const providersByPurpose={ftdWeb1:'Cloudflare',ftdGame1:'Factory Tycoon Deluxe'}
+  if(newspaperAd) providersByPurpose[newspaperAd.purpose]=newspaperAd.name
+  if(crossIndie) providersByPurpose[crossIndie.purpose]='CrossIndie'
+  if(purposeIds.some(id=>!providersByPurpose[id])) throw Error('Missing consent provider')
+  const consentPurposes=Object.fromEntries(purposeIds.map(id=>[
+    id,purposeScope(scopeRevision,purposeRevisions[id]??1,id,providersByPurpose[id])
+  ]))
+  const consentScope=scopeId([
     scopeRevision,active,newspaperAd?.name??null,newspaperAd?.purpose??null,crossIndie?.purpose??null,
-    Object.keys(consent.purposesWithTranslations).sort()
-  ])).digest('hex').slice(0,16)
+    purposeIds,...purposeIds.filter(id=>purposeRevisions[id]).map(id=>[id,purposeRevisions[id]])
+  ])
+  // The releases before per-purpose records had three purposes, then added CrossIndie.
+  const legacyPurposes=Object.fromEntries(Object.entries({ftdWeb1:'Cloudflare',ftdGame1:'Factory Tycoon Deluxe',
+    VakN:'Playgama',oBmD:'CrossIndie'}).map(([id,name])=>[id,purposeScope(1,1,id,name)]))
   const services=bundle('factory-services.js',['const consentScope='+JSON.stringify(consentScope),'const consentCopy='+JSON.stringify(consent),
+    'const consentPurposes='+JSON.stringify(consentPurposes),'const legacyPurposes='+JSON.stringify(legacyPurposes),
     'const newspaperAd='+JSON.stringify(newspaperAd),'const crossIndie='+JSON.stringify(crossIndie||null),
     read('game/zaraz.js'),read('game/web-analytics.js'),read('game/cross-indie.js'),
     read('game/prebid.js'),'export {connectConsent,loadAuction,loadCrossIndie,newspaperAd,crossIndie}'])

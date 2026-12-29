@@ -12,6 +12,7 @@ Hauspost|Internal mail|Courrier interne|Posta interna|Correo interno|社内便|�
 Nur notwendige|Necessary only|Strictement nécessaires|Solo necessari|Solo necesarios|必要なもののみ|仅必要项
 Einzeln auswählen|Choose individually|Choisir séparément|Scegli singolarmente|Elegir por separado|個別に選ぶ|逐项选择
 Einzelauswahl abbrechen|Cancel individual choices|Annuler les choix individuels|Annulla le scelte individuali|Cancelar selección individual|個別の選択を取り消す|取消逐项选择
+Bisherige Auswahl behalten|Keep previous choices|Conserver les choix précédents|Mantieni le scelte precedenti|Conservar las opciones anteriores|これまでの選択を維持|保留之前的选择
 Auswahl übernehmen|Keep selection|Reprendre la sélection|Mantieni la selezione|Conservar selección|選択を反映|保留所选项
 Auswahl akzeptieren|Accept selection|Accepter la sélection|Accetta la selezione|Aceptar selección|選択した項目に同意|接受所选项
 Alle akzeptieren|Accept all|Tout accepter|Accetta tutto|Aceptar todo|すべてに同意|全部接受

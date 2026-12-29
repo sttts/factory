@@ -31,7 +31,7 @@
   const adResults=new WeakMap()
   const archiveAdLimit=5,archiveAdLifetime=120000
   let allowed=false,prebid,auctionBanner,bidRequest,viewSerial=0
-  let pendingStart,loadTimer,closeConsent,dismiss,consentLayout,managing=false
+  let pendingStart,loadTimer,closeConsent,dismiss,keepConsent,consentLayout,managing=false
 
   // Back, Escape and the red key all remove just the top sheet, including a notice above consent.
   function backStep(dialog,finish,cancel) {
@@ -140,8 +140,8 @@
     const details=step==='details'
     dialog.querySelector('strong').textContent=tr(details?'Einzeln auswählen':'Datenschutz')
     const close=dialog.querySelector('button')
-    close.hidden=!!step&&!details&&!pendingStart&&!managing
-    close.title=tr(details?'Einzelauswahl abbrechen':pendingStart?'Zurück zum Spielmenü':'Schließen')
+    close.hidden=!!step&&!details&&!pendingStart&&!managing&&!keepConsent
+    close.title=tr(details?'Einzelauswahl abbrechen':keepConsent?'Bisherige Auswahl behalten':pendingStart?'Zurück zum Spielmenü':'Schließen')
     close.setAttribute('aria-label',close.title)
     note.querySelector('.hilde-portrait').outerHTML=hildePortrait(details?'brow':'listen')
     let line=privacyIntro
@@ -176,8 +176,9 @@
     start()
   }
 
-  function showConsent() {
-    if(dialog.open) return
+  function showConsent(keep) {
+    keepConsent=keep
+    if(dialog.open) return speak(dialog.querySelector('iframe').dataset.step)
     clearTimeout(loadTimer)
     const note=privacyNote('listen')
     note.querySelector('b').textContent=tr('Hilde Band')+' · '+tr('Vorzimmer')
@@ -199,7 +200,13 @@
       note.remove()
       closeConsent=null
       managing=false
+      const keep=keepConsent
+      keepConsent=null
       if(answered) return continuePlay()
+      if(keep) {
+        keep()
+        return continuePlay()
+      }
       if(!pendingStart) return dismiss?.()
       const {button}=pendingStart
       history.replaceState({factoryMenu:{game:button.dataset.game,splash:games.classList.contains('splash')}},'')
@@ -245,7 +252,7 @@
         child.document.documentElement.lang=document.documentElement.lang
         consentLayout=services.connectConsent(frame,{
           locale:()=>({de:'de-DE',en:'en-US',fr:'fr-FR',it:'it-IT',es:'es-ES',ja:'ja-JP',zh:'zh-CN'})[language],
-          show:()=>{if(request===pendingStart) showConsent()},
+          show:keep=>{if(request===pendingStart) showConsent(keep)},
           finish:()=>closeConsent?closeConsent():continuePlay(),
           back:()=>steps.at(-1)?.exit(),
           settings(open,close) {

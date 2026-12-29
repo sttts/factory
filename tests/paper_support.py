@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 from founding import department, found_company
-from zaraz import config, cmp_script, consent_scope, script_url as choice
+from zaraz import config, cmp_script, consent_purposes, consent_scope, script_url as choice
 
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
@@ -99,7 +99,7 @@ def check(browser, mode, width):
     exchange_calls = []
     exchange_mock_integrity = 'sha384-' + b64encode(sha384(exchange_script.encode()).digest()).decode()
     scenario = mode.removeprefix('exchange-')
-    bid_mode = {'show': 'empty', 'legacy': 'empty', 'paid': 'live', 'no-fill': 'empty', 'sdk-error': 'empty',
+    bid_mode = {'show': 'empty', 'legacy': 'empty', 'paid': 'live', 'no-fill': 'empty', 'sdk-error': 'empty', 'scope-close': 'empty',
                 'only': 'live', 'withdraw': 'late'}.get(scenario, scenario)
     mock = auction_script.replace('MODE', bid_mode)
     mock_integrity = 'sha384-' + b64encode(sha384(mock.encode()).digest()).decode()
@@ -301,6 +301,14 @@ def check(browser, mode, width):
             localStorage.fixtureChoices=JSON.stringify({ftdWeb1:accepted,ftdGame1:accepted,VakN:accepted})
             localStorage.setItem('factory-consent-scope',scope)
         }""", [prior, consent_scope() if mode == 'scope-mismatch' else 'old-scope'])
+        if mode == 'scope-close':
+            old_purposes = consent_purposes()
+            old_purposes.pop('oBmD')
+            old_purposes['ftdWeb1'] = 'previous-scope'
+            js("""purposes=>{
+                localStorage.setItem('factory-consent-review',JSON.stringify({purposes}))
+                localStorage.fixtureChoices=JSON.stringify({ftdWeb1:true,ftdGame1:true,VakN:true,oBmD:true})
+            }""", old_purposes)
         click(page.locator('#newCompany'))
         if mode == 'scope-mismatch':
             page.locator('#registry[open]').wait_for()
@@ -311,6 +319,39 @@ def check(browser, mode, width):
         screen.wait_for()
         assert js("!registry.open&&!gameId&&!paperSupport({},{month:0})")
         assert js("localStorage.getItem('factory-consent-scope')") == 'old-scope'
+        if mode == 'scope-close':
+            key = screen.get_by_role('button', name='Bisherige Auswahl behalten')
+            click(provider.locator('.ftd-settings'))
+            assert not provider.locator('input[data-purpose-id]:checked').count()
+            click(provider.locator('#oBmD'))
+            click(provider.locator('.ftd-stage'))
+            click(key)
+            page.locator('#registry[open]').wait_for()
+            assert js("localStorage.getItem('factory-consent-scope')==='old-scope'&&!!paperSupport({},{month:0})")
+            assert js("!privacyDialog.querySelector('iframe').contentWindow.submissions.length")
+            assert js("!document.querySelector('script[data-cf-beacon]')")
+            found_company(page, touch=touch)
+            page.reload(timeout=60000)
+            page.wait_for_function("gameId && hasControl && typeof window.__tcfapi==='function' && paperSupport({},{month:0})")
+            assert not screen.count() and js("!document.querySelector('script[data-cf-beacon]')")
+            js('setSpeed(0)')
+            click(page.locator('#gameMenu'))
+            click(page.locator('#showImprint'))
+            click(page.locator('#privacySettings'))
+            click(provider.locator('.ftd-settings'))
+            assert provider.locator('#VakN').is_checked()
+            assert not provider.locator('#oBmD').is_checked() and not provider.locator('#ftdWeb1').is_checked()
+            click(screen.locator('#privacyBack'))
+            click(screen.locator('#privacyBack'))
+            screen.wait_for(state='detached')
+            click(page.locator('#closeImprint'))
+            click(page.locator('#leaveGames'))
+            department(page, 'paper', touch=touch)
+            page.locator('ftd-banner:visible').scroll_into_view_if_needed()
+            page.wait_for_function("factoryReport(state).includes('Kein Gebot · Eigenanzeige')")
+            assert requests == ['choice', 'choice', 'sdk'] and not failures, (requests, failures)
+            page.close()
+            return
         if mode == 'scope-vendor':
             click(provider.locator('#accept'))
             page.locator('#registry[open]').wait_for()
@@ -918,7 +959,8 @@ with sync_playwright() as pw:
                                 ('empty', 360), ('http', 1366), ('network', 390), ('timeout', 1366), ('render', 390),
                                 ('no-services', 390), ('no-cmp', 390), ('quota', 390), ('silent', 1366), ('decline', 390), ('decline', 1366),
                                 ('cached-no', 390), ('partial', 1366), ('languages', 390), ('back', 1366), ('back', 390), ('auto-resume', 390),
-                                ('scope-accept', 1366), ('scope-reject', 360), ('scope-mismatch', 1366), ('scope-vendor', 1366)]
+                                ('scope-accept', 1366), ('scope-reject', 360), ('scope-mismatch', 1366), ('scope-vendor', 1366),
+                                ('scope-close', 1366), ('scope-close', 360)]
             fallback = [('exchange-show', 1366), ('exchange-show', 360), ('exchange-legacy', 1366),
                         ('exchange-paid', 1366), ('exchange-no-fill', 360), ('exchange-only', 360), ('exchange-only', 1366),
                         ('exchange-network', 390), ('exchange-http', 1366), ('exchange-timeout', 360),

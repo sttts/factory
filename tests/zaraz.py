@@ -13,6 +13,11 @@ def consent_scope():
     return re.search(r'const consentScope="([0-9a-f]{16})"', bundle.read_text())[1]
 
 
+def consent_purposes():
+    bundle = Path(__file__).resolve().parents[1] / 'dist/site/factory-services.js'
+    return json.loads(re.search(r'^const consentPurposes=(\{[^\n]+\})$', bundle.read_text(), re.M)[1])
+
+
 cmp_script = """
 let listener,visible=false,choices={}
 const consent={

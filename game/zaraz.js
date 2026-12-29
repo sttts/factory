@@ -1,7 +1,7 @@
 'use strict'
 
 // Use the provider's original controls to commit. The individual choices are a draft until then.
-function consentLayout(frame,{tr,requests,speak,locale},renewing) {
+function consentLayout(frame,{tr,requests,speak,locale},renewing,keepPurpose) {
   const doc=frame.contentDocument
   const adPurpose=newspaperAd?.purpose||'VakN'
   const providers=[['ftdWeb1','Cloudflare'],['ftdGame1','Factory Tycoon Deluxe'],[adPurpose,newspaperAd?.name||'Playgama']]
@@ -106,7 +106,8 @@ function consentLayout(frame,{tr,requests,speak,locale},renewing) {
       editing=pending=null
       const original=rows.map(({field,vendor})=>[field.checked,vendor.checked])
       form={original}
-      if(manage) pending=original
+      if(manage) pending=renewing()?
+        original.map((choice,i)=>keepPurpose(providers[i][0])?choice:[false,false]):original
       manage=false
     }
     Object.assign(form,{modal,rows,accept,reject,save})
@@ -233,15 +234,39 @@ function connectConsent(frame,options) {
   const child=frame.contentWindow,doc=child.document
   const web=webAnalyticsConsent()
   const scopeKey='factory-consent-scope'
+  const reviewKey='factory-consent-review'
   const purposes=Object.keys(consentCopy.purposesWithTranslations).sort().join(',')
   let api,configured=false,listening=false,channel,stale=false,decided=false,banner=false,reviewed=false,asked=false
-  try { reviewed=localStorage.getItem(scopeKey)===consentScope }
+  let review={},deferred=false,cachedChoice
+  try {
+    const savedScope=localStorage.getItem(scopeKey)
+    review=JSON.parse(localStorage.getItem(reviewKey)||'{}')||{}
+    reviewed=savedScope===consentScope
+    deferred=review.deferred===consentScope
+    if(!review.purposes&&(!savedScope||savedScope==='c6151dcdd0c6687f')) {
+      review.purposes=legacyPurposes
+    }
+  }
   catch { /* Without browser storage the decision applies to this page only. */ }
-  const layout=consentLayout(frame,options,()=>!reviewed)
+  const layout=consentLayout(frame,options,()=>!reviewed,keepPurpose)
 
   function showRequest() {
     asked=true
-    show()
+    show(!reviewed&&!deferred&&cachedChoice?keepPreviousChoices:undefined)
+  }
+
+  function rememberReview() {
+    try { localStorage.setItem(reviewKey,JSON.stringify(review)) }
+    catch { /* Without browser storage this review applies to this page only. */ }
+  }
+
+  function keepPreviousChoices() {
+    deferred=true
+    review.deferred=consentScope
+    rememberReview()
+    layout.restore()
+    if(api.modal) api.modal=false
+    consent(cachedChoice,true)
   }
 
   // Withdrawals in another tab invalidate cached signals. A message can never grant permission.
@@ -259,8 +284,12 @@ function connectConsent(frame,options) {
   } catch { /* Some private contexts do not support BroadcastChannel. */ }
 
   // The CMP stores ftdGame1 for a future release. No gameplay data is collected here.
+  function keepPurpose(id) {
+    return !!(deferred&&consentPurposes[id]&&review.purposes?.[id]===consentPurposes[id])
+  }
+
   function granted(id) {
-    return api?.getAll()?.[id]===true&&api.get(id)===true
+    return !!((reviewed||keepPurpose(id))&&api?.getAll()?.[id]===true&&api.get(id)===true)
   }
 
   function current(provider) {
@@ -294,13 +323,18 @@ function connectConsent(frame,options) {
         return finish()
       }
       reviewed=true
+      deferred=false
+      review={purposes:consentPurposes}
+      rememberReview()
       try { localStorage.setItem(scopeKey,consentScope) }
       catch { /* The CMP still controls the current page. */ }
       stale=false
       channel?.postMessage('changed')
     }
-    if(!reviewed) {
+    if(!reviewed&&!deferred) {
+      cachedChoice=tc
       if(!api.modal) api.modal=true
+      showRequest()
       return
     }
     if(stale||(!changed&&api.modal)) return
