@@ -371,6 +371,7 @@ function decodeSave(text) {
   restoreSiteLedger(data.state,fail)
   restoreMarketLead(data.state,fail)
   restoreCareer(data.state,fail)
+
   // The retired buffer lesson keeps its certificate, never an unfinished experiment.
   delete data.state.packingTrial
   if(data.state.floorLog) delete data.state.floorLog.release

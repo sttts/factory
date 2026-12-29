@@ -495,7 +495,7 @@ function visitExplanation(s,worker) {
 
 function controlChangeTitle(c) {
   const label=v=>c.field==='jit'?'Just-in-Time '+(v==='on'?'✓':'×'):
-    c.field==='buffer'?(pacingDays[v]||2)+' '+tr('Tage'):tr((c.field==='drum'?stages[v]?.name:changeOptions[c.field][v])||'—')
+    c.field==='buffer'?meterDelay((pacingDays[v]||2)*secondsPerDay):tr((c.field==='drum'?stages[v]?.name:changeOptions[c.field][v])||'—')
   const name=c.index?properName(mandates.production[c.index][0])+' · ':''
   const reason=c.why?' · '+tr('Engpass')+' '+tr(stages[c.why].name):''
   return tr('Tag')+' '+meterNumber(c.time)+' · '+name+label(c.from)+' → '+label(c.to)+reason

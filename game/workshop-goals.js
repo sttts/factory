@@ -430,7 +430,7 @@ function workshopIdeas(s,line) {
     ['loads','Abholung','<canvas aria-hidden="true" data-goal-machine="cart"></canvas>','Volle Wagen sehen im Jahresbericht prima aus. Leere Packtische weniger. Welche Ladungsgröße passt zur ganzen Linie?', 'Abholung der Linie'],
     ['plan','Wege',toolMark('ways'),'Der Wagen kennt inzwischen jede Fliese persönlich. Könnte der Packtisch ihm ein Stück entgegenkommen?', 'Bauplan öffnen'],
     ['staff','Personal',deskIcon('hire'),'Wenn alle beim Pressen helfen, darf der Chef einpacken. Wer könnte am Packtisch einspringen?', 'Personaleinsatz'],
-    ['buffer','Puffer',deskIcon('shift'),rope?'Der Taktgeber ist pünktlich. Die Teile haben ihre eigene Uhr. Wie viel Vorlauf braucht die Linie?':'Auf Vorrat lässt sich prima arbeiten. Nur der Platz lässt sich schlecht stapeln. Was würde der Engpasstakt ändern?',rope?'Schutzpuffer ansehen':'Fertigung der Linie'],
+    ['buffer','Puffer',deskIcon('shift'),rope?'Der Taktgeber hat einen Kalender. Die Teile haben ihn nicht gelesen. Wie viel Vorlauf braucht die Linie?':'Auf Vorrat lässt sich prima arbeiten. Nur der Platz lässt sich schlecht stapeln. Was würde der Engpasstakt ändern?',rope?'Schutzpuffer ansehen':'Fertigung der Linie'],
     ['upgrade','Maschinen',toolMark('machines'),'Eine schnellere Presse verdoppelt womöglich nur die Schlange. Welche Maschine würde wirklich mehr fertige Ware bringen?', 'Maschinen aufrüsten'],
     ['belt','Förderband',toolMark('cargo'),'Ein Förderband spart Zeit beim Abladen und Verpacken. Für den Umweg um die halbe Halle ist es leider zu kurz.',belt?'Lager & Logistik':'Förderband im Labor'],
     ['care','Wartung',toolMark('plan'),'Den Wartungstermin bestimmen Sie. Den Ausfalltermin bestimmt die Maschine. Wessen Kalender prüfen wir zuerst?', 'Maschine in der Linie wählen'],
@@ -485,7 +485,7 @@ function outputComparison(s,line) {
   if(!span||before.days!==span||after.days!==span) return title+row('Regel geändert',span?tr('Lücken im Vergleich'):period)
   const diff=after.packed-before.packed
   const delta=before.packed+' → '+after.packed+' ('+(diff>0?'+':'')+diff+')'
-  const times=(label,key)=>row(label,meterNumber(before[key])+' → '+meterNumber(after[key])+' '+tr('Tage'))
+  const times=(label,key)=>row(label,meterNumber(before[key])+' → '+meterDelay(after[key]*secondsPerDay))
   const details=change.field==='buffer'&&before.tableWork!=null&&after.tableWork!=null?
     times('Warten auf Teile am Packtisch','tableWait')+times('In Betrieb','tableWork'):''
   return title+row(tr('Verpackt')+' · '+period,delta)+details+
@@ -588,9 +588,11 @@ function outputAction(s,win,command,key) {
   openPanel(analysis?'constraints':'production')
   const desk=panels.lastElementChild
   if(!productionDesk(desk)) return
+
+  // Bring an unfinished route or delegation decision back to the front unchanged.
+  if(!analysis&&(desk.controlPopup||desk.grantDraft)) return
   if(!analysis) desk.controlTab=key==='loads'?'loads':'release'
-  turnDesk(s,desk,win.scope,90)
-  if(key==='care') desk.review.forService=true
+  turnDesk(s,desk,win.scope,90,key==='care')
   if(key==='analysis') deskCommand(s,desk,'meterPick','cause')
   if(innerWidth<760||key==='care') {
     desk.meterHidden=true

@@ -82,6 +82,8 @@ test('an empty table alone cannot justify a buffer, a missed recoverable slot ca
   const results=model(`
     const s=startShift()
     s.time=15
+    const w=employee(s,3)
+    w.agent={activity:'pack',x:3,y:7,targetX:3,targetY:7}
     s.collection='full'
     s.productionMode='rope'
     s.paceStation=s.drum='cart'
@@ -116,6 +118,32 @@ test('an empty table alone cannot justify a buffer, a missed recoverable slot ca
     flags
   `)
   assert.deepEqual([...results],[true,true,true,true,true])
+})
+
+test('a pickup delay must still be happening at a staffed packing table',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.time=40
+    s.collection='full'
+    s.job.qty=120
+    for(const o of s.presses) o.made=o.buffer=5
+    const key=meterLine(s.job),now=problemSecond(s.time)
+    for(let i=now-20;i<=now;i++){
+      const row=meterDay(s,i)
+      row.observed=row[key+'ticks']=1
+      if(i<=now-15) row[key+'cart:rule']=1
+    }
+    const w=employee(s,3)
+    w.agent={activity:'pack',x:3,y:7,targetX:3,targetY:7}
+    const old=packingOpportunity(s)
+    for(const {values:v} of s.lineMeters.days.slice(-2)) v[key+'cart:rule']=1
+    const live=packingOpportunity(s)
+    w.breakEnd=s.time+2
+    w.agent.activity='smoke'
+    ;[!old,live.wait,live.load.ready,live.load.minimum,!packingOpportunity(s)]
+  `)
+  assert.deepEqual([...results],[true,2,5,6,true])
 })
 
 test('all seven languages explain the production ideas, evidence and destinations',()=>{

@@ -652,6 +652,19 @@ def play(browser, width, out):
     assert selector.input_value() == '1' and guide.evaluate('w=>w.outputIdea') == 'plan'
     assert abs(content.evaluate('e=>e.scrollTop') - top) <= 1
 
+    # Reopening an unfinished draft must not discard the proposed setting or apply it.
+    selector.select_option('0')
+    idea('loads')
+    press(primary)
+    press(board.locator('.meter-station').filter(has_text='Teilewagen').last)
+    press(board.locator('[data-action="lineControl:local"]'))
+    press(board.locator('[data-action="lineControl:override/half"]'))
+    press(guide.locator('.title > span').first)
+    press(guide.locator('[data-action="outputVisit:production"]'))
+    assert board.evaluate('w=>[w.controlTab,w.controlPopup?.rule]') == ['loads', 'half']
+    assert before == js('serialize(state)')
+    close(board)
+
     # Maintenance selects a machine in the existing analysis. Normal analysis retains its history.
     for care in [True, False]:
         if care:
@@ -660,6 +673,8 @@ def play(browser, width, out):
         else:
             press(guide.locator('[data-action="outputVisit:analysis"]'))
         desk = page.locator('#win-constraints')
+        if care:
+            desk.locator('.desk-lines').select_option('1')
         assert desk.evaluate('w=>[w.scope,w.days,!!w.review.forService]') == [1, 90, care]
         assert not page.locator('#win-object').count()
         press(desk.locator('.meter-station[data-action^="deskMachine:"]').first)
@@ -670,6 +685,7 @@ def play(browser, width, out):
             assert asset.evaluate('w=>w.review?.days') == 90
         close(asset)
         close(desk)
+        selector.select_option('1')
 
     primary = original_primary
 

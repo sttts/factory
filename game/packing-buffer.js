@@ -13,14 +13,20 @@ function packingOpportunity(s) {
   const load=outputPickup(s,null)
   if(!load.minimum||load.space<load.minimum||load.take) return
   const rows=s.lineMeters?.days||[]
+  const now=problemSecond(s.time)
   let wait=0,late
   for(let i=rows.length-1;i>=0&&rows[i].day>problemSecond(start);i--) {
     const {day,values:v}=rows[i]
     if(!v.observed||!v[key+'ticks']) break
-    if(v[key+'cart:rule']) wait++
+    if(day===now-wait&&v[key+'cart:rule']) wait++
     if(!late&&v[key+'lateSlot']) late={due:v[key+'lateSlot'],ready:day/secondsPerDay}
   }
   if(!wait&&!late||!carrierAvailable(s)) return
+
+  // Recheck the shared rack between samples. A shift or break can end the wait immediately.
+  const current={}
+  readLineStock(s,current)
+  if(!current[key+'tableWait']) return
   if(wait&&!s.routesPolicy?.cart&&load.minimum>1&&load.ready) return {wait,load}
   if(!late||s.productionMode!=='rope'||!['cart','pack'].includes(s.drum)) return
   const plan=releaseSchedule(s)
