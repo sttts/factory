@@ -50,6 +50,7 @@ test('drum-buffer-rope counts work in transit and only an upstream rack protects
     const trials=[]
     for(const pos of [[4,9],[8,7]]) {
       const s=startShift()
+      legacyPickup(s)
       s.talks=false
       s.smoking='Verbot'
       s.productionMode='rope'
@@ -76,6 +77,7 @@ test('drum-buffer-rope counts work in transit and only an upstream rack protects
 test('a missing forklift backs up both pallet bays, the packing tables and the presses', () => {
   const result=model(`
     const s=startShift()
+    legacyPickup(s)
     s.workers.splice(7,1)
     s.talks=false
     s.smoking='Verbot'
@@ -91,6 +93,7 @@ test('every pace setter delivers odd-sized lots with no lost or duplicated parts
     let n=0
     for(const mode of ['rope','jit']) for(const stage of [undefined,...stageKeys]) {
       const s=automatedShift()
+      legacyPickup(s)
       s.productionMode=mode
       s.paceStation=stage
       s.network.upgrades.push(jitTech)

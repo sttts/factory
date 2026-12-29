@@ -152,6 +152,7 @@ for(const oil of [true,false]) test('the edging saw keeps its guide across a war
   const result=model(`
     ${workshop(9)}
     arrangeWorkshop(s,0)
+    legacyPickup(s)
     s.autoBuy=true
     s.autoOrder=false
     s.money=2600

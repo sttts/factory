@@ -120,6 +120,7 @@ test('a second handler uses the same inlet and cannot unload through a full buff
 test('removing a conveyor cannot mix eleven earlier packs with the final pack of the outgoing lot',()=>{
   const results=model(`
     let s=automatedShift(null,0,112350)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     sharedBreaks(s,false)
     buildDoor(s,6)

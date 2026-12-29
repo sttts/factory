@@ -208,6 +208,31 @@ function sampleLineMeters(s,now) {
   readLineStock(s,values)
 }
 
+// Ask when a smaller legal pickup could actually have reached the table.
+// Only consecutive observations on this line count, including across reload.
+function missedPickup(s,l,key,values) {
+  const m=mapOf(s),drivers=lineHaulers(s,l?.id||0)
+  const free=drivers.filter(w=>!(w.breakEnd>s.time||w.entryAt>s.time||w.agent?.activity==='smoke'||
+    w.lineId&&w.lineId!==l?.id||driverLoad(s,w)||partTrip(s,w)))
+  if(!free.length) return drivers.length?'occupied':'absent'
+  const stops=l?[l.points[2],l.points[3]]:[...cartStops(s),deliveryPoint(s)]
+  const journey=w=>{
+    const a=w.agent||s.cart
+    let at=[Math.round(a.x),Math.round(a.y)],days=0
+    for(const to of stops) {
+      days+=coverWalk(m,at,to,w.agent?walkingPace(w):1.94*(s.travel||1))
+      at=to
+    }
+    return days+(l?0:cartUnloadDays(s))
+  }
+  const trip=Math.min(...free.map(journey))
+  if(!Number.isFinite(trip)||!l&&s.cart.stopped) return 'road'
+  const now=problemSecond(s.time)
+  const prior=s.lineMeters?.days.slice(-3).find(r=>r.day===now-1)?.values[key+':arrival']
+  const arrival=values[key+':arrival']=Math.min(prior??Infinity,now+Math.ceil(trip*secondsPerDay))
+  return now>=arrival?'rule':'forming'
+}
+
 function readLineStock(s,values) {
   function add(key,n) {if(n>0) values[key]=(values[key]||0)+n}
   const materials=new Set([s.product])
@@ -272,6 +297,10 @@ function readLineStock(s,values) {
       if(moving&&!room) add(down+'cart:blocked',1)
       // An explicit zero distinguishes a batch still forming from older saves without this observation.
       values[down+'cart:pickup']=Number(!!(room&&pickup))
+      if(!pickup&&!moving&&room&&(l?l.parts:!s.runout&&cartStock(s))) {
+        const cause=missedPickup(s,l,down+'cart',values)
+        if(starved) add(down+'cart:'+cause,1)
+      }
       if(full&&starved&&pickup) add(down+'cart:both',1)
       if(!l&&s.cart.stopped&&(moving||pickup)) add(down+'cart:road',1)
     }
@@ -617,12 +646,15 @@ function lineEvidence(s,g,rows) {
 
     // Keep the entire stop on the affected station. Mirror only collectible batches on the cart.
     if(via===g.cart) {
-      event.pickup=event.transit=event.production=0
+      event.pickup=event.transit=event.production=event.rule=event.absent=event.occupied=event.road=0
       const key=n.key+(kind==='in'?':empty':':out')
       for(const values of samples.values()) if(values[key]&&values[pickup]!==undefined) {
         if(values[pickup]) event.pickup++
         else if(values[ride]) event.transit++
-        else event.production++
+        else {
+          const cause=['rule','absent','occupied','road'].find(id=>values[g.cart.key+':'+id])
+          event[cause||'production']++
+        }
       }
       if(!event.pickup) return
     }

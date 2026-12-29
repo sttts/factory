@@ -117,12 +117,14 @@ test('five cart trips change the sign of a marginal offer, verified through actu
   const rows=model(workshop+`
     ;[2.90,3.10,4.54].map(price=>{
       const s=workshop(9,price)
+    legacyPickup(s)
 
       // Keep the new handler on the toolbox line while the order is being prepared.
       const handler=s.workers.find(w=>w.serial>8&&department(w)==='Transport')
       if(!assignScope(s,handler,{product:1})) throw Error('Missing toolbox handler')
       const preview=parallelBudget(s,1)
       const l=build(s)
+      legacyPickup(l)
       s.autoOrder=true
       tick(s,.1,false)
       s.autoOrder=false

@@ -90,6 +90,8 @@ test('one handler takes the same cart to the other line and back, including an o
 
 test('a second handler brings an independent trolley without a construction charge or a forklift change',()=>{
   const result=model(workshop+`
+    // Two half-load calls overlap even on the short workshop route.
+    changeControl(s,null,'loads','half')
     const money=s.money,items=s.objects.length
     Object.assign(s.applicants[0],{job:'Transport',trait:0})
     if(!hire(s,0)) throw Error('hire')

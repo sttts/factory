@@ -10,6 +10,7 @@ test('staff and the loaded trolley share one passage until a second door opens i
     for(const [index,layout] of foundingLayouts.entries()) for(const id of Object.keys(startingIndustries)) {
       const label=layout.name+' / '+products[id].name
       const s=startShift(undefined,+id,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,index)
 
       // A tenth of a day keeps each movement under one tile. Check both endpoints of the meeting.

@@ -62,7 +62,7 @@ function commission(s,press,partner,product=s.product,handover=0) {
   const options=lineProducts(s,press)
   if(!s.design&&isFinisher(press.type)) resetThroughput(s,press)
   const id=++s.lineSerial
-  const line={id,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
+  const line={id,collection:'full',releaseMode:'push',shipmentStart:s.time,product:options.includes(product)?product:options[0],remaining:0,parts:0,packed:0,phase:0,packing:0,done:0,
     service:0,auto:true,speed:1,state:'Bereit',crew:[],next:0,goal:1}
   const until=Math.max(press.buildUntil||0,table.buildUntil||0,handover)
   if(until>s.time) {
@@ -236,7 +236,8 @@ function sideCartRate(s,l,product=l.product) {
   if(!count||!l.points?.[2]||!l.points[3]) return count?MONTH:0
   const [x,y]=l.points[2],[a,b]=l.points[3]
   const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay)
-  return count*4*MONTH/(trip+.52+4*partTravel(s,product,l.points[0]))
+  const load=ruleFor(s,l,'cart')?expectedLoad(s,l):4
+  return count*load*MONTH/(trip+.52+load*partTravel(s,product,l.points[0]))
 }
 function driverLoad(s,w) {
   if(!w) return 0
@@ -444,8 +445,7 @@ function sideStationsReady(s,l) {
 function sideDemand(s,l,i) {
   if(!l.remaining||!sideStationsReady(s,l)||l.service) return false
   if(i===1) return l.packed>0
-  if(i===2) return !!l.parked?.length||l.parts&&l.packed+(l.transit||0)<bufferLimit(s,'line-'+l.id)&&
-    (l.parts>=4||l.parts+l.packed+(l.transit||0)===l.remaining)
+  if(i===2) return !!l.parked?.length||!!outputPickup(s,l).take
   return l.formed||lineRawNeed(l)>0&&l.parts<6
 }
 
@@ -531,17 +531,26 @@ function planLineVisits(s,m) {
     }
     if(!w.lineId&&main&&s.time<w.backUntil) continue
     let best,score=main?s.time-w.mainCall:-Infinity
+    const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
+    const origin=cell(a?.x??Math.round(s.cart.x),a?.y??Math.round(s.cart.y))
+    let lead=main&&rule?{key:'0',since:w.mainCall,distance:flow(m,cell(...cartTarget(s)))[origin],
+      threat:rule==='protect'&&outputThreat(s,null)}:null
     for(const offer of choices) {
       const {l,i,since}=offer
-      const spot=l.points[i]
-      const x=a?.x??Math.round(s.cart.x),y=a?.y??Math.round(s.cart.y)
-      const distance=flow(m,cell(...spot))[cell(x,y)]
+      const spot=i===2&&parkedSpot(s,l)||l.points[i]
+      const distance=flow(m,cell(...spot))[origin]
       if(distance===65535) continue
+      if(rule&&i===2) {
+        const candidate={key:String(l.id),since,distance,threat:rule==='protect'&&outputThreat(s,l)}
+        if(!lead||lead.distance===65535||compareVisit(rule,candidate,lead)<0) {lead=candidate;best=offer}
+        continue
+      }
       const urgent=!l.spot&&l.due<=s.month+1
       const value=s.time-since+Number(urgent)*2+Number(i===2&&l.parts===6)*2-distance/50
       if(value>score) {best=offer;score=value}
     }
-    if(current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
+    if(rule&&lead&&lead.distance!==65535) recordVisit(s,w,rule,lead)
+    if(!rule&&current&&(!best||current.l===best.l)&&main&&s.time-w.visitStart>=6) best=null
     if(best) {
       if(w.lineId===best.l.id) continue
       w.lineId=best.l.id
@@ -817,7 +826,7 @@ function sideProductionIssue(s,l,press,operator,servicing=false) {
   if(!atWork(operator,'work')) return 'Bedienung fehlt'
   const inProcess=l.parts+(l.transit||0)+l.packed
   if(l.parts>=6||inProcess>=l.remaining) return 'Ausgabe voll'
-  if((l.releaseMode==='rope'&&inProcess>=lineReserve(s,l))||
+  if((!l.formed&&releaseHeld(s,l))||
     (!l.releaseMode&&useJit(s)&&inProcess>=bufferLimit(s,'line-'+l.id))) return 'Wartet auf Freigabe'
   if(l.formed) return ''
   if(availableInputs(s,l.product,l.id)<=0) return 'Material fehlt'
@@ -917,7 +926,7 @@ function operateLines(s,dt) {
         moveLoad(l,w,-accepted)
       } else if(l.parked?.length) recoverLoad(l,w)
       else if(sideDemand(s,l,2)) {
-        const batch=Math.min(6,l.parts,limit-l.packed-(l.transit||0))
+        const batch=outputPickup(s,l).take
         passUnits(s,l,'pickup',batch,l.qty-l.remaining+l.packed+(l.transit||0))
         l.parts-=batch
         moveLoad(l,w,batch)

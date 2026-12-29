@@ -194,7 +194,7 @@ function partDestinations(s,m) {
 }
 
 // Count each reserved bin once, including the stock already travelling in a cart.
-function partBatch(s,route,slot) {
+function partBatch(s,route,slot,preview=false) {
   const {to,wanted}=route
   const product=to<0?route.material:route.lines[0].product
   const bin=inputLoad(s,to,slot)
@@ -222,7 +222,15 @@ function partBatch(s,route,slot) {
   const id=kits?kit:slot==='blank'?product:undefined
   const load=bin||{to,type,product:id,qty:0}
   if(type===null) load.slot=slot
-  return {load,available,need}
+  let limit=cartCapacity
+  if(!preview&&to>=0) {
+    const line=to?route.lines[0]:null,rule=ruleFor(s,line,slot)
+    if(rule) {
+      limit=supplyPickup(s,line,slot,rule,available,need,load.qty).take
+      if(!limit) return
+    }
+  }
+  return {load,available,need,limit}
 }
 
 // Check the path before dispatch. An unreachable bin must not occupy the only shared cart.
@@ -264,7 +272,7 @@ function coverPackingBatch(s,days) {
   const [a,b]=activeStations(s)
   if(!a.operation||!s.operators?.[1]||b.service||b.health<=0||b.fitting||b.buildUntil>s.time) return 0
   const finished=b.buffer+Math.min(a.buffer,Math.floor(b.phase+days*pressAdvance(s,b,false)))
-  return finished<(useJit(s)?3:4)?0:Math.min(6,finished)
+  return finished<expectedLoad(s,null,Math.max(1,(s.job?.qty||0)-b.made+b.buffer))?0:Math.min(outputLimit(s,null),finished)
 }
 
 // Estimate the handler's earliest return after the current parts trip or delivery to packing.
@@ -434,6 +442,36 @@ function planParts(s,m) {
     const b=inputLoad(s,route.to,slot)
     return b?.carrying?-1:readyQty(b)
   }
+  const queued=m.readySince||new Map()
+  m.readySince=new Map()
+  for(const call of calls) {
+    if(call.blocked) continue
+    call.key=call.route.to+':'+call.slot
+    call.since=queued.get(call.key)??s.time
+    m.readySince.set(call.key,call.since)
+  }
+
+  // Rank each driver's alternatives from that driver's tile, before allocating shared calls.
+  const preferred=new Map()
+  for(const w of m.handlers) {
+    const rule=w.visitRule||(s.collection?'age':null)
+    if(!rule||jobs.has(w.serial)) continue
+    const from=w.agent?[w.agent.x,w.agent.y]:[Math.round(s.cart.x),Math.round(s.cart.y)]
+    let best
+    for(const call of calls) {
+      if(call.blocked||!call.team.includes(w)) continue
+      const {to}=call.route
+      if(w.agent?.partTo===to&&w.agent.partSlot===call.slot) {best={call};break}
+      const spot=coverPickup(s,m,call,from)
+      const distance=spot?flow(m,cell(...spot))[cell(...from)]:65535
+      if(distance===65535) continue
+      const line=to>0?call.route.lines[0]:null
+      const threat=rule==='protect'&&threatenedStep(s,line)==='feed'&&!readyQty(inputLoad(s,to,call.slot))
+      const entry={call,key:call.key,since:call.since,distance,threat}
+      if(!best||compareVisit(rule,entry,best)<0) best=entry
+    }
+    if(best) preferred.set(w,best)
+  }
   calls.sort((a,b)=>rank(a)-rank(b))
   for(const call of calls) {
     const {route,slot,team,backup,blocked}=call
@@ -452,13 +490,19 @@ function planParts(s,m) {
     const returning=w=>w.post===2&&!w.lineId&&s.cart.next&&!s.cart.load&&!s.cart.pickup
     const drivers=team.filter(w=>free(w)&&(!onLineTrip(s,w)||!blocked&&returning(w)))
     const driver=drivers.find(continuing)||drivers.find(w=>{
+      const choice=preferred.get(w)?.call
+      if(choice&&choice!==call&&!Array.from(jobs.values()).includes(choice)) return false
       if(s.job&&(w.post===2||blocked&&w.lineId===0)) {
         if(s.cart.parked?.length||cartBatch(s)) return false
         if(cartStock(s)&&route.to<0&&activeStations(s)[0].state==='Läuft') return false
       }
       return !s.lines.some(l=>(l.crew[2]===w.serial||blocked&&w.lineId===l.id)&&sideDemand(s,l,2))
     })
-    if(driver) jobs.set(driver.serial,call)
+    if(driver) {
+      jobs.set(driver.serial,call)
+      const entry=preferred.get(driver)
+      if(entry?.call===call) recordVisit(s,driver,driver.visitRule||'age',entry)
+    }
     else if(accepted||help&&!s.meeting&&storekeeperCover(s,m,call,jobs)) jobs.set(backup.serial,call)
     else if(team.length) {
       if(!blocked) (m.partQueue??=new Map()).set(route.to+':'+slot,'Wartet auf Teilewagen')
@@ -556,7 +600,7 @@ function partsRun(s,w,m) {
   if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
   meterBegin(s,inputMeterKey(s,to,slot))
-  b.carrying=Math.min(need-b.qty,cartCapacity,pickup.qty)
+  b.carrying=Math.min(need-b.qty,batch.limit,pickup.qty)
   flowPickup(s,to,slot,b,pickup.machine,b.carrying)
   b.qty+=b.carrying
   if(pickup.machine) {

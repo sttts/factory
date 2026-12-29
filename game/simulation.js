@@ -380,8 +380,7 @@ function runPress(s,p,dt) {
 function cartBatch(s) {
   // The next lot can fill the machine buffers, but cannot mix with its predecessor at packing.
   if(s.runout) return 0
-  const batch=Math.min(6,cartStock(s))
-  return batch<(useJit(s)?3:4)&&activeStations(s).some(p=>p.made<s.job.qty)?0:batch
+  return s.job?outputPickup(s,null).take:0
 }
 
 // Debit both outputs once, at the last pickup. No reservation is made just for approaching a press.

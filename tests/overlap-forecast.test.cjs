@@ -174,6 +174,7 @@ test('only pallets staged by pickup ride together and a blocked dispatch path ca
 test('the 120 → 13 → 7 sequence leaves time for the last cart, the short pallet and the next packing run',()=>{
   const flags=model(`
     const s=automatedShift(null,0,112350)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     sharedBreaks(s,false)
     buildDoor(s,6)

@@ -37,7 +37,7 @@ function validateRaceHistory(m,fail) {
     const counts={}
     for(const l of m.loads) {
       if(!valid(l?.product)||!products[l.product]||!day(l.day)||!valid(l.lot)||!valid(l.qty)||!l.qty||
-        !valid(l.total)||l.total<l.qty) fail()
+        !valid(l.total)||l.total<l.qty||l.line!==undefined&&!valid(l.line)) fail()
       const id=l.product
       counts[id]=(counts[id]||0)+l.qty
       if(counts[id]>(m.main?.[id]||0)+(m.branches?.[id]||0)) fail()

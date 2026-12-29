@@ -172,8 +172,8 @@ const stages={
   lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
 }
 const stageKeys=Object.keys(stages)
-const productionModes={push:'Auf Vorrat',rope:'Engpasstakt',jit:'Just-in-Time'}
-function useJit(s) { return s.productionMode==='jit'&&hasTech(s,jitTech) }
+const productionModes={push:'Auf Vorrat',half:'Halbvoll',pull:'Auf Abruf',rope:'Engpasstakt',jit:'Just-in-Time'}
+function useJit(s) { return (s.productionMode==='jit'||s.justInTime===true)&&hasTech(s,jitTech) }
 
 // Count steps from each open face of the rack. A wall or an occupied tile breaks the connection.
 function nearbyQueues(m,o,targets,route) {
@@ -394,7 +394,8 @@ function releaseLimit(s,id,size=s.reserveSize) {
   return stages[id].lead+reserveTarget(capacity,target,size,id==='cart'&&useJit(s)?3:id==='lift'?6:4)
 }
 function holdRelease(s) {
-  if(!s.job||!['rope','jit'].includes(s.productionMode)) return false
+  if(!s.job) return false
+  if(s.productionMode!=='jit'&&(s.productionMode!=='rope'||s.drum)) return releaseHeld(s,null)
   const id=paceSetter(s)
   return id!=='feed'&&upstreamWork(s,id)>=releaseLimit(s,id)
 }
@@ -402,6 +403,10 @@ function holdRelease(s) {
 // When the presses set the pace, regulate the feeder. They must always be free to consume its stock.
 function feederTarget(s,size=s.reserveSize) {
   const capacity=bufferLimit(s,'feed')
+  if(s.productionMode==='rope'&&s.drum==='feed') {
+    const rate=mainCapacity(s).feed/MONTH
+    return Math.min(capacity,Math.max(1,Math.ceil(rate*((pacingDays[size]||2)+1))))
+  }
   if(s.productionMode==='rope'&&size&&paceSetter(s)==='feed') {
     return reserveTarget(capacity,12,size,4)
   }

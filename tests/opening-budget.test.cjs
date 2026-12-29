@@ -20,6 +20,7 @@ test('a series budget includes wages and missing stock without placing an order 
 test('a 90 M project after the first payment still needs the 95 M cell, supplies and wages before the balance clears',()=>{
   const result=guide(`
     const s=automatedShift(null,0,1)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     function advance(w,seconds) {
       for(let i=Math.round(motionSeconds(w.time)*60);i<seconds*60;i++) tick(w,step/secondsPerDay)

@@ -10,6 +10,7 @@ test('a second passage and staggered breaks keep their real trade-offs at Christ
     const rows=[]
     for(const action of ['wait','door','stagger']) {
       const s=startShift()
+      legacyPickup(s)
       for(let i=0;i<121*60;i++) {
         if(i===22*60) {
           if(action==='door') buildDoor(s,6)
@@ -136,6 +137,7 @@ test('the first release keeps its legacy order and can send its own Christmas tr
 test('an oversized pallet waits for the replacement truck, even across a reload',()=>{
   const result=model(`
     let s=startShift()
+    legacyPickup(s)
     for(let i=0;i<120*60&&!s.job.firstDrop;i++) {
       if(i===22*60) buildDoor(s,6)
       tick(s,step/secondsPerDay,true)

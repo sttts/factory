@@ -225,6 +225,7 @@ test('the most recent equally detailed observation locates a moved press across 
 test('a busy cart can hold up both ends without stopping, preserving the same port evidence after reload',()=>{
   const results=model(`
     let s=startShift(null,1,22)
+    legacyPickup(s)
     cornerDetour(s)
     for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
     function read() {
@@ -317,19 +318,22 @@ test('removing a workshop never makes a supplier inherit its equipment failure',
 test('only a collectible load at a staffed empty table counts against the driver',()=>{
   const results=model(`
     let s=startShift(null,1,22)
+    legacyPickup(s)
     cornerDetour(s)
     for(let i=0;i<60*50;i++) tick(s,step/secondsPerDay)
     s=deserialize(serialize(s))
     const g=lineDiagram(s,null,90)
     lineEvidence(s,g,floorReview(s,null,false,90,0,{background:true}))
-    ;g.cart.delays.filter(e=>e.kind==='in').flatMap(e=>[e.time,e.pickup,e.transit,e.production])
+    ;g.cart.delays.filter(e=>e.kind==='in').flatMap(e=>[e.time,e.pickup,e.transit,e.production,e.rule])
   `)
-  assert.deepEqual([...results],[44,17,15,12,44,17,15,12])
+  // None of the five short partial batches could have arrived before the full one.
+  assert.deepEqual([...results],[44,17,15,12,0,44,17,15,12,0])
 })
 
 test('unmatched halves and small batches wait for production until a complete pickup or the final trip',()=>{
   const results=model(`
     const s=startShift(null,0,112350),[a,b]=s.presses
+    legacyPickup(s)
     function sample(n) {
       b.buffer=n
       const values={}
@@ -377,5 +381,5 @@ test('a parked trolley needs pickup even though its contents are still reserved 
     const wait=g.tables[0].ports.find(p=>p.kind==='in')
     ;[sideDemand(s,l,2),l.transit,l.parked[0].qty,wait.pickup,wait.transit,g.cart.delays.includes(wait)]
   `)
-  assert.deepEqual([...results],[true,4,4,1,0,true])
+  assert.deepEqual([...results],[true,6,6,1,0,true])
 })

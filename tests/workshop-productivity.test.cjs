@@ -569,6 +569,7 @@ test('east-gate plans keep active and unfinished conveyors within reach after th
     const rows=[]
     for(const id of [0,1]) for(const delay of [0,25]) for(const [x,y] of [[6,8],[7,8],[8,8],[9,7]]) {
       let s=startShift(null,id,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,1)
       s.money=1000
       sharedBreaks(s,false)

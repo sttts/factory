@@ -7,6 +7,7 @@ const model=require('./model.cjs')
 // Cans on the main line, toolboxes at the second press. Each box needs a sheet and a frame.
 const workshop=`
   let s=startShift(null,0,112350)
+  if(typeof previousRules!=='undefined') legacyPickup(s)
   arrangeWorkshop(s,0)
   sharedBreaks(s,false)
   buildDoor(s,6)
@@ -100,7 +101,8 @@ test('a two-tool stroke crosses the deadline once and an overdue carrier only cl
 })
 
 test('consumed frames stay visible alongside the empty steel bin while the last two boxes are packed',()=>{
-  const result=model(workshop+`
+  const result=model('const previousRules=true;'+workshop+`
+    legacyPickup(s.lines[0])
     selectOrder(s,{...marketLot(s,0),qty:24,routeLine:0})
     s.stock[0]+=24
 

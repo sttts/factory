@@ -185,6 +185,7 @@ function appointExecutive(s,id,role,index) {
     s.management.team[role]=index
     unit.modes[role]||=1
   } else {
+    if(role==='production') for(const owner of [s,...s.lines]) delete owner.authority
     delete s.management.team[role]
     if(s.management.results) delete s.management.results[role]
     if(role==='technical') clearCareAssignments(s)
@@ -207,7 +208,10 @@ function setMandate(s,id,role,mode) {
   if(role==='buying') recordDelegation(s,id)
   if(mode!==2) {
     if(role==='buying') delete unit.batch
-    if(role==='production') delete unit.target
+    if(role==='production') {
+      delete unit.target
+      if(!id&&!mode) for(const owner of [s,...s.lines]) delete owner.authority
+    }
     if(!id&&role==='technical'&&!mode) clearCareAssignments(s)
   }
   return true
@@ -348,7 +352,8 @@ function productionProposal(s,p,rule,careful) {
     return {action:'sort',at:queue.indexOf(urgent),product:urgent.product,why:'Lieferfrist'}
   }
   if(s.cart.stopped&&s.talks) return {action:'stagger',why:'Teilewagen'}
-  if(s.job&&(s.productionMode||'push')==='push') return {action:'pace',why:stages[paceSetter(s)].name}
+  const delegated=delegatedControl(s)
+  if(delegated) return delegated
   const deadline=s.job&&!s.job.spot&&s.job.due-s.month<=rule.lead
   const hours=deadline&&s.mood>=70&&!careful?10:8
   if(s.hours!==hours) {
@@ -535,7 +540,7 @@ function limitIssue(s,id,{action,price=0,cost=0,margin=100,wage=0},rule=manageme
 }
 
 function decisionKey(q) {
-  return [q.role,q.id,q.action,q.index,q.mode,q.product,q.at,q.line,q.asset,q.qty,q.vendor,q.price,q.rate,q.due,q.trade,
+  return [q.role,q.id,q.action,q.field,q.value,q.index,q.mode,q.product,q.at,q.line,q.asset,q.qty,q.vendor,q.price,q.rate,q.due,q.trade,
     q.reserve,q.wage,Math.round(q.cost*100)].join('-')
 }
 
@@ -616,7 +621,13 @@ function commitProposal(s,q,once=false) {
     case 'contract':selectOrder(s,s.contracts[product],'manager');break
     case 'buffer':unit.target=qty;break
     case 'sort':s.orderQueue.unshift(...s.orderQueue.splice(q.at,1));break
-    case 'pace':s.productionMode='rope';break
+    case 'pace': {
+      const line=q.line?s.lines.find(l=>l.id===q.line):null
+      const owner=line||s
+      if(q.line&&!line||!owner.authority?.[q.field]) return false
+      if(!changeControl(s,line,q.field,q.value,q)) return false
+      break
+    }
     case 'stagger':sharedBreaks(s,false,once);break
     case 'hours':s.hours=qty;break
     case 'service': {

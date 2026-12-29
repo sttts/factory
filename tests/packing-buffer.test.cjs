@@ -5,6 +5,7 @@ const model=require('./model.cjs')
 test('a larger parts buffer counts only after comparable work on the same real order, including a reload',()=>{
   const results=model(`
     let s=automatedShift(undefined,1,112350)
+    legacyPickup(s)
     arrangeWorkshop(s,0)
     s.productionMode='rope'
     s.paceStation='cart'

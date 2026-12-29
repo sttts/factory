@@ -22,6 +22,7 @@ test('each founding crew commissions a useful invention and proves its drive wit
   const results=model(workshop+`
     Object.keys(startingIndustries).map(Number).map(id=>{
       let s=automatedShift(null,id,112350)
+      legacyPickup(s)
       arrangeWorkshop(s,0)
       s.money=1000
       function until(done) {

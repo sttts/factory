@@ -354,6 +354,7 @@ test('the parked forklift waits for a closed pedestrian exit to reopen',()=>{
 test('a third sawmill handler yields the only retreat from the reversing forklift, including on reload',()=>{
   const results=model(`
     const base=automatedShift(null,9,112350),dt=step/secondsPerDay
+    legacyPickup(base)
     arrangeWorkshop(base,0)
     sharedBreaks(base,false)
     buildDoor(base,6)
