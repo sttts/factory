@@ -175,7 +175,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
           tick(state,step/secondsPerDay);updateUI(true)""")
     assert js("state.presses[0].state==='Material fehlt'")
     assert 'Durchgang verbessern' in goal.get_attribute('aria-label')
-    alert = page.locator('#notifications [data-event=production] button')
+    alert = page.locator('#notifications [data-event=production] .alarm-action')
     assert alert.get_attribute('data-action') == 'followGoal:market'
     alert.click()
     assert page.locator('#win-market').is_visible() and js('marketIndex===state.product')

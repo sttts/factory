@@ -30,7 +30,7 @@ def check(engine):
         # Open the live alarm on top of a report. A visit alone must never settle the strike.
         department(page, 'market', 'market', touch=True)
         js("Object.assign(state,{union:true,strike:1,strikeSince:state.month,mood:30});updateUI(true)")
-        strike = page.locator('[data-event=strike] button')
+        strike = page.locator('[data-event=strike] .alarm-action')
         union = page.locator('#win-union')
 
         # Record the first layout in the opening click, before a later frame can remove a stale alarm row.
@@ -56,7 +56,7 @@ def check(engine):
         # Other emergencies must remain actionable, even while the negotiations are open.
         strike.tap()
         js("disaster(state,'Feuer');updateUI(true)")
-        fire = page.locator('[data-event=incident] button')
+        fire = page.locator('[data-event=incident] .alarm-action')
         assert fire.is_visible() and strike.is_hidden()
         fire.tap()
         assert fire.is_hidden() and union.is_visible()

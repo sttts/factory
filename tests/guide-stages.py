@@ -130,7 +130,7 @@ def play(engine, width, height):
         }""")
         assert js("state.cart.load>0 && state.cart.stopped && state.chatting")
         assert js("productionDiagnosis(state).primary.target===state.presses[1]")
-        alarm = page.locator('#notifications [data-event=production] button')
+        alarm = page.locator('#notifications [data-event=production] .alarm-action')
         assert alarm.get_attribute('data-panel') == 'press1'
         assert js("$('#guide').dataset.goal==='layout'")
         assert page.locator('#win-guide [data-action=compareDoor]').is_visible()
@@ -148,7 +148,7 @@ def play(engine, width, height):
             openPanel('guide')
             updateUI(true)
         }""")
-        alarm = page.locator('#notifications [data-event=incident] button')
+        alarm = page.locator('#notifications [data-event=incident] .alarm-action')
         assert alarm.get_attribute('data-panel') == 'bank'
         (alarm.tap if mobile else alarm.click)()
         assert page.locator('#win-bank').is_visible()

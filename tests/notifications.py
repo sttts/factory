@@ -19,7 +19,7 @@ def check_action_column(stack):
         const height=label.offsetHeight
         const arrow=el=>getComputedStyle(el,'::after').content.includes('↗')
         const edge=memo.getBoundingClientRect().right-parseFloat(face.borderRightWidth)-parseFloat(face.paddingRight)
-        const alerts=[...shelf.querySelectorAll('.alarm button')]
+        const alerts=[...shelf.querySelectorAll('.alarm .alarm-action')]
         const extras=memo.parentElement.querySelectorAll('button:not(.clear-notice)')
         const aligned=el=>Math.abs(el.getBoundingClientRect().right-edge)<1
         const rows=[...shelf.children]
@@ -200,7 +200,7 @@ def check_celebrations(page):
     audit_text = audit.locator('[role=button]')
     audit_text.tap()
     assert js('!panels.childElementCount&&camera.zoom===1.4')
-    audit.locator('button').tap()
+    audit.locator('.alarm-action').tap()
     assert page.locator('#win-audit').is_visible()
     audit_text.tap()
     assert page.locator('#win-audit').is_visible() and audit.is_visible()
@@ -328,7 +328,7 @@ def check_pond_notice(page, touch=False):
 
 def check_notice_press(page, touch=False):
     js = page.evaluate
-    fire = page.locator('#notifications [data-event=incident] button')
+    fire = page.locator('#notifications [data-event=incident] .alarm-action')
 
     def during_press(button, change):
         button.evaluate("""b=>b.addEventListener('pointerdown',()=>{
@@ -377,9 +377,9 @@ def check_notice_press(page, touch=False):
 
     # A newly inserted alarm may occupy the bank shortcut's original screen position.
     js("state=startShift(state.identity);state.money=-3;updateUI(true)")
-    during_press(page.locator('#notifications [data-event=debit] button'), "disaster(state,'Lieferantenpleite')")
+    during_press(page.locator('#notifications [data-event=debit] .alarm-action'), "disaster(state,'Lieferantenpleite')")
     assert js('!panels.childElementCount')
-    supplier = page.locator('#notifications [data-event=supplier] button')
+    supplier = page.locator('#notifications [data-event=supplier] .alarm-action')
     (supplier.tap if touch else supplier.click)()
     assert page.locator('#win-market').is_visible()
 
@@ -579,6 +579,8 @@ def check_payments(page):
     js("state.time=MONTH;monthEnd(state);updateUI(true)")
     assert '+102 M eingegangen' in paid.inner_text() and '2 Rechnungen bezahlt' in paid.inner_text()
     assert 'Zahlung ausstehend' in invoice.inner_text() and '+361 M in 1:00' in invoice.inner_text()
+    invoice.click()
+    assert not invoice.count() and js('state.accounts.length===1')
     js("state.time=2*MONTH;monthEnd(state);updateUI(true)")
     assert not invoice.count() and '+361 M eingegangen' in paid.inner_text()
 
@@ -820,6 +822,79 @@ def game_page(browser, errors, touch=False):
     return page
 
 
+def check_dismissal(page, touch=False):
+    js = page.evaluate
+    shelf = page.locator('#notifications')
+    js("""()=>{
+        setHints('off')
+        setSpeed(0)
+        panels.replaceChildren()
+        state=startShift(state.identity,0,112350)
+        state.time=2
+        state.money=900
+        announce(state,'Löhne · 20 M','info','cash')
+        updateUI(true)
+    }""")
+    receipt = shelf.locator('.notice').filter(has_text='Löhne · 20 M')
+    assert receipt.count() == 1 and not receipt.locator('button').count()
+    if touch:
+        receipt.tap()
+    else:
+        receipt.get_by_role('button', name='Schließen · Löhne · 20 M').press('Enter')
+    assert not receipt.count() and js("state.messages.some(n=>n.text==='Löhne · 20 M')&&!panels.childElementCount")
+
+    # A paid intervention is still available after collapsing it. The same deadline and quote apply.
+    js("disaster(state,'Feuer');updateUI(true)")
+    fire = shelf.locator('[data-event=incident]')
+    button = fire.locator('.alarm-action')
+    close = fire.locator('.clear-notice')
+    balance = js('state.money')
+    original = remaining(fire)
+    press(close, touch=touch)
+    assert 'collapsed-notice' in fire.get_attribute('class')
+    assert not button.is_visible() and not close.is_visible()
+    assert js("!!state.incident&&!panels.childElementCount") and js('state.money') == balance
+    js('state.time+=2;updateUI(true)')
+    later = remaining(fire)
+    assert later[0] < original[0]
+    reopen = fire.get_by_role('button', name='Öffnen · Feuer', exact=False)
+    if touch:
+        reopen.tap()
+    else:
+        assert reopen.evaluate('el=>el===document.activeElement')
+        reopen.press('Space')
+    assert button.is_visible() and close.is_visible() and remaining(fire) == later
+    press(button, touch=touch)
+    assert not fire.count() and js('state.money') == balance - 55
+
+    # A fresh receipt and an actionable map jump have deliberately different click paths.
+    js("""()=>{
+        state.cart.stopped=true
+        focusMap(...iso(45,34),.75,false)
+        updateUI(true)
+    }""")
+    jam = shelf.locator('.notice.jam')
+    target = jam.get_by_role('button', name='Auf der Karte zeigen · Durchgang blockiert')
+    assert jam.count() == 1 and not jam.locator('.notice-link').count()
+    assert jam.locator('..').locator('.clear-notice').is_visible()
+    press(target, touch=touch)
+    assert jam.is_visible() and js("""()=>{
+        const row=notificationShelf.querySelector('.jam').parentElement
+        return camera.zoom===1.4&&!panels.childElementCount&&String(row.point)===String(cartPoint(state,.4))
+    }""")
+
+    js("""()=>{
+        state.cart.stopped=false
+        announce(state,'Neu als Standard · Probe','success','lab','standards')
+        updateUI(true)
+    }""")
+    standards = shelf.locator('.notice').filter(has_text='Neu als Standard · Probe')
+    assert standards.get_attribute('data-level') == 'success' and not standards.locator('button').count()
+    press(standards, touch=touch)
+    assert not standards.count() and not jam.count()
+    assert js("state.noticeBoard.some(n=>n.key==='standards')&&!panels.childElementCount")
+
+
 def check(engine):
     with engine.launch() as browser:
         errors = []
@@ -936,7 +1011,7 @@ def check(engine):
             return box.bottom<=shelf.bottom&&box.top>=shelf.top
         }""")
         lot = stack.locator('div.notice').filter(has_text='Jahresendlotterie')
-        assert not lot.locator('[role=button]').count()
+        assert lot.locator('[role=button]').count() == 1
         assert '20 M Prämie erhalten' in stack.inner_text() and 'Schweben fällt auf.' in stack.inner_text()
         assert stack.locator('em').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         lot.hover()
@@ -960,7 +1035,7 @@ def check(engine):
         assert supplier.is_visible() and js('state.time===30')
         js("state.month++;updateUI(true)")
         assert inspection.get_attribute('data-level') == 'critical'
-        supplier.locator('button').click()
+        supplier.locator('.alarm-action').click()
         assert supplier.is_visible() and page.locator('#win-market').is_visible()
         page.locator('#win-market [data-action="vendor:1"]').click()
         assert not supplier.count() and inspection.count()
@@ -980,7 +1055,7 @@ def check(engine):
         assert not stack.locator('.memo').count()
         js("disaster(state,'Feuer');updateUI(true)")
         assert js("$('#alarmBand').dataset.event==='incident' && notificationShelf.querySelectorAll('.alarm').length===2")
-        assert js("""()=>[...notificationShelf.querySelectorAll('.alarm button')].every(b=>
+        assert js("""()=>[...notificationShelf.querySelectorAll('.alarm .alarm-action')].every(b=>
             getComputedStyle(b,'::after').content.includes('↗')===!!b.dataset.panel)""")
         page.clock.fast_forward(65000)
         before = js('state.money')
@@ -990,13 +1065,13 @@ def check(engine):
         assert js("!!state.incident&&camera.zoom===1.4&&!panels.childElementCount") and js('state.money') == before
         fire.press('Space')
         assert js('!speed&&!!state.incident') and js('state.money') == before
-        stack.locator('[data-event=incident] button').click()
+        stack.locator('[data-event=incident] .alarm-action').click()
         assert js('state.money') == before - 55 and not stack.locator('[data-event=incident]').count()
         assert inspection.count() and 'behoben' in stack.inner_text()
 
         # A phone still exposes every action without a stack covering the open window.
         page.set_viewport_size({'width': 390, 'height': 844})
-        inspection.locator('button').click()
+        inspection.locator('.alarm-action').click()
         more = page.locator('#nextNotice')
         assert more.is_visible()
         assert js("notificationShelf.scrollTop>=47")
@@ -1022,6 +1097,7 @@ def check(engine):
         check_notice_press(page)
         check_map_notices(page)
         check_pond_notice(page)
+        check_dismissal(page)
         page.close()
         phone = game_page(browser, errors, touch=True)
         check_application_mail(phone, touch=True)
@@ -1029,6 +1105,7 @@ def check(engine):
         check_notice_press(phone, touch=True)
         check_map_notices(phone, touch=True)
         check_pond_notice(phone, touch=True)
+        check_dismissal(phone, touch=True)
         assert not errors, errors[:2]
         print(engine.name, 'notifications OK', flush=True)
 

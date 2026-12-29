@@ -274,7 +274,7 @@ def check(engine):
         page.mouse.click(*point)
         assert page.locator('#win-workerTalk [data-action="retain:0"]').is_visible(), (point, js('pointer.over?.id'))
         js('panels.replaceChildren()')
-        page.locator('#notifications [data-event="approach"] button').click()
+        page.locator('#notifications [data-event="approach"] .alarm-action').click()
         assert 'Auftragsbuch' in page.locator('#win-worker').inner_text()
         capture('counterspy')
         click('retain:0')
@@ -295,7 +295,7 @@ def check(engine):
             updateUI(true)
         }""")
         assert js("state.incident.kind==='Sabotage'")
-        page.locator('#notifications [data-event="incident"] button').click()
+        page.locator('#notifications [data-event="incident"] .alarm-action').click()
         assert js('!state.incident && state.money===foundingCash-48')
 
         # A paid informant survives a reload. Buying plans leads to the right product, with prerequisites intact.

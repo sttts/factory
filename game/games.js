@@ -270,7 +270,8 @@ games.querySelector('#newCompany').onclick=event=>startFromMenu(event.currentTar
 
 let shareRequest=0
 const saveGameButton=games.querySelector('#saveGame')
-saveGameButton.onclick=()=>{
+saveGameButton.onclick=showSaveDialog
+function showSaveDialog() {
   if(!gameId) return
   shareRequest++
   saveGameButton.removeAttribute('aria-description')
