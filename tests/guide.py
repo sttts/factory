@@ -294,12 +294,20 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
 
     # A real jam must go away as soon as the cart moves again.
     page.set_viewport_size({'width': 390, 'height': 844})
-    notice = page.locator('#notifications .jam [data-panel=order]').first
+    notice = page.locator('#notifications .memo:has(.jam)')
+
+    def locate_cart_and_open_order():
+        assert notice.is_visible() and notice.locator('.clear-notice').is_visible()
+        js("focusMap(...iso(45,34),.75,false);render(state)")
+        notice.locator('.jam [role=button]').click()
+        assert js('!panels.childElementCount&&camera.zoom===1.4')
+        page.locator('#business [data-deal=order]').click()
+        page.locator('#win-order .order-slip').first.click()
+
     js("""panels.replaceChildren();state=startShift(state.identity);
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
-    assert js('state.cart.stopped') and notice.is_visible()
-    notice.click()
-    page.locator('#win-order .order-slip').first.click()
+    assert js('state.cart.stopped')
+    locate_cart_and_open_order()
     assert goal.get_attribute('data-goal') == 'layout'
     assert page.locator('#win-order [data-action=compareDoor]').is_visible()
     js("for(let i=0;i<60*15;i++)tick(state);updateUI(true)")
@@ -311,13 +319,12 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         Math.min(...state.presses.map(p=>p.made)),
         state.packed+state.lift.load+state.delivered,state.delivered].map(String)""")
 
-    # The jam alert should still solve the obstruction when we own several factories.
+    # The jam and the ordinary remedy still lead to the home workshop when we own several factories.
     js("""panels.replaceChildren();state=startShift(state.identity);state.money=100000;
           for(let id=1;id<=3;id++) tradeShares(state,plantAt(state,id),51);
           for(let i=0;i<60*12;i++) tick(state);updateUI(true)""")
     assert js('state.cart.stopped && controlledPlants(state)===3')
-    notice.click()
-    page.locator('#win-order .order-slip').first.click()
+    locate_cart_and_open_order()
     compare = page.locator('#win-order [data-action=compareDoor]')
     assert compare.is_visible()
     js('state.deliveries=2;updateUI(true)')

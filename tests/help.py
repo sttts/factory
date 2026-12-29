@@ -387,14 +387,14 @@ def check(engine):
         for lang in ['en', 'fr', 'it', 'es', 'ja', 'zh', 'de']:
             select_language(page, lang)
             assert js("""()=>{
-                const card=$('#alarmBand'),button=card.querySelector('button'),note=$('#notice span')
+                const card=$('#alarmBand'),button=card.querySelector('.alarm-action'),note=$('#notice span')
                 const box=card.getBoundingClientRect()
                 return card.dataset.level==='critical' && card.querySelectorAll('.alert-icon').length===1 &&
                   box.height<=50 && box.left>$('#tools').getBoundingClientRect().right && box.right<=innerWidth &&
                   button.scrollWidth<=button.clientWidth+1 && button.offsetHeight<=37 && button.innerText.includes('55') &&
                   note.clientHeight<=2*parseFloat(getComputedStyle(note).lineHeight)+1
             }"""), lang
-        band.locator('button').click()
+        band.locator('.alarm-action').click()
         assert js("!state.incident && state.money===foundingCash-55 && $('#notice').dataset.level==='success'")
         assert band.get_attribute('data-level') == 'warning'
         assert not errors, errors[:2]
