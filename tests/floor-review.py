@@ -27,6 +27,11 @@ def try_views(browser, width):
         choose(f'#deskMenu [data-destination="{key}"]')
         assert js('id=>panels.lastElementChild.id==="win-"+id', key)
 
+    # The planner simulates the alternatives over several animation frames, as in opening.py.
+    def compare():
+        choose('#planner [data-edit=compare]')
+        page.locator('#planner .holiday-trial').wait_for(timeout=40000)
+
     def focus(name):
         return js('panels.lastElementChild.review?.node?.name') == name
 
@@ -317,7 +322,7 @@ def try_views(browser, width):
     }""")
     action('readingDoor:6')
     assert js("!floorPlan.compare && floorPlan.draft.doors.has(6)")
-    choose('#planner [data-edit=compare]')
+    compare()
     choose('[data-edit=pickStagger]')
     choose('[data-edit=pickDoor]')
     choose('[data-edit=discard]')
@@ -418,7 +423,7 @@ def try_views(browser, width):
     assert js("floorPlan?.draft.doors.has(6)&&!state.doors.has(6)") and js('state.money') == prior
     # Compare, discard, commission and reload without paying for a preview or counting the missed bonus.
     assert js("!floorPlan.compare")
-    choose('#planner [data-edit=compare]')
+    compare()
     page.wait_for_selector('#planner .month-gain')
     assert page.locator('.holiday-trial [aria-pressed] b').all_inner_texts() == ['16', '22', '16']
     if touch:
