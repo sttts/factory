@@ -339,21 +339,26 @@ function supplierDepartureAge(s) {
 // Pool only paid raw material already waiting outside the gate. Keep the approaching truck intact.
 function poolWaitingLoads(s) {
   if(!s.purchaseQueue||s.purchaseQueue.length<2) return
-  const groups=new Map()
-  s.purchaseQueue=s.purchaseQueue.filter(p=>{
+  const groups=new Map(),pooled=new Set()
+  for(const p of s.purchaseQueue) {
     if(!p.automatic||p.arrives>s.time||p.vendor==null||p.parts||p.lunchDue!=null||p.lesson||
-       p.practice||p.alternative||!Number.isFinite(p.cost)) return true
+       p.practice||p.alternative||!Number.isFinite(p.cost)) continue
     const key=[p.vendor,p.product,p.dock].join(':')
-    const first=groups.get(key)
-    if(!first) {
+    const prior=groups.get(key)
+    if(!prior) {
       groups.set(key,p)
-      return true
+      continue
     }
-    if(!Number.isSafeInteger(first.qty+p.qty)||!Number.isFinite(first.cost+p.cost)) return true
-    first.qty+=p.qty
-    first.cost+=p.cost
-    return false
-  })
+
+    // Keep the earliest slip, including its original place among deliveries due at the same time.
+    const [first,other]=prior.arrives<=p.arrives?[prior,p]:[p,prior]
+    if(!Number.isSafeInteger(first.qty+other.qty)||!Number.isFinite(first.cost+other.cost)) continue
+    first.qty+=other.qty
+    first.cost+=other.cost
+    groups.set(key,first)
+    pooled.add(other)
+  }
+  if(pooled.size) s.purchaseQueue=s.purchaseQueue.filter(p=>!pooled.has(p))
 }
 
 function advanceSupplierQueue(s) {

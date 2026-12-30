@@ -222,3 +222,28 @@ test('different suppliers, docks, bundled components and individual promises ret
   `)
   assert.deepEqual([...results],[2,1,1,1,1,1])
 })
+
+test('the earliest due slip keeps its queue position even if a later one is listed first',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:0,autoBuy:false,autoOrder:false})
+    s.stock.fill(0)
+    s.available[0]=s.available[1]=100
+    orderMaterials(s,3,0,true)
+    orderMaterials(s,2,1)
+    orderMaterials(s,4,0,true)
+    const later=s.purchase,[manual,early]=s.purchaseQueue
+    Object.assign(later,{ordered:5,arrives:14})
+    Object.assign(manual,{ordered:3,arrives:12})
+    Object.assign(early,{ordered:2,arrives:11})
+    s.time=15
+    s.purchase=null
+    s.purchaseQueue=[later,manual,early]
+    const copy=deserialize(serialize(s))
+    const plan=supplierArrivalPlan(copy).map(({purchase:p})=>[p.qty,p.ordered,p.arrives])
+    advanceSupplierQueue(s)
+    ;[plan,s.purchase===early,s.purchase.qty,s.purchaseQueue[0]===manual]
+  `)
+  assert.deepEqual(structuredClone(results),[[[7,2,11],[2,3,12]],true,7,true])
+})
