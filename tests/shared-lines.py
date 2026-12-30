@@ -315,6 +315,33 @@ def check_meter(page, click):
         ['in', '15 Tage'], ['local', '0,5 Tage'], ['out', '5,5 Tage']
     ]
 
+    # The cart describes the same observations in the direction of material flow.
+    win.evaluate("""w=>{
+        const {cart,tables}=w.meterGraph
+        for(const {day,values} of state.lineMeters.days) {
+            if(day>=10&&day<=22) {
+                values[cart.key+':pickup']=1
+                for(const table of tables) values[table.key+':empty']=1
+            }
+            if(day===10||day===11) values[cart.key+':both']=1
+            if(day>=23&&day<=28) values[cart.key+':blocked']=1
+        }
+        updateUI(true)
+        const current=w.meterGraph.cart
+        w.querySelector('.meter-station[data-index="'+current.at+'"]').scrollIntoView({block:'center'})
+        inspectMeter(w,current)
+    }""")
+    assert rows.evaluate_all("""rows=>rows.map(r=>[r.classList[1],r.querySelector('span').textContent,
+        r.querySelector('b').textContent])""") == [
+        ['out', 'Deckelpresse wartete auf Abholung', '5,5 Tage'],
+        ['local', 'Beide Seiten warteten gleichzeitig', '1 Tag'],
+        ['local', 'Packtisch voll', '3 Tage'],
+        ['in', 'Packtisch 1 wartete auf den Wagen', '6,5 Tage'],
+        ['in', 'Packtisch 2 wartete auf den Wagen', '6,5 Tage'],
+    ]
+    click('#win-constraints .meter-note button:last-child')
+    assert page.locator('#win-cart').is_visible()
+
 
 def check_carts(page, photo):
     js = page.evaluate

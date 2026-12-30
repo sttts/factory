@@ -78,7 +78,7 @@ function meterHilde(s,g,n,lesson='') {
   const reason=meterReason(n)
   if(n.loss&&!(cart&&n.duration('road'))&&reason!=='Am Limit')
     loss('local',tr(reason),n.loss.time,n.observed)
-  const evidence=Object.values(rows).flat().join('')
+  const evidence=(cart?['out','local','in']:['in','local','out']).flatMap(kind=>rows[kind]).join('')
   const topic=cart&&n.duration('both')?'cart':evidence?'delay':'normal'
   const note=meterRemark(s,n,topic)
   const name=n===g.cart?tr('Transport'):meterTitle(n)
