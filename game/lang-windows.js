@@ -3,6 +3,10 @@
 registerLocale(`
 Alle Maschinen|All machines|Toutes les machines|Tutte le macchine|Todas las máquinas|全機械|所有机器
 Beide Wege|Both routes|Les deux trajets|Entrambi i percorsi|Ambos trayectos|両方の経路|两种路线
+Neue Wege automatisch übernehmen|Automatically include new routes|Inclure automatiquement les nouveaux trajets|Includi automaticamente i nuovi percorsi|Incluir automáticamente las rutas nuevas|新しい経路も自動で担当|自动接手新路线
+Je Linie mindestens einen Weg auswählen|Select at least one route per line|Sélectionnez au moins un trajet par ligne|Seleziona almeno un percorso per linea|Elige al menos una ruta por línea|ラインごとに経路を1つ以上選択|每条产线至少选择一条路线
+Fertigungsstation|Production station|Poste de production|Postazione di produzione|Puesto de producción|製造工程|生产工位
+Packtische|Packing tables|Tables d’emballage|Banchi di imballaggio|Mesas de embalaje|梱包台|包装台
 Vor der Maschine|Machine input|Entrée machine|Ingresso macchina|Entrada de máquina|機械の入口|机器入口
 Hinter der Maschine|Machine output|Sortie machine|Uscita macchina|Salida de máquina|機械の出口|机器出口
 Material bringen und Teile abholen|Deliver materials and pick up parts|Apporter les matières et récupérer les pièces|Porta materiali e ritira i pezzi|Llevar material y recoger piezas|材料を届けて部品を回収|运送材料并回收零件

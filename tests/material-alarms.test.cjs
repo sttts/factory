@@ -74,7 +74,7 @@ test('in-house stock counts before outside purchases, and disabling them makes s
   assert.deepEqual([...result],[24,24,12,1,5,5,31,0,3,null,5,31,'Teilezukauf aus',0,null])
 })
 
-test('a two-tool stroke crosses the deadline once and an overdue carrier only clears it on delivery',()=>{
+test('a two-tool stroke crosses the deadline once and keeps the alarm until the late load is put away',()=>{
   const result=model(workshop+`
     start()
     storeSupply(s,'join',24)
@@ -95,9 +95,13 @@ test('a two-tool stroke crosses the deadline once and an overdue carrier only cl
     }
     reload()
     const dock=frame()
-    ;[...trace,loaded,dock.places.unloading>0,dock.rank,dock.demand.missing,dock.orderBy]
+    for(let i=0;i<12000&&s.receipt?.parts;i++) tick(s,step/secondsPerDay,true)
+    reload()
+    const stored=frame()
+    ;[...trace,loaded,dock.places.unloading>0,dock.rank,dock.demand.missing,dock.orderBy,
+      stored.places.unloading,stored.available>0,stored.rank,stored.demand.missing,stored.orderBy]
   `)
-  assert.deepEqual([...result],[false,true,true,true,3,0,null])
+  assert.deepEqual([...result],[false,true,true,true,0,0,null,0,true,3,0,null])
 })
 
 test('consumed frames stay visible alongside the empty steel bin while the last two boxes are packed',()=>{

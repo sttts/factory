@@ -175,11 +175,9 @@ function shiftRoster(s,win={}) {
 function selectedScope(draft) {
   if(draft.mode==='product') return {product:draft.product}
   if(draft.mode!=='lines') return null
-  const routes=Object.fromEntries(draft.ids.flatMap(id=>{
-    const route=draft.routes?.[id]
-    return route&&(route.machine||route.direction!=='both')?[[id,route]]:[]
-  }))
-  return Object.keys(routes).length?{lines:draft.ids,routes}:{lines:draft.ids}
+  const scope={lines:draft.ids}
+  if(draft.paths) scope.paths=Object.fromEntries(draft.ids.map(id=>[id,draft.paths[id]??null]))
+  return scope
 }
 function rosterGaps(s,w,scope,plant) {
   const pool=lineStaff(s).filter(a=>a!==w&&shiftTrade(a)===shiftTrade(w))
@@ -192,28 +190,47 @@ function placementStatus(s,w,gaps) {
   if(!gaps.length) return '<p class="shift-good">✓ '+tr('Alle Linien besetzt')+'</p>'
   return '<p class="shift-warning">⚠ '+tr(shiftTrade(w))+' · '+tr('Unbesetzt')+' '+gaps.map(laneBadge).join(' ')+'</p>'
 }
-const staffDirections={
-  both:['Beide Wege','Material bringen und Teile abholen'],
-  before:['Vor der Maschine','Material zur Maschine bringen'],
-  after:['Hinter der Maschine','Teile von der Maschine abholen']
+function staffRouteDraft(s,scope) {
+  if(scope?.paths) return structuredClone(scope.paths)
+  const paths={}
+  for(const line of shiftLines(s)) {
+    if(!scope?.routes?.[line.id]) continue
+    const worker={assignment:scope}
+    paths[line.id]=transportPaths(s,line).filter(path=>{
+      if(path.shop) return false
+      return path.key==='output'?coversTransport(s,worker,line.id,line.product,'after'):
+        coversPartRoute(s,worker,line.id,line,path.slot)
+    }).map(path=>path.key)
+  }
+  return paths
 }
-function laneMachines(s,l) {
-  if(!l.id) return activeStations(s).map(p=>tr(p.name))
-  const machine=lineMachine(s,l.id)
-  const tools=machine&&isFinisher(machine.type)&&cellTooling(l.product)
-  return [tools?tools.names.map(tr).join(' → '):machine?tr(lineToolName(machine.type,l.product)):tr('Maschine')]
+
+function selectRoutes(s,line,draft) {
+  const chosen=draft.paths[line.id]
+  const all=chosen==null
+  const label=(field,key,checked,name,detail)=>'<label class="staff-way'+(field==='all'?' staff-way-all':'')+'">'+
+    '<input type="checkbox" data-staff-'+field+'="'+line.id+'" value="'+key+'"'+(checked?' checked':'')+'>'+
+    '<span><strong>'+name+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</span></label>'
+  const row=path=>label('path',path.key,chosen.includes(path.key),
+    tr(path.from)+(path.source?' / '+tr(path.source):'')+' → '+tr(path.to)+(path.number?' '+path.number:''),
+    path.material&&tr(path.material))
+  let details=''
+  if(!all) {
+    const paths=transportPaths(s,line)
+    details='<div class="staff-ways">'+paths.filter(p=>!p.shop).map(row).join('')+'</div>'
+    const shops=paths.filter(p=>p.shop)
+    if(shops.length) details+='<div class="staff-way-section">'+tr('Vorfertigung')+'</div>'+
+      '<div class="staff-ways">'+shops.map(row).join('')+'</div>'
+  }
+  return '<fieldset class="staff-route"><legend>'+lineLabel(line.id)+' · '+tr(products[line.product].name)+'</legend>'+
+    label('all','all',all,tr('Alle Wege'),tr('Neue Wege automatisch übernehmen'))+details+'</fieldset>'
 }
-function selectRoutes(s,l,draft) {
-  const route=draft.routes?.[l.id],machine=route?.machine??0,direction=route?.direction??'both'
-  const side=machineTransportSide(s,l.id,l.product,machine)
-  const choices=[tr('Alle Maschinen'),...laneMachines(s,l)].map((name,i)=>
-    '<option value="'+i+'"'+(machine===i?' selected':'')+'>'+name+'</option>').join('')
-  const ways=Object.entries(staffDirections).map(([id,[label]])=>
-    !side||side===id?boardSwitch('staffDirection:'+l.id+'/'+id,label,id===(side||direction)):'').join('')
-  const shared=l.id===0&&machine&&!side?'<small>'+tr('Beide Pressen teilen sich den Transport.')+'</small>':''
-  return '<fieldset class="staff-route"><legend>'+lineLabel(l.id)+' · '+tr(products[l.product].name)+'</legend>'+
-    '<label>'+tr('Maschine')+'<select data-staff-machine="'+l.id+'">'+choices+'</select></label>'+
-    '<div class="staff-directions">'+ways+'</div><small>'+tr(staffDirections[side||direction][1])+'</small>'+shared+'</fieldset>'
+
+function staffPathsReady(s,draft) {
+  return !draft.paths||draft.mode!=='lines'||shiftLines(s).every(line=>{
+    const chosen=draft.paths[line.id]
+    return !draft.ids.includes(line.id)||chosen==null||transportPaths(s,line).some(path=>chosen.includes(path.key))
+  })
 }
 function selectLanes(s,draft,transport) {
   const lines=shiftLines(s)
@@ -239,6 +256,7 @@ function staffEditor(s,win) {
   if(!w||!shiftTrade(w)) return paragraph('Akte geschlossen. Diese Person hat den Betrieb verlassen.')
   const scope=selectedScope(d),transfer=win.dataset.kind==='staffTransfer'
   const gaps=rosterGaps(s,w,scope,d.plant).map(l=>l.id)
+  const pathsReady=staffPathsReady(s,d)
   let body
   if(transfer) {
     const sites=managementSites(s)
@@ -255,9 +273,10 @@ function staffEditor(s,win) {
     if(d.mode==='all') body+='<div class="shift-every">'+shiftBadges(s,shiftLines(s).map(l=>l.id),innerWidth<350?6:7)+'</div>'
     if(d.mode==='product') body+=selectShiftProduct(s,d)
     if(d.mode==='lines') body+=selectLanes(s,d,shiftTrade(w)==='Transport')
-    if(!d.open) body+=placementStatus(s,w,gaps)
+    if(!d.open) body+=pathsReady?placementStatus(s,w,gaps):
+      '<p class="shift-warning">'+tr('Je Linie mindestens einen Weg auswählen')+'</p>'
   }
-  const disabled=!validScope(s,scope)||transfer&&(!managementSites(s).includes(d.plant)||d.plant===(w.plantId||0))
+  const disabled=!validScope(s,scope)||!pathsReady||transfer&&(!managementSites(s).includes(d.plant)||d.plant===(w.plantId||0))
   return staffingHead(s,w,true)+body+(d.open?'':(onLineTrip(s,w)?paragraph('Nach der Fahrt'):'')+
     group(button('Abbrechen','cancelStaff'),button('Übernehmen','applyStaff',disabled)))
 }
@@ -265,9 +284,7 @@ function openStaffDraft(s,command,w,source) {
   if(!w) return
   const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
   const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
-    product:scope?.product??s.product,open:false,routes:shiftTrade(w)==='Transport'?structuredClone(scope?.routes||{}):{}}
-  const main=draft.routes[0],side=machineTransportSide(s,0,s.product,main?.machine)
-  if(side) main.direction=side
+    product:scope?.product??s.product,open:false,paths:shiftTrade(w)==='Transport'?staffRouteDraft(s,scope):null}
   if(command==='staffTransfer') {
     draft.mode='all'
     draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))
@@ -290,16 +307,10 @@ function shiftEditorAction(s,command,arg,win) {
     case 'staffMode': d.open=false;d.mode=arg;break
     case 'staffProduct': if(s.skills.includes(+arg)) {d.product=+arg;d.open=false} break
     case 'lanePopup': d.open=!d.open;break
-    case 'staffDirection': {
-      const [id,direction]=arg.split('/')
-      if(d.ids.includes(+id)&&Object.hasOwn(staffDirections,direction))
-        d.routes[id]={machine:d.routes[id]?.machine??0,direction}
-      break
-    }
     case 'cancelStaff': act(win,'close');break
     case 'applyStaff': {
       const w=s.workers.find(a=>a.serial===d.serial)
-      if(assignScope(s,w,selectedScope(d),d.plant)) {
+      if(staffPathsReady(s,d)&&assignScope(s,w,selectedScope(d),d.plant)) {
         // Refresh the originating station even when the game is paused.
         roster(s,mapOf(s))
         act(win,'close')
@@ -431,12 +442,19 @@ document.addEventListener('change',e=>{
     const input=win.querySelector('.lane-grid input[value="'+id+'"]')
     input.focus({preventScroll:true})
     showLane(input)
-  } else if(e.target.dataset.staffMachine!==undefined) {
-    const line=+e.target.dataset.staffMachine
-    const side=machineTransportSide(state,line,state.product,id)
-    d.routes[line]={machine:id,direction:side||d.routes[line]?.direction||'both'}
+  } else if(e.target.matches('[data-staff-all],[data-staff-path]')) {
+    const {staffAll,staffPath}=e.target.dataset
+    const line=shiftLines(state).find(l=>l.id===+(staffAll??staffPath))
+    if(!line||!d.paths||!d.ids.includes(line.id)) return
+    const key=e.target.value
+    if(staffAll!==undefined) d.paths[line.id]=e.target.checked?null:transportPaths(state,line).map(p=>p.key)
+    else if(d.paths[line.id]) {
+      const chosen=new Set(d.paths[line.id])
+      if(e.target.checked) chosen.add(key)
+      else chosen.delete(key)
+      d.paths[line.id]=[...chosen]
+    }
     refreshPanel(win)
-    win.querySelector('[data-staff-machine="'+line+'"]')?.focus({preventScroll:true})
   } else if(e.target.dataset.roster) {
     d[e.target.dataset.roster]=id
     refreshPanel(win)

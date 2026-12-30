@@ -273,7 +273,7 @@ function lineTeam(s,d,win) {
 // A shared shelf may feed several machines with the same trade. Keep their physical identities.
 function componentTeam(s,d,win) {
   const {o}=d
-  const lines=componentLines(lineSupplyRoutes(s),o.type)
+  const lines=componentLines(s,o.type)
   const {links}=machineFlow(s,o)
   const receiver=-cell(o.x,o.y)
   const consumers=[]
@@ -288,8 +288,8 @@ function componentTeam(s,d,win) {
   const source=w=>(partTrip(s,w)||maps.get(s)?.partJobs?.get(w.serial))?.sourceAsset
   const drivers=s.workers.filter(w=>!w.plantId&&!staffAbsence(w)&&
     (w.agent?.partTo===receiver||o.assetId&&source(w)===o.assetId))
-  const canDrive=(w,l)=>coversPartRoute(s,w,receiver,l)||
-    partLists[l.product].includes(o.type)&&coversPartRoute(s,w,l.id,l)
+  const canDrive=(w,l)=>coversPartRoute(s,w,receiver,l,departments[o.type][5]||'blank',o.assetId)||
+    partLists[l.product].includes(o.type)&&coversPartRoute(s,w,l.id,l,o.type)
   let busy=false
   for(const l of lines) for(const w of lineDrivers(s,l.id,l.product)) {
     if(drivers.includes(w)||!canDrive(w,l)) continue

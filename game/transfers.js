@@ -142,6 +142,48 @@ function partTravel(s,id,drop,slot) {
   return 2*distance/(cartCapacity*1.88*secondsPerDay*cartTravelBoost(s))
 }
 
+function transportInputs(product) {
+  return ['blank',...partLists[product]]
+}
+
+// A fixed choice follows one material intake or the physical machine, even after a move.
+function inputPath(to,slot,asset) {
+  return to<0?'shop:'+asset:'input:'+slot
+}
+
+function transportSupplySource(s,slot) {
+  return slot!=='blank'&&s.objects.some(o=>o.type===slot&&!(o.buildUntil>s.time)&&
+    (o.output>0||!o.stopped&&o.health>0))?departments[slot][0]:undefined
+}
+
+function transportPaths(s,line) {
+  const ops=line.id?cellTooling(line.product)?.names:activeStations(s).map(o=>o.name)
+  const machine=line.id&&lineMachine(s,line.id)
+  const first=ops?.[0]||(machine?buildables[machine.type][0]:'Fertigung')
+  const last=ops?.at(-1)||first
+  const shared=!line.id&&!finishingLine(s,line.product)
+  const inlet=shared?'Pressen':first
+  const paths=transportInputs(line.product).map(slot=>({
+    key:inputPath(line.id,slot),slot,to:slot==='blank'?inlet:'Fertigungsstation',
+    from:'Lager',source:transportSupplySource(s,slot),
+    material:slot==='blank'?products[line.product].material:departments[slot][3]
+  }))
+  paths.push({key:'output',from:shared?'Pressen':last,to:line.id?'Packtisch':'Packtische',
+    material:products[line.product].name})
+  const shops=s.objects.filter(o=>toolChains[line.product].includes(o.type))
+  for(const shop of shops) {
+    const {type,assetId}=shop
+    const peers=shops.filter(o=>o.type===type)
+    const [name,,,,,slot='blank']=departments[type]
+    const raw=shopMaterials[type]
+    paths.push({key:inputPath(-1,slot,assetId),shop:true,from:'Lager',
+      source:transportSupplySource(s,slot),to:name,
+      number:peers.length>1?peers.indexOf(shop)+1:0,
+      material:slot!=='blank'?departments[slot][3]:raw?products[raw[0]].material:''})
+  }
+  return paths
+}
+
 // A department can supply several products. Its drivers belong to the lines that use its output.
 function lineSupplyRoutes(s) {
   const routes=[]
@@ -152,19 +194,23 @@ function lineSupplyRoutes(s) {
   }
   for(const l of s.lines) {
     if(!l.remaining||!sideStationsReady(s,l)) continue
-    routes.push({to:l.id,drop:l.points[0],wanted:lineRawNeed(l),types:['blank',...partLists[l.product]],lines:[l],helper:l.crew[0]})
+    routes.push({to:l.id,drop:l.points[0],wanted:lineRawNeed(l),types:transportInputs(l.product),lines:[l],helper:l.crew[0]})
   }
   return routes
 }
 
 // Dispatch and the Personnel tab use the same product restrictions, including stock production.
-function componentLines(routes,type) {
-  const lines=routes.filter(r=>r.to>=0&&(r.to||r.types[0]!=='blank')&&toolChains[r.lines[0].product].includes(type)).map(r=>r.lines[0])
-  if(!lines.length) lines.push({id:0,product:techProduct(departments[type][2])})
-  return lines
+function componentLines(s,type) {
+  // Shop stock can be made before an order is active, with the same participating lines.
+  const lines=[{id:0,product:s.product},...s.lines].filter(l=>toolChains[l.product].includes(type))
+  if(!lines.length) return [{id:0,product:techProduct(departments[type][2])}]
+  const active=l=>l.id?!!(l.remaining&&sideStationsReady(s,l)):!!s.job
+  return lines.sort((a,b)=>Number(active(b))-Number(active(a)))
 }
 function mainBlankHandler(s,w,product=s.product) {
-  return w.assignment?.routes?.[0]&&coversTransport(s,w,0,product,'before')
+  const scope=w.assignment
+  return (scope?.routes?.[0]||scope?.paths&&Object.hasOwn(scope.paths,0))&&
+    coversPartRoute(s,w,0,{id:0,product},'blank')
 }
 function partDestinations(s,m) {
   const routes=lineSupplyRoutes(s)
@@ -182,13 +228,13 @@ function partDestinations(s,m) {
     const {receiver:to,spot:drop,type}=w.department
     const input=departments[type][5]
     const raw=shopMaterials[type]
-    const lines=componentLines(routes,type)
+    const lines=componentLines(s,type)
+    const o=s.objects.find(o=>departments[o.type]&&-cell(o.x,o.y)===to)
     let wanted=partsTarget(s,type)-(s.network.parts[type]||0)
     if(raw) {
-      const o=s.objects.find(o=>o.operator===w.serial&&o.type===type)
       wanted=Math.min(cartCapacity+refillAt-(o?.cuts?1:0),Math.ceil((wanted-(o?.cuts||0))/raw[1]))
     }
-    routes.push({to,drop,wanted,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
+    routes.push({to,drop,wanted,asset:o?.assetId,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
   }
   return routes
 }
@@ -394,7 +440,9 @@ function storekeeperCover(s,m,call,jobs) {
     refill?coverWalk(m,store,drop,pace):0)
 }
 
-function coversPartRoute(s,w,to,l) {
+function coversPartRoute(s,w,to,l,slot,asset) {
+  const paths=w.assignment?.paths?.[l.id]
+  if(paths) return coversLine(w,l.id,l.product)&&paths.includes(inputPath(to,slot,asset))
   return coversTransport(s,w,l.id,l.product,'before')&&(to>=0||!w.assignment?.routes?.[l.id])
 }
 
@@ -403,7 +451,7 @@ function planParts(s,m) {
   const jobs=m.partJobs=new Map()
   m.partQueue=null
   if(s.incident||evacuation(s)||!s.departments&&!s.lines.length&&!partLists[s.product].length&&!s.partLoads?.length&&
-    !m.handlers.some(w=>w.assignment?.routes?.[0])) return
+    !m.handlers.some(w=>mainBlankHandler(s,w))) return
   const routes=partDestinations(s,m)
   const active=new Map(m.roster.map(w=>[w.serial,w]))
   const calls=[]
@@ -417,7 +465,7 @@ function planParts(s,m) {
       const owner=b?.carrying&&active.get(b.worker)
       const mainBlank=to===0&&slot==='blank'
       const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||mainBlankHandler(s,w))&&
-        lines.some(l=>coversPartRoute(s,w,to,l)))
+        lines.some(l=>coversPartRoute(s,w,to,l,slot,route.asset)))
 
       // Retain the reason at the machine while the driver handles reachable trips.
       const blocked=partPathOpen(s,m,route.drop,batch,b,owner)?null:batch?.load||b
@@ -549,7 +597,7 @@ function partsRun(s,w,m) {
   if(!call||s.incident||s.strike) return
   const a=w.agent,{route,slot}=call
   const {to,drop}=route
-  const line=route.lines.find(l=>coversPartRoute(s,w,to,l))||route.lines[0]
+  const line=route.lines.find(l=>coversPartRoute(s,w,to,l,slot,route.asset))||route.lines[0]
   const here=([x,y])=>a.x===x&&a.y===y&&!a.dx&&!a.dy
   const goal=([x,y],task,action,cargo)=>({x,y,task,action,cargo,face:a.face,partTo:to,partSlot:slot,partLine:line.id})
   const blocked=b=>goal([a.x,a.y],'Wartet auf freien Weg · '+partLabel(b),'blockedParts',b.carrying&&!b.parked?'trolley':undefined)
