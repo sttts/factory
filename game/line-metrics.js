@@ -739,7 +739,7 @@ function lineDiagram(s,line,days) {
     const walk=carrier&&point?coverWalk(m,nearGoal(m,dispatchStand),point,walkingPace(carrier)):Infinity
     const batch=loadingLimit(s,liftModel(s),lot)
     hand=stage('Versand',last,k+'hand',walk?MONTH*(line?batch:2*palletUnits)/(2*walk):null,
-      inventory(k+'stand',bufferLimit(s,'lift')),{...shared('handBusy'),icon:'order',action:shipping,transit:inventory(k+'carry',2*palletUnits)})
+      inventory(k+'stand',bufferLimit(s,'lift')),{...shared('handBusy'),focus:'hand',icon:'order',action:shipping,transit:inventory(k+'carry',2*palletUnits)})
     row([hand])
     const mode=loadingMode(s,lot)
     lift=stage(mode==='direct'?'Portalkran':'Stapler',[hand],k+'lift',batch*MONTH/liftTravelDays(s),
@@ -748,7 +748,7 @@ function lineDiagram(s,line,days) {
   }
   const end=lot.internal?'Eigenbedarf':truck?'Versand-Lkw':'Abholung'
   const ship=stage(end,last,k+(lot.internal?'store':'ship'),truck?truckLimit(s)*MONTH*secondsPerDay/truckPeriod(s):null,
-    inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),action:shipping,delivery:recipe.delivery})
+    inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),focus:'ship',action:shipping,delivery:recipe.delivery})
   row(last[0]?.focus==='lift'?[...last,ship]:[ship])
   const finished=values[k+'finished']||0
   return {nodes,rows,product:p,prefix:k,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,
@@ -940,7 +940,6 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
     return cause==='delivery'||cause==='material'?stock?.dock:stock
   }
   if(product!==g.product&&!(lines?.length>1)) return
-  if(cause==='truck') return g.ship
   if(id==='pack') return g.nodes.find(n=>n.focus==='pack')||g.tables[0]
   if(stage==='cart'&&id.startsWith('line:')) return g.nodes.find(n=>n.focus==='cart')
   if(id==='feed'&&cause==='staff') return g.nodes.find(n=>n.focus==='warehouse')

@@ -2,38 +2,44 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
-test('one stalled handover holds a full packing rack and the lot on the forks, once per line',()=>{
-  const result=model(`
-    let s=startShift(null,0,112350)
-    arrangeWorkshop(s,0)
-    s.skills.push(1)
-    s.money=5000
-    if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('build')
-    const line=s.lines[0]
+const shippingRack=`
+  const s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.skills.push(1)
+  s.money=5000
+  if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('build')
+  s.waiting=5
+  s.packed=18
+  const points=stationPoints(s)
+  for(const post of [3,4]) {
+    const [x,y]=points[post]
+    employee(s,post).agent={x,y,targetX:x,targetY:y,dx:0,dy:0,activity:'pack'}
+  }
+  const line=s.lines[0]
+  function holdPallet() {
     line.remaining=0
-    const cargo={line:line.id,product:1,lotId:72,qty:12,truckReady:0,hauled:0}
-    s.freight=[cargo]
+    s.freight=[{line:line.id,product:1,lotId:72,qty:12,truckReady:0,hauled:0}]
     s.sideDispatch={lotId:72,n:6,stage:'forks'}
     s.lift.progress=.9
-    s.lastShipment=0
-    s.packed=18
-    s.waiting=2
-    const main=meterLine(s.job),side=meterLine(cargo)
-    const observe=()=>{
-      const d=problemSecond(s.time)
-      sampleLineMeters(s,d)
-      const v=meterDay(s,d)
-      for(const bench of mainTables(s)) v[main+meterStation(bench)+':out']=1
-    }
+    s.lastShipment=s.time
+  }
+  function observe(tick) {
+    s.time=tick/secondsPerDay
+    observeProblems(s,true)
+  }
+`
+
+test('one stalled handover holds a full packing rack and the lot on the forks, once per line',()=>{
+  const result=model(shippingRack+`
+    holdPallet()
     const read=()=>[null,s.lines[0]].map(l=>{
       const g=measuredLine(s,l)
       return [g.pace===g.ship,g.ship.impact,g.ship.loss?.time]
     })
-    for(let i=1;i<=3;i++) {s.time=i/secondsPerDay;observe()}
+    for(let i=1;i<=3;i++) observe(i)
     const before=read()
     const live=productionDiagnosis(s).ranked.some(r=>r.lines.has(line.id)&&r.reason===dispatchStops.truck.reason)
-    s.time=5
-    observe()
+    observe(10)
     const returned=read()
     const cleared=!productionDiagnosis(s).ranked.some(r=>r.reason===dispatchStops.truck.reason)
     s.lineMeters=snapshotLineMeters(s.lineMeters)
@@ -44,6 +50,21 @@ test('one stalled handover holds a full packing rack and the lot on the forks, o
   `)
   for(const rows of result.slice(0,3)) for(const row of rows) assert.deepEqual([...row],[true,3,3])
   assert.deepEqual([...result.slice(3)],[true,true])
+})
+
+test('a missing collector and a blocked truck retain their own witnesses, even at the same dock',()=>{
+  const result=model(shippingRack+`
+    s.posts[6]=null
+    s.workers=s.workers.filter(w=>w.serial!==6)
+    for(let i=1;i<=5;i++) observe(i)
+    const g=measuredLine(s,null)
+    holdPallet()
+    s.packed=2
+    const causes=productionDiagnosis(s).causes
+    ;[g.hand.impact,g.lift.impact,g.lift.loss?.time,causes.get('hand')?.kind,...causes.get('hand')?.lines||[],
+      causes.get('ship')?.kind,...causes.get('ship')?.lines||[]]
+  `)
+  assert.deepEqual([...result],[5,0,undefined,'staff',0,'truck',1])
 })
 
 test('a truck trip, a closed factory or stock absorbed by a buffer alone costs no dispatch time',()=>{

@@ -116,6 +116,7 @@ function problemCauses(s,capacity) {
       if(reason==='Packtisch voll'&&capacity.pack>0) return packing(reason)
       const kind=reason==='Abholung fehlt'||reason==='Packtisch voll'?'out':
         reason==='Durchgang blockiert'||reason==='Wartet auf freien Weg'?'road':'staff'
+      if(stage==='lift'&&kind==='staff') return dispatchFault(null,s.posts[6]===null?'hand':'lift')
       return add(null,stage,stage,reason,kind)
     }
     if(holdRelease(s)) return
@@ -131,11 +132,12 @@ function problemCauses(s,capacity) {
     }
   }
 
-  function dispatchFault(line) {
-    const block=dispatchBlock(s)
+  // Several lines can share one physical stop, but collection, loading and
+  // departure remain independent causes even when all use the same ramp.
+  function dispatchFault(line,block=dispatchBlock(s)) {
     if(!block) return
     const stop=dispatchStops[block]
-    const root=add(line,'lift','lift',stop.reason,stop.cause)
+    const root=add(line,stop.node,'lift',stop.reason,stop.cause,'lift')
     root.handover=stop
     return root
   }
@@ -799,7 +801,7 @@ function constraintImpact(s,{primary,capacity,rates,steps,line}) {
   if(!primary||!lot?.qty||lot.internal||primary.level!=='fault') return
 
   // Only project a throughput loss for a production stage with outstanding work.
-  if(primary.handover||!steps.includes(primary.stage)) return
+  if(primary.handover?.node==='ship'||!steps.includes(primary.stage)) return
   const {stage,kind,incoming}=primary
   const other=Math.min(...steps.filter(k=>k!==stage).map(k=>capacity[k]))
   const restored=kind==='busy'||kind==='overload'||!capacity[stage]?other:Math.min(other,capacity[stage])

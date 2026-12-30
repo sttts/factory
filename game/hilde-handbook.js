@@ -47,7 +47,7 @@ function topicForScene(scene) {
   if(scene.cause==='repair') return 'wear'
   if(scene.cause==='staff') return 'people'
   if(scene.id==='cart') return 'cart'
-  if(scene.id==='lift') return 'shipping'
+  if(scene.stage==='lift'||scene.id==='lift') return 'shipping'
   if(scene.id.startsWith('stock:')) return 'stock'
   if(scene.id.startsWith('part:')) return 'parts'
   return scene.cause==='pace'?'pace':'again'
