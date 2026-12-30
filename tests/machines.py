@@ -319,6 +319,12 @@ def check_station_flow(page, capture):
         go('.station-flow .out button')
         assert window.get_attribute('id') == 'win-cart'
         assert window.locator('.haul-person').is_visible()
+
+        # The cart has a third stock column for its own load between pickup and delivery.
+        assert diagram.locator('.station-stock').evaluate_all('''stocks=>{
+            const [a,b,c]=stocks.map(s=>s.getBoundingClientRect())
+            return stocks.length===3 && a.right+4<=b.left && b.right+4<=c.left
+        }''')
         assert diagram.locator('.out button').count() == 2
         go('.station-flow .out button:last-of-type')
         assert window.get_attribute('id') == 'win-table1'

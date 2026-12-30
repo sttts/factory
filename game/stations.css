@@ -211,8 +211,8 @@
   .station-flow .drum-side button.stop canvas { width:24px }
   .station-flow .drum-side button.stop:only-of-type:not(:has(small)) canvas { width:42px }
   .station-flow .drum-side button.stop:not(:only-of-type) { flex-direction:row; min-height:38px; gap:1px }
-  .station-flow .in .station-stock { margin-right:-18px }
-  .station-flow .out .station-stock { margin-left:-18px }
+  .station-flow .drum-graph:not(:has(.here .station-stock)) .in .station-stock { margin-right:-18px }
+  .station-flow .drum-graph:not(:has(.here .station-stock)) .out .station-stock { margin-left:-18px }
 }
 
 /* Compare the two real buffers without opening the full production desk. */
