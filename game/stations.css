@@ -179,6 +179,12 @@
 }
 
 /* Current stock belongs to a port, including when several machines share it. */
+.station-flow { position:relative }
+.window .station-fleet { width:100%; margin-bottom:5px }
+.station-flow .station-carts.route-pop { left:3%; width:94%; padding-bottom:3px }
+.station-carts .driver-rows { max-height:min(210px,42vh); margin:0 }
+.window .content .station-carts .driver-rows button.on-route { background:#e2f6e8 }
+.window .content .station-carts .driver-rows button.away { color:#57646b }
 .station-flow .drum-graph { row-gap:3px; padding:2px 0 7px; border-bottom:1px solid #b69062; margin-bottom:5px }
 .station-flow .drum-side {
   display:grid; grid-row:1/4; grid-template-rows:subgrid; min-width:0; overflow-wrap:anywhere; row-gap:3px;
@@ -240,9 +246,7 @@
 }
 
 .driver-faces { display:inline-flex; align-items:center; justify-content:center; height:43px }
-.cart-rider { display:inline-flex; gap:5px; align-items:center; vertical-align:middle }
-.driver-faces .mug,.driver-rows .mug,.cart-rider .mug { width:34px; height:35px; flex:none; margin:0; border:1px solid var(--ink); border-radius:50% 50% 6px 6px; background:#fff3ca; object-fit:cover }
-.cart-rider .mug { width:27px; height:27px }
+.driver-faces .mug,.driver-rows .mug { width:34px; height:35px; flex:none; margin:0; border:1px solid var(--ink); border-radius:50% 50% 6px 6px; background:#fff3ca; object-fit:cover }
 .driver-faces .mug+.mug { margin-left:-10px }
 .driver-faces b { margin-left:2px; font-size:12px }
 .driver-rows { max-height:185px; overflow:auto; margin:6px 0 }

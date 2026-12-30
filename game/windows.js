@@ -1189,7 +1189,7 @@ function panelText(id,s,win) {
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(productionDesk(win)) return deskPageBody(s,win)
   if(id==='cartReport') return haulSheet(s,win||{days:90,scope:0})
-  if(id==='cart'&&win?.review) return floorPeriod(win.review,true,win.haulYear)+machineWindow(s,target,win)
+  if(id==='cart') return cartWindow(s,win||{})
   if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
   if(target) return floorPeriod(false)+machineWindow(s,target,win)
   if(isNetworkPanel(id)) return networkPanel(id,s,win)
@@ -1480,7 +1480,10 @@ function arrangeDesk() {
 
   // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
   const outputGuide=!usingMap&&pair.some(productionDesk)&&pair.find(w=>w.querySelector('.output-goal'))
-  const carts=pair.length===2&&pair.find(w=>w.id==='win-cartReport')&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))
+  const carts=pair.length===2&&(
+    pair.some(w=>w.matches('.cartReport'))&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))||
+    pair.some(w=>w.matches('.cartReport,.cart'))&&pair.some(w=>w.matches('.staffing,.worker'))||
+    pair.some(w=>w.matches('.cart'))&&pair.some(w=>!w.matches('.cart')&&inspectedMachine(state,w)))
   const source=carts?wins[1]:outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
     pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w)))
   const detail=source&&(source===current?wins[1]:current)
@@ -1511,7 +1514,9 @@ function arrangeDesk() {
     const rear=side?source:wins[1],front=side?detail:current
 
     // Match the standalone report height even at the bottom of its scroll range.
-    const base=deskTop()||(carts?10:8)
+    const showDriver=!side&&current.matches('.cart')&&area.clientHeight>400
+    const header=showDriver?$('header').getBoundingClientRect().bottom-area.getBoundingClientRect().top:0
+    const base=showDriver?Math.max(deskTop(),header)+Math.min(147,area.clientHeight*.25):deskTop()||(carts?10:8)
     const sourceX=side&&talking?deskX(left,width-source.offsetWidth-detail.offsetWidth,
       parseFloat(source.style.getPropertyValue('--desk-x'))||left):left
     for(const win of [rear,front]) {
@@ -1635,7 +1640,7 @@ function refreshPanelContent(win) {
 
   // WebKit can reset the reading position while replacing open lists.
   const readingTop=win.id==='win-career'||win.id==='win-worker'||win.id==='win-staffScope'||inWorkerTalk(win)||win.catalog||
-    content.querySelector('.setting-switch,.meter-wrap,.output-goal')?content.scrollTop:null
+    content.querySelector('.setting-switch,.meter-wrap,.output-goal,.haul-sheet')?content.scrollTop:null
   const active=content.contains(document.activeElement)?document.activeElement:null
   const focus=active?.dataset.action
   const staffLine=active?.dataset.staffPath??active?.dataset.staffAll
@@ -1680,6 +1685,11 @@ function refreshPanelContent(win) {
   if(productionDesk(win)) paintLineSheet(state,win,content)
   if(win.matches('.cartReport,.cart')) placeMeterNote(win)
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
+  if(win.cartPicker) {
+    const tile=content.querySelector('[data-action^="stationCarts:"][aria-expanded=true]')
+    if(tile) positionRoutePopup(win,tile,content.getBoundingClientRect())
+    else delete win.cartPicker
+  }
   else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
   if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)

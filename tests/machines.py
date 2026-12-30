@@ -310,14 +310,15 @@ def check_station_flow(page, capture):
         assert history.locator('.stock-bars i.low:last-child').get_attribute('data-qty') == '1'
         capture(f'flow-{width}')
         go('.station-flow .out button')
-        assert role.inner_text() == 'Benötigter Beruf · Transport'
+        assert window.get_attribute('id') == 'win-cart'
+        assert window.locator('.haul-person').is_visible()
         assert diagram.locator('.out button').count() == 2
         go('.station-flow .out button:last-of-type')
         assert window.get_attribute('id') == 'win-table1'
         assert role.inner_text() == 'Benötigter Beruf · Verpackung'
-        go('[data-action=stationBack]')
+        go('.title [data-action=close]')
         assert window.get_attribute('id') == 'win-cart'
-        go('[data-action=stationBack]')
+        go('.title [data-action=close]')
         assert window.get_attribute('id') == 'win-press1'
         assert history.locator('[data-action="stationBuffer:out"]').get_attribute('aria-pressed') == 'true'
         go('[data-action="stationBuffer:in"]')
@@ -843,7 +844,7 @@ def play(engine):
         assert 'Stimmung' in page.locator('#win-press0').inner_text()
         act('stationCause').click()
         assert page.locator('#win-cart').is_visible()
-        act('stationBack').click()
+        act('close').click()
         assert page.locator('#win-press0 .station-person').is_visible()
         act('stationCause').click()
         act('compareDoor').click()

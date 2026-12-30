@@ -357,12 +357,15 @@ def check_transport_analysis(page, click, photo):
     click('#desk-production')
     click('#deskMenu [data-destination=cartReport]')
     team = page.locator('#win-cartReport')
-    assert team.locator('.haul-output tbody tr').count() == 2
+    assert team.locator('.haul-packing tbody tr').count() == 2
+    supply = team.locator('.haul-supply')
+    assert supply.locator('[data-lane="1"]').count()
+    assert '12 Stahlblech' in supply.inner_text() and '12 / 12' in supply.inner_text()
     assert team.locator('.haul-driver').count() == 1
     assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
-    deliveries = team.locator('.haul-output').inner_text()
+    deliveries = team.locator('.haul-output').all_inner_texts()
     team.locator('.desk-lines').select_option('1')
-    assert deliveries == team.locator('.haul-output').inner_text()
+    assert deliveries == team.locator('.haul-output').all_inner_texts()
     click('#win-cartReport [data-action="haulPath:change"]')
     assert team.locator('.haul-paths [data-lane="0"]').count()
     assert team.locator('.haul-paths [data-lane="1"]').count()
@@ -387,20 +390,61 @@ def check_transport_analysis(page, click, photo):
     click('#win-cartReport .haul-driver')
     cart = page.locator('#win-cart')
     assert cart.locator('.desk-lines').input_value() == '1'
-    assert cart.locator('.haul-base b').inner_text() == '100 % = 90 Tage'
-    assert cart.locator('.haul-paths').inner_text() == team.locator('.haul-paths').inner_text().replace('Personentage', 'Tage')
+    assert cart.locator('.haul-supply').inner_text() == supply.inner_text()
     assert team.locator('.title').is_visible()
+    assert cart.evaluate('w=>!w.review && w.querySelector(".content").scrollTop===0')
+    assert not page.locator('dialog[open]').count()
+
+    # Start with live stock and deliveries. Only a deliberate click opens time and path details.
+    def folds():
+        return cart.locator('[data-fold^="cart-"]').evaluate_all('els=>els.map(e=>e.open)')
+
+    assert folds() == [True, True, False]
+    click('#win-cart [data-fold=cart-time] summary')
+    assert cart.locator('.haul-base b').inner_text() == '100 % = 90 Tage'
+    click('#win-cart [data-action="haulPath:change"]')
+    assert cart.locator('.haul-paths').inner_text() == team.locator('.haul-paths').inner_text().replace('Personentage', 'Tage')
+    click('#win-cart [data-fold=cart-time] summary')
+    assert cart.locator('.meter-note').is_hidden()
+    assert folds() == [True, True, False]
+    click('#win-cart [data-fold=cart-time] summary')
     click('#win-cart [data-action=haulHide]')
+    cart.locator('.cart-path').select_option('1:input:blank')
+    assert cart.locator('.drum-side .stop').evaluate_all('els=>new Set(els.map(e=>e.offsetHeight)).size') == 1
+
+    # Switching to the supplied machine and back retains both independent selections.
+    driver = cart.evaluate('w=>w.cartDriver')
+    click('#win-cart .drum-side.out button')
+    click(f'#windows > .window:last-child [data-action="inspectCart:{driver}:1:input:blank"]')
+    assert cart.locator('.cart-path').input_value() == '1:input:blank'
+    assert cart.locator('.desk-lines').input_value() == '1'
+    assert folds() == [True, True, True]
+    cart.locator('.cart-path').select_option('1:output')
+
+    # The chart reports the actual pickup and delivery buffers for the selected line.
+    stock = cart.locator('.stock-head strong')
+    assert stock.inner_text() == js("'Jetzt '+state.lines[0].parts+' / 6'")
+    click('#win-cart [data-action="stationBuffer:out"]')
+    assert stock.inner_text() == js("'Jetzt '+state.lines[0].packed+' / '+bufferLimit(state,'line-1')")
+    click('#win-cart [data-fold=cart-buffer] summary')
     click('#win-cart [data-action="floorPeriod:month"]')
+    assert folds() == [False, True, True]
     assert cart.locator('.haul-base b').inner_text() == '100 % = 30 Tage'
     cart.locator('.desk-lines').select_option('0')
+    click('#win-cart [data-fold=cart-buffer] summary')
+    assert cart.locator('.cart-path').input_value() == '1:output'
+    assert stock.inner_text() == js("'Jetzt '+state.lines[0].packed+' / '+bufferLimit(state,'line-1')")
+    cart.locator('.cart-path').select_option('0:output')
+    assert stock.inner_text() == js("'Jetzt '+state.waiting+' / '+bufferLimit(state,'pack')")
     click('#win-cart [data-action=close]')
+    assert js("panels.lastElementChild.dataset.kind==='object'")
+    click('#windows > .window:last-child .title [data-action=close]')
     assert team.locator('.desk-lines').input_value() == '1'
     assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
     assert team.locator('.haul-paths').is_visible()
     click('#win-cartReport [data-action=haulHide]')
 
-    # A second employee gets a personal window, including the live page and the staff tab.
+    # A second employee gets a personal window, with their own conversation and roster.
     name = js("""() => {
         const s=state
         while(Math.abs(s.time-Math.round(s.time))>1e-6) tick(s,.1,false)
@@ -412,14 +456,88 @@ def check_transport_analysis(page, click, photo):
     }""")
     click('#win-cartReport .haul-driver + .haul-driver')
     assert name in cart.locator('.haul-person').inner_text()
+    assert folds() == [True, True, False]
+    click('#win-cart [data-action="staffFor:Transport"]')
+    assert page.locator('#win-staffing').evaluate("w=>w.trade") == 'Transport'
+    assert cart.locator('.title').evaluate("""el=>{
+        const {x,y,width,height}=el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(x+width/2,y+height/2))
+    }""")
+    click('#win-staffing .title [data-action=close]')
+    assert cart.locator('.desk-lines').input_value() == '1'
+    assert folds() == [True, True, False]
+    click('#win-cart [data-fold=cart-time] summary')
     assert cart.locator('.haul-base b').inner_text() == '100 % = 2 Tage'
-    click('#win-cart [data-action="floorPeriod:live"]')
-    assert name in cart.locator('.driver-rows').inner_text()
-    click('#win-cart [data-action="stationTab:staff"]')
-    assert name in cart.locator('.station-person').inner_text()
+    assert not cart.locator('.floor-report,.station-tabs,[data-action="floorPeriod:live"]').count()
+    assert cart.locator('[data-action="staffFor:Transport"]').is_visible()
+    click('#win-cart [data-action^="stationTalk:"]')
+    assert name in page.locator('#win-workerTalk').inner_text()
+    click('#win-workerTalk [data-action=close]')
     click('#win-cart [data-action=close]')
     click('#win-cartReport [data-action=close]')
     click('#win-constraints [data-action=close]')
+
+    # A previous station's retrospective must never replace a driver's operating window.
+    js("openPanel('press1'); changeFloorPeriod(state, panels.lastElementChild, 'month')")
+    js("openPanel('cart')")
+    assert cart.evaluate('w=>!w.review && w.days===30 && !!w.querySelector(".cart-way")')
+    click('#win-cart .title [data-action=close]')
+    assert js("panels.lastElementChild.id==='win-press1' && panels.lastElementChild.review.days===30")
+    click('#win-press1 .title [data-action=close]')
+
+    # An independently opened station must not choose the first floater for a shared route.
+    js("openStationRun(state,state.presses[0])")
+    press = page.locator('#win-press0')
+    tile = '#win-press0 .out button'
+    click(tile)
+    picker = press.locator('.station-carts')
+    assert picker.is_visible() and picker.locator('.driver-rows button').count() == 2
+    assert picker.evaluate("""p=>{
+        const buttons=[...p.querySelectorAll('.driver-rows button')]
+        const active=state.workers.filter(w=>shiftTrade(w)==='Transport'&&cartLeg(state,w)==='0:output')
+        return buttons.filter(b=>b.classList.contains('on-route')).length===active.length&&
+          buttons.slice(0,active.length).every(b=>active.some(w=>b.dataset.action==='inspectCart:'+w.serial+':0:output'))
+    }""")
+    photo('transport-picker')
+    other = js('state.workers.at(-1).serial')
+    click(f'#win-press0 [data-action="inspectCart:{other}:0:output"]')
+    assert cart.evaluate('w=>w.cartDriver') == other
+    assert cart.locator('.cart-path').input_value() == '0:output'
+    assert not picker.count()
+    assert press.is_visible()
+
+    # The driver's live header is independent of the inspected stock chart.
+    live = cart.locator('.haul-now').all_inner_texts()
+    cart.locator('.cart-path').select_option('1:input:blank')
+    assert cart.locator('.haul-now').all_inner_texts() == live
+    click('#win-cart .drum-side.out button')
+    station = '#windows > .window:last-child .station-fleet'
+    click(station)
+    assert page.locator('.station-carts .driver-rows button').count() == 2
+    click('.station-carts .pop-title button')
+
+    # A packing-only assignment cannot fill an empty machine supply route.
+    js("""() => {
+        const team=state.workers.filter(w=>shiftTrade(w)==='Transport')
+        for(const w of team) {
+            if(!assignScope(state,w,{lines:[1],paths:{1:['output']}})) throw Error('scope')
+        }
+        for(let i=0;i<500&&team.some(w=>w.pendingScope);i++) tick(state,.1,false)
+        if(team.some(w=>w.pendingScope)) throw Error('pending')
+        updateUI(true)
+    }""")
+    assert page.locator(station).get_attribute('data-action') == 'staffFor:Transport'
+    click(station)
+    assert page.locator('#win-staffing').evaluate('w=>w.trade') == 'Transport'
+    click('#win-staffing .title [data-action=close]')
+
+    # The press may have been stowed behind the supply station. Reopen it before reading its tile.
+    js('openStationRun(state,state.presses[0])')
+    assert page.locator(tile).is_visible()
+    assert page.locator(tile).get_attribute('data-action') == 'staffFor:Transport'
+    click(tile)
+    assert page.locator('#win-staffing').evaluate('w=>w.trade') == 'Transport'
+    js('panels.replaceChildren()')
 
 
 def check_carts(page, photo):
@@ -457,7 +575,7 @@ def check_carts(page, photo):
               const main=hits.some(h=>h.id==='cart')
               if(!hit?.detail.includes('Teilewagen')) throw Error('missing cart hover: '+hit?.detail)
               if(l.transit&&!hit.detail.includes(l.transit+' × Werkzeugkästen')) throw Error(hit.detail)
-              if(w.post===2&&l.transit&&!cartPanel(s,stationData(s,s.cart)).includes('Linie 1 · Teile zum Packtisch'))
+              if(w.post===2&&l.transit&&!cartWindow(s,{cartDriver:w.serial}).includes('Aktueller Weg · Nietbank → Packtisch'))
                 throw Error('missing trip in the cart window')
               return [seen, l.transit||0, a.dx-a.dy, a.dx+a.dy<0, main, w.serial]
             }""", [stage, zoom])

@@ -349,10 +349,14 @@ function controlCommand(s,win,arg) {
 }
 
 function positionControl(win) {
-  const popup=win.querySelector('.route-pop'),tile=win.querySelector('.meter-station.watched')
+  positionRoutePopup(win,win.querySelector('.meter-station.watched'))
+}
+
+function positionRoutePopup(win,tile,clip) {
+  const popup=win.querySelector('.route-pop')
   if(!popup?.offsetParent||!tile) return
   const bounds=popup.offsetParent.getBoundingClientRect(),b=tile.getBoundingClientRect()
-  const above=b.bottom+popup.offsetHeight+16>win.getBoundingClientRect().bottom&&b.top-bounds.top>popup.offsetHeight+16
+  const above=b.bottom+popup.offsetHeight+16>win.getBoundingClientRect().bottom&&b.top-(clip||bounds).top>popup.offsetHeight+16
   popup.classList.toggle('above',above)
   popup.style.top=(above?b.top-bounds.top-popup.offsetHeight-12:b.bottom-bounds.top+12)+'px'
   popup.style.setProperty('--pointer',(b.left+b.width/2-popup.getBoundingClientRect().left)+'px')

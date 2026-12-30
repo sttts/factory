@@ -49,11 +49,11 @@
 #win-production .meter-station small { display:block; font-size:11px; color:#6f411c; font-weight:normal }
 #win-production .meter-station.watched { outline:2px solid #067488; outline-offset:1px }
 #win-production .meter-station b { color:#045a56; white-space:nowrap; font-size:11px }
-.control-card .route-pop { position:absolute; left:10%; width:80%; z-index:3; border:2px solid #113342; border-radius:9px; background:#fff3d4; box-shadow:0 6px 14px #0005; padding:9px; font-size:13px }
+:is(.control-card,.station-flow) .route-pop { position:absolute; left:10%; width:80%; z-index:3; border:2px solid #113342; border-radius:9px; background:#fff3d4; box-shadow:0 6px 14px #0005; padding:9px; font-size:13px }
 .route-pop:before { content:""; position:absolute; left:var(--pointer); top:-9px; width:14px; height:14px; background:#76d5c9; border:2px solid #113342; border-width:2px 0 0 2px; transform:translateX(-50%) rotate(45deg) }
 .route-pop.above:before { top:auto; bottom:-9px; transform:translateX(-50%) rotate(225deg); background:#fff3d4 }
 .pop-title { background:linear-gradient(#84ddcc,#32b0ad); padding:4px 7px; margin:-9px -9px 7px; border-radius:7px 7px 0 0; font-size:15px; font-weight:bold }
-#win-production .pop-title button { background:#bc301b; color:white; padding:2px 8px }
+:is(#win-production,.station-flow) .pop-title button { background:#bc301b; color:white; padding:2px 8px }
 .route-pop .control-picks { margin-bottom:6px; flex-wrap:wrap }
 #win-production .route-pop .control-picks button { flex-basis:40% }
 .route-preview { padding:6px; margin:5px auto; color:#643614; background:#f7e3b8 }

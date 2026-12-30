@@ -41,42 +41,192 @@ function haulTeam(s,report,win,ids) {
       '<span><span class="haul-name"><b>'+(w?properName(w.name):tr('Ausgeschieden')+' #'+serial)+'</b>'+
       haulLegend(ids,d)+'</span>'+haulStack(ids,d)+'</span>'+(active?'↗':'')+'</'+tag+'>'
   }
-  return html
+  return html+group(button('Personaleinsatz','staffFor:Transport'))
 }
-function haulOutputs(s,report) {
-  const results=new Map(report.outputs)
-  for(const {id,product} of shiftLines(s)) {
+
+// Keep unlike loads separate. Only a completed packing trip contributes to its mean load.
+function haulDeliveries(s,report,supply) {
+  const days=supply?report.supplyDays:report.days
+  const heading=haulHeading(supply?'An Maschinen zugestellt':'Am Packtisch zugestellt',
+    days?tr('Beobachtet')+' · '+meterNumber(days)+' '+tr('Tage'):tr('Noch keine Messung'))
+  if(!days) return heading
+  const results=new Map(supply?report.supplies:report.outputs)
+  if(!supply) for(const {id,product} of shiftLines(s)) {
     const key=id+':'+product
     if(!results.has(key)) results.set(key,{id,product,units:0,trips:0})
   }
+  if(!results.size) return heading+paragraph('0 '+tr('Fahrten'))
   const lines=[...results.values()].sort((a,b)=>a.id-b.id).map(r=>{
-    const paired=!r.id&&productionRecipe(r.product).paired
-    const unit=tr(paired?'Paar':'Stück')
-    const pace=report.days?meterNumber(r.units*MONTH/report.days)+' '+unit:'—'
-    return '<tr><td>'+laneBadge(r.id)+tr(products[r.product].name)+'</td><td>'+pace+'</td><td>'+
-      (report.days?r.trips:'—')+'</td><td>'+(r.trips?meterNumber(r.load/r.trips)+' / 6':'—')+'</td></tr>'
+    const unit=tr(!supply&&!r.id&&productionRecipe(r.product).paired?'Paar':'Stück')
+    const label=supply?haulPlace(s,r.target):tr(products[r.product].name)
+    const amount=r.units+' '+(supply?tr(r.material):unit)
+    const load=r.trips?meterNumber((supply?r.units:r.load)/r.trips)+' / '+(supply?cartCapacity:6):'—'
+    return '<tr><td>'+laneBadge(r.id)+label+'<small>'+amount+'</small></td><td>'+
+      meterNumber(r.units*MONTH/days)+' '+unit+'</td><td>'+r.trips+'</td><td>'+load+'</td></tr>'
   })
-  return haulHeading('Am Packtisch zugestellt',tr('Beobachtet')+' · '+meterNumber(report.days)+' '+tr('Tage'))+
-    '<table class="haul-output"><thead><tr><th>'+tr('Linie')+'</th><th>Ø / '+tr('Monat')+'</th><th>'+tr('Fahrten')+
+  return heading+'<table class="haul-output '+(supply?'haul-supply':'haul-packing')+'"><thead><tr><th>'+
+    tr(supply?'Ziel':'Linie')+'</th><th>Ø / '+tr('Monat')+'</th><th>'+tr('Fahrten')+
     '</th><th>'+tr('Ø Ladung')+'</th></tr></thead><tbody>'+lines.join('')+'</tbody></table>'
 }
-function haulPlace(key) {
+function haulPlace(s,key) {
   const names={dieBase:pairedDies[0],dieLid:pairedDies[1],shop:'Pressen',store:'Lager',bench:'Packtisch',start:'Dienstbeginn'}
   if(Object.hasOwn(names,key)) return tr(names[key])
   const [type,id]=key.split('_')
+  if(type==='inlet'&&/^\d+$/.test(id)&&products[id]) return tr(finishingLine(s,+id)?.names[0]||'Pressen')
   return Object.hasOwn(buildables,type)&&/^\d+$/.test(id)?tr(buildables[type][0])+' #'+id:tr('Fertigung')
 }
-function haulPaths(item,id,kind,unit) {
+function haulPaths(s,item,id,kind,unit) {
   const times=new Map()
   for(const {from,a,b,time} of item.paths) {
-    const path=kind==='sort'?tr('Abladen')+' · '+haulPlace(b):
-      (from!==id?laneBadge(from):'')+haulPlace(a)+' → '+(from!==id?laneBadge(id):'')+haulPlace(b)
+    const path=kind==='sort'?tr('Abladen')+' · '+haulPlace(s,b):
+      (from!==id?laneBadge(from):'')+haulPlace(s,a)+' → '+(from!==id?laneBadge(id):'')+haulPlace(s,b)
     times.set(path,(times.get(path)||0)+time)
   }
   const rows=[...times].sort((a,b)=>b[1]-a[1]).map(([path,n])=>
     '<div><span>'+path+'</span><b>'+meterNumber(n)+' '+unit+'</b></div>')
   return '<div class="haul-paths">'+rows.join('')+'</div>'
 }
+function haulLine(s,win) {
+  return '<div class="haul-select">'+laneBadge(win.scope)+lineChoice(s,win)+'</div>'
+}
+
+function cartActions(w) {
+  return group(button('Personaleinsatz','staffFor:Transport'),button('Personalakte','staffFile:'+w.serial),
+    link('Transportanalyse','cartReport'))
+}
+
+// Identify the assignment by line and physical intake, independently of the time report.
+function cartWay(s,line,path) {
+  const key=line.id+':'+path.key
+  const shop=path.shop?s.objects.find(o=>'shop:'+o.assetId===path.key):null
+  const to=shop?-cell(shop.x,shop.y):line.id
+  const slot=shop?departments[shop.type][5]||'blank':path.slot
+  return {line,shop,to,slot,key}
+}
+
+function servesWay(s,w,{line,shop,to,slot,key}) {
+  // A post alone does not prove a trip. A driver reassigned to another line may still hold post 2.
+  if(cartLeg(s,w)===key&&onLineTrip(s,w)) return true
+  if(!slot) return coversTransport(s,w,line.id,line.product,'after')
+  if(to===0&&slot==='blank') return mainBlankHandler(s,w)
+  return coversPartRoute(s,w,to,line,slot,shop?.assetId)
+}
+
+function cartWays(s,w) {
+  const active=cartLeg(s,w)
+  const ways=[]
+  for(const line of shiftLines(s)) {
+    if(line.product==null) continue
+    for(const path of transportPaths(s,line)) {
+      const way=cartWay(s,line,path)
+      if(!servesWay(s,w,way)) continue
+      const {slot,shop,key}=way
+      const from=tr(path.from)+(path.source?' / '+tr(path.source):'')
+      const detail=slot&&!shop&&slot!=='blank'?' · '+tr(path.material):''
+      const label=from+' → '+tr(path.to)+(path.number?' '+path.number:'')+detail
+      ways.push({...way,label,active:key===active})
+    }
+  }
+  return ways
+}
+
+function cartPorts(s,way) {
+  const {line,shop,to,slot}=way
+  const {id,product}=line,k=meterLine(line)
+  const stations=id?[lineMachine(s,id)].filter(Boolean):activeMachines(s)
+  const tandem=!id&&finishingLine(s,product)&&!s.finishRun
+  const bin=(name,qty,limit,metric,coverage,stops)=>({name,qty,limit,metric,coverage,stops})
+  if(!slot) {
+    const tables=id?[lineBench(s,id)].filter(Boolean):mainTables(s).concat(s.objects.filter(reliefTable))
+    const [feed,exit]=stationBins(s,s.cart)
+    const source=bin(id?products[product].name:feed.name,id?line.parts:feed.qty,id?6:bufferLimit(s,'cart'),
+      k+'out',id?k+'ticks':k+'out',tandem?stations.slice(-1):stations)
+    const dest=id?k:meterLine({product:exit.product})
+    const target=bin(exit.name,id?line.packed:exit.qty,bufferLimit(s,id?'line-'+id:'pack'),dest+'ready',dest+'table',tables)
+    return [source,target]
+  }
+  const raw=slot==='blank',material=shopMaterials[shop?.type]?.[0]??product
+  const name=raw?products[material].material:departments[slot][3]
+  const stores=raw?[]:s.objects.filter(o=>o.type===slot&&!(o.buildUntil>s.time))
+  const source=raw?bin(name,freeStock(s,0,material),null,'raw:'+material+':stock','raw:'+material+':ticks',[]):
+    bin(name,freeParts(s,slot),null,'shelf:'+slot,'shelves',stores)
+  source.material=material
+  source.part=raw?null:slot
+  const prefix=shop?meterStation(shop)+':':k
+  const feeder=raw&&!to
+  const n=feeder?s.feeder.qty:readyQty(inputLoad(s,to,slot))+Number(!!shop?.cuts)
+  const target=bin(name,n,feeder?bufferLimit(s,'feed'):cartCapacity+refillAt,
+    prefix+(shop||raw?'raw':'slot:'+slot),prefix+'ticks',shop?[shop]:tandem?stations.slice(0,1):stations)
+  return [source,target]
+}
+
+// The live load belongs to the driver, even while inspecting a different route.
+function cartCargo(s,w) {
+  const parts=w.agent?.partTo!=null
+  return {qty:parts?partTrip(s,w)?.carrying||0:driverLoad(s,w),limit:parts?cartCapacity:6}
+}
+
+function cartNow(s,w,live) {
+  if(!live) return ''
+  const cargo=cartCargo(s,w)
+  const {qty,limit}=cargo.qty?cargo:cartPorts(s,live)[0]
+  return '<div class="haul-now">'+laneBadge(live.line.id)+'<span>'+tr(cargo.qty?'Ladung':'Zur Abholung')+
+    ' <b>'+qty+(limit?' / '+limit:'')+'</b></span></div>'
+}
+
+function cartRoute(s,win,w,ways,way) {
+  const {line,slot,active}=way
+  const options=ways.map(r=>'<option value="'+r.key+'"'+(r===way?' selected':'')+'>'+
+    (r.active?tr('Aktueller Weg'):lineLabel(r.line.id))+' · '+r.label+'</option>')
+  const menu='<div class="haul-select">'+laneBadge(line.id)+'<select class="cart-path" aria-label="'+
+    tr('Transportweg')+'">'+options.join('')+'</select></div>'
+  const [pickup,drop]=cartPorts(s,way)
+  const cards=(port,label,side)=>{
+    const stops=port.stops.map(o=>{
+      const ops=o.lineId&&o.type!=='bench'&&cellTooling(line.product)?.names
+      const name=ops?tr(side==='in'?ops.at(-1):ops[0]):
+        o.fixture?tr('Packtisch')+' '+o.fixture:o.name?tr(o.name):tr(buildables[o.type][0])
+      return stationCard(win,{id:machineKey(o),machine:o,name})
+    })
+    if(!stops.length&&side==='in'&&slot) stops.push(stationCard(win,{id:'stock:'+port.material,
+      part:port.part,name:tr('Lager'),action:port.part?'panel:parts':'supplyFor:'+port.material}))
+    return drumColumn(stops,tr(label),side,stationStock(tr(port.name),port.qty,port.limit))
+  }
+  win.stationStops=new Map()
+  const capacity=slot?cartCapacity:6
+  win.cartWay=way.key
+  const middle=stationCard(win,{id:'cart',machine:s.cart,name:tr('Teilewagen')},true)
+  const center=active?stationStock(tr('Ladung'),cartCargo(s,w).qty,capacity):stationStock(tr('Kapazität'),capacity)
+  const graph='<div class="drum-graph">'+cards(pickup,'Abholung','in')+
+    drumColumn([middle],tr('Transport'),'here',center)+cards(drop,'Ziel','out')+'</div>'
+  const out=win.stockSide==='out',port=out?drop:pickup
+  const controls='<div>'+boardSwitch('stationBuffer:in','Zur Abholung',!out)+boardSwitch('stationBuffer:out','Am Ziel',out)+'</div>'
+  const b=cartHistory(s,w,way,port)
+  if(b) b.visits=b.visits.map(kind=>kind&&haulLabels[kind][0])
+  const chart=stockChart(b,tr(port.name),port.qty,port.limit,null,controls)
+  const legend=b?.visits.some(Boolean)?'<span class="cart-visit">'+tr('Einsatz')+'</span>':''
+  const history=panelFold('cart-buffer',tr('Puffer am Transportweg')+legend,
+    '<section class="station-history">'+chart+'</section>',true)
+  return '<fieldset class="cart-way station-flow drum-sheet"><legend>'+tr('Transportweg')+'</legend>'+menu+graph+history+'</fieldset>'
+}
+
+function cartWindow(s,win) {
+  const w=workerBySerial(s,win.cartDriver??s.posts[2])
+  if(!w||shiftTrade(w)!=='Transport'||w.plantId) return paragraph(w?'Fahrer fehlt':win.cartDriver!=null?'Ausgeschieden':'Fahrer fehlt')+
+    group(button('Personaleinsatz','staffFor:Transport'),link('Transportanalyse','cartReport'),link('Bewerbungen','hire'))
+  const ways=cartWays(s,w)
+  const live=ways.find(r=>r.active)
+  const way=ways.find(r=>r.key===win.cartPath)||live||ways.find(r=>!r.slot)||ways[0]
+  const face='<button data-action="stationTalk:'+w.serial+'" aria-label="'+tr('Gespräch')+'">'+personnelFace(w,s)+'</button>'
+  const task=staffAbsence(w)||(live?driverTask(s,w):tr('Ohne Auftrag'))
+  const head='<div class="haul-person">'+face+'<b>'+properName(w.name)+'</b><span>'+scopeLabel(w.assignment)+
+    '</span><strong>'+task+'</strong>'+cartNow(s,w,live)+'</div>'
+  const route=way?cartRoute(s,win,w,ways,way):paragraph('Ohne Auftrag')
+  const doorway=w.post===2&&s.chatting?group(passageAction(s)):''
+  return '<section class="haul-sheet">'+head+route+haulSheet(s,win,w)+cartActions(w)+doorway+
+    (w.post===2?comparisonSummary(s):'')+'</section>'
+}
+
 function haulTime(s,win,report,person) {
   const id=win.scope,total=report.total,line=report.lines.get(id)
   const unit=tr(person?'Tage':'Personentage')
@@ -86,11 +236,9 @@ function haulTime(s,win,report,person) {
   const row=(label,n,color,style='')=>'<div class="haul-row '+style+'"><b>'+label+'</b><i><em style="width:'+
     (total?100*n/total:0)+'%;background:'+color+'"></em></i>'+value(n)+'</div>'
   const activity=k=>line?.activities[k]?.time||0
-  let html=haulHeading('Zeitanalyse',person?properName(person.name):report.drivers.size+' '+tr('Transportkräfte'))+
-    '<div class="haul-select">'+laneBadge(id)+lineChoice(s,win)+'</div>'
-  if(!total) return html+paragraph('Noch keine Messung')
+  if(!total) return paragraph('Noch keine Messung')
   const time=line?.time||0
-  html+='<div class="haul-base"><b>100 % = '+base+'</b><span>'+lineLabel(id)+
+  let html='<div class="haul-base"><b>100 % = '+base+'</b><span>'+lineLabel(id)+
     ' · '+meterNumber(time)+' ('+share(time)+')</span></div>'+
     '<div class="haul-row haul-title"><b>'+tr('Tätigkeit')+'</b><span>'+unit+'</span><span>'+tr('Anteil')+'</span></div>'
   for(const kind of haulKinds) {
@@ -102,7 +250,7 @@ function haulTime(s,win,report,person) {
     const entry=row(tr(label),n,color)
     if(!n) html+='<div class="haul-zero">'+entry+'</div>'
     else html+='<button data-action="haulPath:'+kind+'" aria-expanded="'+open+'" style="--ink:'+color+'" class="haul-toggle'+
-      (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'+(open?haulPaths(line.activities[kind],id,kind,unit):'')
+      (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'+(open?haulPaths(s,line.activities[kind],id,kind,unit):'')
   }
   for(const [other,r] of report.lines) if(other!==id) html+=row(lineLabel(other),r.time,laneColour(other),'haul-other')
   html+=row(tr('Ohne Auftrag'),report.idle,'var(--hatch)')+row(tr('Gesamt'),total,'transparent','haul-total')
@@ -115,27 +263,40 @@ function haulTime(s,win,report,person) {
   return html
 }
 
-// The period belongs to the window. Only the time breakdown is scoped to one line.
+// The line picker scopes the time breakdown. Keep the delivery totals across lines.
 function haulSheet(s,win,w) {
-  const days=w?win.review.days:win.days||90
+  const days=win.days||90
   if(!shiftLines(s).some(l=>l.id===win.scope)) win.scope=0
   const serial=w?.serial,stamp=problemSecond(s.time)
   let cache=win.haulCache
   if(!cache||cache.state!==s||stamp!==cache.stamp||days!==cache.days||serial!==cache.serial||cache.revision!==s.revision)
     cache=win.haulCache={state:s,revision:s.revision,stamp,days,serial,report:haulSummary(s,days,serial)}
   const report=cache.report,ids=[...new Set([...shiftLines(s).map(l=>l.id),...report.lines.keys()])]
-  const d=report.drivers.get(serial)
-  const person=w?'<div class="haul-person"><div>'+personnelFace(w,s)+'<span><b>'+properName(w.name)+'</b><br>'+
-    tr('Transport')+' · '+scopeLabel(w.assignment)+'</span></div>'+(d?haulStack(ids,d)+haulLegend(ids,d):'')+'</div>':''
-  const header=w?person+stationTabs('run'):floorPeriod({days},false,win.haulYear)
-  const table=haulOutputs(s,report)
-  return '<section class="haul-sheet">'+header+table+(w?'':haulTeam(s,report,win,ids))+
-    haulTime(s,win,report,w)+(!w&&!win.scope?readingShortcut(s,'cart'):'')+'</section>'
+  const table=haulDeliveries(s,report,true)+haulDeliveries(s,report,false)
+  const time=haulTime(s,win,report,w)
+  if(w) {
+    const trips=[...report.supplies.values(),...report.outputs.values()].reduce((n,r)=>n+r.trips,0)
+    return '<div class="cart-period"><b>'+tr('Gesamter Einsatz')+'</b>'+floorPeriod({days},false)+'</div>'+
+      panelFold('cart-delivery',tr('Lieferungen')+' · '+(trips===1?tr('1 Fahrt'):trips+' '+tr('Fahrten')),table,true)+
+      panelFold('cart-time',tr('Zeitanalyse'),haulLine(s,win)+time)
+  }
+  return '<section class="haul-sheet">'+floorPeriod({days},false,win.haulYear)+table+haulTeam(s,report,win,ids)+
+    haulHeading('Zeitanalyse',report.drivers.size+' '+tr('Transportkräfte'))+haulLine(s,win)+time+
+    (!win.scope?readingShortcut(s,'cart'):'')+'</section>'
 }
 
 registerLocale(`
+Transportweg|Transport route|Trajet|Percorso|Ruta de transporte|運搬経路|运输路线
+Puffer am Transportweg|Route buffers|Stocks du trajet|Scorte sul percorso|Reservas de la ruta|経路の在庫|路线缓冲库存
+Zur Abholung|At pickup|Au départ|Al ritiro|En origen|集荷元|取货点
+Am Ziel|At destination|À l’arrivée|A destinazione|En destino|届け先|目的地
+Aktueller Weg|Current trip|Trajet actuel|Viaggio attuale|Ruta actual|現在の経路|当前路线
+Gesamter Einsatz|All routes|Tous les trajets|Tutti i percorsi|Todas las rutas|全経路|全部路线
+Lieferungen|Deliveries|Livraisons|Consegne|Entregas|配送|配送
 Transportanalyse|Transport analysis|Analyse du transport|Analisi trasporti|Análisis de transporte|運搬分析|运输分析
+An Maschinen zugestellt|Delivered to machines|Livré aux machines|Consegnato alle macchine|Entregado a máquinas|機械に納入|已送到机器
 Am Packtisch zugestellt|Delivered to packing|Livré à l’emballage|Consegnato all’imballaggio|Entregado al embalaje|梱包台に納入|已送到包装台
+1 Fahrt|1 trip|1 trajet|1 viaggio|1 viaje|1便|1 趟
 Fahrten|Trips|Trajets|Viaggi|Viajes|便数|趟数
 Ø Ladung|Avg. load|Charge moy.|Carico medio|Carga media|平均積載|平均载量
 Einsatzzeit in Tagen|Duty time in days|Service en jours|Turni in giorni|Servicio en días|勤務日数|出勤天数
@@ -163,6 +324,7 @@ Der Weg oder die Ablage war voll. Prüfen Sie die Strecke und den Platz am Ziel.
 
 registerDialogHelp(`
 panel:cartReport|Vergleiche Lieferungen, Leerfahrten und Wartezeiten aller Transportkräfte.|Compare deliveries, empty trips and delays across the team.|Comparez les livraisons, trajets à vide et attentes de l’équipe.|Confronta consegne, viaggi a vuoto e attese della squadra.|Compara entregas, viajes en vacío y esperas del equipo.|全員の配送と空車走行、待機を比較します。|比较所有运输员的送货、空驶和等待时间。
+stationCarts|Zeigt die Fahrer für diesen Weg. Wer gerade hier fährt, steht oben.|Shows drivers for this route, current drivers first.|Affiche les conducteurs de ce trajet, ceux en service ici en premier.|Mostra i conducenti di questo percorso, prima quelli in servizio qui.|Muestra primero a quienes conducen ahora por esta ruta.|この経路の担当者を走行中の人から表示します。|显示这条路线的司机，当前在此行驶的排在前面。
 inspectCart|Öffnet den Wagen dieser Person für dieselbe Linie und denselben Zeitraum.|Open this person’s cart for the same line and period.|Ouvre le chariot de cet employé pour la même ligne et période.|Apre il carrello della persona per la stessa linea e lo stesso periodo.|Abre el carro de esta persona para la misma línea y periodo.|同じラインと期間でこの人の台車を開きます。|打开该人员同一生产线和时段的小车详情。
 haulPath|Zeigt die Wege und die Zeit pro Strecke.|Show the routes and time per route.|Affiche les trajets et leur durée.|Mostra i percorsi e i tempi.|Muestra las rutas y su duración.|経路と所要時間を表示します。|显示各条路线与耗时。
 haulHide|Schließt Hildes Erklärung zu dieser Tätigkeit.|Close Hilde’s explanation of this activity.|Ferme l’explication de Hilde sur cette activité.|Chiude la spiegazione di Hilde per questa attività.|Cierra la explicación de Hilde sobre esta actividad.|この作業に関するヒルデの説明を閉じます。|关闭希尔德对此项活动的解释。

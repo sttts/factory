@@ -254,6 +254,34 @@ function flowRoom(win) {
 
 function locationRoom(win,w=0) {
   const room=flowRoom(win)
+
+  // Two neighbouring sheets can leave the driver hidden behind the second one.
+  if(win.dataset.kind==='cart') {
+    const sheets=[...panels.children].filter(other=>!other.classList.contains('stowed'))
+    const left=Math.min(...sheets.map(w=>w.offsetLeft))-8
+    const right=Math.max(...sheets.map(w=>w.offsetLeft+w.offsetWidth))+8
+    if(Math.max(left,camera.width-right)>135) {
+      room.top=deskTop()
+      room.bottom=camera.height
+      if(camera.width-right>=left) {
+        room.left=right
+        room.right=camera.width-8
+      } else {
+        room.left=8
+        room.right=left
+      }
+    } else {
+      room.left=8
+      room.right=camera.width-8
+      const top=Math.min(...sheets.map(w=>w.offsetTop))-6
+      const bottom=Math.max(...sheets.map(w=>w.offsetTop+w.offsetHeight))+6
+      const header=$('header').getBoundingClientRect().bottom-world.getBoundingClientRect().top
+      room.top=top>camera.height-bottom?Math.max(deskTop(),header):bottom
+      room.bottom=top>camera.height-bottom?top:camera.height
+    }
+    return room
+  }
+
   if(camera.width>760) {
     room.top=deskTop()
     room.bottom=camera.height
@@ -312,18 +340,30 @@ function followStationPerson(s,win,w) {
   following={win,workerSerial:w.serial}
 }
 
+// A resting driver stands next to the parked vehicle.
+function focusDriver(s,win,w) {
+  const room=locationRoom(win)
+  const scale=Math.min(1.6,(room.bottom-room.top)/128,(room.right-room.left)/125)
+  const point=restingByCart(s,w)||staffPoint(s,w)
+  focusInRoom(room,...iso(...point),Math.max(.32,Math.min(3.2,scale/baseScale())))
+  following={win,workerSerial:w.serial}
+}
+
 function frameFollowedWorker(s,force) {
   const track=following
   const {win,workerSerial}=track
   const w=s.workers.find(person=>person.serial===workerSerial)
-  const selected=win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
+  const selected=win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
   if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
      win.classList.contains('stowed')||!selected||!staffOnMap(s,w)) {
     following=null
     return false
   }
-  focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
-  following=track
+  if(win.dataset.kind==='cart') focusDriver(s,win,w)
+  else {
+    focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
+    following=track
+  }
   return true
 }
 
@@ -336,13 +376,21 @@ function frameMachine(s,force=false) {
   const review=win?.review
   const analysis=win?.dataset.kind==='constraints'
   const overview=!!review||win===decisionDesk||analysis
-  const target=floorPlan||building?undefined:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
+  const cart=win?.dataset.kind==='cart'
+  const target=floorPlan||building?undefined:cart?null:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
   if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&
     flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&(flowFrame.analysis||Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value))) {
     Object.assign(camera,flowFrame.before)
   }
   flowFrame=null
+
+  // A cart window follows its own driver even when another route is being inspected.
+  if(cart&&!floorPlan&&!building&&!win.classList.contains('stowed')) {
+    const w=workerBySerial(s,win.cartDriver)
+    if(staffOnMap(s,w)) focusDriver(s,win,w)
+    return
+  }
   if(!target) return
   const graph=()=>{
     if(air) return ductFlow(s,target)

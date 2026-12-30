@@ -348,6 +348,10 @@ function openPanel(id,subject) {
   const talking=id==='worker'&&subject==='talk'
   const panelId=talking?'win-workerTalk':id==='guide'&&subject?.target?'win-goalPreview':'win-'+id
   let win=id==='object'?objectWindow(selected):document.getElementById(panelId)
+
+  // A map hit and the team list identify the same person, even while the floater serves a different line.
+  const driver=id==='cart'?(subject?.driver??state.posts[2]):null
+  const sameCart=win&&id==='cart'&&win.cartDriver===driver
   const sameFile=win?.id==='win-worker'&&subject?.fromTalk&&personSerial===state.workers[personIndex]?.serial
   if(!win) {
     win=createPanel(id)
@@ -355,7 +359,7 @@ function openPanel(id,subject) {
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    if(!sameFile&&!productionDesk(win)&&id!=='cartReport') win.querySelector('.content').scrollTop=0
+    if(!sameFile&&!sameCart&&!productionDesk(win)&&id!=='cartReport'&&previous?.dataset.kind!=='cart') win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
     if(id==='guide'&&win.classList.contains('map-preview')) {
@@ -365,7 +369,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.cartReport,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.cartReport,.cart,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
     if(previous.lab) rememberLabView(previous)
   }
@@ -501,6 +505,8 @@ function openPanel(id,subject) {
   if(id==='object') {
     if(win.objectTarget!==selected) {
       delete win.stationTab
+      delete win.cartReturn
+      delete win.cartPicker
       delete win.crewTrade
     }
     win.objectTarget=selected
@@ -511,7 +517,7 @@ function openPanel(id,subject) {
   const target=inspectedMachine(state,win)
   const past=previous!==win&&previous?.review
   if(target&&previous?.forService) win.stationTab='run'
-  if(target&&past?.days&&!previous.forService) {
+  if(target&&id!=='cart'&&past?.days&&!previous.forService) {
     const rows=floorReview(state,target,false,past.days)
     const source=past.rows[past.index]?.key
     const index=Math.max(0,rows.findIndex(r=>r.key===source))
@@ -525,17 +531,19 @@ function openPanel(id,subject) {
     win.days=tree?(tree.days||30):90
     win.haulYear=win.days===meterYear
   }
-  if(id==='cart'&&previous!==win) {
-    win.cartDriver=subject?.driver
-    win.haulYear=subject?.days===meterYear||win.review?.days===meterYear
-    win.scope=previous?.scope||0
-    win.haulDetail=subject?.detail
+  if(id==='cart'&&!sameCart) {
+    win.cartDriver=driver
+    win.days=subject?.days===MONTH||past?.days===MONTH?MONTH:90
+    win.scope=previous?.scope??cartLine(workerBySerial(state,driver)||{})??0
+    delete win.haulDetail
     delete win.haulHidden
-    if(subject?.driver!=null) {
-      win.stationTab='run'
-      win.review={days:subject.days,rows:[],index:0,prior:0}
-    }
+    delete win.cartPath
+    delete win.stockSide
+    delete win.inspectionTop
+    win.querySelector('.content').replaceChildren()
+    delete win.lastText
   }
+  if(id==='cart'&&subject?.path) win.cartPath=subject.path
   const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -609,6 +617,17 @@ function act(win,action) {
     if(!s.objects.includes(win.objectTarget)) return
     selected=win.objectTarget
   }
+  if(command==='stationCarts') {
+    const key=action.slice(command.length+1)
+    win.cartPicker=key&&win.cartPicker!==key?key:null
+    refreshPanel(win)
+    win.querySelector('.station-carts')?.scrollIntoView({block:'nearest'})
+    return
+  }
+  if(win.cartPicker) {
+    delete win.cartPicker
+    refreshPanel(win)
+  }
   if(shortcutAction(s,win,command,arg)||stationCommand(s,win,command,arg)) return updateUI(true)
   if(command==='askStreet') {
     askResident(s,win.interview,arg)
@@ -638,9 +657,13 @@ function act(win,action) {
   if(command==='drumNode') return drumFocus(s,win,action.slice(9))
   if(command==='reviewStop') return inspectReview(action.slice(11))
   if(command==='inspectCart') {
-    win.cartPick=n
-    refreshPanel(win)
-    return openPanel('cart',{driver:n,days:win.days,detail:win.haulDetail})
+    if(win.dataset.kind==='cartReport') {
+      win.cartPick=n
+      refreshPanel(win)
+    }
+    const path=action.split(':').slice(2).join(':')
+    if(path&&!stationDrivers(s,path).some(w=>w.serial===n)) return refreshPanel(win)
+    return openPanel('cart',{driver:n,days:win.days,path})
   }
   if(command==='haulPath'||command==='haulHide') {
     win.haulHidden=command==='haulHide'
@@ -1362,7 +1385,12 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(regionClick(pointer.over?.id)||pointer.over?.citizen) return
   if (!pointer.over) return
   const {id,fold}=pointer.over
-  if (id.startsWith('worker:')) {personIndex=+id.slice(7);openPanel('worker','talk')}
+  if (id.startsWith('worker:')) {
+    const index=+id.slice(7),w=state.workers[index]
+    if(w&&shiftTrade(w)==='Transport'&&!w.plantId) return openPanel('cart',{driver:w.serial})
+    personIndex=index
+    openPanel('worker','talk')
+  }
   else if (id.startsWith('obj:')) {selected=state.objects[+id.slice(4)];openPanel('object')}
   else if(pointer.over.vehicle||pointer.over.drum==='lift') openPanel('vehicle',pointer.over.vehicle||'lift')
   else openPanel(id)
@@ -1491,6 +1519,10 @@ window.addEventListener('keydown',e=>{
 
   // Arrow keys, Space and Escape belong to the native picker while it has focus.
   if(e.target.matches('select.desk-lines,#soundVolume')||e.target.closest('#playMenu')) return
+  if(e.key==='Escape'&&panels.lastElementChild?.cartPicker) {
+    e.preventDefault()
+    return act(panels.lastElementChild,'stationCarts')
+  }
   const hiring=$('#win-hire')
   if(hiring?.jobDraft&&e.key==='Escape') {
     e.preventDefault()

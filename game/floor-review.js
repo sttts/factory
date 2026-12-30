@@ -19,12 +19,10 @@ function changeFloorPeriod(s,win,mode) {
   }
   if(win.matches('.cartReport,.cart')) {
     const days=mode==='year'?meterYear:mode==='quarter'?90:MONTH
-    if(win.dataset.kind==='cartReport') win.days=days
-    else if(mode==='live') delete win.review
-    else win.review={days,rows:[],index:0,prior:0}
+    win.days=days
     panels.layoutKey=null
     updateUI(true)
-    content.scrollTop=0
+    if(win.dataset.kind==='cartReport') content.scrollTop=0
     return
   }
   if(mode==='month'||mode==='quarter') {

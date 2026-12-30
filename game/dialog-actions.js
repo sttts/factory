@@ -24,7 +24,7 @@ const viewCommands=new Set([
   'reviewLoan','panel','catalog','component','invest','upgradePath','readTech','reviewOffer','reviewTerms','prepare','proposalParts',
   'lotto:locate','orderList','supplyFor','supplyParts','volumes','raceMaintenance','patentOffice','patentCase','showApplicant','worker',
   'visit','visitDirector','visitSales','lot','locate','locateTool','manageSite','manageLimits','resumeDesk','stationBack','stationCause','stationRoute',
-  'inspectCart','stationSpot','stationFollow','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
+  'inspectCart','stationCarts','stationSpot','stationFollow','find','focusStage','focusWorker','focusCar','focusEstate','focusTribute','focusBoss',
   'townFocus','pondFocus','shelterFocus','waterFocus','railFocus','showMachine','partSpot','accidentSite','worksFocus','flowFit','wide','jumpFavorite','traceAir','guidePick','guideView','guideAuto',
   'boardOpen','boardPage','boardList','boardClear','offerPage','firstStaff','prevStaff','nextStaff','lastStaff','meetHand','rename','planAir',
   'staffFile','candidateFile','fileBack',
@@ -155,7 +155,7 @@ function updateDialogMarkup(root,html) {
   const active=[...root.querySelectorAll(':is(button,.hover-summary,.offer-book summary,.stock-track,.course input,.offer-filter input):is(:hover,:focus,[aria-describedby])')]
 
   // The native line picker can stay open between pointer events and without DOM focus.
-  active.push(...root.querySelectorAll('select.desk-lines'))
+  active.push(...root.querySelectorAll('select.desk-lines,select.cart-path'))
 
   // Keep the live newspaper frame in place when a price, application or language changes.
   if(root.parentElement?.id==='win-paper') active.push(...root.querySelectorAll('ftd-banner'))
@@ -181,7 +181,7 @@ function updateDialogMarkup(root,html) {
         current.replaceWith(next)
       } else {
         // Replacing even an option can dismiss an open native picker.
-        if(current.matches('select.desk-lines')) {
+        if(current.matches('select.desk-lines,select.cart-path')) {
           if(!current.isEqualNode(next)) {
             const value=next.value
             current.replaceChildren(...next.options)

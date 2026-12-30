@@ -12,6 +12,7 @@
 .haul-output th,.haul-output td {padding:4px;white-space:nowrap}
 .haul-output th {font-size:12px;background:#ffe7b0;color:#69421f;white-space:normal}
 .haul-output :is(td,th):first-child {text-align:left;white-space:normal;overflow-wrap:anywhere}
+.haul-output small {display:block;margin:2px 0 0 24px;color:#664220;font-size:12px;font-weight:normal}
 .haul-output tr+tr td {border-top:1px solid #d5a367}
 .haul-output td:nth-child(2) {color:#075749}
 .haul-legend {font-size:12px;font-weight:bold;gap:2px 6px}
@@ -29,6 +30,14 @@
 .haul-stack i {box-shadow:inset 0 2px #fff4,inset -1px 0 #fff9}
 .haul-select {display:flex;align-items:center;color:#fff8df;background:#173548;padding:4px 6px;border-radius:5px;gap:3px}
 .window .haul-select select {flex:1;min-width:0;font:inherit;font-weight:bold;background:#fff9e9;color:#142e42;padding:4px;border-radius:4px;height:32px}
+/* WebKit counts the longest native option in the scroll width even with a closed selector. */
+.cart .haul-select {margin-top:4px;overflow:clip}
+.cart-way .station-history .stock-head>div {max-width:100%}
+.window .cart-way .stock-head button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.cart .haul-sheet .haul-output td:first-child {overflow-wrap:anywhere}
+.cart .desk-fold>.station-history {border:0;margin:0}
+#windows .window.cart.cascade:last-child:has(.cart-way) {max-height:calc(100% - var(--desk-y) - 6px)}
+.cart .desk-fold>summary {font-size:15px}
 .haul-base {margin:5px 1px 9px;font-weight:bold}
 .haul-row {display:grid;align-items:center;width:100%;grid-template-columns:32% 1fr 42px 50px;gap:5px;min-height:29px;font-weight:bold;
   padding:4px 19px 4px 5px;text-align:right;overflow-wrap:anywhere}
@@ -49,9 +58,37 @@
 .haul-zero {color:#6a5a43}
 .haul-other {border-top:1px dotted #c68443}
 .haul-total {color:#fff8e6;background:#173548;border-radius:4px}
-.haul-person {overflow:hidden;background:#ffeab9;border-radius:6px;border:1px solid #a36928;margin-bottom:6px}
-.haul-person>div:first-child {display:flex;align-items:center;gap:8px;padding:5px 8px}
-.haul-person .haul-legend {padding:6px;background:#fff9e9}
+.haul-person {display:grid;grid-template-columns:42px minmax(0,1fr) fit-content(47%);overflow-wrap:anywhere;align-items:center;gap:2px 6px;margin-bottom:4px}
+.window .haul-person>button {grid-row:1/3;min-height:40px;padding:0;overflow:hidden}
+.window .haul-person>button .mug {display:block;width:40px;height:40px}
+.haul-person>strong {grid-column:2;grid-row:2;font-weight:normal}
+.haul-person>span:not(.lane-tag) {grid-column:3;grid-row:1;color:#664220}
+.haul-now {grid-column:3;grid-row:2;justify-self:end;display:flex;align-items:center;gap:4px;font-size:12px}
+.haul-now b {white-space:nowrap;color:#075952;font-size:inherit}
+.cart-way {box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:4px 6px;background:#ffffff42;border:1px solid #ba8f56;border-radius:6px}
+.cart-way legend {padding:0 4px;color:#664220;font-weight:bold}
+.cart-way .drum-graph {margin-top:5px}
+.window .cart-way .drum-side>div>.stop {flex:1;min-height:42px;justify-content:center;align-items:center;gap:2px;padding:2px}
+.window .cart-way .drum-side .stop canvas {width:36px}
+.window .cart-way .drum-side:not(.here) .stop {flex-direction:row}
+.window .cart-way .drum-side:not(.here) .stop canvas {width:24px}
+.cart-way .stock-bars i[data-visit] {position:relative}
+.cart-way .stock-bars i[data-visit]::before,.cart-visit::before {content:"";height:4px;background:#154c79}
+.cart-way .stock-bars i[data-visit]::before {position:absolute;inset:auto 0 -6px}
+.cart-visit {float:right;font-size:12px;color:#154c79}
+.cart-visit::before {display:inline-block;width:17px;margin:0 4px 2px 0}
+.cart-way .stock-keyline {margin-top:7px}
+.cart-period {display:grid;grid-template-columns:1fr minmax(155px,54%);align-items:center;gap:4px}
+.cart-period>b {font-size:14px}
+.cart .haul-output td {color:#132f43}
+@media (max-width:400px) {
+  .window .cart-way .drum-side:not(.here) button.stop:only-of-type {flex-direction:column}
+  .cart-way .drum-graph {column-gap:16px}
+  .cart-way .drum-wire {width:16px}
+  .window .cart-way .drum-side:not(.here) button.stop:not(:only-of-type) {flex-direction:column;line-height:1.04}
+  .cart-way .drum-side button.stop span {max-width:100%}
+  .cart-way .station-stock {font-size:11px}
+}
 .haul-sheet .mug {width:34px;height:34px;object-fit:contain}
 .window :is(.haul-person,.haul-driver) .mug {margin:0;max-width:100%}
 .window .haul-sheet .meter-note button {position:absolute;top:5px;right:5px;min-height:25px;width:25px;padding:0;background:#b6351a;color:white;font-size:18px;border:1px solid #722c19;border-radius:5px}

@@ -253,7 +253,7 @@ function inspectMeter(win,n) {
 // the title bar and return that space as soon as the player dismisses Hilde.
 function placeMeterNote(win) {
   const note=win.querySelector('.meter-note')
-  if(!note||note.hidden||win!==panels.lastElementChild) {
+  if(!note||note.hidden||note.closest('details:not([open])')||win!==panels.lastElementChild) {
     win.classList.remove('meter-above')
     return
   }

@@ -188,7 +188,17 @@ function registerProductionDesk() {
     e.stopPropagation()
     inspectStock(track,index)
   })
+
+  windows.addEventListener('toggle',e=>{
+    if(e.target.dataset.fold==='cart-time') placeMeterNote(e.target.closest('.window'))
+  },true)
   windows.addEventListener('change',e=>{
+    if(e.target.matches('.cart-path')) {
+      const win=e.target.closest('.window')
+      win.cartPath=e.target.value||null
+      updateUI(true)
+      return
+    }
     if(!e.target.matches('.desk-lines')) return
     const win=e.target.closest('.window')
     if(win.matches('.cartReport,.cart')) {
@@ -462,8 +472,12 @@ function stockChart(b,title,now,capacity,goal,controls='') {
   const scale=Math.max(capacity||0,goal||0,now,b?.max||0,1)
   const limit=(goal??capacity??scale)/3
   const samples=b?.samples||[]
-  const bars=samples.concat(now).map(n=>
-    '<i class="'+(n===0?'empty':n<limit?'low':'')+'" data-qty="'+n+'" style="height:'+100*n/scale+'%"></i>').join('')
+  const bars=samples.concat(now).map((n,i)=>{
+    const activity=b?.visits?.[i]
+    const visit=activity?' data-visit="'+tr(activity)+'"':''
+    const level=n==null?'unknown':n===0?'empty':n<limit?'low':''
+    return '<i class="'+level+'" data-qty="'+(n??'')+'"'+visit+' style="height:'+100*(n||0)/scale+'%"></i>'
+  }).join('')
   const detail=b?tr('Tiefster Stand')+' '+b.min+' · '+tr('Durchschnitt')+' '+b.mean.toLocaleString(languageTags[language],{maximumFractionDigits:1})+
     ' · '+tr('Höchster Stand')+' '+b.max+' '+tr('Stück'):tr('Noch keine Messung')
   const current=tr('Jetzt')+' '+now+(capacity?' / '+capacity:'')
@@ -491,7 +505,8 @@ function inspectStock(track,index) {
   const last=bars.length-1
   const i=Math.max(0,Math.min(last,index))
   if(bars[i].classList.contains('reading')) return
-  const value=stockAge(last-i)+' · '+bars[i].dataset.qty+' '+tr('Stück')
+  const {qty,visit}=bars[i].dataset
+  const value=stockAge(last-i)+' · '+(qty?qty+' '+tr('Stück'):tr('Noch keine Messung'))+(visit?' · '+visit:'')
   track.querySelector('.reading')?.classList.remove('reading')
   bars[i].classList.add('reading')
   track.querySelector('output b').textContent=value

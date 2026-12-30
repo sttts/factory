@@ -228,6 +228,10 @@ const focusIDs=new Set(),focusPoints=[]
 function hoveredHit() {
   return drag?.preview||!drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
 }
+function restingByCart(s,w) {
+  if(w.post===2&&!w.agent&&w.pastime&&w.onDuty&&!s.cart.next&&!s.cart.stopped&&!evacuation(s))
+    return [s.cart.x+.85,s.cart.y+1.6,.6]
+}
 function findFocus(s) {
   retrofitFrame++
   focusIDs.clear()
@@ -674,9 +678,9 @@ function drawYard(s,enqueue,sky,fire,tasting) {
 
     // Resting drivers step off the vehicle and can be inspected like everyone else.
     if(!a&&w.pastime&&w.onDuty&&!evacuation(s)) {
-      const byCart=w.post===2&&!s.cart.next&&!s.cart.stopped
+      const byCart=restingByCart(s,w)
       if(!byCart&&!(w.post===7&&!s.lift.progress)) continue
-      const {x,y}=byCart?{x:s.cart.x+.85,y:s.cart.y+1.6}:liftPosition(s)
+      const {x,y}=byCart?{x:byCart[0],y:byCart[1]}:liftPosition(s)
       const u=byCart?x:x+1.25
       enqueue(walkingDepth(u,y,edges),()=>{
         crewSprite(s,w,u,y,byCart?1:-1,w.pastime)
