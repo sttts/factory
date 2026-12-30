@@ -883,7 +883,8 @@ def check(engine, width, touch):
         click('#win-market .title [data-action=close]')
         click('#win-parts .title [data-action=close]')
         column = page.locator('#deals [data-material=join]')
-        assert column.locator('data').inner_text() == '+18'
+        assert column.locator('data').inner_text() == '0'
+        assert column.locator('.supply-band .supply-travel').count() == 1
         if not touch:
             column.hover()
             overview = page.locator('#buttonHelp .material-table')
@@ -1009,7 +1010,8 @@ def check(engine, width, touch):
         click('#win-market [data-action^="buyComponents:"]')
         assert js("pendingPart(state,'join')===16 && !state.purchase.qty && !state.purchase.automatic")
         assert frame.get_attribute('data-order-by') is None
-        assert frame.locator('data').inner_text() == '+16'
+        assert frame.locator('data').inner_text() == '1'
+        assert frame.locator('.supply-band .supply-travel').count() == 1
 
         check_restock(page, click)
         assert not errors, errors

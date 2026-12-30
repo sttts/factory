@@ -445,6 +445,52 @@ test('a timely starter pallet covers the whole lot when the remaining sheets are
   assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[true,24,24,true,true,true]))
 })
 
+test('paid loads have independent progress, with late gaps and unloading kept out of available stock',()=>{
+  const result=model(`
+    const stock={id:0,qty:15,rate:1.25,cover:24}
+    const row={stock,available:15,needed:42,places:{inbound:27,unloading:0},
+      plan:{lead:30,slotWait:0},orderBy:null,loads:[
+        {source:'Lieferant',incoming:12,left:4,readyIn:8,duration:20},
+        {source:'Güterzug',incoming:15,left:34,readyIn:46,duration:46}
+      ]}
+    const project=r=>[r.fill,r.marker,r.bands.map(b=>[b.kind,b.from,b.to,b.progress])]
+    const first=project(materialRail(row))
+    row.orderBy=-2
+    row.loads[0].left=2
+    row.loads[0].readyIn=6
+    const after=project(materialRail(row))
+    const receiving={...row,stock:{...stock,qty:27},receipt:{source:'Wird entladen',incoming:12,left:0,receiving:true},
+      places:{inbound:15,unloading:12},loads:row.loads.slice(1)}
+    const afterGate=project(materialRail(receiving))
+    receiving.places.unloading=0
+    receiving.available=27
+    receiving.stock.cover=43.2
+    receiving.receipt=null
+    const stored=project(materialRail(receiving))
+    ;[first[0]<stored[0],first[1]===null,after[1]>after[0],
+      first[2].map(b=>b[0]).join('/'),first[2][0][3]<after[2][0][3],
+      first[2][2][3]===after[2][2][3],afterGate[0]===after[0],afterGate[2][0][3],
+      !stored[2].some(b=>b[3]===.99)]
+  `)
+  assert.deepEqual([...result],[true,true,true,'inbound/gap/late',true,true,true,.99,true])
+})
+
+test('a paid surplus keeps its delivery marker beside fully covered demand',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false})
+    s.job.qty=24
+    s.stock[0]=s.feeder.qty=30
+    if(!orderMaterials(s,12,0)) throw Error('Could not book the paid surplus')
+    const row=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+    const rail=materialRail(row),band=rail.bands[0]
+    ;[row.available,row.needed,rail.marker,Math.abs(rail.fill-30/42)<.01,
+      rail.bands.length,band.kind,band.to,Number.isFinite(band.progress)]
+  `)
+  assert.deepEqual([...result],[30,24,null,true,1,'inbound',1,true])
+})
+
 test('supplier quotes never reprice a truck and arrival offers to reorder the same material',()=>{
   const result=model(`
     let s=startShift()

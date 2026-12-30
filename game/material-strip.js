@@ -21,7 +21,9 @@ function materialDate(s,seconds,compact=false) {
 
 function materialNote(s,row) {
   const {orderBy,slack,waiting,blocked,places,demand}=row
+  if(row.receiptBlocked) return tr('Lieferlücke')+' · '+tr('Entladung unterbrochen')
   if(blocked||waiting) return tr(blocked||row.detail)
+  if(orderBy<0&&places.inbound&&slack>=0) return tr('Restbestellung überfällig')+' · '+tr('Es fehlen {0}').replace('{0}',demand.missing)
   if(slack<0||orderBy<0) {
     const days=Math.ceil(-Math.min(orderBy??0,slack??0)/secondsPerDay)
     return days===1?tr('1 Tag fehlt'):tr('{0} Tage fehlen').replace('{0}',days)
@@ -64,19 +66,15 @@ function renderMaterialStrip(btn,rows) {
   const key=visible.map(materialKey).join(',')
   if(strip.key!==key) {
     strip.key=key
-    strip.innerHTML=visible.map(materialKey).map(id=>'<em data-material="'+id+'">'+sampleImage(id,true)+'<data></data><u></u></em>').join('')
+    strip.innerHTML=visible.map(materialKey).map(id=>'<em data-material="'+id+'">'+sampleImage(id,true)+
+      '<data></data><span class="material-need"></span><u></u></em>').join('')
   }
   for(const [i,row] of visible.entries()) {
     const slot=strip.children[i]
-    setLabel(slot.querySelector('data'),row.part&&row.incoming?'+'+row.incoming:String(row.stock.qty))
-    materialBar(slot,row)
+    setLabel(slot.querySelector('data'),String(row.available))
+    setLabel(slot.querySelector('.material-need'),row.needed?' / '+row.needed:'')
+    supplyBar(slot,row)
   }
-}
-
-// Timing marks have the same meaning on the tile and beside the stock counts in the hover.
-function materialBar(el,row) {
-  supplyBar(el,row)
-  el.toggleAttribute('data-order-by',row.orderBy!=null&&row.left==null)
 }
 
 // The date of the order and the arrival of an existing load answer different questions.
@@ -132,7 +130,7 @@ function materialOverview(s,rows,host,id,order) {
   }
   for(const [i,entry] of host.querySelectorAll('[data-material]').entries()) {
     entry.toggleAttribute('data-pointed',materialKey(sorted[i])===id)
-    materialBar(entry,sorted[i])
+    supplyBar(entry,sorted[i])
   }
 }
 

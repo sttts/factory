@@ -69,7 +69,8 @@ def check(engine):
         assert js("""[...document.querySelectorAll('#business [data-deal]')].every(b=>
           b.dataset.responsibility&&b.getAttribute('aria-description')&&
           (b.dataset.lots ? b.querySelector('.lot-pin').getBoundingClientRect().width===2 :
-            !b.hasAttribute('data-point')||b.querySelector('i svg').clientWidth===15))""")
+            !b.hasAttribute('data-point')||(b.hasAttribute('data-material-rail')?
+              getComputedStyle(b.querySelector('i'),'::after').width==='13px':b.querySelector('i svg').clientWidth===15)))""")
         assert page.locator('#counter').get_attribute('data-responsibility') == 'auto'
         assert page.locator('[data-deal=lab]').get_attribute('data-responsibility') == 'owner'
         js('state.autoOrder=false;updateUI(true)')
@@ -323,6 +324,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_receipts(page, False)
+        check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
         check_materials(page, False)
@@ -383,6 +385,7 @@ def check(engine):
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
+        check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
         check_buyer_call(page)
@@ -415,7 +418,10 @@ def check_receipts(page, touch):
         return sent
     }""")
     menu = page.locator('#supplierMenu')
-    press(page.locator('[data-deal=purchase]'), touch=touch)
+    tile = page.locator('[data-deal=purchase]')
+    freight = tile.locator('.supply-travel')
+    assert freight.count() == 1 and tile.get_attribute('data-order-by') is not None
+    press(tile, touch=touch)
     assert menu.locator('#supplyBalance strong').inner_text() == 'Es fehlen 36'
     assert menu.locator('#purchaseLots button').evaluate_all('bs=>bs.map(b=>+b.value)') == [12, 36, 72]
     press(menu.locator('#purchaseLots .primary-action'), touch=touch)
@@ -424,6 +430,8 @@ def check_receipts(page, touch):
     assert 'Bedarf gedeckt' in menu.locator('#supplyBalance').inner_text()
     assert menu.locator('.stock-stop b').first.inner_text() == '48'
     assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '36']
+    assert freight.count() == 2 and tile.get_attribute('data-order-by') is None
+    departure = freight.last.evaluate('el=>parseFloat(el.style.left)')
 
     # Follow the original receipt through a vendor change and the earlier truck's arrival.
     own = menu.locator('#inbound details.own')
@@ -441,6 +449,7 @@ def check_receipts(page, touch):
     }""")
     assert not own.count() and market.locator('div').is_visible()
     assert menu.locator('.stock-stop b').first.inner_text() == '36'
+    assert freight.count() == 1 and freight.evaluate('el=>parseFloat(el.style.left)') > departure
 
     def receive_truck():
         js("""()=>{
@@ -450,6 +459,14 @@ def check_receipts(page, touch):
         assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
 
     receive_truck()
+    assert js('state.receipt.qty===36')
+    assert freight.evaluate('el=>el.style.left') == '99%'
+    assert js("""()=>{
+      for(let i=0;i<1200&&state.receipt;i++) tick(state)
+      updateUI(true)
+      return !state.receipt
+    }""")
+    assert not freight.count()
 
     # A two-wagon train keeps one receipt. Its remaining cargo includes a paused unload.
     assert js("""()=>{
@@ -483,6 +500,67 @@ def check_receipts(page, touch):
     # After the final arrival, keep keyboard navigation on this same material.
     receive_truck()
     assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
+
+
+def check_receiving_rail(page, touch):
+    # A paid load remains visible past the demand for the current order.
+    js = page.evaluate
+    js("""()=>{
+      setSpeed(0);closeDealMenu();panels.replaceChildren()
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+      s.job.qty=24
+      s.stock[0]=s.feeder.qty=30
+      if(!orderMaterials(s,12,0)) throw Error('Could not book the paid surplus')
+      updateUI(true)
+    }""")
+    tile = page.locator('#deals [data-deal=purchase]')
+    assert not tile.get_attribute('data-order-by')
+    assert tile.locator('.supply-band.inbound .supply-travel').count() == 1
+    assert tile.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
+
+    # The receipt is owned by the company but cannot supply a press through a blocked warehouse.
+    js("""()=>{
+      const s=state
+      s.purchase=null
+      s.job.qty=72
+      s.stock[0]=s.feeder.qty=15
+      if(!orderMaterials(s,57,0)) throw Error('Could not book the restock')
+      for(let i=0;i<2000&&s.purchase;i++) tick(s)
+      if(s.receipt?.qty!==57) throw Error('Truck has not reached receiving')
+      startAssembly(s,stockArea(s),30)
+      for(let i=0;i<2000&&s.feeder.qty;i++) tick(s)
+      if(s.receipt?.qty!==57||s.feeder.qty) throw Error('Receipt is not held with an empty feeder')
+      updateUI(true)
+    }""")
+    assert 'Lieferlücke' in tile.get_attribute('aria-description')
+    assert tile.evaluate("b=>b.deal.available===0 && b.deal.stock.cover===0")
+    assert tile.locator('.supply-band.late .supply-travel').count() == 1
+    press(tile, touch=touch)
+    assert 'Lieferlücke' in page.locator('#supplyTiming').inner_text()
+    js('closeDealMenu()')
+
+    # A queued steel order must not change the tinplate warning while both deliveries are pending.
+    js("""()=>{
+      const s=state,mill=plantAt(s,1)
+      mill.owned=true
+      mill.stock[0]=12
+      if(!dispatchTrip(s,1,0,0,1,12)) throw Error('Could not send the works vehicle')
+      updateUI(true)
+    }""")
+    gaps = tile.locator('.supply-band.gap').count()
+    assert gaps > 0
+    js("""()=>{
+      state.skills.push(1)
+      state.stock[1]=30
+      state.orderQueue=[{name:'Lilo',qty:30,price:8,due:4,product:1}]
+      updateUI(true)
+    }""")
+    assert tile.locator('[data-material="1"]').count() == 1
+    tinplate = tile.locator('[data-material="0"]')
+    assert tinplate.get_attribute('data-supply-tone') == 'late'
+    assert tinplate.locator('.supply-band.gap').count() == gaps
 
 
 def check_paid_supply_gap(page, touch):
@@ -610,7 +688,7 @@ def check_materials(page, touch):
         detail.wait_for()
         assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' not in detail.inner_text()
         assert overview.locator('[data-material] u:visible').count() == 4
-        assert detail.locator('u').evaluate("""el=>getComputedStyle(el,'::after').content!=='none'&&
+        assert detail.locator('u').evaluate("""el=>el.querySelector('.supply-travel')&&
             el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top""")
         assert 'Ankunft' in detail.inner_text() and 'Vorrat bis' in detail.inner_text()
         assert overview.inner_text() == keyboard

@@ -545,6 +545,56 @@ function suppliesInUseOrder(loads) {
   return batches.sort((a,b)=>supplyReadyIn(a)-supplyReadyIn(b))
 }
 
+// After acceptance the receiving clerk still has to put the load away.
+function unloadingSupply(s,id,part,incoming) {
+  const clerk=employee(s,8),a=clerk?.agent
+  const build=Math.max(0,(stockArea(s).buildUntil||0)-s.time)
+  const canUnload=a&&clerk.onDuty!==false&&!clerk.sick&&!clerk.training&&!s.strike&&!s.incident
+  const walk=canUnload?coverWalk(mapOf(s),[a.x,a.y],stockDrop(s),walkingPace(clerk)):Infinity
+  const left=motionSeconds(Math.max(build,walk))
+  return {incoming,source:'Wird entladen',left,readyIn:left+motionSeconds(materialPickupDays(s,id,part)),receiving:true}
+}
+
+// Forecast stock cover and carrier progress separately on the same rail.
+function materialRail(row) {
+  const {stock,places,needed,available,loads,plan,orderBy,waiting,receipt}=row
+  const lead=orderBy!=null?plan.lead+plan.slotWait:stock.lead
+  const unit=stock.rate>0?motionSeconds(1/stock.rate):null
+  const timed=unit!=null&&stock.cover!=null
+  const cover=timed?stock.cover:available
+  const step=timed?unit:1
+  let span=timed?(Math.max(0,cover+(needed-available)*step)||needed*step):needed
+  const bands=[]
+  let edge=cover,remaining=Math.max(0,needed-available)
+  const add=(qty,start,kind,progress)=>{
+    if(qty<=0) return
+    if(start>edge) bands.push({from:edge,to:start,kind:'gap',progress:null})
+    edge=start+qty*step
+    bands.push({from:start,to:edge,kind,progress})
+    remaining=Math.max(0,remaining-qty)
+    span=Math.max(span,edge+remaining*step)
+  }
+  const starter=loads.find(load=>load.firstQty)
+  for(const load of suppliesInUseOrder(receipt?[...loads,receipt]:loads)) {
+    const eta=supplyReadyIn(load)
+    const held=waiting&&load.source==='Lieferant'
+    const start=timed&&!held&&remaining&&Number.isFinite(eta)?Math.max(edge,eta):edge
+    const duration=load.duration+(eta-load.left)
+    // At the gate the shipment still waits for acceptance; the stock ledger decides the handover.
+    const sameTruck=starter&&load.source===starter.source&&eta===starter.firstReadyIn&&remaining>load.incoming
+    const travel=!held&&!sameTruck&&duration>0?Math.max(0,Math.min(.99,1-eta/duration)):null
+    const progress=load.receiving ? .99 : travel
+    const late=start>edge||load.receiving&&row.receiptBlocked
+    add(load.incoming,start,late?'late':'inbound',progress)
+  }
+  // Freight with no reliable arrival clock (for example a paused train or an unloading clerk).
+  const unscheduled=places.inbound-loads.reduce((sum,load)=>sum+load.incoming,0)
+  add(unscheduled,edge,'inbound',null)
+  const position=time=>span>0?Math.max(0,Math.min(1,time/span)):0
+  const marker=lead==null?null:timed?position(lead):lead/Math.max(1,lead,plan.cover||0)
+  return {fill:needed||bands.length?position(cover):0,marker,bands:bands.map(b=>({...b,from:position(b.from),to:position(b.to)}))}
+}
+
 // Keep the transport clock and the time when the parts reach their machines on the same load.
 function supplyReadiness(s,id,loads,part) {
   if(!loads.length) return loads
@@ -779,14 +829,26 @@ function queuedShortfall(s,plan,available) {
 }
 
 // Compare each supply to its own consumption clock, whether it rides alone or on a mixed lorry.
-function materialStatus(item,demand,places,plan,reorder=plan) {
-  const {stock}=item,{missing}=demand
+function materialStatus(s,item,demand,places,plan,loads,reorder=plan) {
+  let stock=item.stock
+  const {missing}=demand
+  const needed=stock.needed+(demand.queued||0)
+  const available=stock.available??Math.max(0,stock.qty-places.unloading)
+  const receipt=places.unloading?unloadingSupply(s,stock.id,item.part,places.unloading):null
+  const receiptBlocked=receipt&&!Number.isFinite(receipt.readyIn)&&needed>available
+  if(receipt) {
+    const {qty,cover,rate}=stock
+    const unreceived=cover==null||!rate?cover:Math.max(0,cover-motionSeconds((qty-available)/rate))
+    stock={...stock,qty:available,cover:unreceived}
+    setSupplyComparison(stock,Number.isFinite(receipt.readyIn)?[...loads,receipt]:loads)
+    stock.qty=qty
+  }
   const comparison=stock.supply
-  const slack=comparison&&stock.needed>stock.qty?comparison.cover-supplyReadyIn(comparison.incoming):null
+  const slack=comparison&&stock.needed>available?comparison.cover-supplyReadyIn(comparison.incoming):null
   const orderBy=missing?plan.margin:null
-  const urgent=item.waiting||item.blocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
+  const urgent=item.waiting||item.blocked||receiptBlocked||slack<0||orderBy<0||stock.needed>0&&!stock.qty&&!places.inbound
   const rank=urgent?0:missing?1:places.inbound?2:3
-  return {...item,demand,places,plan,reorder,slack,orderBy,rank}
+  return {...item,stock,demand,places,plan,reorder,slack,orderBy,rank,needed,available,loads,receipt,receiptBlocked}
 }
 
 // A reservation starts using the shelf only after earlier work on its line.
@@ -856,10 +918,11 @@ function componentDeliveries(s,plans) {
     if(local) demand.missing=0
     const failedVendor=demand.missing&&s.embargo===s.vendor?vendors[s.vendor]:null
     const blocked=demand.missing&&!s.network.buyParts?'Teilezukauf aus':failedVendor?'Lieferant wechseln':''
-    const qty=substitutes+(s.network.buyParts?yard+unloading:0)
+    const available=substitutes+(s.network.buyParts?yard:0)
+    const qty=available+(s.network.buyParts?unloading:0)
     const starting=s.lastReceipt<0&&incoming&&!qty
     const cover=materialCover(qty,phase,rate,starting||local)
-    const stock={id,qty,needed,rate,lot:lot||partCapacity,cover}
+    const stock={id,qty,available,needed,rate,lot:lot||partCapacity,cover}
     const places={yard,unloading,moving:0,machines:0,substitutes,inbound:incoming}
     const scheduled=supplierLoads(s,p=>p.parts?.find(item=>item.type===type)?.qty||0)
     const waiting=s.purchase?.arrives<=s.time&&s.purchase.parts?.some(item=>item.type===type)
@@ -872,7 +935,7 @@ function componentDeliveries(s,plans) {
     const detail=waiting?'Anlieferung prüfen':incoming?'Unterwegs':unloading?'Wird entladen':demand.missing?'Bestellen':'Vorrat'
     const item={key:'purchase',panel:'market',title:'Lieferanten',part:type,stock,incoming,
       source:'Lieferant',detail,waiting,blocked,failedVendor,...(loads[0]||{left:null})}
-    rows.push(materialStatus(item,demand,places,plan))
+    rows.push(materialStatus(s,item,demand,places,plan,loads))
   }
   return rows
 }
@@ -931,7 +994,7 @@ function materialSchedule(s,plans) {
 
   // The truck, last wagon or works vehicle may outlive its original order.
   for(const purchase of supplierPurchases(s)) material(purchase.product)
-  if(s.receipt?.parts) material(s.receipt.product)
+  if(s.receipt) material(s.receipt.product)
   const train=s.rail?.train
   if(train&&train.unloaded<train.cars) material(train.product)
   for(const trip of s.network.trips) if(!trip.returning&&trip.to===0) material(trip.material)
@@ -939,7 +1002,7 @@ function materialSchedule(s,plans) {
   if(!goods.size) material(s.reorderProduct??s.product)
   const rows=[]
   for(const demand of goods.values()) {
-    const {id,queued}=demand
+    const {id}=demand
     const stock=stockForecast(s,id),loads=incomingSupplies(s,id)
 
     // The automatic buyer handles a signed repeat only. The strip also previews later reservations.
@@ -947,10 +1010,8 @@ function materialSchedule(s,plans) {
     const places=stockLocations(s,stock)
     const plan=displaySupply(stock,places,loads,demand,reorder)
 
-    // Preserve the single-line replenishment clock. An extra load cannot delay fully covered jobs in the overview.
-    if(goods.size>1&&loads.length&&stock.needed+queued<=stock.qty) stock.cover=null
     const item=purchaseStatus(s,stock,loads,plan)
-    rows.push(materialStatus(item,demand,places,plan,reorder))
+    rows.push(materialStatus(s,item,demand,places,plan,loads,reorder))
   }
   rows.push(...componentDeliveries(s,plans))
   const urgency=row=>Math.min(row.orderBy??Infinity,row.slack??Infinity)

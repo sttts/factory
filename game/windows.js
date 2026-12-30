@@ -199,17 +199,20 @@ function supplyAdvice(s,id,row) {
   const lots=purchaseLots(limit)
   if(suggested&&!lots.includes(suggested)) lots.unshift(suggested)
   const arrival=waiting&&next?.source==='Lieferant'?null:next?.left??(margin!==null&&s.vendor!==s.embargo?lead+slotWait:null)
-  const delivery=next&&(row?.stock.supply??supplyComparison(stock,loads))
-  const cover=next?delivery?.cover??stock.cover:plan.cover
-  const usable=arrival===null?null:next?delivery?supplyReadyIn(delivery.incoming):null:arrival
-  const gap=cover===null||usable===null||next&&stock.needed<=stock.qty?null:secondsLeft(cover)-secondsLeft(usable)
+  const receipt=row?.receipt
+  const hasDelivery=!!(next||receipt)
+  const delivery=row?.stock.supply??(next&&supplyComparison(stock,loads))
+  const cover=hasDelivery?delivery?.cover??stock.cover:plan.cover
+  const usable=delivery&&(arrival!==null||receipt)?supplyReadyIn(delivery.incoming):hasDelivery?null:arrival
+  const gap=cover===null||usable===null||hasDelivery&&stock.needed<=(row?.available??stock.qty)?null:secondsLeft(cover)-secondsLeft(usable)
   const times=[pending?tr('Für den Folgeauftrag')+' · '+pending+' × '+tr(products[id].material):'',
     cover===null?'':tr('Vorratsdauer')+' ≈ '+dealClock(cover),
     next&&arrival!==null?tr('Unterwegs')+' '+dealClock(arrival):'',
     usable!==null&&(!next||usable!==arrival)?tr('An den Maschinen')+' '+dealClock(usable):'']
-  const balance=gap===null?'':'\n'+tr(cover<usable?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
+  const balance=row?.receiptBlocked?'\n'+tr('Lieferlücke')+' · '+tr('Entladung unterbrochen'):
+    gap===null?'':'\n'+tr(cover<usable?'Lieferlücke':hasDelivery?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
   const compare=margin!==null
-  const covered=plan.covered&&!next&&!p&&s.vendor!==s.embargo
+  const covered=plan.covered&&!hasDelivery&&s.vendor!==s.embargo
   const timing=covered?tr(coveredOrder):times.filter(Boolean).join(' · ')+balance
   const hold=purchaseHold(s,stock,row?.reorder??plan)
   return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing,hold}
