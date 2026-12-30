@@ -284,15 +284,25 @@ function affordableBlanks(s,id=s.product) {
   return Math.min(s.available[id],storage(s).free,blanksForBudget(s,id,s.money))
 }
 
+// Wait for a normal refill unless a small load can bridge an imminent shortage.
+function refillReady(s,id,qty,vendor,cover) {
+  if(!qty) return false
+  if(qty>=jitRefill) return true
+  const arrives=s.time+deliveryDays(vendor,activeDock(s,'Eingang'))
+  if(supplierPurchases(s).some(p=>p.product===id&&p.qty&&p.arrives<=arrives)) return false
+  return cover==null?!s.stock[id]:cover<=motionSeconds(supplierLeadDays(s,id,vendor)+1)
+}
+
 // The purchase window already deducted all stock and booked freight.
-function replenish(s,id,missing,onHand=s.stock[id]) {
+function replenish(s,id,missing,onHand=s.stock[id],cover) {
   if(!s.autoBuy||supervision(s,0,'buying')||dockMissing(s,id)) return
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
   if(lot<=0||reorderIssue(s,id)) return
   const {available,left}=reorderLimits(s)
   const qty=Math.min(lot,affordableBlanks(s,id),blanksForBudget(s,id,available))
-  if(qty&&orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,blankCost(s,id,qty))
+  if(!refillReady(s,id,qty,s.vendor,cover)) return
+  if(orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,blankCost(s,id,qty))
 }
 
 // A direct purchase at a neighbour has no outside vendor. A dedicated dock saves a day either way.
@@ -326,7 +336,28 @@ function supplierDepartureAge(s) {
   return s.lastReceipt>0&&s.lastReceipt<=s.time?gateTime(s,'receipt',s.lastReceipt):Infinity
 }
 
+// Pool only paid raw material already waiting outside the gate. Keep the approaching truck intact.
+function poolWaitingLoads(s) {
+  if(!s.purchaseQueue||s.purchaseQueue.length<2) return
+  const groups=new Map()
+  s.purchaseQueue=s.purchaseQueue.filter(p=>{
+    if(!p.automatic||p.arrives>s.time||p.vendor==null||p.parts||p.lunchDue!=null||p.lesson||
+       p.practice||p.alternative||!Number.isFinite(p.cost)) return true
+    const key=[p.vendor,p.product,p.dock].join(':')
+    const first=groups.get(key)
+    if(!first) {
+      groups.set(key,p)
+      return true
+    }
+    if(!Number.isSafeInteger(first.qty+p.qty)||!Number.isFinite(first.cost+p.cost)) return true
+    first.qty+=p.qty
+    first.cost+=p.cost
+    return false
+  })
+}
+
 function advanceSupplierQueue(s) {
+  poolWaitingLoads(s)
   const queue=s.purchaseQueue
   if(!queue?.length) return
   const head=s.purchase
@@ -565,7 +596,7 @@ function checkSupplies(s,reservations) {
   for(const need of purchaseNeeds(s,reservations)) {
     const {stock,limit}=need
     if(!reorderDue(s,stock,need)) continue
-    replenish(s,stock.id,limit,stock.qty)
+    replenish(s,stock.id,limit,stock.qty,need.cover)
   }
 }
 

@@ -117,3 +117,108 @@ test('just-in-time purchasing applies its stock target to already booked lorries
   `)
   assert.deepEqual([...results],[24,true,true,true])
 })
+
+for(const delegated of [false,true]) test((delegated?'director':'routine')+' batches freed warehouse slots but can rescue an empty line',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:0,autoBuy:true,autoOrder:false,talks:false})
+    s.stock.fill(0)
+    s.feeder.qty=0
+    s.job.qty=84
+    s.available[0]=150
+    if(${delegated}) {
+      appointExecutive(s,0,'buying',1)
+      managementUnit(s,0).modes.buying=2
+    }
+    const buy=()=>${delegated?'runExecutives(s)':'checkSupplies(s)'}
+
+    // A previous delivery is already on its way. The other line frees one slot at a time.
+    s.stock[1]=storage(s).capacity-50
+    orderMaterials(s,50,0,true)
+    const paid=s.money
+    for(let i=0;i<5;i++) {
+      s.stock[1]--
+      buy()
+    }
+    const first=[s.money===paid,supplierPurchases(s).length]
+    s=deserialize(serialize(s))
+    s.stock[1]--
+    buy()
+    const loads=supplierPurchases(s).map(p=>p.qty)
+
+    // With no booked supply the empty line can take even the last free slot.
+    s.purchase=null
+    delete s.purchaseQueue
+    s.stock[1]=storage(s).capacity-1
+    buy()
+    ;[first,loads,s.purchase?.qty]
+  `)
+  assert.deepEqual(structuredClone(results),[[true,1],[50,6],1])
+})
+
+test('queued overdue automatic loads share one approach without changing paid stock or moving a later purchase forward',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:-1,autoBuy:false,autoOrder:false,talks:false})
+    s.stock.fill(0)
+    s.available[0]=s.available[1]=150
+    for(let i=0;i<4;i++) orderMaterials(s,1,0,true)
+    orderMaterials(s,1,1,true)
+    orderMaterials(s,38,0,true)
+    orderMaterials(s,2,0)
+    s.time=10
+    orderMaterials(s,5,0,true)
+    const cash=s.money,used=storage(s).used,paid=supplierPurchases(s).reduce((a,p)=>a+p.cost,0)
+
+    // The paused import must agree with the live market even before the player resumes.
+    const copy=deserialize(serialize(s))
+    const head=s.purchase
+    handleMarket(s)
+    if(JSON.stringify(supplierPurchases(s))!==JSON.stringify(supplierPurchases(copy)))
+      throw Error('different queue after reload')
+    const rows=supplierPurchases(s)
+    const first=[head===s.purchase,rows.map(p=>p.qty),s.money===cash,storage(s).used===used,
+      rows.reduce((a,p)=>a+p.cost,0)===paid,supplierQuantity(s,0)]
+    s=deserialize(serialize(s))
+    const receipts=[]
+    for(let i=0;i<5000&&supplierPurchases(s).length;i++) {
+      const p=s.purchase
+      tick(s,step/secondsPerDay,false)
+      if(p&&s.purchase!==p) receipts.push(p.qty)
+    }
+    ;[first,receipts.sort((a,b)=>a-b),supplierPurchases(s).length]
+  `)
+  assert.deepEqual(structuredClone(results),[[true,[1,41,1,2,5],true,true,true,49],[1,1,2,5,41],0])
+})
+
+test('a short refill waits while the line is covered and can beat a later truck with express delivery',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:0,autoBuy:true,autoOrder:false})
+    s.stock.fill(0)
+    s.available[0]=100
+    const limit=motionSeconds(supplierLeadDays(s,0)+1)
+    const normal=refillReady(s,0,6,0,limit+1)
+    const early=refillReady(s,0,5,0,limit+1)
+    const urgent=refillReady(s,0,5,0,limit)
+    orderMaterials(s,12,0,true)
+    ;[normal,early,urgent,refillReady(s,0,1,0,0),refillReady(s,0,1,2,0)]
+  `)
+  assert.deepEqual([...results],[true,false,true,false,true])
+})
+
+test('different suppliers, docks, bundled components and individual promises retain their own receipts',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    s.time=12
+    const base={product:1,vendor:0,dock:3,ordered:1,arrives:10,qty:1,cost:2,automatic:true}
+    s.purchaseQueue=[{},{vendor:1},{dock:9},{parts:[{type:'join',qty:1}]},{lunchDue:10},{automatic:false},{}]
+      .map(extra=>({...base,...extra}))
+    poolWaitingLoads(s)
+    ;s.purchaseQueue.map(p=>p.qty)
+  `)
+  assert.deepEqual([...results],[2,1,1,1,1,1])
+})

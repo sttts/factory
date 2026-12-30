@@ -316,6 +316,9 @@ function decodeSave(text) {
   for(let i=version;i<saveVersion;i++) migrations[i](data.state,fail)
   validateState(data.state,fail)
 
+  // A paused import must show the same waiting loads as the next market check.
+  poolWaitingLoads(data.state)
+
   // Older handlers carried the exact same in-transit parts by hand. Keep that lot and its route intact.
   for(const w of data.state.workers) if(personalCart(w)&&w.agent.cargo!=='trolley') {
     const a=w.agent

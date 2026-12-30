@@ -718,6 +718,12 @@ First comes an uneven stroke, then a vibrating housing, then a growing oil stain
 
 A red exclamation mark warns when a machine’s condition falls below 20%. A healthy press with an empty cyan utilization bar gives the player a reason to follow the material.
 
+### Supplier loads at the receiving gate
+
+The purchasing routine and the purchasing director wait for six units to fit before booking a small refill. They may buy fewer if the material would run out within the delivery lead time plus one day and no earlier supplier load of that material is booked. An empty bin with no consumption forecast can also take an urgent refill. Manual purchases retain the player's quantity.
+
+When several paid automatic raw material deliveries are already due outside the gate, combine loads for the same supplier, material and dock. Keep the approaching truck, later arrivals, manual purchases, component loads and deliveries with individual commitments separate. Sum the original quantities and costs. Preserve the cash ledger and reserved storage, including when opening a paused save.
+
 ### Component material flow
 
 The warehouse owns a single stock balance per material grade. Carts reserve a subset of this balance for a machine. In transit stock cannot feed a cycle. The first completed cut consumes one delivered unit and subsequent cuts use its remainder. Moving a machine keeps its open unit and retargets its cart. Selling it releases unopened stock and includes the unused cuts at list value in the sale. Existing saves retain their orders, stock, progress and paid consignments. The new input history starts with the first observation.

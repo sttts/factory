@@ -334,7 +334,7 @@ function buyingProposal(s,id,plant,rule,careful,ordered) {
     const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
     if(!urgent&&(planned&&!stock.needed&&cover!==null||stock.qty>rule.stock+(careful?12:0))) continue
     const terms=purchaseTerms(s,product,limit,Math.min(s.available[product],storage(s).free),cover,careful)
-    if(terms.qty<=0) continue
+    if(!refillReady(s,product,terms.qty,terms.vendor,cover)) continue
     const proposal={action:'buy',product,...terms,why:'Material fehlt'}
     if(!ordered||!limitIssue(s,id,proposal,rule)) return proposal
   }
