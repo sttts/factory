@@ -393,13 +393,15 @@ def check_supply_clocks(page):
 
     # After receipt the stock level continues to fall even with the supplier menu closed.
     js("""state=startShift(state.identity)
-        for(let i=0;i<1200&&state.purchase;i++) tick(state,step/secondsPerDay)
+        state.job.qty=120
+        for(let i=0;i<1200&&(state.purchase||state.receipt);i++) tick(state,step/secondsPerDay)
         updateUI(true)""")
     before = js('state.stock[0]')
+    fill = supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))")
     js("for(let i=0;i<600;i++) tick(state,step/secondsPerDay);updateUI(true)")
     assert 0 < js('state.stock[0]') < before
     assert supply.locator('em').inner_text() == str(js('state.stock[0]'))+' Weißblech'
-    assert supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
+    assert 0 < supply.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))") < fill < 100
 
 
 def check_delivery_alarms(page):
