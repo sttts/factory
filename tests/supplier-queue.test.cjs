@@ -95,3 +95,25 @@ for(const delegated of [false,true]) test((delegated?'the purchasing director':'
   `)
   assert.deepEqual([...results],[36,36,2,2,true,9,13.75])
 })
+
+test('just-in-time purchasing applies its stock target to already booked lorries',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:0,autoBuy:true,autoOrder:false,productionMode:'jit'})
+    s.network.upgrades.push(jitTech)
+    s.stock.fill(0)
+    s.feeder.qty=0
+    s.job.qty=120
+    s.available[0]=180
+    checkSupplies(s)
+    const first=supplierQuantity(s,0)
+    for(let i=0;i<5;i++) checkSupplies(s)
+    const paid=supplierQuantity(s,0)
+    const cash=s.money
+    s=deserialize(serialize(s))
+    checkSupplies(s)
+    ;[first,paid>0&&paid<=purchaseTrigger(s,0)+jitRefill,supplierQuantity(s,0)===paid,s.money===cash]
+  `)
+  assert.deepEqual([...results],[24,true,true,true])
+})

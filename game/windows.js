@@ -342,10 +342,12 @@ function marketPanel(s) {
   const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
-  const incoming=supplierLoads(s,p=>p.product===i?1:0).map(({purchase:p,left})=>
-    '<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,p))))+
-    row(deliveryCargo(p),p.arrives<=s.time&&p===s.purchase?link('Anlieferung prüfen','crew'):
-      p===s.purchase?button('Transport · '+dealClock(left),'supplyTrip:purchase'):dealClock(left))+'</div>').join('')
+  const incoming=supplierPurchases(s).map(p=>{
+    const waiting=p.arrives<=s.time,time=dealClock(motionSeconds(p.arrives-s.time))
+    const status=p===s.purchase?(waiting?link('Anlieferung prüfen','crew'):button('Transport · '+time,'supplyTrip:purchase')):
+      waiting?'Wartet auf freien Weg':time
+    return '<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,p))))+row(deliveryCargo(p),status)+'</div>'
+  }).join('')
   const failed=s.embargo===s.vendor
   const action=failed?'':!limit?row(issue,cause):suggested?row(hold?'Manuell bestellen':'Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))

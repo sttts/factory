@@ -438,7 +438,7 @@ function purchaseTrigger(s,id=s.product) {
 function purchaseLot(s,id,needed,onHand=s.stock[id]) {
   if(!useJit(s)) return needed
   const trigger=purchaseTrigger(s,id)
-  const stock=onHand+inbound(s,0,id)
+  const stock=onHand+inbound(s,0,id)+supplierQuantity(s,id)
   return stock>trigger?0:Math.min(needed,trigger+jitRefill-stock)
 }
 function partsTarget(s,type) {

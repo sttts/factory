@@ -1008,7 +1008,7 @@ def check(engine, width, touch):
             click('#supplyChoices [value=join]')
         assert 'Tage fehlen' in page.locator('#win-market [data-fold=component-buy]').inner_text()
         click('#win-market [data-action^="buyComponents:"]')
-        assert js("pendingPart(state,'join')===16 && !state.purchase.qty && !state.purchase.automatic")
+        assert js("pendingPart(state,'join')===16 && !nextSupplierTruck(state).qty && !nextSupplierTruck(state).automatic")
         assert frame.get_attribute('data-order-by') is None
         assert frame.locator('data').inner_text() == '1'
         assert frame.locator('.supply-band .supply-travel').count() == 1

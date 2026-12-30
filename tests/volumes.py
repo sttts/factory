@@ -170,7 +170,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     assert all(t in market.locator('.incoming-order').inner_text() for t in ('Weißblech', 'Meyer', '150 M'))
     action('marketItem:0').tap()
     assert js('unitMark(offer(state,0,2))') in market.inner_text()
-    js("for(let i=0;i<1500&&state.purchase;i++) tick(state,step/secondsPerDay);updateUI(true)")
+    js("for(let i=0;i<1500&&supplierPurchases(state).length;i++) tick(state,step/secondsPerDay);updateUI(true)")
     opening = js('state.money')
 
     # A price change during a held click requires a fresh, deliberate purchase at the new price.
@@ -178,12 +178,15 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     page.mouse.down()
     js("state.materials[0]+=0.5;updateUI(true)")
     page.mouse.up()
-    assert js('!state.purchase') and js('state.money') == opening
+    assert js('!supplierPurchases(state).length') and js('state.money') == opening
     cost = js('blankCost(state,0,12)')
     assert '12 × Weißblech' in action('buy:12').inner_text()
     assert str(cost)+'\u00a0M' in action('buy:12').inner_text()
     action('buy:12').tap()
-    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [0, 2, 12, opening-cost]
-    assert not market.locator('[data-action^="buy:"]').count()
+    quote = '()=>{const p=nextSupplierTruck(state);return [p.product,p.vendor,p.qty,state.money]}'
+    assert js(quote) == [0, 2, 12, opening-cost]
+    assert action('buy:12').is_visible()
+    action('buy:12').tap()
+    assert js('supplierQuantity(state,0)') == 24 and js('state.money') == opening-2*cost
     assert not errors, errors[:2]
     print('market comparison, purchasing, research, languages and mobile OK')
