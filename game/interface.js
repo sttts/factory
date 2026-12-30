@@ -355,7 +355,7 @@ function openPanel(id,subject) {
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    if(!sameFile&&!productionDesk(win)) win.querySelector('.content').scrollTop=0
+    if(!sameFile&&!productionDesk(win)&&id!=='cartReport') win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
     if(id==='guide'&&win.classList.contains('map-preview')) {
@@ -365,7 +365,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.cartReport,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
     if(previous.lab) rememberLabView(previous)
   }
@@ -517,14 +517,13 @@ function openPanel(id,subject) {
     const index=Math.max(0,rows.findIndex(r=>r.key===source))
     win.review={rows,index,days:past.days,focus:floorKey(state,target),flow:false,prior:0}
   } else if(target&&previous!==win) delete win.review
-  if(id==='cartReport') {
-    if(previous?.dataset.kind==='constraints') {
-      win.scope=previous.scope
-      win.days=previous.days||30
-      win.haulYear=win.days===meterYear
-      delete win.haulDetail
-    }
-    win.days??=90
+
+  // Only a new report borrows the line and period from the bottleneck tree.
+  if(id==='cartReport'&&win.days==null) {
+    const tree=previous?.dataset.kind==='constraints'?previous:null
+    win.scope=tree?.scope||0
+    win.days=tree?(tree.days||30):90
+    win.haulYear=win.days===meterYear
   }
   if(id==='cart'&&previous!==win) {
     win.cartDriver=subject?.driver

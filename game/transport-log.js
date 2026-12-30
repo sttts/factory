@@ -5,7 +5,8 @@
 function haulMachine(o) {
   return o?.assetId?o.type+'_'+o.assetId:'shop'
 }
-function haulSource(s,id) {
+function haulSource(s,id,last=false) {
+  if(!id&&cartStops(s).length>1) return last?'dieLid':'dieBase'
   return haulMachine(id?lineMachine(s,id):activeFinisher(s))
 }
 function haulReceipt(s,w,lot,n,done) {
@@ -51,8 +52,11 @@ function measureHaul(s,w,dt,moved,unloading=false) {
       if(l.packed<bufferLimit(s,'line-'+id)) return idle()
     } else if(s.job&&s.waiting<bufferLimit(s,'pack')) unloading=true
   }
-  const [,source,target]=parts?supplyStops(s,w,id,a.partTo,b):[id,haulSource(s,id),'bench']
-  const [last,prior,origin]=w.cartOrigin||[id,source,'start']
+
+  // Both outputs are debited at the second press. The leg between presses is still empty.
+  const second=!parts&&!id&&!loaded&&!unloading&&(a?w:s.cart).pickup===1
+  const [,source,target]=parts?supplyStops(s,w,id,a.partTo,b):[id,haulSource(s,id,second||loaded||unloading),'bench']
+  const [last,prior,origin]=second?[id,'dieBase','dieBase']:w.cartOrigin||[id,source,'start']
   const kind=unloading?'sort':!moved?'blocked':loaded?'loaded':
     last!==id?'change':prior!==source?'switch':'back'
   const route=loaded||unloading?id+':'+source+':'+target:last+':'+origin+':'+source

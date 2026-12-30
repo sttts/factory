@@ -373,6 +373,17 @@ def check_transport_analysis(page, click, photo):
         return Math.abs(parseFloat(bar.style.width)-elapsed/90*100)<.01
     }""")
     photo('transport-routes')
+
+    # A second entry from the bottleneck tree must raise the existing report intact.
+    inspect = 'w=>[w.scope,w.days,w.haulDetail,w.querySelector(".content").scrollTop]'
+    before = team.evaluate(inspect)
+    click('#desk-production')
+    click('#deskMenu [data-destination=constraints]')
+    page.locator('#win-constraints .desk-lines').select_option('0')
+    click('#win-constraints [data-action="floorPeriod:month"]')
+    click('#win-constraints .meter-station[data-action="panel:cartReport"]')
+    after = team.evaluate(inspect)
+    assert before[:3] == [1, 90, 'change'] == after[:3] and abs(before[3] - after[3]) < 2, (before, after)
     click('#win-cartReport .haul-driver')
     cart = page.locator('#win-cart')
     assert cart.locator('.desk-lines').input_value() == '1'
@@ -408,6 +419,7 @@ def check_transport_analysis(page, click, photo):
     assert name in cart.locator('.station-person').inner_text()
     click('#win-cart [data-action=close]')
     click('#win-cartReport [data-action=close]')
+    click('#win-constraints [data-action=close]')
 
 
 def check_carts(page, photo):

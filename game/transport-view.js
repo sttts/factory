@@ -61,7 +61,7 @@ function haulOutputs(s,report) {
     '</th><th>'+tr('Ø Ladung')+'</th></tr></thead><tbody>'+lines.join('')+'</tbody></table>'
 }
 function haulPlace(key) {
-  const names={shop:'Pressen',store:'Lager',bench:'Packtisch',start:'Dienstbeginn'}
+  const names={dieBase:pairedDies[0],dieLid:pairedDies[1],shop:'Pressen',store:'Lager',bench:'Packtisch',start:'Dienstbeginn'}
   if(Object.hasOwn(names,key)) return tr(names[key])
   const [type,id]=key.split('_')
   return Object.hasOwn(buildables,type)&&/^\d+$/.test(id)?tr(buildables[type][0])+' #'+id:tr('Fertigung')

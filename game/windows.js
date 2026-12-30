@@ -1478,7 +1478,7 @@ function arrangeDesk() {
   // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
   const outputGuide=!usingMap&&pair.some(productionDesk)&&pair.find(w=>w.querySelector('.output-goal'))
   const carts=pair.length===2&&pair.find(w=>w.id==='win-cartReport')&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))
-  const source=carts?pair.find(w=>w.matches('.cartReport')):outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
+  const source=carts?wins[1]:outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
     pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w)))
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
@@ -1506,7 +1506,9 @@ function arrangeDesk() {
     // A detail window shares the desk with its source. On a phone leave at least its title exposed.
     const side=source.offsetWidth+detail.offsetWidth+left+18<=width
     const rear=side?source:wins[1],front=side?detail:current
-    const base=deskTop()||8
+
+    // Match the standalone report height even at the bottom of its scroll range.
+    const base=deskTop()||(carts?10:8)
     const sourceX=side&&talking?deskX(left,width-source.offsetWidth-detail.offsetWidth,
       parseFloat(source.style.getPropertyValue('--desk-x'))||left):left
     for(const win of [rear,front]) {

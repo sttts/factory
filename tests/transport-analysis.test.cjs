@@ -103,3 +103,22 @@ test('old saves do not invent history and malformed route context cannot become 
   `)
   assert.deepEqual([...results],[0,0,0,1,1])
 })
+
+test('the second pickup on the main line starts at the first press, not the packing bench',()=>{
+  const results=model(workshop+`
+    sharedBreaks(s,false)
+    s.autoBuy=s.autoOrder=false
+    s.purchase=null
+    s.presses[0].access=[5,3]
+    s.presses[1].access=[6,3]
+    for(const p of s.presses) Object.assign(p,{made:12,buffer:6})
+    Object.assign(s.cart,{x:5,y:3,pickup:0,load:0,next:null})
+    employee(s,2).cartOrigin=[0,'shop','bench']
+    for(let i=0;i<60;i++) tick(s,step/secondsPerDay,false)
+    const r=haulSummary(s,30)
+    check(r)
+    const a=r.lines.get(0).activities
+    ;[a.switch?.paths[0].a,a.switch?.paths[0].b,a.back?.time||0,a.loaded?.paths[0].a]
+  `)
+  assert.deepEqual([...results],['dieBase','dieLid',0,'dieLid'])
+})
