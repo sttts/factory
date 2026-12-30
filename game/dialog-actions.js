@@ -34,7 +34,7 @@ const viewCommands=new Set([
 
 // In these single-choice lists only the current entry is disabled. A locked action is never a selection.
 const choiceFilters=new Set(['fleetClass','from','to','goods','interval','loadLimit','keepStock','freightPriority','bankPage','cashSpan','loanTerm','staffJob','staffSort','offerSector','manageTab','marketItem','lotProduct'])
-const viewFilters=new Set(['outputIdea','vehicleTab','catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','staffDirection','laneChoice','raceProduct','raceDetail','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','motorSize','motorPerson','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
+const viewFilters=new Set(['outputIdea','vehicleTab','catalogLine','catalogFilter','staffMode','staffProduct','staffTrade','laneChoice','raceProduct','raceDetail','sitePlan','siteMonth','compareVerdict','atlasTab','labFilter','labMachineFilter','ambition','wealthPick','overlay','stationTab','stationCrew','stationBuffer','motorSize','motorPerson','guideStep','offerSort','offerFilter','boardSort','boardFilter','boardPick','earlyLab','wage'])
 function dialogIntent(btn,kind) {
   if(btn.dataset.destination) return 'view'
   const action=btn.dataset.action

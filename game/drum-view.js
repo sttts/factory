@@ -514,7 +514,7 @@ Gut gefüllt|Well stocked|Bien garni|Ben fornita|Suficiente|十分|充足
 Fast leer|Almost empty|Presque vide|Quasi vuota|Casi vacía|残りわずか|快空了
 Leer|Empty|Vide|Vuota|Vacía|空|空
 Zum Taktgeber|To pacemaker|Voir la cadence|Vedi il ritmo|Ver el ritmo|基準工程へ|返回节拍点
-Alle Wege|All links|Tous les liens|Tutti i flussi|Todas las rutas|全経路|全部路线
+Alle Wege|All routes|Tous les trajets|Tutti i percorsi|Todas las rutas|すべての経路|所有路线
 Engpasstakt einschalten|Pace to bottleneck|Suivre le goulot|Segui il collo di bottiglia|Seguir el cuello de botella|制約に合わせる|按瓶颈节拍生产
 Direkte Verbindungen|Direct links|Liens directs|Collegamenti diretti|Conexiones directas|直接の経路|直接连接
 Vorschau|Preview|Aperçu|Anteprima|Vista previa|プレビュー|预览

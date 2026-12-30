@@ -466,3 +466,61 @@ test('moving the next books to a different line does not release reserved paper'
   `)
   assert.deepEqual([...result],[0,12,12,12])
 })
+
+test('fixed routes split direct inputs and survive a reload during the delivery',()=>{
+  model(workshop+`
+    const id=line().id
+    const steel=s.workers.find(w=>w.serial===2)
+    const parts=s.workers.find(w=>w!==steel&&shiftTrade(w)==='Transport')
+    const scope=(...paths)=>({lines:[id],paths:{[id]:paths}})
+    if(!assignScope(s,steel,scope('input:blank'))||!assignScope(s,parts,scope('input:join','output')))
+      throw Error('route assignment')
+    start(24)
+    s.network.parts.join=24
+    const carried=new Set()
+    let restored=false,shipped=false
+    for(let i=0;i<18000&&!shipped;i++) {
+      tick(s,step/secondsPerDay,false)
+      for(const slot of ['blank','join']) {
+        const bin=inputLoad(s,id,slot)
+        if(!bin?.carrying||bin.parked) continue
+        if(bin.worker!==(slot==='blank'?steel:parts).serial) throw Error('wrong driver for '+slot)
+        carried.add(slot)
+      }
+      if(!restored&&inputLoad(s,id,'join')?.carrying) {
+        reload()
+        const actual=s.workers.find(w=>w.serial===parts.serial)
+        if(!actual.assignment.paths[id].includes('output')||inputLoad(s,id,'join').worker!==parts.serial)
+          throw Error('lost route or load')
+        restored=true
+      }
+      shipped=s.settlements.rows.some(r=>r.product===1&&r.qty===24)
+    }
+    if(!restored||!shipped||carried.size!==2) throw Error(JSON.stringify({restored,shipped,carried:[...carried],time:s.time,
+      line:[line().state,line().remaining,line().parts,line().packed,line().crew],loads:s.partLoads,
+      workers:s.workers.filter(w=>shiftTrade(w)==='Transport').map(w=>[w.serial,w.assignment,w.pendingScope,w.agent?.task])}))
+  `)
+})
+
+test('all paths cover a newly built shop while a fixed list retains its original machine',()=>{
+  const results=model(workshop+`
+    const id=line().id
+    const w=s.workers.find(w=>w.serial===2)
+    const install=()=>installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
+    const first=install()
+    const keys=transportPaths(s,line()).map(p=>p.key)
+    if(!assignScope(s,w,{lines:[id],paths:{[id]:keys}})) throw Error('fixed route set')
+    const second=install()
+    const exists=transportPaths(s,line()).some(p=>p.key==='shop:'+second.assetId)
+    reload()
+    const driver=s.workers.find(a=>a.serial===w.serial)
+    const eligible=(worker,shop)=>coversPartRoute(s,worker,-cell(shop.x,shop.y),line(),'blank',shop.assetId)
+    const fixed=[eligible(driver,first),eligible(driver,second)]
+    if(!assignScope(s,driver,{lines:[id],paths:{[id]:null}})) throw Error('all routes')
+    reload()
+    const all=s.workers.find(a=>a.serial===w.serial)
+    const valid=validScope(s,{lines:[id],paths:{[id]:['shop:'+(s.assetSerial+1)]}})
+    ;[exists,...fixed,...[first,second].map(shop=>eligible(all,shop)),all.assignment.paths[id],valid]
+  `)
+  assert.deepEqual([...results],[true,true,false,true,true,null,false])
+})

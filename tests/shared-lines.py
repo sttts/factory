@@ -702,21 +702,26 @@ def check(engine, width, touch):
         assert js('lanePreview?.markers[0].id===1')
         page.wait_for_function('lanePreview && !sceneDirty', timeout=5000)
         photo('picker')
-        press_picker = page.locator('[data-staff-machine="1"]')
-        assert press_picker.locator('option[value="1"]').text_content() == 'Abkantbank → Nietbank'
-        press_picker.select_option('1')
-        click('[data-action="staffDirection:1/after"]')
-        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
+        all_routes = page.locator('[data-staff-all="1"]')
+        paths = page.locator('[data-staff-path="1"]')
+        assert all_routes.is_checked() and not paths.count()
+        click('[data-staff-all="1"]')
+        assert not all_routes.is_checked()
+        assert {box.get_attribute('value') for box in paths.all()} == {'input:blank', 'input:join', 'output'}
+        assert 'Nietbank → Packtisch' in page.locator('.staff-ways').inner_text()
+        assert all(box.is_checked() for box in paths.all())
+        for key in ('input:blank', 'input:join'):
+            click(f'[data-staff-path="1"][value="{key}"]')
         photo('preview')
         assert not js('state.workers[2].assignment')
         click('[data-action="applyStaff"]')
         assert js('''() => {
           const scope=state.workers[2].assignment||state.workers[2].pendingScope
-          return scope.lines.join()==="1"&&scope.routes[1].machine===1&&scope.routes[1].direction==="after"
+          return scope.lines.join()==="1"&&scope.paths[1].join()==="output"
         }''')
         click('[data-action="staffScope:2"]')
-        assert press_picker.input_value() == '1'
-        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
+        assert not all_routes.is_checked()
+        assert [box.get_attribute('value') for box in paths.all() if box.is_checked()] == ['output']
         click('[data-action="staffMode:all"]')
         assert page.locator('.staffScope .shift-head .lane-tag').count() == 0
         assert page.locator('.staffScope .shift-every .lane-tag').all_inner_texts() == ['H', '1']
