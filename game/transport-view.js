@@ -146,10 +146,11 @@ function cartPorts(s,way) {
     return [source,target]
   }
   const raw=slot==='blank',material=shop?shopMaterials[shop.type]?.[0]:product
-  const {kit,kits,stock}=pickupStock(s,material,slot)
+  const {kit,kits,stock}=pickupStock(s,material,slot,to)
   const name=raw?products[material].material:shop?departments[slot][3]:recipeInputName(product,slot)
   const stores=raw||kits?[]:s.objects.filter(o=>o.type===slot&&!(o.buildUntil>s.time))
-  const source=raw?bin(name,stock,null,'raw:'+material+':stock','raw:'+material+':ticks',[]):
+  const metric=raw&&blankPickupKey(material,to)
+  const source=raw?bin(name,stock,null,metric,to?metric:'raw:'+material+':ticks',[]):
     bin(kits?products[kit].name:name,stock,null,'shelf:'+slot,'shelves',stores)
   if(kit!=null) source.kit='kit:'+kit
   source.material=material

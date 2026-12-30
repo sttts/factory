@@ -131,6 +131,33 @@ test('the second pickup on the main line starts at the first press, not the pack
   assert.deepEqual([...results],['dieBase','dieLid',0,'dieLid'])
 })
 
+test('the stamping cart can collect only surplus sheets, including in its buffer history',()=>{
+  const results=model(`
+    let s=startShift(undefined,1,112350)
+    arrangeWorkshop(s,0)
+    s.talks=s.autoOrder=s.autoBuy=false
+    s.network.buyParts=true
+    s.purchase=null
+    s.job.qty=12
+    s.feeder={product:1,qty:0}
+    const o=s.objects.find(o=>o.type==='stamp'),to=-cell(o.x,o.y)
+    const port={metric:'raw:1:shop',coverage:'raw:1:shop'}
+    roster(s,mapOf(s))
+    const end=problemSecond(s.time),rows=[],results=[]
+    for(const n of [12,15,12]) {
+      s.stock[1]=n
+      const values={}
+      readLineStock(s,values)
+      const route=partDestinations(s,mapOf(s)).find(r=>r.to===to)
+      results.push(partBatch(s,route,'blank',true)?.available||0,values[port.metric])
+      rows.push({day:end-2+rows.length,values})
+    }
+    const graph=cartHistory({...s,lineMeters:{days:rows}},employee(s,2),{key:'0:shop:'+o.assetId},port)
+    ;[...results,graph?.samples.join()]
+  `)
+  assert.deepEqual([...results],[0,0,3,3,0,0,'0,3'])
+})
+
 test('a pickup uses the same kit priority in the live route and the opening stock after reload',()=>{
   const results=model(workshop+`
     for(let i=0;i<60;i++) tick(s,.1,false)

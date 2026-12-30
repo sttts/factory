@@ -241,7 +241,17 @@ function missedPickup(s,l,key,values) {
   return now>=arrival?'rule':'forming'
 }
 
+function blankPickupKey(product,to) {
+  return 'raw:'+product+':'+(to<0?'shop':to?'line':'stock')
+}
+
 function readLineStock(s,values) {
+  // A zero is an observed empty pickup. Missing readings predate the reservation breakdown.
+  function pickup(product,to) {
+    const key=blankPickupKey(product,to)
+    values[key]??=pickupBlanks(s,product,to)
+  }
+
   function add(key,n) {if(n>0) values[key]=(values[key]||0)+n}
   const materials=new Set([s.product])
   function asset(o,n,busy) {
@@ -269,6 +279,7 @@ function readLineStock(s,values) {
 
     // The pair of presses shares one pickup buffer. Only complete pairs are ready.
     if(!l) values[k+'out']=cartStock(s)
+    else pickup(product,id)
     add(k+'rawMove',l?inputLoad(s,id,'blank')?.carrying:0)
     add(k+'raw',l?readyQty(inputLoad(s,id,'blank')):s.feeder?.qty)
     const owner=l||dispatchLot(s)
@@ -352,7 +363,11 @@ function readLineStock(s,values) {
       if(!stock||workCode(o.status)!=='s') meterWait(s,meterStation(o),o.status,add)
       add(meterStation(o)+':raw',stock)
       add(meterStation(o)+':ride',load?.carrying)
-      if(shopMaterials[o.type]) materials.add(shopMaterials[o.type][0])
+      if(shopMaterials[o.type]) {
+        const product=shopMaterials[o.type][0]
+        materials.add(product)
+        pickup(product,-cell(o.x,o.y))
+      }
     }
   }
   for(const [type,n] of Object.entries(s.network.supplied||{})) add('buy:'+type,n)

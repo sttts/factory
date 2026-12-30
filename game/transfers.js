@@ -240,11 +240,31 @@ function partDestinations(s,m) {
 }
 
 // A single pickup takes a compatible kit first. Loose parts form a separate load.
-function pickupStock(s,product,slot) {
-  const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
+function pickupStock(s,product,slot,to) {
+  if(slot==='blank') return {stock:pickupBlanks(s,product,to)}
+  const kit=product!=null?componentFor(product,slot):null
   const kits=freeKits(s,kit)
-  const stock=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
-  return {kit,kits,stock}
+  return {kit,kits,stock:kits||freeParts(s,slot)}
+}
+
+// A shared shelf has different reservations for assembly and prefabrication.
+function pickupBlanks(s,product,to) {
+  let available=freeStock(s,0,product)
+  if(available>0&&to>0&&!s.network.buyParts) {
+    // A cart for an assembly line must leave the sheets promised to its own upstream shops.
+    const local=shopDemand(s).get(product)
+    if(local) {
+      const allocated=s.stock[product]-available-reservedShopStock(s,product)
+      available=Math.min(available,Math.max(0,assemblyBlanks(s,product,local)-allocated))
+    }
+  }
+  if(available>0&&to<0) {
+    // Stock production may only draw on surplus once the signed orders have their parts.
+    const committed=assemblyBlanks(s,product)
+    const held=reservedShopStock(s,product)
+    if(committed) available=Math.min(available,Math.max(0,s.stock[product]-committed-held))
+  }
+  return available
 }
 
 // Count each reserved bin once, including the stock already travelling in a cart.
@@ -254,23 +274,8 @@ function partBatch(s,route,slot,preview=false) {
   const bin=inputLoad(s,to,slot)
   const need=slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted
   if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refillAt)) return
-  const {kit,kits,stock}=pickupStock(s,product,slot)
+  const {kit,kits,stock:available}=pickupStock(s,product,slot,to)
   const type=kits?null:slot
-  let available=stock
-  if(available>0&&slot==='blank'&&to>0&&!s.network.buyParts) {
-    // A cart for an assembly line must leave the sheets promised to its own upstream shops.
-    const local=shopDemand(s).get(product)
-    if(local) {
-      const allocated=s.stock[product]-available-reservedShopStock(s,product)
-      available=Math.min(available,Math.max(0,assemblyBlanks(s,product,local)-allocated))
-    }
-  }
-  if(available>0&&slot==='blank'&&to<0) {
-    // Stock production may only draw on surplus once the signed orders have their parts.
-    const committed=assemblyBlanks(s,product)
-    const held=reservedShopStock(s,product)
-    if(committed) available=Math.min(available,Math.max(0,s.stock[product]-committed-held))
-  }
   if(available<=0||bin&&bin.type!==type) return
   const id=kits?kit:slot==='blank'?product:undefined
   const load=bin||{to,type,product:id,qty:0}
