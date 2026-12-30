@@ -340,7 +340,74 @@ def check_meter(page, click):
         ['in', 'Packtisch 2 wartete auf den Wagen', '6,5 Tage'],
     ]
     click('#win-constraints .meter-note button:last-child')
-    assert page.locator('#win-cart').is_visible()
+    assert page.locator('#win-cartReport').is_visible()
+
+
+def check_transport_analysis(page, click, photo):
+    js = page.evaluate
+    prepare_shared_lines(page)
+    js("""() => {
+        const s=state
+        for(let i=0;i<800;i++) tick(s,.1,false)
+        state=deserialize(serialize(s))
+        panels.replaceChildren()
+        setHints('off')
+        updateUI(true)
+    }""")
+    click('#desk-production')
+    click('#deskMenu [data-destination=cartReport]')
+    team = page.locator('#win-cartReport')
+    assert team.locator('.haul-output tbody tr').count() == 2
+    assert team.locator('.haul-driver').count() == 1
+    assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
+    deliveries = team.locator('.haul-output').inner_text()
+    team.locator('.desk-lines').select_option('1')
+    assert deliveries == team.locator('.haul-output').inner_text()
+    click('#win-cartReport [data-action="haulPath:change"]')
+    assert team.locator('.haul-paths [data-lane="0"]').count()
+    assert team.locator('.haul-paths [data-lane="1"]').count()
+    assert team.locator('.meter-note').is_visible()
+    assert team.evaluate("""w=>{
+        const bar=w.querySelector('.control-anchor em')
+        const elapsed=w.haulCache.report.lines.get(1).activities.change.time
+        return Math.abs(parseFloat(bar.style.width)-elapsed/90*100)<.01
+    }""")
+    photo('transport-routes')
+    click('#win-cartReport .haul-driver')
+    cart = page.locator('#win-cart')
+    assert cart.locator('.desk-lines').input_value() == '1'
+    assert cart.locator('.haul-base b').inner_text() == '100 % = 90 Tage'
+    assert cart.locator('.haul-paths').inner_text() == team.locator('.haul-paths').inner_text().replace('Personentage', 'Tage')
+    assert team.locator('.title').is_visible()
+    click('#win-cart [data-action=haulHide]')
+    click('#win-cart [data-action="floorPeriod:month"]')
+    assert cart.locator('.haul-base b').inner_text() == '100 % = 30 Tage'
+    cart.locator('.desk-lines').select_option('0')
+    click('#win-cart [data-action=close]')
+    assert team.locator('.desk-lines').input_value() == '1'
+    assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
+    assert team.locator('.haul-paths').is_visible()
+    click('#win-cartReport [data-action=haulHide]')
+
+    # A second employee gets a personal window, including the live page and the staff tab.
+    name = js("""() => {
+        const s=state
+        while(Math.abs(s.time-Math.round(s.time))>1e-6) tick(s,.1,false)
+        Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+        if(!hire(s,0)) throw Error('hire')
+        for(let i=0;i<20;i++) tick(s,.1,false)
+        updateUI(true)
+        return s.workers.at(-1).name
+    }""")
+    click('#win-cartReport .haul-driver + .haul-driver')
+    assert name in cart.locator('.haul-person').inner_text()
+    assert cart.locator('.haul-base b').inner_text() == '100 % = 2 Tage'
+    click('#win-cart [data-action="floorPeriod:live"]')
+    assert name in cart.locator('.driver-rows').inner_text()
+    click('#win-cart [data-action="stationTab:staff"]')
+    assert name in cart.locator('.station-person').inner_text()
+    click('#win-cart [data-action=close]')
+    click('#win-cartReport [data-action=close]')
 
 
 def check_carts(page, photo):
@@ -781,6 +848,7 @@ def check(engine, width, touch):
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_meter(page, click)
+        check_transport_analysis(page, click, photo)
         check_carts(page, photo)
 
         # The second cart belongs to the new hire. Select it from the existing machine window.

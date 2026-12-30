@@ -530,6 +530,7 @@ function validateState(s,fail) {
   for(const name of quoteFields) if(s[name].length!==products.length) fail()
   if(s.rates!==undefined&&(!s.rates||Object.entries(s.rates).some(([id,values])=>!product(+id)||
     !Array.isArray(values)||values.length>6||!values.every(n=>Number.isFinite(n)&&n>0)))) fail()
+  for(const c of [s.cart,...s.workers]) if(c.cartSorted!=null&&(!Number.isInteger(c.cartSorted)||c.cartSorted<1||c.cartSorted>5)) delete c.cartSorted
   if(s.cart.teams!==undefined&&(!s.cart.teams||typeof s.cart.teams!=='object'||Array.isArray(s.cart.teams)||
     Object.entries(s.cart.teams).some(([id,ids])=>!product(+id)||typeof ids!=='string'||!/^(?:\d+(?:,\d+)*)?$/.test(ids)))) fail()
   if(s.stockPrices!==undefined&&(!s.stockPrices||Object.entries(s.stockPrices).some(([id,value])=>
@@ -565,6 +566,8 @@ function validateState(s,fail) {
     for(const plant of [w.plantId,w.pendingPlant]) if(plant&&!plantAt(s,plant)) fail()
     // Old monthly totals cannot be assigned to individual days.
     delete w.activityLog
+    if(w.cartOrigin!==undefined&&(!Array.isArray(w.cartOrigin)||w.cartOrigin.length!==3||
+      !Number.isSafeInteger(w.cartOrigin[0])||w.cartOrigin[0]<0||!w.cartOrigin.slice(1).every(k=>typeof k==='string'&&/^[\w-]{1,28}$/.test(k)))) delete w.cartOrigin
     const history=w.activityDays
     if(history!==undefined) {
       if(!Array.isArray(history)||history.length>shiftHistoryDays+1||
@@ -714,7 +717,7 @@ function validateState(s,fail) {
     const parked=line.parked??[]
     if(typeof line.loads!=='object'||Array.isArray(line.loads)||!Array.isArray(parked)||
       loads.some(([id,n])=>!/^\d+$/.test(id)||!validLoad(n))||
-      parked.some(c=>!validLoad(c?.qty)||!Array.isArray(c.spot)||c.spot.length!==2||
+      parked.some(c=>!validLoad(c?.qty)||c.cartSorted!=null&&(!validLoad(c.cartSorted)||c.cartSorted+c.qty>6)||!Array.isArray(c.spot)||c.spot.length!==2||
         !c.spot.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<32))||
       loads.reduce((sum,[,n])=>sum+n,0)+parked.reduce((sum,c)=>sum+c.qty,0)!==transit) fail()
   }

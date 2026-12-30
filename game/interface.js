@@ -517,6 +517,26 @@ function openPanel(id,subject) {
     const index=Math.max(0,rows.findIndex(r=>r.key===source))
     win.review={rows,index,days:past.days,focus:floorKey(state,target),flow:false,prior:0}
   } else if(target&&previous!==win) delete win.review
+  if(id==='cartReport') {
+    if(previous?.dataset.kind==='constraints') {
+      win.scope=previous.scope
+      win.days=previous.days||30
+      win.haulYear=win.days===meterYear
+      delete win.haulDetail
+    }
+    win.days??=90
+  }
+  if(id==='cart'&&previous!==win) {
+    win.cartDriver=subject?.driver
+    win.haulYear=subject?.days===meterYear||win.review?.days===meterYear
+    win.scope=previous?.scope||0
+    win.haulDetail=subject?.detail
+    delete win.haulHidden
+    if(subject?.driver!=null) {
+      win.stationTab='run'
+      win.review={days:subject.days,rows:[],index:0,prior:0}
+    }
+  }
   const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -618,6 +638,23 @@ function act(win,action) {
   if(command==='drumLesson') return drumLesson(win,arg)
   if(command==='drumNode') return drumFocus(s,win,action.slice(9))
   if(command==='reviewStop') return inspectReview(action.slice(11))
+  if(command==='inspectCart') {
+    win.cartPick=n
+    refreshPanel(win)
+    return openPanel('cart',{driver:n,days:win.days,detail:win.haulDetail})
+  }
+  if(command==='haulPath'||command==='haulHide') {
+    win.haulHidden=command==='haulHide'
+    if(!win.haulHidden) win.haulDetail=win.haulDetail===arg?null:arg
+    panels.layoutKey=null
+    updateUI(true)
+    if(!win.haulHidden&&win.haulDetail) {
+      const row=win.querySelector('.control-anchor')
+      row?.scrollIntoView({block:'center'})
+      placeMeterNote(win)
+    }
+    return
+  }
   if(command==='floorPeriod') return changeFloorPeriod(s,win,arg)
   if(command==='problem') return showProblem(action.slice(8))
   if(command==='problemList') return showProblem(null)

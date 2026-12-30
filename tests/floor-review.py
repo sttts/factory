@@ -313,8 +313,8 @@ def try_views(browser, width):
     # A comparison may borrow the map. Cancellation must restore the exact scroll and time period.
     desk('constraints')
     action('floorPeriod:quarter')
-    choose('#win-constraints .meter-station[data-action="panel:cart"]')
-    assert js("panels.lastElementChild.id==='win-cart'&&panels.lastElementChild.review.days===90")
+    choose('#win-constraints .meter-station[data-action="panel:cartReport"]')
+    assert js("panels.lastElementChild.id==='win-cartReport'&&panels.lastElementChild.days===90")
     scroll = js("""()=>{
         const c=panels.lastElementChild.querySelector('.content')
         c.scrollTop=111
@@ -326,7 +326,7 @@ def try_views(browser, width):
     choose('[data-edit=pickStagger]')
     choose('[data-edit=pickDoor]')
     choose('[data-edit=discard]')
-    assert js("panels.lastElementChild.review.days===90")
+    assert js("panels.lastElementChild.days===90")
     assert abs(js("panels.lastElementChild.querySelector('.content').scrollTop") - scroll) < 2
     action('close')
     assert js("panels.lastElementChild.id==='win-constraints'&&panels.lastElementChild.review.days===90")

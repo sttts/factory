@@ -14,6 +14,7 @@ function meterTitle(n) {
 // Both the tile and Hilde lead directly to the ordinary station window.
 function meterAction(s,n) {
   const o=n.machine
+  if(n.focus==='cart') return 'panel:cartReport'
   return n.action||(o?.fixture?'panel:table'+(o.fixture-1):o?'deskMachine:'+shiftKey(s,o):'panel:parts')
 }
 
@@ -260,7 +261,7 @@ function placeMeterNote(win) {
   // On short screens reserve room for a horizontal drag through the centre.
   const box=win.getBoundingClientRect(),gap=20
   const rear=win.previousElementSibling
-  const paired=(productionDesk(rear)||rear?.querySelector('.output-goal'))&&!rear.classList.contains('stowed')
+  const paired=(productionDesk(rear)||rear?.matches('.cartReport,.cart')||rear?.querySelector('.output-goal'))&&!rear.classList.contains('stowed')
   const space=innerWidth-box.right
   const available=paired?space:innerHeight<=490?(innerWidth-box.width)/2:Math.max(space,box.left)
   const width=Math.min(315,available-gap-5)
@@ -294,7 +295,7 @@ function placeMeterNote(win) {
   note.style.setProperty('--tip',(y-top-note.clientTop)+'px')
 }
 document.addEventListener('scroll',event=>{
-  if(event.target.matches?.('.production-desk>.content')) placeMeterNote(event.target.parentElement)
+  if(event.target.matches?.('.production-desk>.content,.cartReport>.content,.cart>.content')) placeMeterNote(event.target.parentElement)
 },true)
 
 function paintLineSheet(s,win,content) {

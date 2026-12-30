@@ -4,7 +4,7 @@
 const deskMenus={
   crew:['crew','hire','shift','pay','union','safety','canteen','management'],
   market:['market','order','product','clients','tender','buying','storage','catalog','volumes'],
-  production:['constraints','flowTime','production','staffing','parts','garage','fleet','lab','labTree'],
+  production:['constraints','flowTime','cartReport','production','staffing','parts','garage','fleet','lab','labTree'],
   bank:['bank','account','cash','exchange','tax','stats'],
   paper:['paper','staffLetter','archive','kiosk'],
   guide:['guide','career']

@@ -577,6 +577,7 @@ function partsRun(s,w,m) {
       s.cart.x=a.x
       s.cart.y=a.y
     }
+    if(shiftTrade(w)==='Transport'&&!s.design) w.cartOrigin=supplyStops(s,w,line.id,to,moving)
     meterInput(s,to,slot,moving.carrying)
     if(to===0&&slot==='blank') {
       s.feeder.qty+=moving.carrying

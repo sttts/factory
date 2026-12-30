@@ -3,7 +3,7 @@
 // Only long records, lists and reports get extra chrome. Choices and modal questions keep their natural size.
 const readingWindows=new Set([
   'order','product','prepare','estimate','market','catalog','clients','component','parts','storage','shipping','fleet','rail',
-  'production','constraints','lab','labTree','labSheet','labMachines','patents','object','press0','press1','table0','table1','cart',
+  'production','constraints','cartReport','lab','labTree','labSheet','labMachines','patents','object','press0','press1','table0','table1','cart',
   'paper','archive','help','career','guide','shortcuts','office','reception','crew','worker','hire','pay',
   'account','cash','stats','bank','exchange','volumes','groupDesk','management','invest','plant','region','tender','district','land',
   'water','safety','exhaust','audit','lost'

@@ -12,7 +12,7 @@ const deskTopics={
 const deskTitles={pair:'Maschinen',stock:'Lieferanten',door:'Schicht & Pausen',buffer:'Zwischenlager',pace:'Taktgeber',wear:'Wartung'}
 const deskReplies=Object.fromEntries(Object.entries(deskTopics).map(([id,[,,original]])=>[id,original?[original]:[]]))
 const deskGroups={
-  cart:'cart table0 table1',door:'shift',parts:'parts component',stock:'market suppliers purchase',
+  cart:'cart cartReport table0 table1',door:'shift',parts:'parts component',stock:'market suppliers purchase',
   buffer:'storage',pace:'production flowTime',wear:'press0 press1 object',orders:'order product volumes',
   cost:'estimate',shipping:'shipping',cash:'bank account cash stats tax',lab:'lab labTree labSheet labMachines patents',
   rivals:'exchange plant district visit rivals',people:'crew staff hire worker union pay management'

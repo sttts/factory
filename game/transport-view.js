@@ -1,0 +1,169 @@
+'use strict'
+
+const haulLabels={
+  loaded:['Lastfahrt','#007864','Hier war Ware an Bord. Kürzere Wege sparen auch die Rückfahrt.'],
+  sort:['Be- und Entladen','#955909','Das Aufnehmen geht sofort. Die Zeit vergeht beim Sortieren am Packtisch.'],
+  back:['An- und Rückweg','#216490','Leer zur ersten Abholung oder zurück zur selben Abholstelle.'],
+  switch:['Maschinenwechsel','#8d519e','Die nächste Abholung lag an einer anderen Station derselben Linie.'],
+  change:['Linienwechsel','#7138b7','Die Leerfahrt zur neuen Linie zählt nur dort. Vergleichen Sie die Wege der Springer.'],
+  blocked:['Blockiert','#ba3421','Der Weg oder die Ablage war voll. Prüfen Sie die Strecke und den Platz am Ziel.']
+}
+function haulHeading(title,info) {
+  return '<div class="haul-heading"><b>'+tr(title)+'</b><span>'+info+'</span></div>'
+}
+function haulSwatch(id) {
+  return id==null?' class="haul-idle"':' style="--ink:'+laneColour(id)+'"'
+}
+function haulLegend(ids,driver) {
+  const values=ids.concat(null).map(id=>{
+    const value=driver&&(id==null?driver.idle:driver.lines.get(id))
+    const label=driver?(id==null?'':laneNumber(id)+' ·'):id==null?tr('Ohne Auftrag'):lineLabel(id)
+    return driver&&!value?'':'<span'+haulSwatch(id)+'><i></i>'+label+(driver?' '+meterNumber(value):'')+'</span>'
+  })
+  return '<div class="haul-legend">'+values.join('')+'</div>'
+}
+function haulStack(ids,d) {
+  const segments=ids.concat(null).map(id=>{
+    const n=id==null?d.idle:d.lines.get(id)
+    const fill=id==null?'var(--hatch)':laneColour(id)
+    return n?'<i style="width:'+100*n/d.time+'%;background:'+fill+'"></i>':''
+  })
+  return '<div class="haul-stack">'+segments.join('')+'</div>'
+}
+function haulTeam(s,report,win,ids) {
+  let html=haulHeading('Einsatzzeit in Tagen',tr('Zum Wagen')+' ↗')+haulLegend(ids)
+  if(!report.drivers.size) return html+driverRows(s,0)
+  for(const [serial,d] of report.drivers) {
+    const w=d.worker,active=w&&!w.plantId&&shiftTrade(w)==='Transport'
+    const tag=active?'button':'div'
+    const cmd=active?' data-action="inspectCart:'+serial+'" aria-pressed="'+(serial===win.cartPick)+'"':''
+    html+='<'+tag+' class="haul-driver"'+cmd+'>'+(w?personnelFace(w,s):'<span></span>')+
+      '<span><span class="haul-name"><b>'+(w?properName(w.name):tr('Ausgeschieden')+' #'+serial)+'</b>'+
+      haulLegend(ids,d)+'</span>'+haulStack(ids,d)+'</span>'+(active?'↗':'')+'</'+tag+'>'
+  }
+  return html
+}
+function haulOutputs(s,report) {
+  const results=new Map(report.outputs)
+  for(const {id,product} of shiftLines(s)) {
+    const key=id+':'+product
+    if(!results.has(key)) results.set(key,{id,product,units:0,trips:0})
+  }
+  const lines=[...results.values()].sort((a,b)=>a.id-b.id).map(r=>{
+    const paired=!r.id&&productionRecipe(r.product).paired
+    const unit=tr(paired?'Paar':'Stück')
+    const pace=report.days?meterNumber(r.units*MONTH/report.days)+' '+unit:'—'
+    return '<tr><td>'+laneBadge(r.id)+tr(products[r.product].name)+'</td><td>'+pace+'</td><td>'+
+      (report.days?r.trips:'—')+'</td><td>'+(r.trips?meterNumber(r.load/r.trips)+' / 6':'—')+'</td></tr>'
+  })
+  return haulHeading('Am Packtisch zugestellt',tr('Beobachtet')+' · '+meterNumber(report.days)+' '+tr('Tage'))+
+    '<table class="haul-output"><thead><tr><th>'+tr('Linie')+'</th><th>Ø / '+tr('Monat')+'</th><th>'+tr('Fahrten')+
+    '</th><th>'+tr('Ø Ladung')+'</th></tr></thead><tbody>'+lines.join('')+'</tbody></table>'
+}
+function haulPlace(key) {
+  const names={shop:'Pressen',store:'Lager',bench:'Packtisch',start:'Dienstbeginn'}
+  if(Object.hasOwn(names,key)) return tr(names[key])
+  const [type,id]=key.split('_')
+  return Object.hasOwn(buildables,type)&&/^\d+$/.test(id)?tr(buildables[type][0])+' #'+id:tr('Fertigung')
+}
+function haulPaths(item,id,kind,unit) {
+  const times=new Map()
+  for(const {from,a,b,time} of item.paths) {
+    const path=kind==='sort'?tr('Abladen')+' · '+haulPlace(b):
+      (from!==id?laneBadge(from):'')+haulPlace(a)+' → '+(from!==id?laneBadge(id):'')+haulPlace(b)
+    times.set(path,(times.get(path)||0)+time)
+  }
+  const rows=[...times].sort((a,b)=>b[1]-a[1]).map(([path,n])=>
+    '<div><span>'+path+'</span><b>'+meterNumber(n)+' '+unit+'</b></div>')
+  return '<div class="haul-paths">'+rows.join('')+'</div>'
+}
+function haulTime(s,win,report,person) {
+  const id=win.scope,total=report.total,line=report.lines.get(id)
+  const unit=tr(person?'Tage':'Personentage')
+  const base=person&&Math.abs(total-1)<1e-6?tr('1 Tag'):meterNumber(total)+' '+unit
+  const share=n=>total?meterNumber(100*n/total)+' %':'—'
+  const value=n=>'<span>'+meterNumber(n)+'</span><span>'+share(n)+'</span>'
+  const row=(label,n,color,style='')=>'<div class="haul-row '+style+'"><b>'+label+'</b><i><em style="width:'+
+    (total?100*n/total:0)+'%;background:'+color+'"></em></i>'+value(n)+'</div>'
+  const activity=k=>line?.activities[k]?.time||0
+  let html=haulHeading('Zeitanalyse',person?properName(person.name):report.drivers.size+' '+tr('Transportkräfte'))+
+    '<div class="haul-select">'+laneBadge(id)+lineChoice(s,win)+'</div>'
+  if(!total) return html+paragraph('Noch keine Messung')
+  const time=line?.time||0
+  html+='<div class="haul-base"><b>100 % = '+base+'</b><span>'+lineLabel(id)+
+    ' · '+meterNumber(time)+' ('+share(time)+')</span></div>'+
+    '<div class="haul-row haul-title"><b>'+tr('Tätigkeit')+'</b><span>'+unit+'</span><span>'+tr('Anteil')+'</span></div>'
+  for(const kind of haulKinds) {
+    if(kind==='back') {
+      const empty=activity('back')+activity('switch')+activity('change')
+      html+='<div class="haul-row haul-empty"><b>'+tr('Leer unterwegs')+'</b><i></i>'+value(empty)+'</div>'
+    }
+    const [label,color]=haulLabels[kind],n=activity(kind),open=win.haulDetail===kind&&n>0
+    const entry=row(tr(label),n,color)
+    if(!n) html+='<div class="haul-zero">'+entry+'</div>'
+    else html+='<button data-action="haulPath:'+kind+'" aria-expanded="'+open+'" style="--ink:'+color+'" class="haul-toggle'+
+      (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'+(open?haulPaths(line.activities[kind],id,kind,unit):'')
+  }
+  for(const [other,r] of report.lines) if(other!==id) html+=row(lineLabel(other),r.time,laneColour(other),'haul-other')
+  html+=row(tr('Ohne Auftrag'),report.idle,'var(--hatch)')+row(tr('Gesamt'),total,'transparent','haul-total')
+  if(!win.haulHidden&&activity(win.haulDetail)) {
+    const [label,,copy]=haulLabels[win.haulDetail]
+    html+='<aside class="meter-note"><div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+
+      '<strong>Hilde Band<small>'+lineLabel(id)+' · '+tr(label)+' · '+meterNumber(activity(win.haulDetail))+' '+unit+'</small></strong></div>'+
+      '<button data-action="haulHide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+tr(copy)+'“</p></div></aside>'
+  }
+  return html
+}
+
+// The period belongs to the window. Only the time breakdown is scoped to one line.
+function haulSheet(s,win,w) {
+  const days=w?win.review.days:win.days||90
+  if(!shiftLines(s).some(l=>l.id===win.scope)) win.scope=0
+  const serial=w?.serial,stamp=problemSecond(s.time)
+  let cache=win.haulCache
+  if(!cache||cache.state!==s||stamp!==cache.stamp||days!==cache.days||serial!==cache.serial||cache.revision!==s.revision)
+    cache=win.haulCache={state:s,revision:s.revision,stamp,days,serial,report:haulSummary(s,days,serial)}
+  const report=cache.report,ids=[...new Set([...shiftLines(s).map(l=>l.id),...report.lines.keys()])]
+  const d=report.drivers.get(serial)
+  const person=w?'<div class="haul-person"><div>'+personnelFace(w,s)+'<span><b>'+properName(w.name)+'</b><br>'+
+    tr('Transport')+' · '+scopeLabel(w.assignment)+'</span></div>'+(d?haulStack(ids,d)+haulLegend(ids,d):'')+'</div>':''
+  const header=w?person+stationTabs('run'):floorPeriod({days},false,win.haulYear)
+  const table=haulOutputs(s,report)
+  return '<section class="haul-sheet">'+header+table+(w?'':haulTeam(s,report,win,ids))+
+    haulTime(s,win,report,w)+(!w&&!win.scope?readingShortcut(s,'cart'):'')+'</section>'
+}
+
+registerLocale(`
+Transportanalyse|Transport analysis|Analyse du transport|Analisi trasporti|Análisis de transporte|運搬分析|运输分析
+Am Packtisch zugestellt|Delivered to packing|Livré à l’emballage|Consegnato all’imballaggio|Entregado al embalaje|梱包台に納入|已送到包装台
+Fahrten|Trips|Trajets|Viaggi|Viajes|便数|趟数
+Ø Ladung|Avg. load|Charge moy.|Carico medio|Carga media|平均積載|平均载量
+Einsatzzeit in Tagen|Duty time in days|Service en jours|Turni in giorni|Servicio en días|勤務日数|出勤天数
+Ohne Auftrag|Unassigned|Sans mission|Senza incarico|Sin tarea|待機|无任务
+Ausgeschieden|Former staff|Parti|Ex dipendente|Exempleado|退職済み|已离职
+Zeitanalyse|Time breakdown|Répartition du temps|Ripartizione del tempo|Desglose del tiempo|時間内訳|时间分析
+Personentage|Person-days|Jours-personnes|Giorni-persona|Días-persona|人日|人天
+Anteil|Share|Part|Quota|Proporción|割合|占比
+Lastfahrt|Loaded travel|Trajet chargé|A carico|Con carga|積載走行|载货行驶
+Be- und Entladen|Loading & unloading|Manutention|Carico e scarico|Carga y descarga|積み降ろし|装卸
+Leer unterwegs|Empty travel|Trajet à vide|A vuoto|En vacío|空車走行|空车行驶
+An- und Rückweg|Approach & return|Approche et retour|Andata e ritorno|Ida y vuelta|迎車・復路|出发与返程
+Maschinenwechsel|Machine change|Autre machine|Cambio macchina|Cambio de máquina|別の機械へ|换机器
+Linienwechsel|Line change|Autre ligne|Cambio linea|Cambio de línea|別のラインへ|换线
+Blockiert|Blocked|Bloqué|Bloccato|Bloqueado|通行待ち|受阻
+Gesamt|Total|Total|Totale|Total|合計|总计
+Dienstbeginn|Start of shift|Prise de poste|Inizio turno|Inicio de turno|始業|上班
+Hier war Ware an Bord. Kürzere Wege sparen auch die Rückfahrt.|Goods on board. A shorter route saves time on the way back too.|Chariot chargé. Un trajet plus court fait aussi gagner du temps au retour.|Carrello carico. Un percorso breve fa risparmiare tempo anche al ritorno.|Con mercancía. Una ruta más corta también ahorra tiempo al volver.|荷物を積んでいます。道を短くすれば帰りも早くなります。|载货行驶。缩短路线也能节省返程时间。
+Das Aufnehmen geht sofort. Die Zeit vergeht beim Sortieren am Packtisch.|Pickup is instant. Sorting at the packing table takes time.|La prise est immédiate. C’est le tri à l’emballage qui prend du temps.|Il ritiro è immediato. Si perde tempo a smistare al banco.|La recogida es inmediata. Lo que lleva tiempo es clasificar en la mesa.|積み込みは一瞬です。梱包台での仕分けに時間がかかります。|取货只需一瞬，时间花在包装台分拣上。
+Leer zur ersten Abholung oder zurück zur selben Abholstelle.|Empty to the first pickup or back to the same pickup point.|À vide vers le premier chargement ou retour au même point.|A vuoto al primo ritiro o ritorno allo stesso punto.|En vacío a la primera recogida o de vuelta al mismo punto.|最初の集荷先へ、または同じ集荷先に空車で戻ります。|空车前往首个取货点或返回原取货点。
+Die nächste Abholung lag an einer anderen Station derselben Linie.|The next pickup was at another station on this line.|Le prochain chargement était à un autre poste de cette ligne.|Il ritiro successivo era in un’altra stazione della stessa linea.|La siguiente recogida era en otro puesto de esta línea.|次の集荷は同じラインの別の工程でした。|下一次取货在同一条线的其他工位。
+Die Leerfahrt zur neuen Linie zählt nur dort. Vergleichen Sie die Wege der Springer.|Only the new line gets the empty trip. Compare the routes of your floaters.|Le trajet à vide compte uniquement pour la nouvelle ligne. Comparez les trajets des renforts.|Il viaggio a vuoto conta solo per la nuova linea. Confronti i percorsi dei jolly.|El viaje en vacío solo cuenta para la nueva línea. Compare las rutas del personal de apoyo.|空車移動は移動先だけに計上。応援要員の経路を比べてください。|空驶只计入新生产线。请比较机动人员的路线。
+Der Weg oder die Ablage war voll. Prüfen Sie die Strecke und den Platz am Ziel.|A route or buffer was full. Check the path and room at the destination.|Chemin ou tampon saturé. Vérifiez le trajet et la place à destination.|Percorso o scorta pieni. Verifichi il tragitto e lo spazio a destinazione.|Paso o depósito lleno. Revise la ruta y el espacio en destino.|通路か置き場が満杯です。経路と目的地の空きを確認してください。|道路或缓冲区已满。请检查路线和目的地的空间。
+`)
+
+registerDialogHelp(`
+panel:cartReport|Vergleiche Lieferungen, Leerfahrten und Wartezeiten aller Transportkräfte.|Compare deliveries, empty trips and delays across the team.|Comparez les livraisons, trajets à vide et attentes de l’équipe.|Confronta consegne, viaggi a vuoto e attese della squadra.|Compara entregas, viajes en vacío y esperas del equipo.|全員の配送と空車走行、待機を比較します。|比较所有运输员的送货、空驶和等待时间。
+inspectCart|Öffnet den Wagen dieser Person für dieselbe Linie und denselben Zeitraum.|Open this person’s cart for the same line and period.|Ouvre le chariot de cet employé pour la même ligne et période.|Apre il carrello della persona per la stessa linea e lo stesso periodo.|Abre el carro de esta persona para la misma línea y periodo.|同じラインと期間でこの人の台車を開きます。|打开该人员同一生产线和时段的小车详情。
+haulPath|Zeigt die Wege und die Zeit pro Strecke.|Show the routes and time per route.|Affiche les trajets et leur durée.|Mostra i percorsi e i tempi.|Muestra las rutas y su duración.|経路と所要時間を表示します。|显示各条路线与耗时。
+haulHide|Schließt Hildes Erklärung zu dieser Tätigkeit.|Close Hilde’s explanation of this activity.|Ferme l’explication de Hilde sur cette activité.|Chiude la spiegazione di Hilde per questa attività.|Cierra la explicación de Hilde sobre esta actividad.|この作業に関するヒルデの説明を閉じます。|关闭希尔德对此项活动的解释。
+`)

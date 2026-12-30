@@ -259,9 +259,14 @@ function moveLoad(l,w,qty) {
 }
 
 // A shift change, illness or dismissal leaves a loaded trolley at its last reachable tile.
-function parkCart(l,serial,spot) {
+function parkCart(l,serial,spot,driver) {
   l.parked??=[]
-  l.parked.push({qty:l.loads[serial],spot})
+  const parked={qty:l.loads[serial],spot}
+  if(driver?.cartSorted) {
+    parked.cartSorted=driver.cartSorted
+    delete driver.cartSorted
+  }
+  l.parked.push(parked)
   delete l.loads[serial]
 }
 function parkLoads(s,l,roster) {
@@ -274,9 +279,9 @@ function parkLoads(s,l,roster) {
   for(const key in l.loads) {
     const w=roster?.get(+key)
     if(w&&w.station===2&&w.lineId===id&&shiftTrade(w)==='Transport'&&(id||w.post<0)) continue
-    const a=s.workers.find(v=>v.serial===+key)?.agent
+    const driver=workerBySerial(s,+key),a=driver?.agent
     const spot=a?[a.x,a.y]:id?l.points?.[2]:home
-    parkCart(l,key,spot||home)
+    parkCart(l,key,spot||home,driver)
   }
 }
 
@@ -285,7 +290,8 @@ function parkedSpot(s,l) {
   return l.parked?.length?nearGoal(mapOf(s),l.parked[0].spot):null
 }
 function recoverLoad(l,w) {
-  const {qty}=l.parked.shift()
+  const {qty,cartSorted}=l.parked.shift()
+  if(cartSorted) (w||l).cartSorted=cartSorted
   l.transit-=qty
   if(w) moveLoad(l,w,qty)
   else l.load=qty
@@ -939,6 +945,7 @@ function operateLines(s,dt) {
       if(qty) {
         const accepted=Math.min(qty,Math.max(0,limit-l.packed))
         passUnits(s,l,'cart',accepted,l.qty-l.remaining+l.packed)
+        haulReceipt(s,w,l,accepted,accepted===qty)
         l.packed+=accepted
         moveLoad(l,w,-accepted)
       } else if(l.parked?.length) recoverLoad(l,w)

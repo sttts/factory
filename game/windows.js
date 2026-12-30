@@ -2,7 +2,7 @@
 
 const titles = {
   reception:'Vorzimmer',canteen:'Werkskantine',boycott:'Schutzgeld',
-  constraints:'Engpassanalyse',flowTime:'Durchlaufzeitanalyse',labMachines:'Maschinen aufrüsten',career:'Karriere',
+  constraints:'Engpassanalyse',cartReport:'Transportanalyse',flowTime:'Durchlaufzeitanalyse',labMachines:'Maschinen aufrüsten',career:'Karriere',
   kiosk:'Kiosk an der Hauptstraße',winter:'Jahresendlotterie',
   shortcuts:'Schnellzugriff',shipping:'Versand',exhaust:'Abluft',guide:'Aktuelles Ziel',mayor:'Rathaus',production:'Produktionssteuerung',
   exchange:'Börse',visit:'Geschäftsbesuch',patents:'Patentbüro',estate:'Anwesen',stats:'Betriebsstatistik',volumes:'Marktanteile',
@@ -1185,6 +1185,8 @@ function panelText(id,s,win) {
   if(win?.fileView) return staffFilePreview(s,win.fileView)
   const target=inspectedMachine(s,win||{dataset:{kind:id}})
   if(productionDesk(win)) return deskPageBody(s,win)
+  if(id==='cartReport') return haulSheet(s,win||{days:90,scope:0})
+  if(id==='cart'&&win?.review) return floorPeriod(win.review,true,win.haulYear)+machineWindow(s,target,win)
   if(win?.review) return floorPeriod(win.review)+reviewPanel(s,win)
   if(target) return floorPeriod(false)+machineWindow(s,target,win)
   if(isNetworkPanel(id)) return networkPanel(id,s,win)
@@ -1361,7 +1363,7 @@ function moveWindow(win,x,y) {
     drawLineHistory(win)
     placeCareerVoice(win)
   }
-  if(productionDesk(win)) placeMeterNote(win)
+  if(productionDesk(win)||win.matches('.cartReport,.cart')) placeMeterNote(win)
 }
 
 // Don't overwrite the saved location with the bounds of a maximised window.
@@ -1475,11 +1477,12 @@ function arrangeDesk() {
 
   // Keep the bottleneck window on the outside so Hilde can speak beside both desks.
   const outputGuide=!usingMap&&pair.some(productionDesk)&&pair.find(w=>w.querySelector('.output-goal'))
-  const source=outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
+  const carts=pair.length===2&&pair.find(w=>w.id==='win-cartReport')&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))
+  const source=carts?pair.find(w=>w.matches('.cartReport')):outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
     pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w)))
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
-  const paired=!!outputGuide||desks||(talking?
+  const paired=carts||!!outputGuide||desks||(talking?
     (detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial)||
       (detail?.matches('.staffScope')&&source.talkSerial===detail.draft?.serial):
     detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit'))
@@ -1527,7 +1530,7 @@ function arrangeDesk() {
   wins.forEach((win,i)=>win.classList.toggle('stowed',i>=count))
   if(wins.some(win=>win.id==='win-plant')) placeGateNote()
   if(current.dataset.kind==='guide') placeCareerVoice(current)
-  if(productionDesk(current)) placeMeterNote(current)
+  if(productionDesk(current)||current.matches('.cartReport,.cart')) placeMeterNote(current)
   if(count===wins.length||current.id==='win-labTree') return
 
   // Only pinned comparisons and product history need controls beyond the title bar.
@@ -1557,7 +1560,7 @@ function panelIcon(id) {
     staffing:'crew',staffScope:'crew',staffTransfer:'crew',lineOrder:'order',
     clients:'order',groupDesk:'account',management:'crew',guide:'order',mayor:'bank',production:'plan',flowTime:'clock',component:'plan',water:'lab',rail:'order',catalog:'market',
     kiosk:'paper',winter:'account',
-    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',prepare:'order',trade0:'plan',
+    exchange:'bank',visit:'order',patents:'lab',estate:'account',volumes:'market',cash:'account',estimate:'order',worker:'crew',hire:'crew',shift:'crew',pay:'account',union:'crew',product:'order',storage:'order',cart:'order',cartReport:'order',prepare:'order',trade0:'plan',
     trade1:'plan',press0:'plan',press1:'plan',office:'account',stats:'account',tax:'bank',audit:'bank',welcome:'clock',district:'plan',land:'plan',
     street:'crew',briefing:'crew',help:'paper',archive:'paper',lost:'account',object:'plan',safety:'crew',overlays:'lab',region:'plan',fleet:'order',plant:'plan',tender:'paper',parts:'plan'
   }
@@ -1668,6 +1671,7 @@ function refreshPanelContent(win) {
     }
   }
   if(productionDesk(win)) paintLineSheet(state,win,content)
+  if(win.matches('.cartReport,.cart')) placeMeterNote(win)
   if(win.review?.graph||win.stationStops&&!win.review) paintDrumSheet(state,win,content)
   else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)

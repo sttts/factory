@@ -1,0 +1,105 @@
+'use strict'
+
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const model=require('./model.cjs')
+const workshop=`
+  let s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.talks=false
+  s.money=8000
+  function hireDriver() {
+    Object.assign(s.applicants[0],{job:'Transport',trait:0,wage:2,ability:2})
+    if(!hire(s,0)) throw Error('hire')
+    return s.workers.at(-1)
+  }
+  function check(report) {
+    let days=report.idle
+    for(const l of report.lines.values()) {
+      const t=Object.values(l.activities).reduce((v,k)=>v+k.time,0)
+      if(Math.abs(l.time-t)>1e-6) throw Error('line total')
+      days+=t
+    }
+    if(Math.abs(days-report.total)>1e-6) throw Error('crew total')
+  }
+`
+
+test('one trip survives a reload between two of the six handovers',()=>{
+  const results=model(workshop+`
+    let saved=false
+    for(let i=0;i<350;i++) {
+      tick(s,.1,false)
+      if(s.cart.cartSorted===3&&!saved) {
+        s=deserialize(serialize(s))
+        saved=true
+      }
+      if(saved&&!s.cart.load) break
+    }
+    while(Math.abs(s.time*2-Math.round(s.time*2))>1e-6) tick(s,.1,false)
+    const r=haulSummary(s,30),load=r.outputs.get('0:0')
+    check(r)
+    ;[saved,load.units,load.trips,load.load,Math.round(r.total*10),Math.round(s.time*10),r.lines.get(0).activities.sort.time>0]
+  `)
+  assert.deepEqual([...results],[true,6,1,6,results[5],results[5],true])
+})
+
+test('actual empty approaches follow the receiving line and never count as delivered parts',()=>{
+  const results=model(workshop+`
+    s.skills.push(1)
+    s.stock[1]=100
+    orderRemodel(s,parallelPlan(s,1).plan)
+    for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+    selectOrder(s,{...marketLot(s,1),qty:18})
+    selectOrder(s,{...marketLot(s,0),qty:36})
+    for(let i=0;i<800;i++) tick(s,.1,false)
+    s=deserialize(serialize(s))
+    const r=haulSummary(s,90),short=haulSummary(s,30)
+    for(const report of [r,short]) check(report)
+    for(const id of [0,1]) {
+      const changes=r.lines.get(id).activities.change
+      if(!changes.time||changes.paths.some(p=>p.from===id)) throw Error('wrong destination')
+    }
+    ;[Math.round(r.total),Math.round(short.total),r.outputs.get('0:0').units,r.outputs.get('1:1').units,r.outputs.get('1:1').trips]
+  `)
+  assert.deepEqual([...results],[90,30,30,6,1])
+})
+
+test('person days follow actual tenure and the team is exactly the sum of its carts',()=>{
+  const results=model(workshop+`
+    for(let i=0;i<100;i++) tick(s,.1)
+    hireDriver()
+    hireDriver()
+    for(let i=0;i<200;i++) tick(s,.1)
+    const r=haulSummary(s,90),people=[...r.drivers.keys()].map(id=>haulSummary(s,90,id))
+    for(const report of [r,...people]) check(report)
+    const sum=f=>people.reduce((v,p)=>v+f(p),0)
+    for(const kind of haulKinds) {
+      const read=p=>p.lines.get(0)?.activities[kind]?.time||0
+      if(Math.abs(read(r)-sum(read))>1e-6) throw Error(kind)
+    }
+    const units=p=>p.outputs.get('0:0')?.units||0
+    ;[people.length,Math.round(r.total),Math.round(sum(p=>p.total)),units(r)>0,units(r)===sum(units)]
+  `)
+  assert.deepEqual([...results],[3,70,70,true,true])
+})
+
+test('old saves do not invent history and malformed route context cannot become markup',()=>{
+  const results=model(workshop+`
+    for(let i=0;i<100;i++) tick(s,.1)
+    for(const row of s.lineMeters.days) for(const key of Object.keys(row.values)) {
+      if(/^(haul:|drop:|cartClock)/.test(key)) delete row.values[key]
+    }
+    employee(s,2).cartOrigin=[0,'<img>','bench']
+    let rejected=false
+    try {deserialize(serialize(s))} catch {rejected=true}
+    if(!rejected) throw Error('accepted markup')
+    employee(s,2).cartOrigin=[0,'bad key','bench']
+    s=deserialize(serialize(s))
+    if(employee(s,2).cartOrigin) throw Error('invalid route')
+    const old=haulSummary(s,30)
+    for(let i=0;i<10;i++) tick(s,.1,false)
+    const after=haulSummary(s,30)
+    ;[old.total,old.days,old.outputs.size,Math.round(after.total),Math.round(after.days)]
+  `)
+  assert.deepEqual([...results],[0,0,0,1,1])
+})

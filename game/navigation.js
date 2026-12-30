@@ -724,7 +724,7 @@ function roster(s,m) {
     w.onDuty=!w.plantId&&!w.sick&&!w.training&&(w.post>=0||w.serial%shifts===active)
     if(!w.onDuty) {
       const route=w.lineId?s.lines.find(l=>l.id===w.lineId):s.cart
-      if(!s.design&&w.agent&&route?.loads?.[w.serial]) parkCart(route,w.serial,[w.agent.x,w.agent.y])
+      if(!s.design&&w.agent&&route?.loads?.[w.serial]) parkCart(route,w.serial,[w.agent.x,w.agent.y],w)
       if(!s.design) parkPartTrip(s,w)
       if(prior&&shifts>1) leaveShift(s,w,m)
       if(w.leaving) m.departures.push(w)
@@ -867,7 +867,9 @@ function advanceStaff(s,dt) {
 
     // Resolve only after all regular positions have been reserved, including on the first frame after reload.
     if(!m.costs[cell(w.agent.x,w.agent.y)]) clearFootprint(w.agent,m)
+    const distance=w.agent.distance
     walk(s,w,m,dt)
+    if(shiftTrade(w)==='Transport') measureHaul(s,w,dt,w.agent.distance>distance)
     if ((w.post===5||w.post===6)&&atWork(w,'talk')&&w.agent.y===5) friends++
   }
   if(m.departures.length) advanceDepartures(s,m,dt)

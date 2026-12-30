@@ -306,6 +306,10 @@ function componentTeam(s,d,win) {
 }
 
 function stationTeam(s,d,win) {
+  if(d.cart&&win?.cartDriver!=null) {
+    const worker=workerBySerial(s,win.cartDriver)
+    return {station:d.o,current:{...d.crew,worker,status:worker?staffAbsence(worker):''},tiles:''}
+  }
   if(!d.line&&!d.main&&!d.part) return {current:d.crew,station:d.o,tiles:''}
   const posts=d.part?componentTeam(s,d,win):lineTeam(s,d,win)
   const selected=posts.find(p=>p.key===win?.crewTrade)||posts.find(p=>p.station===d.o)
@@ -418,14 +422,15 @@ function vacancySheet(s,d,station,job) {
 function stationStaffSheet(s,d,win) {
   const {station,current,tiles,lines,shared,drivers,line}=stationTeam(s,d,win)
   const {worker:w,job,status}=current
-  const where=d.part&&drivers?tr('Transport')+(w&&!status?' · '+driverTask(s,w):''):
+  const where=d.cart&&win?.cartDriver!=null&&w?driverNow(s,w):d.part&&drivers?tr('Transport')+(w&&!status?' · '+driverTask(s,w):''):
     departments[station.type]?tr(departments[station.type][0]):
     shared?lines.map(lineLabel).join(', ')+' · '+tr(stationJobName(s,station,line)):postDescription(s,station,line)
   const place='<small class="crew-place" translate="no">'+where+'</small>'
   const vacancy=status==='Im Lehrgang'||status==='Krankgeschrieben'
   const walking=packerTravelling(s,station,current,line)
   const role=row('Arbeitsplatz',job)+row('Schicht',s.hours+' Stunden · '+(status||(walking?'Unterwegs':'Aktiv')))
-  const assign=group(button('Bedienplatz zeigen','stationSpot'),link('Schicht & Pausen','shift'))
+  const focus=d.cart&&win?.cartDriver!=null&&w?button('Wagen zeigen','stationFollow:'+w.serial):button('Bedienplatz zeigen','stationSpot')
+  const assign=group(focus,link('Schicht & Pausen','shift'))
   if(!w) {
     if(!tiles) return role+row('Besetzung',d.status)+assign
     if(status==='Wartet auf Teilewagen') return tiles+role+assign
@@ -459,17 +464,26 @@ function serviceReview(s,o) {
     row('Wartung',compare('service'))+row('Defekt',compare('failure')))
 }
 
+function stationTabs(tab,idle=false) {
+  const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
+  if(idle) tabs.pop()
+  return '<nav class="station-tabs">'+tabs.map(([key,label])=>
+    '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
+}
 function machineWindow(s,o,win) {
   if(win) delete win.stationStops
   const d=stationData(s,o)
   const tab=d.idle&&win?.stationTab==='staff'?'run':win?.stationTab||'run'
+  const driver=d.cart&&(win?.cartDriver!=null?workerBySerial(s,win.cartDriver):employee(s,2))
+  if(d.cart&&win?.cartDriver!=null&&!driver) return paragraph('Ausgeschieden')+link('Transportanalyse','cartReport')
+  if(d.cart&&tab==='run'&&win?.review) return driver?haulSheet(s,win,driver):driverRows(s,0)
   const quote=d.cart?null:retrofitQuote(s,o,tab!=='improve')
-  const head=machineHeading(s,d,win,quote)
+  const own=driver&&win?.cartDriver!=null
+  const head=own?'<div class="shift-head">'+personnelFace(driver,s)+'<div>'+properName(driver.name)+'<br>'+driverNow(s,driver)+'</div></div>':machineHeading(s,d,win,quote)
+  if(own&&tab==='run') return stationTabs(tab)+driverRows(s,cartLine(driver),null,[driver])+
+    group(button('Personalakte','staffFile:'+driver.serial),link('Transportanalyse','cartReport'))
   if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
-  const tabs=[['run','Betrieb'],['improve','Ausbau'],['staff','Personal']]
-  if(d.idle) tabs.pop()
-  const nav='<nav class="station-tabs">'+tabs.map(([key,label])=>
-    '<button data-action="stationTab:'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+'</nav>'
+  const nav=stationTabs(tab,d.idle)
   const art=win&&win===panels.lastElementChild?flowKey():''
   let body
   if(tab==='improve') body=retrofitComparison(s,o,quote)+machineUpgrades(s,d.cart?{type:'cart'}:o)+

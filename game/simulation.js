@@ -393,6 +393,7 @@ function pickCart(s,c) {
   if(!c.pickup&&cartStops(s).length>1) c.pickup=1
   else {
     c.pickup=0
+    delete c.cartSorted
     passUnits(s,s.job,'pickup',batch,activeStations(s)[1].made-activeStations(s)[1].buffer)
     if(c===s.cart) c.load=batch
     else moveLoad(s.cart,c,batch)
@@ -407,10 +408,12 @@ function pickCart(s,c) {
 // Sorting is work at the bench. Never put a pair into an already full input buffer.
 function unloadCart(s,c,dt) {
   if(s.waiting>=bufferLimit(s,'pack')) return false
+  const w=c===s.cart?employee(s,2):c
   c.handoff=(c.handoff||0)+dt/cartUnloadDays(s)
   if(c.handoff<1) return false
   c.handoff=0
   passUnits(s,dispatchLot(s),'cart',1,loadedMain(s)+s.packed+s.lift.load+s.waiting)
+  haulReceipt(s,w,dispatchLot(s),1,driverLoad(s,w)===1)
   s.waiting++
   if(c===s.cart) return !--c.load
   moveLoad(s.cart,c,-1)
@@ -756,7 +759,10 @@ function tick(s, dt = step, observe=true) {
   samplePlant(s,dt)
   runMainLine(s,dt)
   observeMarketStops(s,dt)
+  const {distance,handoff}=s.cart,driver=employee(s,2)
   transport(s,dt)
+  if(driver&&!driver.agent) measureHaul(s,driver,dt,s.cart.distance>distance,handoff!==s.cart.handoff&&!!(handoff||s.cart.handoff))
+  if(!s.design) countMeter(s,'cartClock',dt)
   ship(s,dt)
   sampleProduction(s,dt)
   observeProblems(s,observe)

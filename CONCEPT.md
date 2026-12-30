@@ -783,9 +783,13 @@ From 1990 the **Control room** leads to **Just in time**. For 1,250 M and normal
 
 ### Production windows
 
-The Production menu starts with **Bottleneck analysis**, **Flow time analysis** and **Production control**. Each opens its own movable window. A newly opened window starts on the line under investigation. Raising an existing one keeps its own line, observation period, expanded details and scroll position. The three windows open independently. Production, Collection and Floater are tabs inside Production control.
+The Production menu starts with **Bottleneck analysis**, **Flow time analysis**, **Transport analysis** and **Production control**. Each opens its own movable window. A newly opened window starts on the line under investigation. Raising an existing one keeps its own line, observation period, expanded details and scroll position. The windows open independently. Production, Collection and Floater are tabs inside Production control.
 
 The bottleneck shortcut on the left opens the same analysis. Live faults and intervention results lead to **Now**. The historical view shows the throughput tree and Hilde’s explanation. Flow time has just the two measured periods, 30 and 90 days. Both analyses keep the period switches compact.
+
+**Transport analysis.** The cart in the throughput tree and Hilde’s transport action open the team report on that line and period. The delivery table and each driver’s stacked time bar always cover all lines. Count a unit on acceptance at the packing input, a trip on final handover and the mean load over completed trips only. A shared input has no individual bench number. Supply runs use driver time but never count as finished deliveries. Old saves start with no transport samples.
+
+Only the time breakdown follows the line picker. Every percentage uses all observed person-days on duty, including time on other lines and idle time. Exclude absences, time before hire and the forklift. Split travel into loaded, empty approach or return, switching pickup stations on the same line and changing lines. Charge the empty approach once to the receiving line. Count sorting and blockage separately. Expand a row to inspect actual paths. Selecting a driver opens the standard cart window with the same period, line and activity and a denominator of that person’s own observed days. Keep the report open.
 
 The production tile opens the controls or takes a specific warning directly to its live cause. The order book owns the schedule. The staffing window assigns people. Purchasing and storage own supply decisions. The selected line keeps its own rules while these windows are open.
 

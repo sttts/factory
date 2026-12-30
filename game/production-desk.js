@@ -191,7 +191,11 @@ function registerProductionDesk() {
   windows.addEventListener('change',e=>{
     if(!e.target.matches('.desk-lines')) return
     const win=e.target.closest('.window')
-    if(win.dataset.kind==='guide') {
+    if(win.matches('.cartReport,.cart')) {
+      win.scope=+e.target.value
+      delete win.haulDetail
+      updateUI(true)
+    } else if(win.dataset.kind==='guide') {
       win.scope=+e.target.value
       delete win.outputIdea
       delete win.historyIndex
