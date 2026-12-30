@@ -48,6 +48,9 @@
 
 # Dialogs and buttons in Factory
 
+- Before designing or implementing **any** window, check the existing game windows, their entry points and their actions for the same task. Reuse or extend the existing window wherever possible.
+- **Never add a new window without the user's explicit approval for that window.** This includes modals, popups and alternate detail windows. If no existing window can serve the task, explain the gap and ask before adding one.
+
 - For UI changes, capture the existing windows in the packaged game before editing them. Show each original screenshot beside a clickable prototype for the same situation and screen size. Include desktop and touch layouts.
 - Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
 - Give each general-purpose window a direct entry in its department menu in the top bar. Open windows for a single machine, product or employee from that specific item.
