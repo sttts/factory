@@ -98,3 +98,20 @@ test('the main incoming cart uses the control room speed in both refill and purc
   `)
   assert.deepEqual([...results],[12,12,115,true])
 })
+
+test('moving an installed conveyor reconnects it to the destination line after assembly',()=>{
+  const results=model(workshop+`
+    const main=remedySite(s,'conveyor',0,[9,7]).cells[0]
+    const belt=installBuilding(s,main)
+    const site=remedySite(s,'conveyor',line.id,equipmentPoint(bench)).cells[0]
+    const plan=newRemodel(s)
+    const error=editRemodel(plan,{kind:'move',target:plan.draft.objects.at(-1),x:site.x,y:site.y,rot:site.rot})
+    const draftBelt=plan.draft.objects.at(-1)
+    if(error||!orderRemodel(s,plan)) throw Error(error||'Conveyor move failed')
+    const installing=[conveyorRate(s),conveyorRate(s,line.id)]
+    s.time=belt.buildUntil+.01
+    finishWork(s)
+    ;[conveyorLine(plan.draft,draftBelt),...installing,conveyorRate(s),conveyorRate(s,line.id)]
+  `,['i18n','workshop-goals'])
+  assert.deepEqual([...results],[1,1,1,1,1.3])
+})

@@ -198,10 +198,11 @@ function equipment(s,i,o,splitCrane=false) {
         drawPress({...o,...(l?{...l,buffer:l.parts}:{state:'Unbesetzt',phase:0,buffer:0})},motionTime(s),false,l?.product)
         if(l) tooling({...o,...l,x,y},l.product,motionTime(s))
         break
-      case 'bench':
+      case 'bench': {
         drawTable(o,s,l)
-        if(l?.packed&&!packingBelt(s,l)) {
-          if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
+        const belt=l?.packed&&packingBelt(s,l)
+        if(l?.packed>(belt?1:0)) {
+          if(!belt&&l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
         if(l) {
@@ -210,6 +211,7 @@ function equipment(s,i,o,splitCrane=false) {
           if(ready) at(u+.33,v,.88,()=>printedCarton(lot.product,ready,false,0,null,lot.modelKey))
         }
         break
+      }
       case 'kit': case 'aed': case 'extinguisher':
         at(u,v,0,()=>drawSafetyGear(type,o.rot))
         break

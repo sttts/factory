@@ -134,6 +134,7 @@ function editRemodel(plan,edit) {
     const list=remodelParts(d,target)
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
     const moved=shiftPart(target,edit.x,edit.y,edit.rot)
+    if(moved.type==='conveyor'&&changedPlace(target,moved)) moved.beltLine=conveyorSiteLine(d,moved)
     list[list.indexOf(target)]=moved
     if(target.raised&&(moved.x!==target.x||moved.y!==target.y)) {
       const issue=divertDuct(d,target,moved)
@@ -438,9 +439,9 @@ function applyRemodel(s,d,q,site=true) {
   for(const {before,after,i,fee} of q.moves) {
     const o=remodelParts(s,before,originals)[i]
     const from=[o.x,o.y]
-    const {x,y,w,d,rot}=after
+    const {x,y,w,d:depth,rot}=after
     Object.assign(o,{x,y,rot})
-    if(after.type) Object.assign(o,{w,d})
+    if(after.type) Object.assign(o,{w,d:depth})
     if(o.type==='conveyor') o.beltLine=conveyorSiteLine(d,after)
     job(o,from)
     book(s,-fee,'Umbau','service',equipmentPoint(o))
