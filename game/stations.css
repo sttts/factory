@@ -206,9 +206,13 @@
 .station-flow .out .station-stock i { background:linear-gradient(to right,#29aa87 var(--level),#f3dfb7 var(--level)) }
 @media(max-width:760px) {
   .station-flow .drum-side.here canvas { width:48px }
-  .station-flow .drum-side button.stop:only-of-type canvas { width:42px }
+
+  /* Leave room for the driver and use the space beneath the arrows for long stock names. */
+  .station-flow .drum-side button.stop canvas { width:24px }
+  .station-flow .drum-side button.stop:only-of-type:not(:has(small)) canvas { width:42px }
   .station-flow .drum-side button.stop:not(:only-of-type) { flex-direction:row; min-height:38px; gap:1px }
-  .station-flow .drum-side button.stop:not(:only-of-type) canvas { width:24px }
+  .station-flow .in .station-stock { margin-right:-18px }
+  .station-flow .out .station-stock { margin-left:-18px }
 }
 
 /* Compare the two real buffers without opening the full production desk. */

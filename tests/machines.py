@@ -271,8 +271,8 @@ def check_station_flow(page, capture):
             control = window.locator(selector)
             (control.tap if width == 360 else control.click)()
 
-        def fully_visible():
-            return diagram.evaluate('d=>d.getBoundingClientRect().bottom<=d.closest(".content").getBoundingClientRect().bottom')
+        def fully_visible(item):
+            return item.evaluate('d=>d.getBoundingClientRect().bottom<=d.closest(".content").getBoundingClientRect().bottom')
 
         # Serial stages lead to the cart. A single cart forks to the two distinct packing tables.
         role = window.locator('.station-role')
@@ -281,10 +281,15 @@ def check_station_flow(page, capture):
         assert '5 / 6' in diagram.locator('.in').inner_text() and '1 / 6' in diagram.locator('.out').inner_text()
         assert 'Teilewagen' in diagram.locator('.out').inner_text()
         assert not window.locator('.retrofit-offer').count()
-        assert fully_visible()
+        assert fully_visible(diagram)
         history = window.locator('.station-history')
         track = history.locator('.stock-track')
-        assert track.evaluate('t=>t.getBoundingClientRect().bottom<=t.closest(".content").getBoundingClientRect().bottom')
+        assert fully_visible(track)
+        if width == 360:
+            # Wider fallback fonts wrap the product name below the driver on Linux.
+            wide = page.add_style_tag(content='#win-press1 * {letter-spacing:1px !important}')
+            assert fully_visible(track)
+            wide.evaluate('style=>style.remove()')
         assert 'Kastenschalen' in track.get_attribute('aria-label')
         assert history.locator('.stock-head strong').inner_text() == 'Jetzt 5 / 6'
         assert not history.locator('.stock-target').count()
@@ -349,7 +354,7 @@ def check_station_flow(page, capture):
         assert 'Geld für Verarbeitung fehlt' in window.locator('.station-state').inner_text()
         assert 'Stahlblech' in diagram.locator('.in').inner_text() and 'Gehäuse' in diagram.locator('.out').inner_text()
         assert '0,04' in diagram.locator('.here').inner_text()
-        assert fully_visible()
+        assert fully_visible(diagram)
         assert 'Stahlblech' in track.get_attribute('aria-label')
         go('[data-action="stationBuffer:out"]')
         assert 'Gehäuse' in track.get_attribute('aria-label')
