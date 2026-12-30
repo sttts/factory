@@ -273,7 +273,7 @@ function lineTeam(s,d,win) {
 // A shared shelf may feed several machines with the same trade. Keep their physical identities.
 function componentTeam(s,d,win) {
   const {o}=d
-  const lines=componentLines(lineSupplyRoutes(s),o.type)
+  const lines=componentLines(s,o.type)
   const {links}=machineFlow(s,o)
   const receiver=-cell(o.x,o.y)
   const consumers=[]

@@ -212,7 +212,8 @@ function selectRoutes(s,line,draft) {
     '<input type="checkbox" data-staff-'+field+'="'+line.id+'" value="'+key+'"'+(checked?' checked':'')+'>'+
     '<span><strong>'+name+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</span></label>'
   const row=path=>label('path',path.key,chosen.includes(path.key),
-    tr(path.from)+' → '+tr(path.to)+(path.number?' '+path.number:''),path.material&&tr(path.material))
+    tr(path.from)+(path.source?' / '+tr(path.source):'')+' → '+tr(path.to)+(path.number?' '+path.number:''),
+    path.material&&tr(path.material))
   let details=''
   if(!all) {
     const paths=transportPaths(s,line)
@@ -453,12 +454,7 @@ document.addEventListener('change',e=>{
       else chosen.delete(key)
       d.paths[line.id]=[...chosen]
     }
-    const selector=staffAll!==undefined?'[data-staff-all="'+line.id+'"]':
-      '[data-staff-path="'+line.id+'"][value="'+CSS.escape(key)+'"]'
-    const content=win.querySelector('.content'),top=content.scrollTop
     refreshPanel(win)
-    content.scrollTop=top
-    win.querySelector(selector)?.focus({preventScroll:true})
   } else if(e.target.dataset.roster) {
     d[e.target.dataset.roster]=id
     refreshPanel(win)

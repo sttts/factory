@@ -1626,9 +1626,11 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'||inWorkerTalk(win)||win.catalog||
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.id==='win-staffScope'||inWorkerTalk(win)||win.catalog||
     content.querySelector('.setting-switch,.meter-wrap,.output-goal')?content.scrollTop:null
-  const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
+  const active=content.contains(document.activeElement)?document.activeElement:null
+  const focus=active?.dataset.action
+  const staffLine=active?.dataset.staffPath??active?.dataset.staffAll
   const search=content.querySelector('.catalog-search input')?.value
 
   // The applicant file temporarily replaces the entire inbox.
@@ -1712,4 +1714,10 @@ function refreshPanelContent(win) {
   win.lastText=text
   if(readingTop!=null) content.scrollTop=readingTop
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
+  if(staffLine!==undefined) {
+    const path=active.dataset.staffPath!==undefined&&
+      content.querySelector('[data-staff-path="'+staffLine+'"][value="'+CSS.escape(active.value)+'"]')
+    const checkbox=path||content.querySelector('[data-staff-all="'+staffLine+'"]')
+    checkbox?.focus({preventScroll:true})
+  }
 }

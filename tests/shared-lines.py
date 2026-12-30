@@ -1019,6 +1019,31 @@ def check(engine, width, touch):
         assert frame.locator('.supply-band .supply-travel').count() == 1
 
         check_restock(page, click)
+        # An open draft follows new equipment without losing focus or expanding its fixed selection.
+        js("""()=>{
+            setLanguage('de')
+            panels.replaceChildren()
+            const s=state=startShift(undefined,0,112350)
+            arrangeWorkshop(s,0)
+            s.skills.push(1)
+            s.money=8000
+            if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('side line')
+            for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+            installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
+            openStaffDraft(s,'staffScope',s.workers.find(w=>w.serial===2))
+        }""")
+        click('[data-action="staffMode:lines"]')
+        click('.staffScope .lane-grid input[value="1"]')
+        click('[data-staff-all="1"]')
+        old_shop = page.locator('[data-staff-path="1"][value^="shop:"]').first
+        old_shop.focus()
+        assert old_shop.is_checked()
+        js("""()=>{
+            installBuilding(state,remedySite(state,'stamp','',[8,7]).cells[0])
+            updateUI(true)
+        }""")
+        assert old_shop.evaluate('box=>box===document.activeElement&&box.checked')
+        assert not page.locator('[data-staff-path="1"][value^="shop:"]').last.is_checked()
         assert not errors, errors
         print(engine.name, width, 'OK')
 

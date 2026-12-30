@@ -524,3 +524,36 @@ test('all paths cover a newly built shop while a fixed list retains its original
   `)
   assert.deepEqual([...results],[true,true,false,true,true,null,false])
 })
+
+test('a fixed shop route supplies stock before its side line has an order',()=>{
+  model(workshop+`
+    const id=line().id
+    const shop=installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
+    const driver=s.workers.find(w=>w.serial===2)
+    for(const w of s.workers.filter(w=>shiftTrade(w)==='Transport'&&w!==driver))
+      assignScope(s,w,{lines:[0],paths:{0:['output']}})
+    if(!assignScope(s,driver,{lines:[id],paths:{[id]:['shop:'+shop.assetId]}})) throw Error('driver assignment')
+    s.stock[1]=100
+    s.applicants.push({...candidate(s),job:'Fertigung'})
+    if(!hire(s,s.applicants.length-1)) throw Error('shop operator')
+    const m=mapOf(s)
+    roster(s,m)
+    planParts(s,m)
+    if(line().remaining||m.partJobs.get(driver.serial)?.route.asset!==shop.assetId)
+      throw Error('no assigned stock run')
+  `)
+})
+
+test('the route lists warehouse stock and only a usable local pickup source',()=>{
+  const results=model(workshop+`
+    const welder=installBuilding(s,remedySite(s,'join','',[10,7]).cells[0])
+    const input=()=>transportPaths(s,line()).find(p=>p.key==='input:join')
+    const working=input()
+    welder.stopped=true
+    const empty=input()
+    welder.output=2
+    const stocked=input()
+    ;[working.from,working.source,empty.from,empty.source,stocked.from,stocked.source]
+  `)
+  assert.deepEqual([...results],['Lager','Schweißerei','Lager',undefined,'Lager','Schweißerei'])
+})
