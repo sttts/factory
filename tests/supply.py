@@ -69,7 +69,8 @@ def check(engine):
         assert js("""[...document.querySelectorAll('#business [data-deal]')].every(b=>
           b.dataset.responsibility&&b.getAttribute('aria-description')&&
           (b.dataset.lots ? b.querySelector('.lot-pin').getBoundingClientRect().width===2 :
-            !b.hasAttribute('data-point')||b.querySelector('i svg').clientWidth===15))""")
+            !b.hasAttribute('data-point')||(b.hasAttribute('data-material-rail')?
+              getComputedStyle(b.querySelector('i'),'::after').width==='13px':b.querySelector('i svg').clientWidth===15)))""")
         assert page.locator('#counter').get_attribute('data-responsibility') == 'auto'
         assert page.locator('[data-deal=lab]').get_attribute('data-responsibility') == 'owner'
         js('state.autoOrder=false;updateUI(true)')
@@ -414,7 +415,10 @@ def check_receipts(page, touch):
         return sent
     }""")
     menu = page.locator('#supplierMenu')
-    press(page.locator('[data-deal=purchase]'), touch=touch)
+    tile = page.locator('[data-deal=purchase]')
+    freight = tile.locator('.supply-travel')
+    assert freight.count() == 1 and tile.get_attribute('data-order-by') is not None
+    press(tile, touch=touch)
     assert menu.locator('#supplyBalance strong').inner_text() == 'Es fehlen 36'
     assert menu.locator('#purchaseLots button').evaluate_all('bs=>bs.map(b=>+b.value)') == [12, 36, 72]
     press(menu.locator('#purchaseLots .primary-action'), touch=touch)
@@ -423,6 +427,8 @@ def check_receipts(page, touch):
     assert 'Bedarf gedeckt' in menu.locator('#supplyBalance').inner_text()
     assert menu.locator('.stock-stop b').first.inner_text() == '48'
     assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '36']
+    assert freight.count() == 2 and tile.get_attribute('data-order-by') is None
+    departure = freight.last.evaluate('el=>parseFloat(el.style.left)')
 
     # Follow the original receipt through a vendor change and the earlier truck's arrival.
     own = menu.locator('#inbound details.own')
@@ -440,6 +446,7 @@ def check_receipts(page, touch):
     }""")
     assert not own.count() and market.locator('div').is_visible()
     assert menu.locator('.stock-stop b').first.inner_text() == '36'
+    assert freight.count() == 1 and freight.evaluate('el=>parseFloat(el.style.left)') > departure
 
     def receive_truck():
         js("""()=>{
@@ -449,6 +456,14 @@ def check_receipts(page, touch):
         assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
 
     receive_truck()
+    assert js('state.receipt.qty===36')
+    assert freight.evaluate('el=>el.style.left') == '99%'
+    assert js("""()=>{
+      for(let i=0;i<1200&&state.receipt;i++) tick(state)
+      updateUI(true)
+      return !state.receipt
+    }""")
+    assert not freight.count()
 
     # A two-wagon train keeps one receipt. Its remaining cargo includes a paused unload.
     assert js("""()=>{
@@ -609,7 +624,7 @@ def check_materials(page, touch):
         detail.wait_for()
         assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' not in detail.inner_text()
         assert overview.locator('[data-material] u:visible').count() == 4
-        assert detail.locator('u').evaluate("""el=>getComputedStyle(el,'::after').content!=='none'&&
+        assert detail.locator('u').evaluate("""el=>el.querySelector('.supply-travel')&&
             el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top""")
         assert 'Ankunft' in detail.inner_text() and 'Vorrat bis' in detail.inner_text()
         assert overview.inner_text() == keyboard

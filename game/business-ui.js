@@ -591,16 +591,43 @@ function supplyGauge(item) {
     }
   }
   if(blocked) tone='blocked'
+  if(item.loads) {
+    if(!waiting&&!blocked&&(item.slack<0||item.orderBy<0)) tone='late'
+    return {...materialRail(item),tone}
+  }
   return {tone,marker,fill}
 }
 
 function supplyBar(btn,item) {
-  const {tone,marker,fill}=supplyGauge(item)
+  const {tone,marker,fill,bands}=supplyGauge(item)
   setDealPoint(btn,marker)
   if(btn.dataset.supplyTone!==tone) btn.dataset.supplyTone=tone
-  const level=tone==='transit'&&item.duration?1-item.left/item.duration:fill
+  const level=!bands&&tone==='transit'&&item.duration?1-item.left/item.duration:fill
   const width=Math.round(level*1000)/10+'%'
   if(btn.style.getPropertyValue('--stock')!==width) btn.style.setProperty('--stock',width)
+  if(!bands) return
+  const bar=btn.querySelector(':scope > :is(i,u)')
+  if(!bar) return
+  btn.toggleAttribute('data-material-rail',true)
+  btn.toggleAttribute('data-order-by',marker!=null)
+  const {lead,cover}=item.stock
+  const margin=item.orderBy??(lead!=null&&cover!=null?cover-lead:0)
+  btn.toggleAttribute('data-order-late',margin<0)
+  bar.hidden=!item.needed&&!bands.length&&marker==null
+  let layer=bar.querySelector('.supply-bands')
+  if(!layer) {
+    layer=document.createElement('span')
+    layer.className='supply-bands'
+    layer.setAttribute('aria-hidden','true')
+    bar.append(layer)
+  }
+  const percent=n=>Math.round(n*1000)/10+'%'
+  const html=bands.map(({from,to,kind,progress})=>'<span class="supply-band '+kind+'" style="left:'+percent(from)+
+    ';width:'+percent(to-from)+'">'+(progress==null?'':'<span class="supply-travel" style="left:'+percent(progress)+'"></span>')+'</span>').join('')
+  if(layer.bands!==html) {
+    layer.innerHTML=html
+    layer.bands=html
+  }
 }
 
 function renderSupply(btn,item,clock,{active,label,owner}) {
@@ -633,12 +660,24 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   btn.toggleAttribute('data-supplier-failed',!!item.failedVendor)
   btn.toggleAttribute('data-arrival',arriving)
   setLabel(btn.querySelector('strong'),item.materials.length>1?tr('Lieferanten'):title)
-  setLabel(btn.querySelector('em'),incoming&&!waiting?tr(qty+' auf Lager'):qty+' '+material)
+  const amount=item.available??qty
+  const stockLabel=btn.querySelector(':scope > span small em')
+  setLabel(stockLabel,incoming&&!waiting?tr(amount+' auf Lager'):amount+' '+material)
+  if(item.loads) {
+    let needed=stockLabel.nextElementSibling
+    if(!needed) stockLabel.after(needed=Object.assign(document.createElement('span'),{className:'material-need'}))
+    setLabel(needed,item.needed?' / '+item.needed:'')
+    if(item.needed) summary.push(tr('Bedarf')+' '+item.needed)
+    if(item.orderBy<0&&item.places.inbound) summary.push(materialNote(state,item))
+  }
   setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
   renderMaterialStrip(btn,item.materials)
-  if(item.materials.length>1) return [tr('Lieferanten'),...materialModes(state,item.materials,true),...item.materials.map(row=>
-    (row.incoming?'+'+row.incoming:row.stock.qty)+' × '+materialName(row)+' · '+materialNote(state,row))].filter(Boolean).join('\n')
+  if(item.materials.length>1) return [tr('Lieferanten'),...materialModes(state,item.materials,true),...item.materials.map(row=>[
+    materialName(row),tr('Verfügbar')+' '+row.available,row.needed?tr('Bedarf')+' '+row.needed:'',
+    row.places.inbound?tr('Unterwegs')+' '+row.places.inbound:'',
+    row.places.unloading?tr('Wird entladen')+' '+row.places.unloading:'',materialNote(state,row)
+  ].filter(Boolean).join(' · '))].join('\n')
   summary.push(stockLedger(item.places))
   return summary.filter(Boolean).join(' · ')
 }

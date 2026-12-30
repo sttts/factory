@@ -108,7 +108,8 @@ def check_deals(page):
         b.offsetWidth>=40&&b.offsetHeight>=44&&b.querySelector('b').offsetWidth<=1&&
         (b.dataset.lots ? b.querySelector('.lot-pin').getBoundingClientRect().width===1.5 :
           getComputedStyle(b.querySelector('i svg')).display==='none'&&
-          (!b.hasAttribute('data-point')||getComputedStyle(b.querySelector('i'),'::after').width==='3px')))""")
+          (!b.hasAttribute('data-point')||getComputedStyle(b.querySelector('i'),'::after').width===
+            (b.hasAttribute('data-material-rail')?'8px':'3px'))))""")
     if not js(in_view, 'order'):
         previous.click()
         page.wait_for_function(in_view, arg='order')
@@ -361,8 +362,11 @@ def check_supply_clocks(page):
     assert supply.get_attribute('data-supply-tone') == 'late'
     assert 'Lieferlücke 0:17' in supply.get_attribute('aria-description')
     assert supply.evaluate("b=>buttonHelp(b).includes('Lieferlücke')")
-    assert supply.evaluate("""b=>parseFloat(b.style.getPropertyValue('--stock'))<
-                                parseFloat(b.style.getPropertyValue('--point'))""")
+    assert supply.evaluate("""b=>{
+        const late=b.querySelector('.supply-band.late'),gap=b.querySelector('.supply-band.gap')
+        return late?.querySelector('.supply-travel')&&gap&&
+          parseFloat(b.style.getPropertyValue('--stock'))<parseFloat(late.style.left)
+    }""")
     assert js("""()=>{
         const samples=[],b=document.querySelector('[data-deal=purchase]')
         for(const rate of [1,4,0]) {

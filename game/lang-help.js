@@ -58,6 +58,7 @@ Pünktlich|On time|À temps|In orario|A tiempo|予定通り|准时
 Anlieferungslager|Receiving bay|Stock à la réception|Magazzino arrivi|Almacén de entrada|入荷倉庫|收货仓库
 An den Maschinen|At the machines|Aux machines|Alle macchine|En las máquinas|機械の手元|机器旁
 Wird entladen|Being unloaded|En déchargement|In scarico|En descarga|荷下ろし中|正在卸货
+Restbestellung überfällig|Order for the shortfall overdue|Commande du solde en retard|Ordine del saldo in ritardo|Pedido restante vencido|不足分の発注期限超過|剩余数量订购逾期
 Im Werk unterwegs|Moving inside the plant|En transit dans l’usine|In transito in fabbrica|En tránsito en la planta|工場内を移動中|厂内转运中
 Passende Vorprodukte|Usable components|Composants utilisables|Componenti utilizzabili|Componentes utilizables|使える中間品|可用中间品
 Der Lieferant wäre pünktlich, wenn wir gestern bestellt hätten. Vergleichen Sie die schnelleren Angebote.|Our supplier would be on time if we’d ordered yesterday. Compare the faster quotes.|Notre fournisseur serait à l’heure si on avait commandé hier. Comparez les offres plus rapides.|Il fornitore sarebbe puntuale se avessimo ordinato ieri. Confronti le offerte più rapide.|El proveedor llegaría a tiempo si hubiéramos pedido ayer. Compare las ofertas más rápidas.|昨日発注していれば間に合うそうです。もっと早い仕入先を比べましょう。|要是昨天下单，这家供应商就能准时到。看看谁能送得更快吧。
