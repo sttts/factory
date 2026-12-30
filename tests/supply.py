@@ -555,12 +555,18 @@ def check_parallel_supply_markers(page, touch):
       return Math.abs(el.getBoundingClientRect().right-band.getBoundingClientRect().right)<1&&
         bracket.borderLeftWidth==='0px'&&bracket.borderRightWidth==='1px'
     }""")
+    if touch:
+        tile.dispatch_event('pointerup', point)
     js("""()=>{
       state.posts[8]=null
       state.workers=state.workers.filter(w=>w.serial!==8)
       for(let i=0;i<100;i++) tick(state,.1,false)
       updateUI(true)
     }""")
+    if touch:
+        bounds = tile.bounding_box()
+        point = dict(pointerType='touch', clientX=bounds['x']+8, clientY=bounds['y']+12)
+        tile.dispatch_event('pointerdown', point)
     later = hover.locator('.supply-hover-loads li').filter(has_text='Meyer & Söhne · 18')
     later.get_by_text('Wartet auf Wareneingang').wait_for()
     assert tile.locator('[data-at-end]').count() == 1
