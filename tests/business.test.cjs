@@ -434,15 +434,16 @@ test('a timely starter pallet covers the whole lot when the remaining sheets are
     const report=()=>{
       const stock=stockForecast(s,0),loads=incomingSupplies(s,0)
       const row=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+      const bands=materialRail(row).bands
       return [loads[0].readyIn>stock.cover,loads[0].firstQty,
         row.stock.supply?.incoming.incoming,row.stock.supply?.incoming.readyIn===loads[0].left,
-        row.slack>0,!supplyGap(stock,loads)]
+        row.slack>0,!supplyGap(stock,loads),bands.filter(b=>b.shipmentEnd).length,bands.filter(b=>b.progress!=null).length]
     }
     const before=report()
     s=deserialize(serialize(s))
     ;[before,report()]
   `)
-  assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[true,24,24,true,true,true]))
+  assert.deepEqual(structuredClone(results),Array.from({length:2},()=>[true,24,24,true,true,true,1,1]))
 })
 
 test('paid loads have independent progress, with late gaps and unloading kept out of available stock',()=>{
@@ -470,9 +471,32 @@ test('paid loads have independent progress, with late gaps and unloading kept ou
     ;[first[0]<stored[0],first[1]===null,after[1]>after[0],
       first[2].map(b=>b[0]).join('/'),first[2][0][3]<after[2][0][3],
       first[2][2][3]===after[2][2][3],afterGate[0]===after[0],afterGate[2][0][3],
-      !stored[2].some(b=>b[3]===.99)]
+      !stored[2].some(b=>b[3]===1)]
   `)
-  assert.deepEqual([...result],[true,true,true,'inbound/gap/late',true,true,true,.99,true])
+  assert.deepEqual([...result],[true,true,true,'inbound/gap/late',true,true,true,1,true])
+})
+
+test('the first blue marker reaches its bracket when the express truck physically reaches the bay',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.lastReceipt=0;s.job.qty=48;s.stock[0]=s.feeder.qty=15
+    s.purchase={qty:18,product:0,vendor:2,dock:4,ordered:0,arrives:2}
+    const read=()=>{
+      const pose=receivingPosition(s)
+      const row=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+      const dock=receivingBay(s.purchase.dock,s)
+      const load=materialRail(row).bands.find(b=>b.kind!=='gap')
+      return [pose?.y===dock[1],load.progress,row.available]
+    }
+    s.time=1
+    const approaching=read()
+    s.time=1.25
+    const atDock=read()
+    s=deserialize(serialize(s))
+    ;[approaching[0],approaching[1]>0&&approaching[1]<1,atDock,read()]
+  `)
+  assert.deepEqual(structuredClone(result),[false,true,[true,1,15],[true,1,15]])
 })
 
 test('a paid surplus keeps its delivery marker beside fully covered demand',()=>{

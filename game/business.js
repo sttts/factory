@@ -516,8 +516,17 @@ function supplierLoads(s,amount) {
   return supplierArrivalPlan(s).flatMap(({purchase:p,at,first})=>{
     const incoming=amount(p)
     if(!incoming) return []
-    const start=p.ordered??Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
-    return [{incoming,source:'Lieferant',purchase:p,at,first,...dealTiming(s,p.arrives,start)}]
+    const nominal=deliveryDays(p.vendor,p.dock)
+    const start=p.ordered??Math.max(0,p.arrives-nominal)
+    const timing=dealTiming(s,p.arrives,start)
+
+    // Queued trucks wait before the approach. At the bay the remaining clock is already a stop.
+    const onRoute=p===s.purchase&&(timing.left>receivingApproach||receivingPosition(s))
+    const left=onRoute?timing.left:Math.max(timing.left,receivingApproach)
+    const parked=left<=receivingDockPause
+    const travel=motionSeconds(nominal)-receivingDockPause
+    const travelProgress=Math.max(0,1-Math.max(0,left-receivingDockPause)/travel)
+    return [{incoming,source:'Lieferant',purchase:p,at,first,parked,travelProgress,...timing}]
   })
 }
 
@@ -566,25 +575,26 @@ function materialRail(row) {
   let span=timed?(Math.max(0,cover+(needed-available)*step)||needed*step):needed
   const bands=[]
   let edge=cover,remaining=Math.max(0,needed-available)
-  const add=(qty,start,kind,progress)=>{
+  const add=(qty,start,kind,progress,shipmentEnd=true)=>{
     if(qty<=0) return
     if(start>edge) bands.push({from:edge,to:start,kind:'gap',progress:null})
     edge=start+qty*step
-    bands.push({from:start,to:edge,kind,progress})
+    bands.push({from:start,to:edge,kind,progress,shipmentEnd})
     remaining=Math.max(0,remaining-qty)
     span=Math.max(span,edge+remaining*step)
   }
-  const starter=loads.find(load=>load.firstQty)
-  for(const load of suppliesInUseOrder(receipt?[...loads,receipt]:loads)) {
+  const parts=suppliesInUseOrder(receipt?[...loads,receipt]:loads)
+  const lastPart=new Map(parts.filter(load=>load.purchase).map(load=>[load.purchase,load]))
+  for(const load of parts) {
     const eta=supplyReadyIn(load)
     const held=load.source==='Lieferant'&&load.left<=0
     const start=timed&&!held&&remaining&&Number.isFinite(eta)?Math.max(edge,eta):edge
-    // At the gate the shipment still waits for acceptance; the stock ledger decides the handover.
-    const sameTruck=starter&&load.purchase===starter.purchase&&eta===starter.firstReadyIn&&remaining>load.incoming
-    const travel=!held&&!sameTruck&&load.duration>0?Math.max(0,Math.min(.99,1-load.left/load.duration)):null
-    const progress=load.receiving ? .99 : travel
+    // A starter pallet changes coverage separately, but the truck still has just one bracket and marker.
+    const shipmentEnd=!load.purchase||lastPart.get(load.purchase)===load
+    const travel=load.duration>0?Math.max(0,1-load.left/load.duration):null
+    const progress=shipmentEnd?(load.receiving?1:load.travelProgress??travel):null
     const late=start>edge||load.receiving&&row.receiptBlocked
-    add(load.incoming,start,late?'late':'inbound',progress)
+    add(load.incoming,start,late?'late':'inbound',progress,shipmentEnd)
   }
   // Freight with no reliable arrival clock (for example a paused train or an unloading clerk).
   const unscheduled=places.inbound-loads.reduce((sum,load)=>sum+load.incoming,0)

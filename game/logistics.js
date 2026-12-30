@@ -234,7 +234,7 @@ function receivingPosition(s) {
   const left=order?motionSeconds(order.arrives-s.time):0
   const since=gateTime(s,'receipt',s.lastReceipt)
   if(!order&&since>receivingDeparture) return
-  const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
+  const travel=order?Math.max(0,left-receivingDockPause):Math.max(0,since-.88)
   if(travel>3.9) return
   const dock=order?order.dock:s.unloadAt
   const [x,bayY]=receivingBay(dock,s)

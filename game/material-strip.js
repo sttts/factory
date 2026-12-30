@@ -79,13 +79,42 @@ function renderMaterialStrip(btn,rows) {
 
 // The date of the order and the arrival of an existing load answer different questions.
 function materialDates(s,row) {
-  const {stock:{qty,gap,cover},left,waiting,orderBy,slack}=row
+  const {stock:{gap,cover},available,left,waiting,orderBy,slack}=row
   const eta=gap?.incoming.left??left,until=gap?.cover??cover
   const arrival=eta!=null&&!waiting
-  const note=!arrival||orderBy!=null||slack<0?materialNote(s,row):''
+  const note=!arrival||orderBy!=null||slack<0||row.receiptBlocked?materialNote(s,row):''
   const arrives=arrival?tr('Ankunft {0}').replace('{0}',materialDate(s,eta)):''
-  const lasts=qty&&until!=null&&(arrival||orderBy!=null)?tr('Vorrat bis {0}').replace('{0}',materialDate(s,until)):''
+  const lasts=available&&until!=null&&(arrival||orderBy!=null)?tr('Vorrat bis {0}').replace('{0}',materialDate(s,until)):''
   return [note,arrives,lasts].filter(Boolean).map(date=>'<i>'+date+'</i>').join('')
+}
+
+// Match the rail's order, with one entry per shipment even if its first pallet goes directly to production.
+function refreshHoverShipments(s,row,host) {
+  const list=host.querySelector('.supply-hover-loads')
+  const loads=[...row.loads].sort((a,b)=>(a.firstReadyIn??supplyReadyIn(a))-(b.firstReadyIn??supplyReadyIn(b)))
+  const entries=loads.map(load=>{
+    const name=load.purchase?shipmentSender(s,load.purchase):load.source
+    const left=load.purchase?Math.max(0,motionSeconds(load.at-s.time)-receivingDockPause):load.left
+    const status=load.parked?tr('An der Rampe'):tr('Ankunft in')+' '+dealClock(left)
+    return [tr(name)+' · '+load.incoming,status]
+  })
+  if(row.receipt) entries.unshift([materialName(row)+' · '+row.receipt.incoming,
+    tr(row.receiptBlocked?'Entladung unterbrochen':'Wird entladen')])
+  const unlisted=row.places.inbound-loads.reduce((sum,load)=>sum+load.incoming,0)
+  if(unlisted>0) entries.push([tr('Güterzug')+' · '+unlisted,tr('Entladung unterbrochen')])
+  const key=JSON.stringify(entries)
+  if(list.shipments===key) return
+  const table=list.closest('.material-table')
+  if(table&&list.childElementCount!==entries.length) table.fitSize=''
+  list.shipments=key
+  list.hidden=!entries.length
+  list.replaceChildren(...entries.map(([name,status])=>{
+    const item=document.createElement('li'),carrier=document.createElement('span'),time=document.createElement('strong')
+    carrier.textContent=name
+    time.textContent=status
+    item.append(carrier,time)
+    return item
+  }))
 }
 
 // A buying mandate covers raw materials. The decision to source parts stays separate.
@@ -113,7 +142,8 @@ function materialOverview(s,rows,host,id,order) {
     const {places:{inbound,machines},rank}=row
     const key=materialKey(row)
     return '<div class="material-row" data-rank="'+rank+'" data-material="'+key+'"><div>'+sampleImage(key,true)+materialName(row)+
-      '</div>'+value(inbound)+value(row.stock.qty-machines)+value(machines)+'<u aria-hidden="true"></u><small>'+materialDates(s,row)+'</small></div>'
+      '</div>'+value(inbound)+value(Math.max(0,row.available-machines))+value(machines)+'<u aria-hidden="true"></u><small>'+materialDates(s,row)+
+      '</small><ul class="supply-hover-loads" hidden></ul></div>'
   }).join('')
 
   const modes=materialModes(s,rows)
@@ -131,6 +161,7 @@ function materialOverview(s,rows,host,id,order) {
   for(const [i,entry] of host.querySelectorAll('[data-material]').entries()) {
     entry.toggleAttribute('data-pointed',materialKey(sorted[i])===id)
     supplyBar(entry,sorted[i])
+    refreshHoverShipments(s,sorted[i],entry)
   }
 }
 

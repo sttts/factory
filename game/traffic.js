@@ -736,7 +736,7 @@ function advanceGates(s,dt) {
   // Parked vehicles wait on warehouse work, not traffic.
   if(delivery&&delivery.y>12) {
     const body=deliveryBody(delivery)
-    if(s.purchase&&delivery.left<=1.6) {
+    if(s.purchase&&delivery.left<=receivingDockPause) {
       if(gateBlocked(s,'receipt',body)) {
         if(s.purchase.roadRecovery) waitToRejoinRoad(s,s.purchase)
         else s.purchase.arrives+=dt/secondsPerDay

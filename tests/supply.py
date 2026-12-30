@@ -59,7 +59,9 @@ def check(engine):
         counts = tip.locator('.stock-stop b')
         assert counts.all_inner_texts() == ['0', '0', '24']
         assert tip.locator('.stock-stop canvas').count() == 3
-        assert not re.search(r'\d+:\d+|Stahlblech|Lieferanten vergleichen', tip.inner_text())
+        assert tip.locator('.supply-hover-detail > div strong').inner_text() == 'Stahlblech'
+        assert tip.locator('.supply-hover-loads').is_hidden()
+        assert not re.search(r'\d+:\d+|Lieferanten vergleichen', tip.inner_text())
         assert not tip.locator('button, a, .stock-ledger').count()
         assert js("hits.some(h=>h.summary==='An den Maschinen'&&h.detail.includes('24 × Stahlblech'))")
         assert supply.get_attribute('data-supply-tone') == 'safe'
@@ -100,6 +102,9 @@ def check(engine):
         page.wait_for_function("document.querySelector('#buttonHelp .stock-stop:first-child b')?.textContent==='24'")
         assert counts.all_inner_texts() == ['24', '18', '6']
         assert tip.locator('.stock-mode strong').inner_text() == '✓ Pünktlich · Fa. Mittelmaß'
+        assert tip.locator('.supply-hover-loads li span').inner_text() == 'Fa. Mittelmaß · 24'
+        assert tip.locator('.supply-hover-loads li strong').inner_text() == 'Ankunft in ' + js(
+            'dealClock(motionSeconds(6)-receivingDockPause)')
         assert 'Meyer' not in tip.inner_text() and js('state.vendor===0')
         capture('split-hint', {'x': 150, 'y': 585, 'width': 545, 'height': 235})
         js("state.feeder.qty=24;state.purchase=null;updateUI(true)")
@@ -324,7 +329,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_receipts(page, False)
-        check_parallel_supply_markers(page)
+        check_parallel_supply_markers(page, False)
         check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
@@ -386,7 +391,7 @@ def check(engine):
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
-        check_parallel_supply_markers(page)
+        check_parallel_supply_markers(page, True)
         check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
@@ -462,7 +467,7 @@ def check_receipts(page, touch):
 
     receive_truck()
     assert js('state.receipt.qty===36')
-    assert freight.evaluate('el=>el.style.left') == '99%'
+    assert freight.evaluate('el=>el.style.left') == '100%'
     assert js("""()=>{
       for(let i=0;i<1200&&state.receipt;i++) tick(state)
       updateUI(true)
@@ -504,7 +509,7 @@ def check_receipts(page, touch):
     assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
 
 
-def check_parallel_supply_markers(page):
+def check_parallel_supply_markers(page, touch):
     js = page.evaluate
     js("""()=>{
       setSpeed(0);closeDealMenu();panels.replaceChildren()
@@ -525,8 +530,31 @@ def check_parallel_supply_markers(page):
     assert markers.count() == 2
     js('state.time=state.purchase.arrives;employee(state,8).sick=state.time+5;updateUI(true)')
     assert tile.evaluate('b=>b.deal.waiting&&b.deal.loads[1].left===8')
-    assert markers.count() == 1
-    assert markers.evaluate("m=>Math.abs(parseFloat(m.style.left)-100*(1-8/18))<.1")
+    assert markers.count() == 2
+    assert sorted(markers.evaluate_all("ms=>ms.map(m=>parseFloat(m.style.left))")) == [61, 100]
+
+    # The single-material hover has exactly the same brackets, marker positions and separate receipts.
+    if touch:
+        bounds = tile.bounding_box()
+        point = dict(pointerType='touch', clientX=bounds['x']+8, clientY=bounds['y']+12)
+        tile.dispatch_event('pointerdown', point)
+    else:
+        tile.hover()
+    hover = page.locator('#buttonHelp .supply-hover-detail')
+    hover.wait_for()
+    assert 'An der Rampe' in hover.locator('.supply-hover-loads').inner_text()
+    assert sorted(hover.locator('li span').all_inner_texts()) == ['Meyer & Söhne · 12', 'Meyer & Söhne · 18']
+    assert hover.locator('.supply-travel').evaluate_all('ms=>ms.map(m=>m.style.left)') == markers.evaluate_all(
+        'ms=>ms.map(m=>m.style.left)')
+    assert hover.locator('[data-at-end]').evaluate("""el=>{
+      const band=el.parentElement, bracket=getComputedStyle(band,'::after')
+      return Math.abs(el.getBoundingClientRect().right-band.getBoundingClientRect().right)<1&&
+        bracket.borderLeftWidth==='0px'&&bracket.borderRightWidth==='1px'
+    }""")
+    if touch:
+        tile.dispatch_event('pointerup', point)
+    else:
+        page.mouse.move(10, 10)
 
 
 def check_receiving_rail(page, touch):
@@ -715,8 +743,13 @@ def check_materials(page, touch):
         detail.wait_for()
         assert 'Stahlblech' in detail.inner_text() and '18 verfügbar' not in detail.inner_text()
         assert overview.locator('[data-material] u:visible').count() == 4
-        assert detail.locator('u').evaluate("""el=>el.querySelector('.supply-travel')&&
-            el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top""")
+        assert detail.locator('u').evaluate("""el=>{
+            const band=el.querySelector('.supply-band.inbound,.supply-band.late')
+            const marker=band?.querySelector('.supply-travel')
+            return marker&&band.getBoundingClientRect().width>0&&marker.getBoundingClientRect().height>0&&
+                getComputedStyle(band,'::after').borderRightWidth==='1px'&&
+                el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top
+        }""")
         assert 'Ankunft' in detail.inner_text() and 'Vorrat bis' in detail.inner_text()
         assert overview.inner_text() == keyboard
         bounds = overview.bounding_box()

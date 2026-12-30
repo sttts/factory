@@ -300,7 +300,7 @@ function deliveryDays(vendor,dock) {
   return (vendor==null?4:[9,6,3][vendor])-(dock!=null?1:0)
 }
 
-const receivingApproach=5.5,receivingDeparture=4
+const receivingApproach=5.5,receivingDeparture=4,receivingDockPause=1.6
 
 // The head is the only truck allowed to approach the factory. All booked loads reserve stock.
 function supplierPurchases(s) {

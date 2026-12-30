@@ -272,18 +272,33 @@ function supplyDiagram(s,item,host) {
   const coverage=item.covered&&host===helpBubble?'<small>'+tr(item.detail)+'</small>':''
   const node=(name,n)=>'<span class="stock-stop'+(n?'':' empty')+'"><canvas></canvas><b>'+n+'</b>'+tr(name)+'</span>'
   const arrow=n=>'<span class="stock-arrow'+(n?' moving':'')+'">'+(n?'<b>'+n+'</b>':'')+'➜</span>'
+  const hover=host===helpBubble&&item.loads
   const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
-    '</div><div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
-  const description=tr('Verfügbar')+' '+stock.qty+' · '+stockLedger(locations)
+    '</div>'+(hover?'<div class="supply-hover-detail"><div><strong>'+materialName(item)+'</strong><b></b></div>'+
+      '<u aria-hidden="true"></u><small></small><ul class="supply-hover-loads" hidden></ul></div>':'')+
+    '<div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
+  const description=tr('Verfügbar')+' '+(hover?item.available:stock.qty)+' · '+stockLedger(locations)
   const key=[card,id,year(s),item.source,description].join('|')
 
   // The shared help bubble may have shown another control since the previous visit.
-  if(host.firstElementChild?.stockKey===key) return
-  host.innerHTML=card
-  host.querySelector('.stock-route').setAttribute('aria-label',description)
-  supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines])
-  host.firstElementChild.stockKey=key
+  if(host.firstElementChild?.stockKey!==key) {
+    host.innerHTML=card
+    host.querySelector('.stock-route').setAttribute('aria-label',description)
+    supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines])
+    host.firstElementChild.stockKey=key
+  }
+  if(hover) {
+    const detail=host.querySelector('.supply-hover-detail')
+    supplyBar(detail,item)
+    setLabel(detail.querySelector('b'),item.needed?item.available+' / '+item.needed:String(item.available))
+    const dates=detail.querySelector('small'),text=materialDates(s,item)
+    if(dates.dates!==text) {
+      dates.innerHTML=text
+      dates.dates=text
+    }
+    refreshHoverShipments(s,item,detail)
+  }
 }
 
 // The factory calendar has thirty days even in February. Localize the month without rolling day 30 into March.
@@ -623,8 +638,9 @@ function supplyBar(btn,item) {
     bar.append(layer)
   }
   const percent=n=>Math.round(n*1000)/10+'%'
-  const html=bands.map(({from,to,kind,progress})=>'<span class="supply-band '+kind+'" style="left:'+percent(from)+
-    ';width:'+percent(to-from)+'">'+(progress==null?'':'<span class="supply-travel" style="left:'+percent(progress)+'"></span>')+'</span>').join('')
+  const html=bands.map(({from,to,kind,progress,shipmentEnd})=>'<span class="supply-band '+kind+'"'+(shipmentEnd?' data-shipment-end':'')+' style="left:'+percent(from)+
+    ';width:'+percent(to-from)+'">'+(progress==null?'':'<span class="supply-travel"'+(progress===1?' data-at-end':'')+
+    ' style="left:'+percent(progress)+'"></span>')+'</span>').join('')
   if(layer.bands!==html) {
     layer.innerHTML=html
     layer.bands=html
