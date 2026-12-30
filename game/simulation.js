@@ -762,7 +762,12 @@ function tick(s, dt = step, observe=true) {
   const {distance,handoff}=s.cart,driver=employee(s,2)
   transport(s,dt)
   if(driver&&!driver.agent) measureHaul(s,driver,dt,s.cart.distance>distance,handoff!==s.cart.handoff&&!!(handoff||s.cart.handoff))
-  if(!s.design) countMeter(s,'cartClock',dt)
+
+  // Older saves recorded packing deliveries before machine handovers were measured.
+  if(!s.design) {
+    countMeter(s,'cartClock',dt)
+    countMeter(s,'supplyClock',dt)
+  }
   ship(s,dt)
   sampleProduction(s,dt)
   observeProblems(s,observe)

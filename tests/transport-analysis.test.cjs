@@ -122,3 +122,28 @@ test('the second pickup on the main line starts at the first press, not the pack
   `)
   assert.deepEqual([...results],['dieBase','dieLid',0,'dieLid'])
 })
+
+test('route visits use opening stocks and distinguish drivers, lines and machines after reload',()=>{
+  const results=model(workshop+`
+    for(let i=0;i<60;i++) tick(s,.1,false)
+    const driver=employee(s,2),other=hireDriver()
+    const end=problemSecond(s.time)
+    const values=Array.from({length:5},(_,i)=>({observed:1,seen:1,pickup:i?0:5,drop:i}))
+    const way={key:'1:shop:42'}
+    const mark=(i,w,key)=>values[i]['leg:'+w.serial+':'+key+':loaded']=1
+    mark(1,driver,way.key)
+    mark(2,other,way.key)
+    mark(3,driver,'1:shop:43')
+    mark(4,driver,'0:shop:42')
+    s.lineMeters.days=values.map((v,i)=>({day:end-4+i,values:v}))
+    s=deserialize(serialize(s))
+    const graph=(w,metric)=>cartHistory(s,w,way,{metric,coverage:'seen'})
+    const pickup=graph(driver,'pickup'),drop=graph(driver,'drop')
+    const flags=b=>b.visits.map(v=>+!!v).join('')
+    const missing=graph(other,'pickup')
+    delete s.lineMeters.days[0].values.seen
+    const shortened=graph(driver,'pickup')
+    ;[pickup.samples.join(),drop.samples.join(),flags(pickup),flags(drop),flags(missing),flags(shortened)]
+  `)
+  assert.deepEqual([...results],['5,0,0,0','0,1,2,3','1000','1000','0100','000'])
+})

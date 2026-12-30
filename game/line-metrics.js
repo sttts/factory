@@ -266,6 +266,9 @@ function readLineStock(s,values) {
       add(k+'slot:'+slot,readyQty(b))
       add(k+'moving:'+slot,b?.carrying)
     }
+
+    // The pair of presses shares one pickup buffer. Only complete pairs are ready.
+    if(!l) values[k+'out']=cartStock(s)
     add(k+'rawMove',l?inputLoad(s,id,'blank')?.carrying:0)
     add(k+'raw',l?readyQty(inputLoad(s,id,'blank')):s.feeder?.qty)
     const owner=l||dispatchLot(s)
@@ -353,6 +356,8 @@ function readLineStock(s,values) {
     }
   }
   for(const [type,n] of Object.entries(s.network.supplied||{})) add('buy:'+type,n)
+  for(const type of Object.keys(s.network.parts||{})) add('shelf:'+type,freeParts(s,type))
+  values.shelves=1
   for(const [id,n] of Object.entries(s.components||{})) if(n) add('kit:'+id,freeKits(s,+id))
   for(const id of materials) {
     const k='raw:'+id+':'

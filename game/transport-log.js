@@ -9,9 +9,24 @@ function haulSource(s,id,last=false) {
   if(!id&&cartStops(s).length>1) return last?'dieLid':'dieBase'
   return haulMachine(id?lineMachine(s,id):activeFinisher(s))
 }
+
+// The activity totals describe travel. A route also needs the actual input, even on an empty approach.
+function cartLeg(s,w) {
+  const id=cartLine(w)
+  if(id==null||w.onDuty===false||w.training||w.sick) return
+  const a=w.agent
+  if(a?.partTo==null) return id+':output'
+  const asset=a.partTo<0?s.objects.find(o=>-cell(o.x,o.y)===a.partTo)?.assetId:null
+  return id+':'+inputPath(a.partTo,a.partSlot,asset)
+}
+function markCartLeg(s,w,kind) {
+  const leg=cartLeg(s,w)
+  if(leg) meterDay(s)['leg:'+w.serial+':'+leg+':'+kind]=1
+}
 function haulReceipt(s,w,lot,n,done) {
   if(!w||!lot||!n||s.design) return
   const id=lot.line??lot.id??0,key='drop:'+w.serial+':'+id+':'+lot.product+':'
+  markCartLeg(s,w,'sort')
   countMeter(s,key+'units',n)
   const cart=w.post===2&&!id?s.cart:w
   cart.cartSorted=Math.min(6,(cart.cartSorted||0)+n)
@@ -26,8 +41,21 @@ function haulReceipt(s,w,lot,n,done) {
 function supplyStops(s,w,line,to,b) {
   const asset=b?.sourceAsset||mapOf(s).partJobs?.get(w.serial)?.sourceAsset
   const source=asset?haulMachine(s.objects.find(o=>o.assetId===asset)):'store'
-  const dest=to<0?haulMachine(s.objects.find(o=>-cell(o.x,o.y)===to)):haulSource(s,line)
+  const dest=to<0?haulMachine(s.objects.find(o=>-cell(o.x,o.y)===to)):to?haulSource(s,line):'inlet_'+s.product
   return [line,source,dest]
+}
+
+// Supply is handed over in one batch. Record it before the destination clears the load.
+function haulSupply(s,w,id,to,b) {
+  markCartLeg(s,w,'sort')
+  w.cartOrigin=supplyStops(s,w,id,to,b)
+  const cargo=b.type==='blank'?'blank_'+b.product:b.type??'goods_'+b.product
+  countMeter(s,['supply',w.serial,id,w.cartOrigin[2],cargo,b.carrying].join(':'))
+}
+function haulMaterial(cargo) {
+  if(Object.hasOwn(departments,cargo)) return departments[cargo][3]
+  const match=/^(blank|goods)_(\d+)$/.exec(cargo)
+  if(match&&products[match[2]]) return products[match[2]][match[1]==='blank'?'material':'name']
 }
 
 // Use the same half-day buckets as the station diagram. One elapsed slice, one driver,
@@ -60,12 +88,13 @@ function measureHaul(s,w,dt,moved,unloading=false) {
   const kind=unloading?'sort':!moved?'blocked':loaded?'loaded':
     last!==id?'change':prior!==source?'switch':'back'
   const route=loaded||unloading?id+':'+source+':'+target:last+':'+origin+':'+source
+  markCartLeg(s,w,kind)
   countMeter(s,key+id+':'+kind+':'+route,dt)
 }
 
 function haulSummary(s,days,serial) {
   const totals=meterTotals(s,days)
-  const drivers=new Map(),outputs=new Map(),lines=new Map()
+  const drivers=new Map(),outputs=new Map(),supplies=new Map(),lines=new Map()
   const driver=id=>{
     if(!drivers.has(id)) drivers.set(id,{worker:workerBySerial(s,id),time:0,idle:0,lines:new Map()})
     return drivers.get(id)
@@ -73,9 +102,19 @@ function haulSummary(s,days,serial) {
   for(const w of s.workers) if(!w.plantId&&shiftTrade(w)==='Transport'&&(serial==null||w.serial===serial)) driver(w.serial)
   let total=0,idle=0
   for(const [key,n] of Object.entries(totals)) {
-    if(!key.startsWith('haul:')&&!key.startsWith('drop:')) continue
+    if(!key.startsWith('haul:')&&!key.startsWith('drop:')&&!key.startsWith('supply:')) continue
     const [type,who,l,kind,from,a,b]=key.split(':')
     if(!/^\d+$/.test(who)||serial!=null&&+who!==serial) continue
+    if(type==='supply') {
+      const material=haulMaterial(from),qty=+a
+      if(!/^\d+$/.test(l)||!kind||!material||!Number.isInteger(qty)||qty<1||qty>cartCapacity) continue
+      const k=l+':'+kind+':'+material
+      if(!supplies.has(k)) supplies.set(k,{id:+l,target:kind,material,units:0,trips:0})
+      const r=supplies.get(k)
+      r.units+=qty*n
+      r.trips+=n
+      continue
+    }
     if(type==='drop') {
       if(!/^\d+$/.test(l)||!/^\d+$/.test(kind)||!products[+kind]||!['units','load','trips'].includes(from)) continue
       const k=l+':'+kind
@@ -100,6 +139,31 @@ function haulSummary(s,days,serial) {
     total+=n
     d.time+=n
   }
-  return {days:totals.cartClock||0,total,idle,drivers,outputs,lines}
+  return {days:totals.cartClock||0,supplyDays:totals.supplyClock||0,total,idle,drivers,outputs,supplies,lines}
 }
 const haulKinds=['loaded','sort','back','switch','change','blocked']
+
+// Each reading closes the preceding half-day. Match it to work in the following half-day.
+function cartHistory(s,w,way,port) {
+  const end=problemSecond(s.time),rows=s.lineMeters?.days
+  if(!rows?.length) return
+  const samples=[],visits=[],key='leg:'+w.serial+':'+way.key+':'
+  // Old saves already recorded the shared press buffer, but not who visited it.
+  const legacy=way.key==='0:output'&&port.metric.endsWith(':out')&&s.floorLog?.at===end?
+    observedStock(s,'cart',way.line.product)?.samples:null
+  let next=end
+  for(let i=rows.length-1;i>0&&samples.length<reviewSeconds;i--) {
+    const {day,values}=rows[i],before=rows[i-1]
+    if(day>end) continue
+    if(day!==next--||!values.observed||before.day!==day-1||!before.values.observed) break
+    const v=before.values
+    const opening=v[port.coverage]!=null?v[port.metric]||0:legacy?.at(day-end-2)
+    if(opening==null) break
+    samples.push(opening)
+    const activity=haulKinds.find(kind=>values[key+kind])
+    visits.push(activity)
+  }
+  if(!samples.length) return
+  return {samples:samples.reverse(),visits:visits.reverse(),min:Math.min(...samples),max:Math.max(...samples),
+    mean:samples.reduce((n,x)=>n+x,0)/samples.length}
+}
