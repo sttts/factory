@@ -540,6 +540,54 @@ def check_transport_analysis(page, click, photo):
     js('panels.replaceChildren()')
 
 
+    # A compatible finished kit takes precedence over loose parts on the same route.
+    js("""() => {
+        const s=state=startShift(undefined,0,112350)
+        arrangeWorkshop(s,0)
+        s.talks=s.network.buyParts=s.autoOrder=s.autoBuy=false
+        s.purchase=null
+        s.smoking='Verbot'
+        s.skills.push(9,10)
+        s.product=10
+        s.job={...s.contracts[10],qty:12}
+        s.stock[10]=0
+        s.feeder={product:10,qty:0}
+        s.components={9:12}
+        s.network.parts={}
+        updateUI(true)
+    }""")
+    click('#desk-production')
+    click('#deskMenu [data-destination=cartReport]')
+    click('#win-cartReport .haul-driver')
+    route = cart.locator('.cart-path')
+    assert route.input_value() == '0:output'
+    route.focus()
+    page.keyboard.down('ArrowUp')
+    assert not js("keys.has('ArrowUp')")
+    page.keyboard.up('ArrowUp')
+    assert route.input_value() == '0:input:plane'
+    pickup = cart.locator('.drum-side.in .station-stock')
+    assert pickup.inner_text().split() == ['Schnittholz', '12']
+    assert stock.inner_text() == 'Jetzt 12'
+    assert js("""() => {
+        const s=state
+        for(let i=0;i<500;i++) {
+            s.time+=.1
+            advanceStaff(s,.1)
+            const b=inputLoad(s,0,'plane')
+            if(readyQty(b)) {
+                updateUI(true)
+                return [b.type,b.product,readyQty(b)]
+            }
+        }
+    }""") == [None, 9, 12]
+    assert stock.inner_text() == 'Jetzt 0'
+    assert cart.locator('.drum-side.out .station-stock').inner_text().split()[0] == 'Schnittholz'
+    route.press('ArrowDown')
+    assert route.input_value() == '0:output'
+    js('panels.replaceChildren()')
+
+
 def check_carts(page, photo):
     js = page.evaluate
     js("panels.replaceChildren(); setLanguage('de'); setHints('off')")

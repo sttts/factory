@@ -1387,7 +1387,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   const {id,fold}=pointer.over
   if (id.startsWith('worker:')) {
     const index=+id.slice(7),w=state.workers[index]
-    if(w&&shiftTrade(w)==='Transport'&&!w.plantId) return openPanel('cart',{driver:w.serial})
+    if(isCartDriver(state,w)) return openPanel('cart',{driver:w.serial})
     personIndex=index
     openPanel('worker','talk')
   }
@@ -1518,7 +1518,7 @@ window.addEventListener('keydown',e=>{
   if(e.target.matches('.production-desk .course input')&&(e.key.startsWith('Arrow')||e.key==='Home'||e.key==='End')) return
 
   // Arrow keys, Space and Escape belong to the native picker while it has focus.
-  if(e.target.matches('select.desk-lines,#soundVolume')||e.target.closest('#playMenu')) return
+  if(e.target.matches('select.desk-lines,select.cart-path,#soundVolume')||e.target.closest('#playMenu')) return
   if(e.key==='Escape'&&panels.lastElementChild?.cartPicker) {
     e.preventDefault()
     return act(panels.lastElementChild,'stationCarts')

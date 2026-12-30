@@ -180,6 +180,17 @@ function registerProductionDesk() {
   })
   windows.addEventListener('keydown',e=>{
     const track=e.target
+
+    // Native menus on macOS may consume the first arrow without changing the route.
+    if(track.matches('.cart-path')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault()
+      const next=track.selectedIndex+(e.key==='ArrowUp'?-1:1)
+      if(track.options[next]) {
+        track.selectedIndex=next
+        track.dispatchEvent(new Event('change',{bubbles:true}))
+      }
+      return
+    }
     if(!track.matches('.stock-track')) return
     const i=+track.getAttribute('aria-valuenow')
     const index={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:+track.getAttribute('aria-valuemax')}[e.key]

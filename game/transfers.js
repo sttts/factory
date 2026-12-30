@@ -239,6 +239,14 @@ function partDestinations(s,m) {
   return routes
 }
 
+// A single pickup takes a compatible kit first. Loose parts form a separate load.
+function pickupStock(s,product,slot) {
+  const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
+  const kits=freeKits(s,kit)
+  const stock=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  return {kit,kits,stock}
+}
+
 // Count each reserved bin once, including the stock already travelling in a cart.
 function partBatch(s,route,slot,preview=false) {
   const {to,wanted}=route
@@ -246,10 +254,9 @@ function partBatch(s,route,slot,preview=false) {
   const bin=inputLoad(s,to,slot)
   const need=slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted
   if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refillAt)) return
-  const kit=product!=null&&slot!=='blank'?componentFor(product,slot):null
-  const kits=freeKits(s,kit)
+  const {kit,kits,stock}=pickupStock(s,product,slot)
   const type=kits?null:slot
-  let available=kits||(slot==='blank'?freeStock(s,0,product):freeParts(s,slot))
+  let available=stock
   if(available>0&&slot==='blank'&&to>0&&!s.network.buyParts) {
     // A cart for an assembly line must leave the sheets promised to its own upstream shops.
     const local=shopDemand(s).get(product)

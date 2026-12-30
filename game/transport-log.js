@@ -10,6 +10,11 @@ function haulSource(s,id,last=false) {
   return haulMachine(id?lineMachine(s,id):activeFinisher(s))
 }
 
+// Before the first roster update, only the post list identifies the forklift driver.
+function isCartDriver(s,w) {
+  return !!w&&!w.plantId&&w.serial!==s.posts[7]&&shiftTrade(w)==='Transport'
+}
+
 // The activity totals describe travel. A route also needs the actual input, even on an empty approach.
 function cartLeg(s,w) {
   const id=cartLine(w)
@@ -99,7 +104,7 @@ function haulSummary(s,days,serial) {
     if(!drivers.has(id)) drivers.set(id,{worker:workerBySerial(s,id),time:0,idle:0,lines:new Map()})
     return drivers.get(id)
   }
-  for(const w of s.workers) if(!w.plantId&&shiftTrade(w)==='Transport'&&(serial==null||w.serial===serial)) driver(w.serial)
+  for(const w of s.workers) if(isCartDriver(s,w)&&(serial==null||w.serial===serial)) driver(w.serial)
   let total=0,idle=0
   for(const [key,n] of Object.entries(totals)) {
     if(!key.startsWith('haul:')&&!key.startsWith('drop:')&&!key.startsWith('supply:')) continue
@@ -148,6 +153,7 @@ function cartHistory(s,w,way,port) {
   const end=problemSecond(s.time),rows=s.lineMeters?.days
   if(!rows?.length) return
   const samples=[],visits=[],key='leg:'+w.serial+':'+way.key+':'
+
   // Old saves already recorded the shared press buffer, but not who visited it.
   const legacy=way.key==='0:output'&&port.metric.endsWith(':out')&&s.floorLog?.at===end?
     observedStock(s,'cart',way.line.product)?.samples:null
@@ -157,7 +163,7 @@ function cartHistory(s,w,way,port) {
     if(day>end) continue
     if(day!==next--||!values.observed||before.day!==day-1||!before.values.observed) break
     const v=before.values
-    const opening=v[port.coverage]!=null?v[port.metric]||0:legacy?.at(day-end-2)
+    const opening=v[port.coverage]!=null?(port.kit&&v[port.kit])||v[port.metric]||0:legacy?.at(day-end-2)
     if(opening==null) break
     samples.push(opening)
     const activity=haulKinds.find(kind=>values[key+kind])

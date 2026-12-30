@@ -24,6 +24,14 @@ const workshop=`
   }
 `
 
+test('the forklift is not a second parts cart before the first roster update',()=>{
+  const results=model(`
+    const s=startShift(null,1,22)
+    ;[...haulSummary(s,30).drivers.keys()]
+  `)
+  assert.deepEqual([...results],[2])
+})
+
 test('one trip survives a reload between two of the six handovers',()=>{
   const results=model(workshop+`
     let saved=false
@@ -121,6 +129,25 @@ test('the second pickup on the main line starts at the first press, not the pack
     ;[a.switch?.paths[0].a,a.switch?.paths[0].b,a.back?.time||0,a.loaded?.paths[0].a]
   `)
   assert.deepEqual([...results],['dieBase','dieLid',0,'dieLid'])
+})
+
+test('a pickup uses the same kit priority in the live route and the opening stock after reload',()=>{
+  const results=model(workshop+`
+    for(let i=0;i<60;i++) tick(s,.1,false)
+    const driver=employee(s,2),end=problemSecond(s.time)
+    const way={key:'0:input:plane'}
+    const port={metric:'shelf:plane',coverage:'shelves',kit:'kit:9'}
+    const values=[12,0,0].map(n=>({observed:1,shelves:1,'kit:9':n,'shelf:plane':4}))
+    s.lineMeters.days=values.map((v,i)=>({day:end-2+i,values:v}))
+    s=deserialize(serialize(s))
+    const graph=cartHistory(s,driver,way,port)
+    s.components={9:12}
+    s.network.parts={plane:4}
+    const kits=pickupStock(s,10,'plane').stock
+    s.components={}
+    ;[graph.samples.join(),kits,pickupStock(s,10,'plane').stock]
+  `)
+  assert.deepEqual([...results],['12,4',12,4])
 })
 
 test('route visits use opening stocks and distinguish drivers, lines and machines after reload',()=>{

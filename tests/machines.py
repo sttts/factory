@@ -308,6 +308,8 @@ def check_station_flow(page, capture):
         assert history.locator('.stock-target').is_visible()
         assert history.locator('.stock-key').inner_text() == 'Pufferziel 4'
         assert history.locator('.stock-bars i.low:last-child').get_attribute('data-qty') == '1'
+        # The forklift driver also has Transport as a trade, even before the first tick.
+        assert diagram.locator('.out button').get_attribute('data-action') == 'inspectCart:2:0:output'
         capture(f'flow-{width}')
         go('.station-flow .out button')
         assert window.get_attribute('id') == 'win-cart'

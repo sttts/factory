@@ -135,7 +135,7 @@ function stationDrivers(s,key) {
   const path=line?.product!=null&&transportPaths(s,line).find(p=>line.id+':'+p.key===key)
   if(!path) return []
   const way=cartWay(s,line,path)
-  return s.workers.filter(w=>!w.plantId&&shiftTrade(w)==='Transport'&&servesWay(s,w,way))
+  return s.workers.filter(w=>isCartDriver(s,w)&&servesWay(s,w,way))
     .sort((a,b)=>Number(cartLeg(s,b)===key)-Number(cartLeg(s,a)===key))
 }
 

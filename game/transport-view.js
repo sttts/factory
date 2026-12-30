@@ -34,7 +34,7 @@ function haulTeam(s,report,win,ids) {
   let html=haulHeading('Einsatzzeit in Tagen',tr('Zum Wagen')+' ↗')+haulLegend(ids)
   if(!report.drivers.size) return html+driverRows(s,0)
   for(const [serial,d] of report.drivers) {
-    const w=d.worker,active=w&&!w.plantId&&shiftTrade(w)==='Transport'
+    const w=d.worker,active=isCartDriver(s,w)
     const tag=active?'button':'div'
     const cmd=active?' data-action="inspectCart:'+serial+'" aria-pressed="'+(serial===win.cartPick)+'"':''
     html+='<'+tag+' class="haul-driver"'+cmd+'>'+(w?personnelFace(w,s):'<span></span>')+
@@ -145,17 +145,20 @@ function cartPorts(s,way) {
     const target=bin(exit.name,id?line.packed:exit.qty,bufferLimit(s,id?'line-'+id:'pack'),dest+'ready',dest+'table',tables)
     return [source,target]
   }
-  const raw=slot==='blank',material=shopMaterials[shop?.type]?.[0]??product
-  const name=raw?products[material].material:departments[slot][3]
-  const stores=raw?[]:s.objects.filter(o=>o.type===slot&&!(o.buildUntil>s.time))
-  const source=raw?bin(name,freeStock(s,0,material),null,'raw:'+material+':stock','raw:'+material+':ticks',[]):
-    bin(name,freeParts(s,slot),null,'shelf:'+slot,'shelves',stores)
+  const raw=slot==='blank',material=shop?shopMaterials[shop.type]?.[0]:product
+  const {kit,kits,stock}=pickupStock(s,material,slot)
+  const name=raw?products[material].material:shop?departments[slot][3]:recipeInputName(product,slot)
+  const stores=raw||kits?[]:s.objects.filter(o=>o.type===slot&&!(o.buildUntil>s.time))
+  const source=raw?bin(name,stock,null,'raw:'+material+':stock','raw:'+material+':ticks',[]):
+    bin(kits?products[kit].name:name,stock,null,'shelf:'+slot,'shelves',stores)
+  if(kit!=null) source.kit='kit:'+kit
   source.material=material
   source.part=raw?null:slot
   const prefix=shop?meterStation(shop)+':':k
   const feeder=raw&&!to
-  const n=feeder?s.feeder.qty:readyQty(inputLoad(s,to,slot))+Number(!!shop?.cuts)
-  const target=bin(name,n,feeder?bufferLimit(s,'feed'):cartCapacity+refillAt,
+  const load=inputLoad(s,to,slot)
+  const n=feeder?s.feeder.qty:readyQty(load)+Number(!!shop?.cuts)
+  const target=bin(load?.type===null?partLabel(load):name,n,feeder?bufferLimit(s,'feed'):cartCapacity+refillAt,
     prefix+(shop||raw?'raw':'slot:'+slot),prefix+'ticks',shop?[shop]:tandem?stations.slice(0,1):stations)
   return [source,target]
 }
@@ -212,7 +215,7 @@ function cartRoute(s,win,w,ways,way) {
 
 function cartWindow(s,win) {
   const w=workerBySerial(s,win.cartDriver??s.posts[2])
-  if(!w||shiftTrade(w)!=='Transport'||w.plantId) return paragraph(w?'Fahrer fehlt':win.cartDriver!=null?'Ausgeschieden':'Fahrer fehlt')+
+  if(!isCartDriver(s,w)) return paragraph(w?'Fahrer fehlt':win.cartDriver!=null?'Ausgeschieden':'Fahrer fehlt')+
     group(button('Personaleinsatz','staffFor:Transport'),link('Transportanalyse','cartReport'),link('Bewerbungen','hire'))
   const ways=cartWays(s,w)
   const live=ways.find(r=>r.active)
