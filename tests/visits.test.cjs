@@ -89,16 +89,16 @@ test('a material deal reserves a real truck, raw stock, market availability and 
     const s=startShift(),p=plantAt(s,1)
     beginVisit(s,1,'sell')
     advanceVisits(s,30)
+    s.stock[2]=storage(s).free
     const blocked=signVisit(s,0)
-    s.purchase=null
-    s.stock[2]=175
+    s.stock[2]-=5
     const before=[s.money,p.stock[0],s.available[0]]
     const signed=signVisit(s,7)
-    const paid=s.purchase.cost
-    ;[blocked,signed,s.purchase.qty,storage(s).free,before[1]-p.stock[0],before[2]-s.available[0],
+    const orders=supplierPurchases(s),{cost:paid,qty}=orders.find(order=>order.source===1)
+    ;[blocked,signed,orders.length,qty,storage(s).free,before[1]-p.stock[0],before[2]-s.available[0],
        s.money===Math.round((before[0]-paid)*100)/100,paid<s.materials[0]*5,signVisit(s,0),marketShare(s,0).own]
   `)
-  assert.deepEqual([...values],[false,true,5,0,5,5,true,true,false,0])
+  assert.deepEqual([...values],[false,true,2,5,0,5,5,true,true,false,0])
 })
 
 test('the envelope costs cash either way and a scandal blocks the site and hurts tenders',()=>{
