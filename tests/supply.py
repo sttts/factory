@@ -323,6 +323,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_receipts(page, False)
+        check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
         check_materials(page, False)
@@ -383,6 +384,7 @@ def check(engine):
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
+        check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
         check_buyer_call(page)
@@ -497,6 +499,46 @@ def check_receipts(page, touch):
     # After the final arrival, keep keyboard navigation on this same material.
     receive_truck()
     assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
+
+
+def check_receiving_rail(page, touch):
+    # A paid load remains visible past the demand for the current order.
+    js = page.evaluate
+    js("""()=>{
+      setSpeed(0);closeDealMenu();panels.replaceChildren()
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+      s.job.qty=24
+      s.stock[0]=s.feeder.qty=30
+      if(!orderMaterials(s,12,0)) throw Error('Could not book the paid surplus')
+      updateUI(true)
+    }""")
+    tile = page.locator('#deals [data-deal=purchase]')
+    assert not tile.get_attribute('data-order-by')
+    assert tile.locator('.supply-band.inbound .supply-travel').count() == 1
+    assert tile.evaluate("b=>parseFloat(b.style.getPropertyValue('--stock'))<100")
+
+    # The receipt is owned by the company but cannot supply a press through a blocked warehouse.
+    js("""()=>{
+      const s=state
+      s.purchase=null
+      s.job.qty=72
+      s.stock[0]=s.feeder.qty=15
+      if(!orderMaterials(s,57,0)) throw Error('Could not book the restock')
+      for(let i=0;i<2000&&s.purchase;i++) tick(s)
+      if(s.receipt?.qty!==57) throw Error('Truck has not reached receiving')
+      startAssembly(s,stockArea(s),30)
+      for(let i=0;i<2000&&s.feeder.qty;i++) tick(s)
+      if(s.receipt?.qty!==57||s.feeder.qty) throw Error('Receipt is not held with an empty feeder')
+      updateUI(true)
+    }""")
+    assert 'Lieferlücke' in tile.get_attribute('aria-description')
+    assert tile.evaluate("b=>b.deal.available===0 && b.deal.stock.cover===0")
+    assert tile.locator('.supply-band.late .supply-travel').count() == 1
+    press(tile, touch=touch)
+    assert 'Lieferlücke' in page.locator('#supplyTiming').inner_text()
+    js('closeDealMenu()')
 
 
 def check_paid_supply_gap(page, touch):

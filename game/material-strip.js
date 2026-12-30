@@ -21,6 +21,7 @@ function materialDate(s,seconds,compact=false) {
 
 function materialNote(s,row) {
   const {orderBy,slack,waiting,blocked,places,demand}=row
+  if(row.receiptBlocked) return tr('Lieferlücke')+' · '+tr('Entladung unterbrochen')
   if(blocked||waiting) return tr(blocked||row.detail)
   if(orderBy<0&&places.inbound&&slack>=0) return tr('Restbestellung überfällig')+' · '+tr('Es fehlen {0}').replace('{0}',demand.missing)
   if(slack<0||orderBy<0) {

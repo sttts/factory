@@ -209,7 +209,7 @@ function supplyMargin(item) {
   const required=supply?supplyReadyIn(supply.incoming):lead
   if(available==null||required==null) return
   const margin=available-required
-  return {margin,name:margin<0?'Lieferlücke':lead?'Bestellen binnen':'Zeitpuffer',time:supplyDifference(available,required)}
+  return {margin,name:margin<0?'Lieferlücke':supply?'Zeitpuffer':'Bestellen binnen',time:supplyDifference(available,required)}
 }
 
 // Place a real pallet in front of the matching vehicle and machine, as on the shop floor.
@@ -592,7 +592,8 @@ function supplyGauge(item) {
   }
   if(blocked) tone='blocked'
   if(item.loads) {
-    if(!waiting&&!blocked&&(item.slack<0||item.orderBy<0)) tone='late'
+    if(item.receiptBlocked) tone='blocked'
+    else if(!waiting&&!blocked&&(item.slack<0||item.orderBy<0)) tone='late'
     return {...materialRail(item),tone}
   }
   return {tone,marker,fill}
@@ -632,16 +633,17 @@ function supplyBar(btn,item) {
 
 function renderSupply(btn,item,clock,{active,label,owner}) {
   const {stock:{id,qty,cover,lead,gap,follow},incoming,left,waiting}=item
+  const amount=item.available??qty
   const material=materialName(item)
   const estimate=cover===null?'':'≈'+dealClock(cover)
-  const summary=[tr('Vorrat')+' · '+qty+' × '+material,estimate]
+  const summary=[tr('Vorrat')+' · '+amount+' × '+material,estimate]
   summary.push(label,owner)
   if(item.failedVendor) summary.push(tr(item.failedVendor)+' · '+tr('pleite'))
   if(item.pending) summary.push(tr('Für den Folgeauftrag')+' · '+item.pending+' × '+material)
   else if(follow) summary.push(tr('Für den Folgeauftrag'))
   if(incoming) summary.push(tr(item.source)+' +'+incoming)
   if(left!==null||lead) summary.push(tr(lead?'An den Maschinen':'Lieferzeit')+' '+(lead?dealClock(lead):clock))
-  else summary.push(tr(item.detail))
+  else summary.push(tr(item.receipt?'Wird entladen':item.detail))
   if(gap&&gap.incoming.left>left) summary.push(tr(gap.incoming.source)+' · '+dealClock(gap.incoming.left))
   const usable=item.stock.supply?.incoming
   if(usable&&supplyReadyIn(usable)>usable.left) {
@@ -653,14 +655,13 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
   if(timing) summary.push(tr(timing.name)+' '+timing.time)
   const late=timing?.margin<0
   const arriving=left!==null&&!waiting&&!late
-  const value=late?(timing.time==='0:00'?'':'−')+timing.time:arriving?clock:lead?timing.time:waiting?'!':''
-  const title=item.blocked?tr(item.blocked):waiting?tr(item.detail):lead&&(!active||late)?tr('Bestellen'):
+  const value=item.receiptBlocked?'!':late?(timing.time==='0:00'?'':'−')+timing.time:arriving?clock:lead?timing.time:waiting?'!':''
+  const title=item.receiptBlocked?tr('Entladung unterbrochen'):item.blocked?tr(item.blocked):waiting?tr(item.detail):lead&&(!active||late)?tr('Bestellen'):
     incoming?'+'+incoming+' '+material:tr(item.title)
   if(item.blocked) summary.push(tr(item.blocked))
   btn.toggleAttribute('data-supplier-failed',!!item.failedVendor)
   btn.toggleAttribute('data-arrival',arriving)
   setLabel(btn.querySelector('strong'),item.materials.length>1?tr('Lieferanten'):title)
-  const amount=item.available??qty
   const stockLabel=btn.querySelector(':scope > span small em')
   setLabel(stockLabel,incoming&&!waiting?tr(amount+' auf Lager'):amount+' '+material)
   if(item.loads) {
@@ -669,6 +670,7 @@ function renderSupply(btn,item,clock,{active,label,owner}) {
     setLabel(needed,item.needed?' / '+item.needed:'')
     if(item.needed) summary.push(tr('Bedarf')+' '+item.needed)
     if(item.orderBy<0&&item.places.inbound) summary.push(materialNote(state,item))
+    if(item.receiptBlocked) summary.push(tr('Lieferlücke'),tr('Entladung unterbrochen'))
   }
   setLabel(btn.querySelector('b'),value)
   supplyBar(btn,item)
