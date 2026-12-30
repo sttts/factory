@@ -223,16 +223,16 @@ test('a small early delivery extends cover only until the first gap, even if the
     const before=serialize(s)
     const {ranked:[risk,...other],primary}=productionDiagnosis(s)
     const item=purchaseSummary(s)
-    const noDuplicate=remedyOffers(s,risk).every(o=>o.vendor===undefined)
+    const additional=remedyOffers(s,risk).filter(o=>o.vendor!==undefined).map(o=>o.amount).join(',')
     const retained=before===serialize(s)
     s.purchase.qty=12
     const bridged=!productionDiagnosis(s).ranked.length
     s.purchase=null
     const train=productionDiagnosis(s).ranked[0]
     ;[risk.id,other.length,!primary,risk.incoming.source,item.source,item.stock.gap.cover===risk.cover,
-      risk.cover>train.cover,risk.cover<risk.incoming.left,noDuplicate,retained,bridged,train.incoming.source]
+      risk.cover>train.cover,risk.cover<risk.incoming.left,additional,retained,bridged,train.incoming.source]
   `)
-  assert.deepEqual([...flags],['stock:0',0,true,'Güterzug','Lieferant',true,true,true,true,true,true,'Güterzug'])
+  assert.deepEqual([...flags],['stock:0',0,true,'Güterzug','Lieferant',true,true,true,'63,63,63',true,true,'Güterzug'])
 })
 
 test('a shared planer has one rate across three lots and storage never promises extra throughput',()=>{

@@ -28,7 +28,8 @@ test('all rival conversations are reachable and a changed offer replaces stale a
       s.month=s.network.lastMonth=turn
       s.time=turn*MONTH
       if(!['snub','return','boss'].includes(topic)) s.money=100000
-      if(topic!=='blocked') s.purchase=null
+      if(topic==='blocked') s.stock[2]=storage(s).free
+      else s.purchase=null
       const buy=['buy','urgent','saved','late','ally','competitor','counter','denied','order','goods']
       const sell=['sell','blocked','pact','materials','transfer']
       const role=buy.includes(topic)?'buy':sell.includes(topic)?'sell':'boss'
@@ -67,7 +68,7 @@ test('all rival conversations are reachable and a changed offer replaces stale a
       if(history!==JSON.stringify(s.visits)) throw Error('render wrote')
       if(v.result) v.result=null
       else if(v.counter) v.counter=0
-      else if(topic==='blocked') s.purchase=null
+      else if(topic==='blocked') s.stock[2]=0
       else if(topic==='pact') negotiatePact(s,p,'break')
       else if(topic==='bailout'||topic==='urgent') helpRival(s,p,'decline')
       else if(topic==='late') rivalDelivery(s,p,false)
