@@ -98,6 +98,7 @@ function retireLine(s,id) {
     for(const key of ['assignment','pendingScope']) if(w[key]?.lines) {
       w[key].lines=w[key].lines.filter(n=>n!==id)
       if(w[key].routes) delete w[key].routes[id]
+      if(w[key].paths) delete w[key].paths[id]
       if(!w[key].lines.length) w[key]=null
     }
   }
@@ -147,6 +148,8 @@ function machineTransportSide(s,id,product,machine) {
 }
 function coversTransport(s,w,id,product,direction) {
   if(!coversLine(w,id,product)) return false
+  const paths=w.assignment?.paths?.[id]
+  if(paths) return direction==='after'?paths.includes('output'):paths.some(key=>key!=='output')
   const route=w.assignment?.routes?.[id]
   if(!route) return true
   if(route.direction!=='both'&&route.direction!==direction) return false
@@ -158,7 +161,7 @@ function coversTransport(s,w,id,product,direction) {
 function coversWorkshop(s,w) {
   const job=s.runout&&department(w)
   const product=job==='Transport'||job==='Verpackung'?s.runout.product:s.product
-  return w.assignment?.routes?.[0]&&shiftTrade(w)==='Transport'?
+  return (w.assignment?.routes?.[0]||w.assignment?.paths?.[0])&&shiftTrade(w)==='Transport'?
     coversTransport(s,w,0,product,'after'):coversLine(w,0,product)
 }
 function shiftTrade(w) {
@@ -309,17 +312,29 @@ function onLineTrip(s,w) {
 }
 function validScope(s,scope) {
   if(scope==null) return true
-  if(scope.product!==undefined) return !scope.lines&&scope.routes===undefined&&s.skills.includes(scope.product)
+  if(scope.product!==undefined) return !scope.lines&&scope.routes===undefined&&scope.paths===undefined&&s.skills.includes(scope.product)
   const ids=scope.lines
   if(!Array.isArray(ids)||!ids.length||ids.length!==new Set(ids).size||
     !ids.every(id=>id===0||s.lines.some(l=>l.id===id))) return false
-  const routes=scope.routes
-  return routes===undefined||!!routes&&typeof routes==='object'&&!Array.isArray(routes)&&Object.entries(routes).every(([key,route])=>
-    ids.some(id=>String(id)===key)&&Number.isInteger(route?.machine)&&route.machine>=0&&route.machine<=(key==='0'?2:1)&&
+  const rows=table=>table&&typeof table==='object'&&!Array.isArray(table)&&
+    Object.keys(table).every(key=>ids.some(id=>String(id)===key))
+  const {routes,paths}=scope
+  if(paths!==undefined) return routes===undefined&&!!rows(paths)&&ids.every(id=>Object.hasOwn(paths,id)&&
+    (paths[id]===null||Array.isArray(paths[id])&&paths[id].length&&paths[id].length===new Set(paths[id]).size&&
+      paths[id].every(key=>validTransportPath(s,key))))
+  return routes===undefined||!!rows(routes)&&Object.entries(routes).every(([key,route])=>
+    Number.isInteger(route?.machine)&&route.machine>=0&&route.machine<=(key==='0'?2:1)&&
     ['both','before','after'].includes(route.direction))
 }
+function validTransportPath(s,key) {
+  if(typeof key!=='string') return false
+  if(key==='output'||key==='input:blank') return true
+  if(key.startsWith('input:')) return Object.hasOwn(departments,key.slice(6))
+  const shop=/^shop:([1-9]\d*)$/.exec(key)
+  return !!shop&&Number.isSafeInteger(+shop[1])&&+shop[1]<=s.assetSerial
+}
 function assignScope(s,w,scope,plant=0) {
-  if(!w||!shiftTrade(w)||!validScope(s,scope)||scope?.routes&&shiftTrade(w)!=='Transport'||
+  if(!w||!shiftTrade(w)||!validScope(s,scope)||(scope?.routes||scope?.paths)&&shiftTrade(w)!=='Transport'||
     plant&&(!plantAt(s,plant)?.owned||scope)) return false
   if(onLineTrip(s,w)) {
     w.pendingScope=scope
@@ -659,7 +674,7 @@ function lineReadyAt(s,l,id=s.product) {
 function lineRefillTrip(s,l,product=l.product,[operator,,driver]=nextLineCrew(s,l,product)) {
   const drop=l.points?.[0]
   if(!drop) return Infinity
-  const allowed=w=>coversTransport(s,w,l.id,product,'before')
+  const allowed=w=>coversPartRoute(s,w,l.id,{id:l.id,product},'blank')
   const assigned=workerBySerial(s,driver)
   const hauler=assigned&&allowed(assigned)?assigned:lineDrivers(s,l.id,product).find(allowed)
   const carrier=hauler||workerBySerial(s,operator)
@@ -821,7 +836,7 @@ function startSideOrder(s,l,bid) {
     started:s.time,since:signed.since,remaining:bid.qty,customer:bid.name,rate:bid.price,qty:bid.qty,due:bid.due,
     spot:!!bid.spot,lotId:signed.lotId,source:signed.source})
   if(l.lessonId) l.manualSupply=signed.since
-  if(s.autoBuy&&!s.purchase&&!s.job) checkSupplies(s)
+  if(s.autoBuy&&!s.job) checkSupplies(s)
 }
 
 // Keep the quotation and the price recorded at signing on the same line.
@@ -852,10 +867,15 @@ function sideProductionIssue(s,l,press,operator,servicing=false) {
   if((!l.formed&&releaseHeld(s,l))||
     (!l.releaseMode&&useJit(s)&&inProcess>=bufferLimit(s,'line-'+l.id))) return 'Wartet auf Freigabe'
   if(l.formed) return ''
+  return sideRawIssue(s,l)||processIssue(s,l,true,l.product,l.id)
+}
+
+// Side cells check primary material before looking for the other recipe inputs.
+function sideRawIssue(s,l) {
   if(availableInputs(s,l.product,l.id)<=0) return 'Material fehlt'
   const blanks=inputLoad(s,l.id,'blank')
   if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) return partWait(s,l.id,'blank')
-  return processIssue(s,l,true,l.product,l.id)
+  return ''
 }
 
 function linePost(s,l,employees,i) {

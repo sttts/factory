@@ -197,11 +197,10 @@ function materialProposals(s,cause,rows) {
   else if(!employee(s,5)) staffProposal(s,rows,'Lager')
   if(incoming) rows.push({key:'watch',arrival:incoming.left,note:deliveryNote(stock,loads,missing)})
   else if(s.receipt?.product===id) rows.push({key:'watch',note:'Material einlagern'})
-  else if(s.purchase) rows.push({key:'watch',note:'Die Rampe ist noch für eine andere Lieferung reserviert.'})
 
   // Only a shortfall on running lines justifies another purchase from this problem.
   const shortfall=missing-planned
-  if(shortfall<=0||s.purchase||s.receipt?.product===id) return
+  if(shortfall<=0||s.receipt?.product===id) return
   if(!free) {
     rows.push({key:'store',build:'store',note:'Zusätzliche Lagerfläche bindet Kapital.'})
     return

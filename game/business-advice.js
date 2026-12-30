@@ -117,7 +117,7 @@ function managementNeed(s,role) {
 
 // Use the very order the candidate would place. A cheaper late lorry is not a saving.
 function buyerOpportunity(s) {
-  if(s.purchase||!s.vendor||s.vendor===s.embargo||executive(s,'buying')||!s.autoBuy) return
+  if(!s.vendor||s.vendor===s.embargo||executive(s,'buying')||!s.autoBuy) return
   const rule=managementPolicy(s,0)
   for(const [i,candidate] of buyerQuotes(s).entries()) {
     if(candidate.left<0) continue
@@ -150,14 +150,14 @@ function supplyCall(s,add,shortage,reservations) {
       continue
     }
     if(stock.qty>=stock.needed) {
-      if(s.purchase||next||margin===null||margin>motionSeconds(3)||s.autoBuy||supervision(s,0,'buying')) continue
+      if(next||margin===null||margin>motionSeconds(3)||s.autoBuy||supervision(s,0,'buying')) continue
       if(preview) {
         add('supply',[id,'next',s.job.since??0].join('.'),71,'phone',
           {id,stock,lead,margin,follow:true,vendor:s.vendor,faster:margin<0?timelyVendor(s,stock):undefined})
         continue
       }
     }
-    if(s.purchase||missing<=0) {
+    if(missing<=0) {
       if(!next||truck&&s.lastReceipt<0&&!s.deliveries&&!gap) continue
       add('supply',[id,'road',truck?.arrives??s.month].join('.'),gap?74:25,'listen',
         {id,stock,truck,next,gap})

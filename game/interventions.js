@@ -71,7 +71,11 @@ function recordIntervention(s,cause,action) {
     f.until=s.remodel?.until||s.time
     for(const o of constructionParts(s)) if(o.buildStart>=s.time) f.until=Math.max(f.until,o.buildUntil)
   }
-  if(action.startsWith('buy')&&s.purchase?.product===f.product) f.expected=s.purchase.qty
+  if(action.startsWith('buy')) {
+    const vendor=Number(action.slice(3))
+    const purchase=supplierPurchases(s).find(p=>p.product===f.product&&p.vendor===vendor&&p.ordered===s.time)
+    if(purchase) f.expected=purchase.qty
+  }
   if(followupPending(s,f)) f.pending=true
 }
 
@@ -163,12 +167,11 @@ function advanceFollowup(s,f,observe) {
   if(observe&&f.team&&(f.loaded||f.action==='assign')&&f.team!==shiftCrew(s,lot)) f.changed=true
   if(made<f.last||made>=f.qty) return finishFollowup(s,f,'order')
   if(s.demand!==f.demand||f.action==='stagger'&&s.talks) f.changed=true
-  if(f.expected&&!s.purchase) {
+  const expected=f.expected&&supplierPurchases(s).some(p=>p.product===f.product&&p.qty===f.expected&&p.vendor===Number(f.action.slice(3)))
+  if(f.expected&&!expected) {
     if(s.lastReceipt<=f.receipt||s.reorderProduct!==f.product) return finishFollowup(s,f,'changed')
     delete f.expected
   } else {
-    if(f.expected&&(s.purchase.product!==f.product||s.purchase.qty!==f.expected||
-      s.purchase.vendor!==Number(f.action.slice(3)))) return finishFollowup(s,f,'changed')
     if(s.lastReceipt!==f.receipt||s.stock[f.product]>f.stock) f.changed=true
   }
   f.receipt=s.lastReceipt

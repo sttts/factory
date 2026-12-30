@@ -883,6 +883,7 @@ function disaster(s,kind) {
     s.embargoStart=s.time
     fileBrief(s,'closed',{vendor:s.embargo})
     if(s.purchase?.vendor===s.embargo) s.purchase=null
+    if(s.purchaseQueue) s.purchaseQueue=s.purchaseQueue.filter(p=>p.vendor!==s.embargo)
   } else if(kind==='Lieferengpass') {
     s.shortage=shortageMonths
     s.available.fill(18)
@@ -1031,7 +1032,7 @@ function protection(s) {
 
 function storage(s) {
   const capacity=180+count(s,'store')*120
-  const used=s.stock.reduce((sum,n)=>sum+n,0)+(s.purchase?.qty||0)+inbound(s,0)
+  const used=s.stock.reduce((sum,n)=>sum+n,0)+supplierQuantity(s)+inbound(s,0)
   return {capacity,used,free:Math.max(0,capacity-used)}
 }
 

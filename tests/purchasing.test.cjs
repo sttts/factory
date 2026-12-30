@@ -66,10 +66,11 @@ test('a fast parallel line orders before running dry and the main line shares it
     const l={id:1,product:0,remaining:12,qty:24,parts:0,packed:0,crew:[0],phase:0,speed:1}
     s.lines.push(l)
     const {lead,margin}=purchaseNeeds(s)[0]
+    const quoted=motionSeconds(supplierLeadDays(s,0))
     handleMarket(s)
     const paid=s.money
     handleMarket(s)
-    ;[lead===motionSeconds(supplierLeadDays(s,0)),lead>motionSeconds(deliveryDays(0)),margin<6,
+    ;[lead===quoted,lead>motionSeconds(deliveryDays(0)),margin<6,
       s.purchase?.qty,paid===s.money,s.purchase?.vendor]
   `)
   assert.deepEqual([...results],[true,true,true,111,true,0])
@@ -270,7 +271,7 @@ test('a purchase explanation belongs to a due refill or the actual delegated lot
     rows.push(hold())
     s.stock[0]=0
     s.purchase={product:1,qty:12,arrives:3,vendor:1}
-    rows.push(hold())
+    rows.push(hold().issue)
     s.purchase=null
     s.autoBuy=false
     rows.push(hold())
@@ -285,7 +286,7 @@ test('a purchase explanation belongs to a due refill or the actual delegated lot
     rows.push(proposal.qty>1,hold().cost===proposal.cost,hold().gap===proposal.cost+buyingReserve(s)-s.money)
     rows
   `)
-  assert.deepEqual([...rows],[57,undefined,undefined,undefined,undefined,undefined,'Monatsbudget',undefined,undefined,true,true,true])
+  assert.deepEqual([...rows],[57,undefined,undefined,undefined,'Betriebsreserve',undefined,'Monatsbudget',undefined,undefined,true,true,true])
 })
 
 test('the material strip groups repeats and side lines without reusing freight or spending money',()=>{

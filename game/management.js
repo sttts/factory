@@ -91,7 +91,8 @@ function practiceOrder(s,order,source) {
   if(s.autoSupply===order.product&&source==='hilde') {
     delete s.autoSupply
     const lessonId=s.lessonSerial=(s.lessonSerial||0)+1
-    if(s.purchase?.lesson?.auto&&s.purchase.product===order.product) s.purchase.lesson={id:lessonId}
+    const booked=supplierPurchases(s).find(p=>p.product===order.product&&p.lesson?.auto)
+    if(booked) booked.lesson={id:lessonId}
     return {...order,lessonId}
   }
   return order
@@ -301,7 +302,7 @@ function purchaseTerms(s,product,missing,space,cover,careful=s.management.team.b
   return {vendor,price,qty,cost}
 }
 
-function buyingProposal(s,id,plant,rule,careful) {
+function buyingProposal(s,id,plant,rule,careful,ordered) {
   if(plant) {
     const site=siteFor(plant),m=site.material
     if(!plant.open) return
@@ -325,16 +326,17 @@ function buyingProposal(s,id,plant,rule,careful) {
     if(plant.wholesale&&s.prices[m]<=price+plantUnitFee(m)) return
     return {action:'restock',product:m,qty,cost:Math.round(qty*price*100)/100,price,why:'Material fehlt'}
   }
-  if(s.purchase) return
   for(const {stock,limit,cover,planned} of purchaseNeeds(s,undefined,careful)) {
     const product=stock.id
-    if(dockMissing(s,product)) continue
+    if(ordered?.has(product)||dockMissing(s,product)) continue
     const earliest=vendors.findIndex((_,i)=>i!==s.embargo)
     const lead=supplierLeadDays(s,product,earliest)
     const urgent=cover!==null&&cover<=motionSeconds(lead+rule.lead+1)
     if(!urgent&&(planned&&!stock.needed&&cover!==null||stock.qty>rule.stock+(careful?12:0))) continue
     const terms=purchaseTerms(s,product,limit,Math.min(s.available[product],storage(s).free),cover,careful)
-    if(terms.qty>0) return {action:'buy',product,...terms,why:'Material fehlt'}
+    if(terms.qty<=0) continue
+    const proposal={action:'buy',product,...terms,why:'Material fehlt'}
+    if(!ordered||!limitIssue(s,id,proposal,rule)) return proposal
   }
 }
 
@@ -521,11 +523,11 @@ const decisionLabels={advert:'Stelle ausschreiben',recruit:'Einstellen',restock:
   buffer:'Lagerziel',contract:'Auftrag',sort:'Warteliste',hours:'Schichtlänge',stagger:'Pausen versetzen',
   pace:'Engpasstakt',expand:'Halle',spares:'Ersatzteillager',air:'Hafen & Umwelt',fence:'Arbeitsschutz'}
 const executiveActions={staff:staffingProposal,production:productionProposal,sales:salesProposal,technical:technicalProposal}
-function executiveProposal(s,id,role) {
+function executiveProposal(s,id,role,ordered) {
   const mode=supervision(s,id,role)
   if(!mode||!siteOwned(s,id)||s.lost) return
   const p=plantAt(s,id),rule=managementPolicy(s,id),careful=s.management.team[role]===1
-  const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful):executiveActions[role](s,p,rule,careful)
+  const proposal=role==='buying'?buyingProposal(s,id,p,rule,careful,ordered):executiveActions[role](s,p,rule,careful)
   if(!proposal) return
   const issue=limitIssue(s,id,proposal,rule)
   const index=s.management.team[managementTeam(role)]
@@ -668,7 +670,11 @@ function runExecutives(s) {
     const id=Number(key)
     for(const role of Object.keys(unit.modes)) {
       if(unit.modes[role]!==2||s.trial&&role==='sales'&&id===0) continue
-      commitProposal(s,executiveProposal(s,id,role))
+      if(id===0&&role==='buying') {
+        const ordered=new Set()
+        let proposal
+        while((proposal=executiveProposal(s,id,role,ordered))&&commitProposal(s,proposal)) ordered.add(proposal.product)
+      } else commitProposal(s,executiveProposal(s,id,role))
     }
   }
 }

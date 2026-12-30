@@ -89,21 +89,23 @@ test('assigning named staff accounts for the packing post left vacant and reject
 test('a late truck can cover demand, but a partial purchase or a signed follow-up still needs material',()=>{
   check(`
     s.purchase.arrives=4
-    const watch=()=>{
+    const watch=missing=>{
       const options=remedyOffers(s,supply)
-      if(options.length!==1||options[0].key!=='watch') throw Error('Duplicate purchase')
-      return options[0].note
+      const current=options.find(q=>q.key==='watch')
+      const buys=options.filter(q=>q.key!=='watch')
+      if(!current||buys.length!==(missing?3:0)||buys.some(q=>q.amount!==missing)) throw Error('Wrong refill amount')
+      return current.note
     }
-    const full=watch()
+    const full=watch(0)
     s.purchase=null
     if(!orderMaterials(s,s.job.qty-1)) throw Error('Manual purchase failed')
-    const partial=watch()
+    const partial=watch(1)
     s.stock[0]=1
-    const late=watch()
+    const late=watch(0)
     s.stock[0]=24
-    const enough=watch()
+    const enough=watch(0)
     selectOrder(s,s.contracts[0])
-    const more=watch()
+    const more=watch(0)
     ;[full,partial,late,enough,more,s.autoBuy]
   `,['Auf die Entladung warten. Kein zweiter Einkauf nötig.','Ein Teil ist unterwegs. Für den Rest fehlt noch Material.',
     'Bis zur Ankunft reicht der Vorrat nicht.','Die bestätigte Lieferung reicht. Kein zweiter Einkauf nötig.',

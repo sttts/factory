@@ -88,15 +88,16 @@ test('HQ delegates compare suppliers, reorder work, service once and respect the
     runExecutives(s)
     handleMarket(s)
     const used=250-policyRemaining(s,0)
-    const once=used===s.purchase.cost+SERVICE_COST&&s.money===cash-used
+    const booked=supplierPurchases(s)
+    const once=used===booked.reduce((sum,p)=>sum+p.cost,SERVICE_COST)&&s.money===cash-used
     const wage=managementSalary(s)
     const held=!!s.presses[0].service
     s.management.units[0].policy.stock=-1
     let invalid=false
     try { deserialize(serialize(s)) } catch { invalid=true }
-    ;[s.purchase.vendor>0,s.orderQueue[0].due,once,held,wage,invalid]
+    ;[booked.every(p=>p.vendor>0),booked.length,s.orderQueue[0].due,once,held,wage,invalid]
   `)
-  assert.deepEqual([...results],[true,3,true,true,21,true])
+  assert.deepEqual([...results],[true,2,3,true,true,21,true])
 })
 
 test('the delivery calendar follows the same supplier, limits and manual approval as purchasing',()=>{

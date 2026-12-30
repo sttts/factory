@@ -70,7 +70,7 @@ function advanceRail(s,dt) {
   if(!t) {
     if(!r.auto||s.time<(r.checkAt||0)||dockMissing(s,r.product)) return
     r.checkAt=s.time+1
-    const ordered=s.purchase?.product===r.product?s.purchase.qty:0
+    const ordered=supplierQuantity(s,r.product)
     if(s.stock[r.product]+substitutesOnHand(s,r.product,0)+ordered+inbound(s,0,r.product)<=railLoad) orderRail(s)
     return
   }

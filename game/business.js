@@ -332,12 +332,7 @@ function stockForecast(s,id,shops=shopDemand(s)) {
 
 // A works vehicle or the next individual wagon can beat the supplier to the same warehouse.
 function incomingSupplies(s,id) {
-  const p=s.purchase,t=s.rail?.train
-  const loads=[]
-  if(blankTruck(s,id)) {
-    const start=Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
-    loads.push({incoming:p.qty,source:'Lieferant',...dealTiming(s,p.arrives,start)})
-  }
+  const t=s.rail?.train,loads=supplierLoads(s,p=>p.product===id?p.qty:0)
   if(t?.product===id&&t.unloaded<t.cars&&!railPaused(s,t)) {
     for(let i=t.unloaded;i<t.cars;i++) {
       const duration=railRun+(i+railDrop)*railCycle
@@ -390,14 +385,14 @@ function stockLocations(s,stock) {
   const unloading=s.receipt?.product===id?s.receipt.qty:0
   const moving=(s.partLoads||[]).reduce((n,b)=>n+(b.type==='blank'&&b.product===id?b.carrying||0:0),0)
   const machines=Math.max(0,s.stock[id]-yard-unloading-moving)
-  const inboundQty=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+  const inboundQty=inbound(s,0,id)+supplierQuantity(s,id)
   return {yard,unloading,moving,machines,substitutes:qty-s.stock[id],inbound:inboundQty}
 }
 
 // When the owner buys manually the sales desk cannot accept an under-supplied lot.
 // Only suggest a purchase if the next quote would otherwise pass all sales checks.
 function pendingMaterials(s) {
-  if(s.job||s.purchase||s.autoBuy||!s.autoOrder||!s.deliveries||
+  if(s.job||s.autoBuy||!s.autoOrder||!s.deliveries||
     s.time-s.lastShipment<=5||supervision(s,0,'buying')) return
   const next=automaticFollowUp({...s,autoBuy:true})
   if(!next||next.issue) return
@@ -477,25 +472,64 @@ function unloadingDays(s,dock) {
 }
 
 // The first supplier can put a starter pallet directly at the main line.
-function supplierLeadDays(s,id,vendor=s.vendor,part) {
+function supplierTravelDays(s,id,vendor,part) {
   const dock=activeDock(s,'Eingang')
   const road=deliveryDays(vendor,dock)
   if(s.lastReceipt<0&&id===s.product) return road
   return road+unloadingDays(s,dock?.x)+materialPickupDays(s,id,part)
 }
 
-// A booked lorry frees the order slot when the receiving clerk can accept it.
-function purchaseSlotWait(s) {
-  const p=s.purchase
-  if(!p) return 0
-  const road=Math.max(0,p.arrives-s.time)
-  const clerk=employee(s,8),a=clerk?.agent
-  if(!a) return road
-  const m=mapOf(s),pace=walkingPace(clerk)
-  const bay=receivingStand(s,p.dock),from=[a.x,a.y]
-  const drop=s.receipt&&stockDrop(s)
-  const walk=drop?coverWalk(m,from,drop,pace)+coverWalk(m,drop,bay,pace):coverWalk(m,from,bay,pace)
-  return Number.isFinite(walk)?Math.max(road,walk):road
+// A truck already on its approach goes first. Later arrivals wait for departure and the clerk.
+function supplierArrivalPlan(s,extra) {
+  const head=s.purchase
+  const approaching=supplierApproaching(s)
+  const orders=supplierPurchases(s).filter(p=>!approaching||p!==head)
+  if(extra) orders.push(extra)
+  orders.sort((a,b)=>a.arrives-b.arrives)
+  if(approaching) orders.unshift(head)
+  const clerk=employee(s,8),agent=clerk?.agent
+  const map=agent&&mapOf(s),drop=stockDrop(s),storeReady=stockArea(s).buildUntil??0
+  const walk=(from,to)=>{
+    if(!map) return 0
+    const days=coverWalk(map,from,to,walkingPace(clerk))
+    return Number.isFinite(days)?days:0
+  }
+  const left=Math.max(0,receivingDeparture-supplierDepartureAge(s))
+  let free=s.time+(left?left+receivingApproach:0)/secondsPerDay,clerkAt=s.time
+  let from=agent&&[agent.x,agent.y]
+  if(s.receipt&&from) {
+    clerkAt=Math.max(clerkAt+walk(from,drop),storeReady)
+    from=drop
+  }
+  return orders.map((p,i)=>{
+    const bay=receivingStand(s,p.dock)
+    const at=Math.max(p.arrives,free,clerkAt+(from?walk(from,bay):0))
+    free=at+(receivingDeparture+receivingApproach)/secondsPerDay
+    if(i+1<orders.length) clerkAt=Math.max(at+unloadingDays(s,p.dock),storeReady)
+    if(from) from=drop
+    return {purchase:p,at,first:i===0}
+  })
+}
+
+function supplierLoads(s,amount) {
+  if(!supplierPurchases(s).length) return []
+  return supplierArrivalPlan(s).flatMap(({purchase:p,at,first})=>{
+    const incoming=amount(p)
+    if(!incoming) return []
+    const start=p.ordered??Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
+    return [{incoming,source:'Lieferant',purchase:p,at,first,...dealTiming(s,p.arrives,start)}]
+  })
+}
+
+function purchaseSlotWait(s,vendor=s.vendor,orderAt=s.time,dock=activeDock(s,'Eingang')?.x) {
+  if(!supplierPurchases(s).length&&!s.receipt&&supplierDepartureAge(s)>=receivingDeparture) return 0
+  const extra={arrives:orderAt+deliveryDays(vendor,dock),vendor,dock}
+  const arrival=supplierArrivalPlan(s,extra).find(row=>row.purchase===extra)
+  return arrival.at-extra.arrives
+}
+
+function supplierLeadDays(s,id,vendor=s.vendor,part) {
+  return supplierTravelDays(s,id,vendor,part)+purchaseSlotWait(s,vendor)
 }
 
 function supplyReadyIn(load) { return load.readyIn??load.left }
@@ -523,7 +557,7 @@ function unloadingSupply(s,id,part,incoming) {
 
 // Forecast stock cover and carrier progress separately on the same rail.
 function materialRail(row) {
-  const {stock,places,needed,available,loads,plan,orderBy,waiting,receipt}=row
+  const {stock,places,needed,available,loads,plan,orderBy,receipt}=row
   const lead=orderBy!=null?plan.lead+plan.slotWait:stock.lead
   const unit=stock.rate>0?motionSeconds(1/stock.rate):null
   const timed=unit!=null&&stock.cover!=null
@@ -543,12 +577,11 @@ function materialRail(row) {
   const starter=loads.find(load=>load.firstQty)
   for(const load of suppliesInUseOrder(receipt?[...loads,receipt]:loads)) {
     const eta=supplyReadyIn(load)
-    const held=waiting&&load.source==='Lieferant'
+    const held=load.source==='Lieferant'&&load.left<=0
     const start=timed&&!held&&remaining&&Number.isFinite(eta)?Math.max(edge,eta):edge
-    const duration=load.duration+(eta-load.left)
     // At the gate the shipment still waits for acceptance; the stock ledger decides the handover.
-    const sameTruck=starter&&load.source===starter.source&&eta===starter.firstReadyIn&&remaining>load.incoming
-    const travel=!held&&!sameTruck&&duration>0?Math.max(0,Math.min(.99,1-eta/duration)):null
+    const sameTruck=starter&&load.purchase===starter.purchase&&eta===starter.firstReadyIn&&remaining>load.incoming
+    const travel=!held&&!sameTruck&&load.duration>0?Math.max(0,Math.min(.99,1-load.left/load.duration)):null
     const progress=load.receiving ? .99 : travel
     const late=start>edge||load.receiving&&row.receiptBlocked
     add(load.incoming,start,late?'late':'inbound',progress)
@@ -567,18 +600,19 @@ function supplyReadiness(s,id,loads,part) {
   const local=materialPickupDays(s,id,part)
   return loads.map(load=>{
     if(load.source!=='Lieferant') return {...load,readyIn:load.left+motionSeconds(local)}
-    const atGate=motionSeconds(purchaseSlotWait(s))
-    const p=s.purchase
-    const starter=p&&id===s.product?starterPallet(s,p):0
+    const atGate=motionSeconds(Math.max(0,load.at-s.time))
+    const p=load.purchase
+    const starter=load.first&&id===s.product?starterPallet(s,p):0
     if(starter>=load.incoming) return {...load,readyIn:atGate}
-    const readyIn=atGate+motionSeconds(local+unloadingDays(s,p?.dock))
+    const stored=Math.max(load.at+unloadingDays(s,p?.dock),stockArea(s).buildUntil??0)
+    const readyIn=motionSeconds(Math.max(0,stored-s.time)+local)
     return starter?{...load,readyIn,firstQty:starter,firstReadyIn:atGate}:{...load,readyIn}
   })
 }
 
 // Extend coverage only with deliveries that can supply their stations before a stoppage.
 function replenishmentWindow(s,stock,loads,missing,preview=false,part) {
-  const lead=motionSeconds(supplierLeadDays(s,stock.id,s.vendor,part))
+  const lead=motionSeconds(supplierTravelDays(s,stock.id,s.vendor,part))
   const slotWait=motionSeconds(purchaseSlotWait(s))
   let cover=stock.cover
   if(cover!==null) for(const load of suppliesInUseOrder(loads)) {
@@ -595,7 +629,7 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=
   // A signed follow-up can be bought ahead. An unsigned quote is only a preview for the owner.
   const demand=reservations?.get(id)
   const planned=demand?.queued||0
-  const paid=inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+  const paid=inbound(s,0,id)+supplierQuantity(s,id)
   const missing=demand?.missing??Math.max(0,needed-(stock.usable??qty)-paid)
   const open=s.job?.product===id&&!s.job.internal&&!hasFollowUp(s,0)
   const offer=!s.autoBuy&&!missing&&open&&needed>0&&
@@ -620,7 +654,7 @@ function comparisonLot(s,id,missing,limit=72) {
 
 // Compare the same committed quantity at the receiving dock, including already booked loads.
 function materialQuotes(s,id,quantity) {
-  if(s.purchase||s.lost||!employee(s,8)||s.receipt?.product===id) return
+  if(s.lost||!employee(s,8)||s.receipt?.product===id) return
   const stock=stockForecast(s,id)
   const {cover,missing}=purchaseWindow(s,stock)
   const qty=quantity??comparisonLot(s,id,missing)
@@ -639,7 +673,7 @@ function materialQuotes(s,id,quantity) {
 // Compare complete, payable deliveries against the same loading clock as a real purchase.
 function deliveryRescue(s,plan) {
   const o=s.job,id=o.product
-  if(!plan.buy||plan.parts.length||s.purchase||supervision(s,0,'buying')===2) return
+  if(!plan.buy||plan.parts.length||supervision(s,0,'buying')===2) return
   const quotes=materialQuotes(s,id)
   const current=quotes?.rows[s.vendor]
   if(!current?.usable||plan.buy>quotes.qty) return
@@ -664,7 +698,7 @@ function deliveryRescue(s,plan) {
 
 // Only name a faster supplier if a real, affordable order can close the gap.
 function timelyVendor(s,stock) {
-  if(s.purchase||!s.available[stock.id]||!storage(s).free||stock.cover===null) return
+  if(!s.available[stock.id]||!storage(s).free||stock.cover===null) return
   const k=vendors.findIndex((_,i)=>i!==s.embargo&&i!==s.vendor&&
     motionSeconds(supplierLeadDays(s,stock.id,i))<=stock.cover&&blankCost(s,stock.id,1,100,i)<=s.money)
   if(k>=0) return k
@@ -726,7 +760,7 @@ function purchaseIntervention(s,id) {
 // The routine can buy just one unit. A purchasing director needs the whole proposed lot.
 function purchaseHold(s,stock,plan=purchaseWindow(s,stock)) {
   const {id,qty}=stock
-  if(!plan.missing||s.lost||s.purchase||s.vendor===s.embargo||dockMissing(s,id)) return
+  if(!plan.missing||s.lost||s.vendor===s.embargo||dockMissing(s,id)) return
   const mode=supervision(s,0,'buying')
   if(mode===1||!mode&&!s.autoBuy) return
   const proposal=mode===2?executiveProposal(s,0,'buying'):null
@@ -743,7 +777,7 @@ function purchaseHold(s,stock,plan=purchaseWindow(s,stock)) {
 
 // A change of supplier applies to the next shipment. The lorry on the road keeps its original quote.
 function purchaseSummary(s) {
-  const p=s.purchase
+  const p=nextSupplierTruck(s)
   const urgent=!p&&s.lines.length?purchaseNeeds(s)[0]:null
   if(urgent) return purchaseStatus(s,urgent.stock,undefined,urgent)
   const id=p?.product??(s.job?s.product:pendingMaterial(s)??s.reorderProduct??s.product)
@@ -764,7 +798,7 @@ function purchaseStatus(s,stock,loads=incomingSupplies(s,stock.id),plan) {
   const {id}=stock
   const failedVendor=s.embargo===s.vendor?vendors[s.vendor]:null
   const item={key:'purchase',title:'Lieferanten',panel:'market',left:null,stock,failedVendor}
-  if(blankTruck(s,id)&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
+  if(s.purchase?.product===id&&s.purchase.qty&&s.purchase.arrives<=s.time) return {...item,waiting:true,detail:'Anlieferung prüfen'}
   const next=loads[0]
   if(next) {
     setSupplyComparison(stock,loads)
@@ -871,7 +905,7 @@ function componentDeliveries(s,plans) {
   }
 
   // A spent component stays visible through packing. A lorry can outlive its destination order.
-  for(const load of [s.purchase,s.receipt]) {
+  for(const load of [...supplierPurchases(s),s.receipt]) {
     for(const {type} of load?.parts||[]) bin(type,load.product).id=load.product
   }
   for(const [type,demand] of bins) {
@@ -889,10 +923,9 @@ function componentDeliveries(s,plans) {
     const cover=materialCover(qty,phase,rate,starting||local)
     const stock={id,qty,available,needed,rate,lot:lot||partCapacity,cover}
     const places={yard,unloading,moving:0,machines:0,substitutes,inbound:incoming}
-    const p=s.purchase
-    const timing=incoming?dealTiming(s,p.arrives,Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))):{left:null}
-    const loads=incoming?supplyReadiness(s,id,[{...timing,incoming,source:'Lieferant'}],type):[]
-    const waiting=!!incoming&&p.arrives<=s.time
+    const scheduled=supplierLoads(s,p=>p.parts?.find(item=>item.type===type)?.qty||0)
+    const waiting=s.purchase?.arrives<=s.time&&s.purchase.parts?.some(item=>item.type===type)
+    const loads=supplyReadiness(s,id,scheduled,type)
     if(incoming) setSupplyComparison(stock,loads)
     const timingPlan=replenishmentWindow(s,stock,loads,demand.missing,false,type)
     const plan=displaySupply(stock,places,loads,demand,timingPlan)
@@ -900,7 +933,7 @@ function componentDeliveries(s,plans) {
     if(!incoming) markOrderPoint(stock,plan)
     const detail=waiting?'Anlieferung prüfen':incoming?'Unterwegs':unloading?'Wird entladen':demand.missing?'Bestellen':'Vorrat'
     const item={key:'purchase',panel:'market',title:'Lieferanten',part:type,stock,incoming,
-      source:'Lieferant',detail,waiting,blocked,failedVendor,...(loads[0]||timing)}
+      source:'Lieferant',detail,waiting,blocked,failedVendor,...(loads[0]||{left:null})}
     rows.push(materialStatus(s,item,demand,places,plan,loads))
   }
   return rows
@@ -959,7 +992,7 @@ function materialSchedule(s,plans) {
   const material=id=>materialBin(goods,id)
 
   // The truck, last wagon or works vehicle may outlive its original order.
-  if(s.purchase) material(s.purchase.product)
+  for(const purchase of supplierPurchases(s)) material(purchase.product)
   if(s.receipt) material(s.receipt.product)
   const train=s.rail?.train
   if(train&&train.unloaded<train.cars) material(train.product)

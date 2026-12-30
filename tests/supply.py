@@ -152,7 +152,8 @@ def check(engine):
         assert stops.all_inner_texts()[0] == '0'
         assert 'Mittelmaß' not in page.locator('#supplyLocations').inner_text()
         assert page.locator('#supplyLoads').is_hidden()
-        assert 'Fa. Mittelmaß' in page.locator('#purchaseNotice').inner_text()
+        assert page.locator('#purchaseLots button').first.is_enabled()
+        assert js('state.purchase.product===1 && state.purchase.vendor===1')
         page.locator('#supplyProduct').click()
         page.locator('#supplyChoices [value="1"]').click()
         assert stops.all_inner_texts() == ['24', '18', '6']
@@ -323,6 +324,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_receipts(page, False)
+        check_parallel_supply_markers(page)
         check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
@@ -384,6 +386,7 @@ def check(engine):
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
+        check_parallel_supply_markers(page)
         check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
@@ -425,7 +428,7 @@ def check_receipts(page, touch):
     assert menu.locator('#purchaseLots button').evaluate_all('bs=>bs.map(b=>+b.value)') == [12, 36, 72]
     press(menu.locator('#purchaseLots .primary-action'), touch=touch)
     assert js('state.purchase.qty===36 && state.purchase.cost===72')
-    assert menu.locator('#purchaseLots').is_hidden()
+    assert menu.locator('#purchaseLots').is_visible()
     assert 'Bedarf gedeckt' in menu.locator('#supplyBalance').inner_text()
     assert menu.locator('.stock-stop b').first.inner_text() == '48'
     assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '36']
@@ -452,7 +455,7 @@ def check_receipts(page, touch):
 
     def receive_truck():
         js("""()=>{
-            for(let i=0;i<1200&&state.purchase;i++) tick(state)
+            for(let i=0;i<1200&&supplierPurchases(state).length;i++) tick(state)
             updateUI(true)
         }""")
         assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()
@@ -499,6 +502,31 @@ def check_receipts(page, touch):
     # After the final arrival, keep keyboard navigation on this same material.
     receive_truck()
     assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
+
+
+def check_parallel_supply_markers(page):
+    js = page.evaluate
+    js("""()=>{
+      setSpeed(0);closeDealMenu();panels.replaceChildren()
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+      s.job.qty=72
+      s.stock[0]=s.feeder.qty=15
+      s.available[0]=120
+      if(!orderMaterials(s,12,0)) throw Error('Could not book the first supplier truck')
+      s.time=4
+      if(!orderMaterials(s,18,0)) throw Error('Could not book the second supplier truck')
+      s.time=s.purchase.arrives-.25
+      updateUI(true)
+    }""")
+    tile = page.locator('#deals [data-deal=purchase]')
+    markers = tile.locator('.supply-band .supply-travel')
+    assert markers.count() == 2
+    js('state.time=state.purchase.arrives;employee(state,8).sick=state.time+5;updateUI(true)')
+    assert tile.evaluate('b=>b.deal.waiting&&b.deal.loads[1].left===8')
+    assert markers.count() == 1
+    assert markers.evaluate("m=>Math.abs(parseFloat(m.style.left)-100*(1-8/18))<.1")
 
 
 def check_receiving_rail(page, touch):
@@ -840,7 +868,8 @@ def check_reserve(page, touch):
     assert js('state.money===31&&!state.purchase&&state.autoBuy')
     click(market.locator('.supply-action [data-action="buy:23"]'))
     assert js('state.money===0&&state.purchase.qty===23&&!state.purchase.automatic&&state.autoBuy')
-    assert not note.count()
+    assert 'Kasse 0 M' in note.inner_text().replace('\u00a0', ' ')
+    assert note.locator('b').inner_text() == '35\u00a0M'
 
 
 def check_follow_up(page, touch):

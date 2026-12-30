@@ -237,7 +237,7 @@ for(const moving of [false,true]) test('a shared dock accepts supplies with a '+
       s=deserialize(serialize(s))
     }
     s.vendor=2
-    if(!orderMaterials(s,5)||s.purchase.dock!==9) throw Error('Missing purchase')
+    if(!orderMaterials(s,5)||nextSupplierTruck(s)?.dock!==9) throw Error('Missing purchase')
     let overlaps=0,switchedLane=false
     for(let i=0;i<60*31;i++) {
       tick(s,step/secondsPerDay)
@@ -245,7 +245,7 @@ for(const moving of [false,true]) test('a shared dock accepts supplies with a '+
       if(green&&roadOverlap(deliveryBody(green),shipmentBody(red))) overlaps++
       if(red.departure<5&&red.x!==9.9) switchedLane=true
     }
-    ;[s.lastReceipt>initial,!s.purchase,overlaps,switchedLane,shippingPosition(s).x]
+    ;[s.lastReceipt>initial,!supplierPurchases(s).length,overlaps,switchedLane,shippingPosition(s).x]
   `)
   assert.deepEqual([...results],[true,true,0,false,9.9])
 })

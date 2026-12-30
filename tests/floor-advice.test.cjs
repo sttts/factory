@@ -123,7 +123,7 @@ test('one affordable basket survives a supplier change and savings are earned on
     chooseVendor(s,0)
     const next=materialQuotes(s,0).qty
     orderMaterials(s,next)
-    const before=[!!s.supplySaving,s.purchasesLearned||0,!!materialQuotes(s,0)]
+    const before=[!!s.supplySaving,s.purchasesLearned||0,materialQuotes(s,0)?.qty]
     s=deserialize(serialize(s))
     for(let i=0;i<1300&&!s.supplySaving;i++) tick(s)
     const saving=s.supplySaving
@@ -131,7 +131,7 @@ test('one affordable basket survives a supplier change and savings are earned on
     tick(s)
     ;[q.qty,next,...costs,q.rows[2].usable,jit,...batches,...before,saving.other-saving.cost,s.purchasesLearned]
   `)
-  assert.deepEqual([...result],[72,72,90,98,108,false,false,6,6,6,6,false,0,false,8,1])
+  assert.deepEqual([...result],[72,72,90,98,108,false,false,6,6,6,6,false,0,6,8,1])
 })
 
 test('a witness at the same crossing must see separate encounters and subsequent traffic after actual construction',()=>{

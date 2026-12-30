@@ -226,7 +226,7 @@ function clampCamera() {
 // Follow live anchors through the depth queue. Only a sprite in front can hide the chosen object.
 const focusIDs=new Set(),focusPoints=[]
 function hoveredHit() {
-  return !drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
+  return drag?.preview||!drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
 }
 function findFocus(s) {
   retrofitFrame++

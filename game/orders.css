@@ -206,12 +206,22 @@
 .lane-grid span { pointer-events:none; width:29px; height:29px; font-size:15px; position:relative }
 .staff-lanes { margin:2px 0; gap:4px }
 .staff-route { min-width:0; margin:4px 0 8px; padding:6px 8px; border:1px solid #ba9d65; border-radius:6px }
-.staff-route legend,.staff-route label { font-weight:700 }
-.window .staff-route select { display:block; width:100%; min-height:38px; margin:2px 0 6px }
-.staff-directions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
-.window .content .staff-directions button { min-width:0; min-height:40px; padding:3px; white-space:normal; overflow-wrap:anywhere; font-size:13px }
-.staff-directions button:only-child { grid-column:1/-1 }
-.staff-route small { display:block; margin-top:4px; color:#115e55 }
+.staff-route legend { font-weight:700 }
+.staff-ways { overflow:hidden; border:1px solid #d5bd8c; border-radius:6px; background:#fffaf0 }
+.staff-way {
+  display:grid; grid-template-columns:19px minmax(0,1fr); align-items:center; gap:8px;
+  min-height:44px; padding:4px 8px; cursor:pointer; font-size:13px; line-height:1.17
+}
+.staff-way+.staff-way { border-top:1px solid #dfcfac }
+.staff-way:has(input:checked) { background:#e6f4eb }
+.staff-way:has(input:focus-visible) { outline:2px solid #245e77; outline-offset:-2px }
+.staff-way input { width:17px; height:17px; margin:0; accent-color:#12665f; cursor:pointer }
+.staff-way strong,.staff-way small { display:block }
+.staff-way small { margin-top:2px; color:#405d60; font-size:12px }
+.staff-way-all { border:1px solid #89aead; border-radius:6px; background:#e7f2ef }
+.staff-way-all:has(input:checked) { color:#143b42; background:#d3ebe6; border-color:#6ea6a1 }
+.staff-way-all:has(+.staff-ways) { margin-bottom:5px }
+.staff-way-section { padding:6px 1px 3px; font-size:12px; font-weight:700; color:#5e4d32 }
 .shift-head>div { flex:1; min-width:0 }
 .route-name,.route-tags,.shift-now,.shift-now strong { display:flex; align-items:center; gap:5px }
 .route-name { justify-content:space-between }

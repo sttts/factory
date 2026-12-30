@@ -26,11 +26,13 @@ function logInventory(s) {
   return [qty,ramp,Math.max(0,available-input),input,qty-ramp-available].join('/')
 }
 function logDelivery(s) {
-  const p=s.purchase
-  if(!p) return 'Keine Bestellung unterwegs'
-  const buyer=p.automatic===undefined?'':p.automatic?'automatisch · ':'manuell · '
-  return buyer+vendors[p.vendor??s.vendor]+' · '+deliveryCargo(p)+' · '+
-    (p.arrives<=s.time?'Ankunft fällig, noch nicht angenommen':'erwartet '+logTime(p.arrives))
+  const orders=supplierPurchases(s)
+  if(!orders.length) return 'Keine Bestellung unterwegs'
+  return orders.map(p=>{
+    const buyer=p.automatic===undefined?'':p.automatic?'automatisch · ':'manuell · '
+    return buyer+vendors[p.vendor??s.vendor]+' · '+deliveryCargo(p)+' · '+
+      (p.arrives<=s.time?'Ankunft fällig, noch nicht angenommen':'erwartet '+logTime(p.arrives))
+  }).join(' / ')
 }
 function logBusinessState(s) {
   if(s.lost) return s.listing?.dismissed?'Abberufung':'Insolvenz'

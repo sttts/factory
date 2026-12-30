@@ -369,7 +369,7 @@ test('a long trip from the gate to the press can make a refill due before the lo
   assert.deepEqual(structuredClone(results),[[false,0],[true,61]])
 })
 
-test('another grade on the road uses the next supplier slot without duplicating the purchase',()=>{
+test('a different grade can be ordered while the first truck is on the road',()=>{
   const result=model(`
     let s=startShift(null,0,112350)
     arrangeWorkshop(s,1)
@@ -383,12 +383,16 @@ test('another grade on the road uses the next supplier slot without duplicating 
     const free=plan()
     if(!orderMaterials(s,12,1)) throw Error('No steel order')
     const booked=plan()
+    s.stock[0]=16
+    checkSupplies(s)
+    const bookedRaw=supplierQuantity(s,0)
     checkSupplies(s)
     s=deserialize(serialize(s))
     const again=plan()
-    ;[free.margin>0,booked.margin<0,booked.margin===again.margin,s.purchase.product,s.purchase.qty]
+    ;[free.margin>booked.margin,booked.slotWait>0,again.missing,s.purchase.product,
+      supplierQuantity(s,1),bookedRaw,supplierQuantity(s,0)]
   `)
-  assert.deepEqual([...result],[true,true,true,1,12])
+  assert.deepEqual([...result],[true,true,0,1,12,68,68])
 })
 
 test('a truck can reach the gate in time and still leave a gap at the press',()=>{
@@ -506,7 +510,7 @@ test('supplier quotes never reprice a truck and arrival offers to reorder the sa
     const cost=blankCost(s,0,12),balance=s.money
     orderMaterials(s,12)
     const after=purchaseSummary(s)
-    ;[blocked,fixed,compare,before.left,before.duration,received.ready,stock,s.vendor,s.purchase.vendor,
+    ;[blocked,fixed,compare,before.left,before.duration,received.ready,stock,s.vendor,nextSupplierTruck(s).vendor,
       balance-s.money===cost,after.duration,after.filling,s.reorderProduct]
   `)
   assert.deepEqual([...result],[0,true,true,4,4,true,0,2,2,true,6,true,undefined])

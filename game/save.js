@@ -666,7 +666,14 @@ function validateState(s,fail) {
     if(n.project!=null&&!technique(n.project)||n.completed!=null&&!technique(n.completed)) fail()
     if(n.idea!=null&&n.idea!==-1&&!product(n.idea)) fail()
   }
-  for(const o of [s.job,s.purchase,...s.contracts]) if(o&&!product(o.product)) fail()
+  if(s.purchaseQueue!==undefined&&!Array.isArray(s.purchaseQueue)) fail()
+  for(const o of [s.job,...supplierPurchases(s),...s.contracts]) if(o&&!product(o.product)) fail()
+  for(const p of supplierPurchases(s)) {
+    if(!p||!Number.isSafeInteger(p.qty)||p.qty<0||(!p.qty&&!p.parts?.length)||!Number.isFinite(p.arrives)||p.arrives<0||
+       p.ordered!==undefined&&(!Number.isFinite(p.ordered)||p.ordered<0||p.ordered>s.time||p.ordered>p.arrives)||
+       p.cost!==undefined&&(!Number.isFinite(p.cost)||p.cost<0)||
+       p.vendor!=null&&(!Number.isInteger(p.vendor)||!vendors[p.vendor])) fail()
+  }
   // Timers and transient items are never saved. A release must refer to an actual product.
   if(s.noticeBoard!==undefined) {
     if(!Array.isArray(s.noticeBoard)) fail()
@@ -745,7 +752,7 @@ function validateState(s,fail) {
   if(s.dinner?.seats!==undefined&&(!Number.isSafeInteger(s.dinner.seats)||s.dinner.seats<=0||
     !Number.isFinite(s.dinner.gain)||s.dinner.gain<=0||s.dinner.gain>staffDinners[s.dinner.tier].mood)) fail()
   if(s.dinner?.serving!==undefined&&![0,1,2,3].includes(s.dinner.serving)) fail()
-  if(s.purchase?.lunchDue!==undefined&&!Number.isFinite(s.purchase.lunchDue)) fail()
+  if(supplierPurchases(s).some(p=>p.lunchDue!==undefined&&!Number.isFinite(p.lunchDue))) fail()
   if(s.missedMeal!==undefined) {
     const m=s.missedMeal
     const serial=n=>Number.isSafeInteger(n)&&n>=0&&n<s.serial
@@ -868,7 +875,7 @@ function validateDistrict(s,fail) {
   for(const [type,qty] of Object.entries(n.supplied||{})) {
     if(!Object.hasOwn(departments,type)||!natural(qty)) fail()
   }
-  for(const load of [s.purchase,s.receipt]) if(load?.parts!==undefined) {
+  for(const load of [...supplierPurchases(s),s.receipt]) if(load?.parts!==undefined) {
     if(!natural(load.qty)||!natural(load.product)||!products[load.product]||!Array.isArray(load.parts)||!load.parts.length) fail()
     const seen=new Set()
     for(const item of load.parts) {

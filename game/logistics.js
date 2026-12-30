@@ -61,6 +61,9 @@ function dispatchPalletLot(s) {
   if(load) return s.lines.find(o=>o.lotId===load.lotId)||s.freight?.find(o=>o.lotId===load.lotId)
 }
 
+function sidePackingLot(s,line) {
+  return line.remaining?line:s.freight?.find(lot=>lot.line===line.id)
+}
 function sideTableStock(s,o) {
   const load=s.sideDispatch
   const inTransit=load&&load.lotId===o.lotId&&load.stage!=='collect'?load.n:0
@@ -230,7 +233,7 @@ function receivingPosition(s) {
   if(order&&sharedLane(order.dock,shippingDock(s))) return
   const left=order?motionSeconds(order.arrives-s.time):0
   const since=gateTime(s,'receipt',s.lastReceipt)
-  if(!order&&since>4) return
+  if(!order&&since>receivingDeparture) return
   const travel=order?Math.max(0,left-1.6):Math.max(0,since-.88)
   if(travel>3.9) return
   const dock=order?order.dock:s.unloadAt
@@ -409,7 +412,7 @@ function warehouseBatch(s,rule=ruleFor(s,null,'blank'),w=employee(s,5)) {
   // The protected supply covers consumption on the walk. Its slots cannot
   // be promised at departure. A pending truck is not a last partial batch.
   const due=Math.max(0,Math.min(remaining,feederAllocation(s))-qty)
-  const pending=s.purchase?.product===s.product||s.receipt?.product===s.product
+  const pending=supplierQuantity(s,s.product)||s.receipt?.product===s.product
   const capacity=Math.min(24,target)
   const limit=Math.min(capacity,target-refill,pending?due:Math.min(ready,due))
   const plan=pickupPlan(rule,limit,ready,space,qty<=inTime)

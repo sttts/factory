@@ -295,6 +295,7 @@ def play(browser, width, out):
             state.guidance={...newGuidance(),buyingIntroduced:id!==0}
             state.stock[id]=0
             state.purchase=null
+            delete state.purchaseQueue
             updateUI(true)
         }""", needed)
         material = js(f'products[{needed}].material')
@@ -304,7 +305,7 @@ def play(browser, width, out):
         assert js('marketIndex') == needed
         assert market.locator('.desk-focus strong').first.inner_text() == material
         press(market.locator('[data-action="buy:36"]'))
-        assert js('state.purchase.product') == needed
+        assert js('id=>supplierQuantity(state,id)', needed) == 36
         press(market.locator('.title [data-action=close]'))
         js('save=>{state=deserialize(save);updateUI(true)}', original)
         if idle:

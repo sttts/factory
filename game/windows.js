@@ -190,8 +190,8 @@ function purchaseLots(limit) {
 
 // The desk and the supplier popup quote the same first usable delivery and the same affordable lot.
 function supplyAdvice(s,id,row) {
-  const stock=row?.stock??stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=s.purchase
-  const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
+  const stock=row?.stock??stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=next?.purchase
+  const limit=affordableBlanks(s,id),waiting=p&&p===s.purchase&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
   const plan=row?.plan??purchaseWindow(s,stock,loads)
   const {missing,lead,slotWait,margin,pending}=plan
@@ -211,8 +211,8 @@ function supplyAdvice(s,id,row) {
     usable!==null&&(!next||usable!==arrival)?tr('An den Maschinen')+' '+dealClock(usable):'']
   const balance=row?.receiptBlocked?'\n'+tr('Lieferlücke')+' · '+tr('Entladung unterbrochen'):
     gap===null?'':'\n'+tr(cover<usable?'Lieferlücke':hasDelivery?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
-  const compare=!p&&!next&&margin!==null
-  const covered=plan.covered&&!next&&!receipt&&!p&&s.vendor!==s.embargo
+  const compare=margin!==null
+  const covered=plan.covered&&!hasDelivery&&s.vendor!==s.embargo
   const timing=covered?tr(coveredOrder):times.filter(Boolean).join(' · ')+balance
   const hold=purchaseHold(s,stock,row?.reorder??plan)
   return {stock,loads,plan,next,limit,waiting,issue,suggested,lots,gap,compare,timing,hold}
@@ -313,7 +313,7 @@ function componentControls(s,id) {
 function componentPurchasePanel(s,id) {
   const rows=componentAdvice(s,id)
   if(!rows.length) return ''
-  const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
+  const quote=componentQuote(s,id)
   const details=rows.map(({type,needed,note})=>{
     const title=recipeInputName(id,type),qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
     const amount=quote?.parts.find(p=>p.type===type)?.qty
@@ -325,11 +325,11 @@ function componentPurchasePanel(s,id) {
   const eta=dealClock(motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang'))))
   return panelFold('component-buy','Zukauf · '+products[id].name,details+componentSupplyNote(s)+
     (quote?row('Lieferzeit',eta)+group(button('Bestellen · ≈ '+unitMark(cost),'buyComponents:'+quote.terms)):'')+
-    group(button('Vorfertigung','proposalParts:'+id)),!!s.purchase?.parts&&s.purchase.product===id)
+    group(button('Vorfertigung','proposalParts:'+id)),supplierPurchases(s).some(p=>p.product===id&&p.parts?.length))
 }
 
 function marketPanel(s) {
-  const i=marketIndex??s.product,p=products[i],delivery=s.purchase
+  const i=marketIndex??s.product,p=products[i]
   if(!marketListed(s,i)) {
     const current=products[s.product]
     return '<section class="desk-focus">'+row('<strong>'+p.name+'</strong>',button('Produktkatalog','catalog:'+i))+
@@ -338,13 +338,16 @@ function marketPanel(s) {
       group(button('Forschungsweg','upgradePath:'+productTech(i)))+
       '<div class="market-next">'+button('Einkauf · '+current.name+' · '+current.material,'supplyFor:'+s.product)+'</div>'
   }
-  const {stock,next,limit,waiting,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
+  const {stock,next,limit,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
   const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
-  const cargo=delivery?deliveryCargo(delivery):''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
-  const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
-    row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase'))+'</div>':''
+  const incoming=supplierPurchases(s).map(p=>{
+    const waiting=p.arrives<=s.time,time=dealClock(motionSeconds(p.arrives-s.time))
+    const status=p===s.purchase?(waiting?link('Anlieferung prüfen','crew'):button('Transport · '+time,'supplyTrip:purchase')):
+      waiting?'Wartet auf freien Weg':time
+    return '<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,p))))+row(deliveryCargo(p),status)+'</div>'
+  }).join('')
   const failed=s.embargo===s.vendor
   const action=failed?'':!limit?row(issue,cause):suggested?row(hold?'Manuell bestellen':'Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))
@@ -367,15 +370,15 @@ function marketPanel(s) {
     (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
     (next&&next.source!=='Lieferant'?row(next.source,'+'+next.incoming+' Stück'):'')+
     purchaseHoldPanel(s,i,hold)+
-    (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
-    (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
+    '<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>'+
+    (others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
     incoming+componentPurchasePanel(s,i)+'<small class="vendor-scope">'+supplierScope+'</small>'+
     supplier+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
       row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
       priceChart(s,i)+group(marketPanelLink(s,i),link('Gleisanschluss','rail')))+
-    group(button('Marktübersicht','boardOpen:'+i),button('Kundenanfragen · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!delivery?shipmentLink(s,i):'',link('Auftragsbuch','order'))
+    group(button('Marktübersicht','boardOpen:'+i),button('Kundenanfragen · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!incoming?shipmentLink(s,i):'',link('Auftragsbuch','order'))
 }
 
 function orderLabel(o) {
@@ -1631,9 +1634,11 @@ function refreshPanelContent(win) {
   const content=win.querySelector('.content')
 
   // WebKit can reset the reading position while replacing open lists.
-  const readingTop=win.id==='win-career'||win.id==='win-worker'||inWorkerTalk(win)||win.catalog||
+  const readingTop=win.id==='win-career'||win.id==='win-worker'||win.id==='win-staffScope'||inWorkerTalk(win)||win.catalog||
     content.querySelector('.setting-switch,.meter-wrap,.output-goal')?content.scrollTop:null
-  const focus=content.contains(document.activeElement)?document.activeElement.dataset.action:null
+  const active=content.contains(document.activeElement)?document.activeElement:null
+  const focus=active?.dataset.action
+  const staffLine=active?.dataset.staffPath??active?.dataset.staffAll
   const search=content.querySelector('.catalog-search input')?.value
 
   // The applicant file temporarily replaces the entire inbox.
@@ -1718,4 +1723,10 @@ function refreshPanelContent(win) {
   win.lastText=text
   if(readingTop!=null) content.scrollTop=readingTop
   if(focus) [...content.querySelectorAll('button')].find(btn=>btn.dataset.action===focus)?.focus({preventScroll:true})
+  if(staffLine!==undefined) {
+    const path=active.dataset.staffPath!==undefined&&
+      content.querySelector('[data-staff-path="'+staffLine+'"][value="'+CSS.escape(active.value)+'"]')
+    const checkbox=path||content.querySelector('[data-staff-all="'+staffLine+'"]')
+    checkbox?.focus({preventScroll:true})
+  }
 }

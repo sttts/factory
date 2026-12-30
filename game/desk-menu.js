@@ -111,7 +111,7 @@ function deskBadges(key,s) {
     deskMenu.querySelector('[data-destination=staffLetter]').hidden=!s.news.some(n=>n.postcard)
     if(unreadExtra!==null) return {paper:[tr('Neu'),'review']}
   }
-  if(key==='market'&&s.purchase) return {buying:[tr('Unterwegs')]}
+  if(key==='market'&&nextSupplierTruck(s)) return {buying:[tr('Unterwegs')]}
   return {}
 }
 

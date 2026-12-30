@@ -261,8 +261,8 @@ function supplyDiagram(s,item,host) {
 
   // A change of supplier applies only to the next shipment. Never name an alternative as the carrier.
   const source=stock.supply?.incoming.source??item.source
-  const supplier=tr(source&&source!=='Lieferant'?source:s.purchase?.product===id?
-    vendors[s.purchase.vendor]||'Nachbarwerk':vendors[s.vendor])
+  const shipment=stock.supply?.incoming.purchase??item.purchase
+  const supplier=tr(source&&source!=='Lieferant'?source:shipment?shipmentSender(s,shipment):vendors[s.vendor])
   const late=margin<0
   const timely=left!==null&&margin>=0
   const status=late?'! '+supplier:timely?'✓ '+tr('Pünktlich')+' · '+supplier:supplier
@@ -1601,7 +1601,7 @@ function supplyReceipt(s,load) {
       note:route,waiting:trip.queued?'Wartet auf freien Weg':''}
   }
   const train=load.source==='Güterzug'
-  const p=train?s.rail.train:s.purchase
+  const p=train?s.rail.train:load.purchase
   const name=shipmentSender(s,p)
   const paid=p.cost==null?'':' · '+tr('Bezahlt')+' '+tr(mark(p.cost))
   if(train) {
@@ -1614,7 +1614,7 @@ function supplyReceipt(s,load) {
   const unit=p.cost!=null&&p.qty?' · Ø '+tr(unitMark(p.cost/p.qty)):''
   const parts=p.parts?.length?' · '+tr('Teile erst bei Verbrauch bezahlen'):''
   return {key:p,name,kind,note:tr('Lieferschein')+' · '+tr(deliveryCargo(p))+unit+paid+parts,
-    waiting:p.arrives<=s.time?'Anlieferung prüfen':''}
+    waiting:p.arrives<=s.time?p===s.purchase?'Anlieferung prüfen':'Wartet auf freien Weg':''}
 }
 
 // Keep each open slip and keyboard focus attached to the same vehicle as the clocks tick.
@@ -1646,7 +1646,7 @@ function refreshSupplyLoads(s,stock,loads) {
     setLabel(source.firstElementChild,tr(name))
     setLabel(source.lastElementChild,kind)
     setLabel(qty,String(load.incoming))
-    const relevant=check?.source===load.source&&check.trip===load.trip
+    const relevant=check?.source===load.source&&check.trip===load.trip&&check.purchase===load.purchase
     const late=relevant&&stock.supply.late
     const status=waiting?tr(waiting):!relevant?'':late?tr('Lieferlücke'):'✓ '+tr('Pünktlich')
     setLabel(eta,waiting?tr('Wartet'):(late?'! ':'')+dealClock(load.left))
@@ -1729,24 +1729,14 @@ function refreshSuppliers(s) {
   setLabel(supplierMenu.querySelector('[data-supply=market]'),tr('Markt'))
   setLabel(supplierMenu.querySelector('.order-links [data-supply=storage]'),tr('Lager'))
 
-  // Only a supplier truck occupies the buying slot, including purchases for a different product.
-  const notice=$('#purchaseNotice'),lots=$('#purchaseLots'),p=s.purchase
-  lots.hidden=!!p||failed
-  if(p) {
-    const other=!blankTruck(s,id)
-    const cargo=other?tr(shipmentTerms(s,p))+' · '+tr(deliveryCargo(p))+' · ':''
-    if(waiting) {
-      if(!notice.firstElementChild) notice.innerHTML='<button data-supply="crew" data-intent="view"></button>'
-      setLabel(notice.firstElementChild,cargo+tr('Anlieferung prüfen'))
-    } else {
-      const eta=other?dealClock(motionSeconds(p.arrives-s.time))+' · ':''
-      setLabel(notice,cargo+eta+tr('Nächste Bestellung nach Anlieferung'))
-    }
-    return
-  }
+  const notice=$('#purchaseNotice'),lots=$('#purchaseLots')
+  lots.hidden=failed
   if(failed) return setLabel(notice,'')
   const order=tr(hold?'{0} manuell bestellen':'{0} bestellen').replace('{0}',tr(products[id].material))
-  setLabel(notice,limit?order:tr(issue))
+  if(waiting) {
+    if(!notice.firstElementChild) notice.innerHTML='<button data-supply="crew" data-intent="view"></button>'
+    setLabel(notice.firstElementChild,tr('Anlieferung prüfen'))
+  } else setLabel(notice,limit?order:tr(issue))
   if(lots.childElementCount!==qty.length) {
     lots.replaceChildren(...qty.map(()=>{
       const btn=document.createElement('button')

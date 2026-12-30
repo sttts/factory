@@ -122,9 +122,11 @@ test('the first toolbox pallet bypasses the warehouse walk and covers the clerk 
     const s=startShift(null,1,112350)
     const before=orderOutlook(s).get(s.job)
     const expected=s.purchase.arrives
+    const frames=supplierLoads(s,p=>p.parts?.find(item=>item.type==='join')?.qty||0)
+    const [initial]=supplyReadiness(s,1,frames,'join')
     for(let i=0;i<200&&!s.receipt?.parts;i++) tick(s,.1,false)
     const after=orderOutlook(s).get(s.job)
-    ;[before.start===expected,before.inputs.components[0].direct,suppliedParts(s,'join'),
+    ;[before.start===expected,initial.firstQty,suppliedParts(s,'join'),
       after.inputs.components[0].unloading,after.start===s.time,!after.assumesSupply]
   `)
   assert.deepEqual([...result],[true,24,24,60,true,true])

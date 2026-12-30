@@ -115,7 +115,7 @@ test('a protected operating reserve still allows a partial first load if the pur
   ])
 })
 
-test('only a purchase blocked through the month boundary can use the next receipt for steel',()=>{
+test('a later truck leaves room for an immediate purchase, while sold-out stock can use the next receipt',()=>{
   const rows=model(workshop+`
     const rows=[]
     for(const month of [53,54]) for(const day of [1580,1581,1585,null]) {
@@ -136,7 +136,7 @@ test('only a purchase blocked through the month boundary can use the next receip
 
   // Month 53 starts at day 1590. The order needs 148.63 M in total, plus 25 M and a 7 M bill at settlement.
   assert.deepEqual(Array.from(rows,r=>[...r]),[
-    [1589,'Vorfinanzierung fehlt',48.63,48.63,true],[1590,'',0,0,true],[1594,'',0,0,true],[0,'',0,0,true],
+    ...[1589,1590,1594].map(day=>[day,'Vorfinanzierung fehlt',48.63,48.63,true]),[0,'',0,0,true],
     ...[1589,1590,1594,0].map(day=>[day,'Vorfinanzierung fehlt',80.63,80.63,true])
   ])
 })

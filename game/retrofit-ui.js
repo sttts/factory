@@ -149,7 +149,11 @@ function floorStatus(s,d,role,bin) {
   if(role.vacant) return {status:role.stop}
   if(crew.status) return {status:crew.status}
   if(bench&&packerTravelling(s,o,crew,line)) return {status:'Packkraft unterwegs'}
-  const blocked=!bench&&(status==='Ausgabe voll'||line?.remaining&&bin?.qty>=bin?.limit)
+  if(bench&&d.main&&status!=='Kein Auftrag'&&dispatchLot(s)&&!s.outbound) {
+    if(!s.waiting) return {status:'Wartet auf Teile',inputStop:true}
+    if(!canPack(s)) return {status:status==='Versand unbesetzt'?status:'Abholung fehlt',outputStop:true}
+  }
+  const blocked=!bench&&(status==='Ausgabe voll'||status==='Personal fehlt'&&line?.remaining&&bin?.qty>=bin?.limit)
   const job=line&&line.remaining&&missingLineJob(line)
   if(blocked||job) {
     const missing=job&&!lineCover(s,line,job)?job:null
@@ -158,10 +162,27 @@ function floorStatus(s,d,role,bin) {
     const reason=packing?'Am Packtisch fehlt eine Kraft':missing==='Transport'?'Am Teilewagen fehlt eine Kraft':
       missing==='Fertigung'?'In der Fertigung fehlt eine Kraft':line&&blocked?
         (line.packed>=bufferLimit(s,'line-'+line.id)?'Packtisch voll':'Teilewagen'):d.reason
-    return {status:blocked?'Wartet auf Abtransport':status,reason,staff:!!missing||packing}
+    return {status:blocked?'Wartet auf Abtransport':status,reason,staff:!!missing||packing,
+      outputStop:blocked&&status==='Ausgabe voll'}
   }
-  if(status==='Material fehlt'&&d.product!=null) return {status:tr('Wartet auf')+' '+tr(products[d.product].material)}
-  return {status}
+  const component=floorBlockedComponent(s,d)
+  const inputStop=!!component||workCode(status)==='s'||status==='Material einlagern'||status==='Wartet auf Lieferung'
+  const outputStop=status==='Fach voll'
+  if(status==='Material fehlt'&&d.product!=null)
+    return {status:tr('Wartet auf')+' '+tr(products[d.product].material),inputStop}
+  return {status,inputStop,outputStop,component}
+}
+
+// Prefer the input that holds up the stroke, including a part still on its way.
+function floorBlockedComponent(s,{o,line,type,product,part,cart,status}) {
+  if(part||cart||type==='bench'||!partLists[product]?.length||
+    workCode(status)!=='s'&&!['Material einlagern','Wartet auf Lieferung',
+      'Wartet auf Abholung','Wartet auf freien Weg'].includes(status)) return
+  if(line&&(!line.remaining||line.formed||sideRawIssue(s,line))) return
+  const presses=activeStations(s),i=presses.indexOf(o)
+  const needsStock=!!line||i===-1||pressNeedsStock(o,i===0,presses[1-i])
+  const block=processBlock(s,line||o,needsStock,product,line?.id||0)
+  if(block?.status===status) return block.type
 }
 
 // Reuse the same red head and upgrade symbols on the floor and in the explanation.
@@ -194,19 +215,61 @@ function floorHint(s,q,role,crew,issue,badge) {
   return hint('floor-upgrade',title,tr(q.reason||mark(q.price)+' · '+q.seconds+' s Stillstand'),floorSymbol('ready'))
 }
 
+// Use the same game artwork for a material in the hopper and its packed or unpacked output.
+function floorStockArt({art,artId:id}) {
+  if(art==='material'||art==='goods') {
+    const sample=goodsSample(id,art==='material')
+    return sample.src??=sample.canvas.toDataURL()
+  }
+  return portraitSource('floor-stock:'+art+':'+id,()=>{
+    ctx.translate(73,94)
+    ctx.scale(3,3)
+    if(art==='carton') printedCarton(id,4)
+    else if(art==='lid') {
+      if(id===2) enamelTin(true)
+      else tin(0,0,0,false)
+    } else blankPair(id,0,0,0,14)
+  })
+}
+function floorStock(s,d,[feed,exit],issue) {
+  if(d.part) {
+    // Both the shelf and the reserved transfers count toward the shared stop limit.
+    exit.qty=s.network.parts[d.o.type]||0
+  }
+  if(d.line&&d.type==='bench') {
+    // Side lines have a lot limit, not a second output shelf. Show only stock awaiting collection.
+    const lot=sidePackingLot(s,d.line)
+    Object.assign(exit,{qty:lot?sideTableStock(s,lot):0,limit:lot?.qty||0,artId:lot?.product??d.line.product})
+  }
+  if(issue.component) {
+    const type=issue.component,load=inputLoad(s,d.line?.id||0,type)
+    Object.assign(feed,{qty:readyQty(load),name:load?partLabel(load):recipeInputName(d.product,type),limit:undefined,
+      art:load?.type===null?'goods':'material',artId:load?.product??type})
+  }
+  const rows=[feed,exit].map((port,out)=>{
+    if(!port) return ''
+    const limit=typeof port.limit==='string'?bufferLimit(s,port.limit):port.limit??cartCapacity+refillAt
+    const stop=out?issue.outputStop&&limit>0&&port.qty>=limit:issue.inputStop&&!port.qty
+    const state=stop?' data-blocker="'+(out?'out':'in')+'"':''
+    const level=limit?Math.min(100,port.qty*100/limit):0
+    return '<div class="floor-bin"'+state+'><img src="'+floorStockArt(port)+'" alt="'+tr(port.name)+'">'+
+      '<span>'+tr(out?'Ausgabe':'Eingang')+'</span> <b>'+port.qty+' / '+limit+'</b>'+
+      '<i aria-hidden="true" style="--level:'+level+'%"></i></div>'
+  }).join('')
+  return rows?'<div class="floor-bins">'+rows+'</div>':''
+}
+
 function stationHover(s,o,q,badge) {
   const d=stationData(s,o),crew=d.crew
   const role=stationRole(s,o,crew)
-  const linked=d.line||d.main||d.part
-  const bin=linked&&crewBin(s,o,d.line)
-  const issue=floorStatus(s,d,role,bin)
+  const bins=d.line||d.main||d.part?stationBins(s,o,d.line):null
+  const issue=floorStatus(s,d,role,bins?.[1])
   const tone=role.vacant?'vacant':issue.status==='Läuft'?'active':'waiting'
   const face=crew.worker?personnelFace(crew.worker):role.vacant?floorSymbol('vacant'):''
   const trade=tr(role.trade)
   const who=crew.worker?'<b>'+properName(crew.worker.name)+'</b>'+trade:role.vacant?
     '<b>'+trade+'</b>'+lineLabel(d.line?.id||0):trade
-  const stock=bin&&bin.limit?'<div class="floor-bin">'+tr(bin.label)+' <b>'+bin.qty+' / '+bin.limit+'</b>'+
-    '<i style="--level:'+Math.min(100,bin.qty*100/bin.limit)+'%"></i></div>':''
+  const stock=bins?floorStock(s,d,bins,issue):''
   const stage=tr('Stufe '+stageNumbers[q.stage]+' von '+stageNumbers[q.max]+' · '+q.part)
   const title=role.vacant&&d.line?stationJobName(s,o,d.line):q.name
   return '<section class="floor-card '+tone+'"><div class="floor-title"><strong>'+properName(tr(title))+

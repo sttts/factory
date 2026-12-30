@@ -781,21 +781,26 @@ def check(engine, width, touch):
         assert js('lanePreview?.markers[0].id===1')
         page.wait_for_function('lanePreview && !sceneDirty', timeout=5000)
         photo('picker')
-        press_picker = page.locator('[data-staff-machine="1"]')
-        assert press_picker.locator('option[value="1"]').text_content() == 'Abkantbank → Nietbank'
-        press_picker.select_option('1')
-        click('[data-action="staffDirection:1/after"]')
-        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
+        all_routes = page.locator('[data-staff-all="1"]')
+        paths = page.locator('[data-staff-path="1"]')
+        assert all_routes.is_checked() and not paths.count()
+        click('[data-staff-all="1"]')
+        assert not all_routes.is_checked()
+        assert {box.get_attribute('value') for box in paths.all()} == {'input:blank', 'input:join', 'output'}
+        assert 'Nietbank → Packtisch' in page.locator('.staff-ways').inner_text()
+        assert all(box.is_checked() for box in paths.all())
+        for key in ('input:blank', 'input:join'):
+            click(f'[data-staff-path="1"][value="{key}"]')
         photo('preview')
         assert not js('state.workers[2].assignment')
         click('[data-action="applyStaff"]')
         assert js('''() => {
           const scope=state.workers[2].assignment||state.workers[2].pendingScope
-          return scope.lines.join()==="1"&&scope.routes[1].machine===1&&scope.routes[1].direction==="after"
+          return scope.lines.join()==="1"&&scope.paths[1].join()==="output"
         }''')
         click('[data-action="staffScope:2"]')
-        assert press_picker.input_value() == '1'
-        assert page.locator('[data-action="staffDirection:1/after"]').get_attribute('aria-pressed') == 'true'
+        assert not all_routes.is_checked()
+        assert [box.get_attribute('value') for box in paths.all() if box.is_checked()] == ['output']
         click('[data-action="staffMode:all"]')
         assert page.locator('.staffScope .shift-head .lane-tag').count() == 0
         assert page.locator('.staffScope .shift-every .lane-tag').all_inner_texts() == ['H', '1']
@@ -1088,12 +1093,37 @@ def check(engine, width, touch):
             click('#supplyChoices [value=join]')
         assert 'Tage fehlen' in page.locator('#win-market [data-fold=component-buy]').inner_text()
         click('#win-market [data-action^="buyComponents:"]')
-        assert js("pendingPart(state,'join')===16 && !state.purchase.qty && !state.purchase.automatic")
+        assert js("pendingPart(state,'join')===16 && !nextSupplierTruck(state).qty && !nextSupplierTruck(state).automatic")
         assert frame.get_attribute('data-order-by') is None
         assert frame.locator('data').inner_text() == '1'
         assert frame.locator('.supply-band .supply-travel').count() == 1
 
         check_restock(page, click)
+        # An open draft follows new equipment without losing focus or expanding its fixed selection.
+        js("""()=>{
+            setLanguage('de')
+            panels.replaceChildren()
+            const s=state=startShift(undefined,0,112350)
+            arrangeWorkshop(s,0)
+            s.skills.push(1)
+            s.money=8000
+            if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('side line')
+            for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
+            installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
+            openStaffDraft(s,'staffScope',s.workers.find(w=>w.serial===2))
+        }""")
+        click('[data-action="staffMode:lines"]')
+        click('.staffScope .lane-grid input[value="1"]')
+        click('[data-staff-all="1"]')
+        old_shop = page.locator('[data-staff-path="1"][value^="shop:"]').first
+        old_shop.focus()
+        assert old_shop.is_checked()
+        js("""()=>{
+            installBuilding(state,remedySite(state,'stamp','',[8,7]).cells[0])
+            updateUI(true)
+        }""")
+        assert old_shop.evaluate('box=>box===document.activeElement&&box.checked')
+        assert not page.locator('[data-staff-path="1"][value^="shop:"]').last.is_checked()
         assert not errors, errors
         print(engine.name, width, 'OK')
 

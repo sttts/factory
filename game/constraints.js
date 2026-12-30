@@ -17,7 +17,7 @@ function partCommitments(s,type) {
     if(!partLists[id].includes(type)||n<=0) return
     if(to!==undefined) n=Math.max(0,n-stagedInputs(s,id,type,to))
     if(substitutesRaw(id,type)) {
-      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+supplierQuantity(s,id)
       const used=Math.min(n,owned)
       blanks[id]=owned-used
       n-=used
@@ -246,9 +246,9 @@ function problemCauses(s,capacity) {
   }
 
   // Compare all scheduled loads with the combined demand on this material, once per delivery stream.
-  if(!s.incident&&!s.strike&&(s.purchase||s.rail?.train||s.network.trips.length)) {
+  if(!s.incident&&!s.strike&&(supplierPurchases(s).length||s.rail?.train||s.network.trips.length)) {
     const ids=new Set()
-    if(s.purchase) ids.add(s.purchase.product)
+    for(const purchase of supplierPurchases(s)) ids.add(purchase.product)
     if(s.rail?.train) ids.add(s.rail.train.product)
     for(const t of s.network.trips) if(!t.returning&&t.to===0) ids.add(t.material)
     for(const id of ids) {
@@ -321,10 +321,12 @@ function workCode(status) {
 function stationBins(s,o,line) {
   const part=departments[o.type]
   const product=part?null:line?.product??s.product
-  const bin=(id,qty,name,limit,item=product)=>({id,product:item,qty,name,limit})
+  const bin=(id,qty,name,limit,item=product,art='goods',artId=item)=>({id,product:item,qty,name,limit,art,artId})
   const local=(to,key,name)=>{
     const load=inputLoad(s,to,key)
-    return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load))
+    const [art,id]=key==='blank'?['material',shopMaterials[o.type]?.[0]??product]:
+      load?.type===null?['goods',load.product]:['material',key]
+    return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load),undefined,product,art,id)
   }
   if(part) {
     const input=part[5],id='part-'+o.type
@@ -333,30 +335,31 @@ function stationBins(s,o,line) {
     // A partially used coil still occupies one place on the machine.
     if(o.cuts) feed.qty++
     feed.limit=cartCapacity+refillAt
-    return [feed,bin(id,freeParts(s,o.type),part[3],id)]
+    return [feed,bin(id,freeParts(s,o.type),part[3],id,null,'material',o.type)]
   }
 
   // The runner collects loose parts. The packing table only sees what has arrived at its own gate.
   if(line&&o.type==='bench') {
     const id='line-'+line.id
-    return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty)]
+    return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty,product,'carton')]
   }
   if(o===s.cart||o.type==='bench') {
     const item=dispatchLot(s)?.product??product
     const pack=bin('pack',s.waiting,'Unverpackt','pack',item)
-    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18,item)]
+    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18,item,'carton')]
     return [bin('cart',cartStock(s),finishingLine(s)?products[product].name:stages.cart.stock,'cart'),pack]
   }
 
   // Only matched can halves can ride the cart. Keep the two individual stacks and serial handovers distinct.
   const raw=products[product].material
   const serial=!line&&!s.finishRun&&finishingLine(s)
-  const stack=(press,name)=>bin('out:'+shiftKey(s,press),press.buffer,name,'cart')
+  const stack=(press,name)=>bin('out:'+shiftKey(s,press),press.buffer,name,'cart',product,
+    serial?'unfinished':press.kind==='dieLid'?'lid':'base')
   const dest=line?.id||0
   let input
   if(serial&&o===s.presses[1]) input=stack(s.presses[0],serial.item)
   else if(!needsBlank(s,product,dest)) input=local(dest,rawSlots[product])
-  else input=line?local(dest,'blank',raw):bin('feed',s.feeder.qty,raw,'feed')
+  else input=line?local(dest,'blank',raw):bin('feed',s.feeder.qty,raw,'feed',product,'material')
   const item=products[product].name
   if(line) return [input,bin('out:line-'+line.id,line.parts,item,6)]
   if(s.finishRun||serial&&o===s.presses[1]) return [input,bin('cart',cartStock(s),item,'cart')]
@@ -694,7 +697,7 @@ function problemPoint(s,r) {
   }
   if(key.startsWith('stock:')) {
     if(r.incoming?.source==='Güterzug') return [railStop,railY,1]
-    return receivingBay(s.purchase?.product===r.product?s.purchase.dock:s.unloadAt,s)
+    return receivingBay(blankTruck(s,r.product)?.dock??s.unloadAt,s)
   }
   if(s.finishRun&&!activeFinisher(s)) return [...(s.finishRun.pickup||stockPoint(s)),.4]
   return equipmentPoint(activeFinisher(s)||s.presses[0])

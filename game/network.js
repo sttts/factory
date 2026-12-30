@@ -233,7 +233,7 @@ function directorOrders(s,p,site) {
     // Leave scheduled traffic alone. Cover only real orders after counting all incoming stock.
     if(!s.network.routes.some(r=>r.to===0&&r.material===material)) {
       const {needed,qty}=stockForecast(s,material)
-      const pending=inbound(s,0,material)+(s.purchase?.product===material?s.purchase.qty:0)
+      const pending=inbound(s,0,material)+supplierQuantity(s,material)
       express=Math.max(0,Math.min(routeCapacity(s,{type:1}),depotSpace(s,0),needed-qty-pending))
     }
   }
