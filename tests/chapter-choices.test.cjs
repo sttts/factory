@@ -30,9 +30,9 @@ test('a restock belongs to its run through reload, acceptance, cancellation and 
       if(mode==='changed') s.contracts[1].price++
       if(mode==='manual-off') s.autoOrder=false
       const receive=()=>{
-        s.purchase.arrives=s.time
-        for(let i=0;i<2400&&s.purchase;i++) tick(s)
-        if(s.purchase) throw Error('goods not received')
+        nextSupplierTruck(s).arrives=s.time
+        for(let i=0;i<2400&&supplierPurchases(s).length;i++) tick(s)
+        if(supplierPurchases(s).length) throw Error('goods not received')
       }
       receive()
       if(mode==='split') {
@@ -84,7 +84,7 @@ test('abandoning automatic sales releases only the pending lesson and never a co
       if(!orderMaterials(s,3)) throw Error('purchase rejected')
       if(i===0) s.autoOrder=false
       s=deserialize(serialize(s))
-      for(let j=0;j<2400&&s.purchase;j++) tick(s,step/secondsPerDay,true)
+      for(let j=0;j<2400&&supplierPurchases(s).length;j++) tick(s,step/secondsPerDay,true)
       counts.push(s.purchasesLearned||0)
     }
     counts
