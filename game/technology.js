@@ -406,23 +406,34 @@ function deviceActive(s,type) {
 const conveyorBoost=1.3
 
 // Use the nearest connected bench. The main tables share one receiving buffer.
-function conveyorSiteLine(s,o,line) {
-  let distance=Infinity,id
-  const benches=line?[lineBench(s,line)]:mainTables(s)
-  if(line==null&&s.lines.length) benches.push(...s.objects.filter(b=>b.type==='bench'&&b.lineId))
+function conveyorSiteBench(s,o) {
+  let distance=Infinity,bench
+  const benches=mainTables(s)
+  if(s.lines.length) benches.push(...s.objects.filter(b=>b.type==='bench'&&b.lineId))
   for(const b of benches) {
-    if(!b||!besidePackingTable(o,b)) continue
+    if(!besidePackingTable(o,b)) continue
     const gap=Math.max(0,b.x-o.x,o.x-b.x-b.w+1)+Math.max(0,b.y-o.y,o.y-b.y-b.d+1)
     if(gap>=distance) continue
     distance=gap
-    id=b.lineId||0
+    bench=b
   }
-  return id
+  return bench
+}
+function conveyorSiteLine(s,o) {
+  const bench=conveyorSiteBench(s,o)
+  if(bench) return bench.lineId||0
+}
+function connectConveyor(s,o) {
+  const bench=conveyorSiteBench(s,o)
+  o.beltBench=bench?.lineId?bench.assetId:undefined
 }
 
-// Existing saves only supported belts on the main line. Keep that connection on reload.
+// A side belt follows its physical bench when the bench joins a different line.
+// Unmarked belts from earlier saves use the shared main-line buffer.
 function conveyorLine(s,o) {
-  return conveyorSiteLine(s,o,o.beltLine??0)
+  if(!o.beltBench) return closeToTable(s,o)?0:undefined
+  const bench=s.objects.find(b=>b.assetId===o.beltBench)
+  if(bench?.lineId&&besidePackingTable(o,bench)) return bench.lineId
 }
 
 function activeConveyor(s,id=0) {
@@ -431,6 +442,11 @@ function activeConveyor(s,id=0) {
 
 function conveyorRate(s,id=0) {
   return activeConveyor(s,id)?conveyorBoost:1
+}
+
+// Each leading piece occupies one working belt belonging to its packing buffer.
+function packingBelt(s,line) {
+  return (line?line.packed:s.waiting)&&activeConveyor(s,line?.id)
 }
 
 function conveyorLines(s) {

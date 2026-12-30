@@ -345,7 +345,7 @@ function outputStudy(s,budget) {
 
 // Compare a standalone belt with the same capacity increase shown in the bottleneck window.
 function mainConveyorOwned(s) {
-  return s.objects.some(o=>o.type==='conveyor'&&!o.beltLine)
+  return s.objects.some(o=>o.type==='conveyor'&&!o.beltBench)
 }
 function outputConveyor(s,budget) {
   if(mainConveyorOwned(s)||blockedTransfer(s)||!employee(s,3)||!employee(s,4)) return

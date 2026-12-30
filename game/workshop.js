@@ -693,7 +693,8 @@ function ductSegment() {
 
 // Leave the belt and its cargo in the same local coordinates after rotation.
 function rollerBelt(s,o,era) {
-  const l=o.beltLine&&s.lines.find(line=>line.id===o.beltLine)
+  const id=conveyorLine(s,o)
+  const l=id&&s.lines.find(line=>line.id===id)
   const moving=o===packingBelt(s,l)
   const stroke=l?l.packing:s.packing
   const frame=era<2?green:enamelBlue

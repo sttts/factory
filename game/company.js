@@ -732,7 +732,7 @@ function installBuilding(s,o,point) {
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
   const placed={...o,age:s.month,health:100}
-  if(placed.type==='conveyor'&&placed.beltLine==null) placed.beltLine=conveyorSiteLine(s,placed)
+  if(placed.type==='conveyor') connectConveyor(s,placed)
   if(registeredTool(placed)) commissionAsset(s,placed)
   s.objects.push(placed)
   s.revision++

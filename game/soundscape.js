@@ -74,8 +74,10 @@ function workshopSounds(s,previous) {
       if(line?.state==='Läuft') machineSound(o,equipmentPoint(o),line.phase,o.health,['workshop',.12,.86+.13*line.speed],'press')
     } else if(departments[o.type]&&o.status==='Läuft'&&o.operator!==undefined) {
       machineSound(o,equipmentPoint(o),o.progress,o.health,machineSounds[o.type]||['workshop',.12],toolHits[o.type])
-    } else if(o.type==='conveyor'&&s.waiting&&s.packSpeed>0&&servesProcess(s,o)) {
-      sustain(o,'rollers',equipmentPoint(o),.095,.92)
+    } else if(o.type==='conveyor') {
+      const id=conveyorLine(s,o)
+      const line=id&&s.lines.find(l=>l.id===id)
+      if((line||s.packSpeed>0)&&o===packingBelt(s,line)) sustain(o,'rollers',equipmentPoint(o),.095,.92)
     }
   }
   if(previous&&s.packing<previous.packing) impact('wood',equipmentPoint(s.fittings[1]),.21,1.24)

@@ -74,8 +74,8 @@ test('a legacy conveyor keeps its main-line connection even if a side bench is c
     const o=footprint('conveyor',9,7,0)
     if(buildingIssue(s,o)) throw Error('Invalid conveyor site')
     const belt=installBuilding(s,o)
-    const chosen=belt.beltLine
-    delete belt.beltLine
+    const chosen=conveyorLine(s,belt)
+    delete belt.beltBench
     const copy=deserialize(serialize(s))
     const old=copy.objects.find(o=>o.type==='conveyor')
     ;[chosen,conveyorLine(copy,old),conveyorRate(copy),conveyorRate(copy,1)]
@@ -114,4 +114,40 @@ test('moving an installed conveyor reconnects it to the destination line after a
     ;[conveyorLine(plan.draft,draftBelt),...installing,conveyorRate(s),conveyorRate(s,line.id)]
   `,['i18n','workshop-goals'])
   assert.deepEqual([...results],[1,1,1,1,1.3])
+})
+
+test('a conveyor follows its packing table when the same equipment is recommissioned',()=>{
+  const results=model(workshop+`
+    const drive=lineMachine(s,line.id)
+    const site=remedySite(s,'conveyor',line.id,equipmentPoint(bench)).cells[0]
+    const belt=installBuilding(s,site)
+    const installed=[belt.beltBench===bench.assetId,conveyorRate(s,line.id)]
+    retireLine(s,line.id)
+    const separated=[conveyorLine(s,belt),conveyorRate(s)]
+    if(!commission(s,drive,bench,1)) throw Error('Could not reconnect identical station and bench')
+    const id=s.lines[0].id,copy=deserialize(serialize(s))
+    ;[...installed,...separated,id!==line.id,conveyorRate(s,id),conveyorRate(copy,id)]
+  `,['i18n','workshop-goals'])
+  assert.deepEqual([...results],[true,1.3,undefined,1,true,1.3,1.3])
+})
+
+test('only the conveyor serving the packing buffer with parts plays the roller sound',()=>{
+  const results=model(workshop+`
+    const site=remedySite(s,'conveyor',line.id,equipmentPoint(bench)).cells[0]
+    const side=installBuilding(s,site)
+    const main=installBuilding(s,remedySite(s,'conveyor',0,[9,7]).cells[0])
+    const loops=[]
+    globalThis.sustain=(o,name)=>{if(name==='rollers') loops.push(o===side?line.id:o===main?0:-1)}
+    globalThis.impact=()=>{}
+    globalThis.soundScene={phases:new WeakMap()}
+    function hear(waiting,packed){
+      s.waiting=waiting
+      s.packSpeed=1
+      line.packed=packed
+      workshopSounds(s)
+      return loops.splice(0).sort()
+    }
+    ;[hear(1,0),hear(0,1),hear(1,1),hear(0,0)]
+  `,['i18n','workshop-goals','soundscape'])
+  assert.deepEqual(Array.from(results,items=>[...items]),[[0],[1],[0,1],[]])
 })

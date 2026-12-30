@@ -635,7 +635,7 @@ function validateState(s,fail) {
   for(const o of s.objects) {
     if(!Object.hasOwn(buildables,o.type)||!Number.isInteger(o.x)||!Number.isInteger(o.y)||!owned(s,o.x,o.y)) fail()
     if(o.raised!==undefined&&(o.type!=='duct'||o.raised!==true)) fail()
-    if(o.beltLine!==undefined&&(o.type!=='conveyor'||!Number.isSafeInteger(o.beltLine)||o.beltLine<0||o.beltLine>s.lineSerial)) fail()
+    if(o.beltBench!==undefined&&(o.type!=='conveyor'||!Number.isSafeInteger(o.beltBench)||o.beltBench<1||o.beltBench>s.assetSerial)) fail()
     const expected=footprint(o.type,o.x,o.y,o.rot)
     if(o.w!==expected.w||o.d!==expected.d||o.lineId&&!s.lines.some(l=>l.id===o.lineId)) fail()
   }

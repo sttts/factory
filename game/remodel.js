@@ -117,7 +117,7 @@ function editRemodel(plan,edit) {
   }
   const add=o=>{
     const placed={...o,age:d.month,health:100}
-    if(placed.type==='conveyor') placed.beltLine=conveyorSiteLine(d,placed)
+    if(placed.type==='conveyor') connectConveyor(d,placed)
     d.objects.push(placed)
   }
   if(kind==='wallMove') {
@@ -134,7 +134,7 @@ function editRemodel(plan,edit) {
     const list=remodelParts(d,target)
     if(!movable(target)||!list.includes(target)) return 'Maschine wählen'
     const moved=shiftPart(target,edit.x,edit.y,edit.rot)
-    if(moved.type==='conveyor'&&changedPlace(target,moved)) moved.beltLine=conveyorSiteLine(d,moved)
+    if(moved.type==='conveyor'&&changedPlace(target,moved)) connectConveyor(d,moved)
     list[list.indexOf(target)]=moved
     if(target.raised&&(moved.x!==target.x||moved.y!==target.y)) {
       const issue=divertDuct(d,target,moved)
@@ -379,7 +379,7 @@ function reviewRemodel(plan) {
 function applyRemodel(s,d,q,site=true) {
   const until=s.time+q.duration
   const belts=conveyorLines(s)
-  const jobs=[]
+  const beltsToConnect=[],jobs=[]
   const originals=[...s.objects]
   const byDraft=new Map(d.objects.map(o=>[o,originals[o.lot]]))
   const job=(o,from,delay=0)=>{
@@ -442,7 +442,7 @@ function applyRemodel(s,d,q,site=true) {
     const {x,y,w,d:depth,rot}=after
     Object.assign(o,{x,y,rot})
     if(after.type) Object.assign(o,{w,d:depth})
-    if(o.type==='conveyor') o.beltLine=conveyorSiteLine(d,after)
+    if(o.type==='conveyor') beltsToConnect.push(o)
     job(o,from)
     book(s,-fee,'Umbau','service',equipmentPoint(o))
   }
@@ -457,8 +457,8 @@ function applyRemodel(s,d,q,site=true) {
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
-    if(item.type==='conveyor') item.beltLine=conveyorSiteLine(d,o)
     const placed=installBuilding(s,item,strokesAt.get(o.type)||equipmentPoint(o))
+    if(placed.type==='conveyor') beltsToConnect.push(placed)
     byDraft.set(o,placed)
     run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0
     last=o.type
@@ -467,6 +467,7 @@ function applyRemodel(s,d,q,site=true) {
   for(const l of q.lines) {
     commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product,site?until:0)
   }
+  for(const belt of beltsToConnect) connectConveyor(s,belt)
   refreshConveyorPace(s,belts)
   s.revision++
   if(site&&jobs.length) s.remodel={start:s.time,until,jobs}
