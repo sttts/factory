@@ -348,6 +348,27 @@ def play(engine):
             assert bins.first.get_attribute('data-blocker') == warning
             assert bins.nth(1).get_attribute('data-blocker') is None
 
+        # The part already on its way still holds up the next stroke, even with raw material ready.
+        part = js("""()=>{
+            const s=state,l=s.lines[0],machine=lineMachine(s,l.id)
+            const type=partLists[l.product].find(type=>!substitutesRaw(l.product,type))
+            s.partLoads=[{to:l.id,type:'blank',product:l.product,qty:6},{to:l.id,type,qty:6,carrying:6}]
+            s.network.parts[type]=6
+            const operator=stationData(s,machine).crew.worker
+            const [x,y]=l.points[0]
+            Object.assign(operator.agent,{activity:'work',x,y,targetX:x,targetY:y,dx:0,dy:0})
+            l.parts=l.transit=l.packed=0
+            l.formed=false
+            l.state=sideProductionIssue(s,l,machine,operator)
+            render(s)
+            updateUI(true)
+            return recipeInputName(l.product,type)
+        }""")
+        assert 'Teile unterwegs' in hover(machine)
+        assert bins.first.locator('img').get_attribute('alt') == part
+        assert '0 / 16' in bins.first.inner_text()
+        assert bins.first.get_attribute('data-blocker') == 'in'
+
         # A phone may have no free side beside the marker. Never cover its readings with the cream card.
         page.mouse.move(10, 10)
         js("""()=>{
@@ -378,6 +399,48 @@ def play(engine):
                       (r.bottom+4<=top||r.top>=top+h.h*camera.scale+4||r.right+4<=left||r.left>=left+h.w*camera.scale+4)
                 }""", station), (width, station)
             capture(f'bench-clear-{width}')
+
+        # A staffed bench can be stopped by full output even when the shipping post is vacant.
+        packing = js("""()=>{
+            const s=startShift(),table=mainTables(s)[0]
+            const packer=stationData(s,table).crew.worker
+            const [x,y]=stationPoints(s)[3]
+            Object.assign(packer.agent??={},{activity:'pack',x,y,targetX:x,targetY:y,dx:0,dy:0})
+            s.posts[7]=null
+            s.packed=18
+            s.atLift=s.toLift=0
+            return [5,0].map(waiting=>{
+                s.waiting=waiting
+                const card=document.createElement('div')
+                card.innerHTML=stationHover(s,table,retrofitQuote(s,table,true),false)
+                return card.querySelector('[data-blocker]')?.dataset.blocker
+            })
+        }""")
+        assert packing == ['out', 'in'], packing
+
+        # Transferred timber still counts against the shared output limit until the next station uses it.
+        shelf = js("""()=>{
+            const s=startShift(undefined,9,112350)
+            arrangeWorkshop(s,0)
+            s.talks=s.network.buyParts=s.autoOrder=false
+            s.smoking='Verbot';s.purchase=null;s.lastReceipt=0;s.stock[9]=s.job.qty-6;s.feeder.qty=24
+            const saw=s.objects[0],limit=partsTarget(s,'saw')
+            saw.output=s.network.parts.saw=limit
+            for(const p of s.presses) p.made=6
+            s.cart.load=6
+            for(let i=0;i<1800&&s.presses[0].made===6;i++) {
+                tick(s,step/secondsPerDay,true)
+                const load=inputLoad(s,0,'saw')
+                if(!readyQty(load)||saw.status!=='Fach voll') continue
+                const card=document.createElement('div')
+                card.innerHTML=stationHover(s,saw,retrofitQuote(s,saw,true),false)
+                const exit=card.querySelectorAll('.floor-bin')[1]
+                return {limit,level:s.network.parts.saw,free:freeParts(s,'saw'),label:exit.querySelector('b').textContent,
+                        warning:exit.dataset.blocker??null}
+            }
+        }""")
+        assert shelf and shelf['free'] < shelf['level'] == shelf['limit'], shelf
+        assert shelf['label'] == f"{shelf['limit']} / {shelf['limit']}" and shelf['warning'] == 'out', shelf
 
         # Firefox touch emulation disables mouse pointer events. Exercise both real input modes separately.
         page.close()

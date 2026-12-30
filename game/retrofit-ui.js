@@ -149,6 +149,10 @@ function floorStatus(s,d,role,bin) {
   if(role.vacant) return {status:role.stop}
   if(crew.status) return {status:crew.status}
   if(bench&&packerTravelling(s,o,crew,line)) return {status:'Packkraft unterwegs'}
+  if(bench&&d.main&&status!=='Kein Auftrag'&&dispatchLot(s)&&!s.outbound) {
+    if(!s.waiting) return {status:'Wartet auf Teile',inputStop:true}
+    if(!canPack(s)) return {status:status==='Versand unbesetzt'?status:'Abholung fehlt',outputStop:true}
+  }
   const blocked=!bench&&(status==='Ausgabe voll'||status==='Personal fehlt'&&line?.remaining&&bin?.qty>=bin?.limit)
   const job=line&&line.remaining&&missingLineJob(line)
   if(blocked||job) {
@@ -161,11 +165,24 @@ function floorStatus(s,d,role,bin) {
     return {status:blocked?'Wartet auf Abtransport':status,reason,staff:!!missing||packing,
       outputStop:blocked&&status==='Ausgabe voll'}
   }
-  const inputStop=workCode(status)==='s'||status==='Material einlagern'||status==='Wartet auf Lieferung'
-  const outputStop=status==='Fach voll'||bench&&d.main&&!canPack(s)&&status==='Abholung fehlt'
+  const component=floorBlockedComponent(s,d)
+  const inputStop=!!component||workCode(status)==='s'||status==='Material einlagern'||status==='Wartet auf Lieferung'
+  const outputStop=status==='Fach voll'
   if(status==='Material fehlt'&&d.product!=null)
     return {status:tr('Wartet auf')+' '+tr(products[d.product].material),inputStop}
-  return {status,inputStop,outputStop}
+  return {status,inputStop,outputStop,component}
+}
+
+// Prefer the input that holds up the stroke, including a part still on its way.
+function floorBlockedComponent(s,{o,line,type,product,part,cart,status}) {
+  if(part||cart||type==='bench'||!partLists[product]?.length||
+    workCode(status)!=='s'&&!['Material einlagern','Wartet auf Lieferung',
+      'Wartet auf Abholung','Wartet auf freien Weg'].includes(status)) return
+  if(line&&(!line.remaining||line.formed||sideRawIssue(s,line))) return
+  const presses=activeStations(s),i=presses.indexOf(o)
+  const needsStock=!!line||i===-1||pressNeedsStock(o,i===0,presses[1-i])
+  const block=processBlock(s,line||o,needsStock,product,line?.id||0)
+  if(block?.status===status) return block.type
 }
 
 // Reuse the same red head and upgrade symbols on the floor and in the explanation.
@@ -215,15 +232,19 @@ function floorStockArt({art,artId:id}) {
   })
 }
 function floorStock(s,d,[feed,exit],issue) {
+  if(d.part) {
+    // Both the shelf and the reserved transfers count toward the shared stop limit.
+    exit.qty=s.network.parts[d.o.type]||0
+  }
   if(d.line&&d.type==='bench') {
     // Side lines have a lot limit, not a second output shelf. Show only stock awaiting collection.
     const lot=sidePackingLot(s,d.line)
     Object.assign(exit,{qty:lot?sideTableStock(s,lot):0,limit:lot?.qty||0,artId:lot?.product??d.line.product})
   }
-  if(issue.inputStop&&!d.part&&!d.cart&&d.type!=='bench'&&d.status.startsWith('Fehlt · ')) {
-    const type=partLists[d.product]?.find(part=>d.status==='Fehlt · '+recipeInputName(d.product,part))
-    if(type) Object.assign(feed,{qty:readyQty(inputLoad(s,d.line?.id||0,type)),name:recipeInputName(d.product,type),
-      limit:undefined,art:'material',artId:type})
+  if(issue.component) {
+    const type=issue.component,load=inputLoad(s,d.line?.id||0,type)
+    Object.assign(feed,{qty:readyQty(load),name:load?partLabel(load):recipeInputName(d.product,type),limit:undefined,
+      art:load?.type===null?'goods':'material',artId:load?.product??type})
   }
   const rows=[feed,exit].map((port,out)=>{
     if(!port) return ''

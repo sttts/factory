@@ -861,10 +861,15 @@ function sideProductionIssue(s,l,press,operator,servicing=false) {
   if((!l.formed&&releaseHeld(s,l))||
     (!l.releaseMode&&useJit(s)&&inProcess>=bufferLimit(s,'line-'+l.id))) return 'Wartet auf Freigabe'
   if(l.formed) return ''
+  return sideRawIssue(s,l)||processIssue(s,l,true,l.product,l.id)
+}
+
+// Side cells check primary material before looking for the other recipe inputs.
+function sideRawIssue(s,l) {
   if(availableInputs(s,l.product,l.id)<=0) return 'Material fehlt'
   const blanks=inputLoad(s,l.id,'blank')
   if(!substitutesOnHand(s,l.product,l.id)&&!readyQty(blanks)) return partWait(s,l.id,'blank')
-  return processIssue(s,l,true,l.product,l.id)
+  return ''
 }
 
 function linePost(s,l,employees,i) {
