@@ -563,7 +563,7 @@ def check_parallel_supply_markers(page, touch):
     }""")
     later = hover.locator('.supply-hover-loads li').filter(has_text='Meyer & Söhne · 18')
     later.get_by_text('Wartet auf Wareneingang').wait_for()
-    assert hover.locator('[data-at-end]').count() == 1
+    assert tile.locator('[data-at-end]').count() == 1
     if touch:
         tile.dispatch_event('pointerup', point)
     else:
