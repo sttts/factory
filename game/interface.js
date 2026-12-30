@@ -1050,11 +1050,13 @@ function updateUI(force=false) {
   const [u,v]=screenToMap(pointer.x,pointer.y)
 
   const previous=pointer.over
-  pointer.over=keyboardStation?hits.find(h=>h.id===keyboardStation):mapHit(u,v)
+  const stockPreview=keyboardStation||drag?.preview
+  pointer.over=stockPreview?hits.find(h=>h.id===stockPreview):mapHit(u,v)
   if(!speed&&!pointer.touch&&(previous?.id!==pointer.over?.id||previous?.trip!==pointer.over?.trip)) sceneDirty=true
   if(toolView&&!building) updateMapHover()
   const tip=$('#tip')
-  tip.hidden=state.lost||!keyboardStation&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||pointer.over.nameplate||!!drag||!!building&&building!=='door'
+  tip.hidden=state.lost||!stockPreview&&(pointer.touch||pointer.x<0)||!pointer.over||pointer.over.flow||
+    pointer.over.nameplate||!!drag&&!drag.preview||!!building&&building!=='door'
   world.style.cursor=building?'crosshair':drag?'grabbing':pointer.over?'pointer':'grab'
   const locked=!!(floorPlan||state.lost)
   if(locked) resetWorksMenu()
@@ -1199,6 +1201,7 @@ function trackPointer(e) {
   // Clear the tip as soon as a grip or build stroke moves, before hit-testing its destination.
   if(drag&&drag.id===e.pointerId&&!drag.moved&&Math.hypot(pointer.x-drag.x,pointer.y-drag.y)>(pointer.touch?10:5)) {
     drag.moved=true
+    delete drag.preview
     if(drag.handle||drag.start) hideHint()
   }
 }
@@ -1239,6 +1242,16 @@ world.onpointerdown=moveHandle.onpointerdown=e=>{
   const station=hit?.retrofit&&floorMachine(state,hit)
   drag={id:e.pointerId,x:pointer.x,y:pointer.y,u:camera.u,v:camera.v,start,handle,grip,station,citizen:!toolView&&hit?.citizen}
   if(handle) drag.rot=handle.rot||0
+
+  // A held machine exposes the same stock as mouse hover. Panning and pinching take precedence.
+  if(pointer.touch&&!handle&&!toolView&&floorMachine(state,hit)) {
+    const held=drag
+    setTimeout(()=>{
+      if(drag!==held||held.moved||state.lost||floorPlan) return
+      held.preview=hit.id
+      updateUI(true)
+    },500)
+  }
 }
 world.onpointermove=moveHandle.onpointermove=e=>{
   if(e.currentTarget===moveHandle&&!drag&&!pinch) return
@@ -1277,6 +1290,12 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   if(state.lost||pinch||drag?.id!==e.pointerId) return releasePointer(e)
   trackPointer(e)
   fingers.delete(e.pointerId)
+  if(drag.preview) {
+    keyboardStation=drag.preview
+    releasePointer(e)
+    return updateUI(true)
+  }
+
   // Only the dedicated grip enters move mode on a tap. A tap through a face still picks the floor.
   if(drag.handle&&(drag.moved||drag.grip)) return releaseHandle(e)
 

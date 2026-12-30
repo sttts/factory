@@ -61,6 +61,9 @@ function dispatchPalletLot(s) {
   if(load) return s.lines.find(o=>o.lotId===load.lotId)||s.freight?.find(o=>o.lotId===load.lotId)
 }
 
+function sidePackingLot(s,line) {
+  return line.remaining?line:s.freight?.find(lot=>lot.line===line.id)
+}
 function sideTableStock(s,o) {
   const load=s.sideDispatch
   const inTransit=load&&load.lotId===o.lotId&&load.stage!=='collect'?load.n:0

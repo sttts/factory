@@ -329,6 +329,24 @@ def play(engine):
         delayed = hover(machine)
         assert 'Wartet auf Abtransport' in delayed and 'fehlt eine Kraft' not in delayed
         assert js('id=>hits.some(h=>h.marker&&h.id===id&&h.vacant===false)', bench)
+        bins = page.locator('#tip .floor-bin')
+        assert bins.count() == 2 and bins.locator('img[alt]').count() == 2
+        assert bins.nth(1).get_attribute('data-blocker') == 'out'
+
+        # A buffer at its limit is only a warning when it stops this particular machine.
+        for status, warning in [('Material fehlt', 'in'), ('Läuft', None)]:
+            js("""status=>{
+                const s=state,l=s.lines[0]
+                l.parts=2
+                l.state=status
+                s.partLoads=s.partLoads?.filter(b=>b.to!==l.id)
+                render(s)
+                updateUI(true)
+            }""", status)
+            hover(machine)
+            assert '0 / 16' in bins.first.inner_text()
+            assert bins.first.get_attribute('data-blocker') == warning
+            assert bins.nth(1).get_attribute('data-blocker') is None
 
         # A phone may have no free side beside the marker. Never cover its readings with the cream card.
         page.mouse.move(10, 10)
@@ -336,6 +354,7 @@ def play(engine):
             assignScope(state,state.workers[3],{lines:[0]})
             roster(state,mapOf(state))
             state.lines[0].state='Personal fehlt'
+            state.lines[0].parts=6
             world.focus()
         }""")
         for width in (320, 360):
@@ -378,6 +397,27 @@ def play(engine):
         }""")
         page.wait_for_function("hits.some(h=>h.id==='press1'&&h.retrofit==='research')")
         capture('touch-research')
+        if engine.name == 'chromium':
+            touch = page.context.new_cdp_session(page)
+            x, y = point()
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            page.locator('#tip .floor-bin').first.wait_for()
+            assert page.locator('#tip .floor-bin').count() == 2
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            assert page.locator('#tip .floor-card').is_visible()
+            assert not page.locator('#win-press1').count()
+            touch.detach()
+            page.touchscreen.tap(x, y)
+            assert page.locator('#win-press1').is_visible()
+            assert page.locator('#tip').is_hidden()
+            page.locator('#win-press1 [data-action="close"]').tap()
+            js("""()=>{
+                const [u,v]=iso(2,7,1)
+                Object.assign(camera,{u,v,zoom:1.55})
+                render(state)
+                updateUI(true)
+            }""")
+            page.wait_for_function("hits.some(h=>h.id==='press1'&&h.retrofit==='research')")
         page.touchscreen.tap(*point(badge=True))
         assert 'Forschung fehlt' in page.locator('#win-press1 .retrofit-offer').inner_text()
         page.locator('#win-press1 [data-action="close"]').tap()

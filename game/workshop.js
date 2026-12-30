@@ -206,7 +206,7 @@ function equipment(s,i,o,splitCrane=false) {
           else blankPair(l.product,u,v,.88,13)
         }
         if(l) {
-          const lot=l.remaining?l:s.freight?.find(o=>o.line===l.id)
+          const lot=sidePackingLot(s,l)
           const ready=lot&&sideTableStock(s,lot)
           if(ready) at(u+.33,v,.88,()=>printedCarton(lot.product,ready,false,0,null,lot.modelKey))
         }

@@ -321,10 +321,12 @@ function workCode(status) {
 function stationBins(s,o,line) {
   const part=departments[o.type]
   const product=part?null:line?.product??s.product
-  const bin=(id,qty,name,limit,item=product)=>({id,product:item,qty,name,limit})
+  const bin=(id,qty,name,limit,item=product,art='goods',artId=item)=>({id,product:item,qty,name,limit,art,artId})
   const local=(to,key,name)=>{
     const load=inputLoad(s,to,key)
-    return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load))
+    const [art,id]=key==='blank'?['material',shopMaterials[o.type]?.[0]??product]:
+      load?.type===null?['goods',load.product]:['material',key]
+    return bin('input:'+shiftKey(s,o)+':'+key,readyQty(load),name||partLabel(load),undefined,product,art,id)
   }
   if(part) {
     const input=part[5],id='part-'+o.type
@@ -333,30 +335,31 @@ function stationBins(s,o,line) {
     // A partially used coil still occupies one place on the machine.
     if(o.cuts) feed.qty++
     feed.limit=cartCapacity+refillAt
-    return [feed,bin(id,freeParts(s,o.type),part[3],id)]
+    return [feed,bin(id,freeParts(s,o.type),part[3],id,null,'material',o.type)]
   }
 
   // The runner collects loose parts. The packing table only sees what has arrived at its own gate.
   if(line&&o.type==='bench') {
     const id='line-'+line.id
-    return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty)]
+    return [bin(id,line.packed,'Unverpackt',id),bin('packed:'+id,line.remaining?line.qty-line.remaining:0,'Verpackt',line.qty,product,'carton')]
   }
   if(o===s.cart||o.type==='bench') {
     const item=dispatchLot(s)?.product??product
     const pack=bin('pack',s.waiting,'Unverpackt','pack',item)
-    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18,item)]
+    if(o!==s.cart) return [pack,bin('packed',s.packed-s.atLift-s.toLift,'Verpackt',18,item,'carton')]
     return [bin('cart',cartStock(s),finishingLine(s)?products[product].name:stages.cart.stock,'cart'),pack]
   }
 
   // Only matched can halves can ride the cart. Keep the two individual stacks and serial handovers distinct.
   const raw=products[product].material
   const serial=!line&&!s.finishRun&&finishingLine(s)
-  const stack=(press,name)=>bin('out:'+shiftKey(s,press),press.buffer,name,'cart')
+  const stack=(press,name)=>bin('out:'+shiftKey(s,press),press.buffer,name,'cart',product,
+    serial?'unfinished':press.kind==='dieLid'?'lid':'base')
   const dest=line?.id||0
   let input
   if(serial&&o===s.presses[1]) input=stack(s.presses[0],serial.item)
   else if(!needsBlank(s,product,dest)) input=local(dest,rawSlots[product])
-  else input=line?local(dest,'blank',raw):bin('feed',s.feeder.qty,raw,'feed')
+  else input=line?local(dest,'blank',raw):bin('feed',s.feeder.qty,raw,'feed',product,'material')
   const item=products[product].name
   if(line) return [input,bin('out:line-'+line.id,line.parts,item,6)]
   if(s.finishRun||serial&&o===s.presses[1]) return [input,bin('cart',cartStock(s),item,'cart')]
