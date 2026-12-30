@@ -465,6 +465,9 @@ function nextTile(a,m,handler=false) {
 function walkingPace(w) {
   return (w.trait===4?2.45:1.75)+(w.serial%5)*.064
 }
+function cartWalkingPace(s,w) {
+  return walkingPace(w)*cartTravelBoost(s)
+}
 function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
@@ -501,7 +504,7 @@ function walk(s,w,m,dt) {
     if(a.cargo==='trolley') a.cartBack=a.dx+a.dy<0
     m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
-  const pace=walkingPace(w)
+  const pace=a.cargo==='trolley'?cartWalkingPace(s,w):walkingPace(w)
   const distance=Math.min(1-a.frac,motionSeconds(dt)*pace*(m.costs[cell(a.x,a.y)]===5?1.32:1))
   if(distance>0&&(a.cargo||w.station===2)) flowWalk(s,w,dt)
   a.frac+=distance

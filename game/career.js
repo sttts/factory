@@ -408,7 +408,7 @@ function setHouseMark(s,product) {
 }
 function packingMachine(s) {
   if(hasTech(s,16)) return 'Robotik'
-  if(deviceActive(s,'conveyor')) return 'Förderband'
+  if(conveyorRate(s)>1) return 'Förderband'
 }
 
 // A queued order can be much older than its production run. The founding job only has a signing date.
@@ -465,7 +465,7 @@ function careerPack(s,lot,worker) {
     lot.imprint.qty++
   }
 
-  // The installed conveyor and robotics affect the main packing rate only.
+  // The automatic packing award follows the main line.
   if(lot!==dispatchLot(s)||careerDone(s,'automatic')) return
   const machine=packingMachine(s)
   if(!machine) {

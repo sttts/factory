@@ -12,7 +12,7 @@ const processOptions={
   mainPress:['spares','control',jitTech],
   press:['spares',jitTech],
   table:['conveyor',16,jitTech],
-  bench:[jitTech],
+  bench:['conveyor',jitTech],
   cart:[14,jitTech],
   buffer:[jitTech],
   dock:['crane',14],
@@ -35,7 +35,7 @@ function nextRecipe(s,type) {
 }
 function machineOptions(s,o) {
   if(s.presses.includes(o)||isFinisher(o.type)) return o.lineId?processOptions.press:processOptions.mainPress
-  if(o.type==='bench'&&o.fixture!==undefined) return processOptions.table
+  if(o.type==='bench') return o.fixture!==undefined?processOptions.table:o.lineId?processOptions.bench:[jitTech]
   if(departments[o.type]) {
     const options=[15,jitTech]
 
@@ -70,7 +70,8 @@ function upgradeRow(s,option,owner) {
     const {saving}=researchQuote(s,tech)
     effect=hasTech(s,tech)?'✓ Serienreif':saving?'Maschinenbonus · '+mark(saving):'Neues Produkt'
   }
-  if(device==='conveyor'||device==='control'||tech===16||tech===jitTech) effect='Hauptlinie · '+effect
+  if(device==='conveyor'&&owner?.lineId) effect=lineLabel(owner.lineId)+' · '+tr('Verpacken')+' +30 %'
+  else if(device==='conveyor'||device==='control'||tech===16||tech===jitTech) effect='Hauptlinie · '+effect
   else if(device==='crane') effect='Laderampe · '+effect
   else if(product===null||device) effect='Werkweit · '+effect
   const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
@@ -97,8 +98,11 @@ function upgradeAction(s,device,tech,name,owner) {
     const crane=dockCrane(s,owner)
     if(crane) return '<small>'+(crane.buildUntil>s.time?workDetails(s,crane):craneStatus(s,crane))+'</small>'
   }
-  if(device&&(atDock||!deviceActive(s,device))) {
-    const pending=!atDock&&s.objects.find(o=>o.type===device&&o.buildUntil>s.time&&servesProcess(s,o))
+  const id=owner?.lineId||0
+  const active=device==='conveyor'?conveyorRate(s,id)>1:device&&deviceActive(s,device)
+  if(device&&(atDock||!active)) {
+    const pending=!atDock&&s.objects.find(o=>o.type===device&&o.buildUntil>s.time&&
+      (device==='conveyor'?conveyorLine(s,o)===id:servesProcess(s,o)))
     const price=buildables[device][1]
     return pending?'<small>'+workDetails(s,pending)+'</small>':
       button('<b>Platzieren</b><small>'+mark(price)+'</small>','construct:'+device,s.money<price)

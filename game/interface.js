@@ -645,7 +645,7 @@ function act(win,action) {
           const o=craneSite(anchor)
           placementError=buildingIssue(worksite(),o)
           if(!placementError) floorPlan.deviceSite={kind:'add',cells:[o]}
-        } else floorPlan.deviceSite=remedySite(s,arg,'',equipmentPoint(anchor))
+        } else floorPlan.deviceSite=remedySite(s,arg,arg==='conveyor'?(anchor.lineId||0):'',equipmentPoint(anchor))
       }
     } else startPlanner()
     return updateUI(true)

@@ -393,7 +393,7 @@ function runDepartments(s,dt) {
 
 // Placement and assembly decide whether an installed device already helps the process.
 function servesProcess(s,o) {
-  if(o.type==='conveyor') return closeToTable(s,o)
+  if(o.type==='conveyor') return conveyorLine(s,o)!=null
   if(o.type==='crane') {
     const dock=craneDock(s,o)
     return !!dock&&!(dock.buildUntil>s.time)&&dock.x===shippingDock(s)&&(dock.mode==='Versand'||dock.mode==='Beides')
@@ -404,8 +404,38 @@ function deviceActive(s,type) {
   return s.objects.some(o=>o.type===type&&!(o.buildUntil>s.time)&&servesProcess(s,o))
 }
 const conveyorBoost=1.3
-function conveyorRate(s) {
-  return deviceActive(s,'conveyor')?conveyorBoost:1
+
+// Use the nearest connected bench. The main tables share one receiving buffer.
+function conveyorLine(s,o) {
+  let distance=Infinity,id
+  const benches=mainTables(s)
+  if(s.lines.length) benches.push(...s.objects.filter(b=>b.type==='bench'&&b.lineId))
+  for(const b of benches) {
+    if(!besidePackingTable(o,b)) continue
+    const gap=Math.max(0,b.x-o.x,o.x-b.x-b.w+1)+Math.max(0,b.y-o.y,o.y-b.y-b.d+1)
+    if(gap>=distance) continue
+    distance=gap
+    id=b.lineId||0
+  }
+  return id
+}
+
+function conveyorRate(s,id=0) {
+  return s.objects.some(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&conveyorLine(s,o)===id)?conveyorBoost:1
+}
+
+function conveyorLines(s) {
+  return new Set(s.objects.filter(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)).map(o=>conveyorLine(s,o)))
+}
+
+function resetConveyorPace(s,id) {
+  if(id==null) return
+  resetThroughput(s,id?{lineId:id}:s.fittings[1])
+}
+
+function refreshConveyorPace(s,before) {
+  const after=conveyorLines(s)
+  for(const id of new Set([...before,...after])) if(before.has(id)!==after.has(id)) resetConveyorPace(s,id)
 }
 
 // Both fixed benches share a receiving buffer. Each equipped inlet helps half the load.
@@ -416,10 +446,13 @@ function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
 function liftTripSpeed(s) {
   return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
 }
+function cartTravelBoost(s) {
+  return hasTech(s,14)?1.15:1
+}
 function applyUpgrades(s) {
   s.packSpeed*=conveyorRate(s)
   s.liftSpeed=liftTripSpeed(s)
-  if(hasTech(s,14)) s.travel*=1.15
+  s.travel*=cartTravelBoost(s)
   if(hasTech(s,16)) s.packSpeed*=1.25
   applyPatentSpeeds(s)
 }

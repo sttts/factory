@@ -277,7 +277,7 @@ function coverPackingBatch(s,days) {
 
 // Estimate the handler's earliest return after the current parts trip or delivery to packing.
 function handlerDelivery(s,m,w,call,job) {
-  const a=w.agent||s.cart,pace=walkingPace(w),load=driverLoad(s,w)
+  const a=w.agent||s.cart,pace=cartWalkingPace(s,w),load=driverLoad(s,w)
   let from=[Math.round(a.x),Math.round(a.y)]
   let days=Math.max(0,(w.breakEnd||0)-s.time,(w.entryAt||0)-s.time)
   const walkTo=(point,speed=pace)=>{

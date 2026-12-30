@@ -222,7 +222,7 @@ function pickupJourney(s,l) {
     const a=w.agent||s.cart
     let at=[Math.round(a.x),Math.round(a.y)],days=0
     for(const to of stops) {
-      days+=coverWalk(m,at,to,w.agent?walkingPace(w):1.94*(s.travel||1))
+      days+=coverWalk(m,at,to,w.agent?cartWalkingPace(s,w):1.94*(s.travel||1))
       at=to
     }
     return days+(l?0:cartUnloadDays(s))

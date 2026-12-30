@@ -417,7 +417,7 @@ function packingTimes(s,start,rate,travel) {
   }
   for(const [serial,qty] of Object.entries(cart.loads||{})) {
     const w=s.workers.find(w=>w.serial===+serial)
-    if(w?.agent) unload(qty,travel([w.agent.x,w.agent.y],dest,walkingPace(w)),w.handoff)
+    if(w?.agent) unload(qty,travel([w.agent.x,w.agent.y],dest,cartWalkingPace(s,w)),w.handoff)
   }
   for(const load of cart.parked||[]) unload(load.qty,travel(load.spot,dest,speed))
   items.sort((a,b)=>a-b)

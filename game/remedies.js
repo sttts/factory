@@ -75,6 +75,7 @@ function remedySite(s,type,station,point) {
     if(choice.kind==='add') {
       const o=footprint(type,x,y,rot)
       if(buildingIssue(site,o)) continue
+      if(type==='conveyor'&&conveyorLine(site,o)!==(Number(station)||0)) continue
       if(type==='bench') o.relief=true
       if(type==='buffer') {
         if(rackDestination(s,o,station)?.id!==station) continue

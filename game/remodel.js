@@ -49,9 +49,11 @@ function finishWork(s) {
       // Reassign operators at delivery without invalidating the cached walking routes.
       if(departments[o.type]||reliefTable(o)) delete mapOf(s).shift
 
-      // Only the first working belt changes the measured pace of the main line.
-      if(o.type==='conveyor'&&servesProcess(s,o)&&!s.objects.some(b=>b.type==='conveyor'&&b.buildUntil===undefined&&servesProcess(s,b)))
-        resetThroughput(s,s.fittings[1])
+      // A second belt on the same line does not change its measured pace.
+      if(o.type==='conveyor') {
+        const id=conveyorLine(s,o)
+        if(!s.objects.some(b=>b.type==='conveyor'&&b.buildUntil===undefined&&conveyorLine(s,b)===id)) resetConveyorPace(s,id)
+      }
       if(!s.remodel&&buildables[o.type]&&!strokes.includes(o.type)) {
         ready.add(buildables[o.type][0])
         completed??=o
@@ -371,7 +373,7 @@ function reviewRemodel(plan) {
 // Called only after a full review, on the live factory or an isolated forecast copy.
 function applyRemodel(s,d,q,site=true) {
   const until=s.time+q.duration
-  const belt=conveyorRate(s)
+  const belts=conveyorLines(s)
   const jobs=[]
   const originals=[...s.objects]
   const byDraft=new Map(d.objects.map(o=>[o,originals[o.lot]]))
@@ -458,7 +460,7 @@ function applyRemodel(s,d,q,site=true) {
   for(const l of q.lines) {
     commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product,site?until:0)
   }
-  if(conveyorRate(s)!==belt) resetThroughput(s,s.fittings[1])
+  refreshConveyorPace(s,belts)
   s.revision++
   if(site&&jobs.length) s.remodel={start:s.time,until,jobs}
 }
@@ -624,8 +626,11 @@ function belowOffice(o,x,y) {
   return o.type==='office'&&(x<o.x+officePlan.flight||y<o.y+1)
 }
 
+function besidePackingTable(o,b) {
+  return o.x>=b.x-2&&o.x<b.x+b.w+2&&o.y>=b.y-1&&o.y<=b.y+b.d+1
+}
 function closeToTable(s,o) {
-  return mainTables(s).some(b=>o.x>=b.x-2&&o.x<b.x+b.w+2&&o.y>=b.y-1&&o.y<=b.y+b.d+1)
+  return mainTables(s).some(b=>besidePackingTable(o,b))
 }
 function outerWall(s,x,y) {return originalHall(s,x,y)&&(x===0||y===hallBack(s))}
 function wallGap(s,x,y) {return s.openings?.includes(cell(x,y))}

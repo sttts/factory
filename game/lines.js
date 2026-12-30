@@ -235,7 +235,7 @@ function sideCartRate(s,l,product=l.product) {
   const count=transportShare(s,l.id,product)
   if(!count||!l.points?.[2]||!l.points[3]) return count?MONTH:0
   const [x,y]=l.points[2],[a,b]=l.points[3]
-  const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay)
+  const trip=2*(Math.abs(x-a)+Math.abs(y-b))/(1.88*secondsPerDay*cartTravelBoost(s))
   const load=ruleFor(s,l,'cart')?expectedLoad(s,l):4
   return count*load*MONTH/(trip+.52+load*partTravel(s,product,l.points[0]))
 }
@@ -619,7 +619,8 @@ function lineAdvance(s,l,operator,dt=1,press=lineMachine(s,l.id)) {
 }
 
 function linePackingRate(s,packer,bench=lineBench(s,packer.lineId)) {
-  return hardwareRate(s,bench)*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
+  const belt=bench?.lineId?conveyorRate(s,bench.lineId):1
+  return hardwareRate(s,bench)*belt*airPace(s,packer)*(1+packer.ability*.1)*patentSpeed(s,'pack','bench')
 }
 
 // Production permissions apply to signed batches. Sales permissions apply only to new business.
@@ -653,11 +654,11 @@ function lineRefillTrip(s,l,product=l.product,[operator,,driver]=nextLineCrew(s,
   const drop=l.points?.[0]
   if(!drop) return Infinity
   const allowed=w=>coversTransport(s,w,l.id,product,'before')
-  const hauler=workerBySerial(s,driver)
-  const carrier=hauler&&allowed(hauler)?hauler:
-    lineDrivers(s,l.id,product).find(allowed)||workerBySerial(s,operator)
+  const assigned=workerBySerial(s,driver)
+  const hauler=assigned&&allowed(assigned)?assigned:lineDrivers(s,l.id,product).find(allowed)
+  const carrier=hauler||workerBySerial(s,operator)
   if(!carrier) return Infinity
-  return stockPickupDays(s,drop,walkingPace(carrier))
+  return stockPickupDays(s,drop,hauler?cartWalkingPace(s,hauler):walkingPace(carrier))
 }
 
 // A measured rate already includes the handler's deliveries from storage.
@@ -682,7 +683,7 @@ function sidePackingTail(s,l,id,needsCart) {
   let trip=0
   if(needsCart&&driver&&l.points?.[2]&&l.points[3]) {
     // When the final goods are ready, the cart may still be returning from its previous load.
-    const m=mapOf(s),speed=walkingPace(driver),pickup=l.points[2],drop=l.points[3]
+    const m=mapOf(s),speed=cartWalkingPace(s,driver),pickup=l.points[2],drop=l.points[3]
     trip=coverWalk(m,drop,pickup,speed)+coverWalk(m,pickup,drop,speed)
   }
   return (Number.isFinite(trip)?trip:0)+(Number.isFinite(packing)?packing:0)
