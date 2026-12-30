@@ -40,10 +40,11 @@ function meterLength(time,observed) {
 }
 
 function meterHilde(s,g,n,lesson='') {
-  const rows=[]
+  // Match the analysis colours while keeping the order within each group.
+  const rows={in:[],local:[],out:[]}
   function loss(kind,label,time,total) {
     if(!time) return
-    rows.push('<div class="meter-loss '+kind+'"><span>'+label+'</span><b>'+meterDelay(time)+'</b>'+
+    rows[kind].push('<div class="meter-loss '+kind+'"><span>'+label+'</span><b>'+meterDelay(time)+'</b>'+
       '<i style="--width:'+meterLength(time,total)+'%"></i></div>')
   }
   for(const event of n.ports) {
@@ -77,12 +78,13 @@ function meterHilde(s,g,n,lesson='') {
   const reason=meterReason(n)
   if(n.loss&&!(cart&&n.duration('road'))&&reason!=='Am Limit')
     loss('local',tr(reason),n.loss.time,n.observed)
-  const topic=cart&&n.duration('both')?'cart':rows.length?'delay':'normal'
+  const evidence=Object.values(rows).flat().join('')
+  const topic=cart&&n.duration('both')?'cart':evidence?'delay':'normal'
   const note=meterRemark(s,n,topic)
   const name=n===g.cart?tr('Transport'):meterTitle(n)
   return '<div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
     '<small translate="no">Hilde Band · Theory of Constraints</small>'+lesson+'</strong></div>'+
-    '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+rows.join('')+
+    '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+evidence+
     '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
 }
 

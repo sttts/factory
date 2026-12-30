@@ -288,6 +288,33 @@ def check_meter(page, click):
     click('#win-constraints .meter-note button:last-child')
     assert js("panels.lastElementChild.id==='win-press0'")
 
+    # The speech bubble follows the analysis colours when one station has all three types of wait.
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(undefined,0,112350)
+        arrangeWorkshop(s,0)
+        s.time=89.5
+        s.month=2
+        const prefix=meterLine(s.job)
+        const diagram=lineDiagram(s,null,90)
+        const press=diagram.nodes.find(n=>n.machine===s.presses[1])
+        for(let day=1;day<=problemSecond(s.time);day++) {
+            const row=meterDay(s,day)
+            row.observed=row[prefix+'ticks']=1
+            if(day<=11) row[press.key+':out']=row[diagram.cart.key+':pickup']=1
+            else if(day<=41) row[press.key+':empty']=row[press.key+':empty:blank']=1
+        }
+        s.lineMeters.scenes=[{start:42,end:42,id:press.focus,stage:'feed',cause:'traffic',product:0,
+          places:[[press.focus,'cause',press.machine.x,press.machine.y]]}]
+        updateUI(true)
+    }""")
+    win = destination('constraints')
+    click('#win-constraints .meter-result button')
+    rows = win.locator('.meter-note .meter-loss')
+    assert rows.evaluate_all("rows=>rows.map(r=>[r.classList[1],r.querySelector('b').textContent])") == [
+        ['in', '15 Tage'], ['local', '0,5 Tage'], ['out', '5,5 Tage']
+    ]
+
 
 def check_carts(page, photo):
     js = page.evaluate
