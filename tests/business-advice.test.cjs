@@ -28,7 +28,7 @@ test('each real founding has a prepaid load and one customer, with the premium s
   assert.ok(results.every(Boolean))
 })
 
-test('an accepted order and an inbound load consume their opportunities exactly once',()=>{
+test('business advice offers only the unbooked balance and drops an accepted order',()=>{
   const result=run(`
     const s=startShift()
     s.autoBuy=false
@@ -37,7 +37,7 @@ test('an accepted order and an inbound load consume their opportunities exactly 
     const supply=pick('supply')
     const before=s.money
     if(!orderMaterials(s,supply.qty,supply.id)) throw Error('Missing quote')
-    const duplicate=pick('supply')?.qty
+    const remaining=pick('supply')?.qty
     const paid=before-s.money
     s.time=s.purchase.arrives
     handleMarket(s)
@@ -53,9 +53,9 @@ test('an accepted order and an inbound load consume their opportunities exactly 
     if(cashNeededUntil(s,plan.payment,transport+upkeep)<=s.money||pick('order')) throw Error('Payroll before collection')
     s.money=1000
     selectOrder(s,offer.order)
-    ;[paid===supply.cost,!duplicate,offer.estimate.net>0,s.job.qty===offer.order.qty,!pick('order')]
+    ;[paid===supply.cost,supply.qty,remaining,offer.estimate.net>0,s.job.qty===offer.order.qty,!pick('order')]
   `)
-  assert.deepEqual([...result],[true,true,true,true,true])
+  assert.deepEqual([...result],[true,72,48,true,true,true])
 })
 
 test('only the matched payment triggers Hilde, including instant spot receipts',()=>{

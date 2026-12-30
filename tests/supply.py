@@ -444,7 +444,7 @@ def check_receipts(page, touch):
 
     def receive_truck():
         js("""()=>{
-            for(let i=0;i<1200&&state.purchase;i++) tick(state)
+            for(let i=0;i<1200&&supplierPurchases(state).length;i++) tick(state)
             updateUI(true)
         }""")
         assert menu.locator('#supplyLoads').is_hidden() and menu.locator('#purchaseLots').is_visible()

@@ -488,24 +488,24 @@ function supplierArrivalPlan(s,extra) {
   orders.sort((a,b)=>a.arrives-b.arrives)
   if(approaching) orders.unshift(head)
   const clerk=employee(s,8),agent=clerk?.agent
-  const map=agent&&mapOf(s),drop=stockDrop(s)
+  const map=agent&&mapOf(s),drop=stockDrop(s),storeReady=stockArea(s).buildUntil??0
   const walk=(from,to)=>{
     if(!map) return 0
     const days=coverWalk(map,from,to,walkingPace(clerk))
     return Number.isFinite(days)?days:0
   }
-  const left=s.lastReceipt>0?Math.max(0,receivingDeparture-supplierDepartureAge(s)):0
+  const left=Math.max(0,receivingDeparture-supplierDepartureAge(s))
   let free=s.time+(left?left+receivingApproach:0)/secondsPerDay,clerkAt=s.time
   let from=agent&&[agent.x,agent.y]
   if(s.receipt&&from) {
-    clerkAt+=walk(from,drop)
+    clerkAt=Math.max(clerkAt+walk(from,drop),storeReady)
     from=drop
   }
   return orders.map((p,i)=>{
     const bay=receivingStand(s,p.dock)
     const at=Math.max(p.arrives,free,clerkAt+(from?walk(from,bay):0))
     free=at+(receivingDeparture+receivingApproach)/secondsPerDay
-    if(i+1<orders.length) clerkAt=at+unloadingDays(s,p.dock)
+    if(i+1<orders.length) clerkAt=Math.max(at+unloadingDays(s,p.dock),storeReady)
     if(from) from=drop
     return {purchase:p,at,first:i===0}
   })
@@ -522,7 +522,7 @@ function supplierLoads(s,amount) {
 }
 
 function purchaseSlotWait(s,vendor=s.vendor,orderAt=s.time,dock=activeDock(s,'Eingang')?.x) {
-  if(!supplierPurchases(s).length&&!s.receipt) return 0
+  if(!supplierPurchases(s).length&&!s.receipt&&supplierDepartureAge(s)>=receivingDeparture) return 0
   const extra={arrives:orderAt+deliveryDays(vendor,dock),vendor,dock}
   const arrival=supplierArrivalPlan(s,extra).find(row=>row.purchase===extra)
   return arrival.at-extra.arrives
@@ -555,7 +555,8 @@ function supplyReadiness(s,id,loads,part) {
     const p=load.purchase
     const starter=load.first&&id===s.product?starterPallet(s,p):0
     if(starter>=load.incoming) return {...load,readyIn:atGate}
-    const readyIn=atGate+motionSeconds(local+unloadingDays(s,p?.dock))
+    const stored=Math.max(load.at+unloadingDays(s,p?.dock),stockArea(s).buildUntil??0)
+    const readyIn=motionSeconds(Math.max(0,stored-s.time)+local)
     return starter?{...load,readyIn,firstQty:starter,firstReadyIn:atGate}:{...load,readyIn}
   })
 }

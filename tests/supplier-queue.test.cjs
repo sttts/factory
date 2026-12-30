@@ -15,10 +15,10 @@ test('booked supplier trucks reserve storage, keep their vendor and are received
     for(const id of [0,1]) s.available[id]=120
     if(!orderMaterials(s,12,0)) throw Error('first tinplate order')
     const first=s.purchase
-    if(!orderMaterials(s,12,0)) throw Error('second tinplate order')
+    if(!orderMaterials(s,18,0)) throw Error('second tinplate order')
     s.vendor=2
     if(!orderMaterials(s,12,1)) throw Error('express steel order')
-    const paid=2*blankCost(s,0,12,100,0)+blankCost(s,1,12,100,2)
+    const paid=blankCost(s,0,12,100,0)+blankCost(s,0,18,100,0)+blankCost(s,1,12,100,2)
     const booking=[supplierQuantity(s,0),supplierQuantity(s,1),storage(s).used,2000-s.money===paid,first.vendor,s.purchase.product,incomingSupplies(s,0).length]
     s=deserialize(serialize(s))
     const unloaded=[]
@@ -28,7 +28,7 @@ test('booked supplier trucks reserve storage, keep their vendor and are received
       tick(s,step/secondsPerDay)
       if(s.lastReceipt!==stamp) {
         stamp=s.lastReceipt
-        unloaded.push(arriving.product)
+        unloaded.push(arriving.product+':'+arriving.qty)
         if(!reloaded) {
           if(s.purchase||!s.purchaseQueue.length) throw Error('another truck entered before the first left')
           s=deserialize(serialize(s))
@@ -38,7 +38,30 @@ test('booked supplier trucks reserve storage, keep their vendor and are received
     }
     ;[...booking,unloaded.join(','),supplierPurchases(s).length,reloaded,s.receipt?.qty]
   `)
-  assert.deepEqual([...results],[24,12,36,true,0,1,2,'1,0,0',0,true,12])
+  assert.deepEqual([...results],[30,12,42,true,0,1,2,'1:12,0:12,0:18',0,true,18])
+})
+
+test('a queued supplier forecasts the end of stockroom construction before accepting the next load',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+    s.stock.fill(0)
+    s.feeder.qty=0
+    s.job.qty=72
+    s.available[0]=120
+    if(!orderMaterials(s,12,0)||!orderMaterials(s,18,0)) throw Error('Order missing')
+    for(let i=0;i<2400&&!s.receipt;i++) tick(s,step/secondsPerDay,false)
+    if(s.receipt?.qty!==12) throw Error('First load missing')
+    startAssembly(s,stockArea(s),30)
+    const planned=supplierArrivalPlan(s)[0].at
+    const until=stockArea(s).buildUntil
+    s=deserialize(serialize(s))
+    const restored=supplierArrivalPlan(s)[0].at
+    for(let i=0;i<4800&&supplierPurchases(s).length;i++) tick(s,step/secondsPerDay,false)
+    ;[planned>=until,restored>=until,Math.abs(s.lastReceipt-restored)<1,s.receipt?.qty,supplierPurchases(s).length]
+  `)
+  assert.deepEqual([...results],[true,true,true,18,0])
 })
 
 for(const delegated of [false,true]) test((delegated?'the purchasing director':'supply automation')+

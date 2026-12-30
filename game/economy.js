@@ -323,7 +323,7 @@ function supplierApproaching(s) {
 
 // Once the approach starts, the head keeps the gate until the physical truck leaves.
 function supplierDepartureAge(s) {
-  return s.lastReceipt>=0&&s.lastReceipt<=s.time?gateTime(s,'receipt',s.lastReceipt):Infinity
+  return s.lastReceipt>0&&s.lastReceipt<=s.time?gateTime(s,'receipt',s.lastReceipt):Infinity
 }
 
 function advanceSupplierQueue(s) {
@@ -335,7 +335,7 @@ function advanceSupplierQueue(s) {
   const next=nextSupplierTruck(s)
   if(next===head) return
   const remaining=queue.filter(p=>p!==next)
-  if(head) remaining.push(head)
+  if(head) remaining.unshift(head)
   if(remaining.length) s.purchaseQueue=remaining
   else delete s.purchaseQueue
   next.arrives=Math.max(next.arrives,s.time+receivingApproach/secondsPerDay)
@@ -347,7 +347,7 @@ function scheduleDelivery(s,dock,order) {
   delete s.reorderProduct
   const p={...order,ordered:s.time,arrives:s.time+deliveryDays(order.vendor,dock),dock:dock?.x}
   s.available[order.product]-=order.qty
-  if(s.purchase||s.purchaseQueue?.length||s.lastReceipt>0&&supplierDepartureAge(s)<receivingDeparture) {
+  if(s.purchase||s.purchaseQueue?.length||supplierDepartureAge(s)<receivingDeparture) {
     s.purchaseQueue=[...(s.purchaseQueue||[]),p]
     advanceSupplierQueue(s)
   } else s.purchase=p

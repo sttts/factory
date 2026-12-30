@@ -365,15 +365,15 @@ function marketPanel(s) {
     (timing?'<small class="'+(gap<0?'loss':'')+'">'+timing+'</small>':'')+
     (next&&next.source!=='Lieferant'?row(next.source,'+'+next.incoming+' Stück'):'')+
     purchaseHoldPanel(s,i,hold)+
-    (delivery?'':'<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>')+
-    (!delivery&&others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
+    '<div class="supply-action" data-terms="'+supplyTermsKey(s,i)+'">'+action+'</div>'+
+    (others.length?(suggested?panelFold('lot-size','Andere Menge',options):options):'')+'</section>'+
     incoming+componentPurchasePanel(s,i)+'<small class="vendor-scope">'+supplierScope+'</small>'+
     supplier+
     panelFold('reorder','Einkaufsautomatik',reorderPanel(s,i))+
     panelFold('prices','Preise und Nachfrage',row('Lagerplätze frei',storage(s).free)+row('Angebot',s.available[i]+' Stück')+
       row('Nachfrage',Math.round(s.demand*100)+' %')+localDemandRow(s)+row('Tagespreis',unitMark(s.prices[i]))+
       priceChart(s,i)+group(marketPanelLink(s,i),link('Gleisanschluss','rail')))+
-    group(button('Marktübersicht','boardOpen:'+i),button('Kundenanfragen · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!delivery?shipmentLink(s,i):'',link('Auftragsbuch','order'))
+    group(button('Marktübersicht','boardOpen:'+i),button('Kundenanfragen · '+p.name,'reviewOffer:'+i,!s.skills.includes(i)),!incoming?shipmentLink(s,i):'',link('Auftragsbuch','order'))
 }
 
 function orderLabel(o) {

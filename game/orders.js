@@ -236,19 +236,15 @@ function quoteInputs(s,id,qty,stock,to) {
     const supplied=s.network.buyParts?take('shelf:'+type,suppliedParts(s,type),needed):0
     const unloading=s.network.buyParts?take('bay:'+type,unloadingPart(s,type),needed-supplied):0
     const pending=s.network.buyParts?pendingPart(s,type):0
-    const first=s.purchase||nextSupplierTruck(s)
-    const starter=pending&&first?.product===s.product?Math.min(first.parts?.find(p=>p.type===type)?.qty||0,starterPallet(s,first)):0
     const rest=needed-supplied-unloading
-    const booked=stock['truck:'+type]??pending
-    const used=pending-booked
-    const direct=Math.min(rest,Math.max(0,starter-used))
+    const used=pending-(stock['truck:'+type]??pending)
     const incoming=take('truck:'+type,pending,rest)
     const left=needed-supplied-unloading-incoming
 
     // Ordered components already travel with the blanks. Only expand the local production route.
     supplyShop(type,left)
     const substitutes=kits+local
-    components.push({type,left,make:left>0&&make,incoming,direct,used,unloading,substitutes,cover:substitutes+supplied})
+    components.push({type,left,make:left>0&&make,incoming,used,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
     const unit=make?materialRate(type):price
