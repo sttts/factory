@@ -171,7 +171,7 @@ function visitTerms(s,v=s.visit) {
     // At the sawmill an input log becomes a board. Other workshops release spare raw stock.
     const product=material
     const qty=Math.min(site.lot,p.stock[site.material],s.available[product],storage(s).free)
-    const issue=s.purchase?'Wareneingang belegt':!storage(s).free?'Ziellager voll':!qty?'Keine freie Ware':''
+    const issue=!storage(s).free?'Ziellager voll':!qty?'Keine freie Ware':''
     return {type:'materials',product,qty,issue,price:s.materials[product]*(activeAccord(s,p)?.product===null ? .9 : 1)}
   }
   const options=visitProducts(s,v.id)

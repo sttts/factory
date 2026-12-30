@@ -203,8 +203,10 @@ function restoreFloorAdvice(s) {
   const saving=s.supplySaving
   if(!recent(saving)||!count(saving.id)||!products[saving.id]||![saving.qty,saving.cost,saving.other].every(count)||
      saving.cost>=saving.other) delete s.supplySaving
-  const alt=s.purchase?.alternative
-  if(alt&&(!count(alt.vendor)||!vendors[alt.vendor]||!count(alt.cost)||!time(alt.until))) delete s.purchase.alternative
+  for(const p of supplierPurchases(s)) {
+    const alt=p.alternative
+    if(alt&&(!count(alt.vendor)||!vendors[alt.vendor]||!count(alt.cost)||!time(alt.until))) delete p.alternative
+  }
   for(const c of Object.values(s.patents?.cases||{})) {
     const d=c.firstDelivery
     if(d&&(!recent(d)||!count(d.qty)||c.filed==null||d.month<c.filed+patentReview||

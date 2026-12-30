@@ -815,7 +815,7 @@ function startSideOrder(s,l,bid) {
     started:s.time,since:signed.since,remaining:bid.qty,customer:bid.name,rate:bid.price,qty:bid.qty,due:bid.due,
     spot:!!bid.spot,lotId:signed.lotId,source:signed.source})
   if(l.lessonId) l.manualSupply=signed.since
-  if(s.autoBuy&&!s.purchase&&!s.job) checkSupplies(s)
+  if(s.autoBuy&&!s.job) checkSupplies(s)
 }
 
 // Keep the quotation and the price recorded at signing on the same line.

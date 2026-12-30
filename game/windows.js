@@ -190,8 +190,8 @@ function purchaseLots(limit) {
 
 // The desk and the supplier popup quote the same first usable delivery and the same affordable lot.
 function supplyAdvice(s,id,row) {
-  const stock=row?.stock??stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=s.purchase
-  const limit=affordableBlanks(s,id),waiting=p&&p.arrives<=s.time
+  const stock=row?.stock??stockForecast(s,id),loads=incomingSupplies(s,id),next=loads[0],p=next?.purchase
+  const limit=affordableBlanks(s,id),waiting=p&&p===s.purchase&&p.arrives<=s.time
   const issue=s.embargo===s.vendor?'Lieferant gesperrt':!storage(s).free?'Ziellager voll':!s.available[id]?'Keine freie Ware':'Geld fehlt'
   const plan=row?.plan??purchaseWindow(s,stock,loads)
   const {missing,lead,slotWait,margin,pending}=plan
@@ -208,7 +208,7 @@ function supplyAdvice(s,id,row) {
     next&&arrival!==null?tr('Unterwegs')+' '+dealClock(arrival):'',
     usable!==null&&(!next||usable!==arrival)?tr('An den Maschinen')+' '+dealClock(usable):'']
   const balance=gap===null?'':'\n'+tr(cover<usable?'Lieferlücke':next?'Zeitpuffer':'Bestellen binnen')+' '+clockText(Math.abs(gap))
-  const compare=!p&&!next&&margin!==null
+  const compare=margin!==null
   const covered=plan.covered&&!next&&!p&&s.vendor!==s.embargo
   const timing=covered?tr(coveredOrder):times.filter(Boolean).join(' · ')+balance
   const hold=purchaseHold(s,stock,row?.reorder??plan)
@@ -310,7 +310,7 @@ function componentControls(s,id) {
 function componentPurchasePanel(s,id) {
   const rows=componentAdvice(s,id)
   if(!rows.length) return ''
-  const quote=s.purchase||s.receipt?.parts?null:componentQuote(s,id)
+  const quote=componentQuote(s,id)
   const details=rows.map(({type,needed,note})=>{
     const title=recipeInputName(id,type),qty=suppliedParts(s,type),ramp=unloadingPart(s,type)
     const amount=quote?.parts.find(p=>p.type===type)?.qty
@@ -322,11 +322,11 @@ function componentPurchasePanel(s,id) {
   const eta=dealClock(motionSeconds(deliveryDays(s.vendor,activeDock(s,'Eingang'))))
   return panelFold('component-buy','Zukauf · '+products[id].name,details+componentSupplyNote(s)+
     (quote?row('Lieferzeit',eta)+group(button('Bestellen · ≈ '+unitMark(cost),'buyComponents:'+quote.terms)):'')+
-    group(button('Vorfertigung','proposalParts:'+id)),!!s.purchase?.parts&&s.purchase.product===id)
+    group(button('Vorfertigung','proposalParts:'+id)),supplierPurchases(s).some(p=>p.product===id&&p.parts?.length))
 }
 
 function marketPanel(s) {
-  const i=marketIndex??s.product,p=products[i],delivery=s.purchase
+  const i=marketIndex??s.product,p=products[i]
   if(!marketListed(s,i)) {
     const current=products[s.product]
     return '<section class="desk-focus">'+row('<strong>'+p.name+'</strong>',button('Produktkatalog','catalog:'+i))+
@@ -335,13 +335,14 @@ function marketPanel(s) {
       group(button('Forschungsweg','upgradePath:'+productTech(i)))+
       '<div class="market-next">'+button('Einkauf · '+current.name+' · '+current.material,'supplyFor:'+s.product)+'</div>'
   }
-  const {stock,next,limit,waiting,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
+  const {stock,next,limit,issue,suggested,lots,gap,timing,hold}=supplyAdvice(s,i)
   const quote=n=>button(n+' × '+p.material+' · '+supplyAmount(blankCost(s,i,n)),'buy:'+n)
-  const cargo=delivery?deliveryCargo(delivery):''
   const others=lots.filter(n=>n!==suggested&&n<=limit)
   const cause=issue==='Geld fehlt'?link('Hausbank','bank'):issue==='Ziellager voll'?link('Lager','storage'):''
-  const incoming=delivery?'<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,delivery))))+
-    row(cargo,waiting?link('Anlieferung prüfen','crew'):button('Transport · '+dealClock(motionSeconds(delivery.arrives-s.time)),'supplyTrip:purchase'))+'</div>':''
+  const incoming=supplierLoads(s,p=>p.product===i?1:0).map(({purchase:p,left})=>
+    '<div class="incoming-order">'+row('Unterwegs',properName(tr(shipmentTerms(s,p))))+
+    row(deliveryCargo(p),p.arrives<=s.time&&p===s.purchase?link('Anlieferung prüfen','crew'):
+      p===s.purchase?button('Transport · '+dealClock(left),'supplyTrip:purchase'):dealClock(left))+'</div>').join('')
   const failed=s.embargo===s.vendor
   const action=failed?'':!limit?row(issue,cause):suggested?row(hold?'Manuell bestellen':'Bestellen',quote(suggested)):''
   const options=group(...others.map(quote))

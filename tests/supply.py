@@ -151,7 +151,8 @@ def check(engine):
         assert stops.all_inner_texts()[0] == '0'
         assert 'Mittelmaß' not in page.locator('#supplyLocations').inner_text()
         assert page.locator('#supplyLoads').is_hidden()
-        assert 'Fa. Mittelmaß' in page.locator('#purchaseNotice').inner_text()
+        assert page.locator('#purchaseLots button').first.is_enabled()
+        assert js('state.purchase.product===1 && state.purchase.vendor===1')
         page.locator('#supplyProduct').click()
         page.locator('#supplyChoices [value="1"]').click()
         assert stops.all_inner_texts() == ['24', '18', '6']
@@ -419,7 +420,7 @@ def check_receipts(page, touch):
     assert menu.locator('#purchaseLots button').evaluate_all('bs=>bs.map(b=>+b.value)') == [12, 36, 72]
     press(menu.locator('#purchaseLots .primary-action'), touch=touch)
     assert js('state.purchase.qty===36 && state.purchase.cost===72')
-    assert menu.locator('#purchaseLots').is_hidden()
+    assert menu.locator('#purchaseLots').is_visible()
     assert 'Bedarf gedeckt' in menu.locator('#supplyBalance').inner_text()
     assert menu.locator('.stock-stop b').first.inner_text() == '48'
     assert menu.locator('#inbound summary>b').all_inner_texts() == ['12', '36']

@@ -29,7 +29,7 @@ const concerns={
   second:{open:s=>!s.presses[1].removed&&s.presses[1].health<40,panel:'press1',
     text:'Die Deckelpresse macht ein Geräusch, für das es im Handbuch kein Wort gibt.',
     advice:'Lassen Sie die Deckelpresse jetzt warten. Noch hört man, wo es klappert.'},
-  stock:{open:s=>!!s.job&&!s.stock[s.product]&&s.purchase?.product!==s.product&&!railInbound(s,s.product),panel:'market',
+  stock:{open:s=>!!s.job&&!s.stock[s.product]&&!supplierQuantity(s,s.product)&&!railInbound(s,s.product),panel:'market',
     text:'Im Lager kann ich jetzt bis zur Rückwand sehen. Das Material ist alle.',
     advice:'Bestellen Sie das Material für den laufenden Auftrag. Ich würde zuerst auf den Liefertermin schauen.'},
   rest:{open:s=>!count(s,'seat'),panel:'blueprint',plan:'seat',label:'Pausenbank planen',
@@ -396,7 +396,7 @@ function workerFloorFact(s,r) {
   if(r.id.startsWith('stock:')) {
     const facts=[products[r.product].material]
     const text=s.receipt?.product===r.product&&s.receipt.qty?'„{0}“ ist schon an der Rampe. An der Maschine warten wir noch aufs Einlagern.':
-      blankTruck(s,r.product)&&s.purchase.arrives<=s.time?'Der Lkw mit „{0}“ ist fällig, konnte aber an der Rampe noch nicht angenommen werden.':
+      s.purchase?.product===r.product&&s.purchase.qty&&s.purchase.arrives<=s.time?'Der Lkw mit „{0}“ ist fällig, konnte aber an der Rampe noch nicht angenommen werden.':
       r.incoming&&r.level==='risk'?'„{0}“ kommt erst, wenn unser Vorrat schon ausgeht.':
       r.incoming?'„{0}“ ist bestellt. Bis zur Lieferung fehlt uns der Nachschub.':
       '„{0}“ fehlt am Arbeitsplatz. Für den laufenden Auftrag ist keine Lieferung unterwegs.'
@@ -429,7 +429,7 @@ function workerFloorTip(s,report) {
     const stock=stockForecast(s,product),loads=incomingSupplies(s,product)
     const incoming=r.incoming||loads[0]
     const {missing,margin}=purchaseWindow(s,stock,loads)
-    const atBay=blankTruck(s,product)&&s.purchase.arrives<=s.time
+    const atBay=s.purchase?.product===product&&s.purchase.qty&&s.purchase.arrives<=s.time
     const received=s.receipt?.product===product&&s.receipt.qty
     const text=received?'Die Lieferung ist da. Erst einlagern, dann weiterproduzieren.':
       atBay?'Prüfen Sie im Einkauf, ob Rampe und Anlieferung frei sind.':

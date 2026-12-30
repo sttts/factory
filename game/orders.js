@@ -236,16 +236,19 @@ function quoteInputs(s,id,qty,stock,to) {
     const supplied=s.network.buyParts?take('shelf:'+type,suppliedParts(s,type),needed):0
     const unloading=s.network.buyParts?take('bay:'+type,unloadingPart(s,type),needed-supplied):0
     const pending=s.network.buyParts?pendingPart(s,type):0
-    const starter=pending?Math.min(pending,starterPallet(s,s.purchase)):0
+    const first=s.purchase||nextSupplierTruck(s)
+    const starter=pending&&first?.product===s.product?Math.min(first.parts?.find(p=>p.type===type)?.qty||0,starterPallet(s,first)):0
     const rest=needed-supplied-unloading
-    const direct=take('starter:'+type,starter,rest)
-    const incoming=direct+take('truck:'+type,pending-starter,rest-direct)
+    const booked=stock['truck:'+type]??pending
+    const used=pending-booked
+    const direct=Math.min(rest,Math.max(0,starter-used))
+    const incoming=take('truck:'+type,pending,rest)
     const left=needed-supplied-unloading-incoming
 
     // Ordered components already travel with the blanks. Only expand the local production route.
     supplyShop(type,left)
     const substitutes=kits+local
-    components.push({type,left,make:left>0&&make,incoming,direct,unloading,substitutes,cover:substitutes+supplied})
+    components.push({type,left,make:left>0&&make,incoming,direct,used,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
     const unit=make?materialRate(type):price
@@ -299,7 +302,7 @@ function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
 
 function paidBlanks(s,id) {
   const truck=blankTruck(s,id)
-  const paid=(truck?.qty||0)+inbound(s,0,id)
+  const paid=supplierQuantity(s,id)+inbound(s,0,id)
   return {truck,paid,available:unassigned(s,'blank',id,s.stock[id])+paid}
 }
 
@@ -349,7 +352,7 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       used=Math.max(0,used-load.incoming)
       if(!n) continue
       if(load.source==='Lieferant'&&!employee(s,8)) issue='Anlieferung · unbesetzt'
-      const arrival=s.time+load.left/secondsPerDay
+      const arrival=Math.max(s.time+load.left/secondsPerDay,load.at??s.time)
       const start=arrival-cover*MONTH/pace.rate
       if(start>ready) {
         ready=start
@@ -392,11 +395,17 @@ function reserveInputs(s,stock,id,inputs,pace,track) {
       unload(Math.max(s.time,entryAt??0),from,part.cover)
     }
     if(part.incoming) {
-      const arrival=Math.max(s.time,s.purchase.arrives)
-      const cover=part.cover+part.unloading
-      ready=Math.max(ready,arrival-cover*MONTH/pace.rate)
-      const bay=s.purchase.dock==null?stationPoint(s,8):[s.purchase.dock,11]
-      if(part.incoming>part.direct) unload(arrival,bay,cover+part.direct)
+      const shipments=supplierLoads(s,p=>p.parts?.find(item=>item.type===part.type)?.qty||0)
+      let used=part.used,missing=part.incoming,cover=part.cover+part.unloading
+      for(const load of suppliesInUseOrder(supplyReadiness(s,id,shipments,part.type))) {
+        const qty=Math.max(0,Math.min(missing,load.incoming-used))
+        used=Math.max(0,used-load.incoming)
+        if(!qty) continue
+        ready=Math.max(ready,s.time+supplyReadyIn(load)/secondsPerDay-cover*MONTH/pace.rate)
+        cover+=qty
+        missing-=qty
+        if(!missing) break
+      }
     }
   }
   return {available:available+staged,buy,incoming,ready,issue,rawWait,raw:inputs.raw,staged}
@@ -615,7 +624,7 @@ function scheduleLot(s,o,slot) {
     prefetch=signed&&automatic&&s.available[id]>=buy&&slot.room>=buy
     const orderAt=prefetch?slot.refillAt[track]??s.time:start
     const earliest=s.available[id]?orderAt:Math.max(orderAt,(s.month+1)*MONTH)
-    const arrives=Math.max(earliest,s.purchase?.arrives||0)+lead
+    const arrives=earliest+lead+purchaseSlotWait(s,vendor,earliest)
     start=Math.max(start,arrives-available*MONTH/pace.rate)
   }
   if(!slot.timelySupply) for(const item of inputs.shops||[]) {
@@ -623,9 +632,9 @@ function scheduleLot(s,o,slot) {
     if(!s.autoBuy&&!supervision(s,0,'buying')) issue||='Material fehlt'
     else if(s.vendor===s.embargo) issue||='Lieferant gesperrt'
     else issue||=reorderIssue(s,item.id)
-    const orderAt=Math.max(s.time,s.purchase?.arrives||0)
+    const orderAt=s.time
     const lead=deliveryDays(vendor,activeDock(s,'Eingang'))
-    start=Math.max(start,orderAt+lead-item.cover*MONTH/pace.rate)
+    start=Math.max(start,orderAt+lead+purchaseSlotWait(s,vendor,orderAt)-item.cover*MONTH/pace.rate)
   }
   slot.room+=Math.min(available,inputs.raw)
 

@@ -200,7 +200,7 @@ function wealth(s) {
   const work=s.lines.reduce((sum,l)=>sum+((l.remaining?l.qty:0)-lineRawNeed(l))*products[l.product].cost,0)
   const pending=s.runout?s.runout.qty*products[s.runout.product].cost:0
   const queued=(s.freight||[]).reduce((sum,c)=>sum+c.qty*products[c.product].cost,pending)
-  return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+(s.purchase?.cost||0)+open-s.debt-s.liabilities-s.taxesDue+
+  return s.money+s.assetValue+networkValue(s)+components-wear+materials+work+queued+supplierPurchases(s).reduce((total,p)=>total+(p.cost||0),0)+open-s.debt-s.liabilities-s.taxesDue+
     (s.job ? (activeStations(s)[0].made+activeStations(s)[1].made)/2*products[s.product].cost : 0)
 }
 
@@ -280,19 +280,19 @@ function blanksForBudget(s,id,cash,vendor) {
   return Math.floor(Math.floor(Math.max(0,cash))*10000/blankRate(s,id,vendor))
 }
 function affordableBlanks(s,id=s.product) {
-  if(s.lost||s.purchase||s.embargo===s.vendor) return 0
+  if(s.lost||s.embargo===s.vendor) return 0
   return Math.min(s.available[id],storage(s).free,blanksForBudget(s,id,s.money))
 }
 
 // The purchase window already deducted all stock and booked freight.
 function replenish(s,id,missing,onHand=s.stock[id]) {
-  if(!s.autoBuy||s.purchase||supervision(s,0,'buying')||dockMissing(s,id)) return
+  if(!s.autoBuy||supervision(s,0,'buying')||dockMissing(s,id)) return
   if(missing<=0) return
   const lot=purchaseLot(s,id,missing,onHand)
   if(lot<=0||reorderIssue(s,id)) return
   const {available,left}=reorderLimits(s)
   const qty=Math.min(lot,affordableBlanks(s,id),blanksForBudget(s,id,available))
-  if(qty&&orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,s.purchase.cost)
+  if(qty&&orderMaterials(s,qty,id,true)&&Number.isFinite(left)) reserveBudget(s,0,blankCost(s,id,qty))
 }
 
 // A direct purchase at a neighbour has no outside vendor. A dedicated dock saves a day either way.
@@ -300,12 +300,59 @@ function deliveryDays(vendor,dock) {
   return (vendor==null?4:[9,6,3][vendor])-(dock!=null?1:0)
 }
 
+const receivingApproach=5.5,receivingDeparture=4
+
+// The head is the only truck allowed to approach the factory. All booked loads reserve stock.
+function supplierPurchases(s) {
+  const waiting=s.purchaseQueue||[]
+  return s.purchase?[s.purchase,...waiting]:waiting
+}
+
+function supplierQuantity(s,id) {
+  return supplierPurchases(s).reduce((total,p)=>total+(id==null||p.product===id?p.qty:0),0)
+}
+
+function nextSupplierTruck(s) {
+  if(supplierApproaching(s)) return s.purchase
+  return supplierPurchases(s).reduce((first,p)=>!first||p.arrives<first.arrives?p:first,null)
+}
+
+function supplierApproaching(s) {
+  return s.purchase&&motionSeconds(s.purchase.arrives-s.time)<=receivingApproach
+}
+
+// Once the approach starts, the head keeps the gate until the physical truck leaves.
+function supplierDepartureAge(s) {
+  return s.lastReceipt>=0&&s.lastReceipt<=s.time?gateTime(s,'receipt',s.lastReceipt):Infinity
+}
+
+function advanceSupplierQueue(s) {
+  const queue=s.purchaseQueue
+  if(!queue?.length) return
+  const head=s.purchase
+  if(supplierApproaching(s)) return
+  if(!head&&supplierDepartureAge(s)<receivingDeparture) return
+  const next=nextSupplierTruck(s)
+  if(next===head) return
+  const remaining=queue.filter(p=>p!==next)
+  if(head) remaining.push(head)
+  if(remaining.length) s.purchaseQueue=remaining
+  else delete s.purchaseQueue
+  next.arrives=Math.max(next.arrives,s.time+receivingApproach/secondsPerDay)
+  s.purchase=next
+}
+
 // Both the market and a neighbouring factory reserve the same storage and supply.
 function scheduleDelivery(s,dock,order) {
   delete s.reorderProduct
-  s.purchase={...order,arrives:s.time+deliveryDays(order.vendor,dock),dock:dock?.x}
+  const p={...order,ordered:s.time,arrives:s.time+deliveryDays(order.vendor,dock),dock:dock?.x}
   s.available[order.product]-=order.qty
-  bundleComponents(s,s.purchase)
+  if(s.purchase||s.purchaseQueue?.length||s.lastReceipt>0&&supplierDepartureAge(s)<receivingDeparture) {
+    s.purchaseQueue=[...(s.purchaseQueue||[]),p]
+    advanceSupplierQueue(s)
+  } else s.purchase=p
+  bundleComponents(s,p)
+  return p
 }
 
 // The supplier carries blanks and parts on the same truck. Parts are billed only when used.
@@ -315,10 +362,10 @@ function deliveryCargo(p) {
   return cargo.join(' · ')
 }
 function blankTruck(s,id) {
-  return s.purchase?.product===id&&s.purchase.qty?s.purchase:null
+  return supplierPurchases(s).find(p=>p.product===id&&p.qty)??null
 }
 function pendingPart(s,type) {
-  return s.purchase?.parts?.find(item=>item.type===type)?.qty||0
+  return supplierPurchases(s).reduce((total,p)=>total+(p.parts?.find(item=>item.type===type)?.qty||0),0)
 }
 function unloadingPart(s,type) {
   return s.receipt?.parts?.find(item=>item.type===type)?.qty||0
@@ -367,7 +414,7 @@ function bundleComponents(s,p) {
 
 function orderComponents(s,id,terms,reservations) {
   const automatic=terms===undefined
-  if(s.purchase||s.receipt?.parts) return false
+  if(automatic&&(supplierPurchases(s).length||s.receipt?.parts)) return false
 
   // A prepared set or an internal lot can replace the blanks, even when staged at another line.
   if(automatic&&!s.stock[id]&&(!rawSlots[id]||!stockForecast(s,id).qty)) return false
@@ -380,7 +427,7 @@ function orderComponents(s,id,terms,reservations) {
 }
 
 function orderMaterials(s,qty,product=s.product,automatic=false) {
-  if(s.lost||s.purchase||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
+  if(s.lost||s.embargo===s.vendor||!products[product]||!Number.isInteger(qty)||qty<1) return false
   const n=Math.min(qty,s.available[product],storage(s).free)
   if(n<=0) return false
   const cost=blankCost(s,product,n)
@@ -390,11 +437,11 @@ function orderMaterials(s,qty,product=s.product,automatic=false) {
   const comparisonOffer=comparison&&comparison.onTime.find(q=>q.vendor!==s.vendor)
   book(s,-cost,products[product].material+' × '+n,'material',receivingBay(dock?.x,s))
   const practice=!automatic&&markManualSupply(s,product)
-  scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor,automatic})
+  const purchase=scheduleDelivery(s,dock,{cost,qty:n,product,vendor:s.vendor,automatic})
   if(comparisonOffer&&!comparison.rows[s.vendor].late&&comparisonOffer.cost>cost) {
-    s.purchase.alternative={cost:comparisonOffer.cost,vendor:comparisonOffer.vendor,until:s.time+comparison.cover/secondsPerDay}
+    purchase.alternative={cost:comparisonOffer.cost,vendor:comparisonOffer.vendor,until:s.time+comparison.cover/secondsPerDay}
   }
-  if(practice) Object.assign(s.purchase,{practice:true,lesson:practice})
+  if(practice) Object.assign(purchase,{practice:true,lesson:practice})
   if(!automatic) manualRoutine(s,'buying')
   return true
 }
@@ -437,7 +484,7 @@ function sendTruck(s,qty) {
 function dispatch(s) {
   accountLotTime(s)
   const j=dispatchLot(s)
-  if(j.lessonId&&s.purchase?.lesson?.id===j.lessonId) s.purchase.lesson.finished=true
+  if(j.lessonId) for(const p of supplierPurchases(s)) if(p.lesson?.id===j.lessonId) p.lesson.finished=true
   if(!s.runout) {
     delete s.setup
     if(s.finishRun?.legacy) delete s.finishRun
@@ -464,6 +511,7 @@ function dispatch(s) {
 }
 
 function handleMarket(s) {
+  advanceSupplierQueue(s)
   if (s.purchase&&s.time>=s.purchase.arrives&&receiveBlanks(s,s.purchase)) {
     const p=s.purchase
     s.lastReceipt=s.time
@@ -481,7 +529,7 @@ function handleMarket(s) {
     }
     receivePractice(s,p)
     const message=p.parts?deliveryCargo(p)+' · Wareneingang':p.qty+' Einheiten '+products[p.product].material+' angekommen.'
-    announce(s,message,'info','market','receipt:'+p.product)
+    announce(s,message,'info','market','receipt:'+p.product+':'+s.time)
   }
 
   // A reservation authorizes purchasing now. The next lot needs empty machine outputs.
@@ -494,12 +542,11 @@ function handleMarket(s) {
     const next=automaticLineQuote(s,line)
     if(next&&!next.issue) selectOrder(s,next.offer,'auto',next)
   }
-  if(s.purchase) return
   const components=s.network.buyParts&&!s.receipt?.parts
   if(!s.autoBuy&&!components) return
   const reservations=refillDemand(s)
   checkSupplies(s,reservations)
-  if(!components||s.purchase) return
+  if(!components||supplierPurchases(s).length) return
   for(const id of refillProducts(s,reservations)) if(orderComponents(s,id,undefined,reservations)) break
 }
 
@@ -514,12 +561,11 @@ function reorderDue(s,stock,{margin,planned}) {
 
 // Recheck all lines on the market clock, even when a machine is still drawing blanks.
 function checkSupplies(s,reservations) {
-  if(!s.autoBuy||s.purchase||supervision(s,0,'buying')) return
+  if(!s.autoBuy||supervision(s,0,'buying')) return
   for(const need of purchaseNeeds(s,reservations)) {
     const {stock,limit}=need
     if(!reorderDue(s,stock,need)) continue
     replenish(s,stock.id,limit,stock.qty)
-    if(s.purchase) break
   }
 }
 
@@ -743,8 +789,8 @@ function automaticFunding(s,order,{plan,transport,upkeep}) {
   const cost={plan,transport,upkeep,materials}
   let projected=s,firstPurchase=Infinity
   if(!s.job&&!plan.track&&s.accounts.length&&plan.buy) {
-    // If the current truck or sold-out supplier blocks buying, monthEnd runs before the next purchase.
-    if(s.purchase?.arrives>=(s.month+1)*MONTH||!s.available[id]) {
+    // With no market stock, monthEnd runs before the next purchase.
+    if(!s.available[id]) {
       const later=blankCost(s,id,plan.buy,100,plan.vendor)
       projected={...s,liabilities:bankAmount((s.liabilities||0)+later)}
       cost.materials=bankAmount(materials-later)

@@ -285,7 +285,7 @@ function supplyIssue(s,id=s.product) {
   if(availableInputs(s,id)>0) return s.posts[5]===null?'Lager · unbesetzt':'Nachschub aus dem Lager fehlt'
   if(inbound(s,0,id)) return ''
   if(s.posts[8]===null) return 'Anlieferung · unbesetzt'
-  if(s.purchase?.product===id||s.receipt?.product===id) return ''
+  if(supplierQuantity(s,id)||s.receipt?.product===id) return ''
   if(s.embargo===s.vendor) return 'Lieferant gesperrt'
   if(!storage(s).free) return 'Zu wenig Lagerplatz'
   if(!s.available[id]) return 'Liefermenge zu klein'
@@ -453,7 +453,7 @@ function partsTarget(s,type) {
       const b=inputLoad(s,to,part)
       let needed=Math.max(0,n-(b?.type===null?b.qty:0))
       if(substitutesRaw(id,part)) {
-        const paid=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+        const paid=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+supplierQuantity(s,id)
         const covered=Math.min(needed,paid)
         blanks[id]=paid-covered
         needed-=covered

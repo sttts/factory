@@ -57,8 +57,8 @@ test('only the first manual restock for a real shortfall in each job counts, on 
     s.autoBuy=false
     s.autoOrder=false
     const receive=()=>{
-      for(let i=0;i<60*25&&s.purchase;i++) tick(s)
-      if(s.purchase) throw Error('Expected goods at gate')
+      for(let i=0;i<60*25&&supplierPurchases(s).length;i++) tick(s)
+      if(supplierPurchases(s).length) throw Error('Expected goods at gate')
       return s.purchasesLearned||0
     }
     const first=receive()

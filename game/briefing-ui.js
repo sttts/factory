@@ -72,7 +72,7 @@ function briefingSupplier(s,r,kind) {
   if(r.key!=='stock:'+r.product) return ''
   const incoming=r.incoming
   if(incoming?.trip) return siteAt(s,incoming.trip.from).name
-  const p=incoming?.source==='Güterzug'?s.rail?.train:s.purchase
+  const p=incoming?.source==='Güterzug'?s.rail?.train:incoming?.purchase??blankTruck(s,r.product)
   if(p?.product===r.product) return vendors[p.vendor]??siteAt(s,p.source)?.name??'Nachbarwerk'
   return vendors[s.vendor]
 }

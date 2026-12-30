@@ -340,9 +340,9 @@ def check_suppliers(page):
     menu.locator('#supplyChoices [value="1"]').click()
     cost = js('blankCost(state,1,12)')
     menu.locator('[data-supply=buy]').first.click()
-    assert js('[state.purchase.product,state.purchase.vendor,state.purchase.qty,state.money]') == [1, 2, 12, js('foundingCash') - cost]
+    assert js('(()=>{const p=nextSupplierTruck(state);return [p.product,p.vendor,p.qty,state.money]})()') == [1, 2, 12, js('foundingCash') - cost]
     assert supply.locator('b').inner_text() == '0:06'
-    assert menu.locator('#purchaseLots').is_hidden()
+    assert menu.locator('#purchaseLots').is_visible()
     menu.locator('[data-supply=market]').click()
     assert menu.is_hidden() and js("marketIndex===1 && !!$('#win-market')")
 

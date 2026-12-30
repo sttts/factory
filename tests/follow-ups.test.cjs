@@ -227,18 +227,20 @@ test('a late-stage repeat reserves one lot, funds only its deficit and survives 
   assert.deepEqual([...results],[true,true,true,36,'hilde',1,56,true,true,true,true,5,0])
 })
 
-test('the manual lorry in flight covers part of the next lot without spending twice',()=>{
+test('the buyer orders only the deficit behind a partially covered manual lorry',()=>{
   const results=model(`
     ${june}
     orderMaterials(s,36)
     const paid=s.money
     handleMarket(s)
+    const after=s.money
     const loaded=deserialize(serialize(s))
     handleMarket(loaded)
     const {missing}=purchaseWindow(loaded,stockForecast(loaded,0))
-    ;[loaded.orderQueue.length,loaded.purchase.qty,logDelivery(loaded).includes('manuell'),loaded.money===paid,missing]
+    ;[loaded.orderQueue.length,loaded.purchase.qty,logDelivery(loaded).includes('manuell'),
+      paid-after===blankCost(s,0,24),loaded.money===after,supplierQuantity(loaded,0),missing]
   `,['diagnostic-log'])
-  assert.deepEqual([...results],[1,36,true,true,24])
+  assert.deepEqual([...results],[1,36,true,true,true,60,0])
 })
 
 test('the booking window includes supplier lead, storage and a buffer and respects price and payroll',()=>{

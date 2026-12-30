@@ -17,7 +17,7 @@ function partCommitments(s,type) {
     if(!partLists[id].includes(type)||n<=0) return
     if(to!==undefined) n=Math.max(0,n-stagedInputs(s,id,type,to))
     if(substitutesRaw(id,type)) {
-      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+(s.purchase?.product===id?s.purchase.qty:0)
+      const owned=blanks[id]??unassigned(s,'blank',id,s.stock[id])+inbound(s,0,id)+supplierQuantity(s,id)
       const used=Math.min(n,owned)
       blanks[id]=owned-used
       n-=used
@@ -246,9 +246,9 @@ function problemCauses(s,capacity) {
   }
 
   // Compare all scheduled loads with the combined demand on this material, once per delivery stream.
-  if(!s.incident&&!s.strike&&(s.purchase||s.rail?.train||s.network.trips.length)) {
+  if(!s.incident&&!s.strike&&(supplierPurchases(s).length||s.rail?.train||s.network.trips.length)) {
     const ids=new Set()
-    if(s.purchase) ids.add(s.purchase.product)
+    for(const purchase of supplierPurchases(s)) ids.add(purchase.product)
     if(s.rail?.train) ids.add(s.rail.train.product)
     for(const t of s.network.trips) if(!t.returning&&t.to===0) ids.add(t.material)
     for(const id of ids) {
@@ -694,7 +694,7 @@ function problemPoint(s,r) {
   }
   if(key.startsWith('stock:')) {
     if(r.incoming?.source==='Güterzug') return [railStop,railY,1]
-    return receivingBay(s.purchase?.product===r.product?s.purchase.dock:s.unloadAt,s)
+    return receivingBay(blankTruck(s,r.product)?.dock??s.unloadAt,s)
   }
   if(s.finishRun&&!activeFinisher(s)) return [...(s.finishRun.pickup||stockPoint(s)),.4]
   return equipmentPoint(activeFinisher(s)||s.presses[0])
