@@ -67,6 +67,21 @@ test('a missing collector and a blocked truck retain their own witnesses, even a
   assert.deepEqual([...result],[5,0,undefined,'staff',0,'truck',1])
 })
 
+test('a loaded fork cannot retry a blocked path until the truck returns',()=>{
+  const result=model(shippingRack+`
+    Object.assign(s.lift,{load:6,progress:.9,blocked:true})
+    s.lastShipment=0
+    for(let d=1;d<=4;d++) observe(d)
+    const before=measuredLine(s,null)
+    const live=()=>productionDiagnosis(s).ranked.filter(r=>r.stage==='lift').map(r=>r.id)
+    const waiting=live()
+    observe(10)
+    const after=measuredLine(s,null)
+    ;[before.ship.impact,before.lift.impact,waiting.join(),after.ship.impact,after.lift.impact,live().join()]
+  `)
+  assert.deepEqual([...result],[4,0,'ship',4,1,'lift'])
+})
+
 test('a truck trip, a closed factory or stock absorbed by a buffer alone costs no dispatch time',()=>{
   const rows=model(`
     const s=startShift(null,0,112350),k=meterLine(s.job)

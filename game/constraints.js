@@ -44,6 +44,7 @@ function partCommitments(s,type) {
 function problemCauses(s,capacity) {
   const causes=new Map()
   const steps=activeStations(s),machine=activeFinisher(s)
+  const dispatch=dispatchBlock(s)
 
   // Both jobs on one finishing cell share the same cause, map marker and repair bill.
   const physical=p=>s.finishRun?machine||'feed':p
@@ -110,7 +111,7 @@ function problemCauses(s,capacity) {
       const cause=dispatchFault(null)
       if(cause) return cause
     }
-    const transfer=blockedTransfer(s)
+    const transfer=blockedTransfer(s,dispatch)
     if(transfer) {
       const [stage,reason]=transfer
       if(reason==='Packtisch voll'&&capacity.pack>0) return packing(reason)
@@ -134,7 +135,7 @@ function problemCauses(s,capacity) {
 
   // Several lines can share one physical stop, but collection, loading and
   // departure remain independent causes even when all use the same ramp.
-  function dispatchFault(line,block=dispatchBlock(s)) {
+  function dispatchFault(line,block=dispatch) {
     if(!block) return
     const stop=dispatchStops[block]
     const root=add(line,stop.node,'lift',stop.reason,stop.cause,'lift')
@@ -198,7 +199,7 @@ function problemCauses(s,capacity) {
       else add(null,machine,'feed',blocked,machine.health<=0?'repair':'road')
     } else {
       transferCause()
-      if(s.lift.blocked&&!causes.has('lift')) add(null,'lift','lift','Wartet auf freien Weg','road')
+      if(dispatch==='road'&&!causes.has('lift')) dispatchFault(null)
       if(!blocked) {
         for(const [i,p] of steps.entries()) pressCause(p,i)
         if(machine) wear(machine)

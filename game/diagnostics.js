@@ -1,7 +1,7 @@
 'use strict'
 
 // Follow the first blocked transfer downstream. A full cart need not be the cause of the queue.
-function blockedTransfer(s) {
+function blockedTransfer(s,dispatch=dispatchBlock(s)) {
   if(s.posts[2]===null) {
     const {status}=operatorSlot(s,s.cart)
     return ['cart',status==='Unbesetzt'?'Fahrer fehlt':status]
@@ -9,7 +9,7 @@ function blockedTransfer(s) {
   if(s.cart.stopped) return ['cart','Durchgang blockiert']
   if(s.posts[6]===null||s.posts[7]===null) return ['lift','Versand unbesetzt']
   if(s.posts[3]===null&&s.posts[4]===null) return ['pack','Verpackung unbesetzt']
-  if(s.lift.blocked) return ['lift','Wartet auf freien Weg']
+  if(dispatch==='road') return ['lift',dispatchStops.road.reason]
   if(!canPack(s)||s.atLift+s.toLift>=bufferLimit(s,'lift')) return ['lift','Abholung fehlt']
   if(s.waiting>=bufferLimit(s,'pack')) return ['pack','Packtisch voll']
 }
