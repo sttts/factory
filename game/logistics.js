@@ -387,8 +387,8 @@ function mainRefill(s,product=s.product) {
   const driver=staffIndex(s).roster.find(w=>mainBlankHandler(s,w,product)&&
     w.onDuty!==false&&!w.sick&&!w.training&&shiftTrade(w)==='Transport')
   const drop=feederPoint(s)
-  const travel=w=>w?stockPickupDays(s,drop,walkingPace(w)):Infinity
-  const warehouse=travel(keeper),cart=travel(driver)
+  const warehouse=keeper?stockPickupDays(s,drop,walkingPace(keeper)):Infinity
+  const cart=driver?stockPickupDays(s,drop,cartWalkingPace(s,driver)):Infinity
   return cart<warehouse?{days:cart,capacity:cartCapacity}:{days:warehouse,capacity:24}
 }
 

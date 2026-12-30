@@ -200,7 +200,7 @@ function equipment(s,i,o,splitCrane=false) {
         break
       case 'bench':
         drawTable(o,s,l)
-        if(l?.packed) {
+        if(l?.packed&&!packingBelt(s,l)) {
           if(l.packing>.68) packingPiece(l.product,u,v,.88,motionTime(s))
           else blankPair(l.product,u,v,.88,13)
         }
@@ -691,7 +691,9 @@ function ductSegment() {
 
 // Leave the belt and its cargo in the same local coordinates after rotation.
 function rollerBelt(s,o,era) {
-  const moving=o===packingBelt(s)
+  const l=o.beltLine&&s.lines.find(line=>line.id===o.beltLine)
+  const moving=o===packingBelt(s,l)
+  const stroke=l?l.packing:s.packing
   const frame=era<2?green:enamelBlue
   for(const x of [.22,1.72]) for(const y of [.16,.83]) turnedDrum(x,y,0,5,18,darkSteel,3)
   block(.05,.13,.24,1.9,.75,.12,frame)
@@ -700,13 +702,13 @@ function rollerBelt(s,o,era) {
     pipe([...iso(x,.14,.42),...iso(x,.86,.42)],4)
     face(x,.86,.42,1,()=>{
       dot(0,0,4.7,frame[1],ink,1)
-      if(moving) ctx.rotate(s.packing*12)
+      if(moving) ctx.rotate(stroke*12)
       line([-2,0,2,0],ink,1.4)
     })
   }
   if(moving) {
-    const x=.33+1.34*s.packing,product=dispatchLot(s)?.product??s.product
-    if(s.packing>.68) packingPiece(product,x,.5,.56,motionTime(s))
+    const x=.33+1.34*stroke,product=l?.product??dispatchLot(s)?.product??s.product
+    if(stroke>.68) packingPiece(product,x,.5,.56,motionTime(s))
     else blankPair(product,x,.5,.55,13)
   }
 }

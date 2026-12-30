@@ -464,7 +464,8 @@ function materialPickupDays(s,id,part) {
     if(!drop) continue
     const receiver=-cell(o.x,o.y)
     const carrier=s.workers.find(w=>w.agent?.partTo===receiver)||worker
-    routes.push(stockPickupDays(s,drop,walkingPace(carrier)))
+    const pace=personalCart(carrier)?cartWalkingPace(s,carrier):walkingPace(carrier)
+    routes.push(stockPickupDays(s,drop,pace))
   }
   return Math.max(0,...routes.filter(Number.isFinite))
 }

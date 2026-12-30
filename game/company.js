@@ -659,7 +659,7 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
   if(o.type==='crane'&&!craneDock(s,o)) return 'Über die Zufahrt direkt vor der Laderampe setzen.'
-  if(o.type==='conveyor'&&!servesProcess(s,o)) return 'Neben den Packtischen platzieren'
+  if(o.type==='conveyor'&&conveyorSiteLine(s,o)==null) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
 
   // The posts sit outside the truck body. Keep them out of an adjacent dock's shared lane in either build order.
@@ -732,6 +732,7 @@ function installBuilding(s,o,point) {
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer') o.station=rackDestination(s,o,o.station)?.id
   const placed={...o,age:s.month,health:100}
+  if(placed.type==='conveyor'&&placed.beltLine==null) placed.beltLine=conveyorSiteLine(s,placed)
   if(registeredTool(placed)) commissionAsset(s,placed)
   s.objects.push(placed)
   s.revision++

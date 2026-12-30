@@ -115,7 +115,11 @@ function editRemodel(plan,edit) {
     if(outerWall(d,x,y)) d.openings=[...(d.openings||[]),cell(x,y)]
     else d.gaps=[...(d.gaps||[]),y]
   }
-  const add=o=>d.objects.push({...o,age:d.month,health:100})
+  const add=o=>{
+    const placed={...o,age:d.month,health:100}
+    if(placed.type==='conveyor') placed.beltLine=conveyorSiteLine(d,placed)
+    d.objects.push(placed)
+  }
   if(kind==='wallMove') {
     gap(target.x,target.y)
     add(footprint('wall',edit.x,edit.y,edit.rot))
@@ -437,6 +441,7 @@ function applyRemodel(s,d,q,site=true) {
     const {x,y,w,d,rot}=after
     Object.assign(o,{x,y,rot})
     if(after.type) Object.assign(o,{w,d})
+    if(o.type==='conveyor') o.beltLine=conveyorSiteLine(d,after)
     job(o,from)
     book(s,-fee,'Umbau','service',equipmentPoint(o))
   }
@@ -451,6 +456,7 @@ function applyRemodel(s,d,q,site=true) {
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
+    if(item.type==='conveyor') item.beltLine=conveyorSiteLine(d,o)
     const placed=installBuilding(s,item,strokesAt.get(o.type)||equipmentPoint(o))
     byDraft.set(o,placed)
     run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0

@@ -344,8 +344,11 @@ function outputStudy(s,budget) {
 }
 
 // Compare a standalone belt with the same capacity increase shown in the bottleneck window.
+function mainConveyorOwned(s) {
+  return s.objects.some(o=>o.type==='conveyor'&&!o.beltLine)
+}
 function outputConveyor(s,budget) {
-  if(count(s,'conveyor')||blockedTransfer(s)||!employee(s,3)||!employee(s,4)) return
+  if(mainConveyorOwned(s)||blockedTransfer(s)||!employee(s,3)||!employee(s,4)) return
   const capacity=mainCapacity(s)
   if(capacity.cart>=capacity.pack) return
   const gain=conveyorGain(s,capacity)
@@ -369,8 +372,8 @@ function outputCombination(s,budget) {
     const group=machine.fixture?tables:steps
     group.push({machine,q,price:q.price})
   }
-  if(!deviceActive(s,'conveyor')) {
-    if(count(s,'conveyor')) return
+  if(!activeConveyor(s)) {
+    if(mainConveyorOwned(s)) return
     const belt=workshopBeltPlan(s)
     if(!belt) return
     steps.push(belt)

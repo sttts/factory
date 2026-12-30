@@ -406,12 +406,12 @@ function deviceActive(s,type) {
 const conveyorBoost=1.3
 
 // Use the nearest connected bench. The main tables share one receiving buffer.
-function conveyorLine(s,o) {
+function conveyorSiteLine(s,o,line) {
   let distance=Infinity,id
-  const benches=mainTables(s)
-  if(s.lines.length) benches.push(...s.objects.filter(b=>b.type==='bench'&&b.lineId))
+  const benches=line?[lineBench(s,line)]:mainTables(s)
+  if(line==null&&s.lines.length) benches.push(...s.objects.filter(b=>b.type==='bench'&&b.lineId))
   for(const b of benches) {
-    if(!besidePackingTable(o,b)) continue
+    if(!b||!besidePackingTable(o,b)) continue
     const gap=Math.max(0,b.x-o.x,o.x-b.x-b.w+1)+Math.max(0,b.y-o.y,o.y-b.y-b.d+1)
     if(gap>=distance) continue
     distance=gap
@@ -420,8 +420,17 @@ function conveyorLine(s,o) {
   return id
 }
 
+// Existing saves only supported belts on the main line. Keep that connection on reload.
+function conveyorLine(s,o) {
+  return conveyorSiteLine(s,o,o.beltLine??0)
+}
+
+function activeConveyor(s,id=0) {
+  return s.objects.find(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&conveyorLine(s,o)===id)
+}
+
 function conveyorRate(s,id=0) {
-  return s.objects.some(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&conveyorLine(s,o)===id)?conveyorBoost:1
+  return activeConveyor(s,id)?conveyorBoost:1
 }
 
 function conveyorLines(s) {

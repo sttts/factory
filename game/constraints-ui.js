@@ -58,7 +58,7 @@ function pressureActions(s,r) {
   }
   if(r.stage==='pack') {
     const belt=hasTech(s,9)?button('Förderband','construct:conveyor'):button('Rollenbahnen','upgradePath:9')
-    return link('Packtisch','table0')+link('Einstellen','hire')+(deviceActive(s,'conveyor')?study(16):belt)
+    return link('Packtisch','table0')+link('Einstellen','hire')+(activeConveyor(s)?study(16):belt)
   }
   if(r.stage==='lift') return link('Versand','shipping')+link('Belegschaft','crew')+study(10)
   const index=s.presses.indexOf(r.target)

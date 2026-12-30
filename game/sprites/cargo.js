@@ -269,8 +269,8 @@ function packingPiece(id,x,y,z,t) {
 }
 
 // The leading pair travels on one connected belt. It cannot be on a table at the same time.
-function packingBelt(s) {
-  return s.waiting&&s.objects.find(o=>o.type==='conveyor'&&!(o.buildUntil>s.time)&&servesProcess(s,o))
+function packingBelt(s,line) {
+  return (line?line.packed:s.waiting)&&activeConveyor(s,line?.id)
 }
 function benchStock(s,i) {
   const count=Math.min(stages.pack.base,s.waiting)-(packingBelt(s)?1:0)

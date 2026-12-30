@@ -139,7 +139,7 @@ function partTravel(s,id,drop,slot) {
     if(!slot&&source&&departments[type][5]) visit(departments[type][5],point)
   }
   for(const type of slot?[slot]:partLists[id]) visit(type,drop,componentFor(id,type))
-  return 2*distance/(cartCapacity*1.88*secondsPerDay)
+  return 2*distance/(cartCapacity*1.88*secondsPerDay*cartTravelBoost(s))
 }
 
 // A department can supply several products. Its drivers belong to the lines that use its output.
