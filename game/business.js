@@ -554,12 +554,15 @@ function suppliesInUseOrder(loads) {
   return batches.sort((a,b)=>supplyReadyIn(a)-supplyReadyIn(b))
 }
 
+function receivingClerkAvailable(s,clerk=employee(s,8)) {
+  return clerk?.agent&&clerk.onDuty!==false&&!clerk.sick&&!clerk.training&&!s.strike&&!s.incident
+}
+
 // After acceptance the receiving clerk still has to put the load away.
 function unloadingSupply(s,id,part,incoming) {
   const clerk=employee(s,8),a=clerk?.agent
   const build=Math.max(0,(stockArea(s).buildUntil||0)-s.time)
-  const canUnload=a&&clerk.onDuty!==false&&!clerk.sick&&!clerk.training&&!s.strike&&!s.incident
-  const walk=canUnload?coverWalk(mapOf(s),[a.x,a.y],stockDrop(s),walkingPace(clerk)):Infinity
+  const walk=receivingClerkAvailable(s,clerk)?coverWalk(mapOf(s),[a.x,a.y],stockDrop(s),walkingPace(clerk)):Infinity
   const left=motionSeconds(Math.max(build,walk))
   return {incoming,source:'Wird entladen',left,readyIn:left+motionSeconds(materialPickupDays(s,id,part)),receiving:true}
 }

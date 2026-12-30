@@ -330,6 +330,7 @@ def check(engine):
 
         check_receipts(page, False)
         check_parallel_supply_markers(page, False)
+        check_crowded_supply_hover(page, False)
         check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
@@ -392,6 +393,7 @@ def check(engine):
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
         check_parallel_supply_markers(page, True)
+        check_crowded_supply_hover(page, True)
         check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
@@ -474,6 +476,8 @@ def check_receipts(page, touch):
       return !state.receipt
     }""")
     assert not freight.count()
+    js('for(let i=0;i<330;i++) tick(state);updateUI(true)')
+    assert not freight.count()
 
     # A two-wagon train keeps one receipt. Its remaining cargo includes a paused unload.
     assert js("""()=>{
@@ -551,10 +555,55 @@ def check_parallel_supply_markers(page, touch):
       return Math.abs(el.getBoundingClientRect().right-band.getBoundingClientRect().right)<1&&
         bracket.borderLeftWidth==='0px'&&bracket.borderRightWidth==='1px'
     }""")
+    js("""()=>{
+      state.posts[8]=null
+      state.workers=state.workers.filter(w=>w.serial!==8)
+      for(let i=0;i<100;i++) tick(state,.1,false)
+      updateUI(true)
+    }""")
+    later = hover.locator('.supply-hover-loads li').filter(has_text='Meyer & Söhne · 18')
+    later.get_by_text('Wartet auf Wareneingang').wait_for()
+    assert hover.locator('[data-at-end]').count() == 1
     if touch:
         tile.dispatch_event('pointerup', point)
     else:
         page.mouse.move(10, 10)
+
+
+def check_crowded_supply_hover(page, touch):
+    viewport = page.viewport_size
+    page.set_viewport_size({'width': 568, 'height': 320})
+    page.evaluate("""()=>{
+      setSpeed(0);closeDealMenu();panels.replaceChildren()
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+      s.job.qty=160;s.stock[0]=s.feeder.qty=15;s.available[0]=160
+      for(let i=0;i<12;i++) if(!orderMaterials(s,12,0)) throw Error('Could not book #'+(i+1))
+      s.time+=3
+      updateUI(true);render(s)
+    }""")
+    tile = page.locator('#deals [data-deal=purchase]')
+    if touch:
+        bounds = tile.bounding_box()
+        point = dict(pointerType='touch', clientX=bounds['x']+8, clientY=bounds['y']+12)
+        tile.dispatch_event('pointerdown', point)
+    else:
+        tile.hover()
+    tip = page.locator('#buttonHelp:has(.supply-hover-detail)')
+    tip.wait_for()
+    assert tip.evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
+    assert tip.locator('[data-shipment-end]').count() == 12
+    visible = tip.locator('.supply-hover-loads li:visible').count()
+    assert 0 < visible < 12
+    assert tip.locator('.supply-hover-overflow').inner_text() == f'Weitere Lieferungen · {12-visible}'
+    if touch:
+        tile.dispatch_event('pointerup', point)
+    press(tile, touch=touch)
+    menu = page.locator('#supplierMenu')
+    assert menu.locator('#inbound details').count() == 12
+    page.evaluate('closeDealMenu()')
+    page.set_viewport_size(viewport)
 
 
 def check_receiving_rail(page, touch):

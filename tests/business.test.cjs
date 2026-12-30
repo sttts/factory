@@ -499,6 +499,29 @@ test('the first blue marker reaches its bracket when the express truck physicall
   assert.deepEqual(structuredClone(result),[false,true,[true,1,15],[true,1,15]])
 })
 
+test('one express load stays blue through departure and only turns green once stored',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    Object.assign(s,{money:2000,purchase:null,vendor:2,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+    s.job.qty=72;s.stock[0]=s.feeder.qty=15
+    if(!orderMaterials(s,36,0)) throw Error('Could not book the load')
+    const stages=[]
+    const read=()=>{
+      const row=materialSchedule(s,orderOutlook(s)).find(r=>r.stock.id===0)
+      const band=materialRail(row).bands.find(b=>b.shipmentEnd)
+      return [s.purchase?'truck':s.receipt?'unloading':'stored',!band?'green':band.progress===1?'parked':'blue']
+    }
+    for(let i=0;i<800;i++) {
+      const [step,color]=read(),stage=step+':'+color
+      if(stages.at(-1)!==stage) stages.push(stage)
+      tick(s)
+    }
+    stages
+  `)
+  assert.deepEqual([...result],['truck:blue','truck:parked','unloading:parked','stored:green'])
+})
+
 test('a paid surplus keeps its delivery marker beside fully covered demand',()=>{
   const result=model(`
     const s=startShift(null,0,112350)

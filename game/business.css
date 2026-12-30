@@ -721,6 +721,13 @@ footer:has(#dealPreview) { z-index:199 }
 .supply-hover-loads li { display:grid; grid-template-columns:3px minmax(0,1fr) auto; gap:5px; align-items:baseline; color:#145472; font-size:12px }
 .supply-hover-loads li::before { content:''; height:8px; align-self:center; border-radius:1px; background:#84cfe8 }
 .supply-hover-loads strong { text-align:right }
+#buttonHelp .supply-hover-overflow { display:block; grid-column:1/-1; color:#145472; font-size:12px }
+#buttonHelp :is(.supply-hover-overflow,.supply-hover-loads li)[hidden] { display:none }
+@media (max-height:439px) {
+  #buttonHelp:has(.supply-hover-detail) .stock-stop canvas { height:26px }
+  #buttonHelp:has(.supply-hover-detail) .stock-arrow { line-height:26px }
+  #buttonHelp:has(.supply-hover-loads:not([hidden])) > .stock-mode strong:not(:has(s)) { display:none }
+}
 .material-row:has(.supply-travel):not([data-order-by]) small i:first-child { color:#155a89 }
 .material-row[data-material]>div { letter-spacing:-.15px }
 #buttonHelp .material-table.dense .material-row[data-material] u { margin:3px 1px }

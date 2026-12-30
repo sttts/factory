@@ -276,7 +276,7 @@ function supplyDiagram(s,item,host) {
   const card='<div class="stock-route" role="img">'+node('Unterwegs',inbound)+arrow(0)+
     node(unloading?'Wird entladen':'Lager',stored)+arrow(moving)+node('Maschinen',machines)+
     '</div>'+(hover?'<div class="supply-hover-detail"><div><strong>'+materialName(item)+'</strong><b></b></div>'+
-      '<u aria-hidden="true"></u><small></small><ul class="supply-hover-loads" hidden></ul></div>':'')+
+      '<u aria-hidden="true"></u><small></small>'+hoverShipmentList+'</div>':'')+
     '<div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
   const description=tr('Verfügbar')+' '+(hover?item.available:stock.qty)+' · '+stockLedger(locations)
   const key=[card,id,year(s),item.source,description].join('|')

@@ -268,6 +268,7 @@ function placeDealHelp(button,rect) {
   }
   if($('#deals').icons) above(previewDeal(button))
   if(button.deal.materials?.length>1) fitMaterialOverview(helpBubble,bottom-12)
+  else if(button.deal.materials?.length===1) fitHoverShipments(helpBubble,bottom-12,true)
   above(helpBubble)
 }
 

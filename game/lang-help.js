@@ -12,6 +12,8 @@ Weitere Materialien|More materials|Matières suivantes|Altri materiali|Más mate
 Bis {0} bestellen|Order by {0}|Commander avant le {0}|Ordinare entro il {0}|Pedir antes del {0}|{0}までに発注|{0}前订购
 Ankunft {0}|Arrival {0}|Arrivée le {0}|Arrivo {0}|Llegada {0}|{0}着|{0} 到货
 An der Rampe|At the dock|À quai|Alla banchina|En el muelle|搬入口に到着|已到卸货口
+Wartet auf Wareneingang|Waiting for receiving|En attente de réception|In attesa di ricezione|A la espera de recepción|荷受け待ち|等待收货
+Weitere Lieferungen|More deliveries|Autres livraisons|Altre consegne|Más entregas|その他の納品|更多送货
 Vorrat bis {0}|Stock until {0}|Stock jusqu’au {0}|Scorta fino al {0}|Stock hasta el {0}|在庫は{0}まで|库存可用至 {0}
 Vorrat reicht|Enough stock|Stock suffisant|Scorte sufficienti|Stock suficiente|在庫十分|库存充足
 Fehlmenge|Shortfall|Manquant|Mancano|Faltan|不足数|缺口

@@ -88,33 +88,64 @@ function materialDates(s,row) {
   return [note,arrives,lasts].filter(Boolean).map(date=>'<i>'+date+'</i>').join('')
 }
 
+const hoverShipmentList='<ul class="supply-hover-loads" hidden></ul><small class="supply-hover-overflow" hidden></small>'
+
 // Match the rail's order, with one entry per shipment even if its first pallet goes directly to production.
 function refreshHoverShipments(s,row,host) {
   const list=host.querySelector('.supply-hover-loads')
   const loads=[...row.loads].sort((a,b)=>(a.firstReadyIn??supplyReadyIn(a))-(b.firstReadyIn??supplyReadyIn(b)))
+  const receivingClosed=!receivingClerkAvailable(s)
   const entries=loads.map(load=>{
     const name=load.purchase?shipmentSender(s,load.purchase):load.source
     const left=load.purchase?Math.max(0,motionSeconds(load.at-s.time)-receivingDockPause):load.left
-    const status=load.parked?tr('An der Rampe'):tr('Ankunft in')+' '+dealClock(left)
+    const waits=receivingClosed&&load.purchase&&load.left<=receivingApproach
+    const status=tr(load.parked?'An der Rampe':waits?'Wartet auf Wareneingang':'Ankunft in')+
+      (load.parked||waits?'':' '+dealClock(left))
     return [tr(name)+' · '+load.incoming,status]
   })
   if(row.receipt) entries.unshift([materialName(row)+' · '+row.receipt.incoming,
-    tr(row.receiptBlocked?'Entladung unterbrochen':'Wird entladen')])
+    tr(!Number.isFinite(row.receipt.readyIn)||stockArea(s).buildUntil>s.time?'Entladung unterbrochen':'Wird entladen')])
   const unlisted=row.places.inbound-loads.reduce((sum,load)=>sum+load.incoming,0)
   if(unlisted>0) entries.push([tr('Güterzug')+' · '+unlisted,tr('Entladung unterbrochen')])
   const key=JSON.stringify(entries)
   if(list.shipments===key) return
-  const table=list.closest('.material-table')
-  if(table&&list.childElementCount!==entries.length) table.fitSize=''
   list.shipments=key
-  list.hidden=!entries.length
-  list.replaceChildren(...entries.map(([name,status])=>{
-    const item=document.createElement('li'),carrier=document.createElement('span'),time=document.createElement('strong')
-    carrier.textContent=name
-    time.textContent=status
-    item.append(carrier,time)
-    return item
-  }))
+  if(list.childElementCount!==entries.length) {
+    const table=list.closest('.material-table')
+    if(table) table.fitSize=''
+    list.hidden=!entries.length
+    list.nextElementSibling.hidden=true
+    list.innerHTML='<li><span></span><strong></strong></li>'.repeat(entries.length)
+  }
+  for(const [i,[name,status]] of entries.entries()) {
+    const item=list.children[i]
+    setLabel(item.firstElementChild,name)
+    setLabel(item.lastElementChild,status)
+  }
+}
+
+// Keep the full quantities on the rail and use the standard supplier window for receipts beyond the preview.
+function fitHoverShipments(host,height,single=false) {
+  const lists=[...host.querySelectorAll('.supply-hover-loads:not([hidden])')]
+  const root=host.firstElementChild
+  const size=[height,host.offsetWidth,...lists.map(list=>list.childElementCount)].join('/')
+  if(single&&root.shipmentFit===size&&host.offsetHeight<=height) return
+  root.shipmentFit=size
+  const entries=[]
+  for(const list of lists) {
+    list.nextElementSibling.hidden=true
+    for(const entry of list.children) entry.hidden=false
+    entries.push(...[...list.children].reverse())
+  }
+  entries.sort((a,b)=>a.matches(':first-child')-b.matches(':first-child'))
+  for(const entry of entries) {
+    if(host.offsetHeight<=height) break
+    const list=entry.parentElement,more=list.nextElementSibling
+    entry.hidden=true
+    const count=list.querySelectorAll('li[hidden]').length
+    more.hidden=false
+    setLabel(more,tr('Weitere Lieferungen')+' · '+count)
+  }
 }
 
 // A buying mandate covers raw materials. The decision to source parts stays separate.
@@ -143,7 +174,7 @@ function materialOverview(s,rows,host,id,order) {
     const key=materialKey(row)
     return '<div class="material-row" data-rank="'+rank+'" data-material="'+key+'"><div>'+sampleImage(key,true)+materialName(row)+
       '</div>'+value(inbound)+value(Math.max(0,row.available-machines))+value(machines)+'<u aria-hidden="true"></u><small>'+materialDates(s,row)+
-      '</small><ul class="supply-hover-loads" hidden></ul></div>'
+      '</small>'+hoverShipmentList+'</div>'
   }).join('')
 
   const modes=materialModes(s,rows)
@@ -169,7 +200,7 @@ function materialOverview(s,rows,host,id,order) {
 function fitMaterialOverview(host,height) {
   const table=host.firstElementChild
   const size=height+'/'+host.offsetWidth
-  if(table.fitSize===size) return
+  if(table.fitSize===size&&host.offsetHeight<=height) return
   table.fitSize=size
   const entries=[...table.querySelectorAll('[data-rank]')]
   const label=table.querySelector('.material-row strong')
@@ -180,6 +211,7 @@ function fitMaterialOverview(host,height) {
     if(host.offsetHeight<=height) return
     table.classList.add(mode)
   }
+  fitHoverShipments(host,height)
   if(host.offsetHeight<=height) return
 
   // Keep the most urgent rows in view on low landscape displays. Resizing can restore all of them.
