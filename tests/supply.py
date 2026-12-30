@@ -540,6 +540,27 @@ def check_receiving_rail(page, touch):
     assert 'Lieferlücke' in page.locator('#supplyTiming').inner_text()
     js('closeDealMenu()')
 
+    # A queued steel order must not change the tinplate warning while both deliveries are pending.
+    js("""()=>{
+      const s=state,mill=plantAt(s,1)
+      mill.owned=true
+      mill.stock[0]=12
+      if(!dispatchTrip(s,1,0,0,1,12)) throw Error('Could not send the works vehicle')
+      updateUI(true)
+    }""")
+    gaps = tile.locator('.supply-band.gap').count()
+    assert gaps > 0
+    js("""()=>{
+      state.skills.push(1)
+      state.stock[1]=30
+      state.orderQueue=[{name:'Lilo',qty:30,price:8,due:4,product:1}]
+      updateUI(true)
+    }""")
+    assert tile.locator('[data-material="1"]').count() == 1
+    tinplate = tile.locator('[data-material="0"]')
+    assert tinplate.get_attribute('data-supply-tone') == 'late'
+    assert tinplate.locator('.supply-band.gap').count() == gaps
+
 
 def check_paid_supply_gap(page, touch):
     # Compare a late trip to the press with a founding pallet that covers all remaining work.

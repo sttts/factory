@@ -968,7 +968,7 @@ function materialSchedule(s,plans) {
   if(!goods.size) material(s.reorderProduct??s.product)
   const rows=[]
   for(const demand of goods.values()) {
-    const {id,queued}=demand
+    const {id}=demand
     const stock=stockForecast(s,id),loads=incomingSupplies(s,id)
 
     // The automatic buyer handles a signed repeat only. The strip also previews later reservations.
@@ -976,8 +976,6 @@ function materialSchedule(s,plans) {
     const places=stockLocations(s,stock)
     const plan=displaySupply(stock,places,loads,demand,reorder)
 
-    // Preserve the single-line replenishment clock. An extra load cannot delay fully covered jobs in the overview.
-    if(goods.size>1&&loads.length&&stock.needed+queued<=stock.qty) stock.cover=null
     const item=purchaseStatus(s,stock,loads,plan)
     rows.push(materialStatus(s,item,demand,places,plan,loads,reorder))
   }
