@@ -2,6 +2,103 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+test('one stalled handover holds a full packing rack and the lot on the forks, once per line',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.skills.push(1)
+    s.money=5000
+    if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('build')
+    const line=s.lines[0]
+    line.remaining=0
+    const cargo={line:line.id,product:1,lotId:72,qty:12,truckReady:0,hauled:0}
+    s.freight=[cargo]
+    s.sideDispatch={lotId:72,n:6,stage:'forks'}
+    s.lift.progress=.9
+    s.lastShipment=0
+    s.packed=18
+    s.waiting=2
+    const main=meterLine(s.job),side=meterLine(cargo)
+    const observe=()=>{
+      const d=problemSecond(s.time)
+      sampleLineMeters(s,d)
+      const v=meterDay(s,d)
+      for(const bench of mainTables(s)) v[main+meterStation(bench)+':out']=1
+    }
+    const read=()=>[null,s.lines[0]].map(l=>{
+      const g=measuredLine(s,l)
+      return [g.pace===g.ship,g.ship.impact,g.ship.loss?.time]
+    })
+    for(let i=1;i<=3;i++) {s.time=i/secondsPerDay;observe()}
+    const before=read()
+    const live=productionDiagnosis(s).ranked.some(r=>r.lines.has(line.id)&&r.reason===dispatchStops.truck.reason)
+    s.time=5
+    observe()
+    const returned=read()
+    const cleared=!productionDiagnosis(s).ranked.some(r=>r.reason===dispatchStops.truck.reason)
+    s.lineMeters=snapshotLineMeters(s.lineMeters)
+    restoreLineMeters(s)
+    s.freight=[]
+    delete s.sideDispatch
+    ;[before,returned,read(),live,cleared]
+  `)
+  for(const rows of result.slice(0,3)) for(const row of rows) assert.deepEqual([...row],[true,3,3])
+  assert.deepEqual([...result.slice(3)],[true,true])
+})
+
+test('a truck trip, a closed factory or stock absorbed by a buffer alone costs no dispatch time',()=>{
+  const rows=model(`
+    const s=startShift(null,0,112350),k=meterLine(s.job)
+    const rack=k+meterStation(mainTables(s)[0])+':out'
+    const v={observed:1,[k+'ticks']:1,[k+'boxes']:18,truckBusy:1}
+    const sample=(i,stock)=>Object.assign(meterDay(s,i),v,stock)
+    sample(1,{[k+'forks']:6})
+    sample(2,{[rack]:1})
+    sample(3,{[rack]:1,[k+'forks']:6,'dispatch:closed':1})
+    sample(4,{[k+'release']:1,[k+'forks']:6,truckBusy:0})
+    sample(5,{[k+'release']:1,[k+'stand']:6,'dispatch:lift':1})
+    s.time=5/secondsPerDay
+    const g=measuredLine(s,null)
+    ;[g.ship,g.lift,g.hand].map(n=>[n.impact,n.loss?.scene.cause])
+  `)
+  assert.deepEqual(Array.from(rows,row=>[...row]),[[0,undefined],[1,'staff'],[1,'dispatch']])
+})
+
+test('old saves keep only confirmed final handovers and never count the next lot against the old product',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350),lot=s.job,k=meterLine(lot)
+    s.time=4
+    s.delivered=lot.qty-6
+    s.lift.load=6
+    const h=meterLot(s,lot)
+    h.units[lot.qty-1]={start:1,work:0,ride:0,pack:2.4}
+    for(let d=1;d<=8;d++) Object.assign(meterDay(s,d),{observed:1,[k+'ticks']:1,[k+'forks']:6,truckBusy:1})
+    restoreLineMeters(s)
+    const old=measuredLine(s,null)
+    s.product=1
+    const other=measuredLine(s,null)
+    ;[old.ship.impact,other.ship.impact]
+  `)
+  assert.deepEqual([...result],[4,0])
+})
+
+test('equal interruption time follows capacity per finished unit, independent of diagram order',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    const g=lineDiagram(s,null,90),[a,b]=g.cart.from
+    a.capacity=60
+    b.capacity=30
+    const rows=[a,b].map(n=>({scene:{},intervals:[{start:1,end:3,
+      scene:{id:n.focus,cause:'repair',product:g.product,places:[[n.focus,'cause',0,0]]}}]}))
+    lineEvidence(s,g,rows)
+    const first=g.pace
+    g.nodes.reverse()
+    lineEvidence(s,g,rows)
+    ;[first===b,g.pace===b]
+  `)
+  assert.deepEqual([...result],[true,true])
+})
+
 test('each recipe retains its branches, every installed shop and exactly one dispatch node',()=>{
   const results=model(`
     const seen=new Set()

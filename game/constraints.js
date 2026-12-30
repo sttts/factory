@@ -105,6 +105,11 @@ function problemCauses(s,capacity) {
 
   // Keep the passage clear of false alarms during ordinary pickup, handover and deliberate holds.
   function transferCause() {
+    const lot=dispatchLot(s)
+    if(!canPack(s)||awaitingDispatch(s,lot)) {
+      const cause=dispatchFault(null)
+      if(cause) return cause
+    }
     const transfer=blockedTransfer(s)
     if(transfer) {
       const [stage,reason]=transfer
@@ -124,6 +129,15 @@ function problemCauses(s,capacity) {
       const reason=stages[slowest].name
       return slowest==='pack'?packing(reason):add(null,slowest,slowest,reason,'busy')
     }
+  }
+
+  function dispatchFault(line) {
+    const block=dispatchBlock(s)
+    if(!block) return
+    const stop=dispatchStops[block]
+    const root=add(line,'lift','lift',stop.reason,stop.cause)
+    root.handover=stop
+    return root
   }
 
   function packing(reason) {
@@ -217,7 +231,11 @@ function problemCauses(s,capacity) {
 
   // Different lines can share one delayed delivery. Count each affected workstation only once.
   for(const l of s.lines) {
-    if(!l.remaining||l.service||l.buildUntil>s.time||l.state==='Wartet auf Freigabe') continue
+    if(!l.remaining) {
+      if(awaitingDispatch(s,sidePackingLot(s,l))) dispatchFault(l)
+      continue
+    }
+    if(l.service||l.buildUntil>s.time||l.state==='Wartet auf Freigabe') continue
     const press=lineMachine(s,l.id)
     const bench=s.objects.find(o=>o.lineId===l.id&&o.type==='bench')
     if(!press||!bench) continue
@@ -522,7 +540,7 @@ function observeFloorScenes(s,h) {
     if(h.rows) archiveFloorScenes(s,h)
     h.scenes=h.scenes.filter(e=>e.end>tick-window)
   }
-  if(s.job||s.lines.some(l=>l.remaining)) {
+  if(s.job||s.freight?.length||s.lines.some(l=>l.remaining)) {
     const causes=problemCauses(s,mainCapacity(s))
     let mainStopped=false
     for(const root of causes.values()) {
@@ -779,6 +797,9 @@ function problemReport(s,primary,capacity,steps,line) {
 function constraintImpact(s,{primary,capacity,rates,steps,line}) {
   const lot=line||s.job
   if(!primary||!lot?.qty||lot.internal||primary.level!=='fault') return
+
+  // Only project a throughput loss for a production stage with outstanding work.
+  if(primary.handover||!steps.includes(primary.stage)) return
   const {stage,kind,incoming}=primary
   const other=Math.min(...steps.filter(k=>k!==stage).map(k=>capacity[k]))
   const restored=kind==='busy'||kind==='overload'||!capacity[stage]?other:Math.min(other,capacity[stage])
@@ -824,7 +845,10 @@ function rankProblems(s,causes,main) {
     }
     quotes.set(root,impacts)
     root.usage=typeof root.target==='object'?utilization(root.target):stageUsage(s,root.stage)
-    if(root.key==='stock:'+root.product) {
+    if(root.handover?.stock) {
+      root.stock=loadingUnits(s)
+      root.limit=loadingLimit(s,liftModel(s),liftCargoLot(s))
+    } else if(root.key==='stock:'+root.product) {
       root.stock=s.stock[root.product]
       root.limit=storage(s).capacity
     } else {

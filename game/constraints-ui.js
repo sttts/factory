@@ -124,6 +124,7 @@ function toggleProblemMotion() {
 }
 
 function problemLocation(s,r) {
+  if(r.handover?.name) return r.handover.name
   if(r.part) return departments[r.part][0]
   if(r.id.startsWith('stock:')) return products[r.product].material
   const name=isFinisher(r.target?.type)?buildables[r.target.type][0]:s.presses.includes(r.target)?r.target.name:stages[r.stage].name
@@ -148,6 +149,7 @@ function problemCounts(r) {
 }
 
 function problemStock(r) {
+  if(r.handover?.stock) return r.handover.stock
   if(r.part) return departments[r.part][3]
   return r.id.startsWith('stock:')?'Vorrat':stages[r.stage].stock
 }
@@ -168,7 +170,7 @@ function problemSummary(s,r) {
     }
   }
   else if(r.target?.health!=null&&['repair','wear'].includes(r.kind)) parts.push(tr('Zustand')+' '+Math.round(r.target.health)+' %')
-  else if(r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
+  else if(r.handover||r.kind==='traffic'||r.kind==='road') parts.push(tr('Wartezeit')+' '+clockText(Math.floor(r.age)))
   else if(r.target?.observed||s.gauge?.[r.stage]?.observed||r.usage) parts.push(tr('Auslastung')+' '+r.usage+' %')
   else if(r.limit) parts.push(tr(problemStock(r))+' '+r.stock+' / '+r.limit)
   const counts=problemCounts(r)
@@ -260,7 +262,8 @@ function constraintPanel(s,win) {
   let body
   if(lead) {
     const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    const station=lead.kind==='equipment'||isFinisher(lead.target?.type)?group(pressureActions(s,lead)):''
+    const station=lead.handover?group(link('Versand','shipping')):
+      lead.kind==='equipment'||isFinisher(lead.target?.type)?group(pressureActions(s,lead)):''
     body=remedyPanel(s,lead)+station+compare+problemEvidence(s,lead)
   } else {
     const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)

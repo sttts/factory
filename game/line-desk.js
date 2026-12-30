@@ -24,6 +24,7 @@ function meterReason(n) {
   if(n.focus==='cart'&&n.duration('road')) return 'Wartet auf freien Weg'
   if(n.focus==='cart'&&n.duration('both')&&!cause) return 'Zu spät abgeholt und geliefert'
   return {staff:'Personal fehlt',delivery:'Lieferlücke',material:'Material fehlt',door:'Durchgang blockiert',
+    truck:dispatchStops.truck.reason,dispatch:'Wartet auf Abtransport',
     service:'Wartung',repair:'Defekt',traffic:'Wartet auf freien Weg',road:'Wartet auf freien Weg',
     power:'Ausgeschaltet',busy:'Am Limit',pace:'Am Limit'}[cause]||'Engpass'
 }

@@ -389,6 +389,10 @@ function readLineStock(s,values) {
   const lot=dispatchLot(s)
   if(lot&&!boxedGoods(lot)) add(meterLine(lot)+'loaded',loadedMain(s))
   for(const o of s.freight||[]) if(o.hauled===undefined) add(meterLine(o)+'loaded',o.qty)
+  const block=dispatchBlock(s)
+  if(block) add('dispatch:'+block,1)
+  if(s.incident||s.strike) add('dispatch:closed',1)
+  for(const order of [lot,...s.freight||[]]) if(awaitingDispatch(s,order)) add(meterLine(order)+'release',1)
   add('observed',1)
   if(s.lift.progress) add('liftBusy',1)
   if(!shippingTruckReturned(s)) add('truckBusy',1)
@@ -549,6 +553,16 @@ function restoreLineMeters(s) {
   h.days=rows
   delete h.columns
 
+  // An older open consignment still has the exact packing time of its last unit.
+  // Never extrapolate from a quiet machine or from the date the order was started.
+  for(const lot of [dispatchLot(s),...s.freight||[]]) {
+    if(!awaitingDispatch(s,lot)) continue
+    const packed=h.lots[lot.lotId]?.units[lot.qty-1]?.pack
+    if(packed==null) continue
+    const k=meterLine(lot)
+    for(const {day,values} of rows) if(values[k+'ticks']&&day>=motionSeconds(packed)) values[k+'release']=1
+  }
+
   // A reload between samples must not count the last half-day again as foreground work.
   const now=problemSecond(s.time)
   const scenes=expandMeterScenes(h)
@@ -567,6 +581,7 @@ function measuredLine(s,line) {
 
 function constraintStage(g) {
   const n=g.pace
+  if(n===g.ship||n===g.hand) return 'lift'
   return n===g.cart?'cart':g.tables.includes(n)?'pack':g.cart.from.includes(n)?'feed':n.focus
 }
 
@@ -715,7 +730,7 @@ function lineDiagram(s,line,days) {
   const tables=row(benches.map((o,i)=>stage('Packtisch',[cart],k+meterStation(o),line?capacity.pack:tableCapacity(s,o),
     benches.length===1?inventory(k+'boxes',line?undefined:18):null,{machine:o,number:benches.length>1?i+1:null,
       focus:floorKey(s,o),approx:!line,time:meter(k+'pack:days',values[k+'pack:seen']||0)})))
-  let last=tables
+  let last=tables,hand,lift
   if(benches.length>1) last=row([stage('Verpackt',tables,k+'pack',capacity.pack,inventory(k+'boxes',line?undefined:18),{focus:'pack',icon:'order',action:'panel:table0'})])
   const lot=line||(dispatchLot(s)?.product===p?dispatchLot(s):s.job)||{product:p}
   const truck=boxedGoods(lot),shipping='panel:shipping'
@@ -723,11 +738,11 @@ function lineDiagram(s,line,days) {
     const carrier=employee(s,6),m=mapOf(s),point=line?sideDispatchPoint(s,line):nearGoal(m,s.fittings[2].drop||[9,6])
     const walk=carrier&&point?coverWalk(m,nearGoal(m,dispatchStand),point,walkingPace(carrier)):Infinity
     const batch=loadingLimit(s,liftModel(s),lot)
-    const hand=stage('Versand',last,k+'hand',walk?MONTH*(line?batch:2*palletUnits)/(2*walk):null,
+    hand=stage('Versand',last,k+'hand',walk?MONTH*(line?batch:2*palletUnits)/(2*walk):null,
       inventory(k+'stand',bufferLimit(s,'lift')),{...shared('handBusy'),icon:'order',action:shipping,transit:inventory(k+'carry',2*palletUnits)})
     row([hand])
     const mode=loadingMode(s,lot)
-    const lift=stage(mode==='direct'?'Portalkran':'Stapler',[hand],k+'lift',batch*MONTH/liftTravelDays(s),
+    lift=stage(mode==='direct'?'Portalkran':'Stapler',[hand],k+'lift',batch*MONTH/liftTravelDays(s),
       inventory(k+'forks',batch),{...shared('liftBusy'),focus:'lift',icon:'lift',action:shipping,relay:mode==='relay'})
     last=[lift]
   }
@@ -736,13 +751,14 @@ function lineDiagram(s,line,days) {
     inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),action:shipping,delivery:recipe.delivery})
   row(last[0]?.focus==='lift'?[...last,ship]:[ship])
   const finished=values[k+'finished']||0
-  return {nodes,rows,product:p,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,ship,finished,elapsed:meter(k+'elapsed',finished),
+  return {nodes,rows,product:p,prefix:k,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,
+    hand,lift,ship,finished,elapsed:meter(k+'elapsed',finished),
     work:meter(k+'working',finished),ride:meter(k+'moving',finished)}
 }
 
 // Work back from dispatch. Parallel benches and duplicate shops pool their capacity.
 // Shared predecessors consume the sum of branch requirements, including cuts per blank.
-function linePace(g) {
+function linePace(g,candidates=g.nodes) {
   const demand=new Map([[g.ship,1]]),recipe=productionRecipe(g.product)
   const groups=new Map(),costs=new Map()
   function group(n) {
@@ -782,15 +798,44 @@ function linePace(g) {
       demand.set(parent,(demand.get(parent)||0)+units)
     }
   }
-  let pace=g.cart,limit=Infinity
+  let pace,limit=Infinity
   for(const [key,cost] of costs) {
     const pool=groups.get(key)
+    const eligible=pool.filter(n=>candidates.includes(n))
+    if(!eligible.length) continue
     const capacity=pool.reduce((a,n)=>a+(Number.isFinite(n.capacity)?n.capacity:0),0)
     if(!pool.some(n=>Number.isFinite(n.capacity))||capacity/cost>=limit) continue
     limit=capacity/cost
-    pace=pool.reduce((a,b)=>(b.output||0)>(a.output||0)?b:a)
+    pace=eligible.reduce((a,b)=>(b.output||0)>(a.output||0)?b:a)
   }
-  return pace
+  return pace||candidates.reduce((a,b)=>a.key<b.key?a:b)
+}
+
+// Trace a blocked output downstream through the shared handovers. Working on a
+// final pallet is routine unless a physical stop prevents it from moving on.
+function dispatchEvidence(g,samples) {
+  if(!g.lift) return
+  const {prefix}=g,stops=Object.keys(dispatchStops)
+  for(const [day,v] of samples) {
+    if(v['dispatch:closed']) continue
+    const full=g.tables.some(n=>v[n.key+':out'])
+    if(!full&&!v[prefix+'release']) continue
+    const boxes=v[prefix+'boxes'],forks=v[prefix+'forks'],stand=v[prefix+'stand']
+    if(!boxes&&!stand&&!forks&&!v[prefix+'carry']) continue
+
+    // Older observations already recorded both the truck trip and the line holding the forks.
+    let block=stops.find(key=>v['dispatch:'+key])
+    if(!block&&v.truckBusy&&Object.keys(v).some(k=>k.endsWith(':forks')&&v[k])) block='truck'
+    if(block==='hand'&&!boxes) block=null
+    if(!block&&!full) continue
+    const stop=dispatchStops[block]
+    const node=stop?g[stop.node]:stand||forks?g.lift:g.hand
+    const cause=stop?.cause||'dispatch'
+    node.harm.add(day)
+    const reasons=node.dispatch??={}
+    const time=reasons[cause]=(reasons[cause]||0)+1
+    if(!node.loss||time>node.loss.time) node.loss={scene:{cause},time}
+  }
 }
 
 // Distinguish the station that lost work from the one that held it up. Both the
@@ -801,6 +846,7 @@ function lineEvidence(s,g,rows) {
     n.ports=[]
     n.delays=[]
     n.loss=null
+    n.dispatch=null
     n.harm=new Set()
     n.impact=0
   }
@@ -875,14 +921,16 @@ function lineEvidence(s,g,rows) {
       if(time&&(!n.loss||time>n.loss.time)) n.loss={scene,time}
     }
   }
+  dispatchEvidence(g,samples)
   const affected=g.nodes.some(n=>n.harm.size)
   for(const n of g.nodes) {
     n.hot=n.harm.size>0
     n.impact=affected?n.harm.size:n.loss?.time||0
   }
-  const measured=g.nodes.reduce((a,b)=>a.impact>=b.impact?a:b)
-  g.estimated=!measured.impact
-  g.pace=g.estimated?linePace(g):measured
+  const impact=Math.max(...g.nodes.map(n=>n.impact))
+  const leaders=g.nodes.filter(n=>n.impact===impact)
+  g.estimated=!impact
+  g.pace=leaders.length===1?leaders[0]:linePace(g,leaders)
 }
 
 // Follow a recorded cause to its own branch. A waiting consumer never inherits its supplier's fault.
@@ -892,6 +940,7 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
     return cause==='delivery'||cause==='material'?stock?.dock:stock
   }
   if(product!==g.product&&!(lines?.length>1)) return
+  if(cause==='truck') return g.ship
   if(id==='pack') return g.nodes.find(n=>n.focus==='pack')||g.tables[0]
   if(stage==='cart'&&id.startsWith('line:')) return g.nodes.find(n=>n.focus==='cart')
   if(id==='feed'&&cause==='staff') return g.nodes.find(n=>n.focus==='warehouse')
