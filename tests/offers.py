@@ -394,6 +394,7 @@ def check_supply_clocks(page):
     # After receipt the stock level continues to fall even with the supplier menu closed.
     js("""state=startShift(state.identity)
         state.job.qty=120
+        state.purchase.qty=24
         for(let i=0;i<1200&&(state.purchase||state.receipt);i++) tick(state,step/secondsPerDay)
         updateUI(true)""")
     before = js('state.stock[0]')

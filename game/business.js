@@ -523,12 +523,12 @@ function materialRail(row) {
   const bands=[]
   let edge=cover,remaining=Math.max(0,needed-available)
   const add=(qty,start,kind,progress)=>{
-    const duration=Math.min(remaining,qty)*step
-    if(duration<=0) return
+    const units=Math.min(remaining,qty)
+    if(units<=0) return
     if(start>edge) bands.push({from:edge,to:start,kind:'gap',progress:null})
-    bands.push({from:start,to:start+duration,kind,progress})
-    remaining-=duration/step
-    edge=start+duration
+    edge=start+units*step
+    bands.push({from:start,to:edge,kind,progress})
+    remaining-=units
     span=Math.max(span,edge+remaining*step)
   }
   if(places.unloading) add(places.unloading,edge,'inbound',.99)
