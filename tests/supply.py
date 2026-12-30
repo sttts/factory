@@ -324,6 +324,7 @@ def check(engine):
         assert 'Automatik an' in supply.get_attribute('aria-description')
 
         check_receipts(page, False)
+        check_parallel_supply_markers(page)
         check_receiving_rail(page, False)
         check_paid_supply_gap(page, False)
         check_follow_up(page, False)
@@ -385,6 +386,7 @@ def check(engine):
         assert js("panels.lastElementChild.id==='win-management' && deskRole==='buying' && deskUnit===0")
         assert js("state.purchase.vendor===2 && !state.autoBuy")
         check_receipts(page, True)
+        check_parallel_supply_markers(page)
         check_receiving_rail(page, True)
         check_paid_supply_gap(page, True)
         check_follow_up(page, True)
@@ -500,6 +502,31 @@ def check_receipts(page, touch):
     # After the final arrival, keep keyboard navigation on this same material.
     receive_truck()
     assert menu.locator('#supplyChoices [aria-selected=true]').evaluate('el=>document.activeElement===el')
+
+
+def check_parallel_supply_markers(page):
+    js = page.evaluate
+    js("""()=>{
+      setSpeed(0);closeDealMenu();panels.replaceChildren()
+      const s=state=startShift(undefined,0,112350)
+      arrangeWorkshop(s,0)
+      Object.assign(s,{money:2000,purchase:null,vendor:0,lastReceipt:0,autoBuy:false,autoOrder:false,talks:false})
+      s.job.qty=72
+      s.stock[0]=s.feeder.qty=15
+      s.available[0]=120
+      if(!orderMaterials(s,12,0)) throw Error('Could not book the first supplier truck')
+      s.time=4
+      if(!orderMaterials(s,18,0)) throw Error('Could not book the second supplier truck')
+      s.time=s.purchase.arrives-.25
+      updateUI(true)
+    }""")
+    tile = page.locator('#deals [data-deal=purchase]')
+    markers = tile.locator('.supply-band .supply-travel')
+    assert markers.count() == 2
+    js('state.time=state.purchase.arrives;employee(state,8).sick=state.time+5;updateUI(true)')
+    assert tile.evaluate('b=>b.deal.waiting&&b.deal.loads[1].left===8')
+    assert markers.count() == 1
+    assert markers.evaluate("m=>Math.abs(parseFloat(m.style.left)-100*(1-8/18))<.1")
 
 
 def check_receiving_rail(page, touch):
@@ -841,7 +868,8 @@ def check_reserve(page, touch):
     assert js('state.money===31&&!state.purchase&&state.autoBuy')
     click(market.locator('.supply-action [data-action="buy:23"]'))
     assert js('state.money===0&&state.purchase.qty===23&&!state.purchase.automatic&&state.autoBuy')
-    assert not note.count()
+    assert 'Kasse 0 M' in note.inner_text().replace('\u00a0', ' ')
+    assert note.locator('b').inner_text() == '35\u00a0M'
 
 
 def check_follow_up(page, touch):

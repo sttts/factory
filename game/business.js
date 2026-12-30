@@ -557,7 +557,7 @@ function unloadingSupply(s,id,part,incoming) {
 
 // Forecast stock cover and carrier progress separately on the same rail.
 function materialRail(row) {
-  const {stock,places,needed,available,loads,plan,orderBy,waiting,receipt}=row
+  const {stock,places,needed,available,loads,plan,orderBy,receipt}=row
   const lead=orderBy!=null?plan.lead+plan.slotWait:stock.lead
   const unit=stock.rate>0?motionSeconds(1/stock.rate):null
   const timed=unit!=null&&stock.cover!=null
@@ -577,12 +577,11 @@ function materialRail(row) {
   const starter=loads.find(load=>load.firstQty)
   for(const load of suppliesInUseOrder(receipt?[...loads,receipt]:loads)) {
     const eta=supplyReadyIn(load)
-    const held=waiting&&load.source==='Lieferant'
+    const held=load.source==='Lieferant'&&load.left<=0
     const start=timed&&!held&&remaining&&Number.isFinite(eta)?Math.max(edge,eta):edge
-    const duration=load.duration+(eta-load.left)
     // At the gate the shipment still waits for acceptance; the stock ledger decides the handover.
-    const sameTruck=starter&&load.source===starter.source&&eta===starter.firstReadyIn&&remaining>load.incoming
-    const travel=!held&&!sameTruck&&duration>0?Math.max(0,Math.min(.99,1-eta/duration)):null
+    const sameTruck=starter&&load.purchase===starter.purchase&&eta===starter.firstReadyIn&&remaining>load.incoming
+    const travel=!held&&!sameTruck&&load.duration>0?Math.max(0,Math.min(.99,1-load.left/load.duration)):null
     const progress=load.receiving ? .99 : travel
     const late=start>edge||load.receiving&&row.receiptBlocked
     add(load.incoming,start,late?'late':'inbound',progress)
