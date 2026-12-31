@@ -671,7 +671,8 @@ function replenishmentWindow(s,stock,loads,missing,preview=false,part) {
   return {lead,slotWait,cover,missing,margin}
 }
 
-function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=refillDemand(s)) {
+function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=refillDemand(s),
+  pending=pendingPurchase(s,stock.id)) {
   const {id,qty,needed}=stock
 
   // A signed follow-up can be bought ahead. An unsigned quote is only a preview for the owner.
@@ -686,7 +687,6 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=
   const open=s.job?.product===id&&!s.job.internal&&!hasFollowUp(s,0)
   const offer=!s.autoBuy&&!missing&&open&&needed>0&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
-  const pending=pendingPurchase(s,id)
   const preview=!!offer&&needed+offer.qty>qty+paid
   const covered=s.autoBuy&&!missing&&open&&!supervision(s,0,'buying')
   const timing=replenishmentWindow(s,stock,loads,missing,preview)
@@ -1043,9 +1043,11 @@ function refillDemand(s,plans) {
 function materialSchedule(s,plans) {
   const goods=materialDemand(s,plans)
   const reservations=refillDemand(s,plans)
+  const pending=pendingMaterials(s)
   const material=id=>materialBin(goods,id)
   const shops=shopDemand(s)
   for(const [id,shop] of shops) if(shop.stockProduction) material(id)
+  for(const id of pending?.keys()||[]) material(id)
 
   // The truck, last wagon or works vehicle may outlive its original order.
   for(const purchase of supplierPurchases(s)) material(purchase.product)
@@ -1053,7 +1055,6 @@ function materialSchedule(s,plans) {
   const train=s.rail?.train
   if(train&&train.unloaded<train.cars) material(train.product)
   for(const trip of s.network.trips) if(!trip.returning&&trip.to===0) material(trip.material)
-  if(!goods.size) for(const id of pendingMaterials(s)?.keys()||[]) material(id)
   if(!goods.size) material(s.reorderProduct??s.product)
   const rows=[]
   for(const demand of goods.values()) {
@@ -1061,7 +1062,7 @@ function materialSchedule(s,plans) {
     const stock=stockForecast(s,id,shops),loads=incomingSupplies(s,id)
 
     // The automatic buyer handles a signed repeat only. The strip also previews later reservations.
-    const reorder=purchaseWindow(s,stock,loads,reservations)
+    const reorder=purchaseWindow(s,stock,loads,reservations,pending?.get(id)||0)
     const places=stockLocations(s,stock)
     const plan=displaySupply(stock,places,loads,demand,reorder)
 

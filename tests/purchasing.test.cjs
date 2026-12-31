@@ -137,6 +137,15 @@ test('buying in person leaves a visible next step if the previous delivery used 
     const {pending,waiting,stock}=purchaseSummary(s)
     const call=businessAdvice(s).find(t=>t.pending)
     const before=[stock.stockProduction,pending,waiting,call.pending===pending,!s.job&&!s.purchase]
+    const mixed=deserialize(serialize(s))
+    mixed.skills.push(9)
+    mixed.money=9000
+    for(const o of mixed.objects) if(departments[o.type]) o.stopped=true
+    const saw=installBuilding(mixed,footprint('saw',1,-5,0))
+    tick(mixed,step/secondsPerDay,false)
+    if(saw.operator==null) throw Error('Sawmill has no operator')
+    const {materials}=businessItems(mixed).find(item=>item.key==='purchase')
+    const materialRows=materials.map(row=>[row.stock.id,row.pending||0])
     const poor=structuredClone(s)
     poor.contracts[1].price=.1
     if(purchaseSummary(poor).pending) throw Error('Unprofitable restock')
@@ -144,9 +153,9 @@ test('buying in person leaves a visible next step if the previous delivery used 
     const copy=deserialize(serialize(s))
     if(copy.purchasesLearned) throw Error('A pending shipment counted as a delivery')
     for(let i=0;i<3000&&(!copy.job||!copy.purchasesLearned);i++) tick(copy,step/secondsPerDay)
-    ;[...before,copy.job?.product,copy.purchasesLearned,!!copy.autoBuy]
+    ;[...before,copy.job?.product,copy.purchasesLearned,!!copy.autoBuy,materialRows]
   `)
-  assert.deepEqual([...results],[1,49,true,true,true,1,1,false])
+  assert.deepEqual(structuredClone(results),[1,49,true,true,true,1,1,false,[[1,48],[9,0]]])
 })
 
 test('the shortcut follows Hilde’s actual introduction and outlives the short history',()=>{
