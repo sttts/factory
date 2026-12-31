@@ -130,7 +130,7 @@ function clearPlanTool() {
   building=false
   project=null
   placementError=''
-  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false,deviceSite:null})
+  if(floorPlan) Object.assign(floorPlan,{target:null,selection:null,mode:'select',confirmExit:false,deviceSite:null,rackPick:false,rackPort:null})
 }
 function repeatsPlacement() {
   return !project&&(toolGroups.hall.includes(building)||toolGroups.ways.includes(building)||['fence','tree'].includes(building))
@@ -212,7 +212,7 @@ function queueChange(edit,{placement=false}={}) {
   reviewPlan()
 }
 function canRotate() {
-  if(floorPlan?.confirmExit||floorPlan?.visit) return false
+  if(floorPlan?.confirmExit||floorPlan?.visit||floorPlan?.rackPick) return false
   const o=floorPlan?.target||floorPlan?.selection
   if(o) {
     if(!movable(o)||o.fixed&&!building||o.type==='path'||o.type==='duct'||o.type==='crane') return false
@@ -327,6 +327,11 @@ function escapePlanner() {
     floorPlan.exitTool=null
     return updateUI(true)
   }
+  if(floorPlan.rackPick) {
+    floorPlan.rackPick=false
+    syncRackPortMenu()
+    return $('#catalogue [data-plan=buffer]')?.focus({preventScroll:true})
+  }
   if(project?.positions.length) return $('#revisePlan').click()
   if(building||floorPlan.selection||floorPlan.mode==='remove') clearPlanTool()
   else if(floorPlan.compare) return plannerAction('compare')
@@ -427,6 +432,40 @@ function switchPlannerTool(key) {
   updateUI(true)
 }
 
+// Keep the two directions beside their tile, even as the palette scrolls.
+function syncRackPortMenu() {
+  const menu=$('#rackPortMenu'),tile=$('#catalogue [data-plan=buffer]')
+  const visible=!!(floorPlan?.rackPick&&floorPlan.catalogue&&!floorPlan.confirmExit&&!floorPlan.visit&&tile)
+  tile?.setAttribute('aria-expanded',visible)
+  menu.hidden=!visible
+  if(!visible) return
+
+  if(menu.language!==language) {
+    const labels=[['in','Eingang'],['out','Ausgang']]
+    menu.setAttribute('aria-label',tr('Zwischenlager'))
+    menu.innerHTML=labels.map(([id,label])=>'<button type="button" data-port="'+id+'" data-intent="filter"'+
+      ' aria-pressed="'+(id==='in')+'">'+tr(label)+'</button>').join('')
+    menu.language=language
+  }
+  const anchor=tile.getBoundingClientRect(),palette=$('#catalogue').getBoundingClientRect()
+  if(anchor.bottom<=palette.top+$('#catalogue [data-edit=palette]').offsetHeight||anchor.top>=palette.bottom) {
+    floorPlan.rackPick=false
+    tile.setAttribute('aria-expanded',false)
+    menu.hidden=true
+    return
+  }
+  const w=menu.offsetWidth,h=menu.offsetHeight,gap=9
+  const area=$('main').getBoundingClientRect()
+  const above=anchor.top-h-gap,below=anchor.bottom+gap
+  const onTop=below+h>area.bottom-5&&above>=area.top+5
+  const x=anchor.left+anchor.width/2
+  const left=hintClamp(x-w/2,5,innerWidth-w-5)
+  menu.style.left=left+'px'
+  menu.style.top=(onTop?above:below)+'px'
+  menu.style.setProperty('--point',hintClamp(x-left,10,w-10)+'px')
+  menu.dataset.edge=onTop?'bottom':'top'
+}
+
 function installPlanner() {
   addHintButton($('#project'))
 
@@ -450,10 +489,32 @@ function installPlanner() {
     const action=e.target.closest('button')?.dataset.edit
     if(action) plannerAction(action)
   }
-  $('#catalogue').onclick=e=>{
+  const palette=$('#catalogue'),rackMenu=$('#rackPortMenu')
+  palette.addEventListener('scroll',syncRackPortMenu)
+  document.addEventListener('pointerdown',e=>{
+    if(!floorPlan?.rackPick||e.target.closest('#rackPortMenu,#catalogue [data-plan=buffer]')) return
+    floorPlan.rackPick=false
+    syncRackPortMenu()
+  })
+  rackMenu.onclick=e=>{
+    const port=e.target.closest('button')?.dataset.port
+    if(!floorPlan?.rackPick||!port) return
+    beginConstruction('buffer')
+    if(building==='buffer') floorPlan.rackPort=port
+    updateUI(true)
+  }
+  palette.onclick=e=>{
     const b=e.target.closest('button')
     if(!b) return
     const {edit,category,plan,prerequisite,tech}=b.dataset
+    if(plan==='buffer'&&!prerequisite) {
+      floorPlan.rackPick=!floorPlan.rackPick
+      dismissButtonHelp()
+      syncRackPortMenu()
+      if(floorPlan.rackPick) rackMenu.firstElementChild?.focus({preventScroll:true})
+      return
+    }
+    floorPlan.rackPick=false
     if(prerequisite) return visitFromPlan(prerequisite,tech)
     if(category) return showCategory(category,e.detail>0)
     if(edit==='palette'&&e.detail&&b.moved) return
@@ -466,6 +527,7 @@ function installPlanner() {
 }
 
 function showCategory(category,pointer) {
+  floorPlan.rackPick=false
   floorPlan.catalogue=true
   floorPlan.category=category
   if(camera.width<800&&camera.height>camera.width) floorPlan.folded=true
@@ -513,7 +575,8 @@ function planTile(site,type,budget) {
   const need=locked?'<small>'+tr('Forschung')+' · '+tr(techniques[tech][0])+'</small>':''
   const link=locked?' data-prerequisite="lab" data-tech="'+tech+'" data-intent="view"':''
   const outputs=floorPlan.category==='machines'?planOutputs(site,type):''
-  return '<button data-plan="'+type+'" data-map="'+type+'"'+link+'><canvas aria-hidden="true"></canvas><span>'+
+  const menu=type==='buffer'?' aria-haspopup="dialog" aria-controls="rackPortMenu" aria-expanded="false"':''
+  return '<button data-plan="'+type+'" data-map="'+type+'"'+link+menu+'><canvas aria-hidden="true"></canvas><span>'+
     tr(name)+'</span><small>'+price+'</small>'+need+warning+outputs+'</button>'
 }
 function planShortcuts(site,category) {
@@ -565,9 +628,9 @@ function planBoard() {
   if(toggle.getAttribute('aria-label')!==label) toggle.setAttribute('aria-label',label)
   $('#catalogue').hidden=!floorPlan||floorPlan.confirmExit
   panel.hidden=!floorPlan||!!project&&!floorPlan.confirmExit
-  if(!floorPlan) return
-  planCatalogue(worksite())
-  if(panel.hidden) return
+  if(floorPlan) planCatalogue(worksite())
+  syncRackPortMenu()
+  if(!floorPlan||panel.hidden) return
   const html=planContents()
   if(panel.lastHTML!==html) {
     panel.innerHTML=html

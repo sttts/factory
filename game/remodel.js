@@ -117,6 +117,10 @@ function editRemodel(plan,edit) {
   }
   const add=o=>{
     const placed={...o,age:d.month,health:100}
+    if(departments[placed.type]) {
+      d.plannedAssets=(d.plannedAssets||0)+1
+      placed.plannedAsset=d.plannedAssets
+    }
     if(placed.type==='conveyor') connectConveyor(d,placed)
     d.objects.push(placed)
   }
@@ -266,7 +270,7 @@ function reviewRemodel(plan) {
   if(lifting) return fail('Nicht verfügbar',lifting.before)
   if(s.lost||s.remodel||d.objects.length>800) return fail('Nicht verfügbar')
   for(const {before:o} of q.sales) {
-    if(o.type==='buffer'&&rackLoad(s,o)) return fail('Erst das Zwischenlager leeren.',o)
+    if(o.type==='buffer'&&rackLoad(s,o,true)) return fail('Erst das Zwischenlager leeren.',o)
     if(o.type==='hall'&&[...d.objects,...d.fittings,...d.presses].some(it=>!it.raised&&it.type!=='hall'&&o.x>=it.x&&o.x<it.x+(it.w||2)&&o.y>=it.y&&o.y<it.y+(it.d||2))) return fail('Erst die Einrichtung verkaufen.',o)
   }
   if(storage(d).capacity<storage(d).used&&count(d,'store')<count(s,'store')) return fail('Zuerst das Lager leeren.')
@@ -457,12 +461,19 @@ function applyRemodel(s,d,q,site=true) {
   for(const o of q.added) {
     const item={...o}
     delete item.lineId
+    delete item.plannedAsset
+    if(item.type==='buffer'&&item.station?.startsWith('in-plan')) delete item.station
     const placed=installBuilding(s,item,strokesAt.get(o.type)||equipmentPoint(o))
     if(placed.type==='conveyor') beltsToConnect.push(placed)
     byDraft.set(o,placed)
     run=strokes.includes(o.type)&&o.type===last?(run+1)%8:0
     last=o.type
     job(placed,null,run*q.duration/14)
+  }
+  // Resolve a rack linked to a shop purchased in the same blueprint.
+  const inputs=new Map(q.added.filter(o=>o.plannedAsset).map(o=>[shopInputQueue(o),shopInputQueue(byDraft.get(o))]))
+  for(const o of q.added) if(o.type==='buffer'&&o.station?.startsWith('in-plan')) {
+    byDraft.get(o).station=inputs.get(o.station)
   }
   for(const l of q.lines) {
     commission(s,byDraft.get(lineMachine(d,l.id)),byDraft.get(lineBench(d,l.id)),l.product,site?until:0)

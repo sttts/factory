@@ -40,7 +40,10 @@ function beginConstruction(type,equipment) {
   if(type==='crane') worksite().rot=0
   beginProject(type,equipment)
   building=type
-  if(type==='buffer') rackTarget=paceSetter(state)
+  if(type==='buffer') {
+    rackTarget=paceSetter(state)
+    floorPlan.rackPort='in'
+  }
 }
 
 // Both highlighted cells select the same crossbeam, including on a touch screen.
@@ -55,6 +58,7 @@ function proposal() {
   const plan=layout(worksite(),building,start||end,end)
   if(building==='buffer'&&!plan.issue) {
     const rack=plan.cells[0]
+    rack.port=floorPlan.rackPort||undefined
     rack.station=rackDestination(worksite(),rack,rackTarget)?.id
   }
   return plan
@@ -191,7 +195,7 @@ function equipment(s,i,o,splitCrane=false) {
         if(i<0) return
         const q=queueMap(s).links.get(o)?.queue
         hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+rackLoad(s,o)+' / '+rackSize,
-          q?'Vor '+q.name+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
+          q?rackPortLabel(s,q)+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
         return
       }
       case 'press':

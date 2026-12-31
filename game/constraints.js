@@ -408,8 +408,8 @@ function stationBins(s,o,line) {
     const feed=local(-cell(o.x,o.y),input||'blank',input?departments[input][3]:products[shopMaterials[o.type][0]].material)
 
     // A partially used coil still occupies one place on the machine.
-    if(o.cuts) feed.qty++
-    feed.limit=cartCapacity+refillAt
+    feed.qty=shopInputStock(s,o)
+    feed.limit=shopInputLimit(s,o)
     return [feed,bin(id,freeParts(s,o.type),part[3],id,null,'material',o.type)]
   }
 

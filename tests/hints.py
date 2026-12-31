@@ -69,6 +69,10 @@ def check_build_help(browser, touch):
         tile, preview, shown = preview_part(kind)
         press(tile, touch=touch)
         preview.wait_for(state='detached')
+        if kind == 'buffer':
+            menu = page.locator('#rackPortMenu')
+            assert menu.locator('button').all_inner_texts() == ['Eingang', 'Ausgang']
+            press(menu.locator('[data-port=in]'), touch=touch)
         image = page.locator(f'#coach figure[data-part={kind}]')
         if not touch and kind == 'crane':
             key.hover()

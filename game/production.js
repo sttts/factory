@@ -197,9 +197,24 @@ function nearbyQueues(m,o,targets,route) {
   return choices
 }
 
+function rackMatchesPort(rack,q) { return !rack.port||!!q.output===(rack.port==='out') }
+
 function rackDestination(s,rack,preferred) {
-  const options=nearbyQueues(mapOf(s),rack,queueMap(s).targets)
-  return options.find(q=>q.id===preferred)||options[0]
+  const options=nearbyQueues(mapOf(s),rack,queueMap(s).targets).filter(q=>rackMatchesPort(rack,q))
+  return options.find(q=>q.id===preferred)||options.find(q=>!q.output)||options[0]
+}
+
+function shopInputQueue(o) {
+  return o?.assetId?'in-'+o.assetId:o?.plannedAsset?'in-plan'+o.plannedAsset:undefined
+}
+function shopInputStock(s,o,reserved=false) {
+  const slot=departments[o.type][5]||'blank'
+  const load=inputLoad(s,-cell(o.x,o.y),slot)
+  return (reserved?load?.qty||0:readyQty(load))+Number(!!o.cuts)
+}
+function shopInputLimit(s,o) {
+  const id=shopInputQueue(o)
+  return (id&&queueMap(s).queues[id]?.limit)||shopInputBase
 }
 
 // Recompute local connections only when the floor plan changes.
@@ -220,7 +235,7 @@ function queueMap(s) {
   // Part stocks are shared by all departments of one type, including after a machine sale.
   for(const [type,info] of Object.entries(departments)) {
     const id='part-'+type
-    queues[id]={id,base:partCapacity,limit:partCapacity,name:info[3],racks:[],access:[]}
+    queues[id]={id,base:partCapacity,limit:partCapacity,name:info[3],stationName:info[0],output:true,racks:[],access:[]}
   }
   for(const o of s.objects) {
     let q=queues['part-'+o.type]
@@ -229,7 +244,10 @@ function queueMap(s) {
       q=queues[id]={id,base:8,limit:8,name:'Linie '+o.lineId+' · Packtisch',racks:[],access:[]}
     }
     if(!q) continue
-    for(const pos of workSpots(m,o,new Set())) q.access.push(cell(...pos))
+    const access=workSpots(m,o,new Set()).map(pos=>cell(...pos))
+    q.access.push(...access)
+    const id=departments[o.type]&&shopInputQueue(o)
+    if(id) queues[id]={id,base:shopInputBase,limit:shopInputBase,name:departments[o.type][0],machine:o,racks:[],access}
   }
   queues.pack.at=deliveryPoint(s)
   queues.pack.access=[cell(...queues.pack.at)]
@@ -238,7 +256,7 @@ function queueMap(s) {
   const targets=Object.values(queues).filter(q=>q.access.length),links=new Map()
   for(const rack of s.objects) if(rack.type==='buffer') {
     const options=nearbyQueues(m,rack,targets)
-    const queue=rack.station?options.find(q=>q.id===rack.station):options[0]
+    const queue=rack.station?options.find(q=>q.id===rack.station):options.find(q=>rackMatchesPort(rack,q))
     links.set(rack,{options,queue})
     if(!queue) continue
     queue.racks.push(rack)
@@ -255,7 +273,7 @@ function queueMap(s) {
 }
 
 function bufferLimit(s,id) { return queueMap(s).queues[id].limit }
-function queueStock(s,id) {
+function queueStock(s,id,reserved=false) {
   switch(id) {
     case 'feed':return s.feeder?.qty||0
     case 'cart':return finishingLine(s)?cartStock(s):Math.max(...activeStations(s).map(p=>p.buffer))
@@ -263,20 +281,27 @@ function queueStock(s,id) {
     case 'lift':return s.atLift+s.toLift+sidePalletAtStand(s)+(s.sideDispatch?.stage==='carry'?s.sideDispatch.n:0)
   }
   if(id.startsWith('part-')) return s.network.parts[id.slice(5)]||0
+  if(id.startsWith('in-')) {
+    const o=queueMap(s).queues[id]?.machine
+    return o?shopInputStock(s,o,reserved):0
+  }
   const line=s.lines.find(l=>l.id===+id.slice(5))
   return line?line.packed+(line.transit||0):0
 }
-function rackLoad(s,rack) {
+function rackLoad(s,rack,reserved=false) {
   const {links,queues}=queueMap(s)
   const q=links.get(rack)?.queue||queues[rack.station]
-  if(!q) return 0
-  const overflow=queueStock(s,q.id)-q.base-q.racks.indexOf(rack)*rackSize
+  const index=q?.racks.indexOf(rack)??-1
+  if(index<0) return 0
+  const overflow=queueStock(s,q.id,reserved)-q.base-index*rackSize
   return Math.min(rackSize,Math.max(0,overflow))
 }
 function assignRack(s,rack,id) {
   const link=queueMap(s).links.get(rack)
-  if(!link||!link.options.some(q=>q.id===id)||rackLoad(s,rack)) return
+  const q=link?.options.find(q=>q.id===id)
+  if(!q||rackLoad(s,rack,true)) return
   rack.station=id
+  rack.port=q.output?'out':'in'
   s.revision++
 }
 

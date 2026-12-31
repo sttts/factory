@@ -312,6 +312,7 @@ function fillHelpBubble(current) {
   // Preview the part under the pointer without changing the selected tool or its pinned help.
   const type=current.dataset.plan
   if(buildExamples[type]&&current.closest('#catalogue')) {
+    if(type==='buffer'&&floorPlan?.rackPick) return false
     if(hint.part!==type||hint.language!==language) {
       const title=document.createElement('b')
       title.textContent=planHelpTitle(type)

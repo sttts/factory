@@ -307,11 +307,12 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
 
 function rackSprite(s,o,objectId) {
   const {x,y}=o
-  const queue=queueMap(s).links.get(o)?.queue
+  const {links,queues}=queueMap(s)
+  const queue=links.get(o)?.queue
   const n=rackLoad(s,o)
   at(x,y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
-    rackContents(s,queue?.id||o.station,n,queue?gold:red)
+    rackContents(s,queue||queues[o.station],n,queue?gold:red)
   })
   if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
     rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
@@ -321,7 +322,8 @@ function rackSprite(s,o,objectId) {
     ctx.fillText(queue||n?n+' / '+rackSize:tr('Frei'),0,4,43)
   })
 }
-function rackContents(s,id,n,band) {
+function rackContents(s,queue,n,band) {
+  const id=queue?.id,shop=queue?.machine
   rackUprights(1,1.53,false,band)
   for(let i=0;i<3;i++) {
     const z=.06+i*.47
@@ -332,7 +334,11 @@ function rackContents(s,id,n,band) {
         if(id==='feed') materialLot(s.product)
         else if(id==='lift') printedCarton(dispatchLot(s)?.product??s.product,1)
         else if(id?.startsWith('part-')) partBundle(id.slice(5),1)
-        else {
+        else if(shop) {
+          const part=departments[shop.type][5]
+          if(part) partBundle(part,1)
+          else materialLot(shopMaterials[shop.type][0])
+        } else {
           const line=id?.startsWith('line-')&&s.lines.find(l=>l.id===+id.slice(5))
           blankPair(line?line.product:id==='pack'&&s.runout?s.runout.product:s.product,0,0,0,14)
         }
@@ -384,14 +390,22 @@ function drawRackLink(s,o,queue) {
   })
 }
 
+function rackPortLabel(s,q) {
+  const name=tr(q.stationName||q.name)
+  const peers=q.machine&&s.objects.filter(o=>o.type===q.machine.type)
+  return tr(q.output?'Ausgabe':'Eingang')+' · '+name+(peers?.length>1?' #'+(peers.indexOf(q.machine)+1):'')
+}
+function rackPorts(options) {
+  return [...options.filter(q=>!q.output),...options.filter(q=>q.output)]
+}
 function bufferChoices(s,o) {
   const {options,queue}=queueMap(s).links.get(o)
   const n=rackLoad(s,o)
   return row('Belegung',n+' / '+rackSize)+meter(n/rackSize*100)+
-    (queue?row('Puffer vor',queue.name)+row('Gesamtbestand an der Station',queueStock(s,queue.id)+' / '+queue.limit):
+    (queue?row('Anschluss',rackPortLabel(s,queue))+row('Gesamtbestand an der Station',queueStock(s,queue.id)+' / '+queue.limit):
       paragraph('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.'))+
-    (n?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):group(...options.map(q=>
-      button((q===queue?'✓ ':'')+q.name,'rack:'+q.id,q===queue))))+link('Materialfluss','production')
+    (rackLoad(s,o,true)?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):group(...rackPorts(options).map(q=>
+      button((q===queue?'✓ ':'')+rackPortLabel(s,q),'rack:'+q.id,q===queue))))+link('Materialfluss','production')
 }
 
 function flowAdvice(s,id) {
