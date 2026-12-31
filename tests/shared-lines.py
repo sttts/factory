@@ -253,7 +253,6 @@ def check_meter(page, click):
     link.evaluate("a=>{const fold=a.closest('details');if(fold)fold.open=true}")
     click('#win-press1 [data-action^="deskCause:"]')
     report = page.locator('#win-constraints')
-    assert report.locator('.review-title b').inner_text() == 'Abkantbank'
     assert report.locator('.meter-speaker strong').inner_text().startswith('Abkantbank')
     assert report.locator('.bottleneck.line-pace strong').inner_text() == 'Teilewagen'
     click('#win-constraints .meter-result button')

@@ -88,6 +88,29 @@ function liftCargoLot(s) {
   return s.sideDispatch?.stage==='forks'?dispatchPalletLot(s):dispatchLot(s)
 }
 
+// The dock, loader and shipping worker serve all lines. A truck trip on its own
+// is normal. Once a loaded fork has to wait, the next handover is blocked too.
+const dispatchStops={
+  truck:{node:'ship',cause:'truck',reason:'Verladung wartet auf Lkw',name:'Versand-Lkw',stock:'Ladung'},
+  road:{node:'lift',cause:'road',reason:'Wartet auf freien Weg'},
+  lift:{node:'lift',cause:'staff',reason:'Versand unbesetzt'},
+  hand:{node:'hand',cause:'staff',reason:'Versand unbesetzt',name:'Versand'}
+}
+
+function dispatchBlock(s) {
+  if(s.incident||s.strike) return
+  if(loadingUnits(s)&&!shippingTruckReady(s)) return 'truck'
+  if(s.lift.blocked) return 'road'
+  if((loadingUnits(s)||s.atLift||sidePalletAtStand(s))&&!loadingStaff(s,dispatchPalletLot(s)||dispatchLot(s))) return 'lift'
+  if(!employee(s,6)&&(s.packed>s.atLift||sideDispatchLots(s).some(o=>sideTableStock(s,o)))) return 'hand'
+}
+
+// Until the final handover, packed orders still occupy their route, even with no pieces left to make.
+function awaitingDispatch(s,lot) {
+  return lot&&boxedGoods(lot)&&(lot===dispatchLot(s)?
+    packedOnLine(s,lot)>=lot.qty&&loadedMain(s)<lot.qty:lot.hauled!==undefined)
+}
+
 function craneDriver(s,x) {
   const duties=maps.get(s)?.duties
   return s.workers.find(w=>{

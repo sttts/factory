@@ -1,6 +1,7 @@
 'use strict'
 
 registerLocale(`
+Verladung wartet auf Lkw|Loading held up by truck|Chargement en attente du camion|Carico in attesa del camion|Carga a la espera del camión|トラック待ちで積込停止|装车等待货车返回
 Auf dem Rückweg|On the way back|Sur le chemin du retour|Di ritorno|De regreso|持ち場に戻る途中|正在返回岗位
 Vertritt {0}|Covering for {0}|Remplace {0}|Sostituisce {0}|Sustituye a {0}|{0}の代理|替{0}顶班
 {0} vertritt {1}|{0} covers for {1}|{0} remplace {1}|{0} sostituisce {1}|{0} sustituye a {1}|{0}が{1}の代理|{0}替{1}顶班

@@ -1439,10 +1439,11 @@ function arrangeDesk() {
   }
 
   // Keep the construction tools accessible to the left of the newest window.
-  const tools=$('#tools'),dock=$('.zoom')
-  const dockEdge=small&&dock.offsetHeight>dock.offsetWidth?dock.offsetLeft+dock.offsetWidth:0
-  const left=Math.max(tools.offsetLeft+tools.offsetWidth,dockEdge)+8
   const [current]=wins.reverse()
+  const tools=$('#tools'),dock=$('.zoom')
+  const landscapeAnalysis=current?.id==='win-constraints'&&innerHeight<=490&&innerWidth>=520
+  const dockEdge=landscapeAnalysis||small&&dock.offsetHeight>dock.offsetWidth?dock.offsetLeft+dock.offsetWidth:0
+  const left=Math.max(tools.offsetLeft+tools.offsetWidth,dockEdge)+8
   $('#counter')?.setAttribute('aria-expanded',String(current?.id==='win-order'))
 
   // The final edition has the whole viewport to itself, including on a phone in landscape.

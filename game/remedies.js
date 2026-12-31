@@ -288,7 +288,7 @@ function remedyOffers(s,cause) {
         note:'Gleiche Besetzung vorausgesetzt. Personal und Nachschub werden zusätzlich gebraucht.'})
       bufferProposals(s,cause,rows)
     }
-  } else if(kind==='delivery'||kind==='material') materialProposals(s,cause,rows)
+  } else if(['delivery','material','unload'].includes(kind)) materialProposals(s,cause,rows)
   else if(stage==='pack'&&!target?.lineId) packingProposal(s,cause,rows)
   else if(stage==='cart'&&kind==='busy') staffProposal(s,rows,'Transport',false)
   else if(kind==='staff'||kind==='overload') {

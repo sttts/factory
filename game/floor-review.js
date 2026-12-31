@@ -49,6 +49,8 @@ function changeFloorPeriod(s,win,mode) {
 
 function reviewStation(s,id) {
   const [type,n,tool]=id.split(':')
+  if(type==='hand') return 'Versand'
+  if(type==='ship') return 'Versand-Lkw'
   if(type==='warehouse') return 'Lager'
   if(type==='stock') return products[n]?.material||'Lager'
   if(type==='part') return departments[n]?.[0]||'Vorfertigung'
@@ -66,7 +68,7 @@ function reviewSubject(s,scene) {
   return scene.cause==='door'?'Durchgang':reviewStation(s,scene.id)
 }
 
-function reviewLine({scene:{cause,id,places},role}) {
+function reviewLine({scene:{cause,id,places,stage},role}) {
   if(id==='warehouse') return 'Im Lager lag das Material. An der Maschine lag nur die Bestellung.'
   if(cause==='pace') return places.some(p=>p[1]==='back')?
     'Vor mir stapelten sich die Teile. Schneller ging es an dieser Maschine einfach nicht.':
@@ -82,7 +84,7 @@ function reviewLine({scene:{cause,id,places},role}) {
   if(id==='cart'&&places.some(p=>p[1]==='waiting')) return 'Auf dem Weg zum Packtisch hab ich mehr von der Halle gesehen als bei der Werksführung.'
   if(id==='cart') return 'Der Wagen kam mit dem Abholen nicht hinterher.'
   if(id==='pack'||cause==='overload') return 'Mit dem Einpacken kamen wir kaum hinterher. Die Ware stand schon Schlange.'
-  if(id==='lift') return 'Die Ware war verpackt. Nur weg war sie noch lange nicht.'
+  if(stage==='lift'||id==='lift') return 'Die Ware war verpackt. Nur weg war sie noch lange nicht.'
   return 'An dieser Stelle kam die Arbeit ins Stocken.'
 }
 
@@ -93,7 +95,7 @@ function reviewAction(s,scene) {
   if(cause==='staff'||cause==='overload') return ['Schicht & Pausen','panel:shift']
   if(id.startsWith('stock:')) return ['Einkauf','supplyFor:'+scene.product]
   if(id.startsWith('part:')) return ['Vorfertigung','panel:parts']
-  if(id==='lift') return ['Versand','panel:shipping']
+  if(scene.stage==='lift'||id==='lift') return ['Versand','panel:shipping']
   if(id==='pack') return ['Packtisch','panel:table0']
   if(id==='cart') return ['Transport prüfen','panel:cart']
   if(id==='warehouse') return ['Lager prüfen','panel:storage']

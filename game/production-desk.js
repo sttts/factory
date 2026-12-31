@@ -47,6 +47,8 @@ function setDeskPage(s,win,scope,days=win.days??90) {
   if(old?.rows?.length) win.lossFocus=old.rows[old.index]?.key
   win.scope=scope>0&&s.lines.some(l=>l.id===scope)?scope:0
   delete win.meterPick
+  delete win.problemId
+  delete win.leadId
   delete win.controlPopup
   delete win.controlPreview
   delete win.historyIndex
@@ -104,17 +106,7 @@ function deskCommand(s,win,command,arg) {
       placeMeterNote(win)
       return
     }
-    inspectMeter(win,win.meterGraph.pace)
-    const content=win.querySelector('.content'),head=win.querySelector('.meter-head')
-    const tile=win.querySelector('.line-pace').getBoundingClientRect()
-    const pinned=getComputedStyle(head).position==='sticky'?head.offsetHeight:0
-    const center=content.getBoundingClientRect().top+(content.clientHeight+pinned)/2
-    const delta=tile.top+tile.height/2-center
-
-    // A redraw can interrupt a smooth scroll when Hilde switches to a taller explanation.
-    content.scrollBy({top:delta,behavior:'instant'})
-    placeMeterNote(win)
-    return
+    return scrollToMeter(win,win.meterGraph?.pace)
   }
   if(command==='focusLine') {
     const [id,post]=arg.split('/')
@@ -152,6 +144,10 @@ function deskCommand(s,win,command,arg) {
       board.review.linked=board.review.rows[index].key
     }
     updateUI(true)
+    const g=board.meterGraph
+    const linked=board.review?.rows[index]
+    const target=linked&&g&&meterCause(s,g,linked.scene)
+    if(target) scrollToMeter(board,target)
     return frameMachine(s,true)
   }
   const line=deskLine(s,win)
@@ -564,14 +560,12 @@ function deskPageBody(s,win) {
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
-    const live=current&&productionDiagnosis(s).ranked.some(r=>r.level==='fault'&&(win.scope<0||r.lines.has(win.scope)))
+    const live=current&&(pressureHistory.get(s)||readPressure(s)).ranked.some(r=>r.level==='fault'&&r.lines.has(win.scope))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current,true,true)+'</div>'
 
     // A direct link from a conversation or a machine identifies one specific observation.
     const linked=win.review?.linked&&win.review.rows.find(r=>r.key===win.review.linked)
-    const source=linked?'<div class="review-title"><b>'+tr(reviewSubject(s,linked.scene))+'</b><small>'+
-      tr(reviewLine(linked))+'</small></div>':''
-    return scope+head+source+(current?lineSheet(s,win,linked):constraintPanel(s,win))
+    return scope+head+lineSheet(s,win,linked)
   }
   if(win.review?.lesson) return (win.scope>0?'<b>'+tr('Beispiel')+' · '+tr('Hauptlinie')+'</b>':scope)+drumSheet(s,win)
   return scope+controlSheet(s,win)

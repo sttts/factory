@@ -249,6 +249,18 @@ function flowRoom(win) {
       room.left=Math.max(room.left,sibling.offsetLeft+sibling.offsetWidth+8)
     }
   }
+  // The speech bubble lives outside the analysis sheet. Keep map markers clear of both.
+  const note=win.id==='win-constraints'&&win.querySelector('.meter-note:not([hidden])')
+  if(note?.offsetHeight) {
+    const box=note.getBoundingClientRect(),origin=world.getBoundingClientRect()
+    const [left,right,top,bottom]=[box.left-6,box.right+6,box.top-origin.top-6,box.bottom-origin.top+6]
+    if(left<room.right&&right>room.left&&top<room.bottom&&bottom>room.top) {
+      const area=r=>Math.max(0,r.right-r.left-36)*Math.max(0,r.bottom-r.top-36)
+      const spaces=[{...room,right:left},{...room,left:right},{...room,bottom:top},{...room,top:bottom}]
+      const best=spaces.reduce((a,b)=>area(b)>area(a)?b:a)
+      if(area(best)) return best
+    }
+  }
   return room
 }
 

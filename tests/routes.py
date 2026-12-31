@@ -72,7 +72,9 @@ def check(browser, width, height):
     # Click through an actual supply diagnosis and keep its place when viewing a shipment.
     js("state.presses.forEach(p=>p.state='Material fehlt');updateUI(true)")
     choose('[data-tool=constraints]')
-    choose('#win-constraints [data-action="problem:stock:0"]')
+    choose('#win-constraints [data-action="floorPeriod:live"]')
+    choose('#win-constraints [data-action="meterPick:cause"]')
+    choose('#win-constraints .meter-remedy > summary')
     click('supplyTrip:0', 'constraints')
     assert js("$('#win-fleet .picked').dataset.shipment==='purchase'")
     click('close')

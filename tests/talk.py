@@ -355,11 +355,11 @@ def check_worker_recall(page, touch):
     worker = page.locator('#win-worker')
     activate(worker.locator('[data-action="interview:work"]'))
     activate(worker.locator('[data-action="interview:idea"]'))
-    link = worker.locator('[data-action="deskCause:0/cart/quarter/busy/1"]')
+    link = worker.locator('[data-action="deskCause:0/part:join:supply/quarter/delivery/1"]')
     link.wait_for()
     activate(link)
     report = page.locator('#win-constraints')
-    assert report.locator('.review-title b').inner_text() == 'Teilewagen'
+    assert 'Schweißrahmen' in report.locator('.meter-speaker strong').inner_text()
     activate(report.locator('[data-action="close"]'))
     link.wait_for()
 

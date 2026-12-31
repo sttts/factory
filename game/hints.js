@@ -312,7 +312,7 @@ function placeByPanel(note,host,anchor,box=host.getBoundingClientRect(),blocks=[
   const area=modal?{top:0,bottom:innerHeight}:$('main').getBoundingClientRect()
   const gap=note===coach?18:9
   const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2
-  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,#moveHandle,.zoom,#coach'
+  const obstacles=modal?'#coach':'.window:not(.stowed),.deal-menu,#tools,#layerMenu,#notifications,#planner,#catalogue,#moveHandle,.zoom,#coach,.meter-note:not([hidden])'
   let west=box.left,east=box.right
   for(const el of (modal||document).querySelectorAll(obstacles)) {
     if(el===note||el===host) continue

@@ -64,8 +64,8 @@ def check(engine):
         js("""()=>{
             const draw=drawProblemFloor
             const p=state.presses[0],truck=shippingPosition(state)
-            const [a,b]=staffPoint(state,employee(state,0))
-            const probes=[[p.x+1,p.y+1,1.3],[a,b,.7],[truck.x,truck.y,1.25],[6.5,8.5,0]]
+            const staff=staffPoint(state,employee(state,0))
+            const probes=[[p.x+1,p.y+1,1.3],staff,[truck.x,truck.y,1.25],[6.5,8.5,0]]
             const measure=fill=>{
                 drawProblemFloor=s=>{
                     const result=draw(s)
@@ -258,7 +258,7 @@ def check_devices(engine):
                         if(x+14>shelf.left&&x-14<shelf.right&&y-14<shelf.bottom) throw Error('Pin under notification')
                     }
                     const panel=$('#win-constraints')
-                    const clipped=[...panel.querySelectorAll('button,h4,b,small,.problem-back,.problem-row,.content')]
+                    const clipped=[...panel.querySelectorAll('button,h4,b,small,.content')]
                         .find(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+1)
                     if(clipped) throw Error('Clipped '+clipped.textContent)
                     const bare=[...panel.querySelectorAll('button')].find(n=>!buttonHelp(n))
@@ -291,9 +291,11 @@ def check_devices(engine):
                     page.mouse.click(*pin)
                 page.wait_for_function("problemSelection(state)==='cart' && !sceneDirty")
                 anchor()
-                activate('#win-constraints [data-action=problemList]')
+                assert page.locator('#win-constraints .meter-station.watched').count() == 1
+                activate('#win-constraints [data-action="floorPeriod:quarter"]')
                 assert js('!problemSelection(state) && speed===0')
-                activate('.problem-row')
+                activate('#win-constraints [data-action="floorPeriod:live"]')
+                activate('#win-constraints [data-action="meterPick:cause"]')
                 assert js("problemSelection(state)==='cart'")
                 anchor()
                 if language == languages[0]:

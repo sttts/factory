@@ -316,7 +316,7 @@ function pressIssue(s,p,first,other,servicing=false) {
   if(inputs) return inputs
   if(!s.job) return 'Kein Auftrag'
   if(p.made>=s.job.qty) return 'Los fertig'
-  if(!s.operators[first?0:1]) return 'Wartet auf Personal'
+  if(!s.operators?.[first?0:1]) return 'Wartet auf Personal'
   if(s.fumes>90) return 'Abgase'
   if(raw&&s.stock[s.product]<=0) return 'Material fehlt'
   if(raw&&!s.feeder.qty) return 'Wartet auf Lager'

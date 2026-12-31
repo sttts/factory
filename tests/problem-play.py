@@ -1,4 +1,4 @@
-"""Exercise the same can works through the problem list, construction, staffing and a handover."""
+"""Exercise the same can works through the line analysis, construction, staffing and a handover."""
 from pathlib import Path
 import sys
 from tempfile import gettempdir
@@ -71,15 +71,14 @@ def bench(page):
     before_ledger = js('state.ledger.length')
     page.locator(tool).click()
     assert js("!speed && !toolView && panels.lastElementChild.id==='win-constraints'")
-    row = page.locator('[data-action="problem:pack"]')
-    row.press('Enter')
-    assert js("document.activeElement.dataset.action==='problemList'")
+    page.locator('[data-action="floorPeriod:live"]').click()
+    page.locator('[data-action="meterPick:cause"]').press('Enter')
+    assert js("document.activeElement.classList.contains('line-pace') && problemSelection(state)==='pack'")
+    assert page.locator('#win-constraints .bottleneck').count() == 1
+    page.locator('.meter-remedy > summary').click()
     assert 'Mehr Pressen' in page.locator('.pressure-stages').inner_text()
     page.locator('.pressure-stages summary').click()
     assert page.locator('.pressure-row').count() == 4
-    page.locator('[data-action=problemList]').press('Enter')
-    assert js("document.activeElement.dataset.action==='problem:pack'")
-    row.click()
     controls = page.locator('.fix-options').inner_text()
     for label in ('Personal versetzen', 'Planen · Packtisch', 'Rollenbahnen', 'Engpasstakt', 'Monatlich'):
         assert label in controls, controls
@@ -118,7 +117,9 @@ def staffing(page):
     js = page.evaluate
     run_for(page, 24)
     page.locator(tool).click()
-    page.locator('[data-action="problem:pack"]').click()
+    page.locator('[data-action="floorPeriod:live"]').click()
+    page.locator('[data-action="meterPick:cause"]').click()
+    page.locator('.meter-remedy > summary').click()
     assert 'Lohnliste' in page.locator('.intervention-advice').inner_text()
     capture(page, 'pack')
     initial = js('[state.money,state.ledger.length,state.waiting]')
@@ -175,16 +176,18 @@ def recovery(page, queued):
 def delivery(page):
     prepare(page, 'delivery')
     page.locator(tool).click()
-    assert page.locator('.problem-row').count() == 1
-    page.locator('[data-action="problem:stock:0"]').click()
-    assert '0:08' in page.locator('.problem-back').inner_text()
+    page.locator('[data-action="floorPeriod:live"]').click()
+    assert page.locator('#win-constraints .bottleneck').count() == 1
+    page.locator('[data-action="meterPick:cause"]').click()
+    page.locator('.meter-remedy > summary').click()
+    assert '0:08' in page.locator('.pressure-stages').inner_text()
     notes = page.locator('.fix-options').inner_text()
     assert 'Kein zweiter Einkauf' in ' '.join(notes.split()), notes
     assert not page.locator('[data-action^="remedy:apply:buy"]').count()
     before = page.evaluate('state.money')
     page.locator('[data-action^="remedy:view:watch"]').click()
     run_for(page, 23)
-    assert page.evaluate("!problemById(state,'stock:0') && state.stock[0]>0")
+    assert page.evaluate("!problemById(state,'stock:0')?.incoming && state.stock[0]>0")
     assert page.evaluate('state.money') == before
     print('Late truck, one cause, no second purchase')
 

@@ -110,7 +110,7 @@ function buttonHelp(btn) {
   if(command==='reviewStop') return tr('Öffnet die Station in der laufenden Fabrik.')
   if(command==='floorPeriod') return tr(arg==='live'?'Zeigt, was den Betrieb gerade aufhält.':arg==='next'?
     'Zeigt den nächsten Zeitverlust im Rückblick.':'Zeigt frühere Engpässe und ihre Folgen in der Halle.')
-  if(command==='problemList'||tool==='constraints') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
+  if(tool==='constraints') return tr('Alle Ursachen und ihre Folgen im Werk zeigen.')
   if(command==='problemMotion') return tr('Blinken und laufende Pfeile auf der Karte umschalten.')
   if(command==='briefing') {
     if(arg==='advice'&&btn.closest('.content')?.querySelector('.invention')) return tr('Zeigt Frist, Kosten und Patentanwälte für diesen Vorschlag.')

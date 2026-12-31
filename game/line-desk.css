@@ -101,7 +101,7 @@
 .meter-loss i { grid-column:1/-1; height:5px; border-radius:3px; background:#eee2ca }
 .meter-loss i::after { content:""; display:block; width:var(--width); height:100%; border-radius:3px;
   background:repeating-linear-gradient(110deg,var(--stripe) 0 4px,var(--light) 4px 7px) }
-.window.production-desk .meter-note button:last-child { width:100%; font-size:12px; padding:5px 4px; white-space:normal; border:1px solid #326080;
+.window.production-desk .meter-note .meter-copy > button:last-child { width:100%; font-size:12px; padding:5px 4px; white-space:normal; border:1px solid #326080;
   box-shadow:0 1px #163c59; border-radius:5px; background:linear-gradient(#ecf9ff,#c4e5f4); color:#174663; margin-top:6px; min-height:30px }
 .window.production-desk .meter-note button[data-action="meterPick:hide"] { position:absolute; top:5px; right:5px; margin:0; padding:0;
   min-height:25px; width:25px; color:white; background:#c63620; border:1px solid #6d2115; border-radius:5px; font:bold 18px/22px Arial }
@@ -130,12 +130,12 @@
   .meter-note.above .meter-loss { margin:2px 0; gap:0 4px }
   .meter-note.above p { font-size:13px; margin:3px 0 }
   .meter-note.above .meter-loss i { height:3px }
-  .window.production-desk .meter-note.above button:last-child { padding:2px; min-height:24px; margin-top:3px }
+  .window.production-desk .meter-note.above .meter-copy > button:last-child { padding:2px; min-height:24px; margin-top:3px }
   .meter-head { position:static }
 }
-/* Leave the map controls accessible beside the diagram in the narrow landscape tool window. */
+/* Leave room for the four zoom buttons, their 59 px inset and the desk gutter. */
 @media (min-width:520px) and (max-height:490px) {
-  #windows #win-constraints:last-child:has(.meter-wrap) { width:min(432px,100vw - 202px) }
+  #windows #win-constraints:last-child:has(.meter-wrap) { width:min(432px,100vw - 252px) }
 }
 @media (min-width:460px) and (max-height:420px) {
   .meter-note.above .meter-copy { display:grid; grid-template-columns:42% 1fr; gap:0 10px; padding-right:29px; font-size:11px }
@@ -144,7 +144,7 @@
   .meter-note.above .meter-speaker small { font-size:10px }
   .meter-note.above p { grid-column:1; grid-row:3/6; font-size:12px }
   .meter-note.above .meter-loss { grid-column:2 }
-  .window.production-desk .meter-note.above button:last-child { grid-column:2; grid-row:span 2 }
+  .window.production-desk .meter-note.above .meter-copy > button:last-child { grid-column:2; grid-row:span 2 }
 }
 
 /* WebKit includes the intrinsic option text in the scroll width after a language change. */
@@ -192,3 +192,6 @@
   .stay-ruler { margin-inline:14px }
   .stay-key b { margin-left:0 }
 }
+
+.meter-remedy { margin:5px 0; grid-column:1 / -1 }
+.meter-remedy summary { cursor:pointer; padding:4px 0; color:#075d5b; font-weight:bold }

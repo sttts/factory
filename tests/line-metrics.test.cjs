@@ -2,6 +2,139 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const model=require('./model.cjs')
 
+const shippingRack=`
+  const s=startShift(null,0,112350)
+  arrangeWorkshop(s,0)
+  s.skills.push(1)
+  s.money=5000
+  if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('build')
+  s.waiting=5
+  s.packed=18
+  const points=stationPoints(s)
+  for(const post of [3,4]) {
+    const [x,y]=points[post]
+    employee(s,post).agent={x,y,targetX:x,targetY:y,dx:0,dy:0,activity:'pack'}
+  }
+  const line=s.lines[0]
+  function holdPallet() {
+    line.remaining=0
+    s.freight=[{line:line.id,product:1,lotId:72,qty:12,truckReady:0,hauled:0}]
+    s.sideDispatch={lotId:72,n:6,stage:'forks'}
+    s.lift.progress=.9
+    s.lastShipment=s.time
+  }
+  function observe(tick) {
+    s.time=tick/secondsPerDay
+    observeProblems(s,true)
+  }
+`
+
+test('one stalled handover holds a full packing rack and the lot on the forks, once per line',()=>{
+  const result=model(shippingRack+`
+    holdPallet()
+    const read=()=>[null,s.lines[0]].map(l=>{
+      const g=measuredLine(s,l)
+      return [g.pace===g.ship,g.ship.impact,g.ship.loss?.time]
+    })
+    for(let i=1;i<=3;i++) observe(i)
+    const before=read()
+    const live=productionDiagnosis(s).ranked.some(r=>r.lines.has(line.id)&&r.reason===dispatchStops.truck.reason)
+    observe(10)
+    const returned=read()
+    const cleared=!productionDiagnosis(s).ranked.some(r=>r.reason===dispatchStops.truck.reason)
+    s.lineMeters=snapshotLineMeters(s.lineMeters)
+    restoreLineMeters(s)
+    s.freight=[]
+    delete s.sideDispatch
+    ;[before,returned,read(),live,cleared]
+  `)
+  for(const rows of result.slice(0,3)) for(const row of rows) assert.deepEqual([...row],[true,3,3])
+  assert.deepEqual([...result.slice(3)],[true,true])
+})
+
+test('a missing collector and a blocked truck retain their own witnesses, even at the same dock',()=>{
+  const result=model(shippingRack+`
+    s.posts[6]=null
+    s.workers=s.workers.filter(w=>w.serial!==6)
+    for(let i=1;i<=5;i++) observe(i)
+    const g=measuredLine(s,null)
+    holdPallet()
+    s.packed=2
+    const causes=productionDiagnosis(s).causes
+    ;[g.hand.impact,g.lift.impact,g.lift.loss?.time,causes.get('hand')?.kind,...causes.get('hand')?.lines||[],
+      causes.get('ship')?.kind,...causes.get('ship')?.lines||[]]
+  `)
+  assert.deepEqual([...result],[5,0,undefined,'staff',0,'truck',1])
+})
+
+test('a loaded fork cannot retry a blocked path until the truck returns',()=>{
+  const result=model(shippingRack+`
+    Object.assign(s.lift,{load:6,progress:.9,blocked:true})
+    s.lastShipment=0
+    for(let d=1;d<=4;d++) observe(d)
+    const before=measuredLine(s,null)
+    const live=()=>productionDiagnosis(s).ranked.filter(r=>r.stage==='lift').map(r=>r.id)
+    const waiting=live()
+    observe(10)
+    const after=measuredLine(s,null)
+    ;[before.ship.impact,before.lift.impact,waiting.join(),after.ship.impact,after.lift.impact,live().join()]
+  `)
+  assert.deepEqual([...result],[4,0,'ship',4,1,'lift'])
+})
+
+test('a truck trip, a closed factory or stock absorbed by a buffer alone costs no dispatch time',()=>{
+  const rows=model(`
+    const s=startShift(null,0,112350),k=meterLine(s.job)
+    const rack=k+meterStation(mainTables(s)[0])+':out'
+    const v={observed:1,[k+'ticks']:1,[k+'boxes']:18,truckBusy:1}
+    const sample=(i,stock)=>Object.assign(meterDay(s,i),v,stock)
+    sample(1,{[k+'forks']:6})
+    sample(2,{[rack]:1})
+    sample(3,{[rack]:1,[k+'forks']:6,'dispatch:closed':1})
+    sample(4,{[k+'release']:1,[k+'forks']:6,truckBusy:0})
+    sample(5,{[k+'release']:1,[k+'stand']:6,'dispatch:lift':1})
+    s.time=5/secondsPerDay
+    const g=measuredLine(s,null)
+    ;[g.ship,g.lift,g.hand].map(n=>[n.impact,n.loss?.scene.cause])
+  `)
+  assert.deepEqual(Array.from(rows,row=>[...row]),[[0,undefined],[1,'staff'],[1,'dispatch']])
+})
+
+test('old saves keep only confirmed final handovers and never count the next lot against the old product',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350),lot=s.job,k=meterLine(lot)
+    s.time=4
+    s.delivered=lot.qty-6
+    s.lift.load=6
+    const h=meterLot(s,lot)
+    h.units[lot.qty-1]={start:1,work:0,ride:0,pack:2.4}
+    for(let d=1;d<=8;d++) Object.assign(meterDay(s,d),{observed:1,[k+'ticks']:1,[k+'forks']:6,truckBusy:1})
+    restoreLineMeters(s)
+    const old=measuredLine(s,null)
+    s.product=1
+    const other=measuredLine(s,null)
+    ;[old.ship.impact,other.ship.impact]
+  `)
+  assert.deepEqual([...result],[4,0])
+})
+
+test('equal interruption time follows capacity per finished unit, independent of diagram order',()=>{
+  const result=model(`
+    const s=startShift(null,0,112350)
+    const g=lineDiagram(s,null,90),[a,b]=g.cart.from
+    a.capacity=60
+    b.capacity=30
+    const rows=[a,b].map(n=>({scene:{},intervals:[{start:1,end:3,
+      scene:{id:n.focus,cause:'repair',product:g.product,places:[[n.focus,'cause',0,0]]}}]}))
+    lineEvidence(s,g,rows)
+    const first=g.pace
+    g.nodes.reverse()
+    lineEvidence(s,g,rows)
+    ;[first===b,g.pace===b]
+  `)
+  assert.deepEqual([...result],[true,true])
+})
+
 test('each recipe retains its branches, every installed shop and exactly one dispatch node',()=>{
   const results=model(`
     const seen=new Set()
@@ -553,4 +686,141 @@ test('analysis instruments distinguish missing samples, idle production and comp
   `)
   const expected=[[1,null,121.5],91.375,91.375,[4,0,12],16/3,16/12]
   assert.deepEqual(JSON.parse(JSON.stringify(results)),[expected,expected,[12,91.875],null,null,null,null])
+})
+
+test('live and saved analysis follow a full shipment to the same truck and release it on return',()=>{
+  const results=model(shippingRack+`
+    holdPallet()
+    observe(1)
+    const read=()=>[0,90].map(days=>{
+      const g=measuredLine(s,line,days)
+      return [g.pace.focus,g.ship.impact,g.estimated]
+    })
+    const held=read()
+    observe(10)
+    const cleared=measuredLine(s,line,0)
+    ;[...held,[cleared.ship.impact,cleared.estimated]]
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[['ship',1,false],['ship',1,false],[0,true]])
+})
+
+test('the first useful steel goes from delivery to unloading and resupply without a monthly loss estimate',()=>{
+  const results=model(shippingRack+`
+    s.time=line.buildUntil+1
+    line.remaining=24
+    line.state='Material fehlt'
+    s.purchase={product:line.product,qty:24,arrives:s.time+10,vendor:0}
+    const read=()=>{
+      const r=productionDiagnosis(s).ranked.find(r=>r.lines.has(line.id))
+      const g=measuredLine(s,line,0)
+      return [r?.kind,g.pace.name,r?.impact?.gap,r?.reason]
+    }
+    const inbound=read()
+    s.purchase=null
+    s.receipt={product:line.product,qty:24}
+    const ramp=read()
+    s.receipt=null
+    s.stock[line.product]=24
+    line.state='Wartet auf Lager'
+    const shelf=read()
+    line.state='Läuft'
+    ;[inbound,ramp,shelf,read()]
+  `)
+  assert.deepEqual(Array.from(results,r=>Array.from(r).filter((_,i)=>i!==2)),[
+    ['delivery','Anlieferung','Wartet auf Lieferung'],['unload','Anlieferung','Material einlagern'],
+    ['resupply','Nachschub','Wartet auf Lager'],[undefined,'Packtisch',undefined]
+  ])
+  assert.equal(results[1][2],undefined)
+  assert.equal(results[2][2],undefined)
+})
+
+test('the purchased component at the ramp keeps its own cause whether or not steel is staged',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    roster(s,mapOf(s))
+    s.network.buyParts=true
+    s.purchase=null
+    s.receipt={product:1,qty:0,parts:[{type:'join',qty:18}],vendor:0}
+    const read=steel=>{
+      s.stock[1]=s.feeder.qty=steel
+      const first=activeStations(s)[0]
+      first.state=processBlock(s,first,true,1,0).status
+      const root=productionDiagnosis(s).ranked.find(r=>r.part==='join')
+      const g=measuredLine(s,null,0)
+      return [root?.kind,g.pace.name,g.pace.action,g.pace===meterRoot(s,g,root)]
+    }
+    ;[read(0),read(8)]
+  `)
+  for(const result of results) assert.deepEqual([...result],['unload','Schweißrahmen','supplyParts:1',true])
+})
+
+test('the component on the way binds to its handover in both periods, even beside a shop with its own inputs',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    const shop=s.objects.find(o=>o.type==='join')||installBuilding(s,footprint('join',7,2,0))
+    shop.status='Läuft'
+    roster(s,mapOf(s))
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=24
+    s.feeder.qty=8
+    s.network.parts.join=6
+    s.partLoads=[{to:0,type:'join',qty:6,worker:5,carrying:6}]
+    const first=activeStations(s)[0]
+    first.state=processBlock(s,first,true,1,0).status
+    for(let i=1;i<=5;i++) {
+      s.time=i/secondsPerDay
+      observeProblems(s,true)
+    }
+    const root=productionDiagnosis(s).ranked.find(r=>r.part==='join')
+    ;[0,90].map(days=>{
+      const g=measuredLine(s,null,days)
+      const n=meterRoot(s,g,root)
+      return [n===g.pace,n.name,n.action,n.transit.now,n.impact,g.nodes.find(n=>n.machine===shop).impact]
+    })
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[
+    [true,'Schweißrahmen','panel:cartReport',6,1,0],
+    [true,'Schweißrahmen','panel:cartReport',6,5,0]
+  ])
+})
+
+test('a sold workshop does not turn its measured delivery into an outside purchase after consumption and reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    s.objects=s.objects.filter(o=>o.type!=='join')
+    roster(s,mapOf(s))
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=24
+    s.feeder.qty=8
+    s.network.parts.join=6
+    const cargo={to:0,type:'join',qty:6,worker:5,carrying:6}
+    s.partLoads=[cargo]
+    const press=activeStations(s)[0]
+    press.state=processBlock(s,press,true,1,0).status
+    for(let i=1;i<=5;i++) {
+      s.time=i/secondsPerDay
+      observeProblems(s,true)
+    }
+    function read() {
+      return measuredLine(s,null).nodes.filter(n=>n.focus==='part:join')
+        .map(n=>[n.machine===s.cart,!!n.purchased,n.impact])
+    }
+    const before=read()
+    delete cargo.worker
+    delete cargo.carrying
+    meterInput(s,0,'join',6)
+    for(let i=0;i<6;i++) useLoad(s,cargo)
+    press.state='Läuft'
+    s.time=3
+    observeProblems(s,true)
+    const delivered=read()
+    s=deserialize(serialize(s))
+    ;[before,delivered,read()]
+  `)
+  for(const result of results) assert.deepEqual(Array.from(result,r=>[...r]),[[true,false,5]])
 })

@@ -538,7 +538,8 @@ def check(engine):
         assert 'Teilewagen' in feedback.locator('.worker-answer blockquote').inner_text()
         money = js('state.money')
         feedback.locator('[data-action="problem:cart"]').click()
-        assert page.locator('#win-constraints .problem-back').is_visible()
+        assert page.locator('#win-constraints .meter-station.watched').inner_text().startswith('Teilewagen')
+        assert page.locator('#win-constraints .meter-note').is_visible()
         page.locator('#win-constraints [data-action=close]').click()
         assert not js('floorPlan') and js('state.money') == money and feedback.is_visible()
 
