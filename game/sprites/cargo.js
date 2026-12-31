@@ -576,16 +576,16 @@ function partBundle(type,qty) {
 // Source rectangle, wheel level, deck centre, handle or seat, and axle slope in each painting.
 const cartWidths=[60,60,65,78,101,58,46,48]
 const cartFrames=[
-  [[26,10,453,417,333,252,235,100,48,.40],[526,10,470,419,337,794,306,584,57,.38],
+  [[26,10,453,417,333,252,235,100,48,.40],[526,10,470,419,337,822,317,584,57,.38],
    [13,374,466,417,715,316,693,86,413,.40],[503,444,500,331,647,650,531,811,561,.38],
    [6,793,501,335,980,125,858,348,939,.57],[528,752,474,388,1040,750,916,0,0,.47],
    [21,1171,445,345,1398,243,1277,0,0,.57],[504,1164,495,350,1396,750,1272,0,0,.56]],
-  [[50,57,407,329,272,230,175,369,90,.61],[534,42,419,329,228,700,173,891,84,.66],
-   [36,412,403,344,594,174,537,362,451,.64],[536,390,445,380,621,818,573,690,508,.50],
+  [[50,57,407,329,272,230,175,369,90,.61],[534,42,419,329,228,641,169,891,84,.66],
+   [36,412,403,344,594,128,530,362,451,.64],[536,390,445,380,621,818,573,690,508,.50],
    [28,762,451,364,1010,350,987,123,849,.65],[526,772,439,346,1007,753,909,0,0,.65],
    [28,1130,433,361,1377,235,1236,0,0,.58],[515,1118,458,376,1378,754,1242,0,0,.60]]
 ]
-function cartPainting(stage,face,away,operator) {
+function cartPainting(stage,face,away,operator,loaded) {
   const i=stage.art
   const [x,y,w,h,ground,u,v,gx,gy,slope]=cartFrames[+away][i]
   const image=assets[away?'transportwagen-hinten':'transportwagen-vorne']
@@ -621,8 +621,30 @@ function cartPainting(stage,face,away,operator) {
     const ratio=image.naturalWidth/1024
     if(ratio) ctx.drawImage(image,x*ratio,y*ratio,w*ratio,h*ratio,x,y,w,h)
   })
+
+  // The forks carry the same wooden pallet as the receiving dock. Handovers start at its top face.
+  const deck=point(u,v)
+  if(loaded&&(i===1||i===2)) {
+    const size=.72
+    local(0,0,()=>{
+      // The motor housing is in front of the pallet in the rear view.
+      if(away&&i===2) {
+        ctx.beginPath()
+        ctx.moveTo(...point(x-w,y))
+        ctx.lineTo(...point(300,483))
+        ctx.bezierCurveTo(...point(236,509),...point(210,515),...point(210,575))
+        ctx.lineTo(...point(210,y+h))
+        ctx.lineTo(...point(x-w,y+h))
+        ctx.clip()
+      }
+      ctx.translate(...deck)
+      ctx.scale(face*flip*size,size)
+      receivingPalletAtCentre()
+    })
+    deck[1]-=.13*unit*size
+  }
   if(away||seated) passenger()
-  return point(u,v)
+  return deck
 }
 
 // The lab and the newspaper show the researched model even after a later upgrade.
@@ -639,7 +661,7 @@ function partsCart(s,a,b,x,y,away,w,handoff) {
     oval(0,0,cartWidths[stage.art]*.38,9,'#15243442',null)
     const driver=(seated,grip)=>crewSprite(s,w,0,0,a.face,seated?'drive':handoff?'pack':'push',
       {grip:handoff?null:grip,stride:a.distance*5.4,reach:Math.sin((handoff||0)*Math.PI*2)**2,back:away})
-    const [u,v]=cartPainting(stage,a.face,away,w&&driver)
+    const [u,v]=cartPainting(stage,a.face,away,w&&driver,b||a.load)
     deck=[u/(2*dx),-u/(2*dx),-v/unit]
     if(b) local(u,v,()=>{
       if(!b.transit) ctx.scale(.77,.77)

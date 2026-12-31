@@ -421,7 +421,7 @@ function trolley(s) {
   const handoff=driver?c.handoff||0:0
   const away=!!c.away
   const person=driver&&!driver.agent&&(!driver.pastime||c.next||handoff)?driver:null
-  const deck=partsCart(s,{face:c.heading,distance:c.distance},null,x,y,away,person,handoff)
+  const deck=partsCart(s,{face:c.heading,distance:c.distance,load:c.load},null,x,y,away,person,handoff)
   const product=dispatchLot(s)?.product??s.product
   const large=product>=classicCount
   for(let i=0;i<c.load;i++) {

@@ -439,6 +439,27 @@ def check(engine):
             canvas.width=canvas.height=420
             setup(canvas.getContext('2d',{willReadFrequently:true}))
             try {
+                // Both the animated bench handover and ordinary supply trips use one pallet on loaded forks.
+                const pallet=receivingPalletAtCentre,s=startShift(null,0,112350)
+                arrangeWorkshop(s,0)
+                let pallets=0
+                receivingPalletAtCentre=()=>{pallets++;pallet()}
+                try {
+                    for(const stage of cartStages) {
+                        if(stage.id) grantTechnology(s,stage.id)
+                        for(const away of [false,true]) for(const face of [-1,1]) for(const load of [0,5]) {
+                            const expected=load&&[73,74].includes(stage.id)?1:0
+                            Object.assign(s.cart,{heading:face,away,load})
+                            pallets=0
+                            trolley(s)
+                            if(pallets!==expected) throw Error('Bench pallet '+[stage.name,away,face,load,pallets])
+                            pallets=0
+                            partsCart(s,{face,distance:0},load?{type:'blank',product:1}:null,0,0,away)
+                            if(pallets!==expected) throw Error('Supply pallet '+[stage.name,away,face,load,pallets])
+                        }
+                    }
+                } finally {receivingPalletAtCentre=pallet}
+
                 for(const zoom of [.65,2]) for(const lane of [0,1]) for(const [model] of carReleases) {
                     ctx.resetTransform()
                     ctx.clearRect(0,0,420,420)
