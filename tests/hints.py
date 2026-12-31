@@ -22,6 +22,9 @@ def check_build_help(browser, touch):
         state.network.upgrades.push(9,10,11)
         updateUI(true)
     }""")
+    if touch:
+        # Wider font metrics must not push the illustrated note over the tile it explains.
+        page.add_style_tag(content='#buttonHelp:has(> figure[data-part=buffer]) { letter-spacing:1.5px }')
     key = page.locator('#planner [data-hint=recall]').first
     artwork = 'el=>[getComputedStyle(el).backgroundImage,el.innerText,el.style.cssText]'
 
