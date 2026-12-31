@@ -678,7 +678,7 @@ function sideFreightBlock(s,l,product) {
 
 function lineStartReadiness(s,l,product) {
   const cargo=l&&sideFreightBlock(s,l,product)
-  const shipping=cargo&&sideLoadPlan(s,cargo)
+  const shipping=cargo&&sidePickupPlan(s,cargo)
   return {ready:Math.max(lineReadyAt(s,l,product),shipping?.load??s.time),held:!!cargo,issue:shipping?.issue}
 }
 

@@ -138,7 +138,7 @@ test('packed side lots remain in dispatch while each side line starts its signed
   const result=model(shift+`
     hireLineCrew(s)
     const initial=serialize(s)
-    ;[1,2].map(id=>{
+    ;[[1,48],[2,24]].map(([id,previous])=>{
       s=deserialize(initial)
       if(id===2) {
         retireLine(s,1)
@@ -147,28 +147,33 @@ test('packed side lots remain in dispatch while each side line starts its signed
       const line=s.lines[0]
       s.stock[2]=65
       s.autoBuy=true
-      startSideOrder(s,line,{...offer(24),name:'Previous '+id})
+      startSideOrder(s,line,{...offer(previous),name:'Previous '+id})
       const {lotId,source,started,since,actual,charges,estimate}=line
       s.freight=[{lotId,source,started,since,actual,charges,estimate,line:id,product:0,
-        customer:line.customer,price:line.rate,due:3,qty:24,hauled:0,truckReady:12,elapsed:0}]
-      Object.assign(line,{remaining:0,done:24})
+        customer:line.customer,price:line.rate,due:3,qty:previous,hauled:0,truckReady:0,elapsed:0}]
+      Object.assign(line,{remaining:0,done:previous})
       delete line.lotId
       delete line.truckReady
       selectOrder(s,{...offer(12,2),name:'Successor '+id,routeLine:id,release:1})
       const later=s.orderQueue[0]
       s.month=1
       s.time=MONTH
-      const start=orderOutlook(s).get(later).start
+      const plans=orderOutlook(s),plan=plans.get(later),oldLoading=plans.get(s.freight[0]).load
+      const after=previous===truckLimit(s)?truckPeriod(s)/secondsPerDay:0
+      if(plan.load<oldLoading+after) throw Error('successor has no room on the projected truck')
       dispatchQueue(s)
       if(line.lotId!==later.lotId||line.product!==2) throw Error('dispatch held side line '+id)
 
       // Both lots keep their own product, signed quantity and physical progress.
       const reloaded=deserialize(serialize(s))
       const entries=orderEntries(reloaded).filter(e=>e.line===id).map(e=>[e.order.product,e.order.qty,e.stage])
-      return [start,entries,reloaded.freight[0].truckReady]
+      return [plan.start,entries,reloaded.freight[0].truckReady]
     })
   `)
-  assert.deepEqual(structuredClone(result),Array(2).fill([30,[[2,12,'active'],[0,24,'pickup']],12]))
+  assert.deepEqual(structuredClone(result),[
+    [30,[[2,12,'active'],[0,48,'pickup']],0],
+    [30,[[2,12,'active'],[0,24,'pickup']],0]
+  ])
 })
 
 test('only failed automatic sales require attention and checking the quote never signs it',()=>{

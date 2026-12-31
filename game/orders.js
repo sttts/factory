@@ -528,6 +528,7 @@ function scheduleLot(s,o,slot) {
   const side=choice?.l,track=side?.id||0
   const priorSide=side&&slot.sideLoads[track]
   const sideOverlap=side&&boxedGoods(o)
+  const sharedSideTruck=sideOverlap&&boxedGoods(priorSide?.order)
   const tool=side&&lineMachine(s,side.id)
   const line=side?{tools:[tool],installed:tool}:forecastLine(s,id)
   const pace=choice?.pace||productionPace(s,id,line)
@@ -560,7 +561,7 @@ function scheduleLot(s,o,slot) {
   const successor=signed&&slot.refillAt[track]==null
   let issue=unroutable?capability:slot.issues[track]||choice?.issue||''
   let start=Math.max(choice?.start??tails[0]??slot.next,(o.release||0)*MONTH,s.time,s.incident?.until||0,
-    priorSide&&!(sideOverlap&&priorSide.boxed)?priorSide.load??0:0)
+    priorSide&&!sharedSideTruck?priorSide.load??0:0)
   if(investment&&missing) {
     const lead=buildSeconds(footprint(finishType(id),0,0,0))
     start=Math.max(start,s.time+lead)
@@ -697,7 +698,8 @@ function scheduleLot(s,o,slot) {
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
-  const gate=side?Math.max(sideGateReady(s,o),sideOverlap&&priorSide?.boxed?priorSide.load??0:0):
+  const sharedGate=sharedSideTruck&&priorSide.load!=null?sideGateAfter(s,o,priorSide.order,priorSide.load):0
+  const gate=side?Math.max(sideGateReady(s,o,track),sharedGate):
     finalPallet?s.time+truckWait(s)/secondsPerDay:s.time
   // The shared lorry may have left with another load just before this lot clears packing.
   const gateWait=repeat&&boxedGoods(o)?truckPeriod(s)/secondsPerDay:0
@@ -724,7 +726,7 @@ function scheduleLot(s,o,slot) {
   else if(!bypass) {
     slot.tails[track]=release
     slot.issues[track]=issue
-    if(side) slot.sideLoads[track]={load:dates.load,boxed:sideOverlap}
+    if(side) slot.sideLoads[track]={load:dates.load,order:o}
   }
   if(signed) slot.refillAt[track]=start
   if(!side&&!bypass) {
@@ -764,12 +766,12 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override,
     const plan=sideLoadPlan(s,line,pace,supply,!safePickup)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.freeAt==null?plan.issue:''
-    slot.sideLoads[track]={load:plan.load,boxed:boxedGoods(line)}
+    slot.sideLoads[track]={load:plan.load,order:line}
     slot.tooling[productionRecipe(id).family+'-'+track]=id
     if(timelySupply) plans.set(line,{...plan,track,buy:supply.buy,incoming:supply.incoming,inputs})
   }
   if(timelySupply) for(const cargo of s.freight||[]) {
-    const plan=sideLoadPlan(s,cargo)
+    const plan=sidePickupPlan(s,cargo)
     plans.set(cargo,{...plan,track:cargo.line})
   }
 

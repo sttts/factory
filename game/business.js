@@ -50,20 +50,20 @@ function orderEntries(s) {
   return entries
 }
 
+function sidePickupPlan(s,cargo) {
+  const stopped=s.strike?'Streik':s.incident&&(s.incident.name||'Stillstand')
+  if(stopped) return {issue:stopped,start:null,load:null}
+  const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
+  const delivery=sideDispatchTiming(s,cargo,outstanding,{live:true})
+  if(delivery.issue) return {issue:delivery.issue,start:null,load:null}
+  const load=s.time+Math.max(delivery.days,pickupWait(s,cargo)/secondsPerDay)
+  return {start:s.time,load}
+}
+
 // For a parallel line, the completion sample belongs to that line and product alone.
-// The main ramp and the side gate work independently while the line is still packing.
 function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   const unknown=issue=>({issue,start:null,load:null,freeAt:null})
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
-  const cargo=line.line!=null?line:null
-  if(cargo) {
-    const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
-    const delivery=sideDispatchTiming(s,cargo,outstanding,{safe:!measuredOnly,live:true})
-    if(delivery.issue) return unknown(delivery.issue)
-    const load=s.time+Math.max(delivery.days,pickupWait(s,cargo)/secondsPerDay)
-    return {start:s.time,load,freeAt:load}
-  }
-
   // A nominal pace can bridge a material shortage, never a staffing or equipment fault.
   const issue=routeIssue(s,line,line.product)||supply?.issue
   if(issue) return unknown(issue)
@@ -86,7 +86,7 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   const release=boxedGoods(line)?finish:null
   if(delivery.issue) return {...unknown(delivery.issue),freeAt:release}
   const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
-  const load=Math.max(sideGateReady(s,line),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
+  const load=Math.max(sideGateReady(s,line,line.id),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
   return {start,finish,load,freeAt:release??load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 
