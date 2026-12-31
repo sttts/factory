@@ -168,6 +168,11 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   return ''
 }
 
+function canProducePart(s,type) {
+  return machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
+    (o.operator!==undefined||o.buildUntil>s.time)))
+}
+
 // Draw on the nearest staged inputs first. Keep unused cuts for the next order on the same machines.
 function shopInput(s,type,left,stock,take) {
   let n=left,key=type
@@ -190,7 +195,7 @@ function shopInput(s,type,left,stock,take) {
   stock[cuts]+=qty*units-(n-used)
   const staged=sources.reduce((sum,o)=>sum+(inputLoad(s,-cell(o.x,o.y),'blank')?.qty||0),0)
   const reserved=take('raw:'+key,staged,qty)
-  return {id,qty,units,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
+  return {id,type:key,qty,units,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
 }
 
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
@@ -204,7 +209,7 @@ function quoteInputs(s,id,qty,stock,to) {
     return used
   }
   const supplyShop=(type,left)=>{
-    if(!left||s.network.buyParts) return
+    if(!left) return
     const input=shopInput(s,type,left,stock,take)
     if(input) shops.push({...input,cover:input.cover+qty-left})
   }
@@ -220,11 +225,10 @@ function quoteInputs(s,id,qty,stock,to) {
     owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
 
     // Use paid blanks before making the interchangeable input from a more basic grade.
-    const make=needed>0&&machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
-      (o.operator!==undefined||o.buildUntil>s.time)))
+    const make=needed>0&&canProducePart(s,type)
     if(substitutesRaw(id,type)) {
       raw=needed
-      if(make&&!s.network.buyParts) {
+      if(make) {
         const onLine=to?stagedInputs(s,id,'blank',to):0
         const fixed=Math.min(needed,onLine)
         raw=fixed+take('alternative:'+id,paidBlanks(s,id).available,needed-fixed)
@@ -245,7 +249,7 @@ function quoteInputs(s,id,qty,stock,to) {
     const left=needed-supplied-unloading-incoming
 
     // Ordered components already travel with the blanks. Only expand the local production route.
-    supplyShop(type,left)
+    if(make||!s.network.buyParts) supplyShop(type,left)
     const substitutes=kits+local
     components.push({type,left,make:left>0&&make,incoming,used,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue

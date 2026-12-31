@@ -406,9 +406,26 @@ function receivingGoal(s) {
 function assemblyBlanks(s,id,local) {
   let n=s.job?.product===id?s.job.qty-Math.max(...activeStations(s).map(p=>p.made)):0
   for(const l of s.lines) if(l.remaining&&l.product===id) n+=lineRawNeed(l)
-  if(!s.network.buyParts&&n>0&&s.stock[id]<=n+cartStage(s).units) {
+  if(n>0&&s.stock[id]<=n+cartStage(s).units&&(local||s.objects.some(o=>shopMaterials[o.type]?.[0]===id&&!o.stopped))) {
     local??=shopDemand(s).get(id)
-    if(local) n=Math.min(n,Math.max(1,s.stock[id]-local.needed))
+    if(local?.needed) {
+      const stock=s.stock[id]-local.needed
+      if(!s.network.buyParts) return Math.min(n,Math.max(1,stock))
+
+      // Release stock for the shop only while timed deliveries cover the running assembly.
+      const forecast=stockForecast(s,id,new Map())
+      const remaining=n-Math.max(1,stock)
+      if(!forecast.rate||remaining<=0) return n
+      const cover=Math.max(0,forecast.cover-motionSeconds(local.needed/forecast.rate))
+      const plan=replenishmentWindow(s,{...forecast,cover},incomingSupplies(s,id),remaining)
+      const covered=plan.cover-cover>=motionSeconds(remaining/forecast.rate)
+      if(covered) return n-remaining
+      if(s.autoBuy&&!supervision(s,0,'buying')&&employee(s,8)&&plan.margin>=motionSeconds(1)) {
+        const qty=Math.min(remaining,cartStage(s).units)
+        const {available,price}=reorderLimits(s)
+        if(affordableBlanks(s,id)>=qty&&blankCost(s,id,qty)<=available&&offer(s,id)<=price) return n-remaining
+      }
+    }
   }
   return Math.max(0,n)
 }

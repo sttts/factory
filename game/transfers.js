@@ -250,10 +250,10 @@ function pickupStock(s,product,slot,to) {
 // A shared shelf has different reservations for assembly and prefabrication.
 function pickupBlanks(s,product,to) {
   let available=freeStock(s,0,product)
-  if(available>0&&to>0&&!s.network.buyParts) {
+  if(available>0&&to>0&&s.objects.some(o=>shopMaterials[o.type]?.[0]===product&&!o.stopped)) {
     // A cart for an assembly line must leave the sheets promised to its own upstream shops.
     const local=shopDemand(s).get(product)
-    if(local) {
+    if(local?.needed) {
       const allocated=s.stock[product]-available-reservedShopStock(s,product)
       available=Math.min(available,Math.max(0,assemblyBlanks(s,product,local)-allocated))
     }

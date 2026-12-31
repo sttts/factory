@@ -118,6 +118,66 @@ test('one steel purchase covers the order and local fabrication, with no second 
   assert.deepEqual(Array.from(rows,r=>[...r]),[[1,1,87,84,87,0,0],[1,1,84,84,84,84,0]])
 })
 
+test('automatic parts purchases are a fallback for an unavailable local chain',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    s.purchase=null
+    s.money=1000
+    s.stock[1]=100
+    s.autoBuy=s.autoOrder=false
+    tick(s,step/secondsPerDay,false)
+    const shop=s.objects.find(o=>o.type==='join')
+    const local=quoteInputs(s,1,s.job.qty,{},0)
+    const owned=[local.components[0].make,local.shops[0].qty,orderComponents(s,1)]
+    shop.stopped=true
+    const fallback=orderComponents(s,1)
+    ;[...owned,fallback,s.purchase.parts[0].type,s.purchase.parts[0].qty]
+  `)
+  assert.deepEqual([...results],[true,3,false,true,'join',36])
+})
+
+test('running workshops share the raw balance with the main line and multiple side lines',()=>{
+  const rows=model(`
+    const values=[]
+    for(const tracks of [0,2]) {
+      const s=startShift(null,1,112350)
+      s.purchase=null
+      s.autoBuy=s.autoOrder=false
+      s.money=5000
+      arrangeWorkshop(s,0)
+      buildDoor(s,6)
+      tick(s,step/secondsPerDay,false)
+      const shop=s.objects.find(o=>o.type==='stamp'),to=-cell(shop.x,shop.y)
+      s.job.qty=47-tracks*12
+      s.stock[1]=45
+      s.network.supplied={join:100}
+      s.network.parts.stamp=12
+      shop.cuts=19
+      while(s.applicants.length<tracks*3) s.applicants.push(candidate(s))
+      for(const x of [8,12].slice(0,tracks)) {
+        hireLineCrew(s)
+        const press=installBuilding(s,footprint(parallelTool(s,1),x,8,0))
+        const bench=installBuilding(s,footprint('bench',x+1,5,0))
+        if(!commission(s,press,bench,1)) throw Error('missing line')
+        const l=s.lines.at(-1)
+        startSideOrder(s,l,{...marketLot(s,1),qty:12})
+      }
+      tick(s,step/secondsPerDay,false)
+      if(s.lines.some(l=>!l.remaining||!sideStationsReady(s,l))||
+        new Set([s.posts[0],...s.lines.map(l=>l.crew[0])]).size!==tracks+1) throw Error('missing line crew')
+      const blocked=pickupBlanks(s,1,to)
+      s.autoBuy=true
+      const missing=()=>purchaseNeeds(s).find(n=>n.stock.id===1)?.missing
+      const result=[blocked,stockForecast(s,1).needed,missing(),pickupBlanks(s,1,to)]
+      orderMaterials(s,3,1)
+      result.push(missing()??0)
+      values.push(result)
+    }
+    values
+  `)
+  assert.deepEqual(structuredClone(rows),[[0,48,3,1,0],[0,48,3,1,0]])
+})
+
 test('a paid opening load from an old save is unchanged, and an opened sheet survives repeated reloads',()=>{
   const row=model(`
     let s=startShift(null,1,112350)

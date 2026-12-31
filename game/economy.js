@@ -416,7 +416,7 @@ function componentDemand(s,id,standalone) {
   if(!partLists[id].length) return rows
   const reservations=standalone||refillDemand(s)
   for(const type of partLists[id]) {
-    if(substitutesRaw(id,type)) continue
+    if(substitutesRaw(id,type)||canProducePart(s,type)) continue
     if(reservations) {
       const part=reservations.get(id)?.parts?.[type]
       rows.push({type,needed:(standalone?part?.standalone:part?.needed)||0})
