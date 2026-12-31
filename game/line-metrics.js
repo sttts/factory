@@ -190,12 +190,9 @@ function meterWait(s,key,status,add,product,to) {
   if(product==null) return add(key+':empty',1)
 
   // A replenishment trip with stock left in the bin costs no input wait.
-  const need=partLists[product].find(type=>{
-    const load=inputLoad(s,to,type)
-    return load?!readyQty(load):freeKits(s,componentFor(product,type))||freeParts(s,type)
-  })||missingParts(s,product,to).find(type=>!s.network.buyParts||!suppliedParts(s,type))
+  const block=processBlock(s,{},true,product,to)
   const raw=to?readyQty(inputLoad(s,to,'blank')):s.feeder.qty
-  const slot=!raw&&needsBlank(s,product,to)&&(!need||status==='Material fehlt')?'blank':need
+  const slot=block?.status===status&&block.type||!raw&&needsBlank(s,product,to)&&'blank'
   if(!slot) return
   add(key+':empty',1)
   add(key+':empty:'+slot,1)
@@ -662,7 +659,7 @@ function lineDiagram(s,line,days) {
       {shared:true,focus:'part:'+type,action:'panel:parts',part:type}))
     if(!substitutesRaw(p,type)&&(purchased||!shops.length&&!alt)) {
       supply.push(stage(recipeInputName(p,type),[],k+'buy:'+type,null,inventory('buy:'+type,partCapacity,global),
-        {shared:true,focus:'part:'+type,action:'panel:parts',purchased:true,part:type,slot:type}))
+        {shared:true,focus:'part:'+type,action:'supplyParts:'+p,purchased:true,part:type,slot:type}))
     }
     if(shops.length||alt) {
       const dest=line?.points?.[0]||feederPoint(s)
@@ -971,6 +968,13 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
   if(id==='plant'||id==='feed') return g.cart.from[0]
   const candidates=g.nodes.filter(n=>n.focus===id)
   if(id.startsWith('part:')) {
+    const [,type,route]=id.split(':')
+    if(route!==undefined) {
+      const parts=g.nodes.filter(n=>n.focus==='part:'+type)
+      const supply=parts.find(n=>n.purchased)
+      const handover=parts.find(n=>n.transit)
+      return route==='supply'?supply:handover||supply
+    }
     if(places[0][0].startsWith('stock:')) return candidates.find(n=>n.purchased)
     return candidates.find(n=>meterLocation(n,places[0]))
   }

@@ -119,25 +119,6 @@ function toggleProblemMotion() {
   updateUI(true)
 }
 
-function problemLocation(s,r) {
-  if(r.handover?.name) return r.handover.name
-  if(r.part) return departments[r.part][0]
-  if(r.id.startsWith('stock:')) return products[r.product].material
-  const name=isFinisher(r.target?.type)?buildables[r.target.type][0]:s.presses.includes(r.target)?r.target.name:stages[r.stage].name
-  return r.line?'Linie '+r.line.id+' · '+name:name
-}
-
-function problemName(s,r) {
-  if(r.kind==='busy'&&r.stage==='cart') {
-    const id=r.line?.id||0
-    const n=lineDrivers(s,id).filter(w=>(w.lineId??0)===id&&driverLoad(s,w)>0).length
-    if(n>1) return (id?lineLabel(id)+' · ':'')+tr(n+' Wagen ausgelastet')
-  }
-  const location=tr(problemLocation(s,r))
-  const reason=tr(r.kind==='overload'?'Personal am Limit':r.kind==='busy'?'Engpass':r.reason)
-  return reason===location||reason.startsWith(location+' · ')?reason:location+' · '+reason
-}
-
 function problemCounts(r) {
   const counts={waiting:0,back:0}
   for(const role of r.effects.values()) counts[role]++

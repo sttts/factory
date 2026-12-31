@@ -109,6 +109,21 @@ function problemCauses(s,capacity) {
     }
   }
 
+  // The consuming stroke already identifies which input prevents it from running.
+  function componentCause(line,target,block) {
+    const {type,status}=block
+    if(status.startsWith('Fehlt · ')) return partCause(type,line)
+    const product=line?.product??s.product
+    const to=line?.id||0
+    const delivery=status==='Material einlagern'||status==='Wartet auf Lieferung'
+    const kind=status==='Material einlagern'?'unload':delivery?'delivery':'resupply'
+    const key='part:'+type+':'+(delivery?'supply':to)
+    const place=delivery?'stock:'+product:target
+    const root=add(line,key,'feed',status,kind,place)
+    root.part=type
+    return root
+  }
+
   // A press operator can be stuck independently of a jam at the cart or on another line.
   function blockedWorker(line,post) {
     const w=line?s.workers.find(w=>w.serial===line.crew[post]):employee(s,post)
@@ -182,10 +197,19 @@ function problemCauses(s,capacity) {
       return
     }
 
+    const needs=pressNeedsStock(p,i===0,steps[1-i])
+    const canAccept=needs&&p.buffer<bufferLimit(s,'cart')&&!holdRelease(s)
+    if(canAccept) {
+      const block=processBlock(s,p,true,s.product,0)
+      if(block?.status===p.state&&block.type) {
+        componentCause(null,target,block).effects.set(target,'waiting')
+        return
+      }
+    }
+
     // An unaffordable purchase can hide a blocked supplier inside our own hall.
-    if(p.state.startsWith('Fehlt · ')||p.state==='Zulieferer wartet auf Geld') {
-      const parts=missingParts(s,s.product,0)
-      const part=p.state.startsWith('Fehlt · ')?parts[0]:parts.find(type=>{
+    if(p.state==='Zulieferer wartet auf Geld'&&canAccept) {
+      const part=missingParts(s,s.product,0).find(type=>{
         const local=s.objects.filter(o=>o.type===type)
         return local.length&&local.every(o=>o.status&&o.status!=='Läuft')
       })
@@ -199,8 +223,7 @@ function problemCauses(s,capacity) {
         s.posts[i]===null||reason.endsWith('unbesetzt')?'staff':'stop'
       return add(null,target,'feed',reason,kind)
     }
-    if(['Material fehlt','Wartet auf Lager','Material einlagern'].includes(p.state)&&!s.feeder.qty&&
-      p.buffer<bufferLimit(s,'cart')&&pressNeedsStock(p,i===0,steps[1-i])&&!holdRelease(s)) {
+    if(canAccept&&['Material fehlt','Wartet auf Lager','Material einlagern'].includes(p.state)&&!s.feeder.qty) {
       missing().effects.set(target,'waiting')
       return
     }
@@ -270,10 +293,11 @@ function problemCauses(s,capacity) {
       continue
     }
     let root
+    const block=lineRawNeed(l)>0&&!l.formed&&l.parts<6&&!releaseHeld(s,l)&&processBlock(s,press,true,l.product,l.id)
     if(s.incident||s.strike) root=add(l,'plant','feed',s.incident?.kind||'Streik','stop')
+    else if(block?.type&&block.status===l.state) root=componentCause(l,press,block)
     else if(['Material fehlt','Wartet auf Lager','Teile abholen','Teile unterwegs','Wartet auf Abholung'].includes(l.state)&&
       lineRawNeed(l)>0&&!l.formed&&!readyQty(inputLoad(s,l.id,'blank'))&&needsBlank(s,l.product,l.id)) root=missing(l)
-    else if(l.state?.startsWith('Fehlt · ')) root=partCause(missingParts(s,l.product,l.id)[0],l)
     else if(['Zugang fehlt','Wartet auf freien Weg','Personal fehlt','Defekt','Baudock fehlt','Abgase'].includes(l.state)) {
       const kind=l.state==='Personal fehlt'?'staff':press.health<=0?'repair':l.state==='Baudock fehlt'||l.state==='Abgase'?'stop':'road'
       const transport=kind==='staff'&&missingLineJob(l)==='Transport'
@@ -834,6 +858,7 @@ function constraintImpact(s,{primary,capacity,rates,steps,line}) {
   // Only project a throughput loss for a production stage with outstanding work.
   if(primary.handover?.node==='ship'||['unload','resupply'].includes(primary.kind)||!steps.includes(primary.stage)) return
   const {stage,kind,incoming}=primary
+  if(kind==='delivery'&&!incoming) return
   const other=Math.min(...steps.filter(k=>k!==stage).map(k=>capacity[k]))
   const restored=kind==='busy'||kind==='overload'||!capacity[stage]?other:Math.min(other,capacity[stage])
 

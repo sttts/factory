@@ -81,7 +81,7 @@ function meterHilde(s,g,n,lesson='') {
   if(cart) {
     loss('local',tr('Beide Seiten warteten gleichzeitig'),n.duration('both'),n.observed)
     loss('local',tr('Packtisch voll'),n.duration('blocked'),n.observed)
-    loss('local',tr('Wartet auf freien Weg'),n.duration('road'),n.observed)
+    loss('local',tr(n.liveCause?.reason||'Wartet auf freien Weg'),n.duration('road'),n.observed)
   }
   const reason=meterReason(n)
   if(n.loss&&!(cart&&n.duration('road'))&&reason!=='Am Limit')
@@ -266,10 +266,12 @@ function inspectMeter(win,n) {
   win.problemId=n.liveCause?.id
   win.leadId=win.problemId
   note.hidden=false
-  note.dataset.key=n.key
-  note.innerHTML=meterHilde(state,win.meterGraph,n)
-  styleDialogActions(note,win.dataset.kind)
-  translateTree(note)
+  if(note.dataset.key!==n.key) {
+    note.dataset.key=n.key
+    note.innerHTML=meterHilde(state,win.meterGraph,n)
+    styleDialogActions(note,win.dataset.kind)
+    translateTree(note)
+  }
   focusMeterPath(win)
   placeMeterNote(win)
 }
@@ -314,7 +316,9 @@ function placeMeterNote(win) {
   if(!beside) {
     const base=world.parentElement.getBoundingClientRect()
     const title=paired?rear.querySelector('.title').getBoundingClientRect():null
-    const top=title?Math.max(deskTop(),title.bottom-base.top)+5:deskTop()+5
+    const above=title?Math.max(deskTop(),title.bottom-base.top):deskTop()
+    const live=win.id==='win-constraints'&&!win.days&&innerWidth<460
+    const top=above+(live?Math.min(170,Math.round(base.height*.22)):0)+5
 
     // A compact alarm can leave only 153 px for the note, window title and a tappable row.
     note.style.maxHeight=Math.max(46,base.height-top-(innerHeight<=420?120:183))+'px'
@@ -337,7 +341,10 @@ document.addEventListener('scroll',event=>{
   if(event.target.matches?.('.production-desk>.content,.cartReport>.content,.cart>.content')) placeMeterNote(event.target.parentElement)
 },true)
 document.addEventListener('toggle',event=>{
-  if(event.target.matches?.('.meter-note details')) placeMeterNote(event.target.closest('.window'))
+  if(!event.target.matches?.('.meter-note details')) return
+  const win=event.target.closest('.window')
+  placeMeterNote(win)
+  if(coach.tip?.host===win) placeHint()
 },true)
 
 function paintLineSheet(s,win,content) {

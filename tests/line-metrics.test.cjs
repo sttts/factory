@@ -733,3 +733,24 @@ test('the first useful steel goes from delivery to unloading and resupply withou
   assert.equal(results[1][2],undefined)
   assert.equal(results[2][2],undefined)
 })
+
+test('the purchased component at the ramp keeps its own cause whether or not steel is staged',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    roster(s,mapOf(s))
+    s.network.buyParts=true
+    s.purchase=null
+    s.receipt={product:1,qty:0,parts:[{type:'join',qty:18}],vendor:0}
+    const read=steel=>{
+      s.stock[1]=s.feeder.qty=steel
+      const first=activeStations(s)[0]
+      first.state=processBlock(s,first,true,1,0).status
+      const root=productionDiagnosis(s).ranked.find(r=>r.part==='join')
+      const g=measuredLine(s,null,0)
+      return [root?.kind,g.pace.name,g.pace.action,g.pace===meterRoot(s,g,root)]
+    }
+    ;[read(0),read(8)]
+  `)
+  for(const result of results) assert.deepEqual([...result],['unload','Schweißrahmen','supplyParts:1',true])
+})
