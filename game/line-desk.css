@@ -133,9 +133,9 @@
   .window.production-desk .meter-note.above .meter-copy > button:last-child { padding:2px; min-height:24px; margin-top:3px }
   .meter-head { position:static }
 }
-/* Leave the map controls accessible beside the diagram in the narrow landscape tool window. */
+/* Leave room for the four zoom buttons, their 59 px inset and the desk gutter. */
 @media (min-width:520px) and (max-height:490px) {
-  #windows #win-constraints:last-child:has(.meter-wrap) { width:min(432px,100vw - 202px) }
+  #windows #win-constraints:last-child:has(.meter-wrap) { width:min(432px,100vw - 252px) }
 }
 @media (min-width:460px) and (max-height:420px) {
   .meter-note.above .meter-copy { display:grid; grid-template-columns:42% 1fr; gap:0 10px; padding-right:29px; font-size:11px }
