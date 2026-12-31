@@ -477,7 +477,9 @@ function passageClear(m,from,to,dest,enter=false) {
   if(t.taken.has(exit)||exit!==dest&&(t.crossing.has(exit)||m.busy[exit]&&!t.station.has(exit))) {
     // At opposite mouths one vehicle holds its place, the other leaves the exit clear.
     if(t.taken.has(exit)&&turn.step===step&&!occupied) {
-      t.yield.set(exit,{from:exit+step,until:t.time+1})
+      // Reserve the exit from all other approaches, including turns immediately beyond a door.
+      turn.exit=exit
+      turn.last=t.time
       t.hold.add(from)
     }
     return false
@@ -1136,6 +1138,10 @@ function safeWaitingSpot(x,y,cartMap) {
   if(x<9||y<8||y>12) return true
   const body=walkerBody({cargo:cartMap?'trolley':null},x,y)
   return !pickupSweep.some(p=>liftOverlap(p,body,.08))&&!liftOverlap({x:forkStop,y:handoverLane,angle:0,loaded:true},body,.08)
+}
+function cartStandby(s,stop,index) {
+  const m=mapOf(s)
+  return safeWaitingSpot(...stop,m)?stop:reliefPosition(m,...stop,index,true)
 }
 function reliefPosition(m,x,y,index,cart=false) {
   const key=cart?-cell(x,y):cell(x,y)

@@ -60,8 +60,11 @@ function cartStops(s) {
 function cartTarget(s,c=s.cart) {
   if(c===s.cart?c.load:driverLoad(s,c)) return deliveryPoint(s)
   if(c===s.cart&&c.parked?.length) return parkedSpot(s,c)
-  const stops=cartStops(s)
-  return stops[c.pickup||0]||stops[0]
+  const stops=cartStops(s),stop=stops[c.pickup||0]||stops[0]
+
+  // Leave the pickup aisle clear between loads, even when the first press adjoins a doorway.
+  if(!s.cart.robots?.length||cartBatch(s)) return stop
+  return cartStandby(s,stop,(c===s.cart?employee(s,2):c)?.slot??0)
 }
 function resetCartPickups(s) {
   if(s.cart.pickup) s.cart.pickup=0

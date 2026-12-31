@@ -564,7 +564,7 @@ Each stage after the handcart builds on the previous one in the **Processes** br
 
 The illustrated [front views](game/sprites/transportwagen-vorne.png) and [rear views](game/sprites/transportwagen-hinten.png) follow the table from left to right, then top to bottom. Draw the actual load on the empty forks, deck or trailer.
 
-Each trip carries either supplies or complete sets for packing. Travel speed is relative to the 1950 handcart on the same route, empty or loaded. Apply the current stage once, alongside the existing route and control room effects. Loading and unloading take their own time. The hand pallet truck also speeds up both operations. With automation, smaller vehicles can serve several calls at once.
+Each trip carries either supplies or complete sets for packing. Travel speed is relative to the 1950 handcart on the same route, empty or loaded. Apply the current stage once, alongside the existing route and control room effects. The hand pallet truck increases the rate of the timed handover at the main packing tables by 15%. Picking up a batch and handing it to a side line each take a single simulation step. With automation, smaller vehicles can serve several calls at once.
 
 The vehicle limit applies across all of a handler’s routes. If Karl covers two lines in 2005, two vehicles can supply machines while the third takes finished parts to packing. A fourth call waits for a free vehicle or another eligible handler. Each vehicle inherits Karl’s line, product and route permissions. The same collection rules, reservations and shift cover apply to every trip.
 

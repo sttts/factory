@@ -33,8 +33,8 @@ test('two extra crews pack and ship the founding product after reload without st
   const results=model(`
     const cases=Object.keys(startingIndustries).map(id=>[Number(id)])
 
-    // Both autonomous routing upgrades must keep the only exit from the machine row clear.
-    cases.push([1,78],[1,79])
+    // Every autonomous stage must keep the only exit from the machine row clear.
+    cases.push([1,77],[1,78],[1,79])
     cases.map(([id,stage])=>{
       let s=automatedShift(null,id,1)
       arrangeWorkshop(s,0)
@@ -73,7 +73,7 @@ test('two extra crews pack and ship the founding product after reload without st
     })
   `)
   assert.deepEqual([...results],['press+press','finish-metal+finish-metal','finish-wood+finish-wood','finish-textile+finish-textile',
-    'finish-metal+finish-metal','finish-metal+finish-metal'])
+    ...Array(3).fill('finish-metal+finish-metal')])
 })
 
 test('a folded toolbox survives reload and riveting never consumes a second sheet',()=>{
