@@ -374,7 +374,7 @@ function lotMaterials({product,buy,incoming,parts},add) {
   if(incoming) add('Unterwegs',raw,incoming,product)
   for(const p of parts) {
     const name=recipeInputName(product,p.type)
-    if(p.left&&!p.make) add('Nachbestellen',name,p.left)
+    if(p.left) add('Nachbestellen',name,p.left)
     if(p.incoming) add('Unterwegs',name,p.incoming)
     if(p.unloading) add('Wird entladen',name,p.unloading)
   }

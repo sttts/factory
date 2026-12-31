@@ -410,7 +410,7 @@ function orderTrack(s,lot,axis,compact=false) {
     '<b class="race-margin">'+tr('Prognose offen')+'</b><small>'+tr(issue||plan.issue||'Noch keine Messung')+'</small>'+note+'</section>'
 
   // A named purchase with a quantity already explains the forecast assumption.
-  const purchase=forecastDetails&&(lot.buy||lot.parts?.some(p=>p.left&&!p.make))
+  const purchase=forecastDetails&&(lot.buy||lot.parts?.some(p=>p.left))
   const chart=raceHeading(race,progress,forecastDetails?'Beginn':undefined)+track+
     row(forecastDetails?(order.internal?'Fertig':'Versand'):'Letzte Verladung erwartet',shipmentStamp(load),forecastDetails)+deadline+
     (plan.assumesSupply&&!purchase?'<small class="lot-assumption">⚠ '+tr('Nur bei rechtzeitiger Nachbestellung')+'</small>':'')+note

@@ -128,12 +128,48 @@ test('automatic parts purchases are a fallback for an unavailable local chain',(
     tick(s,step/secondsPerDay,false)
     const shop=s.objects.find(o=>o.type==='join')
     const local=quoteInputs(s,1,s.job.qty,{},0)
-    const owned=[local.components[0].make,local.shops[0].qty,orderComponents(s,1)]
+    const owned=[local.components[0].made,local.shops[0].qty,orderComponents(s,1)]
     shop.stopped=true
     const fallback=orderComponents(s,1)
     ;[...owned,fallback,s.purchase.parts[0].type,s.purchase.parts[0].qty]
   `)
-  assert.deepEqual([...results],[true,3,false,true,'join',36])
+  assert.deepEqual([...results],[84,3,false,true,'join',36])
+})
+
+test('a stopped upstream shop only triggers a purchase for the balance its staged output cannot cover',()=>{
+  const results=model(`
+    const rows=[]
+    for(const tracks of [0,2]) {
+      const s=startShift(null,1,112350)
+      s.purchase=null
+      s.autoBuy=s.autoOrder=false
+      s.money=9000
+      s.stock[1]=100
+      arrangeWorkshop(s,0)
+      buildDoor(s,6)
+      s.job.qty=tracks?4:12
+      while(s.applicants.length<tracks*3) s.applicants.push(candidate(s))
+      for(const x of [8,12].slice(0,tracks)) {
+        hireLineCrew(s)
+        const press=installBuilding(s,footprint(parallelTool(s,1),x,8,0))
+        const bench=installBuilding(s,footprint('bench',x+1,5,0))
+        if(!commission(s,press,bench,1)) throw Error('missing line')
+        startSideOrder(s,s.lines.at(-1),{...marketLot(s,1),qty:4})
+      }
+      tick(s,step/secondsPerDay,false)
+      const stamp=s.objects.find(o=>o.type==='stamp'),join=s.objects.find(o=>o.type==='join')
+      if(join.operator==null||s.lines.some(l=>!l.remaining||!sideStationsReady(s,l))) throw Error('missing line crew')
+      stamp.stopped=true
+      const to=-cell(join.x,join.y)
+      for(const staged of [12,7,0]) {
+        s.network.parts.stamp=staged
+        s.partLoads=staged?[{to,type:'stamp',qty:staged}]:[]
+        rows.push(componentQuote(s,1)?.parts[0]?.qty||0)
+      }
+    }
+    rows
+  `)
+  assert.deepEqual([...results],[0,5,12,0,5,12])
 })
 
 test('running workshops share the raw balance with the main line and multiple side lines',()=>{

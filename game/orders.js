@@ -168,34 +168,40 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   return ''
 }
 
-function canProducePart(s,type,forecast=false) {
-  return machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&!o.fitting&&o.health>0&&
-    (o.operator!=null||o.buildUntil>s.time||forecast&&!o.status)))
+function usablePartShop(s,o,forecast) {
+  return !o.stopped&&!o.fitting&&o.health>0&&(o.operator!=null||o.buildUntil>s.time||forecast&&!o.status)
 }
 
-// Draw on the nearest staged inputs first. Keep unused cuts for the next order on the same machines.
-function shopInput(s,type,left,stock,take) {
+function canProducePart(s,type,forecast=false) {
+  return machineChain(type).every(key=>s.objects.some(o=>o.type===key&&usablePartShop(s,o,forecast)))
+}
+
+// Run the bill of materials back through working shops, spending their staged inputs before upstream stock.
+function shopInput(s,type,left,stock,take,forecast) {
   let n=left,key=type
-  while(n>0&&departments[key][5]) {
+  while(n>0) {
+    const sources=s.objects.filter(o=>o.type===key&&usablePartShop(s,o,forecast))
+    if(!sources.length) return {made:left-n}
     const input=departments[key][5]
-    for(const o of s.objects) if(o.type===key&&!o.stopped) {
+    if(!input) {
+      const [id,units]=shopMaterials[key],cuts='cuts:'+key
+      const open=sources.reduce((sum,o)=>sum+(o.cuts||0),0)
+      const used=take(cuts,open,n)
+      const qty=Math.ceil((n-used)/units)
+      stock[cuts]+=qty*units-(n-used)
+      const staged=sources.reduce((sum,o)=>sum+(inputLoad(s,-cell(o.x,o.y),'blank')?.qty||0),0)
+      const reserved=take('raw:'+key,staged,qty)
+      return {made:left,material:{id,type:key,qty,units,reserved,share:n*products[id].cost/units,
+        cover:used+left-n,rate:sources.length/units}}
+    }
+    for(const o of sources) {
       const to=-cell(o.x,o.y)
       n-=take('stage:'+to,inputLoad(s,to,input)?.qty||0,n)
     }
     n-=take(input,freeParts(s,input),n)
     key=input
   }
-  if(!n) return
-  const sources=s.objects.filter(o=>o.type===key&&!o.stopped)
-  if(!sources.length) return
-  const [id,units]=shopMaterials[key],cuts='cuts:'+key
-  const open=sources.reduce((sum,o)=>sum+(o.cuts||0),0)
-  const used=take(cuts,open,n)
-  const qty=Math.ceil((n-used)/units)
-  stock[cuts]+=qty*units-(n-used)
-  const staged=sources.reduce((sum,o)=>sum+(inputLoad(s,-cell(o.x,o.y),'blank')?.qty||0),0)
-  const reserved=take('raw:'+key,staged,qty)
-  return {id,type:key,qty,units,reserved,share:n*products[id].cost/units,cover:used+left-n,rate:sources.length/units}
+  return {made:left}
 }
 
 // Reserve each kit and loose part separately. Chairs and wardrobes can draw from the same shelf.
@@ -209,9 +215,9 @@ function quoteInputs(s,id,qty,stock,to) {
     return used
   }
   const supplyShop=(type,left)=>{
-    if(!left) return
-    const input=shopInput(s,type,left,stock,take)
-    if(input) shops.push({...input,cover:input.cover+qty-left})
+    const {made,material}=shopInput(s,type,left,stock,take,!s.network.buyParts)
+    if(material) shops.push({...material,cover:material.cover+qty-left})
+    return made
   }
   for(const type of partLists[id]) {
     const source=componentFor(id,type)
@@ -225,20 +231,15 @@ function quoteInputs(s,id,qty,stock,to) {
     owned+=(kits?kitCost(s,source)*kits:0)+local*materialRate(type)
 
     // Use paid blanks before making the interchangeable input from a more basic grade.
-    const make=needed>0&&canProducePart(s,type)
     if(substitutesRaw(id,type)) {
-      raw=needed
-      if(make) {
-        const onLine=to?stagedInputs(s,id,'blank',to):0
-        const fixed=Math.min(needed,onLine)
-        raw=fixed+take('alternative:'+id,paidBlanks(s,id).available,needed-fixed)
-        replaced=needed-raw
-        parts+=replaced*materialRate(type)
-        supplyShop(type,replaced)
-      }
+      const onLine=to?stagedInputs(s,id,'blank',to):0
+      const fixed=Math.min(needed,onLine)
+      const paid=fixed+take('alternative:'+id,paidBlanks(s,id).available,needed-fixed)
+      replaced=supplyShop(type,needed-paid)
+      raw=needed-replaced
+      parts+=replaced*materialRate(type)
       continue
     }
-
     // Supplier stock is reserved once across lots. Even the sets on the shelf still cost money on use.
     const supplied=s.network.buyParts?take('shelf:'+type,suppliedParts(s,type),needed):0
     const unloading=s.network.buyParts?take('bay:'+type,unloadingPart(s,type),needed-supplied):0
@@ -246,20 +247,31 @@ function quoteInputs(s,id,qty,stock,to) {
     const rest=needed-supplied-unloading
     const used=pending-(stock['truck:'+type]??pending)
     const incoming=take('truck:'+type,pending,rest)
-    const left=needed-supplied-unloading-incoming
+    const uncovered=needed-supplied-unloading-incoming
 
-    // Ordered components already travel with the blanks. Only expand the local production route.
-    if(make||!s.network.buyParts) supplyShop(type,left)
+    // Count the locally manufacturable balance once. Only the remainder needs an outside order.
+    const made=supplyShop(type,uncovered)
+    const left=uncovered-made
     const substitutes=kits+local
-    components.push({type,left,make:left>0&&make,incoming,used,unloading,substitutes,cover:substitutes+supplied})
+    components.push({type,left,made,incoming,used,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
-    const unit=make?materialRate(type):price
-    parts+=(needed-left)*price+left*unit
-    if(!make&&!s.network.buyParts) issue||='Fehlt · '+recipeInputName(id,type)+' · Teilezukauf aus'
-    if(s.money<unit) issue||='Zulieferer wartet auf Geld'
+    const unit=materialRate(type)
+    parts+=(needed-made)*price+made*unit
+    if(left&&!s.network.buyParts) issue||='Fehlt · '+recipeInputName(id,type)+' · Teilezukauf aus'
+    if(s.money<(needed>made?price:unit)) issue||='Zulieferer wartet auf Geld'
   }
   return {raw,replaced,owned,parts:parts+owned,issue,components,shops}
+}
+
+// Signed work across the floor shares the stock and work already staged at each workshop.
+function activeInputQuotes(s,visit) {
+  const stock={}
+  const add=(id,n,to)=>{
+    if(n>0) visit(id,quoteInputs(s,id,n,stock,to))
+  }
+  if(s.job) add(s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
+  for(const l of s.lines) if(l.remaining) add(l.product,lineRawNeed(l),l.id)
 }
 
 // Internal work supplies a kit to later orders in the same forecast.

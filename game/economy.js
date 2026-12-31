@@ -415,21 +415,15 @@ function componentDemand(s,id,standalone) {
   const rows=[]
   if(!partLists[id].length) return rows
   const reservations=standalone||refillDemand(s)
+  const shortages=new Map()
+  if(!reservations) activeInputQuotes(s,(product,{components})=>{
+    if(product!==id) return
+    for(const {type,left} of components) shortages.set(type,(shortages.get(type)||0)+left)
+  })
   for(const type of partLists[id]) {
-    if(substitutesRaw(id,type)||canProducePart(s,type)) continue
-    if(reservations) {
-      const part=reservations.get(id)?.parts?.[type]
-      rows.push({type,needed:(standalone?part?.standalone:part?.needed)||0})
-      continue
-    }
-    const {orders}=partCommitments(s,type)
-    let held=suppliedParts(s,type)+pendingPart(s,type)+unloadingPart(s,type),needed=0
-    for(const {lot,qty} of orders) {
-      const reserved=Math.min(held,qty)
-      held-=reserved
-      if(lot.product===id) needed+=qty-reserved
-    }
-    rows.push({type,needed})
+    if(substitutesRaw(id,type)) continue
+    const part=reservations?.get(id)?.parts?.[type]
+    rows.push({type,needed:(reservations?standalone?part?.standalone:part?.needed:shortages.get(type))||0})
   }
   return rows
 }

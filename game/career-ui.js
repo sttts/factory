@@ -143,7 +143,7 @@ function launchOffer(s,product) {
 // Check the same inputs as the offer, including parts already waiting at the line.
 function partsAdvice(s,id,inputs,inspect) {
   if(s.network.buyParts) return
-  const part=inputs.components.find(c=>c.left&&!c.make)
+  const part=inputs.components.find(c=>c.left)
   if(!part) return
   const missing=recipeInputName(id,part.type)
   return {missing,tip:'Für '+products[id].name+' fehlen '+missing+'. Prüfe die Eigenfertigung oder schalte den Zukauf ein.',

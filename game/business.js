@@ -167,8 +167,8 @@ function orderOutlook(s,swaps,override) {
   const replenished=new Set(),waiting=new Set()
   for(const [order,plan] of plans) {
     // A repeat on the same line also relies on earlier purchases arriving in time.
-    plan.parts=plan.inputs?.components.filter(c=>c.left&&!c.make||c.incoming||c.unloading)||[]
-    const needs=!!plan.buy||!!plan.inputs?.shops?.some(item=>item.buy)||plan.parts.some(c=>c.left&&!c.make)
+    plan.parts=plan.inputs?.components.filter(c=>c.left||c.incoming||c.unloading)||[]
+    const needs=!!plan.buy||!!plan.inputs?.shops?.some(item=>item.buy)||plan.parts.some(c=>c.left)
     if(needs&&plan.track!=null) replenished.add(plan.track)
     plan.assumesSupply=needs||replenished.has(plan.track)
 
@@ -290,14 +290,12 @@ function materialCover(qty,phase,rate,starting) {
 function shopDemand(s) {
   const materials=new Map()
   if(!s.objects.some(o=>shopMaterials[o.type]&&!o.stopped)) return materials
-  const parts={},shops=new Map()
+  const shops=new Map()
   const material=id=>{
     if(!materials.has(id)) materials.set(id,{needed:0,rate:0,reserved:0})
     return materials.get(id)
   }
-  const add=(id,n,to)=>{
-    if(n<=0) return
-    const inputs=quoteInputs(s,id,n,parts,to)
+  activeInputQuotes(s,(id,inputs)=>{
     if(inputs.replaced) {
       const row=material(id)
       row.replaced=(row.replaced||0)+inputs.replaced
@@ -310,9 +308,7 @@ function shopDemand(s) {
       row.reserved+=reserved
       row.rate+=rate
     }
-  }
-  if(s.job) add(s.product,s.job.qty-Math.max(...activeStations(s).map(p=>p.made)),0)
-  for(const l of s.lines) if(l.remaining) add(l.product,lineRawNeed(l),l.id)
+  })
 
   // A workshop that keeps making parts while purchases are allowed still needs its raw input.
   if(s.network.buyParts&&!useJit(s)) for(const [type,[id,units]] of Object.entries(shopMaterials)) {
@@ -929,7 +925,7 @@ function componentDeliveries(s,plans) {
   const bins=new Map(),rows=[]
   function bin(type,id) {
     if(!bins.has(type)) bins.set(type,{id,orders:0,missing:0,queued:0,first:null,
-      rate:0,phase:0,lot:0,needed:0,substitutes:0})
+      rate:0,phase:0,lot:0,needed:0,substitutes:0,made:0})
     return bins.get(type)
   }
   for(const [lot,plan] of plans) {
@@ -945,6 +941,7 @@ function componentDeliveries(s,plans) {
       if(!row.missing&&part.left) row.id=lot.product
       row.orders++
       row.missing+=part.left
+      row.made+=part.made
       if(queued) {
         row.queued+=lot.qty
         const first=part.left?queuedShortfall(s,plan,lot.qty-part.left):null
@@ -968,7 +965,7 @@ function componentDeliveries(s,plans) {
     const {id,rate,phase,lot,needed,substitutes}=demand
     const yard=suppliedParts(s,type),unloading=unloadingPart(s,type),incoming=pendingPart(s,type)
     const local=canProducePart(s,type,true)
-    if(local&&!incoming&&!unloading) continue
+    if((local||demand.made&&!demand.missing&&!yard)&&!incoming&&!unloading) continue
     if(local) demand.missing=0
     const failedVendor=demand.missing&&s.embargo===s.vendor?vendors[s.vendor]:null
     const blocked=demand.missing&&!s.network.buyParts?'Teilezukauf aus':failedVendor?'Lieferant wechseln':''
@@ -1023,8 +1020,7 @@ function materialDemand(s,plans,refill=false) {
     }
 
     // Keep the truck free for a combined refill if the next lot still needs its blanks.
-    if(refill) for(const {type,left,make} of inputs.components) {
-      if(make) continue
+    if(refill) for(const {type,left} of inputs.components) {
       const part=(row.parts??={})[type]??={needed:0,standalone:0}
       part.needed+=left
       part.standalone+=queued?Math.max(0,left-buy):left
